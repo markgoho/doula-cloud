@@ -79,7 +79,7 @@ export function detectTimezone(): string {
 	try {
 		return new Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
 	} catch {
-		/* v8 ignore next: a runtime with no resolvable zone, which no
+		/* istanbul ignore next: a runtime with no resolvable zone, which no
 		   browser the app supports is */
 		return '';
 	}

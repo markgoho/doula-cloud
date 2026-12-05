@@ -26,7 +26,7 @@ export function emulatorURL(host: string | undefined): string | undefined {
 	return host ? `http://${host}` : undefined;
 }
 
-/* v8 ignore start -- requires the Firebase SDK's live app/auth wiring, exercised by Playwright e2e not Vitest */
+/* istanbul ignore start -- requires the Firebase SDK's live app/auth wiring, exercised by Playwright e2e not Vitest */
 /*
  * #2233: in memory and with no popup-redirect resolver. Every sign-in
  * here is exchanged for the session cookie and signed out at once
@@ -44,4 +44,4 @@ export function getFirebaseAuth(): Auth {
 	}
 	return auth;
 }
-/* v8 ignore stop */
+/* istanbul ignore stop */

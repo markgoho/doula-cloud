@@ -12,7 +12,7 @@ export function syncDialogOpen(
 	isOpen: boolean,
 	openDialog: (dialog: HTMLDialogElement) => void
 ): void {
-	/* v8 ignore next -- dialog is bound via bind:this before this function
+	/* istanbul ignore next -- dialog is bound via bind:this before this function
 	   is ever called from an effect, so this guard exists only to satisfy
 	   HTMLDialogElement | undefined, not a reachable branch. */
 	if (!dialog) return;

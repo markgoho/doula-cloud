@@ -105,12 +105,6 @@
 
 {#snippet dateBoxes()}
 	<cluster-l space="var(--space-4)">
-		<!-- v8 ignore start: only the compiled branch for "was this keyed
-		     <div> added/removed from the DOM since the last render" is
-		     unreachable here (Svelte's own each-block diffing internals,
-		     not app code) -- the loop body itself is exercised by "asks
-		     for the month, the day and the year, in that order" in
-		     DateFields.svelte.spec.ts -->
 		{#each boxes as box (box.field)}
 			<div class="box" class:wide={box.width === 4}>
 				<label for="{name}-{box.field}">{box.label}</label>
@@ -126,7 +120,6 @@
 				/>
 			</div>
 		{/each}
-		<!-- v8 ignore stop -->
 	</cluster-l>
 {/snippet}
 

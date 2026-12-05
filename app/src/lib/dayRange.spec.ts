@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	addDays,
 	daysIn,
@@ -248,5 +248,34 @@ describe('the days in words', () => {
 	it('says where a sentence puts the days, never breaking inside a day', () => {
 		expect(daysSpan(days, EASTERN, NOW)).toBe('from Fri\u{A0}Nov\u{A0}13 to Sat\u{A0}Dec\u{A0}12');
 		expect(daysSpan({ from: '2026-11-16', to: '2026-11-16' }, EASTERN, NOW)).toBe('on Mon\u{A0}Nov\u{A0}16');
+	});
+});
+
+describe('the current instant is the default when no instant is passed', () => {
+	const days = { from: '2026-11-13', to: '2026-12-12' };
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(NOW);
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('reads days from now', () => {
+		expect(daysOf(viewOf(7), EASTERN)).toEqual(daysOf(viewOf(7), EASTERN, NOW));
+	});
+
+	it('says days from now', () => {
+		expect(daysWords(days, EASTERN)).toBe(daysWords(days, EASTERN, NOW));
+	});
+
+	it('tags days from now', () => {
+		expect(daysTag(days, EASTERN)).toBe(daysTag(days, EASTERN, NOW));
+	});
+
+	it('spans days from now', () => {
+		expect(daysSpan(days, EASTERN)).toBe(daysSpan(days, EASTERN, NOW));
 	});
 });

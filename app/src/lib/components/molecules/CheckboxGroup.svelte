@@ -73,12 +73,6 @@
 
 {#snippet boxes()}
 	<stack-l space="var(--space-5)">
-		<!-- v8 ignore start: only the compiled branch for "was this keyed
-		     <div> added/removed from the DOM since the last render" is
-		     unreachable here (Svelte's own each-block diffing internals, not
-		     app code) -- the loop body itself is exercised by
-		     "renders a box for each entry in options" in
-		     CheckboxGroup.svelte.spec.ts -->
 		{#each options as option (option.value)}
 			<div class="choice">
 				<!-- The <label> wraps the box, as RadioGroup's wraps its
@@ -101,7 +95,6 @@
 				{/if}
 			</div>
 		{/each}
-		<!-- v8 ignore stop -->
 	</stack-l>
 {/snippet}
 

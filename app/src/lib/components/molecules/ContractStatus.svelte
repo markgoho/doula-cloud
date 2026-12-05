@@ -375,7 +375,6 @@
 	(govuk-alignment.md, "Sections of a record page"), with the caller's
 	own rows -- a fee -- after the status.
 -->
-<!-- v8 ignore start: Svelte's compiled null-guards on the text nodes below are unreachable -- formatInstant always returns a string and a stamp always names who -->
 <p class="state-line">
 	{#if isSignedNow}
 		Signed on <time datetime={signed!.at}>{formatInstant(signed!.at, timeZone)}</time>.
@@ -388,7 +387,6 @@
 		{contractStatusText(status)}.
 	{/if}
 </p>
-<!-- v8 ignore stop -->
 
 {#if facts.length > 0}
 	<SummaryList rows={facts} width="column">
@@ -484,16 +482,9 @@
 	amountChangedAt's own notice above already meets.
 -->
 {#if status === 'signed'}
-	<!-- v8 ignore start: Svelte-compiled attribute-diffing branches for
-	     the two dynamic interpolations below aren't reachable from
-	     app-level interaction tests (no test re-renders the same request
-	     with a changed declineReason), only from Svelte's own reactivity
-	     internals -- the same category OfferInbox.svelte's own comment
-	     already names. -->
 	{#each declinedVoidRequests as request (request.id)}
 		<p role="status">Void request declined: {request.declineReason}</p>
 	{/each}
-	<!-- v8 ignore stop -->
 {/if}
 
 <!--
@@ -504,14 +495,6 @@
 {#if status === 'signed' && onDeclineVoidRequest}
 	{#each openVoidRequests as request (request.id)}
 		<div>
-			<!-- v8 ignore start: Svelte-compiled attribute-diffing branches
-			     for the dynamic id/describedBy strings and the two
-			     interpolations below aren't reachable from app-level
-			     interaction tests (no test re-renders the same request with
-			     changed fields, and no test decides between two open
-			     requests at once), only from Svelte's own reactivity
-			     internals -- the same category OfferInbox.svelte's own
-			     comment already names. -->
 			<p>
 				{request.requestedByName} asked on <time datetime={request.createdAt}>{formatInstant(request.createdAt, timeZone)}</time> to
 				void this Contract: {request.reason}
@@ -554,7 +537,6 @@
 			<span class="visually-hidden" id="void-request-{request.id}-name"
 				>{request.requestedByName}'s void request</span
 			>
-			<!-- v8 ignore stop -->
 		</div>
 	{/each}
 {/if}

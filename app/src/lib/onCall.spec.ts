@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	clearGap,
 	COVER_FIRST,
@@ -676,6 +676,19 @@ describe('the Order control’s first option', () => {
 		expect(onCallOrderOptions(true)[0]!.label).toBe('Tonight first');
 		expect(onCallOrderOptions(false)[0]!.label).toBe('Soonest due first');
 		expect(onCallOrderOptions(false)[1]!.value).toBe(COVER_FIRST);
+	});
+});
+
+describe('the result summary with no narrowing and no instant passed', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('says the same as one given an empty narrowing and the current instant', () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const r = roster([windowRow({ tonight: tonightHeld })]);
+		expect(onCallResultSummary(r, days, EASTERN)).toBe(onCallResultSummary(r, days, EASTERN, {}, now));
 	});
 });
 

@@ -37,10 +37,8 @@
 {#if earlier.length > 0}
 	<Heading level={3} text={earlier.length === 1 ? 'Earlier Contract' : 'Earlier Contracts'} />
 	{#each earlier as contract (contract.id)}
-		<!-- v8 ignore start: Svelte's compiled id-diffing branch, reachable only by re-rendering the same entry under another id, which keyed each blocks never do -->
 		<div id="contract-{contract.id}">
 			<SummaryList rows={rowsOf(contract)} />
 		</div>
-		<!-- v8 ignore stop -->
 	{/each}
 {/if}

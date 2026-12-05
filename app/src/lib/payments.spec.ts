@@ -181,6 +181,20 @@ describe('pollConnectStatus', () => {
 		expect(onError).not.toHaveBeenCalled();
 	});
 
+	it('re-reads on the default schedule when none is passed', async () => {
+		vi.useFakeTimers();
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse(statusResult({ status: 'active' })));
+		const onResult = vi.fn();
+		const onStopped = vi.fn();
+
+		pollConnectStatus(fetcher, practiceId, statusResult(), { onResult, onError: vi.fn(), onStopped });
+		await vi.advanceTimersByTimeAsync(60_000);
+
+		expect(fetcher).toHaveBeenCalledTimes(1);
+		expect(onResult).toHaveBeenCalledWith(statusResult({ status: 'active' }));
+		expect(onStopped).toHaveBeenCalledTimes(1);
+	});
+
 	it('keeps re-reading on the schedule while the status keeps moving', async () => {
 		vi.useFakeTimers();
 		const fetcher = vi

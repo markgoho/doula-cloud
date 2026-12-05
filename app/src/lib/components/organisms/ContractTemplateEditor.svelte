@@ -37,13 +37,9 @@
 		<p>Each Contract fills these in for its Client.</p>
 	{/if}
 	<ul>
-		<!-- v8 ignore start: Svelte-compiled keyed-each-diffing branch, same
-		     class of branch no interaction test reaches as any keyed each
-		     whose list never changes after mount -->
 		{#each MERGE_FIELDS as field (field.token)}
 			<li><code>{field.token}</code> &mdash; {field.label}</li>
 		{/each}
-		<!-- v8 ignore stop -->
 	</ul>
 </section>
 

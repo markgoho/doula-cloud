@@ -1,0 +1,198 @@
+/**
+ * The rules that tell a branch the Svelte compiler wrote from one the
+ * source wrote, on the shapes found in app/ and ops/ coverage.
+ */
+
+import { describe, expect, test } from 'bun:test';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import {
+  dropCompilerBranches,
+  isCompilerBranch,
+  sourceTextAt,
+  withoutSvelteCompilerBranches,
+} from './svelte-generated-branches';
+
+const at = (line: number, start: number, end: number | null = null) => ({
+  start: { line, column: start },
+  end: { line, column: end },
+});
+
+describe('sourceTextAt', () => {
+  test('reads a range on one line', () => {
+    expect(sourceTextAt(['<title>{text}</title>'], at(1, 8, 12))).toBe('text');
+  });
+
+  test('reads a range across lines, to the end of the last one when it has no end column', () => {
+    const lines = ['{#if a &&', '  b}'];
+    expect(
+      sourceTextAt(lines, {
+        start: { line: 1, column: 5 },
+        end: { line: 2, column: null },
+      })
+    ).toBe('a &&\n  b}');
+  });
+
+  test('reads a missing line as empty', () => {
+    expect(sourceTextAt([], at(3, 0, 4))).toBe('');
+  });
+});
+
+describe('isCompilerBranch', () => {
+  test('a logical expression with no operator in the source is the compiler’s `?? ""`', () => {
+    expect(
+      isCompilerBranch('binary-expr', ['<title>{text}</title>'], at(1, 8, 12))
+    ).toBe(true);
+  });
+
+  test('a logical expression the source writes is ours', () => {
+    expect(
+      isCompilerBranch('binary-expr', ['{name ?? "Guest"}'], at(1, 1, 16))
+    ).toBe(false);
+  });
+
+  test('a snippet parameter is the compiler’s default argument', () => {
+    expect(
+      isCompilerBranch(
+        'default-arg',
+        ['{#snippet cell(row: Row)}'],
+        at(1, 15, 23)
+      )
+    ).toBe(true);
+  });
+
+  test('a default argument the source writes is ours', () => {
+    expect(
+      isCompilerBranch(
+        'default-arg',
+        ["function f(lastName = '') {}"],
+        at(1, 11, 24)
+      )
+    ).toBe(false);
+  });
+
+  test('the change check on a select’s value is the compiler’s if', () => {
+    expect(
+      isCompilerBranch('if', ['<select value={read.month}>'], at(1, 15, 25))
+    ).toBe(true);
+  });
+
+  test('a script if is ours', () => {
+    expect(isCompilerBranch('if', ['\tif (open) close();'], at(1, 1, 19))).toBe(
+      false
+    );
+  });
+
+  test('an {#if} and an {:else if} are ours, mapped to the end of their condition', () => {
+    expect(isCompilerBranch('if', ['{#if loading}'], at(1, 12, 13))).toBe(
+      false
+    );
+    expect(
+      isCompilerBranch('if', ["{:else if kind === 'link'}"], at(1, 19, 26))
+    ).toBe(false);
+  });
+
+  test('an {#if} whose condition spans lines is ours', () => {
+    expect(isCompilerBranch('if', ['{#if a &&', '  b}'], at(2, 3, 4))).toBe(
+      false
+    );
+  });
+
+  test('an {#if} tag already closed earlier on the line does not make a later if ours', () => {
+    expect(
+      isCompilerBranch('if', ['{#if a}<option value={x}>'], at(1, 22, 23))
+    ).toBe(true);
+  });
+
+  test('another kind of branch is ours', () => {
+    expect(isCompilerBranch('cond-expr', ['{a ? b : c}'], at(1, 1, 10))).toBe(
+      false
+    );
+  });
+});
+
+describe('dropCompilerBranches', () => {
+  test('drops the compiler’s branches from every map and keeps the source’s', () => {
+    const data = {
+      branchMap: {
+        '0': { type: 'binary-expr', loc: at(1, 8, 12) },
+        '1': { type: 'if', loc: at(2, 1, 9) },
+      },
+      b: { '0': [3, 0], '1': [2, 1] },
+      bT: { '0': [3, 0], '1': [2, 1] },
+    };
+
+    expect(
+      dropCompilerBranches(data, '<title>{text}</title>\n\tif (open) close();')
+    ).toBe(1);
+    expect(Object.keys(data.branchMap)).toEqual(['1']);
+    expect(Object.keys(data.b)).toEqual(['1']);
+    expect(Object.keys(data.bT)).toEqual(['1']);
+  });
+
+  test('works on coverage with no bT', () => {
+    const b: Record<string, number[]> = { '0': [1, 0] };
+    const data = {
+      branchMap: { '0': { type: 'binary-expr', loc: at(1, 8, 12) } },
+      b,
+    };
+
+    expect(dropCompilerBranches(data, '<title>{text}</title>')).toBe(1);
+    expect(data.b).toEqual({});
+  });
+});
+
+describe('withoutSvelteCompilerBranches', () => {
+  test('filters .svelte files after the provider generates coverage, and leaves other files and members alone', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'svelte-branches-'));
+    const svelteFile = path.join(dir, 'Title.svelte');
+    const tsFile = path.join(dir, 'title.ts');
+    await writeFile(svelteFile, '<title>{text}</title>');
+    await writeFile(tsFile, 'export const t = text ?? "";');
+    const coverage: Record<
+      string,
+      {
+        data: {
+          branchMap: Record<
+            string,
+            { type: string; loc: ReturnType<typeof at> }
+          >;
+          b: Record<string, number[]>;
+        };
+      }
+    > = {
+      [svelteFile]: {
+        data: {
+          branchMap: { '0': { type: 'binary-expr', loc: at(1, 8, 12) } },
+          b: { '0': [1, 0] },
+        },
+      },
+      [tsFile]: {
+        data: {
+          branchMap: { '0': { type: 'binary-expr', loc: at(1, 8, 12) } },
+          b: { '0': [1, 0] },
+        },
+      },
+    };
+    const coverageMap = {
+      files: () => Object.keys(coverage),
+      fileCoverageFor: (file: string) => coverage[file]!,
+    };
+    const provider = {
+      generateCoverage: async (_options: { allTestsRun?: boolean }) =>
+        coverageMap,
+    };
+    const module = { getProvider: () => provider, takeCoverage: () => 'kept' };
+
+    const wrapped = withoutSvelteCompilerBranches(module);
+    const result = await (
+      await wrapped.getProvider()
+    ).generateCoverage({ allTestsRun: true });
+
+    expect(wrapped.takeCoverage()).toBe('kept');
+    expect(result).toBe(coverageMap);
+    expect(coverage[svelteFile]!.data.b).toEqual({});
+    expect(coverage[tsFile]!.data.b).toEqual({ '0': [1, 0] });
+  });
+});

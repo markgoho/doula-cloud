@@ -773,9 +773,7 @@
 
 {#snippet invoiceActions(invoice: Invoice, view: DataTableView)}
 	{@const nameId = `invoice-${view}-${invoice.id}`}
-	<!-- v8 ignore start: Svelte's compiled null-guard on this text node is unreachable -- reference is required and formatAmount always returns a string -->
 	<span class="visually-hidden" id={nameId}>Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}</span>
-	<!-- v8 ignore stop -->
 	<!-- The record view already sets a card's actions in a cluster; the
 	     table's cell is the one that needs its own. -->
 	{#if view === 'table'}
@@ -837,11 +835,6 @@
 
 {#if payingInvoiceId}
 	{@const invoice = payingInvoice()}
-	<!-- v8 ignore start: payingInvoiceId is only ever set to an id already
-	     present in invoices (startRecordingPayment), so invoice is always
-	     found in practice -- this guard exists only against a reload
-	     racing the form open, not a path a test can drive without faking
-	     that race. -->
 	{#if invoice}
 		{#key payingInvoiceId}
 			<RecordPaymentForm
@@ -856,16 +849,10 @@
 			/>
 		{/key}
 	{/if}
-	<!-- v8 ignore stop -->
 {/if}
 
 {#if reversingInvoiceId}
 	{@const invoice = reversingInvoice()}
-	<!-- v8 ignore start: reversingInvoiceId is only ever set to an id already
-	     present in invoices (startReversingPayment), so invoice is always
-	     found in practice -- this guard exists only against a reload
-	     racing the form open, not a path a test can drive without faking
-	     that race. -->
 	{#if invoice}
 		{#key reversingInvoiceId}
 			<ReversePaymentForm
@@ -879,20 +866,15 @@
 			/>
 		{/key}
 	{/if}
-	<!-- v8 ignore stop -->
 {/if}
 
 {#if refundingInvoiceId}
 	{@const invoice = refundingInvoice()}
-	<!-- v8 ignore start: refundingInvoiceId is only ever set to an id already
-	     present in invoices (startRefundingPayment) -- the same reload-race
-	     guard the two forms above carry. -->
 	{#if invoice}
 		{#key refundingInvoiceId}
 			<RefundPaymentForm {invoice} onConfirm={confirmRefund} onCancel={cancelRefundingPayment} />
 		{/key}
 	{/if}
-	<!-- v8 ignore stop -->
 {/if}
 
 {#snippet dueDateField()}

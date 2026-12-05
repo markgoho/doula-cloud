@@ -31,7 +31,7 @@ export function emulatorURL(host: string | undefined): string | undefined {
 	return host ? `http://${host}` : undefined;
 }
 
-/* v8 ignore start -- the Firebase SDK's live wiring, exercised by ops/'s Playwright suite */
+/* istanbul ignore start -- the Firebase SDK's live wiring, exercised by ops/'s Playwright suite */
 export function getOperatorAuth(): Auth {
 	const isFirstUse = getApps().length === 0;
 	const app = isFirstUse ? initializeApp(firebaseConfig) : getApp();
@@ -84,4 +84,4 @@ export async function freshIdToken(email: string, password: string, code: string
 		await signOut(auth);
 	}
 }
-/* v8 ignore stop */
+/* istanbul ignore stop */

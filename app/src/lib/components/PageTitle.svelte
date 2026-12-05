@@ -31,7 +31,5 @@
 </script>
 
 <svelte:head>
-	<!-- v8 ignore start: Svelte's compiled null-guard on this text node is unreachable -- formatPageTitle always returns a string -->
 	<title>{text}</title>
-	<!-- v8 ignore stop -->
 </svelte:head>

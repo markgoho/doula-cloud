@@ -11,6 +11,7 @@ describe('initialsOf', () => {
 	it.each([
 		['two names', 'Mark', 'Goho', 'MG'],
 		['one name only', 'Prince', '', 'P'],
+		['one name only, last name left out', 'Prince', undefined, 'P'],
 		// No split on white space (#1537): "Mary Anne" is one first name, so
 		// the initials are M and S, never M, A and S.
 		['a first name of two words', 'Mary Anne', 'Smith', 'MS'],
@@ -35,6 +36,12 @@ describe('Avatar', () => {
 	 * control that names the person in real text, so announcing two initials
 	 * as well would repeat a worse version of the same fact.
 	 */
+	it('shows one letter for a person known by one name', async () => {
+		await render(Avatar, { firstName: 'Prince' });
+
+		await expect.element(page.getByText('P', { exact: true })).toBeVisible();
+	});
+
 	it('is hidden from assistive technology', async () => {
 		await setup();
 

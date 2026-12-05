@@ -142,6 +142,16 @@ describe('PlanInstanceForm.svelte', () => {
 		expect(onToggleOption).toHaveBeenCalledWith('notify', 'Doula');
 	});
 
+	it('does not call onToggleOption when a box goes back to the answers it was given', async () => {
+		const { onToggleOption } = await setup({ answers: { notify: ['Doula'] } });
+
+		await notifyGroup().getByLabelText('Partner').click();
+		await notifyGroup().getByLabelText('Partner').click();
+
+		expect(onToggleOption).toHaveBeenCalledTimes(1);
+		expect(onToggleOption).toHaveBeenCalledWith('notify', 'Partner');
+	});
+
 	// The first option is the unanswered state, and it stays selectable,
 	// so a Staff member can take an answer back.
 	it('clears a single_select answer through its Not answered yet option', async () => {

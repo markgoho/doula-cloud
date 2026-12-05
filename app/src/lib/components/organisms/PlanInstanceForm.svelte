@@ -88,11 +88,6 @@
 </script>
 
 <stack-l space="var(--space-8)">
-	<!-- v8 ignore start: only the compiled branch for "was this keyed group
-	     added/removed from the DOM since the last render" is unreachable
-	     here (Svelte's own each-block diffing internals, not app code) --
-	     the body is exercised by "starts a group at each section header" in
-	     PlanInstanceForm.svelte.spec.ts -->
 	{#each groups as group (group.key)}
 		<stack-l space="var(--space-4)">
 			{#if group.heading !== undefined}
@@ -101,5 +96,4 @@
 			<ClientFieldAnswers fields={group.fields} values={answers} onChange={handleChange} {idPrefix} />
 		</stack-l>
 	{/each}
-	<!-- v8 ignore stop -->
 </stack-l>

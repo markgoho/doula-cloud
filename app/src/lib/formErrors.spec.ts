@@ -293,6 +293,10 @@ describe('refusalMessage', () => {
 		expect(await refusalMessage(jsonResponse('', 403))).toBe(SERVICE_PROBLEM);
 	});
 
+	it.each(['null', '42', '"text"'])('falls back to the raw text when the JSON body %s is not an object', async (body) => {
+		expect(await refusalMessage(jsonResponse(body, 400))).toBe(body);
+	});
+
 	it('falls back to the raw text when the body is neither JSON nor empty', async () => {
 		expect(await refusalMessage(jsonResponse('engagement not found', 404))).toBe(
 			'engagement not found'

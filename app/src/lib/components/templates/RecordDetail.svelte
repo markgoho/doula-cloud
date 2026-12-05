@@ -475,10 +475,6 @@
 				<div class="sections">
 					<stack-l space="var(--space-section)">
 						{#each sections as section (section.heading)}
-							<!-- v8 ignore start: Svelte-compiled attribute-diffing branch for the
-							     templated aria-labelledby/id pair below isn't reachable from -- spelling:ignore: aria-labelledby is an ARIA attribute name
-							     app-level interaction tests, only from Svelte's own reactivity
-							     internals -->
 							<section id={anchorId(section.heading)} aria-labelledby="{anchorId(section.heading)}-heading" {@attach watchSectionHeight(section.heading)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 								<stack-l space="var(--space-4)">
 									<Heading level={2} variant="section" text={section.heading} id="{anchorId(section.heading)}-heading" />
@@ -488,7 +484,6 @@
 									{/if}
 								</stack-l>
 							</section>
-							<!-- v8 ignore stop -->
 						{/each}
 						{#if isFactsShown && details}
 							<!-- The narrow copy of Details, the last block of the page. -->

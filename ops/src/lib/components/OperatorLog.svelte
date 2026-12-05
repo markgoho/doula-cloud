@@ -39,7 +39,6 @@
 						<h2>{ACTION_LABELS[row.action] ?? row.action}</h2>
 						<SummaryList rows={facts(row)} />
 						{#if row.subject?.kind === 'feedback'}
-							<!-- v8 ignore next: Svelte's compiled attribute-diffing branch for the href; a row's id never changes in place -->
 							<a href={resolve('/feedback/[feedbackId]', { feedbackId: row.subject.id })}>Open the piece of Feedback</a>
 						{/if}
 					</stack-l>

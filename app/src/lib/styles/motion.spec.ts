@@ -20,7 +20,7 @@ import { describe, expect, it } from 'vitest';
  *
  * A declaration that must break a rule carries `motion:ignore` in a comment
  * attached to it, with the reason -- the same shape as `coverage:ignore` in
- * `api/` and `v8 ignore` in `app/`. The reason is the point: an unexplained
+ * `api/` and `istanbul ignore` in `app/`. The reason is the point: an unexplained
  * exception is the thing this file exists to prevent.
  */
 

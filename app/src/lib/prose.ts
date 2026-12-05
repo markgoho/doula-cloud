@@ -189,7 +189,7 @@ function joinParagraph(lines: readonly string[]): string[] {
 			segment.push(raw.trim());
 		}
 	}
-	/* v8 ignore next -- joinParagraph's only caller gathers at least one
+	/* istanbul ignore next -- joinParagraph's only caller gathers at least one
 	 * line before calling it (the while loop that builds `paragraph` checks
 	 * its condition, already known true, before its first iteration), and
 	 * the last line always reaches the plain `else` above (isLast rules out

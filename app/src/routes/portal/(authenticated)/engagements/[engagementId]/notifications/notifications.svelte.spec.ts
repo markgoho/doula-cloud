@@ -24,7 +24,7 @@ vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 // registerPushSubscription/unregisterPushSubscription/isPushPermissionGranted
 // touch the real Service Worker/PushManager/Notification browser APIs
-// (registerPushSubscription/unregisterPushSubscription are `v8 ignore`d in
+// (registerPushSubscription/unregisterPushSubscription are `istanbul ignore`d in
 // pushRegistration.ts for exactly that reason) -- mocked here so this spec
 // proves what the route does with the durable preference and the
 // device-level signal, not whether a headless browser happens to grant a
