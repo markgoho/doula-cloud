@@ -108,7 +108,7 @@ console.log(`Local mail is drained every ${DRAIN_INTERVAL_MS / 1000}s. Read it a
 
 // Vite's own binary rather than `bun run dev`, so the pid is the dev
 // server's, not a wrapper's that would leave the server behind.
-const vite = Bun.spawn(['./node_modules/.bin/vite', 'dev'], {
+const vite = Bun.spawn([process.execPath, '--bun', './node_modules/.bin/vite', 'dev'], {
 	stdio: ['inherit', 'inherit', 'inherit'],
 	env: {
 		...process.env,
@@ -127,7 +127,7 @@ await Bun.write(DEV_SERVER_PIDFILE, String(vite.pid));
 // the stack seeded. The emulator has no TOTP, so the seeded operator carries
 // its phone factor and the sign-in page asks for the code the emulator
 // lists (#2556); ops/'s e2e suite relabels the factor instead.
-const opsVite = Bun.spawn(['./node_modules/.bin/vite', 'dev'], {
+const opsVite = Bun.spawn([process.execPath, '--bun', './node_modules/.bin/vite', 'dev'], {
 	cwd: '../ops',
 	stdio: ['ignore', 'inherit', 'inherit'],
 	env: {

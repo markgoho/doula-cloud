@@ -1391,7 +1391,7 @@ async function startEmulator() {
 	const arguments_ = ['firebase-tools', 'emulators:start', '--only', 'auth', '--project', 'doula-cloud'];
 	if (configPath) arguments_.push('--config', configPath);
 
-	const child = spawn('bunx', arguments_, { stdio: 'ignore', detached: true, cwd: APP_DIR });
+	const child = spawn('bunx', ['--bun', ...arguments_], { stdio: 'ignore', detached: true, cwd: APP_DIR });
 	child.unref();
 	if (child.pid) {
 		writeFileSync(EMULATOR_PIDFILE, String(child.pid));

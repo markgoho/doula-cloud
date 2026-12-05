@@ -25,7 +25,7 @@ Decided on [#2719](https://github.com/markgoho/doula-cloud/issues/2719), item 2.
 ## The tool
 
 - **runner-up** ([kunchenguid/runner-up](https://github.com/kunchenguid/runner-up), MIT): one coordinator holds GitHub's runner scale-set sessions and starts a one-job runner per job over SSH, in a fresh **KVM VM** (a "place") removed when the job ends. Docker places are not used: a VM is the stronger sandbox, and it keeps a Docker engine off the WSL box, where development runs on Podman.
-- **The place image** is Ubuntu 26.04 with Docker, compose and buildx baked in, a pre-made `runner` user in the `docker` group, and a pinned Node. Without Node, vitest runs under Bun and a FormData identity test fails (#2729). CI runs Docker, not Podman (`CONTAINER_ENGINE: docker` in `ci.yml`), and that does not change.
+- **The place image** is Ubuntu 26.04 with Docker, compose and buildx baked in, a pre-made `runner` user in the `docker` group, and a pinned Node. Without Node, vitest runs under Bun and a FormData identity test fails (#2729). **Amended 2026-12-05 by [ADR-0065](0065-the-repo-runs-on-bun-alone-and-coverage-is-istanbul.md):** the repo now runs on Bun alone and that test compares contents, so the image needs no Node. CI runs Docker, not Podman (`CONTAINER_ENGINE: docker` in `ci.yml`), and that does not change.
 - **Its risk is its age**: about ten days old when chosen, two contributors, on GitHub's preview scale-set API. The hosted fallback below is the hedge. If runner-up stops working, the next choice is plain `actions/runner --ephemeral` in a VM we script; ARC only with an always-on second machine.
 
 Decided on [#2717's findings](https://github.com/markgoho/doula-cloud/issues/2717#issuecomment-6710973804), proved on [#2718](https://github.com/markgoho/doula-cloud/issues/2718#issuecomment-6716790827), [#2729](https://github.com/markgoho/doula-cloud/issues/2729#issuecomment-6717597865) and [#2742](https://github.com/markgoho/doula-cloud/issues/2742#issuecomment-6724649302).
@@ -63,7 +63,7 @@ Decided on [#2719](https://github.com/markgoho/doula-cloud/issues/2719), items 5
 The flip and the runner build are specified from this ADR through `/to-spec` and `/to-tickets`. The spec carries:
 
 - The `runs-on` variable on every non-WIF job, and the merged sub-minute job.
-- The place image recipe: #2718's image plus the `runner` user and a pinned Node.
+- The place image recipe: #2718's image plus the `runner` user. (The pinned Node is no longer needed; see ADR-0065.)
 - The coordinator's systemd user service on WSL, with linger, and its config.
 - On the laptop: sshd listening on the LAN, key-only; the ufw rule allowing only the WSL box's address on port 22; logind's `HandleLidSwitch=ignore`, with the coordinator's side wrapped so the machine never sleeps; and network isolation so a job cannot reach the home LAN (a place reaches the LAN and the host's loopback through QEMU user networking).
 - DHCP reservations in the Deco app for the laptop `dellarchy` (192.168.68.78) and the WSL box's Ethernet adapter (192.168.68.89, MAC `D8:BB:C1:1A:AB:1D`). Without them, sshd stops binding or the ufw rule stops matching when an address changes.

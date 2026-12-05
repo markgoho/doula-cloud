@@ -140,8 +140,14 @@ export function scan(root: string): Clone[] {
   // jscpd 4.3 ignores `path` in the config file, so the paths go on the
   // command line from the same file.
   const run = spawnSync(
-    jscpd,
-    ['--config', path.join(root, '.jscpd.json'), ...config.path],
+    process.execPath,
+    [
+      '--bun',
+      jscpd,
+      '--config',
+      path.join(root, '.jscpd.json'),
+      ...config.path,
+    ],
     { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] }
   );
   if (run.status !== 0) {
