@@ -51,6 +51,8 @@ jobs:
 
       - uses: ./.github/actions/setup-bun
 
+      - uses: ./.github/actions/forbid-node
+
       - name: Test
         run: bun test scripts/
 
@@ -176,6 +178,8 @@ jobs:
           fetch-depth: 0
 
       - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
 
       - name: Install
         run: bun install --frozen-lockfile
@@ -323,6 +327,8 @@ jobs:
 
       - uses: ./.github/actions/setup-bun
 
+      - uses: ./.github/actions/forbid-node
+
       # The same key as the `app` job's, so the two share one cache entry.
       - name: Cache node_modules
         uses: actions/cache@v6
@@ -337,7 +343,7 @@ jobs:
       - name: Test the specs that read docs/
         working-directory: app
         run: >-
-          bunx vitest --run --project server
+          bunx --bun vitest --run --project server
           src/lib/prose.usage.spec.ts
           src/lib/adrNumbers.usage.spec.ts
           src/lib/testPlans.usage.spec.ts
@@ -518,6 +524,8 @@ jobs:
 
       - uses: ./.github/actions/setup-bun
 
+      - uses: ./.github/actions/forbid-node
+
       - name: Cache bun dependencies
         uses: actions/cache@v6
         with:
@@ -643,7 +651,7 @@ jobs:
         working-directory: app
         run: |
           for attempt in 1 2 3; do
-            if timeout 120 bunx playwright install --only-shell chromium; then
+            if timeout 120 bunx --bun playwright install --only-shell chromium; then
               exit 0
             fi
             echo "Browser install attempt ${attempt} failed; retrying in 30s..."
@@ -658,7 +666,7 @@ jobs:
 
       - name: E2e test
         working-directory: app
-        run: bunx playwright test
+        run: bunx --bun playwright test
         timeout-minutes: 10
 
       - name: Upload Playwright report
@@ -694,6 +702,8 @@ jobs:
           cache-dependency-path: api/go.sum
 
       - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
 
       - name: Cache bun dependencies
         uses: actions/cache@v6
@@ -753,7 +763,7 @@ jobs:
         working-directory: app
         run: |
           for attempt in 1 2 3; do
-            if timeout 120 bunx playwright install --only-shell chromium; then
+            if timeout 120 bunx --bun playwright install --only-shell chromium; then
               exit 0
             fi
             echo "Browser install attempt ${attempt} failed; retrying in 30s..."
@@ -768,7 +778,7 @@ jobs:
 
       - name: E2e test
         working-directory: ops
-        run: ../app/node_modules/.bin/playwright test
+        run: bun --bun ../app/node_modules/.bin/playwright test
         timeout-minutes: 10
 
       - name: Upload Playwright report

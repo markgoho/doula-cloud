@@ -659,7 +659,9 @@ describe('sendMessage', () => {
 		expect(init.method).toBe('POST');
 		expect(init.body).toBeInstanceOf(FormData);
 		expect((init.body as FormData).get('body')).toBe('see this');
-		expect((init.body as FormData).get('attachment')).toBe(attachment);
+		const sent = (init.body as FormData).get('attachment');
+		expect(sent).toBeInstanceOf(File);
+		expect([(sent as File).name, (sent as File).type, await (sent as File).text()]).toEqual([attachment.name, attachment.type, 'x']);
 	});
 
 	it('throws a refusal', async () => {

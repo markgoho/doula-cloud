@@ -85,7 +85,7 @@ if [ -n "$staged_tooling_ts" ]; then
         echo "and commit again." >&2
         exit 1
     fi
-    if ! "$prettier" --check $staged_tooling_ts >&2; then
+    if ! bun --bun "$prettier" --check $staged_tooling_ts >&2; then
         echo "The staged files above are not formatted. Run 'bun run format'" >&2
         echo "at the repo root, re-stage, and commit again." >&2
         exit 1
@@ -104,7 +104,7 @@ if [ -n "$staged_tooling_ts" ]; then
         exit 1
     fi
     echo "Running tsc on .claude/hooks/ and scripts/..." >&2
-    if ! "$tsc" --noEmit -p "$repo_root/tsconfig.tooling.json"; then
+    if ! bun --bun "$tsc" --noEmit -p "$repo_root/tsconfig.tooling.json"; then
         echo "The tooling trees have a type error. Fix it and commit again." >&2
         exit 1
     fi
