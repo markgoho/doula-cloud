@@ -199,7 +199,7 @@ func TestPostRemindContractHandler_RefusesAClientTheReminderCannotReach(t *testi
 	}{
 		{"never invited", ``, msgRemindNoInviteWords},
 		{"refused", `UPDATE client_portal_users SET state = 'refused', access_refused_at = now() WHERE client_id = $1`, "This Client signs in through another record, so a reminder from this one has nowhere to go."},
-		{"expired", `UPDATE client_portal_users SET invite_token_expires_at = now() - interval '1 day' WHERE client_id = $1`, "This Client's portal invite has expired, so a reminder has nowhere to go. Send a new portal invite first."},
+		{"expired", `UPDATE client_portal_users SET invite_token_expires_at = timestamptz '2026-11-19 15:00:00+00' WHERE client_id = $1`, "This Client's portal invite has expired, so a reminder has nowhere to go. Send a new portal invite first."},
 		{"withdrawn", `UPDATE client_portal_users SET state = 'revoked', invite_token = NULL, invite_token_expires_at = NULL, revoked_at = now(), revoke_reason = 'email_changed' WHERE client_id = $1`, "This Client's portal invite was withdrawn, so a reminder has nowhere to go. Send a new portal invite first."},
 		{"bounced", `UPDATE portal_invite_outbox SET status = 'bounced', sent_at = now() WHERE client_portal_user_id IN (SELECT id FROM client_portal_users WHERE client_id = $1)`, "This Client's portal invite did not arrive, so a reminder has nowhere to go. Send a new portal invite first."},
 		{"unlinked", `UPDATE client_portal_users SET state = 'unlinked', invite_token = NULL, invite_token_expires_at = NULL, unlinked_at = now() WHERE client_id = $1`, "This Client no longer has portal access, so a reminder has nowhere to go."},
@@ -511,7 +511,7 @@ func TestRemindIsWithheldForTheReasonTheEndpointRefusesFor(t *testing.T) {
 		{"invite expired", "invite_lost", "This Client's portal invite has expired, so a reminder has nowhere to go. Send a new portal invite first.", func(t *testing.T, e *env) {
 			e.Exec(`DELETE FROM client_portal_users WHERE client_id = $1`, e.Engagement.Client.ID)
 			testdb.SeedPendingPortalInvite(t, e.DB, e.Engagement.Client.ID)
-			e.Exec(`UPDATE client_portal_users SET invite_token_expires_at = now() - interval '1 day' WHERE client_id = $1`, e.Engagement.Client.ID)
+			e.Exec(`UPDATE client_portal_users SET invite_token_expires_at = timestamptz '2026-11-19 15:00:00+00' WHERE client_id = $1`, e.Engagement.Client.ID)
 		}},
 		{"signs in elsewhere", "no_access", "This Client signs in through another record, so a reminder from this one has nowhere to go.", func(t *testing.T, e *env) {
 			e.Exec(`DELETE FROM client_portal_users WHERE client_id = $1`, e.Engagement.Client.ID)
