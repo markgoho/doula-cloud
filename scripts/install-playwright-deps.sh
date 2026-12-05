@@ -59,7 +59,7 @@
 # fake commands.
 set -u
 
-install_cmd="${INSTALL_CMD:-bunx playwright install-deps chromium}"
+install_cmd="${INSTALL_CMD:-bunx --bun playwright install-deps chromium}"
 attempts="${ATTEMPTS:-3}"
 attempt_timeout="${ATTEMPT_TIMEOUT:-180}"
 retry_sleep="${RETRY_SLEEP:-10}"

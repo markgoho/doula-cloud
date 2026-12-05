@@ -41,6 +41,7 @@ export const UTM_PARAMETERS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_
  * `utmScript` is its source text. If it is blocked, no hidden input
  * posts and the signup still works.
  */
+/* istanbul ignore next -- its source text is the shipped inline script, so it must carry no coverage counters; the specs below call it directly */
 export function fillUtmFields(search: string): void {
 	const parameters = new URLSearchParams(search);
 	for (const name of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {

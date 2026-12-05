@@ -1,0 +1,19 @@
+name: Forbid Node
+description: >-
+  Puts a `node` first on PATH that fails the step, so a tool that falls
+  back to Node instead of Bun breaks the job rather than passing on the
+  Node the runner image ships. Bun's own `node` alias, which `bun run`
+  puts ahead of this under `[run] bun = true` or `--bun`, still wins.
+  JavaScript actions are unaffected: the runner starts them with its own
+  Node, not the one on PATH.
+runs:
+  using: composite
+  steps:
+    - name: Put a failing node first on PATH
+      shell: bash
+      run: |
+        dir="$RUNNER_TEMP/forbid-node"
+        mkdir -p "$dir"
+        printf '%s\n' '#!/bin/sh' 'echo "::error::node was called ($*); this job runs on Bun only. Use bun run, bunx --bun, or a [run] bun = true bunfig." >&2' 'exit 127' > "$dir/node"
+        chmod +x "$dir/node"
+        echo "$dir" >> "$GITHUB_PATH"

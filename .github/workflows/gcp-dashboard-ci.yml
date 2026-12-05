@@ -13,12 +13,14 @@ on:
       - "gcp-dashboard/**"
       - ".github/workflows/gcp-dashboard-ci.yml"
       - ".github/actions/setup-bun/**"
+      - ".github/actions/forbid-node/**"
       - ".bun-version"
   pull_request:
     paths:
       - "gcp-dashboard/**"
       - ".github/workflows/gcp-dashboard-ci.yml"
       - ".github/actions/setup-bun/**"
+      - ".github/actions/forbid-node/**"
       - ".bun-version"
 
 concurrency:
@@ -38,6 +40,8 @@ jobs:
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
 
       - name: Cache bun dependencies
         uses: actions/cache@v6
@@ -105,7 +109,7 @@ jobs:
         working-directory: gcp-dashboard
         run: |
           for attempt in 1 2 3; do
-            if timeout 120 bunx playwright install --only-shell chromium; then
+            if timeout 120 bunx --bun playwright install --only-shell chromium; then
               exit 0
             fi
             echo "Browser install attempt ${attempt} failed; retrying in 30s..."
