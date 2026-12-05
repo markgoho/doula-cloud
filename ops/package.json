@@ -30,7 +30,7 @@
 		"globals": "^17.6.0",
 		"playwright": "1.62.1",
 		"svelte": "^5.57.3",
-		"svelte-check": "^4.7.5",
+		"svelte-check": "^4.7.9",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.60.1",
 		"vite": "^8.0.16",
