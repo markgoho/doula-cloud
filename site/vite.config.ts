@@ -54,7 +54,7 @@ export default defineConfig({
 	test: {
 		expect: { requireAssertions: true },
 		coverage: {
-			provider: 'v8',
+			provider: 'istanbul',
 			// src/routes/** stays out of this include, the same convention
 			// app/ and gcp-dashboard/ follow (docs/testing/gates.md's Coverage
 			// section): route specs still run in the projects below, they
