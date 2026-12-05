@@ -1,6 +1,6 @@
 # The repo runs on Bun alone, and coverage is istanbul
 
-Status: accepted, 2026-12-05. Decided by the founder in conversation, after a spike that ran every package's build, check, lint, unit, coverage and e2e steps on Bun with a `node` on PATH that fails when called. Landed in [#3007](https://github.com/markgoho/doula-cloud/pull/3007), [#3009](https://github.com/markgoho/doula-cloud/pull/3009) and the PR that adds this record.
+Status: accepted, 2026-12-05. Decided by the founder in conversation, after a spike that ran every package's build, check, lint, unit, coverage and e2e steps on Bun with a `node` on PATH that fails when called. Landed in [#3007](https://github.com/markgoho/doula-cloud/pull/3007), [#3009](https://github.com/markgoho/doula-cloud/pull/3009), [#3010](https://github.com/markgoho/doula-cloud/pull/3010), which added this record, and the PR that moved the Firebase deploys.
 
 Nothing we ship runs on Node: `app/`, `site/` and `ops/` are static files on Firebase Hosting, and `api/` is Go. But Vite, Vitest, Playwright, ESLint, Prettier, tsc, svelte-check, jscpd and firebase-tools all start with `#!/usr/bin/env node`. `bun run` follows that line unless told otherwise, so they ran on whatever Node the machine had: v24 on the founder's, and on CI whichever the runner image shipped, at a version nobody pinned. This records that the repo stops depending on Node, and what that took.
 
@@ -22,7 +22,11 @@ Nothing we ship runs on Node: `app/`, `site/` and `ops/` are static files on Fir
 - [ADR-0064](0064-the-repo-goes-private-on-pro-in-december-2026-and-ci-runs-on-our-own-machines-through-runner-up.md)'s runner image pinned a Node, because without it Vitest ran under Bun and a FormData test failed (#2729). Both reasons are gone: the test now compares the File's contents, not its identity, since Bun's `FormData.get()` returns a copy. The image needs no Node. ADR-0064 carries the amendment.
 - `docs/testing/gates.md` names istanbul and its hints.
 
+## Firebase deploys
+
+- **`scripts/firebase-tools.sh` puts a `node` that is Bun first on PATH**, so firebase-tools and anything it spawns run on Bun, and the deploy jobs use `forbid-node`.
+- **The root `package.json` trusts no dependency's install scripts** (`"trustedDependencies": []`). firebase-tools reaches `re2` through superstatic, a native addon built against V8's C++ API. superstatic treats it as optional and falls back when the `require` throws, but under Bun the load kills the process instead. Left unbuilt, it throws and the fallback runs. The one other script this blocks is protobufjs's postinstall, a version-mismatch warning that itself ran `node`.
+
 ## What stays open
 
-- **`firebase deploy` is not yet proved on Bun.** It runs only on trunk, through `scripts/firebase-tools.sh`. Until it is, the deploy jobs do not use `forbid-node`.
 - **Bun's own issue oven-sh/bun#42143**, closed as not planned, reports Vitest workers under Bun on Linux holding memory between files until CI ran out. It was not seen here; the `app` job's memory is the thing to watch.

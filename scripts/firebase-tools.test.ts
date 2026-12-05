@@ -356,3 +356,24 @@ describe('usage', () => {
     }
   );
 });
+
+describe('the runtime', () => {
+  test('runs a binary whose shebang names node on Bun (ADR-0065)', () => {
+    const bin = path.join(dir, 'firebase');
+    fs.writeFileSync(
+      bin,
+      [
+        '#!/usr/bin/env node',
+        'if (process.argv[2] === "--version") console.log("15.30.2");',
+        'else console.log(`bun=${process.versions.bun ?? "none"}`);',
+        '',
+      ].join('\n'),
+      { mode: 0o755 }
+    );
+
+    const result = run(['once', 'deploy'], { FIREBASE_TOOLS_BIN: bin });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`bun=${Bun.version}`);
+  });
+});

@@ -41,6 +41,14 @@ lockfile="${FIREBASE_TOOLS_LOCKFILE:-${root}/bun.lock}"
 backoff="${FIREBASE_TOOLS_BACKOFF_SECONDS:-10}"
 attempts=3
 
+# firebase-tools starts with `#!/usr/bin/env node`. A `node` that is Bun,
+# first on PATH, runs it and anything it spawns on Bun (ADR-0065), the
+# same alias `bun --bun` makes.
+bun_as_node="$(mktemp -d)"
+trap 'rm -rf "${bun_as_node}"' EXIT
+ln -s "$(command -v bun)" "${bun_as_node}/node"
+PATH="${bun_as_node}:${PATH}"
+
 usage() {
   echo "usage: scripts/firebase-tools.sh version | once <args...> | retry <args...>" >&2
   exit 2
