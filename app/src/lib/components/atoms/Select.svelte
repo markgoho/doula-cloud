@@ -102,15 +102,9 @@
 	{#if placeholder}
 		<option value="" disabled>{placeholder}</option>
 	{/if}
-	<!-- v8 ignore start: only the compiled branch for "was this keyed <option>
-	     added/removed from the DOM since the last render" is unreachable here
-	     (Svelte's own each-block diffing internals, not app code) -- the
-	     <option> line itself is fully exercised by "renders an option for
-	     each entry in options" in Select.svelte.spec.ts -->
 	{#each entries as option (option.value)}
 		<option value={option.value}>{option.label}</option>
 	{/each}
-	<!-- v8 ignore stop -->
 </select>
 
 <style>

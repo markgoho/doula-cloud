@@ -118,14 +118,6 @@
 					identity, and the list is positional anyway.
 				-->
 				<ul>
-					<!-- v8 ignore start: only the compiled branch for "was this
-					     keyed <li> added/removed from the DOM since the last
-					     render" is unreachable here (Svelte's own each-block
-					     diffing internals, not app code) -- both arms of the
-					     loop body are exercised by "lists one entry per error,
-					     each linking to its control" and "renders an entry with
-					     no target as text rather than as a link" in
-					     ErrorSummary.svelte.spec.ts -->
 					{#each errors as error, index (index)}
 						<li>
 							{#if error.href}
@@ -137,7 +129,6 @@
 							{/if}
 						</li>
 					{/each}
-					<!-- v8 ignore stop -->
 				</ul>
 			</stack-l>
 		</div>

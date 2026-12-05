@@ -42,7 +42,6 @@
 <ErrorSummary errors={practices.errors} />
 
 {#snippet acts(practice: PracticeRow)}
-	<!-- v8 ignore start: Svelte's compiled attribute-diffing branches for the two hrefs; a Practice's id never changes in place -->
 	<ul class="acts" role="list">
 		<li>
 			<a href={resolve('/practices/[practiceId]/refund', { practiceId: practice.id })}>
@@ -57,7 +56,6 @@
 			</li>
 		{/if}
 	</ul>
-	<!-- v8 ignore stop -->
 {/snippet}
 
 {#if practices.state.status === 'loaded'}

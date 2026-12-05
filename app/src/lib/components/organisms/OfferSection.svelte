@@ -282,12 +282,6 @@
 
 {#snippet offerActions(offer: Offer, view: DataTableView)}
 	{#if isOpen(offer)}
-		<!-- v8 ignore start: Svelte-compiled attribute-diffing branch for
-		     the dynamic id/describedBy string below isn't reachable from
-		     app-level interaction tests (no test changes an Offer's own id
-		     mid-test), only from Svelte's own reactivity internals. #666:
-		     DataTable renders this into both of its trees, so the id
-		     carries the view. -->
 		<Button
 			label="Withdraw"
 			variant="secondary"
@@ -298,7 +292,6 @@
 		<span class="visually-hidden" id="{view}-offer-{offer.offerId}-withdraw-name"
 			>{offer.targetName || offer.targetAddress}</span
 		>
-		<!-- v8 ignore stop -->
 	{/if}
 {/snippet}
 

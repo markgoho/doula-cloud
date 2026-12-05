@@ -241,9 +241,7 @@
 					<stack-l space="var(--space-1)">
 						<cluster-l space="var(--space-2)" align="baseline">
 							<strong>{message.senderType === readerSenderType ? 'You' : message.senderName}</strong>
-							<!-- v8 ignore start: Svelte's compiled null-guard on this text node is unreachable -- formatInstantWithClock always returns a string -->
 							<span class="meta">{formatInstantWithClock(message.createdAt, timeZone)}</span>
-							<!-- v8 ignore stop -->
 						</cluster-l>
 						{#if message.body}
 							<p>{message.body}</p>

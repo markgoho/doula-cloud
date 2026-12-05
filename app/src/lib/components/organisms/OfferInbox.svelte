@@ -151,10 +151,6 @@
 					<Link href={engagementHref(offer.engagementId)} label={engagementLinkLabel(offer)} />
 				{/if}
 				{#if isOpen(offer)}
-					<!-- v8 ignore start: Svelte-compiled attribute-diffing branches for
-					     the dynamic id/describedBy strings below aren't reachable from
-					     app-level interaction tests (no test changes an Offer's own id
-					     mid-test), only from Svelte's own reactivity internals. -->
 					<!-- One group, Accept the one primary, so the two answers keep a
 					     gap between them and wrap together at a narrow width (#2019). -->
 					<cluster-l space="var(--space-3)">
@@ -175,7 +171,6 @@
 					<span class="visually-hidden" id="offer-{offer.offerId}-decide-name"
 						>{decideDescription(offer, timeZone)}</span
 					>
-					<!-- v8 ignore stop -->
 				{/if}
 			</li>
 		{/each}

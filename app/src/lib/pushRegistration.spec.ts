@@ -54,6 +54,15 @@ describe('push-subscriptions paths', () => {
 });
 
 describe('registerPushSubscriptionIfEnabled', () => {
+	it('falls back to the browser registration when none is passed, and never throws without a PushManager', async () => {
+		const fetcher = vi.fn(async () => Response.json({ enabled: true }));
+
+		await expect(registerPushSubscriptionIfEnabled('/preference', '/subscribe', fetcher)).resolves.toBeUndefined();
+
+		expect(fetcher).toHaveBeenCalledTimes(1);
+		expect(fetcher).toHaveBeenCalledWith('/preference');
+	});
+
 	it('does not register when the stored preference is off', async () => {
 		const register = vi.fn();
 		const fetcher = vi.fn(async () => Response.json({ enabled: false }));

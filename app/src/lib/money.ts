@@ -24,7 +24,7 @@ export function formatMoney(unitAmountCents: number, currency: string): string {
 	// TypeScript's Intl.ResolvedNumberFormatOptions types this optional
 	// generically (it doesn't apply to every `style`), but currency style
 	// always sets it -- MDN's own currency example reads it unconditionally.
-	/* v8 ignore next -- currency style always sets maximumFractionDigits; the ?? 2 is a type-narrowing fallback, not a reachable case */
+	/* istanbul ignore next -- currency style always sets maximumFractionDigits; the ?? 2 is a type-narrowing fallback, not a reachable case */
 	const fractionDigits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
 	return formatter.format(unitAmountCents / 10 ** fractionDigits);
 }

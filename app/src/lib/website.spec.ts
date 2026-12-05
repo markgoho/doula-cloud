@@ -83,17 +83,15 @@ describe('saveWebsite', () => {
 		}
 	});
 
-	it('still reports a 400 that is not JSON, with no field details', async () => {
-		const fetcher: Fetcher = vi.fn(() =>
-			Promise.resolve(response('only a Practice Owner can do that', 400))
-		);
+	it.each(['only a Practice Owner can do that', 'null', '42', '"text"'])('reports a 400 whose body %s is not a JSON object as its own text, with no field details', async (body) => {
+		const fetcher: Fetcher = vi.fn(() => Promise.resolve(response(body, 400)));
 
 		try {
 			await saveWebsite(fetcher, 'practice-1', { mode: 'own', ownUrl: 'example.com' });
 			expect.unreachable('saveWebsite should have thrown');
 		} catch (error) {
 			expect(error).toBeInstanceOf(WebsiteValidationError);
-			expect((error as WebsiteValidationError).message).toBe('only a Practice Owner can do that');
+			expect((error as WebsiteValidationError).message).toBe(body);
 			expect((error as WebsiteValidationError).fieldErrors).toEqual({});
 		}
 	});

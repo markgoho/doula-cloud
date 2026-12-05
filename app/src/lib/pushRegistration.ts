@@ -95,7 +95,7 @@ export function portalNotificationPreferencePath(engagementId: string): string {
  * registerPushSubscriptionIfEnabled's own silent-by-design callers stay
  * silent by simply not looking at it.
  */
-/* v8 ignore start -- requires the Service Worker/PushManager browser APIs, exercised by Playwright e2e not Vitest */
+/* istanbul ignore start -- requires the Service Worker/PushManager browser APIs, exercised by Playwright e2e not Vitest */
 // eslint-disable-next-line unicorn/consistent-boolean-name -- an action verb, not a predicate; renaming would break every established call site for a name no clearer than this one
 export async function registerPushSubscription(subscribeURL: string, fetcher: Fetcher): Promise<boolean> {
 	try {
@@ -129,7 +129,7 @@ export async function registerPushSubscription(subscribeURL: string, fetcher: Fe
 		return false;
 	}
 }
-/* v8 ignore stop */
+/* istanbul ignore stop */
 
 /**
  * Whether this device can receive a push right now, independently of the
@@ -201,7 +201,7 @@ export async function registerPushSubscriptionIfEnabled(
  * sibling -- a device that cannot be unregistered must not keep someone
  * signed in.
  */
-/* v8 ignore start -- requires the Service Worker/PushManager browser APIs, which headless Vitest/Chromium does not give a subscription to drive */
+/* istanbul ignore start -- requires the Service Worker/PushManager browser APIs, which headless Vitest/Chromium does not give a subscription to drive */
 export async function unregisterPushSubscription(
 	unsubscribeURL: string,
 	fetcher: Fetcher
@@ -225,4 +225,4 @@ export async function unregisterPushSubscription(
 		// Best-effort unregistration -- see the doc comment above.
 	}
 }
-/* v8 ignore stop */
+/* istanbul ignore stop */

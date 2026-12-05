@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from './testResponse.js';
 import {
 	addDays,
@@ -230,6 +230,25 @@ describe('scheduleViewFromParameters', () => {
 
 	it('gives Mine only to a reader who is offered it', () => {
 		expect(read('mine=true', false).isMine).toBe(false);
+	});
+});
+
+describe('the schedule with no instant or narrowing passed', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('reads the days from the current instant', () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(NOW);
+		expect(scheduleDaysOf(noView, EASTERN)).toEqual(scheduleDaysOf(noView, EASTERN, NOW));
+	});
+
+	it('says the result line for an empty narrowing at the current instant', () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(NOW);
+		const days = { from: '2026-11-13', to: '2026-11-19' };
+		expect(scheduleResultSummary(3, false, days, EASTERN)).toBe(scheduleResultSummary(3, false, days, EASTERN, {}, NOW));
 	});
 });
 

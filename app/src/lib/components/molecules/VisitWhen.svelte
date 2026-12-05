@@ -23,9 +23,7 @@
 </script>
 
 {#if parts}
-	<!-- v8 ignore start: Svelte's compiled null-guard on these text nodes is unreachable -- the parts are always strings -->
 	<time class="when" datetime={at}>{parts.day} {parts.clock}</time>
-	<!-- v8 ignore stop -->
 {:else}
 	{formatScheduledVisit(at, timeZone)}
 {/if}

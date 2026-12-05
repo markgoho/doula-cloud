@@ -1451,6 +1451,38 @@ function isFocusOn(title: string): boolean {
 	return document.activeElement?.contains(invoiceTitle(title).element()) ?? false;
 }
 
+describe('InvoiceSection.svelte when the Invoices are read again under an open form', () => {
+	it('closes the record-payment form when its Invoice is no longer listed', async () => {
+		const { rerender } = await setup({ invoices: [invoiceOpen], isOwnerOrAdmin: true });
+		await page.getByRole('button', { name: 'Record payment' }).click();
+		await expect.element(page.getByRole('heading', { name: /^Record a payment of/ })).toBeVisible();
+
+		await rerender({ invoices: [] });
+
+		expect(page.getByRole('heading', { name: /^Record a payment of/ }).all()).toHaveLength(0);
+	});
+
+	it('closes the reverse-payment form when its Invoice is no longer listed', async () => {
+		const { rerender } = await setup({ invoices: [invoicePaidByHand], isOwnerOrAdmin: true });
+		await page.getByRole('button', { name: 'Reverse payment' }).click();
+		await expect.element(page.getByRole('heading', { name: /Reverse a payment/ })).toBeVisible();
+
+		await rerender({ invoices: [] });
+
+		expect(page.getByRole('heading', { name: /Reverse a payment/ }).all()).toHaveLength(0);
+	});
+
+	it('closes the refund form when its Invoice is no longer listed', async () => {
+		const { rerender } = await setup({ invoices: [invoicePaidByCard], isOwnerOrAdmin: true });
+		await page.getByRole('button', { name: 'Refund payment' }).click();
+		await expect.element(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
+
+		await rerender({ invoices: [] });
+
+		expect(page.getByRole('button', { name: 'Cancel' }).all()).toHaveLength(0);
+	});
+});
+
 describe('InvoiceSection.svelte landing on a linked Invoice (#2240)', () => {
 	it('moves focus to that Invoice once it arrives', async () => {
 		const { rerender } = await setup({ isOwnerOrAdmin: true, landOnInvoiceId: invoicePaidByHand.id });

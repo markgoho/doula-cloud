@@ -98,9 +98,7 @@
 
 {#snippet feeActions(fee: DoulaFee, view: DataTableView)}
 	{@const nameId = `doula-fee-name-${view}-${fee.attachmentId}`}
-	<!-- v8 ignore start: Svelte's compiled null-guard on this text node is unreachable -- both values are required strings -->
 	<span class="visually-hidden" id={nameId}>{fee.doulaName}, {formatAmount(fee.amountCents)}</span>
-	<!-- v8 ignore stop -->
 	{#if fee.paid}
 		{@const paymentId = fee.paid.id}
 		<Button

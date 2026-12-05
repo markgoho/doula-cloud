@@ -35,7 +35,8 @@ export default defineConfig({
 	test: {
 		expect: { requireAssertions: true },
 		coverage: {
-			provider: 'v8',
+			provider: 'custom',
+			customProviderModule: './vitest.coverage.ts',
 			include: ['src/lib/**/*.{ts,svelte}'],
 			thresholds: { 100: true }
 		},

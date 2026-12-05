@@ -11,7 +11,7 @@ import { asPushMessage } from '#lib/push.js';
  * defining its own identical listener. Returns a cleanup function callers
  * must invoke in onDestroy.
  */
-/* v8 ignore start -- wires the real navigator.serviceWorker API; the payload-matching logic it delegates to (asPushMessage) is unit-tested in push.spec.ts */
+/* istanbul ignore start -- wires the real navigator.serviceWorker API; the payload-matching logic it delegates to (asPushMessage) is unit-tested in push.spec.ts */
 export function subscribeToThreadPushMessages(engagementId: string, onMatch: () => void): () => void {
 	if (!('serviceWorker' in navigator)) return () => {};
 
@@ -22,4 +22,4 @@ export function subscribeToThreadPushMessages(engagementId: string, onMatch: () 
 	navigator.serviceWorker.addEventListener('message', handler);
 	return () => navigator.serviceWorker.removeEventListener('message', handler);
 }
-/* v8 ignore stop */
+/* istanbul ignore stop */

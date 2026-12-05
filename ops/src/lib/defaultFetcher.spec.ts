@@ -1,0 +1,53 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { postAct } from './act.ts';
+import { readDormantPractices } from './dormantPractices.ts';
+import { readFeedback, readFeedbackPiece } from './feedback.ts';
+import { readFoundingGrantCheck, sendFoundingGrant } from './foundingGrant.ts';
+import { readLegalVersionCheck, readLegalVersions, sendLegalPublication } from './legalVersions.ts';
+import { readMonthlyCredits } from './monthlyCredits.ts';
+import { readOperatorLog } from './operatorLog.ts';
+import { sendPilotAddress } from './pilotAllowlist.ts';
+import { readPractices } from './practices.ts';
+import { readSecondFactorCheck, sendSecondFactorClear } from './secondFactor.ts';
+import { endSession, exchangeToken, readSession } from './session.ts';
+import { findStaff } from './staffLookup.ts';
+import { readSystem } from './system.ts';
+
+const calls: [string, () => Promise<unknown>][] = [
+	['postAct', () => postAct('/api/acts', 'key')],
+	['readDormantPractices', () => readDormantPractices(undefined)],
+	['readFeedback', () => readFeedback('all', undefined)],
+	['readFeedbackPiece', () => readFeedbackPiece('f1')],
+	['readFoundingGrantCheck', () => readFoundingGrantCheck('p1')],
+	['sendFoundingGrant', () => sendFoundingGrant('p1', 'key')],
+	['readLegalVersions', () => readLegalVersions()],
+	['readLegalVersionCheck', () => readLegalVersionCheck('terms', '2026-12-01')],
+	['sendLegalPublication', () => sendLegalPublication('terms', '2026-12-01', 'key')],
+	['readMonthlyCredits', () => readMonthlyCredits(undefined)],
+	['readOperatorLog', () => readOperatorLog(undefined)],
+	['sendPilotAddress', () => sendPilotAddress('a@example.test', 'key')],
+	['readPractices', () => readPractices('live', undefined)],
+	['readSecondFactorCheck', () => readSecondFactorCheck('s1')],
+	['sendSecondFactorClear', () => sendSecondFactorClear('s1', 'key')],
+	['exchangeToken', () => exchangeToken('token')],
+	['readSession', () => readSession()],
+	['endSession', () => endSession()],
+	['findStaff', () => findStaff('a@example.test')],
+	['readSystem', () => readSystem()]
+];
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
+
+describe('a read or send given no fetcher', () => {
+	it.each(calls)('%s uses the browser’s fetch', async (_name, call) => {
+		const browserFetch = vi.fn<typeof fetch>(async () => Response.json({}));
+		vi.stubGlobal('fetch', browserFetch);
+
+		await Promise.allSettled([call()]);
+
+		expect(browserFetch).toHaveBeenCalledOnce();
+		expect(browserFetch.mock.calls[0]?.[0]).toMatch(/^\/api\//);
+	});
+});

@@ -118,12 +118,6 @@
 {/snippet}
 
 {#snippet choices()}
-		<!-- v8 ignore start: only the compiled branch for "was this keyed
-		     <div> added/removed from the DOM since the last render" is
-		     unreachable here (Svelte's own each-block diffing internals, not
-		     app code) -- the loop body itself is exercised by
-		     "renders an option for each entry in options" in
-		     RadioGroup.svelte.spec.ts -->
 		{#each options as option (option.value)}
 			<div class="choice">
 				<!--
@@ -169,7 +163,6 @@
 				</div>
 			{/if}
 		{/each}
-		<!-- v8 ignore stop -->
 {/snippet}
 
 <ChoiceGroup {legend} {hint} {error} {name}>

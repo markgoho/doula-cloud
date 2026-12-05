@@ -76,7 +76,7 @@
 	 * sits.
 	 */
 	function isFullWidth(): boolean {
-		/* v8 ignore next -- dialog is bound via bind:this before this
+		/* istanbul ignore next -- dialog is bound via bind:this before this
 		   function is ever called from the effect below. */
 		if (!dialog) return true;
 		return getComputedStyle(dialog).getPropertyValue('--drawer-full-width').trim() === '1';

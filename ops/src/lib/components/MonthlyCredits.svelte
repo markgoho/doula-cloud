@@ -25,7 +25,6 @@
 {/if}
 
 {#if read}
-	<!-- v8 ignore start: Svelte's compiled update branches for each value; a read is set once and never changes in place -->
 	<form method="get" action={resolve('/credits')} class="picker">
 		<label for="month">Month</label>
 		<select id="month" name="month" value={read.month}>
@@ -69,7 +68,6 @@
 		</div>
 		<p>Practices who bought again: {read.totals.practicesBoughtAgain}</p>
 	{/if}
-	<!-- v8 ignore stop -->
 {/if}
 
 <style>

@@ -30,7 +30,6 @@
 <ErrorSummary errors={check.errors} />
 
 {#if read}
-	<!-- v8 ignore start: Svelte's compiled update branches for each value; a read is set once and never changes in place -->
 	<stack-l>
 		<section>
 			<stack-l>
@@ -193,7 +192,6 @@
 			</stack-l>
 		</section>
 	</stack-l>
-	<!-- v8 ignore stop -->
 {/if}
 
 <style>
