@@ -19,5 +19,6 @@
     "jscpd": "4.3.0",
     "prettier": "^3.9.8",
     "typescript": "^6.0.3"
-  }
+  },
+  "trustedDependencies": []
 }

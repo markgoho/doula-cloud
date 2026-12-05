@@ -61,6 +61,8 @@ jobs:
 
       - uses: ./.github/actions/setup-bun
 
+      - uses: ./.github/actions/forbid-node
+
       # site/ only: the sync script needs nothing beyond Bun's own SQL
       # client, so the root install would be time spent on nothing.
       - name: Install dependencies
@@ -177,6 +179,8 @@ jobs:
           id_token_include_email: "true"
 
       - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
 
       # The root manifest and the root bun.lock hold the `firebase-tools`
       # version every deploy runs (#1624). With no install here, `bunx
