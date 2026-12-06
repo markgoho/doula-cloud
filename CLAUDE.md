@@ -74,6 +74,10 @@ Read before adding a component, a variant, or a Template to `app/src/lib/compone
 
 The Voice section of `docs/design/brief.md` is the rule for every line a person reads on screen. Read it before writing or changing one. In short: no third-person pronoun for anyone, "you" and "your" for the reader, a clear label with at most one short line under it, a line a person would say aloud, and the words a doula or a Client has said in place of ours. `app/src/lib/copy.pronoun.usage.spec.ts` enforces the pronoun rule; `app/src/lib/copy.secondPerson.usage.spec.ts` enforces the narrow set of impersonal forms it can find ("owed" and "the Client" on a screen the Client reads, "Staff member" on the signed-in person's own account screen, "Staff" followed by a verb on any screen); `app/src/lib/copy.domainNoun.usage.spec.ts` enforces a record's capital ("this Practice") on Staff and signed-out screens, and lowercase contract, invoice and birth plan on a screen a Client reads; `voice:ignore` and a reason on the line is the deliberate override; the remainder is checked in review.
 
+### Copy review
+
+Every line a person reads on the marketing site, and the copy documents it is transcribed from, goes through two passes before it lands: a reviewer agent that did not write it, then the founder reading it aloud. See `docs/agents/copy-review.md` for what is covered, the checks, the list of tells, and the record a pull request carries.
+
 ### Testing
 
 100% line coverage gate (with justified inline exceptions), the Podman-based test infra for `api/` and `app/`, and goose migrations. See `docs/testing.md`.
