@@ -1,0 +1,148 @@
+# The message
+
+**Dated 2026-12-06. Written on [#1001](https://github.com/markgoho/doula-cloud/issues/1001), from [`positioning.md`](positioning.md). Every sentence here is held to [ADR-0047](../adr/0047-a-doula-sees-what-moves-her-and-her-own-words-do-the-moving.md).**
+
+A **message** is a sentence or a piece of copy written from the positioning for one audience on one surface ([#991](https://github.com/markgoho/doula-cloud/issues/991)). This file holds the one sentence, the script behind it, and the sentences that are fixed word for word. The January site ([#868](https://github.com/markgoho/doula-cloud/issues/868)) and launch week ([#1004](https://github.com/markgoho/doula-cloud/issues/1004)) are written from it.
+
+## What this file rests on
+
+**Nobody has been heard.** On 2026-12-06 nobody has been interviewed, no Practice is on real Clients, and no Credit has been bought ([ADR-0045](../adr/0045-a-doula-is-heard-before-she-is-chosen.md), [ADR-0066](../adr/0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md)). So the message says three kinds of thing and no other:
+
+- **What the product does on trunk, and what it costs.**
+- **What the work of a doula practice is.** The founder's knowledge of how the work is done counts as fact (ADR-0045).
+- **What the founder wants, said as his.**
+
+It says nothing about how a doula feels, what she uses today, or what she has lost. Those are hers to say.
+
+**No primary buyer.** The message is written for what a solo doula and a Practice owner share: running one family's care from intake to the end of care (ADR-0066).
+
+**The script's shape** is the seven parts of Donald Miller's *Building a StoryBrand 2.0*, as its [read-back](../research/books/building-a-storybrand-2.md) gives them. The book is evidence for what each part is and the reason for nothing here ([ADR-0041](../adr/0041-a-book-enters-the-repo-as-evidence-and-becomes-a-rule-only-through-a-decision.md)). ADR-0047 already refused several of its devices: the brighter button, scarcity, statistics and awards as proof, and stakes written by the seller.
+
+## The one sentence
+
+> DoulaCloud is software for running a doula practice. You pay $20 for each family you take on, and nothing in a month when you take on none.
+
+The first half is the category from `positioning.md`, part 5. The second half is the one assumption of that category the product refuses, said as a fact ([ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md)). "Family" is ADR-0042's own word for what a Credit pays for: "$20 per family is published".
+
+**The idea every surface repeats:** DoulaCloud is paid when the doula is. The words are [ADR-0048](../adr/0048-nothing-holds-a-practice-here-but-the-next-family.md)'s. They are the idea, and a surface need not print them.
+
+## The script
+
+| Part | What it holds | Standing |
+|---|---|---|
+| 1. The character, and what the character wants | A doula who runs a practice, whether solo or with a team. The want: to take one family from intake to the end of care | Fact: this is the work (ADR-0066) |
+| 2. The problem | The work that comes with each family beside the care: a contract to sign, a birth to be on call for, visits to record, an invoice to send and see paid | Fact: the founder's knowledge of the work. No feeling is attached to it. The internal problem, how the work feels, is **not written** |
+| 3. The guide | The founder, first person. His reason and three founding facts, below | His reason is his own. The facts can be checked |
+| 4. The plan | Three acts: start a practice, add a client, start work with that family. The agreement beside it: the price is published, an unspent Credit is refunded, and an Owner leaves with everything | Fact: ADR-0048 (three acts), ADR-0042, [ADR-0031](../adr/0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md) |
+| 5. The call to action | "Start": a Practice with three free Credits and no card. The smaller step is `hello@doula.cloud`, which reaches the founder | Fact: [ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md) |
+| 6. What failure looks like | **Not written.** No doula has named a loss, so there are no stakes here and no stakes section on the site | ADR-0047, ADR-0066 |
+| 7. What success looks like | Product facts in verbs: one family's contract, plans, visits, messages and invoice are on one record. A month with no new family costs nothing | Fact. No picture of how a doula's life is changed is written |
+
+The book's 2.0 edition adds an identity line ("from X to Y"). It is **not written**: it would be a claim about who a doula is.
+
+### The guide, word for word
+
+> I built this because I want you to spend more time caring for your clients and less time keeping records, chasing invoices, and doing clerical work.
+
+The founder gave this reason on 2026-12-06. Two changes were made to it for the brand sheet's rules: it speaks to "you", because copy uses no pronoun for a doula ([`brand.md`](brand.md)), and "less time" has its verb.
+
+The founding facts, and nothing beside them (ADR-0044, ADR-0047):
+
+> I'm Mark. I built DoulaCloud in Rochester, New York. It opened in January 2027, and when you write to hello@doula.cloud, I'm the one who answers.
+
+### The plan, word for word
+
+> 1. Start a practice. It takes no card.
+> 2. Add a client.
+> 3. Start work with that family. Your first three are free.
+
+The agreement, as three sentences a surface may use together or apart:
+
+> A Credit is $20, and one Credit covers one family from intake to the end of care.
+>
+> If you buy a Credit and don't use it, I'll refund it for three years. I don't need a reason.
+>
+> You can download everything and delete your practice yourself, without a call.
+
+The site prints the price from `creditPrice` in `site/src/lib/legal.ts` and never as typed digits ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)).
+
+## Fixed word for word
+
+### The January site's headline
+
+> I built software for running a doula practice. You pay for each family, not each month.
+
+**The price is above the fold.** ADR-0042 decided it: $20 is in the home page's first screen after this headline, because one number with no tiers is the simplest pricing story and hiding it would read as custom pricing that does not exist. The line under the headline:
+
+> $20 for each family you take on. Your first three are free, and I don't ask for a card until you buy.
+
+### The waitlist broadcast's opening
+
+> You put your name down so I'd write when DoulaCloud opened. It's open.
+
+The teaser promised "I'll write to you when it opens", and this is that email. The rest of the broadcast is #1004's.
+
+### A post's intro
+
+> I'm Mark, and I built DoulaCloud: software for running a doula practice. You pay $20 for each family you take on, and nothing in a month when you take on none. Your first three families are free.
+
+The founder names himself as the builder on the first mention, on every channel (ADR-0047).
+
+### Beta, said once
+
+> DoulaCloud is in Beta. I'm still changing it, and when something breaks, you write to me and I answer.
+
+It goes once on the site and once in the broadcast, and never in a headline. No end is given, because none is set ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)).
+
+### What it does not have
+
+> DoulaCloud has no page where a client books a time, no form a client fills in, and no app in an app store. It runs in the browser on your phone.
+
+The brand sheet's rule is "Say what is not ready". The category brings these three expectations with it (`positioning.md`, part 5), so the site says them before a doula finds them out.
+
+## The category's expectations, checked against trunk on 2026-12-06
+
+[#173](https://github.com/markgoho/doula-cloud/issues/173) lists what nearly every tool has. `positioning.md` left the check to this file.
+
+| Nearly every tool has | On trunk | What the message may say |
+|---|---|---|
+| A Client record | Yes | It |
+| A Client portal | Yes: the Client signs in by a link sent to her email, and sees her visits, birth plan, contract, invoices and messages | It |
+| Messaging | Yes: one thread for each Engagement, between Staff and the Client | It |
+| Invoicing by card | Yes: the Client pays in the portal | It |
+| Document templates | One contract template for each Practice, signed by the Client in the portal, and birth plan templates. No general document library | "Contracts" and "birth plans". Never "documents" or "templates" as a feature |
+| Scheduling with a booking page | Staff schedule Visits. No page where a Client books a time | Visits. The gap is said, above |
+| Intake forms | Staff fill in intake. The Client fills in nothing, and there is no inquiry form: the product has no lead ([ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md)) | The gap is said, above |
+| A mobile app | No native app. The web app installs to a home screen and sends push notifications | The gap is said, above |
+
+**Working with no signal is not on trunk.** [ADR-0059](../adr/0059-going-offline-is-adopted-for-its-principles-and-the-app-is-offline-maybe-by-launch.md) commits to it by launch. On 2026-12-06 the service worker handles push only. No surface mentions it until it is built.
+
+**Decided and not built:** three more free Credits for each further Doula (ADR-0067). No surface mentions it until it is built.
+
+## What no sentence here may carry
+
+- **No adjective about the product.** "Easy", "simple", "secure" and "the best" appear nowhere outside a quoted doula's words (ADR-0047).
+- **No "the only", "the first", "unlike", "all in one" or "one place"** (ADR-0048).
+- **Nothing shaped like a deadline or a limit** (ADR-0047).
+- **No HIPAA claim.** ADR-0047 lists "held under a HIPAA business associate agreement" among what the site states. The Terms of Service say DoulaCloud signs none ([`terms-of-service-page.md`](../copy/terms-of-service-page.md), "HIPAA and insurance billing"). The Terms are the fact.
+- **No testimonial, no count, no trusted-by row** (ADR-0044).
+- **No pronoun for a doula or a Client.** "You" for the reader (`brand.md`).
+
+## What is retired
+
+- **"I'm building the thing you keep rebuilding in a spreadsheet."** The teaser's headline ([#362](https://github.com/markgoho/doula-cloud/issues/362)) says what a doula uses today. It was fixed before ADR-0045, and no doula has said it. It comes down with the teaser. `brand.md` keeps it as an example of the voice and of nothing else.
+- **"One place for all of it."** On the teaser. ADR-0048 bars it on every surface.
+- **The pilot offer in the confirmation email** and **the booth intro.** The founding grant is withdrawn (ADR-0067), and the booth spoke in the teaser's words ([#1373](https://github.com/markgoho/doula-cloud/issues/1373)).
+
+## Unheard, and the signal that would show each wrong
+
+| The claim | The signal |
+|---|---|
+| A doula calls a unit of her work "a family" | A call on [#994](https://github.com/markgoho/doula-cloud/issues/994) in which she uses another word: a client, a birth, a contract |
+| The price shape is the reason she starts | Practices are created and no Credit is spent; or a Practice asked how it heard names something else (ADR-0046) |
+| Saying what is missing costs fewer doulas than hiding it | A doula writes to `hello@doula.cloud` asking for one of the three, and says she would have started with it |
+| One message reaches a solo doula and a Practice owner | The naming signal in `positioning.md`, part 4, names one primary |
+
+## When this file changes
+
+When `positioning.md` changes, or when a doula's words give this file a sentence it could not write: a problem named, a loss, or a word for the work. Each change is dated here.
