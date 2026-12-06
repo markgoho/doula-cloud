@@ -1,6 +1,6 @@
 # Copy review: every line on the site is checked twice before it lands
 
-**Dated 2026-12-06. Parts 1 to 3 are in force from the day this file lands. Part 4 is a list of candidates and is no rule until the founder accepts it.**
+**Dated 2026-12-06. Decided by the founder the same day and recorded as [ADR-0068](../adr/0068-site-copy-is-reviewed-by-an-agent-that-did-not-write-it-and-read-aloud-by-the-founder.md).**
 
 The founder asked for this on 2026-12-06 ([#868](https://github.com/markgoho/doula-cloud/issues/868)): "I want us to leverage our library of written guidance about copywriting to ensure all copy we put on the site has gone through a review process to 'De-AI-ify' it."
 
@@ -44,6 +44,14 @@ These are recorded decisions. Pass one checks each, and a failure is a finding w
 | R9 | A sentence fixed in `message.md` appears word for word, or not at all | `message.md` |
 | R10 | The price is printed from `creditPrice`, never typed | [#1841](https://github.com/markgoho/doula-cloud/issues/1841) |
 | R11 | DoulaCloud, one word. "Sign in", never "log in" | [ADR-0050](../adr/0050-the-product-is-named-doulacloud-one-word.md); Voice rule 9 |
+| R12 | Every sentence has been cut: no word stays that the sentence reads the same without. This is about a sentence, not the length of a page | ADR-0068 |
+| R13 | The headline names the thing sold, in plain terms | ADR-0068 |
+| R14 | No inside language. "Credit", "Engagement" and "Practice" have plain words beside them the first time they appear on a page | ADR-0068 |
+| R15 | Short words, short sentences, active verbs | ADR-0068 |
+| R16 | Specific, not vague: a thing that can be pictured or counted. A number has a source, and there is no count of users (ADR-0044) | ADR-0068 |
+| R17 | One idea to a section | ADR-0068 |
+| R18 | Clear, not clever | ADR-0068 |
+| R19 | Every section has a heading a person skimming could read alone | ADR-0068 |
 
 ## 3. The tells
 
@@ -69,29 +77,12 @@ A tell is a **flag, not a failure**. Pass one reports every one it finds, and th
 
 **The sentences fixed on 2026-12-06 have not been through this review**, and some carry tells. "You pay for each family, not each month" is T2. "It's open." is T1. The post's intro has T5's colon. Each may be right as it stands. That is pass two's to say, the first time the site's copy is reviewed.
 
-## 4. Candidates from the library
+## 4. What the library gave
 
-**None of these is a rule.** A book is evidence, and only the founder's recorded decision turns it into a rule ([ADR-0041](../adr/0041-a-book-enters-the-repo-as-evidence-and-becomes-a-rule-only-through-a-decision.md)). Each line below is what the read-backs under `docs/research/books/` record a book as saying, with the page as the read-back gives it. Every result the books offer for these is their author's own practice, with no control.
+R12 to R19 came from the book read-backs under `docs/research/books/`. The founder accepted them on 2026-12-06, and ADR-0068 holds the pages and what he did not take: copy about the customer and not the company, outcome before feature, a "who it is for" line as a rule, and the customer's own words as a new rule (it is already Voice rule 7). A book is evidence, and only his decision made these rules ([ADR-0041](../adr/0041-a-book-enters-the-repo-as-evidence-and-becomes-a-rule-only-through-a-decision.md)).
 
-Until the founder accepts or strikes each, pass one does not check them. An accepted candidate moves to part 2 with the ADR that records it.
-
-| # | The candidate | The evidence | Its limit, or what it runs into here |
-|---|---|---|---|
-| C1 | Cut words. The exercise is to cut half | *Building a StoryBrand 2.0*, ch. 14, PDF pp. 182–183; *Marketing Made Simple*, ch. 5, p. 57 | The books disagree on length: *Marketing Made Simple* says no page is too long while it stays interesting (ch. 5, p. 100). So this is a rule about a sentence, not about a page |
-| C2 | The headline names the thing sold, in plain terms | *Marketing Made Simple*, ch. 5, pp. 62–63; *Building a StoryBrand 2.0*, ch. 14, PDF pp. 176–178 | The January headline in `message.md` already does |
-| C3 | No inside language | *Marketing Made Simple*, ch. 4, p. 50; *Landing Page Hot Tips*, Tip #06, PDF p. 24 | "Credit", "Engagement" and "Practice" are the product's own nouns. On the site each would need plain words beside it the first time, or not appear |
-| C4 | Short words, short sentences, active verbs | *Lean Marketing*, Chapter 5, pp. 96–98; *Marketing Made Simple*, ch. 7, pp. 127–128 | The second source states it for email |
-| C5 | Specific, not vague. A thing that can be pictured or counted | *Marketing Made Simple*, ch. 5, p. 79; *Lean Marketing*, Chapter 5, pp. 102–104 | A number needs a source. ADR-0044 allows no count of users |
-| C6 | One idea to a section | *Building a StoryBrand 2.0*, ch. 4, PDF pp. 62–63; *The 1-Page Marketing Plan*, Chapter 2, pp. 67–68 | None found |
-| C7 | Clear, not clever | *Marketing Made Simple*, ch. 3, p. 34; *Obviously Awesome*, Step 9, p. 121 | It overlaps T1 and T11 |
-| C8 | Every section has a heading a person skimming could read alone | *Marketing Made Simple*, ch. 5, pp. 80–81; *Lean Marketing*, Chapter 5, pp. 106–107 | None found |
-| C9 | The copy is about the customer, not the company | *Building a StoryBrand 2.0*, Introduction, PDF p. 16; *Lean Marketing*, Chapter 9, pp. 151–152 | The site is in the founder's first person. The same book lets the guide speak about itself where it shows care and competence (ch. 6, PDF p. 98) |
-| C10 | Lead with the problem or the outcome, not the feature | *Marketing Made Simple*, ch. 2, p. 22; *Obviously Awesome*, Step 6, pp. 85–86 | ADR-0047 has the site state facts in verbs, and an outcome for a doula is a claim no doula has made (R6) |
-| C11 | Say who it is for, and who it is not for | *Landing Page Hot Tips*, Tip #17, PDF pp. 45–46; *The 1-Page Marketing Plan*, Chapter 2, pp. 101–103 | ADR-0044 left the "who this is not for" sentence to #868 |
-| C12 | Use the customer's own words, from open questions | *Forget the Funnel*, ch. 3, PDF pp. 41–42 | Already Voice rule 7, and no doula has been heard |
-
-Left out because a recorded decision already refuses it: stakes written by the seller, testimonials, counts, urgency, a lead magnet, and a brighter button (ADR-0044, ADR-0047).
+Never candidates, because a recorded decision already refuses them: stakes written by the seller, testimonials, counts, urgency, a lead magnet, and a brighter button (ADR-0044, ADR-0047).
 
 ## When this file changes
 
-When the founder accepts or strikes a candidate, when he strikes a line in pass two for a reason part 3 does not name, and when a doula's words replace a line. A new tell is added with the line that showed it.
+When the founder strikes a line in pass two for a reason part 3 does not name, and when a doula's words replace a line. A new tell is added with the line that showed it. A new rule from a book, or the end of one, is a superseding ADR first.
