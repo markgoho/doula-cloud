@@ -42,9 +42,11 @@ The book's 2.0 edition adds an identity line ("from X to Y"). It is **not writte
 
 ### The guide, word for word
 
-> I built this because I want you to spend more time caring for your clients and less time keeping records, chasing invoices, and doing clerical work.
+> I built this because I want you to be able to focus more on caring for your clients, and spend less time keeping records, chasing down invoices, and doing clerical work.
 
-The founder gave this reason on 2026-12-06. Two changes were made to it for the brand sheet's rules: it speaks to "you", because copy uses no pronoun for a doula ([`brand.md`](brand.md)), and "less time" has its verb.
+The founder gave this reason on 2026-12-06, in these words: "I built this because I want Doulas to be able to focus more on caring for their clients and less time keeping records, chasing down invoices, and doing clerical work". Two changes were made: it speaks to "you", because copy uses no pronoun for a doula ([`brand.md`](brand.md)), and "spend" was added so "less time" has a verb.
+
+**A limit on it.** "Chasing down invoices" is what he wants less of, and not a thing the product does: a passing due date notifies nobody, and no reminder is sent for an unpaid Invoice ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)). No surface puts this sentence beside a claim that DoulaCloud chases a payment.
 
 The founding facts, and nothing beside them (ADR-0044, ADR-0047):
 
@@ -58,13 +60,17 @@ The founding facts, and nothing beside them (ADR-0044, ADR-0047):
 
 The agreement, as three sentences a surface may use together or apart:
 
-> A Credit is $20, and one Credit covers one family from intake to the end of care.
+> A Credit is $20. One Credit covers one client engagement, from intake to the end of care.
 >
-> If you buy a Credit and don't use it, I'll refund it for three years. I don't need a reason.
+> Credits you've bought and not used can be refunded within three years of the day you bought them. To ask, email me. I don't need a reason.
 >
 > You can download everything and delete your practice yourself, without a call.
 
-The site prints the price from `creditPrice` in `site/src/lib/legal.ts` and never as typed digits ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)).
+The first two follow the support page's words ([`support-page.md`](../copy/support-page.md), "Refunds and cancellation"), which ADR-0042 names as the guarantee. That page's refund section does legal work, and the page stays the authority: a surface that needs the whole rule links to it.
+
+**"Family" is loose, and the agreement is exact.** The headline and the one sentence say "family" because ADR-0042 does. The unit is an Engagement: one Client and one baby (`GLOSSARY.md`). A Client who comes back for another baby starts a new Engagement and a new Credit ([ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md)). So wherever a surface states what a Credit covers, it uses the agreement's sentence and not "family".
+
+The site prints the price from `creditPrice` in `site/src/lib/legal.ts` and never as typed digits ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)). The typed "$20" in this file is a copy that a rise in the price must find by hand.
 
 ## Fixed word for word
 
@@ -96,7 +102,7 @@ It goes once on the site and once in the broadcast, and never in a headline. No 
 
 ### What it does not have
 
-> DoulaCloud has no page where a client books a time, no form a client fills in, and no app in an app store. It runs in the browser on your phone.
+> DoulaCloud has no page where a client books a time, no intake form a client fills in, and no app in an app store. It runs in the browser on your phone.
 
 The brand sheet's rule is "Say what is not ready". The category brings these three expectations with it (`positioning.md`, part 5), so the site says them before a doula finds them out.
 
