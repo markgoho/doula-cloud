@@ -16,9 +16,9 @@ The #994 calls are deferred, not dropped. The people they need are out of reach,
 
 ### No primary buyer is named
 
-#999 names no primary buyer. `docs/marketing/positioning.md` records Practice owners and solo doulas as two candidates, as #991 named them, and is written for what the two share: running one Engagement from intake to care ended, which is the test [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md) already sets for a feature. Beside the two candidates it writes the signal that names one. The founder's reason: "yes let's go with A".
+#999 names no primary buyer. `docs/marketing/positioning.md` records Practice owners and solo doulas as two candidates, as #991 named them, and is written for what the two share: running one Engagement from intake to care ended. Beside the two candidates it writes the signal that names one. The founder's reason: "yes let's go with A".
 
-The signal is the one ADR-0045 already allows. A Practice's act on the product is its second source of evidence for what she buys, and from January those acts exist: a Practice created, an Engagement entered, a Credit bought. [ADR-0046](0046-the-product-counts-what-a-practice-did-and-never-who-she-is.md) says how they are counted. A call on #994's guide is the other source, when one is held. #999 reopens when either says something the positioning did not.
+The signal is the one ADR-0045 already allows. A Practice's act on the product is its second source of evidence for what she buys, and from January those acts exist: a Practice created, an Engagement entered, a Credit bought. [ADR-0046](0046-the-product-counts-what-a-practice-did-and-never-who-she-is.md) reads two acts, a Credit bought and a Credit spent, and its monthly page has no column for a Practice's shape, so how the two candidates are told apart is `positioning.md`'s to write inside that ADR. A call on #994's guide is the other source, when one is held. #999 reopens when either says something the positioning did not.
 
 ### The founder's knowledge is still evidence of the work, never of the market
 
