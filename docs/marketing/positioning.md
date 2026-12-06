@@ -1,6 +1,6 @@
 # Positioning
 
-**Dated 2026-12-06. A draft for the founder's review on [#999](https://github.com/markgoho/doula-cloud/issues/999). Nothing here is decided until he says so.**
+**Dated 2026-12-06. Written on [#999](https://github.com/markgoho/doula-cloud/issues/999). The founder decided the category, the alternatives, the naming signal and the line on leaving the same day; each is marked where it sits.**
 
 **Positioning** is who DoulaCloud is for, what it replaces, and why it is different. It is a choice, and it is looked at again when the market answers ([#991](https://github.com/markgoho/doula-cloud/issues/991)). `docs/marketing/message.md` ([#1001](https://github.com/markgoho/doula-cloud/issues/1001)) and the January site ([#868](https://github.com/markgoho/doula-cloud/issues/868)) are written from this file.
 
@@ -21,7 +21,7 @@ The surveys behind [#173](https://github.com/markgoho/doula-cloud/issues/173), [
 
 ## 1. Competitive alternatives
 
-*A proposal for the founder. All of it is unheard.*
+*Accepted by the founder on 2026-12-06 as the four groups this file works from. All of it is unheard.*
 
 What a Practice would use if DoulaCloud did not exist. Four groups. Their order is not a ranking: which is most common is a call's to say.
 
@@ -118,29 +118,32 @@ ADR-0045 allows two sources: a doula's words in a call, and a Practice's act on 
 
 **What ADR-0046 allows.** The founder's monthly page has nine columns and no other: people interviewed, Practices on real Clients, Practices who bought a Credit, Credits bought, Credits spent, Practices who bought again, revenue, cost, the pool's remainder. The read behind it is one row per Practice per month. Bought again is "the kept signal". Below fifty, every figure is a count with its denominator, never a rate. No figure is a target. No named person's use is read.
 
-**What that means here.** The page says that a Practice bought, and bought again. It has no column for a Practice's shape, and this file adds none. So the page by itself cannot name a primary. The shape has to come from the other source ADR-0045 allows.
+**What that means here.** The page says that a Practice bought, and bought again. It has no column for a Practice's shape, and this file adds none. So the page by itself cannot name a primary. The shape has to come from somewhere else.
 
-**Proposed.** A segment is named primary by the two sources together:
+**Decided by the founder on 2026-12-06.** A segment is named primary by two facts about a Practice, read together:
 
-1. **The act:** a Practice is on the page as having bought again.
-2. **Her words:** that Practice has told the founder, in a conversation he was already having, how many doulas work in it. He writes it in the notes file. ADR-0046 already has him ask a Practice, in a conversation he is having anyway, how she heard of the product and write her answer there; this asks one more thing the same way, and that step is this draft's reading and not the ADR's text.
+1. **The act:** the Practice has bought a Credit. It is on the page as a Practice who bought.
+2. **Its size:** the Staff count the operator's Practices list in ops already shows for it, kept there for running the service. One Staff member is a solo doula. More than one is the other candidate.
 
-The founder reads this when five Practices have bought again and the shape of each is known. If all five are one shape, that segment is named primary and #999 reopens to say so. If they are mixed, none is named, and the finding is that the product sells to both. Until then both stay candidates. It is written as a count beside its denominator: "of N Practices who bought again, the shape of M is known: X solo, Y with more than one Doula".
+The founder reads this when five Practices have bought a Credit. If all five are one shape, that segment is named primary and #999 reopens to say so. If they are mixed, none is named, and the finding is that the product sells to both. Until then both stay candidates. It is written as a count beside its denominator: "of N Practices who bought a Credit: X with one Staff member, Y with more than one".
+
+**Why this and not the slower signal.** The signal first put to him was a Practice who bought again and told him its size in a conversation. A solo doula reaches a second purchase only after three free Engagements and a first lot, which may be many months, and a paying Practice is never chased (ADR-0043), so some would never say. The Staff count needs no conversation and is known at the first purchase.
+
+**How it sits with ADR-0046.** ADR-0046 neither names the Staff count as a measure nor forbids it. Its rule is that no named person's use is read, and a Practice's Staff count is a fact about the Practice and not about what any person did. The founder took that reading on 2026-12-06. No column is added to the monthly page: the count is read from the Practices list, by hand, at the five.
 
 **Its limits, stated plainly.**
 
-- **Five is this draft's number.** No record sets it. It is the founder's to set, and by ADR-0046 it is a point at which he reads, never a goal.
-- **It is slow.** Bought again is a Practice's second purchase, after at least three free Engagements and a first lot. For a solo doula that may be many months.
-- **It may never be complete.** A paying Practice is never chased (ADR-0043), so the founder learns a Practice's shape only if a conversation happens. Some rows will stay unknown.
-- **Two faster routes exist and neither is clearly inside ADR-0046.** They are questions for the founder, below.
+- **Five is not from a record.** It was put to the founder and he took it. By ADR-0046 it is a point at which he reads, never a goal.
+- **A first purchase is weaker than a second.** It says a Practice paid once. Bought again stays "the kept signal" (ADR-0046), and this file is looked at again when five have bought again.
+- **A Staff count is not a doula count.** An Admin who is not a Doula counts as Staff, so a solo doula with an office manager reads as more than one.
 
 **A call still counts.** A call on #994's guide, when one is held, is the other source, and #999 reopens when it says something this file did not (ADR-0066).
 
 ## 5. Market category
 
-*A proposal for the founder. That a doula uses these words is unheard.*
+*Accepted by the founder on 2026-12-06. That a doula uses these words is unheard.*
 
-**Proposed: keep the category a doula already knows, and say it in plain words: software for running a doula practice.** No new category is made up.
+**Decided: keep the category a doula already knows, and say it in plain words: software for running a doula practice.** No new category is made up.
 
 **Why (facts).** #173 found four live tools made for doulas, so the category exists and DoulaCloud is not first. ADR-0048 forbids "the only" and "the first", which is what a new category would need to say. There is no outside investment ([#375](https://github.com/markgoho/doula-cloud/issues/375)) and one pool of about $2,500 (#991), and the read-back records the book's own limit that making a new category suits companies with patient investors (Step 8, p. 115).
 
@@ -165,15 +168,15 @@ So the position is: inside the known category, with one of its assumptions refus
 - A call in which a doula names what kind of thing she was looking for, in other words.
 - The `utm_source` on a Practice's signup and what she says when asked how she heard (ADR-0046) show doulas arriving with another frame.
 
-## What is the founder's to decide
+## What the founder decided on 2026-12-06
 
-1. **The category** in part 5, and the four alternatives in part 1. Both are proposals.
-2. **The naming signal** in part 4: whether bought again plus her own words is the signal, and the number at which it is read.
-3. **Whether a faster signal is wanted.** Two exist. Each needs his word, and the second needs a superseding ADR.
-   - The operator's Practices list in ops already shows how many Staff a Practice has, for running the service. Reading it to tell the two candidates apart would tell them apart from the first purchase and without a conversation. ADR-0046 neither names it as a measure nor forbids it for a Practice as a whole, and its title is that the product never counts who she is.
-   - When ADR-0067 is built, the Credit ledger will hold a row for each further Doula's grant, which is an act. ADR-0046's read counts only purchases and spent Credits, so reading those rows is a change to it.
-4. **Whether leaving free is said before a doula signs up.** The read-back records the book's rule that positioning leads with what a buyer weighs before buying and not with what keeps her (Step 5, pp. 82–83), and ADR-0048 left that rule to #999. This draft lists the archive and self-serve deletion as attributes because the evaluator doula persona's question is whether she can get out. That is a hypothesis resting on a persona.
-5. **Whether #173's list is checked against trunk** before `message.md` or the site names the category.
+1. **The category** in part 5 and the four alternatives in part 1, as written.
+2. **The naming signal** in part 4: the Staff count on the operator's Practices list, read when five Practices have bought a Credit.
+3. **Leaving is said before a doula signs up.** That an Owner downloads everything and deletes the Practice without a call is a fact, and a surface may state it. The read-back records the book's rule that positioning leads with what a buyer weighs before buying and not with what keeps her (Step 5, pp. 82–83), and ADR-0048 left that rule to #999. That a doula weighs it before she signs up rests on the evaluator doula persona and is unheard. The signal that would show it wrong is a call in which a doula choosing a tool says what she checked first and getting out is no part of it.
+
+**Not taken.** Reading the Credit ledger's rows for each further Doula's grant, once ADR-0067 is built, to tell the candidates apart. ADR-0046's read counts only Credits bought and Credits spent, so it would be a change to that ADR.
+
+**Still to do, on #1001.** #173's list of what nearly every tool has is checked against trunk before `message.md` or the site names the category.
 
 ## When this file changes
 
