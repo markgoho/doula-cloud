@@ -38,8 +38,8 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 	{
 		path: 'docs/marketing/message.md',
 		sentences: [
-			/You pay (\$[\d,.]+) for each family/g,
-			/^> (\$[\d,.]+) for each family you take on/gm,
+			/You pay (\$[\d,.]+) for each client/g,
+			/^> (\$[\d,.]+) for each client you take on/gm,
 			/A Credit is (\$[\d,.]+)\./g
 		],
 		whole: true
@@ -47,8 +47,8 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 	{
 		path: 'docs/copy/home-page.md',
 		sentences: [
-			/You pay (\$[\d,.]+) for each family/g,
-			/(\$[\d,.]+) for each family you take on\./g,
+			/You pay (\$[\d,.]+) for each client/g,
+			/(\$[\d,.]+) for each client you take on\./g,
 			/A Credit is (\$[\d,.]+)\./g
 		],
 		whole: true

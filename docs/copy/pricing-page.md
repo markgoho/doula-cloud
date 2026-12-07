@@ -9,7 +9,7 @@ The page inventory, the header, the footer and how the price is printed are in [
 - **It agrees with the Terms of Service.** Every fact here is in [`terms-of-service-page.md`](terms-of-service-page.md), "What a Credit costs", "Refunds" and "Your practice is the merchant". The Terms bind, and this page is the plain account of them. A change to one is checked against the other.
 - **The price is the first line** under the page's heading ([ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md)).
 - **The price is printed, never typed** ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)). "$40" below is two Credits, and the page prints it as twice the price.
-- **What a Credit covers is said in the agreement's sentence,** and never as "a family" (`message.md`, "'Family' is loose, and the agreement is exact").
+- **What a Credit covers is said in the agreement's sentence,** and the copy says "client", never "family" (`message.md`, "The copy says client").
 - **The refund is the support page's rule.** This page gives the short form and links to [`/support`](support-page.md) for the whole of it.
 
 ## The page's other strings
@@ -17,7 +17,7 @@ The page inventory, the header, the footer and how the price is printed are in [
 | Where | Words |
 |---|---|
 | `<title>` | What DoulaCloud costs |
-| Meta description | A DoulaCloud Credit is $20 and covers one client engagement. There's no subscription, and a new practice starts with three free Credits. |
+| Meta description | A DoulaCloud Credit is $20 and covers your work with one client for one baby. There's no subscription, and a new practice starts with three free Credits. |
 | `og:title` | What DoulaCloud costs |
 | `og:description` | The meta description |
 
@@ -27,7 +27,7 @@ The social card is the home page's.
 
 # What DoulaCloud costs
 
-A Credit is $20. One Credit covers one client engagement, from intake to the end of care.
+A Credit is $20. One Credit covers your work with one client for one baby.
 
 Sales tax is added where it applies.
 
@@ -37,9 +37,9 @@ DoulaCloud is software for running a doula practice. [What it does](home-page.md
 
 You use a Credit when you start work with a client. Adding a client costs nothing.
 
-One engagement holds the visits before the birth, the birth, and the visits after it. So a client you support through the birth and afterward is one Credit.
+One Credit covers the visits before the birth, the birth, and the visits after it. So a client you support through the birth and afterward is one Credit.
 
-A birth engagement and a postpartum engagement each use one Credit. If you sell postpartum care on its own and start a second engagement for it, that's a second Credit. A client who comes back for another baby is a new engagement, and a new Credit.
+If you sell postpartum care on its own and start it separately, that's a second Credit. A client who comes back for another baby is a new Credit.
 
 ## A new practice gets three free Credits
 
@@ -65,7 +65,7 @@ If the price of a Credit rises, I'll email you at least 60 days before, with the
 
 ## Refunds
 
-Credits you've bought and not used can be refunded within three years of the day you bought them. To ask, email me. I don't need a reason.
+I'll refund any Credit you've bought and not used, for three years from the day you bought it. To ask, email me. I don't need a reason.
 
 The three years is for the refund. Credits don't expire.
 
@@ -75,7 +75,7 @@ Free Credits can't be refunded, and neither can a Credit you've used. The rule i
 
 DoulaCloud is for practices in the United States.
 
-## Start a practice
+## Set up your practice
 
 You don't need a card, and your first three Credits are free.
 

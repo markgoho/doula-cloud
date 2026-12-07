@@ -75,7 +75,16 @@ A tell is a **flag, not a failure**. Pass one reports every one it finds, and th
 | T12 | Abstract nouns where a verb would do | "the management of your client relationships" for "keeping track of your clients" |
 | T13 | A sentence nobody would miss | Delete it. If the paragraph says the same thing, it stays deleted |
 
-**The sentences fixed on 2026-12-06 have not been through this review**, and some carry tells. "You pay for each family, not each month" is T2. "It's open." is T1. The post's intro has T5's colon. Each may be right as it stands. That is pass two's to say, the first time the site's copy is reviewed.
+**The sentences fixed on 2026-12-06 have not been through this review**, and some carry tells. "You pay for each client, not each month" is T2. "It's open." is T1. The post's intro has T5's colon. Each may be right as it stands. That is pass two's to say, the first time the site's copy is reviewed.
+
+### Lines the founder struck as generated
+
+In pass two the founder strikes some lines because they sound generated. Each one is logged here in his words, with what replaced it. Pass one compares new copy against this log and flags a line of the same shape.
+
+| Date | The line | What he said | What replaced it | The shape (the drafting agent's reading, not his) |
+|---|---|---|---|---|
+| 2026-12-07 | "It takes no card." | "an extremely AI-y way of saying this" | "You don't need a card." | The thing is the subject of a sentence a person would start with "you" |
+| 2026-12-07 | "when something breaks, you write to me and I answer" and "I'm the one who answers" | "'I answer' sounds very AI-y" | "so if something breaks, email me" and "If you email hello@doula.cloud, you're emailing me." | A short clause at the end of a sentence in which the founder states his own virtue |
 
 ## 4. What the library gave
 
@@ -85,4 +94,4 @@ Never candidates, because a recorded decision already refuses them: stakes writt
 
 ## When this file changes
 
-When the founder strikes a line in pass two for a reason part 3 does not name, and when a doula's words replace a line. A new tell is added with the line that showed it. A new rule from a book, or the end of one, is a superseding ADR first.
+When the founder strikes a line in pass two for a reason part 3 does not name, and when a doula's words replace a line. A new tell is added with the line that showed it, and a line he strikes as generated goes in part 3's log. A new rule from a book, or the end of one, is a superseding ADR first.

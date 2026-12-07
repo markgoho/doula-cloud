@@ -51,20 +51,20 @@ No pop-up, no bar that follows the reader down the page, and no chat window (ADR
 | Where | Words |
 |---|---|
 | `<title>` | DoulaCloud: software for running a doula practice |
-| Meta description | DoulaCloud is software for running a doula practice. You pay $20 for each family you take on, and nothing in a month when you take on none. |
-| `og:title` | I built software for running a doula practice. You pay for each family, not each month. |
-| `og:description` | $20 for each family you take on. Your first three are free, and I don't ask for a card until you buy. |
-| The social card, and its alt text | The mark and the name, and under them the headline, word for word: I built software for running a doula practice. You pay for each family, not each month. |
+| Meta description | DoulaCloud is software for running a doula practice. You pay $20 for each client you take on, and nothing in a month when you take on none. |
+| `og:title` | I built software for running a doula practice. You pay for each client, not each month. |
+| `og:description` | $20 for each client you take on. Your first three are free, and I don't ask for a card until you buy. |
+| The social card, and its alt text | The mark and the name, and under them the headline, word for word: I built software for running a doula practice. You pay for each client, not each month. |
 
 The teaser's card ("Doula. Scheduler. Bookkeeper. Contract writer.") comes down with the teaser. #284 draws the new one in the brand sheet's tokens.
 
 ---
 
-# I built software for running a doula practice. You pay for each family, not each month.
+# I built software for running a doula practice. You pay for each client, not each month.
 
-$20 for each family you take on. Your first three are free, and I don't ask for a card until you buy.
+$20 for each client you take on. Your first three are free, and I don't ask for a card until you buy.
 
-It keeps each family's contract, birth plan, visits, messages and invoices.
+It keeps each client's contract, birth plan, visits, messages and invoices.
 
 **[Start]**
 
@@ -90,7 +90,7 @@ Or write to me at hello@doula.cloud.
 
 ## What DoulaCloud costs
 
-A Credit is $20. One Credit covers one client engagement, from intake to the end of care.
+A Credit is $20. One Credit covers your work with one client for one baby.
 
 You use a Credit when you start work with a client. There's no subscription, so in a month when you take on no new client, you pay nothing.
 
@@ -100,29 +100,29 @@ Sales tax is added where it applies.
 
 ## Refunds
 
-Credits you've bought and not used can be refunded within three years of the day you bought them. To ask, email me. I don't need a reason.
+I'll refund any Credit you've bought and not used, for three years from the day you bought it. To ask, email me. I don't need a reason.
 
 The three years is for the refund. Credits don't expire.
 
 ## How you start
 
-1. Start a practice. It takes no card.
+1. Set up your practice. You don't need a card.
 2. Add a client.
-3. Start work with that family. Your first three are free.
+3. Start work with that client. Your first three are free.
 
 **[Start]**
 
 ## What DoulaCloud doesn't have
 
-DoulaCloud has no page where a client books a time, no intake form a client fills in, and no app in an app store. It runs in the browser on your phone.
+DoulaCloud has no page where a client books a visit, no intake form a client fills in, and no app in an app store. It runs in the browser, on your phone or your computer.
 
 ## Beta
 
-DoulaCloud is in Beta. I'm still changing it, and when something breaks, you write to me and I answer.
+DoulaCloud is in Beta. I'm still changing it, so if something breaks, email me.
 
 ## Who built DoulaCloud
 
-I'm Mark. I built DoulaCloud in Rochester, New York. It opened in January 2027, and when you write to hello@doula.cloud, I'm the one who answers.
+I'm Mark. I built DoulaCloud in Rochester, New York. It opened in January 2027. If you email hello@doula.cloud, you're emailing me.
 
 I built this because I want you to be able to focus more on caring for your clients, and spend less time keeping records, chasing down invoices, and doing clerical work.
 
@@ -130,9 +130,9 @@ I built this because I want you to be able to focus more on caring for your clie
 
 You can download everything and delete your practice yourself, without a call.
 
-## Start a practice
+## Set up your practice
 
-You don't need a card, and your first three families are free. DoulaCloud is for practices in the United States.
+You don't need a card, and your first three clients are free. DoulaCloud is for practices in the United States.
 
 **[Start]**
 
@@ -145,7 +145,7 @@ Or write to me at hello@doula.cloud.
 | Part | What it is doing | The record |
 |---|---|---|
 | The headline and the line under it | Fixed word for word. The price is in the first screen | `message.md`; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md) |
-| "It keeps each family's contract, birth plan, visits, messages and invoices." | #868 and #284 require that "is this for doulas" and "does it do birth plans" are answered before the reader is asked to start. The headline answers the first. This line answers the second, above the first "Start" | #868's third criterion; `message.md`, the script, part 7 |
+| "It keeps each client's contract, birth plan, visits, messages and invoices." | #868 and #284 require that "is this for doulas" and "does it do birth plans" are answered before the reader is asked to start. The headline answers the first. This line answers the second, above the first "Start" | #868's third criterion; `message.md`, the script, part 7 |
 | "Start", and "Or write to me" | The one ask, and the smaller step | ADR-0044 |
 | What DoulaCloud does | The work that comes with each family, as what the product does on trunk. Each line is a label and one sentence. No line says how the work feels | `message.md`, the script, part 2, and the check against trunk; Voice rule 5 |
 | "the money goes to your Stripe account" | Every card payment is charged on the Practice's own Stripe account, and DoulaCloud takes no part of it | The Terms, "Your practice is the merchant"; [ADR-0007](../adr/0007-connect-account-state-is-two-capabilities-and-a-requirements-list.md) |
@@ -166,4 +166,4 @@ Or write to me at hello@doula.cloud.
 - **No HIPAA claim.** DoulaCloud signs no business associate agreement today (the Terms; ADR-0047's note of 2026-12-06).
 - **Nothing about working with no signal,** and nothing about free Credits for each further doula. Neither is built (`message.md`).
 - **No picture of the product** is named here. Whether the page shows a screen is #284's, and a screen it shows is the product on trunk with made-up names.
-- **The Practice Page** (`/p/<slug>/`) and the Care Plan are built and are left off. The list is the work every Practice does with every family.
+- **The Practice Page** (`/p/<slug>/`) and the Care Plan are built and are left off. The list is the work every Practice does with every Client.
