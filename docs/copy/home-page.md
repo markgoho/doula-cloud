@@ -1,0 +1,166 @@
+# `/` — the home page, and the site's pages
+
+**Draft of 2026-12-06, written on [#868](https://github.com/markgoho/doula-cloud/issues/868) from [`docs/marketing/message.md`](../marketing/message.md).** It is not final until the founder has read it aloud ([`docs/agents/copy-review.md`](../agents/copy-review.md), pass two). [#284](https://github.com/markgoho/doula-cloud/issues/284) builds from it and writes no sentence of its own.
+
+The pricing page is [`pricing-page.md`](pricing-page.md).
+
+## The site's pages
+
+| Page | What it is for | Indexed | Linked from |
+|---|---|---|---|
+| `/` | Says what DoulaCloud is, what it does, what it costs and who built it, and asks for one thing: start | Yes ([ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md)) | The name in the header, on every page |
+| `/pricing` | The price and everything that goes with it | Yes (ADR-0044) | The header and the footer, and the home page's price section |
+| `/support` | The page Stripe reviews ([`support-page.md`](support-page.md)). One sentence changes when this site opens, below | As it is today | The footer, and the pricing page's refund section |
+| `/terms`, `/privacy` | Unchanged | As they are today | The footer |
+| `/p/<slug>/` | Unchanged. A Practice's own page | As it is today | Nothing on the site |
+| `/pilot-terms` | Not linked from any page. Its text no longer describes the offer ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)), and that ADR's build ticket rewrites or removes it | No | Nothing |
+| `/check-your-inbox`, `/on-the-list` | They stay while Buttondown still redirects to them, and nothing links to them. The waitlist form is gone from `/` | No | Nothing |
+
+There is no about page, no features page, no page of questions, and no blog. ADR-0044: nothing content-shaped is written before launch, and the site is arrived at. The founder is on the home page.
+
+**Where "Start" goes:** the app's `/signup`. The app's public address is `doula-cloud-app.web.app` today (`docs/environment.md`, `APP_BASE_URL`). Whether the app gets an address under `doula.cloud` before January is #284's to raise. **"Sign in"** goes to the app's sign-in page.
+
+**The waitlist form comes down** with the teaser (ADR-0044). The site asks for no email address anywhere.
+
+**One sentence on `/support` changes in the same deploy.** It reads "DoulaCloud is in a private pilot with a small number of practices, ahead of a public launch in January 2027", which the home page's "It opened in January 2027" would contradict. It was there to tell Stripe's reviewer why a product nobody could use yet needed live payments, and from January that question is not asked. It becomes:
+
+> DoulaCloud opened to the public in January 2027.
+
+Nothing else on `/support` changes here, and its refund section is not this document's to touch.
+
+## How the price is written
+
+The copy below says "$20". The page never types it: it prints the price of the version of the Terms in force, from `site/src/lib/legal.ts` ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)). `creditPrice` returns "$20.00", so #284 adds a way to print a whole-dollar price with no cents, and uses it on these two pages. `site/src/lib/creditPriceCopies.spec.ts` holds this document to the price of the newest version.
+
+## On every page
+
+**Header.** The mark and the name, which link to `/`. Then three links:
+
+> Pricing · Sign in · Start
+
+"Start" is the design system's primary button. It is no brighter and no larger than the system makes it (ADR-0047).
+
+**Footer.**
+
+> Pricing · Support · Terms of Service · Privacy Policy · hello@doula.cloud
+
+No pop-up, no bar that follows the reader down the page, and no chat window (ADR-0047).
+
+## The page's other strings
+
+| Where | Words |
+|---|---|
+| `<title>` | DoulaCloud: software for running a doula practice |
+| Meta description | DoulaCloud is software for running a doula practice. You pay $20 for each family you take on, and nothing in a month when you take on none. |
+| `og:title` | I built software for running a doula practice. You pay for each family, not each month. |
+| `og:description` | $20 for each family you take on. Your first three are free, and I don't ask for a card until you buy. |
+| The social card, and its alt text | The mark and the name, and under them: Software for running a doula practice. You pay for each family, not each month. |
+
+The teaser's card ("Doula. Scheduler. Bookkeeper. Contract writer.") comes down with the teaser. #284 draws the new one in the brand sheet's tokens.
+
+---
+
+# I built software for running a doula practice. You pay for each family, not each month.
+
+$20 for each family you take on. Your first three are free, and I don't ask for a card until you buy.
+
+Each family's contract, birth plan, visits, messages and invoice are on one record.
+
+**[Start]**
+
+Or write to me at hello@doula.cloud.
+
+## What DoulaCloud does
+
+**Contracts.** You write your contract once, and each client signs it online.
+
+**Birth plans.** You write the birth plan, and your client downloads it as a PDF.
+
+**Visits.** You schedule each visit and keep notes on it.
+
+**On call.** For each birth, you see who's on call, and the days when nobody is on call.
+
+**Messages.** You and your client write to each other in one thread.
+
+**Invoices.** Your client pays your invoice by card, and the money goes to your Stripe account.
+
+**Your client's side.** Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
+
+**Working with other doulas.** You ask another doula in your practice to take a client, and that doula accepts or declines.
+
+## What DoulaCloud costs
+
+A Credit is $20. One Credit covers one client engagement, from intake to the end of care.
+
+You use a Credit when you start work with a client. There's no subscription, so in a month when you take on no new client, you pay nothing.
+
+Sales tax is added where it applies.
+
+Credits you've bought and not used can be refunded within three years of the day you bought them. To ask, email me. I don't need a reason.
+
+[Pricing](pricing-page.md)
+
+## How you start
+
+1. Start a practice. It takes no card.
+2. Add a client.
+3. Start work with that family. Your first three are free.
+
+**[Start]**
+
+## What DoulaCloud doesn't have
+
+DoulaCloud has no page where a client books a time, no intake form a client fills in, and no app in an app store. It runs in the browser on your phone.
+
+It isn't offered outside the United States.
+
+## It's still changing
+
+DoulaCloud is in Beta. I'm still changing it, and when something breaks, you write to me and I answer.
+
+## Who built DoulaCloud
+
+I'm Mark. I built DoulaCloud in Rochester, New York. It opened in January 2027, and when you write to hello@doula.cloud, I'm the one who answers.
+
+I built this because I want you to be able to focus more on caring for your clients, and spend less time keeping records, chasing down invoices, and doing clerical work.
+
+## If you leave
+
+You can download everything and delete your practice yourself, without a call.
+
+## Start a practice
+
+You don't need a card, and your first three families are free.
+
+**[Start]**
+
+Or write to me at hello@doula.cloud.
+
+---
+
+## Why each part is there
+
+| Part | What it is doing | The record |
+|---|---|---|
+| The headline and the line under it | Fixed word for word. The price is in the first screen | `message.md`; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md) |
+| "Each family's contract, birth plan, visits, messages and invoice are on one record." | #868 and #284 require that "is this for doulas" and "does it do birth plans" are answered before the reader is asked to start. The headline answers the first. This line answers the second, above the first "Start" | #868's third criterion; `message.md`, the script, part 7 |
+| "Start", and "Or write to me" | The one ask, and the smaller step | ADR-0044 |
+| What DoulaCloud does | The work that comes with each family, as what the product does on trunk. Each line is a label and one sentence. No line says how the work feels | `message.md`, the script, part 2, and the check against trunk; Voice rule 5 |
+| "the money goes to your Stripe account" | Every card payment is charged on the Practice's own Stripe account, and DoulaCloud takes no part of it | The Terms, "Your practice is the merchant"; [ADR-0007](../adr/0007-connect-account-state-is-two-capabilities-and-a-requirements-list.md) |
+| "Working with other doulas" | An Offer, in plain words. It is the one line written for a Practice with more than one doula, because the copy has no primary buyer | `GLOSSARY.md`, **Offer**; [ADR-0066](../adr/0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md) |
+| What DoulaCloud costs | The agreement's first sentence, word for word, which also puts plain words beside "Credit" the first time the page uses it. Then when a Credit is used, the sales tax the Terms state, and the refund, which is the only guarantee | `message.md`; `copy-review.md`, R14; the Terms; ADR-0042 |
+| How you start | The plan, word for word | `message.md` |
+| What DoulaCloud doesn't have | The sentence that says what is missing, once on the site | `message.md`; `brand.md`, "Say what is not ready" |
+| "It isn't offered outside the United States." | A fact from the Terms that a doula outside the country would otherwise find out after she signed up. This is the whole of the "who this is not for" sentence #868 left open: no sentence says which doula the product does not suit, because no doula has been heard | The Terms, "What DoulaCloud is"; [ADR-0045](../adr/0045-a-doula-is-heard-before-she-is-chosen.md) |
+| It's still changing | The Beta sentence, once on the site | `message.md`; [ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md) |
+| Who built DoulaCloud | The founding facts and the founder's reason, word for word. They are the only proof on the page | `message.md`; ADR-0044 |
+| If you leave | Leaving is said before a doula signs up | `positioning.md`, decision 3 |
+
+**Not on the page, and why.**
+
+- **No stakes section** and nothing about how the work feels. No doula has been heard ([ADR-0047](../adr/0047-a-doula-sees-what-moves-her-and-her-own-words-do-the-moving.md)).
+- **No testimonial, no count, no logos** (ADR-0044).
+- **No HIPAA claim.** DoulaCloud signs no business associate agreement today (the Terms; ADR-0047's note of 2026-12-06).
+- **Nothing about working with no signal,** and nothing about free Credits for each further doula. Neither is built (`message.md`).
+- **No picture of the product** is named here. Whether the page shows a screen is #284's, and a screen it shows is the product on trunk with made-up names.
+- **The Practice Page** (`/p/<slug>/`) and the Care Plan are built and are left off. The list is the work every Practice does with every family.

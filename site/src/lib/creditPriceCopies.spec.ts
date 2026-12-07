@@ -27,20 +27,46 @@ function read(path: string): string {
 
 // Each document, and the sentences in it that state the price. A pattern
 // captures the price as written.
-const COPIES: readonly { path: string; sentences: readonly RegExp[] }[] = [
+// `whole` marks a document that writes a whole-dollar price with no
+// cents, "$20", as the marketing site's copy does.
+const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: true }[] = [
 	{
 		path: 'docs/copy/pilot-terms-page.md',
 		sentences: [/A Credit costs \*\*(\$[\d,.]+)\*\*/g, /A Credit still costs (\$[\d,.]+)\./g]
 	},
-	{ path: 'docs/copy/terms-of-service-page.md', sentences: [/A Credit costs \*\*(\$[\d,.]+)\*\*/g] }
+	{ path: 'docs/copy/terms-of-service-page.md', sentences: [/A Credit costs \*\*(\$[\d,.]+)\*\*/g] },
+	{
+		path: 'docs/marketing/message.md',
+		sentences: [
+			/You pay (\$[\d,.]+) for each family/g,
+			/^> (\$[\d,.]+) for each family you take on/gm,
+			/A Credit is (\$[\d,.]+)\./g
+		],
+		whole: true
+	},
+	{
+		path: 'docs/copy/home-page.md',
+		sentences: [
+			/You pay (\$[\d,.]+) for each family/g,
+			/(\$[\d,.]+) for each family you take on\./g,
+			/A Credit is (\$[\d,.]+)\./g
+		],
+		whole: true
+	},
+	{
+		path: 'docs/copy/pricing-page.md',
+		sentences: [/A Credit is (\$[\d,.]+)\./g, /A DoulaCloud Credit is (\$[\d,.]+) /g],
+		whole: true
+	}
 ];
 
 const newestVersion = TERMS.versions.at(-1);
 if (!newestVersion) throw new Error('the Terms of Service have no version');
 const newest = creditPrice(newestVersion);
+const newestWhole = newest.replace(/\.00$/, '');
 
 describe('the documents that state the price of a Credit by hand (#1841)', () => {
-	it.each(COPIES)('$path states the price of the newest version of the Terms', ({ path, sentences }) => {
+	it.each(COPIES)('$path states the price of the newest version of the Terms', ({ path, sentences, whole }) => {
 		const text = read(path);
 		for (const sentence of sentences) {
 			const prices = text
@@ -48,7 +74,7 @@ describe('the documents that state the price of a Credit by hand (#1841)', () =>
 				.map(([, price]) => price)
 				.toArray();
 			expect(prices, `${path} has no sentence like ${sentence}`).not.toEqual([]);
-			expect(prices).toEqual(prices.map(() => newest));
+			expect(prices).toEqual(prices.map(() => (whole ? newestWhole : newest)));
 		}
 	});
 
