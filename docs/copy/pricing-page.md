@@ -29,21 +29,25 @@ The social card is the home page's.
 
 A Credit is $20. One Credit covers one client engagement, from intake to the end of care.
 
+Sales tax is added where it applies.
+
 DoulaCloud is software for running a doula practice. [What it does](home-page.md)
 
 ## When you use a Credit
 
-You use a Credit when you start work with a client. Birth and postpartum work cost the same.
+You use a Credit when you start work with a client. Adding a client costs nothing.
 
-A client who comes back for another baby is a new engagement, and a new Credit.
+One engagement holds the visits before the birth, the birth, and the visits after it. So a client you support through the birth and afterward is one Credit.
+
+A birth engagement and a postpartum engagement each use one Credit. If you sell postpartum care on its own and start a second engagement for it, that's a second Credit. A client who comes back for another baby is a new engagement, and a new Credit.
 
 ## A new practice gets three free Credits
 
-I don't ask for a card until you buy more.
+They're there when you start your practice. I don't ask for a card until you buy more.
 
 ## There's no subscription
 
-You buy Credits when you want them, and you're charged nothing in between. Credits don't expire.
+You buy Credits when you want them, one or more at a time, and you're charged nothing in between.
 
 Once your free Credits are used, a month when you take on two clients costs $40. A month when you take on none costs nothing.
 
@@ -51,13 +55,9 @@ Once your free Credits are used, a month when you take on two clients costs $40.
 
 There's one price and no plans.
 
-## Sales tax
-
-Sales tax is added where it applies.
-
 ## What your clients pay goes to you
 
-To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes there, and I take no part of it. Stripe charges you its fee on each payment.
+To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes there, and I take no part of it. Stripe charges you [its fee](https://stripe.com/pricing) on each payment.
 
 ## If the price goes up
 
@@ -67,11 +67,11 @@ If the price of a Credit rises, I'll email you at least 60 days before, with the
 
 Credits you've bought and not used can be refunded within three years of the day you bought them. To ask, email me. I don't need a reason.
 
-The three years is for the refund. Credits themselves don't expire.
+The three years is for the refund. Credits don't expire.
 
 Free Credits can't be refunded, and neither can a Credit you've used. The rule is on [the support page](support-page.md).
 
-## Where you can use it
+## Where DoulaCloud is offered
 
 DoulaCloud is for practices in the United States.
 
@@ -91,7 +91,7 @@ Or write to me at hello@doula.cloud.
 |---|---|---|
 | "A Credit is $20. One Credit covers one client engagement…" | The agreement's first sentence, word for word, as the first line. It puts plain words beside "Credit" | `message.md`; ADR-0042; `copy-review.md`, R14 |
 | "DoulaCloud is software for running a doula practice." | The page is indexed, so a reader may land here first. The category, in `message.md`'s words | `positioning.md`, part 5; ADR-0044 |
-| When you use a Credit | A Credit locks when the Engagement is created. The Terms: "Birth and postpartum engagements cost the same". A Client who comes back for another baby starts a new Engagement | `GLOSSARY.md`, **Credit**; the Terms; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
+| When you use a Credit | A Credit locks when the Engagement is created. The Terms: "Birth and postpartum engagements cost the same". A Visit's type is derived as prenatal, birth or postpartum inside one Engagement, so one Engagement holds all three. A Client who comes back for another baby starts a new Engagement, and an Engagement declares one kind, birth or postpartum, so postpartum care sold apart is a second one only if the Practice starts it | `GLOSSARY.md`, **Credit**, **Engagement**, **Visit**; the Terms; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
 | A new practice gets three free Credits | Three Credits at signup, and the card at the first purchase | ADR-0042 |
 | "Once your free Credits are used, a month when you take on two clients costs $40…" | #868 asked what surrounds a $20 unit price so that it reads as a month's cost. This is arithmetic and says nothing about how many clients a doula has | #868, "Things to settle" |
 | "Sales tax is added where it applies." | The Terms: "plus sales tax where it applies". A price page that left it out would show a total the checkout does not | The Terms |
@@ -99,7 +99,7 @@ Or write to me at hello@doula.cloud.
 | What your clients pay goes to you | The Practice is the merchant, and DoulaCloud takes no part of a Client's payment. Stripe's fee is said because a doula who met it first on her Stripe statement would have been told half of what she pays | The Terms, "Your practice is the merchant"; [ADR-0007](../adr/0007-connect-account-state-is-two-capabilities-and-a-requirements-list.md) |
 | If the price goes up | The Terms' promise, in the first person | The Terms, "What a Credit costs" |
 | Refunds | The agreement's refund sentence, word for word. Then the support page's own point that only the refund runs out and Credits do not, the two limits it states, and the link to the rule | `message.md`; [`support-page.md`](support-page.md) |
-| Where you can use it | The Terms: "It is offered to practices in the United States" | The Terms, "What DoulaCloud is" |
+| Where DoulaCloud is offered | The Terms: "It is offered to practices in the United States" | The Terms, "What DoulaCloud is" |
 
 **Not on the page, and why.**
 
