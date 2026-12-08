@@ -335,10 +335,10 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		return scrolled;
 	}
 
-	it('names every line for its section and then its state', async () => {
+	it('names a flagged line for its section and then what is wrong, and an unflagged one for its section', async () => {
 		await listSetup();
 
-		await expect.element(nav().getByRole('link', { name: 'Visits, Next Fri Dec 11' })).toBeVisible();
+		await expect.element(nav().getByRole('link', { name: 'Visits', exact: true })).toBeVisible();
 		await expect.element(nav().getByRole('link', { name: 'Contract, Draft, not sent' })).toBeVisible();
 		await expect.element(nav().getByRole('link', { name: 'Invoices, $400.00 overdue since Nov 1' })).toBeVisible();
 		await expect.element(nav().getByRole('link', { name: 'Activity' })).toBeVisible();
@@ -355,12 +355,18 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		await expect.element(page.getByText('Jump to')).not.toBeInTheDocument();
 	});
 
-	it('draws a state that needs someone to act as a warning badge, and a late one as an error badge', async () => {
+	it('draws a mark with no words on a toned line: amber triangle to act, red circle when late or unread', async () => {
 		const { container } = await listSetup();
 
-		expect(container.querySelector(':scope nav a[href="#contract"] .warning')?.textContent).toContain('Draft, not sent');
-		expect(container.querySelector(':scope nav a[href="#invoices"] .error')?.textContent).toContain('$400.00 overdue');
-		expect(container.querySelector(':scope nav a[href="#visits"] .line-state')?.textContent).toBe('Next Fri Dec 11');
+		const contract = container.querySelector(':scope nav a[href="#contract"] .line-mark');
+		const invoices = container.querySelector(':scope nav a[href="#invoices"] .line-mark');
+		expect(contract).toHaveAttribute('data-tone', 'warning');
+		expect(invoices).toHaveAttribute('data-tone', 'error');
+		expect(contract).toHaveAttribute('aria-hidden', 'true');
+		expect(contract?.textContent?.trim()).toBe('');
+		expect(contract?.getHTML()).not.toBe(invoices?.getHTML());
+		expect(container.querySelectorAll(':scope nav .line-mark')).toHaveLength(2);
+		expect(container.querySelector(':scope nav a[href="#visits"]')?.textContent?.trim()).toBe('Visits');
 	});
 
 	it('opens the first section on a bare address and hides the others until found', async () => {
@@ -398,11 +404,11 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		await page.viewport(400, 900);
 		const { container } = await listSetup();
 
-		await expect.element(nav().getByRole('link', { name: 'Visits, Next Fri Dec 11' })).toBeVisible();
+		await expect.element(nav().getByRole('link', { name: 'Visits', exact: true })).toBeVisible();
 		await expect.poll(() => container.querySelectorAll(':scope nav [aria-current]').length).toBe(0);
 	});
 
-	it('lays the list beside the pane from a 60rem container and stacks them below it', async () => {
+	it('lays the list beside the pane from a 50rem container and stacks them below it', async () => {
 		await page.viewport(1400, 900);
 		const wide = await listSetup();
 		const navigation = wide.container.querySelector(':scope nav') as HTMLElement;
@@ -414,7 +420,7 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 
 		await page.viewport(400, 900);
 		const narrow = await listSetup();
-		await expect.element(nav().getByRole('link', { name: 'Visits, Next Fri Dec 11' })).toBeVisible();
+		await expect.element(nav().getByRole('link', { name: 'Visits', exact: true })).toBeVisible();
 		expect(getComputedStyle(narrow.container.querySelector(':scope .pane') as HTMLElement).display).toBe('none');
 	});
 
@@ -570,13 +576,13 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		expect(container.querySelectorAll(':scope nav li')).toHaveLength(0);
 	});
 
-	it('draws a pending state as a placeholder bar the page search cannot find', async () => {
+	it('draws nothing for a state still being read', async () => {
 		const { container } = await listSetup({
-			sections: [{ heading: 'Visits', content: textSnippet('Booked'), state: { pending: 'Next Fri Dec 11' } }]
+			sections: [{ heading: 'Visits', content: textSnippet('Booked'), state: { pending: true } }]
 		});
 
-		expect(container.querySelector(':scope nav .value-placeholder')).toHaveAttribute('aria-hidden', 'true');
-		expect(container.querySelector(':scope nav .value-placeholder span')).toHaveAttribute('data-words', 'Next Fri Dec 11');
+		expect(container.querySelector(':scope nav a[href="#visits"]')).not.toHaveAttribute('aria-label');
+		expect(container.querySelectorAll(':scope nav a > *:not(.line-name)')).toHaveLength(0);
 	});
 
 	it('leaves a record without a sectionList as it was', async () => {

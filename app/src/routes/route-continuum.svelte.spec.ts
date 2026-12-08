@@ -542,8 +542,10 @@ const ROUTE_FLOORS: Readonly<Record<string, string>> = {
 	'practices/[practiceId]/contracts#contracts-table': 'The Contracts list',
 	'practices/[practiceId]/staff#members-table': 'Staff members',
 	'practices/[practiceId]/clients#clients-table': 'The Clients list',
-	// The Engagement's tables sit in the open section's pane, about 51rem at a
-	// 1280px window (#3022). Visits and Activity fit it; Invoices and Doula fees
+	// The Engagement's tables sit in the open section's pane, about 57rem at a
+	// 1280px window (#3022; the list is 13rem since #3042, the founder's choice
+	// on #3026, so the Visits floor went from 43rem to 41rem, the lowest that
+	// still fits). Visits and Activity fit it; Invoices and Doula fees
 	// need more, and are records there.
 	'practices/[practiceId]/engagements/[engagementId]#visits-table':
 		'The Visits on an Engagement',

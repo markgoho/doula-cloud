@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	FAILED_WORDS,
-	PENDING_WORDS,
 	SECTION_ICONS,
 	activityLine,
 	birthOutcomeLine,
@@ -21,9 +20,9 @@ import {
 } from './sectionLines.js';
 import type { SectionHeading } from './sectionOrder.js';
 
-const failed = { words: FAILED_WORDS };
+const failed = { words: FAILED_WORDS, label: 'could not be read', tone: 'error' };
 
-describe('the icons and the placeholders', () => {
+describe('the icons', () => {
 	const headings: SectionHeading[] = [
 		'On call',
 		'Birth outcome',
@@ -39,9 +38,8 @@ describe('the icons and the placeholders', () => {
 		'Details'
 	];
 
-	it('gives every section an icon and a placeholder', () => {
+	it('gives every section an icon', () => {
 		expect(Object.keys(SECTION_ICONS).toSorted(compare)).toEqual(headings.toSorted(compare));
-		expect(Object.keys(PENDING_WORDS).toSorted(compare)).toEqual(headings.toSorted(compare));
 	});
 });
 
@@ -93,8 +91,8 @@ describe('planLine', () => {
 	});
 
 	it('holds a bar while loading and says a read that failed', () => {
-		expect(planLine('Birth Plan', { read: 'loading' })).toEqual({ pending: '4 of 6 answered' });
-		expect(planLine('Care Plan', { read: 'loading' })).toEqual({ pending: '2 of 3 answered' });
+		expect(planLine('Birth Plan', { read: 'loading' })).toEqual({ pending: true });
+		expect(planLine('Care Plan', { read: 'loading' })).toEqual({ pending: true });
 		expect(planLine('Care Plan', { read: 'failed' })).toEqual(failed);
 	});
 });
@@ -106,7 +104,7 @@ describe('visitsLine', () => {
 		['Visits with none scheduled', { read: 'ready', hasVisits: true }, { words: 'None scheduled' }],
 		['no Visits', { read: 'ready', hasVisits: false }, { words: 'None yet' }],
 		['no Visits, known before the read lands', { read: 'loading', hasVisits: false }, { words: 'None yet' }],
-		['Visits still being read', { read: 'loading', hasVisits: true }, { pending: 'Next Fri Dec 11' }],
+		['Visits still being read', { read: 'loading', hasVisits: true }, { pending: true }],
 		['a read that failed', { read: 'failed', hasVisits: true }, failed]
 	] as const)('says %s', (_name, input, state) => {
 		expect(visitsLine(input)).toEqual(state);
@@ -119,7 +117,7 @@ describe('messagesLine', () => {
 		['answered', { read: 'ready', hasMessages: true, count: 3 }, { words: 'Answered' }],
 		['none', { read: 'ready', hasMessages: false, count: 0 }, { words: 'None yet' }],
 		['none, known before the read lands', { read: 'loading', hasMessages: false, count: 0 }, { words: 'None yet' }],
-		['Messages still being read', { read: 'loading', hasMessages: true, count: 0 }, { pending: 'Since Wednesday' }],
+		['Messages still being read', { read: 'loading', hasMessages: true, count: 0 }, { pending: true }],
 		['a read that failed', { read: 'failed', hasMessages: true, count: 0 }, failed]
 	] as const)('says %s', (_name, input, state) => {
 		expect(messagesLine(input)).toEqual(state);
@@ -140,7 +138,7 @@ describe('contractLine', () => {
 		['a status it does not know, as itself', { ...base, status: 'pending' }, { words: 'pending' }],
 		['no Contract', { ...base, hasContract: false }, { words: 'None yet' }],
 		['no Contract, known before the read lands', { read: 'loading', hasContract: false, hasOpenVoidRequest: false }, { words: 'None yet' }],
-		['a Contract still being read', { read: 'loading', hasContract: true, hasOpenVoidRequest: false }, { pending: 'Sent Oct 5, not signed' }],
+		['a Contract still being read', { read: 'loading', hasContract: true, hasOpenVoidRequest: false }, { pending: true }],
 		['a read that failed', { ...base, read: 'failed' }, failed]
 	] as [string, ContractInput, unknown][])('says %s', (_name, input, state) => {
 		expect(contractLine(input)).toEqual(state);
@@ -164,9 +162,9 @@ describe('invoicesLine', () => {
 		['a contractor with none open', { ...base, open: { openCount: 0, overdueCount: 0 } }, { words: 'Nothing owed' }],
 		['a reader with neither sum', base, { words: 'Nothing owed' }],
 		['a Contract not yet signed', { ...base, isContractSigned: false }, { words: 'After the Contract is signed' }],
-		['a Contract not yet read', { ...base, isContractRead: false }, { pending: '$750.00 owed' }],
+		['a Contract not yet read', { ...base, isContractRead: false }, { pending: true }],
 		['no Invoices, known before the read lands', { ...base, read: 'loading', hasInvoices: false }, { words: 'Nothing owed' }],
-		['Invoices still being read', { ...base, read: 'loading' }, { pending: '$750.00 owed' }],
+		['Invoices still being read', { ...base, read: 'loading' }, { pending: true }],
 		['a read that failed', { ...base, read: 'failed' }, failed]
 	] as [string, InvoicesInput, unknown][])('says %s', (_name, input, state) => {
 		expect(invoicesLine(input)).toEqual(state);
@@ -178,7 +176,7 @@ describe('offersLine', () => {
 		['one open and when it went', { read: 'ready', openCount: 1, latestSent: 'Nov 10' }, { words: '1 open, sent Nov 10' }],
 		['open with no day', { read: 'ready', openCount: 2 }, { words: '2 open' }],
 		['none open', { read: 'ready', openCount: 0 }, { words: 'None open' }],
-		['Offers still being read', { read: 'loading', openCount: 0 }, { pending: '1 open, sent Nov 10' }],
+		['Offers still being read', { read: 'loading', openCount: 0 }, { pending: true }],
 		['a read that failed', { read: 'failed', openCount: 0 }, failed]
 	] as const)('says %s', (_name, input, state) => {
 		expect(offersLine(input)).toEqual(state);
@@ -190,7 +188,7 @@ describe('doulaFeesLine', () => {
 		['nothing paid', { read: 'ready', paid: 0, total: 2 }, { words: 'Nothing paid yet' }],
 		['some paid', { read: 'ready', paid: 1, total: 2 }, { words: '1 of 2 paid' }],
 		['all paid', { read: 'ready', paid: 2, total: 2 }, { words: 'All paid' }],
-		['fees still being read', { read: 'loading', paid: 0, total: 0 }, { pending: '1 of 2 paid' }],
+		['fees still being read', { read: 'loading', paid: 0, total: 0 }, { pending: true }],
 		['a read that failed', { read: 'failed', paid: 0, total: 0 }, failed]
 	] as const)('says %s', (_name, input, state) => {
 		expect(doulaFeesLine(input)).toEqual(state);
@@ -201,7 +199,7 @@ describe('activityLine', () => {
 	it.each([
 		['the newest entry', { read: 'ready', newest: '10 minutes ago' }, { words: '10 minutes ago' }],
 		['nothing yet', { read: 'ready' }, { words: 'Nothing yet' }],
-		['Activity still being read', { read: 'loading' }, { pending: '10 minutes ago' }],
+		['Activity still being read', { read: 'loading' }, { pending: true }],
 		['a read that failed', { read: 'failed' }, failed]
 	] as const)('says %s', (_name, input, state) => {
 		expect(activityLine(input)).toEqual(state);
@@ -213,7 +211,7 @@ describe('detailsLine', () => {
 		['her number', { read: 'ready', isErased: false, phone: '(585) 555-0142' }, { words: '(585) 555-0142' }],
 		['no number on file', { read: 'ready', isErased: false }, { words: 'No phone given' }],
 		['an erased Client', { read: 'ready', isErased: true, phone: '(585) 555-0142' }, { words: 'Client erased' }],
-		['her record still being read', { read: 'loading', isErased: false }, { pending: '(585) 555-0142' }],
+		['her record still being read', { read: 'loading', isErased: false }, { pending: true }],
 		['a read that failed', { read: 'failed', isErased: false }, failed]
 	] as const)('says %s', (_name, input, state) => {
 		expect(detailsLine(input)).toEqual(state);
