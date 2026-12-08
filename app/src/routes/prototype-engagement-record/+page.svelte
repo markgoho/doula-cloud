@@ -74,13 +74,19 @@
 		{ key: 'dialog', name: 'E2 The form in a dialog' },
 		{ key: 'under', name: 'E0 As built: the form under the entry' }
 	] as const;
-	const current = $derived(edits.find((each) => each.key === proto.edit) ?? edits[0]);
+	// Round 8 (#3031): the arrows walk the Messages pane.
+	const threads = [
+		{ key: 'ledger', name: 'M1 Ruled by day, the Client\'s on a tint, reply box open' },
+		{ key: 'bubbles', name: 'M2 Bubbles: the Client left, the Practice right' },
+		{ key: 'built', name: 'M0 As built: the last two, reply behind a Button' }
+	] as const;
+	const current = $derived(threads.find((each) => each.key === proto.messages) ?? threads[0]);
 
 	const stay = (name: string) => `#/prototype-engagement-record?nav=${encodeURIComponent(name)}`;
 
 	function cycle(step: number) {
-		const index = edits.findIndex((each) => each.key === proto.edit);
-		proto.edit = edits[(index + step + edits.length) % edits.length]!.key;
+		const index = threads.findIndex((each) => each.key === proto.messages);
+		proto.messages = threads[(index + step + threads.length) % threads.length]!.key;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -103,7 +109,7 @@
 
 	$effect.pre(() => {
 		const fixture = scenario.fixture;
-		proto.section = 'visits';
+		proto.section = 'messages';
 		proto.onCallFrom = scenario.onCallFrom;
 		overridePage(toPageState(fixture));
 		const realFetch = fetch;

@@ -205,6 +205,30 @@ function scenario(
 				if (path.endsWith('/contract/invoices')) {
 					return with_(path, { owed: { owedCents: 90_000, overdueCents: 0, nextDueOn: dayFromToday(14) } });
 				}
+				if (path.includes('/messages') && key !== 'messages-none') {
+					const said = (id: number, who: string | undefined, offset: number, hour: number, body: string) => ({
+						messageId: `message-${id}`,
+						senderType: who ? 'staff' : 'client',
+						senderId: who ? doula(who).staffId : 'client-1',
+						senderName: who ?? 'Camille',
+						body,
+						createdAt: at(offset, hour)
+					});
+					return jsonResponse({
+						items: [
+							said(9, undefined, 0, 11, 'Also, I have been having tightenings since about 5 this morning. Not painful, maybe every 20 minutes. Is that something or nothing? Devon wants to know if he should stay home from work.'),
+							said(8, undefined, -1, 23, 'Thursday at 2 works. Can we go over what to do if my water breaks at night?'),
+							said(7, 'Priya Raman', -1, 20, 'Does Thursday at 2 still work for our last visit before the birth? I will bring the rebozo.'),
+							said(6, undefined, -8, 15, 'Appointment went fine. Blood pressure is normal, they said the swelling is ordinary. Baby is head down.'),
+							said(5, 'Priya Raman', -9, 22, 'Good to see you both today. Remember to mention the swelling at Thursday\'s appointment, and text me after.'),
+							said(4, 'Bethany Kroll', -30, 21, 'Lovely to meet you both. The comfort measures handout is in your portal under the birth plan.'),
+							said(3, undefined, -31, 14, 'That is fine, thank you for telling me.'),
+							said(2, 'Priya Raman', -31, 13, 'I am away the weekend of the 8th, so Bethany will come for your visit. She has read your notes and your birth plan.'),
+							said(1, undefined, -58, 19, 'Thank you for today. I feel a lot better about all of it.')
+						],
+						hasMore: false
+					});
+				}
 				if (path.includes('/visits') && key !== 'visits-none') {
 					const visit = (id: string, name: string, offset: number, notes?: string) => ({
 						visitId: id,

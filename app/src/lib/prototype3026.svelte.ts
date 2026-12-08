@@ -8,6 +8,7 @@ export const proto = $state<{
 	flag: 'badge' | 'short' | 'line' | 'summary' | 'mark';
 	pane: 'built' | 'plain' | 'nights' | 'calendar';
 	plan: 'built' | 'whole' | 'parts';
+	messages: 'built' | 'ledger' | 'bubbles';
 	visits: 'built' | 'log' | 'rail';
 	edit: 'under' | 'place' | 'dialog';
 	hasPhone: boolean;
@@ -22,6 +23,7 @@ export const proto = $state<{
 	flag: 'mark',
 	pane: 'plain',
 	plan: 'parts',
+	messages: 'ledger',
 	visits: 'rail',
 	edit: 'place',
 	hasPhone: true,

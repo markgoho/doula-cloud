@@ -70,6 +70,9 @@
 		 * is always open, as the thread's own page has it.
 		 */
 		composeOpener?: string;
+		/** PROTOTYPE (#3031). */
+		look?: 'ledger' | 'bubbles';
+		composeLabel?: string;
 		/**
 		 * Why no message can be sent here, said in place of the compose
 		 * form (#2004): on the Staff side, a Client with no portal account
@@ -111,6 +114,8 @@
 		attachmentPreviewURLs,
 		readerSenderType,
 		composeOpener,
+		look,
+		composeLabel,
 		cannotSendReason,
 		sentConfirmation = 'Message sent.',
 		emptyMessage = 'No messages yet.',
@@ -118,6 +123,10 @@
 	}: Properties = $props();
 
 	let isComposeOpen = $state(false);
+	const dayOf = (instant: string) =>
+		new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone }).format(new Date(instant));
+	const clockOf = (instant: string) =>
+		new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(instant)).replace(' ', '').toLowerCase();
 	let sentMessage = $state('');
 	const isComposeShown = $derived(!cannotSendReason && (composeOpener === undefined || isComposeOpen));
 
@@ -235,13 +244,16 @@
 	{#if messages.length === 0}
 		<EmptyState message={emptyMessage} />
 	{:else}
-		<ul>
-			{#each messages as message (message.messageId)}
-				<li>
+		<ul data-look={look}>
+			{#each messages as message, index (message.messageId)}
+				{#if look && (index === 0 || dayOf(messages[index - 1]!.createdAt) !== dayOf(message.createdAt))}
+					<li class="day">{dayOf(message.createdAt)}</li>
+				{/if}
+				<li data-from={look ? message.senderType : undefined}>
 					<stack-l space="var(--space-1)">
 						<cluster-l space="var(--space-2)" align="baseline">
 							<strong>{message.senderType === readerSenderType ? 'You' : message.senderName}</strong>
-							<span class="meta">{formatInstantWithClock(message.createdAt, timeZone)}</span>
+							<span class="meta">{look ? clockOf(message.createdAt) : formatInstantWithClock(message.createdAt, timeZone)}</span>
 						</cluster-l>
 						{#if message.body}
 							<p>{message.body}</p>
@@ -375,6 +387,42 @@
 		li {
 			padding-block: var(--space-3);
 			border-block-end: var(--border-thin) solid var(--color-outline-variant);
+		}
+
+		ul[data-look] li {
+			border-block-end: 0;
+		}
+
+		.day {
+			padding-block: var(--space-4) var(--space-1);
+			color: var(--color-on-surface-variant);
+			font-weight: var(--font-weight-medium);
+			border-block-end: var(--border-thin) solid var(--color-outline-variant) !important;
+		}
+
+		ul[data-look='ledger'] li[data-from='client'] {
+			margin-block: var(--space-2);
+			padding-inline: var(--space-4);
+			background-color: var(--color-surface-container);
+		}
+
+		ul[data-look='bubbles'] {
+			display: grid;
+			gap: var(--space-2);
+		}
+
+		ul[data-look='bubbles'] li[data-from] {
+			max-inline-size: min(100%, 34rem);
+			padding: var(--space-3) var(--space-4);
+			border-radius: var(--radius);
+			background-color: var(--color-surface-container);
+			justify-self: start;
+		}
+
+		ul[data-look='bubbles'] li[data-from='staff'] {
+			justify-self: end;
+			background-color: transparent;
+			border: var(--border-thin) solid var(--color-outline-variant);
 		}
 
 		.meta {

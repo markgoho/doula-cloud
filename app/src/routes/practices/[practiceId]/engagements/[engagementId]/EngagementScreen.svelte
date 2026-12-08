@@ -945,6 +945,12 @@
 	const SHOWN_MESSAGES = 2;
 	let isEarlierMessagesShown = $state(false);
 	const shownMessages = $derived(isEarlierMessagesShown ? messages : messages.slice(-SHOWN_MESSAGES));
+	// PROTOTYPE (#3031): from the last Message a Doula sent, so the Client's are read with what they answer.
+	const protoShownMessages = $derived.by(() => {
+		if (isEarlierMessagesShown) return messages;
+		const lastStaff = messages.findLastIndex((message) => message.senderType === 'staff');
+		return messages.slice(Math.max(0, Math.min(lastStaff, messages.length - 3)));
+	});
 	const hasEarlierMessages = $derived(!isEarlierMessagesShown && (messages.length > SHOWN_MESSAGES || isMessagesHasMore));
 	// Load (including "load older") and download are separate SectionState
 	// instances so downloading an attachment never lights up the "Load
@@ -4083,13 +4089,13 @@ if (contractBilling) {
 		<cluster-l space="var(--space-4)" align="center">
 			<p class="state-line" class:warning={!!since}>
 				{#if since}
-					<Icon name="warning" size={16} />Unanswered since {formatActivityTimestamp(since, timeZone)}.
+					<Icon name="warning" size={16} />Unanswered since {proto.messages === 'built' ? formatActivityTimestamp(since, timeZone) : formatScheduledVisit(since, timeZone)}.
 				{:else}
 					Answered.
 				{/if}
 			</p>
-			{#if hasEarlierMessages}
-				<Button label="Show earlier Messages" variant="secondary" onClick={() => (isEarlierMessagesShown = true)} />
+			{#if proto.messages === 'built' ? hasEarlierMessages : !isEarlierMessagesShown && protoShownMessages.length < messages.length}
+				<Button label="Show earlier Messages" variant="secondary" size={proto.messages === 'built' ? 'md' : 'sm'} onClick={() => (isEarlierMessagesShown = true)} />
 			{/if}
 		</cluster-l>
 	{/if}
@@ -4097,7 +4103,8 @@ if (contractBilling) {
 	<div class="thread">
 	<MessageThread
 		{timeZone}
-		messages={shownMessages}
+		messages={proto.messages === 'built' ? shownMessages : protoShownMessages}
+		look={proto.messages === 'built' ? undefined : proto.messages}
 		error={messagesError}
 		hasMore={isMessagesHasMore && isEarlierMessagesShown}
 		isLoadingOlder={isLoadingOlderMessages}
@@ -4105,7 +4112,7 @@ if (contractBilling) {
 		onSend={sendThreadMessage}
 		onDownloadAttachment={handleDownloadAttachment}
 		{attachmentPreviewURLs}
-		composeOpener="Write a message"
+		composeOpener={proto.messages === 'built' ? 'Write a message' : undefined}
 		emptyMessage="No Messages yet."
 		{composeRequest}
 		cannotSendReason={messageBlock}
