@@ -1,6 +1,8 @@
 <script lang="ts">
-	// PROTOTYPE (#3026), header variant B: a ruled strip of facts, label over value.
-	import { formatCalendarDay } from '#lib/dates.js';
+	// PROTOTYPE (#3026), header variants B and D: a ruled strip of facts, label
+	// over value. D draws the pregnancy as a line of 42 weeks in the Due cell:
+	// how far along, when on call opens, the due date.
+	import { formatCalendarDay, formatCalendarDayThisYear } from '#lib/dates.js';
 
 	interface Properties {
 		carePhase: string;
@@ -8,9 +10,24 @@
 		weeks?: number;
 		doulaLabel?: string;
 		doulas?: string;
+		hasCareLine?: boolean;
+		onCallFrom?: string;
+		timeZone: string;
 	}
 
-	let { carePhase, dueDay, weeks, doulaLabel, doulas }: Properties = $props();
+	let { carePhase, dueDay, weeks, doulaLabel, doulas, hasCareLine = false, onCallFrom, timeZone }: Properties = $props();
+
+	const SPAN_DAYS = 42 * 7;
+	const DAY_MS = 86_400_000;
+	const utc = (day: string) => Date.parse(`${day}T00:00:00Z`);
+	const daysBefore = (later: string, earlier: string) => Math.round((utc(later) - utc(earlier)) / DAY_MS);
+	const share = (days: number) => `${Math.min(100, Math.max(0, (days / SPAN_DAYS) * 100))}%`;
+	const today = new Date().toISOString().slice(0, 10);
+
+	const daysAlong = $derived(dueDay ? 280 - daysBefore(dueDay, today) : 0);
+	const onCallDays = $derived(dueDay && onCallFrom ? 280 - daysBefore(dueDay, onCallFrom) : undefined);
+	const isCareLineShown = $derived(hasCareLine && dueDay !== undefined && weeks !== undefined);
+	const sayDay = (day: string) => formatCalendarDayThisYear(day, timeZone);
 </script>
 
 <div class="strip">
@@ -19,7 +36,26 @@
 			<dt>Care phase</dt>
 			<dd>{carePhase}</dd>
 		</div>
-		{#if dueDay}
+		{#if dueDay && isCareLineShown}
+			<div class="care">
+				<dt>Pregnancy</dt>
+				<dd>
+					<span class="words">
+						<span><b>{weeks} weeks</b></span>
+						{#if onCallFrom && onCallDays !== undefined}
+							<span class="mid">On call {daysAlong >= onCallDays ? 'since' : 'from'} <time datetime={onCallFrom}>{sayDay(onCallFrom)}</time></span>
+						{/if}
+						<span>Due <b><time datetime={dueDay}>{sayDay(dueDay)}</time></b></span>
+					</span>
+					<span class="track" aria-hidden="true" style:--along={share(daysAlong)} style:--on-call={onCallDays === undefined ? undefined : share(onCallDays)} style:--due={share(280)}>
+						{#if onCallDays !== undefined}<span class="window"></span>{/if}
+						<span class="fill"></span>
+						<span class="tick"></span>
+						<span class="now"></span>
+					</span>
+				</dd>
+			</div>
+		{:else if dueDay}
 			<div>
 				<dt>Due</dt>
 				<dd>
@@ -65,6 +101,10 @@
 		flex: 1 1 16ch;
 	}
 
+	dl > .care {
+		flex: 3 1 28rem;
+	}
+
 	dt {
 		color: var(--color-on-surface-muted);
 		line-height: var(--text-label-leading);
@@ -82,6 +122,66 @@
 		margin-inline-start: var(--space-2);
 		color: var(--color-on-surface-variant);
 		font-weight: var(--font-weight-normal);
+	}
+
+	.care dd {
+		display: grid;
+		gap: var(--space-2);
+		font-weight: var(--font-weight-normal);
+	}
+
+	.words {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		column-gap: var(--space-4);
+		color: var(--color-on-surface-variant);
+	}
+
+	b {
+		color: var(--color-on-surface);
+		font-weight: var(--font-weight-medium);
+	}
+
+	.track {
+		position: relative;
+		display: block;
+		block-size: var(--space-1);
+		background-color: var(--color-surface-container-highest);
+	}
+
+	.fill,
+	.window,
+	.tick,
+	.now {
+		position: absolute;
+		inset-block: calc(-1 * var(--space-1));
+	}
+
+	.fill {
+		inset-block: 0;
+		inset-inline-start: 0;
+		inline-size: var(--along);
+		background-color: var(--color-on-surface-variant);
+	}
+
+	/* The days on call: from when it opens to the end of the line. */
+	.window {
+		inset-inline: var(--on-call) 0;
+		border-inline-start: var(--border-thin) solid var(--color-outline);
+		background-color: var(--color-surface-container-high);
+	}
+
+	.tick {
+		inset-inline-start: var(--due);
+		inline-size: var(--border-thin);
+		background-color: var(--color-on-surface);
+	}
+
+	.now {
+		inset-inline-start: calc(var(--along) - var(--border-thin));
+		inline-size: calc(2 * var(--border-thin));
+		background-color: var(--color-on-surface);
 	}
 
 	/* Narrow: each fact is a row, label beside value, ruled between. */
@@ -104,6 +204,14 @@
 
 		dl > div + div {
 			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+		}
+
+		dl > .care {
+			display: flex;
+		}
+
+		.mid {
+			display: none;
 		}
 	}
 </style>

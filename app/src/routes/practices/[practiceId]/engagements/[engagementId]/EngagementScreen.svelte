@@ -81,7 +81,6 @@
 	import { proto } from '#lib/prototype3026.svelte.js';
 	import FactsGrid from '../../../../prototype-engagement-record/FactsGrid.svelte';
 	import FactsSentence from '../../../../prototype-engagement-record/FactsSentence.svelte';
-	import CareLine from '../../../../prototype-engagement-record/CareLine.svelte';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
 	import {
@@ -3236,12 +3235,10 @@ if (contractBilling) {
 	{@const dueDay = displayDueDate && birthOutcome.birthOutcome === undefined ? displayDueDate : undefined}
 	{@const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined}
 	{@const doulaItem = doulaSummaryItem(attachedDoulas, displayStatus)}
-	{#if proto.header === 'B'}
-		<FactsGrid carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulaLabel={doulaItem?.label} doulas={doulaItem?.value} />
+	{#if proto.header === 'B' || proto.header === 'D'}
+		<FactsGrid carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulaLabel={doulaItem?.label} doulas={doulaItem?.value} hasCareLine={proto.header === 'D'} onCallFrom={proto.onCallFrom} {timeZone} />
 	{:else if proto.header === 'C'}
 		<FactsSentence carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulas={attachedDoulas.map((doula) => doula.name)} isCompleted={displayStatus === 'completed'} />
-	{:else if proto.header === 'D'}
-		<CareLine carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulaLabel={doulaItem?.label} doulas={doulaItem?.value} onCallFrom={proto.onCallFrom} {timeZone} />
 	{:else}
 		<EngagementStatusLine carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulaLabel={doulaItem?.label} doulas={doulaItem?.value} />
 	{/if}
