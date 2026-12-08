@@ -4173,7 +4173,7 @@ if (contractBilling) {
 	{#if panel.gaps.length === 0}
 		<EmptyState
 			message="No times recorded yet."
-			action={canRecordGap && !isGapFormOpen
+			action={proto.pane === 'built' && canRecordGap && !isGapFormOpen
 				? {
 						label: 'Record a time a Doula cannot be reached',
 						onClick: () => openOnCall('gap'),
@@ -4203,21 +4203,21 @@ if (contractBilling) {
 				<cluster-l space="var(--space-3)">
 					<Button
 						label="Change"
-						variant="link"
+						variant={proto.pane === 'built' ? 'link' : 'secondary'}
 						expanded={isGapFormOpen && gapBeingChangedId === row.gap.id}
 						{describedBy}
 						onClick={() => changeGap(row.gap)}
 					/>
 					<Button
 						label="Clear"
-						variant="link"
+						variant={proto.pane === 'built' ? 'link' : 'secondary'}
 						{describedBy}
 						onClick={() => clearCoverageGap(row.gap)}
 					/>
 				</cluster-l>
 			{/snippet}
 		</SummaryList>
-		{#if !isGapFormOpen && (hasUncoveredGap || canRecordGap)}
+		{#if proto.pane === 'built' && !isGapFormOpen && (hasUncoveredGap || canRecordGap)}
 			<cluster-l space="var(--space-4)" align="center">
 				{#if hasUncoveredGap}
 					{@render putAnotherDoulaOn()}
@@ -4234,7 +4234,11 @@ if (contractBilling) {
 		{/if}
 	{/if}
 
-	{#if canRecordGap && isGapFormOpen}
+	{#if canRecordGap && isGapFormOpen && (proto.pane === 'built' || gapBeingChangedId)}{@render gapForm()}{/if}
+{/snippet}
+
+{#snippet gapForm()}
+	{#if gapStaffOptions.length > 0}
 		<StackedForm onSubmit={submitCoverageGap}>
 			{#if gapSubmission.errors.length > 0}
 				<ErrorSummary errors={gapSubmission.errors} />
@@ -4372,6 +4376,7 @@ if (contractBilling) {
 			onRecordGap={gapStaffOptions.length > 0 && openOnCallChange !== 'gap' ? () => openOnCall('gap') : undefined}
 			onPutOn={isAttachQuestion ? () => void focusDoulaChange(new MouseEvent('click')) : undefined}
 			isToldLineShown={!isPracticeOwnerOrAdmin}
+			gapForm={openOnCallChange === 'gap' && !gapBeingChangedId ? gapForm : undefined}
 		/>
 		{@render onCallGaps(onCall)}
 	{:else if onCall}

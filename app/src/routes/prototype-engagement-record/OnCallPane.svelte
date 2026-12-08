@@ -36,9 +36,10 @@
 		onRecordGap?: () => void;
 		onPutOn?: () => void;
 		isToldLineShown: boolean;
+		gapForm?: Snippet;
 	}
 
-	let { variant, tonight, window, rows, gaps, today, sayDay, onChange, form, openGap, onCover, onRecordGap, onPutOn, isToldLineShown }: Props = $props();
+	let { variant, tonight, window, rows, gaps, today, sayDay, onChange, form, openGap, onCover, onRecordGap, onPutOn, isToldLineShown, gapForm }: Props = $props();
 
 	// Not served yet: what else each Doula holds tonight (the roster read knows it).
 	const ELSEWHERE: Record<string, string> = {
@@ -122,12 +123,18 @@
 			{#if isToldLineShown}
 				<p class="quiet">Every Owner and Admin has been told.</p>
 			{/if}
-			{#if onPutOn}
-				<div><Button label="Put another Doula on this birth" variant="secondary" onClick={onPutOn} /></div>
-			{/if}
-		{:else if onRecordGap}
-			<div><Button label="Record a time a Doula cannot be reached" variant="secondary" onClick={onRecordGap} /></div>
 		{/if}
+		{#if (tonight.isNobody && onPutOn) || onRecordGap}
+			<div class="acts">
+				{#if tonight.isNobody && onPutOn}
+					<Button label="Put another Doula on this birth" variant="secondary" onClick={onPutOn} />
+				{/if}
+				{#if onRecordGap}
+					<Button label="Record a time a Doula cannot be reached" variant="secondary" onClick={onRecordGap} />
+				{/if}
+			</div>
+		{/if}
+		{#if gapForm}{@render gapForm()}{/if}
 	</div>
 {/if}
 
@@ -215,6 +222,12 @@
 
 	.answer :global(svg) {
 		flex: none;
+	}
+
+	.acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
 	}
 
 	.quiet {
