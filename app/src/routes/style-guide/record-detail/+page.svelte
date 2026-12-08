@@ -89,16 +89,6 @@
 	<Text text="Care phase Active · Due Apr 2, 2027, 31 weeks · Doula Persephone Adeyemi-Wollstonecraft" step="body-sm" />
 {/snippet}
 
-{#snippet facts()}
-	<SummaryList
-		rows={[
-			{ label: 'Contract', value: 'Signed' },
-			{ label: 'Messages', value: 'Unanswered since Thursday, 9:22am' }
-		]}
-		isCompact
-	/>
-{/snippet}
-
 {#snippet actions()}
 	<Badge label="Engagement active since Jan 12, 2027" variant="success" />
 	<Button label="Message" variant="secondary" size="sm" onClick={noop} />
@@ -141,8 +131,6 @@
 {/snippet}
 
 <!--
-	`isContentsShown` is on here because the contents region is the part
-	worth looking at; with it off this is the same page without the rail.
 	A second instance would put a second <h1> on one demo page.
 -->
 <RecordDetail
@@ -152,15 +140,7 @@
 	summaryRows={summaryItems}
 	{statusLine}
 	isStatusLinePending={isLoading}
-	facts={isSectionList ? undefined : facts}
-	factsRows={isSectionList
-		? undefined
-		: [
-				{ label: 'Contract', value: 'Signed' },
-				{ label: 'Messages', value: 'Unanswered since Thursday, 9:22am' }
-			]}
 	{actions}
-	isContentsShown={!isSectionList}
 	sectionList={isSectionList
 		? {
 				picked,

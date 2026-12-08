@@ -20,7 +20,6 @@ function base(overrides: Partial<SectionOrderInput>): SectionOrderInput {
 		hasBirthPlan: true,
 		isOffersVisible: true,
 		isDoulaFeesVisible: false,
-		hasStartNote: false,
 		...overrides
 	};
 }
@@ -51,7 +50,7 @@ describe('sectionOrder', () => {
 				hasMessages: true
 			}),
 			phase: 'intake',
-			order: ['Contract', 'Messages', 'Visits', 'Invoices', 'Birth Plan', 'Care Plan', 'On call', 'Offers', 'Birth outcome', 'Activity']
+			order: ['Contract', 'Messages', 'Visits', 'Invoices', 'Birth Plan', 'Care Plan', 'On call', 'Offers', 'Birth outcome', 'Activity', 'Details']
 		},
 		{
 			name: 'before on call (Tamsin Reyes: no Doula yet, days begin in 25 days)',
@@ -66,7 +65,7 @@ describe('sectionOrder', () => {
 				hasBirthPlan: false
 			}),
 			phase: 'before-on-call',
-			order: ['Contract', 'Visits', 'Birth Plan', 'Messages', 'Care Plan', 'Invoices', 'On call', 'Offers', 'Birth outcome', 'Activity']
+			order: ['Contract', 'Visits', 'Birth Plan', 'Messages', 'Care Plan', 'Invoices', 'On call', 'Offers', 'Birth outcome', 'Activity', 'Details']
 		},
 		{
 			name: 'on call (Camille Boyd: due in 20 days, days began)',
@@ -74,11 +73,10 @@ describe('sectionOrder', () => {
 				dueDate: '2026-12-05',
 				onCallWindow: { from: '2026-11-14', to: '2026-12-19' },
 				hasOffers: false,
-				isDoulaFeesVisible: true,
-				hasStartNote: true
+				isDoulaFeesVisible: true
 			}),
 			phase: 'on-call',
-			order: ['On call', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'Doula fees', 'Offers', 'Birth outcome', 'Note when work started', 'Activity']
+			order: ['On call', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'Doula fees', 'Offers', 'Birth outcome', 'Activity', 'Details']
 		},
 		{
 			name: 'on call from the due date: Birth outcome second (Camille, due today)',
@@ -88,25 +86,25 @@ describe('sectionOrder', () => {
 				hasOffers: false
 			}),
 			phase: 'on-call',
-			order: ['On call', 'Birth outcome', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'Offers', 'Activity']
+			order: ['On call', 'Birth outcome', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'Offers', 'Activity', 'Details']
 		},
 		{
 			name: 'postpartum (Imani Brooks: live birth, Invoice overdue)',
 			input: base({ birthOutcome: 'live_birth', hasBirthPlan: false, hasOffers: false }),
 			phase: 'postpartum',
-			order: ['Visits', 'Care Plan', 'Messages', 'Invoices', 'Birth outcome', 'Contract', 'Birth Plan', 'Offers', 'On call', 'Activity']
+			order: ['Visits', 'Care Plan', 'Messages', 'Invoices', 'Birth outcome', 'Contract', 'Birth Plan', 'Offers', 'On call', 'Activity', 'Details']
 		},
 		{
 			name: 'completed (Jamie Bishop: birth outcome, finished)',
 			input: base({ status: 'completed', birthOutcome: 'live_birth', hasOffers: false }),
 			phase: 'completed',
-			order: ['Invoices', 'Birth outcome', 'Visits', 'Care Plan', 'Birth Plan', 'Contract', 'Messages', 'Offers', 'On call', 'Activity']
+			order: ['Invoices', 'Birth outcome', 'Visits', 'Care Plan', 'Birth Plan', 'Contract', 'Messages', 'Offers', 'On call', 'Activity', 'Details']
 		},
 		{
 			name: 'after a loss (Mira Castellanos: no Birth Plan nag, On call one line)',
 			input: base({ birthOutcome: 'loss', hasBirthPlan: false, hasInvoices: false, hasOffers: false }),
 			phase: 'loss',
-			order: ['Messages', 'Visits', 'Care Plan', 'Birth outcome', 'Contract', 'Invoices', 'Offers', 'Birth Plan', 'On call', 'Activity']
+			order: ['Messages', 'Visits', 'Care Plan', 'Birth outcome', 'Contract', 'Invoices', 'Offers', 'Birth Plan', 'On call', 'Activity', 'Details']
 		}
 	];
 
@@ -123,11 +121,11 @@ describe('sectionOrder', () => {
 		expect(order).not.toContain('Doula fees');
 	});
 
-	it('keeps Activity last in every phase, and has no Details section (the template draws that)', () => {
+	it('keeps Activity, then Details, last in every phase, and has no note section (the note is in Details)', () => {
 		for (const { input } of cases) {
 			const order = sectionOrder(input);
-			expect(order.at(-1)).toBe('Activity');
-			expect(order).not.toContain('Details' as SectionHeading);
+			expect(order.slice(-2)).toEqual(['Activity', 'Details']);
+			expect(order).not.toContain('Note when work started' as SectionHeading);
 		}
 	});
 

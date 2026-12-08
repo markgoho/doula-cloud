@@ -43,7 +43,7 @@ async function setup() {
 	await render(Page, { data: { ...fixtureDetail, session }, back });
 }
 
-// The back link is the first link on the page, ahead of "Jump to"'s "Invoices".
+// The back link is the first link on the page, ahead of the section list's lines.
 const back = (name: string) => testPage.getByRole('link', { name, exact: true }).first();
 
 describe('the Engagement page back link (#2864)', () => {
