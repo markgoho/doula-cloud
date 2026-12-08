@@ -49,13 +49,19 @@
 		{ key: 'summary', name: 'F3 Sentences above the list, a mark on the line' },
 		{ key: 'mark', name: 'F4 A mark alone' }
 	] as const;
-	const current = $derived(flags.find((each) => each.key === proto.flag) ?? flags[0]);
+	// Round 4 (#3028): the arrows walk the On call pane.
+	const panes = [
+		{ key: 'built', name: 'P0 As built' },
+		{ key: 'ledger', name: 'P1 Tonight ruled, a cell for each Doula' },
+		{ key: 'track', name: 'P2 Tonight ruled, each Doula\'s days on a line' }
+	] as const;
+	const current = $derived(panes.find((each) => each.key === proto.pane) ?? panes[0]);
 
 	const stay = (name: string) => `#/prototype-engagement-record?nav=${encodeURIComponent(name)}`;
 
 	function cycle(step: number) {
-		const index = flags.findIndex((each) => each.key === proto.flag);
-		proto.flag = flags[(index + step + flags.length) % flags.length]!.key;
+		const index = panes.findIndex((each) => each.key === proto.pane);
+		proto.pane = panes[(index + step + panes.length) % panes.length]!.key;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -78,7 +84,8 @@
 
 	$effect.pre(() => {
 		const fixture = scenario.fixture;
-		proto.section = undefined;
+		proto.section = 'on-call';
+		proto.onCallFrom = scenario.onCallFrom;
 		overridePage(toPageState(fixture));
 		const realFetch = fetch;
 		// eslint-disable-next-line unicorn/no-global-object-property-assignment
@@ -134,6 +141,14 @@
 	<button type="button" onclick={() => cycle(1)} aria-label="Next variant">→</button>
 	<button type="button" onclick={() => (isBarOpen = !isBarOpen)}>{isBarOpen ? 'Fewer' : 'More'}</button>
 	{#if isBarOpen}
+	<label>
+		<span>Flag</span>
+		<select bind:value={proto.flag}>
+			{#each flags as option (option.key)}
+				<option value={option.key}>{option.name}</option>
+			{/each}
+		</select>
+	</label>
 	<label>
 		<span>List</span>
 		<select bind:value={proto.list}>

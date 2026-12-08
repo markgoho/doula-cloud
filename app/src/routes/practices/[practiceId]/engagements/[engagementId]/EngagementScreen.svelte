@@ -80,6 +80,7 @@
 	// PROTOTYPE (#3026)
 	import { proto } from '#lib/prototype3026.svelte.js';
 	import FactsGrid from '../../../../prototype-engagement-record/FactsGrid.svelte';
+	import OnCallPane from '../../../../prototype-engagement-record/OnCallPane.svelte';
 	import FactsSentence from '../../../../prototype-engagement-record/FactsSentence.svelte';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
@@ -4091,7 +4092,12 @@ if (contractBilling) {
 					onClick={() => toggleDaysChange(row.staffId)}
 				/>
 			{/snippet}
-			{#snippet detail(row)}
+			{#snippet detail(row)}{@render daysForm(row)}{/snippet}
+		</SummaryList>
+	{/if}
+{/snippet}
+
+{#snippet daysForm(row: { staffId: string; label: string })}
 				<StackedForm onSubmit={(event) => saveOnCallDays(event, { staffId: row.staffId, name: row.label })}>
 					{#if onCallDaysError}
 						<Notice variant="error" message={onCallDaysError} />
@@ -4125,10 +4131,6 @@ if (contractBilling) {
 					</LabeledField>
 					<div><Button type="submit" label="Save on-call days" /></div>
 				</StackedForm>
-			{/snippet}
-		</SummaryList>
-	{/if}
-
 {/snippet}
 
 {#snippet putAnotherDoulaOn()}
@@ -4324,9 +4326,30 @@ if (contractBilling) {
 	{/if}
 {/snippet}
 
+{#snippet nobodyActs()}
+	{@render putAnotherDoulaOn()}
+{/snippet}
+
 {#snippet onCallSection()}
 	{#if onCallError}
 		{@render loadFailure('who is on call', loadOnCall)}
+	{:else if onCall && proto.pane !== 'built' && onCall.window}
+		{#if onCallSavedMessage}
+			<Notice variant="status" message={onCallSavedMessage} isFocusedOnAppear />
+		{/if}
+		<OnCallPane
+			variant={proto.pane}
+			tonight={tonightLine}
+			window={onCall.window}
+			rows={onCallDoulaRows}
+			gaps={onCall.gaps}
+			today={todayInZone}
+			{sayDay}
+			onChange={toggleDaysChange}
+			form={daysForm}
+			acts={nobodyActs}
+		/>
+		{@render onCallGaps(onCall)}
 	{:else if onCall}
 		{#if tonightLine}
 			<p class="state-line">{tonightLine.text}</p>

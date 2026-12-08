@@ -6,6 +6,7 @@ export const proto = $state<{
 	header: HeaderVariant;
 	list: 'states' | 'trimmed' | 'flags';
 	flag: 'badge' | 'short' | 'line' | 'summary' | 'mark';
+	pane: 'built' | 'ledger' | 'track';
 	hasPhone: boolean;
 	hasBack: boolean;
 	section: string | undefined;
@@ -15,7 +16,8 @@ export const proto = $state<{
 	isActive: false,
 	header: 'D',
 	list: 'flags',
-	flag: 'badge',
+	flag: 'mark',
+	pane: 'built',
 	hasPhone: true,
 	hasBack: false,
 	section: undefined,
