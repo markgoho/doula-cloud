@@ -21,7 +21,6 @@
 	import { keepListReturn, tallyListReturns } from '#lib/listReturn.js';
 	import { THIS_WEEK, rangeHold } from '#lib/dayRange.js';
 	import { focusResultAfterChange } from '#lib/listFocus.svelte.js';
-	import { holdListSearch } from '#lib/listOrigin.svelte.js';
 	import type { ColumnOrder } from '#lib/headingOrder.js';
 	import { typedIn } from '#lib/typedIn.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
@@ -135,9 +134,6 @@
 	 * the busy state, the focus and the way back to a row all compare.
 	 */
 	const appliedSearch = $derived((page.state.scheduleSearch ?? '').trim());
-	$effect(() => {
-		holdListSearch('schedule', appliedSearch);
-	});
 	const viewKey = (of: ScheduleView, search = '') => `${scheduleHref('', of)}\n${search}`;
 	const wantedKey = $derived(viewKey(view, appliedSearch));
 

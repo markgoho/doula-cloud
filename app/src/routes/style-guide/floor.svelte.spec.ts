@@ -184,19 +184,6 @@ type Criterion =
 	| { readonly kind: 'single-row'; readonly selector: string; readonly justification: string };
 
 const CRITERIA: Readonly<Record<string, Criterion>> = {
-	/*
-	 * The Engagement record's facts beside its sections (#2755): one column
-	 * under "Jump to" where the record is narrow, two where the main column
-	 * can hold a DataTable's own 55rem and the facts their 15rem.
-	 */
-	'templates/RecordDetail.svelte#1': {
-		kind: 'overflow',
-		justification:
-			'The facts sit beside the sections and span the "Jump to" row and the first section row, while ' +
-			'"Jump to" comes first in the document for a keyboard and a screen reader. A side column that ' +
-			'spans rows needs explicit grid placement, which no auto-fitting track can give, and the main ' +
-			"column must hold a table's own floor, which no intrinsic mechanism reads."
-	},
 	'organisms/DataTable.svelte#1': {
 		kind: 'overflow',
 		justification:
@@ -297,6 +284,15 @@ const CRITERIA: Readonly<Record<string, Criterion>> = {
  * deleting it would make one invisible instead.
  */
 const UNDERIVABLE: Readonly<Record<string, string>> = {
+	'templates/RecordDetail.svelte#1': (
+		"60rem is a decided floor (#3022), the sum of the section list's 22rem (a line's state stays on " +
+		'its row), the gap, and a pane of about 34rem, so a 1024px window draws the list beside the ' +
+		'pane. The query swaps which of two displayed trees is drawn, the list alone or the list beside ' +
+		'the pane, which no intrinsic mechanism does. Nothing breaks just below it: the pane is a ' +
+		'flexible track, so the record does not overflow, wrap or lose a cap 48px under the floor, and ' +
+		'no criterion kind has a failure to find there. What the width protects, a table in the pane ' +
+		"staying a table, is each table's own floor in route-continuum. Permanent."
+	),
 	'organisms/Drawer.svelte#1': (
 		'28rem is a decided panel width (#1502), not a content-derived floor: the drawer renders the ' +
 		'same markup and the same content on both sides of it, and what changes is which browser API ' +

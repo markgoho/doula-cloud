@@ -180,6 +180,8 @@ Motion is functional. It explains a change of state or a change of place, and it
 
 Unchanged. Phosphor `duotone` and `light`, self-hosted raw SVG with the sync pipeline, per [#96](https://github.com/markgoho/doula-cloud/issues/96). This direction works with it without argument: `light` for interface icons at rest, stroked in `outline`, at 18px in the chrome and 20px beside a section heading. `duotone` is reserved for empty states and other places where an icon is the subject rather than a marker.
 
+A record's section list (the Engagement, #3022) is `light` at 20px on every line, and the same icon at 20px before the open section's heading. Each icon is `aria-hidden`, because the section's name sits beside it, and a line's state takes no icon of its own beyond a status Badge's.
+
 Stitch's generated HTML pulls Material Symbols. That is an artifact of the generator and is not adopted.
 
 ## Voice

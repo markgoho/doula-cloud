@@ -792,6 +792,35 @@ export const typical: RouteVariant<RouteParameters> = {
 				contractBilling: { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 }
 			});
 		}
+		// A contractor still on the birth, and one paid with a short note.
+		if (path.endsWith('/doula-fees')) {
+			return jsonResponse({
+				items: [
+					{
+						attachmentId: 'attachment-1',
+						doulaName: typicalDoula.name,
+						amountCents: 150_000,
+						acceptedOn: '2026-08-02'
+					},
+					{
+						attachmentId: 'attachment-2',
+						doulaName: nth(TYPICAL_DOULAS, 1).name,
+						amountCents: 125_000,
+						acceptedOn: '2026-05-02',
+						endedOn: '2026-08-14',
+						paid: {
+							id: 'fee-payment-1',
+							amountCents: 125_000,
+							method: 'other',
+							note: 'Zelle, reference DC-0814.',
+							paidOn: '2026-08-30',
+							recordedBy: TYPICAL_STAFF[0]!.name,
+							recordedAt: '2026-08-30T15:00:00Z'
+						}
+					}
+				]
+			});
+		}
 		if (path.includes('/activity')) {
 			return jsonResponse({
 				items: ['visit_logged', 'invoice_raised', 'contract_sent', 'visit_logged', 'visit_scheduled'].map(
@@ -810,6 +839,23 @@ export const typical: RouteVariant<RouteParameters> = {
 		return fixture.respond!(path);
 	}
 };
+
+const recordUrl = 'https://example.test/practices/practice-1/engagements/engagement-1';
+
+// One section is open at a time (#3022), so a table's floor is measured on
+// the typical screen that has its section open.
+function typicalWithOpen(section: string, label: string): RouteVariant<RouteParameters> {
+	return {
+		...typical,
+		name: `The Staff-side Engagement detail hub, with typical pilot data and the ${label} open`,
+		url: `${recordUrl}#${section}`
+	};
+}
+
+export const typicalWithVisitsOpen = typicalWithOpen('visits', 'Visits');
+export const typicalWithInvoicesOpen = typicalWithOpen('invoices', 'Invoices');
+export const typicalWithActivityOpen = typicalWithOpen('activity', 'Activity');
+export const typicalWithDoulaFeesOpen = typicalWithOpen('doula-fees', 'Doula fees');
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, as an Owner who is also a Doula',
@@ -925,5 +971,5 @@ export const fixture: RouteFixture<RouteParameters> = {
 		throw new Error(`engagements/[engagementId] fixture: unmatched fetch path ${path}`);
 	},
 	readyText: clientName,
-	variants: [asDoula, asContractor, withNoRate, beforeTheBirth, typical]
+	variants: [asDoula, asContractor, withNoRate, beforeTheBirth, typical, typicalWithVisitsOpen, typicalWithInvoicesOpen, typicalWithActivityOpen, typicalWithDoulaFeesOpen]
 };

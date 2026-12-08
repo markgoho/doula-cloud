@@ -1,0 +1,221 @@
+import { describe, expect, it } from 'vitest';
+import {
+	FAILED_WORDS,
+	PENDING_WORDS,
+	SECTION_ICONS,
+	activityLine,
+	birthOutcomeLine,
+	contractLine,
+	detailsLine,
+	doulaFeesLine,
+	invoicesLine,
+	messagesLine,
+	offersLine,
+	onCallLine,
+	planLine,
+	planWords,
+	visitsLine,
+	type ContractInput,
+	type InvoicesInput,
+	type OnCallInput
+} from './sectionLines.js';
+import type { SectionHeading } from './sectionOrder.js';
+
+const failed = { words: FAILED_WORDS };
+
+describe('the icons and the placeholders', () => {
+	const headings: SectionHeading[] = [
+		'On call',
+		'Birth outcome',
+		'Birth Plan',
+		'Visits',
+		'Messages',
+		'Care Plan',
+		'Contract',
+		'Invoices',
+		'Offers',
+		'Doula fees',
+		'Activity',
+		'Details'
+	];
+
+	it('gives every section an icon and a placeholder', () => {
+		expect(Object.keys(SECTION_ICONS).toSorted(compare)).toEqual(headings.toSorted(compare));
+		expect(Object.keys(PENDING_WORDS).toSorted(compare)).toEqual(headings.toSorted(compare));
+	});
+});
+
+describe('onCallLine', () => {
+	const base: OnCallInput = { isUnread: false, isEnded: false, isPostpartum: false, hasDoula: true };
+
+	it.each([
+		['Nobody tonight, which needs someone to act', { ...base, tonight: { isNobody: true, holders: [] } }, { words: 'Nobody tonight', tone: 'warning' }],
+		['one holder', { ...base, tonight: { isNobody: false, holders: ['Priya Raman'] } }, { words: 'Priya Raman tonight' }],
+		['two holders', { ...base, tonight: { isNobody: false, holders: ['Priya Raman', 'Bethany Kroll'] } }, { words: 'Priya Raman and Bethany Kroll tonight' }],
+		['no Doula yet', { ...base, hasDoula: false }, { words: 'No Doula yet' }],
+		['days not begun', { ...base, startsOn: 'Dec 7' }, { words: 'Starts Dec 7' }],
+		['a Doula and no days', base, { words: 'No on-call days' }],
+		['a read that was refused', { ...base, isUnread: true }, failed],
+		['ended on a day', { ...base, isEnded: true, endedOn: 'Nov 30' }, { words: 'Ended Nov 30' }],
+		['ended with no day', { ...base, isEnded: true }, { words: 'Ended' }],
+		['postpartum care', { ...base, isEnded: true, isPostpartum: true }, { words: 'No on-call days' }]
+	])('says %s', (_name, input, state) => {
+		expect(onCallLine(input)).toEqual(state);
+	});
+
+	it('trusts the Engagement read for tonight when the on-call read was refused', () => {
+		expect(onCallLine({ ...base, isUnread: true, tonight: { isNobody: false, holders: ['Priya Raman'] } })).toEqual({
+			words: 'Priya Raman tonight'
+		});
+	});
+});
+
+describe('birthOutcomeLine', () => {
+	it('says the outcome and the day, the outcome alone, or that none is recorded', () => {
+		expect(birthOutcomeLine({ outcomeLabel: 'Live birth', endedOn: 'Nov 30' })).toEqual({ words: 'Live birth, Nov 30' });
+		expect(birthOutcomeLine({ outcomeLabel: 'Live birth' })).toEqual({ words: 'Live birth' });
+		expect(birthOutcomeLine({})).toEqual({ words: 'Not recorded' });
+	});
+});
+
+describe('planLine', () => {
+	it('says how far a Plan is answered, with the word "questions" left out', () => {
+		expect(planLine('Birth Plan', { read: 'ready', progress: '4 of 6 questions answered' })).toEqual({ words: '4 of 6 answered' });
+		expect(planLine('Care Plan', { read: 'ready', progress: '1 of 1 question answered' })).toEqual({ words: '1 of 1 answered' });
+		expect(planLine('Care Plan', { read: 'ready', progress: 'Complete' })).toEqual({ words: 'Complete' });
+		expect(planWords('This Plan asks no questions.')).toBe('No questions');
+	});
+
+	it('says why a Plan that was never started is not asked for, or that it is not started', () => {
+		expect(planLine('Birth Plan', { read: 'ready' })).toEqual({ words: 'Not started' });
+		expect(planLine('Birth Plan', { read: 'ready', notNeeded: 'postpartum' })).toEqual({ words: 'Not for postpartum care' });
+		expect(planLine('Birth Plan', { read: 'ready', notNeeded: 'outcome' })).toEqual({ words: 'Not needed now' });
+	});
+
+	it('holds a bar while loading and says a read that failed', () => {
+		expect(planLine('Birth Plan', { read: 'loading' })).toEqual({ pending: '4 of 6 answered' });
+		expect(planLine('Care Plan', { read: 'loading' })).toEqual({ pending: '2 of 3 answered' });
+		expect(planLine('Care Plan', { read: 'failed' })).toEqual(failed);
+	});
+});
+
+describe('visitsLine', () => {
+	it.each([
+		['the next Visit', { read: 'ready', hasVisits: true, next: { day: 'Fri Dec 11', clock: '11:00am' }, last: 'Mon Nov 23' }, { words: 'Next Fri Dec 11', label: 'Next Fri Dec 11, 11:00am' }],
+		['the last Visit when none is next', { read: 'ready', hasVisits: true, last: 'Mon Nov 23' }, { words: 'Last Mon Nov 23' }],
+		['Visits with none scheduled', { read: 'ready', hasVisits: true }, { words: 'None scheduled' }],
+		['no Visits', { read: 'ready', hasVisits: false }, { words: 'None yet' }],
+		['no Visits, known before the read lands', { read: 'loading', hasVisits: false }, { words: 'None yet' }],
+		['Visits still being read', { read: 'loading', hasVisits: true }, { pending: 'Next Fri Dec 11' }],
+		['a read that failed', { read: 'failed', hasVisits: true }, failed]
+	] as const)('says %s', (_name, input, state) => {
+		expect(visitsLine(input)).toEqual(state);
+	});
+});
+
+describe('messagesLine', () => {
+	it.each([
+		['a Message waiting', { read: 'ready', hasMessages: true, count: 3, unansweredSince: 'Wednesday' }, { words: 'Since Wednesday', label: 'Unanswered since Wednesday', tone: 'warning' }],
+		['answered', { read: 'ready', hasMessages: true, count: 3 }, { words: 'Answered' }],
+		['none', { read: 'ready', hasMessages: false, count: 0 }, { words: 'None yet' }],
+		['none, known before the read lands', { read: 'loading', hasMessages: false, count: 0 }, { words: 'None yet' }],
+		['Messages still being read', { read: 'loading', hasMessages: true, count: 0 }, { pending: 'Since Wednesday' }],
+		['a read that failed', { read: 'failed', hasMessages: true, count: 0 }, failed]
+	] as const)('says %s', (_name, input, state) => {
+		expect(messagesLine(input)).toEqual(state);
+	});
+});
+
+describe('contractLine', () => {
+	const base: ContractInput = { read: 'ready', hasContract: true, hasOpenVoidRequest: false };
+
+	it.each([
+		['signed', { ...base, status: 'signed', signedOn: 'Oct 12' }, { words: 'Signed Oct 12' }],
+		['signed with no day', { ...base, status: 'signed' }, { words: 'Signed' }],
+		['sent', { ...base, status: 'sent', sentOn: 'Oct 5' }, { words: 'Sent Oct 5, not signed' }],
+		['sent with no day', { ...base, status: 'sent' }, { words: 'Sent, not signed' }],
+		['a draft, which needs someone to send it', { ...base, status: 'draft' }, { words: 'Draft, not sent', tone: 'warning' }],
+		['a void requested, which needs someone to answer it', { ...base, status: 'signed', hasOpenVoidRequest: true }, { words: 'Void requested', tone: 'warning' }],
+		['voided', { ...base, status: 'voided' }, { words: 'Voided' }],
+		['a status it does not know, as itself', { ...base, status: 'pending' }, { words: 'pending' }],
+		['no Contract', { ...base, hasContract: false }, { words: 'None yet' }],
+		['no Contract, known before the read lands', { read: 'loading', hasContract: false, hasOpenVoidRequest: false }, { words: 'None yet' }],
+		['a Contract still being read', { read: 'loading', hasContract: true, hasOpenVoidRequest: false }, { pending: 'Sent Oct 5, not signed' }],
+		['a read that failed', { ...base, read: 'failed' }, failed]
+	] as [string, ContractInput, unknown][])('says %s', (_name, input, state) => {
+		expect(contractLine(input)).toEqual(state);
+	});
+});
+
+const compare = (a: string, b: string) => a.localeCompare(b);
+const formatDay = (day: string) => `on ${day}`;
+
+describe('invoicesLine', () => {
+	const base: InvoicesInput = { read: 'ready', hasInvoices: true, isContractSigned: true, isContractRead: true, formatDay };
+
+	it.each([
+		['overdue, in red', { ...base, owed: { overdueCents: 40_000, owedCents: 40_000, oldestOverdueOn: '2026-11-01' } }, { words: '$400.00 overdue', label: '$400.00 overdue since on 2026-11-01', tone: 'error' }],
+		['overdue with no day', { ...base, owed: { overdueCents: 40_000, owedCents: 40_000 } }, { words: '$400.00 overdue', label: '$400.00 overdue', tone: 'error' }],
+		['owed and due, neutral', { ...base, owed: { overdueCents: 0, owedCents: 75_000, nextDueOn: '2026-12-21' } }, { words: '$750.00 owed', label: '$750.00 owed, due on 2026-12-21' }],
+		['owed with no due day', { ...base, owed: { overdueCents: 0, owedCents: 75_000 } }, { words: '$750.00 owed', label: '$750.00 owed' }],
+		['nothing owed', { ...base, owed: { overdueCents: 0, owedCents: 0 } }, { words: 'Nothing owed' }],
+		['a contractor with an open Invoice', { ...base, open: { openCount: 1, overdueCount: 0, nextDueOn: '2026-11-29' } }, { words: '1 open', label: '1 open, due on 2026-11-29' }],
+		['a contractor with a late Invoice', { ...base, open: { openCount: 2, overdueCount: 1 } }, { words: '2 open, 1 overdue', label: '2 open, 1 overdue', tone: 'error' }],
+		['a contractor with none open', { ...base, open: { openCount: 0, overdueCount: 0 } }, { words: 'Nothing owed' }],
+		['a reader with neither sum', base, { words: 'Nothing owed' }],
+		['a Contract not yet signed', { ...base, isContractSigned: false }, { words: 'After the Contract is signed' }],
+		['a Contract not yet read', { ...base, isContractRead: false }, { pending: '$750.00 owed' }],
+		['no Invoices, known before the read lands', { ...base, read: 'loading', hasInvoices: false }, { words: 'Nothing owed' }],
+		['Invoices still being read', { ...base, read: 'loading' }, { pending: '$750.00 owed' }],
+		['a read that failed', { ...base, read: 'failed' }, failed]
+	] as [string, InvoicesInput, unknown][])('says %s', (_name, input, state) => {
+		expect(invoicesLine(input)).toEqual(state);
+	});
+});
+
+describe('offersLine', () => {
+	it.each([
+		['one open and when it went', { read: 'ready', openCount: 1, latestSent: 'Nov 10' }, { words: '1 open, sent Nov 10' }],
+		['open with no day', { read: 'ready', openCount: 2 }, { words: '2 open' }],
+		['none open', { read: 'ready', openCount: 0 }, { words: 'None open' }],
+		['Offers still being read', { read: 'loading', openCount: 0 }, { pending: '1 open, sent Nov 10' }],
+		['a read that failed', { read: 'failed', openCount: 0 }, failed]
+	] as const)('says %s', (_name, input, state) => {
+		expect(offersLine(input)).toEqual(state);
+	});
+});
+
+describe('doulaFeesLine', () => {
+	it.each([
+		['nothing paid', { read: 'ready', paid: 0, total: 2 }, { words: 'Nothing paid yet' }],
+		['some paid', { read: 'ready', paid: 1, total: 2 }, { words: '1 of 2 paid' }],
+		['all paid', { read: 'ready', paid: 2, total: 2 }, { words: 'All paid' }],
+		['fees still being read', { read: 'loading', paid: 0, total: 0 }, { pending: '1 of 2 paid' }],
+		['a read that failed', { read: 'failed', paid: 0, total: 0 }, failed]
+	] as const)('says %s', (_name, input, state) => {
+		expect(doulaFeesLine(input)).toEqual(state);
+	});
+});
+
+describe('activityLine', () => {
+	it.each([
+		['the newest entry', { read: 'ready', newest: '10 minutes ago' }, { words: '10 minutes ago' }],
+		['nothing yet', { read: 'ready' }, { words: 'Nothing yet' }],
+		['Activity still being read', { read: 'loading' }, { pending: '10 minutes ago' }],
+		['a read that failed', { read: 'failed' }, failed]
+	] as const)('says %s', (_name, input, state) => {
+		expect(activityLine(input)).toEqual(state);
+	});
+});
+
+describe('detailsLine', () => {
+	it.each([
+		['her number', { read: 'ready', isErased: false, phone: '(585) 555-0142' }, { words: '(585) 555-0142' }],
+		['no number on file', { read: 'ready', isErased: false }, { words: 'No phone given' }],
+		['an erased Client', { read: 'ready', isErased: true, phone: '(585) 555-0142' }, { words: 'Client erased' }],
+		['her record still being read', { read: 'loading', isErased: false }, { pending: '(585) 555-0142' }],
+		['a read that failed', { read: 'failed', isErased: false }, failed]
+	] as const)('says %s', (_name, input, state) => {
+		expect(detailsLine(input)).toEqual(state);
+	});
+});

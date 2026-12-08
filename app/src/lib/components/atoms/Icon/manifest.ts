@@ -24,7 +24,17 @@ export const iconManifest = [
 	'list',
 	'eye',
 	'eye-slash',
-	'tray'
+	'tray',
+	'phone-call',
+	'baby',
+	'calendar-blank',
+	'chat-circle',
+	'notebook',
+	'signature',
+	'handshake',
+	'hand-coins',
+	'clock-counter-clockwise',
+	'identification-card'
 ] as const;
 
 export type IconName = (typeof iconManifest)[number];

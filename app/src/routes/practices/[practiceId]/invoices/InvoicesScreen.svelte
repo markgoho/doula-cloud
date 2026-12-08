@@ -27,7 +27,6 @@
 	import { readerTimeZone } from '#lib/zonedTime.js';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { keepListReturn, restoreList, type ListReturn } from '#lib/listReturn.js';
-	import { holdListSearch } from '#lib/listOrigin.svelte.js';
 	import { typedIn } from '#lib/typedIn.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -124,9 +123,6 @@
 	 * screen's own, a POST with the search in its body.
 	 */
 	const appliedSearch = $derived((page.state.invoicesSearch ?? '').trim());
-	$effect(() => {
-		holdListSearch('invoices', appliedSearch);
-	});
 	// #2871: the period the address names, and the Practice's zone it is counted in.
 	const period = $derived(sentPeriodOf(page.url.searchParams));
 	const timeZone = $derived(session?.timezone ?? readerTimeZone());

@@ -50,7 +50,6 @@
 	import { calendarDayIn, formatAmount } from '#lib/invoice.js';
 	import { focusResultAfterChange } from '#lib/listFocus.svelte.js';
 	import { keepListReturn, tallyListReturns } from '#lib/listReturn.js';
-	import { holdListSearch } from '#lib/listOrigin.svelte.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { canNarrowToMine, isAmbientContractor, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 	import { rowLinkLabeler } from '#lib/rowLinkLabel.js';
@@ -127,9 +126,6 @@
 	const doula = $derived(page.url.searchParams.get('doula') ?? '');
 	const period = $derived(contractPeriodOf(page.url.searchParams, view));
 	const appliedSearch = $derived((page.state.contractsSearch ?? '').trim());
-	$effect(() => {
-		holdListSearch('contracts', appliedSearch);
-	});
 
 	const mountedAt = new Date();
 	const now = $derived(data?.now ?? mountedAt);

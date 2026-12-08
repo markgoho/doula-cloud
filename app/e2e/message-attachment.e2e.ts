@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { seedPortalClient } from './portalClient';
 import { enterPractice } from './auth';
+import { openSection } from './recordSection';
 import { seedMessageWithMissingAttachment } from './stack';
 
 // #305: contract-lifecycle.e2e.ts already proves a Signed PDF round-trips
@@ -20,6 +21,7 @@ test('A Message attachment uploads and downloads through the real object store',
 
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 	// #2004: the thread is read first; its form opens when asked.
+	await openSection(page, 'Messages');
 	await page.getByRole('button', { name: 'Write a message' }).click();
 
 	// A minimal valid 1x1 PNG -- the same bytes api/internal/message's own
@@ -78,6 +80,7 @@ test('A file whose bytes are not an image is refused by the server against the a
 	await enterPractice(page.context(), page, staffHeaders, practiceId);
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 	// #2004: the thread is read first; its form opens when asked.
+	await openSection(page, 'Messages');
 	await page.getByRole('button', { name: 'Write a message' }).click();
 
 	const attachment = page.getByLabel('Attachment', { exact: true });
@@ -108,6 +111,7 @@ test('An iPhone HEIC photo is refused before sending, naming the accepted types'
 	await enterPractice(page.context(), page, staffHeaders, practiceId);
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 	// #2004: the thread is read first; its form opens when asked.
+	await openSection(page, 'Messages');
 	await page.getByRole('button', { name: 'Write a message' }).click();
 
 	let wasPosted = false;

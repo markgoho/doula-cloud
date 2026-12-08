@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
-	import type { ListBack } from '#lib/listOrigin.svelte.js';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadClientDetail, type ClientDetail } from '#lib/clientDetail.js';
@@ -43,6 +42,7 @@
 		engagementStatusText,
 		engagementURL,
 		yourFeeRows,
+		birthOutcomeLabel,
 		type BirthOutcomeFacts,
 		type BirthOutcomeRequest,
 		type EngagementSummary,
@@ -74,10 +74,27 @@
 	import { unansweredSince } from '#lib/threadSummary.js';
 	import { formatGapTimes } from '#lib/coverageGap.js';
 	import CoverageGapWhen from '#lib/components/molecules/CoverageGapWhen.svelte';
-	import { formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, weeksAlong, formatInstantWithClock, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
+	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, weeksAlong, formatInstantWithClock, formatScheduledVisit, scheduledVisitParts, toDatetimeLocalValue } from '#lib/dates.js';
 	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
+	import { sectionId, sectionOfHash } from './sectionAddress.js';
+	import {
+		SECTION_ICONS,
+		activityLine,
+		birthOutcomeLine,
+		contractLine,
+		detailsLine,
+		doulaFeesLine,
+		invoicesLine,
+		messagesLine,
+		offersLine,
+		onCallLine,
+		planLine,
+		visitsLine,
+		type LineState,
+		type ReadStatus
+	} from './sectionLines.js';
 	import {
 		ACTIVITY_KINDS,
 		activityLedgerColumns,
@@ -113,13 +130,12 @@
 		downloadSignedContractPdf,
 		setMergeFieldValue,
 		mergeFieldLabel,
-		contractStatusText,
 		missingMergeFieldKeys,
 		editableMergeFields,
 		editableValues,
 		type Contract
 	} from '#lib/contract.js';
-	import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
+	import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import {
@@ -150,7 +166,7 @@
 	import OfferSection from '#lib/components/organisms/OfferSection.svelte';
 	import DoulaFeeSection from '#lib/components/organisms/DoulaFeeSection.svelte';
 	import { loadDoulaFees, recordDoulaFeePaid, removeDoulaFeePaid, type DoulaFee } from '#lib/doulaFee.js';
-	import { createOffer, loadEngagementOffers, withdrawOffer, type NewOffer, type Offer } from '#lib/offer.js';
+	import { createOffer, isOpen as isOfferOpen, loadEngagementOffers, withdrawOffer, type NewOffer, type Offer } from '#lib/offer.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import MessageThread, { type Message } from '#lib/components/organisms/MessageThread.svelte';
@@ -210,9 +226,8 @@
 	// the navigation runs, and that ends before this screen mounts.
 	let {
 		data,
-		outcome,
-		back
-	}: { data: Omit<PageData, 'read'> & EngagementSummary; outcome?: string; back?: ListBack } = $props();
+		outcome
+	}: { data: Omit<PageData, 'read'> & EngagementSummary; outcome?: string } = $props();
 	const detail = $derived(data);
 
 	// The Contract's PDF download opens to an Owner, an Admin, and an
@@ -235,12 +250,6 @@
 	// #2240: an Invoices list row links here with `#invoice-<id>`.
 	const landOnInvoiceId = $derived(/^#invoice-(.+)$/.exec(page.url.hash)?.[1]);
 	const isLandingOnContract = $derived(/^#(contract|void-request)-/.test(page.url.hash));
-
-	// #1998: the drawing's "← Clients" back link, to the Practice's
-	// Clients list, where every Engagement is reached from.
-	const clientsHref = $derived(
-		listEntryHref(resolve('/practices/[practiceId]/clients', { practiceId: page.params.practiceId! }), data.session)
-	);
 
 	// #280: the Birth Plan's own address -- a reading and taking-away
 	// surface, distinct from this page's own editing form below.
@@ -1124,10 +1133,19 @@
 	// in Messages and puts focus in the Message field.
 	let composeRequest = $state(0);
 
-	function handleMessageTheClient(event: MouseEvent) {
+	async function handleMessageTheClient(event: MouseEvent) {
 		if (messageBlock || !messagesLoad.hasSettled || messagesLoad.error) return;
 		event.preventDefault();
+		const opener = event.currentTarget as HTMLElement;
+		await openSection('messages');
+		await tick();
+		opener.focus({ preventScroll: true });
 		composeRequest += 1;
+	}
+
+	// A section is opened by its hash, through the router, so Back walks the sections.
+	function openSection(id: string | undefined) {
+		return goto(id ? `#${id}` : page.url.pathname + page.url.search, { reset: false });
 	}
 
 	// #909: which roster entry is the reader herself. Off the practice
@@ -1358,11 +1376,18 @@
 			// gives it.
 			{ label: 'Care', value: kindLabel(displayKind), ...changeable('care', canChangeKind) }
 		];
-		// Her email, from the read of her record this page already makes (her
-		// phone is the facts' sixth); left out where that read was refused or
-		// her record is erased.
+		// Her email and phone, from the read of her record this page already
+		// makes; left out where that read was refused or her record is erased.
 		if (clientRecord && !clientRecord.erasedAt && clientRecord.email) {
 			rows.push({ label: 'Email', value: clientRecord.email, contact: 'mailto' });
+		}
+		if (clientRecord && !clientRecord.erasedAt && clientRecord.phone) { // contact:ignore -- tested for presence, drawn by formatPhoneNumber below
+			rows.push({
+				label: 'Phone',
+				value: formatPhoneNumber(clientRecord.phone),
+				contact: 'tel',
+				href: clientRecord.phone.replaceAll(/[^\d+]/g, '')
+			});
 		}
 		const homeAddress = clientRecord && !clientRecord.erasedAt ? formatAddress(clientRecord) : '';
 		if (homeAddress) rows.push({ label: 'Home address', value: homeAddress });
@@ -1404,21 +1429,6 @@
 	// who is put on while it is open takes the "Put me on" form's reason with it.
 	const openAct = $derived(detailActs.find((act) => act.change === openChange)?.change);
 
-	interface FactRow extends SummaryListRow {
-		/**
-		A muted second line under the value: who the Next Visit is with.
-		*/
-		detail?: string;
-		href?: string;
-		hiddenWords?: string;
-		linkName?: string;
-		onClick?: (event: MouseEvent) => void;
-		/**
-		A state someone has to act on (warning) or that is late (error): an icon beside the words.
-		*/
-		tone?: 'warning' | 'error';
-	}
-
 	/*
 	 * #2755: the facts a reader wants on arriving, each from the read that
 	 * owns it. A read that failed says so, with no link, never a state it did
@@ -1430,30 +1440,6 @@
 		displayStatus === 'completed' || birthOutcome.birthOutcome !== undefined || detail.kind === 'postpartum'
 	);
 	const todayInZone = $derived(dayIn(new Date(), timeZone));
-
-	function factLink(label: string, section: string, value: string, tone?: FactRow['tone']): FactRow {
-		return { label, value, href: `#${section.toLowerCase().replaceAll(' ', '-')}`, hiddenWords: `${label}, in ${section}`, tone };
-	}
-
-	const onCallFact = $derived.by((): FactRow | undefined => {
-		if (isOnCallEnded) return undefined;
-		const tonight = onCall ? onCall.tonight : detail.tonight;
-		if (!tonight && onCallError) return { label: 'On call tonight', value: 'Could not be read' };
-		if (tonight?.isNobody) return factLink('On call tonight', 'On call', 'Nobody');
-		if (tonight) {
-			const who = tonight.holders.map((holder) =>
-				holder.coveringFor ? `${holder.name}, covering for ${holder.coveringFor}` : holder.name
-			);
-			return factLink('On call tonight', 'On call', who.join('; '));
-		}
-		if (attachedDoulas.length === 0) return factLink('On call tonight', 'On call', 'No Doula yet');
-		const from = detail.onCallWindow?.from;
-		return factLink(
-			'On call tonight',
-			'On call',
-			from && todayInZone < from ? `Starts ${formatCalendarDayThisYear(from, timeZone)}` : 'No on-call days'
-		);
-	});
 
 	// The On call section's first line (#2755): who is on call tonight, from
 	// the on-call read; nothing before the window or after an outcome.
@@ -1474,41 +1460,13 @@
 				names.length === 1 && out.length === 1 ? ` until ${formatScheduledVisit(out[0]!.endsAt, timeZone)}` : '';
 			return { text: `Nobody on call tonight: ${who} cannot be reached${until}.`, isNobody: true };
 		}
-		const names = onCall.tonight.holders.map((holder) => holder.name);
-		return { text: `${names.join(' and ')} ${names.length === 1 ? 'is' : 'are'} on call tonight.`, isNobody: false };
-	});
-
-	const nextVisitFact = $derived.by((): FactRow => {
-		if (visitsLoad.error) return { label: 'Next Visit', value: 'Could not be read' };
-		if (!visitsLoad.hasSettled) {
-			return detail.hasVisits
-				? { label: 'Next Visit', value: 'Reading the Visits' }
-				: factLink('Next Visit', 'Visits', 'None scheduled');
-		}
-		if (!nextVisit?.scheduledAt) return factLink('Next Visit', 'Visits', 'None scheduled');
-		return {
-			...factLink('Next Visit', 'Visits', formatScheduledVisit(nextVisit.scheduledAt, timeZone)),
-			detail: nextVisit.staffName
-		};
-	});
-
-	// Absent for a reader the BFF serves no money (ADR-0008).
-	const owedFact = $derived.by((): FactRow | undefined => {
-		if (!canReadContractMoney) return undefined;
-		if (invoicesState.error) return { label: 'Owed', value: 'Could not be read' };
-		if (!invoicesState.hasSettled) {
-			return detail.hasInvoices ? { label: 'Owed', value: 'Reading the Invoices' } : factLink('Owed', 'Invoices', 'Nothing owed');
-		}
-		if (!owed) return { label: 'Owed', value: 'Could not be read' };
-		if (owed.overdueCents > 0) {
-			const since = owed.oldestOverdueOn ? ` since ${formatCalendarDayThisYear(owed.oldestOverdueOn, timeZone)}` : '';
-			return factLink('Owed', 'Invoices', `${formatAmount(owed.overdueCents)} overdue${since}`, 'error');
-		}
-		if (owed.owedCents > 0) {
-			const due = owed.nextDueOn ? `, due ${formatCalendarDayThisYear(owed.nextDueOn, timeZone)}` : '';
-			return factLink('Owed', 'Invoices', `${formatAmount(owed.owedCents)}${due}`);
-		}
-		return factLink('Owed', 'Invoices', 'Nothing owed');
+		const holders = onCall.tonight.holders;
+		const names = holders.map((holder) => holder.name);
+		const covers = holders
+			.filter((holder) => holder.coveringFor)
+			.map((holder) => (holders.length === 1 ? `covering for ${holder.coveringFor}` : `${holder.name} covering for ${holder.coveringFor}`));
+		const cover = covers.length > 0 ? `, ${covers.join(' and ')}` : '';
+		return { text: `${names.join(' and ')} ${names.length === 1 ? 'is' : 'are'} on call tonight${cover}.`, isNobody: false };
 	});
 
 	// The Invoices section's first line (#2755): what is owed, in the BFF's
@@ -1535,63 +1493,6 @@
 		const next = nextDueOn ? `, next due ${formatCalendarDayThisYear(nextDueOn, timeZone)}` : '';
 		return { text: `${openCount} ${noun} open${late}${next}.`, isOverdue: overdueCount > 0 };
 	});
-
-	const contractFact = $derived.by((): FactRow => {
-		if (contractState.error) return { label: 'Contract', value: 'Could not be read' };
-		if (contract) return factLink('Contract', 'Contract', contractStatusText(contract.status));
-		if (detail.hasContract && !contractState.hasSettled) return { label: 'Contract', value: 'Reading the Contract' };
-		return factLink('Contract', 'Contract', 'No Contract yet');
-	});
-
-	const messagesFact = $derived.by((): FactRow => {
-		if (messagesLoad.error) return { label: 'Messages', value: 'Could not be read' };
-		if (!messagesLoad.hasSettled) return { label: 'Messages', value: 'Reading the Messages' };
-		if (messages.length === 0) return factLink('Messages', 'Messages', 'No Messages yet');
-		const since = unansweredSince(messages);
-		if (since) {
-			return factLink('Messages', 'Messages', `Unanswered since ${formatActivityTimestamp(since, timeZone)}`, 'warning');
-		}
-		return factLink('Messages', 'Messages', 'Answered');
-	});
-
-	// The sixth fact, after Messages (the two ways to reach her together):
-	// the number calls; none on file is "Not given", a link to Details' add;
-	// a read that was refused says so (T10's words) with no link. The row is
-	// always drawn, so nothing moves when her record lands.
-	const phoneFact = $derived.by((): FactRow => {
-		if (!isClientRecordSettled) return { label: 'Phone', value: 'Reading the Client' };
-		if (!clientRecord) return { label: 'Phone', value: 'Could not be read' };
-		if (clientRecord.erasedAt) return { label: 'Phone', value: 'Not given' };
-		if (clientRecord.phone) { // contact:ignore -- tested for presence, drawn by formatPhoneNumber below
-			return {
-				label: 'Phone',
-				value: formatPhoneNumber(clientRecord.phone),
-				href: `tel:${clientRecord.phone.replaceAll(/[^\d+]/g, '')}`,
-				linkName: `Call ${detail.clientDisplayName}, ${formatPhoneNumber(clientRecord.phone)}`
-			};
-		}
-		return {
-			label: 'Phone',
-			value: 'Not given',
-			href: '#details',
-			hiddenWords: 'Phone, in Details',
-			onClick: focusAddDetails
-		};
-	});
-
-	async function focusAddDetails(event: MouseEvent) {
-		event.preventDefault();
-		const region = document.querySelector<HTMLElement>('#details');
-		region?.scrollIntoView();
-		await tick();
-		region?.querySelector<HTMLElement>(':scope [data-add-details] a')?.focus();
-	}
-
-	const factRows = $derived(
-		[onCallFact, nextVisitFact, contractFact, owedFact, messagesFact, phoneFact].filter(
-			(row): row is FactRow => row !== undefined
-		)
-	);
 
 	/** The fields that give a row its Change, and open its in-place form
 	 * while it is the open one. The visually-hidden words are the row's own
@@ -2172,13 +2073,6 @@ if (contractBilling) {
 	 */
 	let onCall = $state<EngagementOnCall | undefined>();
 	let onCallError = $state('');
-	// The panel's own read once it has landed, so a saved gap moves the
-	// header; the Engagement's before it. Nothing after a loss or completion.
-	const isNobodyTonight = $derived(
-		displayStatus !== 'completed' &&
-			birthOutcome.birthOutcome === undefined &&
-			(onCall ? onCall.tonight : detail.tonight)?.isNobody === true
-	);
 
 	// #2755: the sections' order, settled from the Engagement read alone so
 	// nothing moves when a later read lands; "Jump to" follows it.
@@ -2208,8 +2102,7 @@ if (contractBilling) {
 			hasCarePlan: detail.hasCarePlan,
 			hasBirthPlan: detail.hasBirthPlan,
 			isOffersVisible,
-			isDoulaFeesVisible,
-			hasStartNote: Boolean(detail.startNote)
+			isDoulaFeesVisible
 		})
 	);
 	const sectionContent = {
@@ -2222,13 +2115,127 @@ if (contractBilling) {
 		Invoices: () => invoicesSection,
 		Offers: () => offersSection,
 		'Doula fees': () => doulaFeesSection,
-		'Note when work started': () => startNoteSection,
 		Messages: () => messagesSection,
-		Activity: () => activitySection
+		Activity: () => activitySection,
+		Details: () => detailsSection
 	} satisfies Record<SectionHeading, () => Snippet>;
+
+	// The section list (#3022): each line is the state of a read this page
+	// already makes, so nothing is asked for twice and a save re-words its line.
+	const readOf = (error: string, isSettled: boolean): ReadStatus =>
+		error ? 'failed' : (isSettled ? 'ready' : 'loading');
+	const formatDay = (day: string) => formatCalendarDayThisYear(day, timeZone);
+	const formatInstantDay = (instant: string) => formatDay(dayIn(new Date(instant), timeZone));
+	const formatVisitDay = (instant: string) => formatCalendarWeekdayDay(dayIn(new Date(instant), timeZone), timeZone);
+
+	function planReadStatus(planType: PlanType, hasInstance: boolean): ReadStatus {
+		if (planLoaded[planType]) return !hasInstance && planLoadFailed[planType] ? 'failed' : 'ready';
+		return 'loading';
+	}
+
+	function planLineFor(planType: PlanType, heading: 'Birth Plan' | 'Care Plan'): LineState {
+		const instance = planState[planType].value;
+		const read = planReadStatus(planType, Boolean(instance));
+		const isNotNeeded = planType === 'birth_plan' && !instance && !birthPlanOffer.offersBirthPlanToStart;
+		return planLine(heading, {
+			read,
+			progress: instance ? planProgress(instance.fields, instance.answers) : undefined,
+			notNeeded: isNotNeeded ? (displayKind === 'birth' ? 'outcome' : 'postpartum') : undefined
+		});
+	}
+
+	const lineStates = $derived.by((): Record<SectionHeading, LineState> => {
+		const tonight = onCall ? onCall.tonight : detail.tonight;
+		const startsFrom = detail.onCallWindow?.from;
+		const unansweredAt = unansweredSince(messages);
+		const openOffers = offers.filter((offer) => isOfferOpen(offer));
+		const latestOffer = openOffers.map((offer) => offer.offeredAt).toSorted((a, b) => b.localeCompare(a))[0];
+		const fees = doulaFeesState.value ?? [];
+		const newestActivity = activity.items[0];
+		let invoicesRead: ReadStatus = 'ready';
+		if (invoicesError || (canReadContractMoney && isInvoicesSettled && !owed)) invoicesRead = 'failed';
+		else if (!isInvoicesSettled) invoicesRead = 'loading';
+		return {
+			'On call': onCallLine({
+				isUnread: onCallError !== '',
+				isEnded: isOnCallEnded,
+				isPostpartum: detail.kind === 'postpartum',
+				endedOn: birthOutcome.pregnancyEndedOn ? formatDay(birthOutcome.pregnancyEndedOn) : undefined,
+				hasDoula: attachedDoulas.length > 0,
+				tonight: tonight && { isNobody: tonight.isNobody, holders: tonight.holders.map((holder) => holder.name) },
+				startsOn: startsFrom && todayInZone < startsFrom ? formatDay(startsFrom) : undefined
+			}),
+			'Birth outcome': birthOutcomeLine({
+				outcomeLabel: birthOutcome.birthOutcome ? birthOutcomeLabel(birthOutcome.birthOutcome) : undefined,
+				endedOn: birthOutcome.pregnancyEndedOn ? formatDay(birthOutcome.pregnancyEndedOn) : undefined
+			}),
+			'Birth Plan': planLineFor('birth_plan', 'Birth Plan'),
+			Visits: visitsLine({
+				read: readOf(visitsLoad.error, visitsLoad.hasSettled),
+				hasVisits: detail.hasVisits || visits.items.length > 0,
+				next: nextVisit?.scheduledAt
+					? { day: formatVisitDay(nextVisit.scheduledAt), clock: scheduledVisitParts(nextVisit.scheduledAt, timeZone).clock }
+					: undefined,
+				last: lastVisit?.scheduledAt ? formatVisitDay(lastVisit.scheduledAt) : undefined
+			}),
+			Messages: messagesLine({
+				read: readOf(messagesLoad.error, messagesLoad.hasSettled),
+				hasMessages: detail.hasMessages,
+				count: messages.length,
+				unansweredSince: unansweredAt ? formatActivityDay(unansweredAt, timeZone) : undefined
+			}),
+			'Care Plan': planLineFor('care_plan', 'Care Plan'),
+			Contract: contractLine({
+				read: readOf(contractState.error, isContractLoaded || contractState.hasSettled),
+				hasContract: detail.hasContract,
+				status: contract?.status,
+				signedOn: contract?.signed ? formatInstantDay(contract.signed.at) : undefined,
+				sentOn: contract?.sent ? formatInstantDay(contract.sent.at) : undefined,
+				hasOpenVoidRequest: (contract?.voidRequests ?? []).some((request) => request.status === 'open')
+			}),
+			Invoices: invoicesLine({
+				read: invoicesRead,
+				hasInvoices: detail.hasInvoices,
+				isContractRead: isContractLoaded,
+				isContractSigned: contract !== undefined && contract.status !== 'draft' && contract.status !== 'sent',
+				owed: canReadContractMoney ? owed : undefined,
+				open: canReadContractMoney ? undefined : contractorOpen,
+				formatDay
+			}),
+			Offers: offersLine({
+				read: offersState.hasSettled ? (offersState.value === undefined ? 'failed' : 'ready') : 'loading',
+				openCount: openOffers.length,
+				latestSent: latestOffer ? formatInstant(latestOffer, timeZone) : undefined
+			}),
+			'Doula fees': doulaFeesLine({
+				read: readOf(doulaFeesState.error, doulaFeesState.hasSettled),
+				paid: fees.filter((fee) => fee.paid).length,
+				total: fees.length
+			}),
+			Activity: activityLine({
+				read: readOf(activityError, activityLoad.hasSettled),
+				newest: newestActivity ? formatActivityTimestamp(newestActivity.createdAt, timeZone) : undefined
+			}),
+			Details: detailsLine({
+				read: isClientRecordSettled ? (clientRecord ? 'ready' : 'failed') : 'loading',
+				isErased: Boolean(clientRecord?.erasedAt),
+				phone: clientRecord?.phone ? formatPhoneNumber(clientRecord.phone) : undefined // contact:ignore -- tested for presence, drawn by formatPhoneNumber
+			})
+		};
+	});
+
 	const orderedSections = $derived(
-		orderedHeadings.map((heading) => ({ heading, content: sectionContent[heading]() }))
+		orderedHeadings.map((heading) => ({
+			heading,
+			content: sectionContent[heading](),
+			icon: SECTION_ICONS[heading],
+			state: lineStates[heading]
+		}))
 	);
+
+	// The section the address names, read from the URL so it is open on first paint (#3022).
+	const sectionIds = $derived(orderedHeadings.map((heading) => sectionId(heading)));
+	const pickedSection = $derived(sectionOfHash(page.url.hash, sectionIds));
 	// Nothing is chosen when the form opens (#1916, ADR-0055): which Doula
 	// cannot be reached is a fact about someone else, and every Owner and
 	// Admin is told of the gap, so a report sent without reading the
@@ -2453,6 +2460,7 @@ if (contractBilling) {
 	async function focusDoulaChange(event: MouseEvent) {
 		event.preventDefault();
 		isDoulaChangeFocused = false;
+		await openSection('details');
 		await tick();
 		isDoulaChangeFocused = true;
 	}
@@ -2811,13 +2819,17 @@ if (contractBilling) {
 
 {#snippet detailsRowValue(row: EngagementSummaryRow)}
 	{#if row.contact}
-		<Link href="{row.contact}:{row.href ?? row.value}" label={row.value} />
+		<Link
+			href="{row.contact}:{row.href ?? row.value}"
+			label={row.value}
+			ariaLabel={row.contact === 'tel' ? `Call ${detail.clientDisplayName}, ${row.value}` : undefined}
+		/>
 	{:else}
 		{row.value}
 	{/if}
 {/snippet}
 
-{#snippet detailsRowAction(row: EngagementSummaryRow, describedBy: string, isShown: boolean)}
+{#snippet detailsRowAction(row: EngagementSummaryRow, describedBy: string)}
 	{#if row.isInvite}
 		<Button
 			label="Send portal invite"
@@ -2830,15 +2842,15 @@ if (contractBilling) {
 		<Button
 			label="Change"
 			variant="link"
-			expanded={isShown && openChange === row.change}
+			expanded={openChange === row.change}
 			{describedBy}
 			onClick={() => toggleChange(row.change!)}
 		/>
 	{/if}
 {/snippet}
 
-{#snippet detailsRowForm(row: EngagementSummaryRow, isShown: boolean)}
-	{#if isShown && row.change === 'care'}
+{#snippet detailsRowForm(row: EngagementSummaryRow)}
+	{#if row.change === 'care'}
 		<!--
 			#874: there is only ever one other kind to offer, so this
 			is a single named button, not a question. canChangeKind
@@ -2863,43 +2875,26 @@ if (contractBilling) {
 	{/if}
 {/snippet}
 
-{#snippet details(view: 'aside' | 'section', isShown: boolean)}
+{#snippet detailsSection()}
 	<!-- #2308: the Birth outcome section links here to reopen a completed
-	     Engagement before its outcome can be removed. #2755: the region is drawn
-	     twice (RecordDetail), so anything with an id, a dialog or a focus
-	     behavior is drawn in the displayed copy only. -->
+	     Engagement before its outcome can be removed. -->
 	<stack-l class="details-body" space="var(--space-4)">
-		{#if view === 'aside'}
-			<!--
-				The facts' own shape (#2755): the label above, the value and its
-				action on the value's line. In the 15 to 17rem column a
-				`SummaryList` stacks its key and drops "Change" alone to the far edge.
-			-->
-			<dl class="aside-rows">
-				{#each summaryRows as row, index (index)}
-					<div>
-						<dt>{row.label}</dt>
-						<dd>
-							<cluster-l space="var(--space-3)" align="baseline">
-								<span class="aside-value">{@render detailsRowValue(row)}</span>
-								{#if row.changes}
-									{@render detailsRowAction(row, `details-${view}-${index}-changes`, isShown)}
-									<span class="visually-hidden" id="details-{view}-{index}-changes">{row.changes}</span>
-								{/if}
-							</cluster-l>
-						</dd>
-						{#if isShown && row.isDetailShown}
-							<dd class="aside-form">{@render detailsRowForm(row, isShown)}</dd>
-						{/if}
-					</div>
-				{/each}
-			</dl>
-		{:else}
-			<SummaryList rows={isShown ? summaryRows : summaryRows.map((row) => ({ ...row, isDetailShown: false }))}>
-				{#snippet value(row)}{@render detailsRowValue(row)}{/snippet}
-				{#snippet action(row, describedBy)}{@render detailsRowAction(row, describedBy, isShown)}{/snippet}
-				{#snippet detail(row)}{@render detailsRowForm(row, isShown)}{/snippet}
-			</SummaryList>
+		<SummaryList rows={summaryRows}>
+			{#snippet value(row)}{@render detailsRowValue(row)}{/snippet}
+			{#snippet action(row, describedBy)}{@render detailsRowAction(row, describedBy)}{/snippet}
+			{#snippet detail(row)}{@render detailsRowForm(row)}{/snippet}
+		</SummaryList>
+
+		{#if detail.startNote}
+			<stack-l space="var(--space-2)">
+				<Heading level={3} text="Note when work started" />
+				<p class="start-note">{detail.startNote.text}</p>
+				<Text
+					text={`Written by ${detail.startNote.writtenBy} on ${formatInstantWithClock(detail.startNote.writtenAt, timeZone)}.`}
+					step="meta"
+					tone="muted"
+				/>
+			</stack-l>
 		{/if}
 
 		{#if detailActs.length > 0}
@@ -2909,15 +2904,15 @@ if (contractBilling) {
 						<Button
 							label={act.label}
 							variant="link"
-							expanded={isShown ? openChange === act.change : false}
-							focusOnAppearing={isShown && (refocusedChange === act.change || (act.change === 'doula' && isDoulaChangeFocused))}
+							expanded={openChange === act.change}
+							focusOnAppearing={refocusedChange === act.change || (act.change === 'doula' && isDoulaChangeFocused)}
 							onClick={() => toggleChange(act.change)}
 						/>
 					</li>
 				{/each}
 			</ul>
 		{/if}
-		{#if isShown && openAct === 'due'}
+		{#if openAct === 'due'}
 			<Heading level={3} text={displayDueDate ? 'Change the due date' : 'Give the due date'} focusOnAppearing />
 					<!--
 						#2013: GOV.UK's date input, the boxes starting on the date
@@ -2953,7 +2948,7 @@ if (contractBilling) {
 							/>
 						</cluster-l>
 					</StackedForm>
-		{:else if isShown && openAct === 'carePhase'}
+		{:else if openAct === 'carePhase'}
 			<Heading level={3} text="Change the care phase" focusOnAppearing />
 					<!--
 						#253: exactly the moves ADR-0015's role table admits from
@@ -3027,7 +3022,7 @@ if (contractBilling) {
 						{/if}
 					</stack-l>
 			<div><Button label="Cancel" variant="secondary" size="sm" onClick={() => cancelChange('carePhase')} /></div>
-		{:else if isShown && openAct === 'doula'}
+		{:else if openAct === 'doula'}
 			<Heading level={3} text={detailActs.find((act) => act.change === 'doula')?.label ?? 'Doulas'} focusOnAppearing />
 			{#if isAttachQuestion}
 					<!--
@@ -3115,10 +3110,10 @@ if (contractBilling) {
 			<div><Button label="Cancel" variant="secondary" size="sm" onClick={() => cancelChange('doula')} /></div>
 		{/if}
 
-		{#if isShown && canTakeOff && !canChangeDoula}
+		{#if canTakeOff && !canChangeDoula}
 			{@render takeOffControl()}
 		{/if}
-		{#if isShown && takeOffDialog}
+		{#if takeOffDialog}
 			<ConfirmDialog
 				bind:open={isTakeOffConfirmShown}
 				title={takeOffDialog.title}
@@ -3135,9 +3130,7 @@ if (contractBilling) {
 			the document (seen on #1598's 320px walk). The row above already
 			shows the new value.
 		-->
-		{#if !isShown}
-			<!-- The other copy says nothing a status would need to focus. -->
-		{:else if selfAttachedMessage}
+		{#if selfAttachedMessage}
 			<Notice variant="status" message={selfAttachedMessage} isFocusedOnAppear />
 		{:else if kindChangedMessage}
 			<Notice variant="status" message={kindChangedMessage} isFocusedOnAppear />
@@ -3163,9 +3156,9 @@ if (contractBilling) {
 			Engagement, and reading this Engagement at all already passed
 			ADR-0008's gate.
 		-->
-		<span class="visually-hidden" id="engagement-client-name-{view}">{detail!.clientName}</span>
+		<span class="visually-hidden" id="engagement-client-name">{detail!.clientName}</span>
 		<cluster-l space="var(--space-4)" align="center">
-			<Link href={clientDetailHref()} label="View Client" describedBy="engagement-client-name-{view}" />
+			<Link href={clientDetailHref()} label="View Client" describedBy="engagement-client-name" />
 			<!--
 				Her other details, added from here as well as from her record
 				(#1610). The journey's first Back and its save return to this
@@ -3195,15 +3188,15 @@ if (contractBilling) {
 			that row's own action. A Client with no email gets a Notice naming
 			the missing thing in place of the action (#270).
 		-->
-		{#if isShown && !hasAcceptedPortalAccess && !hasClientEmailOnFile}
+		{#if !hasAcceptedPortalAccess && !hasClientEmailOnFile}
 			<Notice variant="info" message={noEmailForInviteMessage} />
 		{/if}
 
-		{#if isShown && portalInviteError}
+		{#if portalInviteError}
 			<Notice variant="error" message={portalInviteError} />
 		{/if}
 
-		{#if isShown && portalInviteLink}
+		{#if portalInviteLink}
 			<Text text={`Invited. ${detail!.clientName} has an email with the link. To share the link yourself, here it is:`} />
 			<div><code>{portalInviteLink}</code></div>
 		{/if}
@@ -3221,7 +3214,7 @@ if (contractBilling) {
 	-->
 	{#if !isClientErased}
 		<ul class="moves">
-			<li><Link href="#messages" label="Message the Client" variant="outline" onClick={handleMessageTheClient} /></li>
+			<li><Link href="#messages" label="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} /></li>
 		</ul>
 	{/if}
 {/snippet}
@@ -3233,7 +3226,6 @@ if (contractBilling) {
 		weeks={displayDueDate && birthOutcome.birthOutcome === undefined ? weeksAlong(displayDueDate, timeZone) : undefined}
 		doulaLabel={doulaSummaryItem(attachedDoulas, displayStatus)?.label}
 		doulas={doulaSummaryItem(attachedDoulas, displayStatus)?.value}
-		isNobodyOnCallTonight={isNobodyTonight}
 	/>
 {/snippet}
 
@@ -3241,36 +3233,6 @@ if (contractBilling) {
 	<!-- #2755: a section that could not be read says so, and reads again on request; the other sections stand. -->
 	<Notice variant="error" message="We could not load {what}." />
 	<div><Button label="Try again" variant="secondary" onClick={retry} /></div>
-{/snippet}
-
-{#snippet factValue(row: FactRow)}
-	<span class="fact {row.tone ?? ''}">
-		{#if row.tone}<Icon name={row.tone === 'error' ? 'warning-circle' : 'warning'} size={16} />{/if}
-		{#if row.href}
-			<Link href={row.href} label={row.value} ariaLabel={row.linkName ?? `${row.value}, ${row.hiddenWords}`} onClick={row.onClick} />
-		{:else}
-			{row.value}
-		{/if}
-	</span>
-{/snippet}
-
-<!--
-	#2755: the facts a reader wants on arriving. Each value is the link to
-	its section, with the words that name the fact in its accessible name.
-	A read that failed says so, never a state it did not read.
--->
-{#snippet facts()}
-	<dl>
-		{#each factRows as row (row.label)}
-			<div>
-				<dt>{row.label}</dt>
-				<dd>
-					{@render factValue(row)}
-					{#if row.detail}<span class="fact-detail">{row.detail}</span>{/if}
-				</dd>
-			</div>
-		{/each}
-	</dl>
 {/snippet}
 
 {#snippet visitWhenCell(visit: Visit)}
@@ -3565,6 +3527,7 @@ if (contractBilling) {
 	{#if openVisitChange === 'add' && canAddVisit}
 		{@render addVisitForm()}
 	{/if}
+	<div class="frame visits-table">
 	<DataTable
 		columns={[
 			{ label: 'When', accessor: (visit: Visit) => formatScheduledVisit(visit.scheduledAt, timeZone), content: visitWhenCell },
@@ -3595,6 +3558,7 @@ if (contractBilling) {
 		emptyMessage="No Visits yet."
 		emptyAction={addOpener}
 	/>
+	</div>
 	{#if hasEarlierVisits}
 		<div><Button label="Show earlier Visits" variant="secondary" onClick={() => (isEarlierVisitsShown = true)} /></div>
 	{/if}
@@ -3937,6 +3901,7 @@ if (contractBilling) {
 		</p>
 	{/if}
 	{#if paymentTermsDays > 0 && isInvoicesSettled && !invoicesError}
+		<stack-l class="frame invoices-table">
 		<InvoiceSection
 			{invoices}
 			{contractStatus}
@@ -3963,19 +3928,9 @@ if (contractBilling) {
 			onVoidInvoice={handleVoidInvoice}
 			onWriteOffInvoice={handleWriteOffInvoice}
 		/>
+		</stack-l>
 	{:else if !paymentTermsState.error && !invoicesError}
 		<Skeleton label="Loading the Invoices" />
-	{/if}
-{/snippet}
-
-{#snippet startNoteSection()}
-	{#if detail.startNote}
-		<p class="start-note">{detail.startNote.text}</p>
-		<Text
-			text={`Written by ${detail.startNote.writtenBy} on ${formatInstantWithClock(detail.startNote.writtenAt, timeZone)}.`}
-			step="meta"
-			tone="muted"
-		/>
 	{/if}
 {/snippet}
 
@@ -4021,12 +3976,14 @@ if (contractBilling) {
 	{:else if doulaFeesState.error}
 		{@render loadFailure('the Doula fees', loadDoulaFeesSection)}
 	{:else}
+		<stack-l class="frame fees-table">
 		<DoulaFeeSection
 			fees={doulaFeesState.value ?? []}
 			{practiceTimezone}
 			onRecord={handleRecordDoulaFee}
 			onRemove={handleRemoveDoulaFee}
 		/>
+		</stack-l>
 	{/if}
 {/snippet}
 
@@ -4419,8 +4376,9 @@ if (contractBilling) {
 	{:else if activityError}
 		{@render loadFailure('the Activity', loadActivity)}
 	{:else}
+	<div class="frame activity-table">
 	<DataTable
-		columns={activityLedgerColumns(timeZone).map((column) => (column.label === 'What' ? { ...column, grows: true, track: '56rem' } : column))}
+		columns={activityLedgerColumns(timeZone).map((column) => (column.label === 'What' ? { ...column, grows: true, track: '28rem' } : column))}
 		columnWidths="one-line"
 		rows={shownActivity}
 		hasMore={hasMoreActivity}
@@ -4429,6 +4387,7 @@ if (contractBilling) {
 		loadMoreError={activity.loadMoreError}
 		emptyMessage={activityKind === '' ? 'Nothing has happened yet.' : 'Nothing of this kind yet.'}
 	/>
+	</div>
 	{/if}
 {/snippet}
 
@@ -4450,15 +4409,15 @@ if (contractBilling) {
 <RecordDetail
 	title={detail.clientDisplayName}
 	{outcome}
-	backHref={back?.href(clientsHref) ?? clientsHref}
-	backLabel={back?.label('Clients') ?? 'Clients'}
-	onBack={back?.go}
 	{statusLine}
-	{facts}
-	{details}
 	{actions}
-	isContentsShown
 	sections={orderedSections}
+	sectionList={{
+		picked: pickedSection,
+		first: sectionIds[0]!,
+		backLabel: detail.clientDisplayName,
+		onPick: (id) => void openSection(id)
+	}}
 />
 
 <style>
@@ -4483,43 +4442,6 @@ if (contractBilling) {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-
-	/* Details beside the sections: the facts' own shape, the label above and
-	   the value with its action on the value's line. */
-	.aside-rows {
-		display: grid;
-		row-gap: var(--space-2);
-		margin: 0;
-	}
-
-	.aside-rows dt {
-		margin: 0;
-		font-size: var(--text-meta-size);
-		line-height: var(--text-meta-leading);
-		color: var(--color-on-surface-muted);
-	}
-
-	.aside-rows dd {
-		margin: 0;
-		min-inline-size: 0;
-		overflow-wrap: anywhere;
-	}
-
-	.aside-form {
-		padding-block-start: var(--space-2);
-	}
-
-	.fact {
-		display: flex;
-		align-items: baseline;
-		gap: var(--space-1);
-	}
-
-	/* Each fact's value is a 24px target, as "Jump to"'s links are, so five rows
-	   hold the first screen on a phone. */
-	.fact :global(a) {
-		min-block-size: var(--target-min-aa);
 	}
 
 	/* A section's first line where its state needs a tone beside the words
@@ -4582,32 +4504,67 @@ if (contractBilling) {
 		mask-image: linear-gradient(to bottom, black calc(100% - var(--space-8)), transparent);
 	}
 
-	.fact-detail {
-		display: block;
-		font-size: var(--text-meta-size);
-		line-height: var(--text-meta-leading);
-		color: var(--color-on-surface-muted);
-	}
-
-	.fact > :global(svg) {
-		flex: none;
-		align-self: flex-start;
-		margin-block-start: var(--space-1);
-	}
-
-	.fact.warning {
-		color: var(--color-warning);
-	}
-
-	.fact.error,
-	.fact.error :global(a) {
-		color: var(--color-error);
-	}
-
 	.start-note {
 		margin: 0;
 		max-inline-size: var(--measure);
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
+	}
+
+	.visits-table {
+		container: visits-table / inline-size;
+	}
+
+	.activity-table {
+		container: activity-table / inline-size;
+	}
+
+	.invoices-table {
+		container: invoices-table / inline-size;
+	}
+
+	.fees-table {
+		container: fees-table / inline-size;
+	}
+
+	.invoices-table > :global(*:not(.frame, .column)),
+	.fees-table > :global(*:not(.frame, .column)) {
+		max-inline-size: var(--measure);
+	}
+
+	.visits-table > :global(*),
+	.activity-table > :global(*),
+	.invoices-table > :global(*),
+	.fees-table > :global(*) {
+		--data-table-table-display: none;
+		--data-table-records-display: grid;
+	}
+
+	@container visits-table (min-width: 43rem) {
+		.visits-table > :global(*) {
+			--data-table-table-display: table;
+			--data-table-records-display: none;
+		}
+	}
+
+	@container activity-table (min-width: 24rem) {
+		.activity-table > :global(*) {
+			--data-table-table-display: table;
+			--data-table-records-display: none;
+		}
+	}
+
+	@container invoices-table (min-width: 72rem) {
+		.invoices-table > :global(*) {
+			--data-table-table-display: table;
+			--data-table-records-display: none;
+		}
+	}
+
+	@container fees-table (min-width: 66rem) {
+		.fees-table > :global(*) {
+			--data-table-table-display: table;
+			--data-table-records-display: none;
+		}
 	}
 </style>

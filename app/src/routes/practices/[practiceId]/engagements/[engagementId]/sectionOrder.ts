@@ -16,9 +16,9 @@ export type SectionHeading =
 	| 'Invoices'
 	| 'Offers'
 	| 'Doula fees'
-	| 'Note when work started'
 	| 'Messages'
-	| 'Activity';
+	| 'Activity'
+	| 'Details';
 
 export type CarePhase = 'intake' | 'before-on-call' | 'on-call' | 'postpartum' | 'completed' | 'loss';
 
@@ -50,7 +50,6 @@ export interface SectionOrderInput {
 	*/
 	isOffersVisible: boolean;
 	isDoulaFeesVisible: boolean;
-	hasStartNote: boolean;
 }
 
 /**
@@ -139,7 +138,6 @@ export function sectionOrder(input: SectionOrderInput): SectionHeading[] {
 	const empty = shown.filter((heading) => isEmpty(heading));
 	const order: SectionHeading[] = [...filled, ...empty];
 	if (ENDED.has(phase)) order.push('On call');
-	if (input.hasStartNote) order.push('Note when work started');
-	order.push('Activity');
+	order.push('Activity', 'Details');
 	return order;
 }

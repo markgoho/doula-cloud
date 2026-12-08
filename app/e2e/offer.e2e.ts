@@ -3,6 +3,7 @@ import { API_URL } from './ports';
 import { seedEngagement } from './stack';
 import { enterPractice, signIn } from './auth';
 import { seedContractorDoula } from './portalClient';
+import { openSection } from './recordSection';
 import { seedFoundingOwner, uniqueEmail } from './staffSignup';
 
 // Drives ADR-0008's Offer flow (#317) through the two screens it adds:
@@ -41,7 +42,7 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));
 
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
-	await expect(page.getByRole('heading', { name: 'Offers' })).toBeVisible();
+	await openSection(page, 'Offers');
 	await expect(page.getByText('Nobody has been offered this work yet.')).toBeVisible();
 	// #2004: the form opens only when asked.
 	await page.getByRole('button', { name: 'Offer this work' }).click();
@@ -95,6 +96,7 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 	// query too.
 	await enterPractice(context, page, headers, practiceId);
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
+	await openSection(page, 'Offers');
 	// The Offers section's row, drawn into two trees with one shown (#2004).
 	const offers = page.getByRole('region', { name: 'Offers', exact: true });
 	await expect(offers.getByText('Accepted', { exact: true }).filter({ visible: true })).toBeVisible();
@@ -136,12 +138,13 @@ test('A solo Owner who is a contractor Doula is named on the Start work form, an
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 
 	await expect(page.getByRole('definition').filter({ hasText: /^No Doula yet$/ })).toBeVisible();
-	// #2755: behind the Details region's link for the Doulas (drawn twice; the hidden copy is not in the accessibility tree).
+	await openSection(page, 'Details');
 	await page.getByRole('button', { name: /^Put (a Doula|yourself) on$/ }).click();
 	await page.getByRole('button', { name: 'Put me on this work' }).click();
 
 	await expect(page.getByText('You are on this work.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Put me on this work' })).toHaveCount(0);
+	await openSection(page, 'Activity');
 	// The audit trail: who, in the ledger's own sentence. DataTable draws
 	// the row in both of its trees, and which one shows depends on the
 	// width (#1945), so the visible copy.
@@ -181,6 +184,7 @@ test('A solo Owner who is a contractor Doula is named on the Start work form, an
 	await expect(page).toHaveURL(
 		new RegExp(`/practices/${practiceId}/engagements/${startedEngagementId}$`)
 	);
+	await openSection(page, 'Activity');
 	await expect(page.getByText('Put on this work as the Doula: Jamie Owner').filter({ visible: true }).first()).toBeVisible();
 	await expect(page.getByText('No Doula yet', { exact: true })).toHaveCount(0);
 });
@@ -210,19 +214,20 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 
 	await expect(page.getByRole('definition').filter({ hasText: /^No Doula yet$/ })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Offers' })).toBeVisible();
+	await openSection(page, 'Offers');
 	// #2004: the form opens only when asked.
 	await page.getByRole('button', { name: 'Offer this work' }).click();
 	await expect(page.getByText(/^There is no one at this Practice to offer this work to/)).toBeVisible();
 	await expect(page.getByLabel('Jamie Owner')).toHaveCount(0);
 
-	// #2755: behind the Details region's link for the Doulas (drawn twice; the hidden copy is not in the accessibility tree).
+	await openSection(page, 'Details');
 	await page.getByRole('button', { name: /^Put (a Doula|yourself) on$/ }).click();
 	await page.getByRole('button', { name: 'Put me on this work' }).click();
 
 	await expect(page.getByText('You are on this work.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Put me on this work' })).toHaveCount(0);
 	await expect(page.getByText('No Doula yet', { exact: true })).toHaveCount(0);
+	await openSection(page, 'Activity');
 	// The audit trail: who, in the ledger's own sentence. DataTable draws
 	// the row in both of its trees, and which one shows depends on the
 	// width (#1945), so the visible copy.

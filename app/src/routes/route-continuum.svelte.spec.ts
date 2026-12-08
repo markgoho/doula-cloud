@@ -542,6 +542,17 @@ const ROUTE_FLOORS: Readonly<Record<string, string>> = {
 	'practices/[practiceId]/contracts#contracts-table': 'The Contracts list',
 	'practices/[practiceId]/staff#members-table': 'Staff members',
 	'practices/[practiceId]/clients#clients-table': 'The Clients list',
+	// The Engagement's tables sit in the open section's pane, about 51rem at a
+	// 1280px window (#3022). Visits and Activity fit it; Invoices and Doula fees
+	// need more, and are records there.
+	'practices/[practiceId]/engagements/[engagementId]#visits-table':
+		'The Visits on an Engagement',
+	'practices/[practiceId]/engagements/[engagementId]#activity-table':
+		"An Engagement's Activity",
+	'practices/[practiceId]/engagements/[engagementId]#invoices-table':
+		"An Engagement's Invoices",
+	'practices/[practiceId]/engagements/[engagementId]#fees-table':
+		"An Engagement's Doula fees",
 };
 
 describe('the floor check, over routes (#1945)', () => {
@@ -595,7 +606,10 @@ describe('the floor check, over routes (#1945)', () => {
 			for (const fixture of screens) {
 				const { frame, remove } = await mountRoute(fixture);
 				try {
-					if (!conditionContainer(frame, condition)) continue;
+					const container = conditionContainer(frame, condition);
+					// A section that is not open is hidden, so a screen with it
+					// closed does not show its table.
+					if (!container || container.closest('[hidden]')) continue;
 					forceLive(condition, scopeClasses(frame));
 					for (const px of widths) {
 						atConditionWidth(frame, condition, px, TOLERANCE);
