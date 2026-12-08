@@ -4561,7 +4561,7 @@ if (contractBilling) {
 		--data-table-records-display: grid;
 	}
 
-	@container visits-table (min-width: 43rem) {
+	@container visits-table (min-width: 41rem) {
 		.visits-table > :global(*) {
 			--data-table-table-display: table;
 			--data-table-records-display: none;
