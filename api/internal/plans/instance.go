@@ -300,41 +300,150 @@ func PutInstanceHandler() http.Handler {
 		// nothing leaves the printed date where it was, and records
 		// nothing in the ledger either (#2581): the same test decides all
 		// three, so they cannot disagree.
-		var clientAcknowledgedAt sql.NullTime
-		var answersChanged bool
-		if err := c.Tx.QueryRowContext(r.Context(),
-			`WITH was AS (
-			     SELECT answers IS DISTINCT FROM $1::jsonb AS changed
-			     FROM plan_instances
-			     WHERE engagement_id = $2 AND plan_type = $3
-			 )
-			 UPDATE plan_instances
-			 SET answers = $1::jsonb,
-			     client_acknowledged_at = CASE WHEN answers IS DISTINCT FROM $1::jsonb THEN NULL ELSE client_acknowledged_at END,
-			     changed_at = CASE WHEN answers IS DISTINCT FROM $1::jsonb THEN $4 ELSE changed_at END
-			 WHERE engagement_id = $2 AND plan_type = $3
-			 RETURNING client_acknowledged_at, (SELECT changed FROM was)`,
-			answersJSON, c.EngagementID, planType, clock.Now(r.Context()),
-		).Scan(&clientAcknowledgedAt, &answersChanged); err != nil {
+		clientAcknowledgedAt, ok := storeAnswers(w, r, c, planType, answersJSON, nil)
+		if !ok {
+			return
+		}
+
+		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: planType, Fields: fields, Answers: req.Answers, ClientAcknowledgedAt: clientAcknowledgedAt}
+		writeInstance(w, r, c, http.StatusOK, out)
+	}, false)
+}
+
+// storeAnswers writes answersJSON as the whole answer set of the Plan
+// Instance and, when it changed an answer, records the edit in the ledger
+// with diff. Writes the error response itself and returns ok=false on a
+// failure.
+func storeAnswers(w http.ResponseWriter, r *http.Request, c staffauth.Call, planType string, answersJSON []byte, diff any) (clientAcknowledgedAt *time.Time, ok bool) {
+	var acknowledged sql.NullTime
+	var answersChanged bool
+	if err := c.Tx.QueryRowContext(r.Context(),
+		`WITH was AS (
+		     SELECT answers IS DISTINCT FROM $1::jsonb AS changed
+		     FROM plan_instances
+		     WHERE engagement_id = $2 AND plan_type = $3
+		 )
+		 UPDATE plan_instances
+		 SET answers = $1::jsonb,
+		     client_acknowledged_at = CASE WHEN answers IS DISTINCT FROM $1::jsonb THEN NULL ELSE client_acknowledged_at END,
+		     changed_at = CASE WHEN answers IS DISTINCT FROM $1::jsonb THEN $4 ELSE changed_at END
+		 WHERE engagement_id = $2 AND plan_type = $3
+		 RETURNING client_acknowledged_at, (SELECT changed FROM was)`,
+		answersJSON, c.EngagementID, planType, clock.Now(r.Context()),
+	).Scan(&acknowledged, &answersChanged); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return nil, false
+	}
+	if answersChanged {
+		entry := activity.Entry{
+			PracticeID:  c.PracticeID,
+			SubjectKind: activity.SubjectEngagement,
+			SubjectID:   c.EngagementID,
+			Action:      string(editedAction(planType)),
+			Actor:       activity.StaffActor(c.StaffID),
+		}
+		if diff != nil {
+			encoded, err := json.Marshal(diff)
+			if err != nil {
+				// coverage:ignore reason: the diff is a map of strings, which always marshals cleanly
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return nil, false
+			}
+			entry.Diff = encoded
+		}
+		if err := activity.Record(r.Context(), c.Tx, entry); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return nil, false
+		}
+	}
+	return nullTimePtr(acknowledged), true
+}
+
+// PutAnswerRequest is the body of a PUT of one answer: the answer's value,
+// or null (or no key) to clear it.
+type PutAnswerRequest struct {
+	Answer any `json:"answer"`
+}
+
+// PutAnswerHandler (#3032) sets or clears one answer of the Plan Instance
+// for :engagementId + :planType, leaving every other answer as the row
+// holds it. The read-merge-write happens under a row lock, so two Staff
+// members saving different questions at once both land, where
+// PutInstanceHandler's whole-set replacement would let the later write
+// drop the earlier one. The ledger row names the question. Must be mounted
+// behind staffauth.Middleware.
+func PutAnswerHandler() http.Handler {
+	return instanceHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, planType string) {
+		var req PutAnswerRequest
+		if !apierr.DecodeJSON(w, r, &req) {
+			return
+		}
+		fieldID := r.PathValue("fieldId")
+
+		var rawFields, rawAnswers []byte
+		err := c.Tx.QueryRowContext(r.Context(),
+			`SELECT fields, answers FROM plan_instances WHERE engagement_id = $1 AND plan_type = $2 FOR UPDATE`,
+			c.EngagementID, planType,
+		).Scan(&rawFields, &rawAnswers)
+		if errors.Is(err, sql.ErrNoRows) {
+			apierr.WriteError(w, noPlanInstanceFound, http.StatusNotFound)
+			return
+		}
+		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if answersChanged {
-			if err := activity.Record(r.Context(), c.Tx, activity.Entry{
-				PracticeID:  c.PracticeID,
-				SubjectKind: activity.SubjectEngagement,
-				SubjectID:   c.EngagementID,
-				Action:      string(editedAction(planType)),
-				Actor:       activity.StaffActor(c.StaffID),
-			}); err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		var fields []Field
+		var answers Answers
+		if err := json.Unmarshal(rawFields, &fields); err != nil {
+			// coverage:ignore reason: stored JSON is always written by PostInstanceHandler, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if err := json.Unmarshal(rawAnswers, &answers); err != nil {
+			// coverage:ignore reason: stored JSON is always written by this package, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		answers = answers.nonEmpty()
+
+		var field Field
+		for _, f := range fields {
+			if f.ID == fieldID {
+				field = f
+			}
+		}
+		if field.ID == "" {
+			apierr.WriteError(w, "unknown field id: "+fieldID, http.StatusBadRequest)
+			return
+		}
+
+		if req.Answer == nil {
+			delete(answers, fieldID)
+		} else {
+			answers[fieldID] = req.Answer
+			if errMsg := validateAnswers(fields, Answers{fieldID: req.Answer}); errMsg != "" {
+				apierr.WriteError(w, errMsg, http.StatusBadRequest)
 				return
 			}
 		}
 
-		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: planType, Fields: fields, Answers: req.Answers, ClientAcknowledgedAt: nullTimePtr(clientAcknowledgedAt)}
+		answersJSON, err := json.Marshal(answers)
+		if err != nil {
+			// coverage:ignore reason: Answers always marshals cleanly, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		clientAcknowledgedAt, ok := storeAnswers(w, r, c, planType, answersJSON,
+			map[string]string{"planType": planType, "fieldId": field.ID, "question": field.Label})
+		if !ok {
+			return
+		}
+
+		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: planType, Fields: fields, Answers: answers, ClientAcknowledgedAt: clientAcknowledgedAt}
 		writeInstance(w, r, c, http.StatusOK, out)
 	}, false)
 }

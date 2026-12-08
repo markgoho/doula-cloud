@@ -31,14 +31,15 @@ var roleFreeWriteRoutes = map[string]string{
 
 	"POST /api/practices/{practiceId}/coverage-gaps": "the bulk form of the gap writes above: a Doula records a time for herself and an Owner or an Admin for a named Doula (oncall.refuseBulkAsk), and the births come only from the named Doula's own Attachments in the query, so it is an identity rule rather than a role list",
 
-	"POST /api/practices/{practiceId}/engagements/{engagementId}/messages":                   reasonReachNotRole,
-	"POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}":           reasonReachNotRole,
-	"PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}":            reasonReachNotRole,
-	"POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices":          reasonReachNotRole,
-	"POST /api/practices/{practiceId}/engagements/{engagementId}/visits":                     reasonReachNotRole,
-	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}":          reasonReachNotRole,
-	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule": reasonReachNotRole,
-	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes":    reasonReachNotRole,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/messages":                          reasonReachNotRole,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}":                  reasonReachNotRole,
+	"PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}":                   reasonReachNotRole,
+	"PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}": reasonReachNotRole,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices":                 reasonReachNotRole,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/visits":                            reasonReachNotRole,
+	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}":                 reasonReachNotRole,
+	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule":        reasonReachNotRole,
+	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes":           reasonReachNotRole,
 
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/portal-invite": "open to any Staff member at the Practice: portalinvite.InviteHandler asserts no role of its own, and inviting the Client to the portal is one of #350's write surfaces exempt from AttachingWrite by name",
 
