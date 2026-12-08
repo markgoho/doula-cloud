@@ -82,6 +82,7 @@
 	import FactsGrid from '../../../../prototype-engagement-record/FactsGrid.svelte';
 	import OnCallPane from '../../../../prototype-engagement-record/OnCallPane.svelte';
 	import PlanPane from '../../../../prototype-engagement-record/PlanPane.svelte';
+	import VisitsPane from '../../../../prototype-engagement-record/VisitsPane.svelte';
 	import FactsSentence from '../../../../prototype-engagement-record/FactsSentence.svelte';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
@@ -3499,6 +3500,10 @@ if (contractBilling) {
 	{/if}
 {/snippet}
 
+{#snippet protoVisitForm(visit: Visit)}
+	{@render visitForm(visit, 'table')}
+{/snippet}
+
 {#snippet visitsSection()}
 	{#if rosterState.error}
 		<Notice variant="error" message={rosterState.error} />
@@ -3530,6 +3535,24 @@ if (contractBilling) {
 		<Skeleton label="Loading the Visits" />
 	{:else if visitsLoad.error}
 		{@render loadFailure('the Visits', loadVisits)}
+	{:else if proto.visits !== 'built' && visits.items.length > 0}
+		{#if visitsSavedMessage}
+			<Notice variant="status" message={visitsSavedMessage} isFocusedOnAppear />
+		{/if}
+		<VisitsPane
+			variant={proto.visits}
+			coming={visits.items.filter((visit) => visitGroup(visit, visitsNow).key !== 'earlier')}
+			earlier={visits.items.filter((visit) => visitGroup(visit, visitsNow).key === 'earlier')}
+			when={(visit) => formatScheduledVisit(visit.scheduledAt, timeZone)}
+			kind={(visit) => visitTypeLabel(visit.type)}
+			onAdd={addOpener?.onClick}
+			onChange={toggleVisitChange}
+			onReassign={toggleVisitReassign}
+			canReassign={(visit) => canAssignVisits && reassignOptionsFor(visit).length > 0}
+			isOpen={isVisitFormOpen}
+			form={protoVisitForm}
+			addForm={openVisitChange === 'add' && canAddVisit ? addVisitForm : undefined}
+		/>
 	{:else}
 	{#if visits.items.length > 0}
 		<cluster-l space="var(--space-4)" align="center">

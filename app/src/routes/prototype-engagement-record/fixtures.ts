@@ -205,6 +205,38 @@ function scenario(
 				if (path.endsWith('/contract/invoices')) {
 					return with_(path, { owed: { owedCents: 90_000, overdueCents: 0, nextDueOn: dayFromToday(14) } });
 				}
+				if (path.includes('/visits') && key !== 'visits-none') {
+					const visit = (id: string, name: string, offset: number, notes?: string) => ({
+						visitId: id,
+						staffId: doula(name).staffId,
+						staffName: name,
+						createdAt: at(offset - 5, 15),
+						scheduledAt: at(offset, 19),
+						type: 'prenatal',
+						...(notes && { notes })
+					});
+					const upcoming = visit('visit-next', 'Priya Raman', 2);
+					return jsonResponse({
+						items: [
+							upcoming,
+							visit(
+								'visit-3',
+								'Priya Raman',
+								-9,
+								'Went through the birth plan line by line with Camille and Devon. She is firm on no epidural unless she asks; Devon knows to back her up if staff offer it. Practiced counter pressure and the hip squeeze with Devon until he had it. She is sleeping badly and her feet are swelling by evening; told her to mention the swelling at Thursday\'s appointment. Hospital bag is packed. Next time: go over when to call me and what early labor at home looks like.'
+							),
+							visit(
+								'visit-2',
+								'Bethany Kroll',
+								-30,
+								'Covered for Priya. Talked about Camille\'s first birth and what she wants to be different: she felt rushed and not listened to. Devon was quiet but asked good questions about what he can do. Left the comfort measures handout.'
+							),
+							visit('visit-1', 'Priya Raman', -58, 'First visit. Met Camille and Devon at home. Went over what I do and do not do, how on call works from 37 weeks, and how to reach me. She wants to labor at home as long as she can.')
+						],
+						hasMore: false,
+						next: upcoming
+					});
+				}
 				if (path.includes('/visits')) {
 					return with_(path, {
 						next: { visitId: 'visit-next', staffId: doula('Priya Raman').staffId, staffName: 'Priya Raman', createdAt: `${dayFromToday(-3)}T15:00:00Z`, scheduledAt: `${dayFromToday(2)}T19:00:00Z`, type: 'prenatal' }

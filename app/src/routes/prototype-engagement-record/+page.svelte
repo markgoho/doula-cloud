@@ -62,13 +62,19 @@
 		{ key: 'parts', name: 'B2 The plan folded into its parts' },
 		{ key: 'built', name: 'B0 As built: capped, the rest on its own page' }
 	] as const;
-	const current = $derived(plans.find((each) => each.key === proto.plan) ?? plans[0]);
+	// Round 6 (#3030): the arrows walk the Visits pane.
+	const visitPanes = [
+		{ key: 'log', name: 'V1 A log: each Visit, its facts over its note' },
+		{ key: 'rail', name: 'V2 A log with the day in a column beside the note' },
+		{ key: 'built', name: 'V0 As built: a table, notes in a column' }
+	] as const;
+	const current = $derived(visitPanes.find((each) => each.key === proto.visits) ?? visitPanes[0]);
 
 	const stay = (name: string) => `#/prototype-engagement-record?nav=${encodeURIComponent(name)}`;
 
 	function cycle(step: number) {
-		const index = plans.findIndex((each) => each.key === proto.plan);
-		proto.plan = plans[(index + step + plans.length) % plans.length]!.key;
+		const index = visitPanes.findIndex((each) => each.key === proto.visits);
+		proto.visits = visitPanes[(index + step + visitPanes.length) % visitPanes.length]!.key;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -91,7 +97,7 @@
 
 	$effect.pre(() => {
 		const fixture = scenario.fixture;
-		proto.section = 'birth-plan';
+		proto.section = 'visits';
 		proto.onCallFrom = scenario.onCallFrom;
 		overridePage(toPageState(fixture));
 		const realFetch = fetch;
@@ -148,6 +154,14 @@
 	<button type="button" onclick={() => cycle(1)} aria-label="Next variant">→</button>
 	<button type="button" onclick={() => (isBarOpen = !isBarOpen)}>{isBarOpen ? 'Fewer' : 'More'}</button>
 	{#if isBarOpen}
+	<label>
+		<span>Birth Plan</span>
+		<select bind:value={proto.plan}>
+			{#each plans as option (option.key)}
+				<option value={option.key}>{option.name}</option>
+			{/each}
+		</select>
+	</label>
 	<label>
 		<span>On call</span>
 		<select bind:value={proto.pane}>
