@@ -23,7 +23,7 @@ export const proto = $state<{
 	flag: 'mark',
 	pane: 'plain',
 	plan: 'parts',
-	messages: 'chat',
+	messages: 'chatquiet',
 	visits: 'rail',
 	edit: 'place',
 	hasPhone: true,

@@ -248,12 +248,10 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<ul
 			data-look={look}
-			tabindex={look?.startsWith('chat') ? 0 : undefined}
 			{@attach (list) => {
 				if (!look?.startsWith('chat')) return;
 				requestAnimationFrame(() => {
-					list.scrollTop = list.scrollHeight;
-					list.parentElement?.querySelector('.composer')?.scrollIntoView({ block: 'end' });
+					list.lastElementChild?.scrollIntoView({ block: 'end' });
 				});
 			}}
 		>
@@ -438,8 +436,6 @@
 		ul[data-look^='chat'] {
 			display: grid;
 			gap: var(--space-1);
-			max-block-size: max(16rem, calc(100dvb - 26rem));
-			overflow-y: auto;
 			padding-block-end: var(--space-2);
 		}
 
@@ -482,6 +478,8 @@
 		}
 
 		.composer {
+			position: sticky;
+			inset-block-end: var(--thread-dock-offset, 0);
 			scroll-margin-block-end: var(--thread-dock-offset, 0);
 			display: grid;
 			grid-template-columns: auto minmax(0, 1fr) auto;
@@ -490,6 +488,19 @@
 			padding-block: var(--space-3);
 			background-color: var(--color-surface);
 			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+		}
+
+		.composer::after {
+			content: '';
+			position: absolute;
+			inset-inline: 0;
+			inset-block-start: 100%;
+			block-size: var(--thread-dock-offset, 0);
+			background-color: var(--color-surface);
+		}
+
+		ul[data-look^='chat'] li:last-child {
+			scroll-margin-block-end: calc(var(--thread-dock-offset, 0rem) + 6rem);
 		}
 
 		.composer textarea {

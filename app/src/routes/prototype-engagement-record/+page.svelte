@@ -76,8 +76,7 @@
 	] as const;
 	// Round 8 (#3031): the arrows walk the Messages pane.
 	const threads = [
-		{ key: 'chat', name: 'M3 Standard messaging' },
-		{ key: 'chatquiet', name: 'M4 The same, no blue' },
+		{ key: 'chatquiet', name: 'M5 The page scrolls, the reply row stays' },
 		{ key: 'ledger', name: 'M1 Ruled by day' },
 		{ key: 'built', name: 'M0 As built' }
 	] as const;
