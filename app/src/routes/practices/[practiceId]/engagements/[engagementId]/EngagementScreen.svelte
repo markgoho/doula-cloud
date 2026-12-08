@@ -75,7 +75,7 @@
 	import { unansweredSince } from '#lib/threadSummary.js';
 	import { formatGapTimes } from '#lib/coverageGap.js';
 	import CoverageGapWhen from '#lib/components/molecules/CoverageGapWhen.svelte';
-	import { formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, weeksAlong, formatInstantWithClock, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
+	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, weeksAlong, formatInstantWithClock, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
 	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
@@ -1468,8 +1468,13 @@
 				names.length === 1 && out.length === 1 ? ` until ${formatScheduledVisit(out[0]!.endsAt, timeZone)}` : '';
 			return { text: `Nobody on call tonight: ${who} cannot be reached${until}.`, isNobody: true };
 		}
-		const names = onCall.tonight.holders.map((holder) => holder.name);
-		return { text: `${names.join(' and ')} ${names.length === 1 ? 'is' : 'are'} on call tonight.`, isNobody: false };
+		const holders = onCall.tonight.holders;
+		const names = holders.map((holder) => holder.name);
+		const covers = holders
+			.filter((holder) => holder.coveringFor)
+			.map((holder) => (holders.length === 1 ? `covering for ${holder.coveringFor}` : `${holder.name} covering for ${holder.coveringFor}`));
+		const cover = covers.length > 0 ? `, ${covers.join(' and ')}` : '';
+		return { text: `${names.join(' and ')} ${names.length === 1 ? 'is' : 'are'} on call tonight${cover}.`, isNobody: false };
 	});
 
 	// The Invoices section's first line (#2755): what is owed, in the BFF's
@@ -2076,13 +2081,6 @@ if (contractBilling) {
 	 */
 	let onCall = $state<EngagementOnCall | undefined>();
 	let onCallError = $state('');
-	// The panel's own read once it has landed, so a saved gap moves the
-	// header; the Engagement's before it. Nothing after a loss or completion.
-	const isNobodyTonight = $derived(
-		displayStatus !== 'completed' &&
-			birthOutcome.birthOutcome === undefined &&
-			(onCall ? onCall.tonight : detail.tonight)?.isNobody === true
-	);
 
 	// #2755: the sections' order, settled from the Engagement read alone so
 	// nothing moves when a later read lands; "Jump to" follows it.
@@ -2190,7 +2188,7 @@ if (contractBilling) {
 				read: readOf(messagesLoad.error, messagesLoad.hasSettled),
 				hasMessages: detail.hasMessages,
 				count: messages.length,
-				unansweredSince: unansweredAt ? formatActivityTimestamp(unansweredAt, timeZone) : undefined
+				unansweredSince: unansweredAt ? formatActivityDay(unansweredAt, timeZone) : undefined
 			}),
 			'Care Plan': planLineFor('care_plan', 'Care Plan'),
 			Contract: contractLine({
@@ -3222,7 +3220,7 @@ if (contractBilling) {
 	-->
 	{#if !isClientErased}
 		<ul class="moves">
-			<li><Link href="#messages" label="Message the Client" variant="outline" onClick={handleMessageTheClient} /></li>
+			<li><Link href="#messages" label="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} /></li>
 		</ul>
 	{/if}
 {/snippet}
@@ -3234,7 +3232,6 @@ if (contractBilling) {
 		weeks={displayDueDate && birthOutcome.birthOutcome === undefined ? weeksAlong(displayDueDate, timeZone) : undefined}
 		doulaLabel={doulaSummaryItem(attachedDoulas, displayStatus)?.label}
 		doulas={doulaSummaryItem(attachedDoulas, displayStatus)?.value}
-		isNobodyOnCallTonight={isNobodyTonight}
 	/>
 {/snippet}
 
@@ -3536,6 +3533,7 @@ if (contractBilling) {
 	{#if openVisitChange === 'add' && canAddVisit}
 		{@render addVisitForm()}
 	{/if}
+	<div class="frame visits-table">
 	<DataTable
 		columns={[
 			{ label: 'When', accessor: (visit: Visit) => formatScheduledVisit(visit.scheduledAt, timeZone), content: visitWhenCell },
@@ -3566,6 +3564,7 @@ if (contractBilling) {
 		emptyMessage="No Visits yet."
 		emptyAction={addOpener}
 	/>
+	</div>
 	{#if hasEarlierVisits}
 		<div><Button label="Show earlier Visits" variant="secondary" onClick={() => (isEarlierVisitsShown = true)} /></div>
 	{/if}
@@ -3908,6 +3907,7 @@ if (contractBilling) {
 		</p>
 	{/if}
 	{#if paymentTermsDays > 0 && isInvoicesSettled && !invoicesError}
+		<stack-l class="frame invoices-table">
 		<InvoiceSection
 			{invoices}
 			{contractStatus}
@@ -3934,6 +3934,7 @@ if (contractBilling) {
 			onVoidInvoice={handleVoidInvoice}
 			onWriteOffInvoice={handleWriteOffInvoice}
 		/>
+		</stack-l>
 	{:else if !paymentTermsState.error && !invoicesError}
 		<Skeleton label="Loading the Invoices" />
 	{/if}
@@ -3981,12 +3982,14 @@ if (contractBilling) {
 	{:else if doulaFeesState.error}
 		{@render loadFailure('the Doula fees', loadDoulaFeesSection)}
 	{:else}
+		<stack-l class="frame fees-table">
 		<DoulaFeeSection
 			fees={doulaFeesState.value ?? []}
 			{practiceTimezone}
 			onRecord={handleRecordDoulaFee}
 			onRemove={handleRemoveDoulaFee}
 		/>
+		</stack-l>
 	{/if}
 {/snippet}
 
@@ -4379,8 +4382,9 @@ if (contractBilling) {
 	{:else if activityError}
 		{@render loadFailure('the Activity', loadActivity)}
 	{:else}
+	<div class="frame activity-table">
 	<DataTable
-		columns={activityLedgerColumns(timeZone).map((column) => (column.label === 'What' ? { ...column, grows: true, track: '56rem' } : column))}
+		columns={activityLedgerColumns(timeZone).map((column) => (column.label === 'What' ? { ...column, grows: true, track: '28rem' } : column))}
 		columnWidths="one-line"
 		rows={shownActivity}
 		hasMore={hasMoreActivity}
@@ -4389,6 +4393,7 @@ if (contractBilling) {
 		loadMoreError={activity.loadMoreError}
 		emptyMessage={activityKind === '' ? 'Nothing has happened yet.' : 'Nothing of this kind yet.'}
 	/>
+	</div>
 	{/if}
 {/snippet}
 
@@ -4513,5 +4518,62 @@ if (contractBilling) {
 		max-inline-size: var(--measure);
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
+	}
+
+	.visits-table {
+		container: visits-table / inline-size;
+	}
+
+	.activity-table {
+		container: activity-table / inline-size;
+	}
+
+	.invoices-table {
+		container: invoices-table / inline-size;
+	}
+
+	.fees-table {
+		container: fees-table / inline-size;
+	}
+
+	.invoices-table > :global(*:not(.frame, .column)),
+	.fees-table > :global(*:not(.frame, .column)) {
+		max-inline-size: var(--measure);
+	}
+
+	.visits-table > :global(*),
+	.activity-table > :global(*),
+	.invoices-table > :global(*),
+	.fees-table > :global(*) {
+		--data-table-table-display: none;
+		--data-table-records-display: grid;
+	}
+
+	@container visits-table (min-width: 43rem) {
+		.visits-table > :global(*) {
+			--data-table-table-display: table;
+			--data-table-records-display: none;
+		}
+	}
+
+	@container activity-table (min-width: 24rem) {
+		.activity-table > :global(*) {
+			--data-table-table-display: table;
+			--data-table-records-display: none;
+		}
+	}
+
+	@container invoices-table (min-width: 72rem) {
+		.invoices-table > :global(*) {
+			--data-table-table-display: table;
+			--data-table-records-display: none;
+		}
+	}
+
+	@container fees-table (min-width: 66rem) {
+		.fees-table > :global(*) {
+			--data-table-table-display: table;
+			--data-table-records-display: none;
+		}
 	}
 </style>

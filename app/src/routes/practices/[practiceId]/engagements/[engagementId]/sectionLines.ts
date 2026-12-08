@@ -13,7 +13,7 @@ import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import { formatAmount } from '#lib/invoice.js';
 import type { SectionHeading } from './sectionOrder.js';
 
-export type LineState = { words: string; tone?: 'warning' | 'error' } | { pending: string };
+export type LineState = { words: string; label?: string; tone?: 'warning' | 'error' } | { pending: string };
 
 export type ReadStatus = 'loading' | 'failed' | 'ready';
 
@@ -42,7 +42,7 @@ export const PENDING_WORDS: Record<SectionHeading, string> = {
 	'Birth outcome': 'Live birth, Nov 30',
 	'Birth Plan': '4 of 6 answered',
 	Visits: 'Next Fri Dec 11, 11:00am',
-	Messages: 'Unanswered since Friday',
+	Messages: 'Since Wednesday',
 	'Care Plan': '2 of 3 answered',
 	Contract: 'Sent Oct 5, not signed',
 	Invoices: '$750.00 owed, due Dec 21',
@@ -153,7 +153,9 @@ export function messagesLine(input: MessagesInput): LineState {
 	const waiting = unready('Messages', input.read);
 	if (waiting) return waiting;
 	if (input.count === 0) return { words: 'None yet' };
-	if (input.unansweredSince) return { words: `Unanswered since ${input.unansweredSince}`, tone: 'warning' };
+	if (input.unansweredSince) {
+		return { words: `Since ${input.unansweredSince}`, label: `Unanswered since ${input.unansweredSince}`, tone: 'warning' };
+	}
 	return { words: 'Answered' };
 }
 

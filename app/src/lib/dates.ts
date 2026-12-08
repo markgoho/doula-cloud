@@ -146,6 +146,21 @@ export function formatActivityTimestamp(value: string, timeZone: string, now: Da
 }
 
 /**
+ * The day of an instant in a few words, with no clock, for a line that has
+ * room for one word: "today", "yesterday", the weekday within the week,
+ * and "Jul 31" beyond it.
+ */
+export function formatActivityDay(value: string, timeZone: string, now: Date = new Date()): string {
+	const date = new Date(value);
+	const daysAgo = Math.round((utcOfDay(dayIn(now, timeZone)) - utcOfDay(dayIn(date, timeZone))) / DAY_MS);
+	if (daysAgo <= 0) return 'today';
+	if (daysAgo === 1) return 'yesterday';
+	const at = partsIn(date, timeZone);
+	if (daysAgo < 7) return LONG_WEEKDAYS[at.weekday]!;
+	return `${at.month} ${at.day}`;
+}
+
+/**
  * Whether `formatActivityTimestamp` reads `value` as a clock time, not "2 hours ago".
  */
 export function hasClockTime(value: string, now: Date = new Date()): boolean {

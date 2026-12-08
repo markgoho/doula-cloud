@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
 import { seedFoundingOwner } from './staffSignup';
+import { openSection } from './recordSection';
 
 // birth-plan.e2e.ts creates its Client with POST /api/practices/{id}/clients
 // directly -- fixture setup, not automation of the Add Client form itself
@@ -82,6 +83,7 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	// table's own floor (#1945), so the <table> is the tree on screen once
 	// the first Visit lands below.
 	await page.setViewportSize({ width: 3200, height: 900 });
+	await openSection(page, 'Visits');
 	await expect(page.getByText('No Visits yet.', { exact: true })).toBeVisible();
 	// #1999: "Add a Visit" opens the form; "Save Visit" sends it.
 	await page.getByRole('button', { name: 'Add a Visit' }).click();

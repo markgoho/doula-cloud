@@ -3,6 +3,7 @@ import { API_URL } from './ports';
 import { seedClientPortalUser, seedEngagement } from './stack';
 import { enterPractice, signIn } from './auth';
 import { signInPortalClient } from './portalClient';
+import { openSection } from './recordSection';
 import { seedFoundingOwner, uniqueEmail } from './staffSignup';
 
 // Exercises #65's critical path: Staff fills out a Birth Plan for an
@@ -76,6 +77,7 @@ test('Staff fills a Birth Plan, and the Client portal shows the matching read-on
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagements/${engagementId}$`));
 
+	await openSection(page, 'Birth Plan');
 	// #2004: starting the Birth Plan opens its questions at once.
 	await page.getByRole('button', { name: 'Start the Birth Plan' }).click();
 	await page

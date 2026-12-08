@@ -409,6 +409,7 @@ describe('Staff Engagement detail summary', () => {
 	it('shows nothing for a postpartum Engagement with no due date -- no blank label, no placeholder', async () => {
 		await setup({ ...fixtureDetail, kind: 'postpartum', dueDate: undefined });
 
+		await openSection('Details');
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Due', { exact: true })).not.toBeInTheDocument();
 	});
@@ -422,6 +423,7 @@ describe('Staff Engagement detail summary', () => {
 	it.each(['live_birth', 'loss', 'unknown'])('shows no Due row on a birth Engagement with no due date after %s', async (outcome) => {
 		await setup({ ...fixtureDetail, dueDate: undefined, birthOutcome: outcome });
 
+		await openSection('Details');
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Due', { exact: true })).not.toBeInTheDocument();
 		expect(testPage.getByRole('button', { name: /^Give the due date/ }).elements()).toHaveLength(0);
@@ -440,6 +442,7 @@ describe('Staff Engagement detail summary', () => {
 			}
 		});
 
+		await openSection('Details');
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 		expect(testPage.getByText('Not given', { exact: true }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('button', { name: /^(Change|Give)/ }).elements()).toHaveLength(0);
@@ -660,6 +663,8 @@ describe('the status-move controls (#253)', () => {
 	it('shows no status control at all when statusMoves is empty', async () => {
 		await setup({ ...fixtureDetail, statusMoves: [] });
 
+		await openSection('Details');
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Details' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Mark care complete' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('button', { name: /reopen|mark care as active/i })).not.toBeInTheDocument();
 		// #1998: and the Care phase row has no Change to open.
@@ -1493,7 +1498,12 @@ describe('the sections read at once and say they are loading (#2258)', () => {
 		await renderWithHeldReads(['doula']);
 
 		await expect.element(testPage.getByRole('status', { name: 'Loading the Visits' })).toBeInTheDocument();
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Offers' })).not.toBeInTheDocument();
+		await expect
+			.element(testPage.getByRole('navigation', { name: fixtureDetail.clientDisplayName }).getByRole('link', { name: /^Visits/ }))
+			.toBeVisible();
+		expect(
+			testPage.getByRole('navigation', { name: fixtureDetail.clientDisplayName }).getByRole('link', { name: /^Offers/ }).elements()
+		).toHaveLength(0);
 	});
 });
 
@@ -1628,6 +1638,7 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 	it('withholds "Send portal invite" once the Client has accepted one', async () => {
 		await setup({ ...fixtureDetail, clientPortalInviteStatus: 'accepted' });
 
+		await openSection('Details');
 		expect(testPage.getByRole('button', { name: 'Send portal invite' }).elements()).toHaveLength(0);
 	});
 
@@ -3414,6 +3425,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 
 	it('names each Doula on the Engagement in the summary, and offers no control to a reader the BFF does not offer it to', async () => {
 		await setupWhoIsOn(fixtureDetail);
+		await openSection('Details');
 
 		await expect.element(statusLine().getByText('Doulas', { exact: true })).toBeVisible();
 		await expect
@@ -3453,6 +3465,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 	// that one field, so nobody is on it and there is still no button.
 	it('offers no control with nobody on the Engagement, where the BFF says the reader may not attach herself', async () => {
 		await setupWhoIsOn({ ...nobodyOnIt, canAttachSelf: false });
+		await openSection('Details');
 
 		await expect.element(statusLine().getByText('No Doula yet', { exact: true })).toBeVisible();
 		expect(putMeOnIt().elements()).toHaveLength(0);
@@ -3928,6 +3941,7 @@ describe('the birth outcome section', () => {
 
 	it("offers a contractor Doula no way to record it, matching the BFF's own refusal", async () => {
 		await setupOutcome({ detail: unrecorded, roles: ['doula'], isContractor: true });
+		await openSection('Birth outcome');
 
 		await expect
 			.element(testPage.getByRole('button', { name: 'Record what happened' }))
@@ -3999,6 +4013,7 @@ describe('the Kind section (#874)', () => {
 
 	it("offers a contractor Doula no way to change it, matching the BFF's own refusal", async () => {
 		await setupKind({ roles: ['doula'], isContractor: true });
+		await openSection('Details');
 
 		await expect
 			.element(testPage.getByRole('button', { name: 'Change to Postpartum' }))
@@ -4912,13 +4927,14 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		expect(statusLineText()).not.toContain('Due');
 	});
 
-	it('says "Nobody on call tonight" from the Engagement read, until the on-call read lands', async () => {
+	it('says nobody is on call tonight on the On call line, and not in the header', async () => {
 		await renderWithFixtureResponder(
 			(path) => (path.endsWith('/on-call') ? Promise.resolve(jsonResponse('down', 500)) : undefined),
 			{ ...beforeTheBirth, tonight: { holders: [], isNobody: true } }
 		);
 
-		await expect.element(testPage.getByText('Nobody on call tonight', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'On call, Nobody tonight' })).toBeVisible();
+		expect(testPage.getByText('Nobody on call tonight', { exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('follows the on-call read once it has landed', async () => {
@@ -4926,7 +4942,8 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await openSection('On call');
 
 		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
-		await expect.poll(() => testPage.getByText('Nobody on call tonight', { exact: true }).elements()).toHaveLength(0);
+		await expect.poll(() => testPage.getByRole('link', { name: 'On call, Nobody tonight' }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('link', { name: /^On call, (Starts .+|No on-call days)$/ })).toBeVisible();
 	});
 
 	it('says nothing about tonight once an outcome is recorded', async () => {
@@ -4934,7 +4951,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await openSection('On call');
 
 		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
-		expect(testPage.getByText('Nobody on call tonight', { exact: true }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: 'On call, Nobody tonight' }).elements()).toHaveLength(0);
 	});
 
 	it('opens the Add a Visit form from the address, as it did when the header held the link', async () => {
@@ -5443,6 +5460,7 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 		);
 
 		await expect.element(testPage.getByRole('link', { name: 'Details, Could not be read' })).toBeVisible();
+		await openSection('Details');
 		expect(testPage.getByRole('link', { name: /^Call / }).elements()).toHaveLength(0);
 	});
 });

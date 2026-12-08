@@ -7,7 +7,6 @@
 	 * line wraps only between items.
 	 */
 	import { formatCalendarDay } from '#lib/dates.js';
-	import Badge from '#lib/components/atoms/Badge.svelte';
 
 	interface Properties {
 		carePhase: string;
@@ -21,13 +20,9 @@
 		 */
 		doulaLabel?: string;
 		doulas?: string;
-		/**
-		 * Nobody holds the birth tonight: a warning, drawn after the line.
-		 */
-		isNobodyOnCallTonight?: boolean;
 	}
 
-	let { carePhase, dueDay, weeks, doulaLabel, doulas, isNobodyOnCallTonight = false }: Properties = $props();
+	let { carePhase, dueDay, weeks, doulaLabel, doulas }: Properties = $props();
 </script>
 
 <div class="line">
@@ -49,7 +44,6 @@
 		</div>
 	{/if}
 </dl>
-{#if isNobodyOnCallTonight}<Badge label="Nobody on call tonight" variant="warning" />{/if}
 </div>
 
 <style>

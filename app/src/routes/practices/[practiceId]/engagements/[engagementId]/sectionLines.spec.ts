@@ -115,11 +115,11 @@ describe('visitsLine', () => {
 
 describe('messagesLine', () => {
 	it.each([
-		['a Message waiting', { read: 'ready', hasMessages: true, count: 3, unansweredSince: 'Yesterday, 9:22am' }, { words: 'Unanswered since Yesterday, 9:22am', tone: 'warning' }],
+		['a Message waiting', { read: 'ready', hasMessages: true, count: 3, unansweredSince: 'Wednesday' }, { words: 'Since Wednesday', label: 'Unanswered since Wednesday', tone: 'warning' }],
 		['answered', { read: 'ready', hasMessages: true, count: 3 }, { words: 'Answered' }],
 		['none', { read: 'ready', hasMessages: false, count: 0 }, { words: 'None yet' }],
 		['none, known before the read lands', { read: 'loading', hasMessages: false, count: 0 }, { words: 'None yet' }],
-		['Messages still being read', { read: 'loading', hasMessages: true, count: 0 }, { pending: 'Unanswered since Friday' }],
+		['Messages still being read', { read: 'loading', hasMessages: true, count: 0 }, { pending: 'Since Wednesday' }],
 		['a read that failed', { read: 'failed', hasMessages: true, count: 0 }, failed]
 	] as const)('says %s', (_name, input, state) => {
 		expect(messagesLine(input)).toEqual(state);

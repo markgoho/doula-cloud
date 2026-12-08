@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { seedPortalClient, signInPortalClient } from './portalClient';
 import { enterPractice } from './auth';
+import { openSection } from './recordSection';
 
 // Contract signing became testable at #234, which put a fake-gcs-server in
 // compose.e2e.yaml -- before that the object store made signing 500. This is
@@ -29,6 +30,7 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));
 
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
+	await openSection(page, 'Contract');
 	// #2004: creating the Draft opens its merge fields at once.
 	await page.getByRole('button', { name: 'Create a Draft Contract' }).click();
 	await expect(page.getByRole('heading', { name: 'Change the Draft Contract' })).toBeVisible();

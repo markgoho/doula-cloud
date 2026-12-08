@@ -28,9 +28,10 @@
 	/**
 	 * A line's state in a few words: the words, with `tone` when the line needs
 	 * someone to act (`warning`) or is late (`error`), or the sample words of a
-	 * placeholder bar while the read is in flight.
+	 * placeholder bar while the read is in flight. `label` is what the line's
+	 * name says when the words shown are shorter than the state they stand for.
 	 */
-	type SectionState = { words: string; tone?: 'warning' | 'error' } | { pending: string };
+	type SectionState = { words: string; label?: string; tone?: 'warning' | 'error' } | { pending: string };
 
 	interface Section {
 		heading: string;
@@ -223,6 +224,11 @@
 		pick();
 	}
 
+	// A frame later: the browser's own fragment navigation runs after the click and would blur the heading.
+	function afterNavigation() {
+		return new Promise((resolve) => requestAnimationFrame(resolve));
+	}
+
 	function recordAddress() {
 		return location.pathname + location.search;
 	}
@@ -238,6 +244,9 @@
 				if (!heading) return;
 				heading.tabIndex = -1;
 				heading.focus({ preventScroll: true });
+				void afterNavigation().then(() => {
+					if (document.activeElement === document.body) heading.focus({ preventScroll: true });
+				});
 				const nav = splitElement?.querySelector('nav');
 				if (nav && getComputedStyle(nav).display === 'none') {
 					splitElement?.querySelector('.split-back')?.scrollIntoView({ block: 'start' });
@@ -451,7 +460,7 @@
 											class="line"
 											href="#{id}"
 											aria-current={currentLine(id)}
-											aria-label={section.state && 'words' in section.state ? `${section.heading}, ${section.state.words}` : undefined}
+											aria-label={section.state && 'words' in section.state ? `${section.heading}, ${section.state.label ?? section.state.words}` : undefined}
 										>
 											{#if section.icon}<Icon name={section.icon} size={20} weight="light" />{/if}
 											<span class="line-name">{section.heading}</span>

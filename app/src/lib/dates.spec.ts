@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	formatActivityDay,
 	formatActivityTimestamp,
 	formatCalendarDay,
 	formatCalendarDayThisYear,
@@ -73,6 +74,20 @@ describe('formatActivityTimestamp (ADR-0022)', () => {
 		['7+ days ago is the absolute date', local(2026, 7, 31, 20, 0), 'Jul 31, 2026, 8:00pm']
 	])('%s', (_name, iso, want) => {
 		expect(formatActivityTimestamp(iso, 'America/New_York', now)).toBe(want);
+	});
+});
+
+describe('formatActivityDay', () => {
+	const now = new Date(local(2026, 8, 14, 0, 30)); // Friday Aug 14, 2026, 12:30am Eastern
+
+	it.each([
+		['the evening before, in the zone', local(2026, 8, 13, 23, 59), 'yesterday'],
+		['earlier today', local(2026, 8, 14, 0, 5), 'today'],
+		['the day before', local(2026, 8, 13, 9, 31), 'yesterday'],
+		['2-6 days ago is the weekday name', local(2026, 8, 12, 16, 40), 'Wednesday'],
+		['7+ days ago is the month and day', local(2026, 7, 31, 20, 0), 'Jul 31']
+	])('%s', (_name, iso, want) => {
+		expect(formatActivityDay(iso, 'America/New_York', now)).toBe(want);
 	});
 });
 

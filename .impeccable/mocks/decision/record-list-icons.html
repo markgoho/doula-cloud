@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B: a list of sections, one open</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="record.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/light/style.css">
+<style>
+.split{display:grid;grid-template-columns:400px 1fr;gap:48px;margin-top:20px}
+.list a{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-top:1px solid var(--o);text-decoration:none;color:var(--on)}
+.list a span:first-child{display:flex;gap:12px;align-items:center}
+.list i,.btn i,h2 i{font-size:22px;color:var(--v);vertical-align:-4px;margin-right:6px}
+.list .cur i{color:var(--p)}
+.list a span:last-child{color:var(--v);text-align:right}
+.list a.cur{background:var(--sc);box-shadow:inset 2px 0 0 var(--p);color:var(--p);font-weight:600}
+.list .act span:last-child{color:var(--amber);font-weight:500}
+.pane{border:1px solid var(--o);border-radius:8px;background:var(--sb);padding:24px 28px;height:560px}
+.pane p{margin-bottom:12px}
+.sec{display:flex;justify-content:space-between;align-items:baseline}
+</style>
+</head>
+<body>
+<div class="top"><b>DoulaCloud</b><span>Overview</span><span class="cur">Clients</span><span>Schedule</span><span>On call</span><span>Invoices</span><span>Contracts</span><span>Offers</span><span>Settings</span><span class="pr">Rooted Birth Collective</span></div>
+<div class="page">
+  <a class="back" href="#">← Clients</a>
+  <div class="head"><h1>Camille Boyd</h1><a class="btn" href="#"><i class="ph-light ph-chat-circle"></i>Message the Client</a></div>
+  <p class="status"><b><span>Birth · </span>Active</b><b><span>Due </span>Dec 28, 2026, 37 weeks</b><b><span>Doulas </span>Priya Raman, Bethany Kroll</b></p>
+  <div class="split">
+    <nav class="list">
+      <a class="cur act" href="#"><span><i class="ph-light ph-phone-call"></i>On call</span><span>Nobody tonight</span></a>
+      <a href="#"><span><i class="ph-light ph-clipboard-text"></i>Birth Plan</span><span>4 of 6 answered</span></a>
+      <a href="#"><span><i class="ph-light ph-calendar-blank"></i>Visits</span><span>Next Fri Dec 11, 11:00am</span></a>
+      <a class="act" href="#"><span><i class="ph-light ph-chat-circle"></i>Messages</span><span>Unanswered since Friday</span></a>
+      <a href="#"><span><i class="ph-light ph-notebook"></i>Care Plan</span><span>2 of 3 answered</span></a>
+      <a href="#"><span><i class="ph-light ph-signature"></i>Contract</span><span>Signed Oct 12</span></a>
+      <a href="#"><span><i class="ph-light ph-receipt"></i>Invoices</span><span>$750.00 owed, due Dec 21</span></a>
+      <a href="#"><span><i class="ph-light ph-baby"></i>Birth outcome</span><span>Not recorded</span></a>
+      <a href="#"><span><i class="ph-light ph-clock-counter-clockwise"></i>Activity</span><span>10 minutes ago</span></a>
+      <a href="#"><span><i class="ph-light ph-identification-card"></i>Details</span><span>(585) 555-0142</span></a>
+    </nav>
+    <div class="pane">
+      <div class="sec"><h2><i class="ph-light ph-phone-call"></i>On call</h2><a class="btn" href="#">Record a time a Doula cannot be reached</a></div>
+      <p><span class="badge"><i class="ph-light ph-warning"></i> Nobody on call tonight</span></p>
+      <p>Priya Raman cannot be reached until Tue Dec 8, 10:00am. Nobody is covering.</p>
+      <p class="muted">On call from Mon Dec 7 to Mon Jan 11, 2027, from 37 weeks.</p>
+      <div class="row"><span>Priya Raman</span><span>On call Mon Dec 7 to Sun Dec 27</span></div>
+      <div class="row"><span>Bethany Kroll</span><span>On call Mon Dec 28 to Mon Jan 11, 2027</span></div>
+      <h3 style="margin-top:24px">When a Doula cannot be reached</h3>
+      <div class="row"><span>Priya Raman<br><span class="muted">At a wedding four hours away</span></span><span>Mon Dec 7, 10:59pm to Tue Dec 8, 10:00am · <a href="#">Change</a> · <a href="#">Clear</a></span></div>
+      <p class="muted" style="margin-top:12px">Only an Owner or Admin can put another Doula on this birth.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

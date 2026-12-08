@@ -205,6 +205,24 @@ describe('the on-call section on a birth (#1093)', () => {
 		await expect.element(testPage.getByText(/On call Sat Oct 31 to Fri Nov 13/)).toBeVisible();
 	});
 
+	it('says who is on call tonight, and who she is covering for', async () => {
+		await setupOnCall((path) =>
+			path.endsWith('/on-call')
+				? jsonResponse({
+						...onCallPanel,
+						tonight: {
+							holders: [{ staffId: 'staff-2', name: 'Lena Vasquez', coveringFor: 'Marisol Terrazas' }],
+							isNobody: false
+						}
+					})
+				: undefined
+		);
+
+		await expect
+			.element(testPage.getByText('Lena Vasquez is on call tonight, covering for Marisol Terrazas.'))
+			.toBeVisible();
+	});
+
 	it('shows a gap nobody is covering as the hole it is, beside one somebody is covering', async () => {
 		await setupOnCall();
 
