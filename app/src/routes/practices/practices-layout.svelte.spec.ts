@@ -448,6 +448,13 @@ describe('the avatar menu', () => {
 	});
 });
 
+const isFeedback = (call: unknown[]) => call[0] === '/api/staff/feedback';
+
+async function sentFeedbackInit(): Promise<RequestInit> {
+	await expect.poll(() => apiFetchWithSession.mock.calls.some((call) => isFeedback(call))).toBe(true);
+	return (apiFetchWithSession.mock.calls.find((call) => isFeedback(call)) as [string, RequestInit])[1];
+}
+
 describe('the Feedback drawer (#1527, #3025)', () => {
 	it('draws no Pilot bar on any screen this layout wraps', async () => {
 		await setup();
@@ -477,12 +484,7 @@ describe('the Feedback drawer (#1527, #3025)', () => {
 		await page.getByLabelText('Something is not working').click();
 		await page.getByRole('button', { name: 'Send feedback' }).click();
 
-		await expect
-			.poll(() => apiFetchWithSession.mock.calls.some((call: unknown[]) => call[0] === '/api/staff/feedback'))
-			.toBe(true);
-		const [, init] = apiFetchWithSession.mock.calls.find(
-			(call: unknown[]) => call[0] === '/api/staff/feedback'
-		) as [string, RequestInit];
+		const init = await sentFeedbackInit();
 		expect(JSON.parse(init.body as string)).toMatchObject({ kind: 'not_working', practiceId: 'practice-1' });
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 		await expect.element(page.getByText('Feedback sent.', { exact: false })).toBeVisible();
