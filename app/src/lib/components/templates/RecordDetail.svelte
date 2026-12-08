@@ -16,6 +16,15 @@
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
+	// PROTOTYPE (#3026)
+	import { proto } from '#lib/prototype3026.svelte.js';
+
+	const AT_A_GLANCE = new Set(['On call', 'Visits', 'Messages', 'Contract', 'Invoices']);
+	function showsState(heading: string, state: SectionState): boolean {
+		if (proto.list === 'flags') return 'tone' in state && Boolean(state.tone);
+		if (proto.list === 'trimmed') return AT_A_GLANCE.has(heading) || ('tone' in state && Boolean(state.tone));
+		return true;
+	}
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
@@ -435,7 +444,7 @@
 
 		{#snippet recordSplit(state: PageReadState)}
 			<div class="split" bind:this={splitElement}>
-				<div class="split-grid" data-picked={pickedId ? '' : undefined}>
+				<div class="split-grid" data-picked={pickedId ? '' : undefined} data-list={proto.list}>
 					<nav aria-label={sectionList?.backLabel} data-sveltekit-noscroll>
 						<div
 							role={state.status === 'loading' ? 'status' : undefined}
@@ -464,7 +473,7 @@
 										>
 											{#if section.icon}<Icon name={section.icon} size={20} weight="light" />{/if}
 											<span class="line-name">{section.heading}</span>
-											{#if section.state}
+											{#if section.state && showsState(section.heading, section.state)}
 												{@render lineState(section.state)}
 											{/if}
 										</a>
@@ -752,6 +761,15 @@
 				/* tokens:ignore -- the list's own width, from the floor above: a state on one line. */
 				grid-template-columns: 22rem minmax(0, 1fr);
 				column-gap: var(--space-8);
+			}
+
+			/* PROTOTYPE (#3026): what the list's width becomes with fewer states. */
+			.split-grid[data-list='trimmed'] {
+				grid-template-columns: 20rem minmax(0, 1fr);
+			}
+
+			.split-grid[data-list='flags'] {
+				grid-template-columns: 19rem minmax(0, 1fr);
 			}
 
 			.split-grid:not([data-picked]) .pane,

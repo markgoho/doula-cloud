@@ -35,13 +35,19 @@
 	let isBarOpen = $state(true);
 
 	const scenario = $derived(scenarios.find((each) => each.key === scenarioKey) ?? scenarios[0]!);
-	const current = $derived(variants.find((each) => each.key === proto.header) ?? variants[0]!);
+	// Round 2: the arrows walk the section list; the header is a select.
+	const lists = [
+		{ key: 'states', name: 'L1 As built: a state on every line' },
+		{ key: 'trimmed', name: 'L2 Trimmed: a state on the five at-a-glance lines' },
+		{ key: 'flags', name: 'L3 Flags only: names, and a badge where someone must act' }
+	] as const;
+	const current = $derived(lists.find((each) => each.key === proto.list) ?? lists[0]);
 
 	const stay = (name: string) => `#/prototype-engagement-record?nav=${encodeURIComponent(name)}`;
 
 	function cycle(step: number) {
-		const index = variants.findIndex((each) => each.key === proto.header);
-		proto.header = variants[(index + step + variants.length) % variants.length]!.key;
+		const index = lists.findIndex((each) => each.key === proto.list);
+		proto.list = lists[(index + step + lists.length) % lists.length]!.key;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -116,10 +122,18 @@
 
 <div class="switcher">
 	<button type="button" onclick={() => cycle(-1)} aria-label="Previous variant">←</button>
-	<span class="label">{current.key}: {current.name}</span>
+	<span class="label">{current.name}</span>
 	<button type="button" onclick={() => cycle(1)} aria-label="Next variant">→</button>
 	<button type="button" onclick={() => (isBarOpen = !isBarOpen)}>{isBarOpen ? 'Fewer' : 'More'}</button>
 	{#if isBarOpen}
+	<label>
+		<span>Header</span>
+		<select bind:value={proto.header}>
+			{#each variants as option (option.key)}
+				<option value={option.key}>{option.key}: {option.name}</option>
+			{/each}
+		</select>
+	</label>
 	<label>
 		<span>Record</span>
 		<select bind:value={scenarioKey}>

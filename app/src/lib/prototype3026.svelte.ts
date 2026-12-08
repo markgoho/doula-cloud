@@ -4,6 +4,7 @@ export type HeaderVariant = 'A' | 'B' | 'C' | 'D';
 export const proto = $state<{
 	isActive: boolean;
 	header: HeaderVariant;
+	list: 'states' | 'trimmed' | 'flags';
 	hasPhone: boolean;
 	hasBack: boolean;
 	section: string | undefined;
@@ -11,8 +12,9 @@ export const proto = $state<{
 	startedOn: string | undefined;
 }>({
 	isActive: false,
-	header: 'A',
-	hasPhone: false,
+	header: 'D',
+	list: 'states',
+	hasPhone: true,
 	hasBack: false,
 	section: undefined,
 	onCallFrom: undefined,
