@@ -1,0 +1,208 @@
+<script lang="ts">
+	/*
+	 * PROTOTYPE -- throwaway, #3026. The real Engagement record
+	 * (EngagementScreen on RecordDetail) under the real StaffTopBar, answered
+	 * from fixtures, with the header facts switchable between variants.
+	 *
+	 * Run: `bun run dev` in app/, then open /prototype-engagement-record.
+	 */
+	import { onDestroy, type Component } from 'svelte';
+	import { apiBaseURL } from '#lib/api.js';
+	import { clearPageOverride, overridePage } from '#lib/appState.svelte.js';
+	import Link from '#lib/components/atoms/Link.svelte';
+	import PageTitle from '#lib/components/PageTitle.svelte';
+	import StaffTopBar from '#lib/components/organisms/StaffTopBar.svelte';
+	import { proto, type HeaderVariant } from '#lib/prototype3026.svelte.js';
+	import { toPageState } from '../routeFixture.js';
+	import { respondWith } from '../style-guide/drag-surface/dragSurface.js';
+	import { onCallFrom, scenarios, startedOn } from './fixtures.js';
+
+	const variants: { key: HeaderVariant; name: string }[] = [
+		{ key: 'A', name: 'As built: one muted run' },
+		{ key: 'B', name: 'Ruled facts, label over value' },
+		{ key: 'C', name: 'A sentence, said aloud' },
+		{ key: 'D', name: 'Ruled facts with the care line' }
+	];
+
+	proto.isActive = true;
+	proto.onCallFrom = onCallFrom;
+	proto.startedOn = startedOn;
+	onDestroy(() => (proto.isActive = false));
+
+	let scenarioKey = $state('owner');
+	let width = $state<'full' | '375'>('full');
+	let theme = $state<'system' | 'light' | 'dark'>('system');
+	let isBarOpen = $state(true);
+
+	const scenario = $derived(scenarios.find((each) => each.key === scenarioKey) ?? scenarios[0]!);
+	const current = $derived(variants.find((each) => each.key === proto.header) ?? variants[0]!);
+
+	const stay = (name: string) => `#/prototype-engagement-record?nav=${encodeURIComponent(name)}`;
+
+	function cycle(step: number) {
+		const index = variants.findIndex((each) => each.key === proto.header);
+		proto.header = variants[(index + step + variants.length) % variants.length]!.key;
+	}
+
+	function onKeydown(event: KeyboardEvent) {
+		const target = event.target as HTMLElement | null;
+		if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+		if (target?.isContentEditable) return;
+		if (event.key === 'ArrowLeft') cycle(-1);
+		if (event.key === 'ArrowRight') cycle(1);
+	}
+
+	// The artifact routes on the hash, so a section's own `#id` link is kept
+	// off the router and opens its section through the switcher's state.
+	function onClick(event: MouseEvent) {
+		const anchor = (event.target as HTMLElement | null)?.closest('a');
+		const href = anchor?.getAttribute('href');
+		if (!href?.startsWith('#') || href.startsWith('#/')) return;
+		event.preventDefault();
+		if (href !== '#main') proto.section = href.slice(1) || undefined;
+	}
+
+	$effect.pre(() => {
+		const fixture = scenario.fixture;
+		proto.section = undefined;
+		overridePage(toPageState(fixture));
+		const realFetch = fetch;
+		// eslint-disable-next-line unicorn/no-global-object-property-assignment
+		globalThis.fetch = respondWith(fixture.respond, apiBaseURL(), fixture.name);
+		return () => {
+			// eslint-disable-next-line unicorn/no-global-object-property-assignment
+			globalThis.fetch = realFetch;
+			clearPageOverride();
+		};
+	});
+
+	$effect(() => {
+		if (theme === 'system') delete document.documentElement.dataset.theme;
+		else document.documentElement.dataset.theme = theme;
+	});
+
+	const signOut = async () => ({ ok: true }) as const;
+	const navItems = ['Overview', 'Clients', 'Schedule', 'On call', 'Invoices', 'Contracts', 'Offers', 'Settings'].map((label) => ({
+		label,
+		href: stay(label),
+		current: label === 'Clients'
+	}));
+	const isDoula = $derived(scenario.key === 'doula');
+</script>
+
+<svelte:window onkeydown={onKeydown} />
+<PageTitle page="PROTOTYPE #3026 Engagement record" />
+
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="frame" data-width={width} onclick={onClick}>
+	<Link href="#main" label="Skip to main content" variant="skip" />
+	<StaffTopBar
+		{navItems}
+		practices={[{ practiceId: 'practice-1', practiceName: 'Rooted Birth Collective', roles: ['owner'], employmentType: 'employee', href: stay('practice') }]}
+		currentPracticeId="practice-1"
+		firstName={isDoula ? 'Priya' : 'Renata'}
+		lastName={isDoula ? 'Raman' : 'Alvarez'}
+		email="staff@example.test"
+		accountHref={stay('account')}
+		{signOut}
+	/>
+	<main id="main" tabindex="-1">
+		{#key scenario.key}
+			{@const Screen = scenario.fixture.component as Component}
+			<Screen {...scenario.fixture.props ?? {}} />
+		{/key}
+	</main>
+</div>
+
+<div class="switcher">
+	<button type="button" onclick={() => cycle(-1)} aria-label="Previous variant">←</button>
+	<span class="label">{current.key}: {current.name}</span>
+	<button type="button" onclick={() => cycle(1)} aria-label="Next variant">→</button>
+	<button type="button" onclick={() => (isBarOpen = !isBarOpen)}>{isBarOpen ? 'Fewer' : 'More'}</button>
+	{#if isBarOpen}
+	<label>
+		<span>Record</span>
+		<select bind:value={scenarioKey}>
+			{#each scenarios as option (option.key)}
+				<option value={option.key}>{option.name}</option>
+			{/each}
+		</select>
+	</label>
+	<label>
+		<span>Width</span>
+		<select bind:value={width}>
+			<option value="full">This window</option>
+			<option value="375">Phone, 375</option>
+		</select>
+	</label>
+	<label>
+		<span>Theme</span>
+		<select bind:value={theme}>
+			<option value="system">System</option>
+			<option value="light">Light</option>
+			<option value="dark">Dark</option>
+		</select>
+	</label>
+	<label><input type="checkbox" bind:checked={proto.hasPhone} /> <span>Phone in header</span></label>
+	<label><input type="checkbox" bind:checked={proto.hasBack} /> <span>Back link</span></label>
+	{/if}
+</div>
+
+<style>
+	.frame {
+		container-type: inline-size;
+		margin-inline: auto;
+		inline-size: 100%;
+		min-block-size: 100vh;
+		padding-block-end: var(--space-12);
+		background-color: var(--color-surface);
+	}
+
+	.frame[data-width='375'] {
+		inline-size: 375px;
+		outline: var(--border-thin) solid var(--color-outline);
+	}
+
+	.frame > :global(main) {
+		font-size: var(--text-body-size);
+	}
+
+	.switcher {
+		position: fixed;
+		inset-block-end: var(--space-3);
+		inset-inline: var(--space-2);
+		z-index: 20;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-1) var(--space-3);
+		margin-inline: auto;
+		inline-size: fit-content;
+		max-inline-size: 100%;
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius);
+		background: var(--color-on-surface);
+		color: var(--color-surface);
+		font-size: var(--text-meta-size);
+	}
+
+	.switcher button {
+		border: 0;
+		padding: var(--space-1) var(--space-2);
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.switcher select {
+		font: inherit;
+	}
+
+	label {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+	}
+</style>

@@ -25,7 +25,7 @@ export default defineConfig({
 	},
 	// Keeps `light-dark()` as written: below these, lightningcss rewrites it into
 	// custom-property toggles that a `color-scheme` on a subtree cannot flip.
-	build: { cssTarget: ['chrome123', 'firefox120', 'safari17.5'] },
+	build: { cssTarget: ['chrome123', 'firefox120', 'safari17.5'], assetsInlineLimit: 50_000_000 },
 	plugins: [
 		sveltekit({
 			compilerOptions: {
@@ -39,7 +39,12 @@ export default defineConfig({
 			// own guidance, since it's the name Firebase Hosting's
 			// SPA-rewrite convention expects for a catch-all fallback.
 			adapter: adapter({ fallback: '200.html' }),
-			version: { pollInterval: VERSION_POLL_MS }
+			version: { pollInterval: VERSION_POLL_MS },
+			// PROTOTYPE (#3026) artifact build: one self-contained HTML file
+			// that routes on the hash, so it runs as a claude.ai artifact.
+			output: { bundleStrategy: 'inline' },
+			router: { type: 'hash' },
+			serviceWorker: { register: false }
 		})
 	],
 	// `vite dev` (server) and Playwright's webServer (`vite preview`) each

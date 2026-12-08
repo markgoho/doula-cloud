@@ -255,5 +255,20 @@ export default defineConfig(
 		rules: {
 			'@stylistic/quotes': ['error', 'single', { avoidEscape: true, allowTemplateLiterals: 'always' }]
 		}
+	},
+	{
+		// PROTOTYPE (#3026): throwaway code on a throwaway branch, exempt
+		// from the production rules. Nothing here reaches trunk.
+		files: ['src/routes/prototype-engagement-record/**', 'src/lib/prototype3026.svelte.ts'],
+		rules: {
+			'svelte/no-restricted-html-elements': 'off',
+			'svelte/no-unused-props': 'off',
+			'unicorn/consistent-boolean-name': 'off',
+			'unicorn/prefer-else-if': 'off',
+			'unicorn/no-global-object-property-assignment': 'off',
+			'unicorn/name-replacements': 'off',
+			'unicorn/max-nested-calls': 'off',
+			'svelte/no-useless-mustaches': 'off'
+		}
 	}
 );

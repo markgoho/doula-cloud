@@ -77,6 +77,11 @@
 	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, weeksAlong, formatInstantWithClock, formatScheduledVisit, scheduledVisitParts, toDatetimeLocalValue } from '#lib/dates.js';
 	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
+	// PROTOTYPE (#3026)
+	import { proto } from '#lib/prototype3026.svelte.js';
+	import FactsGrid from '../../../../prototype-engagement-record/FactsGrid.svelte';
+	import FactsSentence from '../../../../prototype-engagement-record/FactsSentence.svelte';
+	import CareLine from '../../../../prototype-engagement-record/CareLine.svelte';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
 	import {
@@ -1145,6 +1150,11 @@
 
 	// A section is opened by its hash, through the router, so Back walks the sections.
 	function openSection(id: string | undefined) {
+		// PROTOTYPE (#3026): the artifact routes on the hash, so the switcher holds the section.
+		if (proto.isActive) {
+			proto.section = id;
+			return Promise.resolve();
+		}
 		return goto(id ? `#${id}` : page.url.pathname + page.url.search, { reset: false });
 	}
 
@@ -2235,7 +2245,7 @@ if (contractBilling) {
 
 	// The section the address names, read from the URL so it is open on first paint (#3022).
 	const sectionIds = $derived(orderedHeadings.map((heading) => sectionId(heading)));
-	const pickedSection = $derived(sectionOfHash(page.url.hash, sectionIds));
+	const pickedSection = $derived(sectionOfHash(proto.isActive ? (proto.section ?? '') : page.url.hash, sectionIds));
 	// Nothing is chosen when the form opens (#1916, ADR-0055): which Doula
 	// cannot be reached is a fact about someone else, and every Owner and
 	// Admin is told of the gap, so a report sent without reading the
@@ -3215,18 +3225,26 @@ if (contractBilling) {
 	{#if !isClientErased}
 		<ul class="moves">
 			<li><Link href="#messages" label="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} /></li>
+			{#if proto.hasPhone && clientRecord?.phone}
+				<li><Link href={`tel:${clientRecord.phone}`} label={formatPhoneNumber(clientRecord.phone)} ariaLabel={`Call ${detail!.clientDisplayName}, ${formatPhoneNumber(clientRecord.phone)}`} variant="outline" /></li>
+			{/if}
 		</ul>
 	{/if}
 {/snippet}
 
 {#snippet statusLine()}
-	<EngagementStatusLine
-		carePhase={engagementStatusText(displayStatus)}
-		dueDay={displayDueDate && birthOutcome.birthOutcome === undefined ? displayDueDate : undefined}
-		weeks={displayDueDate && birthOutcome.birthOutcome === undefined ? weeksAlong(displayDueDate, timeZone) : undefined}
-		doulaLabel={doulaSummaryItem(attachedDoulas, displayStatus)?.label}
-		doulas={doulaSummaryItem(attachedDoulas, displayStatus)?.value}
-	/>
+	{@const dueDay = displayDueDate && birthOutcome.birthOutcome === undefined ? displayDueDate : undefined}
+	{@const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined}
+	{@const doulaItem = doulaSummaryItem(attachedDoulas, displayStatus)}
+	{#if proto.header === 'B'}
+		<FactsGrid carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulaLabel={doulaItem?.label} doulas={doulaItem?.value} />
+	{:else if proto.header === 'C'}
+		<FactsSentence carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulas={attachedDoulas.map((doula) => doula.name)} isCompleted={displayStatus === 'completed'} />
+	{:else if proto.header === 'D'}
+		<CareLine carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulaLabel={doulaItem?.label} doulas={doulaItem?.value} onCallFrom={proto.onCallFrom} {timeZone} />
+	{:else}
+		<EngagementStatusLine carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulaLabel={doulaItem?.label} doulas={doulaItem?.value} />
+	{/if}
 {/snippet}
 
 {#snippet loadFailure(what: string, retry: () => void)}
@@ -4408,6 +4426,8 @@ if (contractBilling) {
      "Work with Pat started." at the end of a new Client's flow. -->
 <RecordDetail
 	title={detail.clientDisplayName}
+	backHref={proto.hasBack ? '#/prototype-engagement-record?nav=Clients' : undefined}
+	backLabel="Clients"
 	{outcome}
 	{statusLine}
 	{actions}

@@ -250,7 +250,8 @@ const fixtures = new Map(
  * with the app.
  */
 const UNSWEPT_ON = '#595';
-const UNSWEPT: readonly string[] = [];
+// PROTOTYPE (#3026): the throwaway route, on a branch that never merges.
+const UNSWEPT: readonly string[] = ['prototype-engagement-record'];
 
 /*
  * Known-broken today, named rather than suppressed -- the same shape and
