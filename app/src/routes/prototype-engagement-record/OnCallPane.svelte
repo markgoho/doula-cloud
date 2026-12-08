@@ -44,6 +44,17 @@
 	const todayShare = $derived(window && today >= window.start && today <= window.end ? dayShare(today) + (100 * DAY_MS) / spanMs / 2 : undefined);
 </script>
 
+{#snippet who(row: Row)}
+	<span class="name">{row.label}</span>
+	<span class="days">
+		{#if row.from && row.to}
+			On call <time datetime={row.from}>{sayDay(row.from)}</time> to <time datetime={row.to}>{sayDay(row.to)}</time>
+		{:else}
+			{row.value}
+		{/if}
+	</span>
+{/snippet}
+
 {#if tonight}
 	<div class="tonight column" data-nobody={tonight.isNobody ? '' : undefined}>
 		<p>
@@ -60,14 +71,7 @@
 	<ul class="cells column">
 		{#each rows as row (row.staffId)}
 			<li>
-				<span class="name">{row.label}</span>
-				<span class="days">
-					{#if row.from && row.to}
-						On call <time datetime={row.from}>{sayDay(row.from)}</time> to <time datetime={row.to}>{sayDay(row.to)}</time>
-					{:else}
-						{row.value}
-					{/if}
-				</span>
+				{@render who(row)}
 				{#if row.changes}
 					<span class="change"><Button label="Change" variant="link" expanded={row.isDetailShown} onClick={() => onChange(row.staffId)} /></span>
 				{/if}
@@ -88,14 +92,7 @@
 			{#each rows as row (row.staffId)}
 				<li>
 					<div class="who">
-						<span class="name">{row.label}</span>
-						<span class="days">
-							{#if row.from && row.to}
-								On call <time datetime={row.from}>{sayDay(row.from)}</time> to <time datetime={row.to}>{sayDay(row.to)}</time>
-							{:else}
-								{row.value}
-							{/if}
-						</span>
+						{@render who(row)}
 					</div>
 					<div class="lane" aria-hidden="true">
 						{#if row.from && row.to}
