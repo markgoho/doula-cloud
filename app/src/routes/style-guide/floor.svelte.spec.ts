@@ -292,8 +292,8 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 		'wrap their words and the cells wrap onto further rows. Permanent.'
 	),
 	'templates/RecordDetail.svelte#1': (
-		"60rem is a decided floor (#3022), the sum of the section list's 22rem (a line's state stays on " +
-		'its row), the gap, and a pane of about 34rem, so a 1024px window draws the list beside the ' +
+		"50rem is a decided floor (#3022, #3042), the sum of the section list's 13rem (an icon, a name and a mark stay on " +
+		'one row), the gap, and a pane of about 34rem, so an 800px window draws the list beside the ' +
 		'pane. The query swaps which of two displayed trees is drawn, the list alone or the list beside ' +
 		'the pane, which no intrinsic mechanism does. Nothing breaks just below it: the pane is a ' +
 		'flexible track, so the record does not overflow, wrap or lose a cap 48px under the floor, and ' +

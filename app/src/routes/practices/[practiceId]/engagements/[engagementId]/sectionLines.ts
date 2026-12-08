@@ -4,16 +4,16 @@
  * reads, handed in with its dates already worded, and nothing here reads a
  * clock or the network.
  *
- * A line is `loading` while the read behind it is in flight (a placeholder bar
- * of sample words holds its place), `failed` when the read was refused or lost
- * ("Could not be read", with no tone: a state not read is never guessed), or
- * ready. `warning` is a state that needs someone to act, `error` one that is late.
+ * A line is `loading` while the read behind it is in flight (it draws nothing),
+ * `failed` when the read was refused or lost (the red mark, named "could not be
+ * read": a state not read is never shown as a calm line), or ready. `warning`
+ * is a state that needs someone to act, `error` one that is late or unread.
  */
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import { formatAmount } from '#lib/invoice.js';
 import type { SectionHeading } from './sectionOrder.js';
 
-export type LineState = { words: string; label?: string; tone?: 'warning' | 'error' } | { pending: string };
+export type LineState = { words: string; label?: string; tone?: 'warning' | 'error' } | { pending: true };
 
 export type ReadStatus = 'loading' | 'failed' | 'ready';
 
@@ -34,30 +34,12 @@ export const SECTION_ICONS: Record<SectionHeading, IconName> = {
 	Details: 'identification-card'
 };
 
-/**
-The sample words a placeholder bar holds while a line's read is in flight.
-*/
-export const PENDING_WORDS: Record<SectionHeading, string> = {
-	'On call': 'Priya Raman tonight',
-	'Birth outcome': 'Live birth, Nov 30',
-	'Birth Plan': '4 of 6 answered',
-	Visits: 'Next Fri Dec 11',
-	Messages: 'Since Wednesday',
-	'Care Plan': '2 of 3 answered',
-	Contract: 'Sent Oct 5, not signed',
-	Invoices: '$750.00 owed',
-	Offers: '1 open, sent Nov 10',
-	'Doula fees': '1 of 2 paid',
-	Activity: '10 minutes ago',
-	Details: '(585) 555-0142'
-};
+const failed = (): LineState => ({ words: FAILED_WORDS, label: 'could not be read', tone: 'error' });
+const pending = (): LineState => ({ pending: true });
 
-const failed = (): LineState => ({ words: FAILED_WORDS });
-const pending = (heading: SectionHeading): LineState => ({ pending: PENDING_WORDS[heading] });
-
-function unready(heading: SectionHeading, read: ReadStatus): LineState | undefined {
+function unready(read: ReadStatus): LineState | undefined {
 	if (read === 'failed') return failed();
-	if (read === 'loading') return pending(heading);
+	if (read === 'loading') return pending();
 	return undefined;
 }
 
@@ -112,7 +94,7 @@ export function planWords(progress: string): string {
 }
 
 export function planLine(heading: 'Birth Plan' | 'Care Plan', input: PlanInput): LineState {
-	const waiting = unready(heading, input.read);
+	const waiting = unready(input.read);
 	if (waiting) return waiting;
 	if (input.progress === undefined) {
 		if (input.notNeeded === 'postpartum') return { words: 'Not for postpartum care' };
@@ -134,7 +116,7 @@ export interface VisitsInput {
 
 export function visitsLine(input: VisitsInput): LineState {
 	if (input.read === 'loading' && !input.hasVisits) return { words: 'None yet' };
-	const waiting = unready('Visits', input.read);
+	const waiting = unready(input.read);
 	if (waiting) return waiting;
 	if (input.next) return { words: `Next ${input.next.day}`, label: `Next ${input.next.day}, ${input.next.clock}` };
 	if (input.last) return { words: `Last ${input.last}` };
@@ -150,7 +132,7 @@ export interface MessagesInput {
 
 export function messagesLine(input: MessagesInput): LineState {
 	if (input.read === 'loading' && !input.hasMessages) return { words: 'None yet' };
-	const waiting = unready('Messages', input.read);
+	const waiting = unready(input.read);
 	if (waiting) return waiting;
 	if (input.count === 0) return { words: 'None yet' };
 	if (input.unansweredSince) {
@@ -170,7 +152,7 @@ export interface ContractInput {
 
 export function contractLine(input: ContractInput): LineState {
 	if (input.read === 'loading' && !input.hasContract) return { words: 'None yet' };
-	const waiting = unready('Contract', input.read);
+	const waiting = unready(input.read);
 	if (waiting) return waiting;
 	if (!input.status) return { words: 'None yet' };
 	if (input.hasOpenVoidRequest && input.status === 'signed') return { words: 'Void requested', tone: 'warning' };
@@ -210,10 +192,10 @@ export interface InvoicesInput {
 }
 
 export function invoicesLine(input: InvoicesInput): LineState {
-	if (!input.isContractRead) return pending('Invoices');
+	if (!input.isContractRead) return pending();
 	if (!input.isContractSigned) return { words: 'After the Contract is signed' };
 	if (input.read === 'loading' && !input.hasInvoices) return { words: 'Nothing owed' };
-	const waiting = unready('Invoices', input.read);
+	const waiting = unready(input.read);
 	if (waiting) return waiting;
 	const { owed, open } = input;
 	if (owed) {
@@ -245,7 +227,7 @@ export interface OffersInput {
 }
 
 export function offersLine(input: OffersInput): LineState {
-	const waiting = unready('Offers', input.read);
+	const waiting = unready(input.read);
 	if (waiting) return waiting;
 	if (input.openCount === 0) return { words: 'None open' };
 	return { words: `${input.openCount} open${input.latestSent ? `, sent ${input.latestSent}` : ''}` };
@@ -258,7 +240,7 @@ export interface DoulaFeesInput {
 }
 
 export function doulaFeesLine(input: DoulaFeesInput): LineState {
-	const waiting = unready('Doula fees', input.read);
+	const waiting = unready(input.read);
 	if (waiting) return waiting;
 	if (input.paid === 0) return { words: 'Nothing paid yet' };
 	if (input.paid === input.total) return { words: 'All paid' };
@@ -271,7 +253,7 @@ export interface ActivityInput {
 }
 
 export function activityLine(input: ActivityInput): LineState {
-	const waiting = unready('Activity', input.read);
+	const waiting = unready(input.read);
 	if (waiting) return waiting;
 	return { words: input.newest ?? 'Nothing yet' };
 }
@@ -286,7 +268,7 @@ export interface DetailsInput {
 }
 
 export function detailsLine(input: DetailsInput): LineState {
-	const waiting = unready('Details', input.read);
+	const waiting = unready(input.read);
 	if (waiting) return waiting;
 	if (input.isErased) return { words: 'Client erased' };
 	return { words: input.phone ?? 'No phone given' };

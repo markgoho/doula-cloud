@@ -15,7 +15,6 @@
 	 */
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
-	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
@@ -27,12 +26,17 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 
 	/**
-	 * A line's state in a few words: the words, with `tone` when the line needs
-	 * someone to act (`warning`) or is late (`error`), or the sample words of a
-	 * placeholder bar while the read is in flight. `label` is what the line's
-	 * name says when the words shown are shorter than the state they stand for.
+	 * A line's state: the words, with `tone` when the line needs someone to act
+	 * (`warning`) or is late or unread (`error`), or `pending` while the read is
+	 * in flight. Only a toned state is drawn, as a mark with no words; the words
+	 * (or `label`, when it says more) name the line for a screen reader.
 	 */
-	type SectionState = { words: string; label?: string; tone?: 'warning' | 'error' } | { pending: string };
+	type SectionState = { words: string; label?: string; tone?: 'warning' | 'error' } | { pending: true };
+	type FlaggedState = { words: string; label?: string; tone: 'warning' | 'error' };
+
+	function flagOf(state: SectionState | undefined): FlaggedState | undefined {
+		return state && 'tone' in state && state.tone ? (state as FlaggedState) : undefined;
+	}
 
 	interface Section {
 		heading: string;
@@ -157,7 +161,7 @@
 		read?: PageReadState;
 		/**
 		 * The sections as a named list beside the picked section's pane, from a
-		 * 60rem container, and as the list alone, with a Back link on the
+		 * 50rem container, and as the list alone, with a Back link on the
 		 * section, below it.
 		 */
 		sectionList?: SectionList;
@@ -444,14 +448,10 @@
 			<span class="value-placeholder"><span data-words="Priya Raman, Bethany Kroll"></span></span>
 		{/snippet}
 
-		{#snippet lineState(state: SectionState)}
-			{#if 'pending' in state}
-				<span class="value-placeholder" aria-hidden="true"><span data-words={state.pending}></span></span>
-			{:else if state.tone}
-				<Badge label={state.words} variant={state.tone} />
-			{:else}
-				<span class="line-state">{state.words}</span>
-			{/if}
+		{#snippet lineMark(tone: 'warning' | 'error')}
+			<span class="line-mark" data-tone={tone} aria-hidden="true">
+				<Icon name={tone === 'error' ? 'warning-circle' : 'warning'} size={20} />
+			</span>
 		{/snippet}
 
 		{#snippet recordSplit(state: PageReadState)}
@@ -468,25 +468,26 @@
 								{#each Array.from({ length: sectionList?.pendingLines ?? 0 }).keys() as index (index)}
 									<li>
 										<span class="line" aria-hidden="true">
-											<span class="value-placeholder"><span data-words="Birth Plan    4 of 6 answered"></span></span>
+											<span class="value-placeholder"><span data-words="Birth Plan"></span></span>
 										</span>
 									</li>
 								{/each}
 							{:else}
 								{#each sections as section (section.heading)}
 									{@const id = anchorId(section.heading)}
+									{@const flag = flagOf(section.state)}
 									<li>
-										<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a line is one target holding an icon, a name and a state, which the Link atom's single label cannot draw -->
+										<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a line is one target holding an icon, a name and a mark, which the Link atom's single label cannot draw -->
 										<a
 											class="line"
 											href="#{id}"
 											aria-current={currentLine(id)}
-											aria-label={section.state && 'words' in section.state ? `${section.heading}, ${section.state.label ?? section.state.words}` : undefined}
+											aria-label={flag ? `${section.heading}, ${flag.label ?? flag.words}` : undefined}
 										>
 											{#if section.icon}<Icon name={section.icon} size={20} weight="light" />{/if}
 											<span class="line-name">{section.heading}</span>
-											{#if section.state}
-												{@render lineState(section.state)}
+											{#if flag}
+												{@render lineMark(flag.tone)}
 											{/if}
 										</a>
 									</li>
@@ -746,13 +747,17 @@
 			color: var(--color-primary);
 		}
 
-		.line-state {
-			color: var(--color-on-surface-muted);
-			text-align: end;
+		.line-mark {
+			display: inline-flex;
+			margin-inline-start: auto;
 		}
 
-		.line > :global(span:last-child:not(.line-name)) {
-			margin-inline-start: auto;
+		.line-mark[data-tone='warning'] > :global(svg) {
+			color: var(--color-warning);
+		}
+
+		.line-mark[data-tone='error'] > :global(svg) {
+			color: var(--color-error);
 		}
 
 		.pane-heading {
@@ -774,17 +779,18 @@
 		}
 
 		/*
-		 * 60rem is the floor of two columns, not a device: the list's 22rem (a
-		 * state on one line), the gap (2.5rem at this width), and 34rem for the
-		 * pane (the reading measure its prose, threads and forms are built to).
+		 * 50rem is the floor of two columns, not a device: the list's 13rem (an
+		 * icon, the longest section name and a mark on one line), the gap (3rem
+		 * at its widest), and 34rem for the pane (the reading measure its prose,
+		 * threads and forms are built to), which sum to exactly 50rem (#3042).
 		 * A container query, never the viewport (ADR-0024). The list's lines are
 		 * the system's row height where they sit beside the pane, and the
 		 * hit-target floor where the list is the page.
 		 */
-		@container record-split (min-width: 60rem) {
+		@container record-split (min-width: 50rem) {
 			.split-grid {
-				/* tokens:ignore -- the list's own width, from the floor above: a state on one line. */
-				grid-template-columns: 22rem minmax(0, 1fr);
+				/* tokens:ignore -- the list's own width, from the floor above: a name and a mark on one line. */
+				grid-template-columns: 13rem minmax(0, 1fr);
 				column-gap: var(--space-8);
 			}
 
