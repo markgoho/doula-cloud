@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { takeOutcome } from '#lib/outcome.js';
-	import { ListBack } from '#lib/listOrigin.svelte.js';
+	import { trackRecordOrigin } from '#lib/listOrigin.svelte.js';
 	import { Streamed } from '#lib/streamedRead.svelte.js';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -20,9 +20,8 @@
 	// navigation runs, which ends before the read lands.
 	const outcome = takeOutcome(page.url);
 
-	// #2864: the list the page was opened from, read while the navigation
-	// runs, so the loading frame and the page name the same one.
-	const back = new ListBack(
+	// #2864: the list the page was opened from, for the top bar to mark.
+	trackRecordOrigin(
 		() => ({
 			schedule: resolve('/practices/[practiceId]/schedule', { practiceId: page.params.practiceId! }),
 			invoices: resolve('/practices/[practiceId]/invoices', { practiceId: page.params.practiceId! }),
@@ -55,13 +54,10 @@
 {:else if engagement.failure}
 	<FailedRead kind={engagement.failure} />
 {:else if engagement.value}
-	<EngagementScreen data={{ ...data, ...engagement.value }} {outcome} {back} />
+	<EngagementScreen data={{ ...data, ...engagement.value }} {outcome} />
 {:else}
 	<RecordDetail
 		title=""
-		backHref={back.href(resolve('/practices/[practiceId]/clients', { practiceId: page.params.practiceId! }))}
-		backLabel={back.label('Clients')}
-		onBack={back.go}
 		isStatusLinePending
 		loadingActions={moves}
 		sections={[]}

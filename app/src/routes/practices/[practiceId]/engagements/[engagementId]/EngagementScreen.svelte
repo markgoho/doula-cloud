@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
-	import type { ListBack } from '#lib/listOrigin.svelte.js';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadClientDetail, type ClientDetail } from '#lib/clientDetail.js';
@@ -75,7 +74,7 @@
 	import { unansweredSince } from '#lib/threadSummary.js';
 	import { formatGapTimes } from '#lib/coverageGap.js';
 	import CoverageGapWhen from '#lib/components/molecules/CoverageGapWhen.svelte';
-	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, weeksAlong, formatInstantWithClock, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
+	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, weeksAlong, formatInstantWithClock, formatScheduledVisit, scheduledVisitParts, toDatetimeLocalValue } from '#lib/dates.js';
 	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
@@ -136,7 +135,7 @@
 		editableValues,
 		type Contract
 	} from '#lib/contract.js';
-	import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
+	import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import {
@@ -227,9 +226,8 @@
 	// the navigation runs, and that ends before this screen mounts.
 	let {
 		data,
-		outcome,
-		back
-	}: { data: Omit<PageData, 'read'> & EngagementSummary; outcome?: string; back?: ListBack } = $props();
+		outcome
+	}: { data: Omit<PageData, 'read'> & EngagementSummary; outcome?: string } = $props();
 	const detail = $derived(data);
 
 	// The Contract's PDF download opens to an Owner, an Admin, and an
@@ -252,12 +250,6 @@
 	// #2240: an Invoices list row links here with `#invoice-<id>`.
 	const landOnInvoiceId = $derived(/^#invoice-(.+)$/.exec(page.url.hash)?.[1]);
 	const isLandingOnContract = $derived(/^#(contract|void-request)-/.test(page.url.hash));
-
-	// #1998: the drawing's "← Clients" back link, to the Practice's
-	// Clients list, where every Engagement is reached from.
-	const clientsHref = $derived(
-		listEntryHref(resolve('/practices/[practiceId]/clients', { practiceId: page.params.practiceId! }), data.session)
-	);
 
 	// #280: the Birth Plan's own address -- a reading and taking-away
 	// surface, distinct from this page's own editing form below.
@@ -2134,7 +2126,7 @@ if (contractBilling) {
 		error ? 'failed' : (isSettled ? 'ready' : 'loading');
 	const formatDay = (day: string) => formatCalendarDayThisYear(day, timeZone);
 	const formatInstantDay = (instant: string) => formatDay(dayIn(new Date(instant), timeZone));
-	const formatLastVisit = (instant: string) => formatCalendarWeekdayDay(dayIn(new Date(instant), timeZone), timeZone);
+	const formatVisitDay = (instant: string) => formatCalendarWeekdayDay(dayIn(new Date(instant), timeZone), timeZone);
 
 	function planReadStatus(planType: PlanType, hasInstance: boolean): ReadStatus {
 		if (planLoaded[planType]) return !hasInstance && planLoadFailed[planType] ? 'failed' : 'ready';
@@ -2181,8 +2173,10 @@ if (contractBilling) {
 			Visits: visitsLine({
 				read: readOf(visitsLoad.error, visitsLoad.hasSettled),
 				hasVisits: detail.hasVisits || visits.items.length > 0,
-				next: nextVisit?.scheduledAt ? formatScheduledVisit(nextVisit.scheduledAt, timeZone) : undefined,
-				last: lastVisit?.scheduledAt ? formatLastVisit(lastVisit.scheduledAt) : undefined
+				next: nextVisit?.scheduledAt
+					? { day: formatVisitDay(nextVisit.scheduledAt), clock: scheduledVisitParts(nextVisit.scheduledAt, timeZone).clock }
+					: undefined,
+				last: lastVisit?.scheduledAt ? formatVisitDay(lastVisit.scheduledAt) : undefined
 			}),
 			Messages: messagesLine({
 				read: readOf(messagesLoad.error, messagesLoad.hasSettled),
@@ -4415,9 +4409,6 @@ if (contractBilling) {
 <RecordDetail
 	title={detail.clientDisplayName}
 	{outcome}
-	backHref={back?.href(clientsHref) ?? clientsHref}
-	backLabel={back?.label('Clients') ?? 'Clients'}
-	onBack={back?.go}
 	{statusLine}
 	{actions}
 	sections={orderedSections}

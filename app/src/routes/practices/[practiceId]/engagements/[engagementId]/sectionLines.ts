@@ -41,11 +41,11 @@ export const PENDING_WORDS: Record<SectionHeading, string> = {
 	'On call': 'Priya Raman tonight',
 	'Birth outcome': 'Live birth, Nov 30',
 	'Birth Plan': '4 of 6 answered',
-	Visits: 'Next Fri Dec 11, 11:00am',
+	Visits: 'Next Fri Dec 11',
 	Messages: 'Since Wednesday',
 	'Care Plan': '2 of 3 answered',
 	Contract: 'Sent Oct 5, not signed',
-	Invoices: '$750.00 owed, due Dec 21',
+	Invoices: '$750.00 owed',
 	Offers: '1 open, sent Nov 10',
 	'Doula fees': '1 of 2 paid',
 	Activity: '10 minutes ago',
@@ -128,7 +128,7 @@ export interface VisitsInput {
 	The Engagement read says there is a Visit, so a read in flight has something to say.
 	*/
 	hasVisits: boolean;
-	next?: string;
+	next?: { day: string; clock: string };
 	last?: string;
 }
 
@@ -136,7 +136,7 @@ export function visitsLine(input: VisitsInput): LineState {
 	if (input.read === 'loading' && !input.hasVisits) return { words: 'None yet' };
 	const waiting = unready('Visits', input.read);
 	if (waiting) return waiting;
-	if (input.next) return { words: `Next ${input.next}` };
+	if (input.next) return { words: `Next ${input.next.day}`, label: `Next ${input.next.day}, ${input.next.clock}` };
 	if (input.last) return { words: `Last ${input.last}` };
 	return { words: input.hasVisits ? 'None scheduled' : 'None yet' };
 }
@@ -219,20 +219,23 @@ export function invoicesLine(input: InvoicesInput): LineState {
 	if (owed) {
 		if (owed.overdueCents > 0) {
 			const since = owed.oldestOverdueOn ? ` since ${input.formatDay(owed.oldestOverdueOn)}` : '';
-			return { words: `${formatAmount(owed.overdueCents)} overdue${since}`, tone: 'error' };
+			const overdue = `${formatAmount(owed.overdueCents)} overdue`;
+			return { words: overdue, label: `${overdue}${since}`, tone: 'error' };
 		}
 		if (owed.owedCents > 0) {
 			const due = owed.nextDueOn ? `, due ${input.formatDay(owed.nextDueOn)}` : '';
-			return { words: `${formatAmount(owed.owedCents)} owed${due}` };
+			const amount = `${formatAmount(owed.owedCents)} owed`;
+			return { words: amount, label: `${amount}${due}` };
 		}
 		return { words: 'Nothing owed' };
 	}
 	if (!open || open.openCount === 0) return { words: 'Nothing owed' };
 	const due = open.nextDueOn ? `, due ${input.formatDay(open.nextDueOn)}` : '';
 	if (open.overdueCount > 0) {
-		return { words: `${open.openCount} open, ${open.overdueCount} overdue${due}`, tone: 'error' };
+		const counts = `${open.openCount} open, ${open.overdueCount} overdue`;
+		return { words: counts, label: `${counts}${due}`, tone: 'error' };
 	}
-	return { words: `${open.openCount} open${due}` };
+	return { words: `${open.openCount} open`, label: `${open.openCount} open${due}` };
 }
 
 export interface OffersInput {

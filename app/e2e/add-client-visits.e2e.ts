@@ -70,8 +70,7 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	// Schedule, Contracts and Invoices have no row for it. Her record
 	// links to it, one click past her name on the Clients list.
 	const engagementUrl = page.url();
-	// #1998: the Engagement page's own "Clients" back link.
-	await page.getByRole('main').getByRole('link', { name: 'Clients', exact: true }).click();
+	await page.getByRole('navigation', { name: 'Practice' }).getByRole('link', { name: 'Clients', exact: true }).click();
 	await page.getByRole('link', { name: /^Pat/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients/[^/?]+$`));
 	await page.getByRole('link', { name: 'Birth', exact: true }).click();

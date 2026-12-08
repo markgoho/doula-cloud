@@ -372,23 +372,13 @@ describe('Staff Engagement detail summary', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Message the Client' })).toBeVisible();
 	});
 
-	it('draws the "← Clients" back link and the header actions above the summary', async () => {
+	it('draws the header actions above the summary and no back link above the name (#3022)', async () => {
 		await setup(fixtureDetail);
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Clients', exact: true }))
-			.toHaveAttribute('href', '/practices/practice-1/clients');
-		await expect
 			.element(testPage.getByRole('link', { name: 'Message the Client' }))
 			.toHaveAttribute('href', '#messages');
-	});
-
-	it('sends a Doula who is neither Owner nor Admin back to her own Clients', async () => {
-		await render(Page, { data: { ...fixtureDetail, session: sessionFor(['doula']) } });
-
-		await expect
-			.element(testPage.getByRole('link', { name: 'Clients', exact: true }))
-			.toHaveAttribute('href', '/practices/practice-1/clients?mine=true');
+		expect(testPage.getByRole('link', { name: 'Clients', exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('shows the due date under its own label in the header, and Created in Details (#538)', async () => {

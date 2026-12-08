@@ -122,10 +122,7 @@ const schedule = row('Schedule', Schedule, schedulePage, (read) => ({
 	data: { read, session }
 }));
 
-const templateLoading = [
-	{ screen: credits, known: 'Credits' },
-	{ screen: engagement, known: 'Clients' }
-];
+const templateLoading = [{ screen: credits, known: 'Credits' }];
 
 const screenLoading = [onCall, invoices, contracts, schedule];
 
@@ -139,6 +136,14 @@ describe.each(templateLoading)('$screen.name', ({ screen, known }) => {
 
 		await expect.element(testPage.getByRole('status')).toBeVisible();
 		await expect.element(testPage.getByText(known, { exact: true }).first()).toBeVisible();
+	});
+});
+
+describe('the Engagement', () => {
+	it('draws its loading status while the read runs', async () => {
+		await engagement.mount(running());
+
+		await expect.element(testPage.getByRole('status')).toBeVisible();
 	});
 });
 

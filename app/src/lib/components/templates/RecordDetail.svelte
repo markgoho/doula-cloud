@@ -306,7 +306,7 @@
 					{#if outcome}
 						<div class="notice"><Notice variant="status" message={outcome} isFocusedOnAppear /></div>
 					{/if}
-					<cluster-l space="var(--space-group)" align="baseline">
+					<cluster-l space="var(--space-group)" align="center">
 						<Heading level={1} variant="page" text={title} />
 						{#if actions}
 							<cluster-l space="var(--space-2)" align="center">{@render actions()}</cluster-l>
@@ -335,7 +335,7 @@
 					<div class="back back-placeholder" aria-hidden="true"></div>
 				{/if}
 				{#if loadingActions}
-					<cluster-l space="var(--space-group)" align="baseline">
+					<cluster-l space="var(--space-group)" align="center">
 						{#if title}
 							<Heading level={1} variant="page" text={title} />
 						{:else}
@@ -681,7 +681,7 @@
 			align-items: center;
 			column-gap: var(--space-2);
 			min-block-size: var(--hit-target-min);
-			padding-block: var(--space-1);
+			padding-block: var(--space-2);
 			padding-inline: var(--space-2);
 			border-block-end: var(--border-thin) solid var(--color-outline-variant);
 			border-inline-start: var(--border-active) solid transparent;
@@ -759,12 +759,15 @@
 				display: block;
 			}
 
-			.split-back {
-				display: none;
+			.split-grid nav {
+				position: sticky;
+				inset-block-start: var(--space-4);
+				max-block-size: calc(100dvb - 2 * var(--space-4));
+				overflow-y: auto;
 			}
 
-			.line {
-				min-block-size: var(--row-height);
+			.split-back {
+				display: none;
 			}
 		}
 

@@ -101,12 +101,12 @@ describe('planLine', () => {
 
 describe('visitsLine', () => {
 	it.each([
-		['the next Visit', { read: 'ready', hasVisits: true, next: 'Fri Dec 11, 11:00am', last: 'Mon Nov 23' }, { words: 'Next Fri Dec 11, 11:00am' }],
+		['the next Visit', { read: 'ready', hasVisits: true, next: { day: 'Fri Dec 11', clock: '11:00am' }, last: 'Mon Nov 23' }, { words: 'Next Fri Dec 11', label: 'Next Fri Dec 11, 11:00am' }],
 		['the last Visit when none is next', { read: 'ready', hasVisits: true, last: 'Mon Nov 23' }, { words: 'Last Mon Nov 23' }],
 		['Visits with none scheduled', { read: 'ready', hasVisits: true }, { words: 'None scheduled' }],
 		['no Visits', { read: 'ready', hasVisits: false }, { words: 'None yet' }],
 		['no Visits, known before the read lands', { read: 'loading', hasVisits: false }, { words: 'None yet' }],
-		['Visits still being read', { read: 'loading', hasVisits: true }, { pending: 'Next Fri Dec 11, 11:00am' }],
+		['Visits still being read', { read: 'loading', hasVisits: true }, { pending: 'Next Fri Dec 11' }],
 		['a read that failed', { read: 'failed', hasVisits: true }, failed]
 	] as const)('says %s', (_name, input, state) => {
 		expect(visitsLine(input)).toEqual(state);
@@ -154,19 +154,19 @@ describe('invoicesLine', () => {
 	const base: InvoicesInput = { read: 'ready', hasInvoices: true, isContractSigned: true, isContractRead: true, formatDay };
 
 	it.each([
-		['overdue, in red', { ...base, owed: { overdueCents: 40_000, owedCents: 40_000, oldestOverdueOn: '2026-11-01' } }, { words: '$400.00 overdue since on 2026-11-01', tone: 'error' }],
-		['overdue with no day', { ...base, owed: { overdueCents: 40_000, owedCents: 40_000 } }, { words: '$400.00 overdue', tone: 'error' }],
-		['owed and due, neutral', { ...base, owed: { overdueCents: 0, owedCents: 75_000, nextDueOn: '2026-12-21' } }, { words: '$750.00 owed, due on 2026-12-21' }],
-		['owed with no due day', { ...base, owed: { overdueCents: 0, owedCents: 75_000 } }, { words: '$750.00 owed' }],
+		['overdue, in red', { ...base, owed: { overdueCents: 40_000, owedCents: 40_000, oldestOverdueOn: '2026-11-01' } }, { words: '$400.00 overdue', label: '$400.00 overdue since on 2026-11-01', tone: 'error' }],
+		['overdue with no day', { ...base, owed: { overdueCents: 40_000, owedCents: 40_000 } }, { words: '$400.00 overdue', label: '$400.00 overdue', tone: 'error' }],
+		['owed and due, neutral', { ...base, owed: { overdueCents: 0, owedCents: 75_000, nextDueOn: '2026-12-21' } }, { words: '$750.00 owed', label: '$750.00 owed, due on 2026-12-21' }],
+		['owed with no due day', { ...base, owed: { overdueCents: 0, owedCents: 75_000 } }, { words: '$750.00 owed', label: '$750.00 owed' }],
 		['nothing owed', { ...base, owed: { overdueCents: 0, owedCents: 0 } }, { words: 'Nothing owed' }],
-		['a contractor with an open Invoice', { ...base, open: { openCount: 1, overdueCount: 0, nextDueOn: '2026-11-29' } }, { words: '1 open, due on 2026-11-29' }],
-		['a contractor with a late Invoice', { ...base, open: { openCount: 2, overdueCount: 1 } }, { words: '2 open, 1 overdue', tone: 'error' }],
+		['a contractor with an open Invoice', { ...base, open: { openCount: 1, overdueCount: 0, nextDueOn: '2026-11-29' } }, { words: '1 open', label: '1 open, due on 2026-11-29' }],
+		['a contractor with a late Invoice', { ...base, open: { openCount: 2, overdueCount: 1 } }, { words: '2 open, 1 overdue', label: '2 open, 1 overdue', tone: 'error' }],
 		['a contractor with none open', { ...base, open: { openCount: 0, overdueCount: 0 } }, { words: 'Nothing owed' }],
 		['a reader with neither sum', base, { words: 'Nothing owed' }],
 		['a Contract not yet signed', { ...base, isContractSigned: false }, { words: 'After the Contract is signed' }],
-		['a Contract not yet read', { ...base, isContractRead: false }, { pending: '$750.00 owed, due Dec 21' }],
+		['a Contract not yet read', { ...base, isContractRead: false }, { pending: '$750.00 owed' }],
 		['no Invoices, known before the read lands', { ...base, read: 'loading', hasInvoices: false }, { words: 'Nothing owed' }],
-		['Invoices still being read', { ...base, read: 'loading' }, { pending: '$750.00 owed, due Dec 21' }],
+		['Invoices still being read', { ...base, read: 'loading' }, { pending: '$750.00 owed' }],
 		['a read that failed', { ...base, read: 'failed' }, failed]
 	] as [string, InvoicesInput, unknown][])('says %s', (_name, input, state) => {
 		expect(invoicesLine(input)).toEqual(state);
