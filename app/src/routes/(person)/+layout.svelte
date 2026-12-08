@@ -77,6 +77,8 @@
 		});
 	});
 
+	let feedback = $state<StaffFeedback>();
+
 	async function handleSignOut(): Promise<SignOutOutcome> {
 		const outcome = await signOutOfSession({
 			// /account never carries a Practice, so there is no push
@@ -106,6 +108,7 @@
 	{lastName}
 	{email}
 	accountHref={resolve('/(person)/account')}
+	onOpenFeedback={() => feedback?.open()}
 	signOut={handleSignOut}
 />
 <!-- Keyed on the path, matching practices/+layout.svelte's own reason
@@ -113,6 +116,7 @@
      if one is ever added under it. -->
 {#key page.url.pathname}
 	<StaffFeedback
+		bind:this={feedback}
 		email={email ?? ''}
 		onSend={(input) => sendStaffFeedback(apiFetchWithSession, input)}
 	/>

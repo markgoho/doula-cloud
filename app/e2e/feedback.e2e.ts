@@ -7,7 +7,7 @@ import { seedFoundingOwner } from './staffSignup';
 
 /**
  * A piece of Feedback sent end to end from a Staff screen (#1527): the
- * Pilot banner opens the drawer, a send reaches the real BFF
+ * user menu opens the drawer, a send reaches the real BFF
  * (`POST /api/staff/feedback`, #1523), and the drawer's own AC --
  * closes, shows a focused status Notice -- follows. The GitHub-issue
  * outbox (#1524) is not merged yet, so this stops at the 201 and the
@@ -19,8 +19,8 @@ test('sends a piece of Feedback from a Staff screen', async ({ page, request, co
 
 	await enterPractice(context, page, staffHeaders, owner.practiceId);
 	await expect(page).toHaveURL(new RegExp(`/practices/${owner.practiceId}$`));
-
-	await page.getByRole('button', { name: 'Tell us what you think.' }).click();
+	await page.getByRole('button', { name: /^Your account/ }).click();
+	await page.getByRole('button', { name: 'Tell us what you think' }).click();
 	await expect(page.getByRole('dialog', { name: 'Send feedback to DoulaCloud' })).toBeVisible();
 
 	await page.getByLabel('An idea or a request').check();

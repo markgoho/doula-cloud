@@ -47,8 +47,10 @@
 
 <PilotFeedback
 	{email}
-	bannerSentence="This care portal is new."
-	controlText="Tell us what is not working or what you need"
+	banner={{
+		sentence: 'This care portal is new.',
+		controlText: 'Tell us what is not working or what you need'
+	}}
 	drawerHeading="Send feedback about this portal"
 	introText={intro}
 	{destination}

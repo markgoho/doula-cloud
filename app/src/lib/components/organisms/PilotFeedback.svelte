@@ -29,8 +29,10 @@
 		The sender's own email -- the Notice's "will email you at {email}".
 		*/
 		email: string;
-		bannerSentence: string;
-		controlText: string;
+		/**
+		The bar that opens the drawer. Absent, the host opens it through `open()`.
+		*/
+		banner?: { sentence: string; controlText: string };
 		drawerHeading: string;
 		introText: string;
 		destination: string;
@@ -47,8 +49,7 @@
 
 	let {
 		email,
-		bannerSentence,
-		controlText,
+		banner,
 		drawerHeading,
 		introText,
 		destination,
@@ -68,19 +69,25 @@
 		notice?.focus();
 	});
 
+	export function open(): void {
+		isOpen = true;
+	}
+
 	function handleSent(): void {
 		isOpen = false;
 		sentMessage = feedbackSentNotice(email, sentBy);
 	}
 </script>
 
-<PilotBanner
-	sentence={bannerSentence}
-	{controlText}
-	open={isOpen}
-	controlsId={drawerId}
-	onOpenFeedback={() => (isOpen = true)}
-/>
+{#if banner}
+	<PilotBanner
+		sentence={banner.sentence}
+		controlText={banner.controlText}
+		open={isOpen}
+		controlsId={drawerId}
+		onOpenFeedback={open}
+	/>
+{/if}
 
 {#if sentMessage}
 	<div class="notice" bind:this={notice} tabindex="-1">

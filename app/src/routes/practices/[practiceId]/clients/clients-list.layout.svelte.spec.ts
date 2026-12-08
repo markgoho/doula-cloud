@@ -11,7 +11,6 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 // center-l never runs it, leaving every DataTable narrower than its floor.
 import '#lib/styles/app.css';
 import Page from './+page.svelte';
-import StaffFeedback from '#lib/components/organisms/StaffFeedback.svelte';
 import StaffTopBar from '#lib/components/organisms/StaffTopBar.svelte';
 import { toApiResponder, toPageState } from '../../../routeFixture.js';
 import { fixture, seedLikeClients, typical } from './page.fixture.js';
@@ -94,9 +93,8 @@ beforeEach(() => {
 	pageState.state.clientsName = undefined;
 });
 
-// The Staff shell above the list: its bar and its Pilot banner, drawn by the
-// same components the layout draws, so the first screen is measured with what
-// sits on it. The page is the route as the layout hands it over.
+// The Staff shell above the list: its bar, drawn by the same component the
+// layout draws, so the first screen is measured with what sits on it. The page is the route as the layout hands it over.
 interface ListScreen {
 	width: number;
 	height: number;
@@ -122,7 +120,6 @@ async function renderListScreen({
 		lastName: 'Nakashima',
 		signOut: vi.fn()
 	});
-	await render(StaffFeedback, { email: 'kimiko@example.test', onSend: vi.fn() });
 	await render(Page, {
 		data: {
 			isContractor: false,

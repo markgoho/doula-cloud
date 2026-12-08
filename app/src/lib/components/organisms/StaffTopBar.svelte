@@ -38,6 +38,7 @@
 		lastName: string;
 		email?: string;
 		accountHref?: string;
+		onOpenFeedback?: () => void;
 		signOut: () => Promise<SignOutOutcome>;
 	}
 
@@ -49,6 +50,7 @@
 		lastName,
 		email,
 		accountHref,
+		onOpenFeedback,
 		signOut
 	}: Properties = $props();
 
@@ -109,7 +111,7 @@
 		</div>
 		<div class="account">
 			<PracticeSwitcher {practices} {currentPracticeId} />
-			<AvatarMenu {firstName} {lastName} {email} {accountHref} {signOut} />
+			<AvatarMenu {firstName} {lastName} {email} {accountHref} {onOpenFeedback} {signOut} />
 		</div>
 		{#if hasSections}
 			<nav aria-label="Practice">
@@ -131,7 +133,7 @@
 		{/if}
 		<PracticeSwitcher {practices} {currentPracticeId} />
 		<div class="end">
-			<AvatarMenu {firstName} {lastName} {email} {accountHref} {signOut} />
+			<AvatarMenu {firstName} {lastName} {email} {accountHref} {onOpenFeedback} {signOut} />
 		</div>
 	</div>
 </header>
@@ -152,7 +154,7 @@
 			<Button label="Close menu" icon="x" iconOnly variant="bare" onClick={closeSheet} />
 			<BrandLockup />
 			<div class="end">
-				<AvatarMenu {firstName} {lastName} {email} {accountHref} {signOut} />
+				<AvatarMenu {firstName} {lastName} {email} {accountHref} {onOpenFeedback} {signOut} />
 			</div>
 		</div>
 		<nav aria-label="Practice">

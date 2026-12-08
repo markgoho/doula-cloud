@@ -184,15 +184,11 @@ describe('the account route layout', () => {
 	});
 });
 
-describe('the Pilot banner and Feedback drawer (#1527)', () => {
-	it('shows the Staff banner sentence on /account too', async () => {
+describe('the Feedback drawer (#1527, #3025)', () => {
+	it('draws no Pilot bar on /account either', async () => {
 		await renderLayout();
 
-		await expect
-			.element(
-				testPage.getByText('Pilot', { exact: true })
-			)
-			.toBeVisible();
+		await expect.element(testPage.getByText('Pilot', { exact: true })).not.toBeInTheDocument();
 	});
 
 	// #2529: under load a click could land on the drawer mid-slide, so each
@@ -200,7 +196,8 @@ describe('the Pilot banner and Feedback drawer (#1527)', () => {
 	it('posts a send to /api/staff/feedback with no practiceId, since /account carries none', async () => {
 		await renderLayout();
 
-		await testPage.getByRole('button', { name: 'Tell us what you think.' }).click();
+		await testPage.getByRole('button', { name: /Your account/ }).click();
+		await testPage.getByRole('button', { name: 'Tell us what you think' }).click();
 		const drawer = testPage.getByRole('dialog', { name: 'Send feedback to DoulaCloud' });
 		await expect.element(drawer).toBeVisible();
 		await Promise.all(drawer.element().getAnimations().map((animation) => animation.finished));

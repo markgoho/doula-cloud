@@ -1,9 +1,10 @@
 <script lang="ts">
 	/*
-	 * The Pilot banner and its Feedback drawer, wired for the Staff shell
-	 * (#1502, #1527): every signed-in Staff screen gets the same banner,
-	 * drawer and send behavior from `PilotFeedback`, with the words that are
-	 * the Staff side's own.
+	 * The Feedback drawer, wired for the Staff shell (#1502, #1527, #3025):
+	 * every signed-in Staff screen gets the same drawer and send behavior
+	 * from `PilotFeedback`, with the words that are the Staff side's own.
+	 * It draws no bar: the avatar menu's "Tell us what you think" row calls
+	 * `open()`.
 	 *
 	 * `practiceName`/`roles` are optional and travel together: `/account`
 	 * sits outside every Practice, and passes neither, which is exactly
@@ -26,6 +27,12 @@
 
 	let { email, practiceName, roles, onSend }: Properties = $props();
 
+	let feedback = $state<PilotFeedback>();
+
+	export function open(): void {
+		feedback?.open();
+	}
+
 	const roleAndPractice = $derived(
 		practiceName !== undefined && roles !== undefined && roles.length > 0
 			? `${rolesLabel(roles)}, ${practiceName}`
@@ -34,9 +41,8 @@
 </script>
 
 <PilotFeedback
+	bind:this={feedback}
 	{email}
-	bannerSentence=""
-	controlText="Tell us what you think"
 	drawerHeading="Send feedback to DoulaCloud"
 	introText="The DoulaCloud team reads every piece of feedback during the pilot. It is how we decide what to fix first."
 	destination="This goes to the DoulaCloud team, not to your Practice."

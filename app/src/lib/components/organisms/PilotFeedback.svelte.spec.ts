@@ -3,12 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import PilotFeedback from './PilotFeedback.svelte';
 
-async function setup({ roleAndPractice }: { roleAndPractice?: string } = {}) {
+async function setup({ roleAndPractice, hasBanner = true }: { roleAndPractice?: string; hasBanner?: boolean } = {}) {
 	const onSend = vi.fn().mockResolvedValue(undefined);
-	await render(PilotFeedback, {
+	const screen = await render(PilotFeedback, {
 		email: 'alex@example.test',
-		bannerSentence: 'This is new.',
-		controlText: 'Tell us what you think',
+		banner: hasBanner ? { sentence: 'This is new.', controlText: 'Tell us what you think' } : undefined,
 		drawerHeading: 'Send feedback',
 		introText: 'We read every piece.',
 		destination: 'This goes to the team.',
@@ -16,7 +15,7 @@ async function setup({ roleAndPractice }: { roleAndPractice?: string } = {}) {
 		roleAndPractice,
 		onSend
 	});
-	return { onSend };
+	return { onSend, component: screen.component };
 }
 
 describe('PilotFeedback', () => {
@@ -29,6 +28,15 @@ describe('PilotFeedback', () => {
 		await expect.element(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
 		await expect.element(page.getByText('We read every piece.')).toBeVisible();
 		await expect.element(page.getByText('This goes to the team.')).toBeVisible();
+	});
+
+	it('draws no bar when it has no banner, and opens the drawer when the host calls open()', async () => {
+		const { component } = await setup({ hasBanner: false });
+
+		await expect.element(page.getByText('This is new.', { exact: false })).not.toBeInTheDocument();
+		component.open();
+
+		await expect.element(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
 	});
 
 	it('closes the drawer and says who will reply once the feedback is sent', async () => {

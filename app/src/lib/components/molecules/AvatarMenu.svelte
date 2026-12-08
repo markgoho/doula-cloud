@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import MenuButton from './MenuButton.svelte';
 	import SignOutButton from './SignOutButton.svelte';
@@ -24,10 +25,22 @@
 		lastName?: string;
 		email?: string;
 		accountHref?: string;
+		/**
+		Adds "Tell us what you think" between Account and Sign out (#3025).
+		The Staff shell passes it; the Client portal has its own bar.
+		*/
+		onOpenFeedback?: () => void;
 		signOut: () => Promise<SignOutOutcome>;
 	}
 
-	let { firstName, lastName = '', email, accountHref, signOut }: Properties = $props();
+	let { firstName, lastName = '', email, accountHref, onOpenFeedback, signOut }: Properties = $props();
+
+	// The panel shuts first, which hands focus back to the avatar, so the
+	// drawer that opens next remembers the avatar and returns focus to it.
+	function handleFeedback(event: MouseEvent): void {
+		(event.currentTarget as HTMLElement).closest<HTMLElement>('[popover]')?.hidePopover();
+		onOpenFeedback?.();
+	}
 
 	// First then last, the order every screen prints a Staff member's name in (#1537).
 	function fullName(): string {
@@ -80,7 +93,10 @@
 			{#if accountHref}
 				<Link href={accountHref} label="Account" variant="menu" />
 			{/if}
-			<div class="sign-out" class:divided={Boolean(accountHref)}>
+			{#if onOpenFeedback}
+				<Button label="Tell us what you think" variant="menu" onClick={handleFeedback} />
+			{/if}
+			<div class="sign-out" class:divided={Boolean(accountHref || onOpenFeedback)}>
 				<SignOutButton {signOut} variant="menu" />
 			</div>
 		</div>
