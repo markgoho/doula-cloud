@@ -76,9 +76,10 @@
 	] as const;
 	// Round 8 (#3031): the arrows walk the Messages pane.
 	const threads = [
-		{ key: 'ledger', name: 'M1 Ruled by day, the Client\'s on a tint, reply box open' },
-		{ key: 'bubbles', name: 'M2 Bubbles: the Client left, the Practice right' },
-		{ key: 'built', name: 'M0 As built: the last two, reply behind a Button' }
+		{ key: 'chat', name: 'M3 Standard messaging' },
+		{ key: 'chatquiet', name: 'M4 The same, no blue' },
+		{ key: 'ledger', name: 'M1 Ruled by day' },
+		{ key: 'built', name: 'M0 As built' }
 	] as const;
 	const current = $derived(threads.find((each) => each.key === proto.messages) ?? threads[0]);
 
@@ -243,6 +244,10 @@
 </div>
 
 <style>
+	:global(:root) {
+		--thread-dock-offset: 6.5rem;
+	}
+
 	.frame {
 		container-type: inline-size;
 		margin-inline: auto;

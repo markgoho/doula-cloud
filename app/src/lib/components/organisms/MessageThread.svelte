@@ -24,6 +24,7 @@
 	} from '../../messageAttachment.js';
 	import Button from '../atoms/Button.svelte';
 	import Heading from '../atoms/Heading.svelte';
+	import Icon from '../atoms/Icon.svelte';
 	import Text from '../atoms/Text.svelte';
 	import Textarea from '../atoms/Textarea.svelte';
 	import EmptyState from '../molecules/EmptyState.svelte';
@@ -71,7 +72,7 @@
 		 */
 		composeOpener?: string;
 		/** PROTOTYPE (#3031). */
-		look?: 'ledger' | 'bubbles';
+		look?: 'ledger' | 'bubbles' | 'chat' | 'chatquiet';
 		composeLabel?: string;
 		/**
 		 * Why no message can be sent here, said in place of the compose
@@ -244,12 +245,26 @@
 	{#if messages.length === 0}
 		<EmptyState message={emptyMessage} />
 	{:else}
-		<ul data-look={look}>
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<ul
+			data-look={look}
+			tabindex={look?.startsWith('chat') ? 0 : undefined}
+			{@attach (list) => {
+				if (!look?.startsWith('chat')) return;
+				requestAnimationFrame(() => {
+					list.scrollTop = list.scrollHeight;
+					list.parentElement?.querySelector('.composer')?.scrollIntoView({ block: 'end' });
+				});
+			}}
+		>
 			{#each messages as message, index (message.messageId)}
 				{#if look && (index === 0 || dayOf(messages[index - 1]!.createdAt) !== dayOf(message.createdAt))}
 					<li class="day">{dayOf(message.createdAt)}</li>
 				{/if}
-				<li data-from={look ? message.senderType : undefined}>
+				<li
+					data-from={look ? message.senderType : undefined}
+					data-first={index === 0 || messages[index - 1]!.senderId !== message.senderId || dayOf(messages[index - 1]!.createdAt) !== dayOf(message.createdAt) ? '' : undefined}
+				>
 					<stack-l space="var(--space-1)">
 						<cluster-l space="var(--space-2)" align="baseline">
 							<strong>{message.senderType === readerSenderType ? 'You' : message.senderName}</strong>
@@ -320,7 +335,21 @@
 		</div>
 	{/if}
 
-	{#if isComposeShown}
+	{#if isComposeShown && look?.startsWith('chat')}
+		<ErrorSummary errors={submission.errors} />
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+		<form class="composer" onsubmit={handleSubmit}>
+			<label class="attach" for={fieldIds.attachment} title="Attach a file">
+				<Icon name="paperclip" size={20} /><span class="visually-hidden">Attach a file</span>
+			</label>
+			{#key sentCount}
+				<input id={fieldIds.attachment} class="visually-hidden" type="file" accept={ATTACHMENT_ACCEPT} onchange={(event) => (attachment = event.currentTarget.files?.[0])} />
+			{/key}
+			<textarea id={fieldIds.body} rows="1" aria-label={composeLabel ?? 'Message'} placeholder={composeLabel ?? 'Message'} value={body} oninput={(event) => (body = event.currentTarget.value)}></textarea>
+			<Button type="submit" label="Send" loading={submission.isSubmitting} />
+			{#if attachment}<p class="meta chosen">{attachment.name}</p>{/if}
+		</form>
+	{:else if isComposeShown}
 		<ErrorSummary errors={submission.errors} />
 		<StackedForm onSubmit={handleSubmit}>
 			{#if composeOpener !== undefined}
@@ -404,6 +433,94 @@
 			margin-block: var(--space-2);
 			padding-inline: var(--space-4);
 			background-color: var(--color-surface-container);
+		}
+
+		ul[data-look^='chat'] {
+			display: grid;
+			gap: var(--space-1);
+			max-block-size: max(16rem, calc(100dvb - 26rem));
+			overflow-y: auto;
+			padding-block-end: var(--space-2);
+		}
+
+		ul[data-look^='chat'] .day {
+			justify-self: center;
+			border-block-end: 0 !important;
+			font-size: var(--text-body-sm-size);
+		}
+
+		ul[data-look^='chat'] li[data-from] {
+			justify-self: start;
+			max-inline-size: min(82%, 34rem);
+			padding: var(--space-2) var(--space-4);
+			border-radius: calc(var(--radius) * 2);
+			background-color: var(--color-surface-container-high);
+		}
+
+		ul[data-look^='chat'] li[data-from='staff'] {
+			justify-self: end;
+			background-color: var(--color-primary);
+			color: var(--color-on-primary);
+		}
+
+		ul[data-look='chat'] li[data-from='staff'] .meta {
+			color: inherit;
+		}
+
+		ul[data-look='chatquiet'] li[data-from='staff'] {
+			background-color: transparent;
+			color: inherit;
+			border: var(--border-thin) solid var(--color-outline);
+		}
+
+		ul[data-look^='chat'] li[data-from]:not([data-first]) strong {
+			display: none;
+		}
+
+		ul[data-look^='chat'] li[data-first] {
+			margin-block-start: var(--space-3);
+		}
+
+		.composer {
+			scroll-margin-block-end: var(--thread-dock-offset, 0);
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			gap: var(--space-2);
+			align-items: end;
+			padding-block: var(--space-3);
+			background-color: var(--color-surface);
+			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+		}
+
+		.composer textarea {
+			min-block-size: var(--hit-target-min);
+			padding: var(--space-2) var(--space-4);
+			border: var(--border-thin) solid var(--color-outline);
+			border-radius: calc(var(--radius) * 2);
+			background-color: var(--color-surface);
+			color: var(--color-on-surface);
+			font: inherit;
+			field-sizing: content;
+			max-block-size: 12rem;
+			resize: none;
+		}
+
+		.attach {
+			display: grid;
+			place-items: center;
+			inline-size: var(--hit-target-min);
+			block-size: var(--hit-target-min);
+			border-radius: var(--radius);
+			cursor: pointer;
+		}
+
+		.attach:hover {
+			background-color: var(--color-surface-container-high);
+		}
+
+		.chosen {
+			grid-column: 2 / -1;
+			margin: 0;
 		}
 
 		ul[data-look='bubbles'] {

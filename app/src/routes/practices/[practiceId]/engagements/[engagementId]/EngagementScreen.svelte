@@ -947,7 +947,7 @@
 	const shownMessages = $derived(isEarlierMessagesShown ? messages : messages.slice(-SHOWN_MESSAGES));
 	// PROTOTYPE (#3031): from the last Message a Doula sent, so the Client's are read with what they answer.
 	const protoShownMessages = $derived.by(() => {
-		if (isEarlierMessagesShown) return messages;
+		if (isEarlierMessagesShown || proto.messages.startsWith('chat')) return messages;
 		const lastStaff = messages.findLastIndex((message) => message.senderType === 'staff');
 		return messages.slice(Math.max(0, Math.min(lastStaff, messages.length - 3)));
 	});
@@ -4105,6 +4105,7 @@ if (contractBilling) {
 		{timeZone}
 		messages={proto.messages === 'built' ? shownMessages : protoShownMessages}
 		look={proto.messages === 'built' ? undefined : proto.messages}
+		composeLabel={`Message ${detail.clientName.split(' ')[0]}`}
 		error={messagesError}
 		hasMore={isMessagesHasMore && isEarlierMessagesShown}
 		isLoadingOlder={isLoadingOlderMessages}
