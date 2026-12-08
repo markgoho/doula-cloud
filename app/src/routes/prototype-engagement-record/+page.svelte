@@ -41,13 +41,21 @@
 		{ key: 'trimmed', name: 'L2 Trimmed: a state on the five at-a-glance lines' },
 		{ key: 'flags', name: 'L3 Flags only: names, and a badge where someone must act' }
 	] as const;
-	const current = $derived(lists.find((each) => each.key === proto.list) ?? lists[0]);
+	// Round 3: the arrows walk how a flagged line asks for attention.
+	const flags = [
+		{ key: 'badge', name: 'F0 As chosen: the badge, today\'s words' },
+		{ key: 'short', name: 'F1 Badge, the roster\'s and the glossary\'s words' },
+		{ key: 'line', name: 'F2 A sentence under the name' },
+		{ key: 'summary', name: 'F3 Sentences above the list, a mark on the line' },
+		{ key: 'mark', name: 'F4 A mark alone' }
+	] as const;
+	const current = $derived(flags.find((each) => each.key === proto.flag) ?? flags[0]);
 
 	const stay = (name: string) => `#/prototype-engagement-record?nav=${encodeURIComponent(name)}`;
 
 	function cycle(step: number) {
-		const index = lists.findIndex((each) => each.key === proto.list);
-		proto.list = lists[(index + step + lists.length) % lists.length]!.key;
+		const index = flags.findIndex((each) => each.key === proto.flag);
+		proto.flag = flags[(index + step + flags.length) % flags.length]!.key;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -126,6 +134,14 @@
 	<button type="button" onclick={() => cycle(1)} aria-label="Next variant">→</button>
 	<button type="button" onclick={() => (isBarOpen = !isBarOpen)}>{isBarOpen ? 'Fewer' : 'More'}</button>
 	{#if isBarOpen}
+	<label>
+		<span>List</span>
+		<select bind:value={proto.list}>
+			{#each lists as option (option.key)}
+				<option value={option.key}>{option.name}</option>
+			{/each}
+		</select>
+	</label>
 	<label>
 		<span>Header</span>
 		<select bind:value={proto.header}>

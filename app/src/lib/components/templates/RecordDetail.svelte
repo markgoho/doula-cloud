@@ -20,6 +20,17 @@
 	import { proto } from '#lib/prototype3026.svelte.js';
 
 	const AT_A_GLANCE = new Set(['On call', 'Visits', 'Messages', 'Contract', 'Invoices']);
+	// A flagged line's words, two ways: a short state, and a sentence a person would say.
+	function flagOf(heading: string, state: SectionState): { short: string; sentence: string; tone: 'warning' | 'error' } | undefined {
+		if (!('tone' in state) || (state.tone !== 'warning' && state.tone !== 'error')) return undefined;
+		const tone = state.tone;
+		const first = (sectionList?.backLabel ?? '').split(' ')[0];
+		if (heading === 'On call') return { short: 'Needs cover', sentence: 'No one is on call tonight.', tone };
+		if (heading === 'Messages') return { short: 'Unanswered', sentence: `${first} wrote ${state.words.replace(/^Since/, 'on')}. No reply yet.`, tone };
+		if (heading === 'Invoices') return { short: 'Overdue', sentence: `${state.label ?? state.words}.`, tone };
+		return { short: state.words, sentence: `${state.label ?? state.words}.`, tone };
+	}
+
 	function showsState(heading: string, state: SectionState): boolean {
 		if (proto.list === 'flags') return 'tone' in state && Boolean(state.tone);
 		if (proto.list === 'trimmed') return AT_A_GLANCE.has(heading) || ('tone' in state && Boolean(state.tone));
@@ -444,8 +455,24 @@
 
 		{#snippet recordSplit(state: PageReadState)}
 			<div class="split" bind:this={splitElement}>
-				<div class="split-grid" data-picked={pickedId ? '' : undefined} data-list={proto.list}>
+				<div class="split-grid" data-picked={pickedId ? '' : undefined} data-list={proto.list} data-flag={proto.flag}>
 					<nav aria-label={sectionList?.backLabel} data-sveltekit-noscroll>
+						{#if proto.list === 'flags' && proto.flag === 'summary' && sections}
+							{@const flags = sections.flatMap((section) => {
+								const flagged = section.state ? flagOf(section.heading, section.state) : undefined;
+								return flagged ? [{ ...flagged, id: anchorId(section.heading) }] : [];
+							})}
+							{#if flags.length > 0}
+								<ul class="attention">
+									{#each flags as each (each.id)}
+										<li>
+											<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- PROTOTYPE -->
+											<a href="#{each.id}" data-tone={each.tone}><Icon name={each.tone === 'error' ? 'warning-circle' : 'warning'} size={20} /><span>{each.sentence}</span></a>
+										</li>
+									{/each}
+								</ul>
+							{/if}
+						{/if}
 						<div
 							role={state.status === 'loading' ? 'status' : undefined}
 							aria-busy={state.status === 'loading' ? 'true' : undefined}
@@ -474,7 +501,18 @@
 											{#if section.icon}<Icon name={section.icon} size={20} weight="light" />{/if}
 											<span class="line-name">{section.heading}</span>
 											{#if section.state && showsState(section.heading, section.state)}
-												{@render lineState(section.state)}
+												{@const flagged = proto.list === 'flags' ? flagOf(section.heading, section.state) : undefined}
+												{#if flagged && proto.flag === 'short'}
+													<Badge label={flagged.short} variant={flagged.tone} />
+												{:else if flagged && proto.flag === 'mark'}
+													<span class="flag-mark" data-tone={flagged.tone}><Icon name={flagged.tone === 'error' ? 'warning-circle' : 'warning'} size={20} /><span class="visually-hidden">{flagged.sentence}</span></span>
+												{:else if flagged && proto.flag === 'line'}
+													<span class="flag-line" data-tone={flagged.tone}><Icon name={flagged.tone === 'error' ? 'warning-circle' : 'warning'} size={16} /><span>{flagged.sentence}</span></span>
+												{:else if flagged && proto.flag === 'summary'}
+													<span class="flag-mark" data-tone={flagged.tone}><Icon name={flagged.tone === 'error' ? 'warning-circle' : 'warning'} size={20} /></span>
+												{:else}
+													{@render lineState(section.state)}
+												{/if}
 											{/if}
 										</a>
 									</li>
@@ -730,6 +768,67 @@
 			margin-inline-start: auto;
 		}
 
+		/* PROTOTYPE (#3026): how a line asks for attention. */
+		.flag-mark,
+		.flag-line,
+		.attention a {
+			--flag: var(--color-warning);
+		}
+
+		[data-tone='error'] {
+			--flag: var(--color-error);
+		}
+
+		.flag-mark {
+			display: inline-flex;
+			color: var(--flag);
+		}
+
+		.line > .flag-line.flag-line.flag-line {
+			display: flex;
+			flex-basis: 100%;
+			align-items: baseline;
+			gap: var(--space-1);
+			margin-inline-start: 0;
+			padding-inline-start: calc(1.25rem + var(--space-2));
+			color: var(--color-on-surface-variant);
+		}
+
+		.flag-line > :global(svg) {
+			flex: none;
+			align-self: center;
+			color: var(--flag);
+		}
+
+		.attention {
+			display: grid;
+			gap: var(--space-1);
+			margin: 0 0 var(--space-3);
+			padding: var(--space-2) 0;
+			border-block: var(--border-thin) solid var(--color-outline-variant);
+			list-style: none;
+		}
+
+		.attention a {
+			display: flex;
+			gap: var(--space-2);
+			align-items: baseline;
+			min-block-size: var(--hit-target-min);
+			padding: var(--space-2);
+			color: var(--color-on-surface);
+			text-decoration: none;
+		}
+
+		.attention a:hover {
+			background-color: var(--color-surface-container);
+		}
+
+		.attention a > :global(svg) {
+			flex: none;
+			align-self: center;
+			color: var(--flag);
+		}
+
 		.pane-heading {
 			display: flex;
 			align-items: center;
@@ -770,6 +869,19 @@
 
 			.split-grid[data-list='flags'] {
 				grid-template-columns: 19rem minmax(0, 1fr);
+			}
+
+			.split-grid[data-list='flags'][data-flag='short'] {
+				grid-template-columns: 19rem minmax(0, 1fr);
+			}
+
+			.split-grid[data-list='flags'][data-flag='line'],
+			.split-grid[data-list='flags'][data-flag='summary'] {
+				grid-template-columns: 19rem minmax(0, 1fr);
+			}
+
+			.split-grid[data-list='flags'][data-flag='mark'] {
+				grid-template-columns: 13rem minmax(0, 1fr);
 			}
 
 			.split-grid:not([data-picked]) .pane,
