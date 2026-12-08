@@ -53,7 +53,7 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 	await expect(page.getByText('Contract saved.')).toBeVisible();
 
 	await page.getByRole('button', { name: 'Send Contract' }).click();
-	await expect(page.getByText('Sent, waiting for the Client to sign')).toBeVisible();
+	await expect(page.getByText(/^Sent on .* waiting for the Client to sign\.$/)).toBeVisible();
 
 	// The Client side: a separate browser context, since the Staff and
 	// Client sessions share the one __session cookie name and would
