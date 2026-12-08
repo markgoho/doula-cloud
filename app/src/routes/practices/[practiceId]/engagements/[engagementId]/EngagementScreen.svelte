@@ -82,6 +82,7 @@
 	import FactsGrid from '../../../../prototype-engagement-record/FactsGrid.svelte';
 	import OnCallPane from '../../../../prototype-engagement-record/OnCallPane.svelte';
 	import PlanPane from '../../../../prototype-engagement-record/PlanPane.svelte';
+	import CarePane from '../../../../prototype-engagement-record/CarePane.svelte';
 	import VisitsPane from '../../../../prototype-engagement-record/VisitsPane.svelte';
 	import FactsSentence from '../../../../prototype-engagement-record/FactsSentence.svelte';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
@@ -3668,7 +3669,14 @@ if (contractBilling) {
 			{#if planState[planType].error}
 				<Notice variant="error" message={planState[planType].error} />
 			{/if}
-			{#if instance && (planType === 'birth_plan' ? proto.plan : proto.care) !== 'built' && hasPlanAnswers(instance)}
+			{#if instance && planType === 'care_plan' && proto.care === 'brief'}
+				<CarePane
+					fields={instance.fields}
+					answers={instance.answers}
+					clientName={detail.clientName.split(' ')[0]!}
+					stamp={instance.lastEdited ? `Last changed ${stampText(instance.lastEdited, timeZone)}.` : ''}
+				/>
+			{:else if instance && (planType === 'birth_plan' ? proto.plan : proto.care) !== 'built' && hasPlanAnswers(instance)}
 				{#if planSavedMessage[planType]}
 					<Notice variant="status" message={planSavedMessage[planType]} isFocusedOnAppear />
 				{/if}

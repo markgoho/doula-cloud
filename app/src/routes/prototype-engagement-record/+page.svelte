@@ -82,6 +82,7 @@
 	] as const;
 	// Round 9 (#3032): the arrows walk the Care Plan pane.
 	const cares = [
+		{ key: 'brief', name: 'C3 A briefing, each answer changed on its own' },
 		{ key: 'whole', name: 'C1 Laid open under its part names' },
 		{ key: 'parts', name: 'C2 Folded into parts, as the Birth Plan' },
 		{ key: 'built', name: 'C0 As built' }
