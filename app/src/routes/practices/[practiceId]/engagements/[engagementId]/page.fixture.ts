@@ -385,20 +385,62 @@ export const contract: Contract = {
  * rather than describing a second one beside it (#885).
  */
 /*
- * A Birth Plan in progress (#2004): a section header and three questions,
- * one answered, so the read view's Progress row reads "1 of 3 questions
- * answered" and its Client row says it has not been read.
+ * The Birth Plan a Client at 37 weeks has written (#3029): four parts, fifteen
+ * questions, thirteen answered, the pain-relief answer the seventh question. A
+ * plan of three answers fits any cap, so the record's pane is checked on this.
+ */
+const longBirthPlanFields = [
+	['h1', 'section_header', 'Labor and birth'],
+	['place', 'short_text', 'Where you plan to give birth'],
+	['support', 'long_text', 'Who will be with you'],
+	['atmosphere', 'long_text', 'Preferences for atmosphere (music, lighting, etc.)'],
+	['movement', 'long_text', 'Moving and positions in labor'],
+	['h2', 'section_header', 'Comfort and pain relief'],
+	['comfort', 'long_text', 'What helps you when you are in pain'],
+	['medication', 'single_select', 'Pain medication'],
+	['avoid', 'long_text', 'Anything you want to avoid'],
+	['h3', 'section_header', 'If plans change'],
+	['cesarean', 'long_text', 'If a cesarean is needed'],
+	['transfer', 'long_text', 'If you are moved to another hospital'],
+	['decisions', 'short_text', 'Who speaks for you if you cannot'],
+	['h4', 'section_header', 'After the birth'],
+	['skin', 'single_select', 'Skin to skin'],
+	['cord', 'short_text', 'Cord clamping'],
+	['feeding', 'single_select', 'Feeding plan'],
+	['visitors', 'long_text', 'Visitors'],
+	['other', 'long_text', 'Anything else your Doula should know']
+].map(([id, type, label], order) => ({
+	id: `bp-${id}`,
+	type,
+	label,
+	order,
+	...(type === 'single_select' && { options: ['Yes', 'No', 'Not sure yet'] })
+}));
+
+const longBirthPlanAnswers = {
+	'bp-place': 'Highland Hospital, Family Maternity Center',
+	'bp-support': 'My partner Devon the whole time. My mother Lorraine in the waiting room until the baby is here, then with us.',
+	'bp-atmosphere': 'Low lights and the playlist Devon made. As few people in the room as the staff can manage. Please ask before students come in.',
+	'bp-movement': 'I want to walk and use the tub for as long as I can. I do not want to be on my back to push unless there is a reason.',
+	'bp-comfort': 'Counter pressure on my lower back, a cold cloth, and someone counting with me. I go quiet when it gets hard; that does not mean stop.',
+	'bp-medication': 'Not sure yet',
+	'bp-avoid': 'Please do not offer the epidural. I will ask if I want it. No Pitocin without talking it through with Devon and me first.',
+	'bp-cesarean': 'Devon stays with me. Clear drape if they have one. Baby to my chest in the operating room if we are both well.',
+	'bp-decisions': 'Devon Boyd, (585) 555-0188',
+	'bp-skin': 'Yes',
+	'bp-cord': 'Wait until it stops pulsing',
+	'bp-feeding': 'Yes',
+	'bp-visitors': 'Nobody but Devon and my mother for the first day.'
+};
+
+/*
+ * A Birth Plan the Client has not read (#2004): its Client row says so.
  */
 export const birthPlan = {
 	engagementId: 'engagement-1',
 	planType: 'birth_plan',
-	fields: [
-		{ id: 'bp-header', type: 'section_header', label: 'Labor and birth', order: 0 },
-		{ id: 'bp-atmosphere', type: 'long_text', label: 'Preferences for atmosphere (music, lighting, etc.)', order: 1 },
-		{ id: 'bp-support', type: 'short_text', label: 'Who will be with you', order: 2 },
-		{ id: 'bp-feeding', type: 'single_select', label: 'Feeding plan', options: ['Breast', 'Bottle', 'Both'], order: 3 }
-	],
-	answers: { 'bp-atmosphere': 'Low lights and the playlist her partner made.' },
+	fields: longBirthPlanFields,
+	answers: longBirthPlanAnswers,
 	// #2133: its start, which the last save's row replaces on screen.
 	started: { at: '2026-08-20T15:00:00Z', by: 'Anne-Marie Ochieng-Whitfield' },
 	// #2104: its last save, by the longest name the roster holds.
@@ -412,6 +454,12 @@ export const birthPlan = {
 const carePlan = {
 	...birthPlan,
 	planType: 'care_plan',
+	fields: [
+		{ id: 'bp-header', type: 'section_header', label: 'Labor and birth', order: 0 },
+		{ id: 'bp-atmosphere', type: 'long_text', label: 'Preferences for atmosphere (music, lighting, etc.)', order: 1 },
+		{ id: 'bp-support', type: 'short_text', label: 'Who will be with you', order: 2 },
+		{ id: 'bp-feeding', type: 'single_select', label: 'Feeding plan', options: ['Breast', 'Bottle', 'Both'], order: 3 }
+	],
 	answers: {},
 	lastEdited: undefined,
 	started: { at: '2026-08-21T15:00:00Z', by: 'Priyanka Venkataraman-Solberg' }

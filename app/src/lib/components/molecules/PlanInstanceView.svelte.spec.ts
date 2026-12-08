@@ -1,5 +1,5 @@
 import { page } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import PlanInstanceView from './PlanInstanceView.svelte';
 import type { Answers, Field, Masthead } from '#lib/planInstance.js';
@@ -176,5 +176,93 @@ describe('PlanInstanceView.svelte', () => {
 		await expect.element(page.getByText('Hospital')).toBeVisible();
 		expect(page.getByRole('heading', { name: 'Pain Relief' }).elements()).toHaveLength(0);
 		expect(page.getByText('Epidural').elements()).toHaveLength(0);
+	});
+
+	// #3029: the record's Birth Plan, every part closed on arriving.
+	describe('isFolded', () => {
+		const partFields: Field[] = [
+			{ id: 'first', type: 'section_header', label: 'Birth Setting', order: 0 },
+			{ id: 'location', type: 'short_text', label: 'Planned birth location', order: 1 },
+			{ id: 'music', type: 'short_text', label: 'Music', order: 2 },
+			{ id: 'second', type: 'section_header', label: 'Pain Relief', order: 3 },
+			{ id: 'epidural', type: 'short_text', label: 'Epidural', order: 4 },
+			{ id: 'empty', type: 'section_header', label: 'Nothing asked', order: 5 }
+		];
+
+		function renderFolded(fields: Field[], answers: Answers) {
+			return render(PlanInstanceView, { fields, answers, headingLevel: 3, isFolded: true });
+		}
+
+		it('closes every part, naming how many of its questions are answered', async () => {
+			await renderFolded(partFields, { location: 'Hospital' });
+
+			await expect.element(page.getByText('1 of 2 answered')).toBeVisible();
+			await expect.element(page.getByText('0 of 1 answered')).toBeVisible();
+			expect(page.getByText('Nothing asked').elements()).toHaveLength(0);
+			await expect.element(page.getByText('Hospital')).not.toBeVisible();
+			expect([...document.querySelectorAll('details')].some((fold) => fold.open)).toBe(false);
+		});
+
+		it('opens a part to its answers, and names the questions left in one line', async () => {
+			await renderFolded(partFields, { location: 'Hospital' });
+			await page.getByText('Birth Setting').click();
+
+			await expect.element(page.getByText('Hospital')).toBeVisible();
+			await expect.element(page.getByText('Not answered: Music')).toBeVisible();
+		});
+
+		it('names a part with no answers by its questions alone', async () => {
+			await renderFolded(partFields, {});
+			await page.getByText('Pain Relief').click();
+
+			await expect.element(page.getByText('Not answered: Epidural')).toBeVisible();
+			expect(document.querySelectorAll('dl')).toHaveLength(0);
+		});
+
+		it('shares one name across the parts, so opening one closes the other', async () => {
+			await renderFolded(partFields, { location: 'Hospital', epidural: 'No' });
+			const [first, second] = [...document.querySelectorAll('details')];
+			expect(first.name).not.toBe('');
+			expect(first.name).toBe(second.name);
+
+			await page.getByText('Birth Setting').click();
+			await page.getByText('Pain Relief').click();
+
+			expect(first.open).toBe(false);
+			expect(second.open).toBe(true);
+		});
+
+		it('lays a plan with no section header open, with no fold', async () => {
+			await renderFolded(
+				[
+					{ id: 'location', type: 'short_text', label: 'Planned birth location', order: 0 },
+					{ id: 'music', type: 'short_text', label: 'Music', order: 1 }
+				],
+				{ location: 'Hospital' }
+			);
+
+			await expect.element(page.getByText('Hospital')).toBeVisible();
+			await expect.element(page.getByText('Not answered: Music')).toBeVisible();
+			expect(document.querySelectorAll('details')).toHaveLength(0);
+		});
+
+		it.each([
+			[false, 'smooth'],
+			[true, 'auto']
+		])('brings an opened part to the top of the screen (reduced motion %s: %s)', async (isReducingMotion, behavior) => {
+			vi.stubGlobal('matchMedia', () => ({ matches: isReducingMotion }));
+			const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+			await renderFolded(partFields, { location: 'Hospital' });
+
+			await page.getByText('Birth Setting').click();
+			await expect.poll(() => scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior });
+			scrollIntoView.mockClear();
+			await page.getByText('Birth Setting').click();
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(scrollIntoView).not.toHaveBeenCalled();
+
+			scrollIntoView.mockRestore();
+			vi.unstubAllGlobals();
+		});
 	});
 });

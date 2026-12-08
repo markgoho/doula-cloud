@@ -99,6 +99,32 @@ const PREGNANCY_ENDED_DAYS_AGO = 6;
 
 const RATE_CENTS = { birth: 150_000, postpartum: 95_000 } as const;
 
+// Rooted's Birth Plan the size a Practice with a few years behind it has
+// written (#3029): four parts, fifteen questions, the pain-relief questions
+// the seventh and eighth, so the record's pane is walked on a plan longer
+// than a screen. It replaces the seeded template before Camille's plan starts.
+const ROOTED_BIRTH_PLAN_FIELDS = [
+	{ id: 'when-labor-starts', type: 'section_header', label: 'When labor starts' },
+	{ id: 'notify', type: 'multi_select', label: 'People to notify when labor starts', options: ['Partner', 'Doula', 'Midwife', 'OB', 'Family'] },
+	{ id: 'location', type: 'single_select', label: 'Planned birth location', options: ['Home', 'Birth center', 'Hospital'] },
+	{ id: 'support', type: 'long_text', label: 'Who will be with you' },
+	{ id: 'atmosphere', type: 'long_text', label: 'Preferences for atmosphere (music, lighting, etc.)' },
+	{ id: 'movement', type: 'long_text', label: 'Moving and positions in labor' },
+	{ id: 'pain-relief-header', type: 'section_header', label: 'Comfort and pain relief' },
+	{ id: 'comfort', type: 'long_text', label: 'What helps you when you are in pain' },
+	{ id: 'pain-relief', type: 'single_select', label: 'Preferred pain relief', options: ['Unmedicated', 'Epidural', 'Open to options in the moment'] },
+	{ id: 'pain-relief-notes', type: 'long_text', label: 'Anything else about pain relief' },
+	{ id: 'avoid', type: 'long_text', label: 'Anything you want to avoid' },
+	{ id: 'plans-change', type: 'section_header', label: 'If plans change' },
+	{ id: 'cesarean', type: 'long_text', label: 'If a cesarean is needed' },
+	{ id: 'transfer', type: 'long_text', label: 'If you are moved to another hospital' },
+	{ id: 'decisions', type: 'short_text', label: 'Who speaks for you if you cannot' },
+	{ id: 'after-the-birth', type: 'section_header', label: 'After the birth' },
+	{ id: 'skin', type: 'single_select', label: 'Skin to skin', options: ['Yes', 'No', 'Not sure yet'] },
+	{ id: 'cord', type: 'short_text', label: 'Cord clamping' },
+	{ id: 'feeding', type: 'single_select', label: 'Feeding plan', options: ['Breast', 'Bottle', 'Both'] }
+];
+
 // Camille signed 56 days ago and paid her deposit the day after.
 const CAMILLE_DEPOSIT_PAID_DAYS_AGO = 55;
 
@@ -333,12 +359,25 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 	// have a save to name (#2104). Her Birth Plan is in her own words, as
 	// Priya took them down at the first visit; the Care Plan is the
 	// doulas' own notes (#2137).
+	await send(request, 'PUT', `/api/practices/${roster.practiceId}/plan-templates/birth_plan`, roster.owner, {
+		planType: 'birth_plan',
+		fields: ROOTED_BIRTH_PLAN_FIELDS
+	});
 	await startAndSavePlan(request, roster, camille, 'birth_plan', priya.headers, {
 		'Planned birth location': 'Hospital',
+		'People to notify when labor starts': ['Partner', 'Doula'],
+		'Who will be with you': 'Marcus the whole time, and my sister Dana until it is time to push.',
 		'Preferences for atmosphere (music, lighting, etc.)':
 			'Lights down low, my own playlist on quietly, and Marcus right beside me the whole time.',
+		'Moving and positions in labor': 'I want to walk and use the tub for as long as I can, and not be on my back to push.',
+		'What helps you when you are in pain': 'Counter pressure on my lower back, a cold cloth, and Marcus counting with me.',
 		'Preferred pain relief': 'Open to options in the moment',
-		'Anything else about pain relief': 'No epidural unless I ask twice.'
+		'Anything else about pain relief': 'No epidural unless I ask twice.',
+		'If a cesarean is needed': 'Marcus stays with me, and the baby comes to my chest if we are both well.',
+		'Who speaks for you if you cannot': 'Marcus Boyd, (585) 555-0188',
+		'Skin to skin': 'Yes',
+		'Cord clamping': 'Wait until it stops pulsing',
+		'Feeding plan': 'Breast'
 	}, [
 		{ 'Anything else about pain relief': 'No epidural unless I ask twice. Nitrous if it is offered.' },
 		{

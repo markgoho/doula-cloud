@@ -200,7 +200,7 @@
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
-	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
+	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import PregnancyLine from './PregnancyLine.svelte';
 	import { careLine } from './careLine.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -1645,18 +1645,30 @@
 	// (#2104, #2133: the last save once there is one, which also says the
 	// Plan was started; until then, the start) and, for the Birth Plan,
 	// whether the Client has read it.
-	function planStateLine(instance: Instance, planType: PlanType): string {
+	function planStateLine(instance: Instance): string {
 		const parts = [planProgress(instance.fields, instance.answers)];
 		if (instance.lastEdited) parts.push(`last changed ${stampText(instance.lastEdited, timeZone)}`);
 		else if (instance.started) parts.push(`started ${stampText(instance.started, timeZone)}`);
-		if (planType === 'birth_plan') parts.push(birthPlanReadText(instance));
-		else parts.push(`${detail.clientName} never sees the Care Plan`);
+		parts.push(`${detail.clientName} never sees the Care Plan`);
 		return parts.join(' · ');
 	}
 
-	// The answers are capped in height where the plan is read on the record.
-	// Whether the cap hides any is measured, so a short plan has neither a
-	// fade nor a "Show the whole" and a long one has both.
+	// #3029: the Birth Plan's state as three ruled facts, in the same words
+	// the one line used.
+	function birthPlanFacts(instance: Instance): RecordFact[] {
+		const facts: RecordFact[] = [{ label: 'Answered', value: planProgress(instance.fields, instance.answers) }];
+		if (instance.lastEdited) {
+			facts.push({ label: 'Last changed', value: stampText(instance.lastEdited, timeZone), isGrowing: true });
+		} else if (instance.started) {
+			facts.push({ label: 'Started', value: stampText(instance.started, timeZone), isGrowing: true });
+		}
+		facts.push({ label: 'Read', value: birthPlanReadText(instance), isGrowing: true });
+		return facts;
+	}
+
+	// The Care Plan's answers are capped in height where it is read on the
+	// record. Whether the cap hides any is measured, so a short plan has
+	// neither a fade nor a "Show the whole" and a long one has both.
 	let expandedPlans = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
 	let clippedPlans = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
 
@@ -3689,20 +3701,26 @@ if (contractBilling) {
 				<Notice variant="error" message={planState[planType].error} />
 			{/if}
 			{#if instance}
-				<Text text={planStateLine(instance, planType)} />
+				{#if planType === 'birth_plan'}
+					<RecordFacts facts={birthPlanFacts(instance)} />
+				{:else}
+					<Text text={planStateLine(instance)} />
+				{/if}
 				{#if planSavedMessage[planType]}
 					<Notice variant="status" message={planSavedMessage[planType]} isFocusedOnAppear />
 				{/if}
 				<!--
-					#2243, #2755: the answered questions read here, at a capped
-					height; the whole text stays in the accessibility tree.
-					Changing them stays its own act.
+					#3029: the Birth Plan is the whole plan, folded into its
+					parts. #2243, #2755: the Care Plan's answered questions
+					read here at a capped height; the whole text stays in the
+					accessibility tree. Changing them stays its own act.
 				-->
-				{#if hasPlanAnswers(instance)}
+				{#if planType === 'birth_plan'}
+					<PlanInstanceView fields={instance.fields} answers={instance.answers} headingLevel={3} isFolded />
+				{:else if hasPlanAnswers(instance)}
 					<div
 						class="plan-answers column"
 						class:capped={!expandedPlans[planType]}
-						class:care={planType === 'care_plan'}
 						class:clipped={clippedPlans[planType] && !expandedPlans[planType]}
 						{@attach watchPlanClip(planType)}
 					>
@@ -3715,7 +3733,7 @@ if (contractBilling) {
 						address. Editing stays here.
 					-->
 					{#if planType === 'birth_plan' && birthPlanOffer.offersBirthPlan}
-						<Link href={birthPlanHref} label="Read or print the whole Birth Plan" icon="file-text" variant="secondary" />
+						<Link href={birthPlanHref} label="Print or save as a PDF" icon="file-text" variant="outline" />
 					{:else if clippedPlans[planType]}
 						<Button
 							label="Show the whole {heading}"
@@ -4669,15 +4687,9 @@ if (contractBilling) {
 	   values at the reading width, at a capped height; the text beyond the cap
 	   stays in the document, clipped and faded. */
 	.plan-answers.capped {
-		/* tokens:ignore -- the cap is a height chosen against the first screen of a phone (design call, S4a): 32rem holds the Birth Plan's pain-relief answer on 375x740, and no spacing token is that tall. */
-		max-block-size: 32rem;
-		overflow: hidden;
-	}
-
-	/* The Care Plan is internal notes read in passing, so its cap is shorter than the Birth Plan's (a phone's one-answer corridor). */
-	.plan-answers.capped.care {
 		/* tokens:ignore -- a height chosen against the record's length (design call r2, D10); no spacing token is that tall. */
 		max-block-size: 12rem;
+		overflow: hidden;
 	}
 
 	.plan-answers.clipped {
