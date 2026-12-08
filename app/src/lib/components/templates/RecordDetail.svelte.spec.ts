@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import RecordDetail from './RecordDetail.svelte';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
@@ -326,6 +326,15 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		return setup({ sections: lineSections, sectionList: sectionList ?? list(), ...rest });
 	}
 
+	async function openContractWatchingScroll(width: number) {
+		await page.viewport(width, 900);
+		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
+		onTestFinished(() => scrolled.mockRestore());
+		const { rerender } = await listSetup();
+		await rerender({ sectionList: list({ picked: 'contract' }) });
+		return scrolled;
+	}
+
 	it('names every line for its section and then its state', async () => {
 		await listSetup();
 
@@ -471,32 +480,18 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 	});
 
 	it('scrolls nothing when the opened heading is already in view', async () => {
-		await page.viewport(1400, 900);
-		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
-		try {
-			const { rerender } = await listSetup();
-			await rerender({ sectionList: list({ picked: 'contract' }) });
-			await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
-			expect(scrolled).not.toHaveBeenCalled();
-		} finally {
-			scrolled.mockRestore();
-		}
+		const scrolled = await openContractWatchingScroll(1400);
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
+		expect(scrolled).not.toHaveBeenCalled();
 	});
 
 	it('scrolls the back control to the top when the section opens alone', async () => {
-		await page.viewport(400, 900);
-		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
-		try {
-			const { rerender } = await listSetup();
-			await rerender({ sectionList: list({ picked: 'contract' }) });
+		const scrolled = await openContractWatchingScroll(400);
 
-			await expect
-				.poll(() => scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('split-back')))
-				.toBe(true);
-			await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
-		} finally {
-			scrolled.mockRestore();
-		}
+		await expect
+			.poll(() => scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('split-back')))
+			.toBe(true);
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
 	});
 
 	it('scrolls an opened heading that sits above the window into view', async () => {
