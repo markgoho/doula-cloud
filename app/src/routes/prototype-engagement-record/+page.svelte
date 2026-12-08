@@ -89,6 +89,7 @@
 	] as const;
 	// Round 10 (#3033): the arrows walk the Contract pane.
 	const contracts = [
+		{ key: 'stack', name: 'K3 Steps stacked, the fee with them' },
 		{ key: 'steps', name: 'K2 Three steps' },
 		{ key: 'facts', name: 'K1 Facts' },
 		{ key: 'built', name: 'K0 As built' }

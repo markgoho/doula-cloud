@@ -15,7 +15,7 @@
 	}
 
 	interface Props {
-		variant: 'facts' | 'steps';
+		variant: 'facts' | 'steps' | 'stack';
 		status: string;
 		sent?: Stamp;
 		signed?: Stamp;
@@ -64,7 +64,20 @@
 		</section>
 	{/if}
 
-	{#if variant === 'steps'}
+	{#if variant === 'stack'}
+		<div class="stack">
+			<p class="fee"><span class="quiet">Fee</span><strong>{fee}</strong></p>
+			<ol>
+				{#each steps as step (step.name)}
+					<li class:done={step.done}>
+						<span class="dot">{#if step.done}<Icon name="check" size={16} />{/if}</span>
+						<span class="name">{step.name}</span>
+						<span class="quiet">{step.detail}</span>
+					</li>
+				{/each}
+			</ol>
+		</div>
+	{:else if variant === 'steps'}
 		<ol class="steps">
 			{#each steps as step (step.name)}
 				<li class:done={step.done}>
@@ -204,6 +217,72 @@
 		gap: var(--space-1);
 		align-items: center;
 		font-weight: 600;
+	}
+
+	.stack {
+		display: grid;
+		inline-size: min(100%, 30rem);
+		border-block: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	.fee {
+		display: flex;
+		gap: var(--space-4);
+		align-items: baseline;
+		justify-content: space-between;
+		padding-block: var(--space-3);
+		border-block-end: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	.fee strong {
+		font-size: var(--text-subheading-size);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.stack ol {
+		display: grid;
+		padding-block: var(--space-3);
+		list-style: none;
+	}
+
+	.stack li {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1.5rem 4.5rem minmax(0, 1fr);
+		gap: var(--space-2);
+		align-items: baseline;
+		padding-block: var(--space-2);
+		color: var(--color-on-surface-variant);
+	}
+
+	.stack li.done {
+		color: var(--color-on-surface);
+	}
+
+	.dot {
+		display: grid;
+		place-items: center;
+		inline-size: 1.5rem;
+		block-size: 1.5rem;
+		align-self: center;
+		border: var(--border-thin) solid var(--color-outline);
+		border-radius: var(--radius-pill);
+		background-color: var(--color-surface);
+		z-index: 1;
+	}
+
+	.stack li.done .dot {
+		border-color: var(--color-on-surface);
+		background-color: var(--color-on-surface);
+		color: var(--color-surface);
+	}
+
+	.stack li:not(:last-child)::after {
+		content: '';
+		position: absolute;
+		inset-inline-start: calc(0.75rem - var(--border-thin) / 2);
+		inset-block: 50% -50%;
+		border-inline-start: var(--border-thin) solid var(--color-outline);
 	}
 
 	.acts {
