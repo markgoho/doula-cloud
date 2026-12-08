@@ -604,10 +604,36 @@ export const beforeTheBirth: RouteVariant<RouteParameters> = {
 			...detail,
 			birthOutcome: undefined,
 			pregnancyEndedOn: undefined,
+			// #3040: the header's Pregnancy cell draws on-call's opening day between the weeks and the due day.
+			onCallWindow: { from: '2027-02-15', to: '2027-03-15' },
 			tonight: { holders: [], isNobody: true },
 			session
 		}
 	}
+};
+
+/*
+ * #3040: the header after a loss draws no Born cell, and with a due day far
+ * off, no weeks yet: a plain Due cell. The base's live birth is the Born cell.
+ */
+export const afterALoss: RouteVariant<RouteParameters> = {
+	name: 'The Staff-side Engagement detail hub, after a loss',
+	props: { data: { ...detail, birthOutcome: 'loss', session } }
+};
+
+export const dueFarOff: RouteVariant<RouteParameters> = {
+	name: 'The Staff-side Engagement detail hub, with a due day more than 40 weeks off',
+	props: { data: { ...detail, birthOutcome: undefined, pregnancyEndedOn: undefined, dueDate: '2099-01-01', session } }
+};
+
+/*
+ * #3040: the Client's number is on file, so the header draws its call link
+ * beside "Message the Client". The base's Client has none.
+ */
+export const withAPhone: RouteVariant<RouteParameters> = {
+	name: 'The Staff-side Engagement detail hub, with a phone number on file',
+	props: { data: { ...detail, session } },
+	respond: (path) => (/\/clients\/client-1$/.test(path) ? jsonResponse({ ...clientRecord, phone: '5855550142' }) : fixture.respond!(path))
 };
 
 /*
@@ -971,5 +997,5 @@ export const fixture: RouteFixture<RouteParameters> = {
 		throw new Error(`engagements/[engagementId] fixture: unmatched fetch path ${path}`);
 	},
 	readyText: clientName,
-	variants: [asDoula, asContractor, withNoRate, beforeTheBirth, typical, typicalWithVisitsOpen, typicalWithInvoicesOpen, typicalWithActivityOpen, typicalWithDoulaFeesOpen]
+	variants: [asDoula, asContractor, withNoRate, beforeTheBirth, afterALoss, dueFarOff, withAPhone, typical, typicalWithVisitsOpen, typicalWithInvoicesOpen, typicalWithActivityOpen, typicalWithDoulaFeesOpen]
 };

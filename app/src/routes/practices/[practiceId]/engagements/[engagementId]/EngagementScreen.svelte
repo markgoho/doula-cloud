@@ -74,7 +74,7 @@
 	import { unansweredSince } from '#lib/threadSummary.js';
 	import { formatGapTimes } from '#lib/coverageGap.js';
 	import CoverageGapWhen from '#lib/components/molecules/CoverageGapWhen.svelte';
-	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, weeksAlong, formatInstantWithClock, formatScheduledVisit, scheduledVisitParts, toDatetimeLocalValue } from '#lib/dates.js';
+	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatInstantWithClock, formatScheduledVisit, scheduledVisitParts, toDatetimeLocalValue } from '#lib/dates.js';
 	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
@@ -200,7 +200,9 @@
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
-	import EngagementStatusLine from './EngagementStatusLine.svelte';
+	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
+	import PregnancyLine from './PregnancyLine.svelte';
+	import { careLine } from './careLine.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
@@ -2566,6 +2568,10 @@ if (contractBilling) {
 	// Her phone is a fact, so a read that was lost is said there (#2755).
 	let isClientRecordSettled = $state(false);
 
+	// The header's call link (#3040): drawn only with a number on file and the Client not erased.
+	const callNumber = $derived(clientRecord?.phone && !clientRecord.erasedAt ? formatPhoneNumber(clientRecord.phone) : undefined); // contact:ignore -- tested for presence, drawn by formatPhoneNumber
+	const callHref = $derived(clientRecord?.phone ? `tel:${clientRecord.phone.replaceAll(/[^\d+]/g, '')}` : undefined); // contact:ignore -- a dialing address, not a drawn number
+
 	async function loadClientRecord() {
 		try {
 			clientRecord = await loadClientDetail(apiFetchWithSession, page.params.practiceId!, detail.clientId);
@@ -3204,8 +3210,8 @@ if (contractBilling) {
 {/snippet}
 {#snippet actions()}
 	<!--
-		#1998, #2755: the header holds one move, a link styled as a secondary
-		button (one decision on a phone's first screen). "Message the Client"
+		#1998, #2755, #3040: the header holds two moves, links styled as secondary
+		buttons: "Message the Client" and, with a number on file, calling her. "Message the Client"
 		opens the compose in this page's own Messages section, which every
 		reader of the page has, and puts focus in the Message field; with no
 		compose to open (a Client who cannot read one) it goes to the section.
@@ -3215,17 +3221,32 @@ if (contractBilling) {
 	{#if !isClientErased}
 		<ul class="moves">
 			<li><Link href="#messages" label="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} /></li>
+			{#if callNumber && callHref}
+				<li><Link href={callHref} label={callNumber} ariaLabel={`Call ${detail!.clientDisplayName}, ${callNumber}`} variant="outline" /></li>
+			{/if}
 		</ul>
 	{/if}
 {/snippet}
 
 {#snippet statusLine()}
-	<EngagementStatusLine
-		carePhase={engagementStatusText(displayStatus)}
-		dueDay={displayDueDate && birthOutcome.birthOutcome === undefined ? displayDueDate : undefined}
-		weeks={displayDueDate && birthOutcome.birthOutcome === undefined ? weeksAlong(displayDueDate, timeZone) : undefined}
-		doulaLabel={doulaSummaryItem(attachedDoulas, displayStatus)?.label}
-		doulas={doulaSummaryItem(attachedDoulas, displayStatus)?.value}
+	{@const dueDay = displayDueDate && birthOutcome.birthOutcome === undefined ? displayDueDate : undefined}
+	{@const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined}
+	{@const doulaItem = doulaSummaryItem(attachedDoulas, displayStatus)}
+	{@const bornOn = birthOutcome.birthOutcome === 'live_birth' ? birthOutcome.pregnancyEndedOn : undefined}
+	{#snippet pregnancy()}
+		<PregnancyLine weeks={weeks!} dueDay={dueDay!} onCallFrom={detail?.onCallWindow?.from} line={careLine({ dueDay: dueDay!, onCallFrom: detail?.onCallWindow?.from, today: todayInZone })} {timeZone} />
+	{/snippet}
+	<RecordFacts
+		facts={[
+			{ label: 'Care phase', value: engagementStatusText(displayStatus) },
+			...(dueDay && weeks !== undefined
+				? [{ label: 'Pregnancy', rich: pregnancy, isWide: true }]
+				: (dueDay
+					? [{ label: 'Due', value: formatCalendarDay(dueDay), datetime: dueDay }]
+					: [])),
+			...(bornOn ? [{ label: 'Born', value: formatCalendarDay(bornOn), datetime: bornOn, more: formatPostpartum(bornOn, timeZone) }] : []),
+			...(doulaItem ? [{ label: doulaItem.label, value: doulaItem.value, isGrowing: true }] : [])
+		]}
 	/>
 {/snippet}
 
