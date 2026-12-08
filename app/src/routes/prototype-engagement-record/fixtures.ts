@@ -53,7 +53,56 @@ const gap = (id: string, name: string, from: string, to: string, extra: Record<s
 });
 const days = (name: string, from: number, to = 34) => ({ ...doula(name), onCallFrom: dayFromToday(from), onCallTo: dayFromToday(to) });
 
-type OnCallAnswer = Record<string, unknown> | 'refused' | 'loading';
+// Round 5 (#3029): a Birth Plan the size a Client at 37 weeks has written.
+const planFields = [
+	['h1', 'section_header', 'Labor and birth'],
+	['place', 'short_text', 'Where you plan to give birth'],
+	['support', 'long_text', 'Who will be with you'],
+	['atmosphere', 'long_text', 'Preferences for atmosphere (music, lighting, etc.)'],
+	['movement', 'long_text', 'Moving and positions in labor'],
+	['h2', 'section_header', 'Comfort and pain relief'],
+	['comfort', 'long_text', 'What helps you when you are in pain'],
+	['medication', 'single_select', 'Pain medication'],
+	['avoid', 'long_text', 'Anything you want to avoid'],
+	['h3', 'section_header', 'If plans change'],
+	['cesarean', 'long_text', 'If a cesarean is needed'],
+	['transfer', 'long_text', 'If you are moved to another hospital'],
+	['decisions', 'short_text', 'Who speaks for you if you cannot'],
+	['h4', 'section_header', 'After the birth'],
+	['skin', 'single_select', 'Skin to skin'],
+	['cord', 'short_text', 'Cord clamping'],
+	['feeding', 'single_select', 'Feeding plan'],
+	['visitors', 'long_text', 'Visitors'],
+	['other', 'long_text', 'Anything else your Doula should know']
+].map(([id, type, label], order) => ({ id: `bp-${id}`, type, label, order, ...(type === 'single_select' && { options: ['Yes', 'No', 'Not sure yet'] }) }));
+
+const planAnswers = {
+	'bp-place': 'Highland Hospital, Family Maternity Center',
+	'bp-support': 'My partner Devon the whole time. My mother Lorraine in the waiting room until the baby is here, then with us.',
+	'bp-atmosphere': 'Low lights and the playlist Devon made. As few people in the room as the staff can manage. Please ask before students come in.',
+	'bp-movement': 'I want to walk and use the tub for as long as I can. I do not want to be on my back to push unless there is a reason.',
+	'bp-comfort': 'Counter pressure on my lower back, a cold cloth, and someone counting with me. I go quiet when it gets hard; that does not mean stop.',
+	'bp-medication': 'Not sure yet',
+	'bp-avoid': 'Please do not offer the epidural. I will ask if I want it. No Pitocin without talking it through with Devon and me first.',
+	'bp-cesarean': 'Devon stays with me. Clear drape if they have one. Baby to my chest in the operating room if we are both well.',
+	'bp-decisions': 'Devon Boyd, (585) 555-0188',
+	'bp-skin': 'Yes',
+	'bp-cord': 'Wait until it stops pulsing',
+	'bp-feeding': 'Yes',
+	'bp-visitors': 'Nobody but Devon and my mother for the first day.'
+};
+
+const richPlan = {
+	engagementId: 'engagement-1',
+	planType: 'birth_plan',
+	fields: planFields,
+	answers: planAnswers,
+	started: { at: `${dayFromToday(-60)}T15:00:00Z`, by: 'Priya Raman' },
+	lastEdited: { at: `${dayFromToday(-6)}T15:00:00Z`, by: 'Priya Raman' },
+	clientAcknowledgedAt: `${dayFromToday(-4)}T15:00:00Z`
+};
+
+type OnCallAnswer =Record<string, unknown> | 'refused' | 'loading';
 
 // Round 4 (#3028): each on-call state a pane has to survive, coherent with its header.
 const priyaOut = gap('gap-1', 'Priya Raman', at(0, 22), at(1, 13), { reason: 'At another birth' });
@@ -144,6 +193,14 @@ function scenario(
 					if (onCall === 'loading') return new Promise<Response>(() => {});
 					return jsonResponse(onCall ?? onCallFor(detail));
 				}
+				if (path.endsWith('/plans/birth_plan')) {
+					if (key === 'plan-none') return jsonResponse('not found', 404);
+					if (key === 'plan-draft') {
+						const { 'bp-place': place, 'bp-support': support, 'bp-feeding': feeding } = planAnswers;
+						return jsonResponse({ ...richPlan, answers: { 'bp-place': place, 'bp-support': support, 'bp-feeding': feeding }, clientAcknowledgedAt: undefined });
+					}
+					return jsonResponse(richPlan);
+				}
 				if (path.endsWith('/contract')) return jsonResponse({ ...contract, voidRequests: [] });
 				if (path.endsWith('/contract/invoices')) {
 					return with_(path, { owed: { owedCents: 90_000, overdueCents: 0, nextDueOn: dayFromToday(14) } });
@@ -181,6 +238,8 @@ export const scenarios: Scenario[] = [
 		onCallStates.busy
 	),
 	scenario('before', 'Before the on-call days', far, clientRecord, onCallStates.before),
+	scenario('plan-draft', 'Birth Plan: 3 of 14 answered, not read', camille),
+	scenario('plan-none', 'Birth Plan: not started', camille),
 	scenario('refused', 'On call could not be read', camille, clientRecord, 'refused'),
 	scenario('loading', 'On call still loading', camille, clientRecord, 'loading'),
 	scenario('no-due', 'No due date yet', { ...camille, dueDate: undefined }),

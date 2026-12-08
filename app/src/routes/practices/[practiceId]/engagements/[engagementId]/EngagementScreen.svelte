@@ -81,6 +81,7 @@
 	import { proto } from '#lib/prototype3026.svelte.js';
 	import FactsGrid from '../../../../prototype-engagement-record/FactsGrid.svelte';
 	import OnCallPane from '../../../../prototype-engagement-record/OnCallPane.svelte';
+	import PlanPane from '../../../../prototype-engagement-record/PlanPane.svelte';
 	import FactsSentence from '../../../../prototype-engagement-record/FactsSentence.svelte';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
@@ -3634,7 +3635,23 @@ if (contractBilling) {
 			{#if planState[planType].error}
 				<Notice variant="error" message={planState[planType].error} />
 			{/if}
-			{#if instance}
+			{#if instance && planType === 'birth_plan' && proto.plan !== 'built' && hasPlanAnswers(instance)}
+				{#if planSavedMessage[planType]}
+					<Notice variant="status" message={planSavedMessage[planType]} isFocusedOnAppear />
+				{/if}
+				<PlanPane
+					variant={proto.plan}
+					fields={instance.fields}
+					answers={instance.answers}
+					facts={[
+						{ label: 'Answered', value: planProgress(instance.fields, instance.answers) },
+						...(instance.lastEdited ? [{ label: 'Last changed', value: stampText(instance.lastEdited, timeZone) }] : []),
+						{ label: 'Client', value: birthPlanReadText(instance) }
+					]}
+					readHref={birthPlanOffer.offersBirthPlan ? birthPlanHref : undefined}
+					onChange={() => openPlanForm(planType)}
+				/>
+			{:else if instance}
 				<Text text={planStateLine(instance, planType)} />
 				{#if planSavedMessage[planType]}
 					<Notice variant="status" message={planSavedMessage[planType]} isFocusedOnAppear />
