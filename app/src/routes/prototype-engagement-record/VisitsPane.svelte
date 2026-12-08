@@ -9,6 +9,7 @@
 
 	interface Props {
 		variant: 'log' | 'rail';
+		edit: 'under' | 'place' | 'dialog';
 		coming: V[];
 		earlier: V[];
 		when: (visit: V) => string;
@@ -22,7 +23,7 @@
 		addForm?: Snippet;
 	}
 
-	let { variant, coming, earlier, when, kind, onAdd, onChange, onReassign, canReassign, isOpen, form, addForm }: Props = $props();
+	let { variant, edit, coming, earlier, when, kind, onAdd, onChange, onReassign, canReassign, isOpen, form, addForm }: Props = $props();
 </script>
 
 {#snippet acts(visit: V)}
@@ -40,16 +41,24 @@
 			<span class="when">{when(visit)}</span>
 			<span class="quiet">{kind(visit)}, {visit.staffName}</span>
 		</div>
-		<div class="body">
-			{#if visit.notes}
-				<p class="note">{visit.notes}</p>
-			{:else}
-				<p class="quiet">No notes yet.</p>
+		{#if isOpen(visit) && edit === 'place'}
+			<div class="body in-place">{@render form(visit)}</div>
+		{:else}
+			<div class="body">
+				{#if visit.notes}
+					<p class="note">{visit.notes}</p>
+				{:else}
+					<p class="quiet">No notes yet.</p>
+				{/if}
+				{@render acts(visit)}
+			</div>
+			{#if isOpen(visit) && edit === 'under'}
+				<div class="entry-form">{@render form(visit)}</div>
+			{:else if isOpen(visit)}
+				<dialog {@attach (element) => element.showModal()} onclose={() => isOpen(visit) && onChange(visit)}>
+					{@render form(visit)}
+				</dialog>
 			{/if}
-			{@render acts(visit)}
-		</div>
-		{#if isOpen(visit)}
-			<div class="entry-form">{@render form(visit)}</div>
 		{/if}
 	</li>
 {/snippet}
@@ -154,6 +163,26 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
+	}
+
+	.in-place {
+		justify-items: stretch;
+		padding: var(--space-4);
+		background-color: var(--color-surface-container);
+	}
+
+	dialog {
+		inline-size: min(100% - 2 * var(--space-4), 40rem);
+		max-block-size: calc(100dvb - 2 * var(--space-4));
+		padding: var(--space-6);
+		border: var(--border-thin) solid var(--color-outline);
+		border-radius: var(--radius);
+		background-color: var(--color-surface);
+		color: var(--color-on-surface);
+	}
+
+	dialog::backdrop {
+		background-color: color-mix(in oklch, var(--color-on-surface) 40%, transparent);
 	}
 
 	.entry-form {

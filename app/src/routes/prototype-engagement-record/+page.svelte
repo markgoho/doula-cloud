@@ -32,7 +32,7 @@
 	let scenarioKey = $state('owner');
 	let width = $state<'full' | '375'>('full');
 	let theme = $state<'system' | 'light' | 'dark'>('system');
-	let isBarOpen = $state(true);
+	let isBarOpen = $state(false);
 
 	const scenario = $derived(scenarios.find((each) => each.key === scenarioKey) ?? scenarios[0]!);
 	// Round 2: the arrows walk the section list; the header is a select.
@@ -68,13 +68,19 @@
 		{ key: 'rail', name: 'V2 A log with the day in a column beside the note' },
 		{ key: 'built', name: 'V0 As built: a table, notes in a column' }
 	] as const;
-	const current = $derived(visitPanes.find((each) => each.key === proto.visits) ?? visitPanes[0]);
+	// Round 7 (#3030): the arrows walk how a change opens.
+	const edits = [
+		{ key: 'place', name: 'E1 The form takes the entry\'s place' },
+		{ key: 'dialog', name: 'E2 The form in a dialog' },
+		{ key: 'under', name: 'E0 As built: the form under the entry' }
+	] as const;
+	const current = $derived(edits.find((each) => each.key === proto.edit) ?? edits[0]);
 
 	const stay = (name: string) => `#/prototype-engagement-record?nav=${encodeURIComponent(name)}`;
 
 	function cycle(step: number) {
-		const index = visitPanes.findIndex((each) => each.key === proto.visits);
-		proto.visits = visitPanes[(index + step + visitPanes.length) % visitPanes.length]!.key;
+		const index = edits.findIndex((each) => each.key === proto.edit);
+		proto.edit = edits[(index + step + edits.length) % edits.length]!.key;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -154,6 +160,14 @@
 	<button type="button" onclick={() => cycle(1)} aria-label="Next variant">→</button>
 	<button type="button" onclick={() => (isBarOpen = !isBarOpen)}>{isBarOpen ? 'Fewer' : 'More'}</button>
 	{#if isBarOpen}
+	<label>
+		<span>Visits</span>
+		<select bind:value={proto.visits}>
+			{#each visitPanes as option (option.key)}
+				<option value={option.key}>{option.name}</option>
+			{/each}
+		</select>
+	</label>
 	<label>
 		<span>Birth Plan</span>
 		<select bind:value={proto.plan}>

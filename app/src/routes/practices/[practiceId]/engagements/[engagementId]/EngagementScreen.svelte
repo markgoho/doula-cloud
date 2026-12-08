@@ -3436,9 +3436,12 @@ if (contractBilling) {
 				/>
 			{/snippet}
 		</LabeledField>
-		<div>
+		<cluster-l space="var(--space-3)">
 			<Button label="Reassign the Visit" type="submit" loading={visitReassign.isBusy} />
-		</div>
+			{#if proto.visits !== 'built'}
+				<Button label="Cancel" variant="secondary" onClick={() => toggleVisitReassign(visit)} />
+			{/if}
+		</cluster-l>
 	</StackedForm>
 {/snippet}
 
@@ -3541,6 +3544,7 @@ if (contractBilling) {
 		{/if}
 		<VisitsPane
 			variant={proto.visits}
+			edit={proto.edit}
 			coming={visits.items.filter((visit) => visitGroup(visit, visitsNow).key !== 'earlier')}
 			earlier={visits.items.filter((visit) => visitGroup(visit, visitsNow).key === 'earlier')}
 			when={(visit) => formatScheduledVisit(visit.scheduledAt, timeZone)}
