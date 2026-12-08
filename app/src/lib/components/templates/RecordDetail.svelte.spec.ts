@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import RecordDetail from './RecordDetail.svelte';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
@@ -462,5 +462,319 @@ describe('RecordDetail.svelte', () => {
 		} finally {
 			scrolled.mockRestore();
 		}
+	});
+});
+
+const list = (overrides: Partial<NonNullable<SetupOptions['sectionList']>> = {}) => ({
+	first: 'visits',
+	backLabel: 'Ada Lovelace',
+	...overrides
+});
+
+const nav = () => page.getByRole('navigation', { name: 'Ada Lovelace' });
+
+describe('RecordDetail.svelte sectionList (#3022)', () => {
+	const lineSections = [
+		{
+			heading: 'Visits',
+			content: textSnippet('Three visits booked'),
+			icon: 'calendar-blank' as const,
+			state: { words: 'Next Fri Dec 11' }
+		},
+		{
+			heading: 'Contract',
+			content: textSnippet('Draft contract'),
+			icon: 'signature' as const,
+			state: { words: 'Draft, not sent', tone: 'warning' as const }
+		},
+		{
+			heading: 'Invoices',
+			content: textSnippet('One invoice outstanding'),
+			icon: 'receipt' as const,
+			state: { words: '$400.00 overdue since Nov 1', tone: 'error' as const }
+		},
+		{ heading: 'Activity', content: textSnippet('Ten minutes ago') }
+	];
+
+	let frameStyle: HTMLStyleElement;
+	beforeEach(() => {
+		frameStyle = document.createElement('style');
+		frameStyle.textContent = 'center-l { max-inline-size: none; }';
+		document.head.append(frameStyle);
+	});
+	afterEach(() => {
+		frameStyle.remove();
+		scrollTo(0, 0);
+	});
+
+	function listSetup(overrides: SetupOptions = {}) {
+		const { sectionList, ...rest } = overrides;
+		return setup({ sections: lineSections, sectionList: sectionList ?? list(), ...rest });
+	}
+
+	it('names every line for its section and then its state', async () => {
+		await listSetup();
+
+		await expect.element(nav().getByRole('link', { name: 'Visits, Next Fri Dec 11' })).toBeVisible();
+		await expect.element(nav().getByRole('link', { name: 'Contract, Draft, not sent' })).toBeVisible();
+		await expect.element(nav().getByRole('link', { name: 'Invoices, $400.00 overdue since Nov 1' })).toBeVisible();
+		await expect.element(nav().getByRole('link', { name: 'Activity' })).toBeVisible();
+		expect(nav().getByRole('link', { name: 'Contract, Draft, not sent' }).element()).toHaveAttribute(
+			'href',
+			'#contract'
+		);
+	});
+
+	it('draws an icon on a line that has one, and no Jump to', async () => {
+		const { container } = await listSetup();
+
+		expect(container.querySelectorAll(':scope nav a > svg')).toHaveLength(3);
+		await expect.element(page.getByText('Jump to')).not.toBeInTheDocument();
+	});
+
+	it('draws a state that needs someone to act as a warning badge, and a late one as an error badge', async () => {
+		const { container } = await listSetup();
+
+		expect(container.querySelector(':scope nav a[href="#contract"] .warning')?.textContent).toContain('Draft, not sent');
+		expect(container.querySelector(':scope nav a[href="#invoices"] .error')?.textContent).toContain('$400.00 overdue');
+		expect(container.querySelector(':scope nav a[href="#visits"] .line-state')?.textContent).toBe('Next Fri Dec 11');
+	});
+
+	it('opens the first section on a bare address and hides the others until found', async () => {
+		await page.viewport(1400, 900);
+		const { container } = await listSetup();
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Visits' })).toBeVisible();
+		await expect.element(page.getByText('Three visits booked')).toBeVisible();
+		expect(container.querySelector(':scope #visits')).toHaveAttribute('data-open');
+		expect(container.querySelector(':scope #contract')).toHaveAttribute('hidden', 'until-found');
+		await expect.element(page.getByText('Draft contract')).not.toBeVisible();
+		expect(container.querySelectorAll(':scope .split-grid[data-picked]')).toHaveLength(0);
+	});
+
+	it('opens the picked section and marks its line as the current location', async () => {
+		const { container } = await listSetup({ sectionList: list({ picked: 'contract' }) });
+
+		await expect.element(page.getByText('Draft contract')).toBeVisible();
+		await expect.element(page.getByText('Three visits booked')).not.toBeVisible();
+		expect(container.querySelector(':scope .split-grid')).toHaveAttribute('data-picked');
+		expect(container.querySelector(':scope nav a[href="#contract"]')).toHaveAttribute('aria-current', 'location');
+		expect(container.querySelectorAll(':scope nav [aria-current]')).toHaveLength(1);
+	});
+
+	it('marks the first line current on a bare address while the pane is drawn', async () => {
+		await page.viewport(1400, 900);
+		const { container } = await listSetup();
+
+		await expect
+			.poll(() => container.querySelector(':scope nav a[href="#visits"]')?.getAttribute('aria-current'))
+			.toBe('location');
+	});
+
+	it('marks no line current on a bare address when the list is the page', async () => {
+		await page.viewport(400, 900);
+		const { container } = await listSetup();
+
+		await expect.element(nav().getByRole('link', { name: 'Visits, Next Fri Dec 11' })).toBeVisible();
+		await expect.poll(() => container.querySelectorAll(':scope nav [aria-current]').length).toBe(0);
+	});
+
+	it('lays the list beside the pane from a 60rem container and stacks them below it', async () => {
+		await page.viewport(1400, 900);
+		const wide = await listSetup();
+		const navigation = wide.container.querySelector(':scope nav') as HTMLElement;
+		const pane = wide.container.querySelector(':scope .pane') as HTMLElement;
+		await expect
+			.poll(() => pane.getBoundingClientRect().left)
+			.toBeGreaterThan(navigation.getBoundingClientRect().right);
+		await wide.unmount();
+
+		await page.viewport(400, 900);
+		const narrow = await listSetup();
+		await expect.element(nav().getByRole('link', { name: 'Visits, Next Fri Dec 11' })).toBeVisible();
+		expect(getComputedStyle(narrow.container.querySelector(':scope .pane') as HTMLElement).display).toBe('none');
+	});
+
+	it('draws the picked section alone below that width, with a back link named for the record', async () => {
+		await page.viewport(400, 900);
+		const { container } = await listSetup({ sectionList: list({ picked: 'contract' }) });
+
+		await expect.element(page.getByRole('link', { name: 'Ada Lovelace' })).toBeVisible();
+		expect(getComputedStyle(container.querySelector(':scope nav') as HTMLElement).display).toBe('none');
+		await expect.element(page.getByText('Draft contract')).toBeVisible();
+	});
+
+	it('draws no back link where the list sits beside the pane', async () => {
+		await page.viewport(1400, 900);
+		const { container } = await listSetup({ sectionList: list({ picked: 'contract' }) });
+
+		await expect.element(page.getByText('Draft contract')).toBeVisible();
+		expect(getComputedStyle(container.querySelector(':scope .split-back') as HTMLElement).display).toBe('none');
+	});
+
+	it('sends the back link to the list', async () => {
+		await page.viewport(400, 900);
+		const onPick = vi.fn();
+		await listSetup({ sectionList: list({ picked: 'contract', onPick }) });
+
+		await page.getByRole('link', { name: 'Ada Lovelace' }).click();
+
+		expect(onPick).toHaveBeenCalledExactlyOnceWith(undefined);
+	});
+
+	it('clears the address hash for the back link when no route owns it', async () => {
+		await page.viewport(400, 900);
+		history.replaceState(history.state, '', '#contract');
+		try {
+			await listSetup({ sectionList: list({ picked: 'contract' }) });
+			await page.getByRole('link', { name: 'Ada Lovelace' }).click();
+
+			expect(location.hash).toBe('');
+		} finally {
+			history.replaceState(history.state, '', location.pathname);
+		}
+	});
+
+	it('moves focus to the opened section heading when a line is picked', async () => {
+		await page.viewport(1400, 900);
+		const { rerender } = await listSetup();
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Visits' })).toBeVisible();
+		expect(document.activeElement).toBe(document.body);
+
+		await nav().getByRole('link', { name: 'Contract, Draft, not sent' }).click();
+		await rerender({ sectionList: list({ picked: 'contract' }) });
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
+		history.replaceState(history.state, '', location.pathname);
+	});
+
+	it('moves no focus on arrival at a picked section', async () => {
+		await page.viewport(1400, 900);
+		await listSetup({ sectionList: list({ picked: 'contract' }) });
+
+		await expect.element(page.getByText('Draft contract')).toBeVisible();
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it('scrolls nothing when the opened heading is already in view', async () => {
+		await page.viewport(1400, 900);
+		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
+		try {
+			const { rerender } = await listSetup();
+			await rerender({ sectionList: list({ picked: 'contract' }) });
+			await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
+			expect(scrolled).not.toHaveBeenCalled();
+		} finally {
+			scrolled.mockRestore();
+		}
+	});
+
+	it('scrolls the back control to the top when the section opens alone', async () => {
+		await page.viewport(400, 900);
+		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
+		try {
+			const { rerender } = await listSetup();
+			await rerender({ sectionList: list({ picked: 'contract' }) });
+
+			await expect
+				.poll(() => scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('split-back')))
+				.toBe(true);
+			await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
+		} finally {
+			scrolled.mockRestore();
+		}
+	});
+
+	it('scrolls an opened heading that sits above the window into view', async () => {
+		await page.viewport(1400, 300);
+		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
+		const tall = createRawSnippet(() => ({ render: () => '<div style="block-size: 2000px"></div>' }));
+		try {
+			const { rerender } = await listSetup({
+				sections: lineSections.map((section) => ({ ...section, content: tall }))
+			});
+			scrollTo(0, 400);
+			await rerender({ sectionList: list({ picked: 'contract' }) });
+
+			await expect
+				.poll(() => scrolled.mock.contexts.map((element) => (element as HTMLElement).id))
+				.toContain('contract-heading');
+		} finally {
+			scrolled.mockRestore();
+			scrollTo(0, 0);
+		}
+	});
+
+	it('returns focus to the line that opened the section when the list comes back', async () => {
+		await page.viewport(400, 900);
+		const { rerender } = await listSetup({ sectionList: list({ picked: 'contract' }) });
+		await expect.element(page.getByText('Draft contract')).toBeVisible();
+
+		await rerender({ sectionList: list() });
+
+		await expect.element(nav().getByRole('link', { name: 'Contract, Draft, not sent' })).toHaveFocus();
+	});
+
+	it('moves no focus when the address names no section', async () => {
+		await page.viewport(1400, 900);
+		const { rerender } = await listSetup();
+
+		await rerender({ sectionList: list({ picked: 'nowhere' }) });
+
+		await expect.element(nav().getByRole('link', { name: 'Activity' })).toBeVisible();
+		await expect.poll(() => document.activeElement).toBe(document.body);
+	});
+
+	it('opens a closed section that find-in-page reveals', async () => {
+		const onPick = vi.fn();
+		const { container } = await listSetup({ sectionList: list({ onPick }) });
+
+		container.querySelector(':scope #invoices')?.dispatchEvent(new Event('beforematch'));
+
+		expect(onPick).toHaveBeenCalledExactlyOnceWith('invoices');
+	});
+
+	it('sets the address hash for a revealed section when no route owns it', async () => {
+		const { container } = await listSetup();
+		try {
+			container.querySelector(':scope #invoices')?.dispatchEvent(new Event('beforematch'));
+
+			expect(location.hash).toBe('#invoices');
+		} finally {
+			history.replaceState(history.state, '', location.pathname);
+		}
+	});
+
+	it('holds the list while loading with bars, one line each', async () => {
+		const { container } = await listSetup({
+			read: { status: 'loading', label: 'Loading the work' },
+			sectionList: list({ pendingLines: 5 })
+		});
+
+		expect(container.querySelectorAll(':scope nav li')).toHaveLength(5);
+		expect(container.querySelectorAll(':scope nav a')).toHaveLength(0);
+	});
+
+	it('holds no line for a loading frame without a count', async () => {
+		const { container } = await listSetup({ read: { status: 'loading', label: 'Loading the work' } });
+
+		expect(container.querySelectorAll(':scope nav li')).toHaveLength(0);
+	});
+
+	it('draws a pending state as a placeholder bar the page search cannot find', async () => {
+		const { container } = await listSetup({
+			sections: [{ heading: 'Visits', content: textSnippet('Booked'), state: { pending: 'Next Fri Dec 11' } }]
+		});
+
+		expect(container.querySelector(':scope nav .value-placeholder')).toHaveAttribute('aria-hidden', 'true');
+		expect(container.querySelector(':scope nav .value-placeholder span')).toHaveAttribute('data-words', 'Next Fri Dec 11');
+	});
+
+	it('leaves a record without a sectionList as it was', async () => {
+		const { container } = await setup({ isContentsShown: true });
+
+		expect(container.querySelector(':scope .split')).toBeNull();
+		expect(container.querySelector(':scope nav')).toBeNull();
+		await expect.element(page.getByText('Jump to')).toBeVisible();
 	});
 });

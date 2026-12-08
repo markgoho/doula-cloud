@@ -3,6 +3,8 @@
 
 	interface Properties {
 		isLoading?: boolean;
+		isSectionList?: boolean;
+		pickedSection?: string;
 	}
 
 	/*
@@ -11,7 +13,13 @@
 	 * summary's rows hold the card's height (#2251).
 	 */
 	export const variants: readonly DemoVariant<Properties>[] = [
-		{ name: 'Record detail, loading', props: { isLoading: true } }
+		{ name: 'Record detail, loading', props: { isLoading: true } },
+		{ name: 'Record detail, section list', props: { isSectionList: true } },
+		{
+			name: 'Record detail, section list, one section picked',
+			props: { isSectionList: true, pickedSection: 'contract' }
+		},
+		{ name: 'Record detail, section list, loading', props: { isSectionList: true, isLoading: true } }
 	];
 </script>
 
@@ -64,8 +72,14 @@
 
 	const noop = () => {};
 
-	let { isLoading = false }: Properties = $props();
+	let { isLoading = false, isSectionList = false, pickedSection }: Properties = $props();
+
+	const sectionIds = ['visits', 'birth-plan', 'contract', 'invoices'];
+	const idFromHash = () => sectionIds.find((id) => id === location.hash.slice(1)) ?? pickedSection;
+	let picked = $state(idFromHash());
 </script>
+
+<svelte:window onhashchange={() => (picked = idFromHash())} />
 
 {#snippet summary()}
 	<SummaryList rows={summaryItems} isBordered />
@@ -138,17 +152,47 @@
 	summaryRows={summaryItems}
 	{statusLine}
 	isStatusLinePending={isLoading}
-	{facts}
-	factsRows={[
-		{ label: 'Contract', value: 'Signed' },
-		{ label: 'Messages', value: 'Unanswered since Thursday, 9:22am' }
-	]}
+	facts={isSectionList ? undefined : facts}
+	factsRows={isSectionList
+		? undefined
+		: [
+				{ label: 'Contract', value: 'Signed' },
+				{ label: 'Messages', value: 'Unanswered since Thursday, 9:22am' }
+			]}
 	{actions}
-	isContentsShown
+	isContentsShown={!isSectionList}
+	sectionList={isSectionList
+		? {
+				picked,
+				first: 'visits',
+				backLabel: 'Anne-Marie Ochieng-Whitfield',
+				pendingLines: 4
+			}
+		: undefined}
 	sections={[
-		{ heading: 'Visits', content: visitsSection },
-		{ heading: 'Birth plan', content: birthPlanSection },
-		{ heading: 'Contract', content: contractSection },
-		{ heading: 'Invoices', content: invoicesSection }
+		{
+			heading: 'Visits',
+			content: visitsSection,
+			icon: 'calendar-blank',
+			state: { words: 'Next Fri Mar 4, 11:00am' }
+		},
+		{
+			heading: 'Birth plan',
+			content: birthPlanSection,
+			icon: 'clipboard-text',
+			state: { words: '2 of 6 answered' }
+		},
+		{
+			heading: 'Contract',
+			content: contractSection,
+			icon: 'signature',
+			state: { words: 'Draft, not sent', tone: 'warning' }
+		},
+		{
+			heading: 'Invoices',
+			content: invoicesSection,
+			icon: 'receipt',
+			state: { words: '$4,250.00 overdue since Nov 1', tone: 'error' }
+		}
 	]}
 />

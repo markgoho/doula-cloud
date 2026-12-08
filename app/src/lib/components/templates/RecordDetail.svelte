@@ -13,9 +13,12 @@
 	 * `EmptyState` in its `content` (#2015), so the contents rail still
 	 * names it and the reader learns it is empty rather than missing.
 	 */
-	import { tick, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
+	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Icon from '#lib/components/atoms/Icon.svelte';
+	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import BackLink from '#lib/components/molecules/BackLink.svelte';
@@ -23,9 +26,53 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 
+	/**
+	 * A line's state in a few words: the words, with `tone` when the line needs
+	 * someone to act (`warning`) or is late (`error`), or the sample words of a
+	 * placeholder bar while the read is in flight.
+	 */
+	type SectionState = { words: string; tone?: 'warning' | 'error' } | { pending: string };
+
 	interface Section {
 		heading: string;
 		content: Snippet;
+		/**
+		With `sectionList`: the line's icon, drawn at 20px in the `light` weight.
+		*/
+		icon?: IconName;
+		/**
+		With `sectionList`: the line's state.
+		*/
+		state?: SectionState;
+	}
+
+	/**
+	 * The record's sections as a named list beside a pane (#3022). Opt-in: a
+	 * record without it is laid out as it always was.
+	 */
+	interface SectionList {
+		/**
+		The section id the address names, or undefined on a bare address.
+		*/
+		picked?: string;
+		/**
+		The section opened on a bare address where the list sits beside the pane.
+		*/
+		first: string;
+		/**
+		The narrow back control's words: the record's name.
+		*/
+		backLabel: string;
+		/**
+		How many lines the loading frame holds, so the list's height is settled before the read lands.
+		*/
+		pendingLines?: number;
+		/**
+		 * Called with a section the browser's find-in-page revealed, and with
+		 * `undefined` for the narrow back control. Left out, the address hash
+		 * is set.
+		 */
+		onPick?: (id: string | undefined) => void;
 	}
 
 	/**
@@ -160,6 +207,13 @@
 		 * message; or loaded, which is also what leaving it out means.
 		 */
 		read?: PageReadState;
+		/**
+		 * The sections as a named list beside the picked section's pane, from a
+		 * 60rem container, and as the list alone, with a Back link on the
+		 * section, below it. Replaces `isContentsShown`, `facts` and `details`
+		 * where it is given.
+		 */
+		sectionList?: SectionList;
 	}
 
 	let {
@@ -183,8 +237,78 @@
 		loadingActions,
 		sections,
 		isContentsShown = false,
-		read = LOADED_PAGE
+		read = LOADED_PAGE,
+		sectionList
 	}: Properties = $props();
+
+	const pickedId = $derived(sectionList?.picked);
+	const openId = $derived(sectionList?.picked ?? sectionList?.first);
+	let splitElement = $state<HTMLElement>();
+	let isPaneShown = $state(false);
+	let lastPicked = untrack(() => sectionList?.picked);
+
+	function currentLine(id: string) {
+		if (id === pickedId) return 'location';
+		return isPaneShown && !pickedId && id === sectionList?.first ? 'location' : undefined;
+	}
+
+	function trackPane(pane: HTMLElement) {
+		let frame = 0;
+		const observer = new ResizeObserver(() => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => {
+				isPaneShown = getComputedStyle(pane).display !== 'none';
+			});
+		});
+		observer.observe(pane);
+		return () => {
+			cancelAnimationFrame(frame);
+			observer.disconnect();
+		};
+	}
+
+	function pick(id?: string) {
+		if (sectionList?.onPick) sectionList.onPick(id);
+		else location.hash = id ?? '';
+	}
+
+	function revealOnFind(id: string) {
+		return (section: HTMLElement) => {
+			section.addEventListener('beforematch', () => pick(id));
+		};
+	}
+
+	function goBackToList(event: MouseEvent) {
+		event.preventDefault();
+		pick();
+	}
+
+	function recordAddress() {
+		return location.pathname + location.search;
+	}
+
+	$effect(() => {
+		const id = pickedId;
+		if (id === lastPicked) return;
+		const previous = lastPicked;
+		lastPicked = id;
+		void tick().then(() => {
+			if (id) {
+				const heading = splitElement?.querySelector<HTMLElement>(`#${CSS.escape(id)}-heading`);
+				if (!heading) return;
+				heading.tabIndex = -1;
+				heading.focus({ preventScroll: true });
+				const nav = splitElement?.querySelector('nav');
+				if (nav && getComputedStyle(nav).display === 'none') {
+					splitElement?.querySelector('.split-back')?.scrollIntoView({ block: 'start' });
+				} else if (heading.getBoundingClientRect().top < 0) {
+					heading.scrollIntoView({ block: 'start' });
+				}
+			} else {
+				splitElement?.querySelector<HTMLElement>(`a[href="#${CSS.escape(String(previous))}"]`)?.focus();
+			}
+		});
+	});
 
 	// The `#each` below is already keyed on the heading, so two sections
 	// sharing one is a pre-existing error rather than a new one this
@@ -301,7 +425,7 @@
 					{#if statusLine}
 						<div class="status-line">{@render statusLine()}</div>
 					{/if}
-					{#if isContentsShown && !isFactsShown}{@render contentsStrip()}{/if}
+					{#if isContentsShown && !isFactsShown && !sectionList}{@render contentsStrip()}{/if}
 					{#if summary && !isFactsShown}
 						<div class="summary">{@render summary()}</div>
 					{/if}
@@ -358,7 +482,7 @@
 						<span class="value-placeholder"><span data-words="Care phase Active    Due Dec 5, 2026, 37 weeks    Doulas Priya Raman, Bethany Kroll"></span></span>
 					</div>
 				{/if}
-				{#if isContentsShown && !isFactsShown}{@render contentsStrip()}{/if}
+				{#if isContentsShown && !isFactsShown && !sectionList}{@render contentsStrip()}{/if}
 				{#if summaryRows?.length && !isFactsShown}
 					{@render summaryPlaceholder()}
 				{/if}
@@ -505,6 +629,76 @@
 				</div>
 		{/snippet}
 
+		{#snippet lineState(state: SectionState)}
+			{#if 'pending' in state}
+				<span class="value-placeholder" aria-hidden="true"><span data-words={state.pending}></span></span>
+			{:else if state.tone}
+				<Badge label={state.words} variant={state.tone} />
+			{:else}
+				<span class="line-state">{state.words}</span>
+			{/if}
+		{/snippet}
+
+		{#snippet recordSplit(state: PageReadState)}
+			<div class="split" bind:this={splitElement}>
+				<div class="split-grid" data-picked={pickedId ? '' : undefined}>
+					<nav aria-label={sectionList?.backLabel} data-sveltekit-noscroll>
+						<ul>
+							{#if state.status === 'loading'}
+								{#each Array.from({ length: sectionList?.pendingLines ?? 0 }).keys() as index (index)}
+									<li>
+										<span class="line" aria-hidden="true">
+											<span class="value-placeholder"><span data-words="Birth Plan    4 of 6 answered"></span></span>
+										</span>
+									</li>
+								{/each}
+							{:else}
+								{#each sections as section (section.heading)}
+									{@const id = anchorId(section.heading)}
+									<li>
+										<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a line is one target holding an icon, a name and a state, which the Link atom's single label cannot draw -->
+										<a
+											class="line"
+											href="#{id}"
+											aria-current={currentLine(id)}
+											aria-label={section.state && 'words' in section.state ? `${section.heading}, ${section.state.words}` : undefined}
+										>
+											{#if section.icon}<Icon name={section.icon} size={20} weight="light" />{/if}
+											<span class="line-name">{section.heading}</span>
+											{#if section.state}
+												{@render lineState(section.state)}
+											{/if}
+										</a>
+									</li>
+								{/each}
+							{/if}
+						</ul>
+					</nav>
+					<div class="pane" {@attach trackPane}>
+						{#if state.status === 'loading'}
+							<div class="loading-bars"><Skeleton variant="text" lines={3} label={state.label} /></div>
+						{:else}
+							<div class="split-back">
+								<BackLink href={recordAddress()} label={sectionList?.backLabel} onClick={goBackToList} />
+							</div>
+							{#each sections as section (section.heading)}
+								{@const id = anchorId(section.heading)}
+								<section {id} aria-labelledby="{id}-heading" data-open={id === openId ? '' : undefined} hidden={id === openId ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+									<stack-l space="var(--space-4)">
+										<div class="pane-heading">
+											{#if section.icon}<Icon name={section.icon} size={20} weight="light" />{/if}
+											<Heading level={2} variant="section" text={section.heading} id="{id}-heading" />
+										</div>
+										{@render section.content()}
+									</stack-l>
+								</section>
+							{/each}
+						{/if}
+					</div>
+				</div>
+			</div>
+		{/snippet}
+
 		{#snippet recordContent()}
 			<!--
 				The stack is the snippet's own, not each caller's (#1711): a
@@ -514,7 +708,12 @@
 				--space-section between its header and its first section as between
 				two sections.
 			-->
-			{#if isFactsShown}
+			{#if sectionList}
+				<stack-l space="var(--space-4)">
+					{@render recordHeader()}
+					{@render recordSplit(read)}
+				</stack-l>
+			{:else if isFactsShown}
 				<stack-l space="var(--space-4)">
 					{@render recordHeader()}
 					{@render recordBody(read)}
@@ -530,7 +729,12 @@
 		{#if read.status === 'failed'}
 			<Notice variant="error" message={read.message} />
 		{:else if read.status === 'loading'}
-			{#if isFactsShown}
+			{#if sectionList}
+				<stack-l space="var(--space-4)">
+					{@render loadingHeader()}
+					{@render recordSplit(read)}
+				</stack-l>
+			{:else if isFactsShown}
 				<stack-l space="var(--space-4)">
 					{@render loadingHeader()}
 					{@render recordBody(read)}
@@ -868,6 +1072,132 @@
 
 			.details-section {
 				display: none;
+			}
+		}
+
+		/*
+		 * The record's sections as a list and a pane (#3022). The grid is inside
+		 * the container because a container cannot be queried by its own style.
+		 * Narrow, the list is the page, or the picked section is, with its Back
+		 * link; the container query below draws both side by side.
+		 */
+		.split {
+			container: record-split / inline-size;
+			--outer-text-size: var(--text-body-size);
+		}
+
+		.split-grid {
+			--text-body-size: var(--outer-text-size);
+			--text-body-sm-size: var(--outer-text-size);
+			--text-label-size: var(--outer-text-size);
+			--text-meta-size: var(--outer-text-size);
+			font-size: var(--text-body-size);
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			align-items: start;
+		}
+
+		.split-grid:not([data-picked]) .pane,
+		.split-grid[data-picked] nav {
+			display: none;
+		}
+
+		.split-grid ul {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.line {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			column-gap: var(--space-2);
+			min-block-size: var(--hit-target-min);
+			padding-block: var(--space-1);
+			padding-inline: var(--space-2);
+			border-block-end: var(--border-thin) solid var(--color-outline-variant);
+			border-inline-start: var(--border-active) solid transparent;
+			color: var(--color-on-surface);
+			text-decoration: none;
+		}
+
+		.line > :global(svg) {
+			color: var(--color-on-surface-muted);
+		}
+
+		a.line:hover {
+			background-color: var(--color-surface-container);
+		}
+
+		a.line:focus-visible {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: calc(-1 * var(--focus-ring-width));
+		}
+
+		.line[aria-current] {
+			background-color: var(--color-surface-container);
+			border-inline-start-color: var(--color-primary);
+			color: var(--color-primary);
+		}
+
+		.line[aria-current] > :global(svg) {
+			color: var(--color-primary);
+		}
+
+		.line-state {
+			color: var(--color-on-surface-muted);
+			text-align: end;
+		}
+
+		.line > :global(span:last-child:not(.line-name)) {
+			margin-inline-start: auto;
+		}
+
+		.pane-heading {
+			display: flex;
+			align-items: center;
+			gap: var(--space-2);
+		}
+
+		.pane-heading > :global(svg) {
+			color: var(--color-on-surface-muted);
+		}
+
+		.split-back {
+			margin-block-end: var(--space-4);
+		}
+
+		.pane section > stack-l > :global(*:not(.frame, .column)) {
+			max-inline-size: var(--measure);
+		}
+
+		/*
+		 * 60rem is the floor of two columns, not a device: the list's 22rem (a
+		 * state on one line), the gap (2.5rem at this width), and 34rem for the
+		 * pane (the reading measure its prose, threads and forms are built to).
+		 * A container query, never the viewport (ADR-0024). The list's lines are
+		 * the system's row height where they sit beside the pane, and the
+		 * hit-target floor where the list is the page.
+		 */
+		@container record-split (min-width: 60rem) {
+			.split-grid {
+				/* tokens:ignore -- the list's own width, from the floor above: a state on one line. */
+				grid-template-columns: 22rem minmax(0, 1fr);
+				column-gap: var(--space-8);
+			}
+
+			.split-grid:not([data-picked]) .pane,
+			.split-grid[data-picked] nav {
+				display: block;
+			}
+
+			.split-back {
+				display: none;
+			}
+
+			.line {
+				min-block-size: var(--row-height);
 			}
 		}
 
