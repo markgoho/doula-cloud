@@ -73,6 +73,42 @@ func tonightFor(e engagementOnCall, zone *time.Location, now time.Time, gaps []G
 	return tonightOf(e, rosterQuery{rng: Window{Start: today, End: today}, today: today, now: now}, zone, gaps)
 }
 
+// otherBirthsHeldTonight counts, per Doula, the births other than
+// engagementID that she holds tonight, each by tonightOf over that birth's
+// own days and live gaps. It reads the whole Practice's live births, not
+// only the ones the caller is attached to: what comes back is a count, and
+// the caller already reads the panel it is for.
+func otherBirthsHeldTonight(ctx context.Context, tx *sql.Tx, practiceID string, settings practiceSettings, now time.Time, engagementID string) (map[string]int, error) {
+	engagements, err := loadEngagements(ctx, tx, practiceID, settings, engagementsFilter{})
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	today := now.In(settings.zone).Format(dateLayout)
+	var live []engagementOnCall
+	var ids []string
+	for _, e := range engagements {
+		if e.id != engagementID && e.window != nil && today >= e.window.Start && today <= e.window.End {
+			live = append(live, e)
+			ids = append(ids, e.id)
+		}
+	}
+	gaps, err := loadLiveGaps(ctx, tx, ids, now, DayStart(today, settings.zone).AddDate(0, 0, 1))
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	held := map[string]int{}
+	for _, e := range live {
+		if t := tonightFor(e, settings.zone, now, gaps[e.id]); t != nil {
+			for _, h := range t.Holders {
+				held[h.StaffID]++
+			}
+		}
+	}
+	return held, nil
+}
+
 // RuleView is the rule in force and where it came from. Overridden is
 // true where the Engagement carries its own start rule.
 type RuleView struct {
@@ -91,6 +127,10 @@ type EngagementDoula struct {
 	To         *string `json:"to,omitempty"`
 	OnCallFrom *string `json:"onCallFrom,omitempty"`
 	OnCallTo   *string `json:"onCallTo,omitempty"`
+	// OtherBirthsTonight is how many other births she holds tonight, by
+	// the same tonightOf the panel's own Tonight is made with: on call
+	// for it, or covering a gap on it. A count only (#3028).
+	OtherBirthsTonight int `json:"otherBirthsTonight"`
 }
 
 // EngagementHandler reads one Engagement's on-call panel. Mounted
@@ -174,7 +214,17 @@ func EngagementHandler() http.Handler {
 			if g := gaps[e.id]; g != nil {
 				resp.Gaps = g
 			}
-			resp.Tonight = tonightFor(e, settings.zone, clock.Now(r.Context()), resp.Gaps)
+			now := clock.Now(r.Context())
+			resp.Tonight = tonightFor(e, settings.zone, now, resp.Gaps)
+			held, err := otherBirthsHeldTonight(r.Context(), c.Tx, c.PracticeID, settings, now, e.id)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			for i := range resp.Doulas {
+				resp.Doulas[i].OtherBirthsTonight = held[resp.Doulas[i].StaffID]
+			}
 		}
 		apierr.WriteJSON(w, http.StatusOK, resp)
 	}, staffauth.EngagementID())
