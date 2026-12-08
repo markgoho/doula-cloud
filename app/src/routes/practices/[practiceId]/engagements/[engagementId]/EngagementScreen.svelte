@@ -2280,11 +2280,13 @@ if (contractBilling) {
 	// again once the form has gone. Only Cancel sets it: a recorded gap's
 	// status takes focus instead.
 	let isGapOpenerRefocused = $state(false);
+	let refocusedGapId = $state<string | undefined>();
 	let gapBeingChangedId = $state<string | undefined>();
 
 	function openOnCall(change?: OnCallChange) {
 		openOnCallChange = change;
 		isGapOpenerRefocused = false;
+		refocusedGapId = undefined;
 		if (change !== 'gap') clearGapFields();
 		onCallDaysError = '';
 		onCallSavedMessage = '';
@@ -2409,8 +2411,10 @@ if (contractBilling) {
 	}
 
 	function cancelGapForm() {
+		const changedGapId = gapBeingChangedId;
 		closeGapForm();
-		isGapOpenerRefocused = true;
+		if (changedGapId) refocusedGapId = changedGapId;
+		else isGapOpenerRefocused = true;
 	}
 
 	async function clearCoverageGap(gap: CoverageGap) {
@@ -4246,6 +4250,7 @@ if (contractBilling) {
 						variant="secondary"
 						size="sm"
 						expanded={row.isDetailShown}
+						focusOnAppearing={refocusedGapId === row.gap.id}
 						{describedBy}
 						onClick={() => changeGap(row.gap)}
 					/>

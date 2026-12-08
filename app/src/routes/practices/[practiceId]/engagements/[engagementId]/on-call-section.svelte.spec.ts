@@ -587,6 +587,15 @@ describe('the on-call section on a birth (#1093)', () => {
 			await expect.element(gapStaffField()).toHaveValue('');
 		});
 
+		it('hands focus back to the row’s own Change when Cancel closes a gap’s form', async () => {
+			await setupOnCall();
+			await gapChange(0).click();
+
+			await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+			await expect.element(gapChange(0)).toHaveFocus();
+		});
+
 		it('offers the gap form from the empty state where nobody has recorded a gap', async () => {
 			await setupOnCall((path) =>
 				path.endsWith('/on-call') ? jsonResponse({ ...onCallPanel, gaps: [] }) : undefined
