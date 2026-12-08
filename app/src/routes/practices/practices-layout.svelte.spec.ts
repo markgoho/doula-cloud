@@ -448,28 +448,43 @@ describe('the avatar menu', () => {
 	});
 });
 
-describe('the Pilot banner and Feedback drawer (#1527)', () => {
-	it('shows the Staff banner sentence on every screen this layout wraps', async () => {
+const isFeedback = (call: unknown[]) => call[0] === '/api/staff/feedback';
+
+async function sentFeedbackInit(): Promise<RequestInit> {
+	await expect.poll(() => apiFetchWithSession.mock.calls.some((call) => isFeedback(call))).toBe(true);
+	return (apiFetchWithSession.mock.calls.find((call) => isFeedback(call)) as [string, RequestInit])[1];
+}
+
+describe('the Feedback drawer (#1527, #3025)', () => {
+	it('draws no Pilot bar on any screen this layout wraps', async () => {
 		await setup();
 
-		await expect
-			.element(page.getByText('Pilot', { exact: true }))
-			.toBeVisible();
+		await expect.element(page.getByText('Pilot', { exact: true })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /Your account/ })).toBeVisible();
+	});
+
+	it('opens from the avatar menu, and Close returns focus to the avatar', async () => {
+		await setup();
+		const avatar = page.getByRole('button', { name: /Your account/ });
+
+		await avatar.click();
+		await page.getByRole('button', { name: 'Tell us what you think' }).click();
+		await expect.element(page.getByRole('dialog', { name: 'Send feedback to DoulaCloud' })).toBeVisible();
+		await page.getByRole('button', { name: 'Close' }).click();
+
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+		await expect.element(avatar).toHaveFocus();
 	});
 
 	it("posts a send to /api/staff/feedback with the route's own practiceId, closes the drawer, and shows a Notice", async () => {
 		await setup({ routeParameters: { practiceId: 'practice-1' }, pathname: '/practices/practice-1' });
 
-		await page.getByRole('button', { name: 'Tell us what you think.' }).click();
+		await page.getByRole('button', { name: /Your account/ }).click();
+		await page.getByRole('button', { name: 'Tell us what you think' }).click();
 		await page.getByLabelText('Something is not working').click();
 		await page.getByRole('button', { name: 'Send feedback' }).click();
 
-		await expect
-			.poll(() => apiFetchWithSession.mock.calls.some((call: unknown[]) => call[0] === '/api/staff/feedback'))
-			.toBe(true);
-		const [, init] = apiFetchWithSession.mock.calls.find(
-			(call: unknown[]) => call[0] === '/api/staff/feedback'
-		) as [string, RequestInit];
+		const init = await sentFeedbackInit();
 		expect(JSON.parse(init.body as string)).toMatchObject({ kind: 'not_working', practiceId: 'practice-1' });
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 		await expect.element(page.getByText('Feedback sent.', { exact: false })).toBeVisible();

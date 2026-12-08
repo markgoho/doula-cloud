@@ -5,33 +5,33 @@ import { render } from 'vitest-browser-svelte';
 import { expectRefusalKeepsDrawerOpen, sendNotWorkingFeedback } from '#testing/feedbackDrawer.js';
 import StaffFeedback from './StaffFeedback.svelte';
 
-const CONTROL = 'Tell us what you think.';
-
 type SetupOptions = Partial<ComponentProps<typeof StaffFeedback>>;
 
-function setup({
+const mounted: { feedback?: { open: () => void } } = {};
+
+async function setup({
 	email = 'jordan@fingerlakesbirth.example',
 	onSend = vi.fn().mockResolvedValue(undefined),
 	...rest
 }: SetupOptions = {}) {
-	return render(StaffFeedback, { email, onSend, ...rest });
+	const screen = await render(StaffFeedback, { email, onSend, ...rest });
+	mounted.feedback = screen.component;
+	return screen;
 }
 
 async function openDrawer() {
-	await page.getByRole('button', { name: CONTROL }).click();
+	mounted.feedback?.open();
 }
 
 describe('StaffFeedback', () => {
-	it("shows the Staff banner's tag and control", async () => {
+	it('draws no bar of its own', async () => {
 		await setup();
 
-		await expect
-			.element(page.getByText('Pilot', { exact: true }))
-			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: CONTROL })).toBeVisible();
+		await expect.element(page.getByText('Pilot', { exact: true })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /Tell us what you think/ })).not.toBeInTheDocument();
 	});
 
-	it('opens the drawer to its heading and intro when the banner control is clicked', async () => {
+	it('opens the drawer to its heading and intro when the host calls open()', async () => {
 		await setup();
 
 		await openDrawer();

@@ -14,8 +14,10 @@
 		<h2>With a role and Practice line</h2>
 		<PilotFeedback
 			email="jordan@fingerlakesbirth.example"
-			bannerSentence="This care portal is new."
-			controlText="Tell us what is not working or what you need"
+			banner={{
+				sentence: 'This care portal is new.',
+				controlText: 'Tell us what is not working or what you need'
+			}}
 			drawerHeading="Send feedback about this portal"
 			introText="Finger Lakes Birth Collective uses DoulaCloud to run this portal. The DoulaCloud team reads every piece of feedback."
 			destination="This goes to the DoulaCloud team, not to Finger Lakes Birth Collective."
@@ -26,11 +28,9 @@
 	</section>
 
 	<section>
-		<h2>With no banner sentence and no role line</h2>
+		<h2>With no banner and no role line</h2>
 		<PilotFeedback
 			email="jordan@fingerlakesbirth.example"
-			bannerSentence=""
-			controlText="Tell us what you think"
 			drawerHeading="Send feedback to DoulaCloud"
 			introText="The DoulaCloud team reads every piece of feedback during the pilot."
 			destination="This goes to the DoulaCloud team, not to your Practice."

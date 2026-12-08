@@ -166,6 +166,8 @@
 		return practiceId === undefined ? undefined : practicePushSubscriptionsPath(practiceId);
 	}
 
+	let feedback = $state<StaffFeedback>();
+
 	async function handleSignOut(): Promise<SignOutOutcome> {
 		const outcome = await signOutOfSession({
 			// Every authenticated Staff screen sits under
@@ -203,6 +205,7 @@
 	lastName={session?.lastName ?? ''}
 	email={session?.email}
 	accountHref={resolve('/(person)/account')}
+	onOpenFeedback={() => feedback?.open()}
 	signOut={handleSignOut}
 />
 <!--
@@ -215,6 +218,7 @@
 -->
 {#key page.url.pathname}
 	<StaffFeedback
+		bind:this={feedback}
 		email={session?.email ?? ''}
 		practiceName={practiceSession?.practiceName}
 		roles={practiceSession?.roles}

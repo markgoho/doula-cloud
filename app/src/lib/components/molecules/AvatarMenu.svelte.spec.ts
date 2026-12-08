@@ -13,6 +13,7 @@ interface SetupOptions {
 	hasEmail?: boolean;
 	hasAccountScreen?: boolean;
 	outcome?: SignOutOutcome;
+	onOpenFeedback?: () => void;
 }
 
 async function setup({
@@ -20,12 +21,13 @@ async function setup({
 	lastName = 'Goho',
 	hasEmail = true,
 	hasAccountScreen = true,
-	outcome = { ok: true }
+	outcome = { ok: true },
+	onOpenFeedback
 }: SetupOptions = {}) {
 	const email = hasEmail ? 'mark@example.test' : undefined;
 	const accountHref = hasAccountScreen ? '/account' : undefined;
 	const signOut = vi.fn<() => Promise<SignOutOutcome>>().mockResolvedValue(outcome);
-	await render(AvatarMenu, { firstName, lastName, email, accountHref, signOut });
+	await render(AvatarMenu, { firstName, lastName, email, accountHref, onOpenFeedback, signOut });
 	const name = [firstName, lastName].filter(Boolean).join(' ');
 	return { signOut, trigger: page.getByRole('button', { name: `Your account, ${name}` }) };
 }
@@ -61,6 +63,29 @@ describe('AvatarMenu', () => {
 		await trigger.click();
 
 		await expect.element(page.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
+	});
+
+	it('offers no feedback row unless the shell passes one', async () => {
+		const { trigger } = await setup();
+
+		await trigger.click();
+
+		await expect.element(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Tell us what you think' })).not.toBeInTheDocument();
+	});
+
+	it('puts "Tell us what you think" between Account and Sign out, and shuts the menu as it asks the shell to open feedback', async () => {
+		const onOpenFeedback = vi.fn();
+		const { trigger } = await setup({ onOpenFeedback });
+
+		await trigger.click();
+		const rows = [...document.querySelectorAll('[popover] a, [popover] button')].map((row) => row.textContent?.trim());
+		expect(rows).toEqual(['Account', 'Tell us what you think', 'Sign out']);
+		await page.getByRole('button', { name: 'Tell us what you think' }).click();
+
+		expect(onOpenFeedback).toHaveBeenCalledOnce();
+		expect(document.querySelector('[popover]:popover-open')).toBeNull();
+		await expect.element(trigger).toHaveFocus();
 	});
 
 	it('signs the person out', async () => {
