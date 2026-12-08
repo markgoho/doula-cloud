@@ -15,6 +15,7 @@
 
 	interface Props {
 		variant: 'whole' | 'parts';
+		changeLabel?: string;
 		fields: Field[];
 		answers: Record<string, unknown>;
 		facts: { label: string; value: string }[];
@@ -22,7 +23,7 @@
 		onChange: () => void;
 	}
 
-	let { variant, fields, answers, facts, readHref, onChange }: Props = $props();
+	let { variant, fields, answers, facts, readHref, onChange, changeLabel }: Props = $props();
 
 	const said = (id: string) => {
 		const value = answers[id];
@@ -106,7 +107,7 @@
 	{#if readHref}
 		<Link href={readHref} label="Print or save as a PDF" icon="file-text" variant="outline" />
 	{/if}
-	<Button label="Change the Birth Plan" variant="secondary" onClick={onChange} />
+	<Button label={changeLabel ?? 'Change the Birth Plan'} variant="secondary" onClick={onChange} />
 </div>
 
 <style>

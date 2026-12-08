@@ -92,6 +92,41 @@ const planAnswers = {
 	'bp-visitors': 'Nobody but Devon and my mother for the first day.'
 };
 
+const careFields = [
+	['h1', 'section_header', 'Before this pregnancy'],
+	['births', 'long_text', 'Earlier births and how they went'],
+	['health', 'long_text', 'Health and this pregnancy'],
+	['h2', 'section_header', 'At home'],
+	['people', 'long_text', 'Who is at home and who helps'],
+	['house', 'long_text', 'Getting in: parking, door, pets'],
+	['h3', 'section_header', 'What to watch for'],
+	['worries', 'long_text', 'Worries and what sets them off'],
+	['team', 'long_text', 'The care team and how it has gone'],
+	['h4', 'section_header', 'After the birth'],
+	['feeding', 'long_text', 'Feeding last time'],
+	['mood', 'long_text', 'Mood after the last birth'],
+	['help', 'short_text', 'Help lined up for the first two weeks']
+].map(([id, type, label], order) => ({ id: `cp-${id}`, type, label, order }));
+
+const richCarePlan = {
+	engagementId: 'engagement-1',
+	planType: 'care_plan',
+	templateName: 'Care Plan',
+	fields: careFields,
+	answers: {
+		'cp-births': 'One, three years ago at the same hospital. Induced at 41 weeks, 26 hours, epidural at hour 20 that she did not want and felt talked into. Healthy baby. She calls it "the birth that happened to me".',
+		'cp-health': 'Uncomplicated. Mild anemia, on iron since week 28. Swelling in the feet from week 35; blood pressure normal at every check.',
+		'cp-people': 'Devon (partner), works days at the university, can leave at any time. Jonah, 3. Camille\'s mother Lorraine is 20 minutes away and takes Jonah when labor starts.',
+		'cp-house': 'Second floor, side door on Meigs. Park on the street, not the shared driveway. One dog, Biscuit, friendly and loud; Devon puts him in the back room.',
+		'cp-worries': 'Being rushed, and being offered medication more than once. She goes quiet when she is overwhelmed; Devon reads it as fine. Ask her directly.',
+		'cp-team': 'Midwife group at Highland, has seen four of the six. Likes Dana. Did not feel heard by the on-call OB at her 36-week visit.',
+		'cp-feeding': 'Breastfed for five months with a rough first three weeks; wants a lactation visit booked before discharge this time.'
+	},
+	lastEdited: { at: at(-9, 23), by: 'Priya Raman' },
+	createdAt: at(-58, 20),
+	createdBy: 'Priya Raman'
+};
+
 const richPlan = {
 	engagementId: 'engagement-1',
 	planType: 'birth_plan',
@@ -193,6 +228,7 @@ function scenario(
 					if (onCall === 'loading') return new Promise<Response>(() => {});
 					return jsonResponse(onCall ?? onCallFor(detail));
 				}
+				if (path.endsWith('/plans/care_plan') && key !== 'care-none') return jsonResponse(richCarePlan);
 				if (path.endsWith('/plans/birth_plan')) {
 					if (key === 'plan-none') return jsonResponse('not found', 404);
 					if (key === 'plan-draft') {

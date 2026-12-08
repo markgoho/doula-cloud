@@ -3668,20 +3668,23 @@ if (contractBilling) {
 			{#if planState[planType].error}
 				<Notice variant="error" message={planState[planType].error} />
 			{/if}
-			{#if instance && planType === 'birth_plan' && proto.plan !== 'built' && hasPlanAnswers(instance)}
+			{#if instance && (planType === 'birth_plan' ? proto.plan : proto.care) !== 'built' && hasPlanAnswers(instance)}
 				{#if planSavedMessage[planType]}
 					<Notice variant="status" message={planSavedMessage[planType]} isFocusedOnAppear />
 				{/if}
 				<PlanPane
-					variant={proto.plan}
+					variant={(planType === 'birth_plan' ? proto.plan : proto.care) as 'whole' | 'parts'}
+					changeLabel={planType === 'birth_plan' ? undefined : 'Change the Care Plan'}
 					fields={instance.fields}
 					answers={instance.answers}
 					facts={[
 						{ label: 'Answered', value: planProgress(instance.fields, instance.answers) },
 						...(instance.lastEdited ? [{ label: 'Last changed', value: stampText(instance.lastEdited, timeZone) }] : []),
-						{ label: 'Client', value: birthPlanReadText(instance) }
+						planType === 'birth_plan'
+							? { label: 'Client', value: birthPlanReadText(instance) }
+							: { label: 'Client', value: `${detail.clientName.split(' ')[0]} never sees the Care Plan` }
 					]}
-					readHref={birthPlanOffer.offersBirthPlan ? birthPlanHref : undefined}
+					readHref={planType === 'birth_plan' && birthPlanOffer.offersBirthPlan ? birthPlanHref : undefined}
 					onChange={() => openPlanForm(planType)}
 				/>
 			{:else if instance}
