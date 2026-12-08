@@ -1940,6 +1940,19 @@ describe('a row detail (#2755)', () => {
 		expect(page.getByText(/Detail for Grace Hopper/).query()).toBeNull();
 	});
 
+	it('draws it under a row that also has actions', async () => {
+		await page.viewport(...WIDE);
+		await render(DataTable<Row>, {
+			columns,
+			rows,
+			emptyMessage: 'No records yet.',
+			rowActions: { label: 'Actions', content: removeActionSnippet(() => {}) },
+			rowDetail: { isOpen: (row: Row) => row.name === 'Ada Lovelace', content: detailSnippet() }
+		});
+
+		await expect.element(page.getByText('Detail for Ada Lovelace, table')).toBeVisible();
+	});
+
 	it('draws it under the card when the table is hidden from the first paint', async () => {
 		await page.viewport(...NARROW);
 		await render(DataTable<Row>, {

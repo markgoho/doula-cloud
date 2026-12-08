@@ -16,7 +16,6 @@
 		takeOffDoula,
 		takeOffWords,
 		takenOffMessage,
-		visitDoulaText,
 		changeEngagementDueDate,
 		changeEngagementKind,
 		changeEngagementStatus,
@@ -191,7 +190,8 @@
 	} from '#lib/intakeDate.js';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import type { FormError } from '#lib/formErrors.js';
-	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
+	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import SwapEntry from '#lib/components/molecules/SwapEntry.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import TextInput, { INPUT_WIDTHS, type InputWidth } from '#lib/components/atoms/TextInput.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
@@ -832,84 +832,72 @@
 		}
 	}
 
-	function toggleVisitChange(visit: Visit) {
-		if (changingVisit?.visitId === visit.visitId) openVisitForm();
-		else openVisitForm({ visit, act: 'change' });
-	}
-
-	// #2231: no Cancel; the row's Reassign closes it, as the Doula row's
-	// Change closes its question (#2230).
-	function toggleVisitReassign(visit: Visit) {
-		if (reassigningVisit?.visitId === visit.visitId) openVisitForm();
-		else openVisitForm({ visit, act: 'reassign' });
-	}
-
-	function cancelVisitChange(visit: Visit) {
+	// Returns focus to the Button that opened the form: Change or Write notes,
+	// or Reassign.
+	function cancelVisitChange(visit: Visit, act: 'change' | 'reassign' = 'change') {
 		openVisitForm();
-		refocusedVisitOpener = visit.visitId;
+		refocusedVisitOpener = act === 'change' ? visit.visitId : `${visit.visitId}:reassign`;
 	}
 
-	// Coming up, soonest first; not scheduled yet; earlier, newest first (#2755).
-	// Read once as the Visits arrive: a Visit that passes while the page is
-	// open moves down on the next read.
+	// Coming up, soonest first, then the ones with no day; earlier, newest
+	// first (#2755). Read once as the Visits arrive: a Visit that passes
+	// while the page is open moves on the next read.
 	const visitsView = $derived.by(() => {
 		const now = new Date();
 		return { now, rows: sortVisits(visits.items, now) };
 	});
 	const sortedVisits = $derived(visitsView.rows);
 	const visitsNow = $derived(visitsView.now);
+	const earlierVisits = $derived(sortedVisits.filter((visit) => visitGroup(visit, visitsNow).key === 'earlier'));
+	const comingVisits = $derived(sortedVisits.filter((visit) => visitGroup(visit, visitsNow).key !== 'earlier'));
 
-	// #2755: the newest earlier Visit is drawn; the rest open in place on
-	// request, or when the page lands on one of them.
-	let isEarlierVisitsShown = $state(false);
-	const shownVisits = $derived.by(() => {
-		if (isEarlierVisitsShown) return sortedVisits;
-		let earlier = 0;
-		return sortedVisits.filter((visit) => {
-			if (visitGroup(visit, visitsNow).key !== 'earlier') return true;
-			earlier += 1;
-			return earlier <= 1;
-		});
-	});
-	const hasEarlierVisits = $derived(
-		!isEarlierVisitsShown && (shownVisits.length < sortedVisits.length || visits.hasMore)
-	);
+	const visitEntryId = (visit: Visit) => `visit-${visit.visitId}`;
+	const focusVisitEntry = (visit: Visit) => {
+		const entry = document.querySelector<HTMLElement>(`#${CSS.escape(visitEntryId(visit))}`);
+		entry?.scrollIntoView({ block: 'start' });
+		entry?.focus({ preventScroll: true });
+	};
 
-	// Brings the row of the last Visit to the top and focuses it, whether or
-	// not the Earlier cap had drawn it or its page had loaded; the same
-	// landing a `#visit-<id>` link makes on arrival, but repeatable.
+	// Brings the entry of the last Visit to the top and focuses it, whether
+	// or not its page had loaded; the same landing a `#visit-<id>` link makes
+	// on arrival, but repeatable.
 	async function showLastVisit(event: MouseEvent) {
 		event.preventDefault();
 		const target = lastVisit;
 		if (!target) return;
-		if (shownVisits.every((visit) => visit.visitId !== target.visitId)) isEarlierVisitsShown = true;
 		while (visits.hasMore && visits.items.every((visit) => visit.visitId !== target.visitId)) {
 			await visits.loadMore();
 			if (visits.loadMoreError) break;
 		}
 		await tick();
-		const row = (['table', 'record'] as const)
-			.map((view) => document.querySelector<HTMLElement>(`#${CSS.escape(visitRowId(target, view))}`))
-			.find((candidate) => candidate !== null && candidate.getClientRects().length > 0);
-		row?.scrollIntoView({ block: 'start' });
-		row?.focus({ preventScroll: true });
+		focusVisitEntry(target);
+	}
+
+	// "Show earlier Visits": the BFF's next page, with focus on the first
+	// entry it brought, so the Tab order does not skip what was added.
+	async function showEarlierVisits() {
+		const known = new Set(visits.items.map((visit) => visit.visitId));
+		await visits.loadMore();
+		if (visits.loadMoreError) return;
+		await tick();
+		const firstNew = earlierVisits.find((visit) => !known.has(visit.visitId));
+		if (firstNew) focusVisitEntry(firstNew);
 	}
 
 	// Into Notes with the caret at the end, so a Doula writes on from what
-	// she wrote; a copy of the form that is not drawn is left alone.
+	// she wrote.
 	function focusNotesAtEnd(wrapper: HTMLElement) {
 		const field = wrapper.querySelector('textarea');
-		if (!field || field.getClientRects().length === 0) return;
+		if (!field) return;
 		field.focus();
 		field.setSelectionRange(field.value.length, field.value.length);
 	}
 
-	// #2747: a Schedule row links here with `#visit-<id>`; its row takes
+	// #2747: a Schedule row links here with `#visit-<id>`; its entry takes
 	// focus, once, when the Visits arrive.
 	const landOnVisitId = $derived(/^#visit-(.+)$/.exec(page.url.hash)?.[1]);
 	const isVisitFormOpen = (visit: Visit) =>
 		changingVisit?.visitId === visit.visitId || (canAssignVisits && reassigningVisit?.visitId === visit.visitId);
-	const visitRowId = (visit: Visit, view: DataTableView) => `visit-row-${view}-${visit.visitId}`;
 	const MAX_ARRIVAL_PAGES = 20;
 	let arrivalPagesRead = 0;
 	let hasLandedOnVisit = false;
@@ -929,9 +917,7 @@
 			return;
 		}
 		hasLandedOnVisit = true;
-		const views: DataTableView[] = ['table', 'record'];
-		if (!shownVisits.includes(visit)) isEarlierVisitsShown = true;
-		void tick().then(() => landOnRow(views.map((view) => visitRowId(visit, view))));
+		void tick().then(() => landOnRow([visitEntryId(visit)]));
 	});
 
 	let messages = $state<Message[]>([]);
@@ -3352,49 +3338,9 @@ if (contractBilling) {
 	<div><Button label="Try again" variant="secondary" onClick={retry} /></div>
 {/snippet}
 
-{#snippet visitWhenCell(visit: Visit)}
-	<VisitWhen at={visit.scheduledAt} {timeZone} />
-{/snippet}
-
-{#snippet visitDoulaCell(visit: Visit, view: DataTableView)}
-	<VisitDoula name={visit.staffName} isOffEngagement={visit.isOffEngagement} isTracked={view === 'table'} />
-{/snippet}
-
-{#snippet visitActions(visit: Visit, view: DataTableView)}
-	<!--
-		#1999: a row holds its facts and the one action that opens its
-		change, never the form itself. #666: DataTable renders this snippet
-		into both of its trees, so the name span's id is scoped by which
-		tree is asking.
-	-->
-	<span class="visually-hidden" id="{view}-visit-{visit.visitId}-name"
-		>{visit.staffName}, {formatScheduledVisit(visit.scheduledAt, timeZone)}</span
-	>
-	<cluster-l class="visit-actions" space="var(--space-3)">
-		<Button
-			label="Change"
-			variant="link"
-			expanded={changingVisit?.visitId === visit.visitId}
-			describedBy="{view}-visit-{visit.visitId}-name"
-			onClick={() => toggleVisitChange(visit)}
-			focusOnAppearing={refocusedVisitOpener === visit.visitId}
-		/>
-		<!-- #2231: an Owner's or an Admin's, where somebody else can take it. -->
-		{#if canAssignVisits && reassignOptionsFor(visit).length > 0}
-			<Button
-				label="Reassign"
-				variant="link"
-				expanded={reassigningVisit?.visitId === visit.visitId}
-				describedBy="{view}-visit-{visit.visitId}-name"
-				onClick={() => toggleVisitReassign(visit)}
-			/>
-		{/if}
-	</cluster-l>
-{/snippet}
-
 {#snippet addVisitForm()}
 	<StackedForm onSubmit={handleCreateVisit}>
-		<Heading level={3} text="Add a Visit" id="add-visit" focusOnAppearing />
+		<Heading level={4} text="Add a Visit" id="add-visit" focusOnAppearing />
 		<!--
 			Gated on hasAttemptedCreateVisit, not on newVisitBlock alone:
 			#911's own live block (an ineligible pick) fires the instant
@@ -3464,29 +3410,17 @@ if (contractBilling) {
 	</StackedForm>
 {/snippet}
 
-{#snippet visitHeading(act: string, visit: Visit, isFocused = true)}
-	{#key visit.visitId}
-		<Heading
-			level={3}
-			text={visit.scheduledAt
-				? `${act} the Visit for ${visit.staffName} on ${formatScheduledVisit(visit.scheduledAt, timeZone)}`
-				: `${act} the Visit for ${visit.staffName}, not yet scheduled`}
-			focusOnAppearing={isFocused}
-		/>
-	{/key}
-{/snippet}
-
-{#snippet reassignVisitForm(visit: Visit, view: DataTableView)}
-	{@const reassignFieldId = `reassign-visit-staff-${view}-${visit.visitId}`}
+{#snippet reassignVisitForm(visit: Visit)}
+	{@const reassignFieldId = `reassign-visit-staff-${visit.visitId}`}
 	{@const options = reassignOptionsFor(visit)}
 	<!--
 		#2231: who takes it instead, and the save. #268/#274: asked only of a
 		reader the roster read admits, the Owner/Admin rule the BFF applies
-		to the write. #909: the Doula it is for now is not offered. #911:
-		the rest are marked the way the add picker marks them.
+		to the write. #909: the Doula it is for now is not offered. #911: the
+		rest are marked the way the add picker marks them.
 	-->
 	<StackedForm onSubmit={(event) => handleReassignVisit(event, visit)}>
-		{@render visitHeading('Reassign', visit)}
+		<Heading level={4} text="Reassign the Visit" focusOnAppearing />
 		<!-- The same gate the add form's summary carries, for #1228's reason. -->
 		{#if hasAttemptedReassign && reassignBlock}
 			<ErrorSummary errors={[{ message: reassignBlock, targetId: reassignFieldId }]} />
@@ -3515,26 +3449,27 @@ if (contractBilling) {
 				/>
 			{/snippet}
 		</LabeledField>
-		<div>
+		<cluster-l space="var(--space-3)">
 			<Button label="Reassign the Visit" type="submit" loading={visitReassign.isBusy} />
-		</div>
+			<Button label="Cancel" variant="secondary" onClick={() => cancelVisitChange(visit, 'reassign')} />
+		</cluster-l>
 	</StackedForm>
 {/snippet}
 
-{#snippet changeVisitForm(visit: Visit, view: DataTableView)}
+{#snippet changeVisitForm(visit: Visit)}
 	<StackedForm onSubmit={(event) => handleChangeVisit(event, visit)}>
 		<!-- A Visit that has happened is changed to write its notes, so focus
 		     goes into Notes, the caret at the end; a Visit still to come is
 		     changed to move its day, so focus stays on the heading (T3). -->
 		{@const isNotesFirst = visitGroup(visit, visitsNow).key === 'earlier'}
-		{@render visitHeading('Change', visit, !isNotesFirst)}
+		<Heading level={4} text="Change the Visit" focusOnAppearing={!isNotesFirst} />
 		{#if visitChange.error}
 			<Notice variant="error" message={visitChange.error} />
 		{/if}
 		<!-- #250: an empty value clears the schedule; emptying the control
 		     is the plainer way to ask for that than a separate Clear. -->
 		<LabeledField
-			id="change-visit-scheduled-at-{view}-{visit.visitId}"
+			id="change-visit-scheduled-at-{visit.visitId}"
 			label="Scheduled date and time"
 			hint="Leave it empty if the Visit is not scheduled."
 		>
@@ -3552,7 +3487,7 @@ if (contractBilling) {
 		<!-- #251: any Staff member who may read this Visit may also write its
 		     notes, so this question is asked of every reader. -->
 		<div {@attach isNotesFirst ? focusNotesAtEnd : undefined}>
-			<LabeledField id="change-visit-notes-{view}-{visit.visitId}" label="Notes">
+			<LabeledField id="change-visit-notes-{visit.visitId}" label="Notes">
 				{#snippet children({ id, describedBy, invalid })}
 					<Textarea
 						{id}
@@ -3571,12 +3506,56 @@ if (contractBilling) {
 	</StackedForm>
 {/snippet}
 
-{#snippet visitForm(visit: Visit, view: DataTableView)}
-	{#if changingVisit?.visitId === visit.visitId}
-		{@render changeVisitForm(visit, view)}
-	{:else if reassigningVisit?.visitId === visit.visitId && canAssignVisits}
-		{@render reassignVisitForm(visit, view)}
-	{/if}
+<!--
+	#3030: one Visit is one ruled entry: its day, type and Doula, and beside
+	them the note and the acts that open its change. Pressing one swaps the
+	note and the acts for the form, in the entry's own place; Cancel or Save
+	puts them back.
+-->
+{#snippet visitEntry(visit: Visit)}
+	{@const nameId = `visit-${visit.visitId}-name`}
+	<SwapEntry id={visitEntryId(visit)} isOpen={isVisitFormOpen(visit)}>
+		{#snippet facts()}
+			<strong class="visit-day"><VisitWhen at={visit.scheduledAt} {timeZone} /></strong>
+			<span class="visit-who">{visitTypeLabel(visit.type)}, <VisitDoula name={visit.staffName} isOffEngagement={visit.isOffEngagement} /></span>
+		{/snippet}
+		{#snippet body()}
+			<span class="visually-hidden" id={nameId}>{visit.staffName}, {formatScheduledVisit(visit.scheduledAt, timeZone)}</span>
+			{#if visit.notes}
+				<p class="visit-note">{visit.notes}</p>
+			{:else}
+				<Text text="No notes yet." tone="muted" />
+			{/if}
+			<cluster-l space="var(--space-2)">
+				<Button
+					label={visit.notes ? 'Change' : 'Write notes'}
+					variant="secondary"
+					size="sm"
+					describedBy={nameId}
+					onClick={() => openVisitForm({ visit, act: 'change' })}
+					focusOnAppearing={refocusedVisitOpener === visit.visitId}
+				/>
+				<!-- #2231: an Owner's or an Admin's, where somebody else can take it. -->
+				{#if canAssignVisits && reassignOptionsFor(visit).length > 0}
+					<Button
+						label="Reassign"
+						variant="secondary"
+						size="sm"
+						describedBy={nameId}
+						onClick={() => openVisitForm({ visit, act: 'reassign' })}
+						focusOnAppearing={refocusedVisitOpener === `${visit.visitId}:reassign`}
+					/>
+				{/if}
+			</cluster-l>
+		{/snippet}
+		{#snippet form()}
+			{#if changingVisit?.visitId === visit.visitId}
+				{@render changeVisitForm(visit)}
+			{:else}
+				{@render reassignVisitForm(visit)}
+			{/if}
+		{/snippet}
+	</SwapEntry>
 {/snippet}
 
 {#snippet visitsSection()}
@@ -3593,8 +3572,8 @@ if (contractBilling) {
 		it -- an Owner or Admin, who picks the colleague it is for, or a
 		Doula, who logs her own. A reader who is neither is offered no
 		control rather than a button that 403s. #1999: one secondary
-		opener, as the drawing has its actions under the table; the form,
-		and its one primary, only when asked.
+		opener, beside "Coming up"; the form, and its one primary, only when
+		asked.
 	-->
 	{@const addOpener =
 		canAddVisit && openVisitChange !== 'add'
@@ -3611,74 +3590,71 @@ if (contractBilling) {
 	{:else if visitsLoad.error}
 		{@render loadFailure('the Visits', loadVisits)}
 	{:else}
-	{#if visits.items.length > 0}
-		<cluster-l space="var(--space-4)" align="center">
-			<Text
-				text={nextVisit?.scheduledAt
-					? `Next: ${formatScheduledVisit(nextVisit.scheduledAt, timeZone)}, ${nextVisit.staffName}.`
-					: 'No Visit scheduled.'}
-			/>
-			{#if addOpener}
-				<Button
-					label={addOpener.label}
-					variant="secondary"
-					onClick={addOpener.onClick}
-					focusOnAppearing={addOpener.focusOnAppearing}
-				/>
+		{#if visits.items.length > 0}
+			<cluster-l space="var(--space-4)" align="center">
+				<Heading level={3} text="Coming up" />
+				{#if addOpener}
+					<Button
+						label={addOpener.label}
+						variant="secondary"
+						onClick={addOpener.onClick}
+						focusOnAppearing={addOpener.focusOnAppearing}
+					/>
+				{/if}
+				{#if lastVisit?.scheduledAt}
+					<Link
+						href="#visit-{lastVisit.visitId}"
+						label="Last Visit: {formatCalendarWeekdayDay(dayIn(new Date(lastVisit.scheduledAt), timeZone), timeZone)}"
+						onClick={showLastVisit}
+					/>
+				{/if}
+			</cluster-l>
+		{/if}
+		{#if visitsSavedMessage}
+			<Notice variant="status" message={visitsSavedMessage} isFocusedOnAppear />
+		{/if}
+		{#if erasedVisitsNote}
+			<Notice variant="info" message={erasedVisitsNote} />
+		{/if}
+		{#if openVisitChange === 'add' && canAddVisit}
+			{@render addVisitForm()}
+		{/if}
+		{#if visits.items.length === 0}
+			<EmptyState message="No Visits yet." action={addOpener} />
+		{:else}
+			{#if comingVisits.length > 0}
+				<ul class="visit-log column">
+					{#each comingVisits as visit (visit.visitId)}
+						{@render visitEntry(visit)}
+					{/each}
+				</ul>
+			{:else}
+				<Text text="No Visit scheduled." />
 			{/if}
-			{#if lastVisit?.scheduledAt}
-				<Link
-					href="#visit-{lastVisit.visitId}"
-					label="Last Visit: {formatCalendarWeekdayDay(dayIn(new Date(lastVisit.scheduledAt), timeZone), timeZone)}"
-					onClick={showLastVisit}
-				/>
+			{#if earlierVisits.length > 0 || visits.hasMore}
+				<Heading level={3} text="Earlier" />
+				{#if earlierVisits.length > 0}
+					<ul class="visit-log column">
+						{#each earlierVisits as visit (visit.visitId)}
+							{@render visitEntry(visit)}
+						{/each}
+					</ul>
+				{/if}
+				{#if visits.loadMoreError}
+					<Notice variant="error" message={visits.loadMoreError} />
+				{/if}
+				{#if visits.hasMore}
+					<div>
+						<Button
+							label={visits.loadMoreError ? 'Try again' : 'Show earlier Visits'}
+							variant="secondary"
+							loading={visits.isLoadingMore}
+							onClick={showEarlierVisits}
+						/>
+					</div>
+				{/if}
 			{/if}
-		</cluster-l>
-	{/if}
-	{#if visitsSavedMessage}
-		<Notice variant="status" message={visitsSavedMessage} isFocusedOnAppear />
-	{/if}
-	{#if erasedVisitsNote}
-		<Notice variant="info" message={erasedVisitsNote} />
-	{/if}
-	{#if openVisitChange === 'add' && canAddVisit}
-		{@render addVisitForm()}
-	{/if}
-	<div class="frame visits-table">
-	<DataTable
-		columns={[
-			{ label: 'When', accessor: (visit: Visit) => formatScheduledVisit(visit.scheduledAt, timeZone), content: visitWhenCell },
-			{ label: 'Type', accessor: (visit: Visit) => visitTypeLabel(visit.type) },
-			{
-				label: 'Doula',
-				accessor: (visit: Visit) => visitDoulaText(visit.staffName, visit.isOffEngagement),
-				content: visitDoulaCell
-			},
-			// #2091: a note is a Doula's prose beside three facts, so it takes
-			// the room they leave and wraps there, and the facts (a Doula's
-			// "Priya Raman" included) keep one line each (#2755). The table's
-			// floor is then the facts beside the note's longest word, under
-			// DataTable's own 55rem, so this route sets no floor of its own.
-			{ label: 'Notes', accessor: (visit: Visit) => visit.notes || 'No notes yet.', grows: true }
-		]}
-		columnWidths="one-line"
-		rows={shownVisits}
-		rowGroup={(visit: Visit) => visitGroup(visit, visitsNow)}
-		groupHeadingLevel={3}
-		rowId={visitRowId}
-		rowActions={{ label: 'Actions', content: visitActions }}
-		rowDetail={{ isOpen: isVisitFormOpen, content: visitForm }}
-		hasMore={isEarlierVisitsShown && visits.hasMore}
-		onLoadMore={() => visits.loadMore()}
-		isLoadingMore={visits.isLoadingMore}
-		loadMoreError={visits.loadMoreError}
-		emptyMessage="No Visits yet."
-		emptyAction={addOpener}
-	/>
-	</div>
-	{#if hasEarlierVisits}
-		<div><Button label="Show earlier Visits" variant="secondary" onClick={() => (isEarlierVisitsShown = true)} /></div>
-	{/if}
+		{/if}
 	{/if}
 {/snippet}
 
@@ -4580,10 +4556,26 @@ if (contractBilling) {
 />
 
 <style>
-	/* A Visit's Change and Reassign stay on one line, so Notes is what wraps. */
-	.visit-actions {
-		flex-wrap: nowrap;
-		white-space: nowrap;
+	.visit-log {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.visit-day {
+		font-weight: var(--font-weight-semibold);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.visit-who {
+		color: var(--color-on-surface-variant);
+	}
+
+	.visit-note {
+		margin: 0;
+		max-inline-size: var(--measure);
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 
 	.moves {
@@ -4715,10 +4707,6 @@ if (contractBilling) {
 		overflow-wrap: anywhere;
 	}
 
-	.visits-table {
-		container: visits-table / inline-size;
-	}
-
 	.activity-table {
 		container: activity-table / inline-size;
 	}
@@ -4736,19 +4724,11 @@ if (contractBilling) {
 		max-inline-size: var(--measure);
 	}
 
-	.visits-table > :global(*),
 	.activity-table > :global(*),
 	.invoices-table > :global(*),
 	.fees-table > :global(*) {
 		--data-table-table-display: none;
 		--data-table-records-display: grid;
-	}
-
-	@container visits-table (min-width: 41rem) {
-		.visits-table > :global(*) {
-			--data-table-table-display: table;
-			--data-table-records-display: none;
-		}
 	}
 
 	@container activity-table (min-width: 24rem) {

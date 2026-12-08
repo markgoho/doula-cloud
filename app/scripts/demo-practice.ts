@@ -407,7 +407,9 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 		'PATCH',
 		`/api/practices/${roster.practiceId}/engagements/${camille.engagementId}/visits/${visitId}/notes`,
 		priya.headers,
-		{ notes: 'First prenatal visit at home. Went through her birth preferences and the hospital bag list.' }
+		{
+			notes: 'First prenatal visit at home. Went through her birth preferences and the hospital bag list. Camille wants to labor at home as long as she can and is hoping to avoid an epidural, but does not want to feel she has failed if she changes her mind. Marcus asked what he is supposed to do during contractions. We agreed to practice the hip squeeze next time.'
+		}
 	);
 	// Two more Visits that have happened, each booked a week ahead; the first
 	// moves her Engagement from intake to active (ADR-0015). seedCamilleHistory
@@ -415,10 +417,10 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 	const visitPath = (id: string) => `/api/practices/${roster.practiceId}/engagements/${camille.engagementId}/visits/${id}/notes`;
 	const secondVisit = await scheduleVisit(request, roster, camille, priya.staffId, instantAfter(today, -28, 19));
 	await send(request, 'PATCH', visitPath(secondVisit), priya.headers, {
-		notes: 'Second prenatal visit. Talked through the signs of labor and when to call me, and her worry about a long first stage. Marcus practiced counter-pressure on her lower back.'
+		notes: 'Second prenatal visit. Talked through the signs of labor and when to call me, and her worry about a long first stage. Marcus practiced counter-pressure on her lower back and the hip squeeze, and got better at timing the breaths with her. She asked about the cord blood forms; I told her the hospital has them and to bring her insurance card. She is sleeping badly and is tired by midafternoon.'
 	});
 	const thirdVisit = await scheduleVisit(request, roster, camille, priya.staffId, instantAfter(today, -14, 20));
-	const thirdNotes = 'Third prenatal visit. Walked the way to the hospital entrance and went back over the Birth Plan. Her sister Dana joined for the last half hour.';
+	const thirdNotes = 'Third prenatal visit. Walked the way to the hospital entrance and went back over the Birth Plan, line by line. Her sister Dana joined for the last half hour and asked how she can help in the first week at home. We agreed Dana will do the meals and the laundry, and Marcus will keep the phone. Camille wants no visitors until the third day.';
 	await send(request, 'PATCH', visitPath(thirdVisit), priya.headers, { notes: thirdNotes });
 	await send(request, 'PATCH', visitPath(thirdVisit), priya.headers, {
 		notes: `${thirdNotes} Her iron is back in range.`
@@ -876,6 +878,10 @@ async function seedOnCall(
 	});
 
 	await send(request, 'PUT', `${engagementPath(camille.engagementId)}/attachments/${staff.bethany.staffId}`, owner);
+	const coveredVisit = await scheduleVisit(request, roster, camille, staff.bethany.staffId, instantAfter(today, -21, 18));
+	await send(request, 'PATCH', `${engagementPath(camille.engagementId)}/visits/${coveredVisit}/notes`, staff.bethany.headers, {
+		notes: 'Covered for Priya, who was at a conference. Camille had a rough week: Braxton Hicks that kept her up two nights, and a call from her mother about coming to stay. We talked through which of the contractions are practice and which are not, and she wrote down the five-one-one rule on the fridge. She was calm and funny by the end. Priya has the notes.'
+	});
 	await narrow(camille.engagementId, staff.priya.staffId, undefined, dayAfter(today, 19));
 	await narrow(camille.engagementId, staff.bethany.staffId, dayAfter(today, 20), undefined);
 
