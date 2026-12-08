@@ -1,10 +1,9 @@
 <script lang="ts">
 	/*
-	 * PROTOTYPE (#3028): the On call pane's top, two ways. `ledger` rules
-	 * tonight's answer and gives each Doula a cell, label over value; `track`
-	 * draws each Doula's days and the times she cannot be reached on the
-	 * window's own line, the header's care line again. The words are the
-	 * built pane's own.
+	 * PROTOTYPE (#3028), round 2. The pane answers one question first, "who
+	 * has tonight", and when the answer is nobody the acts that fix it are
+	 * Buttons under the answer. `nights` and `calendar` add the coming
+	 * nights, each one saying who has it.
 	 */
 	import type { Snippet } from 'svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -22,253 +21,301 @@
 	}
 
 	interface Props {
-		variant: 'ledger' | 'track';
+		variant: 'plain' | 'nights' | 'calendar';
 		tonight?: { text: string; isNobody: boolean };
-		window?: DayRange;
+		window: DayRange;
 		rows: Row[];
 		gaps: CoverageGap[];
 		today: string;
 		sayDay: (day: string) => string;
 		onChange: (staffId: string) => void;
 		form: Snippet<[Row]>;
-		acts?: Snippet;
+		/** The uncovered gap behind "nobody tonight", when the reader may name its cover. */
+		openGap?: CoverageGap;
+		onCover: (gap: CoverageGap, staffId: string, name: string) => void;
+		onRecordGap?: () => void;
+		onPutOn?: () => void;
+		isToldLineShown: boolean;
 	}
 
-	let { variant, tonight, window, rows, gaps, today, sayDay, onChange, form, acts }: Props = $props();
+	let { variant, tonight, window, rows, gaps, today, sayDay, onChange, form, openGap, onCover, onRecordGap, onPutOn, isToldLineShown }: Props = $props();
+
+	// Not served yet: what else each Doula holds tonight (the roster read knows it).
+	const ELSEWHERE: Record<string, string> = {
+		'Marisol Terrazas': 'On call for 2 other births tonight'
+	};
 
 	const DAY_MS = 86_400_000;
-	const startMs = $derived(window ? Date.parse(`${window.start}T00:00:00Z`) : 0);
-	const spanMs = $derived(window ? Date.parse(`${window.end}T00:00:00Z`) + DAY_MS - startMs : 1);
-	const share = (ms: number) => Math.min(100, Math.max(0, ((ms - startMs) / spanMs) * 100));
-	const dayShare = (day: string, isEnd = false) => share(Date.parse(`${day}T00:00:00Z`) + (isEnd ? DAY_MS : 0));
-	const todayShare = $derived(window && today >= window.start && today <= window.end ? dayShare(today) + (100 * DAY_MS) / spanMs / 2 : undefined);
+	const dayAt = (day: string, offset: number) => new Date(Date.parse(`${day}T00:00:00Z`) + offset * DAY_MS).toISOString().slice(0, 10);
+	const first = (name: string) => name.split(' ')[0]!;
+
+	const candidates = $derived(openGap ? rows.filter((row) => row.staffId !== openGap.staffId) : []);
+
+	interface Night {
+		day: string;
+		holders: string[];
+		isIn: boolean;
+	}
+
+	// Who has a night: on call that day, and not out from that evening to the next morning unless covered.
+	function nightOf(day: string): Night {
+		const from = Date.parse(`${day}T23:00:00Z`);
+		const to = from + 10 * 3_600_000;
+		const holders: string[] = [];
+		for (const row of rows) {
+			if (!row.from || !row.to || day < row.from || day > row.to) continue;
+			const out = gaps.find((gap) => gap.staffId === row.staffId && Date.parse(gap.startsAt) < to && Date.parse(gap.endsAt) > from);
+			if (!out) holders.push(first(row.label));
+			else if (out.coveringStaffName) holders.push(first(out.coveringStaffName));
+		}
+		return { day, holders: [...new Set(holders)], isIn: day >= window.start && day <= window.end };
+	}
+
+	const strip = $derived(
+		Array.from({ length: 14 }, (_, index) => nightOf(dayAt(today < window.start ? window.start : today, index))).filter((night) => night.isIn)
+	);
+
+	const weeks = $derived.by(() => {
+		const startDow = (new Date(`${window.start}T00:00:00Z`).getUTCDay() + 6) % 7;
+		const firstDay = dayAt(window.start, -startDow);
+		const count = Math.round((Date.parse(window.end) - Date.parse(firstDay)) / DAY_MS) + 1;
+		return Array.from({ length: Math.ceil(count / 7) * 7 }, (_, index) => nightOf(dayAt(firstDay, index)));
+	});
+
+	const format = (day: string, options: Intl.DateTimeFormatOptions) =>
+		new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+	const dayOfMonth = (day: string) =>
+		day.endsWith('-01') || day === window.start ? format(day, { month: 'short', day: 'numeric' }) : String(Number(day.slice(8)));
 </script>
 
-{#snippet who(row: Row)}
-	<span class="name">{row.label}</span>
-	<span class="days">
-		{#if row.from && row.to}
-			On call <time datetime={row.from}>{sayDay(row.from)}</time> to <time datetime={row.to}>{sayDay(row.to)}</time>
-		{:else}
-			{row.value}
-		{/if}
-	</span>
+{#snippet cell(night: Night, label: string)}
+	<span class="date">{label}</span>
+	{#if !night.isIn}
+		<span class="visually-hidden">Not on call</span>
+	{:else if night.holders.length === 0}
+		<span class="hole"><Icon name="warning" size={16} /> Nobody</span>
+	{:else}
+		<span class="holder">{night.holders.join(', ')}</span>
+	{/if}
 {/snippet}
 
 {#if tonight}
-	<div class="tonight column" data-nobody={tonight.isNobody ? '' : undefined}>
-		<p>
+	<div class="tonight column">
+		<p class="answer">
 			{#if tonight.isNobody}<Icon name="warning" size={24} />{/if}
 			<span>{tonight.text}</span>
 		</p>
-		{#if tonight.isNobody && acts}
-			<div class="acts">{@render acts()}</div>
+		{#if tonight.isNobody}
+			{#if candidates.length > 0 && openGap}
+				<ul class="candidates">
+					{#each candidates as row (row.staffId)}
+						<li>
+							<span class="who">
+								<span class="name">{row.label}</span>
+								<span class="quiet">{ELSEWHERE[row.label] ?? 'On call for no other birth tonight'}</span>
+							</span>
+							<Button label="{first(row.label)} covers tonight" onClick={() => onCover(openGap, row.staffId, row.label)} />
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if isToldLineShown}
+				<p class="quiet">Every Owner and Admin has been told.</p>
+			{/if}
+			{#if onPutOn}
+				<div><Button label="Put another Doula on this birth" variant="secondary" onClick={onPutOn} /></div>
+			{/if}
+		{:else if onRecordGap}
+			<div><Button label="Record a time a Doula cannot be reached" variant="secondary" onClick={onRecordGap} /></div>
 		{/if}
 	</div>
 {/if}
 
-{#if variant === 'ledger'}
-	<ul class="cells column">
+{#if variant === 'nights' && strip.length > 0}
+	<div class="column">
+		<h3>The next {strip.length} nights</h3>
+		<ol class="strip">
+			{#each strip as night (night.day)}
+				<li data-today={night.day === today ? '' : undefined}>
+					{@render cell(night, night.day === today ? 'Tonight' : format(night.day, { weekday: 'short', day: 'numeric' }))}
+				</li>
+			{/each}
+		</ol>
+	</div>
+{:else if variant === 'calendar'}
+	<div class="column">
+		<h3>The on-call days, <time datetime={window.start}>{sayDay(window.start)}</time> to <time datetime={window.end}>{sayDay(window.end)}</time></h3>
+		<ol class="calendar">
+			{#each ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as name (name)}
+				<li class="dow" aria-hidden="true">{name}</li>
+			{/each}
+			{#each weeks as night (night.day)}
+				<li data-out={night.isIn ? undefined : ''} data-today={night.day === today ? '' : undefined}>
+					{@render cell(night, night.day === today ? 'Today' : dayOfMonth(night.day))}
+				</li>
+			{/each}
+		</ol>
+	</div>
+{/if}
+
+<div class="column">
+	<h3>Doulas on this birth</h3>
+	<ul class="doulas">
 		{#each rows as row (row.staffId)}
 			<li>
-				{@render who(row)}
+				<span class="who">
+					<span class="name">{row.label}</span>
+					<span class="quiet">
+						{#if row.from && row.to}
+							On call <time datetime={row.from}>{sayDay(row.from)}</time> to <time datetime={row.to}>{sayDay(row.to)}</time>
+						{:else}
+							{row.value}
+						{/if}
+					</span>
+				</span>
 				{#if row.changes}
-					<span class="change"><Button label="Change" variant="link" expanded={row.isDetailShown} onClick={() => onChange(row.staffId)} /></span>
+					<Button label="Change days" variant="secondary" expanded={row.isDetailShown} onClick={() => onChange(row.staffId)} />
+				{/if}
+				{#if row.isDetailShown}
+					<div class="row-form">{@render form(row)}</div>
 				{/if}
 			</li>
 		{/each}
 	</ul>
-	{#each rows.filter((row) => row.isDetailShown) as row (row.staffId)}
-		{@render form(row)}
-	{/each}
-{:else if window}
-	<div class="chart column">
-		<div class="axis" aria-hidden="true">
-			<span>{sayDay(window.start)}</span>
-			{#if todayShare !== undefined && todayShare > 20 && todayShare < 80}<span class="axis-today" style:inset-inline-start="{todayShare}%">Today</span>{/if}
-			<span>{sayDay(window.end)}</span>
-		</div>
-		<ul class="lanes">
-			{#each rows as row (row.staffId)}
-				<li>
-					<div class="who">
-						{@render who(row)}
-					</div>
-					<div class="lane" aria-hidden="true">
-						{#if row.from && row.to}
-							<span class="held" style:inset-inline-start="{dayShare(row.from)}%" style:inline-size="{dayShare(row.to, true) - dayShare(row.from)}%"></span>
-						{/if}
-						{#each gaps.filter((each) => each.staffId === row.staffId) as each (each.id)}
-							<span
-								class="out"
-								data-covered={each.coveringStaffName ? '' : undefined}
-								style:inset-inline-start="{share(Date.parse(each.startsAt))}%"
-								style:inline-size="{share(Date.parse(each.endsAt)) - share(Date.parse(each.startsAt))}%"
-							></span>
-						{/each}
-						{#if todayShare !== undefined}<span class="now" style:inset-inline-start="{todayShare}%"></span>{/if}
-					</div>
-					{#if row.changes}
-						<span class="change"><Button label="Change" variant="link" expanded={row.isDetailShown} onClick={() => onChange(row.staffId)} /></span>
-					{/if}
-					{#if row.isDetailShown}
-						<div class="lane-form">{@render form(row)}</div>
-					{/if}
-				</li>
-			{/each}
-		</ul>
-	</div>
-{/if}
+</div>
 
 <style>
+	h3 {
+		margin: 0 0 var(--space-2);
+		font-size: var(--text-body-size);
+		font-weight: 600;
+	}
+
 	.tonight {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3) var(--space-6);
+		display: grid;
+		gap: var(--space-3);
 		padding-block: var(--space-4);
 		border-block: var(--border-thin) solid var(--color-outline-variant);
 	}
 
-	.tonight p {
+	.answer {
 		display: flex;
 		gap: var(--space-2);
 		align-items: flex-start;
 		margin: 0;
-		max-inline-size: 52rem;
 		font-size: var(--text-subheading-size);
 		font-weight: 600;
 		line-height: 1.3;
 	}
 
-	.tonight :global(svg) {
-		flex: none;
+	.answer :global(svg),
+	.hole {
 		color: var(--color-warning);
 	}
 
-	.acts {
+	.answer :global(svg) {
+		flex: none;
+	}
+
+	.quiet {
+		margin: 0;
+		color: var(--color-on-surface-variant);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.candidates,
+	.doulas,
+	.strip,
+	.calendar {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.candidates li,
+	.doulas li {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-3);
-		align-items: center;
-	}
-
-	.name {
-		color: var(--color-on-surface-variant);
-	}
-
-	.days {
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.cells {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-		margin: 0;
-		padding: 0;
-		border-block-end: var(--border-thin) solid var(--color-outline-variant);
-		list-style: none;
-	}
-
-	.cells li {
-		display: grid;
-		gap: var(--space-1);
-		align-content: start;
-		padding: var(--space-3) var(--space-4) var(--space-3) 0;
-	}
-
-	.cells li + li {
-		padding-inline-start: var(--space-4);
-		border-inline-start: var(--border-thin) solid var(--color-outline-variant);
-	}
-
-	.chart {
-		display: grid;
-		gap: var(--space-2);
-	}
-
-	.axis {
-		position: relative;
-		display: flex;
-		justify-content: space-between;
-		color: var(--color-on-surface-muted);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.axis-today {
-		position: absolute;
-		translate: -50% 0;
-		color: var(--color-on-surface);
-		font-weight: 600;
-	}
-
-	.lanes {
-		display: grid;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.lanes li {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
 		gap: var(--space-2) var(--space-4);
-		align-items: baseline;
+		align-items: center;
+		padding-block: var(--space-2);
+	}
+
+	.doulas li {
+		justify-content: space-between;
 		padding-block: var(--space-3);
 		border-block-start: var(--border-thin) solid var(--color-outline-variant);
 	}
 
 	.who {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1) var(--space-4);
-		align-items: baseline;
+		display: grid;
+		gap: var(--space-1);
+		min-inline-size: min(100%, 18rem);
 	}
 
-	.who {
-		grid-area: 1 / 1;
+	.name,
+	.holder,
+	.hole {
+		font-weight: 600;
 	}
 
-	.lanes .change {
-		grid-area: 1 / 2;
+	.row-form {
+		flex-basis: 100%;
 	}
 
-	.lane,
-	.lane-form {
-		grid-column: 1 / -1;
+	.strip,
+	.calendar {
+		display: grid;
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
+		border-inline-start: var(--border-thin) solid var(--color-outline-variant);
 	}
 
-	.lane {
-		position: relative;
-		block-size: var(--space-2);
+	.strip {
+		grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+	}
+
+	.calendar {
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+	}
+
+	.strip li,
+	.calendar li {
+		display: grid;
+		gap: var(--space-1);
+		align-content: start;
+		min-block-size: 4.5rem;
+		padding: var(--space-2);
+		border-block-end: var(--border-thin) solid var(--color-outline-variant);
+		border-inline-end: var(--border-thin) solid var(--color-outline-variant);
+		overflow-wrap: anywhere;
+	}
+
+	.calendar .dow {
+		min-block-size: 0;
+		color: var(--color-on-surface-muted);
+	}
+
+	.date {
+		color: var(--color-on-surface-muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.hole {
+		display: inline-flex;
+		gap: var(--space-1);
+		align-items: center;
+	}
+
+	[data-today] {
 		background-color: var(--color-surface-container);
 	}
 
-	.lane span {
-		position: absolute;
-		inset-block: 0;
+	[data-today] .date {
+		color: var(--color-on-surface);
+		font-weight: 600;
 	}
 
-	.held {
-		background-color: var(--color-on-surface-variant);
-	}
-
-	.out {
-		min-inline-size: var(--space-1);
-		background-color: var(--color-warning);
-		outline: var(--border-thin) solid var(--color-surface);
-	}
-
-	.out[data-covered] {
-		background-color: var(--color-surface);
-		outline-color: var(--color-on-surface-variant);
-	}
-
-	.now {
-		inset-block: calc(-1 * var(--space-1)) !important;
-		inline-size: var(--border-active);
-		background-color: var(--color-on-surface);
+	[data-out] > * {
+		visibility: hidden;
 	}
 </style>

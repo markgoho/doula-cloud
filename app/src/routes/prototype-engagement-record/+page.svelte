@@ -51,9 +51,10 @@
 	] as const;
 	// Round 4 (#3028): the arrows walk the On call pane.
 	const panes = [
-		{ key: 'built', name: 'P0 As built' },
-		{ key: 'ledger', name: 'P1 Tonight ruled, a cell for each Doula' },
-		{ key: 'track', name: 'P2 Tonight ruled, each Doula\'s days on a line' }
+		{ key: 'plain', name: 'Q1 Tonight, and who can cover' },
+		{ key: 'nights', name: 'Q2 Tonight, then the next 14 nights' },
+		{ key: 'calendar', name: 'Q3 Tonight, then a calendar of the on-call days' },
+		{ key: 'built', name: 'P0 As built' }
 	] as const;
 	const current = $derived(panes.find((each) => each.key === proto.pane) ?? panes[0]);
 

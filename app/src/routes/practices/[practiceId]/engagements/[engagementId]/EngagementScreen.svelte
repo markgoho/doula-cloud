@@ -2475,6 +2475,26 @@ if (contractBilling) {
 		isDoulaChangeFocused = true;
 	}
 
+	// PROTOTYPE (#3028): the uncovered gap behind "nobody tonight", and naming its cover in one act (no request is made).
+	const protoOpenGap = $derived(
+		(onCall?.gaps ?? []).find(
+			(gap) =>
+				!gap.coveringStaffName &&
+				gapNow < new Date(gap.endsAt) &&
+				dayIn(new Date(gap.startsAt), timeZone) <= todayInZone &&
+				(isPracticeOwnerOrAdmin || gap.staffId === callerStaffId)
+		)
+	);
+	function protoCover(gap: CoverageGap, staffId: string, name: string) {
+		if (!onCall) return;
+		onCall = {
+			...onCall,
+			gaps: onCall.gaps.map((each) => (each.id === gap.id ? { ...each, coveringStaffId: staffId, coveringStaffName: name } : each)),
+			tonight: { isNobody: false, holders: [{ staffId, name, coveringFor: gap.staffName }] }
+		};
+		onCallSavedMessage = `${name} is covering for ${gap.staffName} until ${formatScheduledVisit(gap.endsAt, timeZone)}.`;
+	}
+
 	const onCallDoulaRows = $derived(
 		(onCall?.doulas ?? []).map(
 			(doula): OnCallDoulaRow => ({
@@ -4347,7 +4367,11 @@ if (contractBilling) {
 			{sayDay}
 			onChange={toggleDaysChange}
 			form={daysForm}
-			acts={nobodyActs}
+			openGap={protoOpenGap}
+			onCover={protoCover}
+			onRecordGap={gapStaffOptions.length > 0 && openOnCallChange !== 'gap' ? () => openOnCall('gap') : undefined}
+			onPutOn={isAttachQuestion ? () => void focusDoulaChange(new MouseEvent('click')) : undefined}
+			isToldLineShown={!isPracticeOwnerOrAdmin}
 		/>
 		{@render onCallGaps(onCall)}
 	{:else if onCall}
