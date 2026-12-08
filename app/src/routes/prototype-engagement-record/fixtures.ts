@@ -237,7 +237,33 @@ function scenario(
 					}
 					return jsonResponse(richPlan);
 				}
-				if (path.endsWith('/contract')) return jsonResponse({ ...contract, voidRequests: [] });
+				if (path.endsWith('/contract')) {
+					if (key === 'contract-none') return jsonResponse('not found', 404);
+					const own = {
+						...contract,
+						values: {
+							...contract.values,
+							practice_name: 'Rooted Birth Collective',
+							client_name: 'Camille Boyd',
+							engagement_start_date: dayFromToday(-110),
+							engagement_end_date: dayFromToday(62)
+						},
+						amountChangedAt: undefined,
+						earlier: [],
+						voidRequests: []
+					};
+					const sent = { at: at(-108, 15), by: 'Renata Alvarez' };
+					if (key === 'contract-draft') return jsonResponse({ ...own, status: 'draft', hasSignedPdf: false, sent: undefined, signed: undefined });
+					if (key === 'contract-sent') return jsonResponse({ ...own, status: 'sent', hasSignedPdf: false, sent: { at: at(-3, 15), by: 'Renata Alvarez' }, signed: undefined });
+					const signed = { ...own, sent, signed: { at: at(-106, 20), by: 'Camille Boyd' } };
+					if (key === 'contract-asked') {
+						return jsonResponse({
+							...signed,
+							voidRequests: [{ id: 'void-1', requestedBy: doula('Priya Raman').staffId, requestedByName: 'Priya Raman', reason: 'Camille is moving to Buffalo in January and has asked to end the agreement after the birth visit.', status: 'open', createdAt: at(-2, 16) }]
+						});
+					}
+					return jsonResponse(signed);
+				}
 				if (path.endsWith('/contract/invoices')) {
 					return with_(path, { owed: { owedCents: 90_000, overdueCents: 0, nextDueOn: dayFromToday(14) } });
 				}
@@ -330,6 +356,10 @@ export const scenarios: Scenario[] = [
 		onCallStates.busy
 	),
 	scenario('before', 'Before the on-call days', far, clientRecord, onCallStates.before),
+	scenario('contract-none', 'Contract: none yet', camille),
+	scenario('contract-draft', 'Contract: a Draft', camille),
+	scenario('contract-sent', 'Contract: sent, not signed', camille),
+	scenario('contract-asked', 'Contract: signed, Priya asked to void it', camille),
 	scenario('plan-draft', 'Birth Plan: 3 of 14 answered, not read', camille),
 	scenario('plan-none', 'Birth Plan: not started', camille),
 	scenario('refused', 'On call could not be read', camille, clientRecord, 'refused'),

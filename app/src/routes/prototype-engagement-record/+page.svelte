@@ -87,13 +87,19 @@
 		{ key: 'parts', name: 'C2 Folded into parts, as the Birth Plan' },
 		{ key: 'built', name: 'C0 As built' }
 	] as const;
-	const current = $derived(cares.find((each) => each.key === proto.care) ?? cares[0]);
+	// Round 10 (#3033): the arrows walk the Contract pane.
+	const contracts = [
+		{ key: 'steps', name: 'K2 Three steps' },
+		{ key: 'facts', name: 'K1 Facts' },
+		{ key: 'built', name: 'K0 As built' }
+	] as const;
+	const current = $derived(contracts.find((each) => each.key === proto.contract) ?? contracts[0]);
 
 	const stay = (name: string) => `#/prototype-engagement-record?nav=${encodeURIComponent(name)}`;
 
 	function cycle(step: number) {
-		const index = cares.findIndex((each) => each.key === proto.care);
-		proto.care = cares[(index + step + cares.length) % cares.length]!.key;
+		const index = contracts.findIndex((each) => each.key === proto.contract);
+		proto.contract = contracts[(index + step + contracts.length) % contracts.length]!.key;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -116,7 +122,7 @@
 
 	$effect.pre(() => {
 		const fixture = scenario.fixture;
-		proto.section = 'care-plan';
+		proto.section = 'contract';
 		proto.onCallFrom = scenario.onCallFrom;
 		overridePage(toPageState(fixture));
 		const realFetch = fetch;

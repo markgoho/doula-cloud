@@ -83,6 +83,7 @@
 	import OnCallPane from '../../../../prototype-engagement-record/OnCallPane.svelte';
 	import PlanPane from '../../../../prototype-engagement-record/PlanPane.svelte';
 	import CarePane from '../../../../prototype-engagement-record/CarePane.svelte';
+	import ContractPane from '../../../../prototype-engagement-record/ContractPane.svelte';
 	import VisitsPane from '../../../../prototype-engagement-record/VisitsPane.svelte';
 	import FactsSentence from '../../../../prototype-engagement-record/FactsSentence.svelte';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
@@ -3802,6 +3803,20 @@ if (contractBilling) {
 					<Button label="Cancel" variant="secondary" onClick={cancelContractForm} />
 				</cluster-l>
 			</StackedForm>
+		{:else if contract && proto.contract !== 'built' && contract.status !== 'voided'}
+			<ContractPane
+				variant={proto.contract}
+				status={contract.status}
+				sent={contract.sent}
+				signed={contract.signed}
+				fee={String(contract.values.price ?? '')}
+				say={(instant) => formatInstant(instant, timeZone)}
+				request={(contract.voidRequests ?? []).find((request) => request.status === 'open')}
+				canDecide={isPracticeOwnerOrAdmin}
+				clientName={detail.clientName.split(' ')[0]!}
+			>
+				{#snippet text()}<ContractView prose={contract.prose} values={contract.values} />{/snippet}
+			</ContractPane>
 		{:else if contract}
 			{#if contractError}
 				<Notice variant="error" message={contractError} />

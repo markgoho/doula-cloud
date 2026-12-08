@@ -9,6 +9,7 @@ export const proto = $state<{
 	pane: 'built' | 'plain' | 'nights' | 'calendar';
 	plan: 'built' | 'whole' | 'parts';
 	care: 'built' | 'whole' | 'parts' | 'brief';
+	contract: 'built' | 'facts' | 'steps';
 	messages: 'built' | 'ledger' | 'bubbles' | 'chat' | 'chatquiet';
 	visits: 'built' | 'log' | 'rail';
 	edit: 'under' | 'place' | 'dialog';
@@ -25,6 +26,7 @@ export const proto = $state<{
 	pane: 'plain',
 	plan: 'parts',
 	care: 'brief',
+	contract: 'steps',
 	messages: 'chatquiet',
 	visits: 'rail',
 	edit: 'place',
