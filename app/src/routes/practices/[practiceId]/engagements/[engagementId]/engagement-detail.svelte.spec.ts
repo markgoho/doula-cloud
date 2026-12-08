@@ -386,8 +386,7 @@ describe('Staff Engagement detail summary', () => {
 		await setup(beforeTheBirthDetail);
 		await openSection('Details');
 
-		await expect.element(statusLine().getByText('Due', { exact: true })).toBeVisible();
-		await expect.element(statusLine().getByText('Mar 1, 2027')).toBeVisible();
+		await expect.element(statusLine().getByText(/^Due Mar 1/)).toBeVisible();
 		await expect.element(summaryCard().getByText('Created')).toBeVisible();
 	});
 
@@ -612,7 +611,7 @@ describe("the due date's Change (#2013)", () => {
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
 		await expect.element(dueDateGroup()).not.toBeInTheDocument();
-		await expect.element(statusLine().getByText('Mar 1, 2027')).toBeVisible();
+		await expect.element(statusLine().getByText(/Mar 1/)).toBeVisible();
 		// Cancel hands focus back to the link that opened the form.
 		await expect.element(testPage.getByRole('button', { name: 'Change the due date' })).toHaveFocus();
 	});
@@ -4891,6 +4890,7 @@ describe('taking a Doula off the Engagement (#2596)', () => {
  * accessible query of its own (the `.status-line` is the header's one line).
  */
 const beforeTheBirth: Detail = { ...fixtureDetail, birthOutcome: undefined, pregnancyEndedOn: undefined };
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 const statusLineText = () => document.querySelector('.status-line')?.textContent?.replaceAll(/\s+/g, ' ').trim();
 
 describe('the header status line, and the facts at a glance (#2755)', () => {
@@ -4901,20 +4901,49 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 	it('says the care phase, the due day with how far along, and the Doulas', async () => {
 		await renderWithFixtureResponder(undefined, beforeTheBirth);
 
-		await expect.poll(statusLineText).toMatch(/^Care phase Active Due Mar 1, 2027, \d+ weeks Doulas /);
+		await expect.poll(statusLineText).toMatch(/^Care phase ActivePregnancy \d+ weeks Due Mar 1(, 2027)? Doulas /);
+	});
+
+	it('says when on call opens between the weeks and the due day: "from" before it, "since" after', async () => {
+		await renderWithFixtureResponder(undefined, { ...beforeTheBirth, dueDate: inDays(30), onCallWindow: { from: inDays(10), to: inDays(40) } });
+
+		await expect.poll(statusLineText).toMatch(/weeks On call from [A-Z][a-z]{2} \d+(, \d{4})? Due /);
+	});
+
+	it('says on call has opened since the day it opened', async () => {
+		await renderWithFixtureResponder(undefined, { ...beforeTheBirth, dueDate: inDays(20), onCallWindow: { from: inDays(-10), to: inDays(40) } });
+
+		await expect.poll(statusLineText).toMatch(/weeks On call since [A-Z][a-z]{2} \d+(, \d{4})? Due /);
+	});
+
+	it('draws no on-call words when the Engagement has no on-call window', async () => {
+		await renderWithFixtureResponder(undefined, beforeTheBirth);
+
+		await expect.poll(statusLineText).toMatch(/^Care phase ActivePregnancy /);
+		expect(statusLineText()).not.toContain('On call');
 	});
 
 	it('says no weeks for a due day more than 40 weeks away', async () => {
 		await renderWithFixtureResponder(undefined, { ...beforeTheBirth, dueDate: '2099-01-01' });
 
-		await expect.poll(statusLineText).toMatch(/Due Jan 1, 2099 Doulas /);
+		await expect.poll(statusLineText).toMatch(/Due Jan 1, 2099Doulas /);
+		expect(statusLineText()).not.toContain('Pregnancy');
 	});
 
-	it('says no due day once an outcome is recorded', async () => {
+	it('says the birth day and how long postpartum after a live birth, and no due day', async () => {
 		await renderWithFixtureResponder();
 
-		await expect.poll(statusLineText).toMatch(/^Care phase Active/);
+		await expect.poll(statusLineText).toMatch(/^Care phase ActiveBorn Aug 14, 2026\d+ (weeks|days?) postpartumDoulas /);
 		expect(statusLineText()).not.toContain('Due');
+	});
+
+	it.each(['loss', 'unknown'])('says nothing is postpartum and no due day after %s', async (outcome) => {
+		await renderWithFixtureResponder(undefined, { ...fixtureDetail, birthOutcome: outcome });
+
+		await expect.poll(statusLineText).toMatch(/^Care phase Active/);
+		expect(statusLineText()).not.toContain('postpartum');
+		expect(statusLineText()).not.toContain('Due');
+		expect(statusLineText()).not.toContain('Born');
 	});
 
 	it('says nobody is on call tonight on the On call line, and not in the header', async () => {
@@ -5276,7 +5305,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 
 		await openSection('Details');
 		await expect
-			.element(testPage.getByRole('link', { name: 'Call Anne-Marie Ochieng-Whitfield, (585) 555-0100' }))
+			.element(summaryCard().getByRole('link', { name: 'Call Anne-Marie Ochieng-Whitfield, (585) 555-0100' }))
 			.toHaveAttribute('href', 'tel:5855550100');
 		await expect
 			.element(testPage.getByRole('link', { name: 'client@example.test' }))
@@ -5432,9 +5461,30 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 			.element(testPage.getByRole('link', { name: 'Details, (585) 555-0142' }))
 			.toHaveAttribute('href', '#details');
 		await openSection('Details');
-		const link = testPage.getByRole('link', { name: 'Call Anne-Marie Ochieng-Whitfield, (585) 555-0142' });
+		const link = summaryCard().getByRole('link', { name: 'Call Anne-Marie Ochieng-Whitfield, (585) 555-0142' });
 		await expect.element(link).toHaveAttribute('href', 'tel:5855550142');
 		await expect.element(summaryCard().getByText('Phone', { exact: true })).toBeVisible();
+	});
+
+	it('calls the number from the header too, as a second move after "Message the Client" (#3040)', async () => {
+		await renderWithFixtureResponder(clientRead('585-555-0142'));
+
+		const moves = testPage.getByRole('list').filter({ hasText: 'Message the Client' });
+		await expect.element(moves.getByRole('link', { name: 'Call Anne-Marie Ochieng-Whitfield, (585) 555-0142' })).toHaveAttribute('href', 'tel:5855550142');
+		await expect.element(moves.getByText('(585) 555-0142', { exact: true })).toBeVisible();
+	});
+
+	it('draws no call link in the header with no number on file, or for an erased Client (#3040)', async () => {
+		await renderWithFixtureResponder(clientRead(undefined));
+		await expect.element(testPage.getByRole('link', { name: 'Message the Client' })).toBeVisible();
+		expect(testPage.getByRole('link', { name: /^Call / }).elements()).toHaveLength(0);
+	});
+
+	it('draws no call link for an erased Client who still has a number (#3040)', async () => {
+		await renderWithFixtureResponder(clientRead('585-555-0142', { erasedAt: '2026-11-01T00:00:00Z' }));
+
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
+		expect(testPage.getByRole('link', { name: /^Call / }).elements()).toHaveLength(0);
 	});
 
 	it('says no phone was given on the Details line when no number is on file', async () => {

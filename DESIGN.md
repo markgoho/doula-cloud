@@ -263,6 +263,8 @@ Spacing is ten fluid steps on a 4px base (growth factor 1.5). Templates and fiel
 
 **The One Left Edge Rule.** A screen's regions share the Template frame's inline-start edge; nothing is indented off it or centered away from it. Build-held through the Templates; the framed-title check is the only part a spec measures today.
 
+**The Ledger Language Rule.** The activity ledger's language, hairline rules, label over value and tabular figures, is shared by every molecule that draws a record's facts, the facts strip first (`RecordFacts`, #3026). A new one speaks it; it does not invent a second.
+
 **The Desk Density Rule.** A table row is 40px with a fine pointer and 44px of target plus its 1px rule when any input can tap (`--row-height`); a link or Button in a row takes the row's height as its floor, so the row never grows. Every standalone target is at least 44px in both directions (`--hit-target-min`). Inline links inside a sentence are excepted.
 
 ## Elevation & Depth
@@ -295,8 +297,12 @@ The signature component is the activity ledger, on records (see Overview). No li
 ### Links
 - **Prose and standalone:** Ink Blue, underlined (1px, offset 0.2em), hover to `primary-hover`; a standalone link holds a 44px target. An external link says "(opens in new tab)" in its visible words.
 - **Start link:** GOV.UK's start button, drawn as the primary Button with a trailing arrow, for the one navigation that starts a screen's task. Once per screen at most.
-- **Outline:** a link drawn as the Secondary Button (Control Edge outline, Ink words, 44px target), for a move that goes to a place on the page but reads as an action: the record header's one move, "Message the Client" (#2755; "Add a Visit" is the Visits section's own secondary Button).
+- **Outline:** a link drawn as the Secondary Button (Control Edge outline, Ink words, 44px target), for a move that goes to a place on the page but reads as an action: the record header's two moves, "Message the Client" and the Client's number to call (#2755, #3040; "Add a Visit" is the Visits section's own secondary Button).
 - **Nav:** Secondary Ink at rest; the current section is Ink Blue with a 2px rule on the bar's own bottom edge, and `aria-current` as the signal that is not color.
+
+### Record facts
+- **Ruled strip (#3040):** a record's header facts are a strip with a 1px `--color-outline-variant` hairline above and below. Each fact is a cell, its label muted over its value in medium weight, and the cells are divided by hairlines. Below a 34rem container each fact is a ruled row, label beside value. It is the activity ledger's language (hairline rules, label over value, tabular figures) in a molecule, `RecordFacts`, that knows nothing about what the facts are about.
+- **Pregnancy cell:** during a pregnancy with a due date and weeks, one cell says the weeks along, when on call opens and the due day over a line of 42 weeks: today a 2px Ink mark, the days on call a tinted band from the day on call opens to the line's end, the due day a 1px tick. The line is Secondary Ink and surface tints, never blue or amber, and is hidden from assistive technology; the words carry every fact. The "On call" words are not drawn below 34rem. After a live birth the cell is "Born", with the day and how long postpartum, in the Clients list's words. After a loss or an unknown outcome there is none.
 
 ### Record sections
 - **List and pane:** a record's sections are a list on the left, each line a 20px Phosphor `light` icon, the section's name, and its state in a few words from what the page already reads. The picked section is open in the pane beside it from a 60rem container, and a line opens it alone, with a Back link named for the record, below that. Lines are `--row-height` (2rem) beside the pane and 44px where the list is the page, each with a 1px `--color-outline-variant` rule inside its box. A line that needs someone to act carries its state as the amber Badge, a late one as the red Badge (the Badge is the cue that is told by more than color: its own icon and its own words), and every other state is muted text. The current line takes the `--color-surface-container` fill, a 2px `--color-primary` bar on its inline-start edge and primary ink on its name and icon, as well as `aria-current`.

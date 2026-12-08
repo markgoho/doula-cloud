@@ -23,6 +23,7 @@
 	import BackLink from '#lib/components/molecules/BackLink.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 
 	/**
@@ -351,8 +352,14 @@
 					<Skeleton variant="heading" lines={1} />
 				{/if}
 				{#if isStatusLinePending}
-					<div class="status-line" aria-hidden="true">
-						<span class="value-placeholder"><span data-words="Care phase Active    Due Dec 5, 2026, 37 weeks    Doulas Priya Raman, Bethany Kroll"></span></span>
+					<div class="status-line pending-facts" aria-hidden="true">
+						<RecordFacts
+							facts={[
+								{ label: 'Care phase', rich: pendingPhase },
+								{ label: 'Pregnancy', rich: pendingPregnancy, isWide: true },
+								{ label: 'Doulas', rich: pendingDoulas, isGrowing: true }
+							]}
+						/>
 					</div>
 				{/if}
 				{#if summaryRows?.length}
@@ -421,6 +428,20 @@
 						{/each}
 					</stack-l>
 				</div>
+		{/snippet}
+
+		<!-- The facts strip while the record loads: the real strip, with bars for its words (#3040). -->
+		{#snippet pendingPhase()}
+			<span class="value-placeholder"><span data-words="Active"></span></span>
+		{/snippet}
+		{#snippet pendingPregnancy()}
+			<span class="pending-pregnancy">
+				<span class="value-placeholder"><span data-words="37 weeks    Due Dec 5"></span></span>
+				<span class="pending-track"></span>
+			</span>
+		{/snippet}
+		{#snippet pendingDoulas()}
+			<span class="value-placeholder"><span data-words="Priya Raman, Bethany Kroll"></span></span>
 		{/snippet}
 
 		{#snippet lineState(state: SectionState)}
@@ -639,6 +660,19 @@
 
 		.status-line {
 			margin-block-start: var(--space-2);
+		}
+
+		.pending-facts :global(dt) {
+			visibility: hidden;
+		}
+
+		.pending-pregnancy {
+			display: grid;
+			gap: var(--space-2);
+		}
+
+		.pending-track {
+			block-size: calc(2 * var(--space-1));
 		}
 
 
