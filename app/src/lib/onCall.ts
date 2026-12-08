@@ -178,6 +178,10 @@ export interface EngagementDoula {
 	to?: string;
 	onCallFrom?: string;
 	onCallTo?: string;
+	/**
+	 * How many other births she holds tonight, on call or covering a gap.
+	 */
+	otherBirthsTonight: number;
 }
 
 export const TONIGHT_DAYS = 1;

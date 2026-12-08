@@ -214,6 +214,7 @@
 		saveGap,
 		saveNarrowing,
 		type CoverageGap,
+		type EngagementDoula,
 		type EngagementOnCall
 	} from '#lib/onCall.js';
 
@@ -1449,12 +1450,7 @@
 		if (isOnCallEnded || !onCall?.tonight) return undefined;
 		if (onCall.tonight.isNobody) {
 			// Whose gap it is, and until when, so the line answers "why" too.
-			const out = onCall.gaps.filter(
-				(gap) =>
-					!gap.coveringStaffName &&
-					gapNow < new Date(gap.endsAt) &&
-					dayIn(new Date(gap.startsAt), timeZone) <= todayInZone
-			);
+			const out = tonightOutGaps;
 			const names = [...new Set(out.map((gap) => gap.staffName))];
 			if (names.length === 0) return { text: 'Nobody on call tonight.', isNobody: true };
 			const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
@@ -2496,6 +2492,73 @@ if (contractBilling) {
 	}
 
 	const gapNow = new Date();
+
+	// The gaps with nobody covering them that are in force for the rest of today.
+	const tonightOutGaps = $derived(
+		(onCall?.gaps ?? []).filter(
+			(gap) =>
+				!gap.coveringStaffName &&
+				gapNow < new Date(gap.endsAt) &&
+				dayIn(new Date(gap.startsAt), timeZone) <= todayInZone
+		)
+	);
+
+	// The gap behind "nobody tonight" the reader may name cover for, and the
+	// Doulas who could take it: not its own Doula, nor one who is out herself.
+	const coverGap = $derived(
+		!isOnCallEnded && onCall?.tonight?.isNobody ? tonightOutGaps.find((gap) => canWriteGap(gap)) : undefined
+	);
+	const coverDoulas = $derived.by(() => {
+		if (!coverGap) return [];
+		const outIds = new Set(tonightOutGaps.map((gap) => gap.staffId));
+		return (onCall?.doulas ?? []).filter((doula) => !outIds.has(doula.staffId));
+	});
+	const primaryCoverId = $derived((coverDoulas.find((doula) => doula.otherBirthsTonight === 0) ?? coverDoulas[0])?.staffId);
+	const isToldLineShown = $derived(!isPracticeOwnerOrAdmin && !isOnCallEnded && !!onCall?.tonight?.isNobody && tonightOutGaps.length > 0);
+	let coveringId = $state<string | undefined>();
+	let coverError = $state('');
+
+	function otherBirthsWords(count: number): string {
+		if (count === 0) return 'On call for no other birth tonight';
+		return `On call for ${count} other ${count === 1 ? 'birth' : 'births'} tonight`;
+	}
+
+	async function coverTonight(gap: CoverageGap, doula: EngagementDoula) {
+		if (coveringId) return;
+		openOnCall();
+		coveringId = doula.staffId;
+		coverError = '';
+		try {
+			await saveGap(
+				apiFetchWithSession,
+				reference.practiceId,
+				reference.engagementId,
+				{
+					staffId: gap.staffId,
+					startsAt: gap.startsAt,
+					endsAt: gap.endsAt,
+					reason: gap.reason,
+					coveringStaffId: doula.staffId
+				},
+				gap.id
+			);
+			void loadActivity();
+			await loadOnCall();
+			onCallSavedMessage = `${doula.name} covers for ${gap.staffName} until ${formatScheduledVisit(gap.endsAt, timeZone)}.`;
+		} catch (error) {
+			coverError = error instanceof Error ? error.message : 'We could not name the cover.';
+		} finally {
+			coveringId = undefined;
+		}
+	}
+
+	function openNewGap() {
+		openOnCall('gap');
+		clearGapFields();
+		coverError = '';
+		if (!isPracticeOwnerOrAdmin) gapStaffId = callerStaffId;
+	}
+
 	const coverHint =
 		'Leave this unanswered where nobody is covering yet. Every Owner and Admin is told, to arrange cover. Only a Doula on this birth can cover.';
 
@@ -2505,7 +2568,10 @@ if (contractBilling) {
 				gap,
 				label: gap.staffName,
 				value: formatGapTimes(gap.startsAt, gap.endsAt, timeZone, gapNow),
-				...(canWriteGap(gap) && { changes: `the gap for ${gap.staffName}` })
+				...(canWriteGap(gap) && {
+					changes: `the gap for ${gap.staffName}`,
+					isDetailShown: openOnCallChange === 'gap' && gapBeingChangedId === gap.id
+				})
 			})
 		)
 	);
@@ -2520,7 +2586,6 @@ if (contractBilling) {
 			.filter((doula) => doula.staffId !== gapStaffId)
 			.map((doula) => ({ value: doula.staffId, label: doula.name }))
 	);
-	const hasUncoveredGap = $derived((onCall?.gaps ?? []).some((gap) => !gap.coveringStaffName));
 
 	async function loadRoster() {
 		if (!isPracticeOwnerOrAdmin) return;
@@ -4080,7 +4145,8 @@ if (contractBilling) {
 		belong together on one form.
 	-->
 	{#if onCallDoulaRows.length > 0}
-		<SummaryList rows={onCallDoulaRows} width="column">
+		<Heading level={3} text="Doulas on this birth" />
+		<SummaryList rows={onCallDoulaRows} width="column" isStacked>
 			{#snippet value(row)}
 				{#if row.from && row.to}
 					On call <time datetime={row.from}>{sayDay(row.from)}</time> to <time datetime={row.to}>{sayDay(row.to)}</time>
@@ -4090,8 +4156,9 @@ if (contractBilling) {
 			{/snippet}
 			{#snippet action(row, describedBy)}
 				<Button
-					label="Change"
-					variant="link"
+					label="Change days"
+					variant="secondary"
+					size="sm"
 					expanded={isDaysChangeOpen(row.staffId)}
 					{describedBy}
 					onClick={() => toggleDaysChange(row.staffId)}
@@ -4152,19 +4219,8 @@ if (contractBilling) {
 	{#if gapError}
 		<Notice variant="error" message={gapError} />
 	{/if}
-	{@const canRecordGap = panel.window !== undefined && gapStaffOptions.length > 0}
-	{@const isGapFormOpen = openOnCallChange === 'gap'}
 	{#if panel.gaps.length === 0}
-		<EmptyState
-			message="No times recorded yet."
-			action={canRecordGap && !isGapFormOpen
-				? {
-						label: 'Record a time a Doula cannot be reached',
-						onClick: () => openOnCall('gap'),
-						focusOnAppearing: isGapOpenerRefocused
-					}
-				: undefined}
-		/>
+		<EmptyState message="No times recorded yet." />
 	{:else}
 		<SummaryList rows={gapRows} width="column">
 			{#snippet value(row)}
@@ -4187,59 +4243,52 @@ if (contractBilling) {
 				<cluster-l space="var(--space-3)">
 					<Button
 						label="Change"
-						variant="link"
-						expanded={isGapFormOpen && gapBeingChangedId === row.gap.id}
+						variant="secondary"
+						size="sm"
+						expanded={row.isDetailShown}
 						{describedBy}
 						onClick={() => changeGap(row.gap)}
 					/>
 					<Button
 						label="Clear"
-						variant="link"
+						variant="secondary"
+						size="sm"
 						{describedBy}
 						onClick={() => clearCoverageGap(row.gap)}
 					/>
 				</cluster-l>
 			{/snippet}
+			{#snippet detail()}
+				{@render gapForm()}
+			{/snippet}
 		</SummaryList>
-		{#if !isGapFormOpen && (hasUncoveredGap || canRecordGap)}
-			<cluster-l space="var(--space-4)" align="center">
-				{#if hasUncoveredGap}
-					{@render putAnotherDoulaOn()}
-				{/if}
-				{#if canRecordGap}
-					<Button
-						label="Record a time a Doula cannot be reached"
-						variant="secondary"
-						onClick={() => openOnCall('gap')}
-						focusOnAppearing={isGapOpenerRefocused}
-					/>
-				{/if}
-			</cluster-l>
-		{/if}
 	{/if}
+{/snippet}
 
-	{#if canRecordGap && isGapFormOpen}
+{#snippet gapForm()}
 		<StackedForm onSubmit={submitCoverageGap}>
 			{#if gapSubmission.errors.length > 0}
 				<ErrorSummary errors={gapSubmission.errors} />
 			{/if}
-			<LabeledField
-				id={gapFieldIds.staffId}
-				label="Doula who cannot be reached"
-				error={gapSubmission.errorFor(gapFieldIds.staffId)}
-			>
-				{#snippet children({ id, describedBy, invalid })}
-					<Select
-						{id}
-						{describedBy}
-						{invalid}
-						options={gapStaffOptions}
-						placeholder="Choose a Doula"
-						bind:value={gapStaffId}
-						required
-					/>
-				{/snippet}
-			</LabeledField>
+			{#if isPracticeOwnerOrAdmin}
+				<LabeledField
+					id={gapFieldIds.staffId}
+					label="Doula who cannot be reached"
+					error={gapSubmission.errorFor(gapFieldIds.staffId)}
+				>
+					{#snippet children({ id, describedBy, invalid })}
+						<Select
+							{id}
+							{describedBy}
+							{invalid}
+							options={gapStaffOptions}
+							placeholder="Choose a Doula"
+							bind:value={gapStaffId}
+							required
+						/>
+					{/snippet}
+				</LabeledField>
+			{/if}
 			<LabeledField
 				id={gapFieldIds.startsAt}
 				label="From"
@@ -4327,6 +4376,63 @@ if (contractBilling) {
 				<Button label="Cancel" variant="secondary" onClick={cancelGapForm} />
 			</cluster-l>
 		</StackedForm>
+{/snippet}
+
+{#snippet tonightBlock(panel: EngagementOnCall)}
+	{@const canRecordGap = panel.window !== undefined && gapStaffOptions.length > 0}
+	{@const isNewGapOpen = openOnCallChange === 'gap' && !gapBeingChangedId}
+	{@const canPutOn = !!tonightLine?.isNobody && isAttachQuestion}
+	{#if tonightLine || canRecordGap}
+		<stack-l class="tonight" class:ruled={!!tonightLine} space="var(--space-4)">
+			{#if tonightLine}
+				<p class="answer">
+					{#if tonightLine.isNobody}<span class="mark"><Icon name="warning" size={24} /></span>{/if}
+					<span>{tonightLine.text}</span>
+				</p>
+			{/if}
+			{#if coverGap && coverDoulas.length > 0}
+				<ul class="cover">
+					{#each coverDoulas as doula (doula.staffId)}
+						<li>
+							<span class="who">
+								<span class="name">{doula.name}</span>
+								<span class="quiet">{otherBirthsWords(doula.otherBirthsTonight)}</span>
+							</span>
+							<Button
+								label="{doula.name.split(' ', 1)[0]} covers tonight"
+								variant={openOnCallChange === undefined && doula.staffId === primaryCoverId ? 'primary' : 'secondary'}
+								loading={coveringId === doula.staffId}
+								onClick={() => coverTonight(coverGap, doula)}
+							/>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if coverError}
+				<Notice variant="error" message={coverError} />
+			{/if}
+			{#if isToldLineShown}
+				<Text text="Every Owner and Admin has been told." tone="variant" />
+			{/if}
+			{#if canPutOn || (canRecordGap && !isNewGapOpen)}
+				<cluster-l space="var(--space-3)">
+					{#if canPutOn}
+						<Button label="Put another Doula on this birth" variant="secondary" onClick={focusDoulaChange} />
+					{/if}
+					{#if canRecordGap && !isNewGapOpen}
+						<Button
+							label="Record a time a Doula cannot be reached"
+							variant="secondary"
+							onClick={openNewGap}
+							focusOnAppearing={isGapOpenerRefocused}
+						/>
+					{/if}
+				</cluster-l>
+			{/if}
+			{#if canRecordGap && isNewGapOpen}
+				{@render gapForm()}
+			{/if}
+		</stack-l>
 	{/if}
 {/snippet}
 
@@ -4334,14 +4440,8 @@ if (contractBilling) {
 	{#if onCallError}
 		{@render loadFailure('who is on call', loadOnCall)}
 	{:else if onCall}
-		{#if tonightLine}
-			<p class="state-line">{tonightLine.text}</p>
-		{/if}
-		{#if onCall.window}
-			<p>
-				On call from <time datetime={onCall.window.start}>{sayDay(onCall.window.start)}</time> to <time datetime={onCall.window.end}>{sayDay(onCall.window.end)}</time>{#if onCall.rule.startRule === 'gestational_week'}, from {onCall.rule.startWeek} weeks{/if}.
-			</p>
-		{:else}
+		{@render tonightBlock(onCall)}
+		{#if !onCall.window}
 			<Text text={describeNoWindow(onCall.noWindowReason ?? '')} tone="muted" />
 			{#if putDoulaOnWords}
 				<div>
@@ -4355,6 +4455,9 @@ if (contractBilling) {
 		{/if}
 
 		{@render onCallDays()}
+		{#if onCall.window && onCall.rule.startRule === 'gestational_week'}
+			<Text text="On call from {onCall.rule.startWeek} weeks." tone="variant" />
+		{/if}
 		{@render onCallGaps(onCall)}
 	{:else}
 		<Skeleton label="Loading who is on call" />
@@ -4472,6 +4575,57 @@ if (contractBilling) {
 		max-inline-size: var(--measure);
 		font-size: var(--text-body-size);
 		line-height: var(--text-body-leading);
+	}
+
+	/* Tonight's answer (#3028): ruled above and below, and the acts that fix it under it. */
+	.tonight.ruled {
+		padding-block: var(--space-4);
+		border-block: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	.answer {
+		display: flex;
+		gap: var(--space-2);
+		align-items: flex-start;
+		margin: 0;
+		font-size: var(--text-subheading-size);
+		font-weight: var(--text-subheading-weight);
+		line-height: var(--text-subheading-leading);
+		letter-spacing: var(--text-subheading-tracking);
+	}
+
+	.answer .mark {
+		flex: none;
+		color: var(--color-warning);
+	}
+
+	.cover {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.cover li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-4);
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.who {
+		display: grid;
+		flex: 1 1 20ch;
+	}
+
+	.who .name {
+		font-weight: var(--font-weight-medium);
+	}
+
+	.who .quiet {
+		color: var(--color-on-surface-variant);
 	}
 
 	.state-line.overdue {

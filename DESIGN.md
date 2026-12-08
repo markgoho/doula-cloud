@@ -292,6 +292,7 @@ The signature component is the activity ledger, on records (see Overview). No li
 - **Destructive:** Signal Red fill, On Ink words; hover dims to 85%. Red is spent on the confirm step only: the button that opens an irreversible act ("Void this Contract") is Secondary, last in its section under its own heading and after its warning text, and the red fill is the confirm dialog's confirm (#2755). A record page then holds no red fill until a person has asked to go ahead.
 - **Unavailable:** a dashed Control Edge outline with Secondary Ink words and no fill, at full opacity, so it never reads as pressed. A loading Button keeps its fill and shows a small ring that stands still under reduced motion.
 - **Width:** a screen's or section's own action fills a column narrower than 37rem and keeps its own width above it; in a table cell it always keeps its own width.
+- **Small (`size="sm"`):** the Secondary Button for an upkeep act at the end of a row ("Change days" on a Doula, "Change" and "Clear" on a gap, #3028). It keeps its own width and the 44px target; the acts that fix what is wrong tonight are full-size Buttons.
 - **Focus:** a 2px Ink Blue ring, 2px outside.
 
 ### Links
