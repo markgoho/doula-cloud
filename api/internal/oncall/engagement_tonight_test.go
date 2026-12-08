@@ -33,6 +33,46 @@ func TestPanel_TonightNamesWhoHoldsTheBirth(t *testing.T) {
 	})
 }
 
+// #3028: each Doula on the birth carries how many other births she holds
+// tonight, by the same tonightOf, as a count and nothing more.
+func TestPanel_CountsTheOtherBirthsEachDoulaHoldsTonight(t *testing.T) {
+	e := newEnv(t, dueOn(octEighth))
+	backup := e.backup()
+	other := e.birthDue("Bea Both", octEighth, e.Doula)
+	e.birthDue("Cy Cleared", octEighth, backup)
+	e.birthDue("Di Distant", "2027-03-01", backup)
+	e.birthDue("Ed Undated", "", backup)
+
+	held := func() map[string]int {
+		got := map[string]int{}
+		for _, d := range e.panel().Doulas {
+			got[d.StaffID] = d.OtherBirthsTonight
+		}
+		return got
+	}
+
+	t.Run("a birth she is on call for tonight counts, one outside its days does not", func(t *testing.T) {
+		got := held()
+		if got[e.Doula.ID] != 1 || got[backup.ID] != 1 {
+			t.Errorf("held = %v, want one each", got)
+		}
+	})
+
+	t.Run("a gap of hers with nobody covering hands the other birth off", func(t *testing.T) {
+		e.gapOn(other.ID, e.Doula.ID, "2026-10-01T22:00:00Z", "2026-10-02T10:00:00Z", "")
+		if got := held()[e.Doula.ID]; got != 0 {
+			t.Errorf("held = %d, want 0", got)
+		}
+	})
+
+	t.Run("covering a gap on another birth counts", func(t *testing.T) {
+		e.Exec(`UPDATE engagement_coverage_gaps SET covering_staff_id = $1`, backup.ID)
+		if got := held()[backup.ID]; got != 2 {
+			t.Errorf("held = %d, want 2", got)
+		}
+	})
+}
+
 func TestPanel_HasNoTonightOutsideTheBirthsDays(t *testing.T) {
 	e := newEnv(t)
 

@@ -152,14 +152,16 @@ export const onCallPanel: EngagementOnCall = {
 			staffId: 'staff-1',
 			name: 'Persephone Vandermeulen-Achterberg, CD(DONA)',
 			onCallFrom: '2026-10-09',
-			onCallTo: '2026-11-13'
+			onCallTo: '2026-11-13',
+			otherBirthsTonight: 0
 		},
 		{
 			staffId: 'staff-2',
 			name: 'Bo Ng',
 			from: '2026-10-31',
 			onCallFrom: '2026-10-31',
-			onCallTo: '2026-11-13'
+			onCallTo: '2026-11-13',
+			otherBirthsTonight: 0
 		}
 	],
 	gaps: [
