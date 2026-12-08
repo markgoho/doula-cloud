@@ -20,9 +20,9 @@ It says nothing about how a doula feels, what she uses today, or what she has lo
 
 ## The one sentence
 
-> DoulaCloud is software for running a doula practice. You pay $20 for each family you take on, and nothing in a month when you take on none.
+> DoulaCloud is software for running a doula practice. You pay $20 for each client you take on, and nothing in a month when you take on none.
 
-The first half is the category from `positioning.md`, part 5. The second half is the one assumption of that category the product refuses, said as a fact ([ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md)). "Family" is ADR-0042's own word for what a Credit pays for: "$20 per family is published".
+The first half is the category from `positioning.md`, part 5. The second half is the one assumption of that category the product refuses, said as a fact ([ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md)). ADR-0042 says "family" for what a Credit pays for. The copy says "client" (below).
 
 **The idea every surface repeats:** DoulaCloud is paid when the doula is. The words are [ADR-0048](../adr/0048-nothing-holds-a-practice-here-but-the-next-family.md)'s. They are the idea, and a surface need not print them.
 
@@ -50,25 +50,25 @@ The founder gave this reason on 2026-12-06, in these words: "I built this becaus
 
 The founding facts, and nothing beside them (ADR-0044, ADR-0047):
 
-> I'm Mark. I built DoulaCloud in Rochester, New York. It opened in January 2027, and when you write to hello@doula.cloud, I'm the one who answers.
+> I'm Mark. I built DoulaCloud in Rochester, New York. It opened in January 2027. If you email hello@doula.cloud, you're emailing me.
 
 ### The plan, word for word
 
-> 1. Start a practice. It takes no card.
+> 1. Set up your practice. You don't need a card.
 > 2. Add a client.
-> 3. Start work with that family. Your first three are free.
+> 3. Start work with that client. Your first three are free.
 
 The agreement, as three sentences a surface may use together or apart:
 
-> A Credit is $20. One Credit covers one client engagement, from intake to the end of care.
+> A Credit is $20. One Credit covers your work with one client for one baby.
 >
-> Credits you've bought and not used can be refunded within three years of the day you bought them. To ask, email me. I don't need a reason.
+> I'll refund any Credit you've bought and not used, for three years from the day you bought it. To ask, email me. I don't need a reason.
 >
 > You can download everything and delete your practice yourself, without a call.
 
-The first two follow the support page's words ([`support-page.md`](../copy/support-page.md), "Refunds and cancellation"), which ADR-0042 names as the guarantee. That page's refund section does legal work, and the page stays the authority: a surface that needs the whole rule links to it.
+The founder reworded the first two on 2026-12-07 (pass two). They state the same rule as the support page ([`support-page.md`](../copy/support-page.md), "Refunds and cancellation"), which ADR-0042 names as the guarantee. That page's refund section does legal work, and the page stays the authority: a surface that needs the whole rule links to it.
 
-**"Family" is loose, and the agreement is exact.** The headline and the one sentence say "family" because ADR-0042 does. The unit is an Engagement: one Client and one baby (`GLOSSARY.md`). A Client who comes back for another baby starts a new Engagement and a new Credit ([ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md)). So wherever a surface states what a Credit covers, it uses the agreement's sentence and not "family".
+**The copy says client.** ADR-0042 says "family", and the first draft of these sentences did too. The founder changed it to "client" on 2026-12-07, in pass two of the copy review: one family can use two Credits, so "family" misled. The unit is an Engagement: one Client and one baby (`GLOSSARY.md`). A Client who comes back for another baby starts a new Engagement and a new Credit ([ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md)). So no surface says "family" for what is paid for, and wherever a surface states what a Credit covers, it uses the agreement's sentence.
 
 The site prints the price from `creditPrice` in `site/src/lib/legal.ts` and never as typed digits ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)). The typed "$20" in this file is a copy that a rise in the price must find by hand.
 
@@ -76,11 +76,11 @@ The site prints the price from `creditPrice` in `site/src/lib/legal.ts` and neve
 
 ### The January site's headline
 
-> I built software for running a doula practice. You pay for each family, not each month.
+> I built software for running a doula practice. You pay for each client, not each month.
 
 **The price is above the fold.** ADR-0042 decided it: $20 is in the home page's first screen after this headline, because one number with no tiers is the simplest pricing story and hiding it would read as custom pricing that does not exist. The line under the headline:
 
-> $20 for each family you take on. Your first three are free, and I don't ask for a card until you buy.
+> $20 for each client you take on. Your first three are free, and I don't ask for a card until you buy.
 
 ### The waitlist broadcast's opening
 
@@ -90,19 +90,19 @@ The teaser promised "I'll write to you when it opens", and this is that email. T
 
 ### A post's intro
 
-> I'm Mark, and I built DoulaCloud: software for running a doula practice. You pay $20 for each family you take on, and nothing in a month when you take on none. Your first three families are free.
+> I'm Mark, and I built DoulaCloud: software for running a doula practice. You pay $20 for each client you take on, and nothing in a month when you take on none. Your first three clients are free.
 
 The founder names himself as the builder on the first mention, on every channel (ADR-0047).
 
 ### Beta, said once
 
-> DoulaCloud is in Beta. I'm still changing it, and when something breaks, you write to me and I answer.
+> DoulaCloud is in Beta. I'm still changing it, so if something breaks, email me.
 
 It goes once on the site and once in the broadcast, and never in a headline. No end is given, because none is set ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)).
 
 ### What it does not have
 
-> DoulaCloud has no page where a client books a time, no intake form a client fills in, and no app in an app store. It runs in the browser on your phone.
+> DoulaCloud has no page where a client books a visit, no intake form a client fills in, and no app in an app store. It runs in the browser, on your phone or your computer.
 
 The brand sheet's rule is "Say what is not ready". The category brings these three expectations with it (`positioning.md`, part 5), so the site says them before a doula finds them out.
 
@@ -144,7 +144,7 @@ The brand sheet's rule is "Say what is not ready". The category brings these thr
 
 | The claim | The signal |
 |---|---|
-| A doula calls a unit of her work "a family" | A call on [#994](https://github.com/markgoho/doula-cloud/issues/994) in which she uses another word: a client, a birth, a contract |
+| A doula calls a unit of her work "a client" | A call on [#994](https://github.com/markgoho/doula-cloud/issues/994) in which she uses another word: a family, a birth, a contract |
 | The price shape is the reason she starts | Practices are created and no Credit is spent; or a Practice asked how it heard names something else (ADR-0046) |
 | Saying what is missing costs fewer doulas than hiding it | A doula writes to `hello@doula.cloud` asking for one of the three, and says she would have started with it |
 | One message reaches a solo doula and a Practice owner | The naming signal in `positioning.md`, part 4, names one primary |
