@@ -265,7 +265,7 @@ Spacing is ten fluid steps on a 4px base (growth factor 1.5). Templates and fiel
 
 **The One Left Edge Rule.** A screen's regions share the Template frame's inline-start edge; nothing is indented off it or centered away from it. Build-held through the Templates; the framed-title check is the only part a spec measures today.
 
-**The Ledger Language Rule.** The activity ledger's language, hairline rules, label over value and tabular figures, is shared by every molecule that draws a record's facts, the facts strip first (`RecordFacts`, #3026). A new one speaks it; it does not invent a second.
+**The Ledger Language Rule.** The activity ledger's language, hairline rules, label over value and tabular figures, is shared by every molecule that draws a record's facts, the facts strip first (`RecordFacts`, #3026), then the Contract's step block (`ContractStatus`, #3033): one ruled block no wider than 30rem with the fee at the right of its first row and the three steps stacked on a rail, a filled check on each one reached. A new one speaks it; it does not invent a second.
 
 **The Desk Density Rule.** A table row is 40px with a fine pointer and 44px of target plus its 1px rule when any input can tap (`--row-height`); a link or Button in a row takes the row's height as its floor, so the row never grows. Every standalone target is at least 44px in both directions (`--hit-target-min`). Inline links inside a sentence are excepted.
 
@@ -291,7 +291,7 @@ The signature component is the activity ledger, on records (see Overview). No li
 - **Shape:** gently curved (8px), 44px minimum in both directions at every width.
 - **Primary:** Ink Blue fill, On Ink words, medium weight, body size; hover lightens to `primary-hover`.
 - **Secondary:** transparent with a Control Edge outline and Ink words; hover fills with the Hairline tint.
-- **Destructive:** Signal Red fill, On Ink words; hover dims to 85%. Red is spent on the confirm step only: the button that opens an irreversible act ("Void this Contract") is Secondary, last in its section under its own heading and after its warning text, and the red fill is the confirm dialog's confirm (#2755). A record page then holds no red fill until a person has asked to go ahead.
+- **Destructive:** Signal Red fill, On Ink words; hover dims to 85%. Red is spent on the confirm step only: the control that opens an irreversible act ("Void this Contract") is a link, last in its section, and pressing it discloses what the act does, the destructive Button and Cancel in place (#2755, #3033). The one exception is a void request awaiting an answer: there the destructive Button stands beside "Decline", with what voiding does above both. A record page holds no other red fill until a person has asked to go ahead.
 - **Unavailable:** a dashed Control Edge outline with Secondary Ink words and no fill, at full opacity, so it never reads as pressed. A loading Button keeps its fill and shows a small ring that stands still under reduced motion.
 - **Width:** a screen's or section's own action fills a column narrower than 37rem and keeps its own width above it; in a table cell it always keeps its own width.
 - **Small (`size="sm"`):** the Secondary Button for an upkeep act at the end of a row ("Change days" on a Doula, "Change" and "Clear" on a gap, #3028). It keeps its own width and the 44px target; the acts that fix what is wrong tonight are full-size Buttons.

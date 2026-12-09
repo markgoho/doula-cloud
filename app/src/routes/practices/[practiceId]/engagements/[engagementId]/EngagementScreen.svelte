@@ -206,7 +206,6 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import Details from '#lib/components/atoms/Details.svelte';
 	import {
 		clearGap,
 		describeNoWindow,
@@ -1839,9 +1838,11 @@
 	// throws it instead of writing contractState.error, as Void does.
 	async function handleRemindContract() {
 		contractSavedMessage = '';
-		const reminded = await remindContract(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
-		contractState.value = reminded;
-		contractSavedMessage = 'Reminder on its way.';
+		contractState.value = await remindContract(
+			apiFetchWithSession,
+			page.params.practiceId!,
+			page.params.engagementId!
+		);
 		await loadActivity();
 	}
 
@@ -3832,9 +3833,13 @@ if (contractBilling) {
 			{#if contractError}
 				<Notice variant="error" message={contractError} />
 			{/if}
+			{#if contractSavedMessage}
+				<Notice variant="status" message={contractSavedMessage} isFocusedOnAppear />
+			{/if}
 			<ContractStatus
 				{timeZone}
 				status={contract.status}
+				clientName={detail.clientName}
 				hasSignedPdf={contract.hasSignedPdf}
 				amountChangedAt={contract.amountChangedAt}
 				voidRequests={contract.voidRequests}
@@ -3851,25 +3856,10 @@ if (contractBilling) {
 				onDownloadPdf={canReadContractMoney ? handleDownloadSignedContractPdf : undefined}
 				onRequestVoid={isPracticeOwnerOrAdmin ? undefined : handleRequestVoidContract}
 				onDeclineVoidRequest={isPracticeOwnerOrAdmin ? handleDeclineVoidRequest : undefined}
+				textLabel={canReadContractMoney ? 'Read the Contract text' : 'Read the Client’s Contract text'}
 			>
-				{#if contractSavedMessage}
-					<Notice variant="status" message={contractSavedMessage} isFocusedOnAppear />
-				{/if}
-				<!--
-					#258: Staff reads the same filled document the Client will,
-					before sending it. #2004: behind a disclosure, closed, so the
-					section is its facts first and the text is one press away.
-				-->
-				<Details summary={canReadContractMoney ? 'Read the Contract text' : 'Read the Client’s Contract text'}>
-					{#if !canReadContractMoney}
-						<Text
-							text="This is the Contract the Client signs with the Practice. What you agreed to is listed above."
-							tone="muted"
-						/>
-					{/if}
-					<ContractView prose={contract.prose} values={contract.values} />
-				</Details>
-				{#if contract.status === 'draft'}
+				{#snippet acts()}
+					{#if contract.status === 'draft'}
 					<!--
 						#258: block over warn -- a blank merge field is a legal
 						document defect, so Send is withheld with the reason and
@@ -3909,6 +3899,16 @@ if (contractBilling) {
 						{/if}
 					</cluster-l>
 				{/if}
+				{/snippet}
+				{#snippet text()}
+					{#if !canReadContractMoney}
+						<Text
+							text="This is the Contract the Client signs with the Practice. What you agreed to is listed above."
+							tone="muted"
+						/>
+					{/if}
+					<ContractView prose={contract.prose} values={contract.values} />
+				{/snippet}
 			</ContractStatus>
 			{#if contract.earlier}
 				<EarlierContracts earlier={contract.earlier} {timeZone} />

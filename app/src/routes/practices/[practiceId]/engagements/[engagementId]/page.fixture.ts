@@ -336,7 +336,7 @@ export const contract: Contract = {
 	// #2104: how it came to be -- sent by a Staff member and signed under
 	// a typed legal name, both as long as a real one runs.
 	sent: { at: '2026-08-12T15:00:00Z', by: 'Anne-Marie Ochieng-Whitfield' },
-	signed: { at: '2026-08-14T20:12:00Z', by: 'Oluwaseun Adebayo-Montgomery Fitzwilliam' },
+	signed: { at: '2026-08-14T20:12:00Z', by: clientName },
 	// #2958: a voided Contract this one replaced, kept as history with the
 	// longest names and the longest reason the section has to hold.
 	id: 'contract-2',
@@ -635,6 +635,31 @@ export const withNoRate: RouteVariant<RouteParameters> = {
 					// eslint-disable-next-line unicorn/no-null -- a real API response's JSON null, for a kind with no rate set
 					{ kind: 'postpartum', amountCents: null }
 				]
+			});
+		}
+		return fixture.respond!(path);
+	}
+};
+
+/*
+ * #3033: the Contract pane while it waits for a signature: the Sent step
+ * with the latest send, the first one and whether it was opened, and "Send
+ * it again" offered. Every other read is the base's answer.
+ */
+export const withASentContract: RouteVariant<RouteParameters> = {
+	name: 'The Staff-side Engagement detail hub, with a Contract sent and waiting for a signature',
+	props: { data: { ...detail, session } },
+	respond: (path) => {
+		if (path.endsWith('/contract')) {
+			return jsonResponse({
+				...contract,
+				status: 'sent',
+				signed: undefined,
+				hasSignedPdf: false,
+				voidRequests: undefined,
+				openedAt: '2026-08-13T09:00:00Z',
+				reminded: { at: '2026-08-16T15:00:00Z', by: 'Priyanka Venkataraman-Solberg', delivery: 'queued' },
+				canRemind: true
 			});
 		}
 		return fixture.respond!(path);

@@ -1870,10 +1870,8 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 		await setupWithContract(() => mockContract(draftOf()), accepted);
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('Draft, not sent yet')).toBeVisible();
-		await expect
-			.element(testPage.getByRole('definition').filter({ hasText: fixtureContract.values.price! }))
-			.toBeVisible();
+		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
+		await expect.element(testPage.getByText(fixtureContract.values.price!)).toBeVisible();
 		expect(testPage.getByRole('textbox', { name: 'Scope of service' }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByText('Read the Contract text')).toBeVisible();
 	});
@@ -1954,10 +1952,10 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 		await testPage.getByRole('button', { name: 'Send Contract' }).click();
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: 'Contract sent.' })).toHaveFocus();
-		await expect.element(contractRegion().getByText(/waiting for the Client to sign/)).toBeVisible();
+		await expect.element(contractRegion().getByText(`Waiting for ${accepted.clientName}`)).toBeVisible();
 	});
 
-	it('reminds the Client of a sent Contract and shows who reminded her and when (#2951)', async () => {
+	it('sends a sent Contract again and shows the latest send and the first one (#2951)', async () => {
 		const sentLongAgo = { at: '2020-01-02T15:00:00Z', by: 'Dee Whitlock' };
 		const reminded = { at: new Date().toISOString(), by: 'Dee Whitlock', delivery: 'queued' as const };
 		await setupWithContract(() => {
@@ -1972,11 +1970,11 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 		}, accepted);
 		await openSection('Contract');
 
-		await testPage.getByRole('button', { name: 'Remind the Client' }).click();
+		await testPage.getByRole('button', { name: 'Send it again' }).click();
 
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Reminder on its way.' })).toBeVisible();
-		await expect.element(testPage.getByText('Last reminded')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Remind the Client' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'Sent again.' })).toBeVisible();
+		await expect.element(testPage.getByText(/^First sent /)).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Send it again' })).not.toBeInTheDocument();
 	});
 
 	it.each(Object.entries(REMIND_WITHHELD_WORDS))('says why Remind is withheld: %s (#2981)', async (reason, words) => {
@@ -1992,7 +1990,7 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 		await openSection('Contract');
 
 		await expect.element(testPage.getByText(words.sentence)).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Remind the Client' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Send it again' })).not.toBeInTheDocument();
 	});
 
 	it('opens a new Draft at its merge fields', async () => {
@@ -2324,7 +2322,7 @@ describe("the fixture's own Contract section, as the sweep mounts it (#885)", ()
 		await mountFixture();
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('Price changed', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(/Price changed/)).toBeVisible();
 		await expect.element(testPage.getByText(/^Void request declined:/)).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Decline' })).toBeVisible();
 	});
@@ -2368,7 +2366,7 @@ describe('the Contract PDF download is gated on the page (#302, amended by #969)
 		await setupWithRoles(['doula'], pdfBlobResponse(), true);
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText(/Signed on Aug 14, 2026/)).toBeVisible();
+		await expect.element(testPage.getByText('Aug 14, 2026 by Anne-Marie Ochieng-Whitfield')).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(0);
 	});
 
@@ -2406,7 +2404,7 @@ describe('the Contract PDF download survives a void (#1119)', () => {
 		);
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('Voided, no longer active')).toBeVisible();
+		await expect.element(testPage.getByText('No longer active')).toBeVisible();
 		await expect
 			.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }))
 			.toBeVisible();
@@ -2420,7 +2418,7 @@ describe('the Contract PDF download survives a void (#1119)', () => {
 		);
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('Voided, no longer active')).toBeVisible();
+		await expect.element(testPage.getByText('No longer active')).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(0);
 	});
 });
@@ -2443,7 +2441,7 @@ describe('a recreated Draft names the PDF as a previous Contract\'s (#1229)', ()
 		);
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('Draft, not sent yet')).toBeVisible();
+		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
 		await expect
 			.element(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE))
 			.toBeVisible();
@@ -2456,7 +2454,7 @@ describe('a recreated Draft names the PDF as a previous Contract\'s (#1229)', ()
 		await setupWithContract(() => mockContract(draftOf()), fixtureDetail, session);
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('Draft, not sent yet')).toBeVisible();
+		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
 		await expect
 			.element(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE))
 			.not.toBeInTheDocument();
@@ -2503,7 +2501,7 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		await setupWithContract(() => mockVoidedThenNext(birthRateOnly), fixtureDetail, readerSession);
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('Voided, no longer active')).toBeVisible();
+		await expect.element(testPage.getByText('No longer active')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
 	});
 
@@ -2519,25 +2517,30 @@ describe('a voided Contract offers the next one (#2260)', () => {
 
 	it('voids a signed Contract, starts the next Draft, and names the signed PDF as the earlier one', async () => {
 		await setupWithContract(
-			() => mockVoidedThenNext(birthRateOnly, { ...fixtureContract, status: 'signed', hasSignedPdf: true }),
+			() => mockVoidedThenNext(birthRateOnly, {
+					...fixtureContract,
+					status: 'signed',
+					hasSignedPdf: true,
+					voidRequests: undefined
+				}),
 			fixtureDetail,
 			ownerSession
 		);
 		await openSection('Contract');
 
 		await testPage.getByRole('button', { name: 'Void this Contract' }).click();
-		await testPage.getByRole('dialog').getByRole('button', { name: 'Void this Contract' }).click();
-		await expect.element(contractRegion().getByText('Voided, no longer active')).toBeVisible();
+		await testPage.getByRole('button', { name: 'Void this Contract' }).click();
+		await expect.element(contractRegion().getByText('No longer active')).toBeVisible();
 
 		await testPage.getByRole('button', { name: 'Create a Draft Contract' }).click();
 		// A new Draft opens at its merge fields, as the first one does.
 		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Draft Contract' })).toHaveFocus();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
-		await expect.element(contractRegion().getByText('Draft, not sent yet')).toBeVisible();
+		await expect.element(contractRegion().getByText('Not sent yet')).toBeVisible();
 		await expect.element(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE)).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' })).toBeVisible();
-		expect(testPage.getByText('Voided, no longer active').elements()).toHaveLength(0);
+		expect(testPage.getByText('No longer active').elements()).toHaveLength(0);
 		expect(apiFetchWithSession).toHaveBeenCalledWith(
 			`/api/practices/${fixture.params.practiceId}/engagements/${fixture.params.engagementId}/contract`,
 			expect.objectContaining({ method: 'POST' })
@@ -2563,7 +2566,7 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		await testPage.getByRole('button', { name: 'Create a Draft Contract' }).click();
 
 		await expect.element(testPage.getByText('a Contract that is not voided already exists')).toBeVisible();
-		await expect.element(testPage.getByText('Voided, no longer active')).toBeVisible();
+		await expect.element(testPage.getByText('No longer active')).toBeVisible();
 	});
 });
 
@@ -4220,7 +4223,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await setupMoney(sessionFor(['owner']), { ...fixtureDetail, yourFee: undefined });
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText(/Signed on Aug 14, 2026/)).toBeVisible();
+		await expect.element(testPage.getByText('Aug 14, 2026 by Anne-Marie Ochieng-Whitfield')).toBeVisible();
 		await expect.element(testPage.getByText('Your fee')).not.toBeInTheDocument();
 	});
 
@@ -4633,8 +4636,7 @@ describe('how the Contract and the Plans came to be (#2104)', () => {
 		await setupMoney(sessionFor(['owner']));
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText(/Signed on Aug 14, 2026/)).toBeVisible();
-		await expect.element(testPage.getByText('Oluwaseun Adebayo-Montgomery Fitzwilliam')).toBeVisible();
+		await expect.element(testPage.getByText('Aug 14, 2026 by Anne-Marie Ochieng-Whitfield')).toBeVisible();
 		await expect.element(testPage.getByText('Aug 12, 2026 by Anne-Marie Ochieng-Whitfield')).toBeVisible();
 		await openSection('Birth Plan');
 		await expect.element(testPage.getByText('Aug 26, 2026 by Priyanka Venkataraman-Solberg')).toBeVisible();
