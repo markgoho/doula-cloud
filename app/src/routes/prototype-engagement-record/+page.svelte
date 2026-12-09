@@ -129,6 +129,8 @@
 		{ key: 'built', name: 'A0 As built' }
 	] as const;
 	const detailLooks = [
+		{ key: 'tiles', name: 'D3 Fact tiles, the Client as a card' },
+		{ key: 'profile', name: 'D4 The Client beside the work' },
 		{ key: 'rows', name: 'D1 Every fact a row, Change beside it' },
 		{ key: 'groups', name: 'D2 Grouped: the Client, this work, change' },
 		{ key: 'built', name: 'D0 As built' }

@@ -2927,7 +2927,54 @@ if (contractBilling) {
 {#snippet detailsSection()}
 	<!-- #2308: the Birth outcome section links here to reopen a completed
 	     Engagement before its outcome can be removed. -->
-	<stack-l class="details-body" space="var(--space-4)">
+	<stack-l class="details-body {proto.details === 'tiles' || proto.details === 'profile' ? 'frame' : ''}" space="var(--space-4)">
+		{#if proto.details === 'tiles' || proto.details === 'profile'}
+			{@const can = (change: string) => detailActs.some((act) => act.change === change)}
+			{#snippet tile(icon: 'clock-counter-clockwise' | 'calendar-blank' | 'users' | 'baby', label: string, value: string, change: SummaryChange | undefined, note?: string)}
+				<div class="tile">
+					<div class="tile-top">
+						<p class="tile-label"><Icon name={icon} size={20} />{label}</p>
+						{#if change}<Button label="Change" variant="link" expanded={openChange === change} onClick={() => toggleChange(change)} />{/if}
+					</div>
+					<p class="tile-value">{value}</p>
+					{#if note}<p class="tile-note">{note}</p>{/if}
+				</div>
+			{/snippet}
+			{#snippet clientCard()}
+				<div class="who-card">
+					<p class="who-name"><span class="avatar" aria-hidden="true">{detail.clientName.split(' ').map((part) => part[0]).join('').slice(0, 2)}</span>{detail.clientName}</p>
+					{#if clientRecord && !clientRecord.erasedAt}
+						<ul class="reach">
+							{#if clientRecord.email}<li><Icon name="chat-circle" size={20} /><a href="mailto:{clientRecord.email}">{clientRecord.email}</a></li>{/if}
+							{#if clientRecord.phone}<li><Icon name="phone-call" size={20} /><a href="tel:{clientRecord.phone}">{formatPhoneNumber(clientRecord.phone)}</a></li>{/if}
+							<li><Icon name={hasAcceptedPortalAccess ? 'user-check' : 'warning'} size={20} /><span>Portal: {portalInviteSummaryText(clientPortalState, hasClientEmailOnFile).toLowerCase()}</span></li>
+						</ul>
+					{/if}
+					<div class="tile-act"><Link href="#client" label="View Client" /></div>
+				</div>
+			{/snippet}
+			{#snippet startNote()}
+				{#if detail.startNote}
+					<figure class="quote">
+						<figcaption>Note when work started</figcaption>
+						<blockquote>{detail.startNote.text}</blockquote>
+						<p class="tile-note">{detail.startNote.writtenBy}, {formatCalendarDayThisYear(detail.startNote.writtenAt.slice(0, 10), timeZone)}</p>
+					</figure>
+				{/if}
+			{/snippet}
+			<div class="details-new frame" class:profile={proto.details === 'profile'}>
+				{#if proto.details === 'profile'}{@render clientCard()}{/if}
+				<div class="tiles">
+					{@render tile('clock-counter-clockwise', 'Care phase', engagementStatusText(displayStatus), can('carePhase') ? 'carePhase' : undefined)}
+					{@render tile('calendar-blank', 'Due date', displayDueDate ? formatCalendarDayThisYear(displayDueDate, timeZone) : 'Not given', can('due') ? 'due' : undefined)}
+					{@render tile('users', 'Doulas', attachedDoulas.map((doula) => doula.name).join(', ') || 'None yet', can('doula') ? 'doula' : undefined)}
+					{@render tile('baby', 'Care', kindLabel(displayKind), canChangeKind ? 'care' : undefined, `Started ${formatCalendarDayThisYear(detail.createdAt.slice(0, 10), timeZone)}`)}
+				</div>
+				{#if proto.details === 'tiles'}{@render clientCard()}{/if}
+				{@render startNote()}
+			</div>
+			{#if openChange === 'care'}{@render detailsRowForm(summaryRows[0]!)}{/if}
+		{:else}
 		{#if proto.details === 'groups'}
 			{@const ofClient = (row: EngagementSummaryRow) => ['Email', 'Phone', 'Home address', 'Portal invite'].includes(row.label)}
 			<h3 class="group-h"><Icon name="identification-card" size={20} />The Client</h3>
@@ -2977,6 +3024,7 @@ if (contractBilling) {
 					</li>
 				{/each}
 			</ul>
+		{/if}
 		{/if}
 		{#if openAct === 'due'}
 			<Heading level={3} text={displayDueDate ? 'Change the due date' : 'Give the due date'} focusOnAppearing />
@@ -4731,6 +4779,125 @@ if (contractBilling) {
 	.log.lines time {
 		flex-basis: 6.5rem;
 		text-align: start;
+	}
+
+	.details-new {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	.details-new.profile {
+		grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+		align-items: start;
+	}
+
+	.details-new.profile .tiles {
+		grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+	}
+
+	.details-new.profile .quote {
+		grid-column: 1 / -1;
+	}
+
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+		gap: var(--space-3);
+	}
+
+	.tile,
+	.who-card {
+		display: grid;
+		gap: var(--space-1);
+		align-content: start;
+		padding: var(--space-4);
+		border: var(--border-thin) solid var(--color-outline-variant);
+		border-radius: var(--radius);
+	}
+
+	.tile p,
+	.who-card p,
+	.quote,
+	.quote blockquote {
+		margin: 0;
+	}
+
+	.tile-top {
+		display: flex;
+		gap: var(--space-3);
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.tile-label {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		color: var(--color-on-surface-variant);
+	}
+
+	.tile-value,
+	.who-name {
+		font-size: var(--text-subheading-size);
+		font-weight: 600;
+		line-height: 1.25;
+	}
+
+	.tile-note,
+	.quote figcaption {
+		color: var(--color-on-surface-variant);
+	}
+
+	.tile-act {
+		padding-block-start: var(--space-3);
+	}
+
+	.who-card {
+		gap: var(--space-3);
+		background-color: var(--color-surface-container);
+	}
+
+	.who-name {
+		display: flex;
+		gap: var(--space-3);
+		align-items: center;
+	}
+
+	.avatar {
+		display: grid;
+		place-items: center;
+		inline-size: var(--space-10, 2.75rem);
+		block-size: var(--space-10, 2.75rem);
+		font-size: var(--text-body-size);
+		color: var(--color-on-primary);
+		background-color: var(--color-primary);
+		border-radius: var(--radius-pill);
+	}
+
+	.reach {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.reach li {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		overflow-wrap: anywhere;
+	}
+
+	.quote {
+		display: grid;
+		gap: var(--space-2);
+		max-inline-size: var(--measure);
+		padding-inline-start: var(--space-4);
+	}
+
+	.quote blockquote {
+		font-size: var(--text-body-size);
 	}
 
 	.group-h {
