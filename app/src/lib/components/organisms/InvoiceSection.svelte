@@ -659,19 +659,30 @@
 		cancelRefundingPayment();
 	}
 	const hasMore = (invoice: Invoice) =>
+		proto.invoices === 'icons' ||
 		Boolean(invoice.activePaymentNote) ||
 		(invoice.activePaymentId !== undefined && (invoice.refundableCents > 0 || invoice.reversible)) ||
 		(invoice.status === 'open' && invoice.billingMode === 'by_hand');
 	const slimColumns = $derived([
 		{ label: 'Invoice', accessor: (invoice: Invoice) => invoice.reference },
-		{ label: 'Sent', accessor: (invoice: Invoice) => formatCalendarDayThisYear(invoice.raisedOn, practiceTimezone) },
+		...(proto.invoices === 'icons' ? [] : [{ label: 'Sent', accessor: (invoice: Invoice) => formatCalendarDayThisYear(invoice.raisedOn, practiceTimezone) }]),
 		{ label: 'Due', accessor: (invoice: Invoice) => formatCalendarDayThisYear(invoice.dueOn, practiceTimezone) },
 		{ label: 'Amount', accessor: (invoice: Invoice) => formatAmount(invoice.amountCents), numeric: true },
 		{
 			label: 'Status',
 			accessor: (invoice: Invoice) => [invoiceRowStatusLabel(invoice), invoiceStatusDetail(invoice)].filter(Boolean).join('. '),
-			content: proto.invoices === 'slim' ? slimStatus : invoiceStatusWithDetail
-		}
+			content: proto.invoices === 'slim' ? slimStatus : proto.invoices === 'icons' ? invoiceStatus : invoiceStatusWithDetail
+		},
+		...(proto.invoices === 'icons'
+			? [
+					{ label: 'Paid', accessor: (invoice: Invoice) => (invoice.paidOn ? formatCalendarDayThisYear(invoice.paidOn, practiceTimezone) : '') },
+					{
+						label: 'Method',
+						accessor: (invoice: Invoice) =>
+							invoice.activePaymentKind === 'stripe' ? 'Card' : invoice.activePaymentMethod ? paymentMethodLabels[invoice.activePaymentMethod] : ''
+					},
+				]
+			: [])
 	]);
 
 	const contractorInvoiceColumns = [
@@ -772,6 +783,10 @@
 		<RefundPaymentForm {invoice} onConfirm={confirmRefund} onCancel={cancelRefundingPayment} />
 	{:else}
 		<div class="row-more">
+			{#if proto.invoices === 'icons'}
+				<p><span class="quiet">Sent</span> {formatCalendarDay(invoice.raisedOn)}</p>
+				{#if invoice.refundedCents > 0}<p><span class="quiet">Refunded</span> {formatAmount(invoice.refundedCents)}</p>{/if}
+			{/if}
 			{#if invoice.activePaymentNote}<p><span class="quiet">Note</span> {invoice.activePaymentNote}</p>{/if}
 			<cluster-l space="var(--space-3)">
 				{#if invoice.activePaymentId && invoice.refundableCents > 0}

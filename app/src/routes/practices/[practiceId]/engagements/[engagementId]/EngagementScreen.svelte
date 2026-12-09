@@ -4729,19 +4729,15 @@ if (contractBilling) {
 		}
 	}
 
-	@container invoices-table (min-width: 50rem) {
+	@container invoices-table (min-width: 56rem) {
 		.invoices-table.slim > :global(*) {
 			--data-table-table-display: table;
 			--data-table-records-display: none;
 		}
 	}
 
-	.invoices-table.slim :global(:is(td, th):not(:nth-child(5))) {
+	.invoices-table.slim :global(:is(td, th)) {
 		white-space: nowrap;
-	}
-
-	.invoices-table.slim :global(td:nth-child(5)) {
-		min-inline-size: 13rem;
 	}
 
 	.invoices-table.slim :global(td:nth-child(5) > :first-child) {
