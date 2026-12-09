@@ -89,13 +89,9 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	await page.getByRole('button', { name: 'Save Visit' }).click();
 	await expect(page.getByText('Your Visit is added.')).toBeVisible();
 
-	// Scoped to the Visits table, and exact: true within it. Two things
-	// name the same Staff member on this screen: the Actions cell's own
-	// visually-hidden text, which `exact` excludes, and the per-record
-	// Activity ledger #486 added after this test was written, which it
-	// does not -- the ledger records who added the Visit, under the same
-	// name, in its own table.
+	// The Visit's entry says its type and its Doula, "Prenatal, Jamie Owner";
+	// scoped to the Visits section, since the Activity ledger names her too.
 	await expect(
-		page.getByLabel('Visits').getByRole('cell', { name: 'Jamie Owner', exact: true })
+		page.getByLabel('Visits').getByText(/^\w+, Jamie Owner$/)
 	).toBeVisible();
 });
