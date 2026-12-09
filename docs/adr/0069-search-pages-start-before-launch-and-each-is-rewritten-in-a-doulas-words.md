@@ -1,0 +1,60 @@
+# Search pages start before launch, and each is rewritten in a doula's words
+
+[ADR-0044](0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md)'s fifth position made the January site arrived at and findable by name: only the home and pricing pages opted into `index`, "Nothing content-shaped is written before launch", and awareness pages before January were rejected. That ADR's last Consequences line says a change to whether the site is found lands as a superseding ADR, not an edit there, so this is that ADR. The founder decided it on 2026-12-09 ([#3065](https://github.com/markgoho/doula-cloud/issues/3065)).
+
+This ADR supersedes, in ADR-0044: in the fifth position, "every visitor comes from a link, a post or a person", "every other page keeps the layout's `noindex, nofollow` default", "Nothing content-shaped is written before launch", and the paragraph that deferred _Software as a Science_'s awareness and consideration keywords and _Company of One_'s teaching content to after launch and rejected awareness pages before January; under What was considered instead, the rejection of awareness pages before January; under Consequences, "two indexable pages". Each of those places in ADR-0044 carries a marker pointing here, and its text stays as it was written.
+
+**Search pages start before launch: a page for each job DoulaCloud does, honest comparison pages, free calculators with no gate, and counts from public registers. Each is written in our words until an interview supplies a doula's, and then it is rewritten in hers.**
+
+## The decision
+
+### Four kinds of page, each indexed
+
+Four kinds of page on `doula.cloud`, each indexed and listed in the sitemap:
+
+1. **A page for each job DoulaCloud does**, named in the words a doula would search for the job, not for the product.
+2. **Comparison pages that are honest**: what another tool does, what DoulaCloud does, and where the other tool is the better pick for a doula, said plainly on the page. [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md)'s rule holds on every one: no "the only", "the first" or "unlike every other tool", and the copy review's R4 applies to them as to any page. The first comparison page waits on the open question below.
+3. **Free calculators with no gate.** No email address, no account and no form stands between a doula and the answer. ADR-0044's sixth position, "no lead magnet and no second list", is the reason they are ungated.
+4. **Counts from public registers**, each with its source and the date it was read. These are counts of the market, not of DoulaCloud's users. ADR-0044's "no count" and [ADR-0068](0068-site-copy-is-reviewed-by-an-agent-that-did-not-write-it-and-read-aloud-by-the-founder.md)'s "no count of users" are about how many use the product, and [ADR-0047](0047-a-doula-sees-what-moves-her-and-her-own-words-do-the-moving.md)'s "no statistic" sits in a sentence about what the site says of itself, so a sourced register count is outside all three.
+
+### Each page is rewritten in a doula's own words
+
+The first pages are written before any doula interview has been held ([ADR-0066](0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md)), so they use our words for the job and not a doula's. Each page is rewritten in a doula's own words once an interview supplies them for its job, and ADR-0044's "the words are a doula's own" is the standard each page is held to from then on. ADR-0047 holds on every page: no stakes written by the seller, no adjective about the product, and nothing that works only while unseen.
+
+### The founder's reason
+
+The doula software market is small. A search for the product's name currently returns a same-named product first. Search engines take months to index and rank a page, so pages started after launch would miss the first season of searches. He weighed the cost, first pages in our words rather than a doula's, and chose to start anyway under the rewrite rule above.
+
+### The credit link
+
+Decided the same day, on [#3068](https://github.com/markgoho/doula-cloud/issues/3068): each published Practice page and the Client portal carry a small link to `doula.cloud` whose text is the brand name, "DoulaCloud", and never a keyword. It is a credit a reader can see and whose reason the founder would state on the page, which is ADR-0047's test.
+
+### What stands
+
+- No bought links, no link networks, no mass submissions to directories, and no page that exists only to rank. Every page answers a question a doula has, and the bought links and directories _Start Small, Stay Small_ records as diminished or penalized, cited in ADR-0044's fifth position, stay refused.
+- Findable by name: the name search is still the one the site has to win, and the home and pricing pages stay indexed.
+- ADR-0044's third position, and "A product-name account before January" rejected under its What was considered instead: unchanged. A page on the product's own site is not an account on a platform. The handles stay held, and the first product-name post is still launch week's.
+- ADR-0044's second position, two channels and two targets. Search adds no third channel with a cadence and an owner before January, and no target.
+- ADR-0044's fourth position: the pool buys none of this. No advertising and no paid placement.
+- ADR-0044's sixth position: the one ask is "start", there is no lead magnet, and proof is founding facts only.
+- ADR-0044's rejection of `noindex` through launch.
+
+## Open question for the founder
+
+**A rival's name on a comparison page and in the repository.** The founder's rule of 2026-09-20 keeps work whose subject is a competitor out of the repository and the tracker, and keeps the competitor research private. No ADR records that rule. [ADR-0064](0064-the-repo-goes-private-on-pro-in-december-2026-and-ci-runs-on-our-own-machines-through-runner-up.md) took the repository private to keep rivals from reading the roadmap. A comparison page names another tool on the published page, its source lives in `site/src`, and its copy is drafted under `docs/copy/` (ADR-0068). ADR-0048 allows naming the competition, but its words are "when asked", and a page names it unasked. Whether a rival's name and the facts about its product may be written in the repository for a comparison page, and what a page's facts are sourced to while the research behind them stays private, is the founder's to decide before the first comparison page is written.
+
+## What was considered instead
+
+**Holding to ADR-0044: nothing content-shaped before launch.** Not taken: pages started in January would miss the first season of searches, while the name search is already lost to a same-named product.
+
+**Waiting for the interviews before writing any page.** Not taken: the interviews have not been held, and indexing takes months. The rewrite rule carries the cost instead.
+
+**An amendment inside ADR-0044.** Not taken, because ADR-0044's last Consequences line sends a change to whether the site is found to a superseding ADR.
+
+## Consequences
+
+- ADR-0044 carries a dated pointer here and a marker at each superseded sentence; every other position in it stands.
+- `docs/manifesto.md` gains no line, since this ADR changes how ADR-0044's value is carried out and decides no new value; its ADR-0044 line cites this ADR and no longer says a doula reaches the site only from a link, a post or a person.
+- `docs/copy/home-page.md`'s home and pricing table is unchanged; each search page is its own page with its own copy document, and goes through ADR-0068's review.
+- #3068 builds the credit link.
+- The first comparison page is not written until the open question above is decided.
