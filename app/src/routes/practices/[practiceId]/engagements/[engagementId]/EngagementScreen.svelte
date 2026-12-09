@@ -71,7 +71,7 @@
 	import type { PageData } from './$types';
 	import { stampText } from '#lib/stamp.js';
 	import { landOnRow, landOnSection } from '#lib/landOnRow.js';
-	import { unansweredSince } from '#lib/threadSummary.js';
+	import { firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
 	import { formatGapTimes } from '#lib/coverageGap.js';
 	import CoverageGapWhen from '#lib/components/molecules/CoverageGapWhen.svelte';
 	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatInstantWithClock, formatScheduledVisit, scheduledVisitParts, toDatetimeLocalValue } from '#lib/dates.js';
@@ -937,11 +937,18 @@
 	let messages = $state<Message[]>([]);
 	let messagesCursor = $state('');
 	let isMessagesHasMore = $state(false);
-	// #2755: the newest two are drawn, the rest in place on request.
-	const SHOWN_MESSAGES = 2;
+	// #3031: from the last Message a Staff member sent, so the Client's are
+	// read with what they answer, and never fewer than three; the rest in
+	// place on request.
+	const SHOWN_MESSAGES = 3;
 	let isEarlierMessagesShown = $state(false);
-	const shownMessages = $derived(isEarlierMessagesShown ? messages : messages.slice(-SHOWN_MESSAGES));
-	const hasEarlierMessages = $derived(!isEarlierMessagesShown && (messages.length > SHOWN_MESSAGES || isMessagesHasMore));
+	// Read when the thread loads, so a send adds to the bottom and takes nothing from the top.
+	let firstShownMessageId = $state<string>();
+	const shownMessages = $derived.by(() => {
+		const start = isEarlierMessagesShown ? 0 : messages.findIndex((message) => message.messageId === firstShownMessageId);
+		return messages.slice(Math.max(0, start));
+	});
+	const hasEarlierMessages = $derived(shownMessages.length < messages.length || isMessagesHasMore);
 	// Load (including "load older") and download are separate SectionState
 	// instances so downloading an attachment never lights up the "Load
 	// older" spinner. Both write the one Notice the thread renders. A
@@ -1581,6 +1588,7 @@
 		await messagesLoad.load(async () => {
 			const loaded = await loadMessagesPage<Message>(apiFetchWithSession, reference, '');
 			messages = loaded.items;
+			firstShownMessageId = firstShownMessage(messages, SHOWN_MESSAGES)?.messageId;
 			messagesCursor = loaded.nextCursor ?? '';
 			isMessagesHasMore = loaded.hasMore;
 			await refreshAttachmentPreviews(messages);
@@ -2853,6 +2861,13 @@ if (contractBilling) {
 		}, 'We could not load the earlier Messages.');
 	}
 
+	// The Messages already read come first, then the BFF's older pages.
+	async function handleShowEarlierMessages() {
+		const hasHiddenOnPage = shownMessages.length < messages.length;
+		isEarlierMessagesShown = true;
+		if (!hasHiddenOnPage) await handleLoadOlderMessages();
+	}
+
 	// Throws on a refusal; MessageThread shows it against its field.
 	async function sendThreadMessage(body: string, attachment: File | undefined): Promise<void> {
 		const created = await sendMessage<Message>(apiFetchWithSession, reference, body, attachment);
@@ -4107,19 +4122,13 @@ if (contractBilling) {
 		{@render loadFailure('the Messages', loadMessages)}
 	{:else if messages.length > 0}
 		{@const since = unansweredSince(messages)}
-		<!-- "Show earlier Messages" shares the state line's line (#2755), as Add a Visit does. -->
-		<cluster-l space="var(--space-4)" align="center">
-			<p class="state-line" class:warning={!!since}>
-				{#if since}
-					<Icon name="warning" size={16} />Unanswered since {formatActivityTimestamp(since, timeZone)}.
-				{:else}
-					Answered.
-				{/if}
-			</p>
-			{#if hasEarlierMessages}
-				<Button label="Show earlier Messages" variant="secondary" onClick={() => (isEarlierMessagesShown = true)} />
+		<p class="state-line" class:warning={!!since}>
+			{#if since}
+				<Icon name="warning" size={16} />Unanswered since {formatScheduledVisit(since, timeZone)}.
+			{:else}
+				Answered.
 			{/if}
-		</cluster-l>
+		</p>
 	{/if}
 	{#if messagesLoad.hasSettled && !messagesLoad.error}
 	<div class="thread">
@@ -4127,13 +4136,15 @@ if (contractBilling) {
 		{timeZone}
 		messages={shownMessages}
 		error={messagesError}
-		hasMore={isMessagesHasMore && isEarlierMessagesShown}
+		hasMore={hasEarlierMessages}
 		isLoadingOlder={isLoadingOlderMessages}
-		onLoadOlder={handleLoadOlderMessages}
+		onLoadOlder={handleShowEarlierMessages}
+		earlierLabel="Show earlier Messages"
 		onSend={sendThreadMessage}
 		onDownloadAttachment={handleDownloadAttachment}
 		{attachmentPreviewURLs}
-		composeOpener="Write a message"
+		ownSide="staff"
+		replyLabel={`Message ${detail.clientName.split(' ', 1)[0]}`}
 		emptyMessage="No Messages yet."
 		{composeRequest}
 		cannotSendReason={messageBlock}

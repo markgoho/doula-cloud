@@ -192,6 +192,16 @@ export function formatScheduledVisit(
 }
 
 /**
+ * The day a thread's separator names, in the Practice's zone: "Mon, Dec 7",
+ * with the year only outside the current one.
+ */
+export function formatMessageDay(value: string, timeZone: string, now: Date = new Date()): string {
+	const at = partsIn(new Date(value), timeZone);
+	const year = at.year === partsIn(now, timeZone).year ? '' : `, ${at.year}`;
+	return `${at.weekday}, ${at.month} ${at.day}${year}`;
+}
+
+/**
  * The two halves of `formatScheduledVisit`'s words, for a cell that sets the
  * day and the clock in tracks of their own: "Thu Sep 4," and "2:00pm". The
  * comma stays with the day, so the halves read as the one phrase when joined

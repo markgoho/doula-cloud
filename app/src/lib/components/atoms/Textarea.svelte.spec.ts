@@ -20,6 +20,14 @@ describe('Textarea.svelte', () => {
 		await expect.element(page.getByRole('textbox')).toHaveValue('Her waters broke at 4am');
 	});
 
+	it('takes a placeholder for the reply row, which is named by its aria-label as well', async () => {
+		await setup({ ariaLabel: 'Message Camille', placeholder: 'Message Camille', rows: 1, maxLines: 8 });
+
+		await expect
+			.element(page.getByRole('textbox', { name: 'Message Camille' }))
+			.toHaveAttribute('placeholder', 'Message Camille');
+	});
+
 	it('calls onInput with the new value when typed into', async () => {
 		const { onInput } = await setup();
 
@@ -53,15 +61,6 @@ describe('Textarea.svelte', () => {
 		await expect.element(textbox).toHaveAttribute('name', 'terms');
 		await expect.element(textbox).toHaveAttribute('required');
 		await expect.element(textbox).toBeDisabled();
-	});
-
-	// GOV.UK refuses a placeholder (#1751): the prop is gone, so writing one
-	// fails svelte-check, and nothing reaches the element if it is forced.
-	it('offers no placeholder', async () => {
-		// @ts-expect-error -- `placeholder` is not a prop of this atom (#1751).
-		await setup({ placeholder: 'Terms' });
-
-		await expect.element(page.getByRole('textbox')).not.toHaveAttribute('placeholder');
 	});
 
 	it('names itself with ariaLabel, for the rows that have no label of their own', async () => {

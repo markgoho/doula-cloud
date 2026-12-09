@@ -29,6 +29,22 @@
 		}
 	];
 
+	/*
+	 * A thread of real length (#3031): two months, three senders, a run of
+	 * one sender's Messages, a day with several, and the Client's last two
+	 * unanswered.
+	 */
+	const long: Message[] = [
+		{ messageId: 'l1', senderType: 'staff', senderId: 's1', senderName: 'Priya Raman', body: 'Hi Camille, I am on call for you from 37 weeks.', createdAt: '2026-10-01T14:00:00Z' },
+		{ messageId: 'l2', senderType: 'client', senderId: 'c1', senderName: 'Camille Boyd', body: 'Thank you! Is it normal to feel more tired again this week?', createdAt: '2026-10-08T16:30:00Z' },
+		{ messageId: 'l3', senderType: 'staff', senderId: 's1', senderName: 'Priya Raman', body: 'Very normal at this stage.', createdAt: '2026-10-08T18:00:00Z' },
+		{ messageId: 'l4', senderType: 'staff', senderId: 's1', senderName: 'Priya Raman', body: 'Rest when you can, and we can talk it through at your next visit.', createdAt: '2026-10-08T18:01:00Z' },
+		{ messageId: 'l5', senderType: 'client', senderId: 'c1', senderName: 'Camille Boyd', body: 'Should we pack the hospital bag now?', createdAt: '2026-11-20T15:00:00Z' },
+		{ messageId: 'l6', senderType: 'staff', senderId: 's2', senderName: 'Renata Alvarez', body: 'Pack it now. Babies come early.', createdAt: '2026-11-20T15:20:00Z' },
+		{ messageId: 'l7', senderType: 'client', senderId: 'c1', senderName: 'Camille Boyd', body: 'Done! Could we move Thursday to the afternoon?', createdAt: '2026-12-07T23:00:00Z' },
+		{ messageId: 'l8', senderType: 'client', senderId: 'c1', senderName: 'Camille Boyd', body: 'Also, the tightenings this morning came every ten minutes, then stopped.', createdAt: '2026-12-08T11:00:00Z' }
+	];
+
 	async function didSend() {}
 
 	function onLoadOlder() {}
@@ -46,8 +62,10 @@
 	<h1>Message thread</h1>
 
 	<section>
-		<h2>Default</h2>
+		<h2>Default, read by Staff: the Practice's side at the right</h2>
 		<MessageThread timeZone="America/New_York"
+			ownSide="staff"
+			landsOnNewest={false}
 			{messages}
 			error=""
 			hasMore={false}
@@ -56,12 +74,32 @@
 			onSend={didSend}
 			{onDownloadAttachment}
 			attachmentPreviewURLs={{}}
+			replyLabel="Message Anne-Marie"
+		/>
+	</section>
+
+	<section>
+		<h2>A thread of real length</h2>
+		<MessageThread timeZone="America/New_York"
+			ownSide="staff"
+			landsOnNewest={false}
+			messages={long}
+			error=""
+			hasMore={false}
+			isLoadingOlder={false}
+			{onLoadOlder}
+			onSend={didSend}
+			{onDownloadAttachment}
+			attachmentPreviewURLs={{}}
+			replyLabel="Message Camille"
 		/>
 	</section>
 
 	<section>
 		<h2>Read by the Client, with an inline image preview</h2>
 		<MessageThread timeZone="America/New_York"
+			ownSide="client"
+			landsOnNewest={false}
 			{messages}
 			error=""
 			hasMore={false}
@@ -76,13 +114,16 @@
 	</section>
 
 	<section>
-		<h2>Load older messages</h2>
+		<h2>Earlier Messages</h2>
 		<MessageThread timeZone="America/New_York"
+			ownSide="staff"
+			landsOnNewest={false}
 			{messages}
 			error=""
 			hasMore={true}
 			isLoadingOlder={false}
 			{onLoadOlder}
+			earlierLabel="Show earlier Messages"
 			onSend={didSend}
 			{onDownloadAttachment}
 			attachmentPreviewURLs={{}}
@@ -92,6 +133,8 @@
 	<section>
 		<h2>Error</h2>
 		<MessageThread timeZone="America/New_York"
+			ownSide="staff"
+			landsOnNewest={false}
 			{messages}
 			error="We could not load the rest of this conversation. Check your connection and try again."
 			hasMore={false}
@@ -104,8 +147,10 @@
 	</section>
 
 	<section>
-		<h2>Empty</h2>
+		<h2>Empty, with the reply row under it</h2>
 		<MessageThread timeZone="America/New_York"
+			ownSide="staff"
+			landsOnNewest={false}
 			messages={[]}
 			error=""
 			hasMore={false}
@@ -118,29 +163,14 @@
 	</section>
 
 	<!--
-		#2004: on the Staff Engagement page the thread is one section among
-		many, so the form is behind one opener (its open form is the
-		Default's), or not offered at all where the Client cannot read a
-		Message yet.
+		#2004: on the Staff Engagement page a Client who cannot read a Message
+		yet is told why, and no reply row is offered.
 	-->
-	<section>
-		<h2>Read first, with the form behind its opener</h2>
-		<MessageThread timeZone="America/New_York"
-			{messages}
-			error=""
-			hasMore={false}
-			isLoadingOlder={false}
-			{onLoadOlder}
-			onSend={didSend}
-			{onDownloadAttachment}
-			attachmentPreviewURLs={{}}
-			composeOpener="Write a message"
-		/>
-	</section>
-
 	<section>
 		<h2>No message can be sent yet</h2>
 		<MessageThread timeZone="America/New_York"
+			ownSide="staff"
+			landsOnNewest={false}
 			messages={[]}
 			error=""
 			hasMore={false}
@@ -149,7 +179,6 @@
 			onSend={didSend}
 			{onDownloadAttachment}
 			attachmentPreviewURLs={{}}
-			composeOpener="Write a message"
 			cannotSendReason="Anne-Marie Ochieng-Whitfield reads messages in the portal, so send the portal invite first. The thread opens once Anne-Marie Ochieng-Whitfield has accepted it."
 		/>
 	</section>

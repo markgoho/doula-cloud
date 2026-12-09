@@ -819,25 +819,37 @@ export const typical: RouteVariant<RouteParameters> = {
 		}
 		if (path.endsWith('/plans/care_plan')) return jsonResponse(carePlan);
 		if (path.includes('/messages')) {
-			// Newest first, as the BFF sends a page.
+			// #3031: a thread of real length, newest first as the BFF sends a
+			// page: nine Messages over two months, three senders, the last two
+			// the Client's and unanswered.
+			const clientSays = (n: number, createdAt: string, body: string) => ({
+				messageId: `message-${n}`,
+				senderType: 'client',
+				senderId: 'client-1',
+				senderName: TYPICAL_CLIENTS[0]!.givenName,
+				body,
+				createdAt
+			});
+			const staffSays = (n: number, createdAt: string, body: string, doula: { staffId: string; name: string }) => ({
+				messageId: `message-${n}`,
+				senderType: 'staff',
+				senderId: doula.staffId,
+				senderName: doula.name,
+				body,
+				createdAt
+			});
+			const backupDoula = nth(TYPICAL_DOULAS, 3);
 			return jsonResponse({
 				items: [
-					{
-						messageId: 'message-2',
-						senderType: 'client',
-						senderId: 'client-1',
-						senderName: TYPICAL_CLIENTS[0]!.givenName,
-						body: 'Thursday works. See you at 2.',
-						createdAt: '2026-10-08T15:30:00Z'
-					},
-					{
-						messageId: 'message-1',
-						senderType: 'staff',
-						senderId: typicalDoula.staffId,
-						senderName: typicalDoula.name,
-						body: 'Does Thursday at 2 still work for the visit?',
-						createdAt: '2026-10-08T14:00:00Z'
-					}
+					clientSays(9, '2026-10-08T10:00:00Z', 'The tightenings came every ten minutes for an hour this morning, then stopped. Is that something to tell you about?'),
+					clientSays(8, '2026-10-08T02:15:00Z', 'Thursday works. Could we meet at 2 instead of noon?'),
+					staffSays(7, '2026-10-07T21:00:00Z', 'Does Thursday still work for the visit?', typicalDoula),
+					staffSays(6, '2026-10-02T14:20:00Z', 'Covering for the weekend. Call or message any time.', backupDoula),
+					clientSays(5, '2026-10-02T13:05:00Z', 'Thank you for today. Should we pack the hospital bag now?'),
+					staffSays(4, '2026-09-24T16:40:00Z', 'Very normal at this stage. Rest when you can.', typicalDoula),
+					clientSays(3, '2026-09-24T12:30:00Z', 'Is it normal to feel more tired again this week?'),
+					staffSays(2, '2026-09-10T15:00:00Z', 'Hi, I am on call for you from 37 weeks. Message me here any time.', typicalDoula),
+					staffSays(1, '2026-09-10T14:55:00Z', 'Welcome. Your Contract is signed and your first Visit is booked.', typicalDoula)
 				],
 				hasMore: false
 			});

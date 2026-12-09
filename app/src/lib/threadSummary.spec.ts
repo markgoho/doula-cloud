@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Message } from './components/organisms/MessageThread.svelte';
 import { formatActivityTimestamp } from './dates.js';
-import { latestMessageText, unansweredSince } from './threadSummary.js';
+import { firstShownMessage, latestMessageText, unansweredSince } from './threadSummary.js';
 
 const WHEN = formatActivityTimestamp('2026-10-24T15:00:00Z', 'America/New_York');
 
@@ -58,5 +58,29 @@ describe('unansweredSince', () => {
 		const answered = [message('client', '2026-10-22T15:00:00Z'), message('staff', '2026-10-24T15:00:00Z')];
 		expect(unansweredSince(answered)).toBeUndefined();
 		expect(unansweredSince([])).toBeUndefined();
+	});
+});
+
+describe('firstShownMessage', () => {
+	const thread = [
+		message('staff', '2026-10-20T15:00:00Z'),
+		message('client', '2026-10-21T15:00:00Z'),
+		message('client', '2026-10-22T15:00:00Z'),
+		message('staff', '2026-10-23T15:00:00Z'),
+		message('client', '2026-10-24T15:00:00Z')
+	];
+
+	it('starts at the last Staff message, so the Client’s are read with what they answer', () => {
+		expect(firstShownMessage(thread, 2)?.messageId).toBe('2026-10-23T15:00:00Z');
+	});
+
+	it('reaches back to the minimum when the last Staff message is too near the end', () => {
+		expect(firstShownMessage(thread, 3)?.messageId).toBe('2026-10-22T15:00:00Z');
+	});
+
+	it('starts a thread no Staff member wrote in at its first message', () => {
+		const clientOnly = [message('client', '2026-10-21T15:00:00Z'), message('client', '2026-10-22T15:00:00Z')];
+		expect(firstShownMessage(clientOnly, 3)?.messageId).toBe('2026-10-21T15:00:00Z');
+		expect(firstShownMessage([], 3)).toBeUndefined();
 	});
 });

@@ -20,9 +20,8 @@ test('A Message attachment uploads and downloads through the real object store',
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));
 
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
-	// #2004: the thread is read first; its form opens when asked.
+	// #3031: the thread is read first, with the reply row under it.
 	await openSection(page, 'Messages');
-	await page.getByRole('button', { name: 'Write a message' }).click();
 
 	// A minimal valid 1x1 PNG -- the same bytes api/internal/message's own
 	// pngBytes fixture uses, so a corrupted round trip through the real
@@ -33,7 +32,7 @@ test('A Message attachment uploads and downloads through the real object store',
 			'00000049454e44ae426082',
 		'hex'
 	);
-	await page.getByLabel('Attachment', { exact: true }).setInputFiles({
+	await page.getByLabel('Attach a file').setInputFiles({
 		name: 'photo.png',
 		mimeType: 'image/png',
 		buffer: pngBytes
@@ -79,11 +78,10 @@ test('A file whose bytes are not an image is refused by the server against the a
 	const { practiceId, engagementId, staffHeaders } = await seedPortalClient(page.request, 'Riverside Doulas');
 	await enterPractice(page.context(), page, staffHeaders, practiceId);
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
-	// #2004: the thread is read first; its form opens when asked.
+	// #3031: the thread is read first, with the reply row under it.
 	await openSection(page, 'Messages');
-	await page.getByRole('button', { name: 'Write a message' }).click();
 
-	const attachment = page.getByLabel('Attachment', { exact: true });
+	const attachment = page.getByLabel('Attach a file');
 	await attachment.setInputFiles({
 		name: 'photo.png',
 		mimeType: 'image/png',
@@ -110,9 +108,8 @@ test('An iPhone HEIC photo is refused before sending, naming the accepted types'
 	const { practiceId, engagementId, staffHeaders } = await seedPortalClient(page.request, 'Riverside Doulas');
 	await enterPractice(page.context(), page, staffHeaders, practiceId);
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
-	// #2004: the thread is read first; its form opens when asked.
+	// #3031: the thread is read first, with the reply row under it.
 	await openSection(page, 'Messages');
-	await page.getByRole('button', { name: 'Write a message' }).click();
 
 	let wasPosted = false;
 	page.on('request', (request) => {
@@ -121,7 +118,7 @@ test('An iPhone HEIC photo is refused before sending, naming the accepted types'
 
 	// The ftyp box that opens an iPhone's HEIC photo, the same bytes
 	// api/internal/message's type-list test refuses.
-	const attachment = page.getByLabel('Attachment', { exact: true });
+	const attachment = page.getByLabel('Attach a file');
 	await attachment.setInputFiles({
 		name: 'IMG_0001.HEIC',
 		mimeType: 'image/heic',
