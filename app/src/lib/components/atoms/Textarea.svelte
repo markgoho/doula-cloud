@@ -79,6 +79,8 @@
 		ariaLabel,
 		rows = 4,
 		maxLength,
+		placeholder,
+		maxLines,
 		autocomplete,
 		width
 	}: {
@@ -86,8 +88,8 @@
 		value: string;
 		onInput: (value: string) => void;
 		name?: string;
-		// No `placeholder`, for the reason TextInput gives (#1751): a hint
-		// goes on `LabeledField`.
+		// A hint goes on `LabeledField` (#1751); `placeholder` below is the
+		// reply row's one departure.
 		required?: boolean;
 		disabled?: boolean;
 		invalid?: boolean;
@@ -95,6 +97,10 @@
 		ariaLabel?: string;
 		rows?: number;
 		maxLength?: number;
+		// The reply row of a thread, whose accessible name is its placeholder (#3031).
+		placeholder?: string;
+		// A ceiling below the 20 lines a contract body is given.
+		maxLines?: number;
 		// Whose data this is, per docs/design/govuk-alignment.md (#469).
 		autocomplete?: HTMLTextareaAttributes['autocomplete'];
 		/*
@@ -149,6 +155,8 @@
 	class:invalid
 	class:sized={width !== undefined}
 	style:--textarea-rows={rows}
+	style:--textarea-max-lines={maxLines}
+	{placeholder}
 	style:--input-chars={width}
 	aria-invalid={invalid}
 	aria-describedby={control}

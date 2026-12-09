@@ -433,11 +433,14 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 	await priyaSays('Pack it now. Babies come early, and it is one less thing to think about. Put your copy of the Birth Plan and your insurance card on top.');
 	await camilleSays('Done! My sister Dana wants to know if she should meet us at the hospital or at home when labor starts.');
 	await priyaSays('At home. I will come to you first, and we labor there as long as it feels safe. Dana can follow when we leave for the hospital.');
-	// Her question with no reply yet, so the Messages section's
-	// Unanswered row has something to say (#2104).
-	await send(request, 'POST', `/api/portal/engagements/${camille.engagementId}/messages`, camillePortal, {
-		body: 'Thank you. Could we move Thursday’s visit to the afternoon?'
+	// A third voice on the Practice's side, so the thread shows a name per run (#3031).
+	await send(request, 'POST', messagesPath(camille), roster.owner, {
+		body: 'Renata here. I am Priya’s backup if she is with another family when you call, so you will hear a familiar voice either way.'
 	});
+	// Two from her with no reply yet, so the Messages section's
+	// Unanswered row has something to say (#2104).
+	await camilleSays('Thank you. Could we move Thursday’s visit to the afternoon?');
+	await camilleSays('Also, the tightenings this morning came every ten minutes for about an hour, then stopped. Is that something to tell you about?');
 
 	await contractFor(request, roster, today, tessa, await portalSessionFor(request, roster, tessa));
 	const paid = await raiseInvoice(request, roster, tessa);

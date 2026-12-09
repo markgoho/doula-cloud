@@ -4509,7 +4509,7 @@ describe('the Messages section (#2004)', () => {
 		await expect
 			.element(messagesSection().getByText(/reads messages in the portal, so send the portal invite first/))
 			.toBeVisible();
-		expect(messagesSection().getByRole('button', { name: 'Write a message' }).elements()).toHaveLength(0);
+		expect(messagesSection().getByRole('textbox').elements()).toHaveLength(0);
 		await expect.element(messagesSection().getByRole('button', { name: 'Send portal invite' })).toBeVisible();
 	});
 
@@ -4542,7 +4542,7 @@ describe('the Messages section (#2004)', () => {
 		expect(messagesSection().getByRole('button', { name: 'Send portal invite' }).elements()).toHaveLength(0);
 	});
 
-	it('opens the form only when asked, for a Client with a portal account, and sends', async () => {
+	it('has the reply row open for a Client with a portal account, and sends', async () => {
 		await setupMoney(
 			sessionFor(['owner']),
 			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' },
@@ -4563,14 +4563,14 @@ describe('the Messages section (#2004)', () => {
 		);
 		await openSection('Messages');
 
-		await expect.element(messagesSection().getByRole('button', { name: 'Write a message' })).toBeVisible();
-		expect(messagesSection().getByLabelText('Message', { exact: true }).elements()).toHaveLength(0);
-		await messagesSection().getByRole('button', { name: 'Write a message' }).click();
-		await messagesSection().getByLabelText('Message').fill('See you Thursday.');
+		const field = messagesSection().getByRole('textbox', { name: `Message ${fixtureDetail.clientName.split(' ', 1)[0]}` });
+		await expect.element(field).toBeVisible();
+		await field.fill('See you Thursday.');
 		await messagesSection().getByRole('button', { name: 'Send', exact: true }).click();
 
-		await expect.element(messagesSection().getByRole('status').filter({ hasText: 'Message sent.' })).toHaveFocus();
+		await expect.element(messagesSection().getByRole('status').filter({ hasText: 'Message sent.' })).toBeVisible();
 		await expect.element(messagesSection().getByText('See you Thursday.', { exact: true })).toBeVisible();
+		await expect.element(field).toHaveFocus();
 	});
 
 	it('reads the newest message, and whether the Client is waiting on a reply (#2104)', async () => {
@@ -5352,7 +5352,7 @@ describe("the record's section states and failures (#2755)", () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	it('says a thread is unanswered since when, and shows the newest two with the rest on request', async () => {
+	it('says a thread is unanswered since when, and shows from the last Staff Message with the rest on request', async () => {
 		await renderWithFixtureResponder((path, init) =>
 			!init && path.includes('/messages')
 				? Promise.resolve(jsonResponse({ items: threadOf(7, 'client'), hasMore: false }))
@@ -5363,7 +5363,8 @@ describe("the record's section states and failures (#2755)", () => {
 		const messages = testPage.getByRole('region', { name: 'Messages', exact: true });
 		await expect.element(messages.getByText(/^Unanswered since/)).toBeVisible();
 		expect(messages.getByText(/^Latest: /).elements()).toHaveLength(0);
-		expect(messages.getByText(/^Thread message \d$/).elements()).toHaveLength(2);
+		expect(messages.getByText(/^Thread message \d$/).elements()).toHaveLength(3);
+		await expect.element(messages.getByText(/^Unanswered since [A-Z][a-z]{2} [A-Z][a-z]{2} \d+, (\d{4}, )?\d+:\d{2}(am|pm)\.$/)).toBeVisible();
 
 		await messages.getByRole('button', { name: 'Show earlier Messages' }).click();
 
@@ -5560,27 +5561,13 @@ describe('Compose and the payment check step return focus (#2755, round 3)', () 
 		apiFetchWithSession.mockReset();
 	});
 
-	it('focuses the Message field from "Write a message", and Cancel returns to the opener', async () => {
+	it('opens Messages and focuses the reply field from "Message the Client"', async () => {
 		await renderWithFixtureResponder(undefined, { ...fixtureDetail, clientPortalInviteStatus: 'accepted' });
-		await openSection('Messages');
-		const opener = messagesSection().getByRole('button', { name: 'Write a message' });
 
-		await opener.click();
-		await expect.element(messagesSection().getByLabelText('Message')).toHaveFocus();
-		await messagesSection().getByRole('button', { name: 'Cancel' }).click();
+		await testPage.getByRole('link', { name: 'Message the Client' }).click();
 
-		await expect.element(opener).toHaveFocus();
-	});
-
-	it('returns focus to "Message the Client" when Cancel closes the form it opened', async () => {
-		await renderWithFixtureResponder(undefined, { ...fixtureDetail, clientPortalInviteStatus: 'accepted' });
-		const header = testPage.getByRole('link', { name: 'Message the Client' });
-
-		await header.click();
-		await expect.element(messagesSection().getByLabelText('Message')).toHaveFocus();
-		await messagesSection().getByRole('button', { name: 'Cancel' }).click();
-
-		await expect.element(header).toHaveFocus();
+		await expect.element(messagesSection().getByRole('textbox')).toHaveFocus();
+		expect(messagesSection().getByRole('button', { name: 'Write a message' }).elements()).toHaveLength(0);
 	});
 });
 

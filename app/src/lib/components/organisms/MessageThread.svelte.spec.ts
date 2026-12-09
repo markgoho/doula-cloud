@@ -1,7 +1,6 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { formatInstantWithClock } from '../../dates.js';
 import { RefusalError, SERVICE_PROBLEM } from '../../formErrors.js';
 import {
 	ATTACHMENT_ACCEPT,
@@ -35,15 +34,25 @@ const messages: Message[] = [
 	}
 ];
 
+const run: Message[] = [
+	{ ...messages[0]!, messageId: 'r1', body: 'First of a run', createdAt: '2026-01-01T12:00:00Z' },
+	{ ...messages[0]!, messageId: 'r2', body: 'Second of a run', createdAt: '2026-01-01T12:05:00Z' },
+	{ ...messages[0]!, messageId: 'r3', senderId: 's2', senderName: 'Katherine Johnson', body: 'A colleague', createdAt: '2026-01-01T12:06:00Z' },
+	{ ...messages[0]!, messageId: 'r4', senderId: 's2', senderName: 'Katherine Johnson', body: 'Next day', createdAt: '2026-01-02T12:00:00Z' }
+];
+
 interface SetupOptions {
 	messages?: Message[];
 	error?: string;
 	hasMore?: boolean;
 	isLoadingOlder?: boolean;
 	onSend?: (body: string, attachment: File | undefined) => Promise<void>;
+	onLoadOlder?: () => void | Promise<void>;
 	attachmentPreviewURLs?: Record<string, string>;
+	ownSide?: Message['senderType'];
 	readerSenderType?: Message['senderType'];
-	composeOpener?: string;
+	earlierLabel?: string;
+	replyLabel?: string;
 	cannotSendReason?: string;
 	sentConfirmation?: string;
 	emptyMessage?: string;
@@ -56,15 +65,17 @@ async function setup({
 	hasMore = false,
 	isLoadingOlder = false,
 	onSend = vi.fn().mockResolvedValue(undefined),
+	onLoadOlder = vi.fn(),
 	attachmentPreviewURLs = {},
+	ownSide = 'staff',
 	readerSenderType,
-	composeOpener,
+	earlierLabel,
+	replyLabel,
 	cannotSendReason,
 	sentConfirmation,
 	emptyMessage,
 	composeRequest
 }: SetupOptions = {}) {
-	const onLoadOlder = vi.fn();
 	const onDownloadAttachment = vi.fn();
 	const { container, rerender } = await render(MessageThread, {
 		timeZone: 'America/New_York',
@@ -76,8 +87,10 @@ async function setup({
 		onSend,
 		onDownloadAttachment,
 		attachmentPreviewURLs,
+		ownSide,
 		readerSenderType,
-		composeOpener,
+		earlierLabel,
+		replyLabel,
 		cannotSendReason,
 		sentConfirmation,
 		emptyMessage,
@@ -94,61 +107,51 @@ function recordScrolls(): Element[] {
 	return scrolled;
 }
 
-describe('MessageThread.svelte', () => {
-	it('says the empty words the caller gives it, and its own otherwise', async () => {
+describe('MessageThread.svelte thread', () => {
+	it('says the empty words the caller gives it, with the reply row under them', async () => {
 		await setup({ messages: [], emptyMessage: 'No Messages yet.' });
+
 		await expect.element(page.getByText('No Messages yet.')).toBeVisible();
+		await expect.element(page.getByRole('textbox')).toBeVisible();
 	});
 
-	it('offers no form to a request when nothing can be sent', async () => {
-		const { rerender } = await setup({
-			composeOpener: 'Write a message',
-			composeRequest: 0,
-			cannotSendReason: 'The Client has no portal account.'
-		});
-		await rerender({ composeRequest: 1 });
-
-		await expect.element(page.getByText('The Client has no portal account.')).toBeVisible();
-		expect(page.getByLabelText('Message').query()).toBeNull();
-	});
-
-	it('opens the compose form and puts focus in the Message field when the caller asks (#2755)', async () => {
-		const { container, rerender } = await setup({ composeOpener: 'Write a message', composeRequest: 0 });
-		await rerender({ composeRequest: 1 });
-
-		await expect.element(page.getByLabelText('Message')).toBeVisible();
-		await expect.poll(() => container.ownerDocument.activeElement?.id).toMatch(/-body$/);
-	});
-
-	it('does not open the compose for a request raised before it mounted (#2755)', async () => {
-		await setup({ composeOpener: 'Write a message', composeRequest: 3 });
-
-		await expect.element(page.getByText('Write a message')).toBeVisible();
-		expect(page.getByLabelText('Message').query()).toBeNull();
-	});
-
-	it('renders each message with sender, type, timestamp, and body', async () => {
+	it('renders each message with its sender, time and body, in a list', async () => {
 		await setup();
 
+		expect(page.getByRole('listitem').elements().length).toBeGreaterThanOrEqual(2);
 		await expect.element(page.getByText('Ada Lovelace')).toBeVisible();
 		await expect.element(page.getByText('Hello there')).toBeVisible();
 		await expect.element(page.getByText('Grace Hopper')).toBeVisible();
 		await expect.element(page.getByText('A photo for you')).toBeVisible();
 	});
 
-	// A message's createdAt is an instant (message/list.go), read in the
-	// reader's zone month first, to the minute (#1958).
-	it('prints when each message was sent through dates.ts, month first', async () => {
-		await setup();
+	it('reads each time alone in a time element, and each day as a centered separator, in the Practice zone', async () => {
+		const { container } = await setup();
 
-		await expect.element(page.getByText(formatInstantWithClock(messages[0]!.createdAt, 'America/New_York'))).toBeVisible();
-		await expect.element(page.getByText(/^Jan 1, 2026, \d{1,2}:00(am|pm)$/)).toBeVisible();
+		await expect.element(page.getByText(/^Thu, Jan 1(, 2026)?$/)).toBeVisible();
+		await expect.element(page.getByText(/^Fri, Jan 2(, 2026)?$/)).toBeVisible();
+		const times = [...container.querySelectorAll('time')];
+		expect(times.map((time) => time.textContent)).toEqual(['7:00am', '7:00am']);
+		expect(times[0]).toHaveAttribute('datetime', '2026-01-01T12:00:00Z');
+	});
+
+	it('shows a sender’s name once per run, and still gives every Message its sender to a screen reader', async () => {
+		const { container } = await setup({ messages: run });
+
+		const names = [...container.querySelectorAll(':scope li.message strong')];
+		expect(names.map((name) => name.textContent?.trim())).toEqual([
+			'Ada Lovelace',
+			'Ada Lovelace',
+			'Katherine Johnson',
+			'Katherine Johnson'
+		]);
+		expect(names.map((name) => name.classList.contains('visually-hidden'))).toEqual([false, true, false, false]);
 	});
 
 	// #2023: a message is labeled by who sent it, never by a role in
 	// brackets, and the reader's own messages read "You".
 	it('names each sender with no role, and the reader as "You"', async () => {
-		const { container } = await setup({ readerSenderType: 'client' });
+		const { container } = await setup({ readerSenderType: 'client', ownSide: 'client' });
 
 		await expect.element(page.getByText('Ada Lovelace')).toBeVisible();
 		await expect.element(page.getByText('You', { exact: true })).toBeVisible();
@@ -161,33 +164,13 @@ describe('MessageThread.svelte', () => {
 			messages: [{ ...messages[1]!, body: '' }]
 		});
 
-		expect(container.querySelector(':scope li p')).not.toBeInTheDocument();
-	});
-
-	it('renders "No messages yet." when messages is empty', async () => {
-		await setup({ messages: [] });
-
-		await expect.element(page.getByText('No messages yet.')).toBeVisible();
+		expect(container.querySelector(':scope li.message p')).not.toBeInTheDocument();
 	});
 
 	it('renders the error as a Notice when set', async () => {
 		await setup({ error: 'Failed to load messages' });
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('Failed to load messages');
-	});
-
-	it('renders no load-older button when hasMore is false', async () => {
-		await setup();
-
-		await expect.element(page.getByRole('button', { name: 'Load older messages' })).not.toBeInTheDocument();
-	});
-
-	it('renders a load-older button and calls onLoadOlder when clicked', async () => {
-		const { onLoadOlder } = await setup({ hasMore: true });
-
-		await page.getByRole('button', { name: 'Load older messages' }).click();
-
-		expect(onLoadOlder).toHaveBeenCalledOnce();
 	});
 
 	it('renders an attachment download button and calls onDownloadAttachment with the messageId and filename', async () => {
@@ -212,10 +195,66 @@ describe('MessageThread.svelte', () => {
 		expect(container.querySelector('img.attachment-preview')).not.toBeInTheDocument();
 	});
 
+	it('holds the preview’s box for an image still loading, and none for a PDF', async () => {
+		const { container } = await setup({
+			messages: [messages[1]!, { ...messages[1]!, messageId: 'm3', attachmentFilename: 'plan.pdf', attachmentContentType: 'application/pdf' }]
+		});
+
+		expect(container.querySelectorAll('div.attachment-preview')).toHaveLength(1);
+	});
+
+	it('scrolls the newest Message into view when the thread first has Messages', async () => {
+		const scrolled = recordScrolls();
+		const { rerender } = await setup({ messages: [] });
+		expect(scrolled).toHaveLength(0);
+
+		await rerender({ messages });
+
+		await expect.poll(() => scrolled.map((element) => element.textContent)).toEqual([expect.stringContaining('A photo for you')]);
+		vi.restoreAllMocks();
+	});
 });
 
-const messageField = () => page.getByLabelText('Message');
-const attachmentField = () => page.getByLabelText('Attachment');
+describe('MessageThread.svelte earlier Messages', () => {
+	it('renders no earlier control when hasMore is false', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('button', { name: 'Load older messages' })).not.toBeInTheDocument();
+	});
+
+	it('renders a control with the caller’s words and calls onLoadOlder when clicked', async () => {
+		const { onLoadOlder } = await setup({ hasMore: true, earlierLabel: 'Show earlier Messages' });
+
+		await page.getByRole('button', { name: 'Show earlier Messages' }).click();
+
+		expect(onLoadOlder).toHaveBeenCalledOnce();
+	});
+
+	it('moves focus to the first Message that appeared above', async () => {
+		const older: Message = { ...messages[0]!, messageId: 'm0', body: 'Earlier still', createdAt: '2025-12-31T12:00:00Z' };
+		const { rerender } = await setup({
+			hasMore: true,
+			onLoadOlder: async () => {
+				await rerender({ messages: [older, ...messages] });
+			}
+		});
+
+		await page.getByRole('button', { name: 'Load older messages' }).click();
+
+		await expect.poll(() => document.activeElement?.textContent).toContain('Earlier still');
+	});
+
+	it('leaves focus where it is when nothing new appeared', async () => {
+		await setup({ hasMore: true });
+
+		await page.getByRole('button', { name: 'Load older messages' }).click();
+
+		expect(document.activeElement?.tagName).not.toBe('LI');
+	});
+});
+
+const messageField = () => page.getByRole('textbox');
+const attachmentField = () => page.getByLabelText('Attach a file');
 const send = () => page.getByRole('button', { name: 'Send' }).click();
 const summary = () => page.getByRole('alert').filter({ hasText: 'There is a problem' });
 
@@ -237,15 +276,20 @@ function choose(file: File) {
 	input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-describe('MessageThread.svelte compose form', () => {
-	it('labels the attachment and states its types and limit in a separate hint', async () => {
+describe('MessageThread.svelte reply row', () => {
+	it('names the field by the caller’s words, as its accessible name and placeholder', async () => {
+		await setup({ replyLabel: 'Message Camille' });
+
+		await expect.element(page.getByRole('textbox', { name: 'Message Camille' })).toHaveAttribute('placeholder', 'Message Camille');
+	});
+
+	it('offers a real file control named "Attach a file", that takes the types the hint names', async () => {
 		await setup();
 
-		await expect.element(attachmentField()).toBeVisible();
+		await expect.element(attachmentField()).toHaveAttribute('type', 'file');
+		await expect.element(attachmentField()).toHaveAttribute('accept', ATTACHMENT_ACCEPT);
 		await expect.element(attachmentField()).toHaveAccessibleDescription(ATTACHMENT_HINT);
 		await expect.element(attachmentField()).not.toHaveAttribute('aria-invalid');
-		// The picker offers the same list the hint names (#1977).
-		await expect.element(attachmentField()).toHaveAttribute('accept', ATTACHMENT_ACCEPT);
 	});
 
 	it('calls onSend with the typed body and selected attachment on submit', async () => {
@@ -259,7 +303,22 @@ describe('MessageThread.svelte compose form', () => {
 		expect(onSend).toHaveBeenCalledWith('New message', file);
 	});
 
-	it('clears the message and the file after a successful send', async () => {
+	it('shows the chosen file’s name with its limits, and takes it away on Remove', async () => {
+		const { onSend } = await setup();
+
+		await attachmentField().upload(fileOf(4, 'notes.pdf', 'application/pdf'));
+		await expect.element(page.getByText('notes.pdf', { exact: true })).toBeVisible();
+		await expect.element(page.getByText(ATTACHMENT_HINT, { exact: true }).last()).toBeVisible();
+		await page.getByRole('button', { name: 'Remove notes.pdf' }).click();
+
+		expect(page.getByText('notes.pdf', { exact: true }).elements()).toHaveLength(0);
+		await expect.element(messageField()).toHaveFocus();
+		await messageField().fill('Words only');
+		await send();
+		expect(onSend).toHaveBeenCalledWith('Words only', undefined);
+	});
+
+	it('clears the message and the file after a successful send, and keeps focus in the field', async () => {
 		const { onSend } = await setup();
 
 		await messageField().fill('New message');
@@ -267,11 +326,24 @@ describe('MessageThread.svelte compose form', () => {
 		await send();
 		await expect.element(messageField()).toHaveValue('');
 		await expect.element(attachmentField()).toHaveValue('');
+		await expect.element(messageField()).toHaveFocus();
 
 		// The cleared file is not sent again with the next message.
 		await messageField().fill('Second message');
 		await send();
 		expect(onSend).toHaveBeenLastCalledWith('Second message', undefined);
+	});
+
+	it('brings the sent Message into view above the docked row', async () => {
+		const scrolled = recordScrolls();
+		await setup();
+		scrolled.length = 0;
+
+		await messageField().fill('New message');
+		await send();
+
+		await expect.poll(() => scrolled.length).toBeGreaterThan(0);
+		vi.restoreAllMocks();
 	});
 
 	it('marks the send button busy while a send is in flight', async () => {
@@ -301,7 +373,7 @@ describe('MessageThread.svelte compose form', () => {
 		await expect.element(attachmentField()).toHaveAccessibleDescription(`${ATTACHMENT_HINT} ${words}`);
 	});
 
-	it('refuses an empty compose form against the message before sending', async () => {
+	it('refuses an empty reply against the message before sending', async () => {
 		const { onSend } = await setup();
 
 		await send();
@@ -309,6 +381,7 @@ describe('MessageThread.svelte compose form', () => {
 		expect(onSend).not.toHaveBeenCalled();
 		await expect.element(summary().getByRole('link', { name: MESSAGE_OR_FILE })).toBeVisible();
 		await expect.element(messageField()).toHaveAccessibleDescription(MESSAGE_OR_FILE);
+		await expect.element(messageField()).toHaveAttribute('aria-invalid', 'true');
 	});
 
 	it('shows a refusal the server keys to the attachment against the attachment, and keeps the draft', async () => {
@@ -350,30 +423,40 @@ describe('MessageThread.svelte compose form', () => {
 		await expect.element(summary().getByRole('link')).not.toBeInTheDocument();
 		await expect.element(messageField()).toHaveValue('New message');
 	});
+
+	it('focuses the field when the caller asks, and not for a request raised before it mounted (#2755)', async () => {
+		const { rerender } = await setup({ composeRequest: 3 });
+		await expect.element(messageField()).not.toHaveFocus();
+
+		await rerender({ composeRequest: 4 });
+
+		await expect.element(messageField()).toHaveFocus();
+	});
 });
 
-// #2210: the thread's own page keeps its form open after a send, so the
-// status is announced and Send keeps focus: the control is still there.
-describe('MessageThread.svelte confirmation on the always-open form (#2210)', () => {
+// #2210: the status is announced and Send keeps the field's focus: the next
+// Message is one tap away.
+describe('MessageThread.svelte confirmation (#2210)', () => {
 	const words = 'Message sent. Riverside Doulas will see it and reply here.';
 
-	it('says the message was sent, in the words given, and leaves focus on Send', async () => {
+	it('says the message was sent, in the words given', async () => {
 		await setup({ sentConfirmation: words });
 
 		await messageField().fill('Did that go through?');
 		await send();
 
 		await expect.element(page.getByRole('status').filter({ hasText: words })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Send', exact: true })).toHaveFocus();
 	});
 
-	it('says "Message sent." when no words are given', async () => {
+	it('says "Message sent." when no words are given, and lets it go when the next one is typed', async () => {
 		await setup();
 
 		await messageField().fill('Did that go through?');
 		await send();
-
 		await expect.element(page.getByRole('status').filter({ hasText: 'Message sent.' })).toBeVisible();
+		await messageField().fill('And another');
+
+		expect(page.getByRole('status').elements()).toHaveLength(0);
 	});
 
 	it('takes back an earlier "sent" when the next send fails', async () => {
@@ -392,63 +475,13 @@ describe('MessageThread.svelte confirmation on the always-open form (#2210)', ()
 	});
 });
 
-// #2004: on a page where the thread is one section among many, the form
-// opens only when asked, and a send closes it with a focused status.
-describe('MessageThread.svelte compose behind an opener (#2004)', () => {
-	it('reads the thread with no form until the opener is pressed', async () => {
-		await setup({ composeOpener: 'Write a message' });
-
-		expect(page.getByLabelText('Message').elements()).toHaveLength(0);
-		await page.getByRole('button', { name: 'Write a message' }).click();
-
-		await expect.element(page.getByLabelText('Message')).toHaveFocus();
-		await expect.element(page.getByRole('heading', { level: 3, name: 'Write a message' })).toBeVisible();
-	});
-
-	// #2602: on a phone the opener is often at the bottom edge, so the form
-	// is brought into view whole; where it lands is checked on the page.
-	it('scrolls the form it opens into view, with focus in the Message field', async () => {
-		const scrolled = recordScrolls();
-		await setup({ composeOpener: 'Write a message' });
-
-		await page.getByRole('button', { name: 'Write a message' }).click();
-
-		await expect.element(page.getByLabelText('Message')).toHaveFocus();
-		expect(scrolled.map((element) => element.tagName)).toEqual(['FORM']);
-		vi.restoreAllMocks();
-	});
-
-	it('closes the form on Cancel, with its refusals gone', async () => {
-		await setup({ composeOpener: 'Write a message' });
-
-		await page.getByRole('button', { name: 'Write a message' }).click();
-		await page.getByRole('button', { name: 'Send', exact: true }).click();
-		await expect.element(page.getByText('There is a problem')).toBeVisible();
-		await page.getByRole('button', { name: 'Cancel' }).click();
-
-		expect(page.getByLabelText('Message').elements()).toHaveLength(0);
-		expect(page.getByText('There is a problem').elements()).toHaveLength(0);
-		// #2103: back on the opener, not on the page.
-		await expect.element(page.getByRole('button', { name: 'Write a message' })).toHaveFocus();
-	});
-
-	it('closes the form once a message is away, and says so, focused', async () => {
-		const { onSend } = await setup({ composeOpener: 'Write a message' });
-
-		await page.getByRole('button', { name: 'Write a message' }).click();
-		await page.getByLabelText('Message').fill('See you Thursday.');
-		await page.getByRole('button', { name: 'Send', exact: true }).click();
-
-		expect(onSend).toHaveBeenCalledWith('See you Thursday.', undefined);
-		await expect.element(page.getByRole('status').filter({ hasText: 'Message sent.' })).toHaveFocus();
-		expect(page.getByLabelText('Message').elements()).toHaveLength(0);
-	});
-
-	it('offers no form at all where no message can be sent, and says why', async () => {
-		await setup({ composeOpener: 'Write a message', cannotSendReason: 'The thread opens once Grace has accepted.' });
+describe('MessageThread.svelte where no message can be sent (#2004)', () => {
+	it('offers no reply row at all, and says why', async () => {
+		const { rerender } = await setup({ cannotSendReason: 'The thread opens once Grace has accepted.', composeRequest: 0 });
+		await rerender({ composeRequest: 1 });
 
 		await expect.element(page.getByText('The thread opens once Grace has accepted.')).toBeVisible();
-		expect(page.getByRole('button', { name: 'Write a message' }).elements()).toHaveLength(0);
-		expect(page.getByLabelText('Message').elements()).toHaveLength(0);
+		expect(page.getByRole('textbox').elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Send' }).elements()).toHaveLength(0);
 	});
 });

@@ -12,6 +12,7 @@ import {
 	formatPostpartum,
 	formatPortalVisit,
 	formatScheduledVisit,
+	formatMessageDay,
 	scheduledVisitParts,
 	hasClockTime,
 	toDatetimeLocalValue,
@@ -129,6 +130,16 @@ describe('formatScheduledVisit', () => {
 		expect(formatScheduledVisit(iso, 'America/Denver', NOW)).toBe('Fri Nov 13, 9:30pm');
 		expect(formatScheduledVisit(iso, 'Asia/Tokyo', NOW)).toBe('Sat Nov 14, 1:30pm');
 		expect(formatScheduledVisit(iso, 'UTC', NOW)).toBe('Sat Nov 14, 4:30am');
+	});
+});
+
+describe('formatMessageDay', () => {
+	it.each([
+		['leads with the weekday and drops the year inside the current one', '2026-12-07T23:00:00Z', 'Mon, Dec 7'],
+		['reads the day in the Practice zone, not the instant\'s own', '2026-12-08T03:00:00Z', 'Mon, Dec 7'],
+		['keeps the year outside the current one', '2025-12-31T17:00:00Z', 'Wed, Dec 31, 2025']
+	])('%s', (_name, iso, want) => {
+		expect(formatMessageDay(iso, EASTERN, new Date('2026-12-08T14:00:00Z'))).toBe(want);
 	});
 });
 

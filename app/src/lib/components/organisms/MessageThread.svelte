@@ -13,7 +13,7 @@
 
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
-	import { formatInstantWithClock } from '../../dates.js';
+	import { formatMessageDay, scheduledVisitParts } from '../../dates.js';
 	import type { FormError } from '../../formErrors.js';
 	import { FormSubmission, orThrownErrors } from '../../formSubmission.svelte.js';
 	import {
@@ -22,38 +22,49 @@
 		attachmentError,
 		MESSAGE_OR_FILE
 	} from '../../messageAttachment.js';
+	import { dayIn } from '../../zonedTime.js';
 	import Button from '../atoms/Button.svelte';
-	import Heading from '../atoms/Heading.svelte';
+	import Icon from '../atoms/Icon.svelte';
+	import Notice from '../atoms/Notice.svelte';
 	import Text from '../atoms/Text.svelte';
 	import Textarea from '../atoms/Textarea.svelte';
 	import EmptyState from '../molecules/EmptyState.svelte';
 	import ErrorSummary from '../molecules/ErrorSummary.svelte';
-	import LabeledField from '../molecules/LabeledField.svelte';
-	import StackedForm from '../molecules/StackedForm.svelte';
-	import Notice from '../atoms/Notice.svelte';
 
 	interface Properties {
 		messages: Message[];
 		/**
-		 * The Practice's zone, which reads every message's sent time.
+		 * The Practice's zone, which reads every message's sent day and time.
 		 */
 		timeZone: string;
 		/**
 		 * A failure to load or download, shown above the thread. A refused
-		 * send is the compose form's own.
+		 * send is the reply row's own.
 		 */
 		error: string;
 		hasMore: boolean;
 		isLoadingOlder: boolean;
-		onLoadOlder: () => void;
+		/**
+		 * Shows earlier Messages. Focus goes to the first Message it adds, so
+		 * a keyboard or screen-reader reader carries on from there.
+		 */
+		onLoadOlder: () => void | Promise<void>;
 		/**
 		 * Sends one Message. It throws on a refusal -- a `RefusalError`
-		 * carrying the BFF's `details` puts each refusal against the field
-		 * it names (`body`, `attachment`).
+		 * carrying the BFF's `details` puts each refusal against the control
+		 * it names (`body`, `attachment`). It resolves once the Message is
+		 * in `messages`.
 		 */
 		onSend: (body: string, attachment: File | undefined) => Promise<void>;
 		onDownloadAttachment: (messageId: string, filename: string) => void;
 		attachmentPreviewURLs: Record<string, string>;
+		/**
+		 * The side the reader writes on: its Messages sit at the right,
+		 * outlined, and the other side's at the left (#3031). On the Staff
+		 * record it is `staff`, every Staff member's side; in the portal it
+		 * is `client`.
+		 */
+		ownSide: Message['senderType'];
 		/**
 		 * Who is reading the thread (#2023). A message from that side reads
 		 * "You" in place of the sender's name; every other message reads its
@@ -63,17 +74,19 @@
 		 */
 		readerSenderType?: Message['senderType'];
 		/**
-		 * The label of one secondary button that opens the compose form
-		 * (#2004), for a page where the thread is one section among many:
-		 * the thread is read first, the form appears only when asked, and a
-		 * send closes it with a status that takes focus. Left out, the form
-		 * is always open, as the thread's own page has it.
+		 * The label on the control that shows earlier Messages. The portal
+		 * keeps "Load older messages"; the record says "Show earlier Messages".
 		 */
-		composeOpener?: string;
+		earlierLabel?: string;
 		/**
-		 * Why no message can be sent here, said in place of the compose
-		 * form (#2004): on the Staff side, a Client with no portal account
-		 * cannot read one. Set, no form is offered at all.
+		 * The reply field's accessible name and placeholder: "Message Camille"
+		 * where the thread is with one Client (#3031).
+		 */
+		replyLabel?: string;
+		/**
+		 * Why no message can be sent here, said in place of the reply row
+		 * (#2004): on the Staff side, a Client with no portal account cannot
+		 * read one. Set, no reply row is offered at all.
 		 */
 		cannotSendReason?: string;
 		/**
@@ -92,11 +105,16 @@
 		 */
 		emptyMessage?: string;
 		/**
-		 * A count a caller raises to ask for the compose form (#2755): each
-		 * rise opens it and puts focus in the Message field, as the Engagement
-		 * record's "Message the Client" does. Needs `composeOpener`.
+		 * A count a caller raises to ask for the reply field (#2755): each
+		 * rise puts focus in it, as the Engagement record's "Message the
+		 * Client" does.
 		 */
 		composeRequest?: number;
+		/**
+		 * Scrolls the newest Message into view when the thread first has one.
+		 * Off where several threads share one page, as the style guide has.
+		 */
+		landsOnNewest?: boolean;
 	}
 
 	let {
@@ -109,85 +127,97 @@
 		onSend,
 		onDownloadAttachment,
 		attachmentPreviewURLs,
+		ownSide,
 		readerSenderType,
-		composeOpener,
+		earlierLabel = 'Load older messages',
+		replyLabel = 'Message',
 		cannotSendReason,
 		sentConfirmation = 'Message sent.',
 		emptyMessage = 'No messages yet.',
-		composeRequest = 0
+		composeRequest = 0,
+		landsOnNewest = true
 	}: Properties = $props();
 
-	let isComposeOpen = $state(false);
-	let sentMessage = $state('');
-	const isComposeShown = $derived(!cannotSendReason && (composeOpener === undefined || isComposeOpen));
+	// The day names each separator; a run is one sender's Messages in a row
+	// on one day, and its name is said once (a screen reader still hears it).
+	const entries = $derived(
+		messages.map((message, index) => {
+			const previous = messages[index - 1];
+			const isNewDay =
+				!previous || dayIn(new Date(previous.createdAt), timeZone) !== dayIn(new Date(message.createdAt), timeZone);
+			return {
+				message,
+				day: isNewDay ? formatMessageDay(message.createdAt, timeZone) : undefined,
+				isRunStart: isNewDay || previous.senderId !== message.senderId
+			};
+		})
+	);
 
-	// #2103: Cancel hands focus back to the opener, drawn again once the
-	// form has gone. Only Cancel sets it: a send's status takes focus.
-	let isOpenerRefocused = $state(false);
+	let list = $state<HTMLUListElement>();
+	let root = $state<HTMLElement>();
+	let form = $state<HTMLFormElement>();
 
-	// The control outside this thread that asked for the form (the record's
-	// "Message the Client"), so Cancel can hand focus back to it; unset when
-	// the thread's own opener did.
-	let outsideOpener: HTMLElement | undefined;
-
-	function focusBody() {
-		void tick().then(() => {
-			// Drawn by the time the tick resolves: the form is what was just opened.
-			const field = document.querySelector<HTMLElement>(`#${CSS.escape(fieldIds.body)}`)!;
-			field.closest('form')!.scrollIntoView({ block: 'nearest' });
-			field.focus({ preventScroll: true });
-		});
+	// The reply row docks at the bottom of the screen while the thread is in
+	// view, so the newest Message is scrolled to clear it (#3031).
+	function landOnNewest() {
+		clearDock();
+		list?.lastElementChild?.scrollIntoView({ block: 'end' });
 	}
 
-	function openCompose() {
-		sentMessage = '';
-		isOpenerRefocused = false;
-		isComposeOpen = true;
-		focusBody();
+	// What the docked row covers, so a Message or control scrolled to is
+	// brought out from under it however tall the row has grown.
+	function clearDock() {
+		if (form) root?.style.setProperty('--dock-clearance', `calc(${form.offsetHeight}px + var(--space-2))`);
 	}
 
-	function openFromButton() {
-		outsideOpener = undefined;
-		openCompose();
+	function observeDock(element: HTMLElement) {
+		const observer = new ResizeObserver(clearDock);
+		observer.observe(element);
+		return () => observer.disconnect();
 	}
 
-	function openFromOutside(opener: Element | null) {
-		outsideOpener = opener instanceof HTMLElement && opener !== document.body ? opener : undefined;
-		openCompose();
+	function replyField(): HTMLTextAreaElement | undefined {
+		return form?.querySelector('textarea') ?? undefined;
 	}
+
+	let hasLanded = false;
+	$effect(() => {
+		if (!landsOnNewest || hasLanded || messages.length === 0) return;
+		hasLanded = true;
+		void tick().then(landOnNewest);
+	});
 
 	let handledRequest = untrack(() => composeRequest);
 	$effect(() => {
 		if (composeRequest === handledRequest) return;
 		handledRequest = composeRequest;
-		if (cannotSendReason) return;
-		openFromOutside(document.activeElement);
+		void tick().then(() => replyField()?.focus());
 	});
 
-	function cancelCompose() {
-		submission.errors = [];
-		isComposeOpen = false;
-		if (outsideOpener?.isConnected) {
-			const opener = outsideOpener;
-			outsideOpener = undefined;
-			void tick().then(() => opener.focus());
-			return;
-		}
-		isOpenerRefocused = true;
+	async function showEarlier() {
+		const firstBefore = messages[0]?.messageId;
+		await onLoadOlder();
+		await tick();
+		if (messages[0]?.messageId !== firstBefore) list?.querySelector<HTMLElement>('li.message')?.focus();
 	}
 
 	// The style guide mounts this organism several times on one page, so
 	// the ids the error summary links to are scoped to this instance.
 	const uid = $props.id();
 	const fieldIds = { body: `${uid}-body`, attachment: `${uid}-attachment` };
+	const hintId = `${uid}-attachment-hint`;
+	const errorIds = { body: `${uid}-body-error`, attachment: `${uid}-attachment-error` };
 
 	let body = $state('');
 	let attachment = $state<File | undefined>();
+	let sentMessage = $state('');
 	// Counts sent Messages. The file input is keyed on it, so a send gives
 	// a fresh, empty input: a file input's chosen file cannot be set back
 	// from a value the way a text field's can.
 	let sentCount = $state(0);
 	const submission = new FormSubmission();
+	const bodyError = $derived(submission.errorFor(fieldIds.body));
+	const attachmentRefusal = $derived(submission.errorFor(fieldIds.attachment));
 
 	/*
 	 * What the page can refuse before sending (#1952), in the BFF's own
@@ -200,6 +230,13 @@
 			return refusal ? [{ message: refusal, targetId: fieldIds.attachment }] : [];
 		}
 		return body.trim() === '' ? [{ message: MESSAGE_OR_FILE, targetId: fieldIds.body }] : [];
+	}
+
+	function removeAttachment() {
+		attachment = undefined;
+		submission.errors = [];
+		sentCount += 1;
+		replyField()?.focus();
 	}
 
 	// The draft is cleared only on success; a refused send leaves it in
@@ -217,164 +254,204 @@
 			body = '';
 			attachment = undefined;
 			sentCount += 1;
-			if (composeOpener !== undefined) isComposeOpen = false;
 			sentMessage = sentConfirmation;
+			await tick();
+			landOnNewest();
+			replyField()?.focus({ preventScroll: true });
 		}, orThrownErrors(fieldIds));
 	}
 </script>
 
-<stack-l>
+<stack-l class="thread" bind:this={root}>
 	{#if error}
 		<Notice variant="error" message={error} />
 	{/if}
 
 	{#if hasMore}
-		<Button label="Load older messages" variant="secondary" loading={isLoadingOlder} onClick={onLoadOlder} />
+		<div class="earlier">
+			<Button label={earlierLabel} variant="secondary" size="sm" loading={isLoadingOlder} onClick={showEarlier} />
+		</div>
 	{/if}
 
 	{#if messages.length === 0}
 		<EmptyState message={emptyMessage} />
 	{:else}
-		<ul>
-			{#each messages as message (message.messageId)}
-				<li>
-					<stack-l space="var(--space-1)">
-						<cluster-l space="var(--space-2)" align="baseline">
-							<strong>{message.senderType === readerSenderType ? 'You' : message.senderName}</strong>
-							<span class="meta">{formatInstantWithClock(message.createdAt, timeZone)}</span>
-						</cluster-l>
-						{#if message.body}
-							<p>{message.body}</p>
-						{/if}
-						{#if message.attachmentFilename}
-							{@const filename = message.attachmentFilename}
-							{#if attachmentPreviewURLs[message.messageId]}
-								<!-- width/height are the reserved layout box, not the file's
-								     own dimensions, which are unknowable before the blob
-								     loads. `object-fit: contain` fits the real image inside
-								     that box, so the thread never reflows when an attachment
-								     arrives and nothing is cropped out of a preview. -->
-								<img
-									class="attachment-preview"
-									src={attachmentPreviewURLs[message.messageId]}
-									alt={filename}
-									width="240"
-									height="180"
-								/>
-							{/if}
-							<Button
-								label={filename}
-								icon="paperclip"
-								variant="secondary"
-								size="sm"
-								onClick={() => onDownloadAttachment(message.messageId, filename)}
+		<ul bind:this={list}>
+			{#each entries as { message, day, isRunStart } (message.messageId)}
+				{#if day}
+					<li class="day">{day}</li>
+				{/if}
+				<li class="message" class:own={message.senderType === ownSide} class:run-start={isRunStart} tabindex="-1">
+					<cluster-l space="var(--space-2)" align="baseline">
+						<strong class:visually-hidden={!isRunStart}>
+							{message.senderType === readerSenderType ? 'You' : message.senderName}
+						</strong>
+						<time class="meta" datetime={message.createdAt}>{scheduledVisitParts(message.createdAt, timeZone).clock}</time>
+					</cluster-l>
+					{#if message.body}
+						<p>{message.body}</p>
+					{/if}
+					{#if message.attachmentFilename}
+						{@const filename = message.attachmentFilename}
+						{#if attachmentPreviewURLs[message.messageId]}
+							<!-- width/height are the reserved layout box, not the file's
+							     own dimensions, which are unknowable before the blob
+							     loads. `object-fit: contain` fits the real image inside
+							     that box, so the thread never reflows when an attachment
+							     arrives and nothing is cropped out of a preview. -->
+							<img
+								class="attachment-preview"
+								src={attachmentPreviewURLs[message.messageId]}
+								alt={filename}
+								width="240"
+								height="180"
 							/>
+						{:else if message.attachmentContentType?.startsWith('image/')}
+							<!-- The box the preview will fill, so the newest Message does not move when it arrives. -->
+							<div class="attachment-preview" aria-hidden="true"></div>
 						{/if}
-					</stack-l>
+						<Button
+							label={filename}
+							icon="paperclip"
+							variant="secondary"
+							size="sm"
+							onClick={() => onDownloadAttachment(message.messageId, filename)}
+						/>
+					{/if}
 				</li>
 			{/each}
 		</ul>
 	{/if}
 
-	<!--
-		#1108: this compose box used to write its own `stack-l` at
-		`var(--space-2)`, several steps tighter than every other form in
-		the product and with nothing on record asking for it. It is a run
-		of three controls, not a row inside a table, so it takes the
-		ordinary rhythm.
-	-->
-	<!--
-		The compose form's own refusals, in the same summary-and-field
-		shape as every other form (#467): the summary above the form, each
-		message also against its control. A refusal the BFF keys to
-		`body` or `attachment` lands on that control too (#1952).
-	-->
 	{#if cannotSendReason}
 		<Text text={cannotSendReason} />
-	{/if}
-
-	<!--
-		Focused only where the form has closed, so Send is gone (GOV.UK's
-		success-banner rule, #1598); with the form still open, Send keeps
-		focus and the status is announced (#2210).
-	-->
-	{#if sentMessage}
-		<Notice variant="status" message={sentMessage} isFocusedOnAppear={composeOpener !== undefined} />
-	{/if}
-
-	{#if composeOpener !== undefined && !isComposeOpen && !cannotSendReason}
-		<div>
-			<Button label={composeOpener} variant="secondary" onClick={openFromButton} focusOnAppearing={isOpenerRefocused} />
-		</div>
-	{/if}
-
-	{#if isComposeShown}
-		<ErrorSummary errors={submission.errors} />
-		<StackedForm onSubmit={handleSubmit}>
-			{#if composeOpener !== undefined}
-				<Heading level={3} text={composeOpener} />
+	{:else}
+		<!-- stacked-form:ignore: a one-row reply field, not a stack of labeled fields -->
+		<form class="reply" bind:this={form} {@attach observeDock} onsubmit={handleSubmit} novalidate>
+			<!-- In the docked row, so what a send says and what it refused are never under it. -->
+			{#if sentMessage || submission.errors.length > 0}
+				<div class="above">
+					{#if sentMessage}
+						<Notice variant="status" message={sentMessage} />
+					{/if}
+					<ErrorSummary errors={submission.errors} />
+				</div>
 			{/if}
-			<LabeledField id={fieldIds.body} label="Message" error={submission.errorFor(fieldIds.body)}>
-				{#snippet children({ id, describedBy, invalid })}
-					<Textarea
-						{id}
-						{describedBy}
-						{invalid}
-						value={body}
-						onInput={(next) => (body = next)}
+			<span class="attach" class:invalid={!!attachmentRefusal}>
+				{#key sentCount}
+					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- no atom exists for a file input (#492); it is visually hidden and the paperclip beside it is its label, so keyboard, focus and screen reader keep the native control (#3031) -->
+					<input
+						id={fieldIds.attachment}
+						class="visually-hidden"
+						type="file"
+						accept={ATTACHMENT_ACCEPT}
+						aria-describedby={[hintId, attachmentRefusal ? errorIds.attachment : undefined].filter(Boolean).join(' ')}
+						aria-invalid={!!attachmentRefusal || undefined}
+						onchange={(event) => (attachment = event.currentTarget.files?.[0])}
 					/>
-				{/snippet}
-			</LabeledField>
-			<!--
-				A raw input inside LabeledField rather than a file-input atom
-				(#1952): this is the only file input in the app, so an atom would
-				be a tier with one user. LabeledField gives it GOV.UK's label,
-				hint and error, joined by aria-describedby, like every other
-				field.
-			-->
-			<LabeledField
-				id={fieldIds.attachment}
-				label="Attachment"
-				hint={ATTACHMENT_HINT}
-				error={submission.errorFor(fieldIds.attachment)}
-			>
-				{#snippet children({ id, describedBy, invalid })}
-					{#key sentCount}
-						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- no atom exists for a file input (#492); one user, so none is built (#1952) -->
-						<input
-							{id}
-							type="file"
-							accept={ATTACHMENT_ACCEPT}
-							aria-describedby={describedBy}
-							aria-invalid={invalid || undefined}
-							onchange={(event) => (attachment = event.currentTarget.files?.[0])}
-						/>
-					{/key}
-				{/snippet}
-			</LabeledField>
-			{#if composeOpener === undefined}
-				<Button type="submit" label="Send" loading={submission.isSubmitting} />
-			{:else}
-				<cluster-l space="var(--space-3)">
-					<Button type="submit" label="Send" loading={submission.isSubmitting} />
-					<Button label="Cancel" variant="secondary" onClick={cancelCompose} />
-				</cluster-l>
+				{/key}
+				<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the visible face of the file input above; LabeledField's label would put a visible word beside a paperclip (#3031) -->
+				<label for={fieldIds.attachment}>
+					<Icon name="paperclip" size={20} />
+					<span class="visually-hidden">Attach a file</span>
+				</label>
+			</span>
+			<Textarea
+				id={fieldIds.body}
+				value={body}
+				onInput={(next) => {
+					body = next;
+					sentMessage = '';
+				}}
+				ariaLabel={replyLabel}
+				placeholder={replyLabel}
+				describedBy={bodyError ? errorIds.body : undefined}
+				invalid={!!bodyError}
+				rows={1}
+				maxLines={8}
+			/>
+			<Button type="submit" label="Send" loading={submission.isSubmitting} />
+			<p id={hintId} class="visually-hidden">{ATTACHMENT_HINT}</p>
+			{#if attachment}
+				<p class="meta note">
+					<span class="chosen">{attachment.name}</span>
+					<Button label="Remove {attachment.name}" variant="link" onClick={removeAttachment} />
+					<span aria-hidden="true">{ATTACHMENT_HINT}</span>
+				</p>
 			{/if}
-		</StackedForm>
+			{#if bodyError}
+				<p id={errorIds.body} class="problem">{bodyError}</p>
+			{/if}
+			{#if attachmentRefusal}
+				<p id={errorIds.attachment} class="problem">{attachmentRefusal}</p>
+			{/if}
+		</form>
 	{/if}
 </stack-l>
 
 <style>
 	@layer components {
+		.thread {
+			--dock-clearance: calc(var(--hit-target-min) + 2 * var(--space-3) + var(--space-2));
+		}
+
+		.earlier :global(button) {
+			scroll-margin-block-end: var(--dock-clearance);
+		}
+
 		ul {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--space-1);
 			list-style: none;
 			margin: 0;
 			padding: 0;
 		}
 
-		li {
-			padding-block: var(--space-3);
-			border-block-end: var(--border-thin) solid var(--color-outline-variant);
+		.day {
+			justify-self: center;
+			margin-block-start: var(--space-3);
+			color: var(--color-on-surface-variant);
+			font-size: var(--text-body-sm-size);
+			font-weight: var(--font-weight-medium);
+		}
+
+		.message {
+			justify-self: start;
+			max-inline-size: min(80%, var(--measure));
+			padding: var(--space-2) var(--space-4);
+			border: var(--border-thin) solid transparent;
+			border-radius: calc(var(--radius) * 2);
+			background-color: var(--color-surface-container-high);
+			overflow-wrap: anywhere;
+			scroll-margin-block-end: var(--dock-clearance);
+		}
+
+		.message.own {
+			justify-self: end;
+			border-color: var(--color-outline);
+			background-color: transparent;
+		}
+
+		.message.run-start {
+			margin-block-start: var(--space-3);
+		}
+
+		.message p {
+			margin: 0;
+		}
+
+		.message > * + * {
+			margin-block-start: var(--space-1);
+		}
+
+		.message:focus-visible {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
+		.message :global(button) {
+			scroll-margin-block-end: var(--dock-clearance);
 		}
 
 		.meta {
@@ -392,48 +469,82 @@
 			border-radius: var(--radius);
 		}
 
-		/* A native file control sizes itself from its own button and its
-		   "No file chosen" text, and at the 16px `body` floor (ADR-0060)
-		   that is wider than a 320px screen's 288px column (#1943). Capping
-		   it at its column lets the text truncate inside the control, which
-		   is the browser's own behavior for a narrow file input. Up to a
-		   reading measure, as the input atoms are (#2158): in a record
-		   page's section column it was stretched to 1,044px at 1440. */
-		input[type='file'] {
-			display: block;
-			max-inline-size: min(100%, var(--measure));
-			/* "No file chosen" and the chosen file's name take the input's
-			   own color, which is the browser's until it is set here. */
-			color: var(--color-on-surface);
-			font-family: var(--font-family-base);
-			font-size: var(--text-body-size);
+		.reply {
+			position: sticky;
+			inset-block-end: 0;
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			gap: var(--space-2);
+			align-items: end;
+			padding-block: var(--space-3);
+			background-color: var(--color-surface);
+			border-block-start: var(--border-thin) solid var(--color-outline-variant);
 		}
 
-		/* The browser's gray "Choose File" button, drawn as the secondary
-		   Button (#2017): the same tokens `Button.svelte`'s `secondary`
-		   and `size-md` rules spend, with CSS alone, so the native control
-		   and its keyboard and screen-reader behavior stay as they are. */
-		input[type='file']::file-selector-button {
+		.reply :global(textarea) {
+			max-inline-size: none;
 			min-block-size: var(--hit-target-min);
-			margin-inline-end: var(--space-3);
-			padding: var(--space-2) var(--space-4);
-			font-family: var(--font-family-base);
-			font-size: var(--text-body-size);
-			font-weight: var(--font-weight-medium);
-			color: var(--color-on-surface);
-			background-color: transparent;
-			border: var(--border-thin) solid var(--color-outline);
+			max-block-size: min(calc(var(--textarea-max-lines) * 1lh), 25dvh);
+			border-radius: calc(var(--radius) * 2);
+			resize: none;
+		}
+
+		.reply > :global(button) {
+			min-block-size: var(--hit-target-min);
+		}
+
+		.attach {
+			position: relative;
+			display: grid;
+		}
+
+		.attach label {
+			display: grid;
+			place-items: center;
+			inline-size: var(--hit-target-min);
+			block-size: var(--hit-target-min);
 			border-radius: var(--radius);
+			color: var(--color-on-surface);
 			cursor: pointer;
 		}
 
-		input[type='file']:hover::file-selector-button {
-			background-color: var(--color-outline-variant);
+		.attach label:hover {
+			background-color: var(--color-surface-container-high);
 		}
 
-		input[type='file']:focus-visible {
+		.attach:has(input:focus-visible) label {
 			outline: var(--focus-ring-width) solid var(--color-primary);
 			outline-offset: var(--focus-ring-offset);
+		}
+
+		.attach.invalid label {
+			outline: var(--border-thin) solid var(--color-error);
+		}
+
+		.above {
+			grid-column: 1 / -1;
+		}
+
+		.note,
+		.problem {
+			grid-column: 2 / -1;
+			margin: 0;
+		}
+
+		.note {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-1) var(--space-3);
+		}
+
+		.chosen {
+			color: var(--color-on-surface);
+			overflow-wrap: anywhere;
+		}
+
+		.problem {
+			color: var(--color-error);
 		}
 	}
 </style>

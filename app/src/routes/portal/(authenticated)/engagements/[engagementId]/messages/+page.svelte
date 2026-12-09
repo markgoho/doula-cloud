@@ -193,6 +193,7 @@
 		onSend={sendThreadMessage}
 		onDownloadAttachment={handleDownloadAttachment}
 		{attachmentPreviewURLs}
+		ownSide="client"
 		readerSenderType="client"
 		{sentConfirmation}
 	/>
