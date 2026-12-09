@@ -265,7 +265,79 @@ function scenario(
 					return jsonResponse(signed);
 				}
 				if (path.endsWith('/contract/invoices')) {
-					return with_(path, { owed: { owedCents: 90_000, overdueCents: 0, nextDueOn: dayFromToday(14) } });
+					const invoice = (n: number, raised: number, due: number, extra: Record<string, unknown> = {}) => ({
+						id: `invoice-${n}`,
+						contractId: 'contract-1',
+						status: 'open',
+						amountCents: 100_000,
+						currency: 'usd',
+						createdAt: at(raised, 15),
+						raisedOn: dayFromToday(raised),
+						dueOn: dayFromToday(due),
+						reference: `4F2C9A1B-000${n}`,
+						billingMode: 'stripe',
+						refundedCents: 0,
+						refundableCents: 0,
+						reversible: false,
+						daysOverdue: 0,
+						...extra
+					});
+					const card = (n: number, paid: number, extra: Record<string, unknown> = {}) => ({
+						status: 'paid',
+						paidOn: dayFromToday(paid),
+						activePaymentId: `payment-${n}`,
+						activePaymentKind: 'stripe',
+						refundableCents: 100_000,
+						...extra
+					});
+					const check = (n: number, paid: number, note: string) => ({
+						status: 'paid',
+						paidOn: dayFromToday(paid),
+						reference: `INV-00${10 + n}`,
+						billingMode: 'by_hand',
+						activePaymentId: `payment-${n}`,
+						activePaymentKind: 'manual',
+						activePaymentMethod: 'check',
+						activePaymentNote: note,
+						refundableCents: 100_000,
+						reversible: true
+					});
+					const answer = (items: unknown[], billedCents: number, owed: Record<string, unknown>) =>
+						jsonResponse({ items, hasMore: false, contractBilling: { priceCents: 450_000, billedCents, unbilledCents: 450_000 - billedCents }, owed });
+					const deposit = invoice(1, -105, -91, card(1, -104, { refundedCents: 15_000, refundableCents: 85_000 }));
+					const second = invoice(2, -60, -30, check(2, -34, 'Check 2041 from Devon, deposited at the credit union.'));
+					if (key === 'invoices-none') return answer([], 0, { owedCents: 0, overdueCents: 0 });
+					if (key === 'invoices-overdue') {
+						return answer(
+							[invoice(3, -39, -9, { reference: 'INV-0013', billingMode: 'by_hand', daysOverdue: 9 }), second, deposit],
+							300_000,
+							{ owedCents: 100_000, overdueCents: 100_000, oldestOverdueOn: dayFromToday(-9) }
+						);
+					}
+					if (key === 'invoices-settled') {
+						return answer(
+							[
+								invoice(5, -20, -6, { amountCents: 150_000, ...card(5, -12, { refundableCents: 150_000 }) }),
+								invoice(4, -30, -16, { amountCents: 150_000, status: 'void', reference: 'INV-0014', billingMode: 'by_hand' }),
+								invoice(3, -45, -15, card(3, -40)),
+								second,
+								deposit
+							],
+							450_000,
+							{ owedCents: 0, overdueCents: 0 }
+						);
+					}
+					if (key === 'invoices-plan') {
+						return answer(
+							[
+								invoice(9, -5, 25, { amountCents: 50_000 }),
+								...[8, 7, 6, 5, 4, 3, 2, 1].map((n) => invoice(n, -5 - (9 - n) * 13, 25 - (9 - n) * 13, { amountCents: 50_000, ...card(n, -3 - (9 - n) * 13, { refundableCents: 50_000 }) }))
+							],
+							450_000,
+							{ owedCents: 50_000, overdueCents: 0, nextDueOn: dayFromToday(25) }
+						);
+					}
+					return answer([invoice(3, -16, 14), second, deposit], 300_000, { owedCents: 100_000, overdueCents: 0, nextDueOn: dayFromToday(14) });
 				}
 				if (path.includes('/messages') && key !== 'messages-none') {
 					const said = (id: number, who: string | undefined, offset: number, hour: number, body: string) => ({
@@ -360,6 +432,10 @@ export const scenarios: Scenario[] = [
 	scenario('contract-draft', 'Contract: a Draft', camille),
 	scenario('contract-sent', 'Contract: sent, not signed', camille),
 	scenario('contract-asked', 'Contract: signed, Priya asked to void it', camille),
+	scenario('invoices-none', 'Invoices: none yet', camille),
+	scenario('invoices-overdue', 'Invoices: one 9 days overdue, by hand', camille),
+	scenario('invoices-settled', 'Invoices: all billed, one void', camille),
+	scenario('invoices-plan', 'Invoices: nine installments', camille),
 	scenario('plan-draft', 'Birth Plan: 3 of 14 answered, not read', camille),
 	scenario('plan-none', 'Birth Plan: not started', camille),
 	scenario('refused', 'On call could not be read', camille, clientRecord, 'refused'),

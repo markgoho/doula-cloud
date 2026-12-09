@@ -68,7 +68,7 @@
 		type RecordPaymentInput,
 		type RefundPaymentInput
 	} from '#lib/invoice.js';
-	import { formatCalendarDay } from '#lib/dates.js';
+	import { formatCalendarDay, formatCalendarDayThisYear } from '#lib/dates.js';
 	import { centsToDollars, dollarsToCents } from '#lib/rates.js';
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
 	import RefundPaymentForm from '#lib/components/organisms/RefundPaymentForm.svelte';
@@ -87,6 +87,7 @@
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
+	import { proto } from '#lib/prototype3026.svelte.js';
 	import { landOnRow } from '#lib/landOnRow.js';
 
 	let {
@@ -649,6 +650,23 @@
 	 * she raises another, then where it stands, when it is due and when it
 	 * was paid. No column holds money, because her rows hold none.
 	 */
+	let shownMoreId = $state('');
+	const hasMore = (invoice: Invoice) =>
+		Boolean(invoice.activePaymentNote) ||
+		(invoice.activePaymentId !== undefined && (invoice.refundableCents > 0 || invoice.reversible)) ||
+		(invoice.status === 'open' && invoice.billingMode === 'by_hand');
+	const slimColumns = $derived([
+		{ label: 'Invoice', accessor: (invoice: Invoice) => invoice.reference },
+		{ label: 'Sent', accessor: (invoice: Invoice) => formatCalendarDayThisYear(invoice.raisedOn, practiceTimezone) },
+		{ label: 'Due', accessor: (invoice: Invoice) => formatCalendarDayThisYear(invoice.dueOn, practiceTimezone) },
+		{ label: 'Amount', accessor: (invoice: Invoice) => formatAmount(invoice.amountCents), numeric: true },
+		{
+			label: 'Status',
+			accessor: (invoice: Invoice) => [invoiceRowStatusLabel(invoice), invoiceStatusDetail(invoice)].filter(Boolean).join('. '),
+			content: proto.invoices === 'slim' ? slimStatus : invoiceStatusWithDetail
+		}
+	]);
+
 	const contractorInvoiceColumns = [
 		{ label: 'Sent', accessor: (invoice: ContractorInvoice) => formatCalendarDay(invoice.raisedOn) },
 		{
@@ -716,7 +734,63 @@
 	carries the view (#666). The buttons read the same words on every row,
 	so each is described by the Invoice it acts on.
 -->
+{#snippet slimStatus(invoice: Invoice)}
+	{@render invoiceStatusWithDetail(invoice)}
+	{#if invoice.activePaymentNote}<span class="status-detail">{invoice.activePaymentNote}</span>{/if}
+{/snippet}
+
+{#snippet rowMore(invoice: Invoice)}
+	{#if payingInvoiceId === invoice.id}
+		<RecordPaymentForm
+			label="Record a payment"
+			heading="Record a payment of {formatAmount(invoice.amountCents)}"
+			amountCents={invoice.amountCents}
+			dateLabel="Date received"
+			dateMissingMessage="Enter the date the payment was received"
+			{practiceTimezone}
+			onConfirm={confirmPayment}
+			onCancel={abandonRecordingPayment}
+		/>
+	{:else if reversingInvoiceId === invoice.id}
+		<ReversePaymentForm
+			label="Reverse this payment"
+			heading="Reverse a payment of {formatAmount(invoice.amountCents)}"
+			amountCents={invoice.amountCents}
+			reasonMissingMessage="Enter a reason for reversing this payment"
+			confirmLabel="Confirm and reverse"
+			onConfirm={confirmReversal}
+			onCancel={cancelReversingPayment}
+		/>
+	{:else if refundingInvoiceId === invoice.id}
+		<RefundPaymentForm {invoice} onConfirm={confirmRefund} onCancel={cancelRefundingPayment} />
+	{:else}
+		<div class="row-more">
+			{#if invoice.activePaymentNote}<p><span class="quiet">Note</span> {invoice.activePaymentNote}</p>{/if}
+			<cluster-l space="var(--space-3)">
+				{#if invoice.activePaymentId && invoice.refundableCents > 0}
+					<Button label="Refund payment" variant="secondary" size="sm" onClick={() => startRefundingPayment(invoice.id, invoice.activePaymentId!)} />
+				{/if}
+				{#if invoice.activePaymentId && invoice.reversible}
+					<Button label="Reverse payment" variant="secondary" size="sm" onClick={() => startReversingPayment(invoice.id, invoice.activePaymentId!)} />
+				{/if}
+				{#if invoice.status === 'open' && invoice.billingMode === 'by_hand'}
+					<Button label="Void" variant="secondary" size="sm" onClick={() => handleVoid(invoice.id)} />
+					<Button label="Write off" variant="secondary" size="sm" onClick={() => handleWriteOff(invoice.id)} />
+				{/if}
+			</cluster-l>
+		</div>
+	{/if}
+{/snippet}
+
 {#snippet invoiceActionButtons(invoice: Invoice, describedBy: string)}
+	{#if proto.invoices === 'open'}
+		{#if invoice.status === 'open' && isOwnerOrAdmin && !invoice.paymentProcessing}
+			<Button label="Record payment" variant="link" {describedBy} onClick={() => { shownMoreId = ''; startRecordingPayment(invoice.id); }} />
+		{/if}
+		{#if hasMore(invoice)}
+			<Button label="Details" variant="link" {describedBy} expanded={shownMoreId === invoice.id} onClick={() => (shownMoreId = shownMoreId === invoice.id ? '' : invoice.id)} />
+		{/if}
+	{:else}
 	{#if invoice.status === 'open' && isOwnerOrAdmin}
 		{#if !invoice.paymentProcessing}
 			<Button
@@ -754,7 +828,7 @@
 		{@const activePaymentId = invoice.activePaymentId}
 		{#if invoice.refundableCents > 0}
 			<Button
-				label="Refund payment"
+				label={proto.invoices === 'built' ? 'Refund payment' : 'Refund'}
 				variant="link"
 				{describedBy}
 				onClick={() => startRefundingPayment(invoice.id, activePaymentId)}
@@ -762,12 +836,13 @@
 		{/if}
 		{#if invoice.reversible}
 			<Button
-				label="Reverse payment"
+				label={proto.invoices === 'built' ? 'Reverse payment' : 'Reverse'}
 				variant="link"
 				{describedBy}
 				onClick={() => startReversingPayment(invoice.id, activePaymentId)}
 			/>
 		{/if}
+	{/if}
 	{/if}
 {/snippet}
 
@@ -813,7 +888,7 @@
 		(#2017: no list item holds a control). At a narrow width DataTable
 		draws each Invoice as a card with its actions at the foot.
 	-->
-	{#if billing}
+	{#if billing && proto.invoices === 'built'}
 		<Text
 			text={isNothingLeftToBill
 				? `Of the ${formatAmount(billing.priceCents)} Contract price, all is billed, so there is nothing left to invoice.`
@@ -821,9 +896,12 @@
 		/>
 	{/if}
 	<DataTable
-		columns={invoiceColumns}
+		columns={proto.invoices === 'built' ? invoiceColumns : slimColumns}
 		rows={invoices}
 		rowId={invoiceRowId}
+		rowDetail={proto.invoices === 'built'
+			? undefined
+			: { isOpen: (row) => [payingInvoiceId, reversingInvoiceId, refundingInvoiceId, shownMoreId].includes(row.id), content: rowMore }}
 		rowActions={isOwnerOrAdmin ? { label: 'Actions', content: invoiceActions } : undefined}
 		emptyMessage="No Invoices yet."
 	/>
@@ -833,7 +911,7 @@
 	<p role="alert">{transitionError}</p>
 {/if}
 
-{#if payingInvoiceId}
+{#if payingInvoiceId && proto.invoices === 'built'}
 	{@const invoice = payingInvoice()}
 	{#if invoice}
 		{#key payingInvoiceId}
@@ -851,7 +929,7 @@
 	{/if}
 {/if}
 
-{#if reversingInvoiceId}
+{#if reversingInvoiceId && proto.invoices === 'built'}
 	{@const invoice = reversingInvoice()}
 	{#if invoice}
 		{#key reversingInvoiceId}
@@ -868,7 +946,7 @@
 	{/if}
 {/if}
 
-{#if refundingInvoiceId}
+{#if refundingInvoiceId && proto.invoices === 'built'}
 	{@const invoice = refundingInvoice()}
 	{#if invoice}
 		{#key refundingInvoiceId}
@@ -1013,6 +1091,22 @@
 		.invoice-actions {
 			flex-wrap: nowrap;
 			white-space: nowrap;
+		}
+
+		.row-more {
+			display: grid;
+			gap: var(--space-3);
+			justify-items: start;
+		}
+
+		.row-more p {
+			margin: 0;
+			max-inline-size: var(--measure);
+		}
+
+		.quiet {
+			margin-inline-end: var(--space-2);
+			color: var(--color-on-surface-variant);
 		}
 
 		/* #2755: a muted second line in the Status cell. */

@@ -4006,14 +4006,35 @@ if (contractBilling) {
 	     rather than mounting with '' and throwing on its own first date
 	     computation. A still-loading or failed read leaves this gap
 	     blank; the Notice above already says why. -->
-	{#if invoiceStateLine}
+	{#if proto.invoices !== 'built' && canReadContractMoney && owed && contractBilling}
+		<dl class="money">
+			<div>
+				<dt>Owed</dt>
+				<dd>{formatAmount(owed.owedCents)}</dd>
+				{#if owed.overdueCents > 0}
+					<dd class="more overdue"><Icon name="warning-circle" size={16} />{formatAmount(owed.overdueCents)} overdue{owed.oldestOverdueOn ? ` since ${formatCalendarDayThisYear(owed.oldestOverdueOn, timeZone)}` : ''}</dd>
+				{:else if owed.owedCents > 0 && owed.nextDueOn}
+					<dd class="more">Due {formatCalendarDayThisYear(owed.nextDueOn, timeZone)}</dd>
+				{/if}
+			</div>
+			<div>
+				<dt>Billed</dt>
+				<dd>{formatAmount(contractBilling.billedCents)}</dd>
+				<dd class="more">of the {formatAmount(contractBilling.priceCents)} Contract price</dd>
+			</div>
+			<div>
+				<dt>Not billed yet</dt>
+				<dd>{formatAmount(contractBilling.unbilledCents)}</dd>
+			</div>
+		</dl>
+	{:else if invoiceStateLine}
 		<p class="state-line" class:overdue={invoiceStateLine.isOverdue}>
 			{#if invoiceStateLine.isOverdue}<Icon name="warning-circle" size={16} />{/if}
 			{invoiceStateLine.text}
 		</p>
 	{/if}
 	{#if paymentTermsDays > 0 && isInvoicesSettled && !invoicesError}
-		<stack-l class="frame invoices-table">
+		<stack-l class="frame invoices-table" class:slim={proto.invoices !== 'built'}>
 		<InvoiceSection
 			{invoices}
 			{contractStatus}
@@ -4706,6 +4727,62 @@ if (contractBilling) {
 			--data-table-table-display: table;
 			--data-table-records-display: none;
 		}
+	}
+
+	@container invoices-table (min-width: 50rem) {
+		.invoices-table.slim > :global(*) {
+			--data-table-table-display: table;
+			--data-table-records-display: none;
+		}
+	}
+
+	.invoices-table.slim :global(:is(td, th):not(:nth-child(5))) {
+		white-space: nowrap;
+	}
+
+	.invoices-table.slim :global(td:nth-child(5)) {
+		min-inline-size: 13rem;
+	}
+
+	.invoices-table.slim :global(td:nth-child(5) > :first-child) {
+		white-space: nowrap;
+	}
+
+	.money {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+		margin: 0;
+		border-block: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	.money div {
+		display: grid;
+		gap: var(--space-1);
+		align-content: start;
+		padding-block: var(--space-3);
+		padding-inline-end: var(--space-4);
+	}
+
+	.money dt,
+	.money .more {
+		color: var(--color-on-surface-variant);
+	}
+
+	.money dd {
+		margin: 0;
+	}
+
+	.money dd:not(.more) {
+		font-size: var(--text-subheading-size);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.money .overdue {
+		display: flex;
+		gap: var(--space-1);
+		align-items: center;
+		color: var(--color-error);
 	}
 
 	@container fees-table (min-width: 66rem) {
