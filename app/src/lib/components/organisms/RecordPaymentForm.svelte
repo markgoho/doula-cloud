@@ -25,6 +25,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import PaymentMethodFields from '#lib/components/molecules/PaymentMethodFields.svelte';
 	import { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
@@ -185,22 +186,27 @@
 				{note}
 				onNoteInput={(value) => (note = value)}
 				noteError={noteError || undefined}
-			/>
-			<LabeledField id={dateFieldId} label={dateLabel} error={dateError || undefined}>
-				{#snippet children({ id, describedBy, invalid })}
-					<TextInput
-						{id}
-						{describedBy}
-						{invalid}
-						type="date"
-						value={paidOn}
-						onInput={(value) => (paidOn = value)}
-						required
-					/>
+			>
+				{#snippet lead()}
+					<LabeledField id={dateFieldId} label={dateLabel} error={dateError || undefined}>
+						{#snippet children({ id, describedBy, invalid })}
+							<TextInput
+								{id}
+								{describedBy}
+								{invalid}
+								type="date"
+								value={paidOn}
+								onInput={(value) => (paidOn = value)}
+								required
+							/>
+						{/snippet}
+					</LabeledField>
 				{/snippet}
-			</LabeledField>
-			<Button label="Continue" type="submit" />
-			<Button label="Cancel" variant="secondary" onClick={onCancel} />
+			</PaymentMethodFields>
+			<FormActions>
+				<Button label="Continue" type="submit" />
+				<Button label="Cancel" variant="secondary" onClick={onCancel} />
+			</FormActions>
 		</StackedForm>
 	{:else}
 		<SummaryList
@@ -213,9 +219,11 @@
 				{ label: dateLabel, value: formatCalendarDay(paidOn) }
 			]}
 		/>
-		<Button label="Confirm and record" onClick={confirm} loading={isConfirming} />
-		<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
-		<!-- Nothing is recorded until Confirm; Cancel leaves as the form's does, focus back on the row's opener (3b, T9). -->
-		<Button label="Cancel" variant="secondary" onClick={onCancel} />
+		<FormActions>
+			<Button label="Confirm and record" onClick={confirm} loading={isConfirming} />
+			<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
+			<!-- Nothing is recorded until Confirm; Cancel leaves as the form's does, focus back on the row's opener (3b, T9). -->
+			<Button label="Cancel" variant="secondary" onClick={onCancel} />
+		</FormActions>
 	{/if}
 </section>

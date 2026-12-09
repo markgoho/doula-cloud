@@ -724,7 +724,9 @@ const typicalInvoices: Invoice[] = [
 		refundedCents: 0,
 		refundableCents: 0,
 		reversible: false,
-		daysOverdue: 0
+		// Late, as one of six in the demo Practice's book is: the widest status
+		// a row draws, and the row that arrives open (#3034).
+		daysOverdue: 9
 	},
 	{
 		id: 'invoice-deposit',
@@ -752,16 +754,16 @@ const typicalInvoices: Invoice[] = [
 		status: 'paid',
 		amountCents: 25_000,
 		currency: 'usd',
-		createdAt: '2026-08-01T15:00:00Z',
-		raisedOn: '2026-08-01',
-		dueOn: '2026-08-31',
-		paidOn: '2026-08-06',
+		createdAt: '2026-08-16T15:00:00Z',
+		raisedOn: '2026-08-16',
+		dueOn: '2026-09-15',
+		paidOn: '2026-08-21',
 		reference: 'INV-0001',
 		billingMode: 'by_hand',
 		activePaymentId: 'payment-retainer',
 		activePaymentKind: 'manual',
 		activePaymentMethod: 'bank_transfer',
-		activePaymentNote: 'Zelle from her partner, reference 0806, seen on the statement Aug 6.',
+		activePaymentNote: 'Zelle from her partner, reference 0821, seen on the statement Aug 21.',
 		refundedCents: 0,
 		refundableCents: 25_000,
 		reversible: true,
@@ -877,7 +879,8 @@ export const typical: RouteVariant<RouteParameters> = {
 			return jsonResponse({
 				items: typicalInvoices,
 				hasMore: false,
-				contractBilling: { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 }
+				contractBilling: { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 },
+				owed: { owedCents: 90_000, overdueCents: 90_000, oldestOverdueOn: '2026-11-08' }
 			});
 		}
 		// A contractor still on the birth, and one paid with a short note.

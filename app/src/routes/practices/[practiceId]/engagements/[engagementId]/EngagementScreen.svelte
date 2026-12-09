@@ -4017,7 +4017,7 @@ if (contractBilling) {
 	     rather than mounting with '' and throwing on its own first date
 	     computation. A still-loading or failed read leaves this gap
 	     blank; the Notice above already says why. -->
-	{#if invoiceStateLine}
+	{#if invoiceStateLine && !canReadContractMoney}
 		<p class="state-line" class:overdue={invoiceStateLine.isOverdue}>
 			{#if invoiceStateLine.isOverdue}<Icon name="warning-circle" size={16} />{/if}
 			{invoiceStateLine.text}
@@ -4037,6 +4037,7 @@ if (contractBilling) {
 			canReadInvoiceMoney={canReadContractMoney}
 			contractorInvoices={contractorInvoicesState.value}
 			billing={contractBilling}
+			{owed}
 			hasUnbilled={hasUnbilledForContractor}
 			{practiceTimezone}
 			{paymentTermsDays}
@@ -4730,7 +4731,7 @@ if (contractBilling) {
 		container: fees-table / inline-size;
 	}
 
-	.invoices-table > :global(*:not(.frame, .column)),
+	.invoices-table > :global(*:not(.frame, .column, .strip, dialog)),
 	.fees-table > :global(*:not(.frame, .column)) {
 		max-inline-size: var(--measure);
 	}
@@ -4757,7 +4758,7 @@ if (contractBilling) {
 		}
 	}
 
-	@container invoices-table (min-width: 72rem) {
+	@container invoices-table (min-width: 43rem) {
 		.invoices-table > :global(*) {
 			--data-table-table-display: table;
 			--data-table-records-display: none;

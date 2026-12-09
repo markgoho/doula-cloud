@@ -2,8 +2,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Dialog from '#lib/components/molecules/Dialog.svelte';
 
-	let isOpen = $state(false);
-</script>
+	let isOpen = $state(false);</script>
 
 <stack-l space="var(--space-6)">
 	<h1>Dialog</h1>
@@ -24,5 +23,14 @@
 			</p>
 			<Button label="Close" variant="secondary" onClick={() => (isOpen = false)} />
 		</Dialog>
+	</section>
+
+	<section>
+		<h2>Wide, for a short form (#3034)</h2>
+		<p>
+			<code>isWide</code> lifts the cap from 32rem to 46rem, still never more than the window less
+			a margin, for a form whose fields sit side by side: Record payment, Refund payment and Reverse
+			payment, which the Invoice section's Record payment opens. A confirmation keeps the default.
+		</p>
 	</section>
 </stack-l>

@@ -11,6 +11,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
@@ -91,8 +92,10 @@
 					<Textarea {id} {describedBy} {invalid} value={reason} onInput={(value) => (reason = value)} />
 				{/snippet}
 			</LabeledField>
-			<Button label="Continue" type="submit" />
-			<Button label="Cancel" variant="secondary" onClick={onCancel} />
+			<FormActions>
+				<Button label="Continue" type="submit" />
+				<Button label="Cancel" variant="secondary" onClick={onCancel} />
+			</FormActions>
 		</StackedForm>
 	{:else}
 		<SummaryList
@@ -101,8 +104,10 @@
 				{ label: 'Reason', value: reason }
 			]}
 		/>
-		<Button label={confirmLabel} onClick={confirm} loading={isConfirming} />
-		<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
+		<FormActions>
+			<Button label={confirmLabel} onClick={confirm} loading={isConfirming} />
+			<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
+		</FormActions>
 	{/if}
 	{#if formError}
 		<p role="alert">{formError}</p>

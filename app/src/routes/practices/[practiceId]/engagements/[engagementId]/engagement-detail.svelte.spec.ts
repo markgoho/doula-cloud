@@ -4262,7 +4262,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		const contractBilling = { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 };
 		await setupMoney(sessionFor(['owner']), fixtureDetail, (path, init) => {
 			if (path.endsWith('/contract/invoices') && init?.method !== 'POST') {
-				return jsonResponse({ items: [], hasMore: false, contractBilling });
+				return jsonResponse({ items: [], hasMore: false, contractBilling, owed: { owedCents: 0, overdueCents: 0 } });
 			}
 			return path.endsWith('/contract/invoices')
 				? jsonResponse(
@@ -4288,9 +4288,9 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		});
 		await openSection('Invoices');
 
-		await expect
-			.element(testPage.getByText('Of the $4,500.00 Contract price, $1,750.00 is billed and $2,750.00 is not billed yet.'))
-			.toBeVisible();
+		await expect.element(testPage.getByText('of the $4,500.00 fee')).toBeVisible();
+		await expect.element(testPage.getByText('$1,750.00', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('$2,750.00', { exact: true })).toBeVisible();
 		await testPage.getByRole('region', { name: 'Invoices', exact: true }).getByRole('button', { name: 'Change' }).click();
 		const amount = testPage.getByLabelText('Amount to bill (USD)');
 		await expect.element(amount).toHaveValue(2750);
@@ -4300,9 +4300,8 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
 		const post = apiFetchWithSession.mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === 'POST');
 		expect(JSON.parse(String((post![1] as RequestInit).body))).toMatchObject({ amountCents: 123_456 });
-		await expect
-			.element(testPage.getByText('Of the $4,500.00 Contract price, $2,984.56 is billed and $1,515.44 is not billed yet.'))
-			.toBeVisible();
+		await expect.element(testPage.getByText('$2,984.56', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('$1,515.44', { exact: true })).toBeVisible();
 	});
 
 	it('says what is owed could not be read when the re-read after a new Invoice fails, never the figure it had', async () => {
@@ -5233,7 +5232,12 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await renderWithFixtureResponder((path) =>
 			path.endsWith('/contract/invoices')
 				? Promise.resolve(
-						jsonResponse({ items: [], hasMore: false, owed: { owedCents: 120_000, overdueCents: 0, nextDueOn: '2099-12-01' } })
+						jsonResponse({
+							items: [],
+							hasMore: false,
+							contractBilling: { priceCents: 450_000, billedCents: 120_000, unbilledCents: 330_000 },
+							owed: { owedCents: 120_000, overdueCents: 0, nextDueOn: '2099-12-01' }
+						})
 					)
 				: undefined
 		);
@@ -5242,8 +5246,9 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			.element(testPage.getByRole('link', { name: 'Invoices', exact: true }))
 			.toHaveAttribute('href', '#invoices');
 		await openSection('Invoices');
-		// #2755: the Invoices section says it first.
-		await expect.element(testPage.getByText('$1,200.00 owed, due Dec 1, 2099.')).toBeVisible();
+		// #3034: the Invoices section says it first, as three figures.
+		await expect.element(testPage.getByRole('term').filter({ hasText: 'Owed' })).toBeVisible();
+		await expect.element(testPage.getByText('Due Dec 1, 2099')).toBeVisible();
 	});
 
 	it('says what is overdue and since when', async () => {
@@ -5253,6 +5258,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 						jsonResponse({
 							items: [],
 							hasMore: false,
+							contractBilling: { priceCents: 450_000, billedCents: 40_000, unbilledCents: 410_000 },
 							owed: { owedCents: 40_000, overdueCents: 40_000, oldestOverdueOn: '2020-11-01' }
 						})
 					)
@@ -5263,19 +5269,27 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			.element(testPage.getByRole('link', { name: 'Invoices, $400.00 overdue since Nov 1, 2020' }))
 			.toBeVisible();
 		await openSection('Invoices');
-		await expect.element(testPage.getByText('$400.00 overdue since Nov 1, 2020.')).toBeVisible();
+		await expect.element(testPage.getByText('$400.00 overdue since Nov 1, 2020')).toBeVisible();
 	});
 
 	it('says nothing is owed', async () => {
 		await renderWithFixtureResponder((path) =>
 			path.endsWith('/contract/invoices')
-				? Promise.resolve(jsonResponse({ items: [], hasMore: false, owed: { owedCents: 0, overdueCents: 0 } }))
+				? Promise.resolve(
+						jsonResponse({
+							items: [],
+							hasMore: false,
+							contractBilling: { priceCents: 450_000, billedCents: 0, unbilledCents: 450_000 },
+							owed: { owedCents: 0, overdueCents: 0 }
+						})
+					)
 				: undefined
 		);
 
 		await expect.element(testPage.getByRole('link', { name: 'Invoices', exact: true })).toBeVisible();
 		await openSection('Invoices');
-		await expect.element(testPage.getByText('Nothing owed.')).toBeVisible();
+		await expect.element(testPage.getByRole('term').filter({ hasText: 'Owed' })).toBeVisible();
+		await expect.element(testPage.getByText('$0.00', { exact: true }).first()).toBeVisible();
 	});
 
 	it('says what is owed could not be read, never nothing owed', async () => {

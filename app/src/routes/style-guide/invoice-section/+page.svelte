@@ -137,6 +137,32 @@
 	</section>
 
 	<section>
+		<h2>An Owner: three figures, an overdue row open (#3034)</h2>
+		<InvoiceSection
+			{invoices}
+			{billing}
+			owed={{ owedCents: 425_000, overdueCents: 425_000, oldestOverdueOn: '2027-10-14' }}
+			contractStatus="signed"
+			clientsCanPay={true}
+			hasClientEmail={true}
+			isOwner={true}
+			isOwnerOrAdmin={true}
+			billingMode="stripe"
+			{paymentsSettingsHref}
+			{practiceTimezone}
+			{paymentTermsDays}
+			engagementKind="birth"
+			{engagementDueDate}
+			onCreate={async () => {}}
+			onRecordPayment={async () => {}}
+			onVoidInvoice={async () => {}}
+			onWriteOffInvoice={async () => {}}
+			onReversePayment={async () => {}}
+			onRefundPayment={async () => {}}
+		/>
+	</section>
+
+	<section>
 		<h2>An Owner, after money was returned</h2>
 		<InvoiceSection
 			invoices={refundedInvoices}

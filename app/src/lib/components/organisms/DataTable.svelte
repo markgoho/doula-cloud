@@ -19,7 +19,7 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
 	import { headingOrder, type ColumnOrder } from '#lib/headingOrder.js';
-	import { rowTarget } from '#lib/rowTarget.js';
+	import { rowPress, rowTarget } from '#lib/rowTarget.js';
 	import Button from '../atoms/Button.svelte';
 	import Details from '../atoms/Details.svelte';
 	import Link from '../atoms/Link.svelte';
@@ -169,6 +169,12 @@
 		 * `DataTableView`.
 		 */
 		content: Snippet<[row: T, view: DataTableView]>;
+		/**
+		 * The column holds one control, the row's own button: its heading and
+		 * its cells sit at the row's inline end, so the controls of every row
+		 * stand in one line down the table (#3034).
+		 */
+		isAtEnd?: boolean;
 	}
 
 	interface Properties<T> {
@@ -249,6 +255,13 @@
 		 * changes the table only; the record view is already one card width.
 		 */
 		columnWidths?: 'content' | 'even' | 'one-line';
+		/**
+		 * The table takes the frame's whole width, the columns sharing what its
+		 * values leave (#3034): for a table that stands under a strip of figures
+		 * as wide as its section, so both end at one edge. A section's frame is
+		 * already its own width, never the window's.
+		 */
+		isFilling?: boolean;
 		/**
 		 * How a record is drawn when the frame is too narrow for the table.
 		 * `list`, the default, is the card of labeled rows. `compact` is for a
@@ -346,6 +359,19 @@
 		rowDetail?: {
 			isOpen: (row: T) => boolean;
 			content: Snippet<[row: T, view: DataTableView]>;
+			/**
+			 * Makes a press anywhere on a row, or on its card, open and close
+			 * its detail (#3034), a pointer convenience on top of the row's own
+			 * control, which the caller draws in `rowActions` and which is the
+			 * keyboard's and a screen reader's way to the same thing. A press on
+			 * a control, at the end of a drag or in a selection is not one.
+			 */
+			onToggle?: (row: T) => void;
+			/**
+			 * Draws the detail on a tinted ground, for a detail that is the
+			 * row's own facts and acts and not a form that replaces it.
+			 */
+			isTinted?: boolean;
 		};
 	}
 
@@ -365,6 +391,7 @@
 		emptyAction,
 		isEmptyMessageSpoken = true,
 		columnWidths = 'content',
+		isFilling = false,
 		recordLayout = 'list',
 		recordColumns = 'auto',
 		caption,
@@ -575,6 +602,7 @@
 			aria-busy={isBusy}
 			class:even={columnWidths === 'even'}
 			class:one-line={columnWidths === 'one-line'}
+			class:filling={isFilling}
 			class:has-wrapping-column={columns.some((column) => column.wraps)}
 			{@attach rowDetail ? trackShownView : undefined}
 		>
@@ -614,7 +642,7 @@
 						<!-- `actions` names the column of this table's own controls for
 						     the floor check's table-fit measurement (#1981, `floor.ts`);
 						     no rule here selects it. -->
-						<th scope="col" class="actions">{rowActions.label}</th>
+						<th scope="col" class="actions" class:at-end={rowActions.isAtEnd}>{rowActions.label}</th>
 					{/if}
 				</tr>
 			</thead>
@@ -631,8 +659,9 @@
 						tabindex={rowId ? -1 : undefined}
 						data-row-index={index}
 						class:opens-group={opensGroup}
-						class:row-target={rowHref}
+						class:row-target={rowHref || rowDetail?.onToggle}
 						{@attach rowHref ? rowTarget : undefined}
+						{@attach rowDetail?.onToggle ? rowPress(() => rowDetail.onToggle!(row)) : undefined}
 					>
 						{#each columns as column, columnIndex (column.label)}
 							<!-- `content` has no counterpart on the record view's
@@ -654,13 +683,13 @@
 							</svelte:element>
 						{/each}
 						{#if rowActions}
-							<td class="actions">
+							<td class="actions" class:at-end={rowActions.isAtEnd}>
 								{@render rowActions.content(row, 'table')}
 							</td>
 						{/if}
 					</tr>
 					{#if rowDetail?.isOpen(row) && shownView === 'table'}
-						<tr class="row-detail">
+						<tr class="row-detail" class:tinted={rowDetail.isTinted}>
 							<td colspan={columns.length + (rowActions ? 1 : 0)}>
 								{@render rowDetail.content(row, 'table')}
 							</td>
@@ -702,11 +731,12 @@
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<div
 					class="record"
-					class:row-target={rowHref}
+					class:row-target={rowHref || rowDetail?.onToggle}
 					id={rowId?.(row, 'record')}
 					tabindex={rowId ? -1 : undefined}
 					data-row-index={index}
 					{@attach rowHref ? rowTarget : undefined}
+					{@attach rowDetail?.onToggle ? rowPress(() => rowDetail.onToggle!(row)) : undefined}
 				>
 					<div class="record-title">{@render cell(columns[0]!, 0, row, 'record')}</div>
 					{#if fields.length > 0 && recordLayout === 'compact'}
@@ -757,7 +787,7 @@
 					{/if}
 				</div>
 				{#if rowDetail?.isOpen(row) && shownView === 'record'}
-					<div class="record-detail">{@render rowDetail.content(row, 'record')}</div>
+					<div class="record-detail" class:tinted={rowDetail.isTinted}>{@render rowDetail.content(row, 'record')}</div>
 				{/if}
 			{/each}
 			{/each}
@@ -874,6 +904,10 @@
 
 		.table-view.one-line {
 			--data-table-cell-inset: var(--space-2);
+		}
+
+		.table-view.filling {
+			inline-size: 100%;
 		}
 
 		.table-view.one-line th.grows::after {
@@ -1125,6 +1159,16 @@
 			min-inline-size: 0;
 			/* Closer to its card than the cards are to each other. */
 			margin-block-start: calc(var(--space-related) - var(--space-group));
+		}
+
+		.row-detail.tinted > td,
+		.record-detail.tinted {
+			padding: var(--space-4);
+			background-color: var(--color-surface-container);
+		}
+
+		.actions.at-end {
+			text-align: end;
 		}
 
 		.group-title:not(:first-child) {

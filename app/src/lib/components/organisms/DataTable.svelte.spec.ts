@@ -1961,3 +1961,111 @@ describe('a row detail (#2755)', () => {
 		await expect.poll(() => page.getByText('Detail for Ada Lovelace, table').query()).toBeNull();
 	});
 });
+
+// #3034: a press anywhere on a row opens its detail, on top of the row's own
+// button, which is the keyboard's way to the same thing.
+async function setupToggle(onToggle: (row: Row) => void) {
+	await page.viewport(...WIDE);
+	await render(DataTable<Row>, {
+		columns,
+		rows,
+		emptyMessage: 'No records yet.',
+		rowActions: {
+			label: 'Details',
+			isAtEnd: true,
+			content: createRawSnippet<[Row]>((row) => ({ render: () => `<button type="button">Details ${row().name}</button>` }))
+		},
+		rowDetail: { isOpen: () => false, content: detailSnippet(), onToggle, isTinted: true }
+	});
+}
+
+describe('a row that opens on a press (#3034)', () => {
+	it('calls onToggle with the row that was pressed', async () => {
+		const onToggle = vi.fn();
+		await setupToggle(onToggle);
+
+		await page.getByText('Inactive').first().click();
+
+		expect(onToggle).toHaveBeenCalledOnce();
+		expect(onToggle).toHaveBeenCalledWith(rows[1]);
+	});
+
+	it('does not toggle on a press of the row’s own button, which is the keyboard’s way in', async () => {
+		const onToggle = vi.fn();
+		await setupToggle(onToggle);
+
+		await page.getByRole('button', { name: 'Details Ada Lovelace' }).click();
+
+		expect(onToggle).not.toHaveBeenCalled();
+	});
+
+	it('does not toggle on a press that ends a drag across the row', async () => {
+		const onToggle = vi.fn();
+		await setupToggle(onToggle);
+		const cell = page.getByText('Inactive').first().element();
+		const box = cell.getBoundingClientRect();
+
+		cell.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: box.left, clientY: box.top }));
+		cell.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: box.left + 40, clientY: box.top, detail: 1 }));
+
+		expect(onToggle).not.toHaveBeenCalled();
+	});
+
+	it('does not toggle on a modified or repeated click', async () => {
+		const onToggle = vi.fn();
+		await setupToggle(onToggle);
+		const cell = page.getByText('Inactive').first().element();
+
+		cell.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true, detail: 1 }));
+		cell.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
+		cell.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 1, detail: 1 }));
+
+		expect(onToggle).not.toHaveBeenCalled();
+	});
+
+	it('does not toggle while text in the row is selected', async () => {
+		const onToggle = vi.fn();
+		await setupToggle(onToggle);
+		const cell = page.getByText('Inactive').first().element();
+		getSelection()!.selectAllChildren(cell);
+
+		cell.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		cell.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+
+		expect(onToggle).not.toHaveBeenCalled();
+	});
+
+	it('toggles from a card too, when the table is hidden', async () => {
+		const onToggle = vi.fn();
+		await setupToggle(onToggle);
+		await page.viewport(...NARROW);
+
+		await page.getByText('Active', { exact: true }).last().click();
+
+		expect(onToggle).toHaveBeenCalledWith(rows[0]);
+	});
+
+	it('draws an open detail on a tinted ground when asked, and an actions column at the row’s end', async () => {
+		await page.viewport(...WIDE);
+		const { container } = await render(DataTable<Row>, {
+			columns,
+			rows,
+			emptyMessage: 'No records yet.',
+			rowActions: { label: 'Details', isAtEnd: true, content: removeActionSnippet(vi.fn()) },
+			rowDetail: { isOpen: (row: Row) => row.name === 'Ada Lovelace', content: detailSnippet(), isTinted: true }
+		});
+
+		expect(container.querySelector('tr.row-detail.tinted')).not.toBeNull();
+		expect(container.querySelector('th.actions.at-end')).not.toBeNull();
+		expect(container.querySelector('td.actions.at-end')).not.toBeNull();
+	});
+
+	it('takes the frame’s whole width when asked to fill it', async () => {
+		await page.viewport(...WIDE);
+		const { container } = await render(DataTable<Row>, { columns, rows, emptyMessage: 'No records yet.', isFilling: true });
+		const table = container.querySelector('table.table-view') as HTMLElement;
+		const frame = container.querySelector('.frame') as HTMLElement;
+
+		expect(Math.round(table.getBoundingClientRect().width)).toBe(Math.round(frame.getBoundingClientRect().width));
+	});
+});

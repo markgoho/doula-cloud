@@ -44,6 +44,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import PaymentMethodFields from '#lib/components/molecules/PaymentMethodFields.svelte';
 	import { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
@@ -195,30 +196,9 @@
 	{/if}
 	{#if step === 'form'}
 		<StackedForm onSubmit={review}>
-			<LabeledField
-				id={amountFieldId}
-				label="Amount to refund (USD)"
-				hint="Up to {formatAmount(remainingCents)} is left to refund on this payment."
-				error={amountError || undefined}
-				width={10}
-			>
-				<!-- Money to the cent, the same width and "$" as the Practice rates (#1216). -->
-				{#snippet children({ id, describedBy, invalid, width })}
-					<TextInput
-						{id}
-						{describedBy}
-						{invalid}
-						{width}
-						prefix="$"
-						type="number"
-						step={0.01}
-						inputmode="decimal"
-						value={amountDollars}
-						onInput={(value) => (amountDollars = value)}
-					/>
-				{/snippet}
-			</LabeledField>
-			{#if !isCardPayment}
+			{#if isCardPayment}
+				{@render amountField()}
+			{:else}
 				<PaymentMethodFields
 					legend="How was the money refunded?"
 					methodName={methodName}
@@ -229,10 +209,13 @@
 					{note}
 					onNoteInput={(value) => (note = value)}
 					noteError={noteError || undefined}
+					lead={amountField}
 				/>
 			{/if}
-			<Button label="Continue" type="submit" />
-			<Button label="Cancel" variant="secondary" onClick={onCancel} />
+			<FormActions>
+				<Button label="Continue" type="submit" />
+				<Button label="Cancel" variant="secondary" onClick={onCancel} />
+			</FormActions>
 		</StackedForm>
 	{:else}
 		<SummaryList
@@ -250,7 +233,35 @@
 		{#if isCardPayment}
 			<WarningText message={stripeRefundFeeWarning} />
 		{/if}
-		<Button label="Confirm and refund" onClick={confirm} loading={isSubmitting} />
-		<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
+		<FormActions>
+			<Button label="Confirm and refund" onClick={confirm} loading={isSubmitting} />
+			<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
+		</FormActions>
 	{/if}
 </section>
+
+{#snippet amountField()}
+	<LabeledField
+		id={amountFieldId}
+		label="Amount to refund (USD)"
+		hint="Up to {formatAmount(remainingCents)} is left to refund on this payment."
+		error={amountError || undefined}
+		width={10}
+	>
+		<!-- Money to the cent, the same width and "$" as the Practice rates (#1216). -->
+		{#snippet children({ id, describedBy, invalid, width })}
+			<TextInput
+				{id}
+				{describedBy}
+				{invalid}
+				{width}
+				prefix="$"
+				type="number"
+				step={0.01}
+				inputmode="decimal"
+				value={amountDollars}
+				onInput={(value) => (amountDollars = value)}
+			/>
+		{/snippet}
+	</LabeledField>
+{/snippet}
