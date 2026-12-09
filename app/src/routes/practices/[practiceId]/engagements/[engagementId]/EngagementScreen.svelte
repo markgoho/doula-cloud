@@ -4006,7 +4006,7 @@ if (contractBilling) {
 	     rather than mounting with '' and throwing on its own first date
 	     computation. A still-loading or failed read leaves this gap
 	     blank; the Notice above already says why. -->
-	{#if proto.invoices !== 'built' && canReadContractMoney && owed && contractBilling}
+	{#if proto.invoices !== 'built' && proto.invoices !== 'icons' && canReadContractMoney && owed && contractBilling}
 		<dl class="money">
 			<div>
 				<dt>Owed</dt>
@@ -4027,7 +4027,7 @@ if (contractBilling) {
 				<dd>{formatAmount(contractBilling.unbilledCents)}</dd>
 			</div>
 		</dl>
-	{:else if invoiceStateLine}
+	{:else if invoiceStateLine && proto.invoices !== 'icons'}
 		<p class="state-line" class:overdue={invoiceStateLine.isOverdue}>
 			{#if invoiceStateLine.isOverdue}<Icon name="warning-circle" size={16} />{/if}
 			{invoiceStateLine.text}
@@ -4038,6 +4038,7 @@ if (contractBilling) {
 		<InvoiceSection
 			{invoices}
 			{contractStatus}
+			protoOwed={owed}
 			{billingMode}
 			clientsCanPay={canClientsPay}
 			hasClientEmail={hasClientEmailOnFile}

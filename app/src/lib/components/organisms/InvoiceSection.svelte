@@ -106,6 +106,7 @@
 		hasUnbilled = true,
 		isAskingBillingMode = $bindable(false),
 		isChangingDefaults = $bindable(false),
+		protoOwed,
 		practiceTimezone,
 		paymentTermsDays,
 		engagementKind,
@@ -175,6 +176,7 @@
 		/** Whether Change has opened the amount and due questions under the
 		 * line that states them (#2832). Bindable, so a demo can draw it open. */
 		isChangingDefaults?: boolean;
+		protoOwed?: { owedCents: number; overdueCents: number; nextDueOn?: string; oldestOverdueOn?: string };
 		paymentsSettingsHref: string;
 		/** The Invoice a link named (#2240): its row takes focus, once,
 		 * when it arrives, so the Invoices list lands on it. */
@@ -917,6 +919,29 @@
 		(#2017: no list item holds a control). At a narrow width DataTable
 		draws each Invoice as a card with its actions at the foot.
 	-->
+	{#if proto.invoices === 'icons' && billing && protoOwed}
+		<dl class="money">
+			<div>
+				<dt>Owed</dt>
+				<dd class="figure">{formatAmount(protoOwed.owedCents)}</dd>
+				{#if protoOwed.overdueCents > 0}
+					<dd class="overdue">{formatAmount(protoOwed.overdueCents)} overdue{protoOwed.oldestOverdueOn ? ` since ${formatCalendarDayThisYear(protoOwed.oldestOverdueOn, practiceTimezone)}` : ''}</dd>
+				{:else if protoOwed.owedCents > 0 && protoOwed.nextDueOn}
+					<dd>Due {formatCalendarDayThisYear(protoOwed.nextDueOn, practiceTimezone)}</dd>
+				{/if}
+			</div>
+			<div>
+				<dt>Billed</dt>
+				<dd class="figure">{formatAmount(billing.billedCents)}</dd>
+				<dd>of the {formatAmount(billing.priceCents)} fee</dd>
+			</div>
+			<div>
+				<dt>Not billed yet</dt>
+				<dd class="figure">{formatAmount(billing.unbilledCents)}</dd>
+				<dd class="make">{@render createBlock()}</dd>
+			</div>
+		</dl>
+	{/if}
 	{#if billing && proto.invoices === 'built'}
 		<Text
 			text={isNothingLeftToBill
@@ -1071,6 +1096,7 @@
 	/>
 {/snippet}
 
+{#snippet createBlock()}
 {#if createRefusal}
 	<Notice variant="info" message={createRefusal} />
 {:else if !isBillable}
@@ -1115,7 +1141,7 @@
 		{/if}
 		<cluster-l class="create" space="var(--space-4)" align="center">
 			<Button label="Create Invoice" type="submit" loading={isCreating} />
-			<span>for {defaultsRows[0]!.value.replace('Due ', 'the rest, due ')}</span>
+			<span>{defaultsRows[0]!.value.replace(/^.*, due /, 'due ').replace(/^Due /, 'due ')}</span>
 			<Button label="Change" variant="link" expanded={isChangingDefaults} onClick={toggleDefaults} />
 		</cluster-l>
 		{#if isChangingDefaults}
@@ -1133,6 +1159,8 @@
 		<Button label="Create Invoice" type="submit" loading={isCreating} />
 	</StackedForm>
 {/if}
+{/snippet}
+{#if proto.invoices !== 'icons'}{@render createBlock()}{/if}
 
 <style>
 	@layer components {
@@ -1141,6 +1169,46 @@
 		.invoice-actions {
 			flex-wrap: nowrap;
 			white-space: nowrap;
+		}
+
+		.money {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+			margin: 0;
+			border-block: var(--border-thin) solid var(--color-outline-variant);
+		}
+
+		.money div {
+			display: grid;
+			gap: var(--space-1);
+			align-content: start;
+			padding-block: var(--space-3);
+			padding-inline-end: var(--space-4);
+		}
+
+		.money dd {
+			margin: 0;
+			color: var(--color-on-surface-variant);
+		}
+
+		.money dt {
+			color: var(--color-on-surface-variant);
+		}
+
+		.money .figure {
+			font-size: var(--text-subheading-size);
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+			color: var(--color-on-surface);
+		}
+
+		.money .overdue {
+			color: var(--color-error);
+		}
+
+		.money .make {
+			margin-block-start: var(--space-2);
+			color: var(--color-on-surface);
 		}
 
 		.invoice-actions.end {
