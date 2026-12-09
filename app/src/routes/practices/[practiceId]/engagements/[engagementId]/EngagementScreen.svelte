@@ -2845,7 +2845,7 @@ if (contractBilling) {
 		whose row has no Change.
 	-->
 	<stack-l space="var(--space-3)">
-		<Button label="Take a Doula off" variant="link" expanded={isTakeOffShown} onClick={toggleTakeOff} />
+		{#if !(proto.details === 'tiles' || proto.details === 'profile')}<Button label="Take a Doula off" variant="link" expanded={isTakeOffShown} onClick={toggleTakeOff} />{/if}
 		{#if isTakeOffShown}
 			<StackedForm onSubmit={handleTakeOffSubmit}>
 				{#if takeOffSubmission.errors.length > 0}
@@ -2931,13 +2931,13 @@ if (contractBilling) {
 	<stack-l class="details-body {proto.details === 'tiles' || proto.details === 'profile' ? 'frame' : ''}" space="var(--space-4)">
 		{#if proto.details === 'tiles' || proto.details === 'profile'}
 			{@const can = (change: string) => detailActs.some((act) => act.change === change)}
-			{#snippet tile(icon: 'clock-counter-clockwise' | 'calendar-blank' | 'users' | 'baby', label: string, value: string, change: SummaryChange | undefined, note?: string)}
+			{#snippet tile(icon: 'clock-counter-clockwise' | 'calendar-blank' | 'users' | 'baby', label: string, value: string, change: SummaryChange | undefined, note?: string, actLabel = 'Change', lines: string[] = [])}
 				<div class="tile">
 					<div class="tile-top">
 						<p class="tile-label"><Icon name={icon} size={20} />{label}</p>
-						{#if change}<Button label="Change" variant="link" expanded={openChange === change} onClick={() => toggleChange(change)} />{/if}
+						{#if change}<Button label={actLabel} variant="link" expanded={openChange === change} onClick={() => { toggleChange(change); if (change === 'carePhase' && displayStatusMoves[0] === 'completed') handleStatusMoveClick('completed'); }} />{/if}
 					</div>
-					<p class="tile-value">{value}</p>
+					{#if lines.length > 0}<ul class="tile-lines">{#each lines as line (line)}<li class="tile-value">{line}</li>{/each}</ul>{:else}<p class="tile-value">{value}</p>{/if}
 					{#if note}<p class="tile-note">{note}</p>{/if}
 				</div>
 			{/snippet}
@@ -2966,9 +2966,9 @@ if (contractBilling) {
 			<div class="details-new frame" class:profile={proto.details === 'profile'}>
 				{#if proto.details === 'profile'}{@render clientCard()}{/if}
 				<div class="tiles">
-					{@render tile('clock-counter-clockwise', 'Care phase', engagementStatusText(displayStatus), can('carePhase') ? 'carePhase' : undefined)}
+					{@render tile('clock-counter-clockwise', 'Care phase', engagementStatusText(displayStatus), can('carePhase') ? 'carePhase' : undefined, undefined, displayStatusMoves[0] ? statusMoveLabel(displayStatusMoves[0]) : 'Change')}
 					{@render tile('calendar-blank', 'Due date', displayDueDate ? formatCalendarDayThisYear(displayDueDate, timeZone) : 'Not given', can('due') ? 'due' : undefined)}
-					{@render tile('users', 'Doulas', attachedDoulas.map((doula) => doula.name).join(', ') || 'None yet', can('doula') ? 'doula' : undefined)}
+					{@render tile('users', 'Doulas', 'None yet', can('doula') ? 'doula' : undefined, undefined, attachedDoulas.length > 0 ? 'Manage' : 'Put a Doula on', attachedDoulas.map((doula) => doula.name))}
 					{@render tile('baby', 'Care', kindLabel(displayKind), canChangeKind ? 'care' : undefined, `Started ${formatCalendarDayThisYear(detail.createdAt.slice(0, 10), timeZone)}`)}
 				</div>
 				{#if proto.details === 'tiles'}{@render clientCard()}{/if}
@@ -3072,7 +3072,7 @@ if (contractBilling) {
 						this only renders it. Completing asks why first.
 					-->
 					<stack-l space="var(--space-3)">
-						<cluster-l space="var(--space-3)">
+						{#if !((proto.details === 'tiles' || proto.details === 'profile') && isCompleteFormShown)}<cluster-l space="var(--space-3)">
 							{#each displayStatusMoves as move (move)}
 								<Button
 									label={statusMoveLabel(move)}
@@ -3082,7 +3082,7 @@ if (contractBilling) {
 									onClick={() => handleStatusMoveClick(move)}
 								/>
 							{/each}
-						</cluster-l>
+						</cluster-l>{/if}
 						{#if directMove.error}
 							<Notice variant="error" message={directMove.error} />
 						{/if}
@@ -3138,7 +3138,7 @@ if (contractBilling) {
 					</stack-l>
 			<div><Button label="Cancel" variant="secondary" size="sm" onClick={() => cancelChange('carePhase')} /></div>
 		{:else if openAct === 'doula'}
-			<Heading level={3} text={detailActs.find((act) => act.change === 'doula')?.label ?? 'Doulas'} focusOnAppearing />
+			<Heading level={3} text={(proto.details === 'tiles' || proto.details === 'profile') ? 'Put a Doula on' : (detailActs.find((act) => act.change === 'doula')?.label ?? 'Doulas')} focusOnAppearing />
 			{#if isAttachQuestion}
 					<!--
 						#2230: which Doula, and the save. No Cancel: the row's
@@ -3226,8 +3226,17 @@ if (contractBilling) {
 		{/if}
 		{/snippet}
 		{#if proto.details === 'tiles' || proto.details === 'profile'}
-			<Dialog bind:open={() => openChange !== undefined, (isShown) => { if (!isShown && openChange) cancelChange(openChange); }} label={openChange === 'care' ? 'Change the care' : (detailActs.find((act) => act.change === openChange)?.label ?? 'Change')}>
-				<div class="change-dialog">{#if openChange === 'care'}{@render detailsRowForm(summaryRows[0]!)}{:else}{@render detailForms()}{/if}</div>
+			<Dialog bind:open={() => openChange !== undefined, (isShown) => { if (!isShown && openChange) cancelChange(openChange); }} label={openChange === 'care' ? 'Change the care' : openChange === 'doula' ? 'Doulas' : (detailActs.find((act) => act.change === openChange)?.label ?? 'Change')}>
+				<div class="change-dialog">{#if openChange === 'care'}{@render detailsRowForm(summaryRows[0]!)}{:else}
+					{#if openChange === 'doula' && attachedDoulas.length > 0}
+						<Heading level={3} text="Doulas on this work" />
+						<ul class="on-work">
+							{#each attachedDoulas as doula (doula.staffId)}
+								<li><strong>{doula.name}</strong>{#if canTakeOff}<Button label="Take off" variant="secondary" size="sm" onClick={() => { takeOffChoice = doula.staffId; if (!isTakeOffShown) toggleTakeOff(); }} />{/if}</li>
+							{/each}
+						</ul>
+					{/if}
+					{@render detailForms()}{/if}</div>
 			</Dialog>
 		{:else}
 			{@render detailForms()}
@@ -4829,6 +4838,24 @@ if (contractBilling) {
 	.quote,
 	.quote blockquote {
 		margin: 0;
+	}
+
+	.tile-lines,
+	.on-work {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.on-work li {
+		display: flex;
+		gap: var(--space-4);
+		align-items: center;
+		justify-content: space-between;
+		padding-block: var(--space-2);
+		border-block-end: var(--border-thin) solid var(--color-outline-variant);
 	}
 
 	.change-dialog {
