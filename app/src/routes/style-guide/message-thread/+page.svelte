@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import MessageThread, { type Message } from '#lib/components/organisms/MessageThread.svelte';
 
 	/*
@@ -50,6 +51,20 @@
 	function onLoadOlder() {}
 
 	function onDownloadAttachment() {}
+
+	const noMessages: ComponentProps<typeof MessageThread> = {
+		timeZone: 'America/New_York',
+		ownSide: 'staff',
+		landsOnNewest: false,
+		messages: [],
+		error: '',
+		hasMore: false,
+		isLoadingOlder: false,
+		onLoadOlder,
+		onSend: didSend,
+		onDownloadAttachment,
+		attachmentPreviewURLs: {}
+	};
 
 	const previewImage =
 		'data:image/svg+xml,' +
@@ -148,20 +163,7 @@
 
 	<section>
 		<h2>Empty, with the reply row under it</h2>
-		<MessageThread timeZone="America/New_York"
-			ownSide="staff"
-			landsOnNewest={false}
-			messages={[]}
-			error=""
-			hasMore={false}
-			isLoadingOlder={false}
-			{onLoadOlder}
-			onSend={didSend}
-			{onDownloadAttachment}
-			attachmentPreviewURLs={{}}
-			emptyMessage="No Messages yet."
-			replyLabel="Message Camille"
-		/>
+		<MessageThread {...noMessages} emptyMessage="No Messages yet." replyLabel="Message Camille" />
 	</section>
 
 	<!--
@@ -170,17 +172,8 @@
 	-->
 	<section>
 		<h2>No message can be sent yet</h2>
-		<MessageThread timeZone="America/New_York"
-			ownSide="staff"
-			landsOnNewest={false}
-			messages={[]}
-			error=""
-			hasMore={false}
-			isLoadingOlder={false}
-			{onLoadOlder}
-			onSend={didSend}
-			{onDownloadAttachment}
-			attachmentPreviewURLs={{}}
+		<MessageThread
+			{...noMessages}
 			cannotSendReason="Anne-Marie Ochieng-Whitfield reads messages in the portal, so send the portal invite first. The thread opens once Anne-Marie Ochieng-Whitfield has accepted it."
 		/>
 	</section>
