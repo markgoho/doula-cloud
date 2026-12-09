@@ -450,6 +450,8 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 		paidOn: dayAfter(today, -2)
 	});
 	backdateInvoice(paid, 1);
+	// Signed the day before the Invoice was raised: an Invoice is never older than its Contract.
+	backdateContracts([{ engagementId: tessa.engagementId, days: 33, signedAfter: 1 }]);
 	await scheduleVisit(request, roster, tessa, priya.staffId, instantAfter(today, 7, 15));
 	await send(request, 'POST', messagesPath(tessa), priya.headers, {
 		body: 'Your check came in, thank you. See you next week.'
@@ -457,6 +459,7 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 
 	await contractFor(request, roster, today, imani, await portalSessionFor(request, roster, imani));
 	backdateInvoice(await raiseInvoice(request, roster, imani), 12);
+	backdateContracts([{ engagementId: imani.engagementId, days: 44, signedAfter: 1 }]);
 	await scheduleVisit(request, roster, imani, priya.staffId, instantAfter(today, 2, 23));
 
 	await invitePortal(request, roster, grace);

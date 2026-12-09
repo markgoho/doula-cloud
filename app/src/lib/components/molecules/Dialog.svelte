@@ -12,10 +12,17 @@
 	interface Properties {
 		open?: boolean;
 		label: string;
+		/**
+		 * A form with fields on one line (#3034): the dialog is as wide as
+		 * those lines need, up to a width of its own, and never the page's.
+		 * Without it a dialog holds a sentence and a choice and stops at a
+		 * reading width.
+		 */
+		isWide?: boolean;
 		children: Snippet;
 	}
 
-	let { open = $bindable(false), label, children }: Properties = $props();
+	let { open = $bindable(false), label, isWide = false, children }: Properties = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 
@@ -32,7 +39,7 @@
 	}
 </script>
 
-<dialog bind:this={dialog} aria-label={label} onclose={handleClose}>
+<dialog bind:this={dialog} aria-label={label} class:wide={isWide} onclose={handleClose}>
 	{@render children()}
 </dialog>
 
@@ -47,6 +54,11 @@
 			border-radius: var(--radius);
 			background-color: var(--color-surface-bright);
 			color: var(--color-on-surface);
+		}
+
+		/* tokens:ignore -- the wide panel's cap, the same decision. */
+		dialog.wide {
+			max-inline-size: min(46rem, calc(100dvw - var(--space-8)));
 		}
 
 		dialog::backdrop {

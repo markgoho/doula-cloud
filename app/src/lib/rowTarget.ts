@@ -3,12 +3,10 @@ const CONTROLS =
 const MOVE_LIMIT = 5;
 
 /*
- * Makes a row or a record card a click target as a whole (#2888): a plain
- * primary click anywhere on it calls `click()` on its one `[data-row-link]`,
- * so the keyboard and a screen reader still meet one link. `DataTable` and
- * the Contracts void-request cards attach it.
+ * What a press on a row has to tell its click apart from a drag, a text
+ * selection and a press on a control inside it.
  */
-export function rowTarget(row: HTMLElement) {
+function trackPress(row: HTMLElement) {
 	let press: { x: number; y: number; wasSelecting: boolean } | undefined;
 
 	const isSelectingInRow = () => {
@@ -18,24 +16,40 @@ export function rowTarget(row: HTMLElement) {
 		);
 	};
 
-	const isOnControl = (event: Event) => {
-		const control = (event.target as Element).closest(CONTROLS);
-		return Boolean(control && row.contains(control));
+	return {
+		onpointerdown(event: PointerEvent) {
+			press = { x: event.clientX, y: event.clientY, wasSelecting: isSelectingInRow() };
+		},
+		isOnControl(event: Event) {
+			const control = (event.target as Element).closest(CONTROLS);
+			return Boolean(control && row.contains(control));
+		},
+		/*
+		 * Ends the press this click closes, and says whether it was a drag or a selection.
+		 */
+		wasDragged(event: MouseEvent) {
+			const started = press;
+			press = undefined;
+			return Boolean(
+				started && (started.wasSelecting || Math.hypot(event.clientX - started.x, event.clientY - started.y) > MOVE_LIMIT)
+			);
+		}
 	};
+}
 
+/*
+ * Makes a row or a record card a click target as a whole (#2888): a plain
+ * primary click anywhere on it calls `click()` on its one `[data-row-link]`,
+ * so the keyboard and a screen reader still meet one link. `DataTable` and
+ * the Contracts void-request cards attach it.
+ */
+export function rowTarget(row: HTMLElement) {
+	const { onpointerdown, isOnControl, wasDragged } = trackPress(row);
 	const link = () => row.querySelector<HTMLAnchorElement>('[data-row-link]')!;
 
-	const onpointerdown = (event: PointerEvent) => {
-		press = { x: event.clientX, y: event.clientY, wasSelecting: isSelectingInRow() };
-	};
-
 	const onclick = (event: MouseEvent) => {
-		const started = press;
-		press = undefined;
-		if (event.defaultPrevented || isOnControl(event) || event.button !== 0) return;
-		if (started && (started.wasSelecting || Math.hypot(event.clientX - started.x, event.clientY - started.y) > MOVE_LIMIT)) {
-			return;
-		}
+		const isDrag = wasDragged(event);
+		if (isDrag || event.defaultPrevented || event.button !== 0 || isOnControl(event)) return;
 		const target = link();
 		if (event.ctrlKey || event.metaKey || event.shiftKey) {
 			window.open(target.href, '_blank', 'noopener');
@@ -57,5 +71,31 @@ export function rowTarget(row: HTMLElement) {
 		row.removeEventListener('pointerdown', onpointerdown);
 		row.removeEventListener('click', onclick);
 		row.removeEventListener('auxclick', onauxclick);
+	};
+}
+
+/*
+ * Makes a row or a record card press to open (#3034): a plain primary click
+ * anywhere on it that is not on a control, not the end of a drag and not the
+ * end of a text selection calls `onPress`. A pointer convenience only; the
+ * row's own button does the same for the keyboard and a screen reader.
+ */
+export function rowPress(onPress: () => void) {
+	return (row: HTMLElement) => {
+		const { onpointerdown, isOnControl, wasDragged } = trackPress(row);
+
+		const onclick = (event: MouseEvent) => {
+			const isDrag = wasDragged(event);
+			if (isDrag || event.defaultPrevented || event.button !== 0 || isOnControl(event)) return;
+			if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.detail > 1) return;
+			onPress();
+		};
+
+		row.addEventListener('pointerdown', onpointerdown);
+		row.addEventListener('click', onclick);
+		return () => {
+			row.removeEventListener('pointerdown', onpointerdown);
+			row.removeEventListener('click', onclick);
+		};
 	};
 }

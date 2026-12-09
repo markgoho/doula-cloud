@@ -21,6 +21,7 @@ export const iconManifest = [
 	'file-text',
 	'credit-card',
 	'caret-down',
+	'caret-up',
 	'list',
 	'eye',
 	'eye-slash',

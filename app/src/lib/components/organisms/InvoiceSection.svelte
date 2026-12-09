@@ -12,8 +12,13 @@
 	 *
 	 * An Invoice bills part or all of the Contract (#2829): the form asks the
 	 * amount, with what the Contract has not yet billed already in it, and
-	 * once every dollar is billed the section says so and offers no Create
-	 * Invoice.
+	 * once every dollar is billed the third figure reads $0.00 and offers no
+	 * Create Invoice.
+	 *
+	 * A reader of Contract money sees three figures first, Owed, Billed and
+	 * Not billed yet, with Create Invoice in the third, then the table; each
+	 * row opens on a press or its caret, an overdue one arrives open, and
+	 * Record, Refund and Reverse payment open in one modal Dialog (#3034).
 	 *
 	 * Three preconditions gate the Create Invoice form (#270, following
 	 * #255's own three-separate-fields rule), each with its own fixer:
@@ -59,16 +64,19 @@
 		type InvoiceDueChoice,
 		paymentMethodLabels,
 		paymentOnItsWayLine,
+		PAYMENT_ON_ITS_WAY_STATUS,
 		unbillableContractMessage,
 		type BillingMode,
 		type ContractorInvoice,
 		type Invoice,
 		type InvoiceStanding,
+		type OwedSummary,
 		type PaymentMethod,
 		type RecordPaymentInput,
 		type RefundPaymentInput
 	} from '#lib/invoice.js';
-	import { formatCalendarDay } from '#lib/dates.js';
+	import { tick } from 'svelte';
+	import { formatCalendarDay, formatCalendarDayThisYear } from '#lib/dates.js';
 	import { centsToDollars, dollarsToCents } from '#lib/rates.js';
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
 	import RefundPaymentForm from '#lib/components/organisms/RefundPaymentForm.svelte';
@@ -77,13 +85,17 @@
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
+	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
@@ -101,6 +113,7 @@
 		canReadInvoiceMoney = true,
 		contractorInvoices = [],
 		billing,
+		owed,
 		hasUnbilled = true,
 		isAskingBillingMode = $bindable(false),
 		isChangingDefaults = $bindable(false),
@@ -162,6 +175,10 @@
 		 * left (#2829). Absent for a contractor Doula, who reads no money,
 		 * and while it loads; the amount question is asked only with it. */
 		billing?: ContractBilling;
+		/** What every open Invoice adds up to, the BFF's sum (#2755). With
+		 * `billing`, it is the three figures over the table (#3034); a
+		 * reader served neither has no figures and the caller says her count. */
+		owed?: OwedSummary;
 		/** Whether any of the Contract's price is left to bill, as a
 		 * contractor Doula is told it (#2829): a fact, never a figure. Read
 		 * only when canReadInvoiceMoney is false. */
@@ -499,148 +516,117 @@
 		}
 	}
 
-	// #271's recording flow: which Invoice (if any) is being settled. Only
-	// one Invoice's form is ever open at a time; the form itself is
-	// RecordPaymentForm, shared with a Doula's fee (#2271).
-	let payingInvoiceId = $state('');
-	let refocusedPayInvoiceId = $state('');
+	// The three acts with their own fields open in one dialog (#3034, the
+	// dialog rule in DESIGN.md): one at a time, each on the Invoice and
+	// Payment it is about. The forms are RecordPaymentForm, RefundPaymentForm
+	// and ReversePaymentForm; the first two are shared with a Doula's fee.
+	type Act = { kind: 'record' | 'refund' | 'reverse'; invoiceId: string; paymentId?: string };
+	const actLabels = { record: 'Record a payment', refund: 'Refund payment', reverse: 'Reverse this payment' } as const;
+	let act = $state<Act | undefined>();
+	const actingInvoice = $derived(invoices.find((invoice) => invoice.id === act?.invoiceId));
 
-	function startRecordingPayment(invoiceId: string) {
+	function startAct(kind: Act['kind'], invoice: Invoice) {
 		paymentRecorded = '';
-		refocusedPayInvoiceId = '';
-		payingInvoiceId = invoiceId;
-		cancelReversingPayment();
-		cancelRefundingPayment();
-	}
-
-	function abandonRecordingPayment() {
-		refocusedPayInvoiceId = payingInvoiceId;
-		cancelRecordingPayment();
-	}
-
-	function cancelRecordingPayment() {
-		payingInvoiceId = '';
+		act = { kind, invoiceId: invoice.id, paymentId: invoice.activePaymentId };
 	}
 
 	async function confirmPayment(input: RecordPaymentInput) {
-		// Set: the form is drawn only for an Invoice in the list.
-		const { amountCents } = payingInvoice()!;
-		await onRecordPayment(payingInvoiceId, input);
-		payingInvoiceId = '';
+		// Set: the dialog draws the form only for an Invoice in the list.
+		const { amountCents, id } = actingInvoice!;
+		await onRecordPayment(id, input);
+		act = undefined;
 		hasCreated = false;
+		// Once the dialog has closed and handed focus back to its opener, so
+		// the status is where focus ends.
+		await tick();
 		paymentRecorded = paymentRecordedMessage(amountCents, input.method, input.paidOn);
 	}
 
-	function payingInvoice(): Invoice | undefined {
-		return invoices.find((invoice) => invoice.id === payingInvoiceId);
-	}
-
-	// #945's reversal flow: which Invoice/Payment (if any) is being
-	// reversed. The form itself is ReversePaymentForm, shared with a
-	// Doula's fee (#2271). Only one Invoice's form of any kind is open.
-	let reversingInvoiceId = $state('');
-	let reversingPaymentId = $state('');
-
-	function startReversingPayment(invoiceId: string, paymentId: string) {
-		paymentRecorded = '';
-		reversingInvoiceId = invoiceId;
-		reversingPaymentId = paymentId;
-		cancelRecordingPayment();
-		cancelRefundingPayment();
-	}
-
-	function cancelReversingPayment() {
-		reversingInvoiceId = '';
-		reversingPaymentId = '';
-	}
-
 	async function confirmReversal(reason: string) {
-		await onReversePayment(reversingInvoiceId, reversingPaymentId, reason);
-		cancelReversingPayment();
-	}
-
-	function reversingInvoice(): Invoice | undefined {
-		return invoices.find((invoice) => invoice.id === reversingInvoiceId);
-	}
-
-	// #1009's Refund flow: which Invoice/Payment (if any) money is being
-	// returned against. The form itself is RefundPaymentForm, which owns
-	// its own steps and errors; only one Invoice's form of any kind is ever
-	// open at a time, so opening this one closes the other two.
-	let refundingInvoiceId = $state('');
-	let refundingPaymentId = $state('');
-
-	function startRefundingPayment(invoiceId: string, paymentId: string) {
-		paymentRecorded = '';
-		refundingInvoiceId = invoiceId;
-		refundingPaymentId = paymentId;
-		cancelRecordingPayment();
-		cancelReversingPayment();
-	}
-
-	function cancelRefundingPayment() {
-		refundingInvoiceId = '';
-		refundingPaymentId = '';
+		await onReversePayment(act!.invoiceId, act!.paymentId!, reason);
+		act = undefined;
 	}
 
 	async function confirmRefund(input: RefundPaymentInput) {
-		await onRefundPayment(refundingInvoiceId, refundingPaymentId, input);
-		cancelRefundingPayment();
+		await onRefundPayment(act!.invoiceId, act!.paymentId!, input);
+		act = undefined;
 	}
 
-	function refundingInvoice(): Invoice | undefined {
-		return invoices.find((invoice) => invoice.id === refundingInvoiceId);
+	// A row opens on a press of the row or of its caret (#3034), and an
+	// overdue Invoice arrives open: the act it most needs is the first thing
+	// under it. What a person closed stays closed; the arrival is only a
+	// default, drawn as an opened row is, with nothing said about it.
+	let openedIds = $state<string[]>([]);
+	let closedIds = $state<string[]>([]);
+
+	function isRowOpen(invoice: Invoice): boolean {
+		if (openedIds.includes(invoice.id)) return true;
+		return invoice.status === 'open' && invoice.daysOverdue > 0 && !closedIds.includes(invoice.id);
 	}
 
-	/**
-	Whether any money is still left to refund on a paid Invoice.
-	*/
-	/*
-	 * The Invoices as a table (#2059, #2146), in the drawing's order: the
-	 * Invoice's own number first, since it titles each Invoice's card at a
-	 * narrow width and is what a check "for invoice ___" is matched
-	 * against, then the day it was raised, the amount, the status as a
-	 * Badge, the day it was paid, and the money returned on it. A Paid
-	 * Invoice stays Paid after a Refund, as Stripe's own does (#1009), so
-	 * Refunded is where that money is said at all. A blank cell is left
-	 * out of a card.
-	 */
-	/*
-	 * #2755: four columns and the row's actions, so the table fits the
-	 * record's main column. When it was paid, how, and what was refunded are
-	 * a muted second line in the Status cell, not three mostly empty columns
-	 * of their own; the Note column is drawn only when a row has one.
-	 */
-	function invoiceStatusDetail(invoice: Invoice): string {
-		const parts: string[] = [];
-		if (invoice.paidOn) {
-			const by = invoice.activePaymentMethod ? ` by ${paymentMethodLabels[invoice.activePaymentMethod].toLowerCase()}` : '';
-			parts.push(`Paid ${formatCalendarDay(invoice.paidOn)}${by}`);
+	function toggleRow(invoice: Invoice) {
+		if (isRowOpen(invoice)) {
+			openedIds = openedIds.filter((id) => id !== invoice.id);
+			closedIds = [...closedIds, invoice.id];
+		} else {
+			closedIds = closedIds.filter((id) => id !== invoice.id);
+			openedIds = [...openedIds, invoice.id];
 		}
-		if (invoice.refundedCents > 0) parts.push(`${formatAmount(invoice.refundedCents)} refunded`);
-		return parts.join('. ');
 	}
 
+	function paidWith(invoice: Invoice): string {
+		if (invoice.activePaymentKind === 'stripe') return 'Card';
+		return invoice.activePaymentMethod ? paymentMethodLabels[invoice.activePaymentMethod] : '';
+	}
+
+	/*
+	 * The Invoices as a table (#2059, #2146, #3034): the Invoice's own number
+	 * first, since it titles each Invoice's card at a narrow width and is what
+	 * a check "for invoice ___" is matched against, then when it falls due,
+	 * the amount, the status as a Badge alone, the day it was paid and how.
+	 * Nothing else is a column: when it was sent, any refunded amount and the
+	 * recorder's note are in the opened row, so a cell never wraps. A Paid
+	 * Invoice stays Paid after a Refund, as Stripe's own does (#1009); the
+	 * refund is said in the opened row. A blank cell is left out of a card.
+	 */
 	const invoiceColumns = $derived([
 		{ label: 'Invoice', accessor: (invoice: Invoice) => invoice.reference },
-		{ label: 'Sent', accessor: (invoice: Invoice) => formatCalendarDay(invoice.raisedOn) },
+		{ label: 'Due', accessor: (invoice: Invoice) => formatCalendarDayThisYear(invoice.dueOn, practiceTimezone) },
 		{ label: 'Amount', accessor: (invoice: Invoice) => formatAmount(invoice.amountCents), numeric: true },
+		{ label: 'Status', accessor: (invoice: Invoice) => invoiceRowStatusLabel(invoice), content: invoiceStatus },
 		{
-			label: 'Status',
-			accessor: (invoice: Invoice) => [invoiceRowStatusLabel(invoice), invoiceStatusDetail(invoice)].filter(Boolean).join('. '),
-			content: invoiceStatusWithDetail
+			label: 'Paid',
+			accessor: (invoice: Invoice) => (invoice.paidOn ? formatCalendarDayThisYear(invoice.paidOn, practiceTimezone) : '')
 		},
-		// #2241: the recorder's note on a by-hand Payment.
-		...(invoices.some((invoice) => invoice.activePaymentNote)
-			? [
-					{
-						label: 'Note',
-						accessor: (invoice: Invoice) => invoice.activePaymentNote ?? '',
-						variant: 'muted' as const,
-						wraps: true
-					}
-				]
-			: [])
+		{ label: 'Method', accessor: (invoice: Invoice) => paidWith(invoice) }
+	]);
+
+	function detailRows(invoice: Invoice) {
+		return [
+			{ label: 'Sent', value: formatCalendarDayThisYear(invoice.raisedOn, practiceTimezone) },
+			...(invoice.refundedCents > 0 ? [{ label: 'Refunded', value: formatAmount(invoice.refundedCents) }] : []),
+			...(invoice.activePaymentNote ? [{ label: 'Note', value: invoice.activePaymentNote }] : [])
+		];
+	}
+
+	// The three figures over the table (#3034): what is owed, what the
+	// Contract has billed and what it has not. A reader served no Contract
+	// money has none, and the screen says her count in their place (ADR-0008).
+	const hasFigures = $derived(canReadInvoiceMoney && billing !== undefined && owed !== undefined);
+	// The Not billed yet cell holds Create Invoice, and is wider while that
+	// asks a question or says why it cannot be raised.
+	const isCreateRoomNeeded = $derived(
+		Boolean(createRefusal) ||
+			!isBillable ||
+			isAskingBillingMode ||
+			isChangingDefaults ||
+			createFormErrors.length > 0 ||
+			(billingMode === 'stripe' && (!clientsCanPay || !hasClientEmail))
+	);
+	const figures = $derived<RecordFact[]>([
+		{ label: 'Owed', rich: owedFigure },
+		{ label: 'Billed', rich: billedFigure },
+		{ label: 'Not billed yet', rich: unbilledFigure, isGrowing: true, isWide: isCreateRoomNeeded }
 	]);
 
 	/*
@@ -703,86 +689,75 @@
 	<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
 {/snippet}
 
-<!-- #2755: the Badge, and under it when it was paid, how and what came back. -->
-{#snippet invoiceStatusWithDetail(invoice: Invoice)}
-	{@const detail = invoiceStatusDetail(invoice)}
-	{@render invoiceStatus(invoice)}
-	{#if detail}<span class="status-detail">{detail}</span>{/if}
+<!--
+	The row's one control (#3034): a caret that says whether its row is open.
+	DataTable draws this into both of its trees, so the name span's id
+	carries the view (#666). It reads the same word on every row, so it is
+	described by the Invoice it opens.
+-->
+{#snippet invoiceToggle(invoice: Invoice, view: DataTableView)}
+	{@const nameId = `invoice-${view}-${invoice.id}`}
+	<span class="visually-hidden" id={nameId}>Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}</span>
+	<Button
+		label="Details"
+		icon={isRowOpen(invoice) ? 'caret-up' : 'caret-down'}
+		iconOnly
+		variant="bare"
+		size="lg"
+		describedBy={nameId}
+		expanded={isRowOpen(invoice)}
+		onClick={() => toggleRow(invoice)}
+	/>
 {/snippet}
 
 <!--
-	An Invoice's actions (#2059): the row's own, never a field inside a list
-	item. DataTable draws this into both of its trees, so the name span's id
-	carries the view (#666). The buttons read the same words on every row,
-	so each is described by the Invoice it acts on.
+	What an opened row holds (#3034): what the table left out, then every act
+	on the Invoice. What may still be done with a Payment is the BFF's answer
+	(refundableCents, reversible), asked of the same declarations its refund
+	and reverse routes ask, so no button is offered that would only earn a
+	refusal. Void and Write off have no fields and so no dialog.
 -->
-{#snippet invoiceActionButtons(invoice: Invoice, describedBy: string)}
-	{#if invoice.status === 'open' && isOwnerOrAdmin}
-		{#if !invoice.paymentProcessing}
-			<Button
-				label="Record payment"
-				variant="link"
-				{describedBy}
-				focusOnAppearing={refocusedPayInvoiceId === invoice.id}
-				onClick={() => startRecordingPayment(invoice.id)}
-			/>
-		{:else}
-			<span>{paymentOnItsWayLine}</span>
-		{/if}
-		{#if invoice.billingMode === 'by_hand'}
-			<Button
-				label="Void"
-				variant="link"
-				{describedBy}
-				loading={transitioningInvoiceId === invoice.id}
-				onClick={() => handleVoid(invoice.id)}
-			/>
-			<Button
-				label="Write off"
-				variant="link"
-				{describedBy}
-				loading={transitioningInvoiceId === invoice.id}
-				onClick={() => handleWriteOff(invoice.id)}
-			/>
-		{/if}
-	{/if}
-	<!-- What may still be done with the Payment is the BFF's answer
-	     (refundableCents, reversible), asked of the same declarations its
-	     refund and reverse routes ask, so no button is offered that would
-	     only earn a refusal. -->
-	{#if isOwnerOrAdmin && invoice.activePaymentId}
-		{@const activePaymentId = invoice.activePaymentId}
-		{#if invoice.refundableCents > 0}
-			<Button
-				label="Refund payment"
-				variant="link"
-				{describedBy}
-				onClick={() => startRefundingPayment(invoice.id, activePaymentId)}
-			/>
-		{/if}
-		{#if invoice.reversible}
-			<Button
-				label="Reverse payment"
-				variant="link"
-				{describedBy}
-				onClick={() => startReversingPayment(invoice.id, activePaymentId)}
-			/>
-		{/if}
-	{/if}
-{/snippet}
-
-{#snippet invoiceActions(invoice: Invoice, view: DataTableView)}
+{#snippet invoiceDetail(invoice: Invoice, view: DataTableView)}
 	{@const nameId = `invoice-${view}-${invoice.id}`}
-	<span class="visually-hidden" id={nameId}>Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}</span>
-	<!-- The record view already sets a card's actions in a cluster; the
-	     table's cell is the one that needs its own. -->
-	{#if view === 'table'}
-		<cluster-l class="invoice-actions" space="var(--space-related)">
-			{@render invoiceActionButtons(invoice, nameId)}
-		</cluster-l>
-	{:else}
-		{@render invoiceActionButtons(invoice, nameId)}
-	{/if}
+	{@const isOpenToSettle = invoice.status === 'open'}
+	{@const canRefund = invoice.activePaymentId !== undefined && invoice.refundableCents > 0}
+	{@const canReverse = invoice.activePaymentId !== undefined && invoice.reversible}
+	{@const hasActs = isOwnerOrAdmin && (isOpenToSettle || canRefund || canReverse)}
+	<stack-l space="var(--space-related)">
+		<SummaryList rows={detailRows(invoice)} />
+		{#if invoice.paymentProcessing && isOpenToSettle}
+			<Text text={isOwnerOrAdmin ? `${PAYMENT_ON_ITS_WAY_STATUS}. ${paymentOnItsWayLine}` : `${PAYMENT_ON_ITS_WAY_STATUS}.`} />
+		{/if}
+		{#if hasActs}
+			<cluster-l space="var(--space-related)">
+				{#if isOpenToSettle && !invoice.paymentProcessing}
+					<Button label="Record payment" describedBy={nameId} onClick={() => startAct('record', invoice)} />
+				{/if}
+				{#if isOpenToSettle && invoice.billingMode === 'by_hand'}
+					<Button
+						label="Void"
+						variant="secondary"
+						describedBy={nameId}
+						loading={transitioningInvoiceId === invoice.id}
+						onClick={() => handleVoid(invoice.id)}
+					/>
+					<Button
+						label="Write off"
+						variant="secondary"
+						describedBy={nameId}
+						loading={transitioningInvoiceId === invoice.id}
+						onClick={() => handleWriteOff(invoice.id)}
+					/>
+				{/if}
+				{#if canRefund}
+					<Button label="Refund payment" variant="secondary" describedBy={nameId} onClick={() => startAct('refund', invoice)} />
+				{/if}
+				{#if canReverse}
+					<Button label="Reverse payment" variant="secondary" describedBy={nameId} onClick={() => startAct('reverse', invoice)} />
+				{/if}
+			</cluster-l>
+		{/if}
+	</stack-l>
 {/snippet}
 
 {#if hasCreated}
@@ -808,23 +783,23 @@
 	<Notice variant="info" message={contractorInvoicesMessage} />
 {:else}
 	<!--
-		#2059: one row per Invoice, its status a Badge and its actions the
-		row's own, in place of a list item holding a sentence and buttons
-		(#2017: no list item holds a control). At a narrow width DataTable
-		draws each Invoice as a card with its actions at the foot.
+		#3034: the three figures, then one row per Invoice, its status a Badge
+		and the row's caret its one control. A press on the row, or on the
+		caret, opens it on a tinted ground with everything else about the
+		Invoice and every act on it. At a narrow width DataTable draws each
+		Invoice as a card with the caret at its foot.
 	-->
-	{#if billing}
-		<Text
-			text={isNothingLeftToBill
-				? `Of the ${formatAmount(billing.priceCents)} Contract price, all is billed, so there is nothing left to invoice.`
-				: `Of the ${formatAmount(billing.priceCents)} Contract price, ${formatAmount(billing.billedCents)} is billed and ${formatAmount(billing.unbilledCents)} is not billed yet.`}
-		/>
+	{#if hasFigures}
+		<RecordFacts facts={figures} />
 	{/if}
 	<DataTable
 		columns={invoiceColumns}
+		columnWidths="one-line"
+		isFilling
 		rows={invoices}
 		rowId={invoiceRowId}
-		rowActions={isOwnerOrAdmin ? { label: 'Actions', content: invoiceActions } : undefined}
+		rowActions={{ label: 'Details', content: invoiceToggle, isAtEnd: true }}
+		rowDetail={{ isOpen: isRowOpen, content: invoiceDetail, onToggle: toggleRow, isTinted: true }}
 		emptyMessage="No Invoices yet."
 	/>
 {/if}
@@ -833,49 +808,44 @@
 	<p role="alert">{transitionError}</p>
 {/if}
 
-{#if payingInvoiceId}
-	{@const invoice = payingInvoice()}
-	{#if invoice}
-		{#key payingInvoiceId}
-			<RecordPaymentForm
-				label="Record a payment"
-				heading="Record a payment of {formatAmount(invoice.amountCents)}"
-				amountCents={invoice.amountCents}
-				dateLabel="Date received"
-				dateMissingMessage="Enter the date the payment was received"
-				{practiceTimezone}
-				onConfirm={confirmPayment}
-				onCancel={abandonRecordingPayment}
-			/>
-		{/key}
-	{/if}
+{#if !hasFigures}
+	{@render createBlock()}
 {/if}
 
-{#if reversingInvoiceId}
-	{@const invoice = reversingInvoice()}
-	{#if invoice}
-		{#key reversingInvoiceId}
-			<ReversePaymentForm
-				label="Reverse this payment"
-				heading="Reverse a payment of {formatAmount(invoice.amountCents)}"
-				amountCents={invoice.amountCents}
-				reasonMissingMessage="Enter a reason for reversing this payment"
-				confirmLabel="Confirm and reverse"
-				onConfirm={confirmReversal}
-				onCancel={cancelReversingPayment}
-			/>
+<Dialog
+	bind:open={() => act !== undefined, () => (act = undefined)}
+	label={act ? actLabels[act.kind] : ''}
+	isWide
+>
+	{#if act && actingInvoice}
+		{#key `${act.kind}-${act.invoiceId}`}
+			{#if act.kind === 'record'}
+				<RecordPaymentForm
+					label="Record a payment"
+					heading="Record a payment of {formatAmount(actingInvoice.amountCents)}"
+					amountCents={actingInvoice.amountCents}
+					dateLabel="Date received"
+					dateMissingMessage="Enter the date the payment was received"
+					{practiceTimezone}
+					onConfirm={confirmPayment}
+					onCancel={() => (act = undefined)}
+				/>
+			{:else if act.kind === 'reverse'}
+				<ReversePaymentForm
+					label="Reverse this payment"
+					heading="Reverse a payment of {formatAmount(actingInvoice.amountCents)}"
+					amountCents={actingInvoice.amountCents}
+					reasonMissingMessage="Enter a reason for reversing this payment"
+					confirmLabel="Confirm and reverse"
+					onConfirm={confirmReversal}
+					onCancel={() => (act = undefined)}
+				/>
+			{:else}
+				<RefundPaymentForm invoice={actingInvoice} onConfirm={confirmRefund} onCancel={() => (act = undefined)} />
+			{/if}
 		{/key}
 	{/if}
-{/if}
-
-{#if refundingInvoiceId}
-	{@const invoice = refundingInvoice()}
-	{#if invoice}
-		{#key refundingInvoiceId}
-			<RefundPaymentForm {invoice} onConfirm={confirmRefund} onCancel={cancelRefundingPayment} />
-		{/key}
-	{/if}
-{/if}
+</Dialog>
 
 {#snippet dueDateField()}
 	<LabeledField id={dueDateFieldId} label="Due on" error={dueDateError || undefined}>
@@ -958,70 +928,116 @@
 	/>
 {/snippet}
 
-{#if createRefusal}
-	<Notice variant="info" message={createRefusal} />
-{:else if !isBillable}
-	<Notice variant="info" message={unbillableContractMessage(contractStatus)} />
-{:else if isNothingLeftToBill}
-	<!-- A reader who reads the figures has it in the sentence above the table (#2755); the Notice is for one who does not. -->
-	{#if !canReadInvoiceMoney}<Notice variant="info" message={nothingLeftToBillMessage} />{/if}
-{:else if billingMode === undefined && !isAskingBillingMode}
-	<!-- #2106: the first raise is where the billing mode is asked (#271), so
-	     the question waits for this press rather than standing on the page. -->
-	<div><Button label="Create Invoice" variant="secondary" onClick={openBillingModeQuestion} /></div>
-{:else if billingMode === undefined}
-	<StackedForm onSubmit={handleCreate}>
-		<Heading level={3} text="Create an Invoice" focusOnAppearing />
-		{#if createFormErrors.length > 0}
-			<ErrorSummary errors={createFormErrors} />
+<!--
+	Create Invoice and everything that stands in its place (#3034): the
+	Not billed yet cell holds it when the figures are drawn, and it follows
+	the table for a reader served no Contract money.
+-->
+{#snippet createBlock()}
+	{#if createRefusal}
+		<Notice variant="info" message={createRefusal} />
+	{:else if !isBillable}
+		<Notice variant="info" message={unbillableContractMessage(contractStatus)} />
+	{:else if isNothingLeftToBill}
+		<!-- A reader who reads the figures sees it as the figure alone (#3034); the Notice is for one who does not. -->
+		{#if !canReadInvoiceMoney}<Notice variant="info" message={nothingLeftToBillMessage} />{/if}
+	{:else if billingMode === undefined && !isAskingBillingMode}
+		<!-- #2106: the first raise is where the billing mode is asked (#271), so
+		     the question waits for this press rather than standing on the page. -->
+		<div><Button label="Create Invoice" variant="secondary" onClick={openBillingModeQuestion} /></div>
+	{:else if billingMode === undefined}
+		<StackedForm onSubmit={handleCreate}>
+			<Heading level={3} text="Create an Invoice" focusOnAppearing />
+			{#if createFormErrors.length > 0}
+				<ErrorSummary errors={createFormErrors} />
+			{/if}
+			<RadioGroup
+				legend="How does this Practice bill Clients?"
+				hint="You answer this one time. A Practice Owner can change it later in Settings."
+				name={billingModeName}
+				options={billingModeOptions}
+				value={chosenBillingMode}
+				onChange={(value) => (chosenBillingMode = value)}
+				error={billingModeError || undefined}
+			/>
+			{@render invoiceDefaults()}
+			<FormActions>
+				<Button label="Create Invoice" type="submit" loading={isCreating} />
+				<Button label="Cancel" variant="secondary" onClick={closeBillingModeQuestion} />
+			</FormActions>
+		</StackedForm>
+	{:else if billingMode === 'stripe' && !clientsCanPay}
+		<Notice variant="info" message={cardPaymentsWaitWords.message} />
+		{#if cardPaymentsWaitWords.linkLabel}
+			<Link href={paymentsSettingsHref} label={cardPaymentsWaitWords.linkLabel} />
 		{/if}
-		<RadioGroup
-			legend="How does this Practice bill Clients?"
-			hint="You answer this one time. A Practice Owner can change it later in Settings."
-			name={billingModeName}
-			options={billingModeOptions}
-			value={chosenBillingMode}
-			onChange={(value) => (chosenBillingMode = value)}
-			error={billingModeError || undefined}
-		/>
-		{@render invoiceDefaults()}
-		<Button label="Create Invoice" type="submit" loading={isCreating} />
-		<Button label="Cancel" variant="secondary" onClick={closeBillingModeQuestion} />
-	</StackedForm>
-{:else if billingMode === 'stripe' && !clientsCanPay}
-	<Notice variant="info" message={cardPaymentsWaitWords.message} />
-	{#if cardPaymentsWaitWords.linkLabel}
-		<Link href={paymentsSettingsHref} label={cardPaymentsWaitWords.linkLabel} />
+	{:else if billingMode === 'stripe' && !hasClientEmail}
+		<Notice variant="info" message={clientHasNoEmailMessage} />
+	{:else}
+		<!-- A StackedForm since #1775: a refusal puts an ErrorSummary above the button, so the form has a run to space, which #1108's bare `<form>` did not. -->
+		<StackedForm onSubmit={handleCreate}>
+			{#if createFormErrors.length > 0}
+				<ErrorSummary errors={createFormErrors} />
+			{/if}
+			<cluster-l space="var(--space-related)" align="center">
+				<Button label="Create Invoice" type="submit" loading={isCreating} />
+				<span>due {formatCalendarDayThisYear(termsDay, practiceTimezone)}</span>
+				<Button label="Change" variant="link" expanded={isChangingDefaults} onClick={toggleDefaults} />
+			</cluster-l>
+			{#if isChangingDefaults}
+				{@render amountQuestion()}
+				{@render dueQuestion()}
+			{/if}
+		</StackedForm>
 	{/if}
-{:else if billingMode === 'stripe' && !hasClientEmail}
-	<Notice variant="info" message={clientHasNoEmailMessage} />
-{:else}
-	<!-- A StackedForm since #1775: a refusal puts an ErrorSummary above the button, so the form has a run to space, which #1108's bare `<form>` did not. -->
-	<StackedForm onSubmit={handleCreate}>
-		{#if createFormErrors.length > 0}
-			<ErrorSummary errors={createFormErrors} />
-		{/if}
-		{@render invoiceDefaults()}
-		<Button label="Create Invoice" type="submit" loading={isCreating} />
-	</StackedForm>
-{/if}
+{/snippet}
+
+{#snippet owedFigure()}
+	<span class="figure">{formatAmount(owed!.owedCents)}</span>
+	{#if owed!.overdueCents > 0}
+		<span class="under overdue">
+			<Icon name="warning-circle" size={16} />
+			{formatAmount(owed!.overdueCents)} overdue{owed!.oldestOverdueOn ? ` since ${formatCalendarDayThisYear(owed!.oldestOverdueOn, practiceTimezone)}` : ''}
+		</span>
+	{:else if owed!.owedCents > 0 && owed!.nextDueOn}
+		<span class="under">Due {formatCalendarDayThisYear(owed!.nextDueOn, practiceTimezone)}</span>
+	{/if}
+{/snippet}
+
+{#snippet billedFigure()}
+	<span class="figure">{formatAmount(billing!.billedCents)}</span>
+	<span class="under">of the {formatAmount(billing!.priceCents)} fee</span>
+{/snippet}
+
+{#snippet unbilledFigure()}
+	<span class="figure">{formatAmount(billing!.unbilledCents)}</span>
+	<div class="make">{@render createBlock()}</div>
+{/snippet}
 
 <style>
 	@layer components {
-		/* #2755: "Record payment", "Void" and "Write off" stay on one line, so
-		   the Note column is what wraps. */
-		.invoice-actions {
-			flex-wrap: nowrap;
-			white-space: nowrap;
+		.figure {
+			display: block;
+			font-size: var(--text-subheading-size);
+			font-weight: var(--font-weight-semibold);
+			line-height: var(--text-subheading-leading);
 		}
 
-		/* #2755: a muted second line in the Status cell. */
-		.status-detail {
+		.under {
 			display: block;
-			margin-block-start: var(--space-1);
-			font-size: var(--text-meta-size);
-			line-height: var(--text-meta-leading);
-			color: var(--color-on-surface-muted);
+			color: var(--color-on-surface-variant);
+			font-weight: var(--font-weight-normal);
+		}
+
+		.under.overdue {
+			color: var(--color-error);
+		}
+
+		.make {
+			display: block;
+			margin-block-start: var(--space-2);
+			font-weight: var(--font-weight-normal);
 		}
 	}
 </style>
+
