@@ -264,6 +264,27 @@ function scenario(
 					}
 					return jsonResponse(signed);
 				}
+				if (path.includes('/activity')) {
+					return jsonResponse({
+						items: key === 'activity-none' ? [] : [
+							{ action: 'message_sent', detail: 'Message sent to Camille', actorKind: 'staff', actorName: 'Priya Raman', createdAt: at(0, 14) },
+							{ action: 'on_call_started', detail: 'On call started', actorKind: 'staff', actorName: 'DoulaCloud', createdAt: at(0, 9) },
+							{ action: 'message_received', detail: 'Message from Camille', actorKind: 'staff', actorName: 'Camille Boyd', createdAt: at(-1, 20) },
+							{ action: 'offer_sent', detail: 'Offer sent to nora.whitfield@example.com, $900.00', actorKind: 'staff', actorName: 'Renata Alvarez', createdAt: at(-2, 16) },
+							{ action: 'visit_logged', detail: 'Prenatal Visit recorded', actorKind: 'staff', actorName: 'Priya Raman', createdAt: at(-4, 11) },
+							{ action: 'payment_recorded', detail: 'Payment of $1,500.00 recorded on Invoice 2, check', actorKind: 'staff', actorName: 'Renata Alvarez', createdAt: at(-6, 15) },
+							{ action: 'birth_plan_read', detail: 'Birth Plan read', actorKind: 'staff', actorName: 'Priya Raman', createdAt: at(-12, 10) },
+							{ action: 'birth_plan_shared', detail: 'Birth Plan shared by Camille', actorKind: 'staff', actorName: 'Camille Boyd', createdAt: at(-12, 9) },
+							{ action: 'invoice_raised', detail: 'Invoice 2 sent, $1,500.00, due Dec 15', actorKind: 'staff', actorName: 'Renata Alvarez', createdAt: at(-20, 13) },
+							{ action: 'offer_accepted', detail: 'Bethany Kroll accepted the Offer, $900.00', actorKind: 'staff', actorName: 'Bethany Kroll', createdAt: at(-40, 22) },
+							{ action: 'offer_sent', detail: 'Offer sent to Bethany Kroll, $900.00', actorKind: 'staff', actorName: 'Renata Alvarez', createdAt: at(-41, 10) },
+							{ action: 'offer_declined', detail: 'Lena Vasquez declined the Offer', actorKind: 'staff', actorName: 'Lena Vasquez', createdAt: at(-42, 22) },
+							{ action: 'contract_signed', detail: 'Contract signed by Camille', actorKind: 'staff', actorName: 'Camille Boyd', createdAt: at(-60, 12) },
+							{ action: 'contract_sent', detail: 'Contract sent to Camille', actorKind: 'staff', actorName: 'Renata Alvarez', createdAt: at(-62, 15) }
+						],
+						hasMore: false
+					});
+				}
 				if (path.endsWith('/doula-fees')) {
 					return jsonResponse({
 						items: key === 'fees-none' ? [] : [
@@ -474,6 +495,7 @@ export const scenarios: Scenario[] = [
 	scenario('no-due', 'No due date yet', { ...camille, dueDate: undefined }),
 	scenario('no-doula', 'No Doula yet, no phone', { ...camille, doulas: [] }, { ...clientRecord, phone: '' }),
 	scenario('born', 'After the birth', { ...camille, birthOutcome: 'live_birth', pregnancyEndedOn: dayFromToday(-9), dueDate: dayFromToday(-6) }),
+	scenario('activity-none', 'Activity: nothing yet', camille),
 	scenario('fees-none', 'Doula fees: no agreed fee', camille),
 	scenario('loss', 'After a loss', { ...camille, birthOutcome: 'loss', pregnancyEndedOn: dayFromToday(-12) })
 ];

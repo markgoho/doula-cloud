@@ -14,6 +14,7 @@ export const proto = $state<{
 	offers: 'built' | 'rows' | 'list' | 'story' | 'groups' | 'strip' | 'cards' | 'wide' | 'band' | 'lead';
 	outcome: 'built' | 'dialog' | 'ask';
 	fees: 'built' | 'band';
+	activity: 'built' | 'days' | 'lines';
 	messages: 'built' | 'ledger' | 'bubbles' | 'chat' | 'chatquiet';
 	visits: 'built' | 'log' | 'rail';
 	edit: 'under' | 'place' | 'dialog';
@@ -35,6 +36,7 @@ export const proto = $state<{
 	offers: 'band',
 	outcome: 'ask',
 	fees: 'band',
+	activity: 'days',
 	messages: 'chatquiet',
 	visits: 'rail',
 	edit: 'place',

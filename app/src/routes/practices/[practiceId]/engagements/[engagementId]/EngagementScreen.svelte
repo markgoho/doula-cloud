@@ -4542,6 +4542,37 @@ if (contractBilling) {
 		<Skeleton label="Loading the Activity" />
 	{:else if activityError}
 		{@render loadFailure('the Activity', loadActivity)}
+	{:else if proto.activity !== 'built'}
+		{@const what = activityLedgerColumns(timeZone)[1]!.accessor}
+		{@const iconOf = (action: string) => (action.startsWith('visit') ? 'calendar-blank' : action.startsWith('message') ? 'chat-circle' : action.startsWith('offer') ? 'handshake' : action.startsWith('contract') ? 'signature' : action.startsWith('invoice') || action.startsWith('payment') ? 'receipt' : action.startsWith('birth_plan') ? 'clipboard-text' : action.startsWith('on_call') ? 'phone-call' : 'clock-counter-clockwise')}
+		{#if shownActivity.length === 0}
+			<Text text={activityKind === '' ? 'Nothing has happened yet.' : 'Nothing of this kind yet.'} />
+		{:else if proto.activity === 'days'}
+			<div class="log">
+				{#each shownActivity as row, index (index)}
+					{@const day = formatActivityDay(row.createdAt, timeZone)}
+					{#if index === 0 || formatActivityDay(shownActivity[index - 1]!.createdAt, timeZone) !== day}
+						<h3 class="log-day">{day.charAt(0).toUpperCase() + day.slice(1)}</h3>
+					{/if}
+					<p class="log-row">
+						<Icon name={iconOf(row.action)} size={20} />
+						<span class="log-what">{what(row)}</span>
+						<span class="log-who">{row.actorName}</span>
+						<time datetime={row.createdAt}>{new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(new Date(row.createdAt))}</time>
+					</p>
+				{/each}
+			</div>
+		{:else}
+			<div class="log lines">
+				{#each shownActivity as row, index (index)}
+					<p class="log-row">
+						<time datetime={row.createdAt}>{formatActivityDay(row.createdAt, timeZone)}</time>
+						<span class="log-what">{what(row)}</span>
+						<span class="log-who">{row.actorName}</span>
+					</p>
+				{/each}
+			</div>
+		{/if}
 	{:else}
 	<div class="frame activity-table">
 	<DataTable
@@ -4628,6 +4659,52 @@ if (contractBilling) {
 
 	.state-line.warning {
 		color: var(--color-warning);
+	}
+
+	.log {
+		display: grid;
+		max-inline-size: 52rem;
+	}
+
+	.log-day {
+		margin: 0;
+		padding-block: var(--space-5) var(--space-2);
+		font-size: var(--text-body-size);
+		font-weight: 600;
+	}
+
+	.log-day:first-child {
+		padding-block-start: 0;
+	}
+
+	.log-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-3);
+		align-items: center;
+		margin: 0;
+		padding-block: var(--space-2);
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	.log-what {
+		flex: 1 1 18rem;
+	}
+
+	.log-who,
+	.log-row time {
+		color: var(--color-on-surface-variant);
+	}
+
+	.log-row time {
+		flex: 0 0 5.5rem;
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+	}
+
+	.log.lines time {
+		flex-basis: 6.5rem;
+		text-align: start;
 	}
 
 	.filter-label {
