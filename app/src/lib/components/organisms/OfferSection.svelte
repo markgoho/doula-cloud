@@ -361,7 +361,71 @@
 				<Button label="Offer this work" variant={offers.length > 0 ? 'secondary' : 'primary'} onClick={openForm} focusOnAppearing={isOpenerRefocused} />
 			{/if}
 		</div>
-		{#if offers.length > 0 && proto.offers === 'cards'}
+		{#snippet when(offer: Offer)}
+			<ul class="facts">
+				<li><Icon name="calendar-blank" size={20} /><span>Offered <b>{formatCalendarDayThisYear(offer.offeredAt.slice(0, 10), timeZone)}</b></span></li>
+				{#if offer.decidedAt}
+					<li><Icon name="clock-counter-clockwise" size={20} /><span>Answered <b>{formatCalendarDayThisYear(offer.decidedAt.slice(0, 10), timeZone)}</b></span></li>
+				{:else}
+					<li><Icon name="clock-counter-clockwise" size={20} /><span>Expires <b>{formatCalendarDayThisYear(offer.expiresAt.slice(0, 10), timeZone)}</b></span></li>
+				{/if}
+			</ul>
+		{/snippet}
+		{#snippet terms(offer: Offer)}
+			{#if offer.terms}<details><summary><Icon name="file-text" size={20} /> Terms</summary><p>{offer.terms}</p></details>{/if}
+		{/snippet}
+		{#snippet withdraw(offer: Offer)}
+			{#if isOpen(offer)}<Button label="Withdraw" variant="secondary" size="sm" onClick={() => handleWithdraw(offer.offerId)} />{/if}
+		{/snippet}
+		{#if offers.length > 0 && proto.offers === 'wide'}
+			<ul class="cards one">
+				{#each offers as offer (offer.offerId)}
+					<li class="card wide" class:live={isOpen(offer)}>
+						<div class="who-col">
+							<strong class="big">{offer.targetName || offer.targetAddress}</strong>
+							{@render offerAnswer(offer)}
+						</div>
+						<div class="when-col">{@render when(offer)}{@render terms(offer)}</div>
+						<div class="fee-col">
+							<span class="quiet">Fee</span>
+							<span class="huge">{formatFee(offer.amountCents)}</span>
+							{@render withdraw(offer)}
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{:else if offers.length > 0 && proto.offers === 'band'}
+			<ul class="cards">
+				{#each offers as offer (offer.offerId)}
+					<li class="card banded {offerStateVariants[offer.state]}">
+						<p class="band">
+							<Icon name={offer.state === 'accepted' ? 'check' : offer.state === 'offered' ? 'clock-counter-clockwise' : 'x'} size={20} />
+							<strong>{offerStateLabels[offer.state]}</strong>
+							<span>{offer.decidedAt ? formatCalendarDayThisYear(offer.decidedAt.slice(0, 10), timeZone) : `until ${formatCalendarDayThisYear(offer.expiresAt.slice(0, 10), timeZone)}`}</span>
+						</p>
+						<div class="body">
+							<strong class="big">{offer.targetName || offer.targetAddress}</strong>
+							<p class="pair"><span class="huge">{formatFee(offer.amountCents)}</span><span class="quiet">offered {formatCalendarDayThisYear(offer.offeredAt.slice(0, 10), timeZone)}</span></p>
+							{@render terms(offer)}
+							{#if isOpen(offer)}<div class="foot">{@render withdraw(offer)}</div>{/if}
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{:else if offers.length > 0 && proto.offers === 'lead'}
+			<ul class="cards">
+				{#each offers as offer (offer.offerId)}
+					<li class="card" class:live={isOpen(offer)}>
+						<div class="lead-row">
+							<strong class="big">{offer.targetName || offer.targetAddress}</strong>
+							<span class="huge">{formatFee(offer.amountCents)}</span>
+						</div>
+						<div class="lead-row">{@render offerAnswer(offer)}{@render withdraw(offer)}</div>
+						<div class="rule">{@render when(offer)}{@render terms(offer)}</div>
+					</li>
+				{/each}
+			</ul>
+		{:else if offers.length > 0 && proto.offers === 'cards'}
 			<ul class="cards">
 				{#each offers as offer (offer.offerId)}
 					<li class="card" class:live={isOpen(offer)}>
@@ -823,6 +887,117 @@
 	}
 
 	.foot {
+		padding-block-start: var(--space-3);
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	.cards {
+		grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
+	}
+
+	.cards.one {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-3);
+	}
+
+	.big {
+		font-size: var(--text-subheading-size);
+		font-weight: 600;
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+
+	.huge {
+		font-size: var(--text-heading-size);
+		font-weight: 600;
+		line-height: 1.1;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.card.wide {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-4) var(--space-8);
+		align-items: center;
+	}
+
+	.who-col {
+		display: grid;
+		flex: 2 1 18rem;
+		gap: var(--space-2);
+		justify-items: start;
+	}
+
+	.when-col {
+		display: grid;
+		flex: 1 1 12rem;
+		gap: var(--space-1);
+	}
+
+	.fee-col {
+		display: grid;
+		flex: 0 1 10rem;
+		gap: var(--space-1);
+		justify-items: end;
+		margin-inline-start: auto;
+		text-align: end;
+	}
+
+	.card.banded {
+		gap: 0;
+		padding: 0;
+		overflow: hidden;
+		--hue: var(--color-neutral);
+	}
+
+	.card.banded.info {
+		--hue: var(--color-info);
+	}
+
+	.card.banded.success {
+		--hue: var(--color-status);
+	}
+
+	.card.banded.error {
+		--hue: var(--color-error);
+	}
+
+	.band {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		align-items: center;
+		margin: 0;
+		padding: var(--space-2) var(--space-4);
+		color: color-mix(in oklab, var(--hue) 78%, var(--color-on-surface));
+		background-color: color-mix(in oklab, var(--hue) 20%, var(--color-surface-bright));
+	}
+
+	.body {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-4);
+	}
+
+	.pair {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-3);
+		align-items: baseline;
+		margin: 0;
+	}
+
+	.lead-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-4);
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.rule {
+		display: grid;
+		gap: var(--space-1);
 		padding-block-start: var(--space-3);
 		border-block-start: var(--border-thin) solid var(--color-outline-variant);
 	}

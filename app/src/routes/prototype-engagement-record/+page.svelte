@@ -103,6 +103,9 @@
 	] as const;
 	// Round 12 (#3035): the arrows walk the Offers pane.
 	const offerLooks = [
+		{ key: 'wide', name: 'O7 Wide card: who, when, fee' },
+		{ key: 'band', name: 'O8 The answer as the card\'s header' },
+		{ key: 'lead', name: 'O9 Name and fee lead' },
 		{ key: 'cards', name: 'O6 A card per Offer' },
 		{ key: 'strip', name: 'O5 Each Offer its facts in a row' },
 		{ key: 'groups', name: 'O4 Grouped by answer' },
