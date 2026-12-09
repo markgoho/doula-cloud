@@ -13,9 +13,12 @@
 		hasCareLine?: boolean;
 		onCallFrom?: string;
 		timeZone: string;
+		phaseAct?: { label: string; press: () => void };
+		onChangeDue?: () => void;
+		onManageDoulas?: () => void;
 	}
 
-	let { carePhase, dueDay, weeks, doulaLabel, doulas, hasCareLine = false, onCallFrom, timeZone }: Properties = $props();
+	let { carePhase, dueDay, weeks, doulaLabel, doulas, hasCareLine = false, onCallFrom, timeZone, phaseAct, onChangeDue, onManageDoulas }: Properties = $props();
 
 	const SPAN_DAYS = 42 * 7;
 	const DAY_MS = 86_400_000;
@@ -34,7 +37,7 @@
 	<dl>
 		<div>
 			<dt>Care phase</dt>
-			<dd>{carePhase}</dd>
+			<dd class="with-act">{carePhase}{#if phaseAct}<button type="button" class="act" onclick={phaseAct.press}>{phaseAct.label}</button>{/if}</dd>
 		</div>
 		{#if dueDay && isCareLineShown}
 			<div class="care">
@@ -45,7 +48,7 @@
 						{#if onCallFrom && onCallDays !== undefined}
 							<span class="mid">On call {daysAlong >= onCallDays ? 'since' : 'from'} <time datetime={onCallFrom}>{sayDay(onCallFrom)}</time></span>
 						{/if}
-						<span>Due <b><time datetime={dueDay}>{sayDay(dueDay)}</time></b></span>
+						<span class="with-act">Due <b><time datetime={dueDay}>{sayDay(dueDay)}</time></b>{#if onChangeDue}<button type="button" class="act" onclick={onChangeDue}>Change</button>{/if}</span>
 					</span>
 					<span class="track" aria-hidden="true" style:--along={share(daysAlong)} style:--on-call={onCallDays === undefined ? undefined : share(onCallDays)} style:--due={share(280)}>
 						{#if onCallDays !== undefined}<span class="window"></span>{/if}
@@ -66,7 +69,7 @@
 		{#if doulaLabel && doulas}
 			<div class="grows">
 				<dt>{doulaLabel}</dt>
-				<dd>{doulas}</dd>
+				<dd class="with-act">{doulas}{#if onManageDoulas}<button type="button" class="act" onclick={onManageDoulas}>Change</button>{/if}</dd>
 			</div>
 		{/if}
 	</dl>
@@ -109,6 +112,29 @@
 		color: var(--color-on-surface-muted);
 		line-height: var(--text-label-leading);
 		white-space: nowrap;
+	}
+
+	.with-act {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-3);
+		align-items: baseline;
+	}
+
+	dd.with-act {
+		justify-content: space-between;
+	}
+
+	.act {
+		padding: 0;
+		font: inherit;
+		font-weight: var(--font-weight-normal);
+		color: var(--color-primary);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+		cursor: pointer;
+		background: none;
+		border: 0;
 	}
 
 	dd {

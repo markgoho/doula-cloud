@@ -623,6 +623,14 @@
 	 * correction (ADR-0015: "Reopen is undo, not resumption"), never as
 	 * the same word a first activation uses, even though both moves land
 	 * on 'active'. */
+	const isNewDetails = $derived(['tiles', 'profile', 'header', 'acts'].includes(proto.details));
+	const isSplitDetails = $derived(proto.details === 'header' || proto.details === 'acts');
+
+	function pressMove(move: string) {
+		if (move === 'completed' && openChange !== 'carePhase') toggleChange('carePhase');
+		void handleStatusMoveClick(move);
+	}
+
 	function statusMoveLabel(move: string): string {
 		if (move === 'completed') return 'Mark care complete';
 		return displayStatus === 'completed' ? 'Reopen (correction)' : 'Mark care as active';
@@ -2845,7 +2853,7 @@ if (contractBilling) {
 		whose row has no Change.
 	-->
 	<stack-l space="var(--space-3)">
-		{#if !(proto.details === 'tiles' || proto.details === 'profile')}<Button label="Take a Doula off" variant="link" expanded={isTakeOffShown} onClick={toggleTakeOff} />{/if}
+		{#if !isNewDetails}<Button label="Take a Doula off" variant="link" expanded={isTakeOffShown} onClick={toggleTakeOff} />{/if}
 		{#if isTakeOffShown}
 			<StackedForm onSubmit={handleTakeOffSubmit}>
 				{#if takeOffSubmission.errors.length > 0}
@@ -2928,8 +2936,8 @@ if (contractBilling) {
 {#snippet detailsSection()}
 	<!-- #2308: the Birth outcome section links here to reopen a completed
 	     Engagement before its outcome can be removed. -->
-	<stack-l class="details-body {proto.details === 'tiles' || proto.details === 'profile' ? 'frame' : ''}" space="var(--space-4)">
-		{#if proto.details === 'tiles' || proto.details === 'profile'}
+	<stack-l class="details-body {isNewDetails ? 'frame' : ''}" space="var(--space-4)">
+		{#if isNewDetails}
 			{@const can = (change: string) => detailActs.some((act) => act.change === change)}
 			{#snippet tile(icon: 'clock-counter-clockwise' | 'calendar-blank' | 'users' | 'baby', label: string, value: string, change: SummaryChange | undefined, note?: string, actLabel = 'Change', lines: string[] = [])}
 				<div class="tile" class:open={change !== undefined && change !== 'doula' && change !== 'care' && openChange === change}>
@@ -2976,6 +2984,56 @@ if (contractBilling) {
 					</figure>
 				{/if}
 			{/snippet}
+			{#snippet careBlock(hasActs: boolean)}
+				<div class="care-block">
+					<Heading level={3} text="Care" />
+					{#if canChangeKind}
+						<span class="seg" role="group" aria-label="Care">
+							{#each ['birth', 'postpartum'] as kind (kind)}
+								<button type="button" aria-pressed={displayKind === kind} disabled={kindChange.isBusy} onclick={() => { if (displayKind !== kind) void handleChangeKind(); }}>{kindLabel(kind)}</button>
+							{/each}
+						</span>
+					{:else}
+						<p class="tile-value">{kindLabel(displayKind)}</p>
+					{/if}
+					<p class="tile-note">Started {formatCalendarDayThisYear(detail.createdAt.slice(0, 10), timeZone)}</p>
+					{#if kindChange.error}<Notice variant="error" message={kindChange.error} />{/if}
+					{#if hasActs && (can('due') || can('carePhase'))}
+						<div class="care-acts">
+							{#if can('due')}<Button label={displayDueDate ? 'Change the due date' : 'Give the due date'} variant="secondary" size="sm" expanded={openChange === 'due'} onClick={() => toggleChange('due')} />{/if}
+							{#if can('carePhase')}{#each displayStatusMoves as move (move)}<Button label={statusMoveLabel(move)} variant="secondary" size="sm" expanded={move === 'completed' ? openChange === 'carePhase' : undefined} loading={directMove.isBusy} onClick={() => pressMove(move)} />{/each}{/if}
+						</div>
+						{#if openChange === 'due' || openChange === 'carePhase'}<div class="tile-form">{@render detailForms()}</div>{/if}
+					{/if}
+				</div>
+			{/snippet}
+			{#snippet doulaCard()}
+				<div class="who-card">
+					<Heading level={3} text={attachedDoulas.length === 1 ? 'Doula' : 'Doulas'} />
+					{#if attachedDoulas.length > 0}
+						<ul class="on-work">
+							{#each attachedDoulas as doula (doula.staffId)}
+								<li><span class="person"><span class="avatar small" aria-hidden="true">{doula.name.split(' ').map((part) => part[0]).join('').slice(0, 2)}</span>{doula.name}</span>{#if canTakeOff}<Button label="Take off" variant="link" onClick={() => { if (openChange !== 'doula') toggleChange('doula'); takeOffChoice = doula.staffId; if (!isTakeOffShown) toggleTakeOff(); }} />{/if}</li>
+							{/each}
+						</ul>
+					{:else}
+						<p class="tile-note">Nobody is on this work yet.</p>
+					{/if}
+					{#if can('doula')}<div class="tile-act"><Button label="Put a Doula on" variant="link" expanded={openChange === 'doula'} onClick={() => toggleChange('doula')} /></div>{/if}
+				</div>
+			{/snippet}
+			{#if isSplitDetails}
+				<div class="details-split frame">
+					{@render clientCard()}
+					{#if proto.details === 'acts'}
+						{@render doulaCard()}
+						<div class="wide">{@render careBlock(true)}</div>
+						<div class="wide">{@render startNote()}</div>
+					{:else}
+						<div class="beside">{@render careBlock(false)}{@render startNote()}</div>
+					{/if}
+				</div>
+			{:else}
 			<div class="details-new frame" class:profile={proto.details === 'profile'}>
 				{#if proto.details === 'profile'}{@render clientCard()}{/if}
 				<div class="tiles">
@@ -2987,6 +3045,7 @@ if (contractBilling) {
 				{#if proto.details === 'tiles'}{@render clientCard()}{/if}
 				{@render startNote()}
 			</div>
+			{/if}
 		{:else}
 		{#if proto.details === 'groups'}
 			{@const ofClient = (row: EngagementSummaryRow) => ['Email', 'Phone', 'Home address', 'Portal invite'].includes(row.label)}
@@ -3085,7 +3144,7 @@ if (contractBilling) {
 						this only renders it. Completing asks why first.
 					-->
 					<stack-l space="var(--space-3)">
-						{#if !((proto.details === 'tiles' || proto.details === 'profile') && isCompleteFormShown)}<cluster-l space="var(--space-3)">
+						{#if !(isNewDetails && isCompleteFormShown)}<cluster-l space="var(--space-3)">
 							{#each displayStatusMoves as move (move)}
 								<Button
 									label={statusMoveLabel(move)}
@@ -3151,7 +3210,7 @@ if (contractBilling) {
 					</stack-l>
 			<div><Button label="Cancel" variant="secondary" size="sm" onClick={() => cancelChange('carePhase')} /></div>
 		{:else if openAct === 'doula'}
-			<Heading level={3} text={(proto.details === 'tiles' || proto.details === 'profile') ? 'Put a Doula on' : (detailActs.find((act) => act.change === 'doula')?.label ?? 'Doulas')} focusOnAppearing />
+			<Heading level={3} text={isNewDetails ? 'Put a Doula on' : (detailActs.find((act) => act.change === 'doula')?.label ?? 'Doulas')} focusOnAppearing />
 			{#if isAttachQuestion}
 					<!--
 						#2230: which Doula, and the save. No Cancel: the row's
@@ -3238,10 +3297,10 @@ if (contractBilling) {
 			<div><Button label="Cancel" variant="secondary" size="sm" onClick={() => cancelChange('doula')} /></div>
 		{/if}
 		{/snippet}
-		{#if proto.details === 'tiles' || proto.details === 'profile'}
-			<Dialog bind:open={() => openChange === 'doula', (isShown) => { if (!isShown && openChange) cancelChange(openChange); }} label={openChange === 'care' ? 'Change the care' : openChange === 'doula' ? 'Doulas' : (detailActs.find((act) => act.change === openChange)?.label ?? 'Change')}>
+		{#if isNewDetails}
+			<Dialog bind:open={() => openChange === 'doula' || (proto.details === 'header' && openChange !== undefined && openChange !== 'care'), (isShown) => { if (!isShown && openChange) cancelChange(openChange); }} label={openChange === 'care' ? 'Change the care' : openChange === 'doula' ? 'Doulas' : (detailActs.find((act) => act.change === openChange)?.label ?? 'Change')}>
 				<div class="change-dialog">{#if openChange === 'care'}{@render detailsRowForm(summaryRows[0]!)}{:else}
-					{#if openChange === 'doula' && attachedDoulas.length > 0}
+					{#if openChange === 'doula' && attachedDoulas.length > 0 && proto.details !== 'acts'}
 						<Heading level={3} text="Doulas on this work" />
 						<ul class="on-work">
 							{#each attachedDoulas as doula (doula.staffId)}
@@ -3303,7 +3362,7 @@ if (contractBilling) {
 		-->
 		<span class="visually-hidden" id="engagement-client-name">{detail!.clientName}</span>
 		<cluster-l space="var(--space-4)" align="center">
-			<Link href={clientDetailHref()} label="View Client" describedBy="engagement-client-name" />
+			{#if !isNewDetails}<Link href={clientDetailHref()} label="View Client" describedBy="engagement-client-name" />{/if}
 			<!--
 				Her other details, added from here as well as from her record
 				(#1610). The journey's first Back and its save return to this
@@ -3372,7 +3431,7 @@ if (contractBilling) {
 	{@const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined}
 	{@const doulaItem = doulaSummaryItem(attachedDoulas, displayStatus)}
 	{#if proto.header === 'B' || proto.header === 'D'}
-		<FactsGrid carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulaLabel={doulaItem?.label} doulas={doulaItem?.value} hasCareLine={proto.header === 'D'} onCallFrom={proto.onCallFrom} {timeZone} />
+		<FactsGrid carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulaLabel={doulaItem?.label} doulas={doulaItem?.value} hasCareLine={proto.header === 'D'} onCallFrom={proto.onCallFrom} {timeZone} phaseAct={proto.details === 'header' && displayStatusMoves[0] && detailActs.some((act) => act.change === 'carePhase') ? { label: statusMoveLabel(displayStatusMoves[0]), press: () => { if (openChange !== 'carePhase') toggleChange('carePhase'); if (displayStatusMoves[0] === 'completed') void handleStatusMoveClick('completed'); } } : undefined} onChangeDue={proto.details === 'header' && detailActs.some((act) => act.change === 'due') ? () => toggleChange('due') : undefined} onManageDoulas={proto.details === 'header' && detailActs.some((act) => act.change === 'doula') ? () => toggleChange('doula') : undefined} />
 	{:else if proto.header === 'C'}
 		<FactsSentence carePhase={engagementStatusText(displayStatus)} {dueDay} {weeks} doulas={attachedDoulas.map((doula) => doula.name)} isCompleted={displayStatus === 'completed'} />
 	{:else}
@@ -4941,6 +5000,52 @@ if (contractBilling) {
 		font-weight: 600;
 		color: var(--color-on-primary);
 		background-color: var(--color-primary);
+	}
+
+	.details-split {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+		gap: var(--space-6);
+		align-items: start;
+	}
+
+	.details-split .wide {
+		grid-column: 1 / -1;
+	}
+
+	.details-split .beside {
+		display: grid;
+		gap: var(--space-6);
+	}
+
+	.care-block {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+	}
+
+	.care-block .tile-form {
+		justify-self: stretch;
+	}
+
+	.care-acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		padding-block-start: var(--space-3);
+	}
+
+	.person {
+		display: inline-flex;
+		gap: var(--space-3);
+		align-items: center;
+		font-weight: 600;
+	}
+
+	.avatar.small {
+		inline-size: 2rem;
+		block-size: 2rem;
+		font-size: var(--text-body-sm-size);
 	}
 
 	.change-dialog {
