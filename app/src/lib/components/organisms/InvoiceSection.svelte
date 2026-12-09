@@ -789,6 +789,9 @@
 			{/if}
 			{#if invoice.activePaymentNote}<p><span class="quiet">Note</span> {invoice.activePaymentNote}</p>{/if}
 			<cluster-l space="var(--space-3)">
+				{#if proto.invoices === 'icons' && invoice.status === 'open' && isOwnerOrAdmin && !invoice.paymentProcessing}
+					<Button label="Record payment" size="sm" onClick={() => startRecordingPayment(invoice.id)} />
+				{/if}
 				{#if invoice.activePaymentId && invoice.refundableCents > 0}
 					<Button label="Refund payment" variant="secondary" size="sm" onClick={() => startRefundingPayment(invoice.id, invoice.activePaymentId!)} />
 				{/if}
@@ -806,9 +809,6 @@
 
 {#snippet invoiceActionButtons(invoice: Invoice, describedBy: string)}
 	{#if proto.invoices === 'icons'}
-		{#if invoice.status === 'open' && isOwnerOrAdmin && !invoice.paymentProcessing}
-			<span><Button label="Record payment" icon="hand-coins" variant="link" {describedBy} onClick={() => { shownMoreId = ''; startRecordingPayment(invoice.id); }} /></span>
-		{/if}
 		{#if hasMore(invoice)}
 			<span title="Details" class="turn" class:up={shownMoreId === invoice.id}><Button label="Details" icon="caret-down" iconOnly variant="bare" size="lg" {describedBy} expanded={shownMoreId === invoice.id} onClick={() => (shownMoreId = shownMoreId === invoice.id ? '' : invoice.id)} /></span>
 		{/if}
