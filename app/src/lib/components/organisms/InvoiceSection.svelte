@@ -881,7 +881,7 @@
 	<!-- The record view already sets a card's actions in a cluster; the
 	     table's cell is the one that needs its own. -->
 	{#if view === 'table'}
-		<cluster-l class="invoice-actions" space="var(--space-related)">
+		<cluster-l class="invoice-actions" class:end={proto.invoices === 'icons'} space="var(--space-related)">
 			{@render invoiceActionButtons(invoice, nameId)}
 		</cluster-l>
 	{:else}
@@ -1141,6 +1141,11 @@
 		.invoice-actions {
 			flex-wrap: nowrap;
 			white-space: nowrap;
+		}
+
+		.invoice-actions.end {
+			justify-content: flex-end;
+			align-items: center;
 		}
 
 		.turn.up :global(svg) {

@@ -4748,6 +4748,10 @@ if (contractBilling) {
 		inline-size: 100%;
 	}
 
+	.invoices-table.slim :global(th:last-child) {
+		text-align: end;
+	}
+
 	.invoices-table.slim :global(table .status-detail) {
 		display: inline;
 		margin-inline-start: var(--space-2);
