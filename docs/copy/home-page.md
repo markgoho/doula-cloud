@@ -16,7 +16,7 @@ The pricing page is [`pricing-page.md`](pricing-page.md).
 | `/pilot-terms` | Not linked from any page. Its text no longer describes the offer ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)), and that ADR's build ticket rewrites or removes it | No | Nothing |
 | `/check-your-inbox`, `/on-the-list` | They stay while Buttondown still redirects to them, and nothing links to them. The waitlist form is gone from `/` | No | Nothing |
 
-There is no about page, no features page, no page of questions, and no blog. ADR-0044: nothing content-shaped is written before launch, and the site is arrived at. The founder is on the home page.
+There is no about page, no features page, no page of questions, and no blog. The founder is on the home page. ADR-0044's 2026-12-09 amendment ([#3065](https://github.com/markgoho/doula-cloud/issues/3065)) lets search pages start before launch, a page for each job, honest comparison pages, free calculators and counts from public registers, each indexed; each is its own page with its own copy document and review, and none changes this table.
 
 **Where "Start" goes:** the app's `/signup`. The app's public address is `doula-cloud-app.web.app` today (`docs/environment.md`, `APP_BASE_URL`). Whether the app gets an address under `doula.cloud` before January is #284's to raise. **"Sign in"** goes to the app's sign-in page.
 
