@@ -213,6 +213,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import Details from '#lib/components/atoms/Details.svelte';
 	import {
 		clearGap,
@@ -2973,7 +2974,6 @@ if (contractBilling) {
 				{#if proto.details === 'tiles'}{@render clientCard()}{/if}
 				{@render startNote()}
 			</div>
-			{#if openChange === 'care'}{@render detailsRowForm(summaryRows[0]!)}{/if}
 		{:else}
 		{#if proto.details === 'groups'}
 			{@const ofClient = (row: EngagementSummaryRow) => ['Email', 'Phone', 'Home address', 'Portal invite'].includes(row.label)}
@@ -3026,6 +3026,7 @@ if (contractBilling) {
 			</ul>
 		{/if}
 		{/if}
+		{#snippet detailForms()}
 		{#if openAct === 'due'}
 			<Heading level={3} text={displayDueDate ? 'Change the due date' : 'Give the due date'} focusOnAppearing />
 					<!--
@@ -3222,6 +3223,14 @@ if (contractBilling) {
 					</stack-l>
 			{/if}
 			<div><Button label="Cancel" variant="secondary" size="sm" onClick={() => cancelChange('doula')} /></div>
+		{/if}
+		{/snippet}
+		{#if proto.details === 'tiles' || proto.details === 'profile'}
+			<Dialog bind:open={() => openChange !== undefined, (isShown) => { if (!isShown && openChange) cancelChange(openChange); }} label={openChange === 'care' ? 'Change the care' : (detailActs.find((act) => act.change === openChange)?.label ?? 'Change')}>
+				<div class="change-dialog">{#if openChange === 'care'}{@render detailsRowForm(summaryRows[0]!)}{:else}{@render detailForms()}{/if}</div>
+			</Dialog>
+		{:else}
+			{@render detailForms()}
 		{/if}
 
 		{#if canTakeOff && !canChangeDoula}
@@ -4820,6 +4829,12 @@ if (contractBilling) {
 	.quote,
 	.quote blockquote {
 		margin: 0;
+	}
+
+	.change-dialog {
+		display: grid;
+		gap: var(--space-4);
+		inline-size: min(36rem, 100%);
 	}
 
 	.tile-top {
