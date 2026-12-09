@@ -159,6 +159,8 @@
 			onSend={didSend}
 			{onDownloadAttachment}
 			attachmentPreviewURLs={{}}
+			emptyMessage="No Messages yet."
+			replyLabel="Message Camille"
 		/>
 	</section>
 
