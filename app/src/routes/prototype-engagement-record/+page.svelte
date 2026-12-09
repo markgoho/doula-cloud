@@ -128,13 +128,18 @@
 		{ key: 'lines', name: 'A2 One line per event, the day at its start' },
 		{ key: 'built', name: 'A0 As built' }
 	] as const;
-	const current = $derived(activityLooks.find((each) => each.key === proto.activity) ?? activityLooks[0]);
+	const detailLooks = [
+		{ key: 'rows', name: 'D1 Every fact a row, Change beside it' },
+		{ key: 'groups', name: 'D2 Grouped: the Client, this work, change' },
+		{ key: 'built', name: 'D0 As built' }
+	] as const;
+	const current = $derived(detailLooks.find((each) => each.key === proto.details) ?? detailLooks[0]);
 
 	const stay = (name: string) => `#/prototype-engagement-record?nav=${encodeURIComponent(name)}`;
 
 	function cycle(step: number) {
-		const index = activityLooks.findIndex((each) => each.key === proto.activity);
-		proto.activity = activityLooks[(index + step + activityLooks.length) % activityLooks.length]!.key;
+		const index = detailLooks.findIndex((each) => each.key === proto.details);
+		proto.details = detailLooks[(index + step + detailLooks.length) % detailLooks.length]!.key;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -157,7 +162,7 @@
 
 	$effect.pre(() => {
 		const fixture = scenario.fixture;
-		proto.section = 'activity';
+		proto.section = 'details';
 		proto.onCallFrom = scenario.onCallFrom;
 		overridePage(toPageState(fixture));
 		const realFetch = fetch;

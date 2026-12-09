@@ -1420,6 +1420,15 @@
 			// createdAt is an instant (engagement/detail.go).
 			{ label: 'Created', value: formatInstant(detail.createdAt, timeZone) }
 		);
+		if (proto.details === 'rows') {
+			rows.splice(
+				1,
+				0,
+				{ label: 'Care phase', value: engagementStatusText(displayStatus), ...changeable('carePhase', displayStatusMoves.length > 0) },
+				{ label: 'Due date', value: displayDueDate ? formatCalendarDay(displayDueDate) : 'Not given', ...changeable('due', canWriteFact) },
+				{ label: 'Doulas', value: attachedDoulas.map((doula) => doula.name).join(', ') || 'None yet', ...changeable('doula', canChangeDoula) }
+			);
+		}
 		return rows;
 	});
 
@@ -2919,11 +2928,27 @@ if (contractBilling) {
 	<!-- #2308: the Birth outcome section links here to reopen a completed
 	     Engagement before its outcome can be removed. -->
 	<stack-l class="details-body" space="var(--space-4)">
+		{#if proto.details === 'groups'}
+			{@const ofClient = (row: EngagementSummaryRow) => ['Email', 'Phone', 'Home address', 'Portal invite'].includes(row.label)}
+			<h3 class="group-h"><Icon name="identification-card" size={20} />The Client</h3>
+		<SummaryList rows={summaryRows.filter(ofClient)}>
+			{#snippet value(row)}{@render detailsRowValue(row)}{/snippet}
+			{#snippet action(row, describedBy)}{@render detailsRowAction(row, describedBy)}{/snippet}
+			{#snippet detail(row)}{@render detailsRowForm(row)}{/snippet}
+		</SummaryList>
+			<h3 class="group-h"><Icon name="clipboard-text" size={20} />This work</h3>
+		<SummaryList rows={summaryRows.filter((row) => !ofClient(row))}>
+			{#snippet value(row)}{@render detailsRowValue(row)}{/snippet}
+			{#snippet action(row, describedBy)}{@render detailsRowAction(row, describedBy)}{/snippet}
+			{#snippet detail(row)}{@render detailsRowForm(row)}{/snippet}
+		</SummaryList>
+		{:else}
 		<SummaryList rows={summaryRows}>
 			{#snippet value(row)}{@render detailsRowValue(row)}{/snippet}
 			{#snippet action(row, describedBy)}{@render detailsRowAction(row, describedBy)}{/snippet}
 			{#snippet detail(row)}{@render detailsRowForm(row)}{/snippet}
 		</SummaryList>
+		{/if}
 
 		{#if detail.startNote}
 			<stack-l space="var(--space-2)">
@@ -2937,8 +2962,9 @@ if (contractBilling) {
 			</stack-l>
 		{/if}
 
-		{#if detailActs.length > 0}
-			<ul class="acts">
+		{#if detailActs.length > 0 && proto.details !== 'rows'}
+			{#if proto.details === 'groups'}<h3 class="group-h"><Icon name="clock-counter-clockwise" size={20} />Change</h3>{/if}
+			<ul class="acts" class:row={proto.details === 'groups'}>
 				{#each detailActs as act (act.change)}
 					<li>
 						<Button
@@ -4705,6 +4731,22 @@ if (contractBilling) {
 	.log.lines time {
 		flex-basis: 6.5rem;
 		text-align: start;
+	}
+
+	.group-h {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		margin: 0;
+		padding-block-start: var(--space-4);
+		font-size: var(--text-body-size);
+		font-weight: 600;
+	}
+
+	.acts.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-6);
 	}
 
 	.filter-label {
