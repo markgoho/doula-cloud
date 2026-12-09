@@ -360,7 +360,47 @@
 				<Button label="Offer this work" variant={offers.length > 0 ? 'secondary' : 'primary'} onClick={openForm} focusOnAppearing={isOpenerRefocused} />
 			{/if}
 		</div>
-		{#if offers.length > 0 && proto.offers === 'list'}
+		{#if offers.length > 0 && proto.offers === 'strip'}
+			<ul class="entries">
+				{#each offers as offer (offer.offerId)}
+					<li class="entry">
+						<div class="head wide">
+							<span class="head"><strong>{offer.targetName || offer.targetAddress}</strong>{@render offerAnswer(offer)}</span>
+							{#if isOpen(offer)}<Button label="Withdraw" variant="secondary" size="sm" onClick={() => handleWithdraw(offer.offerId)} />{/if}
+						</div>
+						<dl class="mini">
+							<div><dt>Fee</dt><dd>{formatFee(offer.amountCents)}</dd></div>
+							<div><dt>Offered</dt><dd>{formatCalendarDayThisYear(offer.offeredAt.slice(0, 10), timeZone)}</dd></div>
+							{#if offer.decidedAt}
+								<div><dt>Answered</dt><dd>{formatCalendarDayThisYear(offer.decidedAt.slice(0, 10), timeZone)}</dd></div>
+							{:else}
+								<div><dt>Expires</dt><dd>{formatCalendarDayThisYear(offer.expiresAt.slice(0, 10), timeZone)}</dd></div>
+							{/if}
+						</dl>
+						{#if offer.terms}<details><summary>Terms</summary><p>{offer.terms}</p></details>{/if}
+					</li>
+				{/each}
+			</ul>
+		{:else if offers.length > 0 && proto.offers === 'groups'}
+			{#each ['offered', 'accepted', 'declined', 'withdrawn', 'superseded', 'expired'] as const as state (state)}
+				{@const group = offers.filter((offer) => offer.state === state)}
+				{#if group.length > 0}
+					<section class="group">
+						<h3>{offerStateLabels[state]}</h3>
+						<ul class="before">
+							{#each group as offer (offer.offerId)}
+								<li>
+									<span class="who"><strong>{offer.targetName || offer.targetAddress}</strong></span>
+									<span class="fee">{formatFee(offer.amountCents)}</span>
+									<span class="quiet when">Offered {formatCalendarDayThisYear(offer.offeredAt.slice(0, 10), timeZone)}{offer.decidedAt ? `, answered ${formatCalendarDayThisYear(offer.decidedAt.slice(0, 10), timeZone)}` : `, expires ${formatCalendarDayThisYear(offer.expiresAt.slice(0, 10), timeZone)}`}</span>
+									<span class="act">{#if isOpen(offer)}<Button label="Withdraw" variant="secondary" size="sm" onClick={() => handleWithdraw(offer.offerId)} />{/if}</span>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+			{/each}
+		{:else if offers.length > 0 && proto.offers === 'list'}
 			<ul class="entries">{#each offers as offer (offer.offerId)}{@render offerEntry(offer)}{/each}</ul>
 		{:else if offers.length > 0 && proto.offers === 'story'}
 			<ul class="entries">{#each offers.filter((offer) => isOpen(offer)) as offer (offer.offerId)}{@render offerEntry(offer)}{/each}</ul>
@@ -620,6 +660,76 @@
 	.offers :global(.record-detail) {
 		padding: var(--space-4);
 		background-color: var(--color-surface-container);
+	}
+
+	.head.wide {
+		inline-size: 100%;
+		justify-content: space-between;
+	}
+
+	.mini {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-8);
+	}
+
+	.mini div {
+		display: grid;
+		grid-template-columns: none;
+		gap: 0;
+	}
+
+	.mini dd {
+		font-variant-numeric: tabular-nums;
+	}
+
+	details p {
+		margin-block: var(--space-2) 0;
+		max-inline-size: var(--measure);
+	}
+
+	summary {
+		color: var(--color-on-surface-variant);
+		cursor: pointer;
+	}
+
+	.group {
+		display: grid;
+		gap: var(--space-1);
+	}
+
+	.group h3 {
+		margin: 0;
+		font-size: var(--text-body-size);
+		font-weight: 600;
+		color: var(--color-on-surface-variant);
+	}
+
+	.group li {
+		align-items: center;
+		justify-content: flex-start;
+	}
+
+	.who {
+		flex: 1 1 14rem;
+	}
+
+	.fee {
+		flex: 0 0 6rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.act {
+		flex: 0 0 7rem;
+		text-align: end;
+	}
+
+	.act:empty {
+		block-size: 0;
+	}
+
+	.when {
+		flex: 1 1 16rem;
 	}
 
 	.entries,

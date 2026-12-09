@@ -103,6 +103,8 @@
 	] as const;
 	// Round 12 (#3035): the arrows walk the Offers pane.
 	const offerLooks = [
+		{ key: 'strip', name: 'O5 Each Offer its facts in a row' },
+		{ key: 'groups', name: 'O4 Grouped by answer' },
 		{ key: 'story', name: 'O3 The open Offer, then what came before' },
 		{ key: 'list', name: 'O2 Each Offer an entry' },
 		{ key: 'rows', name: 'O1 A table whose rows open' },
