@@ -22,6 +22,27 @@ describe('PortalFooter.svelte', () => {
 			.toBeVisible();
 	});
 
+	// #3068: the credit is the brand name, followed, and tagged.
+	it('credits DoulaCloud with a tagged link to the marketing site', async () => {
+		await setup();
+
+		const link = page.getByRole('link', { name: /^DoulaCloud/ });
+		await expect.element(link).toBeVisible();
+		await expect
+			.element(link)
+			.toHaveAttribute('href', 'https://doula.cloud/?utm_source=portal&utm_medium=credit');
+		expect(link.element().getAttribute('rel') ?? '').not.toContain('nofollow');
+	});
+
+	it('keeps both links in view at 320px', async () => {
+		await page.viewport(320, 640);
+		await setup();
+
+		await expect.element(page.getByRole('link', { name: /^DoulaCloud/ })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: /Privacy Policy/ })).toBeVisible();
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+	});
+
 	it('sits in the page footer landmark', async () => {
 		await setup();
 
