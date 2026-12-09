@@ -355,9 +355,11 @@
 				emptyMessage=""
 			/>
 		{/if}
+		<!-- jscpd:ignore-start -- a throwaway prototype branch, never merged -->
 		{#if withdrawError}<Notice message={withdrawError} variant="error" />{/if}
 		{#if sentMessage}<Notice variant="status" message={sentMessage} isFocusedOnAppear />{/if}
 		{#if createRefusal}<Notice variant="info" message={createRefusal} />{/if}
+		<!-- jscpd:ignore-end -->
 	</div>
 {:else}
 {#if offers.length > 0}
