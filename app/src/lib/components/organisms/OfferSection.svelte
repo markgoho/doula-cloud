@@ -20,6 +20,7 @@
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import { formatCalendarDay, formatCalendarDayThisYear, formatInstant } from '#lib/dates.js';
 	import { proto } from '#lib/prototype3026.svelte.js';
+	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import { isDoulaSelect } from '#lib/engagementRequest.js';
 	import Select from '#lib/components/atoms/Select.svelte';
@@ -360,7 +361,31 @@
 				<Button label="Offer this work" variant={offers.length > 0 ? 'secondary' : 'primary'} onClick={openForm} focusOnAppearing={isOpenerRefocused} />
 			{/if}
 		</div>
-		{#if offers.length > 0 && proto.offers === 'strip'}
+		{#if offers.length > 0 && proto.offers === 'cards'}
+			<ul class="cards">
+				{#each offers as offer (offer.offerId)}
+					<li class="card" class:live={isOpen(offer)}>
+						<div class="card-top">
+							<strong class="name">{offer.targetName || offer.targetAddress}</strong>
+							{@render offerAnswer(offer)}
+						</div>
+						<p class="sum"><Icon name="hand-coins" size={20} /><span>{formatFee(offer.amountCents)}</span></p>
+						<ul class="facts">
+							<li><Icon name="calendar-blank" size={20} /><span>Offered <b>{formatCalendarDayThisYear(offer.offeredAt.slice(0, 10), timeZone)}</b></span></li>
+							{#if offer.decidedAt}
+								<li><Icon name={offer.state === 'accepted' ? 'check' : 'x'} size={20} /><span>Answered <b>{formatCalendarDayThisYear(offer.decidedAt.slice(0, 10), timeZone)}</b></span></li>
+							{:else}
+								<li><Icon name="clock-counter-clockwise" size={20} /><span>Expires <b>{formatCalendarDayThisYear(offer.expiresAt.slice(0, 10), timeZone)}</b></span></li>
+							{/if}
+						</ul>
+						{#if offer.terms}<details><summary><Icon name="file-text" size={20} /> Terms</summary><p>{offer.terms}</p></details>{/if}
+						{#if isOpen(offer)}
+							<div class="foot"><Button label="Withdraw this Offer" variant="secondary" size="sm" onClick={() => handleWithdraw(offer.offerId)} /></div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{:else if offers.length > 0 && proto.offers === 'strip'}
 			<ul class="entries">
 				{#each offers as offer (offer.offerId)}
 					<li class="entry">
@@ -730,6 +755,76 @@
 
 	.when {
 		flex: 1 1 16rem;
+	}
+
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+		gap: var(--space-4);
+		align-items: start;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.card {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-4);
+		border: var(--border-thin) solid var(--color-outline-variant);
+		border-radius: var(--radius);
+	}
+
+	.card.live {
+		border-color: var(--color-outline);
+		background-color: var(--color-surface-container);
+	}
+
+	.card-top {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+	}
+
+	.name {
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	.sum {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		margin: 0;
+		font-size: var(--text-subheading-size);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.facts {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		color: var(--color-on-surface-variant);
+	}
+
+	.facts li,
+	summary {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	.facts b {
+		font-weight: 500;
+		color: var(--color-on-surface);
+	}
+
+	.foot {
+		padding-block-start: var(--space-3);
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
 	}
 
 	.entries,
