@@ -72,6 +72,7 @@
 	import { landOnRow, landOnSection } from '#lib/landOnRow.js';
 	import { firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
 	import { formatGapTimes } from '#lib/coverageGap.js';
+	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
 	import CoverageGapWhen from '#lib/components/molecules/CoverageGapWhen.svelte';
 	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatScheduledVisit, scheduledVisitParts, toDatetimeLocalValue } from '#lib/dates.js';
 	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
@@ -96,7 +97,8 @@
 	} from './sectionLines.js';
 	import {
 		ACTIVITY_KINDS,
-		activityLedgerColumns,
+		activityEventText,
+		activityIcon,
 		loadEngagementActivityPage,
 		type ActivityEntry,
 		type ActivityKind
@@ -196,7 +198,6 @@
 	} from '#lib/intakeDate.js';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import type { FormError } from '#lib/formErrors.js';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
 	import SwapEntry from '#lib/components/molecules/SwapEntry.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import TextInput, { INPUT_WIDTHS, type InputWidth } from '#lib/components/atoms/TextInput.svelte';
@@ -4324,18 +4325,34 @@ if (contractBilling) {
 	{:else if activityError}
 		{@render loadFailure('the Activity', loadActivity)}
 	{:else}
-	<div class="frame activity-table">
-	<DataTable
-		columns={activityLedgerColumns(timeZone).map((column) => (column.label === 'What' ? { ...column, grows: true, track: '28rem' } : column))}
-		columnWidths="one-line"
-		rows={shownActivity}
-		hasMore={hasMoreActivity}
-		onLoadMore={showMoreActivity}
-		isLoadingMore={activity.isLoadingMore}
-		loadMoreError={activity.loadMoreError}
-		emptyMessage={activityKind === '' ? 'Nothing has happened yet.' : 'Nothing of this kind yet.'}
-	/>
-	</div>
+	<stack-l space="var(--space-4)">
+		{#if shownActivity.length === 0}
+			<EmptyState message={activityKind === '' ? 'Nothing has happened yet.' : 'Nothing of this kind yet.'} />
+		{:else}
+			<ActivityLog
+				{timeZone}
+				lines={shownActivity.map((row) => ({
+					at: row.createdAt,
+					icon: activityIcon(row.action),
+					text: activityEventText(row, timeZone),
+					who: row.actorName
+				}))}
+			/>
+		{/if}
+		{#if activity.loadMoreError}
+			<Notice variant="error" message={activity.loadMoreError} />
+		{/if}
+		{#if hasMoreActivity}
+			<div>
+				<Button
+					label={activity.loadMoreError ? 'Try again' : 'Load more'}
+					variant="secondary"
+					loading={activity.isLoadingMore}
+					onClick={showMoreActivity}
+				/>
+			</div>
+		{/if}
+	</stack-l>
 	{/if}
 {/snippet}
 
@@ -4613,10 +4630,6 @@ if (contractBilling) {
 		overflow-wrap: anywhere;
 	}
 
-	.activity-table {
-		container: activity-table / inline-size;
-	}
-
 	.invoices-table {
 		container: invoices-table / inline-size;
 	}
@@ -4625,17 +4638,9 @@ if (contractBilling) {
 		max-inline-size: var(--measure);
 	}
 
-	.activity-table > :global(*),
 	.invoices-table > :global(*) {
 		--data-table-table-display: none;
 		--data-table-records-display: grid;
-	}
-
-	@container activity-table (min-width: 24rem) {
-		.activity-table > :global(*) {
-			--data-table-table-display: table;
-			--data-table-records-display: none;
-		}
 	}
 
 	@container invoices-table (min-width: 43rem) {

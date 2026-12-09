@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	formatActivityClock,
 	formatActivityDay,
 	formatActivityTimestamp,
 	formatCalendarDay,
@@ -86,9 +87,16 @@ describe('formatActivityDay', () => {
 		['earlier today', local(2026, 8, 14, 0, 5), 'today'],
 		['the day before', local(2026, 8, 13, 9, 31), 'yesterday'],
 		['2-6 days ago is the weekday name', local(2026, 8, 12, 16, 40), 'Wednesday'],
-		['7+ days ago is the month and day', local(2026, 7, 31, 20, 0), 'Jul 31']
+		['7+ days ago is the month and day', local(2026, 7, 31, 20, 0), 'Jul 31'],
+		['another year adds the year', local(2025, 12, 30, 20, 0), 'Dec 30, 2025']
 	])('%s', (_name, iso, want) => {
 		expect(formatActivityDay(iso, 'America/New_York', now)).toBe(want);
+	});
+});
+
+describe('formatActivityClock', () => {
+	it('reads the clock in the zone, not the runner', () => {
+		expect(formatActivityClock('2026-08-13T13:31:00Z', 'America/New_York')).toBe('9:31am');
 	});
 });
 

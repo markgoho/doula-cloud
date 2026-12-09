@@ -148,7 +148,7 @@ export function formatActivityTimestamp(value: string, timeZone: string, now: Da
 /**
  * The day of an instant in a few words, with no clock, for a line that has
  * room for one word: "today", "yesterday", the weekday within the week,
- * and "Jul 31" beyond it.
+ * and "Jul 31" beyond it, with the year ("Dec 30, 2025") when it is not now's.
  */
 export function formatActivityDay(value: string, timeZone: string, now: Date = new Date()): string {
 	const date = new Date(value);
@@ -157,7 +157,14 @@ export function formatActivityDay(value: string, timeZone: string, now: Date = n
 	if (daysAgo === 1) return 'yesterday';
 	const at = partsIn(date, timeZone);
 	if (daysAgo < 7) return LONG_WEEKDAYS[at.weekday]!;
-	return `${at.month} ${at.day}`;
+	return at.year === partsIn(now, timeZone).year ? `${at.month} ${at.day}` : `${at.month} ${at.day}, ${at.year}`;
+}
+
+/**
+ * An instant's clock time alone in `timeZone`: "9:31am".
+ */
+export function formatActivityClock(value: string, timeZone: string): string {
+	return formatClock(new Date(value), timeZone);
 }
 
 /**

@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { formatCalendarDay, formatInstantWithClock, formatInstantWithSeconds } from './dates.js';
 import { jsonResponse } from './testResponse.js';
 import {
+	activityEventText,
+	activityIcon,
 	activityLedgerColumns,
 	clientActivityLedgerColumns,
 	describeActivityAction,
@@ -13,7 +15,8 @@ import {
 	type ActivityEntry
 } from './activityLedger.js';
 import type { EngagementReference } from './engagementDetail.js';
-import { staffActivityPhrase } from './staffActivityPhrases.js';
+import { staffActivityPhrase, staffActivityPhrasedActions } from './staffActivityPhrases.js';
+import { iconManifest } from './components/atoms/Icon/manifest.js';
 
 describe('describeActivityAction', () => {
 	it.each([
@@ -23,6 +26,47 @@ describe('describeActivityAction', () => {
 		['engagement_created', 'Engagement created']
 	])('turns %s into %s', (action, want) => {
 		expect(describeActivityAction(action)).toBe(want);
+	});
+});
+
+describe('activityIcon', () => {
+	it('gives every labeled action an icon from the manifest', () => {
+		for (const action of staffActivityPhrasedActions()) expect(iconManifest).toContain(activityIcon(action));
+	});
+
+	it.each([
+		['visit_logged', 'calendar-blank'],
+		['offer_sent', 'handshake'],
+		['contract_signed', 'signature'],
+		['invoice_paid', 'receipt'],
+		['payment_recorded', 'receipt'],
+		['birth_plan_acknowledged', 'clipboard-text'],
+		['on_call_rule_changed', 'phone-call'],
+		['contract_amount_overridden', 'hand-coins'],
+		['an_action_not_yet_met', 'clock-counter-clockwise']
+	])('reads %s as %s', (action, icon) => {
+		expect(activityIcon(action)).toBe(icon);
+	});
+
+	it('leaves no Engagement action on the default', () => {
+		const engagementFamilies = /^(visit|offer|contract|invoice|payment|birth_plan|care_plan|on_call|coverage_gap|doula)_/;
+		const onDefault = staffActivityPhrasedActions().filter(
+			(action) => engagementFamilies.test(action) && activityIcon(action) === 'clock-counter-clockwise'
+		);
+		expect(onDefault).toEqual([]);
+	});
+});
+
+describe('activityEventText', () => {
+	it('reads the detail sentence first, as the What column does', () => {
+		const row: ActivityEntry = {
+			action: 'visit_reassigned',
+			actorKind: 'staff',
+			actorName: 'Renata',
+			detail: 'Visit reassigned from Maya to Lena',
+			createdAt: '2026-11-19T15:00:00Z'
+		};
+		expect(activityEventText(row, 'UTC')).toBe(activityLedgerColumns('UTC')[1]!.accessor(row));
 	});
 });
 
