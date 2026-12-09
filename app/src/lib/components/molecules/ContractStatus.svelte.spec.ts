@@ -332,22 +332,15 @@ describe('ContractStatus.svelte', () => {
 			await expect.element(page.getByLabelText('Reason')).not.toBeInTheDocument();
 		});
 
-		it('shows a failed request in place, with a plain fallback', async () => {
-			const onRequestVoid = vi.fn().mockRejectedValue('no');
-			await setup({ status: 'signed', signed: SIGNED, onRequestVoid });
+		it.each([
+			['no', 'We could not send the void request.'],
+			[new Error('A request is already open.'), 'A request is already open.']
+		])('shows a failed request in place, in its own words or a plain fallback', async (failure, shown) => {
+			await setup({ status: 'signed', signed: SIGNED, onRequestVoid: vi.fn().mockRejectedValue(failure) });
 			await page.getByRole('button', { name: 'Ask to void this Contract' }).click();
 			await page.getByLabelText('Reason').fill('a reason');
 			await page.getByRole('button', { name: 'Send request' }).click();
-			await expect.element(page.getByRole('alert')).toHaveTextContent('We could not send the void request.');
-		});
-
-		it('shows the refusal’s own words', async () => {
-			const onRequestVoid = vi.fn().mockRejectedValue(new Error('A request is already open.'));
-			await setup({ status: 'signed', signed: SIGNED, onRequestVoid });
-			await page.getByRole('button', { name: 'Ask to void this Contract' }).click();
-			await page.getByLabelText('Reason').fill('a reason');
-			await page.getByRole('button', { name: 'Send request' }).click();
-			await expect.element(page.getByRole('alert')).toHaveTextContent('A request is already open.');
+			await expect.element(page.getByRole('alert')).toHaveTextContent(shown);
 		});
 
 		it('Cancel hides the form and clears what was typed', async () => {
@@ -407,19 +400,6 @@ describe('ContractStatus.svelte', () => {
 			await expect.element(page.getByText(VOID_CONSEQUENCE)).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Void this Contract' })).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Decline' })).toBeVisible();
-		});
-
-		it('voids from the request in one press', async () => {
-			const onVoid = vi.fn().mockResolvedValue(undefined);
-			await setup({
-				status: 'signed',
-				signed: SIGNED,
-				onVoid,
-				onDeclineVoidRequest: vi.fn(),
-				voidRequests: [openVoidRequest()]
-			});
-			await page.getByRole('button', { name: 'Void this Contract' }).click();
-			expect(onVoid).toHaveBeenCalledOnce();
 		});
 
 		it('offers no void link beneath while a request is open', async () => {
@@ -488,8 +468,8 @@ describe('ContractStatus.svelte', () => {
 			await expect.element(page.getByRole('button', { name: 'Decline' })).toHaveFocus();
 		});
 
-		it('shows a void that was refused, beside the request', async () => {
-			const onVoid = vi.fn().mockRejectedValue(new Error('Cannot void now.'));
+		it('voids from the request in one press, and shows a refusal beside it', async () => {
+			const onVoid = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Cannot void now.'));
 			await setup({
 				status: 'signed',
 				signed: SIGNED,
@@ -497,6 +477,8 @@ describe('ContractStatus.svelte', () => {
 				onDeclineVoidRequest: vi.fn(),
 				voidRequests: [openVoidRequest()]
 			});
+			await page.getByRole('button', { name: 'Void this Contract' }).click();
+			expect(onVoid).toHaveBeenCalledOnce();
 			await page.getByRole('button', { name: 'Void this Contract' }).click();
 			await expect.element(page.getByRole('alert')).toHaveTextContent('Cannot void now.');
 		});
