@@ -783,7 +783,14 @@
 {/snippet}
 
 {#snippet invoiceActionButtons(invoice: Invoice, describedBy: string)}
-	{#if proto.invoices === 'open'}
+	{#if proto.invoices === 'icons'}
+		{#if invoice.status === 'open' && isOwnerOrAdmin && !invoice.paymentProcessing}
+			<span title="Record payment"><Button label="Record payment" icon="hand-coins" iconOnly variant="bare" size="lg" {describedBy} onClick={() => { shownMoreId = ''; startRecordingPayment(invoice.id); }} /></span>
+		{/if}
+		{#if hasMore(invoice)}
+			<span title="Details" class="turn" class:up={shownMoreId === invoice.id}><Button label="Details" icon="caret-down" iconOnly variant="bare" size="lg" {describedBy} expanded={shownMoreId === invoice.id} onClick={() => (shownMoreId = shownMoreId === invoice.id ? '' : invoice.id)} /></span>
+		{/if}
+	{:else if proto.invoices === 'open'}
 		{#if invoice.status === 'open' && isOwnerOrAdmin && !invoice.paymentProcessing}
 			<Button label="Record payment" variant="link" {describedBy} onClick={() => { shownMoreId = ''; startRecordingPayment(invoice.id); }} />
 		{/if}
@@ -1091,6 +1098,10 @@
 		.invoice-actions {
 			flex-wrap: nowrap;
 			white-space: nowrap;
+		}
+
+		.turn.up :global(svg) {
+			rotate: 180deg;
 		}
 
 		.row-more {

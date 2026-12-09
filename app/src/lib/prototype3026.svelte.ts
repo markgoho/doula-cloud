@@ -10,7 +10,7 @@ export const proto = $state<{
 	plan: 'built' | 'whole' | 'parts';
 	care: 'built' | 'whole' | 'parts' | 'brief';
 	contract: 'built' | 'facts' | 'steps' | 'stack';
-	invoices: 'built' | 'slim' | 'open';
+	invoices: 'built' | 'slim' | 'open' | 'icons';
 	messages: 'built' | 'ledger' | 'bubbles' | 'chat' | 'chatquiet';
 	visits: 'built' | 'log' | 'rail';
 	edit: 'under' | 'place' | 'dialog';
@@ -28,7 +28,7 @@ export const proto = $state<{
 	plan: 'parts',
 	care: 'brief',
 	contract: 'stack',
-	invoices: 'open',
+	invoices: 'icons',
 	messages: 'chatquiet',
 	visits: 'rail',
 	edit: 'place',

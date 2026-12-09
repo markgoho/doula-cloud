@@ -22,6 +22,7 @@
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { RefusalError, type FormError } from '#lib/formErrors.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import { proto } from '#lib/prototype3026.svelte.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -173,7 +174,32 @@
 	{#if errors.length > 0}
 		<ErrorSummary {errors} />
 	{/if}
-	{#if step === 'form'}
+	{#if step === 'form' && proto.invoices === 'icons'}
+		<StackedForm onSubmit={review}>
+			<div class="pay">
+				<LabeledField id={dateFieldId} label={dateLabel} error={dateError || undefined}>
+					{#snippet children({ id, describedBy, invalid })}
+						<TextInput {id} {describedBy} {invalid} type="date" value={paidOn} onInput={(value) => (paidOn = value)} required />
+					{/snippet}
+				</LabeledField>
+				<PaymentMethodFields
+					legend="Method"
+					{methodName}
+					{method}
+					onMethodChange={(value) => (method = value)}
+					methodError={methodError || undefined}
+					{noteFieldId}
+					{note}
+					onNoteInput={(value) => (note = value)}
+					noteError={noteError || undefined}
+				/>
+			</div>
+			<cluster-l space="var(--space-3)">
+				<Button label="Continue" type="submit" />
+				<Button label="Cancel" variant="secondary" onClick={onCancel} />
+			</cluster-l>
+		</StackedForm>
+	{:else if step === 'form'}
 		<StackedForm onSubmit={review}>
 			<PaymentMethodFields
 				legend="Method"
@@ -213,9 +239,28 @@
 				{ label: dateLabel, value: formatCalendarDay(paidOn) }
 			]}
 		/>
+		<cluster-l space="var(--space-3)">
 		<Button label="Confirm and record" onClick={confirm} loading={isConfirming} />
 		<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
 		<!-- Nothing is recorded until Confirm; Cancel leaves as the form's does, focus back on the row's opener (3b, T9). -->
 		<Button label="Cancel" variant="secondary" onClick={onCancel} />
+		</cluster-l>
 	{/if}
 </section>
+
+<style>
+	.pay {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-4) var(--space-6);
+		align-items: start;
+	}
+
+	.pay > :global(:nth-child(2)) {
+		flex: 1 1 22rem;
+	}
+
+	.pay > :global(:last-child) {
+		flex: 1 1 100%;
+	}
+</style>

@@ -7,6 +7,7 @@
 	 */
 	import { paymentMethodOptions, type PaymentMethod } from '#lib/invoice.js';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
+	import { proto } from '#lib/prototype3026.svelte.js';
 	import LabeledField from './LabeledField.svelte';
 	import RadioGroup from './RadioGroup.svelte';
 
@@ -43,11 +44,12 @@
 	name={methodName}
 	options={paymentMethodOptions}
 	value={method}
+	isInline={proto.invoices === 'icons'}
 	onChange={onMethodChange}
 	error={methodError}
 />
 <LabeledField id={noteFieldId} label="Note (optional)" error={noteError}>
 	{#snippet children({ id, describedBy, invalid })}
-		<Textarea {id} {describedBy} {invalid} value={note} onInput={onNoteInput} />
+		<Textarea {id} {describedBy} {invalid} value={note} onInput={onNoteInput} rows={proto.invoices === 'icons' ? 2 : undefined} />
 	{/snippet}
 </LabeledField>
