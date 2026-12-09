@@ -33,17 +33,26 @@ describe('the teaser at / (#358)', () => {
 		expect(heading.compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 	});
 
-	it('is found and shared: a title, a description and the social card, with no canonical tag (#368)', async () => {
+	it('is found and shared: a title, a description, a canonical and the social card (#368, #3066)', async () => {
 		await render(Page);
-		expect(document.title).toBe('DoulaCloud: coming January 2027');
+		expect(document.title).toBe('DoulaCloud: software for running a doula practice');
 		expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toContain(
 			'opens in January 2027'
 		);
-		expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+			'https://doula.cloud/'
+		);
 		expect(document.head.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
 			'https://doula.cloud/social-card.png'
 		);
 		expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+	});
+
+	it('carries Organization and WebSite JSON-LD (#3066)', async () => {
+		await render(Page);
+		const script = document.head.querySelector('script[type="application/ld+json"]');
+		const graph = JSON.parse(script?.textContent ?? '{}')['@graph'];
+		expect(graph.map((node: { '@type': string }) => node['@type'])).toEqual(['Organization', 'WebSite']);
 	});
 
 	it('posts the waitlist form to Buttondown with all six field names exactly (#358)', async () => {
