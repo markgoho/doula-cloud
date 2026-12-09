@@ -15,6 +15,11 @@
 	import { formatAmount, type RecordPaymentInput } from '#lib/invoice.js';
 	import { feePaidLine, type DoulaFee } from '#lib/doulaFee.js';
 	import { formatCalendarDay } from '#lib/dates.js';
+	import { proto } from '#lib/prototype3026.svelte.js';
+	import { formatCalendarDayThisYear } from '#lib/dates.js';
+	import { paymentMethodLabels } from '#lib/invoice.js';
+	import Icon from '#lib/components/atoms/Icon.svelte';
+	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -123,18 +128,7 @@
 	<Notice variant="status" message={status} isFocusedOnAppear />
 {/if}
 
-{#if fees.length > 0}
-	<!-- #2755: the section's first line. -->
-	<Text text={feeStateLine} />
-{/if}
-<DataTable
-	{columns}
-	rows={fees}
-	{rowId}
-	rowActions={{ label: 'Actions', content: feeActions }}
-	emptyMessage="No Doula on this work has an agreed fee."
-/>
-
+{#snippet feeForms()}
 {#if openForm && openFee}
 	{@const fee = openFee}
 	{@const form = openForm}
@@ -163,3 +157,163 @@
 		{/if}
 	{/key}
 {/if}
+{/snippet}
+
+{#if proto.fees === 'band'}
+	<div class="fees frame">
+		<p>{fees.length > 0 ? feeStateLine : 'No Doula on this work has an agreed fee.'}</p>
+		<ul class="cards">
+			{#each fees as fee (fee.attachmentId)}
+				<li class="card" class:paid={fee.paid}>
+					<p class="band">
+						<Icon name={fee.paid ? 'check' : 'clock-counter-clockwise'} size={20} />
+						<strong>{fee.paid ? 'Paid' : 'Not paid yet'}</strong>
+						{#if fee.paid}<span>{formatCalendarDayThisYear(fee.paid.paidOn, practiceTimezone)}</span>{/if}
+					</p>
+					<div class="body">
+						<strong class="big">{fee.doulaName}</strong>
+						<p class="pair">
+							<span class="huge">{formatAmount(fee.amountCents)}</span>
+							<span class="quiet">{fee.endedOn ? `on this work ${formatCalendarDayThisYear(fee.acceptedOn, practiceTimezone)} to ${formatCalendarDayThisYear(fee.endedOn, practiceTimezone)}` : `on this work since ${formatCalendarDayThisYear(fee.acceptedOn, practiceTimezone)}`}</span>
+						</p>
+						{#if fee.paid}
+							<ul class="facts">
+								{#if fee.paid.method !== 'other'}<li><Icon name="hand-coins" size={20} /><span>{paymentMethodLabels[fee.paid.method]}</span></li>{/if}
+								{#if fee.paid.note}<li><Icon name="file-text" size={20} /><span>{fee.paid.note}</span></li>{/if}
+								<li><Icon name="user-check" size={20} /><span>Recorded by <b>{fee.paid.recordedBy}</b></span></li>
+							</ul>
+						{/if}
+						<div class="foot">{@render feeActions(fee, 'record')}</div>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	</div>
+	<Dialog bind:open={() => openForm !== undefined && openFee !== undefined, (isShown) => { if (!isShown) close(); }} label={openForm?.kind === 'remove' ? 'Remove this fee payment' : 'Record a fee paid'}>
+		<div class="in-dialog">{@render feeForms()}</div>
+	</Dialog>
+{:else}
+{#if fees.length > 0}
+	<!-- #2755: the section's first line. -->
+	<Text text={feeStateLine} />
+{/if}
+<DataTable
+	{columns}
+	rows={fees}
+	{rowId}
+	rowActions={{ label: 'Actions', content: feeActions }}
+	emptyMessage="No Doula on this work has an agreed fee."
+/>
+
+{@render feeForms()}
+{/if}
+
+<style>
+	.fees {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	p,
+	ul {
+		margin: 0;
+	}
+
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
+		gap: var(--space-4);
+		align-items: start;
+		padding: 0;
+		list-style: none;
+	}
+
+	.card {
+		overflow: hidden;
+		border: var(--border-thin) solid var(--color-outline-variant);
+		border-radius: var(--radius);
+		--hue: var(--color-info);
+	}
+
+	.card.paid {
+		--hue: var(--color-status);
+	}
+
+	.band {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		align-items: center;
+		padding: var(--space-2) var(--space-4);
+		color: color-mix(in oklab, var(--hue) 78%, var(--color-on-surface));
+		background-color: color-mix(in oklab, var(--hue) 20%, var(--color-surface-bright));
+	}
+
+	.body {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-4);
+	}
+
+	.big {
+		font-size: var(--text-subheading-size);
+		font-weight: 600;
+		line-height: 1.2;
+	}
+
+	.huge {
+		font-size: var(--text-heading-size);
+		font-weight: 600;
+		line-height: 1.1;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.pair {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-3);
+		align-items: baseline;
+	}
+
+	.quiet,
+	.facts,
+	summary {
+		color: var(--color-on-surface-variant);
+	}
+
+	.facts {
+		display: grid;
+		gap: var(--space-1);
+		padding: 0;
+		list-style: none;
+	}
+
+	.facts li,
+	summary {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	.facts b {
+		font-weight: 500;
+		color: var(--color-on-surface);
+	}
+
+	summary {
+		cursor: pointer;
+	}
+
+	details p {
+		margin-block-start: var(--space-2);
+	}
+
+	.foot {
+		padding-block-start: var(--space-3);
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	.in-dialog {
+		inline-size: min(40rem, 100%);
+	}
+</style>

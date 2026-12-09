@@ -264,6 +264,14 @@ function scenario(
 					}
 					return jsonResponse(signed);
 				}
+				if (path.endsWith('/doula-fees')) {
+					return jsonResponse({
+						items: key === 'fees-none' ? [] : [
+							{ attachmentId: 'a-1', doulaName: 'Bethany Kroll', amountCents: 90_000, acceptedOn: dayFromToday(-40) },
+							{ attachmentId: 'a-2', doulaName: 'Marisol Ortiz', amountCents: 60_000, acceptedOn: dayFromToday(-98), endedOn: dayFromToday(-46), paid: { id: 'p-1', amountCents: 60_000, method: 'other', note: 'Zelle, reference DC-1102.', paidOn: dayFromToday(-37), recordedBy: 'Renata Alvarez', recordedAt: at(-37, 15) } }
+						]
+					});
+				}
 				if (path.endsWith('/offers') && key !== 'offers-none') {
 					const offer = (id: number, state: string, offered: number, extra: Record<string, unknown>) => ({
 						offerId: `offer-${id}`,
@@ -466,5 +474,6 @@ export const scenarios: Scenario[] = [
 	scenario('no-due', 'No due date yet', { ...camille, dueDate: undefined }),
 	scenario('no-doula', 'No Doula yet, no phone', { ...camille, doulas: [] }, { ...clientRecord, phone: '' }),
 	scenario('born', 'After the birth', { ...camille, birthOutcome: 'live_birth', pregnancyEndedOn: dayFromToday(-9), dueDate: dayFromToday(-6) }),
+	scenario('fees-none', 'Doula fees: no agreed fee', camille),
 	scenario('loss', 'After a loss', { ...camille, birthOutcome: 'loss', pregnancyEndedOn: dayFromToday(-12) })
 ];

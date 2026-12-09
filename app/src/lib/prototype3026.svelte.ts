@@ -13,6 +13,7 @@ export const proto = $state<{
 	invoices: 'built' | 'slim' | 'open' | 'icons';
 	offers: 'built' | 'rows' | 'list' | 'story' | 'groups' | 'strip' | 'cards' | 'wide' | 'band' | 'lead';
 	outcome: 'built' | 'dialog' | 'ask';
+	fees: 'built' | 'band';
 	messages: 'built' | 'ledger' | 'bubbles' | 'chat' | 'chatquiet';
 	visits: 'built' | 'log' | 'rail';
 	edit: 'under' | 'place' | 'dialog';
@@ -32,7 +33,8 @@ export const proto = $state<{
 	contract: 'stack',
 	invoices: 'icons',
 	offers: 'band',
-	outcome: 'dialog',
+	outcome: 'ask',
+	fees: 'band',
 	messages: 'chatquiet',
 	visits: 'rail',
 	edit: 'place',
