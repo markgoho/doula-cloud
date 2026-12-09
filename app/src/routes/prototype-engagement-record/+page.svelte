@@ -96,7 +96,7 @@
 	] as const;
 	// Round 11 (#3034): the arrows walk the Invoices pane.
 	const invoiceLooks = [
-		{ key: 'icons', name: 'I3 Icon acts, the payment form in rows' },
+		{ key: 'icons', name: 'I4 One width, payments in a dialog' },
 		{ key: 'open', name: 'I2 A table, the rest of a row opens under it' },
 		{ key: 'slim', name: 'I1 A table, every act in the row' },
 		{ key: 'built', name: 'I0 As built' }

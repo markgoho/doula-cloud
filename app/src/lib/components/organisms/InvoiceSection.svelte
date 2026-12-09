@@ -88,6 +88,7 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
 	import { proto } from '#lib/prototype3026.svelte.js';
+	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import { landOnRow } from '#lib/landOnRow.js';
 
 	let {
@@ -651,6 +652,12 @@
 	 * was paid. No column holds money, because her rows hold none.
 	 */
 	let shownMoreId = $state('');
+	const acting = $derived(invoices.find((invoice) => [payingInvoiceId, reversingInvoiceId, refundingInvoiceId].includes(invoice.id)));
+	function closeActing() {
+		cancelRecordingPayment();
+		cancelReversingPayment();
+		cancelRefundingPayment();
+	}
 	const hasMore = (invoice: Invoice) =>
 		Boolean(invoice.activePaymentNote) ||
 		(invoice.activePaymentId !== undefined && (invoice.refundableCents > 0 || invoice.reversible)) ||
@@ -785,7 +792,7 @@
 {#snippet invoiceActionButtons(invoice: Invoice, describedBy: string)}
 	{#if proto.invoices === 'icons'}
 		{#if invoice.status === 'open' && isOwnerOrAdmin && !invoice.paymentProcessing}
-			<span title="Record payment"><Button label="Record payment" icon="hand-coins" iconOnly variant="bare" size="lg" {describedBy} onClick={() => { shownMoreId = ''; startRecordingPayment(invoice.id); }} /></span>
+			<span><Button label="Record payment" icon="hand-coins" variant="link" {describedBy} onClick={() => { shownMoreId = ''; startRecordingPayment(invoice.id); }} /></span>
 		{/if}
 		{#if hasMore(invoice)}
 			<span title="Details" class="turn" class:up={shownMoreId === invoice.id}><Button label="Details" icon="caret-down" iconOnly variant="bare" size="lg" {describedBy} expanded={shownMoreId === invoice.id} onClick={() => (shownMoreId = shownMoreId === invoice.id ? '' : invoice.id)} /></span>
@@ -908,10 +915,16 @@
 		rowId={invoiceRowId}
 		rowDetail={proto.invoices === 'built'
 			? undefined
-			: { isOpen: (row) => [payingInvoiceId, reversingInvoiceId, refundingInvoiceId, shownMoreId].includes(row.id), content: rowMore }}
+			: { isOpen: (row) => (proto.invoices === 'icons' ? [shownMoreId] : [payingInvoiceId, reversingInvoiceId, refundingInvoiceId, shownMoreId]).includes(row.id), content: rowMore }}
 		rowActions={isOwnerOrAdmin ? { label: 'Actions', content: invoiceActions } : undefined}
 		emptyMessage="No Invoices yet."
 	/>
+{/if}
+
+{#if proto.invoices === 'icons'}
+	<Dialog bind:open={() => Boolean(acting), (isOpen) => { if (!isOpen) closeActing(); }} label={payingInvoiceId ? 'Record a payment' : reversingInvoiceId ? 'Reverse this payment' : 'Refund this payment'}>
+		{#if acting}<div class="in-dialog">{@render rowMore(acting)}</div>{/if}
+	</Dialog>
 {/if}
 
 {#if transitionError}
@@ -1080,6 +1093,21 @@
 	{/if}
 {:else if billingMode === 'stripe' && !hasClientEmail}
 	<Notice variant="info" message={clientHasNoEmailMessage} />
+{:else if proto.invoices === 'icons'}
+	<StackedForm onSubmit={handleCreate}>
+		{#if createFormErrors.length > 0}
+			<ErrorSummary errors={createFormErrors} />
+		{/if}
+		<cluster-l class="create" space="var(--space-4)" align="center">
+			<Button label="Create Invoice" type="submit" loading={isCreating} />
+			<span>for {defaultsRows[0]!.value.replace('Due ', 'the rest, due ')}</span>
+			<Button label="Change" variant="link" expanded={isChangingDefaults} onClick={toggleDefaults} />
+		</cluster-l>
+		{#if isChangingDefaults}
+			{@render amountQuestion()}
+			{@render dueQuestion()}
+		{/if}
+	</StackedForm>
 {:else}
 	<!-- A StackedForm since #1775: a refusal puts an ErrorSummary above the button, so the form has a run to space, which #1108's bare `<form>` did not. -->
 	<StackedForm onSubmit={handleCreate}>
@@ -1102,6 +1130,15 @@
 
 		.turn.up :global(svg) {
 			rotate: 180deg;
+		}
+
+		.in-dialog {
+			inline-size: min(36rem, 100%);
+		}
+
+		.in-dialog :global(section) {
+			display: grid;
+			gap: var(--space-4);
 		}
 
 		.row-more {

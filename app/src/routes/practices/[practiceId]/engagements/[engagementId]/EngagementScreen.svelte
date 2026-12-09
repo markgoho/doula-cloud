@@ -4020,7 +4020,7 @@ if (contractBilling) {
 			<div>
 				<dt>Billed</dt>
 				<dd>{formatAmount(contractBilling.billedCents)}</dd>
-				<dd class="more">of the {formatAmount(contractBilling.priceCents)} Contract price</dd>
+				<dd class="more">of the {formatAmount(contractBilling.priceCents)} fee</dd>
 			</div>
 			<div>
 				<dt>Not billed yet</dt>
@@ -4748,7 +4748,27 @@ if (contractBilling) {
 		white-space: nowrap;
 	}
 
+	.invoices-table.slim :global(table) {
+		inline-size: 100%;
+	}
+
+	.invoices-table.slim :global(table .status-detail) {
+		display: inline;
+		margin-inline-start: var(--space-2);
+	}
+
+	.invoices-table.slim :global(tr.row-detail > td),
+	.invoices-table.slim :global(.record-detail) {
+		padding: var(--space-4);
+		background-color: var(--color-surface-container);
+	}
+
+	.invoices-table.slim > :global(*:not(.frame, .column)) {
+		max-inline-size: none;
+	}
+
 	.money {
+		max-inline-size: none;
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
 		margin: 0;
