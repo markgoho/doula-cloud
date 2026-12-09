@@ -450,20 +450,45 @@ export const birthPlan = {
 };
 
 /*
- * A Care Plan started and never saved (#2133): its one audit row is the
- * start, so the Plan section's other branch is swept too.
+ * A Care Plan a Doula would keep (#3032): nine questions in four parts, seven
+ * answered in twenty to forty-five words each, so the briefing is swept at
+ * the length it is read at.
  */
 const carePlan = {
 	...birthPlan,
 	planType: 'care_plan',
 	fields: [
-		{ id: 'bp-header', type: 'section_header', label: 'Labor and birth', order: 0 },
-		{ id: 'bp-atmosphere', type: 'long_text', label: 'Preferences for atmosphere (music, lighting, etc.)', order: 1 },
-		{ id: 'bp-support', type: 'short_text', label: 'Who will be with you', order: 2 },
-		{ id: 'bp-feeding', type: 'single_select', label: 'Feeding plan', options: ['Breast', 'Bottle', 'Both'], order: 3 }
-	],
-	answers: {},
-	lastEdited: undefined,
+		['cp-h1', 'section_header', 'Before this pregnancy'],
+		['cp-births', 'long_text', 'Earlier births and how they went'],
+		['cp-health', 'long_text', 'Health and this pregnancy'],
+		['cp-h2', 'section_header', 'At home'],
+		['cp-people', 'long_text', 'Who is at home and who helps'],
+		['cp-house', 'long_text', 'Getting in: parking, door, pets'],
+		['cp-h3', 'section_header', 'What to watch for'],
+		['cp-worries', 'long_text', 'Worries and what sets them off'],
+		['cp-team', 'long_text', 'The care team and how it has gone'],
+		['cp-h4', 'section_header', 'After the birth'],
+		['cp-feeding', 'long_text', 'Feeding last time'],
+		['cp-mood', 'long_text', 'Mood after the last birth'],
+		['cp-help', 'short_text', 'Help lined up for the first two weeks']
+	].map(([id, type, label], order) => ({ id, type, label, order })),
+	answers: {
+		'cp-births':
+			'One, three years ago at the same hospital. Induced at 41 weeks, 26 hours, epidural at hour 20 that she did not want and felt talked into. Healthy baby. She calls it "the birth that happened to me".',
+		'cp-health':
+			'Uncomplicated. Mild anemia, on iron since week 28. Swelling in the feet from week 35; blood pressure normal at every check.',
+		'cp-people':
+			'Her partner works days at the university and can leave at any time. A son, 3. Her mother is 20 minutes away and takes him when labor starts.',
+		'cp-house':
+			'Second floor, side door on the side street. Park on the street, not the shared driveway. One dog, friendly and loud; her partner puts him in the back room.',
+		'cp-worries':
+			'Being rushed, and being offered medication more than once. She goes quiet when she is overwhelmed; her partner reads it as fine. Ask her directly.',
+		'cp-team':
+			'Midwife group at Highland, has seen four of the six. Likes one of them best. Did not feel heard by the on-call OB at her 36-week visit.',
+		'cp-feeding':
+			'Breastfed for five months with a rough first three weeks; wants a lactation visit booked before discharge this time.'
+	},
+	lastEdited: { at: '2026-08-26T15:00:00Z', by: 'Priyanka Venkataraman-Solberg' },
 	started: { at: '2026-08-21T15:00:00Z', by: 'Priyanka Venkataraman-Solberg' }
 };
 

@@ -153,6 +153,47 @@ export async function saveAnswers(
 	return response.json();
 }
 
+/** Sets or clears one answer of the Plan Instance for engagementId +
+ * planType (#3032): the BFF changes that question and leaves every other
+ * answer as it holds it, so a colleague's save of another question made
+ * since this screen read the plan is kept. An empty string or an empty
+ * array clears the answer. Throws with the response body text on a
+ * non-2xx response. */
+export async function saveAnswer(
+	fetcher: Fetcher,
+	practiceId: string,
+	engagementId: string,
+	planType: string,
+	fieldId: string,
+	value: unknown
+): Promise<Instance> {
+	const isEmpty = value === '' || (Array.isArray(value) && value.length === 0);
+	const response = await fetcher(`${instancePath(practiceId, engagementId, planType)}/answers/${encodeURIComponent(fieldId)}`, {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json' },
+		// eslint-disable-next-line unicorn/no-null
+		body: JSON.stringify({ answer: isEmpty ? null : value })
+	});
+	if (!response.ok) {
+		throw new Error(await apiErrorMessage(response));
+	}
+	return response.json();
+}
+
+/** The words an answer reads in, or undefined while the question has none:
+ * a text or a chosen option as typed, several options joined, a checkbox as
+ * Yes or No. */
+export function answerWords(field: Pick<Field, 'id' | 'type'>, answers: Answers): string | undefined {
+	if (answers[field.id] === undefined) return undefined;
+	if (field.type === 'checkbox') return isAnswerChecked(answers, field.id) ? 'Yes' : 'No';
+	if (field.type === 'multi_select') {
+		const options = answerOptions(answers, field.id);
+		return options.length > 0 ? options.join(', ') : undefined;
+	}
+	const text = answerText(answers, field.id);
+	return text === '' ? undefined : text;
+}
+
 /** Loads the Client-portal read-only Birth Plan view for engagementId, or
  * null if Staff hasn't created one yet (a 404 from ClientGetBirthPlanHandler).
  * Throws with the response body text on any other non-2xx response --

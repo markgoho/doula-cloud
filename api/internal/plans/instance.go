@@ -382,33 +382,18 @@ func PutAnswerHandler() http.Handler {
 		}
 		fieldID := r.PathValue("fieldId")
 
-		var rawFields, rawAnswers []byte
-		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT fields, answers FROM plan_instances WHERE engagement_id = $1 AND plan_type = $2 FOR UPDATE`,
+		if _, err := c.Tx.ExecContext(r.Context(),
+			`SELECT 1 FROM plan_instances WHERE engagement_id = $1 AND plan_type = $2 FOR UPDATE`,
 			c.EngagementID, planType,
-		).Scan(&rawFields, &rawAnswers)
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, noPlanInstanceFound, http.StatusNotFound)
-			return
-		}
-		if err != nil {
+		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		var fields []Field
-		var answers Answers
-		if err := json.Unmarshal(rawFields, &fields); err != nil {
-			// coverage:ignore reason: stored JSON is always written by PostInstanceHandler, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		fields, answers, _, ok := loadInstanceForStaff(w, r, c.Tx, c.EngagementID, planType)
+		if !ok {
 			return
 		}
-		if err := json.Unmarshal(rawAnswers, &answers); err != nil {
-			// coverage:ignore reason: stored JSON is always written by this package, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		answers = answers.nonEmpty()
 
 		var field Field
 		for _, f := range fields {

@@ -2,9 +2,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import {
-		isAnswerChecked,
-		answerOptions,
-		answerText,
+		answerWords,
 		type Answers,
 		type Field,
 		type Masthead
@@ -118,25 +116,8 @@
 		event.currentTarget.scrollIntoView({ block: 'start', behavior: isReducingMotion ? 'auto' : 'smooth' });
 	}
 
-	function textValue(field: Field): string {
-		const value = answerText(answers, field.id);
-		return value === '' ? NOT_ANSWERED : value;
-	}
-
-	function checkboxValue(field: Field): string {
-		if (answers[field.id] === undefined) return NOT_ANSWERED;
-		return isAnswerChecked(answers, field.id) ? 'Yes' : 'No';
-	}
-
-	function selectedOptions(field: Field): string {
-		const options = answerOptions(answers, field.id);
-		return options.length > 0 ? options.join(', ') : NOT_ANSWERED;
-	}
-
 	function answerValue(field: Field): string {
-		if (field.type === 'checkbox') return checkboxValue(field);
-		if (field.type === 'multi_select') return selectedOptions(field);
-		return textValue(field);
+		return answerWords(field, answers) ?? NOT_ANSWERED;
 	}
 
 	/*
