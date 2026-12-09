@@ -62,10 +62,10 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 	await page.getByRole('button', { name: 'Send Offer' }).click();
 
 	// The Practice side now names who was asked and what she has said, a
-	// row of DataTable, which draws two trees and shows one.
+	// card.
 	await expect(page.getByText('Offer sent to Casey Contractor.')).toBeVisible();
-	await expect(page.getByText('Awaiting a decision').filter({ visible: true })).toBeVisible();
-	await expect(page.getByText('$450.00').filter({ visible: true })).toBeVisible();
+	await expect(page.getByText('Awaiting a decision')).toBeVisible();
+	await expect(page.getByText('$450.00')).toBeVisible();
 
 	// And the Doula's own inbox carries the four decidable facts, with no
 	// Client name anywhere on it. Her session replaces the Owner's in this
@@ -97,9 +97,9 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 	await enterPractice(context, page, headers, practiceId);
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 	await openSection(page, 'Offers');
-	// The Offers section's row, drawn into two trees with one shown (#2004).
+	// The Offers section's card (#3035).
 	const offers = page.getByRole('region', { name: 'Offers', exact: true });
-	await expect(offers.getByText('Accepted', { exact: true }).filter({ visible: true })).toBeVisible();
+	await expect(offers.getByText('Accepted', { exact: true })).toBeVisible();
 	// Her acceptance put her on the Engagement, and the summary names her.
 	await expect(page.getByText('Casey Contractor', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
@@ -219,6 +219,7 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	await page.getByRole('button', { name: 'Offer this work' }).click();
 	await expect(page.getByText(/^There is no one at this Practice to offer this work to/)).toBeVisible();
 	await expect(page.getByLabel('Jamie Owner')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Cancel' }).click();
 
 	await openSection(page, 'Details');
 	await page.getByRole('button', { name: /^Put (a Doula|yourself) on$/ }).click();
