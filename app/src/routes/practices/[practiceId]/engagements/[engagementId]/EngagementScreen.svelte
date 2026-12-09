@@ -2932,13 +2932,26 @@ if (contractBilling) {
 		{#if proto.details === 'tiles' || proto.details === 'profile'}
 			{@const can = (change: string) => detailActs.some((act) => act.change === change)}
 			{#snippet tile(icon: 'clock-counter-clockwise' | 'calendar-blank' | 'users' | 'baby', label: string, value: string, change: SummaryChange | undefined, note?: string, actLabel = 'Change', lines: string[] = [])}
-				<div class="tile">
+				<div class="tile" class:open={change !== undefined && change !== 'doula' && change !== 'care' && openChange === change}>
 					<div class="tile-top">
 						<p class="tile-label"><Icon name={icon} size={20} />{label}</p>
-						{#if change}<Button label={actLabel} variant="link" expanded={openChange === change} onClick={() => { toggleChange(change); if (change === 'carePhase' && displayStatusMoves[0] === 'completed') handleStatusMoveClick('completed'); }} />{/if}
+						{#if change && change !== 'carePhase' && change !== 'care'}<Button label={actLabel} variant="link" expanded={openChange === change} onClick={() => toggleChange(change)} />{/if}
 					</div>
-					{#if lines.length > 0}<ul class="tile-lines">{#each lines as line (line)}<li class="tile-value">{line}</li>{/each}</ul>{:else}<p class="tile-value">{value}</p>{/if}
+					{#if change === 'carePhase'}<ol class="steps">{#each ['intake', 'active', 'completed'] as phase (phase)}<li aria-current={displayStatus === phase ? 'step' : undefined}>{engagementStatusText(phase)}</li>{/each}</ol>{:else if change === 'care'}<span></span>{:else if lines.length > 0}<ul class="tile-lines">{#each lines as line (line)}<li class="tile-value">{line}</li>{/each}</ul>{:else}<p class="tile-value">{value}</p>{/if}
+					<div class="tile-control">{#if change === 'carePhase'}
+							{#each displayStatusMoves as move (move)}
+								<Button label={statusMoveLabel(move)} variant="secondary" size="sm" expanded={move === 'completed' ? openChange === 'carePhase' : undefined} loading={directMove.isBusy} onClick={() => { if (move === 'completed' && openChange !== 'carePhase') toggleChange('carePhase'); void handleStatusMoveClick(move); }} />
+							{/each}
+						{:else if change === 'care'}
+							<span class="seg" role="group" aria-label="Care">
+								{#each ['birth', 'postpartum'] as kind (kind)}
+									<button type="button" aria-pressed={displayKind === kind} disabled={kindChange.isBusy} onclick={() => { if (displayKind !== kind) void handleChangeKind(); }}>{kindLabel(kind)}</button>
+								{/each}
+							</span>
+						{/if}</div>
 					{#if note}<p class="tile-note">{note}</p>{/if}
+					{#if change !== undefined && change !== 'doula' && change !== 'care' && openChange === change}<div class="tile-form">{@render detailForms()}</div>{/if}
+					{#if change === 'care' && kindChange.error}<Notice variant="error" message={kindChange.error} />{/if}
 				</div>
 			{/snippet}
 			{#snippet clientCard()}
@@ -3226,7 +3239,7 @@ if (contractBilling) {
 		{/if}
 		{/snippet}
 		{#if proto.details === 'tiles' || proto.details === 'profile'}
-			<Dialog bind:open={() => openChange !== undefined, (isShown) => { if (!isShown && openChange) cancelChange(openChange); }} label={openChange === 'care' ? 'Change the care' : openChange === 'doula' ? 'Doulas' : (detailActs.find((act) => act.change === openChange)?.label ?? 'Change')}>
+			<Dialog bind:open={() => openChange === 'doula', (isShown) => { if (!isShown && openChange) cancelChange(openChange); }} label={openChange === 'care' ? 'Change the care' : openChange === 'doula' ? 'Doulas' : (detailActs.find((act) => act.change === openChange)?.label ?? 'Change')}>
 				<div class="change-dialog">{#if openChange === 'care'}{@render detailsRowForm(summaryRows[0]!)}{:else}
 					{#if openChange === 'doula' && attachedDoulas.length > 0}
 						<Heading level={3} text="Doulas on this work" />
@@ -4805,12 +4818,16 @@ if (contractBilling) {
 	}
 
 	.details-new.profile {
-		grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
 		align-items: start;
 	}
 
 	.details-new.profile .tiles {
-		grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(15.5rem, 100%), 1fr));
+	}
+
+	.details-new.profile .tiles {
+		grid-column: span 2;
 	}
 
 	.details-new.profile .quote {
@@ -4819,7 +4836,7 @@ if (contractBilling) {
 
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(15.5rem, 100%), 1fr));
 		gap: var(--space-3);
 	}
 
@@ -4856,6 +4873,74 @@ if (contractBilling) {
 		justify-content: space-between;
 		padding-block: var(--space-2);
 		border-block-end: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	.tile-control {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding-block-start: var(--space-2);
+	}
+
+	.tile-control:empty {
+		display: none;
+	}
+
+	.tile.open {
+		grid-column: 1 / -1;
+	}
+
+	.tile-form {
+		display: grid;
+		gap: var(--space-4);
+		padding-block-start: var(--space-4);
+		margin-block-start: var(--space-3);
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	.steps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		color: var(--color-on-surface-variant);
+	}
+
+	.steps li + li::before {
+		content: '›';
+		margin-inline-end: var(--space-3);
+	}
+
+	.steps [aria-current] {
+		font-size: var(--text-subheading-size);
+		font-weight: 600;
+		line-height: 1.25;
+		color: var(--color-on-surface);
+	}
+
+	.seg {
+		display: inline-flex;
+		border: var(--border-thin) solid var(--color-outline);
+		border-radius: var(--radius);
+		overflow: hidden;
+	}
+
+	.seg button {
+		min-block-size: 2.75rem;
+		padding-inline: var(--space-3);
+		font: inherit;
+		color: var(--color-on-surface);
+		cursor: pointer;
+		background: none;
+		border: 0;
+	}
+
+	.seg button[aria-pressed='true'] {
+		font-weight: 600;
+		color: var(--color-on-primary);
+		background-color: var(--color-primary);
 	}
 
 	.change-dialog {
