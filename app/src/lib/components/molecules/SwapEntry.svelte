@@ -1,0 +1,73 @@
+<script lang="ts">
+	/*
+	 * One entry of a ruled log whose body swaps for a form (#3030): the facts
+	 * stay, and the note and its Buttons become the form on a tinted ground
+	 * while it is open. Native-first: no dialog, no focus trap. The caller
+	 * owns which entry is open and where focus goes on Cancel (the opener's
+	 * `Button` `focusOnAppearing`), and puts the entries in a `<ul>`.
+	 *
+	 * The facts sit beside the body when the entry's own width holds both,
+	 * and over it when it does not, so no query reads the window.
+	 */
+	import type { Snippet } from 'svelte';
+
+	interface Properties {
+		/**
+		Lets a link (`#visit-<id>`) land on the entry, which takes focus there.
+		*/
+		id?: string;
+		isOpen: boolean;
+		facts: Snippet;
+		body: Snippet;
+		form: Snippet;
+	}
+
+	let { id, isOpen, facts, body, form }: Properties = $props();
+</script>
+
+<li class="entry" {id} tabindex="-1">
+	<div class="facts">{@render facts()}</div>
+	<div class="body" class:open={isOpen}>
+		{#if isOpen}
+			{@render form()}
+		{:else}
+			{@render body()}
+		{/if}
+	</div>
+</li>
+
+<style>
+	@layer components {
+		.entry {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2) var(--space-6);
+			padding-block: var(--space-4);
+			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
+		}
+
+		.facts {
+			display: grid;
+			flex: 0 1 13rem;
+			align-content: start;
+			gap: var(--space-1);
+			min-inline-size: 0;
+		}
+
+		.body {
+			display: grid;
+			flex: 1 1 28rem;
+			gap: var(--space-3);
+			justify-items: start;
+			align-content: start;
+			min-inline-size: 0;
+		}
+
+		.body.open {
+			justify-items: stretch;
+			padding: var(--space-4);
+			background-color: var(--color-surface-container);
+		}
+	}
+</style>

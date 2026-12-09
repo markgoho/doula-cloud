@@ -1019,6 +1019,16 @@ export const fixture: RouteFixture<RouteParameters> = {
 						staffName: 'Jordan Reyes',
 						createdAt: '2026-08-06T00:00:00Z',
 						type: 'prenatal'
+					},
+					{
+						visitId: 'visit-3',
+						staffId: 'staff-2',
+						staffName: 'Bo Ng',
+						createdAt: '2026-07-01T00:00:00Z',
+						scheduledAt: '2026-07-14T18:00:00Z',
+						notes:
+							'Covered for Anne-Marie, who was at a conference. Her week was rough: Braxton Hicks that kept her up two nights, and a call from her mother about coming to stay. We talked through which contractions are practice and which are not, and she wrote the five-one-one rule on the fridge. She was calm and funny by the end. Anne-Marie has the notes.',
+						type: 'prenatal'
 					}
 				],
 				hasMore: false

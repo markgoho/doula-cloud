@@ -211,34 +211,27 @@ async function setupWithContract(
 	});
 }
 
-/*
- * The Visits `<table>`: the first DataTable this page renders, and the
- * tree the wide viewport above actually shows. Scoping to it is the
- * querySelector exception's case 1 (.claude/rules/svelte-tests.md) --
- * two elements with the identical role and name, told apart only by
- * which one CSS hides -- and the same one the Staff roster's own spec
- * takes.
- * DataTable builds its record view alongside the table at every width, so
- * an unscoped count of a per-Visit control counts trees as well as
- * Visits.
- */
-function visitsTable() {
-	return testPage.elementLocator(document.querySelector('.table-view')!);
+// The Visits log: every Visit's own control, told apart from the sections' by the region.
+function visitsLog() {
+	return testPage.getByRole('region', { name: 'Visits', exact: true });
 }
 
+// A Visit's first act: "Change", or "Write notes" where it has none (#3030).
+const changeButtons = () => visitsLog().getByRole('button', { name: /^(Change|Write notes)$/ });
+
 /*
- * #1999: a Visit row's one action, opening that Visit's change form under
- * the table. `row` is the row's place in the table, which lists the
- * fixture's scheduled Visit (Anne-Marie Ochieng-Whitfield) before its
- * unscheduled one (Jordan Reyes).
+ * #1999: a Visit's one action, swapping its note for its change form.
+ * `row` is the Visit's place in the log: those coming up (the fixture's
+ * scheduled Visit, Anne-Marie Ochieng-Whitfield, then its unscheduled one,
+ * Jordan Reyes), then the earlier ones.
  */
 async function changeVisit(row: number) {
-	await visitsTable().getByRole('button', { name: 'Change', exact: true }).nth(row).click();
+	await changeButtons().nth(row).click();
 }
 
-// #2231: a Visit row's Reassign, an Owner's or an Admin's.
+// #2231: a Visit's Reassign, an Owner's or an Admin's.
 async function reassignVisit(row: number) {
-	await visitsTable().getByRole('button', { name: 'Reassign', exact: true }).nth(row).click();
+	await visitsLog().getByRole('button', { name: 'Reassign', exact: true }).nth(row).click();
 }
 
 const reassignPicker = () => testPage.getByLabelText('Who takes this Visit instead?');
@@ -994,8 +987,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		// (EDT on this day) and the reader is in Tokyo (#2867): the cell
 		// reads the Practice's day and clock, 10:30am, not Tokyo's 11:30pm.
 		// 2027 is never the current year, so the year is always printed.
-		await expect.element(testPage.getByRole('rowheader', { name: 'Mon Mar 15, 2027, 10:30am', exact: true })).toBeVisible();
-		await expect.element(testPage.getByRole('rowheader', { name: 'Not yet scheduled', exact: true })).toBeVisible();
+		await expect.element(visitsLog().getByText('Mon Mar 15, 2027, 10:30am', { exact: true })).toBeVisible();
+		await expect.element(visitsLog().getByText('Not yet scheduled', { exact: true })).toBeVisible();
 	});
 
 	it('says once, above the Visits, which zone the times are in, to a reader in another (#2872)', async () => {
@@ -1015,12 +1008,25 @@ describe('the Visits section When column and schedule control (#250)', () => {
 			.toHaveValue('2027-03-15T10:30');
 	});
 
-	it('heads the day column "When", as the Schedule does', async () => {
+	it('draws the Visits as a log under "Coming up" and "Earlier", with no table (#3030)', async () => {
 		await renderWithFixtureResponder();
 
-		const visits = testPage.getByLabelText('Visits');
-		await expect.element(visits.getByRole('columnheader', { name: 'When' })).toBeVisible();
-		expect(visits.getByRole('columnheader', { name: 'Date' }).elements()).toHaveLength(0);
+		await expect.element(visitsLog().getByRole('heading', { name: 'Coming up', level: 3 })).toBeVisible();
+		await expect.element(visitsLog().getByRole('heading', { name: 'Earlier', level: 3 })).toBeVisible();
+		expect(visitsLog().getByRole('table').elements()).toHaveLength(0);
+		expect(visitsLog().getByRole('listitem').elements()).toHaveLength(3);
+	});
+
+	it('says "No Visit scheduled." under "Coming up" when every Visit has happened (#3030)', async () => {
+		await renderWithFixtureResponder((path, init) => {
+			if (init || !path.includes('/visits')) return;
+			return Promise.resolve(
+				jsonResponse({ items: [visitRow('v-1', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z')], hasMore: false })
+			);
+		});
+
+		await expect.element(visitsLog().getByText('No Visit scheduled.')).toBeVisible();
+		await expect.element(visitsLog().getByText('Next:', { exact: false })).not.toBeInTheDocument();
 	});
 
 	it('takes focus on the Visit a Schedule row linked to (#2747)', async () => {
@@ -1029,7 +1035,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 			pageState.url = new URL('https://example.test/#visit-visit-2');
 			await renderWithFixtureResponder();
 
-			await expect.poll(() => document.activeElement?.id).toBe('visit-row-table-visit-2');
+			await expect.poll(() => document.activeElement?.id).toBe('visit-visit-2');
 		} finally {
 			pageState.url = original;
 		}
@@ -1052,7 +1058,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 				);
 			});
 
-			await expect.poll(() => document.activeElement?.id).toBe('visit-row-table-visit-9');
+			await expect.poll(() => document.activeElement?.id).toBe('visit-visit-9');
 			expect(requested).toHaveLength(2);
 		} finally {
 			pageState.url = original;
@@ -1065,7 +1071,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 			pageState.url = new URL('https://example.test/#visit-elsewhere');
 			await renderWithFixtureResponder();
 
-			await expect.element(testPage.getByRole('rowheader', { name: 'Not yet scheduled', exact: true })).toBeVisible();
+			await expect.element(visitsLog().getByText('Not yet scheduled', { exact: true })).toBeVisible();
 			expect(document.activeElement).toBe(document.body);
 		} finally {
 			pageState.url = original;
@@ -1097,19 +1103,18 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		expect(document.activeElement?.id).not.toBe('contract-heading');
 	});
 
-	it('draws the form under the Visit it changes, not after the last one', async () => {
+	it("takes the form into the Visit's own entry, in the place of its note and its Buttons (#3030)", async () => {
 		await renderWithFixtureResponder();
 
 		await changeVisit(0);
-		const heading = testPage.getByRole('heading', { name: /^Change the Visit for Anne-Marie Ochieng-Whitfield on / });
+		const heading = testPage.getByRole('heading', { name: 'Change the Visit', level: 4 });
 		await expect.element(heading).toBeVisible();
 
-		const headingElement = heading.element();
 		// Case 3 of svelte-tests.md: where the form sits among its siblings has no accessible signal.
-		const detail = headingElement.closest('.row-detail, .record-detail')!;
-		const row = detail.previousElementSibling!;
-		expect(row.textContent).toContain('Anne-Marie Ochieng-Whitfield');
-		expect(row.textContent).not.toContain('Jordan Reyes');
+		const entry = heading.element().closest('li')!;
+		expect(entry.textContent).toContain('Anne-Marie Ochieng-Whitfield');
+		expect(entry.textContent).not.toContain('Jordan Reyes');
+		expect(entry.textContent).not.toContain('She asked a lot of questions');
 	});
 
 	it("sets an unscheduled Visit's schedule from its Change, and sends nothing for the fields left alone", async () => {
@@ -1123,7 +1128,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		// Jordan Reyes is visit-2, the fixture's unscheduled row (#250).
 		await changeVisit(1);
 		await expect
-			.element(testPage.getByRole('heading', { name: 'Change the Visit for Jordan Reyes, not yet scheduled' }))
+			.element(testPage.getByRole('heading', { name: 'Change the Visit' }))
 			.toHaveFocus();
 		await testPage.getByLabelText('Scheduled date and time', { exact: true }).fill('2027-04-01T09:00');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
@@ -1167,18 +1172,16 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		expect(writes).toEqual([]);
 	});
 
-	it('holds one change open at a time, and the row action closes its own', async () => {
+	it('holds one change open at a time, and the first one gives its note back', async () => {
 		await renderWithFixtureResponder();
 
 		await changeVisit(0);
-		await expect.element(visitsTable().getByRole('button', { name: 'Change', exact: true }).nth(0)).toHaveAttribute('aria-expanded', 'true');
-		await changeVisit(1);
-		await expect
-			.element(testPage.getByRole('heading', { name: 'Change the Visit for Jordan Reyes, not yet scheduled' }))
-			.toBeVisible();
-		await expect.element(testPage.getByRole('heading', { name: /Change the Visit for Anne-Marie/ })).not.toBeInTheDocument();
-		await changeVisit(1);
-		await expect.element(testPage.getByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('She asked a lot of questions', { exact: false })).not.toBeInTheDocument();
+		// The first entry's note and Buttons are the form, so the next Change is the first Button left.
+		await changeButtons().nth(0).click();
+		await expect.element(testPage.getByRole('heading', { name: 'Change the Visit' })).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Change the Visit' }).elements()).toHaveLength(1);
+		await expect.element(testPage.getByText('She asked a lot of questions', { exact: false })).toBeVisible();
 	});
 
 	it('keeps the Visit as it was when a change is canceled', async () => {
@@ -1188,8 +1191,9 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
 		await expect.element(testPage.getByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
-		// #2103: back on the row's Change that opened it, not on the page.
-		await expect.element(visitsTable().getByRole('button', { name: 'Change', exact: true }).nth(0)).toHaveFocus();
+		await expect.element(testPage.getByText('She asked a lot of questions', { exact: false })).toBeVisible();
+		// #2103: back on the Button that opened it, not on the page.
+		await expect.element(changeButtons().nth(0)).toHaveFocus();
 	});
 
 	it('says what was refused, keeps the form open, and reads the rows again for what was already written', async () => {
@@ -1307,7 +1311,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' })).toHaveFocus();
 	});
 
-	it('lists those coming up, then the earlier ones, then the unscheduled ones, each under its heading (#1999, #2755)', async () => {
+	it('lists those coming up and the unscheduled ones under "Coming up", then every earlier one under "Earlier" (#1999, #3030)', async () => {
 		await renderWithFixtureResponder((path, init) => {
 			if (init || !path.includes('/visits')) return;
 			// Newest logged first, the order the BFF pages in (#446).
@@ -1323,17 +1327,12 @@ describe('the Visits section When column and schedule control (#250)', () => {
 			);
 		});
 
-		await expect.element(testPage.getByRole('cell', { name: 'Logged Last', exact: true })).toBeVisible();
-		const rows = visitsTable()
-			.getByRole('row')
-			.elements()
-			.slice(1)
-			.map((row) =>
-				['Coming up', 'Not scheduled yet', 'Earlier', 'Nov Fifth', 'Aug Eighteen', 'Logged Last'].find((name) =>
-					row.textContent?.includes(name)
-				)
-			);
-		expect(rows).toEqual(['Coming up', 'Nov Fifth', 'Earlier', 'Aug Eighteen', 'Not scheduled yet', 'Logged Last']);
+		await expect.element(visitsLog().getByText('Logged Last').first()).toBeVisible();
+		const names = ['Coming up', 'Earlier', 'Nov Fifth', 'Aug Eighteen', 'Logged Last'];
+		const order = [...visitsLog().getByRole('heading', { level: 3 }).elements(), ...visitsLog().getByRole('listitem').elements()]
+			.toSorted((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+			.map((element) => names.find((name) => element.textContent?.includes(name)));
+		expect(order).toEqual(['Coming up', 'Nov Fifth', 'Logged Last', 'Earlier', 'Aug Eighteen']);
 	});
 });
 
@@ -1348,13 +1347,21 @@ describe('the Visits section notes control (#251)', () => {
 
 		await expect
 			.element(
-				testPage.getByRole('cell', {
-					name: 'She asked a lot of questions about pain management options and wants to keep her options open rather than commit to an unmedicated birth ahead of time. Her partner is nervous about the hospital transfer distance and would like a practice run of the drive before the due date. Follow up next visit on the birth plan draft she is writing.',
-					exact: true
-				})
+				visitsLog().getByText(
+					'She asked a lot of questions about pain management options and wants to keep her options open rather than commit to an unmedicated birth ahead of time. Her partner is nervous about the hospital transfer distance and would like a practice run of the drive before the due date. Follow up next visit on the birth plan draft she is writing.',
+					{ exact: true }
+				)
 			)
 			.toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'No notes yet.', exact: true })).toBeVisible();
+		await expect.element(visitsLog().getByText('No notes yet.', { exact: true })).toBeVisible();
+	});
+
+	it('offers "Write notes" where a Visit has none, and "Change" where it has some (#3030)', async () => {
+		await renderWithFixtureResponder();
+
+		await expect.element(visitsLog().getByRole('button', { name: 'Write notes' })).toBeVisible();
+		expect(visitsLog().getByRole('button', { name: 'Change' }).elements()).toHaveLength(2);
+		expect(visitsLog().getByRole('button', { name: 'Write notes' }).elements()).toHaveLength(1);
 	});
 
 	it('saves notes for a Visit without any from its Change', async () => {
@@ -1386,8 +1393,8 @@ describe('the Visits section Type column (#281)', () => {
 		// 'postpartum', visit-2 is 'prenatal'. Neither raw enum value
 		// ('postpartum'/'prenatal' as sent) collides with its own label
 		// here, but the label is what a Doula reads, not the wire value.
-		await expect.element(testPage.getByRole('cell', { name: 'Postpartum', exact: true })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'Prenatal', exact: true })).toBeVisible();
+		await expect.element(visitsLog().getByText(/^Postpartum, Anne-Marie/)).toBeVisible();
+		await expect.element(visitsLog().getByText(/^Prenatal, Jordan Reyes/)).toBeVisible();
 	});
 });
 
@@ -1416,9 +1423,7 @@ describe('a section fails on its own, independent of the others (#841)', () => {
 		// visually-hidden name and, once Activity's own fixture entry
 		// loads, in that section too -- an unscoped query is ambiguous.
 		await expect
-			.element(
-				testPage.getByLabelText('Visits').getByRole('cell', { name: 'Anne-Marie Ochieng-Whitfield', exact: true })
-			)
+			.element(visitsLog().getByText(/^Postpartum, Anne-Marie Ochieng-Whitfield/))
 			.toBeVisible();
 		await openSection('Contract');
 		await expect.element(testPage.getByText('We could not load the Contract.')).toBeVisible();
@@ -3003,26 +3008,24 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
 	});
 
-	// No Cancel: the row's Reassign closes its own form (#2230's shape), and
-	// one Visit form is open at a time.
-	it('opens one Visit form at a time, and the row Reassign closes its own', async () => {
+	// Reassign has a Cancel like every form (#3030), and one Visit form is
+	// open at a time.
+	it('opens one Visit form at a time, and Cancel on a Reassign returns focus to its Button', async () => {
 		await setupWithRoster();
 		await reassignVisit(0);
-		await expect
-			.element(testPage.getByRole('heading', { name: /^Reassign the Visit for Anne-Marie Ochieng-Whitfield on / }))
-			.toHaveFocus();
-		await expect.element(visitsTable().getByRole('button', { name: 'Reassign', exact: true }).nth(0)).toHaveAttribute('aria-expanded', 'true');
-		expect(testPage.getByRole('button', { name: 'Cancel' }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('heading', { name: 'Reassign the Visit' })).toHaveFocus();
 
 		await changeVisit(0);
 		expect(reassignPicker().elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('heading', { name: 'Change the Visit' })).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Reassign the Visit' }).elements()).toHaveLength(0);
+
 		await reassignVisit(1);
-		await expect
-			.element(testPage.getByRole('heading', { name: 'Reassign the Visit for Jordan Reyes, not yet scheduled' }))
-			.toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Reassign the Visit' })).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Save changes' }).elements()).toHaveLength(0);
-		await reassignVisit(1);
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(testPage.getByRole('button', { name: 'Reassign the Visit' })).not.toBeInTheDocument();
+		await expect.poll(() => document.activeElement?.textContent).toContain('Reassign');
 	});
 
 	it('refuses a reassign with nobody chosen, without calling the API', async () => {
@@ -3234,14 +3237,11 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			};
 			await setupWithRoster(jsonResponse(soleDoula));
 
-			// visit-2 is Jordan Reyes's, and she is not on this roster, so
-			// only its row offers the sole Doula.
-			await expect.poll(() => visitsTable().getByRole('button', { name: 'Reassign', exact: true }).elements()).toHaveLength(1);
+			// visit-2 is Jordan Reyes's and visit-3 Bo Ng's, and neither is on
+			// this roster, so only their entries offer the sole Doula.
+			await expect.poll(() => visitsLog().getByRole('button', { name: 'Reassign', exact: true }).elements()).toHaveLength(2);
 			await reassignVisit(0);
-			await expect
-				.element(testPage.getByRole('heading', { name: 'Reassign the Visit for Jordan Reyes, not yet scheduled' }))
-				.toBeVisible();
-		});
+			await expect.element(testPage.getByRole('heading', { name: 'Reassign the Visit' })).toBeVisible();		});
 	});
 
 	// A reader who can neither pick a colleague nor log her own Visit is
@@ -5442,7 +5442,7 @@ describe("the record's section states and failures (#2755)", () => {
 		isFailing = false;
 		await visits.getByRole('button', { name: 'Try again' }).click();
 
-		await expect.element(visits.getByRole('table')).toBeVisible();
+		await expect.element(visits.getByRole('heading', { name: 'Coming up' })).toBeVisible();
 		expect(visits.getByText('We could not load the Visits.').elements()).toHaveLength(0);
 	});
 
@@ -5564,9 +5564,10 @@ describe('the last Visit and Change into Notes (#2755, round 3)', () => {
 
 	it('puts focus in Notes, the caret at its end, when an Earlier Visit is changed', async () => {
 		await renderWithFixtureResponder(visitsResponder);
-		await expect.element(testPage.getByRole('cell', { name: 'Aug Eighteen', exact: true })).toBeVisible();
+		await expect.element(visitsLog().getByText(/^Prenatal, Aug Eighteen/)).toBeVisible();
 
-		await changeVisit(0);
+		// The unscheduled Visit is first, the earlier one second.
+		await changeVisit(1);
 
 		await expect.element(testPage.getByLabelText('Notes').first()).toHaveFocus();
 	});
@@ -5643,7 +5644,59 @@ describe('the record after round 3 (#2991)', () => {
 
 		await testPage.getByRole('link', { name: 'Last Visit: Tue Aug 18' }).click();
 
-		await expect.element(testPage.getByRole('cell', { name: 'Aug Eighteen', exact: true })).toBeVisible();
+		await expect.element(visitsLog().getByText(/^Prenatal, Aug Eighteen/)).toBeVisible();
+		await expect.poll(() => document.activeElement?.id).toBe('visit-v-2');
+	});
+
+	it('reads the BFF\'s next page from "Show earlier Visits", and focuses the first Visit it brought (#3030)', async () => {
+		const older = visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z');
+		await renderWithFixtureResponder((path, init) => {
+			if (init || !path.includes('/visits')) return;
+			if (path.includes('cursor=')) return Promise.resolve(jsonResponse({ items: [older], hasMore: false }));
+			return Promise.resolve(
+				jsonResponse({
+					items: [visitRow('v-3', 'Sep First', '2026-09-01T15:00:00Z', '2026-09-02T15:00:00Z')],
+					hasMore: true,
+					nextCursor: 'page-2'
+				})
+			);
+		});
+		expect(visitsLog().getByText(/^Prenatal, Aug Eighteen/).elements()).toHaveLength(0);
+
+		await visitsLog().getByRole('button', { name: 'Show earlier Visits' }).click();
+
+		await expect.poll(() => document.activeElement?.id).toBe('visit-v-2');
+		await expect.element(visitsLog().getByText(/^Prenatal, Sep First/)).toBeVisible();
+		expect(visitsLog().getByRole('button', { name: 'Show earlier Visits' }).elements()).toHaveLength(0);
+	});
+
+	it('says an earlier page could not be read, and offers Try again (#3030)', async () => {
+		await renderWithFixtureResponder((path, init) => {
+			if (init || !path.includes('/visits')) return;
+			if (path.includes('cursor=')) return Promise.resolve(jsonResponse('the page is down', 500));
+			return Promise.resolve(
+				jsonResponse({
+					items: [visitRow('v-3', 'Sep First', '2026-09-01T15:00:00Z', '2026-09-02T15:00:00Z')],
+					hasMore: true,
+					nextCursor: 'page-2'
+				})
+			);
+		});
+
+		await visitsLog().getByRole('button', { name: 'Show earlier Visits' }).click();
+
+		await expect.element(visitsLog().getByRole('button', { name: 'Try again' })).toBeVisible();
+		await expect.element(visitsLog().getByText('Sep First', { exact: false }).first()).toBeVisible();
+	});
+
+	it('says "No Visits yet." with Add a Visit when the Engagement has none (#3030)', async () => {
+		await renderWithFixtureResponder((path, init) =>
+			init || !path.includes('/visits') ? undefined : Promise.resolve(jsonResponse({ items: [], hasMore: false }))
+		);
+
+		await expect.element(visitsLog().getByText('No Visits yet.')).toBeVisible();
+		await expect.element(visitsLog().getByRole('button', { name: 'Add a Visit' })).toBeVisible();
+		expect(visitsLog().getByRole('heading', { name: 'Coming up' }).elements()).toHaveLength(0);
 	});
 });
 
