@@ -373,7 +373,7 @@ describe('the on-call section on a birth (#1093)', () => {
 
 			await testPage.getByRole('button', { name: 'Put another Doula on this birth' }).click();
 
-			await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Put on or take off a Doula');
+			await expect.element(testPage.getByRole('dialog', { name: 'Doulas on this work' })).toBeVisible();
 		});
 
 		it('tells a Doula who cannot put another Doula on the birth, in the form', async () => {
@@ -722,12 +722,14 @@ describe('the on-call section on a birth (#1093)', () => {
 	});
 
 	describe('a birth with no Doula on it', () => {
-		it('offers a Doula who may put herself on a link that focuses the Doulas link in Details', async () => {
+		it('offers a Doula who may put herself on a link that puts her on with one press', async () => {
 			await setupOnCall(nobodyOn, asDoula.props!.data as ComponentProps<typeof Page>['data']);
 
 			await testPage.getByRole('link', { name: 'Put yourself on this birth' }).click();
 
-			await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Put yourself on');
+			await expect
+				.poll(() => apiFetchWithSession.mock.calls.some(([path]) => String(path).endsWith('/attachments/me')))
+				.toBe(true);
 		});
 
 		it('offers a reader who cannot put a Doula on the birth no link', async () => {

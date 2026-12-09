@@ -36,6 +36,14 @@ describe('RecordFacts', () => {
 		await expect.element(page.getByText('37 weeks')).toBeVisible();
 	});
 
+	it('draws the acts that change a fact after it', async () => {
+		const acts = createRawSnippet(() => ({ render: () => '<button type="button">Mark care complete</button>' }));
+		await setup([{ label: 'Care phase', value: 'Active', acts }]);
+
+		await expect.element(page.getByText('Active')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Mark care complete' })).toBeVisible();
+	});
+
 	it('draws a richer cell in place of a value', async () => {
 		await setup([{ label: 'Pregnancy', rich, isWide: true }]);
 
