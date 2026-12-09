@@ -101,13 +101,18 @@
 		{ key: 'slim', name: 'I1 A table, every act in the row' },
 		{ key: 'built', name: 'I0 As built' }
 	] as const;
-	const current = $derived(invoiceLooks.find((each) => each.key === proto.invoices) ?? invoiceLooks[0]);
+	// Round 12 (#3035): the arrows walk the Offers pane.
+	const offerLooks = [
+		{ key: 'rows', name: 'O1 Rows that open, the form in a dialog' },
+		{ key: 'built', name: 'O0 As built' }
+	] as const;
+	const current = $derived(offerLooks.find((each) => each.key === proto.offers) ?? offerLooks[0]);
 
 	const stay = (name: string) => `#/prototype-engagement-record?nav=${encodeURIComponent(name)}`;
 
 	function cycle(step: number) {
-		const index = invoiceLooks.findIndex((each) => each.key === proto.invoices);
-		proto.invoices = invoiceLooks[(index + step + invoiceLooks.length) % invoiceLooks.length]!.key;
+		const index = offerLooks.findIndex((each) => each.key === proto.offers);
+		proto.offers = offerLooks[(index + step + offerLooks.length) % offerLooks.length]!.key;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -130,7 +135,7 @@
 
 	$effect.pre(() => {
 		const fixture = scenario.fixture;
-		proto.section = 'invoices';
+		proto.section = 'offers';
 		proto.onCallFrom = scenario.onCallFrom;
 		overridePage(toPageState(fixture));
 		const realFetch = fetch;

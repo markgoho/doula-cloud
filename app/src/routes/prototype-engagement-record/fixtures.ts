@@ -264,6 +264,28 @@ function scenario(
 					}
 					return jsonResponse(signed);
 				}
+				if (path.endsWith('/offers') && key !== 'offers-none') {
+					const offer = (id: number, state: string, offered: number, extra: Record<string, unknown>) => ({
+						offerId: `offer-${id}`,
+						state,
+						clientFirstInitial: 'C',
+						clientArea: 'Brighton',
+						dueDate: dueDay,
+						amountCents: 90_000,
+						terms: 'Backup for the birth, on call from 38 weeks. Paid within 14 days of the birth.',
+						employmentType: 'contractor',
+						offeredAt: at(offered, 15),
+						expiresAt: at(offered + 7, 15),
+						...extra
+					});
+					return jsonResponse({
+						items: [
+							offer(3, 'offered', -2, { targetAddress: 'nora.whitfield@example.com' }),
+							offer(2, 'accepted', -41, { targetName: 'Bethany Kroll', decidedAt: at(-40, 14) }),
+							offer(1, 'declined', -44, { targetName: 'Lena Vasquez', decidedAt: at(-42, 22), amountCents: 80_000 })
+						]
+					});
+				}
 				if (path.endsWith('/contract/invoices')) {
 					const invoice = (n: number, raised: number, due: number, extra: Record<string, unknown> = {}) => ({
 						id: `invoice-${n}`,
@@ -432,6 +454,7 @@ export const scenarios: Scenario[] = [
 	scenario('contract-draft', 'Contract: a Draft', camille),
 	scenario('contract-sent', 'Contract: sent, not signed', camille),
 	scenario('contract-asked', 'Contract: signed, Priya asked to void it', camille),
+	scenario('offers-none', 'Offers: nobody offered yet', camille),
 	scenario('invoices-none', 'Invoices: none yet', camille),
 	scenario('invoices-overdue', 'Invoices: one 9 days overdue, by hand', camille),
 	scenario('invoices-settled', 'Invoices: all billed, one void', camille),

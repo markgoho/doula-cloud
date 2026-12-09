@@ -18,7 +18,9 @@
 	import { formatFee, isOpen, offerStateLabels, offerStateVariants, type NewOffer, type Offer } from '#lib/offer.js';
 	import { emailFormatError, type FormError } from '#lib/formErrors.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
-	import { formatInstant } from '#lib/dates.js';
+	import { formatCalendarDay, formatCalendarDayThisYear, formatInstant } from '#lib/dates.js';
+	import { proto } from '#lib/prototype3026.svelte.js';
+	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import { isDoulaSelect } from '#lib/engagementRequest.js';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
@@ -252,6 +254,14 @@
 	}
 
 	// #2755: how many Offers are open and when the latest went out.
+	let shownOfferId = $state(untrack(() => offers.find((offer) => isOpen(offer))?.offerId ?? ''));
+	const rowsColumns = $derived([
+		{ label: 'Doula', accessor: (offer: Offer) => offer.targetName || offer.targetAddress || '' },
+		{ label: 'Offered', accessor: (offer: Offer) => formatCalendarDayThisYear(offer.offeredAt.slice(0, 10), timeZone) },
+		{ label: 'Fee', accessor: (offer: Offer) => formatFee(offer.amountCents), numeric: true },
+		{ label: 'Answer', accessor: (offer: Offer) => offerStateLabels[offer.state], content: offerAnswer },
+		{ label: 'Answered', accessor: (offer: Offer) => (offer.decidedAt ? formatCalendarDayThisYear(offer.decidedAt.slice(0, 10), timeZone) : '') }
+	]);
 	const offerStateLine = $derived.by(() => {
 		const open = offers.filter((offer) => isOpen(offer));
 		if (open.length === 0) return 'No Offer is open.';
@@ -299,6 +309,57 @@
 	#2004: one row per Offer, its answer a Badge and its Withdraw the row's
 	own, in place of a list item holding a control (#2017).
 -->
+{#snippet offerCaret(offer: Offer, view: DataTableView)}
+	<span class="turn" class:up={shownOfferId === offer.offerId} title="Details">
+		<Button
+			label="Details"
+			icon="caret-down"
+			iconOnly
+			variant="bare"
+			size="lg"
+			expanded={shownOfferId === offer.offerId}
+			describedBy="{view}-offer-{offer.offerId}-name"
+			onClick={() => (shownOfferId = shownOfferId === offer.offerId ? '' : offer.offerId)}
+		/>
+	</span>
+	<span class="visually-hidden" id="{view}-offer-{offer.offerId}-name">{offer.targetName || offer.targetAddress}</span>
+{/snippet}
+
+{#snippet offerMore(offer: Offer)}
+	<div class="more">
+		<dl>
+			<div><dt>Told</dt><dd>{offer.clientFirstInitial}. in {offer.clientArea}, due {formatCalendarDay(offer.dueDate)}</dd></div>
+			{#if offer.terms}<div><dt>Terms</dt><dd>{offer.terms}</dd></div>{/if}
+			{#if isOpen(offer)}<div><dt>Expires</dt><dd>{formatInstant(offer.expiresAt, timeZone)}</dd></div>{/if}
+		</dl>
+		{#if isOpen(offer)}
+			<Button label="Withdraw this Offer" variant="secondary" size="sm" onClick={() => handleWithdraw(offer.offerId)} />
+		{/if}
+	</div>
+{/snippet}
+
+{#if proto.offers === 'rows'}
+	<div class="offers frame">
+		<div class="top">
+			<Text text={offers.length > 0 ? offerStateLine : 'Nobody has been offered this work yet.'} />
+			{#if !createRefusal}
+				<Button label="Offer this work" variant={offers.length > 0 ? 'secondary' : 'primary'} onClick={openForm} focusOnAppearing={isOpenerRefocused} />
+			{/if}
+		</div>
+		{#if offers.length > 0}
+			<DataTable
+				columns={rowsColumns}
+				rows={offers}
+				rowActions={{ label: 'Details', content: offerCaret }}
+				rowDetail={{ isOpen: (offer) => offer.offerId === shownOfferId, content: offerMore }}
+				emptyMessage=""
+			/>
+		{/if}
+		{#if withdrawError}<Notice message={withdrawError} variant="error" />{/if}
+		{#if sentMessage}<Notice variant="status" message={sentMessage} isFocusedOnAppear />{/if}
+		{#if createRefusal}<Notice variant="info" message={createRefusal} />{/if}
+	</div>
+{:else}
 {#if offers.length > 0}
 	<!-- #2755: the section's first line. -->
 	<Text text={offerStateLine} />
@@ -331,7 +392,9 @@
 	</div>
 {/if}
 
-{#if isFormOpen && !createRefusal}
+{/if}
+
+{#snippet offerForm()}
 	<StackedForm onSubmit={handleCreate}>
 		<Heading level={3} text="Offer this work" focusOnAppearing />
 		{#if offerSubmission.errors.length > 0}
@@ -349,6 +412,7 @@
 		{:else}
 			<RadioGroup
 				legend="Offer this work to"
+				isInline={proto.offers === 'rows'}
 				name={targetGroupName}
 				options={[
 					{ value: 'staff', label: 'Someone already at this Practice' },
@@ -436,6 +500,7 @@
 			</LabeledField>
 		{/if}
 
+		<div class="line">
 		<LabeledField
 			id={initialFieldId}
 			label="Client's first initial"
@@ -473,6 +538,7 @@
 				<TextInput {id} {describedBy} {invalid} type="date" value={dueDate} onInput={(value) => (dueDate = value)} required />
 			{/snippet}
 		</LabeledField>
+		</div>
 		<LabeledField label="Terms">
 			{#snippet children({ id, describedBy, invalid })}
 				<Textarea {id} {describedBy} {invalid} value={terms} onInput={(next) => (terms = next)} />
@@ -484,4 +550,91 @@
 			<Button label="Cancel" variant="secondary" onClick={cancelForm} />
 		</cluster-l>
 	</StackedForm>
+{/snippet}
+
+{#if proto.offers === 'rows'}
+	<Dialog bind:open={() => isFormOpen && !createRefusal, (isShown) => { if (!isShown) cancelForm(); }} label="Offer this work">
+		<div class="in-dialog">{@render offerForm()}</div>
+	</Dialog>
+{:else if isFormOpen && !createRefusal}
+	{@render offerForm()}
 {/if}
+
+<style>
+	.offers {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	.top {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3) var(--space-6);
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.offers :global(table) {
+		inline-size: 100%;
+	}
+
+	.offers :global(th:last-child) {
+		text-align: end;
+	}
+
+	.offers :global(td:last-child) {
+		text-align: end;
+	}
+
+	.offers :global(tr.row-detail > td),
+	.offers :global(.record-detail) {
+		padding: var(--space-4);
+		background-color: var(--color-surface-container);
+	}
+
+	.turn.up :global(svg) {
+		rotate: 180deg;
+	}
+
+	.more {
+		text-align: start;
+		display: grid;
+		gap: var(--space-3);
+		justify-items: start;
+	}
+
+	dl,
+	dd {
+		margin: 0;
+	}
+
+	dl {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	dl div {
+		display: grid;
+		grid-template-columns: 5rem minmax(0, 1fr);
+		gap: var(--space-3);
+	}
+
+	dt {
+		color: var(--color-on-surface-variant);
+	}
+
+	dd {
+		max-inline-size: var(--measure);
+	}
+
+	.line {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-4) var(--space-6);
+		align-items: start;
+	}
+
+	.in-dialog {
+		inline-size: min(36rem, 100%);
+	}
+</style>
