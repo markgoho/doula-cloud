@@ -103,7 +103,9 @@
 	] as const;
 	// Round 12 (#3035): the arrows walk the Offers pane.
 	const offerLooks = [
-		{ key: 'rows', name: 'O1 Rows that open, the form in a dialog' },
+		{ key: 'story', name: 'O3 The open Offer, then what came before' },
+		{ key: 'list', name: 'O2 Each Offer an entry' },
+		{ key: 'rows', name: 'O1 A table whose rows open' },
 		{ key: 'built', name: 'O0 As built' }
 	] as const;
 	const current = $derived(offerLooks.find((each) => each.key === proto.offers) ?? offerLooks[0]);

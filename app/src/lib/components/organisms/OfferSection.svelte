@@ -338,7 +338,21 @@
 	</div>
 {/snippet}
 
-{#if proto.offers === 'rows'}
+{#snippet offerEntry(offer: Offer)}
+	<li class="entry">
+		<div class="head"><strong>{offer.targetName || offer.targetAddress}</strong>{@render offerAnswer(offer)}</div>
+		<p>
+			{formatFee(offer.amountCents)} · Offered {formatCalendarDayThisYear(offer.offeredAt.slice(0, 10), timeZone)}
+			· {offer.decidedAt ? `Answered ${formatCalendarDayThisYear(offer.decidedAt.slice(0, 10), timeZone)}` : `Expires ${formatCalendarDayThisYear(offer.expiresAt.slice(0, 10), timeZone)}`}
+		</p>
+		{#if offer.terms}<p class="quiet">{offer.terms}</p>{/if}
+		{#if isOpen(offer)}
+			<Button label="Withdraw this Offer" variant="secondary" size="sm" onClick={() => handleWithdraw(offer.offerId)} />
+		{/if}
+	</li>
+{/snippet}
+
+{#if proto.offers !== 'built'}
 	<div class="offers frame">
 		<div class="top">
 			<Text text={offers.length > 0 ? offerStateLine : 'Nobody has been offered this work yet.'} />
@@ -346,7 +360,21 @@
 				<Button label="Offer this work" variant={offers.length > 0 ? 'secondary' : 'primary'} onClick={openForm} focusOnAppearing={isOpenerRefocused} />
 			{/if}
 		</div>
-		{#if offers.length > 0}
+		{#if offers.length > 0 && proto.offers === 'list'}
+			<ul class="entries">{#each offers as offer (offer.offerId)}{@render offerEntry(offer)}{/each}</ul>
+		{:else if offers.length > 0 && proto.offers === 'story'}
+			<ul class="entries">{#each offers.filter((offer) => isOpen(offer)) as offer (offer.offerId)}{@render offerEntry(offer)}{/each}</ul>
+			{#if offers.some((offer) => !isOpen(offer))}
+				<ul class="before">
+					{#each offers.filter((offer) => !isOpen(offer)) as offer (offer.offerId)}
+						<li>
+							<span><strong>{offer.targetName || offer.targetAddress}</strong> {offerStateLabels[offer.state].toLowerCase()}{offer.decidedAt ? ` ${formatCalendarDayThisYear(offer.decidedAt.slice(0, 10), timeZone)}` : ''}</span>
+							<span class="quiet">{formatFee(offer.amountCents)}, offered {formatCalendarDayThisYear(offer.offeredAt.slice(0, 10), timeZone)}</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		{:else if offers.length > 0}
 			<DataTable
 				columns={rowsColumns}
 				rows={offers}
@@ -414,7 +442,7 @@
 		{:else}
 			<RadioGroup
 				legend="Offer this work to"
-				isInline={proto.offers === 'rows'}
+				isInline={proto.offers !== 'built'}
 				name={targetGroupName}
 				options={[
 					{ value: 'staff', label: 'Someone already at this Practice' },
@@ -554,7 +582,7 @@
 	</StackedForm>
 {/snippet}
 
-{#if proto.offers === 'rows'}
+{#if proto.offers !== 'built'}
 	<Dialog bind:open={() => isFormOpen && !createRefusal, (isShown) => { if (!isShown) cancelForm(); }} label="Offer this work">
 		<div class="in-dialog">{@render offerForm()}</div>
 	</Dialog>
@@ -592,6 +620,47 @@
 	.offers :global(.record-detail) {
 		padding: var(--space-4);
 		background-color: var(--color-surface-container);
+	}
+
+	.entries,
+	.before {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.entry {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+		padding-block: var(--space-4);
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	.entry p {
+		margin: 0;
+		max-inline-size: var(--measure);
+	}
+
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-3);
+		align-items: center;
+	}
+
+	.quiet {
+		color: var(--color-on-surface-variant);
+	}
+
+	.before li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-4);
+		justify-content: space-between;
+		padding-block: var(--space-3);
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
 	}
 
 	.turn.up :global(svg) {
