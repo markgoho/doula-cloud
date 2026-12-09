@@ -2643,20 +2643,34 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 
 	// #2243: reading an answer is not changing one.
 	// #2755: the questions that have an answer, and no others.
-	it.each([
-		['Care Plan', 'care_plan'],
-		['Birth Plan', 'birth_plan']
-	] as const)('reads every answered question in the %s with no editor open', async (heading, planType) => {
-		await setupPlans({ [planType]: planOf(planType) });
-		await openSection(heading);
+	it('reads every answered question in the Care Plan with no editor open', async () => {
+		await setupPlans({ care_plan: planOf('care_plan') });
+		await openSection('Care Plan');
 
-		const section = planSection(heading);
+		const section = planSection('Care Plan');
 		await expect.element(section.getByRole('heading', { level: 3, name: 'Labor' })).toBeVisible();
 		await expect.element(section.getByText('Music', { exact: true })).toBeVisible();
 		await expect.element(section.getByText('Quiet', { exact: true })).toBeVisible();
 		expect(section.getByText('Lighting', { exact: true }).elements()).toHaveLength(0);
 		expect(section.getByRole('textbox').elements()).toHaveLength(0);
-		expect(testPage.getByRole('button', { name: `Save ${heading}` }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: 'Save Care Plan' }).elements()).toHaveLength(0);
+	});
+
+	// #3029: the whole Birth Plan, each part folded behind its name and how
+	// many of its questions are answered.
+	it('folds the Birth Plan into its parts, each opening to its answers and the questions left', async () => {
+		await setupPlans({ birth_plan: planOf('birth_plan') });
+		await openSection('Birth Plan');
+
+		const section = planSection('Birth Plan');
+		await expect.element(section.getByText('1 of 2 answered')).toBeVisible();
+		await expect.element(section.getByText('Quiet', { exact: true })).not.toBeVisible();
+		await section.getByText('Labor', { exact: true }).click();
+
+		await expect.element(section.getByText('Music', { exact: true })).toBeVisible();
+		await expect.element(section.getByText('Quiet', { exact: true })).toBeVisible();
+		await expect.element(section.getByText('Not answered: Lighting')).toBeVisible();
+		expect(section.getByRole('textbox').elements()).toHaveLength(0);
 	});
 
 	it("says by the Client's name whether the Birth Plan has been read", async () => {
@@ -2687,7 +2701,7 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await openSection('Birth Plan');
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Read or print the whole Birth Plan' }))
+			.element(testPage.getByRole('link', { name: 'Print or save as a PDF' }))
 			.toHaveAttribute(
 				'href',
 				`/practices/${fixture.params.practiceId}/engagements/${fixture.params.engagementId}/birth-plan`
@@ -2746,8 +2760,8 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 			.element(planSection('Birth Plan').getByText(`Not shown to ${fixtureDetail.clientName}`))
 			.toBeVisible();
 		expect(planSection('Birth Plan').getByText(/has not read it yet/).elements()).toHaveLength(0);
-		expect(testPage.getByRole('link', { name: 'Read or print the whole Birth Plan' }).elements()).toHaveLength(0);
-		await expect.element(planSection('Birth Plan').getByText('Quiet', { exact: true })).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'Print or save as a PDF' }).elements()).toHaveLength(0);
+		await expect.element(planSection('Birth Plan').getByText('1 of 2 answered')).toBeVisible();
 	});
 
 	it('says why a Start from a page opened before the outcome was recorded is refused', async () => {
@@ -2818,8 +2832,8 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: 'Birth Plan saved.' })).toHaveFocus();
 		expect(saved).toEqual({ music: 'Quiet', lights: 'Low' });
-		await expect.element(planSection('Birth Plan').getByText('Complete')).toBeVisible();
-		await expect.element(planSection('Birth Plan').getByText('Low', { exact: true })).toBeVisible();
+		await expect.element(planSection('Birth Plan').getByText('Complete', { exact: true })).toBeVisible();
+		await expect.element(planSection('Birth Plan').getByText('2 of 2 answered')).toBeVisible();
 		// The save's answer carries no acknowledgment: a Staff edit clears it.
 		await expect
 			.element(planSection('Birth Plan').getByText(`${fixtureDetail.clientName} has not read it yet`))

@@ -84,4 +84,34 @@
 			}}
 		/>
 	</section>
+
+	<section>
+		<h2>On a record, folded &mdash; each part a row; opening one closes the other</h2>
+		<PlanInstanceView
+			headingLevel={3}
+			isFolded
+			fields={[
+				...fields,
+				{ id: 'after', type: 'section_header', label: 'After the birth', order: 6 },
+				{ id: 'feeding', type: 'short_text', label: 'How do you plan to feed the baby, and who should know?', order: 7 },
+				{ id: 'visitors', type: 'long_text', label: 'Visitors', order: 8 }
+			]}
+			answers={{
+				pain: 'Epidural, as early as it can be given',
+				people: ['My partner, for the whole labor', 'My Doula from Highland Midwifery'],
+				notes:
+					'Lights low, and the playlist is at https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake'
+			}}
+		/>
+	</section>
+
+	<section>
+		<h2>Folded, with no section header &mdash; laid open</h2>
+		<PlanInstanceView
+			headingLevel={3}
+			isFolded
+			fields={fields.filter((field) => field.type !== 'section_header')}
+			answers={{ pain: 'Nothing unless I ask for it' }}
+		/>
+	</section>
 </stack-l>
