@@ -4,22 +4,21 @@
 	 * the pregnancy, the date it ended, and the one path that corrects
 	 * either. ADR-0015's second fact, and #293's endpoint's only screen.
 	 *
-	 * ## It never asks unprompted
+	 * ## The question is the pane until it is answered (#3036)
 	 *
-	 * ADR-0015: "Nadia does not need the software to tell her what
-	 * happened; she needs it to stop asking her about a pregnancy." So an
-	 * Engagement with no outcome recorded says so in one line and offers a
-	 * control -- the question itself is behind that control, the same way
-	 * this page's own "Mark care complete" reason question is, rather than
-	 * a radio group asking about a possible loss on every page view.
+	 * The pane holds nothing else, so with nothing recorded and a reader who
+	 * may record, the question is the pane: no opener, no Cancel. A reader
+	 * who may not record is told nothing is recorded, with nothing to press.
 	 *
 	 * ## Recorded is read, not edited
 	 *
-	 * A recorded pair is frozen (00093's trigger), so it renders as facts
-	 * with no field to type in. Correcting it is a named, separate act an
-	 * Owner takes, and clearing it is a second one -- a `loss` typed onto
-	 * the wrong Engagement has to be removable, not merely changeable,
-	 * because `unknown` would claim the Practice looked and never learned.
+	 * A recorded pair is frozen (00093's trigger), so it renders as a
+	 * statement: what happened, the day, who recorded it and when, and what
+	 * the record changed. Correcting it is a named, separate act an Owner
+	 * takes, asked in place of the statement, and clearing it is a second
+	 * one -- a `loss` typed onto the wrong Engagement has to be removable,
+	 * not merely changeable, because `unknown` would claim the Practice
+	 * looked and never learned.
 	 *
 	 * ## The frozen press-through
 	 *
@@ -34,6 +33,7 @@
 	import {
 		BIRTH_OUTCOMES,
 		OUTCOME_KEPT_ON_COMPLETED,
+		birthOutcomeEffects,
 		birthOutcomeLabel,
 		type BirthOutcomeRequest,
 		type BirthOutcomeResult
@@ -51,11 +51,11 @@
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
-	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
@@ -68,6 +68,15 @@
 		/** The date the pregnancy ended, `YYYY-MM-DD`. Absent for an
 		 * `unknown` outcome, which is never asked for a date. */
 		endedOn?: string;
+		/**
+		 * What the Practice sold, which decides what a record changed.
+		 */
+		kind: string;
+		/**
+		 * Who recorded the held pair, and the day, already formatted.
+		 */
+		recordedBy?: string;
+		recordedOn?: string;
 		/** Whether this reader may record an outcome at all -- the app-side
 		 * mirror of the BFF's own `refuseFactWrite` (a contractor Doula may
 		 * not). Drawing only: the endpoint refuses her whether or not the
@@ -96,7 +105,17 @@
 		) => Promise<BirthOutcomeResult>;
 	}
 
-	let { outcome, endedOn, canRecord, canCorrect, reopenHref, onRecord }: Properties = $props();
+	let {
+		outcome,
+		endedOn,
+		kind,
+		recordedBy,
+		recordedOn,
+		canRecord,
+		canCorrect,
+		reopenHref,
+		onRecord
+	}: Properties = $props();
 
 	const isRecorded = $derived(outcome !== undefined);
 
@@ -118,6 +137,7 @@
 	};
 
 	let isFormShown = $state(false);
+	const isQuestionShown = $derived(isFormShown || (!isRecorded && canRecord));
 	let choice = $state('');
 	let parts = $state<DateParts>({ ...EMPTY_DATE_PARTS });
 	const submission = new FormSubmission();
@@ -159,11 +179,22 @@
 	   marks a box exactly the way a locally composed one does. */
 	const dateRefusal = $derived(dateGroupRefusal(submission.errors, DATE_NAME));
 
-	const recordLabel = $derived(isRecorded ? 'Correct what was recorded' : 'Record what happened');
+	let isJustSaved = $state(false);
 
-	function openForm() {
-		choice = outcome ?? '';
-		parts = endedOn === undefined ? { ...EMPTY_DATE_PARTS } : splitDate(endedOn);
+	function takeFocus(element: HTMLElement) {
+		element.focus();
+	}
+
+	function focusQuestion(element: HTMLElement) {
+		(
+			element.querySelector<HTMLElement>('input[type="radio"]:checked') ??
+			element.querySelector<HTMLElement>('input[type="radio"]')
+		)?.focus();
+	}
+
+	function openForm(current: string, date: string | undefined) {
+		choice = current;
+		parts = date === undefined ? { ...EMPTY_DATE_PARTS } : splitDate(date);
 		// `dateRefusal` derives from `submission.errors`, so clearing this
 		// is the only reset a form reopened after a refused date needs --
 		// otherwise it would render the old message against boxes nobody
@@ -194,6 +225,7 @@
 		const result = await onRecord(request, FIELD_IDS);
 		if (result.kind === 'recorded') {
 			isFormShown = false;
+			isJustSaved = true;
 			return [];
 		}
 		if (result.kind === 'confirmable') {
@@ -258,118 +290,129 @@
 			// eslint-disable-next-line unicorn/no-null
 			const errors = await send({ birthOutcome: null, correction: true });
 			if (errors.length > 0) throw new Error(errors.map((entry) => entry.message).join(' '));
+			choice = '';
+			parts = { ...EMPTY_DATE_PARTS };
+			submission.errors = [];
 		}, 'We could not remove the recorded outcome.');
-	}
-
-	function recordedItems(recorded: string, date: string | undefined): { label: string; value: string }[] {
-		const items = [{ label: 'What happened', value: birthOutcomeLabel(recorded) }];
-		if (date !== undefined) {
-			// "Date the pregnancy ended", not "The pregnancy ended": the row
-			// above it can read "The pregnancy ended without a living baby",
-			// and two rows opening on the same four words read as one
-			// sentence broken in half. Seen on the rendered page, not in a test.
-			items.push({ label: 'Date the pregnancy ended', value: formatCalendarDay(date) });
-		}
-		return items;
 	}
 </script>
 
-<stack-l space="var(--space-4)">
+<stack-l space="var(--space-6)">
 	<!-- A clear is a control's own outcome, not a refused form: it says so
 	     where it happened, which is what #467 settled for this page. -->
 	{#if clearState.error}
 		<Notice variant="error" message={clearState.error} />
 	{/if}
 
-	{#if outcome === undefined}
-		<Text text="Recorded after the birth." />
-	{:else}
-		<SummaryList rows={recordedItems(outcome, endedOn)} />
-	{/if}
+	{#if isQuestionShown}
+		<div {@attach (isFormShown || isJustSaved) && focusQuestion}>
+			<StackedForm onSubmit={handleSubmit}>
+				<!--
+					A refused *form*, so the summary rather than a Notice: the
+					same shape the hub's own "Mark care complete" question uses
+					a few hundred lines up, and the same reason #467 gives for
+					it -- there are fields to send her back to. #467's Notice
+					exception on this page is for a control's own outcome,
+					which is what the clear renders as.
+				-->
+				{#if submission.errors.length > 0}
+					<ErrorSummary errors={submission.errors} />
+				{/if}
+				<RadioGroup
+					legend="What happened to the pregnancy?"
+					name={OUTCOME_NAME}
+					options={BIRTH_OUTCOMES}
+					value={choice}
+					onChange={(value) => (choice = value)}
+					error={submission.errorFor(OUTCOME_FIELD_ID)}
+				/>
 
-	<!--
-		A contractor Doula is offered nothing here, matching
-		api/internal/engagement/transition.go's own refuseFactWrite, and a
-		reader who is not an Owner is offered nothing on a recorded pair --
-		ADR-0015's role table gives the correction to an Owner alone. Both
-		read the recorded value above either way: ADR-0006 puts this fact
-		in front of every Staff member, and only the writing is narrowed.
-	-->
-	{#if !isFormShown && canRecord && (!isRecorded || canCorrect)}
-		<cluster-l space="var(--space-3)">
-			<Button
-				label={recordLabel}
-				size="sm"
-				variant="secondary"
-				onClick={openForm}
-				focusOnAppearing={isOpenerRefocused}
-			/>
-			{#if isRecorded}
+				{#if isDateAsked}
+					<DateFields
+						legend="When did the pregnancy end?"
+						hint="The day the pregnancy ended, which is often not the day you are recording it. For example, 11 3 2026 for November 3, 2026."
+						name={DATE_NAME}
+						{parts}
+						onChange={(next) => (parts = next)}
+						error={dateRefusal?.message}
+						invalidField={dateRefusal?.field}
+					/>
+				{/if}
+
+				<cluster-l space="var(--space-3)">
+					<Button
+						label={isRecorded ? 'Save the correction' : 'Record this outcome'}
+						type="submit"
+						size="sm"
+						loading={submission.isSubmitting}
+					/>
+					{#if isRecorded}
+						<Button
+							label="Cancel"
+							type="button"
+							size="sm"
+							variant="secondary"
+							onClick={cancelForm}
+						/>
+					{/if}
+				</cluster-l>
+			</StackedForm>
+		</div>
+	{:else if outcome === undefined}
+		<Text text="Nothing recorded yet" />
+	{:else}
+		{@const effects = birthOutcomeEffects(outcome, kind)}
+		<div class="said" tabindex="-1" {@attach isJustSaved && takeFocus}>
+			<p class="big">{birthOutcomeLabel(outcome)}</p>
+			{#if endedOn !== undefined}
+				<p class="day">{formatCalendarDay(endedOn)}</p>
+			{/if}
+			{#if recordedBy !== undefined && recordedOn !== undefined}
+				<p class="quiet">Recorded {recordedOn} by {recordedBy}</p>
+			{/if}
+		</div>
+
+		{#if effects.length > 0}
+			<section class="changed">
+				<Heading level={3} text="What this changed" />
+				<ul>
+					{#each effects as effect (effect)}
+						<li>{effect}</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		<!--
+			A contractor Doula is offered nothing here, matching
+			api/internal/engagement/transition.go's own refuseFactWrite, and a
+			reader who is not an Owner is offered nothing on a recorded pair --
+			ADR-0015's role table gives the correction to an Owner alone. Both
+			read the recorded value above either way: ADR-0006 puts this fact
+			in front of every Staff member, and only the writing is narrowed.
+		-->
+		{#if canRecord && canCorrect}
+			<div class="acts">
+				<Button
+					label="Correct what was recorded"
+					size="sm"
+					variant="secondary"
+					onClick={() => openForm(outcome, endedOn)}
+					focusOnAppearing={isOpenerRefocused}
+				/>
 				<Button
 					label="Remove this record"
 					size="sm"
 					variant="secondary"
 					onClick={askToClear}
 				/>
-			{/if}
-		</cluster-l>
+			</div>
+		{/if}
 	{/if}
 
 	{#if isReopenFirstShown && reopenHref !== undefined}
 		<Notice variant="info" message={OUTCOME_KEPT_ON_COMPLETED} isFocusedOnAppear />
 		<Link href={reopenHref} label="Change the care phase" />
-	{/if}
-
-	{#if isFormShown}
-		<StackedForm onSubmit={handleSubmit}>
-			<!--
-				A refused *form*, so the summary rather than a Notice: the
-				same shape the hub's own "Mark care complete" question uses
-				a few hundred lines up, and the same reason #467 gives for
-				it -- there are fields to send her back to. #467's Notice
-				exception on this page is for a control's own outcome,
-				which is what the clear above renders as.
-			-->
-			{#if submission.errors.length > 0}
-				<ErrorSummary errors={submission.errors} />
-			{/if}
-			<RadioGroup
-				legend="What happened to the pregnancy?"
-				name={OUTCOME_NAME}
-				options={BIRTH_OUTCOMES}
-				value={choice}
-				onChange={(value) => (choice = value)}
-				error={submission.errorFor(OUTCOME_FIELD_ID)}
-			/>
-
-			{#if isDateAsked}
-				<DateFields
-					legend="When did the pregnancy end?"
-					hint="The day the pregnancy ended, which is often not the day you are recording it. For example, 11 3 2026 for November 3, 2026."
-					name={DATE_NAME}
-					{parts}
-					onChange={(next) => (parts = next)}
-					error={dateRefusal?.message}
-					invalidField={dateRefusal?.field}
-				/>
-			{/if}
-
-			<cluster-l space="var(--space-3)">
-				<Button
-					label={isRecorded ? 'Save the correction' : 'Record this outcome'}
-					type="submit"
-					size="sm"
-					loading={submission.isSubmitting}
-				/>
-				<Button
-					label="Cancel"
-					type="button"
-					size="sm"
-					variant="secondary"
-					onClick={cancelForm}
-				/>
-			</cluster-l>
-		</StackedForm>
 	{/if}
 </stack-l>
 
@@ -390,3 +433,54 @@
 	confirmLabel="Remove this record"
 	onConfirm={handleClear}
 />
+
+<style>
+	.said {
+		display: grid;
+		gap: var(--space-1);
+	}
+
+	.said:focus {
+		outline: none;
+	}
+
+	p,
+	ul {
+		margin: 0;
+	}
+
+	.big {
+		font-size: var(--text-subheading-size);
+		font-weight: var(--font-weight-semibold);
+		line-height: 1.25;
+	}
+
+	.day {
+		font-weight: var(--font-weight-medium);
+	}
+
+	.quiet {
+		color: var(--color-on-surface-variant);
+	}
+
+	.changed {
+		display: grid;
+		gap: var(--space-2);
+		padding-block-start: var(--space-4);
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	ul {
+		display: grid;
+		gap: var(--space-1);
+		padding-inline-start: var(--space-5);
+		list-style: disc;
+	}
+
+	.acts {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-6);
+	}
+</style>

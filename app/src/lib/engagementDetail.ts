@@ -76,6 +76,10 @@ export interface EngagementSummary {
 	 * the outcome, and distinct from the day a Staff member typed it in.
 	 * Absent for an `unknown` outcome, and for one not yet recorded. */
 	pregnancyEndedOn?: string;
+	/** Who recorded the pair held now, and when (#3036), from the activity
+	 * row behind it. Absent when no row carries it. */
+	birthOutcomeRecordedBy?: string;
+	birthOutcomeRecordedAt?: string;
 	/** Whether a Birth Plan can be started here, and whether the Client is
 	 * shown one (#2277, #2317): the BFF's two answers to ADR-0015's rule,
 	 * so the hub holds no copy of it. */
@@ -626,9 +630,33 @@ export function birthOutcomeLabel(outcome: string): string {
 }
 
 /**
- * The two facts the birth-outcome endpoint writes and answers with.
+ * The two facts the birth-outcome endpoint writes and answers with, and
+ * who recorded them.
  */
-export type BirthOutcomeFacts = Pick<EngagementSummary, 'birthOutcome' | 'pregnancyEndedOn'>;
+export type BirthOutcomeFacts = Pick<
+	EngagementSummary,
+	'birthOutcome' | 'pregnancyEndedOn' | 'birthOutcomeRecordedBy' | 'birthOutcomeRecordedAt'
+>;
+
+/**
+ * What a recorded outcome did to this Engagement, each line true for the
+ * answer given. A postpartum Engagement has no on call days, Birth Plan or
+ * due date, so only a live birth's line applies to it.
+ */
+export function birthOutcomeEffects(outcome: string, kind: string): string[] {
+	const effects: string[] = [];
+	if (kind === 'birth') {
+		effects.push(
+			'On call has ended.',
+			outcome === 'live_birth'
+				? 'A new Birth Plan is no longer offered.'
+				: 'The Birth Plan is closed to the Client, and a new one is no longer offered.',
+			'The due date and weeks along are no longer shown.'
+		);
+	}
+	if (outcome === 'live_birth') effects.push('The record shows the day the baby was born.');
+	return effects;
+}
 
 /** What is sent. `birthOutcome: null` clears a recorded pair, which the
  * BFF takes only as a correction; `correction` is the caller's explicit
@@ -697,12 +725,19 @@ export async function recordBirthOutcome(
 	 * the BFF answers with the 409 that is *not* a press-through. One
 	 * shape reaches the page, whichever of the two endpoints it came from.
 	 */
-	const body = (await response.json()) as { birthOutcome?: string | null; pregnancyEndedOn?: string | null };
+	const body = (await response.json()) as {
+		birthOutcome?: string | null;
+		pregnancyEndedOn?: string | null;
+		birthOutcomeRecordedBy?: string;
+		birthOutcomeRecordedAt?: string;
+	};
 	return {
 		kind: 'recorded',
 		facts: {
 			birthOutcome: body.birthOutcome ?? undefined,
-			pregnancyEndedOn: body.pregnancyEndedOn ?? undefined
+			pregnancyEndedOn: body.pregnancyEndedOn ?? undefined,
+			birthOutcomeRecordedBy: body.birthOutcomeRecordedBy,
+			birthOutcomeRecordedAt: body.birthOutcomeRecordedAt
 		}
 	};
 }
