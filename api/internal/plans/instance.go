@@ -302,6 +302,7 @@ func PutInstanceHandler() http.Handler {
 		// three, so they cannot disagree.
 		clientAcknowledgedAt, ok := storeAnswers(w, r, c, planType, answersJSON, nil)
 		if !ok {
+			// coverage:ignore reason: storeAnswers reports false only on a DB write failure, not exercised by unit tests
 			return
 		}
 
@@ -425,6 +426,7 @@ func PutAnswerHandler() http.Handler {
 		clientAcknowledgedAt, ok := storeAnswers(w, r, c, planType, answersJSON,
 			map[string]string{"planType": planType, "fieldId": field.ID, "question": field.Label})
 		if !ok {
+			// coverage:ignore reason: storeAnswers reports false only on a DB write failure, not exercised by unit tests
 			return
 		}
 
