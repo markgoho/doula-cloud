@@ -74,18 +74,6 @@ async function openForm() {
 	await page.getByRole('button', { name: 'Offer this work' }).click();
 }
 
-/**
- * Whether some copy of `text` is on screen. DataTable draws each Offer
- * into two trees and CSS shows one (svelte-tests.md, case 1), so a plain
- * getByText finds both; this asks whether either is visible.
- */
-function isShown(text: string): boolean {
-	return page
-		.getByText(text, { exact: true })
-		.elements()
-		.some((element) => element.checkVisibility());
-}
-
 // "Withdraw" alone doesn't say which Offer it withdraws (#515); the
 // distinguishing name is a sibling joined by aria-describedby, the same
 // pattern the Edit link fix (#513) and CheckAnswers' Change links use, so
@@ -168,8 +156,8 @@ describe('OfferSection.svelte', () => {
 		expect(page.getByRole('button', { name: 'Send Offer' }).elements()).toHaveLength(0);
 		await openForm();
 
-		await expect.element(page.getByRole('heading', { level: 3, name: 'Offer this work' })).toHaveFocus();
-		expect(page.getByRole('button', { name: 'Offer this work' }).elements()).toHaveLength(0);
+		await expect.element(page.getByRole('dialog', { name: 'Offer this work' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Send Offer' })).toBeVisible();
 	});
 
 	it('closes the form on Cancel, back to the one opener', async () => {
@@ -220,19 +208,47 @@ describe('OfferSection.svelte', () => {
 	it('lists who was asked, what state their Offer is in, and the fee', async () => {
 		await setup({ offers: [openOffer], isFormOpened: false });
 
-		expect(isShown('Renata Alvarez')).toBe(true);
-		expect(isShown('Awaiting a decision')).toBe(true);
-		expect(isShown('$450.00')).toBe(true);
+		await expect.element(page.getByText('Renata Alvarez', { exact: true }).first()).toBeVisible();
+		await expect.element(page.getByText('Awaiting a decision')).toBeVisible();
+		await expect.element(page.getByText('until Aug 7')).toBeVisible();
+		await expect.element(page.getByText('$450.00')).toBeVisible();
+		await expect.element(page.getByText('offered Jul 31')).toBeVisible();
+	});
+
+	it('heads each card with its answer and the day it is about', async () => {
+		const accepted: Offer = { ...openOffer, offerId: 'o-a', state: 'accepted', decidedAt: '2026-08-03T16:00:00Z' };
+		const expired: Offer = { ...openOffer, offerId: 'o-e', state: 'expired' };
+		await setup({ offers: [accepted, declinedOffer, expired], isFormOpened: false });
+
+		await expect.element(page.getByText(/^Accepted Aug 3$/)).toBeVisible();
+		await expect.element(page.getByText(/^Declined Aug 2$/)).toBeVisible();
+		await expect.element(page.getByText(/^Expired Aug 7$/)).toBeVisible();
+	});
+
+	it('says no figure for an Offer with no fee, and no Terms without terms', async () => {
+		await setup({ offers: [{ ...openOffer, amountCents: undefined, terms: undefined }], isFormOpened: false });
+
+		expect(page.getByText(/^offered /).elements()).toHaveLength(0);
+		expect(page.getByText('Terms', { exact: true }).elements()).toHaveLength(0);
+	});
+
+	it('keeps the terms behind a closed disclosure', async () => {
+		await setup({ offers: [openOffer], isFormOpened: false });
+
+		await expect.element(page.getByText('Terms', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Two prenatal visits.')).not.toBeVisible();
+		await page.getByText('Terms', { exact: true }).click();
+		await expect.element(page.getByText('Two prenatal visits.')).toBeVisible();
 	});
 
 	it('falls back to the invited address for an Offer nobody has accepted yet', async () => {
 		await setup({ offers: [{ ...openOffer, targetName: '' }], doulas: [], isFormOpened: false });
 
-		expect(isShown('renata@example.test')).toBe(true);
+		await expect.element(page.getByText('renata@example.test', { exact: true }).first()).toBeVisible();
 	});
 
 	it('withdraws an open Offer', async () => {
-		const { onWithdraw } = await setup({ offers: [openOffer] });
+		const { onWithdraw } = await setup({ offers: [openOffer], isFormOpened: false });
 
 		await page.getByRole('button', { name: 'Withdraw' }).click();
 
@@ -241,7 +257,7 @@ describe('OfferSection.svelte', () => {
 
 	it('names the Withdraw button by who was offered the work', async () => {
 		const other: Offer = { ...openOffer, offerId: 'offer-2', targetName: '', targetAddress: 'jo@example.test' };
-		const { container } = await setup({ offers: [openOffer, other] });
+		const { container } = await setup({ offers: [openOffer, other], isFormOpened: false });
 
 		const withdrawButtons = page.getByRole('button', { name: 'Withdraw' });
 		expect(describedByText(container, withdrawButtons.first())).toBe('Renata Alvarez');
@@ -251,13 +267,13 @@ describe('OfferSection.svelte', () => {
 	it('offers no withdrawal on an Offer that is already closed', async () => {
 		await setup({ offers: [{ ...openOffer, state: 'declined' }], isFormOpened: false });
 
-		expect(isShown('Declined')).toBe(true);
+		await expect.element(page.getByText('Declined', { exact: true })).toBeVisible();
 		expect(page.getByRole('button', { name: 'Withdraw' }).elements()).toHaveLength(0);
 	});
 
 	it('shows the error when onWithdraw throws', async () => {
 		const onWithdraw = vi.fn().mockRejectedValue(new Error('no open offer found at this practice'));
-		await setup({ offers: [openOffer], onWithdraw });
+		await setup({ offers: [openOffer], onWithdraw, isFormOpened: false });
 
 		await page.getByRole('button', { name: 'Withdraw' }).click();
 
@@ -266,7 +282,7 @@ describe('OfferSection.svelte', () => {
 
 	it('falls back to a generic message when onWithdraw rejects with a non-Error', async () => {
 		const onWithdraw = vi.fn().mockRejectedValue('boom');
-		await setup({ offers: [openOffer], onWithdraw });
+		await setup({ offers: [openOffer], onWithdraw, isFormOpened: false });
 
 		await page.getByRole('button', { name: 'Withdraw' }).click();
 

@@ -3368,6 +3368,7 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 		// #2230: nor a Doula already on it (`staff-2` is, in the fixture).
 		expect(doulaPick.getByRole('option', { name: 'Jordan Reyes' }).elements()).toHaveLength(0);
 
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await openSection('Visits');
 		await openAddVisit();
 		const visitPicker = testPage.getByLabelText('Who is this Visit for?');
@@ -3387,6 +3388,7 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 		expect(testPage.getByRole('group', { name: 'Offer this work to' }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByLabelText('Email address')).toBeVisible();
 		// The same roster still gives her own Visit its standing answer.
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await openSection('Visits');
 		await openAddVisit();
 		await expect.element(testPage.getByLabelText('Who is this Visit for?')).toHaveValue('staff-1');

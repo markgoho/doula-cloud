@@ -14,22 +14,34 @@
 	 * change; this component reports what was typed and shows what either
 	 * callback throws.
 	 */
-	import { untrack } from 'svelte';
-	import { formatFee, isOpen, offerStateLabels, offerStateVariants, type NewOffer, type Offer } from '#lib/offer.js';
+	import { tick, untrack } from 'svelte';
+	import {
+		formatFee,
+		isOpen,
+		offerStateLabels,
+		offerStateVariants,
+		type NewOffer,
+		type Offer,
+		type OfferState
+	} from '#lib/offer.js';
 	import { emailFormatError, type FormError } from '#lib/formErrors.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
-	import { formatInstant } from '#lib/dates.js';
+	import { formatCalendarDayThisYear, formatInstant } from '#lib/dates.js';
+	import { dayIn } from '#lib/zonedTime.js';
+	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 	import { isDoulaSelect } from '#lib/engagementRequest.js';
 	import Select from '#lib/components/atoms/Select.svelte';
-	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
-	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
+	import Icon from '#lib/components/atoms/Icon.svelte';
+	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
@@ -211,7 +223,7 @@
 
 			await onCreate(offer);
 			// The refusals above leave a Doula chosen on this path.
-			sentMessage = `Offer sent to ${isByEmail ? email : roster.find((d) => d.staffId === staffId)!.name}.`;
+			const sent = `Offer sent to ${isByEmail ? email : roster.find((d) => d.staffId === staffId)!.name}.`;
 			isFormOpen = false;
 			// Blank again for the next Offer, with nothing chosen: not the
 			// last answer, and not a default (#1914). The due date goes back
@@ -223,31 +235,28 @@
 			terms = '';
 			clientArea = '';
 			dueDate = engagementDueDate;
+			// Once the dialog has closed and handed focus back to its opener,
+			// so the status is where focus ends.
+			await tick();
+			sentMessage = sent;
 		}, orThrownMessage);
 	}
 
 	/*
-	 * #2004: the Offers are rows of facts, and the form appears only when
-	 * asked, from one secondary opener -- the record-page pattern
-	 * (govuk-alignment.md, "Sections of a record page"). A send closes it
-	 * and says who was offered the work, in a status that takes focus,
-	 * because the button pressed went with the form.
+	 * #3035: the form is one act, so it opens in a Dialog (the dialog rule
+	 * in DESIGN.md), which hands focus back to the opener on Cancel and
+	 * Escape. A send says who was offered the work, in a status that takes
+	 * focus, because the button pressed went with the form.
 	 */
 	let sentMessage = $state('');
-	// #2103: Cancel hands focus back to the opener, which is drawn again
-	// once the form has gone. Only Cancel sets it: a send's status takes
-	// focus instead.
-	let isOpenerRefocused = $state(false);
 
 	function openForm() {
 		sentMessage = '';
-		isOpenerRefocused = false;
 		isFormOpen = true;
 	}
 
 	function cancelForm() {
 		offerSubmission.errors = [];
-		isOpenerRefocused = true;
 		isFormOpen = false;
 	}
 
@@ -259,15 +268,31 @@
 		return `${open.length} ${open.length === 1 ? 'Offer' : 'Offers'} open, sent ${formatInstant(latest, timeZone)}.`;
 	});
 
-	const offerColumns = [
-		{ label: 'Doula', accessor: (offer: Offer) => offer.targetName || offer.targetAddress || '' },
-		{ label: 'Offered', accessor: (offer: Offer) => formatInstant(offer.offeredAt, timeZone) },
-		{ label: 'Fee', accessor: (offer: Offer) => formatFee(offer.amountCents) },
-		{ label: 'Answer', accessor: (offer: Offer) => offerStateLabels[offer.state], content: offerAnswer }
-	];
+	const stateIcons: Record<OfferState, IconName> = {
+		offered: 'clock-counter-clockwise',
+		accepted: 'check',
+		declined: 'x',
+		withdrawn: 'x',
+		superseded: 'x',
+		expired: 'clock-counter-clockwise'
+	};
+
+	function dayOf(instant: string): string {
+		return formatCalendarDayThisYear(dayIn(new Date(instant), timeZone), timeZone);
+	}
+
+	// The day the answer is about: until when an open Offer waits, when a
+	// decided one was decided, and when an expired one ran out.
+	function answerDay(offer: Offer): string {
+		if (isOpen(offer)) return `until ${dayOf(offer.expiresAt)}`;
+		return dayOf(offer.decidedAt ?? offer.expiresAt);
+	}
+
+	const offerName = (offer: Offer) => offer.targetName || offer.targetAddress || '';
 
 	async function handleWithdraw(offerId: string) {
 		withdrawError = '';
+		sentMessage = '';
 		try {
 			await onWithdraw(offerId);
 		} catch (error_) {
@@ -276,42 +301,59 @@
 	}
 </script>
 
-{#snippet offerAnswer(offer: Offer)}
-	<Badge label={offerStateLabels[offer.state]} variant={offerStateVariants[offer.state]} />
-{/snippet}
-
-{#snippet offerActions(offer: Offer, view: DataTableView)}
-	{#if isOpen(offer)}
-		<Button
-			label="Withdraw"
-			variant="secondary"
-			size="sm"
-			describedBy="{view}-offer-{offer.offerId}-withdraw-name"
-			onClick={() => handleWithdraw(offer.offerId)}
-		/>
-		<span class="visually-hidden" id="{view}-offer-{offer.offerId}-withdraw-name"
-			>{offer.targetName || offer.targetAddress}</span
-		>
-	{/if}
-{/snippet}
-
 <!--
-	#2004: one row per Offer, its answer a Badge and its Withdraw the row's
-	own, in place of a list item holding a control (#2017).
+	#3035: the Offers are entries read one at a time, not rows compared down a
+	column, so each is a card headed by its answer (DESIGN.md, "A table
+	compares"). The state line and the opener share the first row.
 -->
-{#if offers.length > 0}
-	<!-- #2755: the section's first line. -->
-	<Text text={offerStateLine} />
-{/if}
-<DataTable
-	columns={offerColumns}
-	rows={offers}
-	rowActions={offers.some((offer) => isOpen(offer)) ? { label: 'Actions', content: offerActions } : undefined}
-	emptyMessage="Nobody has been offered this work yet."
-	emptyAction={isFormOpen || createRefusal
-		? undefined
-		: { label: 'Offer this work', onClick: openForm, focusOnAppearing: isOpenerRefocused }}
-/>
+<stack-l space="var(--space-4)">
+	<div class="top">
+		<Text text={offers.length > 0 ? offerStateLine : 'Nobody has been offered this work yet.'} />
+		{#if !createRefusal}
+			<Button label="Offer this work" variant={offers.length > 0 ? 'secondary' : 'primary'} onClick={openForm} />
+		{/if}
+	</div>
+
+	{#if offers.length > 0}
+		<ul class="cards">
+			{#each offers as offer (offer.offerId)}
+				<li class="card {offerStateVariants[offer.state]}">
+					<p class="band">
+						<Icon name={stateIcons[offer.state]} size={20} />
+						<span><strong>{offerStateLabels[offer.state]}</strong> {answerDay(offer)}</span>
+					</p>
+					<div class="body">
+						<strong class="name">{offerName(offer)}</strong>
+						{#if offer.amountCents !== undefined}
+							<p class="fee-line">
+								<span class="fee">{formatFee(offer.amountCents)}</span>
+								<span class="quiet">offered {dayOf(offer.offeredAt)}</span>
+							</p>
+						{/if}
+						{#if offer.terms}
+							<details>
+								<summary><Icon name="file-text" size={20} /> Terms</summary>
+								<p>{offer.terms}</p>
+							</details>
+						{/if}
+						{#if isOpen(offer)}
+							<div class="foot">
+								<Button
+									label="Withdraw"
+									variant="secondary"
+									size="sm"
+									describedBy="offer-{offer.offerId}-withdraw-name"
+									onClick={() => handleWithdraw(offer.offerId)}
+								/>
+								<span class="visually-hidden" id="offer-{offer.offerId}-withdraw-name">{offerName(offer)}</span>
+							</div>
+						{/if}
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</stack-l>
 
 {#if withdrawError}
 	<Notice message={withdrawError} variant="error" />
@@ -325,13 +367,17 @@
 	<Notice variant="info" message={createRefusal} />
 {/if}
 
-{#if offers.length > 0 && !isFormOpen && !createRefusal}
-	<div>
-		<Button label="Offer this work" variant="secondary" onClick={openForm} focusOnAppearing={isOpenerRefocused} />
-	</div>
-{/if}
+<Dialog
+	bind:open={() => isFormOpen && !createRefusal, cancelForm}
+	label="Offer this work"
+	isWide
+>
+	{#if isFormOpen && !createRefusal}
+		<div class="in-dialog">{@render offerForm()}</div>
+	{/if}
+</Dialog>
 
-{#if isFormOpen && !createRefusal}
+{#snippet offerForm()}
 	<StackedForm onSubmit={handleCreate}>
 		<Heading level={3} text="Offer this work" focusOnAppearing />
 		{#if offerSubmission.errors.length > 0}
@@ -349,6 +395,7 @@
 		{:else}
 			<RadioGroup
 				legend="Offer this work to"
+				isInline
 				name={targetGroupName}
 				options={[
 					{ value: 'staff', label: 'Someone already at this Practice' },
@@ -436,6 +483,7 @@
 			</LabeledField>
 		{/if}
 
+		<FieldRow>
 		<LabeledField
 			id={initialFieldId}
 			label="Client's first initial"
@@ -473,15 +521,124 @@
 				<TextInput {id} {describedBy} {invalid} type="date" value={dueDate} onInput={(value) => (dueDate = value)} required />
 			{/snippet}
 		</LabeledField>
+		</FieldRow>
 		<LabeledField label="Terms">
 			{#snippet children({ id, describedBy, invalid })}
 				<Textarea {id} {describedBy} {invalid} value={terms} onInput={(next) => (terms = next)} />
 			{/snippet}
 		</LabeledField>
 
-		<cluster-l space="var(--space-3)">
+		<FormActions>
 			<Button label="Send Offer" type="submit" loading={offerSubmission.isSubmitting} />
 			<Button label="Cancel" variant="secondary" onClick={cancelForm} />
-		</cluster-l>
+		</FormActions>
 	</StackedForm>
-{/if}
+{/snippet}
+
+<style>
+	@layer components {
+		.top {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-3) var(--space-6);
+			align-items: center;
+			justify-content: space-between;
+		}
+
+		.in-dialog {
+			/* tokens:ignore -- wide enough for the initial and the area on one line. */
+			inline-size: min(36rem, calc(100dvw - var(--space-8) - 2 * var(--space-6)));
+		}
+
+		.cards {
+			display: grid;
+			/* tokens:ignore -- the card's least width, so an email address stays on one line. */
+			grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
+			gap: var(--space-4);
+			align-items: start;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.card {
+			display: grid;
+			overflow: hidden;
+			border: var(--border-thin) solid var(--color-outline-variant);
+			border-radius: var(--radius);
+			--hue: var(--color-neutral);
+		}
+
+		.card.info {
+			--hue: var(--color-info);
+		}
+
+		.card.success {
+			--hue: var(--color-status);
+		}
+
+		.card.error {
+			--hue: var(--color-error);
+		}
+
+		.band {
+			display: flex;
+			gap: var(--space-2);
+			align-items: flex-start;
+			margin: 0;
+			padding: var(--space-2) var(--space-4);
+			color: color-mix(in oklab, var(--hue) 78%, var(--color-on-surface));
+			background-color: color-mix(in oklab, var(--hue) 20%, var(--color-surface-bright));
+		}
+
+		.body {
+			display: grid;
+			gap: var(--space-3);
+			padding: var(--space-4);
+		}
+
+		.name {
+			font-size: var(--text-subheading-size);
+			font-weight: var(--font-weight-semibold);
+			line-height: 1.2;
+			overflow-wrap: anywhere;
+		}
+
+		.fee-line {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2) var(--space-3);
+			align-items: baseline;
+			margin: 0;
+		}
+
+		.fee {
+			font-size: var(--text-heading-size);
+			font-weight: var(--font-weight-semibold);
+			line-height: 1.1;
+			font-variant-numeric: tabular-nums;
+		}
+
+		.quiet,
+		summary {
+			color: var(--color-on-surface-variant);
+		}
+
+		summary {
+			display: flex;
+			gap: var(--space-2);
+			align-items: center;
+			cursor: pointer;
+		}
+
+		details p {
+			margin-block: var(--space-2) 0;
+			max-inline-size: var(--measure);
+		}
+
+		.foot {
+			padding-block-start: var(--space-3);
+			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+		}
+	}
+</style>
