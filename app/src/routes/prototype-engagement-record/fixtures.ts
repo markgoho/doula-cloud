@@ -465,5 +465,6 @@ export const scenarios: Scenario[] = [
 	scenario('loading', 'On call still loading', camille, clientRecord, 'loading'),
 	scenario('no-due', 'No due date yet', { ...camille, dueDate: undefined }),
 	scenario('no-doula', 'No Doula yet, no phone', { ...camille, doulas: [] }, { ...clientRecord, phone: '' }),
-	scenario('born', 'After the birth', { ...camille, birthOutcome: 'live_birth', pregnancyEndedOn: dayFromToday(-9), dueDate: dayFromToday(-6) })
+	scenario('born', 'After the birth', { ...camille, birthOutcome: 'live_birth', pregnancyEndedOn: dayFromToday(-9), dueDate: dayFromToday(-6) }),
+	scenario('loss', 'After a loss', { ...camille, birthOutcome: 'loss', pregnancyEndedOn: dayFromToday(-12) })
 ];

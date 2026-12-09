@@ -114,13 +114,18 @@
 		{ key: 'rows', name: 'O1 A table whose rows open' },
 		{ key: 'built', name: 'O0 As built' }
 	] as const;
-	const current = $derived(offerLooks.find((each) => each.key === proto.offers) ?? offerLooks[0]);
+	const outcomeLooks = [
+		{ key: 'dialog', name: 'B1 A statement, the question in a dialog' },
+		{ key: 'ask', name: 'B2 The question on the pane until answered' },
+		{ key: 'built', name: 'B0 As built' }
+	] as const;
+	const current = $derived(outcomeLooks.find((each) => each.key === proto.outcome) ?? outcomeLooks[0]);
 
 	const stay = (name: string) => `#/prototype-engagement-record?nav=${encodeURIComponent(name)}`;
 
 	function cycle(step: number) {
-		const index = offerLooks.findIndex((each) => each.key === proto.offers);
-		proto.offers = offerLooks[(index + step + offerLooks.length) % offerLooks.length]!.key;
+		const index = outcomeLooks.findIndex((each) => each.key === proto.outcome);
+		proto.outcome = outcomeLooks[(index + step + outcomeLooks.length) % outcomeLooks.length]!.key;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -143,7 +148,7 @@
 
 	$effect.pre(() => {
 		const fixture = scenario.fixture;
-		proto.section = 'offers';
+		proto.section = 'birth-outcome';
 		proto.onCallFrom = scenario.onCallFrom;
 		overridePage(toPageState(fixture));
 		const realFetch = fetch;

@@ -49,6 +49,8 @@
 	} from '#lib/intakeDate.js';
 	import { FormSubmission, orServiceProblem, type FormError } from '#lib/formSubmission.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
+	import { proto } from '#lib/prototype3026.svelte.js';
+	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -274,6 +276,103 @@
 	}
 </script>
 
+{#snippet outcomeForm()}
+		<StackedForm onSubmit={handleSubmit}>
+			<!--
+				A refused *form*, so the summary rather than a Notice: the
+				same shape the hub's own "Mark care complete" question uses
+				a few hundred lines up, and the same reason #467 gives for
+				it -- there are fields to send her back to. #467's Notice
+				exception on this page is for a control's own outcome,
+				which is what the clear above renders as.
+			-->
+			{#if submission.errors.length > 0}
+				<ErrorSummary errors={submission.errors} />
+			{/if}
+			<RadioGroup
+				legend="What happened to the pregnancy?"
+				name={OUTCOME_NAME}
+				options={BIRTH_OUTCOMES}
+				value={choice}
+				onChange={(value) => (choice = value)}
+				error={submission.errorFor(OUTCOME_FIELD_ID)}
+			/>
+
+			{#if isDateAsked}
+				<DateFields
+					legend="When did the pregnancy end?"
+					hint="The day the pregnancy ended, which is often not the day you are recording it. For example, 11 3 2026 for November 3, 2026."
+					name={DATE_NAME}
+					{parts}
+					onChange={(next) => (parts = next)}
+					error={dateRefusal?.message}
+					invalidField={dateRefusal?.field}
+				/>
+			{/if}
+
+			<cluster-l space="var(--space-3)">
+				<Button
+					label={isRecorded ? 'Save the correction' : 'Record this outcome'}
+					type="submit"
+					size="sm"
+					loading={submission.isSubmitting}
+				/>
+{#if !(proto.outcome === 'ask' && outcome === undefined)}				<Button
+					label="Cancel"
+					type="button"
+					size="sm"
+					variant="secondary"
+					onClick={cancelForm}
+				/>{/if}
+			</cluster-l>
+		</StackedForm>
+{/snippet}
+
+{#if proto.outcome !== 'built'}
+	<div class="outcome">
+		{#if clearState.error}<Notice variant="error" message={clearState.error} />{/if}
+		{#if outcome === undefined}
+			{#if proto.outcome === 'ask' && canRecord}
+				{@render outcomeForm()}
+			{:else}
+				<div class="said">
+					<p class="big">Nothing recorded yet</p>
+					<p class="quiet">Record it once the pregnancy has ended. Recording it ends on call and closes the Birth Plan.</p>
+				</div>
+				{#if canRecord}
+					<div><Button label="Record what happened" onClick={openForm} focusOnAppearing={isOpenerRefocused} /></div>
+				{/if}
+			{/if}
+		{:else}
+			<div class="said">
+				<p class="big">{birthOutcomeLabel(outcome)}</p>
+				{#if endedOn}<p class="day">{formatCalendarDay(endedOn)}</p>{/if}
+				<p class="quiet">Recorded Nov 28 by Priya Raman</p>
+			</div>
+			<section class="changed">
+				<h3>What this changed</h3>
+				<ul>
+					<li>On call has ended.</li>
+					{#if outcome !== 'unknown'}<li>The Birth Plan is closed.</li>{/if}
+					{#if outcome === 'loss'}<li>This record no longer shows the pregnancy or a due date.</li>{/if}
+				</ul>
+			</section>
+			{#if canRecord && canCorrect}
+				<p class="acts">
+					<Button label="Correct what was recorded" variant="secondary" size="sm" onClick={openForm} focusOnAppearing={isOpenerRefocused} />
+					<Button label="Remove this record" variant="secondary" size="sm" onClick={askToClear} />
+				</p>
+			{/if}
+		{/if}
+		{#if isReopenFirstShown && reopenHref !== undefined}
+			<Notice variant="info" message={OUTCOME_KEPT_ON_COMPLETED} isFocusedOnAppear />
+			<Link href={reopenHref} label="Change the care phase" />
+		{/if}
+	</div>
+	<Dialog bind:open={() => isFormShown && !(proto.outcome === 'ask' && outcome === undefined), (isShown) => { if (!isShown) cancelForm(); }} label={recordLabel}>
+		<div class="in-dialog">{@render outcomeForm()}</div>
+	</Dialog>
+{:else}
 <stack-l space="var(--space-4)">
 	<!-- A clear is a control's own outcome, not a refused form: it says so
 	     where it happened, which is what #467 settled for this page. -->
@@ -321,57 +420,10 @@
 	{/if}
 
 	{#if isFormShown}
-		<StackedForm onSubmit={handleSubmit}>
-			<!--
-				A refused *form*, so the summary rather than a Notice: the
-				same shape the hub's own "Mark care complete" question uses
-				a few hundred lines up, and the same reason #467 gives for
-				it -- there are fields to send her back to. #467's Notice
-				exception on this page is for a control's own outcome,
-				which is what the clear above renders as.
-			-->
-			{#if submission.errors.length > 0}
-				<ErrorSummary errors={submission.errors} />
-			{/if}
-			<RadioGroup
-				legend="What happened to the pregnancy?"
-				name={OUTCOME_NAME}
-				options={BIRTH_OUTCOMES}
-				value={choice}
-				onChange={(value) => (choice = value)}
-				error={submission.errorFor(OUTCOME_FIELD_ID)}
-			/>
-
-			{#if isDateAsked}
-				<DateFields
-					legend="When did the pregnancy end?"
-					hint="The day the pregnancy ended, which is often not the day you are recording it. For example, 11 3 2026 for November 3, 2026."
-					name={DATE_NAME}
-					{parts}
-					onChange={(next) => (parts = next)}
-					error={dateRefusal?.message}
-					invalidField={dateRefusal?.field}
-				/>
-			{/if}
-
-			<cluster-l space="var(--space-3)">
-				<Button
-					label={isRecorded ? 'Save the correction' : 'Record this outcome'}
-					type="submit"
-					size="sm"
-					loading={submission.isSubmitting}
-				/>
-				<Button
-					label="Cancel"
-					type="button"
-					size="sm"
-					variant="secondary"
-					onClick={cancelForm}
-				/>
-			</cluster-l>
-		</StackedForm>
+		{@render outcomeForm()}
 	{/if}
 </stack-l>
+{/if}
 
 <!-- The BFF's own sentence, not one written here: it is the only thing
      that knows this Engagement was recorded while the page was open. -->
@@ -390,3 +442,70 @@
 	confirmLabel="Remove this record"
 	onConfirm={handleClear}
 />
+
+<style>
+	.outcome {
+		display: grid;
+		gap: var(--space-6);
+		justify-items: start;
+		max-inline-size: var(--measure);
+	}
+
+	.said {
+		display: grid;
+		gap: var(--space-1);
+	}
+
+	p,
+	h3,
+	ul {
+		margin: 0;
+	}
+
+	.big {
+		font-size: var(--text-subheading-size);
+		font-weight: 600;
+		line-height: 1.25;
+	}
+
+	.day {
+		font-weight: 500;
+	}
+
+	.quiet {
+		color: var(--color-on-surface-variant);
+	}
+
+	.changed {
+		display: grid;
+		gap: var(--space-2);
+		inline-size: 100%;
+		padding-block-start: var(--space-4);
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	h3 {
+		font-size: var(--text-body-size);
+		font-weight: 600;
+		color: var(--color-on-surface-variant);
+	}
+
+	ul {
+		display: grid;
+		gap: var(--space-1);
+		padding-inline-start: var(--space-5);
+		list-style: disc;
+	}
+
+	.acts {
+		inline-size: 100%;
+		justify-content: space-between;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-6);
+	}
+
+	.in-dialog {
+		inline-size: min(36rem, 100%);
+	}
+</style>
