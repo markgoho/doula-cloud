@@ -731,3 +731,70 @@ describe('recording a time you cannot be reached (#2934)', () => {
 		await expect.element(testPage.getByRole('status').first()).toHaveTextContent('The time you cannot be reached is recorded on 2 births.');
 	});
 });
+
+const asOnlyDoula = (hasMultipleDoulas: boolean) => {
+	pageState.data = { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas } };
+};
+const withoutGaps = (): OnCallPageData => ({
+	...data,
+	roster: { ...roster, windows: roster.windows.map((window) => ({ ...window, gaps: [] })) }
+});
+const doulaFilter = () => testPage.getByLabelText('Doula', { exact: true }).elements();
+const needingCover = () => testPage.getByRole('checkbox', { name: 'Needing cover' }).elements();
+
+describe('a Practice of one Doula (#3125)', () => {
+	it('draws no Doula filter and no Needing cover when no birth has a gap', async () => {
+		asOnlyDoula(false);
+		await setup({ data: withoutGaps() });
+
+		await expect.element(testPage.getByRole('table', { name: /Births on call/ })).toBeVisible();
+		expect(doulaFilter()).toHaveLength(0);
+		expect(needingCover()).toHaveLength(0);
+		await expect.element(testPage.getByRole('radio', { name: 'Tonight' })).toBeVisible();
+	});
+
+	it('keeps Needing cover, not the Doula filter, where a birth shown has a gap', async () => {
+		asOnlyDoula(false);
+		await setup();
+
+		await expect.element(testPage.getByRole('checkbox', { name: 'Needing cover' })).toBeVisible();
+		expect(doulaFilter()).toHaveLength(0);
+	});
+
+	it('keeps Needing cover and the Doula filter while the address applies them, so they can be seen and cleared', async () => {
+		asOnlyDoula(false);
+		setAddress('?cover=needed&doula=staff-2');
+		await setup({ data: { ...withoutGaps(), view: { ...data.view, needsCover: true, doula: 'staff-2' } } });
+
+		await expect.element(testPage.getByRole('checkbox', { name: 'Needing cover' })).toBeChecked();
+		await expect.element(testPage.getByLabelText('Doula', { exact: true })).toBeVisible();
+	});
+
+	it('draws both at a Practice of two Doulas, gaps or none', async () => {
+		asOnlyDoula(true);
+		await setup({ data: withoutGaps() });
+
+		await expect.element(testPage.getByRole('checkbox', { name: 'Needing cover' })).toBeVisible();
+		await expect.element(testPage.getByLabelText('Doula', { exact: true })).toBeVisible();
+	});
+
+	it('says the act in the second person to the Practice’s only Doula, and about a Doula where there are two', async () => {
+		asOnlyDoula(false);
+		const { unmount } = await setup({ data: withoutGaps() });
+		await expect.element(testPage.getByRole('link', { name: 'Record a time you cannot be reached' })).toBeVisible();
+		unmount();
+
+		asOnlyDoula(true);
+		await setup({ data: withoutGaps() });
+		await expect.element(testPage.getByRole('link', { name: 'Record a time a Doula cannot be reached' })).toBeVisible();
+	});
+
+	it('draws no line of Doulas on call for no birth when it could only name the reader', async () => {
+		asOnlyDoula(false);
+		const [first] = roster.doulas;
+		await setup({ data: { ...data, roster: { ...roster, doulas: [first!, idle('staff-1', 'Me Idle')] } } });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Doulas' })).toBeVisible();
+		expect(testPage.getByText(/On call for no birth/).elements()).toHaveLength(0);
+	});
+});
