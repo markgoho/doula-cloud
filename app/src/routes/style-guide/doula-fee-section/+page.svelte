@@ -29,6 +29,12 @@
 			recordedAt: '2026-09-30T15:00:00Z'
 		}
 	};
+
+	const sixFees: DoulaFee[] = Array.from({ length: 6 }, (_, index) => ({
+		...(index % 2 === 0 ? paid : unpaid),
+		attachmentId: `att_six_${index}`,
+		doulaName: ['Lena Vasquez', 'Alexandra Montgomery-Vasquez', 'Fern Okada', 'Yolanda Prieto', 'Trish Halvorsen', 'Kimiko Nakashima'][index]
+	}));
 </script>
 
 <stack-l space="var(--space-6)">
@@ -38,6 +44,11 @@
 	<section>
 		<h2>One paid, one not, unpaid first</h2>
 		<DoulaFeeSection fees={[paid, unpaid]} practiceTimezone="America/New_York" onRecord={async () => {}} onRemove={async () => {}} />
+	</section>
+
+	<section>
+		<h2>Six fees, three paid</h2>
+		<DoulaFeeSection fees={sixFees} practiceTimezone="America/New_York" onRecord={async () => {}} onRemove={async () => {}} />
 	</section>
 
 	<section>
