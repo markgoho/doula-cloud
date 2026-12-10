@@ -85,7 +85,7 @@ file is what holds it in place.
 	</section>
 
 	{#snippet footnote()}
-		Published with <a href="{SITE_ORIGIN}/">{PRODUCT_NAME}</a>.
+		Published with <a href="{SITE_ORIGIN}/?utm_source=practice-page&utm_medium=credit">{PRODUCT_NAME}</a>.
 	{/snippet}
 </ReadingPage>
 

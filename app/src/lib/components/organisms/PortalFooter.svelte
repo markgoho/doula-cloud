@@ -16,12 +16,20 @@
 	 * action, and a footer link in the accent would compete with it. `Link`
 	 * itself draws "(opens in new tab)" for an external href (#1557).
 	 *
+	 * Beside it, the credit (#3068): the brand name and nothing else, linked
+	 * to the marketing site and tagged for the visit counter, as every
+	 * outbound link is. A followed link to our own domain.
+	 *
 	 * It takes no props, so no Practice content can reach it.
 	 */
+	const creditUrl = 'https://doula.cloud/?utm_source=portal&utm_medium=credit';
 </script>
 
 <footer>
-	<Link href={privacyPolicyUrl} label="Privacy Policy" variant="secondary" />
+	<cluster-l space="var(--space-1) var(--space-5)" align="center">
+		<Link href={privacyPolicyUrl} label="Privacy Policy" variant="secondary" />
+		<Link href={creditUrl} label="DoulaCloud" variant="secondary" />
+	</cluster-l>
 </footer>
 
 <style>
