@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { onCallRuleChangeWords, staffActivityPhrase, staffActivityPhrasedActions } from './staffActivityPhrases.js';
+import {
+	onCallRuleChangeWords,
+	ownRecordPhrase,
+	ownRecordPhrasedActions,
+	staffActivityPhrase,
+	staffActivityPhrasedActions
+} from './staffActivityPhrases.js';
 
 /*
  * Every action's Staff wording, with the subject's name (the Practice-wide
@@ -162,3 +168,31 @@ describe('staffActivityPhrase', () => {
 	});
 });
 
+
+describe('ownRecordPhrase (#3105)', () => {
+	const CLIENT_RECORD_ACTIONS = new Set(['absorbed', 'created', 'merged', 'portal_sessions_ended', 'portal_sign_in_address_changed', 'updated']);
+
+	it('names no Client in any phrase', () => {
+		const naming = ownRecordPhrasedActions().filter((action) => /\bClient/.test(ownRecordPhrase(action, { move: { from: 'A', to: 'B' } })!));
+		expect(naming).toEqual([]);
+	});
+
+	it('has words for every Engagement action that would otherwise say "the Client"', () => {
+		const missing = staffActivityPhrasedActions().filter(
+			(action) =>
+				!CLIENT_RECORD_ACTIONS.has(action) &&
+				action !== 'contract_voided_by_erasure' &&
+				/the Client/.test(staffActivityPhrase(action)) &&
+				ownRecordPhrase(action) === undefined
+		);
+		expect(missing).toEqual([]);
+	});
+
+	it('holds only actions the Staff table also phrases', () => {
+		expect(ownRecordPhrasedActions().filter((action) => !staffActivityPhrasedActions().includes(action))).toEqual([]);
+	});
+
+	it("has nothing for an action that is not an Engagement's", () => {
+		expect(ownRecordPhrase('created')).toBeUndefined();
+	});
+});

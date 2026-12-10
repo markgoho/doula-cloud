@@ -209,6 +209,11 @@ func entryDetail(action string, diff []byte, before, after sql.NullString) strin
 		return attachmentDetail(after)
 	case string(activity.ActionDoulaTakenOff):
 		return "Taken off this work as the Doula: " + staffDisplayName(after)
+	case string(activity.ActionOfferSent):
+		if !after.Valid {
+			return ""
+		}
+		return "Offer sent to " + after.String
 	case string(activity.ActionContractorFeePaid):
 		return "Fee paid to " + staffDisplayName(after)
 	case string(activity.ActionContractorFeePaymentReversed):

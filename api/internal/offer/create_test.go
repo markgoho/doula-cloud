@@ -120,6 +120,36 @@ func TestCreateHandler_ToStaffTarget(t *testing.T) {
 		t.Fatalf("staff notice = (%s, %s, %s, %s), want (%s, offer_received, %s, pending)",
 			recipient, kind, triggeredBy, status, f.doulaID, f.ownerID)
 	}
+
+	// #3105: the ledger entry names the Doula, so six Offers can be told apart.
+	var attached *string
+	if err := f.db.Admin.QueryRowContext(t.Context(),
+		`SELECT diff ->> 'attachedStaffId' FROM activity WHERE subject_id = $1 AND action = 'offer_sent'`,
+		f.engagementID,
+	).Scan(&attached); err != nil {
+		t.Fatalf("read the offer_sent entry: %v", err)
+	}
+	if attached == nil || *attached != f.doulaID {
+		t.Fatalf("offer_sent attachedStaffId = %v, want %s", attached, f.doulaID)
+	}
+}
+
+func TestCreateHandler_EmailTargetOfferSentNamesNoOne(t *testing.T) {
+	f := newFixture(t)
+	fee := int64(52000)
+
+	f.makeOffer(t, emailOfferBody("renata@example.com", &fee))
+
+	var attached *string
+	if err := f.db.Admin.QueryRowContext(t.Context(),
+		`SELECT diff ->> 'attachedStaffId' FROM activity WHERE subject_id = $1 AND action = 'offer_sent'`,
+		f.engagementID,
+	).Scan(&attached); err != nil {
+		t.Fatalf("read the offer_sent entry: %v", err)
+	}
+	if attached != nil {
+		t.Fatalf("offer_sent attachedStaffId = %q, want none for someone not yet Staff", *attached)
+	}
 }
 
 // TestCreateHandler_ClientAreaPrefillsFromAddressLocality proves

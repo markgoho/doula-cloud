@@ -12,6 +12,15 @@ const (
 	notJSON        = "not json"
 )
 
+func TestEntryDetail_OfferSentNamesTheDoula(t *testing.T) {
+	if got := entryDetail("offer_sent", nil, sql.NullString{}, sql.NullString{String: "Lena Vasquez", Valid: true}); got != "Offer sent to Lena Vasquez" {
+		t.Fatalf("detail = %q, want the Doula named", got)
+	}
+	if got := entryDetail("offer_sent", nil, sql.NullString{}, sql.NullString{}); got != "" {
+		t.Fatalf("detail = %q, want none for an Offer to someone not yet Staff", got)
+	}
+}
+
 // TestEntryDetail_RefundSaysWhereItCameFrom pins #1009's sentence: a
 // Refund the Connect webhook recorded from the Practice's Stripe
 // Dashboard says so, because its Who column reads "DoulaCloud" and the

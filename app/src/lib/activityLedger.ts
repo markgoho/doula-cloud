@@ -24,7 +24,7 @@ import { contractsExportedDetail } from './contractExport.js';
 import { invoicesExportedDetail } from './invoiceExport.js';
 import { birthOutcomeLabel, endingReasons, engagementStatusText, type EngagementReference } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
-import { onCallRuleChangeWords, staffActivityPhrase } from './staffActivityPhrases.js';
+import { onCallRuleChangeWords, ownRecordPhrase, staffActivityPhrase } from './staffActivityPhrases.js';
 
 /**
  * subjectKind/subjectId are optional because loadEngagementActivityPage
@@ -181,7 +181,46 @@ const factChanges: Record<string, (diff: Diff) => string | undefined> = {
 		)
 };
 
-function factChangeText(row: ActivityEntry): string | undefined {
+/**
+ * The same facts on the Engagement record's own log (#3105), said the way a
+ * person would: what it became, or what it changed from and to. The page is
+ * headed with its Client, so no sentence names her.
+ */
+const ownFactChanges: Record<string, (diff: Diff) => string | undefined> = {
+	care_phase_changed: (diff) => {
+		const status = side(diff.statusAfter, engagementStatusText);
+		return status && `Care became ${status}`;
+	},
+	engagement_reopened: (diff) => {
+		const status = side(diff.statusAfter, engagementStatusText);
+		return status && `Care reopened as ${status}`;
+	},
+	engagement_completed: (diff) => {
+		const reason = side(diff.endingReasonAfter, labelFrom(endingReasons));
+		return reason && `Care ended. Reason: ${reason}`;
+	},
+	kind_changed: (diff) => {
+		const before = side(diff.kindBefore, kindLabel);
+		const after = side(diff.kindAfter, kindLabel);
+		return before && after && `Type of care changed from ${before} to ${after}`;
+	},
+	due_date_changed: (diff) => {
+		if (diff.dueDateAfter === null) return 'Due date removed';
+		const after = side(diff.dueDateAfter, formatCalendarDay);
+		const before = side(diff.dueDateBefore, formatCalendarDay);
+		if (after === undefined || before === undefined) return after && before;
+		return diff.dueDateBefore === null ? `Due date set to ${after}` : `Due date changed from ${before} to ${after}`;
+	},
+	birth_outcome_recorded: (diff) => {
+		const after = side(diff.birthOutcomeAfter, outcomeLabel(diff.pregnancyEndedOnAfter));
+		const before = side(diff.birthOutcomeBefore, outcomeLabel(diff.pregnancyEndedOnBefore));
+		if (after === undefined || before === undefined) return after && before;
+		return diff.birthOutcomeBefore === null ? `Birth outcome recorded: ${after}` : `Birth outcome changed from ${before} to ${after}`;
+	}
+};
+
+function factChangeText(row: ActivityEntry, isOwnRecord: boolean): string | undefined {
+	if (isOwnRecord) return row.diff ? ownFactChanges[row.action]?.(row.diff) : undefined;
 	const change = row.diff ? factChanges[row.action]?.(row.diff) : undefined;
 	return change ? `${staffActivityPhrase(row.action, row.subjectName)}: ${change}` : undefined;
 }
@@ -211,7 +250,7 @@ function exportedText(row: ActivityEntry): string | undefined {
  * A `detail` sentence wins outright: it is the server's own finished
  * prose about the row, and it already names the people in it.
  */
-function staffEventText(row: ActivityEntry, timeZone: string): string {
+function staffEventText(row: ActivityEntry, timeZone: string, isOwnRecord = false): string {
 	const visit = movedVisitText(row, timeZone);
 	if (row.detail) {
 		return visit && row.detail.startsWith(DETAIL_VISIT_LEAD) ? visit + row.detail.slice(DETAIL_VISIT_LEAD.length) : row.detail;
@@ -219,7 +258,25 @@ function staffEventText(row: ActivityEntry, timeZone: string): string {
 	const move =
 		row.reassignedFromName && row.reassignedToName ? { from: row.reassignedFromName, to: row.reassignedToName } : undefined;
 	const onCallRule = row.action === 'practice_on_call_changed' ? onCallRuleChangeWords(row.diff) : undefined;
-	return onCallRule ?? factChangeText(row) ?? exportedText(row) ?? staffActivityPhrase(row.action, row.subjectName, visit, move);
+	const own = isOwnRecord ? ownRecordPhrase(row.action, { visit, move, booking: addedVisitBooking(row, timeZone) }) : undefined;
+	return (
+		onCallRule ??
+		factChangeText(row, isOwnRecord) ??
+		exportedText(row) ??
+		own ??
+		staffActivityPhrase(row.action, row.subjectName, visit, move)
+	);
+}
+
+/**
+ * Which Visit an added-Visit row is about (#3105): the day it is booked for,
+ * or that it has none yet. A row written before the diff carried it has
+ * neither, and says only that a Visit was added.
+ */
+function addedVisitBooking(row: ActivityEntry, timeZone: string): string | undefined {
+	if (row.action !== 'visit_logged' || !row.diff || !('visitScheduledAt' in row.diff)) return undefined;
+	const scheduledAt = row.diff.visitScheduledAt;
+	return typeof scheduledAt === 'string' ? `for ${formatInstantWithClock(scheduledAt, timeZone)}` : 'with no date yet';
 }
 
 const DETAIL_VISIT_LEAD = 'Visit';
@@ -309,7 +366,7 @@ export function activityLedgerColumns(
  * What column reads.
  */
 export function activityEventText(row: ActivityEntry, timeZone: string): string {
-	return staffEventText(row, timeZone);
+	return staffEventText(row, timeZone, true);
 }
 
 const DEFAULT_ACTIVITY_ICON: IconName = 'clock-counter-clockwise';

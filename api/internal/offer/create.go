@@ -3,6 +3,7 @@ package offer
 import (
 	"context"
 	"database/sql"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -278,6 +279,7 @@ func create(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaf
 		SubjectKind: activity.SubjectEngagement,
 		SubjectID:   engagementID,
 		Action:      string(activity.ActionOfferSent),
+		Diff:        offerSentDiff(target.staffID),
 		Actor:       activity.StaffActor(actorStaffID),
 	}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -336,4 +338,18 @@ func hasOpenOffer(ctx context.Context, tx *sql.Tx, engagementID string, target o
 		return false, fmt.Errorf("offer: check open offer: %w", err)
 	}
 	return open, nil
+}
+
+// offerSentDiff names the Doula an Offer went to when she is already Staff of
+// the Practice (#3105); an Offer to someone not yet on it names no one.
+func offerSentDiff(staffID sql.NullString) []byte {
+	if !staffID.Valid {
+		return nil
+	}
+	encoded, err := json.Marshal(map[string]string{activity.DiffKeyAttachedStaffID: staffID.String})
+	if err != nil {
+		// coverage:ignore reason: a map of strings always marshals
+		return nil
+	}
+	return encoded
 }
