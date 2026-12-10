@@ -28,6 +28,24 @@ describe('renderSitemap', () => {
 		expect(xml).toContain('<url><loc>https://doula.cloud/privacy</loc></url>');
 	});
 
+	it('lists each search page with its updated date, and their index (#3082)', () => {
+		const xml = renderSitemap(
+			[],
+			[
+				{ path: '/tools/a', title: 'A', description: 'a', updated: '2026-12-01' },
+				{ path: '/compare/b', title: 'B', description: 'b', updated: '2026-12-09' }
+			]
+		);
+		expect(xml).toContain('<url><loc>https://doula.cloud/tools/a</loc><lastmod>2026-12-01</lastmod></url>');
+		expect(xml).toContain('<url><loc>https://doula.cloud/compare/b</loc><lastmod>2026-12-09</lastmod></url>');
+		expect(xml).toContain('<url><loc>https://doula.cloud/resources</loc><lastmod>2026-12-09</lastmod></url>');
+	});
+
+	it('leaves the search page index out while there is no search page (#3082)', () => {
+		expect(renderSitemap([], [])).not.toContain('/resources');
+		expect(renderSitemap([])).not.toContain('/resources');
+	});
+
 	it('lists /support, which Stripe reads (#358)', () => {
 		expect(renderSitemap([])).toContain('<url><loc>https://doula.cloud/support</loc></url>');
 	});

@@ -1,0 +1,69 @@
+import { page as testPage } from 'vitest/browser';
+import { createRawSnippet } from 'svelte';
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { defineSearchPage } from '#lib/searchPage.js';
+import SearchPageFrame from './SearchPageFrame.svelte';
+
+const fixture = defineSearchPage({
+	path: '/tools/fee-fixture',
+	title: 'Fee fixture',
+	description: 'A fixture, never published.',
+	updated: '2026-12-09',
+	sources: [
+		{ url: 'https://example.com/pricing/doula', title: 'Doula fee schedule', checked: '2026-12-01' },
+		{ url: 'https://example.org/', title: 'Birth worker registry', checked: '2026-11-15' }
+	]
+});
+
+const body = createRawSnippet(() => ({ render: () => '<p>The body.</p>' }));
+
+describe('SearchPageFrame (#3082)', () => {
+	it('is indexable, with a canonical to its own URL, a title and a description', async () => {
+		await render(SearchPageFrame, { page: fixture, children: body });
+		expect(document.title).toBe('Fee fixture | DoulaCloud');
+		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+			'https://doula.cloud/tools/fee-fixture'
+		);
+		expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+			'A fixture, never published.'
+		);
+	});
+
+	it('carries no analytics tag (ADR-0016)', async () => {
+		await render(SearchPageFrame, { page: fixture, children: body });
+		expect(document.head.querySelector('script[src*="pirsch"]')).toBeNull();
+		expect(document.querySelector('script[src*="pirsch"]')).toBeNull();
+	});
+
+	it('has the one h1, the body, a mark linking home, and the last-updated line', async () => {
+		await render(SearchPageFrame, { page: fixture, children: body });
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Fee fixture' })).toBeVisible();
+		await expect.element(testPage.getByText('The body.')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'DoulaCloud' })).toHaveAttribute('href', '/');
+		await expect.element(testPage.getByText('Last updated')).toBeVisible();
+	});
+
+	it('names each source and the day it was checked', async () => {
+		await render(SearchPageFrame, { page: fixture, children: body });
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Sources' })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Doula fee schedule (example.com)' }))
+			.toHaveAttribute('href', 'https://example.com/pricing/doula');
+		await expect.element(testPage.getByRole('link', { name: 'Birth worker registry (example.org)' })).toHaveAttribute('href', 'https://example.org/');
+		await expect.element(testPage.getByText('Checked on December 1, 2026.')).toBeVisible();
+		await expect.element(testPage.getByText('Checked on November 15, 2026.')).toBeVisible();
+	});
+
+	it('has no sources block when the page states no outside fact', async () => {
+		await render(SearchPageFrame, { page: { ...fixture, sources: undefined }, children: body });
+		expect(testPage.getByRole('heading', { level: 2, name: 'Sources' }).elements()).toHaveLength(0);
+		expect(testPage.getByText('Checked on', { exact: false }).elements()).toHaveLength(0);
+	});
+
+	it('has no sources block for an empty list', async () => {
+		await render(SearchPageFrame, { page: { ...fixture, sources: [] }, children: body });
+		expect(testPage.getByRole('heading', { level: 2, name: 'Sources' }).elements()).toHaveLength(0);
+	});
+});
