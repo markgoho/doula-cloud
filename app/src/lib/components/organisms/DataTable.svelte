@@ -159,6 +159,14 @@
 		 * Read only by that layout.
 		 */
 		recordLabel?: string;
+		/**
+		 * On a `compact` card, drawn on the title's line after the title, a
+		 * status beside the name it belongs to, and not among the fields below
+		 * it. Its label is still read. A card with one has no line of its own
+		 * under the title: the fields below share one line. Read only by that
+		 * layout.
+		 */
+		besideTitle?: boolean;
 	}
 
 	interface RowActions<T> {
@@ -172,7 +180,8 @@
 		/**
 		 * The column holds one control, the row's own button: its heading and
 		 * its cells sit at the row's inline end, so the controls of every row
-		 * stand in one line down the table (#3034).
+		 * stand in one line down the table (#3034). On a `compact` card it
+		 * stands at the end of the title's line, not at the card's foot.
 		 */
 		isAtEnd?: boolean;
 	}
@@ -726,6 +735,10 @@
 				     know the level its page needs, and the title is often the
 				     row's link, which the `Heading` atom does not hold. -->
 				{@const fields = recordRows(row)}
+				{@const isCompact = recordLayout === 'compact'}
+				{@const beside = isCompact ? fields.filter((field) => field.column.besideTitle) : []}
+				{@const below = isCompact ? fields.filter((field) => !field.column.besideTitle) : fields}
+				{@const isActionAtHead = isCompact && rowActions?.isAtEnd === true}
 				<!-- The tabindex is only ever -1, which the check cannot see
 				     through the condition. -->
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -738,17 +751,33 @@
 					{@attach rowHref ? rowTarget : undefined}
 					{@attach rowDetail?.onToggle ? rowPress(() => rowDetail.onToggle!(row)) : undefined}
 				>
-					<div class="record-title">{@render cell(columns[0]!, 0, row, 'record')}</div>
-					{#if fields.length > 0 && recordLayout === 'compact'}
+					{#if beside.length > 0 || isActionAtHead}
+						<div class="record-head">
+							<div class="record-head-lead">
+								<div class="record-title">{@render cell(columns[0]!, 0, row, 'record')}</div>
+								{#each beside as field (field.label)}
+									<span class="record-beside">{@render recordWord(field)}{@render cell(field.column, field.columnIndex, row, 'record')}</span>
+								{/each}
+							</div>
+							{#if isActionAtHead}
+								<span class="record-actions record-head-end">{@render rowActions!.content(row, 'record')}</span>
+							{/if}
+						</div>
+					{:else}
+						<div class="record-title">{@render cell(columns[0]!, 0, row, 'record')}</div>
+					{/if}
+					{#if below.length > 0 && isCompact}
 						<!-- The first field is the line under the title; the rest share
 						     one line. Each label is read, never drawn, so no stacked
 						     labels take the card's height. -->
 						{@const view = 'record' as const}
-						{@const lead = fields[0]!}
-						{@const rest = fields.slice(1)}
-						<div class="compact-lead">
-							{@render recordWord(lead)}{@render cell(lead.column, lead.columnIndex, row, view)}
-						</div>
+						{@const lead = beside.length > 0 ? undefined : below[0]}
+						{@const rest = lead ? below.slice(1) : below}
+						{#if lead}
+							<div class="compact-lead">
+								{@render recordWord(lead)}{@render cell(lead.column, lead.columnIndex, row, view)}
+							</div>
+						{/if}
 						{#if rest.length > 0}
 							<div class="compact-meta">
 								{#each rest as field, index (field.label)}
@@ -761,8 +790,8 @@
 								{/each}
 							</div>
 						{/if}
-					{:else if fields.length > 0}
-						<SummaryList rows={fields}>
+					{:else if below.length > 0}
+						<SummaryList rows={below}>
 							{#snippet value(field)}
 								<!-- Neither `variant-body` nor `content` is written
 								     here, and for one reason: each would name a rule
@@ -778,7 +807,7 @@
 							{/snippet}
 						</SummaryList>
 					{/if}
-					{#if rowActions}
+					{#if rowActions && !isActionAtHead}
 						<!-- The actions are the card's own, not one more key and
 						     value: GOV.UK's summary card puts them in its frame. -->
 						<cluster-l class="record-actions" space="var(--space-related)" align="center">
@@ -967,7 +996,7 @@
 			align-items: start;
 		}
 
-		.record-view:has(.compact-lead) {
+		.record-view:has(:is(.compact-lead, .compact-meta)) {
 			gap: var(--space-related);
 		}
 
@@ -1433,9 +1462,34 @@
 		   field under it, and the others on one line, so a phone's screen
 		   holds several records. The group step between cards is the
 		   related step, since the cards are rows of one list. */
-		.record:has(.compact-lead) {
+		.record:has(:is(.compact-lead, .compact-meta)) {
 			gap: var(--space-1);
 			padding: var(--space-3) var(--space-4);
+		}
+
+		/* The title's line when a status stands beside it and the row's one
+		   control ends it: the title and status wrap together, the control
+		   keeps the line's end. */
+		.record-head {
+			display: flex;
+			align-items: center;
+			column-gap: var(--space-3);
+		}
+
+		.record-head-lead {
+			display: flex;
+			flex: 1;
+			flex-wrap: wrap;
+			align-items: center;
+			min-inline-size: 0;
+			column-gap: var(--space-3);
+			row-gap: var(--space-1);
+		}
+
+		.record-head-end {
+			flex: none;
+			margin-inline-start: auto;
+			padding-block-start: 0;
 		}
 
 		.compact-lead,

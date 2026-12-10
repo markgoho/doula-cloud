@@ -4354,10 +4354,10 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await openSection('Invoices');
 
 		const invoices = testPage.getByRole('region', { name: 'Invoices', exact: true });
-		await expect.element(invoices.getByRole('rowheader', { name: 'Aug 1, 2026' })).toBeVisible();
+		await expect.element(invoices.getByRole('rowheader', { name: /^Aug 1(, 2026)?$/ })).toBeVisible();
 		await expect.element(invoices.getByRole('cell', { name: 'Overdue' })).toBeVisible();
 		await expect
-			.element(testPage.getByText(/You see when each Invoice was raised and where it stands, not what the Client pays/))
+			.element(testPage.getByText('You see days and status, not amounts.'))
 			.toBeVisible();
 		// The state line says how many are open and when, from the BFF's counts and never
 		// the rows loaded, and never an amount (#2755, #2991).

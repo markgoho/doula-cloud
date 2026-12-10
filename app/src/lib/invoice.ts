@@ -836,16 +836,12 @@ export function unbillableContractMessage(status: string): string {
 	return 'Invoicing is unavailable until the Client signs this Contract.';
 }
 
-/** What the section says in place of Create Invoice once every dollar of
- * the Contract is billed (#2829). */
-export const nothingLeftToBillMessage = 'All of this Contract is billed, so there is nothing left to invoice.';
-
 /** What a contractor Doula reads under her Invoice rows (#2094):
  * information, not an error. ADR-0008 (amended 2026-10-26) gives her each
  * Invoice's date and status and never its money, so the line says what
  * she sees, what she does not, and where the money that is hers is. */
 export const contractorInvoicesMessage =
-	'You see when each Invoice was raised and where it stands, not what the Client pays. Your own fee is in the Contract section.';
+	'You see days and status, not amounts.';
 
 /** What a Staff member reads after Create Invoice works (#2002, #2106):
  * the press closed the form or the button she pressed, so a status that

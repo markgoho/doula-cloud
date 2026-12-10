@@ -50,7 +50,6 @@
 		contractorInvoicesMessage,
 		formatAmount,
 		invoiceCreatedMessage,
-		nothingLeftToBillMessage,
 		type ContractBilling,
 		paymentRecordedMessage,
 		invoiceRowStatusLabel,
@@ -591,12 +590,22 @@
 	 */
 	const invoiceColumns = $derived([
 		{ label: 'Invoice', accessor: (invoice: Invoice) => invoice.reference },
-		{ label: 'Due', accessor: (invoice: Invoice) => formatCalendarDayThisYear(invoice.dueOn, practiceTimezone) },
+		{
+			label: 'Due',
+			accessor: (invoice: Invoice) => formatCalendarDayThisYear(invoice.dueOn, practiceTimezone),
+			recordLabel: 'Due'
+		},
 		{ label: 'Amount', accessor: (invoice: Invoice) => formatAmount(invoice.amountCents), numeric: true },
-		{ label: 'Status', accessor: (invoice: Invoice) => invoiceRowStatusLabel(invoice), content: invoiceStatus },
+		{
+			label: 'Status',
+			accessor: (invoice: Invoice) => invoiceRowStatusLabel(invoice),
+			content: invoiceStatus,
+			besideTitle: true
+		},
 		{
 			label: 'Paid',
-			accessor: (invoice: Invoice) => (invoice.paidOn ? formatCalendarDayThisYear(invoice.paidOn, practiceTimezone) : '')
+			accessor: (invoice: Invoice) => (invoice.paidOn ? formatCalendarDayThisYear(invoice.paidOn, practiceTimezone) : ''),
+			recordLabel: 'Paid'
 		},
 		{ label: 'Method', accessor: (invoice: Invoice) => paidWith(invoice) }
 	]);
@@ -613,16 +622,20 @@
 	// Contract has billed and what it has not. A reader served no Contract
 	// money has none, and the screen says her count in their place (ADR-0008).
 	const hasFigures = $derived(canReadInvoiceMoney && billing !== undefined && owed !== undefined);
-	// The Not billed yet cell holds Create Invoice, and is wider while that
-	// asks a question or says why it cannot be raised.
-	const isCreateRoomNeeded = $derived(
-		Boolean(createRefusal) ||
-			!isBillable ||
-			isAskingBillingMode ||
-			isChangingDefaults ||
-			createFormErrors.length > 0 ||
-			(billingMode === 'stripe' && (!clientsCanPay || !hasClientEmail))
-	);
+	// What stands in the Not billed yet cell's place. A reason Create Invoice
+	// cannot be raised is a Notice and takes the pane's width, so it is drawn
+	// under the figures and never inside the cell's narrow column.
+	const createStanding = $derived.by(() => {
+		if (createRefusal) return 'refusal';
+		if (!isBillable) return 'unbillable';
+		if (isNothingLeftToBill) return 'nothing';
+		if (billingMode === undefined) return isAskingBillingMode ? 'ask' : 'ask-button';
+		if (billingMode === 'stripe' && !clientsCanPay) return 'cannot-pay';
+		if (billingMode === 'stripe' && !hasClientEmail) return 'no-email';
+		return 'form';
+	});
+	// The Not billed yet cell is wider while Create Invoice asks a question.
+	const isCreateRoomNeeded = $derived(isAskingBillingMode || isChangingDefaults || createFormErrors.length > 0);
 	const figures = $derived<RecordFact[]>([
 		{ label: 'Owed', rich: owedFigure },
 		{ label: 'Billed', rich: billedFigure },
@@ -635,19 +648,30 @@
 	 * she raises another, then where it stands, when it is due and when it
 	 * was paid. No column holds money, because her rows hold none.
 	 */
-	const contractorInvoiceColumns = [
-		{ label: 'Sent', accessor: (invoice: ContractorInvoice) => formatCalendarDay(invoice.raisedOn) },
+	const contractorInvoiceColumns = $derived([
+		{
+			label: 'Sent',
+			accessor: (invoice: ContractorInvoice) => formatCalendarDayThisYear(invoice.raisedOn, practiceTimezone),
+			content: contractorSent
+		},
+		{
+			label: 'Due',
+			accessor: (invoice: ContractorInvoice) => formatCalendarDayThisYear(invoice.dueOn, practiceTimezone),
+			recordLabel: 'Due'
+		},
 		{
 			label: 'Status',
 			accessor: (invoice: ContractorInvoice) => invoiceRowStatusLabel(invoice),
-			content: invoiceStatus
+			content: invoiceStatus,
+			besideTitle: true
 		},
-		{ label: 'Payment due', accessor: (invoice: ContractorInvoice) => formatCalendarDay(invoice.dueOn) },
 		{
 			label: 'Paid',
-			accessor: (invoice: ContractorInvoice) => (invoice.paidOn ? formatCalendarDay(invoice.paidOn) : '')
+			accessor: (invoice: ContractorInvoice) =>
+				invoice.paidOn ? formatCalendarDayThisYear(invoice.paidOn, practiceTimezone) : '',
+			recordLabel: 'Paid'
 		}
-	];
+	]);
 
 	// Void and write-off (#271) need no confirm step of their own -- #271
 	// carries no AC for one, unlike recording a Payment -- but do share one
@@ -687,6 +711,14 @@
 -->
 {#snippet invoiceStatus(invoice: InvoiceStanding)}
 	<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
+{/snippet}
+
+<!--
+	A contractor's row has no Invoice number to title it (the BFF sends her
+	none), so the day it was sent does, and says so on a card.
+-->
+{#snippet contractorSent(invoice: ContractorInvoice, view: DataTableView)}
+	{view === 'record' ? 'Sent ' : ''}{formatCalendarDayThisYear(invoice.raisedOn, practiceTimezone)}
 {/snippet}
 
 <!--
@@ -776,11 +808,13 @@
 	-->
 	<DataTable
 		columns={contractorInvoiceColumns}
+		columnWidths="one-line"
+		recordLayout="compact"
 		rows={contractorInvoices}
 		rowId={invoiceRowId}
 		emptyMessage="No Invoices yet."
 	/>
-	<Notice variant="info" message={contractorInvoicesMessage} />
+	<Text text={contractorInvoicesMessage} />
 {:else}
 	<!--
 		#3034: the three figures, then one row per Invoice, its status a Badge
@@ -791,10 +825,12 @@
 	-->
 	{#if hasFigures}
 		<RecordFacts facts={figures} />
+		{@render createNotice()}
 	{/if}
 	<DataTable
 		columns={invoiceColumns}
 		columnWidths="one-line"
+		recordLayout="compact"
 		isFilling
 		rows={invoices}
 		rowId={invoiceRowId}
@@ -809,6 +845,7 @@
 {/if}
 
 {#if !hasFigures}
+	{@render createNotice()}
 	{@render createBlock()}
 {/if}
 
@@ -933,19 +970,27 @@
 	Not billed yet cell holds it when the figures are drawn, and it follows
 	the table for a reader served no Contract money.
 -->
-{#snippet createBlock()}
-	{#if createRefusal}
-		<Notice variant="info" message={createRefusal} />
-	{:else if !isBillable}
+{#snippet createNotice()}
+	{#if createStanding === 'refusal'}
+		<Notice variant="info" message={createRefusal!} />
+	{:else if createStanding === 'unbillable'}
 		<Notice variant="info" message={unbillableContractMessage(contractStatus)} />
-	{:else if isNothingLeftToBill}
-		<!-- A reader who reads the figures sees it as the figure alone (#3034); the Notice is for one who does not. -->
-		{#if !canReadInvoiceMoney}<Notice variant="info" message={nothingLeftToBillMessage} />{/if}
-	{:else if billingMode === undefined && !isAskingBillingMode}
+	{:else if createStanding === 'cannot-pay'}
+		<Notice variant="info" message={cardPaymentsWaitWords.message} />
+		{#if cardPaymentsWaitWords.linkLabel}
+			<Link href={paymentsSettingsHref} label={cardPaymentsWaitWords.linkLabel} />
+		{/if}
+	{:else if createStanding === 'no-email'}
+		<Notice variant="info" message={clientHasNoEmailMessage} />
+	{/if}
+{/snippet}
+
+{#snippet createBlock()}
+	{#if createStanding === 'ask-button'}
 		<!-- #2106: the first raise is where the billing mode is asked (#271), so
 		     the question waits for this press rather than standing on the page. -->
 		<div><Button label="Create Invoice" variant="secondary" onClick={openBillingModeQuestion} /></div>
-	{:else if billingMode === undefined}
+	{:else if createStanding === 'ask'}
 		<StackedForm onSubmit={handleCreate}>
 			<Heading level={3} text="Create an Invoice" focusOnAppearing />
 			{#if createFormErrors.length > 0}
@@ -966,14 +1011,7 @@
 				<Button label="Cancel" variant="secondary" onClick={closeBillingModeQuestion} />
 			</FormActions>
 		</StackedForm>
-	{:else if billingMode === 'stripe' && !clientsCanPay}
-		<Notice variant="info" message={cardPaymentsWaitWords.message} />
-		{#if cardPaymentsWaitWords.linkLabel}
-			<Link href={paymentsSettingsHref} label={cardPaymentsWaitWords.linkLabel} />
-		{/if}
-	{:else if billingMode === 'stripe' && !hasClientEmail}
-		<Notice variant="info" message={clientHasNoEmailMessage} />
-	{:else}
+	{:else if createStanding === 'form'}
 		<!-- A StackedForm since #1775: a refusal puts an ErrorSummary above the button, so the form has a run to space, which #1108's bare `<form>` did not. -->
 		<StackedForm onSubmit={handleCreate}>
 			{#if createFormErrors.length > 0}
@@ -997,10 +1035,10 @@
 	{#if owed!.overdueCents > 0}
 		<span class="under overdue">
 			<Icon name="warning-circle" size={16} />
-			{formatAmount(owed!.overdueCents)} overdue{owed!.oldestOverdueOn ? ` since ${formatCalendarDayThisYear(owed!.oldestOverdueOn, practiceTimezone)}` : ''}
+			{formatAmount(owed!.overdueCents)} overdue{owed!.oldestOverdueOn ? ' ' : ''}{#if owed!.oldestOverdueOn}<span class="day">since {formatCalendarDayThisYear(owed!.oldestOverdueOn, practiceTimezone)}</span>{/if}
 		</span>
 	{:else if owed!.owedCents > 0 && owed!.nextDueOn}
-		<span class="under">Due {formatCalendarDayThisYear(owed!.nextDueOn, practiceTimezone)}</span>
+		<span class="under">Due <span class="day">{formatCalendarDayThisYear(owed!.nextDueOn, practiceTimezone)}</span></span>
 	{/if}
 {/snippet}
 
@@ -1027,6 +1065,10 @@
 			display: block;
 			color: var(--color-on-surface-variant);
 			font-weight: var(--font-weight-normal);
+		}
+
+		.day {
+			white-space: nowrap;
 		}
 
 		.under.overdue {

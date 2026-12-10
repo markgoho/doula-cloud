@@ -211,18 +211,18 @@ afterEach(() => {
 /*
  * One fact of the Invoice on screen (#2059). DataTable draws a table and a
  * card per row and shows one by its own width; at this spec's width it is
- * the card, whose facts are a Summary list. `getByRole` skips the hidden
- * tree, so this finds the copy a person sees.
+ * the card, a two-line row (#3104) whose facts are spans, so this looks in
+ * the card tree, the copy a person sees.
  */
-function invoiceFact(text: string) {
-	return page.getByRole('definition').filter({ hasText: text });
+function invoiceFact(text: string | RegExp) {
+	return page.getByText(text).last();
 }
 
 /* The card's title is its first column's value -- an Owner's Invoice
  * number, a contractor's raised day -- in a block with no role of its own;
  * the card's tree is the later of DataTable's two, so `last()` is its copy. */
-function invoiceTitle(text: string) {
-	return page.getByText(text, { exact: true }).last();
+function invoiceTitle(text: string | RegExp) {
+	return page.getByText(text, { exact: typeof text === 'string' }).last();
 }
 
 describe('InvoiceSection.svelte', () => {
@@ -238,22 +238,21 @@ describe('InvoiceSection.svelte', () => {
 		await setup({ invoices: [invoiceOpen], billing: 'unset' });
 
 		await expect.element(invoiceTitle('STRIPE-in_1')).toBeVisible();
-		await expect.element(page.getByRole('definition').filter({ hasText: /^Jan 31(, 2026)?$/ })).toBeVisible();
-		await expect.element(invoiceFact('Sent')).not.toBeInTheDocument();
+		await expect.element(invoiceFact(/Due Jan 31(, 2026)?$/)).toBeVisible();
+		expect(document.querySelector('.record-view .record')!.textContent).not.toContain('Sent');
 		await expect.element(invoiceFact('$150.00')).toBeVisible();
 		await expect.element(invoiceFact('Owed')).toBeVisible();
 	});
 
 	// The card's title is the Invoice column; its facts follow in order.
-	it('reads Due, Amount and Status under the number, in that order', async () => {
+	it('reads the number and the status on the first line, then the due day and the amount, as a two-line row', async () => {
 		await setup({ invoices: [invoiceOpen], billing: 'unset' });
-		await expect.element(page.getByRole('term').first()).toBeVisible();
+		await expect.element(invoiceTitle('STRIPE-in_1')).toBeVisible();
 
-		const terms = page
-			.getByRole('term')
-			.all()
-			.map((term) => term.element().textContent?.trim());
-		expect(terms.slice(0, 3)).toEqual(['Due', 'Amount', 'Status']);
+		const record = document.querySelector('.record-view .record')!;
+		expect(record.querySelector('.record-head')!.textContent).toMatch(/STRIPE-in_1.*Status:\s*Owed/s);
+		expect(record.querySelector('.compact-meta')!.textContent).toMatch(/Due Jan 31.*\$150\.00/s);
+		expect(record.querySelector('dl')).toBeNull();
 	});
 
 	// #2122: the Owner's row reads Overdue from the BFF's count, the same
@@ -303,7 +302,7 @@ describe('InvoiceSection.svelte', () => {
 		await setup({ invoices: [invoicePaid] });
 
 		await expect.element(invoiceFact('Paid')).toBeVisible();
-		await expect.element(page.getByRole('definition').filter({ hasText: /^Jan 5(, 2026)?$/ })).toBeVisible();
+		await expect.element(invoiceFact(/Paid Jan 5(, 2026)?$/)).toBeVisible();
 	});
 
 	it('falls back to the raw status string for a status with no known label', async () => {
@@ -434,6 +433,17 @@ describe('InvoiceSection.svelte', () => {
 			.element(page.getByText('This Contract is voided. To invoice again, send a new Contract.'))
 			.toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+	});
+
+	it('draws the reason Create Invoice is unavailable under the figures, never inside the Not billed yet cell', async () => {
+		await setup({
+			contractStatus: 'voided',
+			owed: { owedCents: 0, overdueCents: 0 }
+		});
+
+		const notice = page.getByText(/This Contract is voided/);
+		await expect.element(notice).toBeVisible();
+		await expect.element(page.getByRole('definition').filter({ hasText: /This Contract is voided/ })).not.toBeInTheDocument();
 	});
 
 	it('takes priority over the cannot-pay Notice on an unbillable Contract', async () => {
@@ -1387,28 +1397,33 @@ const contractorPaid: ContractorInvoice = {
 };
 
 describe('InvoiceSection.svelte for a contractor Doula (#2002, #2094)', () => {
-	it('says what she sees and what she does not, as information and not as an error', async () => {
+	it('says in one short line what she sees and what she does not, and no Notice', async () => {
 		await setup({ canReadInvoiceMoney: false });
 
-		const statement = page.getByRole('status').filter({ hasText: 'You see when each Invoice was raised' });
-		await expect.element(statement).toBeVisible();
-		await expect
-			.element(statement)
-			.toHaveTextContent(
-				'You see when each Invoice was raised and where it stands, not what the Client pays. Your own fee is in the Contract section.'
-			);
+		await expect.element(page.getByText('You see days and status, not amounts.')).toBeVisible();
+		await expect.element(page.getByRole('status')).not.toBeInTheDocument();
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 	});
 
-	it('lists each Invoice by the day it was raised and where it stands, Overdue once it is late', async () => {
+	it('lists each Invoice by the day it was sent and where it stands, Overdue once it is late', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-12-10T15:00:00Z'));
 		await setup({ canReadInvoiceMoney: false, contractorInvoices: [contractorLate, contractorPaid] });
 
-		await expect.element(invoiceTitle('Aug 1, 2026')).toBeVisible();
+		await expect.element(invoiceTitle('Sent Aug 1')).toBeVisible();
 		await expect.element(invoiceFact('Overdue')).toBeVisible();
-		await expect.element(invoiceFact('Aug 31, 2026')).toBeVisible();
-		await expect.element(invoiceTitle('Jul 1, 2026')).toBeVisible();
+		await expect.element(invoiceFact('Due Aug 31')).toBeVisible();
+		await expect.element(invoiceTitle('Sent Jul 1')).toBeVisible();
 		await expect.element(invoiceFact('Paid')).toBeVisible();
-		await expect.element(invoiceFact('Jul 20, 2026')).toBeVisible();
+		await expect.element(invoiceFact('Paid Jul 20')).toBeVisible();
+	});
+
+	it('names a day outside this year with its year', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2027-01-05T15:00:00Z'));
+		await setup({ canReadInvoiceMoney: false, contractorInvoices: [contractorLate] });
+
+		await expect.element(invoiceTitle('Sent Aug 1, 2026')).toBeVisible();
 	});
 
 	it('draws no money and no Invoice action, even when money-bearing Invoices are passed', async () => {
@@ -1419,7 +1434,7 @@ describe('InvoiceSection.svelte for a contractor Doula (#2002, #2094)', () => {
 			contractorInvoices: [contractorLate]
 		});
 
-		await expect.element(invoiceTitle('Aug 1, 2026')).toBeVisible();
+		await expect.element(invoiceTitle(/Sent Aug 1/)).toBeVisible();
 		await expect.element(page.getByText(/\$/)).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
 	});
@@ -1533,13 +1548,15 @@ describe('InvoiceSection.svelte landing on a linked Invoice (#2240)', () => {
 	});
 
 	it('lands a contractor on her own row', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-12-10T15:00:00Z'));
 		await setup({
 			canReadInvoiceMoney: false,
 			contractorInvoices: [contractorLate, contractorPaid],
 			landOnInvoiceId: contractorPaid.id
 		});
 
-		await expect.poll(() => isFocusOn('Jul 1, 2026')).toBe(true);
+		await expect.poll(() => isFocusOn('Sent Jul 1')).toBe(true);
 	});
 });
 
@@ -1686,7 +1703,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await expect.element(page.getByText('of the $4,500.00 fee')).toBeVisible();
 		await expect.element(page.getByText('$1,500.00', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('$3,000.00', { exact: true })).toBeVisible();
-		await expect.element(page.getByText(/^Due Jan 31(, 2026)?$/)).toBeVisible();
+		await expect.element(page.getByText(/^Due Jan 31(, 2026)?$/).first()).toBeVisible();
 	});
 
 	it('names the overdue part of what is owed, with a mark, under the Owed figure', async () => {
@@ -1970,8 +1987,8 @@ describe('InvoiceSection.svelte rows that open (#3034)', () => {
 			invoices: [invoicePaidByCard, { ...invoicePaidByHand, activePaymentMethod: 'check' }]
 		});
 
-		await expect.element(page.getByRole('definition').filter({ hasText: /^Card$/ })).toBeVisible();
-		await expect.element(page.getByRole('definition').filter({ hasText: /^Check$/ })).toBeVisible();
+		await expect.element(invoiceFact(/Method: Card$/)).toBeVisible();
+		await expect.element(invoiceFact(/Method: Check$/)).toBeVisible();
 	});
 
 	it('voids and writes off by hand from the opened row, with no dialog', async () => {
@@ -2011,10 +2028,10 @@ describe('InvoiceSection.svelte when everything is billed (#2829)', () => {
 		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
 	});
 
-	it('says so to a contractor too, without a figure', async () => {
+	it('says nothing to a contractor, and offers her no Create Invoice', async () => {
 		await setup({ canReadInvoiceMoney: false, hasUnbilled: false, billing: 'unset' });
 
-		await expect.element(page.getByText(nothingLeft)).toBeVisible();
+		expect(page.getByText(nothingLeft).elements()).toHaveLength(0);
 		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
 	});
 
