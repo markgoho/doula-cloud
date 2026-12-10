@@ -13,7 +13,7 @@ import { signIn } from '../e2e/auth';
 import { API_URL } from '../e2e/ports';
 import { send, signInWithPassword } from './seedThroughBff';
 
-const [baseUrl, outputDirectory] = process.argv.slice(2);
+const [baseUrl, outputDirectory, only] = process.argv.slice(2);
 if (!baseUrl || !outputDirectory) {
 	throw new Error('usage: bun scripts/walk-engagement-record.ts <base URL> <output directory>');
 }
@@ -178,20 +178,24 @@ async function openRecord(page: Page, reach: Reach, engagementId: string) {
 
 async function walkPane(page: Page, reach: Reach, engagementId: string, where: Where, href: string) {
 	const pane = href.slice(1);
-	try {
-		await page.locator(`nav a.line[href="${href}"]`).click();
-		await settle(page);
-		await shoot(page, { ...where, pane });
-		await page.goBack();
-		await page.waitForSelector('nav a.line');
-		await page.waitForTimeout(100);
-	} catch (error) {
-		notes.push({ reader: where.reader, state: where.state, what: `${where.theme} ${where.width} ${pane}: ${String(error).slice(0, 120)}` });
-		await didFinish(openRecord(page, reach, engagementId));
+	for (const attempt of [1, 2]) {
+		try {
+			await page.locator(`nav a.line[href="${href}"]`).click({ timeout: 10_000 });
+			await settle(page);
+			await shoot(page, { ...where, pane });
+			await page.goBack();
+			await page.waitForSelector('nav a.line');
+			await page.waitForTimeout(100);
+			return;
+		} catch (error) {
+			notes.push({ reader: where.reader, state: where.state, what: `${where.theme} ${where.width} ${pane}, try ${attempt}: ${String(error).slice(0, 120)}` });
+			await didFinish(openRecord(page, reach, engagementId));
+		}
 	}
 }
 
 async function walkState(page: Page, reach: Reach, where: Where, client: string) {
+	if (only && !new RegExp(only).test(`${where.reader}-${where.state}-${where.theme}-${where.width}`)) return;
 	const engagementId = reach.engagements.get(client);
 	if (engagementId === undefined) {
 		if (where.theme === 'dark' && where.width === WIDTHS[0]) {
@@ -232,10 +236,11 @@ async function walkUnreadPane(browser: Browser, reach: Reach, mode: 'loading' | 
 		return route.continue();
 	};
 	await page.route((url) => url.pathname.startsWith('/api/') && pattern.test(url.pathname), handler);
-	const engagementId = reach.engagements.get('Camille Boyd')!;
+	const engagementId = reach.engagements.get(pane === 'doula-fees' ? 'Morgan Grier' : 'Camille Boyd')!;
 	const hash = pane === 'record' ? '' : `#${pane}`;
 	try {
 		await page.goto(`${baseUrl}/practices/${reach.practiceId}/engagements/${engagementId}${hash}`);
+		await page.waitForSelector(pane === 'record' ? 'header' : 'h1', { timeout: 20_000 });
 		await page.waitForTimeout(mode === 'loading' ? 1500 : 2500);
 		await didFinish(page.waitForLoadState('networkidle', { timeout: 1500 }));
 		await shoot(page, { reader: 'owner', state: mode, pane, theme: 'dark', width: 375 });
@@ -258,20 +263,24 @@ const browser = await chromium.launch();
 try {
 	const reaches = await Promise.all(READERS.map(async (reader) => ({ reader, reach: await reachOf(reader) })));
 	const jobs: (() => Promise<void>)[] = [];
-	for (const { reader, reach } of reaches) {
-		for (const theme of THEMES) {
-			for (const width of WIDTHS) jobs.push(() => walkReader(browser, reader, reach, theme, width));
+	if (only !== 'unread') {
+		for (const { reader, reach } of reaches) {
+			for (const theme of THEMES) {
+				for (const width of WIDTHS) jobs.push(() => walkReader(browser, reader, reach, theme, width));
+			}
 		}
 	}
 	const owner = reaches[0].reach;
-	for (const mode of ['loading', 'refused'] as const) {
-		for (const { pane, pattern } of PANE_READS) jobs.push(() => walkUnreadPane(browser, owner, mode, pane, pattern));
+	if (!only || only === 'unread') {
+		for (const mode of ['loading', 'refused'] as const) {
+			for (const { pane, pattern } of PANE_READS) jobs.push(() => walkUnreadPane(browser, owner, mode, pane, pattern));
+		}
 	}
 	await runPool(jobs);
 } finally {
 	await browser.close();
 	await Bun.write(
-		`${outputDirectory}/overflow.json`,
+		`${outputDirectory}/overflow${only ? '-redo' : ''}.json`,
 		JSON.stringify({ shots: shots.length, overflowing: shots.filter((shot) => shot.isOverflowing), notes, all: shots }, undefined, '\t')
 	);
 }
