@@ -93,6 +93,18 @@ describe('clients/+page.ts load (#539)', () => {
 		expect(hasOtherDoulas).toBe(false);
 		expect(result.hasOtherDoulas).toBe(true);
 	});
+
+	it('reads whether the Practice has two or more Doulas (#3123)', async () => {
+		apiFetch.mockResolvedValue(jsonResponse({ items: [withWork], hasMore: false }));
+
+		const alone = { ...membership(['doula']).session, hasMultipleDoulas: false };
+		const parent = vi.fn().mockResolvedValue({ session: alone });
+		const solo = (await load(loadEvent(load, { params: { practiceId }, parent, fetch: loadFetch }))) as ClientsListGate;
+		const { result } = await runLoad(['doula']);
+
+		expect(solo.hasDoulaChoice).toBe(false);
+		expect(result.hasDoulaChoice).toBe(true);
+	});
 });
 
 const countsPath = `/api/practices/${practiceId}/clients/doula-counts`;

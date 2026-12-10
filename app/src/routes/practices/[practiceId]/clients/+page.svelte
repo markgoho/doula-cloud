@@ -188,6 +188,8 @@
 	// reload drops it. The BFF ANDs them with "Only my Clients", so both
 	// together are simply a narrower list.
 	let appliedDoula = $derived(page.url.searchParams.get('doula') ?? '');
+	// #3123: the Doula filter chooses between Doulas, so a Practice of one is not asked; an applied one stays drawn so it can be cleared.
+	const isDoulaFilterDrawn = $derived(canChooseDoula && ((data?.hasDoulaChoice ?? true) || appliedDoula !== ''));
 	let appliedName = $derived((page.state.clientsName ?? '').trim());
 	// #2869: `?order=` is in the address too. A contractor Doula is offered no
 	// order (her bar is not drawn), and the BFF refuses "owed" and "overdue" to her.
@@ -940,7 +942,13 @@
 	// active Clients with no Contract" does. Under one Doula, the count line
 	// names her, so her column would repeat her name down the page.
 	const hasMoney = $derived(clients.items.some((client) => owedTotal(client) || moneyLines(client).length > 0));
-	const hasDoulaColumn = $derived(shown.doula === '');
+	// #3123: a Practice of one Doula names her down every row, unless a row still holds someone who left.
+	const onlyDoulaId = $derived(data?.isDoula ? session?.staffId : (isRosterLanded ? (everyDoula[0]?.value ?? '') : undefined));
+	const isOtherDoulaHeld = $derived(
+		onlyDoulaId !== undefined &&
+			clients.items.some((client) => (client.openEngagements ?? []).some((line) => (line.doulaIds ?? []).some((id) => id !== onlyDoulaId)))
+	);
+	const hasDoulaColumn = $derived(shown.doula === '' && ((data?.hasDoulaChoice ?? true) || isOtherDoulaHeld));
 	// A column left out gives its room to Status, the column that grows, so
 	// the columns after it start where they started. The Doula is the last
 	// column, so nothing after it moves.
@@ -1371,7 +1379,7 @@
 				appliedCount={appliedTags.length + (isDoulaPending ? 1 : 0)}
 				hasUntaggedFilter={appliedOrder !== ''}
 				foldsFieldsOnly
-				foldLabel={!isImplyingCare || canChooseDoula ? 'More filters and order' : 'Due and order'}
+				foldLabel={!isImplyingCare || isDoulaFilterDrawn ? 'More filters and order' : 'Due and order'}
 				order={{
 					options: CLIENT_ORDER_OPTIONS,
 					value: draftOrder,
@@ -1447,7 +1455,7 @@
 				</div>
 				<!-- Folds with the Order select below 42rem. Where the bar is wide the fold is not drawn, and the box above sits on the switches row as it always has; this copy is the narrow bar's. Both are the one form field, `all`. -->
 				{#snippet folded()}
-					{#if canChooseDoula}
+					{#if isDoulaFilterDrawn}
 						<!-- Only an Owner or an Admin reads the roster this lists (ADR-0008). Drawn from the first paint and while "Only my Clients" is on too, so Apply never moves: the BFF ANDs the filters, so mine and a Doula is a narrower list. -->
 						<div class="field doula">
 							<LabeledField label="Doula" width={30}>

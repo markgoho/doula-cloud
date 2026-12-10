@@ -25,7 +25,7 @@
  */
 import { apiFetch } from '#lib/api.js';
 import { hasAnyClient, loadDoulaCounts, type DoulaCounts } from '#lib/client.js';
-import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, opensOnMine, type LabeledValue } from '#lib/roles.js';
+import { hasDoulaChoice, isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, opensOnMine, type LabeledValue } from '#lib/roles.js';
 import { loadDoulaRoster } from '#lib/staff.js';
 import { CLIENTS_READ } from '#lib/clientsRead.js';
 import type { PageLoad } from './$types';
@@ -37,6 +37,8 @@ export interface ClientsListGate {
 	isDoula: boolean;
 	// Whether anyone else holds the Doula role, without which the switch changes nothing (#2675).
 	hasOtherDoulas: boolean;
+	// Whether the Practice holds two or more Doulas, without which a Doula filter or column names one person (#3123).
+	hasDoulaChoice: boolean;
 	// Whether she is attached to at least one live Client, without which "Mine" can never match.
 	hasMine: Promise<boolean>;
 	// Whether the Practice holds any Client record at all.
@@ -118,6 +120,7 @@ export const load: PageLoad = async ({ params, parent, fetch, depends }): Promis
 		isOwner: isOwner(session),
 		isDoula: isDoula(session),
 		hasOtherDoulas: session.hasOtherDoulas !== false,
+		hasDoulaChoice: hasDoulaChoice(session),
 		hasMine: wantsMine ? hasMineFrom(counts) : Promise.resolve(false),
 		// A contractor Doula has no header link, so nothing turns on it.
 		hasAnyClient: isContractor ? Promise.resolve(true) : hasAnyClientRecord(params.practiceId, fetch),

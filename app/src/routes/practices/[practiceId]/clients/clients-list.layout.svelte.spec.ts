@@ -126,6 +126,7 @@ async function renderListScreen({
 			isOwner: true,
 			isDoula,
 			hasOtherDoulas: true,
+			hasDoulaChoice: true,
 			hasMine: Promise.resolve(true),
 			hasAnyClient,
 			doulas: Promise.resolve(doulas),
