@@ -2227,7 +2227,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		);
 		await openSection('Contract');
 
-		await expect.element(contractRegion().getByText(inviteBeforeContract)).toBeVisible();
+		expect(contractRegion().getByText(inviteBeforeContract).elements()).toHaveLength(0);
 		await expect
 			.element(
 				contractRegion().getByText('This Client has no email address on file. Add one before sending a portal invite.')
@@ -2272,7 +2272,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await setupWithContract(() => mockNoContract(noRates), { ...fixtureDetail, clientHasEmail: false }, ownerSession);
 		await openSection('Contract');
 
-		await expect.element(contractRegion().getByText(inviteBeforeContract)).toBeVisible();
+		await expect.element(contractRegion().getByText('This Client has no email address on file. Add one before sending a portal invite.')).toBeVisible();
 		expect(contractRegion().getByRole('button').elements()).toHaveLength(0);
 	});
 });
@@ -2403,7 +2403,7 @@ describe('the Contract PDF download is gated on the page (#302, amended by #969)
 		await setupWithRoles(['doula'], pdfBlobResponse(), true);
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('Aug 14, 2026 by Anne-Marie Ochieng-Whitfield')).toBeVisible();
+		await expect.element(testPage.getByText(/^Aug 14(, 2026)? by Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(0);
 	});
 
@@ -2485,6 +2485,28 @@ describe('a recreated Draft names the PDF as a previous Contract\'s (#1229)', ()
 		await expect
 			.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }))
 			.toBeVisible();
+	});
+
+	it('puts the earlier Contract’s PDF and its notice under "Earlier Contract", not among the Draft’s acts', async () => {
+		await setupWithContract(
+			() =>
+				mockContract(
+					draftOf({
+						hasSignedPdf: true,
+						earlier: [{ id: 'earlier-1', voidedAt: '2026-11-09T15:00:00Z', voidedBy: 'Dee Whitlock' }]
+					})
+				),
+			fixtureDetail,
+			session
+		);
+		await openSection('Contract');
+
+		await expect.element(testPage.getByRole('heading', { name: 'Earlier Contract' })).toBeVisible();
+		expect(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE).elements()).toHaveLength(1);
+		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(1);
+		const heading = testPage.getByRole('heading', { name: 'Earlier Contract' }).element();
+		const button = testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).element();
+		expect(heading.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
 	it('adds no notice on a plain Draft with no signed PDF anywhere on the Engagement', async () => {
@@ -4319,7 +4341,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await setupMoney(sessionFor(['owner']), { ...fixtureDetail, yourFee: undefined });
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('Aug 14, 2026 by Anne-Marie Ochieng-Whitfield')).toBeVisible();
+		await expect.element(testPage.getByText(/^Aug 14(, 2026)? by Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
 		await expect.element(testPage.getByText('Your fee')).not.toBeInTheDocument();
 	});
 
@@ -4731,10 +4753,10 @@ describe('how the Contract and the Plans came to be (#2104)', () => {
 		await setupMoney(sessionFor(['owner']));
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('Aug 14, 2026 by Anne-Marie Ochieng-Whitfield')).toBeVisible();
-		await expect.element(testPage.getByText('Aug 12, 2026 by Anne-Marie Ochieng-Whitfield')).toBeVisible();
+		await expect.element(testPage.getByText(/^Aug 14(, 2026)? by Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
+		await expect.element(testPage.getByText(/^Aug 12(, 2026)? by Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
 		await openSection('Birth Plan');
-		await expect.element(testPage.getByText('Aug 26, 2026 by Priyanka Venkataraman-Solberg')).toBeVisible();
+		await expect.element(testPage.getByText(/^Aug 26(, 2026)? by Priyanka Venkataraman-Solberg$/)).toBeVisible();
 	});
 });
 
@@ -5864,6 +5886,14 @@ describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
 			.element(planSection('Care Plan').getByText('This Client was erased, so the Care Plan cannot be started.'))
 			.toBeVisible();
 		expect(testPage.getByRole('button', { name: /^Start the/ }).elements()).toHaveLength(0);
+	});
+
+	it('offers no work to offer on completed care', async () => {
+		await setupMoney(owner, { ...fixtureDetail, status: 'completed', statusMoves: ['active'] });
+		await openSection('Offers');
+
+		await expect.element(testPage.getByText('Care is complete, so this work cannot be offered.')).toBeVisible();
+		expect(testPage.getByRole('button', { name: 'Offer this work' }).elements()).toHaveLength(0);
 	});
 
 	it('offers no work to offer', async () => {

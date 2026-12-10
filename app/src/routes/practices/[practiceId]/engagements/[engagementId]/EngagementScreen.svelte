@@ -787,9 +787,9 @@
 	// invite again; one that cannot asks for a new one.
 	const contractInviteBlock = $derived.by(() => {
 		if (hasAcceptedPortalAccess) return;
-		if (isClientErased) return noEmailForInviteMessage;
+		if (isClientErased || !hasClientEmailOnFile) return noEmailForInviteMessage;
 		if (isInviteRefused) return refusedBeforeContractMessage;
-		if (hasNeverInvitedClient || !hasClientEmailOnFile) return inviteBeforeContractMessage;
+		if (hasNeverInvitedClient) return inviteBeforeContractMessage;
 		if (!canClientReachPortal) return newInviteBeforeContractMessage;
 		return 'The Contract can only be viewed and signed once this Client has accepted the portal invite.';
 	});
@@ -1816,6 +1816,12 @@
 		void loadActivity();
 	}
 
+	const isEarlierContractsPdf = $derived(
+		!!contract?.hasSignedPdf &&
+			(contract.status === 'draft' || contract.status === 'sent') &&
+			(contract.earlier?.length ?? 0) > 0
+	);
+
 	// Same shape as handleVoidContract above -- ContractStatus.svelte
 	// awaits this itself and shows whatever it throws (#302). Until #305
 	// lands this 500s in local/CI, which is exactly what that display is
@@ -2141,7 +2147,7 @@ if (contractBilling) {
 			Offers: offersLine({
 				read: offersState.hasSettled ? (offersState.value === undefined ? 'failed' : 'ready') : 'loading',
 				openCount: openOffers.length,
-				latestSent: latestOffer ? formatInstant(latestOffer, timeZone) : undefined
+				latestSent: latestOffer ? formatInstantDay(latestOffer) : undefined
 			}),
 			'Doula fees': doulaFeesLine({
 				read: readOf(doulaFeesState.error, doulaFeesState.hasSettled),
@@ -3656,7 +3662,7 @@ if (contractBilling) {
 				{timeZone}
 				status={contract.status}
 				clientName={detail.clientName}
-				hasSignedPdf={contract.hasSignedPdf}
+				hasSignedPdf={contract.hasSignedPdf && !isEarlierContractsPdf}
 				amountChangedAt={contract.amountChangedAt}
 				voidRequests={contract.voidRequests}
 				viewerId={data.session.staffId}
@@ -3727,7 +3733,11 @@ if (contractBilling) {
 				{/snippet}
 			</ContractStatus>
 			{#if contract.earlier}
-				<EarlierContracts earlier={contract.earlier} {timeZone} />
+				<EarlierContracts
+					earlier={contract.earlier}
+					{timeZone}
+					onDownloadPdf={isEarlierContractsPdf && canReadContractMoney ? handleDownloadSignedContractPdf : undefined}
+				/>
 			{/if}
 			{#if contract.status === 'voided'}
 				<!--
@@ -3771,9 +3781,6 @@ if (contractBilling) {
 				-->
 				<EmptyState message="No Contract yet." />
 				<Notice variant="info" message={contractInviteBlock} />
-				{#if !hasClientEmailOnFile && !isClientErased}
-					<Notice variant="info" message={noEmailForInviteMessage} />
-				{/if}
 				{#if hasClientEmailOnFile || canCreateContract}
 					<cluster-l space="var(--space-3)">
 						{#if hasClientEmailOnFile}
@@ -3903,7 +3910,8 @@ if (contractBilling) {
 		dueDate={displayDueDate ?? ''}
 		onCreate={handleCreateOffer}
 		onWithdraw={handleWithdrawOffer}
-		createRefusal={erasedBecause('this work cannot be offered')}
+		createRefusal={erasedBecause('this work cannot be offered') ??
+			(displayStatus === 'completed' ? 'Care is complete, so this work cannot be offered.' : undefined)}
 	/>
 	{/if}
 {/snippet}
@@ -4270,7 +4278,7 @@ if (contractBilling) {
 					{/if}
 					{#if canRecordGap && !isNewGapOpen}
 						<Button
-							label="Record a time a Doula cannot be reached"
+							label="Record a time out of reach"
 							variant="secondary"
 							onClick={openNewGap}
 							focusOnAppearing={isGapOpenerRefocused}

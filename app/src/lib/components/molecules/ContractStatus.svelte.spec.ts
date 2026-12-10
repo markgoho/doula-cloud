@@ -7,8 +7,9 @@ import type { VoidRequestSummary } from '#lib/contract.js';
 
 type Properties = Partial<Omit<ComponentProps<typeof ContractStatus>, 'timeZone' | 'clientName'>>;
 
-const SENT = { at: '2026-08-22T15:00:00Z', by: 'Renata Alvarez' };
-const SIGNED = { at: '2026-08-24T15:00:00Z', by: 'Camille Boyd' };
+const YEAR = new Date().getUTCFullYear();
+const SENT = { at: `${YEAR}-08-22T15:00:00Z`, by: 'Renata Alvarez' };
+const SIGNED = { at: `${YEAR}-08-24T15:00:00Z`, by: 'Camille Boyd' };
 
 async function setup({ status = 'draft', hasSignedPdf = false, ...rest }: Properties = {}) {
 	return render(ContractStatus, {
@@ -43,7 +44,7 @@ describe('ContractStatus.svelte', () => {
 				sent: SENT,
 				signed: SIGNED,
 				rows: [{ label: 'Fee', value: '$1,200.00' }],
-				amountChangedAt: '2026-08-19T00:00:00Z'
+				amountChangedAt: `${YEAR}-08-19T00:00:00Z`
 			});
 			await expect.element(page.getByText('$1,200.00')).toBeVisible();
 			await expect.element(page.getByText('Price changed')).toBeVisible();
@@ -52,7 +53,7 @@ describe('ContractStatus.svelte', () => {
 		it('says the price changed even with no fee row, and shows a contractor’s own rows', async () => {
 			await setup({
 				status: 'signed',
-				amountChangedAt: '2026-08-19T00:00:00Z',
+				amountChangedAt: `${YEAR}-08-19T00:00:00Z`,
 				rows: []
 			});
 			await expect.element(page.getByText('Price changed')).toBeVisible();
@@ -82,35 +83,35 @@ describe('ContractStatus.svelte', () => {
 
 		it('says who the Sent Contract waits on, and whether it was opened', async () => {
 			await setup({ status: 'sent', sent: SENT });
-			await expect.element(page.getByText('Aug 22, 2026 by Renata Alvarez')).toBeVisible();
+			await expect.element(page.getByText('Aug 22 by Renata Alvarez')).toBeVisible();
 			await expect.element(page.getByText('Waiting for Camille Boyd')).toBeVisible();
 			await expect.element(page.getByText('Not opened yet')).toBeVisible();
 		});
 
 		it('says the day the Client opened a sent Contract', async () => {
-			await setup({ status: 'sent', sent: SENT, openedAt: '2026-08-23T12:00:00Z' });
-			await expect.element(page.getByText('Opened Aug 23, 2026')).toBeVisible();
+			await setup({ status: 'sent', sent: SENT, openedAt: `${YEAR}-08-23T12:00:00Z` });
+			await expect.element(page.getByText('Opened Aug 23')).toBeVisible();
 		});
 
 		it('says nothing of opening once the Contract is signed', async () => {
-			await setup({ status: 'signed', sent: SENT, signed: SIGNED, openedAt: '2026-08-23T12:00:00Z' });
+			await setup({ status: 'signed', sent: SENT, signed: SIGNED, openedAt: `${YEAR}-08-23T12:00:00Z` });
 			await expect.element(page.getByText('Opened', { exact: false })).not.toBeInTheDocument();
-			await expect.element(page.getByText('Aug 24, 2026 by Camille Boyd')).toBeVisible();
+			await expect.element(page.getByText('Aug 24 by Camille Boyd')).toBeVisible();
 		});
 
 		it('shows the latest send and the first one, with how its mail went', async () => {
 			await setup({
 				status: 'sent',
 				sent: SENT,
-				reminded: { at: '2026-08-25T15:00:00Z', by: 'Priya Raman', delivery: 'queued' }
+				reminded: { at: `${YEAR}-08-25T15:00:00Z`, by: 'Priya Raman', delivery: 'queued' }
 			});
-			await expect.element(page.getByText('Aug 25, 2026 by Priya Raman, on its way')).toBeVisible();
-			await expect.element(page.getByText('First sent Aug 22, 2026 by Renata Alvarez')).toBeVisible();
+			await expect.element(page.getByText('Aug 25 by Priya Raman, on its way')).toBeVisible();
+			await expect.element(page.getByText('First sent Aug 22 by Renata Alvarez')).toBeVisible();
 		});
 
 		it('says a send with no name on record by its time alone', async () => {
-			await setup({ status: 'sent', sent: SENT, reminded: { at: '2026-08-25T15:00:00Z', delivery: 'sent' } });
-			await expect.element(page.getByText('Aug 25, 2026', { exact: true })).toBeVisible();
+			await setup({ status: 'sent', sent: SENT, reminded: { at: `${YEAR}-08-25T15:00:00Z`, delivery: 'sent' } });
+			await expect.element(page.getByText('Aug 25', { exact: true })).toBeVisible();
 		});
 
 		it('leaves the Sent step empty for a Contract with no send on record', async () => {
@@ -121,7 +122,7 @@ describe('ContractStatus.svelte', () => {
 		it('says a voided Contract is no longer active, with its signature kept', async () => {
 			await setup({ status: 'voided', sent: SENT, signed: SIGNED });
 			await expect.element(page.getByText('No longer active')).toBeVisible();
-			await expect.element(page.getByText('Aug 24, 2026 by Camille Boyd')).toBeVisible();
+			await expect.element(page.getByText('Aug 24 by Camille Boyd')).toBeVisible();
 		});
 	});
 
@@ -156,8 +157,13 @@ describe('ContractStatus.svelte', () => {
 		});
 
 		it('says the day it can go again while it is withheld for today', async () => {
-			await setup({ status: 'sent', sent: SENT, canRemindOn: '2026-08-26' });
-			await expect.element(page.getByText('You can send it again on')).toBeVisible();
+			await setup({ status: 'sent', sent: SENT, canRemindOn: `${YEAR}-08-26` });
+			await expect.element(page.getByText('You can send it again on Aug 26.')).toBeVisible();
+		});
+
+		it('keeps the year on a day that is not this year', async () => {
+			await setup({ status: 'sent', sent: { at: `${YEAR - 1}-08-22T15:00:00Z`, by: 'Renata Alvarez' } });
+			await expect.element(page.getByText(`Aug 22, ${YEAR - 1} by Renata Alvarez`)).toBeVisible();
 		});
 
 		it('says why it is withheld for any other reason, and nothing for an unknown one', async () => {

@@ -6,6 +6,7 @@ import OfferSection from './OfferSection.svelte';
 import type { NewOffer, Offer } from '#lib/offer.js';
 import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 
+const YEAR = new Date().getUTCFullYear();
 const contractor = { staffId: 'staff-1', name: 'Renata Alvarez', employmentType: 'contractor' };
 const employee = { staffId: 'staff-2', name: 'Dana Okafor', employmentType: 'employee' };
 
@@ -18,13 +19,13 @@ const openOffer: Offer = {
 	amountCents: 45_000,
 	terms: 'Two prenatal visits.',
 	employmentType: 'contractor',
-	offeredAt: '2026-08-01T00:00:00Z',
-	expiresAt: '2026-08-08T00:00:00Z',
+	offeredAt: `${YEAR}-08-01T00:00:00Z`,
+	expiresAt: `${YEAR}-08-08T00:00:00Z`,
 	targetName: 'Renata Alvarez',
 	targetAddress: 'renata@example.test'
 };
 
-const declinedOffer: Offer = { ...openOffer, offerId: 'offer-2', state: 'declined', decidedAt: '2026-08-03T00:00:00Z' };
+const declinedOffer: Offer = { ...openOffer, offerId: 'offer-2', state: 'declined', decidedAt: `${YEAR}-08-03T00:00:00Z` };
 
 const employees = (count: number) =>
 	Array.from({ length: count }, (_, index) => ({
@@ -128,7 +129,7 @@ async function fillFactsAndSend() {
 describe('OfferSection.svelte', () => {
 	// #2755: the section's first line.
 	it.each([
-		['one open', [openOffer], '1 Offer open, sent Jul 31, 2026.'],
+		['one open', [openOffer], '1 Offer open, sent Jul 31.'],
 		['none open', [declinedOffer], 'No Offer is open.']
 	])('says how many Offers are open: %s', async (_case, offers, line) => {
 		await setup({ offers, isFormOpened: false });
@@ -139,7 +140,7 @@ describe('OfferSection.svelte', () => {
 	it('says how many Offers are open, in the plural', async () => {
 		await setup({ offers: [openOffer, { ...openOffer, offerId: 'offer-3' }], isFormOpened: false });
 
-		await expect.element(page.getByText('2 Offers open, sent Jul 31, 2026.')).toBeVisible();
+		await expect.element(page.getByText('2 Offers open, sent Jul 31.')).toBeVisible();
 	});
 
 	it('says so when nobody has been offered the work yet, and offers the work from there', async () => {
@@ -216,7 +217,7 @@ describe('OfferSection.svelte', () => {
 	});
 
 	it('heads each card with its answer and the day it is about', async () => {
-		const accepted: Offer = { ...openOffer, offerId: 'o-a', state: 'accepted', decidedAt: '2026-08-03T16:00:00Z' };
+		const accepted: Offer = { ...openOffer, offerId: 'o-a', state: 'accepted', decidedAt: `${YEAR}-08-03T16:00:00Z` };
 		const expired: Offer = { ...openOffer, offerId: 'o-e', state: 'expired' };
 		await setup({ offers: [accepted, declinedOffer, expired], isFormOpened: false });
 

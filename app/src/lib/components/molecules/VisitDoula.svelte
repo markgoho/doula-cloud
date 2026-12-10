@@ -27,7 +27,7 @@
 
 <span class="doula" class:tracked={isTracked}
 	><span class="name">{name}</span
-	>{#if isOffEngagement}<span class="visually-hidden">&#44;&#32;</span><Badge label={NO_LONGER_ON_THIS_ENGAGEMENT} variant="warning" />{/if}</span
+	>{#if isOffEngagement}<span class="visually-hidden">&#44;&#32;</span><span class="flag"><Badge label={NO_LONGER_ON_THIS_ENGAGEMENT} variant="warning" /></span>{/if}</span
 >
 
 <style>
@@ -43,6 +43,11 @@
 			flex-wrap: nowrap;
 			white-space: nowrap;
 			margin-block: calc(var(--space-1) / -2);
+		}
+
+		.flag {
+			display: inline-flex;
+			white-space: nowrap;
 		}
 
 		.name {

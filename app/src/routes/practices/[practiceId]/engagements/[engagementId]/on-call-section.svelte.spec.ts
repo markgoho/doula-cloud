@@ -101,7 +101,7 @@ const sectionButtons = (name: string) =>
 const onCallChanges = () => sectionButtons('Change');
 const daysChange = (index: number) => sectionButtons('Change days').nth(index);
 const gapChange = (index: number) => onCallChanges().nth(index);
-const recordGapOpener = () => testPage.getByRole('button', { name: 'Record a time a Doula cannot be reached' });
+const recordGapOpener = () => testPage.getByRole('button', { name: 'Record a time out of reach' });
 
 /**
  * The page as setupOnCall renders it, with the gap form opened (#2042).
@@ -879,7 +879,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			await expect.element(daysChange(0)).toBeVisible();
 			expect(sectionButtons('Change days').elements()).toHaveLength(4);
 			expect(sectionButtons('Clear').elements()).toHaveLength(1);
-			expect(sectionButtons('Record a time a Doula cannot be reached').elements()).toHaveLength(1);
+			expect(sectionButtons('Record a time out of reach').elements()).toHaveLength(1);
 		});
 	});
 });
