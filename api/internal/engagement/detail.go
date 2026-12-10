@@ -55,6 +55,12 @@ type Detail struct {
 	// Client-facing, and portal.Detail's own read is what enforces it.
 	BirthOutcome     *string `json:"birthOutcome,omitempty"`
 	PregnancyEndedOn *string `json:"pregnancyEndedOn,omitempty"`
+	// BirthOutcomeRecordedBy/At (#3036) are who recorded the pair held now
+	// and when, from the newest birth_outcome_recorded activity row, so a
+	// correction names its maker. Absent with the outcome, or when no row
+	// carries it.
+	BirthOutcomeRecordedBy *string    `json:"birthOutcomeRecordedBy,omitempty"`
+	BirthOutcomeRecordedAt *time.Time `json:"birthOutcomeRecordedAt,omitempty"`
 	// OffersBirthPlanToStart and OffersBirthPlan are kind.go's two answers
 	// (#2277, #2317): whether plans.PostInstanceHandler would start a Birth
 	// Plan here, and whether the Client is shown one. The hub draws its
@@ -360,6 +366,15 @@ func DetailHandler() http.Handler {
 		d.ClientDisplayName = personname.Full(givenName, preferredName.String, familyName.String)
 		if dueDate.Valid {
 			d.DueDate = &dueDate.String
+		}
+		if d.BirthOutcome != nil {
+			record, err := readBirthOutcomeRecord(r.Context(), c.Tx, c.PracticeID, c.EngagementID)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			d.BirthOutcomeRecordedBy, d.BirthOutcomeRecordedAt = record.by, record.at
 		}
 		d.StatusMoves = legalMoves(c.Reader, d.Status)
 		birthPlan := BirthPlanInputs{Kind: Kind(d.Kind), BirthOutcome: d.BirthOutcome}

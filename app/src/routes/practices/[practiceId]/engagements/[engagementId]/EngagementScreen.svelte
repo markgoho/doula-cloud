@@ -424,7 +424,9 @@
 	const birthOutcome = $derived<BirthOutcomeFacts>(
 		birthOutcomeOverride ?? {
 			birthOutcome: detail?.birthOutcome,
-			pregnancyEndedOn: detail?.pregnancyEndedOn
+			pregnancyEndedOn: detail?.pregnancyEndedOn,
+			birthOutcomeRecordedBy: detail?.birthOutcomeRecordedBy,
+			birthOutcomeRecordedAt: detail?.birthOutcomeRecordedAt
 		}
 	);
 
@@ -4479,6 +4481,9 @@ if (contractBilling) {
 	<BirthOutcomeSection
 		outcome={birthOutcome.birthOutcome}
 		endedOn={birthOutcome.pregnancyEndedOn}
+		kind={displayKind}
+		recordedBy={birthOutcome.birthOutcomeRecordedBy}
+		recordedOn={birthOutcome.birthOutcomeRecordedAt ? formatInstantDay(birthOutcome.birthOutcomeRecordedAt) : undefined}
 		canRecord={canWriteFact}
 		canCorrect={isPracticeOwner}
 		reopenHref={displayStatus === 'completed' ? '#details' : undefined}

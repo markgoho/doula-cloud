@@ -29,6 +29,9 @@ const frozen: BirthOutcomeResult = {
 interface SetupOptions {
 	outcome?: string;
 	endedOn?: string;
+	kind?: string;
+	recordedBy?: string;
+	recordedOn?: string;
 	canRecord?: boolean;
 	canCorrect?: boolean;
 	reopenHref?: string;
@@ -42,6 +45,9 @@ interface SetupOptions {
 async function setup({
 	outcome,
 	endedOn,
+	kind = 'birth',
+	recordedBy,
+	recordedOn,
 	canRecord = true,
 	canCorrect = true,
 	reopenHref,
@@ -56,14 +62,22 @@ async function setup({
 		}
 		return thenResult;
 	});
-	await render(BirthOutcomeSection, { outcome, endedOn, canRecord, canCorrect, reopenHref, onRecord });
-	return { onRecord };
+	const screen = await render(BirthOutcomeSection, {
+		outcome,
+		endedOn,
+		kind,
+		recordedBy,
+		recordedOn,
+		canRecord,
+		canCorrect,
+		reopenHref,
+		onRecord
+	});
+	return { onRecord, rerender: screen.rerender };
 }
 
-/** Opens the question, which is deliberately behind a control rather than
- * on screen from the start. */
-async function openForm(label = 'Record what happened') {
-	await page.getByRole('button', { name: label }).click();
+async function openCorrection() {
+	await page.getByRole('button', { name: 'Correct what was recorded' }).click();
 }
 
 async function chooseAndDate(option: string, month: string, day: string, year: string) {
@@ -74,28 +88,29 @@ async function chooseAndDate(option: string, month: string, day: string, year: s
 }
 
 describe('BirthOutcomeSection', () => {
-	it('says nothing is recorded, and does not ask the question unprompted', async () => {
+	it('is the question itself while nothing is recorded, with no opener and no Cancel', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Recorded after the birth.')).toBeVisible();
-		await expect
-			.element(page.getByText('What happened to the pregnancy?'))
-			.not.toBeInTheDocument();
-		await expect.element(page.getByRole('button', { name: 'Record what happened' })).toBeVisible();
-	});
-
-	it('offers a contractor Doula no control at all', async () => {
-		await setup({ canRecord: false, canCorrect: false });
-
-		await expect.element(page.getByText('Recorded after the birth.')).toBeVisible();
+		await expect.element(page.getByText('What happened to the pregnancy?')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Record this outcome' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
 		await expect
 			.element(page.getByRole('button', { name: 'Record what happened' }))
 			.not.toBeInTheDocument();
 	});
 
+	it('offers a contractor Doula only the words that nothing is recorded', async () => {
+		await setup({ canRecord: false, canCorrect: false });
+
+		await expect.element(page.getByText('Nothing recorded yet')).toBeVisible();
+		await expect
+			.element(page.getByText('What happened to the pregnancy?'))
+			.not.toBeInTheDocument();
+		await expect.element(page.getByRole('button')).not.toBeInTheDocument();
+	});
+
 	it('asks about the pregnancy without presuming a living baby', async () => {
 		await setup();
-		await openForm();
 
 		await expect.element(page.getByText('What happened to the pregnancy?')).toBeVisible();
 		await expect.element(page.getByLabelText('The baby was born alive')).toBeVisible();
@@ -109,7 +124,6 @@ describe('BirthOutcomeSection', () => {
 
 	it('asks for the date the pregnancy ended, as three boxes', async () => {
 		await setup();
-		await openForm();
 		await page.getByLabelText('The baby was born alive').click();
 
 		await expect.element(page.getByText('When did the pregnancy end?')).toBeVisible();
@@ -120,7 +134,6 @@ describe('BirthOutcomeSection', () => {
 
 	it('does not ask for a date at all when the Practice never learned', async () => {
 		await setup();
-		await openForm();
 		await page.getByLabelText('The Practice never learned what happened').click();
 
 		await expect.element(page.getByText('When did the pregnancy end?')).not.toBeInTheDocument();
@@ -129,7 +142,6 @@ describe('BirthOutcomeSection', () => {
 
 	it('records the outcome and the date the pregnancy ended', async () => {
 		const { onRecord } = await setup();
-		await openForm();
 		await chooseAndDate('The pregnancy ended without a living baby', '8', '14', '2026');
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
@@ -141,7 +153,6 @@ describe('BirthOutcomeSection', () => {
 
 	it('sends no date, and no correction flag, for a first unknown outcome', async () => {
 		const { onRecord } = await setup();
-		await openForm();
 		await page.getByLabelText('The Practice never learned what happened').click();
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
@@ -153,7 +164,6 @@ describe('BirthOutcomeSection', () => {
 
 	it('refuses a submit with nothing chosen', async () => {
 		const { onRecord } = await setup();
-		await openForm();
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
 		await expect
@@ -164,7 +174,6 @@ describe('BirthOutcomeSection', () => {
 
 	it('refuses an outcome with no date, naming the date and linking to the month box', async () => {
 		const { onRecord } = await setup();
-		await openForm();
 		await page.getByLabelText('The baby was born alive').click();
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
@@ -178,7 +187,6 @@ describe('BirthOutcomeSection', () => {
 
 	it('refuses a date that is not a real one, naming the box the day is wrong in', async () => {
 		const { onRecord } = await setup();
-		await openForm();
 		await chooseAndDate('The baby was born alive', '2', '30', '2026');
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
@@ -190,12 +198,55 @@ describe('BirthOutcomeSection', () => {
 		expect(onRecord).not.toHaveBeenCalled();
 	});
 
-	it('reads a recorded outcome back, in words', async () => {
-		await setup({ outcome: 'live_birth', endedOn: '2026-08-14', canCorrect: false });
+	it('reads a recorded outcome as a statement: what, the day, and who recorded it', async () => {
+		await setup({
+			outcome: 'live_birth',
+			endedOn: '2026-08-14',
+			recordedBy: 'Priya Raman',
+			recordedOn: 'Nov 28',
+			canCorrect: false
+		});
 
-		await expect.element(page.getByText('What happened')).toBeVisible();
 		await expect.element(page.getByText('The baby was born alive')).toBeVisible();
-		await expect.element(page.getByText('Date the pregnancy ended', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Aug 14, 2026')).toBeVisible();
+		await expect.element(page.getByText('Recorded Nov 28 by Priya Raman')).toBeVisible();
+		await expect.element(page.getByText('What happened to the pregnancy?')).not.toBeInTheDocument();
+	});
+
+	it('says nothing of who recorded it when no row carries that', async () => {
+		await setup({ outcome: 'unknown', canCorrect: false });
+
+		await expect.element(page.getByText('The Practice never learned what happened')).toBeVisible();
+		await expect.element(page.getByText(/^Recorded /)).not.toBeInTheDocument();
+	});
+
+	it('lists what a recorded live birth changed, and what a loss changed', async () => {
+		await setup({ outcome: 'live_birth', endedOn: '2026-08-14' });
+
+		await expect.element(page.getByRole('heading', { name: 'What this changed' })).toBeVisible();
+		await expect.element(page.getByText('On call has ended.')).toBeVisible();
+		await expect.element(page.getByText('A new Birth Plan is no longer offered.')).toBeVisible();
+		await expect.element(page.getByText('The record shows the day the baby was born.')).toBeVisible();
+	});
+
+	it('lists the Birth Plan as closed to the Client after a loss', async () => {
+		await setup({ outcome: 'loss', endedOn: '2026-08-14' });
+
+		await expect
+			.element(page.getByText('The Birth Plan is closed to the Client, and a new one is no longer offered.'))
+			.toBeVisible();
+		await expect.element(page.getByText('The due date and weeks along are no longer shown.')).toBeVisible();
+		await expect
+			.element(page.getByText('The record shows the day the baby was born.'))
+			.not.toBeInTheDocument();
+	});
+
+	it('lists no changes on a postpartum Engagement whose outcome is a loss', async () => {
+		await setup({ outcome: 'loss', endedOn: '2026-08-14', kind: 'postpartum' });
+
+		await expect
+			.element(page.getByRole('heading', { name: 'What this changed' }))
+			.not.toBeInTheDocument();
 	});
 
 	it('offers no edit affordance on a recorded outcome to anyone but an Owner', async () => {
@@ -211,7 +262,7 @@ describe('BirthOutcomeSection', () => {
 
 	it('lets an Owner correct a recorded outcome, naming it as a correction', async () => {
 		const { onRecord } = await setup({ outcome: 'loss', endedOn: '2026-08-14' });
-		await openForm('Correct what was recorded');
+		await openCorrection();
 
 		// Prefilled with what is recorded, so a correction of the date alone
 		// does not mean retyping the outcome.
@@ -243,7 +294,6 @@ describe('BirthOutcomeSection', () => {
 
 	it('renders a frozen row as a confirmation an Owner presses through', async () => {
 		const { onRecord } = await setup({ result: frozen });
-		await openForm();
 		await chooseAndDate('The baby was born alive', '8', '14', '2026');
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
@@ -268,7 +318,6 @@ describe('BirthOutcomeSection', () => {
 				errors: [{ message: 'only a Practice Owner can correct a recorded birth outcome' }]
 			}
 		});
-		await openForm();
 		await chooseAndDate('The baby was born alive', '8', '14', '2026');
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 		await page.getByRole('button', { name: 'Overwrite it with what I entered' }).click();
@@ -280,7 +329,6 @@ describe('BirthOutcomeSection', () => {
 
 	it('renders a frozen row as itself to a reader who cannot press through it', async () => {
 		await setup({ canCorrect: false, result: frozen });
-		await openForm();
 		await chooseAndDate('The baby was born alive', '8', '14', '2026');
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
@@ -294,7 +342,6 @@ describe('BirthOutcomeSection', () => {
 		await setup({
 			result: { kind: 'errors', errors: [{ message: 'this work has no birth outcome to correct' }] }
 		});
-		await openForm();
 		await page.getByLabelText('The Practice never learned what happened').click();
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
@@ -345,6 +392,7 @@ describe('BirthOutcomeSection', () => {
 		await render(BirthOutcomeSection, {
 			outcome: 'loss',
 			endedOn: '2026-08-14',
+			kind: 'birth',
 			canRecord: true,
 			canCorrect: true,
 			onRecord
@@ -358,16 +406,16 @@ describe('BirthOutcomeSection', () => {
 	// The date refusal lives beside the summary's own copy, so it has to
 	// be cleared beside it too.
 	it('reopens the question with no stale refusal against the date boxes', async () => {
-		await setup();
-		await openForm();
+		await setup({ outcome: 'unknown' });
+		await openCorrection();
 		await page.getByLabelText('The baby was born alive').click();
-		await page.getByRole('button', { name: 'Record this outcome' }).click();
+		await page.getByRole('button', { name: 'Save the correction' }).click();
 		await expect
 			.element(page.getByText('Enter the date the pregnancy ended').first())
 			.toBeVisible();
 
 		await page.getByRole('button', { name: 'Cancel' }).click();
-		await openForm();
+		await openCorrection();
 		await page.getByLabelText('The baby was born alive').click();
 
 		await expect
@@ -375,16 +423,70 @@ describe('BirthOutcomeSection', () => {
 			.not.toBeInTheDocument();
 	});
 
-	it('closes the question on Cancel, asking nothing', async () => {
-		const { onRecord } = await setup();
-		await openForm();
+	it('swaps the statement for the question on Correct, focused, and back on Cancel', async () => {
+		const { onRecord } = await setup({
+			outcome: 'loss',
+			endedOn: '2026-08-14',
+			recordedBy: 'Priya Raman',
+			recordedOn: 'Nov 28'
+		});
+		await openCorrection();
+
+		await expect.element(page.getByText('What happened to the pregnancy?')).toBeVisible();
+		await expect.element(page.getByText('Recorded Nov 28 by Priya Raman')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByLabelText('The pregnancy ended without a living baby'))
+			.toHaveFocus();
+
 		await page.getByRole('button', { name: 'Cancel' }).click();
 
 		await expect
 			.element(page.getByText('What happened to the pregnancy?'))
 			.not.toBeInTheDocument();
+		await expect.element(page.getByText('Recorded Nov 28 by Priya Raman')).toBeVisible();
 		expect(onRecord).not.toHaveBeenCalled();
 		// #2103: back on the opener, not on the page.
-		await expect.element(page.getByRole('button', { name: 'Record what happened' })).toHaveFocus();
+		await expect
+			.element(page.getByRole('button', { name: 'Correct what was recorded' }))
+			.toHaveFocus();
+	});
+
+	it('reads the statement, focused, once the question is answered', async () => {
+		const { rerender } = await setup();
+		await chooseAndDate('The pregnancy ended without a living baby', '8', '14', '2026');
+		await page.getByRole('button', { name: 'Record this outcome' }).click();
+		await rerender({
+			outcome: 'loss',
+			endedOn: '2026-08-14',
+			recordedBy: 'Priya Raman',
+			recordedOn: 'Nov 28'
+		});
+
+		await expect.element(page.getByText('Recorded Nov 28 by Priya Raman')).toBeVisible();
+		expect(document.activeElement?.textContent).toContain('Recorded Nov 28 by Priya Raman');
+	});
+
+	it('asks the question again, focused, once a record is removed', async () => {
+		const { rerender } = await setup({
+			outcome: 'loss',
+			endedOn: '2026-08-14',
+			result: { kind: 'recorded', facts: {} }
+		});
+		await page.getByRole('button', { name: 'Remove this record' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Remove this record' }).click();
+		await rerender({ outcome: undefined, endedOn: undefined });
+
+		await expect.element(page.getByText('What happened to the pregnancy?')).toBeVisible();
+		await expect.element(page.getByLabelText('The baby was born alive')).toHaveFocus();
+		await expect.element(page.getByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+	});
+
+	it('shows both acts on a recorded outcome to an Owner', async () => {
+		await setup({ outcome: 'loss', endedOn: '2026-08-14' });
+
+		await expect
+			.element(page.getByRole('button', { name: 'Correct what was recorded' }))
+			.toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Remove this record' })).toBeVisible();
 	});
 });

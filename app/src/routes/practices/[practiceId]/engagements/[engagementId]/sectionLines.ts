@@ -21,7 +21,7 @@ export const FAILED_WORDS = 'Could not be read';
 
 export const SECTION_ICONS: Record<SectionHeading, IconName> = {
 	'On call': 'phone-call',
-	'Birth outcome': 'baby',
+	'Birth outcome': 'bookmark-simple',
 	'Birth Plan': 'clipboard-text',
 	Visits: 'calendar-blank',
 	Messages: 'chat-circle',

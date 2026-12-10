@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"net/http"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/engagement"
@@ -47,6 +48,8 @@ type outcomeResponseBody struct {
 	EngagementID     string      `json:"engagementId"`
 	BirthOutcome     *string     `json:"birthOutcome"`
 	PregnancyEndedOn *string     `json:"pregnancyEndedOn,omitempty"`
+	RecordedBy       *string     `json:"birthOutcomeRecordedBy,omitempty"`
+	RecordedAt       *time.Time  `json:"birthOutcomeRecordedAt,omitempty"`
 	Code             apierr.Code `json:"code"`
 	Message          string      `json:"message"`
 }
@@ -300,6 +303,49 @@ func TestDetailHandler_BirthOutcome(t *testing.T) {
 	}
 	if d.PregnancyEndedOn == nil || *d.PregnancyEndedOn != lossOn {
 		t.Fatalf("pregnancyEndedOn = %v, want %s", d.PregnancyEndedOn, lossOn)
+	}
+}
+
+// TestBirthOutcome_NamesWhoRecordedTheHeldPair is #3036's audit read: the
+// answer and the Engagement read both name the person who recorded the pair
+// held now and when, a correction replaces both, and an outcome with no
+// activity row names nobody rather than guessing.
+func TestBirthOutcome_NamesWhoRecordedTheHeldPair(t *testing.T) {
+	e := newOwnerEnv(t)
+	if d := e.detail(); d.BirthOutcomeRecordedBy != nil || d.BirthOutcomeRecordedAt != nil {
+		t.Fatalf("recorded by/at = %v/%v before anything was recorded, want absent", d.BirthOutcomeRecordedBy, d.BirthOutcomeRecordedAt)
+	}
+
+	first := e.recordOutcome(outcomeBody(engagement.OutcomeLoss, lossOn, false), http.StatusOK)
+	if first.RecordedBy == nil || *first.RecordedBy != e.Staff.Name || first.RecordedAt == nil {
+		t.Fatalf("answer = %+v, want it to name %s and a time", first, e.Staff.Name)
+	}
+	d := e.detail()
+	if d.BirthOutcomeRecordedBy == nil || *d.BirthOutcomeRecordedBy != e.Staff.Name || d.BirthOutcomeRecordedAt == nil {
+		t.Fatalf("detail = %v/%v, want %s and a time", d.BirthOutcomeRecordedBy, d.BirthOutcomeRecordedAt, e.Staff.Name)
+	}
+
+	e.Exec(`UPDATE activity SET created_at = created_at - interval '2 days' WHERE subject_id = $1 AND action = 'birth_outcome_recorded'`, e.Engagement.ID)
+	corrected := e.recordOutcome(outcomeBody(engagement.OutcomeLiveBirth, lossOn, true), http.StatusOK)
+	if corrected.RecordedAt == nil || !corrected.RecordedAt.After(*d.BirthOutcomeRecordedAt) {
+		t.Fatalf("corrected at = %v, want later than the first recording %v", corrected.RecordedAt, *d.BirthOutcomeRecordedAt)
+	}
+
+	cleared := e.recordOutcome(outcomeBody("", "", true), http.StatusOK)
+	if cleared.RecordedBy != nil || cleared.RecordedAt != nil {
+		t.Fatalf("cleared answer = %+v, want no recorder", cleared)
+	}
+}
+
+// TestBirthOutcome_AnOutcomeWithNoActivityRowNamesNobody covers an outcome
+// set by a path that writes no activity row.
+func TestBirthOutcome_AnOutcomeWithNoActivityRowNamesNobody(t *testing.T) {
+	e := newOwnerEnv(t)
+	e.Exec(`UPDATE engagements SET birth_outcome = 'loss', pregnancy_ended_on = $2::date WHERE id = $1`, e.Engagement.ID, lossOn)
+
+	d := e.detail()
+	if d.BirthOutcomeRecordedBy != nil || d.BirthOutcomeRecordedAt != nil {
+		t.Fatalf("recorded by/at = %v/%v, want absent", d.BirthOutcomeRecordedBy, d.BirthOutcomeRecordedAt)
 	}
 }
 

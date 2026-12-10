@@ -1,6 +1,10 @@
 package engagement
 
 import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -62,6 +66,46 @@ type BirthOutcomeResponse struct {
 	EngagementID     string  `json:"engagementId"`
 	BirthOutcome     *string `json:"birthOutcome"`
 	PregnancyEndedOn *string `json:"pregnancyEndedOn,omitempty"`
+	// RecordedBy and RecordedAt are who recorded the pair the Engagement
+	// holds now, and when; see birthOutcomeRecord.
+	RecordedBy *string    `json:"birthOutcomeRecordedBy,omitempty"`
+	RecordedAt *time.Time `json:"birthOutcomeRecordedAt,omitempty"`
+}
+
+// birthOutcomeRecord is who recorded the birth outcome an Engagement holds
+// now, and when (#3036): the newest birth_outcome_recorded activity row that
+// set an outcome, so a correction names the person who made it. Both nil for
+// an outcome with no such row, one set by a path that writes no activity.
+type birthOutcomeRecord struct {
+	by *string
+	at *time.Time
+}
+
+// readBirthOutcomeRecord reads the audit row behind the held outcome. A
+// Staff member who has left the Practice reads as activity.DepartedStaffName,
+// the word the ledger uses for her.
+func readBirthOutcomeRecord(ctx context.Context, tx *sql.Tx, practiceID, engagementID string) (birthOutcomeRecord, error) {
+	var name string
+	var at time.Time
+	err := tx.QueryRowContext(ctx,
+		`SELECT COALESCE(s.name, $3), a.created_at
+		   FROM activity a
+		   LEFT JOIN staff s ON s.id = a.actor_staff_id
+		  WHERE a.practice_id = $1 AND a.subject_kind = 'engagement' AND a.subject_id = $2
+		    AND a.action = 'birth_outcome_recorded' AND a.actor_staff_id IS NOT NULL
+		    AND a.diff ->> 'birthOutcomeAfter' IS NOT NULL
+		  ORDER BY a.created_at DESC, a.id DESC
+		  LIMIT 1`,
+		practiceID, engagementID, activity.DepartedStaffName,
+	).Scan(&name, &at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return birthOutcomeRecord{}, nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return birthOutcomeRecord{}, fmt.Errorf("engagement: read birth outcome record: %w", err)
+	}
+	return birthOutcomeRecord{by: &name, at: &at}, nil
 }
 
 // birthOutcomeRow is the frozen side of the Engagement this handler
@@ -122,9 +166,7 @@ func RecordBirthOutcomeHandler() http.Handler {
 		}
 
 		if unchanged(current, req.BirthOutcome, endedOn) {
-			apierr.WriteJSON(w, http.StatusOK, BirthOutcomeResponse{
-				EngagementID: c.EngagementID, BirthOutcome: req.BirthOutcome, PregnancyEndedOn: endedOn,
-			})
+			writeBirthOutcome(r.Context(), w, c, req.BirthOutcome, endedOn)
 			return
 		}
 		if refuseFrozenWrite(w, c.Reader, current.outcome != nil, req.Correction) {
@@ -165,10 +207,24 @@ func RecordBirthOutcomeHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, BirthOutcomeResponse{
-			EngagementID: c.EngagementID, BirthOutcome: req.BirthOutcome, PregnancyEndedOn: endedOn,
-		})
+		writeBirthOutcome(r.Context(), w, c, req.BirthOutcome, endedOn)
 	}, staffauth.EngagementID())
+}
+
+// writeBirthOutcome answers with the pair the Engagement holds and who
+// recorded it, read after any write above so a correction names its maker.
+func writeBirthOutcome(ctx context.Context, w http.ResponseWriter, c staffauth.Call, outcome, endedOn *string) {
+	resp := BirthOutcomeResponse{EngagementID: c.EngagementID, BirthOutcome: outcome, PregnancyEndedOn: endedOn}
+	if outcome != nil {
+		record, err := readBirthOutcomeRecord(ctx, c.Tx, c.PracticeID, c.EngagementID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		resp.RecordedBy, resp.RecordedAt = record.by, record.at
+	}
+	apierr.WriteJSON(w, http.StatusOK, resp)
 }
 
 // validateOutcome checks req against ADR-0015's vocabulary and its

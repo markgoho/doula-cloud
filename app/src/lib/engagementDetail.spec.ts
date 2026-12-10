@@ -6,6 +6,7 @@ import {
 	attachDoula,
 	attachDoulaWords,
 	attachSelf,
+	birthOutcomeEffects,
 	birthOutcomeLabel,
 	birthOutcomeURL,
 	changeEngagementDueDate,
@@ -775,6 +776,59 @@ describe('recordBirthOutcome', () => {
 			kind: 'errors',
 			errors: [{ message: 'this work has no birth outcome to correct' }]
 		});
+	});
+});
+
+describe('recordBirthOutcome who recorded it', () => {
+	it('carries who recorded the held pair, and when', async () => {
+		const fetcher = vi.fn().mockResolvedValue(
+			jsonResponse({
+				birthOutcome: 'loss',
+				pregnancyEndedOn: '2026-08-14',
+				birthOutcomeRecordedBy: 'Priya Raman',
+				birthOutcomeRecordedAt: '2026-08-15T14:00:00Z'
+			})
+		);
+
+		const result = await recordBirthOutcome(fetcher, reference, { birthOutcome: 'loss' });
+
+		expect(result).toEqual({
+			kind: 'recorded',
+			facts: {
+				birthOutcome: 'loss',
+				pregnancyEndedOn: '2026-08-14',
+				birthOutcomeRecordedBy: 'Priya Raman',
+				birthOutcomeRecordedAt: '2026-08-15T14:00:00Z'
+			}
+		});
+	});
+});
+
+describe('birthOutcomeEffects', () => {
+	it('says only what is true for a live birth on a birth Engagement', () => {
+		expect(birthOutcomeEffects('live_birth', 'birth')).toEqual([
+			'On call has ended.',
+			'A new Birth Plan is no longer offered.',
+			'The due date and weeks along are no longer shown.',
+			'The record shows the day the baby was born.'
+		]);
+	});
+
+	it('closes the Birth Plan to the Client after a loss or an unknown', () => {
+		for (const outcome of ['loss', 'unknown']) {
+			expect(birthOutcomeEffects(outcome, 'birth')).toEqual([
+				'On call has ended.',
+				'The Birth Plan is closed to the Client, and a new one is no longer offered.',
+				'The due date and weeks along are no longer shown.'
+			]);
+		}
+	});
+
+	it('names nothing for a postpartum Engagement but a live birth day', () => {
+		expect(birthOutcomeEffects('loss', 'postpartum')).toEqual([]);
+		expect(birthOutcomeEffects('live_birth', 'postpartum')).toEqual([
+			'The record shows the day the baby was born.'
+		]);
 	});
 });
 

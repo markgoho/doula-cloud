@@ -5,13 +5,10 @@
 	/*
 	 * Five states, because every one of them is a different screen and a
 	 * style-guide entry that shows one hides the rest (govuk-alignment.md,
-	 * rule 4): nothing recorded, a recorded live birth an Owner may
-	 * correct, a recorded loss read by somebody who may not, and the same
-	 * unrecorded state as a contractor Doula sees it -- no control at all.
-	 * The question itself opens behind a control, so the sweep mounts
-	 * these five with the form closed; the form's own two controls are
-	 * swept on `/style-guide/radio-group` and `/style-guide/date-fields`,
-	 * and the composition was walked by hand at 320px (govuk-alignment.md).
+	 * rule 4): the question itself while nothing is recorded, the same
+	 * question answered by a row frozen elsewhere, a recorded live birth an
+	 * Owner may correct, a recorded loss read by somebody who may not, and
+	 * the unrecorded state a contractor Doula sees -- no control at all.
 	 *
 	 * The recorded pair is a `loss` in one of them on purpose. That is the
 	 * hardest thing this section ever says, and the sweep should measure
@@ -34,13 +31,13 @@
 
 	<section>
 		<h2>Nothing recorded, and this reader may record it</h2>
-		<BirthOutcomeSection canRecord canCorrect={false} onRecord={async () => recorded} />
+		<BirthOutcomeSection kind="birth" canRecord canCorrect={false} onRecord={async () => recorded} />
 	</section>
 
 	<section>
 		<h2>Nothing recorded, and the row is already frozen elsewhere</h2>
 		<p>Submitting here answers with the press-through an Owner confirms.</p>
-		<BirthOutcomeSection canRecord canCorrect onRecord={async () => frozen} />
+		<BirthOutcomeSection kind="birth" canRecord canCorrect onRecord={async () => frozen} />
 	</section>
 
 	<section>
@@ -48,6 +45,9 @@
 		<BirthOutcomeSection
 			outcome="live_birth"
 			endedOn="2026-08-14"
+			kind="birth"
+			recordedBy="Priya Raman"
+			recordedOn="Aug 15"
 			canRecord
 			canCorrect
 			onRecord={async () => recorded}
@@ -59,6 +59,9 @@
 		<BirthOutcomeSection
 			outcome="loss"
 			endedOn="2026-08-14"
+			kind="birth"
+			recordedBy="Priya Raman"
+			recordedOn="Aug 15"
 			canRecord
 			canCorrect={false}
 			onRecord={async () => recorded}
@@ -67,6 +70,11 @@
 
 	<section>
 		<h2>A contractor Doula, who is offered nothing</h2>
-		<BirthOutcomeSection canRecord={false} canCorrect={false} onRecord={async () => recorded} />
+		<BirthOutcomeSection
+			kind="birth"
+			canRecord={false}
+			canCorrect={false}
+			onRecord={async () => recorded}
+		/>
 	</section>
 </stack-l>

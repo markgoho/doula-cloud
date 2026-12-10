@@ -27,7 +27,7 @@ export const iconManifest = [
 	'eye-slash',
 	'tray',
 	'phone-call',
-	'baby',
+	'bookmark-simple',
 	'calendar-blank',
 	'chat-circle',
 	'notebook',

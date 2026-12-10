@@ -3951,15 +3951,15 @@ describe('the birth outcome section', () => {
 		await setupOutcome({ detail: unrecorded, roles: ['doula'], isContractor: true });
 		await openSection('Birth outcome');
 
+		await expect.element(testPage.getByText('Nothing recorded yet')).toBeVisible();
 		await expect
-			.element(testPage.getByRole('button', { name: 'Record what happened' }))
+			.element(testPage.getByRole('button', { name: 'Record this outcome' }))
 			.not.toBeInTheDocument();
 	});
 
 	it('puts what was entered to the birth-outcome endpoint, and reads it back', async () => {
 		await setupOutcome({ detail: unrecorded });
 		await openSection('Birth outcome');
-		await testPage.getByRole('button', { name: 'Record what happened' }).click();
 		await testPage.getByLabelText('The Practice never learned what happened').click();
 		apiFetchWithSession.mockClear();
 		apiFetchWithSession.mockResolvedValue(
