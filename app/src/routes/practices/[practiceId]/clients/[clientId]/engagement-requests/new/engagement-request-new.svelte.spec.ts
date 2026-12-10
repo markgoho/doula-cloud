@@ -300,6 +300,13 @@ describe('the Engagement Request screen', () => {
 		expect(postedBody()).toStrictEqual({ kind: 'postpartum', dueDate: '', note: '' });
 	});
 
+	it('does not call starting a second piece of work a request when the reader approves it herself', async () => {
+		await setup({ roles: ['admin'], balance: 5, detail: { ...baseDetail, engagements: [liveEngagement] } });
+
+		await expect.element(testPage.getByText('You can still start a second piece of work.')).toBeVisible();
+		await expect.element(testPage.getByText('this request', { exact: false })).not.toBeInTheDocument();
+	});
+
 	it('warns on a second live piece of work without blocking the submit', async () => {
 		await setup({ detail: { ...baseDetail, engagements: [liveEngagement] } });
 

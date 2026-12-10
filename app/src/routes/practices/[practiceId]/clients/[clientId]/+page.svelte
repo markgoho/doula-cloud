@@ -290,6 +290,7 @@
 		}
 		const request = entry.engagementRequest;
 		const label = kindLabel(request.kind);
+		if (entry.act === 'started') return `${label} work started`;
 		if (entry.act === 'asked') return `${label} work requested`;
 		switch (request.state) {
 			case 'approved': {

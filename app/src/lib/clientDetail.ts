@@ -238,7 +238,7 @@ type RequestEntry = Extract<HistoryEntry, { type: 'engagement_request' }>;
  * one the row is and `at`/`who` are that act's. */
 export type HistoryRow =
 	| Extract<HistoryEntry, { type: 'client_event' }>
-	| (RequestEntry & { act: 'asked' | 'decided'; who: string });
+	| (RequestEntry & { act: 'asked' | 'decided' | 'started'; who: string });
 
 /** The History as rows, newest first (#2280, the audit-trail expectation
  * in CLAUDE.md). The BFF dates a Request's entry at the asking, so a
@@ -247,7 +247,8 @@ export type HistoryRow =
  * and the decision, by the decider at `decidedAt`. Every decision records
  * both (engagementrequest's approve, refuse and withdraw); one without
  * them stays the one row of its asking rather than name the wrong
- * person. */
+ * person. A Request its requester approved in the same act (the BFF stamps
+ * both with one instant) is one "started" row; the Request keeps both. */
 export function historyRows(history: HistoryEntry[]): HistoryRow[] {
 	const rows = history.flatMap((entry): HistoryRow[] => {
 		if (entry.type === 'client_event') return [entry];
@@ -255,6 +256,13 @@ export function historyRows(history: HistoryEntry[]): HistoryRow[] {
 		const asking: HistoryRow = { ...entry, act: 'asked', at: request.requestedAt, who: request.requestedByName };
 		if (request.state === 'pending' || request.decidedAt === undefined || request.decidedByName === undefined) {
 			return [asking];
+		}
+		if (
+			request.state === 'approved' &&
+			request.decidedBy === request.requestedBy &&
+			Date.parse(request.decidedAt) === Date.parse(request.requestedAt)
+		) {
+			return [{ ...asking, act: 'started' }];
 		}
 		return [{ ...entry, act: 'decided', at: request.decidedAt, who: request.decidedByName }, asking];
 	});

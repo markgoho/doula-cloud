@@ -420,6 +420,36 @@ describe('client detail hub', () => {
 			.toHaveAttribute('datetime', '2026-01-02T00:00:00Z');
 	});
 
+	it('shows one "work started" row when the same person asked and approved in one act', async () => {
+		await setup({
+			overrides: {
+				history: [
+					{
+						type: 'engagement_request',
+						at: '2026-01-02T00:00:00Z',
+						engagementRequest: {
+							requestId: 'r1',
+							kind: 'birth',
+							state: 'approved',
+							requestedBy: 'staff-maya',
+							requestedByName: 'Maya Okonkwo',
+							requestedAt: '2026-01-02T00:00:00Z',
+							decidedBy: 'staff-maya',
+							decidedByName: 'Maya Okonkwo',
+							decidedAt: '2026-01-02T00:00:00Z',
+							engagementId: 'e2'
+						}
+					}
+				]
+			}
+		});
+
+		const startedRow = testPage.getByRole('row', { name: /Birth work started/ });
+		await expect.element(startedRow.getByRole('cell', { name: 'Maya Okonkwo' })).toBeVisible();
+		await expect.element(testPage.getByRole('cell', { name: 'Birth work requested' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('cell', { name: 'Birth work approved' })).not.toBeInTheDocument();
+	});
+
 	it('renders client_events and engagement_requests as one merged timeline', async () => {
 		await setup({
 			overrides: {

@@ -175,6 +175,36 @@ describe('historyRows', () => {
 		]);
 	});
 
+	it('reads a Request its requester approved in the same instant as one started row, keeping the Request whole', () => {
+		const started = {
+			...asked,
+			state: 'approved',
+			decidedBy: asked.requestedBy,
+			decidedByName: asked.requestedByName,
+			decidedAt: asked.requestedAt
+		};
+
+		expect(historyRows([{ type: 'engagement_request', at: asked.requestedAt, engagementRequest: started }])).toEqual([
+			{ type: 'engagement_request', act: 'started', at: asked.requestedAt, who: 'Priya Raman', engagementRequest: started }
+		]);
+	});
+
+	it('keeps both rows when the same person approved later', () => {
+		const later = {
+			...asked,
+			state: 'approved',
+			decidedBy: asked.requestedBy,
+			decidedByName: asked.requestedByName,
+			decidedAt: '2026-10-28T23:10:00Z'
+		};
+
+		expect(
+			historyRows([{ type: 'engagement_request', at: asked.requestedAt, engagementRequest: later }]).map((row) =>
+				row.type === 'engagement_request' ? row.act : row.type
+			)
+		).toEqual(['decided', 'asked']);
+	});
+
 	it('places a decision after the entries written between the asking and it', () => {
 		const refused = {
 			...asked,
