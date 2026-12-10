@@ -83,6 +83,13 @@ describe('the documents that state the price of a Credit by hand (#1841)', () =>
 		}
 	});
 
+	it.each(['site/src/routes/+page.svelte', 'site/src/routes/pricing/+page.svelte'])(
+		'%s prints the price from the Terms and types no dollar amount of its own (#284)',
+		(path) => {
+			expect(read(path)).not.toMatch(/\$\d/);
+		}
+	);
+
 	// So a rise finds every copy from one list, and a copy added here is
 	// added to the procedure too.
 	it('the procedure for a rise names every one of them', () => {

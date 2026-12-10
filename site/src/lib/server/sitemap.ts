@@ -5,7 +5,7 @@ import { SEARCH_PAGE_INDEX_PATH, searchPageUrl, type SearchPage } from '#lib/sea
 import { searchPages } from '#lib/searchPages.js';
 
 /**
- * sitemap.xml for the site: the home page, the Terms of Service and the
+ * sitemap.xml for the site: the home page, /pricing (#284), the Terms of Service and the
  * Privacy Policy (#1556), /support (#358), and every Practice page.
  *
  * Listed explicitly rather than discovered, so what a crawler is pointed
@@ -25,6 +25,7 @@ import { searchPages } from '#lib/searchPages.js';
 export function renderSitemap(pages: PracticePage[], searchList: SearchPage[] = searchPages): string {
 	const urls = [
 		`<url><loc>${SITE_ORIGIN}/</loc></url>`,
+		`<url><loc>${SITE_ORIGIN}/pricing</loc></url>`,
 		...[TERMS, PRIVACY].map((legalDocument) => `<url><loc>${SITE_ORIGIN}${legalDocument.path}</loc></url>`),
 		`<url><loc>${SITE_ORIGIN}/support</loc></url>`,
 		...pages.map(

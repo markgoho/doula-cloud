@@ -45,6 +45,10 @@ describe('renderSitemap', () => {
 		expect(renderSitemap([], [])).not.toContain('/resources');
 	});
 
+	it('lists /pricing, which is indexed (ADR-0044, #284)', () => {
+		expect(renderSitemap([])).toContain('<url><loc>https://doula.cloud/pricing</loc></url>');
+	});
+
 	it('lists /support, which Stripe reads (#358)', () => {
 		expect(renderSitemap([])).toContain('<url><loc>https://doula.cloud/support</loc></url>');
 	});
