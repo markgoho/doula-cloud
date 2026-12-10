@@ -25,6 +25,8 @@
  * call inside the other's own try/finally.
  */
 
+import { CONNECTION_PROBLEM } from './formErrors.js';
+
 export class SectionState<T> {
 	value = $state<T>() as T;
 	/**
@@ -53,7 +55,8 @@ export class SectionState<T> {
 			this.value = await function_();
 			return true;
 		} catch (error_) {
-			this.error = error_ instanceof Error ? error_.message : failureMessage;
+			if (error_ instanceof TypeError) this.error = CONNECTION_PROBLEM;
+			else this.error = error_ instanceof Error ? error_.message : failureMessage;
 			return false;
 		} finally {
 			this.isBusy = false;

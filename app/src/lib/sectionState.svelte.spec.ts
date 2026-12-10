@@ -136,6 +136,17 @@ describe('SectionState', () => {
 			expect(section.error).toBe('Failed to save the section');
 		});
 
+		it('says the service could not be reached when the request never got a response', async () => {
+			const section = new SectionState('before');
+
+			await section.mutate(async () => {
+				throw new TypeError('Failed to fetch');
+			}, 'Failed to save the section');
+
+			expect(section.error).toBe('We could not reach the service. Check your connection and try again.');
+			expect(section.value).toBe('before');
+		});
+
 		it('is busy only while the mutator is in flight', async () => {
 			const held = Promise.withResolvers<string>();
 			const section = new SectionState('before');
