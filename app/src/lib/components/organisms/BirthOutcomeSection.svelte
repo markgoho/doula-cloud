@@ -52,7 +52,6 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
@@ -85,12 +84,12 @@
 		/** Whether this reader is a Practice Owner, the one role ADR-0015
 		 * lets correct or clear a frozen outcome. */
 		canCorrect: boolean;
-		/** Where the care phase is changed, given only on a completed
+		/** Takes her to the header's reopen act, given only on a completed
 		 * Engagement (#2308). 00094 keeps an outcome on every completed row,
 		 * so "Remove this record" there sends nothing: it says to reopen
-		 * first and links here. Only an Owner is offered the clear, and an
-		 * Owner may always reopen, so the link never leads to a dead end. */
-		reopenHref?: string;
+		 * first and offers this. Only an Owner is offered the clear, and an
+		 * Owner may always reopen, so this never leads to a dead end. */
+		onReopen?: () => void;
 		/** Owns the API call and whatever the page does with the result;
 		 * this component owns what was typed and what the answer looked
 		 * like on screen. */
@@ -113,7 +112,7 @@
 		recordedOn,
 		canRecord,
 		canCorrect,
-		reopenHref,
+		onReopen,
 		onRecord
 	}: Properties = $props();
 
@@ -166,7 +165,7 @@
 	   Engagement the clear would only be refused, so she is told the order
 	   that works before anything is sent, rather than after confirming. */
 	function askToClear() {
-		if (reopenHref === undefined) {
+		if (onReopen === undefined) {
 			isClearDialogShown = true;
 			return;
 		}
@@ -410,9 +409,9 @@
 		{/if}
 	{/if}
 
-	{#if isReopenFirstShown && reopenHref !== undefined}
+	{#if isReopenFirstShown && onReopen !== undefined}
 		<Notice variant="info" message={OUTCOME_KEPT_ON_COMPLETED} isFocusedOnAppear />
-		<Link href={reopenHref} label="Change the care phase" />
+		<Button label="Go to Reopen (correction)" variant="link" onClick={onReopen} />
 	{/if}
 </stack-l>
 

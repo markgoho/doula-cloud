@@ -34,7 +34,7 @@ interface SetupOptions {
 	recordedOn?: string;
 	canRecord?: boolean;
 	canCorrect?: boolean;
-	reopenHref?: string;
+	onReopen?: () => void;
 	result?: BirthOutcomeResult;
 	/** What the *second* send answers, for the press-through: the first
 	 * is refused as frozen and the re-send with `correction: true` is a
@@ -50,7 +50,7 @@ async function setup({
 	recordedOn,
 	canRecord = true,
 	canCorrect = true,
-	reopenHref,
+	onReopen,
 	result = recorded,
 	thenResult
 }: SetupOptions = {}) {
@@ -70,7 +70,7 @@ async function setup({
 		recordedOn,
 		canRecord,
 		canCorrect,
-		reopenHref,
+		onReopen,
 		onRecord
 	});
 	return { onRecord, rerender: screen.rerender };
@@ -354,14 +354,14 @@ describe('BirthOutcomeSection', () => {
 	// is never sent from here. She is told the order that works, where she
 	// pressed, and given the way to the care phase that reopens it.
 	it('tells an Owner on a completed Engagement to reopen it first, and sends nothing', async () => {
-		const { onRecord } = await setup({ outcome: 'loss', endedOn: '2026-08-14', reopenHref: '#engagement-summary' });
+		const onReopen = vi.fn();
+		const { onRecord } = await setup({ outcome: 'loss', endedOn: '2026-08-14', onReopen });
 		await page.getByRole('button', { name: 'Remove this record' }).click();
 
 		await expect.element(page.getByText(OUTCOME_KEPT_ON_COMPLETED)).toBeVisible();
 		await expect.element(page.getByText(OUTCOME_KEPT_ON_COMPLETED)).toHaveFocus();
-		await expect
-			.element(page.getByRole('link', { name: 'Change the care phase' }))
-			.toHaveAttribute('href', '#engagement-summary');
+		await page.getByRole('button', { name: 'Go to Reopen (correction)' }).click();
+		expect(onReopen).toHaveBeenCalledOnce();
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 		expect(onRecord).not.toHaveBeenCalled();
 	});

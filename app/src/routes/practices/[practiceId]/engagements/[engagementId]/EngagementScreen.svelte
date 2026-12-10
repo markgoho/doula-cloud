@@ -184,7 +184,6 @@
 	import VisitDoula from '#lib/components/molecules/VisitDoula.svelte';
 	import VisitWhen from '#lib/components/molecules/VisitWhen.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
-	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
@@ -309,6 +308,14 @@
 	function cancelChange(change: SummaryChange) {
 		openChange = undefined;
 		if (change === 'doula') closeTakeOff();
+	}
+
+	let isReopenFocused = $state(false);
+
+	async function focusReopen() {
+		isReopenFocused = false;
+		await tick();
+		isReopenFocused = true;
 	}
 
 	function openAct(change: SummaryChange) {
@@ -1266,6 +1273,8 @@
 	let isTakeOffConfirmShown = $state(false);
 	let takeOffChoice = $state<string | undefined>();
 	let takeOffError = $state('');
+	let isTakingOff = $state(false);
+	let refocusedTakeOff = $state<string | undefined>();
 	const takeOffDoulaChosen = $derived(attachedDoulas.find((doula) => doula.staffId === takeOffChoice));
 	const takeOffDialog = $derived(
 		takeOffDoulaChosen ? takeOffWords(takeOffDoulaChosen, takeOffDoulaChosen.staffId === callerStaffId) : undefined
@@ -1274,6 +1283,7 @@
 	function startTakeOff(staffId: string) {
 		takeOffChoice = staffId;
 		takeOffError = '';
+		refocusedTakeOff = undefined;
 		isTakeOffConfirmShown = true;
 	}
 
@@ -1283,14 +1293,23 @@
 		takeOffError = '';
 	}
 
+	function cancelTakeOff() {
+		refocusedTakeOff = takeOffChoice;
+		closeTakeOff();
+	}
+
 	async function confirmTakeOff() {
 		const doula = takeOffDoulaChosen!;
+		isTakingOff = true;
 		try {
 			whoIsOnOverride = await takeOffDoula(apiFetchWithSession, reference, doula.staffId);
 		} catch (error) {
 			takeOffError = error instanceof Error ? error.message : 'Could not take off the Doula';
-			throw error;
+			return;
+		} finally {
+			isTakingOff = false;
 		}
+		isTakeOffConfirmShown = false;
 		takeOffChoice = undefined;
 		openChange = undefined;
 		selfAttachedMessage = takenOffMessage(doula, doula.staffId === callerStaffId);
@@ -2907,13 +2926,13 @@ if (contractBilling) {
 	</stack-l>
 {/snippet}
 
-{#snippet factAct(label: string, onClick: () => void, isBusy = false)}
-	<Button {label} variant="link" loading={isBusy} {onClick} />
+{#snippet factAct(label: string, onClick: () => void, isBusy = false, isFocused = false)}
+	<Button {label} variant="link" loading={isBusy} focusOnAppearing={isFocused} {onClick} />
 {/snippet}
 
 {#snippet phaseActs()}
 	{#each displayStatusMoves as move (move)}
-		{@render factAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy)}
+		{@render factAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy, isReopenFocused)}
 	{/each}
 {/snippet}
 
@@ -3021,14 +3040,29 @@ if (contractBilling) {
 					<ul class="on-work">
 						{#each attachedDoulas as doula (doula.staffId)}
 							<li>
-								<span id="on-work-{doula.staffId}">{doula.name}</span>
-								{#if canTakeOff}
-									<Button
-										label="Take off"
-										variant="link"
-										describedBy="on-work-{doula.staffId}"
-										onClick={() => startTakeOff(doula.staffId)}
-									/>
+								{#if takeOffDialog && isTakeOffConfirmShown && takeOffChoice === doula.staffId}
+									<stack-l space="var(--space-3)">
+										<Heading level={3} text={takeOffDialog.title} focusOnAppearing />
+										<p>{takeOffDialog.consequence}</p>
+										{#if takeOffError}
+											<Notice variant="error" message={takeOffError} />
+										{/if}
+										<cluster-l space="var(--space-3)">
+											<Button label={takeOffDialog.confirm} size="sm" variant="destructive" loading={isTakingOff} onClick={() => void confirmTakeOff()} />
+											<Button label="Cancel" size="sm" variant="secondary" onClick={cancelTakeOff} />
+										</cluster-l>
+									</stack-l>
+								{:else}
+									<span id="on-work-{doula.staffId}">{doula.name}</span>
+									{#if canTakeOff}
+										<Button
+											label="Take off"
+											variant="link"
+											describedBy="on-work-{doula.staffId}"
+											focusOnAppearing={refocusedTakeOff === doula.staffId}
+											onClick={() => startTakeOff(doula.staffId)}
+										/>
+									{/if}
 								{/if}
 							</li>
 						{/each}
@@ -3086,16 +3120,6 @@ if (contractBilling) {
 					</StackedForm>
 				{:else}
 					<div><Button label="Close" type="button" size="sm" variant="secondary" onClick={() => cancelChange('doula')} /></div>
-				{/if}
-				{#if takeOffDialog}
-					<ConfirmDialog
-						bind:open={isTakeOffConfirmShown}
-						title={takeOffDialog.title}
-						consequence={takeOffDialog.consequence}
-						confirmLabel={takeOffDialog.confirm}
-						error={takeOffError}
-						onConfirm={confirmTakeOff}
-					/>
 				{/if}
 			</stack-l>
 		{/if}
@@ -4295,7 +4319,7 @@ if (contractBilling) {
 		recordedOn={birthOutcome.birthOutcomeRecordedAt ? formatInstantDay(birthOutcome.birthOutcomeRecordedAt) : undefined}
 		canRecord={canWriteFact}
 		canCorrect={isPracticeOwner}
-		reopenHref={displayStatus === 'completed' ? page.url.pathname : undefined}
+		onReopen={displayStatus === 'completed' ? focusReopen : undefined}
 		onRecord={handleRecordBirthOutcome}
 	/>
 {/snippet}
