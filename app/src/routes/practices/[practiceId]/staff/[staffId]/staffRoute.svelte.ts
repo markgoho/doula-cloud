@@ -11,7 +11,13 @@ export function staffRoute() {
 	const practiceId = $derived(page.params.practiceId!);
 	const staffId = $derived(page.params.staffId!);
 	const isOwner = $derived(checkIsOwner((page.data as { session: PracticeSession }).session));
+	const isOwnRecord = $derived(
+		(page.data as { session: PracticeSession }).session.staffId === page.params.staffId
+	);
 	return {
+		get isOwnRecord() {
+			return isOwnRecord;
+		},
 		get practiceId() {
 			return practiceId;
 		},

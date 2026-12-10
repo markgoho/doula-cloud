@@ -111,12 +111,19 @@ describe("a Staff member's page", () => {
 		expect(testPage.getByRole('group').elements()).toHaveLength(0);
 	});
 
-	it('offers an Owner the way in to vouching', async () => {
-		await setup();
+	it("offers an Owner the way in to vouching on another member's record", async () => {
+		await setup({ variant: asContractor });
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Send a recovery code' }))
-			.toHaveAttribute('href', `/practices/practice-1/staff/${owner!.staffId}/mfa-recovery`);
+			.toHaveAttribute('href', `/practices/practice-1/staff/${contractor!.staffId}/mfa-recovery`);
+	});
+
+	it('offers no recovery code to the Owner on her own record', async () => {
+		await setup();
+
+		await expect.element(testPage.getByRole('heading', { level: 1, name: owner!.name })).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'Send a recovery code' }).elements()).toHaveLength(0);
 	});
 
 	// The endpoints are Owner-only (staffauth/mount.go): an Admin reads the
@@ -271,17 +278,17 @@ describe("a Staff member's histories", () => {
  */
 describe("a Staff member's Access section", () => {
 	it('states what each act does before its button', async () => {
-		await setup();
+		await setup({ variant: asContractor });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Access' })).toBeVisible();
-		await expect.element(testPage.getByText(`${owner!.name} is signed out on every device at once.`, { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText(`${contractor!.name} is signed out on every device at once.`, { exact: false })).toBeVisible();
 		await expect
-			.element(testPage.getByText(`${owner!.name} loses access to this Practice's Clients immediately. The account`, { exact: false }))
+			.element(testPage.getByText(`${contractor!.name} loses access to this Practice's Clients immediately. ${contractor!.name}'s account`, { exact: false }))
 			.toBeVisible();
 	});
 
 	it('ends every session the person holds, and says so', async () => {
-		await setup();
+		await setup({ variant: asContractor });
 
 		await testPage.getByRole('button', { name: 'End sessions everywhere' }).click();
 		await testPage.getByRole('dialog').getByRole('button', { name: 'End sessions everywhere' }).click();
@@ -301,18 +308,21 @@ describe("a Staff member's Access section", () => {
 	});
 
 	it('removes the person and lands on the roster, which says so', async () => {
-		await setup();
+		await setup({ variant: asContractor });
 		const landing = captureLanding(goto);
 
 		await testPage.getByRole('button', { name: 'Remove from this Practice' }).click();
 		await testPage.getByRole('dialog').getByRole('button', { name: 'Remove from this Practice' }).click();
 
 		await vi.waitFor(() => expect(landing.href).toBe('/practices/practice-1/staff'));
-		expect(landing.message).toBe(`${owner!.name} was removed from this Practice.`);
+		expect(landing.message).toBe(`${contractor!.name} was removed from this Practice.`);
 	});
 
 	it('keeps the dialog open with the reason when removing is refused', async () => {
-		await setup({ answer: (path, init) => (isRemove(path, init) ? refusal('a practice must keep at least one Owner') : undefined) });
+		await setup({
+			variant: asContractor,
+			answer: (path, init) => (isRemove(path, init) ? refusal('a practice must keep at least one Owner') : undefined)
+		});
 
 		await testPage.getByRole('button', { name: 'Remove from this Practice' }).click();
 		const dialog = testPage.getByRole('dialog');
@@ -320,5 +330,62 @@ describe("a Staff member's Access section", () => {
 
 		await expect.element(dialog.getByText('a practice must keep at least one Owner')).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
+	});
+});
+
+const agency = (path: string) =>
+	isRosterRead(path) ? jsonResponse({ ...roster, members: [owner, { ...contractor!, roles: ['owner'] }] }) : undefined;
+
+/*
+ * The reader's own record (#3130): second person, and no removing the
+ * Practice's only Owner. The fixture's roster holds one Owner, which is a
+ * Practice of one; an agency is the same roster with a second Owner.
+ */
+describe('the Access section on her own record', () => {
+
+	it('speaks to her, and offers no removal, on a Practice of one', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('You are signed out on every device at once.', { exact: false })).toBeVisible();
+		await expect
+			.element(testPage.getByText('You are the only Owner, so you cannot remove yourself. To close this Practice, delete it in Settings.'))
+			.toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Delete this Practice' }))
+			.toHaveAttribute('href', '/practices/practice-1/settings/delete');
+		expect(testPage.getByRole('button', { name: 'Remove from this Practice' }).elements()).toHaveLength(0);
+		expect(document.body.textContent).not.toContain(owner!.name + ' is signed out');
+	});
+
+	it('still ends her own sessions', async () => {
+		await setup();
+
+		await testPage.getByRole('button', { name: 'End sessions everywhere' }).click();
+		await expect.element(testPage.getByRole('dialog').getByText('You are signed out on every device immediately.')).toBeVisible();
+	});
+
+	it('lets her leave an agency, in the second person, and says so on the roster', async () => {
+		await setup({ answer: agency });
+		const landing = captureLanding(goto);
+
+		await expect
+			.element(testPage.getByText("You lose access to this Practice's Clients immediately. Your account, and everything done here, stays."))
+			.toBeVisible();
+		await testPage.getByRole('button', { name: 'Remove from this Practice' }).click();
+		const dialog = testPage.getByRole('dialog');
+		await expect.element(dialog.getByText("You lose access to this Practice's Clients immediately.")).toBeVisible();
+		await dialog.getByRole('button', { name: 'Remove from this Practice' }).click();
+
+		await vi.waitFor(() => expect(landing.href).toBe('/practices/practice-1/staff'));
+		expect(landing.message).toBe('You were removed from this Practice.');
+	});
+
+	it('speaks of another member in the third person and still offers to remove her', async () => {
+		await setup({ variant: asContractor });
+
+		await expect
+			.element(testPage.getByText(`${contractor!.name} loses access to this Practice's Clients immediately.`, { exact: false }).first())
+			.toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Remove from this Practice' })).toBeVisible();
 	});
 });

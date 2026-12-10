@@ -25,10 +25,26 @@ export function memberHref(practiceId: string, staffId: string): string {
  * an address typed by hand -- and with the roster's own refusal otherwise.
  */
 export async function loadMember(fetcher: Fetcher, practiceId: string, staffId: string): Promise<StaffSummary> {
+	const { member } = await loadMemberInRoster(fetcher, practiceId, staffId);
+	return member;
+}
+
+/**
+ * The same read, with whether the person is the only Owner on the roster,
+ * which the BFF refuses to remove.
+ */
+export async function loadMemberInRoster(
+	fetcher: Fetcher,
+	practiceId: string,
+	staffId: string
+): Promise<{ member: StaffSummary; isOnlyOwner: boolean }> {
 	const roster = await loadStaff(fetcher, practiceId);
 	const member = roster.members.find((entry) => entry.staffId === staffId);
 	if (!member) {
 		throw new Error('That Staff member is not on this Practice roster.');
 	}
-	return member;
+	const isOnlyOwner =
+		member.roles.includes('owner') &&
+		roster.members.every((entry) => entry.staffId === staffId || !entry.roles.includes('owner'));
+	return { member, isOnlyOwner };
 }
