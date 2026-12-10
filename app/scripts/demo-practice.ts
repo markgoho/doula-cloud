@@ -32,7 +32,7 @@ import { drainOutbox, readMailbox } from '../e2e/outboxMail';
 import { API_URL, DEV_SERVER_ORIGIN } from '../e2e/ports';
 import { provisionTail, type DoulaSession, type ProvisionedClient } from '../e2e/simulation/provision';
 import { describeWorld, type SeededClient } from '../e2e/simulation/world';
-import { backdateContractNotices, backdateContracts, backdateEngagementHistory, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, holdQueuedReminders, losePortalAccess, MAILBOX_URL, readStaffInviteToken, seedFoundingGrant, seedStripeRail, simulatedDateAfter, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
+import { backdateContractNotices, backdateContracts, backdateEngagementHistory, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readStaffInviteToken, seedFoundingGrant, seedStartNotes, seedStripeRail, simulatedDateAfter, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
 import { acceptStaffInvite } from '../e2e/staffSignup';
 import { TYPICAL_PRACTICE_NAME, TYPICAL_STAFF, type TypicalStaff } from '../src/routes/typicalPilot';
 import {
@@ -524,7 +524,7 @@ async function seedAfterALoss(request: APIRequestContext, roster: Roster, today:
 function sendOffer(
 	request: APIRequestContext,
 	roster: Roster,
-	client: ProvisionedClient,
+	client: Pick<ProvisionedClient, 'engagementId' | 'givenName' | 'dueDate'>,
 	staffId: string,
 	amountCents: number
 ): Promise<{ offerId: string }> {
@@ -1205,6 +1205,71 @@ async function seedCamilleHistory(request: APIRequestContext, roster: Roster, to
 	await addClient(request, roster, today, { givenName: 'Ingrid', familyName: 'Larsen', kind: 'postpartum' }, { doulaStaffId: roster.staff.joss.staffId });
 }
 
+const TAMSIN_START_NOTE =
+	'Tamsin called after her sister, a past Client, gave her our number. Due early January, a first baby, and she wants a doula she can meet before she signs anything.\n\nShe works nights as a nurse and sleeps until two, so mornings are bad for a call. Her partner, Eli, travels and may miss the birth. She asked what happens if the doula we match her with is already at another birth.';
+const IMOGEN_START_NOTE = 'No due date yet: she is waiting on a dating scan. Delia met her at the library group.';
+
+// The states the Engagement record shows that the book above does not hold
+// (#3100), each on a named Engagement so a walk of every pane needs no
+// hand-made data: Tamsin Reyes, with no Doula, holds six Offers (two
+// declined, two lapsed, one taken back, one open) and a long start note;
+// Imogen Okafor holds a short one; Morgan Grier's fee to Lena is paid, and
+// Reese Bishop's stays unpaid; Avery Grier's outcome was never learned;
+// Morgan Calloway's postpartum nights run past one page of Visits.
+async function seedWalkStates(
+	request: APIRequestContext,
+	roster: Roster,
+	today: string,
+	tail: readonly ProvisionedClient[],
+	unsigned: { imogen: NamedEngagement; tamsin: NamedEngagement }
+): Promise<void> {
+	const { practiceId, owner, staff } = roster;
+	const engagementPath = (engagementId: string) => `/api/practices/${practiceId}/engagements/${engagementId}`;
+	const named = (kind: ProvisionedClient['kind'], givenName: string, familyName: string) =>
+		tail.find((client) => client.kind === kind && client.givenName === givenName && client.familyName === familyName)!;
+
+	const { tamsin, imogen } = unsigned;
+	const tamsinWork = { engagementId: tamsin.engagementId, givenName: 'Tamsin', dueDate: dayAfter(today, 25) };
+	const offer = (member: DoulaSession) => sendOffer(request, roster, tamsinWork, member.staffId, 45_000);
+	const declined = async (member: DoulaSession) => {
+		const { offerId } = await offer(member);
+		await send(request, 'POST', `/api/practices/${practiceId}/offers/${offerId}/decline`, member.headers);
+	};
+	await declined(staff.fern);
+	await declined(staff.yolanda);
+	const { offerId: firstLapsed } = await offer(staff.trish);
+	const { offerId: takenBack } = await offer(staff.lena);
+	await send(request, 'POST', `/api/practices/${practiceId}/offers/${takenBack}/withdraw`, owner);
+	const { offerId: secondLapsed } = await offer(staff.fern);
+	await offer(staff.yolanda);
+	lapseOffers([firstLapsed, secondLapsed]);
+
+	seedStartNotes([
+		{ engagementId: tamsin.engagementId, note: TAMSIN_START_NOTE },
+		{ engagementId: imogen.engagementId, note: IMOGEN_START_NOTE }
+	]);
+
+	const morgan = named('birth', 'Morgan', 'Grier');
+	const { items } = await send<{ items: { attachmentId: string }[] }>(request, 'GET', `${engagementPath(morgan.engagementId)}/doula-fees`, owner);
+	await send(request, 'POST', `${engagementPath(morgan.engagementId)}/doula-fees/${items[0].attachmentId}/payments`, owner, {
+		method: 'check',
+		note: 'Check 2041',
+		paidOn: today
+	});
+
+	await send(request, 'PUT', `${engagementPath(named('birth', 'Avery', 'Grier').engagementId)}/birth-outcome`, owner, {
+		birthOutcome: 'unknown'
+	});
+
+	const calloway = named('postpartum', 'Morgan', 'Calloway');
+	for (let night = 1; night <= 31; night++) {
+		await send(request, 'POST', `${engagementPath(calloway.engagementId)}/visits`, owner, {
+			staffId: staff.bethany.staffId,
+			scheduledAt: instantAfter(today, -night, 22)
+		});
+	}
+}
+
 export interface DemoPractice {
 	practiceId: string;
 	// false when this call found the demo Practice already there and wrote
@@ -1275,6 +1340,7 @@ export async function seedDemoPractice(request: APIRequestContext): Promise<Demo
 	await seedContractBook(request, roster, today, tail, unsigned, imani);
 	await seedWithheldReminders(request, roster, today);
 	await seedCamilleHistory(request, roster, today, camille);
+	await seedWalkStates(request, roster, today, tail, unsigned);
 	return { practiceId: roster.practiceId, seeded: true };
 }
 
