@@ -13,7 +13,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts` ([#1841](http
 | Where | Words |
 |---|---|
 | `<title>` | Paying for doula software by the client, not by the month \| DoulaCloud |
-| Meta description | DoulaCloud is software for running a doula practice. A Credit is $20 and covers your work with one client for one baby. There's no subscription, and your first three are free. |
+| Meta description | DoulaCloud is software for running a doula practice, opening in January 2027. A Credit is $20 and covers your work with one client for one baby. There's no subscription, and your first three are free. |
 | Last line | Last updated, then the date the page changed (the search page frame's own) |
 
 The page has no sources block: every fact on it is DoulaCloud's own, so none is read from an outside page.
@@ -28,12 +28,11 @@ It opens in January 2027.
 
 ## What $20 buys
 
-
 A Credit is $20. One Credit covers your work with one client for one baby.
 
 You use a Credit when you start work with a client. Adding a client costs nothing.
 
-One Credit covers the visits before the birth, the birth, and the visits after it. A client who comes back for another baby is a new Credit.
+That covers the visits before the birth, the birth, and the visits after it. A client who comes back for another baby is a new Credit.
 
 Sales tax is added where it applies.
 
@@ -41,7 +40,7 @@ Sales tax is added where it applies.
 
 You buy Credits when you want them, one or more at a time, and you're charged nothing in between.
 
-Once your free Credits are used, a month when you take on two clients costs $40. A month when you take on none costs nothing.
+Say you take on two clients in a month once your first three are used. That's two Credits, $40.
 
 ## Adding a doula adds no charge
 
@@ -49,13 +48,15 @@ There's one price and no plans. Adding another doula to your practice doesn't ad
 
 ## Your first three clients are free
 
-Your first three are free. You don't need a card to set up your practice, and I don't ask for one until you buy a Credit.
+You don't need a card to set up your practice, and I don't ask for one until you buy a Credit.
 
 ## If you change your mind
 
 I'll refund any Credit you've bought and not used, for three years from the day you bought it. To ask, email me. I don't need a reason.
 
-The three years is for the refund. Credits don't expire. Free Credits can't be refunded, and neither can a Credit you've used. The whole rule is on [the support page](support-page.md).
+I'm Mark. If you email [hello@doula.cloud](mailto:hello@doula.cloud), you're emailing me.
+
+Credits don't expire. Only the refund has a three-year limit. Free Credits can't be refunded, and neither can a Credit you've used. The whole rule is on [the support page](support-page.md).
 
 Put your name down and I'll write to you when it opens.
 
@@ -72,15 +73,16 @@ Put your name down and I'll write to you when it opens.
 | "It opens in January 2027." | So nobody reads "you pay" as "you can pay today". The site's teaser says the same | `docs/copy/home-page.md`; `site/src/routes/+page.svelte` |
 | "A Credit is $20. One Credit covers your work with one client for one baby." | The agreement's first sentence, word for word. It puts plain words beside "Credit" the first time the page uses it | `message.md`, "The plan, word for word"; `copy-review.md`, R9, R14 |
 | "You use a Credit when you start work with a client. Adding a client costs nothing." | A Credit locks when the Engagement is created, and saving a Client is free | `GLOSSARY.md`, **Credit**, **Engagement**; `api/internal/billing/billing.go`, `ConsumeCredit`, which runs in the transaction that creates the Engagement |
-| "One Credit covers the visits before the birth, the birth, and the visits after it. A client who comes back for another baby is a new Credit." | One Engagement is one Client and one baby, and a Visit's type is derived inside it. A Client who comes back for another baby starts a new Engagement | `GLOSSARY.md`, **Engagement**; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md); `pricing-page.md` |
+| "That covers the visits before the birth, the birth, and the visits after it. A client who comes back for another baby is a new Credit." | One Engagement is one Client and one baby, and a Visit's type is derived inside it. A Client who comes back for another baby starts a new Engagement | `GLOSSARY.md`, **Engagement**; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md); `pricing-page.md` |
 | "Sales tax is added where it applies." | A price page that left it out would show a total the checkout does not | The Terms of Service, "What a Credit costs": "plus sales tax where it applies"; `api/internal/billing/purchase.go` computes it |
 | "You buy Credits when you want them, one or more at a time, and you're charged nothing in between." | No subscription, no minimum, no recurring charge | The Terms; ADR-0042, "One Credit per Engagement, and no recurring charge" |
-| "Once your free Credits are used, a month when you take on two clients costs $40." | Arithmetic: two Credits. It says nothing about how many clients a doula has. The page prints $40 as twice the price | `pricing-page.md`, which carries the same sentence |
+| "Say you take on two clients in a month once your first three are used. That's two Credits, $40." | Arithmetic: two Credits. It says nothing about how many clients a doula has. The page prints $40 as twice the price | `pricing-page.md`, which carries the same sentence |
 | "There's one price and no plans. Adding another doula to your practice doesn't add a charge, and every feature is included." | Answers the seat question in the words of the Terms. A Credit belongs to the Practice, and the only price in the code is a Credit's: the purchase takes a count of Credits, and a count of Staff there only sets the tax share | The Terms: "That is the one price, and every feature is included in it"; ADR-0042, "One price, every feature, nothing sold beside it"; `GLOSSARY.md`, **Credit**; `api/internal/billing/purchase.go` |
-| "Your first three are free. You don't need a card to set up your practice, and I don't ask for one until you buy a Credit." | The signup bonus is three Credits granted with the Practice, and the card is taken at the first purchase, by Stripe Checkout. The heading says "first three clients", the plan's own words | `api/internal/staffauth/signup.go` (the `signup_bonus` row, quantity 3); ADR-0042, "Three free Credits, and the card at the first purchase"; `message.md`, "The plan" |
+| "You don't need a card to set up your practice, and I don't ask for one until you buy a Credit." | The signup bonus is three Credits granted with the Practice, and the card is taken at the first purchase, by Stripe Checkout. The heading says "Your first three clients are free" | `api/internal/staffauth/signup.go` (the `signup_bonus` row, quantity 3); ADR-0042, "Three free Credits, and the card at the first purchase"; `message.md`, "The plan" |
 | "I'll refund any Credit you've bought and not used…" | The agreement's refund sentence, word for word | `message.md`; `support-page.md`; `api/internal/billing/refund.go`, `RefundWindowYears = 3` |
 | "Free Credits can't be refunded, and neither can a Credit you've used." | The support page's two limits | `support-page.md`; `refund.go`, `ErrNothingRefundable`; `GLOSSARY.md`, **Credit** |
-| "Credits don't expire." | The Credit entry's own sentence | `GLOSSARY.md`, **Credit** |
+| "I'm Mark. If you email hello@doula.cloud, you're emailing me." | The founding fact, word for word, so the doula who reads "email me" knows whose inbox it is. The address is a mailto link, as in the Terms | `message.md`, "The guide"; ADR-0044 |
+| "Credits don't expire. Only the refund has a three-year limit." | The Credit entry's own sentence | `GLOSSARY.md`, **Credit** |
 | "Put your name down and I'll write to you when it opens." | The site's one ask while the product has not opened. The card is the home page's | `site/src/routes/+page.svelte`; `WaitlistCard.svelte` |
 
 **Not on the page, and why.**

@@ -33,7 +33,7 @@ describe('/pay-per-client (#3088)', () => {
 		await render(Page);
 		await expect.element(testPage.getByText(`A Credit is ${price}. One Credit covers your work`)).toBeVisible();
 		await expect.element(testPage.getByText(`You pay ${price} for each client you take on`)).toBeVisible();
-		await expect.element(testPage.getByText(`costs ${creditPriceForCopy(version, 2)}.`)).toBeVisible();
+		await expect.element(testPage.getByText(`That's two Credits, ${creditPriceForCopy(version, 2)}.`)).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: `What ${price} buys` })).toBeVisible();
 	});
 
@@ -50,6 +50,11 @@ describe('/pay-per-client (#3088)', () => {
 		await render(Page);
 		await expect.element(testPage.getByText("I'll refund any Credit you've bought and not used")).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'the support page' })).toHaveAttribute('href', '/support');
+		await expect.element(testPage.getByText("I'm Mark. If you email")).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'hello@doula.cloud' }))
+			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
+		await expect.element(testPage.getByText("Only the refund has a three-year limit.", { exact: false })).toBeVisible();
 	});
 
 	it('asks for one thing, a name on the waitlist, and takes no analytics tag', async () => {

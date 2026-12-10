@@ -35,8 +35,8 @@ to put a name down.
 		<p>A Credit is {price}. One Credit covers your work with one client for one baby.</p>
 		<p>You use a Credit when you start work with a client. Adding a client costs nothing.</p>
 		<p>
-			One Credit covers the visits before the birth, the birth, and the visits after it. A client who
-			comes back for another baby is a new Credit.
+			That covers the visits before the birth, the birth, and the visits after it. A client who comes
+			back for another baby is a new Credit.
 		</p>
 		<p>Sales tax is added where it applies.</p>
 	</PageSection>
@@ -46,8 +46,7 @@ to put a name down.
 			You buy Credits when you want them, one or more at a time, and you're charged nothing in between.
 		</p>
 		<p>
-			Once your free Credits are used, a month when you take on two clients costs {twoCredits}. A month
-			when you take on none costs nothing.
+			Say you take on two clients in a month once your first three are used. That's two Credits, {twoCredits}.
 		</p>
 	</PageSection>
 
@@ -60,8 +59,7 @@ to put a name down.
 
 	<PageSection heading="Your first three clients are free">
 		<p>
-			Your first three are free. You don't need a card to set up your practice, and I don't ask for
-			one until you buy a Credit.
+			You don't need a card to set up your practice, and I don't ask for one until you buy a Credit.
 		</p>
 	</PageSection>
 
@@ -71,7 +69,10 @@ to put a name down.
 			ask, email me. I don't need a reason.
 		</p>
 		<p>
-			The three years is for the refund. Credits don't expire. Free Credits can't be refunded, and
+			I'm Mark. If you email <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>, you're emailing me.
+		</p>
+		<p>
+			Credits don't expire. Only the refund has a three-year limit. Free Credits can't be refunded, and
 			neither can a Credit you've used. The whole rule is on <a href="/support">the support page</a>.
 		</p>
 	</PageSection>
