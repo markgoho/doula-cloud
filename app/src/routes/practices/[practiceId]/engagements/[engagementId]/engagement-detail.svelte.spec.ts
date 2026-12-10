@@ -4494,7 +4494,7 @@ describe('the Doula fees section (#2271)', () => {
 			return;
 		});
 		await openSection('Doula fees');
-		await expect.element(doulaFeesSection().getByText('Since Jul 2, 2026').first()).toBeVisible();
+		await expect.element(doulaFeesSection().getByText(/on this work since Jul 2/).first()).toBeVisible();
 
 		await openSection('Details');
 		await openChange('care phase');
@@ -4502,8 +4502,8 @@ describe('the Doula fees section (#2271)', () => {
 		await testPage.getByRole('button', { name: 'Confirm completion' }).click();
 
 		await openSection('Doula fees');
-		await expect.element(doulaFeesSection().getByText('Jul 2, 2026 to Nov 1, 2026').first()).toBeVisible();
-		await expect.element(doulaFeesSection().getByText('Since Jul 2, 2026')).not.toBeInTheDocument();
+		await expect.element(doulaFeesSection().getByText(/^Jul 2.* to Nov 1/).first()).toBeVisible();
+		await expect.element(doulaFeesSection().getByText(/on this work since Jul 2/)).not.toBeInTheDocument();
 	});
 
 	it('removes a payment recorded by mistake, and reads the list again', async () => {

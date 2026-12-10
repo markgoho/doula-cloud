@@ -3888,14 +3888,12 @@ if (contractBilling) {
 	{:else if doulaFeesState.error}
 		{@render loadFailure('the Doula fees', loadDoulaFeesSection)}
 	{:else}
-		<stack-l class="frame fees-table">
 		<DoulaFeeSection
 			fees={doulaFeesState.value ?? []}
 			{practiceTimezone}
 			onRecord={handleRecordDoulaFee}
 			onRemove={handleRemoveDoulaFee}
 		/>
-		</stack-l>
 	{/if}
 {/snippet}
 
@@ -4623,18 +4621,12 @@ if (contractBilling) {
 		container: invoices-table / inline-size;
 	}
 
-	.fees-table {
-		container: fees-table / inline-size;
-	}
-
-	.invoices-table > :global(*:not(.frame, .column, .strip, dialog)),
-	.fees-table > :global(*:not(.frame, .column)) {
+	.invoices-table > :global(*:not(.frame, .column, .strip, dialog)) {
 		max-inline-size: var(--measure);
 	}
 
 	.activity-table > :global(*),
-	.invoices-table > :global(*),
-	.fees-table > :global(*) {
+	.invoices-table > :global(*) {
 		--data-table-table-display: none;
 		--data-table-records-display: grid;
 	}
@@ -4648,13 +4640,6 @@ if (contractBilling) {
 
 	@container invoices-table (min-width: 43rem) {
 		.invoices-table > :global(*) {
-			--data-table-table-display: table;
-			--data-table-records-display: none;
-		}
-	}
-
-	@container fees-table (min-width: 66rem) {
-		.fees-table > :global(*) {
 			--data-table-table-display: table;
 			--data-table-records-display: none;
 		}

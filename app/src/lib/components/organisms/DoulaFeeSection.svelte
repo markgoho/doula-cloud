@@ -9,16 +9,23 @@
 	 * An ended Attachment is listed too: a Practice usually pays after the
 	 * birth, by when the Doula is no longer on the Engagement.
 	 *
-	 * The two forms are the ones a Client's Payment uses (RecordPaymentForm,
-	 * ReversePaymentForm). onRecord and onRemove own the API calls.
+	 * Each fee is read on its own, so it is a StatusCard, not a table row
+	 * (#3037), unpaid ones first. The two acts open in a Dialog, since the
+	 * pane holds other things (DESIGN.md), and use the forms a Client's
+	 * Payment uses (RecordPaymentForm, ReversePaymentForm). onRecord and
+	 * onRemove own the API calls.
 	 */
-	import { formatAmount, type RecordPaymentInput } from '#lib/invoice.js';
+	import { tick } from 'svelte';
+	import { formatAmount, paymentMethodLabels, type RecordPaymentInput } from '#lib/invoice.js';
 	import { feePaidLine, type DoulaFee } from '#lib/doulaFee.js';
-	import { formatCalendarDay } from '#lib/dates.js';
+	import { formatCalendarDayThisYear } from '#lib/dates.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
+	import Dialog from '#lib/components/molecules/Dialog.svelte';
+	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
+	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
 	import ReversePaymentForm from '#lib/components/organisms/ReversePaymentForm.svelte';
 
@@ -56,110 +63,139 @@
 	async function record(fee: DoulaFee, input: RecordPaymentInput) {
 		await onRecord(fee.attachmentId, input);
 		close();
+		await tick();
 		status = `Recorded: ${fee.doulaName} paid ${feePaidLine({ amountCents: fee.amountCents, ...input })}.`;
 	}
 
 	async function remove(fee: DoulaFee, paymentId: string, reason: string) {
 		await onRemove(fee.attachmentId, paymentId, reason);
 		close();
+		await tick();
 		status = `Payment to ${fee.doulaName} removed.`;
 	}
 
 	// #2755: how many of the fees the Practice has recorded paying.
 	const feeStateLine = $derived.by(() => {
+		if (fees.length === 0) return 'No Doula on this work has an agreed fee.';
 		const paid = fees.filter((fee) => fee.paid).length;
 		if (paid === 0) return 'Nothing paid yet.';
 		if (paid === fees.length) return 'All paid.';
 		return `${paid} of ${fees.length} paid.`;
 	});
 
-	function rowId(fee: DoulaFee, view: DataTableView): string {
-		return `doula-fee-${view}-${fee.attachmentId}`;
-	}
+	const unpaidFirst = $derived(fees.toSorted((a, b) => Number(Boolean(a.paid)) - Number(Boolean(b.paid))));
 
-	const allColumns = [
-		{ label: 'Doula', accessor: (fee: DoulaFee) => fee.doulaName },
-		{ label: 'Fee', accessor: (fee: DoulaFee) => formatAmount(fee.amountCents), numeric: true },
-		{
-			label: 'On this birth',
-			accessor: (fee: DoulaFee) =>
-				fee.endedOn
-					? `${formatCalendarDay(fee.acceptedOn)} to ${formatCalendarDay(fee.endedOn)}`
-					: `Since ${formatCalendarDay(fee.acceptedOn)}`
-		},
-		{ label: 'Paid', accessor: (fee: DoulaFee) => (fee.paid ? feePaidLine(fee.paid) : 'Not recorded yet'), wraps: true },
-		{ label: 'Recorded by', accessor: (fee: DoulaFee) => fee.paid?.recordedBy ?? '' },
-		{ label: 'Note', accessor: (fee: DoulaFee) => fee.paid?.note ?? '', variant: 'muted' as const, wraps: true }
-	];
-	// A Note column with nothing in it squeezes its own header to one
-	// letter a line, so it is drawn only when some record carries a note.
-	const columns = $derived(fees.some((fee) => fee.paid?.note) ? allColumns : allColumns.slice(0, -1));
+	const day = (value: string) => formatCalendarDayThisYear(value, practiceTimezone);
+
+	const span = (fee: DoulaFee) =>
+		fee.endedOn ? `${day(fee.acceptedOn)} to ${day(fee.endedOn)}` : `on this work since ${day(fee.acceptedOn)}`;
 </script>
-
-{#snippet feeActions(fee: DoulaFee, view: DataTableView)}
-	{@const nameId = `doula-fee-name-${view}-${fee.attachmentId}`}
-	<span class="visually-hidden" id={nameId}>{fee.doulaName}, {formatAmount(fee.amountCents)}</span>
-	{#if fee.paid}
-		{@const paymentId = fee.paid.id}
-		<Button
-			label="Remove payment"
-			variant="secondary"
-			size="sm"
-			describedBy={nameId}
-			onClick={() => open({ kind: 'remove', attachmentId: fee.attachmentId, paymentId })}
-		/>
-	{:else}
-		<Button
-			label="Mark fee paid"
-			variant="secondary"
-			size="sm"
-			describedBy={nameId}
-			onClick={() => open({ kind: 'record', attachmentId: fee.attachmentId })}
-		/>
-	{/if}
-{/snippet}
 
 {#if status}
 	<Notice variant="status" message={status} isFocusedOnAppear />
 {/if}
 
-{#if fees.length > 0}
-	<!-- #2755: the section's first line. -->
+<stack-l space="var(--space-4)">
 	<Text text={feeStateLine} />
-{/if}
-<DataTable
-	{columns}
-	rows={fees}
-	{rowId}
-	rowActions={{ label: 'Actions', content: feeActions }}
-	emptyMessage="No Doula on this work has an agreed fee."
-/>
 
-{#if openForm && openFee}
-	{@const fee = openFee}
-	{@const form = openForm}
-	{#key form}
-		{#if form.kind === 'record'}
-			<RecordPaymentForm
-				label="Record a fee paid"
-				heading="Record paying {fee.doulaName} {formatAmount(fee.amountCents)}"
-				amountCents={fee.amountCents}
-				dateLabel="Date paid"
-				dateMissingMessage="Enter the date the fee was paid"
-				{practiceTimezone}
-				onConfirm={(input) => record(fee, input)}
-				onCancel={close}
-			/>
-		{:else}
-			<ReversePaymentForm
-				label="Remove this fee payment"
-				heading="Remove the {formatAmount(fee.amountCents)} paid to {fee.doulaName}"
-				amountCents={fee.amountCents}
-				reasonMissingMessage="Enter a reason for removing this payment"
-				confirmLabel="Confirm and remove"
-				onConfirm={(reason) => remove(fee, form.paymentId, reason)}
-				onCancel={close}
-			/>
-		{/if}
-	{/key}
-{/if}
+	{#if fees.length > 0}
+		<StatusCardList>
+			{#each unpaidFirst as fee (fee.attachmentId)}
+				{@const paid = fee.paid}
+				{#snippet act()}
+					{#if paid}
+						<Button
+							label="Remove payment to {fee.doulaName}"
+							variant="secondary"
+							size="sm"
+							onClick={() => open({ kind: 'remove', attachmentId: fee.attachmentId, paymentId: paid.id })}
+						/>
+					{:else}
+						<Button
+							label="Mark fee paid to {fee.doulaName}"
+							variant="secondary"
+							size="sm"
+							onClick={() => open({ kind: 'record', attachmentId: fee.attachmentId })}
+						/>
+					{/if}
+				{/snippet}
+				<StatusCard
+					hue={paid ? 'success' : 'info'}
+					icon={paid ? 'check' : 'clock-counter-clockwise'}
+					status={paid ? 'Paid' : 'Not paid yet'}
+					day={paid ? day(paid.paidOn) : undefined}
+					title={fee.doulaName}
+					figure={formatAmount(fee.amountCents)}
+					figureNote={span(fee)}
+					foot={act}
+				>
+					{#if paid}
+						<ul class="facts">
+							{#if paid.method !== 'other'}
+								<li><Icon name="hand-coins" size={20} /><span>{paymentMethodLabels[paid.method]}</span></li>
+							{/if}
+							{#if paid.note}
+								<li><Icon name="file-text" size={20} /><span>{paid.note}</span></li>
+							{/if}
+							<li><Icon name="user-check" size={20} /><span>Recorded by {paid.recordedBy}</span></li>
+						</ul>
+					{/if}
+				</StatusCard>
+			{/each}
+		</StatusCardList>
+	{/if}
+</stack-l>
+
+<Dialog
+	bind:open={() => openForm !== undefined && openFee !== undefined, close}
+	label={openForm?.kind === 'remove' ? 'Remove this fee payment' : 'Record a fee paid'}
+	isWide
+>
+	{#if openForm && openFee}
+		{@const fee = openFee}
+		{@const form = openForm}
+		{#key form}
+			{#if form.kind === 'record'}
+				<RecordPaymentForm
+					label="Record a fee paid"
+					heading="Record paying {fee.doulaName} {formatAmount(fee.amountCents)}"
+					amountCents={fee.amountCents}
+					dateLabel="Date paid"
+					dateMissingMessage="Enter the date the fee was paid"
+					{practiceTimezone}
+					onConfirm={(input) => record(fee, input)}
+					onCancel={close}
+				/>
+			{:else}
+				<ReversePaymentForm
+					label="Remove this fee payment"
+					heading="Remove the {formatAmount(fee.amountCents)} paid to {fee.doulaName}"
+					amountCents={fee.amountCents}
+					reasonMissingMessage="Enter a reason for removing this payment"
+					confirmLabel="Confirm and remove"
+					onConfirm={(reason) => remove(fee, form.paymentId, reason)}
+					onCancel={close}
+				/>
+			{/if}
+		{/key}
+	{/if}
+</Dialog>
+
+<style>
+	@layer components {
+		.facts {
+			display: grid;
+			gap: var(--space-1);
+			margin: 0;
+			padding: 0;
+			color: var(--color-on-surface-variant);
+			list-style: none;
+		}
+
+		.facts li {
+			display: flex;
+			gap: var(--space-2);
+			align-items: center;
+		}
+	}
+</style>

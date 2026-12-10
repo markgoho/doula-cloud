@@ -546,13 +546,11 @@ const ROUTE_FLOORS: Readonly<Record<string, string>> = {
 	// 1280px window (#3022; the list is 13rem since #3042, the founder's choice
 	// on #3026). Activity and, since #3034 cut the Invoices table to Invoice,
 	// Due, Amount, Status, Paid, Method and a caret, Invoices fit it (43rem);
-	// Doula fees need more, and are records there.
+	// Doula fees are cards, not a table (#3037).
 	'practices/[practiceId]/engagements/[engagementId]#activity-table':
 		"An Engagement's Activity",
 	'practices/[practiceId]/engagements/[engagementId]#invoices-table':
 		"An Engagement's Invoices",
-	'practices/[practiceId]/engagements/[engagementId]#fees-table':
-		"An Engagement's Doula fees",
 };
 
 describe('the floor check, over routes (#1945)', () => {
