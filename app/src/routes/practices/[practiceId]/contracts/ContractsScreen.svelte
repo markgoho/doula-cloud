@@ -964,6 +964,7 @@
 					{#snippet switches()}
 						<RadioGroup
 							legend="Show"
+							size="small"
 							name="show"
 							options={VIEW_OPTIONS}
 							value={draftView}

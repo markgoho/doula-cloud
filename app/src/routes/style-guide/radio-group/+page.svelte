@@ -85,6 +85,12 @@
 	</section>
 
 	<section>
+		<h2>Small, for a filter bar</h2>
+		<!-- #3101: GOV.UK's small radios, only in a filter bar's dense row. A form answer is the regular size above. -->
+		<RadioGroup legend="Show" name="small-show" size="small" options={doulaOptions} value={doula} onChange={(value) => (doula = value)} isInline />
+	</section>
+
+	<section>
 		<h2>Error</h2>
 		<RadioGroup legend="Are you creating an account?" options={modeOptions} value="" onChange={() => {}} error="Select whether you are creating an account or signing in" />
 	</section>

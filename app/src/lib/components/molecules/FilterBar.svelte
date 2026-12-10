@@ -700,12 +700,12 @@
 		/* The switches are stacked at a phone's width; each keeps its own
 		   target, so the rows sit close. Every choice control in the row is
 		   GOV.UK's small size, its pattern for a filter beside results: a 24px
-		   box or circle and a tighter gap to its words, read by `Checkbox`,
-		   `RadioGroup` and `LabeledField` through the choice tokens, so no route
-		   picks a size. */
+		   box or circle and a tighter gap to its words. A radio group asks for it
+		   with `size="small"` (#3101); the bar's checkboxes take the named small
+		   tokens here, read by `Checkbox` and `LabeledField`. */
 		:is(.switches, .fold) {
-			--choice-size: calc(var(--control-height) * 0.6);
-			--choice-gap: var(--space-2);
+			--choice-size: var(--choice-size-small);
+			--choice-gap: var(--choice-gap-small);
 			row-gap: var(--space-1);
 		}
 
