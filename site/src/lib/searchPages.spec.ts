@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { defineSearchPage, searchPageUrl } from './searchPage.js';
+import { collectSearchPages, searchPages } from './searchPages.js';
+
+const base = { title: 'A title', description: 'A description.', updated: '2026-12-09' };
+
+describe('defineSearchPage', () => {
+	it.each(['/tools/doula-fee-calculator', '/compare/spreadsheets', '/birth-doula-contract', '/a1'])(
+		'accepts %s',
+		(path) => {
+			expect(defineSearchPage({ ...base, path }).path).toBe(path);
+		}
+	);
+
+	it.each([
+		'/tools',
+		'/tools/',
+		'/tools/a/b',
+		'/Tools/x',
+		'/terms',
+		'/resources',
+		'/p',
+		'/doula-contract/',
+		'doula-contract',
+		'/-x',
+		'/other/x'
+	])('refuses %s, which is outside the URL scheme', (path) => {
+		expect(() => defineSearchPage({ ...base, path })).toThrow(/outside the scheme/);
+	});
+
+	it('refuses an empty title or description', () => {
+		expect(() => defineSearchPage({ ...base, path: '/x', title: ' ' })).toThrow(/needs a title/);
+		expect(() => defineSearchPage({ ...base, path: '/x', description: '' })).toThrow(/needs a title/);
+	});
+
+	it('refuses a date that is not a date', () => {
+		expect(() => defineSearchPage({ ...base, path: '/x', updated: 'yesterday' })).toThrow(/not a date/);
+		expect(() => defineSearchPage({ ...base, path: '/x', updated: '2026-13-45' })).toThrow(/not a date/);
+		expect(() =>
+			defineSearchPage({ ...base, path: '/x', sources: [{ url: 'https://example.com/', checked: '12/9/2026' }] })
+		).toThrow(/checked/);
+	});
+
+	it('refuses a source that is not a URL', () => {
+		expect(() =>
+			defineSearchPage({ ...base, path: '/x', sources: [{ url: 'not a url', checked: '2026-12-09' }] })
+		).toThrow(/not a URL/);
+	});
+
+	it('accepts a page with sources', () => {
+		const sources = [{ url: 'https://example.com/fees', checked: '2026-12-01' }];
+		expect(defineSearchPage({ ...base, path: '/x', sources }).sources).toEqual(sources);
+	});
+});
+
+describe('collectSearchPages', () => {
+	it('is every module, in path order', () => {
+		const a = defineSearchPage({ ...base, path: '/tools/a' });
+		const b = defineSearchPage({ ...base, path: '/compare/b' });
+		expect(collectSearchPages({ one: a, two: b }).map((page) => page.path)).toEqual(['/compare/b', '/tools/a']);
+	});
+
+	it('is empty with no module', () => {
+		expect(collectSearchPages({})).toEqual([]);
+	});
+});
+
+describe('searchPages', () => {
+	it('is empty until a page has a search.ts beside it', () => {
+		expect(searchPages).toEqual([]);
+	});
+});
+
+describe('searchPageUrl', () => {
+	it('is the origin and the path', () => {
+		expect(searchPageUrl('/tools/x')).toBe('https://doula.cloud/tools/x');
+	});
+});

@@ -2,7 +2,8 @@
 @component
 The foot of every page on the site, and its one `contentinfo` landmark: a
 link to the Terms of Service and a link to the Privacy Policy (#1556), and
-a link to /support, which Stripe reads (#390, #358).
+a link to /support, which Stripe reads (#390, #358), and, once the first
+search page exists, a link to their index (#3082).
 
 It lives in the root layout rather than in ReadingPage because the home
 page is not a ReadingPage, and each indexed page has to reach both
@@ -15,8 +16,23 @@ narrow for both, so nothing here needs a media query (ADR-0024).
 -->
 <script lang="ts">
 	import { PRIVACY, TERMS } from '#lib/legal.js';
+	import { SEARCH_PAGE_INDEX_PATH } from '#lib/searchPage.js';
+	import { searchPages } from '#lib/searchPages.js';
 
-	const links = [TERMS, PRIVACY, { name: 'Support', path: '/support' }];
+	interface Properties {
+		// Whether there is a search page to point at (#3082). Until the
+		// first one exists the index is not linked.
+		hasResources?: boolean;
+	}
+
+	let { hasResources = searchPages.length > 0 }: Properties = $props();
+
+	const links = $derived([
+		TERMS,
+		PRIVACY,
+		{ name: 'Support', path: '/support' },
+		...(hasResources ? [{ name: 'Resources', path: SEARCH_PAGE_INDEX_PATH }] : [])
+	]);
 </script>
 
 <footer>

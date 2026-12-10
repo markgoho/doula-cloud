@@ -1,0 +1,80 @@
+<!--
+@component
+The frame every search page sits in (#3082, ADR-0069): a ReadingPage with
+the site mark linking home above it, the page's own canonical address, an
+explicit `index, follow`, and, when the page states a fact from outside, a
+sources block that says where each was read and on what day.
+
+It takes the page's definition (`defineSearchPage`, in the `search.ts`
+beside the page), so the title, description, canonical and "last updated"
+are the same ones the sitemap lists. No analytics tag: ADR-0016 allows
+Pirsch on the home page only.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import ReadingPage from '#lib/components/ReadingPage.svelte';
+	import { formatUpdated } from '#lib/practicePage.js';
+	import { PRODUCT_NAME } from '#lib/product.js';
+	import { searchPageUrl, type SearchPage } from '#lib/searchPage.js';
+
+	interface Properties {
+		page: SearchPage;
+		children: Snippet;
+	}
+
+	let { page, children }: Properties = $props();
+
+	const description = $derived(page.description.trim());
+	const sources = $derived(
+		(page.sources ?? []).map((source) => {
+			const url = new URL(source.url);
+			const name = `${url.host}${url.pathname === '/' ? '' : url.pathname}`;
+			return { href: source.url, name, date: formatUpdated(source.checked) };
+		})
+	);
+</script>
+
+<svelte:head>
+	<title>{`${page.title} | ${PRODUCT_NAME}`}</title>
+	<meta name="description" content={description} />
+	<meta name="robots" content="index, follow" />
+	<link rel="canonical" href={searchPageUrl(page.path)} />
+</svelte:head>
+
+<ReadingPage title={page.title} updated={page.updated} markLinksHome>
+	{@render children()}
+
+	{#if sources.length > 0}
+		<section>
+			<stack-l>
+				<h2>Sources</h2>
+				<ul>
+					{#each sources as source (source.href)}
+						<li>
+							<a href={source.href}>{source.name}</a>
+							Checked on <time datetime={source.date.datetime}>{source.date.text}</time>.
+						</li>
+					{/each}
+				</ul>
+			</stack-l>
+		</section>
+	{/if}
+</ReadingPage>
+
+<style>
+	h2 {
+		font-size: var(--text-heading-size);
+		font-weight: var(--text-heading-weight);
+		line-height: var(--text-heading-leading);
+		letter-spacing: var(--text-heading-tracking);
+	}
+
+	ul {
+		list-style: none;
+		padding: 0;
+	}
+
+	li {
+		overflow-wrap: anywhere;
+	}
+</style>
