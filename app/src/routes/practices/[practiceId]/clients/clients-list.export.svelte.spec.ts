@@ -56,6 +56,7 @@ async function setup({ list = {}, isContractor = false }: Caller = {}) {
 			isOwner: true,
 			isDoula: false,
 			hasOtherDoulas: true,
+			hasDoulaChoice: true,
 			hasMine: Promise.resolve(true),
 			hasAnyClient: Promise.resolve(true),
 			doulas: Promise.resolve([]),

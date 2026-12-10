@@ -148,6 +148,8 @@ interface Caller {
 	isDoula?: boolean;
 	// Whether anyone else holds the Doula role (#2675).
 	hasOtherDoulas?: boolean;
+	// Whether two or more Doulas hold the role (#3123).
+	hasDoulaChoice?: boolean;
 	// Whether she holds a live Client of her own.
 	hasMine?: boolean;
 	// What `+page.ts` read with `all=true` (#1609).
@@ -172,6 +174,7 @@ async function setup(
 		isContractor = false,
 		isDoula = false,
 		hasOtherDoulas = true,
+		hasDoulaChoice = true,
 		hasMine = true,
 		hasAnyClient = true,
 		doulas = [],
@@ -203,6 +206,7 @@ async function setup(
 			isOwner: false,
 			isDoula,
 			hasOtherDoulas,
+			hasDoulaChoice,
 			hasMine: Promise.resolve(hasMine),
 			hasAnyClient: Promise.resolve(hasAnyClient),
 			doulas: roster ?? Promise.resolve(doulas),
@@ -231,6 +235,7 @@ describe('before the page has taken over', () => {
 					isOwner: false,
 					isDoula: false,
 					hasOtherDoulas: true,
+					hasDoulaChoice: true,
 					hasMine: Promise.resolve(true),
 					hasAnyClient: Promise.resolve(true),
 					doulas: Promise.resolve([]),
@@ -2278,6 +2283,14 @@ describe('a control changed before the page has seeded its controls', () => {
 	});
 });
 
+const heldBy = (ids: string[]) =>
+		jsonResponse({
+		items: [{ ...clients[0], openEngagements: [{ ...(clients[0].openEngagements ?? [])[0], doulaNames: ids, doulaIds: ids }] }],
+		hasMore: false
+		});
+const doulaSelect = () => testPage.getByRole('combobox', { name: 'Doula' });
+const doulaColumn = () => testPage.getByRole('columnheader', { name: 'Doula' });
+
 describe('the list while a newer filter loads', () => {
 	const plainUrl = pageState.url;
 	beforeEach(() => {
@@ -2454,6 +2467,7 @@ async function renderListScreen({
 			isOwner: true,
 			isDoula,
 			hasOtherDoulas: true,
+			hasDoulaChoice: true,
 			hasMine: Promise.resolve(true),
 			hasAnyClient,
 			doulas: Promise.resolve(rosterDoulas),
@@ -3233,6 +3247,50 @@ describe('what the applied filter has already said', () => {
 		await expect
 			.element(testPage.getByRole('status'))
 			.toHaveTextContent("Showing Kimiko Nakashima's 8 Clients, soonest due first, then most recently ended.");
+	});
+
+	describe('a Practice of one Doula (#3123)', () => {
+		const maya = { value: 'staff-1', label: 'Maya Okonkwo' };
+		it('draws no Doula filter and no Doula column when every row is hers', async () => {
+			await setup(heldBy(['staff-1']), { isDoula: true, hasDoulaChoice: false, doulas: [maya] });
+
+			await expect.element(testPage.getByRole('rowheader', { name: clients[0].name })).toBeVisible();
+			await expect.element(doulaSelect()).not.toBeInTheDocument();
+			expect(columnNames()).not.toContain('Doula');
+		});
+
+		it('keeps the Doula filter while one is applied so it can be cleared', async () => {
+			pageState.url.searchParams.set('doula', 'staff-gone');
+			await setup(heldBy(['staff-gone']), { hasDoulaChoice: false, doulas: [maya] });
+
+			await expect.element(doulaSelect()).toBeVisible();
+		});
+
+		it('keeps the Doula column for a Client still held by a Doula who left', async () => {
+			await setup(heldBy(['staff-gone']), { isDoula: true, hasDoulaChoice: false, doulas: [maya] });
+
+			await expect.element(doulaColumn()).toBeVisible();
+		});
+
+		it('keeps the Doula column for an Admin who is no Doula when a row holds a Doula who left', async () => {
+			await setup(heldBy(['staff-gone']), { hasDoulaChoice: false, doulas: [maya] });
+
+			await expect.element(doulaColumn()).toBeVisible();
+		});
+
+		it('leaves the column out for an Admin when every row holds the one Doula', async () => {
+			await setup(heldBy(['staff-1']), { hasDoulaChoice: false, doulas: [maya] });
+
+			await expect.element(testPage.getByRole('rowheader', { name: clients[0].name })).toBeVisible();
+			expect(columnNames()).not.toContain('Doula');
+		});
+
+		it('draws both with two Doulas at the Practice', async () => {
+			await setup(heldBy(['staff-1']), { isDoula: true, hasDoulaChoice: true, doulas: [maya] });
+
+			await expect.element(doulaSelect()).toBeVisible();
+			await expect.element(doulaColumn()).toBeVisible();
+		});
 	});
 
 	it('keeps the Doula column with no Doula chosen', async () => {
