@@ -39,6 +39,8 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Dialog from '#lib/components/molecules/Dialog.svelte';
+	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
+	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
@@ -315,43 +317,37 @@
 	</div>
 
 	{#if offers.length > 0}
-		<ul class="cards">
+		<StatusCardList>
 			{#each offers as offer (offer.offerId)}
-				<li class="card {offerStateVariants[offer.state]}">
-					<p class="band">
-						<Icon name={stateIcons[offer.state]} size={20} />
-						<span><strong>{offerStateLabels[offer.state]}</strong> {answerDay(offer)}</span>
-					</p>
-					<div class="body">
-						<strong class="name">{offerName(offer)}</strong>
-						{#if offer.amountCents !== undefined}
-							<p class="fee-line">
-								<span class="fee">{formatFee(offer.amountCents)}</span>
-								<span class="quiet">offered {dayOf(offer.offeredAt)}</span>
-							</p>
-						{/if}
-						{#if offer.terms}
-							<details>
-								<summary><Icon name="file-text" size={20} /> Terms</summary>
-								<p>{offer.terms}</p>
-							</details>
-						{/if}
-						{#if isOpen(offer)}
-							<div class="foot">
-								<Button
-									label="Withdraw"
-									variant="secondary"
-									size="sm"
-									describedBy="offer-{offer.offerId}-withdraw-name"
-									onClick={() => handleWithdraw(offer.offerId)}
-								/>
-								<span class="visually-hidden" id="offer-{offer.offerId}-withdraw-name">{offerName(offer)}</span>
-							</div>
-						{/if}
-					</div>
-				</li>
+				{#snippet withdrawFoot()}
+					<Button
+						label="Withdraw"
+						variant="secondary"
+						size="sm"
+						describedBy="offer-{offer.offerId}-withdraw-name"
+						onClick={() => handleWithdraw(offer.offerId)}
+					/>
+					<span class="visually-hidden" id="offer-{offer.offerId}-withdraw-name">{offerName(offer)}</span>
+				{/snippet}
+				<StatusCard
+					hue={offerStateVariants[offer.state]}
+					icon={stateIcons[offer.state]}
+					status={offerStateLabels[offer.state]}
+					day={answerDay(offer)}
+					title={offerName(offer)}
+					figure={offer.amountCents === undefined ? undefined : formatFee(offer.amountCents)}
+					figureNote="offered {dayOf(offer.offeredAt)}"
+					foot={isOpen(offer) ? withdrawFoot : undefined}
+				>
+					{#if offer.terms}
+						<details>
+							<summary><Icon name="file-text" size={20} /> Terms</summary>
+							<p>{offer.terms}</p>
+						</details>
+					{/if}
+				</StatusCard>
 			{/each}
-		</ul>
+		</StatusCardList>
 	{/if}
 </stack-l>
 
@@ -550,95 +546,17 @@
 			inline-size: min(36rem, calc(100dvw - var(--space-8) - 2 * var(--space-6)));
 		}
 
-		.cards {
-			display: grid;
-			/* tokens:ignore -- the card's least width, so an email address stays on one line. */
-			grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
-			gap: var(--space-4);
-			align-items: start;
-			margin: 0;
-			padding: 0;
-			list-style: none;
-		}
-
-		.card {
-			display: grid;
-			overflow: hidden;
-			border: var(--border-thin) solid var(--color-outline-variant);
-			border-radius: var(--radius);
-			--hue: var(--color-neutral);
-		}
-
-		.card.info {
-			--hue: var(--color-info);
-		}
-
-		.card.success {
-			--hue: var(--color-status);
-		}
-
-		.card.error {
-			--hue: var(--color-error);
-		}
-
-		.band {
-			display: flex;
-			gap: var(--space-2);
-			align-items: flex-start;
-			margin: 0;
-			padding: var(--space-2) var(--space-4);
-			color: color-mix(in oklab, var(--hue) 78%, var(--color-on-surface));
-			background-color: color-mix(in oklab, var(--hue) 20%, var(--color-surface-bright));
-		}
-
-		.body {
-			display: grid;
-			gap: var(--space-3);
-			padding: var(--space-4);
-		}
-
-		.name {
-			font-size: var(--text-subheading-size);
-			font-weight: var(--font-weight-semibold);
-			line-height: 1.2;
-			overflow-wrap: anywhere;
-		}
-
-		.fee-line {
-			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-2) var(--space-3);
-			align-items: baseline;
-			margin: 0;
-		}
-
-		.fee {
-			font-size: var(--text-heading-size);
-			font-weight: var(--font-weight-semibold);
-			line-height: 1.1;
-			font-variant-numeric: tabular-nums;
-		}
-
-		.quiet,
-		summary {
-			color: var(--color-on-surface-variant);
-		}
-
 		summary {
 			display: flex;
 			gap: var(--space-2);
 			align-items: center;
+			color: var(--color-on-surface-variant);
 			cursor: pointer;
 		}
 
 		details p {
 			margin-block: var(--space-2) 0;
 			max-inline-size: var(--measure);
-		}
-
-		.foot {
-			padding-block-start: var(--space-3);
-			border-block-start: var(--border-thin) solid var(--color-outline-variant);
 		}
 	}
 </style>

@@ -300,3 +300,5 @@ sectionList?: SectionList;
 
 - **F1. Phone in the header.** At 375×740, #3006 asks for the Client's phone on the first screen, and you asked for the header unchanged. Recommendation: "(585) 555-0142" as a second outline link beside "Message the Client", calling her. It is absent when no number is on file. **Yes** accepts it. No keeps the header and puts the number on the Details line, which makes calling 2 actions and leaves #3006's 375 check unmet.
 - **F2. Denser lines than the sketch at a desk.** The sketch's lines are about 46px. At that height, no reader's whole list fits the 1280×800 first screen your AC asks for: 9 fit and Priya has 10. Recommendation: 32px lines beside the pane, with the whole line still the target (above WCAG AA's 24px), and 44px lines where the list is the whole page on a phone. **Yes** accepts it.
+
+**Built, 2026-12-09 (#3037, the founder: build F1):** the Doula fees pane is the status-headed card, unpaid fees first. No table, so no fees floor to decide; the Offers' 'cards at 1280' question there is settled by the founder's rule. The card is the shared StatusCard (molecules), used by Offers and Doula fees.

@@ -1,0 +1,35 @@
+<script lang="ts">
+	import Button from '#lib/components/atoms/Button.svelte';
+	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
+	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
+</script>
+
+<stack-l space="var(--space-6)">
+	<h1>Status card</h1>
+	<p>
+		A record read on its own, headed by its answer: the strip carries an icon, the answer and its day, so color is
+		never the only cue. The Engagement's Offers and Doula fees draw it.
+	</p>
+
+	<section>
+		<h2>The four hues, the longest name</h2>
+		<StatusCardList>
+			<StatusCard
+				hue="info"
+				icon="clock-counter-clockwise"
+				status="Awaiting a decision"
+				day="until Dec 14"
+				title="persephone.adeyemi-wollstonecraft@example-birth-collective.org"
+				figure="$2,500.00"
+				figureNote="offered Dec 7"
+			>
+				{#snippet foot()}
+					<Button label="Withdraw" variant="secondary" size="sm" />
+				{/snippet}
+			</StatusCard>
+			<StatusCard hue="success" icon="check" status="Accepted" day="Oct 30" title="Alexandra Montgomery-Vasquez" figure="$4,250.00" figureNote="offered Oct 24" />
+			<StatusCard hue="neutral" icon="x" status="Declined" day="Jul 21" title="Renata Chiamaka Okonkwo-Adeyemi" />
+			<StatusCard hue="error" icon="clock-counter-clockwise" status="Expired" day="Jul 27" title="Lena Vasquez" figure="$450.00" figureNote="offered Jul 20" />
+		</StatusCardList>
+	</section>
+</stack-l>

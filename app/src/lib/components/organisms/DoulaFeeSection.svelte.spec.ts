@@ -6,27 +6,29 @@ import type { DoulaFee } from '#lib/doulaFee.js';
 import type { RecordPaymentInput } from '#lib/invoice.js';
 import { RefusalError } from '#lib/formErrors.js';
 
+const thisYear = new Date().getFullYear();
+
 const unpaid: DoulaFee = {
 	attachmentId: 'attachment-1',
 	doulaName: 'Lena Vasquez',
 	amountCents: 45_000,
-	acceptedOn: '2026-10-27'
+	acceptedOn: `${thisYear}-01-27`
 };
 
 const paid: DoulaFee = {
 	attachmentId: 'attachment-2',
 	doulaName: 'Hana Kim',
 	amountCents: 60_000,
-	acceptedOn: '2026-05-02',
-	endedOn: '2026-08-14',
+	acceptedOn: `${thisYear}-01-02`,
+	endedOn: `${thisYear}-01-14`,
 	paid: {
 		id: 'fee-payment-1',
 		amountCents: 60_000,
 		method: 'cash',
 		note: 'At the office',
-		paidOn: '2026-08-30',
+		paidOn: `${thisYear}-01-30`,
 		recordedBy: 'Renata Alvarez',
-		recordedAt: '2026-08-30T15:00:00Z'
+		recordedAt: `${thisYear}-01-30T15:00:00Z`
 	}
 };
 
@@ -37,7 +39,7 @@ interface SetupOptions {
 }
 
 async function setup({
-	fees = [unpaid, paid],
+	fees = [paid, unpaid],
 	onRecord = vi.fn().mockResolvedValue(undefined),
 	onRemove = vi.fn().mockResolvedValue(undefined)
 }: SetupOptions = {}) {
@@ -45,21 +47,41 @@ async function setup({
 	return { onRecord, onRemove };
 }
 
-/* At the spec's width DataTable draws each fee as a card, its values
-   definitions. */
-function fact(text: string) {
-	return page.getByRole('definition').filter({ hasText: text });
-}
-
 describe('DoulaFeeSection', () => {
-	it('lists each fee, open or ended, and what was paid', async () => {
+	it('draws a card per fee, headed by whether it is paid, with the days without a year', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Lena Vasquez', { exact: true }).last()).toBeVisible();
-		await expect.element(fact('Not recorded yet')).toBeVisible();
-		await expect.element(fact('$600.00 on Aug 30, 2026, in cash')).toBeVisible();
-		await expect.element(fact('May 2, 2026 to Aug 14, 2026')).toBeVisible();
-		await expect.element(fact('Since Oct 27, 2026')).toBeVisible();
+		await expect.element(page.getByText('Not paid yet')).toBeVisible();
+		await expect.element(page.getByText('Lena Vasquez', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('on this work since Jan 27')).toBeVisible();
+		await expect.element(page.getByText('Hana Kim', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Jan 2 to Jan 14')).toBeVisible();
+		await expect.element(page.getByText('Jan 30')).toBeVisible();
+		await expect.element(page.getByText('Cash')).toBeVisible();
+		await expect.element(page.getByText('At the office')).toBeVisible();
+		await expect.element(page.getByText('Recorded by Renata Alvarez')).toBeVisible();
+	});
+
+	it('lists the unpaid fees first', async () => {
+		await setup();
+
+		const lena = page.getByText('Lena Vasquez', { exact: true }).element();
+		const hana = page.getByText('Hana Kim', { exact: true }).element();
+		expect(lena.compareDocumentPosition(hana) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it('leaves the method out when it was another way, and the note when there is none', async () => {
+		await setup({ fees: [{ ...paid, paid: { ...paid.paid!, method: 'other', note: undefined } }] });
+
+		await expect.element(page.getByText('Recorded by Renata Alvarez')).toBeVisible();
+		expect(page.getByText('Other').all()).toHaveLength(0);
+		expect(page.getByText('At the office').all()).toHaveLength(0);
+	});
+
+	it('names the year on a day that is not this year', async () => {
+		await setup({ fees: [{ ...unpaid, acceptedOn: '2019-10-27' }] });
+
+		await expect.element(page.getByText('on this work since Oct 27, 2019')).toBeVisible();
 	});
 
 	// #2755: the section's first line.
@@ -73,23 +95,24 @@ describe('DoulaFeeSection', () => {
 		await expect.element(page.getByText(line)).toBeVisible();
 	});
 
-	it('leaves the Note out when no record carries one', async () => {
-		await setup({ fees: [unpaid, { ...paid, paid: { ...paid.paid!, note: undefined } }] });
-
-		await expect.element(fact('$600.00 on Aug 30, 2026, in cash')).toBeVisible();
-		expect(page.getByRole('term').filter({ hasText: 'Note' }).all()).toHaveLength(0);
-	});
-
-	it('says so when no Doula has a fee', async () => {
+	it('says so when no Doula has a fee, and draws no card', async () => {
 		await setup({ fees: [] });
 
-		await expect.element(page.getByText('No Doula on this work has an agreed fee.').first()).toBeVisible();
+		await expect.element(page.getByText('No Doula on this work has an agreed fee.')).toBeVisible();
+		expect(page.getByRole('listitem').all()).toHaveLength(0);
 	});
 
-	it('records the whole fee as paid, then says what it wrote', async () => {
+	it('names whose fee each act is on', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Remove payment to Hana Kim' })).toBeVisible();
+	});
+
+	it('records the whole fee as paid in a dialog, then says what it wrote', async () => {
 		const { onRecord } = await setup();
 
-		await page.getByRole('button', { name: 'Mark fee paid' }).first().click();
+		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
 		await expect.element(page.getByRole('heading', { name: 'Record paying Lena Vasquez $450.00' })).toBeVisible();
 		await page.getByRole('radio', { name: 'Bank transfer' }).click();
 		await page.getByLabelText('Date paid').fill('2026-10-01');
@@ -105,7 +128,7 @@ describe('DoulaFeeSection', () => {
 	it('refuses an empty date in its own words', async () => {
 		await setup();
 
-		await page.getByRole('button', { name: 'Mark fee paid' }).first().click();
+		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
 		await page.getByRole('radio', { name: 'Check' }).click();
 		await page.getByLabelText('Date paid').fill('');
 		await page.getByRole('button', { name: 'Continue' }).click();
@@ -113,20 +136,21 @@ describe('DoulaFeeSection', () => {
 		await expect.element(page.getByText('Enter the date the fee was paid').first()).toBeVisible();
 	});
 
-	it('cancels without recording', async () => {
+	it('cancels without recording, and returns focus to the button that opened it', async () => {
 		const { onRecord } = await setup();
 
-		await page.getByRole('button', { name: 'Mark fee paid' }).first().click();
+		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
 		await page.getByRole('button', { name: 'Cancel' }).click();
 
 		expect(page.getByRole('heading', { name: 'Record paying Lena Vasquez $450.00' }).all()).toHaveLength(0);
 		expect(onRecord).not.toHaveBeenCalled();
+		await expect.element(page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' })).toHaveFocus();
 	});
 
 	it('removes a payment recorded by mistake, with a reason', async () => {
 		const { onRemove } = await setup();
 
-		await page.getByRole('button', { name: 'Remove payment' }).first().click();
+		await page.getByRole('button', { name: 'Remove payment to Hana Kim' }).click();
 		await page.getByLabelText('Reason').fill('Paid to the wrong Doula');
 		await page.getByRole('button', { name: 'Continue' }).click();
 		await page.getByRole('button', { name: 'Confirm and remove' }).click();
@@ -141,7 +165,7 @@ describe('DoulaFeeSection', () => {
 		);
 		await setup({ onRemove });
 
-		await page.getByRole('button', { name: 'Remove payment' }).first().click();
+		await page.getByRole('button', { name: 'Remove payment to Hana Kim' }).click();
 		await page.getByRole('button', { name: 'Continue' }).click();
 		await expect.element(page.getByText('Enter a reason for removing this payment').first()).toBeVisible();
 
@@ -151,29 +175,17 @@ describe('DoulaFeeSection', () => {
 		await expect.element(page.getByLabelText('Reason')).toBeVisible();
 	});
 
-	it('shows a refusal that names no field', async () => {
-		const onRemove = vi.fn().mockRejectedValue(new Error('This payment has already been removed.'));
-		await setup({ onRemove });
+	it.each([
+		['a refusal that names no field', new Error('This payment has already been removed.'), 'This payment has already been removed.'],
+		['a failure that is not an Error', 'offline', 'We could not reverse this payment.']
+	])('shows %s', async (_case, failure, message) => {
+		await setup({ onRemove: vi.fn().mockRejectedValue(failure) });
 
-		await page.getByRole('button', { name: 'Remove payment' }).first().click();
-		await page.getByLabelText('Reason').fill('Duplicate');
-		await page.getByRole('button', { name: 'Continue' }).click();
-		await page.getByRole('button', { name: 'Change' }).click();
-		await page.getByRole('button', { name: 'Continue' }).click();
-		await page.getByRole('button', { name: 'Confirm and remove' }).click();
-
-		await expect.element(page.getByRole('alert').filter({ hasText: 'This payment has already been removed.' })).toBeVisible();
-	});
-
-	it('names a failure that is not an Error', async () => {
-		const onRemove = vi.fn().mockRejectedValue('offline');
-		await setup({ onRemove });
-
-		await page.getByRole('button', { name: 'Remove payment' }).first().click();
+		await page.getByRole('button', { name: 'Remove payment to Hana Kim' }).click();
 		await page.getByLabelText('Reason').fill('Duplicate');
 		await page.getByRole('button', { name: 'Continue' }).click();
 		await page.getByRole('button', { name: 'Confirm and remove' }).click();
 
-		await expect.element(page.getByRole('alert').filter({ hasText: 'We could not reverse this payment.' })).toBeVisible();
+		await expect.element(page.getByRole('alert').filter({ hasText: message })).toBeVisible();
 	});
 });
