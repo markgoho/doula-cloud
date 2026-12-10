@@ -1,62 +1,62 @@
-# `/pay-per-client` — paying by the client, not by the month
+# `/pay-per-client` — paying by the client
 
-**Draft of 2026-12-10, written on [#3088](https://github.com/markgoho/doula-cloud/issues/3088) from [`docs/marketing/message.md`](../marketing/message.md), under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md).** It is not final until the founder has read it aloud ([`docs/agents/copy-review.md`](../agents/copy-review.md), pass two). It is a job page, one of the search pages: a doula or an agency owner who searches for how to pay for practice software without a monthly fee lands here. The page is in our words, not a doula's, because no doula has been heard ([ADR-0066](../adr/0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md)); it is rewritten in hers once an interview supplies them.
+**Draft of 2026-12-10, written on [#3088](https://github.com/markgoho/doula-cloud/issues/3088), under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md). Rewritten in the founder's own voice after pass two, the same day.** It is a job page, one of the search pages: a doula or an agency owner who searches for how to pay for practice software without a monthly fee lands here. The page is in our words, not a doula's, because no doula has been heard ([ADR-0066](../adr/0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md)); it is rewritten in hers once an interview supplies them.
+
+**This page departs from [`docs/marketing/message.md`](../marketing/message.md) by the founder's read-aloud on 2026-12-10.** He read the first version aloud, struck lines that sounded generated, and ruled that this page does not carry the fixed sentences, "the one sentence", the agreement's two sentences and the refund sentence included. `message.md` itself is not changed here; whether its sentences change is a separate decision. The rewrite follows the voice drawn from his own email: short sentences joined by "and", "but" or "so", the concrete event in place of an abstraction, a price said flatly, contractions, and no sentence that says what he does not do.
 
 The price is printed from `creditPrice` in `site/src/lib/legal.ts` ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)), never typed, and shown as a whole-dollar price. "$20" and "$40" below stand for it and for twice it. `site/src/lib/creditPriceCopies.spec.ts` holds this document to the price of the newest version of the Terms.
 
 ## Why this address
 
-`/pay-per-client`. A doula who has the problem searches for "doula software pay per client" or "doula software no monthly fee", and the address says the answer in the words she would type. It is short, it names the job and not the product, and it is not taken by an existing route. The page's title carries the other words she types ("doula software", "by the month").
+`/pay-per-client`. A doula who has the problem searches for "doula software pay per client" or "doula software no monthly fee", and the address says the answer in the words she would type. It is short, it names the job and not the product, and it is not taken by an existing route.
 
 ## The page's other strings
 
 | Where | Words |
 |---|---|
-| `<title>` | Paying for doula software by the client, not by the month \| DoulaCloud |
-| Meta description | DoulaCloud is software for running a doula practice, opening in January 2027. A Credit is $20 and covers your work with one client for one baby. There's no subscription, and your first three are free. |
+| `<title>` | Doula software you pay for by the client \| DoulaCloud |
+| Meta description | DoulaCloud is software for running a doula practice, and it opens in January 2027. Each new client is $20 and covers your work with that client for one baby. Your first three are free. |
 | Last line | Last updated, then the date the page changed (the search page frame's own) |
 
 The page has no sources block: every fact on it is DoulaCloud's own, so none is read from an outside page.
 
 ---
 
-# Paying for doula software by the client, not by the month
+# Doula software you pay for by the client
 
-DoulaCloud is software for running a doula practice. You pay $20 for each client you take on, and nothing in a month when you take on none.
+DoulaCloud is software for running a doula practice. Each new client is $20. If you don't take on anyone that month, you won't be charged.
 
-It opens in January 2027.
+DoulaCloud opens in January 2027.
 
 ## What $20 buys
 
-A Credit is $20. One Credit covers your work with one client for one baby.
+Each client you take on uses one Credit, and a Credit is $20. One Credit covers the whole time you work with that client, before and after the birth.
 
-You use a Credit when you start work with a client. Adding a client costs nothing.
-
-That covers the visits before the birth, the birth, and the visits after it. A client who comes back for another baby is a new Credit.
+You use the Credit the day you start work with that client. If a client comes back for another baby, that's a new Credit.
 
 Sales tax is added where it applies.
 
-## There's no subscription
+## Buying Credits
 
-You buy Credits when you want them, one or more at a time, and you're charged nothing in between.
+Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card unless you buy one.
 
 Say you take on two clients in a month once your first three are used. That's two Credits, $40.
 
-## Adding a doula adds no charge
+## Adding doulas to your practice
 
-There's one price and no plans. Adding another doula to your practice doesn't add a charge, and every feature is included.
+The price is per client, so adding another doula to your practice doesn't change what you pay. Every feature is included.
 
 ## Your first three clients are free
 
-You don't need a card to set up your practice, and I don't ask for one until you buy a Credit.
+Every new practice starts with three Credits. You can set up your practice without a credit card, and I'll only ask for one when you buy your first Credit.
 
 ## If you change your mind
 
-I'll refund any Credit you've bought and not used, for three years from the day you bought it. To ask, email me. I don't need a reason.
+I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email me, you don't need a reason.
 
 I'm Mark. If you email [hello@doula.cloud](mailto:hello@doula.cloud), you're emailing me.
 
-Credits don't expire. Only the refund has a three-year limit. Free Credits can't be refunded, and neither can a Credit you've used. The whole rule is on [the support page](support-page.md).
+Credits never expire, and the three years only applies to refunds. Free Credits and Credits you've already used can't be refunded. The whole rule is on [the support page](support-page.md).
 
 Put your name down and I'll write to you when it opens.
 
@@ -64,25 +64,38 @@ Put your name down and I'll write to you when it opens.
 
 ---
 
+## What the founder struck on 2026-12-10, and what replaced it
+
+| The line | His note | What replaced it |
+|---|---|---|
+| "You pay $20 for each client you take on, and nothing in a month when you take on none." | The "You…, and nothing in a" shape reads as generated | "Each new client is $20. If you don't take on anyone that month, you won't be charged." |
+| "It opens in January 2027." | Opening with "It" reads as generated | "DoulaCloud opens in January 2027." |
+| "Adding a client costs nothing." | "Costs nothing" reads as generated | Cut |
+| "…you're charged nothing in between." | Same | "I won't charge your card unless you buy one." |
+| The heading "Adding a doula adds no charge" | Same | "Adding doulas to your practice", and a body that says the price is per client |
+| "You don't need a card to set up your practice, and I don't ask for one until you buy a Credit." | Both halves read as generated | "You can set up your practice without a credit card, and I'll only ask for one when you buy your first Credit." |
+| "To ask, email me. I don't need a reason." | | "Just email me, you don't need a reason." |
+
+The rest of the page was swept against the voice profile's list of tells, and these also changed: the headline's "by the client, not by the month" pair, the heading "There's no subscription" (it defined the page by what it is not), the list of "the visits before the birth, the birth, and the visits after it", and "Only the refund has a three-year limit".
+
 ## Why each part is there
 
 | Part | What it is doing | The record |
 |---|---|---|
-| The headline | Names the thing a doula is looking for, in plain words, as what she would type. "By the month" is her word for a seat fee | [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md), item 1; `copy-review.md`, R13 |
-| The first paragraph | The one sentence, word for word, in two sentences | `message.md`, "The one sentence"; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md) |
-| "It opens in January 2027." | So nobody reads "you pay" as "you can pay today". The site's teaser says the same | `docs/copy/home-page.md`; `site/src/routes/+page.svelte` |
-| "A Credit is $20. One Credit covers your work with one client for one baby." | The agreement's first sentence, word for word. It puts plain words beside "Credit" the first time the page uses it | `message.md`, "The plan, word for word"; `copy-review.md`, R9, R14 |
-| "You use a Credit when you start work with a client. Adding a client costs nothing." | A Credit locks when the Engagement is created, and saving a Client is free | `GLOSSARY.md`, **Credit**, **Engagement**; `api/internal/billing/billing.go`, `ConsumeCredit`, which runs in the transaction that creates the Engagement |
-| "That covers the visits before the birth, the birth, and the visits after it. A client who comes back for another baby is a new Credit." | One Engagement is one Client and one baby, and a Visit's type is derived inside it. A Client who comes back for another baby starts a new Engagement | `GLOSSARY.md`, **Engagement**; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md); `pricing-page.md` |
-| "Sales tax is added where it applies." | A price page that left it out would show a total the checkout does not | The Terms of Service, "What a Credit costs": "plus sales tax where it applies"; `api/internal/billing/purchase.go` computes it |
-| "You buy Credits when you want them, one or more at a time, and you're charged nothing in between." | No subscription, no minimum, no recurring charge | The Terms; ADR-0042, "One Credit per Engagement, and no recurring charge" |
-| "Say you take on two clients in a month once your first three are used. That's two Credits, $40." | Arithmetic: two Credits. It says nothing about how many clients a doula has. The page prints $40 as twice the price | `pricing-page.md`, which carries the same sentence |
-| "There's one price and no plans. Adding another doula to your practice doesn't add a charge, and every feature is included." | Answers the seat question in the words of the Terms. A Credit belongs to the Practice, and the only price in the code is a Credit's: the purchase takes a count of Credits, and a count of Staff there only sets the tax share | The Terms: "That is the one price, and every feature is included in it"; ADR-0042, "One price, every feature, nothing sold beside it"; `GLOSSARY.md`, **Credit**; `api/internal/billing/purchase.go` |
-| "You don't need a card to set up your practice, and I don't ask for one until you buy a Credit." | The signup bonus is three Credits granted with the Practice, and the card is taken at the first purchase, by Stripe Checkout. The heading says "Your first three clients are free" | `api/internal/staffauth/signup.go` (the `signup_bonus` row, quantity 3); ADR-0042, "Three free Credits, and the card at the first purchase"; `message.md`, "The plan" |
-| "I'll refund any Credit you've bought and not used…" | The agreement's refund sentence, word for word | `message.md`; `support-page.md`; `api/internal/billing/refund.go`, `RefundWindowYears = 3` |
-| "Free Credits can't be refunded, and neither can a Credit you've used." | The support page's two limits | `support-page.md`; `refund.go`, `ErrNothingRefundable`; `GLOSSARY.md`, **Credit** |
-| "I'm Mark. If you email hello@doula.cloud, you're emailing me." | The founding fact, word for word, so the doula who reads "email me" knows whose inbox it is. The address is a mailto link, as in the Terms | `message.md`, "The guide"; ADR-0044 |
-| "Credits don't expire. Only the refund has a three-year limit." | The Credit entry's own sentence | `GLOSSARY.md`, **Credit** |
+| The headline and title | Names the thing a doula is looking for, in plain words, as she would type it | [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md), item 1; `copy-review.md`, R13 |
+| "Each new client is $20. If you don't take on anyone that month, you won't be charged." | The price said flatly, and that a month with no new client has no charge. No subscription, no minimum, no recurring charge | The Terms of Service, "What a Credit costs"; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md), "One Credit per Engagement, and no recurring charge" |
+| "DoulaCloud opens in January 2027." | So nobody reads "each new client is $20" as "you can start today". The site's teaser says the same | `docs/copy/home-page.md`; `site/src/routes/+page.svelte` |
+| "Each client you take on uses one Credit, and a Credit is $20. One Credit covers the whole time you work with that client, before and after the birth." | What a Credit pays for, in plain words beside "Credit" the first time the page uses it. One Engagement is one Client and one baby, and a Visit's type is derived inside it | `GLOSSARY.md`, **Credit**, **Engagement**; `copy-review.md`, R14 |
+| "You use the Credit the day you start work with that client." | A Credit locks when the Engagement is created | `api/internal/billing/billing.go`, `ConsumeCredit`, which runs in the transaction that creates the Engagement |
+| "If a client comes back for another baby, that's a new Credit." | A Client who comes back for another baby starts a new Engagement | `GLOSSARY.md`, **Engagement**; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
+| "Sales tax is added where it applies." | A price page that left it out would show a total the checkout does not | The Terms, "plus sales tax where it applies"; `api/internal/billing/purchase.go` computes it |
+| "Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card unless you buy one." | No subscription: the card is charged at a purchase and never in between | The Terms; ADR-0042; `api/internal/billing/purchase.go`, a Stripe Checkout Session |
+| "Say you take on two clients in a month once your first three are used. That's two Credits, $40." | Arithmetic: two Credits. It says nothing about how many clients a doula has. The page prints $40 as twice the price | `pricing-page.md`, which carries the same arithmetic |
+| "The price is per client, so adding another doula to your practice doesn't change what you pay. Every feature is included." | Answers the seat question. A Credit belongs to the Practice, and the only price in the code is a Credit's: the purchase takes a count of Credits, and a count of Staff there only sets the tax share | The Terms: "That is the one price, and every feature is included in it"; ADR-0042, "One price, every feature, nothing sold beside it"; `GLOSSARY.md`, **Credit**; `purchase.go` |
+| "Every new practice starts with three Credits. You can set up your practice without a credit card, and I'll only ask for one when you buy your first Credit." | The signup bonus is three Credits granted with the Practice, and the card is taken at the first purchase, by Stripe Checkout | `api/internal/staffauth/signup.go` (the `signup_bonus` row, quantity 3); ADR-0042, "Three free Credits, and the card at the first purchase" |
+| "I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email me, you don't need a reason." | The refund rule, in the founder's words | `support-page.md`; `api/internal/billing/refund.go`, `RefundWindowYears = 3` |
+| "I'm Mark. If you email hello@doula.cloud, you're emailing me." | The founding fact, so the doula who reads "email me" knows whose inbox it is. The address is a mailto link, as in the Terms | `message.md`, "The guide"; ADR-0044 |
+| "Credits never expire, and the three years only applies to refunds. Free Credits and Credits you've already used can't be refunded." | The Credit entry's own facts and the support page's two limits | `GLOSSARY.md`, **Credit**; `support-page.md`; `refund.go`, `ErrNothingRefundable` |
 | "Put your name down and I'll write to you when it opens." | The site's one ask while the product has not opened. The card is the home page's | `site/src/routes/+page.svelte`; `WaitlistCard.svelte` |
 
 **Not on the page, and why.**

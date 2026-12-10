@@ -14,7 +14,7 @@ describe('/resources (#3082)', () => {
 			.element(testPage.getByRole('contentinfo').getByRole('link', { name: 'Resources' }))
 			.toHaveAttribute('href', '/resources');
 		await expect
-			.element(testPage.getByRole('link', { name: 'Paying for doula software by the client, not by the month' }))
+			.element(testPage.getByRole('link', { name: 'Doula software you pay for by the client' }))
 			.toHaveAttribute('href', '/pay-per-client');
 		await expectTheSiteFooter();
 	});

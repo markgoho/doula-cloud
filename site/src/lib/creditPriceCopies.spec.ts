@@ -55,7 +55,7 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 	},
 	{
 		path: 'docs/copy/pay-per-client-page.md',
-		sentences: [/You pay (\$[\d,.]+) for each client/g, /A Credit is (\$[\d,.]+)\./g],
+		sentences: [/Each new client is (\$[\d,.]+)\./g, /a Credit is (\$[\d,.]+)\./g],
 		whole: true
 	},
 	{

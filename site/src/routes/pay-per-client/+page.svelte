@@ -1,7 +1,9 @@
 <!--
 /pay-per-client (#3088): the job page for a doula or an agency owner who
 searches for how to pay for practice software without a monthly fee. Copy,
-and why each line says what it says: docs/copy/pay-per-client-page.md.
+and why each line says what it says: docs/copy/pay-per-client-page.md. The
+founder rewrote it in his own voice when he read it aloud on 2026-12-10,
+and it no longer carries message.md's fixed sentences.
 
 The price is printed from the Terms in force (#1841), never typed, so a
 rise changes this page with no edit to it. The waitlist card is the home
@@ -25,55 +27,60 @@ to put a name down.
 <SearchPageFrame {page}>
 	<stack-l>
 		<p>
-			{PRODUCT_NAME} is software for running a doula practice. You pay {price} for each client you take
-			on, and nothing in a month when you take on none.
+			{PRODUCT_NAME} is software for running a doula practice. Each new client is {price}. If you don't
+			take on anyone that month, you won't be charged.
 		</p>
-		<p>It opens in January 2027.</p>
+		<p>{PRODUCT_NAME} opens in January 2027.</p>
 	</stack-l>
 
 	<PageSection heading={`What ${price} buys`}>
-		<p>A Credit is {price}. One Credit covers your work with one client for one baby.</p>
-		<p>You use a Credit when you start work with a client. Adding a client costs nothing.</p>
 		<p>
-			That covers the visits before the birth, the birth, and the visits after it. A client who comes
-			back for another baby is a new Credit.
+			Each client you take on uses one Credit, and a Credit is {price}. One Credit covers the whole
+			time you work with that client, before and after the birth.
+		</p>
+		<p>
+			You use the Credit the day you start work with that client. If a client comes back for another
+			baby, that's a new Credit.
 		</p>
 		<p>Sales tax is added where it applies.</p>
 	</PageSection>
 
-	<PageSection heading="There's no subscription">
+	<PageSection heading="Buying Credits">
 		<p>
-			You buy Credits when you want them, one or more at a time, and you're charged nothing in between.
+			Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card
+			unless you buy one.
 		</p>
 		<p>
 			Say you take on two clients in a month once your first three are used. That's two Credits, {twoCredits}.
 		</p>
 	</PageSection>
 
-	<PageSection heading="Adding a doula adds no charge">
+	<PageSection heading="Adding doulas to your practice">
 		<p>
-			There's one price and no plans. Adding another doula to your practice doesn't add a charge, and
-			every feature is included.
+			The price is per client, so adding another doula to your practice doesn't change what you pay.
+			Every feature is included.
 		</p>
 	</PageSection>
 
 	<PageSection heading="Your first three clients are free">
 		<p>
-			You don't need a card to set up your practice, and I don't ask for one until you buy a Credit.
+			Every new practice starts with three Credits. You can set up your practice without a credit
+			card, and I'll only ask for one when you buy your first Credit.
 		</p>
 	</PageSection>
 
 	<PageSection heading="If you change your mind">
 		<p>
-			I'll refund any Credit you've bought and not used, for three years from the day you bought it. To
-			ask, email me. I don't need a reason.
+			I'll refund any Credit you've bought and haven't used, up to three years after the day you
+			bought it. Just email me, you don't need a reason.
 		</p>
 		<p>
-			I'm Mark. If you email <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>, you're emailing me.
+			I'm Mark. If you email <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>, you're emailing
+			me.
 		</p>
 		<p>
-			Credits don't expire. Only the refund has a three-year limit. Free Credits can't be refunded, and
-			neither can a Credit you've used. The whole rule is on <a href="/support">the support page</a>.
+			Credits never expire, and the three years only applies to refunds. Free Credits and Credits
+			you've already used can't be refunded. The whole rule is on <a href="/support">the support page</a>.
 		</p>
 	</PageSection>
 
