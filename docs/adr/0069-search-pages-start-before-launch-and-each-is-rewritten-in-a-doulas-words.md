@@ -41,7 +41,7 @@ Decided the same day, on [#3068](https://github.com/markgoho/doula-cloud/issues/
 
 ## A rival's name on a comparison page
 
-The founder decided it on 2026-12-09 ([#3070](https://github.com/markgoho/doula-cloud/issues/3070)). His rule of 2026-09-20 keeps work whose subject is a competitor out of the repository and the tracker, and keeps the competitor research private. No ADR records that rule. [ADR-0064](0064-the-repo-goes-private-on-pro-in-december-2026-and-ci-runs-on-our-own-machines-through-runner-up.md) took the repository private to keep rivals from reading the roadmap. A comparison page names another tool on the published page, its source lives in `site/src`, and its copy is drafted under `docs/copy/` (ADR-0068).
+The founder decided it on 2026-12-09 ([#3070](https://github.com/markgoho/doula-cloud/issues/3070)). His rule of 2026-09-20 keeps work whose subject is a competitor out of the repository and the tracker, and keeps the competitor research private. No ADR records that rule. [ADR-0064](0064-the-repo-goes-private-on-pro-in-december-2026-and-ci-runs-on-our-own-machines-through-runner-up.md) plans to take the repository private to keep rivals from reading the roadmap; on 2026-12-09 it is still public, so a rival's name written in it can be read. A comparison page names another tool on the published page, its source lives in `site/src`, and its copy is drafted under `docs/copy/` (ADR-0068).
 
 **A comparison page may name the tools it compares. Each fact on it comes from that tool's own public page and carries the date it was checked. The facts are rechecked each quarter. Every page has a section on where the other tool is the better pick. The private competitor research stays out of the repository and the tracker.**
 
