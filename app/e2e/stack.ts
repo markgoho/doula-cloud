@@ -737,6 +737,31 @@ export function backdateEngagementStart(engagementId: string, days: number): voi
 }
 
 /**
+ * Lets Offers lapse: each is moved back 30 days, past its seven, and recorded
+ * as expired on its own expires_at, as the BFF records a lapse. An Offer
+ * lapses with time and no endpoint ends one early.
+ */
+export function lapseOffers(offerIds: readonly string[]): void {
+	if (offerIds.length === 0) return;
+	const ids = offerIds.map((id) => `${sqlLiteral(id)}::uuid`).join(', ');
+	execSQL(
+		`UPDATE engagement_offers SET offered_at = offered_at - interval '30 days', expires_at = expires_at - interval '30 days', state = 'expired', decided_at = expires_at - interval '30 days', decided_by_kind = 'lapse' WHERE id IN (${ids}) AND state = 'offered'`
+	);
+}
+
+/**
+ * Writes the Note on each Engagement's approved Request, the words typed when
+ * the work was started, for Clients the seed added without one.
+ */
+export function seedStartNotes(notes: readonly { engagementId: string; note: string }[]): void {
+	if (notes.length === 0) return;
+	const rows = notes.map(({ engagementId, note }) => `(${sqlLiteral(engagementId)}::uuid, ${sqlLiteral(note)})`).join(', ');
+	execSQL(
+		`UPDATE engagement_requests SET note = written.note FROM (VALUES ${rows}) AS written(engagement_id, note) WHERE engagement_requests.engagement_id = written.engagement_id`
+	);
+}
+
+/**
  * Moves each Engagement's start and live Contract back `days`, with its sent, opened, signed
  * and voided instants and the Activity rows of its own lifecycle (created,
  * priced, edited, sent, opened, signed, voided), so the Contracts list reads a
