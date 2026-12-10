@@ -37,18 +37,24 @@ describe('defineSearchPage', () => {
 		expect(() => defineSearchPage({ ...base, path: '/x', updated: 'yesterday' })).toThrow(/not a date/);
 		expect(() => defineSearchPage({ ...base, path: '/x', updated: '2026-13-45' })).toThrow(/not a date/);
 		expect(() =>
-			defineSearchPage({ ...base, path: '/x', sources: [{ url: 'https://example.com/', checked: '12/9/2026' }] })
+			defineSearchPage({ ...base, path: '/x', sources: [{ url: 'https://example.com/', title: 'T', checked: '12/9/2026' }] })
 		).toThrow(/checked/);
 	});
 
 	it('refuses a source that is not a URL', () => {
 		expect(() =>
-			defineSearchPage({ ...base, path: '/x', sources: [{ url: 'not a url', checked: '2026-12-09' }] })
+			defineSearchPage({ ...base, path: '/x', sources: [{ url: 'not a url', title: 'T', checked: '2026-12-09' }] })
 		).toThrow(/not a URL/);
 	});
 
+	it('refuses a source with no title', () => {
+		expect(() =>
+			defineSearchPage({ ...base, path: '/x', sources: [{ url: 'https://example.com/', title: ' ', checked: '2026-12-09' }] })
+		).toThrow(/needs a title/);
+	});
+
 	it('accepts a page with sources', () => {
-		const sources = [{ url: 'https://example.com/fees', checked: '2026-12-01' }];
+		const sources = [{ url: 'https://example.com/fees', title: 'T', checked: '2026-12-01' }];
 		expect(defineSearchPage({ ...base, path: '/x', sources }).sources).toEqual(sources);
 	});
 });

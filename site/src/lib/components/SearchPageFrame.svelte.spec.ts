@@ -11,8 +11,8 @@ const fixture = defineSearchPage({
 	description: 'A fixture, never published.',
 	updated: '2026-12-09',
 	sources: [
-		{ url: 'https://example.com/pricing/doula', checked: '2026-12-01' },
-		{ url: 'https://example.org/', checked: '2026-11-15' }
+		{ url: 'https://example.com/pricing/doula', title: 'Doula fee schedule', checked: '2026-12-01' },
+		{ url: 'https://example.org/', title: 'Birth worker registry', checked: '2026-11-15' }
 	]
 });
 
@@ -49,9 +49,9 @@ describe('SearchPageFrame (#3082)', () => {
 		await render(SearchPageFrame, { page: fixture, children: body });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Sources' })).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'example.com/pricing/doula' }))
+			.element(testPage.getByRole('link', { name: 'Doula fee schedule (example.com)' }))
 			.toHaveAttribute('href', 'https://example.com/pricing/doula');
-		await expect.element(testPage.getByRole('link', { name: 'example.org' })).toHaveAttribute('href', 'https://example.org/');
+		await expect.element(testPage.getByRole('link', { name: 'Birth worker registry (example.org)' })).toHaveAttribute('href', 'https://example.org/');
 		await expect.element(testPage.getByText('Checked on December 1, 2026.')).toBeVisible();
 		await expect.element(testPage.getByText('Checked on November 15, 2026.')).toBeVisible();
 	});

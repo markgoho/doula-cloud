@@ -28,7 +28,7 @@ Pirsch on the home page only.
 	const sources = $derived(
 		(page.sources ?? []).map((source) => {
 			const url = new URL(source.url);
-			const name = `${url.host}${url.pathname === '/' ? '' : url.pathname}`;
+			const name = `${source.title} (${url.host})`;
 			return { href: source.url, name, date: formatUpdated(source.checked) };
 		})
 	);

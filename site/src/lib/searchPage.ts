@@ -11,6 +11,8 @@ import { SITE_ORIGIN } from '#lib/product.js';
 export interface SearchPageSource {
 	// The outside page the fact came from, its own public page.
 	url: string;
+	// The document's name, as its own page calls it.
+	title: string;
 	// The day the fact was read there, a bare date.
 	checked: string;
 }
@@ -72,6 +74,9 @@ export function defineSearchPage(page: SearchPage): SearchPage {
 	const sources = page.sources ?? [];
 	for (const source of sources) {
 		assertDate('checked', source.checked, page.path);
+		if (source.title.trim() === '') {
+			throw new Error(`Search page ${page.path}: source "${source.url}" needs a title.`);
+		}
 		if (!URL.canParse(source.url)) {
 			throw new Error(`Search page ${page.path}: source "${source.url}" is not a URL.`);
 		}
