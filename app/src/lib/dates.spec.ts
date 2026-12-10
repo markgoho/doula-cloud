@@ -5,6 +5,7 @@ import {
 	formatActivityTimestamp,
 	formatCalendarDay,
 	formatCalendarDayThisYear,
+	formatInstantThisYear,
 	formatCalendarMonth,
 	formatCalendarWeekdayDay,
 	formatInstant,
@@ -164,6 +165,13 @@ describe('scheduledVisitParts', () => {
 		const lateNewYearsEve = new Date('2027-01-01T03:00:00Z');
 		expect(scheduledVisitParts('2026-12-31T10:00:00Z', EASTERN, lateNewYearsEve).day).toBe('Thu Dec 31,');
 		expect(scheduledVisitParts('2026-12-31T10:00:00Z', 'Asia/Tokyo', lateNewYearsEve).day).toBe('Thu Dec 31, 2026,');
+	});
+});
+
+describe('formatInstantThisYear', () => {
+	it('says an instant by its Practice day, with the year only when it is not this one', () => {
+		expect(formatInstantThisYear('2026-11-03T03:00:00Z', EASTERN, NOW)).toBe('Nov 2');
+		expect(formatInstantThisYear('2025-12-30T15:00:00Z', EASTERN, NOW)).toBe('Dec 30, 2025');
 	});
 });
 

@@ -1,7 +1,8 @@
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import EarlierContracts from './EarlierContracts.svelte';
+import { PREVIOUS_CONTRACT_PDF_NOTICE } from './ContractStatus.svelte';
 
 const TIME_ZONE = 'America/New_York';
 
@@ -49,6 +50,39 @@ describe('EarlierContracts', () => {
 		});
 
 		await expect.element(page.getByText('Nov 9, 2026 because the Client was erased')).toBeVisible();
+	});
+
+	it('names the PDF as an earlier Contract’s and downloads it, where the reader may have it', async () => {
+		const onDownloadPdf = vi.fn().mockResolvedValue(undefined);
+		await render(EarlierContracts, {
+			timeZone: TIME_ZONE,
+			earlier: [{ id: 'c4', voidedAt: '2026-11-09T15:00:00Z' }],
+			onDownloadPdf
+		});
+
+		await expect.element(page.getByText(PREVIOUS_CONTRACT_PDF_NOTICE)).toBeVisible();
+		await page.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
+		expect(onDownloadPdf).toHaveBeenCalledOnce();
+	});
+
+	it('says why a download failed, and says it plainly when no message came', async () => {
+		const onDownloadPdf = vi.fn().mockRejectedValueOnce(new Error('signed PDF not found')).mockRejectedValueOnce('no');
+		await render(EarlierContracts, {
+			timeZone: TIME_ZONE,
+			earlier: [{ id: 'c5', voidedAt: '2026-11-09T15:00:00Z' }],
+			onDownloadPdf
+		});
+
+		await page.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent('signed PDF not found');
+		await page.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent('We could not download the signed Contract.');
+	});
+
+	it('offers no download without onDownloadPdf', async () => {
+		await render(EarlierContracts, { timeZone: TIME_ZONE, earlier: [{ id: 'c6', voidedAt: '2026-11-09T15:00:00Z' }] });
+
+		expect(page.getByRole('button').elements()).toHaveLength(0);
 	});
 
 	it('draws nothing for no earlier Contract', async () => {

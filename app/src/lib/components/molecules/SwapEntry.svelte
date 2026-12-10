@@ -49,7 +49,7 @@
 
 		.facts {
 			display: grid;
-			flex: 0 1 13rem;
+			flex: 1 1 13rem;
 			align-content: start;
 			gap: var(--space-1);
 			min-inline-size: 0;
@@ -57,7 +57,7 @@
 
 		.body {
 			display: grid;
-			flex: 1 1 28rem;
+			flex: 1000 1 28rem;
 			gap: var(--space-3);
 			justify-items: start;
 			align-content: start;

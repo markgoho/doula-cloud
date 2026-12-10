@@ -26,7 +26,7 @@
 	} from '#lib/offer.js';
 	import { emailFormatError, type FormError } from '#lib/formErrors.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
-	import { formatCalendarDayThisYear, formatInstant } from '#lib/dates.js';
+	import { formatCalendarDayThisYear, formatInstantThisYear } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 	import { isDoulaSelect } from '#lib/engagementRequest.js';
@@ -267,7 +267,7 @@
 		const open = offers.filter((offer) => isOpen(offer));
 		if (open.length === 0) return 'No Offer is open.';
 		const latest = open.map((offer) => offer.offeredAt).toSorted((a, b) => b.localeCompare(a))[0];
-		return `${open.length} ${open.length === 1 ? 'Offer' : 'Offers'} open, sent ${formatInstant(latest, timeZone)}.`;
+		return `${open.length} ${open.length === 1 ? 'Offer' : 'Offers'} open, sent ${formatInstantThisYear(latest, timeZone)}.`;
 	});
 
 	const stateIcons: Record<OfferState, IconName> = {

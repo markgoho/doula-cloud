@@ -239,6 +239,14 @@ export function formatCalendarDayThisYear(value: string, timeZone: string, now: 
 }
 
 /**
+ * An instant's day in `timeZone` as "Nov 3", and "Dec 30, 2025" when it is
+ * not the year `now` is in.
+ */
+export function formatInstantThisYear(value: string, timeZone: string, now: Date = new Date()): string {
+	return formatCalendarDayThisYear(dayIn(new Date(value), timeZone), timeZone, now);
+}
+
+/**
  * A calendar day, `YYYY-MM-DD`, with its weekday: "Fri Nov 13", and "Fri Nov
  * 13, 2027" when it is not the year `now` is in, in `timeZone`. The
  * Schedule's result line and its applied days say a day this way, the way a

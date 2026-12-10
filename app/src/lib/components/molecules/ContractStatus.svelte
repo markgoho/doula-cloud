@@ -20,8 +20,8 @@
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import type { SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
-	import { formatActivityTimestamp, formatCalendarDay, formatInstant } from '#lib/dates.js';
-	import { stampText, type Stamp } from '#lib/stamp.js';
+	import { formatActivityTimestamp, formatCalendarDayThisYear, formatInstantThisYear } from '#lib/dates.js';
+	import type { Stamp } from '#lib/stamp.js';
 	import {
 		reminderDeliveryWords,
 		VOID_REQUEST_REASON_LIMIT,
@@ -154,25 +154,27 @@
 	const feeRow = $derived(rows[0]);
 	const otherRows = $derived(rows.slice(1));
 
+	const stampThisYear = (stamp: Stamp) => `${formatInstantThisYear(stamp.at, timeZone)} by ${stamp.by}`;
+
 	type Step = { name: string; isReached: boolean; lines: string[] };
 
 	const sentLines = $derived.by(() => {
 		if (status === 'draft') return ['Not sent yet'];
 		if (!sent) return [];
 		const latest = reminded && status === 'sent' ? reminded : undefined;
-		const first = formatInstant(sent.at, timeZone);
+		const first = formatInstantThisYear(sent.at, timeZone);
 		const lines = latest
 			? [
 					[
-						latest.by ? stampText({ at: latest.at, by: latest.by }, timeZone) : formatInstant(latest.at, timeZone),
+						latest.by ? stampThisYear({ at: latest.at, by: latest.by }) : formatInstantThisYear(latest.at, timeZone),
 						reminderDeliveryWords(latest.delivery)
 					]
 						.filter(Boolean)
 						.join(', '),
 					`First sent ${first} by ${sent.by}`
 				]
-			: [stampText(sent, timeZone)];
-		if (status === 'sent') lines.push(openedAt ? `Opened ${formatInstant(openedAt, timeZone)}` : 'Not opened yet');
+			: [stampThisYear(sent)];
+		if (status === 'sent') lines.push(openedAt ? `Opened ${formatInstantThisYear(openedAt, timeZone)}` : 'Not opened yet');
 		return lines;
 	});
 
@@ -182,13 +184,13 @@
 		{
 			name: 'Signed',
 			isReached: isSignedBefore,
-			lines: isSignedBefore ? [stampText(signed!, timeZone)] : (status === 'sent' ? [`Waiting for ${clientName}`] : [])
+			lines: isSignedBefore ? [stampThisYear(signed!)] : (status === 'sent' ? [`Waiting for ${clientName}`] : [])
 		},
 		...(status === 'voided' ? [{ name: 'Voided', isReached: true, lines: ['No longer active'] }] : [])
 	]);
 
 	const nextSendWords = $derived.by(() => {
-		if (canRemindOn) return `${EMAILED_TODAY_WORDS.sentence} You can send it again on ${formatCalendarDay(canRemindOn)}.`;
+		if (canRemindOn) return `${EMAILED_TODAY_WORDS.sentence} You can send it again on ${formatCalendarDayThisYear(canRemindOn, timeZone)}.`;
 		return remindWithheld && remindWithheld !== 'emailed_today' ? REMIND_WITHHELD_WORDS[remindWithheld].sentence : '';
 	});
 	let isReminding = $state(false);
@@ -342,7 +344,7 @@
 					/>
 				</div>
 				<p class="quiet">
-					<time datetime={openRequest.createdAt}>{formatInstant(openRequest.createdAt, timeZone)}</time>
+					<time datetime={openRequest.createdAt}>{formatInstantThisYear(openRequest.createdAt, timeZone)}</time>
 				</p>
 				<p>{openRequest.reason}</p>
 				<p class="measure">{VOID_CONSEQUENCE}</p>
@@ -394,7 +396,7 @@
 		{:else}
 			<p role="status">
 				Void requested. {openRequest.requestedBy === viewerId ? 'You asked' : `${openRequest.requestedByName} asked`} on
-				<time datetime={openRequest.createdAt}>{formatInstant(openRequest.createdAt, timeZone)}</time>. An Owner or an Admin will
+				<time datetime={openRequest.createdAt}>{formatInstantThisYear(openRequest.createdAt, timeZone)}</time>. An Owner or an Admin will
 				decide.
 			</p>
 		{/if}
