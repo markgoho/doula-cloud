@@ -125,6 +125,26 @@ const ROOTED_BIRTH_PLAN_FIELDS = [
 	{ id: 'feeding', type: 'single_select', label: 'Feeding plan', options: ['Breast', 'Bottle', 'Both'] }
 ];
 
+// Rooted's Care Plan, the notes a doula keeps for the one who was not there
+// (#3032): nine questions in four parts, so the record's briefing is read on
+// a plan of real length. It replaces the seeded template before Camille's
+// plan starts.
+const ROOTED_CARE_PLAN_FIELDS = [
+	{ id: 'before', type: 'section_header', label: 'Before this pregnancy' },
+	{ id: 'births', type: 'long_text', label: 'Earlier births and how they went' },
+	{ id: 'health', type: 'long_text', label: 'Health and this pregnancy' },
+	{ id: 'at-home', type: 'section_header', label: 'At home' },
+	{ id: 'people', type: 'long_text', label: 'Who is at home and who helps' },
+	{ id: 'house', type: 'long_text', label: 'Getting in: parking, door, pets' },
+	{ id: 'watch', type: 'section_header', label: 'What to watch for' },
+	{ id: 'worries', type: 'long_text', label: 'Worries and what sets them off' },
+	{ id: 'team', type: 'long_text', label: 'The care team and how it has gone' },
+	{ id: 'after', type: 'section_header', label: 'After the birth' },
+	{ id: 'feeding', type: 'long_text', label: 'Feeding last time' },
+	{ id: 'mood', type: 'long_text', label: 'Mood after the last birth' },
+	{ id: 'help', type: 'short_text', label: 'Help lined up for the first two weeks' }
+];
+
 // Camille signed 56 days ago and paid her deposit the day after.
 const CAMILLE_DEPOSIT_PAID_DAYS_AGO = 55;
 
@@ -385,14 +405,27 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 				'Lights down low, my own playlist on quietly, Marcus right beside me, and nobody talking to me during a contraction.'
 		}
 	]);
+	await send(request, 'PUT', `/api/practices/${roster.practiceId}/plan-templates/care_plan`, roster.owner, {
+		planType: 'care_plan',
+		fields: ROOTED_CARE_PLAN_FIELDS
+	});
 	await startAndSavePlan(request, roster, camille, 'care_plan', roster.owner, {
-		'Who will be present for support?': 'Marcus, her partner, all the way through. Her sister Dana until it is time to push.',
-		'Special requests or concerns':
-			'Iron was low at 28 weeks, so she is on supplements. Wants to labor at home for as long as it feels safe.'
+		'Earlier births and how they went':
+			'One, three years ago at the same hospital. Induced at 41 weeks, 26 hours, epidural at hour 20 that she did not want and felt talked into. Healthy baby. She calls it "the birth that happened to me".',
+		'Health and this pregnancy':
+			'Uncomplicated. Mild anemia, on iron since week 28. Swelling in the feet from week 35; blood pressure normal at every check.',
+		'Who is at home and who helps':
+			"Marcus, her partner, works days at the university and can leave at any time. Jonah, 3. Camille's mother Lorraine is 20 minutes away and takes Jonah when labor starts.",
+		'Getting in: parking, door, pets':
+			'Second floor, side door on Meigs. Park on the street, not the shared driveway. One dog, Biscuit, friendly and loud; Marcus puts him in the back room.',
+		'Worries and what sets them off':
+			'Being rushed, and being offered medication more than once. She goes quiet when she is overwhelmed; Marcus reads it as fine. Ask her directly.',
+		'The care team and how it has gone':
+			'Midwife group at Highland, has seen four of the six. Likes Joan. Did not feel heard by the on-call OB at her 36-week visit.'
 	}, [
 		{
-			'Special requests or concerns':
-				'Iron was low at 28 weeks, so she is on supplements; back in range at her 34 week check. Wants to labor at home for as long as it feels safe.'
+			'Feeding last time':
+				'Breastfed for five months with a rough first three weeks; wants a lactation visit booked before discharge this time.'
 		}
 	]);
 	const { visitId } = await send<{ visitId: string }>(

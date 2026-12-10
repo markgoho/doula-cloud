@@ -8,7 +8,9 @@ import {
 	loadClientBirthPlan,
 	loadInstance,
 	planProgress,
+	saveAnswer,
 	saveAnswers,
+	answerWords,
 	setAnswer,
 	toggleMultiSelectOption,
 	type Answers
@@ -238,5 +240,41 @@ describe('planProgress', () => {
 
 	it('says so when the Plan asks nothing at all', () => {
 		expect(planProgress([header], {})).toBe('This Plan asks no questions.');
+	});
+});
+
+describe('saveAnswer', () => {
+	it('PUTs one answer to its own path, an empty value as null', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ answers: {} }));
+
+		await saveAnswer(fetcher, 'practice-1', 'eng-1', 'care_plan', 'f 1', 'Jamie');
+		await saveAnswer(fetcher, 'practice-1', 'eng-1', 'care_plan', 'f1', []);
+
+		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/engagements/eng-1/plans/care_plan/answers/f%201', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ answer: 'Jamie' })
+		});
+		expect(fetcher.mock.calls[1]![1].body).toBe('{"answer":null}');
+	});
+
+	it('throws with the response body text on a non-ok response', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse('field f1 requires a string answer', 400));
+
+		await expect(saveAnswer(fetcher, 'practice-1', 'eng-1', 'care_plan', 'f1', 5)).rejects.toThrow(
+			'field f1 requires a string answer'
+		);
+	});
+});
+
+describe('answerWords', () => {
+	it('reads each type in words, and nothing for an unanswered or emptied question', () => {
+		expect(answerWords({ id: 'a', type: 'short_text' }, { a: 'Hi' })).toBe('Hi');
+		expect(answerWords({ id: 'a', type: 'short_text' }, { a: '' })).toBeUndefined();
+		expect(answerWords({ id: 'a', type: 'short_text' }, {})).toBeUndefined();
+		expect(answerWords({ id: 'a', type: 'checkbox' }, { a: true })).toBe('Yes');
+		expect(answerWords({ id: 'a', type: 'checkbox' }, { a: false })).toBe('No');
+		expect(answerWords({ id: 'a', type: 'multi_select' }, { a: ['x', 'y'] })).toBe('x, y');
+		expect(answerWords({ id: 'a', type: 'multi_select' }, { a: [] })).toBeUndefined();
 	});
 });

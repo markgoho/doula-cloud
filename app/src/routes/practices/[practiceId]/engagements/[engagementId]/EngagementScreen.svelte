@@ -106,13 +106,17 @@
 	import {
 		loadInstance,
 		createInstance,
+		saveAnswer,
 		saveAnswers,
 		setAnswer,
 		toggleMultiSelectOption,
 		planProgress,
 		type Answers,
+		type Field,
 		type Instance
 	} from '#lib/planInstance.js';
+	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
+	import CarePlanBriefing from './CarePlanBriefing.svelte';
 	import ContractForm from '#lib/components/molecules/ContractForm.svelte';
 	import EarlierContracts from '#lib/components/molecules/EarlierContracts.svelte';
 	import ContractStatus from '#lib/components/molecules/ContractStatus.svelte';
@@ -1636,16 +1640,13 @@
 		refocusedPlanOpener = planType;
 	}
 
-	// A Plan's one line (#2755): how far it is answered, its audit trail
-	// (#2104, #2133: the last save once there is one, which also says the
-	// Plan was started; until then, the start) and, for the Birth Plan,
-	// whether the Client has read it.
-	function planStateLine(instance: Instance): string {
-		const parts = [planProgress(instance.fields, instance.answers)];
-		if (instance.lastEdited) parts.push(`last changed ${stampText(instance.lastEdited, timeZone)}`);
-		else if (instance.started) parts.push(`started ${stampText(instance.started, timeZone)}`);
-		parts.push(`${detail.clientName} never sees the Care Plan`);
-		return parts.join(' · ');
+	// The Care Plan's audit trail (#2104, #2133, #3032): the last save once
+	// there is one, which also says the Plan was started; until then, the
+	// start.
+	function carePlanChangeLine(instance: Instance): string {
+		if (instance.lastEdited) return `Last changed ${stampText(instance.lastEdited, timeZone)}.`;
+		if (instance.started) return `Started ${stampText(instance.started, timeZone)}.`;
+		return '';
 	}
 
 	// #3029: the Birth Plan's state as three ruled facts, in the same words
@@ -1661,36 +1662,36 @@
 		return facts;
 	}
 
-	// The Care Plan's answers are capped in height where it is read on the
-	// record. Whether the cap hides any is measured, so a short plan has
-	// neither a fade nor a "Show the whole" and a long one has both.
-	let expandedPlans = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
-	let clippedPlans = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
-
-	function watchPlanClip(planType: PlanType) {
-		return (element: HTMLElement) => {
-			const observer = new ResizeObserver(() => {
-				if (!expandedPlans[planType]) clippedPlans[planType] = element.scrollHeight > element.clientHeight + 1;
-			});
-			observer.observe(element);
-			return () => observer.disconnect();
-		};
-	}
-
-	function hasPlanAnswers(instance: Instance): boolean {
-		return Object.keys(instance.answers).length > 0;
-	}
-
-	// A new Plan has nothing to read yet, so starting one opens its
-	// questions at once.
+	// A new Birth Plan has nothing to read yet, so starting one opens its
+	// questions at once. A new Care Plan lands on its briefing, every
+	// question showing "Add".
 	async function handleStartPlan(planType: PlanType) {
 		const isStarted = await planState[planType].mutate(
 			() => createInstance(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!, planType),
 			'We could not start the plan.'
 		);
 		if (!isStarted) return;
-		openPlanForm(planType);
+		if (planType === 'birth_plan') openPlanForm(planType);
 		await loadActivity();
+	}
+
+	// #3032: one Care Plan answer saved on its own, so the BFF keeps every
+	// other answer as a colleague last left it.
+	async function isCarePlanAnswerSaved(field: Field, value: FieldValue): Promise<boolean> {
+		const isSaved = await planState.care_plan.mutate(
+			() =>
+				saveAnswer(
+					apiFetchWithSession,
+					page.params.practiceId!,
+					page.params.engagementId!,
+					'care_plan',
+					field.id,
+					value
+				),
+			'We could not save the answer.'
+		);
+		if (isSaved) await loadActivity();
+		return isSaved;
 	}
 
 	function handlePlanAnswerChange(planType: PlanType, fieldId: string, value: unknown) {
@@ -3691,50 +3692,34 @@ if (contractBilling) {
 				</cluster-l>
 			</StackedForm>
 		{:else}
-			{#if planState[planType].error}
+			{#if planState[planType].error && (planType === 'birth_plan' || !instance)}
 				<Notice variant="error" message={planState[planType].error} />
 			{/if}
-			{#if instance}
-				{#if planType === 'birth_plan'}
-					<RecordFacts facts={birthPlanFacts(instance)} />
-				{:else}
-					<Text text={planStateLine(instance)} />
-				{/if}
+			{#if instance && planType === 'care_plan'}
+				<CarePlanBriefing
+					fields={instance.fields}
+					answers={instance.answers}
+					clientName={detail.clientName}
+					changeLine={carePlanChangeLine(instance)}
+					onSave={isCarePlanAnswerSaved}
+					onDismiss={() => (planState.care_plan.error = '')}
+					error={planState.care_plan.error}
+					isBusy={planState.care_plan.isBusy}
+				/>
+			{:else if instance}
+				<RecordFacts facts={birthPlanFacts(instance)} />
 				{#if planSavedMessage[planType]}
 					<Notice variant="status" message={planSavedMessage[planType]} isFocusedOnAppear />
 				{/if}
-				<!--
-					#3029: the Birth Plan is the whole plan, folded into its
-					parts. #2243, #2755: the Care Plan's answered questions
-					read here at a capped height; the whole text stays in the
-					accessibility tree. Changing them stays its own act.
-				-->
-				{#if planType === 'birth_plan'}
-					<PlanInstanceView fields={instance.fields} answers={instance.answers} headingLevel={3} isFolded />
-				{:else if hasPlanAnswers(instance)}
-					<div
-						class="plan-answers column"
-						class:capped={!expandedPlans[planType]}
-						class:clipped={clippedPlans[planType] && !expandedPlans[planType]}
-						{@attach watchPlanClip(planType)}
-					>
-						<PlanInstanceView fields={instance.fields} answers={instance.answers} headingLevel={3} answeredOnly width="column" />
-					</div>
-				{/if}
+				<!-- #3029: the Birth Plan is the whole plan, folded into its parts. -->
+				<PlanInstanceView fields={instance.fields} answers={instance.answers} headingLevel={3} isFolded />
 				<cluster-l space="var(--space-3)">
 					<!--
 						#280: the reading and taking-away surface -- its own
 						address. Editing stays here.
 					-->
-					{#if planType === 'birth_plan' && birthPlanOffer.offersBirthPlan}
+					{#if birthPlanOffer.offersBirthPlan}
 						<Link href={birthPlanHref} label="Print or save as a PDF" icon="file-text" variant="outline" />
-					{:else if clippedPlans[planType]}
-						<Button
-							label="Show the whole {heading}"
-							variant="secondary"
-							expanded={expandedPlans[planType]}
-							onClick={() => (expandedPlans[planType] = !expandedPlans[planType])}
-						/>
 					{/if}
 					<Button
 						label="Change the {heading}"
@@ -4690,19 +4675,6 @@ if (contractBilling) {
 	.state-line > :global(svg) {
 		vertical-align: text-bottom;
 		margin-inline-end: var(--space-1);
-	}
-
-	/* The plan's answers take the column (`column`, ADR-0018 2026-11-15), their
-	   values at the reading width, at a capped height; the text beyond the cap
-	   stays in the document, clipped and faded. */
-	.plan-answers.capped {
-		/* tokens:ignore -- a height chosen against the record's length (design call r2, D10); no spacing token is that tall. */
-		max-block-size: 12rem;
-		overflow: hidden;
-	}
-
-	.plan-answers.clipped {
-		mask-image: linear-gradient(to bottom, black calc(100% - var(--space-8)), transparent);
 	}
 
 	.start-note {

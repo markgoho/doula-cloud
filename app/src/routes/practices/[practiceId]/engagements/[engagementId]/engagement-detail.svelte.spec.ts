@@ -1,4 +1,4 @@
-import { page as testPage } from 'vitest/browser';
+import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
@@ -2604,11 +2604,16 @@ async function setupPlans(
 	plans: Partial<Record<'care_plan' | 'birth_plan', ReturnType<typeof planOf>>>,
 	onPut?: (planType: string, body: { answers: Record<string, unknown> }) => Response,
 	onPost?: (planType: string) => Response,
-	detailOverride: Partial<Detail> = {}
+	detailOverride: Partial<Detail> = {},
+	onPutAnswer?: (fieldId: string, body: { answer: unknown }) => Response
 ) {
 	await testPage.viewport(3200, 900);
 	const respond = toApiResponder(fixture);
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+		const answerId = /\/plans\/care_plan\/answers\/([^/]+)$/.exec(path)?.[1];
+		if (onPutAnswer && answerId && init?.method === 'PUT') {
+			return Promise.resolve(onPutAnswer(decodeURIComponent(answerId), JSON.parse(init.body as string)));
+		}
 		const planType = /\/plans\/(care_plan|birth_plan)$/.exec(path)?.[1] as 'care_plan' | 'birth_plan' | undefined;
 		if (onPut && planType && init?.method === 'PUT') {
 			return Promise.resolve(onPut(planType, JSON.parse(init.body as string)));
@@ -2640,28 +2645,123 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	it('shows how far a Plan is answered, and no editor until asked', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') });
-		await openSection('Care Plan');
+	it('shows how far a Birth Plan is answered, and no editor until asked', async () => {
+		await setupPlans({ birth_plan: planOf('birth_plan') });
+		await openSection('Birth Plan');
 
-		await expect.element(planSection('Care Plan').getByText('1 of 2 questions answered')).toBeVisible();
+		await expect.element(planSection('Birth Plan').getByText('1 of 2 questions answered')).toBeVisible();
 		expect(testPage.getByLabelText('Music').elements()).toHaveLength(0);
-		await expect.element(planSection('Care Plan').getByRole('button', { name: 'Change the Care Plan' })).toBeVisible();
+		await expect.element(planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' })).toBeVisible();
 	});
 
-	// #2243: reading an answer is not changing one.
-	// #2755: the questions that have an answer, and no others.
-	it('reads every answered question in the Care Plan with no editor open', async () => {
+	// #3032: the Care Plan is a briefing: every question, answered or not,
+	// and no whole-plan form.
+	it('reads every question of the Care Plan, answered or not, with no editor open', async () => {
 		await setupPlans({ care_plan: planOf('care_plan') });
 		await openSection('Care Plan');
 
 		const section = planSection('Care Plan');
+		await expect.element(section.getByText(`Only Staff see this; ${fixtureDetail.clientName} never does.`)).toBeVisible();
 		await expect.element(section.getByRole('heading', { level: 3, name: 'Labor' })).toBeVisible();
 		await expect.element(section.getByText('Music', { exact: true })).toBeVisible();
 		await expect.element(section.getByText('Quiet', { exact: true })).toBeVisible();
-		expect(section.getByText('Lighting', { exact: true }).elements()).toHaveLength(0);
+		await expect.element(section.getByText('Lighting', { exact: true })).toBeVisible();
+		await expect.element(section.getByRole('button', { name: 'Change: Music' })).toBeVisible();
+		await expect.element(section.getByRole('button', { name: 'Add' })).toBeVisible();
 		expect(section.getByRole('textbox').elements()).toHaveLength(0);
-		expect(testPage.getByRole('button', { name: 'Save Care Plan' }).elements()).toHaveLength(0);
+		expect(section.getByRole('button', { name: 'Change the Care Plan' }).elements()).toHaveLength(0);
+		expect(section.getByRole('button', { name: 'Show the whole Care Plan' }).elements()).toHaveLength(0);
+	});
+
+	it('saves one Care Plan answer on its own, puts it back, and returns focus to its pencil', async () => {
+		const saved: { fieldId: string; answer: unknown }[] = [];
+		await setupPlans(
+			{ care_plan: planOf('care_plan', { lastEdited: { at: '2026-10-24T15:00:00Z', by: 'Priya Raman' } }) },
+			undefined,
+			undefined,
+			{},
+			(fieldId, body) => {
+				saved.push({ fieldId, answer: body.answer });
+				return jsonResponse(
+					planOf('care_plan', {
+						answers: { music: 'Quiet', lights: body.answer },
+						lastEdited: { at: '2026-12-01T15:00:00Z', by: 'Renata Alvarez' }
+					})
+				);
+			}
+		);
+		await openSection('Care Plan');
+		const section = planSection('Care Plan');
+
+		await section.getByRole('button', { name: 'Add' }).click();
+		await testPage.getByLabelText('Lighting').fill('Low');
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		expect(saved).toEqual([{ fieldId: 'lights', answer: 'Low' }]);
+		await expect.element(section.getByText('Low', { exact: true })).toBeVisible();
+		await expect.element(section.getByText(/Last changed Dec 1, 2026 by Renata Alvarez/)).toBeVisible();
+		await expect.element(section.getByRole('button', { name: 'Change: Lighting' })).toHaveFocus();
+		await expect.element(section.getByRole('status')).toHaveTextContent('Saved: Lighting');
+	});
+
+	it('clears a Care Plan answer saved empty', async () => {
+		const saved: unknown[] = [];
+		await setupPlans({ care_plan: planOf('care_plan') }, undefined, undefined, {}, (_fieldId, body) => {
+			saved.push(body.answer);
+			return jsonResponse(planOf('care_plan', { answers: {} }));
+		});
+		await openSection('Care Plan');
+		const section = planSection('Care Plan');
+
+		await section.getByRole('button', { name: 'Change: Music' }).click();
+		await testPage.getByLabelText('Music').fill('');
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		// eslint-disable-next-line unicorn/no-null -- the BFF's wire shape for clearing an answer
+		expect(saved).toEqual([null]);
+		await expect.element(section.getByRole('button', { name: 'Add' }).first()).toBeVisible();
+	});
+
+	it('cancels a Care Plan answer on Escape, keeps the answer, and returns focus to its pencil', async () => {
+		await setupPlans({ care_plan: planOf('care_plan') });
+		await openSection('Care Plan');
+		const section = planSection('Care Plan');
+
+		await section.getByRole('button', { name: 'Change: Music' }).click();
+		await expect.element(testPage.getByLabelText('Music')).toHaveFocus();
+		await userEvent.keyboard('{Escape}');
+
+		await expect.element(section.getByText('Quiet', { exact: true })).toBeVisible();
+		await expect.element(section.getByRole('button', { name: 'Change: Music' })).toHaveFocus();
+		expect(testPage.getByLabelText('Music').elements()).toHaveLength(0);
+	});
+
+	it('opens one Care Plan answer at a time', async () => {
+		await setupPlans({ care_plan: planOf('care_plan') });
+		await openSection('Care Plan');
+		const section = planSection('Care Plan');
+
+		await section.getByRole('button', { name: 'Change: Music' }).click();
+		await section.getByRole('button', { name: 'Add' }).click();
+
+		await expect.element(testPage.getByLabelText('Lighting')).toBeVisible();
+		expect(testPage.getByLabelText('Music').elements()).toHaveLength(0);
+	});
+
+	it('keeps a Care Plan answer open beside the refusal when its save is refused, and drops it on Cancel', async () => {
+		await setupPlans({ care_plan: planOf('care_plan') }, undefined, undefined, {}, () =>
+			jsonResponse('answers do not match the plan', 400)
+		);
+		await openSection('Care Plan');
+		const section = planSection('Care Plan');
+
+		await section.getByRole('button', { name: 'Change: Music' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await expect.element(testPage.getByText('answers do not match the plan')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Music')).toBeVisible();
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+		expect(testPage.getByText('answers do not match the plan').elements()).toHaveLength(0);
 	});
 
 	// #3029: the whole Birth Plan, each part folded behind its name and how
@@ -2787,17 +2887,40 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await expect.element(planSection('Birth Plan').getByText(refusal)).toBeVisible();
 	});
 
-	it('says a Plan is not started, and starts it at its questions', async () => {
+	it('says a Birth Plan is not started, and starts it at its questions', async () => {
+		await setupPlans({}, undefined, (planType) => jsonResponse(planOf(planType, { answers: {} })), expected);
+		await openSection('Birth Plan');
+
+		await expect.element(planSection('Birth Plan').getByText('The Birth Plan is not started yet.')).toBeVisible();
+		await planSection('Birth Plan').getByRole('button', { name: 'Start the Birth Plan' }).click();
+
+		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Birth Plan' })).toHaveFocus();
+		// #2106: the Plan's own groups sit one level under the form's heading.
+		await expect.element(testPage.getByRole('heading', { level: 4, name: 'Labor' })).toBeVisible();
+		await expect.element(testPage.getByLabelText('Music')).toHaveValue('');
+	});
+
+	// #3032: a new Care Plan lands on its briefing, every question showing Add.
+	it('starts a Care Plan on its briefing, not on a form', async () => {
 		await setupPlans({}, undefined, (planType) => jsonResponse(planOf(planType, { answers: {} })));
 		await openSection('Care Plan');
 
 		await expect.element(planSection('Care Plan').getByText('The Care Plan is not started yet.')).toBeVisible();
 		await planSection('Care Plan').getByRole('button', { name: 'Start the Care Plan' }).click();
 
-		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Care Plan' })).toHaveFocus();
-		// #2106: the Plan's own groups sit one level under the form's heading.
-		await expect.element(testPage.getByRole('heading', { level: 4, name: 'Labor' })).toBeVisible();
-		await expect.element(testPage.getByLabelText('Music')).toHaveValue('');
+		await expect.element(planSection('Care Plan').getByText('Music', { exact: true })).toBeVisible();
+		await expect.element(planSection('Care Plan').getByRole('button', { name: 'Add' }).first()).toBeVisible();
+		expect(planSection('Care Plan').getByRole('textbox').elements()).toHaveLength(0);
+		expect(testPage.getByRole('heading', { name: 'Change the Care Plan' }).elements()).toHaveLength(0);
+	});
+
+	it('refuses a failed start of the Care Plan beside its start button', async () => {
+		await setupPlans({}, undefined, () => jsonResponse('the Practice has no Care Plan template', 404));
+		await openSection('Care Plan');
+
+		await planSection('Care Plan').getByRole('button', { name: 'Start the Care Plan' }).click();
+
+		await expect.element(planSection('Care Plan').getByText('the Practice has no Care Plan template')).toBeVisible();
 	});
 
 	// #2133: a Plan started and left unsaved still says who started it.
@@ -2807,10 +2930,9 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await openSection('Care Plan');
 
 		await planSection('Care Plan').getByRole('button', { name: 'Start the Care Plan' }).click();
-		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
-		await expect.element(planSection('Care Plan').getByText(/started Oct 26, 2026 by Renata Alvarez/)).toBeVisible();
-		expect(planSection('Care Plan').getByText(/last changed/).elements()).toHaveLength(0);
+		await expect.element(planSection('Care Plan').getByText(/Started Oct 26, 2026 by Renata Alvarez\./)).toBeVisible();
+		expect(planSection('Care Plan').getByText(/Last changed/).elements()).toHaveLength(0);
 	});
 
 	it('names the last save, not the start, once a Plan is saved', async () => {
@@ -2822,8 +2944,8 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		});
 		await openSection('Care Plan');
 
-		await expect.element(planSection('Care Plan').getByText(/last changed Oct 24, 2026 by Priya Raman/)).toBeVisible();
-		expect(planSection('Care Plan').getByText(/started/).elements()).toHaveLength(0);
+		await expect.element(planSection('Care Plan').getByText(/Last changed Oct 24, 2026 by Priya Raman\./)).toBeVisible();
+		expect(planSection('Care Plan').getByText(/Started/).elements()).toHaveLength(0);
 	});
 
 	it('saves what was typed, returns to the facts, and says so, focused', async () => {
@@ -2848,59 +2970,30 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 			.toBeVisible();
 	});
 
-	it('keeps the Plan as it was on Cancel', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') });
-		await openSection('Care Plan');
+	it('keeps the Birth Plan as it was on Cancel', async () => {
+		await setupPlans({ birth_plan: planOf('birth_plan') });
+		await openSection('Birth Plan');
 
-		await planSection('Care Plan').getByRole('button', { name: 'Change the Care Plan' }).click();
+		await planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' }).click();
 		await testPage.getByLabelText('Lighting').fill('Low');
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
-		await expect.element(planSection('Care Plan').getByText('1 of 2 questions answered')).toBeVisible();
+		await expect.element(planSection('Birth Plan').getByText('1 of 2 questions answered')).toBeVisible();
 		// #2103: back on the opener, not on the page.
-		await expect.element(planSection('Care Plan').getByRole('button', { name: 'Change the Care Plan' })).toHaveFocus();
-		await planSection('Care Plan').getByRole('button', { name: 'Change the Care Plan' }).click();
+		await expect.element(planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' })).toHaveFocus();
+		await planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' }).click();
 		await expect.element(testPage.getByLabelText('Lighting')).toHaveValue('');
 	});
 
-	// #2755: a long plan is capped in height with all its text in the page,
-	// and the cap comes off in place; a short one has nothing to show.
-	it('caps a long Care Plan and shows the whole of it on request', async () => {
-		const fields = Array.from({ length: 30 }, (_, index) => ({
-			id: `q${index}`,
-			type: 'short_text' as const,
-			label: `Question ${index}`,
-			order: index
-		}));
-		const answers = Object.fromEntries(fields.map((field) => [field.id, `Answer ${field.id}`]));
-		await setupPlans({ care_plan: planOf('care_plan', { fields, answers }) });
-		await openSection('Care Plan');
+	it('keeps the Birth Plan form open beside the refusal when a save is refused', async () => {
+		await setupPlans({ birth_plan: planOf('birth_plan') }, () => jsonResponse('answers do not match the plan', 400));
+		await openSection('Birth Plan');
 
-		const show = planSection('Care Plan').getByRole('button', { name: 'Show the whole Care Plan' });
-		await expect.element(show).toHaveAttribute('aria-expanded', 'false');
-		expect(planSection('Care Plan').getByText('Answer q29', { exact: true }).elements()).toHaveLength(1);
-		await show.click();
-
-		await expect.element(show).toHaveAttribute('aria-expanded', 'true');
-	});
-
-	it('offers no "Show the whole" for a plan the cap does not hide', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') });
-		await openSection('Care Plan');
-
-		await expect.element(planSection('Care Plan').getByText('1 of 2 questions answered')).toBeVisible();
-		expect(planSection('Care Plan').getByRole('button', { name: 'Show the whole Care Plan' }).elements()).toHaveLength(0);
-	});
-
-	it('keeps the form open beside the refusal when a save is refused', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') }, () => jsonResponse('answers do not match the plan', 400));
-		await openSection('Care Plan');
-
-		await planSection('Care Plan').getByRole('button', { name: 'Change the Care Plan' }).click();
-		await testPage.getByRole('button', { name: 'Save Care Plan' }).click();
+		await planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' }).click();
+		await testPage.getByRole('button', { name: 'Save Birth Plan' }).click();
 
 		await expect.element(testPage.getByText('answers do not match the plan')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Save Care Plan' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Save Birth Plan' })).toBeVisible();
 	});
 });
 
