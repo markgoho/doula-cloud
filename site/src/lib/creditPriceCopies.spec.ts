@@ -30,10 +30,6 @@ function read(path: string): string {
 // `whole` marks a document that writes a whole-dollar price with no
 // cents, "$20", as the marketing site's copy does.
 const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: true }[] = [
-	{
-		path: 'docs/copy/pilot-terms-page.md',
-		sentences: [/A Credit costs \*\*(\$[\d,.]+)\*\*/g, /A Credit still costs (\$[\d,.]+)\./g]
-	},
 	{ path: 'docs/copy/terms-of-service-page.md', sentences: [/A Credit costs \*\*(\$[\d,.]+)\*\*/g] },
 	{
 		path: 'docs/marketing/message.md',

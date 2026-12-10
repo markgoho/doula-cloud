@@ -11,6 +11,13 @@
       "public": "site/build",
       "cleanUrls": true,
       "trailingSlash": false,
+      "redirects": [
+        {
+          "source": "/pilot-terms",
+          "destination": "/support",
+          "type": 301
+        }
+      ],
       "ignore": [
         "firebase.json",
         "**/.*",

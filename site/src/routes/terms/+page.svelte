@@ -5,12 +5,11 @@ built, and above its text each newer version that has not started yet
 site/src/lib/legalTexts/, by date; site/src/lib/legalTexts.ts says how a
 new version is added.
 
-Indexed, unlike /pilot-terms: a Practice has to be able to find the terms
-she agrees to, and a crawler is welcome to list them. So no robots meta,
-a canonical address, and an entry in sitemap.xml.
+Indexed: a Practice has to be able to find the terms she agrees to, and a
+crawler is welcome to list them. So no robots meta, a canonical address,
+and an entry in sitemap.xml.
 
-The Refunds section is word for word the one on /pilot-terms, and the
-spec beside this file fails when the two drift (ADR-0054).
+The Refunds section says what /support says in substance (ADR-0054).
 -->
 <script lang="ts">
 	import LegalPage from '#lib/components/LegalPage.svelte';

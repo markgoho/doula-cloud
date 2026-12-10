@@ -64,7 +64,7 @@ At signup she agrees to the Terms of Service and the Privacy Policy, by one sent
 | Buying a Credit | Nothing new. The Terms disclose the price, so the price is agreed at signup |
 
 - **The record** is one `activity` row ([ADR-0022](adr/0022-one-activity-log-with-a-subject-and-three-kinds-of-actor.md)) written in the signup transaction: subject the Practice, actor the Owner, action `terms_accepted`, and a diff with the version of the Terms, the version of the Privacy Policy, and the IP address from `clientip.From`. A version is the date a document takes effect.
-- **No Practice signs up before the two documents are live** at `/terms` and `/privacy` on the marketing site, a pilot Practice included.
+- **No Practice signs up before the two documents are live** at `/terms` and `/privacy` on the marketing site, the first Practice included.
 - **A material change after signup** sends each Owner an email 30 days or more before the date, then asks an Owner at her next sign-in. No other Staff member and no Client is stopped. This is after the route; ADR-0053 holds it.
 
 ### 3. When she verifies her email and enrolls a second factor
@@ -90,7 +90,7 @@ After First Value, by the "Getting paid" card on the Practice overview. The card
 - The link opens the Getting paid screen, where the button named "Connect Stripe" is. There is no "Not connected" badge in this state.
 - The second moment is the first Invoice's question "How does this Practice bill Clients?", which opens with no option selected. [No manual Payment recording (#271)](https://github.com/markgoho/doula-cloud/issues/271) decided that moment, and it does not move.
 - A Practice that bills by hand does not see the card.
-- Stripe's review gets no number until the pilot gives one. The Getting paid screen says that the first payout is typically 7 to 14 days after the first card payment.
+- Stripe's review gets no number until the first Practices in Beta give one. The Getting paid screen says that the first payout is typically 7 to 14 days after the first card payment.
 
 ### 5. What an agency Owner does before her first Engagement
 
@@ -218,15 +218,12 @@ Three notes for the builders, each inside a ticket that exists:
 
 One path was not in the map's list, and the decision on #1492 makes it matter: **an address that she typed incorrectly.** The form accepts it, and she is in her Practice with an address that is not hers. The BFF can change a Staff email and no screen asks for it. That is [A Staff member cannot correct her email address: the BFF can change it and no screen asks (#1650)](https://github.com/markgoho/doula-cloud/issues/1650).
 
-## Facts about a pilot Practice
+## Facts about a Practice in Beta
 
-A pilot Practice walks the same route. There is no second signup form, and nothing in `/signup` knows that a Practice is a pilot (the map's charting answers; fact 6 of the walk on [Walk the real route from signup to First Value as a new Owner, and count every act (#1488)](https://github.com/markgoho/doula-cloud/issues/1488)).
+The product is Beta from January 2027, and there was no pilot ([ADR-0067](adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md), amended 2026-12-10). A Practice that signs up in Beta walks the same route as any other. There is no second signup form, and nothing in `/signup` knows which month a Practice signed up in (the map's charting answers; fact 6 of the walk on [Walk the real route from signup to First Value as a new Owner, and count every act (#1488)](https://github.com/markgoho/doula-cloud/issues/1488)).
 
-- **The founding grant is an operator's call after signup**: given on the ops screen `/practices/<id>/founding-grant` since [#2482](https://github.com/markgoho/doula-cloud/issues/2482), with the operator taken from the session (`docs/environment.md`, "Giving a Practice its founding grant").
-- **Its size is fixed at the moment it is issued**: three Credits for each Staff member then on the roster. A second grant is refused. An agency's grant is the correct size only if it is issued after its Doulas have accepted their Invitations.
-- **The three Welcome credits from signup are separate**, so a solo pilot Practice holds six. After a founding grant the balance is not the signup bonus alone, so the two Credits sentences say "N Credits".
-- **No pilot Practice signs up before `/terms` and `/privacy` are live** (#1494).
-- The procedure has no document yet. That is [The founding grant has no written procedure, and its size depends on when it is issued (#1514)](https://github.com/markgoho/doula-cloud/issues/1514).
+- **The founding grant is withdrawn.** A Practice starts with three Credits at signup, and each further Doula brings three more the first time she herself acts on one of its Engagements (ADR-0067). The operator's grant act in ops is removed with it.
+- **No Practice signs up before `/terms` and `/privacy` are live** (#1494).
 
 ## The two patches that the map left as fog
 
@@ -273,7 +270,7 @@ Each ticket that a decision of the map filed, with its state and its blocking ed
 | [A material change to the Terms or the Privacy Policy sends each Owner an email 30 days before it starts (#1548)](https://github.com/markgoho/doula-cloud/issues/1548) | No | Open | #1547 |
 | [After a material change starts, an Owner is asked to agree at her next sign-in, and nobody else is stopped (#1549)](https://github.com/markgoho/doula-cloud/issues/1549) | No | Open | #1547, #1548 |
 
-#1494's resolution named the legal seed (#1505) as the blocker of #1547. The seed was closed when #1556 took the documents, and #1556 is closed. The edge that stays is #364, and it is the gate on the first pilot signup.
+#1494's resolution named the legal seed (#1505) as the blocker of #1547. The seed was closed when #1556 took the documents, and #1556 is closed. The edge that stays is #364, and it is the gate on the first signup.
 
 ### Tickets of the Stripe decision (#1495)
 
@@ -282,7 +279,7 @@ Each ticket that a decision of the map filed, with its state and its blocking ed
 | [The overview's Getting paid card asks an Owner to connect Stripe, and a Practice that bills by hand does not see it (#1589)](https://github.com/markgoho/doula-cloud/issues/1589) | No, after First Value | Open | None |
 | [The first Invoice's billing question opens with no option selected, and says what Stripe needs (#1590)](https://github.com/markgoho/doula-cloud/issues/1590) | No | Open | None |
 | [The Getting paid screen says what comes after Stripe's form: a review, and a first payout in 7 to 14 days (#1592)](https://github.com/markgoho/doula-cloud/issues/1592) | No | Open | None |
-| [Tell an Owner how long Stripe's review takes, from the pilot's own numbers (#1591)](https://github.com/markgoho/doula-cloud/issues/1591) | No | Open | #1589, #1592. It cannot start before pilot Practices have connected in live mode |
+| [Tell an Owner how long Stripe's review takes, from the first Practices' own numbers (#1591)](https://github.com/markgoho/doula-cloud/issues/1591) | No | Open | #1589, #1592. It cannot start before Practices in Beta have connected in live mode |
 
 ### Tickets of the Doula decision (#1515)
 
@@ -336,7 +333,7 @@ Each of these was found on the map's work or stands beside the route. None is a 
 | [The second-factor enrollment screen explains none of its terms to an Owner who has never seen one (#1510)](https://github.com/markgoho/doula-cloud/issues/1510) | The screen that the recommendation (#1533) links to | The screen is off the route |
 | [Nothing links to a new Engagement: the Client's page, the Clients list and the overview all name it and none opens it (#1511)](https://github.com/markgoho/doula-cloud/issues/1511) | #1611 meets its third criterion for an approved start | Its other criteria are screens off the route |
 | [A full name typed in the Client search lands whole in Given name (#1513)](https://github.com/markgoho/doula-cloud/issues/1513) | It matters more when the name is the only question | The search is not in front of the first Client |
-| [The founding grant has no written procedure, and its size depends on when it is issued (#1514)](https://github.com/markgoho/doula-cloud/issues/1514) | The pilot fact in this document | A runbook for an operator, after signup |
+| [The founding grant has no written procedure, and its size depends on when it is issued (#1514)](https://github.com/markgoho/doula-cloud/issues/1514) | The founding grant, withdrawn by ADR-0067 | A runbook for an operator, after signup |
 | [The Start work form demands a due date for a birth and the API does not: one rule, at the endpoint (#1614)](https://github.com/markgoho/doula-cloud/issues/1614) | Screen 4 | The form's words are correct; the endpoint's rule is the defect |
 | [The Practice switcher gives a long Practice name too little width at a wide size (#1631)](https://github.com/markgoho/doula-cloud/issues/1631) | Found on the prototype | The shell, not the route |
 | [StepRail's disclosure marker is drawn in the page gutter, and at 320px the page edge cuts it (#1633)](https://github.com/markgoho/doula-cloud/issues/1633) | Found on the prototype | The name question loses its rail (#1611) |

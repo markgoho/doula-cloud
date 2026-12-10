@@ -39,7 +39,6 @@ const TAKEN_SLUGS = new Set([
 	'privacy',
 	'support',
 	'p',
-	'pilot-terms',
 	'check-your-inbox',
 	'on-the-list'
 ]);

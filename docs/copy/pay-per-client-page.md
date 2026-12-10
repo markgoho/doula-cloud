@@ -104,4 +104,4 @@ The rest of the page was swept against the voice profile's list of tells, and th
 - **No other tool's name, no other tool's price, and no comparison** ([ADR-0048](../adr/0048-nothing-holds-a-practice-here-but-the-next-family.md)). The page says what DoulaCloud charges and stops.
 - **No "the only", "the first", "unlike" or "all in one"** (R4), and no adjective about the product (R3).
 - **No claim about how a doula feels about monthly fees** (R6). No doula has said it.
-- **No pilot.** The founding grant is withdrawn (ADR-0067).
+- **No founding grant.** It is withdrawn, and there was no pilot (ADR-0067).

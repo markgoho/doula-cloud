@@ -7,7 +7,7 @@ with no script cannot read the address. #362's last line, "Then nothing
 from me until January.", is left out, because confirming now starts the
 Welcome email (#361).
 
-Unlisted, as /pilot-terms is: noindex, and left out of sitemap.xml.
+Unlisted: noindex, and left out of sitemap.xml.
 
 The redirect set in Buttondown is https://doula.cloud/check-your-inbox#_,
 not the bare path (#1897). Buttondown appends "?email_address=<address>"

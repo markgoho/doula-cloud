@@ -13,7 +13,7 @@ The pricing page is [`pricing-page.md`](pricing-page.md).
 | `/support` | The page Stripe reviews ([`support-page.md`](support-page.md)). One sentence changes when this site opens, below | As it is today | The footer, and the pricing page's refund section |
 | `/terms`, `/privacy` | Unchanged | As they are today | The footer |
 | `/p/<slug>/` | Unchanged. A Practice's own page | As it is today | Nothing on the site |
-| `/pilot-terms` | Not linked from any page. Its text no longer describes the offer ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)), and that ADR's build ticket rewrites or removes it | No | Nothing |
+| `/pilot-terms` | Removed on 2026-12-10 (#3136), because it described a pilot that did not run ([ADR-0067](../adr/0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)). The address redirects to `/support` | No | Nothing |
 | `/check-your-inbox`, `/on-the-list` | They stay while Buttondown still redirects to them, and nothing links to them. The waitlist form is gone from `/` | No | Nothing |
 
 There is no about page, no features page, no page of questions, and no blog. The founder is on the home page. [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md), superseding part of ADR-0044, lets search pages start before launch, a page for each job, honest comparison pages, free calculators and counts from public registers, each indexed; each is its own page with its own copy document and review, and none changes this table.
@@ -22,7 +22,7 @@ There is no about page, no features page, no page of questions, and no blog. The
 
 **The waitlist form comes down** with the teaser (ADR-0044). The site asks for no email address anywhere.
 
-**One sentence on `/support` changes in the same deploy.** It reads "DoulaCloud is in a private pilot with a small number of practices, ahead of a public launch in January 2027", which the home page's "It opened in January 2027" would contradict. It was there to tell Stripe's reviewer why a product nobody could use yet needed live payments, and from January that question is not asked. It becomes:
+**One sentence on `/support` changes in the same deploy.** Until then it reads "DoulaCloud opens in January 2027, as a Beta" (it said "in a private pilot with a small number of practices" until #3136), which the home page's "It opened in January 2027" would contradict. It was there to tell Stripe's reviewer why a product nobody could use yet needed live payments, and from January that question is not asked. It becomes:
 
 > DoulaCloud opened in January 2027.
 

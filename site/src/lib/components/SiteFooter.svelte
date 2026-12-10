@@ -8,8 +8,7 @@ search page exists, a link to their index (#3082).
 It lives in the root layout rather than in ReadingPage because the home
 page is not a ReadingPage, and each indexed page has to reach both
 documents from where the reader is (CalOPPA asks for a conspicuous
-posting). /pilot-terms carries it too; a link out of an unlisted page does
-not list that page.
+posting).
 
 The links wrap onto a second line in a `cluster-l` when the column is too
 narrow for both, so nothing here needs a media query (ADR-0024).

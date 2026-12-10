@@ -3,7 +3,7 @@
 One page of prose on the site: a titled column capped at a reading
 measure, and a closing line that says when the page last changed.
 
-Every page on the site is this today -- /pilot-terms and each Practice
+Every page on the site is this today -- /support and each Practice
 page at /p/<slug> -- which is what the Hugo site's two layouts each
 wrote out in full.
 

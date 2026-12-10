@@ -49,7 +49,7 @@ describe('renderSitemap', () => {
 		expect(renderSitemap([])).toContain('<url><loc>https://doula.cloud/support</loc></url>');
 	});
 
-	it('never lists the unlisted pilot terms, or a /p/ index (#444)', () => {
+	it('never lists the removed pilot terms, or a /p/ index (#444, #3136)', () => {
 		const xml = renderSitemap([page]);
 		expect(xml).not.toContain('pilot-terms');
 		expect(xml).not.toContain('https://doula.cloud/p/</loc>');

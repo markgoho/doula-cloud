@@ -4,7 +4,7 @@ The copy below is **final and verbatim**. It was settled on [#390](https://githu
 
 Do not reword it without reading #390 first. Every sentence in the refund section is load-bearing against a specific New York statute or a Stripe contract term, and several of them read like ordinary marketing prose while doing legal work.
 
-**The refund section is duplicated on [`pilot-terms-page.md`](pilot-terms-page.md)**, which a pilot Practice reads at the moment she agrees to take part, **and on [`terms-of-service-page.md`](terms-of-service-page.md)**, which is the binding home of the rule ([ADR-0054](../adr/0054-the-terms-hold-the-refund-rule-a-dispute-goes-to-court-and-only-an-owner-agrees.md)). The three must say the same thing: change all three, or none.
+**The refund section is repeated on [`terms-of-service-page.md`](terms-of-service-page.md)**, which is the binding home of the rule ([ADR-0054](../adr/0054-the-terms-hold-the-refund-rule-a-dispute-goes-to-court-and-only-an-owner-agrees.md)). The two must say the same thing: change both, or neither.
 
 ## Where it lives, and how it is served
 
@@ -18,7 +18,7 @@ Do not reword it without reading #390 first. Every sentence in the refund sectio
 
 **Stripe re-checks the declared URL for as long as the account is live** — it is not a gate passed once at activation. So `doula.cloud/support` is committed to carrying a service description, a customer support contact and a refund position indefinitely.
 
-It was `/about` until it was pointed out that January's marketing site will want that URL for a company-story page. `/support` was chosen over `/terms-of-service` deliberately: the real terms of service, privacy policy and pilot agreements are **out of scope** on [#375](https://github.com/markgoho/doula-cloud/issues/375) and belong to their own effort, so a page claiming that URL would promise something it does not deliver and would have to move again the moment the real one is drafted. A support page means the same thing in January as it means now, so it squats on nothing. Two ways to keep it true, and one of them has to be chosen deliberately rather than discovered:
+It was `/about` until it was pointed out that January's marketing site will want that URL for a company-story page. `/support` was chosen over `/terms-of-service` deliberately: the real terms of service, privacy policy and any agreement with a Practice are **out of scope** on [#375](https://github.com/markgoho/doula-cloud/issues/375) and belong to their own effort, so a page claiming that URL would promise something it does not deliver and would have to move again the moment the real one is drafted. A support page means the same thing in January as it means now, so it squats on nothing. Two ways to keep it true, and one of them has to be chosen deliberately rather than discovered:
 
 - keep the required content on `/support`, however the page is redesigned around it; or
 - move the content to its new home **and change `business_profile.url` in the same change**.
@@ -42,7 +42,7 @@ DoulaCloud is practice-management software for doulas and doula agencies. A prac
 
 DoulaCloud is not a payment service. When a practice invoices a client, the practice is the merchant: it holds its own agreement with Stripe, the money is paid into its own account, and it is responsible for the care it provides and for what it charges. DoulaCloud never receives or holds a practice's money.
 
-DoulaCloud is in a private pilot with a small number of practices, ahead of a public launch in January 2027.
+DoulaCloud opens in January 2027, as a Beta.
 
 ## Using DoulaCloud on your phone
 
@@ -84,7 +84,7 @@ Email **hello@doula.cloud**. That address reaches a person, and it is also where
 | --- | --- |
 | *"DoulaCloud is practice-management software for doulas and doula agencies…"* | Stripe's minimum: the business name and a description of the goods or services. Without it the account cannot be activated at all. |
 | *"DoulaCloud is not a payment service… never receives or holds a practice's money."* | Connect Terms §3.4(b). Also puts [#383](https://github.com/markgoho/doula-cloud/issues/383)'s money-transmission ruling somewhere a regulator or a Practice's lawyer can read it without asking. |
-| *"…in a private pilot… ahead of a public launch in January 2027."* | Pre-empts the reviewer's real question — why does a product that is not available need live payments? |
+| *"DoulaCloud opens in January 2027, as a Beta."* | Pre-empts the reviewer's real question — why does a product that is not available need live payments? |
 | *"One Credit covers one client engagement…"* | A refund policy must name what is being refunded. Publicly answers [#286](https://github.com/markgoho/doula-cloud/issues/286). |
 | *"…at the price paid for them…"* | Credits rise in price over time. Refunding at today's price would let a Practice profit on an unused balance. |
 | *"…to the original payment method."* | A refund check that sits uncashed becomes escheatable property in its own right under [APL §1315(1-a)](https://www.nysenate.gov/legislation/laws/ABP/1315). |
