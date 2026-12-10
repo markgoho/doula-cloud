@@ -1,0 +1,74 @@
+import { page as testPage } from 'vitest/browser';
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
+import { searchPages } from '#lib/searchPages.js';
+import PageInLayout from '../PageInLayout.svelte';
+import { expectTheSiteFooter } from '../siteFooter.expect.js';
+import Page from './+page.svelte';
+import definition from './search.js';
+
+const version = versionInForce(TERMS, new Date());
+const price = creditPriceForCopy(version);
+
+describe('/pay-per-client (#3088)', () => {
+	it('is registered as a search page, so the sitemap and the index list it', () => {
+		expect(searchPages).toContainEqual(definition);
+		expect(definition.path).toBe('/pay-per-client');
+	});
+
+	it('is indexable, with its own canonical and a description that prints the price', async () => {
+		await render(Page);
+		expect(document.title).toBe(`${definition.title} | DoulaCloud`);
+		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+			'https://doula.cloud/pay-per-client'
+		);
+		expect(definition.description).toContain(`A Credit is ${price} and covers`);
+	});
+
+	// The price is the one the Terms in force state, so a rise changes this
+	// page with no edit to it (#1841).
+	it('prints the price of a Credit from the Terms in force, and two Credits as twice it', async () => {
+		await render(Page);
+		await expect.element(testPage.getByText(`A Credit is ${price}. One Credit covers your work`)).toBeVisible();
+		await expect.element(testPage.getByText(`You pay ${price} for each client you take on`)).toBeVisible();
+		await expect.element(testPage.getByText(`costs ${creditPriceForCopy(version, 2)}.`)).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: `What ${price} buys` })).toBeVisible();
+	});
+
+	it('says what a Credit covers, in the agreement sentence', async () => {
+		await render(Page);
+		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.title })).toBeVisible();
+		await expect.element(testPage.getByText('One Credit covers your work with one client for one baby.')).toBeVisible();
+		await expect.element(testPage.getByText('It opens in January 2027.')).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: "There's no subscription" })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Your first three clients are free' })).toBeVisible();
+	});
+
+	it('states the refund and links the support page for the whole rule', async () => {
+		await render(Page);
+		await expect.element(testPage.getByText("I'll refund any Credit you've bought and not used")).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'the support page' })).toHaveAttribute('href', '/support');
+	});
+
+	it('asks for one thing, a name on the waitlist, and takes no analytics tag', async () => {
+		await render(Page);
+		await expect.element(testPage.getByText("Put your name down and I'll write to you when it opens.")).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Join the waitlist' })).toBeVisible();
+		expect(document.head.querySelector('script[src*="pirsch"]')).toBeNull();
+	});
+
+	it('says nothing about other tools, free Credits for each further doula, or a limit', async () => {
+		await render(Page);
+		const text = document.body.textContent ?? '';
+		expect(text).not.toMatch(/\b(the only|unlike|all in one|one place)\b/i);
+		expect(text).not.toMatch(/each further doula|each additional doula/i);
+	});
+
+	it('carries the site footer and no second contentinfo', async () => {
+		await render(PageInLayout, { page: Page });
+		await expectTheSiteFooter();
+		await expect.element(testPage.getByRole('contentinfo').getByRole('link', { name: 'Resources' })).toBeVisible();
+	});
+});

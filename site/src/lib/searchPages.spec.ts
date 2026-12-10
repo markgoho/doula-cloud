@@ -72,8 +72,8 @@ describe('collectSearchPages', () => {
 });
 
 describe('searchPages', () => {
-	it('is empty until a page has a search.ts beside it', () => {
-		expect(searchPages).toEqual([]);
+	it('lists each page that has a search.ts beside it', () => {
+		expect(searchPages.map((page) => page.path)).toContain('/pay-per-client');
 	});
 });
 

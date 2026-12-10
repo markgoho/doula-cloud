@@ -41,9 +41,9 @@ describe('renderSitemap', () => {
 		expect(xml).toContain('<url><loc>https://doula.cloud/resources</loc><lastmod>2026-12-09</lastmod></url>');
 	});
 
-	it('leaves the search page index out while there is no search page (#3082)', () => {
+	it('leaves the search page index out with no search page, and lists the search pages it has (#3082)', () => {
 		expect(renderSitemap([], [])).not.toContain('/resources');
-		expect(renderSitemap([])).not.toContain('/resources');
+		expect(renderSitemap([])).toContain('/pay-per-client');
 	});
 
 	it('lists /support, which Stripe reads (#358)', () => {
