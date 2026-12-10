@@ -24,7 +24,7 @@
 	import type { ColumnOrder } from '#lib/headingOrder.js';
 	import { typedIn } from '#lib/typedIn.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
-	import { canNarrowToMine, isOwnerOrAdmin } from '#lib/roles.js';
+	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 	import { readerTimeZone, zoneNote as zoneNoteOf } from '#lib/zonedTime.js';
 	import {
 		DEFAULT_SCHEDULE_DAYS,
@@ -125,6 +125,7 @@
 			isDoulaPickerOffered ? undefined : { staffId: session.staffId }
 		)
 	);
+	const isDoulaFilterDrawn = $derived(isDoulaPickerOffered && (hasDoulaChoice(session) || view.doula !== ''));
 	/*
 	 * #2870: the typed Client name is in no URL (#1829). It rides in the
 	 * history entry's state (`goto(url, { state })`), as the Invoices list's
@@ -531,7 +532,12 @@
 	 * which is what #263 asks for; that is the endpoint's `ORDER BY`, not a
 	 * column position.
 	 */
-	const columns = [
+	const onlyDoulaId = $derived(isDoula(session) ? session.staffId : (doulas.length === 1 ? doulas[0].value : undefined));
+	const isDoulaColumnDrawn = $derived(
+		hasDoulaChoice(session) ||
+			schedule.items.some((visit) => visit.isOffEngagement || visit.staffId !== onlyDoulaId)
+	);
+	const columns = $derived([
 		{ label: 'Client', accessor: (visit: ScheduledVisit) => visit.clientName, grows: true, track: '15.2ch' },
 		{
 			label: 'When',
@@ -539,13 +545,17 @@
 			content: whenCell
 		},
 		{ label: 'Type', track: 'calc(10ch + 2 * var(--data-table-cell-inset))', accessor: (visit: ScheduledVisit) => visitTypeLabel(visit.type) },
-		{
-			label: 'Doula',
-			track: '42ch',
-			accessor: (visit: ScheduledVisit) => visitDoulaText(visit.staffName, visit.isOffEngagement),
-			content: doulaCell
-		}
-	];
+		...(isDoulaColumnDrawn
+			? [
+					{
+						label: 'Doula',
+						track: '42ch',
+						accessor: (visit: ScheduledVisit) => visitDoulaText(visit.staffName, visit.isOffEngagement),
+						content: doulaCell
+					}
+				]
+			: [])
+	]);
 
 	function engagementHref(visit: ScheduledVisit): string {
 		const engagement = resolve('/practices/[practiceId]/engagements/[engagementId]', {
@@ -663,7 +673,7 @@
 						{/if}
 					</ShowOnly>
 				{/if}
-				{#if isDoulaPickerOffered}
+				{#if isDoulaFilterDrawn}
 					<div class="field doula">
 						<LabeledField label="Doula" width={30}>
 							{#snippet children({ id, describedBy, invalid, width })}
