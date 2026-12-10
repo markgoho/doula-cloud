@@ -289,6 +289,36 @@ describe('RadioGroup.svelte', () => {
 	});
 });
 
+function measure(legend: string) {
+	const radio = page.getByRole('group', { name: legend }).getByRole('radio').first().element();
+	return { circle: radio.getBoundingClientRect().height, label: radio.closest('label')!.getBoundingClientRect().height };
+}
+
+describe('RadioGroup.svelte, size (#3101)', () => {
+	it('draws the small circle only when asked, and each label stays the full target tall at either size', async () => {
+		await render(RadioGroup<Mode>, { legend: 'Regular', name: 'regular', options, value: 'signup', onChange: vi.fn(), isInline: true });
+		await render(RadioGroup<Mode>, { legend: 'Small', name: 'small', options, value: 'signup', onChange: vi.fn(), isInline: true, size: 'small' });
+		const regular = measure('Regular');
+		const small = measure('Small');
+		const hitTargetMin = 44;
+
+		expect(small.circle).toBeLessThan(regular.circle);
+		expect(small.label).toBeGreaterThanOrEqual(hitTargetMin - 1);
+		expect(regular.label).toBeGreaterThanOrEqual(hitTargetMin - 1);
+	});
+
+	it('keeps the regular circle inside a bar that sets the small choice tokens', async () => {
+		await render(RadioGroup<Mode>, { legend: 'Regular', name: 'regular', options, value: 'signup', onChange: vi.fn() });
+		const alone = measure('Regular').circle;
+		document.documentElement.style.setProperty('--choice-size', 'var(--choice-size-small)');
+		try {
+			expect(measure('Regular').circle).toBe(alone);
+		} finally {
+			document.documentElement.style.removeProperty('--choice-size');
+		}
+	});
+});
+
 describe('RadioGroup.svelte, inline (#2746)', () => {
 	it('puts short answers on one line where the row has room, and wraps them where it does not', async () => {
 		await page.viewport(1280, 800);

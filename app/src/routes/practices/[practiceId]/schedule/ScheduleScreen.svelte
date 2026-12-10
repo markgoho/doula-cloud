@@ -613,7 +613,7 @@
 		>
 			<!-- The Clients list's two rows: the days with their own visible question, then the fields and Apply. -->
 			{#snippet switches()}
-				<RadioGroup legend="Days" name="days" options={DAYS_OPTIONS} value={isStepped ? undefined : draftChoice} onChange={chooseDays} isInline>
+				<RadioGroup legend="Days" size="small" name="days" options={DAYS_OPTIONS} value={isStepped ? undefined : draftChoice} onChange={chooseDays} isInline>
 					{#snippet trailing()}
 						<!-- Each steps the days the reader sees by their own length; the days it lands on are in its name. Together, so they wrap as one. -->
 						<span class="steps">

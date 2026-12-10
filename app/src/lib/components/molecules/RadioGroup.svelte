@@ -97,21 +97,28 @@
 		 * are not answers: the group's value is the radios'.
 		 */
 		trailing?: Snippet;
+		/*
+		 * GOV.UK's small radios (#3101): a circle 0.6 of a text input's height and
+		 * a tighter gap to the words, for the dense row of controls in a filter
+		 * bar and nowhere else. A form answer, the payment method included, is
+		 * drawn at the regular size. Each label still stands the full target tall.
+		 */
+		size?: 'regular' | 'small';
 	}
 
 	const generatedName = $props.id();
 
-	let { legend, hint, name = generatedName, options, value, onChange, error, isInline = false, trailing }: Properties<T> = $props();
+	let { legend, hint, name = generatedName, options, value, onChange, error, isInline = false, trailing, size = 'regular' }: Properties<T> = $props();
 </script>
 
 {#snippet radios()}
 	{#if isInline}
-		<cluster-l class="inline" space="var(--space-related)" align="center">
+		<cluster-l class="inline {size}" space="var(--space-related)" align="center">
 			{@render choices()}
 			{@render trailing?.()}
 		</cluster-l>
 	{:else}
-		<stack-l space="var(--space-5)">
+		<stack-l class={size} space="var(--space-5)">
 			{@render choices()}
 		</stack-l>
 	{/if}
@@ -182,15 +189,27 @@
 		 * the target where the text ends.
 		 */
 		/* Inline answers wrap close, each keeping its own target: the label
-		   stands the full target tall whatever size the circle is drawn at (a
-		   filter bar's switches row draws GOV.UK's small one, `FilterBar`). */
+		   stands the full target tall whatever size the circle is drawn at (`size`). */
 		.inline {
 			row-gap: var(--space-1);
 		}
 
-		.inline .option {
+		.inline .option,
+		.small .option {
 			min-block-size: var(--hit-target-min);
 			align-items: center;
+		}
+
+		/* Set here and never by a caller: a bar's cascade of its own small
+		   choices does not reach a group that did not ask for it. */
+		.regular {
+			--choice-size: var(--choice-size-regular);
+			--choice-gap: var(--choice-gap-regular);
+		}
+
+		.small {
+			--choice-size: var(--choice-size-small);
+			--choice-gap: var(--choice-gap-small);
 		}
 
 		.choice {

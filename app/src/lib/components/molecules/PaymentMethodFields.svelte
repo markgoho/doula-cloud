@@ -48,17 +48,7 @@
 </script>
 
 {#snippet methodQuestion()}
-	<div class="method">
-		<RadioGroup
-			{legend}
-			name={methodName}
-			options={paymentMethodOptions}
-			value={method}
-			isInline
-			onChange={onMethodChange}
-			error={methodError}
-		/>
-	</div>
+	<RadioGroup {legend} name={methodName} options={paymentMethodOptions} value={method} isInline onChange={onMethodChange} error={methodError} />
 {/snippet}
 
 {#if lead}
@@ -74,14 +64,3 @@
 		<Textarea {id} {describedBy} {invalid} value={note} onInput={onNoteInput} rows={2} />
 	{/snippet}
 </LabeledField>
-
-<style>
-	@layer components {
-		/* Four short answers on a line take GOV.UK's small circle, each
-		   keeping the full target in its label (RadioGroup's inline row). */
-		.method {
-			--choice-size: calc(var(--control-height) * 0.6);
-			--choice-gap: var(--space-2);
-		}
-	}
-</style>

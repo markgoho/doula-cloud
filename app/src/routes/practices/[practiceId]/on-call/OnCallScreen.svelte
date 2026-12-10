@@ -747,7 +747,7 @@
 			{isBusy}
 		>
 			{#snippet switches()}
-				<RadioGroup legend="Days" name="days" options={DAYS_OPTIONS} value={isStepped ? undefined : draftChoice} onChange={chooseDays} isInline>
+				<RadioGroup legend="Days" size="small" name="days" options={DAYS_OPTIONS} value={isStepped ? undefined : draftChoice} onChange={chooseDays} isInline>
 					{#snippet trailing()}
 						<!-- Each steps the days the reader sees by their own length; the days it lands on are in its name. Earlier is not drawn at today. -->
 						<span class="steps">
