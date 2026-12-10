@@ -6,11 +6,16 @@ import { expectTheSiteFooter } from '../siteFooter.expect.js';
 import Page from './+page.svelte';
 
 describe('/resources (#3082)', () => {
-	it('is noindexed while no search page exists, and the footer does not link it', async () => {
+	it('is indexed once a search page exists, and the footer links it', async () => {
 		await render(PageInLayout, { page: Page });
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Resources' })).toBeVisible();
-		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
-		expect(testPage.getByRole('contentinfo').getByRole('link', { name: 'Resources' }).elements()).toHaveLength(0);
+		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+		await expect
+			.element(testPage.getByRole('contentinfo').getByRole('link', { name: 'Resources' }))
+			.toHaveAttribute('href', '/resources');
+		await expect
+			.element(testPage.getByRole('link', { name: 'Doula software you pay for by the client' }))
+			.toHaveAttribute('href', '/pay-per-client');
 		await expectTheSiteFooter();
 	});
 });

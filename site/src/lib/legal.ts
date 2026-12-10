@@ -100,11 +100,29 @@ export function versionInForce(legalDocument: LegalDocument, now: Date): LegalVe
 // same whichever machine builds it.
 const CREDIT_PRICE = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
-export function creditPrice(version: LegalVersion): string {
+function priceInCents(version: LegalVersion): number {
 	if (version.creditPriceCents === undefined) {
 		throw new Error(`the version of ${version.effective} states no price of a Credit`);
 	}
-	return CREDIT_PRICE.format(version.creditPriceCents / 100);
+	return version.creditPriceCents;
+}
+
+export function creditPrice(version: LegalVersion): string {
+	return CREDIT_PRICE.format(priceInCents(version) / 100);
+}
+
+const WHOLE_DOLLARS = new Intl.NumberFormat('en-US', {
+	style: 'currency',
+	currency: 'USD',
+	maximumFractionDigits: 0
+});
+
+// The price of `credits` Credits the way the marketing copy writes it:
+// "$20", with no cents when the amount is whole dollars, and "$20.50"
+// when it is not.
+export function creditPriceForCopy(version: LegalVersion, credits = 1): string {
+	const cents = priceInCents(version) * credits;
+	return cents % 100 === 0 ? WHOLE_DOLLARS.format(cents / 100) : CREDIT_PRICE.format(cents / 100);
 }
 
 // Every version after `version`, oldest first, by date rather than by

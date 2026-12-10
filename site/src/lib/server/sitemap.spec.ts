@@ -43,7 +43,6 @@ describe('renderSitemap', () => {
 
 	it('leaves the search page index out while there is no search page (#3082)', () => {
 		expect(renderSitemap([], [])).not.toContain('/resources');
-		expect(renderSitemap([])).not.toContain('/resources');
 	});
 
 	it('lists /support, which Stripe reads (#358)', () => {

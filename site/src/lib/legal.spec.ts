@@ -5,6 +5,7 @@ import {
 	PRIVACY,
 	TERMS,
 	creditPrice,
+	creditPriceForCopy,
 	laterVersions,
 	type LegalDocument,
 	type LegalVersion,
@@ -147,5 +148,22 @@ describe('creditPrice', () => {
 
 	it('refuses a version that states no price, such as one of the Privacy Policy', () => {
 		expect(() => creditPrice(PRIVACY.versions[0])).toThrow('the version of 2026-09-29 states no price of a Credit');
+	});
+});
+
+describe('creditPriceForCopy', () => {
+	const version = { effective: '2026-09-29', material: false, change: 'First version.', creditPriceCents: 2000 };
+
+	it('writes a whole-dollar price with no cents, and a count of Credits as a multiple of it', () => {
+		expect(creditPriceForCopy(version)).toBe('$20');
+		expect(creditPriceForCopy(version, 2)).toBe('$40');
+	});
+
+	it('keeps the cents of a price that is not whole dollars', () => {
+		expect(creditPriceForCopy({ ...version, creditPriceCents: 2050 })).toBe('$20.50');
+	});
+
+	it('refuses a version that states no price', () => {
+		expect(() => creditPriceForCopy(PRIVACY.versions[0])).toThrow('states no price of a Credit');
 	});
 });
