@@ -122,6 +122,14 @@ func TestCreateHandler_ToStaffTarget(t *testing.T) {
 	}
 
 	// #3105: the ledger entry names the Doula, so six Offers can be told apart.
+	if attached := f.offerSentAttached(t); attached == nil || *attached != f.doulaID {
+		t.Fatalf("offer_sent attachedStaffId = %v, want %s", attached, f.doulaID)
+	}
+}
+
+// offerSentAttached is the Doula id the Engagement's offer_sent entry names, nil when it names none.
+func (f fixture) offerSentAttached(t *testing.T) *string {
+	t.Helper()
 	var attached *string
 	if err := f.db.Admin.QueryRowContext(t.Context(),
 		`SELECT diff ->> 'attachedStaffId' FROM activity WHERE subject_id = $1 AND action = 'offer_sent'`,
@@ -129,9 +137,7 @@ func TestCreateHandler_ToStaffTarget(t *testing.T) {
 	).Scan(&attached); err != nil {
 		t.Fatalf("read the offer_sent entry: %v", err)
 	}
-	if attached == nil || *attached != f.doulaID {
-		t.Fatalf("offer_sent attachedStaffId = %v, want %s", attached, f.doulaID)
-	}
+	return attached
 }
 
 func TestCreateHandler_EmailTargetOfferSentNamesNoOne(t *testing.T) {
@@ -140,14 +146,7 @@ func TestCreateHandler_EmailTargetOfferSentNamesNoOne(t *testing.T) {
 
 	f.makeOffer(t, emailOfferBody("renata@example.com", &fee))
 
-	var attached *string
-	if err := f.db.Admin.QueryRowContext(t.Context(),
-		`SELECT diff ->> 'attachedStaffId' FROM activity WHERE subject_id = $1 AND action = 'offer_sent'`,
-		f.engagementID,
-	).Scan(&attached); err != nil {
-		t.Fatalf("read the offer_sent entry: %v", err)
-	}
-	if attached != nil {
+	if attached := f.offerSentAttached(t); attached != nil {
 		t.Fatalf("offer_sent attachedStaffId = %q, want none for someone not yet Staff", *attached)
 	}
 }
