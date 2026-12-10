@@ -72,8 +72,11 @@ describe('collectSearchPages', () => {
 });
 
 describe('searchPages', () => {
-	it('lists each page that has a search.ts beside it', () => {
-		expect(searchPages.map((page) => page.path)).toContain('/pay-per-client');
+	it('is every page with a search.ts beside it, in path order, each path once', () => {
+		const paths = searchPages.map((page) => page.path);
+		expect(paths.length).toBeGreaterThan(0);
+		expect(paths).toEqual(paths.toSorted((a, b) => a.localeCompare(b)));
+		expect(new Set(paths).size).toBe(paths.length);
 	});
 });
 

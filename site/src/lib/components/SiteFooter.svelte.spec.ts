@@ -15,7 +15,7 @@ describe('SiteFooter and the search page index (#3082)', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Support' })).toBeVisible();
 	});
 
-	it('defaults to the site as built, which has a search page, so it links the index', async () => {
+	it('defaults to the site as built, which has a search page', async () => {
 		await render(SiteFooter);
 		await expect.element(testPage.getByRole('link', { name: 'Resources' })).toHaveAttribute('href', '/resources');
 	});
