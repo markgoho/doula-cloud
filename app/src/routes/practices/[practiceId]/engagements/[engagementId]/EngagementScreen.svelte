@@ -73,7 +73,7 @@
 	import { firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
 	import { formatGapTimes } from '#lib/coverageGap.js';
 	import CoverageGapWhen from '#lib/components/molecules/CoverageGapWhen.svelte';
-	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatInstantWithClock, formatScheduledVisit, scheduledVisitParts, toDatetimeLocalValue } from '#lib/dates.js';
+	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatScheduledVisit, scheduledVisitParts, toDatetimeLocalValue } from '#lib/dates.js';
 	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
@@ -183,6 +183,8 @@
 	import VisitWhen from '#lib/components/molecules/VisitWhen.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
+	import Dialog from '#lib/components/molecules/Dialog.svelte';
+	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import {
 		EMPTY_DATE_PARTS,
@@ -291,51 +293,30 @@
 	// (reassign, schedule, notes).
 	const directMove = new SectionState<void>(undefined);
 
-	// #1998: the summary card's Change (GOV.UK's Summary list row action).
-	// Each opens an in-place form under its own row, holding the controls
-	// that used to sit in a loose stack under the facts: the care-phase
-	// moves, the kind change, and "Put me on this work". One row is
-	// open at a time. A save closes it and says what changed in a status
-	// that takes focus, because the control she pressed goes with the
-	// form; a refusal leaves it open, beside the refusal.
-	type SummaryChange = 'care' | 'due' | 'carePhase' | 'doula';
-	// `isInvite` is the Portal invite row, whose action sends the invite; `contact`
-	// makes the Client's phone or email the link that calls or writes her.
-	type EngagementSummaryRow = SummaryListRow & {
-		change?: SummaryChange;
-		isInvite?: boolean;
-		contact?: 'tel' | 'mailto';
-		/**
-		What follows `tel:` or `mailto:`, where it is not the words shown.
-		*/
-		href?: string;
-	};
-	const changeWords: Record<SummaryChange, string> = {
-		care: 'care',
-		due: 'due date',
-		carePhase: 'care phase',
-		doula: 'Doula'
-	};
+	// #3039: the three acts sit on the header strip, each beside the fact it
+	// changes, and each opens one dialog (`openChange` names it). A save closes
+	// it and says what changed in a status that takes focus; a refusal leaves
+	// it open, beside the refusal.
+	type SummaryChange = 'due' | 'carePhase' | 'doula';
 	let openChange = $state<SummaryChange | undefined>();
 	let statusChangedMessage = $state('');
 
-	// Cancel hands focus back to the link that opened the form (#2103).
-	let refocusedChange = $state<SummaryChange | undefined>();
+	const closeChangeDialog = (change: SummaryChange) => (isOpen: boolean) => {
+		if (!isOpen && openChange === change) cancelChange(change);
+	};
 
 	function cancelChange(change: SummaryChange) {
 		openChange = undefined;
-		refocusedChange = change;
+		if (change === 'doula') closeTakeOff();
 	}
 
-	function toggleChange(change: SummaryChange) {
-		refocusedChange = undefined;
-		openChange = openChange === change ? undefined : change;
+	function openAct(change: SummaryChange) {
+		openChange = change;
 		statusChangedMessage = '';
-		kindChangedMessage = '';
 		selfAttachedMessage = '';
 		dueChangedMessage = '';
 		attachSubmission.errors = [];
-		if (openChange === 'due') openDueForm();
+		if (change === 'due') openDueForm();
 	}
 
 	function closeChange(message: string) {
@@ -345,10 +326,12 @@
 
 	async function handleStatusMoveClick(move: string) {
 		if (move === 'completed') {
-			isCompleteFormShown = true;
+			openAct('carePhase');
 			return;
 		}
-		isCompleteFormShown = false;
+		statusChangedMessage = '';
+		selfAttachedMessage = '';
+		dueChangedMessage = '';
 		const hasMoved = await directMove.mutate(async () => {
 			statusOverride = await changeEngagementStatus(apiFetchWithSession, reference, move);
 		}, 'We could not change the status.');
@@ -366,7 +349,6 @@
 	// hand-rolled error string: `errorFor` is what lets RadioGroup show
 	// the same wording ErrorSummary lists at the top.
 	const completeSubmission = new FormSubmission();
-	let isCompleteFormShown = $state(false);
 	let completeReasonValue = $state('');
 	let completeNoteValue = $state('');
 	const endingReasonFieldId = `ending-reason-${endingReasons[0]!.value}`;
@@ -389,7 +371,6 @@
 				completeReasonValue,
 				completeNoteValue || undefined
 			);
-			isCompleteFormShown = false;
 			completeReasonValue = '';
 			completeNoteValue = '';
 			closeChange(`The care phase is now ${engagementStatusText(displayStatus)}.`);
@@ -485,7 +466,6 @@
 	let kindOverride = $state<string | undefined>();
 	let kindChangedMessage = $state('');
 	const displayKind = $derived(kindOverride ?? detail?.kind ?? '');
-	const otherKind = $derived(displayKind === 'birth' ? 'postpartum' : 'birth');
 	// ADR-0015's other kind rule, beside the role gate every mutable fact
 	// shares: "the product stops offering a postpartum -> birth change
 	// once the birth outcome is recorded, because attending a birth that
@@ -495,18 +475,16 @@
 	// the endpoint refuses the write either way (refuseUpgradeAfterBirth);
 	// this only decides whether the control is drawn. The downgrade,
 	// 'birth' -> 'postpartum', carries no such caveat.
-	const canChangeKind = $derived(
-		canWriteFact && (displayKind === 'birth' || birthOutcome.birthOutcome === undefined)
-	);
+	const CARE_KINDS = ['birth', 'postpartum'];
+	const isBirthRefused = $derived(displayKind !== 'birth' && birthOutcome.birthOutcome !== undefined);
 
-	async function handleChangeKind() {
+	async function handleChangeKind(target: string) {
+		if (target === displayKind) return;
 		kindChangedMessage = '';
-		const target = otherKind;
 		const isChanged = await kindChange.mutate(async () => {
 			const result = await changeEngagementKind(apiFetchWithSession, reference, target);
 			kindOverride = result.kind;
 			void refreshBirthPlanOffer();
-			openChange = undefined;
 			kindChangedMessage = `Now set to ${kindLabel(result.kind)}.`;
 		}, 'We could not change what the Practice sold.');
 		if (isChanged) await loadActivity();
@@ -578,8 +556,20 @@
 	const selfAttach = new SectionState<void>(undefined);
 	let selfAttachedMessage = $state('');
 
+	let savedRegion = $state<HTMLElement>();
+	const savedMessage = $derived(selfAttachedMessage || dueChangedMessage || statusChangedMessage);
+	// A closing dialog gives focus back to its opener; the saved Notice takes it a tick later.
+	$effect(() => {
+		if (!savedMessage || !savedRegion) return;
+		const region = savedRegion;
+		const timer = setTimeout(() => region.querySelector('p')?.focus(), 0);
+		return () => clearTimeout(timer);
+	});
+
 	async function handleAttachSelf() {
 		selfAttachedMessage = '';
+		dueChangedMessage = '';
+		statusChangedMessage = '';
 		const isAttached = await selfAttach.mutate(async () => {
 			whoIsOnOverride = await attachSelf(apiFetchWithSession, reference);
 			openChange = undefined;
@@ -1267,41 +1257,29 @@
 		await loadActivity();
 	}
 
-	// #2596: taking a Doula off is its own control under the summary, apart
-	// from the Doula row's add, and ends in a confirm dialog that names the
-	// act. Offered only to an Owner or an Admin where somebody is on it; the
-	// endpoint refuses anyone else whatever is drawn.
+	// #2596, #3039: taking a Doula off is "Take off" beside that Doula's name
+	// in the Doulas dialog, apart from the add, and goes straight to a confirm
+	// that names the act. Offered only to an Owner or an Admin where somebody
+	// is on it; the endpoint refuses anyone else whatever is drawn.
 	const canTakeOff = $derived(isPracticeOwnerOrAdmin && attachedDoulas.length > 0 && displayStatus !== 'completed');
-	const TAKE_OFF_GROUP = 'take-off-doula';
-	let isTakeOffShown = $state(false);
 	let isTakeOffConfirmShown = $state(false);
 	let takeOffChoice = $state<string | undefined>();
 	let takeOffError = $state('');
-	const takeOffSubmission = new FormSubmission();
-	const takeOffOptions = $derived(attachedDoulas.map((doula) => ({ value: doula.staffId, label: doula.name })));
-	const takeOffDoulaChosen = $derived(
-		attachedDoulas.find((doula) => doula.staffId === (takeOffChoice ?? (attachedDoulas.length === 1 ? attachedDoulas[0]!.staffId : undefined)))
-	);
+	const takeOffDoulaChosen = $derived(attachedDoulas.find((doula) => doula.staffId === takeOffChoice));
 	const takeOffDialog = $derived(
 		takeOffDoulaChosen ? takeOffWords(takeOffDoulaChosen, takeOffDoulaChosen.staffId === callerStaffId) : undefined
 	);
 
-	function toggleTakeOff() {
-		isTakeOffShown = !isTakeOffShown;
-		takeOffChoice = undefined;
+	function startTakeOff(staffId: string) {
+		takeOffChoice = staffId;
 		takeOffError = '';
-		takeOffSubmission.errors = [];
+		isTakeOffConfirmShown = true;
 	}
 
-	async function handleTakeOffSubmit(event: SubmitEvent) {
-		event.preventDefault();
-		await takeOffSubmission.run(async () => {
-			if (!takeOffDoulaChosen) {
-				return [{ message: 'Select who comes off', targetId: radioFieldId(TAKE_OFF_GROUP, takeOffOptions[0]!.value) }];
-			}
-			takeOffError = '';
-			isTakeOffConfirmShown = true;
-		}, orThrownMessage);
+	function closeTakeOff() {
+		isTakeOffConfirmShown = false;
+		takeOffChoice = undefined;
+		takeOffError = '';
 	}
 
 	async function confirmTakeOff() {
@@ -1312,7 +1290,6 @@
 			takeOffError = error instanceof Error ? error.message : 'Could not take off the Doula';
 			throw error;
 		}
-		isTakeOffShown = false;
 		takeOffChoice = undefined;
 		openChange = undefined;
 		selfAttachedMessage = takenOffMessage(doula, doula.staffId === callerStaffId);
@@ -1344,91 +1321,27 @@
 	}
 
 	/*
-	 * The summary card (#1998), in the drawing's order: Care, Due, Care
-	 * phase, Doula. The Client's name is the page's h1, so it is not a row.
-	 * Two rows the drawing does not have stay after the drawn four, with no
-	 * Change: "Portal invite" (#255), the Client's invite state as standing
-	 * information in the same word the Clients list column carries, since
-	 * the header's Send control is withheld once she has accepted; and
-	 * "Created", the "how did this come to be" every feature answers.
-	 *
-	 * Due shows the date when there is one. Its Change (#2013) opens the
-	 * date form, and the row reads the overlaid date once it is saved.
-	 * With no date, a birth Engagement with no birth outcome yet shows the
-	 * row as "Not given", the Request pages' word for the same gap, so the
-	 * same Change can give it a first date and On-call cover (#2118).
-	 * Every other Engagement with no date leaves the row out (#538): a
-	 * postpartum one has none (ADR-0017); after a loss or an unknown
-	 * outcome nothing may presume an expected baby (ADR-0015 standing rule
-	 * 1); and after a live birth the pregnancy has ended, the On-call
-	 * window ends on the day it did, and a first date would drive nothing
-	 * (canChangeKind's own reason).
-	 *
-	 * A row carries `changes` -- and so a Change -- only where this reader
-	 * may change it, from the same flags that drew the old buttons:
-	 * canChangeKind, canWriteFact for the due date, the BFF's statusMoves,
-	 * and the BFF's canAttachSelf. A contractor Doula holds none of the
-	 * four, so her summary has no Change at all, and the endpoints refuse
-	 * her whatever is drawn.
+	 * #3039: the header's three acts, each for the reader the BFF lets act
+	 * (the flags that drew the old Change links): the due date from
+	 * canWriteFact, the care phase from the BFF's statusMoves, the Doulas from
+	 * canAttachSelf, the roster and the take-off rule. A contractor Doula holds
+	 * none, and the endpoints refuse her whatever is drawn. A birth with no
+	 * date yet can be given one, which drives On-call cover (#2118); a held
+	 * date is not offered once an outcome is recorded: the header then says
+	 * the birth, not a due day (ADR-0015 standing rule 1).
 	 */
-	const summaryRows = $derived.by((): EngagementSummaryRow[] => {
-		const rows: EngagementSummaryRow[] = [
-			// #874: what the Practice sold, in the Staff-only word ADR-0015
-			// gives it.
-			{ label: 'Care', value: kindLabel(displayKind), ...changeable('care', canChangeKind) }
-		];
-		// Her email and phone, from the read of her record this page already
-		// makes; left out where that read was refused or her record is erased.
-		if (clientRecord && !clientRecord.erasedAt && clientRecord.email) {
-			rows.push({ label: 'Email', value: clientRecord.email, contact: 'mailto' });
-		}
-		if (clientRecord && !clientRecord.erasedAt && clientRecord.phone) { // contact:ignore -- tested for presence, drawn by formatPhoneNumber below
-			rows.push({
-				label: 'Phone',
-				value: formatPhoneNumber(clientRecord.phone),
-				contact: 'tel',
-				href: clientRecord.phone.replaceAll(/[^\d+]/g, '')
-			});
-		}
-		const homeAddress = clientRecord && !clientRecord.erasedAt ? formatAddress(clientRecord) : '';
-		if (homeAddress) rows.push({ label: 'Home address', value: homeAddress });
-		rows.push(
-			{
-				label: 'Portal invite',
-				value: portalInviteSummaryText(clientPortalState, hasClientEmailOnFile),
-				...(!hasAcceptedPortalAccess && hasClientEmailOnFile && { isInvite: true, changes: 'portal invite' })
-			},
-			// createdAt is an instant (engagement/detail.go).
-			{ label: 'Created', value: formatInstant(detail.createdAt, timeZone) }
-		);
-		return rows;
+	const canChangeDue = $derived(
+		canWriteFact && birthOutcome.birthOutcome === undefined && (Boolean(displayDueDate) || displayKind === 'birth')
+	);
+	const isPutOnByPress = $derived(canAttachSelf && !isAttachQuestion);
+	const dueDialogTitle = $derived(displayDueDate ? 'Change the due date' : 'Give the due date');
+	const doulaDialogTitle = $derived(attachedDoulas.length > 0 ? 'Doulas on this work' : 'Put a Doula on');
+	const clientInitials = $derived.by(() => {
+		const space = detail.clientDisplayName.indexOf(' ');
+		return space === -1
+			? { first: detail.clientDisplayName, last: '' }
+			: { first: detail.clientDisplayName.slice(0, space), last: detail.clientDisplayName.slice(space + 1) };
 	});
-
-	/*
-	 * #2755: the due date, the care phase and the Doulas are the header's own
-	 * words, so Details holds no row for them, only the act that changes each,
-	 * for the reader the BFF lets act (the same flags that drew the old rows'
-	 * Change). With no date the act gives the first one (#2118); with no Doula
-	 * it puts one on.
-	 */
-	const detailActs = $derived.by((): { change: SummaryChange; label: string }[] => {
-		const acts: { change: SummaryChange; label: string }[] = [];
-		if (canWriteFact && (displayDueDate || (displayKind === 'birth' && birthOutcome.birthOutcome === undefined))) {
-			acts.push({ change: 'due', label: displayDueDate ? 'Change the due date' : 'Give the due date' });
-		}
-		if (displayStatusMoves.length > 0) acts.push({ change: 'carePhase', label: 'Change the care phase' });
-		if (canChangeDoula) {
-			acts.push({
-				change: 'doula',
-				label: attachedDoulas.length > 0 ? 'Put on or take off a Doula' : (isAttachQuestion ? 'Put a Doula on' : 'Put yourself on')
-			});
-		}
-		return acts;
-	});
-
-	// The form that is open, if its act is still the reader's to take: a Doula
-	// who is put on while it is open takes the "Put me on" form's reason with it.
-	const openAct = $derived(detailActs.find((act) => act.change === openChange)?.change);
 
 	/*
 	 * #2755: the facts a reader wants on arriving, each from the read that
@@ -1489,14 +1402,6 @@
 		const next = nextDueOn ? `, next due ${formatCalendarDayThisYear(nextDueOn, timeZone)}` : '';
 		return { text: `${openCount} ${noun} open${late}${next}.`, isOverdue: overdueCount > 0 };
 	});
-
-	/** The fields that give a row its Change, and open its in-place form
-	 * while it is the open one. The visually-hidden words are the row's own
-	 * label, so a screen reader hears "Change, care phase". */
-	function changeable(change: SummaryChange, canChange: boolean): Partial<EngagementSummaryRow> {
-		if (!canChange) return {};
-		return { change, changes: changeWords[change], isDetailShown: openChange === change };
-	}
 
 	/** portalInviteStatusText's own word, plus the one qualifier that word
 	 * alone can't carry: a Client with no email address on file cannot be
@@ -2463,18 +2368,16 @@ if (contractBilling) {
 	   window that never was. */
 	const sayDay = (day: string) => formatCalendarWeekdayDay(day, timeZone, gapNow);
 
-	let isDoulaChangeFocused = $state(false);
 	const putDoulaOnWords = $derived.by(() => {
 		if (!canChangeDoula || attachedDoulas.length > 0) return '';
 		return isAttachQuestion ? 'Put a Doula on this birth' : 'Put yourself on this birth';
 	});
 
-	async function focusDoulaChange(event: MouseEvent) {
+	// #3039: the same act as the header's, from where the gap is read.
+	function focusDoulaChange(event: MouseEvent) {
 		event.preventDefault();
-		isDoulaChangeFocused = false;
-		await openSection('details');
-		await tick();
-		isDoulaChangeFocused = true;
+		if (canTakeOff || isAttachQuestion) openAct('doula');
+		else void handleAttachSelf();
 	}
 
 	const onCallDoulaRows = $derived(
@@ -2644,6 +2547,8 @@ if (contractBilling) {
 	 * through "View Client".
 	 */
 	let clientRecord = $state<ClientDetail | undefined>();
+	const homeAddress = $derived(clientRecord && !clientRecord.erasedAt ? formatAddress(clientRecord) : '');
+	const hasReachableRecord = $derived(Boolean(clientRecord && !clientRecord.erasedAt));
 	// Her phone is a fact, so a read that was lost is said there (#2755).
 	let isClientRecordSettled = $state(false);
 
@@ -2878,250 +2783,264 @@ if (contractBilling) {
 	}
 </script>
 
-{#snippet takeOffControl()}
-	<!--
-		#2596: apart from the Doula row's add, so a destructive button never
-		sits beside a benign one. The link opens a small form; its one
-		button opens the confirm dialog, which names the act. It is behind
-		the Doulas row's Change with the add, and under the list for a reader
-		whose row has no Change.
-	-->
-	<stack-l space="var(--space-3)">
-		<Button label="Take a Doula off" variant="link" expanded={isTakeOffShown} onClick={toggleTakeOff} />
-		{#if isTakeOffShown}
-			<StackedForm onSubmit={handleTakeOffSubmit}>
-				{#if takeOffSubmission.errors.length > 0}
-					<ErrorSummary errors={takeOffSubmission.errors} />
-				{/if}
-				<RadioGroup
-					legend="Who comes off?"
-					name={TAKE_OFF_GROUP}
-					options={takeOffOptions}
-					value={takeOffDoulaChosen?.staffId}
-					onChange={(value) => (takeOffChoice = value)}
-					error={takeOffSubmission.errorFor(radioFieldId(TAKE_OFF_GROUP, takeOffOptions[0]!.value))}
-				/>
-				<cluster-l space="var(--space-3)">
-					<Button label="Take off" type="submit" size="sm" variant="destructive" loading={takeOffSubmission.isSubmitting} />
-				</cluster-l>
-			</StackedForm>
-		{/if}
-	</stack-l>
-{/snippet}
-
-{#snippet detailsRowValue(row: EngagementSummaryRow)}
-	{#if row.contact}
-		<Link
-			href="{row.contact}:{row.href ?? row.value}"
-			label={row.value}
-			ariaLabel={row.contact === 'tel' ? `Call ${detail.clientDisplayName}, ${row.value}` : undefined}
-		/>
-	{:else}
-		{row.value}
-	{/if}
-{/snippet}
-
-{#snippet detailsRowAction(row: EngagementSummaryRow, describedBy: string)}
-	{#if row.isInvite}
-		<Button
-			label="Send portal invite"
-			variant="link"
-			{describedBy}
-			onClick={handleSendPortalInvite}
-			loading={isSendingPortalInvite}
-		/>
-	{:else}
-		<Button
-			label="Change"
-			variant="link"
-			expanded={openChange === row.change}
-			{describedBy}
-			onClick={() => toggleChange(row.change!)}
-		/>
-	{/if}
-{/snippet}
-
-{#snippet detailsRowForm(row: EngagementSummaryRow)}
-	{#if row.change === 'care'}
-		<!--
-			#874: there is only ever one other kind to offer, so this
-			is a single named button, not a question. canChangeKind
-			is canWriteFact narrowed by ADR-0015's own upgrade caveat
-			(see its declaration); the endpoint refuses her whether
-			or not the control is drawn.
-		-->
-		<stack-l space="var(--space-3)">
-			<cluster-l space="var(--space-3)">
-				<Button
-					label={`Change to ${kindLabel(otherKind)}`}
-					size="sm"
-					variant="secondary"
-					loading={kindChange.isBusy}
-					onClick={handleChangeKind}
-				/>
-			</cluster-l>
-			{#if kindChange.error}
-				<Notice variant="error" message={kindChange.error} />
-			{/if}
-		</stack-l>
-	{/if}
-{/snippet}
-
 {#snippet detailsSection()}
 	<!-- #2308: the Birth outcome section links here to reopen a completed
 	     Engagement before its outcome can be removed. -->
-	<stack-l class="details-body" space="var(--space-4)">
-		<SummaryList rows={summaryRows}>
-			{#snippet value(row)}{@render detailsRowValue(row)}{/snippet}
-			{#snippet action(row, describedBy)}{@render detailsRowAction(row, describedBy)}{/snippet}
-			{#snippet detail(row)}{@render detailsRowForm(row)}{/snippet}
-		</SummaryList>
+	<stack-l class="details-body" space="var(--space-6)">
+		<div class="details-split">
+			<!--
+				#3039: the Client as a contact card. #500: the link names whose
+				record it opens, joined by aria-describedby to the card's name.
+				Staff-only by construction: the portal's Engagement page is a
+				separate route that never imports this component (ADR-0017).
+			-->
+			<div class="who-card">
+				<p class="who-name">
+					<Avatar firstName={clientInitials.first} lastName={clientInitials.last} />
+					<span id="engagement-client-name">{detail.clientDisplayName}</span>
+				</p>
+				<ul class="reach">
+					{#if hasReachableRecord && clientRecord?.email}
+						<li><Link href="mailto:{clientRecord.email}" label={clientRecord.email} /></li>
+					{/if}
+					{#if hasReachableRecord && clientRecord?.phone}<!-- contact:ignore -- tested for presence, drawn by formatPhoneNumber below -->
+						<li>
+							<Link
+								href="tel:{clientRecord.phone.replaceAll(/[^\d+]/g, '')}"
+								label={formatPhoneNumber(clientRecord.phone)}
+								ariaLabel={`Call ${detail.clientDisplayName}, ${formatPhoneNumber(clientRecord.phone)}`}
+							/>
+						</li>
+					{/if}
+					{#if homeAddress}
+						<li>{homeAddress}</li>
+					{/if}
+					<li class="portal">
+						<Icon name={hasAcceptedPortalAccess ? 'user-check' : 'warning-circle'} size={20} />
+						<span>Portal invite: {portalInviteSummaryText(clientPortalState, hasClientEmailOnFile)}</span>
+						{#if !hasAcceptedPortalAccess && hasClientEmailOnFile}
+							<Button
+								label="Send portal invite"
+								variant="link"
+								onClick={handleSendPortalInvite}
+								loading={isSendingPortalInvite}
+							/>
+						{/if}
+					</li>
+				</ul>
+				<!--
+					Her other details, added from here as well as from her record
+					(#1610). The journey's first Back and its save return to this
+					page. Absent until her record is read, and for an erased record,
+					whose edit `edit.go` refuses.
+				-->
+				<cluster-l space="var(--space-4)" align="center">
+					<Link href={clientDetailHref()} label="View Client" describedBy="engagement-client-name" />
+					{#if clientRecord && canAddDetails(clientRecord)}
+						<span data-add-details>
+							<Link
+								href={detailsHref(page.params.practiceId!, detail!.clientId, page.params.engagementId!)}
+								label={detailsLinkLabel(clientRecord)}
+							/>
+						</span>
+					{/if}
+				</cluster-l>
+				<!--
+					#255: an accepted Client is never offered a second invite. A
+					Client with no email gets a Notice naming the missing thing in
+					place of the action (#270).
+				-->
+				{#if !hasAcceptedPortalAccess && !hasClientEmailOnFile}
+					<Notice variant="info" message={noEmailForInviteMessage} />
+				{/if}
+				{#if portalInviteError}
+					<Notice variant="error" message={portalInviteError} />
+				{/if}
+				{#if portalInviteLink}
+					<Text text={`Invited. ${detail!.clientName} has an email with the link. To share the link yourself, here it is:`} />
+					<div><code>{portalInviteLink}</code></div>
+				{/if}
+			</div>
 
-		{#if detail.startNote}
-			<stack-l space="var(--space-2)">
-				<Heading level={3} text="Note when work started" />
-				<p class="start-note">{detail.startNote.text}</p>
-				<Text
-					text={`Written by ${detail.startNote.writtenBy} on ${formatInstantWithClock(detail.startNote.writtenAt, timeZone)}.`}
-					step="meta"
-					tone="muted"
-				/>
+			<div class="beside">
+				<div class="care-block">
+					<Heading level={3} text="Care" />
+					{#if canWriteFact}
+						<span class="seg" role="group" aria-label="Care">
+							{#each CARE_KINDS as kind (kind)}
+								<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a two-part toggle holds aria-pressed and the half that is refused stays focusable, which the Button atom carries neither of (#3039); this is its one user -->
+								<button
+									type="button"
+									aria-pressed={displayKind === kind}
+									aria-disabled={kindChange.isBusy || (kind === 'birth' && isBirthRefused) ? 'true' : undefined}
+									aria-describedby={kind === 'birth' && isBirthRefused ? 'care-birth-refused' : undefined}
+									onclick={() => {
+										if (kindChange.isBusy || (kind === 'birth' && isBirthRefused)) return;
+										void handleChangeKind(kind);
+									}}
+								>{kindLabel(kind)}</button>
+							{/each}
+						</span>
+						{#if isBirthRefused}
+							<p class="care-note" id="care-birth-refused">Birth is not offered once a birth outcome is recorded.</p>
+						{/if}
+					{:else}
+						<p class="care-kind">{kindLabel(displayKind)}</p>
+					{/if}
+					<p class="care-note" role="status">{kindChangedMessage}</p>
+					{#if kindChange.error}
+						<Notice variant="error" message={kindChange.error} />
+					{/if}
+					<p class="care-note">Started {formatInstantDay(detail.createdAt)}</p>
+				</div>
+
+				{#if detail.startNote}
+					<figure class="quote">
+						<figcaption>Note when work started</figcaption>
+						<blockquote class="start-note">{detail.startNote.text}</blockquote>
+						<p class="care-note">{detail.startNote.writtenBy}, {formatInstantDay(detail.startNote.writtenAt)}</p>
+					</figure>
+				{/if}
+			</div>
+		</div>
+	</stack-l>
+{/snippet}
+
+{#snippet factAct(label: string, onClick: () => void, isBusy = false)}
+	<Button {label} variant="link" loading={isBusy} {onClick} />
+{/snippet}
+
+{#snippet phaseActs()}
+	{#each displayStatusMoves as move (move)}
+		{@render factAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy)}
+	{/each}
+{/snippet}
+
+{#snippet dueActs()}
+	{@render factAct(displayDueDate ? 'Change' : 'Give the due date', () => openAct('due'))}
+{/snippet}
+
+{#snippet doulaActs()}
+	{#if canTakeOff || isAttachQuestion}
+		{@render factAct(attachedDoulas.length > 0 ? 'Change' : 'Put a Doula on', () => openAct('doula'))}
+	{/if}
+	{#if isPutOnByPress}
+		{@render factAct('Put me on this work', () => void handleAttachSelf(), selfAttach.isBusy)}
+	{/if}
+{/snippet}
+
+{#snippet actDialogs()}
+	<Dialog bind:open={() => openChange === 'due', closeChangeDialog('due')} label={dueDialogTitle} isWide>
+		{#if openChange === 'due'}
+			<stack-l space="var(--space-4)">
+				<Heading level={2} text={dueDialogTitle} />
+				<!--
+					#2013: GOV.UK's date input, the boxes starting on the date
+					held now. A refused date is a refused form, so the summary
+					lists it and the box it is about is marked.
+				-->
+				<StackedForm onSubmit={handleDueSubmit}>
+					{#if dueSubmission.errors.length > 0}
+						<ErrorSummary errors={dueSubmission.errors} />
+					{/if}
+					<DateFields
+						legend="New due date"
+						hint="For example, 4 23 2027 for April 23, 2027."
+						name={DUE_DATE_NAME}
+						parts={dueParts}
+						onChange={(next) => (dueParts = next)}
+						error={dueRefusal?.message}
+						invalidField={dueRefusal?.field}
+					/>
+					<cluster-l space="var(--space-3)">
+						<Button label="Save the due date" type="submit" size="sm" loading={dueSubmission.isSubmitting} />
+						<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('due')} />
+					</cluster-l>
+				</StackedForm>
 			</stack-l>
 		{/if}
+	</Dialog>
 
-		{#if detailActs.length > 0}
-			<ul class="acts">
-				{#each detailActs as act (act.change)}
-					<li>
-						<Button
-							label={act.label}
-							variant="link"
-							expanded={openChange === act.change}
-							focusOnAppearing={refocusedChange === act.change || (act.change === 'doula' && isDoulaChangeFocused)}
-							onClick={() => toggleChange(act.change)}
-						/>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		{#if openAct === 'due'}
-			<Heading level={3} text={displayDueDate ? 'Change the due date' : 'Give the due date'} focusOnAppearing />
+	<Dialog bind:open={() => openChange === 'carePhase', closeChangeDialog('carePhase')} label="Mark care complete" isWide>
+		{#if openChange === 'carePhase'}
+			<stack-l space="var(--space-4)">
+				<Heading level={2} text="Mark care complete" />
+				{#if birthOutcome.birthOutcome === undefined}
 					<!--
-						#2013: GOV.UK's date input, the boxes starting on the date
-						held now. A refused date is a refused form, so the summary
-						lists it and the box it is about is marked.
+						#2199: ADR-0015 completes no Engagement whose birth outcome
+						is null (refuseUnexplainedCompletion), so she is told that
+						first, in the order the rule needs, rather than after she
+						has answered why it is ending. Once the outcome is recorded
+						on this page, the overlaid `birthOutcome` brings the
+						question in without a reload.
 					-->
-					<StackedForm onSubmit={handleDueSubmit}>
-						{#if dueSubmission.errors.length > 0}
-							<ErrorSummary errors={dueSubmission.errors} />
+					<Notice variant="info" message={OUTCOME_BEFORE_COMPLETION} />
+					<cluster-l space="var(--space-4)" align="center">
+						<Link href="#birth-outcome" label="Record what happened" onClick={() => cancelChange('carePhase')} />
+						<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('carePhase')} />
+					</cluster-l>
+				{:else}
+					<StackedForm onSubmit={handleCompleteSubmit}>
+						{#if completeSubmission.errors.length > 0}
+							<ErrorSummary errors={completeSubmission.errors} />
 						{/if}
-						<DateFields
-							legend="New due date"
-							hint="For example, 4 23 2027 for April 23, 2027."
-							name={DUE_DATE_NAME}
-							parts={dueParts}
-							onChange={(next) => (dueParts = next)}
-							error={dueRefusal?.message}
-							invalidField={dueRefusal?.field}
+						<RadioGroup
+							legend="Why is care ending?"
+							name="ending-reason"
+							options={endingReasons}
+							value={completeReasonValue}
+							onChange={(value) => (completeReasonValue = value)}
+							error={completeSubmission.errorFor(endingReasonFieldId)}
 						/>
+						<LabeledField id="ending-note" label="Note (optional)">
+							{#snippet children({ id, describedBy })}
+								<Textarea {id} {describedBy} value={completeNoteValue} onInput={(value) => (completeNoteValue = value)} />
+							{/snippet}
+						</LabeledField>
 						<cluster-l space="var(--space-3)">
-							<Button
-								label="Save the due date"
-								type="submit"
-								size="sm"
-								loading={dueSubmission.isSubmitting}
-							/>
-							<Button
-								label="Cancel"
-								type="button"
-								size="sm"
-								variant="secondary"
-								onClick={() => cancelChange('due')}
-							/>
+							<Button label="Confirm completion" type="submit" size="sm" loading={completeSubmission.isSubmitting} />
+							<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('carePhase')} />
 						</cluster-l>
 					</StackedForm>
-		{:else if openAct === 'carePhase'}
-			<Heading level={3} text="Change the care phase" focusOnAppearing />
+				{/if}
+			</stack-l>
+		{/if}
+	</Dialog>
+
+	<Dialog bind:open={() => openChange === 'doula', closeChangeDialog('doula')} label={doulaDialogTitle} isWide>
+		{#if openChange === 'doula'}
+			<stack-l space="var(--space-4)">
+				<Heading level={2} text={doulaDialogTitle} />
+				{#if attachedDoulas.length > 0}
 					<!--
-						#253: exactly the moves ADR-0015's role table admits from
-						the current status for this caller -- the API decides the
-						set (Detail.statusMoves/TransitionResponse.statusMoves),
-						this only renders it. Completing asks why first.
+						#2596, #3039: "Take off" beside the name goes straight to a
+						confirm that names the Doula, apart from the add below, so a
+						destructive button never sits beside a benign one.
 					-->
-					<stack-l space="var(--space-3)">
-						<cluster-l space="var(--space-3)">
-							{#each displayStatusMoves as move (move)}
-								<Button
-									label={statusMoveLabel(move)}
-									size="sm"
-									variant="secondary"
-									loading={directMove.isBusy}
-									onClick={() => handleStatusMoveClick(move)}
-								/>
-							{/each}
-						</cluster-l>
-						{#if directMove.error}
-							<Notice variant="error" message={directMove.error} />
-						{/if}
-						{#if isCompleteFormShown && birthOutcome.birthOutcome === undefined}
-							<!--
-								#2199: ADR-0015 completes no Engagement whose birth outcome
-								is null (refuseUnexplainedCompletion), so she is told that
-								first, in the order the rule needs, rather than after she
-								has answered why it is ending. Once the outcome is recorded
-								on this page, the overlaid `birthOutcome` brings the
-								question in without a reload.
-							-->
-							<Notice variant="info" message={OUTCOME_BEFORE_COMPLETION} isFocusedOnAppear />
-							<Link href="#birth-outcome" label="Record what happened" />
-						{:else if isCompleteFormShown}
-							<StackedForm onSubmit={handleCompleteSubmit}>
-								{#if completeSubmission.errors.length > 0}
-									<ErrorSummary errors={completeSubmission.errors} />
+					<ul class="on-work">
+						{#each attachedDoulas as doula (doula.staffId)}
+							<li>
+								<span id="on-work-{doula.staffId}">{doula.name}</span>
+								{#if canTakeOff}
+									<Button
+										label="Take off"
+										variant="link"
+										describedBy="on-work-{doula.staffId}"
+										onClick={() => startTakeOff(doula.staffId)}
+									/>
 								{/if}
-								<RadioGroup
-									legend="Why is care ending?"
-									name="ending-reason"
-									options={endingReasons}
-									value={completeReasonValue}
-									onChange={(value) => (completeReasonValue = value)}
-									error={completeSubmission.errorFor(endingReasonFieldId)}
-								/>
-								<LabeledField id="ending-note" label="Note (optional)">
-									{#snippet children({ id, describedBy })}
-										<Textarea
-											{id}
-											{describedBy}
-											value={completeNoteValue}
-											onInput={(value) => (completeNoteValue = value)}
-										/>
-									{/snippet}
-								</LabeledField>
-								<Button
-									label="Confirm completion"
-									type="submit"
-									size="sm"
-									loading={completeSubmission.isSubmitting}
-								/>
-								<Button
-									label="Cancel"
-									type="button"
-									size="sm"
-									variant="secondary"
-									onClick={() => (isCompleteFormShown = false)}
-								/>
-							</StackedForm>
-						{/if}
-					</stack-l>
-			<div><Button label="Cancel" variant="secondary" size="sm" onClick={() => cancelChange('carePhase')} /></div>
-		{:else if openAct === 'doula'}
-			<Heading level={3} text={detailActs.find((act) => act.change === 'doula')?.label ?? 'Doulas'} focusOnAppearing />
-			{#if isAttachQuestion}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if isAttachQuestion}
 					<!--
-						#2230: which Doula, and the save. No Cancel: the row's
-						Change closes it, as it closes the care change above.
+						#2230: which Doula, and the save.
 					-->
 					<StackedForm onSubmit={handleAttachSubmit}>
+						{#if attachedDoulas.length > 0}
+							<Heading level={3} text="Put a Doula on" />
+						{/if}
 						{#if attachSubmission.errors.length > 0}
 							<ErrorSummary errors={attachSubmission.errors} />
 						{/if}
@@ -3160,139 +3079,26 @@ if (contractBilling) {
 							/>
 						{/if}
 						<cluster-l space="var(--space-3)">
-							<Button
-								label={attachWords.button}
-								type="submit"
-								size="sm"
-								loading={attachSubmission.isSubmitting}
-							/>
+							<Button label={attachWords.button} type="submit" size="sm" loading={attachSubmission.isSubmitting} />
+							<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('doula')} />
 						</cluster-l>
 					</StackedForm>
-					{#if canTakeOff}
-						{@render takeOffControl()}
-					{/if}
-			{:else}
-					<!--
-						#1598: "Put me on this work", behind the Doula row's
-						Change. The row has a Change only where the BFF says the
-						press would be accepted: not for a contractor Doula, not
-						for an Owner or an Admin who holds no Doula role, not for
-						a person already on it, and not on a completed
-						Engagement. Drawing only -- the endpoint refuses each of
-						them whatever this page drew.
-					-->
-					<stack-l space="var(--space-3)">
-						<cluster-l space="var(--space-3)">
-							<Button
-								label="Put me on this work"
-								size="sm"
-								variant="secondary"
-								loading={selfAttach.isBusy}
-								onClick={handleAttachSelf}
-							/>
-						</cluster-l>
-						{#if selfAttach.error}
-							<Notice variant="error" message={selfAttach.error} />
-						{/if}
-						{#if canTakeOff}
-							{@render takeOffControl()}
-						{/if}
-					</stack-l>
-			{/if}
-			<div><Button label="Cancel" variant="secondary" size="sm" onClick={() => cancelChange('doula')} /></div>
-		{/if}
-
-		{#if canTakeOff && !canChangeDoula}
-			{@render takeOffControl()}
-		{/if}
-		{#if takeOffDialog}
-			<ConfirmDialog
-				bind:open={isTakeOffConfirmShown}
-				title={takeOffDialog.title}
-				consequence={takeOffDialog.consequence}
-				confirmLabel={takeOffDialog.confirm}
-				error={takeOffError}
-				onConfirm={confirmTakeOff}
-			/>
-		{/if}
-
-		<!--
-			What a Change did. Each takes focus: the control she pressed
-			went with the form it was in, and focus would otherwise fall to
-			the document (seen on #1598's 320px walk). The row above already
-			shows the new value.
-		-->
-		{#if selfAttachedMessage}
-			<Notice variant="status" message={selfAttachedMessage} isFocusedOnAppear />
-		{:else if kindChangedMessage}
-			<Notice variant="status" message={kindChangedMessage} isFocusedOnAppear />
-		{:else if dueChangedMessage}
-			<Notice variant="status" message={dueChangedMessage} isFocusedOnAppear />
-		{:else if statusChangedMessage}
-			<Notice variant="status" message={statusChangedMessage} isFocusedOnAppear />
-		{/if}
-
-		<!--
-			#500: the Client block. "View Client" alone doesn't say whose
-			record it opens -- the same #513 defect the Client detail hub's
-			own "Edit" link already solves, the same way: a sibling
-			visually-hidden span joined by aria-describedby, so the announced
-			name becomes "View Client, Pat Jordan" without a second visible
-			word. Staff-only by construction rather than by a guard here: the
-			portal's Engagement page is a wholly separate route
-			(portal/(authenticated)/engagements/[engagementId]/+page.svelte)
-			that never imports this component, matching ADR-0017's read table
-			(a Client record is staff-only, never shown in the portal). The
-			link itself needs no fresh access check either -- it only ever
-			targets the Client this reader is already looking at through this
-			Engagement, and reading this Engagement at all already passed
-			ADR-0008's gate.
-		-->
-		<span class="visually-hidden" id="engagement-client-name">{detail!.clientName}</span>
-		<cluster-l space="var(--space-4)" align="center">
-			<Link href={clientDetailHref()} label="View Client" describedBy="engagement-client-name" />
-			<!--
-				Her other details, added from here as well as from her record
-				(#1610). The journey's first Back and its save return to this
-				page. Absent until her record is read, and for an erased record,
-				whose edit `edit.go` refuses.
-			-->
-			{#if clientRecord && canAddDetails(clientRecord)}
-				<span data-add-details>
-					<Link
-						href={detailsHref(page.params.practiceId!, detail!.clientId, page.params.engagementId!)}
-						label={detailsLinkLabel(clientRecord)}
+				{:else}
+					<div><Button label="Close" type="button" size="sm" variant="secondary" onClick={() => cancelChange('doula')} /></div>
+				{/if}
+				{#if takeOffDialog}
+					<ConfirmDialog
+						bind:open={isTakeOffConfirmShown}
+						title={takeOffDialog.title}
+						consequence={takeOffDialog.consequence}
+						confirmLabel={takeOffDialog.confirm}
+						error={takeOffError}
+						onConfirm={confirmTakeOff}
 					/>
-				</span>
-			{/if}
-		</cluster-l>
-
-		<!--
-			The outcome of the header's own action, and the only block-level
-			room in the header block: `actions` is a cluster beside the h1,
-			where an error banner and a full invite URL cannot go. Absorbed
-			into the Template's existing regions rather than taken through one
-			of ADR-0018's exits.
-		-->
-		<!--
-			#255: an accepted Client is never offered a second invite -- the
-			"Portal invite" row above already says "Accepted". It sends from
-			that row's own action. A Client with no email gets a Notice naming
-			the missing thing in place of the action (#270).
-		-->
-		{#if !hasAcceptedPortalAccess && !hasClientEmailOnFile}
-			<Notice variant="info" message={noEmailForInviteMessage} />
+				{/if}
+			</stack-l>
 		{/if}
-
-		{#if portalInviteError}
-			<Notice variant="error" message={portalInviteError} />
-		{/if}
-
-		{#if portalInviteLink}
-			<Text text={`Invited. ${detail!.clientName} has an email with the link. To share the link yourself, here it is:`} />
-			<div><code>{portalInviteLink}</code></div>
-		{/if}
-	</stack-l>
+	</Dialog>
 {/snippet}
 {#snippet actions()}
 	<!--
@@ -3319,21 +3125,40 @@ if (contractBilling) {
 	{@const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined}
 	{@const doulaItem = doulaSummaryItem(attachedDoulas, displayStatus)}
 	{@const bornOn = birthOutcome.birthOutcome === 'live_birth' ? birthOutcome.pregnancyEndedOn : undefined}
+	{@const hasPhaseActs = displayStatusMoves.length > 0}
+	{@const isLine = dueDay !== undefined && weeks !== undefined}
+	{@const hasDoulaActs = canTakeOff || isAttachQuestion || isPutOnByPress}
 	{#snippet pregnancy()}
-		<PregnancyLine weeks={weeks!} dueDay={dueDay!} onCallFrom={detail?.onCallWindow?.from} line={careLine({ dueDay: dueDay!, onCallFrom: detail?.onCallWindow?.from, today: todayInZone })} {timeZone} />
+		<PregnancyLine weeks={weeks!} dueDay={dueDay!} onCallFrom={detail?.onCallWindow?.from} line={careLine({ dueDay: dueDay!, onCallFrom: detail?.onCallWindow?.from, today: todayInZone })} {timeZone} act={canChangeDue ? dueActs : undefined} />
 	{/snippet}
 	<RecordFacts
 		facts={[
-			{ label: 'Care phase', value: engagementStatusText(displayStatus) },
-			...(dueDay && weeks !== undefined
-				? [{ label: 'Pregnancy', rich: pregnancy, isWide: true }]
-				: (dueDay
-					? [{ label: 'Due', value: formatCalendarDay(dueDay), datetime: dueDay }]
-					: [])),
+			{ label: 'Care phase', value: engagementStatusText(displayStatus), ...(hasPhaseActs && { acts: phaseActs }) },
+			...(isLine ? [{ label: 'Pregnancy', rich: pregnancy, isWide: true }] : []),
+			...(!isLine && dueDay
+				? [{ label: 'Due', value: formatCalendarDay(dueDay), datetime: dueDay, ...(canChangeDue && { acts: dueActs }) }]
+				: []),
+			...(!dueDay && canChangeDue ? [{ label: 'Due', value: 'No due date', acts: dueActs }] : []),
 			...(bornOn ? [{ label: 'Born', value: formatCalendarDay(bornOn), datetime: bornOn, more: formatPostpartum(bornOn, timeZone) }] : []),
-			...(doulaItem ? [{ label: doulaItem.label, value: doulaItem.value, isGrowing: true }] : [])
+			...(doulaItem ? [{ label: doulaItem.label, value: doulaItem.value, isGrowing: true, ...(hasDoulaActs && { acts: doulaActs }) }] : [])
 		]}
 	/>
+	<!--
+		What an act did, and what a press-only act refused. Each takes focus: the
+		control she pressed went with the dialog it was in, and focus would
+		otherwise fall to the document. The header is on every section, so the
+		words are here and not in a pane.
+	-->
+	{#if directMove.error}
+		<Notice variant="error" message={directMove.error} />
+	{/if}
+	{#if selfAttach.error}
+		<Notice variant="error" message={selfAttach.error} />
+	{/if}
+	{#if savedMessage}
+		<div bind:this={savedRegion}><Notice variant="status" message={savedMessage} isFocusedOnAppear /></div>
+	{/if}
+	{@render actDialogs()}
 {/snippet}
 
 {#snippet loadFailure(what: string, retry: () => void)}
@@ -4471,7 +4296,7 @@ if (contractBilling) {
 		recordedOn={birthOutcome.birthOutcomeRecordedAt ? formatInstantDay(birthOutcome.birthOutcomeRecordedAt) : undefined}
 		canRecord={canWriteFact}
 		canCorrect={isPracticeOwner}
-		reopenHref={displayStatus === 'completed' ? '#details' : undefined}
+		reopenHref={displayStatus === 'completed' ? page.url.pathname : undefined}
 		onRecord={handleRecordBirthOutcome}
 	/>
 {/snippet}
@@ -4577,12 +4402,118 @@ if (contractBilling) {
 		list-style: none;
 	}
 
-	.acts {
+	.details-split {
 		display: grid;
-		gap: var(--space-1);
+		/* tokens:ignore -- the narrowest a card or the care block is drawn beside the other, chosen against a real Client's contact lines (#3039); no spacing token is that wide. */
+		grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+		gap: var(--space-6);
+		align-items: start;
+	}
+
+	.beside {
+		display: grid;
+		gap: var(--space-6);
+	}
+
+	.who-card {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-4);
+		background-color: var(--color-surface-container);
+		border-radius: var(--radius);
+	}
+
+	.who-name {
+		display: flex;
+		gap: var(--space-3);
+		align-items: center;
+		margin: 0;
+		font-size: var(--text-subheading-size);
+		font-weight: var(--text-subheading-weight);
+		line-height: var(--text-subheading-leading);
+		overflow-wrap: anywhere;
+	}
+
+	.reach,
+	.on-work {
+		display: grid;
+		gap: var(--space-2);
 		margin: 0;
 		padding: 0;
 		list-style: none;
+		overflow-wrap: anywhere;
+	}
+
+	.portal {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-2);
+		align-items: center;
+	}
+
+	.on-work li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-4);
+		align-items: baseline;
+		justify-content: space-between;
+	}
+
+	.care-block {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+	}
+
+	.care-kind,
+	.care-note {
+		margin: 0;
+	}
+
+	.care-note {
+		color: var(--color-on-surface-variant);
+	}
+
+	.seg {
+		display: inline-flex;
+		border: var(--border-thin) solid var(--color-outline);
+		border-radius: var(--radius);
+		overflow: hidden;
+	}
+
+	.seg button {
+		min-block-size: var(--hit-target-min);
+		min-inline-size: var(--hit-target-min);
+		padding-inline: var(--space-4);
+		font: inherit;
+		color: var(--color-on-surface);
+		cursor: pointer;
+		background: none;
+		border: 0;
+	}
+
+	.seg button[aria-pressed='true'] {
+		font-weight: var(--font-weight-semibold);
+		color: var(--color-on-primary);
+		background-color: var(--color-primary);
+	}
+
+	.seg button[aria-disabled='true']:not([aria-pressed='true']) {
+		color: var(--color-on-surface-muted);
+		cursor: not-allowed;
+	}
+
+	.quote {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		max-inline-size: var(--measure);
+		padding-inline-start: var(--space-4);
+		border-inline-start: var(--border-active) solid var(--color-outline-variant);
+	}
+
+	.quote figcaption {
+		color: var(--color-on-surface-variant);
 	}
 
 	/* A section's first line where its state needs a tone beside the words

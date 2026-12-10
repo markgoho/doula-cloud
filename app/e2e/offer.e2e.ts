@@ -57,7 +57,7 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 	await page.getByLabel('Casey Contractor').check();
 	await page.getByLabel('Fee (USD)').fill('450');
 	await page.getByLabel('General area').fill('North side');
-	await page.getByLabel('Due date').fill('2027-01-04');
+	await page.getByLabel('Due date', { exact: true }).fill('2027-01-04');
 	await page.getByLabel('Terms').fill('Two prenatal visits, on call from 38 weeks.');
 	await page.getByRole('button', { name: 'Send Offer' }).click();
 
@@ -137,9 +137,7 @@ test('A solo Owner who is a contractor Doula is named on the Start work form, an
 	await enterPractice(context, page, headers, practiceId);
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 
-	await expect(page.getByRole('definition').filter({ hasText: /^No Doula yet$/ })).toBeVisible();
-	await openSection(page, 'Details');
-	await page.getByRole('button', { name: /^Put (a Doula|yourself) on$/ }).click();
+	await expect(page.getByRole('definition').filter({ hasText: /^No Doula yet/ })).toBeVisible();
 	await page.getByRole('button', { name: 'Put me on this work' }).click();
 
 	await expect(page.getByText('You are on this work.')).toBeVisible();
@@ -213,7 +211,7 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	await enterPractice(context, page, headers, practiceId);
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 
-	await expect(page.getByRole('definition').filter({ hasText: /^No Doula yet$/ })).toBeVisible();
+	await expect(page.getByRole('definition').filter({ hasText: /^No Doula yet/ })).toBeVisible();
 	await openSection(page, 'Offers');
 	// #2004: the form opens only when asked.
 	await page.getByRole('button', { name: 'Offer this work' }).click();
@@ -221,8 +219,6 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	await expect(page.getByLabel('Jamie Owner')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Cancel' }).click();
 
-	await openSection(page, 'Details');
-	await page.getByRole('button', { name: /^Put (a Doula|yourself) on$/ }).click();
 	await page.getByRole('button', { name: 'Put me on this work' }).click();
 
 	await expect(page.getByText('You are on this work.')).toBeVisible();

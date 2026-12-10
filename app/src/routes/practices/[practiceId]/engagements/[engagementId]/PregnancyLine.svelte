@@ -5,6 +5,7 @@
 	 * carry every fact; the line is a picture of them and is hidden from
 	 * assistive technology. It is Secondary Ink, never blue or amber.
 	 */
+	import type { Snippet } from 'svelte';
 	import { formatCalendarDayThisYear } from '#lib/dates.js';
 	import type { CareLine } from './careLine.js';
 
@@ -14,9 +15,10 @@
 		onCallFrom?: string;
 		line: CareLine;
 		timeZone: string;
+		act?: Snippet;
 	}
 
-	let { weeks, dueDay, onCallFrom, line, timeZone }: Properties = $props();
+	let { weeks, dueDay, onCallFrom, line, timeZone, act }: Properties = $props();
 </script>
 
 <span class="pregnancy">
@@ -25,7 +27,7 @@
 	{#if onCallFrom}
 		<span class="on-call">On call {line.isOnCall ? 'since' : 'from'} <time datetime={onCallFrom}>{formatCalendarDayThisYear(onCallFrom, timeZone)}</time></span>
 	{/if}
-	<span class="due">Due <time datetime={dueDay}>{formatCalendarDayThisYear(dueDay, timeZone)}</time></span>
+	<span class="due">Due <time datetime={dueDay}>{formatCalendarDayThisYear(dueDay, timeZone)}</time>{#if act}{@render act()}{/if}</span>
 </span>
 <span
 	class="track"
@@ -110,6 +112,13 @@
 		inset-inline-start: calc(var(--along) - var(--border-thin));
 		inline-size: calc(2 * var(--border-thin));
 		background-color: var(--color-on-surface);
+	}
+
+	.due {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0 var(--space-2);
+		align-items: baseline;
 	}
 
 	.on-call {

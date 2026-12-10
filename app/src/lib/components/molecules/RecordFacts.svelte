@@ -27,6 +27,11 @@
 		 * Takes more of the row than a plain cell, for a cell that holds a line.
 		 */
 		isWide?: boolean;
+		/**
+		 * The acts that change this fact, drawn after it: one link-variant
+		 * `Button` per move, each naming what it does.
+		 */
+		acts?: Snippet;
 	}
 </script>
 
@@ -50,14 +55,15 @@
 		{#each facts as fact (fact.label)}
 			<div class:grows={fact.isGrowing} class:wide={fact.isWide}>
 				<dt>{fact.label}</dt>
-				<dd>
+				<dd class:with-acts={fact.acts}>
 					{#if fact.rich}
 						{@render fact.rich()}
 					{:else if fact.datetime}
-						<time datetime={fact.datetime}>{fact.value}</time>{#if fact.more}<span class="more">{fact.more}</span>{/if}
+						<span><time datetime={fact.datetime}>{fact.value}</time>{#if fact.more}<span class="more">{fact.more}</span>{/if}</span>
 					{:else}
-						{fact.value}{#if fact.more}<span class="more">{fact.more}</span>{/if}
+						<span>{fact.value}{#if fact.more}<span class="more">{fact.more}</span>{/if}</span>
 					{/if}
+					{#if fact.acts}{@render fact.acts()}{/if}
 				</dd>
 			</div>
 		{/each}
@@ -105,6 +111,13 @@
 		font-weight: var(--font-weight-medium);
 		line-height: var(--text-label-leading);
 		overflow-wrap: anywhere;
+	}
+
+	dd.with-acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-3);
+		align-items: baseline;
 	}
 
 	.more {
