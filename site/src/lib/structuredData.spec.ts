@@ -7,7 +7,7 @@ describe('the home page structured data (#3066)', () => {
 		expect(organization).toMatchObject({
 			'@type': 'Organization',
 			name: 'DoulaCloud',
-			alternateName: 'Doula Cloud',
+			alternateName: 'Doula Cloud', // brand:ignore: the alternateName is the two-word query on purpose
 			legalName: 'Elephantine LLC',
 			url: 'https://doula.cloud/',
 			logo: 'https://doula.cloud/logo.png',
@@ -16,7 +16,7 @@ describe('the home page structured data (#3066)', () => {
 		expect(website).toMatchObject({
 			'@type': 'WebSite',
 			name: 'DoulaCloud',
-			alternateName: 'Doula Cloud',
+			alternateName: 'Doula Cloud', // brand:ignore: the alternateName is the two-word query on purpose
 			url: 'https://doula.cloud/',
 			publisher: { '@id': organization?.['@id'] }
 		});

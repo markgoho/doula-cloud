@@ -1,6 +1,6 @@
 import { PRODUCT_NAME, SITE_ORIGIN } from './product.js';
 
-export const ALTERNATE_NAME = 'Doula Cloud';
+export const ALTERNATE_NAME = 'Doula Cloud'; // brand:ignore: schema.org alternateName, so a search for the two-word query finds the one-word name
 export const LEGAL_NAME = 'Elephantine LLC';
 export const LOGO_URL = `${SITE_ORIGIN}/logo.png`;
 
