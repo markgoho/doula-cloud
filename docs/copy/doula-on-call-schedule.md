@@ -1,10 +1,12 @@
-# `/doula-on-call-schedule`: schedule on-call and backup coverage for births
+# `/doula-on-call-schedule`: scheduling on-call and backup coverage for births
 
-**Draft of 2026-12-10, written on [#3089](https://github.com/markgoho/doula-cloud/issues/3089); pass one applied the same day.** A job page under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md), written in our words until an interview supplies a doula's. It is not final until pass two (the founder reading it aloud) is recorded on the pull request ([`docs/agents/copy-review.md`](../agents/copy-review.md)). The page is `site/src/routes/doula-on-call-schedule/`.
+**Draft of 2026-12-10, written on [#3089](https://github.com/markgoho/doula-cloud/issues/3089). Pass one applied the same day, and the founder's read-aloud the same day rewrote every line in his voice.** A job page under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md), written in our words until an interview supplies a doula's. The page is `site/src/routes/doula-on-call-schedule/`.
 
 **Why this slug.** A doula who runs a team searches for the thing she does, and "on call" is her word for it, so the address says "doula on call schedule" and not the product's word, "roster". It is a free top-level slug under the scheme in `site/src/lib/searchPage.ts`.
 
 **Who it is for.** The owner or admin of an agency who sets who is on call for a birth, and a doula who wants to know what the Who is on call screen shows.
+
+**The voice.** The founder's, in the first person, as he writes email to a stranger: short sentences joined by "and", "but" or "so", a concrete example, a limit stated flatly. No sentence opens with a bare "It". "DoulaCloud opens in January 2027" is said once in the body.
 
 ## What the page may say, checked against trunk on 2026-12-10
 
@@ -22,60 +24,60 @@
 | A gap with nobody covering is listed as "cannot be reached ... nobody covering" | `OnCallScreen.svelte`, `coverBlock`; `coveringWords` in `onCall.ts` |
 | Saving a gap with nobody covering emails every owner and admin. The subject is "DoulaCloud: a birth needs on-call cover" and the body links to who is on call, behind sign-in | `api/internal/oncall/outbox.go`, `gapNoticeSubject` and `gapNoticeText`; `gap_handlers.go`, `recordSaved` |
 | An owner or admin records a gap for any doula on the birth, and a doula only her own | `gap_handlers.go`, `mayWriteFor`; GLOSSARY, "Coverage gap" |
-| It does not find a backup and does not message one. The only email is the one to owners and admins when a gap is saved with nobody covering, so days that two doulas' days do not meet send none. Nothing fires on a clock | `gap_handlers.go`, `recordSaved`; `mount.go` (no other on-call notification); [ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md) |
+| DoulaCloud does not find a backup and does not message one. The only email is the one to owners and admins when a gap is saved with nobody covering, so days that two doulas' days do not meet send none. Nothing fires on a clock | `gap_handlers.go`, `recordSaved`; `mount.go` (no other on-call notification); [ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md) |
 | DoulaCloud opens in January 2027 | `CLAUDE.md`; the home page |
 
 ## Other strings
 
 | Where | Words |
 |---|---|
-| `<title>` | Schedule on-call and backup coverage for births \| DoulaCloud |
-| Meta description | Who is on call and who is the backup for each birth, what DoulaCloud shows when a day has nobody, and what it doesn't do. It opens in January 2027. |
+| `<title>` | Scheduling on-call and backup coverage for births \| DoulaCloud |
+| Meta description | How to set who is on call and who is the backup for each birth in DoulaCloud, and what you still do yourself. DoulaCloud opens in January 2027. |
 | Last updated line | Printed by the frame from the page's date |
 
 ---
 
-# Schedule on-call and backup coverage for births
+# Scheduling on-call and backup coverage for births
 
-Each birth needs someone on call, and someone to back that doula up. DoulaCloud keeps who is on call for each birth and shows you the days nobody is.
+Each birth needs someone on call and someone to back that doula up. In DoulaCloud you set who is on call and who is the backup for each birth. Any day nobody is on call shows up on one screen.
 
-DoulaCloud opens in January 2027, so you can't use it yet.
+DoulaCloud opens in January 2027, so you can't try this yet.
 
-## Who is on call
+## Seeing who is on call
 
-One screen, called Who is on call, lists the births in your practice. Each birth says Covered or Needs cover.
+The Who is on call screen lists the births in your practice. Each birth says Covered or Needs cover. A birth with no doula on it yet says Needs cover too.
 
-Under a birth that needs cover, it lists the days nobody is on call. A birth with no doula on it yet shows as needing cover.
+Under a birth that needs cover, the screen lists the days nobody is on call.
 
-You can look at tonight, the next 7 days, or days you choose. You can narrow the list to births that need cover, or to one doula.
+Look at tonight, the next 7 days, or days you pick, and filter to births that need cover or to one doula.
 
-## Make one doula the backup
+## Setting a primary and a backup
 
-On a birth, an owner or an admin sets the days each doula is on call. A doula with no days set is on call for the whole on-call window, which is the stretch of days when a doula can be reached for that birth.
+On a birth, an owner or an admin sets which days each doula is on call. A doula with no days set is on call for the whole on-call window, meaning the days a doula can be reached for that birth.
 
-To make one doula the primary and another the backup, set the primary's days to end on a day and the backup's to start on the next one. If the two don't meet, the days between them show as nobody on call.
+For a primary and a backup, end the primary's days on one day and start the backup's on the next. If the two don't meet, the days in between show as nobody on call.
 
-Your practice sets when the window starts, either at a week of pregnancy or on the day a doula takes the birth. It ends on the day the pregnancy ended, or on the due date plus the days you allow.
+Your practice chooses when the window starts, either at a week of pregnancy or on the day a doula takes the birth. The window ends on the day the pregnancy ended, or on the due date plus the days you allow.
 
 ## When a doula can't be reached
 
-Say a doula on a birth will be at a wedding four hours away on Saturday night. Record those hours as a coverage gap, which is a stretch of hours inside the window when one doula can't be reached.
+Say one of your doulas is at a wedding four hours away on Saturday night. Record those hours as a coverage gap, which is the stretch of hours inside the window when that doula can't be reached.
 
-You can name a covering doula, who has to be on that birth already, or leave it open. A gap with nobody covering is listed on the Who is on call screen as "nobody covering", and your practice's owners and admins get an email that says a birth needs on-call cover, with a link to that screen.
+You can pick a covering doula who is already on that birth, or leave it open. If you leave it open, the screen shows "nobody covering" and your practice's owners and admins get an email saying a birth needs on-call cover, with a link to the screen.
 
-An owner or an admin records a gap for any doula on the birth. If you're a doula, you record one for yourself.
+Owners and admins can record a gap for any doula on the birth. If you're a doula, you can record your own.
 
-## What it doesn't do
+## What's still up to you
 
-It doesn't find a backup or send one to a birth, and it doesn't message the backup doula. You ask someone yourself.
+Finding a backup is up to you. DoulaCloud won't send a backup to a birth or message the backup doula, so you'd ask someone yourself.
 
-A day nobody is on call because the days don't meet sends no email. You see it on the Who is on call screen.
+If the primary's and the backup's days don't meet, no email goes out. You'd see the missing day when you open the Who is on call screen.
 
-It covers births only. Postpartum care has no on-call days.
+This is for births. Postpartum care has no on-call days.
 
-## Hear when DoulaCloud opens
+## Get an email when DoulaCloud opens
 
-DoulaCloud opens in January 2027. Put your name down and I'll write to you when it opens.
+Put your name down below and I'll write to you when it's open.
 
 [the home page's waitlist card, unchanged]
 
@@ -86,12 +88,12 @@ DoulaCloud opens in January 2027. Put your name down and I'll write to you when 
 | Part | What it is doing | The record |
 |---|---|---|
 | The headline | Names the job in the words a doula would search: on call, backup, births | ADR-0069; R13 |
-| "keeps who is on call for each birth and shows you the days nobody is" | The one thing the screen is for, said with the gap it shows | GLOSSARY, "Coverage gap"; R7 |
-| "so you can't use it yet" | No one can sign up today | `CLAUDE.md` |
-| Who is on call | What the screen shows | The table above |
-| Make one doula the backup | A primary and a backup are two doulas' days that meet, as the model holds them | GLOSSARY, "Narrowing" |
-| When a doula can't be reached | The hours-long coverage gap, with plain words beside the term | GLOSSARY, "Coverage gap"; R14 |
-| What it doesn't do | R7: what is missing is said, including that days that don't meet send no email | `brand.md`, "Say what is not ready" |
-| Hear when DoulaCloud opens | The home page's waitlist card, reused | `site/src/lib/components/WaitlistCard.svelte` |
+| The first paragraph | The thing the screen is for, with the gap it shows | GLOSSARY, "Coverage gap"; R7 |
+| "so you can't try this yet" | No one can sign up today. The date is said here and nowhere else in the body | `CLAUDE.md` |
+| Seeing who is on call | What the screen shows | The table above |
+| Setting a primary and a backup | A primary and a backup are two doulas' days that meet, as the model holds them | GLOSSARY, "Narrowing" |
+| When a doula can't be reached | The hours-long coverage gap, with plain words beside the term, in an example said the way the founder would say it | GLOSSARY, "Coverage gap"; R14 |
+| What's still up to you | R7: what is missing is said, as a limit stated flatly, and that days that don't meet send no email | `brand.md`, "Say what is not ready" |
+| Get an email when DoulaCloud opens | The home page's waitlist card, reused | `site/src/lib/components/WaitlistCard.svelte` |
 
 **Not on the page, and why.** No adjective about the product, no competitor, no count and no claim about how an on-call arrangement feels to a doula: none is recorded (ADR-0047). "Narrowing" is the model's word and no screen shows it, so the page does not use it. "Roster" is not used; the page says "the Who is on call screen".

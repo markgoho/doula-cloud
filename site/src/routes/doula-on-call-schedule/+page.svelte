@@ -16,76 +16,69 @@ January 2027, so the page asks for nothing else.
 
 <SearchPageFrame {page}>
 	<p>
-		Each birth needs someone on call, and someone to back that doula up. DoulaCloud keeps who is on
-		call for each birth and shows you the days nobody is.
+		Each birth needs someone on call and someone to back that doula up. In DoulaCloud you set who is
+		on call and who is the backup for each birth. Any day nobody is on call shows up on one screen.
 	</p>
-	<p>DoulaCloud opens in January 2027, so you can't use it yet.</p>
+	<p>DoulaCloud opens in January 2027, so you can't try this yet.</p>
 
-	<PageSection heading="Who is on call">
+	<PageSection heading="Seeing who is on call">
 		<p>
-			One screen, called Who is on call, lists the births in your practice. Each birth says Covered or
-			Needs cover.
+			The Who is on call screen lists the births in your practice. Each birth says Covered or Needs
+			cover. A birth with no doula on it yet says Needs cover too.
 		</p>
+		<p>Under a birth that needs cover, the screen lists the days nobody is on call.</p>
 		<p>
-			Under a birth that needs cover, it lists the days nobody is on call. A birth with no doula on it
-			yet shows as needing cover.
-		</p>
-		<p>
-			You can look at tonight, the next 7 days, or days you choose. You can narrow the list to births
-			that need cover, or to one doula.
+			Look at tonight, the next 7 days, or days you pick, and filter to births that need cover or to
+			one doula.
 		</p>
 	</PageSection>
 
-	<PageSection heading="Make one doula the backup">
+	<PageSection heading="Setting a primary and a backup">
 		<p>
-			On a birth, an owner or an admin sets the days each doula is on call. A doula with no days set is
-			on call for the whole on-call window, which is the stretch of days when a doula can be reached
-			for that birth.
+			On a birth, an owner or an admin sets which days each doula is on call. A doula with no days set
+			is on call for the whole on-call window, meaning the days a doula can be reached for that birth.
 		</p>
 		<p>
-			To make one doula the primary and another the backup, set the primary's days to end on a day and
-			the backup's to start on the next one. If the two don't meet, the days between them show as
-			nobody on call.
+			For a primary and a backup, end the primary's days on one day and start the backup's on the next.
+			If the two don't meet, the days in between show as nobody on call.
 		</p>
 		<p>
-			Your practice sets when the window starts, either at a week of pregnancy or on the day a doula
-			takes the birth. It ends on the day the pregnancy ended, or on the due date plus the days you
-			allow.
+			Your practice chooses when the window starts, either at a week of pregnancy or on the day a doula
+			takes the birth. The window ends on the day the pregnancy ended, or on the due date plus the days
+			you allow.
 		</p>
 	</PageSection>
 
 	<PageSection heading="When a doula can't be reached">
 		<p>
-			Say a doula on a birth will be at a wedding four hours away on Saturday night. Record those
-			hours as a coverage gap, which is a stretch of hours inside the window when one doula can't be
-			reached.
+			Say one of your doulas is at a wedding four hours away on Saturday night. Record those hours as a
+			coverage gap, which is the stretch of hours inside the window when that doula can't be reached.
 		</p>
 		<p>
-			You can name a covering doula, who has to be on that birth already, or leave it open. A gap with
-			nobody covering is listed on the Who is on call screen as "nobody covering", and your practice's
-			owners and admins get an email that says a birth needs on-call cover, with a link to that
-			screen.
+			You can pick a covering doula who is already on that birth, or leave it open. If you leave it
+			open, the screen shows "nobody covering" and your practice's owners and admins get an email
+			saying a birth needs on-call cover, with a link to the screen.
 		</p>
 		<p>
-			An owner or an admin records a gap for any doula on the birth. If you're a doula, you record one
-			for yourself.
+			Owners and admins can record a gap for any doula on the birth. If you're a doula, you can record
+			your own.
 		</p>
 	</PageSection>
 
-	<PageSection heading="What it doesn't do">
+	<PageSection heading="What's still up to you">
 		<p>
-			It doesn't find a backup or send one to a birth, and it doesn't message the backup doula. You ask
-			someone yourself.
+			Finding a backup is up to you. DoulaCloud won't send a backup to a birth or message the backup
+			doula, so you'd ask someone yourself.
 		</p>
 		<p>
-			A day nobody is on call because the days don't meet sends no email. You see it on the Who is on
-			call screen.
+			If the primary's and the backup's days don't meet, no email goes out. You'd see the missing day
+			when you open the Who is on call screen.
 		</p>
-		<p>It covers births only. Postpartum care has no on-call days.</p>
+		<p>This is for births. Postpartum care has no on-call days.</p>
 	</PageSection>
 
-	<PageSection heading="Hear when DoulaCloud opens">
-		<p>DoulaCloud opens in January 2027. Put your name down and I'll write to you when it opens.</p>
+	<PageSection heading="Get an email when DoulaCloud opens">
+		<p>Put your name down below and I'll write to you when it's open.</p>
 		<WaitlistCard action={WAITLIST_FORM_ACTION} />
 	</PageSection>
 </SearchPageFrame>
