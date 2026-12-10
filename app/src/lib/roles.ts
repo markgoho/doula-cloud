@@ -183,6 +183,23 @@ export function canNarrowToMine(session: RoleSession & { hasOtherDoulas?: boolea
 }
 
 /**
+ * Whether the Practice holds two or more Doulas (#3122), so a Doula filter,
+ * column or picker has a choice to offer. Only an explicit `false` says no,
+ * so a fixture that predates the fact still draws the control.
+ */
+export function hasDoulaChoice(session: { hasMultipleDoulas?: boolean }): boolean {
+	return session.hasMultipleDoulas !== false;
+}
+
+/**
+ * Whether anyone besides the caller is on the Practice's Staff (#3122), for
+ * what only another Staff member can cause. Only an explicit `false` says no.
+ */
+export function hasOtherStaff(session: { hasOtherStaff?: boolean }): boolean {
+	return session.hasOtherStaff !== false;
+}
+
+/**
  * Whether a way in to the Clients list or the Schedule arrives already
  * narrowed to "Mine" (#2870): a Doula who can narrow and is neither Owner nor
  * Admin, whose own work is what she opens the list for. The bare address stays

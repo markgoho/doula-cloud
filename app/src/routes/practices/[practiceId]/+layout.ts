@@ -55,6 +55,12 @@ export interface PracticeSession {
 	// change the list. This load always sets it; only `false` hides the
 	// switch.
 	hasOtherDoulas?: boolean;
+	// #3122: whether two or more Doulas hold the role at this Practice, and
+	// whether anyone besides her is on Staff. Read through `hasDoulaChoice`
+	// and `hasOtherStaff` (#lib/roles.ts); this load always sets them, and
+	// only `false` hides what they gate.
+	hasMultipleDoulas?: boolean;
+	hasOtherStaff?: boolean;
 	// #2293: whether Clients can pay this Practice through Stripe (#270),
 	// so the Invoices list draws its Notice above the rows on the first
 	// frame. This load always sets it; only `false` draws the Notice.
@@ -166,6 +172,8 @@ export const load: LayoutLoad = async ({ params, url, depends, fetch }): Promise
 		agreementDue?: DueVersion[];
 		hasClients: boolean;
 		hasOtherDoulas: boolean;
+		hasMultipleDoulas: boolean;
+		hasOtherStaff: boolean;
 		clientsCanPay: boolean;
 		billingMode?: BillingMode;
 		timezone: string;
@@ -197,6 +205,8 @@ export const load: LayoutLoad = async ({ params, url, depends, fetch }): Promise
 		agreementDue: body.agreementDue,
 		hasClients: body.hasClients,
 		hasOtherDoulas: body.hasOtherDoulas,
+		hasMultipleDoulas: body.hasMultipleDoulas,
+		hasOtherStaff: body.hasOtherStaff,
 		clientsCanPay: body.clientsCanPay,
 		billingMode: body.billingMode,
 		timezone: body.timezone

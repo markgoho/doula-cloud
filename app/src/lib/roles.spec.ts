@@ -6,6 +6,8 @@ import {
 	isOwnerOrAdmin,
 	isAmbientContractor,
 	canNarrowToMine,
+	hasDoulaChoice,
+	hasOtherStaff,
 	opensOnMine,
 	listEntryHref,
 	ROLE_LABELS,
@@ -75,6 +77,24 @@ describe('canNarrowToMine', () => {
 
 	it('is not offered at a Practice with one Doula, since every Visit is hers', () => {
 		expect(canNarrowToMine({ ...session(['doula']), hasOtherDoulas: false })).toBe(false);
+	});
+});
+
+describe('hasDoulaChoice and hasOtherStaff', () => {
+	it.each([
+		[{ hasMultipleDoulas: true }, true],
+		[{ hasMultipleDoulas: false }, false],
+		[{}, true]
+	])('hasDoulaChoice(%j) is %s', (who, expected) => {
+		expect(hasDoulaChoice(who)).toBe(expected);
+	});
+
+	it.each([
+		[{ hasOtherStaff: true }, true],
+		[{ hasOtherStaff: false }, false],
+		[{}, true]
+	])('hasOtherStaff(%j) is %s', (who, expected) => {
+		expect(hasOtherStaff(who)).toBe(expected);
 	});
 });
 

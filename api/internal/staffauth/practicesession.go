@@ -79,6 +79,16 @@ type PracticeSessionResponse struct {
 	// no more than the switch needs. Drawing only; `?mine=true` grants
 	// nothing either way.
 	HasOtherDoulas bool `json:"hasOtherDoulas"`
+	// HasMultipleDoulas is whether two or more memberships at this
+	// Practice hold the Doula role (#3122), whoever asks. It differs from
+	// HasOtherDoulas for an Admin who is not a Doula: beside one Doula she
+	// has another Doula, and still no choice between two. A Doula filter
+	// or column reads it. A pending Invitation is no membership.
+	HasMultipleDoulas bool `json:"hasMultipleDoulas"`
+	// HasOtherStaff is whether any membership besides the caller's exists
+	// (#3122), for what only another Staff member can cause. Read from the
+	// live memberships on each session read, never stored.
+	HasOtherStaff bool `json:"hasOtherStaff"`
 	// ClientsCanPay is cardpayments.ClientsCanPay's fact (#270). It rides
 	// on the session so the Invoices list can say "Clients cannot pay this
 	// Practice yet" above its rows from the first frame, before the list's
@@ -107,7 +117,11 @@ type PracticeSessionResponse struct {
 // nothing but keeps the read the same as the Client list's.
 const hasClientsQuery = `SELECT EXISTS (SELECT 1 FROM clients WHERE practice_id = $1 AND standing IN ('live', 'erased'))`
 
-const hasOtherDoulasQuery = `SELECT EXISTS (SELECT 1 FROM practice_memberships WHERE practice_id = $1 AND staff_id <> $2 AND 'doula' = ANY(roles))`
+const rosterFactsQuery = `SELECT
+	COALESCE(bool_or(staff_id <> $2 AND 'doula' = ANY(roles)), false),
+	count(*) FILTER (WHERE 'doula' = ANY(roles)) >= 2,
+	COALESCE(bool_or(staff_id <> $2), false)
+FROM practice_memberships WHERE practice_id = $1`
 
 // practiceQuery's third column is the billing mode, empty while none is
 // chosen; its fourth is the Practice's timezone.
@@ -137,27 +151,29 @@ func PracticeSessionHandler() http.Handler {
 			return
 		}
 
-		var hasOtherDoulas bool
-		if err := tx.QueryRowContext(r.Context(), hasOtherDoulasQuery, practiceID, staffID).Scan(&hasOtherDoulas); err != nil {
+		var hasOtherDoulas, hasMultipleDoulas, hasOtherStaff bool
+		if err := tx.QueryRowContext(r.Context(), rosterFactsQuery, practiceID, staffID).Scan(&hasOtherDoulas, &hasMultipleDoulas, &hasOtherStaff); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 
 		resp := PracticeSessionResponse{
-			PracticeID:      practiceID,
-			StaffID:         staffID,
-			PracticeName:    name,
-			Roles:           reader.Roles(),
-			IsContractor:    reader.IsContractor(), //nolint:forbidigo // the Employment type as a fact, not reach -- see PracticeSessionResponse
-			PendingDeletion: pendingDeletionFrom(r.Context()),
-			SecondFactor:    SecondFactor(r.Context()),
-			AgreementDue:    agreementDueFrom(r.Context()),
-			HasClients:      hasClients,
-			HasOtherDoulas:  hasOtherDoulas,
-			ClientsCanPay:   clientsCanPay,
-			BillingMode:     billingMode,
-			Timezone:        timezone,
+			PracticeID:        practiceID,
+			StaffID:           staffID,
+			PracticeName:      name,
+			Roles:             reader.Roles(),
+			IsContractor:      reader.IsContractor(), //nolint:forbidigo // the Employment type as a fact, not reach -- see PracticeSessionResponse
+			PendingDeletion:   pendingDeletionFrom(r.Context()),
+			SecondFactor:      SecondFactor(r.Context()),
+			AgreementDue:      agreementDueFrom(r.Context()),
+			HasClients:        hasClients,
+			HasOtherDoulas:    hasOtherDoulas,
+			HasMultipleDoulas: hasMultipleDoulas,
+			HasOtherStaff:     hasOtherStaff,
+			ClientsCanPay:     clientsCanPay,
+			BillingMode:       billingMode,
+			Timezone:          timezone,
 		}
 		apierr.WriteJSON(w, http.StatusOK, resp)
 	})
