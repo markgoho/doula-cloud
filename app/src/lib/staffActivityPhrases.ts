@@ -194,6 +194,104 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 };
 
 /**
+What an Engagement record's own log may say about the row: the Visit it moved, the two Doulas, and the booking of a Visit that was added.
+*/
+export interface OwnRecordContext {
+	visit?: string;
+	move?: VisitMove;
+	booking?: string;
+}
+
+/**
+The words on the Engagement record's own log (#3105). The page is headed with its Client, so no phrase names her; every other ledger spans Clients and keeps `STAFF_ACTIVITY_PHRASES`.
+*/
+const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> = {
+	engagement_created: fixedOwn('Care started'),
+	care_phase_changed: fixedOwn('Care phase changed'),
+	engagement_completed: fixedOwn('Care ended'),
+	engagement_reopened: fixedOwn('Care reopened'),
+	kind_changed: fixedOwn('Type of care changed'),
+	due_date_changed: fixedOwn('Due date changed'),
+	birth_outcome_recorded: fixedOwn('Birth outcome recorded'),
+	doula_attached: fixedOwn('Doula added'),
+	doula_taken_off: fixedOwn('Doula taken off'),
+
+	contract_created: fixedOwn('Contract drafted'),
+	contract_sent: fixedOwn('Contract sent'),
+	contract_signed: fixedOwn('Contract signed'),
+	contract_opened: fixedOwn('Contract opened'),
+	contract_reminded: fixedOwn('Reminder sent about the Contract'),
+	contract_voided: fixedOwn('Contract voided'),
+	contract_edited: fixedOwn('Contract changed'),
+	contract_priced: fixedOwn('Price set on the Contract'),
+	contract_amount_overridden: fixedOwn('Contract price changed by hand'),
+	contract_amount_repriced: fixedOwn('Contract price changed to the new rate'),
+	contract_void_requested: fixedOwn('Asked to void the Contract'),
+	contract_void_declined: fixedOwn('Request to void the Contract declined'),
+
+	visit_logged: ({ booking }) => (booking ? `Visit added ${booking}` : 'Visit added'),
+	visit_reassigned: ({ visit, move }) =>
+		move ? `${visit ?? 'Visit'} reassigned from ${move.from} to ${move.to}` : `${visit ?? 'Visit'} given to another Doula`,
+	visit_scheduled: fixedOwn('Visit time updated'),
+	visit_notes_edited: fixedOwn('Visit notes updated'),
+	care_plan_started: fixedOwn('Care Plan started'),
+	birth_plan_started: fixedOwn('Birth Plan started'),
+	care_plan_edited: fixedOwn('Care Plan changed'),
+	birth_plan_edited: fixedOwn('Birth Plan changed'),
+	birth_plan_acknowledged: fixedOwn('Birth Plan marked as read'),
+
+	offer_sent: fixedOwn('Offer sent'),
+	offer_accepted: fixedOwn('Offer accepted'),
+	offer_declined: fixedOwn('Offer declined'),
+	offer_superseded: fixedOwn('Offer replaced by a newer one'),
+	offer_withdrawn: fixedOwn('Offer withdrawn'),
+
+	invoice_raised: fixedOwn('Invoice created'),
+	invoice_paid: fixedOwn('Invoice paid'),
+	invoice_payment_failed: fixedOwn('Payment did not go through'),
+	invoice_payment_processing: fixedOwn('Payment on its way'),
+	payment_recorded: fixedOwn('Payment recorded'),
+	payment_reversed: fixedOwn('Payment removed'),
+	payment_refunded: fixedOwn('Refund recorded'),
+	invoice_voided: fixedOwn('Invoice voided'),
+	invoice_written_off: fixedOwn('Invoice written off'),
+	invoice_not_sent: fixedOwn('Invoice voided: Stripe could not send it'),
+	contractor_fee_paid: fixedOwn('Doula paid'),
+	contractor_fee_payment_reversed: fixedOwn('Doula payment removed'),
+
+	portal_invite_sent: fixedOwn('Invite to sign in sent'),
+	portal_account_provisioned: fixedOwn('Login created'),
+	portal_account_linked: fixedOwn('Care added to the login'),
+	portal_invite_refused: fixedOwn('Invite refused: another record already has this sign-in'),
+	push_notifications_enabled: fixedOwn('Notifications turned on'),
+	push_notifications_disabled: fixedOwn('Notifications turned off'),
+
+	coverage_gap_created: fixedOwn('Gap in on-call cover added'),
+	coverage_gap_updated: fixedOwn('Gap in on-call cover changed'),
+	coverage_gap_cleared: fixedOwn('Gap in on-call cover closed'),
+	on_call_narrowing_changed: fixedOwn('Doulas on call changed'),
+	on_call_rule_changed: fixedOwn('On-call rule changed')
+};
+
+function fixedOwn(words: string): (context: OwnRecordContext) => string {
+	return () => words;
+}
+
+/**
+The Engagement record's own words for a row, or `undefined` for an action that is not one of an Engagement's.
+*/
+export function ownRecordPhrase(action: string, context: OwnRecordContext = {}): string | undefined {
+	return OWN_RECORD_PHRASES[action]?.(context);
+}
+
+/**
+The table's own keys, for the usage spec alone.
+*/
+export function ownRecordPhrasedActions(): string[] {
+	return Object.keys(OWN_RECORD_PHRASES).toSorted((a, b) => a.localeCompare(b));
+}
+
+/**
 The first letter up, for a phrase that opens on "the Client".
 */
 function sentenceCase(text: string): string {

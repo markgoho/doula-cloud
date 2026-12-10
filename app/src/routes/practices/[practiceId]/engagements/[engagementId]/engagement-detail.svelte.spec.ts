@@ -912,7 +912,7 @@ describe('the Activity ledger section (#486)', () => {
 		await openSection('Activity');
 
 		await expect.element(testPage.getByRole('heading', { name: 'Activity' })).toBeVisible();
-		await expect.element(testPage.getByText('Visit added for the Client', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Visit added', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Maya Torres', { exact: true })).toBeVisible();
 	});
 
@@ -945,7 +945,7 @@ describe('the Activity ledger section (#486)', () => {
 		);
 		await openSection('Activity');
 
-		await expect.element(testPage.getByText('Type of care changed for the Client: Birth to Postpartum', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Type of care changed from Birth to Postpartum', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Maya Torres', { exact: true })).toBeVisible();
 	});
 

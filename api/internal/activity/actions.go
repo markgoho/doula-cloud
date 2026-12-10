@@ -622,7 +622,8 @@ const (
 	// ActionContractorFeePaid or ActionContractorFeePaymentReversed diff
 	// carries it too, naming the Doula whose fee it was (#2271), and so does
 	// an ActionOnCallNarrowingChanged diff, naming the Doula whose days
-	// changed (#2991). A reader
+	// changed (#2991), and an ActionOfferSent diff, naming the Doula the Offer
+	// went to when she is already Staff (#3105). A reader
 	// resolves it to her name on the read, the way
 	// DiffKeyAssignedStaffIDAfter is resolved (#887). Here, and not in
 	// engagementrequest, because the write and the Engagement ledger's

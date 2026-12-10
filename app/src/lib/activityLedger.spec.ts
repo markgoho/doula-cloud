@@ -522,3 +522,90 @@ describe('hasLedgerRowClockTime', () => {
 		).toBe(true);
 	});
 });
+
+const own = (overrides: Partial<ActivityEntry>) => activityEventText(entry(overrides), 'America/New_York');
+
+describe('activityEventText: the Engagement record names no Client (#3105)', () => {
+	it.each([
+		['visit_logged', 'Visit added'],
+		['contract_edited', 'Contract changed'],
+		['portal_account_provisioned', 'Login created'],
+		['offer_sent', 'Offer sent'],
+		['contract_signed', 'Contract signed']
+	])('says %s without "for the Client"', (action, want) => {
+		expect(own({ action })).toBe(want);
+	});
+
+	it('still names the Client on a ledger that spans Clients', () => {
+		expect(activityLedgerColumns('UTC')[1]!.accessor(entry({ action: 'visit_logged', subjectName: 'Amara Osei' }))).toBe(
+			'Visit added for Amara Osei'
+		);
+	});
+
+	it.each([
+		['care_phase_changed', { statusBefore: 'intake', statusAfter: 'active' }, 'Care became Active'],
+		['engagement_reopened', { statusBefore: 'completed', statusAfter: 'active' }, 'Care reopened as Active'],
+		[
+			'engagement_completed',
+			{ statusBefore: 'active', statusAfter: 'completed', endingReasonAfter: 'care_complete' },
+			'Care ended. Reason: The work finished as agreed'
+		],
+		['kind_changed', { kindBefore: 'birth', kindAfter: 'postpartum' }, 'Type of care changed from Birth to Postpartum'],
+		[
+			'due_date_changed',
+			{ dueDateBefore: '2027-03-01', dueDateAfter: '2027-03-15' },
+			`Due date changed from ${formatCalendarDay('2027-03-01')} to ${formatCalendarDay('2027-03-15')}`
+		],
+		['due_date_changed', { dueDateBefore: recordedNull, dueDateAfter: '2027-03-15' }, `Due date set to ${formatCalendarDay('2027-03-15')}`],
+		['due_date_changed', { dueDateBefore: '2027-03-01', dueDateAfter: recordedNull }, 'Due date removed'],
+		[
+			'birth_outcome_recorded',
+			{ birthOutcomeBefore: recordedNull, birthOutcomeAfter: 'live_birth', pregnancyEndedOnBefore: recordedNull, pregnancyEndedOnAfter: '2026-10-01' },
+			`Birth outcome recorded: The baby was born alive, ${formatCalendarDay('2026-10-01')}`
+		],
+		[
+			'birth_outcome_recorded',
+			{ birthOutcomeBefore: 'unknown', birthOutcomeAfter: 'loss', pregnancyEndedOnBefore: recordedNull, pregnancyEndedOnAfter: recordedNull },
+			'Birth outcome changed from The Practice never learned what happened to The pregnancy ended without a living baby'
+		]
+	])('says %s as a change a person would say', (action, diff, want) => {
+		expect(own({ action, diff })).toBe(want);
+	});
+
+	it.each([
+		['care_phase_changed', { statusBefore: 'intake' }, 'Care phase changed'],
+		['engagement_completed', { statusAfter: 'completed' }, 'Care ended'],
+		['kind_changed', { kindAfter: 'birth' }, 'Type of care changed'],
+		['due_date_changed', { dueDateBefore: '2027-03-01' }, 'Due date changed'],
+		['due_date_changed', { dueDateBefore: recordedNull, dueDateAfter: 4 }, 'Due date changed'],
+		['due_date_changed', { dueDateAfter: '2027-03-15' }, 'Due date changed'],
+		['birth_outcome_recorded', { birthOutcomeAfter: 'loss' }, 'Birth outcome recorded'],
+		['birth_outcome_recorded', { birthOutcomeBefore: 'loss' }, 'Birth outcome recorded'],
+		['birth_outcome_recorded', { birthOutcomeBefore: 'loss', birthOutcomeAfter: 4 }, 'Birth outcome recorded']
+	])('falls back to the action alone for %s with a diff it cannot read', (action, diff, want) => {
+		expect(own({ action, diff })).toBe(want);
+	});
+
+	it('tells added Visits apart by the day each is booked for', () => {
+		expect(own({ action: 'visit_logged', diff: { visitScheduledAt: '2026-12-03T19:00:00Z' } })).toBe(
+			`Visit added for ${formatInstantWithClock('2026-12-03T19:00:00Z', 'America/New_York')}`
+		);
+		expect(own({ action: 'visit_logged', diff: { visitScheduledAt: recordedNull } })).toBe('Visit added with no date yet');
+		expect(own({ action: 'visit_logged', diff: { assignedStaffId: 'staff-1' } })).toBe('Visit added');
+	});
+
+	it('names no Client for a reassignment either', () => {
+		expect(own({ action: 'visit_reassigned' })).toBe('Visit given to another Doula');
+		expect(own({ action: 'visit_reassigned', reassignedFromName: 'Maya', reassignedToName: 'Lena' })).toBe(
+			'Visit reassigned from Maya to Lena'
+		);
+	});
+
+	it("keeps the words of an action that is not an Engagement's", () => {
+		expect(own({ action: 'payment_terms_changed' })).toBe('Payment terms changed');
+	});
+
+	it("keeps the server's own sentence", () => {
+		expect(own({ action: 'offer_sent', detail: 'Offer sent to Lena Vasquez' })).toBe('Offer sent to Lena Vasquez');
+	});
+});
