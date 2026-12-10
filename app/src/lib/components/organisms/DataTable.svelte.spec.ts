@@ -1,4 +1,4 @@
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, type Snippet } from 'svelte';
 import type { CDPSession } from '@vitest/browser-playwright';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -132,11 +132,11 @@ const linkContentColumns = [
 ];
 
 interface SetupOptions {
-	columns?: { label: string; accessor: (row: Row) => string; numeric?: boolean; grows?: boolean; track?: string; recordLabel?: string }[];
+	columns?: { label: string; accessor: (row: Row) => string; numeric?: boolean; grows?: boolean; track?: string; recordLabel?: string; besideTitle?: boolean; content?: Snippet<[Row, DataTableView]> }[];
 	rows?: Row[];
 	rowHref?: (row: Row) => string;
 	rowLinkLabel?: (row: Row) => string;
-	rowActions?: { label: string; onRemove: (row: Row) => void };
+	rowActions?: { label: string; onRemove: (row: Row) => void; isAtEnd?: boolean };
 	hasMore?: boolean;
 	onLoadMore?: () => void;
 	isLoadingMore?: boolean;
@@ -191,7 +191,8 @@ async function setup({
 		rowLinkLabel,
 		rowActions: rowActions && {
 			label: rowActions.label,
-			content: removeActionSnippet(rowActions.onRemove)
+			content: removeActionSnippet(rowActions.onRemove),
+			isAtEnd: rowActions.isAtEnd
 		},
 		hasMore,
 		onLoadMore,
@@ -441,6 +442,35 @@ describe('DataTable.svelte', () => {
 			const isLineStart = Math.round(field.getBoundingClientRect().top) !== Math.round(fields[index - 1]!.getBoundingClientRect().top);
 			expect(dot!.getBoundingClientRect().right <= edge, `field ${index}'s dot is past the line's start only when the field starts a line`).toBe(isLineStart);
 		}
+	});
+
+	it('draws a besideTitle field on the title’s line, with the other fields sharing one line and the row’s control at the line’s end', async () => {
+		const { container } = await setup({
+			columns: [
+				{ label: 'Name', accessor: (row: Row) => row.name },
+				{ label: 'Kind', recordLabel: 'Kind', accessor: () => 'Prenatal' },
+				{
+					label: 'Status',
+					accessor: (row: Row) => row.status,
+					besideTitle: true,
+					content: createRawSnippet<[Row, DataTableView]>((row, view) => ({ render: () => `<b data-view="${view()}">${row().status}</b>` }))
+				},
+				{ label: 'Due', recordLabel: 'Due', accessor: () => 'Fri Dec 4' }
+			],
+			rowActions: { label: 'Details', onRemove: () => {}, isAtEnd: true },
+			recordLayout: 'compact',
+			caption: 'People'
+		});
+		await page.viewport(...NARROW);
+
+		const record = container.querySelector<HTMLElement>(':scope .record-view .record')!;
+		const head = record.querySelector<HTMLElement>('.record-head')!;
+		expect(head.textContent).toMatch(/Ada Lovelace.*Status:\s+Active.*Remove/s);
+		expect(head.querySelector('button')).not.toBeNull();
+		expect(record.querySelector('.compact-lead')).toBeNull();
+		expect(record.querySelector('.compact-meta')!.textContent).toMatch(/Kind Prenatal.*Due Fri Dec 4/s);
+		expect(record.querySelector('.compact-meta')!.textContent).not.toContain('Active');
+		expect(record.querySelectorAll(':scope > .record-actions')).toHaveLength(0);
 	});
 
 	it('draws a column’s recordLabel before its value on a compact card and reads the column’s own label no more', async () => {
