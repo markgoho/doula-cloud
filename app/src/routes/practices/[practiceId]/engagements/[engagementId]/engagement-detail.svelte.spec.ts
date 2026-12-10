@@ -703,7 +703,8 @@ describe('the status-move controls (#253)', () => {
 		await testPage.getByRole('button', { name: 'Remove this record' }).click();
 
 		await expect.element(testPage.getByText(OUTCOME_KEPT_ON_COMPLETED)).toHaveFocus();
-		await expect.element(testPage.getByRole('link', { name: 'Change the care phase' })).toBeVisible();
+		await testPage.getByRole('button', { name: 'Go to Reopen (correction)' }).click();
+		await expect.element(statusLine().getByRole('button', { name: 'Reopen (correction)' })).toHaveFocus();
 		await expect.element(statusLine().getByRole('button', { name: 'Reopen (correction)' })).toBeVisible();
 		expect(requests).toEqual([]);
 	});
@@ -4966,6 +4967,19 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 		await expect.element(testPage.getByText('Only an Owner or an Admin can do that.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(takeOffLink()).toBeVisible();
+	});
+
+	it('confirms in the Doula\'s own row, not in a dialog over the Doulas dialog, and Cancel gives the row back', async () => {
+		await setupTakeOff([lena, priya], ['owner']);
+		await openDoulas();
+		await testPage.getByRole('button', { name: 'Take off', exact: true }).nth(1).click();
+
+		await expect.element(testPage.getByRole('heading', { name: 'Take Priya Raman off this work?' })).toHaveFocus();
+		expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(testPage.getByRole('button', { name: 'Take off', exact: true }).nth(1)).toHaveFocus();
+		expect(testPage.getByRole('heading', { name: 'Take Priya Raman off this work?' }).elements()).toHaveLength(0);
 	});
 
 	it('closes on Close with nobody taken off', async () => {
