@@ -175,29 +175,17 @@ describe('DoulaFeeSection', () => {
 		await expect.element(page.getByLabelText('Reason')).toBeVisible();
 	});
 
-	it('shows a refusal that names no field', async () => {
-		const onRemove = vi.fn().mockRejectedValue(new Error('This payment has already been removed.'));
-		await setup({ onRemove });
-
-		await page.getByRole('button', { name: 'Remove payment to Hana Kim' }).click();
-		await page.getByLabelText('Reason').fill('Duplicate');
-		await page.getByRole('button', { name: 'Continue' }).click();
-		await page.getByRole('button', { name: 'Change' }).click();
-		await page.getByRole('button', { name: 'Continue' }).click();
-		await page.getByRole('button', { name: 'Confirm and remove' }).click();
-
-		await expect.element(page.getByRole('alert').filter({ hasText: 'This payment has already been removed.' })).toBeVisible();
-	});
-
-	it('names a failure that is not an Error', async () => {
-		const onRemove = vi.fn().mockRejectedValue('offline');
-		await setup({ onRemove });
+	it.each([
+		['a refusal that names no field', new Error('This payment has already been removed.'), 'This payment has already been removed.'],
+		['a failure that is not an Error', 'offline', 'We could not reverse this payment.']
+	])('shows %s', async (_case, failure, message) => {
+		await setup({ onRemove: vi.fn().mockRejectedValue(failure) });
 
 		await page.getByRole('button', { name: 'Remove payment to Hana Kim' }).click();
 		await page.getByLabelText('Reason').fill('Duplicate');
 		await page.getByRole('button', { name: 'Continue' }).click();
 		await page.getByRole('button', { name: 'Confirm and remove' }).click();
 
-		await expect.element(page.getByRole('alert').filter({ hasText: 'We could not reverse this payment.' })).toBeVisible();
+		await expect.element(page.getByRole('alert').filter({ hasText: message })).toBeVisible();
 	});
 });
