@@ -25,6 +25,8 @@
 	}
 
 	let { hue, icon, status, day, title, figure, figureNote, children, foot }: Properties = $props();
+
+	const isUnbroken = $derived(!/\s/.test(title));
 </script>
 
 <li class="card {hue}">
@@ -33,7 +35,7 @@
 		<span><strong>{status}</strong>{day ? ` ${day}` : ''}</span>
 	</p>
 	<div class="body">
-		<strong class="name">{title}</strong>
+		<strong class="name" class:unbroken={isUnbroken} title={isUnbroken ? title : undefined}>{title}</strong>
 		{#if figure}
 			<p class="figure-line">
 				<span class="figure">{figure}</span>
@@ -90,6 +92,12 @@
 			font-weight: var(--font-weight-semibold);
 			line-height: 1.2;
 			overflow-wrap: anywhere;
+		}
+
+		.name.unbroken {
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
 		}
 
 		.figure-line {

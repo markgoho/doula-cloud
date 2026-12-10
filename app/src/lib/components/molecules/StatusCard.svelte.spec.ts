@@ -33,6 +33,19 @@ describe('StatusCard', () => {
 		expect(page.getByRole('button').all()).toHaveLength(0);
 	});
 
+	it('keeps an email address on one line and hands over the whole of it as a title', async () => {
+		const address = 'avery.long-email-address-for-testing-overflow@example-agency.org';
+		await render(StatusCard, { hue: 'info', icon: 'x', status: 'Awaiting a decision', title: address });
+
+		await expect.element(page.getByText(address)).toHaveAttribute('title', address);
+	});
+
+	it('lets a name with spaces wrap and gives it no title', async () => {
+		await render(StatusCard, { hue: 'info', icon: 'x', status: 'Declined', title: 'Lena Vasquez' });
+
+		await expect.element(page.getByText('Lena Vasquez')).not.toHaveAttribute('title');
+	});
+
 	it('holds the record\'s own facts and, when given one, a footer', async () => {
 		await render(StatusCard, {
 			hue: 'info',
