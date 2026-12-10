@@ -8,21 +8,25 @@ before the form. The card sits beside it while there is room for both and
 drops under it when there is not; nothing here measures the viewport
 (ADR-0024).
 
-No canonical tag: #368 set the teaser root's posture as indexable with
-none, and docs/copy/support-page.md follows it.
+The root is indexable (#368) and names itself canonical (#3066): the two
+agree, and the canonical folds UTM-tagged links into one URL.
 -->
 <script lang="ts">
 	import SiteMark from '#lib/components/SiteMark.svelte';
 	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
 	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { homeStructuredDataTag } from '#lib/structuredData.js';
 	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 
+	const title = `${PRODUCT_NAME}: software for running a doula practice`;
+	const structuredData = homeStructuredDataTag();
 	const headline = "I'm building the thing you keep rebuilding in a spreadsheet.";
 	const description = `${headline} ${PRODUCT_NAME} opens in January 2027.`;
 </script>
 
 <svelte:head>
-	<title>{PRODUCT_NAME}: coming January 2027</title>
+	<title>{title}</title>
+	<link rel="canonical" href="{SITE_ORIGIN}/" />
 	<meta name="description" content={description} />
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="{SITE_ORIGIN}/" />
@@ -36,6 +40,8 @@ none, and docs/copy/support-page.md follows it.
 		content="Doula. Scheduler. Bookkeeper. Contract writer. The last three are struck through: I'm building the other three."
 	/>
 	<meta name="twitter:card" content="summary_large_image" />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- serializeForScript escapes every "<" -->
+	{@html structuredData}
 	<!-- Pirsch's tag, verbatim from #392. ADR-0016 allows it on this page only. If it is blocked, the signup still works. -->
 	<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="MbvnhdqLauluFOdAKiUtNuHisLThCYam"></script>
 </svelte:head>
