@@ -13,7 +13,7 @@ This ADR supersedes, in ADR-0044: in the fifth position, "every visitor comes fr
 Four kinds of page on `doula.cloud`, each indexed and listed in the sitemap:
 
 1. **A page for each job DoulaCloud does**, named in the words a doula would search for the job, not for the product.
-2. **Comparison pages that are honest**: what another tool does, what DoulaCloud does, and where the other tool is the better pick for a doula, said plainly on the page. [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md)'s rule holds on every one: no "the only", "the first" or "unlike every other tool", and the copy review's R4 applies to them as to any page. The first comparison page waits on the open question below.
+2. **Comparison pages that are honest**: what another tool does, what DoulaCloud does, and where the other tool is the better pick for a doula, said plainly on the page. [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md)'s rule holds on every one: no "the only", "the first" or "unlike every other tool", and the copy review's R4 applies to them as to any page. The rule for naming a rival is under "A rival's name on a comparison page" below.
 3. **Free calculators with no gate.** No email address, no account and no form stands between a doula and the answer. ADR-0044's sixth position, "no lead magnet and no second list", is the reason they are ungated.
 4. **Counts from public registers**, each with its source and the date it was read. These are counts of the market, not of DoulaCloud's users. ADR-0044's "no count" and [ADR-0068](0068-site-copy-is-reviewed-by-an-agent-that-did-not-write-it-and-read-aloud-by-the-founder.md)'s "no count of users" are about how many use the product, and [ADR-0047](0047-a-doula-sees-what-moves-her-and-her-own-words-do-the-moving.md)'s "no statistic" sits in a sentence about what the site says of itself, so a sourced register count is outside all three.
 
@@ -39,9 +39,18 @@ Decided the same day, on [#3068](https://github.com/markgoho/doula-cloud/issues/
 - ADR-0044's sixth position: the one ask is "start", there is no lead magnet, and proof is founding facts only.
 - ADR-0044's rejection of `noindex` through launch.
 
-## Open question for the founder
+## A rival's name on a comparison page
 
-**A rival's name on a comparison page and in the repository.** The founder's rule of 2026-09-20 keeps work whose subject is a competitor out of the repository and the tracker, and keeps the competitor research private. No ADR records that rule. [ADR-0064](0064-the-repo-goes-private-on-pro-in-december-2026-and-ci-runs-on-our-own-machines-through-runner-up.md) took the repository private to keep rivals from reading the roadmap. A comparison page names another tool on the published page, its source lives in `site/src`, and its copy is drafted under `docs/copy/` (ADR-0068). ADR-0048 allows naming the competition, but its words are "when asked", and a page names it unasked. Whether a rival's name and the facts about its product may be written in the repository for a comparison page, and what a page's facts are sourced to while the research behind them stays private, is the founder's to decide before the first comparison page is written.
+The founder decided it on 2026-12-09 ([#3070](https://github.com/markgoho/doula-cloud/issues/3070)). His rule of 2026-09-20 keeps work whose subject is a competitor out of the repository and the tracker, and keeps the competitor research private. No ADR records that rule. [ADR-0064](0064-the-repo-goes-private-on-pro-in-december-2026-and-ci-runs-on-our-own-machines-through-runner-up.md) took the repository private to keep rivals from reading the roadmap. A comparison page names another tool on the published page, its source lives in `site/src`, and its copy is drafted under `docs/copy/` (ADR-0068).
+
+**A comparison page may name the tools it compares. Each fact on it comes from that tool's own public page and carries the date it was checked. The facts are rechecked each quarter. Every page has a section on where the other tool is the better pick. The private competitor research stays out of the repository and the tracker.**
+
+- **The name may be written in the repository** in the page's source and in its copy document under `docs/copy/`, and nowhere else. The research behind the page, and any other work whose subject is a competitor, stays private as before. The page's facts never cite it.
+- **A fact is sourced to the tool's own public page**, the page itself and not a review of it or a note of ours, with the date it was checked written beside the fact. A fact with no public page to point at is not on the comparison page.
+- **Facts are rechecked each quarter.** A fact that has changed is corrected, and one that can no longer be found is taken off the page.
+- **Every page has a section on where the other tool is the better pick**, said plainly, as item 2 above already requires.
+
+This squares with [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md)'s words, "says who else sells to doulas when asked". A comparison page is the answer to a question a doula typed into a search box, which is how the two tools differ, so it names the competition when asked and does not name it unasked. The rest of ADR-0048 holds on every page: no "the only", "the first" or "unlike every other tool".
 
 ## What was considered instead
 
@@ -57,4 +66,4 @@ Decided the same day, on [#3068](https://github.com/markgoho/doula-cloud/issues/
 - `docs/manifesto.md` gains no line, since this ADR changes how ADR-0044's value is carried out and decides no new value; its ADR-0044 line cites this ADR and no longer says a doula reaches the site only from a link, a post or a person.
 - `docs/copy/home-page.md`'s home and pricing table is unchanged; each search page is its own page with its own copy document, and goes through ADR-0068's review.
 - #3068 builds the credit link.
-- The first comparison page is not written until the open question above is decided.
+- A comparison page names the tools it compares under the rule above, and its copy document under `docs/copy/` carries each fact's public source and the date it was checked.
