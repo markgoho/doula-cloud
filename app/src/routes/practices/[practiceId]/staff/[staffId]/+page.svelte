@@ -52,7 +52,7 @@
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { staffRoute } from './staffRoute.svelte.js';
-	import { loadMember, rosterHref } from './member.js';
+	import { loadMemberInRoster, rosterHref } from './member.js';
 
 	const route = staffRoute();
 
@@ -107,12 +107,17 @@
 	let isSessionsEnded = $state(false);
 	let isRemoveOpen = $state(false);
 	let removeError = $state('');
+	let isOnlyOwner = $state(false);
 
 	onMount(async () => {
 		void workStateHistory.ask();
 		void membershipHistory.ask();
 		await memberRead.load(
-			() => loadMember(apiFetchWithSession, route.practiceId, route.staffId),
+			async () => {
+				const loaded = await loadMemberInRoster(apiFetchWithSession, route.practiceId, route.staffId);
+				isOnlyOwner = loaded.isOnlyOwner;
+				return loaded.member;
+			},
 			'Failed to load this Staff member'
 		);
 	});
@@ -178,6 +183,9 @@
 		}
 	}
 
+	const subject = $derived(route.isOwnRecord ? 'You' : name);
+	const possessive = $derived(route.isOwnRecord ? 'Your' : `${name}'s`);
+
 	// Ends the Membership: reach over this Practice stops, the Staff
 	// account and everything done here stay (#291). The page is about a
 	// Membership that no longer exists, so the save lands on the roster
@@ -190,7 +198,10 @@
 			removeError = error_ instanceof Error ? error_.message : 'Failed to remove this Staff member';
 			throw error_;
 		}
-		await gotoWithOutcome(rosterHref(route.practiceId), `${name} was removed from this Practice.`);
+		await gotoWithOutcome(
+			rosterHref(route.practiceId),
+			route.isOwnRecord ? 'You were removed from this Practice.' : `${name} was removed from this Practice.`
+		);
 	}
 </script>
 
@@ -293,7 +304,9 @@
 	<stack-l space="var(--space-group)">
 		<stack-l space="var(--space-related)">
 			<Heading level={3} variant="card" text="End sessions everywhere" />
-			<WarningText message={`${name} is signed out on every device at once. Use this when a phone or computer is lost.`} />
+			<WarningText
+				message={`${subject} ${route.isOwnRecord ? 'are' : 'is'} signed out on every device at once. Use this when a phone or computer is lost.`}
+			/>
 			<div>
 				<Button label="End sessions everywhere" variant="destructive" onClick={() => (isEndSessionsOpen = true)} />
 			</div>
@@ -303,18 +316,31 @@
 		</stack-l>
 		<stack-l space="var(--space-related)">
 			<Heading level={3} variant="card" text="Remove from this Practice" />
-			<WarningText
-				message={`${name} loses access to this Practice's Clients immediately. The account, and everything done here, stays.`}
-			/>
-			<div>
-				<Button label="Remove from this Practice" variant="destructive" onClick={() => (isRemoveOpen = true)} />
-			</div>
+			{#if route.isOwnRecord && isOnlyOwner}
+				<Text
+					text="You are the only Owner, so you cannot remove yourself. To close this Practice, delete it in Settings."
+					tone="variant"
+				/>
+				<div>
+					<Link
+						href={resolve('/practices/[practiceId]/settings/delete', { practiceId: route.practiceId })}
+						label="Delete this Practice"
+					/>
+				</div>
+			{:else}
+				<WarningText
+					message={`${subject} ${route.isOwnRecord ? 'lose' : 'loses'} access to this Practice's Clients immediately. ${possessive} account, and everything done here, stays.`}
+				/>
+				<div>
+					<Button label="Remove from this Practice" variant="destructive" onClick={() => (isRemoveOpen = true)} />
+				</div>
+			{/if}
 		</stack-l>
 	</stack-l>
 	<ConfirmDialog
 		bind:open={isEndSessionsOpen}
 		title="End sessions everywhere"
-		consequence={`${name} is signed out on every device immediately.`}
+		consequence={`${subject} ${route.isOwnRecord ? 'are' : 'is'} signed out on every device immediately.`}
 		confirmLabel="End sessions everywhere"
 		error={endSessionsError}
 		onConfirm={handleEndSessions}
@@ -322,7 +348,7 @@
 	<ConfirmDialog
 		bind:open={isRemoveOpen}
 		title="Remove from this Practice"
-		consequence={`${name} loses access to this Practice's Clients immediately.`}
+		consequence={`${subject} ${route.isOwnRecord ? 'lose' : 'loses'} access to this Practice's Clients immediately.`}
 		confirmLabel="Remove from this Practice"
 		error={removeError}
 		onConfirm={handleRemove}
@@ -341,8 +367,8 @@
 		{ label: 'Employment type', value: 'Employee', action: route.isOwner ? 'Change' : undefined },
 		{ label: 'Works from', value: 'New York, self-reported Oct 31, 2026' }
 	]}
-	actions={route.isOwner ? actions : undefined}
-	loadingActions={route.isOwner ? actions : undefined}
+	actions={route.isOwner && !route.isOwnRecord ? actions : undefined}
+	loadingActions={route.isOwner && !route.isOwnRecord ? actions : undefined}
 	sections={[
 		{ heading: 'Work state history', content: workStateSection },
 		{ heading: 'Membership history', content: membershipSection },
