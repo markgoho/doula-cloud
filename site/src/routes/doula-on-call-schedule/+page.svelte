@@ -16,13 +16,10 @@ January 2027, so the page asks for nothing else.
 
 <SearchPageFrame {page}>
 	<p>
-		If you run a team of doulas, each birth needs someone on call, and someone to back that doula up.
-		DoulaCloud keeps that list and shows you the days nobody is on call.
+		Each birth needs someone on call, and someone to back that doula up. DoulaCloud keeps who is on
+		call for each birth and shows you the days nobody is.
 	</p>
-	<p>
-		DoulaCloud opens in January 2027, so you can't use it yet. The last section is how to hear when it
-		does.
-	</p>
+	<p>DoulaCloud opens in January 2027, so you can't use it yet.</p>
 
 	<PageSection heading="Who is on call">
 		<p>
@@ -30,16 +27,16 @@ January 2027, so the page asks for nothing else.
 			Needs cover.
 		</p>
 		<p>
-			Under a birth that needs cover, it lists the days nobody is on call, by date. A birth with no
-			doula on it yet is listed too.
+			Under a birth that needs cover, it lists the days nobody is on call. A birth with no doula on it
+			yet shows as needing cover.
 		</p>
 		<p>
-			You can look at tonight, this week, the next 7 days, the next 30 days, or days you choose. You
-			can narrow the list to births that need cover, or to one doula.
+			You can look at tonight, the next 7 days, or days you choose. You can narrow the list to births
+			that need cover, or to one doula.
 		</p>
 	</PageSection>
 
-	<PageSection heading="Set a primary and a backup">
+	<PageSection heading="Make one doula the backup">
 		<p>
 			On a birth, an owner or an admin sets the days each doula is on call. A doula with no days set is
 			on call for the whole on-call window, which is the stretch of days when a doula can be reached
@@ -65,8 +62,9 @@ January 2027, so the page asks for nothing else.
 		</p>
 		<p>
 			You can name a covering doula, who has to be on that birth already, or leave it open. A gap with
-			nobody covering is listed on the roster as "nobody covering", and your practice's owners and
-			admins get a notification.
+			nobody covering is listed on the Who is on call screen as "nobody covering", and your practice's
+			owners and admins get an email that says a birth needs on-call cover, with a link to that
+			screen.
 		</p>
 		<p>
 			An owner or an admin records a gap for any doula on the birth. If you're a doula, you record one
@@ -76,15 +74,18 @@ January 2027, so the page asks for nothing else.
 
 	<PageSection heading="What it doesn't do">
 		<p>
-			DoulaCloud doesn't find a backup. It doesn't send one to a birth, and it doesn't tell a backup
-			that the primary can't be reached. It shows you a day with nobody on call when you open the
-			roster, and you ask someone yourself.
+			It doesn't find a backup or send one to a birth, and it doesn't message the backup doula. You ask
+			someone yourself.
+		</p>
+		<p>
+			A day nobody is on call because the days don't meet sends no email. You see it on the Who is on
+			call screen.
 		</p>
 		<p>It covers births only. Postpartum care has no on-call days.</p>
 	</PageSection>
 
 	<PageSection heading="Hear when DoulaCloud opens">
-		<p>DoulaCloud opens in January 2027. Put your name down and I'll write to you when it does.</p>
+		<p>DoulaCloud opens in January 2027. Put your name down and I'll write to you when it opens.</p>
 		<WaitlistCard action={WAITLIST_FORM_ACTION} />
 	</PageSection>
 </SearchPageFrame>
