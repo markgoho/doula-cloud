@@ -166,3 +166,52 @@ func TestPracticeSessionHandler_EmployeeNotContractor(t *testing.T) {
 		t.Fatal("isContractor = true, want false for an employee")
 	}
 }
+
+// TestPracticeSessionHandler_RosterFacts proves HasMultipleDoulas and
+// HasOtherStaff (#3122) follow the live memberships: false for a solo
+// Practice and with only a pending Invitation, true once a second Doula's
+// Invitation is accepted, and back to false for HasMultipleDoulas once she
+// loses the role or leaves.
+func TestPracticeSessionHandler_RosterFacts(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner(), fixture.Doula()))
+
+	want := func(step string, multiple, otherStaff bool) {
+		t.Helper()
+		got := e.practiceSession()
+		if got.HasMultipleDoulas != multiple || got.HasOtherStaff != otherStaff {
+			t.Fatalf("%s: hasMultipleDoulas = %v, hasOtherStaff = %v, want %v and %v",
+				step, got.HasMultipleDoulas, got.HasOtherStaff, multiple, otherStaff)
+		}
+	}
+
+	want("solo Practice", false, false)
+
+	e.inviteLive("second@example.com", employeeType)
+	want("a pending Invitation", false, false)
+
+	second := e.Colleague(fixture.Doula())
+	want("the Invitation accepted", true, true)
+
+	e.patch(second.ID, staffauth.UpdateMembershipRequest{Roles: []string{adminRole}, EmploymentType: employeeType}, http.StatusOK)
+	want("she loses the Doula role", false, true)
+
+	e.patch(second.ID, asDoula(), http.StatusOK)
+	want("she is a Doula again", true, true)
+
+	e.remove(second.ID, http.StatusNoContent)
+	want("she is removed", false, false)
+}
+
+// TestPracticeSessionHandler_AdminBesideOneDoula proves an Admin who is not
+// a Doula, with one Doula at the Practice, has another Doula and another
+// Staff member but no choice of Doula (#3122).
+func TestPracticeSessionHandler_AdminBesideOneDoula(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner(), fixture.Doula()))
+	admin := e.As(e.Colleague(fixture.Roles(adminRole)))
+
+	got := e.practiceSessionAs(admin)
+	if !got.HasOtherDoulas || got.HasMultipleDoulas || !got.HasOtherStaff {
+		t.Fatalf("Admin beside one Doula: hasOtherDoulas = %v, hasMultipleDoulas = %v, hasOtherStaff = %v, want true, false, true",
+			got.HasOtherDoulas, got.HasMultipleDoulas, got.HasOtherStaff)
+	}
+}

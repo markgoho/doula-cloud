@@ -115,6 +115,27 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 		expect(result).toMatchObject({ session: { hasClients: false } });
 	});
 
+	// #3122: the Doula and Staff gates read these off the session.
+	it('carries whether the Practice has two Doulas and whether anyone else is on Staff', async () => {
+		setup({
+			'/api/practices/practice-1/session': {
+				status: 200,
+				body: {
+					staffId: 'staff-9',
+					practiceName: 'Riverside Doula Collective',
+					roles: ['owner'],
+					isContractor: false,
+					hasMultipleDoulas: true,
+					hasOtherStaff: false
+				}
+			}
+		});
+
+		const result = await load(loadArguments);
+
+		expect(result).toMatchObject({ session: { hasMultipleDoulas: true, hasOtherStaff: false } });
+	});
+
 	// #2293: the Invoices list reads this off the session on its first frame.
 	it('carries whether Clients can pay the Practice', async () => {
 		setup({
