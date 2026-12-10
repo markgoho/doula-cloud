@@ -286,6 +286,9 @@
 	let statusOverride = $state<{ status: string; statusMoves: string[] } | undefined>();
 	const displayStatus = $derived(statusOverride?.status ?? detail?.status ?? '');
 	const displayStatusMoves = $derived(statusOverride?.statusMoves ?? detail?.statusMoves ?? []);
+	const isIntake = $derived(displayStatus === 'intake');
+	const headerStatusMoves = $derived(isIntake ? displayStatusMoves.filter((move) => move !== 'completed') : displayStatusMoves);
+	const isEndableFromIntake = $derived(isIntake && displayStatusMoves.includes('completed'));
 
 	// intake -> active and the reopen correction are bare commands, not a
 	// form -- nothing is asked of the caller, so this stays SectionState +
@@ -2867,12 +2870,9 @@ if (contractBilling) {
 				</cluster-l>
 				<!--
 					#255: an accepted Client is never offered a second invite. A
-					Client with no email gets a Notice naming the missing thing in
-					place of the action (#270).
+					Client with no email, or an erased one, gets the portal line
+					saying so in place of the action (#270).
 				-->
-				{#if !hasAcceptedPortalAccess && !hasClientEmailOnFile}
-					<Notice variant="info" message={noEmailForInviteMessage} />
-				{/if}
 				{#if portalInviteError}
 					<Notice variant="error" message={portalInviteError} />
 				{/if}
@@ -2912,6 +2912,9 @@ if (contractBilling) {
 						<Notice variant="error" message={kindChange.error} />
 					{/if}
 					<p class="care-note">Started {formatInstantDay(detail.createdAt)}</p>
+					{#if isEndableFromIntake}
+						{@render factAct('Mark care complete', () => void handleStatusMoveClick('completed'), directMove.isBusy)}
+					{/if}
 				</div>
 
 				{#if detail.startNote}
@@ -2931,7 +2934,7 @@ if (contractBilling) {
 {/snippet}
 
 {#snippet phaseActs()}
-	{#each displayStatusMoves as move (move)}
+	{#each headerStatusMoves as move (move)}
 		{@render factAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy, isReopenFocused)}
 	{/each}
 {/snippet}
@@ -3150,7 +3153,7 @@ if (contractBilling) {
 	{@const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined}
 	{@const doulaItem = doulaSummaryItem(attachedDoulas, displayStatus)}
 	{@const bornOn = birthOutcome.birthOutcome === 'live_birth' ? birthOutcome.pregnancyEndedOn : undefined}
-	{@const hasPhaseActs = displayStatusMoves.length > 0}
+	{@const hasPhaseActs = headerStatusMoves.length > 0}
 	{@const isLine = dueDay !== undefined && weeks !== undefined}
 	{@const hasDoulaActs = canTakeOff || isAttachQuestion || isPutOnByPress}
 	{#snippet pregnancy()}
@@ -4484,10 +4487,15 @@ if (contractBilling) {
 	}
 
 	.portal {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: auto 1fr;
 		gap: var(--space-1) var(--space-2);
-		align-items: center;
+		align-items: start;
+	}
+
+	.portal > :global(:nth-child(n + 3)) {
+		grid-column: 2;
+		justify-self: start;
 	}
 
 	.on-work li {
