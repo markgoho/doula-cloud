@@ -260,6 +260,7 @@ export const detail = {
 		{ staffId: 'staff-2', name: 'Bo Ng', openVisits: 0 }
 	],
 	canAttachSelf: false,
+	canAddDoulas: true,
 	// #2003: the reader's own agreed fee. She is an Owner who is a
 	// contractor Doula on this Engagement, the person ADR-0008's amendment
 	// on #1625 still offers work with a fee, so the Contract section's
@@ -563,6 +564,7 @@ export const asDoula: RouteVariant<RouteParameters> = {
 			...detail,
 			doulas: [],
 			canAttachSelf: true,
+			canAddDoulas: true,
 			// #2522: the longest Portal invite row the summary draws, the
 			// refused status with its way on, rides here too; the base's
 			// reads "Never invited".

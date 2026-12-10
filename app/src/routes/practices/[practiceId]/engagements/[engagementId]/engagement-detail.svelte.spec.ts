@@ -78,6 +78,7 @@ interface Detail {
 	clientStanding?: 'live' | 'erased';
 	doulas: { staffId: string; name: string; openVisits: number }[];
 	canAttachSelf: boolean;
+	canAddDoulas: boolean;
 	yourFee?: { amountCents: number; acceptedOn: string; terms?: string };
 	hasDoulaFees: boolean;
 	hasCarePlan: boolean;
@@ -3779,6 +3780,19 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 		expect(putMeOnIt().elements()).toHaveLength(0);
 	});
 
+	it.each([
+		['an Owner who is a Doula', ['owner', 'doula']],
+		['an Admin', ['admin']]
+	])('offers %s no way to put a Doula on an erased Client\'s Engagement, nobody on it or somebody', async (_name, roles) => {
+		const erased = { ...nobodyOnIt, clientStanding: 'erased', canAttachSelf: false, canAddDoulas: false } as const;
+		await setupPutOn(erased, roles);
+		await openSection('Details');
+
+		expect(putMeOnIt().elements()).toHaveLength(0);
+		expect(changeButton('Doula')).toBeUndefined();
+		expect(testPage.getByRole('button', { name: 'Put a Doula on' }).elements()).toHaveLength(0);
+	});
+
 	it('offers the question to an Admin who holds no Doula role, without "(you)"', async () => {
 		await setupPutOn({ ...nobodyOnIt, canAttachSelf: false }, ['admin'], { assignees: roster.slice(1) });
 		await openSection('Details');
@@ -5135,6 +5149,19 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		expect(testPage.getByRole('link', { name: 'On call, Nobody tonight' }).elements()).toHaveLength(0);
 	});
 
+	it.each([
+		['intake', { status: 'intake' }, true],
+		['active', { status: 'active' }, true],
+		['completed', { status: 'completed' }, false],
+		['an erased Client', { status: 'active', clientStanding: 'erased', canAddDoulas: false }, false]
+	] as const)('marks the On call line when no Doula is on %s work: %s', async (_name, change, isMarked) => {
+		await renderWithFixtureResponder(undefined, { ...fixtureDetail, doulas: [], ...change });
+
+		const marked = testPage.getByRole('link', { name: 'On call, no Doula on this work' });
+		if (isMarked) await expect.element(marked).toBeVisible();
+		else expect(marked.elements()).toHaveLength(0);
+	});
+
 	it('opens the Add a Visit form from the address, as it did when the header held the link', async () => {
 		const original = pageState.url;
 		try {
@@ -5739,7 +5766,7 @@ describe('the record after round 3 (#2991)', () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	it('says "No Doula yet" on the On call line of an Engagement with no Doula', async () => {
+	it('marks the On call line of an Engagement with no Doula', async () => {
 		await renderWithFixtureResponder(undefined, {
 			...beforeTheBirthDetail,
 			doulas: [],
@@ -5747,7 +5774,7 @@ describe('the record after round 3 (#2991)', () => {
 			onCallWindow: { from: '2099-01-01', to: '2099-02-01' }
 		});
 
-		await expect.element(testPage.getByRole('link', { name: 'On call', exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'On call, no Doula on this work' })).toBeVisible();
 	});
 
 	it('draws the Client home address in Details, from her record', async () => {

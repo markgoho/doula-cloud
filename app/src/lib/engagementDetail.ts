@@ -149,6 +149,9 @@ export interface EngagementSummary {
 	 * "Put me on this work" off this and holds no copy of the rule,
 	 * the arrangement `statusMoves` has with the status endpoint. */
 	canAttachSelf: boolean;
+	/** Whether the Client's standing admits a new Doula (#3112): false once
+	 * she is erased, and the hub then offers no way to put anyone on. */
+	canAddDoulas: boolean;
 	/** The reader's own agreed fee on this Engagement (#2003): the fee an
 	 * accepted Offer copied onto her Attachment, and the Practice's day she
 	 * accepted it. Absent when she holds none -- an employee, an Owner, and

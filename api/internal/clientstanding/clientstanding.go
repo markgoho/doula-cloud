@@ -115,6 +115,11 @@ var (
 	// ActCreateInvoice is payments.PostInvoiceHandler: an Invoice allocates
 	// a Stripe Customer, which erasure deleted (ADR-0027).
 	ActCreateInvoice = Act{Does: "create an Invoice"}
+	// ActAttachDoula is engagement.attachIfAbsent, under both "Put me on
+	// this work" and an Owner's or Admin's attach: no new Doula goes on an
+	// erased Client's Engagement (ADR-0027, #3112). Taking one off is an
+	// ending and not an Act.
+	ActAttachDoula = Act{Does: "put a Doula on this work"}
 )
 
 // Acts is every declared Act, walked by standing_test.go.
@@ -124,6 +129,7 @@ var Acts = []Act{
 	ActAddVisit, ActSendMessage,
 	ActCreateContract, ActSendContract, ActRemindContract,
 	ActStartPlan, ActInviteToPortal, ActOfferWork, ActCreateInvoice,
+	ActAttachDoula,
 }
 
 // Check reports whether a record in standing s may take a, or, if not,

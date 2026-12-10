@@ -95,6 +95,10 @@ The void is part of `redact_client_record` (migration 00184), so the BFF's erasu
 
 Because an erased Client then holds no Sent Contract, Remind's "erased" withheld reason is gone: a Contract that is not Sent is refused first.
 
+## Amendment, 2026-12-10: no Doula is added to her Engagement after erasure ([#3112](https://github.com/markgoho/doula-cloud/issues/3112))
+
+The Engagement's Doulas cannot be added to after erasure. Putting a Doula on an erased Client's Engagement is refused, whether the Doula puts herself on or an Owner or Admin puts another on (`clientstanding.ActAttachDoula`, a 409), and the Engagement read says so (`canAttachSelf` and `canAddDoulas`), so the page offers neither "Put me on this work", "Put a Doula on" nor the Doulas' "Change". Taking a Doula off is unchanged: it is an ending, and the Engagement's care can still be closed.
+
 ## Considered and rejected
 
 **Deleting the `clients` row.** It would take every Invoice, Contract and Visit with it, or leave them dangling. The Practice's financial and clinical record is not hers to delete, and it is not the product's either.

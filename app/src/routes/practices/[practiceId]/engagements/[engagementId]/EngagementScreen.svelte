@@ -1223,7 +1223,7 @@
 	// be chosen is it a question; otherwise the reader keeps the one press
 	// (#1598), since a question with one answer is not a question.
 	const attachOptions = $derived(
-		doulas === undefined || displayStatus === 'completed'
+		doulas === undefined || displayStatus === 'completed' || !detail.canAddDoulas
 			? []
 			: attachableDoulaOptions(doulas, {
 					attachedStaffIds: attachedDoulas.map((doula) => doula.staffId),
@@ -2104,6 +2104,7 @@ if (contractBilling) {
 				isPostpartum: detail.kind === 'postpartum',
 				endedOn: birthOutcome.pregnancyEndedOn ? formatDay(birthOutcome.pregnancyEndedOn) : undefined,
 				hasDoula: attachedDoulas.length > 0,
+				isDoulaWanted: displayStatus !== 'completed' && detail.canAddDoulas,
 				tonight: tonight && { isNobody: tonight.isNobody, holders: tonight.holders.map((holder) => holder.name) },
 				startsOn: startsFrom && todayInZone < startsFrom ? formatDay(startsFrom) : undefined
 			}),
