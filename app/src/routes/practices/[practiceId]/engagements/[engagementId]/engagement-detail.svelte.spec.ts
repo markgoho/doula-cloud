@@ -901,8 +901,19 @@ describe('the Activity ledger section (#486)', () => {
 		await openSection('Activity');
 
 		await expect.element(testPage.getByRole('heading', { name: 'Activity' })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'Visit added for the Client' })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'Maya Torres' })).toBeVisible();
+		await expect.element(testPage.getByText('Visit added for the Client', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Maya Torres', { exact: true })).toBeVisible();
+	});
+
+	it('draws the ledger as a log by day, with no table: day heading, lines in a list, who and the time (#3038)', async () => {
+		await setup(fixtureDetail, jsonResponse({ items: ledgerEntries(2), hasMore: false }));
+		await openSection('Activity');
+		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
+
+		await expect.element(activity.getByRole('heading', { name: 'Today', level: 3 })).toBeVisible();
+		expect(activity.getByRole('table').elements()).toHaveLength(0);
+		expect(activity.getByRole('listitem').elements().length).toBeGreaterThanOrEqual(2);
+		expect(activity.getByText('Doula 1', { exact: true }).element().nextElementSibling?.getAttribute('datetime')).toBeTruthy();
 	});
 
 	it('shows who changed a fact, from what, to what (#1423)', async () => {
@@ -923,8 +934,8 @@ describe('the Activity ledger section (#486)', () => {
 		);
 		await openSection('Activity');
 
-		await expect.element(testPage.getByRole('cell', { name: 'Type of care changed for the Client: Birth to Postpartum' })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'Maya Torres' })).toBeVisible();
+		await expect.element(testPage.getByText('Type of care changed for the Client: Birth to Postpartum', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Maya Torres', { exact: true })).toBeVisible();
 	});
 
 	it('shows the empty-ledger message when the Engagement has no activity yet', async () => {
@@ -947,12 +958,12 @@ describe('the Activity ledger section (#486)', () => {
 		await setup(fixtureDetail, jsonResponse({ items: ledgerEntries(9), hasMore: false }));
 		await openSection('Activity');
 
-		await expect.element(testPage.getByRole('cell', { name: 'Doula 5', exact: true })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'Doula 6', exact: true })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Doula 5', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Doula 6', { exact: true })).not.toBeInTheDocument();
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		await expect.element(testPage.getByRole('cell', { name: 'Doula 9', exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Doula 9', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
 	});
 
@@ -971,10 +982,10 @@ describe('the Activity ledger section (#486)', () => {
 		await openSection('Activity');
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
-		await expect.element(testPage.getByRole('cell', { name: 'Doula 9', exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Doula 9', { exact: true })).toBeVisible();
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
-		await expect.element(testPage.getByRole('cell', { name: 'Doula 10', exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Doula 10', { exact: true })).toBeVisible();
 	});
 });
 

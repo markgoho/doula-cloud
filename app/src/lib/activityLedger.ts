@@ -12,6 +12,7 @@
  * their own.
  */
 
+import type { IconName } from './components/atoms/Icon/manifest.js';
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
@@ -301,6 +302,46 @@ export function activityLedgerColumns(
 		{ label: 'What', accessor: describeEvent, variant: 'body', wraps: true },
 		{ label: 'Who', accessor: (row) => row.actorName, variant: 'muted' }
 	];
+}
+
+/**
+ * The Engagement record's log line for an entry: the same sentence the
+ * What column reads.
+ */
+export function activityEventText(row: ActivityEntry, timeZone: string): string {
+	return staffEventText(row, timeZone);
+}
+
+const DEFAULT_ACTIVITY_ICON: IconName = 'clock-counter-clockwise';
+
+/**
+ * The icon for each family of actions, by the action's leading words; the
+ * first that matches wins.
+ */
+const ACTIVITY_ICONS: readonly (readonly [prefix: string, icon: IconName])[] = [
+	['visit_', 'calendar-blank'],
+	['birth_outcome_', 'notebook'],
+	['birth_plan_', 'clipboard-text'],
+	['care_plan_', 'clipboard-text'],
+	['offer_', 'handshake'],
+	['contract_amount_', 'hand-coins'],
+	['contractor_fee_', 'hand-coins'],
+	['contract_', 'signature'],
+	['invoice_', 'receipt'],
+	['payment_', 'receipt'],
+	['credits_', 'receipt'],
+	['on_call_', 'phone-call'],
+	['coverage_gap_', 'phone-call'],
+	['doula_', 'users'],
+	['portal_', 'user-check']
+];
+
+/**
+ * The icon a log line wears for its action: its family's, and the clock for
+ * an action this build has not met.
+ */
+export function activityIcon(action: string): IconName {
+	return ACTIVITY_ICONS.find(([prefix]) => action.startsWith(prefix))?.[1] ?? DEFAULT_ACTIVITY_ICON;
 }
 
 /**

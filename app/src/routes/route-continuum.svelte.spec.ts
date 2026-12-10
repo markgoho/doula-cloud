@@ -544,11 +544,9 @@ const ROUTE_FLOORS: Readonly<Record<string, string>> = {
 	'practices/[practiceId]/clients#clients-table': 'The Clients list',
 	// The Engagement's tables sit in the open section's pane, about 57rem at a
 	// 1280px window (#3022; the list is 13rem since #3042, the founder's choice
-	// on #3026). Activity and, since #3034 cut the Invoices table to Invoice,
-	// Due, Amount, Status, Paid, Method and a caret, Invoices fit it (43rem);
-	// Doula fees are cards, not a table (#3037).
-	'practices/[practiceId]/engagements/[engagementId]#activity-table':
-		"An Engagement's Activity",
+	// on #3026). Since #3034 cut the Invoices table to Invoice, Due, Amount,
+	// Status, Paid, Method and a caret, Invoices fit it (43rem); Doula fees
+	// are cards, not a table (#3037).
 	'practices/[practiceId]/engagements/[engagementId]#invoices-table':
 		"An Engagement's Invoices",
 };
