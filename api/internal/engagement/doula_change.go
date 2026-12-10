@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 
+	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -18,6 +19,7 @@ type doulaChange struct {
 	engagementID string
 	doulaID      string
 	status       string
+	standing     clientstanding.Standing
 }
 
 // beginDoulaChange takes the caller and the two path ids staffauth.Handler
@@ -31,7 +33,7 @@ func beginDoulaChange(w http.ResponseWriter, r *http.Request, call staffauth.Cal
 		engagementID: call.EngagementID,
 		doulaID:      call.ID("staffId"),
 	}
-	c.status, ok = lockEngagementStatus(w, r, c.tx, c.engagementID, c.practiceID, msgAttachDoulaNoEngagement)
+	c.status, c.standing, ok = lockEngagementStatus(w, r, c.tx, c.engagementID, c.practiceID, msgAttachDoulaNoEngagement)
 	if !ok {
 		return doulaChange{}, false
 	}

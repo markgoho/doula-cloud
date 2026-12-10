@@ -52,11 +52,20 @@ export interface OnCallInput {
 	isPostpartum: boolean;
 	endedOn?: string;
 	hasDoula: boolean;
+	/**
+	Intake or active work no Doula is on, and one can be put on (#3106): the
+	line where a Doula is put on says so. Completed work and an erased
+	Client's are not asked for one.
+	*/
+	isDoulaWanted: boolean;
 	tonight?: { isNobody: boolean; holders: readonly string[] };
 	startsOn?: string;
 }
 
 export function onCallLine(input: OnCallInput): LineState {
+	if (input.isDoulaWanted && !input.hasDoula) {
+		return { words: 'No Doula yet', label: 'no Doula on this work', tone: 'warning' };
+	}
 	if (input.isEnded) {
 		if (input.isPostpartum) return { words: 'No on-call days' };
 		return { words: input.endedOn ? `Ended ${input.endedOn}` : 'Ended' };

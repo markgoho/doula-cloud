@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/attachment"
+	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -95,27 +96,34 @@ func isOn(doulas []AttachedDoula, staffID string) bool {
 // two presses at once are one after the other: the second reads the
 // Attachment the first wrote and writes nothing. An Engagement that is not
 // at this Practice is a 404 carrying notFound.
-func lockEngagementStatus(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID, practiceID, notFound string) (status string, ok bool) {
+func lockEngagementStatus(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID, practiceID, notFound string) (status string, standing clientstanding.Standing, ok bool) {
 	err := tx.QueryRowContext(r.Context(),
-		`SELECT status::text FROM engagements WHERE id = $1 AND practice_id = $2 FOR UPDATE`,
+		`SELECT e.status::text, COALESCE(c.standing::text, 'live')
+		   FROM engagements e
+		   LEFT JOIN clients c ON c.id = e.client_id
+		  WHERE e.id = $1 AND e.practice_id = $2
+		    FOR UPDATE OF e`,
 		engagementID, practiceID,
-	).Scan(&status)
+	).Scan(&status, &standing)
 	if errors.Is(err, sql.ErrNoRows) {
 		apierr.WriteError(w, notFound, http.StatusNotFound)
-		return "", false
+		return "", "", false
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return "", false
+		return "", "", false
 	}
-	return status, true
+	return status, standing, true
 }
 
 // attachIfAbsent puts doulaID on the Engagement unless she is already on
 // it (a granted Attachment by grantedBy, with its ledger entry), and
 // returns who is on it afterward.
 func attachIfAbsent(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practiceID, engagementID, doulaID, grantedBy string) (doulas []AttachedDoula, ok bool) {
+	if !clientstanding.ActAttachDoula.RequireForEngagement(w, r, tx, engagementID) {
+		return nil, false
+	}
 	doulas, err := readAttachedDoulas(r.Context(), tx, engagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -151,18 +159,25 @@ func attachIfAbsent(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practice
 // copy of the rule in Svelte -- what legalMoves does for StatusMoves.
 // writeAttachState answers an attach, a take-off or a self-attach with who
 // holds the Engagement now and whether the caller may still attach herself.
-func writeAttachState(w http.ResponseWriter, engagementID string, reader staffauth.Reader, callerID, status string, doulas []AttachedDoula) {
+func writeAttachState(w http.ResponseWriter, engagementID string, reader staffauth.Reader, callerID, status string, standing clientstanding.Standing, doulas []AttachedDoula) {
 	apierr.WriteJSON(w, http.StatusOK, AttachSelfResponse{
 		EngagementID:  engagementID,
 		Doulas:        doulas,
-		CanAttachSelf: canAttachSelf(reader, callerID, status, doulas),
+		CanAttachSelf: canAttachSelf(reader, callerID, status, standing, doulas),
 	})
 }
 
-func canAttachSelf(reader staffauth.Reader, staffID, status string, doulas []AttachedDoula) bool {
+func canAttachSelf(reader staffauth.Reader, staffID, status string, standing clientstanding.Standing, doulas []AttachedDoula) bool {
 	return attachment.OfReader(reader).WhyNotAttachable() == attachment.Attachable &&
-		status != StatusCompleted &&
+		canAddDoulas(status, standing) &&
 		!isOn(doulas, staffID)
+}
+
+// canAddDoulas is whether anybody can be put on the Engagement: its work
+// has not completed and its Client is live. An erased Client's Engagement
+// takes no new Doula (ADR-0027, #3112); taking one off is not an Act.
+func canAddDoulas(status string, standing clientstanding.Standing) bool {
+	return status != StatusCompleted && standing == clientstanding.Live
 }
 
 // refuseSelfAttach writes the 403 for a caller the rule does not admit,
@@ -219,7 +234,7 @@ func AttachSelfHandler() http.Handler {
 			return
 		}
 
-		status, ok := lockEngagementStatus(w, r, c.Tx, c.EngagementID, c.PracticeID, "engagement not found")
+		status, standing, ok := lockEngagementStatus(w, r, c.Tx, c.EngagementID, c.PracticeID, "engagement not found")
 		if !ok {
 			return
 		}
@@ -234,6 +249,6 @@ func AttachSelfHandler() http.Handler {
 			return
 		}
 
-		writeAttachState(w, c.EngagementID, c.Reader, c.StaffID, status, doulas)
+		writeAttachState(w, c.EngagementID, c.Reader, c.StaffID, status, standing, doulas)
 	}, staffauth.EngagementID())
 }

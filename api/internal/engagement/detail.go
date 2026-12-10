@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/cardpayments"
 	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/oncall"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/portalinvite"
@@ -114,6 +115,11 @@ type Detail struct {
 	// on this Engagement" off it and holds no copy of the rule, the same
 	// arrangement StatusMoves has with TransitionHandler.
 	CanAttachSelf bool `json:"canAttachSelf"`
+	// CanAddDoulas (#3112) is whether the Client's standing admits a new
+	// Doula (ActAttachDoula): false once she is erased. The hub offers
+	// "Put a Doula on" and the Doulas "Change" off it, beside the status it
+	// already holds and moves for completion (canAddDoulas asks both).
+	CanAddDoulas bool `json:"canAddDoulas"`
 
 	// YourFee (#2003) is the reader's own agreed fee on this Engagement:
 	// the fee an accepted Offer copied onto her open, granted Attachment
@@ -404,7 +410,8 @@ func DetailHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		d.CanAttachSelf = canAttachSelf(c.Reader, c.StaffID, d.Status, d.Doulas)
+		d.CanAttachSelf = canAttachSelf(c.Reader, c.StaffID, d.Status, clientstanding.Standing(d.ClientStanding), d.Doulas)
+		d.CanAddDoulas = clientstanding.Standing(d.ClientStanding) == clientstanding.Live
 		d.YourFee, err = readOwnFee(r.Context(), c.Tx, c.EngagementID, c.StaffID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

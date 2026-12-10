@@ -46,6 +46,6 @@ func TakeOffDoulaHandler() http.Handler {
 			return
 		}
 
-		writeAttachState(w, c.engagementID, c.reader, c.callerID, c.status, doulas)
+		writeAttachState(w, c.engagementID, c.reader, c.callerID, c.status, c.standing, doulas)
 	}, staffauth.EngagementID(), staffauth.PathID("staff", "staffId"))
 }
