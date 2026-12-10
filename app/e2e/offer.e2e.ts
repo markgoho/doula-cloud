@@ -57,7 +57,7 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 	await page.getByLabel('Casey Contractor').check();
 	await page.getByLabel('Fee (USD)').fill('450');
 	await page.getByLabel('General area').fill('North side');
-	await page.getByLabel('Due date').fill('2027-01-04');
+	await page.getByLabel('Due date', { exact: true }).fill('2027-01-04');
 	await page.getByLabel('Terms').fill('Two prenatal visits, on call from 38 weeks.');
 	await page.getByRole('button', { name: 'Send Offer' }).click();
 
