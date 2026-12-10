@@ -5,7 +5,7 @@
 	/*
 	 * The GOV.UK phase banner shape (#1522):
 	 * https://design-system.service.gov.uk/components/phase-banner/
-	 * A "Pilot" tag and one sentence, with a control inline in the sentence
+	 * A "Beta" tag and one sentence, with a control inline in the sentence
 	 * that opens the Feedback drawer (#1521).
 	 *
 	 * `atoms/Badge.svelte` is the tag: `docs/design/govuk-alignment.md`
@@ -54,7 +54,7 @@
 
 <div class="banner">
 	<p>
-		<Badge variant="info" label="Pilot" />
+		<Badge variant="info" label="Beta" />
 		<span
 			>{sentence}
 			<Button

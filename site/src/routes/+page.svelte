@@ -185,25 +185,12 @@ trunk with the demo Practice's made-up names.
 		gap: var(--space-6);
 	}
 
-	.does {
-		container: does / inline-size;
-	}
-
+	/* Reversed wrap: where the two do not fit side by side, the phone's screen leads. */
 	.screens {
 		display: flex;
-		flex-wrap: wrap;
+		flex-wrap: wrap-reverse;
 		gap: var(--space-6);
-		align-items: flex-end;
-	}
-
-	.phone {
-		order: -1;
-	}
-
-	@container does (min-width: 48rem) {
-		.phone {
-			order: 0;
-		}
+		align-items: flex-start;
 	}
 
 	.desk {
@@ -230,7 +217,7 @@ trunk with the demo Practice's made-up names.
 
 	dl {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 54ch), 1fr));
 		column-gap: var(--space-10);
 	}
 

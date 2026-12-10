@@ -459,7 +459,7 @@ describe('the Feedback drawer (#1527, #3025)', () => {
 	it('draws no Pilot bar on any screen this layout wraps', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Pilot', { exact: true })).not.toBeInTheDocument();
+		await expect.element(page.getByText('Beta', { exact: true })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: /Your account/ })).toBeVisible();
 	});
 

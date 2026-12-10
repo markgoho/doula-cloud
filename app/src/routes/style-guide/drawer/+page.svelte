@@ -37,7 +37,7 @@
 		-->
 		<Drawer bind:open={isOpen} heading="Send feedback to DoulaCloud">
 			<Text
-				text="The DoulaCloud team reads every piece of feedback during the pilot. It is how we decide what to fix first."
+				text="The DoulaCloud team reads every piece of feedback during Beta. It is how we decide what to fix first."
 			/>
 			<FeedbackForm
 				legend="What kind of feedback is it?"

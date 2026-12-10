@@ -27,7 +27,7 @@ describe('StaffFeedback', () => {
 	it('draws no bar of its own', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Pilot', { exact: true })).not.toBeInTheDocument();
+		await expect.element(page.getByText('Beta', { exact: true })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: /Tell us what you think/ })).not.toBeInTheDocument();
 	});
 
@@ -40,7 +40,7 @@ describe('StaffFeedback', () => {
 		await expect
 			.element(
 				page.getByText(
-					'The DoulaCloud team reads every piece of feedback during the pilot. It is how we decide what to fix first.'
+					'The DoulaCloud team reads every piece of feedback during Beta. It is how we decide what to fix first.'
 				)
 			)
 			.toBeVisible();
