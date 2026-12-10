@@ -16,6 +16,9 @@ describe('/resources (#3082)', () => {
 		await expect
 			.element(testPage.getByRole('link', { name: 'Doula software you pay for by the client' }))
 			.toHaveAttribute('href', '/pay-per-client');
+		await expect
+			.element(testPage.getByRole('link', { name: 'Schedule on-call and backup coverage for births' }))
+			.toHaveAttribute('href', '/doula-on-call-schedule');
 		await expectTheSiteFooter();
 	});
 });
