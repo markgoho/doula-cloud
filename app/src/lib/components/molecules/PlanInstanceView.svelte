@@ -20,20 +20,12 @@
 		*/
 		headingLevel: 2 | 3 | 4 | 5 | 6;
 		/**
-		Only the questions that have an answer, in the template's order, and a heading only over one that does. The record page reads a plan this way; the plan's own page and its PDF keep every question.
-		*/
-		answeredOnly?: boolean;
-		/**
-		The record page takes its column (`SummaryList`'s `width="column"`): its rows run to the column's edge, and where the column is wide enough for a 16rem key (53rem) each question sits beside its answer instead of above it.
-		*/
-		width?: 'measure' | 'column';
-		/**
-		The record's Birth Plan (#3029): the whole plan, each part a native fold that names how many of its questions are answered and, opened, shows each answer and names the questions left. Opening one closes the one that was open and brings its row to the top of the screen. A plan with no section header is laid open. It always takes the column, so `answeredOnly` and `width` do not apply.
+		The record's Birth Plan (#3029): the whole plan, each part a native fold that names how many of its questions are answered and, opened, shows each answer and names the questions left. Opening one closes the one that was open and brings its row to the top of the screen. A plan with no section header is laid open. It always takes the column.
 		*/
 		isFolded?: boolean;
 	}
 
-	let { fields, answers, masthead, headingLevel, answeredOnly = false, width = 'measure', isFolded = false }: Properties = $props();
+	let { fields, answers, masthead, headingLevel, isFolded = false }: Properties = $props();
 
 	const foldId = $props.id();
 	const foldName = `plan-parts-${foldId}`;
@@ -82,13 +74,11 @@
 		for (const field of fields) {
 			if (field.type === 'section_header') {
 				grouped.push({ key: field.id, heading: field.label, fields: [] });
-			} else if (!answeredOnly || answers[field.id] !== undefined) {
+			} else {
 				grouped.at(-1)!.fields.push(field);
 			}
 		}
-		return grouped.filter((section) =>
-			answeredOnly ? section.fields.length > 0 : section.heading !== undefined || section.fields.length > 0
-		);
+		return grouped.filter((section) => section.heading !== undefined || section.fields.length > 0);
 	});
 
 	interface Part {
@@ -132,7 +122,7 @@
 </script>
 
 {#if masthead}
-	<SummaryList rows={mastheadRows(masthead)} {width} />
+	<SummaryList rows={mastheadRows(masthead)} />
 {/if}
 {#snippet answersOf(part: Part)}
 	{#if part.answered.length > 0}
@@ -166,11 +156,7 @@
 			<Heading level={headingLevel} text={section.heading} />
 		{/if}
 		{#if section.fields.length > 0}
-			{#if width === 'column'}
-				<div class="column-rows"><div class="column-size"><SummaryList rows={rowsFor(section)} isStacked {width} /></div></div>
-			{:else}
-				<SummaryList rows={rowsFor(section)} isStacked />
-			{/if}
+			<SummaryList rows={rowsFor(section)} isStacked />
 		{/if}
 	{/each}
 {/if}
