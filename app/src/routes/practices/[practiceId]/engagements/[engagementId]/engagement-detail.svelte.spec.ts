@@ -661,6 +661,16 @@ describe('the status-move controls (#253)', () => {
 		expect(changeButton('care phase')).toBeUndefined();
 	});
 
+	it('offers one act on Care phase in Intake, and ends the work from Details (#3103)', async () => {
+		await renderWithFixtureResponder(() => {}, { ...fixtureDetail, status: 'intake', statusMoves: ['active', 'completed'] });
+
+		await expect.element(statusLine().getByRole('button', { name: 'Mark care as active' })).toBeVisible();
+		expect(statusLine().getByRole('button', { name: 'Mark care complete' }).elements()).toHaveLength(0);
+		await openSection('Details');
+		await summaryCard().getByRole('button', { name: 'Mark care complete' }).click();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Mark care complete' })).toBeVisible();
+	});
+
 	it('moves status directly for a move that is not completing, and reflects it without a reload', async () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder(
@@ -1595,11 +1605,12 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		expect(testPage.getByText('Invite withdrawn — needs re-invite').elements()).toHaveLength(0);
 	});
 
-	it('says an erased Client was erased in the header notice, not that an email address is missing (#2994)', async () => {
+	it('says an erased Client was erased once in the Details card, not that an email address is missing (#2994, #3103)', async () => {
 		await setup({ ...fixtureDetail, clientStanding: 'erased', clientHasEmail: false });
 		await openSection('Details');
 
-		await expect.element(testPage.getByText('This Client was erased, so nobody can be invited to the portal.').first()).toBeVisible();
+		await expect.element(summaryCard().getByText('Client erased, so nobody can be invited')).toBeVisible();
+		expect(summaryCard().getByText('This Client was erased, so nobody can be invited to the portal.').elements()).toHaveLength(0);
 		expect(testPage.getByText(/no email address on file/).elements()).toHaveLength(0);
 		expect(testPage.getByText(/Add one before sending/).elements()).toHaveLength(0);
 	});
@@ -1694,18 +1705,15 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 	// hint into a Notice naming the missing thing, the same shape #275
 	// established on InvoiceSection -- block over warn, never a control
 	// silently withheld with only a hidden explanation.
-	it('replaces "Send portal invite" with a Notice once the Client has no email on file', async () => {
+	it('replaces "Send portal invite" with the portal line once the Client has no email on file, and says it once in Details (#3103)', async () => {
 		await setup({ ...fixtureDetail, clientHasEmail: false });
 		await openSection('Details');
 
 		await expect.element(testPage.getByRole('button', { name: 'Send portal invite' })).not.toBeInTheDocument();
-		// The Contract section says it too, now that it reads beside the header (#2258).
-		await expect
-			.element(testPage.getByText('This Client has no email address on file. Add one before sending a portal invite.').first())
-			.toBeVisible();
 		await expect
 			.element(summaryCard().getByText(/no email on file, so the client cannot be invited yet/i))
 			.toBeVisible();
+		expect(summaryCard().getByText('This Client has no email address on file. Add one before sending a portal invite.').elements()).toHaveLength(0);
 	});
 
 	it('lifts the Contract section\'s block in one click once a portal invite is sent, without a reload', async () => {

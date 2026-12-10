@@ -52,8 +52,7 @@
 
 	.words {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
+		flex-direction: column;
 		column-gap: var(--space-4);
 		color: var(--color-on-surface-variant);
 		font-weight: var(--font-weight-normal);
@@ -128,6 +127,11 @@
 	@container (min-width: 34rem) {
 		.on-call {
 			display: inline;
+		}
+
+		.words {
+			flex-flow: row wrap;
+			justify-content: space-between;
 		}
 	}
 </style>
