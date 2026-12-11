@@ -93,14 +93,10 @@ under it is added by script and reads the same fees.ts.
 			New York City rate for those and the Rest of State rate for everywhere else in the state.
 		</p>
 		<p>
-			The claim form for doulas asks for your address and the kind of place you saw the client, like a
-			client's home. The state's billing guidelines say to leave the facility name, the facility address
-			and the locator code blank.
-		</p>
-		<p>
-			The billing rules point to your address or the client's county, and the documents under Sources
-			don't say which one sets the rate. Ask eMedNY, New York's Medicaid billing site, before you count on
-			the New York City rate.
+			The claim form for doulas has no place for the address where you saw a client, so the rate doesn't
+			depend on where the visit happens. That leaves your address on file with Medicaid or the client's
+			county, and nothing the state publishes says which one. Ask eMedNY, New York's Medicaid billing
+			site, before you count on the New York City rate.
 		</p>
 	</PageSection>
 
