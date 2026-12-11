@@ -41,6 +41,19 @@ describe('renderSitemap', () => {
 		expect(xml).toContain('<url><loc>https://doula.cloud/resources</loc><lastmod>2026-12-09</lastmod></url>');
 	});
 
+	it('lists /tools and /compare with their newest page, and only while each has one (#3070)', () => {
+		const xml = renderSitemap(
+			[],
+			[
+				{ path: '/tools/a', title: 'A', description: 'a', updated: '2026-12-01' },
+				{ path: '/tools/c', title: 'C', description: 'c', updated: '2026-12-05' },
+				{ path: '/pay-per-client', title: 'B', description: 'b', updated: '2026-12-09' }
+			]
+		);
+		expect(xml).toContain('<url><loc>https://doula.cloud/tools</loc><lastmod>2026-12-05</lastmod></url>');
+		expect(xml).not.toContain('https://doula.cloud/compare<');
+	});
+
 	it('leaves the search page index out while there is no search page (#3082)', () => {
 		expect(renderSitemap([], [])).not.toContain('/resources');
 	});

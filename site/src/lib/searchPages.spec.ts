@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { defineSearchPage, searchPageUrl } from './searchPage.js';
+import { defineSearchPage, pagesUnder, searchPageUrl } from './searchPage.js';
 import { collectSearchPages, searchPages } from './searchPages.js';
 
 const base = { title: 'A title', description: 'A description.', updated: '2026-12-09' };
+
+describe('pagesUnder (#3070)', () => {
+	it('keeps the pages below a prefix and nothing that only starts with it', () => {
+		const list = ['/tools/a', '/toolsy/b', '/compare/c', '/tools'].map((path) => ({ ...base, path }));
+		expect(pagesUnder('/tools', list).map((page) => page.path)).toEqual(['/tools/a']);
+	});
+});
 
 describe('defineSearchPage', () => {
 	it.each(['/tools/doula-fee-calculator', '/compare/spreadsheets', '/birth-doula-contract', '/a1'])(

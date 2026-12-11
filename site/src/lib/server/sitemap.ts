@@ -1,7 +1,7 @@
 import { PRIVACY, TERMS } from '#lib/legal.js';
 import type { PracticePage } from '#lib/practicePage.js';
 import { SITE_ORIGIN } from '#lib/product.js';
-import { SEARCH_PAGE_INDEX_PATH, searchPageUrl, type SearchPage } from '#lib/searchPage.js';
+import { pagesUnder, SEARCH_PAGE_INDEX_PATH, SEARCH_PAGE_SECTIONS, searchPageUrl, type SearchPage } from '#lib/searchPage.js';
 import { searchPages } from '#lib/searchPages.js';
 
 /**
@@ -17,7 +17,8 @@ import { searchPages } from '#lib/searchPages.js';
  *
  * Every search page (#3082) is listed with its `updated` date as `lastmod`,
  * and so is their index once it has a page to list; with none, the index
- * is noindexed and stays out.
+ * is noindexed and stays out. /tools and /compare (#3070) are listed the
+ * same way, each with the newest date among the pages under it.
  *
  * A Practice page's `lastmod` is when she last published it, which is the
  * honest date for a page that changes only when she republishes.
@@ -42,10 +43,18 @@ export function renderSitemap(pages: PracticePage[], searchList: SearchPage[] = 
 	].join('\n');
 }
 
+function newest(list: SearchPage[]): string | undefined {
+	return list.map((page) => page.updated).toSorted((a, b) => b.localeCompare(a))[0];
+}
+
 function searchUrls(searchList: SearchPage[]): string[] {
-	if (searchList.length === 0) return [];
-	const [latest] = searchList.map((page) => page.updated).toSorted((a, b) => b.localeCompare(a));
-	return [{ path: SEARCH_PAGE_INDEX_PATH, updated: latest }, ...searchList].map(
+	const latest = newest(searchList);
+	if (latest === undefined) return [];
+	const sections = Object.values(SEARCH_PAGE_SECTIONS).flatMap((section) => {
+		const sectionLatest = newest(pagesUnder(section.path, searchList));
+		return sectionLatest === undefined ? [] : [{ path: section.path, updated: sectionLatest }];
+	});
+	return [{ path: SEARCH_PAGE_INDEX_PATH, updated: latest }, ...sections, ...searchList].map(
 		(page) => `<url><loc>${searchPageUrl(page.path)}</loc><lastmod>${page.updated}</lastmod></url>`
 	);
 }
