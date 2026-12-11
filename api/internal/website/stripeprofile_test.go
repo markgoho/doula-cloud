@@ -63,9 +63,14 @@ func TestReadStripeProfile_HerHostedPage(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Rochester Doulas")
 	if _, err := db.Admin.ExecContext(t.Context(),
-		`INSERT INTO practice_websites (practice_id, mode, service_description, cancellation_policy, slug, page_state)
-		 VALUES ($1, 'hosted', $2, $3, $4, 'pending')`,
-		practiceID, "Birth and postpartum support across Monroe County.", policyText, firstSlug,
+		`UPDATE practices SET slug = $1 WHERE id = $2`, firstSlug, practiceID,
+	); err != nil {
+		t.Fatalf("seed slug: %v", err)
+	}
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO practice_websites (practice_id, mode, service_description, cancellation_policy, page_state)
+		 VALUES ($1, 'hosted', $2, $3, 'pending')`,
+		practiceID, "Birth and postpartum support across Monroe County.", policyText,
 	); err != nil {
 		t.Fatalf("seed hosted page: %v", err)
 	}

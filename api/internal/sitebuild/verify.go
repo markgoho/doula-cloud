@@ -87,11 +87,15 @@ func (v Verifier) probeAll(ctx context.Context, pages []page) []PageProbe {
 }
 
 // readHostedPages lists every Practice with a published page. A hosted
-// row always has a slug (00046's CHECK), so there is no incomplete row
+// row always has a slug (00185's trigger), so there is no incomplete row
 // to skip here.
 func readHostedPages(ctx context.Context, tx *sql.Tx) ([]page, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT practice_id, slug FROM practice_websites WHERE mode = 'hosted' ORDER BY slug`)
+		`SELECT w.practice_id, p.slug
+		   FROM practice_websites w
+		   JOIN practices p ON p.id = w.practice_id
+		  WHERE w.mode = 'hosted'
+		  ORDER BY p.slug`)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("sitebuild: read published pages: %w", err)
