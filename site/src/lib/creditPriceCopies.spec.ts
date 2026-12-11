@@ -50,6 +50,11 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 		path: 'docs/copy/pricing-page.md',
 		sentences: [/A Credit is (\$[\d,.]+)\./g, /A DoulaCloud Credit is (\$[\d,.]+) /g],
 		whole: true
+	},
+	{
+		path: 'docs/copy/vendor-listings.md',
+		sentences: [/A Credit is (\$[\d,.]+)\./g, /\| Starting price \| (\$[\d,.]+), for one Credit/g],
+		whole: true
 	}
 ];
 
