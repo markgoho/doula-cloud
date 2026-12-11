@@ -17,6 +17,10 @@
 //   drift from a PR merged outside this session; worktree-create.ts's own
 //   ExitWorktree-removal path is what actually keeps pace with this
 //   session's own landings.
+//   Also removes an unprovisioned stub (#3192): no `.port-offset`, no owner
+//   record, a clean tree, nothing ahead of origin/trunk, and quiet for an
+//   hour. --dry-run labels one `reclaimable=unprovisioned stub`. A worktree
+//   with an offset or an owner record is never a stub, whatever else is true.
 //
 // A registered worktree whose directory is already gone (someone ran
 // `rm -rf` instead of `git worktree remove`) is reported as STALE rather
@@ -31,6 +35,7 @@ import path from 'node:path';
 import { syncTrunkToOrigin } from './sync-trunk.ts';
 import {
   describeOwner,
+  OWNER_FILE,
   ownerStatus,
   type OwnerStatus,
 } from './worktree-owner.ts';
@@ -38,6 +43,7 @@ import { findMainCheckoutRoot } from './worktree-root.ts';
 
 const SOURCE_ROOT = findMainCheckoutRoot(import.meta.dir);
 const WORKTREES_ROOT = path.join(SOURCE_ROOT, '.claude', 'worktrees');
+const PORT_OFFSET_FILE = '.port-offset';
 
 type WorktreeInfo = {
   path: string;
@@ -224,7 +230,33 @@ function tipOf(ref: string, cwd = SOURCE_ROOT): string {
  */
 const QUIET_MS = 30 * 60 * 1000;
 
-function recentlyTouched(worktreePath: string): boolean {
+/*
+ * An unprovisioned stub (#3192): a worktree `git worktree add` made and
+ * provisioning never finished -- no `.port-offset`, no owner record -- with a
+ * clean tree and nothing ahead of trunk. Nothing was ever set up in it, so
+ * nothing is lost by removing it, and a slot-hunting session counts it as a
+ * holder. A provisioning that is merely slow still has to be quiet this long
+ * before it qualifies.
+ */
+const STUB_MIN_AGE_MS = 60 * 60 * 1000;
+
+function isUnprovisioned(worktreePath: string): boolean {
+  return [PORT_OFFSET_FILE, OWNER_FILE].every(
+    (file) => !fs.existsSync(path.join(worktreePath, file))
+  );
+}
+
+function commitsAheadOfTrunk(worktreePath: string): number {
+  try {
+    return Number(
+      runGit(['rev-list', '--count', 'origin/trunk..HEAD'], worktreePath)
+    );
+  } catch {
+    return Number.POSITIVE_INFINITY; // cannot tell -- fail closed
+  }
+}
+
+function recentlyTouched(worktreePath: string, windowMs = QUIET_MS): boolean {
   const candidates = [worktreePath];
   try {
     const gitDir = runGit(['rev-parse', '--absolute-git-dir'], worktreePath);
@@ -235,7 +267,7 @@ function recentlyTouched(worktreePath: string): boolean {
   const now = Date.now();
   for (const candidate of candidates) {
     try {
-      if (now - fs.statSync(candidate).mtimeMs < QUIET_MS) return true;
+      if (now - fs.statSync(candidate).mtimeMs < windowMs) return true;
     } catch {
       // missing path tells us nothing -- keep checking the others
     }
@@ -349,6 +381,9 @@ function main(): void {
     }
 
     let touched: boolean;
+    let oldEnoughForStub: boolean;
+    let unprovisioned: boolean;
+    let ahead: number;
     let owner: OwnerStatus;
     let dirty: boolean;
     let size: string;
@@ -359,6 +394,9 @@ function main(): void {
          rewrites the index it is being measured by, so asking after the
          dirty check makes every worktree look freshly touched forever. */
       touched = recentlyTouched(wt.path);
+      oldEnoughForStub = !recentlyTouched(wt.path, STUB_MIN_AGE_MS);
+      unprovisioned = isUnprovisioned(wt.path);
+      ahead = commitsAheadOfTrunk(wt.path);
       owner = ownerStatus(wt.path);
       dirty = isDirty(wt.path);
       size = dirSize(wt.path);
@@ -374,9 +412,12 @@ function main(): void {
       continue;
     }
 
+    const stub =
+      unprovisioned && ahead === 0 && !dirty && !wt.locked && oldEnoughForStub;
+
     if (!merged) {
       console.log(
-        `${wt.path}  branch=${branch}  owner=${describeOwner(owner)}  locked=${wt.locked}  dirty=${dirty}  merged=${mergedFlag}  pr=${pr}  size=${size}`
+        `${wt.path}  branch=${branch}  owner=${describeOwner(owner)}  locked=${wt.locked}  dirty=${dirty}  merged=${mergedFlag}  pr=${pr}  size=${size}${stub ? '  reclaimable=unprovisioned stub (no port offset, no owner record, clean, nothing ahead of trunk)' : ''}`
       );
       continue;
     }
@@ -387,6 +428,31 @@ function main(): void {
     }
     if (dirty) {
       console.log(`skip (dirty): ${wt.path}`);
+      continue;
+    }
+    if (stub) {
+      if (path.resolve(process.cwd()).startsWith(path.resolve(wt.path))) {
+        console.log(`skip (this session is standing in it): ${wt.path}`);
+        continue;
+      }
+      /* Never `--force`, for the same reason as below. Nothing is ahead of
+         trunk, so deleting the branch loses no commit. */
+      try {
+        runGit(['worktree', 'remove', wt.path]);
+      } catch (error) {
+        console.log(
+          `skip (remove refused): ${wt.path}  ${error instanceof Error ? error.message : String(error)}`
+        );
+        continue;
+      }
+      if (wt.branch) {
+        try {
+          runGit(['branch', '-D', wt.branch]);
+        } catch {
+          // already gone -- not fatal
+        }
+      }
+      console.log(`removed stub: ${wt.path} (branch ${branch})`);
       continue;
     }
     /* Before anything about the branch: a live owner means an agent may

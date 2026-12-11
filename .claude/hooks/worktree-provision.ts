@@ -23,6 +23,9 @@ const SOURCE_ROOT = findMainCheckoutRoot(import.meta.dir);
 const SOURCE_APP_ENV_LOCAL = path.join(SOURCE_ROOT, 'app', '.env.local');
 const SOURCE_NODE_MODULES = path.join(SOURCE_ROOT, 'node_modules');
 const WORKTREES_ROOT = path.join(SOURCE_ROOT, '.claude', 'worktrees');
+// 9 is the most PORT_STEP (100) allows: the base ports in app/e2e/ports.ts sit
+// 1000 apart in places (4173/5173/6173, 18080/19080/20080), so offset 10
+// lands one service on another's offset-0 port. More needs a smaller step.
 const MAX_PORT_OFFSET = 9;
 
 function log(message: string): void {
