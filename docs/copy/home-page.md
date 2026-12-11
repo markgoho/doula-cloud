@@ -22,7 +22,7 @@ There is no about page, no features page, no page of questions, and no blog. The
 
 **The waitlist form comes down** with the teaser (ADR-0044). The site asks for no email address anywhere.
 
-**One sentence on `/support` changes in the same deploy.** Until then it reads "DoulaCloud opens in January 2027, as a Beta" (it said "in a private pilot with a small number of practices" until #3136), which the home page's "It opened in January 2027" would contradict. It was there to tell Stripe's reviewer why a product nobody could use yet needed live payments, and from January that question is not asked. It becomes:
+**One sentence on `/support` changes in the same deploy.** Until then it reads "DoulaCloud opens in January 2027 as a beta" and a line asking for email (it said "in a private pilot with a small number of practices" until #3136), which the home page's "It opened in January 2027" would contradict. It was there to tell Stripe's reviewer why a product nobody could use yet needed live payments, and from January that question is not asked. It becomes:
 
 > DoulaCloud opened in January 2027.
 

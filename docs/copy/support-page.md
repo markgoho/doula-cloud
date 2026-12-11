@@ -42,7 +42,7 @@ DoulaCloud is practice-management software for doulas and doula agencies. A prac
 
 DoulaCloud is not a payment service. When a practice invoices a client, the practice is the merchant: it holds its own agreement with Stripe, the money is paid into its own account, and it is responsible for the care it provides and for what it charges. DoulaCloud never receives or holds a practice's money.
 
-DoulaCloud opens in January 2027, as a Beta.
+DoulaCloud opens in January 2027 as a beta. Things will change as I hear from doulas, so if something doesn't work the way you'd expect, [email me](mailto:hello@doula.cloud).
 
 ## Using DoulaCloud on your phone
 
@@ -84,7 +84,7 @@ Email **hello@doula.cloud**. That address reaches a person, and it is also where
 | --- | --- |
 | *"DoulaCloud is practice-management software for doulas and doula agencies…"* | Stripe's minimum: the business name and a description of the goods or services. Without it the account cannot be activated at all. |
 | *"DoulaCloud is not a payment service… never receives or holds a practice's money."* | Connect Terms §3.4(b). Also puts [#383](https://github.com/markgoho/doula-cloud/issues/383)'s money-transmission ruling somewhere a regulator or a Practice's lawyer can read it without asking. |
-| *"DoulaCloud opens in January 2027, as a Beta."* | Pre-empts the reviewer's real question — why does a product that is not available need live payments? |
+| *"DoulaCloud opens in January 2027 as a beta. Things will change as I hear from doulas…"* | Pre-empts the reviewer's real question — why does a product that is not available need live payments? |
 | *"One Credit covers one client engagement…"* | A refund policy must name what is being refunded. Publicly answers [#286](https://github.com/markgoho/doula-cloud/issues/286). |
 | *"…at the price paid for them…"* | Credits rise in price over time. Refunding at today's price would let a Practice profit on an unused balance. |
 | *"…to the original payment method."* | A refund check that sits uncashed becomes escheatable property in its own right under [APL §1315(1-a)](https://www.nysenate.gov/legislation/laws/ABP/1315). |

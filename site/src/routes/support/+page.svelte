@@ -39,7 +39,8 @@ password, no cookie and no JavaScript.
 			holds a practice's money.
 		</p>
 		<p>
-			{PRODUCT_NAME} opens in January 2027, as a Beta.
+			{PRODUCT_NAME} opens in January 2027 as a beta. Things will change as I hear from doulas, so if
+			something doesn't work the way you'd expect, <a href="mailto:hello@doula.cloud">email me</a>.
 		</p>
 	</PageSection>
 
