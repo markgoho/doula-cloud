@@ -19,9 +19,12 @@ import (
 // provisioning that made every one of these a console entry.
 var wantOutboxPaths = []string{
 	"/api/internal/clients/process-erasure-outbox",
+	consultationRequestExpiryPath,
+	consultationRequestBucketPath,
 	feedbackIssueOutboxPath,
 	idempotencySweepPath,
 	"/api/internal/notifications/process-connect-nudge-outbox",
+	consultationRequestOutboxPath,
 	contractNoticeOutboxPath,
 	"/api/internal/notifications/process-coverage-gap-outbox",
 	"/api/internal/notifications/process-engagement-request-outbox",
@@ -125,7 +128,7 @@ func TestOutboxRegistrations_OnlyTheAuthMailOutboxesAreUnnudged(t *testing.T) {
 		portalMagicLinkOutboxPath, portalAddressChangeOutboxPath,
 		practiceDeletionOutboxPath, legalNoticeOutboxPath,
 		idempotencySweepPath, welcomeCreditsOutboxPath, contractNoticeOutboxPath,
-		webhookArrivalSweepPath,
+		webhookArrivalSweepPath, consultationRequestOutboxPath, consultationRequestExpiryPath, consultationRequestBucketPath,
 	}
 	sort.Strings(want)
 	if !reflect.DeepEqual(unnudged, want) {

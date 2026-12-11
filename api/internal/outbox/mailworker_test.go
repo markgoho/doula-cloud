@@ -32,6 +32,7 @@ func scanMWRow(outcome, to string) func(*sql.Rows) (outbox.RowMeta, mwRow, error
 const (
 	composeSend       = "send"
 	composeAlready    = "already"
+	composeSkipped    = "skipped"
 	composeDeadLetter = "deadletter"
 	composeBoom       = "boom"
 )
@@ -52,6 +53,8 @@ func newMailWorker(sender mail.Sender, outcome, to string) outbox.MailWorker[mwR
 				return r.to, "subject", "text", nil
 			case composeAlready:
 				return "", "", "", outbox.ErrAlreadyDone
+			case composeSkipped:
+				return "", "", "", &outbox.SkippedError{Reason: outbox.SkipHourlyCap}
 			case composeDeadLetter:
 				return "", "", "", &outbox.DeadLetterError{Reason: testDeadReason}
 			default:
@@ -65,6 +68,13 @@ func TestDeadLetterError_ErrorReturnsReason(t *testing.T) {
 	err := &outbox.DeadLetterError{Reason: testDeadReason}
 	if err.Error() != testDeadReason {
 		t.Fatalf("Error() = %q, want %q", err.Error(), testDeadReason)
+	}
+}
+
+func TestSkippedError_ErrorNamesTheReason(t *testing.T) {
+	err := &outbox.SkippedError{Reason: outbox.SkipHourlyCap}
+	if want := "outbox: skipped: hourly_cap"; err.Error() != want {
+		t.Fatalf("Error() = %q, want %q", err.Error(), want)
 	}
 }
 
@@ -89,6 +99,12 @@ func TestMailWorker_Outcomes(t *testing.T) {
 			compose: composeAlready,
 			sender:  &scriptSender{},
 			want:    rowWant{status: testStatusSkipped, skip: outbox.SkipAlreadyResolved},
+		},
+		{
+			name:    "a SkippedError marks skipped with its own reason and sends nothing",
+			compose: composeSkipped,
+			sender:  &scriptSender{},
+			want:    rowWant{status: testStatusSkipped, skip: outbox.SkipHourlyCap},
 		},
 		{
 			name:    "a DeadLetterError dead-letters on the spot",

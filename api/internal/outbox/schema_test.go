@@ -99,6 +99,7 @@ func TestSkipReasonsMatchTheSchema(t *testing.T) {
 	declared := []outbox.SkipReason{
 		outbox.SkipAlreadyResolved, outbox.SkipNoRecipients, outbox.SkipLoginDeleted, outbox.SkipPracticeRestored,
 		outbox.SkipEngagementStarted, outbox.SkipFoundingGrant, outbox.SkipPracticeDeleting, outbox.SkipOwnersSuppressed,
+		outbox.SkipHourlyCap,
 	}
 	want := make([]string, len(declared))
 	for i, r := range declared {

@@ -41,6 +41,16 @@ func (m Mailer) Worker(table string, clearOnTerminal ...string) Worker {
 // (SkipAlreadyResolved) with no send attempted, so it never retries.
 var ErrAlreadyDone = errors.New("outbox: nothing to send, row already resolved")
 
+// SkippedError is what a MailWorker's Compose returns instead of a message
+// when the row should resolve with nothing sent for a reason other than
+// "already resolved": ProcessPending marks it skipped with Reason and
+// attempts no send. Built as a literal, as DeadLetterError is.
+type SkippedError struct {
+	Reason SkipReason
+}
+
+func (e *SkippedError) Error() string { return "outbox: skipped: " + string(e.Reason) }
+
 // DeadLetterError is what a MailWorker's Compose returns instead of a
 // message when no retry could help: a missing address, no Identity
 // Platform account for the row's identity, or the row's own missing
@@ -138,6 +148,9 @@ func (w MailWorker[R]) handle(ctx context.Context, tx *sql.Tx, inner Worker, c c
 		return inner.MarkSkipped(ctx, tx, c.meta.ID, SkipAlreadyResolved, now)
 	}
 	if err != nil {
+		if sk, ok := errors.AsType[*SkippedError](err); ok {
+			return inner.MarkSkipped(ctx, tx, c.meta.ID, sk.Reason, now)
+		}
 		if dl, ok := errors.AsType[*DeadLetterError](err); ok {
 			return inner.MarkDeadLetteredNow(ctx, tx, c.meta.ID, dl.Reason)
 		}

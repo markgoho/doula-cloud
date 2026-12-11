@@ -61,6 +61,10 @@ const (
 	SkipFoundingGrant     SkipReason = "founding_grant"
 	SkipPracticeDeleting  SkipReason = "practice_deleting"
 	SkipOwnersSuppressed  SkipReason = "owners_suppressed"
+	// SkipHourlyCap is a Consultation Request notification (#3176) held
+	// back because the same person was already mailed about the same
+	// Practice inside the hour.
+	SkipHourlyCap SkipReason = "hourly_cap"
 )
 
 // Transition is one named move of an outbox row: the one state it must

@@ -141,6 +141,14 @@ const SubjectMembership = "membership"
 // received_at is the record.
 const SubjectConsultationRequest = "consultation_request"
 
+// ConsultationRequestAction is one of the fixed action strings a write
+// site records against SubjectConsultationRequest.
+type ConsultationRequestAction string
+
+// ActionConsultationRequestExpired is the 90-day sweep removing a request
+// nobody answered (#3176): the system actor, an empty diff.
+const ActionConsultationRequestExpired ConsultationRequestAction = "consultation_request_expired"
+
 // SubjectPlanTemplate and SubjectClientFieldTemplate are the subject_kinds
 // of a Practice's two field templates, recorded by templatefield.RecordChange
 // for both.

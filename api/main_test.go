@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
 	"doula-cloud/api/internal/engagementrequest"
 	"doula-cloud/api/internal/fixture"
@@ -104,6 +105,7 @@ var testStaffInviteOutboxWorker = staffinvite.NewWorker(outbox.Mailer{Sender: &m
 var testOfferOutboxWorker = offer.Worker{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo}
 
 var testStaffNoticeOutboxWorker = staffnotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
+var testConsultationRequestOutboxWorker = consultationrequest.NewNotifyWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 var testContractNoticeOutboxWorker = contractnotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 
 // testEngagementRequestOutboxWorker is every routes() test's stand-in for
@@ -156,18 +158,19 @@ func testDeps() Deps {
 		BounceClearer:            &mail.FakeSender{},
 		InternalAuth:             internalauth.FromSecret(testWorkerSecret),
 
-		PortalInviteWorker:      testWorker,
-		LowCreditWorker:         testLowCreditWorker,
-		PayoutWorker:            testPayoutOutboxWorker,
-		ConnectNudgeWorker:      testConnectNudgeOutboxWorker,
-		GapNoticeWorker:         testGapNoticeOutboxWorker,
-		PaymentReceivedWorker:   testPaymentOutboxWorker,
-		SessionNoticeWorker:     testSessionNoticeOutboxWorker,
-		StaffInviteWorker:       testStaffInviteOutboxWorker,
-		OfferWorker:             testOfferOutboxWorker,
-		StaffNoticeWorker:       testStaffNoticeOutboxWorker,
-		ContractNoticeWorker:    testContractNoticeOutboxWorker,
-		EngagementRequestWorker: testEngagementRequestOutboxWorker,
+		PortalInviteWorker:        testWorker,
+		LowCreditWorker:           testLowCreditWorker,
+		PayoutWorker:              testPayoutOutboxWorker,
+		ConnectNudgeWorker:        testConnectNudgeOutboxWorker,
+		GapNoticeWorker:           testGapNoticeOutboxWorker,
+		PaymentReceivedWorker:     testPaymentOutboxWorker,
+		SessionNoticeWorker:       testSessionNoticeOutboxWorker,
+		StaffInviteWorker:         testStaffInviteOutboxWorker,
+		OfferWorker:               testOfferOutboxWorker,
+		StaffNoticeWorker:         testStaffNoticeOutboxWorker,
+		ContractNoticeWorker:      testContractNoticeOutboxWorker,
+		ConsultationRequestWorker: testConsultationRequestOutboxWorker,
+		EngagementRequestWorker:   testEngagementRequestOutboxWorker,
 
 		NudgeEnqueuer:   testNudgeEnqueuer,
 		ExpectedOrigins: []string{testExpectedOrigin},
