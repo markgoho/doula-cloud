@@ -43,6 +43,7 @@
 		EVERY_ROLE_SENTENCE,
 		hasEveryRole,
 		isAmbientContractor,
+		hasOtherStaff,
 		isDoula,
 		isOwner
 	} from '#lib/roles.js';
@@ -243,6 +244,8 @@
 
 	const isPracticeOwner = $derived(isOwner(session));
 
+	const isOfferInboxShown = $derived(isDoula(session) && (hasOtherStaff(session) || (landing?.hasOffers ?? false)));
+
 	const zoneNote = $derived(
 		practiceZoneNote(
 			(isDoula(session) && (landing?.openOffers.some((offer) => isOpen(offer)) ?? false)) ||
@@ -335,7 +338,7 @@
 	{#if zoneNote}
 		<Text text={zoneNote} tone="muted" />
 	{/if}
-	{#if isDoula(session)}{@render offerInbox()}{/if}
+	{#if isOfferInboxShown}{@render offerInbox()}{/if}
 
 	<!--
 		#455: computed from thread authorship (the latest Message on the

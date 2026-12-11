@@ -234,6 +234,23 @@ describe('loadPracticeLanding', () => {
 		expect(landing.practiceName).toBe('Riverside Doula Collective');
 	});
 
+	it('says the caller holds an Offer when only decided ones remain (#3129)', async () => {
+		const landing = await loadPracticeLanding(
+			fetcherFor({ offers: jsonResponse({ items: [decidedOffer] }) }),
+			'practice-1',
+			session
+		);
+
+		expect(landing.openOffers).toEqual([]);
+		expect(landing.hasOffers).toBe(true);
+	});
+
+	it('says the caller holds no Offer when the inbox is empty (#3129)', async () => {
+		const landing = await loadPracticeLanding(fetcherFor({ offers: jsonResponse({ items: [] }) }), 'practice-1', session);
+
+		expect(landing.hasOffers).toBe(false);
+	});
+
 	// #2095: one count read, not a page of rows, says whether there are any.
 	it('says whether the Practice holds a Client, from the count read', async () => {
 		const landing = await loadPracticeLanding(fetcherFor(), 'practice-1', session);

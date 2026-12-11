@@ -83,6 +83,7 @@ interface SetupOptions {
 	overrides?: Record<string, Response | Promise<Response>>;
 	secondFactor?: boolean;
 	isContractor?: boolean;
+	hasOtherStaff?: boolean;
 	timezone?: string;
 }
 
@@ -94,11 +95,12 @@ async function setup({
 	overrides = {},
 	secondFactor,
 	isContractor = false,
+	hasOtherStaff,
 	timezone
 }: SetupOptions = {}) {
 	// The Membership (roles, practiceName) comes off page.data.session
 	// (#835), not a fetch this mock has to answer.
-	pageState.data = { session: { practiceId, practiceName, roles, isContractor, secondFactor, timezone } };
+	pageState.data = { session: { practiceId, practiceName, roles, isContractor, secondFactor, timezone, hasOtherStaff } };
 	const answers: Record<string, Response | Promise<Response>> = {
 		// Before `offers`: its path holds `/offers` (#2508).
 		'no-doula-yet': jsonResponse({ items: [], hasMore: false }),
@@ -142,6 +144,11 @@ async function setup({
 	});
 
 	await render(Page, {});
+}
+
+// The Offers inbox's heading.
+function inboxHeading() {
+	return testPage.getByRole('heading', { name: 'Offers awaiting your answer' });
 }
 
 // #2234's block, found by its heading.
@@ -221,6 +228,22 @@ describe('the Practice landing page', () => {
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 		expect(document.title).toBe('Overview — DoulaCloud');
+	});
+
+	describe('with nobody else on Staff (#3129)', () => {
+
+		it('draws no Offers inbox while she holds no Offer', async () => {
+			await setup({ hasOtherStaff: false, overrides: { offers: jsonResponse({ items: [] }) } });
+
+			await expect.element(testPage.getByRole('heading', { name: 'Clients waiting on a reply' })).toBeVisible();
+			expect(inboxHeading().elements()).toHaveLength(0);
+		});
+
+		it('keeps the inbox while she holds an Offer, even a decided one', async () => {
+			await setup({ hasOtherStaff: false, overrides: { offers: jsonResponse({ items: [{ ...offers[0], state: 'declined' }] }) } });
+
+			await expect.element(inboxHeading()).toBeVisible();
+		});
 	});
 
 	// #2141: an Offer goes to a Doula, so a Staff member without the role

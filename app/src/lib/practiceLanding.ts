@@ -220,6 +220,9 @@ export interface PracticeLanding {
 	 * decided ones; they belong on the Offers screen, not on a hub whose
 	 * primary region is "what needs me today". */
 	openOffers: Offer[];
+	/** Whether the caller holds any Offer here, open or decided: what keeps the
+	 * inbox drawn on a Practice with nobody else on Staff. */
+	hasOffers: boolean;
 	hasClients: boolean;
 	roster: Block<RosterHealth>;
 	credit: Block<CreditHealth>;
@@ -309,9 +312,9 @@ async function readBillingMode(
 	}
 }
 
-async function readOpenOffers(fetcher: Fetcher, practiceId: string): Promise<Offer[]> {
+async function readOffers(fetcher: Fetcher, practiceId: string): Promise<{ open: Offer[]; any: boolean }> {
 	const offers = await loadInbox(fetcher, practiceId);
-	return offers.filter((offer) => isOpen(offer));
+	return { open: offers.filter((offer) => isOpen(offer)), any: offers.length > 0 };
 }
 
 
@@ -360,10 +363,10 @@ export async function loadPracticeLanding(
 ): Promise<PracticeLanding> {
 	const { roles } = session;
 
-	const [openOffers, clientCount, roster, credit, connect, requests, declined, tonight, waiting, secondFactorRecommended] = await Promise.all([
+	const [offers, clientCount, roster, credit, connect, requests, declined, tonight, waiting, secondFactorRecommended] = await Promise.all([
 		// An Offer goes to a Doula (#2141), so a caller without the role has
 		// none to answer and the hub draws no inbox for her: nothing to read.
-		isDoula(session) ? readOpenOffers(fetcher, practiceId) : [],
+		isDoula(session) ? readOffers(fetcher, practiceId) : { open: [], any: false },
 		// One row from the BFF (#2095), where this was a whole page of the
 		// list read to learn whether it was empty.
 		loadClientCount(fetcher, practiceId),
@@ -405,7 +408,8 @@ export async function loadPracticeLanding(
 	return {
 		practiceName: session.practiceName,
 		roles,
-		openOffers,
+		openOffers: offers.open,
+		hasOffers: offers.any,
 		hasClients: clientCount.records > 0,
 		roster,
 		credit,

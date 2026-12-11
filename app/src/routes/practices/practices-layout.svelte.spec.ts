@@ -57,6 +57,7 @@ interface SetupOptions {
 	hasPracticeSession?: boolean;
 	hasClients?: boolean;
 	hasOtherDoulas?: boolean;
+	hasOtherStaff?: boolean;
 	staffSessionRefuses?: boolean;
 	memberships?: { practiceId: string; practiceName: string; roles: string[]; employmentType?: string }[];
 }
@@ -70,6 +71,7 @@ async function setup({
 	hasPracticeSession = true,
 	hasClients,
 	hasOtherDoulas,
+	hasOtherStaff,
 	staffSessionRefuses = false,
 	memberships = ONE_MEMBERSHIP
 }: SetupOptions = {}) {
@@ -87,7 +89,8 @@ async function setup({
 					roles,
 					isContractor,
 					...(hasClients !== undefined && { hasClients }),
-					...(hasOtherDoulas !== undefined && { hasOtherDoulas })
+					...(hasOtherDoulas !== undefined && { hasOtherDoulas }),
+					...(hasOtherStaff !== undefined && { hasOtherStaff })
 				}
 			}
 		: {};
@@ -408,6 +411,21 @@ describe('the nav on a Practice with no Client', () => {
 
 		await expect.element(page.getByRole('link', { name: 'Offers', exact: true })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Schedule', exact: true })).toBeVisible();
+	});
+});
+
+describe('the Offers section (#3129)', () => {
+	it('is left out where nobody else is on Staff', async () => {
+		await setup({ roles: ['owner', 'admin', 'doula'], hasClients: true, hasOtherStaff: false });
+
+		await expect.element(page.getByRole('link', { name: 'Schedule', exact: true })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Offers', exact: true })).not.toBeInTheDocument();
+	});
+
+	it('is drawn once someone else is on Staff', async () => {
+		await setup({ roles: ['owner', 'admin', 'doula'], hasClients: true, hasOtherStaff: true });
+
+		await expect.element(page.getByRole('link', { name: 'Offers', exact: true })).toBeVisible();
 	});
 });
 
