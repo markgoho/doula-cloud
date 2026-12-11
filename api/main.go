@@ -21,6 +21,7 @@ import (
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientauth"
+	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
 	"doula-cloud/api/internal/dbpool"
 	"doula-cloud/api/internal/engagementrequest"
@@ -290,6 +291,7 @@ func main() {
 	offerOutboxWorker := offer.Worker{Mailer: platformMailer}
 	staffNoticeOutboxWorker := staffnotice.NewWorker(platformMailer)
 	contractNoticeOutboxWorker := contractnotice.NewWorker(practiceVoiceMailer)
+	consultationRequestOutboxWorker := consultationrequest.NewNotifyWorker(platformMailer)
 	engagementRequestOutboxWorker := engagementrequest.NewWorker(platformMailer)
 	// #613: verification/reset mail resolves its recipient live via the
 	// Admin SDK (verifier also satisfies authn.AccountManager) rather
@@ -395,24 +397,25 @@ func main() {
 		BounceClearer: mailgunAPI,
 		InternalAuth:  internalGuard(os.Getenv),
 
-		PortalInviteWorker:      outboxWorker,
-		LowCreditWorker:         lowCreditOutboxWorker,
-		PayoutWorker:            payoutOutboxWorker,
-		ConnectNudgeWorker:      connectNudgeOutboxWorker,
-		GapNoticeWorker:         gapNoticeOutboxWorker,
-		PaymentReceivedWorker:   paymentOutboxWorker,
-		SessionNoticeWorker:     sessionNoticeOutboxWorker,
-		StaffInviteWorker:       staffInviteOutboxWorker,
-		OfferWorker:             offerOutboxWorker,
-		StaffNoticeWorker:       staffNoticeOutboxWorker,
-		ContractNoticeWorker:    contractNoticeOutboxWorker,
-		EngagementRequestWorker: engagementRequestOutboxWorker,
-		SiteBuildWorker:         siteBuildWorker,
-		PageVerifier:            pageVerifier,
-		StaffTokenMailWorker:    staffTokenMailOutboxWorker,
-		StaffEmailChangeWorker:  staffEmailChangeOutboxWorker,
-		MFARecoveryMailWorker:   mfaRecoveryMailOutboxWorker,
-		PortalMagicLinkWorker:   portalMagicLinkOutboxWorker,
+		PortalInviteWorker:        outboxWorker,
+		LowCreditWorker:           lowCreditOutboxWorker,
+		PayoutWorker:              payoutOutboxWorker,
+		ConnectNudgeWorker:        connectNudgeOutboxWorker,
+		GapNoticeWorker:           gapNoticeOutboxWorker,
+		PaymentReceivedWorker:     paymentOutboxWorker,
+		SessionNoticeWorker:       sessionNoticeOutboxWorker,
+		StaffInviteWorker:         staffInviteOutboxWorker,
+		OfferWorker:               offerOutboxWorker,
+		StaffNoticeWorker:         staffNoticeOutboxWorker,
+		ContractNoticeWorker:      contractNoticeOutboxWorker,
+		ConsultationRequestWorker: consultationRequestOutboxWorker,
+		EngagementRequestWorker:   engagementRequestOutboxWorker,
+		SiteBuildWorker:           siteBuildWorker,
+		PageVerifier:              pageVerifier,
+		StaffTokenMailWorker:      staffTokenMailOutboxWorker,
+		StaffEmailChangeWorker:    staffEmailChangeOutboxWorker,
+		MFARecoveryMailWorker:     mfaRecoveryMailOutboxWorker,
+		PortalMagicLinkWorker:     portalMagicLinkOutboxWorker,
 
 		PortalAddressChangeWorker: portalAddressChangeOutboxWorker,
 		// The real payments.Client, passed in structurally: client

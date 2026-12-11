@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
 	"doula-cloud/api/internal/csrf"
 	"doula-cloud/api/internal/engagementrequest"
@@ -107,23 +108,24 @@ type Deps struct {
 	// The outbox workers, one per table (ADR-0010). Named for what each
 	// one processes rather than for being an outbox worker, which all of
 	// them are.
-	PortalInviteWorker      portalinvite.Worker
-	LowCreditWorker         billing.Worker
-	PayoutWorker            payments.Worker
-	ConnectNudgeWorker      payments.ConnectNudgeWorker
-	GapNoticeWorker         oncall.GapNoticeWorker
-	PaymentReceivedWorker   payments.PaymentReceivedWorker
-	SessionNoticeWorker     sessionnotice.Worker
-	StaffInviteWorker       staffinvite.Worker
-	OfferWorker             offer.Worker
-	StaffNoticeWorker       staffnotice.Worker
-	ContractNoticeWorker    contractnotice.Worker
-	EngagementRequestWorker engagementrequest.Worker
-	SiteBuildWorker         sitebuild.Worker
-	PageVerifier            sitebuild.Verifier
-	StaffTokenMailWorker    authmail.TokenMailWorker
-	StaffEmailChangeWorker  authmail.EmailChangeWorker
-	MFARecoveryMailWorker   mfarecoverymail.Worker
+	PortalInviteWorker        portalinvite.Worker
+	LowCreditWorker           billing.Worker
+	PayoutWorker              payments.Worker
+	ConnectNudgeWorker        payments.ConnectNudgeWorker
+	GapNoticeWorker           oncall.GapNoticeWorker
+	PaymentReceivedWorker     payments.PaymentReceivedWorker
+	SessionNoticeWorker       sessionnotice.Worker
+	StaffInviteWorker         staffinvite.Worker
+	OfferWorker               offer.Worker
+	StaffNoticeWorker         staffnotice.Worker
+	ContractNoticeWorker      contractnotice.Worker
+	ConsultationRequestWorker consultationrequest.NotifyWorker
+	EngagementRequestWorker   engagementrequest.Worker
+	SiteBuildWorker           sitebuild.Worker
+	PageVerifier              sitebuild.Verifier
+	StaffTokenMailWorker      authmail.TokenMailWorker
+	StaffEmailChangeWorker    authmail.EmailChangeWorker
+	MFARecoveryMailWorker     mfarecoverymail.Worker
 	// PortalMagicLinkWorker is #617's sign-in-link outbox.
 	PortalMagicLinkWorker clientauth.MagicLinkWorker
 	// PortalAddressChangeWorker is #619's sign-in-address confirmation

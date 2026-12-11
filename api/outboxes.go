@@ -1,6 +1,7 @@
 package main
 
 import (
+	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/tasknudge"
@@ -45,6 +46,14 @@ const (
 	// #2473's 90-day sweep of webhook arrivals, not nudged for the same
 	// reason.
 	webhookArrivalSweepPath = "/api/internal/webhooks/sweep-arrivals"
+	// #3176's email to each Owner and Admin when a Consultation Request
+	// arrives, not nudged: the public endpoint is no person's own act at
+	// a screen, and Cloud Scheduler's cadence is soon enough.
+	consultationRequestOutboxPath = "/api/internal/notifications/process-consultation-request-outbox"
+	// #3176's 90-day expiry of an unanswered Consultation Request and its
+	// sweep of the endpoint's rate-limit rows, neither nudged.
+	consultationRequestExpiryPath = "/api/internal/consultation-requests/expire-waiting"
+	consultationRequestBucketPath = "/api/internal/consultation-requests/sweep-rate-limits"
 )
 
 // outboxRegistrations is every outbox the BFF serves (ADR-0010), in one
@@ -274,6 +283,29 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Path:   webhookArrivalSweepPath,
 			Door:   outbox.NotificationDoor,
 			Worker: webhookarrival.Sweeper{},
+		},
+		{
+			// #3176's Platform Notification to each Owner and Admin, whose
+			// write site is consultation_request_receive (00187). No Nudge
+			// on purpose: a family's post is no Staff member's act at a
+			// screen, and the hourly cap makes a faster send pointless.
+			Path:   consultationRequestOutboxPath,
+			Door:   outbox.NotificationDoor,
+			Worker: d.ConsultationRequestWorker,
+		},
+		{
+			// #3176's 90-day expiry of a request nobody answered, in
+			// #1987's sweep shape: no queue, the drain is the tick.
+			Path:   consultationRequestExpiryPath,
+			Door:   outbox.NotificationDoor,
+			Worker: consultationrequest.Expirer{},
+		},
+		{
+			// #3176's sweep of this endpoint's rate-limit counters and
+			// refusals, which hold a raw IP address, after a day.
+			Path:   consultationRequestBucketPath,
+			Door:   outbox.NotificationDoor,
+			Worker: consultationrequest.BucketSweeper{},
 		},
 		{
 			// #443's site rebuild, under /api/internal/site for the same
