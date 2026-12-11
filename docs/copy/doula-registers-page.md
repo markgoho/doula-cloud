@@ -48,6 +48,6 @@ The directory refuses automated fetches (HTTP 403). The page says the reading wa
 
 ## Claims to check in review
 
-- "A doula who has never billed an insurer or Medicaid may not have one [an NPI]": an NPI is what a provider bills with, so someone who never bills has no need of one. It is not a count of such doulas.
-- "The API returns active NPIs only": the first-run notes on the issue say so, and every record in the run had status "A" (active) in its `basic` block in the sample read.
+- "The register lists active NPIs only": the NPI Registry's search page says it "is a free directory of all active National Provider Identifier (NPI) records", and that the API supplies the same directory ([NPI Registry](https://npiregistry.cms.hhs.gov/search), read 2026-12-11). Every record in the run also had status "A" (active).
+- "Holding an NPI doesn't mean a doula is practicing today, and a doula without one isn't counted": what the method shows, not a count. The Registry adds that an NPI "does not ensure or validate that the Health Care Provider is Licensed or Credentialed". An earlier line, that a doula who has never billed an insurer may not have an NPI, was cut on 2026-12-11 because no CMS page could be read to source it.
 - No claim is made about how many of the listed doulas work today, which doulas are certified, or how DoulaCloud compares with anything.

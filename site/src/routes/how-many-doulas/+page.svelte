@@ -190,10 +190,11 @@ scripts/doula-registers.ts writes. The page never calls the API.
 				The API shows the register as it is on the day I ran it, and the register changes every day.
 				The register also publishes a full file each month, which I haven't used.
 			</li>
-			<li>The API returns active NPIs only.</li>
 			<li>
-				Some doulas hold an NPI without practicing. A doula who has never billed an insurer or Medicaid
-				may not have one, and isn't counted.
+				The register lists active NPIs only, so a doula whose NPI was deactivated isn't counted.
+			</li>
+			<li>
+				Holding an NPI doesn't mean a doula is practicing today, and a doula without one isn't counted.
 			</li>
 			<li>
 				Whoever registers chooses the taxonomies, so a listing isn't proof of a certification or
