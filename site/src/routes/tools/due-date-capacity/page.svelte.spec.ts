@@ -26,7 +26,7 @@ describe('/tools/due-date-capacity (#3092)', () => {
 
 	it('says nothing leaves the browser and that it plans a calendar', async () => {
 		await render(PageInLayout, { page: Page });
-		await expect.element(testPage.getByText('Nothing you type leaves your browser.')).toBeVisible();
+		await expect.element(testPage.getByText('Nothing you type in the planner leaves your browser.')).toBeVisible();
 		await expect.element(testPage.getByText(/It can't say when any one baby will come/)).toBeVisible();
 	});
 

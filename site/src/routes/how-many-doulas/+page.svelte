@@ -26,7 +26,6 @@ scripts/doula-registers.ts writes. The page never calls the API.
 		.map((split) => STATE_NAMES[split.split(' ', 1)[0] ?? ''] ?? split);
 	const cappedList = new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' }).format(cappedStates);
 
-	const REPO_SCRIPT = 'https://github.com/markgoho/doula-cloud/blob/trunk/scripts/doula-registers.ts';
 	const QUERY =
 		'https://npiregistry.cms.hhs.gov/api/?version=2.1&taxonomy_description=Doula&state=NY&enumeration_type=NPI-1&limit=200&skip=0';
 	const QUERY_ZIP = `${QUERY}&postal_code=10*`;
@@ -207,9 +206,7 @@ scripts/doula-registers.ts writes. The page never calls the API.
 	<PageSection heading="Running it again">
 		<p>
 			I run the count once a year, and again right before {PRODUCT_NAME} opens in January 2027. Each
-			run adds a new dated file and the old ones stay, so you can compare years. The script is <a
-				href={REPO_SCRIPT}>scripts/doula-registers.ts</a
-			> in the public repository, and you run it with <code>bun scripts/doula-registers.ts</code>.
+			run adds a new dated file and the old ones stay, so you can compare years. If you'd like the script, <a href="mailto:hello@doula.cloud">email me</a> and I'll send it.
 		</p>
 	</PageSection>
 

@@ -5,8 +5,7 @@ import type { Comparison } from '../comparison.js';
 export const comparison: Comparison = {
 	tool: 'Dubsado',
 	sources: {
-		pricing: { url: 'https://www.dubsado.com/pricing', title: 'Dubsado pricing' },
-		doula: { url: 'https://www.dubsado.com/industry/doulas', title: 'Dubsado for doulas' }
+		pricing: { url: 'https://www.dubsado.com/pricing', title: 'Dubsado pricing' }
 	},
 	facts: [
 		{
@@ -38,8 +37,8 @@ export const comparison: Comparison = {
 			source: 'pricing'
 		},
 		{
-			text: 'Its page for doulas is a doula\'s own account of her setup. It describes a proposal with a service agreement and her packages, an invoice with a payment plan, an intake questionnaire sent after booking, and automated emails sent at stages of a pregnancy.',
-			source: 'doula'
+			text: 'Both plans list "Form & email templates".',
+			source: 'pricing'
 		}
 	],
 	flatPrices: [
@@ -47,9 +46,8 @@ export const comparison: Comparison = {
 		{ label: 'Dubsado Premier', yearly: 525, source: 'pricing' }
 	],
 	better: [
-		"It has a scheduler on Premier and questionnaires for clients to fill in. In DoulaCloud a client can't book a visit or fill in an intake form.",
-		'It has a mobile app. DoulaCloud has no app in an app store, and runs in the browser.',
-		"Its page for doulas describes automated emails sent at stages of a pregnancy. DoulaCloud's list above has no such emails."
+		"It has a scheduler on Premier and form templates. In DoulaCloud a client can't book a visit or fill in an intake form.",
+		'It has a mobile app. DoulaCloud has no app in an app store, and runs in the browser.'
 	],
 	fit: [
 		'DoulaCloud has a view of who is on call for each birth and which days nobody is, and a way to ask another doula in your practice to take a client.'

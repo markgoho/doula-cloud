@@ -24,8 +24,8 @@ January 2027, so the page asks for nothing else.
 
 	<PageSection heading="Contractor or employee">
 		<p>
-			When you invite someone to your practice, you choose whether that person is an employee or a
-			contractor. You can change it later.
+			You choose whether someone you invite is an employee or a contractor. Only an owner can
+			change it later.
 		</p>
 		<p>
 			An employee doula can see every client in your practice. A contractor can see only the work you
@@ -63,7 +63,7 @@ January 2027, so the page asks for nothing else.
 			that one birth and work in it.
 		</p>
 		<p>
-			A contractor can't open your other births or see the balance of credits you've bought. A contractor can't see what you charge the client either. The contractor sees the agreed fee. On that birth's invoices, the contractor sees the dates and whether each is paid, but not the amounts.
+			A contractor can't open your other births or see the balance of credits you've bought. A contractor can't see what you charge the client either. The contractor sees the agreed fee. On that birth's invoices, the contractor sees the dates and the status (open, overdue, paid or void), but not the amounts.
 		</p>
 		<p>
 			When the work ends, the birth page says so. The fee, the terms and what you paid stay on the
@@ -73,7 +73,7 @@ January 2027, so the page asks for nothing else.
 
 	<PageSection heading="The agreed fee">
 		<p>
-			An offer can carry a fee, one dollar amount for the whole job. The contractor sees it on the
+			An offer to a contractor carries a fee, one dollar amount for the whole job. The contractor sees it on the
 			offer, and again on the birth after accepting, with the terms you wrote.
 		</p>
 		<p>

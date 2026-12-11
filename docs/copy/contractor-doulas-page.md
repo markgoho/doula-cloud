@@ -52,7 +52,7 @@ DoulaCloud opens in January 2027, so you can't try this yet.
 
 ## Contractor or employee
 
-When you invite someone to your practice, you choose whether that person is an employee or a contractor. You can change it later.
+You choose whether someone you invite is an employee or a contractor. Only an owner can change it later.
 
 An employee doula can see every client in your practice. A contractor can see only the work you offered and the contractor accepted. A contractor who is also an owner or an admin can see the whole practice, because those roles do.
 
@@ -72,13 +72,13 @@ You can offer the same birth to more than one doula at once. Whoever says yes fi
 
 Before saying yes, the contractor sees only the offer. After saying yes, the contractor can open that one birth and work in it.
 
-A contractor can't open your other births or see the balance of credits you've bought. A contractor can't see what you charge the client either. The contractor sees the agreed fee. On that birth's invoices, the contractor sees the dates and whether each is paid, but not the amounts.
+A contractor can't open your other births or see the balance of credits you've bought. A contractor can't see what you charge the client either. The contractor sees the agreed fee. On that birth's invoices, the contractor sees the dates and the status (open, overdue, paid or void), but not the amounts.
 
 When the work ends, the birth page says so. The fee, the terms and what you paid stay on the contractor's list of offers.
 
 ## The agreed fee
 
-An offer can carry a fee, one dollar amount for the whole job. The contractor sees it on the offer, and again on the birth after accepting, with the terms you wrote.
+An offer to a contractor carries a fee, one dollar amount for the whole job. The contractor sees it on the offer, and again on the birth after accepting, with the terms you wrote.
 
 DoulaCloud keeps the amount and doesn't work it out. If you're deciding what to offer, the [contractor doula pay calculator](/tools/contractor-doula-pay) shows what you'd pay and what your agency keeps.
 

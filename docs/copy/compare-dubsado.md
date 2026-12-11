@@ -21,9 +21,9 @@ Every fact is from Dubsado's own public page, read on 2026-12-11.
 | Lead capture forms: 1 active on Starter, unlimited on Premier | https://www.dubsado.com/pricing | 2026-12-11 |
 | Client portal and mobile app on both plans | https://www.dubsado.com/pricing | 2026-12-11 |
 | 3 additional users are free, then 4 to 10 users $25 a month, 11 to 20 $45, 21 to 30 $60 | https://www.dubsado.com/pricing | 2026-12-11 |
-| A doula's own account of her setup: proposal with a service agreement and packages, invoice with a payment plan, intake questionnaire after booking, automated emails at stages of a pregnancy | https://www.dubsado.com/industry/doulas | 2026-12-11 |
+| "Form & email templates" on both plans | https://www.dubsado.com/pricing | 2026-12-11 |
 
-**Left off, and why.** Which payment processors it supports and what Dubsado Payments charges are on its help center, not on a page read again, and the processor list is not on its pricing page. Whether contracts carry an e-signature, whether it is HIPAA compliant (the help article returned 401 and was never read), and the doula page's list of features were not on the pages read again, so none is stated.
+**Left off, and why.** Which payment processors it supports and what Dubsado Payments charges are on its help center, not on a page read again, and the processor list is not on its pricing page. Whether contracts carry an e-signature, whether it is HIPAA compliant (the help article returned 401 and was never read), and its page for doulas were not read again, so none is stated. Questionnaires and automated emails are not on its pricing page, so neither is stated.
 
 ## What the page says about DoulaCloud, and where trunk shows it
 
@@ -51,7 +51,7 @@ I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11
 - Lead capture forms are 1 active form on Starter and unlimited on Premier. Dubsado pricing, checked on December 11, 2026.
 - Both plans include a client portal and a mobile app. Dubsado pricing, checked on December 11, 2026.
 - The page says 3 additional users are free, then lists 4 to 10 users at $25 a month, 11 to 20 at $45 and 21 to 30 at $60. Dubsado pricing, checked on December 11, 2026.
-- Its page for doulas is a doula's own account of her setup. It describes a proposal with a service agreement and her packages, an invoice with a payment plan, an intake questionnaire sent after booking, and automated emails sent at stages of a pregnancy. Dubsado for doulas, checked on December 11, 2026.
+- Both plans list "Form & email templates". Dubsado pricing, checked on December 11, 2026.
 
 ## What DoulaCloud does
 
@@ -61,18 +61,17 @@ The same list as on [the HoneyBook page](compare-honeybook.md), word for word, s
 
 Dubsado is open today and you can start with it now. DoulaCloud opens in January 2027.
 
-It has a scheduler on Premier and questionnaires for clients to fill in. In DoulaCloud a client can't book a visit or fill in an intake form.
+It has a scheduler on Premier and form templates. In DoulaCloud a client can't book a visit or fill in an intake form.
 
 It has a mobile app. DoulaCloud has no app in an app store, and runs in the browser.
 
-Its page for doulas describes automated emails sent at stages of a pregnancy. DoulaCloud's list above has no such emails.
 
 A flat price can be cheaper than a price per client. Here is the arithmetic at $20 a Credit.
 
 - Dubsado Starter is $335 a year. Up to 16 clients a year cost less on DoulaCloud, and from 17 clients a year DoulaCloud costs the same or more. Dubsado pricing, checked on December 11, 2026.
 - Dubsado Premier is $525 a year. Up to 26 clients a year cost less on DoulaCloud, and from 27 clients a year DoulaCloud costs the same or more. Dubsado pricing, checked on December 11, 2026.
 
-These are list prices before tax. Your first three clients are free, so add three to each count above.
+These are list prices before tax. Your first three clients are free, and that happens once. In your first year, add three clients to each count above.
 
 ## Where DoulaCloud may fit
 

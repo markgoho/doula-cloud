@@ -29,7 +29,7 @@ All three were read on **2026-12-11**.
 
 **A notice**
 
-> Nothing you type leaves your browser.
+> Nothing you type in the planner leaves your browser.
 
 The page keeps no storage and makes no request with the dates (`page.svelte.spec.ts` checks `fetch`, `localStorage` and `sessionStorage`).
 

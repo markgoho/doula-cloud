@@ -109,8 +109,8 @@ with no edit to it.
 			{/each}
 		</ul>
 		<p>
-			These are list prices before tax. Your first three clients are free, so add three to each count
-			above.
+			These are list prices before tax. Your first three clients are free, and that happens once. In
+			your first year, add three clients to each count above.
 		</p>
 	</PageSection>
 
