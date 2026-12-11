@@ -14,13 +14,18 @@ import (
 // which prove the same thing only as far as staffauth.Middleware is
 // trusted to set the session variable.
 
-func seedWebsite(t *testing.T, db *testdb.DB, practiceID, mode, ownURL string) {
+func seedSlug(t *testing.T, db *testdb.DB, practiceID string) {
 	t.Helper()
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`UPDATE practices SET slug = id::text WHERE id = $1`, practiceID,
 	); err != nil {
 		t.Fatalf("seed practices.slug: %v", err)
 	}
+}
+
+func seedWebsite(t *testing.T, db *testdb.DB, practiceID, mode, ownURL string) {
+	t.Helper()
+	seedSlug(t, db, practiceID)
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`INSERT INTO practice_websites (practice_id, mode, own_url, service_description, cancellation_policy, page_state)
 		 VALUES ($1, $2, NULLIF($3, ''), 'Birth support.', 'Two weeks notice.',
@@ -289,11 +294,7 @@ func TestRLS_SiteBuilderReadsEveryRequestLinkAndWritesNothing(t *testing.T) {
 	third := closing.ID
 	requester := fixture.Staff(t, db, closing)
 	for _, practiceID := range []string{first, second, third} {
-		if _, err := db.Admin.ExecContext(t.Context(),
-			`UPDATE practices SET slug = id::text WHERE id = $1`, practiceID,
-		); err != nil {
-			t.Fatalf("seed practices.slug: %v", err)
-		}
+		seedSlug(t, db, practiceID)
 		if _, err := db.Admin.ExecContext(t.Context(),
 			`INSERT INTO practice_request_links (practice_id, enabled, page_state) VALUES ($1, true, 'pending')`,
 			practiceID,
