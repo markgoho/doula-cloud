@@ -22,7 +22,7 @@ It says nothing about how a doula feels, what she uses today, or what she has lo
 
 ## The one sentence
 
-> DoulaCloud is software for running a doula practice. Each new client is $20. If you don't take on anyone that month, you won't be charged.
+> DoulaCloud is software for running a doula practice. Each new client is $20. If you don't take on anyone in a month, you won't be charged.
 
 The first half is the category from `positioning.md`, part 5. The second half is the one assumption of that category the product refuses, said as a fact ([ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md)). ADR-0042 says "family" for what a Credit pays for. The copy says "client" (below).
 
@@ -38,7 +38,7 @@ The first half is the category from `positioning.md`, part 5. The second half is
 | 4. The plan | Three acts: start a practice, add a client, start work with that family. The agreement beside it: the price is published, an unspent Credit is refunded, and an Owner leaves with everything | Fact: ADR-0048 (three acts), ADR-0042, [ADR-0031](../adr/0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md) |
 | 5. The call to action | "Start": a Practice with three free Credits and no card. The smaller step is `hello@doula.cloud`, which reaches the founder | Fact: [ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md) |
 | 6. What failure looks like | **Not written.** No doula has named a loss, so there are no stakes here and no stakes section on the site | ADR-0047, ADR-0066 |
-| 7. What success looks like | Product facts in verbs: one family's contract, plans, visits, messages and invoice are on one record. A month with no new client is not charged | Fact. No picture of how a doula's life is changed is written |
+| 7. What success looks like | Product facts in verbs: one family's contract, plans, visits, messages and invoice are on one record. In a month with no new client, you aren't charged | Fact. No picture of how a doula's life is changed is written |
 
 The book's 2.0 edition adds an identity line ("from X to Y"). It is **not written**: it would be a claim about who a doula is.
 
@@ -82,7 +82,7 @@ The site prints the price from `creditPrice` in `site/src/lib/legal.ts` and neve
 
 **The price is above the fold.** ADR-0042 decided it: $20 is in the home page's first screen after this headline, because one number with no tiers is the simplest pricing story and hiding it would read as custom pricing that does not exist. The line under the headline:
 
-> Each new client is $20, and your first three are free. I'll only ask for a credit card when you buy your first Credit.
+> Each new client is $20. Your first three are free. I'll only ask for a credit card when you buy your first Credit.
 
 ### The waitlist broadcast's opening
 
@@ -104,7 +104,7 @@ It is the founder's own wording from `/support` (2026-12-10). It goes once on th
 
 ### What it does not have
 
-> A client can't book a visit or fill in an intake form in DoulaCloud, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
+> In DoulaCloud, a client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
 
 The brand sheet's rule is "Say what is not ready". The category brings these three expectations with it (`positioning.md`, part 5), so the site says them before a doula finds them out.
 

@@ -37,21 +37,21 @@ DoulaCloud is software for running a doula practice. [What it does](home-page.md
 
 ## When you use a Credit
 
-You use a Credit when you start work with a client.
+Adding a client doesn't use a Credit. You use one when you start work with a client.
 
-One Credit covers the whole time you work with that client, before and after the birth. So a client you support through the birth and afterward is one Credit.
+One Credit covers the visits before the birth, the birth, and the visits after it.
 
 If you sell postpartum care on its own and start it separately, that's a second Credit. A client who comes back for another baby is a new Credit.
 
 ## A new practice gets three free Credits
 
-They're there when you start your practice. You can set up your practice without a credit card, and I'll only ask for one when you buy your first Credit.
+They're there when you set up your practice. I'll only ask for a credit card when you buy your first Credit.
 
 ## Buying Credits
 
 Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card unless you buy one.
 
-Say you take on two clients in a month once your first three are used. That's two Credits, $40. If you don't take on anyone that month, you won't be charged.
+Say you take on two clients in a month once your first three are used. That's two Credits, $40.
 
 ## Every feature is included
 
@@ -59,7 +59,7 @@ A Credit is the same price for every practice, and it includes every feature.
 
 ## What your clients pay goes to you
 
-To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes there. I never hold it. Stripe charges you [its fee](https://stripe.com/pricing) on each payment.
+To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes there, and I don't take any of it. Stripe charges you [its fee](https://stripe.com/pricing) on each payment.
 
 ## If the price goes up
 
@@ -79,7 +79,7 @@ DoulaCloud is for practices in the United States.
 
 ## Set up your practice
 
-Your first three Credits are free, and you can set up your practice without a credit card.
+Your first three Credits are free.
 
 **[Start]**
 

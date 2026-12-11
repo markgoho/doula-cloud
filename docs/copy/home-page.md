@@ -51,9 +51,9 @@ No pop-up, no bar that follows the reader down the page, and no chat window (ADR
 | Where | Words |
 |---|---|
 | `<title>` | Software for running a doula practice \| DoulaCloud |
-| Meta description | DoulaCloud is software for running a doula practice. Each new client is $20. If you don't take on anyone that month, you won't be charged. |
+| Meta description | DoulaCloud is software for running a doula practice. Each new client is $20. If you don't take on anyone in a month, you won't be charged. |
 | `og:title` | I built software for running a doula practice. You pay when you take on a client. |
-| `og:description` | Each new client is $20, and your first three are free. I'll only ask for a credit card when you buy your first Credit. |
+| `og:description` | Each new client is $20. Your first three are free. I'll only ask for a credit card when you buy your first Credit. |
 | The social card, and its alt text | The mark and the name, and under them the headline, word for word: I built software for running a doula practice. You pay when you take on a client. |
 
 The teaser's card ("Doula. Scheduler. Bookkeeper. Contract writer.") comes down with the teaser. #284 draws the new one in the brand sheet's tokens.
@@ -62,7 +62,7 @@ The teaser's card ("Doula. Scheduler. Bookkeeper. Contract writer.") comes down 
 
 # I built software for running a doula practice. You pay when you take on a client.
 
-Each new client is $20, and your first three are free. I'll only ask for a credit card when you buy your first Credit.
+Each new client is $20. Your first three are free. I'll only ask for a credit card when you buy your first Credit.
 
 DoulaCloud keeps each client's contract, birth plan, visits, messages and invoices.
 
@@ -92,7 +92,7 @@ Or write to me at hello@doula.cloud.
 
 A Credit is $20. One Credit covers your work with one client for one baby.
 
-You use a Credit when you start work with a client. If you don't take on anyone that month, you won't be charged.
+You use a Credit when you start work with a client. If you don't take on anyone in a month, you won't be charged.
 
 Sales tax is added where it applies.
 
@@ -114,7 +114,7 @@ The three years is for the refund. Credits don't expire.
 
 ## What DoulaCloud doesn't have
 
-A client can't book a visit or fill in an intake form in DoulaCloud, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
+In DoulaCloud, a client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
 
 ## Beta
 
@@ -132,7 +132,7 @@ You can download everything and delete your practice yourself, without a call.
 
 ## Set up your practice
 
-Your first three clients are free, and you can set up your practice without a credit card. DoulaCloud is for practices in the United States.
+Your first three clients are free. DoulaCloud is for practices in the United States.
 
 **[Start]**
 
