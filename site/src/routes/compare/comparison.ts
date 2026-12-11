@@ -87,6 +87,7 @@ export const DOULACLOUD_FACTS: readonly string[] = [
 	'Your client pays your invoice by card. The money goes to your own Stripe account. Stripe charges you its fee on each payment.',
 	'Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.',
 	'You can ask another doula in your practice to take a client. That doula accepts or declines.',
+	'You get a link to put on your website. A family uses it to send you a name, an email address and a message.',
 	"A client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.",
 	"DoulaCloud doesn't sign a business associate agreement (BAA) and makes no HIPAA claim."
 ];

@@ -29,7 +29,7 @@ Every fact is from Doulado's own public page, read on 2026-12-11.
 
 | Line | Where |
 |---|---|
-| Contract, birth plan, visits, on-call view, messages, invoices, client sign-in link, ask another doula | [`home-page.md`](home-page.md), "What DoulaCloud does" |
+| Contract, birth plan, visits, on-call view, messages, invoices, client sign-in link, ask another doula, a link for your website | [`home-page.md`](home-page.md), "What DoulaCloud does" |
 | A client can't book a visit or fill in an intake form, and there's no app in an app store | `home-page.md`, "What DoulaCloud doesn't have" |
 | No monthly fee, three free Credits, every feature included, sales tax where it applies | [`pricing-page.md`](pricing-page.md) |
 | Signs no BAA, no HIPAA claim, and a practice tells DoulaCloud before its first electronic claim | [`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing" |
@@ -63,7 +63,7 @@ Doulado is open today and you can start with it now. DoulaCloud opens in January
 
 If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud doesn't sign a BAA or submit claims. Its Terms ask you to tell me before your practice sends its first electronic claim.
 
-Doulado has booking pages where a client picks a time, and lead forms. In DoulaCloud a client can't book a visit or fill in an intake form.
+Doulado has booking pages where a client picks a time, and lead forms. DoulaCloud has a request link for your website. A client can't pick a time or fill in an intake form.
 
 Doulado Starter and Premium are flat monthly prices, and the arithmetic below shows how many clients a year it takes for a flat price to cost less.
 
