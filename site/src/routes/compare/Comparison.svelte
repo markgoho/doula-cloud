@@ -102,15 +102,15 @@ with no edit to it.
 				{@const from = source(flat.source)}
 				{@const cheaper = cheaperClients(flat.yearly, credit)}
 				<li>
-					{flat.label} is {usd(flat.yearly)} a year. Up to {cheaper} clients a year cost less on {PRODUCT_NAME},
-					and from {cheaper + 1} clients a year {PRODUCT_NAME} costs the same or more.
+					{flat.label} is {usd(flat.yearly)} a year. Up to {cheaper} clients a year cost less on {PRODUCT_NAME}.
+					From {cheaper + 1} clients a year {PRODUCT_NAME} costs the same or more.
 					<a href={from.url}>{from.title}</a>, checked on
 					<time datetime={checked.datetime}>{checked.text}</time>.
 				</li>
 			{/each}
 		</ul>
 		<p>
-			These are list prices before tax. Your first three clients are free, and that happens once. In
+			These are list prices before tax. Your first three clients are free. You get them once. In
 			your first year, add three clients to each count above.
 		</p>
 	</PageSection>
@@ -123,7 +123,7 @@ with no edit to it.
 		{#each comparison.fit as line (line)}
 			<p>{line}</p>
 		{/each}
-		<p>More of what {PRODUCT_NAME} does:</p>
+		<p>Here is more of what {PRODUCT_NAME} does.</p>
 		<ul>
 			{#each FIT_LINES as line (line.label)}
 				<li>

@@ -61,7 +61,7 @@ The same list as on [the HoneyBook page](compare-honeybook.md), word for word, s
 
 Doulado is open today and you can start with it now. DoulaCloud opens in January 2027.
 
-If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud signs no BAA and has no claims submission, and its Terms ask you to tell me before your practice sends its first electronic claim.
+If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud doesn't sign a BAA or submit claims. Its Terms ask you to tell me before your practice sends its first electronic claim.
 
 Doulado has booking pages where a client picks a time, and lead forms. In DoulaCloud a client can't book a visit or fill in an intake form.
 
@@ -69,10 +69,10 @@ Doulado Starter and Premium are flat monthly prices, and the arithmetic below sh
 
 A flat price can be cheaper than a price per client. Here is the arithmetic at $20 a Credit.
 
-- Doulado Starter at $19 a month, before any annual discount, is $228 a year. Up to 11 clients a year cost less on DoulaCloud, and from 12 clients a year DoulaCloud costs the same or more. Doulado home page and pricing, checked on December 11, 2026.
-- Doulado Premium at $29 a month, before any annual discount, is $348 a year. Up to 17 clients a year cost less on DoulaCloud, and from 18 clients a year DoulaCloud costs the same or more. Doulado home page and pricing, checked on December 11, 2026.
+- Doulado Starter at $19 a month, before any annual discount, is $228 a year. Up to 11 clients a year cost less on DoulaCloud. From 12 clients a year DoulaCloud costs the same or more. Doulado home page and pricing, checked on December 11, 2026.
+- Doulado Premium at $29 a month, before any annual discount, is $348 a year. Up to 17 clients a year cost less on DoulaCloud. From 18 clients a year DoulaCloud costs the same or more. Doulado home page and pricing, checked on December 11, 2026.
 
-These are list prices before tax. Your first three clients are free, and that happens once. In your first year, add three clients to each count above.
+These are list prices before tax. Your first three clients are free. You get them once. In your first year, add three clients to each count above.
 
 ## Where DoulaCloud may fit
 
@@ -80,7 +80,7 @@ You pay $20 when you take on a client. If you don't take on anyone in a month, y
 
 Doulado's pricing page lists Team Management on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay.
 
-More of what DoulaCloud does:
+Here is more of what DoulaCloud does.
 
 - **Birth plans.** You write the birth plan. Your client downloads it as a PDF.
 - **Your client's side.** Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.

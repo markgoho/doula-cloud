@@ -48,7 +48,7 @@ export const comparison: Comparison = {
 		{ label: 'Doulado Premium at $29 a month, before any annual discount', yearly: 348, source: 'home' }
 	],
 	better: [
-		"If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud signs no BAA and has no claims submission, and its Terms ask you to tell me before your practice sends its first electronic claim.",
+		"If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud doesn't sign a BAA or submit claims. Its Terms ask you to tell me before your practice sends its first electronic claim.",
 		"Doulado has booking pages where a client picks a time, and lead forms. In DoulaCloud a client can't book a visit or fill in an intake form.",
 		'Doulado Starter and Premium are flat monthly prices, and the arithmetic below shows how many clients a year it takes for a flat price to cost less.'
 	],

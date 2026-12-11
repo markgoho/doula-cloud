@@ -61,17 +61,17 @@ The same list as on [the HoneyBook page](compare-honeybook.md), word for word, s
 
 Dubsado is open today and you can start with it now. DoulaCloud opens in January 2027.
 
-It has a scheduler on Premier and form templates. In DoulaCloud a client can't book a visit or fill in an intake form.
+Dubsado has a scheduler on Premier and form templates. In DoulaCloud a client can't book a visit or fill in an intake form.
 
-It has a mobile app. DoulaCloud has no app in an app store, and runs in the browser.
+Dubsado has a mobile app. DoulaCloud has no app in an app store and runs in the browser.
 
 
 A flat price can be cheaper than a price per client. Here is the arithmetic at $20 a Credit.
 
-- Dubsado Starter is $335 a year. Up to 16 clients a year cost less on DoulaCloud, and from 17 clients a year DoulaCloud costs the same or more. Dubsado pricing, checked on December 11, 2026.
-- Dubsado Premier is $525 a year. Up to 26 clients a year cost less on DoulaCloud, and from 27 clients a year DoulaCloud costs the same or more. Dubsado pricing, checked on December 11, 2026.
+- Dubsado Starter is $335 a year. Up to 16 clients a year cost less on DoulaCloud. From 17 clients a year DoulaCloud costs the same or more. Dubsado pricing, checked on December 11, 2026.
+- Dubsado Premier is $525 a year. Up to 26 clients a year cost less on DoulaCloud. From 27 clients a year DoulaCloud costs the same or more. Dubsado pricing, checked on December 11, 2026.
 
-These are list prices before tax. Your first three clients are free, and that happens once. In your first year, add three clients to each count above.
+These are list prices before tax. Your first three clients are free. You get them once. In your first year, add three clients to each count above.
 
 ## Where DoulaCloud may fit
 
@@ -79,7 +79,7 @@ You pay $20 when you take on a client. If you don't take on anyone in a month, y
 
 Dubsado's pricing page says 3 additional users are free, then it is $25 a month for 4 to 10 users. In DoulaCloud, adding another doula to your practice doesn't change what you pay.
 
-More of what DoulaCloud does:
+Here is more of what DoulaCloud does.
 
 - **Birth plans.** You write the birth plan. Your client downloads it as a PDF.
 - **Your client's side.** Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.

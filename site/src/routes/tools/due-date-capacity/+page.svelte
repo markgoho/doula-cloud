@@ -32,7 +32,7 @@ under it is added by script and reads the same capacity.ts.
 <SearchPageFrame {page}>
 	<p>
 		Put in your clients' due dates and how many births you take a month. You'll see which months could be
-		full. It can't say when any one baby will come.
+		full. The planner can't say when any one baby will come.
 	</p>
 
 	<p class="notice">Nothing you type in the planner leaves your browser.</p>
