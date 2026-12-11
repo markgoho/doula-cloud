@@ -13,7 +13,7 @@ import (
 )
 
 // MsgAlreadyDecided is the 409 a second act on one request gets.
-const MsgAlreadyDecided = "this request was already decided"
+const MsgAlreadyDecided = "This request was already decided"
 
 // lockActionable locks the request the path names and answers the refusal
 // itself, so a caller that gets false has already written its response.
@@ -141,7 +141,7 @@ func LinkHandler() http.Handler {
 			body.ClientID, c.PracticeID,
 		).Scan(&live)
 		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "client not found", http.StatusNotFound)
+			apierr.WriteError(w, "Client not found", http.StatusNotFound)
 			return
 		}
 		if err != nil {

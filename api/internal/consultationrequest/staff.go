@@ -47,7 +47,7 @@ func IsDismissalReason(reason string) bool {
 // Messages a refusal carries, in the words the screens print.
 const (
 	MsgReasonNeeded      = "Choose why you are dismissing this request"
-	MsgNotFound          = "consultation request not found"
+	MsgNotFound          = "Consultation request not found"
 	MsgNeedsOwnerOrAdmin = "Only an Owner or an Admin can add a Consultation Request as a Client."
 )
 
