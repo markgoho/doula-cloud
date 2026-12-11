@@ -48,7 +48,7 @@ describe('/tools/due-date-capacity (#3092)', () => {
 
 	it('asks for nothing before the result: the one form, the waitlist, comes after the planner', async () => {
 		await render(PageInLayout, { page: Page });
-		await expect.element(testPage.getByLabelText('Due date 1')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Due date 1', { exact: true })).toBeVisible();
 		const forms = [...document.querySelectorAll('form')];
 		expect(forms).toHaveLength(1);
 		expect(forms[0]?.getAttribute('action')).toBe(WAITLIST_FORM_ACTION);
@@ -61,7 +61,7 @@ describe('/tools/due-date-capacity (#3092)', () => {
 describe('the planner (#3092)', () => {
 	it('hides the no-script line once the planner has mounted', async () => {
 		await render(PageInLayout, { page: Page });
-		await expect.element(testPage.getByLabelText('Due date 1')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Due date 1', { exact: true })).toBeVisible();
 		expect(testPage.getByText(/needs scripts turned on/).elements()).toHaveLength(0);
 	});
 
@@ -72,7 +72,7 @@ describe('the planner (#3092)', () => {
 
 	it('shows the window and the months for a due date', async () => {
 		await render(PageInLayout, { page: Page });
-		await testPage.getByLabelText('Due date 1').fill('2027-09-10');
+		await testPage.getByLabelText('Due date 1', { exact: true }).fill('2027-09-10');
 		await expect.element(testPage.getByText('Window: August 20, 2027 to September 23, 2027')).toBeVisible();
 		const table = testPage.getByRole('table').nth(1);
 		await expect.element(table.getByRole('row', { name: /August 2027 1 Room left/ })).toBeVisible();
@@ -81,9 +81,9 @@ describe('the planner (#3092)', () => {
 
 	it('adds a row, labels it, and marks a month full at the limit', async () => {
 		await render(PageInLayout, { page: Page });
-		await testPage.getByLabelText('Due date 1').fill('2027-09-10');
+		await testPage.getByLabelText('Due date 1', { exact: true }).fill('2027-09-10');
 		await testPage.getByRole('button', { name: 'Add another due date' }).click();
-		await testPage.getByLabelText('Due date 2').fill('2027-09-12');
+		await testPage.getByLabelText('Due date 2', { exact: true }).fill('2027-09-12');
 		await testPage.getByLabelText('Births you take a month').fill('2');
 		await expect.element(testPage.getByRole('table').nth(1).getByRole('row', { name: /September 2027 2 Full/ })).toBeVisible();
 		await testPage.getByLabelText('Births you take a month').fill('1');
@@ -93,14 +93,14 @@ describe('the planner (#3092)', () => {
 	it('removes a row', async () => {
 		await render(PageInLayout, { page: Page });
 		await testPage.getByRole('button', { name: 'Add another due date' }).click();
-		await expect.element(testPage.getByLabelText('Due date 2')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Due date 2', { exact: true })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Remove due date 2' }).click();
-		expect(testPage.getByLabelText('Due date 2').elements()).toHaveLength(0);
+		expect(testPage.getByLabelText('Due date 2', { exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('follows the weeks the visitor changes', async () => {
 		await render(PageInLayout, { page: Page });
-		await testPage.getByLabelText('Due date 1').fill('2027-09-10');
+		await testPage.getByLabelText('Due date 1', { exact: true }).fill('2027-09-10');
 		await testPage.getByLabelText('Weeks before').fill('0');
 		await testPage.getByLabelText('Weeks after').fill('1');
 		await expect.element(testPage.getByText('Window: September 10, 2027 to September 16, 2027')).toBeVisible();
@@ -114,7 +114,7 @@ describe('the planner (#3092)', () => {
 		vi.stubGlobal('fetch', fetchSpy);
 		try {
 			await render(PageInLayout, { page: Page });
-			await testPage.getByLabelText('Due date 1').fill('2027-09-10');
+			await testPage.getByLabelText('Due date 1', { exact: true }).fill('2027-09-10');
 			expect(fetchSpy).not.toHaveBeenCalled();
 			expect(localStorage.length).toBe(storedBefore);
 			expect(sessionStorage.length).toBe(sessionBefore);

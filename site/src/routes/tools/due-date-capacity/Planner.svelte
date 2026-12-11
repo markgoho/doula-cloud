@@ -83,9 +83,7 @@ the visitor changes a field, and nothing leaves the page.
 								<div class="inline">
 									<input id={`due-${row.id}`} type="date" bind:value={row.value} aria-describedby={`window-${row.id}`} />
 									{#if rows.length > 1}
-										<button type="button" class="quiet" onclick={() => removeRow(row.id)}>
-											Remove<span class="visually-hidden"> due date {index + 1}</span>
-										</button>
+										<button type="button" class="quiet" aria-label="Remove due date {index + 1}" onclick={() => removeRow(row.id)}>Remove</button>
 									{/if}
 								</div>
 								<p id={`window-${row.id}`} class="hint">
@@ -252,15 +250,6 @@ the visitor changes a field, and nothing leaves the page.
 		border: var(--border-thin) solid var(--color-outline);
 		background-color: transparent;
 		color: var(--color-primary);
-	}
-
-	.visually-hidden {
-		position: absolute;
-		inline-size: 1px;
-		block-size: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.result {
