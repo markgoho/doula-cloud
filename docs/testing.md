@@ -10,7 +10,7 @@ Testing is split by branch. Read the part for the tree you are changing; each se
 
 ## The test database lives in memory
 
-Every Postgres container a Go test starts (`testdb.InMemory()` in `api/internal/testdb`) keeps its data directory on tmpfs and runs with `fsync=off`, `synchronous_commit=off` and `full_page_writes=off`. Test data never has to survive a crash, and on a machine where several sessions run gates at once, disk I/O is the bottleneck while RAM sits free. The e2e stack's Postgres (`app/compose.e2e.yaml`) has the same three settings but keeps its data on a named volume, because a simulation run resumes from it after `down` ([#779](https://github.com/markgoho/doula-cloud/issues/779)). Nothing here touches production or Cloud SQL.
+Every Postgres container a Go test starts (`testdb.InMemory()` in `api/internal/testdb`) keeps its data directory on tmpfs and runs with `fsync=off`, `synchronous_commit=off` and `full_page_writes=off`. Test data never has to survive a crash, and on a machine where several sessions run gates at once, disk I/O is the bottleneck while RAM sits free. The e2e stack's Postgres (`app/compose.e2e.yaml`) keeps its data on a named volume, because a simulation run resumes from it after `down` ([#779](https://github.com/markgoho/doula-cloud/issues/779)). So it turns off only `synchronous_commit`, which at worst loses the last few writes. `fsync` and `full_page_writes` stay on, since an OS or WSL crash with either off can corrupt an on-disk cluster. Nothing here touches production or Cloud SQL.
 
 ## Measuring duplication
 
