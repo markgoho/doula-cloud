@@ -47,6 +47,21 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 		whole: true
 	},
 	{
+		path: 'docs/copy/compare-honeybook.md',
+		sentences: [/Each new client is (\$[\d,.]+)\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
+		whole: true
+	},
+	{
+		path: 'docs/copy/compare-dubsado.md',
+		sentences: [/Each new client is (\$[\d,.]+)\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
+		whole: true
+	},
+	{
+		path: 'docs/copy/compare-doulado.md',
+		sentences: [/Each new client is (\$[\d,.]+)\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
+		whole: true
+	},
+	{
 		path: 'docs/copy/pricing-page.md',
 		sentences: [/A Credit is (\$[\d,.]+)\./g, /A DoulaCloud Credit is (\$[\d,.]+) /g],
 		whole: true

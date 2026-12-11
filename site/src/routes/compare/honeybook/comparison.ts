@@ -1,0 +1,78 @@
+import type { Comparison } from '../comparison.js';
+
+// What HoneyBook's own public pages say, read on 2026-12-11 (#3085). Copy
+// and where each line came from: docs/copy/compare-honeybook.md.
+export const comparison: Comparison = {
+	tool: 'HoneyBook',
+	sources: {
+		pricing: { url: 'https://www.honeybook.com/pricing', title: 'HoneyBook pricing' },
+		doula: { url: 'https://www.honeybook.com/doula-business-software', title: 'HoneyBook for doulas' },
+		hipaa: {
+			url: 'https://help.honeybook.com/en/articles/8474713-hipaa-compliance-and-honeybook',
+			title: 'HIPAA compliance and HoneyBook'
+		}
+	},
+	facts: [
+		{
+			text: 'The Starter plan is $29 a month billed yearly. The same page also shows $30 a month for Starter, so it lists two figures.',
+			source: 'pricing'
+		},
+		{
+			text: 'The page says you can add as many clients and projects as you need with any of its plans, so the price follows the plan and not the number of clients.',
+			source: 'pricing'
+		},
+		{
+			text: 'It offers a free trial of 30 days, with no credit card required.',
+			source: 'pricing'
+		},
+		{
+			text: 'Starter includes proposals and contracts, and invoices and payments. The page also lists eSignatures on contracts and forms, and invoices on one-time, recurring or custom schedules.',
+			source: 'pricing'
+		},
+		{
+			text: 'Its page for doulas says its contracts are "created by attorneys specifically for doulas", and it offers templates for doula invoices, contracts, proposals, questionnaires and emails.',
+			source: 'doula'
+		},
+		{
+			text: 'A scheduler is listed under the Essentials plan, described as "Set and share your availability so clients can book your time."',
+			source: 'pricing'
+		},
+		{
+			text: 'It offers an intake form you can customize, embed on your site, or send to clients directly.',
+			source: 'doula'
+		},
+		{
+			text: 'Live lead forms are up to 2 on Starter, up to 10 on Essentials and unlimited on Premium.',
+			source: 'pricing'
+		},
+		{
+			text: 'The client portal is on Starter and is described as a dedicated page to access files and project details.',
+			source: 'pricing'
+		},
+		{
+			text: 'Essentials lists up to 2 team members and Premium lists unlimited. Starter lists none.',
+			source: 'pricing'
+		},
+		{
+			text: 'It has an app for iOS and Android.',
+			source: 'doula'
+		},
+		{
+			text: 'The page gives two card rates, "Card fees start at 2.7% + 10¢" and "Fees starting at 2.9% + 25¢", and a bank transfer fee of 1.5%.',
+			source: 'pricing'
+		},
+		{
+			text: 'Its help article says, "Currently, HoneyBook itself isn\'t HIPAA-compliant."',
+			source: 'hipaa'
+		}
+	],
+	flatPrices: [{ label: 'HoneyBook Starter at $29 a month billed yearly', yearly: 348, source: 'pricing' }],
+	better: [
+		'A client can book a time with you through its scheduler and fill in an intake form online. In DoulaCloud a client can do neither.',
+		"It has an app for iOS and Android. DoulaCloud has no app in an app store, and runs in the browser.",
+		'You get a free trial of 30 days. DoulaCloud gives a new practice its first three Credits free.'
+	],
+	fit: [
+		'DoulaCloud has a view of who is on call for each birth and which days nobody is, and a way to ask another doula in your practice to take a client.'
+	]
+};
