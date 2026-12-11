@@ -75,6 +75,15 @@ describe('hook registration', () => {
     expect((await registeredCommands()).length).toBeGreaterThan(0);
   });
 
+  test('a SubagentStart hook injects the accepted Bash forms (#3190)', async () => {
+    const subagentStart = (await registeredCommands()).filter(
+      ({ event }) => event === 'SubagentStart'
+    );
+    expect(subagentStart.map(({ command }) => command)).toEqual([
+      'bun "$(git rev-parse --show-toplevel)/.claude/hooks/subagent-bash-forms.ts"',
+    ]);
+  });
+
   test('every hook command names its script inside .claude/hooks', async () => {
     const missing = (await registeredCommands())
       .filter(({ command }) => scriptExpression(command) === undefined)
