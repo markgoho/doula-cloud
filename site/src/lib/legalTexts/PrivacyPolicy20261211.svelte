@@ -42,7 +42,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 		the practice, and use them only to run {PRODUCT_NAME} for it.
 	</p>
 	<p>
-		A request that a person sends to a practice through the practice's request link is the
+		A request that a person sends to a practice through the practice's request link
 		belongs to the practice as well. The practice decides what to do with it. We store it for the practice, and
 		delete it as the section "If you send a request to a practice" says.
 	</p>
