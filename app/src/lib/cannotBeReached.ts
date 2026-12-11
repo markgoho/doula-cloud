@@ -122,6 +122,15 @@ export function recordButton(births: number): string {
 	return `Record it on ${births} ${births === 1 ? 'birth' : 'births'}`;
 }
 
+export function nobodyElseOn(births: number): string {
+	return `Nobody yet. No other Doula is on ${births === 1 ? 'this birth' : 'these births'}.`;
+}
+
+export function coverHint(isTold: boolean): string {
+	const only = 'Only a Doula on the same birth can cover it.';
+	return isTold ? `${only} Every Owner and Admin is told of each birth left with nobody covering.` : only;
+}
+
 export function coverAnswer(coveringName: string | undefined): string {
 	return coveringName ? `${coveringName} covering` : 'Nobody covering';
 }
@@ -129,9 +138,9 @@ export function coverAnswer(coveringName: string | undefined): string {
 /**
 What the roster says after the act: how many births, and who is told.
 */
-export function recordedMessage(subject: string, births: number, uncovered: number): string {
+export function recordedMessage(subject: string, births: number, uncovered: number, isTold = true): string {
 	const recorded = `The time ${subject} cannot be reached is recorded on ${births} ${births === 1 ? 'birth' : 'births'}.`;
-	if (uncovered === 0) return recorded;
+	if (uncovered === 0 || !isTold) return recorded;
 	const told = births === 1 ? 'it has nobody covering' : `of the ${uncovered} with nobody covering`;
 	return `${recorded} Every Owner and Admin is told ${told}.`;
 }

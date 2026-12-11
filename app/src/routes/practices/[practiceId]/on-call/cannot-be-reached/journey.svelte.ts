@@ -8,7 +8,7 @@ import {
 	type JourneyStepSlug
 } from '#lib/cannotBeReached.js';
 import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
-import { canNarrowToMine, isOwnerOrAdmin } from '#lib/roles.js';
+import { canNarrowToMine, hasDoulaChoice, hasOtherStaff, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 import type { PracticeSession } from '../../+layout.js';
 
 export const JOURNEY_NAME = 'Recording a time you cannot be reached';
@@ -16,16 +16,25 @@ export const JOURNEY_NAME = 'Recording a time you cannot be reached';
 /**
  * What every page of the act reads about where it is: the Practice, who the
  * reader is, the roster to come back to, and the steps she walks. An Owner or
- * Admin is asked which Doula first; a Doula is only ever asking about herself.
+ * Admin is asked which Doula first, unless the Practice has one (#3127); a
+ * Doula is only ever asking about herself. The cover step is left out where no
+ * birth has another Doula on it.
  */
 export class Journey {
 	practiceId = $derived(page.params.practiceId!);
 	session = $derived((page.data as { session: PracticeSession }).session);
 	isOwnerView = $derived(isOwnerOrAdmin(this.session));
 	address = $derived(journeyAddressFrom(page.url.searchParams));
-	staffId = $derived(this.isOwnerView ? cannotBeReachedDraft.answers.staffId : this.session.staffId);
-	firstSlug: JourneyStepSlug = $derived(this.isOwnerView ? 'doula' : 'when');
-	slugs: Exclude<JourneyStepSlug, 'check'>[] = $derived(this.isOwnerView ? ['doula', 'when', 'cover'] : ['when', 'cover']);
+	asksWhich = $derived(this.isOwnerView && hasDoulaChoice(this.session));
+	isAboutReader = $derived(!this.isOwnerView || (!hasDoulaChoice(this.session) && isDoula(this.session)));
+	staffId = $derived(this.isAboutReader ? this.session.staffId : cannotBeReachedDraft.answers.staffId);
+	skipsCover = $derived(cannotBeReachedDraft.answers.skipsCover ?? !hasDoulaChoice(this.session));
+	isTold = $derived(hasOtherStaff(this.session));
+	slugs: Exclude<JourneyStepSlug, 'check'>[] = $derived([
+		...(this.asksWhich ? (['doula'] as const) : []),
+		'when',
+		...(this.skipsCover ? [] : (['cover'] as const))
+	]);
 	rosterHref = $derived(
 		rosterHrefFor(
 			this.practiceId,

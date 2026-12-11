@@ -13,7 +13,9 @@
 		coverAnswer,
 		coverFor,
 		firstName,
+		isAsked,
 		isWritable,
+		nobodyElseOn,
 		previewGaps,
 		recordGaps,
 		recordButton,
@@ -49,8 +51,8 @@
 		birth.coverOptions.find((option) => option.staffId === coverFor(birth, draft.answers.cover))?.name;
 
 	$effect(() => {
-		const { staffId, startsAt: from, endsAt: until } = draft.answers;
-		if (!staffId && journey.isOwnerView) void goto(journey.href('doula'), { replaceState: true });
+		const { startsAt: from, endsAt: until } = draft.answers;
+		if (!journey.staffId) void goto(journey.href('doula'), { replaceState: true });
 		else if (!from || !until) void goto(journey.href('when'), { replaceState: true });
 	});
 
@@ -60,6 +62,10 @@
 		if (!journey.staffId || Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) return;
 		try {
 			preview = await previewGaps(apiFetchWithSession, journey.practiceId, journey.staffId, startsAt, endsAt);
+			if (preview.births.every((birth) => !isWritable(birth))) {
+				draft.update({ skipsCover: false });
+				void goto(journey.href('cover'), { replaceState: true });
+			}
 		} catch (error) {
 			failure = errorsFromCause(error)[0]!.message;
 		}
@@ -69,7 +75,7 @@
 	const sections = $derived.by<AnswerSection[]>(() => {
 		if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) return [];
 		const answers = [];
-		if (journey.isOwnerView) {
+		if (journey.asksWhich) {
 			answers.push({ label: 'Doula', value: draft.answers.staffName, changeHref: journey.href('doula'), changes: 'Doula' });
 		}
 		answers.push(
@@ -81,7 +87,14 @@
 			},
 			{ label: 'Reason', value: draft.answers.reason.trim() || 'Not given', changeHref: journey.href('when'), changes: 'reason' }
 		);
-		for (const birth of writable) {
+		if (writable.length > 0 && writable.every((birth) => !isAsked(birth))) {
+			answers.push({
+				label: 'Cover',
+				value: nobodyElseOn(writable.length),
+				changeHref: journey.href('when'),
+				changes: 'the time'
+			});
+		} else for (const birth of writable) {
 			answers.push({
 				label: birth.clientName,
 				value: coverAnswer(coveringName(birth)),
@@ -92,11 +105,16 @@
 		return [{ answers }];
 	});
 
+	async function backToCover() {
+		draft.update({ skipsCover: false });
+		await goto(journey.href('cover', { changed: 'true' }));
+	}
+
 	async function record() {
 		await submission.run(async () => {
 			const chosen = writable.map((birth) => ({ birth, cover: coverFor(birth, draft.answers.cover) }));
 			if (chosen.length === 0 || chosen.some((entry) => entry.cover === undefined)) {
-				await goto(journey.href('cover', { changed: 'true' }));
+				await backToCover();
 				return;
 			}
 			try {
@@ -107,13 +125,13 @@
 					reason: draft.answers.reason.trim() || undefined,
 					births: chosen.map((entry) => ({ engagementId: entry.birth.engagementId, coveringStaffId: entry.cover || undefined }))
 				});
-				const subject = journey.isOwnerView ? firstName(draft.answers.staffName) : 'you';
-				const message = recordedMessage(subject, gaps.length, gaps.filter((gap) => !gap.coveringStaffId).length);
+				const subject = journey.isAboutReader ? 'you' : firstName(draft.answers.staffName);
+				const message = recordedMessage(subject, gaps.length, gaps.filter((gap) => !gap.coveringStaffId).length, journey.isTold);
 				await gotoWithOutcome(journey.rosterHref, message, [ON_CALL_READ]);
 				draft.clear();
 			} catch (error) {
 				if (error instanceof RefusalError && error.status === 409) {
-					await goto(journey.href('cover', { changed: 'true' }));
+					await backToCover();
 					return;
 				}
 				throw error;

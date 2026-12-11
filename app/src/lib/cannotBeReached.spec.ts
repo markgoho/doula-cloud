@@ -15,6 +15,7 @@ import {
 	journeyHref,
 	loadDoulaChoices,
 	nobodyElse,
+	nobodyElseOn,
 	previewGaps,
 	recordButton,
 	recordGaps,
@@ -74,6 +75,15 @@ describe('the words', () => {
 		expect(recordButton(3)).toBe('Record it on 3 births');
 		expect(coverAnswer('Priya Raman')).toBe('Priya Raman covering');
 		expect(coverAnswer(undefined)).toBe('Nobody covering');
+	});
+
+	it('says nobody yet when no other Doula is on one birth or on several', () => {
+		expect(nobodyElseOn(1)).toBe('Nobody yet. No other Doula is on this birth.');
+		expect(nobodyElseOn(2)).toBe('Nobody yet. No other Doula is on these births.');
+	});
+
+	it('leaves out who is told where nobody else is on Staff', () => {
+		expect(recordedMessage('you', 3, 1, false)).toBe('The time you cannot be reached is recorded on 3 births.');
 	});
 
 	it('says what was recorded and who is told', () => {
