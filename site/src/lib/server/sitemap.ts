@@ -9,11 +9,11 @@ import { searchPages } from '#lib/searchPages.js';
  * Privacy Policy (#1556), /support (#358), and every Practice page.
  *
  * Listed explicitly rather than discovered, so what a crawler is pointed
- * at is a decision in one place. /pilot-terms is left out on purpose
- * (#444): it is noindexed, and listing a noindexed page publishes the URL
- * the tag exists to withhold. /check-your-inbox and /on-the-list, where
+ * at is a decision in one place. /check-your-inbox and /on-the-list, where
  * Buttondown sends a person after the waitlist form (#1799), are left out
- * for the same reason. There is no /p/ index to list either.
+ * on purpose: they are noindexed, and listing a noindexed page publishes
+ * the URL the tag exists to withhold. There is no /p/ index to list
+ * either.
  *
  * Every search page (#3082) is listed with its `updated` date as `lastmod`,
  * and so is their index once it has a page to list; with none, the index

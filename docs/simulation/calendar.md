@@ -72,7 +72,7 @@ She therefore runs dry on the forty-sixth Engagement she moves in, with twelve s
 
 ### Okonkwo: five Engagements, against three Credits
 
-Maya's four-to-six Clients are five, two of them Personas (Hannah, Nadia). Her signup bonus is three Credits and she has no pilot grant behind her, so **she is stopped on her third Client, before she has finished moving in either** — the same wall as Renata's, met alone, with nobody to ask.
+Maya's four-to-six Clients are five, two of them Personas (Hannah, Nadia). Her signup bonus is three Credits and she has no further grant behind her, so **she is stopped on her third Client, before she has finished moving in either** — the same wall as Renata's, met alone, with nobody to ask.
 
 ### Ridgeline and Bell & Ortiz
 

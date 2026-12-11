@@ -138,7 +138,7 @@ The brand sheet's rule is "Say what is not ready". The category brings these thr
 
 - **"I'm building the thing you keep rebuilding in a spreadsheet."** The teaser's headline ([#362](https://github.com/markgoho/doula-cloud/issues/362)) says what a doula uses today. It was fixed before ADR-0045, and no doula has said it. It comes down with the teaser. `brand.md` keeps it as an example of the voice and of nothing else.
 - **"One place for all of it."** On the teaser. ADR-0048 bars it on every surface.
-- **The pilot offer in the confirmation email** and **the booth intro.** The founding grant is withdrawn (ADR-0067), and the booth spoke in the teaser's words ([#1373](https://github.com/markgoho/doula-cloud/issues/1373)).
+- **The offer in the confirmation email** and **the booth intro.** The founding grant is withdrawn (ADR-0067), and the booth spoke in the teaser's words ([#1373](https://github.com/markgoho/doula-cloud/issues/1373)).
 
 ## Unheard, and the signal that would show each wrong
 

@@ -25,7 +25,7 @@ password, no cookie and no JavaScript.
 	/>
 </svelte:head>
 
-<ReadingPage {title} updated="2026-09-29">
+<ReadingPage {title} updated="2026-12-10">
 	<PageSection heading="What {PRODUCT_NAME} is">
 		<p>
 			{PRODUCT_NAME} is practice-management software for doulas and doula agencies. A practice uses it to
@@ -39,8 +39,8 @@ password, no cookie and no JavaScript.
 			holds a practice's money.
 		</p>
 		<p>
-			{PRODUCT_NAME} is in a private pilot with a small number of practices, ahead of a public launch in
-			January 2027.
+			{PRODUCT_NAME} opens in January 2027 as a beta. Things will change as I hear from doulas, so if
+			something doesn't work the way you'd expect, <a href="mailto:hello@doula.cloud">email me</a>.
 		</p>
 	</PageSection>
 

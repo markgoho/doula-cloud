@@ -10,7 +10,7 @@
 
 Renata built Rooted Birth Collective over nine years. Fourteen doulas — nine of them employed, four contracted, and herself — plus one office manager, and a book of live Clients large enough that she can no longer hold it in her head. She spends her week on which Doula is on which Engagement, on coverage, and on money, and she is the person clients escalate to when something goes wrong.
 
-Rooted is sized to the pilot's fourteen-doula agency, not to a small practice: nothing smaller can show what `CLAUDE.md` means by a real Practice's data. The agency she brings with her is written down in [the World](../simulation/worlds/rooted-birth-collective.md) ([#761](https://github.com/markgoho/doula-cloud/issues/761)).
+Rooted is sized to a fourteen-doula agency, not to a small practice: nothing smaller can show what `CLAUDE.md` means by a real Practice's data. The agency she brings with her is written down in [the World](../simulation/worlds/rooted-birth-collective.md) ([#761](https://github.com/markgoho/doula-cloud/issues/761)).
 
 Her real anxiety is coverage. If two Clients go into labor the same night, she needs to know within a minute who is free and who is already at a birth.
 

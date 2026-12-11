@@ -8,6 +8,8 @@ This ADR supersedes #439's one-time count, the pilot terms' October-to-January p
 
 **A Practice starts with three Credits, and each further doula brings three more the first time she herself acts on one of its Engagements. That is the standing rule, with no end. The product is Beta from January until the founder says it is not.**
 
+**Amended 2026-12-10 on [#3136](https://github.com/markgoho/doula-cloud/issues/3136): there is no pilot and no pilot group.** The founder said: "we're updating pilot => beta everywhere, we're not doing a pilot, we're just going live in Jan but calling it beta." This replaces the 2026-12-06 sentence above, "inform anyone that signs up in the first few months as a pilot group", and the sentence under "Beta from January, with no end date" that says "the founder's words for it are 'a pilot group'". Nobody is told they are in a pilot or a group. The first signups are in Beta like everyone who signs up after them, they get the rule below like everyone else, and nothing is said to them that is not said to the rest. Beta still has no end date. The site and the living documents say Beta, or say what is true, and the app's lines and the code and database names follow on #3135 and #3137. The pilot terms page at `/pilot-terms` is removed, with a redirect to `/support`, and the waitlist form no longer asks for a pilot.
+
 ## The decision
 
 ### Three at signup, and three more with each further Doula's own first act on an Engagement

@@ -14,7 +14,7 @@ Three things follow, and each one is a rule a later session will be tempted to b
 
 - **Nothing in this file is a row.** Where it says a doula has been at Rooted seven years, that is a fact about the agency. Whether DoulaCloud can hold it is exactly what the run finds out — and where it cannot, that is a finding, not a defect in this document.
 - **This World is an input, not a constant.** The map is a *standing harness*: the shape of the world, the size of the cast and the span of time are parameters. This file is the setting for run one. A later run may change it, and its run README says which run it supersedes.
-- **The World is fiction, sized to reality.** It is not a portrait of any real agency, and no fact below was taken from one. It is sized to the pilot's 14-doula agency because `CLAUDE.md` makes performance under *a real Practice's data* a standing expectation, and a fixture-sized world cannot produce it.
+- **The World is fiction, sized to reality.** It is not a portrait of any real agency, and no fact below was taken from one. It is sized to a 14-doula agency because `CLAUDE.md` makes performance under *a real Practice's data* a standing expectation, and a fixture-sized world cannot produce it.
 
 ## Walked, or provisioned
 
@@ -114,7 +114,7 @@ Nine years old, Rochester, New York. Renata Alvarez started it alone in a rented
 
 **What Renata is anxious about**, in her own order: coverage first — if two Clients go into labor tonight, who is free — then money, then whether her doulas will actually use the thing she is about to make them use. Nothing about software is in the first three.
 
-**Its billing position.** Rooted joins as a **pilot** Practice, so it receives a founding grant of three Credits for each Staff member it has on the day it joins. Fifteen Staff is forty-five Credits, against a live book considerably larger than that, so **Renata runs out of Credits during day zero and has to buy more before she has finished moving her agency in**. That is not an accident of the numbers and it is not to be softened by granting extra: the moment a person hits a paywall while still setting up is one of the most consequential moments in this product, and it is unobservable if the grant covers the book. She has a Stripe Connected account to set up as well, and a website question to answer — Rooted has no website of its own, so it publishes a **Practice Page**.
+**Its billing position.** Rooted joins in Beta like any Practice, so it starts with the signup three, and each further Doula brings three more the first time she herself acts on one of its Engagements (ADR-0067). On day zero none of its Doulas has acted yet, so Renata holds three Credits against a live book considerably larger than that, and **Renata runs out of Credits during day zero and has to buy more before she has finished moving her agency in**. That is not an accident of the numbers and it is not to be softened by granting extra: the moment a person hits a paywall while still setting up is one of the most consequential moments in this product, and it is unobservable if the grant covers the book. She has a Stripe Connected account to set up as well, and a website question to answer — Rooted has no website of its own, so it publishes a **Practice Page**.
 
 **Nine years leaves residue**, and the residue is where the interesting failures live:
 
@@ -189,7 +189,7 @@ The smallest set that still produces real collisions is most of the model, becau
 | Contract, Invoice, Payment | Paper Contracts re-signed, money already owed, and Dee's check that has nowhere to be recorded. |
 | Message, Notification, Email Suppression | Every Engagement's thread, and the mail that is the *only* way several journeys start. |
 | Activity | `CLAUDE.md`'s standing expectation, and the only way a run can answer "how did this come to be?" about its own world. |
-| Credit | The paywall Renata and Maya both meet, the pilot founding grant, and the purchase itself. |
+| Credit | The paywall Renata and Maya both meet, the three each further Doula brings, and the purchase itself. |
 | Connected account, Practice Page | Rooted and Okonkwo both need to be paid, and neither has a website. |
 
 **Knowingly out of run one**, each for a stated reason:

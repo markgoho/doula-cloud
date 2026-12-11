@@ -8,7 +8,7 @@ import Page from './+page.svelte';
 /*
  * Where Buttondown sends a subscriber after she clicks "Confirm my email"
  * (#1799), in place of its own page. Confirming starts the Welcome email,
- * which carries the pilot offer (#361), so the page says it is coming.
+ * (#361), so the page says it is coming.
  */
 describe('/on-the-list', () => {
 	it('is unlisted: noindex, with its canonical address', async () => {
@@ -22,14 +22,12 @@ describe('/on-the-list', () => {
 		expect(document.title).toBe("You're on the list | DoulaCloud");
 	});
 
-	it('says she is on the list, and that the welcome email with the pilot is on its way', async () => {
+	it('says she is on the list, and that the welcome email is on its way', async () => {
 		await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 1, name: "You're on the list" })).toBeVisible();
 		await expect
 			.element(
-				testPage.getByText(
-					'Thanks for confirming. A welcome email from me is on its way, with a small pilot you can join before DoulaCloud opens in January 2027.'
-				)
+				testPage.getByText('Thanks for confirming. A welcome email from me is on its way.')
 			)
 			.toBeVisible();
 		await expect
@@ -47,7 +45,7 @@ describe('/on-the-list', () => {
 		await expectTheSiteFooter();
 	});
 
-	it('does not link the unlisted pilot terms (#444)', async () => {
+	it('links nowhere to the removed pilot terms (#3136)', async () => {
 		await render(PageInLayout, { page: Page });
 		expect(document.querySelector('a[href*="pilot-terms"]')).toBeNull();
 	});

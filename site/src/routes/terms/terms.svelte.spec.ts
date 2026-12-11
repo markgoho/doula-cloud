@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { TERMS, creditPrice, versionInForce } from '#lib/legal.js';
 import PageInLayout from '../PageInLayout.svelte';
-import PilotTerms from '../pilot-terms/+page.svelte';
 import { expectTheSiteFooter } from '../siteFooter.expect.js';
 import Page from './+page.svelte';
 
@@ -56,16 +55,10 @@ describe('the Terms of Service at /terms (#1556)', () => {
 			.toBeVisible();
 	});
 
-	it('gives refunds a heading of their own, with the same words as the pilot terms', async () => {
+	it('gives refunds a heading of their own', async () => {
 		await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Refunds' })).toBeVisible();
-		const termsText = section('Refunds').textContent;
-		document.body.replaceChildren();
-
-		await render(PilotTerms);
-		const pilot = section('Refunds').textContent;
-		expect(normalized(termsText)).toBe(normalized(pilot));
-		expect(normalized(termsText)).toContain('We do not need a reason.');
+		expect(normalized(section('Refunds').textContent)).toContain('We do not need a reason.');
 	});
 
 	it('promises 30 days of notice, and no retroactive change', async () => {
