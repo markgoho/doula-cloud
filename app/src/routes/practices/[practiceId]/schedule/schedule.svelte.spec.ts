@@ -1082,3 +1082,79 @@ describe('Doula no longer on this work (#2863, #2888)', () => {
 			.toHaveAttribute('href', `${schedulePath}?needsDoula=true`);
 	});
 });
+
+const soloSession = () => ({ ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false });
+const solo = (...visits: (typeof earlierVisit)[]): SchedulePageData => ({
+	...data,
+	page: { items: visits, hasMore: false }
+});
+
+const mine = (visit: typeof earlierVisit) => ({ ...visit, staffId: soloSession().staffId });
+const asSolo = () => {
+	pageState.data = { session: soloSession() };
+};
+
+describe('a Practice of one Doula (#3124)', () => {
+	it('draws no Doula filter and no Doula column when every Visit is hers', async () => {
+		asSolo();
+		await setup({ data: solo(mine(earlierVisit), mine(laterVisit)) });
+
+		await expect.element(testPage.getByRole('table', { name: 'Visits' })).toBeVisible();
+		expect(testPage.getByRole('combobox', { name: 'Doula' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('columnheader', { name: 'Doula' }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('checkbox', { name: 'Doula no longer on this work' })).toBeVisible();
+	});
+
+	it('keeps the Doula column when a Visit is held by a Doula who left', async () => {
+		asSolo();
+		await setup({ data: solo(mine(earlierVisit), mine({ ...offVisit, isOffEngagement: true })) });
+
+		await expect.element(testPage.getByRole('columnheader', { name: 'Doula' })).toBeVisible();
+		expect(testPage.getByRole('combobox', { name: 'Doula' }).elements()).toHaveLength(0);
+	});
+
+	it('keeps the Doula column when a Visit is held by someone other than the one Doula', async () => {
+		asSolo();
+		await setup({ data: solo(mine(earlierVisit), laterVisit) });
+
+		await expect.element(testPage.getByRole('columnheader', { name: 'Doula' })).toBeVisible();
+	});
+
+	it('keeps the Doula column when the Visits shown are held by two Doulas', async () => {
+		pageState.data = { session: { ...soloSession(), roles: ['admin'] } };
+		await setup({ data: solo(earlierVisit, laterVisit) });
+
+		await expect.element(testPage.getByRole('columnheader', { name: 'Doula' })).toBeVisible();
+	});
+
+	it('draws no Doula column for an Admin who is no Doula when one Doula holds every Visit', async () => {
+		pageState.data = { session: { ...soloSession(), roles: ['admin'] } };
+		await setup({ data: { ...solo(earlierVisit), doulas: [{ value: earlierVisit.staffId, label: earlierVisit.staffName }] } });
+
+		await expect.element(testPage.getByRole('table', { name: 'Visits' })).toBeVisible();
+		expect(testPage.getByRole('columnheader', { name: 'Doula' }).elements()).toHaveLength(0);
+	});
+
+	it('keeps the Doula column for an Admin who is no Doula when the Visit is held by someone the roster no longer lists', async () => {
+		pageState.data = { session: { ...soloSession(), roles: ['admin'] } };
+		await setup({ data: { ...solo(earlierVisit), doulas: [{ value: laterVisit.staffId, label: laterVisit.staffName }] } });
+
+		await expect.element(testPage.getByRole('columnheader', { name: 'Doula' })).toBeVisible();
+	});
+
+	it('draws the Doula filter while the address applies one, so it can be seen and cleared', async () => {
+		asSolo();
+		setAddress(`?doula=${laterVisit.staffId}`);
+		await setup({ data: { ...solo(mine(earlierVisit)), view: { ...data.view, doula: laterVisit.staffId } } });
+
+		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).toBeVisible();
+	});
+
+	it('draws both at a Practice with two Doulas, whoever holds the Visits', async () => {
+		pageState.data = { session: { ...soloSession(), hasMultipleDoulas: true } };
+		await setup({ data: solo(mine(earlierVisit)) });
+
+		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).toBeVisible();
+		await expect.element(testPage.getByRole('columnheader', { name: 'Doula' })).toBeVisible();
+	});
+});
