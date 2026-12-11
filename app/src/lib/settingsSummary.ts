@@ -20,6 +20,7 @@ import { loadEmailSuppressions } from './emailSuppression.js';
 import { formatAmount } from './invoice.js';
 import { loadMfaRequirementImpact } from './mfaRequirement.js';
 import { loadOnCallSettings, type OnCallSettings } from './onCallRule.js';
+import { loadRequestLink, requestLinkValue } from './requestLink.js';
 import { CONNECT_STATUS_BADGES, loadConnectStatus } from './payments.js';
 import { loadTemplate as loadPlanTemplate, type Field as PlanField } from './planTemplate.js';
 import { loadPracticeTimezone } from './practiceTimezone.js';
@@ -31,6 +32,7 @@ import { loadWebsite, type PracticeWebsite } from './website.js';
 export type SettingKey =
 	| 'name'
 	| 'website'
+	| 'requestLink'
 	| 'timezone'
 	| 'clientFields'
 	| 'planTemplates'
@@ -54,6 +56,10 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 	name: isOwner,
 	// website/mount.go: OwnerOnly.
 	website: isOwner,
+	// requestlink/mount.go: the read is OwnerAndAdmin and the switch is
+	// OwnerOnly. An Admin is drawn the row to see the state and the link
+	// (#3174), so this is who may see it; the screen draws no switch for her.
+	requestLink: isOwnerOrAdmin,
 	// practicetimezone/mount.go: OwnerAndAdmin.
 	timezone: isOwnerOrAdmin,
 	// clientfieldtemplate/mount.go: OwnerAndAdmin.
@@ -166,6 +172,7 @@ export async function loadSettingsSummary(
 ): Promise<SettingsSummary> {
 	const reads: Partial<Record<SettingKey, () => Promise<SettingValue | string>>> = {
 		website: async () => websiteValue(await loadWebsite(fetcher, practiceId)),
+		requestLink: async () => requestLinkValue(await loadRequestLink(fetcher, practiceId)),
 		timezone: async () => {
 			const { timezone } = await loadPracticeTimezone(fetcher, practiceId);
 			return timezone === '' ? 'Not set' : zoneLabel(timezone);

@@ -94,7 +94,16 @@ func (p HTTPProber) Probe(ctx context.Context, slug string) PageProbe {
 	// No trailing slash: the same address website.HostedPageURL hands
 	// Stripe, so the probe proves the URL Stripe holds answers 200, not
 	// a neighbor of it that Stripe is redirected to (#1475).
-	url := p.BaseURL + "/p/" + slug
+	return p.fetch(ctx, p.BaseURL+"/p/"+slug, PageMarker)
+}
+
+// ProbeRequestLink reports whether doula.cloud/p/<slug>/request is there
+// (#3174), by the same rule as Probe and with its own marker.
+func (p HTTPProber) ProbeRequestLink(ctx context.Context, slug string) PageProbe {
+	return p.fetch(ctx, p.BaseURL+"/p/"+slug+"/request", RequestPageMarker)
+}
+
+func (p HTTPProber) fetch(ctx context.Context, url, marker string) PageProbe {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		// coverage:ignore reason: only a malformed method or URL can fail here
@@ -117,7 +126,7 @@ func (p HTTPProber) Probe(ctx context.Context, slug string) PageProbe {
 		// coverage:ignore reason: read failure mid-body, not exercised by unit tests
 		return PageProbe{State: StateFailed, Detail: "the page could not be read"}
 	}
-	if !bytes.Contains(seen, []byte(PageMarker)) {
+	if !bytes.Contains(seen, []byte(marker)) {
 		return PageProbe{State: StateFailed, Detail: "the address answered, but not with this page"}
 	}
 	return PageProbe{State: StateLive}
@@ -128,6 +137,13 @@ func (p HTTPProber) Probe(ctx context.Context, slug string) PageProbe {
 // inferred from the status code: a host that serves its own not-found
 // page with a 200 would otherwise pass.
 const PageMarker = `data-practice-page`
+
+// RequestPageMarker is the string every Practice's request page carries
+// and nothing else on the site does (#3174). The page itself is built in
+// #3178, which has to put this attribute on the page's own markup, near
+// the top: until it does, the probe finds no page and the section reads
+// failed.
+const RequestPageMarker = `data-request-link-page`
 
 // maxProbeBytes is how much of a page is read before deciding. The
 // marker sits in the page's own markup near the top, and a probe has no

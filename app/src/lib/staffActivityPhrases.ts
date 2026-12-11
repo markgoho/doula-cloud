@@ -190,7 +190,9 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	// Membership's own `joined` row above.
 	staff_invited: fixed('Invitation to join the Practice sent'),
 	staff_invitation_resent: fixed('Invitation to join the Practice sent again'),
-	staff_invitation_revoked: fixed('Invitation to join the Practice revoked')
+	staff_invitation_revoked: fixed('Invitation to join the Practice revoked'),
+	request_link_turned_on: fixed('Request link switched on'),
+	request_link_turned_off: fixed('Request link switched off')
 };
 
 /**

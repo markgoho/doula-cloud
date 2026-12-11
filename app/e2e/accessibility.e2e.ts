@@ -916,6 +916,13 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		url: (s) => `/practices/${s.practiceId}/settings/website`,
 		h1: 'Your website'
 	},
+	// #3174: the request link's switch and status, as the Owner who signs in.
+	{
+		key: 'practices/[practiceId]/settings/request-link',
+		archetype: 'F',
+		url: (s) => `/practices/${s.practiceId}/settings/request-link`,
+		h1: 'Request link'
+	},
 	{
 		key: 'practices/[practiceId]/settings/client-fields',
 		archetype: 'F',

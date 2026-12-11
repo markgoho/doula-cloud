@@ -9,6 +9,7 @@ import {
 	ratesValue,
 	websiteValue
 } from './settingsSummary.js';
+import { requestLinkValue, type RequestLink } from './requestLink.js';
 import type { PracticeWebsite } from './website.js';
 
 const unanswered: PracticeWebsite = {
@@ -54,6 +55,33 @@ describe('the Settings index values', () => {
 		).toBe('Birth: $1,800.00. Postpartum: no rate');
 		expect(blockedAddressesValue(0)).toBe('None');
 		expect(blockedAddressesValue(1)).toBe('1 address');
+	});
+
+	// #3174: an Admin reads the request link's state and address; only an
+	// Owner has the switch, which the screen draws and the BFF refuses.
+	it('shows the request link to an Owner and an Admin and to no Doula', () => {
+		expect(MAY_CHANGE.requestLink({ roles: ['owner'] })).toBe(true);
+		expect(MAY_CHANGE.requestLink({ roles: ['admin'] })).toBe(true);
+		expect(MAY_CHANGE.requestLink({ roles: ['doula'] })).toBe(false);
+	});
+
+	it('says where the request link stands, and gives its address only once live', () => {
+		const link: RequestLink = {
+			enabled: true,
+			state: 'pending',
+			pageCheckedAt: '',
+			pageCheckDetail: '',
+			linkUrl: '',
+			snippet: '',
+			updatedBy: '',
+			updatedAt: ''
+		};
+		const address = 'https://doula.cloud/p/rochester-doulas/request';
+
+		expect(requestLinkValue({ ...link, enabled: false, state: 'off' })).toEqual({ text: 'Off' });
+		expect(requestLinkValue(link)).toEqual({ text: 'On, being published' });
+		expect(requestLinkValue({ ...link, state: 'failed' })).toEqual({ text: 'On, but your page could not be loaded' });
+		expect(requestLinkValue({ ...link, state: 'live', linkUrl: address })).toEqual({ text: address, href: address });
 	});
 
 	it('draws the deletion section for an Owner alone', () => {

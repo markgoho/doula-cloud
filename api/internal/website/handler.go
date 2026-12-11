@@ -194,8 +194,8 @@ func write(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID string, v V
 	siteIsStale := v.Mode == ModeHosted || previousMode.String == ModeHosted
 
 	if v.Mode == ModeHosted {
-		if err := ensureSlug(ctx, tx, practiceID); err != nil {
-			// coverage:ignore reason: every failure inside ensureSlug is a DB error or an exhausted retry, none reachable from a unit test
+		if err := EnsureSlug(ctx, tx, practiceID); err != nil {
+			// coverage:ignore reason: every failure inside EnsureSlug is a DB error or an exhausted retry, none reachable from a unit test
 			return Response{}, false, err
 		}
 	}
@@ -234,9 +234,9 @@ func write(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID string, v V
 // rather than a loop nobody is watching.
 const maxSlugAttempts = 10
 
-// ensureSlug gives the Practice her slug when she has none. It is
-// minted exactly once, the first time she publishes a hosted page, and
-// is never revisited -- not when she renames the Practice, and not when
+// EnsureSlug gives the Practice her slug when she has none. It is
+// minted exactly once, the first time she publishes a hosted page or
+// turns her request link on (#3174), and is never revisited -- not when she renames the Practice, and not when
 // she switches to her own site and back. Stripe holds the declared URL
 // for the life of the connected account and #382 established its review
 // of that URL is ongoing, so a slug that moves points a live review at
@@ -249,7 +249,7 @@ const maxSlugAttempts = 10
 // candidate. The savepoint is what makes that survivable, since a
 // constraint violation otherwise aborts the caller's transaction along
 // with the audit row it has not written yet.
-func ensureSlug(ctx context.Context, tx *sql.Tx, practiceID string) error {
+func EnsureSlug(ctx context.Context, tx *sql.Tx, practiceID string) error {
 	var (
 		name string
 		slug sql.NullString

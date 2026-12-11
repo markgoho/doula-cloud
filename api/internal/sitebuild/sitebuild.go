@@ -95,9 +95,12 @@ type PageProbe struct {
 	Detail string
 }
 
-// Prober fetches one published page and says whether it is there.
+// Prober fetches one published page and says whether it is there. Probe
+// asks for a Practice's own page and ProbeRequestLink for her request
+// page (#3174).
 type Prober interface {
 	Probe(ctx context.Context, slug string) PageProbe
+	ProbeRequestLink(ctx context.Context, slug string) PageProbe
 }
 
 // Clock is time.Now, injected so the coalescing window and the recorded

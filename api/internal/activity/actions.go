@@ -113,6 +113,11 @@ const (
 	ActionStaffInvited           PracticeAction = "staff_invited"
 	ActionStaffInvitationResent  PracticeAction = "staff_invitation_resent"
 	ActionStaffInvitationRevoked PracticeAction = "staff_invitation_revoked"
+	// ActionRequestLinkTurnedOn and ActionRequestLinkTurnedOff are an
+	// Owner's switch on the Practice's request link (#3174, ADR-0070):
+	// empty diff, the Staff actor and the instant are the record.
+	ActionRequestLinkTurnedOn  PracticeAction = "request_link_turned_on"
+	ActionRequestLinkTurnedOff PracticeAction = "request_link_turned_off"
 )
 
 // SubjectMembership is the subject_kind every write site that touches

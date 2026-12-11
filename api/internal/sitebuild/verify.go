@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"sync"
+	"time"
 )
 
 // probeConcurrency bounds how many pages are fetched at once.
@@ -48,20 +49,43 @@ func (v Verifier) Verify(ctx context.Context, tx *sql.Tx) error {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
+	requestPages, err := readRequestLinkPages(ctx, tx)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
 
-	results := v.probeAll(ctx, pages)
+	results := v.probeAll(ctx, pages, v.Prober.Probe)
+	requestResults := v.probeAll(ctx, requestPages, v.Prober.ProbeRequestLink)
 
 	now := v.Now()
+	if err := record(ctx, tx, pages, results, now,
+		`UPDATE practice_websites
+		    SET page_state = $1::practice_page_state,
+		        page_checked_at = $2,
+		        page_check_detail = $3
+		  WHERE practice_id = $4 AND mode = 'hosted'`); err != nil {
+		// coverage:ignore reason: DB update failure, not exercised by unit tests
+		return err
+	}
+	if err := record(ctx, tx, requestPages, requestResults, now,
+		`UPDATE practice_request_links
+		    SET page_state = $1::practice_page_state,
+		        page_checked_at = $2,
+		        page_check_detail = $3
+		  WHERE practice_id = $4 AND enabled`); err != nil {
+		// coverage:ignore reason: DB update failure, not exercised by unit tests
+		return err
+	}
+	return nil
+}
+
+// record writes each probe's result back with update, whose four
+// parameters are the state, the instant, the detail and the Practice.
+func record(ctx context.Context, tx *sql.Tx, pages []page, results []PageProbe, now time.Time, update string) error {
 	for i, p := range pages {
 		detail := sql.NullString{String: results[i].Detail, Valid: results[i].Detail != ""}
-		_, err := tx.ExecContext(ctx,
-			`UPDATE practice_websites
-			    SET page_state = $1::practice_page_state,
-			        page_checked_at = $2,
-			        page_check_detail = $3
-			  WHERE practice_id = $4 AND mode = 'hosted'`,
-			results[i].State, now, detail, p.practiceID)
-		if err != nil {
+		if _, err := tx.ExecContext(ctx, update, results[i].State, now, detail, p.practiceID); err != nil {
 			// coverage:ignore reason: DB update failure, not exercised by unit tests
 			return fmt.Errorf("sitebuild: record probe for %s: %w", p.slug, err)
 		}
@@ -69,9 +93,9 @@ func (v Verifier) Verify(ctx context.Context, tx *sql.Tx) error {
 	return nil
 }
 
-// probeAll fetches every page, at most probeConcurrency at a time,
-// returning one result per page in the order given.
-func (v Verifier) probeAll(ctx context.Context, pages []page) []PageProbe {
+// probeAll fetches every page with probe, at most probeConcurrency at a
+// time, returning one result per page in the order given.
+func (v Verifier) probeAll(ctx context.Context, pages []page, probe func(context.Context, string) PageProbe) []PageProbe {
 	results := make([]PageProbe, len(pages))
 	slots := make(chan struct{}, probeConcurrency)
 	var wg sync.WaitGroup
@@ -79,11 +103,43 @@ func (v Verifier) probeAll(ctx context.Context, pages []page) []PageProbe {
 		wg.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			results[i] = v.Prober.Probe(ctx, p.slug)
+			results[i] = probe(ctx, p.slug)
 		})
 	}
 	wg.Wait()
 	return results
+}
+
+// readRequestLinkPages lists every Practice whose request link is on and
+// counts: one in its deletion window reads as off (practices.standing),
+// and is not probed.
+func readRequestLinkPages(ctx context.Context, tx *sql.Tx) ([]page, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT l.practice_id, p.slug
+		   FROM practice_request_links l
+		   JOIN practices p ON p.id = l.practice_id
+		  WHERE l.enabled AND p.standing = 'active' AND p.slug IS NOT NULL
+		  ORDER BY p.slug`)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("sitebuild: read request links: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	var pages []page
+	for rows.Next() {
+		var p page
+		if err := rows.Scan(&p.practiceID, &p.slug); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("sitebuild: scan request link: %w", err)
+		}
+		pages = append(pages, p)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("sitebuild: iterate request links: %w", err)
+	}
+	return pages, nil
 }
 
 // readHostedPages lists every Practice with a published page. A hosted

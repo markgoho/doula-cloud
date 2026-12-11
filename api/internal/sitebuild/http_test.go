@@ -84,6 +84,38 @@ func TestHTTPProber_SiteUnreachable(t *testing.T) {
 	}
 }
 
+// The request page is probed at its own address and recognized by its own
+// marker (#3174): a Practice's page does not pass for it, and the other way
+// round. Until #3178 builds the page, a deployed site answers 404 here,
+// which is the state the section shows.
+func TestHTTPProber_RequestLink(t *testing.T) {
+	cases := []struct {
+		name      string
+		status    int
+		body      string
+		wantState string
+	}{
+		{"the request page", http.StatusOK, `<main data-request-link-page></main>`, sitebuild.StateLive},
+		{"a Practice page is not it", http.StatusOK, livePage, sitebuild.StateFailed},
+		{"a page not built yet", http.StatusNotFound, "not found", sitebuild.StateFailed},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			doer := &stubDoer{status: c.status, body: c.body}
+			prober := sitebuild.HTTPProber{Client: doer, BaseURL: siteBase}
+
+			got := prober.ProbeRequestLink(t.Context(), "rochester-doulas")
+
+			if got.State != c.wantState {
+				t.Fatalf("state = %q, want %q", got.State, c.wantState)
+			}
+			if want := "https://doula.cloud/p/rochester-doulas/request"; doer.last.URL.String() != want {
+				t.Fatalf("requested %q, want %q", doer.last.URL, want)
+			}
+		})
+	}
+}
+
 func TestGitHubDispatcher_FiresTheNamedEvent(t *testing.T) {
 	doer := &stubDoer{status: http.StatusNoContent}
 	dispatcher := sitebuild.GitHubDispatcher{Client: doer, Token: "a-token"}
