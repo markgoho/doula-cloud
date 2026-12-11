@@ -108,7 +108,7 @@ to leave it empty.
 				<h2>There is a problem</h2>
 				<ul>
 					{#each refused as item (item.href)}
-						<li><a href={item.href}>{`${item.message}`}</a></li>
+						<li><a href={item.href}>{String(item.message)}</a></li>
 					{/each}
 				</ul>
 			</stack-l>
