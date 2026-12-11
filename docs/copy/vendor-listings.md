@@ -1,12 +1,12 @@
 # Vendor listings: Capterra (and GetApp) and G2
 
-**Draft of 2026-12-09, written on [#3084](https://github.com/markgoho/doula-cloud/issues/3084) from [`docs/marketing/message.md`](../marketing/message.md), [`home-page.md`](home-page.md) and [`pricing-page.md`](pricing-page.md).** It is not final until it has been through pass one and the founder has read it aloud ([`docs/agents/copy-review.md`](../agents/copy-review.md), pass two). The founder creates each vendor account, because an account is made in his name. This file is the text he pastes in.
+**Draft of 2026-12-09, written on [#3084](https://github.com/markgoho/doula-cloud/issues/3084) from [`docs/marketing/message.md`](../marketing/message.md), [`home-page.md`](home-page.md) and [`pricing-page.md`](pricing-page.md). Rewritten on 2026-12-11 in the founder's voice, from the home page and pricing page as #3153 rewrote them, with the fields he had left open decided under his instruction of that day to use judgment and review after.** It has been through pass one. The founder's read-aloud ([`docs/agents/copy-review.md`](../agents/copy-review.md), pass two) comes before he pastes it. The founder creates each vendor account, because an account is made in his name. This file is the text he pastes in.
 
 ## Constraints the copy is written under
 
-- **The product opens in January 2027, and no listing says it is open now.** Every description opens with that, in the present tense of a plan: "DoulaCloud opens in January 2027." Whether either site lists a product that is not yet live is not stated on a page either site publishes; see "What could not be confirmed". If a form refuses a product that is not live, the founder creates the account in January and this text is used then, with the first sentence changed to the founder's own founding facts ([`message.md`](../marketing/message.md), "The guide, word for word").
+- **The product opens in January 2027, and no listing says it is open now.** The long description says so in its first paragraph: "DoulaCloud opens in January 2027 as a beta." Whether either site lists a product that is not yet live is not stated on a page either site publishes; see "What could not be confirmed". If a form refuses a product that is not live, the founder creates the account in January and this text is used then, with the opening-date sentence changed to the founder's own founding facts ([`message.md`](../marketing/message.md), "The guide, word for word").
 - **The price is the published price.** $20 for a Credit, from `creditPrice` in `site/src/lib/legal.ts` and ADR-0042. The listing types it, because a listing is a form on someone else's site. A rise in the price must find these lines by hand, as `message.md` says of its own. `site/src/lib/creditPriceCopies.spec.ts` reads this file and fails when "A Credit is $20." or the starting-price row is not the newest Terms' price.
-- **Fixed sentences are word for word or absent.** The ones used here: the category sentence, the Credit sentence, the missing-features sentence ([`message.md`](../marketing/message.md), "Fixed word for word").
+- **Fixed sentences are word for word or absent.** The ones used here: the category sentence, the Credit sentence, the missing-features sentence ([`message.md`](../marketing/message.md), "Fixed word for word"), and the home page's lines for what DoulaCloud does.
 - **Claims are what trunk shows (R7).** Each feature below is checked against `GLOSSARY.md` and the routes under `app/src/routes/practices/[practiceId]/` and `app/src/routes/portal/` on 2026-12-09. The list is the home page's "What DoulaCloud does", which `message.md` checked on 2026-12-06.
 - **No adjective about the product, no "the only", "the first", "unlike", "all in one" or "one place" (ADR-0047, ADR-0048).** No other product is named. No count of users, no testimonial, no award.
 - **No HIPAA claim.** DoulaCloud signs no business associate agreement ([`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing"). Every compliance and certification box stays unticked.
@@ -50,33 +50,35 @@ One word, as the product's own site writes it (ADR-0050). No tagline, no "by", n
 
 ## One-line description
 
-> Software for running a doula practice. It keeps each client's contract, birth plan, visits, messages and invoices.
+> Software for running a doula practice. DoulaCloud keeps each client's contract, birth plan, visits, messages and invoices.
 
-113 characters. The second sentence is on the home page under the headline, and it answers "does it do birth plans" before a reader opens the profile (#868).
+122 characters. The second sentence is on the home page under the headline, and it answers "does it do birth plans" before a reader opens the profile (#868).
 
 ## Long description
 
 For Capterra's description field and G2's product description. Plain text, no formatting, no link.
 
-> DoulaCloud opens in January 2027. DoulaCloud is software for running a doula practice.
+> DoulaCloud is software for running a doula practice. DoulaCloud opens in January 2027 as a beta.
 >
-> You write your contract once, and each client signs it online. You write the birth plan, and your client downloads it as a PDF. You schedule each visit and keep notes on it. For each birth, you see who's on call and which days nobody is. You and your client write to each other in one thread. Your client pays your invoice by card, and the money goes to your Stripe account. Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
+> You write your contract once. Each client signs it online. You write the birth plan. Your client downloads it as a PDF. You schedule each visit and keep notes on it. For each birth, you see who's on call and which days nobody is. You and your client write to each other in one thread. Your client pays your invoice by card. The money goes to your Stripe account. Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
 >
-> If your practice has more than one doula, you can ask another doula to take a client, and that doula accepts or declines.
+> You can ask another doula in your practice to take a client. That doula accepts or declines.
 >
-> A Credit is $20. One Credit covers your work with one client for one baby. You use a Credit when you start work with a client, so a month with no new client costs nothing. A new practice gets three free Credits, and you don't need a card to start.
+> A Credit is $20. One Credit covers your work with one client for one baby. You use a Credit when you start work with a client. If you don't take on anyone in a month, you won't be charged. Your first three clients are free. You can set up your practice without a credit card.
 >
-> DoulaCloud has no page where a client books a visit, no intake form a client fills in, and no app in an app store. It runs in the browser, on your phone or your computer. DoulaCloud signs no business associate agreement under HIPAA. It is for practices in the United States.
+> In DoulaCloud, a client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
+>
+> DoulaCloud is for practices in the United States. DoulaCloud doesn't sign a business associate agreement under HIPAA.
 
-About 230 words. Each part has a source:
+About 220 words. Each part has a source:
 
 | Part | Source |
 |---|---|
-| The opening date and the category sentence | `message.md`, the one sentence; the product opens January 2027 |
+| The category sentence and the opening date | `message.md`, the one sentence; the product opens January 2027 as a beta (`home-page.md`, "Beta") |
 | The list of acts | `home-page.md`, "What DoulaCloud does"; the Glossary entries **Visit**, **On-call window**, **Offer** |
 | "that doula accepts or declines" | `home-page.md`; the Glossary entry **Offer** |
 | The Credit sentences, the free Credits, no card | `message.md`, the agreement; `pricing-page.md`; ADR-0042 |
-| What is missing | `message.md`, "What it does not have", word for word; the Terms |
+| What is missing | `home-page.md`, "What DoulaCloud doesn't have", word for word; the Terms |
 | "for practices in the United States" | The Terms, "What DoulaCloud is"; `home-page.md` |
 
 ## Category
@@ -92,12 +94,12 @@ The founder chooses from the form's own list. Naming the category on this page b
 
 | Field | Entry |
 |---|---|
-| Pricing line | A Credit is $20. One Credit covers your work with one client for one baby. There's no subscription, and a new practice starts with three free Credits. |
-| Model | Pay for what is used, not a subscription. The unit is a client: one Credit starts work with one client for one baby |
+| Pricing line | A Credit is $20. One Credit covers your work with one client for one baby. Your first three clients are free. |
+| Model | Per client. One Credit starts work with one client for one baby |
 | Starting price | $20, for one Credit. "Starting at" can stay off, because there is no higher tier: "There's one price and no plans" (`pricing-page.md`) |
-| Billing cadence | None. Credits are bought one or more at a time, when wanted, and are charged nothing in between. Leave the cadence empty |
-| Free options | Free trial: yes. Free version: no. Three free Credits at signup, no card, and no end date: a Credit does not expire. That is a trial counted in clients and not in days. The founder rules on this mapping, because a form that has only "free trial" and "free version" has no word for it |
-| Free-trial text | Your first three clients are free, and you don't need a card to start. |
+| Billing cadence | None. Credits are bought one or more at a time, whenever the practice needs them. Leave the cadence empty |
+| Free options | Free trial: yes. Free version: no. Three free Credits at signup, with no card and no end date, because a Credit doesn't expire. That's a trial counted in clients, not days. Decided on 2026-12-11: "free version" would say the product can be used for free with no limit, and it can't |
+| Free-trial text | Your first three clients are free. You can set up your practice without a credit card. |
 | Plans or editions | One edition, named "Credit". It holds every feature, because there are no plans |
 | Sales tax | Sales tax is added where it applies. Add it to the pricing footer, because the Terms state it |
 | Pricing list upload | None. The pricing page is the whole list |
@@ -121,7 +123,7 @@ The founder chooses from the form's own list. Naming the category on this page b
 |---|---|
 | Who it is for | A solo doula, or a practice of several doulas with an office manager or an owner who does not work visits. Both run one client's care from intake to the end of care, which is the one thing `positioning.md` finds they share ([ADR-0066](../adr/0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md)). No primary buyer is named |
 | Company size | Self-employed, 2 to 10, and 11 to 50. No larger size |
-| Number of users | 1 to 50 |
+| Number of users | 1 to 50. Decided on 2026-12-11 to match the company sizes above. Nothing on trunk caps the number of Staff in a practice |
 | Industry | Doula, birth and postpartum care |
 | Country | United States |
 
@@ -131,11 +133,11 @@ Nothing says who the product suits less well, because no doula has been heard ([
 
 | Field | Entry |
 |---|---|
-| Seller name | The legal name the founder's account is opened in, as the Terms print it. He types it |
+| Seller name | Elephantine LLC, the name the Terms print as the company that operates DoulaCloud |
 | Seller domain | doula.cloud |
 | HQ | Rochester, New York |
 | Company size | 1 |
-| Year founded | The year on the LLC's filing, which only the founder has. Leave it for him |
+| Year founded | 2026, the year Elephantine LLC was filed with the New York Department of State |
 | Seller description (G2's About block) | I'm Mark. I built DoulaCloud in Rochester, New York. DoulaCloud opens in January 2027. If you email hello@doula.cloud, you're emailing me. |
 
 The seller description is the founding facts of `message.md`, with the third sentence changed from "It opened in January 2027" to what is true until then. That change is pass two's to make or refuse. The email address is allowed here, because the bar on contact details is on Capterra's product description.
@@ -146,15 +148,15 @@ A feature list as the forms ask for it: a label and one line. Each line says wha
 
 | Feature | Line |
 |---|---|
-| Contracts | You write your contract once, and each client signs it online. |
-| Birth plans | You write the birth plan, and your client downloads it as a PDF. |
+| Contracts | You write your contract once. Each client signs it online. |
+| Birth plans | You write the birth plan. Your client downloads it as a PDF. |
 | Visits | You schedule each visit and keep notes on it. |
 | On call | For each birth, you see who's on call and which days nobody is. |
 | Messages | You and your client write to each other in one thread. |
-| Invoices | Your client pays your invoice by card, and the money goes to your Stripe account. |
+| Invoices | Your client pays your invoice by card. The money goes to your Stripe account. |
 | Client portal | Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices. |
-| Working with other doulas | You ask another doula in your practice to take a client, and that doula accepts or declines. |
-| Activity | Each change records who made it and when. |
+| Working with other doulas | You can ask another doula in your practice to take a client. That doula accepts or declines. |
+| Activity | DoulaCloud records who made each change to a client's records, and when. |
 | Export and deletion | You can download everything and delete your practice yourself, without a call. |
 
 Each feature was checked on 2026-12-09 against its route on trunk: `contracts`, `engagements/[engagementId]/birth-plan`, `schedule`, `on-call`, `offers`, `invoices`, `activity` and `settings` under `app/src/routes/practices/[practiceId]/`, and `app/src/routes/portal/`. "Activity" and "Export and deletion" are the two lines not on the home page: the first is the cross-cutting audit trail in `CLAUDE.md`, and the second is `message.md`'s agreement sentence word for word. The founder's read-aloud can drop either.
@@ -165,9 +167,9 @@ If a form offers a fixed list of features to tick and no free text, tick only a 
 
 For a field that asks what the product does not do, or for the "cons" of a profile:
 
-> DoulaCloud has no page where a client books a visit, no intake form a client fills in, and no app in an app store. It runs in the browser, on your phone or your computer.
+> In DoulaCloud, a client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
 
-And for a compliance field, a security field or a certification list: nothing is ticked. If a form needs words, it is one sentence: "DoulaCloud signs no business associate agreement under HIPAA."
+And for a compliance field, a security field or a certification list: nothing is ticked. If a form needs words, it is one sentence: "DoulaCloud doesn't sign a business associate agreement under HIPAA."
 
 Working with no signal is not on trunk, and so no field mentions it ([`message.md`](../marketing/message.md), "Working with no signal is not on trunk").
 
@@ -177,11 +179,11 @@ None exists in the repository on 2026-12-09, and a screenshot is the product on 
 
 | # | Screen | Caption |
 |---|---|---|
-| 1 | The Engagement page, with its visits and notes | Each client's visits, and notes on each. |
+| 1 | A client's page, with its visits and notes | Each client's visits, and notes on each. |
 | 2 | The Contracts screen, with a contract awaiting a signature | The contract you write once, and who has signed it. |
-| 3 | The birth plan on an Engagement | The birth plan for one client. |
+| 3 | The birth plan on a client's page | The birth plan for one client. |
 | 4 | On call | Who's on call for each birth, and which days nobody is. |
-| 5 | Messages on an Engagement | One thread between you and your client. |
+| 5 | Messages on a client's page | One thread between you and your client. |
 | 6 | Invoices | Invoices, and which are paid. |
 | 7 | The client portal, "Your care" | What your client sees after signing in. |
 
