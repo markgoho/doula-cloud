@@ -82,9 +82,9 @@ The calculator. The no-script line shows until the calculator mounts, so a scrip
 
 > New York City means the five boroughs, which are the Bronx, Brooklyn (Kings County), Manhattan (New York County), Queens and Staten Island (Richmond County). The state's overview of the benefit sets the New York City rate for those and the Rest of State rate for everywhere else in the state.
 >
-> The claim form for doulas asks for your address and the kind of place you saw the client, like a client's home. The state's billing guidelines say to leave the facility name, the facility address and the locator code blank.
->
-> The billing rules point to your address or the client's county, and the documents under Sources don't say which one sets the rate. Ask eMedNY, New York's Medicaid billing site, before you count on the New York City rate.
+> The claim form for doulas has no place for the address where you saw a client, so the rate doesn't depend on where the visit happens. That leaves your address on file with Medicaid or the client's county, and nothing the state publishes says which one. Ask eMedNY, New York's Medicaid billing site, before you count on the New York City rate.
+
+The founder chose this wording on 2026-12-10. The first sentence is the stated row in the table above, the second is the inferred row.
 
 **Section: About DoulaCloud**
 
@@ -104,7 +104,7 @@ The calculator. The no-script line shows until the calculator mounts, so a scrip
 
 - It does not say who qualifies for Medicaid, how to enroll as a Medicaid doula, or how to bill. It says what the schedule pays.
 - It does not say a plan pays the same, more or less. It says the rate may be different.
-- It does not say whether the doula's address or the client's county sets the region. That is not in the sources. The page states what the claim form asks for, says the billing rules point to one of the two, and says who to ask.
+- It does not say whether the doula's address or the client's county sets the region. That is not in the sources. The page says the claim form has no service address, says that leaves the two, and says who to ask.
 - It names no other tool and carries no count of users.
 
 ## Review

@@ -46,8 +46,8 @@ describe('/tools/ny-medicaid-doula-fees (#3086)', () => {
 		await render(PageInLayout, { page: Page });
 		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
 		expect(text).toContain('New York City means the five boroughs, which are the Bronx, Brooklyn (Kings County), Manhattan (New York County), Queens and Staten Island (Richmond County).');
-		expect(text).toContain('leave the facility name, the facility address and the locator code blank');
-		expect(text).toContain("The billing rules point to your address or the client's county, and the documents under Sources don't say which one sets the rate");
+		expect(text).toContain("The claim form for doulas has no place for the address where you saw a client, so the rate doesn't depend on where the visit happens.");
+		expect(text).toContain("That leaves your address on file with Medicaid or the client's county, and nothing the state publishes says which one.");
 	});
 
 	it('asks for nothing before the result: the one form, the waitlist, comes after the calculator', async () => {
