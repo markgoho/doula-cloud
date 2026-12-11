@@ -67,7 +67,7 @@
 	} from '#lib/onCall.js';
 	import { entryLabel, journeyHref } from '#lib/cannotBeReached.js';
 	import { takeOutcome } from '#lib/outcome.js';
-	import { canNarrowToMine, isAmbientContractor, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
+	import { canNarrowToMine, hasDoulaChoice, isAmbientContractor, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 	import { practiceZoneNote } from '#lib/practiceZone.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
@@ -142,6 +142,7 @@
 	// What the act that led here did (#2934), read once while this screen renders; the streamed read re-renders it.
 	const outcome = untrack(() => takeOutcome(page.url));
 	const canRecordGap = $derived(isDoula(session) || isOwnerView);
+	const isOnlyDoula = $derived(isDoula(session) && !hasDoulaChoice(session));
 	const recordGapHref = $derived(
 		journeyHref(practiceId, 'doula', { back: viewKey(view).replace(/^\?/, ''), doula: isOwnerView ? view.doula : '' })
 	);
@@ -437,6 +438,10 @@
 		return next ? { label: next.label, href: onCallHref(basePath, next.view) } : undefined;
 	});
 
+	const isDoulaFilterDrawn = $derived(isOwnerView && (hasDoulaChoice(session) || view.doula !== ''));
+	const isNeedsCoverDrawn = $derived(
+		isOwnerView && (hasDoulaChoice(session) || view.needsCover || (roster?.windows.some((window) => window.gaps.length > 0) ?? false))
+	);
 	const doulaOptions = $derived([{ value: '', label: ANY_DOULA }, ...doulaChoices]);
 	const DAYS_OPTIONS: readonly { value: OnCallDaysChoice; label: string }[] = [
 		{ value: 'tonight', label: 'Tonight' },
@@ -555,8 +560,13 @@
 			.toSorted((a, b) => Number(a.staffId === session.staffId) - Number(b.staffId === session.staffId))
 			.map((doula) => personWords(doula.staffId, doula.name, session.staffId))
 	);
+	const isIdleOnlyReader = $derived(
+		(roster?.doulas ?? []).every(
+			(doula) => doula.staffId === session.staffId || doula.births.length > 0 || doula.unreachable.length > 0
+		)
+	);
 	const idleLine = $derived(
-		idleDoulas.length === 0 || isAmbientContractor(session)
+		isIdleOnlyReader || idleDoulas.length === 0 || isAmbientContractor(session)
 			? ''
 			: `On call for no birth in these days: ${idleDoulas.length === 1 ? idleDoulas[0] : `${idleDoulas.slice(0, -1).join(', ')} and ${idleDoulas.at(-1)}`}.`
 	);
@@ -742,7 +752,7 @@
 			novalidate
 			foldsSwitches
 			isForcedOpen={isRangeRefused}
-			foldLabel={canMine || isOwnerView ? 'Days and filters' : 'Days and order'}
+			foldLabel={canMine || isNeedsCoverDrawn || isDoulaFilterDrawn ? 'Days and filters' : 'Days and order'}
 			order={{ options: orderOptions, value: view.order, onChange: (value) => (draftOrder = value as OnCallOrder) }}
 			{isBusy}
 		>
@@ -772,7 +782,7 @@
 				</RadioGroup>
 			{/snippet}
 			{#snippet folded()}
-				{#if canMine || isOwnerView}
+				{#if canMine || isNeedsCoverDrawn}
 					<ShowOnly>
 						{#if canMine}
 							<LabeledField label="Mine" orientation="inline">
@@ -781,7 +791,7 @@
 								{/snippet}
 							</LabeledField>
 						{/if}
-						{#if isOwnerView}
+						{#if isNeedsCoverDrawn}
 							<LabeledField label={NEEDS_COVER} orientation="inline">
 								{#snippet children(control)}
 									<Checkbox
@@ -796,7 +806,7 @@
 						{/if}
 					</ShowOnly>
 				{/if}
-				{#if isOwnerView}
+				{#if isDoulaFilterDrawn}
 					<div class="field doula">
 						<LabeledField label="Doula" width={30}>
 							{#snippet children({ id, describedBy, invalid, width })}
@@ -898,7 +908,7 @@
 <svelte:document onvisibilitychange={refreshNow} />
 
 {#snippet actions()}
-	<Link href={recordGapHref} label={entryLabel(isOwnerView)} variant="secondary" />
+	<Link href={recordGapHref} label={entryLabel(isOwnerView && !isOnlyDoula)} variant="secondary" />
 {/snippet}
 
 <ListPage title="On call" actions={canRecordGap ? actions : undefined} {outcome} {content} />
