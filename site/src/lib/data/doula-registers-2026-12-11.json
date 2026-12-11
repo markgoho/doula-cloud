@@ -1,0 +1,659 @@
+{
+	"ranOn": "2026-12-11",
+	"source": {
+		"name": "NPPES NPI Registry API",
+		"url": "https://npiregistry.cms.hhs.gov/api/?version=2.1",
+		"apiVersion": "2.1"
+	},
+	"query": {
+		"taxonomy_description": "Doula",
+		"taxonomyCode": "374J00000X",
+		"enumeration_type": [
+			"NPI-1",
+			"NPI-2"
+		],
+		"limit": 200,
+		"maxSkip": 1000,
+		"queryCap": 1200,
+		"states": [
+			"AL",
+			"AK",
+			"AZ",
+			"AR",
+			"CA",
+			"CO",
+			"CT",
+			"DE",
+			"DC",
+			"FL",
+			"GA",
+			"HI",
+			"ID",
+			"IL",
+			"IN",
+			"IA",
+			"KS",
+			"KY",
+			"LA",
+			"ME",
+			"MD",
+			"MA",
+			"MI",
+			"MN",
+			"MS",
+			"MO",
+			"MT",
+			"NE",
+			"NV",
+			"NH",
+			"NJ",
+			"NM",
+			"NY",
+			"NC",
+			"ND",
+			"OH",
+			"OK",
+			"OR",
+			"PA",
+			"RI",
+			"SC",
+			"SD",
+			"TN",
+			"TX",
+			"UT",
+			"VT",
+			"VA",
+			"WA",
+			"WV",
+			"WI",
+			"WY",
+			"AS",
+			"GU",
+			"MP",
+			"PR",
+			"VI"
+		]
+	},
+	"requests": 724,
+	"splits": [
+		"CA NPI-1",
+		"FL NPI-1",
+		"MI NPI-1",
+		"NY NPI-1",
+		"WA NPI-1"
+	],
+	"unresolved": [],
+	"skippedWithoutDoulaCode": 0,
+	"totals": {
+		"organizations": {
+			"any": 2488,
+			"primary": 2067
+		},
+		"individuals": {
+			"any": 22183,
+			"primary": 20140
+		}
+	},
+	"byState": {
+		"AE": {
+			"organizations": {
+				"any": 0,
+				"primary": 0
+			},
+			"individuals": {
+				"any": 1,
+				"primary": 1
+			}
+		},
+		"AK": {
+			"organizations": {
+				"any": 2,
+				"primary": 1
+			},
+			"individuals": {
+				"any": 25,
+				"primary": 21
+			}
+		},
+		"AL": {
+			"organizations": {
+				"any": 9,
+				"primary": 6
+			},
+			"individuals": {
+				"any": 77,
+				"primary": 63
+			}
+		},
+		"AR": {
+			"organizations": {
+				"any": 17,
+				"primary": 16
+			},
+			"individuals": {
+				"any": 101,
+				"primary": 88
+			}
+		},
+		"AZ": {
+			"organizations": {
+				"any": 28,
+				"primary": 22
+			},
+			"individuals": {
+				"any": 171,
+				"primary": 147
+			}
+		},
+		"CA": {
+			"organizations": {
+				"any": 624,
+				"primary": 545
+			},
+			"individuals": {
+				"any": 4310,
+				"primary": 3967
+			}
+		},
+		"CO": {
+			"organizations": {
+				"any": 47,
+				"primary": 37
+			},
+			"individuals": {
+				"any": 665,
+				"primary": 603
+			}
+		},
+		"CT": {
+			"organizations": {
+				"any": 20,
+				"primary": 15
+			},
+			"individuals": {
+				"any": 168,
+				"primary": 160
+			}
+		},
+		"DC": {
+			"organizations": {
+				"any": 21,
+				"primary": 19
+			},
+			"individuals": {
+				"any": 94,
+				"primary": 84
+			}
+		},
+		"DE": {
+			"organizations": {
+				"any": 23,
+				"primary": 21
+			},
+			"individuals": {
+				"any": 76,
+				"primary": 67
+			}
+		},
+		"FL": {
+			"organizations": {
+				"any": 175,
+				"primary": 134
+			},
+			"individuals": {
+				"any": 1253,
+				"primary": 1124
+			}
+		},
+		"GA": {
+			"organizations": {
+				"any": 63,
+				"primary": 52
+			},
+			"individuals": {
+				"any": 478,
+				"primary": 423
+			}
+		},
+		"GU": {
+			"organizations": {
+				"any": 0,
+				"primary": 0
+			},
+			"individuals": {
+				"any": 7,
+				"primary": 6
+			}
+		},
+		"HI": {
+			"organizations": {
+				"any": 2,
+				"primary": 1
+			},
+			"individuals": {
+				"any": 52,
+				"primary": 42
+			}
+		},
+		"IA": {
+			"organizations": {
+				"any": 10,
+				"primary": 8
+			},
+			"individuals": {
+				"any": 134,
+				"primary": 129
+			}
+		},
+		"ID": {
+			"organizations": {
+				"any": 4,
+				"primary": 2
+			},
+			"individuals": {
+				"any": 38,
+				"primary": 33
+			}
+		},
+		"IL": {
+			"organizations": {
+				"any": 61,
+				"primary": 48
+			},
+			"individuals": {
+				"any": 626,
+				"primary": 579
+			}
+		},
+		"IN": {
+			"organizations": {
+				"any": 19,
+				"primary": 17
+			},
+			"individuals": {
+				"any": 174,
+				"primary": 159
+			}
+		},
+		"KS": {
+			"organizations": {
+				"any": 10,
+				"primary": 9
+			},
+			"individuals": {
+				"any": 174,
+				"primary": 159
+			}
+		},
+		"KY": {
+			"organizations": {
+				"any": 8,
+				"primary": 7
+			},
+			"individuals": {
+				"any": 120,
+				"primary": 107
+			}
+		},
+		"LA": {
+			"organizations": {
+				"any": 29,
+				"primary": 28
+			},
+			"individuals": {
+				"any": 217,
+				"primary": 186
+			}
+		},
+		"MA": {
+			"organizations": {
+				"any": 79,
+				"primary": 71
+			},
+			"individuals": {
+				"any": 1031,
+				"primary": 981
+			}
+		},
+		"MD": {
+			"organizations": {
+				"any": 79,
+				"primary": 69
+			},
+			"individuals": {
+				"any": 518,
+				"primary": 479
+			}
+		},
+		"ME": {
+			"organizations": {
+				"any": 4,
+				"primary": 1
+			},
+			"individuals": {
+				"any": 37,
+				"primary": 30
+			}
+		},
+		"MI": {
+			"organizations": {
+				"any": 173,
+				"primary": 144
+			},
+			"individuals": {
+				"any": 1578,
+				"primary": 1455
+			}
+		},
+		"MN": {
+			"organizations": {
+				"any": 26,
+				"primary": 22
+			},
+			"individuals": {
+				"any": 392,
+				"primary": 353
+			}
+		},
+		"MO": {
+			"organizations": {
+				"any": 47,
+				"primary": 42
+			},
+			"individuals": {
+				"any": 408,
+				"primary": 377
+			}
+		},
+		"MS": {
+			"organizations": {
+				"any": 3,
+				"primary": 2
+			},
+			"individuals": {
+				"any": 34,
+				"primary": 28
+			}
+		},
+		"MT": {
+			"organizations": {
+				"any": 4,
+				"primary": 3
+			},
+			"individuals": {
+				"any": 23,
+				"primary": 20
+			}
+		},
+		"NC": {
+			"organizations": {
+				"any": 64,
+				"primary": 50
+			},
+			"individuals": {
+				"any": 542,
+				"primary": 472
+			}
+		},
+		"ND": {
+			"organizations": {
+				"any": 1,
+				"primary": 0
+			},
+			"individuals": {
+				"any": 16,
+				"primary": 13
+			}
+		},
+		"NE": {
+			"organizations": {
+				"any": 3,
+				"primary": 3
+			},
+			"individuals": {
+				"any": 42,
+				"primary": 37
+			}
+		},
+		"NH": {
+			"organizations": {
+				"any": 5,
+				"primary": 1
+			},
+			"individuals": {
+				"any": 53,
+				"primary": 47
+			}
+		},
+		"NJ": {
+			"organizations": {
+				"any": 59,
+				"primary": 51
+			},
+			"individuals": {
+				"any": 811,
+				"primary": 746
+			}
+		},
+		"NM": {
+			"organizations": {
+				"any": 37,
+				"primary": 28
+			},
+			"individuals": {
+				"any": 137,
+				"primary": 112
+			}
+		},
+		"NV": {
+			"organizations": {
+				"any": 24,
+				"primary": 16
+			},
+			"individuals": {
+				"any": 133,
+				"primary": 113
+			}
+		},
+		"NY": {
+			"organizations": {
+				"any": 121,
+				"primary": 109
+			},
+			"individuals": {
+				"any": 1490,
+				"primary": 1383
+			}
+		},
+		"OH": {
+			"organizations": {
+				"any": 59,
+				"primary": 44
+			},
+			"individuals": {
+				"any": 491,
+				"primary": 413
+			}
+		},
+		"OK": {
+			"organizations": {
+				"any": 23,
+				"primary": 17
+			},
+			"individuals": {
+				"any": 209,
+				"primary": 179
+			}
+		},
+		"OR": {
+			"organizations": {
+				"any": 55,
+				"primary": 41
+			},
+			"individuals": {
+				"any": 1004,
+				"primary": 917
+			}
+		},
+		"PA": {
+			"organizations": {
+				"any": 71,
+				"primary": 67
+			},
+			"individuals": {
+				"any": 601,
+				"primary": 552
+			}
+		},
+		"PR": {
+			"organizations": {
+				"any": 0,
+				"primary": 0
+			},
+			"individuals": {
+				"any": 12,
+				"primary": 9
+			}
+		},
+		"RI": {
+			"organizations": {
+				"any": 66,
+				"primary": 63
+			},
+			"individuals": {
+				"any": 184,
+				"primary": 177
+			}
+		},
+		"SC": {
+			"organizations": {
+				"any": 15,
+				"primary": 10
+			},
+			"individuals": {
+				"any": 176,
+				"primary": 148
+			}
+		},
+		"SD": {
+			"organizations": {
+				"any": 12,
+				"primary": 11
+			},
+			"individuals": {
+				"any": 43,
+				"primary": 37
+			}
+		},
+		"SEOUL": {
+			"organizations": {
+				"any": 0,
+				"primary": 0
+			},
+			"individuals": {
+				"any": 1,
+				"primary": 1
+			}
+		},
+		"TN": {
+			"organizations": {
+				"any": 19,
+				"primary": 14
+			},
+			"individuals": {
+				"any": 183,
+				"primary": 160
+			}
+		},
+		"TX": {
+			"organizations": {
+				"any": 96,
+				"primary": 61
+			},
+			"individuals": {
+				"any": 831,
+				"primary": 711
+			}
+		},
+		"UT": {
+			"organizations": {
+				"any": 6,
+				"primary": 6
+			},
+			"individuals": {
+				"any": 90,
+				"primary": 83
+			}
+		},
+		"VA": {
+			"organizations": {
+				"any": 70,
+				"primary": 58
+			},
+			"individuals": {
+				"any": 636,
+				"primary": 579
+			}
+		},
+		"VI": {
+			"organizations": {
+				"any": 1,
+				"primary": 1
+			},
+			"individuals": {
+				"any": 2,
+				"primary": 1
+			}
+		},
+		"VT": {
+			"organizations": {
+				"any": 4,
+				"primary": 4
+			},
+			"individuals": {
+				"any": 23,
+				"primary": 19
+			}
+		},
+		"WA": {
+			"organizations": {
+				"any": 62,
+				"primary": 51
+			},
+			"individuals": {
+				"any": 1285,
+				"primary": 1191
+			}
+		},
+		"WI": {
+			"organizations": {
+				"any": 25,
+				"primary": 17
+			},
+			"individuals": {
+				"any": 164,
+				"primary": 137
+			}
+		},
+		"WV": {
+			"organizations": {
+				"any": 2,
+				"primary": 1
+			},
+			"individuals": {
+				"any": 25,
+				"primary": 17
+			}
+		},
+		"WY": {
+			"organizations": {
+				"any": 1,
+				"primary": 1
+			},
+			"individuals": {
+				"any": 17,
+				"primary": 15
+			}
+		}
+	}
+}
