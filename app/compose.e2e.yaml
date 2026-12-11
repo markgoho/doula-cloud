@@ -13,6 +13,7 @@ services:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
       POSTGRES_DB: app
+    command: ['postgres', '-c', 'fsync=off', '-c', 'synchronous_commit=off', '-c', 'full_page_writes=off']
     ports:
       - '${DB_HOST_PORT:-15432}:5432'
     # A named volume, not the postgres image's own anonymous one: an

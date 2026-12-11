@@ -8,6 +8,10 @@ Testing is split by branch. Read the part for the tree you are changing; each se
 - **[The `app/` unit suite](testing/app-unit.md)**: "Smoothness: gated on causes, not on frame rate" and "Layout: the continuum check, and what a fixture owes it".
 - **[The `app/` e2e suite](testing/e2e.md)**: "What the e2e suite costs, and why its workers are capped", "Accessibility: axe on every archetype, and a keyboard walk beside it", "e2e stack" (with "Confirming a flake fixed"), "Reaping orphaned e2e stacks", "Stripe: fakes in CI, the Sandbox by hand", and "Logging in as Staff locally".
 
+## The test database lives in memory
+
+Every Postgres container a Go test starts (`testdb.InMemory()` in `api/internal/testdb`) keeps its data directory on tmpfs and runs with `fsync=off`, `synchronous_commit=off` and `full_page_writes=off`. Test data never has to survive a crash, and on a machine where several sessions run gates at once, disk I/O is the bottleneck while RAM sits free. The e2e stack's Postgres (`app/compose.e2e.yaml`) has the same three settings but keeps its data on a named volume, because a simulation run resumes from it after `down` ([#779](https://github.com/markgoho/doula-cloud/issues/779)). Nothing here touches production or Cloud SQL.
+
 ## Measuring duplication
 
 `bun run dupes` runs jscpd (pinned in the root `package.json`) with `.jscpd.json` and prints one table: production and test rows, and for each format the clones and duplicated lines, plus totals. It also writes the same numbers to `.jscpd-report/dupes.json` (git-ignored), by kind and format. Measure with this command and no other, so every number comes from the same scope (#2743).

@@ -98,6 +98,7 @@ func setup(ctx context.Context) error {
 		postgres.WithPassword("testdb"),
 		postgres.BasicWaitStrategies(),
 		OwnerLabels(),
+		InMemory(),
 	)
 	// coverage:ignore reason: container startup failure, not exercised by the happy-path test
 	if err != nil {

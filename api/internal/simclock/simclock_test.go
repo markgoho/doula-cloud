@@ -47,6 +47,7 @@ func TestMain(m *testing.M) {
 		// The labels testdb-reap.ts reads to reap this container if the
 		// process is killed before Terminate below (#2096).
 		testdb.OwnerLabels(),
+		testdb.InMemory(),
 	)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "simclock: start postgres container: %v\n", err)
