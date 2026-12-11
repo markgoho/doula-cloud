@@ -8,7 +8,7 @@ import {
 	type JourneyStepSlug
 } from '#lib/cannotBeReached.js';
 import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
-import { canNarrowToMine, hasDoulaChoice, hasOtherStaff, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
+import { canNarrowToMine, hasDoulaChoice, hasOtherOwnerOrAdmin, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 import type { PracticeSession } from '../../+layout.js';
 
 export const JOURNEY_NAME = 'Recording a time you cannot be reached';
@@ -29,7 +29,7 @@ export class Journey {
 	isAboutReader = $derived(!this.isOwnerView || (!hasDoulaChoice(this.session) && isDoula(this.session)));
 	staffId = $derived(this.isAboutReader ? this.session.staffId : cannotBeReachedDraft.answers.staffId);
 	skipsCover = $derived(cannotBeReachedDraft.answers.skipsCover ?? !hasDoulaChoice(this.session));
-	isTold = $derived(hasOtherStaff(this.session));
+	isTold = $derived(hasOtherOwnerOrAdmin(this.session));
 	slugs: Exclude<JourneyStepSlug, 'check'>[] = $derived([
 		...(this.asksWhich ? (['doula'] as const) : []),
 		'when',

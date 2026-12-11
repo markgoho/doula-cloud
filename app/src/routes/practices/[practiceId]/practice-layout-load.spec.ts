@@ -126,14 +126,15 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 					roles: ['owner'],
 					isContractor: false,
 					hasMultipleDoulas: true,
-					hasOtherStaff: false
+					hasOtherStaff: false,
+					hasOtherOwnerOrAdmin: false
 				}
 			}
 		});
 
 		const result = await load(loadArguments);
 
-		expect(result).toMatchObject({ session: { hasMultipleDoulas: true, hasOtherStaff: false } });
+		expect(result).toMatchObject({ session: { hasMultipleDoulas: true, hasOtherStaff: false, hasOtherOwnerOrAdmin: false } });
 	});
 
 	// #2293: the Invoices list reads this off the session on its first frame.

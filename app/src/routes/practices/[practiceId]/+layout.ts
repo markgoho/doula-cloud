@@ -61,6 +61,7 @@ export interface PracticeSession {
 	// only `false` hides what they gate.
 	hasMultipleDoulas?: boolean;
 	hasOtherStaff?: boolean;
+	hasOtherOwnerOrAdmin?: boolean;
 	// #2293: whether Clients can pay this Practice through Stripe (#270),
 	// so the Invoices list draws its Notice above the rows on the first
 	// frame. This load always sets it; only `false` draws the Notice.
@@ -174,6 +175,7 @@ export const load: LayoutLoad = async ({ params, url, depends, fetch }): Promise
 		hasOtherDoulas: boolean;
 		hasMultipleDoulas: boolean;
 		hasOtherStaff: boolean;
+		hasOtherOwnerOrAdmin: boolean;
 		clientsCanPay: boolean;
 		billingMode?: BillingMode;
 		timezone: string;
@@ -207,6 +209,7 @@ export const load: LayoutLoad = async ({ params, url, depends, fetch }): Promise
 		hasOtherDoulas: body.hasOtherDoulas,
 		hasMultipleDoulas: body.hasMultipleDoulas,
 		hasOtherStaff: body.hasOtherStaff,
+		hasOtherOwnerOrAdmin: body.hasOtherOwnerOrAdmin,
 		clientsCanPay: body.clientsCanPay,
 		billingMode: body.billingMode,
 		timezone: body.timezone

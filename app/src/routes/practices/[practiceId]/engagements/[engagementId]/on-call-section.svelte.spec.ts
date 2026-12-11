@@ -397,7 +397,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		it('does not say every Owner and Admin is told to the Practice\'s only Owner and Admin', async () => {
 			await setupOnCall(undefined, {
 				...fixtureDetail,
-				session: { ...session, roles: ['owner', 'admin', 'doula'], hasOtherStaff: false }
+				session: { ...session, roles: ['owner', 'admin', 'doula'], hasOtherOwnerOrAdmin: false }
 			});
 			await recordGapOpener().click();
 

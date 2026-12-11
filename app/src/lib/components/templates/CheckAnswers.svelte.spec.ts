@@ -151,6 +151,13 @@ describe('CheckAnswers.svelte', () => {
 		expect(container.querySelector(':scope .row a')).toHaveAttribute('href', '/clients/new/name');
 	});
 
+	it('draws no step rail for a journey of one step', async () => {
+		await setup({ steps: [{ ...steps[0]!, status: 'completed' }] });
+
+		await expect.element(page.getByRole('navigation', { name: 'Adding a client' })).not.toBeInTheDocument();
+		await expect.element(page.getByText(/steps completed/)).not.toBeInTheDocument();
+	});
+
 	it('renders the step rail as a landmark named after the journey', async () => {
 		await setup();
 

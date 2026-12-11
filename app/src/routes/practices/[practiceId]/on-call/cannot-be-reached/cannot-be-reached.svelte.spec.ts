@@ -418,7 +418,7 @@ describe('the layout', () => {
 	});
 });
 
-const solo = (roles: string[], extra: { staffId?: string; hasOtherStaff?: boolean } = {}) => {
+const solo = (roles: string[], extra: { staffId?: string; hasOtherOwnerOrAdmin?: boolean } = {}) => {
 	const { staffId, ...rest } = extra;
 	const { session } = practiceSession(roles, staffId ? { staffId } : {});
 	return { session: { ...session, hasMultipleDoulas: false, ...rest } };
@@ -426,7 +426,7 @@ const solo = (roles: string[], extra: { staffId?: string; hasOtherStaff?: boolea
 const aloneOnBirths: GapPreview = {
 	births: preview.births.filter((birth) => birth.existingGap === undefined).map((birth) => ({ ...birth, coverOptions: [] }))
 };
-const soloDoula = solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherStaff: false });
+const soloDoula = solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherOwnerOrAdmin: false });
 
 async function recordAloneAs(session: ReturnType<typeof solo>) {
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
@@ -496,24 +496,25 @@ describe('a Practice of one Doula (#3127)', () => {
 
 		await expect.element(testPage.getByText('Nobody yet. No other Doula is on these births.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Record it on 2 births' })).toBeVisible();
-		await expect.element(testPage.getByText('1 of 1 steps completed')).toBeVisible();
+		await expect.element(testPage.getByRole('navigation', { name: 'Recording a time you cannot be reached' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(/steps completed/)).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', `${base}/when`);
 	});
 
-	it('records with nobody covering, without saying Owners and Admins are told when she is the only one', async () => {
+	it('records with nobody covering, without saying Owners and Admins are told when no one else is Owner or Admin', async () => {
 		const landing = await recordAloneAs(soloDoula);
 
 		await vi.waitFor(() => expect(landing.message).toBe('The time you cannot be reached is recorded on 1 birth.'));
 	});
 
-	it('says Owners and Admins are told when someone else is on Staff', async () => {
-		const landing = await recordAloneAs(solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherStaff: true }));
+	it('says Owners and Admins are told when someone else is Owner or Admin', async () => {
+		const landing = await recordAloneAs(solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherOwnerOrAdmin: true }));
 
 		await vi.waitFor(() => expect(landing.message).toContain('Every Owner and Admin is told it has nobody covering.'));
 	});
 
-	it('leaves the Owner-and-Admin line off the cover hint when nobody else is on Staff', async () => {
-		at('/cover', { session: solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherStaff: false }) });
+	it('leaves the Owner-and-Admin line off the cover hint when nobody else is Owner or Admin', async () => {
+		at('/cover', { session: solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherOwnerOrAdmin: false }) });
 		render(Cover);
 
 		await expect.element(testPage.getByText('Only a Doula on the same birth can cover it.')).toBeVisible();
@@ -589,7 +590,7 @@ describe('a Practice with two Doulas (#3127)', () => {
 describe('a Practice that fell to one Doula (#3127)', () => {
 	it('draws the cover step again when a departed Doula’s births still have a cover to ask', async () => {
 		seedDraft();
-		at('/cover', { session: solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherStaff: true }) });
+		at('/cover', { session: solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherOwnerOrAdmin: true }) });
 		render(Cover);
 
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeVisible();

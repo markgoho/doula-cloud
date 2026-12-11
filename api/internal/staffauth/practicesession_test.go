@@ -215,3 +215,24 @@ func TestPracticeSessionHandler_AdminBesideOneDoula(t *testing.T) {
 			got.HasOtherDoulas, got.HasMultipleDoulas, got.HasOtherStaff)
 	}
 }
+
+// TestPracticeSessionHandler_HasOtherOwnerOrAdmin proves HasOtherOwnerOrAdmin
+// (#3148) is false for a solo Practice and beside a Doula with neither role,
+// and true once anyone besides the caller holds Owner or Admin.
+func TestPracticeSessionHandler_HasOtherOwnerOrAdmin(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner(), fixture.Doula()))
+
+	if e.practiceSession().HasOtherOwnerOrAdmin {
+		t.Fatal("hasOtherOwnerOrAdmin = true for a solo Practice, want false")
+	}
+
+	doula := e.Colleague(fixture.Doula())
+	if e.practiceSession().HasOtherOwnerOrAdmin {
+		t.Fatal("hasOtherOwnerOrAdmin = true beside a Doula with no Owner or Admin role, want false")
+	}
+
+	e.patch(doula.ID, staffauth.UpdateMembershipRequest{Roles: []string{"doula", adminRole}, EmploymentType: employeeType}, http.StatusOK)
+	if !e.practiceSession().HasOtherOwnerOrAdmin {
+		t.Fatal("hasOtherOwnerOrAdmin = false beside an Admin, want true")
+	}
+}
