@@ -428,6 +428,17 @@ const aloneOnBirths: GapPreview = {
 };
 const soloDoula = solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherStaff: false });
 
+async function recordAloneAs(session: ReturnType<typeof solo>) {
+	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
+		Promise.resolve(init?.method === 'POST' ? jsonResponse({ gaps: [created('a')] }, 201) : jsonResponse(path.includes('/preview') ? aloneOnBirths : roster))
+	);
+	const landing = captureLanding(goto);
+	at('/check', { session });
+	render(Check);
+	await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
+	return landing;
+}
+
 describe('a Practice of one Doula (#3127)', () => {
 	beforeEach(() => seedDraft());
 
@@ -490,27 +501,13 @@ describe('a Practice of one Doula (#3127)', () => {
 	});
 
 	it('records with nobody covering, without saying Owners and Admins are told when she is the only one', async () => {
-		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
-			Promise.resolve(init?.method === 'POST' ? jsonResponse({ gaps: [created('a')] }, 201) : jsonResponse(path.includes('/preview') ? aloneOnBirths : roster))
-		);
-		const landing = captureLanding(goto);
-		at('/check', { session: soloDoula });
-		render(Check);
-
-		await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
+		const landing = await recordAloneAs(soloDoula);
 
 		await vi.waitFor(() => expect(landing.message).toBe('The time you cannot be reached is recorded on 1 birth.'));
 	});
 
 	it('says Owners and Admins are told when someone else is on Staff', async () => {
-		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
-			Promise.resolve(init?.method === 'POST' ? jsonResponse({ gaps: [created('a')] }, 201) : jsonResponse(path.includes('/preview') ? aloneOnBirths : roster))
-		);
-		const landing = captureLanding(goto);
-		at('/check', { session: solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherStaff: true }) });
-		render(Check);
-
-		await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
+		const landing = await recordAloneAs(solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherStaff: true }));
 
 		await vi.waitFor(() => expect(landing.message).toContain('Every Owner and Admin is told it has nobody covering.'));
 	});
@@ -583,11 +580,8 @@ describe('a Practice with two Doulas (#3127)', () => {
 	it('reopens the cover step when a refused record sends her back to it', async () => {
 		draft.update({ skipsCover: true });
 		recordWith(jsonResponse({ message: 'Changed' }, 409));
-		at('/check');
-		render(Check);
-		await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
+		await pressRecordAndExpectCover();
 
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/cover?changed=true`));
 		expect(draft.answers.skipsCover).toBe(false);
 	});
 });
