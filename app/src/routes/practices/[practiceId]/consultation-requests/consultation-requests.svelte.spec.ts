@@ -16,6 +16,8 @@ Object.assign(pageState, toPageState(fixture));
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+const takeOutcome = vi.hoisted(() => vi.fn<() => string | undefined>(() => {}));
+vi.mock('#lib/outcome.js', () => ({ takeOutcome }));
 
 // jscpd:ignore-end
 
@@ -50,6 +52,13 @@ describe('the Consultation Requests inbox', () => {
 
 		await expect.element(testPage.getByRole('columnheader', { name: 'Deleted on' })).toBeVisible();
 		await expect.element(testPage.getByRole('cell', { name: /Mar 1, 2027/ })).toBeVisible();
+	});
+
+	it('says what the act that sent the reader here did', async () => {
+		takeOutcome.mockReturnValueOnce('Request dismissed. Its details are deleted.');
+		await setup({ items: [], hasMore: false });
+
+		await expect.element(testPage.getByText('Request dismissed. Its details are deleted.')).toBeVisible();
 	});
 
 	it('says so when nobody is waiting', async () => {

@@ -22,6 +22,7 @@
 	import DataTable from '#lib/components/organisms/DataTable.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import { takeOutcome } from '#lib/outcome.js';
 
 	const requests = new PaginatedList<ConsultationRequestItem>({
 		first: { items: [], hasMore: false },
@@ -29,6 +30,7 @@
 		failureMessage: 'Failed to load more consultation requests'
 	});
 	const firstPage = new PageRead();
+	const outcome = takeOutcome(page.url);
 
 	const columns = [
 		{ label: 'Name', accessor: (request: ConsultationRequestItem) => request.name },
@@ -78,6 +80,7 @@
 
 <ListPage
 	title="Consultation requests"
+	{outcome}
 	read={firstPage.frame('Loading consultation requests')}
 	{content}
 />
