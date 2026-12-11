@@ -23,7 +23,7 @@ const repoRoot = path.join(appRoot, '..');
 const actionsGo = readFileSync(path.join(repoRoot, 'api', 'internal', 'activity', 'actions.go'), 'utf8');
 const clientEventsGo = readFileSync(path.join(repoRoot, 'api', 'internal', 'client', 'events.go'), 'utf8');
 
-const TYPED_ACTION = /^\s*(?:const\s+)?Action[A-Za-z0-9]+\s+(EngagementAction|MembershipAction|ClientAction|PracticeAction)\s*=\s*"([a-z0-9_]+)"/gm;
+const TYPED_ACTION = /^\s*(?:const\s+)?Action[A-Za-z0-9]+\s+(EngagementAction|MembershipAction|ClientAction|PracticeAction|ConsultationRequestAction)\s*=\s*"([a-z0-9_]+)"/gm;
 const CLIENT_EVENT = /^\s*event[A-Za-z]+\s+eventType\s*=\s*"([a-z0-9_]+)"/gm;
 
 function writeSideActions(): string[] {

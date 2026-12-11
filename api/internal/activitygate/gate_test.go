@@ -23,7 +23,10 @@ const (
 	// ownerReachesCase is the subtest name three access tables share --
 	// an Owner reaches every registered subject kind, which is the one
 	// row every one of those tables has in common.
-	ownerReachesCase = "owner reaches"
+	ownerReachesCase      = "owner reaches"
+	adminReachesCase      = "admin reaches"
+	employeeRefusedCase   = "employee doula refused"
+	contractorRefusedCase = "contractor doula refused"
 )
 
 // buildReader scopes a tx to practiceID (the same set_config
@@ -45,6 +48,18 @@ type accessCase struct {
 	roles          []string
 	employmentType string
 	want           bool
+}
+
+// requireOwnerAndAdminOnly asserts a subject is read by an Owner and an
+// Admin and by no Doula, employee or contractor.
+func requireOwnerAndAdminOnly(t *testing.T, db *testdb.DB, practiceID, kind, subjectID, ownerID string) {
+	t.Helper()
+	requireAccess(t, db, practiceID, kind, subjectID, []accessCase{
+		{ownerReachesCase, ownerID, []string{ownerRole}, employeeType, true},
+		{adminReachesCase, ownerID, []string{adminRole}, employeeType, true},
+		{employeeRefusedCase, ownerID, []string{doulaRole}, employeeType, false},
+		{contractorRefusedCase, ownerID, []string{doulaRole}, contractorType, false},
+	})
 }
 
 // requireAccess runs each case as a subtest asking whether her reader
@@ -279,10 +294,23 @@ func TestCanAccessSubject_Membership(t *testing.T) {
 
 	requireAccess(t, db, practiceID, activity.SubjectMembership, subjectID, []accessCase{
 		{ownerReachesCase, subjectID, []string{ownerRole}, employeeType, true},
-		{"admin reaches", subjectID, []string{adminRole}, employeeType, true},
-		{"employee doula refused", subjectID, []string{doulaRole}, employeeType, false},
-		{"contractor doula refused", subjectID, []string{doulaRole}, contractorType, false},
+		{adminReachesCase, subjectID, []string{adminRole}, employeeType, true},
+		{employeeRefusedCase, subjectID, []string{doulaRole}, employeeType, false},
+		{contractorRefusedCase, subjectID, []string{doulaRole}, contractorType, false},
 	})
+}
+
+// TestCanAccessSubject_ConsultationRequest is #3177's Rule: an Owner and an
+// Admin read a Consultation Request's acts, as they read the inbox it
+// belongs to, and no Doula does.
+func TestCanAccessSubject_ConsultationRequest(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Gate Consultation Request Practice")
+	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "gate-request-owner", []string{ownerRole}, employeeType)
+
+	requireOwnerAndAdminOnly(t, db, practiceID, activity.SubjectConsultationRequest, ownerID, ownerID)
+	requireRestrictsNothing(t, activity.SubjectConsultationRequest,
+		[]string{string(activity.ActionConsultationRequestAdded), string(activity.ActionConsultationRequestDismissed)})
 }
 
 // TestCanSeeAction_MembershipRestrictsNothing pins the other half of the
@@ -313,12 +341,7 @@ func TestCanAccessSubject_Practice(t *testing.T) {
 	practiceID := testdb.SeedPractice(t, db, "Gate Practice Access Practice")
 	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "gate-practice-owner", []string{ownerRole}, employeeType)
 
-	requireAccess(t, db, practiceID, activity.SubjectPractice, practiceID, []accessCase{
-		{ownerReachesCase, ownerID, []string{ownerRole}, employeeType, true},
-		{"admin reaches", ownerID, []string{adminRole}, employeeType, true},
-		{"employee doula refused", ownerID, []string{doulaRole}, employeeType, false},
-		{"contractor doula refused", ownerID, []string{doulaRole}, contractorType, false},
-	})
+	requireOwnerAndAdminOnly(t, db, practiceID, activity.SubjectPractice, practiceID, ownerID)
 }
 
 // TestCanSeeAction_PracticeRestrictsNothing is TestCanSeeAction_MembershipRestrictsNothing's

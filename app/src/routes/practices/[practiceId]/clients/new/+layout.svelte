@@ -21,7 +21,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { intakeDraft } from '#lib/intakeDraft.svelte.js';
 	import { intakeOrigin } from '#lib/intakeJourney.js';
-	import { takeIntakeHandoff } from '#lib/intakeHandoff.js';
+	import { takeIntakeHandoff, takeIntakeRequest } from '#lib/intakeHandoff.js';
 	import ContractorDoor from '../ContractorDoor.svelte';
 	import type { LayoutProps as LayoutProperties } from './$types';
 
@@ -61,7 +61,9 @@
 			// later visit that carries none -- the duplicate page's Back, a
 			// reload -- keeps the one already read.
 			const origin = intakeOrigin(page.url.searchParams);
+			const requestId = takeIntakeRequest(practiceId);
 			if (!origin) intakeDraft.carry(handedOver);
+			intakeDraft.carryRequest(requestId);
 			intakeDraft.origin = origin ?? intakeDraft.origin;
 		});
 	});

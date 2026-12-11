@@ -25,6 +25,9 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['care_plan_edited', 'Care Plan for Amara changed', 'Care Plan for the Client changed'],
 	['care_plan_started', 'Care Plan for Amara started', 'Care Plan for the Client started'],
 	['clients_exported', 'Clients downloaded', 'Clients downloaded'],
+	['consultation_request_added', 'Consultation request added as a Client', 'Consultation request added as a Client'],
+	['consultation_request_dismissed', 'Consultation request dismissed and its details deleted', 'Consultation request dismissed and its details deleted'],
+	['consultation_request_expired', 'Consultation request deleted after 90 days', 'Consultation request deleted after 90 days'],
 	['contract_amount_overridden', 'Contract price for Amara changed by hand', 'Contract price for the Client changed by hand'],
 	[
 		'contract_amount_repriced',

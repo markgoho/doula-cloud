@@ -111,6 +111,10 @@ type erasureScope struct {
 	// columns are set on different kinds of row (note on 'manual', reason
 	// on 'reversal') and neither implies the other.
 	PaymentReversalReasons int `json:"paymentReversalReasons"`
+	// ConsultationRequestMessages counts the messages kept on the
+	// Consultation Requests added as her (#3177) that this erasure
+	// emptied: the one detail such a request holds after it is added.
+	ConsultationRequestMessages int `json:"consultationRequestMessages,omitzero"`
 	// AbsorbedRecords counts the tombstoned records this erasure reached
 	// through her merged_into chain (#813): each one redacted, its Stripe
 	// Customers queued for deletion, and its own data key shredded. It is
@@ -318,6 +322,12 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		return ErasureResponse{}, err
 	}
 
+	requestMessages, err := redactConsultationRequestMessages(ctx, tx, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
+
 	customers, eligibleAt, err := enqueueStripeErasure(ctx, tx, practiceID, clientID, now)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -347,16 +357,17 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 	}
 
 	scope := erasureScope{
-		Contracts:                 contracts,
-		ContractsVoided:           contractsVoided,
-		Offers:                    offers,
-		StripeCustomers:           len(customers) + absorbedCustomers,
-		PortalAccount:             portalQueued,
-		StripeRedactionEligibleAt: eligibleAt,
-		PaymentNotes:              paymentNotes,
-		PaymentReversalReasons:    paymentReversalReasons,
-		AbsorbedRecords:           absorbed,
-		IdempotencyKeys:           idempotencyKeys + absorbedKeys,
+		Contracts:                   contracts,
+		ContractsVoided:             contractsVoided,
+		Offers:                      offers,
+		StripeCustomers:             len(customers) + absorbedCustomers,
+		PortalAccount:               portalQueued,
+		StripeRedactionEligibleAt:   eligibleAt,
+		PaymentNotes:                paymentNotes,
+		PaymentReversalReasons:      paymentReversalReasons,
+		ConsultationRequestMessages: requestMessages,
+		AbsorbedRecords:             absorbed,
+		IdempotencyKeys:             idempotencyKeys + absorbedKeys,
 	}
 	if err := recordErasure(ctx, tx, practiceID, clientID, actor, scope); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -658,6 +669,16 @@ func redactPaymentNotes(ctx context.Context, tx *sql.Tx, clientID string) (int, 
 		       JOIN engagements e ON e.id = ea.engagement_id
 		       WHERE e.client_id = $1
 		   )`)
+}
+
+// redactConsultationRequestMessages empties the message a Consultation
+// Request kept when it was added as clientID (#3177): what she wrote to
+// the Practice before she was a Client is hers to have erased. The row
+// stays, linked and without a detail; state_shape allows an added request
+// no message.
+func redactConsultationRequestMessages(ctx context.Context, tx *sql.Tx, clientID string) (int, error) {
+	return redactAll(ctx, tx, "consultation request messages", clientID,
+		`UPDATE consultation_requests SET message = NULL WHERE client_id = $1 AND message IS NOT NULL`)
 }
 
 // redactAll runs each of queries with clientID and returns how many rows

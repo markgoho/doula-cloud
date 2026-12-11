@@ -26,6 +26,11 @@ const (
 	colKind           = "kind"
 	colNote           = "note"
 	colReason         = "reason"
+	colEmail          = "email"
+	colClientID       = "client_id"
+	colDecidedAt      = "decided_at"
+	colDecidedBy      = "decided_by_staff_id"
+	colState          = "state"
 )
 
 // entity is one file in the archive: a name, a one-line description of
@@ -82,7 +87,7 @@ func entities() []entity {
 			// specific to this one) are deliberately not selected.
 			file:        "staff.csv",
 			description: "Every Staff member's Membership at this Practice: her roles, employment type, and work state.",
-			header:      []string{colStaffID, "first_name", "last_name", "email", "roles", colEmploymentType, "work_state", "last_active_at", "membership_created_at"},
+			header:      []string{colStaffID, "first_name", "last_name", colEmail, "roles", colEmploymentType, "work_state", "last_active_at", "membership_created_at"},
 			query: `SELECT s.id::text, s.first_name, s.last_name, s.email, array_to_string(pm.roles, ','), pm.employment_type::text,
 			               s.work_state, s.last_active_at::text, pm.created_at::text
 			          FROM practice_memberships pm
@@ -106,7 +111,7 @@ func entities() []entity {
 			// own text representation, which is already valid JSON.
 			file:        "client.csv",
 			description: "Every Client this Practice serves, with her Practice-defined field values. An erased Client shows only her placeholder name and erased_at.",
-			header:      []string{"id", "given_name", "family_name", "preferred_name", "email", "phone", "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code", "date_of_birth", "field_values", "erased_at", "merged_into", colCreatedAt},
+			header:      []string{"id", "given_name", "family_name", "preferred_name", colEmail, "phone", "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code", "date_of_birth", "field_values", "erased_at", "merged_into", colCreatedAt},
 			query: `SELECT id::text, given_name, family_name, preferred_name, email, phone,
 			               address_line1, address_line2, address_locality, address_region, address_postal_code,
 			               date_of_birth::text, field_values::text, erased_at::text, merged_into::text, created_at::text
@@ -123,7 +128,7 @@ func entities() []entity {
 		{
 			file:        "engagement.csv",
 			description: "Every piece of work -- a Client's episode of care -- this Practice has run.",
-			header:      []string{"id", "client_id", colKind, colStatus, colDueDate, colCreatedAt},
+			header:      []string{"id", colClientID, colKind, colStatus, colDueDate, colCreatedAt},
 			query: `SELECT id::text, client_id::text, kind::text, status::text, due_date::text, created_at::text
 			          FROM engagements WHERE practice_id = $1
 			         ORDER BY created_at`,
@@ -131,7 +136,7 @@ func entities() []entity {
 		{
 			file:        "engagement_request.csv",
 			description: "Every Client's request to start work, decided or still pending.",
-			header:      []string{"id", "client_id", colKind, colDueDate, colNote, "state", "requested_by_staff_id", "requested_at", "decided_by_staff_id", "decided_at", colReason, colEngagementID},
+			header:      []string{"id", colClientID, colKind, colDueDate, colNote, colState, "requested_by_staff_id", "requested_at", colDecidedBy, colDecidedAt, colReason, colEngagementID},
 			query: `SELECT id::text, client_id::text, kind::text, due_date::text, note, state::text,
 			               requested_by::text, requested_at::text, decided_by::text, decided_at::text,
 			               reason, engagement_id::text
@@ -139,12 +144,25 @@ func entities() []entity {
 			         ORDER BY requested_at`,
 		},
 		{
+			// dedupe_digest is a hash over the Practice, the email and the
+			// message, kept only so a repeat within a day is recognized; it
+			// is not the Practice's record and is not selected.
+			file:        "consultation_request.csv",
+			description: "Every request a person sent through this Practice's request link, with what became of it. The details of a request that was added, dismissed or expired are already gone.",
+			header:      []string{"id", colState, "name", colEmail, "phone", "message", "received_at", colDecidedBy, colDecidedAt, "dismissal_reason", colClientID, "details_removed_at"},
+			query: `SELECT id::text, state::text, name, email, phone, message, received_at::text,
+			               decided_by_staff_id::text, decided_at::text, dismissal_reason::text,
+			               client_id::text, details_removed_at::text
+			          FROM consultation_requests WHERE practice_id = $1
+			         ORDER BY received_at, id`,
+		},
+		{
 			// access_code_digest is key material (EraseHandler's own
 			// exclusion list applies just as much to an unused Offer) and
 			// is deliberately not selected here.
 			file:        "engagement_offer.csv",
 			description: "Every offer of employment or a contractor fee this Practice has made against a piece of work.",
-			header:      []string{"id", colEngagementID, colStaffID, "invitation_id", colEmploymentType, colAmountCents, "terms", "client_first_initial", "client_area", colDueDate, "state", "offered_by_staff_id", "offered_at", "expires_at", "decided_by_staff_id", "decided_at", "access_code_attempts"},
+			header:      []string{"id", colEngagementID, colStaffID, "invitation_id", colEmploymentType, colAmountCents, "terms", "client_first_initial", "client_area", colDueDate, colState, "offered_by_staff_id", "offered_at", "expires_at", colDecidedBy, colDecidedAt, "access_code_attempts"},
 			query: `SELECT o.id::text, o.engagement_id::text, o.staff_id::text, o.invitation_id::text,
 			               o.employment_type::text, o.amount_cents::text, o.terms, o.client_first_initial,
 			               o.client_area, o.due_date::text, o.state::text, o.offered_by::text, o.offered_at::text,

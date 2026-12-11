@@ -125,6 +125,7 @@ async function setup({
 			payoutsStatus: 'restricted',
 			requirementsDue: ['individual.dob']
 		}),
+		'consultation-requests': jsonResponse({ items: [{ requestId: 'consultation-1' }], hasMore: false }),
 		'engagement-requests': jsonResponse({
 			items: [{ requestId: 'request-1' }, { requestId: 'request-2' }],
 			hasMore: false
@@ -539,6 +540,49 @@ describe('the Practice landing page', () => {
 		expect(testPage.getByRole('link', { name: 'Review requests' }).elements()).toHaveLength(0);
 	});
 
+	// #3177: a Consultation Request is a stranger's ask, so it has its own
+	// block, named so it cannot be read as the approval queue above it.
+	it('counts the Consultation Requests waiting and points at their inbox', async () => {
+		await setup();
+
+		await expect.element(testPage.getByRole('heading', { name: 'Consultation requests waiting' })).toBeVisible();
+		await expect.element(testPage.getByText('1 to answer')).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Read consultation requests' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/consultation-requests`);
+	});
+
+	it('reads a full page of Consultation Requests as a floor, not an exact count', async () => {
+		await setup({
+			overrides: {
+				'consultation-requests': jsonResponse({ items: [{ requestId: 'consultation-1' }], hasMore: true })
+			}
+		});
+
+		await expect.element(testPage.getByText('1+ to answer')).toBeVisible();
+	});
+
+	it('counts the Consultation Requests on a Practice with no Client yet', async () => {
+		await setup({ clients: [] });
+
+		await expect.element(testPage.getByRole('link', { name: 'Add your first Client' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Consultation requests waiting' })).toBeVisible();
+		await expect.element(testPage.getByText('1 to answer')).toBeVisible();
+	});
+
+	it('draws no Consultation Requests block when none is waiting', async () => {
+		await setup({ overrides: { 'consultation-requests': jsonResponse({ items: [], hasMore: false }) } });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Your people' })).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Consultation requests waiting' }).elements()).toHaveLength(0);
+	});
+
+	it('says so when the Consultation Requests cannot be read', async () => {
+		await setup({ overrides: { 'consultation-requests': refusal('nope') } });
+
+		await expect.element(testPage.getByText('Could not load consultation requests just now.')).toBeVisible();
+	});
+
 	// #2508: a decline mails nobody, so the Owner and Admin read it here.
 	it('lists each declined Offer on work nobody has, linking to its Offers', async () => {
 		await setup({
@@ -869,7 +913,7 @@ describe('the Practice landing page', () => {
 	});
 
 	it('names doula work and offers one action on a Practice with no Clients', async () => {
-		await setup({ clients: [] });
+		await setup({ clients: [], overrides: { 'consultation-requests': jsonResponse({ items: [], hasMore: false }) } });
 
 		// #1599: the whole sentence, not a fragment of it. Signup gives a
 		// solo Owner and an agency Owner the same three roles and nothing
@@ -1017,7 +1061,10 @@ describe('the Practice landing page', () => {
 	});
 
 	it('leaves the balance out, and the link working, where the balance cannot be loaded', async () => {
-		await setup({ clients: [], overrides: { billing: refusal('nope') } });
+		await setup({
+			clients: [],
+			overrides: { billing: refusal('nope'), 'consultation-requests': jsonResponse({ items: [], hasMore: false }) }
+		});
 
 		await expect.element(testPage.getByText(noNumberSentence, { exact: true })).toBeVisible();
 		expect(testPage.getByText(costSentence).elements()).toHaveLength(0);

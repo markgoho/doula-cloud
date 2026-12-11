@@ -112,6 +112,19 @@ var registry = map[string]Rule{
 			return reader.IsOwnerOrAdmin(), nil
 		},
 	},
+	activity.SubjectConsultationRequest: {
+		// A request's own acts (added as a Client, dismissed, expired,
+		// #3177) are read by the people who read the request: Owner and
+		// Admin, as consultationrequest.MountStaff declares for the inbox
+		// (ADR-0070). Not wider: a request holds the contact detail of a
+		// person who is not a Client, and no Doula reads it. The row's diff
+		// is never part of a feed row and holds no detail the request held.
+		// Ignores subjectID, as Membership's Rule does: the feed scopes its
+		// own query by practice_id and activity's RLS policy scopes it again.
+		CanAccessSubject: func(_ context.Context, _ *sql.Tx, reader staffauth.Reader, _ string) (bool, error) {
+			return reader.IsOwnerOrAdmin(), nil
+		},
+	},
 	activity.SubjectPractice: {
 		// A Practice-scoped row's subject_id is the practice_id itself --
 		// the Practice the reader is already inside, never a record inside
@@ -194,7 +207,6 @@ var registry = map[string]Rule{
 // this reason" half would leave a reader of registry alone unable to tell
 // a considered omission from the bug this ticket fixed.
 var unregistered = map[string]string{
-	"consultation_request":  "a Consultation Request's own acts (added as a Client, dismissed, expired) are recorded against activity.SubjectConsultationRequest, and nothing reads them back to the practice-wide feed yet. The inbox's reader (#3177) registers a Rule, Owner and Admin only, in the same edit that moves the kind out of this map.",
 	"client_field_template": "written through templatefield.RecordChange (activity.SubjectClientFieldTemplate) as the audit trail of who changed a Client field template and how, and read back by nothing yet -- no handler queries activity WHERE subject_kind = 'client_field_template'. A reader added later must register a Rule before this gate will ever return true for it (#485's AC5).",
 	"plan_template":         "written through templatefield.RecordChange (activity.SubjectPlanTemplate, #2193) as the audit trail of who changed a Plan Template and how, and read back by nothing yet -- no handler queries activity WHERE subject_kind = 'plan_template'. A reader added later must register a Rule before this gate will ever return true for it.",
 }

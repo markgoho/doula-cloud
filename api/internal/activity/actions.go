@@ -149,6 +149,16 @@ type ConsultationRequestAction string
 // nobody answered (#3176): the system actor, an empty diff.
 const ActionConsultationRequestExpired ConsultationRequestAction = "consultation_request_expired"
 
+// ActionConsultationRequestAdded is a Staff member adding a request as a
+// Client, new or already on file (#3177): diff clientId. It names no
+// detail the request held. ActionConsultationRequestDismissed is a Staff
+// member dismissing one with a reason (#3177): diff reason, and the
+// details are deleted in the same act.
+const (
+	ActionConsultationRequestAdded     ConsultationRequestAction = "consultation_request_added"
+	ActionConsultationRequestDismissed ConsultationRequestAction = "consultation_request_dismissed"
+)
+
 // SubjectPlanTemplate and SubjectClientFieldTemplate are the subject_kinds
 // of a Practice's two field templates, recorded by templatefield.RecordChange
 // for both.

@@ -11,6 +11,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { apiFetchWithSession } from '#lib/api.js';
 import { createClient } from '#lib/client.js';
+import { linkConsultationRequest } from '#lib/consultationRequest.js';
 import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
 import { errorsFromCause, type FormError } from '#lib/formErrors.js';
 import { intakeDraft } from '#lib/intakeDraft.svelte.js';
@@ -97,6 +98,24 @@ export function exitHref(practiceId: string, origin: IntakeOrigin | undefined): 
 	}
 }
 
+/**
+ * Where the name question's Back goes when intake was opened from a
+ * Consultation Request (#3177): the request, not the search.
+ */
+export function requestHref(practiceId: string, requestId: string): string {
+	return resolve('/practices/[practiceId]/consultation-requests/[requestId]', { practiceId, requestId });
+}
+
+/**
+ * Marks the Consultation Request intake came from as added to a Client
+ * already on file (#3177). Nothing when intake did not come from one.
+ */
+export async function linkIntakeRequest(practiceId: string, clientId: string): Promise<void> {
+	if (intakeDraft.requestId) {
+		await linkConsultationRequest(apiFetchWithSession, practiceId, intakeDraft.requestId, clientId);
+	}
+}
+
 export function detailHref(practiceId: string, clientId: string): string {
 	return resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId });
 }
@@ -137,7 +156,8 @@ export async function saveIntake(
 			apiFetchWithSession,
 			practiceId,
 			intakeDraft.answers,
-			shouldOverride
+			shouldOverride,
+			intakeDraft.requestId
 		);
 		if (result.conflict) {
 			intakeDraft.matches = result.matches;

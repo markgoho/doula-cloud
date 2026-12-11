@@ -49,6 +49,7 @@
 		exitHref,
 		givenNameRefusal,
 		intakeSteps,
+		requestHref,
 		saveIntake
 	} from '../intake.js';
 
@@ -94,7 +95,9 @@
 	<QuestionPage
 		journey={JOURNEY}
 		steps={intakeSteps(practiceId)}
-		backHref={exitHref(practiceId, intakeDraft.origin)}
+		backHref={intakeDraft.requestId
+			? requestHref(practiceId, intakeDraft.requestId)
+			: exitHref(practiceId, intakeDraft.origin)}
 		question={{ as: 'legend', text: "What is the Client's name?" }}
 		hint="Only the given name is needed to save the record. The rest can be added at any time."
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
@@ -102,7 +105,11 @@
 		{#snippet content()}
 			<stack-l space="var(--space-5)">
 				{#if intakeDraft.searchedName}
-					<Text text={`You searched for "${intakeDraft.searchedName}". Type the name into the fields below.`} />
+					<Text
+						text={intakeDraft.requestId
+							? `The request is from "${intakeDraft.searchedName}". Type the name into the fields below.`
+							: `You searched for "${intakeDraft.searchedName}". Type the name into the fields below.`}
+					/>
 				{/if}
 				<LabeledField id={GIVEN_NAME_ID} label="Given name" error={submission.errorFor(GIVEN_NAME_ID)}>
 					{#snippet children({ id, describedBy, invalid })}
@@ -144,7 +151,11 @@
 				</LabeledField>
 				{#if carriedAnswers.length > 0}
 					<stack-l space="var(--space-2)">
-						<Text text="From your search, also saved with the name:" />
+						<Text
+							text={intakeDraft.requestId
+								? 'From the request, also saved with the name:'
+								: 'From your search, also saved with the name:'}
+						/>
 						<SummaryList rows={carriedAnswers} />
 					</stack-l>
 				{/if}

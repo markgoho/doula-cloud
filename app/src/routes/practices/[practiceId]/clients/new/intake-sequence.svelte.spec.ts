@@ -364,3 +364,72 @@ describe('the duplicate check', () => {
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 });
+
+// #3177: intake opened from a Consultation Request.
+describe('intake opened from a Consultation Request', () => {
+	const requestId = 'consultation-1';
+	const nameSetup = setupFor(nameFixture, NamePage);
+	const duplicateSetup = setupFor(duplicateFixture, DuplicatePage);
+
+	beforeEach(() => {
+		intakeDraft.requestId = requestId;
+	});
+
+	it('says the details come from the request, and sends Back to it', async () => {
+		await nameSetup();
+
+		await expect.element(testPage.getByText('The request is from "Anne-Marie Ochieng-Whitfield".', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('From the request, also saved with the name:')).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Back', exact: true }))
+			.toHaveAttribute('href', `/practices/${practiceId}/consultation-requests/${requestId}`);
+	});
+
+	it('names the request in the save', async () => {
+		const { sent } = await nameSetup({ respond: jsonResponse({ id: 'client-9' }, 201) });
+
+		await testPage.getByRole('button', { name: 'Save and continue' }).click();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
+		expect(sent().consultationRequestId).toBe(requestId);
+	});
+
+	it('names the request again when a different person is chosen', async () => {
+		const { sent } = await duplicateSetup({ respond: jsonResponse({ id: 'client-9' }, 201) });
+
+		await testPage.getByLabelText('No, this is a different person').click();
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
+		expect(sent()).toMatchObject({ override: true, consultationRequestId: requestId });
+	});
+
+	it('links the request to the Client on file when nothing differs', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({}));
+		await duplicateSetup();
+
+		await testPage.getByLabelText('Anne-Marie Ochieng-Whitfield').first().click();
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`/practices/${practiceId}/clients/client-1`));
+		expect(apiFetchWithSession).toHaveBeenCalledWith(
+			`/api/practices/${practiceId}/consultation-requests/${requestId}/link`,
+			expect.objectContaining({ method: 'POST', body: JSON.stringify({ clientId: 'client-1' }) })
+		);
+		expect(intakeDraft.requestId).toBeUndefined();
+	});
+
+	it('links the request after the reviewed changes are written', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ id: 'client-1' }));
+		await duplicateSetup({ search: '?match=client-1', answers: { phone: '+1 (585) 555-0199' } });
+
+		await testPage.getByRole('button', { name: 'Save changes to this record' }).click();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
+		const paths = apiFetchWithSession.mock.calls.map(([path]) => path as string);
+		expect(paths).toEqual([
+			`/api/practices/${practiceId}/clients/client-1`,
+			`/api/practices/${practiceId}/consultation-requests/${requestId}/link`
+		]);
+	});
+});

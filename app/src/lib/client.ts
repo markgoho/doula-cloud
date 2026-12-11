@@ -495,12 +495,17 @@ export async function createClient(
 	fetcher: Fetcher,
 	practiceId: string,
 	fields: ClientCreateFields,
-	shouldOverride: boolean
+	shouldOverride: boolean,
+	consultationRequestId?: string
 ): Promise<CreateClientResult> {
 	const response = await fetcher(clientsPath(practiceId), {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ ...fields, override: shouldOverride })
+		body: JSON.stringify({
+			...fields,
+			override: shouldOverride,
+			...(consultationRequestId && { consultationRequestId })
+		})
 	});
 	if (response.status === 409) {
 		const body: { matches: ClientMatch[] } = await response.json();

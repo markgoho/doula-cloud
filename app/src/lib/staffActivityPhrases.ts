@@ -151,6 +151,9 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	merged: (name) => `Another record merged into ${clients(name)}`,
 	absorbed: (name) => `${clients(name)} duplicate record merged into another`,
 	erased: fixed('Client record erased'),
+	consultation_request_added: fixed('Consultation request added as a Client'),
+	consultation_request_expired: fixed('Consultation request deleted after 90 days'),
+	consultation_request_dismissed: fixed('Consultation request dismissed and its details deleted'),
 	portal_sign_in_address_changed: (name) => `Sign-in email changed by ${client(name)}`,
 	portal_sessions_ended: (name) => `${client(name)} signed out of every device`,
 

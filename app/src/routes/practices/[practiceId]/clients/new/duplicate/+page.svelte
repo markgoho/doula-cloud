@@ -45,7 +45,7 @@
 	import { mergedEditFields } from '#lib/intakeMerge.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { proposedChanges } from '#lib/proposedChanges.js';
-	import { JOURNEY, basePath, detailHref, intakeSteps, saveIntake } from '../intake.js';
+	import { JOURNEY, basePath, detailHref, intakeSteps, linkIntakeRequest, saveIntake } from '../intake.js';
 
 	const DIFFERENT_PERSON = 'different';
 	// Named rather than generated, so the error summary can point an
@@ -140,6 +140,7 @@
 			// Nothing typed differs from what is on file, so there is nothing
 			// to confirm and nothing to write. Straight to the record.
 			if (match && proposedChanges(match, intakeDraft.answers).length === 0) {
+				await linkIntakeRequest(practiceId, answer);
 				intakeDraft.clear();
 				await goto(detailHref(practiceId, answer));
 				return;
@@ -159,6 +160,7 @@
 				return [{ message: 'The Client record could not be saved.' }];
 			}
 			const clientId = reviewing.id;
+			await linkIntakeRequest(practiceId, clientId);
 			intakeDraft.clear();
 			// #1710: the save leaves this page, so her record says it
 			// happened.

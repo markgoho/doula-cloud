@@ -331,6 +331,12 @@ function respondForPopulatedPractice(path: string): Response {
 			}
 		});
 	}
+	if (path.includes('/consultation-requests')) {
+		return jsonResponse({
+			items: Array.from({ length: 30 }, (_, index) => ({ requestId: `consultation-${index}` })),
+			hasMore: true
+		});
+	}
 	if (path.includes('/engagement-requests')) {
 		// A page's worth and more behind it, which is what makes the
 		// Badge read "30+ waiting" -- the widest this label ever gets

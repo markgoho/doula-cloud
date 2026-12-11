@@ -150,6 +150,45 @@ type DetailResponse struct {
 	PortalInviteStatus   *portalinvite.State `json:"portalInviteStatus,omitempty"`
 	PortalInviteDelivery *string             `json:"portalInviteDelivery,omitempty"`
 	EmailSuppressed      bool                `json:"emailSuppressed,omitzero"`
+	// ConsultationRequests are the requests that were added as this Client
+	// (#3177), each a link to the request's own page where the message and
+	// who added it are read. Owner and Admin only, because that page is:
+	// a Doula who reads her record is not told they exist.
+	ConsultationRequests []LinkedConsultationRequest `json:"consultationRequests,omitempty"`
+}
+
+// LinkedConsultationRequest is one request added as a Client, by id and
+// the instant it arrived. Everything else it holds is on its own page.
+type LinkedConsultationRequest struct {
+	RequestID  string    `json:"requestId"`
+	ReceivedAt time.Time `json:"receivedAt"`
+}
+
+// listLinkedConsultationRequests reads the requests added as clientID,
+// oldest first.
+func listLinkedConsultationRequests(ctx context.Context, tx *sql.Tx, clientID string) ([]LinkedConsultationRequest, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT id, received_at FROM consultation_requests WHERE client_id = $1 ORDER BY received_at, id`, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: list linked consultation requests: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	var linked []LinkedConsultationRequest
+	for rows.Next() {
+		var l LinkedConsultationRequest
+		if err := rows.Scan(&l.RequestID, &l.ReceivedAt); err != nil {
+			// coverage:ignore reason: row scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("client: scan linked consultation request: %w", err)
+		}
+		linked = append(linked, l)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: row iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: iterate linked consultation requests: %w", err)
+	}
+	return linked, nil
 }
 
 // DetailHandler views one Client's full record. Access follows
@@ -243,6 +282,14 @@ func DetailHandler() http.Handler {
 			PortalInviteStatus:        portalStatus,
 			PortalInviteDelivery:      portalDelivery,
 			EmailSuppressed:           portalState.EmailSuppressed,
+		}
+		if c.Reader.IsOwnerOrAdmin() {
+			out.ConsultationRequests, err = listLinkedConsultationRequests(r.Context(), c.Tx, c.ClientID)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
 		}
 		apierr.WriteJSON(w, http.StatusOK, out)
 	}, staffauth.Client())

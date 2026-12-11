@@ -24,6 +24,7 @@ var wantDefinerFunctions = map[string][]string{
 		"client_portal_sees_staff(uuid)",
 		"consultation_request_expire(timestamp with time zone,timestamp with time zone)",
 		"consultation_request_receive(text,text,text,text,text,timestamp with time zone)",
+		"consultation_requests_delete_unconverted()",
 		"current_staff_id()",
 		"engagement_doula_names(uuid)",
 		"erase_client_feedback(uuid)",
