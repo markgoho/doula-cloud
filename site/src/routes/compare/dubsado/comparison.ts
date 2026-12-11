@@ -50,6 +50,6 @@ export const comparison: Comparison = {
 		'It has a mobile app. DoulaCloud has no app in an app store, and runs in the browser.'
 	],
 	fit: [
-		'DoulaCloud has a view of who is on call for each birth and which days nobody is, and a way to ask another doula in your practice to take a client.'
+		"Dubsado's pricing page says 3 additional users are free, then it is $25 a month for 4 to 10 users. In DoulaCloud, adding another doula to your practice doesn't change what you pay."
 	]
 };

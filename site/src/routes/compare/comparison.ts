@@ -34,9 +34,47 @@ export interface Comparison {
 	// Paragraphs under "where the tool is the better pick", after the
 	// arithmetic and the two lines every page carries.
 	better: string[];
-	// Paragraphs under "where DoulaCloud may fit", after the shared lines.
+	// Paragraphs under "where DoulaCloud may fit", after the price line and
+	// before the shared list: where the tool's own pricing page states a fact
+	// about teams or users that sits fairly beside DoulaCloud's.
 	fit: string[];
 }
+
+// One line of the shared list under "where DoulaCloud may fit": a label, a
+// sentence or two, and optionally the page that says more.
+export interface FitLine {
+	label: string;
+	text: string;
+	more?: { href: string; text: string };
+}
+
+// Each line is the home page's own line word for word where it has one
+// (docs/copy/home-page.md), and otherwise a fact from contractor-doulas-page.md.
+export const FIT_LINES: readonly FitLine[] = [
+	{ label: 'Birth plans.', text: 'You write the birth plan. Your client downloads it as a PDF.' },
+	{
+		label: "Your client's side.",
+		text: 'Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.'
+	},
+	{
+		label: 'On call.',
+		text: "For each birth, you see who's on call and which days nobody is.",
+		more: { href: '/doula-on-call-schedule', text: 'How on-call works' }
+	},
+	{
+		label: 'Working with other doulas.',
+		text: 'You can ask another doula in your practice to take a client. That doula accepts or declines.'
+	},
+	{
+		label: 'Contractors.',
+		text: "A contractor sees only the births you offered and that contractor accepted, plus the agreed fee. What you charge the client stays hidden.",
+		more: { href: '/contractor-doulas', text: 'More on working with contractor doulas' }
+	},
+	{
+		label: 'Paying a contractor.',
+		text: 'You can record what you paid a contractor, by what method and on what day. DoulaCloud sends no money to a doula.'
+	}
+];
 
 // DoulaCloud's side, each line a thing trunk shows (docs/copy/home-page.md
 // and pricing-page.md). The price is printed by the page.

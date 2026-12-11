@@ -95,11 +95,22 @@ These are list prices before tax. Your first three clients are free, and that ha
 
 ## Where DoulaCloud may fit
 
-You pay $20 when you take on a client. If you don't take on anyone in a month, you won't be charged. Adding another doula to your practice doesn't change what you pay, and every feature is included.
+You pay $20 when you take on a client. If you don't take on anyone in a month, you won't be charged. [More on the price](/pay-per-client).
 
-DoulaCloud has a view of who is on call for each birth and which days nobody is, and a way to ask another doula in your practice to take a client.
+HoneyBook's pricing page lists team members by plan: none on Starter, up to 2 on Essentials and unlimited on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay.
+
+More of what DoulaCloud does:
+
+- **Birth plans.** You write the birth plan. Your client downloads it as a PDF.
+- **Your client's side.** Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
+- **On call.** For each birth, you see who's on call and which days nobody is. [How on-call works](/doula-on-call-schedule).
+- **Working with other doulas.** You can ask another doula in your practice to take a client. That doula accepts or declines.
+- **Contractors.** A contractor sees only the births you offered and that contractor accepted, plus the agreed fee. What you charge the client stays hidden. [More on working with contractor doulas](/contractor-doulas).
+- **Paying a contractor.** You can record what you paid a contractor, by what method and on what day. DoulaCloud sends no money to a doula.
 
 Put your name down and I'll write to you when DoulaCloud opens.
+
+**Why this section is longer (#3085).** The founder read the live pages and found it too thin. Each list line is the home page's own line word for word ([`home-page.md`](home-page.md), "What DoulaCloud does"), except the two contractor lines, which restate [`contractor-doulas-page.md`](contractor-doulas-page.md) (the table of what the page may say: a contractor reads only the births accepted and the agreed fee, never what the Practice charges the Client; the Practice can record the fee paid; DoulaCloud pays no doula). The line before the list sets the other tool's own team or user fact, already sourced above, beside what DoulaCloud charges for another doula. It says nothing about what the other tool lacks.
 
 ## Sources
 

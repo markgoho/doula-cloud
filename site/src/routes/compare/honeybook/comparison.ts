@@ -76,6 +76,6 @@ export const comparison: Comparison = {
 		'You get a free trial of 30 days. DoulaCloud gives a new practice its first three Credits free.'
 	],
 	fit: [
-		'DoulaCloud has a view of who is on call for each birth and which days nobody is, and a way to ask another doula in your practice to take a client.'
+		"HoneyBook's pricing page lists team members by plan: none on Starter, up to 2 on Essentials and unlimited on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay."
 	]
 };

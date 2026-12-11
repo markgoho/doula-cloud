@@ -21,6 +21,7 @@ with no edit to it.
 	import {
 		CHECKED,
 		DOULACLOUD_FACTS,
+		FIT_LINES,
 		RECHECK_DUE,
 		cheaperClients,
 		dollars,
@@ -117,12 +118,21 @@ with no edit to it.
 	<PageSection heading={`Where ${PRODUCT_NAME} may fit`}>
 		<p>
 			You pay {price} when you take on a client. If you don't take on anyone in a month, you won't be
-			charged. Adding another doula to your practice doesn't change what you pay, and every feature is
-			included.
+			charged. <a href="/pay-per-client">More on the price</a>.
 		</p>
 		{#each comparison.fit as line (line)}
 			<p>{line}</p>
 		{/each}
+		<p>More of what {PRODUCT_NAME} does:</p>
+		<ul>
+			{#each FIT_LINES as line (line.label)}
+				<li>
+					<strong>{line.label}</strong>
+					{line.text}
+					{#if line.more}<a href={line.more.href}>{line.more.text}</a>.{/if}
+				</li>
+			{/each}
+		</ul>
 	</PageSection>
 
 	<section>
