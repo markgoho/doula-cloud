@@ -4,6 +4,8 @@
 
 The page inventory, the header, the footer and how the price is printed are in [`home-page.md`](home-page.md).
 
+**Reworded 2026-12-10.** The lines that sounded generated were rewritten in the founder's own voice, with the same wording as `/pay-per-client`, `message.md` and `home-page.md`, so the pages agree. The facts did not change.
+
 ## Constraints the copy is written under
 
 - **It agrees with the Terms of Service.** Every fact here is in [`terms-of-service-page.md`](terms-of-service-page.md), "What a Credit costs", "Refunds" and "Your practice is the merchant". The Terms bind, and this page is the plain account of them. A change to one is checked against the other.
@@ -17,7 +19,7 @@ The page inventory, the header, the footer and how the price is printed are in [
 | Where | Words |
 |---|---|
 | `<title>` | What DoulaCloud costs |
-| Meta description | A DoulaCloud Credit is $20 and covers your work with one client for one baby. There's no subscription, and a new practice starts with three free Credits. |
+| Meta description | A DoulaCloud Credit is $20 and covers your work with one client for one baby. A new practice starts with three free Credits, and you only pay when you take on a client. |
 | `og:title` | What DoulaCloud costs |
 | `og:description` | The meta description |
 
@@ -35,29 +37,29 @@ DoulaCloud is software for running a doula practice. [What it does](home-page.md
 
 ## When you use a Credit
 
-You use a Credit when you start work with a client. Adding a client costs nothing.
+Adding a client doesn't use a Credit. You use one when you start work with a client.
 
-One Credit covers the visits before the birth, the birth, and the visits after it. So a client you support through the birth and afterward is one Credit.
+One Credit covers the visits before the birth, the birth, and the visits after it.
 
 If you sell postpartum care on its own and start it separately, that's a second Credit. A client who comes back for another baby is a new Credit.
 
 ## A new practice gets three free Credits
 
-They're there when you start your practice. I don't ask for a card until you buy more.
+They're there when you set up your practice. I'll only ask for a credit card when you buy your first Credit.
 
-## There's no subscription
+## Buying Credits
 
-You buy Credits when you want them, one or more at a time, and you're charged nothing in between.
+Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card unless you buy one.
 
-Once your free Credits are used, a month when you take on two clients costs $40. A month when you take on none costs nothing.
+Say you take on two clients in a month once your first three are used. That's two Credits, $40.
 
 ## Every feature is included
 
-There's one price and no plans.
+A Credit is the same price for every practice, and it includes every feature.
 
 ## What your clients pay goes to you
 
-To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes there, and I take no part of it. Stripe charges you [its fee](https://stripe.com/pricing) on each payment.
+To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes there, and I don't take any of it. Stripe charges you [its fee](https://stripe.com/pricing) on each payment.
 
 ## If the price goes up
 
@@ -65,7 +67,7 @@ If the price of a Credit rises, I'll email you at least 60 days before, with the
 
 ## Refunds
 
-I'll refund any Credit you've bought and not used, for three years from the day you bought it. To ask, email me. I don't need a reason.
+I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email me, you don't need a reason.
 
 The three years is for the refund. Credits don't expire.
 
@@ -77,7 +79,7 @@ DoulaCloud is for practices in the United States.
 
 ## Set up your practice
 
-You don't need a card, and your first three Credits are free.
+Your first three Credits are free.
 
 **[Start]**
 
@@ -93,7 +95,7 @@ Or write to me at hello@doula.cloud.
 | "DoulaCloud is software for running a doula practice." | The page is indexed, so a reader may land here first. The category, in `message.md`'s words | `positioning.md`, part 5; ADR-0044 |
 | When you use a Credit | A Credit locks when the Engagement is created. The Terms: "Birth and postpartum engagements cost the same". A Visit's type is derived as prenatal, birth or postpartum inside one Engagement, so one Engagement holds all three. A Client who comes back for another baby starts a new Engagement, and an Engagement declares one kind, birth or postpartum, so postpartum care sold apart is a second one only if the Practice starts it | `GLOSSARY.md`, **Credit**, **Engagement**, **Visit**; the Terms; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
 | A new practice gets three free Credits | Three Credits at signup, and the card at the first purchase | ADR-0042 |
-| "Once your free Credits are used, a month when you take on two clients costs $40…" | #868 asked what surrounds a $20 unit price so that it reads as a month's cost. This is arithmetic and says nothing about how many clients a doula has | #868, "Things to settle" |
+| "Say you take on two clients in a month once your first three are used. That's two Credits, $40…" | #868 asked what surrounds a $20 unit price so that it reads as a month's cost. This is arithmetic and says nothing about how many clients a doula has | #868, "Things to settle" |
 | "Sales tax is added where it applies." | The Terms: "plus sales tax where it applies". A price page that left it out would show a total the checkout does not | The Terms |
 | Every feature is included | The Terms: "That is the one price, and every feature is included in it" | The Terms; ADR-0042 |
 | What your clients pay goes to you | The Practice is the merchant, and DoulaCloud takes no part of a Client's payment. Stripe's fee is said because a doula who met it first on her Stripe statement would have been told half of what she pays | The Terms, "Your practice is the merchant"; [ADR-0007](../adr/0007-connect-account-state-is-two-capabilities-and-a-requirements-list.md) |
