@@ -128,7 +128,9 @@
 						(#432). Opened, every completed step lists its
 						questions.
 					-->
-					<StepRail {journey} {steps} expand="completed" />
+					{#if steps.length > 1}
+						<StepRail {journey} {steps} expand="completed" />
+					{/if}
 
 					{#if errorSummary}
 						{@render errorSummary()}

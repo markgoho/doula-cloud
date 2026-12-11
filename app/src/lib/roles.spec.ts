@@ -7,6 +7,7 @@ import {
 	isAmbientContractor,
 	canNarrowToMine,
 	hasDoulaChoice,
+	hasOtherOwnerOrAdmin,
 	hasOtherStaff,
 	opensOnMine,
 	listEntryHref,
@@ -95,6 +96,14 @@ describe('hasDoulaChoice and hasOtherStaff', () => {
 		[{}, true]
 	])('hasOtherStaff(%j) is %s', (who, expected) => {
 		expect(hasOtherStaff(who)).toBe(expected);
+	});
+
+	it.each([
+		[{ hasOtherOwnerOrAdmin: true }, true],
+		[{ hasOtherOwnerOrAdmin: false }, false],
+		[{}, true]
+	])('hasOtherOwnerOrAdmin(%j) is %s', (who, expected) => {
+		expect(hasOtherOwnerOrAdmin(who)).toBe(expected);
 	});
 });
 

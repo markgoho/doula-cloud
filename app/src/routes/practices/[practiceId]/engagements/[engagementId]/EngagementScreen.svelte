@@ -140,7 +140,7 @@
 		editableValues,
 		type Contract
 	} from '#lib/contract.js';
-	import { isAmbientContractor, hasOtherStaff, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import { isAmbientContractor, hasOtherOwnerOrAdmin, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import {
@@ -2528,11 +2528,8 @@ if (contractBilling) {
 		else if (gapStaffOptions.length === 1) gapStaffId = gapStaffOptions[0]!.value;
 	}
 
-	const isOnlyOwnerAndAdmin = $derived(
-		data.session.roles.includes('owner') && data.session.roles.includes('admin') && !hasOtherStaff(data.session)
-	);
 	const coverHint = $derived(
-		`Leave this unanswered where nobody is covering yet. ${isOnlyOwnerAndAdmin ? '' : 'Every Owner and Admin is told, to arrange cover. '}Only a Doula on this birth can cover.`
+		`Leave this unanswered where nobody is covering yet. ${hasOtherOwnerOrAdmin(data.session) ? 'Every Owner and Admin is told, to arrange cover. ' : ''}Only a Doula on this birth can cover.`
 	);
 
 	const gapRows = $derived(

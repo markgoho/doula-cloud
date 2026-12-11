@@ -4984,6 +4984,58 @@ describe('the ledger is read again after an act (#2331)', () => {
 	});
 });
 
+// #3148: a Practice that fell to one Doula, with a Visit still booked under the one who left.
+describe('a Practice that fell to one Doula (#3148)', () => {
+	const leftVisit = {
+		visitId: 'visit-left',
+		staffId: 'staff-9',
+		staffName: 'Lena Vasquez',
+		createdAt: '2026-09-01T15:00:00Z',
+		scheduledAt: '2099-09-02T15:00:00Z',
+		type: 'prenatal',
+		isOffEngagement: true
+	};
+
+	async function setupFellToOne() {
+		await testPage.viewport(3200, 900);
+		const respond = toApiResponder(fixture);
+		apiFetchWithSession.mockImplementation((path: string) => {
+			if (path.endsWith('/visit-assignees')) return Promise.resolve(aloneOnTheRoster());
+			if (path.includes('/visits')) return Promise.resolve(jsonResponse({ items: [leftVisit], hasMore: false }));
+			return respond(path);
+		});
+		await render(Page, {
+			data: {
+				...fixtureDetail,
+				doulas: [{ staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield', openVisits: 0 }],
+				session: sessionFor(['owner', 'doula'], 'staff-1')
+			}
+		});
+	}
+
+	it('shows whose Visit it is, and that she is no longer on this work', async () => {
+		await setupFellToOne();
+
+		await expect.element(visitsLog().getByText('Lena Vasquez', { exact: true })).toBeVisible();
+		await expect.element(visitsLog().getByText('No longer on this work')).toBeVisible();
+	});
+
+	it('does not ask who a new Visit is for, and still names the one Doula left', async () => {
+		await setupFellToOne();
+		await openAddVisit();
+
+		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
+		await expect.element(visitsLog().getByText('Lena Vasquez', { exact: true })).toBeVisible();
+	});
+
+	it('names the header act Take off, with the Doula who left not in the way', async () => {
+		await setupFellToOne();
+
+		expect(changeButton('Doula')?.textContent?.trim()).toBe('Take off');
+	});
+});
+
 // #2596, #3039: taking a Doula off, from "Take off" beside her name in the Doulas dialog.
 const aloneOnTheRoster = () =>
 	jsonResponse({

@@ -200,6 +200,15 @@ export function hasOtherStaff(session: { hasOtherStaff?: boolean }): boolean {
 }
 
 /**
+ * Whether anyone besides the caller holds Owner or Admin (#3148), for what
+ * only another Owner or Admin is told or can do. Only an explicit `false`
+ * says no.
+ */
+export function hasOtherOwnerOrAdmin(session: { hasOtherOwnerOrAdmin?: boolean }): boolean {
+	return session.hasOtherOwnerOrAdmin !== false;
+}
+
+/**
  * Whether a way in to the Clients list or the Schedule arrives already
  * narrowed to "Mine" (#2870): a Doula who can narrow and is neither Owner nor
  * Admin, whose own work is what she opens the list for. The bare address stays

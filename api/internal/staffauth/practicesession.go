@@ -89,6 +89,10 @@ type PracticeSessionResponse struct {
 	// (#3122), for what only another Staff member can cause. Read from the
 	// live memberships on each session read, never stored.
 	HasOtherStaff bool `json:"hasOtherStaff"`
+	// HasOtherOwnerOrAdmin is whether any membership besides the caller's
+	// holds the Owner or Admin role (#3148), for what only another Owner or
+	// Admin is told or can do. A yes or no that names nobody.
+	HasOtherOwnerOrAdmin bool `json:"hasOtherOwnerOrAdmin"`
 	// ClientsCanPay is cardpayments.ClientsCanPay's fact (#270). It rides
 	// on the session so the Invoices list can say "Clients cannot pay this
 	// Practice yet" above its rows from the first frame, before the list's
@@ -120,7 +124,8 @@ const hasClientsQuery = `SELECT EXISTS (SELECT 1 FROM clients WHERE practice_id 
 const rosterFactsQuery = `SELECT
 	COALESCE(bool_or(staff_id <> $2 AND 'doula' = ANY(roles)), false),
 	count(*) FILTER (WHERE 'doula' = ANY(roles)) >= 2,
-	COALESCE(bool_or(staff_id <> $2), false)
+	COALESCE(bool_or(staff_id <> $2), false),
+	COALESCE(bool_or(staff_id <> $2 AND roles && ARRAY['owner', 'admin']::practice_role[]), false)
 FROM practice_memberships WHERE practice_id = $1`
 
 // practiceQuery's third column is the billing mode, empty while none is
@@ -151,29 +156,30 @@ func PracticeSessionHandler() http.Handler {
 			return
 		}
 
-		var hasOtherDoulas, hasMultipleDoulas, hasOtherStaff bool
-		if err := tx.QueryRowContext(r.Context(), rosterFactsQuery, practiceID, staffID).Scan(&hasOtherDoulas, &hasMultipleDoulas, &hasOtherStaff); err != nil {
+		var hasOtherDoulas, hasMultipleDoulas, hasOtherStaff, hasOtherOwnerOrAdmin bool
+		if err := tx.QueryRowContext(r.Context(), rosterFactsQuery, practiceID, staffID).Scan(&hasOtherDoulas, &hasMultipleDoulas, &hasOtherStaff, &hasOtherOwnerOrAdmin); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 
 		resp := PracticeSessionResponse{
-			PracticeID:        practiceID,
-			StaffID:           staffID,
-			PracticeName:      name,
-			Roles:             reader.Roles(),
-			IsContractor:      reader.IsContractor(), //nolint:forbidigo // the Employment type as a fact, not reach -- see PracticeSessionResponse
-			PendingDeletion:   pendingDeletionFrom(r.Context()),
-			SecondFactor:      SecondFactor(r.Context()),
-			AgreementDue:      agreementDueFrom(r.Context()),
-			HasClients:        hasClients,
-			HasOtherDoulas:    hasOtherDoulas,
-			HasMultipleDoulas: hasMultipleDoulas,
-			HasOtherStaff:     hasOtherStaff,
-			ClientsCanPay:     clientsCanPay,
-			BillingMode:       billingMode,
-			Timezone:          timezone,
+			PracticeID:           practiceID,
+			StaffID:              staffID,
+			PracticeName:         name,
+			Roles:                reader.Roles(),
+			IsContractor:         reader.IsContractor(), //nolint:forbidigo // the Employment type as a fact, not reach -- see PracticeSessionResponse
+			PendingDeletion:      pendingDeletionFrom(r.Context()),
+			SecondFactor:         SecondFactor(r.Context()),
+			AgreementDue:         agreementDueFrom(r.Context()),
+			HasClients:           hasClients,
+			HasOtherDoulas:       hasOtherDoulas,
+			HasMultipleDoulas:    hasMultipleDoulas,
+			HasOtherStaff:        hasOtherStaff,
+			HasOtherOwnerOrAdmin: hasOtherOwnerOrAdmin,
+			ClientsCanPay:        clientsCanPay,
+			BillingMode:          billingMode,
+			Timezone:             timezone,
 		}
 		apierr.WriteJSON(w, http.StatusOK, resp)
 	})
