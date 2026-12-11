@@ -20,15 +20,23 @@ import (
 // give a Client, but only an Owner turns it on or off.
 func GetHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
-		resp, err := Read(r.Context(), c.Tx, c.PracticeID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		writeCurrent(w, r, c)
 	})
 }
+
+// writeCurrent answers with what the Practice's request link now reads as.
+// jscpd:ignore-start -- the read-then-answer shape every GET handler in the BFF has
+func writeCurrent(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+	resp, err := Read(r.Context(), c.Tx, c.PracticeID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+	apierr.WriteJSON(w, http.StatusOK, resp)
+}
+
+// jscpd:ignore-end
 
 // PutHandler turns the request link on or off, in one transaction with
 // the activity row that records who did it.
@@ -72,13 +80,7 @@ func PutHandler(nudge tasknudge.Enqueuer) http.Handler {
 			tasknudge.Register(r.Context(), tasknudge.Fire(nudge, tasknudge.SiteBuild))
 		}
 
-		resp, err := Read(r.Context(), c.Tx, c.PracticeID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		writeCurrent(w, r, c)
 	})
 }
 

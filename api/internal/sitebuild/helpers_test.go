@@ -108,11 +108,8 @@ func post(t *testing.T, h http.Handler, secret string) *httptest.ResponseRecorde
 	return rec
 }
 
-// seedHostedPage creates a Practice with a published page under slug,
-// and returns its id. Stays local: testdb has no hosted-page export, and
-// this package is the only one under test that reads a published page by
-// slug.
-func seedHostedPage(t *testing.T, db *testdb.DB, name, slug string) string {
+// seedSluggedPractice creates a Practice with a slug and returns its id.
+func seedSluggedPractice(t *testing.T, db *testdb.DB, name, slug string) string {
 	t.Helper()
 	var id string
 	if err := db.Admin.QueryRowContext(t.Context(),
@@ -120,6 +117,16 @@ func seedHostedPage(t *testing.T, db *testdb.DB, name, slug string) string {
 	).Scan(&id); err != nil {
 		t.Fatalf("seed practice %q: %v", name, err)
 	}
+	return id
+}
+
+// seedHostedPage creates a Practice with a published page under slug,
+// and returns its id. Stays local: testdb has no hosted-page export, and
+// this package is the only one under test that reads a published page by
+// slug.
+func seedHostedPage(t *testing.T, db *testdb.DB, name, slug string) string {
+	t.Helper()
+	id := seedSluggedPractice(t, db, name, slug)
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`INSERT INTO practice_websites
 		     (practice_id, mode, service_description, cancellation_policy, page_state)
@@ -161,12 +168,18 @@ func outboxCounts(t *testing.T, db *testdb.DB) (pending, dispatched, dead int) {
 // pageState reads back what a probe recorded for one Practice.
 func pageState(t *testing.T, db *testdb.DB, practiceID string) (state, detail string, checked bool) {
 	t.Helper()
+	return probeRecord(t, db, "practice_websites", practiceID)
+}
+
+// probeRecord reads the three columns a probe writes from table.
+func probeRecord(t *testing.T, db *testdb.DB, table, practiceID string) (state, detail string, checked bool) {
+	t.Helper()
 	var s, d sql.NullString
 	if err := db.Admin.QueryRowContext(t.Context(),
 		`SELECT page_state, page_check_detail, page_checked_at IS NOT NULL
-		   FROM practice_websites WHERE practice_id = $1`, practiceID,
+		   FROM `+table+` WHERE practice_id = $1`, practiceID,
 	).Scan(&s, &d, &checked); err != nil {
-		t.Fatalf("read page state: %v", err)
+		t.Fatalf("read probe record from %s: %v", table, err)
 	}
 	return s.String, d.String, checked
 }
@@ -175,12 +188,7 @@ func pageState(t *testing.T, db *testdb.DB, practiceID string) (state, detail st
 // on or off, and returns its id.
 func seedRequestLink(t *testing.T, db *testdb.DB, name, slug string, enabled bool) string {
 	t.Helper()
-	var id string
-	if err := db.Admin.QueryRowContext(t.Context(),
-		`INSERT INTO practices (name, timezone, slug) VALUES ($1, 'America/New_York', $2) RETURNING id`, name, slug,
-	).Scan(&id); err != nil {
-		t.Fatalf("seed practice %q: %v", name, err)
-	}
+	id := seedSluggedPractice(t, db, name, slug)
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`INSERT INTO practice_request_links (practice_id, enabled, page_state)
 		 VALUES ($1, $2, CASE WHEN $2 THEN 'pending'::practice_page_state END)`, id, enabled,
@@ -194,12 +202,5 @@ func seedRequestLink(t *testing.T, db *testdb.DB, name, slug string, enabled boo
 // request link.
 func requestLinkState(t *testing.T, db *testdb.DB, practiceID string) (state, detail string, checked bool) {
 	t.Helper()
-	var s, d sql.NullString
-	if err := db.Admin.QueryRowContext(t.Context(),
-		`SELECT page_state, page_check_detail, page_checked_at IS NOT NULL
-		   FROM practice_request_links WHERE practice_id = $1`, practiceID,
-	).Scan(&s, &d, &checked); err != nil {
-		t.Fatalf("read request link state: %v", err)
-	}
-	return s.String, d.String, checked
+	return probeRecord(t, db, "practice_request_links", practiceID)
 }

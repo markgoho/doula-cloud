@@ -114,47 +114,33 @@ func (v Verifier) probeAll(ctx context.Context, pages []page, probe func(context
 // counts: one in its deletion window reads as off (practices.standing),
 // and is not probed.
 func readRequestLinkPages(ctx context.Context, tx *sql.Tx) ([]page, error) {
-	rows, err := tx.QueryContext(ctx,
+	return readPages(ctx, tx, "request links",
 		`SELECT l.practice_id, p.slug
 		   FROM practice_request_links l
 		   JOIN practices p ON p.id = l.practice_id
 		  WHERE l.enabled AND p.standing = 'active' AND p.slug IS NOT NULL
 		  ORDER BY p.slug`)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("sitebuild: read request links: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	var pages []page
-	for rows.Next() {
-		var p page
-		if err := rows.Scan(&p.practiceID, &p.slug); err != nil {
-			// coverage:ignore reason: DB scan failure, not exercised by unit tests
-			return nil, fmt.Errorf("sitebuild: scan request link: %w", err)
-		}
-		pages = append(pages, p)
-	}
-	if err := rows.Err(); err != nil {
-		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
-		return nil, fmt.Errorf("sitebuild: iterate request links: %w", err)
-	}
-	return pages, nil
 }
 
 // readHostedPages lists every Practice with a published page. A hosted
 // row always has a slug (00185's trigger), so there is no incomplete row
 // to skip here.
 func readHostedPages(ctx context.Context, tx *sql.Tx) ([]page, error) {
-	rows, err := tx.QueryContext(ctx,
+	return readPages(ctx, tx, "published pages",
 		`SELECT w.practice_id, p.slug
 		   FROM practice_websites w
 		   JOIN practices p ON p.id = w.practice_id
 		  WHERE w.mode = 'hosted'
 		  ORDER BY p.slug`)
+}
+
+// readPages runs a query of (practice_id, slug) and collects its rows;
+// what names the pages in an error.
+func readPages(ctx context.Context, tx *sql.Tx, what, query string) ([]page, error) {
+	rows, err := tx.QueryContext(ctx, query)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("sitebuild: read published pages: %w", err)
+		return nil, fmt.Errorf("sitebuild: read %s: %w", what, err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -163,13 +149,13 @@ func readHostedPages(ctx context.Context, tx *sql.Tx) ([]page, error) {
 		var p page
 		if err := rows.Scan(&p.practiceID, &p.slug); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
-			return nil, fmt.Errorf("sitebuild: scan published page: %w", err)
+			return nil, fmt.Errorf("sitebuild: scan %s: %w", what, err)
 		}
 		pages = append(pages, p)
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
-		return nil, fmt.Errorf("sitebuild: iterate published pages: %w", err)
+		return nil, fmt.Errorf("sitebuild: iterate %s: %w", what, err)
 	}
 	return pages, nil
 }
