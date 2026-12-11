@@ -96,12 +96,11 @@ describe('the home page at / (#284)', () => {
 		expect(document.body.textContent).not.toContain('waitlist');
 	});
 
-	it('shows the product on a computer and on a phone, with alt text', async () => {
+	it('shows the product on a computer, with alt text', async () => {
 		await setup();
 		await expect
 			.element(testPage.getByRole('img', { name: "One client's record in DoulaCloud, on a computer." }))
 			.toBeVisible();
-		await expect.element(testPage.getByRole('img', { name: 'What that client sees, on a phone.' })).toBeVisible();
 	});
 
 	it('is found and shared: a title, a description, a canonical and the social card (#368, #3066)', async () => {

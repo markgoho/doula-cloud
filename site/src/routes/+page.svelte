@@ -1,6 +1,6 @@
 <!--
 The home page (#284), word for word from docs/copy/home-page.md. The first
-screen is the price as a bill; the screens under it are the product on
+screen is the price as a bill; the screenshot under it is the product on
 trunk with the demo Practice's made-up names.
 -->
 <script lang="ts">
@@ -75,27 +75,15 @@ trunk with the demo Practice's made-up names.
 
 	<section class="does">
 		<h2>What {PRODUCT_NAME} does</h2>
-		<div class="screens">
-			<picture class="desk">
-				<source srcset="/screens/record-dark.png" media="(prefers-color-scheme: dark)" />
-				<img
-					src="/screens/record.png"
-					width="2400"
-					height="1520"
-					alt="One client's record in {PRODUCT_NAME}, on a computer."
-				/>
-			</picture>
-			<picture class="phone">
-				<source srcset="/screens/client-dark.png" media="(prefers-color-scheme: dark)" />
-				<img
-					src="/screens/client.png"
-					width="780"
-					height="1560"
-					loading="lazy"
-					alt="What that client sees, on a phone."
-				/>
-			</picture>
-		</div>
+		<picture class="screen">
+			<source srcset="/screens/record-dark.png" media="(prefers-color-scheme: dark)" />
+			<img
+				src="/screens/record.png"
+				width="2400"
+				height="1520"
+				alt="One client's record in {PRODUCT_NAME}, on a computer."
+			/>
+		</picture>
 		<dl>
 			{#each does as [label, sentence] (label)}
 				<div>
@@ -185,30 +173,13 @@ trunk with the demo Practice's made-up names.
 		gap: var(--space-6);
 	}
 
-	/* Reversed wrap: where the two do not fit side by side, the phone's screen leads. */
-	.screens {
-		display: flex;
-		flex-wrap: wrap-reverse;
-		gap: var(--space-6);
-		align-items: flex-start;
-	}
-
-	.desk {
-		flex: 4 1 30rem;
-	}
-
-	.phone {
-		flex: 1 1 12rem;
-		max-inline-size: 32ch;
-	}
-
-	.screens picture {
+	.screen {
 		overflow: hidden;
 		border: var(--border-thin) solid var(--color-outline-variant);
 		border-radius: var(--radius);
 	}
 
-	.screens img {
+	.screen img {
 		display: block;
 		inline-size: 100%;
 		max-inline-size: none;
