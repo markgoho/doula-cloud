@@ -1,4 +1,5 @@
 import { practicePages } from '#lib/server/practicePages.js';
+import { requestLinks } from '#lib/server/requestLinks.js';
 import { renderSitemap } from '#lib/server/sitemap.js';
 import type { RequestHandler } from './$types';
 
@@ -8,6 +9,6 @@ import type { RequestHandler } from './$types';
 export const prerender = true;
 
 export const GET: RequestHandler = () =>
-	new Response(renderSitemap(practicePages), {
+	new Response(renderSitemap(practicePages, undefined, requestLinks), {
 		headers: { 'content-type': 'application/xml' }
 	});

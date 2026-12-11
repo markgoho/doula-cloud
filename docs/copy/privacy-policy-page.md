@@ -2,7 +2,7 @@
 
 The copy below is **final and verbatim**. It was written on [Publish the Terms of Service and the Privacy Policy at /terms and /privacy (#1556)](https://github.com/markgoho/doula-cloud/issues/1556), with [ADR-0054](../adr/0054-the-terms-hold-the-refund-rule-a-dispute-goes-to-court-and-only-an-owner-agrees.md) for the decisions no record held before 2026-09-28.
 
-The text of the version of 2026-10-27 is `site/src/lib/legalTexts/PrivacyPolicy20261027.svelte`, shown at `/privacy` and at `/privacy/2026-10-27` by `site/src/lib/components/LegalPage.svelte` (#1816). The spec beside `site/src/routes/privacy/+page.svelte` asserts the sentences that do legal work by their words.
+The text of the version of 2026-12-11 is `site/src/lib/legalTexts/PrivacyPolicy20261211.svelte` ([#3178](https://github.com/markgoho/doula-cloud/issues/3178), [#3138](https://github.com/markgoho/doula-cloud/issues/3138)), shown at `/privacy` and at `/privacy/2026-12-11` by `site/src/lib/components/LegalPage.svelte` (#1816). The spec beside `site/src/routes/privacy/+page.svelte` asserts the sentences that do legal work by their words.
 
 **Every claim about a company, a cookie or how long something is kept was checked against the code and the ADR that owns it before it was written.** The table under [Where each claim was checked](#where-each-claim-was-checked) names the source of each. A change to the product that makes a sentence false is a new version of this policy, in the same commit as the change.
 
@@ -30,13 +30,15 @@ The text of the version of 2026-10-27 is `site/src/lib/legalTexts/PrivacyPolicy2
 
 This policy says what Elephantine LLC, which operates DoulaCloud, holds about each person who uses DoulaCloud or visits this site: where it comes from, what it is used for, who else receives it, how long it is kept, and how you see it, correct it or have it erased. “We” and “us” mean Elephantine LLC.
 
-This version takes effect on October 22, 2026. The history of every version is at the end of this page.
+This version takes effect on December 11, 2026. The history of every version is at the end of this page.
 
 ## Who decides about your data
 
 A practice's records about its clients belong to the practice. The practice decides what it records about a client, who on its staff sees it, and when it is erased. We hold those records for the practice, and use them only to run DoulaCloud for it.
 
-For the account of each person who owns or works at a practice, and for a visitor to this site, we decide, and this policy says how.
+A request that a person sends to a practice through the practice's request link belongs to the practice as well. The practice decides what to do with it. We store it for the practice, and delete it as the section "If you send a request to a practice" says.
+
+For the account of each person who owns or works at a practice, and for a visitor to this site who sends no request, we decide, and this policy says how.
 
 ## What we never do
 
@@ -66,13 +68,15 @@ When a practice invites you to work with it, we hold your name and email address
 
 You are one person with one login, even if you work at more than one practice. Each practice sees your name, your email address and the work you do for it. It does not see the other practices you work at, or what you do there.
 
+If you are an Owner or an Admin, we email you when a request to your practice is waiting. The email links to the request in DoulaCloud and says nothing of what the person typed. We send at most one an hour for each practice.
+
 You can delete your login yourself. It is deleted at once, and your place at every practice ends. Your name and email address are replaced, and the work you did stays in each practice's records under “Deleted Staff Member”. If you are the last Owner of a practice, another person must become an Owner, or the practice must be deleted, first.
 
 The Feedback you sent us stays when your login is deleted, and when a practice you work at is deleted. Once your login is deleted, your Feedback no longer names you. It is deleted 24 months after you sent it.
 
 ## If you are a client of a practice
 
-Your doula's practice uses DoulaCloud to keep its records about you. This section is written to you.
+Your doula's practice uses DoulaCloud to keep its records about you.
 
 Your practice decides what it records. That can include your name, contact details, address and date of birth; what it records about your pregnancy, birth and care; your visits; your plans, such as a birth plan; the contracts you sign; your invoices and payments; and the messages and files you and your doula send each other. When you sign a contract, we record the time and the IP address it was signed from.
 
@@ -86,15 +90,31 @@ When your practice erases your record, your name, contact details, address, date
 
 You can tell us what you think of DoulaCloud through Feedback in the portal. It comes to us, never to your practice. We keep what you send, with the name and version of your browser, and erase it when your practice erases your record or is deleted. If more than one practice keeps a record of you, Feedback you sent from a portal page that is not about one practice is erased when the last of them erases your record.
 
+## If you send a request to a practice
+
+A practice can put a link on its own website that lets you ask it for a consultation.
+
+When you send a request, we collect what you type: your name, your email address, and your phone number and message if you give them. We also use your IP address, only to limit how many requests one address can send. We keep that address for up to a day, and it is never part of your request.
+
+Only the owners and admins of that practice can read your request. The practice decides what to do with it, and we store it for the practice.
+
+We email the practice to say a request is waiting. Mailgun sends that email. It carries none of what you typed, and the practice gets at most one an hour. We send you no email.
+
+If the practice adds you as a client, your request becomes part of your client record, and the section "If you are a client of a practice" applies to it. Your name, email address and phone number go into your client record, and only your message stays with the request.
+
+What you typed is deleted at once when the practice dismisses your request. If nobody at the practice acts on it, it is deleted 90 days after the practice received it. It is deleted when the practice is deleted.
+
+**To ask for your request to be deleted, write to the practice.** If it does not answer you, write to us at [hello@doula.cloud](mailto:hello@doula.cloud). We will send your message to the practice and ask it to answer you.
+
 ## If you visit this site
 
-This site sets no cookies. Its home page runs two scripts: one of ours, which copies any campaign tags in the address you arrived by, such as `utm_source`, into the waitlist form, and one from Pirsch, which counts visits to that page. No other page runs a script.
+This site sets no cookies. Its home page runs two scripts: one of ours, which copies any campaign tags in the address you arrived by, such as `utm_source`, into the waitlist form, and one from Pirsch, which counts visits to that page. Each of the three calculators under `/tools` runs a script of ours, which does its math in your browser and sends nothing. A practice's request page runs a script of ours, which sends your request when you press the button; with scripts off, the form sends it without one. No other page runs a script.
 
 Pirsch, a German company, counts how many people visit the home page, and holds its counts in Germany. It works out that two visits came from the same person by mixing your IP address, your browser's own description of itself, the date and a secret value into a fingerprint that cannot be unscrambled. Your IP address goes in and is thrown away, never stored. The secret changes daily and differs from site to site, so nothing can recognize you tomorrow or on another site. Your rough location comes from a list Pirsch holds on its own machines, not from keeping your address. Pirsch never sees your name or your email address, and it cannot connect a visit to a signup. We count visits because a waitlist number means little without knowing how many people saw the page. A tracker blocker stops the count, and nothing on the page breaks.
 
 Firebase Hosting, a Google service, delivers each page, and receives your IP address to do so.
 
-If you join the waitlist, your email address and first name are kept by Buttondown, the service that runs the list, together with whether you ticked the box to be in the pilot, and the campaign tags from the address you arrived by, if it had any. After you confirm your address, the list sends you one email straight away, which asks whether you would like to join the pilot, or says you asked to if you ticked the box, and then writes to you when DoulaCloud opens in January 2027. You can leave the list from any of its emails.
+If you join the waitlist, your email address and first name are kept by Buttondown, the service that runs the list, together with the campaign tags from the address you arrived by, if it had any. After you confirm your address, the list sends you a welcome email straight away, and then writes to you when DoulaCloud opens in January 2027. You can leave the list from any of its emails.
 
 DoulaCloud does not follow you across other sites, so it treats every visit the same whether or not your browser sends a Do Not Track signal.
 
@@ -105,7 +125,7 @@ These companies receive data to run DoulaCloud, and each receives only what its 
 - **Google Cloud** runs DoulaCloud and stores all of its data, in the United States: the database, files such as contract documents and message attachments, and the jobs that send its email.
 - **Google Identity Platform** checks the sign-in of each person who owns or works at a practice: the email address, the password and the second sign-in factor.
 - **Firebase Hosting**, a Google service, delivers the DoulaCloud app and this site, and receives the IP address of each request.
-- **Buttondown** keeps the waitlist: the email address and first name of each person who joins, whether they asked to be in the pilot, and the campaign tags from the address they arrived by. It sends the confirmation email, the welcome email, and the one email when DoulaCloud opens.
+- **Buttondown** keeps the waitlist: the email address and first name of each person who joins, and the campaign tags from the address they arrived by. It sends the confirmation email, the welcome email, and the one email when DoulaCloud opens.
 - **Pirsch**, a German company, counts visits to the home page of this site, and holds its counts in Germany. It sets no cookie and keeps no IP address.
 - **Mailgun** sends DoulaCloud's email. It receives each address and message, and deletes its logs of them within 30 days.
 - **Stripe** takes payments: a practice's payment for Credits, and a client's payment of an invoice. It receives what each payment needs, including a client's name and email address with an invoice, and it holds each practice's own Stripe account. Stripe processes data as [Stripe's Privacy Policy](https://stripe.com/privacy) explains.
@@ -136,6 +156,8 @@ This site sets no cookies.
 - A client's record is erased at once when the practice erases it, as described above.
 - A practice's records are erased at the end of its 30-day deletion window, as the [Terms of Service](/terms) describe.
 - A login is deleted at once when its owner deletes it, as described above.
+- A request sent to a practice is deleted when the practice dismisses it, 90 days after the practice received it if nobody acts on it, and when the practice is deleted. If the practice adds the sender as a client, only the message stays, in the client's record, until that record is erased.
+- The IP address of a request is kept for up to a day, to limit how many requests one address can send.
 - The database is backed up each day, and each backup is kept for 7 days. Something erased can stay in a backup for up to 7 days after it was erased, and is then gone.
 - Mailgun deletes its logs of each email within 30 days.
 - Feedback is deleted 24 months after it was sent, unless it is erased sooner as described above. GitHub's note of it names nobody, and stays.
@@ -178,11 +200,12 @@ Email [hello@doula.cloud](mailto:hello@doula.cloud). That address reaches a pers
 
 ## Version history
 
-1. October 27, 2026. Not a material change. Says the waitlist keeps whether you asked to be in the pilot.
-2. October 22, 2026. Not a material change. Names Buttondown, which keeps the waitlist, and Pirsch, which counts visits to the home page without a cookie.
-3. October 3, 2026. Not a material change. Writes the name of the product as one word, DoulaCloud.
-4. October 2, 2026. Not a material change. Says how long Feedback is kept, what erases it, and that GitHub keeps a note of each piece.
-5. September 29, 2026. Not a material change. First version.
+1. December 11, 2026. Not a material change. Adds what happens to a request sent to a practice through its request link, says which pages run a script and how long an IP address is kept, and no longer mentions a waitlist question the form stopped asking.
+2. October 27, 2026. Not a material change. Says the waitlist keeps whether you asked to be in the pilot.
+3. October 22, 2026. Not a material change. Names Buttondown, which keeps the waitlist, and Pirsch, which counts visits to the home page without a cookie.
+4. October 3, 2026. Not a material change. Writes the name of the product as one word, DoulaCloud.
+5. October 2, 2026. Not a material change. Says how long Feedback is kept, what erases it, and that GitHub keeps a note of each piece.
+6. September 29, 2026. Not a material change. First version.
 
 ---
 
@@ -214,7 +237,14 @@ One row per claim that names a company, a cookie, a store on the device, or how 
 | If you are a client of a practice | What erasure removes, that Stripe's Customer is deleted, that her history of changes becomes unreadable, and that free text stays. | ADR-0027 (redact in place; crypto-shredding; free text is not scrubbed; the Stripe Customer is deleted). The Medicaid hold in ADR-0031's amendment is not built (#335), so the policy does not describe it; the version that builds it adds it. |
 | If you are a client of a practice | A Client can send Feedback from the portal; it goes to DoulaCloud, never to her Practice. | `clientauth.FeedbackHandler`, mounted as `POST /api/portal/feedback` in `api/internal/clientauth/mount.go` ("any signed-in Client sends a piece of Feedback from any portal screen"); `PortalFeedback` in `app/src/routes/portal/(authenticated)/+layout.svelte`. `GLOSSARY.md` **Feedback**: "no Staff member reads it and a Practice's export leaves it out". |
 | If you are a client of a practice | Her Feedback is erased when her record is erased, and when her Practice is deleted; a piece sent from a portal page with no single Engagement goes when the last Practice with a record of her erases it. | `client.Erase` calls `eraseFeedback` (`erase_client_feedback`, 00121) for the record and for each record merged into it (`api/internal/client/erase.go`); the Portal Account branch calls `erase_portal_account_feedback` only when `portal_account_reaches_a_live_client` is false. Practice Deletion reaches both through the same cascade: `api/internal/practicedeletion/outbox_test.go`, `TestWorker_FinalizeDestroysClientFeedbackAndLeavesStaffFeedback`. Decided on #1525 and #1501 Q3. |
-| If you visit this site | The site sets no cookies. Only the home page runs scripts: our utm-filling script and Pirsch's. | `site/src/routes/+layout.ts` (`csr = false`); `site/src/routes/+page.svelte` (the Pirsch tag in `<svelte:head>`); `site/src/lib/components/WaitlistCard.svelte` (the inline script); ADR-0016; ADR-0051. |
+| If you visit this site | The site sets no cookies. The home page runs our utm-filling script and Pirsch's; the three calculators and the request page run a script of ours, and no other page runs one. | `site/src/routes/+layout.ts` (`csr = false`); `site/src/routes/+page.svelte` (the Pirsch tag in `<svelte:head>`); `site/src/lib/components/WaitlistCard.svelte` (the inline script); the `csr = true` in `site/src/routes/tools/*/+page.ts` and `site/src/routes/p/[slug]/request/+page.ts` is the whole list (`grep -rn "export const csr" site/src/routes`, checked 2026-12-11). The calculators fetch nothing: `grep -rn "fetch(" site/src/routes/tools` finds none. ADR-0016; ADR-0051; ADR-0070. |
+| If you send a request to a practice | What is collected: name, email address, optional phone number and message; the IP address only for rate limiting, kept up to a day. | `api/internal/consultationrequest` (`Fields`, the limits, `BucketRetention = 24 * time.Hour` in `sweep.go`); `rate_limit_buckets` and `rate_limit_refusals` are swept for this endpoint's names; ADR-0070, "The abuse boundary". |
+| If you send a request to a practice | Only the practice's Owners and Admins read it; the practice decides and DoulaCloud stores it for her. | ADR-0070, "Who sees it" (`staffauth.OwnerAndAdmin`) and "Privacy" (the founder's ruling of 2026-12-11). |
+| If you send a request to a practice | Mailgun sends the practice an email carrying none of what was typed, at most one an hour; the sender gets no email. | ADR-0070, "Notification"; `api/internal/consultationrequest/notify.go` and its test; ADR-0009's content rule. |
+| If you send a request to a practice | If the practice adds the sender as a client, only the message stays on the request. | ADR-0070, "Two acts"; `consultation_requests_state_shape` (00187), state `added`. |
+| If you send a request to a practice | Deleted at once on dismissal, 90 days after receipt if nobody acts, and when the practice is deleted. | ADR-0070, "Retention and deletion"; `consultationrequest.Retention`; the `dismissed` and `expired` rows of `consultation_requests_state_shape`; `00189` (Practice deletion). |
+| If you send a request to a practice | To ask for deletion, write to the practice, then to us. | The same route the client section gives (ADR-0027: erasure is the practice's act); ADR-0070, "Privacy". |
+| How long we keep data | A request, and the IP address of a request. | The rows above; ADR-0070. |
 | If you visit this site | Pirsch counts home-page visits from a daily-salted hash of IP address, user agent and date; the IP is not stored; no cookie; counts held in Germany. | ADR-0016; Pirsch's privacy documentation as recorded on [#363](https://github.com/markgoho/doula-cloud/issues/363). |
 | If you visit this site | Firebase Hosting delivers each page and receives the IP address. | `firebase.json` hosting targets. Buttondown appends `?email_address=<address>` to its signup redirects; both redirects end in `#_`, so the address lands in the fragment, which the browser does not send, and Firebase Hosting never receives it ([#1897](https://github.com/markgoho/doula-cloud/issues/1897); the comments in `site/src/routes/check-your-inbox/+page.svelte` and `site/src/routes/on-the-list/+page.svelte`). Firebase Hosting's request logs are not exported to Cloud Logging for this project (checked 2026-10-24 on #1897). |
 | If you visit this site | Buttondown keeps the waitlist, with the four campaign tags; the list writes once, in January. | ADR-0014 (Buttondown; one confirmation, one January broadcast); ADR-0016 (the four hidden fields); `site/src/lib/waitlist.ts` (`WAITLIST_FORM_ACTION`). |

@@ -18,6 +18,15 @@
           "type": 301
         }
       ],
+      "rewrites": [
+        {
+          "source": "/api/public/**",
+          "run": {
+            "serviceId": "doula-api",
+            "region": "us-central1"
+          }
+        }
+      ],
       "ignore": [
         "firebase.json",
         "**/.*",

@@ -86,6 +86,7 @@ make each of them ambiguous to a screen reader.
 	}
 
 	h1 {
+		overflow-wrap: anywhere;
 		font-size: var(--text-display-size);
 		font-weight: var(--text-display-weight);
 		line-height: var(--text-display-leading);

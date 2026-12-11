@@ -23,7 +23,7 @@ describe('the Privacy Policy at /privacy (#1556)', () => {
 
 	it('says when this version takes effect, and shows the version history', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText('Last updated October 27, 2026.')).toBeVisible();
+		await expect.element(testPage.getByText('Last updated December 11, 2026.')).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Version history' })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('listitem').filter({ hasText: 'Not a material change. First version.' }))
@@ -99,13 +99,55 @@ describe('the Privacy Policy at /privacy (#1556)', () => {
 		await expect.element(testPage.getByText('Buttondown', { exact: true })).toBeVisible();
 	});
 
-	it('says the waitlist keeps whether a person asked to be in the pilot (#2179)', async () => {
+	it('does not say pilot, which the waitlist no longer asks about (#3138)', async () => {
+		const { container } = await render(Page);
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
+		const text = container.textContent ?? '';
+		// The history lists the earlier versions' own lines, which keep the
+		// word they were written with; the text above it is this version's.
+		expect(text.slice(0, text.indexOf('Version history'))).not.toMatch(/pilot/i);
+	});
+
+	it('says what happens to a request sent to a practice (#3178)', async () => {
 		await render(Page);
 		await expect
-			.element(testPage.getByText('together with whether you ticked the box to be in the pilot', { exact: false }))
+			.element(testPage.getByRole('heading', { level: 2, name: 'If you send a request to a practice' }))
+			.toBeVisible();
+		for (const sentence of [
+			'Only the owners and admins of that practice can read your request.',
+			'The practice decides what to do with it, and we store it for the practice.',
+			'It carries none of what you typed, and the practice gets at most one an hour. We send you no email.',
+			'only your message stays with the request',
+			'What you typed is deleted at once when the practice dismisses your request.',
+			'it is deleted 90 days after the practice received it',
+			'It is deleted when the practice is deleted.',
+			'To ask for your request to be deleted, write to the practice.'
+		]) {
+			await expect.element(testPage.getByText(sentence, { exact: false })).toBeVisible();
+		}
+	});
+
+	it('says the practice decides about a request, and we decide about a visitor who sends none (#3178)', async () => {
+		await render(Page);
+		await expect
+			.element(testPage.getByText('belongs to the practice as well. The practice decides what to do with it.', { exact: false }))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByText('whether they asked to be in the pilot', { exact: false }))
+			.element(testPage.getByText('and for a visitor to this site who sends no request, we decide', { exact: false }))
+			.toBeVisible();
+	});
+
+	it('names the pages that run a script, and keeps an IP address for up to a day (#3178)', async () => {
+		await render(Page);
+		await expect
+			.element(testPage.getByText("A practice's request page runs a script of ours", { exact: false }))
+			.toBeVisible();
+		await expect.element(testPage.getByText('No other page runs a script.', { exact: false })).toBeVisible();
+		await expect
+			.element(testPage.getByText('We keep that address for up to a day', { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(testPage.getByText('The IP address of a request is kept for up to a day', { exact: false }))
 			.toBeVisible();
 	});
 

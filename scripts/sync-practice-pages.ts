@@ -42,9 +42,13 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { SQL } from 'bun';
 import type { PracticePage } from '../site/src/lib/practicePage';
+import type { RequestLink } from '../site/src/lib/requestLink';
 
 /** The whole generated directory. Rebuilt from the database on every run. */
 const PAGES_ROOT = path.resolve(import.meta.dirname, '../site/practice-pages');
+
+/** The request links' directory, rebuilt the same way (#3178). */
+const LINKS_ROOT = path.resolve(import.meta.dirname, '../site/request-links');
 
 /**
  * The published pages, and the Owner each one names as its contact.
@@ -93,6 +97,41 @@ const PUBLISHED_PAGES = `
    ORDER BY p.slug
 `;
 
+/**
+ * The Practices whose request link is on (#3178, ADR-0070).
+ *
+ * `standing = 'active'` is the deletion window's rule: a Practice that is
+ * pending deletion or deleted is treated as off whatever `enabled` holds,
+ * so her page is gone at the next build. A link that is on has a slug,
+ * because turning it on mints one; the filter keeps a row that somehow has
+ * none from writing a file named "null".
+ *
+ * `hosted_page` is whether she also has a page at /p/<slug>. A Practice
+ * on her own website has none, and her `/p/<slug>` stays a 404.
+ */
+const REQUEST_LINKS = `
+  SELECT p.slug,
+         p.name,
+         COALESCE(w.mode = 'hosted', false) AS hosted_page
+    FROM practice_request_links l
+    JOIN practices p ON p.id = l.practice_id
+    LEFT JOIN practice_websites w ON w.practice_id = l.practice_id
+   WHERE l.enabled
+     AND p.standing = 'active'
+     AND p.slug IS NOT NULL
+   ORDER BY p.slug
+`;
+
+interface RequestLinkRow {
+  slug: string;
+  name: string;
+  hosted_page: boolean;
+}
+
+export function toRequestLink(row: RequestLinkRow): RequestLink {
+  return { slug: row.slug, name: row.name, hostedPage: row.hosted_page };
+}
+
 interface PublishedRow {
   slug: string;
   name: string;
@@ -138,10 +177,16 @@ export function toPage(row: PublishedRow): PracticePage {
   };
 }
 
-/** Reads every published page, as the site_builder role and nothing more. */
-async function readPublishedPages(
-  databaseUrl: string
-): Promise<PracticePage[]> {
+interface SiteData {
+  pages: PracticePage[];
+  requestLinks: RequestLink[];
+}
+
+/**
+ * Reads every published page and every request link, as the site_builder
+ * role and nothing more, in one transaction so the two agree.
+ */
+async function readSiteData(databaseUrl: string): Promise<SiteData> {
   const sql = new SQL({ url: databaseUrl, max: 1 });
   try {
     // SET ROLE inside a transaction, which pins one connection, so the
@@ -153,7 +198,11 @@ async function readPublishedPages(
     return await sql.begin(async (tx) => {
       await tx`SET ROLE site_builder`;
       const rows = (await tx.unsafe(PUBLISHED_PAGES)) as PublishedRow[];
-      return rows.map(toPage);
+      const linkRows = (await tx.unsafe(REQUEST_LINKS)) as RequestLinkRow[];
+      return {
+        pages: rows.map(toPage),
+        requestLinks: linkRows.map(toRequestLink),
+      };
     });
   } finally {
     await sql.close();
@@ -168,7 +217,7 @@ async function readPublishedPages(
  * generated, but it is also the thing anyone debugging a rejected Stripe
  * review will read.
  */
-export function renderPage(page: PracticePage): string {
+export function renderPage(page: PracticePage | RequestLink): string {
   return `${JSON.stringify(page, null, 2)}\n`;
 }
 
@@ -188,12 +237,31 @@ export async function writePages(
   pages: PracticePage[],
   root = PAGES_ROOT
 ): Promise<void> {
+  await writeJsonFiles(pages, root);
+}
+
+/**
+ * The request links' directory, rebuilt from the database as the pages'
+ * is: a link a Practice turned off, or one in her deletion window, has no
+ * file at the next build and so no page.
+ */
+export async function writeRequestLinks(
+  links: RequestLink[],
+  root = LINKS_ROOT
+): Promise<void> {
+  await writeJsonFiles(links, root);
+}
+
+async function writeJsonFiles(
+  items: (PracticePage | RequestLink)[],
+  root: string
+): Promise<void> {
   await rm(root, { recursive: true, force: true });
   await mkdir(root, { recursive: true });
-  for (const page of pages) {
+  for (const item of items) {
     await writeFile(
-      path.join(root, `${page.slug}.json`),
-      renderPage(page),
+      path.join(root, `${item.slug}.json`),
+      renderPage(item),
       'utf8'
     );
   }
@@ -214,10 +282,11 @@ async function main(): Promise<void> {
     );
   }
 
-  const pages = await readPublishedPages(databaseUrl);
+  const { pages, requestLinks } = await readSiteData(databaseUrl);
   await writePages(pages);
+  await writeRequestLinks(requestLinks);
   console.log(
-    `sync-practice-pages: wrote ${pages.length} published Practice page(s).`
+    `sync-practice-pages: wrote ${pages.length} published Practice page(s) and ${requestLinks.length} request link(s).`
   );
 }
 

@@ -67,6 +67,12 @@ export const PRIVACY: LegalDocument = {
 			effective: '2026-10-27',
 			material: false,
 			change: 'Says the waitlist keeps whether you asked to be in the pilot.'
+		},
+		{
+			effective: '2026-12-11',
+			material: false,
+			change:
+				'Adds what happens to a request sent to a practice through its request link, says which pages run a script and how long an IP address is kept, and no longer mentions a waitlist question the form stopped asking.'
 		}
 	]
 };

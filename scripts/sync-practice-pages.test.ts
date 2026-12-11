@@ -13,7 +13,14 @@ import { mkdtemp, readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { PracticePage } from '../site/src/lib/practicePage';
-import { renderPage, toPage, writePages } from './sync-practice-pages';
+import type { RequestLink } from '../site/src/lib/requestLink';
+import {
+  renderPage,
+  toPage,
+  toRequestLink,
+  writePages,
+  writeRequestLinks,
+} from './sync-practice-pages';
 
 const page: PracticePage = {
   slug: 'rochester-doulas',
@@ -76,6 +83,47 @@ describe('toPage', () => {
   test('falls back to now when a page has somehow never been published', () => {
     const dated = toPage({ ...row, published_at: null });
     expect(Date.parse(dated.publishedAt)).not.toBeNaN();
+  });
+});
+
+describe('request links (#3178)', () => {
+  const link: RequestLink = {
+    slug: 'rochester-doulas',
+    name: 'Rochester Doulas',
+    hostedPage: false,
+  };
+
+  test('reads a row as the slug, the name and whether a hosted page exists', () => {
+    expect(
+      toRequestLink({
+        slug: 'rochester-doulas',
+        name: 'Rochester Doulas',
+        hosted_page: false,
+      })
+    ).toEqual(link);
+  });
+
+  test('writes one file per link, named for the slug, and removes what is no longer on', async () => {
+    const root = path.join(
+      await mkdtemp(path.join(tmpdir(), 'links-')),
+      'request-links'
+    );
+    await mkdir(root, { recursive: true });
+    await writeFile(path.join(root, 'turned-off.json'), 'stale', 'utf8');
+
+    await writeRequestLinks([link], root);
+
+    expect(await readdir(root)).toEqual(['rochester-doulas.json']);
+    expect(
+      JSON.parse(
+        await readFile(path.join(root, 'rochester-doulas.json'), 'utf8')
+      )
+    ).toEqual(link);
+  });
+
+  test('keeps her words exactly, whatever characters are in them', () => {
+    const hostile: RequestLink = { ...link, name: '<b>"Best"</b> & Co' };
+    expect(JSON.parse(renderPage(hostile))).toEqual(hostile);
   });
 });
 
