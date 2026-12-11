@@ -1,6 +1,7 @@
 package website_test
 
 import (
+	"database/sql"
 	"testing"
 
 	"doula-cloud/api/internal/fixture"
@@ -13,13 +14,18 @@ import (
 // which prove the same thing only as far as staffauth.Middleware is
 // trusted to set the session variable.
 
-func seedWebsite(t *testing.T, db *testdb.DB, practiceID, mode, ownURL string) {
+func seedSlug(t *testing.T, db *testdb.DB, practiceID string) {
 	t.Helper()
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`UPDATE practices SET slug = id::text WHERE id = $1`, practiceID,
 	); err != nil {
 		t.Fatalf("seed practices.slug: %v", err)
 	}
+}
+
+func seedWebsite(t *testing.T, db *testdb.DB, practiceID, mode, ownURL string) {
+	t.Helper()
+	seedSlug(t, db, practiceID)
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`INSERT INTO practice_websites (practice_id, mode, own_url, service_description, cancellation_policy, page_state)
 		 VALUES ($1, $2, NULLIF($3, ''), 'Birth support.', 'Two weeks notice.',
@@ -28,6 +34,21 @@ func seedWebsite(t *testing.T, db *testdb.DB, practiceID, mode, ownURL string) {
 	); err != nil {
 		t.Fatalf("seed practice_websites: %v", err)
 	}
+}
+
+// siteBuilderConn is a connection of its own set to site_builder, so SET
+// ROLE cannot leak into another test's use of the pool.
+func siteBuilderConn(t *testing.T, db *testdb.DB) *sql.Conn {
+	t.Helper()
+	conn, err := db.Admin.Conn(t.Context())
+	if err != nil {
+		t.Fatalf("open connection: %v", err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	if _, err := conn.ExecContext(t.Context(), `SET ROLE site_builder`); err != nil {
+		t.Fatalf("set role site_builder: %v", err)
+	}
+	return conn
 }
 
 func seedWebsiteEvent(t *testing.T, db *testdb.DB, practiceID, actorStaffID string) {
@@ -247,17 +268,7 @@ func TestRLS_SiteBuilderReadsEveryPublishedPageAndWritesNothing(t *testing.T) {
 	seedWebsite(t, db, first, "hosted", "")
 	seedWebsite(t, db, second, "hosted", "")
 
-	// A connection of its own, so SET ROLE cannot leak into another
-	// test's use of the pool.
-	conn, err := db.Admin.Conn(t.Context())
-	if err != nil {
-		t.Fatalf("open connection: %v", err)
-	}
-	defer func() { _ = conn.Close() }()
-
-	if _, err := conn.ExecContext(t.Context(), `SET ROLE site_builder`); err != nil {
-		t.Fatalf("set role site_builder: %v", err)
-	}
+	conn := siteBuilderConn(t, db)
 
 	count := testdb.Scalar[int](t, conn, `SELECT count(*) FROM practice_websites WHERE mode = 'hosted'`)
 	if count != 2 {
@@ -269,5 +280,79 @@ func TestRLS_SiteBuilderReadsEveryPublishedPageAndWritesNothing(t *testing.T) {
 		`UPDATE practice_websites SET mode = 'own' WHERE practice_id = $1`, first,
 	); err == nil {
 		t.Fatal("site_builder wrote to practice_websites; the grant is SELECT only")
+	}
+}
+
+// TestRLS_SiteBuilderReadsEveryRequestLinkAndWritesNothing holds 00190:
+// the build that writes the request pages (#3178) sees every Practice's
+// link whichever Practice's session is open, and can change none of them.
+func TestRLS_SiteBuilderReadsEveryRequestLinkAndWritesNothing(t *testing.T) {
+	db := testdb.New(t)
+	first := testdb.SeedPractice(t, db, "Rochester Doulas")
+	second := testdb.SeedPractice(t, db, "Genesee Birth Collective")
+	closing := fixture.Practice(t, db)
+	third := closing.ID
+	requester := fixture.Staff(t, db, closing)
+	for _, practiceID := range []string{first, second, third} {
+		seedSlug(t, db, practiceID)
+		if _, err := db.Admin.ExecContext(t.Context(),
+			`INSERT INTO practice_request_links (practice_id, enabled, page_state) VALUES ($1, true, 'pending')`,
+			practiceID,
+		); err != nil {
+			t.Fatalf("seed practice_request_links: %v", err)
+		}
+	}
+	seedWebsite(t, db, first, "hosted", "")
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`UPDATE practices SET deletion_requested_at = now(), deletion_requested_by = $2,
+		        deletion_finalize_at = now() + interval '30 days' WHERE id = $1`, third, requester.ID,
+	); err != nil {
+		t.Fatalf("seed a Practice in its deletion window: %v", err)
+	}
+
+	conn := siteBuilderConn(t, db)
+	count := testdb.Scalar[int](t, conn, `SELECT count(*) FROM practice_request_links WHERE enabled`)
+	if count != 3 {
+		t.Fatalf("site_builder sees %d request links, want 3 -- a build that "+
+			"sees fewer than exist deletes the pages it cannot see", count)
+	}
+
+	// The query scripts/sync-practice-pages.ts runs (REQUEST_LINKS): the
+	// Practice in her deletion window drops out, and a Practice with no
+	// hosted page still has a link.
+	rows, err := conn.QueryContext(t.Context(), `
+		SELECT p.slug, COALESCE(w.mode = 'hosted', false)
+		  FROM practice_request_links l
+		  JOIN practices p ON p.id = l.practice_id
+		  LEFT JOIN practice_websites w ON w.practice_id = l.practice_id
+		 WHERE l.enabled AND p.standing = 'active' AND p.slug IS NOT NULL
+		 ORDER BY p.slug`)
+	if err != nil {
+		t.Fatalf("run the build's query: %v", err)
+	}
+	defer func() { _ = rows.Close() }()
+	hosted := map[string]bool{}
+	for rows.Next() {
+		var slug string
+		var isHosted bool
+		if err := rows.Scan(&slug, &isHosted); err != nil {
+			t.Fatalf("scan: %v", err)
+		}
+		hosted[slug] = isHosted
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read rows: %v", err)
+	}
+	if len(hosted) != 2 || !hosted[first] || hosted[second] {
+		t.Fatalf("the build's query returned %v, want the first (hosted) and second (no hosted page), not the third (deleting)", hosted)
+	}
+	if err := rows.Close(); err != nil {
+		t.Fatalf("close rows: %v", err)
+	}
+
+	if _, err := conn.ExecContext(t.Context(),
+		`UPDATE practice_request_links SET enabled = false, page_state = NULL WHERE practice_id = $1`, first,
+	); err == nil {
+		t.Fatal("site_builder wrote to practice_request_links; the grant is SELECT only")
 	}
 }

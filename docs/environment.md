@@ -65,7 +65,7 @@ The account now holds, and holds nothing beyond: `roles/cloudsql.client` and a t
 
 ## The marketing site's build
 
-`bun run build` runs `scripts/sync-practice-pages.ts` before the `site/` build, which writes `site/practice-pages/<slug>.json` for every Practice that published one (#441); the build prerenders each file into `p/<slug>.html`. It reads two variables, and neither belongs to the BFF.
+`bun run build` runs `scripts/sync-practice-pages.ts` before the `site/` build, which writes `site/practice-pages/<slug>.json` for every Practice that published one (#441); the build prerenders each file into `p/<slug>.html`. The same run writes `site/request-links/<slug>.json` for every Practice whose request link is on and whose standing is `active` (#3178, ADR-0070), with the slug, the name and whether she also has a hosted page; the build prerenders each into `p/<slug>/request.html` and `p/<slug>/request/sent.html`, and lists the first in `sitemap.xml`. Both directories are pruned and rewritten from scratch, so a link turned off, or a Practice in her deletion window, has no page after the next build. It reads two variables, and neither belongs to the BFF.
 
 | Variable | Local | Merge deploy |
 | --- | --- | --- |
@@ -74,11 +74,11 @@ The account now holds, and holds nothing beyond: `roles/cloudsql.client` and a t
 
 **Unset means "touch nothing", not "connect if you can".** The script prunes `site/practice-pages` before it writes, because that is the only way a Practice who switches back to her own website loses her page. So an unreachable database and an empty result set would produce the same output — every live page deleted, against a Stripe review #382 established is ongoing. `SYNC_PRACTICE_PAGES=required` makes an unreachable database fail the build instead, and the workflow's build/deploy split means a failed build uploads no artifact and the live site stays exactly as it was.
 
-The DSN belongs to `site_builder_login`, a Cloud SQL user created for this and granted `site_builder` — 00046's role, which holds `SELECT` on five tables and no write grant at all. The build job's credential can read what is about to be published and change nothing. The name mirrors `app_runtime_login`, which is granted `app_runtime` the same way.
+The DSN belongs to `site_builder_login`, a Cloud SQL user created for this and granted `site_builder` — 00046's role, which holds `SELECT` on five tables, and on `practice_request_links` since 00190, and no write grant at all. The build job's credential can read what is about to be published and change nothing. The name mirrors `app_runtime_login`, which is granted `app_runtime` the same way.
 
 ### `PUBLIC_ORIGINS` is not `EXPECTED_ORIGINS`
 
-`csrf.WrapWithPublic` checks a state-changing request's `Origin` against `EXPECTED_ORIGINS` for every route except `/api/public/**`, and against `PUBLIC_ORIGINS` for that prefix alone ([ADR-0070](adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). Neither list admits the other's origin: the marketing site posts the request form to the public endpoint and to nothing else, so a Lax `__session` cookie that rides a post from `https://doula.cloud` still reaches no app route. `https://doula.cloud` is never added to `EXPECTED_ORIGINS`. A request with no `Origin` header passes both checks, as it always has; the public handler reads no cookie.
+`csrf.WrapWithPublic` checks a state-changing request's `Origin` against `EXPECTED_ORIGINS` for every route except `/api/public/**`, and against `PUBLIC_ORIGINS` for that prefix alone ([ADR-0070](adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). Neither list admits the other's origin: the marketing site posts the request form to the public endpoint and to nothing else, so a Lax `__session` cookie that rides a post from `https://doula.cloud` still reaches no app route. `https://doula.cloud` is never added to `EXPECTED_ORIGINS`. A request with no `Origin` header passes both checks, as it always has; the public handler reads no cookie. The post reaches the BFF through the one rewrite on the `site` Hosting target in `firebase.json`, `/api/public/**` to `doula-api` (#3178); `app` and `ops` rewrite `/api/**` as before.
 
 ### `APP_BASE_URL` is not `EXPECTED_ORIGINS`
 

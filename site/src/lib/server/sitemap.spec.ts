@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PracticePage } from '#lib/practicePage.js';
 import { practicePages } from './practicePages.js';
+import { requestLinks } from './requestLinks.js';
 import { renderSitemap } from './sitemap.js';
 
 const page: PracticePage = {
@@ -74,10 +75,31 @@ describe('renderSitemap', () => {
 		expect(xml).not.toContain('on-the-list');
 	});
 
+	it('lists each request page, and never its /sent page or an outcome page (#3178)', () => {
+		const xml = renderSitemap([], [], [
+			{ slug: 'river-birth', name: 'River Birth', hostedPage: false },
+			{ slug: 'oak', name: 'Oak', hostedPage: true }
+		]);
+		expect(xml).toContain('<url><loc>https://doula.cloud/p/river-birth/request</loc></url>');
+		expect(xml).toContain('<url><loc>https://doula.cloud/p/oak/request</loc></url>');
+		expect(xml).not.toContain('/request/sent');
+		expect(xml).not.toContain('/request/closed');
+		expect(xml).not.toContain('/request/not-sent');
+		expect(xml).not.toContain('/request/try-later');
+		expect(xml).not.toContain('https://doula.cloud/p/river-birth<');
+	});
+
 	it('is still a valid sitemap with no Practice pages at all', () => {
 		expect(renderSitemap([])).toMatch(
 			/<urlset[^>]*>\n<url><loc>https:\/\/doula.cloud\/<\/loc><\/url>\n(?:<url>.*<\/url>\n)*<\/urlset>/
 		);
+	});
+});
+
+describe('requestLinks', () => {
+	it('is whatever the sync script wrote, in slug order', () => {
+		const slugs = requestLinks.map(({ slug }) => slug);
+		expect(slugs).toEqual(slugs.toSorted((a, b) => a.localeCompare(b)));
 	});
 });
 

@@ -28,3 +28,7 @@ coverage
 # Written by scripts/sync-practice-pages.ts from the database on every
 # deploy build, and pruned and rewritten each time (#441). Never committed.
 /practice-pages
+
+# Written by scripts/sync-practice-pages.ts too (#3178): the Practices whose
+# request link is on. Pruned and rewritten each build. Never committed.
+/request-links

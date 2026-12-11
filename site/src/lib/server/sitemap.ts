@@ -1,6 +1,7 @@
 import { PRIVACY, TERMS } from '#lib/legal.js';
 import type { PracticePage } from '#lib/practicePage.js';
 import { SITE_ORIGIN } from '#lib/product.js';
+import { requestPagePath, type RequestLink } from '#lib/requestLink.js';
 import { pagesUnder, SEARCH_PAGE_INDEX_PATH, SEARCH_PAGE_SECTIONS, searchPageUrl, type SearchPage } from '#lib/searchPage.js';
 import { searchPages } from '#lib/searchPages.js';
 
@@ -20,10 +21,19 @@ import { searchPages } from '#lib/searchPages.js';
  * is noindexed and stays out. /tools and /compare (#3070) are listed the
  * same way, each with the newest date among the pages under it.
  *
+ * Every request page (#3178) is listed, with no `lastmod`: it changes only
+ * when its Practice's name does, and nothing records when. Its `/sent`
+ * page and the three outcome pages are noindexed and stay out, as the
+ * waitlist's pages do.
+ *
  * A Practice page's `lastmod` is when she last published it, which is the
  * honest date for a page that changes only when she republishes.
  */
-export function renderSitemap(pages: PracticePage[], searchList: SearchPage[] = searchPages): string {
+export function renderSitemap(
+	pages: PracticePage[],
+	searchList: SearchPage[] = searchPages,
+	links: RequestLink[] = []
+): string {
 	const urls = [
 		`<url><loc>${SITE_ORIGIN}/</loc></url>`,
 		...[TERMS, PRIVACY].map((legalDocument) => `<url><loc>${SITE_ORIGIN}${legalDocument.path}</loc></url>`),
@@ -32,6 +42,7 @@ export function renderSitemap(pages: PracticePage[], searchList: SearchPage[] = 
 			(page) =>
 				`<url><loc>${SITE_ORIGIN}/p/${encodeURIComponent(page.slug)}</loc><lastmod>${new Date(page.publishedAt).toISOString()}</lastmod></url>`
 		),
+		...links.map((link) => `<url><loc>${SITE_ORIGIN}${requestPagePath(link.slug)}</loc></url>`),
 		...searchUrls(searchList)
 	];
 	return [

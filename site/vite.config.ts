@@ -39,9 +39,12 @@ export default defineConfig({
 				// one has no database credential, and the
 				// sync script leaves practice-pages/ empty on purpose
 				// (docs/environment.md). So /p/[slug] may go unbuilt. Any
-				// other route that goes unbuilt is still an error.
+				// other route that goes unbuilt is still an error. The request
+				// pages (#3178) are the same: a Practice's link is a file the
+				// sync writes, and a build with none builds none.
 				handleUnseenRoutes: ({ routes, message }) => {
-					if (routes.some((route) => route !== '/p/[slug]')) throw new Error(message);
+					const mayBeEmpty = new Set(['/p/[slug]', '/p/[slug]/request', '/p/[slug]/request/sent']);
+					if (routes.some((route) => !mayBeEmpty.has(route))) throw new Error(message);
 				}
 			}
 		})

@@ -114,5 +114,6 @@ var Privacy = Document{
 		{Effective: "2026-10-03", Material: false, Change: "Writes the name of the product as one word, DoulaCloud."},
 		{Effective: "2026-10-22", Material: false, Change: "Names Buttondown, which keeps the waitlist, and Pirsch, which counts visits to the home page without a cookie."},
 		{Effective: "2026-10-27", Material: false, Change: "Says the waitlist keeps whether you asked to be in the pilot."},
+		{Effective: "2026-12-11", Material: false, Change: "Adds what happens to a request sent to a practice through its request link, says which pages run a script and how long an IP address is kept, and no longer mentions a waitlist question the form stopped asking."},
 	},
 }
