@@ -1,0 +1,160 @@
+/**
+ * `.claude/hooks/worktree-create.ts` -- a WorktreeCreate whose provisioning
+ * fails must leave no worktree and no branch behind (#3192), and must never
+ * touch a worktree that existed before the invocation.
+ *
+ * Like worktree-prune.test.ts, this gives the hook its own copy of the hook
+ * files inside a disposable git repo: the hook resolves its root from where
+ * it physically sits, and other sessions are using this repo's worktrees.
+ * Provisioning is made to fail the way it does in the field, by claiming
+ * all nine port offsets.
+ */
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+setDefaultTimeout(30_000);
+
+const REPO_ROOT = path.resolve(import.meta.dir, '..');
+const HOOK_FILES = [
+  'worktree-create.ts',
+  'worktree-provision.ts',
+  'worktree-offsets.ts',
+  'worktree-owner.ts',
+  'worktree-root.ts',
+  'sync-trunk.ts',
+];
+
+function git(cwd: string, args: string[]): string {
+  return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim();
+}
+
+function makeFixture(): { root: string; cleanup: () => void } {
+  const base = realpathSync(
+    mkdtempSync(path.join(tmpdir(), 'worktree-create-test-'))
+  );
+  const root = path.join(base, 'fixture');
+  git(base, ['init', '-q', root]);
+  git(root, ['config', 'user.email', 'test@example.com']);
+  git(root, ['config', 'user.name', 'Test User']);
+  git(root, ['symbolic-ref', 'HEAD', 'refs/heads/trunk']);
+  writeFileSync(path.join(root, 'README.md'), 'hello\n');
+  git(root, ['add', 'README.md']);
+  git(root, ['commit', '-q', '-m', 'init']);
+
+  mkdirSync(path.join(root, '.claude', 'hooks'), { recursive: true });
+  for (const file of HOOK_FILES) {
+    cpSync(
+      path.join(REPO_ROOT, '.claude', 'hooks', file),
+      path.join(root, '.claude', 'hooks', file)
+    );
+  }
+  mkdirSync(path.join(root, 'app', 'e2e'), { recursive: true });
+  cpSync(
+    path.join(REPO_ROOT, 'app', 'e2e', 'ports.ts'),
+    path.join(root, 'app', 'e2e', 'ports.ts')
+  );
+
+  return {
+    root,
+    cleanup: () => rmSync(base, { recursive: true, force: true }),
+  };
+}
+
+/** Every offset 1-9 held by a directory, so provisioning has none to hand out. */
+function claimEveryOffset(root: string): void {
+  for (let offset = 1; offset <= 9; offset++) {
+    const dir = path.join(root, '.claude', 'worktrees', `claimed-${offset}`);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, '.port-offset'), `${offset}\n`);
+  }
+}
+
+function create(root: string, name: string) {
+  return spawnSync(
+    'bun',
+    [path.join(root, '.claude', 'hooks', 'worktree-create.ts')],
+    { cwd: root, input: JSON.stringify({ name }), encoding: 'utf8' }
+  );
+}
+
+function branches(root: string): string[] {
+  return git(root, ['branch', '--format=%(refname:short)'])
+    .split('\n')
+    .filter(Boolean);
+}
+
+describe('worktree-create (a failed spawn leaves nothing behind, #3192)', () => {
+  test('provisioning that fails removes the worktree and the branch it just made', () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      claimEveryOffset(root);
+      const worktreePath = path.join(root, '.claude', 'worktrees', 'agent-new');
+
+      const result = create(root, 'agent-new');
+
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('no usable port offset');
+      expect(existsSync(worktreePath)).toBe(false);
+      expect(git(root, ['worktree', 'list', '--porcelain'])).not.toContain(
+        worktreePath
+      );
+      expect(branches(root)).toEqual(['trunk']);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('a worktree that existed before the invocation survives a provisioning failure', () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const worktreePath = path.join(root, '.claude', 'worktrees', 'agent-old');
+      git(root, ['worktree', 'add', '-q', worktreePath]);
+      writeFileSync(path.join(worktreePath, 'work.txt'), 'uncommitted\n');
+      claimEveryOffset(root);
+
+      const result = create(root, 'agent-old');
+
+      expect(result.status).toBe(1);
+      expect(existsSync(path.join(worktreePath, 'work.txt'))).toBe(true);
+      expect(git(root, ['worktree', 'list', '--porcelain'])).toContain(
+        worktreePath
+      );
+      expect(branches(root)).toContain('agent-old');
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('a branch that existed before the invocation survives, though its new worktree does not', () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      git(root, ['branch', 'agent-kept']);
+      claimEveryOffset(root);
+      const worktreePath = path.join(
+        root,
+        '.claude',
+        'worktrees',
+        'agent-kept'
+      );
+
+      const result = create(root, 'agent-kept');
+
+      expect(result.status).toBe(1);
+      expect(existsSync(worktreePath)).toBe(false);
+      expect(branches(root)).toContain('agent-kept');
+    } finally {
+      cleanup();
+    }
+  });
+});

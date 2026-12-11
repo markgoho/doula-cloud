@@ -73,6 +73,15 @@ function runGit(args: string[]): string {
   }).trim();
 }
 
+function branchExists(branch: string): boolean {
+  try {
+    runGit(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function createWorktree(name: string): Promise<string> {
   const slug = sanitizeSlug(name);
   if (!slug) throw new Error('missing usable worktree name');
@@ -84,12 +93,46 @@ async function createWorktree(name: string): Promise<string> {
     throw new Error('refusing to treat source repo as worktree');
   }
 
-  if (!fs.existsSync(worktreePath)) {
+  const createdHere = !fs.existsSync(worktreePath);
+  // `git worktree add <path>` checks out an existing branch named for the
+  // directory rather than refusing, so only a branch absent beforehand is
+  // ours to delete.
+  const newBranch = createdHere && !branchExists(slug);
+  if (createdHere) {
     runGit(['worktree', 'add', worktreePath]);
   }
 
-  await provisionWorktree(worktreePath);
+  try {
+    await provisionWorktree(worktreePath);
+  } catch (error) {
+    if (createdHere) discardNewWorktree(worktreePath, newBranch ? slug : null);
+    throw error;
+  }
   return worktreePath;
+}
+
+// A spawn that fails after `git worktree add` must leave nothing behind: a
+// half-made worktree has no `.port-offset` and no owner record, so it holds
+// no slot, yet it looks like a holder to anyone counting directories and
+// costs a checkout's disk (#3192). Only ever called for a path this
+// invocation created, so there is nothing in it but what provisioning wrote;
+// a worktree that existed beforehand takes the other branch of createWorktree
+// and is never reached.
+function discardNewWorktree(worktreePath: string, branch: string | null): void {
+  try {
+    runGit(['worktree', 'remove', '--force', worktreePath]);
+  } catch (error) {
+    log(
+      `could not remove the failed worktree ${worktreePath}: ${error instanceof Error ? error.message : String(error)}`
+    );
+    return;
+  }
+  if (branch === null) return;
+  try {
+    runGit(['branch', '-D', branch]);
+  } catch {
+    // already gone
+  }
 }
 
 function removeWorktree(worktreePathInput: string): void {

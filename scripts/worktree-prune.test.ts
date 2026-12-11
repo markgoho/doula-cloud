@@ -59,7 +59,10 @@ function makeFixture(): { root: string; cleanup: () => void } {
   ]);
   // The owner marker is ignored in the real repo; the fixture needs the
   // same, or the marker alone makes every owned worktree read as dirty.
-  writeFileSync(path.join(root, '.gitignore'), '.worktree-owner.json\n');
+  writeFileSync(
+    path.join(root, '.gitignore'),
+    '.worktree-owner.json\n.port-offset\n'
+  );
   git(root, ['add', 'README.md', '.gitignore']);
   git(root, ['commit', '-q', '-m', 'init']);
   git(root, ['remote', 'add', 'origin', origin]);
@@ -245,10 +248,11 @@ function isRegistered(root: string, worktreePath: string): boolean {
 }
 
 describe('worktree-prune (a live agent with no commits yet, #1212)', () => {
-  test('a clean, quiet worktree with no commits and no owner record is no longer removed on "no commits of its own" alone', async () => {
+  test('a provisioned worktree (it has an offset) with no commits and no owner record is not removed on "no commits of its own" alone', async () => {
     const { root, cleanup } = makeFixture();
     try {
       const agent = addWorktree(root, 'agent-live', 'agent-live');
+      writeFileSync(path.join(agent, '.port-offset'), '1\n');
       makeQuiet(agent);
 
       const { exitCode, stdout } = await invoke(root, '--merged');
@@ -351,6 +355,146 @@ describe('worktree-prune (a live agent with no commits yet, #1212)', () => {
       );
       expect(lineFor(gone)).toContain('owner=gone(pid ');
       expect(lineFor(unknown)).toContain('owner=unknown');
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+/*
+ * #3192: a failed spawn used to leave a worktree with no `.port-offset`, no
+ * owner record, no commits and a clean tree. Nothing was ever provisioned in
+ * it, so `--merged` collects it -- but only when every one of those holds.
+ */
+describe('worktree-prune (an unprovisioned stub, #3192)', () => {
+  function branchExists(root: string, branch: string): boolean {
+    return git(root, ['branch', '--list', branch]).length > 0;
+  }
+
+  test('--merged removes a stub and its branch', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const stub = addWorktree(root, 'agent-stub', 'agent-stub');
+      makeQuiet(stub);
+
+      const { exitCode, stdout } = await invoke(root, '--merged');
+
+      expect(exitCode).toBe(0);
+      expect(isRegistered(root, stub)).toBe(false);
+      expect(branchExists(root, 'agent-stub')).toBe(false);
+      expect(stdout).toContain(`removed stub: ${stub}`);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('--dry-run labels a stub reclaimable and removes nothing', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const stub = addWorktree(root, 'agent-stub', 'agent-stub');
+      const provisioned = addWorktree(
+        root,
+        'agent-provisioned',
+        'agent-provisioned'
+      );
+      writeFileSync(path.join(provisioned, '.port-offset'), '1\n');
+      makeQuiet(stub);
+      makeQuiet(provisioned);
+
+      const { exitCode, stdout } = await invoke(root, '--dry-run');
+
+      expect(exitCode).toBe(0);
+      const lineFor = (wt: string) =>
+        stdout.split('\n').find((line) => line.startsWith(`${wt}  `)) ?? '';
+      expect(lineFor(stub)).toContain('reclaimable=unprovisioned stub');
+      expect(lineFor(provisioned)).not.toContain('reclaimable');
+      expect(isRegistered(root, stub)).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('a stub younger than the age threshold is left alone', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const stub = addWorktree(root, 'agent-new', 'agent-new');
+
+      const { exitCode, stdout } = await invoke(root, '--merged');
+
+      expect(exitCode).toBe(0);
+      expect(isRegistered(root, stub)).toBe(true);
+      expect(stdout).not.toContain('removed stub');
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('a worktree with a port offset is not a stub', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const wt = addWorktree(root, 'agent-offset', 'agent-offset');
+      writeFileSync(path.join(wt, '.port-offset'), '3\n');
+      makeQuiet(wt);
+
+      const { exitCode, stdout } = await invoke(root, '--merged');
+
+      expect(exitCode).toBe(0);
+      expect(isRegistered(root, wt)).toBe(true);
+      expect(stdout).not.toContain('removed stub');
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('a worktree with an owner record is not a stub, even when its owner is alive', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const wt = addWorktree(root, 'agent-owned', 'agent-owned');
+      writeOwner(wt, process.pid, startedAt(process.pid));
+      makeQuiet(wt);
+
+      const { exitCode, stdout } = await invoke(root, '--merged');
+
+      expect(exitCode).toBe(0);
+      expect(isRegistered(root, wt)).toBe(true);
+      expect(stdout).not.toContain('removed stub');
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('a dirty worktree is not a stub', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const wt = addWorktree(root, 'agent-dirty-stub', 'agent-dirty-stub');
+      writeFileSync(path.join(wt, 'work.txt'), 'uncommitted\n');
+      makeQuiet(wt);
+
+      const { exitCode, stdout } = await invoke(root, '--merged');
+
+      expect(exitCode).toBe(0);
+      expect(isRegistered(root, wt)).toBe(true);
+      expect(stdout).toContain(`skip (dirty): ${wt}`);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('a worktree with a commit ahead of trunk is not a stub', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const wt = addWorktree(root, 'agent-ahead', 'agent-ahead');
+      writeFileSync(path.join(wt, 'work.txt'), 'committed\n');
+      git(wt, ['add', 'work.txt']);
+      git(wt, ['commit', '-q', '-m', 'work']);
+      makeQuiet(wt);
+
+      const { exitCode, stdout } = await invoke(root, '--merged');
+
+      expect(exitCode).toBe(0);
+      expect(isRegistered(root, wt)).toBe(true);
+      expect(branchExists(root, 'agent-ahead')).toBe(true);
+      expect(stdout).not.toContain('removed stub');
     } finally {
       cleanup();
     }
