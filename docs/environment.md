@@ -28,6 +28,7 @@ The account now holds, and holds nothing beyond: `roles/cloudsql.client` and a t
 | --- | --- | --- | --- |
 | `DATABASE_URL` | `app_e2e` role on the compose Postgres | same | Secret Manager `doula-cloud-pg-app-runtime-dsn`, set in `ci.yml` |
 | `EXPECTED_ORIGINS` | `http://localhost:5173` | `http://localhost:4173` | `https://doula-cloud-app.web.app`, set in `ci.yml` |
+| `PUBLIC_ORIGINS` | unset: `https://doula.cloud`. A local run of the marketing site sets its own dev origin, comma-separated | unset | unset: `https://doula.cloud`, which is the value, so `ci.yml` and `terraform/` set nothing ([#3175](https://github.com/markgoho/doula-cloud/issues/3175)) |
 | `APP_BASE_URL` | defaults to `EXPECTED_ORIGINS` | same | `https://doula-cloud-app.web.app` |
 | `STRIPE_API_KEY` | `sk_test_…` in `.env.local` | unset | Secret Manager `doula-cloud-stripe-api-key` |
 | `STRIPE_PUBLISHABLE_KEY` | `pk_test_…` in `.env.local` (`stripe config --list` shows it as `test_mode_pub_key`). Optional locally: without it the portal pay route answers `409` "Your Practice cannot take this payment yet." | unset | Required: on Cloud Run (`K_SERVICE` is set) with `STRIPE_API_KEY` set, the BFF refuses to start without it ([#2437](https://github.com/markgoho/doula-cloud/issues/2437)). The Sandbox `pk_test_…`, a literal in `terraform/cloud_run.tf`, since the value is public by design ([#1572](https://github.com/markgoho/doula-cloud/issues/1572)). It must come from the account that holds `STRIPE_API_KEY`, and the cutover to the live account swaps it for `pk_live_…` in the same change that swaps the secret key ([#2384](https://github.com/markgoho/doula-cloud/issues/2384)) |
@@ -74,6 +75,10 @@ The account now holds, and holds nothing beyond: `roles/cloudsql.client` and a t
 **Unset means "touch nothing", not "connect if you can".** The script prunes `site/practice-pages` before it writes, because that is the only way a Practice who switches back to her own website loses her page. So an unreachable database and an empty result set would produce the same output — every live page deleted, against a Stripe review #382 established is ongoing. `SYNC_PRACTICE_PAGES=required` makes an unreachable database fail the build instead, and the workflow's build/deploy split means a failed build uploads no artifact and the live site stays exactly as it was.
 
 The DSN belongs to `site_builder_login`, a Cloud SQL user created for this and granted `site_builder` — 00046's role, which holds `SELECT` on five tables and no write grant at all. The build job's credential can read what is about to be published and change nothing. The name mirrors `app_runtime_login`, which is granted `app_runtime` the same way.
+
+### `PUBLIC_ORIGINS` is not `EXPECTED_ORIGINS`
+
+`csrf.WrapWithPublic` checks a state-changing request's `Origin` against `EXPECTED_ORIGINS` for every route except `/api/public/**`, and against `PUBLIC_ORIGINS` for that prefix alone ([ADR-0070](adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). Neither list admits the other's origin: the marketing site posts the request form to the public endpoint and to nothing else, so a Lax `__session` cookie that rides a post from `https://doula.cloud` still reaches no app route. `https://doula.cloud` is never added to `EXPECTED_ORIGINS`. A request with no `Origin` header passes both checks, as it always has; the public handler reads no cookie.
 
 ### `APP_BASE_URL` is not `EXPECTED_ORIGINS`
 

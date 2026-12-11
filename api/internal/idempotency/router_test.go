@@ -45,6 +45,9 @@ func TestRouter_ExemptDoorsPanicWithoutAReason(t *testing.T) {
 		"PortalExempt": func(rt *idempotency.Router) {
 			rt.PortalExempt("POST /api/portal/feedback", "", http.NotFoundHandler())
 		},
+		"PublicExempt": func(rt *idempotency.Router) {
+			rt.PublicExempt("POST /api/public/practices/{slug}/consultation-requests", "", http.NotFoundHandler())
+		},
 	}
 	for name, register := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -185,6 +188,21 @@ func TestRouter_ReplayableGatedRecordsRoles(t *testing.T) {
 	}
 	if routes[1].Attaching {
 		t.Error("second route Attaching = true, want false")
+	}
+}
+
+// TestRouter_PublicExemptRecordsItsStance proves the public door lands on
+// the registry marked Public, with its reason and no Portal flag.
+func TestRouter_PublicExemptRecordsItsStance(t *testing.T) {
+	rt := idempotency.NewRouter(discardMounter{}, nil)
+	rt.PublicExempt("POST /api/public/practices/{slug}/consultation-requests", "a repeat within a day is answered, not stored", http.NotFoundHandler())
+
+	routes := rt.Routes()
+	if len(routes) != 1 {
+		t.Fatalf("Routes() = %d entries, want 1", len(routes))
+	}
+	if !routes[0].Public || routes[0].Portal || routes[0].Replayable || routes[0].Reason == "" {
+		t.Errorf("PublicExempt route = %+v, want Public, not Portal, not Replayable, a Reason", routes[0])
 	}
 }
 

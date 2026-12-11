@@ -22,6 +22,7 @@ var wantDefinerFunctions = map[string][]string{
 		"acknowledge_birth_plan(uuid)",
 		"client_portal_holder_left_engagement(uuid,uuid)",
 		"client_portal_sees_staff(uuid)",
+		"consultation_request_receive(text,text,text,text,text,timestamp with time zone)",
 		"current_staff_id()",
 		"engagement_doula_names(uuid)",
 		"erase_client_feedback(uuid)",

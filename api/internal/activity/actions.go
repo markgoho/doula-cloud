@@ -134,6 +134,13 @@ const (
 // from drifting out of a reader's sight.
 const SubjectMembership = "membership"
 
+// SubjectConsultationRequest is the subject_kind of a Consultation
+// Request (ADR-0070): subject_id is the request's id. A Staff member's act
+// on one (add as a Client, dismiss) records a Staff actor; the 90-day
+// expiry records system. Receipt writes no row: the request's own
+// received_at is the record.
+const SubjectConsultationRequest = "consultation_request"
+
 // SubjectPlanTemplate and SubjectClientFieldTemplate are the subject_kinds
 // of a Practice's two field templates, recorded by templatefield.RecordChange
 // for both.
