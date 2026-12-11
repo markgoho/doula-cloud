@@ -46,7 +46,7 @@ export const comparison: Comparison = {
 		{ label: 'Dubsado Premier', yearly: 525, source: 'pricing' }
 	],
 	better: [
-		"Dubsado has a scheduler on Premier and form templates. In DoulaCloud a client can't book a visit or fill in an intake form.",
+		"Dubsado has a scheduler on Premier and form templates. DoulaCloud has a request link for your website. A client can't pick a time or fill in an intake form.",
 		'Dubsado has a mobile app. DoulaCloud has no app in an app store and runs in the browser.'
 	],
 	fit: [

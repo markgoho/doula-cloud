@@ -88,6 +88,8 @@ Or write to me at hello@doula.cloud.
 
 **Working with other doulas.** You can ask another doula in your practice to take a client. That doula accepts or declines.
 
+**Your website.** You get a link to put on your website. A family uses it to send you a name, an email address and a message.
+
 ## What DoulaCloud costs
 
 A Credit is $20. One Credit covers your work with one client for one baby.
