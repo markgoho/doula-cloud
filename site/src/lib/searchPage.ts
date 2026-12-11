@@ -30,6 +30,19 @@ export interface SearchPage {
 // The index's own address.
 export const SEARCH_PAGE_INDEX_PATH = '/resources';
 
+// The two prefixes that have an index page of their own (#3070), and what
+// each is called, so a reader who trims a URL back to /tools or /compare
+// lands on a page and not on the host's 404.
+export const SEARCH_PAGE_SECTIONS = {
+	tools: { path: '/tools', title: 'Free tools for doulas' },
+	compare: { path: '/compare', title: 'DoulaCloud compared with other tools' }
+} as const;
+
+// The pages under one prefix, such as /tools, in the order given.
+export function pagesUnder(prefix: string, list: SearchPage[]): SearchPage[] {
+	return list.filter((page) => page.path.startsWith(`${prefix}/`));
+}
+
 // Routes that exist already, and so cannot be a top-level slug.
 const TAKEN_SLUGS = new Set([
 	'tools',

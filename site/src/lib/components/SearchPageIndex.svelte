@@ -1,7 +1,9 @@
 <!--
 @component
-The index of the search pages (#3082): a heading and a link to each page
-with its description, for a crawler and a reader who start from the footer.
+An index of search pages (#3082): a heading and a link to each page with
+its description, for a crawler and a reader who start from the footer. It
+is /resources by default; /tools and /compare (#3070) give it their own
+title, path and pages.
 
 With no pages it is noindexed, and the footer does not link it and the
 sitemap does not list it; once there is one page it is indexable, listed
@@ -14,18 +16,18 @@ and linked.
 
 	interface Properties {
 		pages: SearchPage[];
+		title?: string;
+		path?: string;
 	}
 
-	let { pages }: Properties = $props();
+	let { pages, title = 'Resources', path = SEARCH_PAGE_INDEX_PATH }: Properties = $props();
 
-	const title = 'Resources';
-	const documentTitle = `${title} | ${PRODUCT_NAME}`;
 	const updated = $derived(pages.map((page) => page.updated).toSorted((a, b) => b.localeCompare(a))[0]);
 </script>
 
 <svelte:head>
-	<title>{documentTitle}</title>
-	<link rel="canonical" href={searchPageUrl(SEARCH_PAGE_INDEX_PATH)} />
+	<title>{`${title} | ${PRODUCT_NAME}`}</title>
+	<link rel="canonical" href={searchPageUrl(path)} />
 	<meta name="robots" content={pages.length === 0 ? 'noindex, nofollow' : 'index, follow'} />
 </svelte:head>
 

@@ -18,6 +18,10 @@ export default defineConfig({
 			// be a real 404. The #443 probe depends on that -- a catch-all
 			// that answered 200 for a missing Practice page would be
 			// indistinguishable from a live one without the marker check.
+			// src/routes/404 is prerendered to 404.html, which Firebase
+			// Hosting serves with a 404 status for a path with no file
+			// (#3070); it is not an adapter `fallback`, which would answer
+			// 200 and need JavaScript.
 			//
 			// `strict: false` because a build with no Practice pages leaves
 			// /p/[slug] with nothing to prerender, which strict mode refuses.
