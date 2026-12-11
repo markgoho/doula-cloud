@@ -46,7 +46,8 @@ describe('/tools/ny-medicaid-doula-fees (#3086)', () => {
 		await render(PageInLayout, { page: Page });
 		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
 		expect(text).toContain('New York City means the five boroughs, which are the Bronx, Brooklyn (Kings County), Manhattan (New York County), Queens and Staten Island (Richmond County).');
-		expect(text).toContain("don't say whether the rate follows where you see a client or where the client lives");
+		expect(text).toContain('leave the facility name, the facility address and the locator code blank');
+		expect(text).toContain("The billing rules point to your address or the client's county, and the documents under Sources don't say which one sets the rate");
 	});
 
 	it('asks for nothing before the result: the one form, the waitlist, comes after the calculator', async () => {
