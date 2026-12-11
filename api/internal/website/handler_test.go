@@ -254,7 +254,7 @@ func TestPutHandler_NamesTheFieldThatFailed(t *testing.T) {
 // the screen has no use for it yet.
 func slugOf(t *testing.T, db *testdb.DB, practiceID string) string {
 	t.Helper()
-	slug := testdb.Scalar[sql.NullString](t, db.Admin, `SELECT slug FROM practice_websites WHERE practice_id = $1`, practiceID)
+	slug := testdb.Scalar[sql.NullString](t, db.Admin, `SELECT slug FROM practices WHERE id = $1`, practiceID)
 	return slug.String
 }
 

@@ -63,9 +63,14 @@ func seedPaymentsHostedPage(t *testing.T, db *testdb.DB, practiceID, slug, descr
 func seedHostedPageInState(t *testing.T, db *testdb.DB, practiceID, slug, description, pageState string) {
 	t.Helper()
 	if _, err := db.Admin.ExecContext(t.Context(),
-		`INSERT INTO practice_websites (practice_id, mode, service_description, cancellation_policy, slug, page_state)
-		 VALUES ($1, 'hosted', $2, 'Cancel any time up to two weeks before the due date.', $3, $4::practice_page_state)`,
-		practiceID, description, slug, pageState,
+		`UPDATE practices SET slug = $1 WHERE id = $2`, slug, practiceID,
+	); err != nil {
+		t.Fatalf("seed slug: %v", err)
+	}
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO practice_websites (practice_id, mode, service_description, cancellation_policy, page_state)
+		 VALUES ($1, 'hosted', $2, 'Cancel any time up to two weeks before the due date.', $3::practice_page_state)`,
+		practiceID, description, pageState,
 	); err != nil {
 		t.Fatalf("seed hosted page: %v", err)
 	}

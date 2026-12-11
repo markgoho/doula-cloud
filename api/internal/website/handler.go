@@ -109,9 +109,11 @@ func read(ctx context.Context, tx *sql.Tx, practiceID string) (Response, error) 
 		slug        sql.NullString
 	)
 	err := tx.QueryRowContext(ctx,
-		`SELECT mode, own_url, service_description, cancellation_policy,
-		        page_state, page_checked_at, page_check_detail, slug
-		   FROM practice_websites WHERE practice_id = $1`, practiceID,
+		`SELECT w.mode, w.own_url, w.service_description, w.cancellation_policy,
+		        w.page_state, w.page_checked_at, w.page_check_detail, p.slug
+		   FROM practice_websites w
+		   JOIN practices p ON p.id = w.practice_id
+		  WHERE w.practice_id = $1`, practiceID,
 	).Scan(&resp.Mode, &ownURL, &description, &policy, &pageState, &checkedAt, &checkDetail, &slug)
 	if errors.Is(err, sql.ErrNoRows) {
 		return resp, nil
@@ -127,7 +129,7 @@ func read(ctx context.Context, tx *sql.Tx, practiceID string) (Response, error) 
 	resp.PageCheckDetail = checkDetail.String
 	resp.PageCheckedAt = FormatUpdatedAt(checkedAt.Time, checkedAt.Valid)
 	// Only while the page is the answer. A Practice who switched to her
-	// own website keeps her slug (00046, so switching back republishes
+	// own website keeps her slug (00185, so switching back republishes
 	// the same address) but has nothing published at it, and showing her
 	// a link to a page that is no longer built would be a broken promise.
 	if resp.Mode == ModeHosted {
@@ -181,38 +183,25 @@ func read(ctx context.Context, tx *sql.Tx, practiceID string) (Response, error) 
 // was. False only for a Practice moving between her own websites, who
 // has never had a page here to build.
 func write(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID string, v Validated) (Response, bool, error) {
-	var (
-		previousMode sql.NullString
-		existingSlug sql.NullString
-	)
+	var previousMode sql.NullString
 	err := tx.QueryRowContext(ctx,
-		`SELECT mode, slug FROM practice_websites WHERE practice_id = $1 FOR UPDATE`, practiceID,
-	).Scan(&previousMode, &existingSlug)
+		`SELECT mode FROM practice_websites WHERE practice_id = $1 FOR UPDATE`, practiceID,
+	).Scan(&previousMode)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Response{}, false, fmt.Errorf("website: read previous mode: %w", err)
 	}
 	siteIsStale := v.Mode == ModeHosted || previousMode.String == ModeHosted
 
-	// A slug is minted exactly once, the first time a Practice publishes
-	// a hosted page, and is never revisited -- not when she renames the
-	// Practice, and not when she switches to her own site and back.
-	// Stripe holds the declared URL for the life of the connected
-	// account and #382 established its review of that URL is ongoing, so
-	// a slug that moves points a live review at a 404.
-	needSlug := v.Mode == ModeHosted && !existingSlug.Valid
-	var name string
-	if needSlug {
-		if err := tx.QueryRowContext(ctx,
-			`SELECT name FROM practices WHERE id = $1`, practiceID,
-		).Scan(&name); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return Response{}, false, fmt.Errorf("website: read practice name: %w", err)
+	if v.Mode == ModeHosted {
+		if err := ensureSlug(ctx, tx, practiceID); err != nil {
+			// coverage:ignore reason: every failure inside ensureSlug is a DB error or an exhausted retry, none reachable from a unit test
+			return Response{}, false, err
 		}
 	}
 
-	if err := upsert(ctx, tx, practiceID, name, existingSlug.String, needSlug, v); err != nil {
-		// coverage:ignore reason: every failure inside upsert is a DB error or an exhausted retry, none reachable from a unit test
+	if err := upsert(ctx, tx, practiceID, v); err != nil {
+		// coverage:ignore reason: upsert's only failure is a DB write error, not reachable from a unit test
 		return Response{}, false, err
 	}
 
@@ -245,92 +234,103 @@ func write(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID string, v V
 // rather than a loop nobody is watching.
 const maxSlugAttempts = 10
 
-// upsert writes the declaration, minting a slug when one is needed, and
-// retries the whole statement on a slug collision.
+// ensureSlug gives the Practice her slug when she has none. It is
+// minted exactly once, the first time she publishes a hosted page, and
+// is never revisited -- not when she renames the Practice, and not when
+// she switches to her own site and back. Stripe holds the declared URL
+// for the life of the connected account and #382 established its review
+// of that URL is ongoing, so a slug that moves points a live review at
+// a 404. The table enforces it too: practices.slug is set once (00185).
 //
-// The retry is the shape it is because of RLS. practice_websites is
-// visible one Practice at a time (00045), so this transaction cannot
-// look up which slugs are already taken -- and a role that could would
-// be a role that can read every Practice's row to answer a question
-// about a URL. The unique index is the only thing in the system that
-// knows, so the write asks it: attempt, catch 23505, take the next
+// The retry is the shape it is because of RLS. practices is visible one
+// Practice at a time, so this transaction cannot look up which slugs are
+// already taken. The unique constraint is the only thing in the system
+// that knows, so the write asks it: attempt, catch 23505, take the next
 // candidate. The savepoint is what makes that survivable, since a
 // constraint violation otherwise aborts the caller's transaction along
 // with the audit row it has not written yet.
-func upsert(ctx context.Context, tx *sql.Tx, practiceID, name, currentSlug string, needSlug bool, v Validated) error {
-	// A URL and the two facts are stored as NULL when absent rather than
-	// as an empty string, so 00045's CHECK constraints mean what they
-	// say: "mode 'own' has a URL" must not be satisfied by "".
-	//
-	// The slug uses COALESCE the other way round from the rest: the
-	// stored value wins, so a republish can never overwrite the address
-	// Stripe already holds.
-	//
-	// It is also sent on every hosted write, not only the one that mints
-	// it. Postgres checks a CHECK constraint against the tuple proposed
-	// for insertion before it arbitrates the conflict, so a republish
-	// that left $6 NULL would be refused by
-	// practice_websites_hosted_slug_present without the DO UPDATE ever
-	// being reached -- the COALESCE never gets a chance to keep the slug
-	// that is already there.
-	//
-	// page_state is set from the mode on both arms, and any earlier
-	// probe result is cleared with it (#443). She has just changed what
-	// the page says, so whatever a probe found before this is about a
-	// page that no longer exists: only an affirmative probe of what is
-	// now deployed may say "live" again.
-	const stmt = `INSERT INTO practice_websites
-	     (practice_id, mode, own_url, service_description, cancellation_policy, slug, page_state)
-	 VALUES ($1, $2, NULLIF($3, ''), NULLIF($4, ''), NULLIF($5, ''), NULLIF($6, ''),
-	         CASE WHEN $2 = 'hosted' THEN 'pending'::practice_page_state END)
-	 ON CONFLICT (practice_id) DO UPDATE SET
-	     mode = EXCLUDED.mode,
-	     own_url = COALESCE(EXCLUDED.own_url, practice_websites.own_url),
-	     service_description = COALESCE(EXCLUDED.service_description, practice_websites.service_description),
-	     cancellation_policy = COALESCE(EXCLUDED.cancellation_policy, practice_websites.cancellation_policy),
-	     slug = COALESCE(practice_websites.slug, EXCLUDED.slug),
-	     page_state = EXCLUDED.page_state,
-	     page_checked_at = NULL,
-	     page_check_detail = NULL,
-	     updated_at = now()`
+func ensureSlug(ctx context.Context, tx *sql.Tx, practiceID string) error {
+	var (
+		name string
+		slug sql.NullString
+	)
+	if err := tx.QueryRowContext(ctx,
+		`SELECT name, slug FROM practices WHERE id = $1 FOR UPDATE`, practiceID,
+	).Scan(&name, &slug); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("website: read practice slug: %w", err)
+	}
+	if slug.Valid {
+		return nil
+	}
 
 	for attempt := 0; ; attempt++ {
-		slug := currentSlug
-		if needSlug {
-			slug = SlugCandidate(name, practiceID, attempt)
-		}
-
-		if _, err := tx.ExecContext(ctx, `SAVEPOINT website_upsert`); err != nil {
+		if _, err := tx.ExecContext(ctx, `SAVEPOINT website_slug`); err != nil {
 			// coverage:ignore reason: savepoint failure, not exercised by unit tests
 			return fmt.Errorf("website: savepoint: %w", err)
 		}
 
-		_, err := tx.ExecContext(ctx, stmt,
-			practiceID, v.Mode, v.OwnURL, v.ServiceDescription, v.CancellationPolicy, slug)
+		_, err := tx.ExecContext(ctx,
+			`UPDATE practices SET slug = $1 WHERE id = $2 AND slug IS NULL`,
+			SlugCandidate(name, practiceID, attempt), practiceID)
 		if err == nil {
-			if _, err := tx.ExecContext(ctx, `RELEASE SAVEPOINT website_upsert`); err != nil {
+			if _, err := tx.ExecContext(ctx, `RELEASE SAVEPOINT website_slug`); err != nil {
 				// coverage:ignore reason: savepoint failure, not exercised by unit tests
 				return fmt.Errorf("website: release savepoint: %w", err)
 			}
 			return nil
 		}
 
-		if !needSlug || !isSlugCollision(err) || attempt >= maxSlugAttempts-1 {
+		if !isSlugCollision(err) || attempt >= maxSlugAttempts-1 {
 			// coverage:ignore reason: DB write failure, not exercised by unit tests
-			return fmt.Errorf("website: upsert declaration: %w", err)
+			return fmt.Errorf("website: mint slug: %w", err)
 		}
 
-		if _, err := tx.ExecContext(ctx, `ROLLBACK TO SAVEPOINT website_upsert`); err != nil {
+		if _, err := tx.ExecContext(ctx, `ROLLBACK TO SAVEPOINT website_slug`); err != nil {
 			// coverage:ignore reason: savepoint failure, not exercised by unit tests
 			return fmt.Errorf("website: rollback to savepoint: %w", err)
 		}
 	}
 }
 
+// upsert writes the declaration.
+//
+// A URL and the two facts are stored as NULL when absent rather than as
+// an empty string, so 00045's CHECK constraints mean what they say: "mode
+// 'own' has a URL" must not be satisfied by "".
+//
+// page_state is set from the mode on both arms, and any earlier probe
+// result is cleared with it (#443). She has just changed what the page
+// says, so whatever a probe found before this is about a page that no
+// longer exists: only an affirmative probe of what is now deployed may
+// say "live" again.
+func upsert(ctx context.Context, tx *sql.Tx, practiceID string, v Validated) error {
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO practice_websites
+		     (practice_id, mode, own_url, service_description, cancellation_policy, page_state)
+		 VALUES ($1, $2, NULLIF($3, ''), NULLIF($4, ''), NULLIF($5, ''),
+		         CASE WHEN $2 = 'hosted' THEN 'pending'::practice_page_state END)
+		 ON CONFLICT (practice_id) DO UPDATE SET
+		     mode = EXCLUDED.mode,
+		     own_url = COALESCE(EXCLUDED.own_url, practice_websites.own_url),
+		     service_description = COALESCE(EXCLUDED.service_description, practice_websites.service_description),
+		     cancellation_policy = COALESCE(EXCLUDED.cancellation_policy, practice_websites.cancellation_policy),
+		     page_state = EXCLUDED.page_state,
+		     page_checked_at = NULL,
+		     page_check_detail = NULL,
+		     updated_at = now()`,
+		practiceID, v.Mode, v.OwnURL, v.ServiceDescription, v.CancellationPolicy,
+	); err != nil {
+		// coverage:ignore reason: DB write failure, not exercised by unit tests
+		return fmt.Errorf("website: upsert declaration: %w", err)
+	}
+	return nil
+}
+
 // isSlugCollision reports whether err is another Practice already
 // holding this slug. It names the constraint rather than taking any
 // unique violation, which is the whole distinction: a conflict on
-// practice_id is the upsert doing its job, not a collision to retry.
+// another column is not a collision to retry.
 func isSlugCollision(err error) bool {
-	return pgerr.IsUniqueViolationOn(err, "practice_websites_slug_key")
+	return pgerr.IsUniqueViolationOn(err, "practices_slug_key")
 }

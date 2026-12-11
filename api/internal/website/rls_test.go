@@ -16,10 +16,15 @@ import (
 func seedWebsite(t *testing.T, db *testdb.DB, practiceID, mode, ownURL string) {
 	t.Helper()
 	if _, err := db.Admin.ExecContext(t.Context(),
-		`INSERT INTO practice_websites (practice_id, mode, own_url, service_description, cancellation_policy, slug, page_state)
-		 VALUES ($1, $2, NULLIF($3, ''), 'Birth support.', 'Two weeks notice.', $4,
+		`UPDATE practices SET slug = id::text WHERE id = $1`, practiceID,
+	); err != nil {
+		t.Fatalf("seed practices.slug: %v", err)
+	}
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO practice_websites (practice_id, mode, own_url, service_description, cancellation_policy, page_state)
+		 VALUES ($1, $2, NULLIF($3, ''), 'Birth support.', 'Two weeks notice.',
 		         CASE WHEN $2 = 'hosted' THEN 'pending'::practice_page_state END)`,
-		practiceID, mode, ownURL, practiceID,
+		practiceID, mode, ownURL,
 	); err != nil {
 		t.Fatalf("seed practice_websites: %v", err)
 	}
@@ -130,6 +135,98 @@ func TestSchema_RefusesAModeWithoutItsFacts(t *testing.T) {
 		 VALUES ($1, 'hosted', repeat('a', 501), 'Two weeks.')`, practiceID,
 	); err == nil {
 		t.Fatal("inserted a service description past the budget, want it refused")
+	}
+}
+
+// TestSlug_ASessionReadsItsOwnSlug proves a Practice session reads the
+// slug through the grant it already holds on practices. The table has no
+// row-level security, so a session can also read another Practice's
+// slug; that is a public address by construction (#3173).
+func TestSlug_ASessionReadsItsOwnSlug(t *testing.T) {
+	db := testdb.New(t)
+	practice := fixture.Practice(t, db)
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`UPDATE practices SET slug = 'practice-a' WHERE id = $1`, practice.ID); err != nil {
+		t.Fatalf("seed slug: %v", err)
+	}
+
+	tx := db.BeginAs(t, testdb.Practice(practice.ID))
+
+	if got := testdb.Scalar[string](t, tx, `SELECT slug FROM practices WHERE id = $1`, practice.ID); got != "practice-a" {
+		t.Fatalf("own slug = %q, want practice-a", got)
+	}
+}
+
+// TestSlug_IsSetOnceAndNeverChangedOrCleared proves the database refuses
+// any change to a slug once it is set, for app_runtime: a URL Stripe
+// holds cannot move, whatever the handler does.
+func TestSlug_IsSetOnceAndNeverChangedOrCleared(t *testing.T) {
+	db := testdb.New(t)
+	practice := fixture.Practice(t, db)
+
+	set := db.BeginAs(t, testdb.Practice(practice.ID))
+	if _, err := set.ExecContext(t.Context(),
+		`UPDATE practices SET slug = 'first' WHERE id = $1`, practice.ID); err != nil {
+		t.Fatalf("first set of the slug refused: %v", err)
+	}
+	if err := set.Commit(); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+
+	for name, stmt := range map[string]string{
+		"changed": `UPDATE practices SET slug = 'second' WHERE id = $1`,
+		"cleared": `UPDATE practices SET slug = NULL WHERE id = $1`,
+	} {
+		tx := db.BeginAs(t, testdb.Practice(practice.ID))
+		_, err := tx.ExecContext(t.Context(), stmt, practice.ID)
+		if err == nil {
+			t.Fatalf("slug %s, want it refused", name)
+		}
+		if err := tx.Rollback(); err != nil {
+			t.Fatalf("rollback: %v", err)
+		}
+	}
+
+	tx := db.BeginAs(t, testdb.Practice(practice.ID))
+	if _, err := tx.ExecContext(t.Context(),
+		`UPDATE practices SET slug = 'first', name = 'Renamed' WHERE id = $1`, practice.ID); err != nil {
+		t.Fatalf("renaming a Practice with a slug was refused: %v", err)
+	}
+}
+
+// TestSlug_AHostedRowNeedsTheSlug proves the rule 00046's CHECK held
+// survives the slug moving to another table.
+func TestSlug_AHostedRowNeedsTheSlug(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Rochester Doulas")
+	const insertHosted = `INSERT INTO practice_websites (practice_id, mode, service_description, cancellation_policy, page_state)
+		 VALUES ($1, 'hosted', 'Birth support.', 'Two weeks.', 'pending')`
+
+	if _, err := db.Admin.ExecContext(t.Context(), insertHosted, practiceID); err == nil {
+		t.Fatal("inserted a hosted row for a Practice with no slug, want it refused")
+	}
+
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO practice_websites (practice_id, mode, own_url) VALUES ($1, 'own', 'https://a.example.com')`, practiceID,
+	); err != nil {
+		t.Fatalf("own row without a slug refused: %v", err)
+	}
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`UPDATE practice_websites SET mode = 'hosted', service_description = 'Birth support.', cancellation_policy = 'Two weeks.', page_state = 'pending'
+		  WHERE practice_id = $1`, practiceID,
+	); err == nil {
+		t.Fatal("switched to hosted for a Practice with no slug, want it refused")
+	}
+
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`UPDATE practices SET slug = 'rochester-doulas' WHERE id = $1`, practiceID); err != nil {
+		t.Fatalf("seed slug: %v", err)
+	}
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`UPDATE practice_websites SET mode = 'hosted', service_description = 'Birth support.', cancellation_policy = 'Two weeks.', page_state = 'pending'
+		  WHERE practice_id = $1`, practiceID,
+	); err != nil {
+		t.Fatalf("switched to hosted with a slug, refused: %v", err)
 	}
 }
 

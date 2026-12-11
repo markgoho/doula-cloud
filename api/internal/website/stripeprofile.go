@@ -20,7 +20,7 @@ import (
 const SiteBaseURL = "https://doula.cloud"
 
 // HostedPageURL is the public address of the page published for a
-// Practice under slug. Assigned once and never recomputed (00046), so
+// Practice under slug. Assigned once and never recomputed (00185), so
 // this composes rather than derives.
 func HostedPageURL(slug string) string {
 	return SiteBaseURL + "/p/" + slug
@@ -71,8 +71,10 @@ func ReadStripeProfile(ctx context.Context, tx *sql.Tx, practiceID string) (Stri
 		pageState   sql.NullString
 	)
 	err := tx.QueryRowContext(ctx,
-		`SELECT mode, own_url, service_description, slug, page_state
-		   FROM practice_websites WHERE practice_id = $1`, practiceID,
+		`SELECT w.mode, w.own_url, w.service_description, p.slug, w.page_state
+		   FROM practice_websites w
+		   JOIN practices p ON p.id = w.practice_id
+		  WHERE w.practice_id = $1`, practiceID,
 	).Scan(&mode, &ownURL, &description, &slug, &pageState)
 	if errors.Is(err, sql.ErrNoRows) {
 		return StripeProfile{}, nil

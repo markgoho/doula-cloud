@@ -101,15 +101,15 @@ func seedHostedPage(t *testing.T, db *testdb.DB, name, slug string) string {
 	t.Helper()
 	var id string
 	if err := db.Admin.QueryRowContext(t.Context(),
-		`INSERT INTO practices (name, timezone) VALUES ($1, 'America/New_York') RETURNING id`, name,
+		`INSERT INTO practices (name, timezone, slug) VALUES ($1, 'America/New_York', $2) RETURNING id`, name, slug,
 	).Scan(&id); err != nil {
 		t.Fatalf("seed practice %q: %v", name, err)
 	}
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`INSERT INTO practice_websites
-		     (practice_id, mode, service_description, cancellation_policy, slug, page_state)
-		 VALUES ($1, 'hosted', 'Birth support.', 'Two weeks'' notice.', $2, 'pending')`,
-		id, slug,
+		     (practice_id, mode, service_description, cancellation_policy, page_state)
+		 VALUES ($1, 'hosted', 'Birth support.', 'Two weeks'' notice.', 'pending')`,
+		id,
 	); err != nil {
 		t.Fatalf("seed hosted page %q: %v", slug, err)
 	}

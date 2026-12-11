@@ -63,7 +63,7 @@ const PAGES_ROOT = path.resolve(import.meta.dirname, '../site/practice-pages');
  * that published what is on the page.
  */
 const PUBLISHED_PAGES = `
-  SELECT w.slug,
+  SELECT p.slug,
          p.name,
          w.service_description,
          w.cancellation_policy,
@@ -90,7 +90,7 @@ const PUBLISHED_PAGES = `
             LIMIT 1
          ) support ON true
    WHERE w.mode = 'hosted'
-   ORDER BY w.slug
+   ORDER BY p.slug
 `;
 
 interface PublishedRow {

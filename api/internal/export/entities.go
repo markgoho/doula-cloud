@@ -62,17 +62,17 @@ func entities() []entity {
 	return []entity{
 		{
 			file:        "practice.csv",
-			description: "This Practice itself: name, Stripe billing identifiers, and the require-MFA switch.",
-			header:      []string{"id", "name", "stripe_customer_id", "stripe_connect_account_id", "require_mfa_for_all_staff", colCreatedAt},
-			query: `SELECT id::text, name, stripe_customer_id, stripe_connect_account_id,
+			description: "This Practice itself: name, the slug of its public address on doula.cloud, Stripe billing identifiers, and the require-MFA switch.",
+			header:      []string{"id", "name", "slug", "stripe_customer_id", "stripe_connect_account_id", "require_mfa_for_all_staff", colCreatedAt},
+			query: `SELECT id::text, name, slug, stripe_customer_id, stripe_connect_account_id,
 			               require_mfa_for_all_staff::text, created_at::text
 			          FROM practices WHERE id = $1`,
 		},
 		{
 			file:        "practice_website.csv",
 			description: "The website this Practice declares to Stripe -- her own URL, or a page published here.",
-			header:      []string{"practice_id", "mode", "own_url", "slug", "service_description", "cancellation_policy", "page_state", colCreatedAt, colUpdatedAt},
-			query: `SELECT practice_id::text, mode, own_url, slug, service_description, cancellation_policy,
+			header:      []string{"practice_id", "mode", "own_url", "service_description", "cancellation_policy", "page_state", colCreatedAt, colUpdatedAt},
+			query: `SELECT practice_id::text, mode, own_url, service_description, cancellation_policy,
 			               page_state::text, created_at::text, updated_at::text
 			          FROM practice_websites WHERE practice_id = $1`,
 		},
