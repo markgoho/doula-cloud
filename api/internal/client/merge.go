@@ -374,7 +374,10 @@ const absorbedChainCTE = `WITH RECURSIVE absorbed AS (
 type movedCounts struct {
 	Engagements        int `json:"engagements"`
 	EngagementRequests int `json:"engagementRequests"`
-	PortalAccounts     int `json:"portalAccounts"`
+	// ConsultationRequests counts the requests that were added as the
+	// absorbed record (#3177), now the survivor's.
+	ConsultationRequests int `json:"consultationRequests"`
+	PortalAccounts       int `json:"portalAccounts"`
 	// RevokedInvitations counts pending invitations the merge revoked
 	// rather than moved -- a different act from the three above, and
 	// counted separately so the diff never reads as though an invitation
@@ -420,6 +423,14 @@ func moveAttachments(ctx context.Context, tx *sql.Tx, absorbedID, survivorID, st
 		return movedCounts{}, err
 	}
 	moved.EngagementRequests = requests
+
+	consultationRequests, err := moveRows(ctx, tx,
+		`UPDATE consultation_requests SET client_id = $2 WHERE client_id = $1`, absorbedID, survivorID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return movedCounts{}, err
+	}
+	moved.ConsultationRequests = consultationRequests
 
 	// A pending invitation is revoked rather than moved. It is
 	// re-sendable, moving one would collide with

@@ -217,6 +217,16 @@ func finalize(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time)
 		}
 	}
 
+	// The Erasure cascade above reaches Clients only. A request that was
+	// never added is a person's name and contact details who is not one,
+	// and app_runtime may delete none, so the database's own door does it
+	// (00188, #3177).
+	var requestsDeleted int
+	if err := tx.QueryRowContext(ctx, `SELECT consultation_requests_delete_unconverted()`).Scan(&requestsDeleted); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("practicedeletion: delete consultation requests: %w", err)
+	}
+
 	forfeited, err := billing.Forfeit(ctx, tx, practiceID, now)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -236,7 +246,7 @@ func finalize(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time)
 		return fmt.Errorf("practicedeletion: practice %s is no longer %s", practiceID, TransitionFinalize.Requires)
 	}
 
-	diff, err := json.Marshal(finalizedScope{ClientsErased: len(clientIDs), CreditsForfeited: forfeited})
+	diff, err := json.Marshal(finalizedScope{ClientsErased: len(clientIDs), CreditsForfeited: forfeited, ConsultationRequestsDeleted: requestsDeleted})
 	if err != nil {
 		// coverage:ignore reason: a struct of two ints always marshals cleanly, not exercised by unit tests
 		return fmt.Errorf("practicedeletion: marshal finalized scope: %w", err)

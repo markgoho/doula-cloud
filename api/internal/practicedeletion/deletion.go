@@ -74,6 +74,9 @@ type requestedScope struct {
 type finalizedScope struct {
 	ClientsErased    int `json:"clientsErased"`
 	CreditsForfeited int `json:"creditsForfeited"`
+	// ConsultationRequestsDeleted counts the requests that were never
+	// added as a Client, whose rows the cascade deleted (#3177).
+	ConsultationRequestsDeleted int `json:"consultationRequestsDeleted"`
 }
 
 // StatusResponse is what an Owner reads on the pending-deletion screen

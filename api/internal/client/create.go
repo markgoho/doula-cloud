@@ -10,6 +10,8 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientkey"
+	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -23,6 +25,11 @@ import (
 type CreateRequest struct {
 	Record
 	Override bool `json:"override"`
+	// ConsultationRequestID, when set, makes this save the add of that
+	// Consultation Request as a Client (#3177): the Client's email and
+	// phone are the request's own, read here and never from this body, and
+	// the save marks the request added in the same transaction.
+	ConsultationRequestID string `json:"consultationRequestId,omitempty"`
 }
 
 // CreateResponse is a refused create's body: the matches that stopped the
@@ -55,6 +62,9 @@ func CreateHandler() http.Handler {
 			return
 		}
 		if !normalizeAndValidate(w, &req.Record) {
+			return
+		}
+		if req.ConsultationRequestID != "" && !takeRequestContact(w, r, c, &req) {
 			return
 		}
 
@@ -95,9 +105,48 @@ func CreateHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
+		if req.ConsultationRequestID != "" {
+			if err := consultationrequest.MarkAdded(r.Context(), c.Tx, c.PracticeID, req.ConsultationRequestID, req.ID, c.StaffID, clock.Now(r.Context())); err != nil {
+				// The Client and her key are already written, and the
+				// middleware commits whatever the handler leaves, so the
+				// whole save is undone here (#3177): no Client without the
+				// request marked, and no request marked without a Client.
+				_ = c.Tx.Rollback()
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+		}
 
 		apierr.WriteJSON(w, http.StatusCreated, req.Record)
 	})
+}
+
+// takeRequestContact is the first step of adding a Consultation Request as
+// a Client: only an Owner or an Admin may, the request is locked so no
+// other act on it runs until this save ends, and the Client's email and
+// phone become the request's own. The body's email and phone are
+// discarded, so the duplicate check below runs on the keys the request
+// holds and a caller cannot attach other contact details to the Client.
+// It writes its own refusal and returns false when the save may not go on.
+func takeRequestContact(w http.ResponseWriter, r *http.Request, c staffauth.Call, req *CreateRequest) bool {
+	if !c.Reader.IsOwnerOrAdmin() {
+		apierr.WriteError(w, consultationrequest.MsgNeedsOwnerOrAdmin, http.StatusForbidden)
+		return false
+	}
+	if !staffauth.ParseUUID(w, "consultation request", req.ConsultationRequestID) {
+		return false
+	}
+	waiting, err := consultationrequest.LockWaiting(r.Context(), c.Tx, c.PracticeID, req.ConsultationRequestID)
+	if err != nil {
+		if !consultationrequest.WriteNotActionable(w, err) {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		}
+		return false
+	}
+	req.Email = waiting.Email
+	req.Phone = waiting.Phone
+	return true
 }
 
 // normalizeAndValidate trims every text field in place and confirms

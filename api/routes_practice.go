@@ -5,6 +5,7 @@ import (
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientfieldtemplate"
+	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/engagementrequest"
@@ -50,6 +51,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	payments.Mount(g, ir, d.PaymentsClient, d.NudgeEnqueuer, d.DB, d.StripePublishableKey)
 	website.Mount(g, ir, d.NudgeEnqueuer)
 	requestlink.Mount(g, ir, d.NudgeEnqueuer)
+	consultationrequest.MountStaff(g, ir)
 	client.Mount(g, ir, d.NudgeEnqueuer)
 	engagementrequest.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 	engagement.Mount(g, ir)

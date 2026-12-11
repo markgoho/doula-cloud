@@ -63,7 +63,7 @@ func TestAFormPostStoresOneWaitingRequestAndQueuesAnEmailForEachOwnerAndAdmin(t 
 	).Scan(&name, &email, &phone, &message, &state, &receivedAt, &digest, &decided); err != nil {
 		t.Fatalf("read the request: %v", err)
 	}
-	if name != "Dana Whitfield" || email != danaEmail || phone != "585-555-0147" ||
+	if name != danaName || email != danaEmail || phone != "585-555-0147" ||
 		message != "We are due in March and want a birth doula." || state != "waiting" {
 		t.Errorf("stored = %q %q %q %q %q", name, email, phone, message, state)
 	}
@@ -112,7 +112,7 @@ func TestAnEmptyPhoneAndMessageAreStoredAsNoValueAndALineBreakIsOne(t *testing.T
 		`SELECT name, email, phone, message FROM consultation_requests`).Scan(&name, &email, &phone, &message); err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	if name != "Dana" || email != "Dana@Example.com" || phone.Valid || message.Valid {
+	if name != danaGiven || email != "Dana@Example.com" || phone.Valid || message.Valid {
 		t.Errorf("stored name %q email %q phone %v message %v, want trimmed text as typed and no phone or message", name, email, phone, message)
 	}
 

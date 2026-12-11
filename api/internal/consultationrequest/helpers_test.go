@@ -30,6 +30,8 @@ const (
 	fPhone       = consultationrequest.FieldPhone
 	fMessage     = consultationrequest.FieldMessage
 	danaEmail    = "dana@example.com"
+	danaName     = "Dana Whitfield"
+	danaGiven    = "Dana"
 	typedValue   = "SENTINELNAME"
 	appOrigin    = "https://app.example"
 	publicOrigin = "https://doula.cloud"
@@ -117,7 +119,7 @@ func (e *env) endpoint(slugValue string) string {
 // valid is a request every check accepts.
 func valid() url.Values {
 	return url.Values{
-		fName:    {"Dana Whitfield"},
+		fName:    {danaName},
 		fEmail:   {danaEmail},
 		fPhone:   {"585-555-0147"},
 		fMessage: {"We are due in March and want a birth doula."},
