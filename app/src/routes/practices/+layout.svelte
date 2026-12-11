@@ -10,7 +10,7 @@
 	} from '#lib/pushRegistration.js';
 	import { recordOrigin } from '#lib/recordOrigin.svelte.js';
 	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
-	import { isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
+	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import type { PracticeOption } from '#lib/components/molecules/PracticeSwitcher.svelte';
@@ -120,7 +120,9 @@
 						{ label: 'Staff', href: resolve('/practices/[practiceId]/staff', { practiceId }) }
 					]
 				: []),
-			{ label: 'Offers', href: resolve('/practices/[practiceId]/offers', { practiceId }) },
+			...(hasOtherStaff(practiceSession ?? {})
+				? [{ label: 'Offers', href: resolve('/practices/[practiceId]/offers', { practiceId }) }]
+				: []),
 			{ label: 'Settings', href: resolve('/practices/[practiceId]/settings', { practiceId }) }
 		];
 		// Overview is an exact match and every other section is a prefix, so

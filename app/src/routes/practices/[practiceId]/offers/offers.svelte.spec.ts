@@ -18,6 +18,11 @@ Object.assign(pageState, toPageState(fixture));
 
 const accept = () => testPage.getByRole('button', { name: 'Accept' }).first();
 
+function alone() {
+	const data = pageState.data as { session: Record<string, unknown> };
+	pageState.data = { ...data, session: { ...data.session, hasOtherStaff: false } };
+}
+
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
 });
@@ -28,6 +33,31 @@ describe("a Staff member's own Offers inbox", () => {
 		await render(Page, {});
 
 		await expect.element(accept()).toBeVisible();
+	});
+
+	describe('where nobody else is on Staff (#3129)', () => {
+		it('says so in one line and links to the Overview when she holds no Offer', async () => {
+			const original = pageState.data;
+			alone();
+			apiFetchWithSession.mockResolvedValue(jsonResponse({ items: [] }));
+			await render(Page, {});
+
+			await expect.element(testPage.getByText('No one else is on Staff here, so there are no offers.')).toBeVisible();
+			await expect
+				.element(testPage.getByRole('link', { name: 'Back to Overview' }))
+				.toHaveAttribute('href', `/practices/${fixture.params.practiceId}`);
+			pageState.data = original;
+		});
+
+		it('still draws the inbox when she holds an Offer', async () => {
+			const original = pageState.data;
+			alone();
+			apiFetchWithSession.mockImplementation(toApiResponder(fixture));
+			await render(Page, {});
+
+			await expect.element(accept()).toBeVisible();
+			pageState.data = original;
+		});
 	});
 
 	it('says a failed first read on its own, with no inbox under it', async () => {
