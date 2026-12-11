@@ -11,15 +11,15 @@ export const comparison: Comparison = {
 	},
 	facts: [
 		{
-			text: 'The Starter plan is $19 a month and the HIPAA plan is $29 a month. A third plan, Impact, has custom pricing. The page mentions annual plans with 2 months free and lists no annual price.',
+			text: 'The Starter plan is $19 a month and the Premium plan (the one with HIPAA compliance) is $29 a month. A third plan, Impact, has custom pricing. The page mentions annual plans with 2 months free and lists no annual price.',
 			source: 'home'
 		},
 		{
-			text: 'Starter includes client management, scheduling, client messaging, documents, invoicing and payments, and lead forms.',
+			text: 'Starter lists Unlimited Clients, Appointment Scheduling, Client Messaging, Documents & Templates, Files & Resources, Invoicing & Payments and Lead Forms.',
 			source: 'home'
 		},
 		{
-			text: 'The HIPAA plan adds claims submission, team management, booking pages, video appointments and client text notifications.',
+			text: 'Premium adds Claims Submission, Team Management, Booking Pages, Video Appointments and Client Text Notifications.',
 			source: 'home'
 		},
 		{
@@ -31,7 +31,7 @@ export const comparison: Comparison = {
 			source: 'baa'
 		},
 		{
-			text: 'Booking pages let a client book through the client portal or a direct link. They are on the HIPAA plan.',
+			text: 'Booking pages let a client book through the client portal or a direct link. They are on Premium.',
 			source: 'home'
 		},
 		{
@@ -45,12 +45,12 @@ export const comparison: Comparison = {
 	],
 	flatPrices: [
 		{ label: 'Doulado Starter at $19 a month, before any annual discount', yearly: 228, source: 'home' },
-		{ label: 'Doulado HIPAA plan at $29 a month, before any annual discount', yearly: 348, source: 'home' }
+		{ label: 'Doulado Premium at $29 a month, before any annual discount', yearly: 348, source: 'home' }
 	],
 	better: [
-		"If you bill Medicaid or private insurance, Doulado has claims submission on its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud signs no BAA and has no claims submission, and its Terms ask you to tell me before your practice sends its first electronic claim.",
+		"If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud signs no BAA and has no claims submission, and its Terms ask you to tell me before your practice sends its first electronic claim.",
 		"Doulado has booking pages where a client picks a time, and lead forms. In DoulaCloud a client can't book a visit or fill in an intake form.",
-		'Doulado Starter and its HIPAA plan are flat monthly prices, and the arithmetic below shows how many clients a year it takes for a flat price to cost less.'
+		'Doulado Starter and Premium are flat monthly prices, and the arithmetic below shows how many clients a year it takes for a flat price to cost less.'
 	],
 	fit: [
 		'DoulaCloud has a view of who is on call for each birth and which days nobody is, and a way to ask another doula in your practice to take a client.'

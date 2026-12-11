@@ -52,8 +52,10 @@ describe('/how-many-doulas (#3093)', () => {
 		await expect.element(testPage.getByText('practicing today', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('once a year, and again right before DoulaCloud opens', { exact: false })).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'scripts/doula-registers.ts' }))
-			.toHaveAttribute('href', 'https://github.com/markgoho/doula-cloud/blob/trunk/scripts/doula-registers.ts');
+			.element(testPage.getByRole('link', { name: 'email me' }))
+			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
+		await expect.element(testPage.getByText("If you'd like the script", { exact: false })).toBeVisible();
+		expect(document.body.textContent).not.toContain('github.com/markgoho');
 	});
 
 	it('says the Medicaid directory reading was by hand, self-reported and fee-for-service only', async () => {

@@ -14,12 +14,12 @@ Every fact is from Doulado's own public page, read on 2026-12-11.
 
 | Fact on the page | Page | Checked |
 |---|---|---|
-| Starter $19 a month, HIPAA plan $29 a month, Impact custom, annual plans with 2 months free and no annual price listed | https://doulado.co/ | 2026-12-11 |
-| Starter includes client management, scheduling, client messaging, documents, invoicing and payments, lead forms | https://doulado.co/ | 2026-12-11 |
-| The HIPAA plan adds claims submission, team management, booking pages, video appointments, client text notifications | https://doulado.co/ | 2026-12-11 |
+| Starter $19 a month, Premium (the one with HIPAA compliance) $29 a month, Impact custom, annual plans with 2 months free and no annual price listed | https://doulado.co/ | 2026-12-11 |
+| Starter lists Unlimited Clients, Appointment Scheduling, Client Messaging, Documents & Templates, Files & Resources, Invoicing & Payments, Lead Forms | https://doulado.co/ | 2026-12-11 |
+| Premium adds Claims Submission, Team Management, Booking Pages, Video Appointments, Client Text Notifications | https://doulado.co/ | 2026-12-11 |
 | Bill Medicaid and private insurance for doula care, with additional fees on claim features | https://doulado.co/ | 2026-12-11 |
 | The BAA article starts with subscribing to a compliant plan | https://help.doulado.co/article/47-getting-a-signed-baa | 2026-12-11 |
-| Booking pages through the client portal or a direct link, on the HIPAA plan | https://doulado.co/ | 2026-12-11 |
+| Booking pages through the client portal or a direct link, on Premium | https://doulado.co/ | 2026-12-11 |
 | Document templates can be sent to clients to be signed | https://doulado.co/ | 2026-12-11 |
 | Accept online payments through Stripe, or record payments received outside Doulado | https://help.doulado.co/article/423-payment-processing | 2026-12-11 |
 
@@ -44,12 +44,12 @@ I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11
 
 ## What Doulado says about itself
 
-- The Starter plan is $19 a month and the HIPAA plan is $29 a month. A third plan, Impact, has custom pricing. The page mentions annual plans with 2 months free and lists no annual price. Doulado home page and pricing, checked on December 11, 2026.
-- Starter includes client management, scheduling, client messaging, documents, invoicing and payments, and lead forms. Doulado home page and pricing, checked on December 11, 2026.
-- The HIPAA plan adds claims submission, team management, booking pages, video appointments and client text notifications. Doulado home page and pricing, checked on December 11, 2026.
+- The Starter plan is $19 a month and the Premium plan (the one with HIPAA compliance) is $29 a month. A third plan, Impact, has custom pricing. The page mentions annual plans with 2 months free and lists no annual price. Doulado home page and pricing, checked on December 11, 2026.
+- Starter lists Unlimited Clients, Appointment Scheduling, Client Messaging, Documents & Templates, Files & Resources, Invoicing & Payments and Lead Forms. Doulado home page and pricing, checked on December 11, 2026.
+- Premium adds Claims Submission, Team Management, Booking Pages, Video Appointments and Client Text Notifications. Doulado home page and pricing, checked on December 11, 2026.
 - The page says it allows you to bill Medicaid and private insurance for doula care, and that claim features carry additional fees. Doulado home page and pricing, checked on December 11, 2026.
 - Its help article on getting a signed Business Associate Agreement (BAA) starts with subscribing to a compliant plan. Getting a signed BAA, checked on December 11, 2026.
-- Booking pages let a client book through the client portal or a direct link. They are on the HIPAA plan. Doulado home page and pricing, checked on December 11, 2026.
+- Booking pages let a client book through the client portal or a direct link. They are on Premium. Doulado home page and pricing, checked on December 11, 2026.
 - You can send document templates to clients to sign. Doulado home page and pricing, checked on December 11, 2026.
 - You can accept online payments through Stripe, or record payments received outside Doulado. Payment processing, checked on December 11, 2026.
 
@@ -61,18 +61,18 @@ The same list as on [the HoneyBook page](compare-honeybook.md), word for word, s
 
 Doulado is open today and you can start with it now. DoulaCloud opens in January 2027.
 
-If you bill Medicaid or private insurance, Doulado has claims submission on its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud signs no BAA and has no claims submission, and its Terms ask you to tell me before your practice sends its first electronic claim.
+If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud signs no BAA and has no claims submission, and its Terms ask you to tell me before your practice sends its first electronic claim.
 
 Doulado has booking pages where a client picks a time, and lead forms. In DoulaCloud a client can't book a visit or fill in an intake form.
 
-Doulado Starter and its HIPAA plan are flat monthly prices, and the arithmetic below shows how many clients a year it takes for a flat price to cost less.
+Doulado Starter and Premium are flat monthly prices, and the arithmetic below shows how many clients a year it takes for a flat price to cost less.
 
 A flat price can be cheaper than a price per client. Here is the arithmetic at $20 a Credit.
 
 - Doulado Starter at $19 a month, before any annual discount, is $228 a year. Up to 11 clients a year cost less on DoulaCloud, and from 12 clients a year DoulaCloud costs the same or more. Doulado home page and pricing, checked on December 11, 2026.
-- Doulado HIPAA plan at $29 a month, before any annual discount, is $348 a year. Up to 17 clients a year cost less on DoulaCloud, and from 18 clients a year DoulaCloud costs the same or more. Doulado home page and pricing, checked on December 11, 2026.
+- Doulado Premium at $29 a month, before any annual discount, is $348 a year. Up to 17 clients a year cost less on DoulaCloud, and from 18 clients a year DoulaCloud costs the same or more. Doulado home page and pricing, checked on December 11, 2026.
 
-These are list prices before tax. Your first three clients are free, so add three to each count above.
+These are list prices before tax. Your first three clients are free, and that happens once. In your first year, add three clients to each count above.
 
 ## Where DoulaCloud may fit
 

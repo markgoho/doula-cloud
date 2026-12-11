@@ -66,9 +66,12 @@ export const comparison: Comparison = {
 			source: 'hipaa'
 		}
 	],
-	flatPrices: [{ label: 'HoneyBook Starter at $29 a month billed yearly', yearly: 348, source: 'pricing' }],
+	flatPrices: [
+		{ label: 'HoneyBook Starter at $29 a month billed yearly', yearly: 348, source: 'pricing' },
+		{ label: 'HoneyBook Starter at $30 a month, as listed on its pricing page', yearly: 360, source: 'pricing' }
+	],
 	better: [
-		'A client can book a time with you through its scheduler and fill in an intake form online. In DoulaCloud a client can do neither.',
+		'Its scheduler, on the Essentials plan, lets a client book a time with you. A client can also fill in an intake form online. In DoulaCloud a client can do neither.',
 		"It has an app for iOS and Android. DoulaCloud has no app in an app store, and runs in the browser.",
 		'You get a free trial of 30 days. DoulaCloud gives a new practice its first three Credits free.'
 	],

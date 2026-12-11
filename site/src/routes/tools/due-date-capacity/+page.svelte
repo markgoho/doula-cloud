@@ -35,7 +35,7 @@ under it is added by script and reads the same capacity.ts.
 		full. It can't say when any one baby will come.
 	</p>
 
-	<p class="notice">Nothing you type leaves your browser.</p>
+	<p class="notice">Nothing you type in the planner leaves your browser.</p>
 
 	<PageSection heading="An example">
 		<p>

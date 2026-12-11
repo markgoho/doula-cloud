@@ -19,7 +19,7 @@ Every fact is from HoneyBook's own public page, read on 2026-12-11. No review of
 | Free trial of 30 days, no credit card required | https://www.honeybook.com/pricing | 2026-12-11 |
 | Starter includes proposals and contracts with eSignatures, and invoices on one-time, recurring or custom schedules | https://www.honeybook.com/pricing | 2026-12-11 |
 | Contracts "created by attorneys specifically for doulas", and templates for doula invoices, contracts, proposals, questionnaires and emails | https://www.honeybook.com/doula-business-software | 2026-12-11 |
-| Scheduler listed under Essentials, "Set and share your availability so clients can book your time" | https://www.honeybook.com/pricing | 2026-12-11 |
+| Scheduler listed under Essentials (Premium includes Essentials), not Starter, "Set and share your availability so clients can book your time" | https://www.honeybook.com/pricing | 2026-12-11 |
 | Customizable intake form, embedded or sent directly. Live lead forms up to 2, up to 10, unlimited by plan | https://www.honeybook.com/doula-business-software ; https://www.honeybook.com/pricing | 2026-12-11 |
 | Client portal on Starter, "a dedicated page to access files and project details" | https://www.honeybook.com/pricing | 2026-12-11 |
 | Team members: Essentials up to 2, Premium unlimited, Starter none listed | https://www.honeybook.com/pricing | 2026-12-11 |
@@ -80,7 +80,7 @@ I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11
 
 HoneyBook is open today and you can start with it now. DoulaCloud opens in January 2027.
 
-A client can book a time with you through its scheduler and fill in an intake form online. In DoulaCloud a client can do neither.
+Its scheduler, on the Essentials plan, lets a client book a time with you. A client can also fill in an intake form online. In DoulaCloud a client can do neither.
 
 It has an app for iOS and Android. DoulaCloud has no app in an app store, and runs in the browser.
 
@@ -89,8 +89,9 @@ You get a free trial of 30 days. DoulaCloud gives a new practice its first three
 A flat price can be cheaper than a price per client. Here is the arithmetic at $20 a Credit.
 
 - HoneyBook Starter at $29 a month billed yearly is $348 a year. Up to 17 clients a year cost less on DoulaCloud, and from 18 clients a year DoulaCloud costs the same or more. HoneyBook pricing, checked on December 11, 2026.
+- HoneyBook Starter at $30 a month, as listed on its pricing page, is $360 a year. Up to 17 clients a year cost less on DoulaCloud, and from 18 clients a year DoulaCloud costs the same or more. HoneyBook pricing, checked on December 11, 2026.
 
-These are list prices before tax. Your first three clients are free, so add three to each count above.
+These are list prices before tax. Your first three clients are free, and that happens once. In your first year, add three clients to each count above.
 
 ## Where DoulaCloud may fit
 
