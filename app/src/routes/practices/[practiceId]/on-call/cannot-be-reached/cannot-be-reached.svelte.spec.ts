@@ -521,6 +521,22 @@ describe('a Practice of one Doula (#3127)', () => {
 		await expect.element(testPage.getByText(/Every Owner and Admin is told of each birth/)).not.toBeInTheDocument();
 	});
 
+	it('says only the Client is kept out of the reason where nobody else is on Staff (#3152)', async () => {
+		at('/when', { session: { session: { ...solo(['owner', 'doula']).session, hasOtherStaff: false } } });
+		render(When);
+
+		await expect.element(testPage.getByText('Optional. Only you can read it; the Client never does.')).toBeVisible();
+	});
+
+	it('names who reads the reason where another Staff member can (#3152)', async () => {
+		at('/when', { session: { session: { ...solo(['owner', 'doula']).session, hasOtherStaff: true } } });
+		render(When);
+
+		await expect
+			.element(testPage.getByText('Optional. Owners, Admins and the Doulas on each birth can read it; the Client never does.'))
+			.toBeVisible();
+	});
+
 	it('names the one Doula for an Admin who is not a Doula', async () => {
 		at('/when', { session: solo(['owner']) });
 		draft.update({ staffName: 'Rowan Petrosyan' });

@@ -521,6 +521,10 @@ export interface ContractListItem {
 	madeByName?: string;
 	voidedByName?: string;
 	/**
+	The Staff member the Who column names for the current step.
+	*/
+	steppedById?: string;
+	/**
 	True for a Contract voided by its Client's erasure, which no Staff member voided (#2997).
 	*/
 	voidedByErasure?: boolean;

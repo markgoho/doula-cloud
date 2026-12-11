@@ -860,6 +860,7 @@ describe('the columns each view draws', () => {
 });
 
 const doulaHeader = () => testPage.getByRole('columnheader', { name: 'Doula' });
+const whoHeader = () => testPage.getByRole('columnheader', { name: 'Who' });
 const doulaSelect = () => testPage.getByRole('combobox', { name: 'Doula' });
 const noRequest = () => testPage.getByText('No void request is waiting for a decision.');
 
@@ -905,6 +906,35 @@ describe('a Practice of one Doula (#3126)', () => {
 		});
 
 		await expect.element(doulaSelect()).toBeVisible();
+	});
+
+	it('draws no Who column when every row was stepped by the reader and nobody else is on Staff (#3152)', async () => {
+		const own = { ...mine, items: mine.items.map((item) => ({ ...item, steppedById: 'staff-9' })) };
+		await setup({ session: sessionOf(['owner', 'doula'], { ...solo, staffId: 'staff-9' }), props: { ...soloProperties, data: own } });
+
+		await expect.element(testPage.getByRole('table', { name: 'Contracts' })).toBeVisible();
+		await expect.element(whoHeader()).not.toBeInTheDocument();
+	});
+
+	it('keeps the Who column when a row was stepped by someone else or by an erasure (#3152)', async () => {
+		const other = { ...mine, items: mine.items.map((item) => ({ ...item, steppedById: 'staff-gone' })) };
+		await setup({ session: sessionOf(['owner', 'doula'], { ...solo, staffId: 'staff-9' }), props: { ...soloProperties, data: other } });
+		await expect.element(whoHeader()).toBeVisible();
+	});
+
+	it('keeps the Who column for a row an erasure voided (#3152)', async () => {
+		const erased = { ...mine, items: mine.items.map((item) => ({ ...item, steppedById: 'staff-9', voidedByErasure: true })) };
+		await setup({ session: sessionOf(['owner', 'doula'], { ...solo, staffId: 'staff-9' }), props: { ...soloProperties, data: erased } });
+		await expect.element(whoHeader()).toBeVisible();
+	});
+
+	it('draws the Who column where another Staff member is on the Practice (#3152)', async () => {
+		const own = { ...mine, items: mine.items.map((item) => ({ ...item, steppedById: 'staff-9' })) };
+		await setup({
+			session: sessionOf(['owner', 'doula'], { hasMultipleDoulas: false, hasOtherStaff: true, staffId: 'staff-9' }),
+			props: { ...soloProperties, data: own }
+		});
+		await expect.element(whoHeader()).toBeVisible();
 	});
 
 	it('still shows a void request that is waiting', async () => {

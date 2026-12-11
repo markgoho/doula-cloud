@@ -406,6 +406,13 @@ describe('the on-call section on a birth (#1093)', () => {
 				.toBeVisible();
 		});
 
+		it('says only you can read the reason where nobody else is on Staff (#3152)', async () => {
+			await setupOnCall(undefined, { ...fixtureDetail, session: { ...session, hasOtherStaff: false } });
+			await recordGapOpener().click();
+
+			await expect.element(testPage.getByText('Optional. Only you can read it; the Client never does.')).toBeVisible();
+		});
+
 		it('gives the reason and cover questions their hints', async () => {
 			await setupGapForm();
 

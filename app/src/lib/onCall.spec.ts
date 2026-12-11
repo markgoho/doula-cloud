@@ -677,6 +677,10 @@ describe('the Order control’s first option', () => {
 		expect(onCallOrderOptions(false)[0]!.label).toBe('Soonest due first');
 		expect(onCallOrderOptions(false)[1]!.value).toBe(COVER_FIRST);
 	});
+
+	it('leaves out Needing cover first where no one can cover (#3152)', () => {
+		expect(onCallOrderOptions(true, false).map((option) => option.value)).toEqual(['']);
+	});
 });
 
 describe('the result summary with no narrowing and no instant passed', () => {

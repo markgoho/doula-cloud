@@ -140,7 +140,8 @@
 		editableValues,
 		type Contract
 	} from '#lib/contract.js';
-	import { isAmbientContractor, hasOtherOwnerOrAdmin, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import { reasonHint } from '#lib/cannotBeReached.js';
+	import { isAmbientContractor, hasOtherOwnerOrAdmin, hasOtherStaff, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import {
@@ -4241,7 +4242,7 @@ if (contractBilling) {
 			<LabeledField
 				id={gapFieldIds.reason}
 				label="Reason"
-				hint="Optional. Owners, Admins and the Doulas on this birth can read it; the Client never does."
+				hint={reasonHint('this birth', hasOtherStaff(data.session))}
 				error={gapSubmission.errorFor(gapFieldIds.reason)}
 			>
 				{#snippet children({ id, describedBy, invalid })}

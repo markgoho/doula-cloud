@@ -778,6 +778,33 @@ describe('a Practice of one Doula (#3125)', () => {
 		await expect.element(testPage.getByLabelText('Doula', { exact: true })).toBeVisible();
 	});
 
+	it('offers no Needing cover first order where no birth has a gap', async () => {
+		asOnlyDoula(false);
+		await setup({ data: withoutGaps() });
+
+		await expect.element(testPage.getByRole('radio', { name: 'Tonight' })).toBeVisible();
+		expect(testPage.getByRole('option', { name: 'Needing cover first' }).elements()).toHaveLength(0);
+	});
+
+	it('offers the Needing cover first order where a birth shown has a gap, or at two Doulas', async () => {
+		asOnlyDoula(false);
+		const { unmount } = await setup();
+		await expect.element(testPage.getByRole('option', { name: 'Needing cover first' })).toBeInTheDocument();
+		unmount();
+
+		asOnlyDoula(true);
+		await setup({ data: withoutGaps() });
+		await expect.element(testPage.getByRole('option', { name: 'Needing cover first' })).toBeInTheDocument();
+	});
+
+	it('keeps the Needing cover first order while the address applies it', async () => {
+		asOnlyDoula(false);
+		setAddress('?order=cover');
+		await setup({ data: { ...withoutGaps(), view: { ...data.view, order: 'cover' } } });
+
+		await expect.element(testPage.getByRole('option', { name: 'Needing cover first' })).toBeInTheDocument();
+	});
+
 	it('says the act in the second person to the Practice’s only Doula, and about a Doula where there are two', async () => {
 		asOnlyDoula(false);
 		const { unmount } = await setup({ data: withoutGaps() });

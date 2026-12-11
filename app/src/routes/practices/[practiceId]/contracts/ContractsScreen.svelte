@@ -591,6 +591,12 @@
 			(onlyDoulaId !== undefined &&
 				contracts.items.some((contract) => (contract.doulaIds ?? []).some((id) => id !== onlyDoulaId)))
 	);
+	const isWhoColumnDrawn = $derived(
+		hasOtherStaff(session) ||
+			contracts.items.some(
+				(contract) => contract.voidedByErasure || (contract.steppedById !== undefined && contract.steppedById !== session.staffId)
+			)
+	);
 	const columns = $derived([
 		{ label: 'Client', accessor: (contract: ContractListItem) => contract.clientName, grows: true, track: '16ch' },
 		{
@@ -599,12 +605,16 @@
 			accessor: statusText,
 			content: statusCell
 		},
-		{
-			label: 'Who',
-			track: `calc(8ch + 2 * ${INSET})`,
-			accessor: whoText,
-			content: whoCell
-		},
+		...(isWhoColumnDrawn
+			? [
+					{
+						label: 'Who',
+						track: `calc(8ch + 2 * ${INSET})`,
+						accessor: whoText,
+						content: whoCell
+					}
+				]
+			: []),
 		...(!isDoulaColumnDrawn || shown?.doula
 			? []
 			: [
