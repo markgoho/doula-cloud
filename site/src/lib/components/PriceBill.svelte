@@ -1,7 +1,7 @@
 <!--
 @component
-The price as the bill a Practice would get: one row for each of the three
-free clients, the price of each one after, and a month with none. Every
+The price as the bill a Practice would get: the three free clients, the
+price of each one after, and a month with none. Every
 amount is printed from the Terms in force (#1841).
 -->
 <script lang="ts">
@@ -18,15 +18,7 @@ amount is printed from the Terms in force (#1841).
 		<caption>What you pay</caption>
 		<tbody>
 			<tr>
-				<th scope="row">Your first client</th>
-				<td>{nothing}</td>
-			</tr>
-			<tr>
-				<th scope="row">Your second client</th>
-				<td>{nothing}</td>
-			</tr>
-			<tr>
-				<th scope="row">Your third client</th>
+				<th scope="row">Your first three clients</th>
 				<td>{nothing}</td>
 			</tr>
 			<tr class="paid">

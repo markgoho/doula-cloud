@@ -33,6 +33,8 @@ Sales tax is added where it applies.
 
 DoulaCloud is software for running a doula practice. [What it does](home-page.md)
 
+Beside it, the bill, the same one the [home page](home-page.md) carries.
+
 ## When you use a Credit
 
 You use a Credit when you start work with a client. Adding a client costs nothing.
