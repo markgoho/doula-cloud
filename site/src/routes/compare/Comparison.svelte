@@ -135,7 +135,7 @@ with no edit to it.
 
 <style>
 	ul {
-		padding-inline-start: 1.25em;
+		padding-inline-start: var(--space-6);
 	}
 
 	li {
