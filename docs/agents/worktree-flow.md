@@ -6,8 +6,8 @@ One worktree per unit of work, landed by a squash-merged PR, never a direct push
 
 1. **Enter.** `EnterWorktree` (a hook provisions `app/.env.local`, `node_modules` and a `.port-offset`). To resume a branch that already exists, see the reference's "Resuming an existing branch". Every edit to a tracked file happens in the worktree: hooks refuse an `Edit`, `Write` or Bash write to one in the main checkout (the reference's "Enforcement").
 2. **Name the branch** `<type>/<issue>-<description>`, e.g. `fix/510-labeled-field-inline-row`: `git branch -m fix/510-labeled-field-inline-row`.
-3. **Work and commit** with explicit pathspecs; the pre-commit gate runs. `TZ=UTC git commit -F <message file> -- <paths>`. Running specs and the local stack: [`docs/testing/walk-a-screen-locally.md`](../testing/walk-a-screen-locally.md).
-4. **Rebase and push.** `git fetch origin trunk`, then `git rebase origin/trunk`, then `git push -u origin HEAD`.
+3. **Work and commit** with explicit pathspecs; the pre-commit gate runs (formatting, `app/` typecheck and cached lint; not the unit suite). `TZ=UTC git commit -F <message file> -- <paths>`. Running specs and the local stack: [`docs/testing/walk-a-screen-locally.md`](../testing/walk-a-screen-locally.md).
+4. **Rebase and push.** `git fetch origin trunk`, then `git rebase origin/trunk`, then `git push -u origin HEAD`. When the branch changes anything under `app/`, the pre-push hook runs the unit suite and the 100% coverage gate here: about 2 to 3 minutes, longer under load, so give the push call a 600000 ms timeout and, if it is cut off, check `git log origin/<branch>` in a separate call before retrying.
 5. **Open the PR** with a body you wrote as unwrapped Markdown, with `Closes #<issue>` in it: `gh pr create --title "<title> (#<issue>)" --body-file <file>`.
 6. **Queue the merge.** `gh pr merge --squash --auto`.
 7. **Wait for the merge** by running this as a separate tool call about once a minute, never in a shell loop:

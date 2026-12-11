@@ -8,3 +8,29 @@ if [ -n "$changed_go" ]; then
     echo "Running the API message gate (api/internal/apierr)..." >&2
     go -C api test ./internal/apierr/ || exit 1
 fi
+
+# Blocks a push whose commits change app/ and break the unit suite or the
+# 100% coverage gate (#3189). This is where the design brief's smoothness
+# rules (#418: the motion gate, the unbounded-list gate, the per-row
+# budgets) and the tab-indentation rule are measured: a push is still
+# before CI, and every PR is squash-merged, so only the last state of a
+# branch needs the result. The Playwright e2e suite stays out, since it
+# builds the app and starts Postgres, the BFF and an emulator.
+#
+# Only one session at a time may run this step (#936). $0 is this hook's
+# absolute path in the MAIN checkout (core.hooksPath is absolute), while
+# the working directory is the pushing worktree. Resolving the wrapper
+# from $0 rather than the cwd lets a worktree branched before #936 landed
+# still push, and the -f test is the same guard once more: no wrapper, no
+# lock, but never a blocked push. scripts/gate-lock.ts fails open on every
+# error path -- see docs/testing/gates.md.
+changed_app=$(git diff --name-only origin/trunk...HEAD -- 'app/*')
+if [ -n "$changed_app" ]; then
+    echo "Running unit tests and the coverage gate on app/..." >&2
+    gate_lock="$(dirname "$0")/../gate-lock.ts"
+    if [ -f "$gate_lock" ]; then
+        bun "$gate_lock" -- bun run --cwd app test:unit:coverage || exit 1
+    else
+        bun run --cwd app test:unit:coverage || exit 1
+    fi
+fi

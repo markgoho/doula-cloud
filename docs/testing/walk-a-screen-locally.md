@@ -22,7 +22,7 @@ The recipe for running one spec, the local stack and a seeded Practice from a wo
    TZ=UTC bun run --cwd app test:unit --run --project server src/lib/indent.usage.spec.ts
    ```
 
-4. **Commit with `TZ=UTC` too**, for the same reason: the pre-commit gate runs the whole unit suite. `TZ=UTC git commit -F <message file> -- <paths>`.
+4. **Commit with `TZ=UTC` too**, for the same reason: the pre-push gate runs the whole unit suite, so push with `TZ=UTC` too. `TZ=UTC git commit -F <message file> -- <paths>`.
 
 5. **The local stack and the dev origin.** Start the stack in the background with step 2's variables in front of `bun run --cwd app dev:full`. The dev server listens on `5173 + 100 × offset`, where the offset is the number in the worktree's `.port-offset` (no file, as in the main checkout, is offset 0): offset 3 is `http://localhost:5473`. `app/e2e/ports.ts` holds every port and the formula.
 

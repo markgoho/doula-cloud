@@ -25,6 +25,9 @@ vite.config.ts.timestamp-*
 test-results
 playwright-report
 
+# ESLint cache (bun run lint)
+.eslintcache
+
 # Vitest
 coverage
 # vitest-browser's own screenshot-on-failure output, sibling to whichever

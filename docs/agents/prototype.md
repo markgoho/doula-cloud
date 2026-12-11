@@ -32,7 +32,7 @@ Publish that file as a claude.ai artifact and post its link on the issue with th
 
 ## The gates a prototype route trips
 
-The pre-commit hook (`scripts/hooks/pre-commit`) runs svelte-check, ESLint and the unit suite on any staged `app/` file. The branch never merges, which is what makes each override below acceptable: none of it reaches trunk.
+The pre-commit hook (`scripts/hooks/pre-commit`) runs svelte-check and ESLint on any staged `app/` file, and the pre-push hook runs the unit suite when the branch changes `app/`. The branch never merges, which is what makes each override below acceptable: none of it reaches trunk.
 
 - **ESLint's production rules.** The model needed four off: `svelte/no-restricted-html-elements` (a raw `<button>` or `<select>` in the switcher bar), `svelte/no-unused-props`, `unicorn/consistent-boolean-name` and `unicorn/prefer-else-if`. The sanctioned override is one block at the end of `app/eslint.config.js`, scoped to `files: ['src/routes/prototype-<slug>/**']`, with a `PROTOTYPE` comment, so every exemption sits in one place.
 - **svelte-check.** The model passes it with no override.
