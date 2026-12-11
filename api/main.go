@@ -83,6 +83,26 @@ func resolveExpectedOrigins() []string {
 	return origins
 }
 
+// resolvePublicOrigins reads the comma-separated PUBLIC_ORIGINS env var
+// into the origins csrf.WrapWithPublic accepts for /api/public/ and for
+// nothing else (ADR-0070). Unset is the marketing site itself,
+// https://doula.cloud, which is what every deployed environment wants, so
+// nothing sets it there; a local run of the site sets it to the site's own
+// dev origin. It is never added to EXPECTED_ORIGINS.
+func resolvePublicOrigins() []string {
+	raw := os.Getenv("PUBLIC_ORIGINS")
+	if raw == "" {
+		return []string{website.SiteBaseURL}
+	}
+	var origins []string
+	for part := range strings.SplitSeq(raw, ",") {
+		if origin := strings.TrimSpace(part); origin != "" {
+			origins = append(origins, origin)
+		}
+	}
+	return origins
+}
+
 // internalGuard builds the boundary on /api/internal/** (ADR-0037) from
 // the environment. getenv is a parameter rather than os.Getenv directly
 // so the wiring itself is testable -- what a service is willing to
@@ -412,6 +432,7 @@ func main() {
 
 		LegalDocuments:  legalHistory,
 		ExpectedOrigins: resolveExpectedOrigins(),
+		PublicOrigins:   resolvePublicOrigins(),
 		Now:             now,
 	}
 

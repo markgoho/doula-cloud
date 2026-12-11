@@ -39,6 +39,10 @@ type Route struct {
 	// PortalExempt: a Client-portal write, keyed (when Replayable) to the
 	// calling Client rather than a Staff member (#1924).
 	Portal bool
+	// Public marks a route registered through PublicExempt: a write
+	// under /api/public/ (ADR-0070), answered to a person with no
+	// session of either population.
+	Public bool
 }
 
 // Router closes mutating-route registration until each route declares its
@@ -200,6 +204,19 @@ func (rt *Router) PortalExempt(pattern, reason string, h http.Handler) {
 		panic(fmt.Sprintf("idempotency: Router.PortalExempt(%q): no reason given -- a mutating route left unwrapped must say why", pattern))
 	}
 	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Portal: true})
+	rt.mounter.Write(pattern, h)
+}
+
+// PublicExempt declares a public pattern (/api/public/..., ADR-0070)
+// deliberately unwrapped, for reason, and mounts h exactly as given: the
+// caller holds no session of either population, so neither Middleware
+// applies, and the route reads no cookie. reason must be non-empty, for
+// the same purpose Exempt requires one.
+func (rt *Router) PublicExempt(pattern, reason string, h http.Handler) {
+	if reason == "" {
+		panic(fmt.Sprintf("idempotency: Router.PublicExempt(%q): no reason given -- a mutating route left unwrapped must say why", pattern))
+	}
+	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Public: true})
 	rt.mounter.Write(pattern, h)
 }
 

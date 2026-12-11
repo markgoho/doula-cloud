@@ -194,6 +194,7 @@ var registry = map[string]Rule{
 // this reason" half would leave a reader of registry alone unable to tell
 // a considered omission from the bug this ticket fixed.
 var unregistered = map[string]string{
+	"consultation_request":  "a Consultation Request's own acts (added as a Client, dismissed, expired) are recorded against activity.SubjectConsultationRequest, and nothing reads them back to the practice-wide feed yet. The inbox's reader (#3177) registers a Rule, Owner and Admin only, in the same edit that moves the kind out of this map.",
 	"client_field_template": "written through templatefield.RecordChange (activity.SubjectClientFieldTemplate) as the audit trail of who changed a Client field template and how, and read back by nothing yet -- no handler queries activity WHERE subject_kind = 'client_field_template'. A reader added later must register a Rule before this gate will ever return true for it (#485's AC5).",
 	"plan_template":         "written through templatefield.RecordChange (activity.SubjectPlanTemplate, #2193) as the audit trail of who changed a Plan Template and how, and read back by nothing yet -- no handler queries activity WHERE subject_kind = 'plan_template'. A reader added later must register a Rule before this gate will ever return true for it.",
 }

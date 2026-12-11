@@ -83,6 +83,11 @@ func TestRoutes_EveryMutatingWriteDeclaresRolesOrIsExempt(t *testing.T) {
 		if route.Portal {
 			continue
 		}
+		// A public write (ADR-0070) is nobody's session at all: no
+		// Membership exists for a role list to be about.
+		if route.Public {
+			continue
+		}
 		reason, exempted := roleFreeWriteRoutes[route.Pattern]
 		if exempted {
 			seen[route.Pattern] = true

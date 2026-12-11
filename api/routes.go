@@ -150,6 +150,10 @@ type Deps struct {
 
 	NudgeEnqueuer   tasknudge.Enqueuer
 	ExpectedOrigins []string
+	// PublicOrigins is the origin list csrf.WrapWithPublic holds for
+	// /api/public/ alone (ADR-0070): the marketing site, which is not an
+	// origin the app's own routes accept.
+	PublicOrigins []string
 
 	// Now is #773's Clock seam: every handler that needs the current
 	// instant reads clock.Now(r.Context()) rather than calling
@@ -241,6 +245,7 @@ func routes(d Deps) (http.Handler, []staffauth.GatedRoute, []idempotency.Route) 
 	registerPortalRoutes(g, ir, d)
 	registerInternalRoutes(g, d)
 	registerWebhookRoutes(g, d)
+	registerPublicRoutes(ir, d)
 
 	// clock.Middleware wraps the whole mux, not one route group: every
 	// handler this table serves, at whatever depth, reads the same
@@ -249,5 +254,5 @@ func routes(d Deps) (http.Handler, []staffauth.GatedRoute, []idempotency.Route) 
 	// staffauth.Middleware, clientauth.Middleware, or the ~20 other
 	// signatures between them and authn.Begin -- see api/internal/clock's
 	// package doc for why that mattered.
-	return csrf.Wrap(d.ExpectedOrigins, clock.Middleware(d.Now)(mux)), g.Routes(), ir.Routes()
+	return csrf.WrapWithPublic(d.ExpectedOrigins, d.PublicOrigins, clock.Middleware(d.Now)(mux)), g.Routes(), ir.Routes()
 }
