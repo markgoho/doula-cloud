@@ -353,6 +353,14 @@ func TestLink_AddsTheRequestToAClientAlreadyOnFileAndCreatesNone(t *testing.T) {
 		reqtest.JSON(consultationrequest.LinkRequest{ClientID: clientID}))
 }
 
+func (e *staffEnv) expectBothActsFail(dismissing, linking, clientID string) {
+	e.T.Helper()
+	reqtest.ExpectStatus(e.T, http.MethodPost, e.url("/"+dismissing+"/dismiss"), http.StatusInternalServerError, e.SignedIn,
+		reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonDuplicate}))
+	reqtest.ExpectStatus(e.T, http.MethodPost, e.url("/"+linking+"/link"), http.StatusInternalServerError, e.SignedIn,
+		reqtest.JSON(consultationrequest.LinkRequest{ClientID: clientID}))
+}
+
 func TestActs_AreUndoneWhenTheirRecordCannotBeWritten(t *testing.T) {
 	e := newStaffEnv(t)
 	dismissing := e.seedWaiting("Dismissing Person", opened)
@@ -361,18 +369,12 @@ func TestActs_AreUndoneWhenTheirRecordCannotBeWritten(t *testing.T) {
 
 	e.Exec(`CREATE FUNCTION refuse_activity() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused for the test'; END $$`)
 	e.Exec(`CREATE TRIGGER refuse_activity BEFORE INSERT ON activity FOR EACH ROW EXECUTE FUNCTION refuse_activity()`)
-	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+dismissing+"/dismiss"), http.StatusInternalServerError, e.SignedIn,
-		reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonDuplicate}))
-	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+linking+"/link"), http.StatusInternalServerError, e.SignedIn,
-		reqtest.JSON(consultationrequest.LinkRequest{ClientID: clientID}))
+	e.expectBothActsFail(dismissing, linking, clientID)
 	e.Exec(`DROP TRIGGER refuse_activity ON activity`)
 
 	e.Exec(`CREATE FUNCTION refuse_request_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused for the test'; END $$`)
 	e.Exec(`CREATE TRIGGER refuse_request_update BEFORE UPDATE ON consultation_requests FOR EACH ROW EXECUTE FUNCTION refuse_request_update()`)
-	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+dismissing+"/dismiss"), http.StatusInternalServerError, e.SignedIn,
-		reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonDuplicate}))
-	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+linking+"/link"), http.StatusInternalServerError, e.SignedIn,
-		reqtest.JSON(consultationrequest.LinkRequest{ClientID: clientID}))
+	e.expectBothActsFail(dismissing, linking, clientID)
 
 	for _, id := range []string{dismissing, linking} {
 		if state, name, _, _, _, _ := e.row(id); state != waitingState || name == nil {

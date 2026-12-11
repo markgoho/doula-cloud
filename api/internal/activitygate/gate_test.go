@@ -50,6 +50,18 @@ type accessCase struct {
 	want           bool
 }
 
+// requireOwnerAndAdminOnly asserts a subject is read by an Owner and an
+// Admin and by no Doula, employee or contractor.
+func requireOwnerAndAdminOnly(t *testing.T, db *testdb.DB, practiceID, kind, subjectID, ownerID string) {
+	t.Helper()
+	requireAccess(t, db, practiceID, kind, subjectID, []accessCase{
+		{ownerReachesCase, ownerID, []string{ownerRole}, employeeType, true},
+		{adminReachesCase, ownerID, []string{adminRole}, employeeType, true},
+		{employeeRefusedCase, ownerID, []string{doulaRole}, employeeType, false},
+		{contractorRefusedCase, ownerID, []string{doulaRole}, contractorType, false},
+	})
+}
+
 // requireAccess runs each case as a subtest asking whether her reader
 // reaches the subject of kind and subjectID.
 func requireAccess(t *testing.T, db *testdb.DB, practiceID, kind, subjectID string, cases []accessCase) {
@@ -296,12 +308,7 @@ func TestCanAccessSubject_ConsultationRequest(t *testing.T) {
 	practiceID := testdb.SeedPractice(t, db, "Gate Consultation Request Practice")
 	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "gate-request-owner", []string{ownerRole}, employeeType)
 
-	requireAccess(t, db, practiceID, activity.SubjectConsultationRequest, ownerID, []accessCase{
-		{ownerReachesCase, ownerID, []string{ownerRole}, employeeType, true},
-		{adminReachesCase, ownerID, []string{adminRole}, employeeType, true},
-		{employeeRefusedCase, ownerID, []string{doulaRole}, employeeType, false},
-		{contractorRefusedCase, ownerID, []string{doulaRole}, contractorType, false},
-	})
+	requireOwnerAndAdminOnly(t, db, practiceID, activity.SubjectConsultationRequest, ownerID, ownerID)
 	requireRestrictsNothing(t, activity.SubjectConsultationRequest,
 		[]string{string(activity.ActionConsultationRequestAdded), string(activity.ActionConsultationRequestDismissed)})
 }
@@ -334,12 +341,7 @@ func TestCanAccessSubject_Practice(t *testing.T) {
 	practiceID := testdb.SeedPractice(t, db, "Gate Practice Access Practice")
 	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "gate-practice-owner", []string{ownerRole}, employeeType)
 
-	requireAccess(t, db, practiceID, activity.SubjectPractice, practiceID, []accessCase{
-		{ownerReachesCase, ownerID, []string{ownerRole}, employeeType, true},
-		{adminReachesCase, ownerID, []string{adminRole}, employeeType, true},
-		{employeeRefusedCase, ownerID, []string{doulaRole}, employeeType, false},
-		{contractorRefusedCase, ownerID, []string{doulaRole}, contractorType, false},
-	})
+	requireOwnerAndAdminOnly(t, db, practiceID, activity.SubjectPractice, practiceID, ownerID)
 }
 
 // TestCanSeeAction_PracticeRestrictsNothing is TestCanSeeAction_MembershipRestrictsNothing's

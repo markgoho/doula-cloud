@@ -15,6 +15,19 @@ import (
 // MsgAlreadyDecided is the 409 a second act on one request gets.
 const MsgAlreadyDecided = "this request was already decided"
 
+// lockActionable locks the request the path names and answers the refusal
+// itself, so a caller that gets false has already written its response.
+func lockActionable(w http.ResponseWriter, r *http.Request, c staffauth.Call) bool {
+	if _, err := LockWaiting(r.Context(), c.Tx, c.PracticeID, c.ID("requestId")); err != nil {
+		if !WriteNotActionable(w, err) {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		}
+		return false
+	}
+	return true
+}
+
 // WriteNotActionable answers the refusal LockWaiting returned, and reports
 // whether err was one: a 404 for a request that is not at this Practice,
 // a 409 for one that was already decided.
@@ -65,14 +78,9 @@ func DismissHandler() http.Handler {
 		}
 
 		requestID := c.ID("requestId")
-		if _, err := LockWaiting(r.Context(), c.Tx, c.PracticeID, requestID); err != nil {
-			if !WriteNotActionable(w, err) {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			}
+		if !lockActionable(w, r, c) {
 			return
 		}
-
 		now := clock.Now(r.Context())
 		if _, err := c.Tx.ExecContext(r.Context(),
 			`UPDATE consultation_requests
@@ -124,14 +132,9 @@ func LinkHandler() http.Handler {
 		}
 
 		requestID := c.ID("requestId")
-		if _, err := LockWaiting(r.Context(), c.Tx, c.PracticeID, requestID); err != nil {
-			if !WriteNotActionable(w, err) {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			}
+		if !lockActionable(w, r, c) {
 			return
 		}
-
 		var live bool
 		err := c.Tx.QueryRowContext(r.Context(),
 			`SELECT true FROM clients WHERE id = $1 AND practice_id = $2 AND standing = 'live' AND merged_into IS NULL`,

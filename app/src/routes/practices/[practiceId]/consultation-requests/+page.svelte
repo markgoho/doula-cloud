@@ -50,6 +50,7 @@
 		});
 	}
 
+	// jscpd:ignore-start -- the first-page read every cursor-paged list screen wires the same way
 	$effect(() => {
 		void loadFirstPage();
 	});
@@ -59,6 +60,7 @@
 			requests.reset(await loadConsultationRequests(apiFetchWithSession, page.params.practiceId!));
 		}, 'Failed to load consultation requests');
 	}
+	// jscpd:ignore-end
 </script>
 
 {#snippet content()}

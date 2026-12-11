@@ -271,8 +271,9 @@ describe('createClient', () => {
 
 		await createClient(fetcher, 'practice-1', createFields, true);
 
-		const body: { override: boolean } = JSON.parse(fetcher.mock.calls[0][1].body as string);
-		expect(body.override).toBe(true);
+		expect(fetcher.mock.calls[0][1]).toMatchObject({
+			body: JSON.stringify({ ...createFields, override: true })
+		});
 	});
 
 	it('names the Consultation Request the Client is added from (#3177)', async () => {
@@ -280,8 +281,9 @@ describe('createClient', () => {
 
 		await createClient(fetcher, 'practice-1', createFields, false, 'request-1');
 
-		const body: { consultationRequestId: string } = JSON.parse(fetcher.mock.calls[0][1].body as string);
-		expect(body.consultationRequestId).toBe('request-1');
+		expect(fetcher.mock.calls[0][1]).toMatchObject({
+			body: JSON.stringify({ ...createFields, override: false, consultationRequestId: 'request-1' })
+		});
 	});
 
 	it('decodes a 409 into a named conflict rather than throwing', async () => {

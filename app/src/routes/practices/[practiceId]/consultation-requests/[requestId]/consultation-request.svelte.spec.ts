@@ -9,6 +9,7 @@ import { toPageState } from '../../../../routeFixture.js';
 import { detail as base, fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 
+// jscpd:ignore-start -- vi.mock is hoisted per file, so each spec of a route restates the same module mocks
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
@@ -17,6 +18,8 @@ const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 const gotoWithOutcome = vi.hoisted(() => vi.fn());
 vi.mock('#lib/outcome.js', () => ({ gotoWithOutcome, takeOutcome: () => {} }));
+
+// jscpd:ignore-end
 
 const { practiceId, requestId } = fixture.params;
 const path = `/api/practices/${practiceId}/consultation-requests/${requestId}`;
