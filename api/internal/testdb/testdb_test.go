@@ -1,6 +1,7 @@
 package testdb_test
 
 import (
+	"strings"
 	"testing"
 
 	"doula-cloud/api/internal/testdb"
@@ -25,6 +26,28 @@ func TestHarness(t *testing.T) {
 	}
 	if count != 0 {
 		t.Fatalf("expected empty practices table, got %d rows", count)
+	}
+}
+
+func TestNew_KeepsTheDatabaseInMemory(t *testing.T) {
+	db := testdb.New(t)
+
+	for _, name := range []string{"fsync", "synchronous_commit", "full_page_writes"} {
+		var got string
+		if err := db.Admin.QueryRowContext(t.Context(), "SELECT setting FROM pg_settings WHERE name = $1", name).Scan(&got); err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if got != "off" {
+			t.Fatalf("%s = %q, want off", name, got)
+		}
+	}
+
+	var mounts string
+	if err := db.Admin.QueryRowContext(t.Context(), "SELECT pg_read_file('/proc/mounts')").Scan(&mounts); err != nil {
+		t.Fatalf("read mounts: %v", err)
+	}
+	if !strings.Contains(mounts, " /var/lib/postgresql/data tmpfs ") {
+		t.Fatalf("data directory is not on tmpfs; mounts:\n%s", mounts)
 	}
 }
 
