@@ -256,7 +256,7 @@ async function openAddVisit() {
 const HEADER_ACTS: Record<string, { cell: RegExp; act: RegExp }> = {
 	'due date': { cell: /^(Pregnancy|Due)$/, act: /^(Change|Give the due date)$/ },
 	'care phase': { cell: /^Care phase$/, act: /^(Mark care complete|Mark care as active|Reopen \(correction\))$/ },
-	Doula: { cell: /^Doulas?$/, act: /^(Change|Put a Doula on|Put me on this work)$/ }
+	Doula: { cell: /^Doulas?$/, act: /^(Change|Take off|Put a Doula on|Put me on this work)$/ }
 };
 
 function changeButton(changes: string): HTMLButtonElement | undefined {
@@ -3313,6 +3313,59 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			await expect.element(testPage.getByText('Select who this Visit is for').first()).toBeVisible();
 		});
 
+		// #3128: a question with one answer is not a question.
+		it('does not ask a Doula-Owner who is the Practice\'s only Doula, and logs the Visit as hers', async () => {
+			await setupWithRoster(aloneOnTheRoster());
+			await openAddVisit();
+			expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+			await testPage.getByRole('button', { name: 'Save Visit' }).click();
+
+			expect(apiFetchWithSession).toHaveBeenCalledWith(
+				'/api/practices/practice-1/engagements/engagement-1/visits',
+				expect.objectContaining({ body: JSON.stringify({ scheduledAt: undefined, staffId: 'staff-1' }) })
+			);
+			await expect.element(testPage.getByText('Your Visit is added.')).toBeVisible();
+		});
+
+		it('does not ask an Admin who holds no Doula role when the Practice has one Doula, and names that Doula', async () => {
+			await setupWithRoster(
+				jsonResponse({
+					items: [{ staffId: 'staff-2', name: 'Priya Raman', employmentType: 'employee', nameable: true }]
+				}),
+				['admin'],
+				'staff-bookkeeper'
+			);
+			await openAddVisit();
+			expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+			await testPage.getByRole('button', { name: 'Save Visit' }).click();
+
+			expect(apiFetchWithSession).toHaveBeenCalledWith(
+				'/api/practices/practice-1/engagements/engagement-1/visits',
+				expect.objectContaining({ body: JSON.stringify({ scheduledAt: undefined, staffId: 'staff-2' }) })
+			);
+		});
+
+		it('still asks when the one Doula cannot be named on this Engagement, so the refusal has a field beside it', async () => {
+			await setupWithRoster(
+				jsonResponse({
+					items: [
+						{
+							staffId: 'staff-3',
+							name: 'Lena Vasquez',
+							employmentType: 'contractor',
+							nameable: false,
+							reason: CONTRACTOR_WITHOUT_ACCEPTED_OFFER
+						}
+					]
+				}),
+				['admin'],
+				'staff-bookkeeper'
+			);
+			await openAddVisit();
+
+			await expect.element(testPage.getByLabelText('Who is this Visit for?')).toBeVisible();
+		});
+
 		// And a plain Doula is never asked at all -- the roster read
 		// refuses her, and an absent assignee already means her.
 		it('asks a plain Doula nothing, and still lets her log her own Visit', async () => {
@@ -3539,7 +3592,8 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await openSection('Visits');
 		await openAddVisit();
-		await expect.element(testPage.getByLabelText('Who is this Visit for?')).toHaveValue('staff-1');
+		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
 	});
 
 	it('still says the roster could not be read, and not that nobody is there, when the read fails', async () => {
@@ -3710,7 +3764,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		await expect.element(putMeOnIt()).toBeVisible();
 		await openSection('Visits');
 		await openAddVisit();
-		await expect.element(testPage.getByLabelText('Who is this Visit for?')).toHaveValue('staff-1');
+		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
 
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
@@ -4931,7 +4985,12 @@ describe('the ledger is read again after an act (#2331)', () => {
 });
 
 // #2596, #3039: taking a Doula off, from "Take off" beside her name in the Doulas dialog.
-const takeOffLink = () => testPage.getByRole('button', { name: 'Take off', exact: true });
+const aloneOnTheRoster = () =>
+	jsonResponse({
+		items: [{ staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield', employmentType: 'employee', nameable: true }]
+	});
+
+const takeOffLink = () => testPage.getByRole('dialog').getByRole('button', { name: 'Take off', exact: true });
 const openDoulas = () => openChange('Doula');
 
 async function setupTakeOff(
@@ -4956,10 +5015,30 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 	});
 
 	it('is offered to an Owner or an Admin where somebody is on it, and to nobody else', async () => {
-		await setupTakeOff([lena], ['owner']);
+		await setupTakeOff([lena, priya], ['owner']);
 		await openDoulas();
 
-		await expect.element(takeOffLink()).toBeVisible();
+		await expect.element(takeOffLink().first()).toBeVisible();
+	});
+
+	// #3128: one Doula on and nobody to put on beside her is one act, not a list.
+	it('names the act in the header and opens its confirm, with no plural dialog, where it would hold only one Take off', async () => {
+		await setupTakeOff([lena], ['owner']);
+		expect(changeButton('Doula')?.textContent?.trim()).toBe('Take off');
+		await openDoulas();
+
+		await expect.element(testPage.getByRole('dialog', { name: 'Take Lena Vasquez off this work?' })).toBeVisible();
+		expect(testPage.getByText('Doulas on this work').elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: 'Close' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('heading', { name: 'Take Lena Vasquez off this work?' }).elements()).toHaveLength(1);
+	});
+
+	it('keeps "Change" and the list where two Doulas are on', async () => {
+		await setupTakeOff([lena, priya], ['owner']);
+
+		expect(changeButton('Doula')?.textContent?.trim()).toBe('Change');
+		await openDoulas();
+		await expect.element(testPage.getByRole('dialog', { name: 'Doulas on this work' })).toBeVisible();
 	});
 
 	it.each([
@@ -4984,7 +5063,6 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 	it('confirms by name, takes her off, and says what is left to move', async () => {
 		await setupTakeOff([lena], ['owner']);
 		await openDoulas();
-		await takeOffLink().click();
 
 		await expect.element(testPage.getByRole('heading', { name: 'Take Lena Vasquez off this work?' })).toBeVisible();
 		await expect
@@ -5005,12 +5083,13 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 	it('leaves her on, with the refusal said in the dialog, when the BFF refuses', async () => {
 		await setupTakeOff([lena], ['owner'], () => jsonResponse('Only an Owner or an Admin can do that.', 403));
 		await openDoulas();
-		await takeOffLink().click();
 		await testPage.getByRole('button', { name: 'Take Lena Vasquez off' }).click();
 
 		await expect.element(testPage.getByText('Only an Owner or an Admin can do that.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
-		await expect.element(takeOffLink()).toBeVisible();
+		await expect.element(testPage.getByRole('dialog')).not.toBeInTheDocument();
+		expect(changeButton('Doula')?.textContent?.trim()).toBe('Take off');
+		expect(apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1);
 	});
 
 	it('confirms in the Doula\'s own row, not in a dialog over the Doulas dialog, and Cancel gives the row back', async () => {
@@ -5027,7 +5106,7 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 	});
 
 	it('closes on Close with nobody taken off', async () => {
-		await setupTakeOff([lena], ['owner']);
+		await setupTakeOff([lena, priya], ['owner']);
 		await openDoulas();
 
 		await testPage.getByRole('button', { name: 'Close' }).click();
@@ -5040,13 +5119,13 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 		await testPage.viewport(3200, 900);
 		apiFetchWithSession.mockResolvedValue(jsonResponse('not available', 403));
 		await render(Page, {
-			data: { ...fixtureDetail, doulas: [lena], canAttachSelf: true, session: sessionFor(['owner', 'doula'], 'staff-1') }
+			data: { ...fixtureDetail, doulas: [lena, priya], canAttachSelf: true, session: sessionFor(['owner', 'doula'], 'staff-1') }
 		});
 
 		await expect.element(putMeOnIt()).toBeVisible();
 		expect(takeOffLink().elements()).toHaveLength(0);
 		await openDoulas();
-		await expect.element(takeOffLink()).toBeVisible();
+		await expect.element(takeOffLink().first()).toBeVisible();
 	});
 });
 

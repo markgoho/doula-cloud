@@ -126,14 +126,14 @@ const summaryLinks = () =>
 		.elements()
 		.map((link) => [link.textContent.trim(), link.getAttribute('href')]);
 
-async function setupGapFormRecordingPosts() {
+async function setupGapFormRecordingPosts(also: (path: string) => Response | undefined = () => {}) {
 	const posted: RequestInit[] = [];
 	await setupGapForm((path, init) => {
 		if (path === gapsPath && init?.method === 'POST') {
 			posted.push(init);
 			return jsonResponse({ id: 'gap-3' }, 201);
 		}
-		return;
+		return also(path);
 	});
 	return posted;
 }
@@ -353,19 +353,30 @@ describe('the on-call section on a birth (#1093)', () => {
 			);
 		});
 
-		it('says nobody can cover, and draws no select, when nobody else is on the birth', async () => {
+		it('says nobody can cover, and draws no selects, when nobody else is on the birth', async () => {
 			const alone = { ...onCallPanel, doulas: [onCallPanel.doulas[0]!], gaps: [] };
 			await setupGapForm((path) =>
 				path.endsWith('/on-call') && !path.includes('coverage') ? jsonResponse(alone) : undefined
 			);
-
-			await gapStaffField().selectOptions('Persephone Vandermeulen-Achterberg, CD(DONA)');
 
 			await expect
 				.element(testPage.getByText('Nobody else is on this birth yet, so nobody can cover.'))
 				.toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: 'Put another Doula on this birth' })).toBeVisible();
 			expect(coveringField().query()).toBeNull();
+			expect(gapStaffField().query()).toBeNull();
+		});
+
+		it('records the gap for the one Doula on the birth without asking which', async () => {
+			const alone = { ...onCallPanel, doulas: [onCallPanel.doulas[0]!], gaps: [] };
+			const posted = await setupGapFormRecordingPosts((path) =>
+				path.endsWith('/on-call') && !path.includes('coverage') ? jsonResponse(alone) : undefined
+			);
+
+			await submitGap({ from: '2026-10-20T22:00', until: '2026-10-21T08:00' });
+
+			await vi.waitFor(() => expect(posted).toHaveLength(1));
+			expect(JSON.parse(posted[0]!.body as string)).toMatchObject({ staffId: onCallPanel.doulas[0]!.staffId });
 		});
 
 		it('offers an Owner or Admin the way to put another Doula on a birth nobody is on call for', async () => {
@@ -381,6 +392,18 @@ describe('the on-call section on a birth (#1093)', () => {
 			await recordGapOpener().click();
 
 			expect(testPage.getByRole('button', { name: 'Put another Doula on this birth' }).elements()).toHaveLength(0);
+		});
+
+		it('does not say every Owner and Admin is told to the Practice\'s only Owner and Admin', async () => {
+			await setupOnCall(undefined, {
+				...fixtureDetail,
+				session: { ...session, roles: ['owner', 'admin', 'doula'], hasOtherStaff: false }
+			});
+			await recordGapOpener().click();
+
+			await expect
+				.element(testPage.getByText('Leave this unanswered where nobody is covering yet. Only a Doula on this birth can cover.'))
+				.toBeVisible();
 		});
 
 		it('gives the reason and cover questions their hints', async () => {

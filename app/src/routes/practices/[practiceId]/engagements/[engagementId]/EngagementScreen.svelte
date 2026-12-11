@@ -140,7 +140,7 @@
 		editableValues,
 		type Contract
 	} from '#lib/contract.js';
-	import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import { isAmbientContractor, hasOtherStaff, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import {
@@ -1166,13 +1166,19 @@
 	const defaultVisitStaffId = $derived(
 		doulas?.some((doula) => doula.staffId === callerStaffId) ? callerStaffId : ''
 	);
-	const visitStaffId = $derived(newVisitStaffId ?? defaultVisitStaffId);
 	// One derivation, both pickers (#911), taking #909's per-caller axis on
 	// the way through: two independently built lists on one page is the
 	// failure this closes, so neither picker can come to disagree with the
 	// other about who is on offer or about how she is drawn. The reassign
 	// picker adds its own per-Visit exclusion at the call site.
 	const createAssigneeOptions = $derived(visitAssigneeOptions(doulas ?? [], { callerStaffId }));
+	// A question with one answer is not a question: one nameable option is
+	// the Visit's Doula, sent without being asked.
+	const isVisitQuestion = $derived(
+		canAssignVisits && (createAssigneeOptions.length !== 1 || !!assigneeBlock(doulas ?? [], createAssigneeOptions[0]!.value))
+	);
+	const soleVisitStaffId = $derived(canAssignVisits && !isVisitQuestion ? createAssigneeOptions[0]!.value : '');
+	const visitStaffId = $derived(newVisitStaffId ?? (soleVisitStaffId || defaultVisitStaffId));
 	// The hard block, derived rather than raised on submit: the refusal
 	// and its remedy are on screen the moment she picks the name, and
 	// handleCreateVisit below returns without sending anything. Prevented
@@ -1273,6 +1279,9 @@
 	// that names the act. Offered only to an Owner or an Admin where somebody
 	// is on it; the endpoint refuses anyone else whatever is drawn.
 	const canTakeOff = $derived(isPracticeOwnerOrAdmin && attachedDoulas.length > 0 && displayStatus !== 'completed');
+	// Where the Doulas dialog would hold one Take off and no question, the
+	// header names that act and opens its confirm, not a plural list.
+	const soleTakeOff = $derived(canTakeOff && !isAttachQuestion && attachedDoulas.length === 1 ? attachedDoulas[0] : undefined);
 	let isTakeOffConfirmShown = $state(false);
 	let takeOffChoice = $state<string | undefined>();
 	let takeOffError = $state('');
@@ -1282,6 +1291,11 @@
 	const takeOffDialog = $derived(
 		takeOffDoulaChosen ? takeOffWords(takeOffDoulaChosen, takeOffDoulaChosen.staffId === callerStaffId) : undefined
 	);
+
+	function openDoulaAct() {
+		openAct('doula');
+		if (soleTakeOff) startTakeOff(soleTakeOff.staffId);
+	}
 
 	function startTakeOff(staffId: string) {
 		takeOffChoice = staffId;
@@ -1358,7 +1372,14 @@
 	);
 	const isPutOnByPress = $derived(canAttachSelf && !isAttachQuestion);
 	const dueDialogTitle = $derived(displayDueDate ? 'Change the due date' : 'Give the due date');
-	const doulaDialogTitle = $derived(attachedDoulas.length > 0 ? 'Doulas on this work' : 'Put a Doula on');
+	const doulaActLabel = $derived.by(() => {
+		if (soleTakeOff) return 'Take off';
+		return attachedDoulas.length > 0 ? 'Change' : 'Put a Doula on';
+	});
+	const doulaDialogTitle = $derived.by(() => {
+		if (soleTakeOff) return takeOffWords(soleTakeOff, soleTakeOff.staffId === callerStaffId).title;
+		return attachedDoulas.length > 0 ? 'Doulas on this work' : 'Put a Doula on';
+	});
 	const clientInitials = $derived.by(() => {
 		const space = detail.clientDisplayName.indexOf(' ');
 		return space === -1
@@ -2406,7 +2427,7 @@ if (contractBilling) {
 	// #3039: the same act as the header's, from where the gap is read.
 	function focusDoulaChange(event: MouseEvent) {
 		event.preventDefault();
-		if (canTakeOff || isAttachQuestion) openAct('doula');
+		if (canTakeOff || isAttachQuestion) openDoulaAct();
 		else void handleAttachSelf();
 	}
 
@@ -2504,10 +2525,15 @@ if (contractBilling) {
 		clearGapFields();
 		coverError = '';
 		if (!isPracticeOwnerOrAdmin) gapStaffId = callerStaffId;
+		else if (gapStaffOptions.length === 1) gapStaffId = gapStaffOptions[0]!.value;
 	}
 
-	const coverHint =
-		'Leave this unanswered where nobody is covering yet. Every Owner and Admin is told, to arrange cover. Only a Doula on this birth can cover.';
+	const isOnlyOwnerAndAdmin = $derived(
+		data.session.roles.includes('owner') && data.session.roles.includes('admin') && !hasOtherStaff(data.session)
+	);
+	const coverHint = $derived(
+		`Leave this unanswered where nobody is covering yet. ${isOnlyOwnerAndAdmin ? '' : 'Every Owner and Admin is told, to arrange cover. '}Only a Doula on this birth can cover.`
+	);
 
 	const gapRows = $derived(
 		(onCall?.gaps ?? []).map(
@@ -2952,7 +2978,7 @@ if (contractBilling) {
 
 {#snippet doulaActs()}
 	{#if canTakeOff || isAttachQuestion}
-		{@render factAct(attachedDoulas.length > 0 ? 'Change' : 'Put a Doula on', () => openAct('doula'))}
+		{@render factAct(doulaActLabel, openDoulaAct)}
 	{/if}
 	{#if isPutOnByPress}
 		{@render factAct('Put me on this work', () => void handleAttachSelf(), selfAttach.isBusy)}
@@ -3040,7 +3066,7 @@ if (contractBilling) {
 	<Dialog bind:open={() => openChange === 'doula', closeChangeDialog('doula')} label={doulaDialogTitle} isWide>
 		{#if openChange === 'doula'}
 			<stack-l space="var(--space-4)">
-				<Heading level={2} text={doulaDialogTitle} />
+				<Heading level={2} text={doulaDialogTitle} focusOnAppearing={!!soleTakeOff} />
 				{#if attachedDoulas.length > 0}
 					<!--
 						#2596, #3039: "Take off" beside the name goes straight to a
@@ -3052,14 +3078,16 @@ if (contractBilling) {
 							<li>
 								{#if takeOffDialog && isTakeOffConfirmShown && takeOffChoice === doula.staffId}
 									<stack-l space="var(--space-3)">
-										<Heading level={3} text={takeOffDialog.title} focusOnAppearing />
+										{#if !soleTakeOff}
+											<Heading level={3} text={takeOffDialog.title} focusOnAppearing />
+										{/if}
 										<p>{takeOffDialog.consequence}</p>
 										{#if takeOffError}
 											<Notice variant="error" message={takeOffError} />
 										{/if}
 										<cluster-l space="var(--space-3)">
 											<Button label={takeOffDialog.confirm} size="sm" variant="destructive" loading={isTakingOff} onClick={() => void confirmTakeOff()} />
-											<Button label="Cancel" size="sm" variant="secondary" onClick={cancelTakeOff} />
+											<Button label="Cancel" size="sm" variant="secondary" onClick={soleTakeOff ? () => cancelChange('doula') : cancelTakeOff} />
 										</cluster-l>
 									</stack-l>
 								{:else}
@@ -3128,7 +3156,7 @@ if (contractBilling) {
 							<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('doula')} />
 						</cluster-l>
 					</StackedForm>
-				{:else}
+				{:else if !soleTakeOff}
 					<div><Button label="Close" type="button" size="sm" variant="secondary" onClick={() => cancelChange('doula')} /></div>
 				{/if}
 			</stack-l>
@@ -3220,7 +3248,7 @@ if (contractBilling) {
 		{#if visitsCreate.error}
 			<Notice variant="error" message={visitsCreate.error} />
 		{/if}
-		{#if canAssignVisits}
+		{#if isVisitQuestion}
 			<!--
 				#909: this picker opens on the reader herself when she is on
 				the roster, with her own option first and marked "(you)".
@@ -4128,7 +4156,7 @@ if (contractBilling) {
 			{#if gapSubmission.errors.length > 0}
 				<ErrorSummary errors={gapSubmission.errors} />
 			{/if}
-			{#if isPracticeOwnerOrAdmin}
+			{#if isPracticeOwnerOrAdmin && gapStaffOptions.length !== 1}
 				<LabeledField
 					id={gapFieldIds.staffId}
 					label="Doula who cannot be reached"
