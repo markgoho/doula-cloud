@@ -42,8 +42,8 @@ describe('/contractor-doulas (#3090)', () => {
 
 	it('says plainly that DoulaCloud does not pay a doula, in the description and the body', async () => {
 		await render(Page);
-		expect(definition.description).toContain("DoulaCloud doesn't pay your doulas.");
-		await expect.element(testPage.getByText("DoulaCloud doesn't pay your doulas.", { exact: false })).toBeVisible();
+		expect(definition.description).toContain("DoulaCloud doesn't pay your doulas");
+		await expect.element(testPage.getByText("DoulaCloud doesn't pay your doulas", { exact: false })).toBeVisible();
 		await expect
 			.element(testPage.getByText("DoulaCloud sends no money to a doula.", { exact: false }))
 			.toBeVisible();

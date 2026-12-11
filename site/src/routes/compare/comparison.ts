@@ -79,16 +79,16 @@ export const FIT_LINES: readonly FitLine[] = [
 // DoulaCloud's side, each line a thing trunk shows (docs/copy/home-page.md
 // and pricing-page.md). The price is printed by the page.
 export const DOULACLOUD_FACTS: readonly string[] = [
-	'You write your contract once, and each client signs it online.',
-	'You write the birth plan, and your client downloads it as a PDF.',
+	'You write your contract once. Each client signs it online.',
+	'You write the birth plan. Your client downloads it as a PDF.',
 	'You schedule each visit and keep notes on it.',
 	"For each birth, you see who's on call and which days nobody is.",
 	'You and your client write to each other in one thread.',
-	'Your client pays your invoice by card, and the money goes to your own Stripe account. Stripe charges you its fee on each payment.',
+	'Your client pays your invoice by card. The money goes to your own Stripe account. Stripe charges you its fee on each payment.',
 	'Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.',
-	'You can ask another doula in your practice to take a client, and that doula accepts or declines.',
+	'You can ask another doula in your practice to take a client. That doula accepts or declines.',
 	"A client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.",
-	'DoulaCloud signs no business associate agreement (BAA), and it makes no HIPAA claim.'
+	"DoulaCloud doesn't sign a business associate agreement (BAA) and makes no HIPAA claim."
 ];
 
 // "$20" or "$20.50" as a number of dollars.

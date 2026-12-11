@@ -22,7 +22,7 @@ export const comparison: Comparison = {
 			source: 'pricing'
 		},
 		{
-			text: 'It offers a free trial of 30 days, with no credit card required.',
+			text: 'HoneyBook offers a free trial of 30 days, with no credit card required.',
 			source: 'pricing'
 		},
 		{
@@ -38,7 +38,7 @@ export const comparison: Comparison = {
 			source: 'pricing'
 		},
 		{
-			text: 'It offers an intake form you can customize, embed on your site, or send to clients directly.',
+			text: 'HoneyBook offers an intake form you can customize, embed on your site, or send to clients directly.',
 			source: 'doula'
 		},
 		{
@@ -54,7 +54,7 @@ export const comparison: Comparison = {
 			source: 'pricing'
 		},
 		{
-			text: 'It has an app for iOS and Android.',
+			text: 'HoneyBook has an app for iOS and Android.',
 			source: 'doula'
 		},
 		{
@@ -72,10 +72,10 @@ export const comparison: Comparison = {
 	],
 	better: [
 		'Its scheduler, on the Essentials plan, lets a client book a time with you. A client can also fill in an intake form online. In DoulaCloud a client can do neither.',
-		"It has an app for iOS and Android. DoulaCloud has no app in an app store, and runs in the browser.",
+		"HoneyBook has an app for iOS and Android. DoulaCloud has no app in an app store and runs in the browser.",
 		'You get a free trial of 30 days. DoulaCloud gives a new practice its first three Credits free.'
 	],
 	fit: [
-		"HoneyBook's pricing page lists team members by plan: none on Starter, up to 2 on Essentials and unlimited on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay."
+		"HoneyBook's pricing page lists team members by plan, with none on Starter, up to 2 on Essentials and unlimited on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay."
 	]
 };

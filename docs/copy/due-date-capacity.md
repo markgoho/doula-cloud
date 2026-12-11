@@ -25,7 +25,7 @@ All three were read on **2026-12-11**.
 
 **Opening**
 
-> Put in your clients' due dates and how many births you take a month. You'll see which months could be full. It can't say when any one baby will come.
+> Put in your clients' due dates and how many births you take a month. You'll see which months could be full. The planner can't say when any one baby will come.
 
 **A notice**
 

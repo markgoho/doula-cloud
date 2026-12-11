@@ -50,31 +50,31 @@ I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11
 
 - The Starter plan is $29 a month billed yearly. The same page also shows $30 a month for Starter, so it lists two figures. HoneyBook pricing, checked on December 11, 2026.
 - The page says you can add as many clients and projects as you need with any of its plans, so the price follows the plan and not the number of clients. HoneyBook pricing, checked on December 11, 2026.
-- It offers a free trial of 30 days, with no credit card required. HoneyBook pricing, checked on December 11, 2026.
+- HoneyBook offers a free trial of 30 days, with no credit card required. HoneyBook pricing, checked on December 11, 2026.
 - Starter includes proposals and contracts, and invoices and payments. The page also lists eSignatures on contracts and forms, and invoices on one-time, recurring or custom schedules. HoneyBook pricing, checked on December 11, 2026.
 - Its page for doulas says its contracts are "created by attorneys specifically for doulas", and it offers templates for doula invoices, contracts, proposals, questionnaires and emails. HoneyBook for doulas, checked on December 11, 2026.
 - A scheduler is listed under the Essentials plan, described as "Set and share your availability so clients can book your time." HoneyBook pricing, checked on December 11, 2026.
-- It offers an intake form you can customize, embed on your site, or send to clients directly. HoneyBook for doulas, checked on December 11, 2026.
+- HoneyBook offers an intake form you can customize, embed on your site, or send to clients directly. HoneyBook for doulas, checked on December 11, 2026.
 - Live lead forms are up to 2 on Starter, up to 10 on Essentials and unlimited on Premium. HoneyBook pricing, checked on December 11, 2026.
 - The client portal is on Starter and is described as a dedicated page to access files and project details. HoneyBook pricing, checked on December 11, 2026.
 - Essentials lists up to 2 team members and Premium lists unlimited. Starter lists none. HoneyBook pricing, checked on December 11, 2026.
-- It has an app for iOS and Android. HoneyBook for doulas, checked on December 11, 2026.
+- HoneyBook has an app for iOS and Android. HoneyBook for doulas, checked on December 11, 2026.
 - The page gives two card rates, "Card fees start at 2.7% + 10¢" and "Fees starting at 2.9% + 25¢", and a bank transfer fee of 1.5%. HoneyBook pricing, checked on December 11, 2026.
 - Its help article says, "Currently, HoneyBook itself isn't HIPAA-compliant." HIPAA compliance and HoneyBook, checked on December 11, 2026.
 
 ## What DoulaCloud does
 
 - Each new client is $20. One Credit covers your work with one client for one baby, and there is no monthly fee. Sales tax is added where it applies.
-- You write your contract once, and each client signs it online.
-- You write the birth plan, and your client downloads it as a PDF.
+- You write your contract once. Each client signs it online.
+- You write the birth plan. Your client downloads it as a PDF.
 - You schedule each visit and keep notes on it.
 - For each birth, you see who's on call and which days nobody is.
 - You and your client write to each other in one thread.
-- Your client pays your invoice by card, and the money goes to your own Stripe account. Stripe charges you its fee on each payment.
+- Your client pays your invoice by card. The money goes to your own Stripe account. Stripe charges you its fee on each payment.
 - Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
-- You can ask another doula in your practice to take a client, and that doula accepts or declines.
+- You can ask another doula in your practice to take a client. That doula accepts or declines.
 - A client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
-- DoulaCloud signs no business associate agreement (BAA), and it makes no HIPAA claim.
+- DoulaCloud doesn't sign a business associate agreement (BAA) and makes no HIPAA claim.
 
 ## Where HoneyBook is the better pick
 
@@ -82,24 +82,24 @@ HoneyBook is open today and you can start with it now. DoulaCloud opens in Janua
 
 Its scheduler, on the Essentials plan, lets a client book a time with you. A client can also fill in an intake form online. In DoulaCloud a client can do neither.
 
-It has an app for iOS and Android. DoulaCloud has no app in an app store, and runs in the browser.
+HoneyBook has an app for iOS and Android. DoulaCloud has no app in an app store and runs in the browser.
 
 You get a free trial of 30 days. DoulaCloud gives a new practice its first three Credits free.
 
 A flat price can be cheaper than a price per client. Here is the arithmetic at $20 a Credit.
 
-- HoneyBook Starter at $29 a month billed yearly is $348 a year. Up to 17 clients a year cost less on DoulaCloud, and from 18 clients a year DoulaCloud costs the same or more. HoneyBook pricing, checked on December 11, 2026.
-- HoneyBook Starter at $30 a month, as listed on its pricing page, is $360 a year. Up to 17 clients a year cost less on DoulaCloud, and from 18 clients a year DoulaCloud costs the same or more. HoneyBook pricing, checked on December 11, 2026.
+- HoneyBook Starter at $29 a month billed yearly is $348 a year. Up to 17 clients a year cost less on DoulaCloud. From 18 clients a year DoulaCloud costs the same or more. HoneyBook pricing, checked on December 11, 2026.
+- HoneyBook Starter at $30 a month, as listed on its pricing page, is $360 a year. Up to 17 clients a year cost less on DoulaCloud. From 18 clients a year DoulaCloud costs the same or more. HoneyBook pricing, checked on December 11, 2026.
 
-These are list prices before tax. Your first three clients are free, and that happens once. In your first year, add three clients to each count above.
+These are list prices before tax. Your first three clients are free. You get them once. In your first year, add three clients to each count above.
 
 ## Where DoulaCloud may fit
 
 You pay $20 when you take on a client. If you don't take on anyone in a month, you won't be charged. [More on the price](/pay-per-client).
 
-HoneyBook's pricing page lists team members by plan: none on Starter, up to 2 on Essentials and unlimited on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay.
+HoneyBook's pricing page lists team members by plan, with none on Starter, up to 2 on Essentials and unlimited on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay.
 
-More of what DoulaCloud does:
+Here is more of what DoulaCloud does.
 
 - **Birth plans.** You write the birth plan. Your client downloads it as a PDF.
 - **Your client's side.** Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.

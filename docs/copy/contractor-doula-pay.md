@@ -34,11 +34,11 @@ There are none from outside. Every figure is arithmetic on what the visitor type
 
 **A notice**
 
-> This only does the arithmetic. It doesn't cover taxes or whether a doula is a contractor or an employee.
+> This only does the arithmetic and doesn't cover taxes or whether a doula is a contractor or an employee.
 
 **Section: An example**
 
-> A client's package is $1,200.00. You pay the contractor 60% of it, and 5 clients book that package in a month.
+> A client's package is $1,200.00. You pay the contractor 60% of it. In a month, 5 clients book that package.
 
 Table (printed from `pay.ts`):
 

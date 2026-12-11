@@ -27,12 +27,12 @@ calculator under it is added by script and reads the same pay.ts.
 		your agency keeps, for one client and for a month of clients.
 	</p>
 
-	<p class="notice">This only does the arithmetic. It doesn't cover taxes or whether a doula is a contractor or an employee.</p>
+	<p class="notice">This only does the arithmetic and doesn't cover taxes or whether a doula is a contractor or an employee.</p>
 
 	<PageSection heading="An example">
 		<p>
-			A client's package is {formatCents(EXAMPLE.feeCents)}. You pay the contractor {percent}% of it, and
-			{EXAMPLE.clients} clients book that package in a month.
+			A client's package is {formatCents(EXAMPLE.feeCents)}. You pay the contractor {percent}% of it.
+			In a month, {EXAMPLE.clients} clients book that package.
 		</p>
 		<div class="scroll">
 			<table>

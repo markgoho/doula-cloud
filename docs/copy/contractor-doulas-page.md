@@ -37,16 +37,16 @@
 | Where | Words |
 |---|---|
 | `<title>` | Working with contractor doulas \| DoulaCloud |
-| Meta description | How an agency offers births to contractor doulas in DoulaCloud, what a contractor can and can't see, and how you record paying one. DoulaCloud doesn't pay your doulas. It opens in January 2027. |
+| Meta description | How an agency offers births to contractor doulas in DoulaCloud, what a contractor can and can't see, and how you record paying one. DoulaCloud doesn't pay your doulas and opens in January 2027. |
 | Last updated line | Printed by the frame from the page's date |
 
 ---
 
 # Working with contractor doulas
 
-If some of your doulas are contractors, DoulaCloud lets you keep each contractor to the births you offered. You offer a birth. The contractor says yes or no. DoulaCloud records the fee you agreed.
+If some of your doulas are contractors, DoulaCloud lets you keep each contractor to the births you offered. You offer a birth and the contractor says yes or no. DoulaCloud then records the fee you agreed.
 
-DoulaCloud doesn't pay your doulas. You pay them yourself.
+DoulaCloud doesn't pay your doulas, so you pay them yourself.
 
 DoulaCloud opens in January 2027, so you can't try this yet.
 
@@ -62,7 +62,7 @@ I can't tell you whether a doula is a contractor. DoulaCloud doesn't check.
 
 You send an offer from the birth. Pick a doula who's already in your practice, or type an email address and DoulaCloud emails an invitation along with the offer. A doula who joins that way joins as a contractor.
 
-An offer says the client's first initial, the general area, the due date, the fee, and any terms you write. It doesn't say the client's name, so a doula who says no never learns who the client was.
+An offer says the client's first initial, the general area, the due date, the fee, and any terms you write. An offer doesn't say the client's name, so a doula who says no never learns who the client was.
 
 The contractor has seven days to accept or decline. Accepting puts that contractor on the birth. If the contractor declines, that offer is over, and you can send another one.
 
@@ -88,7 +88,7 @@ DoulaCloud sends no money to a doula. You pay each contractor the way you do now
 
 Once you've paid, you can record it. On the birth, choose to mark the fee paid, then say how you paid and on what day. You can add a note. The contractor sees what was paid, how and when, next to the fee. Until you record it, the contractor sees "Not recorded yet".
 
-If you record one by mistake, you remove it and give a reason, and DoulaCloud keeps both.
+If you record one by mistake, you remove it and give a reason. DoulaCloud keeps both.
 
 DoulaCloud doesn't prepare tax forms for contractors.
 

@@ -94,8 +94,8 @@ scripts/doula-registers.ts writes. The page never calls the API.
 			read it by hand in a browser, because the state's site refused my script.
 		</p>
 		<p>
-			The directory is self-reported. It lists only doulas enrolled in fee-for-service Medicaid, where
-			the state pays the doula directly, and not those who bill a managed care plan. It's a different
+			The directory is self-reported and lists only doulas enrolled in fee-for-service Medicaid, where
+			the state pays the doula directly, and not those who bill a managed care plan. The directory is a different
 			list from the register, so you can't subtract {n(ny.individuals.any)} and 460 to find the doulas
 			who aren't enrolled.
 		</p>

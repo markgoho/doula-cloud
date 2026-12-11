@@ -17,9 +17,9 @@ January 2027, so the page asks for nothing else.
 <SearchPageFrame {page}>
 	<p>
 		If some of your doulas are contractors, DoulaCloud lets you keep each contractor to the births
-		you offered. You offer a birth. The contractor says yes or no. DoulaCloud records the fee you agreed.
+		you offered. You offer a birth and the contractor says yes or no. DoulaCloud then records the fee you agreed.
 	</p>
-	<p>DoulaCloud doesn't pay your doulas. You pay them yourself.</p>
+	<p>DoulaCloud doesn't pay your doulas, so you pay them yourself.</p>
 	<p>DoulaCloud opens in January 2027, so you can't try this yet.</p>
 
 	<PageSection heading="Contractor or employee">
@@ -44,7 +44,7 @@ January 2027, so the page asks for nothing else.
 			joins as a contractor.
 		</p>
 		<p>
-			An offer says the client's first initial, the general area, the due date, the fee, and any terms you write. It doesn't say the client's name, so a doula who says no never learns who
+			An offer says the client's first initial, the general area, the due date, the fee, and any terms you write. An offer doesn't say the client's name, so a doula who says no never learns who
 			the client was.
 		</p>
 		<p>
@@ -94,7 +94,7 @@ January 2027, so the page asks for nothing else.
 			when, next to the fee. Until you record it, the contractor sees "Not recorded yet".
 		</p>
 		<p>
-			If you record one by mistake, you remove it and give a reason, and DoulaCloud keeps both.
+			If you record one by mistake, you remove it and give a reason. DoulaCloud keeps both.
 		</p>
 		<p>DoulaCloud doesn't prepare tax forms for contractors.</p>
 	</PageSection>
