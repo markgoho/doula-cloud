@@ -61,6 +61,9 @@ type ContractListItem struct {
 	SentByName     string `json:"sentByName,omitempty"`
 	MadeByName     string `json:"madeByName,omitempty"`
 	VoidedByName   string `json:"voidedByName,omitempty"`
+	// SteppedByID is the Staff member the Who column names for the current
+	// step: who made a Draft, sent a Sent or Signed Contract, or voided it.
+	SteppedByID string `json:"steppedById,omitempty"`
 	// VoidedByErasure is true for a Contract voided by the erasure of its
 	// Client, which no Staff member voided, so VoidedByName is empty.
 	VoidedByErasure  bool     `json:"voidedByErasure,omitempty"`
@@ -237,6 +240,7 @@ const listColumns = `SELECT c.id, e.id, cl.id, cl.given_name, cl.preferred_name,
 	       (SELECT s.name FROM staff s WHERE s.id = c.sent_by),
 	       (SELECT s.name FROM staff s WHERE s.id = c.created_by),
 	       (SELECT s.name FROM staff s WHERE s.id = c.voided_by), c.voided_by_erasure,
+	       CASE c.status WHEN 'draft' THEN c.created_by WHEN 'voided' THEN c.voided_by ELSE c.sent_by END,
 	       to_char(e.due_date, 'YYYY-MM-DD'), to_char(e.pregnancy_ended_on, 'YYYY-MM-DD'), e.birth_outcome::text,
 	       (SELECT ` + client.DoulaAgg + `
 	          FROM engagement_attachments ea
@@ -325,11 +329,11 @@ func (q listQuery) readRows(ctx context.Context, tx *sql.Tx, practiceID string, 
 	for rows.Next() {
 		var item ContractListItem
 		var givenName string
-		var preferredName, familyName, sentByName, madeByName, voidedByName, dueDate, endedOn, outcome, doulas sql.NullString
+		var preferredName, familyName, sentByName, madeByName, voidedByName, steppedByID, dueDate, endedOn, outcome, doulas sql.NullString
 		var sentAt, openedAt, remindedAt sql.NullTime
 		var amount int64
 		if err := rows.Scan(&item.ContractID, &item.EngagementID, &item.ClientID, &givenName, &preferredName, &familyName,
-			&item.EngagementKind, &item.Status, &item.steppedAt, &sentAt, &openedAt, &remindedAt, &sentByName, &madeByName, &voidedByName, &item.VoidedByErasure, &dueDate, &endedOn, &outcome, &doulas,
+			&item.EngagementKind, &item.Status, &item.steppedAt, &sentAt, &openedAt, &remindedAt, &sentByName, &madeByName, &voidedByName, &item.VoidedByErasure, &steppedByID, &dueDate, &endedOn, &outcome, &doulas,
 			&amount, &item.HasSignedPDF, &item.VoidRequested, &item.sortName); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("contracts: scan list row: %w", err)
@@ -352,6 +356,7 @@ func (q listQuery) readRows(ctx context.Context, tx *sql.Tx, practiceID string, 
 		item.SentByName = sentByName.String
 		item.MadeByName = madeByName.String
 		item.VoidedByName = voidedByName.String
+		item.SteppedByID = steppedByID.String
 		item.DueDate = dueDate.String
 		item.PregnancyEndedOn = endedOn.String
 		item.BirthOutcome = outcome.String

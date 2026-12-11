@@ -6,7 +6,8 @@
 	 */
 	import { goto } from '$app/navigation';
 	import { cannotBeReachedDraft as draft } from '#lib/cannotBeReachedDraft.svelte.js';
-	import { whenQuestion } from '#lib/cannotBeReached.js';
+	import { reasonHint, whenQuestion } from '#lib/cannotBeReached.js';
+	import { hasOtherStaff } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -96,7 +97,7 @@
 			<LabeledField
 				id={IDS.reason}
 				label="Reason"
-				hint="Optional. Owners, Admins and the Doulas on each birth can read it; the Client never does."
+				hint={reasonHint('each birth', hasOtherStaff(journey.session))}
 				error={errorFor(IDS.reason)}
 			>
 				{#snippet children({ id, describedBy, invalid })}

@@ -605,8 +605,9 @@ export function ownStartWords(own: NonNullable<RosterWindow['ownStart']>, rule: 
  * the one thing the option has no room for, "nobody tonight first", because a
  * longer option widens the bar's Order select and moves Apply.
  */
-export function onCallOrderOptions(isTonightShown: boolean): readonly { value: OnCallOrder; label: string }[] {
-	return [{ value: '', label: isTonightShown ? 'Tonight first' : 'Soonest due first' }, ON_CALL_ORDER_OPTIONS[1]!];
+export function onCallOrderOptions(isTonightShown: boolean, isCoverOffered = true): readonly { value: OnCallOrder; label: string }[] {
+	const first = { value: '' as const, label: isTonightShown ? 'Tonight first' : 'Soonest due first' };
+	return isCoverOffered ? [first, ON_CALL_ORDER_OPTIONS[1]!] : [first];
 }
 
 /**

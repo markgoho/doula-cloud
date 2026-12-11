@@ -439,9 +439,10 @@
 	});
 
 	const isDoulaFilterDrawn = $derived(isOwnerView && (hasDoulaChoice(session) || view.doula !== ''));
-	const isNeedsCoverDrawn = $derived(
-		isOwnerView && (hasDoulaChoice(session) || view.needsCover || (roster?.windows.some((window) => window.gaps.length > 0) ?? false))
+	const isCoverOffered = $derived(
+		hasDoulaChoice(session) || view.needsCover || view.order === COVER_FIRST || (roster?.windows.some((window) => window.gaps.length > 0) ?? false)
 	);
+	const isNeedsCoverDrawn = $derived(isOwnerView && isCoverOffered);
 	const doulaOptions = $derived([{ value: '', label: ANY_DOULA }, ...doulaChoices]);
 	const DAYS_OPTIONS: readonly { value: OnCallDaysChoice; label: string }[] = [
 		{ value: 'tonight', label: 'Tonight' },
@@ -453,7 +454,7 @@
 
 	const say = (day: string) => formatCalendarWeekdayDay(day, timeZone, now);
 	const isTonightShown = $derived(onCallDaysOf(view, timeZone, now).days?.from === today);
-	const orderOptions = $derived(onCallOrderOptions(isTonightShown));
+	const orderOptions = $derived(onCallOrderOptions(isTonightShown, isCoverOffered));
 	// The rows answer to the days they were read under, which a newer address may not yet be.
 	const isGrouped = $derived(data?.filters !== undefined && roster !== undefined && data.filters.from === roster.today);
 	const shownOrder = $derived(data?.view.order ?? '');
@@ -752,8 +753,8 @@
 			novalidate
 			foldsSwitches
 			isForcedOpen={isRangeRefused}
-			foldLabel={canMine || isNeedsCoverDrawn || isDoulaFilterDrawn ? 'Days and filters' : 'Days and order'}
-			order={{ options: orderOptions, value: view.order, onChange: (value) => (draftOrder = value as OnCallOrder) }}
+			foldLabel={canMine || isNeedsCoverDrawn || isDoulaFilterDrawn ? 'Days and filters' : (isCoverOffered ? 'Days and order' : 'Days')}
+			order={isCoverOffered ? { options: orderOptions, value: view.order, onChange: (value) => (draftOrder = value as OnCallOrder) } : undefined}
 			{isBusy}
 		>
 			{#snippet switches()}

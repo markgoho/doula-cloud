@@ -126,6 +126,12 @@ export function nobodyElseOn(births: number): string {
 	return `Nobody yet. No other Doula is on ${births === 1 ? 'this birth' : 'these births'}.`;
 }
 
+export function reasonHint(birthWords: 'each birth' | 'this birth', hasOthers: boolean): string {
+	return hasOthers
+		? `Optional. Owners, Admins and the Doulas on ${birthWords} can read it; the Client never does.`
+		: 'Optional. Only you can read it; the Client never does.';
+}
+
 export function coverHint(isTold: boolean): string {
 	const only = 'Only a Doula on the same birth can cover it.';
 	return isTold ? `${only} Every Owner and Admin is told of each birth left with nobody covering.` : only;

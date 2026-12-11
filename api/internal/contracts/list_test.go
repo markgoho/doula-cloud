@@ -661,6 +661,9 @@ func TestListContracts_DescribesTheEngagementAndWhoSentIt(t *testing.T) {
 	if item.DueDate != "2026-12-04" || item.PregnancyEndedOn != "2026-10-30" || item.BirthOutcome == "" || item.SentByName != "Dee Whitlock" {
 		t.Fatalf("item = %+v, want the due date, the ending, the outcome and the sender", item)
 	}
+	if item.SteppedByID != sender.ID {
+		t.Fatalf("item.SteppedByID = %q, want the sender %q", item.SteppedByID, sender.ID)
+	}
 	if byID[draft].SentByName != "" || byID[draft].DueDate != "" || byID[draft].BirthOutcome != "" {
 		t.Fatalf("draft = %+v, want nothing sent by anyone and no dates", byID[draft])
 	}
