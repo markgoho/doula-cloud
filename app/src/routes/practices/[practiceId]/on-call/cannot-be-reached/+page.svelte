@@ -3,7 +3,9 @@
 	 * Step 1 of recording a time a Doula cannot be reached (#2934), for an
 	 * Owner or Admin: which Doula. It opens with nothing chosen (ADR-0055)
 	 * unless the roster she came from was narrowed to one Doula, whose id the
-	 * address carries; a Doula is never asked, and goes on to the time.
+	 * address carries; a Doula is never asked, and goes on to the time. Where
+	 * the Practice has one Doula the question has one answer (#3127): she is
+	 * the reader, or the roster's one Doula, and the time is next.
 	 */
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
@@ -30,7 +32,7 @@
 	let errors = $state<FormError[]>([]);
 
 	$effect(() => {
-		if (!journey.isOwnerView) void goto(journey.href('when'), { replaceState: true });
+		if (journey.isAboutReader) void goto(journey.href('when'), { replaceState: true });
 	});
 
 	async function read() {
@@ -38,6 +40,11 @@
 		choices = undefined;
 		try {
 			choices = await loadDoulaChoices(apiFetchWithSession, journey.practiceId, dayIn(new Date(), journey.session.timezone));
+			const only = choices.length === 1 ? choices[0] : undefined;
+			if (only && !journey.asksWhich) {
+				draft.update({ staffId: only.staffId, staffName: only.name, cover: {} });
+				void goto(journey.href('when'), { replaceState: true });
+			}
 		} catch (error) {
 			failure = errorsFromCause(error)[0]!.message;
 		}

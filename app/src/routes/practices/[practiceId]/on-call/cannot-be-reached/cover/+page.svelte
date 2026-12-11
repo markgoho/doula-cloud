@@ -18,6 +18,7 @@
 		NOTHING_TO_RECORD,
 		birthLegend,
 		coverFor,
+		coverHint,
 		coverRequired,
 		isAsked,
 		isWritable,
@@ -55,8 +56,8 @@
 	const nameId = (engagementId: string) => `cover-${engagementId}`;
 
 	$effect(() => {
-		const { staffId, startsAt, endsAt } = draft.answers;
-		if (!staffId && journey.isOwnerView) void goto(journey.href('doula'), { replaceState: true });
+		const { startsAt, endsAt } = draft.answers;
+		if (!journey.staffId) void goto(journey.href('doula'), { replaceState: true });
 		else if (!startsAt || !endsAt) void goto(journey.href('when'), { replaceState: true });
 	});
 
@@ -69,6 +70,10 @@
 		try {
 			preview = await previewGaps(apiFetchWithSession, journey.practiceId, journey.staffId, startsAt, endsAt);
 			draft.keepCover(preview.births.filter(isAsked).map((birth) => birth.engagementId));
+			const writableNow = preview.births.filter(isWritable);
+			const isSkipped = writableNow.length > 0 && writableNow.every((birth) => !isAsked(birth)) && !hasChanged;
+			draft.update({ skipsCover: isSkipped });
+			if (isSkipped) void goto(journey.href('check'), { replaceState: true });
 		} catch (error) {
 			failure = errorsFromCause(error)[0]!.message;
 		}
@@ -101,7 +106,7 @@
 		steps={journey.steps('cover')}
 		backHref={journey.backFrom('cover')}
 		question={{ as: 'legend', text: 'Who is covering?' }}
-		hint="Only a Doula on the same birth can cover it. Every Owner and Admin is told of each birth left with nobody covering."
+		hint={coverHint(journey.isTold)}
 		errorSummary={errors.length > 0 ? errorSummary : undefined}
 	>
 		{#snippet content()}

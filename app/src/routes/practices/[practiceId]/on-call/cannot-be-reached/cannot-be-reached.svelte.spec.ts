@@ -417,3 +417,194 @@ describe('the layout', () => {
 		expect(draft.scope).toBe(practiceId);
 	});
 });
+
+const solo = (roles: string[], extra: { staffId?: string; hasOtherStaff?: boolean } = {}) => {
+	const { staffId, ...rest } = extra;
+	const { session } = practiceSession(roles, staffId ? { staffId } : {});
+	return { session: { ...session, hasMultipleDoulas: false, ...rest } };
+};
+const aloneOnBirths: GapPreview = {
+	births: preview.births.filter((birth) => birth.existingGap === undefined).map((birth) => ({ ...birth, coverOptions: [] }))
+};
+const soloDoula = solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherStaff: false });
+
+async function recordAloneAs(session: ReturnType<typeof solo>) {
+	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
+		Promise.resolve(init?.method === 'POST' ? jsonResponse({ gaps: [created('a')] }, 201) : jsonResponse(path.includes('/preview') ? aloneOnBirths : roster))
+	);
+	const landing = captureLanding(goto);
+	at('/check', { session });
+	render(Check);
+	await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
+	return landing;
+}
+
+describe('a Practice of one Doula (#3127)', () => {
+	beforeEach(() => seedDraft());
+
+	it('does not ask which Doula to the one who is the Doula, and counts the steps without it', async () => {
+		draft.update({ staffId: '', staffName: '' });
+		at('/when', { session: soloDoula });
+		render(When);
+
+		await expect.element(testPage.getByRole('heading', { name: 'When can you not be reached?' })).toBeVisible();
+		await expect.element(testPage.getByRole('navigation', { name: 'Recording a time you cannot be reached' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', `/practices/${practiceId}/on-call`);
+	});
+
+	it('sends her on from the Doula page to the time', async () => {
+		at('', { session: soloDoula });
+		render(Which);
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/when`, { replaceState: true }));
+	});
+
+	it('takes the roster’s one Doula for an Admin who is not a Doula, and goes on to the time', async () => {
+		draft.update({ staffId: '', staffName: '' });
+		answer({ roster: { doulas: [roster.doulas[0]] } });
+		at('', { session: solo(['owner']) });
+		render(Which);
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/when`, { replaceState: true }));
+		expect(draft.answers).toMatchObject({ staffId: 'staff-2' });
+	});
+
+	it('asks an Admin who is not a Doula to pick when the roster holds more than one', async () => {
+		draft.update({ staffId: '', staffName: '' });
+		at('', { session: solo(['owner']) });
+		render(Which);
+
+		await expect.element(testPage.getByRole('combobox', { name: 'Which Doula cannot be reached?' })).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('goes from the time straight to the check page, and says nobody covers', async () => {
+		draft.update({ startsAt: '', endsAt: '' });
+		at('/when', { session: soloDoula });
+		render(When);
+		await testPage.getByLabelText('From').fill('2026-11-21T22:00');
+		await testPage.getByLabelText('Until').fill('2026-11-22T08:00');
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+
+		expect(goto).toHaveBeenCalledWith(`${base}/check`);
+	});
+
+	it('skips the cover step when no other Doula is on the births, and says so on the check page', async () => {
+		answer({ preview: aloneOnBirths });
+		at('/check', { session: soloDoula });
+		render(Check);
+
+		await expect.element(testPage.getByText('Nobody yet. No other Doula is on these births.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Record it on 2 births' })).toBeVisible();
+		await expect.element(testPage.getByText('1 of 1 steps completed')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', `${base}/when`);
+	});
+
+	it('records with nobody covering, without saying Owners and Admins are told when she is the only one', async () => {
+		const landing = await recordAloneAs(soloDoula);
+
+		await vi.waitFor(() => expect(landing.message).toBe('The time you cannot be reached is recorded on 1 birth.'));
+	});
+
+	it('says Owners and Admins are told when someone else is on Staff', async () => {
+		const landing = await recordAloneAs(solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherStaff: true }));
+
+		await vi.waitFor(() => expect(landing.message).toContain('Every Owner and Admin is told it has nobody covering.'));
+	});
+
+	it('leaves the Owner-and-Admin line off the cover hint when nobody else is on Staff', async () => {
+		at('/cover', { session: solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherStaff: false }) });
+		render(Cover);
+
+		await expect.element(testPage.getByText('Only a Doula on the same birth can cover it.')).toBeVisible();
+		await expect.element(testPage.getByText(/Every Owner and Admin is told of each birth/)).not.toBeInTheDocument();
+	});
+
+	it('names the one Doula for an Admin who is not a Doula', async () => {
+		at('/when', { session: solo(['owner']) });
+		draft.update({ staffName: 'Rowan Petrosyan' });
+		render(When);
+
+		await expect.element(testPage.getByRole('heading', { name: 'When can Rowan not be reached?' })).toBeVisible();
+	});
+});
+
+describe('a Practice with two Doulas (#3127)', () => {
+	beforeEach(() => seedDraft());
+
+	it('still asks which Doula and who covers, and goes from the time to the cover step', async () => {
+		at('/when');
+		render(When);
+		await expect.element(testPage.getByText('Step 2 of 3 · When')).toBeVisible();
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+
+		expect(goto).toHaveBeenCalledWith(`${base}/cover`);
+	});
+
+	it('skips the cover step on the Doula’s own births when no other Doula is on them, and the check page goes back to the time', async () => {
+		answer({ preview: aloneOnBirths });
+		at('/cover');
+		render(Cover);
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/check`, { replaceState: true }));
+		expect(draft.answers.skipsCover).toBe(true);
+	});
+
+	it('keeps the cover step when one birth has another Doula on it', async () => {
+		at('/cover');
+		render(Cover);
+
+		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeVisible();
+		expect(draft.answers.skipsCover).toBe(false);
+	});
+
+	it('does not skip the cover step it was sent back to because the births changed', async () => {
+		answer({ preview: aloneOnBirths });
+		at('/cover', { search: '?changed=true' });
+		render(Cover);
+
+		await expect.element(testPage.getByText('The births on call changed since you checked. Check them again.')).toBeVisible();
+		expect(goto).not.toHaveBeenCalledWith(`${base}/check`, { replaceState: true });
+	});
+
+	it('forgets a skipped cover when the time is changed, so the new time is asked again', async () => {
+		draft.update({ skipsCover: true });
+		at('/when');
+		render(When);
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+
+		expect(draft.answers.skipsCover).toBeUndefined();
+		expect(goto).toHaveBeenCalledWith(`${base}/cover`);
+	});
+
+	it('reopens the cover step when a refused record sends her back to it', async () => {
+		draft.update({ skipsCover: true });
+		recordWith(jsonResponse({ message: 'Changed' }, 409));
+		await pressRecordAndExpectCover();
+
+		expect(draft.answers.skipsCover).toBe(false);
+	});
+});
+
+describe('a Practice that fell to one Doula (#3127)', () => {
+	it('draws the cover step again when a departed Doula’s births still have a cover to ask', async () => {
+		seedDraft();
+		at('/cover', { session: solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherStaff: true }) });
+		render(Cover);
+
+		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeVisible();
+		expect(draft.answers.skipsCover).toBe(false);
+	});
+});
+
+describe('a time that meets no birth (#3127)', () => {
+	it('goes from the check page to the cover page, which says so', async () => {
+		seedDraft();
+		answer({ preview: { births: [] } });
+		at('/check', { session: soloDoula });
+		render(Check);
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/cover`, { replaceState: true }));
+		expect(draft.answers.skipsCover).toBe(false);
+	});
+});

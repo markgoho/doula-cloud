@@ -15,6 +15,7 @@ interface Answers {
 	endsAt: string;
 	reason: string;
 	cover: Record<string, string>;
+	skipsCover?: boolean;
 }
 
 function blank(): Answers {

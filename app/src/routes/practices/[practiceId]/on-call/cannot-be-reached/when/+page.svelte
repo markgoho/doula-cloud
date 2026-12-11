@@ -26,7 +26,7 @@
 	const zoneNote = practiceZoneNote(true);
 
 	$effect(() => {
-		if (journey.isOwnerView && !draft.answers.staffId) void goto(journey.href('doula'), { replaceState: true });
+		if (!journey.staffId) void goto(journey.href('doula'), { replaceState: true });
 	});
 
 	const instantOf = (local: string) => {
@@ -46,7 +46,9 @@
 			found.push({ message: `Keep the reason to ${MOST_REASON} characters or fewer.`, targetId: IDS.reason });
 		}
 		errors = found;
-		if (found.length === 0) void goto(journey.nextAfter('when'));
+		if (found.length > 0) return;
+		draft.update({ skipsCover: undefined });
+		void goto(journey.nextAfter('when'));
 	}
 </script>
 
@@ -60,7 +62,7 @@
 		journey={JOURNEY_NAME}
 		steps={journey.steps('when')}
 		backHref={journey.backFrom('when')}
-		question={{ as: 'legend', text: whenQuestion(journey.isOwnerView, draft.answers.staffName) }}
+		question={{ as: 'legend', text: whenQuestion(!journey.isAboutReader, draft.answers.staffName) }}
 		errorSummary={errors.length > 0 ? errorSummary : undefined}
 	>
 		{#snippet content()}
