@@ -49,7 +49,7 @@ describe('/how-many-doulas (#3093)', () => {
 		expect(document.body.textContent).toContain('taxonomy_description=Doula');
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'What this count leaves out' })).toBeVisible();
 		await expect.element(testPage.getByText('active NPIs only', { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText('without practicing', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('practicing today', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('once a year, and again right before DoulaCloud opens', { exact: false })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'scripts/doula-registers.ts' }))
