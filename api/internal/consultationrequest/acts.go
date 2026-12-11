@@ -1,13 +1,13 @@
 package consultationrequest
 
 import (
-	"database/sql"
 	"errors"
 	"net/http"
 	"strings"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -135,12 +135,8 @@ func LinkHandler() http.Handler {
 		if !lockActionable(w, r, c) {
 			return
 		}
-		var live bool
-		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT true FROM clients WHERE id = $1 AND practice_id = $2 AND standing = 'live' AND merged_into IS NULL`,
-			body.ClientID, c.PracticeID,
-		).Scan(&live)
-		if errors.Is(err, sql.ErrNoRows) {
+		standing, err := clientstanding.Of(r.Context(), c.Tx, body.ClientID)
+		if errors.Is(err, clientstanding.ErrNotFound) || (err == nil && standing != clientstanding.Live) {
 			apierr.WriteError(w, "Client not found", http.StatusNotFound)
 			return
 		}

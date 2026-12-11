@@ -562,6 +562,14 @@ describe('the Practice landing page', () => {
 		await expect.element(testPage.getByText('1+ to answer')).toBeVisible();
 	});
 
+	it('counts the Consultation Requests on a Practice with no Client yet', async () => {
+		await setup({ clients: [] });
+
+		await expect.element(testPage.getByRole('link', { name: 'Add your first Client' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Consultation requests waiting' })).toBeVisible();
+		await expect.element(testPage.getByText('1 to answer')).toBeVisible();
+	});
+
 	it('draws no Consultation Requests block when none is waiting', async () => {
 		await setup({ overrides: { 'consultation-requests': jsonResponse({ items: [], hasMore: false }) } });
 
@@ -905,7 +913,7 @@ describe('the Practice landing page', () => {
 	});
 
 	it('names doula work and offers one action on a Practice with no Clients', async () => {
-		await setup({ clients: [] });
+		await setup({ clients: [], overrides: { 'consultation-requests': jsonResponse({ items: [], hasMore: false }) } });
 
 		// #1599: the whole sentence, not a fragment of it. Signup gives a
 		// solo Owner and an agency Owner the same three roles and nothing
@@ -1053,7 +1061,10 @@ describe('the Practice landing page', () => {
 	});
 
 	it('leaves the balance out, and the link working, where the balance cannot be loaded', async () => {
-		await setup({ clients: [], overrides: { billing: refusal('nope') } });
+		await setup({
+			clients: [],
+			overrides: { billing: refusal('nope'), 'consultation-requests': jsonResponse({ items: [], hasMore: false }) }
+		});
 
 		await expect.element(testPage.getByText(noNumberSentence, { exact: true })).toBeVisible();
 		expect(testPage.getByText(costSentence).elements()).toHaveLength(0);

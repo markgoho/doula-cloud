@@ -692,6 +692,13 @@
 			<Link href={startHref(page.params.practiceId!, 'overview')} label="Add your first Client" variant="start" />
 		</stack-l>
 	{/if}
+	<!--
+		#3177: a new Practice's first Consultation Requests arrive before its
+		first Client does, so the count is drawn here too.
+	-->
+	{#if isRequestBlockShown(landing?.consultationRequests)}
+		{@render consultationBlock(landing!.consultationRequests as RequestHealth | 'unavailable')}
+	{/if}
 {/snippet}
 
 <!--
