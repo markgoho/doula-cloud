@@ -139,6 +139,10 @@ export interface ClientDetail extends ClientRecord {
 	 * What a screen asks (through `clientStanding.ts`) to decide whether
 	 * the record can take a write; present on every response. */
 	standing: ClientStanding;
+	/**
+	The Consultation Requests this Client was added from (#3177). Owner and Admin only: absent for a Doula.
+	*/
+	consultationRequests?: { requestId: string; receivedAt: string }[];
 	/** When this Client's data was erased on her own request (ADR-0027),
 	 * absent for every Client who has not asked. A screen reads it to
 	 * explain why her record shows a placeholder instead of a name, and

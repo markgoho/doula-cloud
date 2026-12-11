@@ -242,6 +242,36 @@ describe('IntakeDraft and the browser it runs in', () => {
 		expect(draft.answers).toEqual(blankAnswers());
 	});
 
+	// #3177
+	it('keeps the Consultation Request it came from across a reload, and drops it on clear', () => {
+		const draft = new IntakeDraft();
+		draft.start('p1');
+		draft.carryRequest(undefined);
+		expect(draft.requestId).toBeUndefined();
+		draft.carryRequest('request-1');
+
+		const reloaded = new IntakeDraft();
+		reloaded.start('p1');
+		expect(reloaded.requestId).toBe('request-1');
+
+		draft.clear();
+		expect(draft.requestId).toBeUndefined();
+		const again = new IntakeDraft();
+		again.start('p1');
+		expect(again.requestId).toBeUndefined();
+	});
+
+	it('works with storage refused when it carries a request', () => {
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(denied);
+		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(denied);
+		const draft = new IntakeDraft();
+		draft.start('p1');
+
+		draft.carryRequest('request-1');
+
+		expect(draft.requestId).toBe('request-1');
+	});
+
 	it('ignores a stored draft that is not readable', () => {
 		sessionStorage.setItem('doula-cloud:intake:p1', 'not json');
 

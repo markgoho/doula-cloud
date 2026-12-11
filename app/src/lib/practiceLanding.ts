@@ -14,6 +14,7 @@
 import { isOpen, loadInbox, type Offer } from './offer.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { loadPendingRequests } from './engagementRequest.js';
+import { countWaitingConsultationRequests } from './consultationRequest.js';
 import { loadClientCount } from './client.js';
 import { loadWaitingVisits, type WaitingVisits } from './waitingVisits.js';
 export type { Fetcher } from './fetcher.js';
@@ -228,6 +229,10 @@ export interface PracticeLanding {
 	credit: Block<CreditHealth>;
 	connect: Block<ConnectHealth>;
 	requests: Block<RequestHealth>;
+	/**
+	The Consultation Requests waiting, counted as `requests` is (#3177).
+	*/
+	consultationRequests: Block<RequestHealth>;
 	declined: Block<NoDoulaHealth>;
 	tonight: Block<TonightHealth>;
 	waiting: Block<WaitingVisits>;
@@ -363,7 +368,7 @@ export async function loadPracticeLanding(
 ): Promise<PracticeLanding> {
 	const { roles } = session;
 
-	const [offers, clientCount, roster, credit, connect, requests, declined, tonight, waiting, secondFactorRecommended] = await Promise.all([
+	const [offers, clientCount, roster, credit, connect, requests, consultationRequests, declined, tonight, waiting, secondFactorRecommended] = await Promise.all([
 		// An Offer goes to a Doula (#2141), so a caller without the role has
 		// none to answer and the hub draws no inbox for her: nothing to read.
 		isDoula(session) ? readOffers(fetcher, practiceId) : { open: [], any: false },
@@ -394,6 +399,10 @@ export async function loadPracticeLanding(
 					return { count: page.items.length, hasMore: page.hasMore };
 				})
 			: undefined,
+		// The inbox is Owner and Admin only (#3177), as the Requests above.
+		canReadRoster(roles)
+			? block(() => countWaitingConsultationRequests(fetcher, practiceId))
+			: undefined,
 		// The BFF's own Owner/Admin gate (#2508): only they put a Doula on.
 		canReadRoster(roles) ? block(() => loadNoDoula(fetcher, practiceId)) : undefined,
 		canReadRoster(roles)
@@ -415,6 +424,7 @@ export async function loadPracticeLanding(
 		credit,
 		connect,
 		requests,
+		consultationRequests,
 		declined,
 		tonight,
 		waiting,

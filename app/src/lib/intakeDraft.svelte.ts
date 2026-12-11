@@ -77,6 +77,14 @@ function readStoredSearch(key: string): ClientSearchFields | undefined {
 	}
 }
 
+function readStoredText(key: string): string | undefined {
+	try {
+		return sessionStorage.getItem(key) ?? undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 function writeStored(key: string, value: IntakeAnswers | ClientSearchFields): void {
 	try {
 		sessionStorage.setItem(key, JSON.stringify(value));
@@ -139,8 +147,21 @@ export class IntakeDraft {
 	 */
 	searched = $state<ClientSearchFields | undefined>();
 
+	/**
+	 * The Consultation Request this save adds as a Client (#3177), when
+	 * the Staff member came from one. The save sends its id, so the BFF
+	 * takes the email and phone from the request itself and marks it
+	 * added in the same transaction. Mirrored under a key of its own, so a
+	 * reload keeps it.
+	 */
+	requestId = $state<string | undefined>();
+
 	constructor(namespace = 'intake') {
 		this.#namespace = namespace;
+	}
+
+	get #requestKey(): string {
+		return `${this.#storageKey}:request`;
 	}
 
 	get #storageKey(): string {
@@ -149,6 +170,16 @@ export class IntakeDraft {
 
 	get #searchedKey(): string {
 		return `${this.#storageKey}:searched`;
+	}
+
+	carryRequest(requestId: string | undefined): void {
+		if (!requestId) return;
+		this.requestId = requestId;
+		try {
+			sessionStorage.setItem(this.#requestKey, requestId);
+		} catch {
+			// The draft still lives in module state.
+		}
 	}
 
 	/**
@@ -182,6 +213,7 @@ export class IntakeDraft {
 			this.scope = scope;
 			this.answers = readStored(this.#storageKey) ?? blankAnswers();
 			this.searched = readStoredSearch(this.#searchedKey);
+			this.requestId = readStoredText(this.#requestKey);
 			this.visitedSteps = [];
 			this.matches = [];
 		}
@@ -237,6 +269,8 @@ export class IntakeDraft {
 	clear(): void {
 		clearStored(this.#storageKey);
 		clearStored(this.#searchedKey);
+		clearStored(this.#requestKey);
+		this.requestId = undefined;
 		this.answers = blankAnswers();
 		this.visitedSteps = [];
 		this.matches = [];

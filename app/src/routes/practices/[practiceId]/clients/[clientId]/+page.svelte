@@ -149,6 +149,11 @@
 	// The record's last section, and the one guard `eraseSection` relies on
 	// (#1711): Owner-only, absent until the eligibility read answers, and
 	// absent on a record that is not live (clientStanding.js).
+	const consultationSections = $derived(
+		(detail?.consultationRequests?.length ?? 0) > 0
+			? [{ heading: 'Consultation requests', content: consultationSection }]
+			: []
+	);
 	const eraseSections = $derived(
 		isOwner && eligibility && isLive(detail) ? [{ heading: `Erase ${name}'s data`, content: eraseSection }] : []
 	);
@@ -676,6 +681,22 @@
 	/>
 {/snippet}
 
+{#snippet consultationSection()}
+	<ul>
+		{#each detail!.consultationRequests ?? [] as request (request.requestId)}
+			<li>
+				<Link
+					href={resolve('/practices/[practiceId]/consultation-requests/[requestId]', {
+						practiceId: page.params.practiceId!,
+						requestId: request.requestId
+					})}
+					label="Request received {formattedDate(request.receivedAt)}"
+				/>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
 {#snippet historySection()}
 	{#if zoneNote}
 		<Text step="body-sm" tone="muted" text={zoneNote} />
@@ -771,6 +792,7 @@
 				{ heading: `Where ${name} lives`, content: addressSection },
 				{ heading: `What else ${practiceName} asks`, content: practiceQuestionsSection },
 				{ heading: 'Work', content: engagementsSection },
+				...consultationSections,
 				{ heading: 'History', content: historySection },
 				...eraseSections
 			]

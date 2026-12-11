@@ -125,6 +125,7 @@ async function setup({
 			payoutsStatus: 'restricted',
 			requirementsDue: ['individual.dob']
 		}),
+		'consultation-requests': jsonResponse({ items: [{ requestId: 'consultation-1' }], hasMore: false }),
 		'engagement-requests': jsonResponse({
 			items: [{ requestId: 'request-1' }, { requestId: 'request-2' }],
 			hasMore: false
@@ -537,6 +538,41 @@ describe('the Practice landing page', () => {
 		expect(testPage.getByRole('heading', { name: 'Requests awaiting approval' }).elements()).toHaveLength(0);
 		expect(testPage.getByText('Nobody is waiting on you.').elements()).toHaveLength(0);
 		expect(testPage.getByRole('link', { name: 'Review requests' }).elements()).toHaveLength(0);
+	});
+
+	// #3177: a Consultation Request is a stranger's ask, so it has its own
+	// block, named so it cannot be read as the approval queue above it.
+	it('counts the Consultation Requests waiting and points at their inbox', async () => {
+		await setup();
+
+		await expect.element(testPage.getByRole('heading', { name: 'Consultation requests waiting' })).toBeVisible();
+		await expect.element(testPage.getByText('1 to answer')).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Read consultation requests' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/consultation-requests`);
+	});
+
+	it('reads a full page of Consultation Requests as a floor, not an exact count', async () => {
+		await setup({
+			overrides: {
+				'consultation-requests': jsonResponse({ items: [{ requestId: 'consultation-1' }], hasMore: true })
+			}
+		});
+
+		await expect.element(testPage.getByText('1+ to answer')).toBeVisible();
+	});
+
+	it('draws no Consultation Requests block when none is waiting', async () => {
+		await setup({ overrides: { 'consultation-requests': jsonResponse({ items: [], hasMore: false }) } });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Your people' })).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Consultation requests waiting' }).elements()).toHaveLength(0);
+	});
+
+	it('says so when the Consultation Requests cannot be read', async () => {
+		await setup({ overrides: { 'consultation-requests': refusal('nope') } });
+
+		await expect.element(testPage.getByText('Could not load consultation requests just now.')).toBeVisible();
 	});
 
 	// #2508: a decline mails nobody, so the Owner and Admin read it here.

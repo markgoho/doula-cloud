@@ -1148,6 +1148,22 @@ export function seedEngagementRequest(
 	return requestId;
 }
 
+// A waiting Consultation Request (#3177). The runtime role has no INSERT
+// on the table -- a request arrives through the public receive door -- so
+// the seed writes it as the database owner, with a digest of its own.
+export function seedConsultationRequest(
+	practiceId: string,
+	fields: { name: string; email: string; phone?: string; message?: string }
+): string {
+	const requestId = randomUUID();
+	const digest = createHash('sha256').update(requestId).digest('hex');
+	const nullable = (value: string | undefined) => (value === undefined ? 'NULL' : sqlLiteral(value));
+	execSQL(
+		`INSERT INTO consultation_requests (id, practice_id, name, email, phone, message, dedupe_digest, received_at) VALUES (${sqlLiteral(requestId)}, ${sqlLiteral(practiceId)}, ${sqlLiteral(fields.name)}, ${sqlLiteral(fields.email)}, ${nullable(fields.phone)}, ${nullable(fields.message)}, ${sqlLiteral(digest)}, now())`
+	);
+	return requestId;
+}
+
 // `-t -A` (tuples-only, unaligned) is what keeps psql's output to just
 // the value, with no header or border for a caller to strip.
 function querySQLValue(sql: string): string {

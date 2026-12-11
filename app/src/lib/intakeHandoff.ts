@@ -35,7 +35,25 @@ interface Pending {
 	fields: ClientSearchFields;
 }
 
-const carried: { pending?: Pending } = {};
+const carried: { pending?: Pending; request?: { practiceId: string; requestId: string } } = {};
+
+/**
+ * Names the Consultation Request the next intake adds as a Client (#3177),
+ * beside the contact details `handOffToIntake` carries from its page.
+ * Taken once, like them.
+ */
+export function handOffRequestToIntake(practiceId: string, requestId: string): void {
+	carried.request = { practiceId, requestId };
+}
+
+/**
+ * The request id handed over, read once; undefined for another Practice.
+ */
+export function takeIntakeRequest(practiceId: string): string | undefined {
+	const { request } = carried;
+	carried.request = undefined;
+	return request?.practiceId === practiceId ? request.requestId : undefined;
+}
 
 /**
 Gives `fields` to the next intake door for `practiceId` to open.

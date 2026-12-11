@@ -376,6 +376,9 @@
 		they need no space held for them while the page loads.
 	-->
 	{#if isRequestBlockShown(landing!.requests)}{@render requestBlock(landing!.requests)}{/if}
+	{#if isRequestBlockShown(landing!.consultationRequests)}
+		{@render consultationBlock(landing!.consultationRequests)}
+	{/if}
 	{#if isNoDoulaBlockShown(landing!.declined)}{@render declinedBlock(landing!.declined)}{/if}
 	{#if isConnectCardShown(landing!.connect)}{@render connectBlock(landing!.connect)}{/if}
 	{#if isRosterBlockShown(landing!.roster)}{@render rosterBlock(landing!.roster)}{/if}
@@ -477,6 +480,28 @@
 	Drawn only where a Request waits (#2228; #2032 had already taken away
 	the link to an empty inbox).
 -->
+{#snippet consultationBlock(requests: RequestHealth | 'unavailable')}
+	<section>
+		<stack-l space="var(--space-3)">
+			<Heading level={2} variant="section" text="Consultation requests waiting" />
+			{#if requests === 'unavailable'}
+				<Text text="Could not load consultation requests just now." tone="muted" />
+			{:else}
+				<cluster-l space="var(--space-3)" align="center">
+					<Badge label={`${requests.count}${requests.hasMore ? '+' : ''} to answer`} variant="info" />
+					<Link
+						href={resolve('/practices/[practiceId]/consultation-requests', {
+							practiceId: page.params.practiceId!
+						})}
+						label="Read consultation requests"
+						variant="secondary"
+					/>
+				</cluster-l>
+			{/if}
+		</stack-l>
+	</section>
+{/snippet}
+
 {#snippet requestBlock(requests: RequestHealth | 'unavailable')}
 	<section>
 		<stack-l space="var(--space-3)">

@@ -1,0 +1,130 @@
+/**
+ * The Consultation Requests inbox's own orchestration (#3177): the list, one
+ * request's page, and the two acts that end a wait. Mirrors
+ * api/internal/consultationrequest, and is decoupled from SvelteKit and the
+ * DOM like engagementRequest.ts.
+ */
+
+import type { Fetcher } from './fetcher.js';
+import { refusalError } from './formErrors.js';
+import type { CursorPage } from './paginatedList.svelte.js';
+
+export interface ConsultationRequestItem {
+	requestId: string;
+	name: string;
+	email: string;
+	receivedAt: string;
+	deleteOn: string;
+}
+
+export type ConsultationRequestPage = CursorPage<ConsultationRequestItem>;
+
+export type ConsultationRequestState = 'waiting' | 'added' | 'dismissed' | 'expired';
+
+/** A request in any state. A detail the request no longer holds is absent:
+ * an added request keeps the message and no more, and a dismissed or expired
+ * one keeps none. */
+export interface ConsultationRequestDetail {
+	requestId: string;
+	state: ConsultationRequestState;
+	name?: string;
+	email?: string;
+	phone?: string;
+	message?: string;
+	receivedAt: string;
+	deleteOn?: string;
+	decidedAt?: string;
+	decidedByName?: string;
+	dismissalReason?: DismissalReason;
+	clientId?: string;
+	clientName?: string;
+}
+
+export const DISMISSAL_REASONS = [
+	{ value: 'not_a_real_request', label: 'Not a real request' },
+	{ value: 'duplicate', label: 'Already asked, or a duplicate' },
+	{ value: 'not_going_ahead', label: 'Not going ahead' },
+	{ value: 'could_not_reach', label: 'Could not reach them' },
+	{ value: 'asked_to_be_deleted', label: 'Asked to be deleted' }
+] as const;
+
+export type DismissalReason = (typeof DISMISSAL_REASONS)[number]['value'];
+
+export function dismissalReasonLabel(reason: DismissalReason): string {
+	return DISMISSAL_REASONS.find((entry) => entry.value === reason)!.label;
+}
+
+const consultationRequestsPath = (practiceId: string) =>
+	`/api/practices/${practiceId}/consultation-requests`;
+
+/** Loads one page of the requests still waiting, the one deleted soonest
+ * first. Throws with the response body text on a refusal. */
+export async function loadConsultationRequests(
+	fetcher: Fetcher,
+	practiceId: string,
+	cursor = ''
+): Promise<ConsultationRequestPage> {
+	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+	const response = await fetcher(`${consultationRequestsPath(practiceId)}${query}`);
+	if (!response.ok) {
+		throw await refusalError(response);
+	}
+	return response.json();
+}
+
+export async function loadConsultationRequest(
+	fetcher: Fetcher,
+	practiceId: string,
+	requestId: string
+): Promise<ConsultationRequestDetail> {
+	const response = await fetcher(`${consultationRequestsPath(practiceId)}/${requestId}`);
+	if (!response.ok) {
+		throw await refusalError(response);
+	}
+	return response.json();
+}
+
+async function post(fetcher: Fetcher, url: string, body: object): Promise<void> {
+	const response = await fetcher(url, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(body)
+	});
+	if (!response.ok) {
+		throw await refusalError(response);
+	}
+}
+
+/**
+Dismisses a waiting request. Every detail it holds is deleted at once.
+*/
+export function dismissConsultationRequest(
+	fetcher: Fetcher,
+	practiceId: string,
+	requestId: string,
+	reason: DismissalReason
+): Promise<void> {
+	return post(fetcher, `${consultationRequestsPath(practiceId)}/${requestId}/dismiss`, { reason });
+}
+
+/**
+Adds a waiting request to a Client already on file.
+*/
+export function linkConsultationRequest(
+	fetcher: Fetcher,
+	practiceId: string,
+	requestId: string,
+	clientId: string
+): Promise<void> {
+	return post(fetcher, `${consultationRequestsPath(practiceId)}/${requestId}/link`, { clientId });
+}
+
+/** The count the Practice landing rolls up: the waiting requests, read as one
+ * page, so a Practice with more than a page shows the page's size and "or more". */
+export async function countWaitingConsultationRequests(
+	fetcher: Fetcher,
+	practiceId: string
+): Promise<{ count: number; hasMore: boolean }> {
+	const page = await loadConsultationRequests(fetcher, practiceId);
+	return { count: page.items.length, hasMore: page.hasMore };
+}

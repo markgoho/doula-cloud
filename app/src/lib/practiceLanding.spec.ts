@@ -118,6 +118,7 @@ function fetcherFor(overrides: Record<string, Response> = {}) {
 		billing: jsonResponse({ balance: 7, ledger: { items: [], hasMore: false } }),
 		connect: jsonResponse(connectStatus),
 		'on-call': jsonResponse(tonightRoster),
+		'consultation-requests': jsonResponse({ items: [{ requestId: 'consultation-1' }], hasMore: false }),
 		'engagement-requests': jsonResponse({
 			items: [{ requestId: 'request-1' }, { requestId: 'request-2' }],
 			hasMore: false
@@ -269,6 +270,7 @@ describe('loadPracticeLanding', () => {
 			billingMode: 'stripe'
 		});
 		expect(landing.requests).toEqual({ count: 2, hasMore: false });
+		expect(landing.consultationRequests).toEqual({ count: 1, hasMore: false });
 	});
 
 	// #2234: no days named, so the BFF answers for today in the Practice's zone.
@@ -339,7 +341,8 @@ describe('loadPracticeLanding', () => {
 
 		const landing = await loadPracticeLanding(fetcher, 'practice-1', { ...session, roles: ['doula'] });
 
-		expect([landing.roster, landing.credit, landing.connect, landing.requests]).toEqual([
+		expect([landing.roster, landing.credit, landing.connect, landing.requests, landing.consultationRequests]).toEqual([
+			undefined,
 			undefined,
 			undefined,
 			undefined,
@@ -397,7 +400,7 @@ describe('loadPracticeLanding', () => {
 		expect(landing.connect).toMatchObject({ status: 'onboarding_incomplete', billingMode: 'unavailable' });
 	});
 
-	it.each([['staff'], ['billing'], ['connect'], ['engagement-requests']])(
+	it.each([['staff'], ['billing'], ['connect'], ['engagement-requests'], ['consultation-requests']])(
 		'marks the %s block unavailable rather than failing the page',
 		async (endpoint) => {
 			const landing = await loadPracticeLanding(
@@ -406,7 +409,7 @@ describe('loadPracticeLanding', () => {
 				session
 			);
 
-			expect([landing.roster, landing.credit, landing.connect, landing.requests]).toContain(
+			expect([landing.roster, landing.credit, landing.connect, landing.requests, landing.consultationRequests]).toContain(
 				'unavailable'
 			);
 			expect(landing.practiceName).toBe('Riverside Doula Collective');

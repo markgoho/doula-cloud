@@ -275,6 +275,15 @@ describe('createClient', () => {
 		expect(body.override).toBe(true);
 	});
 
+	it('names the Consultation Request the Client is added from (#3177)', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response({ id: 'client-1', ...createFields }));
+
+		await createClient(fetcher, 'practice-1', createFields, false, 'request-1');
+
+		const body: { consultationRequestId: string } = JSON.parse(fetcher.mock.calls[0][1].body as string);
+		expect(body.consultationRequestId).toBe('request-1');
+	});
+
 	it('decodes a 409 into a named conflict rather than throwing', async () => {
 		const matches = [{ id: 'client-2', ...editFields, givenName: 'Ada', engagements: [] }];
 		const fetcher = vi.fn().mockResolvedValue(response({ matches }, 409));

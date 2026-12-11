@@ -10,7 +10,7 @@ import {
 	PORTAL_CLIENT_PASSWORD,
 	type SeededPortalClient
 } from './portalClient';
-import { seedEngagement, seedEngagementRequest, seedInvoice } from './stack';
+import { seedConsultationRequest, seedEngagement, seedEngagementRequest, seedInvoice } from './stack';
 import { signInEnrolled, verifyEmail } from './mfa';
 import { seedAccountWithNoPractice, seedFoundingOwner } from './staffSignup';
 import { enterPractice, signIn } from './auth';
@@ -564,6 +564,8 @@ interface StaffSeed {
 	// Casey Pending, the Client with a pending Engagement Request.
 	pendingRequestClientId: string;
 	pendingRequestId: string;
+	// A waiting Consultation Request (#3177), with a long name and message.
+	consultationRequestId: string;
 	// Pat Client's email, which the edit-path duplicate row collides on.
 	patEmail: string;
 	// The Owner's `__session` value, with a second factor.
@@ -624,6 +626,12 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 		familyName: 'Pending'
 	});
 	const pendingRequestId = seedEngagementRequest(pendingRequestClientId, practiceId, staffId);
+	const consultationRequestId = seedConsultationRequest(practiceId, {
+		name: 'Dana Whitfield',
+		email: 'dana.whitfield@example.com',
+		phone: '585-555-0147',
+		message: 'We are due in March and would like to talk about a birth doula.'
+	});
 
 	// #1810: one section, with one field under it, for the details
 	// journey's section page. It also puts a row in the Client Fields
@@ -653,6 +661,7 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 		clientId,
 		pendingRequestClientId,
 		pendingRequestId,
+		consultationRequestId,
 		patEmail: seeded.clientEmail,
 		// The rows are scanned as an Owner WITH a second factor, enrolled
 		// here rather than in seedPortalClient, whose Owner has none
@@ -753,6 +762,18 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		archetype: 'C',
 		url: (s) => `/practices/${s.practiceId}/engagement-requests`,
 		h1: 'Requests awaiting approval'
+	},
+	{
+		key: 'practices/[practiceId]/consultation-requests',
+		archetype: 'C',
+		url: (s) => `/practices/${s.practiceId}/consultation-requests`,
+		h1: 'Consultation requests'
+	},
+	{
+		key: 'practices/[practiceId]/consultation-requests/[requestId]',
+		archetype: 'D',
+		url: (s) => `/practices/${s.practiceId}/consultation-requests/${s.consultationRequestId}`,
+		h1: 'Consultation request from Dana Whitfield'
 	},
 	{
 		key: 'practices/[practiceId]/engagements/[engagementId]',
