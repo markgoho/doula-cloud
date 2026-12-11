@@ -53,6 +53,6 @@ export const comparison: Comparison = {
 		'Doulado Starter and Premium are flat monthly prices, and the arithmetic below shows how many clients a year it takes for a flat price to cost less.'
 	],
 	fit: [
-		'DoulaCloud has a view of who is on call for each birth and which days nobody is, and a way to ask another doula in your practice to take a client.'
+		"Doulado's pricing page lists Team Management on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay."
 	]
 };

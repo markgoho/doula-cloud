@@ -76,6 +76,25 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 		}
 	});
 
+	it('says what DoulaCloud does for a practice, with the pages that say more', async () => {
+		await render(Page);
+		for (const label of ['Birth plans.', "Your client's side.", 'On call.', 'Contractors.', 'Paying a contractor.']) {
+			await expect.element(testPage.getByText(label, { exact: true })).toBeVisible();
+		}
+		await expect.element(testPage.getByRole('link', { name: 'More on the price' })).toHaveAttribute('href', '/pay-per-client');
+		await expect
+			.element(testPage.getByRole('link', { name: 'How on-call works' }))
+			.toHaveAttribute('href', '/doula-on-call-schedule');
+		await expect
+			.element(testPage.getByRole('link', { name: 'More on working with contractor doulas' }))
+			.toHaveAttribute('href', '/contractor-doulas');
+	});
+
+	it('sets what the other tool says about teams beside DoulaCloud on adding a doula', async () => {
+		await render(Page);
+		expect(document.body.textContent).toContain("adding another doula to your practice doesn't change what you pay");
+	});
+
 	it('uses none of the words ADR-0048 refuses', async () => {
 		await render(Page);
 		const text = document.body.textContent ?? '';
