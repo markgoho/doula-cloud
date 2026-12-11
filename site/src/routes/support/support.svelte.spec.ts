@@ -29,6 +29,12 @@ describe('/support', () => {
 			.toBeVisible();
 	});
 
+	it('says it opened in January 2027, and no longer that it is in a private pilot (#284)', async () => {
+		await render(Page);
+		await expect.element(testPage.getByText('DoulaCloud opened in January 2027.')).toBeVisible();
+		expect(document.body.textContent).not.toContain('private pilot');
+	});
+
 	it('states the refund position the Terms of Service bind', async () => {
 		await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Refunds and cancellation' })).toBeVisible();

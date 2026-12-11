@@ -23,7 +23,7 @@ describe('PilotBanner.svelte', () => {
 	it('shows the Pilot tag', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Pilot')).toBeVisible();
+		await expect.element(page.getByText('Beta')).toBeVisible();
 	});
 
 	it('shows the sentence a caller passes', async () => {
@@ -81,7 +81,7 @@ describe('PilotBanner.svelte, printed', () => {
 	it('keeps itself off the printed sheet', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Pilot')).not.toBeVisible();
+		await expect.element(page.getByText('Beta')).not.toBeVisible();
 		await expect.element(page.getByRole('button', { includeHidden: true })).not.toBeVisible();
 	});
 });

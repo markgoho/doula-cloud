@@ -38,10 +38,7 @@ password, no cookie and no JavaScript.
 			is responsible for the care it provides and for what it charges. {PRODUCT_NAME} never receives or
 			holds a practice's money.
 		</p>
-		<p>
-			{PRODUCT_NAME} is in a private pilot with a small number of practices, ahead of a public launch in
-			January 2027.
-		</p>
+		<p>{PRODUCT_NAME} opened in January 2027.</p>
 	</PageSection>
 
 	<PageSection heading="Using {PRODUCT_NAME} on your phone">

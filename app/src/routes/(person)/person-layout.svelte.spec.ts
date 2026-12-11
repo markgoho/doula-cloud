@@ -188,7 +188,7 @@ describe('the Feedback drawer (#1527, #3025)', () => {
 	it('draws no Pilot bar on /account either', async () => {
 		await renderLayout();
 
-		await expect.element(testPage.getByText('Pilot', { exact: true })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Beta', { exact: true })).not.toBeInTheDocument();
 	});
 
 	// #2529: under load a click could land on the drawer mid-slide, so each

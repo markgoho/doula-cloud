@@ -1,7 +1,7 @@
 <!--
 @component
 The foot of every page on the site, and its one `contentinfo` landmark: a
-link to the Terms of Service and a link to the Privacy Policy (#1556), and
+link to /pricing, a link to the Terms of Service and a link to the Privacy Policy (#1556), and
 a link to /support, which Stripe reads (#390, #358), and, once the first
 search page exists, a link to their index (#3082).
 
@@ -28,10 +28,12 @@ narrow for both, so nothing here needs a media query (ADR-0024).
 	let { hasResources = searchPages.length > 0 }: Properties = $props();
 
 	const links = $derived([
+		{ name: 'Pricing', path: '/pricing' },
+		{ name: 'Support', path: '/support' },
 		TERMS,
 		PRIVACY,
-		{ name: 'Support', path: '/support' },
-		...(hasResources ? [{ name: 'Resources', path: SEARCH_PAGE_INDEX_PATH }] : [])
+		...(hasResources ? [{ name: 'Resources', path: SEARCH_PAGE_INDEX_PATH }] : []),
+		{ name: 'hello@doula.cloud', path: 'mailto:hello@doula.cloud' }
 	]);
 </script>
 

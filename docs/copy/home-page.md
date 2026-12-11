@@ -70,6 +70,17 @@ It keeps each client's contract, birth plan, visits, messages and invoices.
 
 Or write to me at hello@doula.cloud.
 
+Beside it, the bill:
+
+| What you pay | |
+| --- | --- |
+| Your first three clients | $0 |
+| Each client after that | $20 |
+| A month when you take on no new client | $0 |
+| Every feature | Included |
+
+Sales tax is added where it applies.
+
 ## What DoulaCloud does
 
 **Contracts.** You write your contract once, and each client signs it online.

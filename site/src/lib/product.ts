@@ -8,3 +8,6 @@ export const PRODUCT_NAME = 'DoulaCloud';
 
 // The site's own origin, as `api/internal/website.SiteBaseURL` has it.
 export const SITE_ORIGIN = 'https://doula.cloud';
+
+// The app's public origin, `APP_BASE_URL` in docs/environment.md.
+export const APP_ORIGIN = 'https://doula-cloud-app.web.app';
