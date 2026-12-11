@@ -1,6 +1,8 @@
-# Vendor listings: Capterra (and GetApp) and G2
+# Vendor listings: G2, Capterra, GetApp and Software Advice
 
-**Draft of 2026-12-09, written on [#3084](https://github.com/markgoho/doula-cloud/issues/3084) from [`docs/marketing/message.md`](../marketing/message.md), [`home-page.md`](home-page.md) and [`pricing-page.md`](pricing-page.md). Rewritten on 2026-12-11 in the founder's voice, from the home page and pricing page as #3153 rewrote them, with the fields he had left open decided under his instruction of that day to use judgment and review after.** It has been through pass one. The founder's read-aloud ([`docs/agents/copy-review.md`](../agents/copy-review.md), pass two) comes before he pastes it. The founder creates each vendor account, because an account is made in his name. This file is the text he pastes in.
+**Draft of 2026-12-09, written on [#3084](https://github.com/markgoho/doula-cloud/issues/3084) from [`docs/marketing/message.md`](../marketing/message.md), [`home-page.md`](home-page.md) and [`pricing-page.md`](pricing-page.md). Rewritten on 2026-12-11 in the founder's voice, from the home page and pricing page as #3153 rewrote them, with the fields he had left open decided under his instruction of that day to use judgment and review after. Corrected on 2026-12-11 after the founder walked the real form.** It has been through pass one. The founder's read-aloud ([`docs/agents/copy-review.md`](../agents/copy-review.md), pass two) came before the form was filled, and the form was filled on 2026-12-11. The founder creates the vendor account, because an account is made in his name. This file is the text he pastes in.
+
+It is one signup, not two. Capterra's "Get Your Product Listed" button now goes to G2's form at <https://www.g2.com/add_product_requests/new>, and that one submission offers four free listings: G2, Capterra, GetApp and Software Advice. The seller account needs a business email or LinkedIn.
 
 ## Constraints the copy is written under
 
@@ -27,13 +29,38 @@ Read on 2026-12-09. Both sites change their forms, so the founder checks each li
 | Capterra, GetApp | [Product Listing Guidelines](https://capterra.com/legal/listing-guidelines/) | Through a search summary, because the page refused an automated fetch (403). A description is unique, not copied from another site, and a true product overview. The regional versions of the page add no call to action and no personal contact details in a description. A profile has a vendor name and logo, product name, screenshots, a short description and reviews. Capterra's content team has the last word on what a profile says |
 | Capterra, GetApp | [Definitions Glossary](https://capterra.com/legal/glossary/) | Through a search summary. A profile is a Basic (free) or a Sponsored (paid) one |
 
-GetApp is fed from the Capterra listing. Nothing here is written for it separately.
+GetApp and Software Advice are not written for separately. They are two of the four listings the one G2 form offers, so Capterra, GetApp and Software Advice take the same text as G2.
+
+## The form as walked, 2026-12-11
+
+The founder walked the real form at <https://www.g2.com/add_product_requests/new> on 2026-12-11. These are its fields, on the first submission, in order:
+
+| Field | What the form asks | What was entered |
+|---|---|---|
+| Software or service | Which of the two | Not recorded |
+| Listings | Which of the four: G2, Capterra, GetApp, Software Advice | Not recorded |
+| Product or pricing page URL | G2 verifies it. The hint asks for a product-specific URL, not a homepage | The homepage, which was accepted |
+| Product name | The product's name | DoulaCloud |
+| Vendor domain | The vendor's domain | Not recorded |
+| Vendor name | The vendor's name | DoulaCloud, see "Seller information" |
+| LinkedIn company page URL | Optional | Left empty |
+| Description of product | No character limit is set on the field | Not recorded |
+| Logo | A file or a web address | `https://doula.cloud/logo.png` |
+| Screenshots | Optional | None |
+| Whether you work at the company | Yes or no | Not recorded |
+| Whether you want to be the profile's admin | Yes or no | Not recorded |
+| Business phone number | G2 asks for it to grant admin access | Given. The number is not printed in this file |
+| Customer emails for review requests | Up to three | Left empty, per "Not in this listing" |
+| Consent | G2's Privacy Policy and Terms of Use | Not recorded |
+
+The other fields this file lists (pricing, deployment, target users, features) were not on this form. They presumably come after approval, in the seller portal. That is not yet seen.
 
 ## What could not be confirmed
 
-- **Capterra's character limits** for the short and long description, and the form's exact field list, were not on a page either site lets an automated fetch read. The three Capterra pages refused (403). The drafts below are cut to fit a short field of about 100 characters and a long field of a few hundred words, and the founder checks the form.
+- **Where the other fields are asked.** Pricing, deployment, target users, features, category and the tagline were not on the first form. They presumably come after approval in the seller portal. That is not yet seen, and the founder checks each limit when it is.
+- **Capterra's character limits** for the short and long description. The three Capterra pages refused an automated fetch (403), and the one form walked on 2026-12-11 set no limit on the description. The drafts below are cut to fit a short field of about 100 characters and a long field of a few hundred words, and the founder checks them in the seller portal.
 - **A tagline field.** G2's documentation names none. The tagline below is for the field that holds one line wherever a form asks, and the one-line description is the longer of the two.
-- **Whether either site lists a product that has not opened.** Neither site's public pages say.
+- **Whether the sites list a product that has not opened.** No public page says. Whether the listings are approved is not yet known.
 - **Which category the product belongs in.** G2 files a product by its features, not by its buyer ([categorization methodology](https://research.g2.com/categorization-methodology)), and searches on 2026-12-09 found no category named for doulas on either site. The founder picks from the list the form shows.
 
 ## Product name
@@ -113,7 +140,7 @@ The founder chooses from the form's own list. Naming the category on this page b
 | Languages | English |
 | Licensing | Proprietary |
 | Release | January 2027. The founder checks whether the form takes a future date |
-| Support | Email. `hello@doula.cloud` reaches the founder. No phone line, no chat, no training. Tick nothing beyond email |
+| Support | Email. `hello@doula.cloud` reaches the founder. No phone line for customer support, no chat, no training. Tick nothing beyond email. A business phone was given to G2 on 2026-12-11 for admin verification only |
 | Open API | No. None is published |
 | Integrations | Stripe: the practice connects its own Stripe account, and card payments go to it |
 
@@ -133,7 +160,7 @@ Nothing says who the product suits less well, because no doula has been heard ([
 
 | Field | Entry |
 |---|---|
-| Seller name | Elephantine LLC, the name the Terms print as the company that operates DoulaCloud |
+| Seller name | DoulaCloud, the founder's correction on 2026-12-11. It is the name buyers see. Elephantine LLC, the name the Terms print as the company that operates DoulaCloud, goes only where a form asks for the legal entity |
 | Seller domain | doula.cloud |
 | HQ | Rochester, New York |
 | Company size | 1 |
@@ -193,8 +220,9 @@ Alt text, where a form asks, is the caption.
 
 | Site | URL |
 |---|---|
-| Capterra (and GetApp, which it feeds) | `https://doula.cloud/?utm_source=capterra&utm_medium=listing` |
-| G2 | `https://doula.cloud/?utm_source=g2&utm_medium=listing` |
+| The one form, for all four listings | `https://doula.cloud/?utm_source=g2&utm_medium=listing` |
+
+One URL was entered on 2026-12-11. The form did not ask for a separate Capterra URL, so no `utm_source=capterra` URL was entered.
 
 G2 has UTM fields: it asks for Source, Medium and Campaign, and fills in a Content value itself. Enter the Source and the Medium and leave the Campaign empty. Every link carries a UTM, with a medium that names the kind of place ("listing"), so a visit from a review site is not counted as search.
 
