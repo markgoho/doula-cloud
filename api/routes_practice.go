@@ -23,6 +23,7 @@ import (
 	"doula-cloud/api/internal/practicerate"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/pushsub"
+	"doula-cloud/api/internal/requestlink"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/visit"
 	"doula-cloud/api/internal/website"
@@ -48,6 +49,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	billing.Mount(g, ir, d.StripeClient, termsIn(d.legalHistory()))
 	payments.Mount(g, ir, d.PaymentsClient, d.NudgeEnqueuer, d.DB, d.StripePublishableKey)
 	website.Mount(g, ir, d.NudgeEnqueuer)
+	requestlink.Mount(g, ir, d.NudgeEnqueuer)
 	client.Mount(g, ir, d.NudgeEnqueuer)
 	engagementrequest.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 	engagement.Mount(g, ir)

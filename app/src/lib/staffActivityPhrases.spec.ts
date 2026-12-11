@@ -112,6 +112,8 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['push_notifications_disabled', 'Notifications turned off by Amara', 'Notifications turned off by the Client'],
 	['push_notifications_enabled', 'Notifications turned on by Amara', 'Notifications turned on by the Client'],
 	['removed', 'Amara removed from the Practice', 'A Staff member removed from the Practice'],
+	['request_link_turned_off', 'Request link switched off', 'Request link switched off'],
+	['request_link_turned_on', 'Request link switched on', 'Request link switched on'],
 	['roles_changed', 'Roles changed for Amara', 'Roles changed for a Staff member'],
 	[
 		'second_factor_cleared',

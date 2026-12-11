@@ -20,7 +20,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiBaseURL, apiFetchWithSession } from '#lib/api.js';
-	import { hasSecondFactor as checkHasSecondFactor } from '#lib/roles.js';
+	import { hasSecondFactor as checkHasSecondFactor, isOwner } from '#lib/roles.js';
 	import { loadSettingsSummary, MAY_CHANGE, type SettingKey, type SettingsSummary } from '#lib/settingsSummary.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -39,6 +39,7 @@
 	// refuses without a second factor, so the row says what it needs in
 	// place of a download link that would land her on the BFF's JSON.
 	const hasSecondFactor = $derived(checkHasSecondFactor(session));
+	const isPracticeOwner = $derived(isOwner(session));
 
 	let summary = $state<SettingsSummary | undefined>();
 
@@ -80,6 +81,9 @@
 				rows: [
 					{ key: 'name', label: 'Practice name', value: session.practiceName, changes: 'the Practice name', href: resolve('/practices/[practiceId]/settings/name', { practiceId }) },
 					{ key: 'website', label: 'Your website', value: '', changes: 'your website', href: resolve('/practices/[practiceId]/settings/website', { practiceId }) },
+					// An Admin reads the state and the address and has no switch
+					// (#3174), so her row says View.
+					{ key: 'requestLink', label: 'Request link', value: '', changes: 'the request link', act: isPracticeOwner ? 'Change' : 'View', href: resolve('/practices/[practiceId]/settings/request-link', { practiceId }) },
 					{ key: 'timezone', label: 'Timezone', value: '', changes: 'the timezone', href: resolve('/practices/[practiceId]/settings/timezone', { practiceId }) }
 				]
 			},

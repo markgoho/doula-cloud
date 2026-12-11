@@ -22,6 +22,7 @@
  * Doula's branch asks for nothing.
  */
 import { jsonResponse } from '#lib/testResponse.js';
+import type { RequestLink } from '#lib/requestLink.js';
 import type { PracticeWebsite } from '#lib/website.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import Page from './+page.svelte';
@@ -42,11 +43,24 @@ export const website: PracticeWebsite = {
 	pageUrl
 };
 
-const question = (id: string, type = 'short_text') => ({ id, type, label: id, order: 0, archived: false });
+export const requestLink: RequestLink = {
+	enabled: true,
+	state: 'live',
+	pageCheckedAt: '2026-08-01T00:00:00Z',
+	pageCheckDetail: '',
+	linkUrl: 'https://doula.cloud/p/highland-midwifery-group-of-western-new-york/request',
+	snippet:
+		'<a href="https://doula.cloud/p/highland-midwifery-group-of-western-new-york/request">Request a consultation</a>',
+	updatedBy: 'Anne-Marie Ochieng-Whitfield',
+	updatedAt: '2026-08-01T00:00:00Z'
+};
+
+const question =(id: string, type = 'short_text') => ({ id, type, label: id, order: 0, archived: false });
 
 export function respond(path: string): Response {
 	const answers: Record<string, unknown> = {
 		website,
+		'request-link': requestLink,
 		timezone: { timezone: 'America/Indiana/Indianapolis' },
 		'client-field-template': {
 			fields: [question('a'), question('b', 'section_header'), question('c'), { ...question('d'), archived: true }]
