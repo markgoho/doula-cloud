@@ -51,7 +51,7 @@
 	import { focusResultAfterChange } from '#lib/listFocus.svelte.js';
 	import { keepListReturn, tallyListReturns } from '#lib/listReturn.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
-	import { canNarrowToMine, isAmbientContractor, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
+	import { canNarrowToMine, hasDoulaChoice, hasOtherStaff, isAmbientContractor, isDoula, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 	import { rowLinkLabeler } from '#lib/rowLinkLabel.js';
 	import { sentPeriodDays, sentPeriodKey, sentPeriodWords, type SentDays, type SentPeriod } from '#lib/sentPeriod.js';
 	import { SentPeriodDraft } from '#lib/sentPeriodDraft.svelte.js';
@@ -118,12 +118,12 @@
 	const isAdmin = $derived(isOwnerOrAdmin(session));
 	const isContractor = $derived(isAmbientContractor(session));
 	const canMine = $derived(canNarrowToMine(session));
-	const canPickDoula = $derived(isAdmin && (doulas.length >= 2 || !isRosterLanded));
 
 	const view = $derived(contractsViewOf(page.url.searchParams));
 	const order = $derived(contractOrderOf(page.url.searchParams, view));
 	const isMine = $derived(canMine && page.url.searchParams.get('mine') === 'true');
 	const doula = $derived(page.url.searchParams.get('doula') ?? '');
+	const canPickDoula = $derived(isAdmin && (hasDoulaChoice(session) || doula !== ''));
 	const period = $derived(contractPeriodOf(page.url.searchParams, view));
 	const appliedSearch = $derived((page.state.contractsSearch ?? '').trim());
 
@@ -585,6 +585,12 @@
 		const next = contract.canRemindOn ? `${EMAILED_TODAY_WORDS.label}, remind again ${formatDay(contract.canRemindOn)}` : withheld;
 		return [remindedText(contract), next].filter(Boolean).join(', ');
 	};
+	const onlyDoulaId = $derived(isDoula(session) ? session.staffId : (isRosterLanded ? (doulas[0]?.value ?? '') : undefined));
+	const isDoulaColumnDrawn = $derived(
+		hasDoulaChoice(session) ||
+			(onlyDoulaId !== undefined &&
+				contracts.items.some((contract) => (contract.doulaIds ?? []).some((id) => id !== onlyDoulaId)))
+	);
 	const columns = $derived([
 		{ label: 'Client', accessor: (contract: ContractListItem) => contract.clientName, grows: true, track: '16ch' },
 		{
@@ -599,7 +605,7 @@
 			accessor: whoText,
 			content: whoCell
 		},
-		...(shown?.doula
+		...(!isDoulaColumnDrawn || shown?.doula
 			? []
 			: [
 					{
@@ -889,7 +895,7 @@
 				<Notice message={queueList.loadMoreError} variant="error" />
 			{/if}
 		</section>
-	{:else}
+	{:else if hasOtherStaff(session)}
 		<Text text="No void request is waiting for a decision." tone="muted" />
 	{/if}
 {/snippet}
