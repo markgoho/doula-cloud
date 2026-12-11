@@ -1,0 +1,53 @@
+# `/how-many-doulas`: a count from the public registers
+
+**Draft of 2026-12-11, written on [#3093](https://github.com/markgoho/doula-cloud/issues/3093), under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md).** It is a data page, one of the search pages: someone who searches for how many doulas there are, or how many doula organizations, lands here and can cite the number, the date and the method. The founder's read-aloud (pass two) is deferred by his standing instruction of 2026-12-11 to after the deploy, and has not happened.
+
+The page is data, not a sales page. It carries one short line about DoulaCloud and no waitlist card, and no count of DoulaCloud users anywhere ([ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md)).
+
+## Why this address
+
+`/how-many-doulas`. The question a person types is "how many doulas are there", so the address says it in those words. It is short, it names the question and not the register, and it is not taken by an existing route. A longer address such as `/data/doula-registers` was passed over because the scheme allows a free top-level slug and a data page needs no folder.
+
+## Where the numbers come from
+
+`scripts/doula-registers.ts` queries the NPPES NPI Registry API and writes `site/src/lib/data/doula-registers-<date>.json`. The page reads the newest dated file at build time and never calls the API. `scripts/doula-registers.test.ts` covers the deduplication, the split by ZIP prefix and the counting, with the network call replaced.
+
+The run of 2026-12-11 (UTC) made 724 requests. Five searches reached the 1,200-record cap (people in California, Florida, Michigan, New York and Washington), and each was split by two-digit ZIP prefix. None was still capped after the split. Every record returned listed the doula code.
+
+| Count, 2026-12-11 | Doula as primary taxonomy | Doula as any taxonomy |
+|---|---|---|
+| People (NPI-1), whole country | 20,140 | 22,183 |
+| Organizations (NPI-2), whole country | 2,067 | 2,488 |
+| People, New York | 1,383 | 1,490 |
+| Organizations, New York | 109 | 121 |
+
+These are lower than the first-run notes on the issue (2,588 organizations nationally, 125 in New York, at least 1,505 people in New York). That run summed per-state searches, and a record whose mailing address is in one state and whose practice location is in another matched both. The script counts a record once, in the state of its practice location, and the numbers also move day to day.
+
+## Rerun cadence
+
+Once a year, and again right before DoulaCloud opens in January 2027. Each run adds a new dated file and the older files stay.
+
+## Sources
+
+| Fact | Source | Checked |
+|---|---|---|
+| Code 374J00000X is "Doula", Individual section, new 7/1/2009 | NUCC taxonomy code set v26.1, <https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv> | 2026-12-11 (read from the file) |
+| Counts | NPPES NPI Registry API, <https://npiregistry.cms.hhs.gov/api-page>, version 2.1, run by the script | 2026-12-11 |
+| The monthly full file is the exact method | <https://download.cms.gov/nppes/NPI_Files.html> | 2026-12-11 (page loads; file not used) |
+| 463 rows, 460 unique NPIs, "Revised: December 2026", self-reported, fee-for-service only | NYS Medicaid Fee-for-Service Doula Directory, <https://www.health.ny.gov/health_care/medicaid/program/doula/directory/directory.htm>, read by hand in a browser by the founder | 2026-12-09 |
+
+The directory refuses automated fetches (HTTP 403). The page says the reading was by hand and gives its date, and the sources block on the page lists the directory as checked on 2026-12-09.
+
+## The page's other strings
+
+| Where | Words |
+|---|---|
+| `<title>` | How many doulas and doula organizations are in the public registers \| DoulaCloud |
+| Meta description | A count of the doulas and doula organizations that the national provider register (NPPES) lists, by state, with the exact query, the date it was run and what the count leaves out. |
+| Last line | Last updated, then the run's date (the search page frame's own) |
+
+## Claims to check in review
+
+- "A doula who has never billed an insurer or Medicaid may not have one [an NPI]": an NPI is what a provider bills with, so someone who never bills has no need of one. It is not a count of such doulas.
+- "The API returns active NPIs only": the first-run notes on the issue say so, and every record in the run had status "A" (active) in its `basic` block in the sample read.
+- No claim is made about how many of the listed doulas work today, which doulas are certified, or how DoulaCloud compares with anything.
