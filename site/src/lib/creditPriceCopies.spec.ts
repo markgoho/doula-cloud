@@ -33,20 +33,12 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 	{ path: 'docs/copy/terms-of-service-page.md', sentences: [/A Credit costs \*\*(\$[\d,.]+)\*\*/g] },
 	{
 		path: 'docs/marketing/message.md',
-		sentences: [
-			/You pay (\$[\d,.]+) for each client/g,
-			/^> (\$[\d,.]+) for each client you take on/gm,
-			/A Credit is (\$[\d,.]+)\./g
-		],
+		sentences: [/Each new client is (\$\d+)/g, /A Credit is (\$[\d,.]+)\./g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/home-page.md',
-		sentences: [
-			/You pay (\$[\d,.]+) for each client/g,
-			/(\$[\d,.]+) for each client you take on\./g,
-			/A Credit is (\$[\d,.]+)\./g
-		],
+		sentences: [/Each new client is (\$\d+)/g, /A Credit is (\$[\d,.]+)\./g],
 		whole: true
 	},
 	{
