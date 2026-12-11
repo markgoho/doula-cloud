@@ -500,7 +500,7 @@ describe('the filter bar', () => {
 	});
 
 	it('does not offer the Doula select where the Practice has one Doula, or to a Doula', async () => {
-		await setup({ props: { ...ownerProperties, doulas: [doulas[0]!] } });
+		await setup({ session: sessionOf(['owner'], { hasMultipleDoulas: false }), props: { ...ownerProperties, doulas: [doulas[0]!] } });
 		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
 	});
 
@@ -856,5 +856,71 @@ describe('the columns each view draws', () => {
 			if (drawn.includes(header)) await expect.element(column).toBeVisible();
 			else await expect.element(column).not.toBeInTheDocument();
 		}
+	});
+});
+
+const doulaHeader = () => testPage.getByRole('columnheader', { name: 'Doula' });
+const doulaSelect = () => testPage.getByRole('combobox', { name: 'Doula' });
+const noRequest = () => testPage.getByText('No void request is waiting for a decision.');
+
+describe('a Practice of one Doula (#3126)', () => {
+	const solo = { hasMultipleDoulas: false, hasOtherStaff: false };
+	const mine = { ...data, items: data.items.map((item) => ({ ...item, doulaIds: ['staff-9'], doulaNames: ['Marisol Terrazas'] })) };
+	const emptyQueue = { items: [], hasMore: false, total: 0 };
+	const soloProperties = { ...ownerProperties, data: mine, doulas: [{ value: 'staff-9', label: 'Marisol Terrazas' }], queue: emptyQueue };
+
+	it('draws no Doula column, filter or empty void queue when every row is hers', async () => {
+		await setup({ session: sessionOf(['owner', 'doula'], { ...solo, staffId: 'staff-9' }), props: soloProperties });
+
+		await expect.element(testPage.getByRole('table', { name: 'Contracts' })).toBeVisible();
+		await expect.element(doulaHeader()).not.toBeInTheDocument();
+		await expect.element(doulaSelect()).not.toBeInTheDocument();
+		await expect.element(noRequest()).not.toBeInTheDocument();
+	});
+
+	it('leaves the column out for an Admin who is no Doula when every row holds the one Doula', async () => {
+		await setup({ session: sessionOf(['owner'], solo), props: soloProperties });
+
+		await expect.element(testPage.getByRole('table', { name: 'Contracts' })).toBeVisible();
+		await expect.element(doulaHeader()).not.toBeInTheDocument();
+	});
+
+	it('keeps the column when a row is held by a Doula who left', async () => {
+		await setup({ session: sessionOf(['owner', 'doula'], { ...solo, staffId: 'staff-1' }), props: soloProperties });
+
+		await expect.element(doulaHeader()).toBeVisible();
+	});
+
+	it('keeps the column for an Admin who is no Doula when a row holds a Doula who left', async () => {
+		await setup({ session: sessionOf(['owner'], solo), props: { ...soloProperties, doulas: [doulas[1]!] } });
+
+		await expect.element(doulaHeader()).toBeVisible();
+	});
+
+	it('keeps the filter while one is applied, so it can be cleared', async () => {
+		await setup({
+			query: '?show=all&doula=staff-gone',
+			session: sessionOf(['owner'], solo),
+			props: { ...soloProperties, data: { ...mine, doula: 'staff-gone' } }
+		});
+
+		await expect.element(doulaSelect()).toBeVisible();
+	});
+
+	it('still shows a void request that is waiting', async () => {
+		await setup({ session: sessionOf(['owner'], solo), props: { ...soloProperties, queue } });
+
+		await expect.element(testPage.getByRole('heading', { name: '2 void requests to decide' })).toBeVisible();
+	});
+
+	it('draws the column, filter and empty queue with two Doulas and other Staff', async () => {
+		await setup({
+			session: sessionOf(['owner'], { hasMultipleDoulas: true, hasOtherStaff: true }),
+			props: { ...ownerProperties, data: mine, queue: emptyQueue }
+		});
+
+		await expect.element(doulaHeader()).toBeVisible();
+		await expect.element(doulaSelect()).toBeVisible();
+		await expect.element(noRequest()).toBeVisible();
 	});
 });
