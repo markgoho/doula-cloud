@@ -1,6 +1,7 @@
 package website_test
 
 import (
+	"database/sql"
 	"testing"
 
 	"doula-cloud/api/internal/fixture"
@@ -28,6 +29,21 @@ func seedWebsite(t *testing.T, db *testdb.DB, practiceID, mode, ownURL string) {
 	); err != nil {
 		t.Fatalf("seed practice_websites: %v", err)
 	}
+}
+
+// siteBuilderConn is a connection of its own set to site_builder, so SET
+// ROLE cannot leak into another test's use of the pool.
+func siteBuilderConn(t *testing.T, db *testdb.DB) *sql.Conn {
+	t.Helper()
+	conn, err := db.Admin.Conn(t.Context())
+	if err != nil {
+		t.Fatalf("open connection: %v", err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	if _, err := conn.ExecContext(t.Context(), `SET ROLE site_builder`); err != nil {
+		t.Fatalf("set role site_builder: %v", err)
+	}
+	return conn
 }
 
 func seedWebsiteEvent(t *testing.T, db *testdb.DB, practiceID, actorStaffID string) {
@@ -247,17 +263,7 @@ func TestRLS_SiteBuilderReadsEveryPublishedPageAndWritesNothing(t *testing.T) {
 	seedWebsite(t, db, first, "hosted", "")
 	seedWebsite(t, db, second, "hosted", "")
 
-	// A connection of its own, so SET ROLE cannot leak into another
-	// test's use of the pool.
-	conn, err := db.Admin.Conn(t.Context())
-	if err != nil {
-		t.Fatalf("open connection: %v", err)
-	}
-	defer func() { _ = conn.Close() }()
-
-	if _, err := conn.ExecContext(t.Context(), `SET ROLE site_builder`); err != nil {
-		t.Fatalf("set role site_builder: %v", err)
-	}
+	conn := siteBuilderConn(t, db)
 
 	count := testdb.Scalar[int](t, conn, `SELECT count(*) FROM practice_websites WHERE mode = 'hosted'`)
 	if count != 2 {
@@ -303,16 +309,7 @@ func TestRLS_SiteBuilderReadsEveryRequestLinkAndWritesNothing(t *testing.T) {
 		t.Fatalf("seed a Practice in its deletion window: %v", err)
 	}
 
-	conn, err := db.Admin.Conn(t.Context())
-	if err != nil {
-		t.Fatalf("open connection: %v", err)
-	}
-	defer func() { _ = conn.Close() }()
-
-	if _, err := conn.ExecContext(t.Context(), `SET ROLE site_builder`); err != nil {
-		t.Fatalf("set role site_builder: %v", err)
-	}
-
+	conn := siteBuilderConn(t, db)
 	count := testdb.Scalar[int](t, conn, `SELECT count(*) FROM practice_request_links WHERE enabled`)
 	if count != 3 {
 		t.Fatalf("site_builder sees %d request links, want 3 -- a build that "+
@@ -341,6 +338,9 @@ func TestRLS_SiteBuilderReadsEveryRequestLinkAndWritesNothing(t *testing.T) {
 			t.Fatalf("scan: %v", err)
 		}
 		hosted[slug] = isHosted
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read rows: %v", err)
 	}
 	if len(hosted) != 2 || !hosted[first] || hosted[second] {
 		t.Fatalf("the build's query returned %v, want the first (hosted) and second (no hosted page), not the third (deleting)", hosted)
