@@ -13,12 +13,12 @@ describe('/tools/ny-medicaid-doula-fees (#3086)', () => {
 			.element(testPage.getByRole('heading', { level: 1, name: 'How much New York Medicaid pays a doula' }))
 			.toBeVisible();
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
-		expect(search.sources).toHaveLength(4);
+		expect(search.sources).toHaveLength(5);
 		const sources = search.sources ?? [];
 		for (const source of sources) {
 			expect(source.checked).toBe('2026-12-10');
 			expect(source.url).toContain('utm_source=doula.cloud&utm_medium=referral');
-			expect(source.url).toMatch(/^https:\/\/(www\.emedny\.org|healthweb-back\.health\.ny\.gov)\//);
+			expect(source.url).toMatch(/^https:\/\/(www\.emedny\.org|healthweb-back\.health\.ny\.gov|nyc-laws\.readthedocs\.io)\//);
 		}
 		await expect.element(testPage.getByRole('link', { name: /Doula fee schedule/ })).toBeVisible();
 	});
@@ -42,9 +42,11 @@ describe('/tools/ny-medicaid-doula-fees (#3086)', () => {
 		await expect.element(testPage.getByText(/so that rate may be different/)).toBeVisible();
 	});
 
-	it('says what the documents do not settle about the New York City rate', async () => {
+	it('names the five boroughs and says what the documents do not settle', async () => {
 		await render(PageInLayout, { page: Page });
-		expect(document.body.textContent.replaceAll(/\s+/g, ' ')).toContain("don't say which counties count as New York City");
+		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
+		expect(text).toContain('New York City means the five boroughs, which are the Bronx, Brooklyn (Kings County), Manhattan (New York County), Queens and Staten Island (Richmond County).');
+		expect(text).toContain("don't say whether the rate follows where you see a client or where the client lives");
 	});
 
 	it('asks for nothing before the result: the one form, the waitlist, comes after the calculator', async () => {

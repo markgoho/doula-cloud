@@ -88,10 +88,14 @@ under it is added by script and reads the same fees.ts.
 
 	<PageSection heading="Which counties are New York City">
 		<p>
-			The state's overview of the benefit sets the New York City rate for New York City and the Rest of
-			State rate for everywhere else in the state. The documents under Sources don't say which counties
-			count as New York City, or whether the rate follows where you see a client or where the client
-			lives. Ask eMedNY, New York's Medicaid billing site, before you count on the New York City rate.
+			New York City means the five boroughs, which are the Bronx, Brooklyn (Kings County), Manhattan (New York
+			County), Queens and Staten Island (Richmond County). The state's overview of the benefit sets the
+			New York City rate for those and the Rest of State rate for everywhere else in the state.
+		</p>
+		<p>
+			The documents under Sources don't say whether the rate follows where you see a client or where the
+			client lives. Ask eMedNY, New York's Medicaid billing site, before you count on the New York City
+			rate.
 		</p>
 	</PageSection>
 

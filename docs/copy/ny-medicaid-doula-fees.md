@@ -19,7 +19,8 @@ All three documents were fetched from emedny.org on **2026-12-10**.
 | From April 1, 2025 doula services are in the managed care benefit package and are billed to the member's plan; a doula and a plan may negotiate the contract that sets the rate | Policy Manual, section 15 |
 | The most one pregnancy pays (every visit and the birth) | Worked out from the two rates: 8 x $93.75 + $750.00 = $1,500.00; 8 x $84.37 + $675.00 = $1,349.96. It is not a line in the schedule |
 | The rate is NYC for New York City and the Rest of State rate for everywhere else in the state | NYS Medicaid Benefit for Doula Services (DOH, 2024): "fee-for-service up to $1500 in New York City and $1350 everywhere else in NYS" |
-| Which counties count as New York City, and whether the rate follows where the service happens or where the client lives | **Not stated** in the fee schedule, the Policy Manual, the Billing Guidelines, the benefit overview, SPA 24-0003, the 2024-09-18 billing session, the 2025-03-11 and 2025-12-09 town halls, the enrollment page or the General Professional Billing Guidelines. The doula Billing Guidelines say to leave the locator code (field 25C, the service address) blank. The 2024-06-05 billing session returned 403 and was not read |
+| New York City is the five boroughs, each its own county: Manhattan (New York County), the Bronx (Bronx County), Brooklyn (Kings County), Queens (Queens County), Staten Island (Richmond County) | New York City Administrative Code § 2-202, "The city of New York is hereby divided into five boroughs ... The borough of Manhattan shall consist of the territory known as New York county" and likewise for each, as published at nyc-laws.readthedocs.io. The official hosts (codelibrary.amlegal.com, nyc.gov) returned 403 and were not read. Charter § 2 only continues the boroughs and names no counties. That eMedNY's "NYC" is the same five boroughs is not stated by eMedNY or the state's overview |
+| Whether the rate follows where the service happens or where the client lives | **Not stated** in the fee schedule, the Policy Manual, the Billing Guidelines, the benefit overview, SPA 24-0003, the 2024-09-18 billing session, the 2025-03-11 and 2025-12-09 town halls, the enrollment page or the General Professional Billing Guidelines. The doula Billing Guidelines say to leave the locator code (field 25C, the service address) blank. The 2024-06-05 billing session returned 403 and was not read |
 
 ## The voice
 
@@ -77,7 +78,9 @@ The calculator. The no-script line shows until the calculator mounts, so a scrip
 
 **Section: Which counties are New York City**
 
-> The state's overview of the benefit sets the New York City rate for New York City and the Rest of State rate for everywhere else in the state. The documents under Sources don't say which counties count as New York City, or whether the rate follows where you see a client or where the client lives. Ask eMedNY, New York's Medicaid billing site, before you count on the New York City rate.
+> New York City means the five boroughs, which are the Bronx, Brooklyn (Kings County), Manhattan (New York County), Queens and Staten Island (Richmond County). The state's overview of the benefit sets the New York City rate for those and the Rest of State rate for everywhere else in the state.
+>
+> The documents under Sources don't say whether the rate follows where you see a client or where the client lives. Ask eMedNY, New York's Medicaid billing site, before you count on the New York City rate.
 
 **Section: About DoulaCloud**
 
@@ -90,13 +93,14 @@ The calculator. The no-script line shows until the calculator mounts, so a scrip
 - Doula fee schedule (www.emedny.org). Checked on December 10, 2026.
 - Doula Services Policy Manual (www.emedny.org). Checked on December 10, 2026.
 - NYS Medicaid Benefit for Doula Services (healthweb-back.health.ny.gov). Checked on December 10, 2026.
+- New York City Administrative Code, section 2-202, Division into boroughs (nyc-laws.readthedocs.io). Checked on December 10, 2026.
 - Doula Services Professional Billing Guidelines (www.emedny.org). Checked on December 10, 2026.
 
 ## What this page does not say
 
 - It does not say who qualifies for Medicaid, how to enroll as a Medicaid doula, or how to bill. It says what the schedule pays.
 - It does not say a plan pays the same, more or less. It says the rate may be different.
-- It does not give a county list or say what decides the region. Neither is in the sources, and the page says what is known and who to ask.
+- It does not say what decides the region (where the service happens or where the client lives). That is not in the sources, and the page says what is known and who to ask.
 - It names no other tool and carries no count of users.
 
 ## Review
