@@ -38,7 +38,7 @@ func TestDetailHandler_NamesTheDoulasWhoHeldFinishedCareWhenItEnded(t *testing.T
 			out := c.detailOf(t, reader.UID, f.ClientID)
 
 			finished := out.Engagements[1]
-			if finished.EngagementID != f.Finished || len(finished.Doulas) != 1 || finished.Doulas[0].ID != c.EmployeeID {
+			if finished.EngagementID != f.Finished || len(finished.Doulas) != 1 || finished.Doulas[0].Name != "Test Staff "+c.EmployeeUID {
 				t.Fatalf("finished doulas = %+v, want only the Doula who held it when it ended", finished.Doulas)
 			}
 			open := out.Engagements[0]

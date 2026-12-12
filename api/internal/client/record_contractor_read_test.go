@@ -2,7 +2,6 @@ package client_test
 
 import (
 	"encoding/json/jsontext"
-	"encoding/json/v2"
 	"strings"
 	"testing"
 
@@ -12,25 +11,23 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-func TestDetailHandler_ContractorReadKeepsAnUnreadableDiffUnreadable(t *testing.T) {
+func TestActivityHandler_ContractorReadKeepsAnUnreadableDiffUnreadable(t *testing.T) {
 	c := newCast(t)
 	f := c.seedStanding(t)
 	testdb.SeedActivityWithDiff(t, c.DB, c.PracticeID, activity.SubjectClient, f.ClientID, eventUpdated, activity.StaffActor(c.OwnerID), jsontext.Value(`{"erased":true}`))
 
-	raw := c.rawDetail(t, c.AttachedUID, f.ClientID)
-	history, _ := raw["history"].([]any)
+	_, page, _ := c.activityPage(t, c.AttachedUID, f.ClientID, "")
 	var seen bool
-	for _, entry := range history {
-		row, _ := entry.(map[string]any)
-		if event, ok := row["clientEvent"].(map[string]any); ok && event["eventType"] == eventUpdated {
+	for _, entry := range page.Items {
+		if entry.Event == eventUpdated {
 			seen = true
-			if diff, _ := event["diff"].(map[string]any); diff["erased"] != true || len(diff) != 1 {
-				t.Fatalf("diff = %v, want only the erased marker", event["diff"])
+			if !entry.Unreadable || len(entry.Changed) != 0 {
+				t.Fatalf("entry = %+v, want it unreadable and naming no fact", entry)
 			}
 		}
 	}
 	if !seen {
-		t.Fatal("history lost the unreadable event")
+		t.Fatal("Activity lost the unreadable event")
 	}
 }
 
@@ -82,36 +79,25 @@ func TestDetailHandler_ContractorReadCarriesNoMoneyUnderAnyKeyAndAHistoryShapedF
 	if keys := moneyKeys(raw, ""); len(keys) != 0 {
 		t.Fatalf("a contractor's read carries money-named keys: %v", keys)
 	}
+	if _, sent := raw["history"]; sent {
+		t.Fatal("the detail read carries history, want it only on the Activity read")
+	}
 
-	history, _ := raw["history"].([]any)
-	for _, entry := range history {
-		row, _ := entry.(map[string]any)
-		request, isRequest := row["engagementRequest"].(map[string]any)
-		if !isRequest {
+	_, page, body := c.activityPage(t, c.AttachedUID, f.ClientID, "")
+	var events int
+	for _, entry := range page.Items {
+		if entry.Request == nil {
+			events++
 			continue
 		}
-		if request["engagementId"] != f.Open {
-			t.Errorf("history carries a request on %v, which she is not attached to", request["engagementId"])
+		if entry.Request.EngagementID == nil || *entry.Request.EngagementID != f.Open {
+			t.Errorf("Activity carries a request on %v, which she is not attached to", entry.Request.EngagementID)
 		}
 	}
-	if encoded, _ := json.Marshal(history); strings.Contains(string(encoded), secretEmail) {
-		t.Fatal("history carries the value an edit wrote: a contractor reads which facts changed, never their values")
-	}
-	var events int
-	for _, entry := range history {
-		row, _ := entry.(map[string]any)
-		if event, ok := row["clientEvent"].(map[string]any); ok {
-			events++
-			if diff, isMap := event["diff"].(map[string]any); isMap {
-				for _, value := range diff {
-					if _, nested := value.(map[string]any); nested {
-						t.Errorf("event diff %v carries before/after values", diff)
-					}
-				}
-			}
-		}
+	if strings.Contains(body, secretEmail) {
+		t.Fatal("Activity carries the value an edit wrote: a contractor reads which facts changed, never their values")
 	}
 	if events == 0 {
-		t.Fatal("history lost the events themselves: she still reads who changed what, and when")
+		t.Fatal("Activity lost the events themselves: she still reads who changed what, and when")
 	}
 }

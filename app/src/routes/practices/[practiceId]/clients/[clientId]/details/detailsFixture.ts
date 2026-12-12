@@ -115,8 +115,7 @@ export const record: ClientDetail = {
 		retired: 'Answered before the Practice stopped asking'
 	},
 	resolvedFields: [],
-	engagements: [],
-	history: []
+	engagements: []
 };
 
 /** Fills the module state `details/+layout.svelte` fills. Called at

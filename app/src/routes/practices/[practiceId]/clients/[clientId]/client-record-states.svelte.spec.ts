@@ -29,7 +29,7 @@ const session = {
 const TOP_BAR = 60;
 
 const underWayAndEnded: Partial<ClientDetail> = {
-	engagements: [{ ...baseDetail.engagements[0]!, doulas: [{ id: 'staff-1', name: 'Dana Whitfield' }] }, baseDetail.engagements[2]!],
+	engagements: [{ ...baseDetail.engagements[0]!, doulas: [{ name: 'Dana Whitfield' }] }, baseDetail.engagements[2]!],
 	requests: { waiting: [], refused: [] }
 };
 
@@ -40,8 +40,8 @@ const alma: Partial<ClientDetail> = {
 			kind: 'postpartum',
 			status: 'intake',
 			createdAt: '2026-11-29T15:00:00Z',
-			doulas: [{ id: 'staff-2', name: 'Charlene Boateng' }],
-			contract: { state: 'sent', draftedAt: '2026-11-29T15:00:00Z', sentAt: '2026-11-30T15:00:00Z' },
+			doulas: [{ name: 'Charlene Boateng' }],
+			contract: { state: 'sent', sentAt: '2026-11-30T15:00:00Z' },
 			owedCents: 0,
 			overdueCents: 0
 		},
@@ -53,20 +53,20 @@ const alma: Partial<ClientDetail> = {
 			endedAt: '2025-12-06T15:00:00Z',
 			birthOutcome: 'live_birth',
 			pregnancyEndedOn: '2025-11-26',
-			doulas: [{ id: 'staff-3', name: 'Aditi Sundaram' }],
-			contract: { state: 'signed', draftedAt: '2025-10-01T15:00:00Z', signedAt: '2025-10-17T15:00:00Z' },
+			doulas: [{ name: 'Aditi Sundaram' }],
+			contract: { state: 'signed', signedAt: '2025-10-17T15:00:00Z' },
 			owedCents: 25_000,
 			overdueCents: 25_000,
 			oldestOverdueDays: 339
 		}
 	],
-	owed: { cents: 25_000, invoiceCount: 1, oldestOverdueDays: 339 },
+	owed: { cents: 25_000, oldestOverdueDays: 339 },
 	requests: { waiting: [], refused: [] }
 };
 
 const oneInGoodStanding: Partial<ClientDetail> = {
-	engagements: [{ ...baseDetail.engagements[0]!, overdueCents: 0, oldestOverdueDays: undefined, oldestOverdueDueAt: undefined }],
-	owed: { cents: 75_000, invoiceCount: 1, oldestOverdueDays: 0 },
+	engagements: [{ ...baseDetail.engagements[0]!, overdueCents: 0, oldestOverdueDays: undefined }],
+	owed: { cents: 75_000, oldestOverdueDays: 0 },
 	requests: { waiting: [], refused: [] }
 };
 
@@ -227,8 +227,8 @@ describe('the record while it reads, for a header that takes more than one line'
 			'an overdue Invoice and two pieces under way',
 			{
 				engagements: [
-					{ ...baseDetail.engagements[0]!, doulas: [{ id: 'staff-1', name: 'Dana Whitfield' }] },
-					{ ...baseDetail.engagements[1]!, doulas: [{ id: 'staff-2', name: 'Bethany Kroll' }] }
+					{ ...baseDetail.engagements[0]!, doulas: [{ name: 'Dana Whitfield' }] },
+					{ ...baseDetail.engagements[1]!, doulas: [{ name: 'Bethany Kroll' }] }
 				],
 				requests: { waiting: [], refused: [] }
 			}

@@ -27,7 +27,6 @@ type ResolvedField struct {
 	FieldID string         `json:"fieldId"`
 	Label   string         `json:"label"`
 	Type    string         `json:"type"`
-	Options []string       `json:"options,omitempty"`
 	Value   jsontext.Value `json:"value"`
 	Note    string         `json:"note,omitempty"`
 }
@@ -57,7 +56,7 @@ func resolveFields(ctx context.Context, tx *sql.Tx, practiceID string, fieldValu
 		if f.Archived && !held {
 			continue
 		}
-		rf := ResolvedField{FieldID: f.ID, Label: f.Label, Type: f.Type, Options: f.Options, Value: value}
+		rf := ResolvedField{FieldID: f.ID, Label: f.Label, Type: f.Type, Value: value}
 		if f.Archived {
 			rf.Note = noLongerCollected
 		}

@@ -78,8 +78,7 @@ function withoutMoney(record: ClientDetail): ClientDetail {
 			...piece,
 			owedCents: undefined,
 			overdueCents: undefined,
-			oldestOverdueDays: undefined,
-			oldestOverdueDueAt: undefined
+			oldestOverdueDays: undefined
 		})),
 		requests: { waiting: [], refused: [] }
 	};
@@ -152,13 +151,13 @@ export const typicalDetail: ClientDetail = {
 			status: 'active',
 			createdAt: '2026-10-05T15:00:00Z',
 			dueDate: '2027-01-14',
-			doulas: [{ id: typicalDoula.staffId, name: typicalDoula.name }],
-			contract: { state: 'signed', draftedAt: '2026-10-06T15:00:00Z', signedAt: '2026-10-07T15:00:00Z' },
+			doulas: [{ name: typicalDoula.name }],
+			contract: { state: 'signed', signedAt: '2026-10-07T15:00:00Z' },
 			owedCents: 75_000,
 			overdueCents: 0
 		}
 	],
-	owed: { cents: 75_000, invoiceCount: 1, oldestOverdueDays: 0 },
+	owed: { cents: 75_000, oldestOverdueDays: 0 },
 	requests: { waiting: [], refused: [] },
 	mergedFrom: []
 };

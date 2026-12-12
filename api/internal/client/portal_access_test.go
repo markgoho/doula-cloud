@@ -91,27 +91,27 @@ func TestDetailHandler_ShowsHerOwnSignInAddressChange(t *testing.T) {
 	srv, session := newServer(t, db, identityUID)
 	defer srv.Close()
 
-	resp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/clients/"+clientID)
+	resp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/clients/"+clientID+"/activity")
 	defer resp.Body.Close()
-	var out client.DetailResponse
+	var out client.RecordActivityPage
 	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
-		t.Fatalf("decode detail: %v", err)
+		t.Fatalf("decode activity: %v", err)
 	}
 
-	for _, entry := range out.History {
-		if entry.ClientEvent == nil || entry.ClientEvent.EventType != "portal_sign_in_address_changed" {
+	for _, entry := range out.Items {
+		if entry.Event != "portal_sign_in_address_changed" {
 			continue
 		}
-		if entry.ClientEvent.ActorKind != "client" {
-			t.Fatalf("actorKind = %q, want client", entry.ClientEvent.ActorKind)
+		if entry.ActorKind != "client" {
+			t.Fatalf("actorKind = %q, want client", entry.ActorKind)
 		}
-		if entry.ClientEvent.ActorName != "Margaretha" {
-			t.Fatalf("actorName = %v, want her own name", entry.ClientEvent.ActorName)
+		if entry.ActorName != "Margaretha" {
+			t.Fatalf("actorName = %v, want her own name", entry.ActorName)
 		}
-		if string(entry.ClientEvent.Diff) != "{}" {
-			t.Fatalf("diff = %s, want an empty diff carrying neither address", entry.ClientEvent.Diff)
+		if entry.Unreadable || len(entry.Changed) != 0 {
+			t.Fatalf("entry = %+v, want a readable entry naming no changed fact", entry)
 		}
 		return
 	}
-	t.Fatalf("no sign-in-address change in history %+v", out.History)
+	t.Fatalf("no sign-in-address change in Activity %+v", out.Items)
 }

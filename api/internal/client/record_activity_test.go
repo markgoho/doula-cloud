@@ -115,7 +115,7 @@ func TestActivityHandler_NamesNoAnswerWhenASaveChangedNone(t *testing.T) {
 		t.Fatalf("edit = %+v, want only addressLine2 changed and no answer named", edit)
 	}
 	var diff map[string]jsontext.Value
-	if err := json.Unmarshal(readClientEventDiff(t, c.DB, session, srv, c.PracticeID, id, eventUpdated), &diff); err != nil {
+	if err := json.Unmarshal(readClientEventDiff(t, c.DB, id, eventUpdated), &diff); err != nil {
 		t.Fatalf("unmarshal diff: %v", err)
 	}
 	if _, ok := diff["fieldValues"]; ok {

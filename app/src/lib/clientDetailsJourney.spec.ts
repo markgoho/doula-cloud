@@ -33,7 +33,6 @@ function detail(partial: Partial<ClientDetail> = {}): ClientDetail {
 		fieldValues: {},
 		resolvedFields: [],
 		engagements: [],
-		history: [],
 		standing: 'live',
 		...partial
 	};
