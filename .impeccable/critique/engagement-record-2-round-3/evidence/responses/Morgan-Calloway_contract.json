@@ -1,0 +1,36 @@
+{
+	"engagementId": "6359d0a6-7f52-43d4-8078-9c3575a857c2",
+	"status": "signed",
+	"prose": "This agreement is between {{practice_name}} and {{client_name}} for doula services.\n\nScope of service: {{scope_of_service}}\n\nDates of care: {{engagement_start_date}} through {{engagement_end_date}}\n\nPrice: {{price}}\n\nBy signing below, both parties agree to the terms described above.",
+	"mergeFields": [
+		"practice_name",
+		"client_name",
+		"scope_of_service",
+		"engagement_start_date",
+		"engagement_end_date",
+		"price"
+	],
+	"values": {
+		"client_name": "Morgan Calloway",
+		"engagement_end_date": "2027-04-11",
+		"engagement_start_date": "2026-11-12",
+		"practice_name": "Rooted Birth Collective",
+		"price": "$950.00",
+		"scope_of_service": "Six postpartum visits in the first eight weeks, daytime or overnight."
+	},
+	"hasSignedPdf": true,
+	"drafted": {
+		"at": "2026-10-04T12:11:12.85017-04:00",
+		"by": "Renata Alvarez"
+	},
+	"sent": {
+		"at": "2026-10-04T12:11:12.880013-04:00",
+		"by": "Renata Alvarez"
+	},
+	"signed": {
+		"at": "2026-10-05T12:11:12.90223-04:00",
+		"by": "Morgan Calloway"
+	},
+	"canRemind": false,
+	"id": "2d10a1ff-710d-4eb0-830c-529db6f63abd"
+}

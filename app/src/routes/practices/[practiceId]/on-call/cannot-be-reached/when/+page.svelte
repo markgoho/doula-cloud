@@ -40,9 +40,9 @@
 		const startsAt = instantOf(draft.answers.startsAt);
 		const endsAt = instantOf(draft.answers.endsAt);
 		const found: FormError[] = [];
-		if (!startsAt) found.push({ message: 'Enter when the gap starts', targetId: IDS.startsAt });
-		if (!endsAt) found.push({ message: 'Enter when the gap ends', targetId: IDS.endsAt });
-		if (startsAt && endsAt && endsAt <= startsAt) found.push({ message: 'The gap must end after it starts', targetId: IDS.endsAt });
+		if (!startsAt) found.push({ message: 'Enter the From day and time', targetId: IDS.startsAt });
+		if (!endsAt) found.push({ message: 'Enter the Until day and time', targetId: IDS.endsAt });
+		if (startsAt && endsAt && endsAt <= startsAt) found.push({ message: 'The Until time must be after the From time', targetId: IDS.endsAt });
 		if (draft.answers.reason.trim().length > MOST_REASON) {
 			found.push({ message: `Keep the reason to ${MOST_REASON} characters or fewer.`, targetId: IDS.reason });
 		}

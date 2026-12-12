@@ -29,7 +29,7 @@ func TestVisitReads_FlagAnOpenVisitWhoseDoulaWasTakenOff(t *testing.T) {
 	want := map[string]bool{offBooked: true, offPast: false, onBooked: false, neverBooked: false, unscheduled: true}
 
 	list := reqtest.Expect[visit.ListResponse](t, http.MethodGet, e.visitsURL(""), http.StatusOK, e.SignedIn)
-	for _, v := range list.Items {
+	for _, v := range allVisits(list) {
 		if v.IsOffEngagement != want[v.VisitID] {
 			t.Errorf("engagement list: visit %s isOffEngagement = %v, want %v", v.VisitID, v.IsOffEngagement, want[v.VisitID])
 		}

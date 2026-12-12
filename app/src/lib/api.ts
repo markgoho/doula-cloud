@@ -2,6 +2,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { signOut } from 'firebase/auth';
 import { getFirebaseAuth } from './firebase.js';
+import { CONNECTION_PROBLEM } from './formErrors.js';
 import { keyRequest } from './idempotencyKey.js';
 import { noteSessionHeld, portalLoginAfterRefusal, staffLoginAfterRefusal } from './sessionEnded.js';
 
@@ -164,7 +165,13 @@ export async function apiFetch(
 	fetcher?: typeof globalThis.fetch
 ): Promise<Response> {
 	const keyed = keyRequest(path, init);
-	const response = await (fetcher ?? fetch)(apiBaseURL() + path, { ...keyed.init, credentials: 'include' });
+	let response: Response;
+	try {
+		response = await (fetcher ?? fetch)(apiBaseURL() + path, { ...keyed.init, credentials: 'include' });
+	} catch (error) {
+		if (error instanceof TypeError) throw new TypeError(CONNECTION_PROBLEM, { cause: error });
+		throw error;
+	}
 	keyed.settle(response);
 	if (response.ok) noteSessionHeld();
 	return response;

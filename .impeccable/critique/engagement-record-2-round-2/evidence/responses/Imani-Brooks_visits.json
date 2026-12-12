@@ -1,0 +1,32 @@
+{
+	"upcoming": [
+		{
+			"visitId": "fe6ec1e1-5bf1-4444-9984-3f71bba66cfe",
+			"staffId": "74e47d5a-d8f0-472c-a443-0a4ea04130c2",
+			"staffName": "Priya Raman",
+			"createdAt": "2026-12-12T08:22:38.455754-05:00",
+			"scheduledAt": "2026-12-14T18:00:00-05:00",
+			"type": "postpartum",
+			"isOffEngagement": false
+		},
+		{
+			"visitId": "8fbaa170-18b8-4132-9196-19acc5262f91",
+			"staffId": "74e47d5a-d8f0-472c-a443-0a4ea04130c2",
+			"staffName": "Priya Raman",
+			"createdAt": "2026-12-12T08:22:35.999018-05:00",
+			"type": "postpartum",
+			"isOffEngagement": false
+		}
+	],
+	"items": [],
+	"hasMore": false,
+	"next": {
+		"visitId": "fe6ec1e1-5bf1-4444-9984-3f71bba66cfe",
+		"staffId": "74e47d5a-d8f0-472c-a443-0a4ea04130c2",
+		"staffName": "Priya Raman",
+		"createdAt": "2026-12-12T08:22:38.455754-05:00",
+		"scheduledAt": "2026-12-14T18:00:00-05:00",
+		"type": "postpartum",
+		"isOffEngagement": false
+	}
+}

@@ -36,6 +36,8 @@ import { NO_DOULA_YET_LABEL } from './engagementRequest.js';
 import { refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import { formatCalendarDay } from './dates.js';
+import { feePaidLine } from './doulaFee.js';
+import type { PaymentMethod } from './invoice.js';
 import { formatMoney } from './money.js';
 
 /** Which Engagement, at which Practice. Passed as one value because every
@@ -158,6 +160,10 @@ export interface EngagementSummary {
 	 * anyone not on the Engagement. ADR-0008 gives a contractor this and
 	 * never the Practice's price. */
 	yourFee?: AgreedFee;
+	/** The names of the Doulas whose Attachments ended with the work, newest
+	 * first (#2755): served on a completed Engagement alone, where `doulas`
+	 * is empty because completion ends every Attachment. Absent otherwise. */
+	pastDoulas?: string[];
 }
 
 /**
@@ -172,21 +178,48 @@ export interface AgreedFee {
 	`YYYY-MM-DD`, the Practice's calendar day (ADR-0036).
 	*/
 	acceptedOn: string;
+	/** The Fee Payment standing against this fee (#2755), the same three
+	 * fields her Offers inbox carries as `feePaid`. Absent until one is
+	 * recorded, and once it is reversed. Her own fee's alone. */
+	paid?: { amountCents: number; method: PaymentMethod; paidOn: string };
 }
 
-/** The "Your fee" row's value (#2003), in the drawing's words: the fee,
- * then the day she accepted it, so she can tell which Offer it was. */
+/** The fee under "Your fee" (#2003): the amount, the day she accepted the
+ * Offer under it, so she can tell which Offer it was from the Contract's
+ * own day. */
 export function yourFeeValue(fee: AgreedFee): string {
-	return `${formatMoney(fee.amountCents, 'USD')}, the fee you accepted on ${formatCalendarDay(fee.acceptedOn)}`;
+	return formatMoney(fee.amountCents, 'USD');
 }
 
-/** "Your fee" and, beside it, the terms she accepted with it (#2269),
- * labeled "Terms" as on the Offer card she accepted. */
-export function yourFeeRows(fee: AgreedFee): { label: string; value: string }[] {
+/**
+A row of the "Your fee" block, with the muted line a value may carry under it.
+*/
+export interface FeeRow {
+	label: string;
+	value: string;
+	note?: string;
+}
+
+/** What this Practice pays her for this birth, whether it has been paid
+ * (#2755), and the terms she accepted with it (#2269). */
+export function yourFeeRows(fee: AgreedFee): FeeRow[] {
 	return [
-		{ label: 'Your fee', value: yourFeeValue(fee) },
+		{ label: 'Your fee', value: yourFeeValue(fee), note: `You accepted the Offer on ${formatCalendarDay(fee.acceptedOn)}.` },
+		{ label: 'Paid', value: fee.paid ? feePaidLine(fee.paid) : 'Not paid yet' },
 		...(fee.terms ? [{ label: 'Your terms', value: fee.terms }] : [])
 	];
+}
+
+/**
+The one line under "Your fee": whose money it is, and where the Client's agreement is.
+*/
+export const YOUR_FEE_LINE = "What this Practice pays you for this birth. The Client's Contract is below.";
+
+/**
+A recorded birth outcome as a line of the section list says it.
+*/
+export function birthOutcomeWords(outcome: string): string {
+	return outcome === 'unknown' ? 'Not known how the pregnancy ended.' : birthOutcomeLabel(outcome);
 }
 
 /** One Doula on an Engagement. Mirrors the Go BFF's
@@ -206,21 +239,25 @@ export type WhoIsOn = Pick<EngagementSummary, 'doulas' | 'canAttachSelf'>;
 /**
  * The summary row that says who is on an Engagement, or `undefined`
  * where there is nothing true to say: a completed Engagement holds no
- * Attachment (completion ends each one), and "No Doula yet" promises a
+ * Attachment (completion ends each one), so it names the Doulas whose
+ * Attachments ended with the work (#2755), and "No Doula yet" promises a
  * Doula that a completed Engagement will not get. The words are
  * engagementRequest.ts's own, so the Start work form (#1596), the Clients
  * list (#1597) and this row say one thing.
  */
 export function doulaSummaryItem(
 	doulas: AttachedDoula[],
-	status: string
-): { label: string; value: string } | undefined {
+	status: string,
+	pastDoulas: readonly string[] = []
+): { label: string; names: string[] } | undefined {
 	if (doulas.length === 0) {
-		return status === 'completed' ? undefined : { label: 'Doula', value: NO_DOULA_YET_LABEL };
+		if (status !== 'completed') return { label: 'Doula', names: [NO_DOULA_YET_LABEL] };
+		if (pastDoulas.length === 0) return undefined;
+		return { label: pastDoulas.length === 1 ? 'Doula' : 'Doulas', names: [...pastDoulas] };
 	}
 	return {
 		label: doulas.length === 1 ? 'Doula' : 'Doulas',
-		value: doulas.map((doula) => doula.name).join(', ')
+		names: doulas.map((doula) => doula.name)
 	};
 }
 
@@ -317,7 +354,7 @@ export function takenOffMessage(doula: AttachedDoula, isSelf: boolean): string {
 	return `${doula.name} is off this work.${isSelf ? '' : ` We emailed ${doula.name} to say so.`}${left}`;
 }
 
-/** What the hub says to "Mark care complete" while no birth outcome is
+/** What the hub says to "End care" while no birth outcome is
  * recorded (#2199): ADR-0015 completes no Engagement without one, and
  * 'unknown' is an outcome too. The same words as the BFF's own refusal
  * (engagement.MsgBirthOutcomeFirst), which a stale page still meets. */
@@ -397,44 +434,6 @@ export function carePhaseWords(status: string): string {
  * a raw enum value never reaches the screen. */
 export function visitTypeLabel(type: string): string {
 	return { prenatal: 'Prenatal', birth: 'Birth', postpartum: 'Postpartum' }[type] ?? type;
-}
-
-/**
- * The Visits in the order the Engagement page lists them (#1999, #2755):
- * those still to come, soonest first, then the earlier ones, newest first,
- * then the ones not yet scheduled, newest logged first: what is next, what
- * happened, what has no day. The BFF pages
- * by when a Visit was logged (`(created_at, id)`, #446), which is not
- * the date the table shows, so the page sorts what it has loaded.
- */
-function newestFirst(a: string, b: string): number {
-	return b.localeCompare(a);
-}
-
-export function sortVisits(visits: readonly Visit[], now: Date): Visit[] {
-	const rank = { 'coming-up': 0, earlier: 1, 'not-scheduled': 2 } as const;
-	return visits.toSorted((a, b) => {
-		const ga = visitGroup(a, now).key;
-		const gb = visitGroup(b, now).key;
-		if (ga !== gb) return rank[ga] - rank[gb];
-		if (ga === 'coming-up') return newestFirst(b.scheduledAt!, a.scheduledAt!);
-		if (ga === 'earlier') return newestFirst(a.scheduledAt!, b.scheduledAt!);
-		return newestFirst(a.createdAt, b.createdAt);
-	});
-}
-
-/**
- * The run a Visit sits in on the Engagement page (#2755): "Coming up"
- * (soonest first), "Earlier" (newest first), then "Not scheduled yet".
- */
-export function visitGroup(
-	visit: Visit,
-	now: Date
-): { key: 'coming-up' | 'not-scheduled' | 'earlier'; label: string } {
-	if (!visit.scheduledAt) return { key: 'not-scheduled', label: 'Not scheduled yet' };
-	return new Date(visit.scheduledAt) >= now
-		? { key: 'coming-up', label: 'Coming up' }
-		: { key: 'earlier', label: 'Earlier' };
 }
 
 /**
@@ -534,13 +533,23 @@ export async function loadEngagement(
 	return (await response.json()) as EngagementSummary;
 }
 
-/** A page of Visits; the first also names the Visit that is next (#2755) and
- * the one that was last (#2991), over every Visit and not only the ones
- * loaded. */
-export type VisitsPage = CursorPage<Visit> & { next?: Visit; last?: Visit };
+/** A page of Visits (#2755). `upcoming` is every Visit still to come and
+ * every unscheduled one, soonest first and unscheduled last, on the first
+ * page and empty after it; `earlier` is the Earlier run, Visits before now
+ * newest day first, paged by the cursor. The first page also names the Visit
+ * that is next and the one that was last (#2991), over every Visit.
+ *
+ * `items` is the Earlier run as the BFF sends it, and `earlier` is the same run. */
+export type VisitsPage = CursorPage<Visit> & {
+	upcoming: Visit[];
+	earlier: Visit[];
+	next?: Visit;
+	last?: Visit;
+};
 
 /**
- * One page of Visits, newest first from the BFF (#446).
+ * One page of Visits from the BFF (#446, #2755): the Earlier run by the day
+ * of the Visit, and on the first page the upcoming ones besides.
  *
  * Throws on a refusal so `PaginatedList` can catch it -- the shape all six
  * paging lists use.
@@ -553,7 +562,9 @@ export async function loadVisitsPage(
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
 	const response = await fetcher(`${visitsURL(reference)}${query}`);
 	if (!response.ok) throw new Error(await apiErrorMessage(response));
-	return (await response.json()) as VisitsPage;
+	const wire = (await response.json()) as Omit<VisitsPage, 'upcoming' | 'earlier'> & { upcoming?: Visit[] };
+	const upcoming = wire.upcoming ?? [];
+	return { ...wire, upcoming, earlier: wire.items };
 }
 
 /**
@@ -626,7 +637,7 @@ export const BIRTH_OUTCOMES: readonly { value: string; label: string; descriptio
 	},
 	{
 		value: 'unknown',
-		label: 'The Practice never learned what happened',
+		label: 'Not known how the pregnancy ended',
 		description: 'For a Client who left before the end. No date is recorded with this answer.'
 	}
 ];

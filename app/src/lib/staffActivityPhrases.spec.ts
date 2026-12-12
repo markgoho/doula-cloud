@@ -60,9 +60,9 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 		"Doula payment for the Client's care removed"
 	],
 	['contracts_exported', 'Contracts downloaded', 'Contracts downloaded'],
-	['coverage_gap_cleared', 'Gap in on-call cover closed for Amara', 'Gap in on-call cover closed for the Client'],
-	['coverage_gap_created', 'Gap in on-call cover added for Amara', 'Gap in on-call cover added for the Client'],
-	['coverage_gap_updated', 'Gap in on-call cover changed for Amara', 'Gap in on-call cover changed for the Client'],
+	['coverage_gap_cleared', "Time a Doula cannot be reached cleared on Amara's care", "Time a Doula cannot be reached cleared on the Client's care"],
+	['coverage_gap_created', "Time a Doula cannot be reached recorded on Amara's care", "Time a Doula cannot be reached recorded on the Client's care"],
+	['coverage_gap_updated', "Time a Doula cannot be reached changed on Amara's care", "Time a Doula cannot be reached changed on the Client's care"],
 	['created', 'Client record created for Amara', 'Client record created for the Client'],
 	['credits_refunded', 'Purchased Credits refunded', 'Purchased Credits refunded'],
 	['doula_attached', "Doula added to Amara's care", "Doula added to the Client's care"],

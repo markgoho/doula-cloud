@@ -539,14 +539,26 @@ export function isTonightTheOnlyName(window: RosterWindow): boolean {
 }
 
 /**
+ * The word for when nobody holds a birth: "now" while a time a Doula cannot be reached
+ * with nobody covering it is in force, "tonight" when tonight is the
+ * uncovered time. Never "today".
+ */
+export function nobodyWhen(gaps: readonly CoverageGap[], now: Date): 'now' | 'tonight' {
+	const isOpenNow = gaps.some(
+		(gap) => !gap.coveringStaffName && new Date(gap.startsAt) <= now && now < new Date(gap.endsAt)
+	);
+	return isOpenNow ? 'now' : 'tonight';
+}
+
+/**
  * Who holds the birth tonight, the first line of the On call cell on every
  * birth that is on call tonight: the Doula holding it, the covering Doula and
  * whom she covers, or nobody.
  */
-export function tonightLine(window: RosterWindow, ownStaffId?: string): string | undefined {
+export function tonightLine(window: RosterWindow, ownStaffId?: string, now?: Date): string | undefined {
 	const tonight = window.tonight;
 	if (!tonight) return undefined;
-	if (tonight.isNobody) return 'Tonight: nobody';
+	if (tonight.isNobody) return now && nobodyWhen(window.gaps, now) === 'now' ? 'Now: nobody' : 'Tonight: nobody';
 	const who = tonight.holders.map((holder) => {
 		const name = personWords(holder.staffId, holder.name, ownStaffId);
 		if (!holder.coveringFor) return name;

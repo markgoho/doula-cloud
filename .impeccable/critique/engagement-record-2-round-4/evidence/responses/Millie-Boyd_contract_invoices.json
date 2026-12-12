@@ -1,0 +1,56 @@
+{
+	"items": [
+		{
+			"id": "912616fb-b86b-42ed-97c5-bff46d125acc",
+			"contractId": "dbde1d7b-dc51-4c5e-b667-848e907b5f4e",
+			"status": "open",
+			"amountCents": 75000,
+			"currency": "usd",
+			"createdAt": "2026-11-21T10:30:00-05:00",
+			"dueOn": "2026-12-26",
+			"raisedOn": "2026-11-21",
+			"reference": "INV-0036",
+			"billingMode": "by_hand",
+			"refundedCents": 0,
+			"refundableCents": 0,
+			"reversible": false,
+			"daysOverdue": 0,
+			"paymentProcessing": false
+		},
+		{
+			"id": "f215e3ae-cd33-4339-a3fc-c50c6289dcdc",
+			"contractId": "dbde1d7b-dc51-4c5e-b667-848e907b5f4e",
+			"status": "paid",
+			"amountCents": 75000,
+			"currency": "usd",
+			"createdAt": "2026-10-17T20:05:00-04:00",
+			"paidOn": "2026-10-18",
+			"dueOn": "2026-10-31",
+			"raisedOn": "2026-10-17",
+			"reference": "INV-0001",
+			"billingMode": "by_hand",
+			"activePaymentId": "6277bb35-c632-4fa6-ab81-3859cdca8ee2",
+			"activePaymentKind": "manual",
+			"activePaymentMethod": "bank_transfer",
+			"activePaymentNote": "Deposit, bank transfer",
+			"refundedCents": 0,
+			"refundableCents": 75000,
+			"reversible": true,
+			"daysOverdue": 0,
+			"paymentProcessing": false
+		}
+	],
+	"hasMore": false,
+	"contractBilling": {
+		"priceCents": 150000,
+		"billedCents": 150000,
+		"unbilledCents": 0
+	},
+	"owed": {
+		"owedCents": 75000,
+		"overdueCents": 0,
+		"openCount": 1,
+		"overdueCount": 0,
+		"nextDueOn": "2026-12-26"
+	}
+}

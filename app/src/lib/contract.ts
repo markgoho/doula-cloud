@@ -63,6 +63,12 @@ export interface Contract {
 	 * or an unsigned Sent Contract reports `false`. Always present -- the
 	 * Go BFF sends it on every Contract-shaped response. */
 	hasSignedPdf: boolean;
+	/** When this Contract was made and by whom (#2755), the Draft step's own
+	 * stamp, from the Contract row's own `created_at` and `created_by`. `by`
+	 * is `''` where no maker is recorded. Present on every Staff read, and
+	 * absent on a Client-portal read. A Contract redrafted after a void is a
+	 * new row with its own. */
+	drafted?: Stamp;
 	/** When the Contract was sent and by whom, from the Activity ledger's
 	 * own record of the send (#2104). Absent for a Draft, and on a
 	 * Client-portal read. */
@@ -373,17 +379,17 @@ export const REMIND_WITHHELD_WORDS: Record<Exclude<RemindWithheld, 'emailed_toda
 	not_invited: {
 		label: 'Invite',
 		toEngagement: true,
-		sentence: 'The Client has not been invited to the portal yet, so a reminder has nowhere to go. Send a portal invite first.'
+		sentence: 'The Client has not set up Client sign-in yet, so a reminder has nowhere to go. Invite the Client to sign in first.'
 	},
 	invite_lost: {
 		label: 'Re-invite',
 		toEngagement: true,
-		sentence: 'The Client’s portal invite is no longer open, so a reminder has nowhere to go. Send a new portal invite first.'
+		sentence: 'The Client’s invitation to sign in is no longer open, so a reminder has nowhere to go. Invite the Client to sign in again first.'
 	},
 	no_access: {
 		label: 'No access',
 		toEngagement: true,
-		sentence: 'The Client has no portal access, so a reminder has nowhere to go. The Portal invite row on the Engagement says why.'
+		sentence: 'The Client cannot sign in, so a reminder has nowhere to go. Client sign-in on the Engagement says why.'
 	},
 	merged: { label: 'Merged', sentence: 'This Client record was merged into another, so there is nobody to remind here.' }
 };

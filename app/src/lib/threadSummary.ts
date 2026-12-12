@@ -4,7 +4,7 @@
  * (newest last, the order MessageThread draws it in).
  */
 import type { Message } from './components/organisms/MessageThread.svelte';
-import { formatActivityTimestamp } from './dates.js';
+import { formatActivityTimestamp, formatScheduledVisit } from './dates.js';
 
 /**
 How much of the newest message the Latest row quotes before it cuts.
@@ -58,4 +58,15 @@ export function unansweredSince(messages: readonly Message[]): string | undefine
 		since = messages[index]!.createdAt;
 	}
 	return since;
+}
+
+/**
+ * What the thread says once Staff has written last (#2755): "You answered
+ * Thu Oct 22, 2:00pm." for the reader's own Message, "Priya Raman answered ..." for
+ * a colleague's. Undefined while the Client wrote last, or for an empty thread.
+ */
+export function answeredText(messages: readonly Message[], readerId: string, timeZone: string): string | undefined {
+	const newest = messages.at(-1);
+	if (newest?.senderType !== 'staff') return undefined;
+	return `${newest.senderId === readerId ? 'You' : newest.senderName} answered ${formatScheduledVisit(newest.createdAt, timeZone)}.`;
 }

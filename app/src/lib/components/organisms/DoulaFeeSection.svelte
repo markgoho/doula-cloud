@@ -31,11 +31,16 @@
 
 	let {
 		fees,
+		doulasWithoutFee = [],
 		practiceTimezone,
 		onRecord,
 		onRemove
 	}: {
 		fees: DoulaFee[];
+		/**
+		The names of the Doulas on the work who hold no fee. A fee is the one a contractor accepted on an Offer (GLOSSARY.md, Fee Payment), so a Doula who was put on the work has no card, and the pane says why.
+		*/
+		doulasWithoutFee?: string[];
 		/**
 		The Practice's own IANA zone (ADR-0036), for the date paid.
 		*/
@@ -74,16 +79,9 @@
 		status = `Payment to ${fee.doulaName} removed.`;
 	}
 
-	// #2755: how many of the fees the Practice has recorded paying.
-	const feeStateLine = $derived.by(() => {
-		if (fees.length === 0) return 'No Doula on this work has an agreed fee.';
-		const paid = fees.filter((fee) => fee.paid).length;
-		if (paid === 0) return 'Nothing paid yet.';
-		if (paid === fees.length) return 'All paid.';
-		return `${paid} of ${fees.length} paid.`;
-	});
+	const noFeeNames = $derived(new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(doulasWithoutFee));
 
-	const unpaidFirst = $derived(fees.toSorted((a, b) => Number(Boolean(a.paid)) - Number(Boolean(b.paid))));
+	const unpaidFirst =$derived(fees.toSorted((a, b) => Number(Boolean(a.paid)) - Number(Boolean(b.paid))));
 
 	const day = (value: string) => formatCalendarDayThisYear(value, practiceTimezone);
 
@@ -96,9 +94,9 @@
 {/if}
 
 <stack-l space="var(--space-4)">
-	<Text text={feeStateLine} />
-
-	{#if fees.length > 0}
+	{#if fees.length === 0}
+		<Text text="No Doula on this work has an agreed fee." />
+	{:else}
 		<StatusCardList>
 			{#each unpaidFirst as fee (fee.attachmentId)}
 				{@const paid = fee.paid}
@@ -122,8 +120,8 @@
 				<StatusCard
 					hue={paid ? 'success' : 'info'}
 					icon={paid ? 'check' : 'clock-counter-clockwise'}
-					status={paid ? 'Paid' : 'Not paid yet'}
-					day={paid ? day(paid.paidOn) : undefined}
+					status={paid ? 'Paid' : `Owed to ${fee.doulaName}`}
+					day={paid ? day(paid.paidOn) : `since ${day(fee.acceptedOn)}`}
 					title={fee.doulaName}
 					figure={formatAmount(fee.amountCents)}
 					figureNote={span(fee)}
@@ -143,6 +141,12 @@
 				</StatusCard>
 			{/each}
 		</StatusCardList>
+		{#if doulasWithoutFee.length > 0}
+			<Text
+				text="Only a fee agreed on an Offer is listed here. {noFeeNames} {doulasWithoutFee.length === 1 ? 'has' : 'have'} no agreed fee on this work."
+				tone="variant"
+			/>
+		{/if}
 	{/if}
 </stack-l>
 

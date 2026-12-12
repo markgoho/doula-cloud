@@ -206,7 +206,7 @@ export const detail = {
 	dueDate: '2027-03-01',
 	// #253: the one legal move from 'active' every role in the fixture's
 	// own role table reaches, so the continuum check sees the status
-	// section's "Mark care complete" control rendered, not hidden.
+	// section's "End care" control rendered, not hidden.
 	statusMoves: ['completed'],
 	// #943: a recorded pair, so the sweep sees the Birth outcome section's
 	// read-back and both of an Owner's controls beside it rather than only
@@ -565,7 +565,7 @@ export const asDoula: RouteVariant<RouteParameters> = {
 			doulas: [],
 			canAttachSelf: true,
 			canAddDoulas: true,
-			// #2522: the longest Portal invite row the summary draws, the
+			// #2522: the longest Client sign-in row the summary draws, the
 			// refused status with its way on, rides here too; the base's
 			// reads "Never invited".
 			clientPortalInviteStatus: 'refused',
@@ -1028,7 +1028,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 		if (path.endsWith('/on-call')) return jsonResponse(onCallPanel);
 		if (path.includes('/visits')) {
 			return jsonResponse({
-				items: [
+				upcoming: [
 					{
 						visitId: 'visit-1',
 						staffId: 'staff-1',
@@ -1048,7 +1048,9 @@ export const fixture: RouteFixture<RouteParameters> = {
 						staffName: 'Jordan Reyes',
 						createdAt: '2026-08-06T00:00:00Z',
 						type: 'prenatal'
-					},
+					}
+				],
+				items: [
 					{
 						visitId: 'visit-3',
 						staffId: 'staff-2',

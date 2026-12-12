@@ -6,7 +6,7 @@
  */
 // jscpd:ignore-start -- the sibling Engagement specs' import list
 import type { ComponentProps } from 'svelte';
-import { page as testPage } from 'vitest/browser';
+import { page as testPage, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
@@ -55,7 +55,7 @@ const coverButtons = () =>
 	testPage
 		.getByRole('button')
 		.elements()
-		.filter((button) => button.textContent.trim().endsWith(' covers tonight'));
+		.filter((button) => /Put .* on call until/.test(button.textContent));
 
 const gapsPath ='/api/practices/practice-1/engagements/engagement-1/coverage-gaps';
 
@@ -94,14 +94,14 @@ async function setupOnCall(
 
 // Details holds Changes of its own, so the section's are asked for inside
 // its region.
-const sectionButtons = (name: string) =>
-	testPage.getByRole('region', { name: 'On call' }).getByRole('button', { name, exact: true });
+const sectionButtons = (name: string | RegExp) =>
+	testPage.getByRole('region', { name: 'On call' }).getByRole('button', { name, exact: typeof name === 'string' });
 // The Doulas' days are "Change days", one for each of the fixture's two
 // Doulas; a gap's own act is "Change" (#3028).
-const onCallChanges = () => sectionButtons('Change');
-const daysChange = (index: number) => sectionButtons('Change days').nth(index);
+const onCallChanges = () => sectionButtons(/^Change when .+ cannot be reached, from /);
+const daysChange = (index: number) => sectionButtons(/^Change days for /).nth(index);
 const gapChange = (index: number) => onCallChanges().nth(index);
-const recordGapOpener = () => testPage.getByRole('button', { name: 'Record a time out of reach' });
+const recordGapOpener = () => testPage.getByRole('button', { name: 'Add a time a Doula cannot be reached' });
 
 /**
  * The page as setupOnCall renders it, with the gap form opened (#2042).
@@ -148,7 +148,7 @@ async function submitGap({
 	if (from) await testPage.getByLabelText('From', { exact: true }).fill(from);
 	if (until) await testPage.getByLabelText('Until', { exact: true }).fill(until);
 	if (reason) await testPage.getByLabelText('Reason', { exact: true }).fill(reason);
-	await testPage.getByRole('button', { name: 'Record the gap' }).click();
+	await testPage.getByRole('button', { name: 'Record this time' }).click();
 }
 
 describe('the on-call section after a Visit puts a Doula on the birth (#2568)', () => {
@@ -201,7 +201,7 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 		await openSection('Visits', fixtureDetail.clientDisplayName);
 		await testPage.getByRole('button', { name: 'Reassign' }).first().click();
 		await testPage.getByLabelText('Who takes this Visit instead?').selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
+		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
 		await openSection('On call', fixtureDetail.clientDisplayName);
 		await expect
@@ -268,7 +268,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		await expect.element(testPage.getByLabelText('From', { exact: true })).toHaveValue('2026-10-17T18:00');
 		await expect.element(testPage.getByLabelText('Until', { exact: true })).toHaveValue('2026-10-18T06:00');
 		await coveringField().selectOptions('Bo Ng');
-		await testPage.getByRole('button', { name: 'Save the gap' }).click();
+		await testPage.getByRole('button', { name: 'Save this time' }).click();
 
 		await vi.waitFor(() => expect(puts).toHaveLength(1));
 		expect(puts[0]!.path).toBe(`${gapsPath}/gap-1`);
@@ -323,7 +323,7 @@ describe('the on-call section on a birth (#1093)', () => {
 					? jsonResponse(
 							{
 								code: 'invalid_argument',
-								message: 'The coverage gap could not be saved.',
+								message: 'This time could not be saved.',
 								details: { staffId: 'Choose a doula who is on this birth.' }
 							},
 							400
@@ -437,11 +437,11 @@ describe('the on-call section on a birth (#1093)', () => {
 
 			await submitGap();
 
-			await expect.element(testPage.getByRole('link', { name: 'Enter when the gap starts' })).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: 'Enter the From day and time' })).toBeVisible();
 			expect(summaryLinks()).toEqual([
 				['Select the Doula who cannot be reached', '#coverage-gap-staff'],
-				['Enter when the gap starts', '#coverage-gap-starts'],
-				['Enter when the gap ends', '#coverage-gap-ends']
+				['Enter the From day and time', '#coverage-gap-starts'],
+				['Enter the Until day and time', '#coverage-gap-ends']
 			]);
 			await expect
 				.element(testPage.getByLabelText('From', { exact: true }))
@@ -449,7 +449,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			await expect
 				.element(testPage.getByLabelText('Until', { exact: true }))
 				.toHaveAttribute('aria-invalid', 'true');
-			await expect.element(testPage.getByText('Enter when the gap ends').last()).toBeVisible();
+			await expect.element(testPage.getByText('Enter the Until day and time').last()).toBeVisible();
 			expect(testPage.getByText('Invalid time value').query()).toBeNull();
 			expect(posted).toHaveLength(0);
 		});
@@ -459,8 +459,8 @@ describe('the on-call section on a birth (#1093)', () => {
 
 			await submitGap({ staff: 'Bo Ng', from: '2026-10-20T22:00' });
 
-			await expect.element(testPage.getByRole('link', { name: 'Enter when the gap ends' })).toBeVisible();
-			expect(summaryLinks()).toEqual([['Enter when the gap ends', '#coverage-gap-ends']]);
+			await expect.element(testPage.getByRole('link', { name: 'Enter the Until day and time' })).toBeVisible();
+			expect(summaryLinks()).toEqual([['Enter the Until day and time', '#coverage-gap-ends']]);
 			expect(testPage.getByText('Invalid time value').query()).toBeNull();
 		});
 
@@ -470,7 +470,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			await submitGap({ staff: 'Bo Ng', from: '2026-10-21T08:00', until: '2026-10-20T22:00' });
 
 			await expect
-				.element(testPage.getByRole('link', { name: 'The gap must end after it starts' }))
+				.element(testPage.getByRole('link', { name: 'The Until time must be after the From time' }))
 				.toHaveAttribute('href', '#coverage-gap-ends');
 			await expect
 				.element(testPage.getByLabelText('Until', { exact: true }))
@@ -484,12 +484,12 @@ describe('the on-call section on a birth (#1093)', () => {
 					? jsonResponse(
 							{
 								code: 'invalid_argument',
-								message: 'The coverage gap could not be saved.',
+								message: 'This time could not be saved.',
 								// Go writes a map's keys sorted, which is not the page's order.
 								details: {
-									endsAt: 'The gap must end after it starts',
+									endsAt: 'The Until time must be after the From time',
 									reason: 'Keep the reason to 500 characters or fewer.',
-									startsAt: "The gap must fall inside this birth's on-call window."
+									startsAt: "The time must fall inside this birth's on-call days."
 								}
 							},
 							400
@@ -499,10 +499,10 @@ describe('the on-call section on a birth (#1093)', () => {
 
 			await submitGap({ staff: 'Bo Ng', from: '2026-10-20T22:00', until: '2026-10-21T08:00' });
 
-			await expect.element(testPage.getByRole('link', { name: 'The gap must end after it starts' })).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: 'The Until time must be after the From time' })).toBeVisible();
 			expect(summaryLinks()).toEqual([
-				["The gap must fall inside this birth's on-call window.", '#coverage-gap-starts'],
-				['The gap must end after it starts', '#coverage-gap-ends'],
+				["The time must fall inside this birth's on-call days.", '#coverage-gap-starts'],
+				['The Until time must be after the From time', '#coverage-gap-ends'],
 				['Keep the reason to 500 characters or fewer.', '#coverage-gap-reason']
 			]);
 		});
@@ -513,7 +513,7 @@ describe('the on-call section on a birth (#1093)', () => {
 					? jsonResponse(
 							{
 								code: 'failed_precondition',
-								message: 'Care has ended on this birth, so there is no on-call window to record a gap in.'
+								message: 'Care has ended on this birth, so there is no on-call window to add a time a Doula cannot be reached in.'
 							},
 							409
 						)
@@ -526,7 +526,7 @@ describe('the on-call section on a birth (#1093)', () => {
 				.element(
 					testPage
 						.getByRole('alert')
-						.getByText('Care has ended on this birth, so there is no on-call window to record a gap in.')
+						.getByText('Care has ended on this birth, so there is no on-call window to add a time a Doula cannot be reached in.')
 				)
 				.toBeVisible();
 			expect(summaryLinks()).toEqual([]);
@@ -545,13 +545,16 @@ describe('the on-call section on a birth (#1093)', () => {
 
 		// Each Clear is described by whose gap it ends; the fixture's first
 		// gap is Persephone's.
-		const clear = testPage.getByRole('button', { name: 'Clear', exact: true }).first();
-		await expect.element(clear).toHaveAccessibleDescription(/the gap for Persephone/);
+		const clear = testPage.getByRole('button', { name: /^Clear when .+ cannot be reached, from / }).first();
+		await expect.element(clear).toHaveAccessibleDescription(/when Persephone Vandermeulen-Achterberg, CD\(DONA\) cannot be reached/);
 		await clear.click();
+		expect(cleared).toEqual([]);
+		await expect.element(testPage.getByRole('heading', { name: 'Clear this time a Doula cannot be reached?' })).toHaveFocus();
+		await testPage.getByRole('button', { name: 'Clear it' }).click();
 
 		await vi.waitFor(() => expect(cleared).toEqual([`${gapsPath}/gap-1`]));
 		await expect
-			.element(testPage.getByText('The gap for Persephone Vandermeulen-Achterberg, CD(DONA) is cleared.'))
+			.element(testPage.getByText('Persephone Vandermeulen-Achterberg, CD(DONA) can be reached again.'))
 			.toBeVisible();
 	});
 
@@ -562,9 +565,27 @@ describe('the on-call section on a birth (#1093)', () => {
 				: undefined
 		);
 
-		await testPage.getByRole('button', { name: 'Clear', exact: true }).first().click();
+		await testPage.getByRole('button', { name: /^Clear when .+ cannot be reached, from / }).first().click();
+		await testPage.getByRole('button', { name: 'Clear it' }).click();
 
 		await expect.element(testPage.getByText('You cannot clear this gap.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Clear it' })).toBeVisible();
+	});
+
+	it('sends nothing when Cancel or Escape closes the Clear question, and hands focus back to Clear', async () => {
+		const sent: string[] = [];
+		await setupOnCall((path, init) => {
+			if (init?.method === 'DELETE') sent.push(path);
+			return;
+		});
+		const clear = testPage.getByRole('button', { name: /^Clear when .+ cannot be reached, from / }).first();
+
+		await clear.click();
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(clear).toHaveFocus();
+		expect(testPage.getByRole('button', { name: 'Clear it' }).query()).toBeNull();
+		expect(sent).toEqual([]);
 	});
 
 	// #2042: the section is rows with one action each, and a form only
@@ -574,7 +595,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			await setupOnCall();
 
 			await expect.element(recordGapOpener()).toBeVisible();
-			expect(testPage.getByRole('button', { name: 'Record the gap' }).query()).toBeNull();
+			expect(testPage.getByRole('button', { name: 'Record this time' }).query()).toBeNull();
 			expect(testPage.getByLabelText('First day on call').query()).toBeNull();
 			await expect
 				.element(daysChange(0))
@@ -601,8 +622,66 @@ describe('the on-call section on a birth (#1093)', () => {
 
 			await daysChange(0).click();
 
-			expect(testPage.getByRole('button', { name: 'Record the gap' }).query()).toBeNull();
+			expect(testPage.getByRole('button', { name: 'Record this time' }).query()).toBeNull();
 			await expect.element(recordGapOpener()).toBeVisible();
+		});
+
+		it('puts focus on the form’s heading when the gap form opens, and closes it on Escape', async () => {
+			await setupGapForm();
+
+			await expect.element(testPage.getByRole('heading', { name: 'Add a time a Doula cannot be reached' })).toHaveFocus();
+			await userEvent.keyboard('{Escape}');
+
+			await expect.element(recordGapOpener()).toHaveFocus();
+			expect(testPage.getByRole('button', { name: 'Record this time' }).query()).toBeNull();
+		});
+
+		it('puts focus on the heading of a gap’s form, and Escape hands it back to that gap’s Change', async () => {
+			await setupOnCall();
+			await gapChange(0).click();
+
+			await expect.element(testPage.getByRole('heading', { name: 'Change when a Doula cannot be reached' })).toHaveFocus();
+			await userEvent.keyboard('{Escape}');
+
+			await expect.element(gapChange(0)).toHaveFocus();
+			expect(testPage.getByRole('button', { name: 'Save this time' }).query()).toBeNull();
+		});
+
+		it('puts focus on the heading of a Doula’s days form, and Cancel hands it back to her Change days', async () => {
+			await setupOnCall();
+			await daysChange(1).click();
+
+			await expect.element(testPage.getByRole('heading', { name: 'Change Bo Ng\'s on-call days' })).toHaveFocus();
+			await testPage.getByLabelText('First day on call').fill('2026-10-20');
+			await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+			await expect.element(daysChange(1)).toHaveFocus();
+			expect(testPage.getByLabelText('First day on call').query()).toBeNull();
+		});
+
+		it('shows the saved days again after a typed date is abandoned by Cancel or by pressing Change again', async () => {
+			await setupOnCall();
+			await daysChange(1).click();
+			await testPage.getByLabelText('First day on call').fill('2026-10-20');
+			await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+			await daysChange(1).click();
+			await expect.element(testPage.getByLabelText('First day on call')).toHaveValue('2026-10-31');
+
+			await testPage.getByLabelText('First day on call').fill('2026-10-21');
+			await daysChange(1).click();
+			await daysChange(1).click();
+			await expect.element(testPage.getByLabelText('First day on call')).toHaveValue('2026-10-31');
+		});
+
+		it('closes a Doula’s days form on Escape and hands focus back to her Change days', async () => {
+			await setupOnCall();
+			await daysChange(0).click();
+
+			await userEvent.keyboard('{Escape}');
+
+			await expect.element(daysChange(0)).toHaveFocus();
+			expect(testPage.getByLabelText('First day on call').query()).toBeNull();
 		});
 
 		it('closes the gap form blank on Cancel', async () => {
@@ -681,8 +760,8 @@ describe('the on-call section on a birth (#1093)', () => {
 		await expect.element(testPage.getByText(/On call Sat Oct 31 to Fri Nov 13/)).toBeVisible();
 		// The fixture's reader is staff-1: gap-1 is hers, gap-2 is Bo Ng's.
 		expect(onCallChanges().elements()).toHaveLength(1);
-		expect(testPage.getByRole('button', { name: 'Clear', exact: true }).elements()).toHaveLength(1);
-		await expect.element(onCallChanges().first()).toHaveAccessibleDescription(/the gap for Persephone/);
+		expect(testPage.getByRole('button', { name: /^Clear when .+ cannot be reached, from / }).elements()).toHaveLength(1);
+		await expect.element(onCallChanges().first()).toHaveAccessibleDescription(/when Persephone Vandermeulen-Achterberg, CD\(DONA\) cannot be reached/);
 	});
 
 	it('does not ask a Doula who is not an Owner or an Admin to choose a Doula, and records the gap as hers', async () => {
@@ -699,7 +778,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		expect(gapStaffField().query()).toBeNull();
 		await testPage.getByLabelText('From', { exact: true }).fill('2026-10-20T22:00');
 		await testPage.getByLabelText('Until', { exact: true }).fill('2026-10-21T08:00');
-		await testPage.getByRole('button', { name: 'Record the gap' }).click();
+		await testPage.getByRole('button', { name: 'Record this time' }).click();
 
 		await vi.waitFor(() => expect(posted).toHaveLength(1));
 		expect(JSON.parse(String(posted[0]!.body)).staffId).toBe('staff-1');
@@ -766,7 +845,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			const asDoulaData = asDoula.props!.data as ComponentProps<typeof Page>['data'];
 			await setupOnCall(nobodyOn, { ...asDoulaData, canAttachSelf: false });
 
-			await expect.element(testPage.getByText('No Doula is on this birth yet.')).toBeVisible();
+			await expect.element(testPage.getByText('No Doula on this work yet.')).toBeVisible();
 			expect(testPage.getByRole('link', { name: /on this birth/ }).elements()).toHaveLength(0);
 		});
 	});
@@ -805,18 +884,38 @@ describe('the on-call section on a birth (#1093)', () => {
 			tonight: { holders: [], isNobody: true }
 		};
 
+		it('tells the Doula who is out of reach so in the second person, and keeps her own cover Buttons', async () => {
+			await setupOnCall(answer(nobody), asDoula.props!.data as ComponentProps<typeof Page>['data']);
+
+			await expect
+				.element(testPage.getByText('Nobody on call now: you cannot be reached until', { exact: false }))
+				.toBeVisible();
+			expect(testPage.getByText(/^Priya Raman cannot be reached/).query()).toBeNull();
+			expect(coverButtons()).toHaveLength(3);
+		});
+
+		it('names the Doula in the third person when the gap is a colleague’s, and draws a Doula no cover Button for it', async () => {
+			const colleagues = { ...nobody, gaps: [{ ...openGap, staffId: 'staff-2', staffName: 'Bo Ng' }] };
+			await setupOnCall(answer(colleagues), asDoula.props!.data as ComponentProps<typeof Page>['data']);
+
+			await expect
+				.element(testPage.getByText('Nobody on call now: Bo Ng cannot be reached until', { exact: false }))
+				.toBeVisible();
+			expect(coverButtons()).toHaveLength(0);
+		});
+
 		it('names each other Doula who could cover, with what else she holds tonight, and one primary', async () => {
 			await setupOnCall(answer(nobody));
 
-			await expect.element(testPage.getByText('Nobody on call tonight: Priya Raman cannot be reached', { exact: false })).toBeVisible();
-			await expect.element(testPage.getByText('On call for 2 other births tonight')).toBeVisible();
-			await expect.element(testPage.getByText('On call for 1 other birth tonight')).toBeVisible();
-			await expect.element(testPage.getByText('On call for no other birth tonight')).toBeVisible();
+			await expect.element(testPage.getByText('Nobody on call now: you cannot be reached until', { exact: false })).toBeVisible();
+			await expect.element(testPage.getByText('On call for 2 other births today')).toBeVisible();
+			await expect.element(testPage.getByText('On call for 1 other birth today')).toBeVisible();
+			await expect.element(testPage.getByText('On call for no other birth today')).toBeVisible();
 			const buttons = coverButtons();
 			expect(buttons.map((button) => button.textContent.trim())).toEqual([
-				'Bethany covers tonight',
-				'Cora covers tonight',
-				'Dana covers tonight'
+				'Put Bethany on call until Sun Nov 15, 5:00am',
+				'Put Cora on call until Sun Nov 15, 5:00am',
+				'Put Dana on call until Sun Nov 15, 5:00am'
 			]);
 			expect(buttons.map((button) => button.className.includes('primary'))).toEqual([false, false, true]);
 		});
@@ -841,7 +940,7 @@ describe('the on-call section on a birth (#1093)', () => {
 				)(path);
 			});
 
-			await testPage.getByRole('button', { name: 'Cora covers tonight' }).click();
+			await testPage.getByRole('button', { name: 'Put Cora on call until Sun Nov 15, 5:00am' }).click();
 
 			await vi.waitFor(() => expect(puts).toHaveLength(1));
 			expect(puts[0]!.body).toMatchObject({ staffId: 'staff-1', coveringStaffId: 'staff-3', reason: 'Away' });
@@ -855,7 +954,7 @@ describe('the on-call section on a birth (#1093)', () => {
 				init?.method === 'PUT' ? jsonResponse({ code: 'invalid_argument', message: 'That Doula cannot cover.' }, 400) : answer(nobody)(path)
 			);
 
-			await testPage.getByRole('button', { name: 'Dana covers tonight' }).click();
+			await testPage.getByRole('button', { name: 'Put Dana on call until Sun Nov 15, 5:00am' }).click();
 
 			await expect.element(testPage.getByText('That Doula cannot cover.')).toBeVisible();
 			expect(coverButtons()).toHaveLength(3);
@@ -865,7 +964,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			const alsoOut = { ...openGap, id: 'gap-10', staffId: 'staff-2', staffName: 'Bethany Kroll' };
 			await setupOnCall(answer({ ...nobody, gaps: [openGap, alsoOut] }));
 
-			expect(coverButtons().map((button) => button.textContent.trim())).toEqual(['Cora covers tonight', 'Dana covers tonight']);
+			expect(coverButtons().map((button) => button.textContent.trim())).toEqual(['Put Cora on call until Sun Nov 15, 5:00am', 'Put Dana on call until Sun Nov 15, 5:00am']);
 			await recordGapOpener().click();
 
 			expect(coverButtons().some((button) => button.className.includes('primary'))).toBe(false);
@@ -907,9 +1006,9 @@ describe('the on-call section on a birth (#1093)', () => {
 			await setupOnCall(answer(nobody));
 
 			await expect.element(daysChange(0)).toBeVisible();
-			expect(sectionButtons('Change days').elements()).toHaveLength(4);
-			expect(sectionButtons('Clear').elements()).toHaveLength(1);
-			expect(sectionButtons('Record a time out of reach').elements()).toHaveLength(1);
+			expect(sectionButtons(/^Change days for /).elements()).toHaveLength(4);
+			expect(sectionButtons(/^Clear when .+ cannot be reached, from /).elements()).toHaveLength(1);
+			expect(sectionButtons('Add a time a Doula cannot be reached').elements()).toHaveLength(1);
 		});
 	});
 });

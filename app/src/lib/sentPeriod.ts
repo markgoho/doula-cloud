@@ -1,5 +1,5 @@
 import { formatCalendarDay } from './dates.js';
-import { isCalendarDay } from './visitSchedule.js';
+import { isCalendarDay } from './dayRange.js';
 import { dayIn } from './zonedTime.js';
 
 export type SentPreset = 'this-month' | 'last-month' | 'this-year' | 'last-year';

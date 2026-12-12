@@ -284,7 +284,7 @@
 				<Text
 					step="body-sm"
 					tone="muted"
-					text="The kept record also gets everything on the closed record: its pieces of care, with their Contracts, Invoices, Visits and Messages, its requests and notes, and its portal sign-in. A portal invite that has not been accepted is withdrawn. Each Activity entry stays labeled with the record it was written on."
+					text="The kept record also gets everything on the closed record: its pieces of care, with their Contracts, Invoices, Visits and Messages, its requests and notes, and its portal sign-in. An invitation to sign in that has not been accepted is withdrawn. Each Activity entry stays labeled with the record it was written on."
 				/>
 			</stack-l>
 		{/snippet}

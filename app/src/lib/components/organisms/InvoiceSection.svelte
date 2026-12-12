@@ -16,7 +16,7 @@
 	 * Create Invoice.
 	 *
 	 * A reader of Contract money sees three figures first, Owed, Billed and
-	 * Not billed yet, with Create Invoice in the third, then the table; each
+	 * Left to bill, with Create Invoice in the third, then the table; each
 	 * row opens on a press or its caret, an overdue one arrives open, and
 	 * Record, Refund and Reverse payment open in one modal Dialog (#3034).
 	 *
@@ -80,7 +80,7 @@
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
 	import RefundPaymentForm from '#lib/components/organisms/RefundPaymentForm.svelte';
 	import ReversePaymentForm from '#lib/components/organisms/ReversePaymentForm.svelte';
-	import { RefusalError, type FormError } from '#lib/formErrors.js';
+	import { CONNECTION_PROBLEM, RefusalError, type FormError } from '#lib/formErrors.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -92,6 +92,7 @@
 	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
@@ -120,6 +121,7 @@
 		paymentTermsDays,
 		engagementKind,
 		engagementDueDate,
+		clientName = '',
 		paymentsSettingsHref,
 		landOnInvoiceId,
 		onCreate,
@@ -156,6 +158,9 @@
 		 * Engagement that has a due date can (#2828). */
 		engagementKind: string;
 		engagementDueDate?: string;
+		/** The Client's name as the list shows it, for what voiding, writing
+		 * off, refunding and reversing mean for her. Empty reads "the Client". */
+		clientName?: string;
 		/** Gates Record payment/Void/Write off/Reverse payment/Refund payment -- ADR-0008's
 		 * Contract-money write row, Owner and Admin only. Also who is linked
 		 * to Getting paid while Stripe cannot take a card (#2200): its
@@ -450,7 +455,7 @@
 			}
 			return;
 		}
-		createError = { message: error_ instanceof Error ? error_.message : 'We could not create the Invoice.' };
+		createError = { message: refusalWords(error_, 'We could not create the Invoice.') };
 	}
 
 	// #2200: what an Owner, an Admin and anyone else can do about it.
@@ -622,7 +627,7 @@
 	// Contract has billed and what it has not. A reader served no Contract
 	// money has none, and the screen says her count in their place (ADR-0008).
 	const hasFigures = $derived(canReadInvoiceMoney && billing !== undefined && owed !== undefined);
-	// What stands in the Not billed yet cell's place. A reason Create Invoice
+	// What stands in the Left to bill cell's place. A reason Create Invoice
 	// cannot be raised is a Notice and takes the pane's width, so it is drawn
 	// under the figures and never inside the cell's narrow column.
 	const createStanding = $derived.by(() => {
@@ -634,13 +639,34 @@
 		if (billingMode === 'stripe' && !hasClientEmail) return 'no-email';
 		return 'form';
 	});
-	// The Not billed yet cell is wider while Create Invoice asks a question.
-	const isCreateRoomNeeded = $derived(isAskingBillingMode || isChangingDefaults || createFormErrors.length > 0);
+	// One primary in the pane: Record payment on what is owed, else Create Invoice.
+	const createVariant = $derived(owed && owed.owedCents > 0 ? 'secondary' : 'primary');
 	const figures = $derived<RecordFact[]>([
 		{ label: 'Owed', rich: owedFigure },
 		{ label: 'Billed', rich: billedFigure },
-		{ label: 'Not billed yet', rich: unbilledFigure, isGrowing: true, isWide: isCreateRoomNeeded }
+		{ label: 'Left to bill', rich: unbilledFigure, isGrowing: true }
 	]);
+
+	const createFormId = 'invoice-create-form';
+	const changeLabel = $derived(isAskingAmount ? 'Change when this Invoice is due and how much it bills' : 'Change when this Invoice is due');
+	let isChangeCanceled = $state(false);
+
+	function cancelChange() {
+		resetDefaults();
+		isChangeCanceled = true;
+	}
+
+	function toggleChange() {
+		isChangeCanceled = false;
+		toggleDefaults();
+	}
+
+	function handleChangeKeydown(event: KeyboardEvent) {
+		if (!isChangingDefaults || event.key !== 'Escape') return;
+		event.preventDefault();
+		event.stopPropagation();
+		cancelChange();
+	}
 
 	/*
 	 * A contractor's Invoices (#2094): the day each was raised first, since
@@ -673,35 +699,56 @@
 		}
 	]);
 
-	// Void and write-off (#271) need no confirm step of their own -- #271
-	// carries no AC for one, unlike recording a Payment -- but do share one
-	// busy/error pair, since only one is ever in flight per row.
-	let transitioningInvoiceId = $state('');
-	let transitionError = $state('');
+	// Void and write-off (#271) are not undone, so each asks first in place
+	// (#2755, InPlaceConfirm); only one is open at a time.
+	type Settling = { kind: 'void' | 'writeOff'; invoiceId: string };
+	let settling = $state<Settling | undefined>();
+	// What was just canceled, so its opener takes focus back when it reappears.
+	let canceledSettling = $state<Settling | undefined>();
+	let settleError = $state('');
 
-	async function handleVoid(invoiceId: string) {
-		transitioningInvoiceId = invoiceId;
-		transitionError = '';
+	// Money needs a connection (ADR-0059): an act the request never reached says so in the connection's words.
+	const refusalWords = (error_: unknown, fallback: string) =>
+		error_ instanceof TypeError ? CONNECTION_PROBLEM : (error_ instanceof Error ? error_.message : fallback);
+
+	const who = $derived(clientName.trim() === '' ? 'the Client' : clientName.trim());
+	const whoFirst = $derived(who.charAt(0).toUpperCase() + who.slice(1));
+
+	function startSettling(kind: Settling['kind'], invoiceId: string) {
+		canceledSettling = undefined;
+		settleError = '';
+		paymentRecorded = '';
+		settling = { kind, invoiceId };
+	}
+
+	function cancelSettling() {
+		canceledSettling = settling;
+		settling = undefined;
+		settleError = '';
+	}
+
+	async function confirmSettling(current: Settling) {
+		settleError = '';
+		// Set: the confirm is drawn only on an Invoice in the list.
+		const settled = invoices.find((invoice) => invoice.id === current.invoiceId)!;
 		try {
-			await onVoidInvoice(invoiceId);
+			await (current.kind === 'void' ? onVoidInvoice : onWriteOffInvoice)(current.invoiceId);
+			settling = undefined;
+			hasCreated = false;
+			const amount = formatAmount(settled.amountCents);
+			// The confirm and both openers are gone, so the status is where focus ends.
+			await tick();
+			paymentRecorded =
+				current.kind === 'void'
+					? `${settled.reference} is void. The ${amount} is back in Left to bill.`
+					: `${settled.reference} is written off. The ${amount} stays billed.`;
 		} catch (error_) {
-			transitionError = error_ instanceof Error ? error_.message : 'We could not void this Invoice.';
-		} finally {
-			transitioningInvoiceId = '';
+			settleError = refusalWords(error_, current.kind === 'void' ? 'We could not void this Invoice.' : 'We could not write off this Invoice.');
 		}
 	}
 
-	async function handleWriteOff(invoiceId: string) {
-		transitioningInvoiceId = invoiceId;
-		transitionError = '';
-		try {
-			await onWriteOffInvoice(invoiceId);
-		} catch (error_) {
-			transitionError = error_ instanceof Error ? error_.message : 'We could not write off this Invoice.';
-		} finally {
-			transitioningInvoiceId = '';
-		}
-	}
+	const isCanceled = (kind: Settling['kind'], invoice: Invoice) =>
+		canceledSettling?.kind === kind && canceledSettling.invoiceId === invoice.id;
 </script>
 
 <!--
@@ -755,30 +802,38 @@
 	{@const canRefund = invoice.activePaymentId !== undefined && invoice.refundableCents > 0}
 	{@const canReverse = invoice.activePaymentId !== undefined && invoice.reversible}
 	{@const hasActs = isOwnerOrAdmin && (isOpenToSettle || canRefund || canReverse)}
+	{@const isSettleOffered = isOpenToSettle && invoice.billingMode === 'by_hand'}
+	{@const isSettling = settling?.invoiceId === invoice.id}
 	<stack-l space="var(--space-related)">
 		<SummaryList rows={detailRows(invoice)} />
 		{#if invoice.paymentProcessing && isOpenToSettle}
 			<Text text={isOwnerOrAdmin ? `${PAYMENT_ON_ITS_WAY_STATUS}. ${paymentOnItsWayLine}` : `${PAYMENT_ON_ITS_WAY_STATUS}.`} />
 		{/if}
 		{#if hasActs}
+			{#if canRefund && canReverse}
+				<Text
+					text="Refund if you are giving the money back. Reverse if it never arrived, like a check that bounced."
+					tone="variant"
+				/>
+			{/if}
 			<cluster-l space="var(--space-related)">
 				{#if isOpenToSettle && !invoice.paymentProcessing}
 					<Button label="Record payment" describedBy={nameId} onClick={() => startAct('record', invoice)} />
 				{/if}
-				{#if isOpenToSettle && invoice.billingMode === 'by_hand'}
+				{#if isSettleOffered && !isSettling}
 					<Button
 						label="Void"
 						variant="secondary"
 						describedBy={nameId}
-						loading={transitioningInvoiceId === invoice.id}
-						onClick={() => handleVoid(invoice.id)}
+						focusOnAppearing={isCanceled('void', invoice)}
+						onClick={() => startSettling('void', invoice.id)}
 					/>
 					<Button
 						label="Write off"
 						variant="secondary"
 						describedBy={nameId}
-						loading={transitioningInvoiceId === invoice.id}
-						onClick={() => handleWriteOff(invoice.id)}
+						focusOnAppearing={isCanceled('writeOff', invoice)}
+						onClick={() => startSettling('writeOff', invoice.id)}
 					/>
 				{/if}
 				{#if canRefund}
@@ -788,6 +843,32 @@
 					<Button label="Reverse payment" variant="secondary" describedBy={nameId} onClick={() => startAct('reverse', invoice)} />
 				{/if}
 			</cluster-l>
+			{#if isSettleOffered && !isSettling}
+				<Text text="Void: it was a mistake. {who} owes nothing on it, and the amount goes back to Left to bill." tone="variant" />
+				<Text text="Write off: you will not collect it. {who} owes nothing on it, and it stays billed." tone="variant" />
+			{/if}
+			{#if settling && isSettling}
+				{@const amount = formatAmount(invoice.amountCents)}
+				{#if settling.kind === 'void'}
+					<InPlaceConfirm
+						heading="Void {invoice.reference}?"
+						consequence="{whoFirst} no longer owes this. The {amount} goes back to Left to bill, so you can bill it again. Use this for a bill sent by mistake or for the wrong amount."
+						confirmLabel="Void this Invoice"
+						onConfirm={() => confirmSettling(settling!)}
+						onCancel={cancelSettling}
+						error={settleError}
+					/>
+				{:else}
+					<InPlaceConfirm
+						heading="Write off {invoice.reference}?"
+						consequence="{whoFirst} no longer owes this, and you stop asking for it. The {amount} stays billed: use this when you will not collect it."
+						confirmLabel="Write off {amount}"
+						onConfirm={() => confirmSettling(settling!)}
+						onCancel={cancelSettling}
+						error={settleError}
+					/>
+				{/if}
+			{/if}
 		{/if}
 	</stack-l>
 {/snippet}
@@ -823,30 +904,30 @@
 		Invoice and every act on it. At a narrow width DataTable draws each
 		Invoice as a card with the caret at its foot.
 	-->
-	{#if hasFigures}
-		<RecordFacts facts={figures} />
-		{@render createNotice()}
-	{/if}
-	<DataTable
-		columns={invoiceColumns}
-		columnWidths="one-line"
-		recordLayout="compact"
-		isFilling
-		rows={invoices}
-		rowId={invoiceRowId}
-		rowActions={{ label: 'Details', content: invoiceToggle, isAtEnd: true }}
-		rowDetail={{ isOpen: isRowOpen, content: invoiceDetail, onToggle: toggleRow, isTinted: true }}
-		emptyMessage="No Invoices yet."
-	/>
-{/if}
-
-{#if transitionError}
-	<p role="alert">{transitionError}</p>
+	<stack-l class="money" space="var(--space-4)">
+		{#if hasFigures}
+			<RecordFacts facts={figures} />
+			{@render createNotice()}
+			{@render createForm()}
+		{/if}
+		<DataTable
+			columns={invoiceColumns}
+			columnWidths="one-line"
+			recordLayout="compact"
+			isFilling
+			rows={invoices}
+			rowId={invoiceRowId}
+			rowActions={{ label: 'Details', content: invoiceToggle, isAtEnd: true }}
+			rowDetail={{ isOpen: isRowOpen, content: invoiceDetail, onToggle: toggleRow, isTinted: true }}
+			emptyMessage="No Invoices yet."
+		/>
+	</stack-l>
 {/if}
 
 {#if !hasFigures}
 	{@render createNotice()}
-	{@render createBlock()}
+	{@render createAction()}
+	{@render createForm()}
 {/if}
 
 <Dialog
@@ -873,12 +954,18 @@
 					heading="Reverse a payment of {formatAmount(actingInvoice.amountCents)}"
 					amountCents={actingInvoice.amountCents}
 					reasonMissingMessage="Enter a reason for reversing this payment"
+					hint="Use this when the money never arrived, like a check that bounced. {whoFirst} owes this Invoice again."
 					confirmLabel="Confirm and reverse"
 					onConfirm={confirmReversal}
 					onCancel={() => (act = undefined)}
 				/>
 			{:else}
-				<RefundPaymentForm invoice={actingInvoice} onConfirm={confirmRefund} onCancel={() => (act = undefined)} />
+				<RefundPaymentForm
+					invoice={actingInvoice}
+					hint="The money goes back to {who}. The Invoice stays paid."
+					onConfirm={confirmRefund}
+					onCancel={() => (act = undefined)}
+				/>
 			{/if}
 		{/key}
 	{/if}
@@ -967,7 +1054,7 @@
 
 <!--
 	Create Invoice and everything that stands in its place (#3034): the
-	Not billed yet cell holds it when the figures are drawn, and it follows
+	Left to bill cell holds it when the figures are drawn, and it follows
 	the table for a reader served no Contract money.
 -->
 {#snippet createNotice()}
@@ -985,12 +1072,35 @@
 	{/if}
 {/snippet}
 
-{#snippet createBlock()}
+{#snippet createAction()}
 	{#if createStanding === 'ask-button'}
 		<!-- #2106: the first raise is where the billing mode is asked (#271), so
 		     the question waits for this press rather than standing on the page. -->
-		<div><Button label="Create Invoice" variant="secondary" onClick={openBillingModeQuestion} /></div>
-	{:else if createStanding === 'ask'}
+		<div><Button label="Create Invoice" variant={createVariant} onClick={openBillingModeQuestion} /></div>
+	{:else if createStanding === 'form'}
+		<cluster-l space="var(--space-related)" align="center">
+			<Button label="Create Invoice" type="submit" form={createFormId} variant={createVariant} loading={isCreating} />
+			<span>due {formatCalendarDayThisYear(termsDay, practiceTimezone)}</span>
+			<Button
+				label="Change"
+				ariaLabel={changeLabel}
+				variant="link"
+				expanded={isChangingDefaults}
+				focusOnAppearing={isChangeCanceled}
+				onClick={toggleChange}
+			/>
+		</cluster-l>
+	{/if}
+{/snippet}
+
+<!--
+	What opens under Create Invoice (#3034): the billing question the first
+	time, and the amount and due questions after Change, at the pane's own
+	measure and never inside the Left to bill cell. The form is always
+	drawn while Create Invoice is, so the cell's button can send it.
+-->
+{#snippet createForm()}
+	{#if createStanding === 'ask'}
 		<StackedForm onSubmit={handleCreate}>
 			<Heading level={3} text="Create an Invoice" focusOnAppearing />
 			{#if createFormErrors.length > 0}
@@ -1007,26 +1117,34 @@
 			/>
 			{@render invoiceDefaults()}
 			<FormActions>
-				<Button label="Create Invoice" type="submit" loading={isCreating} />
+				<Button label="Create Invoice" type="submit" variant={createVariant} loading={isCreating} />
 				<Button label="Cancel" variant="secondary" onClick={closeBillingModeQuestion} />
 			</FormActions>
 		</StackedForm>
 	{:else if createStanding === 'form'}
-		<!-- A StackedForm since #1775: a refusal puts an ErrorSummary above the button, so the form has a run to space, which #1108's bare `<form>` did not. -->
-		<StackedForm onSubmit={handleCreate}>
-			{#if createFormErrors.length > 0}
-				<ErrorSummary errors={createFormErrors} />
-			{/if}
-			<cluster-l space="var(--space-related)" align="center">
-				<Button label="Create Invoice" type="submit" loading={isCreating} />
-				<span>due {formatCalendarDayThisYear(termsDay, practiceTimezone)}</span>
-				<Button label="Change" variant="link" expanded={isChangingDefaults} onClick={toggleDefaults} />
-			</cluster-l>
-			{#if isChangingDefaults}
-				{@render amountQuestion()}
-				{@render dueQuestion()}
-			{/if}
-		</StackedForm>
+		<!-- stacked-form:ignore: Create Invoice sits in the Left to bill cell and sends this form by its id, which StackedForm takes no prop for; Escape is a shortcut for Cancel, the keyboard-reachable control. -->
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+		<form
+			id={createFormId}
+			novalidate
+			hidden={!isChangingDefaults && createFormErrors.length === 0}
+			onsubmit={handleCreate}
+			onkeydown={handleChangeKeydown}
+		>
+			<stack-l space="var(--space-field)">
+				{#if createFormErrors.length > 0}
+					<ErrorSummary errors={createFormErrors} />
+				{/if}
+				{#if isChangingDefaults}
+					<Heading level={3} text={isAskingAmount ? 'Change the amount and the due day' : 'Change the due day'} focusOnAppearing />
+					{@render amountQuestion()}
+					{@render dueQuestion()}
+					<FormActions>
+						<Button label="Cancel" variant="secondary" onClick={cancelChange} />
+					</FormActions>
+				{/if}
+			</stack-l>
+		</form>
 	{/if}
 {/snippet}
 
@@ -1049,11 +1167,18 @@
 
 {#snippet unbilledFigure()}
 	<span class="figure">{formatAmount(billing!.unbilledCents)}</span>
-	<div class="make">{@render createBlock()}</div>
+	<span class="under">of the {formatAmount(billing!.priceCents)} fee</span>
+	<div class="make">{@render createAction()}</div>
 {/snippet}
 
 <style>
 	@layer components {
+		.money {
+			inline-size: fit-content;
+			min-inline-size: min(100%, var(--measure));
+			max-inline-size: 100%;
+		}
+
 		.figure {
 			display: block;
 			font-size: var(--text-subheading-size);
@@ -1079,6 +1204,10 @@
 			display: block;
 			margin-block-start: var(--space-2);
 			font-weight: var(--font-weight-normal);
+		}
+
+		.make :global(button .label) {
+			white-space: nowrap;
 		}
 	}
 </style>

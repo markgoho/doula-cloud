@@ -59,6 +59,10 @@ export interface OnCallInput {
 	*/
 	isDoulaWanted: boolean;
 	tonight?: { isNobody: boolean; holders: readonly string[] };
+	/**
+	"now" while a time a Doula cannot be reached with nobody covering it is open, else "tonight".
+	*/
+	nobodyWhen?: 'now' | 'tonight';
 	startsOn?: string;
 }
 
@@ -71,7 +75,11 @@ export function onCallLine(input: OnCallInput): LineState {
 		return { words: input.endedOn ? `Ended ${input.endedOn}` : 'Ended' };
 	}
 	if (!input.tonight && input.isUnread) return failed();
-	if (input.tonight?.isNobody) return { words: 'Nobody tonight', tone: 'warning' };
+	if (input.tonight?.isNobody) {
+		return input.nobodyWhen === 'now'
+			? { words: 'Nobody on call now', label: 'nobody on call now', tone: 'warning' }
+			: { words: 'Nobody tonight', label: 'nobody tonight', tone: 'warning' };
+	}
 	if (input.tonight) return { words: `${input.tonight.holders.join(' and ')} tonight` };
 	if (!input.hasDoula) return { words: 'No Doula yet' };
 	return { words: input.startsOn ? `Starts ${input.startsOn}` : 'No on-call days' };

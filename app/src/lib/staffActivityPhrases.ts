@@ -138,9 +138,9 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	push_notifications_disabled: (name) => `Notifications turned off by ${client(name)}`,
 
 	// On call.
-	coverage_gap_created: (name) => `Gap in on-call cover added for ${client(name)}`,
-	coverage_gap_updated: (name) => `Gap in on-call cover changed for ${client(name)}`,
-	coverage_gap_cleared: (name) => `Gap in on-call cover closed for ${client(name)}`,
+	coverage_gap_created: (name) => `Time a Doula cannot be reached recorded on ${clients(name)} care`,
+	coverage_gap_updated: (name) => `Time a Doula cannot be reached changed on ${clients(name)} care`,
+	coverage_gap_cleared: (name) => `Time a Doula cannot be reached cleared on ${clients(name)} care`,
 	on_call_narrowing_changed: (name) => `Doulas on call for ${client(name)} changed`,
 	on_call_rule_changed: (name) => `On-call rule for ${client(name)} changed`,
 
@@ -274,9 +274,9 @@ const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> 
 	push_notifications_enabled: fixedOwn('Notifications turned on'),
 	push_notifications_disabled: fixedOwn('Notifications turned off'),
 
-	coverage_gap_created: fixedOwn('Gap in on-call cover added'),
-	coverage_gap_updated: fixedOwn('Gap in on-call cover changed'),
-	coverage_gap_cleared: fixedOwn('Gap in on-call cover closed'),
+	coverage_gap_created: fixedOwn('Time a Doula cannot be reached recorded'),
+	coverage_gap_updated: fixedOwn('Time a Doula cannot be reached changed'),
+	coverage_gap_cleared: fixedOwn('Time a Doula cannot be reached cleared'),
 	on_call_narrowing_changed: fixedOwn('Doulas on call changed'),
 	on_call_rule_changed: fixedOwn('On-call rule changed')
 };

@@ -42,6 +42,17 @@
 	interface PendingFact {
 		label: string;
 		words: string;
+		/**
+		 * The words of the act the landed cell draws after (or, with `isActBelow`, under)
+		 * its value, so the row holds the act's 44px target as the landed one does.
+		 */
+		act?: string;
+		isActBelow?: boolean;
+		/**
+		 * Words standing ahead of `words` in a cell with a track, as the weeks and
+		 * the on-call day do; every one after the first is hidden below 34rem.
+		 */
+		before?: readonly string[];
 		isWide?: boolean;
 		isGrowing?: boolean;
 		hasTrack?: boolean;
@@ -58,6 +69,17 @@
 		With `sectionList`: the line's state.
 		*/
 		state?: SectionState;
+		/**
+		With `sectionList`: how far the pane's blocks reach. `measure` (the
+		default) is the reading measure; `entries` is a log of ruled entries
+		and also holds each entry's left column.
+		*/
+		width?: 'measure' | 'entries';
+		/**
+		With `sectionList`: a pane whose cards stand at the same edge as its
+		other blocks, instead of filling the pane in as many columns as fit.
+		*/
+		capsCards?: boolean;
 	}
 
 	/**
@@ -294,7 +316,7 @@
 				});
 				const nav = splitElement?.querySelector('nav');
 				if (nav && getComputedStyle(nav).display === 'none') {
-					splitElement?.querySelector('.split-back')?.scrollIntoView({ block: 'start' });
+					splitElement?.querySelector<HTMLElement>('.split-back')?.scrollIntoView({ block: 'start' });
 				} else if (heading.getBoundingClientRect().top < 0) {
 					heading.scrollIntoView({ block: 'start' });
 				}
@@ -304,12 +326,24 @@
 		});
 	});
 
+	function bar(text: string, extra = '') {
+		return `<span class="value-placeholder${extra}"><span data-words="${text.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></span></span>`;
+	}
+
 	function pendingCell(fact: PendingFact) {
 		return createRawSnippet(() => {
-			const words = `<span class="value-placeholder"><span data-words="${fact.words.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></span></span>`;
-			return {
-				render: () => (fact.hasTrack ? `<span class="pending-pregnancy">${words} <span class="pending-track"></span></span>` : words)
-			};
+			const words = bar(fact.words);
+			const act = fact.act ? bar(fact.act, ' pending-act') : '';
+			let html = words;
+			if (fact.hasTrack && fact.before?.length) {
+				const before = fact.before.map((text) => bar(text, ' pending-before')).join('');
+				html = `<span class="pending-pregnancy"><span class="pending-words">${before}<span class="pending-row">${words}${act}</span></span><span class="pending-track"></span></span>`;
+			} else if (fact.hasTrack) {
+				html = `<span class="pending-pregnancy">${words} <span class="pending-track"></span></span>`;
+			} else if (act) {
+				html = `<span class="pending-row${fact.isActBelow ? ' pending-column' : ''}">${words}${act}</span>`;
+			}
+			return { render: () => html };
 		});
 	}
 
@@ -563,7 +597,7 @@
 							</div>
 							{#each sections as section (section.heading)}
 								{@const id = anchorId(section.heading)}
-								<section {id} aria-labelledby="{id}-heading" data-open={id === openId ? '' : undefined} hidden={id === openId ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+								<section {id} aria-labelledby="{id}-heading" data-open={id === openId ? '' : undefined} data-width={section.width ?? 'measure'} data-caps-cards={section.capsCards ? '' : undefined} hidden={id === openId ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 									<stack-l space="var(--space-4)">
 										<div class="pane-heading">
 											{#if section.icon}<Icon name={section.icon} size={20} weight="light" />{/if}
@@ -763,6 +797,49 @@
 			block-size: calc(2 * var(--space-1));
 		}
 
+		.pending-facts :global(.pending-row) {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-1) var(--space-3);
+			align-items: center;
+		}
+
+		.pending-facts :global(.pending-column) {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+
+		.pending-facts :global(.pending-words) {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.pending-facts :global(.pending-act) {
+			display: inline-flex;
+			align-items: center;
+			min-block-size: var(--hit-target-min);
+		}
+
+		.pending-facts :global(.pending-before + .pending-before) {
+			display: none;
+		}
+
+		@container (min-width: 34rem) {
+			.pending-facts :global(.pending-act) {
+				min-block-size: 0;
+			}
+
+			.pending-facts :global(.pending-words) {
+				flex-flow: row wrap;
+				justify-content: space-between;
+				column-gap: var(--space-4);
+			}
+
+			.pending-facts :global(.pending-before + .pending-before) {
+				display: block;
+			}
+		}
+
 
 		/*
 		 * The record's sections as a list and a pane (#3022). The grid is inside
@@ -772,14 +849,20 @@
 		 */
 		.split {
 			container: record-split / inline-size;
+		}
+
+		center-l {
 			--outer-text-size: var(--text-body-size);
 		}
 
-		.split-grid {
+		center-l > * {
 			--text-body-size: var(--outer-text-size);
 			--text-body-sm-size: var(--outer-text-size);
 			--text-label-size: var(--outer-text-size);
 			--text-meta-size: var(--outer-text-size);
+		}
+
+		.split-grid {
 			font-size: var(--text-body-size);
 			display: grid;
 			grid-template-columns: minmax(0, 1fr);
@@ -869,10 +952,27 @@
 
 		.split-back {
 			margin-block-end: var(--space-4);
+			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
 		}
 
-		.pane section > stack-l > :global(*:not(.frame, .column, .cards)) {
+		.pane section > stack-l {
+			--pane-measure: var(--measure);
+		}
+
+		.pane section[data-width='entries'] > stack-l {
+			--pane-measure: var(--entry-measure);
+		}
+
+		.pane section > stack-l > :global(*:not(.frame, .cards)) {
+			max-inline-size: var(--pane-measure);
+		}
+
+		.pane section[data-caps-cards] > stack-l > :global(.cards) {
 			max-inline-size: var(--measure);
+		}
+
+		.record-header {
+			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
 		}
 
 		/*
@@ -904,6 +1004,13 @@
 
 			.split-back {
 				display: none;
+			}
+
+			.line {
+				box-sizing: border-box;
+				block-size: var(--row-height);
+				min-block-size: 0;
+				padding-block: 0;
 			}
 
 			/* Beside the list, a picked section scrolls only as far as it

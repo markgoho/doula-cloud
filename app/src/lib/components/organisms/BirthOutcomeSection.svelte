@@ -162,7 +162,7 @@
 	let isClearDialogShown = $state(false);
 	let isReopenFirstShown = $state(false);
 
-	/* #2308, the shape #2199 gave "Mark care complete": on a completed
+	/* #2308, the shape #2199 gave "End care": on a completed
 	   Engagement the clear would only be refused, so she is told the order
 	   that works before anything is sent, rather than after confirming. */
 	function askToClear() {
@@ -309,7 +309,7 @@
 			<StackedForm onSubmit={handleSubmit}>
 				<!--
 					A refused *form*, so the summary rather than a Notice: the
-					same shape the hub's own "Mark care complete" question uses
+					same shape the hub's own "End care" question uses
 					a few hundred lines up, and the same reason #467 gives for
 					it -- there are fields to send her back to. #467's Notice
 					exception on this page is for a control's own outcome,

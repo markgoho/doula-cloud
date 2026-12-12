@@ -35,6 +35,12 @@ func newServer(t *testing.T, db *testdb.DB, uid string) (srv *httptest.Server, s
 	})
 }
 
+// allVisits is the first page's two runs together, for a test that reads a
+// Visit and does not care which run it sits in.
+func allVisits(l visit.ListResponse) []visit.Visit {
+	return append(append([]visit.Visit{}, l.Upcoming...), l.Items...)
+}
+
 // seedVisit inserts a Visit under engagementID assigned to staffID, using
 // the superuser Admin connection.
 func seedVisit(t *testing.T, db *testdb.DB, engagementID, staffID string) (visitID string) {

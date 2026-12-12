@@ -34,15 +34,36 @@
 	import Details from '#lib/components/atoms/Details.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 	import { formatActivityClock, formatActivityDay } from '#lib/dates.js';
 
 	interface Properties {
 		lines: readonly ActivityLogLine[];
 		timeZone: string;
+		/**
+		 * A set of links that narrows the log by kind (#2755), drawn above it.
+		 * The current one takes `aria-current="true"` and the chip's applied style; `onPick` runs as a link is followed, for a caller
+		 * that navigates without a reload.
+		 */
+		kinds?: {
+			current: string;
+			options: readonly { kind: string; label: string; href: string }[];
+			onPick?: (kind: string, event: MouseEvent) => void;
+		};
 	}
 
-	let { lines, timeZone }: Properties = $props();
+	let { lines, timeZone, kinds }: Properties = $props();
+
+	const DATE_IN_TEXT = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})(?:, (\d{4}))?\b/g;
+
+	function holdDatesTogether(text: string): string {
+		return text.replaceAll(DATE_IN_TEXT, (_match, month: string, day: string, year?: string) =>
+			year ? `${month}\u{A0}${day},\u{A0}${year}` : `${month}\u{A0}${day}`
+		);
+	}
+
+	const kindsLabelId = $props.id();
 
 	const days = $derived.by(() => {
 		const grouped: { day: string; lines: ActivityLogLine[] }[] = [];
@@ -58,6 +79,24 @@
 </script>
 
 <div class="log">
+	{#if kinds}
+		<div class="kinds">
+			<span class="kinds-label" id={kindsLabelId}>Show:</span>
+			<ul aria-labelledby={kindsLabelId}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+				{#each kinds.options as option (option.kind)}
+					<li>
+						<Link
+							href={option.href}
+							label={option.label}
+							variant="chip"
+							current={option.kind === kinds.current ? 'true' : false}
+							onClick={(event) => kinds.onPick?.(option.kind, event)}
+						/>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
 	{#each days as group, index (index)}
 		<section>
 			<Heading level={3} text={group.day} />
@@ -66,7 +105,7 @@
 					<li class="entry">
 						<Icon name={line.icon} size={20} />
 						<div class="what">
-							<span>{line.text}</span>
+							<span>{holdDatesTogether(line.text)}</span>
 							{#each line.lists ?? [] as list (list.summary)}
 								<Details summary={list.summary}>
 									<ul class="items">
@@ -96,6 +135,24 @@
 			max-inline-size: var(--measure);
 		}
 
+		.kinds {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2);
+			align-items: center;
+		}
+
+		.kinds-label {
+			color: var(--color-on-surface-variant);
+		}
+
+		.kinds ul {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2);
+		}
+
+		.kinds ul,
 		.entries {
 			margin: 0;
 			padding: 0;
@@ -112,6 +169,9 @@
 			gap: var(--space-1) var(--space-3);
 			align-items: baseline;
 			padding-block: var(--space-2);
+		}
+
+		section li {
 			border-block-start: var(--border-thin) solid var(--color-outline-variant);
 		}
 
@@ -141,6 +201,7 @@
 
 		time {
 			font-variant-numeric: tabular-nums;
+			white-space: nowrap;
 		}
 	}
 </style>

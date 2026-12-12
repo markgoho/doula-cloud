@@ -4,6 +4,7 @@ import (
 	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"doula-cloud/api/internal/fixture"
@@ -85,7 +86,8 @@ func TestRemoveMembershipHandler_LeavesHerNamedInThreadAndSchedule(t *testing.T)
 		t.Fatalf("visits status = %d, want %d", visitsResp.StatusCode, http.StatusOK)
 	}
 	visits := reqtest.Decode[visit.ListResponse](t, visitsResp)
-	if len(visits.Items) != 1 || visits.Items[0].StaffName != doulaName {
-		t.Fatalf("visits = %+v, want her one Visit, assigned to %q", visits.Items, doulaName)
+	everyVisit := slices.Concat(visits.Upcoming, visits.Items)
+	if len(everyVisit) != 1 || everyVisit[0].StaffName != doulaName {
+		t.Fatalf("visits = %+v, want her one Visit, assigned to %q", everyVisit, doulaName)
 	}
 }

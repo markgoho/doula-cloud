@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths';
+import { forgetRecordNames } from './recordNames.svelte.js';
 import { withReturnTo } from './returnTo.js';
 
 /**
@@ -96,6 +97,7 @@ back to returnTo after sign-in, and saying the session ended only when
 this document held one.
 */
 export function staffLoginAfterRefusal(returnTo: string): string {
+	forgetRecordNames();
 	const login = held.inThisDocument ? staffLoginAfterSessionEnded() : resolve('/(signed-out)/login');
 	return withReturnTo(login, returnTo);
 }
@@ -106,6 +108,7 @@ session: back to returnTo after sign-in (#2496), and saying the session
 ended only when this document held one.
 */
 export function portalLoginAfterRefusal(returnTo: string): string {
+	forgetRecordNames();
 	const login = resolve('/portal/(signed-out)/login');
 	return withReturnTo(held.inThisDocument ? `${login}?${PARAM}=${FLAG_VALUE}` : login, returnTo);
 }

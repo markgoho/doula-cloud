@@ -215,7 +215,7 @@ describe('activityLedgerColumns: an Engagement fact, from what to what (#1423)',
 				pregnancyEndedOnBefore: recordedNull,
 				pregnancyEndedOnAfter: recordedNull
 			},
-			'Birth outcome recorded for the Client: Not recorded to The Practice never learned what happened'
+			'Birth outcome recorded for the Client: Not recorded to Not known how the pregnancy ended'
 		],
 		[
 			'birth_outcome_recorded',
@@ -566,7 +566,7 @@ describe('activityEventText: the Engagement record names no Client (#3105)', () 
 		[
 			'birth_outcome_recorded',
 			{ birthOutcomeBefore: 'unknown', birthOutcomeAfter: 'loss', pregnancyEndedOnBefore: recordedNull, pregnancyEndedOnAfter: recordedNull },
-			'Birth outcome changed from The Practice never learned what happened to The pregnancy ended without a living baby'
+			'Birth outcome changed from Not known how the pregnancy ended to The pregnancy ended without a living baby'
 		]
 	])('says %s as a change a person would say', (action, diff, want) => {
 		expect(own({ action, diff })).toBe(want);

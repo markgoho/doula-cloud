@@ -42,3 +42,9 @@ Return EXACTLY:
 5. Expected and missing: the list you wrote before reading the surface brief, each item with where the expectation comes from; then, having read the brief's Category baseline, mark each item built, declined (quote the reason, and say whether it holds for a reader that product has trained), or not in the baseline.
 
 Do not edit files. Do not spawn agents. Run plain single shell commands only. Budget 25 minutes. At 25 minutes stop gathering evidence and write the report from what you have. A check with no evidence is unverified, not counted, and listed with the reason, and it does not cap its heuristic (score the heuristic on the checks you verified; all verified checks pass → 4), except where the rubric's own text says otherwise for that kind of check: <no-evidence-rule>. If your page lands on /login, stop live work, say so, and grade the rest from source; never sign in.
+
+Three things earlier rounds got wrong (2026-12-12):
+
+- A note in the evidence pack written by the orchestrator is a claim, not a reading: where a note and a reading in `reads.md` or `acts.md` disagree, the reading stands and the report says so.
+- In `acts.md` the script answers every save itself so that nothing is saved; a `403 FORBIDDEN` on a save the reader is drawn is that stub, except in the sections the pack names as reaching the BFF.
+- The browser window may be smaller than the frame you add. Take every sized reading inside the frame with `getBoundingClientRect`; press what sits outside the window by focusing it in the frame and pressing a real key, so focus readings stay true.

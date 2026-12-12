@@ -29,7 +29,7 @@
 	}: { journey: QuestionJourney; emailOnFile?: string; portalAccess?: 'none' | 'invited' | 'accepted' } = $props();
 
 	const FIELD_ID = 'intake-email';
-	const USED_FOR = 'The portal invite and each Invoice are emailed to this address.';
+	const USED_FOR = 'The invitation to sign in and each Invoice are emailed to this address.';
 
 	/*
 	 * What a change does, from `edit.go` and `portalinvite`'s lifecycle: only
@@ -69,7 +69,7 @@
 			{#if hasChangedEmail}
 				<Notice
 					variant="info"
-					message="Saving a new email address cancels any portal invite sent to the old one."
+					message="Saving a new email address cancels any invitation to sign in sent to the old one."
 				/>
 			{/if}
 		</stack-l>

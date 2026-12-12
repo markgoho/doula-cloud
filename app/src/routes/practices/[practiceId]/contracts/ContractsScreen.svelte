@@ -53,6 +53,7 @@
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { canNarrowToMine, hasDoulaChoice, hasOtherStaff, isAmbientContractor, isDoula, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 	import { rowLinkLabeler } from '#lib/rowLinkLabel.js';
+	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { sentPeriodDays, sentPeriodKey, sentPeriodWords, type SentDays, type SentPeriod } from '#lib/sentPeriod.js';
 	import { SentPeriodDraft } from '#lib/sentPeriodDraft.svelte.js';
 	import { typedIn } from '#lib/typedIn.js';
@@ -693,6 +694,10 @@
 		return `${engagement}#void-request-${request.requestId}`;
 	}
 
+	$effect(() => {
+		rememberRecordNames(contracts.items.map((contract) => ({ engagementId: contract.engagementId, name: contract.clientName })));
+	});
+
 	const rowLinkLabel = $derived(
 		rowLinkLabeler(
 			contracts.items,
@@ -880,7 +885,7 @@
 {/snippet}
 
 {#snippet intro()}
-	<Text text="Each Contract you can open, and where it stands. A row opens its Engagement." tone="muted" />
+	<Text text="Each Contract you can open, and where it stands. A row opens the care it belongs to." tone="muted" />
 {/snippet}
 
 {#snippet queueSection()}

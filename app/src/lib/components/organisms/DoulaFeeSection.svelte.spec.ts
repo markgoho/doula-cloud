@@ -47,11 +47,20 @@ async function setup({
 	return { onRecord, onRemove };
 }
 
+async function recordCheckFee(paidOn: string, note?: string) {
+	await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
+	await page.getByRole('radio', { name: 'Check' }).click();
+	if (note !== undefined) await page.getByLabelText('Note (optional)').fill(note);
+	await page.getByLabelText('Date paid').fill(paidOn);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.getByRole('button', { name: 'Confirm and record' }).click();
+}
+
 describe('DoulaFeeSection', () => {
 	it('draws a card per fee, headed by whether it is paid, with the days without a year', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Not paid yet')).toBeVisible();
+		await expect.element(page.getByText('Owed to Lena Vasquez since Jan 27')).toBeVisible();
 		await expect.element(page.getByText('Lena Vasquez', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('on this work since Jan 27')).toBeVisible();
 		await expect.element(page.getByText('Hana Kim', { exact: true })).toBeVisible();
@@ -84,15 +93,11 @@ describe('DoulaFeeSection', () => {
 		await expect.element(page.getByText('on this work since Oct 27, 2019')).toBeVisible();
 	});
 
-	// #2755: the section's first line.
-	it.each([
-		['nothing paid yet', [unpaid], 'Nothing paid yet.'],
-		['some paid', [unpaid, paid], '1 of 2 paid.'],
-		['all paid', [paid], 'All paid.']
-	])('says how many fees are paid: %s', async (_case, fees, line) => {
-		await setup({ fees });
+	it('draws no count line above the cards: each card says whether it is paid', async () => {
+		await setup();
 
-		await expect.element(page.getByText(line)).toBeVisible();
+		expect(page.getByText('Nothing paid yet.').all()).toHaveLength(0);
+		expect(page.getByText('1 of 2 paid.').all()).toHaveLength(0);
 	});
 
 	it('says so when no Doula has a fee, and draws no card', async () => {
@@ -100,6 +105,46 @@ describe('DoulaFeeSection', () => {
 
 		await expect.element(page.getByText('No Doula on this work has an agreed fee.')).toBeVisible();
 		expect(page.getByRole('listitem').all()).toHaveLength(0);
+	});
+
+	it('says why a Doula on the work has no card, naming her', async () => {
+		await render(DoulaFeeSection, {
+			fees: [unpaid],
+			doulasWithoutFee: ['Joss Okafor'],
+			practiceTimezone: 'America/New_York',
+			onRecord: vi.fn(),
+			onRemove: vi.fn()
+		});
+
+		await expect
+			.element(page.getByText('Only a fee agreed on an Offer is listed here. Joss Okafor has no agreed fee on this work.'))
+			.toBeVisible();
+	});
+
+	it('names several Doulas without a fee in one sentence', async () => {
+		await render(DoulaFeeSection, {
+			fees: [unpaid],
+			doulasWithoutFee: ['Joss Okafor', 'Bethany Kroll'],
+			practiceTimezone: 'America/New_York',
+			onRecord: vi.fn(),
+			onRemove: vi.fn()
+		});
+
+		await expect.element(page.getByText(/Joss Okafor and Bethany Kroll have no agreed fee on this work\./)).toBeVisible();
+	});
+
+	it('says nothing of Doulas without a fee when every Doula holds one', async () => {
+		await setup();
+
+		await expect.element(page.getByText('Only a fee agreed on an Offer')).not.toBeInTheDocument();
+	});
+
+	it('opens Mark fee paid with focus in its first question', async () => {
+		await setup();
+
+		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
+
+		await expect.element(page.getByLabelText('Date paid')).toHaveFocus();
 	});
 
 	it('names whose fee each act is on', async () => {
@@ -123,6 +168,30 @@ describe('DoulaFeeSection', () => {
 		await expect
 			.element(page.getByRole('status').filter({ hasText: 'Recorded: Lena Vasquez paid $450.00 on Oct 1, 2026, by bank transfer.' }))
 			.toBeVisible();
+	});
+
+	it('keeps Mark fee paid open on its questions, filled in, with the BFF’s words in a focused Notice on a 403', async () => {
+		const onRecord = vi.fn().mockRejectedValue(new RefusalError('Only an Owner or Admin can record a fee.', undefined, 403));
+		await setup({ onRecord });
+
+		await recordCheckFee('2026-10-01', 'Check 2041');
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can record a fee.');
+		await expect.element(page.getByRole('alert')).toHaveFocus();
+		await expect.element(page.getByLabelText('Note (optional)')).toHaveValue('Check 2041');
+		await expect.element(page.getByLabelText('Date paid')).toHaveValue('2026-10-01');
+		await expect.element(page.getByRole('radio', { name: 'Check' })).toBeChecked();
+	});
+
+	it('names the field the BFF refused, back on the questions, with the summary focused', async () => {
+		const onRecord = vi.fn().mockRejectedValue(new RefusalError('refused', { paidOn: 'The date cannot be before the work began' }, 400));
+		await setup({ onRecord });
+
+		await recordCheckFee('2026-10-01');
+
+		await expect.element(page.getByLabelText('Date paid')).toHaveAccessibleDescription('The date cannot be before the work began');
+		await expect.element(page.getByLabelText('Date paid')).toHaveValue('2026-10-01');
+		await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
 	});
 
 	it('refuses an empty date in its own words', async () => {
@@ -177,7 +246,7 @@ describe('DoulaFeeSection', () => {
 
 	it.each([
 		['a refusal that names no field', new Error('This payment has already been removed.'), 'This payment has already been removed.'],
-		['a failure that is not an Error', 'offline', 'We could not reverse this payment.']
+		['a failure that is not an Error', 'offline', 'There is a problem with the service. Try again in a few minutes.']
 	])('shows %s', async (_case, failure, message) => {
 		await setup({ onRemove: vi.fn().mockRejectedValue(failure) });
 

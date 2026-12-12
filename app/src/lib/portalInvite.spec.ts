@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	canReachPortal,
+	clientSignInText,
 	hasAcceptedPortalInvite,
 	hasNeverBeenInvited,
 	isBlockedInvite,
@@ -143,5 +144,27 @@ describe('a refused invite (#2522)', () => {
 		expect(isRefusedInvite({ portalInviteStatus: 'refused' })).toBe(true);
 		expect(isRefusedInvite({ portalInviteStatus: 'invited' })).toBe(false);
 		expect(isRefusedInvite({})).toBe(false);
+	});
+});
+
+describe('clientSignInText', () => {
+	it('says a Client with no invite is not invited and one who accepted is set up', () => {
+		expect(clientSignInText({})).toBe('not invited');
+		expect(clientSignInText({ portalInviteStatus: 'accepted' })).toBe('set up');
+	});
+
+	it('says a live invite is invited and not used yet, unless the send failed or was marked as spam', () => {
+		expect(clientSignInText({ portalInviteStatus: 'invited', portalInviteDelivery: 'sent' })).toBe('invited, not used yet');
+		expect(clientSignInText({ portalInviteStatus: 'invited' })).toBe('invited, not used yet');
+		expect(clientSignInText({ portalInviteStatus: 'invited', portalInviteDelivery: 'bounced' })).toBe('invited, but the email did not arrive');
+		expect(clientSignInText({ portalInviteStatus: 'invited', portalInviteDelivery: 'dead_lettered', emailSuppressed: true })).toBe('invited, but the email address is blocked');
+		expect(clientSignInText({ portalInviteStatus: 'invited', portalInviteDelivery: 'complained' })).toBe('invited, and the email was marked as spam');
+	});
+
+	it('names each state an invite can end in', () => {
+		expect(clientSignInText({ portalInviteStatus: 'refused' })).toBe('not set up, signs in through another record');
+		expect(clientSignInText({ portalInviteStatus: 'expired' })).toBe('invite expired');
+		expect(clientSignInText({ portalInviteStatus: 'revoked' })).toBe('invite withdrawn');
+		expect(clientSignInText({ portalInviteStatus: 'unlinked' })).toBe('sign-in removed');
 	});
 });

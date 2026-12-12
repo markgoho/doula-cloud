@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { DOULA_RADIOS_MAX } from '#lib/engagementRequest.js';
 import OfferSection from './OfferSection.svelte';
 import type { NewOffer, Offer } from '#lib/offer.js';
-import { SERVICE_PROBLEM } from '#lib/formErrors.js';
+import { RefusalError, SERVICE_PROBLEM } from '#lib/formErrors.js';
 
 const YEAR = new Date().getUTCFullYear();
 const contractor = { staffId: 'staff-1', name: 'Renata Alvarez', employmentType: 'contractor' };
@@ -230,15 +230,44 @@ describe('OfferSection.svelte', () => {
 		await setup({ offers: [{ ...openOffer, amountCents: undefined, terms: undefined }], isFormOpened: false });
 
 		expect(page.getByText(/^offered /).elements()).toHaveLength(0);
-		expect(page.getByText('Terms', { exact: true }).elements()).toHaveLength(0);
+		expect(page.getByText('Read the terms', { exact: true }).elements()).toHaveLength(0);
 	});
 
-	it('keeps the terms behind a closed disclosure', async () => {
+	it('keeps the open Offer a card first and puts the closed ones under Earlier Offers as rows', async () => {
+		const withdrawn: Offer = { ...openOffer, offerId: 'o-w', state: 'withdrawn', targetName: 'Dana Okafor', terms: 'Withdrawn terms.', decidedAt: `${YEAR}-08-03T16:00:00Z` };
+		const expired: Offer = { ...openOffer, offerId: 'o-e', state: 'expired', targetName: 'Lena Vasquez', amountCents: undefined, terms: undefined };
+		await setup({ offers: [declinedOffer, withdrawn, openOffer, expired], isFormOpened: false });
+
+		const earlier = page.getByRole('heading', { name: 'Earlier Offers', level: 3 });
+		await expect.element(earlier).toBeVisible();
+		const openCard = page.getByText('Awaiting a decision').element();
+		expect(openCard.compareDocumentPosition(earlier.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		await expect.element(page.getByText(/^Withdrawn Aug 3$/)).toBeVisible();
+		await expect.element(page.getByText('Lena Vasquez', { exact: true })).toBeVisible();
+		await page.getByText('Read the terms', { exact: true }).nth(2).click();
+		await expect.element(page.getByText('Withdrawn terms.')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Withdraw', exact: true }).elements()).toHaveLength(1);
+	});
+
+	it('draws no Earlier Offers heading while every Offer is open', async () => {
 		await setup({ offers: [openOffer], isFormOpened: false });
 
-		await expect.element(page.getByText('Terms', { exact: true })).toBeVisible();
+		expect(page.getByRole('heading', { name: 'Earlier Offers' }).elements()).toHaveLength(0);
+	});
+
+	it('draws only rows when no Offer is open', async () => {
+		await setup({ offers: [declinedOffer], isFormOpened: false });
+
+		await expect.element(page.getByRole('heading', { name: 'Earlier Offers' })).toBeVisible();
+		await expect.element(page.getByText('No Offer is open.')).toBeVisible();
+	});
+
+	it('keeps the terms behind a closed disclosure that reads as a thing to press', async () => {
+		await setup({ offers: [openOffer], isFormOpened: false });
+
+		await expect.element(page.getByText('Read the terms', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Two prenatal visits.')).not.toBeVisible();
-		await page.getByText('Terms', { exact: true }).click();
+		await page.getByText('Read the terms', { exact: true }).click();
 		await expect.element(page.getByText('Two prenatal visits.')).toBeVisible();
 	});
 
@@ -248,19 +277,41 @@ describe('OfferSection.svelte', () => {
 		await expect.element(page.getByText('renata@example.test', { exact: true }).first()).toBeVisible();
 	});
 
-	it('withdraws an open Offer', async () => {
+	it('asks first when Withdraw is pressed, saying what it does, and sends nothing', async () => {
 		const { onWithdraw } = await setup({ offers: [openOffer], isFormOpened: false });
 
-		await page.getByRole('button', { name: 'Withdraw' }).click();
+		await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+
+		expect(onWithdraw).not.toHaveBeenCalled();
+		await expect.element(page.getByRole('heading', { name: 'Withdraw this Offer?' })).toHaveFocus();
+		await expect.element(page.getByText('Renata Alvarez can no longer accept this work. You can offer it again.')).toBeVisible();
+	});
+
+	it('withdraws an open Offer once the Withdraw the Offer button is pressed', async () => {
+		const { onWithdraw } = await setup({ offers: [openOffer], isFormOpened: false });
+
+		await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+		await page.getByRole('button', { name: 'Withdraw the Offer' }).click();
 
 		expect(onWithdraw).toHaveBeenCalledWith('offer-1');
+		await expect.element(page.getByRole('heading', { name: 'Withdraw this Offer?' })).not.toBeInTheDocument();
+	});
+
+	it('sends nothing on Cancel and hands focus back to Withdraw', async () => {
+		const { onWithdraw } = await setup({ offers: [openOffer], isFormOpened: false });
+
+		await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		expect(onWithdraw).not.toHaveBeenCalled();
+		await expect.element(page.getByRole('button', { name: 'Withdraw', exact: true })).toHaveFocus();
 	});
 
 	it('names the Withdraw button by who was offered the work', async () => {
 		const other: Offer = { ...openOffer, offerId: 'offer-2', targetName: '', targetAddress: 'jo@example.test' };
 		const { container } = await setup({ offers: [openOffer, other], isFormOpened: false });
 
-		const withdrawButtons = page.getByRole('button', { name: 'Withdraw' });
+		const withdrawButtons = page.getByRole('button', { name: 'Withdraw', exact: true });
 		expect(describedByText(container, withdrawButtons.first())).toBe('Renata Alvarez');
 		expect(describedByText(container, withdrawButtons.nth(1))).toBe('jo@example.test');
 	});
@@ -272,22 +323,23 @@ describe('OfferSection.svelte', () => {
 		expect(page.getByRole('button', { name: 'Withdraw' }).elements()).toHaveLength(0);
 	});
 
-	it('shows the error when onWithdraw throws', async () => {
-		const onWithdraw = vi.fn().mockRejectedValue(new Error('no open offer found at this practice'));
+	it.each([
+		['shows the error when onWithdraw throws', new Error('no open offer found at this practice'), 'no open offer found at this practice'],
+		['falls back to a generic message when onWithdraw rejects with a non-Error', 'boom', 'We could not withdraw the Offer.']
+	])('%s', async (_name, rejection, shown) => {
+		const onWithdraw = vi.fn().mockRejectedValue(rejection);
 		await setup({ offers: [openOffer], onWithdraw, isFormOpened: false });
 
-		await page.getByRole('button', { name: 'Withdraw' }).click();
+		await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+		await page.getByRole('button', { name: 'Withdraw the Offer' }).click();
 
-		await expect.element(page.getByText('no open offer found at this practice')).toBeVisible();
+		await expect.element(page.getByText(shown)).toBeVisible();
 	});
 
-	it('falls back to a generic message when onWithdraw rejects with a non-Error', async () => {
-		const onWithdraw = vi.fn().mockRejectedValue('boom');
-		await setup({ offers: [openOffer], onWithdraw, isFormOpened: false });
+	it('opens the Offer this work dialog with focus in its first question', async () => {
+		await setup();
 
-		await page.getByRole('button', { name: 'Withdraw' }).click();
-
-		await expect.element(page.getByText('We could not withdraw the Offer.')).toBeVisible();
+		await expect.element(page.getByRole('radio', { name: 'Someone already at this Practice' })).toHaveFocus();
 	});
 
 	it("pre-fills the Client's first initial from her name", async () => {
@@ -415,7 +467,7 @@ describe('OfferSection.svelte', () => {
 		await page.getByLabelText('Fee (USD)').fill('450');
 		await fillFactsAndSend();
 
-		await expect.element(page.getByText('that address already holds a membership')).toBeVisible();
+		await expect.element(page.getByText('that address already holds a membership').first()).toBeVisible();
 	});
 
 	it('falls back to the service problem message when onCreate rejects with a non-Error', async () => {
@@ -426,7 +478,118 @@ describe('OfferSection.svelte', () => {
 		await page.getByLabelText('Fee (USD)').fill('450');
 		await fillFactsAndSend();
 
-		await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
+		await expect.element(page.getByText(SERVICE_PROBLEM).first()).toBeVisible();
+	});
+
+	it('puts a refusal naming the address under the address field, with the summary focused and what was typed kept', async () => {
+		const onCreate = vi
+			.fn()
+			.mockRejectedValue(new RefusalError('That address cannot receive email.', { email: 'That address cannot receive email.' }, 400));
+		await setup({ onCreate, doulas: [] });
+
+		await page.getByLabelText('Email address').fill('new.doula@example.test');
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByLabelText('Email address')).toHaveAccessibleDescription('That address cannot receive email.');
+		await expect.element(page.getByRole('link', { name: 'That address cannot receive email.' })).toHaveAttribute('href', '#offer-email');
+		await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
+		await expect.element(page.getByLabelText('Email address')).toHaveValue('new.doula@example.test');
+		await expect.element(page.getByLabelText('Fee (USD)')).toHaveValue(450);
+		await expect.element(page.getByLabelText('General area')).toHaveValue('North side');
+	});
+
+	it('puts a refusal naming the address under the Doula question when the address came off her Membership', async () => {
+		const onCreate = vi
+			.fn()
+			.mockRejectedValue(new RefusalError('That address cannot receive email.', { email: 'That address cannot receive email.' }, 409));
+		await setup({ onCreate });
+
+		await chooseContractor();
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('link', { name: 'That address cannot receive email.' })).toHaveAttribute('href', '#offer-doula-staff-1');
+		await expect.element(page.getByRole('radio', { name: 'Renata Alvarez' })).toBeChecked();
+	});
+
+	it.each([
+		['staffId', '#offer-doula-staff-1'],
+		['amountCents', '#offer-fee'],
+		['clientFirstInitial', '#offer-initial'],
+		['clientArea', '#offer-area'],
+		['dueDate', '#offer-due-date'],
+		['terms', '#offer-terms']
+	])('puts a refusal naming %s under its own field', async (key, href) => {
+		const message = `The BFF refused ${key}.`;
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError(message, { [key]: message }, 400));
+		await setup({ onCreate });
+
+		await chooseContractor();
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', href);
+	});
+
+	it('puts a refusal naming the Doula on the select the summary links, and the link moves focus there', async () => {
+		const message = 'Choose a Doula';
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError(message, { staffId: message }, 400));
+		const { container } = await setup({ onCreate, doulas: employees(DOULA_RADIOS_MAX + 1) });
+
+		await chooseSomeoneHere();
+		await page.getByLabelText('Doula', { exact: true }).selectOptions('staff-3');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', '#offer-doula');
+		await expect.element(page.getByLabelText('Doula', { exact: true })).toHaveAccessibleDescription(message);
+		expect(danglingSummaryTargets(container)).toEqual([]);
+		await page.getByRole('link', { name: message }).click();
+		await expect.element(page.getByLabelText('Doula', { exact: true })).toHaveFocus();
+	});
+
+	it('puts a refusal naming the Doula on the group the summary links when radios are drawn', async () => {
+		const message = 'Choose a Doula';
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError(message, { staffId: message }, 400));
+		await setup({ onCreate });
+
+		await chooseSomeoneHere();
+		await page.getByRole('radio', { name: 'Renata Alvarez' }).click();
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', '#offer-doula-staff-1');
+		await expect.element(page.getByRole('group', { name: 'Doula', exact: true })).toHaveTextContent(message);
+		await page.getByRole('link', { name: message }).click();
+		await expect.element(page.getByRole('radio', { name: 'Renata Alvarez' })).toHaveFocus();
+	});
+
+	it('puts a refusal naming the Doula on the question when the address was typed', async () => {
+		const message = 'Choose a Doula';
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError(message, { staffId: message }, 400));
+		await setup({ onCreate, doulas: employees(DOULA_RADIOS_MAX + 1) });
+
+		await page.getByLabelText('Someone new, by email').click();
+		await page.getByLabelText('Email address').fill('new.doula@example.test');
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', '#offer-target-staff');
+		await expect.element(page.getByRole('group', { name: 'Offer this work to' })).toHaveTextContent(message);
+	});
+
+	it('shows a 403 as a focused error Notice, with the form still open and filled', async () => {
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError('Only an Owner or Admin can offer this work.', undefined, 403));
+		await setup({ onCreate });
+
+		await chooseContractor();
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can offer this work.');
+		await expect.element(page.getByRole('alert')).toHaveFocus();
+		await expect.element(page.getByLabelText('Fee (USD)')).toHaveValue(450);
+		await expect.element(page.getByLabelText('General area')).toHaveValue('North side');
 	});
 
 	// #1228: novalidate takes StackedForm's browser refusal away, so this

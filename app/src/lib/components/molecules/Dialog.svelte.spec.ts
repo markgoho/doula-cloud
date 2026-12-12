@@ -30,6 +30,57 @@ describe('Dialog', () => {
 		await expect.element(page.getByRole('dialog', { name: 'Example dialog' })).toBeVisible();
 	});
 
+	it('keeps a long form’s closing Buttons inside the dialog while the body scrolls', async () => {
+		const longForm = createRawSnippet(() => ({
+			render: () =>
+				'<form><label>First <input name="first" /></label><div style="block-size: 4000px"></div><cluster-l><button type="button">Send</button><button type="button">Cancel</button></cluster-l></form>'
+		}));
+		render(Dialog, { open: true, label: 'Long form', children: longForm });
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+
+		const dialog = page.getByRole('dialog').element();
+		expect(dialog.scrollHeight).toBeGreaterThan(dialog.clientHeight);
+		const row = page.getByRole('button', { name: 'Send' }).element().parentElement!.getBoundingClientRect();
+		const frame = dialog.getBoundingClientRect();
+
+		expect(row.bottom).toBeLessThanOrEqual(frame.bottom);
+		expect(row.top).toBeGreaterThanOrEqual(frame.top);
+	});
+
+	it('puts focus in the first field of a form it opens, not on a heading it holds', async () => {
+		const withHeading = createRawSnippet(() => ({
+			render: () => '<form><h3 tabindex="-1">Heading</h3><label>First <input name="first" /></label></form>'
+		}));
+		render(Dialog, { open: true, label: 'A form', children: withHeading });
+
+		await expect.element(page.getByLabelText('First')).toHaveFocus();
+	});
+
+	it('puts focus on its heading when it holds no field', async () => {
+		const noField = createRawSnippet(() => ({
+			render: () => '<div><h2>Heading</h2><a href="#x">A link</a></div>'
+		}));
+		render(Dialog, { open: true, label: 'No field', children: noField });
+
+		await expect.element(page.getByRole('heading', { name: 'Heading' })).toHaveFocus();
+	});
+
+	it('puts focus on its heading, not the first field, when told to', async () => {
+		const rowsThenField = createRawSnippet(() => ({
+			render: () => '<div><h2>Heading</h2><button type="button">Take off</button><label>First <input name="first" /></label></div>'
+		}));
+		render(Dialog, { open: true, label: 'Rows first', initialFocus: 'heading', children: rowsThenField });
+
+		await expect.element(page.getByRole('heading', { name: 'Heading' })).toHaveFocus();
+	});
+
+	it('leaves focus to the browser when it holds neither a field nor a heading', async () => {
+		const bare = createRawSnippet(() => ({ render: () => '<div><button type="button">Only</button></div>' }));
+		render(Dialog, { open: true, label: 'Bare', children: bare });
+
+		await expect.element(page.getByRole('button', { name: 'Only' })).toHaveFocus();
+	});
+
 	/*
 	 * The `close` event fires on Escape and on any close() call, so this
 	 * one assertion covers both -- and it's what keeps the bindable `open`

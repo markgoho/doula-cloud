@@ -6,10 +6,12 @@
 	export const PREVIOUS_CONTRACT_PDF_NOTICE =
 		'This PDF is from an earlier Contract on this work that was signed and later voided.';
 
+	const ASK_TO_VOID_LINE = 'Tell an Owner or Admin why this Contract should end. Only they can void it.';
+
 	/** What a void costs, said before the button and again in the
 	 * confirmation (#2004). */
 	export const VOID_CONSEQUENCE =
-		'Voiding ends this Contract for good. Nothing more can be invoiced under it, and an Invoice already raised stays as it is, owed until it is paid or written off. A new Contract starts again from a Draft.';
+		'Voiding ends this Contract for good. Nothing more can be invoiced under it. An Invoice already sent stays owed until it is paid, or until an Owner or Admin writes it off. A new Contract starts again from a Draft.';
 </script>
 
 <script lang="ts">
@@ -18,6 +20,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import type { SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import { formatActivityTimestamp, formatCalendarDayThisYear, formatInstantThisYear } from '#lib/dates.js';
@@ -35,8 +38,8 @@
 
 	/**
 	 * The Contract pane on the Staff Engagement view (#3033): one ruled block
-	 * with the fee on top and the Contract's three steps under it (Draft,
-	 * Sent, Signed), each step's state said in text, then the acts for the
+	 * with the Contract's three steps (Draft, Sent, Signed), each step's state
+	 * said in text, then the fee in its own row, then the acts for the
 	 * state, the Contract's text behind a Button, and voiding as the last act.
 	 *
 	 * Permission is presence, as it has always been here: onVoid is present
@@ -63,6 +66,7 @@
 		onRequestVoid,
 		onDeclineVoidRequest,
 		rows = [],
+		drafted,
 		sent,
 		signed,
 		openedAt,
@@ -98,6 +102,10 @@
 		When it was first sent and by whom (#2104), absent for a Draft.
 		*/
 		sent?: Stamp;
+		/**
+		When it was drafted and by whom, the person left out where who drafted it was never recorded.
+		*/
+		drafted?: Pick<Stamp, 'at'> & Partial<Pick<Stamp, 'by'>>;
 		/**
 		When it was signed and the name typed to sign it (#2104).
 		*/
@@ -155,6 +163,8 @@
 	const otherRows = $derived(rows.slice(1));
 
 	const stampThisYear = (stamp: Stamp) => `${formatInstantThisYear(stamp.at, timeZone)} by ${stamp.by}`;
+	// The signature carries the name typed to sign (#2104): evidence, not the name the Practice uses.
+	const signedThisYear = (stamp: Stamp) => `${formatInstantThisYear(stamp.at, timeZone)} as ${stamp.by}`;
 
 	type Step = { name: string; isReached: boolean; lines: string[] };
 
@@ -179,12 +189,16 @@
 	});
 
 	const steps = $derived<Step[]>([
-		{ name: 'Draft', isReached: true, lines: [] },
+		{
+			name: 'Draft',
+			isReached: true,
+			lines: drafted ? [drafted.by ? stampThisYear({ at: drafted.at, by: drafted.by }) : formatInstantThisYear(drafted.at, timeZone)] : []
+		},
 		{ name: 'Sent', isReached: status !== 'draft', lines: sentLines },
 		{
 			name: 'Signed',
 			isReached: isSignedBefore,
-			lines: isSignedBefore ? [stampThisYear(signed!)] : (status === 'sent' ? [`Waiting for ${clientName}`] : [])
+			lines: isSignedBefore ? [signedThisYear(signed!)] : (status === 'sent' ? [`Waiting for ${clientName}`] : [])
 		},
 		...(status === 'voided' ? [{ name: 'Voided', isReached: true, lines: ['No longer active'] }] : [])
 	]);
@@ -272,53 +286,60 @@
 
 	let isVoidingShown = $state(false);
 	let isVoidOpenerRefocused = $state(false);
-	let isVoiding = $state(false);
 	let voidError = $state('');
-	let requestReason = $state('');
 
 	function openVoiding() {
 		isVoidOpenerRefocused = false;
+		voidError = '';
 		isVoidingShown = true;
 	}
 
 	function cancelVoiding() {
 		isVoidOpenerRefocused = true;
 		isVoidingShown = false;
-		requestReason = '';
+		voidError = '';
+	}
+
+	// The open request's red Void asks first too, beside the Decline it sits with.
+	let isRequestVoidShown = $state(false);
+	let isRequestVoidOpenerRefocused = $state(false);
+
+	function openRequestVoid() {
+		isRequestVoidOpenerRefocused = false;
+		voidError = '';
+		isRequestVoidShown = true;
+	}
+
+	function cancelRequestVoid() {
+		isRequestVoidOpenerRefocused = true;
+		isRequestVoidShown = false;
 		voidError = '';
 	}
 
 	async function handleVoid() {
 		voidError = '';
-		isVoiding = true;
 		try {
 			await onVoid!();
 		} catch (error_) {
 			voidError = error_ instanceof Error ? error_.message : 'We could not void the Contract.';
-		} finally {
-			isVoiding = false;
 		}
 	}
 
-	async function handleRequestVoid() {
+	async function handleRequestVoid(reason: string) {
 		voidError = '';
-		if (!requestReason.trim()) {
+		if (!reason.trim()) {
 			voidError = 'Enter why this Contract needs to be voided';
 			return;
 		}
-		if (isVoidRequestReasonTooLong(requestReason)) {
+		if (isVoidRequestReasonTooLong(reason)) {
 			voidError = `Use ${VOID_REQUEST_REASON_LIMIT} characters or fewer for the reason`;
 			return;
 		}
-		isVoiding = true;
 		try {
-			await onRequestVoid!(requestReason);
+			await onRequestVoid!(reason);
 			isVoidingShown = false;
-			requestReason = '';
 		} catch (error_) {
 			voidError = error_ instanceof Error ? error_.message : 'We could not send the void request.';
-		} finally {
-			isVoiding = false;
 		}
 	}
 
@@ -347,8 +368,17 @@
 					<time datetime={openRequest.createdAt}>{formatInstantThisYear(openRequest.createdAt, timeZone)}</time>
 				</p>
 				<p>{openRequest.reason}</p>
-				<p class="measure">{VOID_CONSEQUENCE}</p>
-				{#if isDeclineFormShown}
+				{#if isRequestVoidShown}
+					<InPlaceConfirm
+						heading="Void this Contract for good?"
+						consequence={VOID_CONSEQUENCE}
+						confirmLabel="Void this Contract"
+						onConfirm={handleVoid}
+						onCancel={cancelRequestVoid}
+						error={voidError}
+					/>
+				{:else if isDeclineFormShown}
+					<p class="measure">{VOID_CONSEQUENCE}</p>
 					<div class="reason" {@attach takeFocusInField}>
 					<LabeledField label="Reason for declining">
 						{#snippet children({ id, describedBy, invalid })}
@@ -376,9 +406,15 @@
 						<Button label="Cancel" variant="secondary" onClick={cancelDeclineForm} />
 					</cluster-l>
 				{:else}
+					<p class="measure">{VOID_CONSEQUENCE}</p>
 					<cluster-l>
 						{#if onVoid}
-							<Button label="Void this Contract" variant="destructive" onClick={handleVoid} loading={isVoiding} />
+							<Button
+								label="Void this Contract"
+								variant="destructive"
+								onClick={openRequestVoid}
+								focusOnAppearing={isRequestVoidOpenerRefocused}
+							/>
 						{/if}
 						<Button
 							label="Decline"
@@ -388,9 +424,6 @@
 							focusOnAppearing={isDeclineOpenerRefocused}
 						/>
 					</cluster-l>
-				{/if}
-				{#if voidError}
-					<p role="alert">{voidError}</p>
 				{/if}
 			</section>
 		{:else}
@@ -409,6 +442,21 @@
 	{/if}
 
 	<div class="block">
+		<ol class="steps" aria-label="Where the Contract is">
+			{#each steps as step (step.name)}
+				<li class:reached={step.isReached}>
+					<span class="dot">
+						{#if step.isReached}<Icon name="check" size={16} />{/if}
+					</span>
+					<span class="name">{step.name}<span class="visually-hidden">{step.isReached ? ', done' : ', not yet'}</span></span>
+					<span class="lines">
+						{#each step.lines as line (line)}
+							<span class="quiet">{line}</span>
+						{/each}
+					</span>
+				</li>
+			{/each}
+		</ol>
 		{#if feeRow}
 			<div class="fee">
 				<span class="fee-label">{feeRow.label}</span>
@@ -432,21 +480,6 @@
 				<span class="plain-value">{row.value}</span>
 			</div>
 		{/each}
-		<ol class="steps" aria-label="Where the Contract is">
-			{#each steps as step (step.name)}
-				<li class:reached={step.isReached}>
-					<span class="dot">
-						{#if step.isReached}<Icon name="check" size={16} />{/if}
-					</span>
-					<span class="name">{step.name}<span class="visually-hidden">{step.isReached ? ', done' : ', not yet'}</span></span>
-					<span class="lines">
-						{#each step.lines as line (line)}
-							<span class="quiet">{line}</span>
-						{/each}
-					</span>
-				</li>
-			{/each}
-		</ol>
 	</div>
 
 	{#if isPreviousContractPdf && onDownloadPdf}
@@ -504,36 +537,30 @@
 	{#if isVoidOffered}
 		<div class="last">
 			{#if isVoidingShown}
-				<Heading level={3} text={onVoid ? 'Void this Contract?' : 'Ask to void this Contract'} focusOnAppearing />
-				<p class="measure">{VOID_CONSEQUENCE}</p>
-				{#if !onVoid}
-					<LabeledField label="Reason">
-						{#snippet children({ id, describedBy, invalid })}
-							<Textarea
-								{id}
-								{describedBy}
-								{invalid}
-								value={requestReason}
-								maxLength={VOID_REQUEST_REASON_LIMIT}
-								onInput={(value) => (requestReason = value)}
-							/>
-						{/snippet}
-					</LabeledField>
+				{#if onVoid}
+					<InPlaceConfirm
+						heading="Void this Contract?"
+						consequence={VOID_CONSEQUENCE}
+						confirmLabel="Void this Contract"
+						onConfirm={handleVoid}
+						onCancel={cancelVoiding}
+						error={voidError}
+					/>
+				{:else}
+					<InPlaceConfirm
+						heading="Ask to void this Contract"
+						consequence="{ASK_TO_VOID_LINE} {VOID_CONSEQUENCE}"
+						confirmLabel="Send request"
+						reason={{ label: 'Reason', maxLength: VOID_REQUEST_REASON_LIMIT }}
+						isRequest
+						onConfirm={handleRequestVoid}
+						onCancel={cancelVoiding}
+						error={voidError}
+					/>
 				{/if}
-				{#if voidError}
-					<p role="alert">{voidError}</p>
-				{/if}
-				<cluster-l>
-					{#if onVoid}
-						<Button label="Void this Contract" variant="destructive" onClick={handleVoid} loading={isVoiding} />
-					{:else}
-						<Button label="Send request" onClick={handleRequestVoid} loading={isVoiding} />
-					{/if}
-					<Button label="Cancel" variant="secondary" onClick={cancelVoiding} />
-				</cluster-l>
 			{:else}
 				<Button
-					label={onVoid ? 'Void this Contract' : 'Ask to void this Contract'}
+					label={onVoid ? 'Void this Contract' : 'Ask an Owner or Admin to void this Contract'}
 					variant="link"
 					onClick={openVoiding}
 					focusOnAppearing={isVoidOpenerRefocused}
@@ -546,6 +573,8 @@
 <style>
 	@layer components {
 		.pane {
+			/* tokens:ignore -- the pane's one measure: the step rules and the Button row end on the same edge, wide enough for the two acts of a signed Contract on one row */
+			--pane-measure: 38rem;
 			display: grid;
 			gap: var(--space-4);
 			justify-items: start;
@@ -589,8 +618,7 @@
 
 		.block {
 			display: grid;
-			/* tokens:ignore -- the block is as wide as its own content wants, one decision of this pane */
-			inline-size: min(100%, 30rem);
+			inline-size: min(100%, var(--pane-measure));
 			border-block: var(--border-thin) solid var(--color-outline-variant);
 		}
 
@@ -601,7 +629,7 @@
 			align-items: baseline;
 			justify-content: space-between;
 			padding-block: var(--space-3);
-			border-block-end: var(--border-thin) solid var(--color-outline-variant);
+			border-block-start: var(--border-thin) solid var(--color-outline-variant);
 		}
 
 		.fee-label {
@@ -685,6 +713,8 @@
 		.acts {
 			display: flex;
 			flex-wrap: wrap;
+			justify-content: space-between;
+			inline-size: min(100%, var(--pane-measure));
 			gap: var(--space-2) var(--space-3);
 		}
 

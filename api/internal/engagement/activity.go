@@ -208,7 +208,7 @@ func entryDetail(action string, diff []byte, before, after sql.NullString) strin
 	case string(activity.ActionDoulaAttached):
 		return attachmentDetail(after)
 	case string(activity.ActionDoulaTakenOff):
-		return "Taken off this work as the Doula: " + staffDisplayName(after)
+		return "Doula taken off: " + staffDisplayName(after)
 	case string(activity.ActionOfferSent):
 		if !after.Valid {
 			return ""
@@ -281,7 +281,7 @@ func narrowingDay(day *string) string {
 // so a Doula who has since left ("a former colleague") never opens the
 // sentence in lower case.
 func attachmentDetail(attached sql.NullString) string {
-	return "Put on this work as the Doula: " + staffDisplayName(attached)
+	return "Doula added: " + staffDisplayName(attached)
 }
 
 // refundDetail says where a Refund came from when nobody in DoulaCloud

@@ -11,6 +11,7 @@ function base(overrides: Partial<SectionOrderInput>): SectionOrderInput {
 		kind: 'birth',
 		today: dayIn(NOW, ZONE),
 		hasDoula: true,
+		isDoulaWanted: false,
 		hasVisits: true,
 		hasMessages: true,
 		hasInvoices: true,
@@ -134,6 +135,23 @@ describe('sectionOrder', () => {
 		expect(before.indexOf('On call')).toBeGreaterThan(before.indexOf('Invoices'));
 		const during = sectionOrder(base({ dueDate: '2026-12-05', onCallWindow: { from: '2026-11-14', to: '2026-12-19' } }));
 		expect(during[0]).toBe('On call');
+	});
+
+	it('keeps the marked On call line among the filled lines when no Doula is on the work (Tamsin Reyes)', () => {
+		const tamsin = {
+			hasDoula: false,
+			isDoulaWanted: true,
+			dueDate: '2026-12-10',
+			onCallWindow: { from: '2026-12-10', to: '2026-12-24' },
+			hasVisits: false,
+			hasMessages: false,
+			hasInvoices: false,
+			hasOffers: false,
+			hasCarePlan: false,
+			hasBirthPlan: false
+		};
+		expect(sectionOrder(base(tamsin))).toEqual(['Contract', 'On call', 'Visits', 'Birth Plan', 'Messages', 'Care Plan', 'Invoices', 'Offers', 'Birth outcome', 'Activity', 'Details']);
+		expect(sectionOrder(base({ ...tamsin, isDoulaWanted: false })).indexOf('On call')).toBeGreaterThan(5);
 	});
 
 	it('reads today in the Practice zone: the same instant is before on call in New York and on call in Tokyo', () => {

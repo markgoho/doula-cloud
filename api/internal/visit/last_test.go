@@ -14,15 +14,31 @@ func readVisits(t *testing.T, e *env, query string) visit.ListResponse {
 	return reqtest.Expect[visit.ListResponse](t, http.MethodGet, e.visitsURL(query), http.StatusOK, e.SignedIn)
 }
 
+// seedMixedVisits seeds two past Visits (three days and a day ago), one a
+// day ahead and one unscheduled, and returns the two past ones' ids.
+func (e *env) seedMixedVisits(t *testing.T, now time.Time) (oldest, newest string) {
+	t.Helper()
+	oldest = seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(-72*time.Hour))
+	newest = seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(-24*time.Hour))
+	seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(24*time.Hour))
+	seedVisit(t, e.DB, e.Engagement.ID, e.Staff.ID)
+	return oldest, newest
+}
+
+// seedPastVisits seeds count Visits an hour apart, all before now, enough
+// to push the list onto a second page.
+func (e *env) seedPastVisits(t *testing.T, count int) {
+	t.Helper()
+	for i := range count {
+		seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, time.Now().Add(-time.Duration(i+1)*time.Hour))
+	}
+}
+
 // #2991: the first page names the newest Visit scheduled before now, over
 // the whole Engagement.
 func TestListHandler_LastIsTheNewestVisitBeforeNow(t *testing.T) {
 	e := newEnv(t)
-	now := time.Now()
-	seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(-96*time.Hour))
-	newest := seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(-24*time.Hour))
-	seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(24*time.Hour))
-	seedVisit(t, e.DB, e.Engagement.ID, e.Staff.ID)
+	_, newest := e.seedMixedVisits(t, time.Now())
 
 	last := readVisits(t, e, "").Last
 
@@ -43,9 +59,7 @@ func TestListHandler_LastIsAbsentWithNoPastVisit(t *testing.T) {
 
 func TestListHandler_LastIsOnTheFirstPageOnly(t *testing.T) {
 	e := newEnv(t)
-	for i := range 32 {
-		seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, time.Now().Add(-time.Duration(i+1)*time.Hour))
-	}
+	e.seedPastVisits(t, 32)
 
 	first := readVisits(t, e, "")
 	if first.Last == nil || first.NextCursor == nil {
