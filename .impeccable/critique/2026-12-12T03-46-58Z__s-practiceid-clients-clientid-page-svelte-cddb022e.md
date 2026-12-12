@@ -17,7 +17,7 @@ Round 3: 31/40 and 18/20. Round 2: 26/40 and 16/20. Round 1: 20/40 and 18/20. Ba
 
 Up on the screen's own account: H2 3→4, H4 2→3. Down on the pack's: H1 4→2, H5 2→1, H9 3→1.
 
-Tasks: T1, T2, T3, T5, T8 and T9 pass for all three. T9 (keyboard) and T3 pass for the first time for all three.
+Tasks: T1, T2, T3, T5, T8 and T9 pass for all three; T9 (keyboard) passes for all three for the first time. T4 fails for all three (round 3: pass), on the two-word miss below. Graders A and B fail T6, T7, T10, T11 and T12 on evidence the pack did not hold (T7 passed in round 3); grader C passes T6, T7, T10 and T12 on what was verified and leaves T11 unverified.
 
 ## Defects in today's code
 
@@ -32,12 +32,12 @@ Tasks: T1, T2, T3, T5, T8 and T9 pass for all three. T9 (keyboard) and T3 pass f
 9. **"Find the other record" opens with empty boxes** (Dee's walk).
 10. **A contractor opening the join page by address is returned to the record with no word** (Lena's walk).
 11. **"Note added." lands half below the fold at 375** with the new note off screen (Lena's walk).
-12. **The seed's Owner with a second factor cannot sign in**: the printed session is refused (401), so the Erase confirm step is still unreachable. T11.
+12. **The Erase confirm step was not reached** (T11). The seed's printed session for its Owner with a second factor did not take in the orchestrator's tab: the cookie was not set (the tab already held a session that script cannot replace), so the 401 does not show the seed's session is bad. Untested on a clean origin; the evidence pack's "the app refuses that session" overstates it.
 13. **Activity's dates disagree with Care's** on seeded Clients (Lena's walk): the seed backdates only the first entry (#3215).
 
 ## Decisions the graders failed, not defects
 
-- A two-word search that finds nobody does not carry the name to "Add a new Client" (T4): #1716 and #1758 decided a searched name is never split, and the page says so. The rubric's T4 needs to be read against that decision or the decision reopened.
+- A two-word search that finds nobody does not carry the name to "Add a new Client" (T4): #1716 and #1758 decided a searched name is never split, and the page says so. The rubric's T4 ("carrying what was typed") is amended to that decision before round 5.
 - An empty Notes pane takes three lines at 375 (8d): the line that says who reads notes was cut to fit two and no longer read as a sentence; it was restored.
 - "No care yet" where the rubric's 1d says "No care under way": the two now mean different things (never had care; had care that ended).
 
