@@ -17,14 +17,11 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 	import { homeStructuredDataTag } from '#lib/structuredData.js';
 	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
-	import { SEARCH_PAGE_SECTIONS } from '#lib/searchPage.js';
-	import { searchPages } from '#lib/searchPages.js';
 
 	const title = `${PRODUCT_NAME}: software for running a doula practice`;
 	const structuredData = homeStructuredDataTag();
 	const headline = "I'm building the thing you keep rebuilding in a spreadsheet.";
 	const description = `${headline} ${PRODUCT_NAME} opens in January 2027.`;
-	const bills = searchPages.find((page) => page.path === SEARCH_PAGE_SECTIONS.bills.path);
 </script>
 
 <svelte:head>
@@ -74,12 +71,6 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		</div>
 	</div>
 
-	{#if bills}
-		<p class="meanwhile">
-			I also keep track of <a href={bills.path}>the bills about doulas in Congress and every state</a>. I check them every
-			week.
-		</p>
-	{/if}
 </main>
 
 <style>
@@ -114,20 +105,6 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	.aside {
 		flex-basis: 20rem;
 		flex-grow: 1;
-	}
-
-	.meanwhile {
-		/* tokens:ignore -- the teaser's own width, so the line sits under it. */
-		max-inline-size: calc(var(--measure) + 24rem);
-		margin-inline: auto;
-		margin-block-start: var(--space-10);
-		padding-block-start: var(--space-6);
-		border-block-start: var(--border-thin) solid var(--color-outline-variant);
-		color: var(--color-on-surface-variant);
-	}
-
-	.meanwhile a {
-		color: var(--color-primary);
 	}
 
 	.eyebrow {
