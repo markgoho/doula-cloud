@@ -52,9 +52,10 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | `h1` | Bills about doulas in Congress and the states |
 | Meta description | The bills in Congress and every state legislature that mention doulas, where each one stands, and a link to the legislature's own page. Checked every week. |
 | Opening | The bills in Congress and the state legislatures that mention doulas, and where each one stands. The list is checked every week, most recently on {date}. |
-| | Pick Congress or a state to see its bills. Each bill links to the legislature's own page, which has the full text. |
+| | Pick Congress or a state to see its bills. Each bill has its own page, with a link to the legislature's page for the full text. |
 | `h2` | Congress and the states |
-| Each place | {Place}: {n} bill(s) about doulas, {m} more that only mention(s) them; or, with none about doulas, {m} bill(s) that only mention(s) doulas |
+| Table columns | Place, Open, Became law, Ended; one row per place, its name the link, each count a plain number (a zero is muted). The bills that only mention doulas are left out of the table, since a fifth column does not fit at 320px |
+| Under the table | Became law includes the resolutions that were adopted. A state's page also lists the bills that mention doulas only in their text, such as a budget. |
 | Places with none | No bill that mentions doulas has been found in {list}. |
 | `h2` | The latest actions |
 | Each action | {Place} {number}, {title}: "{action}" on {date}. |
@@ -74,14 +75,14 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | `<title>` and `h1` | Bills about doulas in {Place} ("Congress" for federal) |
 | Meta description | The bills in {the New York legislature \| Congress \| the DC Council} that mention doulas, where each one stands, and a link to the legislature's own page. Checked every week. |
 | Opening | The bills in {legislature} that mention doulas, and where each one stands. The list is checked every week, most recently on {date}. |
-| Summary links | {n} open, {n} became law, {n} adopted, {n} ended, {n} mention(s) doulas only in their text; a group with none is left out. Each links to its group on the page |
+| Counts strip | Open, Became law, Adopted, Ended, each a label over its count and a link to its group on the page; a group with none is left out |
 | Link | See Congress and the other states |
 | `h2` | Open, Became law, Adopted (each left out when empty) |
 | Under Adopted | Resolutions that passed. They are not laws. |
-| Folded, closed | 1 bill ended / {n} bills ended |
-| Folded, closed | 1 more bill mentions doulas only in its text / {n} more bills mention doulas only in their text |
+| Folded, closed | Ended · 1 bill / Ended · {n} bills |
+| Folded, closed | Bills that mention doulas only in their text · {n} |
 | No bill names doulas | No bill here has doulas in its title or summary. |
-| Each bill, one line | {number}: {title} (a link to the bill's page), then {stage label}, {date}, and in a group that mixes sessions, ({years} session) |
+| Each bill, one row | {number} in its own column; {title}, a link to the bill's page, cut at three lines; four short bars for how far it has got (hidden from a screen reader, which reads the words); {stage label}, {date}, and in a group that mixes sessions, ({years} session). The link's accessible name is {number}: {title} |
 | `h2` | Where this comes from (the last-action paragraph and the credit, as on the hub) |
 | `h2` | About DoulaCloud (as on the hub) |
 
@@ -95,13 +96,15 @@ The address is the bill's number in lowercase and the session's first year (`s86
 |---|---|
 | `<title>` and `h1` | {Place} {number}: {title} |
 | Meta description | {Stage label}, {date}. History, sponsors, and a link to {number} on the legislature's site. |
-| Note | The note, when there is one (ours; see below) |
+| Note, a card | `h2` In plain words, then the note, when there is one (ours; see below) |
 | Only mentions | This bill mentions doulas only in its text, not in its title or summary. |
-| Labels | Stage, Session, Last action, Sponsor or Sponsors |
+| `h2` | Where it stands: {stage label} |
+| Steps | Introduced, Passed one chamber, Passed both chambers, Law (Adopted for a resolution); the reached ones in full ink, the current one bold with its date. A vetoed or failed bill has no steps, only Since {date}. |
+| Labels | Last action, Sponsor or Sponsors, Session |
 | Session | {session title}, or {session title}, adjourned |
 | Links | Read {number} on the legislature's site / Read {number} on LegiScan; All the bills in {place} |
 | `h2` | History |
-| Each step | {date}: "{what the legislature recorded}", newest first |
+| Each step | {date} "{what the legislature recorded}", a ruled row, newest first |
 | Part kept | These are the latest {n} of {total} actions. The legislature's page has the rest. |
 | `h2`s | Where this comes from; About DoulaCloud (as on a place's page) |
 

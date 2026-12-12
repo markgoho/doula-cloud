@@ -7,7 +7,7 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 <script lang="ts">
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import { STAGE_LABELS } from '#lib/legislation.js';
+	import { STAGE_LABELS, STAGE_STEPS, stageStep } from '#lib/legislation.js';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import Closing from '../../Closing.svelte';
 	import type { PageProps as PageProperties } from './$types';
@@ -19,27 +19,42 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 	const actionDate = $derived(bill.lastAction === null ? undefined : formatUpdated(bill.lastAction.date));
 	const where = $derived(bill.officialUrl === null ? 'on LegiScan' : "on the legislature's site");
 	const steps = $derived(bill.history.map((step) => ({ ...step, when: formatUpdated(step.date) })));
+	const reached = $derived(stageStep(bill.stage));
+	const ladder = $derived(
+		['Introduced', 'Passed one chamber', 'Passed both chambers', bill.stage === 'adopted' ? 'Adopted' : 'Law']
+			.slice(0, STAGE_STEPS)
+			.map((label, index) => ({ label, isDone: reached !== undefined && index < reached, isCurrent: index + 1 === reached }))
+	);
 </script>
 
 <SearchPageFrame page={data.page} isIndexed={bill.isAboutDoulas}>
-	<stack-l>
-		{#if bill.note}
-			<p class="note">{bill.note}</p>
-		{/if}
-		{#if !bill.isAboutDoulas}
-			<p>This bill mentions doulas only in its text, not in its title or summary.</p>
+	{#if bill.note}
+		<section class="note">
+			<h2>In plain words</h2>
+			<p>{bill.note}</p>
+		</section>
+	{/if}
+	{#if !bill.isAboutDoulas}
+		<p>This bill mentions doulas only in its text, not in its title or summary.</p>
+	{/if}
+
+	<PageSection id="stage" heading="Where it stands: {STAGE_LABELS[bill.stage]}">
+		{#if reached !== undefined}
+			<ol class="ladder">
+				{#each ladder as rung (rung.label)}
+					<li class:done={rung.isDone} aria-current={rung.isCurrent ? 'step' : undefined}>
+						<span class="bar" aria-hidden="true"></span>
+						<span class="rung">{rung.label}</span>
+						{#if rung.isCurrent && stageDate}
+							<time datetime={stageDate.datetime}>{stageDate.text}</time>
+						{/if}
+					</li>
+				{/each}
+			</ol>
+		{:else if stageDate}
+			<p>Since <time datetime={stageDate.datetime}>{stageDate.text}</time>.</p>
 		{/if}
 		<dl class="facts">
-			<div>
-				<dt>Stage</dt>
-				<dd>
-					{STAGE_LABELS[bill.stage]}{#if stageDate}, <time datetime={stageDate.datetime}>{stageDate.text}</time>{/if}
-				</dd>
-			</div>
-			<div>
-				<dt>Session</dt>
-				<dd>{bill.session.title}{bill.session.adjourned ? ', adjourned' : ''}</dd>
-			</div>
 			{#if bill.lastAction && actionDate}
 				<div>
 					<dt>Last action</dt>
@@ -54,16 +69,19 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 					<dd>{bill.sponsors.join(', ')}</dd>
 				</div>
 			{/if}
+			<div>
+				<dt>Session</dt>
+				<dd>{bill.session.title}{bill.session.adjourned ? ', adjourned' : ''}</dd>
+			</div>
 		</dl>
 		<p><a href={bill.href}>Read {bill.number} {where}</a></p>
-		<p><a href={data.place.path}>All the bills in {data.place.name}</a></p>
-	</stack-l>
+	</PageSection>
 
 	{#if steps.length > 0}
 		<PageSection id="history" heading="History">
 			<ol class="history">
 				{#each steps as step, index (index)}
-					<li><time datetime={step.when.datetime}>{step.when.text}</time>: <q>{step.action}</q></li>
+					<li><time datetime={step.when.datetime}>{step.when.text}</time> <q>{step.action}</q></li>
 				{/each}
 			</ol>
 			{#if bill.historyCount > steps.length}
@@ -72,22 +90,84 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 		</PageSection>
 	{/if}
 
+	<p><a href={data.place.path}>All the bills in {data.place.name}</a></p>
+
 	<Closing source={data.source} />
 </SearchPageFrame>
 
 <style>
+	.note {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-4) var(--space-5);
+		border: var(--border-thin) solid var(--color-outline-variant);
+		border-radius: var(--radius);
+		background: var(--color-surface-bright);
+	}
+
+	.note h2 {
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-meta-size);
+		font-weight: var(--text-label-weight);
+	}
+
+	.ladder {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14ch), 1fr));
+		gap: var(--space-4) var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.ladder li {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+		color: var(--color-on-surface-muted);
+		font-size: var(--text-meta-size);
+		line-height: var(--text-meta-leading);
+	}
+
+	.ladder .done {
+		color: var(--color-on-surface);
+	}
+
+	.ladder [aria-current] .rung {
+		font-weight: var(--text-label-weight);
+	}
+
+	.ladder time {
+		color: var(--color-on-surface-variant);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.bar {
+		block-size: var(--space-1);
+		border-radius: var(--radius-pill);
+		background: var(--color-outline-variant);
+	}
+
+	.done .bar {
+		background: var(--color-on-surface-variant);
+	}
+
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22ch), 1fr));
+		gap: var(--space-4) var(--space-5);
+		margin: 0;
+	}
+
 	.facts > div {
-		display: flex;
-		flex-wrap: wrap;
-		column-gap: var(--space-2);
+		display: grid;
+		align-content: start;
+		gap: var(--space-1);
 	}
 
 	dt {
-		font-weight: var(--text-subheading-weight);
-	}
-
-	dt::after {
-		content: ':';
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-meta-size);
 	}
 
 	dd {
@@ -96,10 +176,22 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 	}
 
 	.history {
-		display: grid;
-		gap: var(--space-related);
+		margin: 0;
 		padding: 0;
 		list-style: none;
 		overflow-wrap: anywhere;
+	}
+
+	.history li {
+		display: grid;
+		grid-template-columns: minmax(min(100%, 14ch), max-content) minmax(0, 1fr);
+		gap: var(--space-1) var(--space-4);
+		padding-block: var(--space-3);
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	.history time {
+		color: var(--color-on-surface-variant);
+		font-variant-numeric: tabular-nums;
 	}
 </style>

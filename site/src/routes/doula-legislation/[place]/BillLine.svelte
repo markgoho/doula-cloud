@@ -1,11 +1,15 @@
 <!--
-One bill on a place's page (#3256): its number and title as a link to its
-own page, then where it stands and since when. A group that mixes
-sessions says which session each bill is from.
+One bill on a place's page (#3256): its number in its own column, its title
+as the link to its own page, then where it stands and since when, with the
+stage drawn beside the words. A group that mixes sessions says which
+session each bill is from. Rows are ruled by a hairline, the ledger's
+language (DESIGN.md); the number column folds above the title in a narrow
+column, so nothing here needs a media query (ADR-0024).
 -->
 <script lang="ts">
 	import { plainTitle, STAGE_LABELS, type ListedBill } from '#lib/legislation.js';
 	import { formatUpdated } from '#lib/practicePage.js';
+	import StageTrack from '../StageTrack.svelte';
 
 	let { bill, showSession = false }: { bill: ListedBill; showSession?: boolean } = $props();
 
@@ -18,18 +22,51 @@ sessions says which session each bill is from.
 </script>
 
 <li class="bill">
-	<a class="bill-link" href={bill.path}>{bill.number}: {plainTitle(bill.title)}</a>
-	<span class="bill-stage"
-		>{STAGE_LABELS[bill.stage]}{#if stageDate}, <time datetime={stageDate.datetime}>{stageDate.text}</time>{/if}{showSession ? ` (${years} session)` : ''}</span
-	>
+	<span class="number" aria-hidden="true">{bill.number}</span>
+	<a class="bill-link" href={bill.path}><span class="visually-hidden">{bill.number}:</span> {plainTitle(bill.title)}</a>
+	<span class="bill-stage">
+		<StageTrack stage={bill.stage} />
+		<span
+			>{STAGE_LABELS[bill.stage]}{#if stageDate}, <time datetime={stageDate.datetime}>{stageDate.text}</time
+				>{/if}{showSession ? ` (${years} session)` : ''}</span
+		>
+	</span>
 </li>
 
 <style>
 	.bill {
+		display: grid;
+		grid-template-columns: 8ch minmax(0, 1fr);
+		gap: var(--space-1) var(--space-4);
+		padding-block: var(--space-4);
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
 		overflow-wrap: anywhere;
 	}
 
+	.number {
+		font-weight: var(--text-label-weight);
+		font-variant-numeric: tabular-nums;
+		line-height: var(--text-subheading-leading);
+	}
+
+	.bill-link {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
+		font-size: var(--text-subheading-size);
+		line-height: var(--text-subheading-leading);
+	}
+
 	.bill-stage {
-		display: block;
+		grid-column: -2;
+		display: grid;
+		justify-items: start;
+		gap: var(--space-1);
+		margin-block-start: var(--space-1);
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-meta-size);
+		line-height: var(--text-meta-leading);
 	}
 </style>

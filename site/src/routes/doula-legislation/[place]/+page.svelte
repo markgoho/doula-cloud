@@ -18,17 +18,12 @@ budget, are folded under them. Copy: docs/copy/doula-legislation.md.
 
 	const checked = $derived(formatUpdated(data.checkedOn));
 	const groups = $derived(groupBills(data.place.bills));
-	const summary = $derived(
+	const counts = $derived(
 		[
-			{ id: 'open', count: groups.open.length, text: `${groups.open.length} open` },
-			{ id: 'law', count: groups.law.length, text: `${groups.law.length} became law` },
-			{ id: 'adopted', count: groups.adopted.length, text: `${groups.adopted.length} adopted` },
-			{ id: 'ended', count: groups.ended.length, text: `${groups.ended.length} ended` },
-			{ id: 'mentions', count: groups.mentions.length, text:
-					groups.mentions.length === 1
-						? '1 mentions doulas only in its text'
-						: `${groups.mentions.length} mention doulas only in their text`
-			}
+			{ id: 'open', count: groups.open.length, label: 'Open' },
+			{ id: 'law', count: groups.law.length, label: 'Became law' },
+			{ id: 'adopted', count: groups.adopted.length, label: 'Adopted' },
+			{ id: 'ended', count: groups.ended.length, label: 'Ended' }
 		].filter((item) => item.count > 0)
 	);
 </script>
@@ -39,11 +34,15 @@ budget, are folded under them. Copy: docs/copy/doula-legislation.md.
 			The bills in {legislatureOf(data.place.code)} that mention doulas, and where each one stands.
 			The list is checked every week, most recently on <time datetime={checked.datetime}>{checked.text}</time>.
 		</p>
-		<ul class="summary">
-			{#each summary as item (item.id)}
-				<li><a href="#{item.id}">{item.text}</a></li>
-			{/each}
-		</ul>
+		{#if counts.length > 0}
+			<ul class="counts">
+				{#each counts as item (item.id)}
+					<li>
+						<a href="#{item.id}"><span class="count">{item.count}</span> <span class="label">{item.label}</span></a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 		<p><a href={LEGISLATION_PATH}>See Congress and the other states</a></p>
 	</stack-l>
 
@@ -85,7 +84,7 @@ budget, are folded under them. Copy: docs/copy/doula-legislation.md.
 	{#if groups.ended.length > 0}
 		<details id="ended">
 			<summary>
-				{groups.ended.length === 1 ? '1 bill ended' : `${groups.ended.length} bills ended`}
+				Ended <span class="tally">{groups.ended.length === 1 ? '1 bill' : `${groups.ended.length} bills`}</span>
 			</summary>
 			<ul class="bills">
 				{#each groups.ended as bill (bill.id)}
@@ -98,9 +97,7 @@ budget, are folded under them. Copy: docs/copy/doula-legislation.md.
 	{#if groups.mentions.length > 0}
 		<details id="mentions">
 			<summary>
-				{groups.mentions.length === 1
-					? '1 more bill mentions doulas only in its text'
-					: `${groups.mentions.length} more bills mention doulas only in their text`}
+				Bills that mention doulas only in their text <span class="tally">{groups.mentions.length}</span>
 			</summary>
 			<ul class="bills">
 				{#each groups.mentions as bill (bill.id)}
@@ -114,26 +111,80 @@ budget, are folded under them. Copy: docs/copy/doula-legislation.md.
 </SearchPageFrame>
 
 <style>
-	.summary {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-4);
+	.counts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 12ch), 1fr));
+		margin: 0;
 		padding: 0;
 		list-style: none;
+		gap: var(--border-thin);
+		border: var(--border-thin) solid var(--color-outline-variant);
+		border-radius: var(--radius);
+		background: var(--color-outline-variant);
+		overflow: clip;
+	}
+
+	.counts li {
+		background: var(--color-surface-bright);
+	}
+
+	.counts a {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		padding: var(--space-3) var(--space-4);
+		color: var(--color-on-surface);
+		text-decoration: none;
+	}
+
+	.counts a:hover .label {
+		text-decoration: underline;
+	}
+
+	.count {
+		order: 2;
+		font-size: var(--text-heading-size);
+		font-weight: var(--text-heading-weight);
+		line-height: var(--text-heading-leading);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.label {
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-meta-size);
 	}
 
 	.bills {
 		display: grid;
-		gap: var(--space-related);
 		padding: 0;
+		margin: 0;
 		list-style: none;
+		border-block-end: var(--border-thin) solid var(--color-outline-variant);
+	}
+
+	details {
+		border-block-start: var(--border-thin) solid var(--color-outline-variant);
+		padding-block-start: var(--space-4);
 	}
 
 	summary {
 		cursor: pointer;
+		font-size: var(--text-subheading-size);
+		font-weight: var(--text-subheading-weight);
+		line-height: var(--text-subheading-leading);
+	}
+
+	.tally {
+		color: var(--color-on-surface-variant);
+		font-weight: normal;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.tally::before {
+		content: '· ';
 	}
 
 	details > .bills {
-		margin-block-start: var(--space-related);
+		margin-block-start: var(--space-4);
 	}
 </style>

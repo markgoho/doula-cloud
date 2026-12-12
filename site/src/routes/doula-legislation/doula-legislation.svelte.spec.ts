@@ -39,11 +39,12 @@ describe('/doula-legislation (#3242)', () => {
 			'href',
 			'/doula-legislation/federal'
 		);
-		const newYork = testPage.getByRole('listitem').filter({ hasText: 'New York:' });
-		await expect.element(newYork).toHaveTextContent('New York: 2 bills about doulas, 1 more that only mentions them');
-		await expect.element(testPage.getByRole('listitem').filter({ hasText: 'Congress:' })).toHaveTextContent(
-			'Congress: 1 bill about doulas'
-		);
+		const headers = testPage.getByRole('columnheader').elements().map((cell) => cell.textContent);
+		expect(headers).toEqual(['Place', 'Open', 'Became law', 'Ended']);
+		const newYork = testPage.getByRole('row').filter({ hasText: 'New York' }).getByRole('cell').elements();
+		expect(newYork.map((cell) => cell.textContent)).toEqual(['1', '0', '1']);
+		expect(newYork[1]?.classList.contains('zero')).toBe(true);
+		await expect.element(testPage.getByText('Became law includes the resolutions that were adopted.')).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'New York S8622' }))
 			.toHaveAttribute('href', '/doula-legislation/new-york/s8622-2025');
@@ -85,40 +86,41 @@ describe('/doula-legislation/<place> (#3256)', () => {
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Bills about doulas in New York' })).toBeVisible();
 		expect(robots()).toBe('index, follow');
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Open', exact: true })).toBeVisible();
-		const line = testPage.getByRole('listitem').filter({ hasText: 'S8622:' });
+		const line = testPage.getByRole('listitem').filter({ hasText: 'S8622' });
 		await expect.element(line).toHaveTextContent(
-			'S8622: Establishes a study regarding doula friendly work spaces; requires a report Passed both chambers, not yet law, June 2, 2026'
+			'S8622 S8622: Establishes a study regarding doula friendly work spaces; requires a report Passed both chambers, not yet law, June 2, 2026'
 		);
 		await expect
-			.element(line.getByRole('link'))
+			.element(line.getByRole('link', { name: 'S8622: Establishes a study regarding doula friendly work spaces; requires a report' }))
 			.toHaveAttribute('href', '/doula-legislation/new-york/s8622-2025');
+		const bars = line.element().querySelectorAll(':scope .track span');
+		expect([...bars].map((bar) => bar.classList.contains('done'))).toEqual([true, true, true, false]);
 		await expectTheSiteFooter();
 	});
 
-	it('counts each group in a line of links to it', async () => {
+	it('counts each group in a strip of links to it', async () => {
 		await renderPlace(ny);
-		const summary = testPage.getByRole('list').filter({ hasText: 'only in its text' });
-		await expect.element(summary.getByRole('link', { name: '1 open' })).toHaveAttribute('href', '#open');
-		await expect.element(summary.getByRole('link', { name: '1 ended' })).toHaveAttribute('href', '#ended');
-		await expect.element(summary.getByRole('link', { name: '1 mentions doulas only in its text' })).toHaveAttribute('href', '#mentions');
+		await expect.element(testPage.getByRole('link', { name: '1 Open' })).toHaveAttribute('href', '#open');
+		await expect.element(testPage.getByRole('link', { name: '1 Ended' })).toHaveAttribute('href', '#ended');
+		expect(testPage.getByRole('link', { name: /Became law/ }).query()).toBeNull();
 	});
 
 	it('folds the bills that ended, and says which session each is from', async () => {
 		await renderPlace(ny);
-		const summary = testPage.getByText('1 bill ended');
+		const summary = testPage.getByText('Ended 1 bill');
 		await expect.element(summary).toBeVisible();
 		expect(summary.element().closest('details')?.open).toBe(false);
 		expect(testPage.getByRole('link', { name: /S7780A:/ }).query()).toBeNull();
 		await summary.click();
 		await expect.element(testPage.getByRole('link', { name: /S7780A:/ })).toBeVisible();
 		await expect
-			.element(testPage.getByRole('listitem').filter({ hasText: 'S7780A:' }))
+			.element(testPage.getByRole('listitem').filter({ hasText: 'S7780A' }))
 			.toHaveTextContent('Passed one chamber (2023-2024 session)');
 	});
 
 	it('folds the bills that mention doulas only in their text', async () => {
 		await renderPlace(ny);
-		const summary = testPage.getByText('1 more bill mentions doulas only in its text');
+		const summary = testPage.getByText('Bills that mention doulas only in their text 1');
 		await expect.element(summary).toBeVisible();
 		expect(summary.element().closest('details')?.open).toBe(false);
 		expect(testPage.getByRole('link', { name: /S100:/ }).query()).toBeNull();
@@ -134,9 +136,9 @@ describe('/doula-legislation/<place> (#3256)', () => {
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Became law' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Adopted' })).toBeVisible();
 		expect(testPage.getByRole('heading', { level: 2, name: 'Open', exact: true }).query()).toBeNull();
-		expect(testPage.getByText(/bills? ended/).query()).toBeNull();
-		await expect.element(testPage.getByRole('link', { name: '1 became law' })).toHaveAttribute('href', '#law');
-		await expect.element(testPage.getByRole('link', { name: '1 adopted' })).toHaveAttribute('href', '#adopted');
+		expect(testPage.getByText(/Ended ·/).query()).toBeNull();
+		await expect.element(testPage.getByRole('link', { name: '1 Became law' })).toHaveAttribute('href', '#law');
+		await expect.element(testPage.getByRole('link', { name: '1 Adopted' })).toHaveAttribute('href', '#adopted');
 	});
 
 	it('keeps a place out of search when its bills only mention doulas, and says so', async () => {
@@ -158,9 +160,19 @@ describe('/doula-legislation/<place> (#3256)', () => {
 			{}
 		);
 		await renderPlace(place);
-		await expect.element(testPage.getByText('2 more bills mention doulas only in their text')).toBeVisible();
-		await expect.element(testPage.getByText('2 bills ended')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: '2 mention doulas only in their text' })).toBeVisible();
+		await expect.element(testPage.getByText('Bills that mention doulas only in their text 2')).toBeVisible();
+		await expect.element(testPage.getByText('Ended 2 bills')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: '2 Ended' })).toBeVisible();
+	});
+
+	it('draws no bars beside a bill that failed', async () => {
+		const bill = fixtureSnapshot.bills[0];
+		if (bill === undefined) throw new Error('fixture bill missing');
+		const [place] = jurisdictions([{ ...bill, stage: 'failed', final: true }], {});
+		await renderPlace(place);
+		await testPage.getByText('Ended 1 bill').click();
+		await expect.element(testPage.getByText(/^Failed/)).toBeVisible();
+		expect(document.querySelector('.track')).toBeNull();
 	});
 
 	it('links Congress for the places it is not', async () => {
@@ -198,9 +210,15 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 			)
 			.toBeVisible();
 		expect(robots()).toBe('index, follow');
+		await expect
+			.element(testPage.getByRole('heading', { level: 2, name: 'Where it stands: Passed both chambers, not yet law' }))
+			.toBeVisible();
+		const rungs = testPage.getByRole('list').filter({ hasText: 'Introduced' }).getByRole('listitem').elements();
+		expect(rungs.map((rung) => rung.classList.contains('done'))).toEqual([true, true, true, false]);
+		expect(rungs.map((rung) => rung.hasAttribute('aria-current'))).toEqual([false, false, true, false]);
+		await expect.element(testPage.getByText('December 4, 2026').first()).toBeVisible();
 		const facts = testPage.getByRole('term').elements().map((term) => term.textContent);
-		expect(facts).toEqual(['Stage', 'Session', 'Last action', 'Sponsor']);
-		await expect.element(testPage.getByText('Passed both chambers, not yet law, ')).toBeVisible();
+		expect(facts).toEqual(['Last action', 'Sponsor', 'Session']);
 		await expect.element(testPage.getByText('2025-2026 General Assembly')).toBeVisible();
 		await expect.element(testPage.getByText('DELIVERED TO GOVERNOR').first()).toBeVisible();
 		await expect.element(testPage.getByText('Samra Brouk (D)')).toBeVisible();
@@ -216,8 +234,8 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 		);
 		const steps = testPage.getByRole('list').filter({ hasText: 'PASSED ASSEMBLY' }).getByRole('listitem').elements();
 		expect(steps.map((step) => step.textContent?.trim())).toEqual([
-			'December 4, 2026: DELIVERED TO GOVERNOR',
-			'June 2, 2026: PASSED ASSEMBLY'
+			'December 4, 2026 DELIVERED TO GOVERNOR',
+			'June 2, 2026 PASSED ASSEMBLY'
 		]);
 		await expectTheSiteFooter();
 	});
@@ -236,6 +254,25 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 		expect(text).not.toContain('Last action');
 		expect(text).not.toContain('Sponsor');
 		expect(testPage.getByRole('heading', { level: 2, name: 'History' }).query()).toBeNull();
+	});
+
+	it('draws no steps for a bill that failed, only the date it stopped, and no bars on its line', async () => {
+		const bill = fixtureSnapshot.bills[0];
+		if (bill === undefined) throw new Error('fixture bill missing');
+		const [place] = jurisdictions([{ ...bill, stage: 'failed', final: true }], {});
+		await renderBill(place, 'S8622');
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Where it stands: Failed' })).toBeVisible();
+		await expect.element(testPage.getByText(/^Since /)).toBeVisible();
+		expect(testPage.getByText('Introduced', { exact: true }).query()).toBeNull();
+	});
+
+	it('says nothing of a date when a failed bill has none', async () => {
+		const bill = fixtureSnapshot.bills[0];
+		if (bill === undefined) throw new Error('fixture bill missing');
+		// eslint-disable-next-line unicorn/no-null -- the snapshot writes null for a missing date
+		const [place] = jurisdictions([{ ...bill, stage: 'failed', final: true, stageDate: null }], {});
+		await renderBill(place, 'S8622');
+		expect(testPage.getByText(/^Since /).query()).toBeNull();
 	});
 
 	it('names several sponsors', async () => {
@@ -257,6 +294,7 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 	it("shows the note, and noindexes a bill that only mentions doulas, saying so", async () => {
 		const [, budgetPlace] = jurisdictions(fixtureSnapshot.bills, { 'NY S100 2025': { note: 'About the budget.' } });
 		await renderBill(budgetPlace, 'S100');
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'In plain words' })).toBeVisible();
 		await expect.element(testPage.getByText('About the budget.')).toBeVisible();
 		await expect.element(testPage.getByText('This bill mentions doulas only in its text, not in its title or summary.')).toBeVisible();
 		expect(robots()).toBe('noindex, follow');
