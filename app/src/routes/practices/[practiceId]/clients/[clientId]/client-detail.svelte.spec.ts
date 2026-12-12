@@ -431,6 +431,24 @@ describe('Details', () => {
 			.toHaveAttribute('href', `/practices/${practiceId}/clients/${clientId}/details?step=name`);
 	});
 
+	it('gives a text link beside the phone number, and keeps its Change', async () => {
+		atSection('details');
+		await setup();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Send a text to Persephone Ochieng-Whitfield' }))
+			.toHaveAttribute('href', 'sms:+15855550101');
+		await expect.element(testPage.getByRole('link', { name: 'Change phone number' })).toBeVisible();
+	});
+
+	it('draws no text link with no phone number on file', async () => {
+		atSection('details');
+		await setup({ overrides: { phone: '' } });
+
+		await expect.element(testPage.getByRole('link', { name: 'Add a phone number' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: /Send a text/ })).not.toBeInTheDocument();
+	});
+
 	it('shows Not given on a blank row that cannot be edited', async () => {
 		atSection('details');
 		await setup({ overrides: { can: { changeDetails: false, startWork: false, join: false }, familyName: '' } });
@@ -689,6 +707,14 @@ describe('Practice questions', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Send an invite' })).not.toBeInTheDocument();
 		const row = testPage.getByText('Portal invite', { exact: true }).element().closest('.row, div')!;
 		expect(row.textContent).toContain('Erased');
+	});
+
+	it('draws no text link on an erased record that still holds a phone number', async () => {
+		atSection('details');
+		await setup({ overrides: { standing: 'erased', erasedAt: '2026-12-02T15:00:00Z' } });
+
+		await expect.element(testPage.getByText('Portal invite', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: /Send a text/ })).not.toBeInTheDocument();
 	});
 
 	it('reads Erased on an erased record', async () => {
