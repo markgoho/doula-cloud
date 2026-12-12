@@ -28,8 +28,9 @@ export const SEARCH_QUERY = 'doula';
 // LegiScan's `year`: 3 is "recent", the current and the prior sessions.
 export const SEARCH_YEAR = 3;
 export const SEARCH_SCOPES = ['ALL', 'US'] as const;
-export const REQUEST_PAUSE_MS = 250;
-// A free public key has 10,000 queries a month (LegiScan's API request form,
+// LegiScan asks a public key to stay near 2 requests a second, sustained.
+export const REQUEST_PAUSE_MS = 600;
+// A free public key has 10,000 queries a month (LegiScan's API guidelines,
 // read 2026-12-12). A weekly run never spends more than this on getBill, and
 // the first run, which reads every match once, no more than the larger cap.
 export const MAX_BILL_REQUESTS = 1500;
