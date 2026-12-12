@@ -67,10 +67,37 @@ func TestListHandler_EachRowCarriesWhatTheClientOwesInAll(t *testing.T) {
 	for _, query := range []string{"?all=true", "?all=true&order=name", "?all=true&order=owed"} {
 		rows := owedByName(t, readClients(t, srv.URL, session, practiceID, query))
 		wantOwed(t, rows["Deposit Balance"], 50000, 2)
-		wantOwed(t, rows["Two Engagements"], 50000, 2)
+		wantOwed(t, rows["Two Engagements"], 120000, 3)
 		wantOwed(t, rows["On Its Way"], 5000, 1)
 		wantOwed(t, rows["Voided Contract"], 0, 0)
 		wantOwed(t, rows["Owes Nothing"], 0, 0)
+	}
+}
+
+// #3155: a Client whose only care has ended and who still owes is on the
+// default view, in "Who owe money", and in the owed order, and her Money cell
+// says what she owes.
+func TestListHandler_AClientOwingOnlyOnEndedCareIsCountedListedAndOrdered(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "staff-owner-owed-ended", []string{ownerRole}, "employee")
+
+	endedID, ended := testdb.SeedEngagementInStatus(t, db, practiceID, "Ended Only", "", "completed")
+	seedClientInvoice(t, db, practiceID, seedClientContract(t, db, ended, contractSigned), "open", 25000)
+
+	smallerID, smaller := testdb.SeedEngagementInStatus(t, db, practiceID, "Active Smaller", "", "active")
+	seedClientInvoice(t, db, practiceID, seedClientContract(t, db, smaller, contractSigned), "open", 10000)
+
+	srv, session := newServer(t, db, "staff-owner-owed-ended")
+	defer srv.Close()
+
+	for _, query := range []string{"", "?order=owed", "?owes=true"} {
+		wantOwed(t, owedByName(t, readClients(t, srv.URL, session, practiceID, query))["Ended Only"], 25000, 1)
+	}
+	wantExactly(t, "owes", listWith(t, srv.URL, session, practiceID, "?owes=true"), endedID, smallerID)
+
+	got := idsInOrder(readClients(t, srv.URL, session, practiceID, "?order=owed").Items)
+	if want := []string{endedID, smallerID}; !slices.Equal(got, want) {
+		t.Fatalf("most owed first = %v, want %v", got, want)
 	}
 }
 

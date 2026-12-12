@@ -39,8 +39,9 @@ func isKnownOrder(order string) bool {
 const nameKeyExpr = `lower(concat_ws(' ', COALESCE(NULLIF(c.preferred_name, ''), c.given_name), NULLIF(c.family_name, '')))`
 
 // owedInvoicesFrom and owedInvoicesWhere are the Invoices a Client owes in
-// all (#2874): every open Invoice with no payment on its way, on the live
-// (non-voided) Contract of each of her open Engagements. The owed order sorts
+// all (#2874, #3155): every open Invoice with no payment on its way, on the live
+// (non-voided) Contract of each of her Engagements, ended ones included, the
+// same figure the Client record's Owed fact shows. The owed order sorts
 // by their sum and the Money cell says their sum and their count, so both read
 // this one definition. The Contract is a LATERAL with LIMIT 1 (an Engagement
 // has at most one live Contract) so the planner must probe contracts by
@@ -54,7 +55,7 @@ const (
 	    ) gc
 	    JOIN invoices gi ON gi.contract_id = gc.id`
 	owedInvoiceIsOwed = `gi.status = 'open' AND gi.payment_processing_since IS NULL`
-	owedInvoicesWhere = `ge.status <> 'completed' AND ` + owedInvoiceIsOwed
+	owedInvoicesWhere = owedInvoiceIsOwed
 )
 
 // owedJoin is the owed order's key, joined only when that order is asked for:

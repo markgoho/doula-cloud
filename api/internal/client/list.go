@@ -81,7 +81,7 @@ type ListItem struct {
 
 	// OwedCents and OwedInvoiceCount (#2874) are what this Client owes in
 	// all: the sum and the number of her open Invoices with no payment on its
-	// way, across every open Engagement. "Most owed first" orders by the sum.
+	// way, across every Engagement, ended ones included. "Most owed first" orders by the sum.
 	// Both are 0 for a Client who owes nothing and absent for a contractor
 	// Doula, who is never told money (ADR-0008).
 	OwedCents        *int64 `json:"owedCents,omitempty"`
@@ -473,8 +473,8 @@ const pendingRequestKindsExpr = `(
 	FROM engagement_requests r WHERE r.client_id = c.id AND r.state = 'pending'
 )`
 
-// owesExpr is ?owes=true: an open Engagement whose live (non-voided)
-// Contract holds an open Invoice with no payment on its way -- the rule the
+// owesExpr is ?owes=true: an Engagement, ended or not, whose live
+// (non-voided) Contract holds an open Invoice with no payment on its way -- the rule the
 // list's Owes and Overdue badges follow, where a payment on its way is a
 // fact and not a call to act. Its aliases differ from the outer query's,
 // which listAttachedClients already spends `e` on.
@@ -482,7 +482,7 @@ const owesExpr = `EXISTS (
 	SELECT 1 FROM engagements oe
 	JOIN contracts oc ON oc.engagement_id = oe.id AND oc.status <> 'voided'
 	JOIN invoices oi ON oi.contract_id = oc.id
-	WHERE oe.client_id = c.id AND oe.status <> 'completed'
+	WHERE oe.client_id = c.id
 	  AND oi.status = 'open' AND oi.payment_processing_since IS NULL
 )`
 
