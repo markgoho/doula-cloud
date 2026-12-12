@@ -196,6 +196,8 @@
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import PregnancyLine from './PregnancyLine.svelte';
 	import { careLine } from './careLine.js';
+	import { RefusalError } from '#lib/formErrors.js';
+	import { refusingFetcher } from './refusalView.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
@@ -628,6 +630,7 @@
 	const visitsLoad = new SectionState<void>(undefined);
 	// The BFF's own "next" (#2755), over every Visit and not the rows loaded.
 	let nextVisit = $state<Visit | undefined>();
+	let upcomingVisits = $state<Visit[]>([]);
 	// The BFF's own "last" (#2991): the newest Visit that has happened, named
 	// in the state line so the notes a Doula wrote last time are one press away.
 	let lastVisit = $state<Visit | undefined>();
@@ -766,6 +769,7 @@
 	});
 
 	let messages = $state<Message[]>([]);
+	const isInviteLeadMerged = $derived(Boolean(messageBlock) && hasNeverInvitedClient && hasClientEmailOnFile && messages.length === 0);
 	let messagesCursor = $state('');
 	let isMessagesHasMore = $state(false);
 	// #3031: from the last Message a Staff member sent, so the Client's are
@@ -1245,7 +1249,8 @@
 			const first = await loadVisitsPage(apiFetchWithSession, reference, '');
 			nextVisit = first.next;
 			lastVisit = first.last;
-			visits.reset(first);
+			upcomingVisits = first.upcoming;
+			visits.reset({ ...first, items: first.earlier });
 		}, 'We could not load the Visits.');
 	}
 
@@ -1368,19 +1373,27 @@
 
 	// #3032: one Care Plan answer saved on its own, so the BFF keeps every
 	// other answer as a colleague last left it.
-	async function isCarePlanAnswerSaved(field: Field, value: FieldValue): Promise<boolean> {
-		const isSaved = await planState.care_plan.mutate(
-			() =>
-				saveAnswer(
-					apiFetchWithSession,
+	async function saveCarePlanAnswer(field: Field, value: FieldValue): Promise<boolean | RefusalError> {
+		let refusal: RefusalError | undefined;
+		const isSaved = await planState.care_plan.mutate(async () => {
+			try {
+				return await saveAnswer(
+					refusingFetcher(apiFetchWithSession),
 					page.params.practiceId!,
 					page.params.engagementId!,
 					'care_plan',
 					field.id,
 					value
-				),
-			'We could not save the answer.'
-		);
+				);
+			} catch (error) {
+				if (error instanceof RefusalError) refusal = error;
+				throw error;
+			}
+		}, 'We could not save the answer.');
+		if (refusal) {
+			planState.care_plan.error = '';
+			return refusal;
+		}
 		if (isSaved) await loadActivity();
 		return isSaved;
 	}
@@ -1876,7 +1889,7 @@ if (contractBilling) {
 			'Birth Plan': planLineFor('birth_plan', 'Birth Plan'),
 			Visits: visitsLine({
 				read: readOf(visitsLoad.error, visitsLoad.hasSettled),
-				hasVisits: detail.hasVisits || visits.items.length > 0,
+				hasVisits: detail.hasVisits || visits.items.length + upcomingVisits.length > 0,
 				next: nextVisit?.scheduledAt
 					? { day: formatVisitDay(nextVisit.scheduledAt), clock: scheduledVisitParts(nextVisit.scheduledAt, timeZone).clock }
 					: undefined,
@@ -2529,6 +2542,7 @@ if (contractBilling) {
 		session={data.session}
 		{reference}
 		{visits}
+		upcoming={upcomingVisits}
 		{visitsLoad}
 		{lastVisit}
 		{doulas}
@@ -2622,7 +2636,7 @@ if (contractBilling) {
 		{loadFailure}
 		onRetry={() => loadPlan('care_plan')}
 		onStart={() => handleStartPlan('care_plan')}
-		onSaveAnswer={isCarePlanAnswerSaved}
+		onSaveAnswer={saveCarePlanAnswer}
 		onDismiss={() => (planState.care_plan.error = '')}
 	/>
 {/snippet}
@@ -2812,8 +2826,12 @@ if (contractBilling) {
 					already use. With no email address, the reason it cannot be
 					sent takes the invite's place.
 				-->
-				<EmptyState message="No Contract yet." />
-				<Notice variant="info" message={contractInviteBlock} />
+				{#if hasNeverInvitedClient && hasClientEmailOnFile}
+					<EmptyState message="No Contract yet. Send the portal invite first: the Client signs in the portal." />
+				{:else}
+					<EmptyState message="No Contract yet." />
+					<Notice variant="info" message={contractInviteBlock} />
+				{/if}
 				{#if hasClientEmailOnFile || canCreateContract}
 					<cluster-l space="var(--space-3)">
 						{#if hasClientEmailOnFile}
@@ -2988,7 +3006,12 @@ if (contractBilling) {
 			{/if}
 		</p>
 	{/if}
-	{#if messagesLoad.hasSettled && !messagesLoad.error}
+	{#if messagesLoad.hasSettled && !messagesLoad.error && isInviteLeadMerged}
+		<EmptyState
+			message={`No Messages yet. ${detail.clientName} reads them in the portal: send the invite first.`}
+			action={{ label: 'Send portal invite', onClick: handleSendPortalInvite }}
+		/>
+	{:else if messagesLoad.hasSettled && !messagesLoad.error}
 	<div class="thread">
 	<MessageThread
 		{timeZone}
@@ -3010,7 +3033,7 @@ if (contractBilling) {
 	</div>
 	{/if}
 	<!-- The way out the block names, beside it (#2004). -->
-	{#if messageBlock && hasNeverInvitedClient && hasClientEmailOnFile}
+	{#if messageBlock && hasNeverInvitedClient && hasClientEmailOnFile && !isInviteLeadMerged}
 		<div>
 			<Button
 				label="Send portal invite"

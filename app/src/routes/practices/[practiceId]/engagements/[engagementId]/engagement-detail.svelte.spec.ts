@@ -1356,11 +1356,11 @@ describe('the Visits section When column and schedule control (#250)', () => {
 			// Newest logged first, the order the BFF pages in (#446).
 			return Promise.resolve(
 				jsonResponse({
-					items: [
-						visitRow('v-3', 'Logged Last', '2026-09-01T15:00:00Z'),
-						visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z'),
-						visitRow('v-1', 'Nov Fifth', '2026-08-01T15:00:00Z', '2099-11-05T15:00:00Z')
+					upcoming: [
+						visitRow('v-1', 'Nov Fifth', '2026-08-01T15:00:00Z', '2099-11-05T15:00:00Z'),
+						visitRow('v-3', 'Logged Last', '2026-09-01T15:00:00Z')
 					],
+					items: [visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z')],
 					hasMore: false
 				})
 			);
@@ -2169,9 +2169,6 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	const inviteBeforeContract =
-		'Send a portal invite to this Client before sending the Contract — the Contract can only be viewed and signed once portal access exists.';
-
 	it('shows the Invoices section with one line and no action', async () => {
 		await setupWithContract(() => mockNoContract(birthRateOnly), fixtureDetail, ownerSession);
 		await openSection('Invoices');
@@ -2188,7 +2185,9 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await setupWithContract(() => mockNoContract(birthRateOnly), fixtureDetail, ownerSession);
 		await openSection('Contract');
 
-		await expect.element(contractRegion().getByText(inviteBeforeContract)).toBeVisible();
+		await expect
+			.element(contractRegion().getByText('No Contract yet. Send the portal invite first: the Client signs in the portal.'))
+			.toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: 'Send portal invite' })).toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
 	});
@@ -2217,7 +2216,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 			.element(contractRegion().getByText('This Client was erased, so nobody can be invited to the portal.'))
 			.toBeVisible();
 		expect(contractRegion().getByText(/no email address on file/).elements()).toHaveLength(0);
-		expect(contractRegion().getByText(inviteBeforeContract).elements()).toHaveLength(0);
+		expect(contractRegion().getByText(/Send the portal invite first/).elements()).toHaveLength(0);
 	});
 
 	it('says why the invite cannot be sent when the Client has no email address', async () => {
@@ -2228,7 +2227,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		);
 		await openSection('Contract');
 
-		expect(contractRegion().getByText(inviteBeforeContract).elements()).toHaveLength(0);
+		expect(contractRegion().getByText(/Send the portal invite first/).elements()).toHaveLength(0);
 		await expect
 			.element(
 				contractRegion().getByText('This Client has no email address on file. Add one before sending a portal invite.')
@@ -4696,7 +4695,7 @@ describe('the Messages section (#2004)', () => {
 		await openSection('Messages');
 
 		await expect
-			.element(messagesSection().getByText(/reads messages in the portal, so send the portal invite first/))
+			.element(messagesSection().getByText(/No Messages yet\. .* reads them in the portal: send the invite first\./))
 			.toBeVisible();
 		expect(messagesSection().getByRole('textbox').elements()).toHaveLength(0);
 		await expect.element(messagesSection().getByRole('button', { name: 'Send portal invite' })).toBeVisible();

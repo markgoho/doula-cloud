@@ -112,7 +112,7 @@ describe('loadVisitsPage', () => {
 		expect(page.items.map((v) => v.visitId)).toEqual(['v2', 'v1']);
 	});
 
-	it('serves the upcoming run and the Earlier run apart, and the two together as items', async () => {
+	it('serves the upcoming run and the Earlier run apart, with items the Earlier run', async () => {
 		const fetcher = vi.fn().mockResolvedValue(
 			jsonResponse({
 				upcoming: [aVisit('soon'), aVisit('later')],
@@ -127,7 +127,7 @@ describe('loadVisitsPage', () => {
 
 		expect(page.upcoming.map((v) => v.visitId)).toEqual(['soon', 'later']);
 		expect(page.earlier.map((v) => v.visitId)).toEqual(['past']);
-		expect(page.items.map((v) => v.visitId)).toEqual(['soon', 'later', 'past']);
+		expect(page.items.map((v) => v.visitId)).toEqual(['past']);
 		expect(page.nextCursor).toBe('c1');
 		expect(page.next?.visitId).toBe('soon');
 	});

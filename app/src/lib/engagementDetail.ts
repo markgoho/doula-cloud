@@ -577,11 +577,7 @@ export async function loadEngagement(
  * newest day first, paged by the cursor. The first page also names the Visit
  * that is next and the one that was last (#2991), over every Visit.
  *
- * `items` is what the screen read before the Visits read changed shape:
- * `upcoming` and `earlier` together, so `PaginatedList` still holds every row
- * the pane draws. The Visits pane reads `upcoming` and `earlier` and the
- * line in `loadVisitsPage` that builds `items` is then deleted, leaving
- * `items` the Earlier run as the BFF sends it. */
+ * `items` is the Earlier run as the BFF sends it, and `earlier` is the same run. */
 export type VisitsPage = CursorPage<Visit> & {
 	upcoming: Visit[];
 	earlier: Visit[];
@@ -606,7 +602,7 @@ export async function loadVisitsPage(
 	if (!response.ok) throw new Error(await apiErrorMessage(response));
 	const wire = (await response.json()) as Omit<VisitsPage, 'upcoming' | 'earlier'> & { upcoming?: Visit[] };
 	const upcoming = wire.upcoming ?? [];
-	return { ...wire, upcoming, earlier: wire.items, items: [...upcoming, ...wire.items] };
+	return { ...wire, upcoming, earlier: wire.items };
 }
 
 /**

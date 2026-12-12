@@ -288,6 +288,33 @@ describe('RecordDetail.svelte', () => {
 		expect(strip.querySelector(':scope dd .pending-track')?.previousElementSibling).toHaveClass('value-placeholder');
 	});
 
+	it('holds the acts a landed cell draws as rows of their own, beside the value, under it, or after the track words (#2755)', async () => {
+		const { container } = await setup({
+			title: '',
+			read: { status: 'loading', label: 'Loading the work' },
+			pendingFacts: [
+				{ label: 'Care phase', words: 'Active', act: 'Mark care complete' },
+				{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', hasTrack: true },
+				{ label: 'Doulas', words: 'Given Family', act: 'Change', isActBelow: true }
+			]
+		});
+
+		const strip = container.querySelector('.pending-facts')!;
+		expect([...strip.querySelectorAll('[data-words]')].map((bar) => (bar as HTMLElement).dataset.words)).toEqual([
+			'Active',
+			'Mark care complete',
+			'37 weeks',
+			'On call since Dec 11',
+			'Due Jan 1, 2027',
+			'Change',
+			'Given Family',
+			'Change'
+		]);
+		expect(strip.querySelectorAll('.pending-act')).toHaveLength(3);
+		expect(strip.querySelectorAll('.pending-column')).toHaveLength(1);
+		expect(strip.querySelectorAll('.pending-track')).toHaveLength(1);
+	});
+
 	it('draws no strip while loading a record that names no cells (#2754)', async () => {
 		const { container } = await setup({ read: { status: 'loading', label: 'Loading the Client' } });
 
