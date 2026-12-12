@@ -223,6 +223,16 @@ describe('a request card', () => {
 		const refused = { ...named!, state: 'refused', decidedByName: 'Anne-Marie Ochieng-Whitfield', reason: 'No one free' };
 		expect(labels(refused)).toEqual(['Due', 'Asked by', 'Doula asked for', 'Refused by', 'Reason']);
 	});
+
+	it('calls the reader "You" on a refusal she made, and names anyone else who made one', () => {
+		const refused = { ...named!, state: 'refused', decidedBy: 'staff-7', decidedByName: 'Anne-Marie Ochieng-Whitfield' };
+		const refusedBy = (readerId: string) => requestRows(refused, zone, readerId).find((row) => row.label === 'Refused by')?.value;
+		expect(refusedBy('staff-7')).toBe('You');
+		expect(refusedBy(otherReader)).toBe('Anne-Marie Ochieng-Whitfield');
+		expect(requestRows({ ...refused, decidedBy: undefined }, zone, otherReader).find((row) => row.label === 'Refused by')?.value).toBe(
+			'Anne-Marie Ochieng-Whitfield'
+		);
+	});
 });
 
 describe('activityWords', () => {

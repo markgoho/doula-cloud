@@ -247,7 +247,9 @@ export function requestRows(request: EngagementRequestSummary, zone: string, rea
 		rows.push({ label: 'Asked', value: formatInstantThisYear(request.requestedAt, zone) });
 	}
 	if (request.state === 'refused') {
-		if (request.decidedByName) rows.push({ label: 'Refused by', value: request.decidedByName });
+		if (request.decidedByName) {
+			rows.push({ label: 'Refused by', value: personWords(request.decidedBy ?? '', request.decidedByName, readerId, true) });
+		}
 		if (request.reason) rows.push({ label: 'Reason', value: request.reason });
 	}
 	return rows;
