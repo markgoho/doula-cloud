@@ -78,7 +78,7 @@ She is the negative-permission Persona. Half of this map is about what should be
 
 ### Stage 5 — Open the Engagement
 
-**Thinking**: "Right, her." **Pain points**: one long page holding Visits, Care Plan, Birth Plan, Contract, Invoices, and Messages. The Contract's amount and the Invoice history sit on the same page as the care record, for any Client — including ones that are not hers. None of the read paths are role-checked; owner checks live on write endpoints.
+**Thinking**: "Right, her." **Pain points**: one long page holding Visits, Care Plan, Birth Plan, Contract, Invoices, and Messages. The Contract's amount and the Invoice history sit on the same page as the care record, for any Client — including ones that are not hers. None of the read paths are role-checked; owner checks live on write endpoints. **Overtaken by decision, 2026-12-12:** an employee Doula reading the money on any Client, hers or not, is the rule and not a pain point. ADR-0008's money line gives her Contract money and Invoice and payment history, and the founder confirmed on [#3231](https://github.com/markgoho/doula-cloud/issues/3231) that this holds for every Client, on her care or not; 5.2's "neither of which she should need" stays as it was written.
 
 **Budget**:
 
