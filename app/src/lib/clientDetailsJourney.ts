@@ -25,8 +25,19 @@ import type { ClientEditFields } from './client.js';
 import type { ClientDetail, ClientRecord, ResolvedField } from './clientDetail.js';
 import { firstName } from './personName.js';
 import { isLive } from './clientStanding.js';
+import type { ClientFactKey } from './clientOutcomes.js';
 import type { FieldValue, IntakeAnswers } from './intakeDraft.svelte.js';
-import { DETAILS_STEPS, type TextColumn } from './intakeJourney.js';
+import type { Answer, AnswerSection } from './components/templates/CheckAnswers.svelte';
+import { answerSections, fieldValueText } from './intakeAnswers.js';
+import {
+	CHANGE_QUERY,
+	DETAILS_STEPS,
+	sectionSlug,
+	sectionStepId,
+	type IntakeSection,
+	type StructuralStep,
+	type TextColumn
+} from './intakeJourney.js';
 
 /**
 The columns the journey asks, in the order it asks them.
@@ -101,16 +112,121 @@ export function detailsToSave(
 
 /**
  * Whether every question the journey asks has an answer on file: the
- * date of birth, the email address, the phone number, an address, and
- * each question the Practice still asks. What decides whether the link
- * says "Add" or "Change".
+ * name's optional parts, the date of birth, the email address, the phone
+ * number, an address, and each question the Practice still asks. What
+ * decides whether the link says "Add" or "Change".
  */
 export function hasEveryDetail(record: ClientDetail): boolean {
-	const structural = [record.dateOfBirth, record.email, record.phone, ...ADDRESS_PARTS.map((part) => record[part])];
-	if (structural.some((value) => isBlank(value))) return false;
-	return record.resolvedFields
-		.filter((field) => field.type !== SECTION_HEADER && field.note === undefined)
-		.every((field) => !isBlank(field.value));
+	return unansweredStepIds(record).length === 0;
+}
+
+/**
+Whether the run's name question is the preferred name alone: both other names are on file (#2754).
+*/
+export function isPreferredNameAskedAlone(record: ClientDetail): boolean {
+	return !isBlank(record.givenName) && !isBlank(record.familyName) && isBlank(record.preferredName);
+}
+
+function isAddressMissing(record: ClientRecord): boolean {
+	return ADDRESS_PARTS.some((part) => isBlank(record[part]));
+}
+
+/**
+ * The steps of the run (#2754): the ones with no answer on file, in the
+ * order her record draws them -- the name while her family name or her
+ * preferred name is blank, date of birth, email address, phone number,
+ * address, then each Practice section with a question still blank. The
+ * given name is always on file, so it never brings the name in alone. A
+ * step is named by its id, as `intakeStepList` names it.
+ */
+export function unansweredStepIds(record: ClientDetail): string[] {
+	const ids: string[] = [];
+	if (isBlank(record.familyName) || isBlank(record.preferredName)) ids.push('name');
+	if (isBlank(record.dateOfBirth)) ids.push('date-of-birth');
+	if (isBlank(record.email)) ids.push('email');
+	if (isBlank(record.phone)) ids.push('phone');
+	if (isAddressMissing(record)) ids.push('address');
+	const sectionOf = fieldSectionIndexes(record.resolvedFields);
+	const sections = new Set<number>();
+	for (const field of record.resolvedFields) {
+		if (field.type === SECTION_HEADER || field.note !== undefined || !isBlank(field.value)) continue;
+		sections.add(sectionOf.get(field.fieldId)!);
+	}
+	const ordered = [...sections].toSorted((a, b) => a - b);
+	for (const index of ordered) ids.push(sectionStepId(index));
+	return ids;
+}
+
+/**
+Whether a Practice question is one the run asks: no answer on file.
+*/
+export function isFieldUnanswered(record: ClientDetail, fieldId: string): boolean {
+	return isBlank(record.resolvedFields.find((field) => field.fieldId === fieldId)?.value);
+}
+
+/**
+ * Which facts a save changed, read off the record it returned against the
+ * record on file, so the line on the record names what the person changed
+ * and nothing she only passed over (#2754).
+ */
+export function factsChanged(before: ClientRecord, after: ClientRecord): ClientFactKey[] {
+	const keys: ClientFactKey[] = [];
+	const differs = (columns: readonly (keyof ClientRecord)[]) =>
+		columns.some((column) => before[column] !== after[column]);
+	if (differs(['givenName', 'familyName', 'preferredName'])) keys.push('name');
+	if (differs(['dateOfBirth'])) keys.push('dateOfBirth');
+	if (differs(['email'])) keys.push('email');
+	if (differs(['phone'])) keys.push('phone');
+	if (differs(['addressLine1', 'addressLine2', 'addressLocality', 'addressRegion', 'addressPostalCode'])) {
+		keys.push('address');
+	}
+	if (JSON.stringify(storedValues(before)) !== JSON.stringify(storedValues(after))) keys.push('answers');
+	return keys;
+}
+
+function askedQuestions(record: ClientDetail, step: StructuralStep) {
+	if (step.slug !== 'name') return step.questions;
+	return step.questions.filter((question) => question.key !== 'givenName' && isBlank(record[question.key]));
+}
+
+/**
+ * What the run's last page lists (#2754): each question the run asked and
+ * the person answered, with its Change. A question passed over with a
+ * blank is not listed, and neither is anything that was already on file.
+ */
+export function runAnswerSections(
+	record: ClientDetail,
+	answers: IntakeAnswers,
+	sections: IntakeSection[],
+	basePath: string
+): AnswerSection[] {
+	const asked = unansweredStepIds(record);
+	const steps = DETAILS_STEPS.filter(
+		(step) =>
+			asked.includes(step.slug) && askedQuestions(record, step).some((question) => !isBlank(answers[question.key]))
+	);
+	const structural = answerSections(answers, [], basePath, steps)[0]!.answers.map((row) =>
+		row.changes === 'name' && isPreferredNameAskedAlone(record)
+			? { ...row, label: 'Preferred name', value: answers.preferredName.trim(), changes: 'preferred name' }
+			: row
+	);
+	const own = sections.flatMap((section, index): Answer[] => {
+		if (!asked.includes(sectionStepId(index))) return [];
+		const given = section.fields.filter(
+			(field) => isFieldUnanswered(record, field.id) && !isBlank(answers.fieldValues[field.id])
+		);
+		if (given.length === 0) return [];
+		return [
+			{
+				label: section.heading,
+				value: given.map((field) => `${field.label}: ${fieldValueText(field, answers.fieldValues[field.id])}`).join('. '),
+				changes: section.heading,
+				changeHref: `${basePath}/${sectionSlug(index)}?${CHANGE_QUERY}`
+			}
+		];
+	});
+	const rows = [...structural, ...own];
+	return rows.length > 0 ? [{ answers: rows }] : [];
 }
 
 /** The words of the link that opens the journey, on her record and on

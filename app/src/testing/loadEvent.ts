@@ -1,5 +1,6 @@
 import type { Span } from '@opentelemetry/api';
 import type { LoadEvent } from '@sveltejs/kit';
+import { vi } from 'vitest';
 
 const span: Span = {
 	spanContext: () => ({ traceId: '', spanId: '', traceFlags: 0 }),
@@ -33,6 +34,23 @@ const defaults: LoadEvent = {
 	untrack: (function_) => function_(),
 	tracing: { enabled: false, root: span, current: span }
 };
+
+/**
+ * A `parent` that resolves the ancestor layout's already-read Membership for a Practice, with `session` laid over
+ * the fields a route's `load` does not read.
+ */
+export function sessionParent(session: Record<string, unknown>) {
+	return vi.fn().mockResolvedValue({ session: { practiceId: 'practice-1', practiceName: 'Test Practice', ...session } });
+}
+
+/**
+ * Runs `load` for a route that reads only the ancestor layout's Membership, and returns what it resolved with
+ * beside the `parent` it read it through.
+ */
+export async function loadAs<R>(session: Record<string, unknown>, run: (parent: ReturnType<typeof sessionParent>) => R | Promise<R>) {
+	const parent = sessionParent(session);
+	return { parent, result: await run(parent) };
+}
 
 /**
  * A complete SvelteKit load event for `load`'s own route types, built from

@@ -28,6 +28,23 @@
 	}
 </script>
 
+{#if journey.isPreferredNameAskedAlone}
+	<JourneyQuestion
+		{journey}
+		stepId="name"
+		question={{ as: 'label', text: `What does ${journey.knownAs} like to be called? (optional)`, for: PREFERRED_NAME_ID }}
+	>
+		{#snippet controls({ describedBy })}
+			<TextInput
+				id={PREFERRED_NAME_ID}
+				{describedBy}
+				value={journey.draft.answers.preferredName}
+				onInput={(value) => journey.draft.update({ preferredName: value })}
+				autocomplete="off"
+			/>
+		{/snippet}
+	</JourneyQuestion>
+{:else}
 <JourneyQuestion
 	{journey}
 	stepId="name"
@@ -67,7 +84,7 @@
 			<LabeledField
 				id={PREFERRED_NAME_ID}
 				label="Preferred name (optional)"
-				hint="What the Client is called day to day, if different"
+				hint="What {journey.knownAs} is called day to day, if different"
 			>
 				{#snippet children({ id, describedBy })}
 					<TextInput
@@ -82,3 +99,4 @@
 		</stack-l>
 	{/snippet}
 </JourneyQuestion>
+{/if}

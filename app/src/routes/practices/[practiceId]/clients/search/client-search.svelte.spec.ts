@@ -1,11 +1,14 @@
 import { page as testPage } from 'vitest/browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
-import type { ClientMatch, ClientSearchFields } from '#lib/client.js';
+import type { ClientSearchMatch, ClientSearchFields } from '#lib/client.js';
 import { takeIntakeHandoff } from '#lib/intakeHandoff.js';
 import { intakeDraft } from '#lib/intakeDraft.svelte.js';
+import { wasOpenedFromSearch } from '#lib/clientSearchStore.js';
 import Page from './+page.svelte';
+import { forgetSearch, rememberSearch } from './searchMemory.js';
+import { PAGE_OFFLINE_WORDS } from '#lib/readWords.js';
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
@@ -29,19 +32,13 @@ const fixtureData = fixture.props?.data as { isContractor: boolean };
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
-const adaMatch: ClientMatch = {
+const adaMatch: ClientSearchMatch = {
+	matched: ['name'],
+	latestCare: { kind: 'birth', state: 'active', doulaNames: ['Priya Raman'] },
 	id: 'client-2',
 	givenName: 'Ada',
 	familyName: 'Byron',
 	preferredName: '',
-	email: 'ada.byron@example.com',
-	phone: '555-0100',
-	addressLine1: '',
-	addressLine2: '',
-	addressLocality: '',
-	addressRegion: '',
-	addressPostalCode: '',
-	dateOfBirth: '1815-12-10',
 	createdAt: '2024-03-04T15:00:00Z',
 	engagements: [{ engagementId: 'engagement-1', kind: 'birth', status: 'active', createdAt: '2024-01-01' }]
 };
@@ -53,7 +50,9 @@ const adaMatch: ClientMatch = {
  * the screen mounts.
  */
 const navigation = vi.hoisted(() => ({
-	afterNavigate: undefined as ((navigation: { from: { route: { id: string } } | null }) => void) | undefined
+	afterNavigate: undefined as
+		| ((navigation: { from: { route: { id: string } } | null; type?: string }) => void)
+		| undefined
 }));
 vi.mock('$app/navigation', () => ({
 	afterNavigate: (callback: typeof navigation.afterNavigate) => {
@@ -63,26 +62,29 @@ vi.mock('$app/navigation', () => ({
 
 /** `undefined` for a first load, which SvelteKit reports as a `from` of
  * null: no screen opened this one. */
-function arriveFrom(routeId?: string): void {
+function arriveFrom(routeId?: string, type = 'link'): void {
 	// eslint-disable-next-line unicorn/no-null -- SvelteKit's own shape for a first load
-	navigation.afterNavigate?.({ from: routeId === undefined ? null : { route: { id: routeId } } });
+	navigation.afterNavigate?.({ from: routeId === undefined ? null : { route: { id: routeId } }, type });
 }
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
 	navigation.afterNavigate = undefined;
 	intakeDraft.clear();
+	forgetSearch();
+	sessionStorage.clear();
 });
 
 // The generated `data` prop merges practices/[practiceId]/+layout.ts's
 // `session` (#835) into +page.ts's own ContractorGate, the way SvelteKit
 // really does at runtime -- this route never reads it, but rendering the
 // component directly still needs the full merged shape.
-async function setup(isContractor = fixtureData.isContractor) {
+async function setup(isContractor = fixtureData.isContractor, canJoin = false) {
 	await render(Page, {
 		data: {
 			isContractor,
 			isOwner: false,
+			canJoin,
 			session: { practiceId, staffId: 'staff-1', practiceName: 'Riverside Doula Collective', roles: [], isContractor, timezone: 'America/New_York' }
 		}
 	});
@@ -122,6 +124,14 @@ async function followAddNewClient(): Promise<ClientSearchFields | undefined> {
 	return takeIntakeHandoff(practiceId);
 }
 
+async function searchForAda() {
+	apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [adaMatch], moreCount: 0 }));
+	await setup();
+	await testPage.getByLabelText('Name').fill('Ada');
+	await testPage.getByRole('button', { name: 'Search' }).click();
+	return testPage.getByRole('heading', { level: 2, name: '1 match' });
+}
+
 describe('the search that fronts intake (#498)', () => {
 	it('refuses a search with nothing typed, naming the reason and moving focus to it', async () => {
 		await setup();
@@ -129,14 +139,14 @@ describe('the search that fronts intake (#498)', () => {
 		await testPage.getByRole('button', { name: 'Search' }).click();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Enter a name, date of birth, email or phone to search' }))
+			.element(testPage.getByRole('link', { name: 'Type a name, a date of birth, an email address or a phone number.' }))
 			.toBeVisible();
 		expect(document.activeElement?.textContent).toContain('There is a problem');
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 
 	it('runs on name, date of birth, email and phone -- whatever the staff member has', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [] }));
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
 		await setup();
 
 		await testPage.getByLabelText('Name').fill('Ada');
@@ -155,20 +165,16 @@ describe('the search that fronts intake (#498)', () => {
 	});
 
 	it('prints each result\'s name and history unrestricted, linking to the Client detail hub (#494)', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [adaMatch] }));
-		await setup();
+		const heading = await searchForAda();
 
-		await testPage.getByLabelText('Name').fill('Ada');
-		await testPage.getByRole('button', { name: 'Search' }).click();
-
-		const heading = testPage.getByRole('heading', { level: 2, name: '1 match' });
 		await expect.element(heading).toBeVisible();
 		// #2143: the full name is the link, and one line under it says when
 		// the record was added and when the Client was last cared for.
 		await expect
 			.element(testPage.getByRole('link', { name: 'Ada Byron' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/clients/client-2`);
-		await expect.element(testPage.getByText('Added Mar 4, 2024 · Birth · open now')).toBeVisible();
+		await expect.element(testPage.getByText('Matched the name Ada Byron')).toBeVisible();
+		await expect.element(testPage.getByText('Client since Mar 2024 · Birth care is active with Priya Raman')).toBeVisible();
 		// The contact rows are gone, so a blank one draws no dash.
 		await expect.element(testPage.getByText('—', { exact: true })).not.toBeInTheDocument();
 		// A client-side result set moves no focus on its own -- the results
@@ -180,12 +186,7 @@ describe('the search that fronts intake (#498)', () => {
 	// #2143: the heading is keyed on each completed search, so a repeat
 	// search with the same count takes focus back and is announced again.
 	it('moves focus back to the results heading on a repeat search', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [adaMatch] }));
-		await setup();
-
-		await testPage.getByLabelText('Name').fill('Ada');
-		await testPage.getByRole('button', { name: 'Search' }).click();
-		const heading = testPage.getByRole('heading', { level: 2, name: '1 match' });
+		const heading = await searchForAda();
 		await expect.element(heading).toHaveFocus();
 
 		await testPage.getByRole('button', { name: 'Search' }).click();
@@ -199,7 +200,7 @@ describe('the search that fronts intake (#498)', () => {
 	 * the reader has looked at them, as the drawing has it.
 	 */
 	it('offers to add a new Client under the matches when there are any, carrying what was typed', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [adaMatch] }));
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [adaMatch], moreCount: 0 }));
 		await setup();
 
 		await testPage.getByLabelText('Name').fill('Ada Byron');
@@ -216,8 +217,8 @@ describe('the search that fronts intake (#498)', () => {
 	// "None of these", as the drawing has it, only where there is more
 	// than one to be none of.
 	it('asks whether none of several matches is the right Client', async () => {
-		const sara: ClientMatch = { ...adaMatch, id: 'client-3', givenName: 'Ada', familyName: 'Lovelace' };
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [adaMatch, sara] }));
+		const sara: ClientSearchMatch = { ...adaMatch, id: 'client-3', givenName: 'Ada', familyName: 'Lovelace' };
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [adaMatch, sara], moreCount: 0 }));
 		await setup();
 
 		await testPage.getByLabelText('Name').fill('Ada');
@@ -228,27 +229,80 @@ describe('the search that fronts intake (#498)', () => {
 	});
 
 	it('offers to start intake on an empty result set, carrying the typed name (#497)', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [] }));
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
 		await setup();
 
 		await testPage.getByLabelText('Name').fill('Nadia Haddad');
 		await testPage.getByRole('button', { name: 'Search' }).click();
 
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'No matches' })).toBeVisible();
-		// #1716: a name of two words is not split, so it fills no name field
-		// and the page does not promise that it carries.
-		await expect.element(testPage.getByText(/carries onto intake/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'No Clients match.' })).toBeVisible();
+		await expect.element(testPage.getByText('You will type the name on the next page.')).toBeVisible();
+		await expect.element(testPage.getByText(/goes into Given name/)).not.toBeInTheDocument();
 		expect(await followAddNewClient()).toEqual({ ...blankFields, name: 'Nadia Haddad' });
 	});
 
-	it('says a one-word name carries onto the name question (#1716)', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [] }));
+	it('says a one-word name goes into Given name on the next page (#1716)', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
 		await setup();
 
 		await testPage.getByLabelText('Name').fill('Nadia');
 		await testPage.getByRole('button', { name: 'Search' }).click();
 
-		await expect.element(testPage.getByText(/the name typed here carries onto intake/)).toBeVisible();
+		await expect.element(testPage.getByText('The name goes into Given name on the next page.')).toBeVisible();
+	});
+
+	it('promises nothing about a name when only a phone number was typed', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
+		await setup();
+
+		await testPage.getByLabelText('Phone number').fill('585 555 0123');
+		await testPage.getByRole('button', { name: 'Search' }).click();
+
+		await expect.element(testPage.getByText('Nothing at this Practice matches what was typed. Add a new Client instead.')).toBeVisible();
+		await expect.element(testPage.getByText(/on the next page/)).not.toBeInTheDocument();
+	});
+
+	it('clears the last result when the next search is refused before it is sent', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
+		await setup();
+		await testPage.getByLabelText('Name').fill('Nadia');
+		await testPage.getByRole('button', { name: 'Search' }).click();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'No Clients match.' })).toBeVisible();
+
+		await testPage.getByLabelText('Month').fill('13');
+		await testPage.getByLabelText('Day').fill('40');
+		await testPage.getByLabelText('Year').fill('1988');
+		await testPage.getByRole('button', { name: 'Search' }).click();
+
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'No Clients match.' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Add a new Client' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByLabelText('Month')).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(testPage.getByLabelText('Day')).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(testPage.getByLabelText('Year')).not.toHaveAttribute('aria-invalid', 'true');
+		await expect
+			.element(testPage.getByRole('link', { name: 'Month must be between 1 and 12, and day between 1 and 31' }))
+			.toHaveAttribute('href', '#client-search-date-of-birth-month');
+	});
+
+	it('brings the results heading and the first result into view after a search', async () => {
+		await testPage.viewport(400, 360);
+		const many = Array.from({ length: 8 }, (_, index) => ({ ...adaMatch, id: `client-${index + 10}`, givenName: index === 0 ? 'Ada' : `Ada${index}` }));
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: many, moreCount: 0 }));
+		await setup();
+
+		await testPage.getByLabelText('Name').fill('Ada');
+		await testPage.getByRole('button', { name: 'Search' }).click();
+
+		const heading = testPage.getByRole('heading', { level: 2, name: '8 matches' });
+		await expect.element(heading).toBeVisible();
+		const link = testPage.getByRole('link', { name: 'Ada Byron' }).first();
+		await vi.waitFor(() => {
+			const top = heading.element().getBoundingClientRect().top;
+			const linkBottom = link.element().getBoundingClientRect().bottom;
+			expect(top).toBeGreaterThanOrEqual(0);
+			expect(top).toBeLessThan(window.innerHeight / 2);
+			expect(linkBottom).toBeLessThanOrEqual(window.innerHeight);
+		});
 	});
 
 	/*
@@ -257,7 +311,7 @@ describe('the search that fronts intake (#498)', () => {
 	 * had -- ADR-0017's "searching costs nothing" holds for every key.
 	 */
 	it('carries a phone-only search into intake', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [] }));
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
 		await setup();
 
 		await testPage.getByLabelText('Phone number').fill('555-0100');
@@ -267,7 +321,7 @@ describe('the search that fronts intake (#498)', () => {
 	});
 
 	it('carries every key that was typed, not only the name', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [] }));
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
 		await setup();
 
 		await testPage.getByLabelText('Name').fill('Nadia');
@@ -293,7 +347,7 @@ describe('the search that fronts intake (#498)', () => {
 	 * the "YYYY-MM-DD" `client.SearchHandler` reads.
 	 */
 	it('accepts a one-digit month and a two-digit year, and composes both ways', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [] }));
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
 		await setup();
 
 		await testPage.getByLabelText('Month').fill('3');
@@ -312,14 +366,14 @@ describe('the search that fronts intake (#498)', () => {
 	 * previous one beside the current name.
 	 */
 	it('carries the date currently in the boxes into intake, not the one the last search ran on', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [] }));
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
 		await setup();
 
 		await testPage.getByLabelText('Month').fill('2');
 		await testPage.getByLabelText('Day').fill('11');
 		await testPage.getByLabelText('Year').fill('1994');
 		await testPage.getByRole('button', { name: 'Search' }).click();
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'No matches' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'No Clients match.' })).toBeVisible();
 
 		await testPage.getByLabelText('Year').fill('1995');
 
@@ -335,12 +389,12 @@ describe('the search that fronts intake (#498)', () => {
 		await testPage.getByRole('button', { name: 'Search' }).click();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Date of birth must be a real date' }))
+			.element(testPage.getByRole('link', { name: 'Month must be between 1 and 12' }))
 			.toHaveAttribute('href', '#client-search-date-of-birth-month');
 		// Announced once, from the group's own fieldset -- and the month is
 		// the box marked, not all three.
 		const group = testPage.getByRole('group', { name: 'Date of birth' });
-		await expect.element(group.getByRole('alert')).toHaveTextContent('Date of birth must be a real date');
+		await expect.element(group.getByRole('alert')).toHaveTextContent('Month must be between 1 and 12');
 		await expect.element(testPage.getByLabelText('Month')).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(testPage.getByLabelText('Day')).not.toHaveAttribute('aria-invalid', 'true');
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
@@ -383,7 +437,7 @@ function searchedIntoIntake(scope = practiceId): void {
 
 describe('Back from the name question (#1835)', () => {
 	it('shows the four boxes as they were typed, and runs the search again', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [] }));
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
 		searchedIntoIntake();
 		await setup();
 
@@ -395,7 +449,7 @@ describe('Back from the name question (#1835)', () => {
 		await expect.element(testPage.getByLabelText('Year')).toHaveValue('1994');
 		await expect.element(testPage.getByLabelText('Email address')).toHaveValue('nadia@example.com');
 		await expect.element(testPage.getByLabelText('Phone number')).toHaveValue('555-0100');
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'No matches' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'No Clients match.' })).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledOnce();
 		expect(request()).toEqual({ url: searchPath, method: 'POST', body: typed });
 	});
@@ -439,6 +493,235 @@ describe('Back from the name question (#1835)', () => {
 
 		await expect.element(testPage.getByLabelText('Name')).toHaveValue('');
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+});
+
+async function searchFor(result: { matches: ClientSearchMatch[]; moreCount: number }) {
+	apiFetchWithSession.mockResolvedValue(jsonResponse(result));
+	await setup();
+	await testPage.getByLabelText('Name').fill('Ada');
+	await testPage.getByLabelText('Phone number').fill('555-0100');
+	await testPage.getByRole('button', { name: 'Search' }).click();
+}
+
+async function open(name: string): Promise<void> {
+	document.addEventListener('click', stay);
+	try {
+		await testPage.getByRole('link', { name }).click();
+	} finally {
+		document.removeEventListener('click', stay);
+	}
+}
+
+const pairedRecord = {
+	id: 'client-9',
+	givenName: 'Mary',
+	familyName: 'Kate',
+	preferredName: '',
+	resolvedFields: [],
+	engagements: [],
+	history: [],
+	standing: 'live'
+};
+
+async function findFor(canJoin: boolean, detail: Response = jsonResponse(pairedRecord)) {
+	apiFetchWithSession.mockImplementation((url: string) =>
+		Promise.resolve(
+			url.endsWith('/search')
+				? jsonResponse({ matches: [adaMatch, { ...adaMatch, id: 'client-9' }], moreCount: 0 })
+				: detail
+		)
+	);
+	await setup(false, canJoin);
+	await testPage.getByLabelText('Name').fill('Ada');
+	await testPage.getByRole('button', { name: 'Search' }).click();
+}
+
+describe('a result and the way back to it (#2754)', () => {
+	it('says how many more match, and what would narrow them', async () => {
+		await searchFor({ matches: [adaMatch], moreCount: 12 });
+
+		await expect
+			.element(testPage.getByText('12 more Clients match. Add a date of birth or a phone number to narrow it.'))
+			.toBeVisible();
+	});
+
+	it('says an erased match was erased, in place of its care', async () => {
+		await searchFor({ matches: [{ ...adaMatch, erasedAt: '2026-12-02T15:00:00Z', latestCare: undefined }], moreCount: 0 });
+
+		await expect.element(testPage.getByText('Erased Dec 2, 2026')).toBeVisible();
+		await expect.element(testPage.getByText('Matched the name')).not.toBeInTheDocument();
+	});
+
+	it('remembers which Client was opened, so the record can link back here', async () => {
+		await searchFor({ matches: [adaMatch], moreCount: 0 });
+
+		await open('Ada Byron');
+
+		expect(wasOpenedFromSearch(practiceId, 'client-2')).toBe(true);
+	});
+
+	it.each([
+		['the record the reader opened', '/practices/[practiceId]/clients/[clientId]', 'link'],
+		['the browser Back button', '/practices/[practiceId]/clients/[clientId]/details/phone', 'popstate']
+	])('shows the boxes and results as they were on returning by %s', async (_, from, type) => {
+		await searchFor({ matches: [adaMatch], moreCount: 0 });
+		const calls = apiFetchWithSession.mock.calls.length;
+
+		arriveFrom(from, type);
+
+		await expect.element(testPage.getByLabelText('Name')).toHaveValue('Ada');
+		await expect.element(testPage.getByLabelText('Phone number')).toHaveValue('555-0100');
+		const heading = testPage.getByRole('heading', { level: 2, name: '1 match' });
+		await expect.element(heading).toHaveFocus();
+		await expect.element(testPage.getByRole('link', { name: 'Ada Byron' })).toBeVisible();
+		await vi.waitFor(() => expect(apiFetchWithSession.mock.calls).toHaveLength(calls + 1));
+	});
+
+	it('keeps the results it remembered when they cannot be refreshed', async () => {
+		await searchFor({ matches: [adaMatch], moreCount: 0 });
+		apiFetchWithSession.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+		arriveFrom('/practices/[practiceId]/clients/[clientId]');
+
+		await expect.element(testPage.getByRole('link', { name: 'Ada Byron' })).toBeVisible();
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(2));
+	});
+
+	it('refreshes the lines of the results it shows again, so a request sent meanwhile is on them', async () => {
+		await searchFor({ matches: [adaMatch], moreCount: 0 });
+		apiFetchWithSession.mockResolvedValueOnce(
+			jsonResponse({ matches: [{ ...adaMatch, waitingRequestKinds: ['postpartum'] }], moreCount: 0 })
+		);
+
+		arriveFrom('/practices/[practiceId]/clients/[clientId]');
+
+		await expect.element(testPage.getByText(/Postpartum asked for, waiting for approval/)).toBeVisible();
+		await expect.element(testPage.getByLabelText('Name')).toHaveValue('Ada');
+	});
+
+	it('starts empty when the reader arrives from the Clients list, and forgets what it held', async () => {
+		await searchFor({ matches: [adaMatch], moreCount: 0 });
+
+		arriveFrom('/practices/[practiceId]/clients');
+		await testPage.getByLabelText('Name').fill('Zed');
+		arriveFrom('/practices/[practiceId]/clients/[clientId]');
+
+		await expect.element(testPage.getByLabelText('Name')).toHaveValue('Zed');
+	});
+
+	it('keeps what was typed and says so when the search is refused', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ error: 'boom' }, 500));
+		await setup();
+		await testPage.getByLabelText('Name').fill('Ada');
+
+		await testPage.getByRole('button', { name: 'Search' }).click();
+
+		await expect.element(testPage.getByText('We could not search. What you typed is kept. Try again.')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Name')).toHaveValue('Ada');
+	});
+
+	it('says there is no connection when the request never arrives', async () => {
+		apiFetchWithSession.mockRejectedValue(new TypeError('Failed to fetch'));
+		await setup();
+		await testPage.getByLabelText('Name').fill('Ada');
+
+		await testPage.getByRole('button', { name: 'Search' }).click();
+
+		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
+	});
+
+	it('says the page needs a connection while the device is offline', async () => {
+		await setup();
+
+		dispatchEvent(new Event('offline'));
+		await expect.element(testPage.getByText(PAGE_OFFLINE_WORDS)).toBeVisible();
+
+		dispatchEvent(new Event('online'));
+		await expect.element(testPage.getByText(PAGE_OFFLINE_WORDS)).not.toBeInTheDocument();
+	});
+
+	it('says so before anything is typed when the page opens with no connection, and keeps the form usable', async () => {
+		const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+		try {
+			await setup();
+
+			await expect.element(testPage.getByText(PAGE_OFFLINE_WORDS)).toBeVisible();
+			await testPage.getByLabelText('Name').fill('Ada');
+			await expect.element(testPage.getByLabelText('Name')).toHaveValue('Ada');
+			await expect.element(testPage.getByRole('button', { name: 'Search' })).toBeEnabled();
+		} finally {
+			onLine.mockRestore();
+		}
+	});
+
+	it('says which part of an impossible date is wrong, and marks only that box', async () => {
+		await setup();
+
+		await testPage.getByLabelText('Month').fill('12');
+		await testPage.getByLabelText('Day').fill('40');
+		await testPage.getByLabelText('Year').fill('1988');
+		await testPage.getByRole('button', { name: 'Search' }).click();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Day must be between 1 and 31' }))
+			.toHaveAttribute('href', '#client-search-date-of-birth-day');
+		await expect.element(testPage.getByLabelText('Day')).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(testPage.getByLabelText('Month')).not.toHaveAttribute('aria-invalid', 'true');
+	});
+});
+
+describe('finding the record that is the same person (#2754, ADR-0040)', () => {
+	const door = `/practices/${practiceId}/clients/search?for=client-9`;
+
+	beforeEach(() => {
+		pageState.url = new URL(`https://example.test${door}`);
+	});
+
+	afterEach(() => {
+		pageState.url = new URL(fixture.url!);
+	});
+
+	it('names no one in the heading when the open record cannot be read, and still finds', async () => {
+		await findFor(true, jsonResponse('no', 500));
+
+		await expect.element(testPage.getByRole('heading', { level: 2, name: '1 match' })).toBeVisible();
+		await expect.element(testPage.getByText('Find the record that is the same person as')).not.toBeInTheDocument();
+	});
+
+	it('links each result to the join page of the open record, and leaves that record out', async () => {
+		await findFor(true);
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Ada Byron' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/clients/client-9/details/duplicate?match=client-2`);
+		await expect.element(testPage.getByRole('heading', { level: 2, name: '1 match' })).toBeVisible();
+		await expect.element(testPage.getByText('Find the record that is the same person as Mary Kate.')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add a new Client' })).not.toBeInTheDocument();
+	});
+
+	it('draws no result line before a search has run, even when the reader had searched before', async () => {
+		rememberSearch({
+			practiceId,
+			fields: { ...blankFields, name: 'Mary' },
+			result: { matches: [{ ...adaMatch, id: 'client-9' }], moreCount: 0 }
+		});
+		apiFetchWithSession.mockResolvedValue(jsonResponse(pairedRecord));
+		await setup(false, true);
+
+		arriveFrom('/practices/[practiceId]/clients/[clientId]');
+
+		await expect.element(testPage.getByText('Find the record that is the same person as Mary Kate.')).toBeVisible();
+		await expect.element(testPage.getByText('No Clients match.')).not.toBeInTheDocument();
+		await expect.element(testPage.getByLabelText('Name')).toHaveValue('');
+	});
+
+	it('is an ordinary search for a reader who may not join records', async () => {
+		await findFor(false);
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Ada Byron' }).first())
+			.toHaveAttribute('href', `/practices/${practiceId}/clients/client-2`);
 	});
 });
 

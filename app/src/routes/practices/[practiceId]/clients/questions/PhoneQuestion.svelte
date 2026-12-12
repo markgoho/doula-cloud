@@ -20,10 +20,11 @@
 	question={{ as: 'label', text: `What is ${journey.knownAs}'s phone number? (optional)`, for: FIELD_ID }}
 	hint="For a number outside the United States, include the country code."
 >
-	{#snippet controls({ describedBy })}
+	{#snippet controls({ describedBy, invalid })}
 		<TextInput
 			id={FIELD_ID}
 			{describedBy}
+			{invalid}
 			type="tel"
 			width={20}
 			value={journey.draft.answers.phone}

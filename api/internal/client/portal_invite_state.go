@@ -3,8 +3,11 @@ package client
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/portalinvite"
 )
@@ -30,6 +33,45 @@ type PortalInviteState struct {
 	// there is an address to suppress. A Client with no address cannot
 	// be invited to the portal at all, whatever her Access says.
 	HasEmail bool
+}
+
+// PortalInviteDates are the days a Client's portal invite reached each
+// stage: when the last email went out, when she accepted, and when a live
+// invite stops being redeemable. Each is absent until it happened. Nil on
+// the wire for a Client never invited.
+type PortalInviteDates struct {
+	SentAt     *time.Time `json:"sentAt,omitempty"`
+	AcceptedAt *time.Time `json:"acceptedAt,omitempty"`
+	ExpiresAt  *time.Time `json:"expiresAt,omitempty"`
+}
+
+const portalInviteDatesQuery = `
+	SELECT pu.invite_token_expires_at,
+	       (SELECT max(o.sent_at) FROM portal_invite_outbox o WHERE o.client_portal_user_id = pu.id),
+	       (SELECT max(a.created_at) FROM activity a
+	          JOIN engagements e ON e.id = a.subject_id
+	         WHERE a.practice_id = c.practice_id AND a.subject_kind = $2 AND e.client_id = c.id
+	           AND a.action IN ($3, $4))
+	FROM clients c` + portalinvite.HerAccessJoin + `
+	WHERE c.id = $1 AND pu.id IS NOT NULL`
+
+// ReadPortalInviteDates reads the days of clientID's portal invite, from the
+// same row of hers FetchPortalInviteState reads; nil when she was never
+// invited. Her acceptance is the Portal Account provisioned or linked on one
+// of her Engagements, the only place it is recorded.
+func ReadPortalInviteDates(ctx context.Context, tx *sql.Tx, clientID string) (*PortalInviteDates, error) {
+	var expires, sent, accepted sql.NullTime
+	err := tx.QueryRowContext(ctx, portalInviteDatesQuery, clientID,
+		activity.SubjectEngagement, string(activity.ActionPortalAccountProvisioned), string(activity.ActionPortalAccountLinked),
+	).Scan(&expires, &sent, &accepted)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil //nolint:nilnil // never invited is this function's real answer
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read portal invite dates: %w", err)
+	}
+	return &PortalInviteDates{SentAt: nullTimePtr(sent), AcceptedAt: nullTimePtr(accepted), ExpiresAt: nullTimePtr(expires)}, nil
 }
 
 // FetchPortalInviteState reads clientID's current portal-invite state,

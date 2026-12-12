@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"net/http"
 	"sort"
@@ -108,9 +109,23 @@ type MergedRecord struct {
 // merged history.
 type DetailResponse struct {
 	Record
-	ResolvedFields []ResolvedField     `json:"resolvedFields"`
-	Engagements    []EngagementSummary `json:"engagements"`
-	History        []HistoryEntry      `json:"history"`
+	ResolvedFields []ResolvedField    `json:"resolvedFields"`
+	Engagements    []RecordEngagement `json:"engagements"`
+	// CreatedAt is when the record was made (#2754), what "Client since"
+	// reads. Absent on a merged record's redirect.
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	// Owed is what she owes across every Engagement, finished ones
+	// included. Absent for a contractor Doula (ADR-0008) and on a merged
+	// record's redirect.
+	Owed *OwedTotal `json:"owed,omitempty"`
+	// Requests sets her waiting and refused Engagement Requests apart from
+	// the Activity (#2754). Absent on a merged record's redirect.
+	Requests *RecordRequests `json:"requests,omitempty"`
+	// History is every Activity row and Engagement Request of hers, with the
+	// decrypted diffs. Superseded by the paged Activity read
+	// (ActivityHandler), which sends which facts changed and never their
+	// values; it stays until the screen that reads it has moved.
+	History []HistoryEntry `json:"history"`
 	// Standing is the record's one named standing (clients.standing,
 	// 00171): what a screen reads to decide whether the record can take a
 	// write, rather than testing ErasedAt and MergedInto itself. Present
@@ -149,6 +164,7 @@ type DetailResponse struct {
 	// invited and whether her address is blocked (#785).
 	PortalInviteStatus   *portalinvite.State `json:"portalInviteStatus,omitempty"`
 	PortalInviteDelivery *string             `json:"portalInviteDelivery,omitempty"`
+	PortalInvite         *PortalInviteDates  `json:"portalInvite,omitempty"`
 	EmailSuppressed      bool                `json:"emailSuppressed,omitzero"`
 	// ConsultationRequests are the requests that were added as this Client
 	// (#3177), each a link to the request's own page where the message and
@@ -223,7 +239,19 @@ func DetailHandler() http.Handler {
 			return
 		}
 
-		engagements, err := ListEngagementsForClient(r.Context(), c.Tx, c.ClientID)
+		engagements, owed, err := RecordEngagements(r.Context(), c.Tx, c.PracticeID, c.ClientID, c.Reader, c.StaffID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		createdAt, err := clientCreatedAt(r.Context(), c.Tx, c.ClientID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		requests, err := recordRequestsFor(r.Context(), c.Tx, c.ClientID, c.Reader)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -248,6 +276,14 @@ func DetailHandler() http.Handler {
 			return
 		}
 
+		if c.Reader.IsAmbientContractor() {
+			if history, err = historyForContractor(r.Context(), c, history); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+		}
+
 		resolvedFields, err := resolveFields(r.Context(), c.Tx, c.PracticeID, rec.FieldValues)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -270,10 +306,19 @@ func DetailHandler() http.Handler {
 		}
 
 		portalStatus, portalDelivery := portalState.Access.Fields()
+		portalDates, err := ReadPortalInviteDates(r.Context(), c.Tx, c.ClientID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 		out := DetailResponse{
 			Record:                    rec,
 			ResolvedFields:            resolvedFields,
 			Engagements:               engagements,
+			CreatedAt:                 &createdAt,
+			Owed:                      owed,
+			Requests:                  &requests,
 			History:                   history,
 			Standing:                  standing,
 			MergedFrom:                mergedFrom,
@@ -281,6 +326,7 @@ func DetailHandler() http.Handler {
 			StripeRedactionEligibleAt: redactionEligibleAt,
 			PortalInviteStatus:        portalStatus,
 			PortalInviteDelivery:      portalDelivery,
+			PortalInvite:              portalDates,
 			EmailSuppressed:           portalState.EmailSuppressed,
 		}
 		if c.Reader.IsOwnerOrAdmin() {
@@ -346,6 +392,52 @@ func mergedHistory(ctx context.Context, tx *sql.Tx, practiceID, clientID string,
 	}
 	sort.Slice(history, func(i, j int) bool { return history[i].At.After(history[j].At) })
 	return history, nil
+}
+
+// historyForContractor shapes the merged history the way ActivityHandler
+// shapes it for her: only the Engagement Requests on care she is attached
+// to, and each event's diff cut down to which facts changed, never their
+// before and after values.
+func historyForContractor(ctx context.Context, c staffauth.Call, history []HistoryEntry) ([]HistoryEntry, error) {
+	out := make([]HistoryEntry, 0, len(history))
+	for _, entry := range history {
+		if req := entry.EngagementRequest; req != nil {
+			reach, err := requestReachable(ctx, c, *req)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return nil, err
+			}
+			if !reach {
+				continue
+			}
+		}
+		if ev := entry.ClientEvent; ev != nil {
+			shaped := *ev
+			shaped.Diff = factsOnly(ev.Diff)
+			entry.ClientEvent = &shaped
+		}
+		out = append(out, entry)
+	}
+	return out, nil
+}
+
+// factsOnly keeps the keys of a diff and drops every value under them, so a
+// reader learns which facts changed and nothing of what they changed from or to.
+func factsOnly(diff jsontext.Value) jsontext.Value {
+	var parsed map[string]jsontext.Value
+	if err := json.Unmarshal(diff, &parsed); err != nil || diffIsErased(parsed) {
+		return jsontext.Value(unreadableDiff)
+	}
+	facts := make(map[string]bool, len(parsed))
+	for key := range parsed {
+		facts[key] = true
+	}
+	out, err := json.Marshal(facts)
+	if err != nil {
+		// coverage:ignore reason: a map of strings to bool always marshals
+		return jsontext.Value(unreadableDiff)
+	}
+	return out
 }
 
 // listMergedRecords reads every record absorbed into clientID (#813),

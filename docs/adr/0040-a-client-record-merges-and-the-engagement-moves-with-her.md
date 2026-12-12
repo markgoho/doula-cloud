@@ -29,3 +29,11 @@ The alternative considered and not chosen was a **recorded link**: both rows sur
 ## This decision was written as ADR-0039 and merged as ADR-0040
 
 It was renumbered before landing, because [#1218](https://github.com/markgoho/doula-cloud/pull/1218) took 0039 for `0039-a-layout-primitive-spaces-its-children-with-gap.md` while this branch was open, and one number cannot name two decisions. Every citation moved with it, including the one in `api/db/migrations/00112_client_merge_moves_history.sql` — that migration had not been applied anywhere when the rename happened, so goose had not yet recorded it as applied, and its never-re-run rule was not yet a reason to leave it wrong. `app/src/lib/adrNumbers.usage.spec.ts` is what caught the collision, on CI rather than by a reader.
+
+## Amendment, 2026-12-11: the kept record's value stays
+
+Where both records hold a fact and they differ, the kept record's value stays and the absorbed record's only fills a blank. The same holds for a Practice-defined answer: the kept record's answer stays, and a blank or missing one is filled from the absorbed record. Decided by the founder. Before this the code let the absorbed record's value win, and no decision recorded it. The join page lists each differing value that is dropped, so Staff can copy one across first. The absorbed record keeps its own row and its sealed Activity, so a dropped value is not lost.
+
+## Amendment, 2026-12-11: her notes move too
+
+A Client's Staff-only notes ([ADR-0017](0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md)'s amendment of the same date) follow the woman with her Engagements: a merge re-points every note on the absorbed record to the kept one, both records' notes are kept, and the merge's count of what moved includes them. A moved note stays sealed under the absorbed record's key, which survives the merge as above, until it is next changed.

@@ -36,7 +36,7 @@ describe('the Staff ledger has words for every action a write site records (#200
 	it('reads a real vocabulary from each Go file', () => {
 		// A regex that matched nothing would compare two empty sets.
 		expect(actionsGo.matchAll(TYPED_ACTION).toArray().length).toBeGreaterThan(60);
-		expect(clientEventsGo.matchAll(CLIENT_EVENT).toArray()).toHaveLength(5);
+		expect(clientEventsGo.matchAll(CLIENT_EVENT).toArray()).toHaveLength(8);
 	});
 
 	it('phrases exactly the write side, no more and no less', () => {

@@ -21,6 +21,7 @@ import { loadTemplate, type Field } from './clientFieldTemplate.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { intakeSections, intakeStepList, type IntakeSection, type IntakeStep } from './intakeJourney.js';
 import { PageRead } from './pageRead.svelte.js';
+import { pageReadWords } from './readWords.js';
 
 async function loadPracticeName(fetcher: Fetcher, practiceId: string): Promise<string> {
 	const response = await fetcher(`/api/practices/${practiceId}/session`);
@@ -65,7 +66,7 @@ export class IntakeFlow {
 				loadTemplate(fetcher, practiceId)
 			]);
 			return { practiceName, fields: template.fields };
-		}, 'Failed to load');
+		}, pageReadWords);
 	}
 }
 

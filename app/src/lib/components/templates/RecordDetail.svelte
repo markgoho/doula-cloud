@@ -13,8 +13,9 @@
 	 * `EmptyState` in its `content` (#2015), so the list of sections still
 	 * names it and the reader learns it is empty rather than missing.
 	 */
-	import { tick, untrack, type Snippet } from 'svelte';
+	import { createRawSnippet, tick, untrack, type Snippet } from 'svelte';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
+	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
@@ -36,6 +37,14 @@
 
 	function flagOf(state: SectionState | undefined): FlaggedState | undefined {
 		return state && 'tone' in state && state.tone ? (state as FlaggedState) : undefined;
+	}
+
+	interface PendingFact {
+		label: string;
+		words: string;
+		isWide?: boolean;
+		isGrowing?: boolean;
+		hasTrack?: boolean;
 	}
 
 	interface Section {
@@ -141,10 +150,21 @@
 		 */
 		statusLine?: Snippet;
 		/**
-		 * The status line as one line of bars, while `read` is loading, so
-		 * nothing below it moves when the line lands.
+		 * The status line's cells as bars, while `read` is loading, so nothing
+		 * below it moves when the line lands: each cell's label and the words a
+		 * usual value holds, in the strip's order.
 		 */
-		isStatusLinePending?: boolean;
+		pendingFacts?: readonly PendingFact[];
+		/**
+		 * The lines each pending cell holds, for a status line whose landed
+		 * cells hold as many (`RecordFacts`' `minLines`).
+		 */
+		pendingFactLines?: number;
+		/**
+		 * The tab's title while `title` is not yet known, so it never reads
+		 * as a bare " — DoulaCloud".
+		 */
+		tabTitle?: string;
 		actions?: Snippet;
 		/**
 		 * The actions to draw beside the title while `read` is loading, for a
@@ -159,6 +179,11 @@
 		 * message; or loaded, which is also what leaving it out means.
 		 */
 		read?: PageReadState;
+		/**
+		 * Reads the record again. A failed `read` draws a "Try again"
+		 * button under its Notice; left out, the frame has none (#2754).
+		 */
+		onRetry?: () => void;
 		/**
 		 * The sections as a named list beside the picked section's pane, from a
 		 * 50rem container, and as the list alone, with a Back link on the
@@ -179,11 +204,14 @@
 		summaryRows,
 		summaryLinks,
 		statusLine,
-		isStatusLinePending = false,
+		pendingFacts,
+		pendingFactLines,
+		tabTitle,
 		actions,
 		loadingActions,
 		sections,
 		read = LOADED_PAGE,
+		onRetry,
 		sectionList
 	}: Properties = $props();
 
@@ -264,6 +292,15 @@
 		});
 	});
 
+	function pendingCell(fact: PendingFact) {
+		return createRawSnippet(() => {
+			const words = `<span class="value-placeholder"><span data-words="${fact.words.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></span></span>`;
+			return {
+				render: () => (fact.hasTrack ? `<span class="pending-pregnancy">${words} <span class="pending-track"></span></span>` : words)
+			};
+		});
+	}
+
 	// The `#each` below is already keyed on the heading, so two sections
 	// sharing one is a pre-existing error rather than a new one this
 	// introduces -- the anchor simply inherits that same uniqueness.
@@ -286,12 +323,12 @@
 		if (hasLanded || read.status === 'loading') return;
 		hasLanded = true;
 		const id = location.hash.slice(1);
-		if (!id) return;
+		if (!id || outcome) return;
 		void tick().then(() => document.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView());
 	});
 </script>
 
-<PageTitle page={title} {serviceName} isPending={read.status === 'loading'} />
+<PageTitle page={title || tabTitle || ''} {serviceName} isPending={read.status === 'loading'} />
 
 <container-l>
 	<!-- No cap: a record is a contents rail beside description lists and
@@ -355,14 +392,16 @@
 				{:else}
 					<Skeleton variant="heading" lines={1} />
 				{/if}
-				{#if isStatusLinePending}
+				{#if pendingFacts?.length}
 					<div class="status-line pending-facts" aria-hidden="true">
 						<RecordFacts
-							facts={[
-								{ label: 'Care phase', rich: pendingPhase },
-								{ label: 'Pregnancy', rich: pendingPregnancy, isWide: true },
-								{ label: 'Doulas', rich: pendingDoulas, isGrowing: true }
-							]}
+							facts={pendingFacts.map((fact) => ({
+								label: fact.label,
+								rich: pendingCell(fact),
+								isWide: fact.isWide,
+								isGrowing: fact.isGrowing
+							}))}
+							minLines={pendingFactLines}
 						/>
 					</div>
 				{/if}
@@ -432,20 +471,6 @@
 						{/each}
 					</stack-l>
 				</div>
-		{/snippet}
-
-		<!-- The facts strip while the record loads: the real strip, with bars for its words (#3040). -->
-		{#snippet pendingPhase()}
-			<span class="value-placeholder"><span data-words="Active"></span></span>
-		{/snippet}
-		{#snippet pendingPregnancy()}
-			<span class="pending-pregnancy">
-				<span class="value-placeholder"><span data-words="37 weeks    Due Dec 5"></span></span>
-				<span class="pending-track"></span>
-			</span>
-		{/snippet}
-		{#snippet pendingDoulas()}
-			<span class="value-placeholder"><span data-words="Priya Raman, Bethany Kroll"></span></span>
 		{/snippet}
 
 		{#snippet lineMark(tone: 'warning' | 'error')}
@@ -544,7 +569,13 @@
 		{/snippet}
 
 		{#if read.status === 'failed'}
+			{#if backHref}
+				<div class="back"><BackLink href={backHref} label={backLabel} onClick={onBack} /></div>
+			{/if}
 			<Notice variant="error" message={read.message} />
+			{#if onRetry}
+				<div class="retry"><Button label="Try again" variant="secondary" onClick={onRetry} /></div>
+			{/if}
 		{:else if read.status === 'loading'}
 			{#if sectionList}
 				<stack-l space="var(--space-4)">
@@ -583,9 +614,17 @@
 			margin-block-end: var(--space-6);
 		}
 
+		.notice :global(p) {
+			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
+		}
+
 		/* The drawing's --space-4 between the Back link and the title row. */
 		.back {
 			margin-block-end: var(--space-4);
+		}
+
+		.retry {
+			margin-block-start: var(--space-4);
 		}
 
 		.title-placeholder {
@@ -612,7 +651,8 @@
 		 * would and holds their height at every width. Held back by
 		 * `--loading-delay`, as `Skeleton` is.
 		 */
-		.value-placeholder {
+		.value-placeholder,
+		.pending-facts :global(.value-placeholder) {
 			display: block;
 		}
 
@@ -624,11 +664,13 @@
 		/* The words are generated content, so no text query or page
 		   search meets a placeholder's sample value. */
 		.value-placeholder > span::before,
+		.pending-facts :global(.value-placeholder > span::before),
 		.title-placeholder > span::before {
 			content: attr(data-words);
 		}
 
 		.value-placeholder > span,
+		.pending-facts :global(.value-placeholder > span),
 		.title-placeholder > span {
 			color: transparent;
 			background-color: var(--color-surface-container-high);
@@ -667,12 +709,12 @@
 			visibility: hidden;
 		}
 
-		.pending-pregnancy {
+		.pending-facts :global(.pending-pregnancy) {
 			display: grid;
 			gap: var(--space-2);
 		}
 
-		.pending-track {
+		.pending-facts :global(.pending-track) {
 			block-size: calc(2 * var(--space-1));
 		}
 
@@ -712,7 +754,6 @@
 
 		.line {
 			display: flex;
-			flex-wrap: wrap;
 			align-items: center;
 			column-gap: var(--space-2);
 			min-block-size: var(--hit-target-min);
@@ -725,7 +766,18 @@
 		}
 
 		.line > :global(svg) {
+			flex: none;
 			color: var(--color-on-surface-muted);
+		}
+
+		.line-name {
+			flex: 1 1 0;
+			min-inline-size: 0;
+			overflow-wrap: anywhere;
+		}
+
+		.line-mark {
+			flex: none;
 		}
 
 		a.line:hover {
@@ -774,7 +826,7 @@
 			margin-block-end: var(--space-4);
 		}
 
-		.pane section > stack-l > :global(*:not(.frame, .column)) {
+		.pane section > stack-l > :global(*:not(.frame, .column, .cards)) {
 			max-inline-size: var(--measure);
 		}
 

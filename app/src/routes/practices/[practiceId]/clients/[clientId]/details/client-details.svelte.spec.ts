@@ -6,7 +6,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { clientDetails } from '#lib/clientDetailsFlow.svelte.js';
 import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 import type { IntakeAnswers } from '#lib/intakeDraft.svelte.js';
-import { knownAsFrom, RECORD_QUERY } from '#lib/intakeJourney.js';
+import { RECORD_QUERY } from '#lib/intakeJourney.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import { toPageState, type RouteFixture } from '../../../../../routeFixture.js';
 import { clientId, practiceId, record, seedDetails } from './detailsFixture.js';
@@ -15,6 +15,8 @@ import { detailsSave } from './detailsSave.svelte.js';
 import NamePage from './name/+page.svelte';
 import DateOfBirthPage from './date-of-birth/+page.svelte';
 import EmailPage from './email/+page.svelte';
+import PhonePage from './phone/+page.svelte';
+import { fixture as phoneFixture } from './phone/page.fixture.js';
 import SectionPage from './sections/[sectionIndex]/+page.svelte';
 import CheckPage from './check/+page.svelte';
 import { fixture as nameFixture } from './name/page.fixture.js';
@@ -22,6 +24,8 @@ import { fixture as dateOfBirthFixture } from './date-of-birth/page.fixture.js';
 import { fixture as emailFixture } from './email/page.fixture.js';
 import { fixture as sectionFixture } from './sections/[sectionIndex]/page.fixture.js';
 import { fixture as checkFixture } from './check/page.fixture.js';
+import { afterNavigate, beforeNavigate } from '$app/navigation';
+import { takeChangeFocus } from '#lib/changeFocus.js';
 import { goto, pageState } from '#testing/routePage.js';
 
 /*
@@ -32,18 +36,39 @@ import { goto, pageState } from '#testing/routePage.js';
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
-vi.mock('$app/navigation', () => import('#testing/routePage.js'));
+vi.mock('$app/navigation', async () => ({
+	...(await import('#testing/routePage.js')),
+	afterNavigate: vi.fn(),
+	beforeNavigate: vi.fn()
+}));
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const base = `/practices/${practiceId}/clients/${clientId}/details`;
 const recordHref = `/practices/${practiceId}/clients/${clientId}`;
+const paneHref = `${recordHref}#details`;
 const engagementHref = `/practices/${practiceId}/engagements/engagement-1`;
 
+/*
+ * Her record as the run reads it: nothing given but her name, so every
+ * question of the run is asked. The save answers with `record`, which holds
+ * three more facts, and the line on her record names exactly those.
+ */
+const wholeRun = {
+	...record,
+	createdAt: '2024-09-12T15:00:00Z',
+	dateOfBirth: '',
+	email: '',
+	phone: '',
+	addressLine1: '',
+	addressLocality: '',
+	addressRegion: '',
+	addressPostalCode: ''
+};
 const match = { ...record, id: 'client-2', engagements: [], wouldSurvive: true };
-// What the screen the save lands on says (#1710).
-const savedMessage = `${knownAsFrom(record)}'s details saved.`;
+// What the screen the save lands on says (#1710, #2754).
+const savedLine = 'Date of birth, email address and address saved.';
 
 interface SetupOptions {
 	/**
@@ -66,7 +91,7 @@ interface SetupOptions {
 function setupFor(fixture: RouteFixture, Page: Component) {
 	return async ({ responses = [], answers, engagementId, search = '' }: SetupOptions = {}) => {
 		const state = toPageState(fixture);
-		Object.assign(pageState, { ...state, url: new URL(`${state.url.href}${search}`) });
+		Object.assign(pageState, { ...state, url: new URL(`${state.url.origin}${state.url.pathname}${search}`) });
 		if (answers) clientDetails.draft.update(answers);
 		clientDetails.engagementId = engagementId;
 		for (const response of responses) apiFetchWithSession.mockResolvedValueOnce(response);
@@ -85,6 +110,26 @@ function sent(call = 0): Record<string, unknown> {
 	return JSON.parse(apiFetchWithSession.mock.calls[call][1].body as string) as Record<string, unknown>;
 }
 
+/**
+Presses Save on a name that matches another Client, answers the dialog "a different person", and waits for the landing.
+*/
+async function saveAsDifferentPerson() {
+	await testPage.getByRole('button', { name: 'Save' }).click();
+	await expect.element(testPage.getByRole('dialog')).toBeVisible();
+	const landing = captureLanding(goto);
+	await testPage.getByRole('button', { name: 'Yes, a different person' }).click();
+	await vi.waitFor(() => expect(landing).toEqual({ href: paneHref, message: savedLine }));
+}
+
+/**
+Presses Save and expects the journey's duplicate page, with `match` as the draft's one possible duplicate.
+*/
+async function saveIntoDuplicatePage() {
+	await testPage.getByRole('button', { name: 'Save' }).click();
+	expect(goto).toHaveBeenCalledWith(`${base}/duplicate`);
+	expect(editMergeDraft.matches).toEqual([match]);
+}
+
 beforeEach(() => {
 	goto.mockReset();
 	goto.mockResolvedValue(undefined);
@@ -95,10 +140,51 @@ beforeEach(() => {
 	detailsSave.isConflictOpen = false;
 	detailsSave.cancel();
 	seedDetails();
+	clientDetails.read.set(wholeRun);
+	vi.mocked(beforeNavigate).mockReset();
+	vi.mocked(afterNavigate).mockReset();
+});
+
+describe('the first question when only her preferred name is missing', () => {
+	const setup = setupFor(nameFixture, NamePage);
+
+	it('asks the preferred name alone, on a page of its own with one box', async () => {
+		await setup();
+
+		await expect
+			.element(testPage.getByRole('heading', { level: 1, name: /like to be called\? \(optional\)$/ }))
+			.toBeVisible();
+		await expect.element(testPage.getByLabelText(/like to be called/)).toHaveValue('');
+		await expect.element(testPage.getByLabelText('Given name')).not.toBeInTheDocument();
+		await expect.element(testPage.getByLabelText('Family name (optional)')).not.toBeInTheDocument();
+		expect(document.querySelectorAll('input')).toHaveLength(1);
+	});
+
+	it('goes on to the date of birth with nothing to refuse', async () => {
+		await setup();
+
+		await testPage.getByLabelText(/like to be called/).fill('Annie');
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+
+		expect(clientDetails.draft.answers.preferredName).toBe('Annie');
+		expect(goto).toHaveBeenCalledWith(`${base}/date-of-birth`);
+	});
+
+	it('keeps the whole name page for a Change on her record', async () => {
+		await setup({ search: `?${RECORD_QUERY}` });
+
+		await expect.element(testPage.getByLabelText('Given name')).toHaveValue(record.givenName);
+		await expect.element(testPage.getByLabelText('Family name (optional)')).toHaveValue(record.familyName);
+		await expect.element(testPage.getByLabelText('Preferred name (optional)')).toBeVisible();
+	});
 });
 
 describe('the first question, her name', () => {
 	const setup = setupFor(nameFixture, NamePage);
+
+	beforeEach(() => {
+		clientDetails.read.set({ ...wholeRun, familyName: '' });
+	});
 
 	it('starts from the name on file', async () => {
 		await setup();
@@ -109,7 +195,7 @@ describe('the first question, her name', () => {
 	});
 
 	it.each([
-		['her record', undefined, recordHref],
+		['her record', undefined, paneHref],
 		['the Engagement page', 'engagement-1', engagementHref]
 	])('sends Back to %s that opened it', async (_screen, engagementId, href) => {
 		await setup({ engagementId });
@@ -145,6 +231,7 @@ describe('the first question, her name', () => {
  */
 describe('a question a Change on her record opened', () => {
 	const setup = setupFor(nameFixture, NamePage);
+	const setupPhone = setupFor(phoneFixture, PhonePage);
 	const fromRecord = `?${RECORD_QUERY}`;
 
 	it('is a journey of one, with Back to the record and a Save', async () => {
@@ -152,7 +239,7 @@ describe('a question a Change on her record opened', () => {
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Back', exact: true }))
-			.toHaveAttribute('href', recordHref);
+			.toHaveAttribute('href', paneHref);
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
 		// QuestionPage draws no rail for a journey of one step.
@@ -160,14 +247,105 @@ describe('a question a Change on her record opened', () => {
 	});
 
 	it('saves the change and says so on her record', async () => {
-		const { sent } = await setup({ search: fromRecord, responses: [jsonResponse(record)] });
+		const { sent } = await setup({
+			search: fromRecord,
+			responses: [jsonResponse({ ...wholeRun, givenName: 'Annie' })]
+		});
 
 		await testPage.getByLabelText('Given name').fill('Annie');
 		const landing = captureLanding(goto);
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		expect(sent()).toMatchObject({ givenName: 'Annie', email: record.email, override: false });
-		await vi.waitFor(() => expect(landing).toEqual({ href: recordHref, message: "Annie's details saved." }));
+		await vi.waitFor(() => expect(landing).toEqual({ href: paneHref, message: 'Name saved.' }));
+	});
+
+	it('saves a phone number from its own page, with no check page between', async () => {
+		const { sent } = await setupPhone({
+			search: fromRecord,
+			responses: [jsonResponse({ ...wholeRun, phone: '+15855550100' })]
+		});
+
+		await expect.element(testPage.getByLabelText(/phone number/)).toHaveValue('+1 (585) 555-0142');
+		await testPage.getByLabelText(/phone number/).fill('+15855550100');
+		const landing = captureLanding(goto);
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		expect(sent()).toMatchObject({ phone: '+15855550100' });
+		await vi.waitFor(() => expect(landing).toEqual({ href: paneHref, message: 'Phone number saved.' }));
+		expect(goto).not.toHaveBeenCalledWith(`${base}/check`);
+	});
+
+	it('says to try again, and marks the field invalid, when the save is refused', async () => {
+		await setupPhone({
+			search: fromRecord,
+			responses: [Response.json({ error: { code: 'internal', message: 'boom' } }, { status: 500 })]
+		});
+
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await expect
+			.element(testPage.getByRole('alert').getByText('We could not save the phone number. Try again.').last())
+			.toBeVisible();
+		await expect.element(testPage.getByLabelText(/phone number/)).toHaveAttribute('aria-invalid', 'true');
+	});
+
+	it('puts focus on the question as the page arrives', async () => {
+		await setup({ search: fromRecord });
+		const arrived = vi.mocked(afterNavigate).mock.calls.at(-1)![0] as () => void;
+
+		arrived();
+
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toHaveFocus();
+	});
+
+	it('puts focus on the question when it mounts after the navigation settled, on a single Change', async () => {
+		await setupPhone({ search: fromRecord });
+
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toHaveFocus();
+	});
+
+	it('puts focus on the question when it mounts in the run', async () => {
+		await setupPhone();
+
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toHaveFocus();
+	});
+
+	it('names her above the question, outside the heading, on a label question', async () => {
+		await setupPhone({ search: fromRecord });
+
+		const heading = document.querySelector('h1')!;
+		expect(heading.textContent!.trim()).toBe(`What is ${record.givenName}'s phone number? (optional)`);
+		await expect.element(testPage.getByText(/Client since Sep 2024/)).toBeVisible();
+		expect(heading.textContent).not.toContain('Client since');
+		await expect.element(testPage.getByLabelText(/phone number/)).toBeVisible();
+	});
+
+	// T9: leaving the question for the record, by Back, by the browser's
+	// Back or by the save landing, puts focus on the row's Change.
+	it('holds focus for the row it came from when it leaves for the record', async () => {
+		await setup({ search: fromRecord });
+		const leave = vi.mocked(beforeNavigate).mock.calls.at(-1)![0] as (navigation: { to: { route: { id: string } } | null }) => void;
+
+		leave({ to: { route: { id: '/practices/[practiceId]/clients' } } });
+		expect(takeChangeFocus()).toBeUndefined();
+		leave({ to: { route: { id: '/practices/[practiceId]/clients/[clientId]' } } });
+		expect(takeChangeFocus()).toBe('name');
+	});
+
+	it('holds nothing when the question was reached in the run', async () => {
+		await setup();
+		const leave = vi.mocked(beforeNavigate).mock.calls.at(-1)![0] as (navigation: { to: { route: { id: string } } | null }) => void;
+
+		leave({ to: { route: { id: '/practices/[practiceId]/clients/[clientId]' } } });
+
+		expect(takeChangeFocus()).toBeUndefined();
+	});
+
+	it('says whose record it is above the question, with when she was added', async () => {
+		await setup({ search: fromRecord });
+
+		await expect.element(testPage.getByText('Anne-Marie Ochieng-Whitfield · Client since Sep 2024')).toBeVisible();
 	});
 
 	// The duplicate check moved here from the Edit form: a name that
@@ -179,10 +357,8 @@ describe('a question a Change on her record opened', () => {
 			responses: [jsonResponse({ matches: [match], substitution: false }, 409)]
 		});
 
-		await testPage.getByRole('button', { name: 'Save' }).click();
+		await saveIntoDuplicatePage();
 
-		expect(goto).toHaveBeenCalledWith(`${base}/duplicate`);
-		expect(editMergeDraft.matches).toEqual([match]);
 		expect(editMergeDraft.backHref).toBe(`${base}/name${fromRecord}`);
 	});
 
@@ -192,12 +368,7 @@ describe('a question a Change on her record opened', () => {
 			responses: [jsonResponse({ matches: [match], substitution: true }, 409), jsonResponse(record)]
 		});
 
-		await testPage.getByRole('button', { name: 'Save' }).click();
-		await expect.element(testPage.getByRole('dialog')).toBeVisible();
-		const landing = captureLanding(goto);
-		await testPage.getByRole('button', { name: 'Yes, a different person' }).click();
-
-		await vi.waitFor(() => expect(landing).toEqual({ href: recordHref, message: savedMessage }));
+		await saveAsDifferentPerson();
 	});
 
 	it('shows a refused save on the question', async () => {
@@ -225,12 +396,30 @@ describe('the date of birth', () => {
 		await expect.element(testPage.getByLabelText('Year')).toHaveValue('1988');
 	});
 
-	it('sends Back to the name', async () => {
+	it('sends Back to the record from the first question of the run', async () => {
+		clientDetails.read.set({ ...wholeRun, preferredName: 'Annie' });
+		await setup();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Back', exact: true }))
+			.toHaveAttribute('href', paneHref);
+	});
+
+	it('sends Back to the name while the preferred name is blank, since the run asks it first', async () => {
 		await setup();
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Back', exact: true }))
 			.toHaveAttribute('href', `${base}/name`);
+	});
+
+	it('asks nothing already on file, so the run goes on to the next blank one', async () => {
+		clientDetails.read.set({ ...wholeRun, email: record.email });
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+
+		expect(goto).toHaveBeenCalledWith(`${base}/phone`);
 	});
 
 	// #1705: GOV.UK's "Error: " title prefix is for a page that was
@@ -269,17 +458,25 @@ describe('a question with a value on file', () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('textbox')).toHaveValue(record.email);
-		await expect.element(testPage.getByText('cancels any portal invite', { exact: false })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('cancels the invite', { exact: false })).not.toBeInTheDocument();
 	});
 
-	// What the Edit form said until #2048: a new address revokes an
-	// invite still waiting at the old one.
-	it('says a new address cancels a waiting portal invite', async () => {
+	it.each([
+		[undefined, 'The portal invite and each Invoice are emailed to this address.'],
+		['expired', 'The portal invite and each Invoice are emailed to this address.'],
+		[
+			'invited',
+			"The portal invite and each Invoice are emailed to this address. Changing it cancels the invite sent to the old one. Send a new invite from Anne-Marie's record."
+		],
+		[
+			'accepted',
+			'The portal invite and each Invoice are emailed to this address. Changing it does not change how Anne-Marie signs in to the portal.'
+		]
+	] as const)('says what the address is for and what a change does when the portal is %s', async (portalInviteStatus, hint) => {
+		clientDetails.read.set({ ...wholeRun, portalInviteStatus });
 		await setup();
 
-		await testPage.getByRole('textbox').fill('anne@example.com');
-
-		await expect.element(testPage.getByText('cancels any portal invite', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText(hint)).toBeVisible();
 	});
 });
 
@@ -303,7 +500,7 @@ describe('the check page', () => {
 		const { sent } = await setup({ responses: [jsonResponse(record)] });
 
 		const landing = captureLanding(goto);
-		await testPage.getByRole('button', { name: 'Save these details' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
 		expect(apiFetchWithSession.mock.calls[0][0]).toBe(`/api/practices/${practiceId}/clients/${clientId}`);
@@ -315,16 +512,94 @@ describe('the check page', () => {
 			override: false
 		});
 		// #1710: her record says the save happened.
-		expect(landing).toEqual({ href: recordHref, message: savedMessage });
+		expect(landing).toEqual({ href: paneHref, message: savedLine });
+	});
+
+	it('lists a preferred name given in the run, and says the name was saved', async () => {
+		const { sent } = await setup({
+			answers: { preferredName: 'Annie', dateOfBirth: '', phone: '' },
+			responses: [jsonResponse({ ...wholeRun, preferredName: 'Annie' })]
+		});
+
+		await expect.element(testPage.getByText('Preferred name', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Annie', { exact: true })).toBeVisible();
+		const landing = captureLanding(goto);
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		expect(sent()).toMatchObject({ preferredName: 'Annie' });
+		await vi.waitFor(() => expect(landing).toEqual({ href: paneHref, message: 'Name saved.' }));
+	});
+
+	it('lists what the run was given and a Practice question answered, and nothing passed over', async () => {
+		clientDetails.read.set({
+			...wholeRun,
+			resolvedFields: [
+				{ fieldId: 'referral', label: 'Referral', type: 'short_text' },
+				{ fieldId: 'section-care', label: 'Care', type: 'section_header' },
+				{ fieldId: 'hopes', label: 'Hopes', type: 'long_text' },
+				{ fieldId: 'birthplace', label: 'Place', type: 'single_select' }
+			]
+		});
+		await setup({ answers: { phone: '', fieldValues: { hopes: 'A calm, dim room' } } });
+
+		await expect.element(testPage.getByText('A calm, dim room', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('Planned place of birth', { exact: false })).not.toBeInTheDocument();
+	});
+
+	it('puts focus on the heading when it opens', async () => {
+		await setup();
+
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toHaveFocus();
+	});
+
+	it('sends the reader back to the record when no run is in progress, and names no match', async () => {
+		clientDetails.draft.visitedSteps = [];
+		await setup();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(paneHref, { replaceState: true }));
+		await expect.element(testPage.getByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('dialog')).not.toBeInTheDocument();
+	});
+
+	it('offers no Save and a way back when nothing was answered', async () => {
+		await setup({
+			answers: {
+				dateOfBirth: '',
+				email: '',
+				phone: '',
+				addressLine1: '',
+				addressLocality: '',
+				addressRegion: '',
+				addressPostalCode: ''
+			}
+		});
+
+		await expect.element(testPage.getByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+		await expect
+			.element(testPage.getByRole('link', { name: /Nothing was added/ }))
+			.toHaveAttribute('href', paneHref);
+	});
+
+	it('goes back to the record when the run has no questions', async () => {
+		clientDetails.read.set({
+			...record,
+			preferredName: 'Annie',
+			dateOfBirth: '1988-02-09',
+			phone: '+15855550142',
+			resolvedFields: []
+		});
+		await setup({ answers: {} });
+
+		await expect.element(testPage.getByRole('link', { name: 'Back', exact: true })).toHaveAttribute('href', paneHref);
 	});
 
 	it('returns to the Engagement page that opened the journey, and says the save happened there', async () => {
 		await setup({ responses: [jsonResponse(record)], engagementId: 'engagement-1' });
 
 		const landing = captureLanding(goto);
-		await testPage.getByRole('button', { name: 'Save these details' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
 
-		expect(landing).toEqual({ href: engagementHref, message: savedMessage });
+		expect(landing).toEqual({ href: engagementHref, message: savedLine });
 	});
 
 	// #2048: a question cleared on its page clears the value on file, and
@@ -333,7 +608,7 @@ describe('the check page', () => {
 		const { sent } = await setup({ responses: [jsonResponse(record)], answers: { email: '' } });
 
 		await expect.element(testPage.getByText(record.email)).not.toBeInTheDocument();
-		await testPage.getByRole('button', { name: 'Save these details' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		expect(sent().email).toBe('');
 	});
@@ -344,7 +619,7 @@ describe('the check page', () => {
 			answers: { fieldValues: { ...record.fieldValues as object, hopes: 'A calm, dim room' } }
 		});
 
-		await testPage.getByRole('button', { name: 'Save these details' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		expect(sent().fieldValues).toMatchObject({
 			hopes: 'A calm, dim room',
@@ -357,10 +632,8 @@ describe('the check page', () => {
 	it('opens the journey’s duplicate page for a possible duplicate', async () => {
 		await setup({ responses: [jsonResponse({ matches: [match], substitution: false }, 409)] });
 
-		await testPage.getByRole('button', { name: 'Save these details' }).click();
+		await saveIntoDuplicatePage();
 
-		expect(goto).toHaveBeenCalledWith(`${base}/duplicate`);
-		expect(editMergeDraft.matches).toEqual([match]);
 		expect(editMergeDraft.fields.phone).toBe('+1 (585) 555-0142');
 		expect(editMergeDraft.backHref).toBe(`${base}/check`);
 	});
@@ -371,12 +644,8 @@ describe('the check page', () => {
 			responses: [jsonResponse({ matches: [match], substitution: true }, 409), jsonResponse(record)]
 		});
 
-		await testPage.getByRole('button', { name: 'Save these details' }).click();
-		await expect.element(testPage.getByRole('dialog')).toBeVisible();
-		const landing = captureLanding(goto);
-		await testPage.getByRole('button', { name: 'Yes, a different person' }).click();
+		await saveAsDifferentPerson();
 
-		await vi.waitFor(() => expect(landing).toEqual({ href: recordHref, message: savedMessage }));
 		expect(sent(1).override).toBe(true);
 	});
 
@@ -388,7 +657,7 @@ describe('the check page', () => {
 			]
 		});
 
-		await testPage.getByRole('button', { name: 'Save these details' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
 		await testPage.getByRole('button', { name: 'Yes, a different person' }).click();
 
 		await expect
@@ -400,7 +669,7 @@ describe('the check page', () => {
 	it('clears a refusal when the dialog is canceled', async () => {
 		await setup({ responses: [jsonResponse({ matches: [match], substitution: true }, 409)] });
 
-		await testPage.getByRole('button', { name: 'Save these details' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
 		await expect.element(testPage.getByRole('dialog')).not.toBeInTheDocument();
@@ -416,7 +685,7 @@ describe('the check page', () => {
 		// #1705: no "Error: " title until the save is really refused.
 		expect(document.title).toMatch(/^Check /);
 
-		await testPage.getByRole('button', { name: 'Save these details' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		await expect.element(testPage.getByText('There is a problem')).toBeVisible();
 		await expect

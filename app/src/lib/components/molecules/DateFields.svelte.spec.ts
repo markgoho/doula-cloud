@@ -15,7 +15,7 @@ interface SetupOptions {
 	legend?: string;
 	hint?: string;
 	error?: string;
-	invalidField?: DateField;
+	invalidField?: DateField | DateField[];
 }
 
 async function setup({ parts = { month: '', day: '', year: '' }, ...rest }: SetupOptions = {}) {
@@ -82,6 +82,14 @@ describe('DateFields', () => {
 		await expect.element(page.getByRole('alert')).toHaveTextContent(
 			'Date of birth must be a real date'
 		);
+	});
+
+	it('marks every box a refusal is about', async () => {
+		await setup({ error: 'Month must be between 1 and 12, and day between 1 and 31', invalidField: ['month', 'day'] });
+
+		await expect.element(page.getByLabelText('Month')).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(page.getByLabelText('Day')).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(page.getByLabelText('Year')).toHaveAttribute('aria-invalid', 'false');
 	});
 
 	it('marks only the box the refusal is about', async () => {

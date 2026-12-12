@@ -3,12 +3,13 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { clientDetails } from '#lib/clientDetailsFlow.svelte.js';
+import { expectNeedsConnection } from '#lib/testReadFailure.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import Layout from './+layout.svelte';
 import { clientId, practiceId, record, seedDetails } from './detailsFixture.js';
 import { load } from './+page.js';
 import { detailsSave } from './detailsSave.svelte.js';
-import { goto, pageState } from '#testing/routePage.js';
+import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
 
 /*
  * The layout every question of a Client's details journey sits in, and
@@ -19,8 +20,7 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/routePage.js'));
 
 /**
 Opens the journey for her and answers her record's read with `body`.
@@ -84,6 +84,33 @@ describe('the details layout', () => {
 		await expect.element(testPage.getByText('the email question')).not.toBeInTheDocument();
 	});
 
+	it('says it needs a connection with a way to try again and a way back, never the raw error', async () => {
+		Object.assign(pageState, {
+			params: { practiceId, clientId },
+			url: new URL(`https://example.test/practices/${practiceId}/clients/${clientId}/details/email`)
+		});
+		clientDetails.open(clientId, undefined);
+		apiFetchWithSession.mockRejectedValue(new TypeError('Failed to fetch'));
+		await render(Layout, {
+			children: createRawSnippet(() => ({ render: () => '<p>the email question</p>' }))
+		});
+
+		await expectNeedsConnection(`/practices/${practiceId}/clients/${clientId}#details`);
+
+		apiFetchWithSession.mockResolvedValue(jsonResponse(record));
+		await testPage.getByRole('button', { name: 'Try again' }).click();
+
+		await expect.element(testPage.getByText('the email question')).toBeVisible();
+	});
+
+	it('says the record could not be loaded when the read fails, with a way to try again', async () => {
+		await setup({ error: 'boom' }, 503);
+
+		await expect.element(testPage.getByText('We could not load this page. Try again.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: "Back to the Client's record" })).toBeVisible();
+	});
+
 	// #2048: the save's name-substitution question, asked here for
 	// whichever page saved. What it does is `client-details.svelte.spec.ts`'s.
 	it('clears the substitution question when it is canceled', async () => {
@@ -102,47 +129,97 @@ describe('the details layout', () => {
 });
 
 /**
-Walks through the door, with the query a link put on it.
+Walks through the door, with the query a link put on it, and returns the
+redirect it threw.
 */
-function open(search = '') {
-	return () =>
-		load({
+async function opened(search = '', body: unknown = record, status = 200) {
+	apiFetchWithSession.mockResolvedValue(jsonResponse(body, status));
+	try {
+		await load({
 			params: { practiceId, clientId },
 			url: new URL(`https://example.test/practices/${practiceId}/clients/${clientId}/details${search}`)
 		} as Parameters<typeof load>[0]);
+	} catch (error) {
+		return error;
+	}
 }
 
-describe('the door', () => {
-	it('starts again from the record on file and opens the first question', () => {
-		clientDetails.draft.update({ phone: 'typed on an earlier visit' });
+const details = `/practices/${practiceId}/clients/${clientId}/details`;
+const everyDetail = {
+	...record,
+	preferredName: 'Annie',
+	dateOfBirth: '1988-02-09',
+	phone: '+15855550142',
+	resolvedFields: []
+};
 
-		expect(open()).toThrow(expect.objectContaining({
-			status: 307,
-			location: `/practices/${practiceId}/clients/${clientId}/details/name`
-		}));
-		expect(clientDetails.draft.answers.phone).toBe('');
+describe('the door', () => {
+	it('starts again from the record on file and opens the first question with no answer', async () => {
+		clientDetails.draft.update({ phone: 'typed on an earlier visit' });
+		const unanswered = { ...everyDetail, dateOfBirth: '' };
+
+		expect(await opened('', unanswered)).toEqual(
+			expect.objectContaining({ status: 307, location: `${details}/date-of-birth` })
+		);
+		expect(clientDetails.draft.answers.phone).toBe('(585) 555-0142');
 		expect(clientDetails.engagementId).toBeUndefined();
 	});
 
-	// #2048: each Change on her record names its question.
-	it.each([['email'], ['sections/1']])('opens the one question %s a Change on her record names', (slug) => {
-		clientDetails.draft.update({ phone: 'typed on an earlier visit' });
-
-		expect(open(`?step=${encodeURIComponent(slug)}`)).toThrow(expect.objectContaining({
-			status: 307,
-			location: `/practices/${practiceId}/clients/${clientId}/details/${slug}?from=record`
-		}));
-		expect(clientDetails.draft.answers.phone).toBe('');
+	it('opens the name first while the preferred name is blank', async () => {
+		expect(await opened('', { ...everyDetail, preferredName: '' })).toEqual(
+			expect.objectContaining({ status: 307, location: `${details}/name` })
+		);
 	});
 
-	it('opens the first question for a step the journey does not have', () => {
-		expect(open('?step=check')).toThrow(expect.objectContaining({
-			location: `/practices/${practiceId}/clients/${clientId}/details/name`
-		}));
+	it('skips the questions that have an answer, and goes to a Practice section with a blank one', async () => {
+		const blankAnswer = {
+			...everyDetail,
+			resolvedFields: [
+				{ fieldId: 'referral', label: 'Referral', type: 'short_text', value: 'A sister' },
+				{ fieldId: 'birthplace', label: 'Planned place of birth', type: 'single_select' }
+			]
+		};
+
+		expect(await opened('', blankAnswer)).toEqual(
+			expect.objectContaining({ location: `${details}/sections/0` })
+		);
 	});
 
-	it('reads the Engagement whose page opened the journey', () => {
-		expect(open('?engagement=engagement-1')).toThrow();
+	it('sends a record with nothing missing to the record, since there is no run to take', async () => {
+		expect(await opened('', everyDetail)).toEqual(
+			expect.objectContaining({ status: 307, location: `/practices/${practiceId}/clients/${clientId}#details` })
+		);
+	});
+
+	it('sends a run opened from an Engagement back to that Engagement when nothing is missing', async () => {
+		expect(await opened('?engagement=engagement-1', everyDetail)).toEqual(
+			expect.objectContaining({ location: `/practices/${practiceId}/engagements/engagement-1` })
+		);
 		expect(clientDetails.engagementId).toBe('engagement-1');
+	});
+
+	it('opens the first question when the record cannot be read, and lets the layout say why', async () => {
+		expect(await opened('', { code: 'NOT_FOUND', message: 'client not found' }, 404)).toEqual(
+			expect.objectContaining({ location: `${details}/date-of-birth` })
+		);
+	});
+
+	// #2048: each Change on her record names its question, and the door does
+	// not read her record to open it.
+	it.each([['email'], ['sections/1']])('opens the one question %s a Change on her record names', async (slug) => {
+		clientDetails.draft.update({ phone: 'typed on an earlier visit' });
+		apiFetchWithSession.mockClear();
+
+		expect(await opened(`?step=${encodeURIComponent(slug)}`)).toEqual(
+			expect.objectContaining({ status: 307, location: `${details}/${slug}?from=record` })
+		);
+		expect(clientDetails.draft.answers.phone).toBe('');
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+
+	it('takes a step the journey does not have for the run', async () => {
+		expect(await opened('?step=check', everyDetail)).toEqual(
+			expect.objectContaining({ location: `/practices/${practiceId}/clients/${clientId}#details` })
+		);
 	});
 });

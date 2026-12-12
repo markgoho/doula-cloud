@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClientDetailsFlow, clientDetails } from './clientDetailsFlow.svelte.js';
+import { PAGE_OFFLINE_WORDS, PAGE_UNREAD_WORDS } from './readWords.js';
 import { jsonResponse } from './testResponse.js';
 
 const onFile = {
@@ -110,7 +111,15 @@ describe('ClientDetailsFlow', () => {
 
 		await flow.load(vi.fn(() => Promise.reject('offline')), 'p1', 'client-1');
 
-		expect(flow.read.state).toEqual({ status: 'failed', message: 'Failed to load Client' });
+		expect(flow.read.state).toEqual({ status: 'failed', message: PAGE_UNREAD_WORDS });
+	});
+
+	it('says it needs a connection when the request never arrives', async () => {
+		const flow = new ClientDetailsFlow();
+
+		await flow.load(vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))), 'p1', 'client-1');
+
+		expect(flow.read.state).toEqual({ status: 'failed', message: PAGE_OFFLINE_WORDS });
 	});
 
 	it('asks again for a Client whose read failed', async () => {

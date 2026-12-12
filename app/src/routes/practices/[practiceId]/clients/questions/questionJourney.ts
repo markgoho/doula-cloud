@@ -27,6 +27,21 @@ export interface QuestionJourney {
 	*/
 	readonly label: string;
 	/**
+	 * The line above each page's question that says whose record it is, and
+	 * the second fact that tells two namesakes apart (#2754). Unset in
+	 * intake, which has no record yet.
+	 */
+	readonly caption?: string;
+	/**
+	 * Whether a Practice question is asked here. Unset asks every one; the
+	 * details run asks only the ones with no answer on file.
+	 */
+	isAsked?(fieldId: string): boolean;
+	/**
+	Whether the name question asks the preferred name alone (#2754). Unset asks all three.
+	*/
+	readonly isPreferredNameAskedAlone?: boolean;
+	/**
 	What has been typed so far, and the steps walked.
 	*/
 	readonly draft: IntakeDraft;

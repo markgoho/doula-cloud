@@ -108,9 +108,9 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 // Staff screen's Membership edit makes her one, and that state is legal
 // (GLOSSARY.md, Employment type: either value may pair with any roles).
 // Nobody can send her an Offer and she cannot send one to herself, so
-// her two ways on are the two each solo Owner has: the Start work form
+// her two ways on are the two each solo Owner has: the Start new work form
 // names her, and one press puts her on an Engagement that has no Doula.
-test('A solo Owner who is a contractor Doula is named on the Start work form, and puts herself on an Engagement', async ({
+test('A solo Owner who is a contractor Doula is named on the Start new work form, and puts herself on an Engagement', async ({
 	page,
 	request,
 	context
@@ -154,7 +154,7 @@ test('A solo Owner who is a contractor Doula is named on the Start work form, an
 	await expect(page.getByRole('button', { name: 'Put me on this work' })).toHaveCount(0);
 	await expect(page.getByText('No Doula yet', { exact: true })).toHaveCount(0);
 
-	// The Start work form, for a second Client: she is the only Doula at
+	// The Start new work form, for a second Client: she is the only Doula at
 	// the Practice, so her option is there and is selected when the form
 	// opens, and the submit attaches her.
 	const createSecond = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
@@ -175,7 +175,7 @@ test('A solo Owner who is a contractor Doula is named on the Start work form, an
 			response.request().method() === 'POST' &&
 			response.url().endsWith(`/clients/${secondClientId}/engagement-requests`)
 	);
-	await page.getByRole('button', { name: 'Start work with Ines' }).click();
+	await page.getByRole('button', { name: 'Start new work with Ines' }).click();
 	const writtenResponse = await written;
 	const { engagementId: startedEngagementId } = await writtenResponse.json();
 	// #1611: an approved start lands on the Engagement it started.

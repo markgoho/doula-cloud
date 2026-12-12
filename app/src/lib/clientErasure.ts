@@ -17,6 +17,10 @@ import { apiErrorMessage } from './apiErrorMessage.js';
  * EraseHandler's own gate), not a general Invoice read. */
 export interface UnsettledInvoice {
 	invoiceId: string;
+	/**
+	The care the Invoice belongs to, so the screen can link to it.
+	*/
+	engagementId: string;
 	status: string;
 	amountCents: number;
 	currency: string;

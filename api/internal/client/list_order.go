@@ -53,7 +53,8 @@ const (
 	        SELECT id FROM contracts WHERE engagement_id = ge.id AND status <> 'voided' LIMIT 1
 	    ) gc
 	    JOIN invoices gi ON gi.contract_id = gc.id`
-	owedInvoicesWhere = `ge.status <> 'completed' AND gi.status = 'open' AND gi.payment_processing_since IS NULL`
+	owedInvoiceIsOwed = `gi.status = 'open' AND gi.payment_processing_since IS NULL`
+	owedInvoicesWhere = `ge.status <> 'completed' AND ` + owedInvoiceIsOwed
 )
 
 // owedJoin is the owed order's key, joined only when that order is asked for:

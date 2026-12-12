@@ -3,6 +3,7 @@
 
 	interface Properties {
 		isLoading?: boolean;
+		isFailed?: boolean;
 		isSectionList?: boolean;
 		pickedSection?: string;
 	}
@@ -14,6 +15,7 @@
 	 */
 	export const variants: readonly DemoVariant<Properties>[] = [
 		{ name: 'Record detail, loading', props: { isLoading: true } },
+		{ name: 'Record detail, failed, with a way to try again', props: { isFailed: true } },
 		{ name: 'Record detail, section list', props: { isSectionList: true } },
 		{
 			name: 'Record detail, section list, one section picked',
@@ -24,6 +26,7 @@
 </script>
 
 <script lang="ts">
+	import type { PageReadState } from '#lib/pageRead.svelte.js';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -72,7 +75,13 @@
 
 	const noop = () => {};
 
-	let { isLoading = false, isSectionList = false, pickedSection }: Properties = $props();
+	let { isLoading = false, isFailed = false, isSectionList = false, pickedSection }: Properties = $props();
+
+	const read = $derived.by((): PageReadState | undefined => {
+		if (isFailed) return { status: 'failed', message: 'We could not load this Client\'s record.' };
+		if (isLoading) return { status: 'loading', label: 'Loading the Client' };
+		return undefined;
+	});
 
 	const sectionIds = ['visits', 'birth-plan', 'contract', 'invoices'];
 	const idFromHash = () => sectionIds.find((id) => id === location.hash.slice(1)) ?? pickedSection;
@@ -135,11 +144,16 @@
 -->
 <RecordDetail
 	title={isLoading ? '' : 'Anne-Marie Ochieng-Whitfield'}
-	read={isLoading ? { status: 'loading', label: 'Loading the Client' } : undefined}
+	{read}
+	onRetry={isFailed ? noop : undefined}
 	{summary}
 	summaryRows={summaryItems}
 	{statusLine}
-	isStatusLinePending={isLoading}
+	pendingFacts={[
+		{ label: 'Care phase', words: 'Active' },
+		{ label: 'Pregnancy', words: '37 weeks    Due Dec 5', isWide: true, hasTrack: true },
+		{ label: 'Doulas', words: 'Given Family, Given Family', isGrowing: true }
+	]}
 	{actions}
 	sectionList={isSectionList
 		? {

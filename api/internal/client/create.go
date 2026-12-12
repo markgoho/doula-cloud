@@ -19,7 +19,7 @@ import (
 // is optional -- intake is often typed on a phone by someone on call, and
 // a fake value is worse than an empty one (ADR-0017). Override, when
 // true, is ADR-0017's "No, a different person": it lets the write proceed
-// even though FindMatches found a hit. There is no "this is her" flag
+// even though FindCollisions found a hit. There is no "this is her" flag
 // here -- taking that path means editing the existing Client instead of
 // calling this endpoint at all.
 type CreateRequest struct {
@@ -170,7 +170,7 @@ func normalizeAndValidate(w http.ResponseWriter, rec *Record) bool {
 	rec.FamilyName = strings.TrimSpace(rec.FamilyName)
 	rec.PreferredName = strings.TrimSpace(rec.PreferredName)
 	rec.Email = strings.TrimSpace(rec.Email)
-	rec.Phone = strings.TrimSpace(rec.Phone)
+	rec.Phone = normalizePhone(rec.Phone)
 	rec.AddressLine1 = strings.TrimSpace(rec.AddressLine1)
 	rec.AddressLine2 = strings.TrimSpace(rec.AddressLine2)
 	rec.AddressLocality = strings.TrimSpace(rec.AddressLocality)
@@ -187,13 +187,13 @@ func normalizeAndValidate(w http.ResponseWriter, rec *Record) bool {
 	// has to be able to send the reader back to.
 	if rec.GivenName == "" {
 		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "givenName is required",
-			map[string]string{"givenName": MsgGivenNameNeeded})
+			map[string]string{factGivenName: MsgGivenNameNeeded})
 		return false
 	}
 	if rec.DateOfBirth != "" {
 		if _, err := time.Parse(time.DateOnly, rec.DateOfBirth); err != nil {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "dateOfBirth must be YYYY-MM-DD",
-				map[string]string{"dateOfBirth": MsgDateOfBirthMalformed})
+				map[string]string{factDateOfBirth: MsgDateOfBirthMalformed})
 			return false
 		}
 	}

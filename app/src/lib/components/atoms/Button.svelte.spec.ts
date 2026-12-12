@@ -248,6 +248,14 @@ describe('Button.svelte', () => {
 			.toHaveAttribute('aria-describedby', 'row-2-name');
 	});
 
+	it('takes the name it is given, which begins with its visible label', async () => {
+		await setup({ label: 'Remove', ariaLabel: 'Remove the note Dee Whitlock wrote on Aug 13, 2026' });
+
+		await expect
+			.element(page.getByRole('button', { name: 'Remove the note Dee Whitlock wrote on Aug 13, 2026' }))
+			.toBeVisible();
+	});
+
 	it('carries no aria-describedby when none is given', async () => {
 		await setup();
 

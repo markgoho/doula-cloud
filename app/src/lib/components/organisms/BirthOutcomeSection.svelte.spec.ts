@@ -191,7 +191,7 @@ describe('BirthOutcomeSection', () => {
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
 		await expect
-			.element(page.getByRole('link', { name: 'The date the pregnancy ended must be a real date' }))
+			.element(page.getByRole('link', { name: 'Day must be between 1 and 28' }))
 			.toHaveAttribute('href', '#pregnancy-ended-on-day');
 		await expect.element(page.getByLabelText('Day')).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(page.getByLabelText('Month')).toHaveAttribute('aria-invalid', 'false');

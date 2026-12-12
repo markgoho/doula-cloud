@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { ClientDetail, ResolvedField } from './clientDetail.js';
 import {
 	answersOnFile,
+	isPreferredNameAskedAlone,
 	canAddDetails,
 	detailsLinkLabel,
 	detailsToSave,
 	engagementOrigin,
+	factsChanged,
 	fieldSectionIndexes,
 	hasEveryDetail,
-	stepOrigin
+	runAnswerSections,
+	stepOrigin,
+	unansweredStepIds
 } from './clientDetailsJourney.js';
 import { blankAnswers, type IntakeAnswers } from './intakeDraft.svelte.js';
 
@@ -40,6 +44,7 @@ function resolved(partial: Partial<ResolvedField> & { fieldId: string }): Resolv
 }
 
 const complete: Partial<ClientDetail> = {
+	preferredName: 'Annie',
 	email: 'anne@example.com',
 	phone: '585 555 0142',
 	addressLine1: '1 Main Street',
@@ -209,7 +214,9 @@ describe('hasEveryDetail', () => {
 
 	it.each([
 		['the date of birth', { dateOfBirth: '' }],
-		['the city', { addressLocality: '' }]
+		['the city', { addressLocality: '' }],
+		['a preferred name', { preferredName: '' }],
+		['a family name', { familyName: '' }]
 	])('is false without %s', (_fact, missing) => {
 		expect(hasEveryDetail(detail({ ...complete, ...missing }))).toBe(false);
 	});
@@ -233,7 +240,7 @@ describe('detailsLinkLabel', () => {
 	// The first name, her preferred one where she has one (#2115): the
 	// page's heading already names her in full.
 	it('says Change once each fact is given', () => {
-		expect(detailsLinkLabel(detail({ ...complete, preferredName: 'Annie' }))).toBe(
+		expect(detailsLinkLabel(detail({ ...complete }))).toBe(
 			"Change Annie's details"
 		);
 	});
@@ -263,5 +270,125 @@ describe('canAddDetails', () => {
 		['a merged record', { standing: 'merged', mergedInto: 'client-2' }]
 	])('is false for %s', (_kind, partial) => {
 		expect(canAddDetails(detail(partial))).toBe(false);
+	});
+});
+
+describe('isPreferredNameAskedAlone', () => {
+	it('is the case only when the given and family names are on file and the preferred name is blank', () => {
+		expect(isPreferredNameAskedAlone(detail())).toBe(true);
+		expect(isPreferredNameAskedAlone(detail({ preferredName: 'Annie' }))).toBe(false);
+		expect(isPreferredNameAskedAlone(detail({ familyName: ' ' }))).toBe(false);
+		expect(isPreferredNameAskedAlone(detail({ givenName: '' }))).toBe(false);
+	});
+});
+
+describe('unansweredStepIds', () => {
+	it('asks every question of a record with only a name', () => {
+		expect(unansweredStepIds(detail())).toEqual(['name', 'date-of-birth', 'email', 'phone', 'address']);
+	});
+
+	it('asks the name first while the preferred name or the family name is blank, and not otherwise', () => {
+		expect(unansweredStepIds(detail({ ...complete, preferredName: '' }))).toEqual(['name']);
+		expect(unansweredStepIds(detail({ ...complete, familyName: '' }))).toEqual(['name']);
+		expect(unansweredStepIds(detail(complete))).toEqual([]);
+	});
+
+	it('asks nothing of a full record', () => {
+		expect(unansweredStepIds(detail(complete))).toEqual([]);
+	});
+
+	it('asks the address while any part of it is blank, and each Practice section with a blank question', () => {
+		const record = detail({
+			...complete,
+			addressPostalCode: '',
+			resolvedFields: [
+				resolved({ fieldId: 'a', type: 'section_header' }),
+				resolved({ fieldId: 'b', value: 'filled' }),
+				resolved({ fieldId: 'c', type: 'section_header' }),
+				resolved({ fieldId: 'd' }),
+				resolved({ fieldId: 'e', note: 'retired' })
+			]
+		});
+
+		expect(unansweredStepIds(record)).toEqual(['address', 'section-1']);
+	});
+});
+
+describe('factsChanged', () => {
+	it('names only what the save changed', () => {
+		const before = detail({ ...complete, fieldValues: { referral: 'A sister' } });
+		const after = detail({
+			...complete,
+			preferredName: 'Ann',
+			email: 'new@example.com',
+			phone: '+15855550100',
+			dateOfBirth: '1990-01-01',
+			addressLine2: 'Apt 2',
+			fieldValues: { referral: 'A friend' }
+		});
+
+		expect(factsChanged(before, after)).toEqual(['name', 'dateOfBirth', 'email', 'phone', 'address', 'answers']);
+		expect(factsChanged(before, before)).toEqual([]);
+	});
+});
+
+describe('runAnswerSections', () => {
+	const sections: Parameters<typeof runAnswerSections>[2] = [
+		{
+			heading: 'Care',
+			fields: [
+				{ id: 'hopes', label: 'Hopes', type: 'short_text', order: 0, archived: false },
+				{ id: 'kept', label: 'Kept', type: 'short_text', order: 1, archived: false }
+			]
+		}
+	];
+	const base = '/practices/p/clients/c/details';
+
+	it('lists what the run asked and was answered, and nothing passed over or already on file', () => {
+		const record = detail({
+			email: 'on@file.com',
+			resolvedFields: [resolved({ fieldId: 'hopes' }), resolved({ fieldId: 'kept', value: 'on file' })]
+		});
+		const answers = typed({
+			email: 'on@file.com',
+			dateOfBirth: '1988-02-09',
+			phone: '',
+			fieldValues: { hopes: 'A calm room', kept: 'on file' }
+		});
+
+		const [listed] = runAnswerSections(record, answers, sections, base);
+
+		expect(listed!.answers.map((row) => row.label)).toEqual(['Date of birth', 'Care']);
+		expect(listed!.answers[1]!.value).toBe('Hopes: A calm room');
+	});
+
+	it('lists the name when a blank preferred name was given, and not when only the names on file are typed', () => {
+		const record = detail({ ...complete, preferredName: '' });
+
+		const [listed] = runAnswerSections(record, typed({ givenName: 'Anne-Marie', familyName: 'Ochieng', preferredName: 'Annie' }), sections, base);
+
+		expect(listed!.answers.map((row) => row.label)).toEqual(['Preferred name']);
+		expect(runAnswerSections(record, typed({ givenName: 'Anne-Marie', familyName: 'Ochieng' }), sections, base)).toEqual([]);
+	});
+
+	it('lists the whole name when the family name was asked too', () => {
+		const record = detail({ ...complete, familyName: '', preferredName: '' });
+
+		const [listed] = runAnswerSections(record, typed({ givenName: 'Anne-Marie', familyName: 'Ochieng', preferredName: 'Annie' }), sections, base);
+
+		expect(listed!.answers[0]).toMatchObject({ label: 'Name', value: 'Anne-Marie Ochieng, called Annie' });
+	});
+
+	it('lists the preferred name alone when the names on file were not asked', () => {
+		const record = detail({ ...complete, preferredName: '' });
+
+		const [listed] = runAnswerSections(record, typed({ givenName: 'Anne-Marie', familyName: 'Ochieng', preferredName: 'Annie' }), sections, base);
+
+		expect(listed!.answers).toHaveLength(1);
+		expect(listed!.answers[0]).toMatchObject({ label: 'Preferred name', value: 'Annie', changes: 'preferred name' });
+	});
+
+	it('lists nothing when nothing was answered', () => {
+		expect(runAnswerSections(detail(), typed({}), sections, base)).toEqual([]);
 	});
 });

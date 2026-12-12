@@ -15,6 +15,7 @@ import {
 	createVisit,
 	doulaSummaryItem,
 	downloadAttachment,
+	carePhaseWords,
 	engagementStatusText,
 	loadAttachmentPreviews,
 	loadEngagement,
@@ -850,6 +851,16 @@ describe('URL builders', () => {
 		expect(messagesURL(reference)).toBe(`${base}/messages`);
 		expect(portalInviteURL(reference)).toBe(`${base}/portal-invite`);
 		expect(birthOutcomeURL(reference)).toBe(`${base}/birth-outcome`);
+	});
+});
+
+describe('carePhaseWords', () => {
+	it.each([
+		['intake', 'in intake'],
+		['active', 'active'],
+		['paused', 'paused']
+	])('says %s as %s', (status, expected) => {
+		expect(carePhaseWords(status)).toBe(expected);
 	});
 });
 

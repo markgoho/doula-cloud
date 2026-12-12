@@ -192,6 +192,7 @@
 		EMPTY_DATE_PARTS,
 		dateFieldId,
 		dateGroupRefusal,
+		dateRefusalError,
 		joinCalendarDay,
 		splitDate,
 		type DateParts
@@ -532,7 +533,7 @@
 		let isSaved = false;
 		await dueSubmission.run(async () => {
 			const date = joinCalendarDay(dueParts, 'The due date');
-			if (!date.ok) return [{ message: date.message, targetId: dateFieldId(DUE_DATE_NAME, date.field) }];
+			if (!date.ok) return [dateRefusalError(DUE_DATE_NAME, date)];
 			if (date.value === '') {
 				return [{ message: 'Enter the due date', targetId: dateFieldId(DUE_DATE_NAME, 'month') }];
 			}
@@ -3004,7 +3005,7 @@ if (contractBilling) {
 						parts={dueParts}
 						onChange={(next) => (dueParts = next)}
 						error={dueRefusal?.message}
-						invalidField={dueRefusal?.field}
+						invalidField={dueRefusal?.fields}
 					/>
 					<cluster-l space="var(--space-3)">
 						<Button label="Save the due date" type="submit" size="sm" loading={dueSubmission.isSubmitting} />

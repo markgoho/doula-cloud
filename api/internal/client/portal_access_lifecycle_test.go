@@ -117,7 +117,7 @@ func TestEditHandler_EmailChangeRevokesALiveInvitation(t *testing.T) {
 // merge's half of the same record: merge.go used to null the token with
 // no who or when.
 func TestMergeHandler_RecordsTheRevocationOfTheAbsorbedInvitation(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 	survivorID := e.attachedClient("Nell Park", "nell@example.com")
 	absorbedID, _ := testdb.SeedNamedEngagement(t, e.DB, e.Practice.ID, "Nell Park", "nell2@example.com")
 	testdb.SeedPendingPortalInvite(t, e.DB, absorbedID)

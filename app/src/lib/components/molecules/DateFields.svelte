@@ -65,7 +65,7 @@
 		/**
 		 * Which box the refusal is about, so only that one is marked.
 		 */
-		invalidField?: DateField;
+		invalidField?: DateField | readonly DateField[];
 	}
 
 	let { name, parts, onChange, legend, hint, error, invalidField }: Properties = $props();
@@ -114,7 +114,7 @@
 					onInput={(value) => set(box.field, value)}
 					inputmode="numeric"
 					maxlength={box.width}
-					invalid={invalidField === box.field}
+					invalid={[invalidField].flat().includes(box.field)}
 					{describedBy}
 					autocomplete="off"
 				/>

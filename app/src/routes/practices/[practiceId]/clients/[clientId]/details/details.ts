@@ -8,10 +8,19 @@
 import { resolve } from '$app/paths';
 import { page } from '#lib/appState.svelte.js';
 import { clientDetails } from '#lib/clientDetailsFlow.svelte.js';
-import { ENGAGEMENT_PARAMETER, STEP_PARAMETER } from '#lib/clientDetailsJourney.js';
+import {
+	isPreferredNameAskedAlone,
+	ENGAGEMENT_PARAMETER,
+	isFieldUnanswered,
+	STEP_PARAMETER,
+	unansweredStepIds
+} from '#lib/clientDetailsJourney.js';
+import { formatClientSince } from '#lib/dates.js';
 import { intakeFlow } from '#lib/intakeFlow.svelte.js';
 import { DETAILS_STEPS, intakeStepList, knownAsFrom } from '#lib/intakeJourney.js';
-import type { QuestionJourney } from '../../questions/questionJourney.js';
+import { fullName } from '#lib/personName.js';
+import { practiceTimeZone } from '#lib/practiceZone.js';
+import { isFromRecord, type QuestionJourney } from '../../questions/questionJourney.js';
 import { detailsSave } from './detailsSave.svelte.js';
 
 export function detailsBasePath(practiceId: string, clientId: string): string {
@@ -37,11 +46,18 @@ export function detailsChangeHref(practiceId: string, clientId: string, slug: st
 }
 
 /** The screen that opened the journey: her Engagement's page, or her
- * record. Where the first question's Back goes, and where a save lands. */
-export function returnHref(practiceId: string, clientId: string, engagementId?: string): string {
+ * record at the pane the question belongs to. Where the first question's
+ * Back goes, and where a save lands. */
+export function returnHref(practiceId: string, clientId: string, engagementId?: string, hash = 'details'): string {
 	return engagementId
 		? resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId })
-		: resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId });
+		: `${resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId })}#${hash}`;
+}
+
+/** The pane of her record a page under `details/` belongs to: the
+ * Practice's questions for a section page, her details for the rest. */
+export function recordPane(pathname: string): string {
+	return pathname.includes('/details/sections/') ? 'practice-questions' : 'details';
 }
 
 function currentIds(): { practiceId: string; clientId: string } {
@@ -67,9 +83,27 @@ export const detailsQuestions: QuestionJourney = {
 	get label() {
 		return `${knownAs()}'s details`;
 	},
+	get caption() {
+		const record = clientDetails.record;
+		if (!record) return;
+		const since = record.createdAt ? ` · Client since ${formatClientSince(record.createdAt, practiceTimeZone())}` : '';
+		return `${fullName(record)}${since}`;
+	},
 	draft: clientDetails.draft,
 	get steps() {
-		return intakeStepList(intakeFlow.sections, DETAILS_STEPS);
+		const steps = intakeStepList(intakeFlow.sections, DETAILS_STEPS);
+		const record = clientDetails.record;
+		if (!record || isFromRecord(page.url.searchParams)) return steps;
+		const asked = unansweredStepIds(record);
+		return steps.filter((step) => asked.includes(step.id));
+	},
+	isAsked(fieldId: string) {
+		const record = clientDetails.record;
+		return !record || isFromRecord(page.url.searchParams) || isFieldUnanswered(record, fieldId);
+	},
+	get isPreferredNameAskedAlone() {
+		const record = clientDetails.record;
+		return Boolean(record) && !isFromRecord(page.url.searchParams) && isPreferredNameAskedAlone(record!);
 	},
 	get sections() {
 		return intakeFlow.sections;
@@ -83,7 +117,7 @@ export const detailsQuestions: QuestionJourney = {
 	},
 	get exitHref() {
 		const { practiceId, clientId } = currentIds();
-		return returnHref(practiceId, clientId, clientDetails.engagementId);
+		return returnHref(practiceId, clientId, clientDetails.engagementId, recordPane(page.url.pathname));
 	},
 	get knownAs() {
 		return knownAs();

@@ -45,12 +45,17 @@
 	 */
 	interface Properties {
 		facts: readonly RecordFact[];
+		/**
+		 * The lines every cell's value holds at least, where the cells stand
+		 * side by side, so a strip whose values wrap does not grow when they land.
+		 */
+		minLines?: number;
 	}
 
-	let { facts }: Properties = $props();
+	let { facts, minLines }: Properties = $props();
 </script>
 
-<div class="strip">
+<div class="strip" style:--fact-lines={minLines}>
 	<dl>
 		{#each facts as fact (fact.label)}
 			<div class:grows={fact.isGrowing} class:wide={fact.isWide}>
@@ -73,6 +78,7 @@
 <style>
 	.strip {
 		container-type: inline-size;
+		--outer-text-size: var(--text-body-size);
 		border-block: var(--border-thin) solid var(--color-outline-variant);
 		overflow: clip;
 	}
@@ -81,6 +87,7 @@
 		display: grid;
 		grid-template-columns: max-content 1fr;
 		margin: 0;
+		--text-body-size: var(--outer-text-size);
 		font-size: var(--text-body-size);
 		font-variant-numeric: tabular-nums;
 	}
@@ -92,7 +99,6 @@
 		column-gap: var(--space-4);
 		min-inline-size: 0;
 		padding-block: var(--space-2);
-		font-size: var(--text-body-sm-size);
 	}
 
 	dl > div + div {
@@ -142,6 +148,10 @@
 			padding-inline: var(--space-4);
 			border-block-start: 0;
 			border-inline-start: var(--border-thin) solid var(--color-outline-variant);
+		}
+
+		dd {
+			min-block-size: calc(var(--fact-lines, 1) * 1lh);
 		}
 
 		dl > .grows {

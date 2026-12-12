@@ -237,6 +237,63 @@ describe('RecordDetail.svelte', () => {
 		await expect.element(page.getByRole('link', { name: 'Send a recovery code' })).toBeVisible();
 	});
 
+	it('keeps the Back link above the Notice when the whole read fails (#2754)', async () => {
+		await setup({ backHref: '/clients', backLabel: 'Clients', read: { status: 'failed', message: 'We could not load this Client' } });
+
+		await expect.element(page.getByRole('link', { name: 'Clients' })).toHaveAttribute('href', '/clients');
+		await expect.element(page.getByText('We could not load this Client')).toBeVisible();
+	});
+
+	it('offers Try again on a failed read when it is given a way to read again (#2754)', async () => {
+		const onRetry = vi.fn();
+		await setup({ read: { status: 'failed', message: 'We could not load this Client' }, onRetry });
+
+		await page.getByRole('button', { name: 'Try again' }).click();
+
+		expect(onRetry).toHaveBeenCalledTimes(1);
+	});
+
+	it('draws no Try again on a failed read that is not given one', async () => {
+		await setup({ read: { status: 'failed', message: 'We could not load this Client' } });
+
+		expect(page.getByRole('button').all()).toHaveLength(0);
+	});
+
+	it('draws no Back link on a failed read for a record that has none', async () => {
+		await setup({ read: { status: 'failed', message: 'We could not load this Client' } });
+
+		expect(page.getByRole('link').all()).toHaveLength(0);
+	});
+
+	it('holds the cells a route names as bars while loading, labels hidden from a reader and a track where asked (#2754)', async () => {
+		const { container } = await setup({
+			title: '',
+			read: { status: 'loading', label: 'Loading the Client' },
+			pendingFacts: [
+				{ label: 'Care', words: 'Birth, Active' },
+				{ label: 'Doula', words: 'Priya "Pri" Raman & Co', isGrowing: true },
+				{ label: 'Client since', words: 'Sep 2024', isWide: true, hasTrack: true }
+			]
+		});
+
+		const strip = container.querySelector('.pending-facts')!;
+		expect(strip).toHaveAttribute('aria-hidden', 'true');
+		expect([...strip.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Care', 'Doula', 'Client since']);
+		expect([...strip.querySelectorAll('[data-words]')].map((bar) => (bar as HTMLElement).dataset.words)).toEqual([
+			'Birth, Active',
+			'Priya "Pri" Raman & Co',
+			'Sep 2024'
+		]);
+		expect(strip.querySelectorAll('.pending-track')).toHaveLength(1);
+		expect(strip.querySelector(':scope dd .pending-track')?.previousElementSibling).toHaveClass('value-placeholder');
+	});
+
+	it('draws no strip while loading a record that names no cells (#2754)', async () => {
+		const { container } = await setup({ read: { status: 'loading', label: 'Loading the Client' } });
+
+		expect(container.querySelector('.pending-facts')).toBeNull();
+	});
+
 	it('reserves the page frame for a Notice on a load failure, instead of rendering the record (#480)', async () => {
 		const { container } = await setup({ read: { status: 'failed', message: 'Failed to load the Engagement' } });
 

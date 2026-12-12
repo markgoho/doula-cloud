@@ -3,6 +3,7 @@ package client_test
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"maps"
 	"net/http"
 	"testing"
 
@@ -55,13 +56,13 @@ func requireMergedInto(t *testing.T, db *testdb.DB, clientID, survivorID string)
 // TestMergeHandler_AbsorbsUnattachedIntoAttachedMatch proves #814's
 // headline case: a phone-referral stub (unattached, given name only)
 // later collides with a Client who already has an Engagement. "This is
-// her" folds the stub's typed values into the attached record (a
-// non-blank absorbed value wins, per the amendment), tombstones the
+// her" folds the stub's typed values into the attached record (they
+// fill its blanks, per ADR-0040's amendment), tombstones the
 // stub, records the act on both rows, and the stub disappears from the
 // Clients list, from search and from the collision predicate; its
 // detail read reports where it went instead of rendering.
 func TestMergeHandler_AbsorbsUnattachedIntoAttachedMatch(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 	survivorID := e.attachedClient("Maya Torres", "old@example.com")
 	stubID := e.newClient(testMaya)
 	e.Exec(`UPDATE clients SET phone = '555-0142' WHERE id = $1`, stubID)
@@ -70,11 +71,11 @@ func TestMergeHandler_AbsorbsUnattachedIntoAttachedMatch(t *testing.T) {
 	if out.ID != survivorID {
 		t.Fatalf("survivor id = %q, want %q -- the attached record must survive", out.ID, survivorID)
 	}
-	if out.GivenName != testMaya {
-		t.Fatalf("givenName = %q, want the absorbed record's own non-blank value to win, same rule mergedEditFields already applies on intake", out.GivenName)
+	if out.GivenName != "Maya Torres" {
+		t.Fatalf("givenName = %q, want the kept record's value to stay", out.GivenName)
 	}
 	if out.Phone != "555-0142" {
-		t.Fatalf("phone = %q, want the absorbed record's non-blank value to win", out.Phone)
+		t.Fatalf("phone = %q, want the absorbed record's value to fill the kept record's blank", out.Phone)
 	}
 	if out.Email != "old@example.com" {
 		t.Fatalf("email = %q, want the survivor's own value kept", out.Email)
@@ -130,7 +131,7 @@ func TestMergeHandler_BothUnattachedOlderSurvives(t *testing.T) {
 		{"editing the older record", false, "Robin Ellis"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			e := newEnv(t)
+			e := newEnv(t, signedInAs(fixture.Owner()))
 			olderID := e.newClient("Robin Ellis")
 			e.setCreatedAt(olderID, olderCreate)
 			youngerID := e.newClient("Robin")
@@ -156,7 +157,7 @@ func TestMergeHandler_BothUnattachedOlderSurvives(t *testing.T) {
 // into it -- attachment decides direction, not whether the question may
 // be asked at all.
 func TestMergeHandler_AttachedSourceSurvivesAndAbsorbsTheOther(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 	attachedID := e.attachedClient("Cora James", "cora@example.com")
 	otherID := e.newClient("Cora")
 
@@ -234,37 +235,32 @@ func TestMergeHandler_Refusals(t *testing.T) {
 	}
 }
 
-// TestMergeHandler_ChangedEmailRevokesPendingInviteAndOverlaysFieldValues
-// covers the survivor's own email-change branch (mirroring edit.go's
-// rule) and mergeFieldValues' overlay loop -- both need the absorbed
-// record to carry a real, non-blank value the plain zero-value fixtures
-// used elsewhere in this file never exercise.
-func TestMergeHandler_ChangedEmailRevokesPendingInviteAndOverlaysFieldValues(t *testing.T) {
-	e := newEnv(t)
-	survivorID := e.attachedClient("Nia Okafor", "old@example.com")
-	e.Exec(`UPDATE clients SET field_values = '{"insuranceProvider":"Old Co"}'::jsonb WHERE id = $1`, survivorID)
+// TestMergeHandler_BlankEmailFilledRevokesPendingInviteAndAnswersFillBlanks
+// covers the survivor's email-change branch, which fires only when the
+// kept record's email was blank, and mergeFieldValues: the kept record's
+// answer stays, a blank or absent one is filled from the absorbed record.
+func TestMergeHandler_BlankEmailFilledRevokesPendingInviteAndAnswersFillBlanks(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	survivorID := e.attachedClient("Nia Okafor", "")
+	e.Exec(`UPDATE clients SET field_values = '{"insuranceProvider":"Old Co","blankAnswer":"  ","nullAnswer":null}'::jsonb WHERE id = $1`, survivorID)
 	outboxID := seedPendingOutboxRow(t, e.DB, survivorID)
 	stubID := e.newClient("Nia")
 
-	// The absorbed side is what MergeHandler was sent in this request --
-	// the stub's freshly typed, not-yet-saved values -- not whatever
-	// happens to already be on the stub's own row.
 	out := e.mergeOK(stubID, client.MergeRequest{
-		GivenName: "Nia", Email: testNewEmail, FieldValues: jsontext.Value(`{"referralSource":"Hospital"}`),
+		GivenName: "Nia", Email: testNewEmail,
+		FieldValues:   jsontext.Value(`{"insuranceProvider":"New Co","referralSource":"Hospital","blankAnswer":"Filled","nullAnswer":"Also filled"}`),
 		OtherClientID: survivorID,
 	})
 	if out.Email != testNewEmail {
-		t.Fatalf("email = %q, want the absorbed record's non-blank value to win", out.Email)
+		t.Fatalf("email = %q, want the absorbed record's value to fill the kept record's blank", out.Email)
 	}
 	var fieldValues map[string]string
 	if err := json.Unmarshal(out.FieldValues, &fieldValues); err != nil {
 		t.Fatalf("unmarshal fieldValues: %v", err)
 	}
-	if fieldValues["insuranceProvider"] != "Old Co" {
-		t.Fatalf("fieldValues[insuranceProvider] = %q, want the survivor's own value kept", fieldValues["insuranceProvider"])
-	}
-	if fieldValues["referralSource"] != "Hospital" {
-		t.Fatalf("fieldValues[referralSource] = %q, want the absorbed record's key layered in", fieldValues["referralSource"])
+	want := map[string]string{"insuranceProvider": "Old Co", "referralSource": "Hospital", "blankAnswer": "Filled", "nullAnswer": "Also filled"}
+	if !maps.Equal(fieldValues, want) {
+		t.Fatalf("fieldValues = %v, want %v", fieldValues, want)
 	}
 
 	status, lastErr := outboxStatus(t, e.DB, outboxID)
@@ -273,12 +269,34 @@ func TestMergeHandler_ChangedEmailRevokesPendingInviteAndOverlaysFieldValues(t *
 	}
 }
 
+func TestMergeHandler_KeptRecordsValuesStayWhereBothDiffer(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	survivorID := e.attachedClient("Nia Okafor", "kept@example.com")
+	e.Exec(`UPDATE clients SET phone = '585-555-0100' WHERE id = $1`, survivorID)
+	outboxID := seedPendingOutboxRow(t, e.DB, survivorID)
+	stubID := e.newClient("Nia")
+
+	out := e.mergeOK(stubID, client.MergeRequest{
+		GivenName: "Nia", Email: testNewEmail, Phone: "585-555-0177", AddressLine1: "1 Main St",
+		OtherClientID: survivorID,
+	})
+	if out.Email != "kept@example.com" || out.Phone != "585-555-0100" {
+		t.Fatalf("email = %q phone = %q, want the kept record's values", out.Email, out.Phone)
+	}
+	if out.AddressLine1 != "1 Main St" {
+		t.Fatalf("addressLine1 = %q, want the absorbed record's value to fill the blank", out.AddressLine1)
+	}
+	if status, _ := outboxStatus(t, e.DB, outboxID); status == deadLetteredStatus {
+		t.Fatalf("outbox row status = %q, want the invite left alone when the email did not change", status)
+	}
+}
+
 // TestMergeHandler_RefusesChainedAndRepeatedMerge proves no chain (a
 // merge target that is itself already absorbed) and the retry-safety the
 // route's idempotency exemption promises: merging the same source twice
 // 409s the second time rather than absorbing it again.
 func TestMergeHandler_RefusesChainedAndRepeatedMerge(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 	survivorID := e.attachedClient("Root Survivor", "root@example.com")
 	firstStubID := e.newClient("First Stub")
 	secondStubID := e.newClient("Second Stub")

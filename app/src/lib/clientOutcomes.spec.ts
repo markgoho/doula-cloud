@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { factsSaved, joinList, requestSent } from './clientOutcomes.js';
+
+describe('joinList', () => {
+	it.each([
+		[[], ''],
+		[['phone number'], 'phone number'],
+		[['address', 'email address'], 'address and email address'],
+		[['date of birth', 'email address', 'address'], 'date of birth, email address and address']
+	])('says %j as one list', (words, said) => {
+		expect(joinList(words)).toBe(said);
+	});
+});
+
+describe('factsSaved', () => {
+	it('names one fact', () => {
+		expect(factsSaved(['phone'])).toBe('Phone number saved.');
+		expect(factsSaved(['name'])).toBe('Name saved.');
+		expect(factsSaved(['answers'])).toBe('Answers saved.');
+	});
+
+	it('names two facts', () => {
+		expect(factsSaved(['email', 'dateOfBirth'])).toBe('Date of birth and email address saved.');
+	});
+
+	it('names three facts, in the order a record lists them', () => {
+		expect(factsSaved(['address', 'email', 'dateOfBirth'])).toBe('Date of birth, email address and address saved.');
+	});
+
+	it('names a fact once', () => {
+		expect(factsSaved(['phone', 'phone'])).toBe('Phone number saved.');
+	});
+
+	it('says nothing for no fact', () => {
+		expect(factsSaved([])).toBeUndefined();
+	});
+});
+
+describe('requestSent', () => {
+	it('says the request is waiting, by the kind of work', () => {
+		expect(requestSent('birth')).toBe('Your request to start birth work is waiting for approval.');
+		expect(requestSent('postpartum')).toBe('Your request to start postpartum work is waiting for approval.');
+	});
+});

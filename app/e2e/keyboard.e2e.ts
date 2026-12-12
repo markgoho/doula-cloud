@@ -197,14 +197,14 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 	// row link is the same `Link` primitive the first walk proves
 	// reachable on the Staff roster.
 	const hubURL = `/practices/${practiceId}/clients/${clientId}`;
-	await page.goto(hubURL);
+	await page.goto(`${hubURL}#details`);
 
 	// Stage 1 -- reach the name question from the hub (#2048): the first
 	// Change on her record is the given name row's, and it opens the
 	// details journey's name question, through the journey's door.
 	await tabTo(
 		page,
-		page.getByRole('main').getByRole('link', { name: 'Change', exact: true }).first(),
+		page.getByRole('main').getByRole('link', { name: 'Change given name', exact: true }),
 		"the given name row's Change on the Client detail hub"
 	);
 	await page.keyboard.press('Enter');
@@ -234,18 +234,22 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 
 	// Done looks like: the save went through under the new name, and the
 	// hub is showing it.
-	await expect(page).toHaveURL(new RegExp(`${hubURL}$`));
+	await expect(page).toHaveURL(new RegExp(`${hubURL}#details$`));
 	await expect(page.getByRole('heading', { level: 1, name: 'Jane Client' })).toBeVisible();
 	// #1710: the hub says the save happened, and a keyboard user starts
 	// from that message.
-	await expect(page.getByText("Jane's details saved.")).toBeFocused();
+	await expect(page.getByText('Name saved.')).toBeFocused();
 
 	// Stage 4 -- the Engagement Request, whose only door is this hub.
-	await tabTo(
-		page,
-		page.getByRole('main').getByRole('link', { name: 'Start new work with Jane' }),
-		'the "start new work" link on the Client detail hub'
-	);
+	// The saved line sits in the Details section beside the row that
+	// changed, so the header's link is behind it: Shift+Tab back to it.
+	const startNewWork = page.getByRole('main').getByRole('link', { name: 'Start new work' });
+	await startNewWork.waitFor({ state: 'visible' });
+	for (let pressed = 1; pressed <= MAX_TABS; pressed += 1) {
+		await page.keyboard.press('Shift+Tab');
+		if (await startNewWork.evaluate((element) => element === document.activeElement)) break;
+	}
+	await expect(startNewWork, 'the "start new work" link on the Client detail hub, reached backward').toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(new RegExp(`${hubURL}/engagement-requests/new$`));
 
@@ -267,7 +271,7 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 	// message there takes focus, so a keyboard user starts from it.
 	await tabTo(
 		page,
-		page.getByRole('button', { name: 'Start work with Jane' }),
+		page.getByRole('button', { name: 'Start new work with Jane' }),
 		'the submit button on the Engagement Request form'
 	);
 	await page.keyboard.press('Enter');

@@ -225,7 +225,7 @@ export async function contractFor(
 	today: string,
 	engagement: NamedEngagement,
 	portal: Session | undefined,
-	options: { send?: boolean; sender?: Record<string, string> } = {}
+	options: { send?: boolean; sender?: Record<string, string>; startsOn?: string; endsOn?: string } = {}
 ): Promise<void> {
 	const contractPath = `/api/practices/${practice.practiceId}/engagements/${engagement.engagementId}/contract`;
 	const { values } = await send<{ values: Record<string, string> }>(request, 'POST', contractPath, practice.owner);
@@ -237,8 +237,8 @@ export async function contractFor(
 				engagement.client.kind === 'birth'
 					? 'Two prenatal visits, on call from 37 weeks, continuous support in labor, and one postpartum visit.'
 					: 'Six postpartum visits in the first eight weeks, daytime or overnight.',
-			engagement_start_date: dayAfter(today, -30),
-			engagement_end_date: dayAfter(today, 120)
+			engagement_start_date: options.startsOn ?? dayAfter(today, -30),
+			engagement_end_date: options.endsOn ?? dayAfter(today, 120)
 		}
 	});
 	if (options.send === false) return;

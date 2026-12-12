@@ -520,8 +520,7 @@ export async function createClient(
 /** What the search that fronts intake (#498, ADR-0017) collects -- the
  * same four keys `client.SearchHandler` reads from the request body
  * (`client.SearchRequest`). `name` matches given, family and
- * preferred name alike (search.go passes it as both of FindMatches' two
- * name arguments), so this is a single free-text field rather than the
+ * preferred name alike, so this is a single free-text field rather than the
  * split `givenName`/`familyName` intake collects. */
 export interface ClientSearchFields {
 	name: string;
@@ -530,12 +529,43 @@ export interface ClientSearchFields {
 	phone: string;
 }
 
+/** The care a search result says she last had -- mirrors client.LatestCare
+ * (#2754): the open one if she has any, otherwise the newest finished one. */
+export interface ClientLatestCare {
+	kind: string;
+	state: string;
+	endedAt?: string;
+	doulaNames: string[];
+}
+
+/** One search result -- mirrors client.SearchMatch (#2754). `matched` names
+ * each box that matched in full; `partialName` is set when only some Name
+ * words were found; `matchedLegalName` when the Name matched on the given
+ * and family name alone; `erasedAt` for an erased Client, who stays a
+ * result. */
+export interface ClientSearchMatch extends Pick<ClientMatch, 'id' | 'givenName' | 'familyName' | 'preferredName' | 'createdAt' | 'engagements'> {
+	matched: ('name' | 'dateOfBirth' | 'email' | 'phone')[];
+	partialName?: boolean;
+	matchedLegalName?: boolean;
+	latestCare?: ClientLatestCare;
+	careDoulaNames?: string[];
+	waitingRequestKinds?: string[];
+	erasedAt?: string;
+}
+
+/** The search's body -- mirrors client.SearchResponse: the best 20 and how
+ * many more matched. */
+export interface ClientSearchResult {
+	matches: ClientSearchMatch[];
+	moreCount: number;
+}
+
 /** Runs the search that fronts intake -- the only door to it (ADR-0017).
  * A POST with the fields in its body, though it writes nothing (#1829): a
  * query string is part of the URL, and every request log the call passes
  * through -- the Hosting rewrite, Cloud Run -- records the URL, so a
  * Client's name, date of birth, email and phone would be written there.
- * A blank field is sent blank; `FindMatches` ignores it. Throws with the
+ * A blank field is sent blank; the server ignores it. Throws with the
  * response body text on a non-2xx response -- including a contractor
  * Doula's 403, which `SearchHandler` returns with a readable reason
  * rather than a bare status. */
@@ -543,7 +573,7 @@ export async function searchClients(
 	fetcher: Fetcher,
 	practiceId: string,
 	fields: ClientSearchFields
-): Promise<ClientMatch[]> {
+): Promise<ClientSearchResult> {
 	const response = await fetcher(`${clientsPath(practiceId)}/search`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -552,8 +582,7 @@ export async function searchClients(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: { matches: ClientMatch[] } = await response.json();
-	return body.matches;
+	return response.json();
 }
 
 /** The full structural core an edit submits -- every column but `id`,

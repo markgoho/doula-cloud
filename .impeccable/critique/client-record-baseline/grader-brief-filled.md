@@ -1,0 +1,40 @@
+You are an independent grader of one screen of DoulaCloud, the Staff Client record and the pages under it (the record, its nine sub-pages, and Find a Client). You have NOT seen any earlier score, history or other grader. Grade strictly; be skeptical; a 4 needs evidence for every check. You score TWO rubrics.
+
+Read only inside `/home/mark/github/doula-cloud/.claude/worktrees/climb-2754-client-record` (called `<root>` below). Do not read `.impeccable/surfaces/client-record-design-call*.md`, `.impeccable/surfaces/client-record-baseline-reading-*.md`, `.impeccable/rubrics/client-record-reading-*.md`, any `.impeccable/critique/` folder other than `client-record-baseline`, or the git log: they describe plans and history, not the screen.
+
+Before you read the surface brief: having read only this brief and the rubric's jobs, and having looked at the screen, write down every thing you expected to be able to do on a screen of this kind and could not, each with the product or design system that taught you to expect it. Only then read the surface brief.
+
+Read first (your only standard):
+- Usability (/40): `<root>/.impeccable/rubrics/client-record.md`
+- Craft (/20): `<root>/.impeccable/rubrics/craft.md`, with the user-level skill's `~/.claude/skills/impeccable/reference/craft-floor.md` as its floor. The committed direction is in `<root>/.impeccable/surfaces/practices-practiceid-clients-clientid-page-svelte.md` and PRODUCT.md's Brand Commitments (the category standard at the craft level of Linear, Stripe Dashboard and GOV.UK services). Grade craft against that bar, not against a bolder world.
+- Constraints: ADR-0021 (GOV.UK service patterns, docs/design/govuk-alignment.md), ADR-0024 (intrinsic layout, no viewport queries), the Voice section of docs/design/brief.md, WCAG 2.2 AA, and ADR-0008 (what a contractor reads), ADR-0017 (Client fields and the Practice's questions), ADR-0027 (erasure), ADR-0040 (joining two records), ADR-0059 (offline).
+
+The screen:
+- Source: `app/src/routes/practices/[practiceId]/clients/[clientId]/` (the record and every folder under it), `app/src/routes/practices/[practiceId]/clients/search/`, and the components and `#lib` modules they import. The screens the rubric compares with: the Engagement record (`app/src/routes/practices/[practiceId]/engagements/[engagementId]/`) and the Clients list.
+- Live: Chrome is signed in as Renata Alvarez (Owner, Admin and a Doula) at `http://localhost:5773`. Start at `http://localhost:5773/` and reach the screen by the nav. The seeded Clients and their ids are in the evidence pack. Read only, except: you may run searches on Find a Client, open a question page by its Change link and leave by Back or Cancel, and press "Load more". Never create, send, save, withdraw, join or delete.
+- Walk logs, for the jobs that belong to people the browser is not signed in as, and the orchestrator's evidence for failure, slow and no-signal cases: `<root>/.impeccable/critique/client-record-baseline/walk-priya.md`, `walk-dee.md`, `walk-lena.md`, and `evidence/evidence-pack.md`. A check the rubric gives to the evidence pack is graded from it; where the pack says "not gathered", the check is unverified.
+
+One browser: Claude in Chrome, the founder's real Chrome. Never use or ask for `mcp__chrome-devtools__*`. Never resize the window. Full-width walks happen in your tab (write its `innerWidth` beside the evidence; it is wider than 1280, so say so where a check names 1280×800 or 1440). A narrow width (375px, 320px, 640px, 768px, and 1280px if you want it exactly) is read in a same-origin iframe you add to your own tab with `javascript_tool`: `position:fixed; top:0; left:0; width:375px; height:740px; border:0; z-index:99999; background:Canvas`, its `src` the page's own address. The document inside has a true viewport of that size (check `contentWindow.innerWidth`), the layout is container-queried, and you read and measure through `contentDocument` and screenshot the tab; remove the iframe when done. 640px stands in for 200% zoom at 1280px (say so). Forced colors and the other theme cannot be set in this browser: judge them from source (the `forced-colors` and `prefers-color-scheme` rules and the tokens) and write "from source" beside each; for those checks alone a cited source line is evidence.
+
+Claude in Chrome: load tools in ONE call: ToolSearch "select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__find,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__javascript_tool,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__browser_batch". tabs_context_mcp first; create your OWN tab and keep using its id (other graders share the browser; if your tab vanishes, create another); close it at the end. Do not sign out or in. javascript_tool only to read (measurements, computed styles, document.activeElement, accessible names, performance resource names) and to add or remove your iframe.
+
+In the iframe:
+- Before you measure an element, call `el.checkVisibility()`. When it is false, report "not rendered at this width" and do not pass or fail the check on it.
+- A press inside the iframe is a click at its on-screen coordinates in your tab, or `contentDocument`'s element `.click()` for a link; count it as one action either way. `read_page` and `find` do not see inside the iframe.
+- The browser holds one sign-in for the origin, Renata's. Another person's jobs are in the walk logs; never sign out or in.
+
+A Back check is done in your tab at full width, not in the iframe.
+
+Read the dark and light token values in tokens.css as the contrast source, and compute contrast from them. Judged from source: forced colors, the other theme, and anything the rubric says is proved by a spec.
+
+Walk every task the rubric lists yourself where Renata can (T2, T5, T8, T9, T11 and the search parts of T4), read the others from the walk logs and the evidence pack, and count actions. Then score. This is a baseline of the screen as it stands today, before any redesign: where the rubric asks for a thing the screen does not have (a header fact, a section, a drawing), the check fails; say so plainly and move on, do not spend time on it.
+
+Return EXACTLY:
+1. Usability table: heuristic # | 0–4 | failed checks (the check's letter and rubric wording, shortened) | evidence for passes. Total /40.
+2. Each task T1–T11: pass/fail, actions, evidence.
+3. Craft table: C1–C5 | 0–4 | failed checks | evidence. Total /20.
+4. Findings: every failed check from both rubrics, ranked by how much it hurts a real person's job (craft findings ranked below usability ones unless they hurt reading), each with a concrete fix. Mark any finding that is a defect in today's code (a wrong fact, a control that does nothing, a boundary that does not hold) as DEFECT.
+5. Expected and missing: the list you wrote before reading the surface brief, each item with where the expectation comes from; then, having read the brief's Category baseline, mark each item built, declined (quote the reason, and say whether it holds for a reader that product has trained), or not in the baseline.
+6. The eleven pages: one line for each of the record, its nine sub-pages and Find a Client, as the rubric's page section asks.
+
+Your one file action: with the Write tool, write that report, word for word, to `<root>/.impeccable/critique/client-record-baseline/grader-<LETTER>.md` (your letter is given below), and return it as your final message too. Edit no other file. Do not spawn agents. Run plain single shell commands only (no `cd x && y`, no pipes into scripts). Budget 35 minutes. At 35 minutes stop gathering evidence and write the report from what you have: a check you did not reach is marked "unverified" with the reason and is not counted as a fail, and it does not cap its heuristic: score the heuristic on the checks you verified (all verified checks pass → 4). If your page lands on /login, stop live work, say so, and grade the rest from source; never sign in.

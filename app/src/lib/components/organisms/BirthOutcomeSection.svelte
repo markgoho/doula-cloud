@@ -43,6 +43,7 @@
 		EMPTY_DATE_PARTS,
 		dateFieldId,
 		dateGroupRefusal,
+		dateRefusalError,
 		joinDate,
 		splitDate,
 		type DateParts
@@ -247,7 +248,7 @@
 			if (isDateAsked) {
 				const date = joinDate(parts, 'The date the pregnancy ended');
 				if (!date.ok) {
-					return [{ message: date.message, targetId: dateFieldId(DATE_NAME, date.field) }];
+					return [dateRefusalError(DATE_NAME, date)];
 				}
 				if (date.value === '') {
 					return [
@@ -334,7 +335,7 @@
 						{parts}
 						onChange={(next) => (parts = next)}
 						error={dateRefusal?.message}
-						invalidField={dateRefusal?.field}
+						invalidField={dateRefusal?.fields}
 					/>
 				{/if}
 

@@ -7,6 +7,7 @@ import {
 	formatCalendarDayThisYear,
 	formatInstantThisYear,
 	formatCalendarMonth,
+	formatClientSince,
 	formatCalendarWeekdayDay,
 	formatInstant,
 	formatInstantWithClock,
@@ -33,6 +34,22 @@ describe('the instant / calendar-day distinction', () => {
 
 	it('reads a calendar month as its own parts', () => {
 		expect(formatCalendarMonth('2027-02')).toBe('Feb 2027');
+	});
+
+	it('reads the month a Client was added in the Practice zone, whatever zone the suite runs in', () => {
+		expect(formatClientSince('2024-09-15T16:00:00Z', 'America/New_York')).toBe('Sep 2024');
+	});
+
+	it('reads the earlier month when the instant is past midnight UTC but not yet in the Practice zone', () => {
+		const instant = '2024-09-01T02:30:00Z';
+		expect(formatClientSince(instant, 'UTC')).toBe('Sep 2024');
+		expect(formatClientSince(instant, 'America/New_York')).toBe('Aug 2024');
+	});
+
+	it('reads the later year across a new year in a zone ahead of UTC', () => {
+		const instant = '2024-12-31T20:00:00Z';
+		expect(formatClientSince(instant, 'Asia/Tokyo')).toBe('Jan 2025');
+		expect(formatClientSince(instant, 'America/New_York')).toBe('Dec 2024');
 	});
 
 	// Noon UTC is the same calendar day in every zone from UTC-11 to

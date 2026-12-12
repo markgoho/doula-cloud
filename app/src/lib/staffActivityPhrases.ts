@@ -154,6 +154,9 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	consultation_request_added: fixed('Consultation request added as a Client'),
 	consultation_request_expired: fixed('Consultation request deleted after 90 days'),
 	consultation_request_dismissed: fixed('Consultation request dismissed and its details deleted'),
+	note_added: (name) => `Note added to ${clients(name)} record`,
+	note_changed: (name) => `Note on ${clients(name)} record changed`,
+	note_removed: (name) => `Note removed from ${clients(name)} record`,
 	portal_sign_in_address_changed: (name) => `Sign-in email changed by ${client(name)}`,
 	portal_sessions_ended: (name) => `${client(name)} signed out of every device`,
 

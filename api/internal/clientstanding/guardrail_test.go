@@ -21,6 +21,7 @@ var gatedRoutes = map[string][]string{
 	"client/edit.go":               {"ActEdit"},
 	"client/erase.go":              {"ActErase"},
 	"client/merge.go":              {"ActMerge", "ActMergeInto"},
+	"client/notes.go":              {"ActAddNote", "ActChangeNote"},
 	"engagementrequest/request.go": {"ActRequestEngagement"},
 	"engagementrequest/approve.go": {"ActApproveRequest"},
 	"visit/create.go":              {"ActAddVisit"},
@@ -67,6 +68,7 @@ var writesUnderAClient = []string{
 	"INSERT INTO client_portal_users",
 	"INSERT INTO engagement_offers",
 	"INSERT INTO invoices",
+	"INSERT INTO client_notes",
 }
 
 // gatedElsewhere are files that hold such a statement and are reached

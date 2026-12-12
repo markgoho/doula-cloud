@@ -325,9 +325,9 @@ describe('searchClients', () => {
 		});
 	});
 
-	it('returns the decoded matches', async () => {
+	it('returns the decoded matches and how many more matched', async () => {
 		const matches = [{ id: 'client-2', ...editFields, givenName: 'Ada', engagements: [] }];
-		const fetcher = vi.fn().mockResolvedValue(response({ matches }));
+		const fetcher = vi.fn().mockResolvedValue(response({ matches, moreCount: 12 }));
 
 		const result = await searchClients(fetcher, 'practice-1', {
 			name: 'Ada',
@@ -336,7 +336,7 @@ describe('searchClients', () => {
 			phone: ''
 		});
 
-		expect(result).toEqual(matches);
+		expect(result).toEqual({ matches, moreCount: 12 });
 	});
 
 	it('throws with the response body text on a non-ok response, including a contractor 403', async () => {

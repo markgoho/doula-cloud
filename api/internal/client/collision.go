@@ -20,8 +20,7 @@ type Collision struct {
 }
 
 // FindCollisions runs ADR-0017's amendment predicate -- the one both
-// write paths (create and edit) share, replacing FindMatches' substring
-// recall on those two paths. Two Clients collide when, comparing trimmed
+// write paths (create and edit) share. Two Clients collide when, comparing trimmed
 // and case-insensitively: given name and family name are both exactly
 // equal; or email is exactly equal; or phone is exactly equal; or date
 // of birth is exactly equal AND the two records share at least one whole
@@ -41,18 +40,15 @@ type Collision struct {
 // as a merge target (ADR-0027), and excluding it here means it can never
 // reach that offer at all. excludeClientID, when non-empty, omits that
 // Client's own row, so an edit's re-run can't match itself. Blank
-// familyName/email/phone/dateOfBirth are ignored the same way FindMatches
-// ignores them; givenName is never blank at either of this function's two
-// callers (normalizeAndValidate already refuses that before create.go or
-// edit.go ever reaches this), so unlike FindMatches this function does
-// not special-case "every field blank" -- there is no caller with
-// nothing to match on.
+// familyName/email/phone/dateOfBirth are ignored; givenName is never blank at
+// either of this function's two callers (normalizeAndValidate refuses that
+// before create.go or edit.go reaches this).
 func FindCollisions(ctx context.Context, tx *sql.Tx, practiceID, givenName, familyName, dateOfBirth, email, phone, excludeClientID string) ([]Collision, error) {
 	givenName = strings.TrimSpace(givenName)
 	familyName = strings.TrimSpace(familyName)
 	dateOfBirth = strings.TrimSpace(dateOfBirth)
 	email = strings.TrimSpace(email)
-	phone = strings.TrimSpace(phone)
+	phone = normalizePhone(phone)
 
 	rows, err := tx.QueryContext(ctx,
 		`SELECT `+recordColumns+`, created_at

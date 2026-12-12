@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import StatusCard from './StatusCard.svelte';
+import '#lib/styles/app.css';
 
 const raw = (html: string) => createRawSnippet(() => ({ render: () => `<span>${html}</span>` }));
 
@@ -58,5 +59,35 @@ describe('StatusCard', () => {
 
 		await expect.element(page.getByText('A fact')).toBeVisible();
 		await expect.element(page.getByText('An act')).toBeVisible();
+	});
+
+	it('draws a plain title, with no link, when it is given no address', async () => {
+		await render(StatusCard, { hue: 'info', icon: 'x', status: 'Active', title: 'Birth' });
+
+		expect(page.getByRole('link').all()).toHaveLength(0);
+	});
+
+	it('makes the title its one link, named by its words, with a visible focus ring and a target of 24px or more', async () => {
+		await render(StatusCard, { hue: 'info', icon: 'hand-heart', status: 'Active', title: 'Birth', href: '/engagements/1' });
+
+		const link = page.getByRole('link', { name: 'Birth', exact: true });
+		await expect.element(link).toHaveAttribute('href', '/engagements/1');
+		expect(page.getByRole('link').all()).toHaveLength(1);
+
+		const box = link.element().getBoundingClientRect();
+		expect(box.height).toBeGreaterThanOrEqual(24);
+		expect(box.width).toBeGreaterThanOrEqual(24);
+
+		(link.element() as HTMLElement).focus();
+		const style = getComputedStyle(link.element());
+		expect(style.outlineStyle).toBe('solid');
+		expect(Number(style.outlineWidth.replace('px', ''))).toBeGreaterThan(0);
+	});
+
+	it('lets a linked title with no space in it wrap rather than clip', async () => {
+		const address = 'avery.long-email-address-for-testing-overflow@example-agency.org';
+		await render(StatusCard, { hue: 'info', icon: 'x', status: 'Active', title: address, href: '/engagements/1' });
+
+		await expect.element(page.getByRole('link', { name: address })).not.toHaveAttribute('title');
 	});
 });

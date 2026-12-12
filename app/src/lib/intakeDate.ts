@@ -80,19 +80,43 @@ const DATE_FIELDS: DateField[] = ['month', 'day', 'year'];
  * passed over.
  */
 export function dateGroupRefusal(
-	errors: readonly { message: string; targetId?: string }[],
+	errors: readonly { message: string; targetId?: string; alsoTargetIds?: readonly string[] }[],
 	name: string
-): { message: string; field: DateField } | undefined {
+): { message: string; field: DateField; fields: DateField[] } | undefined {
 	for (const entry of errors) {
 		const field = DATE_FIELDS.find((candidate) => entry.targetId === dateFieldId(name, candidate));
-		if (field !== undefined) return { message: entry.message, field };
+		if (field === undefined) continue;
+		const also = DATE_FIELDS.filter((candidate) => entry.alsoTargetIds?.includes(dateFieldId(name, candidate)));
+		return { message: entry.message, field, fields: [field, ...also] };
 	}
 	return undefined;
 }
 
 export type DateResult =
 	| { ok: true; value: string }
-	| { ok: false; message: string; field: DateField };
+	| { ok: false; message: string; field: DateField; fields: DateField[] };
+
+type DateRefusal = Extract<DateResult, { ok: false }>;
+
+function refusal(message: string, ...fields: [DateField, ...DateField[]]): DateRefusal {
+	return { ok: false, message, field: fields[0], fields };
+}
+
+/**
+ * One entry for the error summary: its link lands on the first wrong box,
+ * and `alsoTargetIds` names the others so `dateGroupRefusal` can mark every
+ * wrong box, not only the one the link points at.
+ */
+export function dateRefusalError(
+	name: string,
+	result: DateRefusal
+): { message: string; targetId: string; alsoTargetIds: string[] } {
+	return {
+		message: result.message,
+		targetId: dateFieldId(name, result.field),
+		alsoTargetIds: result.fields.slice(1).map((field) => dateFieldId(name, field))
+	};
+}
 
 const DIGITS = /^\d+$/;
 
@@ -131,7 +155,7 @@ export function joinDate(
 	if (composed.value === '') return { ok: true, value: '' };
 
 	if (composed.day.getTime() > today.getTime()) {
-		return { ok: false, message: `${label} must be in the past`, field: 'year' };
+		return refusal(`${label} must be in the past`, 'year');
 	}
 
 	return { ok: true, value: composed.value };
@@ -167,7 +191,7 @@ function composeDay(
 	label: string,
 	yearWidths: number[],
 	resolve: (typedYear: string) => number
-): { ok: true; value: string; day: Date } | { ok: false; message: string; field: DateField } {
+): DateRefusal | { ok: true; value: string; day: Date } {
 	const month = parts.month.trim();
 	const day = parts.day.trim();
 	const year = parts.year.trim();
@@ -180,13 +204,13 @@ function composeDay(
 		['year', year]
 	];
 	for (const [field, typed] of typedParts) {
-		if (typed === '') return { ok: false, message: `${label} must include a ${field}`, field };
+		if (typed === '') return refusal(`${label} must include a ${field}`, field);
 	}
 
 	for (const [field, typed] of typedParts) {
 		const widths = field === 'year' ? yearWidths : [1, 2];
 		if (!DIGITS.test(typed) || !widths.includes(typed.length)) {
-			return { ok: false, message: `${label} must be a real date`, field };
+			return refusal(`${label} must be a real date`, field);
 		}
 	}
 
@@ -194,24 +218,16 @@ function composeDay(
 	const dayNumber = Number(day);
 	const yearNumber = resolve(year);
 
-	/*
-	 * Round-tripping through Date is what catches 31 April and 29
-	 * February in a common year: the constructor rolls an out-of-range
-	 * day into the next month rather than refusing it, so the only
-	 * reliable check is whether the parts come back out unchanged.
-	 */
-	const composed = new Date(yearNumber, monthNumber - 1, dayNumber);
-	const isReal =
-		composed.getFullYear() === yearNumber &&
-		composed.getMonth() === monthNumber - 1 &&
-		composed.getDate() === dayNumber;
-	if (!isReal) {
-		return {
-			ok: false,
-			message: `${label} must be a real date`,
-			field: monthNumber < 1 || monthNumber > 12 ? 'month' : 'day'
-		};
+	const isMonthWrong = monthNumber < 1 || monthNumber > 12;
+	const daysInMonth = isMonthWrong ? 31 : new Date(yearNumber, monthNumber, 0).getDate();
+	const isDayWrong = dayNumber < 1 || dayNumber > daysInMonth;
+	if (isMonthWrong && isDayWrong) {
+		return refusal('Month must be between 1 and 12, and day between 1 and 31', 'month', 'day');
 	}
+	if (isMonthWrong) return refusal('Month must be between 1 and 12', 'month');
+	if (isDayWrong) return refusal(`Day must be between 1 and ${daysInMonth}`, 'day');
+
+	const composed = new Date(yearNumber, monthNumber - 1, dayNumber);
 
 	return {
 		ok: true,
