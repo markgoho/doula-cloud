@@ -200,21 +200,6 @@ export function jurisdictions(bills: TrackedBill[], notes: Record<string, BillNo
 		.toSorted((a, b) => Number(b.code === FEDERAL) - Number(a.code === FEDERAL) || a.name.localeCompare(b.name));
 }
 
-function count(n: number, one: string, many: string): string {
-	return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
-}
-
-/**
-What the hub says beside a place: its bills about doulas, then the ones that only mention them.
-*/
-export function placeSummary(place: { bills: readonly unknown[]; aboutDoulas: number }): string {
-	const mentions = place.bills.length - place.aboutDoulas;
-	if (place.aboutDoulas === 0) return count(mentions, 'bill that only mentions doulas', 'bills that only mention doulas');
-	const about = count(place.aboutDoulas, 'bill about doulas', 'bills about doulas');
-	if (mentions === 0) return about;
-	return `${about}, ${count(mentions, 'more that only mentions them', 'more that only mention them')}`;
-}
-
 export interface BillGroups {
 	// Not final, furthest along first.
 	open: ListedBill[];
@@ -245,6 +230,26 @@ function byStageDate(a: ListedBill, b: ListedBill): number {
 
 function byProgress(a: ListedBill, b: ListedBill): number {
 	return OPEN_STAGES.indexOf(b.stage) - OPEN_STAGES.indexOf(a.stage) || byStageDate(a, b);
+}
+
+// How far a bill has got on the four steps a page draws: introduced, one
+// chamber, both chambers, and law (or adopted, for a resolution). A bill
+// that was vetoed or failed is on no step, since how far it got is not kept.
+export const STAGE_STEPS = 4;
+
+const STEP_BY_STAGE: Record<Stage, number | undefined> = {
+	prefiled: 0,
+	introduced: 1,
+	'passed-one-chamber': 2,
+	'passed-both-chambers': 3,
+	law: 4,
+	adopted: 4,
+	vetoed: undefined,
+	failed: undefined
+};
+
+export function stageStep(stage: Stage): number | undefined {
+	return STEP_BY_STAGE[stage];
 }
 
 /**

@@ -10,7 +10,7 @@ says so and is noindexed.
 <script lang="ts">
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import { placeSummary, plainTitle, quietJurisdictions, recentActions, type Jurisdiction, type Snapshot } from '#lib/legislation.js';
+	import { groupBills, plainTitle, quietJurisdictions, recentActions, type Jurisdiction, type Snapshot } from '#lib/legislation.js';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import type { SearchPage } from '#lib/searchPage.js';
@@ -26,6 +26,17 @@ says so and is noindexed.
 	let { page, snapshot, legislation }: Properties = $props();
 
 	const recent = $derived(recentActions(legislation, 10));
+	const rows = $derived(
+		legislation.map((place) => {
+			const groups = groupBills(place.bills);
+			return {
+				place,
+				open: groups.open.length,
+				passed: groups.law.length + groups.adopted.length,
+				ended: groups.ended.length
+			};
+		})
+	);
 	const byCode = $derived(new Map(legislation.map((place) => [place.code, place])));
 	const quiet = $derived(
 		new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' }).format(quietJurisdictions(legislation))
@@ -45,19 +56,38 @@ says so and is noindexed.
 				>.
 			</p>
 			<p>
-				Pick Congress or a state to see its bills. Each bill links to the legislature's own page, which
-				has the full text.
+				Pick Congress or a state to see its bills. Each bill has its own page, with a link to the
+				legislature's page for the full text.
 			</p>
 		</stack-l>
 
 		<PageSection heading="Congress and the states">
-			<ul class="prose-list">
-				{#each legislation as place (place.code)}
-					<li>
-						<a href={place.path}>{place.name}</a>: {placeSummary(place)}
-					</li>
-				{/each}
-			</ul>
+			<div class="table-scroll">
+				<table class="places">
+					<thead>
+						<tr>
+							<th scope="col">Place</th>
+							<th scope="col">Open</th>
+							<th scope="col">Became law</th>
+							<th scope="col">Ended</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each rows as row (row.place.code)}
+							<tr>
+								<th scope="row"><a href={row.place.path}>{row.place.name}</a></th>
+								<td class:zero={row.open === 0}>{row.open}</td>
+								<td class:zero={row.passed === 0}>{row.passed}</td>
+								<td class:zero={row.ended === 0}>{row.ended}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+			<p class="key">
+				Became law includes the resolutions that were adopted. A state's page also
+				lists the bills that mention doulas only in their text, such as a budget.
+			</p>
 			{#if quiet !== ''}
 				<p>No bill that mentions doulas has been found in {quiet}.</p>
 			{/if}
@@ -106,12 +136,58 @@ says so and is noindexed.
 {/if}
 
 <style>
-
 	li + li {
 		margin-block-start: var(--space-label);
 	}
 
 	.recent li {
 		overflow-wrap: anywhere;
+	}
+
+	.table-scroll {
+		overflow-x: auto;
+	}
+
+	.places {
+		inline-size: 100%;
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.places th,
+	.places td {
+		padding: var(--space-2) 0 var(--space-2) var(--space-2);
+		border-block-end: var(--border-thin) solid var(--color-outline-variant);
+		text-align: end;
+	}
+
+	.places thead th {
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-meta-size);
+		font-weight: var(--text-label-weight);
+		line-height: var(--text-meta-leading);
+		vertical-align: bottom;
+	}
+
+	.places th:first-child {
+		padding-inline-start: 0;
+		text-align: start;
+	}
+
+	.places thead th:not(:first-child) {
+		inline-size: 5ch;
+	}
+
+	.places tbody th {
+		font-weight: normal;
+	}
+
+	.zero {
+		color: var(--color-on-surface-muted);
+	}
+
+	.key {
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-meta-size);
 	}
 </style>

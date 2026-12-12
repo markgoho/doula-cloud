@@ -14,8 +14,9 @@ import {
 	legislatureOf,
 	isAboutDoulas,
 	noteKey,
-	placeSummary,
 	quietJurisdictions,
+	STAGE_STEPS,
+	stageStep,
 	recentActions,
 	snapshotOf,
 	withUtm,
@@ -186,17 +187,6 @@ describe('recentActions', () => {
 	});
 });
 
-const bills = (n: number) => Array.from({ length: n }, (_, index) => trackedBill({ id: index + 1 }));
-
-describe('placeSummary', () => {
-	it('counts bills about doulas, then the ones that only mention them', () => {
-		expect(placeSummary({ bills: bills(3), aboutDoulas: 2 })).toBe('2 bills about doulas, 1 more that only mentions them');
-		expect(placeSummary({ bills: bills(4), aboutDoulas: 1 })).toBe('1 bill about doulas, 3 more that only mention them');
-		expect(placeSummary({ bills: bills(2), aboutDoulas: 2 })).toBe('2 bills about doulas');
-		expect(placeSummary({ bills: bills(1), aboutDoulas: 0 })).toBe('1 bill that only mentions doulas');
-		expect(placeSummary({ bills: bills(2), aboutDoulas: 0 })).toBe('2 bills that only mention doulas');
-	});
-});
 
 describe('quietJurisdictions', () => {
 	it('lists the places with no bill, by name', () => {
@@ -263,5 +253,15 @@ describe('LEGISLATION_NOTES', () => {
 			expect((entry.note ?? entry.exclude ?? '').trim()).not.toBe('');
 		}
 		expect(noteKey(trackedBill({ id: 8622 }))).toBe('NY S8622 2025');
+	});
+});
+
+describe('stageStep (#3256)', () => {
+	it('places each stage on the four steps, and a vetoed or failed bill on none', () => {
+		expect(STAGE_STEPS).toBe(4);
+		expect(stageStep('prefiled')).toBe(0);
+		expect(stageStep('passed-one-chamber')).toBe(2);
+		expect(stageStep('adopted')).toBe(4);
+		expect(stageStep('vetoed')).toBeUndefined();
 	});
 });
