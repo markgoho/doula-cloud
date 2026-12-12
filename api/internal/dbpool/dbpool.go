@@ -4,8 +4,14 @@
 package dbpool
 
 import (
+	"context"
 	"database/sql"
+	"fmt"
 	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/stdlib"
 )
 
 // The connection budget on doula-cloud-pg. MaxConnections is Cloud SQL's
@@ -34,6 +40,25 @@ const (
 	APIPerInstance = (MaxConnections - ReservedConnections - MigrateLogins - OpsPoolShare) / APIMaxInstances
 	OpsPerInstance = OpsPoolShare / OpsMaxInstances
 )
+
+// Open opens dsn so a timestamptz is read back in UTC, not in the
+// process's zone. pgx otherwise hands database/sql a time in time.Local,
+// and a handler that encodes it prints "-05:00" on a machine in Eastern
+// time and "Z" on Cloud Run (#3188).
+func Open(dsn string) (*sql.DB, error) {
+	cfg, err := pgx.ParseConfig(dsn)
+	if err != nil {
+		return nil, fmt.Errorf("parse database url: %w", err)
+	}
+	return stdlib.OpenDB(*cfg, stdlib.OptionAfterConnect(func(_ context.Context, conn *pgx.Conn) error {
+		conn.TypeMap().RegisterType(&pgtype.Type{
+			Name:  "timestamptz",
+			OID:   pgtype.TimestamptzOID,
+			Codec: &pgtype.TimestamptzCodec{ScanLocation: time.UTC},
+		})
+		return nil
+	})), nil
+}
 
 // Apply caps db at this doula-api instance's share of the budget and
 // closes an idle connection after IdleTimeout.

@@ -14,6 +14,8 @@ import (
 	"net/url"
 	"testing"
 
+	"doula-cloud/api/internal/dbpool"
+
 	// Registers the "pgx" driver with database/sql; never referenced by name.
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -95,7 +97,7 @@ func New(t *testing.T) *DB {
 	}
 	u.Path = "/" + name
 
-	db, err := sql.Open("pgx", u.String())
+	db, err := dbpool.Open(u.String())
 	// coverage:ignore reason: driver open failure, not exercised by the happy-path test
 	if err != nil {
 		t.Fatalf("testdb: open db: %v", err)
@@ -132,7 +134,7 @@ func newLoginDB(t *testing.T, dsn, user, password string) *sql.DB {
 	}
 	u.User = url.UserPassword(user, password)
 
-	appDB, err := sql.Open("pgx", u.String())
+	appDB, err := dbpool.Open(u.String())
 	// coverage:ignore reason: driver open failure, not exercised by the happy-path test
 	if err != nil {
 		t.Fatalf("testdb: open %s db: %v", user, err)

@@ -83,10 +83,10 @@ func newServer(ctx context.Context, getenv func(string) string, newVerifier veri
 		return nil, nil, fmt.Errorf("doula-ops: %w", err)
 	}
 
-	db, err := sql.Open("pgx", getenv(databaseURLVar))
-	// coverage:ignore reason: pgx's sql.Open never fails; it connects on first use
+	db, err := dbpool.Open(getenv(databaseURLVar))
+	// coverage:ignore reason: dbpool.Open fails only on a malformed DSN, which dbpool's own test covers
 	if err != nil {
-		// coverage:ignore reason: pgx's sql.Open never fails; it connects on first use
+		// coverage:ignore reason: dbpool.Open fails only on a malformed DSN, which dbpool's own test covers
 		return nil, nil, fmt.Errorf("open db: %w", err)
 	}
 	dbpool.ApplyOps(db)

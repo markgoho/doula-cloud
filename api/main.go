@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"log"
 	"net/http"
 	"os"
@@ -147,7 +146,7 @@ func main() {
 	}
 
 	// coverage:ignore reason: requires a real DATABASE_URL and network access, not exercised by unit tests
-	db, err := sql.Open("pgx", os.Getenv("DATABASE_URL"))
+	db, err := dbpool.Open(os.Getenv("DATABASE_URL"))
 	if err != nil {
 		// coverage:ignore reason: requires a real DATABASE_URL and network access, not exercised by unit tests
 		log.Fatalf("open db: %v", err)
