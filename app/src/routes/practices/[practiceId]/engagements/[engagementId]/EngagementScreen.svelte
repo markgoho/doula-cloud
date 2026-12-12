@@ -3216,6 +3216,7 @@ if (contractBilling) {
 
 	.who-card {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
 		padding: var(--space-4);
 		background-color: var(--color-surface-container);
@@ -3240,6 +3241,7 @@ if (contractBilling) {
 	.reach,
 	.on-work {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
 		margin: 0;
 		padding: 0;
@@ -3253,6 +3255,7 @@ if (contractBilling) {
 
 	.reach > li {
 		min-block-size: var(--hit-target-min);
+		min-inline-size: 0;
 	}
 
 	.reach > li:not(.portal) {

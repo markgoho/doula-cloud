@@ -1008,9 +1008,8 @@
 
 			.line {
 				box-sizing: border-box;
-				block-size: var(--row-height);
-				min-block-size: 0;
-				padding-block: 0;
+				min-block-size: var(--row-height);
+				padding-block: var(--space-1);
 			}
 
 			/* Beside the list, a picked section scrolls only as far as it

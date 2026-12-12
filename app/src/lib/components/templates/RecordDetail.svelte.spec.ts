@@ -683,6 +683,21 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		expect(line.getBoundingClientRect().height).toBeCloseTo(probe.getBoundingClientRect().height, 0);
 	});
 
+	it('grows a line beside the pane to hold a name that wraps', async () => {
+		await page.viewport(1400, 900);
+		const longName = 'Practice questions the Practice asks every Client';
+		await listSetup({
+			sections: lineSections.map((section) => (section.heading === 'Visits' ? { ...section, heading: longName } : section))
+		});
+		const link = nav().getByRole('link', { name: longName });
+		await expect.element(link).toBeVisible();
+
+		const line = link.element() as HTMLElement;
+		expect(line.scrollHeight).toBeLessThanOrEqual(line.clientHeight);
+		const next = nav().getByRole('link').nth(1).element();
+		expect(next.getBoundingClientRect().top).toBeGreaterThanOrEqual(line.getBoundingClientRect().bottom - 1);
+	});
+
 	it('scrolls an opened heading that sits above the window into view', async () => {
 		await page.viewport(1400, 300);
 		const scrolled = await openContractScrolledPastHeader({
