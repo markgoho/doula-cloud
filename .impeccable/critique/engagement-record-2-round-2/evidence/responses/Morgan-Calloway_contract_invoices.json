@@ -1,0 +1,34 @@
+{
+	"items": [
+		{
+			"id": "4762864d-8842-42cc-a76a-e5f20758b7f9",
+			"contractId": "d448c4ba-be46-4bac-a4d9-e82cbb00048a",
+			"status": "open",
+			"amountCents": 95000,
+			"currency": "usd",
+			"createdAt": "2026-11-09T08:22:40.291686-05:00",
+			"dueOn": "2026-12-09",
+			"raisedOn": "2026-11-09",
+			"reference": "INV-0012",
+			"billingMode": "by_hand",
+			"refundedCents": 0,
+			"refundableCents": 0,
+			"reversible": false,
+			"daysOverdue": 3,
+			"paymentProcessing": false
+		}
+	],
+	"hasMore": false,
+	"contractBilling": {
+		"priceCents": 95000,
+		"billedCents": 95000,
+		"unbilledCents": 0
+	},
+	"owed": {
+		"owedCents": 95000,
+		"overdueCents": 95000,
+		"openCount": 1,
+		"overdueCount": 1,
+		"oldestOverdueOn": "2026-12-09"
+	}
+}

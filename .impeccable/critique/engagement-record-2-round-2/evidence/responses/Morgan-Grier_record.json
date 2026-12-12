@@ -1,0 +1,55 @@
+{
+	"engagementId": "2f607fc7-44c8-4ec6-a2e3-9e90a0770eab",
+	"clientId": "fa624a49-6085-4aaa-bd27-f6a2825713ea",
+	"clientName": "Morgan",
+	"clientDisplayName": "Morgan Grier",
+	"status": "active",
+	"createdAt": "2026-10-26T09:22:34.946084-04:00",
+	"kind": "birth",
+	"dueDate": "2026-12-30",
+	"offersBirthPlanToStart": true,
+	"offersBirthPlan": true,
+	"statusMoves": [
+		"completed"
+	],
+	"clientPortalInviteStatus": "accepted",
+	"clientEmailSuppressed": false,
+	"clientHasEmail": true,
+	"clientStanding": "live",
+	"clientsCanPay": false,
+	"doulas": [
+		{
+			"staffId": "45b00f9b-8dfa-4e35-a4b9-2db0fbc6d1bd",
+			"name": "Marisol Terrazas",
+			"openVisits": 4
+		},
+		{
+			"staffId": "9bfb0860-8a05-4335-aacd-c2376d7e69f2",
+			"name": "Lena Vasquez",
+			"openVisits": 0
+		}
+	],
+	"canAttachSelf": true,
+	"canAddDoulas": true,
+	"hasDoulaFees": true,
+	"hasCarePlan": false,
+	"hasBirthPlan": false,
+	"hasContract": true,
+	"hasVisits": true,
+	"hasMessages": false,
+	"hasInvoices": true,
+	"hasOffers": true,
+	"onCallWindow": {
+		"from": "2026-12-09",
+		"to": "2027-01-13"
+	},
+	"tonight": {
+		"holders": [
+			{
+				"staffId": "45b00f9b-8dfa-4e35-a4b9-2db0fbc6d1bd",
+				"name": "Marisol Terrazas"
+			}
+		],
+		"isNobody": false
+	}
+}
