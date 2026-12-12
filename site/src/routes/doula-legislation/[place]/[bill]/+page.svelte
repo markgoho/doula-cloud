@@ -115,7 +115,6 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14ch), 1fr));
 		gap: var(--space-4) var(--space-3);
-		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
@@ -156,7 +155,6 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22ch), 1fr));
 		gap: var(--space-4) var(--space-5);
-		margin: 0;
 	}
 
 	.facts > div {
@@ -176,7 +174,6 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 	}
 
 	.history {
-		margin: 0;
 		padding: 0;
 		list-style: none;
 		overflow-wrap: anywhere;

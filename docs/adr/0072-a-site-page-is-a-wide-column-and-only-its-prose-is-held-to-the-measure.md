@@ -6,13 +6,13 @@ The app had already decided the other way. `app/src/lib/styles/tokens.css` ([#54
 
 On 2026-12-12 the founder said the site had over-constrained the whole horizontal space when only paragraph text should be constrained. He chose a wide page cap with the prose held to the measure over no page cap at all ("yes go with your recommendation"):
 
-**A site page's column is `--page-wide` (72rem). The paragraphs, lists and headings in it stop at `--measure`, left-aligned to the column. A grid of cards takes the column's width, and a table sizes to its content.**
+**A site page's column is `--page-wide` (72rem). The paragraphs, lists and headings in it stop at `--measure`, centered in the column (amended below). A grid of cards takes the column's width, and a table sizes to its content.**
 
 ## The decision
 
 - **The column.** `ReadingPage`'s `center-l` is capped at `--page-wide`, with the same gutter. The app keeps no page cap: an app screen holds a working table where more room shows more data. A site page is read, and an uncapped 2560px page would spread a four-column table across the window and leave prose stranded at the left edge. The two-width shape follows GOV.UK's page container and its two-thirds column ([ADR-0021](0021-govuk-is-the-reference-for-service-patterns.md)).
 - **The prose cap is one rule in `ReadingPage`.** It covers `p`, `ul`, `ol`, `dl`, `blockquote` and `h1` to `h3`, and sits at no specificity (`:where()`). Any rule a component writes for itself therefore wins, and a component that wants the column says `max-inline-size: none`, as `PageCards` does.
-- **Prose is left-aligned, not centered,** so the heading, the text and a wide table beside them share one left edge.
+- **Prose is centered in the column** (amended 2026-12-12, below). The text inside it stays left-aligned.
 - **A table sizes to its content,** never narrower than the measure where there is room. Its column headings do not wrap; where a heading would push the table wider than a 320px screen, the heading is shortened and the line under the table says what it counts. That is how the bills hub's "Became law" became "Law" ([#3272](https://github.com/markgoho/doula-cloud/issues/3272)).
 - **Not covered:** the home page's teaser, which sets its own width as a letter beside a card; the signed notes (`SignedNote`), which are one short letter; and the footer.
 
@@ -21,3 +21,12 @@ On 2026-12-12 the founder said the site had over-constrained the whole horizonta
 - A new component on a site page gets the measure on its prose automatically. A wide component has to opt out with `max-inline-size: none`.
 - Pages that only show data stay pure HTML. A table is made responsive by its layout and its words, not by JavaScript.
 - `--page-wide` is a site token kept in the app's `tokens.css`, because the site imports that stylesheet whole.
+
+## Amendment, 2026-12-12: the prose column is centered
+
+Left-aligned to a 72rem column, the prose sat in the left half of a wide window with the right half empty, and the waitlist card stretched to the full 72rem. The founder asked for the paragraphs and headings to be centered within the content container.
+
+- **The prose column, not its text, is centered.** Paragraphs, lists, headings and disclosures are capped at the measure and centered in the column; their text stays left-aligned. The page title and its mark, the closing line and the waitlist card take the same width, so they share the prose's two edges.
+- **A wider element shares the center line.** A grid of cards takes the column's width, and a table sizes to its content and is centered, so it sits symmetrically about the prose.
+- **The measure is resolved once per page.** `--measure` is in `ch`, which each element reads in its own font, so a heading's cap came out wider than its paragraph's and the two did not line up. `ReadingPage` registers `--page-measure` as a length and sets it to `--measure` on the page, so it is worked out in the body font and every element inherits that one width.
+- **A long table's heading row is sticky,** with CSS alone. Such a table has no scroll box of its own, so it fits from 320px by its words (as above) and its heading row sticks to the page as the reader scrolls: the bills hub's places and the register counts by state.

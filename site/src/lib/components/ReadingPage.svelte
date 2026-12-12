@@ -2,8 +2,9 @@
 @component
 One page on the site: a titled column, and a closing line that says when
 the page last changed. The column is --page-wide; the prose in it, its
-paragraphs, lists and headings, stops at --measure, left-aligned, while a
-table or a grid of cards takes the column's width (ADR-0072).
+paragraphs, lists and headings, stops at --measure and is centered
+in the column, so a wider table or grid of cards shares its center line
+(ADR-0072).
 
 Every page on the site is this today -- /support and each Practice
 page at /p/<slug> -- which is what the Hugo site's two layouts each
@@ -49,10 +50,12 @@ make each of them ambiguous to a screen reader.
 		<stack-l class="sections">
 			<main {...mainAttributes}>
 				<stack-l class="sections">
-					{#if markLinksHome}
-						<a class="home" href="/" aria-label={PRODUCT_NAME}><SiteMark /></a>
-					{/if}
-					<h1>{title}</h1>
+					<stack-l class="masthead">
+						{#if markLinksHome}
+							<a class="home" href="/" aria-label={PRODUCT_NAME}><SiteMark /></a>
+						{/if}
+						<h1>{title}</h1>
+					</stack-l>
 					{@render children()}
 				</stack-l>
 			</main>
@@ -70,7 +73,19 @@ make each of them ambiguous to a screen reader.
 </div>
 
 <style>
+	/* --measure is in ch, which each element reads in its own font, so a
+	   heading's cap would be wider than its paragraph's. Registered as a
+	   length, the measure is worked out once here, in the body font, and
+	   every element in the page inherits that one width. Without the
+	   token it is none, no cap, rather than zero. */
+	@property --page-measure {
+		syntax: '<length> | none';
+		inherits: true;
+		initial-value: none;
+	}
+
 	.page {
+		--page-measure: var(--measure);
 		padding-block: var(--space-8) var(--space-12);
 		padding-inline: var(--page-gutter);
 	}
@@ -79,11 +94,30 @@ make each of them ambiguous to a screen reader.
 		max-inline-size: var(--page-wide);
 	}
 
-	/* Prose stops at the measure. :where() keeps this rule at no
-	   specificity, so a component that wants the column's width, such as
-	   a grid of cards, says so with any rule of its own. */
-	:global(:where(.reading-page) :where(p, ul, ol, dl, blockquote, h1, h2, h3)) {
-		max-inline-size: var(--measure);
+	/* Prose stops at the measure, centered in the column. :where() keeps
+	   these rules at no specificity, so a component that wants the
+	   column's width, such as a grid of cards, says so with any rule of
+	   its own. */
+	/* A section's own blocks join them, whatever they are, such as a
+	   tool's fields; one with a table in it sizes to the table instead. */
+	:global(:where(.reading-page) :where(p, ul, ol, dl, blockquote, h1, h2, h3, details)),
+	:global(:where(.reading-page section > stack-l) > :where(:not(table, :has(table)))) {
+		box-sizing: border-box;
+		inline-size: 100%;
+		max-inline-size: var(--page-measure);
+		margin-inline: auto;
+	}
+
+	:global(:where(.reading-page) :where(table)) {
+		margin-inline: auto;
+	}
+
+	/* Inside an element that is already capped, the cap is spent: a list
+	   in a disclosure keeps the disclosure's left edge. */
+	:global(:where(.reading-page) :where(p, ul, ol, dl, blockquote, details, form, .card) :where(p, ul, ol, dl, h2, h3)) {
+		inline-size: auto;
+		max-inline-size: none;
+		margin-inline: 0;
 	}
 
 	/* Between the page's sections: wider than the default stack gap, which
@@ -92,9 +126,14 @@ make each of them ambiguous to a screen reader.
 		gap: var(--space-8);
 	}
 
+	.masthead {
+		inline-size: 100%;
+		max-inline-size: var(--page-measure);
+		margin-inline: auto;
+	}
+
 	.home {
-		display: inline-block;
-		justify-self: start;
+		align-self: start;
 	}
 
 	h1 {
@@ -106,6 +145,9 @@ make each of them ambiguous to a screen reader.
 	}
 
 	.updated {
+		inline-size: 100%;
+		max-inline-size: var(--page-measure);
+		margin-inline: auto;
 		padding-block-start: var(--space-4);
 		border-block-start: var(--border-thin) solid var(--color-outline-variant);
 		color: var(--color-on-surface-muted);
