@@ -12,6 +12,7 @@ import {
   parseSearch,
   readSnapshot,
   searchAll,
+  SNAPSHOT_FORMAT,
   sync,
   toTracked,
   writeSnapshot,
@@ -218,6 +219,7 @@ const previousSnapshot = (
   bills: Snapshot['bills'],
   searchMatches = bills.length
 ): Snapshot => ({
+  format: SNAPSHOT_FORMAT,
   checkedOn: '2026-12-05',
   source: {
     name: 'LegiScan',
@@ -291,6 +293,22 @@ describe('sync', () => {
       matchedOn: '2026-11-01',
       readOn: '2026-12-12',
     });
+  });
+
+  test('a snapshot in an older format has every bill read again', async () => {
+    const finished = toTracked(bill(4, { status: 4 }), '2026-11-01');
+    const unmatched = toTracked(bill(5, { status: 4 }), '2026-11-01');
+    const { api, billCalls } = fakeApi(
+      { ALL: [[hit(4)]] },
+      { 4: bill(4, { status: 4 }), 5: bill(5, { status: 4 }) }
+    );
+    const old = {
+      ...previousSnapshot([finished, unmatched], 1),
+      format: undefined,
+    };
+    const snapshot = await sync(api, old, '2026-12-12');
+    expect(billCalls).toEqual([4, 5]);
+    expect(snapshot.format).toBe(SNAPSHOT_FORMAT);
   });
 
   test('an unmatched bill with no earlier match date takes this run as its date', async () => {

@@ -141,7 +141,12 @@ export type TrackedBill = {
   readOn: string;
 };
 
+// Raised when toTracked changes what it keeps, so the next run reads every
+// bill again instead of trusting the stored copies.
+export const SNAPSHOT_FORMAT = 2;
+
 export type Snapshot = {
+  format?: number;
   checkedOn: string;
   source: { name: string; url: string; license: string; licenseUrl: string };
   query: { text: string; year: number; scopes: readonly string[] };
@@ -283,23 +288,27 @@ export async function sync(
 
   const known = new Map((previous?.bills ?? []).map((bill) => [bill.id, bill]));
   const hitIds = new Set(hits.map((hit) => hit.bill_id));
+  const outdated = previous === null || previous.format !== SNAPSHOT_FORMAT;
   // A matched bill is read when it is new or its hash moved. An open bill
   // the search no longer returns has no hash to compare, so it is read again
   // once every REREAD_DAYS, until it is final.
   const toFetch = [
     ...hits
-      .filter((hit) => known.get(hit.bill_id)?.changeHash !== hit.change_hash)
+      .filter(
+        (hit) =>
+          outdated || known.get(hit.bill_id)?.changeHash !== hit.change_hash
+      )
       .map((hit) => hit.bill_id),
     ...[...known.values()]
       .filter(
         (bill) =>
-          !bill.final &&
           !hitIds.has(bill.id) &&
-          daysBetween(bill.readOn, checkedOn) >= REREAD_DAYS
+          (outdated ||
+            (!bill.final && daysBetween(bill.readOn, checkedOn) >= REREAD_DAYS))
       )
       .map((bill) => bill.id),
   ];
-  const budget = previous === null ? MAX_FIRST_RUN_REQUESTS : MAX_BILL_REQUESTS;
+  const budget = outdated ? MAX_FIRST_RUN_REQUESTS : MAX_BILL_REQUESTS;
   if (toFetch.length > budget) {
     throw new Error(
       `${toFetch.length} bills to read is over the ${budget} a run may spend.`
@@ -324,6 +333,7 @@ export async function sync(
   }
 
   return {
+    format: SNAPSHOT_FORMAT,
     checkedOn,
     source: {
       name: 'LegiScan',
