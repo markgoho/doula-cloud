@@ -85,8 +85,8 @@ func TestSignupGateOpen_ARetryUnderTheSameKeyIsTheSameOpening(t *testing.T) {
 
 	second := s.openSignupGate(s.steppedUpCookie(), "gate-key-1", map[string]any{})
 
-	if second.Code != http.StatusOK || second.Body.String() != first.Body.String() {
-		t.Errorf("retry = %d %s, want 200 %s", second.Code, second.Body, first.Body)
+	if second.Code != http.StatusOK || first.Body.String() != second.Body.String() {
+		t.Errorf("second opening = %d %s, want the first opening's 200 %s", second.Code, second.Body, first.Body)
 	}
 	if s.gateActs() != 1 {
 		t.Errorf("acts = %d, want 1", s.gateActs())
@@ -135,8 +135,8 @@ func TestSignupGateOpen_RefusesAStaleOrMissingStepUp(t *testing.T) {
 
 	for name, cookie := range map[string]string{"stale": stale, "missing": s.signedInCookie()} {
 		w := s.openSignupGate(cookie, "gate-key-"+name, map[string]any{})
-		if w.Code != http.StatusForbidden || decodeError(t, w).Code != apierr.CodeSecondFactorRequired {
-			t.Errorf("%s: status = %d, body %s; want 403 %s", name, w.Code, w.Body, apierr.CodeSecondFactorRequired)
+		if decodeError(t, w).Code != apierr.CodeSecondFactorRequired || w.Code != http.StatusForbidden {
+			t.Errorf("%s step-up: status = %d, body %s; want 403 %s", name, w.Code, w.Body, apierr.CodeSecondFactorRequired)
 		}
 	}
 	if s.gateIsOpen() || s.gateActs() != 0 {
