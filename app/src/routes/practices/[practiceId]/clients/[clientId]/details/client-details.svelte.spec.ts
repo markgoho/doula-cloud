@@ -462,15 +462,15 @@ describe('a question with a value on file', () => {
 	});
 
 	it.each([
-		[undefined, 'The portal invite and each Invoice are emailed to this address.'],
-		['expired', 'The portal invite and each Invoice are emailed to this address.'],
+		[undefined, 'The invitation to sign in and each Invoice are emailed to this address.'],
+		['expired', 'The invitation to sign in and each Invoice are emailed to this address.'],
 		[
 			'invited',
-			"The portal invite and each Invoice are emailed to this address. Changing it cancels the invite sent to the old one. Send a new invite from Anne-Marie's record."
+			"The invitation to sign in and each Invoice are emailed to this address. Changing it cancels the invite sent to the old one. Send a new invite from Anne-Marie's record."
 		],
 		[
 			'accepted',
-			'The portal invite and each Invoice are emailed to this address. Changing it does not change how Anne-Marie signs in to the portal.'
+			'The invitation to sign in and each Invoice are emailed to this address. Changing it does not change how Anne-Marie signs in to the portal.'
 		]
 	] as const)('says what the address is for and what a change does when the portal is %s', async (portalInviteStatus, hint) => {
 		clientDetails.read.set({ ...wholeRun, portalInviteStatus });

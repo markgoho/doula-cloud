@@ -163,7 +163,7 @@
 					{#if preview.value.waitingInviteRevoked}
 						<Notice
 							variant="info"
-							message="A portal invite that has not been accepted is withdrawn. Send a new one after joining."
+							message="An invitation to sign in that has not been accepted is withdrawn. Send a new one after joining."
 						/>
 					{/if}
 					<Notice

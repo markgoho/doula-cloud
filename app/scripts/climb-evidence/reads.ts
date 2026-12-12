@@ -384,7 +384,7 @@ async function snapshotLoad(page: Page) {
 // 4. 1a held
 await section(4, 'held reads', async () => {
 	const out: unknown[] = [];
-	for (const [width, height] of [[1280, 800], [375, 740]]) {
+	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]]) {
 		for (const { pane, pattern } of PANE_READS) {
 			out.push(await withPage('renata', width, height, async (page) => {
 				const held = Promise.withResolvers<void>();
@@ -427,7 +427,7 @@ async function paneText(page: Page) {
 // 5. T10 refused
 await section(5, 'refused reads', async () => {
 	const out: unknown[] = [];
-	for (const [width, height] of [[1280, 800], [375, 740]]) {
+	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]]) {
 		for (const { pane, pattern } of PANE_READS) {
 			out.push(await withPage('renata', width, height, async (page) => {
 				const statuses: string[] = [];
@@ -537,7 +537,7 @@ await section(6, 'numbers', async () => {
 				visitsLine: { drawn: lineReadings.find((l) => /Visits/.test(l.text))?.accessibleName ?? null, response: (visitsRead?.upcoming as { scheduledAt?: string }[] | undefined)?.[0]?.scheduledAt ?? null },
 				owed: { drawn: money(invoicesText, 'Owed'), response: { invoiceItems: items.map((item) => ({ status: item.status, amountCents: item.amountCents })) } },
 				billed: { drawn: money(invoicesText, 'Billed'), response: { contractAmountCents: contractRead?.amountCents ?? null, invoiceItems: items.length } },
-				notBilledYet: { drawn: money(invoicesText, 'Not billed yet'), response: { contractAmountCents: contractRead?.amountCents ?? null, hasUnbilled: invoicesRead?.hasUnbilled ?? null } },
+				notBilledYet: { drawn: money(invoicesText, 'Left to bill'), response: { contractAmountCents: contractRead?.amountCents ?? null, hasUnbilled: invoicesRead?.hasUnbilled ?? null } },
 				weeks: { drawn: stripReading.facts, response: { dueDate: recordRead?.dueDate ?? null, todayInThePracticeZone: new Date().toISOString() } },
 				overdueLine: { drawn: lineReadings.find((l) => /Invoices/.test(l.text))?.accessibleName ?? null, response: items.map((item) => ({ status: item.status, daysOverdue: item.daysOverdue })) }
 			};
@@ -550,7 +550,7 @@ await section(6, 'numbers', async () => {
 // 7. 1e console, overflow
 await section(7, 'states console and overflow', async () => {
 	const out: unknown[] = [];
-	for (const [width, height] of [[1280, 800], [375, 740]]) {
+	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]]) {
 		for (const { state, client } of STATES) {
 			const id = R.engagements.get(client);
 			out.push(id ? await withPage('renata', width, height, async (page) => {
@@ -1217,7 +1217,7 @@ await section(14, '1a warm', async () => {
 		{ hold: "the record's own read held", matches: (path: string) => PANE_READS[0].pattern.test(path) },
 		{ hold: 'visit-assignees alone held', matches: (path: string) => path.endsWith('/visit-assignees') }
 	];
-	for (const [width, height] of [[1280, 800], [375, 740]]) {
+	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]]) {
 		for (const { hold, matches } of holds) {
 			out.push(await withPage('renata', width, height, async (page) => {
 				const engagementId = R.engagements.get(CAMILLE)!;

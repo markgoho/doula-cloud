@@ -192,7 +192,7 @@ describe('ContractStatus.svelte', () => {
 
 		it('says why it is withheld for any other reason, and nothing for an unknown one', async () => {
 			await setup({ status: 'sent', sent: SENT, remindWithheld: 'not_invited' });
-			await expect.element(page.getByText('has not been invited to the portal yet')).toBeVisible();
+			await expect.element(page.getByText('has not set up Client sign-in yet')).toBeVisible();
 		});
 
 		it('says nothing when it is withheld only for today and no day is known', async () => {

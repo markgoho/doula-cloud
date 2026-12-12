@@ -670,13 +670,13 @@ describe('Practice questions', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Add a question' })).not.toBeInTheDocument();
 	});
 
-	it('reads Erased on the Portal invite row of an erased record, and offers no invite', async () => {
+	it('reads Erased on the Client sign-in row of an erased record, and offers no invite', async () => {
 		atSection('details');
 		await setup({ overrides: { standing: 'erased', erasedAt: '2026-12-02T15:00:00Z', email: '' } });
 
 		await expect.element(testPage.getByText('Not invited. Add an email address first.')).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('button', { name: 'Send an invite' })).not.toBeInTheDocument();
-		const row = testPage.getByText('Portal invite', { exact: true }).element().closest('.row, div')!;
+		const row = testPage.getByText('Client sign-in', { exact: true }).element().closest('.row, div')!;
 		expect(row.textContent).toContain('Erased');
 	});
 

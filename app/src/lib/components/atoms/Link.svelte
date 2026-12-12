@@ -147,6 +147,7 @@
 			max-inline-size: 100%;
 			font-family: var(--font-family-base);
 			text-decoration: underline;
+			text-decoration-thickness: var(--link-underline-thickness);
 		}
 
 		/*

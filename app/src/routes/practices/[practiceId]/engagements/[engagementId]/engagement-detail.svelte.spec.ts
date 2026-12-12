@@ -279,7 +279,7 @@ function summaryCard() {
 }
 
 // One half of the Care toggle in Details (#3039).
-const careHalf = (name: string) => summaryCard().getByRole('group', { name: 'Care' }).getByRole('button', { name });
+const careHalf = (name: string) => summaryCard().getByRole('group', { name: 'Kind of care' }).getByRole('button', { name });
 
 // The header's status line: care phase, due day and the Doulas (#2755). Not
 // the Details region, which only says them as the links that change them.
@@ -327,7 +327,7 @@ describe('Staff Engagement detail summary', () => {
 		await openSection('Details');
 
 		await expect.element(summaryCard().getByText(/^Started [A-Z]/)).toBeVisible();
-		await expect.element(summaryCard().getByRole('group', { name: 'Care' })).toBeVisible();
+		await expect.element(summaryCard().getByRole('group', { name: 'Kind of care' })).toBeVisible();
 		await expect.element(summaryCard().getByRole('link', { name: 'View Client' })).toBeVisible();
 		expect(document.querySelector('#details dl')).toBeNull();
 		expect(summaryCard().getByRole('link', { name: 'View Client' }).elements()).toHaveLength(1);
@@ -360,7 +360,7 @@ describe('Staff Engagement detail summary', () => {
 
 		await expect.element(summaryCard().getByText(/^Started [A-Z]/)).toBeVisible();
 		expect(statusLine().getByRole('button').elements()).toHaveLength(0);
-		expect(summaryCard().getByRole('group', { name: 'Care' }).elements()).toHaveLength(0);
+		expect(summaryCard().getByRole('group', { name: 'Kind of care' }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByRole('link', { name: 'Message the Client' })).toBeVisible();
 	});
 
@@ -746,7 +746,7 @@ describe('the status-move controls (#253)', () => {
 		await openSection('Details');
 
 		await openChange('care phase');
-		await testPage.getByRole('button', { name: 'Confirm completion' }).click();
+		await testPage.getByRole('dialog').getByRole('button', { name: 'End care' }).click();
 
 		// GOV.UK's own pattern says the message twice -- once in the error
 		// summary's link, once against the radio group itself. Both are
@@ -774,7 +774,7 @@ describe('the status-move controls (#253)', () => {
 		await testPage.getByLabelText('The work finished as agreed').click();
 		await testPage.getByLabelText('Note (optional)').fill('Baby arrived safely.');
 		const onCallReads = callsTo('/on-call').length;
-		await testPage.getByRole('button', { name: 'Confirm completion' }).click();
+		await testPage.getByRole('dialog').getByRole('button', { name: 'End care' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
 		// #2270: completion ends every Attachment, so On call is read again.
@@ -785,7 +785,7 @@ describe('the status-move controls (#253)', () => {
 			endingNote: 'Baby arrived safely.'
 		});
 		await expect.element(statusLine().getByText('Completed', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Confirm completion' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('dialog').getByRole('button', { name: 'End care' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Care is now Completed.')).toHaveFocus();
 	});
 
@@ -799,7 +799,7 @@ describe('the status-move controls (#253)', () => {
 		await testPage.viewport(320, 800);
 
 		await openChange('care phase');
-		await testPage.getByRole('button', { name: 'Confirm completion' }).click();
+		await testPage.getByRole('dialog').getByRole('button', { name: 'End care' }).click();
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Select why care is ending' }))
@@ -816,7 +816,7 @@ describe('the status-move controls (#253)', () => {
 
 		await openChange('care phase');
 		await testPage.getByLabelText('The work finished as agreed').click();
-		await testPage.getByRole('button', { name: 'Confirm completion' }).click();
+		await testPage.getByRole('dialog').getByRole('button', { name: 'End care' }).click();
 
 		await expect
 			.element(testPage.getByText('endingReason is required to complete this work'))
@@ -846,7 +846,7 @@ describe('the status-move controls (#253)', () => {
 			.element(testPage.getByRole('link', { name: 'Record what happened' }))
 			.toHaveAttribute('href', '#birth-outcome');
 		expect(testPage.getByRole('radiogroup', { name: 'Why is care ending?' }).elements()).toHaveLength(0);
-		expect(testPage.getByRole('button', { name: 'Confirm completion' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('dialog').getByRole('button', { name: 'End care' }).elements()).toHaveLength(0);
 		expect(requests).toHaveLength(0);
 
 		// Following the link takes the reader to the Birth outcome section and closes the dialog.
@@ -861,11 +861,11 @@ describe('the status-move controls (#253)', () => {
 			return;
 		});
 		await openChange('care phase');
-		await expect.element(testPage.getByRole('button', { name: 'Confirm completion' })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog').getByRole('button', { name: 'End care' })).toBeVisible();
 
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
-		await expect.element(testPage.getByRole('button', { name: 'Confirm completion' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('dialog').getByRole('button', { name: 'End care' })).not.toBeInTheDocument();
 		expect(requests).toHaveLength(0);
 	});
 
@@ -881,13 +881,13 @@ describe('the status-move controls (#253)', () => {
 
 		await openChange('care phase');
 		await testPage.getByLabelText('The work finished as agreed').click();
-		await testPage.getByRole('button', { name: 'Confirm completion' }).click();
+		await testPage.getByRole('dialog').getByRole('button', { name: 'End care' }).click();
 
 		await expect.element(testPage.getByText(OUTCOME_FIRST)).toBeVisible();
 		// The completion form stays open behind the refusal: the reader's
 		// reason and note survive while she goes and records the outcome,
 		// rather than being thrown away by a page that reset itself.
-		await expect.element(testPage.getByRole('button', { name: 'Confirm completion' })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog').getByRole('button', { name: 'End care' })).toBeVisible();
 	});
 });
 
@@ -1625,7 +1625,7 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		await openSection('Details');
 
 		await expect.element(summaryCard().getByText('Client sign-in: the Client was erased, so nobody can be invited')).toBeVisible();
-		expect(summaryCard().getByText('This Client was erased, so nobody can be invited to the portal.').elements()).toHaveLength(0);
+		expect(summaryCard().getByText('This Client was erased, so nobody can be invited to sign in.').elements()).toHaveLength(0);
 		expect(testPage.getByText(/no email address on file/).elements()).toHaveLength(0);
 		expect(testPage.getByText(/Add one before sending/).elements()).toHaveLength(0);
 	});
@@ -1669,24 +1669,24 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 
 		await expect.element(summaryCard().getByText('invite expired')).toBeVisible();
 		await openSection('Contract');
-		await expect.element(testPage.getByText(/Send this Client a new portal invite before sending the Contract/)).toBeVisible();
+		await expect.element(testPage.getByText(/Invite this Client to sign in again before sending the Contract/)).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Send Contract' }).elements()).toHaveLength(0);
 		await openSection('Details');
-		await expect.element(testPage.getByRole('button', { name: 'Send portal invite' }).first()).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /^Invite .+ to sign in$/ }).first()).toBeVisible();
 	});
 
-	it('offers "Send portal invite" while never invited', async () => {
+	it('offers "Invite … to sign in" while never invited', async () => {
 		await setup(fixtureDetail);
 		await openSection('Details');
 
-		await expect.element(testPage.getByRole('button', { name: 'Send portal invite' }).first()).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /^Invite .+ to sign in$/ }).first()).toBeVisible();
 	});
 
-	it('withholds "Send portal invite" once the Client has accepted one', async () => {
+	it('withholds "Invite … to sign in" once the Client has accepted one', async () => {
 		await setup({ ...fixtureDetail, clientPortalInviteStatus: 'accepted' });
 
 		await openSection('Details');
-		expect(testPage.getByRole('button', { name: 'Send portal invite' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 	});
 
 	// A withheld send is absent, never disabled (govuk-alignment.md, the
@@ -1696,7 +1696,7 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		await openSection('Contract');
 
 		await expect
-			.element(testPage.getByText(/send a portal invite to this client before sending the contract/i))
+			.element(testPage.getByText(/invite this client to sign in before sending the contract/i))
 			.toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Send Contract' }).elements()).toHaveLength(0);
 	});
@@ -1711,7 +1711,7 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		await expect.element(testPage.getByRole('button', { name: 'Send Contract' })).toBeEnabled();
 		expect(
 			testPage
-				.getByText(/send a portal invite to this client before sending the contract/i)
+				.getByText(/invite this client to sign in before sending the contract/i)
 				.elements()
 		).toHaveLength(0);
 	});
@@ -1720,15 +1720,15 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 	// hint into a Notice naming the missing thing, the same shape #275
 	// established on InvoiceSection -- block over warn, never a control
 	// silently withheld with only a hidden explanation.
-	it('replaces "Send portal invite" with the portal line once the Client has no email on file, and says it once in Details (#3103)', async () => {
+	it('replaces "Invite … to sign in" with the portal line once the Client has no email on file, and says it once in Details (#3103)', async () => {
 		await setup({ ...fixtureDetail, clientHasEmail: false });
 		await openSection('Details');
 
-		await expect.element(testPage.getByRole('button', { name: 'Send portal invite' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: /^Invite .+ to sign in$/ })).not.toBeInTheDocument();
 		await expect
 			.element(summaryCard().getByText(/no email on file, so the client cannot be invited yet/i))
 			.toBeVisible();
-		expect(summaryCard().getByText('This Client has no email address on file. Add one before sending a portal invite.').elements()).toHaveLength(0);
+		expect(summaryCard().getByText('This Client has no email address on file. Add one before inviting this Client to sign in.').elements()).toHaveLength(0);
 	});
 
 	it('lifts the Contract section\'s block in one click once a portal invite is sent, without a reload', async () => {
@@ -1744,11 +1744,11 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		});
 		await openSection('Contract');
 		await expect
-			.element(testPage.getByText(/send a portal invite to this client before sending the contract/i))
+			.element(testPage.getByText(/invite this client to sign in before sending the contract/i))
 			.toBeVisible();
 		await openSection('Details');
 
-		await testPage.getByRole('button', { name: 'Send portal invite' }).first().click();
+		await testPage.getByRole('button', { name: /^Invite .+ to sign in$/ }).first().click();
 
 		await expect.element(summaryCard().getByText('invited, not used yet')).toBeVisible();
 		await openSection('Contract');
@@ -2149,7 +2149,7 @@ describe('Create Draft Contract with no rate for the Engagement kind (#1885)', (
 		await expect.element(testPage.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
 
 		await openSection('Details');
-		await testPage.getByRole('group', { name: 'Care' }).getByRole('button', { name: 'Postpartum' }).click();
+		await testPage.getByRole('group', { name: 'Kind of care' }).getByRole('button', { name: 'Postpartum' }).click();
 
 		await openSection('Contract');
 		await expect
@@ -2200,9 +2200,9 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await openSection('Contract');
 
 		await expect
-			.element(contractRegion().getByText('No Contract yet. Send the portal invite first: the Client signs in the portal.'))
+			.element(contractRegion().getByText('No Contract yet. Invite the Client to sign in first.'))
 			.toBeVisible();
-		await expect.element(contractRegion().getByRole('button', { name: 'Send portal invite' })).toBeVisible();
+		await expect.element(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
 	});
 
@@ -2227,10 +2227,10 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await openSection('Contract');
 
 		await expect
-			.element(contractRegion().getByText('This Client was erased, so nobody can be invited to the portal.'))
+			.element(contractRegion().getByText('This Client was erased, so nobody can be invited to sign in.'))
 			.toBeVisible();
 		expect(contractRegion().getByText(/no email address on file/).elements()).toHaveLength(0);
-		expect(contractRegion().getByText(/Send the portal invite first/).elements()).toHaveLength(0);
+		expect(contractRegion().getByText(/Invite the Client to sign in first/).elements()).toHaveLength(0);
 	});
 
 	it('says why the invite cannot be sent when the Client has no email address', async () => {
@@ -2241,13 +2241,13 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		);
 		await openSection('Contract');
 
-		expect(contractRegion().getByText(/Send the portal invite first/).elements()).toHaveLength(0);
+		expect(contractRegion().getByText(/Invite the Client to sign in first/).elements()).toHaveLength(0);
 		await expect
 			.element(
-				contractRegion().getByText('This Client has no email address on file. Add one before sending a portal invite.')
+				contractRegion().getByText('This Client has no email address on file. Add one before inviting this Client to sign in.')
 			)
 			.toBeVisible();
-		expect(contractRegion().getByRole('button', { name: 'Send portal invite' }).elements()).toHaveLength(0);
+		expect(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
 	});
 
@@ -2262,11 +2262,11 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await expect
 			.element(
 				contractRegion().getByText(
-					'The Contract can only be viewed and signed once this Client has accepted the portal invite.'
+					'The Contract can only be viewed and signed once this Client has set up Client sign-in.'
 				)
 			)
 			.toBeVisible();
-		await expect.element(contractRegion().getByRole('button', { name: 'Send portal invite' })).toBeVisible();
+		await expect.element(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
 	});
 
 	it('offers neither line nor invite to a Client who has a portal account', async () => {
@@ -2278,7 +2278,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await openSection('Contract');
 
 		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
-		expect(contractRegion().getByRole('button', { name: 'Send portal invite' }).elements()).toHaveLength(0);
+		expect(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 		expect(contractRegion().getByText(/portal/).elements()).toHaveLength(0);
 	});
 
@@ -2286,7 +2286,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await setupWithContract(() => mockNoContract(noRates), { ...fixtureDetail, clientHasEmail: false }, ownerSession);
 		await openSection('Contract');
 
-		await expect.element(contractRegion().getByText('This Client has no email address on file. Add one before sending a portal invite.')).toBeVisible();
+		await expect.element(contractRegion().getByText('This Client has no email address on file. Add one before inviting this Client to sign in.')).toBeVisible();
 		expect(contractRegion().getByRole('button').elements()).toHaveLength(0);
 	});
 });
@@ -4240,7 +4240,7 @@ describe('the Kind section (#874)', () => {
 		await openSection('Details');
 
 		await expect.element(summaryCard().getByText('Birth', { exact: true })).toBeVisible();
-		expect(summaryCard().getByRole('group', { name: 'Care' }).elements()).toHaveLength(0);
+		expect(summaryCard().getByRole('group', { name: 'Kind of care' }).elements()).toHaveLength(0);
 	});
 
 	// ADR-0015: "the product stops offering a postpartum -> birth change
@@ -4492,7 +4492,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		});
 		await openSection('Invoices');
 
-		await expect.element(testPage.getByText('of the $4,500.00 fee')).toBeVisible();
+		await expect.element(testPage.getByText('of the $4,500.00 fee').first()).toBeVisible();
 		await expect.element(testPage.getByText('$1,750.00', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('$2,750.00', { exact: true })).toBeVisible();
 		await testPage.getByRole('region', { name: 'Invoices', exact: true }).getByRole('button', { name: 'Change' }).click();
@@ -4624,7 +4624,7 @@ describe('the Doula fees section (#2271)', () => {
 		await openSection('Details');
 		await openChange('care phase');
 		await testPage.getByLabelText('The work finished as agreed').click();
-		await testPage.getByRole('button', { name: 'Confirm completion' }).click();
+		await testPage.getByRole('dialog').getByRole('button', { name: 'End care' }).click();
 
 		await openSection('Doula fees');
 		await expect.element(doulaFeesSection().getByText(/^Jul 2.* to Nov 1/).first()).toBeVisible();
@@ -4741,10 +4741,10 @@ describe('the Messages section (#2004)', () => {
 		await openSection('Messages');
 
 		await expect
-			.element(messagesSection().getByText(/No Messages yet\. .* reads them in the portal: send the invite first\./))
+			.element(messagesSection().getByText(/No Messages yet\. .* has not set up Client sign-in yet\./))
 			.toBeVisible();
 		expect(messagesSection().getByRole('textbox').elements()).toHaveLength(0);
-		await expect.element(messagesSection().getByRole('button', { name: 'Send portal invite' })).toBeVisible();
+		await expect.element(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
 	});
 
 	it('says the thread opens once a pending invite is accepted', async () => {
@@ -4753,10 +4753,10 @@ describe('the Messages section (#2004)', () => {
 
 		await expect
 			.element(
-				messagesSection().getByText(`The thread opens once ${fixtureDetail.clientName} has accepted the portal invite.`)
+				messagesSection().getByText(`The thread opens once ${fixtureDetail.clientName} has set up Client sign-in.`)
 			)
 			.toBeVisible();
-		expect(messagesSection().getByRole('button', { name: 'Send portal invite' }).elements()).toHaveLength(0);
+		expect(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 	});
 
 	it('says an erased Client was erased in the Messages section, asking for no email address (#2994)', async () => {
@@ -4765,7 +4765,7 @@ describe('the Messages section (#2004)', () => {
 
 		await expect.element(messagesSection().getByText('This Client was erased, so no message can be sent.')).toBeVisible();
 		expect(messagesSection().getByText(/email address/).elements()).toHaveLength(0);
-		expect(messagesSection().getByRole('button', { name: 'Send portal invite' }).elements()).toHaveLength(0);
+		expect(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 	});
 
 	it('says an email address comes first when the Client has none', async () => {
@@ -4773,7 +4773,7 @@ describe('the Messages section (#2004)', () => {
 		await openSection('Messages');
 
 		await expect.element(messagesSection().getByText(/has no email address on file/)).toBeVisible();
-		expect(messagesSection().getByRole('button', { name: 'Send portal invite' }).elements()).toHaveLength(0);
+		expect(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 	});
 
 	it('has the reply row open for a Client with a portal account, and sends', async () => {
@@ -5687,7 +5687,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		expect(testPage.getByRole('link', { name: /^Invoices, .*\$/ }).elements()).toHaveLength(0);
 	});
 
-	it("draws the Client's phone and email in Details as links, and Send portal invite in the Portal invite row", async () => {
+	it("draws the Client's phone and email in Details as links, and the invitation to sign in in the Client sign-in row", async () => {
 		await renderWithFixtureResponder(
 			(path) =>
 				/\/clients\/[^/]+$/.test(path)
@@ -5714,7 +5714,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			.element(testPage.getByRole('link', { name: 'client@example.test' }))
 			.toHaveAttribute('href', 'mailto:client@example.test');
 		await expect
-			.element(summaryCard().getByRole('button', { name: 'Send portal invite' }))
+			.element(summaryCard().getByRole('button', { name: /^Invite .+ to sign in$/ }))
 			.toBeVisible();
 	});
 });

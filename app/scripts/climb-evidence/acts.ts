@@ -123,6 +123,7 @@ interface Session {
 	getHoldMs?: number;
 	firstFieldKey?: string;
 	isOffline?: boolean;
+	isPassing?: boolean;
 	pressedAt?: number;
 }
 
@@ -157,6 +158,10 @@ async function open(browser: Browser, reach: Reach, reader: ReaderName, width: n
 			const path = new URL(request_.url()).pathname;
 			const body = request_.postData() ?? '';
 			if (request_.method() === 'POST' && /\/api\/practices\/[^/]+\/clients\/list$/.test(path)) return route.continue();
+			if (session.isPassing && request_.method() !== 'GET') {
+				session.caught.push({ method: request_.method(), path, body: body.slice(0, 300), answered: 'passed through to the BFF' });
+				return route.continue();
+			}
 			if (session.isOffline) {
 				session.caught.push({ method: request_.method(), path: `${path}${new URL(request_.url()).search}`, body: body.slice(0, 300), answered: 'offline (connection aborted)' });
 				return route.abort('internetdisconnected');
@@ -530,8 +535,8 @@ function probes3b(): Probe[] {
 			},
 			opener: (s) => inSection(b(s), 'invoices', 'button', /reverse/i)
 		},
-		{ key: 'Billing question Change (Camille, Dee)', reader: 'dee', client: camille, pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', /^Change/) },
-		{ key: 'Billing question Change (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', /^Change/) },
+		{ key: 'Billing question Change (Camille, Dee)', reader: 'dee', client: camille, pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', /^Change when this Invoice is due/) },
+		{ key: 'Billing question Change (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', /^Change when this Invoice is due/) },
 		{ key: 'Invoice Void (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', 'Void'), shot: '5a-invoice-void-imani' },
 		{ key: 'Invoice Write off (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', 'Write off'), shot: '5a-write-off-imani' },
 		{
@@ -1557,6 +1562,39 @@ async function s13(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	}
 }
 
+// 14. T4: the one act that saves. Priya sends a reply for real, so it runs last and no other reading sees its effect.
+async function s14(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	await withSession(browser, reaches, 'priya', 375, 740, async (s) => {
+		s.isPassing = true;
+		await arrive(s, camille);
+		const readLine = () =>
+			s.page.locator('nav a.line[href="#messages"]').evaluate((link) => ({
+				accessibleName: link.getAttribute('aria-label') ?? (link as HTMLElement).innerText.replaceAll(/\s+/g, ' ').trim(),
+				mark: (link.querySelector('.line-mark') as HTMLElement | null)?.dataset.tone ?? null
+			}));
+		const readPane = () => linesOf(section(s.page, 'messages').innerText(), 5);
+		const before = await readLine();
+		await line(s, 'messages');
+		const paneBefore = await readPane();
+		const reply = section(s.page, 'messages').locator('textarea').first();
+		await reply.fill(`T4 evidence reply ${new Date().toISOString()}`);
+		const sending = s.page.waitForResponse((response) => response.request().method() === 'POST' && /\/messages$/.test(new URL(response.url()).pathname), { timeout: 10_000 });
+		await section(s.page, 'messages').getByRole('button', { name: /^Send/ }).first().click();
+		const response = await sending;
+		await settle(s.page, 800);
+		const after = await readLine();
+		const paneAfter = await readPane();
+		put('14-T4', 'Priya on Millie Boyd at 375x740: the Messages line and the pane before and after sending a reply, no reload', {
+			status: response.status(),
+			before,
+			after,
+			paneBefore,
+			paneAfter,
+			sent: s.caught
+		});
+	});
+}
+
 // ---- the report: acts.md, written from the same readings as acts.json ----
 const SECTION_TITLES: Record<string, string> = {
 	'1-3b+5a+7f': '1. 3b: every form, open / Cancel / Escape (and Lena on Morgan Grier: "Ask an Owner or Admin to void this Contract")',
@@ -1570,7 +1608,8 @@ const SECTION_TITLES: Record<string, string> = {
 	'10-5b': '10. 5b: the header strip acts drawn for Priya, and the BFF\'s answer to each act\'s own request (a dry probe that cannot save)',
 	'11-offline': '11. Offline writes (ADR-0059): Priya, no signal, a Visit note and a Message',
 	'12-T7': "12. T7, Lena's acts on Morgan Grier: what is drawn, and the BFF's answer to each act (a probe that passes the gate and fails validation, or is refused; nothing is written)",
-	'13-4g': '13. 4g / T9: Tab through the thread to Send and back with the reply row docked'
+	'13-4g': '13. 4g / T9: Tab through the thread to Send and back with the reply row docked',
+	'14-T4': '14. T4: Priya sends a reply, the Messages line and the pane before and after (THIS ONE ACT SAVES: it posts a real Message to the BFF, so it runs last and no other reading sees it)'
 };
 
 function describeLine(key: string, value: Record<string, unknown> | undefined) {
@@ -1638,7 +1677,7 @@ function renderMarkdown(head: string, seconds: number) {
 	const sec1 = (results['1-3b+5a+7f'] ?? {}) as Record<string, Record<string, unknown>>;
 	let md = `# Acts evidence, Engagement record\n\nHEAD \`${head}\`. Script: \`app/scripts/climb-evidence/acts.ts\`, run against ${baseUrl} on ${new Date().toISOString()} in ${seconds}s. Every non-GET to /api/ was fulfilled or aborted by the script (default 403 \`{code: FORBIDDEN}\`); nothing saved reached the BFF (the one POST let through is the Clients list's own read, \`POST .../clients/list\`, which carries the typed name in its body and saves nothing). The only other requests the script itself sends to the BFF are section 10's and section 12's dry probes, each with a body no field accepts (section 12 sends an Idempotency-Key on each). Raw readings: \`acts${only ? `-${only.replaceAll(',', '-')}` : ''}.json\` beside this file. Shots: \`shots/\`.\n\nConventions: "presses" counts from arriving on the record; picking a line is 1 even when that line was already open. Focus is \`document.activeElement\` (tag and computed name). "pageUnchangedAfterCancel" compares \`main\`'s innerText before opening and after Cancel. Role and width are on every reading.\n\n`;
 	const fiveA = ['End care', 'Take off (inside the Doulas dialog)', 'Void this Contract (Camille)', 'Void this Contract (Imani, open request)', 'Offer Withdraw (Tamsin)', 'Remove payment (Morgan Grier)', 'gap Clear', 'Invoice Void (Imani, Dee)', 'Invoice Write off (Imani, Dee)', 'Invoice Void (Camille INV-0036, Dee)', 'Invoice Write off (Camille INV-0036, Dee)'];
-	const sevenF = ['Add a time a Doula cannot be reached', 'Birth outcome first answer (Priya, 7f)', 'Change the Draft Contract (Odalys)', 'Care Plan Add', 'Offer this work (Tamsin)', 'Mark fee paid (Reese)', 'Details email link (7f)'];
+	const sevenF = ['Add a time a Doula cannot be reached', 'Birth outcome first answer (Priya, 7f)', 'Change the Draft Contract (Odalys)', 'Care Plan Add', 'Offer this work (Tamsin)', 'Mark fee paid (Reese)', 'Details email link (7f)', 'Billing question Change (Imani, Dee)', 'Billing question Change (Camille, Dee)'];
 	for (const [key, title] of Object.entries(SECTION_TITLES)) {
 		const section_ = results[key] as Record<string, unknown> | undefined;
 		md += `## ${title}\n\n`;
@@ -1666,7 +1705,7 @@ try {
 	}
 	if (only === 'explore') await explore(browser, reaches);
 	else {
-		const parts: Record<string, (b: Browser, r: Map<ReaderName, Reach>) => Promise<unknown>> = { s1, s3, s5, s6, s7, s8, s9, s10, s11, s12, s13 };
+		const parts: Record<string, (b: Browser, r: Map<ReaderName, Reach>) => Promise<unknown>> = { s1, s3, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14 };
 		for (const [name, run] of Object.entries(parts)) {
 			if (only && !only.split(',').includes(name)) continue;
 			try {

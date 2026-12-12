@@ -379,17 +379,17 @@ export const REMIND_WITHHELD_WORDS: Record<Exclude<RemindWithheld, 'emailed_toda
 	not_invited: {
 		label: 'Invite',
 		toEngagement: true,
-		sentence: 'The Client has not been invited to the portal yet, so a reminder has nowhere to go. Send a portal invite first.'
+		sentence: 'The Client has not set up Client sign-in yet, so a reminder has nowhere to go. Invite the Client to sign in first.'
 	},
 	invite_lost: {
 		label: 'Re-invite',
 		toEngagement: true,
-		sentence: 'The Client’s portal invite is no longer open, so a reminder has nowhere to go. Send a new portal invite first.'
+		sentence: 'The Client’s invitation to sign in is no longer open, so a reminder has nowhere to go. Invite the Client to sign in again first.'
 	},
 	no_access: {
 		label: 'No access',
 		toEngagement: true,
-		sentence: 'The Client has no portal access, so a reminder has nowhere to go. The Portal invite row on the Engagement says why.'
+		sentence: 'The Client cannot sign in, so a reminder has nowhere to go. Client sign-in on the Engagement says why.'
 	},
 	merged: { label: 'Merged', sentence: 'This Client record was merged into another, so there is nobody to remind here.' }
 };

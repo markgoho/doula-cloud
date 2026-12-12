@@ -442,7 +442,7 @@ describe('InvoiceSection.svelte', () => {
 		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
 	});
 
-	it('draws the reason Create Invoice is unavailable under the figures, never inside the Not billed yet cell', async () => {
+	it('draws the reason Create Invoice is unavailable under the figures, never inside the Left to bill cell', async () => {
 		await setup({
 			contractStatus: 'voided',
 			owed: { owedCents: 0, overdueCents: 0 }
@@ -1092,7 +1092,7 @@ describe('InvoiceSection.svelte', () => {
 		it('says what Void and Write off each do, under the Buttons they explain', async () => {
 			await setup({ invoices: [openByHand], isOwnerOrAdmin: true, clientName: 'Camille Boyd' });
 
-			const voidLine = page.getByText('Void: it was a mistake. Camille Boyd owes nothing on it, and the amount goes back to Not billed yet.');
+			const voidLine = page.getByText('Void: it was a mistake. Camille Boyd owes nothing on it, and the amount goes back to Left to bill.');
 			const writeOffLine = page.getByText('Write off: you will not collect it. Camille Boyd owes nothing on it, and it stays billed.');
 			await expect.element(voidLine).toBeVisible();
 			await expect.element(writeOffLine).toBeVisible();
@@ -1119,7 +1119,7 @@ describe('InvoiceSection.svelte', () => {
 
 			expect(onVoidInvoice).not.toHaveBeenCalled();
 			await expect.element(page.getByRole('heading', { name: 'Void INV-0003?' })).toHaveFocus();
-			await expect.element(page.getByText(/Camille Boyd no longer owes this\. The \$[\d,.]+ goes back to Not billed yet/)).toBeVisible();
+			await expect.element(page.getByText(/Camille Boyd no longer owes this\. The \$[\d,.]+ goes back to Left to bill/)).toBeVisible();
 		});
 
 		it('calls onVoidInvoice once Void this Invoice is pressed', async () => {
@@ -1780,9 +1780,8 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		const terms = page.getByRole('term');
 		await expect.element(terms.filter({ hasText: 'Owed' })).toBeVisible();
 		await expect.element(terms.filter({ hasText: /^Billed$/ })).toBeVisible();
-		await expect.element(terms.filter({ hasText: 'Not billed yet' })).toBeVisible();
-		await expect.element(page.getByText('of the $4,500.00 fee')).toBeVisible();
-		await expect.element(page.getByText('left to bill on the $4,500.00 fee')).toBeVisible();
+		await expect.element(terms.filter({ hasText: 'Left to bill' })).toBeVisible();
+		expect(page.getByText('of the $4,500.00 fee').elements()).toHaveLength(2);
 		await expect.element(page.getByText('$1,500.00', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('$3,000.00', { exact: true })).toBeVisible();
 		await expect.element(page.getByText(/^Due Jan 31(, 2026)?$/).first()).toBeVisible();
@@ -1806,11 +1805,77 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await expect.element(overdue).not.toHaveTextContent('since');
 	});
 
-	it('puts Create Invoice in the Not billed yet cell', async () => {
+	it('puts Create Invoice in the Left to bill cell', async () => {
 		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
 
 		const notBilled = page.getByRole('definition').filter({ hasText: '$3,000.00' });
 		await expect.element(notBilled.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
+	});
+
+	it('names its opener for what it changes, puts focus on the form heading and Cancel returns focus to the opener', async () => {
+		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
+		const opener = page.getByRole('button', { name: 'Change when this Invoice is due and how much it bills' });
+		await opener.click();
+
+		const heading = page.getByRole('heading', { name: 'Change the amount and the due day' });
+		await expect.element(heading).toBeVisible();
+		await expect.poll(() => document.activeElement === heading.element()).toBe(true);
+
+		await page.getByLabelText('Amount to bill (USD)').fill('100');
+		await page.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(heading).not.toBeInTheDocument();
+		await expect.poll(() => document.activeElement === opener.element()).toBe(true);
+
+		await opener.click();
+		await expect.element(page.getByLabelText('Amount to bill (USD)')).toHaveValue(3000);
+	});
+
+	it('closes the amount and due questions on Escape and returns focus to the opener', async () => {
+		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
+		const opener = page.getByRole('button', { name: /^Change when this Invoice is due/ });
+		await opener.click();
+		await expect.element(page.getByLabelText('Amount to bill (USD)')).toBeVisible();
+
+		await userEvent.keyboard('{Escape}');
+
+		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
+		await expect.poll(() => document.activeElement === opener.element()).toBe(true);
+	});
+
+	it('does not move the figures when the questions open', async () => {
+		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
+		const figure = page.getByRole('term').filter({ hasText: 'Left to bill' });
+		const before = figure.element().getBoundingClientRect().top;
+
+		await page.getByRole('button', { name: /^Change when this Invoice is due/ }).click();
+
+		expect(figure.element().getBoundingClientRect().top).toBe(before);
+	});
+
+	it('names only the due day for a reader who is not asked an amount', async () => {
+		await setup({ canReadInvoiceMoney: false });
+
+		await expect.element(page.getByRole('button', { name: 'Change when this Invoice is due', exact: true })).toBeVisible();
+	});
+
+	it('makes Create Invoice the one primary when nothing is owed, and Record payment the one primary when something is', async () => {
+		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
+		expect(document.querySelectorAll('button.primary')).toHaveLength(1);
+		expect(page.getByRole('button', { name: 'Create Invoice' }).element().className).toContain('primary');
+	});
+
+	it('makes Create Invoice secondary while an Invoice is owed', async () => {
+		await setup({
+			invoices: [invoiceOpen],
+			isOwnerOrAdmin: true,
+			isRowsOpened: true,
+			billing: partBilled,
+			owed: { owedCents: 15_000, overdueCents: 0, nextDueOn: '2026-01-31' }
+		});
+
+		expect(page.getByRole('button', { name: 'Create Invoice' }).element().className).toContain('secondary');
+		expect(document.querySelectorAll('button.primary')).toHaveLength(1);
+		expect(page.getByRole('button', { name: 'Record payment' }).element().className).toContain('primary');
 	});
 
 	it('draws no Create Invoice in the cell for a Contract with nothing left to bill', async () => {
@@ -1819,7 +1884,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 			owed: { owedCents: 0, overdueCents: 0 }
 		});
 
-		await expect.element(page.getByRole('term').filter({ hasText: 'Not billed yet' })).toBeVisible();
+		await expect.element(page.getByRole('term').filter({ hasText: 'Left to bill' })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
 	});
 

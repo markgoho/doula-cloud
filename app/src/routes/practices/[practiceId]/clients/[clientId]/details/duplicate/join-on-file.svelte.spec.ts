@@ -99,7 +99,7 @@ describe('the join page', () => {
 		await expect.element(testPage.getByText('Annie Ochieng, Client since Jan 2025, birth care with Rowan Petrosyan')).toBeVisible();
 		await expect.element(testPage.getByText('Record kept')).toBeVisible();
 		await expect.element(testPage.getByText('Record closed')).toBeVisible();
-		await expect.element(testPage.getByText('A portal invite that has not been accepted is withdrawn', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('An invitation to sign in that has not been accepted is withdrawn', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('Phone number')).toBeVisible();
 		await expect.element(testPage.getByText('Not set → (585) 555-0142')).toBeVisible();
 		await expect.element(testPage.getByText('Stays Anne-Marie. Annie on the other record is not kept.')).toBeVisible();
@@ -153,7 +153,7 @@ describe('the join page', () => {
 		await setup();
 
 		await expect.element(testPage.getByText('Annie Ochieng, Client since Jan 2025, birth care with Rowan Petrosyan').first()).toBeVisible();
-		await expect.element(testPage.getByText('A portal invite that has not been accepted')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('An invitation to sign in that has not been accepted')).not.toBeInTheDocument();
 	});
 
 	it('asks for an answer before it does anything', async () => {

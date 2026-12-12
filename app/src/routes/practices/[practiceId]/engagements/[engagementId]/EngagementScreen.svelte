@@ -610,6 +610,7 @@
 	const FACT_PHASE_ID = 'fact-care-phase';
 	const FACT_DUE_ID = 'fact-due';
 	const FACT_DOULAS_ID = 'fact-doulas';
+	const endCareTitle = $derived(`End care for ${detail.clientDisplayName}?`);
 	const endCareHint = $derived(`Do this when your work with ${detail.clientDisplayName} is over, after the last postpartum Visit.`);
 
 	function statusMoveLabel(move: string): string {
@@ -685,6 +686,7 @@
 	const portalInviteLink = $derived(portalInvite.value);
 	const portalInviteError = $derived(portalInvite.error);
 	const isSendingPortalInvite = $derived(portalInvite.isBusy);
+	const inviteToSignInLabel = $derived(`Invite ${detail.clientName.split(' ', 1)[0]} to sign in`);
 
 	// #255: once a portal invite send succeeds, this overlays the
 	// load-time read the same way statusOverride (#253, below) does --
@@ -732,13 +734,13 @@
 		if (isClientErased) return 'This Client was erased, so no message can be sent.';
 		const name = detail.clientName;
 		if (!hasClientEmailOnFile) {
-			return `${name} has no email address on file, so cannot be invited to the portal to read a message. Add an email address first.`;
+			return `${name} has no email address on file, so cannot be invited to sign in to read a message. Add an email address first.`;
 		}
 		if (isInviteRefused) return `${name} signs in through another record, so cannot read a message sent from this one. ${refusedInviteWayOn}`;
 		if (hasNeverInvitedClient) {
-			return `${name} reads messages in the portal, so send the portal invite first. The thread opens once ${name} has accepted it.`;
+			return `${name} has not set up Client sign-in yet. The thread opens once ${name} has.`;
 		}
-		return `The thread opens once ${name} has accepted the portal invite.`;
+		return `The thread opens once ${name} has set up Client sign-in.`;
 	});
 
 	// #2004, #2146: one line for each place the page says a Contract waits
@@ -746,15 +748,15 @@
 	// -- and one for the reason an invite cannot be sent, shared by the
 	// header and the empty Contract section, so each says the same thing.
 	const inviteBeforeContractMessage =
-		'Send a portal invite to this Client before sending the Contract — the Contract can only be viewed and signed once portal access exists.';
+		'Invite this Client to sign in before sending the Contract. The Contract can only be viewed and signed once Client sign-in is set up.';
 	const noEmailForInviteMessage = $derived(
 		isClientErased
-			? 'This Client was erased, so nobody can be invited to the portal.'
-			: 'This Client has no email address on file. Add one before sending a portal invite.'
+			? 'This Client was erased, so nobody can be invited to sign in.'
+			: 'This Client has no email address on file. Add one before inviting this Client to sign in.'
 	);
 	const refusedBeforeContractMessage = `This Client signs in through another record, so cannot sign a Contract sent from this one. ${refusedInviteWayOn}`;
 	const newInviteBeforeContractMessage =
-		'Send this Client a new portal invite before sending the Contract — the last one did not arrive or can no longer be accepted.';
+		'Invite this Client to sign in again before sending the Contract. The last invitation did not arrive or can no longer be accepted.';
 	// #2146: what the empty Contract section says while the Client has no
 	// portal account: the same states as messageBlock above. An invite
 	// that can still be accepted does not hold Send back, so that state
@@ -766,7 +768,7 @@
 		if (isInviteRefused) return refusedBeforeContractMessage;
 		if (hasNeverInvitedClient) return inviteBeforeContractMessage;
 		if (!canClientReachPortal) return newInviteBeforeContractMessage;
-		return 'The Contract can only be viewed and signed once this Client has accepted the portal invite.';
+		return 'The Contract can only be viewed and signed once this Client has set up Client sign-in.';
 	});
 
 	let messages = $state<Message[]>([]);
@@ -2083,7 +2085,7 @@ if (contractBilling) {
 			// own visibility question ("never invited") right away.
 			clientPortalOverride = { portalInviteStatus: 'invited', portalInviteDelivery: 'pending', emailSuppressed: false };
 			return `${location.origin}/portal/accept-invite?token=${created.inviteToken}`;
-		}, 'We could not send the portal invite.');
+		}, 'We could not send the invitation to sign in.');
 		if (isSent) await loadActivity();
 	}
 
@@ -2167,7 +2169,7 @@ if (contractBilling) {
 						<span>Client sign-in: {clientSignInSummaryText(clientPortalState, hasClientEmailOnFile)}</span>
 						{#if !hasAcceptedPortalAccess && hasClientEmailOnFile}
 							<Button
-								label="Send portal invite"
+								label={inviteToSignInLabel}
 								variant="link"
 								onClick={handleSendPortalInvite}
 								loading={isSendingPortalInvite}
@@ -2208,9 +2210,9 @@ if (contractBilling) {
 
 			<div class="beside">
 				<div class="care-block">
-					<Heading level={3} text="Care" />
+					<Heading level={3} text="Kind of care" />
 					{#if canWriteFact}
-						<span class="seg" role="group" aria-label="Care">
+						<span class="seg" role="group" aria-label="Kind of care">
 							{#each CARE_KINDS as kind (kind)}
 								<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a two-part toggle holds aria-pressed and the half that is refused stays focusable, which the Button atom carries neither of (#3039); this is its one user -->
 								<button
@@ -2320,10 +2322,10 @@ if (contractBilling) {
 		{/if}
 	</Dialog>
 
-	<Dialog bind:open={() => openChange === 'carePhase', closeChangeDialog('carePhase')} label="End care" isWide>
+	<Dialog bind:open={() => openChange === 'carePhase', closeChangeDialog('carePhase')} label={endCareTitle} isWide>
 		{#if openChange === 'carePhase'}
 			<stack-l space="var(--space-4)">
-				<Heading level={2} text="End care" />
+				<Heading level={2} text={endCareTitle} />
 				<Text text={endCareHint} />
 				{#if birthOutcome.birthOutcome === undefined}
 					<!--
@@ -2358,7 +2360,7 @@ if (contractBilling) {
 							{/snippet}
 						</LabeledField>
 						<cluster-l space="var(--space-3)">
-							<Button label="Confirm completion" type="submit" size="sm" loading={completeSubmission.isSubmitting} />
+							<Button label="End care" type="submit" size="sm" variant="destructive" loading={completeSubmission.isSubmitting} />
 							<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('carePhase')} />
 						</cluster-l>
 					</StackedForm>
@@ -2825,7 +2827,7 @@ if (contractBilling) {
 					sent takes the invite's place.
 				-->
 				{#if hasNeverInvitedClient && hasClientEmailOnFile}
-					<EmptyState message="No Contract yet. Send the portal invite first: the Client signs in the portal." />
+					<EmptyState message="No Contract yet. Invite the Client to sign in first." />
 				{:else}
 					<EmptyState message="No Contract yet." />
 					<Notice variant="info" message={contractInviteBlock} />
@@ -2834,7 +2836,7 @@ if (contractBilling) {
 					<cluster-l space="var(--space-3)">
 						{#if hasClientEmailOnFile}
 							<Button
-								label="Send portal invite"
+								label={inviteToSignInLabel}
 								variant="secondary"
 								onClick={handleSendPortalInvite}
 								loading={isSendingPortalInvite}
@@ -3006,8 +3008,8 @@ if (contractBilling) {
 	{/if}
 	{#if messagesLoad.hasSettled && !messagesLoad.error && isInviteLeadMerged}
 		<EmptyState
-			message={`No Messages yet. ${detail.clientName} reads them in the portal: send the invite first.`}
-			action={{ label: 'Send portal invite', onClick: handleSendPortalInvite }}
+			message={`No Messages yet. ${detail.clientName} has not set up Client sign-in yet.`}
+			action={{ label: inviteToSignInLabel, onClick: handleSendPortalInvite }}
 		/>
 	{:else if messagesLoad.hasSettled && !messagesLoad.error}
 	<div class="thread">
@@ -3035,7 +3037,7 @@ if (contractBilling) {
 	{#if messageBlock && hasNeverInvitedClient && hasClientEmailOnFile && !isInviteLeadMerged}
 		<div>
 			<Button
-				label="Send portal invite"
+				label={inviteToSignInLabel}
 				variant="secondary"
 				onClick={handleSendPortalInvite}
 				loading={isSendingPortalInvite}

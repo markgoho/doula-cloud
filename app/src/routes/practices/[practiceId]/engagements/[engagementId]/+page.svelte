@@ -64,7 +64,7 @@
 		pendingFacts={[
 			{ label: 'Care', words: 'Active', act: 'End care' },
 			{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', isWide: true, hasTrack: true },
-			{ label: 'Doulas', words: 'Given Family, Given Family', act: 'Change', isActBelow: true, isGrowing: true }
+			{ label: 'Doulas', words: 'Given Family, Given Family', act: 'Change', isActBelow: true }
 		]}
 		loadingActions={moves}
 		sections={[]}
@@ -77,10 +77,17 @@
 	.moves {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-2);
+		gap: var(--space-2) var(--space-1);
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	@container (max-inline-size: 30rem) {
+		.moves :global(a.outline) {
+			--link-inset-start: var(--space-3);
+			--link-inset-end: var(--space-3);
+		}
 	}
 
 	.reserved {

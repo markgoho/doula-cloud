@@ -16,7 +16,7 @@
 	 * Create Invoice.
 	 *
 	 * A reader of Contract money sees three figures first, Owed, Billed and
-	 * Not billed yet, with Create Invoice in the third, then the table; each
+	 * Left to bill, with Create Invoice in the third, then the table; each
 	 * row opens on a press or its caret, an overdue one arrives open, and
 	 * Record, Refund and Reverse payment open in one modal Dialog (#3034).
 	 *
@@ -627,7 +627,7 @@
 	// Contract has billed and what it has not. A reader served no Contract
 	// money has none, and the screen says her count in their place (ADR-0008).
 	const hasFigures = $derived(canReadInvoiceMoney && billing !== undefined && owed !== undefined);
-	// What stands in the Not billed yet cell's place. A reason Create Invoice
+	// What stands in the Left to bill cell's place. A reason Create Invoice
 	// cannot be raised is a Notice and takes the pane's width, so it is drawn
 	// under the figures and never inside the cell's narrow column.
 	const createStanding = $derived.by(() => {
@@ -639,13 +639,34 @@
 		if (billingMode === 'stripe' && !hasClientEmail) return 'no-email';
 		return 'form';
 	});
-	// The Not billed yet cell is wider while Create Invoice asks a question.
-	const isCreateRoomNeeded = $derived(isAskingBillingMode || isChangingDefaults || createFormErrors.length > 0);
+	// One primary in the pane: Record payment on what is owed, else Create Invoice.
+	const createVariant = $derived(owed && owed.owedCents > 0 ? 'secondary' : 'primary');
 	const figures = $derived<RecordFact[]>([
 		{ label: 'Owed', rich: owedFigure },
 		{ label: 'Billed', rich: billedFigure },
-		{ label: 'Not billed yet', rich: unbilledFigure, isGrowing: true, isWide: isCreateRoomNeeded }
+		{ label: 'Left to bill', rich: unbilledFigure, isGrowing: true }
 	]);
+
+	const createFormId = 'invoice-create-form';
+	const changeLabel = $derived(isAskingAmount ? 'Change when this Invoice is due and how much it bills' : 'Change when this Invoice is due');
+	let isChangeCanceled = $state(false);
+
+	function cancelChange() {
+		resetDefaults();
+		isChangeCanceled = true;
+	}
+
+	function toggleChange() {
+		isChangeCanceled = false;
+		toggleDefaults();
+	}
+
+	function handleChangeKeydown(event: KeyboardEvent) {
+		if (!isChangingDefaults || event.key !== 'Escape') return;
+		event.preventDefault();
+		event.stopPropagation();
+		cancelChange();
+	}
 
 	/*
 	 * A contractor's Invoices (#2094): the day each was raised first, since
@@ -812,7 +833,7 @@
 				{/if}
 			</cluster-l>
 			{#if isSettleOffered && !isSettling}
-				<Text text="Void: it was a mistake. {who} owes nothing on it, and the amount goes back to Not billed yet." tone="variant" />
+				<Text text="Void: it was a mistake. {who} owes nothing on it, and the amount goes back to Left to bill." tone="variant" />
 				<Text text="Write off: you will not collect it. {who} owes nothing on it, and it stays billed." tone="variant" />
 			{/if}
 			{#if settling && isSettling}
@@ -820,7 +841,7 @@
 				{#if settling.kind === 'void'}
 					<InPlaceConfirm
 						heading="Void {invoice.reference}?"
-						consequence="{whoFirst} no longer owes this. The {amount} goes back to Not billed yet, so you can bill it again. Use this for a bill sent by mistake or for the wrong amount."
+						consequence="{whoFirst} no longer owes this. The {amount} goes back to Left to bill, so you can bill it again. Use this for a bill sent by mistake or for the wrong amount."
 						confirmLabel="Void this Invoice"
 						onConfirm={() => confirmSettling(settling!)}
 						onCancel={cancelSettling}
@@ -876,6 +897,7 @@
 		{#if hasFigures}
 			<RecordFacts facts={figures} />
 			{@render createNotice()}
+			{@render createForm()}
 		{/if}
 		<DataTable
 			columns={invoiceColumns}
@@ -893,7 +915,8 @@
 
 {#if !hasFigures}
 	{@render createNotice()}
-	{@render createBlock()}
+	{@render createAction()}
+	{@render createForm()}
 {/if}
 
 <Dialog
@@ -1020,7 +1043,7 @@
 
 <!--
 	Create Invoice and everything that stands in its place (#3034): the
-	Not billed yet cell holds it when the figures are drawn, and it follows
+	Left to bill cell holds it when the figures are drawn, and it follows
 	the table for a reader served no Contract money.
 -->
 {#snippet createNotice()}
@@ -1038,12 +1061,35 @@
 	{/if}
 {/snippet}
 
-{#snippet createBlock()}
+{#snippet createAction()}
 	{#if createStanding === 'ask-button'}
 		<!-- #2106: the first raise is where the billing mode is asked (#271), so
 		     the question waits for this press rather than standing on the page. -->
-		<div><Button label="Create Invoice" variant="secondary" onClick={openBillingModeQuestion} /></div>
-	{:else if createStanding === 'ask'}
+		<div><Button label="Create Invoice" variant={createVariant} onClick={openBillingModeQuestion} /></div>
+	{:else if createStanding === 'form'}
+		<cluster-l space="var(--space-related)" align="center">
+			<Button label="Create Invoice" type="submit" form={createFormId} variant={createVariant} loading={isCreating} />
+			<span>due {formatCalendarDayThisYear(termsDay, practiceTimezone)}</span>
+			<Button
+				label="Change"
+				ariaLabel={changeLabel}
+				variant="link"
+				expanded={isChangingDefaults}
+				focusOnAppearing={isChangeCanceled}
+				onClick={toggleChange}
+			/>
+		</cluster-l>
+	{/if}
+{/snippet}
+
+<!--
+	What opens under Create Invoice (#3034): the billing question the first
+	time, and the amount and due questions after Change, at the pane's own
+	measure and never inside the Left to bill cell. The form is always
+	drawn while Create Invoice is, so the cell's button can send it.
+-->
+{#snippet createForm()}
+	{#if createStanding === 'ask'}
 		<StackedForm onSubmit={handleCreate}>
 			<Heading level={3} text="Create an Invoice" focusOnAppearing />
 			{#if createFormErrors.length > 0}
@@ -1060,26 +1106,34 @@
 			/>
 			{@render invoiceDefaults()}
 			<FormActions>
-				<Button label="Create Invoice" type="submit" loading={isCreating} />
+				<Button label="Create Invoice" type="submit" variant={createVariant} loading={isCreating} />
 				<Button label="Cancel" variant="secondary" onClick={closeBillingModeQuestion} />
 			</FormActions>
 		</StackedForm>
 	{:else if createStanding === 'form'}
-		<!-- A StackedForm since #1775: a refusal puts an ErrorSummary above the button, so the form has a run to space, which #1108's bare `<form>` did not. -->
-		<StackedForm onSubmit={handleCreate}>
-			{#if createFormErrors.length > 0}
-				<ErrorSummary errors={createFormErrors} />
-			{/if}
-			<cluster-l space="var(--space-related)" align="center">
-				<Button label="Create Invoice" type="submit" loading={isCreating} />
-				<span>due {formatCalendarDayThisYear(termsDay, practiceTimezone)}</span>
-				<Button label="Change" variant="link" expanded={isChangingDefaults} onClick={toggleDefaults} />
-			</cluster-l>
-			{#if isChangingDefaults}
-				{@render amountQuestion()}
-				{@render dueQuestion()}
-			{/if}
-		</StackedForm>
+		<!-- stacked-form:ignore: Create Invoice sits in the Left to bill cell and sends this form by its id, which StackedForm takes no prop for; Escape is a shortcut for Cancel, the keyboard-reachable control. -->
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+		<form
+			id={createFormId}
+			novalidate
+			hidden={!isChangingDefaults && createFormErrors.length === 0}
+			onsubmit={handleCreate}
+			onkeydown={handleChangeKeydown}
+		>
+			<stack-l space="var(--space-field)">
+				{#if createFormErrors.length > 0}
+					<ErrorSummary errors={createFormErrors} />
+				{/if}
+				{#if isChangingDefaults}
+					<Heading level={3} text={isAskingAmount ? 'Change the amount and the due day' : 'Change the due day'} focusOnAppearing />
+					{@render amountQuestion()}
+					{@render dueQuestion()}
+					<FormActions>
+						<Button label="Cancel" variant="secondary" onClick={cancelChange} />
+					</FormActions>
+				{/if}
+			</stack-l>
+		</form>
 	{/if}
 {/snippet}
 
@@ -1102,8 +1156,8 @@
 
 {#snippet unbilledFigure()}
 	<span class="figure">{formatAmount(billing!.unbilledCents)}</span>
-	<span class="under">left to bill on the {formatAmount(billing!.priceCents)} fee</span>
-	<div class="make">{@render createBlock()}</div>
+	<span class="under">of the {formatAmount(billing!.priceCents)} fee</span>
+	<div class="make">{@render createAction()}</div>
 {/snippet}
 
 <style>
@@ -1139,6 +1193,10 @@
 			display: block;
 			margin-block-start: var(--space-2);
 			font-weight: var(--font-weight-normal);
+		}
+
+		.make :global(button .label) {
+			white-space: nowrap;
 		}
 	}
 </style>

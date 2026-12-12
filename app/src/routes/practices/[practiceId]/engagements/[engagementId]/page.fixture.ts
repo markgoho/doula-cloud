@@ -565,7 +565,7 @@ export const asDoula: RouteVariant<RouteParameters> = {
 			doulas: [],
 			canAttachSelf: true,
 			canAddDoulas: true,
-			// #2522: the longest Portal invite row the summary draws, the
+			// #2522: the longest Client sign-in row the summary draws, the
 			// refused status with its way on, rides here too; the base's
 			// reads "Never invited".
 			clientPortalInviteStatus: 'refused',
