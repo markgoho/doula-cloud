@@ -2249,7 +2249,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await openSection('Contract');
 
 		await expect
-			.element(contractRegion().getByText('No Contract yet. Waiting on sign-in.'))
+			.element(contractRegion().getByText(/^No Contract yet\. .+ has no sign-in yet\.$/))
 			.toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
@@ -2279,7 +2279,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 			.element(contractRegion().getByText('This Client was erased, so nobody can be invited to sign in.'))
 			.toBeVisible();
 		expect(contractRegion().getByText(/no email address on file/).elements()).toHaveLength(0);
-		expect(contractRegion().getByText(/Waiting on sign-in/).elements()).toHaveLength(0);
+		expect(contractRegion().getByText(/has no sign-in yet/).elements()).toHaveLength(0);
 	});
 
 	it('says why the invite cannot be sent when the Client has no email address', async () => {
@@ -2290,7 +2290,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		);
 		await openSection('Contract');
 
-		expect(contractRegion().getByText(/Waiting on sign-in/).elements()).toHaveLength(0);
+		expect(contractRegion().getByText(/has no sign-in yet/).elements()).toHaveLength(0);
 		await expect
 			.element(
 				contractRegion().getByText('This Client has no email address on file. Add one before inviting this Client to sign in.')

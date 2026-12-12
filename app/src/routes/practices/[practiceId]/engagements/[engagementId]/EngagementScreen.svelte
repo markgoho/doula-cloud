@@ -686,7 +686,8 @@
 	const portalInviteLink = $derived(portalInvite.value);
 	const portalInviteError = $derived(portalInvite.error);
 	const isSendingPortalInvite = $derived(portalInvite.isBusy);
-	const inviteToSignInLabel = $derived(`Invite ${detail.clientName.split(' ', 1)[0]} to sign in`);
+	const clientFirstName = $derived(detail.clientName.split(' ', 1)[0]);
+	const inviteToSignInLabel = $derived(`Invite ${clientFirstName} to sign in`);
 
 	// #255: once a portal invite send succeeds, this overlays the
 	// load-time read the same way statusOverride (#253, below) does --
@@ -2834,7 +2835,7 @@ if (contractBilling) {
 					sent takes the invite's place.
 				-->
 				{#if hasNeverInvitedClient && hasClientEmailOnFile}
-					<EmptyState message="No Contract yet. Waiting on sign-in." />
+					<EmptyState message={`No Contract yet. ${clientFirstName} has no sign-in yet.`} />
 				{:else}
 					<EmptyState message="No Contract yet." />
 					<Notice variant="info" message={contractInviteBlock} />
