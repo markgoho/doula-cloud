@@ -107,8 +107,4 @@ under it is added by script and reads the same capacity.ts.
 		border-radius: var(--radius);
 		background-color: var(--color-surface-bright);
 	}
-
-	ul {
-		margin: 0;
-	}
 </style>

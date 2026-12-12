@@ -86,6 +86,9 @@ not open yet. #366 records the address; `WAITLIST_FORM_ACTION` carries it.
 
 <style>
 	.card {
+		inline-size: 100%;
+		max-inline-size: var(--page-measure, var(--measure));
+		margin-inline: auto;
 		padding: var(--space-6);
 		border: var(--border-thin) solid var(--color-outline-variant);
 		border-radius: var(--radius);

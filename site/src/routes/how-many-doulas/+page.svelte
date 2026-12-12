@@ -102,51 +102,53 @@ scripts/doula-registers.ts writes. The page never calls the API.
 	</PageSection>
 
 	<PageSection heading="Each state">
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="scroll" role="region" aria-label="Counts for each state and territory" tabindex="0">
-			<table>
-				<caption>
-					Doulas and doula organizations in the NPI Registry on {ran}, by state or territory
-				</caption>
-				<thead>
-					<tr>
-						<th scope="col">State or territory</th>
-						<th scope="col">People, primary</th>
-						<th scope="col">People, any</th>
-						<th scope="col">Organizations, primary</th>
-						<th scope="col">Organizations, any</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each rows as row (row.code)}
-						<tr>
-							<th scope="row">{row.name}</th>
-							<td>{n(row.counts.individuals.primary)}</td>
-							<td>{n(row.counts.individuals.any)}</td>
-							<td>{n(row.counts.organizations.primary)}</td>
-							<td>{n(row.counts.organizations.any)}</td>
-						</tr>
-					{/each}
-					{#if hasOther}
-						<tr>
-							<th scope="row">Military or foreign address</th>
-							<td>{n(other.individuals.primary)}</td>
-							<td>{n(other.individuals.any)}</td>
-							<td>{n(other.organizations.primary)}</td>
-							<td>{n(other.organizations.any)}</td>
-						</tr>
-					{/if}
-				</tbody>
-				<tfoot>
-					<tr>
-						<th scope="row">Whole country</th>
-						<td>{n(totals.individuals.primary)}</td>
-						<td>{n(totals.individuals.any)}</td>
-						<td>{n(totals.organizations.primary)}</td>
-						<td>{n(totals.organizations.any)}</td>
-					</tr>
-				</tfoot>
-			</table>
+		<div class="states-room">
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div class="scroll" role="region" aria-label="Counts for each state and territory" tabindex="0">
+					<table class="states">
+						<caption>
+							Doulas and doula organizations in the NPI Registry on {ran}, by state or territory
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">State or territory</th>
+								<th scope="col">People, primary</th>
+								<th scope="col">People, any</th>
+								<th scope="col">Organizations, primary</th>
+								<th scope="col">Organizations, any</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each rows as row (row.code)}
+								<tr>
+									<th scope="row">{row.name}</th>
+									<td>{n(row.counts.individuals.primary)}</td>
+									<td>{n(row.counts.individuals.any)}</td>
+									<td>{n(row.counts.organizations.primary)}</td>
+									<td>{n(row.counts.organizations.any)}</td>
+								</tr>
+							{/each}
+							{#if hasOther}
+								<tr>
+									<th scope="row">Military or foreign address</th>
+									<td>{n(other.individuals.primary)}</td>
+									<td>{n(other.individuals.any)}</td>
+									<td>{n(other.organizations.primary)}</td>
+									<td>{n(other.organizations.any)}</td>
+								</tr>
+							{/if}
+						</tbody>
+						<tfoot>
+							<tr>
+								<th scope="row">Whole country</th>
+								<td>{n(totals.individuals.primary)}</td>
+								<td>{n(totals.individuals.any)}</td>
+								<td>{n(totals.organizations.primary)}</td>
+								<td>{n(totals.organizations.any)}</td>
+							</tr>
+						</tfoot>
+					</table>
+			</div>
 		</div>
 		<p>
 			A state or territory with no row has no record that lists doula. Each record is counted in the
@@ -224,7 +226,7 @@ scripts/doula-registers.ts writes. The page never calls the API.
 	}
 
 	table {
-		inline-size: 100%;
+		min-inline-size: min(100%, var(--page-measure, var(--measure)));
 		border-collapse: collapse;
 	}
 
@@ -254,6 +256,33 @@ scripts/doula-registers.ts writes. The page never calls the API.
 	thead th,
 	tfoot th {
 		font-weight: var(--text-label-weight);
+	}
+
+	/* Five columns need more room than a 320px screen has, so the table
+	   scrolls in its own box. Where the whole table fits, the box is
+	   turned off, so the heading row can stay in view down fifty-odd
+	   states: a heading sticks to its nearest scroll box, and with none
+	   that is the page. */
+	.states-room {
+		container-type: inline-size;
+	}
+
+	.states-room > * {
+		font-size: var(--text-body-size);
+	}
+
+	@container (min-width: 34rem) {
+		.states-room .scroll {
+			overflow: visible;
+		}
+	}
+
+	.states thead th {
+		position: sticky;
+		inset-block-start: 0;
+		background-color: var(--color-surface);
+		box-shadow: inset 0 calc(-1 * var(--border-thin)) 0 var(--color-outline-variant);
+		vertical-align: bottom;
 	}
 
 	.detail {

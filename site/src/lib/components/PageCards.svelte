@@ -36,7 +36,11 @@ columns as fit at a card's minimum, so it needs no media query (ADR-0024).
 		padding: 0;
 		margin: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 30ch), 1fr));
+		/* auto-fit drops the empty tracks and each card stops at 40ch, so a
+		   short list of cards sits centered under the prose rather than
+		   at the left of a mostly empty row. */
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 30ch), 40ch));
+		justify-content: center;
 		max-inline-size: none;
 		gap: var(--space-4);
 	}

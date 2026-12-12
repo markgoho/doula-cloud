@@ -62,28 +62,26 @@ says so and is noindexed.
 		</stack-l>
 
 		<PageSection heading="Congress and the states">
-			<div class="table-scroll">
-				<table class="places">
-					<thead>
+			<table class="places">
+				<thead>
+					<tr>
+						<th scope="col">Place</th>
+						<th scope="col">Open</th>
+						<th scope="col">Law</th>
+						<th scope="col">Ended</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each rows as row (row.place.code)}
 						<tr>
-							<th scope="col">Place</th>
-							<th scope="col">Open</th>
-							<th scope="col">Law</th>
-							<th scope="col">Ended</th>
+							<th scope="row"><a href={row.place.path}>{row.place.name}</a></th>
+							<td class:zero={row.open === 0}>{row.open}</td>
+							<td class:zero={row.passed === 0}>{row.passed}</td>
+							<td class:zero={row.ended === 0}>{row.ended}</td>
 						</tr>
-					</thead>
-					<tbody>
-						{#each rows as row (row.place.code)}
-							<tr>
-								<th scope="row"><a href={row.place.path}>{row.place.name}</a></th>
-								<td class:zero={row.open === 0}>{row.open}</td>
-								<td class:zero={row.passed === 0}>{row.passed}</td>
-								<td class:zero={row.ended === 0}>{row.ended}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
+					{/each}
+				</tbody>
+			</table>
 			<p class="key">
 				Law counts the bills that became law and the resolutions that were adopted. A state's page also
 				lists the bills that mention doulas only in their text, such as a budget.
@@ -144,12 +142,8 @@ says so and is noindexed.
 		overflow-wrap: anywhere;
 	}
 
-	.table-scroll {
-		overflow-x: auto;
-	}
-
 	.places {
-		min-inline-size: min(100%, var(--measure));
+		min-inline-size: min(100%, var(--page-measure, var(--measure)));
 		border-collapse: collapse;
 		font-variant-numeric: tabular-nums;
 	}
@@ -174,7 +168,13 @@ says so and is noindexed.
 		text-align: start;
 	}
 
+	/* The heading row stays in view down a list of fifty-odd places. The
+	   table has no scroll box of its own, so it sticks to the page. */
 	.places thead th {
+		position: sticky;
+		inset-block-start: 0;
+		background-color: var(--color-surface);
+		box-shadow: inset 0 calc(-1 * var(--border-thin)) 0 var(--color-outline-variant);
 		white-space: nowrap;
 	}
 

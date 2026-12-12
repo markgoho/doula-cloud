@@ -114,7 +114,6 @@ budget, are folded under them. Copy: docs/copy/doula-legislation.md.
 	.counts {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 12ch), 1fr));
-		margin: 0;
 		padding: 0;
 		list-style: none;
 		gap: var(--border-thin);
@@ -157,7 +156,6 @@ budget, are folded under them. Copy: docs/copy/doula-legislation.md.
 	.bills {
 		display: grid;
 		padding: 0;
-		margin: 0;
 		list-style: none;
 		border-block-end: var(--border-thin) solid var(--color-outline-variant);
 	}
