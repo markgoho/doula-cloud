@@ -60,14 +60,13 @@ jobs:
   # the same moment as ci.yml, whose `migrate` job applies that migration.
   # So the build waits for the CI run of this commit: `migrate` succeeded
   # (go), `migrate` skipped (go: a site-only push skips api, app and ops and
-  # so migrate, #3266, and has nothing to apply), `migrate` failed or the run
-  # was canceled (stop: the migration may not be applied, so a build that
-  # reads the database could fail or publish stale). It reads the CI run
-  # rather than using a `workflow_run` trigger because that trigger would
-  # not answer the schedule, `repository_dispatch` and `workflow_dispatch`
-  # starts, which build the trunk head the same way. A canceled CI run
-  # (#1207) is fixed by rerunning this workflow after the next push's
-  # `migrate`, which applies every migration up to its own head.
+  # so migrate, #3266, and has nothing to apply), `migrate` failed (stop: the
+  # migration is not applied). A CI run canceled outright by a newer push
+  # (#1207) never ran `migrate`, but the newer push's `migrate` applies every
+  # migration up to its own head, so the wait follows the newest trunk run
+  # instead. It reads the CI run rather than using a `workflow_run` trigger
+  # because that trigger would not answer the schedule, `repository_dispatch`
+  # and `workflow_dispatch` starts, which build the trunk head the same way.
   wait-for-migrate:
     runs-on: ubuntu-26.04
     timeout-minutes: 45
@@ -79,8 +78,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           deadline=$((SECONDS + 2400))
+          followed=""
           while [ "${SECONDS}" -lt "${deadline}" ]; do
-            run_id=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow ci.yml --event push --commit "${GITHUB_SHA}" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            run_id="${followed}"
+            if [ -z "${run_id}" ]; then
+              run_id=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow ci.yml --event push --commit "${GITHUB_SHA}" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            fi
             if [ -z "${run_id}" ]; then
               echo "No CI run for ${GITHUB_SHA} yet; waiting."
             else
@@ -93,17 +96,23 @@ jobs:
                 success | skipped)
                   exit 0
                   ;;
-                failure | cancelled | timed_out)
-                  echo "::error::migrate did not succeed for ${GITHUB_SHA}; rerun this workflow once a migrate has."
+                failure | timed_out)
+                  echo "::error::migrate did not succeed in CI run ${run_id}; rerun this workflow once a migrate has."
                   exit 1
                   ;;
               esac
               if [ "${status}" = "completed" ]; then
-                if [ "${conclusion}" = "cancelled" ]; then
-                  echo "::error::The CI run for ${GITHUB_SHA} was canceled; rerun this workflow once a later push's migrate has succeeded."
+                if [ "${conclusion}" != "cancelled" ]; then
+                  exit 0
+                fi
+                newest=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow ci.yml --event push --branch trunk --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+                if [ -z "${newest}" ] || [ "${newest}" = "${run_id}" ]; then
+                  echo "::error::CI run ${run_id} was canceled and no newer trunk run exists; rerun this workflow once a migrate has succeeded."
                   exit 1
                 fi
-                exit 0
+                echo "CI run ${run_id} was canceled; following the newest trunk run, ${newest}."
+                followed="${newest}"
+                continue
               fi
             fi
             sleep 20
