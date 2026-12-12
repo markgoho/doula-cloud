@@ -5290,7 +5290,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			{ ...beforeTheBirth, tonight: { holders: [], isNobody: true } }
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'On call, Nobody tonight' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'On call, Nobody on call today' })).toBeVisible();
 		expect(testPage.getByText('Nobody on call tonight', { exact: true }).elements()).toHaveLength(0);
 	});
 
@@ -5299,7 +5299,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await openSection('On call');
 
 		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
-		await expect.poll(() => testPage.getByRole('link', { name: 'On call, Nobody tonight' }).elements()).toHaveLength(0);
+		await expect.poll(() => testPage.getByRole('link', { name: 'On call, Nobody on call today' }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByRole('link', { name: 'On call', exact: true })).toBeVisible();
 	});
 
@@ -5308,7 +5308,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await openSection('On call');
 
 		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
-		expect(testPage.getByRole('link', { name: 'On call, Nobody tonight' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: 'On call, Nobody on call today' }).elements()).toHaveLength(0);
 	});
 
 	it.each([
@@ -5478,7 +5478,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			}
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'On call, Nobody tonight' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'On call, Nobody on call today' })).toBeVisible();
 	});
 
 	it('says when the days begin before they have', async () => {

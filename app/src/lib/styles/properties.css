@@ -14,3 +14,13 @@
 	inherits: true;
 	initial-value: 16px;
 }
+
+/*
+ * A record pane's reading measure, resolved once at the pane's body size so a
+ * heading, a row and a paragraph in one pane share one right edge.
+ */
+@property --pane-measure {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}

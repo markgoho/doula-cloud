@@ -589,19 +589,19 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		expect(scrolled).not.toHaveBeenCalled();
 	});
 
-	it('scrolls nothing when the section opens alone and the record header is on screen', async () => {
+	it('scrolls the Back link to the top when the section opens alone, from any position', async () => {
 		const scrolled = await openContractWatchingScroll(400);
 
 		await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
-		expect(scrolled).not.toHaveBeenCalled();
+		expect(scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('split-back'))).toBe(true);
 	});
 
-	it('brings the record header back when the section opens alone and the page is scrolled past it (#3232)', async () => {
+	it('brings the Back link back when the section opens alone and the page is scrolled past the header (#3232)', async () => {
 		await page.viewport(400, 600);
 		const scrolled = await openContractScrolledPastHeader({ summary: tall });
 
 		await expect
-			.poll(() => scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('record-header')))
+			.poll(() => scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('split-back')))
 			.toBe(true);
 	});
 

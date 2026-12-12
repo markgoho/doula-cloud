@@ -382,6 +382,8 @@
 			font-weight: var(--font-weight-normal);
 			text-align: inherit;
 			text-decoration: underline;
+			text-underline-offset: var(--link-underline-offset);
+			text-decoration-thickness: var(--link-underline-thickness);
 		}
 
 		button.link:not(:disabled, [aria-disabled='true']):hover {

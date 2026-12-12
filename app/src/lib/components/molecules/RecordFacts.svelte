@@ -148,6 +148,12 @@
 		font-weight: var(--font-weight-normal);
 	}
 
+	@container (width < 34rem) {
+		dl > div {
+			align-items: baseline;
+		}
+	}
+
 	@container (min-width: 34rem) {
 		dl {
 			display: flex;

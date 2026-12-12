@@ -3,7 +3,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
 	import { formatGapTimes } from '#lib/coverageGap.js';
-	import { formatCalendarWeekdayDay, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
+	import { formatCalendarWeekdayDay, formatScheduledVisit, scheduledVisitParts, toDatetimeLocalValue } from '#lib/dates.js';
 	import { dayIn, instantFromWall } from '#lib/zonedTime.js';
 	import { reasonHint } from '#lib/cannotBeReached.js';
 	import { hasOtherOwnerOrAdmin, hasOtherStaff, isOwnerOrAdmin } from '#lib/roles.js';
@@ -51,6 +51,8 @@
 		loadOnCall: () => Promise<void>;
 		loadActivity: () => Promise<void>;
 		onPutDoulaOn: (event: MouseEvent) => void;
+		onGiveDueDate?: () => void;
+		canGiveDueDate?: boolean;
 	}
 
 	let {
@@ -67,7 +69,9 @@
 		loadFailure,
 		loadOnCall,
 		loadActivity,
-		onPutDoulaOn
+		onPutDoulaOn,
+		onGiveDueDate,
+		canGiveDueDate = false
 	}: Properties = $props();
 
 	const timeZone = $derived(session.timezone);
@@ -186,10 +190,10 @@
 		if (gapStaffId === '') {
 			errors.push({ message: 'Select the Doula who cannot be reached', targetId: gapFieldIds.staffId });
 		}
-		if (!startsAt) errors.push({ message: 'Enter when the gap starts', targetId: gapFieldIds.startsAt });
-		if (!endsAt) errors.push({ message: 'Enter when the gap ends', targetId: gapFieldIds.endsAt });
+		if (!startsAt) errors.push({ message: 'Enter the From day and time', targetId: gapFieldIds.startsAt });
+		if (!endsAt) errors.push({ message: 'Enter the Until day and time', targetId: gapFieldIds.endsAt });
 		if (startsAt && endsAt && endsAt <= startsAt) {
-			errors.push({ message: 'The gap must end after it starts', targetId: gapFieldIds.endsAt });
+			errors.push({ message: 'The Until time must be after the From time', targetId: gapFieldIds.endsAt });
 		}
 		return errors;
 	}
@@ -265,9 +269,9 @@
 			openOnCall();
 			void loadActivity();
 			await loadOnCall();
-			onCallSavedMessage = `The gap for ${gap.staffName} is cleared.`;
+			onCallSavedMessage = `${gap.staffName}'s time out of reach is cleared.`;
 		} catch (error) {
-			clearError = error instanceof Error ? error.message : 'We could not clear the coverage gap.';
+			clearError = error instanceof Error ? error.message : 'We could not clear this time out of reach.';
 		}
 	}
 
@@ -336,6 +340,11 @@
 
 	const gapNow = new Date();
 
+	function clockOrDay(instant: string): string {
+		const { day, clock } = scheduledVisitParts(instant, timeZone, gapNow);
+		return dayIn(new Date(instant), timeZone) === todayInZone ? clock : `${day} ${clock}`;
+	}
+
 	// The gaps with nobody covering them that are in force for the rest of today.
 	const tonightOutGaps = $derived(
 		(onCall?.gaps ?? []).filter(
@@ -362,8 +371,8 @@
 	let coverError = $state('');
 
 	function otherBirthsWords(count: number): string {
-		if (count === 0) return 'On call for no other birth tonight';
-		return `On call for ${count} other ${count === 1 ? 'birth' : 'births'} tonight`;
+		if (count === 0) return 'On call for no other birth today';
+		return `On call for ${count} other ${count === 1 ? 'birth' : 'births'} today`;
 	}
 
 	async function coverTonight(gap: CoverageGap, doula: EngagementDoula) {
@@ -414,7 +423,7 @@
 				label: gap.staffName,
 				value: formatGapTimes(gap.startsAt, gap.endsAt, timeZone, gapNow),
 				...(canWriteGap(gap) && {
-					changes: `the gap for ${gap.staffName}`,
+					changes: `${gap.staffName}'s time out of reach`,
 					isDetailShown: (openOnCallChange === 'gap' && gapBeingChangedId === gap.id) || confirmingClearId === gap.id
 				})
 			})
@@ -432,22 +441,50 @@
 			.map((doula) => ({ value: doula.staffId, label: doula.name }))
 	);
 
+	const isBeforeDays = $derived(
+		!!onCall?.window && !onCall.tonight && !isOnCallEnded && todayInZone < onCall.window.start
+	);
+	const beforeDaysLine = $derived.by(() => {
+		if (!isBeforeDays || !onCall?.window) return;
+		const day = formatCalendarWeekdayDay(onCall.window.start, timeZone, gapNow);
+		return onCall.rule.startRule === 'gestational_week'
+			? `On call starts ${day}, at ${onCall.rule.startWeek} weeks.`
+			: `On call starts ${day}.`;
+	});
+	let isDaysListOpen = $state(false);
+	let isDaysOpenerRefocused = $state(false);
+
+	function closeDaysList() {
+		openOnCall();
+		isDaysListOpen = false;
+		isDaysOpenerRefocused = true;
+	}
+
+	const isDueDateMissing = $derived(
+		!onCall?.window && (onCall?.noWindowReason === 'no_due_date' || onCall?.noWindowReason === 'no_due_date_no_doula')
+	);
+
 	// The On call section's first line (#2755): who is on call tonight, from
 	// the on-call read; nothing before the window or after an outcome.
 	const tonightLine = $derived.by((): { text: string; isNobody: boolean } | undefined => {
 		if (isOnCallEnded || !onCall?.tonight) return undefined;
 		if (onCall.tonight.isNobody) {
-			// Whose gap it is, and until when, so the line answers "why" too.
+			// Whose time out of reach it is, and until when, so the line answers "why" too.
 			const out = tonightOutGaps;
-			const outIds = [...new Set(out.map((gap) => gap.staffId))];
-			if (outIds.length === 0) return { text: 'Nobody on call tonight.', isNobody: true };
+			if (out.length === 0) return { text: 'Nobody on call today.', isNobody: true };
+			const inForce = out.filter((gap) => new Date(gap.startsAt) <= gapNow);
+			const shown = inForce.length > 0 ? inForce : out;
+			const outIds = [...new Set(shown.map((gap) => gap.staffId))];
 			const names = outIds
-				.map((staffId) => (staffId === callerStaffId ? 'you' : out.find((gap) => gap.staffId === staffId)!.staffName))
+				.map((staffId) => (staffId === callerStaffId ? 'you' : shown.find((gap) => gap.staffId === staffId)!.staffName))
 				.toSorted((a, b) => Number(b === 'you') - Number(a === 'you'));
 			const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-			const until =
-				names.length === 1 && out.length === 1 ? ` until ${formatScheduledVisit(out[0]!.endsAt, timeZone)}` : '';
-			return { text: `Nobody on call tonight: ${who} cannot be reached${until}.`, isNobody: true };
+			const until = names.length === 1 && shown.length === 1 ? ` until ${clockOrDay(shown[0]!.endsAt)}` : '';
+			const lead =
+				inForce.length > 0
+					? 'Nobody on call now'
+					: `Nobody on call from ${clockOrDay(shown.map((gap) => gap.startsAt).toSorted((a, b) => a.localeCompare(b))[0]!)}`;
+			return { text: `${lead}: ${who} cannot be reached${until}.`, isNobody: true };
 		}
 		const holders = onCall.tonight.holders;
 		const names = holders.map((holder) => holder.name);
@@ -468,7 +505,7 @@
 -->
 {#snippet onCallDays()}
 	{#if onCallDoulaRows.length > 0}
-		<Heading level={3} text="Doulas on this birth" />
+		<Heading level={3} text="Doulas on this birth" focusOnAppearing={isBeforeDays} />
 		<SummaryList rows={onCallDoulaRows} isStacked>
 			{#snippet value(row)}
 				{#if row.from && row.to}
@@ -480,6 +517,7 @@
 			{#snippet action(row, describedBy)}
 				<Button
 					label="Change days"
+					ariaLabel="Change days for {row.label}"
 					variant="secondary"
 					size="sm"
 					expanded={isDaysChangeOpen(row.staffId)}
@@ -530,8 +568,20 @@
 				</div>
 			{/snippet}
 		</SummaryList>
+		{#if isBeforeDays}
+			<div>
+				<Button label="Cancel" variant="secondary" size="sm" onClick={closeDaysList} />
+			</div>
+		{/if}
 	{/if}
 
+{/snippet}
+
+{#snippet daysAndRule(panel: EngagementOnCall)}
+	{@render onCallDays()}
+	{#if panel.window && panel.rule.startRule === 'gestational_week'}
+		<Text text="On call from {panel.rule.startWeek} weeks." tone="variant" />
+	{/if}
 {/snippet}
 
 {#snippet putAnotherDoulaOn()}
@@ -573,6 +623,7 @@
 				<cluster-l space="var(--space-3)">
 					<Button
 						label="Change"
+						ariaLabel="Change {row.gap.staffName}'s time out of reach from {formatScheduledVisit(row.gap.startsAt, timeZone, gapNow)}"
 						variant="secondary"
 						size="sm"
 						expanded={row.isDetailShown}
@@ -582,6 +633,7 @@
 					/>
 					<Button
 						label="Clear"
+						ariaLabel="Clear {row.gap.staffName}'s time out of reach from {formatScheduledVisit(row.gap.startsAt, timeZone, gapNow)}"
 						variant="secondary"
 						size="sm"
 						expanded={confirmingClearId === row.gap.id}
@@ -722,7 +774,7 @@
 				{/snippet}
 			</LabeledField>
 			<cluster-l space="var(--space-3)">
-				<Button type="submit" label={gapBeingChangedId ? 'Save the gap' : 'Record the gap'} loading={gapSubmission.isSubmitting} />
+				<Button type="submit" label={gapBeingChangedId ? 'Save this time' : 'Record this time'} loading={gapSubmission.isSubmitting} />
 				<Button label="Cancel" variant="secondary" onClick={cancelGapForm} />
 			</cluster-l>
 		</StackedForm>
@@ -733,13 +785,16 @@
 	{@const canRecordGap = panel.window !== undefined && gapStaffOptions.length > 0}
 	{@const isNewGapOpen = openOnCallChange === 'gap' && !gapBeingChangedId}
 	{@const canPutOn = !!tonightLine?.isNobody && isAttachQuestion}
-	{#if tonightLine || canRecordGap}
-		<stack-l class="tonight" class:ruled={!!tonightLine} space="var(--space-4)">
+	{@const canChangeDays = !!beforeDaysLine && isPracticeOwnerOrAdmin && panel.doulas.length > 0 && !isDaysListOpen}
+	{#if tonightLine || beforeDaysLine || canRecordGap}
+		<stack-l class="tonight" class:ruled={!!tonightLine || !!beforeDaysLine} space="var(--space-4)">
 			{#if tonightLine}
 				<p class="answer">
 					{#if tonightLine.isNobody}<span class="mark"><Icon name="warning" size={24} /></span>{/if}
 					<span>{tonightLine.text}</span>
 				</p>
+			{:else if beforeDaysLine}
+				<p class="answer">{beforeDaysLine}</p>
 			{/if}
 			{#if coverGap && coverDoulas.length > 0}
 				<ul class="cover">
@@ -750,7 +805,7 @@
 								<span class="quiet">{otherBirthsWords(doula.otherBirthsTonight)}</span>
 							</span>
 							<Button
-								label="{doula.name.split(' ', 1)[0]} covers tonight"
+								label="{doula.name.split(' ', 1)[0]} covers until {clockOrDay(coverGap.endsAt)}"
 								variant={openOnCallChange === undefined && doula.staffId === primaryCoverId ? 'primary' : 'secondary'}
 								loading={coveringId === doula.staffId}
 								onClick={() => coverTonight(coverGap, doula)}
@@ -765,7 +820,7 @@
 			{#if isToldLineShown}
 				<Text text="Every Owner and Admin has been told." tone="variant" />
 			{/if}
-			{#if canPutOn || (canRecordGap && !isNewGapOpen)}
+			{#if canPutOn || canChangeDays || (canRecordGap && !isNewGapOpen)}
 				<cluster-l space="var(--space-3)">
 					{#if canPutOn}
 						<Button label="Put another Doula on this birth" variant="secondary" onClick={onPutDoulaOn} />
@@ -776,6 +831,18 @@
 							variant="secondary"
 							onClick={openNewGap}
 							focusOnAppearing={isGapOpenerRefocused}
+						/>
+					{/if}
+					{#if canChangeDays}
+						<Button
+							label="Change days"
+							variant="secondary"
+							focusOnAppearing={isDaysOpenerRefocused}
+							onClick={() => {
+								openOnCall();
+								isDaysOpenerRefocused = false;
+								isDaysListOpen = true;
+							}}
 						/>
 					{/if}
 				</cluster-l>
@@ -793,6 +860,11 @@
 	{@render tonightBlock(onCall)}
 	{#if !onCall.window}
 		<Text text={describeNoWindow(onCall.noWindowReason ?? '')} tone="muted" />
+		{#if isDueDateMissing && canGiveDueDate && onGiveDueDate}
+			<div>
+				<Button label="Give the due date" variant="secondary" onClick={onGiveDueDate} />
+			</div>
+		{/if}
 		{#if putDoulaOnWords}
 			<div>
 				<Link href="#details" label={putDoulaOnWords} onClick={onPutDoulaOn} />
@@ -804,11 +876,16 @@
 		<Notice variant="status" message={onCallSavedMessage} isFocusedOnAppear />
 	{/if}
 
-	{@render onCallDays()}
-	{#if onCall.window && onCall.rule.startRule === 'gestational_week'}
-		<Text text="On call from {onCall.rule.startWeek} weeks." tone="variant" />
+	{#if !isBeforeDays}
+		{@render daysAndRule(onCall)}
+	{:else if isDaysListOpen}
+		<stack-l space="var(--space-4)" role="presentation" onkeydown={(event: KeyboardEvent) => closeOnEscape(event, closeDaysList)}>
+			{@render daysAndRule(onCall)}
+		</stack-l>
 	{/if}
-	{@render onCallGaps(onCall)}
+	{#if onCall.gaps.length > 0 || (onCall.window && !isBeforeDays)}
+		{@render onCallGaps(onCall)}
+	{/if}
 {:else}
 	<Skeleton label="Loading who is on call" />
 {/if}

@@ -304,8 +304,7 @@
 				});
 				const nav = splitElement?.querySelector('nav');
 				if (nav && getComputedStyle(nav).display === 'none') {
-					const header = splitElement?.parentElement?.querySelector<HTMLElement>('.record-header');
-					if (header && header.getBoundingClientRect().top < 0) header.scrollIntoView({ block: 'start' });
+					splitElement?.querySelector<HTMLElement>('.split-back')?.scrollIntoView({ block: 'start' });
 				} else if (heading.getBoundingClientRect().top < 0) {
 					heading.scrollIntoView({ block: 'start' });
 				}
@@ -805,14 +804,20 @@
 		 */
 		.split {
 			container: record-split / inline-size;
+		}
+
+		center-l {
 			--outer-text-size: var(--text-body-size);
 		}
 
-		.split-grid {
+		center-l > * {
 			--text-body-size: var(--outer-text-size);
 			--text-body-sm-size: var(--outer-text-size);
 			--text-label-size: var(--outer-text-size);
 			--text-meta-size: var(--outer-text-size);
+		}
+
+		.split-grid {
 			font-size: var(--text-body-size);
 			display: grid;
 			grid-template-columns: minmax(0, 1fr);
@@ -902,14 +907,19 @@
 
 		.split-back {
 			margin-block-end: var(--space-4);
+			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
+		}
+
+		.pane section > stack-l {
+			--pane-measure: var(--measure);
+		}
+
+		.pane section[data-width='entries'] > stack-l {
+			--pane-measure: var(--entry-measure);
 		}
 
 		.pane section > stack-l > :global(*:not(.frame, .cards)) {
-			max-inline-size: var(--measure);
-		}
-
-		.pane section[data-width='entries'] > stack-l > :global(*:not(.frame, .cards)) {
-			max-inline-size: var(--entry-measure);
+			max-inline-size: var(--pane-measure);
 		}
 
 		.pane section[data-caps-cards] > stack-l > :global(.cards) {

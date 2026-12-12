@@ -170,7 +170,7 @@ func refuseBulkAsk(w http.ResponseWriter, call staffauth.Call, staffID string, s
 		details[fieldEndsAt] = MsgEndsBeforeStarts
 	}
 	if len(details) > 0 {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The coverage gap could not be saved.", details)
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time out of reach could not be saved.", details)
 		return true
 	}
 	if staffID != call.StaffID && !call.Reader.IsOwnerOrAdmin() {
@@ -257,7 +257,7 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) http.Handler {
 			return
 		}
 		if len(req.Births) == 0 {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The coverage gap could not be saved.",
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time out of reach could not be saved.",
 				map[string]string{fieldBirths: MsgNoBirthsChosen})
 			return
 		}
@@ -288,7 +288,7 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) http.Handler {
 			facts[i] = f
 		}
 		if len(details) > 0 {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The coverage gap could not be saved.", details)
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time out of reach could not be saved.", details)
 			return
 		}
 

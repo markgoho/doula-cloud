@@ -32,11 +32,11 @@ const (
 	// each is fixed by something different and "add a due date" is wrong
 	// advice for four of them -- the same rule the roster follows when
 	// it states why a birth has no window rather than guessing a date.
-	MsgNoWindowNoDueDate  = "This birth has no on-call window yet, so there is no time to record a gap in. Add a due date first."
-	MsgNoWindowPostpartum = "Postpartum care is not on-call work, so there is no on-call window to record a gap in."
-	MsgNoWindowCompleted  = "Care has ended on this birth, so there is no on-call window to record a gap in."
-	MsgNoWindowNobodyOnIt = "Nobody is on this birth yet, so there is nobody to record a gap for."
-	MsgNoWindowEnded      = "The baby arrived before on call would have opened, so there is no window to record a gap in."
+	MsgNoWindowNoDueDate  = "This birth has no on-call window yet, so there is no time to record a time out of reach in. Add a due date first."
+	MsgNoWindowPostpartum = "Postpartum care is not on-call work, so there is no on-call window to record a time out of reach in."
+	MsgNoWindowCompleted  = "Care has ended on this birth, so there is no on-call window to record a time out of reach in."
+	MsgNoWindowNobodyOnIt = "Nobody is on this birth yet, so there is nobody to record a time out of reach for."
+	MsgNoWindowEnded      = "The baby arrived before on call would have opened, so there is no window to record a time out of reach in."
 	MsgNotOnCall          = "Choose a doula who is on this birth."
 	// MsgStaffIDNeeded is the gap form's own empty-Doula words (#1916):
 	// the form opens with no Doula chosen (ADR-0055), so a send that
@@ -45,14 +45,14 @@ const (
 	// The three range refusals are the page's own words too (#1969): the
 	// gap form checks an empty From, an empty Until and an Until that is
 	// not after From itself, and lists the page's and these in one summary.
-	MsgStartsAtRequired = "Enter when the gap starts"
-	MsgEndsAtRequired   = "Enter when the gap ends"
-	MsgEndsBeforeStarts = "The gap must end after it starts"
-	MsgOutsideWindow    = "The gap must fall inside this birth's on-call window."
+	MsgStartsAtRequired = "Enter the From day and time"
+	MsgEndsAtRequired   = "Enter the Until day and time"
+	MsgEndsBeforeStarts = "The Until time must be after the From time"
+	MsgOutsideWindow    = "The time out of reach must fall inside this birth's on-call days."
 	MsgReasonTooLong    = "Keep the reason to 500 characters or fewer."
 	MsgCoverIsTheSame   = "Choose someone other than the doula who cannot be reached."
-	MsgOnlyYourOwnGap   = "You can record a gap only for yourself. An owner or an admin can record one for a colleague."
-	MsgGapNotFound      = "This coverage gap was not found. It may already have been cleared."
+	MsgOnlyYourOwnGap   = "You can record a time out of reach only for yourself. An Owner or Admin can record one for a colleague."
+	MsgGapNotFound      = "This time out of reach was not found. It may already have been cleared."
 )
 
 // GapRequest is the body of a gap create and a gap edit. An edit is a
@@ -146,7 +146,7 @@ func refuseNoStaffID(w http.ResponseWriter, req GapRequest) bool {
 	if req.StaffID != "" {
 		return false
 	}
-	apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The coverage gap could not be saved.",
+	apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time out of reach could not be saved.",
 		map[string]string{fieldStaffID: MsgStaffIDNeeded})
 	return true
 }
@@ -176,7 +176,7 @@ func (c gapWrite) accept(w http.ResponseWriter, req GapRequest) (gapFacts, bool)
 func (c gapWrite) validate(w http.ResponseWriter, req GapRequest) (gapFacts, bool) {
 	facts, details := c.check(req)
 	if len(details) > 0 {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The coverage gap could not be saved.", details)
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "This time out of reach could not be saved.", details)
 		return gapFacts{}, false
 	}
 	return facts, true

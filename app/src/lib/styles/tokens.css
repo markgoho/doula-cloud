@@ -271,6 +271,9 @@
 	--border-thin: 1px;
 	--border-active: 2px;
 
+	--link-underline-offset: 0.2em;
+	--link-underline-thickness: var(--border-thin);
+
 	/* The focus ring. Its own pair rather than --border-active, because a
 	   focus ring is not a border: it is drawn outside the box, it is the
 	   same on every control whatever that control's border does, and WCAG
