@@ -43,6 +43,7 @@ function properties(overrides: Partial<Properties> = {}): Properties {
 		onCallError: '',
 		isOnCallEnded: false,
 		todayInZone: '2026-11-14',
+		now: new Date(),
 		isAttachQuestion: false,
 		putDoulaOnWords: '',
 		narrowFrom: {},
@@ -191,6 +192,13 @@ describe('nobody on call tonight', () => {
 		render(OnCallPane, properties({ onCall: nobody }));
 
 		await expect.element(testPage.getByRole('button', { name: 'Put Priya on call tonight' })).toBeVisible();
+	});
+
+	it('reads the instant the screen hands it, not the one it mounted at', async () => {
+		render(OnCallPane, properties({ onCall: nobody, now: new Date('2026-11-15T01:00:00Z') }));
+
+		await expect.element(testPage.getByRole('button', { name: 'Put Priya on call until Sun Nov 15, 5:00am' })).toBeVisible();
+		expect(testPage.getByText(/Nobody on call from 7:00pm/).query()).toBeNull();
 	});
 
 	it('words the cover until the time ends while the time a Doula cannot be reached is open', async () => {

@@ -44,6 +44,7 @@
 		onCallError: string;
 		isOnCallEnded: boolean;
 		todayInZone: string;
+		now: Date;
 		isAttachQuestion: boolean;
 		putDoulaOnWords: string;
 		narrowFrom: Record<string, string>;
@@ -64,6 +65,7 @@
 		onCallError,
 		isOnCallEnded,
 		todayInZone,
+		now,
 		isAttachQuestion,
 		putDoulaOnWords,
 		narrowFrom = $bindable(),
@@ -133,6 +135,11 @@
 	let gapBeingChangedId = $state<string | undefined>();
 
 	function openOnCall(change?: OnCallChange) {
+		const doulas = onCall?.doulas ?? [];
+		for (const doula of doulas) {
+			narrowFrom[doula.staffId] = doula.from ?? '';
+			narrowTo[doula.staffId] = doula.to ?? '';
+		}
 		openOnCallChange = change;
 		isGapOpenerRefocused = false;
 		refocusedGapId = undefined;
@@ -311,7 +318,7 @@
 	   window to narrow; the endpoint refuses anyone else whatever is drawn.
 	   With no window at all -- after a loss, say (#2220) -- the row names no
 	   window that never was. */
-	const sayDay = (day: string) => formatCalendarWeekdayDay(day, timeZone, gapNow);
+	const sayDay = (day: string) => formatCalendarWeekdayDay(day, timeZone, now);
 
 	const onCallDoulaRows = $derived(
 		(onCall?.doulas ?? []).map(
@@ -341,10 +348,8 @@
 		return isPracticeOwnerOrAdmin || gap.staffId === callerStaffId;
 	}
 
-	const gapNow = new Date();
-
 	function clockOrDay(instant: string): string {
-		const { day, clock } = scheduledVisitParts(instant, timeZone, gapNow);
+		const { day, clock } = scheduledVisitParts(instant, timeZone, now);
 		return dayIn(new Date(instant), timeZone) === todayInZone ? clock : `${day} ${clock}`;
 	}
 
@@ -353,7 +358,7 @@
 		(onCall?.gaps ?? []).filter(
 			(gap) =>
 				!gap.coveringStaffName &&
-				gapNow < new Date(gap.endsAt) &&
+				now < new Date(gap.endsAt) &&
 				dayIn(new Date(gap.startsAt), timeZone) <= todayInZone
 		)
 	);
@@ -369,7 +374,7 @@
 		return (onCall?.doulas ?? []).filter((doula) => !outIds.has(doula.staffId));
 	});
 	const coverWhen = $derived(
-		coverGap && nobodyWhen([coverGap], gapNow) === 'now' ? `until ${clockOrDay(coverGap.endsAt)}` : 'tonight'
+		coverGap && nobodyWhen([coverGap], now) === 'now' ? `until ${clockOrDay(coverGap.endsAt)}` : 'tonight'
 	);
 	const primaryCoverId = $derived((coverDoulas.find((doula) => doula.otherBirthsTonight === 0) ?? coverDoulas[0])?.staffId);
 	const isToldLineShown = $derived(!isPracticeOwnerOrAdmin && !isOnCallEnded && !!onCall?.tonight?.isNobody && tonightOutGaps.length > 0);
@@ -427,7 +432,7 @@
 			(gap): GapRow => ({
 				gap,
 				label: gap.staffName,
-				value: formatGapTimes(gap.startsAt, gap.endsAt, timeZone, gapNow),
+				value: formatGapTimes(gap.startsAt, gap.endsAt, timeZone, now),
 				...(canWriteGap(gap) && {
 					changes: `when ${gap.staffName} cannot be reached`,
 					isDetailShown: (openOnCallChange === 'gap' && gapBeingChangedId === gap.id) || confirmingClearId === gap.id
@@ -452,7 +457,7 @@
 	);
 	const beforeDaysLine = $derived.by(() => {
 		if (!isBeforeDays || !onCall?.window) return;
-		const day = formatCalendarWeekdayDay(onCall.window.start, timeZone, gapNow);
+		const day = formatCalendarWeekdayDay(onCall.window.start, timeZone, now);
 		return onCall.rule.startRule === 'gestational_week'
 			? `On call starts ${day}, at ${onCall.rule.startWeek} weeks.`
 			: `On call starts ${day}.`;
@@ -483,7 +488,7 @@
 			// Whose time a Doula cannot be reached it is, and until when, so the line answers "why" too.
 			const out = tonightOutGaps;
 			if (out.length === 0) return { text: 'Nobody on call tonight.', isNobody: true };
-			const inForce = out.filter((gap) => new Date(gap.startsAt) <= gapNow);
+			const inForce = out.filter((gap) => new Date(gap.startsAt) <= now);
 			const shown = inForce.length > 0 ? inForce : out;
 			const outIds = [...new Set(shown.map((gap) => gap.staffId))];
 			const names = outIds
@@ -621,7 +626,7 @@
 				<stack-l space="var(--space-1)">
 					<cluster-l space="var(--space-3)" align="baseline">
 						<span>
-							<CoverageGapWhen startsAt={row.gap.startsAt} endsAt={row.gap.endsAt} {timeZone} now={gapNow} />
+							<CoverageGapWhen startsAt={row.gap.startsAt} endsAt={row.gap.endsAt} {timeZone} now={now} />
 						</span>
 						<Badge
 							label={row.gap.coveringStaffName ? `${row.gap.coveringStaffName} covering` : 'Nobody covering'}
@@ -637,7 +642,7 @@
 				<cluster-l space="var(--space-3)">
 					<Button
 						label="Change"
-						ariaLabel="Change when {row.gap.staffName} cannot be reached, from {formatScheduledVisit(row.gap.startsAt, timeZone, gapNow)}"
+						ariaLabel="Change when {row.gap.staffName} cannot be reached, from {formatScheduledVisit(row.gap.startsAt, timeZone, now)}"
 						variant="secondary"
 						size="sm"
 						expanded={row.isDetailShown}
@@ -647,7 +652,7 @@
 					/>
 					<Button
 						label="Clear"
-						ariaLabel="Clear when {row.gap.staffName} cannot be reached, from {formatScheduledVisit(row.gap.startsAt, timeZone, gapNow)}"
+						ariaLabel="Clear when {row.gap.staffName} cannot be reached, from {formatScheduledVisit(row.gap.startsAt, timeZone, now)}"
 						variant="secondary"
 						size="sm"
 						expanded={confirmingClearId === row.gap.id}

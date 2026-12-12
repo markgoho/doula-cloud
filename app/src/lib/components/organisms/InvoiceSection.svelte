@@ -717,6 +717,7 @@
 	function startSettling(kind: Settling['kind'], invoiceId: string) {
 		canceledSettling = undefined;
 		settleError = '';
+		paymentRecorded = '';
 		settling = { kind, invoiceId };
 	}
 
@@ -728,9 +729,19 @@
 
 	async function confirmSettling(current: Settling) {
 		settleError = '';
+		// Set: the confirm is drawn only on an Invoice in the list.
+		const settled = invoices.find((invoice) => invoice.id === current.invoiceId)!;
 		try {
 			await (current.kind === 'void' ? onVoidInvoice : onWriteOffInvoice)(current.invoiceId);
 			settling = undefined;
+			hasCreated = false;
+			const amount = formatAmount(settled.amountCents);
+			// The confirm and both openers are gone, so the status is where focus ends.
+			await tick();
+			paymentRecorded =
+				current.kind === 'void'
+					? `${settled.reference} is void. The ${amount} is back in Left to bill.`
+					: `${settled.reference} is written off. The ${amount} stays billed.`;
 		} catch (error_) {
 			settleError = refusalWords(error_, current.kind === 'void' ? 'We could not void this Invoice.' : 'We could not write off this Invoice.');
 		}

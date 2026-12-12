@@ -1129,6 +1129,7 @@ describe('InvoiceSection.svelte', () => {
 			await voidIt().click();
 
 			expect(onVoidInvoice).toHaveBeenCalledWith(openByHand.id);
+			await expect.element(page.getByText('INV-0003 is void.', { exact: false })).toHaveFocus();
 		});
 
 		it('asks first when Write off is pressed, then calls onWriteOffInvoice', async () => {
@@ -1140,6 +1141,7 @@ describe('InvoiceSection.svelte', () => {
 			await writeOffIt().click();
 
 			expect(onWriteOffInvoice).toHaveBeenCalledWith(openByHand.id);
+			await expect.element(page.getByText('INV-0003 is written off.', { exact: false })).toHaveFocus();
 		});
 
 		it('says the Client in the plainest words when no name is given', async () => {

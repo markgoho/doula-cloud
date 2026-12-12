@@ -1787,6 +1787,7 @@ if (contractBilling) {
 	 */
 	let onCall = $state<EngagementOnCall | undefined>();
 	let onCallError = $state('');
+	let onCallNow = $state(new Date());
 
 	// #2755: the sections' order, settled from the Engagement read alone so
 	// nothing moves when a later read lands; "Jump to" follows it.
@@ -1879,7 +1880,7 @@ if (contractBilling) {
 				hasDoula: attachedDoulas.length > 0,
 				isDoulaWanted: displayStatus !== 'completed' && detail.canAddDoulas,
 				tonight: tonight && { isNobody: tonight.isNobody, holders: tonight.holders.map((holder) => holder.name) },
-				nobodyWhen: nobodyWhen(onCall?.gaps ?? [], new Date()),
+				nobodyWhen: nobodyWhen(onCall?.gaps ?? [], onCallNow),
 				startsOn: startsFrom && todayInZone < startsFrom ? formatDay(startsFrom) : undefined
 			}),
 			'Birth outcome': birthOutcomeLine({
@@ -1968,6 +1969,7 @@ if (contractBilling) {
 				reference.practiceId,
 				reference.engagementId
 			);
+			onCallNow = new Date();
 			onCall = panel;
 			narrowFrom = Object.fromEntries(panel.doulas.map((d) => [d.staffId, d.from ?? '']));
 			narrowTo = Object.fromEntries(panel.doulas.map((d) => [d.staffId, d.to ?? '']));
@@ -2832,7 +2834,7 @@ if (contractBilling) {
 					sent takes the invite's place.
 				-->
 				{#if hasNeverInvitedClient && hasClientEmailOnFile}
-					<EmptyState message="No Contract yet. Invite the Client to sign in first." />
+					<EmptyState message="No Contract yet. Waiting on sign-in." />
 				{:else}
 					<EmptyState message="No Contract yet." />
 					<Notice variant="info" message={contractInviteBlock} />
@@ -2843,12 +2845,13 @@ if (contractBilling) {
 							<Button
 								label={inviteToSignInLabel}
 								variant="secondary"
+								size="sm"
 								onClick={handleSendPortalInvite}
 								loading={isSendingPortalInvite}
 							/>
 						{/if}
 						{#if canCreateContract}
-							<Button label="Create a Draft Contract" variant="secondary" onClick={handleCreateContract} />
+							<Button label="Create a Draft Contract" variant="secondary" size="sm" onClick={handleCreateContract} />
 						{/if}
 					</cluster-l>
 				{/if}
@@ -3064,6 +3067,7 @@ if (contractBilling) {
 		{onCallError}
 		{isOnCallEnded}
 		{todayInZone}
+		now={onCallNow}
 		{isAttachQuestion}
 		{putDoulaOnWords}
 		bind:narrowFrom

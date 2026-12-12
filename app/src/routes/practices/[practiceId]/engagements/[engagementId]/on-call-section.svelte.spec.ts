@@ -659,6 +659,21 @@ describe('the on-call section on a birth (#1093)', () => {
 			expect(testPage.getByLabelText('First day on call').query()).toBeNull();
 		});
 
+		it('shows the saved days again after a typed date is abandoned by Cancel or by pressing Change again', async () => {
+			await setupOnCall();
+			await daysChange(1).click();
+			await testPage.getByLabelText('First day on call').fill('2026-10-20');
+			await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+			await daysChange(1).click();
+			await expect.element(testPage.getByLabelText('First day on call')).toHaveValue('2026-10-31');
+
+			await testPage.getByLabelText('First day on call').fill('2026-10-21');
+			await daysChange(1).click();
+			await daysChange(1).click();
+			await expect.element(testPage.getByLabelText('First day on call')).toHaveValue('2026-10-31');
+		});
+
 		it('closes a Doula’s days form on Escape and hands focus back to her Change days', async () => {
 			await setupOnCall();
 			await daysChange(0).click();

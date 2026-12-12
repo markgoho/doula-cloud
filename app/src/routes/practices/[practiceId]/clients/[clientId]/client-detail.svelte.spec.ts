@@ -734,7 +734,7 @@ describe('Practice questions', () => {
 		atSection('details');
 		await setup({ overrides: { standing: 'erased', erasedAt: '2026-12-02T15:00:00Z' } });
 
-		await expect.element(testPage.getByText('Portal invite', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Client sign-in', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: /Send a text/ })).not.toBeInTheDocument();
 	});
 

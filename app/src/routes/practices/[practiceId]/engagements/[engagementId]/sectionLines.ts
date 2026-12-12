@@ -76,7 +76,9 @@ export function onCallLine(input: OnCallInput): LineState {
 	}
 	if (!input.tonight && input.isUnread) return failed();
 	if (input.tonight?.isNobody) {
-		return { words: input.nobodyWhen === 'now' ? 'Nobody on call now' : 'Nobody tonight', tone: 'warning' };
+		return input.nobodyWhen === 'now'
+			? { words: 'Nobody on call now', label: 'nobody on call now', tone: 'warning' }
+			: { words: 'Nobody tonight', label: 'nobody tonight', tone: 'warning' };
 	}
 	if (input.tonight) return { words: `${input.tonight.holders.join(' and ')} tonight` };
 	if (!input.hasDoula) return { words: 'No Doula yet' };

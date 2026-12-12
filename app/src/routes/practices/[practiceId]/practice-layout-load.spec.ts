@@ -481,7 +481,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 			await load(loadArguments);
 			unreachable();
 
-			await expect(load(loadArguments)).rejects.toThrow('Failed to fetch');
+			await expect(load(loadArguments)).rejects.toThrow(CONNECTION_PROBLEM);
 		});
 
 		it.each([

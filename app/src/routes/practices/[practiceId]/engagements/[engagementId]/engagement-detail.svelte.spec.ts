@@ -2249,7 +2249,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await openSection('Contract');
 
 		await expect
-			.element(contractRegion().getByText('No Contract yet. Invite the Client to sign in first.'))
+			.element(contractRegion().getByText('No Contract yet. Waiting on sign-in.'))
 			.toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
@@ -2279,7 +2279,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 			.element(contractRegion().getByText('This Client was erased, so nobody can be invited to sign in.'))
 			.toBeVisible();
 		expect(contractRegion().getByText(/no email address on file/).elements()).toHaveLength(0);
-		expect(contractRegion().getByText(/Invite the Client to sign in first/).elements()).toHaveLength(0);
+		expect(contractRegion().getByText(/Waiting on sign-in/).elements()).toHaveLength(0);
 	});
 
 	it('says why the invite cannot be sent when the Client has no email address', async () => {
@@ -2290,7 +2290,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		);
 		await openSection('Contract');
 
-		expect(contractRegion().getByText(/Invite the Client to sign in first/).elements()).toHaveLength(0);
+		expect(contractRegion().getByText(/Waiting on sign-in/).elements()).toHaveLength(0);
 		await expect
 			.element(
 				contractRegion().getByText('This Client has no email address on file. Add one before inviting this Client to sign in.')
@@ -5376,7 +5376,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			{ ...beforeTheBirth, tonight: { holders: [], isNobody: true } }
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'On call, Nobody tonight' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'On call, nobody tonight' })).toBeVisible();
 		expect(testPage.getByText('Nobody on call tonight', { exact: true }).elements()).toHaveLength(0);
 	});
 
@@ -5385,7 +5385,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await openSection('On call');
 
 		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
-		await expect.poll(() => testPage.getByRole('link', { name: 'On call, Nobody tonight' }).elements()).toHaveLength(0);
+		await expect.poll(() => testPage.getByRole('link', { name: 'On call, nobody tonight' }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByRole('link', { name: 'On call', exact: true })).toBeVisible();
 	});
 
@@ -5394,7 +5394,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await openSection('On call');
 
 		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
-		expect(testPage.getByRole('link', { name: 'On call, Nobody tonight' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: 'On call, nobody tonight' }).elements()).toHaveLength(0);
 	});
 
 	it.each([
@@ -5564,7 +5564,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			}
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'On call, Nobody tonight' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'On call, nobody tonight' })).toBeVisible();
 	});
 
 	it('says when the days begin before they have', async () => {
