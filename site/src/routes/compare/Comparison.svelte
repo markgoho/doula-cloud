@@ -67,8 +67,10 @@ with no edit to it.
 				{@const from = source(fact.source)}
 				<li>
 					{fact.text}
-					<a href={from.url}>{from.title}</a>, checked on
-					<time datetime={checked.datetime}>{checked.text}</time>.
+					<span class="source">
+						<a href={from.url}>{from.title}</a>, checked on
+						<time datetime={checked.datetime}>{checked.text}</time>.
+					</span>
 				</li>
 			{/each}
 		</ul>
@@ -104,8 +106,10 @@ with no edit to it.
 				<li>
 					{flat.label} is {usd(flat.yearly)} a year. Up to {cheaper} clients a year cost less on {PRODUCT_NAME}.
 					From {cheaper + 1} clients a year {PRODUCT_NAME} costs the same or more.
-					<a href={from.url}>{from.title}</a>, checked on
-					<time datetime={checked.datetime}>{checked.text}</time>.
+					<span class="source">
+						<a href={from.url}>{from.title}</a>, checked on
+						<time datetime={checked.datetime}>{checked.text}</time>.
+					</span>
 				</li>
 			{/each}
 		</ul>
@@ -146,5 +150,14 @@ with no edit to it.
 <style>
 	li {
 		overflow-wrap: anywhere;
+	}
+
+	/* Each fact leads, and where it was read sits under it, quieter. */
+	.source {
+		display: block;
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-meta-size);
+		line-height: var(--text-meta-leading);
+		letter-spacing: var(--text-meta-tracking);
 	}
 </style>
