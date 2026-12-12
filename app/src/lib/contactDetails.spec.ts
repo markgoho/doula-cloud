@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { formatAddress, formatPhoneNumber } from './contactDetails';
+import { callHref, formatAddress, formatPhoneNumber, smsHref } from './contactDetails';
+
+describe('callHref and smsHref (#3253)', () => {
+	it('write a US number with its country code', () => {
+		expect(callHref('(585) 555-0142')).toBe('tel:+15855550142');
+		expect(callHref('1 585 555 0142')).toBe('tel:+15855550142');
+		expect(smsHref('(585) 555-0142')).toBe('sms:+15855550142');
+	});
+
+	it('keep another country as typed', () => {
+		expect(callHref('+44 20 7946 0958')).toBe('tel:+442079460958');
+		expect(smsHref('+44 20 7946 0958')).toBe('sms:+442079460958');
+	});
+
+	it('give nothing for a value with no digits', () => {
+		expect(callHref('')).toBeUndefined();
+		expect(smsHref('')).toBeUndefined();
+	});
+});
 
 describe('formatAddress (#2147)', () => {
 	it('puts no comma between the state and the ZIP code', () => {

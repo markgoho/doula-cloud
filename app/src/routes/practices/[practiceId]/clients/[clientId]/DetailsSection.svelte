@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import type { ClientDetail } from '#lib/clientDetail.js';
 	import { holdChangeFocus } from '#lib/changeFocus.js';
-	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
+	import { formatAddress, formatPhoneNumber, smsHref } from '#lib/contactDetails.js';
 	import { formatCalendarDay, formatInstantThisYear } from '#lib/dates.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import { isBlockedInvite } from '#lib/portalInvite.js';
@@ -15,7 +15,7 @@
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import { detailsChangeHref, detailsHref } from './details/details.js';
 	import { FAMILY_NAME_ID, PREFERRED_NAME_ID } from '../questions/questionJourney.js';
-	import { callHrefOf, detailsGiven, mailHref, mapsHref } from './clientSections.js';
+	import { detailsGiven, mailHref, mapsHref } from './clientSections.js';
 
 	interface DetailRow extends SummaryListRow {
 		kind?: 'blank' | 'email' | 'phone' | 'address' | 'portal';
@@ -58,7 +58,7 @@
 		onInvite
 	}: Properties = $props();
 
-	const textHref = $derived(callHrefOf(detail)?.replace(/^tel:/, 'sms:'));
+	const textHref = $derived(detail.erasedAt ? undefined : smsHref(detail.phone)); // contact:ignore -- a texting address, not a drawn number
 	const address = $derived(formatAddress(detail));
 	const maps = $derived(mapsHref(detail));
 	const blankWords = $derived(detail.erasedAt ? 'Erased' : 'Not given');

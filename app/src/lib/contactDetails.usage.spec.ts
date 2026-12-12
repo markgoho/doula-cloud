@@ -84,6 +84,52 @@ const offenses = svelteFiles.flatMap((file) =>
 	findRawContactDetails(file, readFileSync(path.join(appRoot, file), 'utf8'))
 );
 
+/*
+ * #3253: a `tel:` or `sms:` address is written by `callHref` and `smsHref`
+ * in `contactDetails.ts` and nowhere else, so one Client's number is one
+ * address on every record. A hand-built one (`tel:${phone}`) drops the
+ * country code. Specs are outside the sweep; `contact:ignore` and a reason
+ * on the line is the override.
+ */
+const DIALING_SCHEME = /\b(?:tel|sms):/;
+
+function findHandBuiltDialingAddress(file: string, source: string): Offense[] {
+	return source.split('\n').flatMap((text, index) => {
+		if (text.includes(IGNORE_MARKER) || !DIALING_SCHEME.test(text)) return [];
+		return [{ file, line: index + 1 }];
+	});
+}
+
+const sourceFiles = globFiles('src/**/*.{svelte,ts}', { cwd: appRoot }).filter(
+	(file) => !/\.(?:spec|e2e)\.ts$/.test(file) && file !== 'src/lib/contactDetails.ts'
+);
+const handBuilt = sourceFiles.flatMap((file) =>
+	findHandBuiltDialingAddress(file, readFileSync(path.join(appRoot, file), 'utf8'))
+);
+
+describe('a tel: or sms: address is written by contactDetails.ts alone (#3253)', () => {
+	it('reads the screens that link a number', () => {
+		expect(sourceFiles).toContain('src/routes/practices/[practiceId]/engagements/[engagementId]/EngagementScreen.svelte');
+		expect(sourceFiles).toContain('src/routes/practices/[practiceId]/clients/[clientId]/DetailsSection.svelte');
+	});
+
+	it('finds a hand-built call or text address and leaves a marked line', () => {
+		expect(findHandBuiltDialingAddress('a.svelte', 'href="tel:{phone}"')).toEqual([{ file: 'a.svelte', line: 1 }]);
+		expect(findHandBuiltDialingAddress('a.ts', 'return `sms:${digits}`;')).toEqual([{ file: 'a.ts', line: 1 }]);
+		expect(findHandBuiltDialingAddress('a.ts', 'tel:+1 // ' + IGNORE_MARKER + ': a demo')).toEqual([]);
+		expect(findHandBuiltDialingAddress('a.ts', 'const hotel = 1;')).toEqual([]);
+	});
+
+	it('finds no hand-built tel: or sms: address', () => {
+		expect(
+			handBuilt.map(
+				(offense) =>
+					`${offense.file}:${offense.line} builds a tel: or sms: address by hand -- use callHref or smsHref from contactDetails.ts, or put ${IGNORE_MARKER} and a reason on the line`
+			)
+		).toEqual([]);
+	});
+});
+
 describe('an address and a phone number reach the screen through contactDetails.ts (#2147)', () => {
 	it('reads the screens that print one', () => {
 		expect(svelteFiles).toContain('src/routes/practices/[practiceId]/clients/[clientId]/+page.svelte');
