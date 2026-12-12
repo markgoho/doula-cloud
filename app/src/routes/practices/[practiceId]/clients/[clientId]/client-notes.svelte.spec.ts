@@ -110,9 +110,18 @@ describe('reading the notes', () => {
 		await expect.element(testPage.getByText('Gave birth at home last time and wants the same.', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('Anne-Marie Ochieng-Whitfield')).toBeVisible();
 		await expect.element(testPage.getByText('Nov 20, 2026, 10:04am')).toBeVisible();
-		await expect.element(testPage.getByText('Changed Nov 22, 2026')).toBeVisible();
+		await expect.element(testPage.getByText('Changed Nov 22, 2026, 10:00am')).toBeVisible();
 		await expect.element(testPage.getByText('Prefers calls after nine in the morning.')).toBeVisible();
 		await expect.element(testPage.getByText('Bethany Kroll')).toBeVisible();
+	});
+
+	it('says the day and clock time a note was changed in the Practice zone, and keeps the instant', async () => {
+		const changedAt = '2026-11-23T03:30:00Z';
+		await setup({ first: { ...notesPage, items: [{ ...ownNote, changedAt }, otherNote] } });
+
+		const changed = testPage.getByText('Changed Nov 22, 2026, 10:30pm');
+		await expect.element(changed).toBeVisible();
+		await expect.element(changed).toHaveAttribute('datetime', changedAt);
 	});
 
 	it('offers Change and Remove only where the BFF said the reader may', async () => {
@@ -431,7 +440,7 @@ describe('changing a note', () => {
 
 		await expect.element(testPage.getByText('Note changed.')).toBeVisible();
 		await expect.element(testPage.getByText('Corrected.', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('Changed Dec 11, 2026')).toBeVisible();
+		await expect.element(testPage.getByText('Changed Dec 11, 2026, 10:00am')).toBeVisible();
 		await expect.element(button('Change')).toHaveFocus();
 		expect(calls.at(-1)).toEqual({ method: 'PATCH', path: `${base}/note-1`, body: JSON.stringify({ body: 'Corrected.' }) });
 	});
