@@ -35,6 +35,9 @@ import { describeWorld, type SeededClient } from '../e2e/simulation/world';
 import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backdateContractNotices, backdateContracts, backdateDoulaAttached, backdateEngagementActivityToTheirCare, backdateEngagementEnd, backdateEngagementHistory, backdateEngagementRequests, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, eraseClientRecord, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readSimulatedNow, readStaffInviteToken, seedFoundingGrant, seedStartNotes, seedStripeRail, seedWorkStarted, setPortalInviteDelivery, simulatedPracticeDateAfter, suppressEmail, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
 import { signInEnrolled } from '../e2e/mfa';
 import { acceptStaffInvite } from '../e2e/staffSignup';
+import type { ClientDetail } from '../src/lib/clientDetail';
+import type { VoidRequestSummary } from '../src/lib/contract';
+import type { DoulaFee } from '../src/lib/doulaFee';
 import { TYPICAL_PRACTICE_NAME, TYPICAL_STAFF, type TypicalStaff } from '../src/routes/typicalPilot';
 import {
 	addClient,
@@ -1001,7 +1004,7 @@ async function askToVoid(
 	asker: DoulaSession,
 	reason: string
 ): Promise<string> {
-	const { voidRequests } = await send<{ voidRequests: { id: string; requestedBy: string }[] }>(
+	const { voidRequests } = await send<{ voidRequests: Pick<VoidRequestSummary, 'id' | 'requestedBy'>[] }>(
 		request,
 		'POST',
 		`/api/practices/${roster.practiceId}/engagements/${engagement.engagementId}/contract/void-request`,
@@ -1297,7 +1300,7 @@ async function seedWalkStates(
 	]);
 
 	const morgan = named('birth', 'Morgan', 'Grier');
-	const { items } = await send<{ items: { attachmentId: string }[] }>(request, 'GET', `${engagementPath(morgan.engagementId)}/doula-fees`, owner);
+	const { items } = await send<{ items: Pick<DoulaFee, 'attachmentId'>[] }>(request, 'GET', `${engagementPath(morgan.engagementId)}/doula-fees`, owner);
 	await send(request, 'POST', `${engagementPath(morgan.engagementId)}/doula-fees/${items[0].attachmentId}/payments`, owner, {
 		method: 'check',
 		note: 'Check 2041',
@@ -1345,10 +1348,7 @@ interface ClientFacts {
 	fieldValues: Record<string, unknown>;
 }
 
-interface ClientRead extends Omit<ClientFacts, 'fieldValues'> {
-	id: string;
-	resolvedFields: { fieldId: string; value?: unknown }[];
-}
+type ClientRead = Pick<ClientDetail, Exclude<keyof ClientFacts, 'fieldValues'> | 'id' | 'resolvedFields'>;
 
 const NO_FACTS: ClientFacts = {
 	givenName: '',
@@ -1670,7 +1670,7 @@ async function seedClientRecordStates(
 	const rosalindMoments: ThenInPracticeZone[] = [at(1095, '09:10')];
 	for (let index = 0; index < ROSALIND_CHANGES; index++) {
 		await changeClient(request, roster, keepers[index % keepers.length], rosalind, rosalindChange(index));
-		const time: ThenInPracticeZone['time'] = `${9 + ((index * 5) % 9)}:${String((index * 17) % 60).padStart(2, '0')}`;
+		const time = `${9 + ((index * 5) % 9)}:${String((index * 17) % 60).padStart(2, '0')}` as ThenInPracticeZone['time'];
 		rosalindMoments.push(at(1085 - index * 30, time));
 	}
 	rosalindMoments.push(at(2, '10:05'));
