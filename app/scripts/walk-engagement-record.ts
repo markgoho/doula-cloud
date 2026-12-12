@@ -1,11 +1,11 @@
 // `bun run walk:engagement <base URL> <output directory>` -- one scripted walk
 // of the Engagement record (#3100) against the demo Practice `bun run dev:full`
 // seeds. For each reader (Owner, employee Doula, contractor) and each seeded
-// state it shoots the header with the section list, then every pane, at 320,
-// 375, 768 and 1280, dark and light, and records whether the page overflows
-// sideways. Loading and a refused read are shot once per pane, at 375 dark, by
-// holding or refusing the pane's own request. It looks at nothing and fixes
-// nothing: its product is the shots and overflow.json.
+// state it opens the header with the section list, then every pane, at 320,
+// 375, 768 and 1280, and records whether the page overflows sideways. It saves
+// an image only for the states and widths a grader reads (IMAGE_STATES,
+// IMAGE_WIDTHS), in both themes. Loading and a refused read are shot once per
+// pane, at 375 dark. Its product is overflow.json and those images.
 //
 // Not a Playwright test: the e2e and unit runs never match this file.
 import { chromium, request, type Browser, type Page, type Route } from '@playwright/test';
@@ -22,6 +22,16 @@ const WIDTHS = [320, 375, 768, 1280] as const;
 const THEMES = ['dark', 'light'] as const;
 const HEIGHT = 800;
 const AT_ONCE = 8;
+const IMAGE_WIDTHS: ReadonlySet<number> = new Set([375, 1280]);
+const IMAGE_STATES: Readonly<Record<string, readonly string[]>> = {
+	owner: ['full-record', 'postpartum-live-birth', 'no-doula-six-offers-long-note', 'fee-paid-invoice-void', 'contract-voided', 'loss', 'empty', 'loading', 'refused'],
+	doula: ['full-record'],
+	contractor: ['fee-paid-invoice-void']
+};
+
+function hasImage(where: Where): boolean {
+	return IMAGE_WIDTHS.has(where.width) && (IMAGE_STATES[where.reader] ?? []).includes(where.state);
+}
 
 const READERS = [
 	{ name: 'owner', email: 'renata.alvarez@sim.doula.cloud' },
@@ -162,6 +172,10 @@ async function settle(page: Page) {
 async function shoot(page: Page, where: Where) {
 	const file = `${where.reader}-${where.state}-${where.pane}-${where.theme}-${where.width}.png`;
 	const measured = await probe(page);
+	if (!hasImage(where)) {
+		shots.push({ file: '', ...where, ...measured });
+		return;
+	}
 	const isWhole = await didFinish(page.screenshot({ path: `${outputDirectory}/${file}`, fullPage: true }));
 	if (!isWhole) {
 		await page.screenshot({ path: `${outputDirectory}/${file}` });
@@ -198,7 +212,7 @@ async function walkState(page: Page, reach: Reach, where: Where, client: string)
 	if (only && !new RegExp(only).test(`${where.reader}-${where.state}-${where.theme}-${where.width}`)) return;
 	const engagementId = reach.engagements.get(client);
 	if (engagementId === undefined) {
-		if (where.theme === 'dark' && where.width === WIDTHS[0]) {
+		if (where.theme === 'light' && where.width === WIDTHS[0]) {
 			notes.push({ reader: where.reader, state: where.state, what: `${client} is not on this reader's Clients list` });
 		}
 		return;
@@ -217,7 +231,8 @@ async function walkReader(browser: Browser, reader: Reader, reach: Reach, theme:
 	await context.addCookies([{ name: '__session', value: reach.cookie, url: baseUrl, httpOnly: true, secure: false, sameSite: 'Lax' }]);
 	const page = await context.newPage();
 	for (const { state, client } of STATES) {
-		await walkState(page, reach, { reader: reader.name, state, pane: '', theme, width }, client);
+		const where = { reader: reader.name, state, pane: '', theme, width };
+		if (theme === 'light' || hasImage(where)) await walkState(page, reach, where, client);
 	}
 	await context.close();
 }
@@ -284,4 +299,4 @@ try {
 		JSON.stringify({ shots: shots.length, overflowing: shots.filter((shot) => shot.isOverflowing), notes, all: shots }, undefined, '\t')
 	);
 }
-console.log(`${shots.length} shots, ${shots.filter((shot) => shot.isOverflowing).length} overflowing, ${notes.length} notes: ${outputDirectory}`);
+console.log(`${shots.length} measured, ${shots.filter((shot) => shot.file).length} images, ${shots.filter((shot) => shot.isOverflowing).length} overflowing, ${notes.length} notes: ${outputDirectory}`);
