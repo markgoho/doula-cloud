@@ -16,11 +16,14 @@ import (
 	"net/http"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/cardpayments"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientstanding"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/oncall"
+	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/staffauth"
@@ -110,6 +113,12 @@ type Detail struct {
 	// Engagement may read who is on it: the on-call panel and the Clients
 	// list name the same people to the same readers.
 	Doulas []AttachedDoula `json:"doulas"`
+	// PastDoulas (#2755) names the Doulas whose granted Attachments ended
+	// with the work, newest first, on a completed Engagement alone, so a
+	// finished record still says who did the care (CLAUDE.md, Audit trail).
+	// Completion ends every Attachment, so Doulas is empty there. Absent on
+	// an Engagement that is not completed, and one nobody was on.
+	PastDoulas []string `json:"pastDoulas,omitempty"`
 	// CanAttachSelf (#1598) is canAttachSelf -- whether AttachSelfHandler
 	// would put this caller on the Engagement now. The hub draws "Put me
 	// on this Engagement" off it and holds no copy of the rule, the same
@@ -236,6 +245,39 @@ func readRecordFlags(ctx context.Context, tx *sql.Tx, d *Detail, offersReadable 
 	return nil
 }
 
+// readPastDoulas answers Detail.PastDoulas: the granted Attachments
+// attachmentstate.EndForCompletion ended, newest first, a Doula whose staff
+// row the reader can no longer reach reading as activity.DepartedStaffName.
+func readPastDoulas(ctx context.Context, tx *sql.Tx, engagementID string) ([]string, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT COALESCE(s.name, $2)
+		   FROM engagement_attachments ea
+		   LEFT JOIN staff s ON s.id = ea.staff_id
+		  WHERE ea.engagement_id = $1 AND ea.origin = 'granted' AND ea.ended_reason = 'engagement_completed'
+		  ORDER BY ea.attached_at DESC, ea.staff_id`,
+		engagementID, activity.DepartedStaffName)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("engagement: read past doulas: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	var names []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			// coverage:ignore reason: row scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("engagement: scan past doula: %w", err)
+		}
+		names = append(names, name)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: row iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("engagement: iterate past doulas: %w", err)
+	}
+	return names, nil
+}
+
 // hasDoulaFees answers Detail.HasDoulaFees with the rule
 // feepayment.listFees lists by: a granted Attachment carrying a fee.
 func hasDoulaFees(ctx context.Context, tx *sql.Tx, engagementID string) (bool, error) {
@@ -259,6 +301,12 @@ type AgreedFee struct {
 	AmountCents int64   `json:"amountCents"`
 	Terms       *string `json:"terms,omitempty"`
 	AcceptedOn  string  `json:"acceptedOn"`
+	// Paid (#2755) is the Fee Payment that stands against this fee, the same
+	// three fields her Offers inbox carries as feePaid. It is her own fee's
+	// payment and rides only on her own YourFee, which is keyed on her own
+	// Attachment, so no other Doula on the Engagement receives it. Omitted
+	// until one is recorded; a reversed Fee Payment does not count.
+	Paid *offer.FeePaid `json:"paid,omitempty"`
 }
 
 // readOwnFee reads staffID's own open, granted Attachment on
@@ -266,22 +314,35 @@ type AgreedFee struct {
 // Attachment per pair at most, so this is one row or none.
 func readOwnFee(ctx context.Context, tx *sql.Tx, engagementID, staffID string) (*AgreedFee, error) {
 	var fee AgreedFee
+	var paidCents sql.NullInt64
+	var paidMethod, paidOn sql.NullString
 	err := tx.QueryRowContext(ctx,
-		`SELECT ea.fee_amount_cents, NULLIF(ea.fee_terms, ''), (ea.attached_at AT TIME ZONE p.timezone)::date::text
+		`SELECT ea.fee_amount_cents, NULLIF(ea.fee_terms, ''), (ea.attached_at AT TIME ZONE p.timezone)::date::text,
+		        fp.amount_cents, fp.method, fp.paid_on::text
 		   FROM engagement_attachments ea
 		   JOIN engagements e ON e.id = ea.engagement_id
 		   JOIN practices p ON p.id = e.practice_id
+		   LEFT JOIN LATERAL (
+		        SELECT f.amount_cents, f.method::text AS method, f.paid_on
+		          FROM attachment_fee_payments f
+		         WHERE f.attachment_id = ea.id AND `+paymentstanding.FeeStandsExpr+`
+		         ORDER BY f.recorded_at DESC
+		         LIMIT 1
+		   ) fp ON true
 		  WHERE ea.engagement_id = $1 AND ea.staff_id = $2
 		    AND ea.state = 'granted'
 		    AND ea.fee_amount_cents IS NOT NULL`,
 		engagementID, staffID,
-	).Scan(&fee.AmountCents, &fee.Terms, &fee.AcceptedOn)
+	).Scan(&fee.AmountCents, &fee.Terms, &fee.AcceptedOn, &paidCents, &paidMethod, &paidOn)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil //nolint:nilnil // no fee is an answer, not a failure
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("engagement: read own fee: %w", err)
+	}
+	if paidCents.Valid {
+		fee.Paid = &offer.FeePaid{AmountCents: paidCents.Int64, Method: paidMethod.String, PaidOn: paidOn.String}
 	}
 	return &fee, nil
 }
@@ -409,6 +470,14 @@ func DetailHandler() http.Handler {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
+		}
+		if d.Status == StatusCompleted {
+			d.PastDoulas, err = readPastDoulas(r.Context(), c.Tx, c.EngagementID)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
 		}
 		d.CanAttachSelf = canAttachSelf(c.Reader, c.StaffID, d.Status, clientstanding.Standing(d.ClientStanding), d.Doulas)
 		d.CanAddDoulas = clientstanding.Standing(d.ClientStanding) == clientstanding.Live

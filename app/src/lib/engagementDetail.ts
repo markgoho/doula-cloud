@@ -158,6 +158,10 @@ export interface EngagementSummary {
 	 * anyone not on the Engagement. ADR-0008 gives a contractor this and
 	 * never the Practice's price. */
 	yourFee?: AgreedFee;
+	/** The names of the Doulas whose Attachments ended with the work, newest
+	 * first (#2755): served on a completed Engagement alone, where `doulas`
+	 * is empty because completion ends every Attachment. Absent otherwise. */
+	pastDoulas?: string[];
 }
 
 /**
@@ -172,6 +176,10 @@ export interface AgreedFee {
 	`YYYY-MM-DD`, the Practice's calendar day (ADR-0036).
 	*/
 	acceptedOn: string;
+	/** The Fee Payment standing against this fee (#2755), the same three
+	 * fields her Offers inbox carries as `feePaid`. Absent until one is
+	 * recorded, and once it is reversed. Her own fee's alone. */
+	paid?: { amountCents: number; method: string; paidOn: string };
 }
 
 /** The "Your fee" row's value (#2003), in the drawing's words: the fee,
@@ -534,13 +542,27 @@ export async function loadEngagement(
 	return (await response.json()) as EngagementSummary;
 }
 
-/** A page of Visits; the first also names the Visit that is next (#2755) and
- * the one that was last (#2991), over every Visit and not only the ones
- * loaded. */
-export type VisitsPage = CursorPage<Visit> & { next?: Visit; last?: Visit };
+/** A page of Visits (#2755). `upcoming` is every Visit still to come and
+ * every unscheduled one, soonest first and unscheduled last, on the first
+ * page and empty after it; `earlier` is the Earlier run, Visits before now
+ * newest day first, paged by the cursor. The first page also names the Visit
+ * that is next and the one that was last (#2991), over every Visit.
+ *
+ * `items` is what the screen read before the Visits read changed shape:
+ * `upcoming` and `earlier` together, so `PaginatedList` still holds every row
+ * the pane draws. The Visits pane reads `upcoming` and `earlier` and the
+ * line in `loadVisitsPage` that builds `items` is then deleted, leaving
+ * `items` the Earlier run as the BFF sends it. */
+export type VisitsPage = CursorPage<Visit> & {
+	upcoming: Visit[];
+	earlier: Visit[];
+	next?: Visit;
+	last?: Visit;
+};
 
 /**
- * One page of Visits, newest first from the BFF (#446).
+ * One page of Visits from the BFF (#446, #2755): the Earlier run by the day
+ * of the Visit, and on the first page the upcoming ones besides.
  *
  * Throws on a refusal so `PaginatedList` can catch it -- the shape all six
  * paging lists use.
@@ -553,7 +575,9 @@ export async function loadVisitsPage(
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
 	const response = await fetcher(`${visitsURL(reference)}${query}`);
 	if (!response.ok) throw new Error(await apiErrorMessage(response));
-	return (await response.json()) as VisitsPage;
+	const wire = (await response.json()) as Omit<VisitsPage, 'upcoming' | 'earlier'> & { upcoming?: Visit[] };
+	const upcoming = wire.upcoming ?? [];
+	return { ...wire, upcoming, earlier: wire.items, items: [...upcoming, ...wire.items] };
 }
 
 /**

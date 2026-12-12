@@ -50,6 +50,13 @@ type Visit struct {
 // ListResponse is the standard cursor-pagination envelope from
 // docs/api-design.md section 4.
 type ListResponse struct {
+	// Upcoming (#2755) is every Visit scheduled at or after now and every
+	// unscheduled one, soonest first and unscheduled last, over the whole
+	// Engagement and not paged: an Engagement's coming Visits are few. Served
+	// on the first page; later pages carry an empty one.
+	Upcoming []Visit `json:"upcoming"`
+	// Items is the Earlier run alone: Visits scheduled before now, newest day
+	// first, paged by (scheduled_at, id).
 	Items      []Visit `json:"items"`
 	NextCursor *string `json:"nextCursor,omitempty"`
 	HasMore    bool    `json:"hasMore"`
@@ -65,20 +72,19 @@ type ListResponse struct {
 	Last *Visit `json:"last,omitempty"`
 }
 
-// ListHandler lists Visits under an Engagement, most recent first,
-// cursor-paginated, regardless of which Doula it's assigned to -- same
-// "any Staff at the Practice can see it" visibility as
-// engagement.ListHandler, narrowed the same way by ADR-0008's attachment
-// rule for a contractor Doula. Must be mounted behind
-// staffauth.Middleware.
+// ListHandler lists Visits under an Engagement, regardless of which Doula
+// it's assigned to -- same "any Staff at the Practice can see it" visibility
+// as engagement.ListHandler, narrowed the same way by ADR-0008's attachment
+// rule for a contractor Doula. Must be mounted behind staffauth.Middleware.
 //
-// Ordering flipped from ascending (oldest first) to (created_at, id) DESC
-// -- #446, matching docs/api-design.md section 4's own worked example,
-// which is literally this query. The frontend reverses a page for
-// display, the same pattern message.ListHandler already established.
+// The first page names every upcoming Visit (#2755), and the paged items are
+// the Earlier run, (scheduled_at, id) DESC, the order the Practice Schedule
+// pages by. Before #2755 the page ran by created_at, so a Visit scheduled
+// for next week but created early fell off the first page.
 func ListHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		var next, last *Visit
+		upcoming := []Visit{}
 		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
 			func(after *pagecursor.Cursor) ([]Visit, error) {
 				// Read once for the whole page, before the rows: every Visit on
@@ -99,20 +105,24 @@ func ListHandler() http.Handler {
 						// coverage:ignore reason: DB query failure, not exercised by unit tests
 						return nil, err
 					}
+					if upcoming, err = upcomingVisits(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
+						// coverage:ignore reason: DB query failure, not exercised by unit tests
+						return nil, err
+					}
 				}
-				return listVisits(r.Context(), c.Tx, c.EngagementID, after, zone)
+				return listEarlierVisits(r.Context(), c.Tx, c.EngagementID, after, zone)
 			},
-			func(v Visit) (time.Time, string) { return v.CreatedAt, v.VisitID })
+			func(v Visit) (time.Time, string) { return *v.ScheduledAt, v.VisitID })
 		if !ok {
 			return
 		}
 
-		resp := ListResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next, Next: next, Last: last}
+		resp := ListResponse{Upcoming: upcoming, Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next, Next: next, Last: last}
 		apierr.WriteJSON(w, http.StatusOK, resp)
 	}, staffauth.EngagementReach("engagement not found"))
 }
 
-// listVisits is filtered by engagementID explicitly, on top of the RLS
+// listEarlierVisits is filtered by engagementID explicitly, on top of the RLS
 // scoping staffauth.Middleware already set up on tx -- the app layer's own
 // filter, so a bug in either one alone can't leak rows.
 //
@@ -139,19 +149,27 @@ func ListHandler() http.Handler {
 // zone is the Practice's own timezone, loaded once by the caller (#953):
 // it decides which calendar day each row's instant falls on, and every
 // row on the page uses the same one.
-func listVisits(ctx context.Context, tx *sql.Tx, engagementID string, after *pagecursor.Cursor, zone *time.Location) ([]Visit, error) {
+func listEarlierVisits(ctx context.Context, tx *sql.Tx, engagementID string, after *pagecursor.Cursor, zone *time.Location) ([]Visit, error) {
 	query := visitSelect + `
-		 WHERE v.engagement_id = $1`
+		 WHERE v.engagement_id = $1 AND v.scheduled_at < $2`
 	args := []any{engagementID, clock.Now(ctx)}
 	if after != nil {
-		query += ` AND (v.created_at, v.id) < ($3, $4) ORDER BY v.created_at DESC, v.id DESC LIMIT $5`
+		query += ` AND (v.scheduled_at, v.id) < ($3, $4) ORDER BY v.scheduled_at DESC, v.id DESC LIMIT $5`
 		args = append(args, after.At, after.ID, pageSize+1)
 	} else {
-		query += ` ORDER BY v.created_at DESC, v.id DESC LIMIT $3`
+		query += ` ORDER BY v.scheduled_at DESC, v.id DESC LIMIT $3`
 		args = append(args, pageSize+1)
 	}
 
 	return queryVisits(ctx, tx, query, args, zone)
+}
+
+// upcomingVisits is every Visit on engagementID scheduled at or after now and
+// every unscheduled one, soonest first, unscheduled last (#2755).
+func upcomingVisits(ctx context.Context, tx *sql.Tx, engagementID string, zone *time.Location) ([]Visit, error) {
+	return queryVisits(ctx, tx, visitSelect+`
+		 WHERE v.engagement_id = $1 AND (v.scheduled_at IS NULL OR v.scheduled_at >= $2)
+		 ORDER BY v.scheduled_at ASC NULLS LAST, v.created_at, v.id`, []any{engagementID, clock.Now(ctx)}, zone)
 }
 
 // visitSelect is the columns and joins every Visit read shares; $2 is now,

@@ -67,6 +67,15 @@ describe('loadEngagement', () => {
 	});
 });
 
+const aVisit = (visitId: string): Visit => ({
+	visitId,
+	staffId: 's1',
+	staffName: 'Maya',
+	createdAt: '2027-01-01',
+	type: 'prenatal',
+	isOffEngagement: false
+});
+
 describe('loadVisitsPage', () => {
 	it('reads the first page without a cursor parameter', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false }));
@@ -100,6 +109,41 @@ describe('loadVisitsPage', () => {
 		const page = await loadVisitsPage(fetcher, reference, '');
 
 		expect(page.items.map((v) => v.visitId)).toEqual(['v2', 'v1']);
+	});
+
+	it('serves the upcoming run and the Earlier run apart, and the two together as items', async () => {
+		const fetcher = vi.fn().mockResolvedValue(
+			jsonResponse({
+				upcoming: [aVisit('soon'), aVisit('later')],
+				items: [aVisit('past')],
+				nextCursor: 'c1',
+				hasMore: true,
+				next: aVisit('soon')
+			})
+		);
+
+		const page = await loadVisitsPage(fetcher, reference, '');
+
+		expect(page.upcoming.map((v) => v.visitId)).toEqual(['soon', 'later']);
+		expect(page.earlier.map((v) => v.visitId)).toEqual(['past']);
+		expect(page.items.map((v) => v.visitId)).toEqual(['soon', 'later', 'past']);
+		expect(page.nextCursor).toBe('c1');
+		expect(page.next?.visitId).toBe('soon');
+	});
+
+	it('reads a later page, which carries no upcoming, as the Earlier run alone', async () => {
+		const fetcher = vi.fn().mockResolvedValue(
+			jsonResponse({
+				upcoming: [],
+				items: [{ visitId: 'older', staffId: 's1', staffName: 'Maya', createdAt: '2026-12-01', type: 'prenatal', isOffEngagement: false }],
+				hasMore: false
+			})
+		);
+
+		const page = await loadVisitsPage(fetcher, reference, 'c1');
+
+		expect(page.upcoming).toEqual([]);
+		expect(page.items.map((v) => v.visitId)).toEqual(['older']);
 	});
 });
 

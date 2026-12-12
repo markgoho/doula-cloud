@@ -48,8 +48,9 @@ func TestListHandler_NextIsAbsentWithNoUpcomingVisit(t *testing.T) {
 
 func TestListHandler_NextIsOnTheFirstPageOnly(t *testing.T) {
 	e := newEnv(t)
+	seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, time.Now().Add(time.Hour))
 	for i := range 32 {
-		seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, time.Now().Add(time.Duration(i+1)*time.Hour))
+		seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, time.Now().Add(-time.Duration(i+1)*time.Hour))
 	}
 
 	first := reqtest.Expect[visit.ListResponse](t, http.MethodGet, e.visitsURL(""), http.StatusOK, e.SignedIn)

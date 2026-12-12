@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
@@ -224,15 +225,16 @@ func TestListHandler_InvalidCursorRejected(t *testing.T) {
 	}
 }
 
-// TestListHandler_PaginatesNewestFirst seeds more than one page of
+// TestListHandler_PaginatesNewestFirst seeds more than one page of Earlier
 // Visits and walks the cursor, mirroring
 // message.TestListHandler_PaginatesNewestFirst.
 func TestListHandler_PaginatesNewestFirst(t *testing.T) {
 	e := newEnv(t)
 
 	const total = 31 // pageSize (30) + 1, to force a second page
-	for range total {
-		seedVisit(t, e.DB, e.Engagement.ID, e.Staff.ID)
+	now := time.Now()
+	for i := range total {
+		seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(-time.Duration(i+1)*time.Hour))
 	}
 
 	first := e.list("")
@@ -272,7 +274,7 @@ func TestListHandler_ReturnsVisitsForEngagement(t *testing.T) {
 	e := newEnv(t)
 	seedVisit(t, e.DB, e.Engagement.ID, e.Staff.ID)
 
-	list := e.list("").Items
+	list := allVisits(e.list(""))
 
 	if len(list) != 1 || list[0].StaffID != e.Staff.ID {
 		t.Fatalf("list = %+v, want one Visit assigned to %q", list, e.Staff.ID)

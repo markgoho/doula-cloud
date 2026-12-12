@@ -74,8 +74,14 @@ type ContractResponse struct {
 	// a send's included -- carries them; omitted until each has
 	// happened. A voided Contract keeps both: voiding ends the agreement,
 	// never the record that it was made.
-	Sent   *activitypage.Stamp `json:"sent,omitempty"`
-	Signed *activitypage.Stamp `json:"signed,omitempty"`
+	//
+	// Drafted (#2755) is the Draft step's own stamp: when this Contract row
+	// was made, from contracts.created_at, and by whom, from created_by. By
+	// is empty where created_by is null (a backfilled row whose Activity is
+	// gone); a Contract redrafted after a void is a new row with its own.
+	Drafted *activitypage.Stamp `json:"drafted,omitempty"`
+	Sent    *activitypage.Stamp `json:"sent,omitempty"`
+	Signed  *activitypage.Stamp `json:"signed,omitempty"`
 	// OpenedAt is when the Client first opened it, a Staff read's only.
 	OpenedAt *time.Time `json:"openedAt,omitempty"`
 	// Reminded is the latest reminder a Staff member asked for about this
@@ -147,7 +153,7 @@ func writeContractFor(w http.ResponseWriter, r *http.Request, tx *sql.Tx, staff 
 	}
 	out.HasSignedPDF = hasSignedPDF
 	if staff != nil {
-		out.Sent, out.Signed, out.OpenedAt, out.Reminded, err = contractTrail(r.Context(), tx, staff.PracticeID, out.EngagementID)
+		out.Drafted, out.Sent, out.Signed, out.OpenedAt, out.Reminded, err = contractTrail(r.Context(), tx, staff.PracticeID, out.EngagementID)
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		if err != nil {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -179,21 +185,31 @@ func writeContractFor(w http.ResponseWriter, r *http.Request, tx *sql.Tx, staff 
 // signed and under what name. A send is recorded against the
 // Engagement, not the Contract, so the lookup starts at this Contract's
 // own created_at: a voided predecessor's send came before it.
-func contractTrail(ctx context.Context, tx *sql.Tx, practiceID, engagementID string) (sent, signed *activitypage.Stamp, opened *time.Time, reminded *ContractReminder, err error) {
+func contractTrail(ctx context.Context, tx *sql.Tx, practiceID, engagementID string) (drafted, sent, signed *activitypage.Stamp, opened *time.Time, reminded *ContractReminder, err error) {
 	var (
-		contractID string
-		createdAt  time.Time
-		signedAt   sql.NullTime
-		openedAt   sql.NullTime
-		signerName sql.NullString
+		contractID    string
+		createdAt     time.Time
+		signedAt      sql.NullTime
+		openedAt      sql.NullTime
+		signerName    sql.NullString
+		createdBy     sql.NullString
+		createdByName sql.NullString
 	)
 	if err := tx.QueryRowContext(ctx,
-		`SELECT id, created_at, signed_at, signer_full_name, opened_at FROM contracts
-		 WHERE engagement_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`,
+		`SELECT c.id, c.created_at, c.signed_at, c.signer_full_name, c.opened_at, c.created_by, s.name
+		 FROM contracts c LEFT JOIN staff s ON s.id = c.created_by
+		 WHERE c.engagement_id = $1 ORDER BY c.created_at DESC, c.id DESC LIMIT 1`,
 		engagementID,
-	).Scan(&contractID, &createdAt, &signedAt, &signerName, &openedAt); err != nil {
+	).Scan(&contractID, &createdAt, &signedAt, &signerName, &openedAt, &createdBy, &createdByName); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests -- every caller has just read or written this Contract
-		return nil, nil, nil, nil, fmt.Errorf("contracts: read contract trail: %w", err)
+		return nil, nil, nil, nil, nil, fmt.Errorf("contracts: read contract trail: %w", err)
+	}
+	drafted = &activitypage.Stamp{At: createdAt}
+	switch {
+	case createdByName.Valid:
+		drafted.By = createdByName.String
+	case createdBy.Valid:
+		drafted.By = activity.DepartedStaffName
 	}
 	sent, err = activitypage.Latest(ctx, tx, activitypage.LatestQuery{
 		PracticeID:  practiceID,
@@ -204,12 +220,12 @@ func contractTrail(ctx context.Context, tx *sql.Tx, practiceID, engagementID str
 	})
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("contracts: read contract sent: %w", err)
+		return nil, nil, nil, nil, nil, fmt.Errorf("contracts: read contract sent: %w", err)
 	}
 	reminded, err = latestReminder(ctx, tx, contractID)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, nil, nil, err
 	}
 	if signedAt.Valid {
 		signed = &activitypage.Stamp{At: signedAt.Time, By: signerName.String}
@@ -217,7 +233,7 @@ func contractTrail(ctx context.Context, tx *sql.Tx, practiceID, engagementID str
 	if openedAt.Valid {
 		opened = &openedAt.Time
 	}
-	return sent, signed, opened, reminded, nil
+	return drafted, sent, signed, opened, reminded, nil
 }
 
 // mergeFieldPattern matches a {{merge_field_key}} placeholder in Contract

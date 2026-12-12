@@ -63,6 +63,12 @@ export interface Contract {
 	 * or an unsigned Sent Contract reports `false`. Always present -- the
 	 * Go BFF sends it on every Contract-shaped response. */
 	hasSignedPdf: boolean;
+	/** When this Contract was made and by whom (#2755), the Draft step's own
+	 * stamp, from the Contract row's own `created_at` and `created_by`. `by`
+	 * is `''` where no maker is recorded. Present on every Staff read, and
+	 * absent on a Client-portal read. A Contract redrafted after a void is a
+	 * new row with its own. */
+	drafted?: Stamp;
 	/** When the Contract was sent and by whom, from the Activity ledger's
 	 * own record of the send (#2104). Absent for a Draft, and on a
 	 * Client-portal read. */

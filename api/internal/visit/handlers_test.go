@@ -104,7 +104,7 @@ func listDepartedAssigneeVisits(t *testing.T, db *testdb.DB, practiceID, engagem
 
 	reqtest.RequireStatus(t, resp, http.StatusOK)
 	listResp := reqtest.Decode[visit.ListResponse](t, resp)
-	list := listResp.Items
+	list := allVisits(listResp)
 	if len(list) != 1 || list[0].VisitID != visitID {
 		t.Fatalf("list = %+v, want the one Visit %q, assigned to a departed Doula", list, visitID)
 	}
@@ -385,8 +385,11 @@ func TestCreateHandler_WithScheduledAt(t *testing.T) {
 	listResp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/engagements/"+engagementID+"/visits")
 	defer listResp.Body.Close()
 	list := reqtest.Decode[visit.ListResponse](t, listResp)
-	if len(list.Items) != 1 || list.Items[0].ScheduledAt == nil || !list.Items[0].ScheduledAt.Equal(parseRFC3339(t, scheduledAt)) {
-		t.Fatalf("list = %+v, want one Visit scheduled at %q", list.Items, scheduledAt)
+	if len(list.Upcoming) != 1 || list.Upcoming[0].ScheduledAt == nil || !list.Upcoming[0].ScheduledAt.Equal(parseRFC3339(t, scheduledAt)) {
+		t.Fatalf("upcoming = %+v, want one Visit scheduled at %q", list.Upcoming, scheduledAt)
+	}
+	if len(list.Items) != 0 {
+		t.Fatalf("items = %+v, want none: a Visit still to come is not Earlier", list.Items)
 	}
 }
 
@@ -707,7 +710,7 @@ func TestListHandler_ReturnsNotes(t *testing.T) {
 	defer resp.Body.Close()
 	listResp := reqtest.Decode[visit.ListResponse](t, resp)
 	byID := map[string]visit.Visit{}
-	for _, v := range listResp.Items {
+	for _, v := range allVisits(listResp) {
 		byID[v.VisitID] = v
 	}
 	if got := byID[withNotes].Notes; got == nil || *got != "Client seemed anxious about the birth plan." {
@@ -783,10 +786,10 @@ func TestListHandler_ReturnsVisitType_NoOutcomeIsPrenatal(t *testing.T) {
 	resp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/engagements/"+engagementID+"/visits")
 	defer resp.Body.Close()
 	listResp := reqtest.Decode[visit.ListResponse](t, resp)
-	if len(listResp.Items) != 1 || listResp.Items[0].VisitID != visitID {
-		t.Fatalf("items = %+v, want the one seeded Visit", listResp.Items)
+	if len(listResp.Upcoming) != 1 || listResp.Upcoming[0].VisitID != visitID {
+		t.Fatalf("upcoming = %+v, want the one seeded Visit", listResp.Upcoming)
 	}
-	if got := listResp.Items[0].Type; got != visit.TypePrenatal {
+	if got := listResp.Upcoming[0].Type; got != visit.TypePrenatal {
 		t.Errorf("type = %q, want prenatal for an Engagement with no pregnancy-end date", got)
 	}
 }
@@ -808,10 +811,10 @@ func TestListHandler_ReturnsVisitType_UnscheduledFallsBackToCreatedAt(t *testing
 	resp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/engagements/"+engagementID+"/visits")
 	defer resp.Body.Close()
 	listResp := reqtest.Decode[visit.ListResponse](t, resp)
-	if len(listResp.Items) != 1 || listResp.Items[0].VisitID != visitID {
-		t.Fatalf("items = %+v, want the one seeded Visit", listResp.Items)
+	if len(listResp.Upcoming) != 1 || listResp.Upcoming[0].VisitID != visitID {
+		t.Fatalf("upcoming = %+v, want the one seeded Visit", listResp.Upcoming)
 	}
-	if got := listResp.Items[0].Type; got != visit.TypePostpartum {
+	if got := listResp.Upcoming[0].Type; got != visit.TypePostpartum {
 		t.Errorf("type = %q, want postpartum derived from created_at since the Visit was never scheduled", got)
 	}
 }
