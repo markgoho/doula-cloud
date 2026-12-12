@@ -107,6 +107,13 @@ function stay(event: Event): void {
 	event.preventDefault();
 }
 
+async function searchWithNoSignal(): Promise<void> {
+	apiFetchWithSession.mockRejectedValue(new TypeError('Failed to fetch'));
+	await setup();
+	await testPage.getByLabelText('Name').fill('Ada');
+	await testPage.getByRole('button', { name: 'Search' }).click();
+}
+
 /*
  * Follows "Add a new Client" and returns what it handed to intake
  * (#1829). The click's navigation is stopped after the link's own
@@ -808,11 +815,7 @@ describe('a result and the way back to it (#2754)', () => {
 	});
 
 	it('says there is no connection when the request never arrives', async () => {
-		apiFetchWithSession.mockRejectedValue(new TypeError('Failed to fetch'));
-		await setup();
-		await testPage.getByLabelText('Name').fill('Ada');
-
-		await testPage.getByRole('button', { name: 'Search' }).click();
+		await searchWithNoSignal();
 
 		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
 	});
@@ -830,11 +833,7 @@ describe('a result and the way back to it (#2754)', () => {
 	it('says the connection words once when a search fails while the device is offline', async () => {
 		const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
 		try {
-			apiFetchWithSession.mockRejectedValue(new TypeError('Failed to fetch'));
-			await setup();
-			await testPage.getByLabelText('Name').fill('Ada');
-
-			await testPage.getByRole('button', { name: 'Search' }).click();
+			await searchWithNoSignal();
 
 			await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 			expect(testPage.getByText(CONNECTION_PROBLEM).elements()).toHaveLength(1);
