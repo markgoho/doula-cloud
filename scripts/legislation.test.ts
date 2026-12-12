@@ -6,6 +6,7 @@ import {
   legiscanApi,
   MAX_BILL_REQUESTS,
   MAX_FIRST_RUN_REQUESTS,
+  billNumber,
   daysBetween,
   parseBill,
   parseSearch,
@@ -77,6 +78,31 @@ const hit = (id: number, hash = `h${id}`): SearchHit => ({
 });
 
 describe('toTracked', () => {
+  test('drops the zeros LegiScan pads a number with', () => {
+    expect(billNumber('S08622')).toBe('S8622');
+    expect(billNumber('HB100')).toBe('HB100');
+    expect(billNumber('A0')).toBe('A0');
+    expect(toTracked(bill(1, { bill_number: 'S08622' }), 'd').number).toBe(
+      'S8622'
+    );
+  });
+
+  test('a passed resolution is adopted; a passed bill, or one with no type, became law', () => {
+    expect(
+      toTracked(bill(1, { status: 4, bill_type: 'R' }), 'd')
+    ).toMatchObject({
+      stage: 'adopted',
+      final: true,
+    });
+    expect(toTracked(bill(1, { status: 4, bill_type: 'B' }), 'd').stage).toBe(
+      'law'
+    );
+    expect(toTracked(bill(1, { status: 4 }), 'd').stage).toBe('law');
+    expect(toTracked(bill(1, { status: 2, bill_type: 'R' }), 'd').stage).toBe(
+      'passed-one-chamber'
+    );
+  });
+
   test('keeps the official link, the latest action, and primary sponsors only', () => {
     const tracked = toTracked(bill(8622), '2026-12-12');
     expect(tracked).toMatchObject({

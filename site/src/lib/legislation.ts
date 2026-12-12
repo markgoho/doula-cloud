@@ -17,6 +17,7 @@ export type Stage =
 	| 'passed-one-chamber'
 	| 'passed-both-chambers'
 	| 'law'
+	| 'adopted'
 	| 'vetoed'
 	| 'failed';
 
@@ -56,6 +57,7 @@ export const STAGE_LABELS: Record<Stage, string> = {
 	'passed-one-chamber': 'Passed one chamber',
 	'passed-both-chambers': 'Passed both chambers, not yet law',
 	law: 'Became law',
+	adopted: 'Adopted',
 	vetoed: 'Vetoed',
 	failed: 'Failed'
 };

@@ -32,6 +32,7 @@ What each bill shows, and whose words they are:
 | 2, Engrossed | Passed one chamber |
 | 3, Enrolled | Passed both chambers, not yet law |
 | 4, Passed | Became law |
+| 4, Passed, for a resolution, memorial or amendment rather than a bill | Adopted |
 | 5, Vetoed | Vetoed |
 | 6, Failed | Failed |
 

@@ -62,6 +62,8 @@ export type LegiscanBill = {
   status_date?: string | null;
   state: string;
   bill_number: string;
+  // "B" for a bill; a resolution, memorial or amendment has another code.
+  bill_type?: string;
   title: string;
   description?: string | null;
   history?: { date: string; action: string }[];
@@ -84,6 +86,7 @@ export const STAGES = [
   'passed-one-chamber',
   'passed-both-chambers',
   'law',
+  'adopted',
   'vetoed',
   'failed',
 ] as const;
@@ -99,7 +102,15 @@ const STAGE_BY_STATUS: Record<number, Stage> = {
   5: 'vetoed',
   6: 'failed',
 };
-const FINAL_STAGES = new Set<Stage>(['law', 'vetoed', 'failed']);
+const FINAL_STAGES = new Set<Stage>(['law', 'adopted', 'vetoed', 'failed']);
+// Bill types that become law when passed; anything else, such as a
+// resolution, is adopted instead. A bill with no type is taken as a bill.
+const LAW_TYPES = new Set(['B', 'RB', 'CB', 'SB']);
+
+/** NY's "S08622" is the legislature's "S8622". */
+export function billNumber(raw: string): string {
+  return raw.trim().replace(/^([A-Za-z]+)0+(?=\d)/, '$1');
+}
 
 export type TrackedBill = {
   id: number;
@@ -155,7 +166,13 @@ export function toTracked(
   matchedOn: string,
   readOn: string = matchedOn
 ): TrackedBill {
-  const stage = STAGE_BY_STATUS[bill.status];
+  const status = STAGE_BY_STATUS[bill.status];
+  const stage =
+    status === 'law' &&
+    bill.bill_type !== undefined &&
+    !LAW_TYPES.has(bill.bill_type)
+      ? 'adopted'
+      : status;
   if (stage === undefined) {
     throw new Error(
       `Bill ${bill.bill_id}: unknown LegiScan status ${bill.status}.`
@@ -180,7 +197,7 @@ export function toTracked(
     id: bill.bill_id,
     changeHash: bill.change_hash,
     jurisdiction: bill.state.toUpperCase(),
-    number: bill.bill_number,
+    number: billNumber(bill.bill_number),
     session: {
       title:
         bill.session.session_title ??
