@@ -50,7 +50,7 @@ describe('ActivityLog.svelte', () => {
 	});
 });
 
-const LONG_LABEL = 'Consents to photos at the birth, including of the newborn in the first hour after the birth';
+const LONG_LABEL = 'Consents to photos at the birth: Hospitalbirthcenterorhomebirthphotographyconsentquestion';
 
 const counted: Lines[number] = {
 	...line('2024-10-09T14:31:00Z', 'Answers changed: Allergies, Birth setting, Care provider and 2 more'),
