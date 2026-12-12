@@ -54,8 +54,8 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | Opening | The bills in Congress and the state legislatures that mention doulas, and where each one stands. The list is checked every week, most recently on {date}. |
 | | Pick Congress or a state to see its bills. Each bill has its own page, with a link to the legislature's page for the full text. |
 | `h2` | Congress and the states |
-| Table columns | Place, Open, Became law, Ended; one row per place, its name the link, each count a plain number (a zero is muted). The bills that only mention doulas are left out of the table, since a fifth column does not fit at 320px |
-| Under the table | Became law includes the resolutions that were adopted. A state's page also lists the bills that mention doulas only in their text, such as a budget. |
+| Table columns | Place, Open, Law, Ended (a heading never wraps, and "Became law" made the table wider than a 320px screen); one row per place, its name the link, each count a plain number (a zero is muted). The bills that only mention doulas are left out of the table, since a fifth column does not fit at 320px |
+| Under the table | Law counts the bills that became law and the resolutions that were adopted. A state's page also lists the bills that mention doulas only in their text, such as a budget. |
 | Places with none | No bill that mentions doulas has been found in {list}. |
 | `h2` | The latest actions |
 | Each action | {Place} {number}, {title}: "{action}" on {date}. |

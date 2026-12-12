@@ -40,11 +40,11 @@ describe('/doula-legislation (#3242)', () => {
 			'/doula-legislation/federal'
 		);
 		const headers = testPage.getByRole('columnheader').elements().map((cell) => cell.textContent);
-		expect(headers).toEqual(['Place', 'Open', 'Became law', 'Ended']);
+		expect(headers).toEqual(['Place', 'Open', 'Law', 'Ended']);
 		const newYork = testPage.getByRole('row').filter({ hasText: 'New York' }).getByRole('cell').elements();
 		expect(newYork.map((cell) => cell.textContent)).toEqual(['1', '0', '1']);
 		expect(newYork[1]?.classList.contains('zero')).toBe(true);
-		await expect.element(testPage.getByText('Became law includes the resolutions that were adopted.')).toBeVisible();
+		await expect.element(testPage.getByText('Law counts the bills that became law')).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'New York S8622' }))
 			.toHaveAttribute('href', '/doula-legislation/new-york/s8622-2025');
