@@ -62,7 +62,7 @@ with no edit to it.
 	</stack-l>
 
 	<PageSection heading={`What ${comparison.tool} says about itself`}>
-		<ul>
+		<ul class="prose-list">
 			{#each comparison.facts as fact (fact.text)}
 				{@const from = source(fact.source)}
 				<li>
@@ -75,7 +75,7 @@ with no edit to it.
 	</PageSection>
 
 	<PageSection heading={`What ${PRODUCT_NAME} does`}>
-		<ul>
+		<ul class="prose-list">
 			<li>
 				Each new client is {price}. One Credit covers your work with one client for one baby, and
 				there is no monthly fee. Sales tax is added where it applies.
@@ -97,7 +97,7 @@ with no edit to it.
 		<p>
 			A flat price can be cheaper than a price per client. Here is the arithmetic at {price} a Credit.
 		</p>
-		<ul>
+		<ul class="prose-list">
 			{#each comparison.flatPrices as flat (flat.label)}
 				{@const from = source(flat.source)}
 				{@const cheaper = cheaperClients(flat.yearly, credit)}
@@ -124,7 +124,7 @@ with no edit to it.
 			<p>{line}</p>
 		{/each}
 		<p>Here is more of what {PRODUCT_NAME} does.</p>
-		<ul>
+		<ul class="prose-list">
 			{#each FIT_LINES as line (line.label)}
 				<li>
 					<strong>{line.label}</strong>
@@ -144,10 +144,6 @@ with no edit to it.
 </SearchPageFrame>
 
 <style>
-	ul {
-		padding-inline-start: var(--space-6);
-	}
-
 	li {
 		overflow-wrap: anywhere;
 	}

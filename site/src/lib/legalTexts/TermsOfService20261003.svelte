@@ -156,7 +156,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 
 <PageSection heading="What {PRODUCT_NAME} must not be used for">
 	<p>Do not use {PRODUCT_NAME} to:</p>
-	<ul>
+	<ul class="prose-list">
 		<li>break the law, or help someone else break it;</li>
 		<li>store information about a person that your practice has no right to hold;</li>
 		<li>send messages a person has not agreed to receive, or harass anyone;</li>
@@ -255,9 +255,3 @@ site/src/lib/legalTexts.ts, all in one commit.
 		Email <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>. That address reaches a person.
 	</p>
 </PageSection>
-
-<style>
-	ul {
-		padding-inline-start: var(--space-6);
-	}
-</style>
