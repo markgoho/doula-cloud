@@ -29,11 +29,20 @@ One contractor's accepted fee on the Engagement, open or ended.
 */
 export interface DoulaFee {
 	attachmentId: string;
+	staffId: string;
 	doulaName: string;
 	amountCents: number;
 	acceptedOn: string;
 	endedOn?: string;
 	paid?: DoulaFeePaid;
+}
+
+/**
+The names of the Doulas on the work whom no fee is owed, matched by Staff id.
+*/
+export function doulasWithoutFee(doulas: { staffId: string; name: string }[], fees: DoulaFee[]): string[] {
+	const owed = new Set(fees.map((fee) => fee.staffId));
+	return doulas.filter((doula) => !owed.has(doula.staffId)).map((doula) => doula.name);
 }
 
 /**

@@ -203,7 +203,7 @@ func TestRecord_TheWholeFeeIsRecordedAndListed(t *testing.T) {
 	f := newFixture(t)
 
 	fees := f.list(t)
-	if len(fees) != 1 || fees[0].Paid != nil || fees[0].AmountCents != feeCents || fees[0].DoulaName != "Lena Vasquez" {
+	if len(fees) != 1 || fees[0].Paid != nil || fees[0].AmountCents != feeCents || fees[0].DoulaName != "Lena Vasquez" || fees[0].StaffID != f.lenaID {
 		t.Fatalf("before = %+v, want Lena's unpaid $450 fee", fees)
 	}
 

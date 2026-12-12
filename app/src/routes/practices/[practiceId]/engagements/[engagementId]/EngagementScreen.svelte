@@ -162,7 +162,7 @@
 	import { loadRates, type Rate } from '#lib/rates.js';
 	import OfferSection from '#lib/components/organisms/OfferSection.svelte';
 	import DoulaFeeSection from '#lib/components/organisms/DoulaFeeSection.svelte';
-	import { loadDoulaFees, recordDoulaFeePaid, removeDoulaFeePaid, type DoulaFee } from '#lib/doulaFee.js';
+	import { doulasWithoutFee as doulasWithoutFeeOf, loadDoulaFees, recordDoulaFeePaid, removeDoulaFeePaid, type DoulaFee } from '#lib/doulaFee.js';
 	import { createOffer, isOpen as isOfferOpen, loadEngagementOffers, withdrawOffer, type NewOffer, type Offer } from '#lib/offer.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -926,9 +926,7 @@
 	const doulaFeesState = new SectionState<DoulaFee[] | undefined>(undefined);
 	// The BFF answers a refused read with an absence (loadDoulaFees), which is not a list with nobody in it.
 	const isDoulaFeesUnread = $derived(doulaFeesState.error !== '' || (doulaFeesState.hasSettled && doulaFeesState.value === undefined));
-	const doulasWithoutFee = $derived(
-		attachedDoulas.filter((doula) => (doulaFeesState.value ?? []).every((fee) => fee.doulaName !== doula.name)).map((doula) => doula.name)
-	);
+	const doulasWithoutFee = $derived(doulasWithoutFeeOf(attachedDoulas, doulaFeesState.value ?? []));
 	const isDoulaFeesVisible = $derived(
 		data.hasDoulaFees || (doulaFeesState.value?.length ?? 0) > 0 || isDoulaFeesUnread
 	);

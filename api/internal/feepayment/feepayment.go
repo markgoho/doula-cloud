@@ -54,6 +54,7 @@ const MsgFeePaymentAlreadyReversed = "This payment has already been removed."
 // ended, and whether the Practice has recorded paying it.
 type DoulaFee struct {
 	AttachmentID string `json:"attachmentId"`
+	StaffID      string `json:"staffId"`
 	DoulaName    string `json:"doulaName"`
 	AmountCents  int64  `json:"amountCents"`
 	// AcceptedOn and EndedOn are the Practice's calendar days (ADR-0036).
@@ -117,7 +118,7 @@ func ListHandler() http.Handler {
 
 // listFeesQuery reads each contractor fee on an Engagement with the Fee
 // Payment standing on it (paymentstanding.FeeStandsExpr).
-const listFeesQuery = `SELECT ea.id, s.name, ea.fee_amount_cents,
+const listFeesQuery = `SELECT ea.id, ea.staff_id, s.name, ea.fee_amount_cents,
 	        (ea.attached_at AT TIME ZONE p.timezone)::date::text,
 	        (ea.ended_at AT TIME ZONE p.timezone)::date::text,
 	        fp.id, fp.amount_cents, fp.method::text, fp.note, fp.paid_on::text, rs.name, fp.recorded_at
@@ -154,7 +155,7 @@ func listFees(ctx context.Context, tx *sql.Tx, practiceID, engagementID string) 
 		var endedOn, paidID, method, note, paidOn, recordedBy sql.NullString
 		var paidAmount sql.NullInt64
 		var recordedAt sql.NullTime
-		if err := rows.Scan(&fee.AttachmentID, &fee.DoulaName, &fee.AmountCents, &fee.AcceptedOn, &endedOn,
+		if err := rows.Scan(&fee.AttachmentID, &fee.StaffID, &fee.DoulaName, &fee.AmountCents, &fee.AcceptedOn, &endedOn,
 			&paidID, &paidAmount, &method, &note, &paidOn, &recordedBy, &recordedAt); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("feepayment: scan fee: %w", err)

@@ -4632,6 +4632,10 @@ function doulaFeeReads(): unknown[] {
 	return apiFetchWithSession.mock.calls.filter(([path]) => String(path).endsWith('/doula-fees'));
 }
 
+function fixtureFee(staffId: string, doulaName: string) {
+	return { attachmentId: 'attachment-1', staffId, doulaName, amountCents: 150_000, acceptedOn: '2026-08-02' };
+}
+
 describe('the Doula fees section (#2271)', () => {
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
@@ -4653,6 +4657,33 @@ describe('the Doula fees section (#2271)', () => {
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: /Recorded: Anne-Marie Ochieng-Whitfield paid \$4,500\.00/ })).toBeVisible();
 		expect(doulaFeeReads()).toHaveLength(2);
+	});
+
+	it('says the second of two Doulas with one name has no agreed fee (#3296)', async () => {
+		const twins = [
+			{ staffId: 'staff-1', name: 'Lena Vasquez', openVisits: 0 },
+			{ staffId: 'staff-2', name: 'Lena Vasquez', openVisits: 0 }
+		];
+		await setupMoney(sessionFor(['owner']), { ...fixtureDetail, doulas: twins }, (path) =>
+			path.endsWith('/doula-fees')
+				? jsonResponse({ items: [fixtureFee('staff-1', 'Lena Vasquez')] })
+				: undefined
+		);
+		await openSection('Doula fees');
+
+		await expect.element(doulaFeesSection().getByText(/Lena Vasquez has no agreed fee on this work\./)).toBeVisible();
+	});
+
+	it('still lists a Doula on the work when the fee on file is owed to one who has left (#3296)', async () => {
+		const onTheWork = [{ staffId: 'staff-2', name: 'Bo Ng', openVisits: 0 }];
+		await setupMoney(sessionFor(['owner']), { ...fixtureDetail, doulas: onTheWork }, (path) =>
+			path.endsWith('/doula-fees')
+				? jsonResponse({ items: [fixtureFee('staff-gone', 'Bo Ng')] })
+				: undefined
+		);
+		await openSection('Doula fees');
+
+		await expect.element(doulaFeesSection().getByText(/Bo Ng has no agreed fee on this work\./)).toBeVisible();
 	});
 
 	it('reads each ended Attachment as a span once care is marked complete, without a reload (#2605)', async () => {
