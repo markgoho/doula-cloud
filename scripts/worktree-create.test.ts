@@ -7,7 +7,7 @@
  * files inside a disposable git repo: the hook resolves its root from where
  * it physically sits, and other sessions are using this repo's worktrees.
  * Provisioning is made to fail the way it does in the field, by claiming
- * all nine port offsets.
+ * every port offset.
  */
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -22,6 +22,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { MAX_PORT_OFFSET } from '../app/e2e/ports.ts';
 
 setDefaultTimeout(30_000);
 
@@ -71,9 +72,9 @@ function makeFixture(): { root: string; cleanup: () => void } {
   };
 }
 
-/** Every offset 1-9 held by a directory, so provisioning has none to hand out. */
+/** Every offset the pool holds, held by a directory, so provisioning has none to hand out. */
 function claimEveryOffset(root: string): void {
-  for (let offset = 1; offset <= 9; offset++) {
+  for (let offset = 1; offset <= MAX_PORT_OFFSET; offset++) {
     const dir = path.join(root, '.claude', 'worktrees', `claimed-${offset}`);
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, '.port-offset'), `${offset}\n`);

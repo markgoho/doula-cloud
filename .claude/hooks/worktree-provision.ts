@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { BASE_PORTS, PORT_STEP } from '../../app/e2e/ports.ts';
+import { BASE_PORTS, MAX_PORT_OFFSET, portShift } from '../../app/e2e/ports.ts';
 import { readWorktreeOffsets } from './worktree-offsets.ts';
 import { claimWorktree } from './worktree-owner.ts';
 import { findMainCheckoutRoot } from './worktree-root.ts';
@@ -23,10 +23,6 @@ const SOURCE_ROOT = findMainCheckoutRoot(import.meta.dir);
 const SOURCE_APP_ENV_LOCAL = path.join(SOURCE_ROOT, 'app', '.env.local');
 const SOURCE_NODE_MODULES = path.join(SOURCE_ROOT, 'node_modules');
 const WORKTREES_ROOT = path.join(SOURCE_ROOT, '.claude', 'worktrees');
-// 9 is the most PORT_STEP (100) allows: the base ports in app/e2e/ports.ts sit
-// 1000 apart in places (4173/5173/6173, 18080/19080/20080), so offset 10
-// lands one service on another's offset-0 port. More needs a smaller step.
-const MAX_PORT_OFFSET = 9;
 
 function log(message: string): void {
   process.stderr.write(`worktree-provision: ${message}\n`);
@@ -264,7 +260,7 @@ function livePortOffsets(): Set<number> {
 // the single source of truth for the local stack's ports -- a second copy
 // of the list here is exactly how the two drift apart.
 export function portsForOffset(offset: number): number[] {
-  return BASE_PORTS.map((base) => base + offset * PORT_STEP);
+  return BASE_PORTS.map((base) => base + portShift(offset));
 }
 
 // True when nothing on this machine is already listening on `port`.

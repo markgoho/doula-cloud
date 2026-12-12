@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Every port below shifts by PORT_OFFSET * PORT_STEP so two worktrees can
+// Every port below shifts by portShift(PORT_OFFSET) so two worktrees can
 // run the full stack at once (see docs/agents/worktree-flow-reference.md). The
 // offset comes from a `.port-offset` file at the worktree root, written by
 // the worktree provisioning hook; walking up from this file's own
@@ -23,10 +23,19 @@ import { fileURLToPath } from 'node:url';
 // (the main checkout, and every CI run) means offset 0 -- today's exact
 // ports, unchanged.
 //
-// 100 is deliberate: the tightest gap between two base ports below is
-// 1000 (4173 -> 5173), so any offset under 1000 is collision-free. Ten
-// concurrent worktrees (offsets 0-9) is ample.
-export const PORT_STEP = 100;
+// Offsets 1-9 shift by offset * 100, the scheme every worktree provisioned
+// before #3199 already runs under, so none of them moves. Offsets 10-19
+// shift by 50, 150, ... 950: the half-hundreds no offset 1-9 reaches. The
+// tightest gap between two base ports below is 1000 (4173 -> 5173, 18080 ->
+// 19080), so any shift under 1000 keeps one service off another's port at
+// every offset, and the largest shift here is 950. That is
+// MAX_PORT_OFFSET = 19 concurrent worktrees; scripts/worktree-port-offset.test.ts
+// computes every port at every offset and fails on a collision.
+export const MAX_PORT_OFFSET = 19;
+
+export function portShift(offset: number): number {
+	return offset <= 9 ? offset * 100 : (offset - 9) * 100 - 50;
+}
 
 // Finds `.port-offset` the same walk-up-from-here way for both the offset
 // itself and the directory that holds it -- the latter is where
@@ -58,7 +67,7 @@ export const PORT_OFFSET = portOffset.offset;
 export const PORT_OFFSET_ROOT = portOffset.root;
 
 function shift(port: number): number {
-	return port + PORT_OFFSET * PORT_STEP;
+	return port + portShift(PORT_OFFSET);
 }
 
 export const E2E_API_HOST = '127.0.0.1';
@@ -218,4 +227,4 @@ export const BASE_PORTS: readonly number[] = [
 	PREVIEW_SERVER_PORT,
 	OPS_DEV_SERVER_PORT,
 	OPS_PREVIEW_SERVER_PORT,
-].map(port => port - PORT_OFFSET * PORT_STEP);
+].map(port => port - portShift(PORT_OFFSET));

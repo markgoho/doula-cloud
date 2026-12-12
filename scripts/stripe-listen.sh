@@ -47,7 +47,8 @@ while :; do
   directory="$(dirname "$directory")"
 done
 
-bff="http://127.0.0.1:$((18080 + 100 * offset))"
+if ((offset <= 9)); then shift_by=$((100 * offset)); else shift_by=$((100 * (offset - 9) - 50)); fi
+bff="http://127.0.0.1:$((18080 + shift_by))"
 echo "Forwarding Stripe events to the BFF at $bff (port offset $offset)" >&2
 
 "$stripe_bin" listen \
