@@ -1,4 +1,5 @@
 {
+	"format": 2,
 	"checkedOn": "2026-12-12",
 	"source": {
 		"name": "LegiScan",
@@ -60,7 +61,7 @@
 			},
 			"title": "Doulas, recognized",
 			"description": "Doulas, recognized",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-05-14",
 			"lastAction": {
 				"date": "2025-05-14",
@@ -721,7 +722,7 @@
 			"id": 2132555,
 			"changeHash": "4a5518468835e1e3ae4342ba1eeef929",
 			"jurisdiction": "CT",
-			"number": "HB05561",
+			"number": "HB5561",
 			"session": {
 				"title": "2026 Regular Session",
 				"yearStart": 2026,
@@ -750,7 +751,7 @@
 			"id": 1938942,
 			"changeHash": "ae2f346cb9759925f0209a81b0da857e",
 			"jurisdiction": "CT",
-			"number": "HB06572",
+			"number": "HB6572",
 			"session": {
 				"title": "2025 Regular Session",
 				"yearStart": 2025,
@@ -781,7 +782,7 @@
 			"id": 1965473,
 			"changeHash": "c737bd2b7c84cf8356bd0b3097e3cfa0",
 			"jurisdiction": "CT",
-			"number": "HB06934",
+			"number": "HB6934",
 			"session": {
 				"title": "2025 Regular Session",
 				"yearStart": 2025,
@@ -810,7 +811,7 @@
 			"id": 1985732,
 			"changeHash": "be9f0156bfe4b9a431f2e4d0d2e8836e",
 			"jurisdiction": "CT",
-			"number": "HB07102",
+			"number": "HB7102",
 			"session": {
 				"title": "2025 Regular Session",
 				"yearStart": 2025,
@@ -839,7 +840,7 @@
 			"id": 2000210,
 			"changeHash": "bc4dfa14f32386064e025d94892e3578",
 			"jurisdiction": "CT",
-			"number": "HB07214",
+			"number": "HB7214",
 			"session": {
 				"title": "2025 Regular Session",
 				"yearStart": 2025,
@@ -868,7 +869,7 @@
 			"id": 2034928,
 			"changeHash": "3ba98f2c62961ea8840c968d3804bda4",
 			"jurisdiction": "CT",
-			"number": "HB07287",
+			"number": "HB7287",
 			"session": {
 				"title": "2025 Regular Session",
 				"yearStart": 2025,
@@ -899,7 +900,7 @@
 			"id": 1975906,
 			"changeHash": "de3a4c50412aba90af2ab80b583b1a5c",
 			"jurisdiction": "CT",
-			"number": "SB01373",
+			"number": "SB1373",
 			"session": {
 				"title": "2025 Regular Session",
 				"yearStart": 2025,
@@ -1054,7 +1055,7 @@
 			},
 			"title": "Board of Social Work Angela Hardiman Confirmation Resolution of 2025",
 			"description": "Board of Social Work Angela Hardiman Confirmation Resolution of 2025",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-12-16",
 			"lastAction": {
 				"date": "2025-12-26",
@@ -1112,7 +1113,7 @@
 			},
 			"title": "Board of Massage Therapy Johanna Brooks Confirmation Resolution of 2023",
 			"description": "Board of Massage Therapy Johanna Brooks Confirmation Resolution of 2023",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2023-06-06",
 			"lastAction": {
 				"date": "2023-06-16",
@@ -1578,7 +1579,7 @@
 			"id": 2053856,
 			"changeHash": "0f14b1707f0fa77cd2ff8ed4c4a7ae1d",
 			"jurisdiction": "FL",
-			"number": "H0515",
+			"number": "H515",
 			"session": {
 				"title": "2026 Regular Session",
 				"yearStart": 2026,
@@ -1723,7 +1724,7 @@
 			"id": 2052758,
 			"changeHash": "f2328b67add09c976d28f781ce4fa2dc",
 			"jurisdiction": "FL",
-			"number": "S0514",
+			"number": "S514",
 			"session": {
 				"title": "2026 Regular Session",
 				"yearStart": 2026,
@@ -1753,7 +1754,7 @@
 			"id": 2056409,
 			"changeHash": "38f37ee48318605f35c1d01fb72da162",
 			"jurisdiction": "FL",
-			"number": "S0740",
+			"number": "S740",
 			"session": {
 				"title": "2026 Regular Session",
 				"yearStart": 2026,
@@ -2001,7 +2002,7 @@
 			},
 			"title": "Doula Day at the state capitol; January 23, 2025; recognize",
 			"description": "A RESOLUTION recognizing January 23, 2025, as Doula Day at the state capitol; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-01-29",
 			"lastAction": {
 				"date": "2025-01-29",
@@ -2032,7 +2033,7 @@
 			},
 			"title": "Bibbs, Dr. Tenisha; commend",
 			"description": "A RESOLUTION recognizing and commending Dr. Tenisha Bibbs; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-02-13",
 			"lastAction": {
 				"date": "2025-02-13",
@@ -2094,7 +2095,7 @@
 			},
 			"title": "Riggs, Michele; commend",
 			"description": "A RESOLUTION recognizing and commending Michele Riggs; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-03-06",
 			"lastAction": {
 				"date": "2025-03-06",
@@ -2156,7 +2157,7 @@
 			},
 			"title": "Georgia Community-Based Doula Week; March 29 to April 5, 2025; recognize",
 			"description": "A RESOLUTION recognizing March 29 to April 5, 2025, as Georgia Community-Based Doula Week; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-04-02",
 			"lastAction": {
 				"date": "2025-04-02",
@@ -2187,7 +2188,7 @@
 			},
 			"title": "Doula Day at the state capitol; January 29, 2026; recognize",
 			"description": "A RESOLUTION recognizing January 29, 2026, as Doula Day at the state capitol; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-01-28",
 			"lastAction": {
 				"date": "2026-01-28",
@@ -2218,7 +2219,7 @@
 			},
 			"title": "Perinatal responders; State of Georgia expands the workforce for birth responders who are committed to increasing the safety of families in the childbirth period; honor",
 			"description": "A RESOLUTION honoring perinatal responders as the State of Georgia expands the workforce for birth responders who are committed to increasing the safety of families in the childbirth period; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-03-16",
 			"lastAction": {
 				"date": "2026-03-16",
@@ -2249,7 +2250,7 @@
 			},
 			"title": "Black Maternal Heath Week; April 11-17, 2026; recognize",
 			"description": "A RESOLUTION recognizing April 11-17, 2026, as Black Maternal Health Week; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-03-16",
 			"lastAction": {
 				"date": "2026-03-16",
@@ -2280,7 +2281,7 @@
 			},
 			"title": "Birth Responders Day; May 8, 2026; recognize",
 			"description": "A RESOLUTION recognizing and honoring Birth Responders and proclaiming May 8, 2026, as Birth Responders Day; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-03-19",
 			"lastAction": {
 				"date": "2026-03-19",
@@ -2309,7 +2310,7 @@
 			},
 			"title": "Maternal Health Vitality Think Tank; commend",
 			"description": "A RESOLUTION recognizing and commending the Maternal Health Vitality Think Tank; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-03-27",
 			"lastAction": {
 				"date": "2026-03-27",
@@ -2340,7 +2341,7 @@
 			},
 			"title": "Community-Based Doula Day; March 31, 2026; recognize",
 			"description": "A RESOLUTION recognizing March 31, 2026, as Community-Based Doula Day; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-03-31",
 			"lastAction": {
 				"date": "2026-03-31",
@@ -2398,7 +2399,7 @@
 			},
 			"title": "Doula Day; recognize January 23, 2025",
 			"description": "A RESOLUTION recognizing January 23, 2025, as Doula Day at the state capitol; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-02-04",
 			"lastAction": {
 				"date": "2025-02-04",
@@ -2460,7 +2461,7 @@
 			},
 			"title": "Certified Community Midwife Day; recognize February 19, 2025",
 			"description": "A RESOLUTION recognizing February 19, 2025, as Certified Community Midwife Day at the state capitol; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-02-20",
 			"lastAction": {
 				"date": "2025-02-20",
@@ -2522,7 +2523,7 @@
 			},
 			"title": "Black Maternal Health Week; recognize April 11-17, 2025",
 			"description": "A RESOLUTION recognizing April 11-17, 2025, as Black Maternal Health Week; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-04-04",
 			"lastAction": {
 				"date": "2025-04-04",
@@ -2553,7 +2554,7 @@
 			},
 			"title": "Doula Day; recognize January 29, 2026",
 			"description": "A RESOLUTION recognizing January 29, 2026, as Doula Day at the capitol; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-01-29",
 			"lastAction": {
 				"date": "2026-01-29",
@@ -2675,7 +2676,7 @@
 			},
 			"title": "Joseph, Jennie; Founder of Commonsense Childbirth, Inc.; commend",
 			"description": "A RESOLUTION recognizing and commending Jennie Joseph, Founder of Commonsense Childbirth Inc.; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2023-03-20",
 			"lastAction": {
 				"date": "2023-03-20",
@@ -2706,7 +2707,7 @@
 			},
 			"title": "Wilson, Martine; commend",
 			"description": "A RESOLUTION recognizing and commending Martine Wilson; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2024-03-14",
 			"lastAction": {
 				"date": "2024-03-14",
@@ -2737,7 +2738,7 @@
 			},
 			"title": "Bond, Naima; commend",
 			"description": "A RESOLUTION recognizing and commending Naima Bond; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2024-03-14",
 			"lastAction": {
 				"date": "2024-03-14",
@@ -2768,7 +2769,7 @@
 			},
 			"title": "Moore, Shanti; commend",
 			"description": "A RESOLUTION recognizing and commending Shanti Moore; and for other purposes",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2024-03-14",
 			"lastAction": {
 				"date": "2024-03-14",
@@ -2830,7 +2831,7 @@
 			},
 			"title": "Certified Community Midwife Day; recognize February 21, 2024",
 			"description": "A RESOLUTION commending Delandra Vinson, Jasmine Bradfield, Nyasha Bonner, Sarah Henderson, Crystal Hanner, Tracy Goddard-Johnson, Rachel Hart, Rhonda Nar Sanders, Melissa Renae Burgess, Paige Beckett, Beverly Maria Cranford, Tamara Taitt, Anjli Hinman, Marsha Ford, Kaci Griffin, Bethany Erby, Janisa Camille Simmons, Teri Boles, Stephanie Crunk, Meka Hall, and Morgan Karaj and recognizing February 21, 2024, as Certified Community Midwife Day at the state capitol; and for other purposes.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2024-02-22",
 			"lastAction": {
 				"date": "2024-02-22",
@@ -3594,7 +3595,7 @@
 			"id": 2021036,
 			"changeHash": "78af692691da6c95be2919107b984089",
 			"jurisdiction": "IL",
-			"number": "HR0237",
+			"number": "HR237",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -3604,7 +3605,7 @@
 			},
 			"title": "BLACK MATERNAL HEALTH WEEK",
 			"description": "Declares April 11-17, 2025 as Black Maternal Health Week. Recognizes that Black women are experiencing high, disproportionate rates of maternal mortality and morbidity in the State of Illinois. Recognizes that the alarmingly high rates of maternal mortality among Black women are unacceptable and unjust. States what the Black community needs to mitigate the effects of systemic and structural racism. States that in order to improve maternal health outcomes we must fully support and encourage policies grounded in the racial justice, reproductive justice, birth justice, and human rights frameworks that address Black maternal health inequity. States that Black women and birthing people must be active participants in the policy decisions that impact their lives. States that in order to ensure access to safe and respectful maternal health care for Black birthing people, the Black Maternal Health Momnibus Act and other legislation rooted in human rights that seeks to improve maternal care and outcomes must be passed. States the goals of Black Maternal Health Week.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-05-14",
 			"lastAction": {
 				"date": "2026-05-14",
@@ -3713,7 +3714,7 @@
 			"id": 2142397,
 			"changeHash": "559e0a67691e918816a960bbe6a52b0e",
 			"jurisdiction": "IL",
-			"number": "SR0713",
+			"number": "SR713",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -3723,7 +3724,7 @@
 			},
 			"title": "BLACK MATERNAL HEALTH WEEK",
 			"description": "Declares April 11 through April 17, 2026 as Black Maternal Health Week in the State of Illinois. Commends the work of organizations, health care providers, managed care entities, and community leaders, including Meridian Health Plan's MomCare initiative, for their dedication to improving maternal health outcomes and advancing equity across Illinois. Reaffirms commitment to supporting policies, programs, and partnerships that eliminate maternal health disparities and ensure that every mother in Illinois has access to high-quality, culturally competent care. Encourages continued public-private partnerships and innovative care delivery models that expand access, improve outcomes, and strengthen accountability across the maternal health ecosystem.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-04-16",
 			"lastAction": {
 				"date": "2026-04-16",
@@ -3742,7 +3743,7 @@
 			"id": 1635581,
 			"changeHash": "adc01e01da9f5c03d68e0979815e0377",
 			"jurisdiction": "IL",
-			"number": "HB0003",
+			"number": "HB3",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -3771,7 +3772,7 @@
 			"id": 1639373,
 			"changeHash": "39fb9b6f3a415426cd0791759c39c1fd",
 			"jurisdiction": "IL",
-			"number": "HB0999",
+			"number": "HB999",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -4036,7 +4037,7 @@
 			"id": 1672572,
 			"changeHash": "a67d47ec88c2f224379e4b746dccd842",
 			"jurisdiction": "IL",
-			"number": "SB0001",
+			"number": "SB1",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -4270,7 +4271,7 @@
 			"id": 2056460,
 			"changeHash": "9db4a5f1001779ac2b5b9d9dc11ad264",
 			"jurisdiction": "IN",
-			"number": "SB0080",
+			"number": "SB80",
 			"session": {
 				"title": "2026 Regular Session",
 				"yearStart": 2026,
@@ -4300,7 +4301,7 @@
 			"id": 2064870,
 			"changeHash": "cf85bdf0864dfc8a17283c2199a4ef45",
 			"jurisdiction": "IN",
-			"number": "SB0155",
+			"number": "SB155",
 			"session": {
 				"title": "2026 Regular Session",
 				"yearStart": 2026,
@@ -4329,7 +4330,7 @@
 			"id": 2065868,
 			"changeHash": "4e12afdd228cde4a005ccdab5ca27d30",
 			"jurisdiction": "IN",
-			"number": "SB0198",
+			"number": "SB198",
 			"session": {
 				"title": "2026 Regular Session",
 				"yearStart": 2026,
@@ -4359,7 +4360,7 @@
 			"id": 2117372,
 			"changeHash": "a4d0bc4ac886fcf1e5e732eaf243e948",
 			"jurisdiction": "IN",
-			"number": "SR0049",
+			"number": "SR49",
 			"session": {
 				"title": "2026 Regular Session",
 				"yearStart": 2026,
@@ -4369,7 +4370,7 @@
 			},
 			"title": "Honoring Senator Andrea Hunley on her retirement.",
 			"description": "Honoring Senator Andrea Hunley on her retirement. A SENATE RESOLUTION honoring Senator Andrea Hunley on her retirement.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-02-16",
 			"lastAction": {
 				"date": "2026-02-16",
@@ -4660,7 +4661,7 @@
 			},
 			"title": "Designates April 11-17, 2026, as Black Maternal Health Week in Louisiana",
 			"description": "Designates April 11-17, 2026, as Black Maternal Health Week in Louisiana",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-04-21",
 			"lastAction": {
 				"date": "2026-04-22",
@@ -4689,7 +4690,7 @@
 			},
 			"title": "Creates a subcommittee of the House Committee on Commerce to study funeral planning regulation and oversight",
 			"description": "Creates a subcommittee of the House Committee on Commerce to study funeral planning regulation and oversight",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-06-01",
 			"lastAction": {
 				"date": "2026-06-03",
@@ -4776,7 +4777,7 @@
 			},
 			"title": "Designates April 11-17, 2025, as Black Maternal Health Week in Louisiana",
 			"description": "Designates April 11-17, 2025, as Black Maternal Health Week in Louisiana",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-04-22",
 			"lastAction": {
 				"date": "2025-04-25",
@@ -4805,7 +4806,7 @@
 			},
 			"title": "Designates April 11-17, 2025, as Black Maternal Health Week in Louisiana",
 			"description": "Designates April 11-17, 2025, as Black Maternal Health Week in Louisiana",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-04-15",
 			"lastAction": {
 				"date": "2025-04-16",
@@ -6331,7 +6332,7 @@
 			"id": 2166000,
 			"changeHash": "3c3996a7ee07d0b89d8cfb76cd606188",
 			"jurisdiction": "MI",
-			"number": "HR0401",
+			"number": "HR401",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -6341,7 +6342,7 @@
 			},
 			"title": "A resolution of tribute for the Honorable Jamie Thompson.",
 			"description": "A resolution of tribute for the Honorable Jamie Thompson.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-12-03",
 			"lastAction": {
 				"date": "2026-12-03",
@@ -6360,7 +6361,7 @@
 			"id": 1954063,
 			"changeHash": "e4d61a9637a472f5d79fb38ba032830a",
 			"jurisdiction": "MI",
-			"number": "SB0031",
+			"number": "SB31",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -6389,7 +6390,7 @@
 			"id": 2009846,
 			"changeHash": "af99a4aba79f8026ceed25006e3a7ea2",
 			"jurisdiction": "MI",
-			"number": "SB0169",
+			"number": "SB169",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -6418,7 +6419,7 @@
 			"id": 2009829,
 			"changeHash": "f604addabc86842cc2c70c68cd54c8da",
 			"jurisdiction": "MI",
-			"number": "SB0180",
+			"number": "SB180",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -6447,7 +6448,7 @@
 			"id": 2135488,
 			"changeHash": "0f3ef406bea617f2a39e33c5113efcfa",
 			"jurisdiction": "MI",
-			"number": "SB0878",
+			"number": "SB878",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -6766,7 +6767,7 @@
 			"id": 1759573,
 			"changeHash": "b03375f0b2b720ade912ae942902c9d1",
 			"jurisdiction": "MI",
-			"number": "SB0301",
+			"number": "SB301",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -6795,7 +6796,7 @@
 			"id": 1763611,
 			"changeHash": "721e76e9a56e59451275bb46b55aae69",
 			"jurisdiction": "MI",
-			"number": "SB0332",
+			"number": "SB332",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -6824,7 +6825,7 @@
 			"id": 1860964,
 			"changeHash": "02b093c646405c0c105862cda035e5be",
 			"jurisdiction": "MI",
-			"number": "SB0747",
+			"number": "SB747",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -6853,7 +6854,7 @@
 			"id": 1860982,
 			"changeHash": "5073b2b8a4244b6860ef012e12e9b175",
 			"jurisdiction": "MI",
-			"number": "SB0756",
+			"number": "SB756",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -6882,7 +6883,7 @@
 			"id": 1861068,
 			"changeHash": "e41e2d6d3edf261837f0a8fd71e9db15",
 			"jurisdiction": "MI",
-			"number": "SB0767",
+			"number": "SB767",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -6911,7 +6912,7 @@
 			"id": 1871672,
 			"changeHash": "2843459a1123d594a6111ae41046ce5e",
 			"jurisdiction": "MI",
-			"number": "SB0820",
+			"number": "SB820",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -6940,7 +6941,7 @@
 			"id": 1871681,
 			"changeHash": "837917002b46122e8673abdf3f554447",
 			"jurisdiction": "MI",
-			"number": "SB0826",
+			"number": "SB826",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -13172,7 +13173,7 @@
 			"id": 1904073,
 			"changeHash": "f2f7ea97e73d350f585cac425bd2bd03",
 			"jurisdiction": "NY",
-			"number": "A00914",
+			"number": "A914",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13201,7 +13202,7 @@
 			"id": 1904708,
 			"changeHash": "f036af49b5a05b164dd51996d6c516c7",
 			"jurisdiction": "NY",
-			"number": "A01019",
+			"number": "A1019",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13230,7 +13231,7 @@
 			"id": 1905528,
 			"changeHash": "00f071c25ce3f56f5920f1605a7d4d69",
 			"jurisdiction": "NY",
-			"number": "A01026",
+			"number": "A1026",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13259,7 +13260,7 @@
 			"id": 1910811,
 			"changeHash": "e8ff7016f22c94762293a69d08406535",
 			"jurisdiction": "NY",
-			"number": "A01670",
+			"number": "A1670",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13288,7 +13289,7 @@
 			"id": 1920719,
 			"changeHash": "543015c6f14fe1e870de6af840bb7d0a",
 			"jurisdiction": "NY",
-			"number": "A02137",
+			"number": "A2137",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13317,7 +13318,7 @@
 			"id": 1934824,
 			"changeHash": "e92b9e3c5948fb1dedc7513d9b7812df",
 			"jurisdiction": "NY",
-			"number": "A03003",
+			"number": "A3003",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13346,7 +13347,7 @@
 			"id": 1943982,
 			"changeHash": "db9c44c3a20e12b6c56b7f06b5b08ed9",
 			"jurisdiction": "NY",
-			"number": "A03508",
+			"number": "A3508",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13375,7 +13376,7 @@
 			"id": 1950482,
 			"changeHash": "a9741f41338e37cd282b5693cbc31d2b",
 			"jurisdiction": "NY",
-			"number": "A04073",
+			"number": "A4073",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13404,7 +13405,7 @@
 			"id": 1963190,
 			"changeHash": "5ce6ae944c0da831f8a224d65835b960",
 			"jurisdiction": "NY",
-			"number": "A04879",
+			"number": "A4879",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13433,7 +13434,7 @@
 			"id": 1966641,
 			"changeHash": "31fb3a10c0328bb9bb3c9475461373cf",
 			"jurisdiction": "NY",
-			"number": "A05140",
+			"number": "A5140",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13462,7 +13463,7 @@
 			"id": 1967292,
 			"changeHash": "ed8295fa72bfef588aa1b28e145df824",
 			"jurisdiction": "NY",
-			"number": "A05279",
+			"number": "A5279",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13491,7 +13492,7 @@
 			"id": 1968882,
 			"changeHash": "6b6938862449db565be9e2a5186bfca5",
 			"jurisdiction": "NY",
-			"number": "A05309",
+			"number": "A5309",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13520,7 +13521,7 @@
 			"id": 1977106,
 			"changeHash": "05bd0b9bb5d6313277e0ec4ccccc4249",
 			"jurisdiction": "NY",
-			"number": "A05709",
+			"number": "A5709",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13549,7 +13550,7 @@
 			"id": 1984839,
 			"changeHash": "24a7aef4947db10ceefa61eaa0d47502",
 			"jurisdiction": "NY",
-			"number": "A06140",
+			"number": "A6140",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13578,7 +13579,7 @@
 			"id": 2014582,
 			"changeHash": "5e3ffb59ac9dc71060a8db796b119222",
 			"jurisdiction": "NY",
-			"number": "A07332",
+			"number": "A7332",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13636,7 +13637,7 @@
 			"id": 1908844,
 			"changeHash": "7f2c9521febc33e32efe752b3928eb2b",
 			"jurisdiction": "NY",
-			"number": "J00109",
+			"number": "J109",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13646,7 +13647,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2025, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
 			"description": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2025, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-01-14",
 			"lastAction": {
 				"date": "2025-01-14",
@@ -13665,7 +13666,7 @@
 			"id": 1909122,
 			"changeHash": "b8d905901918a60676c16bf3297be956",
 			"jurisdiction": "NY",
-			"number": "J00132",
+			"number": "J132",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13675,7 +13676,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim March 22, 2025, as Doula Day in the State of New York",
 			"description": "Memorializing Governor Kathy Hochul to proclaim March 22, 2025, as Doula Day in the State of New York",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-01-14",
 			"lastAction": {
 				"date": "2025-01-14",
@@ -13694,7 +13695,7 @@
 			"id": 2070926,
 			"changeHash": "8016ca9067c09c8dfab5aba04c1cc1d9",
 			"jurisdiction": "NY",
-			"number": "J01370",
+			"number": "J1370",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13704,7 +13705,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim March 22, 2026, as Doula Day in the State of New York",
 			"description": "Memorializing Governor Kathy Hochul to proclaim March 22, 2026, as Doula Day in the State of New York",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-01-21",
 			"lastAction": {
 				"date": "2026-01-21",
@@ -13723,7 +13724,7 @@
 			"id": 2070902,
 			"changeHash": "f75d929dff4b1b36b60881ea05caabbc",
 			"jurisdiction": "NY",
-			"number": "J01371",
+			"number": "J1371",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13733,7 +13734,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2026, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
 			"description": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2026, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-01-21",
 			"lastAction": {
 				"date": "2026-01-21",
@@ -13752,7 +13753,7 @@
 			"id": 2012274,
 			"changeHash": "731e40a0b321f0a81cabf2e94d437119",
 			"jurisdiction": "NY",
-			"number": "K00247",
+			"number": "K247",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13762,7 +13763,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2025, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
 			"description": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2025, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-03-24",
 			"lastAction": {
 				"date": "2025-03-24",
@@ -13783,7 +13784,7 @@
 			"id": 1897846,
 			"changeHash": "c6ade99181aa1322d2a1773a36515553",
 			"jurisdiction": "NY",
-			"number": "S00135",
+			"number": "S135",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13812,7 +13813,7 @@
 			"id": 1902144,
 			"changeHash": "91115ec7b6785e5dffbe2ef1273ac845",
 			"jurisdiction": "NY",
-			"number": "S00758",
+			"number": "S758",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13841,7 +13842,7 @@
 			"id": 1902049,
 			"changeHash": "871689f110c9a90af5d00d798636d0d8",
 			"jurisdiction": "NY",
-			"number": "S00809",
+			"number": "S809",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13870,7 +13871,7 @@
 			"id": 1902105,
 			"changeHash": "8cda952798ba48521bf7caf737d5d0bb",
 			"jurisdiction": "NY",
-			"number": "S00813",
+			"number": "S813",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13899,7 +13900,7 @@
 			"id": 1935184,
 			"changeHash": "5866ef07ba7660c47577e5de499301ac",
 			"jurisdiction": "NY",
-			"number": "S02667",
+			"number": "S2667",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13928,7 +13929,7 @@
 			"id": 1935190,
 			"changeHash": "9bccc110ebf6bc8927d5b75dfa6e7460",
 			"jurisdiction": "NY",
-			"number": "S03003",
+			"number": "S3003",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13957,7 +13958,7 @@
 			"id": 1934835,
 			"changeHash": "64c1140d158fbe52804dac1bcf49622f",
 			"jurisdiction": "NY",
-			"number": "S03007",
+			"number": "S3007",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -13986,7 +13987,7 @@
 			"id": 1962146,
 			"changeHash": "80144a30009876b2a0322712e1662471",
 			"jurisdiction": "NY",
-			"number": "S04583",
+			"number": "S4583",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -14015,7 +14016,7 @@
 			"id": 1985680,
 			"changeHash": "d5b06fbd3c6f53dddb24e034ae9e57aa",
 			"jurisdiction": "NY",
-			"number": "S05665",
+			"number": "S5665",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -14044,7 +14045,7 @@
 			"id": 2008239,
 			"changeHash": "717079c9e5b691968ef1b641caa19496",
 			"jurisdiction": "NY",
-			"number": "S06494",
+			"number": "S6494",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -14073,7 +14074,7 @@
 			"id": 2059544,
 			"changeHash": "3cdc87d34b40f4c2893394358fe69122",
 			"jurisdiction": "NY",
-			"number": "S08622",
+			"number": "S8622",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -14102,7 +14103,7 @@
 			"id": 2088710,
 			"changeHash": "b5dd3f17c637f12ddd6b2a6508daf187",
 			"jurisdiction": "NY",
-			"number": "S09003",
+			"number": "S9003",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -14131,7 +14132,7 @@
 			"id": 2088789,
 			"changeHash": "1f86f7622d47c90651760cf5b5e4629f",
 			"jurisdiction": "NY",
-			"number": "S09005",
+			"number": "S9005",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -14160,7 +14161,7 @@
 			"id": 2141949,
 			"changeHash": "95f7402690cf59599cd7dcb354e2cac7",
 			"jurisdiction": "NY",
-			"number": "S09868",
+			"number": "S9868",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -14189,7 +14190,7 @@
 			"id": 1645232,
 			"changeHash": "24aedd45f615d0c4edc2627f57aa27f8",
 			"jurisdiction": "NY",
-			"number": "A00361",
+			"number": "A361",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14218,7 +14219,7 @@
 			"id": 1675566,
 			"changeHash": "194b8626f75a78e3f1d054761e95dec6",
 			"jurisdiction": "NY",
-			"number": "A02155",
+			"number": "A2155",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14247,7 +14248,7 @@
 			"id": 1694983,
 			"changeHash": "4a6f377a7a6a72bb39b3aa7eed8d9ed7",
 			"jurisdiction": "NY",
-			"number": "A03483",
+			"number": "A3483",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14276,7 +14277,7 @@
 			"id": 1700605,
 			"changeHash": "94730337682224749e35ac56db4c9aa5",
 			"jurisdiction": "NY",
-			"number": "A04017",
+			"number": "A4017",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14305,7 +14306,7 @@
 			"id": 1734643,
 			"changeHash": "ed173d2f8bd4b87d9692e37504f1f743",
 			"jurisdiction": "NY",
-			"number": "A05435",
+			"number": "A5435",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14334,7 +14335,7 @@
 			"id": 1735125,
 			"changeHash": "a6ff474a58c14399bd4b36fff06f4591",
 			"jurisdiction": "NY",
-			"number": "A05465",
+			"number": "A5465",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14363,7 +14364,7 @@
 			"id": 1746436,
 			"changeHash": "0983f640ec5fdce17139219135ff5c92",
 			"jurisdiction": "NY",
-			"number": "A05734",
+			"number": "A5734",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14393,7 +14394,7 @@
 			"id": 1747297,
 			"changeHash": "83e11cb22181b7e4a79d11ed103898c7",
 			"jurisdiction": "NY",
-			"number": "A05958",
+			"number": "A5958",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14422,7 +14423,7 @@
 			"id": 1752466,
 			"changeHash": "64c1053d816980a11a015a7304fea447",
 			"jurisdiction": "NY",
-			"number": "A06168",
+			"number": "A6168",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14451,7 +14452,7 @@
 			"id": 1762264,
 			"changeHash": "6728b94a19a3c3718bfb38b6e14bbbd5",
 			"jurisdiction": "NY",
-			"number": "A06902",
+			"number": "A6902",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14480,7 +14481,7 @@
 			"id": 1768520,
 			"changeHash": "11c1f2b70585b0e6a44844512071ad26",
 			"jurisdiction": "NY",
-			"number": "A07606",
+			"number": "A7606",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14509,7 +14510,7 @@
 			"id": 1779184,
 			"changeHash": "a3853836c8f979c71c0dbc25970d1f44",
 			"jurisdiction": "NY",
-			"number": "A08097",
+			"number": "A8097",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14538,7 +14539,7 @@
 			"id": 1781064,
 			"changeHash": "5f13a3a928e90acc65f84b40c7aeb9df",
 			"jurisdiction": "NY",
-			"number": "A08162",
+			"number": "A8162",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14567,7 +14568,7 @@
 			"id": 1781982,
 			"changeHash": "a4ded7bbb90e08f42472287ceb08b38a",
 			"jurisdiction": "NY",
-			"number": "A08207",
+			"number": "A8207",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14596,7 +14597,7 @@
 			"id": 1791803,
 			"changeHash": "d463fd1a7870b5150cbe25625c030e92",
 			"jurisdiction": "NY",
-			"number": "A08329",
+			"number": "A8329",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14625,7 +14626,7 @@
 			"id": 1798666,
 			"changeHash": "327e2b1837becb7de2720de0ac63fdc8",
 			"jurisdiction": "NY",
-			"number": "A08529",
+			"number": "A8529",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14654,7 +14655,7 @@
 			"id": 1818251,
 			"changeHash": "112591a5bf6120d2ff66548aa8eb84d7",
 			"jurisdiction": "NY",
-			"number": "A08803",
+			"number": "A8803",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14683,7 +14684,7 @@
 			"id": 1818319,
 			"changeHash": "85f1a79818705ae734792d5d37eef25c",
 			"jurisdiction": "NY",
-			"number": "A08807",
+			"number": "A8807",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14712,7 +14713,7 @@
 			"id": 1836976,
 			"changeHash": "24e63cc23dc48f59c53773cb00ee1ae9",
 			"jurisdiction": "NY",
-			"number": "A09026",
+			"number": "A9026",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14741,7 +14742,7 @@
 			"id": 1837028,
 			"changeHash": "e7e1ac114ce4938c16df766bdc5fbf81",
 			"jurisdiction": "NY",
-			"number": "A09035",
+			"number": "A9035",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14770,7 +14771,7 @@
 			"id": 1868117,
 			"changeHash": "9c3822bb23979d7236ec44e6f0da0afd",
 			"jurisdiction": "NY",
-			"number": "A09648",
+			"number": "A9648",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14799,7 +14800,7 @@
 			"id": 1653559,
 			"changeHash": "61261c6de2acc0474a60ac52bc79ab66",
 			"jurisdiction": "NY",
-			"number": "J00197",
+			"number": "J197",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14809,7 +14810,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2023, as Doula Week in the State of New York",
 			"description": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2023, as Doula Week in the State of New York",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2023-01-18",
 			"lastAction": {
 				"date": "2023-01-18",
@@ -14828,7 +14829,7 @@
 			"id": 1652707,
 			"changeHash": "0a1f84ef4f5c52e189e69202b74d8a90",
 			"jurisdiction": "NY",
-			"number": "J00210",
+			"number": "J210",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14838,7 +14839,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim March 22, 2023, as Doula Day in the State of New York",
 			"description": "Memorializing Governor Kathy Hochul to proclaim March 22, 2023, as Doula Day in the State of New York",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2023-01-18",
 			"lastAction": {
 				"date": "2023-01-18",
@@ -14857,7 +14858,7 @@
 			"id": 1672785,
 			"changeHash": "a52ece96510190b5bddeded7ff3714d0",
 			"jurisdiction": "NY",
-			"number": "J00296",
+			"number": "J296",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14867,7 +14868,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim January 23, 2023, as Maternal Health Awareness Day in the State of New York",
 			"description": "Memorializing Governor Kathy Hochul to proclaim January 23, 2023, as Maternal Health Awareness Day in the State of New York",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2023-01-24",
 			"lastAction": {
 				"date": "2023-01-24",
@@ -14886,7 +14887,7 @@
 			"id": 1751758,
 			"changeHash": "e768f3b07a919f3c246961b09efa39dc",
 			"jurisdiction": "NY",
-			"number": "J00684",
+			"number": "J684",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14896,7 +14897,7 @@
 			},
 			"title": "Honoring Sonia Daly upon the occasion of her special recognition by Schneps Media at the Caribbean Impact Awards on March 30, 2023",
 			"description": "Honoring Sonia Daly upon the occasion of her special recognition by Schneps Media at the Caribbean Impact Awards on March 30, 2023",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2023-04-10",
 			"lastAction": {
 				"date": "2023-04-10",
@@ -14915,7 +14916,7 @@
 			"id": 1796887,
 			"changeHash": "12dfa69811a0db3e5bd81db28aff573d",
 			"jurisdiction": "NY",
-			"number": "J01548",
+			"number": "J1548",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14925,7 +14926,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim March 22, 2024, as Doula Day in the State of New York",
 			"description": "Memorializing Governor Kathy Hochul to proclaim March 22, 2024, as Doula Day in the State of New York",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2024-01-09",
 			"lastAction": {
 				"date": "2024-01-09",
@@ -14944,7 +14945,7 @@
 			"id": 1797049,
 			"changeHash": "491fe3a5f49f481a421f0d60e2116a4d",
 			"jurisdiction": "NY",
-			"number": "J01561",
+			"number": "J1561",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14954,7 +14955,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2024, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
 			"description": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2024, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2024-01-09",
 			"lastAction": {
 				"date": "2024-01-09",
@@ -14973,7 +14974,7 @@
 			"id": 1818823,
 			"changeHash": "be724d7f7cdd1e1f1b765e70604d934c",
 			"jurisdiction": "NY",
-			"number": "J01681",
+			"number": "J1681",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -14983,7 +14984,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim January 23, 2024, as Maternal Health Awareness Day in the State of New York",
 			"description": "Memorializing Governor Kathy Hochul to proclaim January 23, 2024, as Maternal Health Awareness Day in the State of New York",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2024-01-23",
 			"lastAction": {
 				"date": "2024-01-23",
@@ -15002,7 +15003,7 @@
 			"id": 1737725,
 			"changeHash": "81561e118da0ce27516939205ca9f728",
 			"jurisdiction": "NY",
-			"number": "K00188",
+			"number": "K188",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15012,7 +15013,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2023, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
 			"description": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2023, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2023-03-15",
 			"lastAction": {
 				"date": "2023-03-15",
@@ -15033,7 +15034,7 @@
 			"id": 1866684,
 			"changeHash": "5909149bf336c5f36a5bb21782366edc",
 			"jurisdiction": "NY",
-			"number": "K01008",
+			"number": "K1008",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15043,7 +15044,7 @@
 			},
 			"title": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2024, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
 			"description": "Memorializing Governor Kathy Hochul to proclaim March 22-28, 2024, as Doula Week in the State of New York, in conjunction with the observance of World Doula Week",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2024-03-25",
 			"lastAction": {
 				"date": "2024-03-25",
@@ -15064,7 +15065,7 @@
 			"id": 1641418,
 			"changeHash": "9a715ddc00e284b05016152dce620110",
 			"jurisdiction": "NY",
-			"number": "S00348",
+			"number": "S348",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15093,7 +15094,7 @@
 			"id": 1641852,
 			"changeHash": "3ac4eaff6679faea4d6bcc6c4dfe0e73",
 			"jurisdiction": "NY",
-			"number": "S00380",
+			"number": "S380",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15122,7 +15123,7 @@
 			"id": 1650739,
 			"changeHash": "0da00fe16a5ca0ada9b9bdf6167ac934",
 			"jurisdiction": "NY",
-			"number": "S01190",
+			"number": "S1190",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15151,7 +15152,7 @@
 			"id": 1661497,
 			"changeHash": "a415b5496b78b241ea58dc7775d9650d",
 			"jurisdiction": "NY",
-			"number": "S01867",
+			"number": "S1867",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15180,7 +15181,7 @@
 			"id": 1662262,
 			"changeHash": "3ea5055a41a382e4776fa2f622813b02",
 			"jurisdiction": "NY",
-			"number": "S01876",
+			"number": "S1876",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15209,7 +15210,7 @@
 			"id": 1680207,
 			"changeHash": "5f3902ed70d8cdc6c828a8c94fbabdea",
 			"jurisdiction": "NY",
-			"number": "S02898",
+			"number": "S2898",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15238,7 +15239,7 @@
 			"id": 1690157,
 			"changeHash": "364c24f10dc0ac1361a653d4fb775540",
 			"jurisdiction": "NY",
-			"number": "S04003",
+			"number": "S4003",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15267,7 +15268,7 @@
 			"id": 1690727,
 			"changeHash": "1579358405b6c681a7bd5ed500b7ac14",
 			"jurisdiction": "NY",
-			"number": "S04007",
+			"number": "S4007",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15296,7 +15297,7 @@
 			"id": 1695006,
 			"changeHash": "0da6a9405c134bd057323e1f54df1c19",
 			"jurisdiction": "NY",
-			"number": "S04173",
+			"number": "S4173",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15325,7 +15326,7 @@
 			"id": 1731590,
 			"changeHash": "498fe6a1562facb3be80a1346e2d6ebe",
 			"jurisdiction": "NY",
-			"number": "S05625",
+			"number": "S5625",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15354,7 +15355,7 @@
 			"id": 1747441,
 			"changeHash": "a92c291f024137bdf325f3318316c3f5",
 			"jurisdiction": "NY",
-			"number": "S05991",
+			"number": "S5991",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15383,7 +15384,7 @@
 			"id": 1747543,
 			"changeHash": "a21ff33bf02dbcd0c6bc54f63a72d87c",
 			"jurisdiction": "NY",
-			"number": "S05992",
+			"number": "S5992",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15412,7 +15413,7 @@
 			"id": 1748835,
 			"changeHash": "f85ee9a706a19d7d7c1b44e88f9947a0",
 			"jurisdiction": "NY",
-			"number": "S06082",
+			"number": "S6082",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15441,7 +15442,7 @@
 			"id": 1780463,
 			"changeHash": "c1265b645067f8e0566c5d0bdb5e4787",
 			"jurisdiction": "NY",
-			"number": "S07702",
+			"number": "S7702",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15470,7 +15471,7 @@
 			"id": 1785100,
 			"changeHash": "194d4907429cf3acbc950b09c9e12dc0",
 			"jurisdiction": "NY",
-			"number": "S07779",
+			"number": "S7779",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15499,7 +15500,7 @@
 			"id": 1785827,
 			"changeHash": "3e5b2c582358913d7a8d0d1d8a3c2f15",
 			"jurisdiction": "NY",
-			"number": "S07780",
+			"number": "S7780",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15528,7 +15529,7 @@
 			"id": 1798623,
 			"changeHash": "5a21933a0a9b98b923988e99fcb10e48",
 			"jurisdiction": "NY",
-			"number": "S08080",
+			"number": "S8080",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15557,7 +15558,7 @@
 			"id": 1818542,
 			"changeHash": "af251bd14efb1918c99a4e525abf16fd",
 			"jurisdiction": "NY",
-			"number": "S08303",
+			"number": "S8303",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15586,7 +15587,7 @@
 			"id": 1818659,
 			"changeHash": "b39ab1156de89dfa6d8655a92e2c226f",
 			"jurisdiction": "NY",
-			"number": "S08307",
+			"number": "S8307",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15615,7 +15616,7 @@
 			"id": 1829410,
 			"changeHash": "f30828fbf8d9f5e0169e1805415d0e48",
 			"jurisdiction": "NY",
-			"number": "S08395",
+			"number": "S8395",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15644,7 +15645,7 @@
 			"id": 1875844,
 			"changeHash": "b5883f059df5f547464c88169b7f8163",
 			"jurisdiction": "NY",
-			"number": "S09182",
+			"number": "S9182",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15673,7 +15674,7 @@
 			"id": 1876993,
 			"changeHash": "e665a26e3fe57c49ff86918ccec8cbf4",
 			"jurisdiction": "NY",
-			"number": "S09259",
+			"number": "S9259",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -15702,7 +15703,7 @@
 			"id": 1881075,
 			"changeHash": "5c499ed0707f5e3efd466c62f8eedc99",
 			"jurisdiction": "NY",
-			"number": "S09816",
+			"number": "S9816",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -16660,7 +16661,7 @@
 			},
 			"title": "Recognizing April 11, 2025, as \"Black Doula Day\" in Pennsylvania.",
 			"description": "A Resolution recognizing April 11, 2025, as \"Black Doula Day\" in Pennsylvania.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-04-09",
 			"lastAction": {
 				"date": "2025-04-09",
@@ -16940,7 +16941,7 @@
 			"id": 1896060,
 			"changeHash": "477d71233c74d4724d51fedcb6ed4b22",
 			"jurisdiction": "SC",
-			"number": "S0027",
+			"number": "S27",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -16969,7 +16970,7 @@
 			"id": 1896110,
 			"changeHash": "9766163312d579889a3735e94113f5d4",
 			"jurisdiction": "SC",
-			"number": "S0042",
+			"number": "S42",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -16998,7 +16999,7 @@
 			"id": 1958934,
 			"changeHash": "1c5a08ac537a15a6be49e6893403034c",
 			"jurisdiction": "SC",
-			"number": "S0323",
+			"number": "S323",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -17066,7 +17067,7 @@
 			},
 			"title": "Black Maternal Health Week",
 			"description": "Recognize The Week Of April 11 Through April 17, 2023, As \"black Maternal Health Week\" In South Carolina In Order To Bring Statewide Attention To The Maternal Health Crisis In The Black Community And To The Importance Of Reducing Maternal Mortality And Morbidity Among Black Birthing People.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2023-04-05",
 			"lastAction": {
 				"date": "2023-04-05",
@@ -17085,7 +17086,7 @@
 			"id": 1635749,
 			"changeHash": "447bb5042d8bec8741a13bc85e528a66",
 			"jurisdiction": "SC",
-			"number": "S0029",
+			"number": "S29",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -17114,7 +17115,7 @@
 			"id": 1932058,
 			"changeHash": "5c6393c4af0aaed45cdd7c3001ae122e",
 			"jurisdiction": "TN",
-			"number": "HB0295",
+			"number": "HB295",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -17201,7 +17202,7 @@
 			"id": 1904425,
 			"changeHash": "533de16e9ba6ed5242ec1500c3547351",
 			"jurisdiction": "TN",
-			"number": "SB0044",
+			"number": "SB44",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -17317,7 +17318,7 @@
 			"id": 2015593,
 			"changeHash": "1a95052730c85bcbdd16a682ce3a9455",
 			"jurisdiction": "TN",
-			"number": "SR0119",
+			"number": "SR119",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -17346,7 +17347,7 @@
 			"id": 2081328,
 			"changeHash": "b6cc4602e50f18298ec834f98f0e3389",
 			"jurisdiction": "TN",
-			"number": "SR0263",
+			"number": "SR263",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -17356,7 +17357,7 @@
 			},
 			"title": "A RESOLUTION relative to coverage of doula services and care under the TennCare program.",
 			"description": "Urges TennCare to provide medical assistance coverage and reimbursement for services and care provided by doulas.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2026-03-11",
 			"lastAction": {
 				"date": "2026-03-11",
@@ -17375,7 +17376,7 @@
 			"id": 1680604,
 			"changeHash": "538539535683b7246e9e0c5f138138b7",
 			"jurisdiction": "TN",
-			"number": "HB0576",
+			"number": "HB576",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -17404,7 +17405,7 @@
 			"id": 1687074,
 			"changeHash": "ae0059420a2695bd0baf20315ad4aa40",
 			"jurisdiction": "TN",
-			"number": "HB0738",
+			"number": "HB738",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -17520,7 +17521,7 @@
 			"id": 1653933,
 			"changeHash": "9289582d36f795331c91c40eed5df4e2",
 			"jurisdiction": "TN",
-			"number": "SB0128",
+			"number": "SB128",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -17549,7 +17550,7 @@
 			"id": 1662414,
 			"changeHash": "ce006c0f1130dafb76479185a9f5842b",
 			"jurisdiction": "TN",
-			"number": "SB0187",
+			"number": "SB187",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -17578,7 +17579,7 @@
 			"id": 1677896,
 			"changeHash": "4cc72682f81fc598ab14290dee5f6bb5",
 			"jurisdiction": "TN",
-			"number": "SB0394",
+			"number": "SB394",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -17694,7 +17695,7 @@
 			"id": 1864010,
 			"changeHash": "4b72b4608ac1042467559b2454952398",
 			"jurisdiction": "TN",
-			"number": "SR0203",
+			"number": "SR203",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -17704,7 +17705,7 @@
 			},
 			"title": "A RESOLUTION to honor Kaila Matthews in celebration of Women's Day on the Hill.",
 			"description": "Kaila Matthews",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2024-03-26",
 			"lastAction": {
 				"date": "2024-03-26",
@@ -18122,7 +18123,7 @@
 			},
 			"title": "Recognizing April 11-17, 2025, as Black Maternal Health Week.",
 			"description": "Recognizing April 11-17, 2025, as Black Maternal Health Week.",
-			"stage": "law",
+			"stage": "adopted",
 			"stageDate": "2025-04-10",
 			"lastAction": {
 				"date": "2025-04-10",
@@ -21623,7 +21624,7 @@
 			"id": 2117591,
 			"changeHash": "63b396d107c5203eacdeefa84d4abcbb",
 			"jurisdiction": "UT",
-			"number": "SB0300",
+			"number": "SB300",
 			"session": {
 				"title": "2026 Regular Session",
 				"yearStart": 2026,
@@ -22377,7 +22378,7 @@
 			"id": 1937243,
 			"changeHash": "f689c2b6c097972da1cc0eafd62835fd",
 			"jurisdiction": "VT",
-			"number": "H0079",
+			"number": "H79",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -22406,7 +22407,7 @@
 			"id": 2013747,
 			"changeHash": "568747ce779e81249741fb2c068d3f39",
 			"jurisdiction": "VT",
-			"number": "H0493",
+			"number": "H493",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -22435,7 +22436,7 @@
 			"id": 2065396,
 			"changeHash": "304ba563f493b39223d99dd12fd05a21",
 			"jurisdiction": "VT",
-			"number": "H0539",
+			"number": "H539",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -22464,7 +22465,7 @@
 			"id": 2068300,
 			"changeHash": "1df1af9c26cc1e4e7db07bd6501ad563",
 			"jurisdiction": "VT",
-			"number": "H0611",
+			"number": "H611",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -22493,7 +22494,7 @@
 			"id": 2068584,
 			"changeHash": "43eb2c676358329b67cbb6005d39bab4",
 			"jurisdiction": "VT",
-			"number": "H0623",
+			"number": "H623",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -22522,7 +22523,7 @@
 			"id": 1960158,
 			"changeHash": "382c8528d80cd0b974465fc6e3826195",
 			"jurisdiction": "VT",
-			"number": "S0053",
+			"number": "S53",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -22551,7 +22552,7 @@
 			"id": 2065821,
 			"changeHash": "e7b87d9f96913d7dde3153f2d37bc2db",
 			"jurisdiction": "VT",
-			"number": "S0162",
+			"number": "S162",
 			"session": {
 				"title": "2025-2026 Regular Session",
 				"yearStart": 2025,
@@ -22580,7 +22581,7 @@
 			"id": 1688295,
 			"changeHash": "4be30216033911a38a95d6663e079f1f",
 			"jurisdiction": "VT",
-			"number": "H0154",
+			"number": "H154",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
@@ -22609,7 +22610,7 @@
 			"id": 1722487,
 			"changeHash": "17e829331df97e94a9980567abac4d2c",
 			"jurisdiction": "VT",
-			"number": "S0109",
+			"number": "S109",
 			"session": {
 				"title": "2023-2024 Regular Session",
 				"yearStart": 2023,
