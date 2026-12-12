@@ -21,7 +21,7 @@ import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
-vi.mock('$app/navigation', async () => ({ ...(await import('#testing/routePage.js')), afterNavigate: vi.fn(), beforeNavigate: vi.fn() }));
+vi.mock('$app/navigation', async () => ({ ...(await import('#testing/routePage.js')), afterNavigate: vi.fn() }));
 
 vi.mock('#lib/api.js', () => import('#testing/routePage.js'));
 
