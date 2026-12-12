@@ -224,16 +224,16 @@
 		}
 
 		.questions {
-			--first-line-inset: calc((var(--row-target-min) - 1lh) / 2);
+			--first-line-inset: calc((var(--hit-target-min) - 1lh) / 2);
 		}
 
 		.answer :global(button),
 		.add :global(button) {
-			min-block-size: var(--row-target-min);
+			min-block-size: var(--hit-target-min);
 		}
 
 		.answer :global(button.icon-only) {
-			min-inline-size: var(--row-target-min);
+			min-inline-size: var(--hit-target-min);
 		}
 
 		.change {

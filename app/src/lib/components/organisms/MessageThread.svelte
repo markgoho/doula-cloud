@@ -182,9 +182,9 @@
 
 	let hasLanded = false;
 	$effect(() => {
-		if (!landsOnNewest || hasLanded || messages.length === 0) return;
+		if (!landsOnNewest || hasLanded) return;
 		hasLanded = true;
-		void tick().then(landOnNewest);
+		if (untrack(() => messages.length) > 0) void tick().then(landOnNewest);
 	});
 
 	let handledRequest = untrack(() => composeRequest);

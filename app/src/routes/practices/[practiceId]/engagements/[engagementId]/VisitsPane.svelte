@@ -89,7 +89,6 @@
 	const comingVisits = $derived(upcoming);
 	const earlierVisits = $derived(visits.items);
 	const loadedVisits = $derived([...comingVisits, ...earlierVisits]);
-	const earlierVisitIds = $derived(new Set(earlierVisits.map((visit) => visit.visitId)));
 	const visitsZoneNote = $derived(
 		loadedVisits.some((visit) => visit.scheduledAt) ? zoneNote(timeZone, readerTimeZone(), new Date()) : undefined
 	);
@@ -182,6 +181,9 @@
 		openVisitForm();
 		refocusedVisitOpener = act === 'change' ? visit.visitId : `${visit.visitId}:reassign`;
 	}
+
+	const actName = (act: string, visit: Visit) =>
+		visit.scheduledAt ? `${act} on ${formatScheduledVisit(visit.scheduledAt, timeZone)}` : `${act} not yet scheduled`;
 
 	const visitEntryId = (visit: Visit) => `visit-${visit.visitId}`;
 	const focusVisitEntry = (visit: Visit) => {
@@ -625,12 +627,10 @@
 
 {#snippet changeVisitForm(visit: Visit)}
 	<StackedForm onSubmit={(event) => handleChangeVisit(event, visit)}>
-		<!-- A Visit that has happened is changed to write its notes, so focus
-		     goes into Notes, the caret at the end; a Visit still to come is
-		     changed to move its day, so focus stays on the heading (T3). -->
-		{@const isNotesFirst = earlierVisitIds.has(visit.visitId)}
+		<!-- The form is one typed answer, opened by pressing to write it, so
+		     focus goes into Notes, the caret at the end (T3). -->
 		{@const fieldIds = changeFieldIds(visit)}
-		<Heading level={4} text="Change the Visit" focusOnAppearing={!isNotesFirst} />
+		<Heading level={4} text="Change the Visit" />
 		{#if changeSubmission.errors.length > 0}
 			<ErrorSummary errors={changeSubmission.errors} />
 		{/if}
@@ -655,7 +655,7 @@
 		</LabeledField>
 		<!-- #251: any Staff member who may read this Visit may also write its
 		     notes, so this question is asked of every reader. -->
-		<div {@attach isNotesFirst ? focusNotesAtEnd : undefined}>
+		<div {@attach focusNotesAtEnd}>
 			<LabeledField id={fieldIds.notes} label="Notes" error={changeSubmission.errorFor(fieldIds.notes)}>
 				{#snippet children({ id, describedBy, invalid })}
 					<Textarea
@@ -695,6 +695,7 @@
 			{#if !isVisitFormOpen(visit)}
 				<Button
 					label={visit.notes ? 'Change' : 'Write notes'}
+						ariaLabel={actName(visit.notes ? 'Change the Visit' : 'Write notes on the Visit', visit)}
 					variant="link"
 					describedBy={dayId}
 					onClick={() => openVisitForm({ visit, act: 'change' })}
@@ -704,6 +705,7 @@
 				{#if canAssignVisits && reassignOptionsFor(visit).length > 0}
 					<Button
 						label="Reassign"
+							ariaLabel={actName('Reassign the Visit', visit)}
 						variant="link"
 						describedBy={dayId}
 						onClick={() => openVisitForm({ visit, act: 'reassign' })}

@@ -138,6 +138,9 @@
 			gap: var(--space-1) var(--space-3);
 			align-items: baseline;
 			padding-block: var(--space-2);
+		}
+
+		section li {
 			border-block-start: var(--border-thin) solid var(--color-outline-variant);
 		}
 

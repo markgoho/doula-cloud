@@ -218,7 +218,7 @@ function visitsLog() {
 }
 
 // A Visit's first act: "Change", or "Write notes" where it has none (#3030).
-const changeButtons = () => visitsLog().getByRole('button', { name: /^(Change|Write notes)$/ });
+const changeButtons = () => visitsLog().getByRole('button', { name: /^(Change|Write notes)/ });
 
 /*
  * #1999: a Visit's one action, swapping its note for its change form.
@@ -232,7 +232,7 @@ async function changeVisit(row: number) {
 
 // #2231: a Visit's Reassign, an Owner's or an Admin's.
 async function reassignVisit(row: number) {
-	await visitsLog().getByRole('button', { name: 'Reassign', exact: true }).nth(row).click();
+	await visitsLog().getByRole('button', { name: /^Reassign/ }).nth(row).click();
 }
 
 const reassignPicker = () => testPage.getByLabelText('Who takes this Visit instead?');
@@ -1166,9 +1166,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 
 		// Jordan Reyes is visit-2, the fixture's unscheduled row (#250).
 		await changeVisit(1);
-		await expect
-			.element(testPage.getByRole('heading', { name: 'Change the Visit' }))
-			.toHaveFocus();
+		await expect.element(testPage.getByLabelText('Notes', { exact: true })).toHaveFocus();
 		await testPage.getByLabelText('Scheduled date and time', { exact: true }).fill('2027-04-01T09:00');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
@@ -1249,7 +1247,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 
 		await changeVisit(1);
 		await testPage.getByLabelText('Scheduled date and time', { exact: true }).fill('2027-04-01T09:00');
-		await testPage.getByLabelText('Notes').fill('First check-in went well.');
+		await testPage.getByLabelText('Notes', { exact: true }).fill('First check-in went well.');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await expect.element(testPage.getByText('notes are down').first()).toBeVisible();
@@ -1413,7 +1411,7 @@ describe('the Visits section notes control (#251)', () => {
 
 		// Jordan Reyes is visit-2, the fixture's row with no prior notes.
 		await changeVisit(1);
-		await testPage.getByLabelText('Notes').fill('First check-in went well.');
+		await testPage.getByLabelText('Notes', { exact: true }).fill('First check-in went well.');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
@@ -3150,7 +3148,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster();
 		await changeVisit(0);
 
-		await expect.element(testPage.getByLabelText('Notes')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Notes', { exact: true })).toBeVisible();
 		expect(reassignPicker().elements()).toHaveLength(0);
 		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
 	});
@@ -3171,7 +3169,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await expect.element(testPage.getByRole('heading', { name: 'Reassign the Visit' })).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Save changes' }).elements()).toHaveLength(0);
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
-		await expect.element(testPage.getByRole('button', { name: 'Reassign the Visit' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Reassign the Visit', exact: true })).not.toBeInTheDocument();
 		await expect.poll(() => document.activeElement?.textContent).toContain('Reassign');
 	});
 
@@ -3181,7 +3179,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await expect.element(reassignPicker()).toHaveValue('');
 		apiFetchWithSession.mockClear();
 
-		await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
+		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 		await expect.element(testPage.getByText('Select who takes this Visit instead').first()).toBeVisible();
@@ -3195,10 +3193,10 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		);
 		await reassignVisit(0);
 		await reassignPicker().selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
+		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
 		await expect.element(testPage.getByText('reassign is down').first()).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Reassign the Visit' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Reassign the Visit', exact: true })).toBeVisible();
 	});
 
 	// The defect this replaces: no screen in the product prints a staff
@@ -3222,7 +3220,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
 		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
 		await changeVisit(0);
-		await expect.element(testPage.getByLabelText('Notes')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Notes', { exact: true })).toBeVisible();
 		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
 		expect(testPage.getByRole('button', { name: 'Reassign' }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('alert').elements()).toHaveLength(0);
@@ -3439,7 +3437,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 
 			// visit-2 is Jordan Reyes's and visit-3 Bo Ng's, and neither is on
 			// this roster, so only their entries offer the sole Doula.
-			await expect.poll(() => visitsLog().getByRole('button', { name: 'Reassign', exact: true }).elements()).toHaveLength(2);
+			await expect.poll(() => visitsLog().getByRole('button', { name: /^Reassign/ }).elements()).toHaveLength(2);
 			await reassignVisit(0);
 			await expect.element(testPage.getByRole('heading', { name: 'Reassign the Visit' })).toBeVisible();		});
 	});
@@ -3472,7 +3470,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster();
 		await reassignVisit(0);
 		await reassignPicker().selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
+		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(
 			'/api/practices/practice-1/engagements/engagement-1/visits/visit-1',
@@ -3482,7 +3480,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await expect
 			.element(testPage.getByText(/The Visit on .+ is Jordan Reyes's now, not Anne-Marie Ochieng-Whitfield's\./))
 			.toHaveFocus();
-		await expect.element(testPage.getByRole('button', { name: 'Reassign the Visit' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Reassign the Visit', exact: true })).not.toBeInTheDocument();
 	});
 
 	// #2436: who the BFF emailed about the move, never that anyone knows.
@@ -3496,7 +3494,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		);
 		await reassignVisit(0);
 		await reassignPicker().selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
+		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
 		await expect
 			.element(
@@ -3511,7 +3509,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster();
 		await reassignVisit(1);
 		await reassignPicker().selectOptions('Kanyakumari Balasubramanian');
-		await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
+		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
 		await expect
 			.element(
@@ -4091,7 +4089,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 		await reassignPicker().selectOptions(unattachedOption);
 		await expect.element(testPage.getByRole('heading', { name: 'There is a problem' })).not.toBeInTheDocument();
 		apiFetchWithSession.mockClear();
-		await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
+		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 		await expect.element(testPage.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
@@ -4688,6 +4686,38 @@ function messagesSection() {
 describe('the Messages section (#2004)', () => {
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
+	});
+
+	it('never scrolls the page when the thread is read after the section opened from the address', async () => {
+		const scrolled: Element[] = [];
+		vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+			scrolled.push(this);
+		});
+		const original = pageState.url;
+		try {
+			pageState.url = new URL('https://example.test/#messages');
+			const respond = toApiResponder(fixture);
+			let release = () => {};
+			await renderWithFixtureResponder(
+				(path) =>
+					path.includes('/messages')
+						? new Promise<Response>((resolve) => {
+								release = () => resolve(Promise.resolve(respond(path)));
+							})
+						: undefined,
+				{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
+			);
+			await expect.element(testPage.getByRole('status', { name: 'Loading the Messages' })).toBeVisible();
+
+			release();
+			await expect.element(messagesSection().getByRole('textbox')).toBeVisible();
+			await new Promise((resolve) => setTimeout(resolve, 50));
+
+			expect(scrolled.filter((element) => element.closest('.thread'))).toHaveLength(0);
+		} finally {
+			pageState.url = original;
+			vi.restoreAllMocks();
+		}
 	});
 
 	it('offers no form to a Client never invited, says why, and offers the invite', async () => {
@@ -5874,7 +5904,7 @@ describe('the last Visit and Change into Notes (#2755, round 3)', () => {
 		// The unscheduled Visit is first, the earlier one second.
 		await changeVisit(1);
 
-		await expect.element(testPage.getByLabelText('Notes').first()).toHaveFocus();
+		await expect.element(testPage.getByLabelText('Notes', { exact: true })).toHaveFocus();
 	});
 });
 

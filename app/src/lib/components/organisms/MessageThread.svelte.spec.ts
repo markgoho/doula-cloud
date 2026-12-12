@@ -210,14 +210,22 @@ describe('MessageThread.svelte thread', () => {
 		expect(container.querySelectorAll('div.attachment-preview')).toHaveLength(1);
 	});
 
-	it('scrolls the newest Message into view when the thread first has Messages', async () => {
+	it('scrolls the newest Message into view when the thread opens with its Messages', async () => {
 		const scrolled = recordScrolls();
-		const { rerender } = await setup({ messages: [] });
-		expect(scrolled).toHaveLength(0);
-
-		await rerender({ messages });
+		await setup({ messages });
 
 		await expect.poll(() => scrolled.map((element) => element.textContent)).toEqual([expect.stringContaining('A photo for you')]);
+		vi.restoreAllMocks();
+	});
+
+	it('never scrolls the page when the Messages land after the thread opened', async () => {
+		const scrolled = recordScrolls();
+		const { rerender } = await setup({ messages: [] });
+
+		await rerender({ messages });
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		expect(scrolled).toHaveLength(0);
 		vi.restoreAllMocks();
 	});
 });

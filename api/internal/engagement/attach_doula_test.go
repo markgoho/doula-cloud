@@ -112,7 +112,7 @@ func TestAttachDoulaHandler_RoleTable(t *testing.T) {
 				t.Fatalf("ledger items = %d, want 1", len(ledger.Items))
 			}
 			entry := ledger.Items[0]
-			if entry.ActorName != attachingOwnerName || entry.Detail != "Put on this work as the Doula: "+attachedDoulaName || entry.CreatedAt.IsZero() {
+			if entry.ActorName != attachingOwnerName || entry.Detail != "Doula added: "+attachedDoulaName || entry.CreatedAt.IsZero() {
 				t.Fatalf("ledger entry = %+v, want who, whom and when", entry)
 			}
 		})

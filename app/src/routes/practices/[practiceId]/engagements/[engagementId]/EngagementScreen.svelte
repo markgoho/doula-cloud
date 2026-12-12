@@ -1957,6 +1957,11 @@ if (contractBilling) {
 	// The section the address names, read from the URL so it is open on first paint (#3022).
 	const sectionIds = $derived(orderedHeadings.map((heading) => sectionId(heading)));
 	const pickedSection = $derived(sectionOfHash(page.url.hash, sectionIds));
+	let isThreadReadAtOpen = $state(false);
+	$effect(() => {
+		const isMessagesOpen = (pickedSection ?? sectionIds[0]) === 'messages';
+		isThreadReadAtOpen = isMessagesOpen && untrack(() => messagesLoad.hasSettled);
+	});
 
 	let narrowFrom = $state<Record<string, string>>({});
 	let narrowTo = $state<Record<string, string>>({});
@@ -3028,6 +3033,7 @@ if (contractBilling) {
 		replyLabel={`Message ${detail.clientName.split(' ', 1)[0]}`}
 		emptyMessage="No Messages yet."
 		{composeRequest}
+		landsOnNewest={isThreadReadAtOpen}
 		cannotSendReason={messageBlock}
 	/>
 	</div>
@@ -3065,8 +3071,7 @@ if (contractBilling) {
 		{loadFailure}
 		{loadOnCall}
 		{loadActivity}
-		onPutDoulaOn={focusDoulaChange}
-	/>
+		onPutDoulaOn={focusDoulaChange}	/>
 {/snippet}
 
 {#snippet birthOutcomeSection()}

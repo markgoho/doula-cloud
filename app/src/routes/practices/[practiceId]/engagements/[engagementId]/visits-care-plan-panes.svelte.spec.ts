@@ -187,8 +187,8 @@ describe('Visits: the acts in the entry', () => {
 		await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
-		await expect.element(testPage.getByRole('heading', { name: 'Change the Visit' })).toHaveFocus();
-		expect(testPage.getByRole('button', { name: 'Change', exact: true }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByLabelText('Notes')).toHaveFocus();
+		expect(testPage.getByRole('button', { name: /^Change/ }).elements()).toHaveLength(0);
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(testPage.getByRole('button', { name: 'Change' })).toHaveFocus();
 	});
@@ -198,6 +198,30 @@ describe('Visits: the acts in the entry', () => {
 
 		await testPage.getByRole('button', { name: 'Write notes' }).click();
 		await expect.element(testPage.getByLabelText('Notes')).toHaveFocus();
+	});
+
+	it("puts focus in the notes of an upcoming Visit's Write notes", async () => {
+		await renderVisits({ upcoming: [unscheduled], items: [] });
+
+		await testPage.getByRole('button', { name: 'Write notes' }).click();
+		await expect.element(testPage.getByLabelText('Notes')).toHaveFocus();
+	});
+
+	it('names the Visit in each act, beginning with its visible word', async () => {
+		await renderVisits({ upcoming: [coming, unscheduled], items: [], doulas: twoDoulas });
+
+		await expect
+			.element(testPage.getByRole('button', { name: 'Write notes on the Visit not yet scheduled', exact: true }))
+			.toBeVisible();
+		await expect
+			.element(testPage.getByRole('button', { name: 'Change the Visit on Tue Dec 22, 1:00pm', exact: true }))
+			.toBeVisible();
+		await expect
+			.element(testPage.getByRole('button', { name: 'Reassign the Visit on Tue Dec 22, 1:00pm', exact: true }))
+			.toBeVisible();
+		await expect
+			.element(testPage.getByRole('button', { name: 'Reassign the Visit not yet scheduled', exact: true }))
+			.toBeVisible();
 	});
 });
 
