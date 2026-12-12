@@ -294,24 +294,17 @@ describe('OfferSection.svelte', () => {
 		expect(page.getByRole('button', { name: 'Withdraw' }).elements()).toHaveLength(0);
 	});
 
-	it('shows the error when onWithdraw throws', async () => {
-		const onWithdraw = vi.fn().mockRejectedValue(new Error('no open offer found at this practice'));
+	it.each([
+		['shows the error when onWithdraw throws', new Error('no open offer found at this practice'), 'no open offer found at this practice'],
+		['falls back to a generic message when onWithdraw rejects with a non-Error', 'boom', 'We could not withdraw the Offer.']
+	])('%s', async (_name, rejection, shown) => {
+		const onWithdraw = vi.fn().mockRejectedValue(rejection);
 		await setup({ offers: [openOffer], onWithdraw, isFormOpened: false });
 
 		await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
 		await page.getByRole('button', { name: 'Withdraw the Offer' }).click();
 
-		await expect.element(page.getByText('no open offer found at this practice')).toBeVisible();
-	});
-
-	it('falls back to a generic message when onWithdraw rejects with a non-Error', async () => {
-		const onWithdraw = vi.fn().mockRejectedValue('boom');
-		await setup({ offers: [openOffer], onWithdraw, isFormOpened: false });
-
-		await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
-		await page.getByRole('button', { name: 'Withdraw the Offer' }).click();
-
-		await expect.element(page.getByText('We could not withdraw the Offer.')).toBeVisible();
+		await expect.element(page.getByText(shown)).toBeVisible();
 	});
 
 	it('opens the Offer this work dialog with focus in its first question', async () => {

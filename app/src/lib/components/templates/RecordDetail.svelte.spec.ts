@@ -419,6 +419,20 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		return scrolled;
 	}
 
+	async function openContractScrolledPastHeader(options: SetupOptions = {}) {
+		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
+		onTestFinished(() => {
+			scrolled.mockRestore();
+			scrollTo(0, 0);
+		});
+		const { rerender } = await listSetup(options);
+		scrollTo(0, 400);
+		await rerender({ sectionList: list({ picked: 'contract' }) });
+		return scrolled;
+	}
+
+	const tall = createRawSnippet(() => ({ render: () => '<div style="block-size: 2000px"></div>' }));
+
 	it('names a flagged line for its section and then what is wrong, and an unflagged one for its section', async () => {
 		await listSetup();
 
@@ -584,20 +598,11 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 
 	it('brings the record header back when the section opens alone and the page is scrolled past it (#3232)', async () => {
 		await page.viewport(400, 600);
-		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
-		const tall = createRawSnippet(() => ({ render: () => '<div style="block-size: 2000px"></div>' }));
-		try {
-			const { rerender } = await listSetup({ summary: tall });
-			scrollTo(0, 400);
-			await rerender({ sectionList: list({ picked: 'contract' }) });
+		const scrolled = await openContractScrolledPastHeader({ summary: tall });
 
-			await expect
-				.poll(() => scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('record-header')))
-				.toBe(true);
-		} finally {
-			scrolled.mockRestore();
-			scrollTo(0, 0);
-		}
+		await expect
+			.poll(() => scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('record-header')))
+			.toBe(true);
 	});
 
 	it('gives each section the width its pane holds, the reading measure unless it says entries', async () => {
@@ -643,22 +648,13 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 
 	it('scrolls an opened heading that sits above the window into view', async () => {
 		await page.viewport(1400, 300);
-		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
-		const tall = createRawSnippet(() => ({ render: () => '<div style="block-size: 2000px"></div>' }));
-		try {
-			const { rerender } = await listSetup({
-				sections: lineSections.map((section) => ({ ...section, content: tall }))
-			});
-			scrollTo(0, 400);
-			await rerender({ sectionList: list({ picked: 'contract' }) });
+		const scrolled = await openContractScrolledPastHeader({
+			sections: lineSections.map((section) => ({ ...section, content: tall }))
+		});
 
-			await expect
-				.poll(() => scrolled.mock.contexts.map((element) => (element as HTMLElement).id))
-				.toContain('contract-heading');
-		} finally {
-			scrolled.mockRestore();
-			scrollTo(0, 0);
-		}
+		await expect
+			.poll(() => scrolled.mock.contexts.map((element) => (element as HTMLElement).id))
+			.toContain('contract-heading');
 	});
 
 	it('returns focus to the line that opened the section when the list comes back', async () => {

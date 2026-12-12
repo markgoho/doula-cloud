@@ -47,6 +47,15 @@ async function setup({
 	return { onRecord, onRemove };
 }
 
+async function recordCheckFee(paidOn: string, note?: string) {
+	await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
+	await page.getByRole('radio', { name: 'Check' }).click();
+	if (note !== undefined) await page.getByLabelText('Note (optional)').fill(note);
+	await page.getByLabelText('Date paid').fill(paidOn);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.getByRole('button', { name: 'Confirm and record' }).click();
+}
+
 describe('DoulaFeeSection', () => {
 	it('draws a card per fee, headed by whether it is paid, with the days without a year', async () => {
 		await setup();
@@ -169,12 +178,7 @@ describe('DoulaFeeSection', () => {
 		const onRecord = vi.fn().mockRejectedValue(new RefusalError('Only an Owner or Admin can record a fee.', undefined, 403));
 		await setup({ onRecord });
 
-		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
-		await page.getByRole('radio', { name: 'Check' }).click();
-		await page.getByLabelText('Note (optional)').fill('Check 2041');
-		await page.getByLabelText('Date paid').fill('2026-10-01');
-		await page.getByRole('button', { name: 'Continue' }).click();
-		await page.getByRole('button', { name: 'Confirm and record' }).click();
+		await recordCheckFee('2026-10-01', 'Check 2041');
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can record a fee.');
 		await expect.element(page.getByRole('alert')).toHaveFocus();
@@ -187,11 +191,7 @@ describe('DoulaFeeSection', () => {
 		const onRecord = vi.fn().mockRejectedValue(new RefusalError('refused', { paidOn: 'The date cannot be before the work began' }, 400));
 		await setup({ onRecord });
 
-		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
-		await page.getByRole('radio', { name: 'Check' }).click();
-		await page.getByLabelText('Date paid').fill('2026-10-01');
-		await page.getByRole('button', { name: 'Continue' }).click();
-		await page.getByRole('button', { name: 'Confirm and record' }).click();
+		await recordCheckFee('2026-10-01');
 
 		await expect.element(page.getByLabelText('Date paid')).toHaveAccessibleDescription('The date cannot be before the work began');
 		await expect.element(page.getByLabelText('Date paid')).toHaveValue('2026-10-01');

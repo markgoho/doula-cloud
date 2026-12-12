@@ -38,15 +38,14 @@
 		type PaymentMethod,
 		type RefundPaymentInput
 	} from '#lib/invoice.js';
-	import type { FormError } from '#lib/formErrors.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
-	import { isRefusedAnswer, refusedAs } from '#lib/refusalView.js';
+	import { refusedBackToForm } from '#lib/refusalView.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
@@ -153,14 +152,11 @@
 	still in them; any other refusal stays on the check step, in the summary's
 	one unlinked entry.
 	*/
-	function refuse(cause: unknown): FormError[] {
-		const errors = refusedAs(fieldIds, (message) => (forbidden = message))(cause);
-		if (isRefusedAnswer(cause)) {
-			step = 'form';
-			return errors;
-		}
-		return errors.map(({ message }) => ({ message }));
-	}
+	const refuse = refusedBackToForm(
+		fieldIds,
+		(message) => (forbidden = message),
+		() => (step = 'form')
+	);
 
 	async function confirm() {
 		forbidden = '';
@@ -206,6 +202,7 @@
 					lead={amountField}
 				/>
 			{/if}
+			<!-- jscpd:ignore-start -- the payment forms' shared foot (403 Notice, Continue, Cancel): a fourth component for six lines is the heavier choice (ADR-0018), RecordPaymentForm holds the unmarked copy -->
 			{#if forbidden}
 				<Notice variant="error" message={forbidden} isFocusedOnAppear />
 			{/if}
@@ -213,6 +210,7 @@
 				<Button label="Continue" type="submit" />
 				<Button label="Cancel" variant="secondary" onClick={onCancel} />
 			</FormActions>
+			<!-- jscpd:ignore-end -->
 		</StackedForm>
 	{:else}
 		<SummaryList

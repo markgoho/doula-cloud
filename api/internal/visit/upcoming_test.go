@@ -58,11 +58,7 @@ func TestListHandler_UpcomingRunsSoonestFirstUnscheduledLast(t *testing.T) {
 // an empty upcoming.
 func TestListHandler_ItemsAreEarlierVisitsNewestDayFirst(t *testing.T) {
 	e := newEnv(t)
-	now := time.Now()
-	oldest := seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(-72*time.Hour))
-	newest := seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(-24*time.Hour))
-	seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(24*time.Hour))
-	seedVisit(t, e.DB, e.Engagement.ID, e.Staff.ID)
+	oldest, newest := e.seedMixedVisits(t, time.Now())
 
 	first := e.list("")
 

@@ -54,11 +54,16 @@ func TestContractDrafted_NamesAFormerColleagueWhoseLoginIsGone(t *testing.T) {
 	}
 }
 
+// portalContract reads the sent Contract as the signed-in Client does.
+func (e *env) portalContract() contracts.ContractResponse {
+	return reqtest.Expect[contracts.ContractResponse](e.T, http.MethodGet, e.portalURL(""), http.StatusOK, e.AsClient)
+}
+
 func TestContractDrafted_IsAStaffReadsOnly(t *testing.T) {
 	e := newEnv(t, withPortalLogin())
 	e.seedContract(statusSent)
 
-	out := reqtest.Expect[contracts.ContractResponse](t, http.MethodGet, e.portalURL(""), http.StatusOK, e.AsClient)
+	out := e.portalContract()
 
 	if out.Drafted != nil {
 		t.Errorf("the Client's read carries drafted = %+v, want none", out.Drafted)

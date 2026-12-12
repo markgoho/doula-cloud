@@ -300,6 +300,13 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 		'no criterion kind has a failure to find there. What the width protects, a table in the pane ' +
 		"staying a table, is each table's own floor in route-continuum. Permanent."
 	),
+	'templates/RecordDetail.svelte#2': (
+		'34rem is the same decided floor as molecules/RecordFacts.svelte#1 (#3040, the founder\'s choice on #3026), ' +
+		'read here by the loading placeholder so its bars stand where the landed facts will: below it each fact is a ' +
+		'ruled row with its extra words hidden, from it the cells carry them in a row. A placeholder has no words of ' +
+		'its own to overflow, wrap or lose a cap, and the same bars sit in both layouts, so no criterion kind has a ' +
+		'failure to find just under it. Permanent, for as long as RecordFacts holds that floor.'
+	),
 	'organisms/Drawer.svelte#1': (
 		'28rem is a decided panel width (#1502), not a content-derived floor: the drawer renders the ' +
 		'same markup and the same content on both sides of it, and what changes is which browser API ' +

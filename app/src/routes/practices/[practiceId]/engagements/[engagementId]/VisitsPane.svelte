@@ -4,7 +4,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import type { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import type { SectionState } from '#lib/sectionState.svelte.js';
-	import { FormSubmission, type RefusalMapper } from '#lib/formSubmission.svelte.js';
+	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import {
 		createVisit,
 		reassignVisit,
@@ -36,7 +36,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import { refusalView, refusingFetcher } from '#lib/refusalView.js';
+	import { refusedAs, refusingFetcher } from '#lib/refusalView.js';
 	import type { PageData } from './$types';
 
 	interface Properties {
@@ -117,13 +117,6 @@
 	let reassignForbidden = $state('');
 	const isCreatingVisit = $derived(createSubmission.isSubmitting);
 
-	function refusedAs(fieldIds: Record<string, string>, setForbidden: (message: string) => void): RefusalMapper {
-		return (cause) => {
-			const view = refusalView(cause, fieldIds);
-			if (view.forbidden) setForbidden(view.forbidden);
-			return view.errors;
-		};
-	}
 	// #250: optional at creation, the same as it is afterward -- a Doula
 	// logging a meeting that already happened leaves this blank.
 	let newVisitScheduledAt = $state('');

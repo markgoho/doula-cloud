@@ -18,6 +18,7 @@ import type { VisitAssignee } from '#lib/staff.js';
 import '#lib/styles/app.css';
 import VisitsPane from './VisitsPane.svelte';
 import CarePlanPane from './CarePlanPane.svelte';
+// jscpd:ignore-start -- the sibling Engagement specs' mock preamble: vi.mock is hoisted per file, so each spec writes its own
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture, session } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
@@ -32,6 +33,7 @@ vi.mock('#lib/api.js', () => ({
 }));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
+// jscpd:ignore-end
 
 const visit = (visitId: string, overrides: Partial<Visit> = {}): Visit => ({
 	visitId,
@@ -100,6 +102,24 @@ const twoDoulas: VisitAssignee[] = [
 
 const refuse = (status: number, message: string, details?: Record<string, string>) =>
 	Promise.resolve(jsonResponse({ code: status === 403 ? 'PERMISSION_DENIED' : 'INVALID_ARGUMENT', message, details }, status));
+
+async function changeAndSave(label: string, value: string) {
+	await testPage.getByRole('button', { name: 'Change' }).click();
+	await testPage.getByLabelText(label, { exact: true }).fill(value);
+	await testPage.getByRole('button', { name: 'Save changes' }).click();
+}
+
+async function addVisitAt(scheduledAt: string) {
+	await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
+	await testPage.getByLabelText('Scheduled date and time (optional)').fill(scheduledAt);
+	await testPage.getByRole('button', { name: 'Save Visit' }).click();
+}
+
+async function reassignToJordan() {
+	await testPage.getByRole('button', { name: 'Reassign' }).click();
+	await testPage.getByLabelText('Who takes this Visit instead?').selectOptions('Jordan Reyes');
+	await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
+}
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
@@ -186,9 +206,7 @@ describe('Visits: what a save says (20a)', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({}));
 		await renderVisits({ upcoming: [coming], items: [] });
 
-		await testPage.getByRole('button', { name: 'Change' }).click();
-		await testPage.getByLabelText('Notes').fill('Bring the ball and the playlist.');
-		await testPage.getByRole('button', { name: 'Save changes' }).click();
+		await changeAndSave('Notes', 'Bring the ball and the playlist.');
 
 		const saved = testPage.getByText('Visit saved: Tue Dec 22, 1:00pm.');
 		await expect.element(saved).toBeVisible();
@@ -199,9 +217,7 @@ describe('Visits: what a save says (20a)', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({}));
 		await renderVisits({ upcoming: [coming], items: [] });
 
-		await testPage.getByRole('button', { name: 'Change' }).click();
-		await testPage.getByLabelText('Scheduled date and time', { exact: true }).fill('');
-		await testPage.getByRole('button', { name: 'Save changes' }).click();
+		await changeAndSave('Scheduled date and time', '');
 
 		await expect.element(testPage.getByText('Visit saved. Not yet scheduled.')).toHaveFocus();
 	});
@@ -238,9 +254,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		apiFetchWithSession.mockImplementation(() => refuse(400, 'That Visit cannot be added.'));
 		await renderVisits({ upcoming: [], items: [] });
 
-		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
-		await testPage.getByLabelText('Scheduled date and time (optional)').fill('2027-01-02T09:00');
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await addVisitAt('2027-01-02T09:00');
 
 		const link = testPage.getByRole('link', { name: 'That Visit cannot be added.' });
 		await expect.element(link).toHaveAttribute('href', '#new-visit-scheduled-at');
@@ -251,9 +265,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		apiFetchWithSession.mockImplementation(() => refuse(403, 'Only the Owner can add a Visit for someone else.'));
 		await renderVisits({ upcoming: [], items: [] });
 
-		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
-		await testPage.getByLabelText('Scheduled date and time (optional)').fill('2027-01-02T09:00');
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await addVisitAt('2027-01-02T09:00');
 
 		const notice = testPage.getByText('Only the Owner can add a Visit for someone else.');
 		await expect.element(notice).toHaveFocus();
@@ -288,9 +300,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await expect.element(testPage.getByText('You cannot change this Visit.')).toHaveFocus();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
-		await testPage.getByRole('button', { name: 'Reassign' }).click();
-		await testPage.getByLabelText('Who takes this Visit instead?').selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
+		await reassignToJordan();
 		await expect.element(testPage.getByText('You cannot change this Visit.')).toHaveFocus();
 		await expect.element(testPage.getByLabelText('Who takes this Visit instead?')).toHaveValue('staff-2');
 	});
@@ -301,9 +311,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		);
 		await renderVisits({ upcoming: [coming], items: [], doulas: twoDoulas });
 
-		await testPage.getByRole('button', { name: 'Reassign' }).click();
-		await testPage.getByLabelText('Who takes this Visit instead?').selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
+		await reassignToJordan();
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Jordan Reyes has not accepted an Offer here' }))

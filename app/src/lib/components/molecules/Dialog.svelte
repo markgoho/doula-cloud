@@ -83,10 +83,18 @@
 		dialog :global(:is(form, section, stack-l) > cluster-l:last-child) {
 			position: sticky;
 			inset-block-end: 0;
-			margin-inline: calc(-1 * var(--space-6));
-			padding: var(--space-3) var(--space-6);
+			padding-block: var(--space-3);
 			border-block-start: var(--border-thin) solid var(--color-outline-variant);
 			background-color: var(--color-surface-bright);
+			/* The row's background and rule run out to the dialog's edges through
+			   shadows, which add nothing to the form's scrollable width the way a
+			   negative inline margin did (a stack-l then needed 24px it was not
+			   given at 320px). */
+			box-shadow:
+				calc(-1 * var(--space-6)) 0 0 var(--color-surface-bright),
+				var(--space-6) 0 0 var(--color-surface-bright),
+				calc(-1 * var(--space-6)) calc(-1 * var(--border-thin)) 0 var(--color-outline-variant),
+				var(--space-6) calc(-1 * var(--border-thin)) 0 var(--color-outline-variant);
 		}
 
 		dialog::backdrop {

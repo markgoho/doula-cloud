@@ -21,13 +21,12 @@
 		type RecordPaymentInput
 	} from '#lib/invoice.js';
 	import { formatCalendarDay } from '#lib/dates.js';
-	import type { FormError } from '#lib/formErrors.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
-	import { isRefusedAnswer, refusedAs } from '#lib/refusalView.js';
+	import { refusedBackToForm } from '#lib/refusalView.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import Notice from '#lib/components/atoms/Notice.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
@@ -105,14 +104,11 @@
 	drawn and what was typed is still in it; a refusal that is not about an
 	answer stays on the check step with the summary's one untargeted line.
 	*/
-	function refuse(cause: unknown): FormError[] {
-		const errors = refusedAs(fieldIds, (message) => (forbidden = message))(cause);
-		if (isRefusedAnswer(cause)) {
-			step = 'form';
-			return errors;
-		}
-		return errors.map(({ message }) => ({ message }));
-	}
+	const refuse = refusedBackToForm(
+		fieldIds,
+		(message) => (forbidden = message),
+		() => (step = 'form')
+	);
 
 	/**
 	The BFF's own checks, before the review step, each on its field.

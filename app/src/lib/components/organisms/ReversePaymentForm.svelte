@@ -7,14 +7,13 @@
 	 * API call; a refusal naming `reason` is read onto the Reason field.
 	 */
 	import { formatAmount } from '#lib/invoice.js';
-	import type { FormError } from '#lib/formErrors.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
-	import { isRefusedAnswer, refusedAs } from '#lib/refusalView.js';
+	import { refusedBackToForm } from '#lib/refusalView.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
@@ -65,14 +64,11 @@
 	A refused answer goes back to the question with the reason still typed;
 	any other refusal stays on the check step.
 	*/
-	function refuse(cause: unknown): FormError[] {
-		const errors = refusedAs({ reason: reasonFieldId }, (message) => (forbidden = message))(cause);
-		if (isRefusedAnswer(cause)) {
-			step = 'form';
-			return errors;
-		}
-		return errors.map(({ message }) => ({ message }));
-	}
+	const refuse = refusedBackToForm(
+		{ reason: reasonFieldId },
+		(message) => (forbidden = message),
+		() => (step = 'form')
+	);
 
 	function review(event: SubmitEvent) {
 		event.preventDefault();
@@ -105,6 +101,7 @@
 					<Textarea {id} {describedBy} {invalid} value={reason} onInput={(value) => (reason = value)} />
 				{/snippet}
 			</LabeledField>
+			<!-- jscpd:ignore-start -- the payment forms' shared foot (403 Notice, Continue, Cancel): a fourth component for six lines is the heavier choice (ADR-0018), RecordPaymentForm holds the unmarked copy -->
 			{#if forbidden}
 				<Notice variant="error" message={forbidden} isFocusedOnAppear />
 			{/if}
@@ -112,6 +109,7 @@
 				<Button label="Continue" type="submit" />
 				<Button label="Cancel" variant="secondary" onClick={onCancel} />
 			</FormActions>
+			<!-- jscpd:ignore-end -->
 		</StackedForm>
 	{:else}
 		<SummaryList

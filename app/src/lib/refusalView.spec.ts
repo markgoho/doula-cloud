@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
-import { isRefusedAnswer, refusalView, refusedAs, refusingFetcher } from './refusalView.js';
+import { isRefusedAnswer, refusalView, refusedAs, refusedBackToForm, refusingFetcher } from './refusalView.js';
 
 const fieldIds = { staffId: 'who', scheduledAt: 'when' };
 
@@ -33,6 +33,12 @@ describe('refusalView', () => {
 		expect(refusalView(new RefusalError('No.', { shade: 'Unknown' }, 400), fieldIds).errors).toEqual([
 			{ message: 'Unknown', targetId: 'who' }
 		]);
+	});
+
+	it('leaves an entry untargeted when the form has no field to aim it at', () => {
+		const view = refusalView(new RefusalError('No.', { shade: 'Unknown', tone: 'Unknown too' }, 400), {});
+
+		expect(view.errors.map((entry) => entry.targetId)).toEqual([undefined, undefined]);
 	});
 
 	it('says the connection is the problem for a request that never arrived', () => {
@@ -69,6 +75,24 @@ describe('refusedAs', () => {
 		expect(mapper(new RefusalError('No.', { staffId: 'Pick someone' }, 400))).toEqual([{ message: 'Pick someone', targetId: 'who' }]);
 		expect(mapper([{ message: 'Enter a date', targetId: 'when' }])).toEqual([{ message: 'Enter a date', targetId: 'when' }]);
 		expect(forbidden).not.toHaveBeenCalled();
+	});
+});
+
+describe('refusedBackToForm', () => {
+	it('goes back to the questions for a refused answer and keeps the field it names', () => {
+		const backToForm = vi.fn();
+		const mapper = refusedBackToForm(fieldIds, vi.fn(), backToForm);
+
+		expect(mapper(new RefusalError('No.', { staffId: 'Pick someone' }, 400))).toEqual([{ message: 'Pick someone', targetId: 'who' }]);
+		expect(backToForm).toHaveBeenCalledOnce();
+	});
+
+	it('stays on the check step, untargeted, for any other refusal', () => {
+		const backToForm = vi.fn();
+		const mapper = refusedBackToForm(fieldIds, vi.fn(), backToForm);
+
+		expect(mapper(new RefusalError('Down.', undefined, 502))).toEqual([{ message: 'Down.' }]);
+		expect(backToForm).not.toHaveBeenCalled();
 	});
 });
 

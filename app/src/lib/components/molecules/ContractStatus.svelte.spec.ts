@@ -36,6 +36,16 @@ function openVoidRequest(overrides: Partial<VoidRequestSummary> = {}): VoidReque
 const text = createRawSnippet(() => ({ render: () => '<p>The Contract text itself.</p>' }));
 const acts = createRawSnippet(() => ({ render: () => '<button type="button">Send Contract</button>' }));
 
+async function setupSignedWithOpenRequest(onVoid: () => Promise<void>) {
+	await setup({
+		status: 'signed',
+		signed: SIGNED,
+		onVoid,
+		onDeclineVoidRequest: vi.fn(),
+		voidRequests: [openVoidRequest()]
+	});
+}
+
 describe('ContractStatus.svelte', () => {
 	describe('the block', () => {
 		it('puts the fee first, with the day the price changed under it', async () => {
@@ -487,13 +497,7 @@ describe('ContractStatus.svelte', () => {
 
 		it('asks first when Void is pressed beside Decline, and sends nothing until it is confirmed', async () => {
 			const onVoid = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Cannot void now.'));
-			await setup({
-				status: 'signed',
-				signed: SIGNED,
-				onVoid,
-				onDeclineVoidRequest: vi.fn(),
-				voidRequests: [openVoidRequest()]
-			});
+			await setupSignedWithOpenRequest(onVoid);
 			await page.getByRole('button', { name: 'Void this Contract' }).click();
 			expect(onVoid).not.toHaveBeenCalled();
 			await expect.element(page.getByRole('heading', { name: 'Void this Contract for good?' })).toHaveFocus();
@@ -507,13 +511,7 @@ describe('ContractStatus.svelte', () => {
 
 		it('Cancel on that confirm sends nothing and hands focus back to Void', async () => {
 			const onVoid = vi.fn();
-			await setup({
-				status: 'signed',
-				signed: SIGNED,
-				onVoid,
-				onDeclineVoidRequest: vi.fn(),
-				voidRequests: [openVoidRequest()]
-			});
+			await setupSignedWithOpenRequest(onVoid);
 			await page.getByRole('button', { name: 'Void this Contract' }).click();
 			await page.getByRole('button', { name: 'Cancel' }).click();
 			expect(onVoid).not.toHaveBeenCalled();

@@ -197,7 +197,7 @@
 	import PregnancyLine from './PregnancyLine.svelte';
 	import { careLine } from './careLine.js';
 	import { RefusalError } from '#lib/formErrors.js';
-	import { refusingFetcher } from './refusalView.js';
+	import { refusingFetcher } from '#lib/refusalView.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';

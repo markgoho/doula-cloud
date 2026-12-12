@@ -10,6 +10,7 @@ import { detail as fixtureDetail, fixture, session } from './page.fixture.js';
 import { goto } from '$app/navigation';
 import { pageState } from '#testing/routePage.js';
 import { followTheRecordAddress, openSection } from '#testing/recordAddress.svelte.js';
+// jscpd:ignore-start -- the sibling Engagement specs' mock preamble: vi.mock is hoisted per file, so each spec writes its own
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -19,6 +20,7 @@ followTheRecordAddress(goto);
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+// jscpd:ignore-end
 vi.mock('#lib/pushRefresh.js', () => ({ subscribeToThreadPushMessages: vi.fn(() => vi.fn()) }));
 
 const owner = { ...session, staffId: 'staff-1', roles: ['owner'], isContractor: false };

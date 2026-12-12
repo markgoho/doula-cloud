@@ -59,6 +59,27 @@ export function refusedAs(
 }
 
 /**
+ * `refusedAs` for a form with a check step: a refused answer sends the form
+ * back to its questions (`backToForm`) with the field it names drawn; any
+ * other refusal stays on the check step as the summary's untargeted entry.
+ */
+export function refusedBackToForm(
+	fieldIds: Record<string, string>,
+	setForbidden: (message: string) => void,
+	backToForm: () => void
+): (cause: unknown) => FormError[] {
+	const refused = refusedAs(fieldIds, setForbidden);
+	return (cause) => {
+		const errors = refused(cause);
+		if (isRefusedAnswer(cause)) {
+			backToForm();
+			return errors;
+		}
+		return errors.map(({ message }) => ({ message }));
+	};
+}
+
+/**
  * The same fetcher, throwing a `RefusalError` for any refused response, so a
  * lib function that reads only the message still hands the pane the status
  * and the `details` it needs.
