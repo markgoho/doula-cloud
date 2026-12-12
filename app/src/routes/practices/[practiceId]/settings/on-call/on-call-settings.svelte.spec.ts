@@ -48,6 +48,20 @@ beforeEach(() => {
 	Object.assign(pageState, toPageState(fixture));
 });
 
+/*
+ * A typed value asks the preview after 300ms, and a slow machine can let that
+ * pass between a fill and the Save press. A queued answer would go to whichever
+ * request asks first, so a test that types and saves answers by path instead.
+ */
+function answerSaveWith(saved: Response) {
+	apiFetchWithSession.mockImplementation(async (path: string, init?: { method?: string }) => {
+		if (path.includes('/effect')) {
+			return jsonResponse({ stopToday: [], startToday: [], keepOwnStart: [] });
+		}
+		return init?.method === 'PUT' ? saved : jsonResponse(settings);
+	});
+}
+
 async function setup(loadResponse: Response = jsonResponse(settings)) {
 	apiFetchWithSession.mockResolvedValueOnce(loadResponse);
 	await render(Page, {});
@@ -170,7 +184,7 @@ describe('the on-call rule screen', () => {
 
 	it('sends the rule a person chose, and says what saved', async () => {
 		await setup();
-		apiFetchWithSession.mockResolvedValueOnce(
+		answerSaveWith(
 			jsonResponse({
 				startRule: 'gestational_week',
 				startWeek: 39,
@@ -199,9 +213,7 @@ describe('the on-call rule screen', () => {
 
 	it('switches to the day a Doula takes the birth, and stops sending a week for it', async () => {
 		await setup();
-		apiFetchWithSession.mockResolvedValueOnce(
-			jsonResponse({ ...settings, startRule: 'attachment_granted' })
-		);
+		answerSaveWith(jsonResponse({ ...settings, startRule: 'attachment_granted' }));
 
 		await testPage.getByLabelText('From the day a Doula takes the birth').click();
 		await save();
@@ -239,7 +251,7 @@ describe('the on-call rule screen', () => {
 
 	it('says a refused week on its field and in the summary, with the typed values kept', async () => {
 		await setup();
-		apiFetchWithSession.mockResolvedValueOnce(
+		answerSaveWith(
 			jsonResponse(
 				{
 					code: 'INVALID_ARGUMENT',
