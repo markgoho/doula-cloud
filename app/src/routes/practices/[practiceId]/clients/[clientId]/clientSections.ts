@@ -1,4 +1,5 @@
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
+import type { ActivityLogList } from '#lib/components/molecules/ActivityLog.svelte';
 import type {
 	ClientDetail,
 	EngagementRequestSummary,
@@ -292,9 +293,16 @@ function listLower(words: readonly string[]): string {
 	return joinList(words.map((word, index) => (index === 0 ? word : word.toLowerCase())));
 }
 
+const QUESTIONS_NAMED = 3;
+
 function questionWords(labels: readonly string[]): string {
-	if (labels.length <= 3) return labels.join(', ');
-	return `${labels.slice(0, 3).join(', ')} and ${labels.length - 3} more`;
+	if (labels.length <= QUESTIONS_NAMED) return labels.join(', ');
+	return `${labels.slice(0, QUESTIONS_NAMED).join(', ')} and ${labels.length - QUESTIONS_NAMED} more`;
+}
+
+function touchedQuestions(entry: RecordActivityEntry): { added: readonly string[]; changed: readonly string[] } {
+	const added = entry.addedQuestions ?? [];
+	return { added, changed: (entry.changedQuestions ?? []).filter((label) => !added.includes(label)) };
 }
 
 function requestWords(entry: RecordActivityEntry): string {
@@ -321,14 +329,34 @@ function requestWords(entry: RecordActivityEntry): string {
 
 function touchedWords(entry: RecordActivityEntry): string[] {
 	const facts = touchedFacts(entry);
-	const addedQuestions = entry.addedQuestions ?? [];
-	const changedQuestions = (entry.changedQuestions ?? []).filter((label) => !addedQuestions.includes(label));
+	const questions = touchedQuestions(entry);
 	const parts: string[] = [];
 	if (facts.added.length > 0) parts.push(`${sentenceCase(listLower(facts.added))} added`);
 	if (facts.changed.length > 0) parts.push(`${sentenceCase(listLower(facts.changed))} changed`);
-	if (addedQuestions.length > 0) parts.push(`Answers added: ${questionWords(addedQuestions)}`);
-	if (changedQuestions.length > 0) parts.push(`Answers changed: ${questionWords(changedQuestions)}`);
+	if (questions.added.length > 0) parts.push(`Answers added: ${questionWords(questions.added)}`);
+	if (questions.changed.length > 0) parts.push(`Answers changed: ${questionWords(questions.changed)}`);
 	return parts;
+}
+
+const UNTOUCHED_EVENTS: ReadonlySet<string> = new Set([
+	'absorbed',
+	'created',
+	'erased',
+	'note_added',
+	'note_changed',
+	'note_removed'
+]);
+
+export function activityFactLists(entry: RecordActivityEntry): ActivityLogList[] | undefined {
+	if (entry.unreadable || entry.request || UNTOUCHED_EVENTS.has(entry.event)) return undefined;
+	const questions = touchedQuestions(entry);
+	const lists = [
+		{ items: questions.added, verb: 'added' },
+		{ items: questions.changed, verb: 'changed' }
+	]
+		.filter(({ items }) => items.length > QUESTIONS_NAMED)
+		.map(({ items, verb }) => ({ summary: `All ${items.length} answers ${verb}`, items }));
+	return lists.length > 0 ? lists : undefined;
 }
 
 function joinedWords(entry: RecordActivityEntry): string {

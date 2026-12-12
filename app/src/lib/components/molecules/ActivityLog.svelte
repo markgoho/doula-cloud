@@ -10,6 +10,16 @@
 		*/
 		text: string;
 		who: string;
+		/**
+		Every item the sentence counted rather than named, each list behind
+		a disclosure under it.
+		*/
+		lists?: readonly ActivityLogList[];
+	}
+
+	export interface ActivityLogList {
+		summary: string;
+		items: readonly string[];
 	}
 </script>
 
@@ -21,6 +31,7 @@
 	 * carries the meaning, then who and the clock time, quiet, at the line's
 	 * end, wrapping under the sentence where the line is narrow.
 	 */
+	import Details from '#lib/components/atoms/Details.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
@@ -50,11 +61,22 @@
 	{#each days as group, index (index)}
 		<section>
 			<Heading level={3} text={group.day} />
-			<ul>
+			<ul class="entries">
 				{#each group.lines as line, index (index)}
-					<li>
+					<li class="entry">
 						<Icon name={line.icon} size={20} />
-						<span class="what">{line.text}</span>
+						<div class="what">
+							<span>{line.text}</span>
+							{#each line.lists ?? [] as list (list.summary)}
+								<Details summary={list.summary}>
+									<ul class="items">
+										{#each list.items as item, itemIndex (itemIndex)}
+											<li>{item}</li>
+										{/each}
+									</ul>
+								</Details>
+							{/each}
+						</div>
 						<span class="meta">
 							<span>{line.who}</span>
 							<time datetime={line.at}>{formatActivityClock(line.at, timeZone)}</time>
@@ -74,7 +96,7 @@
 			max-inline-size: var(--measure);
 		}
 
-		ul {
+		.entries {
 			margin: 0;
 			padding: 0;
 			list-style: none;
@@ -84,7 +106,7 @@
 			padding-block-end: var(--space-2);
 		}
 
-		li {
+		.entry {
 			display: flex;
 			flex-wrap: wrap;
 			gap: var(--space-1) var(--space-3);
@@ -93,7 +115,7 @@
 			border-block-start: var(--border-thin) solid var(--color-outline-variant);
 		}
 
-		li > :global(svg) {
+		.entry > :global(svg) {
 			align-self: start;
 			flex: none;
 		}
@@ -102,6 +124,11 @@
 			flex: 1 1 12rem;
 			min-inline-size: 0;
 			overflow-wrap: anywhere;
+		}
+
+		.items {
+			margin: 0;
+			padding-inline-start: var(--space-5);
 		}
 
 		.meta {

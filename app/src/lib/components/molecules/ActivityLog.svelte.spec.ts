@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import ActivityLog from './ActivityLog.svelte';
@@ -47,5 +47,56 @@ describe('ActivityLog.svelte', () => {
 		await setup([line('2024-11-19T14:31:00Z', 'Invoice paid')]);
 
 		expect(page.getByRole('img').elements()).toHaveLength(0);
+	});
+});
+
+const LONG_LABEL = 'Consents to photos at the birth, including of the newborn in the first hour after the birth';
+
+const counted: Lines[number] = {
+	...line('2024-10-09T14:31:00Z', 'Answers changed: Allergies, Birth setting, Care provider and 2 more'),
+	lists: [{ summary: 'All 5 answers changed', items: ['Allergies', 'Birth setting', 'Care provider', 'Pronouns', LONG_LABEL] }]
+};
+
+/*
+ * A native <summary> is reached by its text, not a button role, and its
+ * focus and the element's `open` are the facts under test: see
+ * atoms/Details.svelte.spec.ts.
+ */
+describe('ActivityLog.svelte, a line that counts what it did not name (#3212)', () => {
+	it('opens by keyboard to list every item, focus staying on the summary, and closes again', async () => {
+		const { container } = await setup([counted]);
+		const summary = container.querySelector('summary')!;
+		await expect.element(page.getByText('Pronouns')).not.toBeVisible();
+
+		summary.focus();
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByText('Pronouns')).toBeVisible();
+		expect(page.getByRole('listitem').elements()).toHaveLength(6);
+		expect(document.activeElement).toBe(summary);
+		expect(summary.closest('details')!.open).toBe(true);
+
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByText('Pronouns')).not.toBeVisible();
+		expect(document.activeElement).toBe(summary);
+	});
+
+	it('draws no summary for a line that names everything', async () => {
+		const { container } = await setup([line('2024-10-09T14:31:00Z', 'Answers changed: Allergies')]);
+
+		expect(container.querySelector('summary')).toBeNull();
+	});
+
+	it('keeps the opened list inside a 320px screen', async () => {
+		await page.viewport(320, 700);
+		const { container } = await setup([counted]);
+
+		await page.getByText('All 5 answers changed').click();
+
+		await expect.element(page.getByText(LONG_LABEL)).toBeVisible();
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+		const log = container.querySelector('.log')!.getBoundingClientRect();
+		expect(page.getByText(LONG_LABEL).element().getBoundingClientRect().right).toBeLessThanOrEqual(log.right);
 	});
 });

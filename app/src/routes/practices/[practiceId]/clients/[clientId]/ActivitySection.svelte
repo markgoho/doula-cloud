@@ -7,7 +7,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import { activityIconFor, activityWords } from './clientSections.js';
+	import { activityFactLists, activityIconFor, activityWords } from './clientSections.js';
 
 	interface Properties {
 		entries: readonly RecordActivityEntry[];
@@ -55,7 +55,7 @@
 			return;
 		}
 		firstNewIndex = undefined;
-		const entry = log?.querySelectorAll('li')[index];
+		const entry = log?.querySelectorAll<HTMLLIElement>(':scope section > ul > li')[index];
 		entry?.setAttribute('tabindex', '-1');
 		entry?.focus();
 	});
@@ -90,7 +90,8 @@
 				at: entry.at,
 				icon: activityIconFor(entry),
 				text: activityWords(entry),
-				who: entry.actorName
+				who: entry.actorName,
+				lists: activityFactLists(entry)
 			}))}
 		/>
 	</div>

@@ -3,6 +3,7 @@ import type { ClientDetail, RecordActivityEntry, RecordEngagement } from '#lib/c
 import { detail } from './clientRecord.fixture.js';
 import { sectionOfHash } from './clientSectionAddress.js';
 import {
+	activityFactLists,
 	activityIconFor,
 	activityWords,
 	callHref,
@@ -292,6 +293,36 @@ describe('activityWords', () => {
 	it('picks an icon for each event', () => {
 		expect(activityIconFor(entry({ event: 'created' }))).toBe('identification-card');
 		expect(activityIconFor(entry({ event: 'strange' }))).toBe('clock-counter-clockwise');
+	});
+});
+
+describe('activityFactLists', () => {
+	const many = ['A', 'B', 'C', 'D', 'E'];
+
+	it('lists every answer a sentence counted rather than named, added and changed apart', () => {
+		const row = entry({ changedQuestions: [...many, 'F', 'G'], addedQuestions: ['F', 'G', 'H', 'I'] });
+
+		expect(activityWords(row)).toBe('Answers added: F, G, H and 1 more. Answers changed: A, B, C and 2 more');
+		expect(activityFactLists(row)).toStrictEqual([
+			{ summary: 'All 4 answers added', items: ['F', 'G', 'H', 'I'] },
+			{ summary: 'All 5 answers changed', items: many }
+		]);
+	});
+
+	it('lists the answers a join counted', () => {
+		expect(activityFactLists(entry({ event: 'joined', changedQuestions: many }))).toStrictEqual([
+			{ summary: 'All 5 answers changed', items: many }
+		]);
+	});
+
+	it.each([
+		['a sentence that names every answer', entry({ changedQuestions: ['A', 'B', 'C'], addedQuestions: ['A', 'B', 'C'] })],
+		['no answers', entry({ changed: ['phone'] })],
+		['an unreadable change', entry({ unreadable: true, changedQuestions: many })],
+		['a request', entry({ changedQuestions: many, request: { requestId: 'r', kind: 'birth', state: 'x' } })],
+		['a note', entry({ event: 'note_added', changedQuestions: many })]
+	])('draws no list for %s', (_, row) => {
+		expect(activityFactLists(row)).toBeUndefined();
 	});
 });
 
