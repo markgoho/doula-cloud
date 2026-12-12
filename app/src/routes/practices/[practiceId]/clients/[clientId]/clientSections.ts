@@ -334,7 +334,7 @@ export function activityWords(entry: RecordActivityEntry): string {
 			}
 		}
 	})();
-	return entry.fromMergedRecord ? `${sentence} (from the joined record)` : sentence;
+	return entry.fromMergedRecord ? `${sentence} (on the record that was closed)` : sentence;
 }
 
 export function activityIconFor(entry: RecordActivityEntry): IconName {

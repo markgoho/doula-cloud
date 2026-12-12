@@ -238,7 +238,7 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 	await expect(page.getByRole('heading', { level: 1, name: 'Jane Client' })).toBeVisible();
 	// #1710: the hub says the save happened, and a keyboard user starts
 	// from that message.
-	await expect(page.getByText('Name saved.')).toBeFocused();
+	await expect(page.getByText('Given name saved.')).toBeFocused();
 
 	// Stage 4 -- the Engagement Request, whose only door is this hub.
 	// The saved line sits in the Details section beside the row that

@@ -77,8 +77,12 @@
 		void load();
 	});
 
-	let done = $state<{ message: string; isFocused: boolean } | undefined>();
+	let done = $state<{ message: string; isFocused: boolean; isScrolled?: boolean } | undefined>();
 	let returnTo = $state('');
+
+	function showWithNote(element: HTMLElement) {
+		element.scrollIntoView({ block: 'start' });
+	}
 
 	async function focusField(id: string) {
 		await tick();
@@ -110,7 +114,7 @@
 			const note = await addClientNote(apiFetchWithSession, practiceId, clientId, draft);
 			notes.items = [note, ...notes.items];
 			draft = '';
-			done = { message: 'Note added.', isFocused: false };
+			done = { message: 'Note added.', isFocused: false, isScrolled: true };
 			onChanged?.();
 		} catch (error) {
 			isAddFaultInDraft = false;
@@ -216,7 +220,7 @@
 		<LabeledField
 			id={ADD_FIELD}
 			label="Add a note"
-			hint="Everyone who can open this record reads these notes. Clients never see them."
+			hint="Everyone at this Practice reads these notes, the Owner too. Clients never see them."
 			error={addError}
 		>
 			{#snippet children({ id, describedBy, invalid })}
@@ -236,7 +240,9 @@
 
 {#if done}
 	{#key done}
-		<Notice variant="status" message={done.message} isFocusedOnAppear={done.isFocused} />
+		<div {@attach done.isScrolled ? showWithNote : undefined}>
+			<Notice variant="status" message={done.message} isFocusedOnAppear={done.isFocused} />
+		</div>
 	{/key}
 {/if}
 

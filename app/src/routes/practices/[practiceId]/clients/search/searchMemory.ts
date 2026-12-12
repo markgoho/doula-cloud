@@ -1,9 +1,10 @@
-import type { ClientSearchFields, ClientSearchResult } from '#lib/client.js';
+import type { ClientSearchFields } from '#lib/client.js';
+import type { SearchPage } from './searchPage.js';
 
 export interface RememberedSearch {
 	practiceId: string;
 	fields: ClientSearchFields;
-	result: ClientSearchResult;
+	result: SearchPage;
 }
 
 const held: { search?: RememberedSearch } = {};

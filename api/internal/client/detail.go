@@ -177,6 +177,31 @@ type DetailResponse struct {
 	// who added it are read. Owner and Admin only, because that page is:
 	// a Doula who reads her record is not told they exist.
 	ConsultationRequests []LinkedConsultationRequest `json:"consultationRequests,omitempty"`
+	// Can is what the reader may do on this record, decided here so a screen
+	// decides nothing. Absent on a merged record's redirect.
+	Can *RecordCan `json:"can,omitempty"`
+}
+
+// RecordCan is the writes the reader may make on a Client record, each the
+// rule of the route that takes it: ChangeDetails is EditHandler (any reader
+// of a live record), StartWork is engagementrequest.RequestHandler (a live
+// record, never a contractor Doula), Join is MergeHandler's open search (a
+// live record, Owner or Admin only).
+type RecordCan struct {
+	ChangeDetails bool `json:"changeDetails"`
+	StartWork     bool `json:"startWork"`
+	Join          bool `json:"join"`
+}
+
+func recordCan(reader staffauth.Reader, standing clientstanding.Standing) *RecordCan {
+	canEdit, _ := clientstanding.ActEdit.Check(standing)
+	canRequest, _ := clientstanding.ActRequestEngagement.Check(standing)
+	canMerge, _ := clientstanding.ActMerge.Check(standing)
+	return &RecordCan{
+		ChangeDetails: canEdit,
+		StartWork:     canRequest && !reader.IsAmbientContractor(),
+		Join:          canMerge && reader.IsOwnerOrAdmin(),
+	}
 }
 
 // LinkedConsultationRequest is one request added as a Client, by id and
@@ -334,6 +359,7 @@ func DetailHandler() http.Handler {
 			PortalInviteDelivery:      portalDelivery,
 			PortalInvite:              portalDates,
 			EmailSuppressed:           portalState.EmailSuppressed,
+			Can:                       recordCan(c.Reader, standing),
 		}
 		if c.Reader.IsOwnerOrAdmin() {
 			out.ConsultationRequests, err = listLinkedConsultationRequests(r.Context(), c.Tx, c.ClientID)

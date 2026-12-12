@@ -3,6 +3,8 @@ package client
 import (
 	"context"
 	"database/sql"
+	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -14,6 +16,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -36,6 +39,8 @@ type SearchRequest struct {
 	DateOfBirth string `json:"dateOfBirth"`
 	Email       string `json:"email"`
 	Phone       string `json:"phone"`
+	// Cursor is the NextCursor of the page before; empty asks for the first page.
+	Cursor string `json:"cursor,omitempty"`
 }
 
 // LatestCare is the care a search result last had: the newest open one, else the newest finished one.
@@ -71,6 +76,8 @@ type SearchMatch struct {
 type SearchResponse struct {
 	Matches   []SearchMatch `json:"matches"`
 	MoreCount int           `json:"moreCount"`
+	// NextCursor asks for the page after this one; absent on the last page.
+	NextCursor *string `json:"nextCursor,omitempty"`
 }
 
 // SearchHandler is the search that fronts intake (ADR-0017); a POST so that what was typed stays out of the URL.
@@ -86,6 +93,10 @@ func SearchHandler() http.Handler {
 			return
 		}
 		out, err := SearchClients(r.Context(), c.Tx, c.PracticeID, req)
+		if errors.Is(err, errSearchCursor) {
+			apierr.WriteError(w, pagecursor.MsgInvalidCursor, http.StatusBadRequest)
+			return
+		}
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -180,9 +191,18 @@ func SearchClients(ctx context.Context, tx *sql.Tx, practiceID string, req Searc
 	})
 
 	out := SearchResponse{Matches: []SearchMatch{}}
+	if req.Cursor != "" {
+		start, err := searchPageStart(ranked, req.Cursor)
+		if err != nil {
+			return SearchResponse{}, err
+		}
+		ranked = ranked[start:]
+	}
 	if len(ranked) > searchLimit {
 		out.MoreCount = len(ranked) - searchLimit
 		ranked = ranked[:searchLimit]
+		next := base64.RawURLEncoding.EncodeToString([]byte(ranked[searchLimit-1].id))
+		out.NextCursor = &next
 	}
 	if len(ranked) == 0 {
 		return out, nil
@@ -192,6 +212,21 @@ func SearchClients(ctx context.Context, tx *sql.Tx, practiceID string, req Searc
 		return SearchResponse{}, err
 	}
 	return out, nil
+}
+
+var errSearchCursor = errors.New("client: invalid search cursor")
+
+// searchPageStart is the index after the row the cursor names. The ranking is deterministic for the same boxes, so a cursor whose row is not in it was minted for other boxes and is refused.
+func searchPageStart(ranked []searchCandidate, cursor string) (int, error) {
+	raw, err := base64.RawURLEncoding.DecodeString(cursor)
+	if err != nil {
+		return 0, errSearchCursor
+	}
+	at := slices.IndexFunc(ranked, func(c searchCandidate) bool { return c.id == string(raw) })
+	if at < 0 {
+		return 0, errSearchCursor
+	}
+	return at + 1, nil
 }
 
 func (c *searchCandidate) score(words []string, dob, email, phoneWanted string) {

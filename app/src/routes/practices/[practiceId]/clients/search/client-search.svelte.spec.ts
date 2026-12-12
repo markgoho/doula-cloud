@@ -7,8 +7,9 @@ import { takeIntakeHandoff } from '#lib/intakeHandoff.js';
 import { intakeDraft } from '#lib/intakeDraft.svelte.js';
 import { wasOpenedFromSearch } from '#lib/clientSearchStore.js';
 import Page from './+page.svelte';
-import { forgetSearch, rememberSearch } from './searchMemory.js';
+import { forgetSearch, recallSearch, rememberSearch } from './searchMemory.js';
 import { PAGE_OFFLINE_WORDS } from '#lib/readWords.js';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
@@ -544,6 +545,121 @@ async function findFor(canJoin: boolean, detail: Response = jsonResponse(pairedR
 	await testPage.getByRole('button', { name: 'Search' }).click();
 }
 
+function showMoreButton() {
+	return testPage.getByRole('button', { name: 'Show more' });
+}
+
+const second = { ...adaMatch, id: 'client-30', givenName: 'Ida', familyName: 'Lovelace' };
+
+async function showTheLastPage() {
+	apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ matches: [second], moreCount: 0 }));
+	await showMoreButton().click();
+	await expect.element(testPage.getByRole('link', { name: 'Ida Lovelace' })).toBeVisible();
+}
+
+describe('a search with more than one page of results', () => {
+	const nextCursor = 'cursor-1';
+
+	async function searchWithMore() {
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ matches: [adaMatch], moreCount: 1, nextCursor }));
+		await setup();
+		await testPage.getByLabelText('Name').fill('Ada');
+		await testPage.getByRole('button', { name: 'Search' }).click();
+	}
+
+	it('says how many of how many match, with a Show more button and the narrowing advice', async () => {
+		await searchWithMore();
+
+		await expect.element(testPage.getByRole('heading', { level: 2, name: '1 of 2 matches' })).toBeVisible();
+		await expect.element(showMoreButton()).toBeVisible();
+		await expect
+			.element(testPage.getByText('1 more Client matches. Add a date of birth or a phone number to narrow it.'))
+			.toBeVisible();
+	});
+
+	it('adds the next page below the results already shown, asking by cursor with the boxes in the body', async () => {
+		await searchWithMore();
+
+		await showTheLastPage();
+
+		await expect.element(testPage.getByRole('link', { name: 'Ada Byron' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: '2 matches' })).toBeVisible();
+		await expect.element(showMoreButton()).not.toBeInTheDocument();
+		const next = request(1);
+		expect(next.method).toBe('POST');
+		expect(next.url).toBe(searchPath);
+		expect(next.body).toEqual({ ...blankFields, name: 'Ada', cursor: nextCursor });
+	});
+
+	it('asks for the boxes as they were searched, not as they have been edited since', async () => {
+		await searchWithMore();
+		await testPage.getByLabelText('Name').fill('Someone else');
+
+		await showTheLastPage();
+
+		expect(request(1).body).toEqual({ ...blankFields, name: 'Ada', cursor: nextCursor });
+	});
+
+	it('keeps the results shown and says so when the BFF refuses the next page, then shows it on a second try', async () => {
+		await searchWithMore();
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ code: 'INTERNAL', message: 'internal error' }, 500));
+
+		await showMoreButton().click();
+
+		await expect
+			.element(testPage.getByText('We could not show more Clients. The ones above are kept. Try again.'))
+			.toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Ada Byron' })).toBeVisible();
+
+		await showTheLastPage();
+		await expect
+			.element(testPage.getByText('We could not show more Clients.', { exact: false }))
+			.not.toBeInTheDocument();
+	});
+
+	it('says to check the connection, and keeps the results, when the request never arrived', async () => {
+		await searchWithMore();
+		apiFetchWithSession.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+		await showMoreButton().click();
+
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Ada Byron' })).toBeVisible();
+	});
+
+	it('does not draw Show more on the last page', async () => {
+		await searchFor({ matches: [adaMatch], moreCount: 0 });
+
+		await expect.element(testPage.getByRole('heading', { level: 2, name: '1 match' })).toBeVisible();
+		await expect.element(showMoreButton()).not.toBeInTheDocument();
+	});
+
+	it('holds the pages shown for the reader coming back from a record', async () => {
+		await searchWithMore();
+		await showTheLastPage();
+
+		const remembered = recallSearch(practiceId);
+
+		expect(remembered?.result.matches.map((match) => match.id)).toEqual(['client-2', 'client-30']);
+		expect(remembered?.result.nextCursor).toBeUndefined();
+	});
+
+	it('restores the cursor with the remembered results, so Show more still works after Back', async () => {
+		rememberSearch({
+			practiceId,
+			fields: { ...blankFields, name: 'Ada' },
+			result: { matches: [adaMatch], moreCount: 1, nextCursor }
+		});
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ matches: [adaMatch], moreCount: 1, nextCursor }));
+		await setup();
+
+		arriveFrom('/practices/[practiceId]/clients/[clientId]');
+		await expect.element(showMoreButton()).toBeVisible();
+
+		await showTheLastPage();
+	});
+});
+
 describe('a result and the way back to it (#2754)', () => {
 	it('says how many more match, and what would narrow them', async () => {
 		await searchFor({ matches: [adaMatch], moreCount: 12 });
@@ -717,7 +833,18 @@ describe('finding the record that is the same person (#2754, ADR-0040)', () => {
 
 		await expect.element(testPage.getByText('Find the record that is the same person as Mary Kate.')).toBeVisible();
 		await expect.element(testPage.getByText('No Clients match.')).not.toBeInTheDocument();
-		await expect.element(testPage.getByLabelText('Name')).toHaveValue('');
+		await expect.element(testPage.getByLabelText('Name')).toHaveValue('Mary Kate');
+	});
+
+	it('fills the Name box with the open Client\'s name, and keeps what the reader types over it out of the address', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse(pairedRecord));
+		await setup(false, true);
+
+		await expect.element(testPage.getByLabelText('Name')).toHaveValue('Mary Kate');
+		await testPage.getByLabelText('Name').fill('Mary');
+		await expect.element(testPage.getByLabelText('Name')).toHaveValue('Mary');
+		expect(location.href).not.toContain('Mary');
+		expect(pageState.url.href).not.toContain('Mary');
 	});
 
 	it('is an ordinary search for a reader who may not join records', async () => {

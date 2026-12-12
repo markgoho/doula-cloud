@@ -72,10 +72,12 @@ async function setup({
 	return { calls };
 }
 
-const WHO_READS = 'Everyone who can open this record reads these notes. Clients never see them.';
+const WHO_READS =
+	'Everyone at this Practice reads these notes, the Owner too. Clients never see them.';
 const removeHeading ='Remove the note Anne-Marie Ochieng-Whitfield wrote on Nov 20, 2026?';
 
 const field = (name: string) => testPage.getByRole('textbox', { name });
+const hidden = () => document.querySelector('[aria-live="polite"]')!.textContent;
 const button = (name: string) =>
 	name === 'Change' || name === 'Remove'
 		? testPage.getByRole('button', { name: new RegExp(`^${name} the note`) })
@@ -253,6 +255,30 @@ describe('adding a note', () => {
 		await expect.element(testPage.getByText('You have 300 characters remaining')).toBeVisible();
 		await field('Add a note').fill('x'.repeat(4003));
 		await expect.element(testPage.getByText('You have 3 characters too many')).toBeVisible();
+	});
+
+	it('keeps the hidden count in step with the visible one over the limit, at it and back under', async () => {
+		await setup();
+
+		await field('Add a note').fill('x'.repeat(5000));
+		await expect.poll(hidden, { timeout: 3000 }).toBe('You have 1000 characters too many');
+
+		await field('Add a note').fill('x'.repeat(4000));
+		await expect.element(testPage.getByText('You have 0 characters remaining').nth(1)).toBeVisible();
+		expect(hidden()).toBe('You have 0 characters remaining');
+
+		await field('Add a note').fill('x'.repeat(3990));
+		expect(hidden()).toBe('You have 10 characters remaining');
+	});
+
+	it('scrolls the confirmation and the new note into view after an add', async () => {
+		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+		await setup({ width: 375, write: () => Promise.resolve(jsonResponse(added, 201)) });
+		await addNote('Wants the doula to call before the birth.');
+
+		await expect.element(testPage.getByText('Note added.')).toBeVisible();
+		expect(scrolled).toHaveBeenCalledWith({ block: 'start' });
+		scrolled.mockRestore();
 	});
 
 	it('puts the new note first, clears the field and says so', async () => {

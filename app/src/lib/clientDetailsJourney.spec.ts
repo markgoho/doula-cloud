@@ -327,8 +327,15 @@ describe('factsChanged', () => {
 			fieldValues: { referral: 'A friend' }
 		});
 
-		expect(factsChanged(before, after)).toEqual(['name', 'dateOfBirth', 'email', 'phone', 'address', 'answers']);
+		expect(factsChanged(before, after)).toEqual(['preferredName', 'dateOfBirth', 'email', 'phone', 'address', 'answers']);
 		expect(factsChanged(before, before)).toEqual([]);
+	});
+
+	it('names each name that changed, as Activity does', () => {
+		const before = detail({ ...complete });
+		const after = detail({ ...complete, givenName: 'Anna', familyName: 'Lee' });
+
+		expect(factsChanged(before, after)).toEqual(['givenName', 'familyName']);
 	});
 });
 

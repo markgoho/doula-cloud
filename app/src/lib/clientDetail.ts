@@ -263,6 +263,15 @@ export interface MergedRecord {
 }
 
 /**
+The writes the reader may make on a Client record -- mirrors client.RecordCan.
+*/
+export interface ClientCan {
+	changeDetails: boolean;
+	startWork: boolean;
+	join: boolean;
+}
+
+/**
 A Client's full detail read -- mirrors client.DetailResponse.
 */
 export interface ClientDetail extends ClientRecord {
@@ -306,6 +315,10 @@ export interface ClientDetail extends ClientRecord {
 	portalInviteDelivery?: PortalInviteDelivery;
 	portalInvite?: PortalInviteDates;
 	emailSuppressed?: boolean;
+	/** What the reader may do on this record, decided by the BFF so the
+	 * screen draws exactly those controls. Absent on a merged record's
+	 * redirect. */
+	can?: ClientCan;
 	/** The survivor's id, present only once this row has been absorbed
 	 * into another Client (ADR-0017's amendment, #814). Every other field
 	 * on this response is meaningless placeholder data when this is set

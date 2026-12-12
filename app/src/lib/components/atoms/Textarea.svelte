@@ -136,9 +136,20 @@
 
 	let announcedMessage = $state('');
 
+	let announcedStanding = '';
+
 	$effect(() => {
 		const pending = countMessage;
-		const timer = setTimeout(() => (announcedMessage = pending), ANNOUNCE_AFTER_MS);
+		const standing = remaining < 0 ? 'over' : (remaining === 0 ? 'at' : 'under');
+		if (announcedStanding && standing !== announcedStanding) {
+			announcedStanding = standing;
+			announcedMessage = pending;
+			return;
+		}
+		const timer = setTimeout(() => {
+			announcedStanding = standing;
+			announcedMessage = pending;
+		}, ANNOUNCE_AFTER_MS);
 		return () => clearTimeout(timer);
 	});
 </script>

@@ -7,7 +7,7 @@ import { fullName } from '#lib/personName.js';
 import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 import { detailsSavedMessage } from '#lib/intakeJourney.js';
 import { captureLanding } from '#lib/testOutcome.js';
-import { toPageState } from '../../../../../../routeFixture.js';
+import { practiceSession, toPageState } from '../../../../../../routeFixture.js';
 import Page from './+page.svelte';
 import { clientId, fields, fixture, matches, practiceId, seedEditMergeDraft } from './page.fixture.js';
 import { afterNavigate } from '$app/navigation';
@@ -26,6 +26,7 @@ vi.mock('$app/navigation', async () => ({ ...(await import('#testing/routePage.j
 vi.mock('#lib/api.js', () => import('#testing/routePage.js'));
 
 const base = `/practices/${practiceId}/clients/${clientId}/details/duplicate`;
+const keptWords = 'Anne-Marie Ochieng-Whitfield';
 const pending = '&pending=1';
 
 function detailHref(id: string): string {
@@ -42,12 +43,13 @@ interface SetupOptions {
 	 * A Change-link-style round trip, or a chosen match's own review state.
 	 */
 	search?: string;
+	roles?: string[];
 	respond?: Response;
 }
 
-async function setup({ search = '', respond }: SetupOptions = {}) {
+async function setup({ search = '', respond, roles }: SetupOptions = {}) {
 	const state = toPageState(fixture);
-	Object.assign(pageState, { ...state, url: new URL(`${state.url.href}${search}`) });
+	Object.assign(pageState, { ...state, url: new URL(`${state.url.href}${search}`) }, roles ? { data: practiceSession(roles) } : {});
 	if (respond) apiFetchWithSession.mockResolvedValue(respond);
 	await render(Page);
 }
@@ -116,7 +118,7 @@ describe('when gate two names a possible duplicate', () => {
 		// #1705: no "Error: " title until the page is really refused.
 		expect(document.title).toMatch(/^Is this the same person\?/);
 
-		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await testPage.getByRole('button', { name: 'Review the join' }).click();
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Choose whether this is the same person' }))
@@ -154,8 +156,9 @@ describe('when gate two names a possible duplicate', () => {
 
 		await expect.element(testPage.getByRole('heading', { name: 'Join the two records into one?' })).toBeVisible();
 		await expect
-			.element(testPage.getByText(`${fullName(matches[0])}'s record is kept`, { exact: false }))
+			.element(testPage.getByText(`${keptWords}, Client since Nov 2023, birth and postpartum care with Bethany Kroll and Priya Raman`))
 			.toBeVisible();
+		await expect.element(testPage.getByText(`${keptWords}, no care yet`)).toBeVisible();
 
 		const landing = captureLanding(goto);
 		await testPage.getByRole('button', { name: 'Join the two records' }).click();
@@ -191,12 +194,10 @@ describe('when gate two names a possible duplicate', () => {
 			wouldSurvive: false
 		};
 		editMergeDraft.open(clientId, survivorFields, [absorbed]);
-		const survivorName = fullName(survivorFields);
 		await setup({ search: `?match=${absorbed.id}${pending}`, respond: jsonResponse({ id: clientId, ...survivorFields }) });
 
-		await expect
-			.element(testPage.getByText(`${survivorName}'s record is kept`, { exact: false }))
-			.toBeVisible();
+		await expect.element(testPage.getByText(`${keptWords}, no care yet`)).toBeVisible();
+		await expect.element(testPage.getByText('Anne-Marie Okafor-Reid, Client since Oct 2026, no care yet')).toBeVisible();
 		await expect.element(testPage.getByText('Stays Okafor. Okafor-Reid on the other record is not kept.')).toBeVisible();
 		await expect.element(testPage.getByText('Not set → 555-0199')).toBeVisible();
 		await expect.element(testPage.getByText('To keep a value that is not kept', { exact: false })).toBeVisible();
@@ -250,7 +251,7 @@ describe('what the page says a merge actually does', () => {
 
 	it('says what each answer does with what was typed, and names the act on the button', async () => {
 		await setup();
-		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Review the join' })).toBeVisible();
 
 		await testPage.getByLabelText('No, a different person').click();
 
@@ -389,6 +390,80 @@ describe('a refused save', () => {
 		await testPage.getByRole('button', { name: 'Save without joining' }).click();
 
 		await expect.element(testPage.getByText('We could not save the changes. Try again.')).toBeVisible();
+	});
+});
+
+describe('the result of joining, before a choice', () => {
+	it('shows the result of the only match before anything is chosen, and names the act on the button', async () => {
+		editMergeDraft.open(clientId, fields, [matches[0]!]);
+		await setup();
+
+		await expect.element(testPage.getByRole('button', { name: 'Review the join' })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('heading', { level: 2, name: `${fullName(matches[0]!)}'s details after the join` }))
+			.toBeVisible();
+		await expect.element(testPage.getByText('Record kept')).toBeVisible();
+		await expect.element(testPage.getByText('Record closed')).toBeVisible();
+	});
+
+	it('shows the result of the chosen match when there are several, and none until one is chosen', async () => {
+		await setup();
+		await expect.element(testPage.getByText('Choose a record to see what joining would do.')).toBeVisible();
+		await expect.element(testPage.getByText('Record kept')).not.toBeInTheDocument();
+
+		await testPage.getByLabelText(fullName(matches[0])).first().click();
+
+		await expect.element(testPage.getByText('Record kept')).toBeVisible();
+		await expect.element(testPage.getByText('Choose a record to see what joining would do.')).not.toBeInTheDocument();
+	});
+
+	it('shows no result for a different person, since nothing is joined', async () => {
+		editMergeDraft.open(clientId, fields, [matches[0]!]);
+		await setup();
+
+		await testPage.getByLabelText('No, a different person').click();
+
+		await expect.element(testPage.getByText('Record kept')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Choose a record to see what joining would do.')).not.toBeInTheDocument();
+	});
+
+	it('says Join the two records on the button before a choice when the only match changes nothing', async () => {
+		const noChangeMatch: CollisionMatch = { ...matches[0]!, ...fields, id: 'client-5', wouldSurvive: true };
+		editMergeDraft.open(clientId, fields, [noChangeMatch]);
+		await setup();
+
+		await expect.element(testPage.getByRole('button', { name: 'Join the two records' })).toBeVisible();
+	});
+});
+
+describe('a reader sent back to the record', () => {
+	it('is told nothing was waiting to be joined', async () => {
+		editMergeDraft.clear();
+
+		await setup();
+
+		await expect.poll(() => goto.mock.calls.length).toBe(1);
+		expect(goto).toHaveBeenCalledWith(detailHref(clientId));
+	});
+
+	it('says why to a reader who is neither Owner nor Admin, in the words the record shows', async () => {
+		editMergeDraft.clear();
+		const landing = captureLanding(goto);
+
+		await setup({ roles: ['doula'] });
+
+		await expect.poll(() => landing.href).toBe(detailHref(clientId));
+		expect(landing.message).toBe('Only an Owner or an Admin can join two records. Ask one of them.');
+	});
+
+	it('says nothing was waiting to a reader who can join', async () => {
+		editMergeDraft.clear();
+		const landing = captureLanding(goto);
+
+		await setup();
+
+		await expect.poll(() => landing.href).toBe(detailHref(clientId));
+		expect(landing.message).toBe('Nothing was waiting to be joined. To join two records, choose Find the other record.');
 	});
 });
 

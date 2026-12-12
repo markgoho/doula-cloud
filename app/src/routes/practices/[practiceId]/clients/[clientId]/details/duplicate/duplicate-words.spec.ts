@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { blankClientFields, type ClientEditFields, type CollisionMatch } from '#lib/client.js';
 import { RefusalError } from '#lib/formErrors.js';
 import { matchedFacts } from './matchedFacts.js';
-import { answerPairs, joinResult } from './readableChanges.js';
+import type { ClientDetail } from '#lib/clientDetail.js';
+import { fullName } from '#lib/personName.js';
+import { answerPairs, identityOfDetail, identityOfMatch, joinResult, recordWords } from './readableChanges.js';
 import { refusedJoin } from './refusedJoin.js';
 
 const blank: ClientEditFields = blankClientFields();
@@ -16,6 +18,63 @@ const match: CollisionMatch = {
 	createdAt: '2025-10-12T15:00:00Z',
 	engagements: []
 };
+
+describe('recordWords', () => {
+	const zone = 'America/New_York';
+
+	it('tells a record apart by when it was added, its care and the Doulas on it', () => {
+		expect(
+			recordWords({ name: 'Odette Fairweather', createdAt: '2026-07-10T15:00:00Z', kinds: ['birth'], doulaNames: ['Rowan Petrosyan'] }, zone)
+		).toBe('Odette Fairweather, Client since Jul 2026, birth care with Rowan Petrosyan');
+	});
+
+	it('lists several kinds of care birth first and several Doulas in a sentence', () => {
+		expect(
+			recordWords({ name: 'Odette Fairweather', createdAt: '2026-07-10T15:00:00Z', kinds: ['postpartum', 'birth'], doulaNames: ['Rowan Petrosyan', 'Priya Raman'] }, zone)
+		).toBe('Odette Fairweather, Client since Jul 2026, birth and postpartum care with Rowan Petrosyan and Priya Raman');
+	});
+
+	it('says no care yet, and leaves out a date the record was not served with', () => {
+		expect(recordWords({ name: 'Odette Fairweather', kinds: [], doulaNames: [] }, zone)).toBe('Odette Fairweather, no care yet');
+	});
+
+	it('leaves out the Doulas when none is served', () => {
+		expect(recordWords({ name: 'Odette Fairweather', kinds: ['birth'], doulaNames: [] }, zone)).toBe('Odette Fairweather, birth care');
+	});
+});
+
+describe('identityOfDetail and identityOfMatch', () => {
+	it('reads a record detail with each Doula once', () => {
+		const engagement = { engagementId: 'e', kind: 'birth', status: 'active', createdAt: '2026-01-01T00:00:00Z' };
+		const detail: Pick<ClientDetail, 'givenName' | 'familyName' | 'preferredName' | 'createdAt' | 'engagements'> = {
+			...blank,
+			createdAt: '2026-07-10T15:00:00Z',
+			engagements: [
+				{ ...engagement, doulas: [{ id: 'd1', name: 'Rowan Petrosyan' }] },
+				{ ...engagement, kind: 'postpartum', doulas: [{ id: 'd1', name: 'Rowan Petrosyan' }] },
+				engagement
+			]
+		};
+
+		expect(identityOfDetail(detail)).toEqual({
+			name: fullName(detail),
+			createdAt: '2026-07-10T15:00:00Z',
+			kinds: ['birth', 'postpartum', 'birth'],
+			doulaNames: ['Rowan Petrosyan']
+		});
+	});
+
+	it('reads a match with the Doulas it was served, and none for a contractor', () => {
+		const withCare: CollisionMatch = {
+			...match,
+			engagements: [{ engagementId: 'e', kind: 'birth', status: 'active', createdAt: '2026-01-01T00:00:00Z' }],
+			careDoulaNames: ['Bethany Kroll']
+		};
+
+		expect(identityOfMatch(withCare)).toEqual({ name: 'Alma Sutherland', createdAt: match.createdAt, kinds: ['birth'], doulaNames: ['Bethany Kroll'] });
+		expect(identityOfMatch(match).doulaNames).toEqual([]);
+	});
+});
 
 describe('matchedFacts', () => {
 	it('names each typed fact the match already holds, in the way her record draws it', () => {

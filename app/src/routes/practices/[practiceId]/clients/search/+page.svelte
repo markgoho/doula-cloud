@@ -18,7 +18,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import type { RouteId } from '$app/types';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { searchClients, type ClientSearchMatch, type ClientSearchFields } from '#lib/client.js';
+	import type { ClientSearchMatch, ClientSearchFields } from '#lib/client.js';
 	import { loadClientDetail } from '#lib/clientDetail.js';
 	import { rememberOpenedFromSearch } from '#lib/clientSearchStore.js';
 	import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
@@ -51,6 +51,7 @@
 	import ContractorDoor from '../ContractorDoor.svelte';
 	import type { PageProps as PageProperties } from './$types';
 	import { forgetSearch, recallSearch, rememberSearch } from './searchMemory.js';
+	import { searchPage } from './searchPage.js';
 	import { careLine, matchedLine, moreLine } from './searchResult.js';
 
 	// #501 (ADR-0017): +page.ts's load already decided, before this
@@ -69,6 +70,7 @@
 
 	const ID_PATTERN = /^[\w-]+$/;
 	const NOT_SEARCHED = 'We could not search. What you typed is kept. Try again.';
+	const NOT_SHOWN_MORE = 'We could not show more Clients. The ones above are kept. Try again.';
 	const NOTHING_TYPED = 'Type a name, a date of birth, an email address or a phone number.';
 
 	const practiceId = $derived(page.params.practiceId!);
@@ -80,7 +82,10 @@
 	async function readPairedName(id: string): Promise<void> {
 		try {
 			const record = await loadClientDetail(apiFetchWithSession, practiceId, id);
-			if (pairedId === id) pairedName = fullName(record);
+			if (pairedId === id) {
+					pairedName = fullName(record);
+					if (name === '') name = pairedName;
+				}
 		} catch {
 			pairedName = '';
 		}
@@ -106,7 +111,11 @@
 	let hasSearched = $state(false);
 	let found = $state<ClientSearchMatch[]>([]);
 	let moreCount = $state(0);
-	let searchToken = $state(0);
+	let nextCursor = $state<string | undefined>();
+	let searchedFields = $state<ClientSearchFields | undefined>();
+	let moreFailure = $state('');
+	let isLoadingMore = $state(false);
+let searchToken = $state(0);
 	const matches = $derived(found.filter((match) => match.id !== pairedId));
 
 	function currentFields(): ClientSearchFields {
@@ -160,6 +169,8 @@
 		hasSearched = false;
 		found = [];
 		moreCount = 0;
+		nextCursor = undefined;
+		moreFailure = '';
 		await submission.run(async () => {
 			if (!composedDateOfBirth.ok) {
 				return [dateRefusalError(dateOfBirthId, composedDateOfBirth)];
@@ -170,10 +181,12 @@
 				return [{ message: NOTHING_TYPED, targetId: nameId }];
 			}
 			try {
-				const result = await searchClients(apiFetchWithSession, practiceId, fields);
-				found = result.matches;
-				moreCount = result.moreCount;
-				if (!pairedId) rememberSearch({ practiceId, fields, result });
+				const result = await searchPage(apiFetchWithSession, practiceId, fields);
+					found = result.matches;
+					moreCount = result.moreCount;
+					nextCursor = result.nextCursor;
+					searchedFields = fields;
+					if (!pairedId) rememberSearch({ practiceId, fields, result });
 			} catch (error) {
 				failure = failureWords(error);
 				return;
@@ -210,20 +223,44 @@
 		restore(remembered.fields);
 		found = remembered.result.matches;
 		moreCount = remembered.result.moreCount;
-		hasSearched = true;
+		nextCursor = remembered.result.nextCursor;
+		searchedFields = remembered.fields;
+		moreFailure = '';
+hasSearched = true;
 		searchToken += 1;
 		void refreshRemembered(remembered.fields, searchToken);
 	});
 
 	async function refreshRemembered(fields: ClientSearchFields, token: number): Promise<void> {
 		try {
-			const result = await searchClients(apiFetchWithSession, practiceId, fields);
+			const result = await searchPage(apiFetchWithSession, practiceId, fields);
 			if (searchToken !== token) return;
 			found = result.matches;
 			moreCount = result.moreCount;
-			rememberSearch({ practiceId, fields, result });
+			nextCursor = result.nextCursor;
+rememberSearch({ practiceId, fields, result });
 		} catch {
 			return;
+		}
+	}
+
+	async function showMore() {
+		if (!searchedFields || !nextCursor || isLoadingMore) return;
+		const fields = searchedFields;
+		const token = searchToken;
+		isLoadingMore = true;
+		moreFailure = '';
+		try {
+			const result = await searchPage(apiFetchWithSession, practiceId, fields, nextCursor);
+			if (searchToken !== token) return;
+			found = [...found, ...result.matches];
+			moreCount = result.moreCount;
+			nextCursor = result.nextCursor;
+			if (!pairedId) rememberSearch({ practiceId, fields, result: { matches: found, moreCount, nextCursor } });
+		} catch (error) {
+			if (searchToken === token) moreFailure = error instanceof RefusalError ? NOT_SHOWN_MORE : CONNECTION_PROBLEM;
+		} finally {
+			isLoadingMore = false;
 		}
 	}
 
@@ -240,6 +277,7 @@
 
 	function resultsHeading(): string {
 		if (matches.length === 0) return 'No Clients match.';
+		if (moreCount > 0) return `${matches.length} of ${matches.length + moreCount} matches`;
 		return matches.length === 1 ? '1 match' : `${matches.length} matches`;
 	}
 </script>
@@ -352,8 +390,21 @@
 						{/each}
 					</ul>
 					{#if moreCount > 0}
-						<Text tone="variant" text={moreLine(moreCount)} />
-					{/if}
+							<Text tone="variant" text={moreLine(moreCount)} />
+							{#if nextCursor}
+								<cluster-l space="var(--space-3)" align="center">
+									<Button
+										label={isLoadingMore ? 'Showing more…' : 'Show more'}
+										variant="secondary"
+										loading={isLoadingMore}
+										onClick={showMore}
+									/>
+								</cluster-l>
+							{/if}
+							{#if moreFailure}
+								<Notice variant="error" message={moreFailure} />
+							{/if}
+						{/if}
 					{#if !pairedId}
 						<stack-l space="var(--space-4)">
 							<Text

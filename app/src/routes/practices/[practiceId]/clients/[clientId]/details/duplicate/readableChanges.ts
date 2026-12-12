@@ -1,6 +1,9 @@
-import type { ResolvedField } from '#lib/clientDetail.js';
+import type { CollisionMatch } from '#lib/client.js';
+import type { ClientDetail, ResolvedField } from '#lib/clientDetail.js';
+import { joinList } from '#lib/clientOutcomes.js';
 import { formatPhoneNumber } from '#lib/contactDetails.js';
-import { formatCalendarDay } from '#lib/dates.js';
+import { formatCalendarDay, formatClientSince } from '#lib/dates.js';
+import { kindLabel, kindsBirthFirst } from '#lib/engagementRequest.js';
 import { STRUCTURAL_QUESTIONS, type TextColumn } from '#lib/intakeJourney.js';
 import { fullName } from '#lib/personName.js';
 
@@ -83,6 +86,48 @@ export function joinResult(kept: Side, closed: Side, { answers = [], dropped = o
 	for (const answer of answers) add(answer.label, answerWords(answer.kept), answerWords(answer.closed));
 
 	return { name: fullName(after), rows, hasDropped, isUnchanged };
+}
+
+export interface RecordIdentity {
+	name: string;
+	createdAt?: string;
+	kinds: string[];
+	doulaNames: string[];
+}
+
+/**
+ * One record in words that tell two same-named records apart: its name,
+ * when it was added, and the care it holds with the Doulas on that care.
+ */
+export function recordWords({ name, createdAt, kinds, doulaNames }: RecordIdentity, timeZone: string): string {
+	const since = createdAt ? `Client since ${formatClientSince(createdAt, timeZone)}` : '';
+	const care =
+		kinds.length === 0
+			? 'no care yet'
+			: `${joinList(kindsBirthFirst(kinds).map((kind) => kindLabel(kind).toLowerCase()))} care`;
+	const doulas = doulaNames.length > 0 ? ` with ${joinList(doulaNames)}` : '';
+	return [name, since, `${care}${doulas}`].filter(Boolean).join(', ');
+}
+
+export function identityOfDetail(
+	record: Pick<ClientDetail, 'givenName' | 'familyName' | 'preferredName' | 'createdAt' | 'engagements'>
+): RecordIdentity {
+	const names = record.engagements.flatMap((engagement) => engagement.doulas?.map((doula) => doula.name) ?? []);
+	return {
+		name: fullName(record),
+		createdAt: record.createdAt,
+		kinds: record.engagements.map((engagement) => engagement.kind),
+		doulaNames: [...new Set(names)]
+	};
+}
+
+export function identityOfMatch(match: CollisionMatch): RecordIdentity {
+	return {
+		name: fullName(match),
+		createdAt: match.createdAt,
+		kinds: match.engagements.map((engagement) => engagement.kind),
+		doulaNames: match.careDoulaNames ?? []
+	};
 }
 
 /**

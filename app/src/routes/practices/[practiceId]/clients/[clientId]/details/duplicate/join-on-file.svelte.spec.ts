@@ -49,7 +49,7 @@ const other = {
 	createdAt: '2025-01-05T15:00:00Z',
 	fieldValues: {},
 	resolvedFields: [{ fieldId: 'pets', label: 'Pets at home', type: 'text', value: 'Dog' }],
-	engagements: [{ id: 'e1' }],
+	engagements: [{ engagementId: 'e1', kind: 'birth', status: 'active', createdAt: '2025-01-06T15:00:00Z', doulas: [{ id: 'd1', name: 'Rowan Petrosyan' }] }],
 	history: []
 };
 
@@ -95,9 +95,10 @@ describe('the join page', () => {
 		answer();
 		await setup();
 
-		await expect.element(testPage.getByText('Anne-Marie Ochieng-Whitfield · No care yet')).toBeVisible();
-		await expect.element(testPage.getByText('Annie Ochieng · Client since Jan 2025 · 1 piece of care')).toBeVisible();
-		await expect.element(testPage.getByText("Anne-Marie Ochieng-Whitfield's record. The other is closed.")).toBeVisible();
+		await expect.element(testPage.getByText('Anne-Marie Ochieng-Whitfield, no care yet')).toBeVisible();
+		await expect.element(testPage.getByText('Annie Ochieng, Client since Jan 2025, birth care with Rowan Petrosyan')).toBeVisible();
+		await expect.element(testPage.getByText('Record kept')).toBeVisible();
+		await expect.element(testPage.getByText('Record closed')).toBeVisible();
 		await expect.element(testPage.getByText('A portal invite that has not been accepted is withdrawn', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('Phone number')).toBeVisible();
 		await expect.element(testPage.getByText('Not set → (585) 555-0142')).toBeVisible();
@@ -151,7 +152,7 @@ describe('the join page', () => {
 		answer({ previewResponse: jsonResponse({ ...preview, openRecordIsKept: false, waitingInviteRevoked: false }) });
 		await setup();
 
-		await expect.element(testPage.getByText("Annie Ochieng's record. The other is closed.")).toBeVisible();
+		await expect.element(testPage.getByText('Annie Ochieng, Client since Jan 2025, birth care with Rowan Petrosyan').first()).toBeVisible();
 		await expect.element(testPage.getByText('A portal invite that has not been accepted')).not.toBeInTheDocument();
 	});
 
@@ -235,7 +236,7 @@ describe('the join page', () => {
 		});
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care, requests and notes that come across' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Added from the other record' })).toBeVisible();
 		await expect.element(testPage.getByText('1 piece of care, 2 notes')).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: "Anne-Marie Ochieng-Whitfield's details after the join" })).toBeVisible();
 		await expect
@@ -264,7 +265,7 @@ describe('the join page', () => {
 		);
 		await setup();
 
-		await expect.element(testPage.getByText("Annie Ochieng-Whitfield's record. The other is closed.")).toBeVisible();
+		await expect.element(testPage.getByText('Annie, Client since Jan 2025, birth care with Rowan Petrosyan')).toBeVisible();
 		await expect.element(testPage.getByText('Not set → Ochieng-Whitfield')).toBeVisible();
 	});
 
@@ -272,20 +273,29 @@ describe('the join page', () => {
 		answer();
 		await setup();
 		await expect.element(continueButton()).toHaveTextContent('Continue');
-		await expect.element(testPage.getByText('This cannot be undone.')).not.toBeInTheDocument();
 
 		await testPage.getByLabelText('Yes, join the two records into one').click();
 
 		await expect.element(testPage.getByRole('button', { name: 'Join the two records' })).toBeVisible();
-		await expect.element(testPage.getByText('This cannot be undone.')).toBeVisible();
-		const warning = testPage.getByText('This cannot be undone.').element();
-		const button = testPage.getByRole('button', { name: 'Join the two records' }).element();
-		expect(warning.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
 		await testPage.getByLabelText('No, these are different people').click();
 
 		await expect.element(testPage.getByRole('button', { name: 'Keep both records' })).toBeVisible();
-		await expect.element(testPage.getByText('This cannot be undone.')).not.toBeInTheDocument();
+	});
+
+	it('says it cannot be undone beside the question, before an answer is chosen, to a reader who can join', async () => {
+		answer();
+		await setup();
+
+		await expect.element(testPage.getByText('This cannot be undone.', { exact: false })).toBeVisible();
+	});
+
+	it('does not say it cannot be undone to a reader who cannot join', async () => {
+		answer();
+		await setup(['doula']);
+		await expect.element(testPage.getByText('Only an Owner or an Admin', { exact: false })).toBeVisible();
+
+		await expect.element(testPage.getByText('This cannot be undone.', { exact: false })).not.toBeInTheDocument();
 	});
 
 	it('puts focus on the question when the preview arrives after the page has drawn', async () => {

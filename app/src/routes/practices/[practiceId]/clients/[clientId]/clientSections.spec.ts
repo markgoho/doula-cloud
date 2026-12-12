@@ -224,7 +224,7 @@ describe('activityWords', () => {
 		[entry({ changed: ['addressLine2', 'addressRegion'] }), 'Address changed'],
 		[entry({ changedQuestions: ['A', 'B'] }), 'Answers changed: A, B'],
 		[entry({ changed: ['email'], changedQuestions: ['A'] }), 'Email address changed. Answers changed: A'],
-		[entry({ fromMergedRecord: 'x', event: 'created' }), 'Record added (from the joined record)']
+		[entry({ fromMergedRecord: 'x', event: 'created' }), 'Record added (on the record that was closed)']
 	])('words %j', (row, words) => {
 		expect(activityWords(row)).toBe(words);
 	});
