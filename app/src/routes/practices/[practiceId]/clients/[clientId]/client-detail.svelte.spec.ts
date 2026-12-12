@@ -121,6 +121,7 @@ describe('the record header', () => {
 		await setup();
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
+		expect(testPage.getByRole('link', { name: /Client record$/ }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByText('Birth, Active')).toBeVisible();
 		await expect.element(testPage.getByText('Postpartum, Intake')).toBeVisible();
 		await expect.element(testPage.getByText('Client since')).toBeVisible();

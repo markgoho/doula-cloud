@@ -146,6 +146,21 @@ func TestDetailHandler_ContractorWithNoAttachmentIsRefused(t *testing.T) {
 	reqtest.RequireStatus(t, resp, http.StatusNotFound)
 }
 
+func TestDetailHandler_AnAttachedContractorReadsHerClientAndIsRefusedAnother(t *testing.T) {
+	c := newCast(t)
+	f := c.seedStanding(t)
+	other, _ := testdb.SeedEngagementInStatus(t, c.DB, c.PracticeID, "Mira", "mira@example.com", stateActive)
+
+	if got := c.detailOf(t, c.AttachedUID, f.ClientID).GivenName; got != givenCamille {
+		t.Fatalf("givenName = %q, want %q", got, givenCamille)
+	}
+	srv, session := c.serve(t, c.AttachedUID)
+	defer srv.Close()
+	resp := authedGet(t, session, c.url(srv, "/clients/"+other))
+	defer resp.Body.Close()
+	reqtest.RequireStatus(t, resp, http.StatusNotFound)
+}
+
 func TestDetailHandler_ServesAVoidedByErasureContractAndABareEngagement(t *testing.T) {
 	c := newCast(t)
 	clientID, engagementID := testdb.SeedEngagementInStatus(t, c.DB, c.PracticeID, givenCamille, "camille@example.com", stateActive)

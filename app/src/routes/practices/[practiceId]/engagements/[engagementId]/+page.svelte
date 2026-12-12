@@ -58,6 +58,7 @@
 {:else}
 	<RecordDetail
 		title=""
+		pendingUnderTitle="Given's Client record"
 		pendingFacts={[
 			{ label: 'Care phase', words: 'Active' },
 			{ label: 'Pregnancy', words: '37 weeks    Due Dec 5', isWide: true, hasTrack: true },

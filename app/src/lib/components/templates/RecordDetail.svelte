@@ -126,6 +126,16 @@
 		 * lands.
 		 */
 		isBackPending?: boolean;
+		/**
+		 * A line directly under the name, kept in one block with it so it
+		 * stays under the name when the actions wrap below (#3210).
+		 */
+		underTitle?: Snippet;
+		/**
+		 * The words `underTitle` usually holds, kept as a line while `read`
+		 * is loading so nothing below moves when it lands.
+		 */
+		pendingUnderTitle?: string;
 		summary?: Snippet;
 		/**
 		 * The shape of a `SummaryList` summary, known before its data
@@ -200,6 +210,8 @@
 		backLabel,
 		onBack,
 		isBackPending = false,
+		underTitle,
+		pendingUnderTitle,
 		summary,
 		summaryRows,
 		summaryLinks,
@@ -349,7 +361,14 @@
 						<div class="notice"><Notice variant="status" message={outcome} isFocusedOnAppear /></div>
 					{/if}
 					<cluster-l space="var(--space-group)" align="center">
-						<Heading level={1} variant="page" text={title} />
+						{#if underTitle}
+							<div class="title-with-line">
+								<Heading level={1} variant="page" text={title} />
+								{@render underTitle()}
+							</div>
+						{:else}
+							<Heading level={1} variant="page" text={title} />
+						{/if}
 						{#if actions}
 							<cluster-l space="var(--space-2)" align="center">{@render actions()}</cluster-l>
 						{/if}
@@ -376,21 +395,34 @@
 				{:else if isBackPending}
 					<div class="back back-placeholder" aria-hidden="true"></div>
 				{/if}
+				{#snippet loadingName()}
+					{#if title}
+						<Heading level={1} variant="page" text={title} />
+					{:else if loadingActions}
+						<!-- A name's words as a bar, so the actions keep the
+						     baseline and the wrap a loaded name gives them. -->
+						<span class="title-placeholder" aria-hidden="true"><span data-words="Given Family"></span></span>
+					{:else}
+						<Skeleton variant="heading" lines={1} />
+					{/if}
+				{/snippet}
+				{#snippet loadingTitle()}
+					{#if pendingUnderTitle}
+						<div class="title-with-line">
+							{@render loadingName()}
+							<span class="action-placeholder">{pendingUnderTitle}</span>
+						</div>
+					{:else}
+						{@render loadingName()}
+					{/if}
+				{/snippet}
 				{#if loadingActions}
 					<cluster-l space="var(--space-group)" align="center">
-						{#if title}
-							<Heading level={1} variant="page" text={title} />
-						{:else}
-							<!-- A name's words as a bar, so the actions keep the
-							     baseline and the wrap a loaded name gives them. -->
-							<span class="title-placeholder" aria-hidden="true"><span data-words="Given Family"></span></span>
-						{/if}
+						{@render loadingTitle()}
 						<cluster-l space="var(--space-2)" align="center">{@render loadingActions()}</cluster-l>
 					</cluster-l>
-				{:else if title}
-					<Heading level={1} variant="page" text={title} />
 				{:else}
-					<Skeleton variant="heading" lines={1} />
+					{@render loadingTitle()}
 				{/if}
 				{#if pendingFacts?.length}
 					<div class="status-line pending-facts" aria-hidden="true">
@@ -628,6 +660,13 @@
 
 		.retry {
 			margin-block-start: var(--space-4);
+		}
+
+		.title-with-line {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			justify-items: start;
+			min-inline-size: 0;
 		}
 
 		.title-placeholder {

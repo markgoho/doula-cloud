@@ -373,6 +373,55 @@ describe('Staff Engagement detail summary', () => {
 		expect(testPage.getByRole('link', { name: 'Clients', exact: true }).elements()).toHaveLength(0);
 	});
 
+	// #3210: the person's record is one visible action away, under the name.
+	it.each([
+		[375, 740],
+		[1280, 800]
+	])("puts a link to the Client's own record under the name, on the first screen at %ix%i", async (width, height) => {
+		await setup(fixtureDetail);
+		await testPage.viewport(width, height);
+
+		const line = testPage.getByRole('link', { name: `${fixtureDetail.clientName}'s Client record`, exact: true });
+		await expect.element(line).toBeVisible();
+		await expect.element(line).toHaveAttribute('href', `/practices/practice-1/clients/${fixtureDetail.clientId}`);
+		const name = testPage.getByRole('heading', { level: 1 }).element().getBoundingClientRect();
+		const box = line.element().getBoundingClientRect();
+		expect(box.top).toBeGreaterThanOrEqual(name.bottom);
+		expect(box.bottom).toBeLessThanOrEqual(height);
+	});
+
+	// The rubric's 8b: the line under the name still leaves the Birth Plan
+	// line on a phone's first screen, below the shell's top bar (60px, not
+	// mounted here).
+	it('still holds the Birth Plan line on the first screen at 375x740', async () => {
+		await setup(beforeTheBirthDetail);
+		await testPage.viewport(375, 740);
+
+		const plan = testPage.getByRole('navigation').getByRole('link', { name: /^Birth Plan/ });
+		await expect.element(plan).toBeVisible();
+		expect(plan.element().getBoundingClientRect().bottom + 60).toBeLessThanOrEqual(740);
+	});
+
+	it('gives a contractor Doula the same link to the Client record', async () => {
+		await testPage.viewport(375, 740);
+		apiFetchWithSession.mockResolvedValue(jsonResponse('not available', 403));
+		await render(Page, {
+			data: { ...fixtureDetail, statusMoves: [], canAttachSelf: false, session: { ...sessionFor(['doula']), isContractor: true } }
+		});
+
+		await expect
+			.element(testPage.getByRole('link', { name: `${fixtureDetail.clientName}'s Client record`, exact: true }))
+			.toBeVisible();
+	});
+
+	it('names the link without a name once the Client is erased', async () => {
+		await setup({ ...fixtureDetail, clientStanding: 'erased' as const, clientHasEmail: false });
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'The Client record', exact: true }))
+			.toHaveAttribute('href', `/practices/practice-1/clients/${fixtureDetail.clientId}`);
+	});
+
 	it('shows the due date under its own label in the header, and Created in Details (#538)', async () => {
 		// The fixture's own Engagement (#596) already carries a due date.
 		await setup(beforeTheBirthDetail);
