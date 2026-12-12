@@ -68,7 +68,7 @@ says so and is noindexed.
 						<tr>
 							<th scope="col">Place</th>
 							<th scope="col">Open</th>
-							<th scope="col">Became law</th>
+							<th scope="col">Law</th>
 							<th scope="col">Ended</th>
 						</tr>
 					</thead>
@@ -85,7 +85,7 @@ says so and is noindexed.
 				</table>
 			</div>
 			<p class="key">
-				Became law includes the resolutions that were adopted. A state's page also
+				Law counts the bills that became law and the resolutions that were adopted. A state's page also
 				lists the bills that mention doulas only in their text, such as a budget.
 			</p>
 			{#if quiet !== ''}
@@ -149,7 +149,7 @@ says so and is noindexed.
 	}
 
 	.places {
-		inline-size: 100%;
+		min-inline-size: min(100%, var(--measure));
 		border-collapse: collapse;
 		font-variant-numeric: tabular-nums;
 	}
@@ -174,8 +174,8 @@ says so and is noindexed.
 		text-align: start;
 	}
 
-	.places thead th:not(:first-child) {
-		inline-size: 5ch;
+	.places thead th {
+		white-space: nowrap;
 	}
 
 	.places tbody th {

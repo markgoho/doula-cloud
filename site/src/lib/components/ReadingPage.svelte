@@ -1,17 +1,18 @@
 <!--
 @component
-One page of prose on the site: a titled column capped at a reading
-measure, and a closing line that says when the page last changed.
+One page on the site: a titled column, and a closing line that says when
+the page last changed. The column is --page-wide; the prose in it, its
+paragraphs, lists and headings, stops at --measure, left-aligned, while a
+table or a grid of cards takes the column's width (ADR-0072).
 
 Every page on the site is this today -- /support and each Practice
 page at /p/<slug> -- which is what the Hugo site's two layouts each
 wrote out in full.
 
 The column is `center-l` and `stack-l` from app/'s own layout primitives
-(ADR-0003), used in their default state, which is pure CSS: this site
-ships no JavaScript, and a primitive left at its defaults needs none. No
-media query anywhere: the measure is what makes it a column on a wide
-screen and the gutter is what makes it fit a 320px one (ADR-0024).
+(ADR-0003): pure CSS, so a page that ships no JavaScript needs none. No
+media query anywhere: the cap is what makes it a column on a wide screen
+and the gutter is what makes it fit a 320px one (ADR-0024).
 
 The closing line is a `div`, not a `footer`: the root layout's site footer
 is the page's one `contentinfo` landmark (#1556), and a second one would
@@ -43,8 +44,8 @@ make each of them ambiguous to a screen reader.
 	const date = $derived(updated === undefined ? undefined : formatUpdated(updated));
 </script>
 
-<div class="page">
-	<center-l>
+<div class="page reading-page">
+	<center-l class="column">
 		<stack-l class="sections">
 			<main {...mainAttributes}>
 				<stack-l class="sections">
@@ -72,6 +73,17 @@ make each of them ambiguous to a screen reader.
 	.page {
 		padding-block: var(--space-8) var(--space-12);
 		padding-inline: var(--page-gutter);
+	}
+
+	.column {
+		max-inline-size: var(--page-wide);
+	}
+
+	/* Prose stops at the measure. :where() keeps this rule at no
+	   specificity, so a component that wants the column's width, such as
+	   a grid of cards, says so with any rule of its own. */
+	:global(:where(.reading-page) :where(p, ul, ol, dl, blockquote, h1, h2, h3)) {
+		max-inline-size: var(--measure);
 	}
 
 	/* Between the page's sections: wider than the default stack gap, which

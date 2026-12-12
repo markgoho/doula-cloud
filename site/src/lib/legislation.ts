@@ -307,12 +307,18 @@ export function legislatureOf(code: string): string {
 // The day the hub was first written, its `updated` until a snapshot exists.
 const WRITTEN_ON = '2026-12-12';
 
-function legiscanSource(snapshot: Snapshot | undefined): SearchPageSource[] {
+/**
+What the hub's entry in the page index reads: the date and the source, never the bills,
+so a page that ships JavaScript does not carry the snapshot (#3273).
+*/
+export type SnapshotMeta = Pick<Snapshot, 'checkedOn' | 'source'>;
+
+function legiscanSource(snapshot: SnapshotMeta | undefined): SearchPageSource[] {
 	if (snapshot === undefined) return [];
 	return [{ url: snapshot.source.url, title: 'LegiScan, the bills and their status', checked: snapshot.checkedOn }];
 }
 
-export function hubPage(snapshot: Snapshot | undefined): SearchPage {
+export function hubPage(snapshot: SnapshotMeta | undefined): SearchPage {
 	return defineSearchPage({
 		path: LEGISLATION_PATH,
 		related: ['/tools/ny-medicaid-doula-fees', '/how-many-doulas'],
