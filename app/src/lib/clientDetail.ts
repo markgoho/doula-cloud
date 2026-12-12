@@ -63,6 +63,138 @@ export interface EngagementSummary {
 	endedAt?: string;
 }
 
+/**
+One Doula on an Engagement -- mirrors client.EngagementDoula.
+*/
+export interface EngagementDoula {
+	id: string;
+	name: string;
+}
+
+/** An Engagement's Contract and the day each state was reached -- mirrors
+ * client.EngagementContract (#2754). `voidedByErasure` is set for a Contract
+ * the Client's erasure voided. */
+export interface EngagementContract {
+	state: 'draft' | 'sent' | 'signed' | 'voided';
+	draftedAt: string;
+	sentAt?: string;
+	signedAt?: string;
+	voidedAt?: string;
+	voidedByErasure?: boolean;
+}
+
+/** One Engagement on the detail read with its standing -- mirrors
+ * client.RecordEngagement (#2754). The money fields are absent for a
+ * contractor Doula (ADR-0008). */
+export interface RecordEngagement extends EngagementSummary {
+	dueDate?: string;
+	birthOutcome?: string;
+	pregnancyEndedOn?: string;
+	doulas?: EngagementDoula[];
+	contract?: EngagementContract;
+	owedCents?: number;
+	overdueCents?: number;
+	oldestOverdueDays?: number;
+	oldestOverdueDueAt?: string;
+	owedDueAt?: string;
+}
+
+/** The days her portal invite reached each stage, each absent until it
+ * happened; the object is absent for a Client never invited. */
+export interface PortalInviteDates {
+	sentAt?: string;
+	acceptedAt?: string;
+	expiresAt?: string;
+}
+
+/** What the Client owes across every Engagement, finished ones included --
+ * mirrors client.OwedTotal. Absent for a contractor Doula. */
+export interface OwedTotal {
+	cents: number;
+	invoiceCount: number;
+	oldestOverdueDays: number;
+}
+
+/** Waiting and still-standing refused Engagement Requests -- mirrors
+ * client.RecordRequests (#2754). */
+export interface RecordRequests {
+	waiting: EngagementRequestSummary[];
+	refused: EngagementRequestSummary[];
+}
+
+/** The request half of an Activity entry -- mirrors
+ * client.RecordActivityRequest. */
+export interface RecordActivityRequest {
+	requestId: string;
+	kind: string;
+	state: string;
+	decidedByName?: string;
+	reason?: string;
+	engagementId?: string;
+}
+
+/** One line of a Client's Activity -- mirrors client.RecordActivityEntry
+ * (#2754). `changed` names the facts touched by stable key and
+ * `changedQuestions` the Practice's questions by label; the values before
+ * and after are never sent. */
+export interface RecordActivityEntry {
+	id: string;
+	at: string;
+	event: string;
+	actorName: string;
+	actorKind: string;
+	changed?: string[];
+	changedQuestions?: string[];
+	unreadable?: boolean;
+	fromMergedRecord?: string;
+	request?: RecordActivityRequest;
+}
+
+/** One page of the Activity read -- mirrors client.RecordActivityPage; the
+ * cursor convention of docs/api-design.md section 4. */
+export interface RecordActivityPage {
+	items: RecordActivityEntry[];
+	nextCursor?: string;
+	hasMore: boolean;
+}
+
+/**
+One fact of the record a merge leaves -- mirrors client.MergeFact.
+*/
+export interface MergeFact {
+	key: string;
+	value: string;
+	from?: 'joined' | 'kept';
+}
+
+/** One Practice question on the record a merge leaves -- mirrors
+ * client.MergeQuestion. */
+export interface MergeQuestion {
+	fieldId: string;
+	label: string;
+	value?: unknown;
+	from?: 'joined' | 'kept';
+}
+
+/** What a merge would do, read without doing it -- mirrors
+ * client.MergePreview (#2754). */
+export interface MergePreview {
+	keptClientId: string;
+	joinedClientId: string;
+	openRecordIsKept: boolean;
+	facts: MergeFact[];
+	questions: MergeQuestion[];
+	moves: {
+		engagements: number;
+		engagementRequests: number;
+		portalAccounts: number;
+		revokedInvitations: number;
+		notes: number;
+	};
+	waitingInviteRevoked: boolean;
+	pendingRequestKind?: string;
+}
+
 /** One activity row on a Client's record -- mirrors client.Event.
  * `actorName` is always present. It used to be absent for a system actor
  * and absent again for a Staff member who had since left, and this screen
@@ -133,7 +265,19 @@ A Client's full detail read -- mirrors client.DetailResponse.
 */
 export interface ClientDetail extends ClientRecord {
 	resolvedFields: ResolvedField[];
-	engagements: EngagementSummary[];
+	engagements: RecordEngagement[];
+	/** When the record was made (#2754), what "Client since" reads. Absent
+	 * on a merged record's redirect. */
+	createdAt?: string;
+	/** What she owes across every Engagement. Absent for a contractor Doula
+	 * (ADR-0008) and on a merged record's redirect. */
+	owed?: OwedTotal;
+	/**
+	Her waiting and still-standing refused requests.
+	*/
+	requests?: RecordRequests;
+	/** Superseded by the paged Activity read (`RecordActivityPage`); removed
+	 * once the screen that reads it moves. */
 	history: HistoryEntry[];
 	/** The record's one named standing -- mirrors clientstanding.Standing.
 	 * What a screen asks (through `clientStanding.ts`) to decide whether
@@ -158,6 +302,7 @@ export interface ClientDetail extends ClientRecord {
 	 * invited", and `emailSuppressed` is a blocked address (#785). */
 	portalInviteStatus?: PortalAccessState;
 	portalInviteDelivery?: PortalInviteDelivery;
+	portalInvite?: PortalInviteDates;
 	emailSuppressed?: boolean;
 	/** The survivor's id, present only once this row has been absorbed
 	 * into another Client (ADR-0017's amendment, #814). Every other field
@@ -173,13 +318,43 @@ export interface ClientDetail extends ClientRecord {
 	mergedFrom?: MergedRecord[];
 }
 
+/**
+A refused detail read, with the status the BFF answered, so the screen can tell a Client
+that is not there from a read that failed.
+*/
+export class ClientReadError extends Error {
+	readonly status: number;
+
+	constructor(message: string, status: number) {
+		super(message);
+		this.status = status;
+	}
+}
+
 /** Loads one Client's full detail read. Throws with the response body
  * text on a non-2xx response, mirroring loadClients' error-surfacing
  * convention. */
 export async function loadClientDetail(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ClientDetail> {
 	const response = await fetcher(`/api/practices/${practiceId}/clients/${clientId}`);
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw new ClientReadError(await apiErrorMessage(response), response.status);
+	}
+	return response.json();
+}
+
+/**
+One page of a Client's Activity, thirty entries, newest first.
+*/
+export async function loadClientActivityPage(
+	fetcher: Fetcher,
+	practiceId: string,
+	clientId: string,
+	cursor: string
+): Promise<RecordActivityPage> {
+	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+	const response = await fetcher(`/api/practices/${practiceId}/clients/${clientId}/activity${query}`);
+	if (!response.ok) {
+		throw new ClientReadError(await apiErrorMessage(response), response.status);
 	}
 	return response.json();
 }

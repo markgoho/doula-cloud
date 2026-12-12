@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
+import { expectFocusedRefusal } from '#lib/testRefusal.js';
 import type { ApprovalDetail } from '#lib/engagementRequest.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
@@ -248,13 +249,7 @@ describe('the approval screen', () => {
 
 			await approve();
 
-			const refusal = testPage.getByRole('link', { name: creditRefusal, exact: true });
-			await expect.element(refusal).toHaveAttribute('href', `/practices/${practiceId}/billing`);
-			await expect.element(testPage.getByRole('alert').filter({ hasText: creditRefusal })).toBeVisible();
-			// Focus is on the summary that holds the refusal, not on the
-			// button she pressed. The summary's container has no role of its
-			// own (ErrorSummary.svelte), so it is read off the DOM.
-			await expect.poll(() => document.activeElement?.contains(refusal.element())).toBe(true);
+			await expectFocusedRefusal(creditRefusal, `/practices/${practiceId}/billing`);
 			// Said once: the notice the screen opened with gives way to the
 			// summary, and no stale "Balance after" stays beside it.
 			expect(testPage.getByText("There are no Credits left on this Practice's balance.").elements()).toHaveLength(0);

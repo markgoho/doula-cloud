@@ -40,7 +40,7 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	await page.getByLabel('Family name (optional)').fill('Client');
 
 	// Press 2, on the name question: it saves the Client and opens the
-	// Start work form for her.
+	// Start new work form for her.
 	await page.getByRole('button', { name: 'Save and continue' }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients/[^/]+/engagement-requests/new$`));
 	// #1710: the form says the save happened, and the message has focus.
@@ -55,9 +55,9 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	await page.getByLabel('Birth').check();
 	await page.getByLabel('Due date').fill('2027-03-01');
 
-	// Press 3, on the Start work form: an Owner is her own approver, so the
+	// Press 3, on the Start new work form: an Owner is her own approver, so the
 	// start is approved and the flow ends on the Engagement's page.
-	await page.getByRole('button', { name: 'Start work with Pat' }).click();
+	await page.getByRole('button', { name: 'Start new work with Pat' }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagements/[^/?]+$`));
 	await expect(page.getByText('Work with Pat started.')).toBeVisible();
 	await expect(page.getByRole('heading', { level: 1, name: 'Pat' })).toBeVisible();

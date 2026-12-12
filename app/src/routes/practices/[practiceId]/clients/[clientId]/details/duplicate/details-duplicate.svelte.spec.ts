@@ -10,7 +10,8 @@ import { captureLanding } from '#lib/testOutcome.js';
 import { toPageState } from '../../../../../../routeFixture.js';
 import Page from './+page.svelte';
 import { clientId, fields, fixture, matches, practiceId, seedEditMergeDraft } from './page.fixture.js';
-import { goto, pageState } from '#testing/routePage.js';
+import { afterNavigate } from '$app/navigation';
+import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
 
 /*
  * Gate two's question, on the details journey's save (#814, #2048). Modeled on
@@ -20,12 +21,12 @@ import { goto, pageState } from '#testing/routePage.js';
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
-vi.mock('$app/navigation', () => import('#testing/routePage.js'));
+vi.mock('$app/navigation', async () => ({ ...(await import('#testing/routePage.js')), afterNavigate: vi.fn() }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/routePage.js'));
 
 const base = `/practices/${practiceId}/clients/${clientId}/details/duplicate`;
+const pending = '&pending=1';
 
 function detailHref(id: string): string {
 	return `/practices/${practiceId}/clients/${id}`;
@@ -88,8 +89,8 @@ describe('when gate two names a possible duplicate', () => {
 		const [busiest, empty] = testPage.getByLabelText(fullName(matches[0])).all();
 		await expect
 			.element(busiest!)
-			.toHaveAccessibleDescription(/^Added Nov 14, 2023 · Birth, Postpartum · 1 open now\s*Keeps/);
-		await expect.element(empty!).toHaveAccessibleDescription(/^Added Oct 20, 2026 · No work started yet\s*Keeps/);
+			.toHaveAccessibleDescription(/^Added Nov 14, 2023 · Birth, Postpartum · 1 open now\s*The name you typed/);
+		await expect.element(empty!).toHaveAccessibleDescription(/^Added Oct 20, 2026 · No work started yet\s*The name you typed/);
 	});
 
 	// #2154: which record is kept, from `wouldSurvive`, under each match --
@@ -129,7 +130,7 @@ describe('when gate two names a possible duplicate', () => {
 
 		await testPage.getByLabelText('No, a different person').click();
 		const landing = captureLanding(goto);
-		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await testPage.getByRole('button', { name: 'Save without joining' }).click();
 
 		expect(requestBody(0).override).toBe(true);
 		await expect.poll(() => landing.href).toBe(detailHref(clientId));
@@ -140,23 +141,24 @@ describe('when gate two names a possible duplicate', () => {
 		await setup();
 
 		await testPage.getByLabelText(fullName(matches[0])).first().click();
-		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await testPage.getByRole('button', { name: 'Review the join' }).click();
 
-		expect(goto).toHaveBeenCalledWith(`${base}?match=${matches[0]!.id}`);
+		expect(goto).toHaveBeenCalledWith(`${base}?match=${matches[0]!.id}${pending}`);
 	});
 
 	it('names the match as the survivor and saves the merge on confirm (wouldSurvive: true)', async () => {
 		await setup({
-			search: `?match=${matches[0]!.id}`,
+			search: `?match=${matches[0]!.id}${pending}`,
 			respond: jsonResponse({ id: matches[0]!.id, ...fields })
 		});
 
+		await expect.element(testPage.getByRole('heading', { name: 'Join the two records into one?' })).toBeVisible();
 		await expect
-			.element(testPage.getByText(`Save these changes to ${fullName(matches[0])}?`))
+			.element(testPage.getByText(`${fullName(matches[0])}'s record is kept`, { exact: false }))
 			.toBeVisible();
 
 		const landing = captureLanding(goto);
-		await testPage.getByRole('button', { name: 'Save changes' }).click();
+		await testPage.getByRole('button', { name: 'Join the two records' }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(
 			`/api/practices/${practiceId}/clients/${clientId}/merge`,
@@ -174,7 +176,7 @@ describe('when gate two names a possible duplicate', () => {
 		await setup({ respond: jsonResponse({ id: noChangeMatch.id, ...fields }) });
 
 		await testPage.getByLabelText(fullName(noChangeMatch)).first().click();
-		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await testPage.getByRole('button', { name: 'Join the two records' }).click();
 
 		expect(goto).toHaveBeenCalledWith(detailHref(noChangeMatch.id));
 	});
@@ -190,16 +192,16 @@ describe('when gate two names a possible duplicate', () => {
 		};
 		editMergeDraft.open(clientId, survivorFields, [absorbed]);
 		const survivorName = fullName(survivorFields);
-		await setup({ search: `?match=${absorbed.id}`, respond: jsonResponse({ id: clientId, ...survivorFields }) });
+		await setup({ search: `?match=${absorbed.id}${pending}`, respond: jsonResponse({ id: clientId, ...survivorFields }) });
 
 		await expect
-			.element(testPage.getByText(`Save these changes to ${survivorName}?`))
+			.element(testPage.getByText(`${survivorName}'s record is kept`, { exact: false }))
 			.toBeVisible();
-		// The absorbed match's own non-blank values win over what was typed --
-		// the reverse of the ordinary direction, per `fold`.
-		await expect.element(testPage.getByText('Okafor → Okafor-Reid')).toBeVisible();
+		await expect.element(testPage.getByText('Stays Okafor. Okafor-Reid on the other record is not kept.')).toBeVisible();
+		await expect.element(testPage.getByText('Not set → 555-0199')).toBeVisible();
+		await expect.element(testPage.getByText('To keep a value that is not kept', { exact: false })).toBeVisible();
 
-		await testPage.getByRole('button', { name: 'Save changes' }).click();
+		await testPage.getByRole('button', { name: 'Join the two records' }).click();
 
 		expect(requestBody(0).otherClientId).toBe(absorbed.id);
 		expect(goto).toHaveBeenCalledWith(detailHref(clientId));
@@ -207,11 +209,11 @@ describe('when gate two names a possible duplicate', () => {
 
 	it('surfaces a failed merge through the error summary', async () => {
 		await setup({
-			search: `?match=${matches[0]!.id}`,
+			search: `?match=${matches[0]!.id}${pending}`,
 			respond: jsonResponse('this client record has already been merged into another', 409)
 		});
 
-		await testPage.getByRole('button', { name: 'Save changes' }).click();
+		await testPage.getByRole('button', { name: 'Join the two records' }).click();
 
 		await expect
 			.element(testPage.getByText('this client record has already been merged into another'))
@@ -235,23 +237,168 @@ describe('what the page says a merge actually does', () => {
 			.not.toBeInTheDocument();
 	});
 
-	it('says the two histories stay two, that spent Credits stay spent, and that it cannot be undone', async () => {
+	it('says each Activity entry keeps its own record, that spent Credits stay spent, and that it cannot be undone', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('cannot be undone', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('Joining cannot be undone', { exact: false })).toBeVisible();
 		await expect
-			.element(testPage.getByText('does not join the two histories', { exact: false }))
+			.element(testPage.getByText('Each Activity entry stays labeled with the record it was written on', { exact: false }))
 			.toBeVisible();
 		await expect.element(testPage.getByText('stay spent', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('histor', { exact: false })).not.toBeInTheDocument();
+	});
+
+	it('says what each answer does with what was typed, and names the act on the button', async () => {
+		await setup();
+		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeVisible();
+
+		await testPage.getByLabelText('No, a different person').click();
+
+		await expect
+			.element(testPage.getByLabelText('No, a different person'))
+			.toHaveAccessibleDescription('Saves what you typed on this record, as its own record. Nothing is joined.');
+		await expect.element(testPage.getByRole('button', { name: 'Save without joining' })).toBeVisible();
+
+		await testPage.getByLabelText(fullName(matches[0])).first().click();
+
+		await expect.element(testPage.getByRole('button', { name: 'Review the join' })).toBeVisible();
 	});
 
 	it('still offers "No, a different person" as the other answer', async () => {
 		await setup({ respond: jsonResponse({ id: clientId, ...fields }) });
 
 		await testPage.getByLabelText('No, a different person').click();
-		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await testPage.getByRole('button', { name: 'Save without joining' }).click();
 
 		expect(requestBody(0).override).toBe(true);
 		expect(goto).toHaveBeenCalledWith(detailHref(clientId));
+	});
+});
+
+describe('the confirm page reads like her record', () => {
+	it('draws a stored phone number and a date of birth the way her record does, on both sides of the arrow', async () => {
+		const stored: CollisionMatch = { ...matches[0]!, phone: '+15855550199', dateOfBirth: '' };
+		editMergeDraft.open(clientId, fields, [stored]);
+		await setup({ search: `?match=${stored.id}${pending}` });
+
+		await expect
+			.element(testPage.getByText('Stays (585) 555-0199. You typed (585) 555-0142. It is not kept.'))
+			.toBeVisible();
+		await expect.element(testPage.getByText('Not set → Feb 9, 1988')).toBeVisible();
+	});
+
+	it('shows the whole result, headed by the name the kept record will have, with the dropped-value advice above the button', async () => {
+		await setup({ search: `?match=${matches[0]!.id}${pending}` });
+
+		await expect
+			.element(testPage.getByRole('heading', { level: 2, name: `${fullName(matches[0]!)}'s details after the join` }))
+			.toBeVisible();
+		await expect.element(testPage.getByText('Stays Anne-Marie', { exact: true }).first()).toBeVisible();
+		await expect
+			.element(testPage.getByText('To keep a value that is not kept, change that detail on the kept record first', { exact: false }))
+			.toBeVisible();
+	});
+
+	it('gives no dropped-value advice when nothing is dropped', async () => {
+		const fills: CollisionMatch = { ...matches[1]!, id: 'client-7', wouldSurvive: true };
+		editMergeDraft.open(clientId, fields, [fills]);
+		await setup({ search: `?match=${fills.id}${pending}` });
+
+		await expect.element(testPage.getByText('Not set → (585) 555-0142')).toBeVisible();
+		await expect.element(testPage.getByText('To keep a value that is not kept', { exact: false })).not.toBeInTheDocument();
+	});
+
+	it('says what else comes across to the kept record, and that it cannot be undone, beside the button', async () => {
+		await setup({ search: `?match=${matches[0]!.id}${pending}` });
+
+		await expect
+			.element(testPage.getByText('its pieces of care, with their Contracts, Invoices, Visits and Messages', { exact: false }))
+			.toBeVisible();
+		await expect.element(testPage.getByText('This cannot be undone.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Join the two records' })).toBeVisible();
+	});
+});
+
+function answerJoin() {
+	const preview = {
+		keptClientId: clientId,
+		joinedClientId: matches[0]!.id,
+		openRecordIsKept: true,
+		facts: [],
+		questions: [],
+		moves: { engagements: 0, engagementRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0 },
+		waitingInviteRevoked: false
+	};
+	apiFetchWithSession.mockImplementation(async (url: string) =>
+		jsonResponse(url.includes('merge-preview') ? preview : { ...matches[0], resolvedFields: [], history: [] })
+	);
+}
+
+describe('the join entry from Find the other record', () => {
+	it('never builds the join from a draft left in memory by an abandoned save', async () => {
+		answerJoin();
+		await setup({ search: `?match=${matches[0]!.id}` });
+
+		await expect.element(testPage.getByText('Is this the same person as', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('Join the two records into one?')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('(585) 555-0142')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Not set → (585) 555-0199')).toBeVisible();
+	});
+});
+
+describe('what matched', () => {
+	it('says which typed fact the match already holds', async () => {
+		const byPhone: CollisionMatch = { ...matches[0]!, givenName: 'Alma', familyName: 'Sutherland', email: '', dateOfBirth: '', phone: '+15855550176' };
+		editMergeDraft.open(clientId, { ...fields, phone: '585-555-0176' }, [byPhone]);
+		await setup();
+
+		await expect
+			.element(testPage.getByLabelText('Alma Sutherland').first())
+			.toHaveAccessibleDescription(/The phone number you typed, \(585\) 555-0176, is already on this record\./);
+	});
+});
+
+describe('a refused save', () => {
+	it('says the join could not be done and to try again when the BFF refuses with a 500', async () => {
+		await setup({
+			search: `?match=${matches[0]!.id}${pending}`,
+			respond: jsonResponse({ code: 'INTERNAL', message: 'internal error' }, 500)
+		});
+
+		await testPage.getByRole('button', { name: 'Join the two records' }).click();
+
+		await expect.element(testPage.getByText('We could not join the two records. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText('connection', { exact: false })).not.toBeInTheDocument();
+	});
+
+	it('says to check the connection only when the request never arrived', async () => {
+		await setup({ search: `?match=${matches[0]!.id}${pending}` });
+		apiFetchWithSession.mockRejectedValue(new TypeError('Failed to fetch'));
+
+		await testPage.getByRole('button', { name: 'Join the two records' }).click();
+
+		await expect
+			.element(testPage.getByText('We could not join the two records. Check your connection, then try again.'))
+			.toBeVisible();
+	});
+
+	it('says the save could not be done when a different person is refused with a 500', async () => {
+		await setup({ respond: jsonResponse({ code: 'INTERNAL', message: 'internal error' }, 500) });
+
+		await testPage.getByLabelText('No, a different person').click();
+		await testPage.getByRole('button', { name: 'Save without joining' }).click();
+
+		await expect.element(testPage.getByText('We could not save the changes. Try again.')).toBeVisible();
+	});
+});
+
+describe('focus on arrival', () => {
+	it('puts focus on the question as the page arrives', async () => {
+		await setup();
+		const arrived = vi.mocked(afterNavigate).mock.calls.at(-1)![0] as () => Promise<void>;
+
+		await arrived();
+
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toHaveFocus();
 	});
 });

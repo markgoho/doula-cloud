@@ -109,6 +109,11 @@ export function formatCalendarMonth(value: string): string {
 	return new Date(year!, month! - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
+export function formatClientSince(instant: string, practiceZone: string): string {
+	const at = partsIn(new Date(instant), practiceZone);
+	return `${at.month} ${at.year}`;
+}
+
 /**
  * The activity ledger's own clock (ADR-0022): relative under seven days,
  * absolute beyond it, always on a 12-hour clock with a lowercase am/pm

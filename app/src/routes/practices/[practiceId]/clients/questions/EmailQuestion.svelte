@@ -22,9 +22,27 @@
 	 * says so before the save rather than after it -- what the Edit form
 	 * said until #2048 retired it.
 	 */
-	let { journey, emailOnFile = '' }: { journey: QuestionJourney; emailOnFile?: string } = $props();
+	let {
+		journey,
+		emailOnFile = '',
+		portalAccess = 'none'
+	}: { journey: QuestionJourney; emailOnFile?: string; portalAccess?: 'none' | 'invited' | 'accepted' } = $props();
 
 	const FIELD_ID = 'intake-email';
+	const USED_FOR = 'The portal invite and each Invoice are emailed to this address.';
+
+	/*
+	 * What a change does, from `edit.go` and `portalinvite`'s lifecycle: only
+	 * a waiting invite is withdrawn, and a portal login that has been
+	 * accepted is the Client's own, so it is untouched (GLOSSARY, Client).
+	 */
+	const hint = $derived(
+		{
+			none: USED_FOR,
+			invited: `${USED_FOR} Changing it cancels the invite sent to the old one. Send a new invite from ${journey.knownAs}'s record.`,
+			accepted: `${USED_FOR} Changing it does not change how ${journey.knownAs} signs in to the portal.`
+		}[portalAccess]
+	);
 
 	const hasChangedEmail = $derived(
 		emailOnFile !== '' && journey.draft.answers.email.trim() !== emailOnFile
@@ -35,13 +53,14 @@
 	{journey}
 	stepId="email"
 	question={{ as: 'label', text: `What is ${journey.knownAs}'s email address? (optional)`, for: FIELD_ID }}
-	hint="An email address is what a Client uses to reach the portal. It can be added later."
+	{hint}
 >
-	{#snippet controls({ describedBy })}
+	{#snippet controls({ describedBy, invalid })}
 		<stack-l space="var(--space-4)">
 			<TextInput
 				id={FIELD_ID}
 				{describedBy}
+				{invalid}
 				type="email"
 				value={journey.draft.answers.email}
 				onInput={(value) => journey.draft.update({ email: value })}

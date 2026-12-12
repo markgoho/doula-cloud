@@ -385,6 +385,12 @@ export function engagementStatusText(status: string): string {
 	return { intake: 'Intake', active: 'Active', completed: 'Completed' }[status] ?? status;
 }
 
+/** The phase of care that has not ended, in the words a sentence about it
+ * uses: the glossary's `intake` and `active`. */
+export function carePhaseWords(status: string): string {
+	return { intake: 'in intake', active: 'active' }[status] ?? status;
+}
+
 /** The label a Visit type reads as, falling back to the raw enum value so
  * an enum this build has not met yet still prints something -- the same
  * fallback `kindLabel` (engagementRequest.ts) uses, and #262's own rule:

@@ -14,8 +14,10 @@
 import type { Fetcher } from './fetcher.js';
 import { loadClientDetail, type ClientDetail } from './clientDetail.js';
 import { answersOnFile, canAddDetails } from './clientDetailsJourney.js';
+import { formatPhoneNumber } from './contactDetails.js';
 import { IntakeDraft } from './intakeDraft.svelte.js';
 import { PageRead } from './pageRead.svelte.js';
+import { pageReadWords } from './readWords.js';
 
 export class ClientDetailsFlow {
 	/**
@@ -67,13 +69,18 @@ export class ClientDetailsFlow {
 		if (this.clientId === clientId && (this.read.isLoaded || this.#readingFor === clientId)) return;
 		this.clientId = clientId;
 		this.#readingFor = clientId;
-		const isCurrent = await this.read.load(() => loadClientDetail(fetcher, practiceId, clientId), 'Failed to load Client');
+		await this.read.load(async () => {
+			const record = await loadClientDetail(fetcher, practiceId, clientId);
+			// The draft is seeded before the read lands, so a question mounted
+			// on the read's arrival already holds the value on file. A merged
+			// row carries only `{id, mergedInto}` (detail.go), and an erased
+			// one only placeholders: neither is a record to start from.
+			if (this.#readingFor === clientId && canAddDetails(record)) {
+				this.draft.start(clientId, { ...answersOnFile(record), phone: formatPhoneNumber(record.phone) });
+			}
+			return record;
+		}, pageReadWords);
 		if (this.#readingFor === clientId && this.read.state.status !== 'loading') this.#readingFor = '';
-		const record = this.read.value;
-		// A merged row carries only `{id, mergedInto}` (detail.go), and an
-		// erased one only placeholders: neither is a record to start from.
-		// The layout reads `record` and says why instead.
-		if (isCurrent && record && canAddDetails(record)) this.draft.start(clientId, answersOnFile(record));
 	}
 
 	/**

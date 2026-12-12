@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 	import Icon from '#lib/components/atoms/Icon.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 
 	/*
 	 * A record read on its own, headed by its answer (#3035, #3037; DESIGN.md,
@@ -18,13 +19,14 @@
 		status: string;
 		day?: string;
 		title: string;
+		href?: string;
 		figure?: string;
 		figureNote?: string;
 		children?: Snippet;
 		foot?: Snippet;
 	}
 
-	let { hue, icon, status, day, title, figure, figureNote, children, foot }: Properties = $props();
+	let { hue, icon, status, day, title, href, figure, figureNote, children, foot }: Properties = $props();
 
 	const isUnbroken = $derived(!/\s/.test(title));
 </script>
@@ -35,7 +37,11 @@
 		<span><strong>{status}</strong>{day ? ` ${day}` : ''}</span>
 	</p>
 	<div class="body">
-		<strong class="name" class:unbroken={isUnbroken} title={isUnbroken ? title : undefined}>{title}</strong>
+		{#if href}
+			<strong class="name"><Link {href} label={title} /></strong>
+		{:else}
+			<strong class="name" class:unbroken={isUnbroken} title={isUnbroken ? title : undefined}>{title}</strong>
+		{/if}
 		{#if figure}
 			<p class="figure-line">
 				<span class="figure">{figure}</span>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	dateFieldId,
 	dateGroupRefusal,
+	dateRefusalError,
 	joinCalendarDay,
 	joinDate,
 	splitDate,
@@ -77,7 +78,7 @@ describe('joinDate', () => {
 		['day', parts('2', '', '1988')],
 		['year', parts('2', '9', '')]
 	])('names the one box left blank: %s', (field, typed) => {
-		expect(joinDate(typed, 'Date of birth', today)).toEqual({
+		expect(joinDate(typed, 'Date of birth', today)).toMatchObject({
 			ok: false,
 			message: `Date of birth must include a ${field}`,
 			field
@@ -89,7 +90,7 @@ describe('joinDate', () => {
 		['a three-digit year', parts('2', '9', '198'), 'year'],
 		['a three-digit day', parts('2', '009', '1988'), 'day']
 	])('refuses %s', (_label, typed, field) => {
-		expect(joinDate(typed, 'Date of birth', today)).toEqual({
+		expect(joinDate(typed, 'Date of birth', today)).toMatchObject({
 			ok: false,
 			message: 'Date of birth must be a real date',
 			field
@@ -97,18 +98,52 @@ describe('joinDate', () => {
 	});
 
 	it('refuses a day that does not exist in that month', () => {
-		expect(joinDate(parts('2', '30', '1988'), 'Date of birth', today)).toEqual({
+		expect(joinDate(parts('2', '30', '1988'), 'Date of birth', today)).toMatchObject({
 			ok: false,
-			message: 'Date of birth must be a real date',
+			message: 'Day must be between 1 and 29',
 			field: 'day'
+		});
+		expect(joinDate(parts('2', '29', '1989'), 'Date of birth', today)).toMatchObject({
+			message: 'Day must be between 1 and 28'
+		});
+		expect(joinDate(parts('12', '40', '1988'), 'Date of birth', today)).toMatchObject({
+			message: 'Day must be between 1 and 31',
+			field: 'day'
+		});
+		expect(joinDate(parts('4', '0', '1988'), 'Date of birth', today)).toMatchObject({
+			message: 'Day must be between 1 and 30'
 		});
 	});
 
 	it('blames the month when the month is the impossible part', () => {
-		expect(joinDate(parts('13', '9', '1988'), 'Date of birth', today)).toEqual({
+		expect(joinDate(parts('13', '9', '1988'), 'Date of birth', today)).toMatchObject({
 			ok: false,
-			message: 'Date of birth must be a real date',
+			message: 'Month must be between 1 and 12',
 			field: 'month'
+		});
+		expect(joinDate(parts('0', '9', '1988'), 'Date of birth', today)).toMatchObject({
+			message: 'Month must be between 1 and 12',
+			field: 'month'
+		});
+	});
+
+	it('names every wrong part when the month and the day are both impossible', () => {
+		expect(joinDate(parts('13', '40', '1988'), 'Date of birth', today)).toEqual({
+			ok: false,
+			message: 'Month must be between 1 and 12, and day between 1 and 31',
+			field: 'month',
+			fields: ['month', 'day']
+		});
+		expect(joinCalendarDay(parts('0', '32', '2027'), 'Due date')).toMatchObject({
+			message: 'Month must be between 1 and 12, and day between 1 and 31',
+			fields: ['month', 'day']
+		});
+	});
+
+	it('does not measure the day against an impossible month\'s length', () => {
+		expect(joinDate(parts('13', '31', '1988'), 'Date of birth', today)).toMatchObject({
+			message: 'Month must be between 1 and 12',
+			fields: ['month']
 		});
 	});
 
@@ -120,7 +155,7 @@ describe('joinDate', () => {
 	});
 
 	it('refuses a date that has not happened yet', () => {
-		expect(joinDate(parts('12', '25', '2026'), 'Date of birth', today)).toEqual({
+		expect(joinDate(parts('12', '25', '2026'), 'Date of birth', today)).toMatchObject({
 			ok: false,
 			message: 'Date of birth must be in the past',
 			field: 'year'
@@ -129,7 +164,7 @@ describe('joinDate', () => {
 
 	it('names the field it was given', () => {
 		const refused = joinDate(parts('', '9', '1988'), 'Due date', today);
-		expect(refused).toEqual({
+		expect(refused).toMatchObject({
 			ok: false,
 			message: 'Due date must include a month',
 			field: 'month'
@@ -184,7 +219,7 @@ describe('joinCalendarDay', () => {
 	});
 
 	it('names the box left empty', () => {
-		expect(joinCalendarDay(parts('3', '', '2027'), label)).toEqual({
+		expect(joinCalendarDay(parts('3', '', '2027'), label)).toMatchObject({
 			ok: false,
 			message: 'The due date must include a day',
 			field: 'day'
@@ -192,7 +227,7 @@ describe('joinCalendarDay', () => {
 	});
 
 	it('refuses a two-digit year rather than guessing its century', () => {
-		expect(joinCalendarDay(parts('3', '1', '27'), label)).toEqual({
+		expect(joinCalendarDay(parts('3', '1', '27'), label)).toMatchObject({
 			ok: false,
 			message: 'The due date must be a real date',
 			field: 'year'
@@ -200,9 +235,9 @@ describe('joinCalendarDay', () => {
 	});
 
 	it('refuses a day that does not exist', () => {
-		expect(joinCalendarDay(parts('2', '30', '2027'), label)).toEqual({
+		expect(joinCalendarDay(parts('2', '30', '2027'), label)).toMatchObject({
 			ok: false,
-			message: 'The due date must be a real date',
+			message: 'Day must be between 1 and 28',
 			field: 'day'
 		});
 	});
@@ -233,7 +268,17 @@ describe('dateGroupRefusal', () => {
 				],
 				group
 			)
-		).toEqual({ message: 'Date of birth must be a real date', field: 'day' });
+		).toEqual({ message: 'Date of birth must be a real date', field: 'day', fields: ['day'] });
+	});
+
+	it('reads every box a refusal also names, the linked box first', () => {
+		const refused = joinDate(parts('13', '40', '1988'), 'Date of birth', today);
+		if (refused.ok) throw new Error('expected a refusal');
+		expect(dateGroupRefusal([dateRefusalError(group, refused)], group)).toEqual({
+			message: 'Month must be between 1 and 12, and day between 1 and 31',
+			field: 'month',
+			fields: ['month', 'day']
+		});
 	});
 
 	it('passes over an entry naming another control, and one naming nothing', () => {

@@ -58,7 +58,11 @@
 {:else}
 	<RecordDetail
 		title=""
-		isStatusLinePending
+		pendingFacts={[
+			{ label: 'Care phase', words: 'Active' },
+			{ label: 'Pregnancy', words: '37 weeks    Due Dec 5', isWide: true, hasTrack: true },
+			{ label: 'Doulas', words: 'Given Family, Given Family', isGrowing: true }
+		]}
 		loadingActions={moves}
 		sections={[]}
 		sectionList={{ picked, first: 'on-call', backLabel: '', pendingLines }}

@@ -393,3 +393,10 @@ export async function loadPendingRequests(
 export function kindLabel(kind: string): string {
 	return { birth: 'Birth', postpartum: 'Postpartum' }[kind] ?? kind;
 }
+
+/**
+ * One of each kind, birth first, so every screen lists two kinds in one order.
+ */
+export function kindsBirthFirst(kinds: readonly string[]): string[] {
+	return [...new Set(kinds)].toSorted((a, b) => Number(b === 'birth') - Number(a === 'birth'));
+}

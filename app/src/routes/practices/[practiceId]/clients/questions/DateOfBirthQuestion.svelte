@@ -14,7 +14,7 @@
 	 */
 	import { untrack } from 'svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
-	import { dateFieldId, dateGroupRefusal, joinDate, splitDate, type DateParts } from '#lib/intakeDate.js';
+	import { dateGroupRefusal, dateRefusalError, joinDate, splitDate, type DateParts } from '#lib/intakeDate.js';
 	import type { FormError } from '#lib/formErrors.js';
 	import JourneyQuestion from './JourneyQuestion.svelte';
 	import { DATE_OF_BIRTH_GROUP, type QuestionJourney } from './questionJourney.js';
@@ -41,7 +41,7 @@
 	function compose(): FormError[] {
 		const result = joinDate(parts);
 		if (!result.ok) {
-			return [{ message: result.message, targetId: dateFieldId(GROUP, result.field) }];
+			return [dateRefusalError(GROUP, result)];
 		}
 		journey.draft.update({ dateOfBirth: result.value });
 		return [];
@@ -52,7 +52,7 @@
 	{journey}
 	stepId="date-of-birth"
 	question={{ as: 'legend', text: `What is ${journey.knownAs}'s date of birth? (optional)` }}
-	hint="This is what separates two Clients with the same name, next year and the year after. For example, 3 12 1988."
+	hint="For example, 3 12 1988."
 	validate={compose}
 >
 	{#snippet controls({ errors })}
@@ -62,7 +62,7 @@
 			{parts}
 			onChange={(next) => (parts = next)}
 			error={refusal?.message}
-			invalidField={refusal?.field}
+			invalidField={refusal?.fields}
 		/>
 	{/snippet}
 </JourneyQuestion>

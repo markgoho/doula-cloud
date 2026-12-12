@@ -42,7 +42,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { EngagementOnCall } from '#lib/onCall.js';
 import type { RouteFixture, RouteVariant } from '../../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalPilot.js';
-import { detail as clientDetail } from '../../clients/[clientId]/page.fixture.js';
+import { detail as clientDetail } from '../../clients/[clientId]/clientRecord.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './EngagementScreen.svelte';
 

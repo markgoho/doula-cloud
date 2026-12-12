@@ -78,7 +78,7 @@ func (e *env) erasure(clientID string) client.ErasureResponse {
 // trigger admits the merge's central write -- before that migration the
 // database refused it outright, whatever GLOSSARY.md said.
 func TestMergeHandler_MovesEngagementsRequestsAndPortalLinks(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 	survivorID, absorbedID, absorbedEngagementID := e.twoRecordsOfOneWoman("Rosa Lind", "postpartum")
 	requestID := seedApprovedRequest(t, e.DB, e.Practice.ID, absorbedID, absorbedEngagementID, e.Staff.ID, "postpartum")
 	testdb.SeedPortalUser(t, e.DB, "portal-rosa-second", absorbedID)
@@ -248,7 +248,7 @@ func TestEraseHandler_ReachesTheAbsorbedRecord(t *testing.T) {
 // (00026) whenever the survivor holds her own, and the address it was
 // sent to may not even be the address the fold kept.
 func TestMergeHandler_RevokesTheAbsorbedRecordsPendingInvitation(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 	survivorID := e.attachedClient("Della Roe", "della@example.com")
 	absorbedID, _ := testdb.SeedNamedEngagement(t, e.DB, e.Practice.ID, "Della Roe", "della2@example.com")
 	testdb.SeedPendingPortalInvite(t, e.DB, absorbedID)
@@ -347,7 +347,7 @@ func TestRedactAbsorbedClientWritesTheSameNameErasureDoes(t *testing.T) {
 // would raise a constraint violation the endpoint could only report as
 // a 500.
 func TestMergeHandler_RefusesTwoPendingRequestsOfOneKind(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 	survivorID := e.attachedClient("Wren Ash", "wren@example.com")
 	otherID := testdb.SeedNamedClient(t, e.DB, e.Practice.ID, "Wren Ash", "wren2@example.com")
 	seedPendingRequest(t, e.DB, e.Practice.ID, survivorID, e.Staff.ID, "birth")
@@ -369,7 +369,7 @@ func TestMergeHandler_RefusesTwoPendingRequestsOfOneKind(t *testing.T) {
 // only because a Request was approved and discounting the Engagement
 // alone would have changed nothing.
 func TestMergeHandler_EnteredInErrorDoesNotCountAsAttached(t *testing.T) {
-	e := newEnv(t)
+	e := newEnv(t, signedInAs(fixture.Owner()))
 	realID := e.attachedClient("Iris Vale", "iris@example.com")
 	typoID, typoEngagementID := testdb.SeedNamedEngagement(t, e.DB, e.Practice.ID, "Iris Vale", "iris2@example.com")
 	seedApprovedRequest(t, e.DB, e.Practice.ID, typoID, typoEngagementID, e.Staff.ID, "birth")

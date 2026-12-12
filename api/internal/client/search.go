@@ -1,18 +1,36 @@
 package client
 
 import (
+	"context"
+	"database/sql"
+	"fmt"
 	"net/http"
+	"slices"
+	"sort"
+	"strings"
+	"time"
+	"unicode"
+
+	"golang.org/x/text/unicode/norm"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/staffauth"
 )
 
-// SearchRequest is what the search that fronts intake sends: the same
-// four keys FindMatches always uses, any of them blank. A body rather
-// than a query string (#1829): a query string is part of the request
-// URL, and the Firebase Hosting rewrite and Cloud Run's request log both
-// record the full URL, so a Client's name, date of birth, email and phone
-// would sit in logs nothing else treats as holding them.
+const (
+	searchLimit = 20
+	// searchScanCap bounds the rows a name search reads, newest first: about twice the 5,000 Clients the perf specs call well past a fourteen-doula agency.
+	searchScanCap = 10000
+)
+
+const (
+	boxName        = "name"
+	boxDateOfBirth = factDateOfBirth
+	boxEmail       = "email"
+	boxPhone       = "phone"
+)
+
+// SearchRequest is the four boxes of Find a Client, in a body so none of it reaches a URL log (#1829).
 type SearchRequest struct {
 	Name        string `json:"name"`
 	DateOfBirth string `json:"dateOfBirth"`
@@ -20,21 +38,42 @@ type SearchRequest struct {
 	Phone       string `json:"phone"`
 }
 
-// SearchResponse is the body of a Client search: every candidate
-// FindMatches turned up, name and history unrestricted inside the
-// Practice (ADR-0017).
-type SearchResponse struct {
-	Matches []Match `json:"matches"`
+// LatestCare is the care a search result last had: the newest open one, else the newest finished one.
+type LatestCare struct {
+	Kind       string     `json:"kind"`
+	State      string     `json:"state"`
+	EndedAt    *time.Time `json:"endedAt,omitempty"`
+	DoulaNames []string   `json:"doulaNames"`
 }
 
-// SearchHandler is the search that fronts intake -- Clients -> Add a
-// Client -> search -- the only door to it (ADR-0017). Reads a
-// SearchRequest body; name matches against both given/family/preferred
-// (see FindMatches). It writes nothing: it is a POST only so that what
-// was typed stays out of the URL (#1829). Refused to a contractor Doula,
-// the same as CreateHandler: she never originates a Client, so this
-// search has no destination for her to reach. Must be mounted behind
-// staffauth.Middleware.
+// SearchMatch is one search result and why it is one. It carries the names
+// and the care a result line prints and nothing more of her: no contact
+// details, address, date of birth or Practice-question answers.
+type SearchMatch struct {
+	ID               string              `json:"id"`
+	GivenName        string              `json:"givenName"`
+	FamilyName       string              `json:"familyName"`
+	PreferredName    string              `json:"preferredName"`
+	CreatedAt        time.Time           `json:"createdAt"`
+	Engagements      []EngagementSummary `json:"engagements"`
+	Matched          []string            `json:"matched"`
+	PartialName      bool                `json:"partialName,omitempty"`
+	MatchedLegalName bool                `json:"matchedLegalName,omitempty"`
+	LatestCare       *LatestCare         `json:"latestCare,omitempty"`
+	// CareDoulaNames is every Doula who held any of her care, the latest care's first, each once; it is set only when she has more than one piece of care.
+	CareDoulaNames []string `json:"careDoulaNames,omitempty"`
+	// WaitingRequestKinds is the kind of each request for care that waits for approval, as the Clients list's own PendingRequestKinds reads it.
+	WaitingRequestKinds []string   `json:"waitingRequestKinds,omitempty"`
+	ErasedAt            *time.Time `json:"erasedAt,omitempty"`
+}
+
+// SearchResponse is the best searchLimit matches and how many more matched.
+type SearchResponse struct {
+	Matches   []SearchMatch `json:"matches"`
+	MoreCount int           `json:"moreCount"`
+}
+
+// SearchHandler is the search that fronts intake (ADR-0017); a POST so that what was typed stays out of the URL.
 func SearchHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		if c.Reader.IsAmbientContractor() {
@@ -46,16 +85,342 @@ func SearchHandler() http.Handler {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		matches, err := FindMatches(r.Context(), c.Tx, c.PracticeID, req.Name, req.Name, req.DateOfBirth, req.Email, req.Phone, "")
+		out, err := SearchClients(r.Context(), c.Tx, c.PracticeID, req)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if matches == nil {
-			matches = []Match{}
-		}
-
-		apierr.WriteJSON(w, http.StatusOK, SearchResponse{Matches: matches})
+		apierr.WriteJSON(w, http.StatusOK, out)
 	})
 }
+
+func foldName(s string) string {
+	var b strings.Builder
+	for _, r := range norm.NFD.String(strings.ToLower(s)) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+func searchWords(box string) []string {
+	var words []string
+	for _, field := range strings.FieldsFunc(box, func(r rune) bool { return unicode.IsSpace(r) || r == ',' }) {
+		if folded := foldName(field); folded != "" {
+			words = append(words, folded)
+		}
+	}
+	return words
+}
+
+type searchCandidate struct {
+	id                                         string
+	dob, email, phone                          string
+	erasedAt                                   sql.NullTime
+	foldedGiven, foldedFamily, foldedPreferred string
+	matched                                    []string
+	partialName, legalName, full               bool
+	wordsFound                                 int
+}
+
+const erasedSearchWord = "erased"
+
+// SearchClients ranks the Practice's live and erased Clients against the typed boxes.
+func SearchClients(ctx context.Context, tx *sql.Tx, practiceID string, req SearchRequest) (SearchResponse, error) {
+	words := searchWords(req.Name)
+	dob := strings.TrimSpace(req.DateOfBirth)
+	email := strings.ToLower(strings.TrimSpace(req.Email))
+	phone := strings.TrimSpace(req.Phone)
+	phoneWanted := phoneKey(phone)
+	if _, err := time.Parse(time.DateOnly, dob); err != nil {
+		dob = ""
+	}
+	if len(words) == 0 && dob == "" && email == "" && phoneWanted == "" {
+		return SearchResponse{Matches: []SearchMatch{}}, nil
+	}
+
+	candidates, err := readSearchCandidates(ctx, tx, practiceID, len(words) > 0, dob, email, phoneWanted)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return SearchResponse{}, err
+	}
+
+	boxesTyped := 0
+	for _, typed := range []bool{len(words) > 0, dob != "", email != "", phoneWanted != ""} {
+		if typed {
+			boxesTyped++
+		}
+	}
+	ranked := candidates[:0]
+	for i := range candidates {
+		cand := &candidates[i]
+		cand.score(words, dob, email, phoneWanted)
+		cand.full = len(cand.matched) == boxesTyped
+		if len(cand.matched) > 0 || cand.partialName {
+			ranked = append(ranked, *cand)
+		}
+	}
+	sort.SliceStable(ranked, func(i, j int) bool {
+		a, b := ranked[i], ranked[j]
+		switch {
+		case a.full != b.full:
+			return a.full
+		case len(a.matched) != len(b.matched):
+			return len(a.matched) > len(b.matched)
+		case a.wordsFound != b.wordsFound:
+			return a.wordsFound > b.wordsFound
+		case a.foldedFamily != b.foldedFamily:
+			return a.foldedFamily < b.foldedFamily
+		case a.foldedGiven != b.foldedGiven:
+			return a.foldedGiven < b.foldedGiven
+		}
+		return a.id < b.id
+	})
+
+	out := SearchResponse{Matches: []SearchMatch{}}
+	if len(ranked) > searchLimit {
+		out.MoreCount = len(ranked) - searchLimit
+		ranked = ranked[:searchLimit]
+	}
+	if len(ranked) == 0 {
+		return out, nil
+	}
+	if out.Matches, err = loadSearchMatches(ctx, tx, ranked); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return SearchResponse{}, err
+	}
+	return out, nil
+}
+
+func (c *searchCandidate) score(words []string, dob, email, phoneWanted string) {
+	c.matched = []string{}
+	if len(words) > 0 {
+		found, legal := 0, 0
+		for _, word := range words {
+			if c.erasedAt.Valid {
+				if word == erasedSearchWord {
+					found++
+					legal++
+				}
+				continue
+			}
+			if strings.Contains(c.foldedGiven, word) || strings.Contains(c.foldedFamily, word) || strings.Contains(c.foldedPreferred, word) {
+				found++
+			}
+			if strings.Contains(c.foldedGiven, word) || strings.Contains(c.foldedFamily, word) {
+				legal++
+			}
+		}
+		c.wordsFound = found
+		switch {
+		case found == len(words):
+			c.matched = append(c.matched, boxName)
+			c.legalName = legal == len(words)
+		case found > 0:
+			c.partialName = true
+		}
+	}
+	if dob != "" && c.dob == dob {
+		c.matched = append(c.matched, boxDateOfBirth)
+	}
+	if email != "" && strings.ToLower(c.email) == email {
+		c.matched = append(c.matched, boxEmail)
+	}
+	if phoneWanted != "" && phoneKey(c.phone) == phoneWanted {
+		c.matched = append(c.matched, boxPhone)
+	}
+}
+
+func readSearchCandidates(ctx context.Context, tx *sql.Tx, practiceID string, scanAll bool, dob, email, phoneKeyWanted string) ([]searchCandidate, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT id, given_name, family_name, preferred_name, date_of_birth::text, email, phone, erased_at
+		 FROM clients
+		 WHERE practice_id = $1
+		   AND standing IN ('live', 'erased')
+		   AND ($2 OR (
+		       (NULLIF($3, '')::date IS NOT NULL AND date_of_birth = NULLIF($3, '')::date)
+		    OR ($4 <> '' AND lower(email) = $4)
+		    OR ($5 <> '' AND regexp_replace(coalesce(phone, ''), '\D', '', 'g') IN ($5, '1' || $5))
+		   ))
+		 ORDER BY created_at DESC, id DESC
+		 LIMIT $6`,
+		practiceID, scanAll, dob, email, phoneKeyWanted, searchScanCap,
+	)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read search candidates: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	var out []searchCandidate
+	for rows.Next() {
+		var c searchCandidate
+		var given string
+		var family, pref, dobText, mail, tel sql.NullString
+		if err := rows.Scan(&c.id, &given, &family, &pref, &dobText, &mail, &tel, &c.erasedAt); err != nil {
+			// coverage:ignore reason: row scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("client: scan search candidate: %w", err)
+		}
+		c.dob, c.email, c.phone = dobText.String, mail.String, tel.String
+		c.foldedGiven, c.foldedFamily, c.foldedPreferred = foldName(given), foldName(family.String), foldName(pref.String)
+		out = append(out, c)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: row iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: iterate search candidates: %w", err)
+	}
+	return out, nil
+}
+
+func loadSearchMatches(ctx context.Context, tx *sql.Tx, ranked []searchCandidate) ([]SearchMatch, error) {
+	placeholders := make([]string, len(ranked))
+	args := make([]any, len(ranked))
+	for i, cand := range ranked {
+		placeholders[i] = fmt.Sprintf("$%d", i+1)
+		args[i] = cand.id
+	}
+	rows, err := tx.QueryContext(ctx,
+		`SELECT id, given_name, family_name, preferred_name, created_at FROM clients WHERE id IN (`+strings.Join(placeholders, ", ")+`)`, //nolint:gosec // the only interpolated text is numeric placeholder indices this function computed; the ids ride args
+		args...,
+	)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read search matches: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	records := map[string]SearchMatch{}
+	for rows.Next() {
+		var rec SearchMatch
+		var family, preferred sql.NullString
+		if err := rows.Scan(&rec.ID, &rec.GivenName, &family, &preferred, &rec.CreatedAt); err != nil {
+			// coverage:ignore reason: row scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("client: scan search match: %w", err)
+		}
+		rec.FamilyName, rec.PreferredName = family.String, preferred.String
+		records[rec.ID] = rec
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: row iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: iterate search matches: %w", err)
+	}
+	_ = rows.Close()
+
+	matches := make([]SearchMatch, 0, len(ranked))
+	for _, cand := range ranked {
+		m := records[cand.id]
+		m.Matched, m.PartialName, m.MatchedLegalName = cand.matched, cand.partialName, cand.legalName
+		if cand.erasedAt.Valid {
+			m.ErasedAt = &cand.erasedAt.Time
+		}
+		engagements, err := ListEngagementsForClient(ctx, tx, cand.id)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, err
+		}
+		m.Engagements = engagements
+		if m.LatestCare, err = latestCare(ctx, tx, engagements); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, err
+		}
+		if m.CareDoulaNames, err = careDoulaNames(ctx, tx, engagements); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, err
+		}
+		if m.WaitingRequestKinds, err = waitingRequestKinds(ctx, tx, cand.id); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, err
+		}
+		matches = append(matches, m)
+	}
+	return matches, nil
+}
+
+func careComesFirst(a, b *EngagementSummary) bool {
+	aOpen, bOpen := a.Status != statusCompleted, b.Status != statusCompleted
+	if aOpen != bOpen {
+		return aOpen
+	}
+	return a.CreatedAt.After(b.CreatedAt)
+}
+
+func latestCare(ctx context.Context, tx *sql.Tx, engagements []EngagementSummary) (*LatestCare, error) {
+	var latest *EngagementSummary
+	for i := range engagements {
+		if latest == nil || careComesFirst(&engagements[i], latest) {
+			latest = &engagements[i]
+		}
+	}
+	if latest == nil {
+		return nil, nil //nolint:nilnil // no care yet is this function's real answer
+	}
+	names, err := engagementDoulaNames(ctx, tx, latest)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	return &LatestCare{Kind: latest.Kind, State: latest.Status, EndedAt: latest.EndedAt, DoulaNames: names}, nil
+}
+
+func careDoulaNames(ctx context.Context, tx *sql.Tx, engagements []EngagementSummary) ([]string, error) {
+	if len(engagements) < 2 {
+		return nil, nil
+	}
+	ordered := slices.Clone(engagements)
+	sort.SliceStable(ordered, func(i, j int) bool { return careComesFirst(&ordered[i], &ordered[j]) })
+	seen := map[string]bool{}
+	names := []string{}
+	for i := range ordered {
+		held, err := engagementDoulaNames(ctx, tx, &ordered[i])
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, err
+		}
+		for _, name := range held {
+			if !seen[name] {
+				seen[name] = true
+				names = append(names, name)
+			}
+		}
+	}
+	return names, nil
+}
+
+func engagementDoulaNames(ctx context.Context, tx *sql.Tx, e *EngagementSummary) ([]string, error) {
+	var doulas sql.NullString
+	if err := tx.QueryRowContext(ctx,
+		`SELECT (SELECT `+DoulaAgg+`
+		         FROM engagement_attachments ea
+		         JOIN staff s ON s.id = ea.staff_id
+		         WHERE ea.engagement_id = $1
+		           AND CASE WHEN $2 = 'completed'
+		                    THEN ea.origin = 'granted' AND ea.state = 'ended' AND ea.ended_reason = 'engagement_completed'
+		                    ELSE ea.state = 'granted' END)`, e.EngagementID, e.Status,
+	).Scan(&doulas); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read care doulas: %w", err)
+	}
+	names := []string{}
+	if doulas.Valid {
+		names, _ = SplitDoulas(doulas.String)
+	}
+	return names, nil
+}
+
+func waitingRequestKinds(ctx context.Context, tx *sql.Tx, clientID string) ([]string, error) {
+	var kinds sql.NullString
+	if err := tx.QueryRowContext(ctx,
+		`SELECT string_agg(r.kind::text, ',' ORDER BY r.kind) FROM engagement_requests r WHERE r.client_id = $1 AND r.state = 'pending'`, clientID,
+	).Scan(&kinds); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read waiting requests: %w", err)
+	}
+	if !kinds.Valid {
+		return nil, nil
+	}
+	return strings.Split(kinds.String, ","), nil
+}
+
+const statusCompleted = "completed"

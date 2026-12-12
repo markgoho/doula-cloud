@@ -2,7 +2,7 @@
  * Requesting a new Engagement, as the continuum check sees it (#595).
  *
  * `title` starts as the static "Start new work" and becomes the
- * button's words with her full name (`Ask to start work with ${fullName}`
+ * button's words with her full name (`Ask to start new work with ${fullName}`
  * for a Doula; the button itself says her first name, #2115) once the
  * Client loads -- the two strings differ, so `readyText`
  * genuinely gates on the fetch. A Doula role keeps the Owner/Admin-only
@@ -83,8 +83,8 @@ export const soloRoster: RequestDoulas = {
  * The approver's screen (#928), and the two things that make it a screen
  * of its own rather than the Doula's with a word changed.
  *
- * `isOwnerOrAdmin` decides both the verb -- "Start work with" against
- * "Ask to start work with", ADR-0017's solo-Practice collapse -- and
+ * `isOwnerOrAdmin` decides both the verb -- "Start new work with" against
+ * "Ask to start new work with", ADR-0017's solo-Practice collapse -- and
  * whether the sentence about the Credit and the balance after it (#1612)
  * is drawn above the form at all. That sentence is content the base fixture has no
  * way to reach, and it arrives through a read only an approver makes, so
@@ -110,7 +110,7 @@ export const asApprover: RouteVariant = {
 		if (path.includes(DOULAS_PATH)) return jsonResponse(agencyRoster);
 		return jsonResponse(detail);
 	},
-	readyText: 'Start work with Persephone Ochieng-Whitfield'
+	readyText: 'Start new work with Persephone Ochieng-Whitfield'
 };
 
 /*
@@ -140,7 +140,7 @@ export const asSoloOwner: RouteVariant = {
 		if (path.includes(DOULAS_PATH)) return jsonResponse(soloRoster);
 		return jsonResponse(detail);
 	},
-	readyText: 'Start work with Persephone Ochieng-Whitfield'
+	readyText: 'Start new work with Persephone Ochieng-Whitfield'
 };
 
 /*
@@ -158,7 +158,7 @@ export const asTeamOwner: RouteVariant = {
 		if (path.includes(DOULAS_PATH)) return jsonResponse(teamRoster);
 		return jsonResponse(detail);
 	},
-	readyText: 'Start work with Persephone Ochieng-Whitfield'
+	readyText: 'Start new work with Persephone Ochieng-Whitfield'
 };
 
 export const fixture: RouteFixture = {
@@ -168,6 +168,6 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/practices/practice-1/clients/client-1/engagement-requests/new',
 	pageData: practiceSession(['doula']),
 	respond: (path) => jsonResponse(path.includes(DOULAS_PATH) ? ownDoula : detail),
-	readyText: 'Ask to start work with Persephone Ochieng-Whitfield',
+	readyText: 'Ask to start new work with Persephone Ochieng-Whitfield',
 	variants: [asApprover, asTeamOwner, asSoloOwner]
 };

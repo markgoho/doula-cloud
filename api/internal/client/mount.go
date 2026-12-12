@@ -64,6 +64,22 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, nudge tasknudge.Enq
 	ir.Exempt("POST /api/practices/{practiceId}/clients/{clientId}/merge",
 		"setMergedInto writes merged_into on the absorbed row exactly once; clients_update's USING clause (standing = 'live') refuses a second write to an already-tombstoned row, so a retry after the first commit 409s instead of absorbing it twice",
 		false, MergeHandler())
+	// #2754: one Client's Activity, thirty a page, newest first. AnyStaff
+	// like the detail read; the contractor's reach is inside, as the
+	// detail's is.
+	g.Get("/api/practices/{practiceId}/clients/{clientId}/activity", staffauth.AnyStaff, ActivityHandler())
+	// #2754: Staff-only notes on the person. Read and write follow the
+	// Client record's own reach (ADR-0017); the author's own change and the
+	// author-or-Owner-or-Admin removal are inside the handlers.
+	g.Get("/api/practices/{practiceId}/clients/{clientId}/notes", staffauth.AnyStaff, NotesListHandler())
+	ir.Replayable("POST /api/practices/{practiceId}/clients/{clientId}/notes", false, NoteCreateHandler())
+	ir.Replayable("PATCH /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}", false, NoteChangeHandler())
+	ir.Exempt("DELETE /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}",
+		"a second delete finds no note and 404s, so a retry after the first commit removes nothing twice and records nothing twice",
+		false, NoteRemoveHandler())
+	// #2754: what the merge above would do, read without doing it, by the
+	// same plan. A read; the role gate is inside, as the merge's is.
+	g.Get("/api/practices/{practiceId}/clients/{clientId}/merge-preview", staffauth.AnyStaff, MergePreviewHandler())
 	// #691's precheck: the same unsettled-invoice fact the POST below
 	// 409s on, read ahead of time so an Owner never reaches that 409 by
 	// way of the confirmation screen. Owner-only, mirroring the POST's

@@ -99,6 +99,10 @@ Because an erased Client then holds no Sent Contract, Remind's "erased" withheld
 
 The Engagement's Doulas cannot be added to after erasure. Putting a Doula on an erased Client's Engagement is refused, whether the Doula puts herself on or an Owner or Admin puts another on (`clientstanding.ActAttachDoula`, a 409), and the Engagement read says so (`canAttachSelf` and `canAddDoulas`), so the page offers neither "Put me on this work", "Put a Doula on" nor the Doulas' "Change". Taking a Doula off is unchanged: it is an ending, and the Engagement's care can still be closed.
 
+## Amendment, 2026-12-11: erasure deletes her Staff-only notes ([#2754](https://github.com/markgoho/doula-cloud/issues/2754))
+
+A Client's Staff-only notes ([ADR-0017](0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md)'s amendment of the same date) are deleted, not redacted: erasure deletes every `client_notes` row on her record in the same transaction as the redaction, and the `erased` row's scope counts them as `notes`. No note can be added to or changed on her record afterward. This is an exception to "Free text is not scrubbed" above, which the build made (migration 00192) and no decision has yet weighed.
+
 ## Considered and rejected
 
 **Deleting the `clients` row.** It would take every Invoice, Contract and Visit with it, or leave them dangling. The Practice's financial and clinical record is not hers to delete, and it is not the product's either.

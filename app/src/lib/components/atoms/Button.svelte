@@ -84,6 +84,12 @@
 		 */
 		describedBy?: string;
 		/*
+		 * A name that says which row the button acts on, for a repeated
+		 * per-row Button whose visible word is the same on every row.
+		 * It begins with the visible `label`, as `Link`'s `ariaLabel` does.
+		 */
+		ariaLabel?: string;
+		/*
 		 * The opener of an in-place form takes focus back after Cancel
 		 * (#2103), the way `Heading`'s own `focusOnAppearing` takes it when a
 		 * form appears. Cancel removes the form, and the Cancel button with
@@ -115,6 +121,7 @@
 		expanded,
 		ariaControls,
 		describedBy,
+		ariaLabel,
 		focusOnAppearing = false,
 		onClick
 	}: Properties = $props();
@@ -169,6 +176,7 @@
 	aria-expanded={expanded}
 	aria-controls={ariaControls}
 	aria-describedby={describedBy}
+	aria-label={ariaLabel}
 	popovertarget={popoverTarget}
 	onclick={handleClick}
 	{@attach focusOnAppearing && takeFocus}

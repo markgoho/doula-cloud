@@ -32,7 +32,7 @@ import { drainOutbox, readMailbox } from '../e2e/outboxMail';
 import { API_URL, DEV_SERVER_ORIGIN } from '../e2e/ports';
 import { provisionTail, type DoulaSession, type ProvisionedClient } from '../e2e/simulation/provision';
 import { describeWorld, type SeededClient } from '../e2e/simulation/world';
-import { backdateContractNotices, backdateContracts, backdateEngagementHistory, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readStaffInviteToken, seedFoundingGrant, seedStartNotes, seedStripeRail, simulatedDateAfter, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
+import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backdateContractNotices, backdateContracts, backdateDoulaAttached, backdateEngagementEnd, backdateEngagementHistory, backdateEngagementRequests, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, eraseClientRecord, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readStaffInviteToken, seedFoundingGrant, seedStartNotes, seedStripeRail, seedWorkStarted, setPortalInviteDelivery, simulatedDateAfter, suppressEmail, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
 import { acceptStaffInvite } from '../e2e/staffSignup';
 import { TYPICAL_PRACTICE_NAME, TYPICAL_STAFF, type TypicalStaff } from '../src/routes/typicalPilot';
 import {
@@ -1254,7 +1254,7 @@ async function seedWalkStates(
 	await send(request, 'POST', `${engagementPath(morgan.engagementId)}/doula-fees/${items[0].attachmentId}/payments`, owner, {
 		method: 'check',
 		note: 'Check 2041',
-		paidOn: today
+		paidOn: inPracticeZone(new Date()).day
 	});
 
 	await send(request, 'PUT', `${engagementPath(named('birth', 'Avery', 'Grier').engagementId)}/birth-outcome`, owner, {
@@ -1268,6 +1268,473 @@ async function seedWalkStates(
 			scheduledAt: instantAfter(today, -night, 22)
 		});
 	}
+}
+
+const CLIENT_QUESTIONS = [
+	{ id: 'birth-setting', type: 'section_header', label: 'Birth setting' },
+	{ id: 'planned-setting', type: 'single_select', label: 'Planned birth setting', options: ['Hospital', 'Birth center', 'Home', 'Not sure yet'] },
+	{ id: 'care-provider', type: 'short_text', label: 'Care provider' },
+	{ id: 'at-the-birth', type: 'multi_select', label: 'Who will be at the birth', options: ['Partner', 'Mother', 'Sister', 'Friend'] },
+	{ id: 'good-to-know', type: 'section_header', label: 'Good to know' },
+	{ id: 'partner', type: 'short_text', label: 'Partner’s name' },
+	{ id: 'allergies', type: 'long_text', label: 'Allergies' },
+	{ id: 'pets', type: 'checkbox', label: 'Pets at home' },
+	{ id: 'found-us', type: 'single_select', label: 'How you found us', options: ['A friend', 'Your care provider', 'Online search', 'Social media'] },
+	{ id: 'pharmacy', type: 'short_text', label: 'Preferred pharmacy' }
+];
+
+interface ClientFacts {
+	givenName: string;
+	familyName: string;
+	preferredName: string;
+	email: string;
+	phone: string;
+	addressLine1: string;
+	addressLine2: string;
+	addressLocality: string;
+	addressRegion: string;
+	addressPostalCode: string;
+	dateOfBirth: string;
+	fieldValues: Record<string, unknown>;
+}
+
+interface ClientRead extends Omit<ClientFacts, 'fieldValues'> {
+	id: string;
+	resolvedFields: { fieldId: string; value?: unknown }[];
+	history: { engagementRequest?: { requestId: string } }[];
+}
+
+const NO_FACTS: ClientFacts = {
+	givenName: '',
+	familyName: '',
+	preferredName: '',
+	email: '',
+	phone: '',
+	addressLine1: '',
+	addressLine2: '',
+	addressLocality: '',
+	addressRegion: '',
+	addressPostalCode: '',
+	dateOfBirth: '',
+	fieldValues: {}
+};
+
+const FACT_KEYS = (Object.keys(NO_FACTS) as (keyof ClientFacts)[]).filter(
+	(key): key is Exclude<keyof ClientFacts, 'fieldValues'> => key !== 'fieldValues'
+);
+
+async function createClient(
+	request: APIRequestContext,
+	roster: Roster,
+	by: Record<string, string>,
+	facts: Partial<ClientFacts> & Pick<ClientFacts, 'givenName' | 'familyName'>,
+	isOverride = false
+): Promise<string> {
+	const { id } = await send<{ id: string }>(request, 'POST', `/api/practices/${roster.practiceId}/clients`, by, {
+		...NO_FACTS,
+		...facts,
+		override: isOverride
+	});
+	return id;
+}
+
+async function readClient(request: APIRequestContext, roster: Roster, clientId: string): Promise<ClientRead> {
+	return send<ClientRead>(request, 'GET', `/api/practices/${roster.practiceId}/clients/${clientId}`, roster.owner);
+}
+
+async function changeClient(
+	request: APIRequestContext,
+	roster: Roster,
+	by: Record<string, string>,
+	clientId: string,
+	changes: Partial<ClientFacts>
+): Promise<void> {
+	const read = await readClient(request, roster, clientId);
+	const held = Object.fromEntries(FACT_KEYS.map((key) => [key, read[key]]));
+	const fieldValues = Object.fromEntries(read.resolvedFields.filter((field) => field.value !== undefined).map((field) => [field.fieldId, field.value]));
+	await send(request, 'PUT', `/api/practices/${roster.practiceId}/clients/${clientId}`, by, {
+		...NO_FACTS,
+		...held,
+		fieldValues,
+		...changes,
+		override: true
+	});
+}
+
+async function askForWork(
+	request: APIRequestContext,
+	roster: Roster,
+	by: Record<string, string>,
+	clientId: string,
+	kind: 'birth' | 'postpartum',
+	dueDate?: string
+): Promise<string> {
+	const { requestId } = await send<{ requestId: string }>(
+		request,
+		'POST',
+		`/api/practices/${roster.practiceId}/clients/${clientId}/engagement-requests`,
+		by,
+		{ kind, ...(dueDate !== undefined && { dueDate }) }
+	);
+	return requestId;
+}
+
+async function completeWork(
+	request: APIRequestContext,
+	roster: Roster,
+	engagementId: string,
+	pregnancyEndedOn: string
+): Promise<void> {
+	const path = `/api/practices/${roster.practiceId}/engagements/${engagementId}`;
+	await send(request, 'PUT', `${path}/birth-outcome`, roster.owner, { birthOutcome: 'live_birth', pregnancyEndedOn });
+	await send(request, 'PATCH', `${path}/status`, roster.owner, { status: 'completed', endingReason: 'care_complete' });
+}
+
+const ROSALIND_CHANGES = 36;
+const ROSALIND_STREETS = ['41 Alexander Street', '212 Park Avenue', '9 Rutgers Street', '1350 East Avenue', '77 Culver Road', '15 Sherwood Drive'];
+const ROSALIND_NAMES = ['Roz', 'Rosa', 'Rosie', 'Lindy'];
+const ROSALIND_POSTAL_CODES = ['14607', '14620', '14618', '14610', '14609', '14611'];
+
+const ROSALIND_CHANGE_KINDS: readonly ((index: number, round: number) => Partial<ClientFacts>)[] = [
+	(_, round) => ({ addressLine1: ROSALIND_STREETS[round], addressLocality: 'Rochester', addressRegion: 'NY' }),
+	(index) => ({ phone: `(585) 555-0${300 + index}` }),
+	(_, round) => ({ preferredName: ROSALIND_NAMES[round % ROSALIND_NAMES.length] }),
+	(_, round) => ({ addressLine2: `Apt ${round + 2}` }),
+	(_, round) => ({ email: `rosalind.quigley${round}@sim.doula.cloud` }),
+	(_, round) => ({ addressPostalCode: ROSALIND_POSTAL_CODES[round] })
+];
+
+const rosalindChange = (index: number): Partial<ClientFacts> =>
+	ROSALIND_CHANGE_KINDS[index % ROSALIND_CHANGE_KINDS.length](index, Math.floor(index / ROSALIND_CHANGE_KINDS.length));
+
+// The states the Client record and Client search draw that the book above does
+// not hold, each on a Client of its own. Alma Sutherland's two Contracts and
+// two Invoices, and the Clients added here, do move the Contracts and
+// Invoices books and the Clients list's counts. New Engagements are written to
+// the database and not approved through the BFF, because every approval
+// spends a Credit and the Practice holds one.
+async function seedClientRecordStates(
+	request: APIRequestContext,
+	roster: Roster,
+	today: string,
+	book: { camille: NamedEngagement; tessa: NamedEngagement; imani: NamedEngagement }
+): Promise<void> {
+	const { practiceId, owner, ownerStaffId, staff } = roster;
+	const priya = staff.priya;
+	const dee = staff.dee;
+	const practicePath = `/api/practices/${practiceId}`;
+	const putQuestions = (fields: readonly object[]) =>
+		send(request, 'PUT', `${practicePath}/client-field-template`, owner, { fields });
+	const startWork = (clientId: string, kind: 'birth' | 'postpartum', status: 'intake' | 'active', startedAt: ThenInPracticeZone, requestedBy = priya.staffId, decidedBy = ownerStaffId) =>
+		seedWorkStarted({ practiceId, clientId, kind, status, requestedBy, decidedBy, startedAt });
+
+	await putQuestions(CLIENT_QUESTIONS);
+
+	// Camille Boyd: her person fields, changed by different Staff over ten weeks.
+	const camilleId = book.camille.clientId;
+	const camilleStart = await readClient(request, roster, camilleId);
+	const camilleRequestId = camilleStart.history.find((row) => row.engagementRequest)!.engagementRequest!.requestId;
+	await changeClient(request, roster, owner, camilleId, {
+		phone: '(585) 555-0124',
+		addressLine1: '418 Meigs Street',
+		addressLocality: 'Rochester',
+		addressRegion: 'NY',
+		addressPostalCode: '14607',
+		dateOfBirth: '1992-06-18'
+	});
+	await changeClient(request, roster, priya.headers, camilleId, { preferredName: 'Millie' });
+	await changeClient(request, roster, priya.headers, camilleId, {
+		fieldValues: {
+			'planned-setting': 'Hospital',
+			'care-provider': 'Dr. Joan Whitaker, Highland Midwives',
+			'at-the-birth': ['Partner', 'Sister'],
+			partner: 'Marcus',
+			allergies: 'Penicillin. Latex gloves too.',
+			pets: true,
+			'found-us': 'A friend',
+			pharmacy: 'Wegmans on Monroe Avenue'
+		}
+	});
+	await changeClient(request, roster, owner, camilleId, { addressLine2: 'Apt 2' });
+	await changeClient(request, roster, dee.headers, camilleId, { phone: '(585) 555-0142' });
+	await putQuestions(CLIENT_QUESTIONS.map((field) => (field.id === 'pharmacy' ? { ...field, archived: true } : field)));
+	backdateClients([
+		{
+			clientId: camilleId,
+			addedAt: at(70, '11:04'),
+			activity: [at(70, '11:04'), at(63, '14:20'), at(41, '10:15'), at(30, '16:40'), at(9, '13:05'), at(1, '17:20')]
+		}
+	]);
+	backdateEngagementRequests([{ requestId: camilleRequestId, requestedAt: at(70, '11:05'), decidedAt: at(70, '11:05') }]);
+
+	await changeClient(request, roster, priya.headers, book.tessa.clientId, {
+		fieldValues: {
+			'planned-setting': 'Birth center',
+			'care-provider': 'Genesee Midwives',
+			partner: 'Jordan',
+			pets: false,
+			'found-us': 'Your care provider'
+		}
+	});
+	await changeClient(request, roster, priya.headers, book.imani.clientId, {
+		fieldValues: {
+			'planned-setting': 'Hospital',
+			partner: 'Devon',
+			allergies: 'None known.',
+			'at-the-birth': ['Partner']
+		}
+	});
+
+	const putOn = (engagementId: string, doula: DoulaSession) =>
+		send(request, 'PUT', `${practicePath}/engagements/${engagementId}/attachments/${doula.staffId}`, owner);
+
+	// A returning Client. Her birth care finished a year ago: Aditi was on it, the
+	// Contract is signed, the deposit paid and the balance, raised after the
+	// birth, never was. Her postpartum care is open in intake with Charlene, the
+	// Contract sent and not signed, no Invoice yet.
+	const alma = await createClient(request, roster, owner, {
+		givenName: 'Alma',
+		familyName: 'Sutherland',
+		email: demoAddress('Alma', 'Sutherland'),
+		phone: '(585) 555-0176'
+	});
+	const almaCare = (engagementId: string, kind: 'birth' | 'postpartum'): NamedEngagement => ({
+		client: { givenName: 'Alma', familyName: 'Sutherland', kind },
+		clientId: alma,
+		engagementId,
+		email: demoAddress('Alma', 'Sutherland')
+	});
+	const almaBirth = almaCare(startWork(alma, 'birth', 'active', at(425, '10:00')), 'birth');
+	await putOn(almaBirth.engagementId, staff.aditi);
+	await contractFor(request, roster, today, almaBirth, await portalSessionFor(request, roster, almaBirth), {
+		startsOn: dayAfter(today, -420),
+		endsOn: dayAfter(today, -330)
+	});
+	const almaDeposit = await raiseInvoice(request, roster, almaBirth, { amountCents: 125_000 });
+	await send(request, 'POST', `${practicePath}/invoices/${almaDeposit}/payments`, owner, {
+		method: 'bank_transfer',
+		note: 'Deposit, bank transfer',
+		paidOn: dayAfter(today, -410)
+	});
+	await raiseInvoice(request, roster, almaBirth);
+	await completeWork(request, roster, almaBirth.engagementId, dayAfter(today, -380));
+	backdateEngagementEnd(almaBirth.engagementId, at(370, '15:30'));
+	backdateEngagementHistory({
+		engagementId: almaBirth.engagementId,
+		startedAt: at(425, '10:00'),
+		firstDoulaAttachedAt: at(425, '10:20'),
+		portalInvitedAt: at(424, '09:30'),
+		contract: { createdAt: at(423, '11:00'), sentAt: at(422, '09:15'), signedAt: at(420, '18:40') },
+		activity: [
+			{ action: 'doula_attached', nth: 1, at: at(425, '10:20:30') },
+			{ action: 'portal_invite_sent', nth: 1, at: at(424, '09:30') },
+			{ action: 'contract_created', nth: 1, at: at(423, '11:00') },
+			{ action: 'contract_priced', nth: 1, at: at(423, '11:00:30') },
+			{ action: 'contract_edited', nth: 1, at: at(423, '11:12') },
+			{ action: 'contract_sent', nth: 1, at: at(422, '09:15') },
+			{ action: 'portal_account_provisioned', nth: 1, at: at(421, '20:10') },
+			{ action: 'contract_signed', nth: 1, at: at(420, '18:40') },
+			{ action: 'invoice_raised', nth: 1, at: at(420, '19:00') },
+			{ action: 'payment_recorded', nth: 1, at: at(410, '12:00') },
+			{ action: 'invoice_paid', nth: 1, at: at(410, '12:00:30') },
+			{ action: 'invoice_raised', nth: 2, at: at(369, '09:00') }
+		],
+		messages: [],
+		visits: [],
+		plans: {},
+		invoices: [
+			{ raisedAt: at(420, '19:00'), dueAt: at(406, '19:00'), paidAt: at(410, '12:00') },
+			{ raisedAt: at(369, '09:00'), dueAt: at(339, '09:00') }
+		]
+	});
+	const almaPostpartum = almaCare(startWork(alma, 'postpartum', 'intake', at(12, '14:10'), priya.staffId, dee.staffId), 'postpartum');
+	await putOn(almaPostpartum.engagementId, staff.charlene);
+	await contractFor(request, roster, today, almaPostpartum, undefined, { startsOn: dayAfter(today, -11), endsOn: dayAfter(today, 60) });
+	backdateEngagementHistory({
+		engagementId: almaPostpartum.engagementId,
+		startedAt: at(12, '14:10'),
+		firstDoulaAttachedAt: at(12, '14:30'),
+		contract: { createdAt: at(11, '10:00'), sentAt: at(11, '10:30') },
+		activity: [
+			{ action: 'doula_attached', nth: 1, at: at(12, '14:30:30') },
+			{ action: 'contract_created', nth: 1, at: at(11, '10:00') },
+			{ action: 'contract_priced', nth: 1, at: at(11, '10:00:30') },
+			{ action: 'contract_edited', nth: 1, at: at(11, '10:12') },
+			{ action: 'contract_sent', nth: 1, at: at(11, '10:30') }
+		],
+		messages: [],
+		visits: [],
+		plans: {},
+		invoices: []
+	});
+	backdateClients([{ clientId: alma, addedAt: at(425, '09:40'), activity: [at(425, '09:40')] }]);
+
+	// Clients with no care: Dana's number is the digits alone, Priscilla's record a name and an email.
+	await createClient(request, roster, owner, { givenName: 'Dana', familyName: 'Pruitt', phone: '5855550163' });
+	await createClient(request, roster, owner, {
+		givenName: 'Priscilla',
+		familyName: 'Okoye',
+		email: demoAddress('Priscilla', 'Okoye')
+	});
+
+	// Priya asked for both kinds of work for Joanna Ferreira, and neither is decided.
+	const joanna = await createClient(request, roster, priya.headers, {
+		givenName: 'Joanna',
+		familyName: 'Ferreira',
+		email: demoAddress('Joanna', 'Ferreira'),
+		phone: '585-555-0184'
+	});
+	const joannaBirth = await askForWork(request, roster, priya.headers, joanna, 'birth', dayAfter(today, 75));
+	await askForWork(request, roster, priya.headers, joanna, 'postpartum');
+	backdateEngagementRequests([{ requestId: joannaBirth, requestedAt: at(2, '09:40') }]);
+
+	// Lucia Montague: one request refused, one withdrawn, one approved by Dee.
+	const lucia = await createClient(request, roster, priya.headers, {
+		givenName: 'Lucia',
+		familyName: 'Montague',
+		email: demoAddress('Lucia', 'Montague'),
+		phone: '+15855550191'
+	});
+	const refused = await askForWork(request, roster, priya.headers, lucia, 'birth', dayAfter(today, 120));
+	await send(request, 'POST', `${practicePath}/engagement-requests/${refused}/refuse`, owner, {
+		reason: 'Her due date is past the four months we take bookings for. Ask again in the new year.'
+	});
+	const withdrawn = await askForWork(request, roster, priya.headers, lucia, 'postpartum');
+	await send(request, 'POST', `${practicePath}/engagement-requests/${withdrawn}/withdraw`, priya.headers);
+	startWork(lucia, 'postpartum', 'intake', at(11, '13:30'), priya.staffId, dee.staffId);
+	backdateEngagementRequests([
+		{ requestId: refused, requestedAt: at(20, '10:05'), decidedAt: at(19, '09:15') },
+		{ requestId: withdrawn, requestedAt: at(18, '15:20'), decidedAt: at(18, '16:45') }
+	]);
+	backdateClients([{ clientId: lucia, addedAt: at(20, '10:00'), activity: [at(20, '10:00')] }]);
+
+	// Two records for one person, merged. The survivor has been kept up by
+	// several Staff over three years, 36 changes, so her Activity runs past a page.
+	const rosalind = await createClient(request, roster, owner, {
+		givenName: 'Rosalind',
+		familyName: 'Quigley',
+		email: demoAddress('Rosalind', 'Quigley')
+	});
+	const keepers = [owner, priya.headers, dee.headers, staff.joss.headers, staff.marisol.headers, staff.bethany.headers, staff.aditi.headers];
+	const rosalindMoments: ThenInPracticeZone[] = [at(1095, '09:10')];
+	for (let index = 0; index < ROSALIND_CHANGES; index++) {
+		await changeClient(request, roster, keepers[index % keepers.length], rosalind, rosalindChange(index));
+		const time: ThenInPracticeZone['time'] = `${9 + ((index * 5) % 9)}:${String((index * 17) % 60).padStart(2, '0')}`;
+		rosalindMoments.push(at(1085 - index * 30, time));
+	}
+	rosalindMoments.push(at(2, '10:05'));
+	const rosalindAgain = await createClient(
+		request,
+		roster,
+		priya.headers,
+		{ givenName: 'Rosalind', familyName: 'Quigley', phone: '(585) 555-0133', dateOfBirth: '1990-11-02' },
+		true
+	);
+	const absorbedRecord = await readClient(request, roster, rosalindAgain);
+	const { id: survivor, mergedFrom } = await send<{ id: string; mergedFrom: string }>(
+		request,
+		'POST',
+		`${practicePath}/clients/${rosalindAgain}/merge`,
+		owner,
+		{ ...NO_FACTS, ...absorbedRecord, fieldValues: {}, otherClientId: rosalind }
+	);
+	backdateClients([
+		{ clientId: survivor, addedAt: at(1095, '09:10'), activity: rosalindMoments },
+		{ clientId: mergedFrom, addedAt: at(22, '15:45'), activity: [at(22, '15:45'), at(2, '10:05')], mergedAt: at(2, '10:05') }
+	]);
+
+	// The portal invitation, three ways it does not end in an accepted Client.
+	const invited = async (givenName: string, familyName: string): Promise<{ engagement: NamedEngagement; clientId: string }> => {
+		const clientId = await createClient(request, roster, owner, { givenName, familyName, email: demoAddress(givenName, familyName) });
+		const engagementId = startWork(clientId, 'postpartum', 'intake', at(20, '11:00'), priya.staffId, dee.staffId);
+		const engagement: NamedEngagement = { client: { givenName, familyName, kind: 'postpartum' }, clientId, engagementId, email: demoAddress(givenName, familyName) };
+		await invitePortal(request, roster, engagement);
+		return { engagement, clientId };
+	};
+	const bounced = await invited('Brielle', 'Tran');
+	const blocked = await invited('Imelda', 'Vance');
+	const waiting = await invited('Ruthanne', 'Kowalczyk');
+	setPortalInviteDelivery([bounced.clientId, blocked.clientId], 'bounced');
+	setPortalInviteDelivery([waiting.clientId], 'sent');
+	suppressEmail(blocked.engagement.email);
+
+	// Two Clients who share a name, and one found only by the name she goes by.
+	const nadine = await createClient(request, roster, owner, {
+		givenName: 'Nadine',
+		familyName: 'Pereira',
+		email: demoAddress('Nadine', 'Pereira'),
+		dateOfBirth: '1989-03-14'
+	});
+	const nadineBirth = startWork(nadine, 'birth', 'active', at(560, '10:30'));
+	await putOn(nadineBirth, staff.delia);
+	await completeWork(request, roster, nadineBirth, dayAfter(today, -500));
+	backdateEngagementEnd(nadineBirth, at(490, '14:00'));
+	backdateDoulaAttached(nadineBirth, at(560, '10:50'));
+	const nadinePostpartum = startWork(nadine, 'postpartum', 'active', at(485, '09:30'));
+	await putOn(nadinePostpartum, staff.kimiko);
+	await completeWork(request, roster, nadinePostpartum, dayAfter(today, -500));
+	backdateEngagementEnd(nadinePostpartum, at(440, '16:10'));
+	backdateDoulaAttached(nadinePostpartum, at(485, '09:50'));
+	backdateClients([{ clientId: nadine, addedAt: at(570, '09:00'), activity: [at(570, '09:00')] }]);
+	const nadineAgain = await createClient(
+		request,
+		roster,
+		priya.headers,
+		{ givenName: 'Nadine', familyName: 'Pereira', phone: '(585) 555-0158', dateOfBirth: '1994-08-02' },
+		true
+	);
+	const nadineNewCare = startWork(nadineAgain, 'postpartum', 'intake', at(20, '11:40'), priya.staffId, dee.staffId);
+	await putOn(nadineNewCare, staff.rowan);
+	backdateDoulaAttached(nadineNewCare, at(20, '12:00'));
+	backdateClients([{ clientId: nadineAgain, addedAt: at(21, '10:05'), activity: [at(21, '10:05')] }]);
+	await createClient(request, roster, owner, {
+		givenName: 'Evangeline',
+		familyName: 'Rutherford',
+		preferredName: 'Zuri',
+		email: demoAddress('Evangeline', 'Rutherford')
+	});
+
+	// Staff-only Notes on the person: Alma's three, the last corrected after it was written, and Camille's one.
+	const addNote = (doula: Session, clientId: string, body: string) =>
+		send<{ id: string }>(request, 'POST', `${practicePath}/clients/${clientId}/notes`, doula, { body });
+	await addNote(
+		staff.aditi.headers,
+		alma,
+		'Thirty-one hours, ending in the hospital. Alma wanted her sister in the room and the lights low, and the unit could not always give her that. For next time she asked that whoever is with her says so out loud at the start, early, before it gets hard. She would rather not be asked to rate her pain.'
+	);
+	await addNote(
+		dee.headers,
+		alma,
+		'Texts reach her; calls go to voicemail. Early afternoon, while the baby naps, is best. Her sister Maribel is her backup contact and knows about the care.'
+	);
+	const almaStart = await addNote(
+		owner,
+		alma,
+		'Postpartum care starts with Charlene. Alma wants a gentle start, no new routines the first week. She said she felt rushed at the hospital and wants this to feel different.'
+	);
+	await send(request, 'PATCH', `${practicePath}/clients/${alma}/notes/${almaStart.id}`, owner, {
+		body: 'Postpartum care starts with Charlene. Alma wants a gentle start, no new routines the first week. She said she felt rushed at the hospital and wants this to feel different. Maribel is there the first two Tuesdays, so plan around her.'
+	});
+	backdateClientNotes(alma, [
+		{ writtenAt: at(376, '16:10') },
+		{ writtenAt: at(120, '13:25') },
+		{ writtenAt: at(13, '09:30'), changedAt: at(11, '15:05') }
+	]);
+	await addNote(
+		priya.headers,
+		camilleId,
+		'Marcus should be in the room for any Visit about feeding. Penicillin allergy is on her record; she also reacts to latex gloves, so say so to anyone who comes.'
+	);
+	backdateClientNotes(camilleId, [{ writtenAt: at(30, '10:30') }]);
+
+	// A Client erased on request, with nothing owed.
+	const colette = await createClient(request, roster, owner, {
+		givenName: 'Colette',
+		familyName: 'Brandvold',
+		email: demoAddress('Colette', 'Brandvold')
+	});
+	backdateClients([{ clientId: colette, addedAt: at(40, '10:00'), activity: [at(40, '10:00')] }]);
+	eraseClientRecord(practiceId, colette, ownerStaffId, at(9, '11:15'));
 }
 
 export interface DemoPractice {
@@ -1331,7 +1798,7 @@ export async function seedDemoPractice(request: APIRequestContext): Promise<Demo
 	const roster = await buildRoster(request);
 	const tail = await provisionTail(request, roster.practiceId, roster.owner, roster.staff, demoTail(today));
 	await spreadTailAcrossPhases(request, roster, today, tail);
-	const [camille, , imani] = await seedPriyaBook(request, roster, today);
+	const [camille, tessa, imani] = await seedPriyaBook(request, roster, today);
 	await seedAfterALoss(request, roster, today);
 	await seedOffers(request, roster, today, tail);
 	await seedInvoiceBook(request, roster, today, tail);
@@ -1341,6 +1808,8 @@ export async function seedDemoPractice(request: APIRequestContext): Promise<Demo
 	await seedWithheldReminders(request, roster, today);
 	await seedCamilleHistory(request, roster, today, camille);
 	await seedWalkStates(request, roster, today, tail, unsigned);
+	await seedClientRecordStates(request, roster, today, { camille, tessa, imani });
+	backdateClientsToTheirCare();
 	return { practiceId: roster.practiceId, seeded: true };
 }
 

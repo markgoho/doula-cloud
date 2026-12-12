@@ -2,7 +2,7 @@
 
 The recipe the main session follows to walk one persona through the running local stack. Two agents share the work ([#2352](https://github.com/markgoho/doula-cloud/issues/2352)):
 
-- **`persona-walker`** (`.claude/agents/persona-walker.md`) has browser tools only. It cannot read the code, the journey maps or the test plans, so it finds its way by the screen alone, as the persona would. It returns a raw act log with a timing it measured and a screenshot for every act.
+- **The walker** uses the browser only: `persona-walker` (`.claude/agents/persona-walker.md`), given the brief below. Its tools are the Claude in Chrome tools and never the chrome-devtools server (the founder, 2026-12-10; the definition changed 2026-12-11). It cannot read the code, the journey maps or the test plans, so it finds its way by the screen alone, as the persona would. It returns a raw act log with a timing it measured and a screenshot for every act.
 - **`walk-evaluator`** (`.claude/agents/walk-evaluator.md`) has the repo. It turns the act log into a friction log in the format of [`docs/simulation/README.md`](../simulation/README.md).
 
 The split is the point. A walker that has read `app/src` or a test plan already knows where the button is, and every walk it takes is contaminated without anyone seeing it. The brief below is the walker's whole knowledge, so it is built to carry what the persona knows and nothing the code says.
@@ -42,17 +42,16 @@ Record `git rev-parse HEAD`: the evaluator needs the walked SHA.
 
 One profile per walk, held for the whole walk, and named in the walker's brief and in the log header. Default is the first row of each.
 
-| Condition | Values | `emulate` / how |
+| Condition | Values | How |
 | --- | --- | --- |
-| Viewport | `320x640x2,mobile,touch` (ADR-0024's floor), `390x844x3,mobile,touch`, `1280x800x1` | `viewport` |
-| Network | none, `Slow 4G`, `Slow 3G`, `Offline` partway (ADR-0059) | `networkConditions` |
-| CPU | 1, 4 | `cpuThrottlingRate` |
-| Input | pointer, keyboard only, screen reader (the accessibility snapshot only) | stated in the brief; the walker keeps to it |
-| Display | none, `prefersReducedMotion: reduce`, `forcedColors: active` | `prefersReducedMotion`, `forcedColors` |
+| Viewport | 320x640 (ADR-0024's floor), 390x844, the tab's own width | a narrow width is a same-origin iframe of that size in the walker's own tab, added with `javascript_tool` (`.impeccable/rubrics/grader-brief.md` gives the recipe); the window is never resized |
+| Network | none, no signal partway (ADR-0059) | the walker does not set it; the orchestrator gathers a refused read and no signal for the evidence pack by wrapping `window.fetch` in the page |
+| Input | pointer, keyboard only, screen reader (the accessibility tree only) | stated in the brief; the walker keeps to it |
+| Display | none | reduced motion and forced colors cannot be set in this browser, so a walk does not carry them; a grader judges them from source |
 
-Choose from what the persona file says about her, and quote the line that settles it: Maya "is on call. Anything that needs a laptop and twenty quiet minutes will not get done" is a phone walk. A throttled walk's timings still take the 1 s and 10 s bands, and are compared only with a walk under the same profile.
+Choose from what the persona file says about her, and quote the line that settles it: Maya "is on call. Anything that needs a laptop and twenty quiet minutes will not get done" is a phone walk. A walk's timings take the 1 s and 10 s bands, and are compared only with a walk under the same profile.
 
-Timezone is not a condition a walk can set: `emulate` has no timezone option, so the walking browser reports the machine's zone, UTC on the dev box. A value the product pre-fills from the browser's timezone, such as the one on `/signup/where`, is the harness's zone, not the persona's. The evaluator records it and never grades it.
+Timezone is not a condition a walk can set, so the walking browser reports the machine's zone, UTC on the dev box. A value the product pre-fills from the browser's timezone, such as the one on `/signup/where`, is the harness's zone, not the persona's. The evaluator records it and never grades it.
 
 ## 3. Build the brief
 
@@ -84,9 +83,9 @@ Read the finished brief once for anything the persona would not know: a route ot
 
 ## 4. Walk, then evaluate
 
-1. Spawn `persona-walker` with the brief, `model: "opus"`, in the foreground. One walk at a time.
+1. Spawn the walker with the brief, `model: "opus"`. Up to three walks run at once on one stack, each persona signed in on its own loopback origin: start the stack with `EXTRA_EXPECTED_ORIGINS` set to the extra origins (`docs/environment.md`), give each walker an origin of its own (`127.0.0.1`, or `<name>.localhost` for each further persona) as its start origin, and leave `localhost` to the session the graders use.
 2. Save its final message to `<scratchpad>/<slug>-acts.md`.
 3. Spawn `walk-evaluator` with `model: "opus"`, naming: the act log, the shots directory, the slug, the conditions profile, the walked SHA, and the output file. A walk that is part of a simulation run writes to `docs/simulation/runs/<run-id>/<slug>.md`, and the evaluator copies each shot it cites into that run's `shots/` as `<slug>-<entry-id>.png`; any other walk writes to the scratchpad and cites the walker's `<slug>-act-<n>.png` as it is.
-4. Close the walker's pages and stop the stack.
+4. Close the walker's pages, and stop the stack once the last walk on it has ended.
 
 The walk is admissible when the evaluator reports zero `u` entries. A `u` is a harness failure, so fix the capture before walking again rather than writing around it. Turning entries into filed issues is [`docs/simulation/findings.md`](../simulation/findings.md)'s pass, after the walk.

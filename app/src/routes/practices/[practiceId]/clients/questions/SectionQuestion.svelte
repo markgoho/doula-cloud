@@ -25,6 +25,7 @@
 
 	const index = $derived(Number(page.params.sectionIndex));
 	const section = $derived(journey.sections[index]);
+	const fields = $derived(section?.fields.filter((field) => journey.isAsked?.(field.id) ?? true) ?? []);
 
 	// A Practice can archive its last field, or rename a section, between
 	// one visit and the next -- and a bookmark outlives either. An index
@@ -48,7 +49,7 @@
 	>
 		{#snippet controls()}
 			<ClientFieldAnswers
-				fields={section.fields}
+				{fields}
 				values={journey.draft.answers.fieldValues}
 				onChange={(fieldId, value) => journey.draft.setFieldValue(fieldId, value)}
 				idPrefix="intake-field-{index}"

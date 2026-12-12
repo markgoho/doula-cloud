@@ -604,8 +604,8 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 	seedEngagement(clientId, practiceId);
 
 	// A third Client, held in its own pending-Request state (#535): the
-	// hub's Withdraw block (a Notice describing the pending Request, plus
-	// a Withdraw Button shown only to the Request's own requester) never
+	// record's waiting card (the pending Request's strip and rows, plus
+	// a "Withdraw the birth request" button shown only to the Request's own requester) never
 	// gets scanned otherwise, since Jane above carries only a live
 	// Engagement. Seeded directly via seedEngagementRequest rather than
 	// through the real endpoint -- the signed-in Owner already holds
@@ -619,7 +619,7 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 	//
 	// The returned id also seeds the approval screen route further down --
 	// this is the only pending Request the Staff-session test has, so
-	// both the hub's Withdraw block and the approval screen scan the same
+	// both the record's waiting card and the approval screen scan the same
 	// fixture rather than paying for a second Request.
 	const pendingRequestClientId = await seedClient(request, practiceId, seeded.staffHeaders, {
 		givenName: 'Casey',
@@ -798,10 +798,34 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: 'Jane Smith'
 	},
 	{
+		key: 'practices/[practiceId]/clients/[clientId] (details)',
+		archetype: 'D',
+		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}#details`,
+		h1: 'Jane Smith'
+	},
+	{
+		key: 'practices/[practiceId]/clients/[clientId] (practice questions)',
+		archetype: 'D',
+		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}#practice-questions`,
+		h1: 'Jane Smith'
+	},
+	{
+		key: 'practices/[practiceId]/clients/[clientId] (notes)',
+		archetype: 'D',
+		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}#notes`,
+		h1: 'Jane Smith'
+	},
+	{
+		key: 'practices/[practiceId]/clients/[clientId] (activity)',
+		archetype: 'D',
+		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}#activity`,
+		h1: 'Jane Smith'
+	},
+	{
 		// #535: the same hub, scanned a second time for a Client whose
 		// pending Engagement Request was requested by this signed-in
-		// session -- the only state that puts the Withdraw Button and
-		// its surrounding pending-Request Notice in the DOM.
+		// session -- the only state that puts the Withdraw button and
+		// its waiting card in the DOM.
 		key: 'practices/[practiceId]/clients/[clientId] (pending request)',
 		archetype: 'D',
 		url: (s) => `/practices/${s.practiceId}/clients/${s.pendingRequestClientId}`,
@@ -830,7 +854,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/clients/[clientId]/engagement-requests/new',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}/engagement-requests/new`,
-		h1: /^Start work with Jane Smith$/
+		h1: /^Start new work with Jane Smith$/
 	},
 	{
 		// #1610: her details journey, opened through its door the way
@@ -838,7 +862,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/clients/[clientId]/details/name',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}/details`,
-		h1: "What is Jane's name?"
+		h1: /like to be called\? \(optional\)$/
 	},
 	{
 		key: 'practices/[practiceId]/clients/[clientId]/details/date-of-birth',
@@ -847,16 +871,10 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: /date of birth\? \(optional\)$/
 	},
 	{
-		key: 'practices/[practiceId]/clients/[clientId]/details/check',
-		archetype: 'E',
-		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}/details/check`,
-		h1: /^Check Jane's details/
-	},
-	{
 		key: 'practices/[practiceId]/clients/search',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/clients/search`,
-		h1: 'Find a Client'
+		h1: 'Find or add a Client'
 	},
 	{
 		key: 'practices/[practiceId]/clients/new/name',
@@ -1176,7 +1194,7 @@ const NO_SECOND_FACTOR_ROUTES: SeededRoute<StaffSeed>[] = [
 	{
 		key: 'practices/[practiceId]/clients/[clientId] (no second factor)',
 		archetype: 'D',
-		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}`,
+		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}#erase-data`,
 		h1: 'Jane Smith',
 		reach: awaitSecondFactorNeeded
 	},

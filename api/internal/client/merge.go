@@ -7,7 +7,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -67,15 +66,8 @@ type MergeResponse struct {
 // staffauth.Middleware.
 func MergeHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
-		sourceOnFile, ok := requireRecord(w, r, c, c.ClientID)
+		sourceOnFile, ok := requireMergeSource(w, r, c)
 		if !ok {
-			return
-		}
-		// A tombstone here is the retry-safety case the route's
-		// idempotency exemption names: a second merge of the same source
-		// 409s rather than setMergedInto's UPDATE silently matching zero
-		// rows under clients_update's USING clause.
-		if !clientstanding.ActMerge.Require(w, r, c.Tx, c.ClientID) {
 			return
 		}
 
@@ -91,66 +83,14 @@ func MergeHandler() http.Handler {
 		if !staffauth.ParseUUID(w, "otherClient", otherClientID) {
 			return
 		}
-		if otherClientID == c.ClientID {
-			apierr.WriteError(w, "A Client record cannot be merged into itself.", http.StatusConflict)
-			return
-		}
-
-		if !staffauth.RequireClientAccess(w, r, c.Tx, c.Reader, otherClientID) {
-			return
-		}
-		otherOnFile, ok := requireRecord(w, r, c, otherClientID)
+		plan, ok := planMergeWith(w, r, c, otherClientID, req.Record, sourceOnFile)
 		if !ok {
 			return
 		}
-		// Never a chain and never into an erased record (ADR-0017's
-		// amendment): the other record must be live too.
-		if !clientstanding.ActMergeInto.Require(w, r, c.Tx, otherClientID) {
-			return
-		}
-
-		sourceAttached, sourceCreatedAt, err := mergeFacts(r.Context(), c.Tx, c.ClientID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		otherAttached, otherCreatedAt, err := mergeFacts(r.Context(), c.Tx, otherClientID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-
-		// survivorTyped is what fold's precedence rule runs against for the
-		// survivor's side -- the record open for editing contributes its
-		// freshly typed values (not yet saved) rather than its stale
-		// on-file copy, since those typed values are what this save would
-		// have written had gate two not fired. survivorOnFile is the row's
-		// actual, currently-saved state, which the audit diff must compare
-		// against -- using survivorTyped there would hide the true size of
-		// the change this write makes.
-		var survivorID, absorbedID string
-		var survivorTyped, survivorOnFile, absorbedRecord Record
-		if resolveMergeDirection(sourceAttached, otherAttached, sourceCreatedAt, otherCreatedAt) {
-			survivorID, absorbedID = otherClientID, c.ClientID
-			survivorTyped, survivorOnFile, absorbedRecord = otherOnFile, otherOnFile, req.Record
-		} else {
-			survivorID, absorbedID = c.ClientID, otherClientID
-			survivorTyped, survivorOnFile, absorbedRecord = req.Record, sourceOnFile, otherOnFile
-		}
-
-		// Asked before anything is written. Two pending Requests of one
-		// kind cannot live under one Client
-		// (engagement_requests_one_pending, 00042), and a merge that
-		// discovered that at the UPDATE could only report it as a 500.
-		if kind, err := pendingRequestKindCollision(r.Context(), c.Tx, absorbedID, survivorID); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		} else if kind != "" {
+		survivorID, absorbedID, survivorOnFile := plan.SurvivorID, plan.AbsorbedID, plan.SurvivorOnFile
+		if plan.PendingKind != "" {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition,
-				"both records have a pending "+kind+" request: decide one of them before merging", nil)
+				"both records have a pending "+plan.PendingKind+" request: decide one of them before merging", nil)
 			return
 		}
 
@@ -172,8 +112,7 @@ func MergeHandler() http.Handler {
 			return
 		}
 
-		merged := fold(absorbedRecord, survivorTyped)
-		merged.ID = survivorID
+		merged := plan.Merged
 		if err := updateClient(r.Context(), c.Tx, survivorID, merged); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -383,6 +322,9 @@ type movedCounts struct {
 	// counted separately so the diff never reads as though an invitation
 	// changed hands.
 	RevokedInvitations int `json:"revokedInvitations"`
+	// Notes counts the Staff-only notes that follow the woman to the
+	// surviving record (#2754): both records' notes are kept.
+	Notes int `json:"notes"`
 }
 
 // moveAttachments re-points everything that follows the woman from the
@@ -431,6 +373,14 @@ func moveAttachments(ctx context.Context, tx *sql.Tx, absorbedID, survivorID, st
 		return movedCounts{}, err
 	}
 	moved.ConsultationRequests = consultationRequests
+
+	notes, err := moveRows(ctx, tx,
+		`UPDATE client_notes SET client_id = $2 WHERE client_id = $1`, absorbedID, survivorID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return movedCounts{}, err
+	}
+	moved.Notes = notes
 
 	// A pending invitation is revoked rather than moved. It is
 	// re-sendable, moving one would collide with
@@ -521,52 +471,112 @@ func pendingRequestKindCollision(ctx context.Context, tx *sql.Tx, a, b string) (
 	return kind.String, nil
 }
 
-// fold is the merge value rule ADR-0017's amendment names: a non-blank
-// value from the absorbed record wins, a blank never overwrites.
-// Mirrors app/src/lib/intakeMerge.ts's mergedEditFields exactly, restated
-// for two full Records instead of intake's answers-against-a-match
-// shape -- "absorbed" plays the role "typed" plays there, "survivor"
-// plays the role "on file" plays there.
+// fold is the merge value rule ADR-0040's 2026-12-11 amendment names: the
+// kept record's non-blank value stays, and the absorbed record's value
+// only fills a blank. The absorbed record's differing value is not copied
+// anywhere; its own row and sealed Activity keep it.
 func fold(absorbed, survivor Record) Record {
-	pick := func(a, b string) string {
-		if strings.TrimSpace(a) != "" {
-			return a
+	pick := func(kept, joined string) string {
+		if strings.TrimSpace(kept) != "" {
+			return kept
 		}
-		return b
+		return joined
 	}
 	return Record{
 		ID:                survivor.ID,
-		GivenName:         pick(absorbed.GivenName, survivor.GivenName),
-		FamilyName:        pick(absorbed.FamilyName, survivor.FamilyName),
-		PreferredName:     pick(absorbed.PreferredName, survivor.PreferredName),
-		Email:             pick(absorbed.Email, survivor.Email),
-		Phone:             pick(absorbed.Phone, survivor.Phone),
-		AddressLine1:      pick(absorbed.AddressLine1, survivor.AddressLine1),
-		AddressLine2:      pick(absorbed.AddressLine2, survivor.AddressLine2),
-		AddressLocality:   pick(absorbed.AddressLocality, survivor.AddressLocality),
-		AddressRegion:     pick(absorbed.AddressRegion, survivor.AddressRegion),
-		AddressPostalCode: pick(absorbed.AddressPostalCode, survivor.AddressPostalCode),
-		DateOfBirth:       pick(absorbed.DateOfBirth, survivor.DateOfBirth),
+		GivenName:         pick(survivor.GivenName, absorbed.GivenName),
+		FamilyName:        pick(survivor.FamilyName, absorbed.FamilyName),
+		PreferredName:     pick(survivor.PreferredName, absorbed.PreferredName),
+		Email:             pick(survivor.Email, absorbed.Email),
+		Phone:             pick(survivor.Phone, absorbed.Phone),
+		AddressLine1:      pick(survivor.AddressLine1, absorbed.AddressLine1),
+		AddressLine2:      pick(survivor.AddressLine2, absorbed.AddressLine2),
+		AddressLocality:   pick(survivor.AddressLocality, absorbed.AddressLocality),
+		AddressRegion:     pick(survivor.AddressRegion, absorbed.AddressRegion),
+		AddressPostalCode: pick(survivor.AddressPostalCode, absorbed.AddressPostalCode),
+		DateOfBirth:       pick(survivor.DateOfBirth, absorbed.DateOfBirth),
 		FieldValues:       mergeFieldValues(survivor.FieldValues, absorbed.FieldValues),
 	}
 }
 
-// mergeFieldValues layers absorbed's Practice-defined values over
-// survivor's -- the same "{...onFileValues, ...answers.fieldValues}"
-// rule intakeMerge.ts's mergedEditFields applies, restated for two
-// stored blobs instead of one blob and one answer map. A field this
-// Practice asks today does not erase one it asked last year: an absent
-// key on the absorbed side leaves the survivor's own value in place.
+// mergeFieldValues keeps survivor's Practice-defined answers and fills a
+// blank or absent one from absorbed. An answer is blank when it is null,
+// an empty or whitespace string, or an empty list. A field this Practice
+// asks today does not erase one it asked last year: a key only the
+// survivor holds stays.
 func mergeFieldValues(survivor, absorbed jsontext.Value) jsontext.Value {
 	merged := map[string]jsontext.Value{}
 	_ = json.Unmarshal(survivor, &merged)
 	var absorbedValues map[string]jsontext.Value
 	_ = json.Unmarshal(absorbed, &absorbedValues)
-	maps.Copy(merged, absorbedValues)
+	for id, value := range absorbedValues {
+		if isBlankAnswer(merged[id]) {
+			merged[id] = value
+		}
+	}
 	out, err := json.Marshal(merged)
 	if err != nil {
 		// coverage:ignore reason: a map of string to jsontext.Value always marshals cleanly, not exercised by unit tests
 		return []byte("{}")
 	}
 	return out
+}
+
+func isBlankAnswer(v jsontext.Value) bool {
+	var s string
+	if json.Unmarshal(v, &s) == nil {
+		return strings.TrimSpace(s) == ""
+	}
+	var list []jsontext.Value
+	if json.Unmarshal(v, &list) == nil {
+		return len(list) == 0
+	}
+	return len(v) == 0 || string(v) == "null"
+}
+
+func requireMergeSource(w http.ResponseWriter, r *http.Request, c staffauth.Call) (Record, bool) {
+	sourceOnFile, ok := requireRecord(w, r, c, c.ClientID)
+	if !ok {
+		return Record{}, false
+	}
+	if !clientstanding.ActMerge.Require(w, r, c.Tx, c.ClientID) {
+		return Record{}, false
+	}
+	return sourceOnFile, true
+}
+
+func planMergeWith(w http.ResponseWriter, r *http.Request, c staffauth.Call, otherID string, draft, sourceOnFile Record) (mergePlan, bool) {
+	if otherID == c.ClientID {
+		apierr.WriteError(w, "A Client record cannot be merged into itself.", http.StatusConflict)
+		return mergePlan{}, false
+	}
+	if !staffauth.RequireClientAccess(w, r, c.Tx, c.Reader, otherID) {
+		return mergePlan{}, false
+	}
+	otherOnFile, ok := requireRecord(w, r, c, otherID)
+	if !ok {
+		return mergePlan{}, false
+	}
+	if !clientstanding.ActMergeInto.Require(w, r, c.Tx, otherID) {
+		return mergePlan{}, false
+	}
+	if !c.Reader.IsOwnerOrAdmin() {
+		collides, err := collidesWith(r.Context(), c.Tx, c.PracticeID, draft, c.ClientID, otherID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return mergePlan{}, false
+		}
+		if !collides {
+			apierr.WriteError(w, msgMergeNeedsOwnerOrAdmin, http.StatusForbidden)
+			return mergePlan{}, false
+		}
+	}
+	plan, err := planMerge(r.Context(), c.Tx, c.ClientID, otherID, draft, sourceOnFile, otherOnFile)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return mergePlan{}, false
+	}
+	return plan, true
 }

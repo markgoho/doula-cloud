@@ -23,22 +23,17 @@
 	 *   record being edited already exists, so the same answer here only
 	 *   keeps it as its own record. The wording says so.
 	 *
-	 * There used to be a third shape here: a page saying no merge was
-	 * possible at all, shown whenever the record being edited held an
-	 * Engagement, an Engagement Request or a portal account. #813
-	 * (ADR-0040) removed it. Two records that both carry history now
-	 * merge for real, so "This is her" is offered on every match and
-	 * attachment only decides which record survives.
+	 * #813 (ADR-0040) removed a page that said no merge was possible at
+	 * all: a match is offered on every record, and attachment only decides
+	 * which record survives.
 	 *
-	 * What the page must still say plainly, because the word "merge"
-	 * promises more than the act delivers: the two histories do not
-	 * become one. Each Client's history is sealed under her own key and
-	 * the log is append-only, so the combined record carries both trails
-	 * side by side, each labeled with the record it came from -- and both
-	 * Credits stay spent.
+	 * The kept record's values stay; the closed record's value fills only
+	 * a fact the kept record leaves blank (the founder's decision of
+	 * 2026-12-11). The review lists the result and names each value that
+	 * is not kept.
 	 */
-	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { onMount, tick, untrack } from 'svelte';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -47,21 +42,25 @@
 	import { matchHistory } from '#lib/clientMatch.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
-	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import QuestionPage from '#lib/components/templates/QuestionPage.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
+	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
-	import { proposedMergeChanges } from '#lib/proposedChanges.js';
 	import { detailsSavedMessage } from '#lib/intakeJourney.js';
 	// #1710: a save leaves this page, so her record says it happened.
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { detailsQuestions } from '../details.js';
+	import DetailsAfterJoin from './DetailsAfterJoin.svelte';
+	import JoinOnFile from './JoinOnFile.svelte';
+	import { matchedFacts } from './matchedFacts.js';
+	import { DROPPED_ADVICE, joinResult } from './readableChanges.js';
+	import { refusedJoin } from './refusedJoin.js';
 
+	const ID_PATTERN = /^[\w-]+$/;
 	const DIFFERENT_PERSON = 'different';
 	// Named rather than generated, so the error summary can point an
 	// entry at the first radio by id.
@@ -82,16 +81,21 @@
 		{ label: 'Possible duplicate', href: base, status: 'current' }
 	]);
 
+	const PENDING_PARAMETER = 'pending';
 	const chosenId = $derived(page.url.searchParams.get('match') ?? '');
+	const isPendingSave = $derived(page.url.searchParams.get(PENDING_PARAMETER) === '1');
 	const reviewing = $derived<CollisionMatch | undefined>(
-		editMergeDraft.matches.find((match) => match.id === chosenId)
+		isPendingSave ? editMergeDraft.matches.find((match) => match.id === chosenId) : undefined
 	);
-	const changes = $derived(reviewing ? proposedMergeChanges(editMergeDraft.fields, reviewing) : []);
 
-	function survivorName(match: CollisionMatch): string {
-		if (match.wouldSurvive) return fullName(match);
-		return fullName(editMergeDraft.fields);
+	function resultOf(match: CollisionMatch) {
+		if (match.wouldSurvive) {
+			return joinResult(match, editMergeDraft.fields, { dropped: (value) => `You typed ${value}. It is not kept.` });
+		}
+		return joinResult(editMergeDraft.fields, match);
 	}
+
+	const result = $derived(reviewing ? resultOf(reviewing) : undefined);
 
 	let answer = $state('');
 	const submission = new FormSubmission();
@@ -103,8 +107,22 @@
 	 * repeated by a page load. Back to her record, the same shape intake's
 	 * own duplicate page uses for the same reason.
 	 */
+	const hasNoDraft = untrack(() => editMergeDraft.matches.length === 0);
+	let hasSaved = $state(false);
+	const doorMatchId = $derived.by(() => {
+		const value = page.url.searchParams.get('match') ?? '';
+		return !reviewing && !hasSaved && ID_PATTERN.test(value) ? value : undefined;
+	});
+
+	afterNavigate(async () => {
+		await tick();
+		const heading = document.querySelector('h1');
+		heading?.setAttribute('tabindex', '-1');
+		heading?.focus();
+	});
+
 	onMount(() => {
-		if (editMergeDraft.matches.length === 0) {
+		if (hasNoDraft && !doorMatchId) {
 			void goto(detailHref(clientId));
 		}
 	});
@@ -133,14 +151,21 @@
 		...editMergeDraft.matches.map((match) => ({
 			value: match.id,
 			label: fullName(match),
-			description: [matchHistory(match, practiceTimeZone()), keptLine(match)]
+			description: [matchHistory(match, practiceTimeZone()), ...matchedFacts(editMergeDraft.fields, match), keptLine(match)]
 		})),
 		{
 			value: DIFFERENT_PERSON,
 			label: 'No, a different person',
-			description: 'Keeps this as its own separate record. Nothing here is merged.'
+			description: 'Saves what you typed on this record, as its own record. Nothing is joined.'
 		}
 	]);
+
+	const chosenMatch = $derived(editMergeDraft.matches.find((entry) => entry.id === answer));
+	const buttonLabel = $derived.by(() => {
+		if (answer === DIFFERENT_PERSON) return 'Save without joining';
+		if (!chosenMatch) return 'Continue';
+		return resultOf(chosenMatch).isUnchanged ? 'Join the two records' : 'Review the join';
+	});
 
 	async function saveAsDifferentPerson() {
 		await submission.run(async () => {
@@ -156,9 +181,10 @@
 			}
 			const id = editMergeDraft.clientId;
 			const message = detailsSavedMessage(editMergeDraft.fields);
+			hasSaved = true;
 			editMergeDraft.clear();
 			await gotoWithOutcome(detailHref(id), message);
-		}, orThrownMessage);
+		}, refusedJoin('save the changes'));
 	}
 
 	async function saveMerge(match: CollisionMatch) {
@@ -170,9 +196,10 @@
 				editMergeDraft.fields,
 				match.id
 			);
+			hasSaved = true;
 			editMergeDraft.clear();
 			await gotoWithOutcome(detailHref(record.id), detailsSavedMessage(record));
-		}, orThrownMessage);
+		}, refusedJoin('join the two records'));
 	}
 
 	async function handleContinue(event: SubmitEvent) {
@@ -187,16 +214,15 @@
 			await saveAsDifferentPerson();
 			return;
 		}
-		const match = editMergeDraft.matches.find((entry) => entry.id === answer);
 		// Nothing this merge would change, so there is nothing to confirm --
 		// straight to the write, the same shortcut intake's own duplicate
 		// page takes. The absorb still happens: this is a write even with
 		// zero field changes, since it tombstones one of the two rows.
-		if (match && proposedMergeChanges(editMergeDraft.fields, match).length === 0) {
-			await saveMerge(match);
+		if (chosenMatch && resultOf(chosenMatch).isUnchanged) {
+			await saveMerge(chosenMatch);
 			return;
 		}
-		await goto(`${base}?match=${encodeURIComponent(answer)}`);
+		await goto(`${base}?match=${encodeURIComponent(answer)}&${PENDING_PARAMETER}=1`);
 	}
 
 	async function handleSaveChanges() {
@@ -213,26 +239,36 @@
 	<ErrorSummary errors={submission.errors} />
 {/snippet}
 
-{#if reviewing}
+{#if doorMatchId}
+	<JoinOnFile otherId={doorMatchId} />
+{:else if result}
 	<QuestionPage
 		journey={detailsQuestions.label}
 		{steps}
 		backHref={base}
-		question={{ as: 'legend', text: `Save these changes to ${survivorName(reviewing)}?` }}
-		hint={`Nothing has been saved yet. No new record is created. ${survivorName(reviewing)}'s record is kept and updated, and the other is closed as a duplicate.`}
+		question={{ as: 'legend', text: 'Join the two records into one?' }}
+		hint={`Nothing has been saved yet. ${result.name}'s record is kept, and the other is closed as a duplicate. No new record is created.`}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	>
 		{#snippet content()}
-			<SummaryList
-				rows={changes.map((change) => ({
-					label: change.label,
-					value: `${change.before} → ${change.after}`
-				}))}
-			/>
+			<stack-l space="var(--space-5)">
+				<DetailsAfterJoin name={result.name} rows={result.rows} />
+				<Text
+					step="body-sm"
+					tone="muted"
+					text="Whatever the closed record holds comes across to the kept record: its pieces of care, with their Contracts, Invoices, Visits and Messages, its requests and notes, and its portal sign-in. A portal invite that has not been accepted is withdrawn. Each Activity entry stays labeled with the record it was written on."
+				/>
+			</stack-l>
 		{/snippet}
 
 		{#snippet actions()}
-			<Button label="Save changes" loading={submission.isSubmitting} onClick={handleSaveChanges} />
+			<stack-l space="var(--space-3)">
+				{#if result.hasDropped}
+					<Text text={DROPPED_ADVICE} />
+				{/if}
+				<Text text="This cannot be undone." />
+				<Button label="Join the two records" loading={submission.isSubmitting} onClick={handleSaveChanges} />
+			</stack-l>
 		{/snippet}
 	</QuestionPage>
 {:else if editMergeDraft.matches.length > 0}
@@ -258,17 +294,17 @@
 					<Text
 						step="body-sm"
 						tone="muted"
-						text="Choosing an existing Client combines the two records into one. Work, requests and portal access move to the record that is kept, and the other record stops appearing anywhere."
+						text="Choosing an existing Client joins the two records into one. Care, requests, notes and portal sign-in move to the kept record, and the other record stops appearing anywhere. The kept record's details stay. The other record only fills in what the kept record leaves blank."
 					/>
 					<Notice
 						variant="info"
-						message="This cannot be undone, and it does not join the two histories. The combined Client keeps both records' history side by side, each labeled with the record it came from. Any Credits already spent stay spent."
+						message="Joining cannot be undone. Each Activity entry stays labeled with the record it was written on. Any Credits already spent stay spent."
 					/>
 				</stack-l>
 			{/snippet}
 
 			{#snippet actions()}
-				<Button type="submit" label="Continue" loading={submission.isSubmitting} />
+				<Button type="submit" label={buttonLabel} loading={submission.isSubmitting} />
 			{/snippet}
 		</QuestionPage>
 	</form>

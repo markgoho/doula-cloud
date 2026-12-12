@@ -1,14 +1,15 @@
 <script lang="ts">
 	/*
-	 * The end of her details journey: what will be saved, with a way back
-	 * to each question, and the one save (#1610, GOV.UK's Check answers
+	 * The end of her details run: what will be saved, with a way back to
+	 * each question, and the one Save (#1610, GOV.UK's Check answers
 	 * pattern).
 	 *
 	 * ## What the rows show
 	 *
-	 * What the save will send (`detailsToSave`): her record, with every
-	 * answer laid over it. A question cleared on its page clears the value
-	 * on file since #2048, so its row says "Not answered".
+	 * Each question the run asked and the person answered
+	 * (`runAnswerSections`). A question passed over with a blank is not
+	 * listed, and nothing already on file is: the run changes nothing that
+	 * has a value (#2754).
 	 *
 	 * ## How it saves
 	 *
@@ -17,29 +18,43 @@
 	 * two gates. Gate one's dialog is the layout's; gate two's question is
 	 * the journey's `duplicate` page, with Back to this page.
 	 */
+	import { onMount } from 'svelte';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '#lib/appState.svelte.js';
 	import { clientDetails } from '#lib/clientDetailsFlow.svelte.js';
-	import { detailsToSave } from '#lib/clientDetailsJourney.js';
+	import { runAnswerSections } from '#lib/clientDetailsJourney.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import CheckAnswers from '#lib/components/templates/CheckAnswers.svelte';
 	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
-	import { answerSections } from '#lib/intakeAnswers.js';
-	import { intakeFlow } from '#lib/intakeFlow.svelte.js';
-	import { DETAILS_STEPS, journeySteps } from '#lib/intakeJourney.js';
+	import { journeySteps } from '#lib/intakeJourney.js';
 	import { detailsQuestions, knownAs } from '../details.js';
 
 	const base = $derived(detailsQuestions.basePath);
 	const steps = $derived(
 		journeySteps(detailsQuestions.steps, base, undefined, clientDetails.draft.visitedSteps)
 	);
-	const askedFieldIds = $derived(
-		detailsQuestions.sections.flatMap((section) => section.fields.map((field) => field.id))
-	);
 	// The layout renders no step until the record is read, so it is here.
-	const toSave = $derived(detailsToSave(clientDetails.record!, clientDetails.draft.answers, askedFieldIds));
-	const sections = $derived(answerSections(toSave, detailsQuestions.sections, base, DETAILS_STEPS, intakeFlow.practiceName));
-	const lastStep = $derived(detailsQuestions.steps.at(-1)!);
+	const sections = $derived(
+		runAnswerSections(clientDetails.record!, clientDetails.draft.answers, detailsQuestions.sections, base)
+	);
+	const lastStep = $derived(detailsQuestions.steps.at(-1));
+	const hasAnswers = $derived(sections.length > 0);
+
+	const isRunInProgress = $derived(clientDetails.draft.visitedSteps.length > 0);
+
+	function focusHeading() {
+		const heading = document.querySelector('h1');
+		heading?.setAttribute('tabindex', '-1');
+		heading?.focus();
+	}
+
+	onMount(() => {
+		if (isRunInProgress) focusHeading();
+		else void goto(detailsQuestions.exitHref, { replaceState: true });
+	});
+	afterNavigate(focusHeading);
 
 	const submission = new FormSubmission();
 
@@ -55,15 +70,22 @@
 	<ErrorSummary errors={submission.errors} />
 {/snippet}
 
+{#if isRunInProgress}
 <CheckAnswers
 	journey={detailsQuestions.label}
+	caption={detailsQuestions.caption}
 	{steps}
-	backHref={`${base}/${lastStep.slug}`}
+	backHref={lastStep ? `${base}/${lastStep.slug}` : detailsQuestions.exitHref}
 	title="Check {knownAs()}'s details before saving"
 	{sections}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 >
 	{#snippet actions()}
-		<Button label="Save these details" loading={submission.isSubmitting} onClick={handleSave} />
+		{#if hasAnswers}
+			<Button label="Save" loading={submission.isSubmitting} onClick={handleSave} />
+		{:else}
+			<Link href={detailsQuestions.exitHref} label="Nothing was added. Back to {knownAs()}'s record" />
+		{/if}
 	{/snippet}
 </CheckAnswers>
+{/if}

@@ -87,7 +87,10 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['merged', "Another record merged into Amara's", "Another record merged into the Client's"],
 	['mfa_required_disabled', 'Two-factor authentication no longer a must for all Staff', 'Two-factor authentication no longer a must for all Staff'],
 	['mfa_required_enabled', 'Two-factor authentication made a must for all Staff', 'Two-factor authentication made a must for all Staff'],
-	['offer_accepted', "Offer for Amara's care accepted", "Offer for the Client's care accepted"],
+	['note_added', "Note added to Amara's record", "Note added to the Client's record"],
+	['note_changed', "Note on Amara's record changed", "Note on the Client's record changed"],
+	['note_removed', "Note removed from Amara's record", "Note removed from the Client's record"],
+	['offer_accepted',"Offer for Amara's care accepted", "Offer for the Client's care accepted"],
 	['offer_declined', "Offer for Amara's care declined", "Offer for the Client's care declined"],
 	['offer_sent', "Offer sent for Amara's care", "Offer sent for the Client's care"],
 	['offer_superseded', "Offer for Amara's care replaced by a newer one", "Offer for the Client's care replaced by a newer one"],
@@ -175,7 +178,7 @@ describe('staffActivityPhrase', () => {
 
 
 describe('ownRecordPhrase (#3105)', () => {
-	const CLIENT_RECORD_ACTIONS = new Set(['absorbed', 'created', 'merged', 'portal_sessions_ended', 'portal_sign_in_address_changed', 'updated']);
+	const CLIENT_RECORD_ACTIONS = new Set(['absorbed', 'created', 'merged', 'note_added', 'note_changed', 'note_removed', 'portal_sessions_ended', 'portal_sign_in_address_changed', 'updated']);
 
 	it('names no Client in any phrase', () => {
 		const naming = ownRecordPhrasedActions().filter((action) => /\bClient/.test(ownRecordPhrase(action, { move: { from: 'A', to: 'B' } })!));

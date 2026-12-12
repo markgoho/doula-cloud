@@ -908,14 +908,14 @@ export interface EngagementHistory {
 	engagementId: string;
 	startedAt: ThenInPracticeZone;
 	firstDoulaAttachedAt: ThenInPracticeZone;
-	portalInvitedAt: ThenInPracticeZone;
-	contract: { createdAt: ThenInPracticeZone; sentAt: ThenInPracticeZone; signedAt: ThenInPracticeZone };
+	portalInvitedAt?: ThenInPracticeZone;
+	contract: { createdAt: ThenInPracticeZone; sentAt: ThenInPracticeZone; signedAt?: ThenInPracticeZone };
 	// An Activity row not listed keeps the moment it was made.
 	activity: readonly { action: string; nth: number; at: ThenInPracticeZone }[];
 	messages: readonly ThenInPracticeZone[];
 	// Only the Visits listed move; a Visit with no `scheduledAt` keeps its day.
 	visits: readonly { loggedAt: ThenInPracticeZone; scheduledAt?: ThenInPracticeZone }[];
-	plans: Readonly<Record<'birth_plan' | 'care_plan', { startedAt: ThenInPracticeZone; changedAt: ThenInPracticeZone }>>;
+	plans: Readonly<Partial<Record<'birth_plan' | 'care_plan', { startedAt: ThenInPracticeZone; changedAt: ThenInPracticeZone }>>>;
 	invoices: readonly { raisedAt: ThenInPracticeZone; dueAt: ThenInPracticeZone; paidAt?: ThenInPracticeZone }[];
 }
 
@@ -945,26 +945,32 @@ export function backdateEngagementHistory(history: EngagementHistory): void {
 		`UPDATE engagements SET created_at = ${sqlInstant(history.startedAt)} WHERE id = ${engagement}`,
 		`UPDATE engagement_attachments SET attached_at = ${sqlInstant(history.firstDoulaAttachedAt)}
 		 WHERE id = (SELECT id FROM engagement_attachments WHERE engagement_id = ${engagement} ORDER BY attached_at, id LIMIT 1)`,
-		`UPDATE client_portal_users SET created_at = ${sqlInstant(history.portalInvitedAt)}
+		history.portalInvitedAt &&
+			`UPDATE client_portal_users SET created_at = ${sqlInstant(history.portalInvitedAt)}
 		 WHERE client_id = (SELECT client_id FROM engagements WHERE id = ${engagement})`,
-		`UPDATE contracts SET created_at = ${sqlInstant(history.contract.createdAt)}, sent_at = ${sqlInstant(history.contract.sentAt)}, signed_at = ${sqlInstant(history.contract.signedAt)}
-		 WHERE engagement_id = ${engagement} AND status = 'signed'`,
-		`WITH numbered AS (
+		`UPDATE contracts SET created_at = ${sqlInstant(history.contract.createdAt)}, sent_at = ${sqlInstant(history.contract.sentAt)}${history.contract.signedAt ? `, signed_at = ${sqlInstant(history.contract.signedAt)}` : ''}
+		 WHERE engagement_id = ${engagement} AND status = ${history.contract.signedAt ? "'signed'" : "'sent'"}`,
+		history.activity.length > 0 &&
+			`WITH numbered AS (
 		   SELECT id, action, row_number() OVER (PARTITION BY action ORDER BY created_at, id) AS nth
 		   FROM activity WHERE subject_kind = 'engagement' AND subject_id = ${engagement}
 		 ), moved(action, nth, at) AS (VALUES ${values(history.activity.map(({ action, nth, at }) => `(${sqlLiteral(action)}, ${nth}, ${sqlInstant(at)})`))})
 		 UPDATE activity SET created_at = moved.at FROM numbered JOIN moved ON moved.action = numbered.action AND moved.nth = numbered.nth WHERE activity.id = numbered.id`,
-		`WITH numbered AS (SELECT id, row_number() OVER (ORDER BY created_at, id) AS nth FROM messages WHERE engagement_id = ${engagement}),
+		history.messages.length > 0 &&
+			`WITH numbered AS (SELECT id, row_number() OVER (ORDER BY created_at, id) AS nth FROM messages WHERE engagement_id = ${engagement}),
 		 moved(nth, at) AS (VALUES ${values(history.messages.map((at, index) => `(${index + 1}, ${sqlInstant(at)})`))})
 		 UPDATE messages SET created_at = moved.at FROM numbered JOIN moved ON moved.nth = numbered.nth WHERE messages.id = numbered.id`,
-		`WITH numbered AS (SELECT id, row_number() OVER (ORDER BY created_at, id) AS nth FROM visits WHERE engagement_id = ${engagement}),
+		history.visits.length > 0 &&
+			`WITH numbered AS (SELECT id, row_number() OVER (ORDER BY created_at, id) AS nth FROM visits WHERE engagement_id = ${engagement}),
 		 moved(nth, logged_at, scheduled_at) AS (VALUES ${values(history.visits.map(({ loggedAt, scheduledAt }, index) => `(${index + 1}, ${sqlInstant(loggedAt)}, ${scheduledAt ? sqlInstant(scheduledAt) : 'NULL::timestamptz'})`))})
 		 UPDATE visits SET created_at = moved.logged_at, scheduled_at = COALESCE(moved.scheduled_at, visits.scheduled_at)
 		 FROM numbered JOIN moved ON moved.nth = numbered.nth WHERE visits.id = numbered.id`,
-		`WITH moved(plan_type, started_at, changed_at) AS (VALUES ${values(Object.entries(history.plans).map(([plan, { startedAt, changedAt }]) => `(${sqlLiteral(plan)}::plan_type, ${sqlInstant(startedAt)}, ${sqlInstant(changedAt)})`))})
+		Object.keys(history.plans).length > 0 &&
+			`WITH moved(plan_type, started_at, changed_at) AS (VALUES ${values(Object.entries(history.plans).map(([plan, { startedAt, changedAt }]) => `(${sqlLiteral(plan)}::plan_type, ${sqlInstant(startedAt)}, ${sqlInstant(changedAt)})`))})
 		 UPDATE plan_instances SET created_at = moved.started_at, changed_at = moved.changed_at FROM moved
 		 WHERE plan_instances.engagement_id = ${engagement} AND plan_instances.plan_type = moved.plan_type`,
-		`WITH numbered AS (
+		history.invoices.length > 0 &&
+			`WITH numbered AS (
 		   SELECT i.id, row_number() OVER (ORDER BY i.created_at, i.id) AS nth
 		   FROM invoices i JOIN contracts c ON c.id = i.contract_id WHERE c.engagement_id = ${engagement}
 		 ), moved(nth, raised_at, due_at, paid_at) AS (VALUES ${values(history.invoices.map(({ raisedAt, dueAt, paidAt }, index) => `(${index + 1}, ${sqlInstant(raisedAt)}, ${sqlInstant(dueAt)}, ${paidAt ? sqlInstant(paidAt) : 'NULL::timestamptz'})`))}),
@@ -974,8 +980,214 @@ export function backdateEngagementHistory(history: EngagementHistory): void {
 		 )
 		 UPDATE invoices SET created_at = moved.raised_at, due_at = moved.due_at, paid_at = CASE WHEN invoices.status = 'paid' THEN moved.paid_at END
 		 FROM numbered JOIN moved ON moved.nth = numbered.nth WHERE invoices.id = numbered.id`
-	];
+	].filter((statement) => typeof statement === 'string');
 	execSQL(statements.join(';\n'));
+}
+
+/**
+ * Moves Clients' own rows back: when each was added, and the moments of the
+ * Client's activity rows in the order they were made, which is how a record's
+ * History reads its ages. No endpoint writes in the past. A row not listed
+ * keeps its moment. `mergedAt` is the moment a closed record was joined into
+ * another, which the survivor's Activity reads as when it was joined.
+ */
+export function backdateClients(
+	moves: readonly {
+		clientId: string;
+		addedAt: ThenInPracticeZone;
+		activity: readonly ThenInPracticeZone[];
+		mergedAt?: ThenInPracticeZone;
+	}[]
+): void {
+	const statements = moves.map(({ clientId, addedAt, activity, mergedAt }) => {
+		const client = sqlLiteral(clientId);
+		const moved = activity.map((at, index) => `(${index + 1}, ${sqlInstant(at)})`);
+		const added = `UPDATE clients SET created_at = ${sqlInstant(addedAt)}${mergedAt ? `, merged_at = ${sqlInstant(mergedAt)}` : ''} WHERE id = ${client}`;
+		if (moved.length === 0) return added;
+		return `${added};
+		 WITH numbered AS (SELECT id, row_number() OVER (ORDER BY created_at, id) AS nth FROM activity WHERE subject_kind = 'client' AND subject_id = ${client}),
+		 moved(nth, at) AS (VALUES ${values(moved)})
+		 UPDATE activity SET created_at = moved.at FROM numbered JOIN moved ON moved.nth = numbered.nth WHERE activity.id = numbered.id`;
+	});
+	if (statements.length > 0) execSQL(statements.join(';\n'));
+}
+
+/**
+ * Moves each Client whose record is younger than their first care back to an
+ * hour before it, with the first entry of their Activity, so no one reads
+ * "Client since" a month that follows their care. Run after every other
+ * backdate: it reads the moments they set.
+ */
+export function backdateClientsToTheirCare(): void {
+	execSQL(
+		`WITH younger AS (
+		   SELECT c.id AS client_id,
+		          LEAST(
+		            (SELECT min(e.created_at) FROM engagements e WHERE e.client_id = c.id),
+		            (SELECT min(r.requested_at) FROM engagement_requests r WHERE r.client_id = c.id)
+		          ) - interval '1 hour' AS at
+		   FROM clients c
+		 ), due AS (
+		   SELECT younger.client_id, younger.at FROM younger JOIN clients c ON c.id = younger.client_id WHERE younger.at < c.created_at
+		 ), first_entry AS (
+		   SELECT DISTINCT ON (subject_id) id, subject_id FROM activity WHERE subject_kind = 'client' ORDER BY subject_id, created_at, id
+		 ), moved_entry AS (
+		   UPDATE activity SET created_at = due.at FROM first_entry JOIN due ON due.client_id = first_entry.subject_id WHERE activity.id = first_entry.id
+		 )
+		 UPDATE clients SET created_at = due.at FROM due WHERE clients.id = due.client_id`
+	);
+}
+
+/**
+ * Dates a Client's Notes, which the BFF stamps with the present. `notes` lists
+ * them in the order they were written; `changedAt` is set for a note its author
+ * corrected, and its Activity entries ("note_added", and "note_changed" in the
+ * order of the corrected ones) move with it.
+ */
+export function backdateClientNotes(
+	clientId: string,
+	notes: readonly { writtenAt: ThenInPracticeZone; changedAt?: ThenInPracticeZone }[]
+): void {
+	if (notes.length === 0) return;
+	const client = sqlLiteral(clientId);
+	const dated = notes.map(
+		({ writtenAt, changedAt }, index) =>
+			`(${index + 1}, ${sqlInstant(writtenAt)}, ${changedAt ? sqlInstant(changedAt) : 'NULL::timestamptz'})`
+	);
+	const corrected = notes.flatMap(({ changedAt }) => (changedAt ? [changedAt] : []));
+	const statements = [
+		`WITH numbered AS (SELECT id, row_number() OVER (ORDER BY created_at, id) AS nth FROM client_notes WHERE client_id = ${client}),
+		 moved(nth, written, changed) AS (VALUES ${values(dated)})
+		 UPDATE client_notes SET created_at = moved.written, changed_at = moved.changed FROM numbered JOIN moved ON moved.nth = numbered.nth WHERE client_notes.id = numbered.id`,
+		`WITH numbered AS (SELECT id, row_number() OVER (ORDER BY created_at, id) AS nth FROM activity WHERE subject_kind = 'client' AND subject_id = ${client} AND action = 'note_added'),
+		 moved(nth, at) AS (VALUES ${values(notes.map(({ writtenAt }, index) => `(${index + 1}, ${sqlInstant(writtenAt)})`))})
+		 UPDATE activity SET created_at = moved.at FROM numbered JOIN moved ON moved.nth = numbered.nth WHERE activity.id = numbered.id`
+	];
+	if (corrected.length > 0) {
+		statements.push(
+			`WITH numbered AS (SELECT id, row_number() OVER (ORDER BY created_at, id) AS nth FROM activity WHERE subject_kind = 'client' AND subject_id = ${client} AND action = 'note_changed'),
+			 moved(nth, at) AS (VALUES ${values(corrected.map((at, index) => `(${index + 1}, ${sqlInstant(at)})`))})
+			 UPDATE activity SET created_at = moved.at FROM numbered JOIN moved ON moved.nth = numbered.nth WHERE activity.id = numbered.id`
+		);
+	}
+	execSQL(statements.join(';\n'));
+}
+
+/**
+ * Starts work on a Client the way an approved Engagement Request does, but
+ * without spending a Credit: the Engagement, and the approved request that
+ * made it, each dated `startedAt`. The request was asked by `requestedBy` and
+ * decided by `decidedBy`, both Staff ids. Returns the Engagement id.
+ */
+export function seedWorkStarted(work: {
+	practiceId: string;
+	clientId: string;
+	kind: 'birth' | 'postpartum';
+	status: 'intake' | 'active';
+	requestedBy: string;
+	decidedBy: string;
+	startedAt: ThenInPracticeZone;
+}): string {
+	const engagementId = randomUUID();
+	const moment = sqlInstant(work.startedAt);
+	execSQL(
+		`INSERT INTO engagements (id, client_id, practice_id, status, kind, created_at)
+		   VALUES (${sqlLiteral(engagementId)}, ${sqlLiteral(work.clientId)}, ${sqlLiteral(work.practiceId)}, ${sqlLiteral(work.status)}, ${sqlLiteral(work.kind)}, ${moment});
+		 INSERT INTO engagement_requests (practice_id, client_id, kind, state, requested_by, requested_at, decided_by, decided_at, engagement_id)
+		   VALUES (${sqlLiteral(work.practiceId)}, ${sqlLiteral(work.clientId)}, ${sqlLiteral(work.kind)}, 'approved', ${sqlLiteral(work.requestedBy)}, ${moment} - interval '3 hours', ${sqlLiteral(work.decidedBy)}, ${moment}, ${sqlLiteral(engagementId)})`
+	);
+	return engagementId;
+}
+
+/**
+ * Moves a completed Engagement's end, and the birth outcome recorded just
+ * before it, back to the day it ended, in the activity ledger that search
+ * reads it from, and ends its Doulas' attachments then. The one-way trigger
+ * that refuses to touch an ended attachment is off for that one statement.
+ */
+export function backdateEngagementEnd(engagementId: string, endedAt: ThenInPracticeZone): void {
+	execSQL(
+		`UPDATE activity SET created_at = ${sqlInstant(endedAt)} - CASE action WHEN 'engagement_completed' THEN interval '0' ELSE interval '2 minutes' END
+		 WHERE subject_kind = 'engagement' AND subject_id = ${sqlLiteral(engagementId)} AND action IN ('engagement_completed', 'birth_outcome_recorded');
+		 ALTER TABLE engagement_attachments DISABLE TRIGGER engagement_attachments_one_way;
+		 UPDATE engagement_attachments SET ended_at = ${sqlInstant(endedAt)} WHERE engagement_id = ${sqlLiteral(engagementId)} AND ended_at IS NOT NULL;
+		 ALTER TABLE engagement_attachments ENABLE TRIGGER engagement_attachments_one_way`
+	);
+}
+
+/**
+ * Moves the Doula's attachment to an Engagement, and the Activity row that
+ * says she was put on it, back to the moment she was.
+ */
+export function backdateDoulaAttached(engagementId: string, attachedAt: ThenInPracticeZone): void {
+	const engagement = sqlLiteral(engagementId);
+	const moment = sqlInstant(attachedAt);
+	execSQL(
+		`UPDATE engagement_attachments SET attached_at = ${moment} WHERE engagement_id = ${engagement};
+		 UPDATE activity SET created_at = ${moment} WHERE subject_kind = 'engagement' AND subject_id = ${engagement} AND action = 'doula_attached'`
+	);
+}
+
+/**
+ * Moves each request's ask, and its decision when it has one, to a day
+ * before today.
+ */
+export function backdateEngagementRequests(
+	moves: readonly { requestId: string; requestedAt: ThenInPracticeZone; decidedAt?: ThenInPracticeZone }[]
+): void {
+	if (moves.length === 0) return;
+	execSQL(
+		moves
+			.map(
+				({ requestId, requestedAt, decidedAt }) =>
+					`UPDATE engagement_requests SET requested_at = ${sqlInstant(requestedAt)}${decidedAt ? `, decided_at = ${sqlInstant(decidedAt)}` : ''} WHERE id = ${sqlLiteral(requestId)}`
+			)
+			.join(';\n')
+	);
+}
+
+/**
+ * Says how the last invitation mail to each Client's address ended, as the
+ * outbox would once the mail service answered: bounced, or the like. The
+ * seed cannot reach the mail service, so it writes the outcome.
+ */
+export function setPortalInviteDelivery(clientIds: readonly string[], status: 'sent' | 'bounced'): void {
+	if (clientIds.length === 0) return;
+	const ids = clientIds.map((id) => `${sqlLiteral(id)}::uuid`).join(', ');
+	execSQL(
+		`UPDATE portal_invite_outbox SET status = ${sqlLiteral(status)}::portal_invite_outbox_status, sent_at = COALESCE(sent_at, sim.now())
+		 WHERE client_portal_user_id IN (SELECT id FROM client_portal_users WHERE client_id IN (${ids}))`
+	);
+}
+
+/**
+ * Suppresses an address, as the mail service's bounce report does (ADR-0029),
+ * so the Practice's invitations to it are refused until Staff clear it.
+ */
+export function suppressEmail(address: string): void {
+	execSQL(
+		`INSERT INTO email_suppressions (address, cause, mailgun_event_id) VALUES (${sqlLiteral(address.toLowerCase())}, 'bounce', 'demo-seed-bounce')`
+	);
+}
+
+/**
+ * Erases a Client's record the way EraseHandler does, minus the second factor
+ * that route asks of the Owner: the identifying columns emptied, her data key
+ * destroyed, and the one plaintext "erased" activity row that outlives it. It
+ * queues no Stripe or Identity Platform act, so the Client must hold neither.
+ */
+export function eraseClientRecord(practiceId: string, clientId: string, erasedByStaffId: string, erasedAt: ThenInPracticeZone): void {
+	const client = sqlLiteral(clientId);
+	const staff = sqlLiteral(erasedByStaffId);
+	const moment = sqlInstant(erasedAt);
+	execSQL(
+		`SELECT redact_client_record(${client}::uuid, ${moment}, 'staff', ${staff}::uuid);
+		 DELETE FROM client_data_keys WHERE client_id = ${client}::uuid;
+		 INSERT INTO activity (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id, created_at)
+		   VALUES (${sqlLiteral(practiceId)}, 'client', ${client}::uuid, 'erased',
+		     '{"contracts":0,"contractsVoided":0,"offers":0,"stripeCustomers":0,"portalAccount":false,"paymentNotes":0,"paymentReversalReasons":0,"absorbedRecords":0,"idempotencyKeys":0}'::jsonb,
+		     'staff', ${staff}::uuid, ${moment})`
+	);
 }
 
 /**
@@ -1530,7 +1742,7 @@ async function spawnAPI(appOrigin: string, extraEnvironment: Record<string, stri
 			VAPID_PUBLIC_KEY: 'BEOwHFGQTdwLqgkxPeDzvHQAHjqFkfxMVdO8ONFexrHrD4_43Jvr_XPB5LUA6AAdvnGK1sHeo7WYPwCAOfRI9Ow',
 			VAPID_PRIVATE_KEY: 'Vb9fJN9OddK_iRPHqg4We5I2KIcppbZS9_-aoAELXI4',
 			VAPID_SUBSCRIBER: 'mailto:e2e@doula-cloud.invalid',
-			EXPECTED_ORIGINS: appOrigin,
+			EXPECTED_ORIGINS: process.env.EXTRA_EXPECTED_ORIGINS ? `${appOrigin},${process.env.EXTRA_EXPECTED_ORIGINS}` : appOrigin,
 			// Every Stripe redirect target is built off this (Checkout's
 			// success/cancel URLs, the Connect Account Link's
 			// return/refresh URLs -- api/internal/billing and

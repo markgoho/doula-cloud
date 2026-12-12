@@ -11,6 +11,8 @@ import type { LedgerEntry } from '#lib/billing.js';
 import { knownAsFrom } from '#lib/intakeJourney.js';
 import { gotoWithOutcome } from '#lib/outcome.js';
 import { captureLanding } from '#lib/testOutcome.js';
+import { expectFocusedRefusal } from '#lib/testRefusal.js';
+import { expectNeedsConnection } from '#lib/testReadFailure.js';
 import { agencyRoster, detail as baseDetail, fixture, ownDoula, soloRoster, teamRoster } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 
@@ -42,7 +44,7 @@ const knownAs = knownAsFrom(baseDetail);
 // #1612: the first sentence of what an approver reads about the Credit.
 const costSentence = `Starting work with ${clientName} uses 1 Credit.`;
 // #2186: the error summary's entry for a press the balance refuses.
-const creditRefusal = `Buy credits to start work with ${clientName}. This Practice has none left.`;
+const creditRefusal = `Buy credits to start new work with ${clientName}. This Practice has none left.`;
 
 const liveEngagement: EngagementSummary = {
 	engagementId: 'engagement-0',
@@ -112,6 +114,11 @@ async function setup(options: MockOptions = {}) {
 	return options;
 }
 
+async function chooseBirthDueMarch() {
+	await testPage.getByLabelText('Birth').click();
+	await testPage.getByLabelText('Due date').fill('2027-03-01');
+}
+
 /**
  * The body the form posted to the Request endpoint.
  */
@@ -119,6 +126,22 @@ function postedBody(): { kind: string; dueDate: string; note: string; doulaStaff
 	const call = apiFetchWithSession.mock.calls.find(([path]) => (path as string).endsWith('/engagement-requests'));
 	return JSON.parse((call![1] as RequestInit).body as string);
 }
+
+describe('the line under the title, and the way back', () => {
+	it('names her in full with the month she became a Client, and leads back to her record', async () => {
+		await setup({ detail: { ...baseDetail, createdAt: '2024-09-12T15:00:00Z' } });
+
+		await expect.element(testPage.getByText(`${clientFullName} · Client since Sep 2024`, { exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Back', exact: true })).toHaveAttribute('href', `${clientDetailHref}#care`);
+	});
+
+	it('names her with no month when her record has none', async () => {
+		await setup({ detail: { ...baseDetail, createdAt: undefined } });
+
+		await expect.element(testPage.getByText(clientFullName, { exact: true }).first()).toBeVisible();
+		await expect.element(testPage.getByText(/Client since/)).not.toBeInTheDocument();
+	});
+});
 
 // #1710: intake's save lands here, and says so.
 describe('the status message after intake saves the Client (#1710)', () => {
@@ -142,15 +165,42 @@ describe('the status message after intake saves the Client (#1710)', () => {
 	});
 });
 
+describe('a record that cannot be read', () => {
+	it('says it needs a connection, with a way to try again and a way back, and recovers on retry', async () => {
+		mockFetches();
+		apiFetchWithSession.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
+		await render(Page, {});
+
+		await expectNeedsConnection(clientDetailHref);
+
+		mockFetches();
+		await testPage.getByRole('button', { name: 'Try again' }).click();
+
+		await expect
+			.element(testPage.getByRole('heading', { level: 1, name: `Ask to start new work with ${clientFullName}` }))
+			.toBeVisible();
+	});
+
+	it('says it could not load the page when the read fails, never the status or the body', async () => {
+		mockFetches();
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({ error: 'boom' }, 503)));
+		await render(Page, {});
+
+		await expect.element(testPage.getByText('We could not load this page. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText('boom')).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
+	});
+});
+
 describe('the Engagement Request screen', () => {
 	it('titles the page with her full name and labels the button with her first name (#2115)', async () => {
 		await setup({ roles: ['owner'], balance: 3 });
 
 		await expect
-			.element(testPage.getByRole('heading', { level: 1, name: `Start work with ${clientFullName}`, exact: true }))
+			.element(testPage.getByRole('heading', { level: 1, name: `Start new work with ${clientFullName}`, exact: true }))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByRole('button', { name: `Start work with ${clientName}`, exact: true }))
+			.element(testPage.getByRole('button', { name: `Start new work with ${clientName}`, exact: true }))
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: `Go to ${clientName}'s record without starting work`, exact: true }))
@@ -160,7 +210,7 @@ describe('the Engagement Request screen', () => {
 	it('shows a Doula the "Ask to" phrasing and no Credit preview', async () => {
 		await setup({ roles: ['doula'] });
 
-		await expect.element(testPage.getByRole('button', { name: `Ask to start work with ${clientName}` })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` })).toBeVisible();
 		expect(testPage.getByText(costSentence).elements()).toHaveLength(0);
 	});
 
@@ -171,7 +221,7 @@ describe('the Engagement Request screen', () => {
 			ledger: [{ origin: 'signup_bonus', quantity: 3, createdAt: '2026-10-01T00:00:00Z' }]
 		});
 
-		await expect.element(testPage.getByRole('button', { name: `Start work with ${clientName}` })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: `Start new work with ${clientName}` })).toBeVisible();
 		const sentence = testPage.getByText(
 			`${costSentence} This Practice has 3 Welcome credits. After this, it has 2.`,
 			{ exact: true }
@@ -241,7 +291,7 @@ describe('the Engagement Request screen', () => {
 	it('shows an Admin the same "Start work with" phrasing', async () => {
 		await setup({ roles: ['admin'], balance: 5 });
 
-		await expect.element(testPage.getByRole('button', { name: `Start work with ${clientName}` })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: `Start new work with ${clientName}` })).toBeVisible();
 		await expect
 			.element(
 				testPage.getByText(`${costSentence} This Practice has 5 Credits. After this, it has 4.`, { exact: true })
@@ -253,7 +303,7 @@ describe('the Engagement Request screen', () => {
 		await setup();
 
 		await testPage.getByLabelText('No Doula yet').click();
-		await testPage.getByRole('button', { name: `Ask to start work with ${clientName}` }).click();
+		await testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` }).click();
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Select whether this is birth or postpartum work' }))
@@ -277,7 +327,7 @@ describe('the Engagement Request screen', () => {
 		await setup();
 
 		await testPage.getByLabelText('Birth').click();
-		await testPage.getByRole('button', { name: `Ask to start work with ${clientName}` }).click();
+		await testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` }).click();
 
 		await expect.element(testPage.getByRole('link', { name: 'Enter the due date' })).toBeVisible();
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith(
@@ -292,7 +342,7 @@ describe('the Engagement Request screen', () => {
 		await testPage.getByLabelText('Postpartum').click();
 		await expect.element(testPage.getByText('Optional for postpartum work')).toBeVisible();
 		await testPage.getByLabelText('No Doula yet').click();
-		await testPage.getByRole('button', { name: `Ask to start work with ${clientName}` }).click();
+		await testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` }).click();
 
 		await expect.poll(() => goto.mock.calls.length).toBeGreaterThan(0);
 		// "No Doula yet" travels as no doulaStaffId at all, which the BFF reads
@@ -315,7 +365,7 @@ describe('the Engagement Request screen', () => {
 		await testPage.getByLabelText('Birth').click();
 		await testPage.getByLabelText('Due date').fill('2027-03-01');
 		await testPage.getByLabelText(selfLabel).click();
-		await testPage.getByRole('button', { name: `Ask to start work with ${clientName}` }).click();
+		await testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` }).click();
 
 		await expect.poll(() => goto.mock.calls.length).toBeGreaterThan(0);
 	});
@@ -329,13 +379,12 @@ describe('the Engagement Request screen', () => {
 			requestOutcome: { requestId: 'request-1', state: 'approved', engagementId: 'engagement-1' }
 		});
 
-		await testPage.getByLabelText('Birth').click();
-		await testPage.getByLabelText('Due date').fill('2027-03-01');
+		await chooseBirthDueMarch();
 		const landing = captureLanding(goto);
-		await testPage.getByRole('button', { name: `Start work with ${clientName}` }).click();
+		await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
 		await expect.poll(() => landing.href).toBe(`/practices/${practiceId}/engagements/engagement-1`);
-		expect(landing.message).toBe(`Work with ${knownAs} started.`);
+		expect(landing.message).toBe(`Birth work with ${knownAs} started.`);
 	});
 
 	// A request that waits for an approver has no Engagement yet, so it
@@ -349,10 +398,10 @@ describe('the Engagement Request screen', () => {
 		await testPage.getByLabelText('Note').fill('Referred by the hospital');
 		await testPage.getByLabelText(selfLabel).click();
 		const landing = captureLanding(goto);
-		await testPage.getByRole('button', { name: `Ask to start work with ${clientName}` }).click();
+		await testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` }).click();
 
-		await expect.poll(() => landing.href).toBe(clientDetailHref);
-		expect(landing.message).toBe(`Your request to start work with ${knownAs} is sent.`);
+		await expect.poll(() => landing.href).toBe(`${clientDetailHref}#care`);
+		expect(landing.message).toBe('Your request to start postpartum work is waiting for approval.');
 
 		expect(postedBody()).toEqual({
 			kind: 'postpartum',
@@ -377,18 +426,11 @@ describe('the Engagement Request screen', () => {
 		])('moves focus to a refusal that links to Buy credits, on a balance %s', async (_, balance) => {
 			await setup({ roles: ['owner'], balance, requestStatus: 402 });
 
-			await testPage.getByLabelText('Birth').click();
-			await testPage.getByLabelText('Due date').fill('2027-03-01');
+			await chooseBirthDueMarch();
 			await testPage.getByLabelText('No Doula yet').click();
-			await testPage.getByRole('button', { name: `Start work with ${clientName}` }).click();
+			await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
-			const refusal = testPage.getByRole('link', { name: creditRefusal, exact: true });
-			await expect.element(refusal).toHaveAttribute('href', `/practices/${practiceId}/billing`);
-			await expect.element(testPage.getByRole('alert').filter({ hasText: creditRefusal })).toBeVisible();
-			// Focus is on the summary that holds the refusal, not on the
-			// button she pressed. The summary's container has no role of its
-			// own (ErrorSummary.svelte), so it is read off the DOM.
-			await expect.poll(() => document.activeElement?.contains(refusal.element())).toBe(true);
+			await expectFocusedRefusal(creditRefusal, `/practices/${practiceId}/billing`);
 			// Said once: the notice the form opened with gives way to the
 			// summary, and the stale "After this, it has 2." sentence goes.
 			expect(testPage.getByText("There are no credits left on this Practice's balance.").elements()).toHaveLength(0);
@@ -403,7 +445,7 @@ describe('the Engagement Request screen', () => {
 		it('lists the refusal beside the questions still unanswered, so one press says everything', async () => {
 			await setup({ roles: ['owner'], balance: 0, requestStatus: 402 });
 
-			await testPage.getByRole('button', { name: `Start work with ${clientName}` }).click();
+			await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
 			await expect
 				.element(testPage.getByRole('link', { name: 'Select whether this is birth or postpartum work' }))
@@ -429,10 +471,9 @@ describe('the Engagement Request screen', () => {
 	it('surfaces the endpoint refusal as an error rather than a silent failure', async () => {
 		await setup({ requestOutcome: 'a pending request for this client and kind already exists', requestStatus: 409 });
 
-		await testPage.getByLabelText('Birth').click();
-		await testPage.getByLabelText('Due date').fill('2027-03-01');
+		await chooseBirthDueMarch();
 		await testPage.getByLabelText('No Doula yet').click();
-		await testPage.getByRole('button', { name: `Ask to start work with ${clientName}` }).click();
+		await testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` }).click();
 
 		await expect
 			.element(testPage.getByText('a pending request for this client and kind already exists'))
@@ -449,10 +490,10 @@ describe('the Engagement Request screen', () => {
 		await expect.element(testPage.getByLabelText('Postpartum')).toBeVisible();
 		await expect.element(testPage.getByLabelText('Due date')).toBeVisible();
 		await expect.element(testPage.getByLabelText('Note')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: `Ask to start work with ${clientName}` })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: `Go to ${clientName}'s record without starting work` }))
-			.toHaveAttribute('href', clientDetailHref);
+			.toHaveAttribute('href', `${clientDetailHref}#care`);
 		await expect.element(testPage.getByRole('link', { name: 'Cancel' })).not.toBeInTheDocument();
 	});
 
@@ -478,9 +519,8 @@ describe('the Engagement Request screen', () => {
 				requestOutcome: { requestId: 'request-1', state: 'approved', engagementId: 'engagement-1' }
 			});
 
-			await testPage.getByLabelText('Birth').click();
-			await testPage.getByLabelText('Due date').fill('2027-03-01');
-			await testPage.getByRole('button', { name: `Start work with ${clientName}` }).click();
+			await chooseBirthDueMarch();
+			await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
 			await expect.poll(() => goto.mock.calls.length).toBeGreaterThan(0);
 			expect(postedBody().doulaStaffId).toBe(self.staffId);
@@ -491,7 +531,7 @@ describe('the Engagement Request screen', () => {
 
 			await testPage.getByLabelText('Postpartum').click();
 			await testPage.getByLabelText('No Doula yet').click();
-			await testPage.getByRole('button', { name: `Start work with ${clientName}` }).click();
+			await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
 			await expect.poll(() => goto.mock.calls.length).toBeGreaterThan(0);
 			expect(postedBody().doulaStaffId).toBeUndefined();
@@ -529,7 +569,7 @@ describe('the Engagement Request screen', () => {
 			await setup({ roles: ['owner', 'admin', 'doula'], doulas: agencyRoster });
 
 			await testPage.getByLabelText('Postpartum').click();
-			await testPage.getByRole('button', { name: `Start work with ${clientName}` }).click();
+			await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
 			// GOV.UK's two places: the summary link, and the question itself.
 			await expect
@@ -549,7 +589,7 @@ describe('the Engagement Request screen', () => {
 
 			await testPage.getByLabelText('Postpartum').click();
 			await testPage.getByRole('combobox', { name: 'Who is the Doula?' }).selectOptions('Hana Kim');
-			await testPage.getByRole('button', { name: `Start work with ${clientName}` }).click();
+			await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
 			await expect.poll(() => goto.mock.calls.length).toBeGreaterThan(0);
 			expect(postedBody().doulaStaffId).toBe('staff-7');
@@ -586,7 +626,7 @@ describe('the Engagement Request screen', () => {
 
 			await testPage.getByLabelText('Postpartum').click();
 			await testPage.getByLabelText('Hana Kim', { exact: true }).click();
-			await testPage.getByRole('button', { name: `Start work with ${clientName}` }).click();
+			await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
 			await expect
 				.element(testPage.getByRole('link', { name: 'Select an employee Doula, or select No Doula yet.' }))

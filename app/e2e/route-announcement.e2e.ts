@@ -97,7 +97,7 @@ test('a move to a page titled from its own read announces its settled title, and
 		]);
 });
 
-test('Save and continue announces the Start work form by the Client it is for, not "Start new work"', async ({
+test('Save and continue announces the Start new work form by the Client it is for, not "Start new work"', async ({
 	page,
 	request,
 	context,
@@ -116,7 +116,7 @@ test('Save and continue announces the Start work form by the Client it is for, n
 	await page.getByRole('button', { name: 'Save and continue' }).click();
 
 	await expect(
-		page.getByRole('button', { name: 'Start work with Ines' })
+		page.getByRole('button', { name: 'Start new work with Ines' })
 	).toBeVisible();
 	const title = await page.title();
 	expect(title).toContain('Ines');

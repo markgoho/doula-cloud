@@ -2,6 +2,7 @@ package client_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -62,6 +63,13 @@ func TestEraseEligibilityHandler_NamesUnsettledInvoicesOnly(t *testing.T) {
 	if got.InvoiceID == "" {
 		t.Fatal("invoiceId is blank")
 	}
+	var wantEngagement string
+	if err := e.DB.Admin.QueryRowContext(t.Context(), `SELECT id FROM engagements WHERE client_id = $1`, e.ClientID).Scan(&wantEngagement); err != nil {
+		t.Fatalf("read engagement: %v", err)
+	}
+	if got.EngagementID != wantEngagement {
+		t.Fatalf("engagementId = %q, want %q", got.EngagementID, wantEngagement)
+	}
 
 	// The same fact, confirmed against the actual 409: attempting the
 	// erasure now refuses on exactly the invoice the precheck named.
@@ -70,6 +78,47 @@ func TestEraseEligibilityHandler_NamesUnsettledInvoicesOnly(t *testing.T) {
 	reqtest.RequireStatus(t, postResp, http.StatusConflict)
 	if code := apierrtest.Decode(t, postResp).Code; code != apierr.CodeFailedPrecondition {
 		t.Fatalf("erasure code = %q, want %q", code, apierr.CodeFailedPrecondition)
+	}
+}
+
+// seedByHandUnsettledInvoice leaves the Client one open Invoice recorded off
+// Stripe: no stripe_invoice_id, named by its own INV- reference.
+func (e *eraseEnv) seedByHandUnsettledInvoice(reference string) {
+	e.T.Helper()
+	seedInvoicedClient(e.T, e.DB, e.Practice.ID, e.ClientID, "cus_byhand", openInvoiceStatus, time.Hour)
+	if _, err := e.DB.Admin.ExecContext(e.T.Context(),
+		`UPDATE invoices SET stripe_invoice_id = NULL, reference = $1 WHERE practice_id = $2`, reference, e.Practice.ID,
+	); err != nil {
+		e.T.Fatalf("make the invoice by-hand: %v", err)
+	}
+}
+
+// TestEraseEligibilityHandler_NamesAnInvoiceRecordedOffStripe -- an unsettled
+// Invoice with no Stripe id is still named, not a 500.
+func TestEraseEligibilityHandler_NamesAnInvoiceRecordedOffStripe(t *testing.T) {
+	e := newEraseEnv(t)
+	e.seedByHandUnsettledInvoice("INV-0007")
+
+	out := e.eligibility()
+	if len(out.UnsettledInvoices) != 1 {
+		t.Fatalf("unsettledInvoices = %+v, want the one by-hand invoice", out.UnsettledInvoices)
+	}
+	if got := out.UnsettledInvoices[0]; got.Status != openInvoiceStatus || got.AmountCents != 150000 {
+		t.Fatalf("invoice = %+v, want open at 150000", got)
+	}
+}
+
+// TestEraseHandler_RefusalNamesAnInvoiceRecordedOffStripeByItsNumber -- the
+// 409 names the Invoice by the number the Invoices list shows.
+func TestEraseHandler_RefusalNamesAnInvoiceRecordedOffStripeByItsNumber(t *testing.T) {
+	e := newEraseEnv(t)
+	e.seedByHandUnsettledInvoice("INV-0007")
+
+	resp := reqtest.Post(t, e.erasureURL(), e.SignedIn)
+	defer resp.Body.Close()
+	reqtest.RequireStatus(t, resp, http.StatusConflict)
+	if msg := apierrtest.Decode(t, resp).Message; !strings.Contains(msg, "INV-0007") {
+		t.Fatalf("message = %q, want it to name INV-0007", msg)
 	}
 }
 

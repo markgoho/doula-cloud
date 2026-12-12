@@ -13,7 +13,7 @@ import (
 // TestEditHandler_CollisionPredicate_TwoSarahsPostalCodeSavesFreely
 // proves #814's AC: two Clients sharing a given name at one Practice can
 // each take a postal-code correction with no prompt of any kind -- the
-// bug FindMatches' substring recall used to cause.
+// bug the old substring search used to cause.
 func TestEditHandler_CollisionPredicate_TwoSarahsPostalCodeSavesFreely(t *testing.T) {
 	db := testdb.New(t)
 	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "staff-two-sarahs", []string{doulaRole}, "employee")

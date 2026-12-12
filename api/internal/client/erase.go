@@ -127,6 +127,8 @@ type erasureScope struct {
 	// Staff one at her Practice, whose body could hold her data -- see
 	// eraseIdempotencyKeys for why it is every Staff one.
 	IdempotencyKeys int `json:"idempotencyKeys"`
+	// Notes counts the Staff-only notes (#2754) this erasure deleted.
+	Notes int `json:"notes"`
 }
 
 // EraseHandler erases one Client's personal data at the Owner's
@@ -187,7 +189,7 @@ func EraseHandler(enq tasknudge.Enqueuer) http.Handler {
 		if len(unsettled) > 0 {
 			ids := make([]string, len(unsettled))
 			for i, s := range unsettled {
-				ids[i] = s.stripeInvoiceID
+				ids[i] = s.reference
 			}
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition,
 				"cannot erase a client with unsettled invoices: settle or void "+strings.Join(ids, ", ")+" first",
@@ -296,6 +298,11 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		// coverage:ignore reason: every step below fails only on a DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
+	notes, err := eraseNotes(ctx, tx, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
 	contracts, err := redactContractMergeFields(ctx, tx, clientID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -357,6 +364,7 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 	}
 
 	scope := erasureScope{
+		Notes:                       notes,
 		Contracts:                   contracts,
 		ContractsVoided:             contractsVoided,
 		Offers:                      offers,
@@ -742,16 +750,21 @@ type UnsettledInvoiceSummary struct {
 	AmountCents int64     `json:"amountCents"`
 	Currency    string    `json:"currency"`
 	CreatedAt   time.Time `json:"createdAt"`
-	// stripeInvoiceID is what EraseHandler's own 409 message names --
+	// EngagementID is the Engagement the Invoice's Contract belongs to, so
+	// the eligibility line can name which care each unsettled Invoice is on
+	// (#2754).
+	EngagementID string `json:"engagementId"`
+	// reference is the number the Invoices list shows (INV-0001, or
+	// Stripe's own), which EraseHandler's own 409 message names --
 	// unexported so it never reaches the eligibility read's JSON, which
 	// names invoices by InvoiceID (payments.InvoiceView's own id) instead.
-	stripeInvoiceID string
+	reference string
 }
 
 // unsettledInvoicesQuery is unsettledInvoiceSummaries' read: every invoice
 // of her Engagements that invoicestatus.UnsettledExpr calls unsettled,
 // oldest first.
-const unsettledInvoicesQuery = `SELECT i.id, i.stripe_invoice_id, i.status, i.amount_cents, i.currency, i.created_at FROM invoices i
+const unsettledInvoicesQuery = `SELECT i.id, i.reference, i.status, i.amount_cents, i.currency, i.created_at, e.id FROM invoices i
 	  JOIN contracts ct ON ct.id = i.contract_id
 	  JOIN engagements e ON e.id = ct.engagement_id
 	 WHERE e.client_id = $1 AND ` + invoicestatus.UnsettledExpr + `
@@ -762,7 +775,7 @@ const unsettledInvoicesQuery = `SELECT i.id, i.stripe_invoice_id, i.status, i.am
 // is not in a terminal state, and the Practice cannot collect on one
 // whose Customer has been deleted -- so an unsettled invoice refuses the
 // whole act rather than being quietly skipped. Shared by EraseHandler's
-// own 409 (stripeInvoiceID joined into its message) and the eligibility
+// own 409 (reference joined into its message) and the eligibility
 // read below, so the fact named ahead of time is exactly the fact the
 // endpoint itself checks.
 func unsettledInvoiceSummaries(ctx context.Context, tx *sql.Tx, clientID string) ([]UnsettledInvoiceSummary, error) {
@@ -780,7 +793,7 @@ func unsettledInvoiceSummaries(ctx context.Context, tx *sql.Tx, clientID string)
 	out := []UnsettledInvoiceSummary{}
 	for rows.Next() {
 		var s UnsettledInvoiceSummary
-		if err := rows.Scan(&s.InvoiceID, &s.stripeInvoiceID, &s.Status, &s.AmountCents, &s.Currency, &s.CreatedAt); err != nil {
+		if err := rows.Scan(&s.InvoiceID, &s.reference, &s.Status, &s.AmountCents, &s.Currency, &s.CreatedAt, &s.EngagementID); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("client: scan unsettled invoice: %w", err)
 		}

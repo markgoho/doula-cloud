@@ -24,15 +24,20 @@
 	 * inputs, which is what gives GOV.UK's implicit submission -- Enter,
 	 * from any field, continues.
 	 */
-	import type { Snippet } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { onMount, type Snippet } from 'svelte';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+	import type { RouteId } from '$app/types';
 	import { page } from '#lib/appState.svelte.js';
+	import { holdChangeFocus } from '#lib/changeFocus.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import QuestionPage, { type Question } from '#lib/components/templates/QuestionPage.svelte';
-	import { journeySteps, nextStepHref, previousStepHref, type StepId } from '#lib/intakeJourney.js';
-	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
+	import { journeySteps, nextStepHref, previousStepHref, sectionSlug, type StepId } from '#lib/intakeJourney.js';
+	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
 	import { checkOr, isFromRecord, type QuestionJourney } from './questionJourney.js';
+	import { refusedSave } from './refusedSave.js';
+
+	const RECORD_ROUTE = '/practices/[practiceId]/clients/[clientId]' satisfies RouteId;
 
 	interface Properties {
 		journey: QuestionJourney;
@@ -53,7 +58,7 @@
 		 * whatever the last `validate` returned so a control can mark
 		 * itself.
 		 */
-		controls: Snippet<[{ describedBy: string | undefined; errors: FormError[] }]>;
+		controls: Snippet<[{ describedBy: string | undefined; errors: FormError[]; invalid: boolean }]>;
 	}
 
 	let { journey, stepId, question, hint, validate, controls }: Properties = $props();
@@ -82,6 +87,33 @@
 	// The save's own refusals: the server's, which `validate` cannot know.
 	const submission = new FormSubmission();
 	const shownErrors = $derived(errors.length > 0 ? errors : submission.errors);
+	const fieldError = $derived(
+		question.as === 'label' ? shownErrors.find((entry) => entry.targetId === question.for)?.message : undefined
+	);
+	const sectionIndex = $derived(Number(stepId.slice('section-'.length)));
+	const slug = $derived(stepId.startsWith('section-') ? sectionSlug(sectionIndex) : stepId);
+
+	/*
+	 * Whatever way the reader leaves a question a Change opened -- Back, the
+	 * browser's Back, or the save landing -- the record puts focus on the
+	 * row's Change (T9). The slug is a question's name, held in module
+	 * memory, never in the address.
+	 */
+	beforeNavigate(({ to }) => {
+		if (isRecordChange && to?.route.id === RECORD_ROUTE) holdChangeFocus(slug);
+	});
+
+	let form = $state<HTMLFormElement>();
+
+	function focusQuestion() {
+		const heading = form?.querySelector('h1');
+		heading?.setAttribute('tabindex', '-1');
+		heading?.focus();
+	}
+
+	// A question mounted after the navigation settled (the layout's skeleton) misses afterNavigate.
+	onMount(focusQuestion);
+	afterNavigate(focusQuestion);
 
 	async function handleContinue(event: SubmitEvent) {
 		event.preventDefault();
@@ -91,7 +123,7 @@
 		if (isRecordChange) {
 			await submission.run(
 				() => journey.save(`${page.url.pathname}${page.url.search}`),
-				orThrownErrors({})
+				refusedSave(slug, question.as === 'label' ? question.for : undefined)
 			);
 			return;
 		}
@@ -113,7 +145,7 @@
 {/snippet}
 
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the inputs (see the note above), not to arrange anything. -->
-<form onsubmit={handleContinue} novalidate>
+<form bind:this={form} onsubmit={handleContinue} novalidate>
 	<QuestionPage
 		journey={journey.label}
 		{steps}
@@ -124,12 +156,14 @@
 					journey.basePath,
 					previousStepHref(journey.steps, journey.basePath, stepId, journey.exitHref)
 				)}
+		caption={journey.caption}
 		{question}
 		{hint}
+		error={fieldError}
 		errorSummary={shownErrors.length > 0 ? errorSummary : undefined}
 	>
 		{#snippet content({ describedBy })}
-			{@render controls({ describedBy, errors })}
+			{@render controls({ describedBy, errors, invalid: fieldError !== undefined })}
 		{/snippet}
 
 		{#snippet actions()}

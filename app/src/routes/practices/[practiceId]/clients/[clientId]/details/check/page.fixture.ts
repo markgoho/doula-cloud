@@ -4,7 +4,7 @@
  * takes the list past the count that widens the column. Seeded through
  * `detailsFixture.ts`; see that file for why.
  */
-import type { RouteFixture } from '../../../../../../routeFixture.js';
+import { practiceSession, type RouteFixture } from '../../../../../../routeFixture.js';
 import { clientId, practiceId, seedDetails } from '../detailsFixture.js';
 import Page from './+page.svelte';
 
@@ -15,6 +15,7 @@ export const fixture: RouteFixture = {
 	name: 'Checking the details added from a Client’s record',
 	component: Page,
 	params: { practiceId, clientId },
+	pageData: practiceSession(['owner']),
 	url: 'https://example.test/practices/practice-1/clients/client-1/details/check',
 	readyText: 'Check '
 };

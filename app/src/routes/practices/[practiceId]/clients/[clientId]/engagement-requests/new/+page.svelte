@@ -48,6 +48,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { knownAsFrom } from '#lib/intakeJourney.js';
+	import { requestSent } from '#lib/clientOutcomes.js';
 	import { gotoWithOutcome, takeOutcome } from '#lib/outcome.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -55,12 +56,15 @@
 	import { creditCount, loadBalance } from '#lib/billing.js';
 	import { loadClientDetail, type ClientDetail } from '#lib/clientDetail.js';
 	import { firstName, fullName } from '#lib/personName.js';
+	import { formatClientSince } from '#lib/dates.js';
+	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import type { PracticeSession } from '../../../../+layout.js';
 	import {
 		NO_DOULA_YET,
 		doulaOptions,
 		doulaSelectOptions,
 		initialDoulaAnswer,
+		kindLabel,
 		isDoulaSelect,
 		loadRequestDoulas,
 		requestEngagement,
@@ -68,7 +72,9 @@
 		type RequestDoulas
 	} from '#lib/engagementRequest.js';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
-	import { PageRead, readFailure } from '#lib/pageRead.svelte.js';
+	import { PageRead } from '#lib/pageRead.svelte.js';
+	import { pageReadWords } from '#lib/readWords.js';
+	import JourneyReadFailed from '../../../questions/JourneyReadFailed.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -94,7 +100,6 @@
 	// Her record and the Doula roster, read as one.
 	const detailRead = new PageRead<ClientDetail>();
 	const detail = $derived(detailRead.value);
-	const LOAD_FAILURE = 'Failed to load Client';
 	let doulas = $state<RequestDoulas | undefined>();
 	// Resolved once by practices/[practiceId]/+layout.ts (#835), not a
 	// fetch of this page's own.
@@ -149,7 +154,7 @@
 	// name; the button, like every line under the heading, says her first
 	// name (the brief's Voice rule 2, #2115).
 	function submitLabelFor(name: string): string {
-		return isApprover ? `Start work with ${name}` : `Ask to start work with ${name}`;
+		return isApprover ? `Start new work with ${name}` : `Ask to start new work with ${name}`;
 	}
 	const title = $derived(detail ? submitLabelFor(fullName(detail)) : 'Start new work');
 	const submitLabel = $derived(detail ? submitLabelFor(firstName(detail)) : '');
@@ -159,7 +164,7 @@
 	// "None left" because this start always uses exactly one Credit.
 	function creditRefusal(): FormError {
 		return {
-			message: `Buy credits to start work with ${firstName(detail!)}. This Practice has none left.`,
+			message: `Buy credits to start new work with ${firstName(detail!)}. This Practice has none left.`,
 			href: billingHref()
 		};
 	}
@@ -167,8 +172,13 @@
 	// say it a second time beside it: one refusal, in one alert region.
 	const isCreditRefusalShown = $derived(submission.errors.some((entry) => entry.href === billingHref()));
 	const isBalanceNoticeShown = $derived(isBalanceEmpty && !isCreditRefusalShown);
+	const caption = $derived(
+		detail
+			? `${fullName(detail)}${detail.createdAt ? ` · Client since ${formatClientSince(detail.createdAt, practiceTimeZone())}` : ''}`
+			: ''
+	);
 	const hasIntroContent = $derived(
-		hasLiveEngagement || isBalanceNoticeShown || (isApprover && balance !== undefined && !isBalanceEmpty)
+		Boolean(caption) || hasLiveEngagement || isBalanceNoticeShown || (isApprover && balance !== undefined && !isBalanceEmpty)
 	);
 
 	function detailHref(): string {
@@ -270,8 +280,7 @@
 		return found;
 	}
 
-	onMount(async () => {
-		restoreDraft();
+	async function loadRecord() {
 		const isLoaded = await detailRead.load(async () => {
 			const [client, roster] = await Promise.all([
 				loadClientDetail(apiFetchWithSession, page.params.practiceId!, page.params.clientId!),
@@ -286,7 +295,7 @@
 			if (!isOffered) doula = initialDoulaAnswer(roster, session.staffId);
 			doulas = roster;
 			return client;
-		}, LOAD_FAILURE);
+		}, pageReadWords);
 		// Her record is drawn while an approver's balance is still on its
 		// way; a balance that cannot be read fails the page, as her record
 		// would have.
@@ -296,8 +305,13 @@
 			balance = balancePage.balance;
 			balanceCount = creditCount(balancePage);
 		} catch (error) {
-			detailRead.fail(readFailure(error, LOAD_FAILURE));
+			detailRead.fail(pageReadWords(error));
 		}
+	}
+
+	onMount(() => {
+		restoreDraft();
+		return loadRecord();
 	});
 
 	async function handleSubmit(event: SubmitEvent) {
@@ -348,9 +362,9 @@
 							practiceId: page.params.practiceId!,
 							engagementId
 						}),
-						`Work with ${name} started.`
+						`${kindLabel(request.kind)} work with ${name} started.`
 					)
-				: gotoWithOutcome(detailHref(), `Your request to start work with ${name} is sent.`));
+				: gotoWithOutcome(`${detailHref()}#care`, requestSent(request.kind)));
 		}, orThrownErrors(requestFieldIds));
 	}
 </script>
@@ -361,6 +375,9 @@
 
 {#snippet formIntro()}
 	<stack-l space="var(--space-4)">
+		{#if caption}
+			<Text tone="muted" text={caption} />
+		{/if}
 		{#if hasLiveEngagement}
 			<Notice
 				variant="info"
@@ -468,21 +485,31 @@
 		words say "the Client".
 	-->
 	<Link
-		href={detailHref()}
+		href="{detailHref()}#care"
 		label="Go to {detail ? `${firstName(detail)}'s` : "the Client's"} record without starting work"
 		variant="secondary"
 	/>
 {/snippet}
 
-<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
-<form onsubmit={handleSubmit} novalidate>
-	<FormPage
+{#if detailRead.state.status === 'failed'}
+	<JourneyReadFailed
 		{title}
-		intro={hasIntroContent ? formIntro : undefined}
-		{outcome}
-		fieldsets={detail ? [{ content: requestFields }] : []}
-		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
-		actions={formActions}
-		read={detailRead.frame('Loading the Client')}
+		message={detailRead.state.message}
+		recordHref={detailHref()}
+		onRetry={loadRecord}
 	/>
-</form>
+{:else}
+	<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
+	<form onsubmit={handleSubmit} novalidate>
+		<FormPage
+			{title}
+			backHref="{detailHref()}#care"
+			intro={hasIntroContent ? formIntro : undefined}
+			{outcome}
+			fieldsets={detail ? [{ content: requestFields }] : []}
+			errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
+			actions={formActions}
+			read={detailRead.frame('Loading the Client')}
+		/>
+	</form>
+{/if}

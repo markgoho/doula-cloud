@@ -120,6 +120,12 @@ var (
 	// erased Client's Engagement (ADR-0027, #3112). Taking one off is an
 	// ending and not an Act.
 	ActAttachDoula = Act{Does: "put a Doula on this work"}
+	// ActAddNote is client.NoteCreateHandler: a note is sealed under the
+	// record's own key, which an erased record no longer has.
+	ActAddNote = Act{Does: "add a note"}
+	// ActChangeNote is client.NoteChangeHandler. Removing a note is an
+	// ending and not an Act.
+	ActChangeNote = Act{Does: "change a note"}
 )
 
 // Acts is every declared Act, walked by standing_test.go.
@@ -129,7 +135,7 @@ var Acts = []Act{
 	ActAddVisit, ActSendMessage,
 	ActCreateContract, ActSendContract, ActRemindContract,
 	ActStartPlan, ActInviteToPortal, ActOfferWork, ActCreateInvoice,
-	ActAttachDoula,
+	ActAttachDoula, ActAddNote, ActChangeNote,
 }
 
 // Check reports whether a record in standing s may take a, or, if not,

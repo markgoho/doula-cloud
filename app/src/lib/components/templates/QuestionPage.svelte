@@ -186,9 +186,8 @@
 							Label-as-h1: the <h1> wraps the <label>, so the heading
 							reads as the question and the control's accessible name
 							is the question too, without either being said twice.
-							The caption sits inside the heading and outside the
-							label, so it is part of the page's title and not part of
-							the control's name.
+							The caption sits above the heading, as it does for a
+							legend question, so the <h1> is the question alone.
 						-->
 						<!--
 							A nested stack, not a margin on `.thing`: the question
@@ -200,8 +199,8 @@
 						-->
 						<stack-l space="var(--space-group)">
 							<div>
+								{@render questionCaption()}
 								<h1>
-									{@render questionCaption()}
 									<label for={question.for}>{question.text}</label>
 								</h1>
 								{@render questionHint()}

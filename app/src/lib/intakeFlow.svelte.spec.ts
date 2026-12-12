@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IntakeFlow, intakeFlow } from './intakeFlow.svelte.js';
+import { PAGE_UNREAD_WORDS } from './readWords.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
 	return Response.json(body, {
@@ -97,7 +98,7 @@ describe('IntakeFlow', () => {
 
 		await flow.load(fetcher, 'p1');
 
-		expect(flow.read.state).toEqual({ status: 'failed', message: 'Failed to load' });
+		expect(flow.read.state).toEqual({ status: 'failed', message: PAGE_UNREAD_WORDS });
 	});
 
 	it('tries again after a failure', async () => {

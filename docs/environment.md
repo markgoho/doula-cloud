@@ -84,6 +84,8 @@ The DSN belongs to `site_builder_login`, a Cloud SQL user created for this and g
 
 They hold the same string in all three environments today, and they are still two variables. `EXPECTED_ORIGINS` is a list the CSRF check compares an inbound `Origin` header against. `APP_BASE_URL` is one string the BFF concatenates redirect targets onto: Checkout returns to `/practices/{id}/billing?checkout=success|canceled`, and the Connect Account Link returns to `/practices/{id}/settings/payments?connect=return|refresh`. A tunneled local walk needs `APP_BASE_URL` overridden and `EXPECTED_ORIGINS` left alone.
 
+`EXTRA_EXPECTED_ORIGINS` is read by `app/e2e/stack.ts` alone, never by the BFF: a comma-separated list the local stack appends to the `EXPECTED_ORIGINS` it hands the BFF. It is unset everywhere by default. Setting it to other loopback origins of the same dev server (`http://127.0.0.1:5773,http://dee.localhost:5773`) lets one browser hold a different sign-in on each, which is how several persona walks run at the same time on one stack.
+
 ## The Staff password policy (Identity Platform)
 
 A Staff password is 15 characters or more, with no composition rule, and Identity Platform enforces it ([#1538](https://github.com/markgoho/doula-cloud/issues/1538), [ADR-0026's amendment](adr/0026-two-populations-two-sign-in-methods-and-one-token-table.md)). The number is written once in `app/src/lib/passwordRule.ts` (`MIN_PASSWORD_LENGTH`) and once in `api/internal/staffauth/reset.go` (`minPasswordLength`), which refuses a short password on the reset path before the Admin SDK sees it.

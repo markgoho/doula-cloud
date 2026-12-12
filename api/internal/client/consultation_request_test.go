@@ -167,7 +167,7 @@ func TestCreateHandler_RefusesARequestThatIsDecidedAnotherPracticesOrNone(t *tes
 		e.createFromRequest(id, "Dana Again", want, true)
 	}
 	bad := reqtest.Expect[apierr.APIError](t, http.MethodPost, e.PracticeURL("/clients"), http.StatusBadRequest, e.SignedIn,
-		reqtest.JSON(client.CreateRequest{GivenName: "Dana", ConsultationRequestID: notAUUID}))
+		reqtest.JSON(client.CreateRequest{GivenName: givenDana, ConsultationRequestID: notAUUID}))
 	if bad.Message == "" {
 		t.Fatalf("a request id that is no id got no refusal message")
 	}

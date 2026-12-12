@@ -23,8 +23,10 @@ import { goto } from '$app/navigation';
 import { page } from '#lib/appState.svelte.js';
 import { apiFetchWithSession } from '#lib/api.js';
 import { editClient, type ClientEditFields, type CollisionMatch } from '#lib/client.js';
+import type { ClientRecord } from '#lib/clientDetail.js';
 import { clientDetails } from '#lib/clientDetailsFlow.svelte.js';
-import { detailsToSave } from '#lib/clientDetailsJourney.js';
+import { detailsToSave, factsChanged } from '#lib/clientDetailsJourney.js';
+import { factsSaved, type ClientFactKey } from '#lib/clientOutcomes.js';
 import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 import { errorsFromCause } from '#lib/formErrors.js';
 import { detailsSavedMessage, type IntakeSection } from '#lib/intakeJourney.js';
@@ -48,6 +50,15 @@ function fieldsToSave(journey: SavedJourney): ClientEditFields {
 	return detailsToSave(clientDetails.record!, clientDetails.draft.answers, askedFieldIds);
 }
 
+/** The one fact a page under `details/` asks, for a save that changed
+ * nothing: the person pressed Save on it, so the line names it anyway. */
+function openedFact(pathname: string): ClientFactKey[] {
+	const last = pathname.split('/').at(-1);
+	if (pathname.includes('/details/sections/')) return ['answers'];
+	if (last === 'date-of-birth') return ['dateOfBirth'];
+	return ['name', 'email', 'phone', 'address'].includes(last ?? '') ? [last as ClientFactKey] : [];
+}
+
 function ids(): { practiceId: string; clientId: string } {
 	return { practiceId: page.params.practiceId ?? '', clientId: page.params.clientId ?? '' };
 }
@@ -69,10 +80,14 @@ export class DetailsSave {
 
 	/** The screen the journey was opened from says the save happened
 	 * (#1710): the page that saved is gone once the save leaves it. */
-	async #finish(journey: SavedJourney, fields: ClientEditFields): Promise<void> {
+	async #finish(journey: SavedJourney, fields: ClientEditFields, saved: ClientRecord): Promise<void> {
 		const href = journey.exitHref;
+		const message =
+			factsSaved(factsChanged(clientDetails.record!, saved)) ??
+			factsSaved(openedFact(page.url.pathname)) ??
+			detailsSavedMessage(fields);
 		clientDetails.draft.clear();
-		await gotoWithOutcome(href, detailsSavedMessage(fields));
+		await gotoWithOutcome(href, message);
 	}
 
 	/**
@@ -87,7 +102,7 @@ export class DetailsSave {
 		const fields = fieldsToSave(journey);
 		const result = await editClient(apiFetchWithSession, practiceId, clientId, fields, false);
 		if (!result.conflict) {
-			await this.#finish(journey, fields);
+			await this.#finish(journey, fields, result.record);
 			return;
 		}
 		if (result.substitution) {
@@ -105,12 +120,14 @@ export class DetailsSave {
 		const journey = this.#journey!;
 		const fields = fieldsToSave(journey);
 		this.overrideError = '';
+		let saved: ClientRecord;
 		try {
 			const { practiceId, clientId } = ids();
 			const result = await editClient(apiFetchWithSession, practiceId, clientId, fields, true);
 			// override: true skips the match query entirely (edit.go), so a
 			// conflict here means something else refused the write.
 			if (result.conflict) throw new Error('The Client record could not be saved.');
+			saved = result.record;
 		} catch (error) {
 			this.overrideError = errorsFromCause(error, {})
 				.map((entry) => entry.message)
@@ -118,7 +135,7 @@ export class DetailsSave {
 			throw new Error(this.overrideError, { cause: error });
 		}
 		this.matches = [];
-		await this.#finish(journey, fields);
+		await this.#finish(journey, fields, saved);
 	}
 
 	cancel(): void {

@@ -3,8 +3,11 @@ package client
 import (
 	"context"
 	"database/sql"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
+	"reflect"
+	"slices"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clientkey"
@@ -31,7 +34,10 @@ const (
 	// and it has to stay readable after her key is destroyed -- so it
 	// goes through activity.Record directly (see erase.go), never
 	// recordEvent.
-	eventErased eventType = "erased"
+	eventErased      eventType = "erased"
+	eventNoteAdded   eventType = "note_added"
+	eventNoteChanged eventType = "note_changed"
+	eventNoteRemoved eventType = "note_removed"
 )
 
 // change is one changed fact's activity diff entry: both sides, so
@@ -44,10 +50,8 @@ type change struct {
 
 // diffRecords compares old and next field-by-field, returning only the
 // facts that differ -- structural fields keyed on their column name.
-// field_values compares as one whole-blob "fieldValues" entry rather than
-// per-field-id: Client Field Template editing isn't built in this
-// ticket, and the whole-blob diff still tells a reader exactly what
-// changed.
+// field_values records as one whole-blob "fieldValues" entry rather than
+// per-field-id, and only when an answer actually changed.
 func diffRecords(old, next Record) map[string]change {
 	diff := map[string]change{}
 	add := func(key, from, to string) {
@@ -66,10 +70,44 @@ func diffRecords(old, next Record) map[string]change {
 	add("addressRegion", old.AddressRegion, next.AddressRegion)
 	add("addressPostalCode", old.AddressPostalCode, next.AddressPostalCode)
 	add("dateOfBirth", old.DateOfBirth, next.DateOfBirth)
-	if string(old.FieldValues) != string(next.FieldValues) {
+	if len(changedAnswerIDs(old.FieldValues, next.FieldValues)) > 0 {
 		diff["fieldValues"] = change{From: old.FieldValues, To: next.FieldValues}
 	}
 	return diff
+}
+
+// changedAnswerIDs names the answers whose value differs between from and
+// to. An absent answer and a blank one are the same answer, and two values
+// that differ only in spacing or key order are the same value.
+func changedAnswerIDs(from, to jsontext.Value) []string {
+	before, after := map[string]jsontext.Value{}, map[string]jsontext.Value{}
+	_ = json.Unmarshal(from, &before)
+	_ = json.Unmarshal(to, &after)
+	ids := map[string]bool{}
+	for id := range before {
+		ids[id] = true
+	}
+	for id := range after {
+		ids[id] = true
+	}
+	var changed []string
+	for id := range ids {
+		if !sameAnswer(before[id], after[id]) {
+			changed = append(changed, id)
+		}
+	}
+	slices.Sort(changed)
+	return changed
+}
+
+func sameAnswer(a, b jsontext.Value) bool {
+	if isBlankAnswer(a) || isBlankAnswer(b) {
+		return isBlankAnswer(a) && isBlankAnswer(b)
+	}
+	var x, y any
+	_ = json.Unmarshal(a, &x)
+	_ = json.Unmarshal(b, &y)
+	return reflect.DeepEqual(x, y)
 }
 
 // createdDiff is diffRecords against a wholly-empty Record, so a

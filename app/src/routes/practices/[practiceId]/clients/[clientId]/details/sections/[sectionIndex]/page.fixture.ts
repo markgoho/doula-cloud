@@ -6,7 +6,7 @@
  * draws differently, under a heading a Practice wrote as a sentence, so
  * it is the wider screen. Seeded through `detailsFixture.ts`.
  */
-import type { RouteFixture } from '../../../../../../../routeFixture.js';
+import { practiceSession, type RouteFixture } from '../../../../../../../routeFixture.js';
 import { clientId, practiceId, seedDetails } from '../../detailsFixture.js';
 import Page from './+page.svelte';
 
@@ -17,6 +17,7 @@ export const fixture: RouteFixture = {
 	name: 'A Practice’s own questions, added from the record',
 	component: Page,
 	params: { practiceId, clientId, sectionIndex: '1' },
+	pageData: practiceSession(['owner']),
 	url: 'https://example.test/practices/practice-1/clients/client-1/details/sections/1',
 	readyText: 'continuous labor support'
 };

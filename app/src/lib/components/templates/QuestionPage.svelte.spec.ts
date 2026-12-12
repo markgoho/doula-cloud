@@ -187,14 +187,18 @@ describe('QuestionPage.svelte', () => {
 		expect(page.getByRole('alert').elements()).toHaveLength(0);
 	});
 
-	// The caption is inside the heading and outside the label, so it is part
-	// of the page's title and not part of the control's accessible name.
-	it('puts the section caption inside the h1 and outside the label', async () => {
+	// The caption is a separate element above the heading, as GOV.UK draws
+	// it, so the h1 is the question alone and the label is the field's name.
+	it('puts the section caption above the h1, outside it and the label', async () => {
 		const { container } = await setup({ caption: 'How to reach Sarah' });
 
 		const heading = container.querySelector('h1');
-		expect(heading?.textContent).toContain('How to reach Sarah');
+		expect(heading?.textContent?.trim()).toBe("What is Sarah's email address?");
 		expect(heading?.querySelector('label')?.textContent).toBe("What is Sarah's email address?");
+		const caption = container.querySelector('.caption');
+		expect(caption?.textContent).toBe('How to reach Sarah');
+		expect(heading!.contains(caption!)).toBe(false);
+		expect(caption!.compareDocumentPosition(heading!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
 	it('renders the actions region', async () => {

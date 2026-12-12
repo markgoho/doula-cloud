@@ -45,6 +45,6 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner']),
 	url: 'https://example.test/practices/practice-1/clients/search',
 	props: { data: { isContractor: false } },
-	readyText: 'Find a Client',
+	readyText: 'Find or add a Client',
 	variants: [asContractor]
 };
