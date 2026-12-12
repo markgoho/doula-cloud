@@ -4,6 +4,8 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
 import { loadEvent } from '#testing/loadEvent.js';
 import { forgetSessionRead } from '#lib/practiceSession.js';
+import { didFollowSessionRefusal } from '#lib/api.js';
+import { errorKindForStatus, refuseRead } from '#lib/errorPage.js';
 import { load } from './+layout.js';
 
 // jscpd:ignore-start -- the same fetch stub the root load's spec uses; each spec stubs its own load's reads
@@ -506,6 +508,37 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 
 			forgetSessionHeld();
 			await expect(load(loadArguments)).rejects.toMatchObject({ status: 303, location });
+		});
+
+		// #3237: the BFF refuses every request, read or write, while an agreement is due
+		// or the Practice is pending deletion (staffauth.Middleware), so the reused
+		// session is not what keeps the screen honest. The refusal of the next read is,
+		// and it reads its code, not the session.
+		it('sends the next read refused for a due agreement to the agreement screen', async () => {
+			await holdSession();
+			setup({ '/api/practices/practice-1/session': { status: 500, body: 'boom' } });
+			await expect(load(loadArguments)).resolves.toMatchObject({ sessionRefused: true });
+			vi.stubGlobal('location', { pathname: '/practices/practice-1/billing', search: '', hash: '' });
+			goto.mockClear();
+
+			const refusal = Response.json({ code: 'TERMS_AGREEMENT_REQUIRED', message: 'agree first' }, { status: 403 });
+
+			await expect(didFollowSessionRefusal(refusal)).resolves.toBe(true);
+			expect(goto).toHaveBeenCalledWith('/practices/practice-1/agreement');
+		});
+
+		it('shows the next read refused for a pending deletion as the Practice being locked', async () => {
+			await holdSession();
+			setup({ '/api/practices/practice-1/session': { status: 500, body: 'boom' } });
+			await expect(load(loadArguments)).resolves.toMatchObject({ sessionRefused: true });
+
+			const refusal = Response.json({ code: 'PRACTICE_PENDING_DELETION', message: 'deletion is pending' }, { status: 403 });
+
+			await expect(refuseRead(refusal)).rejects.toMatchObject({
+				status: 403,
+				body: { code: 'PRACTICE_PENDING_DELETION' }
+			});
+			expect(errorKindForStatus(403, 'PRACTICE_PENDING_DELETION')).toBe('practiceLocked');
 		});
 	});
 });
