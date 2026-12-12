@@ -310,6 +310,7 @@ function legiscanSource(snapshot: Snapshot | undefined): SearchPageSource[] {
 export function hubPage(snapshot: Snapshot | undefined): SearchPage {
 	return defineSearchPage({
 		path: LEGISLATION_PATH,
+		related: ['/tools/ny-medicaid-doula-fees', '/how-many-doulas'],
 		title: 'Bills about doulas in Congress and the states',
 		description:
 			"The bills in Congress and every state legislature that mention doulas, where each one stands, and a link to the legislature's own page. Checked every week.",

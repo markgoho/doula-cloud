@@ -12,15 +12,31 @@ and linked.
 <script lang="ts">
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
 	import { PRODUCT_NAME } from '#lib/product.js';
-	import { SEARCH_PAGE_INDEX_PATH, searchPageUrl, type SearchPage } from '#lib/searchPage.js';
+	import PageCards from '#lib/components/PageCards.svelte';
+	import {
+		pagesIn,
+		SEARCH_PAGE_INDEX_PATH,
+		SEARCH_PAGE_SECTION_KEYS,
+		SEARCH_PAGE_SECTIONS,
+		searchPageUrl,
+		type SearchPage
+	} from '#lib/searchPage.js';
 
 	interface Properties {
 		pages: SearchPage[];
 		title?: string;
 		path?: string;
+		// Under a heading per section (#3255), as /resources is.
+		isGrouped?: boolean;
 	}
 
-	let { pages, title = 'Resources', path = SEARCH_PAGE_INDEX_PATH }: Properties = $props();
+	let { pages, title = 'Resources', path = SEARCH_PAGE_INDEX_PATH, isGrouped = false }: Properties = $props();
+
+	const groups = $derived(
+		SEARCH_PAGE_SECTION_KEYS.map((key) => ({ section: SEARCH_PAGE_SECTIONS[key], pages: pagesIn(key, pages) })).filter(
+			(group) => group.pages.length > 0
+		)
+	);
 
 	const updated = $derived(pages.map((page) => page.updated).toSorted((a, b) => b.localeCompare(a))[0]);
 </script>
@@ -32,23 +48,16 @@ and linked.
 </svelte:head>
 
 <ReadingPage {title} {updated} markLinksHome>
-	<ul>
-		{#each pages as page (page.path)}
-			<li>
+	{#if isGrouped}
+		{#each groups as group (group.section.path)}
+			<section>
 				<stack-l>
-					<a href={page.path}>{page.title}</a>
-					<p>{page.description}</p>
+					<h2><a href={group.section.path}>{group.section.name}</a></h2>
+					<PageCards pages={group.pages} hasKind={false} />
 				</stack-l>
-			</li>
+			</section>
 		{/each}
-	</ul>
+	{:else}
+		<PageCards {pages} hasKind={false} />
+	{/if}
 </ReadingPage>
-
-<style>
-	ul {
-		list-style: none;
-		padding: 0;
-		display: grid;
-		gap: var(--space-6);
-	}
-</style>

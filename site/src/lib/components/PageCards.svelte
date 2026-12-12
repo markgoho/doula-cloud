@@ -1,0 +1,78 @@
+<!--
+@component
+Search pages as cards (#3255): the section's kind above the title, the
+description under it, the whole card one link. The grid takes as many
+columns as fit at a card's minimum, so it needs no media query (ADR-0024).
+-->
+<script lang="ts">
+	import { SEARCH_PAGE_SECTIONS, sectionOf, type SearchPage } from '#lib/searchPage.js';
+
+	interface Properties {
+		pages: SearchPage[];
+		// Off under a section's own heading, where it would repeat it.
+		hasKind?: boolean;
+	}
+
+	let { pages, hasKind = true }: Properties = $props();
+</script>
+
+<ul>
+	{#each pages as page (page.path)}
+		<li>
+			<a href={page.path}>
+				{#if hasKind}
+					<span class="kind">{SEARCH_PAGE_SECTIONS[sectionOf(page.path)].kind}</span>
+				{/if}
+				<span class="title">{page.title}</span>
+				<span class="description">{page.description}</span>
+			</a>
+		</li>
+	{/each}
+</ul>
+
+<style>
+	ul {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 30ch), 1fr));
+		gap: var(--space-4);
+	}
+
+	a {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		block-size: 100%;
+		box-sizing: border-box;
+		padding: var(--space-5);
+		border: var(--border-thin) solid var(--color-outline-variant);
+		border-radius: var(--radius);
+		background: var(--color-surface-bright);
+		color: var(--color-on-surface-variant);
+		text-decoration: none;
+	}
+
+	a:hover .title {
+		text-decoration: underline;
+	}
+
+	.kind {
+		font-size: var(--text-meta-size);
+		line-height: var(--text-meta-leading);
+	}
+
+	.title {
+		color: var(--color-primary);
+		font-size: var(--text-subheading-size);
+		font-weight: var(--text-subheading-weight);
+		line-height: var(--text-subheading-leading);
+		letter-spacing: var(--text-subheading-tracking);
+	}
+
+	.description {
+		font-size: var(--text-meta-size);
+		line-height: var(--text-meta-leading);
+	}
+</style>

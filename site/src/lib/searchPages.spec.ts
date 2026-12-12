@@ -1,13 +1,41 @@
 import { describe, expect, it } from 'vitest';
-import { defineSearchPage, pagesUnder, searchPageUrl } from './searchPage.js';
-import { collectSearchPages, searchPages } from './searchPages.js';
+import { defineSearchPage, pagesIn, searchPageUrl, sectionOf } from './searchPage.js';
+import { checkRelated, collectSearchPages, searchPages } from './searchPages.js';
 
 const base = { title: 'A title', description: 'A description.', updated: '2026-12-09' };
 
-describe('pagesUnder (#3070)', () => {
-	it('keeps the pages below a prefix and nothing that only starts with it', () => {
-		const list = ['/tools/a', '/toolsy/b', '/compare/c', '/tools'].map((path) => ({ ...base, path }));
-		expect(pagesUnder('/tools', list).map((page) => page.path)).toEqual(['/tools/a']);
+describe('sections (#3255)', () => {
+	it.each([
+		['/tools/a', 'tools'],
+		['/compare/b', 'compare'],
+		['/doula-legislation', 'bills'],
+		['/doula-legislation/new-york', 'bills'],
+		['/toolsy', 'guides'],
+		['/how-many-doulas', 'guides']
+	])('puts %s in %s', (path, section) => {
+		expect(sectionOf(path)).toBe(section);
+	});
+
+	it('keeps the pages of one section', () => {
+		const list = ['/tools/a', '/toolsy', '/compare/c'].map((path) => ({ ...base, path }));
+		expect(pagesIn('tools', list).map((page) => page.path)).toEqual(['/tools/a']);
+		expect(pagesIn('guides', list).map((page) => page.path)).toEqual(['/toolsy']);
+	});
+});
+
+describe('checkRelated (#3255)', () => {
+	it('passes related pages that exist, and a bills page that may not', () => {
+		const list = [
+			{ ...base, path: '/a', related: ['/tools/b', '/doula-legislation'] },
+			{ ...base, path: '/tools/b' }
+		];
+		expect(checkRelated(list)).toBe(list);
+	});
+
+	it('refuses a related page that does not exist', () => {
+		expect(() => checkRelated([{ ...base, path: '/a', related: ['/tools/missing'] }])).toThrow(
+			'related page /tools/missing does not exist'
+		);
 	});
 });
 

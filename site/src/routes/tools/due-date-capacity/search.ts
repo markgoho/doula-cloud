@@ -4,6 +4,7 @@ const UTM = 'utm_source=doula.cloud&utm_medium=referral';
 
 export default defineSearchPage({
 	path: '/tools/due-date-capacity',
+	related: ['/doula-on-call-schedule', '/pay-per-client'],
 	title: 'A due date planner that shows which months are full',
 	description:
 		"Enter your clients' due dates and how many births you take a month, and see which months are full. You can use it without signing up.",

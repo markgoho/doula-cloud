@@ -4,6 +4,7 @@ const UTM = 'utm_source=doula.cloud&utm_medium=referral';
 
 export default defineSearchPage({
 	path: '/tools/ny-medicaid-doula-fees',
+	related: ['/doula-legislation', '/how-many-doulas'],
 	title: 'How much New York Medicaid pays a doula',
 	description:
 		"Add up what New York Medicaid's fee-for-service schedule pays a doula for perinatal visits and a birth, in New York City and the rest of the state. You can use it without signing up.",

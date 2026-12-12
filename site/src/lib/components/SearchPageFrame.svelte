@@ -12,10 +12,12 @@ Pirsch on the home page only.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import PageCards from '#lib/components/PageCards.svelte';
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import { searchPageUrl, type SearchPage } from '#lib/searchPage.js';
+	import { searchPages } from '#lib/searchPages.js';
 
 	interface Properties {
 		page: SearchPage;
@@ -23,9 +25,15 @@ Pirsch on the home page only.
 		// place whose bills only mention doulas in passing (#3242).
 		isIndexed?: boolean;
 		children: Snippet;
+		// The site's search pages, which a related path is looked up in.
+		pages?: SearchPage[];
 	}
 
-	let { page, isIndexed = true, children }: Properties = $props();
+	let { page, isIndexed = true, children, pages = searchPages }: Properties = $props();
+
+	const related = $derived(
+		(page.related ?? []).flatMap((path) => pages.filter((candidate) => candidate.path === path))
+	);
 
 	const description = $derived(page.description.trim());
 	const sources = $derived(
@@ -59,6 +67,14 @@ Pirsch on the home page only.
 						</li>
 					{/each}
 				</ul>
+			</stack-l>
+		</section>
+	{/if}
+	{#if related.length > 0}
+		<section>
+			<stack-l>
+				<h2>Read next</h2>
+				<PageCards pages={related} />
 			</stack-l>
 		</section>
 	{/if}

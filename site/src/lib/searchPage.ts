@@ -26,28 +26,51 @@ export interface SearchPage {
 	updated: string;
 	// Every outside fact the page states, and where it was read.
 	sources?: SearchPageSource[];
+	// Search pages in other sections a reader goes on to (#3255).
+	related?: string[];
 }
 
 // The index's own address.
 export const SEARCH_PAGE_INDEX_PATH = '/resources';
 
-// The two prefixes that have an index page of their own (#3070), and what
-// each is called, so a reader who trims a URL back to /tools or /compare
-// lands on a page and not on the host's 404.
+// The four sections a search page belongs to (#3255), named for what a
+// doula came to do. Bills has no index of its own: its hub is one.
 export const SEARCH_PAGE_SECTIONS = {
-	tools: { path: '/tools', title: 'Free tools for doulas' },
-	compare: { path: '/compare', title: 'DoulaCloud compared with other tools' }
+	guides: { name: 'Guides', kind: 'Guide', path: '/guides', title: 'Guides for doulas', hasIndex: true },
+	tools: { name: 'Tools', kind: 'Tool', path: '/tools', title: 'Free tools for doulas', hasIndex: true },
+	bills: { name: 'Bills', kind: 'Bills', path: '/doula-legislation', title: 'Bills about doulas', hasIndex: false },
+	compare: {
+		name: 'Compare',
+		kind: 'Comparison',
+		path: '/compare',
+		title: 'DoulaCloud compared with other tools',
+		hasIndex: true
+	}
 } as const;
 
-// The pages under one prefix, such as /tools, in the order given.
-export function pagesUnder(prefix: string, list: SearchPage[]): SearchPage[] {
-	return list.filter((page) => page.path.startsWith(`${prefix}/`));
+export type SearchPageSectionKey = keyof typeof SEARCH_PAGE_SECTIONS;
+
+export const SEARCH_PAGE_SECTION_KEYS = Object.keys(SEARCH_PAGE_SECTIONS) as SearchPageSectionKey[];
+
+// A page's section follows from its path, so no page sits in two or none.
+export function sectionOf(path: string): SearchPageSectionKey {
+	const prefixed = SEARCH_PAGE_SECTION_KEYS.find((key) => {
+		const sectionPath = SEARCH_PAGE_SECTIONS[key].path;
+		return key !== 'guides' && (path === sectionPath || path.startsWith(`${sectionPath}/`));
+	});
+	return prefixed ?? 'guides';
+}
+
+// The pages in one section, in the order given.
+export function pagesIn(key: SearchPageSectionKey, list: SearchPage[]): SearchPage[] {
+	return list.filter((page) => sectionOf(page.path) === key);
 }
 
 // Routes that exist already, and so cannot be a top-level slug.
 const TAKEN_SLUGS = new Set([
 	'tools',
 	'compare',
+	'guides',
 	'resources',
 	'terms',
 	'privacy',

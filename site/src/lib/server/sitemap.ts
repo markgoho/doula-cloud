@@ -2,7 +2,14 @@ import { PRIVACY, TERMS } from '#lib/legal.js';
 import type { PracticePage } from '#lib/practicePage.js';
 import { SITE_ORIGIN } from '#lib/product.js';
 import { requestPagePath, type RequestLink } from '#lib/requestLink.js';
-import { pagesUnder, SEARCH_PAGE_INDEX_PATH, SEARCH_PAGE_SECTIONS, searchPageUrl, type SearchPage } from '#lib/searchPage.js';
+import {
+	pagesIn,
+	SEARCH_PAGE_INDEX_PATH,
+	SEARCH_PAGE_SECTION_KEYS,
+	SEARCH_PAGE_SECTIONS,
+	searchPageUrl,
+	type SearchPage
+} from '#lib/searchPage.js';
 import { searchPages } from '#lib/searchPages.js';
 
 /**
@@ -18,7 +25,7 @@ import { searchPages } from '#lib/searchPages.js';
  *
  * Every search page (#3082) is listed with its `updated` date as `lastmod`,
  * and so is their index once it has a page to list; with none, the index
- * is noindexed and stays out. /tools and /compare (#3070) are listed the
+ * is noindexed and stays out. /guides, /tools and /compare (#3070, #3255) are listed the
  * same way, each with the newest date among the pages under it.
  *
  * Every request page (#3178) is listed, with no `lastmod`: it changes only
@@ -61,9 +68,10 @@ function newest(list: SearchPage[]): string | undefined {
 function searchUrls(searchList: SearchPage[]): string[] {
 	const latest = newest(searchList);
 	if (latest === undefined) return [];
-	const sections = Object.values(SEARCH_PAGE_SECTIONS).flatMap((section) => {
-		const sectionLatest = newest(pagesUnder(section.path, searchList));
-		return sectionLatest === undefined ? [] : [{ path: section.path, updated: sectionLatest }];
+	const sections = SEARCH_PAGE_SECTION_KEYS.flatMap((key) => {
+		const section = SEARCH_PAGE_SECTIONS[key];
+		const sectionLatest = newest(pagesIn(key, searchList));
+		return sectionLatest === undefined || !section.hasIndex ? [] : [{ path: section.path, updated: sectionLatest }];
 	});
 	return [{ path: SEARCH_PAGE_INDEX_PATH, updated: latest }, ...sections, ...searchList].map(
 		(page) => `<url><loc>${searchPageUrl(page.path)}</loc><lastmod>${page.updated}</lastmod></url>`
