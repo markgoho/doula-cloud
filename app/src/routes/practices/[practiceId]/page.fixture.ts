@@ -189,6 +189,48 @@ function respondForPopulatedPractice(path: string): Response {
 			hasMore: false
 		});
 	}
+	// #3157: a Doula's own Requests, one in each state the block draws -- a
+	// refusal that is new, with a long reason and the double-barreled
+	// names, an approval already read, and one still waiting.
+	if (path.includes('/my-engagement-requests')) {
+		return jsonResponse({
+			items: [
+				{
+					requestId: 'my-request-1',
+					clientId: 'client-1',
+					clientName: 'Anne-Marie Ochieng-Whitfield',
+					kind: 'birth',
+					state: 'pending',
+					requestedAt: '2026-12-08T15:00:00Z',
+					isNew: false
+				},
+				{
+					requestId: 'my-request-2',
+					clientId: 'client-2',
+					clientName: 'Marisol Terrazas',
+					kind: 'birth',
+					state: 'refused',
+					requestedAt: '2026-12-01T15:00:00Z',
+					decidedAt: '2026-12-09T15:00:00Z',
+					decidedByName: 'Charlene Boateng-Okonkwo',
+					reason: 'Another Doula already holds this Client, so please tell Marisol Terrazas to expect a call from the Practice',
+					isNew: true
+				},
+				{
+					requestId: 'my-request-3',
+					clientId: 'client-3',
+					clientName: 'Pat Lee',
+					kind: 'postpartum',
+					state: 'approved',
+					requestedAt: '2026-12-01T15:00:00Z',
+					decidedAt: '2026-12-02T15:00:00Z',
+					decidedByName: 'Charlene Boateng-Okonkwo',
+					isNew: false
+				}
+			],
+			hasMore: false
+		});
+	}
 	if (path.includes('/no-doula-yet')) {
 		return jsonResponse({
 			items: [

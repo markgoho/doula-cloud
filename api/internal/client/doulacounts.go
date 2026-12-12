@@ -34,6 +34,23 @@ const doulaCountsQuery = `SELECT da.staff_id, count(DISTINCT c.id)
 	   AND ($2::uuid IS NULL OR da.staff_id = $2::uuid)
 	 GROUP BY da.staff_id`
 
+// mineCountQuery is the reader's own count: the Clients doulaCountsQuery
+// counts for her, and the Clients she has a Request waiting for (#3157),
+// the two kinds "Mine" lists. Counted apart from the per-Doula map because
+// a waiting Request names no Doula the "Doula" filter could match.
+const mineCountQuery = `SELECT count(DISTINCT id) FROM (
+	SELECT c.id FROM clients c
+	  JOIN engagements de ON de.client_id = c.id
+	  JOIN engagement_attachments da ON da.engagement_id = de.id
+	 WHERE c.practice_id = $1 AND c.standing IN ('live', 'erased')
+	   AND de.status <> 'completed' AND da.state = 'granted' AND da.staff_id = $2
+	UNION ALL
+	SELECT c.id FROM clients c
+	  JOIN engagement_requests wr ON wr.client_id = c.id
+	 WHERE c.practice_id = $1 AND c.standing IN ('live', 'erased')
+	   AND wr.state = 'pending' AND wr.requested_by = $2
+) own`
+
 // DoulaCountsHandler serves DoulaCountsResponse. Any Staff member, as the
 // list is: an ambient contractor is narrowed inside, to her own count, since
 // she does not see another Doula's list. Must be mounted behind
@@ -67,6 +84,9 @@ func countDoulaClients(ctx context.Context, tx *sql.Tx, practiceID, staffID stri
 		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
 		return DoulaCountsResponse{}, fmt.Errorf("client: read doula clients: %w", err)
 	}
-	resp.Mine = resp.Doulas[staffID]
+	if err := tx.QueryRowContext(ctx, mineCountQuery, practiceID, staffID).Scan(&resp.Mine); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return DoulaCountsResponse{}, fmt.Errorf("client: count own clients: %w", err)
+	}
 	return resp, nil
 }

@@ -131,6 +131,7 @@ async function setup({
 			hasMore: false
 		}),
 		'awaiting-reply': jsonResponse({ items: [], hasMore: false }),
+		'my-engagement-requests': jsonResponse({ items: [], hasMore: false }),
 		'on-call': jsonResponse(tonightRoster),
 		activity: jsonResponse({ items: [], hasMore: false }),
 		'second-factor-recommendation': jsonResponse({ recommended: true }),
@@ -279,6 +280,91 @@ describe('the Practice landing page', () => {
 		await expect
 			.element(testPage.getByRole('link', { name: 'Priya' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-9`);
+	});
+
+	describe('Your requests (#3157)', () => {
+		const asked = {
+			requestId: 'r1',
+			clientId: 'client-9',
+			clientName: 'Priscilla Okoye',
+			kind: 'birth',
+			state: 'pending',
+			requestedAt: '2026-12-08T15:00:00Z',
+			isNew: false
+		};
+		const refused = {
+			...asked,
+			requestId: 'r2',
+			clientId: 'client-8',
+			clientName: 'Lucia Montague',
+			state: 'refused',
+			decidedAt: '2026-12-09T15:00:00Z',
+			decidedByName: 'Renata Alvarez',
+			reason: 'Another Doula already holds this Client',
+			isNew: true
+		};
+
+		it('shows each waiting and decided Request, with who decided, why, and a link to the Client', async () => {
+			await setup({
+				roles: ['doula'],
+				timezone: 'America/New_York',
+				overrides: {
+					'my-engagement-requests': jsonResponse({ items: [asked, refused], hasMore: false })
+				}
+			});
+
+			await expect.element(testPage.getByRole('heading', { name: 'Your requests' })).toBeVisible();
+			await expect
+				.element(testPage.getByRole('link', { name: 'Priscilla Okoye' }))
+				.toHaveAttribute('href', `/practices/${practiceId}/clients/client-9`);
+			await expect
+				.element(testPage.getByText('Birth work. You asked Dec 8, and nobody has answered yet.'))
+				.toBeVisible();
+			await expect.element(testPage.getByText('Birth work. Renata Alvarez refused it Dec 9.')).toBeVisible();
+			await expect
+				.element(testPage.getByText('Reason: Another Doula already holds this Client'))
+				.toBeVisible();
+			await expect.element(testPage.getByText('New', { exact: true })).toBeVisible();
+		});
+
+		it('tells the BFF which decision she has now read', async () => {
+			await setup({
+				roles: ['doula'],
+				overrides: { 'my-engagement-requests': jsonResponse({ items: [asked, refused], hasMore: false }) }
+			});
+
+			await expect.element(testPage.getByRole('heading', { name: 'Your requests' })).toBeVisible();
+			expect(apiFetch).toHaveBeenCalledWith(
+				`/api/practices/${practiceId}/my-engagement-requests/seen`,
+				expect.objectContaining({ method: 'PUT', body: JSON.stringify({ through: refused.decidedAt }) })
+			);
+		});
+
+		it('draws nothing when she has asked for nothing', async () => {
+			await setup({ roles: ['doula'] });
+
+			await expect.element(testPage.getByRole('heading', { name: 'Clients waiting on a reply' })).toBeVisible();
+			expect(testPage.getByRole('heading', { name: 'Your requests' }).elements()).toHaveLength(0);
+		});
+
+		it('says so when the read fails', async () => {
+			await setup({ roles: ['doula'], overrides: { 'my-engagement-requests': jsonResponse('no', 500) } });
+
+			await expect.element(testPage.getByRole('heading', { name: 'Your requests' })).toBeVisible();
+		});
+
+		it.each([
+			['an Owner', ['owner', 'doula'], false],
+			['an Admin', ['admin'], false],
+			['a contractor Doula', ['doula'], true]
+		])('does not ask for them for %s', async (_who, roles, isContractor) => {
+			await setup({ roles, isContractor });
+
+			await expect.element(testPage.getByRole('heading', { name: 'Clients waiting on a reply' })).toBeVisible();
+			expect(apiFetchWithSession.mock.calls.some(([path]) => String(path).includes('my-engagement-requests'))).toBe(
+				false
+			);
+		});
 	});
 
 	it('tells a doula nobody is waiting on a reply, rather than drawing an empty block', async () => {

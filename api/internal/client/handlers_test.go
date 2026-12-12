@@ -977,6 +977,53 @@ func TestListHandler_MineNarrowsAnEmployeeDoulaToHerOwnClients(t *testing.T) {
 	}
 }
 
+// TestListHandler_MineIncludesAClientSheHasAWaitingRequestFor is #3157: a
+// Client a Doula asked to start work with, who has no Engagement yet, is on
+// her "Mine" list while the Request waits -- and is not on a colleague's, and
+// leaves hers once the Request is decided.
+func TestListHandler_MineIncludesAClientSheHasAWaitingRequestFor(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "staff-owner-mine-request", []string{ownerRole}, "employee")
+	const doulaUID = "employee-doula-mine-request"
+	doulaID := testdb.SeedStaffAtPractice(t, db, practiceID, doulaUID, []string{doulaRole}, "employee")
+	const otherUID = "employee-doula-mine-request-other"
+	testdb.SeedStaffAtPractice(t, db, practiceID, otherUID, []string{doulaRole}, "employee")
+	asked := testdb.SeedNamedClient(t, db, practiceID, "Asked For", "asked-for@example.com")
+	var requestID string
+	if err := db.Admin.QueryRowContext(t.Context(),
+		`INSERT INTO engagement_requests (practice_id, client_id, kind, requested_by)
+		 VALUES ($1, $2, 'birth', $3) RETURNING id`, practiceID, asked, doulaID).Scan(&requestID); err != nil {
+		t.Fatalf("seed request: %v", err)
+	}
+
+	list := func(uid string) []client.ListItem {
+		srv, session := newServer(t, db, uid)
+		defer srv.Close()
+		resp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/clients?mine=true")
+		defer resp.Body.Close()
+		var out client.ListResponse
+		if err := json.UnmarshalRead(resp.Body, &out); err != nil || resp.StatusCode != http.StatusOK {
+			t.Fatalf("status = %d, err = %v", resp.StatusCode, err)
+		}
+		return out.Items
+	}
+
+	if got := list(doulaUID); len(got) != 1 || got[0].ClientID != asked {
+		t.Fatalf("her mine list = %+v, want the Client she has a Request waiting for", got)
+	}
+	if got := list(otherUID); len(got) != 0 {
+		t.Fatalf("colleague's mine list = %+v, want none: the Request is not hers", got)
+	}
+
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`UPDATE engagement_requests SET state = 'withdrawn', decided_by = requested_by, decided_at = now() WHERE id = $1`, requestID); err != nil {
+		t.Fatalf("withdraw request: %v", err)
+	}
+	if got := list(doulaUID); len(got) != 0 {
+		t.Fatalf("her mine list after the Request was decided = %+v, want none", got)
+	}
+}
+
 // TestSearchHandler_RefusesContractorAndEmptyQueryReturnsNoMatches proves
 // the contractor refusal and the empty-query short circuit both return
 // cleanly rather than erroring.

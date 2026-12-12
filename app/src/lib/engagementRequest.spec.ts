@@ -8,11 +8,15 @@ import {
 	isDoulaSelect,
 	kindLabel,
 	loadApprovalDetail,
+	loadMyRequests,
 	loadPendingRequests,
 	loadRequestDoulas,
+	markMyRequestsSeen,
+	myRequestLine,
 	refuseRequest,
 	requestEngagement,
 	withdrawRequest,
+	type MyRequest,
 	type NewEngagementRequest
 } from './engagementRequest.js';
 import { jsonResponse as response } from './testResponse.js';
@@ -323,6 +327,86 @@ describe('loadPendingRequests', () => {
 		const fetcher = vi.fn().mockResolvedValue(response('forbidden', 403));
 
 		await expect(loadPendingRequests(fetcher, 'practice-1')).rejects.toThrow('forbidden');
+	});
+});
+
+const myRequest: MyRequest = {
+	requestId: 'request-1',
+	clientId: 'client-1',
+	clientName: 'Priscilla Okoye',
+	kind: 'birth',
+	state: 'pending',
+	requestedAt: '2026-12-08T15:00:00Z',
+	isNew: false
+};
+
+describe('loadMyRequests', () => {
+	it('reads the caller own list', async () => {
+		const list = { items: [myRequest], hasMore: false };
+		const fetcher = vi.fn().mockResolvedValue(response(list));
+
+		await expect(loadMyRequests(fetcher, 'practice-1')).resolves.toEqual(list);
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/my-engagement-requests');
+	});
+
+	it('throws on a refusal', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response({ message: 'no' }, 403));
+
+		await expect(loadMyRequests(fetcher, 'practice-1')).rejects.toThrow();
+	});
+});
+
+describe('markMyRequestsSeen', () => {
+	it('sends the newest decision that was new', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response({}, 204));
+		const decided = { ...myRequest, state: 'refused' as const, isNew: true };
+
+		await markMyRequestsSeen(fetcher, 'practice-1', [
+			{ ...decided, decidedAt: '2026-12-09T10:00:00Z' },
+			{ ...decided, decidedAt: '2026-12-10T10:00:00Z' },
+			{ ...decided, decidedAt: '2026-12-11T10:00:00Z', isNew: false },
+			myRequest
+		]);
+
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/my-engagement-requests/seen', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ through: '2026-12-10T10:00:00Z' })
+		});
+	});
+
+	it('says nothing when no decision is new', async () => {
+		const fetcher = vi.fn();
+
+		await markMyRequestsSeen(fetcher, 'practice-1', [myRequest]);
+
+		expect(fetcher).not.toHaveBeenCalled();
+	});
+});
+
+describe('myRequestLine', () => {
+	it('says a waiting Request is unanswered', () => {
+		expect(myRequestLine(myRequest, 'America/New_York')).toBe(
+			'Birth work. You asked Dec 8, and nobody has answered yet.'
+		);
+	});
+
+	it('names who decided and when', () => {
+		const line = myRequestLine(
+			{ ...myRequest, kind: 'postpartum', state: 'approved', decidedAt: '2026-12-09T15:00:00Z', decidedByName: 'Dee Whitlock' },
+			'America/New_York'
+		);
+
+		expect(line).toBe('Postpartum work. Dee Whitlock approved it Dec 9.');
+	});
+
+	it('falls back to the seat when the decider is gone', () => {
+		const line = myRequestLine(
+			{ ...myRequest, state: 'refused', decidedAt: '2026-12-09T15:00:00Z', reason: 'Full' },
+			'America/New_York'
+		);
+
+		expect(line).toBe('Birth work. An Owner or an Admin refused it Dec 9.');
 	});
 });
 

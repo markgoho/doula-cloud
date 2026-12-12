@@ -20,6 +20,7 @@ import (
 const (
 	statePending  = "pending"
 	stateApproved = "approved"
+	stateRefused  = "refused"
 )
 
 // validKinds mirrors the engagement_kind enum (00042).

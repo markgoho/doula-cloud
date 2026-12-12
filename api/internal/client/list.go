@@ -204,7 +204,8 @@ type ListResponse struct {
 // carve-out Reader.CanAccessClient enforces -- an owner-contractor
 // (ADR-0017's "solo Practice") holds the owner role's ambient reach
 // instead, so her list is never narrowed. ?mine=true narrows any reader's
-// list the same way, to the Clients she herself is attached to (#2624): a
+// list the same way, to the Clients she herself is attached to, and those
+// she has a Request waiting for (#2624, #3157): a
 // choice about her own view that grants nothing, since every row it can
 // return the unnarrowed list already returns. Must be mounted behind
 // staffauth.Middleware.
@@ -700,18 +701,21 @@ func clientsFromWhere(practiceID string, filters listFilters, order string) (str
 }
 
 // attachedClientsFromWhere is clientsFromWhere narrowed to Clients staffID
-// holds an open, granted attachment on, with its bind arguments $1 to $9. It
-// joins one row per attachment, so a reader of it takes DISTINCT c.id.
+// holds an open, granted attachment on, or has a Request waiting for
+// (#3157), with its bind arguments $1 to $9. Both are existence tests, so a
+// Client appears once however many Engagements she is attached to.
 func attachedClientsFromWhere(practiceID, staffID string, filters listFilters, order string) (string, []any) {
 	narrow, narrowArgs := filters.narrowing(6)
 	join, joinArgs := joinFor(order, filters, 6+len(narrowArgs))
 	//nolint:gosec // narrow is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
 	from := `FROM clients c
-		     JOIN engagements e ON e.client_id = c.id
-		     JOIN engagement_attachments ea ON ea.engagement_id = e.id
 		     ` + portalinvite.HerAccessJoin + dueSortJoin + join + `
-		     WHERE c.practice_id = $1 AND c.standing IN ('live', 'erased') AND ea.staff_id = $2
-		       AND ea.state = 'granted'
+		     WHERE c.practice_id = $1 AND c.standing IN ('live', 'erased')
+		       AND (EXISTS (SELECT 1 FROM engagements e
+		                    JOIN engagement_attachments ea ON ea.engagement_id = e.id
+		                    WHERE e.client_id = c.id AND ea.staff_id = $2 AND ea.state = 'granted')
+		            OR EXISTS (SELECT 1 FROM engagement_requests wr
+		                       WHERE wr.client_id = c.id AND wr.requested_by = $2 AND wr.state = 'pending'))
 		       AND (NOT $3 OR ` + hasWorkExpr + `)
 		       AND (NOT $4 OR ` + owesExpr + `) AND (NOT $5 OR ` + noContractExpr + `)
 		       AND ` + narrow

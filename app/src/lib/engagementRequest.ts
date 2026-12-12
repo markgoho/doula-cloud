@@ -7,6 +7,7 @@
 
 import type { Fetcher } from './fetcher.js';
 
+import { formatInstantThisYear } from './dates.js';
 import { refusalError } from './formErrors.js';
 
 /** The body a new Request submits: the kind and due date the requester
@@ -399,4 +400,65 @@ export function kindLabel(kind: string): string {
  */
 export function kindsBirthFirst(kinds: readonly string[]): string[] {
 	return [...new Set(kinds)].toSorted((a, b) => Number(b === 'birth') - Number(a === 'birth'));
+}
+
+/** One of the reader's own Requests on the Overview (#3157), mirroring the
+ * Go BFF's engagementrequest.MineItem. */
+export interface MyRequest {
+	requestId: string;
+	clientId: string;
+	clientName: string;
+	kind: string;
+	state: 'pending' | 'approved' | 'refused';
+	requestedAt: string;
+	decidedAt?: string;
+	decidedByName?: string;
+	reason?: string;
+	isNew: boolean;
+}
+
+export interface MyRequests {
+	items: MyRequest[];
+	hasMore: boolean;
+}
+
+/** Loads the reader's own Requests, waiting and lately decided
+ * (engagementrequest.MineHandler). Throws with the refusal text. */
+export async function loadMyRequests(fetcher: Fetcher, practiceId: string): Promise<MyRequests> {
+	const response = await fetcher(`/api/practices/${practiceId}/my-engagement-requests`);
+	if (!response.ok) {
+		throw await refusalError(response);
+	}
+	return response.json();
+}
+
+/** Tells the BFF the reader has read her decisions up to the newest new one
+ * shown, so none is marked new again. Best effort: a failure only means
+ * the marks show once more. */
+export async function markMyRequestsSeen(
+	fetcher: Fetcher,
+	practiceId: string,
+	items: readonly MyRequest[]
+): Promise<void> {
+	const decided = items.filter((item) => item.isNew && item.decidedAt).map((item) => item.decidedAt!);
+	if (decided.length === 0) return;
+	const through = decided.toSorted((a, b) => Date.parse(b) - Date.parse(a))[0];
+	await fetcher(`/api/practices/${practiceId}/my-engagement-requests/seen`, {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ through })
+	});
+}
+
+/** The words under a Client's name in "Your requests": the work, the day
+ * she asked, and what became of it. The reason a refusal gave is its own
+ * line, so it can be read whole. */
+export function myRequestLine(item: MyRequest, timeZone: string): string {
+	const work = `${kindLabel(item.kind)} work`;
+	if (item.state === 'pending') {
+		return `${work}. You asked ${formatInstantThisYear(item.requestedAt, timeZone)}, and nobody has answered yet.`;
+	}
+	const who = item.decidedByName ?? 'An Owner or an Admin';
+	const verb = item.state === 'approved' ? 'approved' : 'refused';
+	return `${work}. ${who} ${verb} it ${formatInstantThisYear(item.decidedAt!, timeZone)}.`;
 }

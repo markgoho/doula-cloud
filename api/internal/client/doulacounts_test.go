@@ -93,6 +93,30 @@ func TestDoulaCountsHandler_ContractorSeesOnlyHerOwn(t *testing.T) {
 	}
 }
 
+// A Client a Doula has a Request waiting for is one of her own (#3157), so
+// the "Only my Clients" switch is drawn for a Doula whose only Client is
+// still a Request; the per-Doula map, which names attachments, is unchanged.
+func TestDoulaCountsHandler_CountsAWaitingRequestInMine(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "owner-counts-request", []string{ownerRole}, "employee")
+	const doulaUID = "doula-counts-request"
+	doulaID := testdb.SeedStaffAtPractice(t, db, practiceID, doulaUID, []string{doulaRole}, "employee")
+	asked := testdb.SeedNamedClient(t, db, practiceID, "Asked For", "counts-asked@example.com")
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO engagement_requests (practice_id, client_id, kind, requested_by)
+		 VALUES ($1, $2, 'birth', $3)`, practiceID, asked, doulaID); err != nil {
+		t.Fatalf("seed request: %v", err)
+	}
+	srv, session := newServer(t, db, doulaUID)
+	defer srv.Close()
+
+	got := getDoulaCounts(t, session, srv.URL+"/api/practices/"+practiceID+"/clients/doula-counts")
+
+	if got.Mine != 1 || len(got.Doulas) != 0 {
+		t.Errorf("counts = %+v, want Mine 1 and no attachment counts", got)
+	}
+}
+
 // A Doula holding nothing live gets zero and an empty map, never null.
 func TestDoulaCountsHandler_NoLiveClientsIsEmpty(t *testing.T) {
 	db := testdb.New(t)
