@@ -67,6 +67,7 @@ export const detail: ClientDetail = {
 			{
 				requestId: 'request-1',
 				kind: 'birth',
+				dueDate: '2027-05-10',
 				state: 'pending',
 				requestedBy: 'staff-1',
 				requestedByName: 'Anne-Marie Ochieng-Whitfield',

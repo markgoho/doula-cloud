@@ -37,6 +37,29 @@ func TestDetailHandler_AWaitingRequestNamesTheDoulaAskedForAndAnotherNamesNobody
 	}
 }
 
+func TestDetailHandler_AWaitingRequestCarriesTheDueDateItWasAskedWith(t *testing.T) {
+	c := newCast(t)
+	id := testdb.SeedNamedClient(t, c.DB, c.PracticeID, givenCamille, "camille@example.com")
+	if _, err := c.DB.Admin.ExecContext(t.Context(),
+		`INSERT INTO engagement_requests (practice_id, client_id, kind, requested_by, due_date) VALUES ($1, $2, $3, $4, '2027-05-10')`,
+		c.PracticeID, id, kindBirth, c.OwnerID,
+	); err != nil {
+		t.Fatalf("seed request with a due date: %v", err)
+	}
+	seedPendingRequest(t, c.DB, c.PracticeID, id, c.OwnerID, kindPostpartum)
+
+	byKind := map[string]client.RequestSummary{}
+	for _, req := range c.detailOf(t, c.OwnerUID, id).Requests.Waiting {
+		byKind[req.Kind] = req
+	}
+	if birth := byKind[kindBirth]; birth.DueDate == nil || *birth.DueDate != "2027-05-10" {
+		t.Fatalf("birth request = %+v, want the due date 2027-05-10", birth)
+	}
+	if postpartum := byKind[kindPostpartum]; postpartum.DueDate != nil {
+		t.Fatalf("postpartum request = %+v, want no due date where none was given", postpartum)
+	}
+}
+
 func TestDetailHandler_AWaitingRequestNamesADoulaWhoHasLeftAsAFormerColleague(t *testing.T) {
 	c := newCast(t)
 	id := testdb.SeedNamedClient(t, c.DB, c.PracticeID, givenCamille, "camille@example.com")

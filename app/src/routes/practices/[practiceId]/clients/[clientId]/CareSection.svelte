@@ -115,7 +115,7 @@
 					status="Waiting for approval"
 					title={kindLabel(request.kind)}
 				>
-					{@render rows(requestRows(request, zone))}
+					{@render rows(requestRows(request, zone, staffId))}
 					{#snippet foot()}
 						{#if request.requestedBy === staffId}
 							<Button
@@ -153,7 +153,7 @@
 				day={request.decidedAt ? formatInstant(request.decidedAt, zone) : undefined}
 				title={kindLabel(request.kind)}
 			>
-				{@render rows(requestRows(request, zone))}
+				{@render rows(requestRows(request, zone, staffId))}
 			</StatusCard>
 		{/each}
 		{#each pieces as piece (piece.engagementId)}

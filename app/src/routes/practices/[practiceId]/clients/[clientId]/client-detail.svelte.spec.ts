@@ -355,6 +355,13 @@ describe('Care', () => {
 		await expect.element(testPage.getByText('Dec 2', { exact: true }).first()).toBeVisible();
 	});
 
+	it('shows the due date the waiting request was asked with, and calls the reader who asked "You"', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText(/^May 10, 2027/)).toBeVisible();
+		await expect.element(testPage.getByText('You', { exact: true })).toBeVisible();
+	});
+
 	it('names the Doula asked for on the one waiting request that chose her, and draws no row on the other', async () => {
 		await setup();
 

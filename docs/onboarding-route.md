@@ -169,7 +169,7 @@ The heading and the button are "Start work with (name)".
 | The status message | "(given name) saved as a Client.", first on the form, with focus on it when the form opens from the name question | [#1710](https://github.com/markgoho/doula-cloud/issues/1710) |
 | The Credits sentence | "Starting work with (name) uses 1 Credit. This Practice has 3 Welcome credits. After this, it has 2." | #1516 under delegation; the rule for "Welcome credits" settled on #1496; build #1612 |
 | Kind of work | "Birth" or "Postpartum", with no option selected. Refusal: "Select whether this is birth or postpartum work" | As built (ADR-0017) |
-| Due date | Needed for birth work. For postpartum work the hint is "Optional for postpartum work". Refusal: "Enter the due date" | As built |
+| Due date | Needed for birth work. The hint says so before anything is chosen, on both kinds: "Needed for birth work. Optional for postpartum work." ([#3230](https://github.com/markgoho/doula-cloud/issues/3230)). Refusal: "Enter the due date" | As built |
 | Who is the Doula? | The employee Doulas at the Practice, the person at the form first as "(her name) (you)", then "No Doula yet". Refusal: "Select who the Doula is, or select No Doula yet" | #1515 (Mark, Q1 and Q2); built by #1596 |
 | Note | Label "Note (optional)", with no hint about an approver | [Start work tells an Owner to write a note for an approver who is herself (#1512)](https://github.com/markgoho/doula-cloud/issues/1512), a defect from the walk |
 | The button | **Start work with (name)** | As built |

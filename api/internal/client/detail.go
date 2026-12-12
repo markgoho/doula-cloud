@@ -54,6 +54,7 @@ type Event struct {
 type RequestSummary struct {
 	RequestID       string     `json:"requestId"`
 	Kind            string     `json:"kind"`
+	DueDate         *string    `json:"dueDate,omitempty"`
 	State           string     `json:"state"`
 	RequestedBy     string     `json:"requestedBy"`
 	RequestedByName string     `json:"requestedByName"`
@@ -689,7 +690,7 @@ func openDiff(ctx context.Context, tx *sql.Tx, clientID string, stored []byte) j
 
 func listRequestsForClient(ctx context.Context, tx *sql.Tx, clientID string) ([]RequestSummary, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT r.id, r.kind::text, r.state::text, r.requested_by, rs.name, r.requested_at,
+		`SELECT r.id, r.kind::text, r.due_date::text, r.state::text, r.requested_by, rs.name, r.requested_at,
 		        r.decided_by, ds.name, r.decided_at, r.reason, r.engagement_id,
 		        r.doula_staff_id, dl.name
 		 FROM engagement_requests r
@@ -708,12 +709,15 @@ func listRequestsForClient(ctx context.Context, tx *sql.Tx, clientID string) ([]
 	requests := []RequestSummary{}
 	for rows.Next() {
 		var req RequestSummary
-		var decidedBy, decidedByName, reason, engagementID, doulaStaffID, doulaName sql.NullString
+		var dueDate, decidedBy, decidedByName, reason, engagementID, doulaStaffID, doulaName sql.NullString
 		var decidedAt sql.NullTime
-		if err := rows.Scan(&req.RequestID, &req.Kind, &req.State, &req.RequestedBy, &req.RequestedByName, &req.RequestedAt,
+		if err := rows.Scan(&req.RequestID, &req.Kind, &dueDate, &req.State, &req.RequestedBy, &req.RequestedByName, &req.RequestedAt,
 			&decidedBy, &decidedByName, &decidedAt, &reason, &engagementID, &doulaStaffID, &doulaName); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("client: scan request: %w", err)
+		}
+		if dueDate.Valid {
+			req.DueDate = &dueDate.String
 		}
 		if decidedBy.Valid {
 			req.DecidedBy = &decidedBy.String

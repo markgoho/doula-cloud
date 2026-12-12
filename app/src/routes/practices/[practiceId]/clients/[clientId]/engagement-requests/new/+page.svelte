@@ -417,7 +417,7 @@
 	<LabeledField
 		id={dueDateId}
 		label="Due date"
-		hint={isDueDateRequired ? undefined : 'Optional for postpartum work'}
+		hint="Needed for birth work. Optional for postpartum work."
 		error={submission.errorFor(dueDateId)}
 	>
 		{#snippet children({ id, describedBy, invalid })}

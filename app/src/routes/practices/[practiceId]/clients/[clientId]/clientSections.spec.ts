@@ -198,17 +198,30 @@ describe('the care card', () => {
 
 describe('a request card', () => {
 	const [named, unnamed] = detail.requests!.waiting;
-	const labels = (request: typeof named) => requestRows(request!, zone).map((r) => r.label);
+	const otherReader = 'staff-9';
+	const labels = (request: typeof named) => requestRows(request!, zone, otherReader).map((r) => r.label);
 
 	it('names the Doula asked for after who asked, and draws no row where none was', () => {
-		expect(labels(named)).toEqual(['Asked by', 'Doula asked for', 'Asked']);
-		expect(requestRows(named!, zone)[1]?.value).toBe(named!.doulaName);
+		expect(labels(named)).toEqual(['Due', 'Asked by', 'Doula asked for', 'Asked']);
+		expect(requestRows(named!, zone, otherReader)[2]?.value).toBe(named!.doulaName);
 		expect(labels(unnamed)).toEqual(['Asked by', 'Asked']);
+	});
+
+	it('shows the due date the request was asked with, and no due row where none was given', () => {
+		expect(requestRows(named!, zone, otherReader)[0]?.value).toMatch(/^May 10, 2027/);
+		expect(labels(unnamed)).not.toContain('Due');
+	});
+
+	it('calls the reader "You" where the request is her own or names her as the Doula', () => {
+		const rows = requestRows({ ...named!, doulaStaffId: named!.requestedBy }, zone, named!.requestedBy);
+		expect(rows.find((row) => row.label === 'Asked by')?.value).toBe('You');
+		expect(rows.find((row) => row.label === 'Doula asked for')?.value).toBe('You');
+		expect(requestRows(named!, zone, otherReader).find((row) => row.label === 'Asked by')?.value).toBe(named!.requestedByName);
 	});
 
 	it('keeps the Doula row on a refused request that named one', () => {
 		const refused = { ...named!, state: 'refused', decidedByName: 'Anne-Marie Ochieng-Whitfield', reason: 'No one free' };
-		expect(labels(refused)).toEqual(['Asked by', 'Doula asked for', 'Refused by', 'Reason']);
+		expect(labels(refused)).toEqual(['Due', 'Asked by', 'Doula asked for', 'Refused by', 'Reason']);
 	});
 });
 

@@ -323,6 +323,18 @@ describe('the Engagement Request screen', () => {
 		);
 	});
 
+	it('says the due date is needed for birth work before anything is pressed', async () => {
+		await setup();
+
+		await expect
+			.element(testPage.getByText('Needed for birth work. Optional for postpartum work.'))
+			.toBeVisible();
+		await testPage.getByLabelText('Birth').click();
+		await expect
+			.element(testPage.getByText('Needed for birth work. Optional for postpartum work.'))
+			.toBeVisible();
+	});
+
 	it('demands a due date on birth work', async () => {
 		await setup();
 
@@ -340,7 +352,6 @@ describe('the Engagement Request screen', () => {
 		await setup();
 
 		await testPage.getByLabelText('Postpartum').click();
-		await expect.element(testPage.getByText('Optional for postpartum work')).toBeVisible();
 		await testPage.getByLabelText('No Doula yet').click();
 		await testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` }).click();
 
