@@ -25,12 +25,13 @@ import { apiFetchWithSession } from '#lib/api.js';
 import { editClient, type ClientEditFields, type CollisionMatch } from '#lib/client.js';
 import type { ClientRecord } from '#lib/clientDetail.js';
 import { clientDetails } from '#lib/clientDetailsFlow.svelte.js';
-import { detailsToSave, factsChanged } from '#lib/clientDetailsJourney.js';
-import { factsSaved, type ClientFactKey } from '#lib/clientOutcomes.js';
+import { detailsToSave, factsChanged, factsRemoved } from '#lib/clientDetailsJourney.js';
+import { factsSaved } from '#lib/clientOutcomes.js';
 import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 import { errorsFromCause } from '#lib/formErrors.js';
 import { detailsSavedMessage, type IntakeSection } from '#lib/intakeJourney.js';
 import { gotoWithOutcome } from '#lib/outcome.js';
+import { isFromRecord } from '../../questions/questionJourney.js';
 
 /**
  * What the save needs to know about the journey: where it lives, where
@@ -48,15 +49,6 @@ What the save sends: her record, with every answer laid over it.
 function fieldsToSave(journey: SavedJourney): ClientEditFields {
 	const askedFieldIds = journey.sections.flatMap((section) => section.fields.map((field) => field.id));
 	return detailsToSave(clientDetails.record!, clientDetails.draft.answers, askedFieldIds);
-}
-
-/** The one fact a page under `details/` asks, for a save that changed
- * nothing: the person pressed Save on it, so the line names it anyway. */
-function openedFact(pathname: string): ClientFactKey[] {
-	const last = pathname.split('/').at(-1);
-	if (pathname.includes('/details/sections/')) return ['answers'];
-	if (last === 'date-of-birth') return ['dateOfBirth'];
-	return ['name', 'email', 'phone', 'address'].includes(last ?? '') ? [last as ClientFactKey] : [];
 }
 
 function ids(): { practiceId: string; clientId: string } {
@@ -82,12 +74,18 @@ export class DetailsSave {
 	 * (#1710): the page that saved is gone once the save leaves it. */
 	async #finish(journey: SavedJourney, fields: ClientEditFields, saved: ClientRecord): Promise<void> {
 		const href = journey.exitHref;
-		const message =
-			factsSaved(factsChanged(clientDetails.record!, saved)) ??
-			factsSaved(openedFact(page.url.pathname)) ??
-			detailsSavedMessage(fields);
+		const before = clientDetails.record!;
+		const removed = factsRemoved(before, saved);
+		const changed = factsSaved(
+			factsChanged(before, saved).filter((key) => !removed.includes(key)),
+			removed
+		);
 		clientDetails.draft.clear();
-		await gotoWithOutcome(href, message);
+		if (!changed && isFromRecord(page.url.searchParams)) {
+			await goto(href);
+			return;
+		}
+		await gotoWithOutcome(href, changed ?? detailsSavedMessage(fields));
 	}
 
 	/**

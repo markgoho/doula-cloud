@@ -32,6 +32,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import QuestionPage, { type Question } from '#lib/components/templates/QuestionPage.svelte';
+	import { fieldOrigin } from '#lib/clientDetailsJourney.js';
 	import { journeySteps, nextStepHref, previousStepHref, sectionSlug, type StepId } from '#lib/intakeJourney.js';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
 	import { checkOr, isFromRecord, type QuestionJourney } from './questionJourney.js';
@@ -106,6 +107,12 @@
 	let form = $state<HTMLFormElement>();
 
 	function focusQuestion() {
+		const field = fieldOrigin(page.url.searchParams);
+		const box = field ? form?.querySelector<HTMLElement>(`#${CSS.escape(field)}`) : undefined;
+		if (box) {
+			box.focus();
+			return;
+		}
 		const heading = form?.querySelector('h1');
 		heading?.setAttribute('tabindex', '-1');
 		heading?.focus();

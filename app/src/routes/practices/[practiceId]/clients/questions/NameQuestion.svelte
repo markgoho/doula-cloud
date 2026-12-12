@@ -14,13 +14,11 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import type { FormError } from '#lib/formErrors.js';
 	import JourneyQuestion from './JourneyQuestion.svelte';
-	import type { QuestionJourney } from './questionJourney.js';
+	import { FAMILY_NAME_ID, PREFERRED_NAME_ID, type QuestionJourney } from './questionJourney.js';
 
 	let { journey }: { journey: QuestionJourney } = $props();
 
 	const GIVEN_NAME_ID = 'details-given-name';
-	const FAMILY_NAME_ID = 'details-family-name';
-	const PREFERRED_NAME_ID = 'details-preferred-name';
 
 	function validate(): FormError[] {
 		if (journey.draft.answers.givenName.trim() !== '') return [];

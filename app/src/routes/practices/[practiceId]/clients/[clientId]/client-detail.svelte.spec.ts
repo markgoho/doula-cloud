@@ -117,6 +117,16 @@ const heading = (name: string) => testPage.getByRole('heading', { level: 1, name
 const section = (name: string) => testPage.getByRole('link', { name, exact: false });
 
 describe('the record header', () => {
+	it('names her by her preferred name in the heading, the section list and the sections alike, for a contractor too', async () => {
+		atSection('details');
+		await setup({ overrides: { preferredName: 'Mo' }, isContractor: true });
+
+		await expect.element(heading('Mo Ochieng-Whitfield')).toBeVisible();
+		await expect.element(testPage.getByRole('navigation', { name: 'Mo Ochieng-Whitfield' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Who Mo is' })).toBeVisible();
+		expect(document.title).toMatch(/^Mo Ochieng-Whitfield/);
+	});
+
 	it('names the person in full and draws the four facts', async () => {
 		await setup();
 
@@ -133,7 +143,7 @@ describe('the record header', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Call Persephone Ochieng-Whitfield, (585) 555-0101' }))
+			.element(testPage.getByRole('link', { name: 'Call Persephone, (585) 555-0101' }))
 			.toHaveAttribute('href', 'tel:+15855550101');
 		await expect
 			.element(testPage.getByRole('link', { name: 'Start new work' }))
@@ -412,6 +422,16 @@ describe('Details', () => {
 		for (const words of ['Add a family name', 'Add a preferred name', 'Add a date of birth', 'Add an email address', 'Add a phone number', 'Add an address']) {
 			await expect.element(testPage.getByRole('link', { name: words })).toBeVisible();
 		}
+		const details = `/practices/${practiceId}/clients/${clientId}/details`;
+		await expect
+			.element(testPage.getByRole('link', { name: 'Add a preferred name' }))
+			.toHaveAttribute('href', `${details}?step=name&field=details-preferred-name`);
+		await expect
+			.element(testPage.getByRole('link', { name: 'Add a family name' }))
+			.toHaveAttribute('href', `${details}?step=name&field=details-family-name`);
+		await expect
+			.element(testPage.getByRole('link', { name: 'Add a date of birth' }))
+			.toHaveAttribute('href', `${details}?step=date-of-birth`);
 		await expect
 			.element(testPage.getByRole('link', { name: "Add Persephone's details" }))
 			.toHaveAttribute('href', `/practices/${practiceId}/clients/${clientId}/details`);
@@ -422,7 +442,7 @@ describe('Details', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Write an email to Persephone Ochieng-Whitfield' }))
+			.element(testPage.getByRole('link', { name: 'Write an email to Persephone' }))
 			.toHaveAttribute('href', 'mailto:persephone@example.test');
 		await expect
 			.element(testPage.getByRole('link', { name: /Open in Google Maps/ }))
@@ -437,7 +457,7 @@ describe('Details', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Send a text to Persephone Ochieng-Whitfield' }))
+			.element(testPage.getByRole('link', { name: 'Send a text to Persephone' }))
 			.toHaveAttribute('href', 'sms:+15855550101');
 		await expect.element(testPage.getByRole('link', { name: 'Change phone number' })).toBeVisible();
 	});

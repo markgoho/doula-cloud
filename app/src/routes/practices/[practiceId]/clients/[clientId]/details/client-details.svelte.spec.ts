@@ -260,6 +260,20 @@ describe('a question a Change on her record opened', () => {
 		await vi.waitFor(() => expect(landing).toEqual({ href: paneHref, message: 'Given name saved.' }));
 	});
 
+	it.each([
+		['says a cleared preferred name was removed, not saved', 'Annie', 'Preferred name removed.'],
+		['lands on her record with nothing said when the save changed nothing', '', undefined]
+	])('%s', async (_name, onFile, message) => {
+		clientDetails.read.set({ ...wholeRun, preferredName: onFile });
+		await setup({ search: fromRecord, responses: [jsonResponse(wholeRun)] });
+
+		await testPage.getByLabelText('Preferred name (optional)').fill('');
+		const landing = captureLanding(goto);
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await vi.waitFor(() => expect(landing).toEqual({ href: paneHref, message }));
+	});
+
 	it('saves a phone number from its own page, with no check page between', async () => {
 		const { sent } = await setupPhone({
 			search: fromRecord,
@@ -295,6 +309,21 @@ describe('a question a Change on her record opened', () => {
 		const arrived = vi.mocked(afterNavigate).mock.calls.at(-1)![0] as () => void;
 
 		arrived();
+
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toHaveFocus();
+	});
+
+	it('puts focus in the box an Add on her record named, as it mounts and as the page arrives', async () => {
+		await setup({ search: `${fromRecord}&field=details-preferred-name` });
+
+		await expect.element(testPage.getByLabelText('Preferred name (optional)')).toHaveFocus();
+		testPage.getByLabelText('Given name').element().focus();
+		(vi.mocked(afterNavigate).mock.calls.at(-1)![0] as () => void)();
+		await expect.element(testPage.getByLabelText('Preferred name (optional)')).toHaveFocus();
+	});
+
+	it('puts focus on the question when the box named is not on the page', async () => {
+		await setup({ search: `${fromRecord}&field=details-nowhere` });
 
 		await expect.element(testPage.getByRole('heading', { level: 1 })).toHaveFocus();
 	});

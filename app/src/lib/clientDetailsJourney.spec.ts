@@ -8,6 +8,7 @@ import {
 	detailsToSave,
 	engagementOrigin,
 	factsChanged,
+	factsRemoved,
 	fieldSectionIndexes,
 	hasEveryDetail,
 	runAnswerSections,
@@ -336,6 +337,34 @@ describe('factsChanged', () => {
 		const after = detail({ ...complete, givenName: 'Anna', familyName: 'Lee' });
 
 		expect(factsChanged(before, after)).toEqual(['givenName', 'familyName']);
+	});
+});
+
+describe('factsRemoved', () => {
+	it('names a fact the save left blank, and none it changed to a value', () => {
+		const before = detail({ ...complete, preferredName: 'Ann', fieldValues: { referral: 'A sister' } });
+		const after = detail({
+			...complete,
+			preferredName: '',
+			email: '',
+			phone: '+15855550100',
+			addressLine1: '',
+			addressLine2: '',
+			addressLocality: '',
+			addressRegion: '',
+			addressPostalCode: '',
+			fieldValues: {}
+		});
+
+		expect(factsRemoved(before, after)).toEqual(['preferredName', 'email', 'address']);
+		expect(factsRemoved(before, before)).toEqual([]);
+	});
+
+	it('does not call an address removed while a part of it is left', () => {
+		const before = detail({ ...complete });
+		const after = detail({ ...complete, addressLine1: '' });
+
+		expect(factsRemoved(before, after)).toEqual([]);
 	});
 });
 

@@ -12,7 +12,7 @@
  */
 
 import type { Fetcher } from './fetcher.js';
-import { loadClientDetail, type ClientDetail } from './clientDetail.js';
+import { ClientReadError, loadClientDetail, type ClientDetail } from './clientDetail.js';
 import { answersOnFile, canAddDetails } from './clientDetailsJourney.js';
 import { formatPhoneNumber } from './contactDetails.js';
 import { IntakeDraft } from './intakeDraft.svelte.js';
@@ -32,6 +32,10 @@ export class ClientDetailsFlow {
 	 */
 	readonly read = new PageRead<ClientDetail>();
 	/**
+	Whether the read was refused because no such Client exists here.
+	*/
+	isMissing = $state(false);
+	/**
 	 * The Engagement whose page opened the journey, which is where the
 	 * first question's Back and the save go. Undefined when her record
 	 * opened it, which is then where they go.
@@ -50,6 +54,7 @@ export class ClientDetailsFlow {
 	open(clientId: string, engagementId: string | undefined): void {
 		this.clientId = clientId;
 		this.#readingFor = '';
+		this.isMissing = false;
 		this.read.reset();
 		this.engagementId = engagementId;
 		this.draft.scope = clientId;
@@ -79,7 +84,10 @@ export class ClientDetailsFlow {
 				this.draft.start(clientId, { ...answersOnFile(record), phone: formatPhoneNumber(record.phone) });
 			}
 			return record;
-		}, pageReadWords);
+		}, (error) => {
+			this.isMissing = error instanceof ClientReadError && (error.status === 404 || error.status === 400);
+			return pageReadWords(error);
+		});
 		if (this.#readingFor === clientId && this.read.state.status !== 'loading') this.#readingFor = '';
 	}
 
