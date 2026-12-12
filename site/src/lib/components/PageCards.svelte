@@ -36,7 +36,7 @@ columns as fit at a card's minimum, so it needs no media query (ADR-0024).
 		padding: 0;
 		margin: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 30ch), 1fr));
 		gap: var(--space-4);
 	}
 
