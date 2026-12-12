@@ -205,9 +205,9 @@ func TestActorName_AnOperatorWithNoNameReadsAsDoulaCloud(t *testing.T) {
 	}
 }
 
-// TestList_PageSizeZeroReadsEveryRow is the Client history's own read:
-// one screen of a woman's whole record, with no cursor to resume from.
-func TestList_PageSizeZeroReadsEveryRow(t *testing.T) {
+// TestList_PageSizeZeroGetsTheDefaultPage says a Query that names no
+// PageSize reads one default page and a cursor to the rest, never every row.
+func TestList_PageSizeZeroGetsTheDefaultPage(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Unpaginated Practice")
 	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "activitypage-all-owner", []string{ownerRole}, employeeType)
@@ -227,11 +227,11 @@ func TestList_PageSizeZeroReadsEveryRow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	if len(page.Items) != total {
-		t.Errorf("Items = %d, want every one of the %d rows", len(page.Items), total)
+	if len(page.Items) != activitypage.DefaultPageSize {
+		t.Errorf("Items = %d, want the default page of %d", len(page.Items), activitypage.DefaultPageSize)
 	}
-	if page.HasMore || page.NextCursor != nil {
-		t.Errorf("hasMore=%v cursor=%v, want an unpaginated read to claim neither", page.HasMore, page.NextCursor)
+	if !page.HasMore || page.NextCursor == nil {
+		t.Errorf("hasMore=%v cursor=%v, want the rest of the %d rows reachable", page.HasMore, page.NextCursor, total)
 	}
 }
 

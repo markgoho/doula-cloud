@@ -55,16 +55,10 @@ import (
 	"doula-cloud/api/internal/personname"
 )
 
-// Unbounded is the PageSize that reads every row: no LIMIT, no
-// sentinel, no cursor minted, HasMore false.
-//
-// Only the Client's own history reads that way, because it always has --
-// it renders one screen of a woman's whole record, interleaved with her
-// Engagement Requests, and there is no cursor on that screen to resume
-// from. It is named rather than left as a bare zero so an unbounded read
-// cannot be what a forgotten struct field looks like. A reader that
-// grows a cursor should stop asking for this rather than page around it.
-const Unbounded = 0
+// DefaultPageSize is the page a Query with no PageSize gets: the same 30
+// rows every Activity reader in the API carries per page. No read is ever
+// unbounded, so a forgotten struct field cannot be one.
+const DefaultPageSize = 30
 
 // Query names one page of one subject's activity.
 //
@@ -86,6 +80,13 @@ type Query struct {
 	IncludedActions []string
 	After           *pagecursor.Cursor
 	PageSize        int
+}
+
+func (q Query) pageSize() int {
+	if q.PageSize <= 0 {
+		return DefaultPageSize
+	}
+	return q.PageSize
 }
 
 // Row is the facts every subject-scoped reader resolves identically,
@@ -267,10 +268,8 @@ func Statement[T any](q Query, p Projection[T]) (string, []any) {
 		sb.WriteString(")")
 	}
 	sb.WriteString("\n	ORDER BY a.created_at DESC, a.id DESC")
-	if q.PageSize > 0 {
-		sb.WriteString("\n	LIMIT ")
-		sb.WriteString(placeholder(q.PageSize + 1))
-	}
+	sb.WriteString("\n	LIMIT ")
+	sb.WriteString(placeholder(q.pageSize() + 1))
 	return sb.String(), args
 }
 
@@ -315,12 +314,10 @@ func List[T any](ctx context.Context, tx *sql.Tx, q Query, p Projection[T]) (Pag
 	}
 
 	page := Page[T]{Items: items}
-	if q.PageSize <= 0 {
-		return page, nil
-	}
-	if len(items) > q.PageSize {
-		page.Items = items[:q.PageSize]
-		keys = keys[:q.PageSize]
+	size := q.pageSize()
+	if len(items) > size {
+		page.Items = items[:size]
+		keys = keys[:size]
 		page.HasMore = true
 		last := keys[len(keys)-1]
 		next := pagecursor.Encode(last.at, last.id)
