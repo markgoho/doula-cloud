@@ -33,7 +33,7 @@ type Reader = (typeof READERS)[number];
 
 // Each seeded state, on the demo Engagement that holds it (demo-practice.ts).
 const STATES: readonly { state: string; client: string }[] = [
-	{ state: 'full-record', client: 'Camille Boyd' },
+	{ state: 'full-record', client: 'Millie Boyd' },
 	{ state: 'intake-contract-sent', client: 'Grace Whitfield' },
 	{ state: 'completed', client: 'Jamie Bishop' },
 	{ state: 'loss', client: 'Mira Castellanos' },
@@ -236,7 +236,7 @@ async function walkUnreadPane(browser: Browser, reach: Reach, mode: 'loading' | 
 		return route.continue();
 	};
 	await page.route((url) => url.pathname.startsWith('/api/') && pattern.test(url.pathname), handler);
-	const engagementId = reach.engagements.get(pane === 'doula-fees' ? 'Morgan Grier' : 'Camille Boyd')!;
+	const engagementId = reach.engagements.get(pane === 'doula-fees' ? 'Morgan Grier' : 'Millie Boyd')!;
 	const hash = pane === 'record' ? '' : `#${pane}`;
 	try {
 		await page.goto(`${baseUrl}/practices/${reach.practiceId}/engagements/${engagementId}${hash}`);
