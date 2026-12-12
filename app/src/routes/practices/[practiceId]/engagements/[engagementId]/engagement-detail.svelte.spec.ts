@@ -982,6 +982,27 @@ describe('the Activity ledger section (#486)', () => {
 		await expect.element(testPage.getByText('Maya Torres', { exact: true })).toBeVisible();
 	});
 
+	it('names the signed-in Staff member You on her own entries and leaves everyone else named (#3270)', async () => {
+		const entry = (actorName: string, actorStaffId: string) => ({
+			subjectKind: 'engagement',
+			subjectId: fixtureDetail.engagementId,
+			action: 'visit_logged',
+			actorKind: 'staff',
+			actorName,
+			actorStaffId,
+			createdAt: new Date().toISOString()
+		});
+		await setup(
+			fixtureDetail,
+			jsonResponse({ items: [entry('Maya Torres', 'staff-1'), entry('Dee Whitlock', 'staff-2')], hasMore: false })
+		);
+		await openSection('Activity');
+
+		await expect.element(testPage.getByText('You', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Dee Whitlock', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Maya Torres', { exact: true })).not.toBeInTheDocument();
+	});
+
 	it('draws the ledger as a log by day, with no table: day heading, lines in a list, who and the time (#3038)', async () => {
 		await setup(fixtureDetail, jsonResponse({ items: ledgerEntries(2), hasMore: false }));
 		await openSection('Activity');

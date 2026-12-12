@@ -31,6 +31,9 @@ type ActivityEntry struct {
 	Diff      jsontext.Value `json:"diff"`
 	ActorKind string         `json:"actorKind"`
 	ActorName string         `json:"actorName"`
+	// ActorStaffID is the acting Staff member's id, absent for a Client or
+	// DoulaCloud, so a screen can say "You" for the one reading.
+	ActorStaffID string `json:"actorStaffId,omitempty"`
 	// Detail is one sentence describing what the diff says, already in
 	// people's names -- present only for an action that has something
 	// to add beyond its own name, absent for every other one, so a
@@ -137,18 +140,19 @@ var activityProjection = activitypage.Projection[ActivityEntry]{
 		fmt.Sprintf(`LEFT JOIN staff after_staff  ON after_staff.id  = COALESCE(a.diff ->> '%s', a.diff ->> '%s')::uuid`, //nolint:gosec // package-internal constants, not request input
 			activity.DiffKeyAssignedStaffIDAfter, activity.DiffKeyAttachedStaffID),
 	},
-	Columns: []string{"a.diff", "before_staff.name", "after_staff.name"},
+	Columns: []string{"a.diff", "before_staff.name", "after_staff.name", "a.actor_staff_id::text"},
 	Row: func() ([]any, func(activitypage.Row) ActivityEntry) {
 		var diff []byte
-		var beforeStaffName, afterStaffName sql.NullString
-		return []any{&diff, &beforeStaffName, &afterStaffName}, func(r activitypage.Row) ActivityEntry {
+		var beforeStaffName, afterStaffName, actorStaffID sql.NullString
+		return []any{&diff, &beforeStaffName, &afterStaffName, &actorStaffID}, func(r activitypage.Row) ActivityEntry {
 			return ActivityEntry{
-				Action:    r.Action,
-				Diff:      diff,
-				ActorKind: r.ActorKind,
-				ActorName: r.ActorName,
-				Detail:    entryDetail(r.Action, diff, beforeStaffName, afterStaffName),
-				CreatedAt: r.CreatedAt,
+				Action:       r.Action,
+				Diff:         diff,
+				ActorKind:    r.ActorKind,
+				ActorName:    r.ActorName,
+				ActorStaffID: actorStaffID.String,
+				Detail:       entryDetail(r.Action, diff, beforeStaffName, afterStaffName),
+				CreatedAt:    r.CreatedAt,
 			}
 		}
 	},

@@ -65,7 +65,7 @@ func TestActivityHandler_SaysWhichFactsChangedAndNeverTheirValues(t *testing.T) 
 		}
 	}
 	edit, created := page.Items[0], page.Items[1]
-	if edit.Event != eventUpdated || edit.ActorKind != actorStaff || edit.ActorName != "Test Staff "+c.AdminUID || edit.At.IsZero() {
+	if edit.Event != eventUpdated || edit.ActorKind != actorStaff || edit.ActorName != "Test Staff "+c.AdminUID || edit.ActorStaffID != c.AdminID || edit.At.IsZero() {
 		t.Fatalf("edit = %+v", edit)
 	}
 	if want := []string{factGivenNameKey, factPhone, factLocality}; !slices.Equal(edit.Changed, []string{factGivenNameKey, factPhone, factLocality}) {
@@ -295,7 +295,7 @@ func TestActivityHandler_ShapesRequestEntriesToTheReader(t *testing.T) {
 			refused = &ownerDecided[i]
 		}
 	}
-	if refused == nil || refused.Request.Reason == nil || *refused.Request.Reason != "not now" || refused.Request.DecidedByName == nil || refused.Request.Kind != kindBirth || refused.ActorName != "Test Staff "+c.OwnerUID {
+	if refused == nil || refused.Request.Reason == nil || *refused.Request.Reason != "not now" || refused.Request.DecidedByName == nil || refused.Request.Kind != kindBirth || refused.ActorName != "Test Staff "+c.OwnerUID || refused.ActorStaffID != c.OwnerID {
 		t.Fatalf("refused = %+v, want its kind, who decided and why", refused)
 	}
 }

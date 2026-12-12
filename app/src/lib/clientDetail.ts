@@ -135,6 +135,7 @@ export interface RecordActivityEntry {
 	at: string;
 	event: string;
 	actorName: string;
+	actorStaffId?: string;
 	actorKind: string;
 	changed?: string[];
 	added?: string[];

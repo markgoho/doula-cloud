@@ -51,6 +51,7 @@ export interface ActivityEntry {
 	action: string;
 	actorKind: string;
 	actorName: string;
+	actorStaffId?: string;
 	/**
 	 * One sentence the server already wrote about what this entry's diff
 	 * says, in people's names -- a reassignment reads "Visit reassigned

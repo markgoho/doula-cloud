@@ -142,15 +142,17 @@ export const activityPage: RecordActivityPage = {
 			at: '2026-12-03T15:00:00Z',
 			event: 'request_asked',
 			actorName: 'Anne-Marie Ochieng-Whitfield',
+			actorStaffId: 'staff-1',
 			actorKind: 'staff',
 			request: { requestId: 'request-1', kind: 'birth', state: 'pending' }
 		},
-		{ id: 'note-activity-3', at: '2026-11-02T15:00:00Z', event: 'note_removed', actorName: 'Bethany Kroll', actorKind: 'staff' },
+		{ id: 'note-activity-3', at: '2026-11-02T15:00:00Z', event: 'note_removed', actorName: 'Bethany Kroll', actorStaffId: 'staff-3', actorKind: 'staff' },
 		{
 			id: 'note-activity-2',
 			at: '2026-11-01T15:00:00Z',
 			event: 'note_changed',
 			actorName: 'Anne-Marie Ochieng-Whitfield',
+			actorStaffId: 'staff-1',
 			actorKind: 'staff'
 		},
 		{
@@ -158,6 +160,7 @@ export const activityPage: RecordActivityPage = {
 			at: '2026-10-20T15:00:00Z',
 			event: 'note_added',
 			actorName: 'Anne-Marie Ochieng-Whitfield',
+			actorStaffId: 'staff-1',
 			actorKind: 'staff'
 		},
 		{
@@ -165,6 +168,7 @@ export const activityPage: RecordActivityPage = {
 			at: '2026-10-06T15:00:00Z',
 			event: 'updated',
 			actorName: 'Anne-Marie Ochieng-Whitfield',
+			actorStaffId: 'staff-1',
 			actorKind: 'staff',
 			changed: ['addressLine1', 'dateOfBirth', 'phone'],
 			changedQuestions: ['Pronouns', 'Consents to photos at the birth', 'Planned setting', 'Care provider']
@@ -174,6 +178,7 @@ export const activityPage: RecordActivityPage = {
 			at: '2026-06-02T15:00:00Z',
 			event: 'updated',
 			actorName: 'Anne-Marie Ochieng-Whitfield',
+			actorStaffId: 'staff-1',
 			actorKind: 'staff',
 			unreadable: true,
 			fromMergedRecord: 'client-absorbed-1'

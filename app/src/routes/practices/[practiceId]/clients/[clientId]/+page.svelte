@@ -370,7 +370,7 @@
 {/snippet}
 
 {#snippet notesSection()}
-	<NotesSection {practiceId} {clientId} {zone} canAdd={isLiveRecord} onChanged={loadActivity} />
+	<NotesSection {practiceId} {clientId} {zone} {staffId}canAdd={isLiveRecord} onChanged={loadActivity} />
 {/snippet}
 
 {#snippet consultationSection()}
@@ -399,6 +399,7 @@
 		loadMoreError={activity.loadMoreError}
 		{zone}
 		{name}
+		{staffId}
 		mergedFrom={detail!.mergedFrom ?? []}
 		{zoneNote}
 		onRetry={loadActivity}

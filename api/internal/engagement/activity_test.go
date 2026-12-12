@@ -308,7 +308,7 @@ func TestListActivityHandler_DetailNamesPeopleOutOfTheDiff(t *testing.T) {
 			if strings.Contains(entry.Detail, departedID) {
 				t.Fatalf("detail = %q, which shows a bare uuid", entry.Detail)
 			}
-			if entry.ActorName != "Renata Alvarez" || entry.CreatedAt.IsZero() {
+			if entry.ActorName != "Renata Alvarez" || entry.ActorStaffID != e.Staff.ID || entry.CreatedAt.IsZero() {
 				t.Fatalf("entry = %+v, want who did it and when", entry)
 			}
 		})

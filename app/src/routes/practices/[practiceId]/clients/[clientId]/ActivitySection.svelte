@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { MergedRecord, RecordActivityEntry } from '#lib/clientDetail.js';
+	import { actorWords } from '#lib/actorWords.js';
 	import { formatInstant } from '#lib/dates.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -18,6 +19,7 @@
 		loadMoreError: string;
 		zone: string;
 		name: string;
+		staffId: string;
 		mergedFrom: readonly MergedRecord[];
 		zoneNote: string | undefined;
 		onRetry: () => void;
@@ -33,6 +35,7 @@
 		loadMoreError,
 		zone,
 		name,
+		staffId,
 		mergedFrom,
 		zoneNote,
 		onRetry,
@@ -90,7 +93,7 @@
 				at: entry.at,
 				icon: activityIconFor(entry),
 				text: activityWords(entry),
-				who: entry.actorName,
+				who: actorWords(entry.actorName, entry.actorStaffId, staffId),
 				lists: activityFactLists(entry)
 			}))}
 		/>

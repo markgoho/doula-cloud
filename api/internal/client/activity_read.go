@@ -60,6 +60,7 @@ type RecordActivityEntry struct {
 	Event            string                 `json:"event"`
 	ActorName        string                 `json:"actorName"`
 	ActorKind        string                 `json:"actorKind"`
+	ActorStaffID     string                 `json:"actorStaffId,omitempty"`
 	Changed          []string               `json:"changed,omitempty"`
 	Added            []string               `json:"added,omitempty"`
 	ChangedQuestions []string               `json:"changedQuestions,omitempty"`
@@ -175,7 +176,7 @@ func readActivityRows(ctx context.Context, c staffauth.Call, subjects []string, 
 		where = ` AND (a.created_at, a.id) < ($4, $5::uuid)`
 	}
 	args = append(args, recordActivityPageSize+1)
-	query := "SELECT a.id, a.subject_id, a.action, a.actor_kind::text, " + activitypage.SharedActorJoin.Columns + ", a.created_at, a.diff " + //nolint:gosec // the interpolated text is this function's own constants and numeric placeholder indices; every value is bound
+	query := "SELECT a.id, a.subject_id, a.action, a.actor_kind::text, " + activitypage.SharedActorJoin.Columns + ", a.created_at, a.diff, a.actor_staff_id::text " + //nolint:gosec // the interpolated text is this function's own constants and numeric placeholder indices; every value is bound
 		"FROM activity a " + activitypage.SharedActorJoin.Joins + " " +
 		"WHERE a.practice_id = $1 AND a.subject_kind = $2 AND a.subject_id = ANY($3::uuid[])" + where + " " +
 		"ORDER BY a.created_at DESC, a.id DESC LIMIT $" + fmt.Sprint(len(args))
@@ -190,13 +191,14 @@ func readActivityRows(ctx context.Context, c staffauth.Call, subjects []string, 
 	for rows.Next() {
 		var row activityRow
 		var subjectID, action, actorKind string
-		var staffName, clientGiven, clientPreferred, clientFamily, operatorName sql.NullString
-		if err := rows.Scan(&row.entry.ID, &subjectID, &action, &actorKind, &staffName, &clientGiven, &clientPreferred, &clientFamily, &operatorName, &row.entry.At, &row.diff); err != nil {
+		var staffName, clientGiven, clientPreferred, clientFamily, operatorName, actorStaffID sql.NullString
+		if err := rows.Scan(&row.entry.ID, &subjectID, &action, &actorKind, &staffName, &clientGiven, &clientPreferred, &clientFamily, &operatorName, &row.entry.At, &row.diff, &actorStaffID); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("client: scan activity: %w", err)
 		}
 		row.entry.Event = eventName(action)
 		row.entry.ActorKind = actorKind
+		row.entry.ActorStaffID = actorStaffID.String
 		row.entry.ActorName = activitypage.ActorName(actorKind, staffName, clientGiven, clientPreferred, clientFamily, operatorName, activitypage.ActorFirstName)
 		row.owner = subjectID
 		if subjectID != c.ClientID {
@@ -332,7 +334,7 @@ func readRequestEntries(ctx context.Context, c staffauth.Call, after *pagecursor
 		}
 		asked := RecordActivityEntry{
 			ID: requestEntryPrefix + req.RequestID + ":a", At: req.RequestedAt, Event: "request_asked",
-			ActorName: req.RequestedByName, ActorKind: string(activity.ActorStaff),
+			ActorName: req.RequestedByName, ActorKind: string(activity.ActorStaff), ActorStaffID: req.RequestedBy,
 			Request: &RecordActivityRequest{RequestID: req.RequestID, Kind: req.Kind, State: req.State, EngagementID: req.EngagementID},
 		}
 		if entryBefore(asked.At, asked.ID, after) {
@@ -343,7 +345,7 @@ func readRequestEntries(ctx context.Context, c staffauth.Call, after *pagecursor
 		}
 		decided := RecordActivityEntry{
 			ID: requestEntryPrefix + req.RequestID + ":d", At: *req.DecidedAt, Event: "request_" + req.State,
-			ActorName: *req.DecidedByName, ActorKind: string(activity.ActorStaff),
+			ActorName: *req.DecidedByName, ActorKind: string(activity.ActorStaff), ActorStaffID: *req.DecidedBy,
 			Request: &RecordActivityRequest{RequestID: req.RequestID, Kind: req.Kind, State: req.State, DecidedByName: req.DecidedByName, Reason: req.Reason, EngagementID: req.EngagementID},
 		}
 		if entryBefore(decided.At, decided.ID, after) {
