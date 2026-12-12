@@ -111,6 +111,10 @@ The Erase section and its confirm dialog say so in plain words ("deletes every n
 
 The basis: the orchestrator of the Client record climb ([#2754](https://github.com/markgoho/doula-cloud/issues/2754)) recommended keeping the delete and saying so, the founder was told and did not object, and the build follows it. The founder has not yet confirmed it in words; if he decides notes should stay, this amendment, the delete in `api/internal/client/notes_erase.go` and the dialog's words change together.
 
+## Amendment, 2026-12-12: who reads her notes is ADR-0017's ([#3231](https://github.com/markgoho/doula-cloud/issues/3231))
+
+Who reads her notes before an erasure is [ADR-0017](0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md)'s, not this document's: the founder confirmed on 2026-12-12 that an employed Doula reads every Client's notes, on her care or not, and it is recorded in that ADR's notes amendment ([#3231](https://github.com/markgoho/doula-cloud/issues/3231)).
+
 ## Considered and rejected
 
 **Deleting the `clients` row.** It would take every Invoice, Contract and Visit with it, or leave them dangling. The Practice's financial and clinical record is not hers to delete, and it is not the product's either.
