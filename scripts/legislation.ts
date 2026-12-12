@@ -62,6 +62,8 @@ export type LegiscanBill = {
   status_date?: string | null;
   state: string;
   bill_number: string;
+  // "B" for a bill; a resolution, memorial or amendment has another code.
+  bill_type?: string;
   title: string;
   description?: string | null;
   history?: { date: string; action: string }[];
@@ -84,6 +86,7 @@ export const STAGES = [
   'passed-one-chamber',
   'passed-both-chambers',
   'law',
+  'adopted',
   'vetoed',
   'failed',
 ] as const;
@@ -99,7 +102,15 @@ const STAGE_BY_STATUS: Record<number, Stage> = {
   5: 'vetoed',
   6: 'failed',
 };
-const FINAL_STAGES = new Set<Stage>(['law', 'vetoed', 'failed']);
+const FINAL_STAGES = new Set<Stage>(['law', 'adopted', 'vetoed', 'failed']);
+// Bill types that become law when passed; anything else, such as a
+// resolution, is adopted instead. A bill with no type is taken as a bill.
+const LAW_TYPES = new Set(['B', 'RB', 'CB', 'SB']);
+
+/** NY's "S08622" is the legislature's "S8622". */
+export function billNumber(raw: string): string {
+  return raw.trim().replace(/^([A-Za-z]+)0+(?=\d)/, '$1');
+}
 
 export type TrackedBill = {
   id: number;
@@ -130,7 +141,12 @@ export type TrackedBill = {
   readOn: string;
 };
 
+// Raised when toTracked changes what it keeps, so the next run reads every
+// bill again instead of trusting the stored copies.
+export const SNAPSHOT_FORMAT = 2;
+
 export type Snapshot = {
+  format?: number;
   checkedOn: string;
   source: { name: string; url: string; license: string; licenseUrl: string };
   query: { text: string; year: number; scopes: readonly string[] };
@@ -155,7 +171,13 @@ export function toTracked(
   matchedOn: string,
   readOn: string = matchedOn
 ): TrackedBill {
-  const stage = STAGE_BY_STATUS[bill.status];
+  const status = STAGE_BY_STATUS[bill.status];
+  const stage =
+    status === 'law' &&
+    bill.bill_type !== undefined &&
+    !LAW_TYPES.has(bill.bill_type)
+      ? 'adopted'
+      : status;
   if (stage === undefined) {
     throw new Error(
       `Bill ${bill.bill_id}: unknown LegiScan status ${bill.status}.`
@@ -180,7 +202,7 @@ export function toTracked(
     id: bill.bill_id,
     changeHash: bill.change_hash,
     jurisdiction: bill.state.toUpperCase(),
-    number: bill.bill_number,
+    number: billNumber(bill.bill_number),
     session: {
       title:
         bill.session.session_title ??
@@ -266,23 +288,27 @@ export async function sync(
 
   const known = new Map((previous?.bills ?? []).map((bill) => [bill.id, bill]));
   const hitIds = new Set(hits.map((hit) => hit.bill_id));
+  const outdated = previous === null || previous.format !== SNAPSHOT_FORMAT;
   // A matched bill is read when it is new or its hash moved. An open bill
   // the search no longer returns has no hash to compare, so it is read again
   // once every REREAD_DAYS, until it is final.
   const toFetch = [
     ...hits
-      .filter((hit) => known.get(hit.bill_id)?.changeHash !== hit.change_hash)
+      .filter(
+        (hit) =>
+          outdated || known.get(hit.bill_id)?.changeHash !== hit.change_hash
+      )
       .map((hit) => hit.bill_id),
     ...[...known.values()]
       .filter(
         (bill) =>
-          !bill.final &&
           !hitIds.has(bill.id) &&
-          daysBetween(bill.readOn, checkedOn) >= REREAD_DAYS
+          (outdated ||
+            (!bill.final && daysBetween(bill.readOn, checkedOn) >= REREAD_DAYS))
       )
       .map((bill) => bill.id),
   ];
-  const budget = previous === null ? MAX_FIRST_RUN_REQUESTS : MAX_BILL_REQUESTS;
+  const budget = outdated ? MAX_FIRST_RUN_REQUESTS : MAX_BILL_REQUESTS;
   if (toFetch.length > budget) {
     throw new Error(
       `${toFetch.length} bills to read is over the ${budget} a run may spend.`
@@ -307,6 +333,7 @@ export async function sync(
   }
 
   return {
+    format: SNAPSHOT_FORMAT,
     checkedOn,
     source: {
       name: 'LegiScan',

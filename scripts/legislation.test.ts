@@ -6,11 +6,13 @@ import {
   legiscanApi,
   MAX_BILL_REQUESTS,
   MAX_FIRST_RUN_REQUESTS,
+  billNumber,
   daysBetween,
   parseBill,
   parseSearch,
   readSnapshot,
   searchAll,
+  SNAPSHOT_FORMAT,
   sync,
   toTracked,
   writeSnapshot,
@@ -77,6 +79,31 @@ const hit = (id: number, hash = `h${id}`): SearchHit => ({
 });
 
 describe('toTracked', () => {
+  test('drops the zeros LegiScan pads a number with', () => {
+    expect(billNumber('S08622')).toBe('S8622');
+    expect(billNumber('HB100')).toBe('HB100');
+    expect(billNumber('A0')).toBe('A0');
+    expect(toTracked(bill(1, { bill_number: 'S08622' }), 'd').number).toBe(
+      'S8622'
+    );
+  });
+
+  test('a passed resolution is adopted; a passed bill, or one with no type, became law', () => {
+    expect(
+      toTracked(bill(1, { status: 4, bill_type: 'R' }), 'd')
+    ).toMatchObject({
+      stage: 'adopted',
+      final: true,
+    });
+    expect(toTracked(bill(1, { status: 4, bill_type: 'B' }), 'd').stage).toBe(
+      'law'
+    );
+    expect(toTracked(bill(1, { status: 4 }), 'd').stage).toBe('law');
+    expect(toTracked(bill(1, { status: 2, bill_type: 'R' }), 'd').stage).toBe(
+      'passed-one-chamber'
+    );
+  });
+
   test('keeps the official link, the latest action, and primary sponsors only', () => {
     const tracked = toTracked(bill(8622), '2026-12-12');
     expect(tracked).toMatchObject({
@@ -192,6 +219,7 @@ const previousSnapshot = (
   bills: Snapshot['bills'],
   searchMatches = bills.length
 ): Snapshot => ({
+  format: SNAPSHOT_FORMAT,
   checkedOn: '2026-12-05',
   source: {
     name: 'LegiScan',
@@ -265,6 +293,22 @@ describe('sync', () => {
       matchedOn: '2026-11-01',
       readOn: '2026-12-12',
     });
+  });
+
+  test('a snapshot in an older format has every bill read again', async () => {
+    const finished = toTracked(bill(4, { status: 4 }), '2026-11-01');
+    const unmatched = toTracked(bill(5, { status: 4 }), '2026-11-01');
+    const { api, billCalls } = fakeApi(
+      { ALL: [[hit(4)]] },
+      { 4: bill(4, { status: 4 }), 5: bill(5, { status: 4 }) }
+    );
+    const old = {
+      ...previousSnapshot([finished, unmatched], 1),
+      format: undefined,
+    };
+    const snapshot = await sync(api, old, '2026-12-12');
+    expect(billCalls).toEqual([4, 5]);
+    expect(snapshot.format).toBe(SNAPSHOT_FORMAT);
   });
 
   test('an unmatched bill with no earlier match date takes this run as its date', async () => {
