@@ -10,6 +10,7 @@ const thisYear = new Date().getFullYear();
 
 const unpaid: DoulaFee = {
 	attachmentId: 'attachment-1',
+	staffId: 'staff-1',
 	doulaName: 'Lena Vasquez',
 	amountCents: 45_000,
 	acceptedOn: `${thisYear}-01-27`
@@ -17,6 +18,7 @@ const unpaid: DoulaFee = {
 
 const paid: DoulaFee = {
 	attachmentId: 'attachment-2',
+	staffId: 'staff-2',
 	doulaName: 'Hana Kim',
 	amountCents: 60_000,
 	acceptedOn: `${thisYear}-01-02`,

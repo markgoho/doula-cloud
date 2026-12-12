@@ -1,10 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
-import { feePaidLine, loadDoulaFees, recordDoulaFeePaid, removeDoulaFeePaid, type DoulaFee } from './doulaFee.js';
+import { doulasWithoutFee, feePaidLine, loadDoulaFees, recordDoulaFeePaid, removeDoulaFeePaid, type DoulaFee } from './doulaFee.js';
 import { RefusalError } from './formErrors.js';
 import { jsonResponse } from './testResponse.js';
 
 const base = '/api/practices/practice-1/engagements/eng-1/doula-fees';
-const fee: DoulaFee = { attachmentId: 'att-1', doulaName: 'Lena Vasquez', amountCents: 45_000, acceptedOn: '2026-10-27' };
+const fee: DoulaFee = { attachmentId: 'att-1', staffId: 'staff-1', doulaName: 'Lena Vasquez', amountCents: 45_000, acceptedOn: '2026-10-27' };
+
+describe('doulasWithoutFee', () => {
+	it('names the Doula with no fee when two Doulas share a name and one has a fee', () => {
+		const twins = [
+			{ staffId: 'staff-1', name: 'Lena Vasquez' },
+			{ staffId: 'staff-2', name: 'Lena Vasquez' }
+		];
+
+		expect(doulasWithoutFee(twins, [fee])).toEqual(['Lena Vasquez']);
+		expect(doulasWithoutFee(twins, [fee, { ...fee, attachmentId: 'att-2', staffId: 'staff-2' }])).toEqual([]);
+	});
+
+	it('still names a Doula on the work when the fee is owed to one who has left', () => {
+		const departed = { ...fee, staffId: 'staff-gone', doulaName: 'Lena Vasquez' };
+
+		expect(doulasWithoutFee([{ staffId: 'staff-2', name: 'Lena Vasquez' }], [departed])).toEqual(['Lena Vasquez']);
+	});
+});
 
 describe('loadDoulaFees', () => {
 	it('returns the list for an Owner or Admin', async () => {

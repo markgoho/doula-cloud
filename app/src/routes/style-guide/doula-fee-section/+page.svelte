@@ -9,12 +9,14 @@
 	 */
 	const unpaid: DoulaFee = {
 		attachmentId: 'att_1',
+		staffId: 'staff_1',
 		doulaName: 'Lena Vasquez',
 		amountCents: 45_000,
 		acceptedOn: '2026-10-27'
 	};
 	const paid: DoulaFee = {
 		attachmentId: 'att_2',
+		staffId: 'staff_2',
 		doulaName: 'Alexandra Montgomery-Vasquez',
 		amountCents: 425_000,
 		acceptedOn: '2026-06-02',
@@ -33,6 +35,7 @@
 	const sixFees: DoulaFee[] = Array.from({ length: 6 }, (_, index) => ({
 		...(index % 2 === 0 ? paid : unpaid),
 		attachmentId: `att_six_${index}`,
+		staffId: `staff_six_${index}`,
 		doulaName: ['Lena Vasquez', 'Alexandra Montgomery-Vasquez', 'Fern Okada', 'Yolanda Prieto', 'Trish Halvorsen', 'Kimiko Nakashima'][index]
 	}));
 </script>

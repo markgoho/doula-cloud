@@ -606,12 +606,14 @@ export const contractorInvoices: ContractorInvoice[] = [
 export const doulaFees: DoulaFee[] = [
 	{
 		attachmentId: 'attachment-1',
+		staffId: 'staff-1',
 		doulaName: 'Anne-Marie Ochieng-Whitfield',
 		amountCents: 450_000,
 		acceptedOn: '2026-07-02'
 	},
 	{
 		attachmentId: 'attachment-2',
+		staffId: 'staff-2',
 		doulaName: 'Persephone Ochieng-Whitfield',
 		amountCents: 125_000,
 		acceptedOn: '2026-05-02',
@@ -943,12 +945,14 @@ export const typical: RouteVariant<RouteParameters> = {
 				items: [
 					{
 						attachmentId: 'attachment-1',
+						staffId: typicalDoula.staffId,
 						doulaName: typicalDoula.name,
 						amountCents: 150_000,
 						acceptedOn: '2026-08-02'
 					},
 					{
 						attachmentId: 'attachment-2',
+						staffId: nth(TYPICAL_DOULAS, 1).staffId,
 						doulaName: nth(TYPICAL_DOULAS, 1).name,
 						amountCents: 125_000,
 						acceptedOn: '2026-05-02',
