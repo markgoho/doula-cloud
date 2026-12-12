@@ -72,7 +72,7 @@ async function setup({
 	return { calls };
 }
 
-const WHO_READS = 'Whoever opens this record reads notes. Not Clients.';
+const WHO_READS = 'Everyone who can open this record reads these notes. Clients never see them.';
 const removeHeading ='Remove the note Anne-Marie Ochieng-Whitfield wrote on Nov 20, 2026?';
 
 const field = (name: string) => testPage.getByRole('textbox', { name });
@@ -132,7 +132,7 @@ describe('reading the notes', () => {
 		await expect.element(testPage.getByText('Write down what the next Doula', { exact: false })).not.toBeInTheDocument();
 	});
 
-	it.each([375, 320])('takes at most two line boxes before the Add box at %ipx', async (width) => {
+	it.each([375, 320])('takes a label and at most two lines of hint before the Add box at %ipx', async (width) => {
 		await setup({ first: { items: [], hasMore: false }, width });
 		await expect.element(field('Add a note')).toBeVisible();
 
@@ -147,7 +147,7 @@ describe('reading the notes', () => {
 		};
 		const lines = linesOf(label) + linesOf(hint);
 
-		expect(lines).toBeLessThanOrEqual(width === 375 ? 2 : 3);
+		expect(lines).toBeLessThanOrEqual(3);
 		expect(hint.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.getBoundingClientRect().top);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 	});

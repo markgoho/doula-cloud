@@ -159,14 +159,8 @@ func TestEditHandler_CollisionPredicate_SubstitutionBlocksWithSubstitutionFlag(t
 	srv, session := newServer(t, db, "staff-substitution")
 	defer srv.Close()
 
-	resp := authedJSON(t, session, http.MethodPut, srv.URL+"/api/practices/"+practiceID+"/clients/"+editingID,
-		client.EditRequest{GivenName: testNadia, FamilyName: testHaddad})
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusConflict)
-	var out client.EditConflictResponse
-	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
+	out := requireEditConflict(t, authedJSON(t, session, http.MethodPut, srv.URL+"/api/practices/"+practiceID+"/clients/"+editingID,
+		client.EditRequest{GivenName: testNadia, FamilyName: testHaddad}))
 	if !out.Substitution {
 		t.Fatalf("substitution = false, want true (exact given+family match)")
 	}
