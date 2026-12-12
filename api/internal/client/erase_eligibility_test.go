@@ -35,6 +35,36 @@ func TestEraseEligibilityHandler_ClearWithNoInvoices(t *testing.T) {
 	if out.UnsettledInvoices == nil || len(out.UnsettledInvoices) != 0 {
 		t.Fatalf("unsettledInvoices = %+v, want an empty slice", out.UnsettledInvoices)
 	}
+	if out.StripeRedactionEligibleAt != nil {
+		t.Fatalf("stripeRedactionEligibleAt = %v, want absent for a Client never billed on Stripe", out.StripeRedactionEligibleAt)
+	}
+}
+
+// TestEraseEligibilityHandler_GivesTheDateStripeCanRedact -- before the act,
+// the Owner reads the date the erasure would report: the last of her
+// Customers' 90-day floors, here a 30-day-old invoice's, about 60 days away.
+func TestEraseEligibilityHandler_GivesTheDateStripeCanRedact(t *testing.T) {
+	e := newEraseEnv(t)
+	seedInvoicedClient(t, e.DB, e.Practice.ID, e.ClientID, "cus_month_old", "paid", 30*24*time.Hour)
+
+	out := e.eligibility()
+	if out.StripeRedactionEligibleAt == nil {
+		t.Fatal("stripeRedactionEligibleAt is absent, want the 30-day-old invoice's floor")
+	}
+	if wait := time.Until(*out.StripeRedactionEligibleAt); wait < 59*24*time.Hour || wait > 61*24*time.Hour {
+		t.Fatalf("stripeRedactionEligibleAt is %v away, want about 60 days", wait)
+	}
+}
+
+// TestEraseEligibilityHandler_NoDateWhenStripeCanRedactNow -- every payment
+// record already past Stripe's floor leaves nothing to wait for.
+func TestEraseEligibilityHandler_NoDateWhenStripeCanRedactNow(t *testing.T) {
+	e := newEraseEnv(t)
+	seedInvoicedClient(t, e.DB, e.Practice.ID, e.ClientID, "cus_old", "paid", 200*24*time.Hour)
+
+	if out := e.eligibility(); out.StripeRedactionEligibleAt != nil {
+		t.Fatalf("stripeRedactionEligibleAt = %v, want absent once every record is past the floor", out.StripeRedactionEligibleAt)
+	}
 }
 
 // TestEraseEligibilityHandler_NamesUnsettledInvoicesOnly -- the same

@@ -25,7 +25,6 @@
 	import { fullName } from '#lib/personName.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import { carriedGivenName, searchedName } from '#lib/intakeJourney.js';
-	import { PAGE_OFFLINE_WORDS } from '#lib/readWords.js';
 	import { handOffToIntake } from '#lib/intakeHandoff.js';
 	import { intakeDraft } from '#lib/intakeDraft.svelte.js';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
@@ -106,6 +105,7 @@
 	const submission = new FormSubmission();
 	let failure = $state('');
 	let isOnline = $state(navigator.onLine);
+	const shownFailure = $derived(!isOnline && failure === CONNECTION_PROBLEM ? '' : failure);
 
 	const dateOfBirthRefusal = $derived(dateGroupRefusal(submission.errors, dateOfBirthId));
 	let hasSearched = $state(false);
@@ -317,7 +317,7 @@
 
 {#snippet content()}
 	{#if !isOnline}
-		<Notice variant="error" message={PAGE_OFFLINE_WORDS} />
+		<Notice variant="error" message={CONNECTION_PROBLEM} />
 	{/if}
 
 	<Text
@@ -382,8 +382,8 @@
 		</cluster-l>
 	</StackedForm>
 
-	{#if failure}
-		<Notice variant="error" message={failure} />
+	{#if shownFailure}
+		<Notice variant="error" message={shownFailure} />
 	{/if}
 
 	{#if hasSearched}

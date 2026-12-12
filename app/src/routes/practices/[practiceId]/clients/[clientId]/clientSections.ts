@@ -432,6 +432,4 @@ export function mailHref(email: string): string {
 	return `mailto:${email}`;
 }
 
-export const OFFLINE_WORDS = 'This record needs a connection. Check your connection, then try again.';
-
 export { isOffline } from '#lib/readWords.js';

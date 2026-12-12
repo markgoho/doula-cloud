@@ -60,6 +60,7 @@ interface SetupOptions {
 	detailError?: Error;
 	eligibility?: EraseEligibility;
 	eligibilityStatus?: number;
+	eligibilityError?: Error;
 	more?: RecordActivityPage;
 	moreStatus?: number;
 	postStatus?: number;
@@ -78,7 +79,8 @@ async function setup({
 	detailError,
 	eligibility = { unsettledInvoices: [] },
 	eligibilityStatus = 200,
-	more = { items: [], hasMore: false },
+	eligibilityError,
+	more ={ items: [], hasMore: false },
 	moreStatus = 200,
 	postStatus = 200
 }: SetupOptions = {}) {
@@ -87,6 +89,7 @@ async function setup({
 		if (path === '/api/staff/session') return Promise.resolve(jsonResponse({ staffId: 'staff-1' }));
 		if (path.endsWith('/portal-invite')) return Promise.resolve(jsonResponse({}, postStatus));
 		if (path.endsWith('/erasure')) {
+			if (eligibilityError && init?.method !== 'POST') return Promise.reject(eligibilityError);
 			return Promise.resolve(
 				init?.method === 'POST'
 					? jsonResponse({ erasedAt: '2026-12-02T15:00:00Z' })
@@ -786,6 +789,30 @@ describe('Erase data', () => {
 		await expect.element(testPage.getByText("You need two-factor authentication before you can erase Persephone's data.")).toBeVisible();
 	});
 
+	it('says the notes are deleted, in the section and the dialog, and gives the date Stripe can erase', async () => {
+		await setup({
+			isOwner: true,
+			roles: ['owner'],
+			eligibility: { unsettledInvoices: [], stripeRedactionEligibleAt: '2027-03-01T17:00:00Z' }
+		});
+
+		await expect.element(testPage.getByText(/and deletes the notes on Persephone's record/)).toBeVisible();
+		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
+		const dialog = testPage.getByRole('dialog');
+		await expect.element(dialog.getByText(/deletes every note on Persephone's record/)).toBeVisible();
+		await expect
+			.element(dialog.getByText(/Stripe can erase Persephone's payment records from Mar 1, 2027\./))
+			.toBeVisible();
+	});
+
+	it('says nothing about Stripe waiting when no payment record has to wait', async () => {
+		await setup({ isOwner: true, roles: ['owner'] });
+		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
+
+		await expect.element(testPage.getByRole('dialog').getByText(/deletes every note/)).toBeVisible();
+		await expect.element(testPage.getByRole('dialog').getByText(/Stripe/)).not.toBeInTheDocument();
+	});
+
 	it('erases after the dialog, and reads the record as erased', async () => {
 		await setup({ isOwner: true, roles: ['owner'] });
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
@@ -824,6 +851,14 @@ describe('Erase data', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Erase data, could not be read' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 	});
+
+	it('says the service could not be reached when the check never arrives, not the refused words', async () => {
+		await setup({ isOwner: true, roles: ['owner'], eligibilityError: new TypeError('Failed to fetch') });
+
+		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
+		await expect.element(testPage.getByText(/We could not check whether/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
+	});
 });
 
 describe('states and outcomes', () => {
@@ -839,10 +874,10 @@ describe('states and outcomes', () => {
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
 	});
 
-	it('says it needs a connection when the request never arrives', async () => {
+	it('says the service could not be reached when the request never arrives', async () => {
 		await setup({ detailError: new TypeError('Failed to fetch') });
 
-		await expect.element(testPage.getByText('This record needs a connection. Check your connection, then try again.')).toBeVisible();
+		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
 		await expect.element(testPage.getByText('Failed to fetch')).not.toBeInTheDocument();
 	});
 

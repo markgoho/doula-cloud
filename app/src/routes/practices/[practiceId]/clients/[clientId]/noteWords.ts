@@ -1,5 +1,6 @@
 import { ClientReadError } from '#lib/clientDetail.js';
 import { NOTE_BODY_MAX_CHARS } from '#lib/clientNotes.js';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { isOffline, isRawBody, PAGE_UNREAD_WORDS, pageReadWords } from '#lib/readWords.js';
 
 export type NoteAct = 'add' | 'change' | 'remove';
@@ -27,6 +28,7 @@ export const NOTES_EMPTY_CLOSED = 'No notes.';
 What a failed read of the notes says: what could not be loaded, unless the person is offline or the BFF wrote a sentence for the refusal.
 */
 export function noteReadWords(error: unknown): string {
+	if (isOffline(error)) return CONNECTION_PROBLEM;
 	const words = pageReadWords(error);
 	return words === PAGE_UNREAD_WORDS ? NOTES_UNREAD : words;
 }
