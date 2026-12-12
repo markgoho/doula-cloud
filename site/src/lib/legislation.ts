@@ -1,4 +1,5 @@
 import { defineSearchPage, type SearchPage, type SearchPageSource } from '#lib/searchPage.js';
+import { formatUpdated } from '#lib/practicePage.js';
 import { STATE_NAMES } from '#lib/states.js';
 
 /**
@@ -21,6 +22,11 @@ export type Stage =
 	| 'vetoed'
 	| 'failed';
 
+export interface HistoryStep {
+	date: string;
+	action: string;
+}
+
 export interface TrackedBill {
 	id: number;
 	jurisdiction: string;
@@ -30,7 +36,10 @@ export interface TrackedBill {
 	description: string;
 	stage: Stage;
 	stageDate: string | null;
-	lastAction: { date: string; action: string } | null;
+	lastAction: HistoryStep | null;
+	// Oldest first, the newest steps only. A snapshot older than format 3 has neither.
+	history?: HistoryStep[];
+	historyCount?: number;
 	sponsors: string[];
 	officialUrl: string | null;
 	legiscanUrl: string;
@@ -104,10 +113,37 @@ export function withUtm(href: string): string {
 	return url.href;
 }
 
-export interface ListedBill extends TrackedBill {
+/**
+A bill's address segment: its number in lowercase and the session's first year, with the session's
+ordinal after "special" for a special session, since a state may file the same number there too.
+*/
+export function billSlug(bill: Pick<TrackedBill, 'number' | 'session'>): string {
+	const number = bill.number
+		.toLowerCase()
+		.replaceAll(/[^a-z0-9]+/g, '-')
+		.replaceAll(/^-|-$/g, '');
+	const ordinal = /\b(\d+)(?:st|nd|rd|th) special/i.exec(bill.session.title)?.[1];
+	let special = '';
+	if (bill.session.special) special = ordinal === undefined ? '-special' : `-special-${ordinal}`;
+	return `${number}-${bill.session.yearStart}${special}`;
+}
+
+/**
+A bill's title as a line reads it, without the legislature's closing punctuation.
+*/
+export function plainTitle(title: string): string {
+	return title.replace(/[.;:,]+$/, '');
+}
+
+export interface ListedBill extends Omit<TrackedBill, 'history' | 'historyCount'> {
 	note?: string;
 	href: string;
 	isAboutDoulas: boolean;
+	slug: string;
+	path: string;
+	// Newest first; how many steps the legislature recorded, which may be more than are kept.
+	history: HistoryStep[];
+	historyCount: number;
 }
 
 export interface Jurisdiction {
@@ -129,23 +165,38 @@ export function jurisdictions(bills: TrackedBill[], notes: Record<string, BillNo
 	for (const bill of bills) {
 		const entry = notes[noteKey(bill)];
 		if (entry?.exclude !== undefined) continue;
+		const { history = [], historyCount = history.length, ...rest } = bill;
+		const slug = billSlug(bill);
 		const listed: ListedBill = {
-			...bill,
+			...rest,
 			...(entry?.note !== undefined && { note: entry.note }),
 			href: withUtm(bill.officialUrl ?? bill.legiscanUrl),
-			isAboutDoulas: isAboutDoulas(bill)
+			isAboutDoulas: isAboutDoulas(bill),
+			slug,
+			path: `${jurisdictionPath(bill.jurisdiction)}/${slug}`,
+			history: history.toReversed(),
+			historyCount
 		};
 		groups.set(bill.jurisdiction, [...(groups.get(bill.jurisdiction) ?? []), listed]);
 	}
 	return [...groups]
-		.map(([code, list]) => ({
-			code,
-			name: jurisdictionName(code),
-			slug: jurisdictionSlug(code),
-			path: jurisdictionPath(code),
-			bills: list,
-			aboutDoulas: list.filter((bill) => bill.isAboutDoulas).length
-		}))
+		.map(([code, list]) => {
+			const slugs = new Set<string>();
+			for (const bill of list) {
+				if (slugs.has(bill.slug)) {
+					throw new Error(`${jurisdictionName(code)} has two bills at the address ${bill.slug}.`);
+				}
+				slugs.add(bill.slug);
+			}
+			return {
+				code,
+				name: jurisdictionName(code),
+				slug: jurisdictionSlug(code),
+				path: jurisdictionPath(code),
+				bills: list,
+				aboutDoulas: list.filter((bill) => bill.isAboutDoulas).length
+			};
+		})
 		.toSorted((a, b) => Number(b.code === FEDERAL) - Number(a.code === FEDERAL) || a.name.localeCompare(b.name));
 }
 
@@ -164,31 +215,56 @@ export function placeSummary(place: { bills: readonly unknown[]; aboutDoulas: nu
 	return `${about}, ${count(mentions, 'more that only mentions them', 'more that only mention them')}`;
 }
 
-export interface SessionGroup {
-	title: string;
-	adjourned: boolean;
-	about: ListedBill[];
+export interface BillGroups {
+	// Not final, furthest along first.
+	open: ListedBill[];
+	law: ListedBill[];
+	// A resolution, memorial or amendment that passed: adopted, not law.
+	adopted: ListedBill[];
+	// Failed, vetoed, or left at a stage in a session that is archived.
+	ended: ListedBill[];
+	// Bills that name doulas only in their text, whatever their stage.
 	mentions: ListedBill[];
 }
 
+// A bill that is open is at one of these, furthest along last.
+const OPEN_STAGES: Stage[] = ['prefiled', 'introduced', 'passed-one-chamber', 'passed-both-chambers'];
+
+function stageDateOf(bill: ListedBill): string {
+	return bill.stageDate ?? '';
+}
+
+function byStageDate(a: ListedBill, b: ListedBill): number {
+	return (
+		stageDateOf(b).localeCompare(stageDateOf(a)) ||
+		b.session.yearStart - a.session.yearStart ||
+		a.number.localeCompare(b.number, 'en-US', { numeric: true }) ||
+		a.id - b.id
+	);
+}
+
+function byProgress(a: ListedBill, b: ListedBill): number {
+	return OPEN_STAGES.indexOf(b.stage) - OPEN_STAGES.indexOf(a.stage) || byStageDate(a, b);
+}
+
 /**
-One jurisdiction's bills by session, newest first, each split by whether it names doulas.
+One jurisdiction's bills sorted into the groups its page shows. A bill that became law or was
+adopted stays in that group when its session closes. Any other bill is open until the sync marks it
+final, which it does when LegiScan archives its session; LegiScan's "adjourned" flag is not used,
+because New York's is set when the legislature leaves for the year with bills still waiting on the governor.
 */
-export function sessions(bills: ListedBill[]): SessionGroup[] {
-	const groups = new Map<string, { yearStart: number; group: SessionGroup }>();
+export function groupBills(bills: ListedBill[]): BillGroups {
+	const groups: BillGroups = { open: [], law: [], adopted: [], ended: [], mentions: [] };
 	for (const bill of bills) {
-		const found = groups.get(bill.session.title) ?? {
-			yearStart: bill.session.yearStart,
-			group: { title: bill.session.title, adjourned: bill.session.adjourned, about: [], mentions: [] }
-		};
-		(bill.isAboutDoulas ? found.group.about : found.group.mentions).push(bill);
-		groups.set(bill.session.title, found);
+		if (!bill.isAboutDoulas) groups.mentions.push(bill);
+		else if (bill.stage === 'law') groups.law.push(bill);
+		else if (bill.stage === 'adopted') groups.adopted.push(bill);
+		else if (bill.final) groups.ended.push(bill);
+		else groups.open.push(bill);
 	}
-	return groups
-		.values()
-		.toArray()
-		.toSorted((a, b) => b.yearStart - a.yearStart || a.group.title.localeCompare(b.group.title))
-		.map(({ group }) => group);
+	groups.open.sort(byProgress);
+	for (const group of [groups.law, groups.adopted, groups.ended, groups.mentions]) group.sort(byStageDate);
+	return groups;
 }
 
 /**
@@ -250,6 +326,31 @@ export function jurisdictionPage(jurisdiction: Jurisdiction, snapshot: Snapshot)
 		updated: snapshot.checkedOn,
 		sources: legiscanSource(snapshot)
 	});
+}
+
+export function billPage(jurisdiction: Jurisdiction, bill: ListedBill, snapshot: Snapshot): SearchPage {
+	const when = bill.stageDate === null ? '' : `, ${formatUpdated(bill.stageDate).text}`;
+	return defineSearchPage({
+		path: bill.path,
+		title: `${jurisdiction.name} ${bill.number}: ${plainTitle(bill.title)}`,
+		description: `${STAGE_LABELS[bill.stage]}${when}. History, sponsors, and a link to ${bill.number} on the legislature's site.`,
+		updated: snapshot.checkedOn,
+		sources: legiscanSource(snapshot)
+	});
+}
+
+/**
+The pages the sitemap lists: each place with a bill about doulas, and each of those bills.
+*/
+export function legislationPages(list: Jurisdiction[], snapshot: Snapshot): SearchPage[] {
+	return list.flatMap((place) =>
+		place.aboutDoulas === 0
+			? []
+			: [
+					jurisdictionPage(place, snapshot),
+					...place.bills.filter((bill) => bill.isAboutDoulas).map((bill) => billPage(place, bill, snapshot))
+				]
+	);
 }
 
 /**

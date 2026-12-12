@@ -10,7 +10,7 @@ says so and is noindexed.
 <script lang="ts">
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import { placeSummary, quietJurisdictions, recentActions, type Jurisdiction, type Snapshot } from '#lib/legislation.js';
+	import { placeSummary, plainTitle, quietJurisdictions, recentActions, type Jurisdiction, type Snapshot } from '#lib/legislation.js';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import type { SearchPage } from '#lib/searchPage.js';
@@ -70,7 +70,7 @@ says so and is noindexed.
 						{@const place = byCode.get(bill.jurisdiction)}
 						{@const when = formatUpdated(bill.lastAction?.date ?? '')}
 						<li>
-							<a href={`${place?.path}#bill-${bill.id}`}>{place?.name} {bill.number}</a>, {bill.title.replace(/[.;:,]+$/, '')}:
+							<a href={bill.path}>{place?.name} {bill.number}</a>, {plainTitle(bill.title)}:
 							<q>{bill.lastAction?.action}</q> on <time datetime={when.datetime}>{when.text}</time>.
 						</li>
 					{/each}

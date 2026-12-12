@@ -9,13 +9,15 @@ than to the section before it.
 
 	interface Properties {
 		heading: string;
+		// An address for an in-page link to the section.
+		id?: string;
 		children: Snippet;
 	}
 
-	let { heading, children }: Properties = $props();
+	let { heading, id, children }: Properties = $props();
 </script>
 
-<section>
+<section {id}>
 	<stack-l>
 		<h2>{heading}</h2>
 		{@render children()}

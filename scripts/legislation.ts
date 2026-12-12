@@ -129,6 +129,9 @@ export type TrackedBill = {
   stage: Stage;
   stageDate: string | null;
   lastAction: { date: string; action: string } | null;
+  // The newest MAX_HISTORY steps, oldest first, and how many there were.
+  history: { date: string; action: string }[];
+  historyCount: number;
   sponsors: string[];
   officialUrl: string | null;
   legiscanUrl: string;
@@ -143,7 +146,7 @@ export type TrackedBill = {
 
 // Raised when toTracked changes what it keeps, so the next run reads every
 // bill again instead of trusting the stored copies.
-export const SNAPSHOT_FORMAT = 2;
+export const SNAPSHOT_FORMAT = 3;
 
 export type Snapshot = {
   format?: number;
@@ -156,6 +159,7 @@ export type Snapshot = {
 };
 
 const MAX_SPONSORS = 3;
+export const MAX_HISTORY = 50;
 
 function isoDate(value: string | null | undefined): string | null {
   const isDate =
@@ -186,7 +190,8 @@ export function toTracked(
   const history = (bill.history ?? []).filter(
     (step) => isoDate(step.date) !== null
   );
-  const last = history.toSorted((a, b) => a.date.localeCompare(b.date)).at(-1);
+  const ordered = history.toSorted((a, b) => a.date.localeCompare(b.date));
+  const last = ordered.at(-1);
   const sponsors = (bill.sponsors ?? [])
     .filter(
       (sponsor) =>
@@ -221,6 +226,10 @@ export function toTracked(
       last === undefined
         ? null
         : { date: last.date, action: last.action.trim() },
+    history: ordered
+      .slice(-MAX_HISTORY)
+      .map((step) => ({ date: step.date, action: step.action.trim() })),
+    historyCount: ordered.length,
     sponsors,
     officialUrl:
       official !== undefined && URL.canParse(official) ? official : null,

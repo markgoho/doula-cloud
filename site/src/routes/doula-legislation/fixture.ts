@@ -14,6 +14,11 @@ export function trackedBill(over: Partial<TrackedBill> & Pick<TrackedBill, 'id'>
 		stage: 'passed-both-chambers',
 		stageDate: '2026-06-02',
 		lastAction: { date: '2026-12-04', action: 'DELIVERED TO GOVERNOR' },
+		history: [
+			{ date: '2026-06-02', action: 'PASSED ASSEMBLY' },
+			{ date: '2026-12-04', action: 'DELIVERED TO GOVERNOR' }
+		],
+		historyCount: 2,
 		sponsors: ['Samra Brouk (D)'],
 		officialUrl: `https://www.nysenate.gov/legislation/bills/2025/S${over.id}`,
 		legiscanUrl: `https://legiscan.com/NY/bill/S${over.id}/2025`,
@@ -45,6 +50,7 @@ export const fixtureSnapshot: Snapshot = {
 			number: 'S7780A',
 			session: { title: '2023-2024 General Assembly', yearStart: 2023, yearEnd: 2024, adjourned: true, special: false },
 			stage: 'passed-one-chamber',
+			final: true,
 			// eslint-disable-next-line unicorn/no-null -- the snapshot is JSON, and scripts/legislation.ts writes null for a missing date
 			stageDate: null,
 			// eslint-disable-next-line unicorn/no-null -- as above: a bill with no history

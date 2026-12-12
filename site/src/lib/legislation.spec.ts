@@ -5,16 +5,21 @@ import {
 	jurisdictionName,
 	jurisdictionPage,
 	jurisdictionPath,
+	billPage,
+	billSlug,
+	groupBills,
 	jurisdictions,
+	plainTitle,
+	legislationPages,
 	legislatureOf,
 	isAboutDoulas,
 	noteKey,
 	placeSummary,
 	quietJurisdictions,
 	recentActions,
-	sessions,
 	snapshotOf,
-	withUtm
+	withUtm,
+	type TrackedBill
 } from './legislation.js';
 import { LEGISLATION_NOTES } from './legislationNotes.js';
 
@@ -71,26 +76,100 @@ describe('jurisdictions', () => {
 	});
 });
 
-describe('sessions', () => {
-	it('groups newest first and splits bills about doulas from bills that only mention them', () => {
-		const [ny] = jurisdictions(
-			fixtureSnapshot.bills.filter((bill) => bill.jurisdiction === 'NY'),
-			{}
-		);
-		const groups = sessions(ny?.bills ?? []);
-		expect(groups.map((group) => group.title)).toEqual(['2025-2026 General Assembly', '2023-2024 General Assembly']);
-		expect(groups[0]?.about.map((bill) => bill.number)).toEqual(['S8622']);
-		expect(groups[0]?.mentions.map((bill) => bill.number)).toEqual(['S100']);
-		expect(groups[1]?.adjourned).toBe(true);
+const special = (title: string) => ({ title, yearStart: 2026, yearEnd: 2026, adjourned: true, special: true });
+const numbers = (list: { number: string }[]) => list.map((bill) => bill.number);
+
+describe('billSlug', () => {
+	it("is the number in lowercase and the session's first year", () => {
+		expect(billSlug(trackedBill({ id: 1, number: 'S8622' }))).toBe('s8622-2025');
+		expect(billSlug(trackedBill({ id: 1, number: 'PR25-0228' }))).toBe('pr25-0228-2025');
+		expect(billSlug(trackedBill({ id: 1, number: 'H.R. 5' }))).toBe('h-r-5-2025');
 	});
 
-	it('orders two sessions that start the same year by title', () => {
-		const special = { title: '2025 Special Session', yearStart: 2025, yearEnd: 2025, adjourned: true, special: true };
-		const [place] = jurisdictions([trackedBill({ id: 1 }), trackedBill({ id: 2, session: special })], {});
-		expect(sessions(place?.bills ?? []).map((group) => group.title)).toEqual([
-			'2025 Special Session',
-			'2025-2026 General Assembly'
-		]);
+	it('adds the ordinal of a special session, so a number filed there too has its own address', () => {
+		const fifth = billSlug(trackedBill({ id: 1, number: 'S2500', session: special('2026 5th Special Session') }));
+		const unnumbered = billSlug(trackedBill({ id: 1, number: 'S2500', session: special('2026 Special Session') }));
+		expect(fifth).toBe('s2500-2026-special-5');
+		expect(unnumbered).toBe('s2500-2026-special');
+	});
+});
+
+describe('plainTitle', () => {
+	it("drops the legislature's closing punctuation", () => {
+		expect(plainTitle('Budget Bill.')).toBe('Budget Bill');
+		expect(plainTitle('Doulas; a study;')).toBe('Doulas; a study');
+	});
+});
+
+describe('a listed bill', () => {
+	it('has its address and its history newest first', () => {
+		const [ny] = jurisdictions(fixtureSnapshot.bills.filter((bill) => bill.jurisdiction === 'NY'), {});
+		expect(ny?.bills[0]).toMatchObject({ slug: 's8622-2025', path: '/doula-legislation/new-york/s8622-2025', historyCount: 2 });
+		expect(ny?.bills[0]?.history.map((step) => step.action)).toEqual(['DELIVERED TO GOVERNOR', 'PASSED ASSEMBLY']);
+	});
+
+	it('has an empty history when the snapshot is older than the one that kept it', () => {
+		const older = Object.fromEntries(
+			Object.entries(trackedBill({ id: 1 })).filter(([key]) => !key.startsWith('history'))
+		) as TrackedBill;
+		const [ny] = jurisdictions([older], {});
+		expect(ny?.bills[0]).toMatchObject({ history: [], historyCount: 0 });
+	});
+
+	it('refuses two bills at one address in a place', () => {
+		expect(() => jurisdictions([trackedBill({ id: 1, number: 'S1' }), trackedBill({ id: 2, number: 'S1' })], {})).toThrow(
+			/New York has two bills at the address s1-2025/
+		);
+	});
+});
+
+describe('groupBills', () => {
+	const closed = { title: '2023-2024 General Assembly', yearStart: 2023, yearEnd: 2024, adjourned: true, special: false };
+	const [place] = jurisdictions(
+		[
+			trackedBill({ id: 1, number: 'S1', stage: 'introduced', stageDate: '2026-03-01' }),
+			trackedBill({ id: 2, number: 'S2', stage: 'passed-both-chambers', stageDate: '2026-01-01' }),
+			trackedBill({ id: 3, number: 'S3', stage: 'passed-one-chamber', stageDate: '2026-05-01' }),
+			// eslint-disable-next-line unicorn/no-null -- the snapshot is JSON, and a bill with no stage date has null
+			trackedBill({ id: 4, number: 'S4', stage: 'introduced', stageDate: null }),
+			trackedBill({ id: 5, number: 'S5', stage: 'prefiled', stageDate: '2026-12-01' }),
+			trackedBill({ id: 6, number: 'S6', stage: 'introduced', stageDate: '2026-09-01' }),
+			trackedBill({ id: 7, number: 'S7', stage: 'law', stageDate: '2026-04-01' }),
+			trackedBill({ id: 8, number: 'S8', stage: 'law', stageDate: '2026-04-01', session: closed }),
+			trackedBill({ id: 9, number: 'S9', stage: 'law', stageDate: '2026-04-01' }),
+			trackedBill({ id: 10, number: 'R10', stage: 'adopted', final: true }),
+			trackedBill({ id: 11, number: 'S11', stage: 'failed', final: true, stageDate: '2026-06-01' }),
+			trackedBill({ id: 12, number: 'S12', stage: 'vetoed', final: true, stageDate: '2026-07-01' }),
+			trackedBill({ id: 13, number: 'S13', stage: 'introduced', session: closed, final: true }),
+			trackedBill({ id: 14, number: 'S14', stage: 'passed-one-chamber', final: true }),
+			trackedBill({ id: 15, number: 'S15', title: 'Budget', description: '', stage: 'introduced', stageDate: '2026-02-01' }),
+			trackedBill({ id: 16, number: 'S16', title: 'Budget', description: '', stage: 'law', stageDate: '2026-02-01' })
+		],
+		{}
+	);
+	const groups = groupBills(place?.bills ?? []);
+
+	it('puts the open bills furthest along first, then by the newest stage date, undated last', () => {
+		expect(numbers(groups.open)).toEqual(['S2', 'S3', 'S6', 'S1', 'S4', 'S5']);
+	});
+
+	it('keeps a law and an adopted resolution in their groups after the session closes, newest session first', () => {
+		expect(numbers(groups.law)).toEqual(['S7', 'S9', 'S8']);
+		expect(numbers(groups.adopted)).toEqual(['R10']);
+	});
+
+	it('ends what failed, was vetoed, or was left at a stage in a session that is archived', () => {
+		expect(numbers(groups.ended)).toEqual(['S12', 'S14', 'S13', 'S11']);
+	});
+
+	it('keeps the bills that only mention doulas apart, whatever their stage', () => {
+		expect(numbers(groups.mentions)).toEqual(['S15', 'S16']);
+	});
+
+	it('breaks a tie on the same number by bill id', () => {
+		const [first] = place?.bills ?? [];
+		if (first === undefined) throw new Error('fixture bill missing');
+		expect(groupBills([{ ...first, id: 99 }, first]).open.map((bill) => bill.id)).toEqual([first.id, 99]);
 	});
 });
 
@@ -141,6 +220,31 @@ describe('the pages', () => {
 			title: 'Bills about doulas in Congress'
 		});
 		expect(ny && jurisdictionPage(ny, fixtureSnapshot).description).toContain('the New York legislature');
+	});
+
+	it("titles a bill's page by its place, number and title, and dates it by the stage", () => {
+		const [, ny] = jurisdictions(fixtureSnapshot.bills, {});
+		const [bill, , undated] = ny?.bills ?? [];
+		if (ny === undefined || bill === undefined || undated === undefined) throw new Error('fixture bills missing');
+		expect(billPage(ny, bill, fixtureSnapshot)).toMatchObject({
+			path: '/doula-legislation/new-york/s8622-2025',
+			title: 'New York S8622: Establishes a study regarding doula friendly work spaces; requires a report',
+			updated: '2026-12-14'
+		});
+		expect(billPage(ny, bill, fixtureSnapshot).description).toContain('Passed both chambers, not yet law, June 2, 2026.');
+		expect(billPage(ny, undated, fixtureSnapshot).description).toMatch(/^Passed one chamber\. /);
+	});
+
+	it('lists each place with a bill about doulas and each of its bills about doulas, and no other', () => {
+		const quiet = trackedBill({ id: 50, jurisdiction: 'WA', title: 'Budget', description: '' });
+		const list = jurisdictions([...fixtureSnapshot.bills, quiet], {});
+		expect(legislationPages(list, fixtureSnapshot).map((page) => page.path)).toEqual([
+			'/doula-legislation/federal',
+			'/doula-legislation/federal/hb5-2025',
+			'/doula-legislation/new-york',
+			'/doula-legislation/new-york/s8622-2025',
+			'/doula-legislation/new-york/s7780a-2023'
+		]);
 	});
 });
 

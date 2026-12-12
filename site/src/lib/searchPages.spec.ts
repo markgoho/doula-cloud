@@ -16,6 +16,7 @@ describe('defineSearchPage', () => {
 		'/tools/doula-fee-calculator',
 		'/compare/spreadsheets',
 		'/doula-legislation/new-york',
+		'/doula-legislation/new-york/s8622-2025',
 		'/birth-doula-contract',
 		'/a1'
 	])(
@@ -29,6 +30,7 @@ describe('defineSearchPage', () => {
 		'/tools',
 		'/tools/',
 		'/tools/a/b',
+		'/doula-legislation/new-york/s1/extra',
 		'/Tools/x',
 		'/terms',
 		'/resources',
