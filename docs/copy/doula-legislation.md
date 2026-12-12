@@ -64,7 +64,7 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | | Every week I search the full text of every bill for the word doula, in the current sessions and the ones just before them. A bill stays on the list after its session ends, so you can see how it ended. |
 | | Some bills name doulas in their title or summary. Others, such as a budget, mention doulas only in their text. Each state's page lists those separately. |
 | | The last action comes from the legislature's own record. If something here disagrees with the legislature's page, the legislature's page is right. Please email me when you see that. |
-| Credit | Bill data comes from LegiScan, under the Creative Commons Attribution 4.0 license. The stage labels are mine. Software writes the line under each bill from the bill's text, unless I've written one myself. |
+| Credit | Bill data comes from LegiScan, under the Creative Commons Attribution 4.0 license. The stage labels are mine. Software writes the line under each bill from the bill's text, unless I've written one. |
 | `h2` | About DoulaCloud |
 | | I'm Mark, and I'm building DoulaCloud, software for running a doula practice. DoulaCloud opens in January 2027. |
 | Before the first check | The first weekly check hasn't run yet, so there are no bills to show. (noindexed) |
