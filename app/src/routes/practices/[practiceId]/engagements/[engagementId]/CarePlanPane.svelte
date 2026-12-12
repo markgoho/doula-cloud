@@ -3,6 +3,7 @@
 	import type { Field, Instance } from '#lib/planInstance.js';
 	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 	import { stampText } from '#lib/stamp.js';
+	import type { RefusalError } from '#lib/formErrors.js';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
@@ -21,7 +22,10 @@
 		loadFailure: Snippet<[string, () => void]>;
 		onRetry: () => void;
 		onStart: () => void;
-		onSaveAnswer: (field: Field, value: FieldValue) => Promise<boolean>;
+		/**
+		True once saved; false for a refusal whose words are in `error`; or the `RefusalError`, which also carries the status and the fields the BFF named.
+		*/
+		onSaveAnswer: (field: Field, value: FieldValue) => Promise<boolean | RefusalError>;
 		onDismiss: () => void;
 	}
 

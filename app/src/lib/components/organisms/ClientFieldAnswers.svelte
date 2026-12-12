@@ -73,9 +73,14 @@
 		 * it and so two sections cannot collide on a field id.
 		 */
 		idPrefix: string;
+		/**
+		 * A refused answer's message, by field id, drawn under that field's
+		 * label. Nothing is drawn for a field it does not name.
+		 */
+		errors?: Readonly<Record<string, string>>;
 	}
 
-	let { fields, values, onChange, idPrefix }: Properties = $props();
+	let { fields, values, onChange, idPrefix, errors = {} }: Properties = $props();
 
 	const UNANSWERED = { value: '', label: 'Not answered yet' };
 
@@ -105,11 +110,12 @@
 <stack-l space="var(--space-6)">
 	{#each fields as field (field.id)}
 		{#if field.type === 'checkbox'}
-			<LabeledField id={fieldId(field)} label={field.label} orientation="inline">
-				{#snippet children({ id, describedBy })}
+			<LabeledField id={fieldId(field)} label={field.label} orientation="inline" error={errors[field.id]}>
+				{#snippet children({ id, describedBy, invalid })}
 					<Checkbox
 						{id}
 						{describedBy}
+						{invalid}
 						checked={isChecked(field)}
 						onChange={(isTicked) => onChange(field.id, isTicked)}
 						autocomplete="off"
@@ -119,6 +125,7 @@
 		{:else if field.type === 'multi_select'}
 			<CheckboxGroup
 				legend={field.label}
+				error={errors[field.id]}
 				name={fieldId(field)}
 				options={choiceOptions(field)}
 				value={listValue(field)}
@@ -126,11 +133,12 @@
 				autocomplete="off"
 			/>
 		{:else if field.type === 'single_select'}
-			<LabeledField id={fieldId(field)} label={field.label}>
-				{#snippet children({ id, describedBy })}
+			<LabeledField id={fieldId(field)} label={field.label} error={errors[field.id]}>
+				{#snippet children({ id, describedBy, invalid })}
 					<Select
 						{id}
 						{describedBy}
+						{invalid}
 						options={[UNANSWERED, ...choiceOptions(field)]}
 						value={textValue(field)}
 						onChange={(chosen) => onChange(field.id, chosen)}
@@ -139,11 +147,12 @@
 				{/snippet}
 			</LabeledField>
 		{:else if field.type === 'long_text'}
-			<LabeledField id={fieldId(field)} label={field.label}>
-				{#snippet children({ id, describedBy })}
+			<LabeledField id={fieldId(field)} label={field.label} error={errors[field.id]}>
+				{#snippet children({ id, describedBy, invalid })}
 					<Textarea
 						{id}
 						{describedBy}
+						{invalid}
 						value={textValue(field)}
 						onInput={(value) => onChange(field.id, value)}
 						autocomplete="off"
@@ -151,11 +160,12 @@
 				{/snippet}
 			</LabeledField>
 		{:else}
-			<LabeledField id={fieldId(field)} label={field.label}>
-				{#snippet children({ id, describedBy })}
+			<LabeledField id={fieldId(field)} label={field.label} error={errors[field.id]}>
+				{#snippet children({ id, describedBy, invalid })}
 					<TextInput
 						{id}
 						{describedBy}
+						{invalid}
 						value={textValue(field)}
 						onInput={(value) => onChange(field.id, value)}
 						autocomplete="off"

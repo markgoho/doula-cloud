@@ -1176,7 +1176,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		expect(requests[0]!.path).toContain('/visits/visit-2/schedule');
 		expect(requests[0]!.body).toEqual({ scheduledAt: '2027-04-01T13:00:00.000Z' });
 		// #1999: a save returns to the rows, and says what it did.
-		await expect.element(testPage.getByText('The Visit for Jordan Reyes is saved.')).toHaveFocus();
+		await expect.element(testPage.getByText('Visit saved: Thu Apr 1, 2027, 9:00am.')).toHaveFocus();
 		await expect.element(testPage.getByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
 	});
 
@@ -1252,7 +1252,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await testPage.getByLabelText('Notes').fill('First check-in went well.');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
-		await expect.element(testPage.getByText('notes are down')).toBeVisible();
+		await expect.element(testPage.getByText('notes are down').first()).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Save changes' })).toBeVisible();
 		await expect.poll(() => visitReads).toBe(2);
 	});
@@ -1343,7 +1343,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
-		await expect.element(testPage.getByText('visits are down')).toBeVisible();
+		await expect.element(testPage.getByText('visits are down').first()).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(testPage.getByText('visits are down')).not.toBeInTheDocument();
 		// #2103: back on the opener, not on the page.
@@ -2728,7 +2728,7 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		expect(section.getByRole('button', { name: 'Show the whole Care Plan' }).elements()).toHaveLength(0);
 	});
 
-	it('saves one Care Plan answer on its own, puts it back, and returns focus to its pencil', async () => {
+	it('saves one Care Plan answer on its own, puts it back, and says Saved. under it with focus', async () => {
 		const saved: { fieldId: string; answer: unknown }[] = [];
 		await setupPlans(
 			{ care_plan: planOf('care_plan', { lastEdited: { at: '2026-10-24T15:00:00Z', by: 'Priya Raman' } }) },
@@ -2755,8 +2755,8 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		expect(saved).toEqual([{ fieldId: 'lights', answer: 'Low' }]);
 		await expect.element(section.getByText('Low', { exact: true })).toBeVisible();
 		await expect.element(section.getByText(/Last changed Dec 1, 2026 by Renata Alvarez/)).toBeVisible();
-		await expect.element(section.getByRole('button', { name: 'Change: Lighting' })).toHaveFocus();
-		await expect.element(section.getByRole('status')).toHaveTextContent('Saved: Lighting');
+		await expect.element(section.getByRole('status')).toHaveTextContent('Saved.');
+		await expect.element(section.getByRole('status')).toHaveFocus();
 	});
 
 	it('clears a Care Plan answer saved empty', async () => {
@@ -2813,7 +2813,7 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await section.getByRole('button', { name: 'Change: Music' }).click();
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
-		await expect.element(testPage.getByText('answers do not match the plan')).toBeVisible();
+		await expect.element(testPage.getByText('answers do not match the plan').first()).toBeVisible();
 		await expect.element(testPage.getByLabelText('Music')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		expect(testPage.getByText('answers do not match the plan').elements()).toHaveLength(0);
@@ -3198,7 +3198,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await reassignPicker().selectOptions('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
 
-		await expect.element(testPage.getByText('reassign is down')).toBeVisible();
+		await expect.element(testPage.getByText('reassign is down').first()).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Reassign the Visit' })).toBeVisible();
 	});
 

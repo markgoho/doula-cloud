@@ -3,7 +3,8 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import type { PaginatedList } from '#lib/paginatedList.svelte.js';
-	import { SectionState } from '#lib/sectionState.svelte.js';
+	import type { SectionState } from '#lib/sectionState.svelte.js';
+	import { FormSubmission, type RefusalMapper } from '#lib/formSubmission.svelte.js';
 	import {
 		createVisit,
 		reassignVisit,
@@ -35,12 +36,17 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import { refusalView, refusingFetcher } from './refusalView.js';
 	import type { PageData } from './$types';
 
 	interface Properties {
 		session: PageData['session'];
 		reference: { practiceId: string; engagementId: string };
 		visits: PaginatedList<Visit>;
+		/**
+		Every Visit still to come and every unscheduled one, as the first page of the read names them. With it, `visits` holds the Earlier run alone; without it, the pane splits `visits` by the clock.
+		*/
+		upcoming?: Visit[];
 		visitsLoad: SectionState<void>;
 		lastVisit: Visit | undefined;
 		doulas: VisitAssignee[] | undefined;
@@ -59,6 +65,7 @@
 		session,
 		reference,
 		visits,
+		upcoming,
 		visitsLoad,
 		lastVisit,
 		doulas,
@@ -77,16 +84,46 @@
 	const timeZone = $derived(session.timezone);
 	const callerStaffId = $derived(session.staffId);
 	const erasedVisitsNote = $derived(erasedBecause('no Visit can be added'));
+	const refusing = refusingFetcher(apiFetchWithSession);
+
+	// Coming up from the read's own `upcoming`, the Earlier run from the paged
+	// items (#2755). Until a screen passes `upcoming`, the pane splits the
+	// items it holds by the clock.
+	const visitRuns = $derived.by(() => {
+		if (upcoming) return { coming: upcoming, earlier: visits.items };
+		const now = new Date();
+		const rows = sortVisits(visits.items, now);
+		const isEarlier = (visit: Visit) => visitGroup(visit, now).key === 'earlier';
+		return { coming: rows.filter((visit) => !isEarlier(visit)), earlier: rows.filter((visit) => isEarlier(visit)) };
+	});
+	const comingVisits = $derived(visitRuns.coming);
+	const earlierVisits = $derived(visitRuns.earlier);
+	const loadedVisits = $derived([...comingVisits, ...earlierVisits]);
+	const earlierVisitIds = $derived(new Set(earlierVisits.map((visit) => visit.visitId)));
 	const visitsZoneNote = $derived(
-		visits.items.some((visit) => visit.scheduledAt) ? zoneNote(timeZone, readerTimeZone(), new Date()) : undefined
+		loadedVisits.some((visit) => visit.scheduledAt) ? zoneNote(timeZone, readerTimeZone(), new Date()) : undefined
 	);
 
-	// Loading the first page and adding a Visit are separate SectionState
-	// instances (#841) so neither action's busy flag lights up the other's
-	// control; a failed load says so above the table, a refused add in the
-	// add form.
-	const visitsCreate = new SectionState<void>(undefined);
-	const isCreatingVisit = $derived(visitsCreate.isBusy);
+	// Loading the first page and each form's save are separate (#841) so
+	// neither action's busy flag lights up the other's control; a failed load
+	// says so above the entries, a refused save in its own form, with what
+	// was typed kept (item 18): a 400 as the summary naming each field, a 403
+	// as one error Notice.
+	const createSubmission = new FormSubmission();
+	const changeSubmission = new FormSubmission();
+	const reassignSubmission = new FormSubmission();
+	let createForbidden = $state('');
+	let changeForbidden = $state('');
+	let reassignForbidden = $state('');
+	const isCreatingVisit = $derived(createSubmission.isSubmitting);
+
+	function refusedAs(fieldIds: Record<string, string>, setForbidden: (message: string) => void): RefusalMapper {
+		return (cause) => {
+			const view = refusalView(cause, fieldIds);
+			if (view.forbidden) setForbidden(view.forbidden);
+			return view.errors;
+		};
+	}
 	// #250: optional at creation, the same as it is afterward -- a Doula
 	// logging a meeting that already happened leaves this blank.
 	let newVisitScheduledAt = $state('');
@@ -133,10 +170,8 @@
 	// when the change opens, so a field she leaves alone sends nothing.
 	let changeScheduledAt = $state('');
 	let changeNotes = $state('');
-	const visitChange = new SectionState<void>(undefined);
 	let reassignStaffId = $state('');
 	let hasAttemptedReassign = $state(false);
-	const visitReassign = new SectionState<void>(undefined);
 	// #2103: which opener takes focus back after a Cancel -- 'add' for
 	// "Add a Visit", or the id of the Visit whose row Change opened the
 	// form. Only a Cancel sets it, so a save's status keeps focus.
@@ -146,8 +181,10 @@
 		openVisitChange = change;
 		refocusedVisitOpener = '';
 		visitsSavedMessage = '';
-		visitChange.error = '';
-		visitReassign.error = '';
+		changeSubmission.errors = [];
+		reassignSubmission.errors = [];
+		changeForbidden = '';
+		reassignForbidden = '';
 		reassignStaffId = '';
 		hasAttemptedReassign = false;
 		if (typeof change === 'object') {
@@ -163,18 +200,6 @@
 		refocusedVisitOpener = act === 'change' ? visit.visitId : `${visit.visitId}:reassign`;
 	}
 
-	// Coming up, soonest first, then the ones with no day; earlier, newest
-	// first (#2755). Read once as the Visits arrive: a Visit that passes
-	// while the page is open moves on the next read.
-	const visitsView = $derived.by(() => {
-		const now = new Date();
-		return { now, rows: sortVisits(visits.items, now) };
-	});
-	const sortedVisits = $derived(visitsView.rows);
-	const visitsNow = $derived(visitsView.now);
-	const earlierVisits = $derived(sortedVisits.filter((visit) => visitGroup(visit, visitsNow).key === 'earlier'));
-	const comingVisits = $derived(sortedVisits.filter((visit) => visitGroup(visit, visitsNow).key !== 'earlier'));
-
 	const visitEntryId = (visit: Visit) => `visit-${visit.visitId}`;
 	const focusVisitEntry = (visit: Visit) => {
 		const entry = document.querySelector<HTMLElement>(`#${CSS.escape(visitEntryId(visit))}`);
@@ -189,7 +214,7 @@
 		event.preventDefault();
 		const target = lastVisit;
 		if (!target) return;
-		while (visits.hasMore && visits.items.every((visit) => visit.visitId !== target.visitId)) {
+		while (visits.hasMore && loadedVisits.every((visit) => visit.visitId !== target.visitId)) {
 			await visits.loadMore();
 			if (visits.loadMoreError) break;
 		}
@@ -200,7 +225,7 @@
 	// "Show earlier Visits": the BFF's next page, with focus on the first
 	// entry it brought, so the Tab order does not skip what was added.
 	async function showEarlierVisits() {
-		const known = new Set(visits.items.map((visit) => visit.visitId));
+		const known = new Set(earlierVisits.map((visit) => visit.visitId));
 		await visits.loadMore();
 		if (visits.loadMoreError) return;
 		await tick();
@@ -229,7 +254,7 @@
 		if (hasLandedOnVisit || !landOnVisitId || !visitsLoad.hasSettled) {
 			return;
 		}
-		const visit = sortedVisits.find((row) => row.visitId === landOnVisitId);
+		const visit = loadedVisits.find((row) => row.visitId === landOnVisitId);
 		if (!visit) {
 			// A Visit past the first page: read on, a page at a time, until it
 			// is there or the Visits run out. The cap stops a link that names
@@ -335,9 +360,22 @@
 		newVisitScheduledAt = '';
 		newVisitStaffId = undefined;
 		hasAttemptedCreateVisit = false;
-		visitsCreate.error = '';
+		createSubmission.errors = [];
+		createForbidden = '';
 		openVisitForm();
 	}
+
+	// The BFF's `details` keys, in the order each form asks its questions.
+	const addDateFieldId = 'new-visit-scheduled-at';
+	const addFieldIds = $derived({
+		staffId: isVisitQuestion ? 'new-visit-staff' : addDateFieldId,
+		scheduledAt: addDateFieldId
+	});
+	const changeFieldIds = (visit: Visit) => ({
+		scheduledAt: `change-visit-scheduled-at-${visit.visitId}`,
+		notes: `change-visit-notes-${visit.visitId}`
+	});
+	const reassignFieldId = (visit: Visit) => `reassign-visit-staff-${visit.visitId}`;
 
 	function cancelAddVisit() {
 		closeAddVisit();
@@ -359,24 +397,28 @@
 		const scheduledAt = newVisitScheduledAt ? instantFromWall(newVisitScheduledAt, timeZone).toISOString() : undefined;
 		const staffId = visitStaffId || undefined;
 		let emailed: string[] = [];
-		if (
-			await visitsCreate.mutate(async () => {
-				emailed = await createVisit(apiFetchWithSession, reference, scheduledAt, staffId);
-			}, 'We could not add the Visit.')
-		) {
-			closeAddVisit();
-			await loadVisits();
-			// #2540: the same words a move uses when the Doula it names is emailed.
-			const told = staffId && emailed.includes(staffId) ? ` We emailed ${staffName(staffId)} to say so.` : '';
-			visitsSavedMessage =
-				staffId && staffId !== callerStaffId
-					? `The Visit for ${staffName(staffId)} is added.${told}`
-					: 'Your Visit is added.';
-			await refreshStatusAfterScheduling(scheduledAt);
-			await refreshWhoIsOn();
-			await loadOnCall();
-			await loadActivity();
-		}
+		let isAdded = false;
+		createForbidden = '';
+		await createSubmission.run(
+			async () => {
+				emailed = await createVisit(refusing, reference, scheduledAt, staffId);
+				isAdded = true;
+			},
+			refusedAs(addFieldIds, (message) => (createForbidden = message))
+		);
+		if (!isAdded) return;
+		closeAddVisit();
+		await loadVisits();
+		// #2540: the same words a move uses when the Doula it names is emailed.
+		const told = staffId && emailed.includes(staffId) ? ` We emailed ${staffName(staffId)} to say so.` : '';
+		visitsSavedMessage =
+			staffId && staffId !== callerStaffId
+				? `The Visit for ${staffName(staffId)} is added.${told}`
+				: 'Your Visit is added.';
+		await refreshStatusAfterScheduling(scheduledAt);
+		await refreshWhoIsOn();
+		await loadOnCall();
+		await loadActivity();
 	}
 
 	/*
@@ -393,22 +435,33 @@
 		const isRescheduled = changeScheduledAt !== toDatetimeLocalValue(visit.scheduledAt, timeZone);
 		const hasNewNotes = changeNotes !== (visit.notes ?? '');
 		let hasWritten = false;
-		const wasSaved = await visitChange.mutate(async () => {
-			if (isRescheduled) {
-				// An empty control clears the schedule: `undefined` is
-				// scheduleVisit's own way of saying so (engagementDetail.ts).
-				await scheduleVisit(apiFetchWithSession, reference, visit.visitId, scheduledAt);
-				hasWritten = true;
-			}
-			if (hasNewNotes) {
-				await saveVisitNotes(apiFetchWithSession, reference, visit.visitId, changeNotes);
-				hasWritten = true;
-			}
-		}, 'We could not save the Visit.');
+		let wasSaved = false;
+		changeForbidden = '';
+		await changeSubmission.run(
+			async () => {
+				if (isRescheduled) {
+					// An empty control clears the schedule: `undefined` is
+					// scheduleVisit's own way of saying so (engagementDetail.ts).
+					await scheduleVisit(refusing, reference, visit.visitId, scheduledAt);
+					hasWritten = true;
+				}
+				if (hasNewNotes) {
+					await saveVisitNotes(refusing, reference, visit.visitId, changeNotes);
+					hasWritten = true;
+				}
+				wasSaved = true;
+			},
+			refusedAs(changeFieldIds(visit), (message) => (changeForbidden = message))
+		);
 		if (wasSaved) openVisitForm();
 		if (!hasWritten) return;
 		await loadVisits();
-		if (wasSaved) visitsSavedMessage = `The Visit for ${visit.staffName} is saved.`;
+		if (wasSaved) {
+			const savedAt = isRescheduled ? scheduledAt : visit.scheduledAt;
+			visitsSavedMessage = savedAt
+				? `Visit saved: ${formatScheduledVisit(savedAt, timeZone)}.`
+				: 'Visit saved. Not yet scheduled.';
+		}
 		if (isRescheduled) await refreshStatusAfterScheduling(scheduledAt);
 		await loadActivity();
 	}
@@ -419,9 +472,15 @@
 		const newStaffId = reassignStaffId;
 		if (!newStaffId || reassignBlock) return;
 		let emailed: string[] = [];
-		const wasSaved = await visitReassign.mutate(async () => {
-			emailed = await reassignVisit(apiFetchWithSession, reference, visit.visitId, newStaffId);
-		}, 'We could not reassign the Visit.');
+		let wasSaved = false;
+		reassignForbidden = '';
+		await reassignSubmission.run(
+			async () => {
+				emailed = await reassignVisit(refusing, reference, visit.visitId, newStaffId);
+				wasSaved = true;
+			},
+			refusedAs({ staffId: reassignFieldId(visit) }, (message) => (reassignForbidden = message))
+		);
 		if (!wasSaved) return;
 		openVisitForm();
 		await loadVisits();
@@ -469,9 +528,8 @@
 		-->
 		{#if hasAttemptedCreateVisit && newVisitBlock}
 			<ErrorSummary errors={[{ message: newVisitBlock, targetId: 'new-visit-staff' }]} />
-		{/if}
-		{#if visitsCreate.error}
-			<Notice variant="error" message={visitsCreate.error} />
+		{:else if createSubmission.errors.length > 0}
+			<ErrorSummary errors={createSubmission.errors} />
 		{/if}
 		{#if isVisitQuestion}
 			<!--
@@ -489,7 +547,7 @@
 				id="new-visit-staff"
 				label="Who is this Visit for?"
 				hint={assigneeHint}
-				error={newVisitBlock}
+				error={newVisitBlock || createSubmission.errorFor('new-visit-staff')}
 				width={widthToHold(createAssigneeOptions)}
 			>
 				{#snippet children({ id, describedBy, invalid, width })}
@@ -508,7 +566,11 @@
 			</LabeledField>
 		{/if}
 		<!-- A date-time control sizes to its own segments (#1216). -->
-		<LabeledField id="new-visit-scheduled-at" label="Scheduled date and time (optional)">
+		<LabeledField
+			id={addDateFieldId}
+			label="Scheduled date and time (optional)"
+			error={createSubmission.errorFor(addDateFieldId)}
+		>
 			{#snippet children({ id, describedBy, invalid })}
 				<TextInput
 					{id}
@@ -520,6 +582,9 @@
 				/>
 			{/snippet}
 		</LabeledField>
+		{#if createForbidden}
+			<Notice variant="error" message={createForbidden} isFocusedOnAppear />
+		{/if}
 		<cluster-l space="var(--space-3)">
 			<Button label="Save Visit" type="submit" loading={isCreatingVisit} />
 			<Button label="Cancel" variant="secondary" onClick={cancelAddVisit} />
@@ -528,7 +593,7 @@
 {/snippet}
 
 {#snippet reassignVisitForm(visit: Visit)}
-	{@const reassignFieldId = `reassign-visit-staff-${visit.visitId}`}
+	{@const staffFieldId = reassignFieldId(visit)}
 	{@const options = reassignOptionsFor(visit)}
 	<!--
 		#2231: who takes it instead, and the save. #268/#274: asked only of a
@@ -540,16 +605,15 @@
 		<Heading level={4} text="Reassign the Visit" focusOnAppearing />
 		<!-- The same gate the add form's summary carries, for #1228's reason. -->
 		{#if hasAttemptedReassign && reassignBlock}
-			<ErrorSummary errors={[{ message: reassignBlock, targetId: reassignFieldId }]} />
-		{/if}
-		{#if visitReassign.error}
-			<Notice variant="error" message={visitReassign.error} />
+			<ErrorSummary errors={[{ message: reassignBlock, targetId: staffFieldId }]} />
+		{:else if reassignSubmission.errors.length > 0}
+			<ErrorSummary errors={reassignSubmission.errors} />
 		{/if}
 		<LabeledField
-			id={reassignFieldId}
+			id={staffFieldId}
 			label="Who takes this Visit instead?"
 			hint={assigneeHint}
-			error={reassignBlock}
+			error={reassignBlock || reassignSubmission.errorFor(staffFieldId)}
 			width={widthToHold(options)}
 		>
 			{#snippet children({ id, describedBy, invalid, width })}
@@ -566,8 +630,11 @@
 				/>
 			{/snippet}
 		</LabeledField>
+		{#if reassignForbidden}
+			<Notice variant="error" message={reassignForbidden} isFocusedOnAppear />
+		{/if}
 		<cluster-l space="var(--space-3)">
-			<Button label="Reassign the Visit" type="submit" loading={visitReassign.isBusy} />
+			<Button label="Reassign the Visit" type="submit" loading={reassignSubmission.isSubmitting} />
 			<Button label="Cancel" variant="secondary" onClick={() => cancelVisitChange(visit, 'reassign')} />
 		</cluster-l>
 	</StackedForm>
@@ -578,17 +645,19 @@
 		<!-- A Visit that has happened is changed to write its notes, so focus
 		     goes into Notes, the caret at the end; a Visit still to come is
 		     changed to move its day, so focus stays on the heading (T3). -->
-		{@const isNotesFirst = visitGroup(visit, visitsNow).key === 'earlier'}
+		{@const isNotesFirst = earlierVisitIds.has(visit.visitId)}
+		{@const fieldIds = changeFieldIds(visit)}
 		<Heading level={4} text="Change the Visit" focusOnAppearing={!isNotesFirst} />
-		{#if visitChange.error}
-			<Notice variant="error" message={visitChange.error} />
+		{#if changeSubmission.errors.length > 0}
+			<ErrorSummary errors={changeSubmission.errors} />
 		{/if}
 		<!-- #250: an empty value clears the schedule; emptying the control
 		     is the plainer way to ask for that than a separate Clear. -->
 		<LabeledField
-			id="change-visit-scheduled-at-{visit.visitId}"
+			id={fieldIds.scheduledAt}
 			label="Scheduled date and time"
 			hint="Leave it empty if the Visit is not scheduled."
+			error={changeSubmission.errorFor(fieldIds.scheduledAt)}
 		>
 			{#snippet children({ id, describedBy, invalid })}
 				<TextInput
@@ -604,7 +673,7 @@
 		<!-- #251: any Staff member who may read this Visit may also write its
 		     notes, so this question is asked of every reader. -->
 		<div {@attach isNotesFirst ? focusNotesAtEnd : undefined}>
-			<LabeledField id="change-visit-notes-{visit.visitId}" label="Notes">
+			<LabeledField id={fieldIds.notes} label="Notes" error={changeSubmission.errorFor(fieldIds.notes)}>
 				{#snippet children({ id, describedBy, invalid })}
 					<Textarea
 						{id}
@@ -616,8 +685,11 @@
 				{/snippet}
 			</LabeledField>
 		</div>
+		{#if changeForbidden}
+			<Notice variant="error" message={changeForbidden} isFocusedOnAppear />
+		{/if}
 		<cluster-l space="var(--space-3)">
-			<Button label="Save changes" type="submit" loading={visitChange.isBusy} />
+			<Button label="Save changes" type="submit" loading={changeSubmission.isSubmitting} />
 			<Button label="Cancel" variant="secondary" onClick={() => cancelVisitChange(visit)} />
 		</cluster-l>
 	</StackedForm>
@@ -630,25 +702,18 @@
 	puts them back.
 -->
 {#snippet visitEntry(visit: Visit)}
-	{@const nameId = `visit-${visit.visitId}-name`}
+	{@const dayId = `visit-${visit.visitId}-day`}
 	<SwapEntry id={visitEntryId(visit)} isOpen={isVisitFormOpen(visit)}>
 		{#snippet facts()}
-			<strong class="visit-day"><VisitWhen at={visit.scheduledAt} {timeZone} /></strong>
+			<strong class="visit-day" id={dayId}><VisitWhen at={visit.scheduledAt} {timeZone} /></strong>
 			<span class="visit-who">{visitTypeLabel(visit.type)}, <VisitDoula name={visit.staffName} isOffEngagement={visit.isOffEngagement} /></span>
 		{/snippet}
-		{#snippet body()}
-			<span class="visually-hidden" id={nameId}>{visit.staffName}, {formatScheduledVisit(visit.scheduledAt, timeZone)}</span>
-			{#if visit.notes}
-				<p class="visit-note">{visit.notes}</p>
-			{:else}
-				<Text text="No notes yet." tone="muted" />
-			{/if}
-			<cluster-l space="var(--space-2)">
+		{#snippet acts()}
+			{#if !isVisitFormOpen(visit)}
 				<Button
 					label={visit.notes ? 'Change' : 'Write notes'}
-					variant="secondary"
-					size="sm"
-					describedBy={nameId}
+					variant="link"
+					describedBy={dayId}
 					onClick={() => openVisitForm({ visit, act: 'change' })}
 					focusOnAppearing={refocusedVisitOpener === visit.visitId}
 				/>
@@ -656,14 +721,20 @@
 				{#if canAssignVisits && reassignOptionsFor(visit).length > 0}
 					<Button
 						label="Reassign"
-						variant="secondary"
-						size="sm"
-						describedBy={nameId}
+						variant="link"
+						describedBy={dayId}
 						onClick={() => openVisitForm({ visit, act: 'reassign' })}
 						focusOnAppearing={refocusedVisitOpener === `${visit.visitId}:reassign`}
 					/>
 				{/if}
-			</cluster-l>
+			{/if}
+		{/snippet}
+		{#snippet body()}
+			{#if visit.notes}
+				<p class="visit-note">{visit.notes}</p>
+			{:else}
+				<Text text="No notes yet." tone="muted" />
+			{/if}
 		{/snippet}
 		{#snippet form()}
 			{#if changingVisit?.visitId === visit.visitId}
@@ -690,7 +761,7 @@
 {:else if visitsLoad.error}
 	{@render loadFailure('the Visits', loadVisits)}
 {:else}
-	{#if visits.items.length > 0}
+	{#if loadedVisits.length > 0}
 		<cluster-l space="var(--space-4)" align="center">
 			<Heading level={3} text="Coming up" />
 			{#if addOpener}
@@ -719,11 +790,11 @@
 	{#if openVisitChange === 'add' && canAddVisit}
 		{@render addVisitForm()}
 	{/if}
-	{#if visits.items.length === 0}
+	{#if loadedVisits.length === 0}
 		<EmptyState message="No Visits yet." action={addOpener} />
 	{:else}
 		{#if comingVisits.length > 0}
-			<ul class="visit-log column">
+			<ul class="visit-log">
 				{#each comingVisits as visit (visit.visitId)}
 					{@render visitEntry(visit)}
 				{/each}
@@ -734,7 +805,7 @@
 		{#if earlierVisits.length > 0 || visits.hasMore}
 			<Heading level={3} text="Earlier" />
 			{#if earlierVisits.length > 0}
-				<ul class="visit-log column">
+				<ul class="visit-log">
 					{#each earlierVisits as visit (visit.visitId)}
 						{@render visitEntry(visit)}
 					{/each}

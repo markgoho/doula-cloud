@@ -151,6 +151,33 @@ describe('ClientFieldAnswers', () => {
 		await expect.element(page.getByLabelText('Allergies')).toHaveAttribute('autocomplete', 'off');
 	});
 
+	it('draws a refused answer’s message under the label of the field it names, and under no other', async () => {
+		await render(ClientFieldAnswers, {
+			fields,
+			values: {},
+			onChange: vi.fn(),
+			idPrefix: 'intake-field-0',
+			errors: {
+				allergies: 'Allergies are too long',
+				hopes: 'Hopes are too long',
+				birthplace: 'Choose a place',
+				attendees: 'Choose who is expected',
+				photos: 'Answer the consent'
+			}
+		});
+
+		for (const message of ['Allergies are too long', 'Hopes are too long', 'Choose a place', 'Choose who is expected', 'Answer the consent']) {
+			await expect.element(page.getByText(message)).toBeVisible();
+		}
+		await expect.element(page.getByLabelText('Allergies')).toBeInvalid();
+	});
+
+	it('draws no message where no error is given', async () => {
+		await setup();
+
+		expect(page.getByRole('alert').elements()).toHaveLength(0);
+	});
+
 	it('renders a select with no options rather than refusing to render', async () => {
 		const onChange = vi.fn();
 		await render(ClientFieldAnswers, {

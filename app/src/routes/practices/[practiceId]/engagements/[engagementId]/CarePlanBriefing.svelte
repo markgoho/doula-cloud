@@ -10,10 +10,13 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import SwapEntry from '#lib/components/molecules/SwapEntry.svelte';
 	import ClientFieldAnswers from '#lib/components/organisms/ClientFieldAnswers.svelte';
+	import { RefusalError } from '#lib/formErrors.js';
 	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 	import { answerWords, type Answers, type Field } from '#lib/planInstance.js';
+	import { refusalView, type RefusalView } from './refusalView.js';
 
 	interface Properties {
 		fields: Field[];
@@ -24,9 +27,11 @@
 		*/
 		changeLine: string;
 		/**
-		Saves one answer; an empty value clears it. True once it is saved.
+		Saves one answer; an empty value clears it. True once it is saved; false
+		for a refusal whose words are in `error`; or the `RefusalError` itself,
+		which carries the status and the fields the BFF named.
 		*/
-		onSave: (field: Field, value: FieldValue) => Promise<boolean>;
+		onSave: (field: Field, value: FieldValue) => Promise<boolean | RefusalError>;
 		/**
 		Called when a form opens or is canceled, so the caller drops a failed save's error.
 		*/
@@ -57,11 +62,26 @@
 	let openFieldId = $state<string>();
 	let draft = $state<FieldValue>('');
 	let refocusedId = $state<string>();
-	let savedMessage = $state('');
+	let savedFieldId = $state<string>();
+	let refusal = $state<RefusalError>();
+
+	// A refused save keeps what was typed and says what was refused, aimed at
+	// the one question the form asks (design call item 18).
+	const refused = $derived.by(() => {
+		const none: RefusalView & { fieldErrors: Record<string, string> } = { errors: [], fieldErrors: {} };
+		const field = fields.find((candidate) => candidate.id === openFieldId);
+		if (!field || (!refusal && !error)) return none;
+		const targetId = `${idPrefix}-${field.id}`;
+		const view: RefusalView = refusal
+			? refusalView(refusal, Object.fromEntries([...Object.keys(refusal.details ?? {}), 'answer'].map((key) => [key, targetId])))
+			: { errors: [{ message: error, targetId }] };
+		return { ...view, fieldErrors: view.errors[0] ? { [field.id]: view.errors[0].message } : {} };
+	});
 
 	function open(field: Field) {
 		onDismiss();
-		savedMessage = '';
+		refusal = undefined;
+		savedFieldId = undefined;
 		refocusedId = undefined;
 		draft = (answers[field.id] as FieldValue | undefined) ?? (field.type === 'multi_select' ? [] : '');
 		openFieldId = field.id;
@@ -69,16 +89,19 @@
 
 	function cancel(field: Field) {
 		onDismiss();
+		refusal = undefined;
 		openFieldId = undefined;
 		refocusedId = field.id;
 	}
 
 	async function save(event: SubmitEvent, field: Field) {
 		event.preventDefault();
-		if (!(await onSave(field, draft))) return;
+		refusal = undefined;
+		const result = await onSave(field, draft);
+		if (result instanceof RefusalError) refusal = result;
+		if (result !== true) return;
 		openFieldId = undefined;
-		refocusedId = field.id;
-		savedMessage = `Saved: ${field.label}`;
+		savedFieldId = field.id;
 	}
 
 	// The opener is gone once the form is drawn, so focus goes to the field.
@@ -93,7 +116,6 @@
 
 <stack-l space="var(--space-4)">
 	<Text text="Only Staff see this; {clientName} never does. {changeLine}" tone="muted" />
-	<p class="visually-hidden" role="status">{savedMessage}</p>
 	{#each parts as part (part.key)}
 		<stack-l space="var(--space-2)">
 			{#if part.name !== undefined}
@@ -109,14 +131,16 @@
 						{/snippet}
 						{#snippet body()}
 							{#if words === undefined}
-								<Button
-									label="Add"
-									variant="secondary"
-									size="sm"
-									describedBy={nameId}
-									focusOnAppearing={refocusedId === field.id}
-									onClick={() => open(field)}
-								/>
+								<div class="add">
+									<Button
+										label="Add"
+										variant="secondary"
+										size="sm"
+										describedBy={nameId}
+										focusOnAppearing={refocusedId === field.id}
+										onClick={() => open(field)}
+									/>
+								</div>
 							{:else}
 								<div class="answer">
 									<p>{words}</p>
@@ -130,6 +154,9 @@
 									/>
 								</div>
 							{/if}
+							{#if savedFieldId === field.id}
+								<Notice variant="status" message="Saved." isFocusedOnAppear />
+							{/if}
 						{/snippet}
 						{#snippet form()}
 							<!-- stacked-form:ignore: #3032 -- one question's own control in a SwapEntry row, which sets its own gap -->
@@ -140,15 +167,19 @@
 								onkeydown={(event) => cancelOnEscape(event, field)}
 								{@attach focusFirstControl}
 							>
-								{#if error}
-									<Notice variant="error" message={error} />
+								{#if refused.errors.length > 0}
+									<ErrorSummary errors={refused.errors} />
 								{/if}
 								<ClientFieldAnswers
 									fields={[field]}
 									values={{ [field.id]: draft }}
 									onChange={(_id, value) => (draft = value)}
+									errors={refused.fieldErrors}
 									{idPrefix}
 								/>
+								{#if refused.forbidden}
+									<Notice variant="error" message={refused.forbidden} isFocusedOnAppear />
+								{/if}
 								<cluster-l space="var(--space-2)">
 									<Button label="Save" type="submit" size="sm" loading={isBusy} />
 									<Button label="Cancel" variant="secondary" size="sm" onClick={() => cancel(field)} />
@@ -171,6 +202,7 @@
 		}
 
 		.question {
+			padding-block-start: var(--first-line-inset);
 			color: var(--color-on-surface-variant);
 			overflow-wrap: anywhere;
 		}
@@ -185,9 +217,23 @@
 		.answer p {
 			flex: 1 1 auto;
 			margin: 0;
+			padding-block-start: var(--first-line-inset);
 			max-inline-size: var(--measure);
 			white-space: pre-wrap;
 			overflow-wrap: anywhere;
+		}
+
+		.questions {
+			--first-line-inset: calc((var(--row-target-min) - 1lh) / 2);
+		}
+
+		.answer :global(button),
+		.add :global(button) {
+			min-block-size: var(--row-target-min);
+		}
+
+		.answer :global(button.icon-only) {
+			min-inline-size: var(--row-target-min);
 		}
 
 		.change {

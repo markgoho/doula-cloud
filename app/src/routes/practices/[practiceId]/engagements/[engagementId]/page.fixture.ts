@@ -1028,7 +1028,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 		if (path.endsWith('/on-call')) return jsonResponse(onCallPanel);
 		if (path.includes('/visits')) {
 			return jsonResponse({
-				items: [
+				upcoming: [
 					{
 						visitId: 'visit-1',
 						staffId: 'staff-1',
@@ -1048,7 +1048,9 @@ export const fixture: RouteFixture<RouteParameters> = {
 						staffName: 'Jordan Reyes',
 						createdAt: '2026-08-06T00:00:00Z',
 						type: 'prenatal'
-					},
+					}
+				],
+				items: [
 					{
 						visitId: 'visit-3',
 						staffId: 'staff-2',
