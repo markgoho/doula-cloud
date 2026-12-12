@@ -434,8 +434,60 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 			await expect(load(loadArguments)).resolves.toEqual({ ...online, sessionRefused: true });
 		});
 
-		it('throws with the response status when there is no session read for this Practice to keep', async () => {
-			setup({ '/api/practices/practice-1/session': { status: 500, body: 'boom' } });
+		it('with nothing held, builds the session from her Membership, and says the read was refused', async () => {
+			setup({
+				'/api/practices/practice-1/session': { status: 500, body: 'boom' },
+				'/api/staff/session': {
+					status: 200,
+					body: {
+						staffId: 'staff-9',
+						secondFactor: false,
+						memberships: [
+							{ practiceId: 'practice-2', practiceName: 'Hilltop', roles: ['doula'], employmentType: 'employee', timezone: 'America/Denver' },
+							{ practiceId: 'practice-1', practiceName: 'Riverside', roles: ['doula'], employmentType: 'contractor', timezone: 'America/Chicago' }
+						]
+					}
+				}
+			});
+
+			await expect(load(loadArguments)).resolves.toEqual({
+				session: {
+					practiceId: 'practice-1',
+					staffId: 'staff-9',
+					practiceName: 'Riverside',
+					roles: ['doula'],
+					isContractor: true,
+					secondFactor: false,
+					timezone: 'America/Chicago'
+				},
+				sessionRefused: true
+			});
+		});
+
+		it('does not hold a session built from her Membership as the Practice read', async () => {
+			setup({
+				'/api/practices/practice-1/session': { status: 500, body: 'boom' },
+				'/api/staff/session': {
+					status: 200,
+					body: {
+						staffId: 'staff-9',
+						memberships: [
+							{ practiceId: 'practice-1', practiceName: 'Riverside', roles: ['owner'], employmentType: 'employee', timezone: 'America/New_York' }
+						]
+					}
+				}
+			});
+			await load(loadArguments);
+			unreachable();
+
+			await expect(load(loadArguments)).rejects.toThrow('Failed to fetch');
+		});
+
+		it.each([
+			{ name: 'her Staff session is refused too', staffSession: { status: 500, body: 'boom' } },
+			{ name: 'she holds no Membership here', staffSession: { status: 200, body: { staffId: 'staff-9', memberships: [] } } }
+		])('throws with the response status when nothing is held and $name', async ({ staffSession }) => {
+			setup({ '/api/practices/practice-1/session': { status: 500, body: 'boom' }, '/api/staff/session': staffSession });
 
 			await expect(load(loadArguments)).rejects.toMatchObject({ status: 500 });
 		});

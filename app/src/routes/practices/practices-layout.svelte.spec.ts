@@ -130,7 +130,7 @@ describe('Staff authenticated layout', () => {
 			await setup({ isSessionRefused: true });
 
 			await expect.element(page.getByText('staff child content')).toBeVisible();
-			await expect.element(page.getByRole('alert')).toHaveTextContent("We could not load this Practice's name and settings.");
+			await expect.element(page.getByRole('alert')).toHaveTextContent("We could not load this Practice's details.");
 			await page.getByRole('button', { name: 'Try again' }).click();
 			expect(invalidate).toHaveBeenCalledWith('practice:session');
 		});

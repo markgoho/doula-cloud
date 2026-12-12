@@ -240,14 +240,12 @@
 		name. A new Practice is a new page, mounted from nothing.
 	-->
 	{#if isSessionRefused}
-		<center-l class="session-refused" max="none" gutters="var(--page-gutter)">
-			<stack-l space="var(--space-related)">
-				<Notice variant="error" message="We could not load this Practice's name and settings." />
-				<div>
-					<Button label="Try again" variant="secondary" onClick={() => invalidate(PRACTICE_SESSION_DEPENDENCY)} />
-				</div>
-			</stack-l>
-		</center-l>
+		<stack-l class="session-refused" space="var(--space-related)">
+			<Notice variant="error" message="We could not load this Practice's details." />
+			<div>
+				<Button label="Try again" variant="secondary" onClick={() => invalidate(PRACTICE_SESSION_DEPENDENCY)} />
+			</div>
+		</stack-l>
 	{/if}
 	{#key practiceId}
 		{@render children()}
@@ -265,6 +263,7 @@
 
 		.session-refused {
 			padding-block-start: var(--space-section);
+			padding-inline: var(--page-gutter);
 		}
 	}
 </style>

@@ -2,7 +2,7 @@ import { redirect, error } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { apiFetch, isMFARequired, isTermsAgreementRequired } from '#lib/api.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
-import { decideLanding, type SessionInfo } from '#lib/landing.js';
+import { decideLanding, type Membership, type SessionInfo } from '#lib/landing.js';
 import { PRACTICE_SESSION_DEPENDENCY, noteSessionRead, sessionHeldFor } from '#lib/practiceSession.js';
 import { staffLoginAfterRefusal } from '#lib/sessionEnded.js';
 import type { BillingMode } from '#lib/invoice.js';
@@ -137,8 +137,9 @@ const deleteSettingsPath = (practiceId: string) =>
  * nowhere else.
  *
  * #3226: any other refusal keeps the session last read for this Practice,
- * as a read with no connection does, and says so through `sessionRefused`,
- * so the page still draws what its own reads gave it.
+ * as a read with no connection does, or else builds one from her
+ * Membership on `/api/staff/session`, and says so through
+ * `sessionRefused`, so the page still draws what its own reads gave it.
  */
 export const load: LayoutLoad = async ({
 	params,
@@ -169,9 +170,10 @@ export const load: LayoutLoad = async ({
 	} else if (response.status === 403 || response.status === 404) {
 		await redirectAwayFromStalePractice(returnTo, fetch);
 	} else if (!response.ok) {
-		const held = sessionHeldFor<PracticeSession>(params.practiceId);
-		if (held === undefined) error(response.status, await apiErrorMessage(response));
-		return { session: held, sessionRefused: true };
+		const kept =
+			sessionHeldFor<PracticeSession>(params.practiceId) ?? (await sessionFromMembership(params.practiceId, fetch));
+		if (kept === undefined) error(response.status, await apiErrorMessage(response));
+		return { session: kept, sessionRefused: true };
 	}
 
 	const body: {
@@ -228,6 +230,33 @@ export const load: LayoutLoad = async ({
 	noteSessionRead(session);
 	return { session };
 };
+
+/**
+ * What her Membership says about this Practice, for a session read that was
+ * refused with nothing held. The facts only the Practice session carries,
+ * such as `hasClients`, stay unset, and so draw as a session that has not
+ * said. Not noted as read: it is not the Practice's own answer.
+ */
+async function sessionFromMembership(
+	practiceId: string,
+	fetcher: typeof globalThis.fetch
+): Promise<PracticeSession | undefined> {
+	const staffResponse = await apiFetch('/api/staff/session', {}, fetcher);
+	if (!staffResponse.ok) return undefined;
+	const staff: Omit<SessionInfo, 'memberships'> & { memberships: (Membership & { timezone: string })[] } =
+		await staffResponse.json();
+	const membership = staff.memberships.find((each) => each.practiceId === practiceId);
+	if (membership === undefined) return undefined;
+	return {
+		practiceId,
+		staffId: staff.staffId,
+		practiceName: membership.practiceName,
+		roles: membership.roles,
+		isContractor: membership.employmentType === 'contractor',
+		secondFactor: staff.secondFactor,
+		timezone: membership.timezone
+	};
+}
 
 /**
  * #748's landing decision for a session whose current Practice just

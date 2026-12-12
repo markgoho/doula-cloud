@@ -25,7 +25,7 @@ test('A refused Practice session read leaves the Clients list and a Client recor
 	await page.route(sessionPath, (route) =>
 		route.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"INTERNAL","message":"boom"}' })
 	);
-	const refused = page.getByRole('alert').filter({ hasText: "We could not load this Practice's name and settings." });
+	const refused = page.getByRole('alert').filter({ hasText: "We could not load this Practice's details." });
 
 	await test.step('the Clients list', async () => {
 		await page.getByRole('navigation').getByRole('link', { name: 'Clients' }).first().click();
@@ -40,6 +40,13 @@ test('A refused Practice session read leaves the Clients list and a Client recor
 	await test.step("the Client's record", async () => {
 		await page.getByRole('link', { name: 'Millie Refused' }).click();
 		await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients/[^/?]+$`));
+		await expect(page.getByRole('heading', { level: 1, name: 'Millie Refused' })).toBeVisible();
+		await expect(page.locator('a[href="tel:+15855550142"]').first()).toBeVisible();
+		await expect(refused).toBeVisible();
+	});
+
+	await test.step("the Client's record, opened fresh", async () => {
+		await page.reload();
 		await expect(page.getByRole('heading', { level: 1, name: 'Millie Refused' })).toBeVisible();
 		await expect(page.locator('a[href="tel:+15855550142"]').first()).toBeVisible();
 		await expect(refused).toBeVisible();

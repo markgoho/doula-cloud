@@ -19,6 +19,10 @@ type Membership struct {
 	PracticeName   string   `json:"practiceName"`
 	Roles          []string `json:"roles"`
 	EmploymentType string   `json:"employmentType"`
+	// The Practice's IANA zone (ADR-0036), so a page under the Practice can
+	// still read its days when the Practice's own session read is refused
+	// (#3226).
+	Timezone string `json:"timezone"`
 }
 
 // SessionResponse is what the frontend needs to decide where to land a
@@ -160,7 +164,7 @@ func resolveSession(ctx context.Context, tx *sql.Tx, self selfStaff, secondFacto
 
 func listMemberships(ctx context.Context, tx *sql.Tx, staffID string) ([]Membership, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT pm.practice_id, p.name, array_to_string(pm.roles, ','), pm.employment_type::text
+		`SELECT pm.practice_id, p.name, array_to_string(pm.roles, ','), pm.employment_type::text, p.timezone
 		 FROM practice_memberships pm
 		 JOIN practices p ON p.id = pm.practice_id
 		 WHERE pm.staff_id = $1
@@ -177,7 +181,7 @@ func listMemberships(ctx context.Context, tx *sql.Tx, staffID string) ([]Members
 	for rows.Next() {
 		var m Membership
 		var roles string
-		if err := rows.Scan(&m.PracticeID, &m.PracticeName, &roles, &m.EmploymentType); err != nil {
+		if err := rows.Scan(&m.PracticeID, &m.PracticeName, &roles, &m.EmploymentType, &m.Timezone); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("staffauth: scan membership row: %w", err)
 		}
