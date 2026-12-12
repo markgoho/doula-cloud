@@ -14,10 +14,10 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import { detailsChangeHref, detailsHref } from './details/details.js';
-	import { detailsGiven, mailHref, mapsHref } from './clientSections.js';
+	import { callHrefOf, detailsGiven, mailHref, mapsHref } from './clientSections.js';
 
 	interface DetailRow extends SummaryListRow {
-		kind?: 'blank' | 'email' | 'address' | 'portal';
+		kind?: 'blank' | 'email' | 'phone' | 'address' | 'portal';
 		slug?: string;
 		href?: string;
 		addLabel?: string;
@@ -59,6 +59,7 @@
 		onInvite
 	}: Properties = $props();
 
+	const textHref = $derived(callHrefOf(detail)?.replace(/^tel:/, 'sms:'));
 	const address = $derived(formatAddress(detail));
 	const maps = $derived(mapsHref(detail));
 	const blankWords = $derived(detail.erasedAt ? 'Erased' : 'Not given');
@@ -91,7 +92,7 @@
 
 	const reach = $derived([
 		{ ...row('Email address', detail.email, 'email', 'email address', 'Add an email address'), ...(detail.email && !detail.erasedAt && { kind: 'email' as const }) },
-		row('Phone number', formatPhoneNumber(detail.phone), 'phone', 'phone number', 'Add a phone number'),
+		{ ...row('Phone number', formatPhoneNumber(detail.phone), 'phone', 'phone number', 'Add a phone number'), ...(textHref && { kind: 'phone' as const }) },
 		{ label: 'Portal invite', value: '', kind: 'portal' as const }
 	] as DetailRow[]);
 
@@ -174,6 +175,9 @@
 	{:else if row.kind === 'email'}
 		{row.value}
 		<div><Link href={mailHref(detail.email)} label="Write an email" ariaLabel="Write an email to {fullName}" /></div>
+	{:else if row.kind === 'phone'}
+		{row.value}
+		<div><Link href={textHref!} label="Send a text" ariaLabel="Send a text to {fullName}" /></div>
 	{:else if row.kind === 'address'}
 		{row.value}
 		{#if maps}<div><Link href={maps} label="Open in Google Maps" /></div>{/if}
