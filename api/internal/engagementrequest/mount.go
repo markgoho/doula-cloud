@@ -25,6 +25,13 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, nudge t
 	// Practice and not off the Client, because the answer is the same
 	// for every Client.
 	g.Get("/api/practices/{practiceId}/engagement-request-doulas", staffauth.AnyStaff, DoulasHandler())
+	// The asker's own Requests, waiting and lately decided (#3157), for
+	// the Overview. AnyStaff because the handler serves only the caller's
+	// own rows and refuses a contractor, like the list above.
+	g.Get("/api/practices/{practiceId}/my-engagement-requests", staffauth.AnyStaff, MineHandler())
+	ir.ExemptGated("PUT /api/practices/{practiceId}/my-engagement-requests/seen",
+		"sets a per-member marker with GREATEST(marker, through); a retry writes the same value",
+		false, staffauth.AnyStaff, SeenHandler())
 	// Where pending Requests gather (#503) -- the same Owner/Admin seat,
 	// registered before the {requestId} read so the two paths read in the
 	// order a person meets them.

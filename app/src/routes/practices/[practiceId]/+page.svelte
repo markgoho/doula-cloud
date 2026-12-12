@@ -45,9 +45,16 @@
 		isAmbientContractor,
 		hasOtherStaff,
 		isDoula,
-		isOwner
+		isOwner,
+		isOwnerOrAdmin
 	} from '#lib/roles.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
+	import {
+		loadMyRequests,
+		markMyRequestsSeen,
+		myRequestLine,
+		type MyRequest
+	} from '#lib/engagementRequest.js';
 	import { startHref } from './clients/new/intake.js';
 	import {
 		datedWaitingHref,
@@ -133,14 +140,40 @@
 			: "Adding a Client is free. Starting work with a Client uses 1 of the Practice's Credits."
 	);
 
+	// #3157: the Doula's own Requests. An Owner or an Admin decides a
+	// Request she makes in the same act, and a contractor cannot make one
+	// (ADR-0017), so only a Staff member who asks and waits is drawn it.
+	let myRequests = $state<MyRequest[]>([]);
+	let hasMoreMyRequests = $state(false);
+	let myRequestsError = $state('');
+	const isMyRequestsRead = $derived(!isOwnerOrAdmin(session) && !isAmbientContractor(session));
+
+	async function loadMyRequestsBlock() {
+		if (!isMyRequestsRead) return;
+		try {
+			const read = await loadMyRequests(apiFetchWithSession, page.params.practiceId!);
+			myRequests = read.items;
+			hasMoreMyRequests = read.hasMore;
+			// Best effort, and not an act: it keeps the marks from showing
+			// again on the next visit and writes no Activity row.
+			void markMyRequestsSeen(apiFetch, page.params.practiceId!, read.items).catch(() => {});
+		} catch (error_) {
+			myRequestsError = error_ instanceof Error ? error_.message : 'Failed to load your requests';
+		}
+	}
+
 	async function readLanding(): Promise<PracticeLanding> {
 		const [loaded] = await Promise.all([
 			loadPracticeLanding(apiFetchWithSession, page.params.practiceId!, session),
 			loadActivity(),
-			loadWaitingOnReply()
+			loadWaitingOnReply(),
+			loadMyRequestsBlock()
 		]);
 		return loaded;
 	}
+
+	const clientHref = (clientId: string) =>
+		resolve('/practices/[practiceId]/clients/[clientId]', { practiceId: page.params.practiceId!, clientId });
 
 	async function loadActivity() {
 		try {
@@ -339,6 +372,7 @@
 		<Text text={zoneNote} tone="muted" />
 	{/if}
 	{#if isOfferInboxShown}{@render offerInbox()}{/if}
+	{#if myRequestsError || myRequests.length > 0}{@render yourRequestsBlock()}{/if}
 
 	<!--
 		#455: computed from thread authorship (the latest Message on the
@@ -382,6 +416,42 @@
 	{#if isNoDoulaBlockShown(landing!.declined)}{@render declinedBlock(landing!.declined)}{/if}
 	{#if isConnectCardShown(landing!.connect)}{@render connectBlock(landing!.connect)}{/if}
 	{#if isRosterBlockShown(landing!.roster)}{@render rosterBlock(landing!.roster)}{/if}
+{/snippet}
+
+<!--
+	#3157: what became of the work she asked to start. Waiting first, then
+	each decision from the last thirty days, a new one marked. Each Client
+	is one link to the record. No notification carries a decision (ADR-0038:
+	a state change the reader will see on the screen she already goes to
+	notifies nobody), so this is where she learns it.
+-->
+{#snippet yourRequestsBlock()}
+	<section>
+		<stack-l space="var(--space-3)">
+			<Heading level={2} variant="section" text="Your requests" />
+			{#if myRequestsError}
+				<Notice variant="error" message={myRequestsError} />
+			{:else}
+				<ul class="declined-list">
+					{#each myRequests as item (item.requestId)}
+						<li>
+							<stack-l space="var(--space-1)">
+								<cluster-l space="var(--space-3)" align="center">
+									<Link href={clientHref(item.clientId)} label={item.clientName} variant="secondary" />
+									{#if item.isNew}<Badge label="New" variant="info" />{/if}
+								</cluster-l>
+								<Text text={myRequestLine(item, session.timezone)} tone="variant" />
+								{#if item.reason}<Text text={`Reason: ${item.reason}`} tone="variant" />{/if}
+							</stack-l>
+						</li>
+					{/each}
+				</ul>
+				{#if hasMoreMyRequests}
+					<Text text="Showing the first {myRequests.length} requests." tone="muted" />
+				{/if}
+			{/if}
+		</stack-l>
+	</section>
 {/snippet}
 
 {#snippet tonightBlock(tonight: TonightHealth | 'unavailable')}
