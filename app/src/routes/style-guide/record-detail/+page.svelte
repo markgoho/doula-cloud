@@ -30,6 +30,7 @@
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import DataTable from '#lib/components/organisms/DataTable.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
@@ -98,6 +99,10 @@
 	<Text text="Care phase Active · Due Apr 2, 2027, 31 weeks · Doula Persephone Adeyemi-Wollstonecraft" step="body-sm" />
 {/snippet}
 
+{#snippet underTitle()}
+	<Link href="#visits" label="Anne-Marie's Client record" />
+{/snippet}
+
 {#snippet actions()}
 	<Badge label="Engagement active since Jan 12, 2027" variant="success" />
 	<Button label="Message" variant="secondary" size="sm" onClick={noop} />
@@ -146,6 +151,8 @@
 	title={isLoading ? '' : 'Anne-Marie Ochieng-Whitfield'}
 	{read}
 	onRetry={isFailed ? noop : undefined}
+	{underTitle}
+	pendingUnderTitle="Given's Client record"
 	{summary}
 	summaryRows={summaryItems}
 	{statusLine}

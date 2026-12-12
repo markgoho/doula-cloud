@@ -237,6 +237,43 @@ describe('RecordDetail.svelte', () => {
 		await expect.element(page.getByRole('link', { name: 'Send a recovery code' })).toBeVisible();
 	});
 
+	const recordLine = createRawSnippet(() => ({ render: () => '<a href="/clients/ada">Ada\'s Client record</a>' }));
+	const longMove = createRawSnippet(() => ({ render: () => '<a href="#messages">Message the Client about the birth</a>' }));
+
+	it('keeps the line under the name, above the actions when they wrap (#3210)', async () => {
+		await page.viewport(320, 700);
+		await setup({ underTitle: recordLine, actions: longMove });
+
+		const name = page.getByRole('heading', { level: 1, name: 'Ada Lovelace' }).element().getBoundingClientRect();
+		const line = page.getByRole('link', { name: "Ada's Client record" }).element().getBoundingClientRect();
+		const move = page.getByRole('link', { name: 'Message the Client about the birth' }).element().getBoundingClientRect();
+		expect(line.top).toBeGreaterThanOrEqual(name.bottom);
+		expect(move.top).toBeGreaterThanOrEqual(line.bottom);
+	});
+
+	it('draws no line under the name when none is given', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeVisible();
+		expect(page.getByRole('link').all()).toHaveLength(0);
+	});
+
+	// Case 2 of the querySelector exception: a held line with nothing announced.
+	it.each([
+		['beside the actions', true],
+		['with no actions', false]
+	])('holds the line under the name while loading, %s (#3210)', async (_, hasActions) => {
+		const { container } = await setup({
+			title: '',
+			pendingUnderTitle: "Given's Client record",
+			read: { status: 'loading', label: 'Loading the work' },
+			...(hasActions && { loadingActions: longMove })
+		});
+
+		expect(container.querySelector(':scope .title-with-line .action-placeholder')?.textContent).toBe("Given's Client record");
+		expect(page.getByRole('link', { name: "Given's Client record" }).all()).toHaveLength(0);
+	});
+
 	it('keeps the Back link above the Notice when the whole read fails (#2754)', async () => {
 		await setup({ backHref: '/clients', backLabel: 'Clients', read: { status: 'failed', message: 'We could not load this Client' } });
 

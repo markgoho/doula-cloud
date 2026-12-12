@@ -3182,6 +3182,10 @@ if (contractBilling) {
 	{/if}
 {/snippet}
 
+{#snippet clientRecordLine()}
+	<Link href={clientDetailHref()} label={isClientErased ? 'The Client record' : `${detail.clientName}'s Client record`} />
+{/snippet}
+
 {#snippet statusLine()}
 	{@const dueDay = displayDueDate && birthOutcome.birthOutcome === undefined ? displayDueDate : undefined}
 	{@const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined}
@@ -4438,6 +4442,7 @@ if (contractBilling) {
 <RecordDetail
 	title={detail.clientDisplayName}
 	{outcome}
+	underTitle={clientRecordLine}
 	{statusLine}
 	{actions}
 	sections={orderedSections}
