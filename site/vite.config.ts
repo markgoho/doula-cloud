@@ -48,7 +48,8 @@ export default defineConfig({
 						'/p/[slug]',
 						'/p/[slug]/request',
 						'/p/[slug]/request/sent',
-						'/doula-legislation/[place]'
+						'/doula-legislation/[place]',
+						'/doula-legislation/[place]/[bill]'
 					]);
 					if (routes.some((route) => !mayBeEmpty.has(route))) throw new Error(message);
 				}

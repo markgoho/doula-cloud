@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   legiscanApi,
   MAX_BILL_REQUESTS,
+  MAX_HISTORY,
   MAX_FIRST_RUN_REQUESTS,
   billNumber,
   daysBetween,
@@ -125,6 +126,26 @@ describe('toTracked', () => {
         special: false,
       },
     });
+  });
+
+  test('keeps the newest steps of the history, oldest first, and the count', () => {
+    const tracked = toTracked(bill(8622), 'd');
+    expect(tracked.history).toEqual([
+      { date: '2025-12-17', action: 'REFERRED TO RULES' },
+      { date: '2026-01-07', action: "REFERRED TO WOMEN'S ISSUES" },
+    ]);
+    expect(tracked.historyCount).toBe(2);
+    const long = Array.from({ length: MAX_HISTORY + 5 }, (_, index) => ({
+      date: `2026-01-${String((index % 28) + 1).padStart(2, '0')}`,
+      action: ` step ${index} `,
+    }));
+    const capped = toTracked(bill(1, { history: long }), 'd');
+    expect(capped.history).toHaveLength(MAX_HISTORY);
+    expect(capped.historyCount).toBe(MAX_HISTORY + 5);
+    expect(capped.history.at(-1)?.date).toBe('2026-01-28');
+    expect(capped.history.every((step) => step.action.startsWith('step'))).toBe(
+      true
+    );
   });
 
   test('a law, a veto and a failure are final, and so is an archived session', () => {

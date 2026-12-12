@@ -1,6 +1,6 @@
 # `/doula-legislation`: the bills that mention doulas
 
-**Draft of 2026-12-12, written on [#3242](https://github.com/markgoho/doula-cloud/issues/3242), under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md)'s 2026-12-12 amendment.** A data page, one of the search pages: a doula who searches for a bill, or for the doula bills in her state, lands here and sees what each bill is, where it stands, and the legislature's own page for it. Pass one ran on 2026-12-12; its findings and what was done are in the pull request. The founder's read-aloud (pass two) has not happened.
+**Draft of 2026-12-12, written on [#3242](https://github.com/markgoho/doula-cloud/issues/3242), under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md)'s 2026-12-12 amendment.** A data page, one of the search pages: a doula who searches for a bill, or for the doula bills in her state, lands here and sees what each bill is, where it stands, and the legislature's own page for it. Pass one ran on 2026-12-12; its findings and what was done are in the pull request. The place groups and the bill pages ([#3256](https://github.com/markgoho/doula-cloud/issues/3256)) had their pass one on 2026-12-12 too, recorded in that pull request. The founder's read-aloud (pass two) has not happened.
 
 The page is a record, not a sales page. It takes no stance on any bill, carries one short line about DoulaCloud, and has no waitlist card.
 
@@ -40,7 +40,7 @@ From the LegiScan API User Manual, v1.91, "Status / Progress", read 2026-12-12. 
 
 ### Bills that name doulas and bills that only mention them
 
-A full-text search finds budgets and other long bills that mention doulas once. A bill whose title or summary names doulas is listed in full; the others are folded under "N more bills mention doulas only in their text", in the same session. The latest actions on the hub come only from bills that name doulas.
+A full-text search finds budgets and other long bills that mention doulas once. A bill whose title or summary names doulas is listed in its group; the others are folded under "N more bills mention doulas only in their text". The latest actions on the hub come only from bills that name doulas.
 
 ## The strings
 
@@ -74,16 +74,36 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | `<title>` and `h1` | Bills about doulas in {Place} ("Congress" for federal) |
 | Meta description | The bills in {the New York legislature \| Congress \| the DC Council} that mention doulas, where each one stands, and a link to the legislature's own page. Checked every week. |
 | Opening | The bills in {legislature} that mention doulas, and where each one stands. The list is checked every week, most recently on {date}. |
+| Summary links | {n} open, {n} became law, {n} adopted, {n} ended, {n} mention(s) doulas only in their text; a group with none is left out. Each links to its group on the page |
 | Link | See Congress and the other states |
-| `h2` | {The session's own title, from LegiScan} |
-| Adjourned session | This session has adjourned. |
-| A session with none named | No bill in this session has doulas in its title or summary. |
-| Folded | 1 more bill mentions doulas only in its text / {n} more bills mention doulas only in their text |
-| A bill's `h3` | {number}: {title} |
-| Labels | Stage, Last action, Sponsor or Sponsors |
-| Link | Read {number} on the legislature's site / Read {number} on LegiScan |
+| `h2` | Open, Became law, Adopted (each left out when empty) |
+| Under Adopted | Resolutions that passed. They are not laws. |
+| Folded, closed | 1 bill ended / {n} bills ended |
+| Folded, closed | 1 more bill mentions doulas only in its text / {n} more bills mention doulas only in their text |
+| No bill names doulas | No bill here has doulas in its title or summary. |
+| Each bill, one line | {number}: {title} (a link to the bill's page), then {stage label}, {date}, and in a group that mixes sessions, ({years} session) |
 | `h2` | Where this comes from (the last-action paragraph and the credit, as on the hub) |
 | `h2` | About DoulaCloud (as on the hub) |
+
+Groups, for a bill that names doulas in its title or summary: **Open** is every bill LegiScan has not marked final, furthest along first (passed both chambers, passed one, introduced, filed before the session), then newest stage date. **Became law** and **Adopted** hold a bill that became law and a resolution, memorial or amendment that passed, whatever the session. Adopted is its own group, with a line under it, because a resolution that passed is not a law and "Became law" would say it is. **Ended** is everything else that is final: failed, vetoed, or left at a stage in a session LegiScan has archived. LegiScan's "adjourned" flag is not used for any of this: New York's is set when the legislature leaves for the year, with bills still waiting on the governor.
+
+### A bill's page, `/doula-legislation/<place>/<bill>`
+
+The address is the bill's number in lowercase and the session's first year (`s8622-2025`). A bill in a special session also carries `-special` and the session's ordinal (`s2500-2026-special-5`), because a state can file the same number there. A bill that only mentions doulas has a page too, noindexed and left out of the sitemap.
+
+| Where | Words |
+|---|---|
+| `<title>` and `h1` | {Place} {number}: {title} |
+| Meta description | {Stage label}, {date}. History, sponsors, and a link to {number} on the legislature's site. |
+| Note | The note, when there is one (ours; see below) |
+| Only mentions | This bill mentions doulas only in its text, not in its title or summary. |
+| Labels | Stage, Session, Last action, Sponsor or Sponsors |
+| Session | {session title}, or {session title}, adjourned |
+| Links | Read {number} on the legislature's site / Read {number} on LegiScan; All the bills in {place} |
+| `h2` | History |
+| Each step | {date}: "{what the legislature recorded}", newest first |
+| Part kept | These are the latest {n} of {total} actions. The legislature's page has the rest. |
+| `h2`s | Where this comes from; About DoulaCloud (as on a place's page) |
 
 ### Notes on bills
 

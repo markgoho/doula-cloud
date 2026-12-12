@@ -1,4 +1,4 @@
-import { jurisdictionPage } from '#lib/legislation.js';
+import { legislationPages } from '#lib/legislation.js';
 import { practicePages } from '#lib/server/practicePages.js';
 import { requestLinks } from '#lib/server/requestLinks.js';
 import { renderSitemap } from '#lib/server/sitemap.js';
@@ -11,16 +11,13 @@ import type { RequestHandler } from './$types';
 // eslint-disable-next-line unicorn/consistent-boolean-name -- `prerender` is SvelteKit's mandated export name for this config
 export const prerender = true;
 
-// Each place's legislation page (#3242) is listed beside the search pages,
-// but not on /resources, which lists the hub once. A place whose bills only
-// mention doulas in passing has a page, noindexed, and is not listed.
-const current = snapshot;
-const legislationPages =
-	current === undefined
-		? []
-		: legislation.filter((place) => place.aboutDoulas > 0).map((place) => jurisdictionPage(place, current));
+// Each place's legislation page (#3242) and each bill about doulas (#3256)
+// is listed beside the search pages, but not on /resources, which lists the
+// hub once. A place or a bill that only mentions doulas in passing has a
+// page, noindexed, and is not listed.
+const pages = snapshot === undefined ? [] : legislationPages(legislation, snapshot);
 
 export const GET: RequestHandler = () =>
-	new Response(renderSitemap(practicePages, [...searchPages, ...legislationPages], requestLinks), {
+	new Response(renderSitemap(practicePages, [...searchPages, ...pages], requestLinks), {
 		headers: { 'content-type': 'application/xml' }
 	});
