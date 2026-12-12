@@ -1013,6 +1013,145 @@ export function backdateClients(
 }
 
 /**
+ * Dates the Activity the BFF wrote on every backdated Engagement to the care.
+ * No endpoint writes in the past, so each entry the seed made through the BFF
+ * (doula attached, Visits logged, care phase changed, the portal invitation,
+ * Invoices raised, Offers, on-call changes, a fee paid) carries the seed's
+ * own day and clock time, and so does an entry a whole-day shift moved (the
+ * Contract's own). An entry is the seed's when it was written during the run
+ * (`seedStartedAt` to now) or sits at a clock time inside the run's window,
+ * which a whole-day shift keeps in UTC. It then goes to the day its own row
+ * says (a Visit on the day it was held, an Invoice on the day it was raised,
+ * a payment on the day it was made) or, with no row to say, to a day in the
+ * care ordered by what the entry is, and to a working-day time on that day in
+ * the order the seed made it. Nothing lands on the seed's day. An Invoice
+ * raised on the seed's day moves with its entry (its due date stays), and an
+ * Engagement started at the seed's clock time starts at 9am. Run before
+ * backdateClientsToTheirCare, which reads the Engagements' starts.
+ */
+export function backdateEngagementActivityToTheirCare(seedStartedAt: string): void {
+	execSQL(
+		`WITH run AS (SELECT ${sqlLiteral(seedStartedAt)}::timestamptz AS started_at, sim.now() AS finished_at),
+		 eng AS (
+		   SELECT e.id, e.created_at, p.timezone AS zone, run.started_at,
+		          (e.created_at AT TIME ZONE p.timezone)::date AS s,
+		          (run.finished_at AT TIME ZONE p.timezone)::date AS d,
+		          (run.started_at AT TIME ZONE 'UTC')::time - interval '1 minute' AS lo,
+		          (run.finished_at AT TIME ZONE 'UTC')::time + interval '1 minute' AS hi
+		   FROM engagements e JOIN practices p ON p.id = e.practice_id, run
+		   WHERE (e.created_at AT TIME ZONE p.timezone)::date < (run.finished_at AT TIME ZONE p.timezone)::date
+		 ),
+		 care AS (
+		   SELECT eng.*,
+		          CASE WHEN eng.created_at >= eng.started_at OR (eng.created_at AT TIME ZONE 'UTC')::time BETWEEN eng.lo AND eng.hi
+		               THEN (eng.s + time '09:00') AT TIME ZONE eng.zone ELSE eng.created_at END AS began
+		   FROM eng
+		 ),
+		 numbered AS (
+		   SELECT a.id, a.subject_id AS engagement_id, a.action, a.diff, a.created_at,
+		          row_number() OVER (PARTITION BY a.subject_id, a.action ORDER BY a.created_at, a.id) AS nth,
+		          count(*) OVER (PARTITION BY a.subject_id, a.action) AS total
+		   FROM activity a WHERE a.subject_kind = 'engagement' AND a.subject_id IN (SELECT id FROM eng)
+		 ),
+		 visit_n AS (
+		   SELECT v.engagement_id, v.scheduled_at, row_number() OVER (PARTITION BY v.engagement_id ORDER BY v.created_at, v.id) AS nth
+		   FROM visits v WHERE v.engagement_id IN (SELECT id FROM eng)
+		 ),
+		 invoice_n AS (
+		   SELECT c.engagement_id, i.id, i.created_at, row_number() OVER (PARTITION BY c.engagement_id ORDER BY i.reference, i.id) AS nth
+		   FROM invoices i JOIN contracts c ON c.id = i.contract_id WHERE c.engagement_id IN (SELECT id FROM eng)
+		 ),
+		 payment_n AS (
+		   SELECT c.engagement_id, pay.id, pay.paid_at, row_number() OVER (PARTITION BY c.engagement_id ORDER BY pay.created_at, pay.id) AS nth
+		   FROM payments pay JOIN invoices i ON i.id = pay.invoice_id JOIN contracts c ON c.id = i.contract_id
+		   WHERE pay.kind = 'manual' AND c.engagement_id IN (SELECT id FROM eng)
+		 ),
+		 planned AS (
+		   SELECT n.id, n.engagement_id, n.action, n.created_at, n.nth, care.zone, care.s, care.d, care.began,
+		          (n.created_at >= care.started_at OR (n.created_at AT TIME ZONE 'UTC')::time BETWEEN care.lo AND care.hi
+		             OR (n.action = 'engagement_created' AND care.began <> care.created_at)) AS moves,
+		          CASE
+		            WHEN (n.created_at AT TIME ZONE care.zone)::date < care.d THEN (n.created_at AT TIME ZONE care.zone)::date
+		            WHEN n.action = 'engagement_created' THEN care.s
+		            WHEN n.action = 'visit_logged' AND (vn.scheduled_at AT TIME ZONE care.zone)::date BETWEEN care.s AND care.d - 1
+		              THEN (vn.scheduled_at AT TIME ZONE care.zone)::date
+		            WHEN n.action = 'invoice_raised' AND (inv.created_at AT TIME ZONE care.zone)::date BETWEEN care.s AND care.d - 1
+		              THEN (inv.created_at AT TIME ZONE care.zone)::date
+		            WHEN n.action = 'payment_recorded' AND pn.paid_at IS NOT NULL
+		              AND ${paymentDay('pn')} BETWEEN care.s AND care.d - 1
+		              THEN ${paymentDay('pn')}
+		            WHEN n.action IN ('payment_reversed', 'payment_refunded') AND tgt.paid_at IS NOT NULL
+		              AND ${paymentDay('tgt')} BETWEEN care.s AND care.d - 2
+		              THEN ${paymentDay('tgt')} + 1
+		            WHEN n.action = 'birth_outcome_recorded' AND n.diff->>'pregnancyEndedOnAfter' IS NOT NULL
+		              THEN LEAST(GREATEST((n.diff->>'pregnancyEndedOnAfter')::date + 1, care.s), care.d - 1)
+		            ELSE care.s + floor((care.d - care.s - 1) * (CASE
+		              WHEN n.action = 'doula_attached' THEN CASE WHEN n.nth = 1 THEN 0 ELSE 0.5 END
+		              WHEN n.action IN ('portal_account_provisioned', 'portal_invite_sent') THEN 0
+		              WHEN n.action IN ('contract_created', 'contract_priced', 'contract_edited') THEN 0.1
+		              WHEN n.action = 'care_phase_changed' THEN 0.25
+		              WHEN n.action = 'offer_sent' THEN 0.4
+		              WHEN n.action IN ('offer_accepted', 'offer_declined', 'offer_withdrawn', 'offer_superseded') THEN 0.5
+		              WHEN n.action = 'visit_logged' THEN n.nth::numeric / (n.total + 1)
+		              WHEN n.action = 'invoice_raised' THEN 0.55
+		              WHEN n.action IN ('invoice_voided', 'invoice_written_off') THEN 0.65
+		              WHEN n.action = 'payment_recorded' THEN 0.7
+		              WHEN n.action IN ('contract_reminded', 'doula_taken_off') THEN 0.6
+		              WHEN n.action = 'contract_void_requested' THEN 0.65
+		              WHEN n.action = 'contract_void_declined' THEN 0.7
+		              WHEN n.action = 'contract_voided_by_erasure' THEN 0.8
+		              WHEN n.action IN ('on_call_narrowing_changed', 'on_call_rule_changed', 'coverage_gap_created', 'coverage_gap_updated', 'coverage_gap_cleared') THEN 0.75
+		              WHEN n.action IN ('payment_reversed', 'payment_refunded') THEN 0.85
+		              WHEN n.action = 'contractor_fee_paid' THEN 0.9
+		              ELSE 0.5 END))::int
+		          END AS day,
+		          CASE WHEN n.action = 'visit_logged' AND (vn.scheduled_at AT TIME ZONE care.zone)::date BETWEEN care.s AND care.d - 1
+		                AND (n.created_at AT TIME ZONE care.zone)::date >= care.d THEN vn.scheduled_at END AS visit_at
+		   FROM numbered n JOIN care ON care.id = n.engagement_id
+		   LEFT JOIN visit_n vn ON vn.engagement_id = n.engagement_id AND vn.nth = n.nth AND n.action = 'visit_logged'
+		   LEFT JOIN invoice_n inv ON inv.engagement_id = n.engagement_id AND inv.nth = n.nth AND n.action = 'invoice_raised'
+		   LEFT JOIN payment_n pn ON pn.engagement_id = n.engagement_id AND pn.nth = n.nth AND n.action = 'payment_recorded'
+		   LEFT JOIN payments tgt ON n.action IN ('payment_reversed', 'payment_refunded') AND tgt.id = (n.diff->>'targetPaymentId')::uuid
+		 ),
+		 slotted AS (
+		   SELECT planned.*,
+		          row_number() OVER (
+		            PARTITION BY planned.engagement_id, planned.day
+		            ORDER BY CASE planned.action WHEN 'engagement_created' THEN 0 WHEN 'doula_attached' THEN 1 WHEN 'portal_account_provisioned' THEN 2 WHEN 'portal_invite_sent' THEN 2 ELSE 3 END,
+		                     planned.created_at, planned.id) AS k
+		   FROM planned WHERE planned.moves
+		 ),
+		 moment AS (
+		   SELECT slotted.id, slotted.engagement_id, slotted.action, slotted.nth,
+		          LEAST(
+		            COALESCE(
+		              slotted.visit_at + interval '90 minutes',
+		              (CASE WHEN slotted.day = slotted.s THEN slotted.began ELSE (slotted.day + time '09:00') AT TIME ZONE slotted.zone END)
+		                + (slotted.k - 1) * interval '12 minutes'
+		                + CASE WHEN slotted.day = slotted.s AND slotted.action <> 'engagement_created' THEN interval '1 minute' ELSE interval '0' END
+		            ),
+		            (slotted.day + time '23:30') AT TIME ZONE slotted.zone
+		          ) AS moved_at
+		   FROM slotted
+		 ),
+		 moved_activity AS (UPDATE activity SET created_at = moment.moved_at FROM moment WHERE activity.id = moment.id RETURNING activity.id),
+		 moved_engagements AS (UPDATE engagements SET created_at = care.began FROM care WHERE engagements.id = care.id AND care.began <> care.created_at RETURNING engagements.id)
+		 UPDATE invoices SET created_at = moment.moved_at
+		 FROM moment JOIN invoice_n ON invoice_n.engagement_id = moment.engagement_id AND invoice_n.nth = moment.nth
+		   JOIN care ON care.id = moment.engagement_id
+		 WHERE moment.action = 'invoice_raised' AND invoices.id = invoice_n.id AND (invoice_n.created_at AT TIME ZONE care.zone)::date >= care.d`
+	);
+}
+
+// The day a payment was made on: a date the caller gave is stored as that
+// day's midnight UTC and reads as that date, any other instant as its day in
+// the Practice's zone.
+function paymentDay(payment: string): string {
+	return `(CASE WHEN ${payment}.paid_at = date_trunc('day', ${payment}.paid_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+		                        THEN (${payment}.paid_at AT TIME ZONE 'UTC')::date ELSE (${payment}.paid_at AT TIME ZONE care.zone)::date END)`;
+}
+
+/**
  * Moves what the seed wrote at its own present back to the care it dated
  * earlier. Each approved request is asked and decided when the work it made
  * started, with the Activity row that says the work started. Each Client
