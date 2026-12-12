@@ -99,7 +99,7 @@ export const STATUS_ORDER: FeeStatus[] = ['fee-schedule', 'covered', 'not-yet-li
 
 export const STATUS_HEADINGS: Record<FeeStatus, string> = {
 	'fee-schedule': 'Medicaid pays doulas, and the rate is here',
-	covered: "Medicaid pays doulas, and the rate isn't printed here",
+	covered: "Medicaid pays doulas, and the rate isn't shown here",
 	'not-yet-live': "A law says Medicaid will pay doulas, and it doesn't yet",
 	'no-benefit': "Medicaid doesn't pay doulas",
 	unconfirmed: 'Not settled yet'
@@ -287,5 +287,5 @@ export function legislatorNote(code: string, paying: string[]): string {
 	const name = stateName(code);
 	const states = paying.filter((other) => other !== 'DC').length;
 	const where = `${states} ${states === 1 ? 'state' : 'states'}${paying.includes('DC') ? ' and DC' : ''}`;
-	return `I'm a doula in [your town], and I'm writing to ask you to sponsor a bill that has ${name} Medicaid pay for doula care. Medicaid in ${where} already pays for it. A doula is with a family through pregnancy, the birth and the weeks after, and a family on Medicaid in ${name} has to pay for that out of pocket now. I'd be glad to talk about what it would take. Thank you for reading.`;
+	return `I'm a doula in [your town], and I'm writing to ask you to sponsor a bill that has ${name} Medicaid pay for doula care. Medicaid in ${where} already pays for it. A doula is with a family through pregnancy, the birth and the weeks after, and Medicaid in ${name} doesn't pay for it now. I'd be glad to talk about what it would take. Thank you for reading.`;
 }

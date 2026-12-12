@@ -47,7 +47,7 @@ const STATES: StateFees[] = [
 				id: 'support',
 				label: 'Doula support, per 15 minutes',
 				code: 'T1032',
-				detail: 'Before or after the birth, up to 2 hours at a time. More needs prior authorization.',
+				detail: 'Before or after the birth, up to 2 hours at a time. More needs approval first.',
 				unit: '15-minute unit',
 				units: '15-minute units',
 				countLabel: 'Time before and after the birth, in 15-minute units',
@@ -77,7 +77,7 @@ const STATES: StateFees[] = [
 		status: 'fee-schedule',
 		intro: [
 			'Arkansas Medicaid pays certified community-based doulas for services on or after March 1, 2026. Its fee schedule prices the birth by how the baby is born.',
-			"The schedule doesn't list visit limits or a visit rate with its unit, so this page leaves visits out and has no calculator. Ask Arkansas Medicaid before you count on a visit rate."
+			"The schedule doesn't list a visit rate or visit limits, so this page has no visits and no calculator. Ask Arkansas Medicaid before you count on a visit rate."
 		],
 		regions: ONE_REGION,
 		services: [
@@ -103,7 +103,7 @@ const STATES: StateFees[] = [
 		updated: CHECKED
 	},
 	unsettled('CA', [
-		"California's Medicaid program is Medi-Cal. Its doula pages couldn't be read for this page, so it doesn't give a rate or say what's covered yet. The Department of Health Care Services publishes both."
+		"California's Medicaid program is Medi-Cal. I couldn't read its doula pages, so this page doesn't give a rate or say what's covered yet. The Department of Health Care Services publishes both."
 	]),
 	{
 		code: 'CO',
@@ -171,7 +171,7 @@ const STATES: StateFees[] = [
 				id: 'visit',
 				label: 'Perinatal visit',
 				code: 'T1033',
-				detail: 'Up to 4 before or after the birth. More need medical justification.',
+				detail: 'Up to 4 before or after the birth. More visits need a medical reason.',
 				unit: 'visit',
 				units: 'visits',
 				countLabel: 'Perinatal visits',
@@ -204,7 +204,7 @@ const STATES: StateFees[] = [
 		code: 'DE',
 		status: 'covered',
 		intro: [
-			"Delaware Medicaid has paid for doula care since January 1, 2024, before, during and after the birth. The rate is on the Delaware Medical Assistance Program's fee schedule, which couldn't be read for this page."
+			"Delaware Medicaid has paid for doula care since January 1, 2024, before, during and after the birth. The rate is on the Delaware Medical Assistance Program's fee schedule, which I couldn't read, so it isn't shown here."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -428,7 +428,7 @@ const STATES: StateFees[] = [
 		code: 'KS',
 		status: 'covered',
 		intro: [
-			"KanCare, Kansas Medicaid, has paid doulas since July 1, 2024, from conception through a year after the birth. The state's bulletins with the rate sit behind the Kansas Medical Assistance Program's sign-in, so the rate isn't printed here."
+			"KanCare, Kansas Medicaid, has paid doulas since July 1, 2024, from conception through a year after the birth. The state's bulletins with the rate sit behind the Kansas Medical Assistance Program's sign-in, so the rate isn't shown here."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -471,7 +471,7 @@ const STATES: StateFees[] = [
 		code: 'ME',
 		status: 'not-yet-live',
 		intro: [
-			'A 2025 resolve, Resolves 2025 chapter 89 (LD 1523), tells MaineCare to develop doula coverage, with payment planned to start January 1, 2028, if the money is there. MaineCare began setting the rate in December 2025.'
+			'A 2025 Maine law (LD 1523) tells MaineCare to develop doula coverage, with payment planned to start January 1, 2028, if the money is there. MaineCare began setting the rate in December 2025.'
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -545,11 +545,11 @@ const STATES: StateFees[] = [
 		code: 'MA',
 		status: 'covered',
 		intro: [
-			"MassHealth has paid doulas since December 8, 2023, for visits before and after the birth and the birth. The rates are in the state's regulation 101 CMR 319.00, which couldn't be read on mass.gov for this page."
+			"MassHealth has paid doulas since December 8, 2023, for visits before and after the birth and the birth. The rates are in the state's regulation 101 CMR 319.00. I couldn't read the state's own copy, so they aren't shown here."
 		],
 		regions: ONE_REGION,
 		services: [],
-		sources: [source('https://www.mass.gov/regulations/101-CMR-31900-rates-for-doula-services', '101 CMR 319.00, Rates for Doula Services')],
+		sources: [source('https://www.law.cornell.edu/regulations/massachusetts/101-CMR-319-03', '101 CMR 319.03, General Rate Provisions and Payment (a copy at Cornell Law School)')],
 		updated: CHECKED
 	},
 	{
@@ -601,7 +601,7 @@ const STATES: StateFees[] = [
 		code: 'MN',
 		status: 'fee-schedule',
 		intro: [
-			"Minnesota law sets what Medicaid pays a certified doula: a rate for each visit before or after the birth, and a rate for the birth. The visit limit and billing codes are in the state's provider manual, which couldn't be read for this page."
+			"Minnesota law sets what Medicaid pays a certified doula: a rate for each visit before or after the birth, and a rate for the birth. The visit limit and billing codes are in the state's provider manual, which I couldn't read, so this page has no calculator. Ask Minnesota Medicaid how many visits it pays for."
 		],
 		regions: ONE_REGION,
 		services: [
@@ -616,6 +616,7 @@ const STATES: StateFees[] = [
 			},
 			{ id: 'birth', label: 'Birth', detail: 'Attending and supporting the birth.', unit: 'birth', units: 'births', max: 1, cents: { all: 140_000 } }
 		],
+		hasCalculator: false,
 		caption: 'Rates set by Minnesota Statutes, section 256B.758, since January 1, 2024',
 		sources: [source('https://www.revisor.mn.gov/statutes/cite/256B.758', 'Minnesota Statutes 2026, section 256B.758, Reimbursement for Doula Services')],
 		updated: CHECKED
@@ -702,7 +703,7 @@ const STATES: StateFees[] = [
 				id: 'long-labor',
 				label: 'Labor and delivery past 24 hours, per 15 minutes',
 				code: 'T1032',
-				detail: 'Up to 95 units, 23 hours 45 minutes. Also for a backup doula, or false labor before the birth.',
+				detail: 'Up to 95 units, 23 hours 45 minutes.',
 				unit: 'unit',
 				units: 'units',
 				countLabel: 'Labor past 24 hours, in 15-minute units',
@@ -772,7 +773,7 @@ const STATES: StateFees[] = [
 		code: 'NE',
 		status: 'not-yet-live',
 		intro: [
-			'A 2026 law, LB 958, now Nebraska Revised Statutes section 68-9,113, has the Department of Health and Human Services pay for doula care no later than January 1, 2029, at rates the department sets. A work group plans how, with its plan due January 1, 2027.'
+			'A 2026 Nebraska law (LB 958) has the Department of Health and Human Services pay for doula care no later than January 1, 2029, at rates the department sets. A work group plans how, with its plan due January 1, 2027.'
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -783,7 +784,7 @@ const STATES: StateFees[] = [
 		code: 'NV',
 		status: 'covered',
 		intro: [
-			"Nevada Medicaid has paid doulas since April 1, 2022: 4 visits before or up to 90 days after the birth, up to 2 more after certain care, and the birth. Rates are higher for a client outside the urban areas. The billing guide doesn't print the rates, and the state plan that sets them couldn't be read for this page."
+			"Nevada Medicaid has paid doulas since April 1, 2022: 4 visits before or up to 90 days after the birth, up to 2 more after certain care, and the birth. Rates are higher for a client outside the urban areas. The billing guide doesn't show the rates, and I couldn't read the state plan that sets them."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -797,7 +798,7 @@ const STATES: StateFees[] = [
 		code: 'NH',
 		status: 'covered',
 		intro: [
-			"New Hampshire Medicaid pays certified doulas for services from October 1, 2025: up to 8 visits in a pregnancy, before or after the birth. The rate is on the state's Medicaid billing site, which couldn't be read for this page."
+			"New Hampshire Medicaid pays certified doulas for services from October 1, 2025: up to 8 visits in a pregnancy, before or after the birth. The rate is on the state's Medicaid billing site, which I couldn't read, so it isn't shown here."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -808,11 +809,12 @@ const STATES: StateFees[] = [
 		code: 'NJ',
 		status: 'covered',
 		intro: [
-			"NJ FamilyCare has paid community doulas since 2021: up to 8 visits before or after the birth and the birth, or 12 visits for a client 19 or younger. Visits are billed in 15-minute units. The state's newsletter with the rates is from 2021, and the rates changed in 2022, so they aren't printed here."
+			"NJ FamilyCare has paid community doulas since 2021: up to 8 visits before or after the birth and the birth, or 12 visits for a client 19 or younger. The state plan changed the rates in 2022, and I couldn't read the current ones on the state's own site, so they aren't shown here."
 		],
 		regions: ONE_REGION,
 		services: [],
 		sources: [
+			source('https://www.medicaid.gov/medicaid/spa/downloads/NJ-22-0020.pdf', 'New Jersey State Plan Amendment 22-0020, Doula Services'),
 			source(
 				'https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf',
 				'Newsletter Volume 31 No. 04, Coverage of Doula Services'
@@ -824,7 +826,7 @@ const STATES: StateFees[] = [
 		code: 'NM',
 		status: 'covered',
 		intro: [
-			"New Mexico Medicaid has paid doulas since October 1, 2024, in 15-minute units before and after the birth and a rate for the birth. The Health Care Authority's fee schedule couldn't be read for this page."
+			"New Mexico Medicaid has paid doulas since October 1, 2024. It pays for time before and after the birth in 15-minute units, and a flat rate for the birth. I couldn't read the Health Care Authority's fee schedule, so the rates aren't shown here."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -899,7 +901,7 @@ const STATES: StateFees[] = [
 		code: 'NC',
 		status: 'no-benefit',
 		intro: [
-			"North Carolina Medicaid doesn't pay doulas. Some of its managed care plans offer doula care as an extra, so ask the client's plan."
+			"North Carolina Medicaid doesn't pay doulas. Senate Bill 463, filed in 2025, would have it cover doula care."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -925,14 +927,13 @@ const STATES: StateFees[] = [
 		intro: [
 			'Ohio Medicaid has paid certified doulas since October 2024: 48 units of 15 minutes before and after the birth, and the birth, however long labor lasts.'
 		],
-		notice: "Ohio's Medicaid managed care plans have to pay at least these rates through October 2026.",
 		regions: ONE_REGION,
 		services: [
 			{
 				id: 'support',
 				label: 'Before and after the birth, per 15 minutes',
 				code: 'T1032',
-				detail: 'Up to 48 units, 12 hours. More need prior authorization.',
+				detail: 'Up to 48 units, 12 hours. More need approval first.',
 				unit: 'unit',
 				units: 'units',
 				countLabel: 'Time before and after the birth, in 15-minute units',
@@ -969,7 +970,7 @@ const STATES: StateFees[] = [
 		code: 'OK',
 		status: 'covered',
 		intro: [
-			"SoonerCare, Oklahoma Medicaid, has paid doulas since July 1, 2023: up to 8 visits before and after the birth, each at least 60 minutes, and the birth. It pays a share of the physician fee schedule rather than a doula rate of its own, so there's no doula dollar figure to print."
+			"SoonerCare, Oklahoma Medicaid, has paid doulas since July 1, 2023: up to 8 visits before and after the birth, each at least 60 minutes, and the birth. It pays a share of the physician fee schedule rather than a doula rate of its own, so there's no doula rate to show."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -980,8 +981,8 @@ const STATES: StateFees[] = [
 		code: 'OR',
 		status: 'fee-schedule',
 		intro: [
-			'The Oregon Health Plan pays a package for each pregnancy: 2 visits before the birth, 2 after, and the birth. It pays for up to 4 more visits on top, any time up to 12 months after the pregnancy ends.',
-			"If you can't do the whole package, you bill the birth and each visit apart. The table has those rates, and the calculator adds up the package."
+			'The Oregon Health Plan pays a package for each pregnancy: 2 visits before the birth, 2 after, and the birth. It pays for up to 4 more visits, any time up to 12 months after the pregnancy ends.',
+			"If you can't do the whole package, you bill the birth and each visit separately. The table has those rates, and the calculator adds up the package."
 		],
 		regions: ONE_REGION,
 		services: [
@@ -999,10 +1000,10 @@ const STATES: StateFees[] = [
 				id: 'additional',
 				label: 'Additional visit',
 				code: 'T1033',
-				detail: 'Up to 4 on top of the package, before or after the birth.',
+				detail: 'Up to 4 more than the package, before or after the birth.',
 				unit: 'visit',
 				units: 'visits',
-				countLabel: 'Visits on top of the package',
+				countLabel: 'Visits beyond the package',
 				max: 4,
 				cents: { all: 21_500 }
 			},
@@ -1037,7 +1038,7 @@ const STATES: StateFees[] = [
 		code: 'PA',
 		status: 'covered',
 		intro: [
-			"Pennsylvania Medical Assistance has paid certified perinatal doulas since January 1, 2025, in fee-for-service and managed care, for visits before and after the birth and the birth. The bulletin with the rates couldn't be read on pa.gov for this page."
+			"Pennsylvania Medical Assistance has paid certified perinatal doulas since January 1, 2025, in fee-for-service and managed care, for visits before and after the birth and the birth. The rates are in the department's bulletin on pa.gov, which I couldn't check for this page, so they aren't shown here."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -1081,7 +1082,7 @@ const STATES: StateFees[] = [
 				id: 'postnatal',
 				label: 'Postnatal visit',
 				code: 'S9446',
-				detail: 'At least 60 minutes. Up to 3, or up to 7 with the visits and birth not billed.',
+				detail: "At least 60 minutes. Up to 3, or up to 7 if you didn't bill the other visits or the birth.",
 				unit: 'visit',
 				units: 'visits',
 				countLabel: 'Postnatal visits',
@@ -1089,7 +1090,7 @@ const STATES: StateFees[] = [
 				cents: { all: 10_000 }
 			}
 		],
-		pools: [{ ids: ['prenatal', 'birth', 'postnatal'], max: 7, units: 'visits and the birth' }],
+		pools: [{ ids: ['prenatal', 'birth', 'postnatal'], max: 7, units: 'payments' }],
 		maximumLabel: 'Most you can bill for one pregnancy',
 		caption: 'Rates in the July 2023 Doula Services Manual',
 		sources: [
@@ -1106,7 +1107,7 @@ const STATES: StateFees[] = [
 		code: 'SD',
 		status: 'covered',
 		intro: [
-			"South Dakota Medicaid has paid doulas since January 1, 2025, with a referral from a physician, physician assistant, nurse practitioner or nurse midwife, up to $1,800 in 18 months. The current rates are posted only in an interactive view, which couldn't be read for this page."
+			"South Dakota Medicaid has paid doulas since January 1, 2025, with a referral from a physician, physician assistant, nurse practitioner or nurse midwife, up to $1,800 in 18 months. The current rates are posted only in an interactive view, which I couldn't read, so they aren't shown here."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -1144,7 +1145,7 @@ const STATES: StateFees[] = [
 		code: 'UT',
 		status: 'covered',
 		intro: [
-			"Utah Medicaid has paid doulas since April 1, 2026, after SB 284 in 2025. Its codes and rates are only in an interactive lookup, which couldn't be read for this page."
+			"Utah Medicaid has paid doulas since April 1, 2026, after SB 284 in 2025. Its codes and rates are only in an interactive lookup, which I couldn't read, so they aren't shown here."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -1169,7 +1170,7 @@ const STATES: StateFees[] = [
 		code: 'VA',
 		status: 'covered',
 		intro: [
-			"Virginia Medicaid has paid community doulas since 2022. Since July 1, 2026, it pays for up to 4 visits before the birth, 6 in the 12 months after, and the birth. Its fee file lists the doula codes as priced case by case, so there's no rate to print."
+			"Virginia Medicaid has paid community doulas since 2022. Since July 1, 2026, it pays for up to 4 visits before the birth, 6 in the 12 months after, and the birth. The state's fee list prices the doula codes case by case, so there's no rate to show."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -1211,7 +1212,7 @@ const STATES: StateFees[] = [
 				id: 'visits',
 				label: 'Prenatal and postpartum visits, per 15 minutes',
 				code: 'T1032',
-				detail: 'Up to 80 units, 20 hours, in a pregnancy. 6 of them are kept for after the birth.',
+				detail: 'Up to 80 units, 20 hours, in a pregnancy. 6 of the 80 are kept for after the birth.',
 				unit: 'unit',
 				units: 'units',
 				countLabel: 'Time before and after the birth, in 15-minute units',
@@ -1232,7 +1233,7 @@ const STATES: StateFees[] = [
 		code: 'WV',
 		status: 'no-benefit',
 		intro: [
-			"West Virginia Medicaid doesn't pay doulas. Senate Bill 470, introduced in 2026, would have it cover doula care, and went to committee."
+			"West Virginia Medicaid doesn't pay doulas. Senate Bill 470, introduced in 2026, would have it cover doula care. It went to committee."
 		],
 		regions: ONE_REGION,
 		services: [],

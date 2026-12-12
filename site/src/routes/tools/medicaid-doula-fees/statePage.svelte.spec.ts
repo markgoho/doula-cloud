@@ -20,8 +20,8 @@ interface Bill {
 
 const newYork = STATE_FEES.find((fees) => fees.code === 'NY') as StateFees;
 
-function renderState(fees: StateFees, bills: Bill[] = [], legislationPath?: string) {
-	const data: StateData = { fees, page: statePage(fees), bills, legislationPath, paying: ['NY', 'NJ', 'DC'] };
+function renderState(fees: StateFees, bills: Bill[] = [], legislationPath?: string, hasBillData = true) {
+	const data: StateData = { fees, page: statePage(fees), bills, hasBillData, legislationPath, paying: ['NY', 'NJ', 'DC'] };
 	const properties = { data, params: { state: statePath(fees.code).split('/').at(-1) } } as never;
 	return render(hasCalculator(fees) ? CalculatorPage : PlainPage, properties);
 }
@@ -161,6 +161,12 @@ describe('a state whose Medicaid does not pay doulas (#3326)', () => {
 		expect(document.querySelector('table')).toBeNull();
 	});
 
+	it('says nothing about bills when the bills check has not run, and still gives the note', async () => {
+		await renderState(quiet, [], undefined, false);
+		await expect.element(testPage.getByText("Here's a short note you could send.")).toBeVisible();
+		expect(testPage.getByText(/open bill/).elements()).toHaveLength(0);
+	});
+
 	it('links an open bill that names Medicaid to its page here, and asks for support instead of the note', async () => {
 		await renderState(quiet, [openBill], '/doula-legislation/wyoming');
 		await expect.element(testPage.getByRole('link', { name: 'HB 12' })).toHaveAttribute('href', openBill.path);
@@ -205,7 +211,7 @@ describe('the other kinds of state page (#3326)', () => {
 		await renderState(stateFees('OR'));
 		await expect.element(testPage.getByRole('table').getByText('$645.00')).toBeVisible();
 		await testPage.getByLabelText('Include the package').click();
-		await testPage.getByLabelText('Visits on top of the package').fill('4');
+		await testPage.getByLabelText('Visits beyond the package').fill('4');
 		await expect.element(testPage.getByText('Your total at fee-for-service rates is $2,365.00')).toBeVisible();
 		expect(testPage.getByLabelText(/without the package/).elements()).toHaveLength(0);
 	});

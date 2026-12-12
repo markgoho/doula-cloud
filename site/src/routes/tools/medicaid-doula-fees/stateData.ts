@@ -30,6 +30,7 @@ export function loadState(slug: string) {
 			isOpen: bill.stage !== 'law',
 			isAboutMedicaid: isAboutMedicaid(bill)
 		})),
+		hasBillData: legislation.length > 0,
 		legislationPath: place !== undefined && place.aboutDoulas > 0 ? jurisdictionPath(fees.code) : undefined,
 		paying: STATE_FEES.filter((other) => isPaying(other.status)).map((other) => other.code)
 	};

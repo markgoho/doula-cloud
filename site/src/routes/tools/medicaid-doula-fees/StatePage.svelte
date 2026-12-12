@@ -130,17 +130,16 @@ which is the only part that needs a script, and [state] passes nothing.
 		{#if fees.status === 'no-benefit'}
 		<PageSection heading="Ask your state legislators">
 			{#if hasOpenMedicaidBill}
-				<p>
-					A bill above names Medicaid. A short note from someone in the district asking a legislator to support it is
-					the kind a legislator reads.
-				</p>
+				<p>A bill above names Medicaid. You could ask your legislators to support it.</p>
 			{:else}
-				<p>
-					{hasOpenBill
-						? `None of the open bills about doulas in ${name} names Medicaid.`
-						: `There's no open bill about doulas in ${name}.`}
-					A short note from someone in the district is the kind a legislator reads, and you could write one like this.
-				</p>
+				{#if data.hasBillData}
+					<p>
+						{hasOpenBill
+							? `None of the open bills about doulas in ${name} names Medicaid.`
+							: `There's no open bill about doulas in ${name}.`}
+					</p>
+				{/if}
+				<p>Here's a short note you could send.</p>
 				<blockquote class="note">{legislatorNote(fees.code, data.paying)}</blockquote>
 			{/if}
 			{#if fees.findLegislator !== undefined}

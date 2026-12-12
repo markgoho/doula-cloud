@@ -10,7 +10,7 @@ The pages sit in the search-page frame (#3082), which writes the one `h1`, the "
 
 **`<title>` and `h1`:** What Medicaid pays a doula, state by state
 
-**Meta description:** Pick your state to see whether its Medicaid program pays doulas, the rate from the state's own fee schedule, and a calculator. Where it doesn't pay, see the bills about doulas there. You can use it without signing up.
+**Meta description:** Pick your state to see whether its Medicaid program pays doulas and, where the state's own documents give it, the rate, with a calculator for most of those states. Where it doesn't pay, see the bills about doulas there. You can use it without signing up.
 
 **Opening**
 
@@ -21,7 +21,7 @@ Then one section per group, each a list of state names linking to the state's pa
 | Group heading | Which states |
 |---|---|
 | Medicaid pays doulas, and the rate is here | A rate read on the state's own site, in its statute, or in its approved state plan |
-| Medicaid pays doulas, and the rate isn't printed here | Covered, but the rate couldn't be read, is priced case by case, or is a share of another schedule |
+| Medicaid pays doulas, and the rate isn't shown here | Covered, but the rate couldn't be read, is priced case by case, or is a share of another schedule |
 | A law says Medicaid will pay doulas, and it doesn't yet | Enacted, not yet billable on the check date |
 | Medicaid doesn't pay doulas | No coverage and nothing enacted |
 | Not settled yet | The state's own documents did not settle it. These pages are noindexed and left out of the sitemap |
@@ -33,7 +33,7 @@ Then one section per group, each a list of state names linking to the state's pa
 | Group | Title |
 |---|---|
 | The rate is here | How much {State} Medicaid pays a doula |
-| The rate isn't printed here | How {State} Medicaid pays a doula |
+| The rate isn't shown here | How {State} Medicaid pays a doula |
 | Not yet | When {State} Medicaid starts paying doulas |
 | Doesn't pay, or not settled | Does {State} Medicaid pay for a doula? |
 
@@ -41,18 +41,18 @@ Then one section per group, each a list of state names linking to the state's pa
 
 - The rate is here, with a calculator: What {State} Medicaid pays a doula, read from the state's own documents, with a calculator. You can use it without signing up.
 - The rate is here, table only: What {State} Medicaid pays a doula, read from the state's own documents.
-- The rate isn't printed here: How {State} Medicaid pays a doula, and where the state publishes the rate.
+- The rate isn't shown here: How {State} Medicaid pays a doula, and where the state publishes the rate.
 - Not yet: When {State} Medicaid starts paying doulas, and the law that says it will.
 - Doesn't pay: Whether {State} Medicaid pays for doula care, the bills about doulas in {State}, and who to write to.
 - Not settled: Whether {State} Medicaid pays for doula care, and the bills about doulas in {State}.
 
-**Opening:** the state's own paragraphs, plain facts the sources carry. Where the rate isn't printed, they say why and what the state does pay for.
+**Opening:** the state's own paragraphs, plain facts the sources carry. Where the rate isn't shown, they say why, in the first person ("I couldn't read the fee schedule"), and what the state does pay for.
 
-**Notice** (when the state has one): a line set apart, such as New York's on managed care plans or DC's on the year its rates cover.
+**Notice** (when the state has one): a line set apart, such as New York's on managed care plans or DC's on the year its rates cover. A notice that has lapsed comes off.
 
 **Section: The rates** (a state whose rate is here). The state's caption ("Fee-for-service rates in effect since March 1, 2024", "Rates for January 1 through December 31, 2026"); one row per service, "{Service} ({code})" with a line under it; one column per region, or one "Rate" column. Where every counted service has a cap, a last row: "Most you can bill for one pregnancy", with what it counts in brackets where that is short ("(8 visits and the birth)"). A row can be an alternative to the others, such as Oregon's birth without the package; it is in the table and left out of the calculator and the maximum.
 
-**Section: Add up your total** (a state whose services add up; a state whose rows are alternatives, such as DC's or Arkansas's, has the table only). The same lines as New York's, and one more:
+**Section: Add up your total** (a state whose services add up; a state whose rows are alternatives, such as DC's or Arkansas's, or whose caps couldn't be read, such as Minnesota's, has the table only). The same lines as New York's, and one more:
 
 | Where | Words |
 |---|---|
@@ -63,7 +63,7 @@ Then one section per group, each a list of state names linking to the state's pa
 | Region legend | Region (only where the state prices by region) |
 | Before a region is picked | Pick a region to see your total. |
 | A count over its cap | The schedule pays for up to {cap} {units}, so I've counted {cap}. |
-| Counts over a cap two services share | The schedule pays for up to 32 units (8 visits) in all, so I've counted 32. |
+| Counts over a cap two services share | The schedule pays for up to 32 units (8 visits) in all, so I've counted 32. (Rhode Island's: up to 7 payments in all) |
 | A line | 3 visits × $93.75 = $281.25 |
 | A service paid once | The birth is $750.00 |
 | Total | Your total at fee-for-service rates is $1,031.25 |
@@ -74,17 +74,19 @@ Then one section per group, each a list of state names linking to the state's pa
 
 When an open bill names Medicaid:
 
-> A bill above names Medicaid. A short note from someone in the district asking a legislator to support it is the kind a legislator reads.
+> A bill above names Medicaid. You could ask your legislators to support it.
 
-Otherwise, one of these, then the note:
+Otherwise, one of these (neither when the weekly bills check hasn't run, as in a pull request build), then the note:
 
-> There's no open bill about doulas in {State}. A short note from someone in the district is the kind a legislator reads, and you could write one like this.
+> There's no open bill about doulas in {State}.
 
-> None of the open bills about doulas in {State} names Medicaid. A short note from someone in the district is the kind a legislator reads, and you could write one like this.
+> None of the open bills about doulas in {State} names Medicaid.
+
+> Here's a short note you could send.
 
 The note:
 
-> I'm a doula in [your town], and I'm writing to ask you to sponsor a bill that has {State} Medicaid pay for doula care. Medicaid in {n} states and DC already pays for it. A doula is with a family through pregnancy, the birth and the weeks after, and a family on Medicaid in {State} has to pay for that out of pocket now. I'd be glad to talk about what it would take. Thank you for reading.
+> I'm a doula in [your town], and I'm writing to ask you to sponsor a bill that has {State} Medicaid pay for doula care. Medicaid in {n} states and DC already pays for it. A doula is with a family through pregnancy, the birth and the weeks after, and Medicaid in {State} doesn't pay for it now. I'd be glad to talk about what it would take. Thank you for reading.
 
 {n} is counted from the states in both "Medicaid pays doulas" groups, so the note says nothing the pages don't; "and DC" is there only while DC is one of them. Under it, where the legislature has a lookup page that was checked: "Find your legislators on the site of {the legislature}". There is no form, and nothing is sent or collected: the reader copies the note.
 
@@ -99,4 +101,4 @@ The note:
 
 ## Review
 
-Pass one's findings and the founder's pass two are recorded on the pull request.
+Pass one ran on 2026-12-12; its findings, and what changed for each, are on the pull request. Pass two, the founder reading it aloud, is still to come. Pass one also asked for a plain-words gloss of "fee-for-service" in the captions and the calculator's total line; that line is New York's founder-approved wording, so it's left for pass two.
