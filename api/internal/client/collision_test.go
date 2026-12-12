@@ -159,8 +159,8 @@ func TestEditHandler_CollisionPredicate_SubstitutionBlocksWithSubstitutionFlag(t
 	srv, session := newServer(t, db, "staff-substitution")
 	defer srv.Close()
 
-	out := requireEditConflict(t, authedJSON(t, session, http.MethodPut, srv.URL+"/api/practices/"+practiceID+"/clients/"+editingID,
-		client.EditRequest{GivenName: testNadia, FamilyName: testHaddad}))
+	out := requireEditConflict(t, session, srv.URL+"/api/practices/"+practiceID+"/clients/"+editingID,
+		client.EditRequest{GivenName: testNadia, FamilyName: testHaddad})
 	if !out.Substitution {
 		t.Fatalf("substitution = false, want true (exact given+family match)")
 	}

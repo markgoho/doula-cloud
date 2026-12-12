@@ -20,11 +20,12 @@ func (c *cast) collide(t *testing.T, uid, editingID string, req client.EditReque
 	t.Helper()
 	srv, session := c.serve(t, uid)
 	defer srv.Close()
-	return requireEditConflict(t, authedJSON(t, session, http.MethodPut, c.url(srv, "/clients/"+editingID), req))
+	return requireEditConflict(t, session, c.url(srv, "/clients/"+editingID), req)
 }
 
-func requireEditConflict(t *testing.T, resp *http.Response) client.EditConflictResponse {
+func requireEditConflict(t *testing.T, session, url string, req client.EditRequest) client.EditConflictResponse {
 	t.Helper()
+	resp := authedJSON(t, session, http.MethodPut, url, req)
 	defer resp.Body.Close()
 	reqtest.RequireStatus(t, resp, http.StatusConflict)
 	var out client.EditConflictResponse

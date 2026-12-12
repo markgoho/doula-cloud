@@ -167,9 +167,11 @@ func TestSearchHandler_RefusesACursorThatIsNotOneItMinted(t *testing.T) {
 	c, base, session, stop := ownerSearchingForBoyd(t)
 	defer stop()
 	for _, cursor := range []string{"!!not base64!!", "bm90LWEtY2xpZW50"} {
-		resp := authedJSON(t, session, http.MethodPost, base+"/api/practices/"+c.PracticeID+"/clients/search", client.SearchRequest{Name: "boyd", Cursor: cursor})
+		resp := authedJSON(t, session, http.MethodPost, base+"/api/practices/"+c.PracticeID+"/clients/search", client.SearchRequest{Name: familyBoyd, Cursor: cursor})
 		reqtest.RequireStatus(t, resp, http.StatusBadRequest)
-		resp.Body.Close()
+		if err := resp.Body.Close(); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 
@@ -367,7 +369,7 @@ func TestSearchHandler_IgnoresAMalformedDateOfBirthAndNothingTyped(t *testing.T)
 	if got := c.search(t, base, session, client.SearchRequest{Name: " , ", Phone: "ext"}); len(got.Matches) != 0 {
 		t.Fatalf("matches = %v, want none for nothing to look for", ids(got.Matches))
 	}
-	if got := c.search(t, base, session, client.SearchRequest{Name: "boyd", DateOfBirth: "garbled"}); len(got.Matches) != 1 {
+	if got := c.search(t, base, session, client.SearchRequest{Name: familyBoyd, DateOfBirth: "garbled"}); len(got.Matches) != 1 {
 		t.Fatalf("matches = %v, want the name still found", ids(got.Matches))
 	}
 }
@@ -383,7 +385,7 @@ func TestSearchHandler_RefusesEveryContractorAndAdmitsEveryoneElse(t *testing.T)
 		t.Run(reader.Name, func(t *testing.T) {
 			srv, session := c.serve(t, reader.UID)
 			defer srv.Close()
-			resp := authedJSON(t, session, http.MethodPost, srv.URL+"/api/practices/"+c.PracticeID+"/clients/search", client.SearchRequest{Name: "boyd"})
+			resp := authedJSON(t, session, http.MethodPost, srv.URL+"/api/practices/"+c.PracticeID+"/clients/search", client.SearchRequest{Name: familyBoyd})
 			defer resp.Body.Close()
 			reqtest.RequireStatus(t, resp, want[reader.Name])
 		})
