@@ -2,6 +2,7 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, it } from 'vitest';
+import '#lib/styles/app.css';
 import RecordFacts, { type RecordFact } from './RecordFacts.svelte';
 
 const rich = createRawSnippet(() => ({ render: () => '<span>37 weeks over a line</span>' }));
@@ -48,5 +49,59 @@ describe('RecordFacts', () => {
 		await setup([{ label: 'Pregnancy', rich, isWide: true }]);
 
 		await expect.element(page.getByText('37 weeks over a line')).toBeVisible();
+	});
+});
+
+const headerFacts = (doulas: string): RecordFact[] => [
+	{ label: 'Care', value: 'Birth, Active' },
+	{ label: 'Doula', value: doulas, isGrowing: true },
+	{ label: 'Owed', value: '$750.00' },
+	{ label: 'Client since', value: 'Sep 2024' }
+];
+
+async function setupInFrame(width: number, facts: RecordFact[], isPacked: boolean) {
+	await page.viewport(1920, 900);
+	const frame = document.createElement('div');
+	frame.style.inlineSize = `${width}px`;
+	document.body.append(frame);
+	await render(RecordFacts, { props: { facts, isPacked }, target: frame });
+	const box = (role: 'term' | 'definition', index: number) => page.getByRole(role).nth(index).element().getBoundingClientRect();
+	return { frame, box };
+}
+
+describe('RecordFacts, packed (#3213)', () => {
+	it('keeps the fact after a list of names beside it in a strip as wide as a page', async () => {
+		const { frame, box } = await setupInFrame(1800, headerFacts('Priya Raman'), true);
+
+		const names = page.getByText('Priya Raman').element().getBoundingClientRect();
+		const owed = box('term', 2);
+		expect(owed.top).toBe(box('term', 0).top);
+		expect(owed.left - names.right).toBeLessThan(100);
+		frame.remove();
+	});
+
+	it('lets a list of names take the room the others leave when the strip is not packed', async () => {
+		const { frame, box } = await setupInFrame(1800, headerFacts('Priya Raman'), false);
+
+		const names = page.getByText('Priya Raman').element().getBoundingClientRect();
+		expect(box('term', 2).left - names.right).toBeGreaterThan(1000);
+		frame.remove();
+	});
+
+	it('wraps a long list of names inside its cell at a phone width', async () => {
+		const { frame, box } = await setupInFrame(320, headerFacts('Marisol Terrazas and Lena Vasquez'), true);
+
+		const doula = box('definition', 1);
+		expect(doula.right).toBeLessThanOrEqual(frame.getBoundingClientRect().right);
+		expect(doula.height).toBeGreaterThan(box('definition', 0).height);
+		frame.remove();
+	});
+
+	it('wraps a long list of names inside its cell, not onto a row of its own, where the row is short', async () => {
+		const { frame, box } = await setupInFrame(600, headerFacts('Marisol Terrazas, Lena Vasquez and Priya Raman'), true);
+
+		expect(box('term', 3).top).toBe(box('term', 0).top);
+		expect(box('definition', 1).height).toBeGreaterThan(box('definition', 0).height);
+		frame.remove();
 	});
 });

@@ -50,12 +50,19 @@
 		 * side by side, so a strip whose values wrap does not grow when they land.
 		 */
 		minLines?: number;
+		/**
+		 * Where the cells stand side by side, they sit together from the start:
+		 * a growing cell grows no wider than its fact and a wide cell stays at
+		 * its 28rem, so no cell takes the room the others leave. For a record's
+		 * header, whose strip is as wide as the page (#3213).
+		 */
+		isPacked?: boolean;
 	}
 
-	let { facts, minLines }: Properties = $props();
+	let { facts, minLines, isPacked = false }: Properties = $props();
 </script>
 
-<div class="strip" style:--fact-lines={minLines}>
+<div class="strip" class:packed={isPacked} style:--fact-lines={minLines}>
 	<dl>
 		{#each facts as fact (fact.label)}
 			<div class:grows={fact.isGrowing} class:wide={fact.isWide}>
@@ -160,6 +167,14 @@
 
 		dl > .wide {
 			flex: 3 1 28rem;
+		}
+
+		.packed dl > .grows {
+			max-inline-size: max-content;
+		}
+
+		.packed dl > .wide {
+			flex-grow: 0;
 		}
 	}
 </style>

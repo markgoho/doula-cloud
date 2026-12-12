@@ -298,6 +298,7 @@
 			...(facts!.since ? [{ label: 'Client since', value: facts!.since }] : [])
 		]}
 		minLines={FACT_LINES}
+		isPacked
 	/>
 {/snippet}
 

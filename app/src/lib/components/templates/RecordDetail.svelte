@@ -402,6 +402,7 @@
 								isGrowing: fact.isGrowing
 							}))}
 							minLines={pendingFactLines}
+							isPacked
 						/>
 					</div>
 				{/if}
@@ -597,6 +598,8 @@
 <style>
 	@layer components {
 		container-l {
+			/* tokens:ignore -- the section list's own width: an icon, the longest section name and a mark on one line (#3042). */
+			--section-list-size: 13rem;
 			padding-block: var(--space-8);
 		}
 
@@ -701,7 +704,10 @@
 			max-inline-size: var(--measure);
 		}
 
+		/* The header's facts end no further than the pane's measure beside the
+		   section list (#3213). */
 		.status-line {
+			max-inline-size: calc(var(--section-list-size) + var(--space-8) + var(--measure));
 			margin-block-start: var(--space-2);
 		}
 
@@ -841,8 +847,7 @@
 		 */
 		@container record-split (min-width: 50rem) {
 			.split-grid {
-				/* tokens:ignore -- the list's own width, from the floor above: a name and a mark on one line. */
-				grid-template-columns: 13rem minmax(0, 1fr);
+				grid-template-columns: var(--section-list-size) minmax(0, 1fr);
 				column-gap: var(--space-8);
 			}
 
