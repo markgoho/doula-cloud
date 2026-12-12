@@ -310,9 +310,11 @@ jobs:
           done <<< "$files"
           if [ "$docs_only" = true ]; then site_only=false; fi
           echo "docs_only=$docs_only site_only=$site_only seed=$seed"
-          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
-          echo "site_only=$site_only" >> "$GITHUB_OUTPUT"
-          echo "seed=$seed" >> "$GITHUB_OUTPUT"
+          {
+            echo "docs_only=$docs_only"
+            echo "site_only=$site_only"
+            echo "seed=$seed"
+          } >> "$GITHUB_OUTPUT"
 
   # Every spec that reads `docs/` or `site/`, run on its own so a docs-only
   # or site-only PR -- where `app` skips -- is still gated on them (#1466,
