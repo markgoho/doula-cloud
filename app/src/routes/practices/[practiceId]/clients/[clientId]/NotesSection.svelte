@@ -224,7 +224,7 @@
 		<LabeledField
 			id={ADD_FIELD}
 			label="Add a note"
-			hint="Everyone here reads these, contractors only on this Client's care. Clients never do."
+			hint="The Owner, Admins, employees and this Client's contractors read these, not Clients."
 			error={addError}
 		>
 			{#snippet children({ id, describedBy, invalid })}

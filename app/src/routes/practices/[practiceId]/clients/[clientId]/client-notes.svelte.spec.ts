@@ -73,7 +73,7 @@ async function setup({
 }
 
 const WHO_READS =
-	"Everyone here reads these, contractors only on this Client's care. Clients never do.";
+	"The Owner, Admins, employees and this Client's contractors read these, not Clients.";
 const removeHeading ='Remove the note Anne-Marie Ochieng-Whitfield wrote on Nov 20, 2026?';
 
 const field = (name: string) => testPage.getByRole('textbox', { name });
