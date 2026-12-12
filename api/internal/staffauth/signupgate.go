@@ -16,7 +16,7 @@ import (
 // screen switches on apierr.CodeSignupNotOpen and shows its own screen,
 // so this sentence is for a caller reading the API, and for the screen's
 // fallback if it ever meets the refusal without the code.
-const MsgSignupNotOpen = "DoulaCloud opens in January 2027. Until then, only a Practice we have let in can sign up."
+const MsgSignupNotOpen = "DoulaCloud opens in January 2027. Until then, only doulas I've let in can sign up."
 
 // signupNotOpen is signup's refusal of an address signupAdmits says no to.
 func signupNotOpen() *sessionmint.Refusal {

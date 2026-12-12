@@ -332,7 +332,7 @@ describe('the coming versions, during a notice period (#1824)', () => {
  */
 const signupNotOpen = {
 	code: 'SIGNUP_NOT_OPEN',
-	message: 'DoulaCloud opens in January 2027. Until then, only a Practice we have let in can sign up.'
+	message: "DoulaCloud opens in January 2027. Until then, only doulas I've let in can sign up."
 };
 
 describe('an address not on the signup allowlist (#1790)', () => {
