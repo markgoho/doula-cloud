@@ -149,6 +149,26 @@ describe.each(WIDTHS)('the Engagement record at %ipx', (width) => {
 	});
 });
 
+describe.each(WIDTHS)('the Details pane at %ipx', (width) => {
+	it('keeps a long email address inside the Client card', async () => {
+		await testPage.viewport(width, 900);
+		const email = 'persephone.vandermeulen+achterberg-montgomery@a-very-long-practice-domain-name.example.org';
+		apiFetchWithSession.mockImplementation(async (path: string) => {
+			const response = typical.respond!(path) ?? jsonResponse({ message: 'Not available.' }, 403);
+			if (!/\/clients\/[^/]+$/.test(path)) return response;
+			return jsonResponse({ ...((await response.json()) as object), email });
+		});
+		await render(Screen, { data: { ...baseDetail, session } });
+		await openPane('Details');
+		const link = testPage.getByRole('link', { name: email });
+		await expect.element(link).toBeVisible();
+
+		// No accessible query finds the card: it is a plain box around the Client's name and links.
+		const card = link.element().closest('.who-card')!;
+		expect(link.element().getBoundingClientRect().right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
+	});
+});
+
 // At 320px the test browser draws the placeholder one fact line taller than the stack does, so that width is read by the stack's evidence (reads.ts section 14).
 describe.each(WIDTHS.filter((width) => width > 320))('the record while it loads, at %ipx', (width) => {
 	const header = {
