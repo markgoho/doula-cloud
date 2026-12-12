@@ -105,6 +105,7 @@
 	const submission = new FormSubmission();
 	let failure = $state('');
 	let isOnline = $state(navigator.onLine);
+	const shownFailure = $derived(!isOnline && failure === CONNECTION_PROBLEM ? '' : failure);
 
 	const dateOfBirthRefusal = $derived(dateGroupRefusal(submission.errors, dateOfBirthId));
 	let hasSearched = $state(false);
@@ -381,8 +382,8 @@
 		</cluster-l>
 	</StackedForm>
 
-	{#if failure}
-		<Notice variant="error" message={failure} />
+	{#if shownFailure}
+		<Notice variant="error" message={shownFailure} />
 	{/if}
 
 	{#if hasSearched}

@@ -827,6 +827,22 @@ describe('a result and the way back to it (#2754)', () => {
 		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).not.toBeInTheDocument();
 	});
 
+	it('says the connection words once when a search fails while the device is offline', async () => {
+		const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+		try {
+			apiFetchWithSession.mockRejectedValue(new TypeError('Failed to fetch'));
+			await setup();
+			await testPage.getByLabelText('Name').fill('Ada');
+
+			await testPage.getByRole('button', { name: 'Search' }).click();
+
+			await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
+			expect(testPage.getByText(CONNECTION_PROBLEM).elements()).toHaveLength(1);
+		} finally {
+			onLine.mockRestore();
+		}
+	});
+
 	it('says so before anything is typed when the page opens with no connection, and keeps the form usable', async () => {
 		const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
 		try {

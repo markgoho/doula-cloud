@@ -793,7 +793,7 @@ describe('Erase data', () => {
 		const dialog = testPage.getByRole('dialog');
 		await expect.element(dialog.getByText(/deletes every note on Persephone's record/)).toBeVisible();
 		await expect
-			.element(dialog.getByText(/Stripe can erase Persephone's payment records from Mar 1, 2027, 90 days after the newest Invoice\./))
+			.element(dialog.getByText(/Stripe can erase Persephone's payment records from Mar 1, 2027\./))
 			.toBeVisible();
 	});
 

@@ -31,7 +31,7 @@
 
 	const stripeLine = $derived(
 		eligibility?.stripeRedactionEligibleAt
-			? ` Stripe can erase ${name}'s payment records from ${formatInstant(eligibility.stripeRedactionEligibleAt, zone)}, 90 days after the newest Invoice.`
+			? ` Stripe can erase ${name}'s payment records from ${formatInstant(eligibility.stripeRedactionEligibleAt, zone)}.`
 			: ''
 	);
 	const consequence = $derived(
