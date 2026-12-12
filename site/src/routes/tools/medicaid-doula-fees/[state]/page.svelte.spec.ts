@@ -1,0 +1,185 @@
+import { page as testPage } from 'vitest/browser';
+import { describe, expect, it } from 'vitest';
+import type { Component } from 'svelte';
+import { render } from 'vitest-browser-svelte';
+import PageInLayout from '../../../PageInLayout.svelte';
+import { statePage, type StateFees } from '#lib/medicaidFees.js';
+import { STATE_FEES } from '#lib/medicaidFeeStates.js';
+import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
+import Page from './+page.svelte';
+
+interface Bill {
+	id: number;
+	number: string;
+	title: string;
+	stage: 'introduced' | 'law';
+	path: string;
+	isOpen: boolean;
+	namesMedicaid: boolean;
+}
+
+const newYork = STATE_FEES.find((fees) => fees.code === 'NY') as StateFees;
+
+function renderState(fees: StateFees, bills: Bill[] = [], legislationPath?: string) {
+	return render(PageInLayout, {
+		page: Page as unknown as Component<Record<string, unknown>>,
+		pageProperties: { data: { fees, page: statePage(fees), bills, legislationPath, paying: ['NY', 'NJ', 'DC'] } }
+	});
+}
+
+const quiet: StateFees = {
+	code: 'WY',
+	status: 'no-benefit',
+	intro: ['Wyoming Medicaid does not pay for doula care.'],
+	regions: [{ id: 'all', label: 'Rate' }],
+	services: [],
+	findLegislator: { url: 'https://wyoleg.gov/Legislators', name: 'the Wyoming Legislature' },
+	sources: [],
+	updated: '2026-12-12'
+};
+
+const openBill: Bill = {
+	id: 1,
+	number: 'HB 12',
+	title: 'Provides Medicaid coverage for doula services.',
+	stage: 'introduced',
+	path: '/doula-legislation/wyoming/hb-12-2026',
+	isOpen: true,
+	namesMedicaid: true
+};
+
+describe('/tools/medicaid-doula-fees/new-york (#3086, #3326)', () => {
+	it('is indexable, and its sources carry a check date and the utm pair', async () => {
+		await renderState(newYork);
+		await expect
+			.element(testPage.getByRole('heading', { level: 1, name: 'How much New York Medicaid pays a doula' }))
+			.toBeVisible();
+		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+		expect(newYork.sources).toHaveLength(5);
+		for (const source of newYork.sources) {
+			expect(source.checked).toBe('2026-12-10');
+			expect(source.url).toContain('utm_source=doula.cloud&utm_medium=referral');
+		}
+		await expect.element(testPage.getByRole('link', { name: /Doula fee schedule/ })).toBeVisible();
+	});
+
+	it('prints the rate table from the typed module', async () => {
+		await renderState(newYork);
+		const table = testPage.getByRole('table');
+		await expect.element(table).toBeVisible();
+		for (const amount of ['$93.75', '$84.37', '$750.00', '$675.00', '$1,500.00', '$1,349.96']) {
+			await expect.element(table.getByText(amount)).toBeVisible();
+		}
+		await expect.element(table.getByText('Fee-for-service rates in effect since March 1, 2024')).toBeVisible();
+	});
+
+	it('says the figures are the fee-for-service schedule and a plan may differ', async () => {
+		await renderState(newYork);
+		await expect.element(testPage.getByText(/Since April 1, 2025/)).toBeVisible();
+		await expect.element(testPage.getByText(/so that rate may be different/)).toBeVisible();
+	});
+
+	it('keeps the five boroughs wording the founder chose', async () => {
+		await renderState(newYork);
+		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
+		expect(text).toContain(
+			'New York City means the five boroughs, which are the Bronx, Brooklyn (Kings County), Manhattan (New York County), Queens and Staten Island (Richmond County).'
+		);
+		expect(text).toContain("Ask eMedNY, New York's Medicaid billing site, before you count on the New York City rate.");
+	});
+
+	it('asks for nothing before the result: the one form, the waitlist, comes after the calculator', async () => {
+		await renderState(newYork);
+		await expect.element(testPage.getByLabelText('Perinatal visits')).toBeVisible();
+		const forms = [...document.querySelectorAll('form')];
+		expect(forms).toHaveLength(1);
+		expect(forms[0]?.getAttribute('action')).toBe(WAITLIST_FORM_ACTION);
+		const calculator = document.querySelector('#fee-perinatal');
+		expect(calculator?.closest('form')).toBeNull();
+		expect(calculator?.compareDocumentPosition(forms[0] as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
+
+	it('shows no bills or legislator note for a state that pays', async () => {
+		await renderState(newYork, [openBill]);
+		expect(testPage.getByRole('heading', { name: 'Ask your state legislators' }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('link', { name: /another state/ })).toBeVisible();
+	});
+});
+
+describe('the calculator (#3086, #3326)', () => {
+	it('asks for a region before it shows a total, then totals visits and the birth', async () => {
+		await renderState(newYork);
+		await expect.element(testPage.getByText('Pick a region to see your total.')).toBeVisible();
+		expect(testPage.getByText(/needs scripts turned on/).elements()).toHaveLength(0);
+		await expect.element(testPage.getByText('Prenatal or postpartum, from 0 to 8')).toBeVisible();
+		await testPage.getByLabelText('Perinatal visits').fill('3');
+		await testPage.getByLabelText('Include the birth').click();
+		await testPage.getByLabelText('New York City').click();
+		await expect.element(testPage.getByText('3 visits × $93.75 = $281.25')).toBeVisible();
+		await expect.element(testPage.getByText('The birth is $750.00')).toBeVisible();
+		await expect.element(testPage.getByText('Your total at fee-for-service rates is $1,031.25')).toBeVisible();
+		await testPage.getByLabelText('Include the birth').click();
+		expect(testPage.getByText(/^The birth is/).elements()).toHaveLength(0);
+	});
+
+	it('says "1 visit", counts 8 when more are typed, and 0 for a cleared field', async () => {
+		await renderState(newYork);
+		await testPage.getByLabelText('Rest of State').click();
+		await testPage.getByLabelText('Perinatal visits').fill('1');
+		await expect.element(testPage.getByText('1 visit × $84.37 = $84.37')).toBeVisible();
+		await testPage.getByLabelText('Perinatal visits').fill('12');
+		await expect.element(testPage.getByText(/so I've counted 8/)).toBeVisible();
+		await expect.element(testPage.getByText('Your total at fee-for-service rates is $674.96')).toBeVisible();
+		await testPage.getByLabelText('Perinatal visits').fill('');
+		await expect.element(testPage.getByText('Your total at fee-for-service rates is $0.00')).toBeVisible();
+	});
+
+	it('needs no region in a state with one rate, and takes any count where the schedule has no cap', async () => {
+		const flat: StateFees = {
+			...quiet,
+			status: 'fee-schedule',
+			services: [{ id: 'unit', label: 'Doula support', unit: 'hour', units: 'hours', cents: { all: 5000 } }]
+		};
+		await renderState(flat);
+		await expect.element(testPage.getByText('As many as you bill')).toBeVisible();
+		await testPage.getByLabelText('Doula support').fill('20');
+		await expect.element(testPage.getByText('20 hours × $50.00 = $1,000.00')).toBeVisible();
+		expect(testPage.getByText(/Most you can bill/).elements()).toHaveLength(0);
+	});
+});
+
+describe('a state whose Medicaid does not pay doulas (#3326)', () => {
+	it("with no open bill, gives a note to send and the legislature's lookup", async () => {
+		await renderState(quiet);
+		await expect
+			.element(testPage.getByRole('heading', { level: 1, name: 'Does Wyoming Medicaid pay for a doula?' }))
+			.toBeVisible();
+		await expect.element(testPage.getByText("There's no open bill about doulas in Wyoming.")).toBeVisible();
+		await expect.element(testPage.getByText(/Medicaid in 2 states and DC already pays for it/)).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Find your legislators on the site of the Wyoming Legislature' }))
+			.toHaveAttribute('href', 'https://wyoleg.gov/Legislators');
+		expect(document.querySelector('table')).toBeNull();
+	});
+
+	it('links an open bill that names Medicaid to its page here, and asks for support instead of the note', async () => {
+		await renderState(quiet, [openBill], '/doula-legislation/wyoming');
+		await expect.element(testPage.getByRole('link', { name: 'HB 12' })).toHaveAttribute('href', openBill.path);
+		await expect
+			.element(testPage.getByRole('link', { name: 'Every bill about doulas in Wyoming' }))
+			.toHaveAttribute('href', '/doula-legislation/wyoming');
+		await expect.element(testPage.getByText(/A bill above names Medicaid/)).toBeVisible();
+		expect(document.querySelector('blockquote')).toBeNull();
+	});
+
+	it('still gives the note when the open bills do not name Medicaid', async () => {
+		await renderState(quiet, [{ ...openBill, namesMedicaid: false, title: 'Doula certification.' }]);
+		await expect.element(testPage.getByText(/None of the open bills about doulas in Wyoming names Medicaid/)).toBeVisible();
+		await expect.element(testPage.getByText(/I'm a doula in \[your town\]/)).toBeVisible();
+	});
+
+	it('keeps an unsettled state out of search', async () => {
+		await renderState({ ...quiet, status: 'unconfirmed' });
+		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
+	});
+});

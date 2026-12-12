@@ -1,0 +1,214 @@
+<!--
+/tools/medicaid-doula-fees/<state> (#3086, #3326, ADR-0069): how one
+state's Medicaid program pays a doula. A state with a published
+fee-for-service schedule gets its rate table, plain HTML that reads with
+the script off, and the calculator on top of it. A state whose Medicaid
+does not pay doulas gets its bills about doulas, linked to their pages on
+this site, or, with none open, a note to send a state legislator. Copy and
+the source of each fact: docs/copy/medicaid-doula-fees.md.
+-->
+<script lang="ts">
+	import PageSection from '#lib/components/PageSection.svelte';
+	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
+	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import { STAGE_LABELS } from '#lib/legislation.js';
+	import {
+		formatCents,
+		isPaying,
+		legislatorNote,
+		maximumCents,
+		MEDICAID_FEES_PATH,
+		stateName
+	} from '#lib/medicaidFees.js';
+	import { PRODUCT_NAME } from '#lib/product.js';
+	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
+	import Calculator from './Calculator.svelte';
+	import type { PageProps as PageProperties } from './$types';
+
+	let { data }: PageProperties = $props();
+
+	const fees = $derived(data.fees);
+	const name = $derived(stateName(fees.code));
+	const hasOpenBill = $derived(data.bills.some((bill) => bill.isOpen));
+	const hasOpenMedicaidBill = $derived(data.bills.some((bill) => bill.isOpen && bill.namesMedicaid));
+	const maximums = $derived(fees.regions.map((region) => maximumCents(fees, region.id)));
+	const hasMaximum = $derived(maximums.every((cents) => cents !== undefined));
+</script>
+
+<SearchPageFrame page={data.page} isIndexed={fees.status !== 'unconfirmed'}>
+	{#each fees.intro as paragraph (paragraph)}
+		<p>{paragraph}</p>
+	{/each}
+
+	{#if fees.notice !== undefined}
+		<p class="notice">{fees.notice}</p>
+	{/if}
+
+	{#if fees.services.length > 0}
+		<PageSection heading="The rates">
+			<div class="scroll">
+				<table>
+					{#if fees.effectiveDate !== undefined}
+						<caption>Fee-for-service rates in effect since {fees.effectiveDate}</caption>
+					{/if}
+					<thead>
+						<tr>
+							<th scope="col">Service</th>
+							{#each fees.regions as region (region.id)}
+								<th scope="col">{region.label}</th>
+							{/each}
+						</tr>
+					</thead>
+					<tbody>
+						{#each fees.services as service (service.id)}
+							<tr>
+								<th scope="row">
+									{service.label}{#if service.code !== undefined}&nbsp;({service.code}){/if}
+									{#if service.detail !== undefined}
+										<span class="detail">{service.detail}</span>
+									{/if}
+								</th>
+								{#each fees.regions as region (region.id)}
+									<td>{formatCents(service.cents[region.id] ?? 0)}</td>
+								{/each}
+							</tr>
+						{/each}
+						{#if hasMaximum}
+							<tr>
+								<th scope="row">Most you can bill for one pregnancy</th>
+								{#each maximums as cents, index (fees.regions[index]?.id)}
+									<td>{formatCents(cents ?? 0)}</td>
+								{/each}
+							</tr>
+						{/if}
+					</tbody>
+				</table>
+			</div>
+		</PageSection>
+
+		<PageSection heading="Add up your total">
+			<Calculator {fees} />
+		</PageSection>
+	{/if}
+
+	{#each fees.sections ?? [] as section (section.heading)}
+		<PageSection heading={section.heading}>
+			{#each section.paragraphs as paragraph (paragraph)}
+				<p>{paragraph}</p>
+			{/each}
+		</PageSection>
+	{/each}
+
+	{#if !isPaying(fees.status)}
+		{#if data.bills.length > 0}
+			<PageSection heading="Bills about doulas in {name}">
+				<ul class="bills">
+					{#each data.bills as bill (bill.id)}
+						<li>
+							<a href={bill.path}>{bill.number}</a>
+							<span class="detail">{bill.title}</span>
+							<span class="detail">{STAGE_LABELS[bill.stage]}</span>
+						</li>
+					{/each}
+				</ul>
+				{#if data.legislationPath !== undefined}
+					<p><a href={data.legislationPath}>Every bill about doulas in {name}</a></p>
+				{/if}
+			</PageSection>
+		{/if}
+
+		<PageSection heading="Ask your state legislators">
+			{#if hasOpenMedicaidBill}
+				<p>
+					A bill above names Medicaid. A short note from someone in the district asking a legislator to support it is
+					the kind a legislator reads.
+				</p>
+			{:else}
+				<p>
+					{hasOpenBill
+						? `None of the open bills about doulas in ${name} names Medicaid.`
+						: `There's no open bill about doulas in ${name}.`}
+					A short note from someone in the district is the kind a legislator reads, and you could write one like this.
+				</p>
+				<blockquote class="note">{legislatorNote(fees.code, data.paying)}</blockquote>
+			{/if}
+			{#if fees.findLegislator !== undefined}
+				<p>
+					<a href={fees.findLegislator.url}>Find your legislators on the site of {fees.findLegislator.name}</a>
+				</p>
+			{/if}
+		</PageSection>
+	{/if}
+
+	<p><a href={MEDICAID_FEES_PATH}>See what Medicaid pays a doula in another state</a></p>
+
+	<PageSection heading="About {PRODUCT_NAME}">
+		<p>
+			I'm Mark, and I'm building {PRODUCT_NAME}, software for running a doula practice. {PRODUCT_NAME} opens
+			in January 2027. If you'd like an email from me when it opens, put your name down below.
+		</p>
+	</PageSection>
+
+	<WaitlistCard action={WAITLIST_FORM_ACTION} />
+</SearchPageFrame>
+
+<style>
+	.notice,
+	.note {
+		margin: 0;
+		padding: var(--space-4);
+		border: var(--border-thin) solid var(--color-outline);
+		border-radius: var(--radius);
+		background-color: var(--color-surface-bright);
+	}
+
+	.scroll {
+		overflow-x: auto;
+	}
+
+	table {
+		min-inline-size: min(100%, var(--page-measure, var(--measure)));
+		border-collapse: collapse;
+	}
+
+	caption {
+		padding-block-end: var(--space-2);
+		text-align: start;
+		color: var(--color-on-surface-variant);
+	}
+
+	th,
+	td {
+		padding: var(--space-3) var(--space-2);
+		border-block-end: var(--border-thin) solid var(--color-outline-variant);
+		text-align: start;
+		vertical-align: top;
+	}
+
+	/* An amount never breaks mid-number; the service column takes the squeeze. */
+	td {
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+
+	th[scope='row'] {
+		font-weight: normal;
+	}
+
+	.detail {
+		display: block;
+		color: var(--color-on-surface-variant);
+	}
+
+	thead th {
+		font-weight: var(--text-label-weight);
+	}
+
+	.bills {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		padding: 0;
+		list-style: none;
+	}
+</style>

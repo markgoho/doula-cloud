@@ -83,7 +83,7 @@ const TAKEN_SLUGS = new Set([
 ]);
 
 const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
-const PREFIXED_PATH = new RegExp(`^/(?:(?:tools|compare)/${SLUG}|doula-legislation/${SLUG}(?:/${SLUG})?)$`);
+const PREFIXED_PATH = new RegExp(`^/(?:compare/${SLUG}|(?:tools|doula-legislation)/${SLUG}(?:/${SLUG})?)$`);
 const TOP_LEVEL_PATH = new RegExp(`^/(${SLUG})$`);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
