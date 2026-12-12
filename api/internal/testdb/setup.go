@@ -172,13 +172,13 @@ func migrateTemplate(ctx context.Context) error {
 		return fmt.Errorf("apply migrations to template: %w", err)
 	}
 
-	// 00125 seeds the pilot gate closed (#1790), which is right for the
+	// 00125 seeds the signup gate closed (#1790), which is right for the
 	// deployed database and wrong for every test that signs up a Practice
 	// about something else. The template opens it, so each clone starts
-	// open; a test about the gate closes it again with ClosePilotGate.
+	// open; a test about the gate closes it again with CloseSignupGate.
 	// coverage:ignore reason: fixture write failure, not exercised by the happy-path test
-	if _, err := tmpl.ExecContext(ctx, openPilotGateSQL); err != nil {
-		return fmt.Errorf("open pilot gate in template: %w", err)
+	if _, err := tmpl.ExecContext(ctx, openSignupGateSQL); err != nil {
+		return fmt.Errorf("open signup gate in template: %w", err)
 	}
 
 	if err := tmpl.Close(); err != nil {

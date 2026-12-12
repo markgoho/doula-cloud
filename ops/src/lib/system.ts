@@ -23,7 +23,7 @@ export type System = {
 		complained: number;
 		oldestDueAt: Instant | null;
 	}[];
-	pilot: {
+	signup: {
 		gate: { openedAt: Instant | null; openedBy: string | null };
 		allowlist: { total: number; items: { address: string; addedAt: Instant; addedBy: string | null }[] };
 	};

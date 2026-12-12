@@ -11,8 +11,8 @@ const SECTIONS = [
 	['Monthly Credits', '/credits'],
 	['Feedback', '/feedback'],
 	['Reset two-factor authentication', '/staff'],
-	['Pilot allowlist', '/pilot-allowlist'],
-	['Pilot gate', '/pilot-gate'],
+	['Signup allowlist', '/signup-allowlist'],
+	['Signup gate', '/signup-gate'],
 	['Legal versions', '/legal-versions'],
 	['System', '/system'],
 	['Operator log', '/operator-log']
@@ -50,9 +50,9 @@ describe('ServiceNavigation', () => {
 	});
 
 	it('does not mistake a longer first segment for a section', async () => {
-		await render(ServiceNavigation, { operator, pathname: '/pilot-gates', onsignedout: vi.fn() });
+		await render(ServiceNavigation, { operator, pathname: '/signup-gates', onsignedout: vi.fn() });
 
-		await expect.element(page.getByRole('link', { name: 'Pilot gate' })).not.toHaveAttribute('aria-current');
+		await expect.element(page.getByRole('link', { name: 'Signup gate' })).not.toHaveAttribute('aria-current');
 	});
 
 	it('shows no section and no sign out when nobody is signed in', async () => {

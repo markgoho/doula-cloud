@@ -46,7 +46,7 @@ const system: System = {
 			oldestDueAt: null
 		}
 	],
-	pilot: {
+	signup: {
 		gate: { openedAt: null, openedBy: null },
 		allowlist: {
 			total: 2,
@@ -128,13 +128,13 @@ describe('System', () => {
 	});
 
 	it('says when an open gate was opened and by whom, or that nobody is on record', async () => {
-		await show({ ...system, pilot: { ...system.pilot, gate: { openedAt: '2027-01-04T14:00:00Z', openedBy: 'Mark Goho' } } });
+		await show({ ...system, signup: { ...system.signup, gate: { openedAt: '2027-01-04T14:00:00Z', openedBy: 'Mark Goho' } } });
 
 		await expect.element(page.getByText('Open since January 4, 2027 at 9:00 AM EST, opened by Mark Goho.')).toBeVisible();
 	});
 
 	it('does not name an opener the record does not have', async () => {
-		await show({ ...system, pilot: { ...system.pilot, gate: { openedAt: '2027-01-04T14:00:00Z', openedBy: null } } });
+		await show({ ...system, signup: { ...system.signup, gate: { openedAt: '2027-01-04T14:00:00Z', openedBy: null } } });
 
 		await expect.element(page.getByText('Open since January 4, 2027 at 9:00 AM EST.')).toBeVisible();
 	});
@@ -148,13 +148,13 @@ describe('System', () => {
 	});
 
 	it('says how many addresses there are when the list is cut short', async () => {
-		await show({ ...system, pilot: { ...system.pilot, allowlist: { ...system.pilot.allowlist, total: 300 } } });
+		await show({ ...system, signup: { ...system.signup, allowlist: { ...system.signup.allowlist, total: 300 } } });
 
 		await expect.element(page.getByText('The newest 2 of 300 addresses.')).toBeVisible();
 	});
 
 	it('says when the allowlist is empty', async () => {
-		await show({ ...system, pilot: { ...system.pilot, allowlist: { total: 0, items: [] } } });
+		await show({ ...system, signup: { ...system.signup, allowlist: { total: 0, items: [] } } });
 
 		await expect.element(page.getByText('No address is on the allowlist.')).toBeVisible();
 	});

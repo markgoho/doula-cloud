@@ -35,7 +35,7 @@ var forbiddenCodeIdents = map[string]apierr.Code{
 	"CodePracticePendingDeletion": apierr.CodePracticePendingDeletion,
 	"CodeMFARequired":             apierr.CodeMFARequired,
 	"CodeSecondFactorRequired":    apierr.CodeSecondFactorRequired,
-	"CodePilotNotOpen":            apierr.CodePilotNotOpen,
+	"CodeSignupNotOpen":           apierr.CodeSignupNotOpen,
 	"CodeTermsAgreementRequired":  apierr.CodeTermsAgreementRequired,
 }
 

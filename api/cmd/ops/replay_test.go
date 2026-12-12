@@ -66,12 +66,12 @@ func TestRefund_ARetryAfterALostAnswerNeedsNoNewCode(t *testing.T) {
 	}
 }
 
-func TestPilotGateOpen_ARetryAfterALostAnswerNeedsNoNewCode(t *testing.T) {
+func TestSignupGateOpen_ARetryAfterALostAnswerNeedsNoNewCode(t *testing.T) {
 	s := closedGateStack(t)
 	cookie := s.steppedUpCookie()
 
 	assertReplay(t, s, cookie,
-		func(key string) *httptest.ResponseRecorder { return s.openPilotGate(cookie, key, map[string]any{}) },
+		func(key string) *httptest.ResponseRecorder { return s.openSignupGate(cookie, key, map[string]any{}) },
 		func() int { return s.count(`SELECT count(*) FROM operator_acts`) })
 }
 

@@ -22,8 +22,8 @@
 		{ label: 'Monthly Credits', href: resolve('/credits') },
 		{ label: 'Feedback', href: resolve('/feedback') },
 		{ label: 'Reset two-factor authentication', href: resolve('/staff') },
-		{ label: 'Pilot allowlist', href: resolve('/pilot-allowlist') },
-		{ label: 'Pilot gate', href: resolve('/pilot-gate') },
+		{ label: 'Signup allowlist', href: resolve('/signup-allowlist') },
+		{ label: 'Signup gate', href: resolve('/signup-gate') },
 		{ label: 'Legal versions', href: resolve('/legal-versions') },
 		{ label: 'System', href: resolve('/system') },
 		{ label: 'Operator log', href: resolve('/operator-log') }

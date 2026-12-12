@@ -646,22 +646,22 @@ func SeedPushSubscription(t *testing.T, db *DB, ownerType, ownerID, endpoint str
 	return id
 }
 
-// openPilotGateSQL is what the template runs once after migrating (see
-// migrateTemplate): it opens 00125's pilot gate, so a test that signs up
+// openSignupGateSQL is what the template runs once after migrating (see
+// migrateTemplate): it opens 00125's signup gate, so a test that signs up
 // a Practice about something else is not refused by #1790's allowlist.
 // It is opened with no act on record, the shape of a gate opened before
 // ops had the act, so no clone starts with an operator in it.
-const openPilotGateSQL = `UPDATE pilot_gate SET opened_at = now()`
+const openSignupGateSQL = `UPDATE signup_gate SET opened_at = now()`
 
-// ClosePilotGate puts 00125's pilot gate back to the state a fresh
+// CloseSignupGate puts 00125's signup gate back to the state a fresh
 // database is migrated into: closed, with no act on record. Only a
 // test about #1790's gate wants this -- every clone starts open.
-func ClosePilotGate(t *testing.T, db *DB) {
+func CloseSignupGate(t *testing.T, db *DB) {
 	t.Helper()
 	if _, err := db.Admin.ExecContext(t.Context(),
-		`UPDATE pilot_gate SET operator_act_id = NULL, opened_at = NULL`,
+		`UPDATE signup_gate SET operator_act_id = NULL, opened_at = NULL`,
 	); err != nil {
 		// coverage:ignore reason: fixture update failure, not exercised by the happy-path test
-		t.Fatalf("testdb: close pilot gate: %v", err)
+		t.Fatalf("testdb: close signup gate: %v", err)
 	}
 }

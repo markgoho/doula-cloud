@@ -145,11 +145,11 @@
 
 		<section>
 			<stack-l>
-				<h2>Pilot gate</h2>
-				{#if read.pilot.gate.openedAt}
+				<h2>Signup gate</h2>
+				{#if read.signup.gate.openedAt}
 					<p>
-						Open since {sentAt(read.pilot.gate.openedAt)}{read.pilot.gate.openedBy
-							? `, opened by ${read.pilot.gate.openedBy}`
+						Open since {sentAt(read.signup.gate.openedAt)}{read.signup.gate.openedBy
+							? `, opened by ${read.signup.gate.openedBy}`
 							: ''}.
 					</p>
 				{:else}
@@ -160,12 +160,12 @@
 
 		<section>
 			<stack-l>
-				<h2>Pilot allowlist</h2>
-				{#if read.pilot.allowlist.items.length === 0}
+				<h2>Signup allowlist</h2>
+				{#if read.signup.allowlist.items.length === 0}
 					<p>No address is on the allowlist.</p>
 				{:else}
-					{#if read.pilot.allowlist.total > read.pilot.allowlist.items.length}
-						<p>The newest {read.pilot.allowlist.items.length} of {read.pilot.allowlist.total} addresses.</p>
+					{#if read.signup.allowlist.total > read.signup.allowlist.items.length}
+						<p>The newest {read.signup.allowlist.items.length} of {read.signup.allowlist.total} addresses.</p>
 					{/if}
 					<div class="scroll">
 						<table>
@@ -178,7 +178,7 @@
 								</tr>
 							</thead>
 							<tbody>
-								{#each read.pilot.allowlist.items as item (item.address)}
+								{#each read.signup.allowlist.items as item (item.address)}
 									<tr>
 										<th scope="row">{item.address}</th>
 										<td>{sentAt(item.addedAt)}</td>

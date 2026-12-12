@@ -247,21 +247,21 @@ func TestSystem_TheSiteBuildOutboxIsDueWhenItWasQueued(t *testing.T) {
 
 func TestSystem_TheGateReadsClosedUntilItIsOpened(t *testing.T) {
 	s := newSystemStack(t)
-	testdb.ClosePilotGate(t, s.db)
+	testdb.CloseSignupGate(t, s.db)
 
-	if g := s.view().Pilot.Gate; g.OpenedAt != nil || g.OpenedBy != nil {
+	if g := s.view().Signup.Gate; g.OpenedAt != nil || g.OpenedBy != nil {
 		t.Errorf("gate = %+v, want closed", g)
 	}
 }
 
 func TestSystem_AnOpenGateNamesWhenAndByWhomItWasOpened(t *testing.T) {
 	s := newSystemStack(t)
-	testdb.ClosePilotGate(t, s.db)
+	testdb.CloseSignupGate(t, s.db)
 	opened := opsStart.Add(-72 * time.Hour)
 	actID := testdb.SeedOperatorAct(t, s.db, opName)
-	s.exec(`SELECT ops_open_pilot_gate($1, $2)`, actID, opened)
+	s.exec(`SELECT ops_open_signup_gate($1, $2)`, actID, opened)
 
-	g := s.view().Pilot.Gate
+	g := s.view().Signup.Gate
 
 	if g.OpenedAt == nil || !g.OpenedAt.Equal(opened) || g.OpenedBy == nil || *g.OpenedBy != opName {
 		t.Errorf("gate = %+v, want opened %v by Mark Goho", g, opened)
@@ -271,7 +271,7 @@ func TestSystem_AnOpenGateNamesWhenAndByWhomItWasOpened(t *testing.T) {
 func TestSystem_AGateOpenedBeforeOpeningsWereKeyedToAnActNamesNobody(t *testing.T) {
 	s := newSystemStack(t)
 
-	g := s.view().Pilot.Gate
+	g := s.view().Signup.Gate
 
 	if g.OpenedAt == nil || g.OpenedBy != nil {
 		t.Errorf("gate = %+v, want open with no opener on record", g)
@@ -282,12 +282,12 @@ func TestSystem_TheAllowlistListsEachAddressNewestFirstWithWhoAddedIt(t *testing
 	s := newSystemStack(t)
 	actID := testdb.SeedOperatorAct(t, s.db, opName)
 	older, newer := opsStart.Add(-48*time.Hour), opsStart.Add(-24*time.Hour)
-	s.exec(`SELECT ops_add_pilot_address('older@example.com', $1, $2)`, actID, older)
-	s.exec(`SELECT ops_add_pilot_address('newer@example.com', $1, $2)`, actID, newer)
-	s.exec(`ALTER TABLE pilot_allowlist DROP CONSTRAINT pilot_allowlist_operator_act`)
-	s.exec(`INSERT INTO pilot_allowlist (address, added_at) VALUES ('legacy@example.com', $1)`, older.Add(-time.Hour))
+	s.exec(`SELECT ops_add_signup_address('older@example.com', $1, $2)`, actID, older)
+	s.exec(`SELECT ops_add_signup_address('newer@example.com', $1, $2)`, actID, newer)
+	s.exec(`ALTER TABLE signup_allowlist DROP CONSTRAINT signup_allowlist_operator_act`)
+	s.exec(`INSERT INTO signup_allowlist (address, added_at) VALUES ('legacy@example.com', $1)`, older.Add(-time.Hour))
 
-	a := s.view().Pilot.Allowlist
+	a := s.view().Signup.Allowlist
 
 	if a.Total != 3 || len(a.Items) != 3 {
 		t.Fatalf("allowlist = %+v, want 3 of 3", a)
@@ -315,12 +315,12 @@ func TestSystem_AnEmptyAllowlistIsAnEmptyListNotNull(t *testing.T) {
 
 func TestSystem_TheAllowlistShowsNoMoreThanTheLimitAndSaysHowManyThereAre(t *testing.T) {
 	s := newSystemStack(t)
-	s.exec(`ALTER TABLE pilot_allowlist DROP CONSTRAINT pilot_allowlist_operator_act`)
-	s.exec(`INSERT INTO pilot_allowlist (address, added_at)
+	s.exec(`ALTER TABLE signup_allowlist DROP CONSTRAINT signup_allowlist_operator_act`)
+	s.exec(`INSERT INTO signup_allowlist (address, added_at)
 	        SELECT 'a' || n || '@example.com', $1::timestamptz - n * interval '1 minute' FROM generate_series(1, $2::int) n`,
 		opsStart, allowlistShown+2)
 
-	a := s.view().Pilot.Allowlist
+	a := s.view().Signup.Allowlist
 
 	if len(a.Items) != allowlistShown || a.Total != allowlistShown+2 {
 		t.Errorf("allowlist = %d items of %d, want %d of %d", len(a.Items), a.Total, allowlistShown, allowlistShown+2)

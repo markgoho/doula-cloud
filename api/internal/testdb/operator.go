@@ -53,15 +53,15 @@ func SeedFoundingGrant(t *testing.T, db *DB, practiceID string, credits int, at 
 	return lotID
 }
 
-// SeedPilotAddress adds address to the pilot allowlist the way ops does.
-func SeedPilotAddress(t *testing.T, db *DB, address string) {
+// SeedSignupAddress adds address to the signup allowlist the way ops does.
+func SeedSignupAddress(t *testing.T, db *DB, address string) {
 	t.Helper()
 	actID := SeedOperatorAct(t, db, "Mark Goho")
 	if _, err := db.Admin.ExecContext(t.Context(),
-		`INSERT INTO pilot_allowlist (address, operator_act_id, added_at) VALUES (lower(btrim($1)), $2, now())`, address, actID,
+		`INSERT INTO signup_allowlist (address, operator_act_id, added_at) VALUES (lower(btrim($1)), $2, now())`, address, actID,
 	); err != nil {
 		// coverage:ignore reason: fixture insert failure, not exercised by the happy-path test
-		t.Fatalf("testdb: seed pilot address: %v", err)
+		t.Fatalf("testdb: seed signup address: %v", err)
 	}
 }
 
