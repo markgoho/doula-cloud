@@ -310,6 +310,11 @@
 
 	const offerName = (offer: Offer) => offer.targetName || offer.targetAddress || '';
 
+	// The open Offer and an accepted one stay cards; the closed ones are rows under "Earlier Offers".
+	const isCard = (offer: Offer) => isOpen(offer) || offer.state === 'accepted';
+	const current = $derived(offers.filter((offer) => isCard(offer)));
+	const earlier = $derived(offers.filter((offer) => !isCard(offer)));
+
 	// Withdrawing is not undone, so it asks first in place (#2755); one Offer at a time.
 	let withdrawingId = $state('');
 	let canceledWithdrawId = $state('');
@@ -352,8 +357,9 @@
 	</div>
 
 	{#if offers.length > 0}
+		{#if current.length > 0}
 		<StatusCardList>
-			{#each offers as offer (offer.offerId)}
+			{#each current as offer (offer.offerId)}
 				{#snippet withdrawFoot()}
 					{#if withdrawingId === offer.offerId}
 						<InPlaceConfirm
@@ -395,6 +401,29 @@
 				</StatusCard>
 			{/each}
 		</StatusCardList>
+		{/if}
+		{#if earlier.length > 0}
+			<stack-l space="var(--space-3)">
+				<Heading level={3} text="Earlier Offers" />
+				<ul class="earlier">
+					{#each earlier as offer (offer.offerId)}
+						<li class="earlier-row">
+							<p class="earlier-line">
+								<span class="earlier-status"><Icon name={stateIcons[offer.state]} size={20} /><strong>{offerStateLabels[offer.state]}</strong> {answerDay(offer)}</span>
+								<span class="earlier-name">{offerName(offer)}</span>
+								{#if offer.amountCents !== undefined}<span class="earlier-fee">{formatFee(offer.amountCents)}</span>{/if}
+							</p>
+							{#if offer.terms}
+								<details>
+									<summary><Icon name="file-text" size={20} /> Read the terms</summary>
+									<p>{offer.terms}</p>
+								</details>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</stack-l>
+		{/if}
 	{/if}
 </stack-l>
 
@@ -434,7 +463,7 @@
 		{:else}
 			<RadioGroup
 				legend="Offer this work to"
-				hint="Choosing a contractor asks for the fee."
+				hint="If the Doula is a contractor, you will be asked for the fee."
 				isInline
 				name={targetGroupName}
 				options={[
@@ -592,6 +621,46 @@
 		.in-dialog {
 			/* tokens:ignore -- wide enough for the initial and the area on one line. */
 			inline-size: min(36rem, calc(100dvw - var(--space-8) - 2 * var(--space-6)));
+		}
+
+		.earlier {
+			display: grid;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.earlier-row {
+			display: grid;
+			gap: var(--space-2);
+			padding-block: var(--space-3);
+			border-block-end: var(--border-thin) solid var(--color-outline-variant);
+		}
+
+		.earlier-line {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-1) var(--space-4);
+			align-items: baseline;
+			margin: 0;
+			color: var(--color-on-surface-variant);
+		}
+
+		.earlier-status {
+			display: inline-flex;
+			flex-wrap: wrap;
+			gap: var(--space-2);
+			align-items: center;
+		}
+
+		.earlier-name {
+			color: var(--color-on-surface);
+			font-weight: var(--font-weight-semibold);
+			overflow-wrap: anywhere;
+		}
+
+		.earlier-fee {
+			font-variant-numeric: tabular-nums;
 		}
 
 		summary {

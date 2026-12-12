@@ -1089,20 +1089,17 @@ describe('InvoiceSection.svelte', () => {
 			expect(page.getByRole('button', { name: 'Write off' }).all()).toHaveLength(1);
 		});
 
-
-		it('says how Void and Write off differ, before either is pressed', async () => {
+		it('says what Void and Write off each do, under the Buttons they explain', async () => {
 			await setup({ invoices: [openByHand], isOwnerOrAdmin: true, clientName: 'Camille Boyd' });
 
-			await expect
-				.element(
-					page.getByText(
-						'Both mean Camille Boyd owes nothing on it. Void if it was a mistake; write off if you will not collect it.'
-					)
-				)
-				.toBeVisible();
-			const hint = page.getByText('Both mean Camille Boyd owes nothing on it.', { exact: false }).element();
+			const voidLine = page.getByText('Void: it was a mistake. Camille Boyd owes nothing on it, and the amount goes back to Not billed yet.');
+			const writeOffLine = page.getByText('Write off: you will not collect it. Camille Boyd owes nothing on it, and it stays billed.');
+			await expect.element(voidLine).toBeVisible();
+			await expect.element(writeOffLine).toBeVisible();
 			const voidButton = page.getByRole('button', { name: 'Void', exact: true }).element();
-			expect(hint.compareDocumentPosition(voidButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			const writeOffButton = page.getByRole('button', { name: 'Write off', exact: true }).element();
+			expect(voidButton.compareDocumentPosition(voidLine.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			expect(writeOffButton.compareDocumentPosition(writeOffLine.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		});
 
 		it('says how Refund and Reverse differ above the pair', async () => {

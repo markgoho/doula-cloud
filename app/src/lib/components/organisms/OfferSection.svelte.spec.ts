@@ -233,6 +233,35 @@ describe('OfferSection.svelte', () => {
 		expect(page.getByText('Read the terms', { exact: true }).elements()).toHaveLength(0);
 	});
 
+	it('keeps the open Offer a card first and puts the closed ones under Earlier Offers as rows', async () => {
+		const withdrawn: Offer = { ...openOffer, offerId: 'o-w', state: 'withdrawn', targetName: 'Dana Okafor', terms: 'Withdrawn terms.', decidedAt: `${YEAR}-08-03T16:00:00Z` };
+		const expired: Offer = { ...openOffer, offerId: 'o-e', state: 'expired', targetName: 'Lena Vasquez', amountCents: undefined, terms: undefined };
+		await setup({ offers: [declinedOffer, withdrawn, openOffer, expired], isFormOpened: false });
+
+		const earlier = page.getByRole('heading', { name: 'Earlier Offers', level: 3 });
+		await expect.element(earlier).toBeVisible();
+		const openCard = page.getByText('Awaiting a decision').element();
+		expect(openCard.compareDocumentPosition(earlier.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		await expect.element(page.getByText(/^Withdrawn Aug 3$/)).toBeVisible();
+		await expect.element(page.getByText('Lena Vasquez', { exact: true })).toBeVisible();
+		await page.getByText('Read the terms', { exact: true }).nth(2).click();
+		await expect.element(page.getByText('Withdrawn terms.')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Withdraw', exact: true }).elements()).toHaveLength(1);
+	});
+
+	it('draws no Earlier Offers heading while every Offer is open', async () => {
+		await setup({ offers: [openOffer], isFormOpened: false });
+
+		expect(page.getByRole('heading', { name: 'Earlier Offers' }).elements()).toHaveLength(0);
+	});
+
+	it('draws only rows when no Offer is open', async () => {
+		await setup({ offers: [declinedOffer], isFormOpened: false });
+
+		await expect.element(page.getByRole('heading', { name: 'Earlier Offers' })).toBeVisible();
+		await expect.element(page.getByText('No Offer is open.')).toBeVisible();
+	});
+
 	it('keeps the terms behind a closed disclosure that reads as a thing to press', async () => {
 		await setup({ offers: [openOffer], isFormOpened: false });
 
@@ -501,6 +530,52 @@ describe('OfferSection.svelte', () => {
 		await fillFactsAndSend();
 
 		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', href);
+	});
+
+	it('puts a refusal naming the Doula on the select the summary links, and the link moves focus there', async () => {
+		const message = 'Choose a Doula';
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError(message, { staffId: message }, 400));
+		const { container } = await setup({ onCreate, doulas: employees(DOULA_RADIOS_MAX + 1) });
+
+		await chooseSomeoneHere();
+		await page.getByLabelText('Doula', { exact: true }).selectOptions('staff-3');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', '#offer-doula');
+		await expect.element(page.getByLabelText('Doula', { exact: true })).toHaveAccessibleDescription(message);
+		expect(danglingSummaryTargets(container)).toEqual([]);
+		await page.getByRole('link', { name: message }).click();
+		await expect.element(page.getByLabelText('Doula', { exact: true })).toHaveFocus();
+	});
+
+	it('puts a refusal naming the Doula on the group the summary links when radios are drawn', async () => {
+		const message = 'Choose a Doula';
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError(message, { staffId: message }, 400));
+		await setup({ onCreate });
+
+		await chooseSomeoneHere();
+		await page.getByRole('radio', { name: 'Renata Alvarez' }).click();
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', '#offer-doula-staff-1');
+		await expect.element(page.getByRole('group', { name: 'Doula', exact: true })).toHaveTextContent(message);
+		await page.getByRole('link', { name: message }).click();
+		await expect.element(page.getByRole('radio', { name: 'Renata Alvarez' })).toHaveFocus();
+	});
+
+	it('puts a refusal naming the Doula on the question when the address was typed', async () => {
+		const message = 'Choose a Doula';
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError(message, { staffId: message }, 400));
+		await setup({ onCreate, doulas: employees(DOULA_RADIOS_MAX + 1) });
+
+		await page.getByLabelText('Someone new, by email').click();
+		await page.getByLabelText('Email address').fill('new.doula@example.test');
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', '#offer-target-staff');
+		await expect.element(page.getByRole('group', { name: 'Offer this work to' })).toHaveTextContent(message);
 	});
 
 	it('shows a 403 as a focused error Notice, with the form still open and filled', async () => {

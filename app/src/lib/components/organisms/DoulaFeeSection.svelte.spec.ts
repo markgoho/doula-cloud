@@ -60,7 +60,7 @@ describe('DoulaFeeSection', () => {
 	it('draws a card per fee, headed by whether it is paid, with the days without a year', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Not paid since Jan 27')).toBeVisible();
+		await expect.element(page.getByText('Owed to Lena Vasquez since Jan 27')).toBeVisible();
 		await expect.element(page.getByText('Lena Vasquez', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('on this work since Jan 27')).toBeVisible();
 		await expect.element(page.getByText('Hana Kim', { exact: true })).toBeVisible();

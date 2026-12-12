@@ -778,9 +778,6 @@
 			<Text text={isOwnerOrAdmin ? `${PAYMENT_ON_ITS_WAY_STATUS}. ${paymentOnItsWayLine}` : `${PAYMENT_ON_ITS_WAY_STATUS}.`} />
 		{/if}
 		{#if hasActs}
-			{#if isSettleOffered && !isSettling}
-				<Text text="Both mean {who} owes nothing on it. Void if it was a mistake; write off if you will not collect it." tone="variant" />
-			{/if}
 			{#if canRefund && canReverse}
 				<Text
 					text="Refund if you are giving the money back. Reverse if it never arrived, like a check that bounced."
@@ -814,6 +811,10 @@
 					<Button label="Reverse payment" variant="secondary" describedBy={nameId} onClick={() => startAct('reverse', invoice)} />
 				{/if}
 			</cluster-l>
+			{#if isSettleOffered && !isSettling}
+				<Text text="Void: it was a mistake. {who} owes nothing on it, and the amount goes back to Not billed yet." tone="variant" />
+				<Text text="Write off: you will not collect it. {who} owes nothing on it, and it stays billed." tone="variant" />
+			{/if}
 			{#if settling && isSettling}
 				{@const amount = formatAmount(invoice.amountCents)}
 				{#if settling.kind === 'void'}

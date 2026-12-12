@@ -100,6 +100,8 @@ const AFTER_A_LOSS: NamedClient = { givenName: 'Mira', familyName: 'Castellanos'
 const PREGNANCY_ENDED_DAYS_AGO = 6;
 
 const RATE_CENTS = { birth: 150_000, postpartum: 95_000 } as const;
+// Imani is billed part of her fee, so the Invoices pane still has money left to bill.
+const IMANI_BILLED_CENTS = 60_000;
 
 // Rooted's Birth Plan the size a Practice with a few years behind it has
 // written (#3029): four parts, fifteen questions, the pain-relief questions
@@ -529,7 +531,7 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 	});
 
 	await contractFor(request, roster, today, imani, await portalSessionFor(request, roster, imani));
-	backdateInvoice(await raiseInvoice(request, roster, imani), 12);
+	backdateInvoice(await raiseInvoice(request, roster, imani, { amountCents: IMANI_BILLED_CENTS }), 12);
 	backdateContracts([{ engagementId: imani.engagementId, days: 44, signedAfter: 1 }]);
 	await scheduleVisit(request, roster, imani, priya.staffId, instantAfter(today, 2, 23));
 
