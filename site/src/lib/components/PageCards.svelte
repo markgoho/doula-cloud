@@ -34,15 +34,16 @@ columns as fit at a card's minimum, so it needs no media query (ADR-0024).
 	ul {
 		list-style: none;
 		padding: 0;
-		margin: 0;
 		display: grid;
-		/* auto-fit drops the empty tracks and each card stops at 40ch, so a
-		   short list of cards sits centered under the prose rather than
-		   at the left of a mostly empty row. */
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 30ch), 40ch));
-		justify-content: center;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 30ch), 1fr));
 		max-inline-size: none;
 		gap: var(--space-4);
+	}
+
+	/* One or two cards, such as "Read next", sit in the prose column and
+	   share its edges; three or more take the page's width. */
+	ul:not(:has(> li:nth-child(3))) {
+		max-inline-size: var(--page-measure, var(--measure));
 	}
 
 	a {

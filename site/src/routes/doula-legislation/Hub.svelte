@@ -178,6 +178,10 @@ says so and is noindexed.
 		white-space: nowrap;
 	}
 
+	.places tbody a {
+		scroll-margin-block-start: var(--space-12);
+	}
+
 	.places tbody th {
 		font-weight: normal;
 	}

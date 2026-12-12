@@ -28,6 +28,10 @@ make each of them ambiguous to a screen reader.
 	interface Properties {
 		// The page's one `h1`.
 		title: string;
+		// A long title's opening words, set large, with the rest of the
+		// title under them at heading size, in the same `h1` (a bill's
+		// number, then its title).
+		titleLead?: string;
 		// When the page last changed, RFC 3339 or a bare date. Without it
 		// there is no closing line (an index with nothing to list yet).
 		updated?: string;
@@ -40,7 +44,11 @@ make each of them ambiguous to a screen reader.
 		children: Snippet;
 	}
 
-	let { title, updated, markLinksHome = false, footnote, mainAttributes = {}, children }: Properties = $props();
+	let { title, titleLead, updated, markLinksHome = false, footnote, mainAttributes = {}, children }: Properties = $props();
+
+	const titleRest = $derived(
+		titleLead !== undefined && title.startsWith(`${titleLead}: `) ? title.slice(titleLead.length + 2) : undefined
+	);
 
 	const date = $derived(updated === undefined ? undefined : formatUpdated(updated));
 </script>
@@ -54,7 +62,14 @@ make each of them ambiguous to a screen reader.
 						{#if markLinksHome}
 							<a class="home" href="/" aria-label={PRODUCT_NAME}><SiteMark /></a>
 						{/if}
-						<h1>{title}</h1>
+						{#if titleRest === undefined}
+							<h1>{title}</h1>
+						{:else}
+							<h1 aria-label={title}>
+								<span class="title-lead">{titleLead}</span>
+								<span class="title-rest">{titleRest}</span>
+							</h1>
+						{/if}
 					</stack-l>
 					{@render children()}
 				</stack-l>
@@ -101,7 +116,7 @@ make each of them ambiguous to a screen reader.
 	/* A section's own blocks join them, whatever they are, such as a
 	   tool's fields; one with a table in it sizes to the table instead. */
 	:global(:where(.reading-page) :where(p, ul, ol, dl, blockquote, h1, h2, h3, details)),
-	:global(:where(.reading-page section > stack-l) > :where(:not(table, :has(table)))) {
+	:global(:where(.reading-page main > stack-l, .reading-page section > stack-l) > :where(:not(section, table, :has(table)))) {
 		box-sizing: border-box;
 		inline-size: 100%;
 		max-inline-size: var(--page-measure);
@@ -142,6 +157,24 @@ make each of them ambiguous to a screen reader.
 		font-weight: var(--text-display-weight);
 		line-height: var(--text-display-leading);
 		letter-spacing: var(--text-display-tracking);
+	}
+
+	.title-lead,
+	.title-rest {
+		display: block;
+	}
+
+	.title-rest {
+		margin-block-start: var(--space-3);
+		font-size: var(--text-heading-size);
+		font-weight: var(--text-heading-weight);
+		line-height: var(--text-heading-leading);
+		letter-spacing: var(--text-heading-tracking);
+	}
+
+	/* A prose list's items get room between them, as paragraphs do. */
+	:global(:where(.reading-page) :where(ul.prose-list, ol.prose-list) > li + li) {
+		margin-block-start: var(--space-2);
 	}
 
 	.updated {

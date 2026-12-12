@@ -97,7 +97,7 @@ the visitor changes a field, and nothing leaves the page.
 						</div>
 					{/each}
 				</div>
-				<button type="button" bind:this={addButton} onclick={addRow}>Add another due date</button>
+				<button type="button" class="quiet add" bind:this={addButton} onclick={addRow}>Add another due date</button>
 			</stack-l>
 		</fieldset>
 
@@ -250,6 +250,14 @@ the visitor changes a field, and nothing leaves the page.
 		border: var(--border-thin) solid var(--color-outline);
 		background-color: transparent;
 		color: var(--color-primary);
+	}
+
+	button.quiet:hover {
+		background-color: var(--color-surface-bright);
+	}
+
+	.add {
+		align-self: start;
 	}
 
 	.result {
