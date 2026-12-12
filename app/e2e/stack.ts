@@ -1547,6 +1547,17 @@ export function simulatedDateAfter(days: number): string {
 	return querySQLValue(`SELECT to_char((sim.now() AT TIME ZONE 'UTC')::date + ${days}, 'YYYY-MM-DD')`);
 }
 
+// The simulated date in a Practice's own timezone, days after today, as
+// YYYY-MM-DD: the day the BFF judges a date against (ADR-0036). After 19:00
+// Eastern the UTC date is already tomorrow, so a seed date the BFF refuses
+// in the future takes this one, never simulatedDateAfter (#3145).
+export function simulatedPracticeDateAfter(days: number, zone = 'America/New_York'): string {
+	if (!Number.isSafeInteger(days) || days < 0) {
+		throw new Error(`stack: invalid day count ${days}`);
+	}
+	return querySQLValue(`SELECT to_char((sim.now() AT TIME ZONE ${sqlLiteral(zone)})::date + ${days}, 'YYYY-MM-DD')`);
+}
+
 // stopStack tears the stack down. keepVolume leaves the Postgres volume,
 // the fake GCS bucket and every host-process pidfile's target already
 // dead -- the shape a resumed run needs (#763): the world (rows,
