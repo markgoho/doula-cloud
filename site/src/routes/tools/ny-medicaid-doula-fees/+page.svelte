@@ -123,7 +123,7 @@ under it is added by script and reads the same fees.ts.
 	}
 
 	table {
-		inline-size: 100%;
+		min-inline-size: min(100%, var(--page-measure, var(--measure)));
 		border-collapse: collapse;
 	}
 

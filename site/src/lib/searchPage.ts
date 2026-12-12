@@ -21,6 +21,8 @@ export interface SearchPageSource {
 export interface SearchPage {
 	path: string;
 	title: string;
+	// The title's opening words, when the h1 sets them apart (ReadingPage).
+	titleLead?: string;
 	description: string;
 	// When the page last changed, a bare date. It is the sitemap's lastmod.
 	updated: string;

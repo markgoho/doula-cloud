@@ -52,7 +52,7 @@ Pirsch on the home page only.
 	<link rel="canonical" href={searchPageUrl(page.path)} />
 </svelte:head>
 
-<ReadingPage title={page.title} updated={page.updated} markLinksHome>
+<ReadingPage title={page.title} titleLead={page.titleLead} updated={page.updated} markLinksHome>
 	{@render children()}
 
 	{#if sources.length > 0}

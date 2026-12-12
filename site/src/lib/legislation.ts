@@ -345,6 +345,7 @@ export function billPage(jurisdiction: Jurisdiction, bill: ListedBill, snapshot:
 	return defineSearchPage({
 		path: bill.path,
 		title: `${jurisdiction.name} ${bill.number}: ${plainTitle(bill.title)}`,
+		titleLead: `${jurisdiction.name} ${bill.number}`,
 		description: `${STAGE_LABELS[bill.stage]}${when}. History, sponsors, and a link to ${bill.number} on the legislature's site.`,
 		updated: snapshot.checkedOn,
 		sources: legiscanSource(snapshot)

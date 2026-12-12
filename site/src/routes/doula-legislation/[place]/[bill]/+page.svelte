@@ -98,6 +98,10 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 <style>
 	.note {
 		display: grid;
+		box-sizing: border-box;
+		inline-size: 100%;
+		max-inline-size: var(--page-measure, var(--measure));
+		margin-inline: auto;
 		gap: var(--space-2);
 		padding: var(--space-4) var(--space-5);
 		border: var(--border-thin) solid var(--color-outline-variant);
@@ -174,6 +178,8 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 	}
 
 	.history {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
 		padding: 0;
 		list-style: none;
 		overflow-wrap: anywhere;
@@ -181,9 +187,10 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 
 	.history li {
 		display: grid;
-		grid-template-columns: minmax(min(100%, 14ch), max-content) minmax(0, 1fr);
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
 		gap: var(--space-1) var(--space-4);
-		padding-block: var(--space-3);
+		padding-block: var(--space-2);
 		border-block-start: var(--border-thin) solid var(--color-outline-variant);
 	}
 
