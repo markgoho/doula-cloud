@@ -42,13 +42,11 @@
 	import { matchHistory } from '#lib/clientMatch.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
-	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import QuestionPage from '#lib/components/templates/QuestionPage.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
@@ -56,9 +54,10 @@
 	// #1710: a save leaves this page, so her record says it happened.
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { detailsQuestions } from '../details.js';
+	import DetailsAfterJoin from './DetailsAfterJoin.svelte';
 	import JoinOnFile from './JoinOnFile.svelte';
 	import { matchedFacts } from './matchedFacts.js';
-	import { DROPPED_ADVICE, joinResult, KEPT_STAYS } from './readableChanges.js';
+	import { DROPPED_ADVICE, joinResult } from './readableChanges.js';
 	import { refusedJoin } from './refusedJoin.js';
 
 	const ID_PATTERN = /^[\w-]+$/;
@@ -253,11 +252,7 @@
 	>
 		{#snippet content()}
 			<stack-l space="var(--space-5)">
-				<stack-l space="var(--space-3)">
-					<Heading level={2} variant="section" text={`${result.name}'s details after the join`} />
-					<Text step="body-sm" tone="muted" text={KEPT_STAYS} />
-					<SummaryList rows={result.rows} />
-				</stack-l>
+				<DetailsAfterJoin name={result.name} rows={result.rows} />
 				<Text
 					step="body-sm"
 					tone="muted"

@@ -182,3 +182,8 @@ export const activityPage: RecordActivityPage = {
 	]
 };
 
+export const lastActivityPage: RecordActivityPage = {
+	hasMore: false,
+	items: [{ id: 'x', at: '2026-05-01T15:00:00Z', event: 'erased', actorName: 'DoulaCloud', actorKind: 'system' }]
+};
+

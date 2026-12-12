@@ -77,6 +77,12 @@ function continueButton() {
 	return testPage.getByRole('button', { name: /^(Continue|Join the two records|Keep both records)$/ });
 }
 
+async function submitJoin() {
+	await expect.element(continueButton()).toBeVisible();
+	await testPage.getByLabelText('Yes, join the two records into one').click();
+	await continueButton().click();
+}
+
 beforeEach(() => {
 	goto.mockReset();
 	goto.mockResolvedValue(undefined);
@@ -122,10 +128,7 @@ describe('the join page', () => {
 	it('says the join could not be done, without connection words, when the BFF fails', async () => {
 		answer({ mergeResponse: jsonResponse({ code: 'INTERNAL', message: 'internal error' }, 500) });
 		await setup();
-		await expect.element(continueButton()).toBeVisible();
-
-		await testPage.getByLabelText('Yes, join the two records into one').click();
-		await continueButton().click();
+		await submitJoin();
 
 		await expect.element(testPage.getByText('We could not join the two records. Try again.')).toBeVisible();
 	});
@@ -193,10 +196,7 @@ describe('the join page', () => {
 	it('shows a refused join in words and stays', async () => {
 		answer({ mergeResponse: jsonResponse({ code: 'FORBIDDEN', message: 'Nope, not today.' }, 403) });
 		await setup();
-		await expect.element(continueButton()).toBeVisible();
-
-		await testPage.getByLabelText('Yes, join the two records into one').click();
-		await continueButton().click();
+		await submitJoin();
 
 		await expect.element(testPage.getByText('There is a problem')).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();

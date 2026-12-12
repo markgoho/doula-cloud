@@ -4,21 +4,18 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClientDetail, RecordActivityPage } from '#lib/clientDetail.js';
 import type { EraseEligibility } from '#lib/clientErasure.js';
-import { registerLayoutPrimitives } from '#lib/primitives/index.js';
-import '#lib/styles/app.css';
 import { gotoWithOutcome } from '#lib/outcome.js';
 import { holdChangeFocus } from '#lib/changeFocus.js';
 import { rememberOpenedFromSearch } from '#lib/clientSearchStore.js';
 import Page from './+page.svelte';
+import { installRecordPage } from './clientRecord.testing.js';
 import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
-import { toPageState } from '../../../../routeFixture.js';
-import { activityPage, detail as baseDetail, notesPage } from './clientRecord.fixture.js';
+import { activityPage, detail as baseDetail, lastActivityPage, notesPage } from './clientRecord.fixture.js';
 import { fixture } from './page.fixture.js';
 
-if (!customElements.get('center-l')) registerLayoutPrimitives();
+installRecordPage();
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
-Object.assign(pageState, toPageState(fixture));
 
 vi.mock('#lib/api.js', () => import('#testing/routePage.js'));
 
@@ -659,12 +656,7 @@ describe('Activity', () => {
 
 	it('loads more from the cursor and hides the button on the last page', async () => {
 		atSection('activity');
-		await setup({
-			more: {
-				hasMore: false,
-				items: [{ id: 'x', at: '2026-05-01T15:00:00Z', event: 'erased', actorName: 'DoulaCloud', actorKind: 'system' }]
-			}
-		});
+		await setup({ more: lastActivityPage });
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
 		await expect.element(testPage.getByText('Data erased on request')).toBeVisible();

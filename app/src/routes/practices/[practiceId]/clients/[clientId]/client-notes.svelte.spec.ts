@@ -78,6 +78,21 @@ const button = (name: string) =>
 		? testPage.getByRole('button', { name: new RegExp(`^${name} the note`) })
 		: testPage.getByRole('button', { name, exact: true });
 
+const refusedChange = {
+	write: () => Promise.resolve(jsonResponse({ code: 'forbidden', message: 'Only the person who wrote a note can change it.' }, 403))
+};
+
+async function addNote(text: string) {
+	await field('Add a note').fill(text);
+	await button('Add note').click();
+}
+
+async function changeNote(text: string) {
+	await button('Change').click();
+	await field('Change note').fill(text);
+	await button('Save').click();
+}
+
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
 	pageState.url = new URL(fixture.url);
@@ -337,8 +352,7 @@ describe('adding a note', () => {
 
 	it('says a failed save is not a lost connection when the server answers with a body the BFF never sends', async () => {
 		await setup({ write: () => Promise.resolve(jsonResponse({ error: 'internal' }, 500)) });
-		await field('Add a note').fill('Kept.');
-		await button('Add note').click();
+		await addNote('Kept.');
 
 		await expect.element(testPage.getByText('We could not add the note. Try again.')).toBeVisible();
 		await expect.element(testPage.getByText(/needs a connection/)).not.toBeInTheDocument();
@@ -346,8 +360,7 @@ describe('adding a note', () => {
 
 	it('says a server failure in words and keeps what was typed', async () => {
 		await setup({ write: () => Promise.resolve(jsonResponse('boom', 500)) });
-		await field('Add a note').fill('Kept.');
-		await button('Add note').click();
+		await addNote('Kept.');
 
 		await expect.element(testPage.getByText('We could not add the note. Try again.')).toBeVisible();
 		await expect.element(field('Add a note')).toHaveValue('Kept.');
@@ -409,12 +422,8 @@ describe('changing a note', () => {
 	});
 
 	it('drops the words about a cleared note as soon as it has words again, and a refusal on the next edit', async () => {
-		await setup({
-			write: () => Promise.resolve(jsonResponse({ code: 'forbidden', message: 'Only the person who wrote a note can change it.' }, 403))
-		});
-		await button('Change').click();
-		await field('Change note').fill(' ');
-		await button('Save').click();
+		await setup(refusedChange);
+		await changeNote(' ');
 		await expect.element(testPage.getByText('Write something in the note before you save it.')).toBeVisible();
 
 		await field('Change note').fill('Edited.');
@@ -428,13 +437,8 @@ describe('changing a note', () => {
 	});
 
 	it('says the BFF sentence for a refused change on the field, and keeps the typing', async () => {
-		await setup({
-			write: () =>
-				Promise.resolve(jsonResponse({ code: 'forbidden', message: 'Only the person who wrote a note can change it.' }, 403))
-		});
-		await button('Change').click();
-		await field('Change note').fill('Edited.');
-		await button('Save').click();
+		await setup(refusedChange);
+		await changeNote('Edited.');
 
 		await expect.element(testPage.getByText('Only the person who wrote a note can change it.')).toBeVisible();
 		await expect.element(field('Change note')).toHaveValue('Edited.');

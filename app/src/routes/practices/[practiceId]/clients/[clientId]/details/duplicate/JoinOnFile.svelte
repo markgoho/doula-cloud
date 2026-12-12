@@ -37,7 +37,8 @@
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { detailsQuestions } from '../details.js';
-	import { answerPairs, DROPPED_ADVICE, joinResult, KEPT_STAYS } from './readableChanges.js';
+	import DetailsAfterJoin from './DetailsAfterJoin.svelte';
+	import { answerPairs, DROPPED_ADVICE, joinResult } from './readableChanges.js';
 	import { refusedJoin } from './refusedJoin.js';
 
 	let { otherId }: { otherId: string } = $props();
@@ -172,11 +173,7 @@
 						<Heading level={2} variant="section" text="Care, requests and notes that come across" />
 						<Text tone="variant" text={movedWords(preview.value.moves)} />
 					</stack-l>
-					<stack-l space="var(--space-3)">
-						<Heading level={2} variant="section" text={`${result.name}'s details after the join`} />
-						<Text step="body-sm" tone="muted" text={KEPT_STAYS} />
-						<SummaryList rows={result.rows} />
-					</stack-l>
+					<DetailsAfterJoin name={result.name} rows={result.rows} />
 					{#if preview.value.waitingInviteRevoked}
 						<Notice
 							variant="info"

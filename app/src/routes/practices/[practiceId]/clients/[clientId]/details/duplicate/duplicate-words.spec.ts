@@ -1,24 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { ClientEditFields, CollisionMatch } from '#lib/client.js';
+import { blankClientFields, type ClientEditFields, type CollisionMatch } from '#lib/client.js';
 import { RefusalError } from '#lib/formErrors.js';
 import { matchedFacts } from './matchedFacts.js';
 import { answerPairs, joinResult } from './readableChanges.js';
 import { refusedJoin } from './refusedJoin.js';
 
-const blank: ClientEditFields = {
-	givenName: '',
-	familyName: '',
-	preferredName: '',
-	email: '',
-	phone: '',
-	addressLine1: '',
-	addressLine2: '',
-	addressLocality: '',
-	addressRegion: '',
-	addressPostalCode: '',
-	dateOfBirth: '',
-	fieldValues: {}
-};
+const blank: ClientEditFields = blankClientFields();
 
 const match: CollisionMatch = {
 	...blank,

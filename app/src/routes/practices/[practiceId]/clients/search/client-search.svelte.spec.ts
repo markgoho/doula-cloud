@@ -132,6 +132,18 @@ async function searchForAda() {
 	return testPage.getByRole('heading', { level: 2, name: '1 match' });
 }
 
+async function searchByName(name: string) {
+	await testPage.getByLabelText('Name').fill(name);
+	await testPage.getByRole('button', { name: 'Search' }).click();
+}
+
+async function searchByBirthDate(month: string, day: string, year: string) {
+	await testPage.getByLabelText('Month').fill(month);
+	await testPage.getByLabelText('Day').fill(day);
+	await testPage.getByLabelText('Year').fill(year);
+	await testPage.getByRole('button', { name: 'Search' }).click();
+}
+
 describe('the search that fronts intake (#498)', () => {
 	it('refuses a search with nothing typed, naming the reason and moving focus to it', async () => {
 		await setup();
@@ -245,8 +257,7 @@ describe('the search that fronts intake (#498)', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
 		await setup();
 
-		await testPage.getByLabelText('Name').fill('Nadia');
-		await testPage.getByRole('button', { name: 'Search' }).click();
+		await searchByName('Nadia');
 
 		await expect.element(testPage.getByText('The name goes into Given name on the next page.')).toBeVisible();
 	});
@@ -265,14 +276,10 @@ describe('the search that fronts intake (#498)', () => {
 	it('clears the last result when the next search is refused before it is sent', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ matches: [], moreCount: 0 }));
 		await setup();
-		await testPage.getByLabelText('Name').fill('Nadia');
-		await testPage.getByRole('button', { name: 'Search' }).click();
+		await searchByName('Nadia');
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'No Clients match.' })).toBeVisible();
 
-		await testPage.getByLabelText('Month').fill('13');
-		await testPage.getByLabelText('Day').fill('40');
-		await testPage.getByLabelText('Year').fill('1988');
-		await testPage.getByRole('button', { name: 'Search' }).click();
+		await searchByBirthDate('13', '40', '1988');
 
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'No Clients match.' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: 'Add a new Client' })).not.toBeInTheDocument();
@@ -658,10 +665,7 @@ describe('a result and the way back to it (#2754)', () => {
 	it('says which part of an impossible date is wrong, and marks only that box', async () => {
 		await setup();
 
-		await testPage.getByLabelText('Month').fill('12');
-		await testPage.getByLabelText('Day').fill('40');
-		await testPage.getByLabelText('Year').fill('1988');
-		await testPage.getByRole('button', { name: 'Search' }).click();
+		await searchByBirthDate('12', '40', '1988');
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Day must be between 1 and 31' }))

@@ -343,6 +343,8 @@ describe('runAnswerSections', () => {
 		}
 	];
 	const base = '/practices/p/clients/c/details';
+	const sectionsAfterNamingAnnie = (record: ClientDetail) =>
+		runAnswerSections(record, typed({ givenName: 'Anne-Marie', familyName: 'Ochieng', preferredName: 'Annie' }), sections, base);
 
 	it('lists what the run asked and was answered, and nothing passed over or already on file', () => {
 		const record = detail({
@@ -365,24 +367,20 @@ describe('runAnswerSections', () => {
 	it('lists the name when a blank preferred name was given, and not when only the names on file are typed', () => {
 		const record = detail({ ...complete, preferredName: '' });
 
-		const [listed] = runAnswerSections(record, typed({ givenName: 'Anne-Marie', familyName: 'Ochieng', preferredName: 'Annie' }), sections, base);
+		const [listed] = sectionsAfterNamingAnnie(record);
 
 		expect(listed!.answers.map((row) => row.label)).toEqual(['Preferred name']);
 		expect(runAnswerSections(record, typed({ givenName: 'Anne-Marie', familyName: 'Ochieng' }), sections, base)).toEqual([]);
 	});
 
 	it('lists the whole name when the family name was asked too', () => {
-		const record = detail({ ...complete, familyName: '', preferredName: '' });
-
-		const [listed] = runAnswerSections(record, typed({ givenName: 'Anne-Marie', familyName: 'Ochieng', preferredName: 'Annie' }), sections, base);
+		const [listed] = sectionsAfterNamingAnnie(detail({ ...complete, familyName: '', preferredName: '' }));
 
 		expect(listed!.answers[0]).toMatchObject({ label: 'Name', value: 'Anne-Marie Ochieng, called Annie' });
 	});
 
 	it('lists the preferred name alone when the names on file were not asked', () => {
-		const record = detail({ ...complete, preferredName: '' });
-
-		const [listed] = runAnswerSections(record, typed({ givenName: 'Anne-Marie', familyName: 'Ochieng', preferredName: 'Annie' }), sections, base);
+		const [listed] = sectionsAfterNamingAnnie(detail({ ...complete, preferredName: '' }));
 
 		expect(listed!.answers).toHaveLength(1);
 		expect(listed!.answers[0]).toMatchObject({ label: 'Preferred name', value: 'Annie', changes: 'preferred name' });

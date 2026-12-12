@@ -17,6 +17,15 @@ function match(overrides: Partial<ClientSearchMatch> = {}): ClientSearchMatch {
 	};
 }
 
+const two = [
+	{ engagementId: 'e1', kind: 'birth', status: 'completed', createdAt: '2024-09-12T15:00:00Z' },
+	{ engagementId: 'e2', kind: 'postpartum', status: 'completed', createdAt: '2024-10-12T15:00:00Z' }
+];
+
+function completedPostpartum(doulaNames: string[]) {
+	return { kind: 'postpartum', state: 'completed', endedAt: '2025-08-20T15:00:00Z', doulaNames };
+}
+
 describe('matchedLine', () => {
 	it.each([
 		[{ matched: ['name'] }, 'Matched the name Millie Boyd'],
@@ -85,11 +94,7 @@ describe('careLine', () => {
 	});
 
 	it('counts the pieces of care where there are two or more', () => {
-		const two = [
-			{ engagementId: 'e1', kind: 'birth', status: 'completed', createdAt: '2024-09-12T15:00:00Z' },
-			{ engagementId: 'e2', kind: 'postpartum', status: 'completed', createdAt: '2024-10-12T15:00:00Z' }
-		];
-		const ended = { kind: 'postpartum', state: 'completed', endedAt: '2025-08-20T15:00:00Z', doulaNames: ['Bethany Kroll'] };
+		const ended = completedPostpartum(['Bethany Kroll']);
 		expect(careLine(match({ engagements: two, latestCare: ended }), eastern)).toBe(
 			'Client since Sep 2024 · 2 pieces of care, last: postpartum with Bethany Kroll, ended Aug 2025'
 		);
@@ -125,11 +130,7 @@ describe('careLine', () => {
 	});
 
 	it('names every Doula of every piece of care, once, when there are two or more', () => {
-		const two = [
-			{ engagementId: 'e1', kind: 'birth', status: 'completed', createdAt: '2024-09-12T15:00:00Z' },
-			{ engagementId: 'e2', kind: 'postpartum', status: 'completed', createdAt: '2024-10-12T15:00:00Z' }
-		];
-		const ended = { kind: 'postpartum', state: 'completed', endedAt: '2025-08-20T15:00:00Z', doulaNames: ['Kimiko Nakashima'] };
+		const ended = completedPostpartum(['Kimiko Nakashima']);
 		expect(
 			careLine(
 				match({ engagements: two, latestCare: ended, careDoulaNames: ['Kimiko Nakashima', 'Rowan Petrosyan'] }),
