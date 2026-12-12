@@ -84,8 +84,12 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | Folded, closed | Bills that mention doulas only in their text · {n} |
 | No bill names doulas | No bill here has doulas in its title or summary. |
 | Each bill, one row | {number} in its own column; {title}, a link to the bill's page, cut at three lines; the note or summary under it, when there is one; four short bars for how far it has got (hidden from a screen reader, which reads the words); {stage label}, {date}, and in a group that mixes sessions, ({years} session). The link's accessible name is {number}: {title} |
+| Under a bill with a live same-as companion | Same as {number}. ({number} a link to its page; the companion has no row of its own) |
+| Under a bill that replaced another | {The Assembly's \| The House's \| The Senate's} version, {number}, was replaced by this bill on {date}. When the number's letters do not say a chamber: {number} was replaced by this bill on {date}. With no date: "on {date}" is left out. The replaced bill has no row of its own, and no place in the hub's latest actions; its page stays |
 | `h2` | Where this comes from (the last-action paragraph and the credit, as on the hub) |
 | `h2` | About DoulaCloud (as on the hub) |
+
+Bills are related by LegiScan's same-as and replaced-by links, never by title (#3315).
 
 Groups, for a bill that names doulas in its title or summary: **Open** is every bill LegiScan has not marked final, furthest along first (passed both chambers, passed one, introduced, filed before the session), then newest stage date. **Became law** and **Adopted** hold a bill that became law and a resolution, memorial or amendment that passed, whatever the session. Adopted is its own group, with a line under it, because a resolution that passed is not a law and "Became law" would say it is. **Ended** is everything else that is final: failed, vetoed, or left at a stage in a session LegiScan has archived. LegiScan's "adjourned" flag is not used for any of this: New York's is set when the legislature leaves for the year, with bills still waiting on the governor.
 

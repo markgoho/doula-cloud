@@ -48,6 +48,7 @@ const tracked = (id: number, over: Partial<TrackedBill> = {}): TrackedBill => ({
     type: 'Introduced',
     date: '2025-01-23',
   },
+  companions: [],
   final: false,
   matchedOn: '2026-12-12',
   readOn: '2026-12-12',

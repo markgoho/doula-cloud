@@ -107,6 +107,56 @@ describe('/doula-legislation/<place> (#3256)', () => {
 		await expect.element(line.getByText('Would study doula-friendly hospitals.')).toBeVisible();
 	});
 
+	it('shows a replaced bill as one line under the bill that replaced it, not as its own entry', async () => {
+		const [place] = jurisdictions(
+			[
+				trackedBill({ id: 5665, number: 'S5665B', companions: [{ kind: 'replaces', id: 7332, number: 'A7332' }] }),
+				trackedBill({
+					id: 7332,
+					number: 'A7332',
+					lastAction: { date: '2026-06-03', action: 'SUBSTITUTED BY S5665B' },
+					companions: [{ kind: 'replaced-by', id: 5665, number: 'S5665B' }]
+				}),
+				trackedBill({
+					id: 7,
+					number: 'XB7',
+					lastAction: { date: '2026-06-04', action: 'X' },
+					companions: [{ kind: 'replaces', id: 8, number: 'XB8' }]
+				}),
+				// eslint-disable-next-line unicorn/no-null -- the snapshot is JSON, and a bill with no history has a null last action
+				trackedBill({ id: 8, number: 'XB8', lastAction: null })
+			],
+			{}
+		);
+		await renderPlace(place);
+		await expect
+			.element(testPage.getByText("The Assembly's version, A7332, was replaced by this bill on June 3, 2026."))
+			.toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'A7332', exact: true })).toHaveAttribute(
+			'href',
+			'/doula-legislation/new-york/a7332-2025'
+		);
+		expect(testPage.getByRole('link', { name: /^A7332:/ }).query()).toBeNull();
+		await expect.element(testPage.getByText('XB8 was replaced by this bill.')).toBeVisible();
+	});
+
+	it('shows live same-as companions as one entry with both numbers', async () => {
+		const [place] = jurisdictions(
+			[
+				trackedBill({ id: 1, number: 'S1', companions: [{ kind: 'same-as', id: 2, number: 'A2' }] }),
+				trackedBill({ id: 2, number: 'A2', companions: [{ kind: 'same-as', id: 1, number: 'S1' }] })
+			],
+			{}
+		);
+		await renderPlace(place);
+		await expect.element(testPage.getByRole('link', { name: 'A2', exact: true })).toHaveAttribute(
+			'href',
+			'/doula-legislation/new-york/a2-2025'
+		);
+		expect(testPage.getByRole('link', { name: /^A2:/ }).query()).toBeNull();
+		await expect.element(testPage.getByRole('link', { name: /^S1:/ })).toBeVisible();
+	});
+
 	it('counts each group in a strip of links to it', async () => {
 		await renderPlace(ny);
 		await expect.element(testPage.getByRole('link', { name: '1 Open' })).toHaveAttribute('href', '#open');

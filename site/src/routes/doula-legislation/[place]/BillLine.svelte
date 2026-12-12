@@ -8,7 +8,7 @@ language (DESIGN.md); the number column folds above the title in a narrow
 column, so nothing here needs a media query (ADR-0024).
 -->
 <script lang="ts">
-	import { plainTitle, STAGE_LABELS, type ListedBill } from '#lib/legislation.js';
+	import { chamberVersion, plainTitle, STAGE_LABELS, type ListedBill } from '#lib/legislation.js';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import StageTrack from '../StageTrack.svelte';
 
@@ -28,6 +28,17 @@ column, so nothing here needs a media query (ADR-0024).
 	{#if bill.note ?? bill.summary}
 		<p class="bill-summary">{bill.note ?? bill.summary}</p>
 	{/if}
+	{#each bill.sameAs as other (other.path)}
+		<p class="bill-related">Same as <a href={other.path}>{other.number}</a>.</p>
+	{/each}
+	{#each bill.replaces as old (old.path)}
+		{@const label = chamberVersion(old.number)}
+		{@const when = old.date === undefined ? undefined : formatUpdated(old.date)}
+		<p class="bill-related">
+			{#if label}{label}, <a href={old.path}>{old.number}</a>, was{:else}<a href={old.path}>{old.number}</a> was{/if}
+			replaced by this bill{#if when}&#32;on <time datetime={when.datetime}>{when.text}</time>{/if}.
+		</p>
+	{/each}
 	<span class="bill-stage">
 		<StageTrack stage={bill.stage} />
 		<span
@@ -66,6 +77,13 @@ column, so nothing here needs a media query (ADR-0024).
 	.bill-summary {
 		grid-column: -2;
 		max-inline-size: var(--measure);
+	}
+
+	.bill-related {
+		grid-column: -2;
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-meta-size);
+		line-height: var(--text-meta-leading);
 	}
 
 	.bill-stage {
