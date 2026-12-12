@@ -1,0 +1,915 @@
+[
+  {
+    "code": "OH",
+    "status": "fee-schedule",
+    "summary": "Ohio Medicaid added doulas as a provider type (09) in October 2024 under OAC 5160-8-43. Fee-for-service pays $12.50 per 15-minute unit (T1032) for antepartum and postpartum support, up to 48 units without prior authorization, and $600 per birth (T1033) for labor and delivery. The coverage period runs from conception (or first antepartum visit) to 365 days after delivery.",
+    "benefitStart": "2024-10-03",
+    "rateEffectiveDate": null,
+    "services": [
+      {
+        "code": "T1032",
+        "modifiers": null,
+        "label": "Antepartum and postpartum support (visits, including telehealth)",
+        "unit": "15 minutes",
+        "rates": [
+          {
+            "region": null,
+            "cents": 1250
+          }
+        ],
+        "max": 48,
+        "maxNote": "units per coverage period without prior authorization; prior authorization can be requested for more",
+        "detail": "Consultation and telehealth visits count; paid in 15-minute units",
+        "sourceIds": [
+          "misp-overview",
+          "oac-5160-8-43"
+        ]
+      },
+      {
+        "code": "T1033",
+        "modifiers": null,
+        "label": "Labor and delivery support (per diem)",
+        "unit": "birth",
+        "rates": [
+          {
+            "region": null,
+            "cents": 60000
+          }
+        ],
+        "max": 1,
+        "maxNote": "once per ten months; no prior authorization",
+        "detail": "$600 per birth regardless of how long labor lasts",
+        "sourceIds": [
+          "misp-overview",
+          "oac-5160-8-43"
+        ]
+      }
+    ],
+    "managedCare": "MCOs are required to cover doula services and reimburse at least the FFS rate through October 2026 (per the ODM overview last updated 2026-01-22). Each MCO has its own fee schedule; rates after October 2026 are not stated in the sources read.",
+    "eligibility": "Doula certification issued by the Ohio Board of Nursing, verified to ODM at enrollment; provider type 09. Independent doulas bill directly; clinics, FQHCs, birth centers, hospitals, professional medical groups and RHCs may bill on behalf of a doula.",
+    "legislation": [],
+    "findYourLegislatorUrl": "https://www.legislature.ohio.gov/legislators/find-your-legislator",
+    "sources": [
+      {
+        "id": "misp-overview",
+        "url": "https://dam.assets.ohio.gov/image/upload/medicaid.ohio.gov/Families%2C%20Individuals/Programs/MISP/MISP_Services_Overview_V_2.0_FINAL_1.22.2026.pdf",
+        "title": "Maternal and Infant Support Program (MISP) Services, Version 2.0 (Ohio Department of Medicaid), Last Updated 1/22/2026",
+        "checked": "2026-12-12",
+        "quote": "T1032 \u2013 Services provided by a doula birth worker, per 15 min unit: $12.50 per unit; T1033 \u2013 Services provided by a doula birth worker, per diem: $600 per birth, regardless of how long labor lasts. MCOs are required to cover doula services and reimburse at least the FFS rate through October 2026. T1032 ... Up to 48 units without a PA; Doulas may submit a PA to bill for visits should the mother require additional services beyond the allowable 48 units. T1033 ... No PA needed; T1033 can be billed once per ten (10) months. Max Reimbursement: $1,200 per pregnancy and postpartum period. OAC Rule Citation: OAC Rule 5160-8-43: Doulas; Effective Date: 10/3/2024"
+      },
+      {
+        "id": "oac-5160-8-43",
+        "url": "https://codes.ohio.gov/assets/laws/administrative-code/authenticated/5160/0/8/5160-8-43_20251001.pdf",
+        "title": "Ohio Administrative Code Rule 5160-8-43 Doula services (effective October 1, 2025)",
+        "checked": "2026-12-12",
+        "quote": "(2) During a coverage period, payment may be made for the following doula services: (a) One comprehensive support service, regardless of duration, provided during labor and delivery; and (b) Antepartum and postpartum support services, including consultation and telehealth visits, provided in fifteen-minute units up to a maximum of forty-eight units."
+      }
+    ],
+    "uncertain": "Appendix DD (OAC 5160-1-60) fee schedule itself was not read; rates come from ODM's MISP overview (updated 2026-01-22), which agrees with an ODM MCO contract document from 2025-08-28. No effective date for the dollar rates is stated. The overview's $1,200 maximum equals 48 units x $12.50 + $600. Live Ohio bills changing doula coverage were not searched."
+  },
+  {
+    "code": "OK",
+    "status": "covered-no-public-rate",
+    "summary": "SoonerCare has covered doula services since 2023-07-01 (SPA OK-23-0014): up to eight prenatal/postpartum visits and one labor and delivery visit per member, each visit at least 60 minutes, on a physician or licensed practitioner recommendation. The State Plan pays doulas a percentage of the physician fee schedule (40% for prenatal and postpartum visits; 40% or 65% for labor and delivery by delivery type), with doula modifiers; no dollar amount per doula code was found.",
+    "benefitStart": "2023-07-01",
+    "rateEffectiveDate": "2023-07-01",
+    "services": [],
+    "managedCare": "Not stated in the sources read (SoonerSelect managed care began 2024).",
+    "eligibility": "At least 18 years old, with an NPI, and certified by an organization recognized by OHCA (birth, postpartum, full-spectrum or community-based doula).",
+    "legislation": [],
+    "findYourLegislatorUrl": "https://www.oklegislature.gov/FindMyLegislature.aspx",
+    "sources": [
+      {
+        "id": "spa",
+        "url": "https://www.medicaid.gov/medicaid/spa/downloads/OK-23-0014.pdf",
+        "title": "Oklahoma State Plan Amendment OK-23-0014 (approved 2023-06-26, effective 2023-07-01)",
+        "checked": "2026-12-12",
+        "quote": "Beneficiaries are allowed eight prenatal/postpartum visits and one Labor & Delivery Care visit. Visits have a minimum duration of 60 minutes ... Reimbursement for doula services will be made based on a percentage of the physician fee schedule, according to the type of visit: For prenatal and postpartum visits, payment will be made at 40% of the physician fee schedule. For labor & delivery visits, payment will be made at 40% of the physician fee schedule for a cesarean delivery-only visit, or at 65% for vaginal delivery-only, vaginal delivery after previous cesarean delivery, or cesarean delivery following vaginal delivery attempt. Doula providers will use the appropriate code modifier for all procedure codes. The agency's fee schedule rate was set as of July 1, 2023"
+      },
+      {
+        "id": "oac",
+        "url": "https://oklahoma.gov/ohca/policies-and-rules/xpolicy/medical-providers-fee-for-service/individual-providers-and-specialties/doula/doula-coverage.html",
+        "title": "OAC 317:30-5-1217 Doula general coverage [Revised 09-01-2026] (Oklahoma Health Care Authority)",
+        "checked": "2026-12-12",
+        "quote": "There is a total of eight (8) visits allowed for the member. ... Labor and delivery. There is one (1) visit allowed, regardless of the duration. The minimum visit length is sixty (60) minutes. ... A PA is not required to access the standard doula benefit package. ... All doula services ... are reimbursed per the methodology established in the Oklahoma Medicaid State Plan."
+      }
+    ],
+    "uncertain": "The OHCA Prov_fee_sch_TXIX_10012026 file was searched: it has no T1032/T1033 rows, and the physician codes plus doula modifier that OHCA uses for doulas were not identified, so no dollar rate is published here. Computing 40%/65% of a physician rate would require the code list, which was not found. SoonerSelect plan rates not checked."
+  },
+  {
+    "code": "OR",
+    "status": "fee-schedule",
+    "summary": "Oregon Health Plan covers birth doula services through a State Plan preventive service benefit. Fee-for-service pays a global benefit of $1,505 per pregnancy (two prenatal visits, two postpartum visits, and support at delivery), $645 for delivery-only, and $215 per support visit, with up to four additional support visits for 12 months after the pregnancy ends (from 2025-01-01).",
+    "benefitStart": null,
+    "rateEffectiveDate": "2025-01-01",
+    "services": [
+      {
+        "code": "T1033",
+        "modifiers": "HD",
+        "label": "Global doula benefit (2 prenatal visits, 2 postpartum visits, support at delivery)",
+        "unit": "pregnancy",
+        "rates": [
+          {
+            "region": null,
+            "cents": 150500
+          }
+        ],
+        "max": 1,
+        "maxNote": "bill once per pregnancy, after the day of delivery",
+        "detail": "Visits at home or as part of an office visit",
+        "sourceIds": [
+          "billing-guide",
+          "rate-notice"
+        ]
+      },
+      {
+        "code": "T1033",
+        "modifiers": "22",
+        "label": "Doula services, day of delivery only",
+        "unit": "birth",
+        "rates": [
+          {
+            "region": null,
+            "cents": 64500
+          }
+        ],
+        "max": 1,
+        "maxNote": "only one delivery code per patient",
+        "detail": "Partial service rate",
+        "sourceIds": [
+          "billing-guide"
+        ]
+      },
+      {
+        "code": "T1033",
+        "modifiers": null,
+        "label": "Support visit (partial service: each visit actually provided)",
+        "unit": "visit",
+        "rates": [
+          {
+            "region": null,
+            "cents": 21500
+          }
+        ],
+        "max": 4,
+        "maxNote": "up to 2 prenatal and 2 postpartum when billing partial services",
+        "detail": "Used when not billing the global benefit",
+        "sourceIds": [
+          "billing-guide"
+        ]
+      },
+      {
+        "code": "T1033",
+        "modifiers": null,
+        "label": "Additional support visit (beyond the global package)",
+        "unit": "visit",
+        "rates": [
+          {
+            "region": null,
+            "cents": 21500
+          }
+        ],
+        "max": 4,
+        "maxNote": "up to four additional visits, any mix of prenatal and postpartum, for 12 months after the pregnancy ends",
+        "detail": "Billed separately beyond the global benefit",
+        "sourceIds": [
+          "billing-guide",
+          "rate-notice"
+        ]
+      }
+    ],
+    "managedCare": "Billing guide covers fee-for-service (open card) members only. CCO (coordinated care organization) members: contact the member's CCO; the guide gives no CCO rate.",
+    "eligibility": "Doulas certified and registered by the Oregon Traditional Health Worker (THW) Program; provider type 13, specialty 600, NPI taxonomy 374J00000X.",
+    "legislation": [],
+    "findYourLegislatorUrl": "https://www.oregonlegislature.gov/FindYourLegislator/leg-districts.html",
+    "sources": [
+      {
+        "id": "billing-guide",
+        "url": "https://www.oregon.gov/oha/HSD/OHP/Tools/Doula-Billing-Guide.pdf",
+        "title": "Birth Doula Fee-for-Service (Open Card) Billing Guide, January 2025 (Oregon Health Authority)",
+        "checked": "2026-12-12",
+        "quote": "The global doula benefit is four maternity support visits (two visits before delivery and two visits after delivery), and doula support provided on the day of delivery. ... Bill only once per pregnancy. Bill after the day of delivery. T1033 HD Global doula benefit with support at delivery $1505.00. T1033 22 Doula services day of delivery only $645.00. T1033 Support visit (each visit, up to 2 prenatal and 2 postpartum visits $215.00. OHA will pay up to four additional support visits to be billed separately beyond the global birth doula package. The additional support visits may occur anytime in any combination of prenatal and postpartum visits, continuing for 12 months following the end of the pregnancy. T1033 Additional Support visits $215.00"
+      },
+      {
+        "id": "rate-notice",
+        "url": "https://www.oregon.gov/oha/HSD/OHP/Announcements/Doula-Rates0924.pdf",
+        "title": "Public notice: Notice of intent, OHA will amend the Medicaid State Plan to revise the rate methodology for doula services (Sept. 24, 2024)",
+        "checked": "2026-12-12",
+        "quote": "OHA proposes to: Increase the global doula benefit from $1500 to $1505 per pregnancy. Pay for more than two prenatal and two postpartum visits. The rate for these additional visits would also be $215 per visit. ... Effective for services on or after January 1, 2025 ... $1505 per pregnancy, includes a minimum of 2 prenatal care visits, care during delivery and 2 postpartum home visits. ... Any additional visit is reimbursed at $215 each."
+      }
+    ],
+    "uncertain": "Medical-Dental Fee Schedule (which the guide says holds current rates) was not read; a 2026 rate change is not ruled out. The 2025 guide's $1505 figure appears in the PDF at the /Tools URL; a search snippet showed $1500 in an older copy. Original benefit start date not confirmed (State Plan TN 17-0006, approved 2017-07-19 per the plan page). The notice quote merges proposed and final plan text; effective date 2025-01-01 shown in the plan page."
+  },
+  {
+    "code": "PA",
+    "status": "fee-schedule",
+    "summary": "Pennsylvania Medical Assistance pays enrolled certified perinatal doulas in fee-for-service and managed care beginning 2025-01-01. Prenatal and postpartum visits (T1032 U7/U8) pay $100.00 each, combined limit 12 per calendar year; labor and delivery (T1033) pays $1,000.00, one per pregnancy. A physician or licensed practitioner must recommend doula services on a state form before services in fee-for-service.",
+    "benefitStart": "2025-01-01",
+    "rateEffectiveDate": "2025-01-01",
+    "services": [
+      {
+        "code": "T1032",
+        "modifiers": "U7",
+        "label": "Prenatal visit",
+        "unit": "visit",
+        "rates": [
+          {
+            "region": null,
+            "cents": 10000
+          }
+        ],
+        "max": 12,
+        "maxNote": "combined limit of 12 prenatal and postpartum visits per calendar year",
+        "detail": "At least 30 minutes; the initial prenatal visit must be in person",
+        "sourceIds": [
+          "ma-bulletin"
+        ]
+      },
+      {
+        "code": "T1032",
+        "modifiers": "U8",
+        "label": "Postpartum visit",
+        "unit": "visit",
+        "rates": [
+          {
+            "region": null,
+            "cents": 10000
+          }
+        ],
+        "max": 12,
+        "maxNote": "combined limit of 12 prenatal and postpartum visits per calendar year",
+        "detail": "At least 30 minutes; the first postpartum visit must be in person",
+        "sourceIds": [
+          "ma-bulletin"
+        ]
+      },
+      {
+        "code": "T1032",
+        "modifiers": "U9",
+        "label": "Other services (fertility and pre-conception counseling, pregnancy loss, infant loss, or termination of pregnancy)",
+        "unit": "visit",
+        "rates": [
+          {
+            "region": null,
+            "cents": 17500
+          }
+        ],
+        "max": 2,
+        "maxNote": "2 total other services per calendar year (bulletin text: per 365 days)",
+        "detail": "At least 30 minutes",
+        "sourceIds": [
+          "ma-bulletin"
+        ]
+      },
+      {
+        "code": "T1033",
+        "modifiers": null,
+        "label": "Labor and delivery",
+        "unit": "birth",
+        "rates": [
+          {
+            "region": null,
+            "cents": 100000
+          }
+        ],
+        "max": 1,
+        "maxNote": "one per pregnancy",
+        "detail": "In person; no payment if delivery did not occur",
+        "sourceIds": [
+          "ma-bulletin"
+        ]
+      }
+    ],
+    "managedCare": "MA MCOs must cover, at a minimum, the same services as fee-for-service; MCOs may have different billing procedures and doulas contact the MCO. The bulletin does not set MCO rates.",
+    "eligibility": "Certified perinatal doula certified by the Pennsylvania Certification Board, enrolled as provider type 13, specialty 130. Fee-for-service requires a signed Doula Services Recommendation Form from a physician, PA, CRNP, nurse midwife, LPC, LMFT, LCSW or psychologist.",
+    "legislation": [],
+    "findYourLegislatorUrl": "https://www.legis.state.pa.us/cfdocs/legis/home/findyourlegislator/",
+    "sources": [
+      {
+        "id": "ma-bulletin",
+        "url": "https://www.pa.gov/spdocsothers/docs/Publications/Documents/FORMS%20AND%20PUBS%20OMAP/MAB2024011001.pdf",
+        "title": "Medical Assistance Bulletin 09-25-33, 10-25-01, 11-25-33, 13-25-01, 19-25-01, 31-25-33, 33-25-33: Coverage of and Payment for Doula Services in the Medical Assistance Program (issued 2024-12-23, effective 2025-01-01)",
+        "checked": "2026-12-12",
+        "quote": "the Department of Human Services (Department) is adding doula services to the MA Program Fee Schedule and will pay enrolled certified perinatal doulas, beginning January 1, 2025. ... T1032 U7 Doula Services (Prenatal visit) $100.00 Combined limit of 12 visits per calendar year; T1032 U8 Doula Services (Postpartum visit) $100.00; T1032 U9 Doula Services (Other services \u2013 Fertility and pre-conception counseling, pregnancy loss, infant loss, or termination of pregnancy) $175.00 2 total \"other services\" per calendar year; T1033 Labor and Delivery $1000.00 Limit one per pregnancy. ... All visits using procedure code T1032 must be a minimum of 30 minutes. ... MA MCOs are required to provide coverage for MA beneficiaries in the managed care delivery system for the same services, at a minimum, as the FFS delivery system."
+      }
+    ],
+    "uncertain": "Text of the bulletin was read from a copy hosted by Keystone First (the pa.gov URL redirects and blocks automated download); the current online MA Program Fee Schedule was not read, so a rate change after the 2024-12-23 bulletin is not ruled out. Live PA bills not searched."
+  },
+  {
+    "code": "RI",
+    "status": "fee-schedule",
+    "summary": "Rhode Island Medicaid covers doula services under a State Plan benefit (SPA RI-21-0013, effective 2021-07-01, approved 2022-05-23). Fee-for-service pays $100 per prenatal visit (max 3), $900 for labor and delivery, and $100 per postpartum visit (max 3); prenatal and postpartum visits must last at least 60 minutes. Home births are not reimbursed.",
+    "benefitStart": "2021-07-01",
+    "rateEffectiveDate": "2021-07-01",
+    "services": [
+      {
+        "code": "S9445",
+        "modifiers": null,
+        "label": "Prenatal visit",
+        "unit": "visit",
+        "rates": [
+          {
+            "region": null,
+            "cents": 10000
+          }
+        ],
+        "max": 3,
+        "maxNote": "per pregnancy; unused prenatal visits can be billed as postnatal visits",
+        "detail": "At least 60 minutes",
+        "sourceIds": [
+          "ri-manual"
+        ]
+      },
+      {
+        "code": "59510",
+        "modifiers": null,
+        "label": "Labor and delivery (59400 for vaginal delivery)",
+        "unit": "birth",
+        "rates": [
+          {
+            "region": null,
+            "cents": 90000
+          }
+        ],
+        "max": 1,
+        "maxNote": "one per pregnancy",
+        "detail": "Home births/deliveries not reimbursed; code 59400 listed as alternate",
+        "sourceIds": [
+          "ri-manual"
+        ]
+      },
+      {
+        "code": "S9446",
+        "modifiers": null,
+        "label": "Postnatal visit",
+        "unit": "visit",
+        "rates": [
+          {
+            "region": null,
+            "cents": 10000
+          }
+        ],
+        "max": 3,
+        "maxNote": "per pregnancy; up to 7 if no prenatal or labor and delivery visits were used",
+        "detail": "At least 60 minutes",
+        "sourceIds": [
+          "ri-manual"
+        ]
+      }
+    ],
+    "managedCare": "MCOs (Neighborhood, United, Tufts) may require a modifier with the CPT codes; doulas should consult the plans on billing policy.",
+    "eligibility": "Enrollment through EOHHS as a Medicaid doula provider; see the Doula Services Manual for certification requirements (not read in detail).",
+    "legislation": [],
+    "findYourLegislatorUrl": "https://www.rilegislature.gov/Special/FindMyLegislator/",
+    "sources": [
+      {
+        "id": "ri-manual",
+        "url": "https://eohhs.ri.gov/sites/g/files/xkgbur226/files/2023-07/Doula%20Services%20Manual%20July%202023%20V1.2_0.pdf",
+        "title": "Rhode Island EOHHS Medicaid Program Doula Services Manual, v1.2 (July 2023)",
+        "checked": "2026-12-12",
+        "quote": "Pre-Natal Services: The rate per visit is $100. S9445 ... Labor and Delivery: The rate is $900. 59510 ... 59400 ... Post Natal: The rate per visit is $100.00. S9446 ... Pre-Natal Visits: Maximum three (3); Post-Natal Visits: Maximum three (3); Labor and Deliver Visit: Maximum one (1). Pre-natal and post-natal visits must be at least sixty (60) minutes in duration to be billed. ... At this time, Rhode Island Medicaid does not reimburse doulas for home births/deliveries."
+      },
+      {
+        "id": "ri-spa",
+        "url": "https://medicaid.gov/medicaid/spa/downloads/RI-21-0013.pdf",
+        "title": "Rhode Island State Plan Amendment RI-21-0013 (doula services)",
+        "checked": "2026-12-12",
+        "quote": "Payment is based on a fee schedule; and the specific fees are determined by the stage of pregnancy (prenatal, labor/delivery, or postpartum). A doula may not receive more than $1500.00 per pregnancy. In order to bill each visit for the rate, the doula must have visited the member for at least 60 minutes. EOHHS' rates were set as of July 1, 2021 and are effective for services on or after that date. TN No: 21-0013 Effective Date: July 1, 2021 Approval Date: May 23, 2022"
+      }
+    ],
+    "uncertain": "No manual newer than July 2023 was found, and the EOHHS fee schedule page (eohhs.ri.gov/providers-partners/fee-schedules) returned 403 to automated fetch, so the dollar amounts are from the July 2023 manual; the SPA says rates were set as of 2021-07-01. Modifiers, if any, not stated."
+  },
+  {
+    "code": "SC",
+    "status": "no-benefit",
+    "summary": "No South Carolina Medicaid doula benefit, State Plan Amendment or SCDHHS billing guidance was found. Two bills that would require Medicaid coverage of doula services (S. 42 and H. 3108) were introduced in January 2025 and remained in committee on the legislature's status pages checked.",
+    "benefitStart": null,
+    "rateEffectiveDate": null,
+    "services": [],
+    "managedCare": null,
+    "eligibility": null,
+    "legislation": [
+      {
+        "number": "S. 42",
+        "sessionYearStart": 2025,
+        "status": "Introduced 2025-01-14; currently residing in the Senate Committee on Banking and Insurance (no later action on the bill page)",
+        "summary": "Requires health insurance plans and Medicaid health plans to cover doula services by certified doulas, and lactation consulting.",
+        "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/42.htm"
+      },
+      {
+        "number": "H. 3108",
+        "sessionYearStart": 2025,
+        "status": "Introduced 2025-01-14; referred to the House Committee on Labor, Commerce and Industry; last action 2025-04-09 (sponsor added)",
+        "summary": "Allows reimbursement for doula services, requires coverage through private insurance and Medicaid, creates doula certification and a statewide registry.",
+        "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/3108.htm"
+      }
+    ],
+    "findYourLegislatorUrl": "https://www.scstatehouse.gov/legislatorssearch.php",
+    "sources": [
+      {
+        "id": "s42",
+        "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/42.htm",
+        "title": "S. 42 Insurance coverage for lactation services and doula services (SC General Assembly, 126th Session)",
+        "checked": "2026-12-12",
+        "quote": "Introduced in the Senate on January 14, 2025. Currently residing in the Senate Committee on Banking and Insurance. ... TO PROVIDE MEDICAID HEALTH PLANS MUST PROVIDE COVERAGE FOR DOULA SERVICES BY CERTIFIED DOULAS"
+      },
+      {
+        "id": "h3108",
+        "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/3108.htm",
+        "title": "H. 3108 Doulas (SC General Assembly, 126th Session)",
+        "checked": "2026-12-12",
+        "quote": "Introduced in the House on January 14, 2025. Currently residing in the House. ... TO REQUIRE COVERAGE OF SUCH SERVICES THROUGH PRIVATE INSURANCE AND MEDICAID, WITH EXCEPTIONS; TO SET FORTH CRITERIA FOR MEDICAID COVERAGE OF DOULA SERVICES"
+      }
+    ],
+    "uncertain": "A third-party tracker (blackhealth.org) says a Medicaid doula pilot began in September 2024 reimbursing up to $1,000 per package; no SCDHHS document, SPA or bulletin corroborating it was found in several searches, so it is not treated as coverage. A USC researcher quoted in an August 2025 radio story said there is 'movement within South Carolina ... to test doula care within Medicaid before fully implementing (it)'. The SCDHHS fee schedule index and State Plan were not read page by page. Bill pages were fetched 2026-12-12 and may lag; the 2025-2026 session ends in 2026 so both bills may have died."
+  },
+  {
+    "code": "SD",
+    "status": "covered-no-public-rate",
+    "summary": "South Dakota Medicaid has covered pregnancy-related doula services since 2025-01-01 (State Plan Amendment 24-0017, approved 2025-01-10). Services need a referral from a physician, PA, nurse practitioner or nurse midwife and are limited to $1,800 per recipient in an 18-month period. The state's current doula fee schedule is posted only as an interactive Power BI view that could not be read here.",
+    "benefitStart": "2025-01-01",
+    "rateEffectiveDate": null,
+    "services": [],
+    "managedCare": "Not stated in the sources read; South Dakota Medicaid is fee-for-service with care management programs.",
+    "eligibility": "Doula certification from a program approved by South Dakota Medicaid; doulas enroll with Medicaid; referral by a physician, physician assistant, certified nurse practitioner or certified nurse midwife seen within the last 90 days.",
+    "legislation": [],
+    "findYourLegislatorUrl": "https://sdlegislature.gov/Legislators/Find_Your_Legislators",
+    "sources": [
+      {
+        "id": "spa",
+        "url": "https://www.medicaid.gov/medicaid/spa/downloads/SD-24-0017.pdf",
+        "title": "South Dakota State Plan Amendment SD-24-0017 (CMS approval letter)",
+        "checked": "2026-12-12",
+        "quote": "South Dakota's Medicaid SPA TN 24-0017 was approved on January 10, 2025, effective January 1, 2025."
+      },
+      {
+        "id": "training",
+        "url": "https://dss.sd.gov/docs/medicaid/providers/Communication/Provider_Trainings/Doula/PowerPoint.pdf",
+        "title": "Medicaid Doula Training (South Dakota DSS), December 6, 2024",
+        "checked": "2026-12-12",
+        "quote": "Doula services will be covered effective January 1, 2025. ... Doula services are limited to $1,800 per recipient in an 18 month period. ... T1032 \u2013 Prenatal, postpartum, or care coordination services: Maximum reimbursement is $16.87 per 15 minute unit. T1033 \u2013 Labor and delivery services: Maximum reimbursement is $600."
+      },
+      {
+        "id": "newsletter",
+        "url": "https://dss.sd.gov/docs/medicaid/providers/Communication/2025/02.04_Winter_Provider_Newsletter.pdf",
+        "title": "South Dakota Medicaid Provider Newsletter, Winter 2025",
+        "checked": "2026-12-12",
+        "quote": "Effective January 1, 2025, South Dakota Medicaid implemented coverage and reimbursement for pregnancy-related doula services including prenatal, labor and delivery, and postpartum supports. ... Payment for doula services is limited to the lesser of the provider's usual and customary charge or the fee contained on South Dakota Medicaid's Fee Schedule."
+      },
+      {
+        "id": "sfy27-inflation",
+        "url": "https://dss.sd.gov/docs/medicaid/medicaidstateplan/CMS_Review/SFY27_Provider_Inflationary_Increase.pdf",
+        "title": "SFY27 Provider Inflationary Increase (South Dakota DSS State Plan notice)",
+        "checked": "2026-12-12",
+        "quote": "Doula Services    Attachment 4.19-B, Page 26    July 1, 2026"
+      }
+    ],
+    "uncertain": "Doula fee schedules for SFY26 and SFY27 are posted at https://dss.sd.gov/medicaid/providers/feeschedules/ only as Power BI views, which could not be read; the SFY25 PDF now returns 404. DSS applied inflationary increases to doula services for SFY26 and SFY27 (July 1, 2026), so the December 2024 training deck's $16.87 per unit and $600 may be out of date (a search snippet of the SFY25 schedule showed $16.86, one cent different; not verified). Rates deliberately not published here. A 2024 bill (HB 1081) is outside the 2025-2026 scope and was reported dead."
+  },
+  {
+    "code": "TN",
+    "status": "no-benefit",
+    "summary": "No TennCare doula benefit was found. A 2023 law created a Doula Services Advisory Committee under the Department of Health that is to propose Medicaid reimbursement options. Bills to add doula services to TennCare (SB 44 / HB 295) passed the Senate in 2025 only after the TennCare language was replaced with a Department of Health doula certification process; neither was enacted per the pages checked.",
+    "benefitStart": null,
+    "rateEffectiveDate": null,
+    "services": [],
+    "managedCare": "TennCare is delivered through managed care organizations; no doula rate or policy was found.",
+    "eligibility": null,
+    "legislation": [
+      {
+        "number": "SB 44",
+        "sessionYearStart": 2025,
+        "status": "Passed Senate as amended 2025-03-20 (22-5, Amendment 2 replaced all text after the enacting clause); held on House desk",
+        "summary": "As introduced, added doula services to TennCare medical assistance and set a Department of Health doula certification verification process. The adopted amendment creates the verification-of-certification process (new TCA 63-1-177).",
+        "url": "https://wapp.capitol.tn.gov/apps/BillInfo/Default.aspx?BillNumber=SB0044&GA=114"
+      },
+      {
+        "number": "HB 295",
+        "sessionYearStart": 2025,
+        "status": "Last action 2026-02-11: recommended for passage if amended, referred to the House Health Committee; no later action on the page. Session adjourned sine die April 2026.",
+        "summary": "House companion to SB 44: doula services and certification verification.",
+        "url": "https://wapp.capitol.tn.gov/apps/BillInfo/Default.aspx?BillNumber=HB0295&GA=114"
+      }
+    ],
+    "findYourLegislatorUrl": "https://wapp.capitol.tn.gov/apps/FindMyLegislator/",
+    "sources": [
+      {
+        "id": "sb44",
+        "url": "https://wapp.capitol.tn.gov/apps/BillInfo/Default.aspx?BillNumber=SB0044&GA=114",
+        "title": "SB0044 Bill Information, 114th General Assembly (Tennessee General Assembly)",
+        "checked": "2026-12-12",
+        "quote": "As introduced, adds doula services performed by a person with a verification of certification to the list of services that may be provided as medical assistance under the TennCare program; directs the department of health to establish by rule a process for the verification of certification ... 03/20/2025 Passed Senate as amended, Ayes 22, Nays 5 ... Rcvd. from S., held on H. desk."
+      },
+      {
+        "id": "sa0081",
+        "url": "https://www.capitol.tn.gov/Bills/114/Amend/SA0081.pdf",
+        "title": "Amendment No. 2 to SB0044 (SA0081)",
+        "checked": "2026-12-12",
+        "quote": "AMEND Senate Bill No. 44* House Bill No. 295 by deleting all language after the enacting clause and substituting: SECTION 1. Tennessee Code Annotated, Title 63, Chapter 1, Part 1, is amended by adding the following as a new section: 63-1-177. ... the commissioner shall establish by rule a process by which the department issues a verification of certification to a person who has demonstrated the following by providing proof of completion of a doula training program"
+      }
+    ],
+    "uncertain": "The Department of Health Doula Services Advisory Committee page (tn.gov/health/doula.html) returned 403 to automated fetch; a search snippet said the committee must propose Medicaid reimbursement options. Whether SB 44 passed the House, and whether HB 295 died, was not confirmed after the April 2026 adjournment (the bill page shows no action after 2026-02-11). A tracker (blackhealth.org) claims a TennCare benefit since January 2024; its own other page and other sources say none, and no primary document was found. SR 263 (2026 resolution urging TennCare coverage) status conflicting."
+  },
+  {
+    "code": "TX",
+    "status": "no-benefit",
+    "summary": "No Texas Medicaid doula benefit was found. HB 1201 (89th Legislature, 2025), a pilot to provide Medicaid coverage of doula services, passed the House and was referred to a Senate committee on 2025-05-21 without further action. HB 538 (90th Legislature) was filed 2026-11-09 to require Medicaid coverage and reimbursement.",
+    "benefitStart": null,
+    "rateEffectiveDate": null,
+    "services": [],
+    "managedCare": null,
+    "eligibility": null,
+    "legislation": [
+      {
+        "number": "HB 1201",
+        "sessionYearStart": 2025,
+        "status": "Passed House (engrossed); last action 2025-05-21 referred to Senate Health & Human Services; not enacted",
+        "summary": "Relating to a pilot program to provide Medicaid coverage of doula services.",
+        "url": "https://capitol.texas.gov/BillLookup/History.aspx?LegSess=89R&Bill=HB1201"
+      },
+      {
+        "number": "HB 2573",
+        "sessionYearStart": 2025,
+        "status": "Referred to House Human Services 2025-03-17; left in committee",
+        "summary": "Relating to Medicaid coverage and reimbursement of doula services.",
+        "url": "https://capitol.texas.gov/BillLookup/History.aspx?LegSess=89R&Bill=HB2573"
+      },
+      {
+        "number": "HB 5583",
+        "sessionYearStart": 2025,
+        "status": "Referred to House Human Services 2025-04-07; left in committee",
+        "summary": "Relating to Medicaid coverage and reimbursement of doula services.",
+        "url": "https://capitol.texas.gov/BillLookup/History.aspx?LegSess=89R&Bill=HB5583"
+      },
+      {
+        "number": "HB 538",
+        "sessionYearStart": 2027,
+        "status": "Filed 2026-11-09 for the 90th Legislature (convenes January 2027)",
+        "summary": "Relating to Medicaid coverage and reimbursement of doula services; adds Human Resources Code Sec. 32.02481.",
+        "url": "https://capitol.texas.gov/BillLookup/History.aspx?LegSess=90R&Bill=HB538"
+      }
+    ],
+    "findYourLegislatorUrl": "https://wrm.capitol.texas.gov/",
+    "sources": [
+      {
+        "id": "hb1201",
+        "url": "https://capitol.texas.gov/BillLookup/History.aspx?LegSess=89R&Bill=HB1201",
+        "title": "89(R) History for HB 1201 (Texas Legislature Online)",
+        "checked": "2026-12-12",
+        "quote": "Last Action: 05/21/2025 S Referred to Health & Human Services. Caption Text: Relating to a pilot program to provide Medicaid coverage of doula services. Senate Committee: Health & Human Services; Senate Committee Status: In committee"
+      },
+      {
+        "id": "hb538",
+        "url": "https://capitol.texas.gov/BillLookup/History.aspx?LegSess=90R&Bill=HB538",
+        "title": "90(R) History for HB 538 (Texas Legislature Online)",
+        "checked": "2026-12-12",
+        "quote": "Last Action: 11/09/2026 H Filed. Caption Text: Relating to Medicaid coverage and reimbursement of doula services. Author: Walle"
+      }
+    ],
+    "uncertain": "No HHSC/TMPPM page was read confirming that doulas are not a benefit; the status rests on the absence of any coverage in searches, a June 2026 news report that Texas is not among states reimbursing doulas under Medicaid, and the bills above still being proposals. Texas Medicaid is managed care; no plan-level doula coverage was checked. 'Left in committee' for HB 2573 and HB 5583 is inferred from the last action shown."
+  },
+  {
+    "code": "UT",
+    "status": "covered-no-public-rate",
+    "summary": "Utah Medicaid added coverage and reimbursement for doula services by State Plan Amendment UT-25-0022, approved 2025-12-19 and effective 2026-04-01, following SB 284 (2025). Doulas enroll with a Medicaid attestation form (March 2026 version). The doula fee schedule page in the State Plan is dated 2026-04-01; code-level rates are published only in Utah's interactive coverage and reimbursement lookup, which could not be read.",
+    "benefitStart": "2026-04-01",
+    "rateEffectiveDate": "2026-04-01",
+    "services": [],
+    "managedCare": "Healthy U (University of Utah Health Plans) says Healthy U Medicaid members are eligible for doula services effective January 2026 (plan document, June 2025); plan rates not stated.",
+    "eligibility": "Enroll as a Utah Medicaid provider by completing the Utah Medicaid Doula Attestation Form (rule-based training and registration required by SB 284).",
+    "legislation": [
+      {
+        "number": "SB 284",
+        "sessionYearStart": 2025,
+        "status": "Enacted; effective 2025-05-07",
+        "summary": "Medicaid Doula Services: requires the department to apply for a State Plan Amendment covering doula services before October 1, 2025, and to set training and registration rules.",
+        "url": "https://le.utah.gov/~2025/bills/static/SB0284.html"
+      }
+    ],
+    "findYourLegislatorUrl": "https://le.utah.gov/GIS/findDistrict.jsp",
+    "sources": [
+      {
+        "id": "spa-summary",
+        "url": "https://www.medicaid.gov/medicaid-spa/2025-12-26/187676",
+        "title": "Medicaid.gov SPA listing UT-25-0022",
+        "checked": "2026-12-12",
+        "quote": "SPA ID: UT-25-0022. This amendment adds coverage and reimbursement for doula services. Effective Date: 04/01/2026. Approval Date: 12/19/2025."
+      },
+      {
+        "id": "spa-rates",
+        "url": "https://www.medicaid.gov/medicaid/spa/downloads/UT-25-0017.pdf",
+        "title": "Utah State Plan Amendment UT-25-0017 (Attachment 4.19-B introduction page)",
+        "checked": "2026-12-12",
+        "quote": "Doula Services    Attachment 4.19-B, Page 26a    April 1, 2026"
+      },
+      {
+        "id": "sb284",
+        "url": "https://le.utah.gov/Session/2025/bills/enrolled/SB0284.pdf",
+        "title": "S.B. 284 Medicaid Doula Services, Enrolled Copy (2025 General Session)",
+        "checked": "2026-12-12",
+        "quote": "(2)(a) Before October 1, 2025, the department shall apply for a Medicaid state plan amendment to cover doula services. ... (3) If the state plan amendment is approved, the Medicaid program shall provide coverage of doula services. This bill takes effect on May 7, 2025."
+      }
+    ],
+    "uncertain": "No doula billing codes, rates or visit limits were read: the Utah Medicaid pages (medicaid.utah.gov) block automated access, the Women's Services and Family Planning provider manual was not obtained, and the coverage lookup tool is interactive. The text of SPA UT-25-0022 itself was unreadable (scanned). A University of Utah Health Plans training deck names T1032 and T1033 but is a plan document, not a state source. Start date 2026-04-01 is the SPA effective date; a later SPA (UT-26-0007) lists a doula rate page effective 2026-07-01 as part of annual rebasing."
+  },
+  {
+    "code": "VT",
+    "status": "authorized-not-live",
+    "summary": "Vermont Act 50 (S.53, signed 2025-06-09) requires the Department of Vermont Health Access to reimburse certified community-based perinatal doulas under Medicaid. Act 120 (H.611, 2026) moved the date by which the department must seek a State Plan Amendment to July 1, 2027, and the Medicaid coverage section takes effect on the later of July 1, 2027 or approval of that amendment. No rates have been set.",
+    "benefitStart": null,
+    "rateEffectiveDate": null,
+    "services": [],
+    "managedCare": null,
+    "eligibility": "Certified community-based perinatal doula under 26 V.S.A. chapter 84, certification administered by the Office of Professional Regulation (also moved to July 1, 2027).",
+    "legislation": [
+      {
+        "number": "S.53",
+        "sessionYearStart": 2025,
+        "status": "Signed into law 2025-06-09 as Act 50",
+        "summary": "Certification of community-based perinatal doulas and Medicaid coverage for doula services (33 V.S.A. 1901n); DVHA to seek a State Plan Amendment.",
+        "url": "https://legislature.vermont.gov/bill/status/2025/S.53"
+      },
+      {
+        "number": "H.611",
+        "sessionYearStart": 2025,
+        "status": "Signed into law 2026-06-08 as Act 120",
+        "summary": "Miscellaneous DVHA provisions; changes the Act 50 State Plan Amendment deadline and the doula certification and Medicaid coverage effective dates from July 1, 2026 to July 1, 2027.",
+        "url": "https://legislature.vermont.gov/bill/status/2026/H.611"
+      }
+    ],
+    "findYourLegislatorUrl": "https://legislature.vermont.gov/people/",
+    "sources": [
+      {
+        "id": "act50",
+        "url": "https://legislature.vermont.gov/Documents/2026/Docs/ACTS/ACT050/ACT050%20As%20Enacted.pdf",
+        "title": "No. 50 (S.53) An act relating to certification of community-based perinatal doulas and Medicaid coverage for doula services",
+        "checked": "2026-12-12",
+        "quote": "The Department of Vermont Health Access shall provide reimbursement to a certified community-based perinatal doula for providing direct emotional and physical support and educational and informational services to birthing individuals covered by Medicaid during pregnancy, labor and delivery, and the postpartum period, regardless of the outcome of the pregnancy. ... Date Governor signed bill: June 9, 2025"
+      },
+      {
+        "id": "act120",
+        "url": "https://legislature.vermont.gov/Documents/2026/Docs/ACTS/ACT120/ACT120%20As%20Enacted.pdf",
+        "title": "No. 120 (H.611) Miscellaneous provisions affecting the Department of Vermont Health Access (2026)",
+        "checked": "2026-12-12",
+        "quote": "Not later than July 1, 2027, the Department of Vermont Health Access shall seek a state plan amendment from the Centers for Medicare and Medicaid Services to allow Vermont's Medicaid program to provide coverage for doula services ... Sec. 5 (33 V.S.A. \u00a7 1901n; Medicaid coverage for doula services) shall take effect on the later of July 1, 2027, or approval of the state plan amendment requested pursuant to Sec. 7 of this act."
+      }
+    ],
+    "uncertain": "Act 120 text was read from the PDF's text layer, where struck and inserted dates appear together ('2026 2027'); the new date 2027 matches the Vermont statute page note found in search. Whether DVHA has submitted a State Plan Amendment was not found. Legislation URLs for S.53 use the legislature's standard status page pattern and were not individually loaded."
+  },
+  {
+    "code": "VA",
+    "status": "covered-no-public-rate",
+    "summary": "Virginia Medicaid has covered community doula services since spring 2022. As of State Plan Amendment 26-0006 (approved 2026-08-13, effective 2026-07-01), it pays for up to 4 prenatal and 6 postpartum visits in the 12 months after delivery plus attendance at birth, with a unit of 15 minutes and value-based incentive payments. The DMAS procedure fee file lists T1032 and T1033 as individual consideration, with no fixed published rate.",
+    "benefitStart": null,
+    "rateEffectiveDate": null,
+    "services": [],
+    "managedCare": "MCOs (Aetna, Anthem, Molina, Sentara Health, United Healthcare) handle form submission for members enrolled in managed care; plan rates not stated in the sources read.",
+    "eligibility": "Doula training approved by the Virginia Department of Health and certification by a state certifying entity designated by VDH; a licensed practitioner must recommend doula services (Doula Care Form).",
+    "legislation": [
+      {
+        "number": "HB 838",
+        "sessionYearStart": 2026,
+        "status": "Described by DMAS as a 2026 General Assembly act codifying the benefit (final enactment record not loaded)",
+        "summary": "Codifies the Virginia Medicaid community doula benefit: up to ten visits (four prenatal, six postpartum) in the twelve months postpartum, labor and delivery support, and up to two value-based linkage-to-care payments.",
+        "url": "https://lis.virginia.gov/bill-details/20261/HB838"
+      },
+      {
+        "number": "HB 1614",
+        "sessionYearStart": 2025,
+        "status": "Implemented by DMAS effective 2025-07-01 per DMAS bulletin (companion SB 1418)",
+        "summary": "Increased Medicaid postpartum doula visits from four to six and availability from six to 12 months postpartum.",
+        "url": "https://lis.virginia.gov/bill-details/20251/HB1614"
+      },
+      {
+        "number": "SB 1418",
+        "sessionYearStart": 2025,
+        "status": "Implemented by DMAS effective 2025-07-01 per DMAS bulletin",
+        "summary": "Companion to HB 1614 on postpartum doula visits.",
+        "url": "https://lis.virginia.gov/bill-details/20251/SB1418"
+      }
+    ],
+    "findYourLegislatorUrl": "https://whosmy.virginiageneralassembly.gov/",
+    "sources": [
+      {
+        "id": "spa-26-0006",
+        "url": "https://www.medicaid.gov/medicaid/spa/downloads/VA-26-0006.pdf",
+        "title": "Virginia State Plan Amendment 26-0006, Updates to Doula Coverage (approved 2026-08-13)",
+        "checked": "2026-12-12",
+        "quote": "Virginia will reimburse up to 4 prenatal and up to 6 postpartum visits and attendance at birth. ... A unit of service is 15 minutes. An initial prenatal visit has a maximum unit capacity of six (6) units to account for assessment while all other visits have a maximum capacity of four (4) units. ... The Agency's fee schedule rates for doula services, including the additional value-based incentive payments, are set as of January 1, 2022 ... All rates are published on the State's website at https://www.dmas.virginia.gov/for-providers/rates-and-rate-setting/procedure-fee-files-cpt-codes/."
+      },
+      {
+        "id": "fee-file",
+        "url": "https://www.dmas.virginia.gov/media/cptcodes/hcpcmedical.csv",
+        "title": "DMAS HCPCS medical procedure fee file (hcpcmedical.csv), read 2026-12-12",
+        "checked": "2026-12-12",
+        "quote": "T1032: SV DOULA BRTH WRK PER 15 MIN, PROC BEG 10/01/2022, PROC END 12/31/9999, MAX RATE IC. T1033: SV DOULA BRTH WRK PER DIEM, PROC BEG 10/01/2022, PROC END 12/31/9999, MAX RATE IC."
+      },
+      {
+        "id": "dmas-bulletin",
+        "url": "https://vamedicaid.dmas.virginia.gov/vamed/download-pdf-bulletin/21930",
+        "title": "Maternal Health Bills and Budget Items Effective July 1, 2025 (DMAS, last updated 2025-07-31)",
+        "checked": "2026-12-12",
+        "quote": "The Department of Medical Assistance Services (DMAS) has increased the number of Medicaid postpartum doula visits from four to six and availability from six months postpartum to 12 months postpartum. ... Providers can bill CPT code 59430 with the HD modifier."
+      },
+      {
+        "id": "flyer",
+        "url": "https://dmas.virginia.gov/media/4690/community-doula-benefit-overview-flyer.pdf",
+        "title": "Community Doulas for Medicaid Members (DMAS flyer, 2022)",
+        "checked": "2026-12-12",
+        "quote": "Virginia Medicaid will begin offering doula services in Spring 2022. ... Virginia Medicaid reimbursed $859 for 8 prenatal or postpartum visits and attendance at delivery, as well as up to $100 in linkage-to-care incentive payments."
+      }
+    ],
+    "uncertain": "No per-code rate was found: the DMAS fee file shows individual consideration (IC) for T1032 and T1033, and DMAS bulletins direct billing of postpartum visits to CPT 59430 with the HD modifier, whose doula-specific rate is not distinguishable in a file without a modifier column. The 2022 flyer's $859 total is dated and not a rate table, so it is not published as a rate. DMAS's community doula program web page returned 404. LIS bill links were not loaded; HB 838 enactment is taken from the DMAS SPA transmittal summary."
+  },
+  {
+    "code": "WA",
+    "status": "fee-schedule",
+    "summary": "Washington Apple Health covers birth doula services with limits: one prenatal intake visit (flat rate), continuous labor and delivery support (flat rate), one comprehensive postpartum visit, and additional prenatal and postpartum visits up to 20 hours (80 units) per pregnancy. The fee schedule effective 2025-01-01 pays $750.00 for the intake visit, $750.00 for labor and delivery, and $25.00 per 15-minute unit for other visits.",
+    "benefitStart": "2025-01-01",
+    "rateEffectiveDate": "2025-01-01",
+    "services": [
+      {
+        "code": "59899",
+        "modifiers": "U1",
+        "label": "Prenatal intake visit",
+        "unit": "visit",
+        "rates": [
+          {
+            "region": null,
+            "cents": 75000
+          }
+        ],
+        "max": 1,
+        "maxNote": "once per pregnancy",
+        "detail": "In person; direct service time at least 2 hours; billed as a single date of service; flat rate",
+        "sourceIds": [
+          "fee-schedule",
+          "billing-guide"
+        ]
+      },
+      {
+        "code": "T1033",
+        "modifiers": null,
+        "label": "Labor and delivery support",
+        "unit": "birth",
+        "rates": [
+          {
+            "region": null,
+            "cents": 75000
+          }
+        ],
+        "max": 1,
+        "maxNote": "once per pregnancy",
+        "detail": "In person, continuous support; flat rate regardless of length of labor",
+        "sourceIds": [
+          "fee-schedule",
+          "billing-guide"
+        ]
+      },
+      {
+        "code": "T1032",
+        "modifiers": null,
+        "label": "Additional prenatal and postpartum visits (diagnosis Z322 prenatal, Z392 postpartum)",
+        "unit": "15 minutes",
+        "rates": [
+          {
+            "region": null,
+            "cents": 2500
+          }
+        ],
+        "max": 80,
+        "maxNote": "units per pregnancy (20 hours) across prenatal and postpartum visits; 6 units (90 minutes) are designated for the comprehensive postpartum visit and 74 units may be prenatal or postpartum",
+        "detail": "1 unit = 15 minutes; billed as a single date of service; more units possible by limitation extension request",
+        "sourceIds": [
+          "fee-schedule",
+          "billing-guide"
+        ]
+      }
+    ],
+    "managedCare": "Billing guide is for fee-for-service; Apple Health managed care plans' payment is not stated in the sources read.",
+    "eligibility": "Birth doulas enrolled as Apple Health providers; see the HCA Doulas page and WAC 182-534 for certification and enrollment (not read in detail).",
+    "legislation": [],
+    "findYourLegislatorUrl": "https://app.leg.wa.gov/DistrictFinder/",
+    "sources": [
+      {
+        "id": "fee-schedule",
+        "url": "https://www.hca.wa.gov/assets/billers-and-providers/birth-doula-services-20250101.xlsx",
+        "title": "Birth Doula Services fee schedule, Washington State Health Care Authority (published December 30, 2024)",
+        "checked": "2026-12-12",
+        "quote": "Birth Doula Services. Effective January 1, 2025. Please see Birth Doulas Billing Guide for limitations. Code Status Indicator L | 59899 | U1 | Maximum Allowable Fee 750 | Prenatal Intake; L | T1032 | 25; L | T1033 | 750 | labor and delivery"
+      },
+      {
+        "id": "billing-guide",
+        "url": "https://www.hca.wa.gov/assets/billers-and-providers/birth-doula-services-bg-20260701.pdf",
+        "title": "Birth Doula Services billing guide, July 1, 2026 (Washington Apple Health)",
+        "checked": "2026-12-12",
+        "quote": "HCA pays for the following birth doula services: One prenatal intake visit billed only once per pregnancy; Continuous labor and delivery support billed only once per pregnancy; One comprehensive postpartum visit per pregnancy; Additional prenatal and postpartum visits limited to 20 hours per pregnancy. ... A maximum of 20 hours (80 units) is available across the prenatal and postpartum periods. ... Direct service time must be a minimum of 2 hours. ... 1 unit = 15 min."
+      }
+    ],
+    "uncertain": "HCA's fee-schedule page still listed the 2025-01-01 birth doula schedule as the only one on 2026-12-12, but an HCA pregnancy-related billing codes FAQ (June 2026) says reimbursement rates for some pregnancy-related codes will be available by 2027-01-01; a rate change for 59899 is possible. The fee schedule's status indicator 'L' means limitations apply, per the billing guide. Benefit start 2025-01-01 is the fee schedule effective date, not confirmed as the first day doulas were billable."
+  },
+  {
+    "code": "WV",
+    "status": "no-benefit",
+    "summary": "No West Virginia Medicaid doula benefit, State Plan Amendment or fee schedule entry was found. Senate Bill 470 (2026), which would require Medicaid to cover doula services, was introduced 2026-01-16 and referred to the Health and Human Resources and Finance committees; earlier bills in 2025 (SB 40, SB 292) had the same referrals.",
+    "benefitStart": null,
+    "rateEffectiveDate": null,
+    "services": [],
+    "managedCare": null,
+    "eligibility": null,
+    "legislation": [
+      {
+        "number": "SB 470",
+        "sessionYearStart": 2026,
+        "status": "Introduced 2026-01-16; referred to Health and Human Resources, then Finance; no later action shown on the bill page",
+        "summary": "Allowing for doula reimbursement under Medicaid; amends W. Va. Code 9-5-12.",
+        "url": "https://bills.wvlegislature.gov/bill/history/2026/RS/SB470"
+      },
+      {
+        "number": "SB 292",
+        "sessionYearStart": 2025,
+        "status": "Introduced 2025-02-12; referred to Health and Human Resources, then Finance; no later action found",
+        "summary": "Allowing doula services to be covered by Medicaid and PEIA.",
+        "url": "https://bills.wvlegislature.gov/bill/history/2025/RS/SB292"
+      },
+      {
+        "number": "SB 40",
+        "sessionYearStart": 2025,
+        "status": "Introduced 2025-02-12; referred to Health and Human Resources, then Finance; no later action found",
+        "summary": "Doula coverage bill amending W. Va. Code 5-16-7, 9-1-2 and 9-5-12.",
+        "url": "https://bills.wvlegislature.gov/bill/history/2025/RS/SB40"
+      }
+    ],
+    "findYourLegislatorUrl": "https://www.wvlegislature.gov/Senate1/roster.cfm",
+    "sources": [
+      {
+        "id": "sb470",
+        "url": "https://www.wvlegislature.gov/Bill_Text_HTML/2026_SESSIONS/RS/bills/sb470%20intr.htm",
+        "title": "Introduced Senate Bill 470, 2026 Regular Session (West Virginia Legislature)",
+        "checked": "2026-12-12",
+        "quote": "Introduced Senate Bill 470 By Senator Chapman [Introduced January 16, 2026; referred to the Committee on Health and Human Resources; and then to the Committee on Finance] A BILL to amend and reenact \u00a79-5-12 of the Code of West Virginia, 1931, as amended, relating to requiring Medicaid to cover doula services."
+      }
+    ],
+    "uncertain": "Non-coverage rests on the absence of any BMS manual, SPA or fee schedule entry in searches plus a KFF tracker (October 2025) listing no coverage; the BMS provider manuals were not read page by page. The 2026 regular session ended in March 2026, so SB 470 likely died in committee, but the page checked showed only the introduction line. Find-your-legislator URL points to the Senate roster page; West Virginia also offers a district lookup that was not verified."
+  },
+  {
+    "code": "WI",
+    "status": "no-benefit",
+    "summary": "Wisconsin Medicaid (BadgerCare) does not cover doulas as a stand-alone benefit as of April 2026, per a Department of Health Services statement reported by a news fact check. Doula coverage was proposed in the 2025-27 executive budget but had not taken effect; no ForwardHealth doula policy or billing code was found.",
+    "benefitStart": null,
+    "rateEffectiveDate": null,
+    "services": [],
+    "managedCare": null,
+    "eligibility": null,
+    "legislation": [
+      {
+        "number": "AB 50",
+        "sessionYearStart": 2025,
+        "status": "2025-27 state budget bill; the budget subject index lists a doula services Medical Assistance coverage provision; whether the provision survived in the enacted budget was not confirmed",
+        "summary": "Governor's 2025-27 budget bill; draft LRB-0934 would require DHS to request any waiver or State Plan amendment to allow Medical Assistance reimbursement for doula services.",
+        "url": "https://docs.legis.wisconsin.gov/2025/proposals/ab50"
+      }
+    ],
+    "findYourLegislatorUrl": "https://legis.wisconsin.gov/",
+    "sources": [
+      {
+        "id": "civic-media",
+        "url": "https://civicmedia.us/news/2026/04/10/are-doula-services-covered-under-wisconsin-medicaid",
+        "title": "Are doula services covered under Wisconsin Medicaid? (Civic Media, 2026-04-10)",
+        "checked": "2026-12-12",
+        "quote": "Paraphrase of a Department of Health Services spokesperson: doulas are not covered as a stand-alone benefit for Medicaid recipients. (Secondary source; the page paraphrases an email and does not quote it.)"
+      }
+    ],
+    "uncertain": "Status rests on a secondary source (news fact check from April 2026) and on the absence of any ForwardHealth topic, fee schedule entry or Update covering doula services; ForwardHealth Updates 2026-07 and 2026-17 were read and do not mention doulas. A February 2026 AP story snippet said Medicaid covers doula services, which conflicts; it was not opened. Wisconsin legislature pages returned errors (429/502) and AB 1085 (2025) was not read. The find-your-legislator URL is the legislature home page; the direct lookup page was not verified. No stand-alone doula bill other than the budget was found."
+  },
+  {
+    "code": "WY",
+    "status": "no-benefit",
+    "summary": "Wyoming Medicaid does not cover doula services, per a Legislative Service Office report to an interim committee (2025). No 2025 or 2026 bill adding Medicaid doula coverage was found; HB 0064 (2026), a bill on enhanced Medicaid rates for maternal service providers in rural and frontier areas, failed introduction on 2026-02-11.",
+    "benefitStart": null,
+    "rateEffectiveDate": null,
+    "services": [],
+    "managedCare": null,
+    "eligibility": null,
+    "legislation": [
+      {
+        "number": "HB0064",
+        "sessionYearStart": 2026,
+        "status": "Failed introduction vote 27-34 on 2026-02-11 (per search summary; bill page not loaded)",
+        "summary": "Would have directed the Department of Health to seek CMS approval for enhanced Medicaid rates for maternal services in rural and frontier areas; does not name doulas in the excerpts read.",
+        "url": "https://wyoleg.gov/Legislation/2026/HB0064"
+      }
+    ],
+    "findYourLegislatorUrl": "https://wyoleg.gov/Legislators/Find",
+    "sources": [
+      {
+        "id": "lso-report",
+        "url": "https://wyoleg.gov/InterimCommittee/2025/10-202506235-04LSOReviewofStrategiestoImproveMaternalHealthCareAccess.pdf",
+        "title": "Review of Strategies to Improve Maternal Health Care Access (Wyoming Legislative Service Office, interim committee, 2025)",
+        "checked": "2026-12-12",
+        "quote": "Search result excerpt: 'The Wyoming Medicaid program does not cover doulas and practice authority and provides midwives with a 100 percent Medicaid reimbursement rate.' (document not downloaded in full)"
+      }
+    ],
+    "uncertain": "The LSO report was seen only as a search excerpt, not read in full. No Wyoming Department of Health provider manual, fee schedule or State Plan page was read confirming non-coverage; a KFF tracker (October 2025) and an October 2026 public radio story also say Wyoming does not cover doulas. A 2026 or 2027 doula bill may exist that searches missed. HB0064's status and the legislator-lookup URL (wyoleg.gov/Legislators/Find) were not loaded or verified."
+  }
+]
