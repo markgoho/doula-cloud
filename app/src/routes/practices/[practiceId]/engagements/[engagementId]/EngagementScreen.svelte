@@ -65,8 +65,7 @@
 	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
 	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatScheduledVisit, scheduledVisitParts } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
-	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
-	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
+	import { callHref, formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
 	import {
 		SECTION_ICONS,
@@ -2026,8 +2025,7 @@ if (contractBilling) {
 
 	// The header's call link (#3040): drawn only with a number on file and the Client not erased.
 	const callNumber = $derived(clientRecord?.phone && !clientRecord.erasedAt ? formatPhoneNumber(clientRecord.phone) : undefined); // contact:ignore -- tested for presence, drawn by formatPhoneNumber
-	const callHref = $derived(clientRecord?.phone ? `tel:${clientRecord.phone.replaceAll(/[^\d+]/g, '')}` : undefined); // contact:ignore -- a dialing address, not a drawn number
-
+	const callAddress = $derived(clientRecord?.phone ? callHref(clientRecord.phone) : undefined); // contact:ignore -- tested for presence, a dialing address, not a drawn number
 	async function loadClientRecord() {
 		try {
 			clientRecord = await loadClientDetail(apiFetchWithSession, page.params.practiceId!, detail.clientId);
@@ -2151,14 +2149,18 @@ if (contractBilling) {
 						<li>{@render loadFailure("the Client's details", () => void loadClientRecord())}</li>
 					{/if}
 					{#if hasReachableRecord && clientRecord?.email}
-						<li><Link href="mailto:{clientRecord.email}" label={clientRecord.email} /></li>
+						<li><Link
+								href="mailto:{clientRecord.email}"
+								label={clientRecord.email}
+								ariaLabel={`Write an email to ${clientFirstName}, ${clientRecord.email}`}
+							/></li>
 					{/if}
-					{#if hasReachableRecord && clientRecord?.phone}<!-- contact:ignore -- tested for presence, drawn by formatPhoneNumber below -->
+					{#if hasReachableRecord && clientRecord?.phone && callAddress}<!-- contact:ignore -- tested for presence, drawn by formatPhoneNumber below -->
 						<li>
 							<Link
-								href="tel:{clientRecord.phone.replaceAll(/[^\d+]/g, '')}"
+								href={callAddress}
 								label={formatPhoneNumber(clientRecord.phone)}
-								ariaLabel={`Call ${detail.clientDisplayName}, ${formatPhoneNumber(clientRecord.phone)}`}
+								ariaLabel={`Call ${clientFirstName}, ${formatPhoneNumber(clientRecord.phone)}`}
 							/>
 						</li>
 					{/if}
@@ -2481,8 +2483,8 @@ if (contractBilling) {
 	{#if !isClientErased}
 		<ul class="moves">
 			<li><Link href="#messages" label="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} /></li>
-			{#if callNumber && callHref}
-				<li><Link href={callHref} label={callNumber} ariaLabel={`Call ${detail!.clientDisplayName}, ${callNumber}`} variant="outline" /></li>
+			{#if callNumber && callAddress}
+				<li><Link href={callAddress} label={callNumber} ariaLabel={`Call ${clientFirstName}, ${callNumber}`} variant="outline" /></li>
 			{:else if !isClientRecordSettled}
 				<li class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" /></li>
 			{/if}

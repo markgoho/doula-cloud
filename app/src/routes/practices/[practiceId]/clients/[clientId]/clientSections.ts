@@ -8,7 +8,7 @@ import type {
 } from '#lib/clientDetail.js';
 import { movedWords } from '#lib/clientMergePreview.js';
 import { joinList } from '#lib/clientOutcomes.js';
-import { formatAddress } from '#lib/contactDetails.js';
+import { callHref, formatAddress } from '#lib/contactDetails.js';
 import {
 	formatCalendarDay,
 	formatClientSince,
@@ -442,13 +442,6 @@ export function questionsGiven(detail: ClientDetail): { given: number; total: nu
 
 export function callHrefOf(detail: ClientDetail): string | undefined {
 	return detail.erasedAt ? undefined : callHref(detail.phone);
-}
-
-export function callHref(phone: string): string | undefined {
-	const digits = phone.replaceAll(/\D/g, '');
-	if (digits.length === 0) return undefined;
-	if (phone.trimStart().startsWith('+')) return `tel:+${digits}`;
-	return digits.length === 10 ? `tel:+1${digits}` : `tel:+${digits}`;
 }
 
 export function mapsHref(address: ClientDetail): string | undefined {

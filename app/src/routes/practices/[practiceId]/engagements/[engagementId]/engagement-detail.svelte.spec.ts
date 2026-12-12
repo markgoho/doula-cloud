@@ -5774,6 +5774,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 					? Promise.resolve(
 							jsonResponse({
 								id: 'client-1',
+								givenName: 'Anne-Marie',
 								phone: '585-555-0100',
 								email: 'client@example.test',
 								resolvedFields: [],
@@ -5787,8 +5788,8 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 
 		await openSection('Details');
 		await expect
-			.element(summaryCard().getByRole('link', { name: 'Call Anne-Marie Ochieng-Whitfield, (585) 555-0100' }))
-			.toHaveAttribute('href', 'tel:5855550100');
+			.element(summaryCard().getByRole('link', { name: 'Call Anne-Marie, (585) 555-0100' }))
+			.toHaveAttribute('href', 'tel:+15855550100');
 		await expect
 			.element(testPage.getByRole('link', { name: 'client@example.test' }))
 			.toHaveAttribute('href', 'mailto:client@example.test');
@@ -5920,6 +5921,7 @@ function clientRead(phone: string | undefined, extra: Record<string, unknown> = 
 			? Promise.resolve(
 					jsonResponse({
 						id: 'client-1',
+						givenName: 'Anne-Marie',
 						...(phone && { phone }),
 						email: 'client@example.test',
 						resolvedFields: [],
@@ -5943,15 +5945,27 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 			.element(testPage.getByRole('link', { name: 'Details', exact: true }))
 			.toHaveAttribute('href', '#details');
 		await openSection('Details');
-		const link = summaryCard().getByRole('link', { name: 'Call Anne-Marie Ochieng-Whitfield, (585) 555-0142' });
-		await expect.element(link).toHaveAttribute('href', 'tel:5855550142');
+		const link = summaryCard().getByRole('link', { name: 'Call Anne-Marie, (585) 555-0142' });
+		await expect.element(link).toHaveAttribute('href', 'tel:+15855550142');
+	});
+
+	it('names the Client by first name on the call and email links (#3253)', async () => {
+		await renderWithFixtureResponder(clientRead('585-555-0142'));
+
+		await openSection('Details');
+		await expect
+			.element(summaryCard().getByRole('link', { name: 'Call Anne-Marie, (585) 555-0142' }))
+			.toHaveAttribute('href', 'tel:+15855550142');
+		await expect
+			.element(summaryCard().getByRole('link', { name: 'Write an email to Anne-Marie, client@example.test' }))
+			.toHaveAttribute('href', 'mailto:client@example.test');
 	});
 
 	it('calls the number from the header too, as a second move after "Message the Client" (#3040)', async () => {
 		await renderWithFixtureResponder(clientRead('585-555-0142'));
 
 		const moves = testPage.getByRole('list').filter({ hasText: 'Message the Client' });
-		await expect.element(moves.getByRole('link', { name: 'Call Anne-Marie Ochieng-Whitfield, (585) 555-0142' })).toHaveAttribute('href', 'tel:5855550142');
+		await expect.element(moves.getByRole('link', { name: 'Call Anne-Marie, (585) 555-0142' })).toHaveAttribute('href', 'tel:+15855550142');
 		await expect.element(moves.getByText('(585) 555-0142', { exact: true })).toBeVisible();
 	});
 

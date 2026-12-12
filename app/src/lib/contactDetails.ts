@@ -49,6 +49,25 @@ const SEPARATORS = /[\s().\-/]/g;
 const NANP = /^([2-9]\d{2})([2-9]\d{2})(\d{4})$/;
 
 /**
+ * The address a phone opens to dial a number, country code and all
+ * ("tel:+15855550142"): a bare ten-digit number is read as a US one. Nothing
+ * dialable gives undefined.
+ */
+export function callHref(phone: string): string | undefined {
+	const digits = phone.replaceAll(/\D/g, '');
+	if (digits.length === 0) return undefined;
+	if (phone.trimStart().startsWith('+')) return `tel:+${digits}`;
+	return digits.length === 10 ? `tel:+1${digits}` : `tel:+${digits}`;
+}
+
+/**
+ * The address a phone opens to text a number, the same number `callHref` dials.
+ */
+export function smsHref(phone: string): string | undefined {
+	return callHref(phone)?.replace(/^tel:/, 'sms:');
+}
+
+/**
  * A phone number as a person reads it. A US number -- ten digits, or
  * eleven with a leading 1 or +1, and nothing between them but spaces,
  * parentheses, hyphens, dots or slashes -- reads "(585) 555-0142",

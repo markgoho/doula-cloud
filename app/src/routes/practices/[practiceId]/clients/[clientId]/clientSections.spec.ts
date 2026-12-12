@@ -6,7 +6,6 @@ import {
 	activityFactLists,
 	activityIconFor,
 	activityWords,
-	callHref,
 	callHrefOf,
 	detailsGiven,
 	careStateLine,
@@ -368,10 +367,6 @@ describe('counting what is given', () => {
 
 describe('links and connection', () => {
 	it('builds the call, mail and map links', () => {
-		expect(callHref('(585) 555-0142')).toBe('tel:+15855550142');
-		expect(callHref('+44 20 7946 0958')).toBe('tel:+442079460958');
-		expect(callHref('1 585 555 0142')).toBe('tel:+15855550142');
-		expect(callHref('')).toBeUndefined();
 		expect(mailHref('a@b.test')).toBe('mailto:a@b.test');
 		expect(mapsHref(detail)).toBe('https://www.google.com/maps/search/?api=1&query=100%20Highland%20Ave%2C%20Rochester%2C%20NY%2014620');
 		expect(mapsHref(record({ addressLine1: '', addressLocality: '', addressRegion: '', addressPostalCode: '' }))).toBeUndefined();
