@@ -1,0 +1,51 @@
+{
+	"items": [
+		{
+			"id": "e8135ad1-2e69-4dc1-9df5-44a8ff1d5264",
+			"contractId": "64fe6c3c-274f-498e-9ec9-f5604e4ad34e",
+			"status": "open",
+			"amountCents": 150000,
+			"currency": "usd",
+			"createdAt": "2026-12-12T13:02:58.47345-05:00",
+			"dueOn": "2027-01-02",
+			"raisedOn": "2026-12-12",
+			"reference": "INV-0010",
+			"billingMode": "by_hand",
+			"refundedCents": 0,
+			"refundableCents": 0,
+			"reversible": false,
+			"daysOverdue": 0,
+			"paymentProcessing": false
+		},
+		{
+			"id": "e5ad066f-00fa-42ac-9420-54920762e0c2",
+			"contractId": "64fe6c3c-274f-498e-9ec9-f5604e4ad34e",
+			"status": "void",
+			"amountCents": 60000,
+			"currency": "usd",
+			"createdAt": "2026-12-12T13:02:58.449717-05:00",
+			"dueOn": "2027-01-11",
+			"raisedOn": "2026-12-12",
+			"reference": "INV-0009",
+			"billingMode": "by_hand",
+			"refundedCents": 0,
+			"refundableCents": 0,
+			"reversible": false,
+			"daysOverdue": 0,
+			"paymentProcessing": false
+		}
+	],
+	"hasMore": false,
+	"contractBilling": {
+		"priceCents": 150000,
+		"billedCents": 150000,
+		"unbilledCents": 0
+	},
+	"owed": {
+		"owedCents": 150000,
+		"overdueCents": 0,
+		"openCount": 1,
+		"overdueCount": 0,
+		"nextDueOn": "2027-01-02"
+	}
+}
