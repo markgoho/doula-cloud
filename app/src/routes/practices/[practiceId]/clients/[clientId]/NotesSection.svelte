@@ -86,7 +86,7 @@
 
 	async function showAdded() {
 		await tick();
-		listElement!.querySelector<HTMLElement>(`[data-note="${CSS.escape(addedId)}"]`)!.scrollIntoView({ block: 'nearest' });
+		listElement?.querySelector<HTMLElement>(`[data-note="${CSS.escape(addedId)}"]`)?.scrollIntoView({ block: 'nearest' });
 		doneElement!.scrollIntoView({ block: 'nearest' });
 	}
 

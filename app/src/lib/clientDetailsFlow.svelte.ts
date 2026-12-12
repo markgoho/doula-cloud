@@ -74,6 +74,7 @@ export class ClientDetailsFlow {
 		if (this.clientId === clientId && (this.read.isLoaded || this.#readingFor === clientId)) return;
 		this.clientId = clientId;
 		this.#readingFor = clientId;
+		this.isMissing = false;
 		await this.read.load(async () => {
 			const record = await loadClientDetail(fetcher, practiceId, clientId);
 			// The draft is seeded before the read lands, so a question mounted

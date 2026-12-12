@@ -312,6 +312,14 @@ describe('adding a note', () => {
 		expect(note.top).toBeLessThan(innerHeight);
 	});
 
+	it('says a note was added when the notes could not be read', async () => {
+		await setup({ readStatus: 500, write: () => Promise.resolve(jsonResponse(added, 201)) });
+		await field('Add a note').fill(added.body);
+		await button('Add note').click();
+
+		await expect.element(testPage.getByText('Note added.')).toBeVisible();
+	});
+
 	it('puts the new note first, clears the field and says so', async () => {
 		apiFetchWithSession.mockReset();
 		const { calls } = await setup({ write: () => Promise.resolve(jsonResponse(added, 201)) });
