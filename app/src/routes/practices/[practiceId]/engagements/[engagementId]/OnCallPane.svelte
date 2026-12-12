@@ -33,6 +33,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import type { PageData } from './$types';
 
 	interface Properties {
@@ -118,12 +119,20 @@
 	// status takes focus instead.
 	let isGapOpenerRefocused = $state(false);
 	let refocusedGapId = $state<string | undefined>();
+	let refocusedDaysId = $state<string | undefined>();
+	let refocusedClearId = $state<string | undefined>();
+	let confirmingClearId = $state<string | undefined>();
+	let clearError = $state('');
 	let gapBeingChangedId = $state<string | undefined>();
 
 	function openOnCall(change?: OnCallChange) {
 		openOnCallChange = change;
 		isGapOpenerRefocused = false;
 		refocusedGapId = undefined;
+		refocusedDaysId = undefined;
+		refocusedClearId = undefined;
+		confirmingClearId = undefined;
+		clearError = '';
 		if (change !== 'gap') clearGapFields();
 		onCallDaysError = '';
 		onCallSavedMessage = '';
@@ -239,16 +248,38 @@
 		else isGapOpenerRefocused = true;
 	}
 
-	async function clearCoverageGap(gap: CoverageGap) {
+	function askToClearGap(gap: CoverageGap) {
 		openOnCall();
+		confirmingClearId = gap.id;
+	}
+
+	function cancelClearGap(gap: CoverageGap) {
+		openOnCall();
+		refocusedClearId = gap.id;
+	}
+
+	async function clearCoverageGap(gap: CoverageGap) {
+		clearError = '';
 		try {
 			await clearGap(apiFetchWithSession, reference.practiceId, reference.engagementId, gap.id);
+			openOnCall();
 			void loadActivity();
 			await loadOnCall();
 			onCallSavedMessage = `The gap for ${gap.staffName} is cleared.`;
 		} catch (error) {
-			gapError = error instanceof Error ? error.message : 'We could not clear the coverage gap.';
+			clearError = error instanceof Error ? error.message : 'We could not clear the coverage gap.';
 		}
+	}
+
+	function cancelDaysChange(staffId: string) {
+		openOnCall();
+		refocusedDaysId = staffId;
+	}
+
+	function closeOnEscape(event: KeyboardEvent, close: () => void) {
+		if (event.key !== 'Escape' || event.defaultPrevented) return;
+		event.preventDefault();
+		close();
 	}
 
 	async function saveOnCallDays(event: SubmitEvent, doula: { staffId: string; name: string }) {
@@ -384,7 +415,7 @@
 				value: formatGapTimes(gap.startsAt, gap.endsAt, timeZone, gapNow),
 				...(canWriteGap(gap) && {
 					changes: `the gap for ${gap.staffName}`,
-					isDetailShown: openOnCallChange === 'gap' && gapBeingChangedId === gap.id
+					isDetailShown: (openOnCallChange === 'gap' && gapBeingChangedId === gap.id) || confirmingClearId === gap.id
 				})
 			})
 		)
@@ -408,8 +439,11 @@
 		if (onCall.tonight.isNobody) {
 			// Whose gap it is, and until when, so the line answers "why" too.
 			const out = tonightOutGaps;
-			const names = [...new Set(out.map((gap) => gap.staffName))];
-			if (names.length === 0) return { text: 'Nobody on call tonight.', isNobody: true };
+			const outIds = [...new Set(out.map((gap) => gap.staffId))];
+			if (outIds.length === 0) return { text: 'Nobody on call tonight.', isNobody: true };
+			const names = outIds
+				.map((staffId) => (staffId === callerStaffId ? 'you' : out.find((gap) => gap.staffId === staffId)!.staffName))
+				.toSorted((a, b) => Number(b === 'you') - Number(a === 'you'));
 			const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 			const until =
 				names.length === 1 && out.length === 1 ? ` until ${formatScheduledVisit(out[0]!.endsAt, timeZone)}` : '';
@@ -435,7 +469,7 @@
 {#snippet onCallDays()}
 	{#if onCallDoulaRows.length > 0}
 		<Heading level={3} text="Doulas on this birth" />
-		<SummaryList rows={onCallDoulaRows} width="column" isStacked>
+		<SummaryList rows={onCallDoulaRows} isStacked>
 			{#snippet value(row)}
 				{#if row.from && row.to}
 					On call <time datetime={row.from}>{sayDay(row.from)}</time> to <time datetime={row.to}>{sayDay(row.to)}</time>
@@ -449,44 +483,51 @@
 					variant="secondary"
 					size="sm"
 					expanded={isDaysChangeOpen(row.staffId)}
+					focusOnAppearing={refocusedDaysId === row.staffId}
 					{describedBy}
 					onClick={() => toggleDaysChange(row.staffId)}
 				/>
 			{/snippet}
 			{#snippet detail(row)}
-				<StackedForm onSubmit={(event) => saveOnCallDays(event, { staffId: row.staffId, name: row.label })}>
-					{#if onCallDaysError}
-						<Notice variant="error" message={onCallDaysError} />
-					{/if}
-					<!-- An empty date is the window's own (`saveNarrowing`), so the
-					     form says so rather than leaving a blank to guess at. -->
-					<LabeledField label="First day on call" hint="Leave it empty to start when the window does.">
+				<div role="presentation" onkeydown={(event) => closeOnEscape(event, () => cancelDaysChange(row.staffId))}>
+					<Heading level={3} text="Change {row.label}'s on-call days" focusOnAppearing />
+					<StackedForm onSubmit={(event) => saveOnCallDays(event, { staffId: row.staffId, name: row.label })}>
+						{#if onCallDaysError}
+							<Notice variant="error" message={onCallDaysError} />
+						{/if}
+						<!-- An empty date is the window's own (`saveNarrowing`), so the
+						     form says so rather than leaving a blank to guess at. -->
+						<LabeledField label="First day on call" hint="Leave it empty to start when the window does.">
 
-						{#snippet children({ id, describedBy, invalid })}
-							<TextInput
-								{id}
-								{describedBy}
-								{invalid}
-								type="date"
-								value={narrowFrom[row.staffId] ?? ''}
-								onInput={(value) => (narrowFrom[row.staffId] = value)}
-							/>
-						{/snippet}
-					</LabeledField>
-					<LabeledField label="Last day on call" hint="Leave it empty to end when the window does.">
-						{#snippet children({ id, describedBy, invalid })}
-							<TextInput
-								{id}
-								{describedBy}
-								{invalid}
-								type="date"
-								value={narrowTo[row.staffId] ?? ''}
-								onInput={(value) => (narrowTo[row.staffId] = value)}
-							/>
-						{/snippet}
-					</LabeledField>
-					<div><Button type="submit" label="Save on-call days" /></div>
-				</StackedForm>
+							{#snippet children({ id, describedBy, invalid })}
+								<TextInput
+									{id}
+									{describedBy}
+									{invalid}
+									type="date"
+									value={narrowFrom[row.staffId] ?? ''}
+									onInput={(value) => (narrowFrom[row.staffId] = value)}
+								/>
+							{/snippet}
+						</LabeledField>
+						<LabeledField label="Last day on call" hint="Leave it empty to end when the window does.">
+							{#snippet children({ id, describedBy, invalid })}
+								<TextInput
+									{id}
+									{describedBy}
+									{invalid}
+									type="date"
+									value={narrowTo[row.staffId] ?? ''}
+									onInput={(value) => (narrowTo[row.staffId] = value)}
+								/>
+							{/snippet}
+						</LabeledField>
+						<cluster-l space="var(--space-3)">
+							<Button type="submit" label="Save on-call days" />
+							<Button label="Cancel" variant="secondary" size="sm" onClick={() => cancelDaysChange(row.staffId)} />
+						</cluster-l>
+					</StackedForm>
+				</div>
 			{/snippet}
 		</SummaryList>
 	{/if}
@@ -511,7 +552,7 @@
 	{#if panel.gaps.length === 0}
 		<EmptyState message="No times recorded yet." />
 	{:else}
-		<SummaryList rows={gapRows} width="column">
+		<SummaryList rows={gapRows}>
 			{#snippet value(row)}
 				<stack-l space="var(--space-1)">
 					<cluster-l space="var(--space-3)" align="baseline">
@@ -543,129 +584,149 @@
 						label="Clear"
 						variant="secondary"
 						size="sm"
+						expanded={confirmingClearId === row.gap.id}
+						focusOnAppearing={refocusedClearId === row.gap.id}
 						{describedBy}
-						onClick={() => clearCoverageGap(row.gap)}
+						onClick={() => askToClearGap(row.gap)}
 					/>
 				</cluster-l>
 			{/snippet}
-			{#snippet detail()}
-				{@render gapForm()}
+			{#snippet detail(row)}
+				{#if confirmingClearId === row.gap.id}
+					<InPlaceConfirm
+						heading="Clear this time out of reach?"
+						consequence="{row.gap.staffName} is counted as reachable again for these hours. Any cover named for these hours comes off."
+						confirmLabel="Clear it"
+						error={clearError}
+						onConfirm={() => clearCoverageGap(row.gap)}
+						onCancel={() => cancelClearGap(row.gap)}
+					/>
+				{:else}
+					{@render gapForm()}
+				{/if}
 			{/snippet}
 		</SummaryList>
 	{/if}
 {/snippet}
 
 {#snippet gapForm()}
-	<StackedForm onSubmit={submitCoverageGap}>
-		{#if gapSubmission.errors.length > 0}
-			<ErrorSummary errors={gapSubmission.errors} />
-		{/if}
-		{#if isPracticeOwnerOrAdmin && gapStaffOptions.length !== 1}
+	<div role="presentation" onkeydown={(event) => closeOnEscape(event, cancelGapForm)}>
+		<Heading
+			level={3}
+			text={gapBeingChangedId ? 'Change this time out of reach' : 'Record a time out of reach'}
+			focusOnAppearing
+		/>
+		<StackedForm onSubmit={submitCoverageGap}>
+			{#if gapSubmission.errors.length > 0}
+				<ErrorSummary errors={gapSubmission.errors} />
+			{/if}
+			{#if isPracticeOwnerOrAdmin && gapStaffOptions.length !== 1}
+				<LabeledField
+					id={gapFieldIds.staffId}
+					label="Doula who cannot be reached"
+					error={gapSubmission.errorFor(gapFieldIds.staffId)}
+				>
+					{#snippet children({ id, describedBy, invalid })}
+						<Select
+							{id}
+							{describedBy}
+							{invalid}
+							options={gapStaffOptions}
+							placeholder="Choose a Doula"
+							bind:value={gapStaffId}
+							required
+						/>
+					{/snippet}
+				</LabeledField>
+			{/if}
 			<LabeledField
-				id={gapFieldIds.staffId}
-				label="Doula who cannot be reached"
-				error={gapSubmission.errorFor(gapFieldIds.staffId)}
+				id={gapFieldIds.startsAt}
+				label="From"
+				error={gapSubmission.errorFor(gapFieldIds.startsAt)}
 			>
 				{#snippet children({ id, describedBy, invalid })}
-					<Select
+					<TextInput
 						{id}
 						{describedBy}
 						{invalid}
-						options={gapStaffOptions}
-						placeholder="Choose a Doula"
-						bind:value={gapStaffId}
-						required
+						type="datetime-local"
+						value={gapStartsAt}
+						onInput={(value) => (gapStartsAt = value)}
 					/>
 				{/snippet}
 			</LabeledField>
-		{/if}
-		<LabeledField
-			id={gapFieldIds.startsAt}
-			label="From"
-			error={gapSubmission.errorFor(gapFieldIds.startsAt)}
-		>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput
-					{id}
-					{describedBy}
-					{invalid}
-					type="datetime-local"
-					value={gapStartsAt}
-					onInput={(value) => (gapStartsAt = value)}
-				/>
-			{/snippet}
-		</LabeledField>
-		<LabeledField
-			id={gapFieldIds.endsAt}
-			label="Until"
-			error={gapSubmission.errorFor(gapFieldIds.endsAt)}
-		>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput
-					{id}
-					{describedBy}
-					{invalid}
-					type="datetime-local"
-					value={gapEndsAt}
-					onInput={(value) => (gapEndsAt = value)}
-				/>
-			{/snippet}
-		</LabeledField>
-		{#if gapStaffId === ''}
 			<LabeledField
-				id={gapFieldIds.coveringStaffId}
-				label="Who is covering"
-				hint={coverHint}
+				id={gapFieldIds.endsAt}
+				label="Until"
+				error={gapSubmission.errorFor(gapFieldIds.endsAt)}
 			>
 				{#snippet children({ id, describedBy, invalid })}
-					<Select {id} {describedBy} {invalid} options={[]} placeholder="Choose the Doula first" disabled />
-				{/snippet}
-			</LabeledField>
-		{:else if gapCoveringOptions.length === 0}
-			<stack-l space="var(--space-label)">
-				<Text text="Who is covering" step="label" />
-				<Text text="Nobody else is on this birth yet, so nobody can cover." tone="variant" />
-				{@render putAnotherDoulaOn()}
-			</stack-l>
-		{:else}
-			<LabeledField
-				id={gapFieldIds.coveringStaffId}
-				label="Who is covering"
-				hint={coverHint}
-				error={gapSubmission.errorFor(gapFieldIds.coveringStaffId)}
-			>
-				{#snippet children({ id, describedBy, invalid })}
-					<Select
+					<TextInput
 						{id}
 						{describedBy}
 						{invalid}
-						options={[{ value: '', label: 'Nobody yet' }, ...gapCoveringOptions]}
-						bind:value={gapCoveringStaffId}
+						type="datetime-local"
+						value={gapEndsAt}
+						onInput={(value) => (gapEndsAt = value)}
 					/>
 				{/snippet}
 			</LabeledField>
-		{/if}
-		<LabeledField
-			id={gapFieldIds.reason}
-			label="Reason"
-			hint={reasonHint('this birth', hasOtherStaff(session))}
-			error={gapSubmission.errorFor(gapFieldIds.reason)}
-		>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput
-					{id}
-					{describedBy}
-					{invalid}
-					value={gapReason}
-					onInput={(value) => (gapReason = value)}
-				/>
-			{/snippet}
-		</LabeledField>
-		<cluster-l space="var(--space-3)">
-			<Button type="submit" label={gapBeingChangedId ? 'Save the gap' : 'Record the gap'} loading={gapSubmission.isSubmitting} />
-			<Button label="Cancel" variant="secondary" onClick={cancelGapForm} />
-		</cluster-l>
-	</StackedForm>
+			{#if gapStaffId === ''}
+				<LabeledField
+					id={gapFieldIds.coveringStaffId}
+					label="Who is covering"
+					hint={coverHint}
+				>
+					{#snippet children({ id, describedBy, invalid })}
+						<Select {id} {describedBy} {invalid} options={[]} placeholder="Choose the Doula first" disabled />
+					{/snippet}
+				</LabeledField>
+			{:else if gapCoveringOptions.length === 0}
+				<stack-l space="var(--space-label)">
+					<Text text="Who is covering" step="label" />
+					<Text text="Nobody else is on this birth yet, so nobody can cover." tone="variant" />
+					{@render putAnotherDoulaOn()}
+				</stack-l>
+			{:else}
+				<LabeledField
+					id={gapFieldIds.coveringStaffId}
+					label="Who is covering"
+					hint={coverHint}
+					error={gapSubmission.errorFor(gapFieldIds.coveringStaffId)}
+				>
+					{#snippet children({ id, describedBy, invalid })}
+						<Select
+							{id}
+							{describedBy}
+							{invalid}
+							options={[{ value: '', label: 'Nobody yet' }, ...gapCoveringOptions]}
+							bind:value={gapCoveringStaffId}
+						/>
+					{/snippet}
+				</LabeledField>
+			{/if}
+			<LabeledField
+				id={gapFieldIds.reason}
+				label="Reason"
+				hint={reasonHint('this birth', hasOtherStaff(session))}
+				error={gapSubmission.errorFor(gapFieldIds.reason)}
+			>
+				{#snippet children({ id, describedBy, invalid })}
+					<TextInput
+						{id}
+						{describedBy}
+						{invalid}
+						value={gapReason}
+						onInput={(value) => (gapReason = value)}
+					/>
+				{/snippet}
+			</LabeledField>
+			<cluster-l space="var(--space-3)">
+				<Button type="submit" label={gapBeingChangedId ? 'Save the gap' : 'Record the gap'} loading={gapSubmission.isSubmitting} />
+				<Button label="Cancel" variant="secondary" onClick={cancelGapForm} />
+			</cluster-l>
+		</StackedForm>
+	</div>
 {/snippet}
 
 {#snippet tonightBlock(panel: EngagementOnCall)}

@@ -6,7 +6,7 @@
  */
 // jscpd:ignore-start -- the sibling Engagement specs' import list
 import type { ComponentProps } from 'svelte';
-import { page as testPage } from 'vitest/browser';
+import { page as testPage, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
@@ -548,6 +548,9 @@ describe('the on-call section on a birth (#1093)', () => {
 		const clear = testPage.getByRole('button', { name: 'Clear', exact: true }).first();
 		await expect.element(clear).toHaveAccessibleDescription(/the gap for Persephone/);
 		await clear.click();
+		expect(cleared).toEqual([]);
+		await expect.element(testPage.getByRole('heading', { name: 'Clear this time out of reach?' })).toHaveFocus();
+		await testPage.getByRole('button', { name: 'Clear it' }).click();
 
 		await vi.waitFor(() => expect(cleared).toEqual([`${gapsPath}/gap-1`]));
 		await expect
@@ -563,8 +566,26 @@ describe('the on-call section on a birth (#1093)', () => {
 		);
 
 		await testPage.getByRole('button', { name: 'Clear', exact: true }).first().click();
+		await testPage.getByRole('button', { name: 'Clear it' }).click();
 
 		await expect.element(testPage.getByText('You cannot clear this gap.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Clear it' })).toBeVisible();
+	});
+
+	it('sends nothing when Cancel or Escape closes the Clear question, and hands focus back to Clear', async () => {
+		const sent: string[] = [];
+		await setupOnCall((path, init) => {
+			if (init?.method === 'DELETE') sent.push(path);
+			return;
+		});
+		const clear = testPage.getByRole('button', { name: 'Clear', exact: true }).first();
+
+		await clear.click();
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(clear).toHaveFocus();
+		expect(testPage.getByRole('button', { name: 'Clear it' }).query()).toBeNull();
+		expect(sent).toEqual([]);
 	});
 
 	// #2042: the section is rows with one action each, and a form only
@@ -603,6 +624,49 @@ describe('the on-call section on a birth (#1093)', () => {
 
 			expect(testPage.getByRole('button', { name: 'Record the gap' }).query()).toBeNull();
 			await expect.element(recordGapOpener()).toBeVisible();
+		});
+
+		it('puts focus on the form’s heading when the gap form opens, and closes it on Escape', async () => {
+			await setupGapForm();
+
+			await expect.element(testPage.getByRole('heading', { name: 'Record a time out of reach' })).toHaveFocus();
+			await userEvent.keyboard('{Escape}');
+
+			await expect.element(recordGapOpener()).toHaveFocus();
+			expect(testPage.getByRole('button', { name: 'Record the gap' }).query()).toBeNull();
+		});
+
+		it('puts focus on the heading of a gap’s form, and Escape hands it back to that gap’s Change', async () => {
+			await setupOnCall();
+			await gapChange(0).click();
+
+			await expect.element(testPage.getByRole('heading', { name: 'Change this time out of reach' })).toHaveFocus();
+			await userEvent.keyboard('{Escape}');
+
+			await expect.element(gapChange(0)).toHaveFocus();
+			expect(testPage.getByRole('button', { name: 'Save the gap' }).query()).toBeNull();
+		});
+
+		it('puts focus on the heading of a Doula’s days form, and Cancel hands it back to her Change days', async () => {
+			await setupOnCall();
+			await daysChange(1).click();
+
+			await expect.element(testPage.getByRole('heading', { name: 'Change Bo Ng\'s on-call days' })).toHaveFocus();
+			await testPage.getByLabelText('First day on call').fill('2026-10-20');
+			await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+			await expect.element(daysChange(1)).toHaveFocus();
+			expect(testPage.getByLabelText('First day on call').query()).toBeNull();
+		});
+
+		it('closes a Doula’s days form on Escape and hands focus back to her Change days', async () => {
+			await setupOnCall();
+			await daysChange(0).click();
+
+			await userEvent.keyboard('{Escape}');
+
+			await expect.element(daysChange(0)).toHaveFocus();
+			expect(testPage.getByLabelText('First day on call').query()).toBeNull();
 		});
 
 		it('closes the gap form blank on Cancel', async () => {
@@ -805,10 +869,30 @@ describe('the on-call section on a birth (#1093)', () => {
 			tonight: { holders: [], isNobody: true }
 		};
 
+		it('tells the Doula who is out of reach so in the second person, and keeps her own cover Buttons', async () => {
+			await setupOnCall(answer(nobody), asDoula.props!.data as ComponentProps<typeof Page>['data']);
+
+			await expect
+				.element(testPage.getByText('Nobody on call tonight: you cannot be reached until', { exact: false }))
+				.toBeVisible();
+			expect(testPage.getByText('Priya Raman cannot be reached').query()).toBeNull();
+			expect(coverButtons()).toHaveLength(3);
+		});
+
+		it('names the Doula in the third person when the gap is a colleague’s, and draws a Doula no cover Button for it', async () => {
+			const colleagues = { ...nobody, gaps: [{ ...openGap, staffId: 'staff-2', staffName: 'Bo Ng' }] };
+			await setupOnCall(answer(colleagues), asDoula.props!.data as ComponentProps<typeof Page>['data']);
+
+			await expect
+				.element(testPage.getByText('Nobody on call tonight: Bo Ng cannot be reached until', { exact: false }))
+				.toBeVisible();
+			expect(coverButtons()).toHaveLength(0);
+		});
+
 		it('names each other Doula who could cover, with what else she holds tonight, and one primary', async () => {
 			await setupOnCall(answer(nobody));
 
-			await expect.element(testPage.getByText('Nobody on call tonight: Priya Raman cannot be reached', { exact: false })).toBeVisible();
+			await expect.element(testPage.getByText('Nobody on call tonight: you cannot be reached until', { exact: false })).toBeVisible();
 			await expect.element(testPage.getByText('On call for 2 other births tonight')).toBeVisible();
 			await expect.element(testPage.getByText('On call for 1 other birth tonight')).toBeVisible();
 			await expect.element(testPage.getByText('On call for no other birth tonight')).toBeVisible();
