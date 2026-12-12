@@ -46,6 +46,14 @@ export interface TrackedBill {
 	final: boolean;
 	// Software's one sentence from the bill's text (#3304); a snapshot older than format 4 has none.
 	summary?: { text: string | null };
+	// Bills LegiScan links to this one (#3315); a snapshot older than format 5 has none.
+	companions?: Companion[];
+}
+
+export interface Companion {
+	kind: 'same-as' | 'replaced-by' | 'replaces';
+	id: number;
+	number: string;
 }
 
 export interface Snapshot {
@@ -137,6 +145,15 @@ export function plainTitle(title: string): string {
 	return title.replace(/[.;:,]+$/, '');
 }
 
+/**
+A tracked bill named on another's line: where it is and, for a replaced bill, the day it was replaced.
+*/
+export interface RelatedBill {
+	number: string;
+	path: string;
+	date?: string;
+}
+
 export interface ListedBill extends Omit<TrackedBill, 'history' | 'historyCount' | 'summary'> {
 	note?: string;
 	// Shown only when the bill has no note of ours.
@@ -148,6 +165,14 @@ export interface ListedBill extends Omit<TrackedBill, 'history' | 'historyCount'
 	// Newest first; how many steps the legislature recorded, which may be more than are kept.
 	history: HistoryStep[];
 	historyCount: number;
+	// Another tracked bill took this one's place: it is no entry of its own on a place's page or
+	// in the latest actions, but its own page stays.
+	replacedBy?: number;
+	// A live same-as companion that is shown with this bill, which has the lower id; set on the other.
+	companionOf?: number;
+	// The tracked bills this one replaced, and its live same-as companions that are shown with it.
+	replaces: RelatedBill[];
+	sameAs: RelatedBill[];
 }
 
 export interface Jurisdiction {
@@ -160,12 +185,62 @@ export interface Jurisdiction {
 	aboutDoulas: number;
 }
 
+const VERSION_BY_PREFIX: Record<string, string> = {
+	A: "The Assembly's version",
+	AB: "The Assembly's version",
+	H: "The House's version",
+	HB: "The House's version",
+	HF: "The House's version",
+	S: "The Senate's version",
+	SB: "The Senate's version",
+	SF: "The Senate's version"
+};
+
+/**
+Which chamber's version a bill number is, from its letters, when they say.
+*/
+export function chamberVersion(number: string): string | undefined {
+	return VERSION_BY_PREFIX[/^[A-Z]+/i.exec(number)?.[0].toUpperCase() ?? ''];
+}
+
+function related(bill: ListedBill, date?: string): RelatedBill {
+	return { number: bill.number, path: bill.path, date };
+}
+
+/**
+Folds a tracked bill into the one that replaced it, and a live same-as pair into one entry, by
+LegiScan's links and never by title. A link to a bill that is not tracked is ignored.
+*/
+function relateCompanions(bills: TrackedBill[], byId: Map<number, ListedBill>): void {
+	const links = bills.flatMap((bill) =>
+		(bill.companions ?? []).flatMap((companion) => {
+			const self = byId.get(bill.id);
+			const other = byId.get(companion.id);
+			return self === undefined || other === undefined ? [] : [{ kind: companion.kind, self, other }];
+		})
+	);
+	for (const { kind, self, other } of links) {
+		if (kind === 'same-as') continue;
+		const [replaced, survivor] = kind === 'replaced-by' ? [self, other] : [other, self];
+		if (replaced.replacedBy !== undefined) continue;
+		replaced.replacedBy = survivor.id;
+		survivor.replaces.push(related(replaced, replaced.lastAction?.date));
+	}
+	for (const { kind, self, other } of links) {
+		if (kind !== 'same-as' || self.id < other.id) continue;
+		if ([self, other].some((bill) => bill.replacedBy !== undefined || bill.companionOf !== undefined)) continue;
+		self.companionOf = other.id;
+		other.sameAs.push(related(self));
+	}
+}
+
 /**
  * The snapshot's bills with the notes applied, grouped by jurisdiction:
  * Congress first, then each state by name. An excluded bill is dropped.
  */
 export function jurisdictions(bills: TrackedBill[], notes: Record<string, BillNote>): Jurisdiction[] {
 	const groups = new Map<string, ListedBill[]>();
+	const byId = new Map<number, ListedBill>();
 	for (const bill of bills) {
 		const entry = notes[noteKey(bill)];
 		if (entry?.exclude !== undefined) continue;
@@ -181,10 +256,14 @@ export function jurisdictions(bills: TrackedBill[], notes: Record<string, BillNo
 			slug,
 			path: `${jurisdictionPath(bill.jurisdiction)}/${slug}`,
 			history: history.toReversed(),
-			historyCount
+			historyCount,
+			replaces: [],
+			sameAs: []
 		};
+		byId.set(bill.id, listed);
 		groups.set(bill.jurisdiction, [...(groups.get(bill.jurisdiction) ?? []), listed]);
 	}
+	relateCompanions(bills, byId);
 	return [...groups]
 		.map(([code, list]) => {
 			const slugs = new Set<string>();
@@ -267,6 +346,7 @@ because New York's is set when the legislature leaves for the year with bills st
 export function groupBills(bills: ListedBill[]): BillGroups {
 	const groups: BillGroups = { open: [], law: [], adopted: [], ended: [], mentions: [] };
 	for (const bill of bills) {
+		if (bill.replacedBy !== undefined || bill.companionOf !== undefined) continue;
 		if (!bill.isAboutDoulas) groups.mentions.push(bill);
 		else if (bill.stage === 'law') groups.law.push(bill);
 		else if (bill.stage === 'adopted') groups.adopted.push(bill);
@@ -279,12 +359,17 @@ export function groupBills(bills: ListedBill[]): BillGroups {
 }
 
 /**
-The most recent last actions across every jurisdiction, newest first.
+The most recent last actions across every jurisdiction, newest first. A bill another tracked bill
+replaced is left out; a same-as companion keeps its own row.
 */
 export function recentActions(list: Jurisdiction[], count: number): ListedBill[] {
 	return list
 		.flatMap((jurisdiction) => jurisdiction.bills)
-		.flatMap((bill) => (bill.isAboutDoulas && bill.lastAction !== null ? [{ bill, date: bill.lastAction.date }] : []))
+		.flatMap((bill) =>
+			bill.isAboutDoulas && bill.replacedBy === undefined && bill.lastAction !== null
+				? [{ bill, date: bill.lastAction.date }]
+				: []
+		)
 		.toSorted((a, b) => b.date.localeCompare(a.date) || a.bill.id - b.bill.id)
 		.slice(0, count)
 		.map(({ bill }) => bill);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fixtureSnapshot, trackedBill } from '../routes/doula-legislation/fixture.js';
 import {
+	chamberVersion,
 	hubPage,
 	jurisdictionName,
 	jurisdictionPage,
@@ -205,6 +206,89 @@ describe('recentActions', () => {
 	});
 });
 
+
+describe('companion bills (#3315)', () => {
+	const survivor = trackedBill({
+		id: 5665,
+		number: 'S5665B',
+		lastAction: { date: '2026-06-04', action: 'PASSED' },
+		companions: [{ kind: 'replaces', id: 7332, number: 'A7332' }]
+	});
+	const replaced = trackedBill({
+		id: 7332,
+		number: 'A7332',
+		lastAction: { date: '2026-06-03', action: 'SUBSTITUTED BY S5665B' },
+		companions: [{ kind: 'replaced-by', id: 5665, number: 'S5665B' }]
+	});
+
+	it('folds a replaced bill into its survivor, from either side, and keeps its own page', () => {
+		const [ny] = jurisdictions([survivor, replaced], {});
+		const a = ny?.bills.find((bill) => bill.number === 'A7332');
+		const s = ny?.bills.find((bill) => bill.number === 'S5665B');
+		expect(a?.replacedBy).toBe(5665);
+		expect(a?.path).toBe('/doula-legislation/new-york/a7332-2025');
+		expect(s?.replaces).toEqual([{ number: 'A7332', path: a?.path, date: '2026-06-03' }]);
+		expect(groupBills(ny?.bills ?? []).open.map((bill) => bill.number)).toEqual(['S5665B']);
+		expect(legislationPages(ny ? [ny] : [], fixtureSnapshot).map((p) => p.path)).toContain(a?.path);
+		const [oneSided] = jurisdictions([{ ...survivor, companions: undefined }, replaced], {});
+		expect(oneSided?.bills.find((bill) => bill.number === 'S5665B')?.replaces).toHaveLength(1);
+	});
+
+	it('leaves a replaced bill out of the latest actions', () => {
+		expect(recentActions(jurisdictions([survivor, replaced], {}), 5).map((bill) => bill.number)).toEqual(['S5665B']);
+	});
+
+	it('counts a replacement once when both bills name each other', () => {
+		const twoWay = { ...survivor, companions: [{ kind: 'replaces', id: 7332, number: 'A7332' } as const] };
+		const [ny] = jurisdictions([twoWay, replaced], {});
+		expect(ny?.bills.find((bill) => bill.number === 'S5665B')?.replaces).toHaveLength(1);
+	});
+
+	it('ignores a link to a bill that is not tracked or was excluded', () => {
+		const [ny] = jurisdictions([survivor, replaced], { [noteKey(replaced)]: { exclude: 'No.' } });
+		expect(ny?.bills).toHaveLength(1);
+		expect(ny?.bills[0]?.replaces).toEqual([]);
+		expect(jurisdictions([replaced], {})[0]?.bills[0]?.replacedBy).toBeUndefined();
+	});
+
+	it('shows live same-as companions as one entry, each with its own latest action', () => {
+		const one = trackedBill({
+			id: 1,
+			number: 'S1',
+			lastAction: { date: '2026-06-01', action: 'a' },
+			companions: [{ kind: 'same-as', id: 2, number: 'A2' }]
+		});
+		const two = trackedBill({
+			id: 2,
+			number: 'A2',
+			lastAction: { date: '2026-06-02', action: 'b' },
+			companions: [{ kind: 'same-as', id: 1, number: 'S1' }]
+		});
+		const [ny] = jurisdictions([one, two], {});
+		expect(ny?.bills.find((bill) => bill.number === 'S1')?.sameAs.map((bill) => bill.number)).toEqual(['A2']);
+		expect(groupBills(ny?.bills ?? []).open.map((bill) => bill.number)).toEqual(['S1']);
+		expect(recentActions(jurisdictions([one, two], {}), 5).map((bill) => bill.number)).toEqual(['A2', 'S1']);
+	});
+
+	it('does not fold a same-as companion into a bill that is itself folded', () => {
+		const first = trackedBill({ id: 1, number: 'S1', companions: [{ kind: 'replaced-by', id: 9, number: 'S9' }] });
+		const second = trackedBill({ id: 2, number: 'A2', companions: [{ kind: 'same-as', id: 1, number: 'S1' }] });
+		const third = trackedBill({ id: 9, number: 'S9' });
+		const [ny] = jurisdictions([first, second, third], {});
+		expect(groupBills(ny?.bills ?? []).open.map((bill) => bill.number)).toEqual(['A2', 'S9']);
+		const chain = trackedBill({ id: 3, number: 'A3', companions: [{ kind: 'same-as', id: 2, number: 'A2' }] });
+		const [folded] = jurisdictions([trackedBill({ id: 1, number: 'S1' }), second, chain], {});
+		expect(groupBills(folded?.bills ?? []).open.map((bill) => bill.number)).toEqual(['A3', 'S1']);
+	});
+
+	it('names the chamber a bill number is from, when the letters say', () => {
+		expect(chamberVersion('A7332')).toBe("The Assembly's version");
+		expect(chamberVersion('HB5')).toBe("The House's version");
+		expect(chamberVersion('s5665b')).toBe("The Senate's version");
+		expect(chamberVersion('XB7')).toBeUndefined();
+		expect(chamberVersion('77')).toBeUndefined();
+	});
+});
 
 describe('quietJurisdictions', () => {
 	it('lists the places with no bill, by name', () => {

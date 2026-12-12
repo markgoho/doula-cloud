@@ -222,6 +222,37 @@ describe('toTracked', () => {
     );
   });
 
+  test('keeps same-as, replaced-by and replaces links, and drops the other kinds', () => {
+    const sast = (
+      type_id: number,
+      sast_bill_number: string,
+      sast_bill_id: number
+    ) => ({
+      type_id,
+      type: 'x',
+      sast_bill_number,
+      sast_bill_id,
+    });
+    const tracked = toTracked(
+      bill(1, {
+        sasts: [
+          sast(1, 'A00010', 10),
+          sast(3, 'S5665B', 11),
+          sast(4, 'A7332', 12),
+          sast(2, 'S9', 13),
+          sast(5, 'S8', 14),
+        ],
+      }),
+      'd'
+    );
+    expect(tracked.companions).toEqual([
+      { kind: 'same-as', id: 10, number: 'A10' },
+      { kind: 'replaced-by', id: 11, number: 'S5665B' },
+      { kind: 'replaces', id: 12, number: 'A7332' },
+    ]);
+    expect(toTracked(bill(2), 'd').companions).toEqual([]);
+  });
+
   test('refuses a status LegiScan has not documented', () => {
     expect(() => toTracked(bill(1, { status: 9 }), 'd')).toThrow(
       'unknown LegiScan status 9'

@@ -74,6 +74,15 @@ export type LegiscanBill = {
     sponsor_order?: number;
   }[];
   texts?: LegiscanText[];
+  // Same-as, similar, replaced-by and other links to a companion bill.
+  sasts?: LegiscanSast[];
+};
+
+export type LegiscanSast = {
+  type_id: number;
+  type?: string;
+  sast_bill_number: string;
+  sast_bill_id: number;
 };
 
 export type LegiscanText = {
@@ -124,6 +133,20 @@ export function billNumber(raw: string): string {
   return raw.trim().replace(/^([A-Za-z]+)0+(?=\d)/, '$1');
 }
 
+// LegiScan's SAST types (manual v1.91, "SAST Types"): 1 Same As, 3 Replaced
+// By, 4 Replaces. The others (similar, cross-filed, related) are not kept.
+const COMPANION_BY_SAST: Record<number, Companion['kind']> = {
+  1: 'same-as',
+  3: 'replaced-by',
+  4: 'replaces',
+};
+
+export type Companion = {
+  kind: 'same-as' | 'replaced-by' | 'replaces';
+  id: number;
+  number: string;
+};
+
 export type TrackedBill = {
   id: number;
   changeHash: string;
@@ -155,6 +178,8 @@ export type TrackedBill = {
     type: string;
     date: string | null;
   } | null;
+  // Bills LegiScan links to this one, never found by title (#3315).
+  companions: Companion[];
   // Written by scripts/legislationSummaries.ts from that text (#3304).
   summary?: BillSummary;
   // Archived by LegiScan, or past its last stage: nothing more will change.
@@ -168,7 +193,7 @@ export type TrackedBill = {
 
 // Raised when toTracked changes what it keeps, so the next run reads every
 // bill again instead of trusting the stored copies.
-export const SNAPSHOT_FORMAT = 4;
+export const SNAPSHOT_FORMAT = 5;
 
 export type BillSummary = {
   textHash: string;
@@ -287,6 +312,18 @@ export function toTracked(
       official !== undefined && URL.canParse(official) ? official : null,
     legiscanUrl: bill.url,
     text: latestText(bill.texts),
+    companions: (bill.sasts ?? []).flatMap((sast) => {
+      const kind = COMPANION_BY_SAST[sast.type_id];
+      return kind === undefined
+        ? []
+        : [
+            {
+              kind,
+              id: sast.sast_bill_id,
+              number: billNumber(sast.sast_bill_number),
+            },
+          ];
+    }),
     final: FINAL_STAGES.has(stage) || bill.session.prior === 1,
     matchedOn,
     readOn,
