@@ -229,6 +229,7 @@ export interface ClientEvent {
 export interface EngagementRequestSummary {
 	requestId: string;
 	kind: string;
+	dueDate?: string;
 	state: string;
 	requestedBy: string;
 	requestedByName: string;

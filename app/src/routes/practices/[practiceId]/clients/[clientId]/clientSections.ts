@@ -19,6 +19,7 @@ import {
 import { birthOutcomeLabel, carePhaseWords, engagementStatusText } from '#lib/engagementDetail.js';
 import { kindLabel, kindsBirthFirst } from '#lib/engagementRequest.js';
 import { formatAmount } from '#lib/invoice.js';
+import { personWords } from '#lib/onCall.js';
 export interface FactCell {
 	lines: string[];
 	badge?: string;
@@ -197,8 +198,12 @@ function dueRow(piece: RecordEngagement, zone: string): CardRow | undefined {
 		return { label: 'Born', value: isUnderWay(piece) ? `${day} (${formatPostpartum(piece.pregnancyEndedOn, zone)})` : day };
 	}
 	if (piece.birthOutcome || !piece.dueDate) return undefined;
-	const weeks = weeksAlong(piece.dueDate, zone);
-	return { label: 'Due', value: `${formatCalendarDay(piece.dueDate)}${weeks === undefined ? '' : ` (${weeks} weeks)`}` };
+	return dueOn(piece.dueDate, zone);
+}
+
+function dueOn(dueDate: string, zone: string): CardRow {
+	const weeks = weeksAlong(dueDate, zone);
+	return { label: 'Due', value: `${formatCalendarDay(dueDate)}${weeks === undefined ? '' : ` (${weeks} weeks)`}` };
 }
 
 function outcomeRow(piece: RecordEngagement): CardRow | undefined {
@@ -232,14 +237,19 @@ export function cardRows(piece: RecordEngagement, zone: string, options: { showD
 	].filter((row): row is CardRow => row !== undefined);
 }
 
-export function requestRows(request: EngagementRequestSummary, zone: string): CardRow[] {
-	const rows: CardRow[] = [{ label: 'Asked by', value: request.requestedByName }];
-	if (request.doulaName) rows.push({ label: 'Doula asked for', value: request.doulaName });
+export function requestRows(request: EngagementRequestSummary, zone: string, readerId: string): CardRow[] {
+	const rows: CardRow[] = request.dueDate ? [dueOn(request.dueDate, zone)] : [];
+	rows.push({ label: 'Asked by', value: personWords(request.requestedBy, request.requestedByName, readerId, true) });
+	if (request.doulaStaffId && request.doulaName) {
+		rows.push({ label: 'Doula asked for', value: personWords(request.doulaStaffId, request.doulaName, readerId, true) });
+	}
 	if (request.state !== 'refused') {
 		rows.push({ label: 'Asked', value: formatInstantThisYear(request.requestedAt, zone) });
 	}
 	if (request.state === 'refused') {
-		if (request.decidedByName) rows.push({ label: 'Refused by', value: request.decidedByName });
+		if (request.decidedByName) {
+			rows.push({ label: 'Refused by', value: personWords(request.decidedBy ?? '', request.decidedByName, readerId, true) });
+		}
 		if (request.reason) rows.push({ label: 'Reason', value: request.reason });
 	}
 	return rows;
