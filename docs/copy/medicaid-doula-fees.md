@@ -4,7 +4,7 @@
 
 It is a free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md). It is written in our words until a doula's replace them.
 
-The pages sit in the search-page frame (#3082), which writes the one `h1`, the "Sources" section with each source's check date, and the "Last updated" line. Each state's figures, and the line each was read from, are in [`docs/research/medicaid-doula-fees.md`](../research/medicaid-doula-fees.md). The page text for a state is in `site/src/lib/medicaidFeeStates.ts`, beside its figures.
+The pages sit in the search-page frame (#3082), which writes the one `h1`, the "Sources" section with each source's check date, and the "Last updated" line. Each state's figures, and the line each was read from, are in [`docs/research/medicaid-doula-fees.md`](../research/medicaid-doula-fees.md). A state's own paragraphs are in `site/src/lib/medicaidFeeStates.ts`, beside its figures, and are part of this review.
 
 ## The hub
 
@@ -14,59 +14,63 @@ The pages sit in the search-page frame (#3082), which writes the one `h1`, the "
 
 **Opening**
 
-> Pick your state. Where Medicaid pays doulas, you'll see the rate from the state's own fee schedule and can add up what one client's pregnancy pays. Where it doesn't, you'll see the bills about doulas there, or a note you could send your state legislators.
+> Pick your state. Where Medicaid pays doulas and the state's own documents give the rate, you'll see it, and in most of those states you can add up what one client's pregnancy pays. Where Medicaid doesn't pay, you'll see the bills about doulas there, or a note you could send your state legislators.
 
 Then one section per group, each a list of state names linking to the state's page. A group with no state is left out.
 
 | Group heading | Which states |
 |---|---|
-| Medicaid pays doulas, at a rate the state publishes | A fee-for-service schedule read from the state's own documents |
-| Medicaid pays doulas through its health plans | Covered, but the plans set the rate or the state publishes none |
-| A law says Medicaid will pay doulas, and it doesn't yet | Enacted or approved, not yet billable on the check date |
+| Medicaid pays doulas, and the rate is here | A rate read on the state's own site, in its statute, or in its approved state plan |
+| Medicaid pays doulas, and the rate isn't printed here | Covered, but the rate couldn't be read, is priced case by case, or is a share of another schedule |
+| A law says Medicaid will pay doulas, and it doesn't yet | Enacted, not yet billable on the check date |
 | Medicaid doesn't pay doulas | No coverage and nothing enacted |
 | Not settled yet | The state's own documents did not settle it. These pages are noindexed and left out of the sitemap |
 
 ## A state's page
 
-**`<title>` and `h1`**, by where the state stands:
+**`<title>` and `h1`**, by group:
 
-| Status | Title |
+| Group | Title |
 |---|---|
-| Pays, published rate | How much {State} Medicaid pays a doula |
-| Pays through plans | How {State} Medicaid pays a doula |
-| Not yet paying | When {State} Medicaid starts paying doulas |
+| The rate is here | How much {State} Medicaid pays a doula |
+| The rate isn't printed here | How {State} Medicaid pays a doula |
+| Not yet | When {State} Medicaid starts paying doulas |
 | Doesn't pay, or not settled | Does {State} Medicaid pay for a doula? |
 
-**Meta description**, by status:
+**Meta description**, by group:
 
-- Pays, published rate: What {State} Medicaid's fee-for-service schedule pays a doula, from the state's own documents, with a calculator. You can use it without signing up.
-- Pays through plans: How {State} Medicaid pays a doula through its health plans, from the state's own documents.
-- Otherwise: Whether {State} Medicaid pays for doula care, the bills about doulas in {State}, and who to write to.
+- The rate is here, with a calculator: What {State} Medicaid pays a doula, read from the state's own documents, with a calculator. You can use it without signing up.
+- The rate is here, table only: What {State} Medicaid pays a doula, read from the state's own documents.
+- The rate isn't printed here: How {State} Medicaid pays a doula, and where the state publishes the rate.
+- Not yet: When {State} Medicaid starts paying doulas, and the law that says it will.
+- Doesn't pay: Whether {State} Medicaid pays for doula care, the bills about doulas in {State}, and who to write to.
+- Not settled: Whether {State} Medicaid pays for doula care, and the bills about doulas in {State}.
 
-**Opening:** the state's own paragraphs, plain facts with a source each.
+**Opening:** the state's own paragraphs, plain facts the sources carry. Where the rate isn't printed, they say why and what the state does pay for.
 
-**Notice** (when the state has one): what a managed care plan pays, as New York's does.
+**Notice** (when the state has one): a line set apart, such as New York's on managed care plans or DC's on the year its rates cover.
 
-**Section: The rates** (a state with a published rate). Caption "Fee-for-service rates in effect since {date}"; one row per service, "{Service} ({code})" with a line under it; one column per region, or one "Rate" column; and "Most you can bill for one pregnancy" when every service has a cap.
+**Section: The rates** (a state whose rate is here). The state's caption ("Fee-for-service rates in effect since March 1, 2024", "Rates for January 1 through December 31, 2026"); one row per service, "{Service} ({code})" with a line under it; one column per region, or one "Rate" column. Where every counted service has a cap, a last row: "Most you can bill for one pregnancy", with what it counts in brackets where that is short ("(8 visits and the birth)"). A row can be an alternative to the others, such as Oregon's birth without the package; it is in the table and left out of the calculator and the maximum.
 
-**Section: Add up your total.** The calculator, with the same lines as New York's:
+**Section: Add up your total** (a state whose services add up; a state whose rows are alternatives, such as DC's or Arkansas's, has the table only). The same lines as New York's, and one more:
 
 | Where | Words |
 |---|---|
 | No-script line | The calculator needs scripts turned on. The table above has every rate. |
-| A count's label | The service's own label, or a plural one ("Perinatal visits") |
-| A count's hint | From 0 to {cap}, or "As many as you bill" with no cap, after the state's own hint when it has one ("Prenatal or postpartum, from 0 to 8") |
+| A count's label | The state's label for it ("Time before the birth, in 15-minute units"), or the service's own |
+| A count's hint | From 0 to {cap}, or "As many as you bill" with no cap, after the state's own hint when it has one ("4 units is a visit, from 0 to 32") |
 | A service paid once | Include the {unit} |
 | Region legend | Region (only where the state prices by region) |
 | Before a region is picked | Pick a region to see your total. |
-| A count over the cap | The schedule pays for up to {cap} {units}, so I've counted {cap}. |
+| A count over its cap | The schedule pays for up to {cap} {units}, so I've counted {cap}. |
+| Counts over a cap two services share | The schedule pays for up to 32 units (8 visits) in all, so I've counted 32. |
 | A line | 3 visits × $93.75 = $281.25 |
 | A service paid once | The birth is $750.00 |
 | Total | Your total at fee-for-service rates is $1,031.25 |
 
-**Section: Bills about doulas in {State}** (a state that doesn't pay yet, when the weekly bills snapshot has some). Up to five: the open ones, then those that became law, the ones whose title or summary names Medicaid first. Each is its number, linking to its page under `/doula-legislation`, its title, and its stage. Under them: "Every bill about doulas in {State}", linking to the state's bills page.
+**Section: Bills about doulas in {State}** (a state that doesn't pay, isn't paying yet, or isn't settled, when the weekly bills snapshot has some). Up to five: the open ones, then those that became law, the ones whose title or summary names Medicaid first. Each is its number, linking to its page under `/doula-legislation`, its title, and its stage. Under them: "Every bill about doulas in {State}", linking to the state's bills page.
 
-**Section: Ask your state legislators** (every state that doesn't pay yet)
+**Section: Ask your state legislators** (a state whose Medicaid doesn't pay doulas, and nothing enacted; not a state with a law already passed, and not one still unsettled)
 
 When an open bill names Medicaid:
 
@@ -82,7 +86,7 @@ The note:
 
 > I'm a doula in [your town], and I'm writing to ask you to sponsor a bill that has {State} Medicaid pay for doula care. Medicaid in {n} states and DC already pays for it. A doula is with a family through pregnancy, the birth and the weeks after, and a family on Medicaid in {State} has to pay for that out of pocket now. I'd be glad to talk about what it would take. Thank you for reading.
 
-{n} is counted from the states this tool lists as paying (both "pays" groups), so the note says nothing the pages don't; "and DC" is there only while DC is one of them. Under it: "Find your legislators on the site of {the legislature}", linking to the legislature's own lookup page. There is no form, and nothing is sent or collected: the reader copies the note.
+{n} is counted from the states in both "Medicaid pays doulas" groups, so the note says nothing the pages don't; "and DC" is there only while DC is one of them. Under it, where the legislature has a lookup page that was checked: "Find your legislators on the site of {the legislature}". There is no form, and nothing is sent or collected: the reader copies the note.
 
 **Then, on every state's page:** "See what Medicaid pays a doula in another state", linking to the hub; the About DoulaCloud section and the waitlist card, as on New York's page.
 
@@ -90,7 +94,7 @@ The note:
 
 - Who qualifies for Medicaid, how to enroll as a Medicaid doula, or how to bill.
 - That a plan pays the same, more or less than the fee-for-service rate.
-- A rate read from a tracker or a news story. A state whose own documents did not settle it is "Not settled yet".
+- A rate read from a tracker, a news story, or a health plan's copy of a state notice. A rate the state's own documents couldn't give on the check date isn't printed.
 - A count of users, or any other tool.
 
 ## Review

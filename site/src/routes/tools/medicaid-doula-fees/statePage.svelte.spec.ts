@@ -1,12 +1,12 @@
 import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
-import type { Component } from 'svelte';
 import { render } from 'vitest-browser-svelte';
-import PageInLayout from '../../../PageInLayout.svelte';
-import { statePage, type StateFees } from '#lib/medicaidFees.js';
+import { hasCalculator, statePage, statePath, type StateFees } from '#lib/medicaidFees.js';
 import { STATE_FEES } from '#lib/medicaidFeeStates.js';
 import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
-import Page from './+page.svelte';
+import PlainPage from './[state]/+page.svelte';
+import CalculatorPage from './[state=calculator]/+page.svelte';
+import type { StateData } from './stateData.js';
 
 interface Bill {
 	id: number;
@@ -15,26 +15,25 @@ interface Bill {
 	stage: 'introduced' | 'law';
 	path: string;
 	isOpen: boolean;
-	namesMedicaid: boolean;
+	isAboutMedicaid: boolean;
 }
 
 const newYork = STATE_FEES.find((fees) => fees.code === 'NY') as StateFees;
 
 function renderState(fees: StateFees, bills: Bill[] = [], legislationPath?: string) {
-	return render(PageInLayout, {
-		page: Page as unknown as Component<Record<string, unknown>>,
-		pageProperties: { data: { fees, page: statePage(fees), bills, legislationPath, paying: ['NY', 'NJ', 'DC'] } }
-	});
+	const data: StateData = { fees, page: statePage(fees), bills, legislationPath, paying: ['NY', 'NJ', 'DC'] };
+	const properties = { data, params: { state: statePath(fees.code).split('/').at(-1) } } as never;
+	return render(hasCalculator(fees) ? CalculatorPage : PlainPage, properties);
 }
 
 const quiet: StateFees = {
 	code: 'WY',
 	status: 'no-benefit',
-	intro: ['Wyoming Medicaid does not pay for doula care.'],
+	intro: ["Wyoming Medicaid doesn't pay doulas."],
 	regions: [{ id: 'all', label: 'Rate' }],
 	services: [],
 	findLegislator: { url: 'https://wyoleg.gov/Legislators', name: 'the Wyoming Legislature' },
-	sources: [],
+	sources: [{ url: 'https://wyoleg.gov/', title: 'A report', checked: '2026-12-12' }],
 	updated: '2026-12-12'
 };
 
@@ -45,7 +44,7 @@ const openBill: Bill = {
 	stage: 'introduced',
 	path: '/doula-legislation/wyoming/hb-12-2026',
 	isOpen: true,
-	namesMedicaid: true
+	isAboutMedicaid: true
 };
 
 describe('/tools/medicaid-doula-fees/new-york (#3086, #3326)', () => {
@@ -173,13 +172,62 @@ describe('a state whose Medicaid does not pay doulas (#3326)', () => {
 	});
 
 	it('still gives the note when the open bills do not name Medicaid', async () => {
-		await renderState(quiet, [{ ...openBill, namesMedicaid: false, title: 'Doula certification.' }]);
+		await renderState(quiet, [{ ...openBill, isAboutMedicaid: false, title: 'Doula certification.' }]);
 		await expect.element(testPage.getByText(/None of the open bills about doulas in Wyoming names Medicaid/)).toBeVisible();
 		await expect.element(testPage.getByText(/I'm a doula in \[your town\]/)).toBeVisible();
 	});
 
-	it('keeps an unsettled state out of search', async () => {
-		await renderState({ ...quiet, status: 'unconfirmed' });
+	it('keeps an unsettled state out of search, and asks no one to write about it', async () => {
+		await renderState({ ...quiet, status: 'unconfirmed' }, [openBill]);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
+		await expect.element(testPage.getByRole('link', { name: 'HB 12' })).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Ask your state legislators' }).elements()).toHaveLength(0);
+	});
+});
+
+function stateFees(code: string): StateFees {
+	const fees = STATE_FEES.find((candidate) => candidate.code === code);
+	if (fees === undefined) throw new Error(`${code} is missing`);
+	return fees;
+}
+
+describe('the other kinds of state page (#3326)', () => {
+	it('holds visits before and after the birth to the cap they share', async () => {
+		await renderState(stateFees('MD'));
+		await testPage.getByLabelText('Time before the birth, in 15-minute units').fill('20');
+		await testPage.getByLabelText('Time after the birth, in 15-minute units').fill('20');
+		await expect.element(testPage.getByText("The schedule pays for up to 32 units (8 visits) in all, so I've counted 32.")).toBeVisible();
+		await expect.element(testPage.getByText('12 units × $19.62 = $235.44')).toBeVisible();
+		await expect.element(testPage.getByRole('table').getByText('$1,427.84')).toBeVisible();
+	});
+
+	it('shows an alternative in the table and leaves it out of the sum', async () => {
+		await renderState(stateFees('OR'));
+		await expect.element(testPage.getByRole('table').getByText('$645.00')).toBeVisible();
+		await testPage.getByLabelText('Include the package').click();
+		await testPage.getByLabelText('Visits on top of the package').fill('4');
+		await expect.element(testPage.getByText('Your total at fee-for-service rates is $2,365.00')).toBeVisible();
+		expect(testPage.getByLabelText(/without the package/).elements()).toHaveLength(0);
+	});
+
+	it('gives a state whose services are alternatives the table and no calculator', async () => {
+		await renderState(stateFees('DC'));
+		await expect.element(testPage.getByRole('table').getByText('$762.98')).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Add up your total' }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByText(/The 2027 rates weren't posted/)).toBeVisible();
+	});
+
+	it('says where a covered state publishes its rate, with no table', async () => {
+		await renderState(stateFees('PA'));
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'How Pennsylvania Medicaid pays a doula' })).toBeVisible();
+		expect(document.querySelector('table')).toBeNull();
+		expect(testPage.getByRole('heading', { name: 'Ask your state legislators' }).elements()).toHaveLength(0);
+	});
+
+	it('does not ask a state that has passed a law to pass one', async () => {
+		await renderState(stateFees('VT'), [{ ...openBill, stage: 'law', isOpen: false }]);
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'When Vermont Medicaid starts paying doulas' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'HB 12' })).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Ask your state legislators' }).elements()).toHaveLength(0);
 	});
 });

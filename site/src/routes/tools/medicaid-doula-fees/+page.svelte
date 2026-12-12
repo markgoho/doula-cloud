@@ -19,9 +19,9 @@ docs/copy/medicaid-doula-fees.md.
 
 <SearchPageFrame {page}>
 	<p>
-		Pick your state. Where Medicaid pays doulas, you'll see the rate from the state's own fee schedule and can add up
-		what one client's pregnancy pays. Where it doesn't, you'll see the bills about doulas there, or a note you could
-		send your state legislators.
+		Pick your state. Where Medicaid pays doulas and the state's own documents give the rate, you'll see it, and in
+		most of those states you can add up what one client's pregnancy pays. Where Medicaid doesn't pay, you'll see the
+		bills about doulas there, or a note you could send your state legislators.
 	</p>
 
 	{#each groups as group (group.status)}

@@ -14,9 +14,11 @@ the page.
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import {
-		clampCount,
+		clampCounts,
+		countedServices,
 		formatCents,
 		lineCents,
+		overflowingPool,
 		totalCents,
 		type FeeService,
 		type StateFees
@@ -38,11 +40,11 @@ the page.
 
 	const hasRegions = $derived(fees.regions.length > 1);
 	const region = $derived(hasRegions ? picked : fees.regions[0]?.id);
-	const counts = $derived(
-		Object.fromEntries(fees.services.map((service) => [service.id, clampCount(service, typed[service.id] ?? 0)]))
-	);
+	const services = $derived(countedServices(fees));
+	const counts = $derived(clampCounts(fees, typed));
+	const overflow = $derived(overflowingPool(fees, typed));
 	const fieldIds = $derived(
-		[...fees.services.map((service) => `fee-${service.id}`), ...(hasRegions ? fees.regions.map((option) => `region-${option.id}`) : [])].join(' ')
+		[...services.map((service) => `fee-${service.id}`), ...(hasRegions ? fees.regions.map((option) => `region-${option.id}`) : [])].join(' ')
 	);
 
 	function isOnce(service: FeeService): boolean {
@@ -63,7 +65,7 @@ the page.
 	<p>The calculator needs scripts turned on. The table above has every rate.</p>
 {:else}
 	<stack-l>
-		{#each fees.services as service (service.id)}
+		{#each services as service (service.id)}
 			{#if isOnce(service)}
 				<div class="choice">
 					<input
@@ -74,7 +76,7 @@ the page.
 							typed[service.id] = event.currentTarget.checked ? 1 : 0;
 						}}
 					/>
-					<label for={`fee-${service.id}`}>Include the {service.unit}</label>
+					<label for={`fee-${service.id}`}>{service.countLabel ?? `Include the ${service.unit}`}</label>
 				</div>
 			{:else}
 				<div class="field">
@@ -103,6 +105,10 @@ the page.
 			{/if}
 		{/each}
 
+		{#if overflow !== undefined}
+			<p class="hint">{`The schedule pays for up to ${overflow.max} ${overflow.units} in all, so I've counted ${overflow.max}.`}</p>
+		{/if}
+
 		{#if hasRegions}
 			<fieldset>
 				<legend>Region</legend>
@@ -122,7 +128,7 @@ the page.
 				<p>Pick a region to see your total.</p>
 			{:else}
 				<stack-l>
-					{#each fees.services as service (service.id)}
+					{#each services as service (service.id)}
 						{#if isOnce(service)}
 							{#if counts[service.id] === 1}
 								<p>The {service.unit} is {formatCents(lineCents(service, region, 1))}</p>
