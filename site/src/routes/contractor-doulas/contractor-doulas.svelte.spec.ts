@@ -52,7 +52,7 @@ describe('/contractor-doulas (#3090)', () => {
 	it('links the contractor pay calculator', async () => {
 		await render(Page);
 		await expect
-			.element(testPage.getByRole('link', { name: 'contractor doula pay calculator' }))
+			.element(testPage.getByRole('link', { name: 'contractor doula pay calculator', exact: true }))
 			.toHaveAttribute('href', '/tools/contractor-doula-pay');
 	});
 

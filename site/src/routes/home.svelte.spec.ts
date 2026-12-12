@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import PageInLayout from './PageInLayout.svelte';
+import { searchPages } from '#lib/searchPages.js';
 import Page from './+page.svelte';
 import { expectTheSiteFooter } from './siteFooter.expect.js';
 
@@ -85,5 +86,15 @@ describe('the teaser at / (#358)', () => {
 	it('carries the site footer, and one contentinfo landmark', async () => {
 		await render(PageInLayout, { page: Page });
 		await expectTheSiteFooter();
+	});
+
+	it('points to the bills under the letter, once there are bills (#3255)', async () => {
+		await render(PageInLayout, { page: Page });
+		const link = testPage.getByRole('link', { name: 'the bills about doulas in Congress and every state' });
+		if (searchPages.some((page) => page.path === '/doula-legislation')) {
+			await expect.element(link).toHaveAttribute('href', '/doula-legislation');
+		} else {
+			expect(link.elements()).toHaveLength(0);
+		}
 	});
 });

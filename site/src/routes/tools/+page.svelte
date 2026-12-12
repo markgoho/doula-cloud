@@ -5,12 +5,12 @@ SearchPageIndex.
 -->
 <script lang="ts">
 	import SearchPageIndex from '#lib/components/SearchPageIndex.svelte';
-	import { pagesUnder, SEARCH_PAGE_SECTIONS } from '#lib/searchPage.js';
+	import { pagesIn, SEARCH_PAGE_SECTIONS } from '#lib/searchPage.js';
 	import { searchPages } from '#lib/searchPages.js';
 </script>
 
 <SearchPageIndex
-	pages={pagesUnder(SEARCH_PAGE_SECTIONS.tools.path, searchPages)}
+	pages={pagesIn('tools', searchPages)}
 	title={SEARCH_PAGE_SECTIONS.tools.title}
 	path={SEARCH_PAGE_SECTIONS.tools.path}
 />

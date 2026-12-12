@@ -1,46 +1,54 @@
 <!--
 @component
-The foot of every page on the site, and its one `contentinfo` landmark: a
-link to the Terms of Service and a link to the Privacy Policy (#1556), and
-a link to /support, which Stripe reads (#390, #358), and, once the first
-search page exists, a link to their index (#3082).
+The foot of every page on the site, and its one `contentinfo` landmark.
+Its first row names the site's sections (#3255), each once it has a page,
+so a reader and a crawler reach every search page from the home page. Its
+second row links the Terms of Service and the Privacy Policy (#1556), and
+/support, which Stripe reads (#390, #358).
 
 It lives in the root layout rather than in ReadingPage because the home
 page is not a ReadingPage, and each indexed page has to reach both
 documents from where the reader is (CalOPPA asks for a conspicuous
 posting).
 
-The links wrap onto a second line in a `cluster-l` when the column is too
-narrow for both, so nothing here needs a media query (ADR-0024).
+Each row wraps in a `cluster-l` when the column is too narrow, so nothing
+here needs a media query (ADR-0024).
 -->
-<script lang="ts">
+<script lang=ts>
 	import { PRIVACY, TERMS } from '#lib/legal.js';
-	import { SEARCH_PAGE_INDEX_PATH } from '#lib/searchPage.js';
+	import { pagesIn, SEARCH_PAGE_SECTION_KEYS, SEARCH_PAGE_SECTIONS, type SearchPage } from '#lib/searchPage.js';
 	import { searchPages } from '#lib/searchPages.js';
 
 	interface Properties {
-		// Whether there is a search page to point at (#3082). Until the
-		// first one exists the index is not linked.
-		hasResources?: boolean;
+		pages?: SearchPage[];
 	}
 
-	let { hasResources = searchPages.length > 0 }: Properties = $props();
+	let { pages = searchPages }: Properties = $props();
 
-	const links = $derived([
-		TERMS,
-		PRIVACY,
-		{ name: 'Support', path: '/support' },
-		...(hasResources ? [{ name: 'Resources', path: SEARCH_PAGE_INDEX_PATH }] : [])
-	]);
+	const sections = $derived(
+		SEARCH_PAGE_SECTION_KEYS.filter((key) => pagesIn(key, pages).length > 0).map((key) => SEARCH_PAGE_SECTIONS[key])
+	);
+	const legal = [TERMS, PRIVACY, { name: 'Support', path: '/support' }];
 </script>
 
 <footer>
 	<center-l>
-		<cluster-l>
-			{#each links as link (link.path)}
-				<a href={link.path}>{link.name}</a>
-			{/each}
-		</cluster-l>
+		<stack-l>
+			{#if sections.length > 0}
+				<nav aria-label=Sections>
+					<cluster-l>
+						{#each sections as section (section.path)}
+							<a href={section.path}>{section.name}</a>
+						{/each}
+					</cluster-l>
+				</nav>
+			{/if}
+			<cluster-l>
+				{#each legal as link (link.path)}
+					<a href={link.path}>{link.name}</a>
+				{/each}
+			</cluster-l>
+		</stack-l>
 	</center-l>
 </footer>
 
@@ -65,6 +73,10 @@ narrow for both, so nothing here needs a media query (ADR-0024).
 
 	a {
 		color: var(--color-primary);
+	}
+
+	nav a {
+		font-size: var(--text-body-size);
 	}
 
 	a:focus-visible {

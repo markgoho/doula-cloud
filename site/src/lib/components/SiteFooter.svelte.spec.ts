@@ -3,20 +3,25 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import SiteFooter from './SiteFooter.svelte';
 
-describe('SiteFooter and the search page index (#3082)', () => {
-	it('links the index once there is a search page', async () => {
-		await render(SiteFooter, { hasResources: true });
-		await expect.element(testPage.getByRole('link', { name: 'Resources' })).toHaveAttribute('href', '/resources');
+const page = (path: string) => ({ path, title: 'A title', description: 'A description.', updated: '2026-12-12' });
+
+describe('SiteFooter and the site sections (#3255)', () => {
+	it('links each section that has a page, in the sections order', async () => {
+		await render(SiteFooter, { pages: [page('/compare/a'), page('/tools/b'), page('/a-guide')] });
+		const nav = testPage.getByRole('navigation', { name: 'Sections' });
+		const names = nav.getByRole('link').elements().map((link) => link.textContent);
+		expect(names).toEqual(['Guides', 'Tools', 'Compare']);
+		await expect.element(nav.getByRole('link', { name: 'Tools' })).toHaveAttribute('href', '/tools');
 	});
 
-	it('does not link the index while there is none', async () => {
-		await render(SiteFooter, { hasResources: false });
-		expect(testPage.getByRole('link', { name: 'Resources' }).elements()).toHaveLength(0);
+	it('names no section while there is no search page', async () => {
+		await render(SiteFooter, { pages: [] });
+		expect(testPage.getByRole('navigation', { name: 'Sections' }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByRole('link', { name: 'Support' })).toBeVisible();
 	});
 
-	it('defaults to the site as built, which has a search page', async () => {
+	it('defaults to the site as built, which has guides', async () => {
 		await render(SiteFooter);
-		await expect.element(testPage.getByRole('link', { name: 'Resources' })).toHaveAttribute('href', '/resources');
+		await expect.element(testPage.getByRole('link', { name: 'Guides' })).toHaveAttribute('href', '/guides');
 	});
 });

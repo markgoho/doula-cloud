@@ -71,4 +71,16 @@ describe('SearchPageFrame (#3082)', () => {
 		await render(SearchPageFrame, { page: { ...fixture, sources: [] }, children: body });
 		expect(testPage.getByRole('heading', { level: 2, name: 'Sources' }).elements()).toHaveLength(0);
 	});
+
+	it('ends with the related pages it can find, as cards (#3255)', async () => {
+		const pages = [{ path: '/tools/b', title: 'A tool', description: 'What the tool does.', updated: '2026-12-12' }];
+		await render(SearchPageFrame, {
+			page: { ...fixture, related: ['/tools/b', '/doula-legislation'] },
+			pages,
+			children: body
+		});
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Read next' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Tool A tool' })).toHaveAttribute('href', '/tools/b');
+		expect(testPage.getByRole('link', { name: 'Bills' }).elements()).toHaveLength(0);
+	});
 });

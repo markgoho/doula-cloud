@@ -41,7 +41,7 @@ describe('/pay-per-client (#3088)', () => {
 		await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.title })).toBeVisible();
 		await expect.element(testPage.getByText('One Credit covers the whole time you work with that client', { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText('DoulaCloud opens in January 2027.')).toBeVisible();
+		await expect.element(testPage.getByText('DoulaCloud opens in January 2027.', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Buying Credits' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Your first three clients are free' })).toBeVisible();
 	});
@@ -75,6 +75,6 @@ describe('/pay-per-client (#3088)', () => {
 	it('carries the site footer and no second contentinfo', async () => {
 		await render(PageInLayout, { page: Page });
 		await expectTheSiteFooter();
-		await expect.element(testPage.getByRole('contentinfo').getByRole('link', { name: 'Resources' })).toBeVisible();
+		await expect.element(testPage.getByRole('contentinfo').getByRole('link', { name: 'Guides' })).toBeVisible();
 	});
 });

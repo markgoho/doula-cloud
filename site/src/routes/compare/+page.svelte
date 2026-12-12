@@ -5,12 +5,12 @@ noindexed; see SearchPageIndex.
 -->
 <script lang="ts">
 	import SearchPageIndex from '#lib/components/SearchPageIndex.svelte';
-	import { pagesUnder, SEARCH_PAGE_SECTIONS } from '#lib/searchPage.js';
+	import { pagesIn, SEARCH_PAGE_SECTIONS } from '#lib/searchPage.js';
 	import { searchPages } from '#lib/searchPages.js';
 </script>
 
 <SearchPageIndex
-	pages={pagesUnder(SEARCH_PAGE_SECTIONS.compare.path, searchPages)}
+	pages={pagesIn('compare', searchPages)}
 	title={SEARCH_PAGE_SECTIONS.compare.title}
 	path={SEARCH_PAGE_SECTIONS.compare.path}
 />
