@@ -390,6 +390,18 @@ describe('Staff Engagement detail summary', () => {
 		expect(box.bottom).toBeLessThanOrEqual(height);
 	});
 
+	// The rubric's 8b: the line under the name still leaves the Birth Plan
+	// line on a phone's first screen, below the shell's top bar (60px, not
+	// mounted here).
+	it('still holds the Birth Plan line on the first screen at 375x740', async () => {
+		await setup(beforeTheBirthDetail);
+		await testPage.viewport(375, 740);
+
+		const plan = testPage.getByRole('navigation').getByRole('link', { name: /^Birth Plan/ });
+		await expect.element(plan).toBeVisible();
+		expect(plan.element().getBoundingClientRect().bottom + 60).toBeLessThanOrEqual(740);
+	});
+
 	it('gives a contractor Doula the same link to the Client record', async () => {
 		await testPage.viewport(375, 740);
 		apiFetchWithSession.mockResolvedValue(jsonResponse('not available', 403));
