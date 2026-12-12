@@ -1973,8 +1973,9 @@ function eraseOwnerLines(owner: EraseOwner | undefined): string[] {
 	}
 	return [
 		`  The Erase step: ${owner.name} (${owner.email}) owns ${owner.practiceName}, a second Practice with two Clients and nothing owed.`,
-		'    She has a second factor, so /login cannot sign her in (the emulator has no TOTP). Skip the code step with her session: on the dev origin,',
-		'    run this in the browser console, then open her Client and choose Erase:',
+		'    She has a second factor, so /login cannot sign her in (the emulator has no TOTP). Skip the code step with her session, good for 12 hours.',
+		'    Use a window that holds no session on the dev origin: a new private window, or press Sign out first. A signed-in tab keeps its own',
+		'    session, which a script cannot replace, so the line below would do nothing there. Run it in the browser console, then open her Client:',
 		`    document.cookie = '__session=${owner.cookieValue}; path=/'`,
 		`    ${owner.clientUrl}`,
 		''
