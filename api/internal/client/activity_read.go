@@ -53,6 +53,7 @@ type RecordActivityRequest struct {
 
 // RecordActivityEntry is one line of a Client's Activity: which facts changed, never their values.
 // Added and AddedQuestions are the subset of Changed and ChangedQuestions that were blank before.
+// Removed and RemovedQuestions are the subset that the save left blank.
 // Moved is what a join moved onto the kept record.
 type RecordActivityEntry struct {
 	ID               string                 `json:"id"`
@@ -62,8 +63,10 @@ type RecordActivityEntry struct {
 	ActorKind        string                 `json:"actorKind"`
 	Changed          []string               `json:"changed,omitempty"`
 	Added            []string               `json:"added,omitempty"`
+	Removed          []string               `json:"removed,omitempty"`
 	ChangedQuestions []string               `json:"changedQuestions,omitempty"`
 	AddedQuestions   []string               `json:"addedQuestions,omitempty"`
+	RemovedQuestions []string               `json:"removedQuestions,omitempty"`
 	Moved            *movedCounts           `json:"moved,omitempty"`
 	Unreadable       bool                   `json:"unreadable,omitempty"`
 	FromMergedRecord *string                `json:"fromMergedRecord,omitempty"`
@@ -261,11 +264,14 @@ func touchedBy(entry *RecordActivityEntry, diff jsontext.Value, labels map[strin
 		if isBlankAnswer(sides.From) {
 			entry.Added = append(entry.Added, key)
 		}
+		if isBlankAnswer(sides.To) {
+			entry.Removed = append(entry.Removed, key)
+		}
 	}
 	if raw, ok := parsed["fieldValues"]; ok {
 		var values diffSides
 		_ = json.Unmarshal(raw, &values)
-		entry.ChangedQuestions, entry.AddedQuestions = changedQuestions(values.From, values.To, labels, headers)
+		entry.ChangedQuestions, entry.AddedQuestions, entry.RemovedQuestions = changedQuestions(values.From, values.To, labels, headers)
 	}
 	if raw, ok := parsed["moved"]; ok {
 		var moved struct {
@@ -277,9 +283,10 @@ func touchedBy(entry *RecordActivityEntry, diff jsontext.Value, labels map[strin
 	}
 }
 
-func changedQuestions(from, to jsontext.Value, labels map[string]string, headers map[string]bool) (changed, added []string) {
-	before := map[string]jsontext.Value{}
+func changedQuestions(from, to jsontext.Value, labels map[string]string, headers map[string]bool) (changed, added, removed []string) {
+	before, after := map[string]jsontext.Value{}, map[string]jsontext.Value{}
 	_ = json.Unmarshal(from, &before)
+	_ = json.Unmarshal(to, &after)
 	for _, id := range changedAnswerIDs(from, to) {
 		if headers[id] {
 			continue
@@ -292,10 +299,14 @@ func changedQuestions(from, to jsontext.Value, labels map[string]string, headers
 		if isBlankAnswer(before[id]) {
 			added = append(added, label)
 		}
+		if isBlankAnswer(after[id]) {
+			removed = append(removed, label)
+		}
 	}
 	slices.Sort(changed)
 	slices.Sort(added)
-	return slices.Compact(changed), slices.Compact(added)
+	slices.Sort(removed)
+	return slices.Compact(changed), slices.Compact(added), slices.Compact(removed)
 }
 
 // requestReachable says whether the reader may see req: anyone but a

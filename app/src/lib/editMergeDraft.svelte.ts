@@ -101,6 +101,19 @@ export class EditMergeDraft {
 		this.matches = [];
 		this.backHref = undefined;
 	}
+
+	/** The draft for `clientId` dropped from the tab as well as from memory,
+	 * for a reader who leaves the question unanswered. */
+	discard(clientId: string): void {
+		this.forgetStored(clientId);
+		if (this.clientId === clientId) this.clear();
+	}
+
+	/** Only the tab's copy, for a record opened again: a reload has left
+	 * nothing in memory for `clear` to find. */
+	forgetStored(clientId: string): void {
+		writeMirror(clientId, undefined);
+	}
 }
 
 /**

@@ -274,13 +274,17 @@ const FACT_WORDS: readonly (readonly [keys: readonly string[], words: string])[]
 	[['addressLine1', 'addressLine2', 'addressLocality', 'addressRegion', 'addressPostalCode'], 'Address']
 ];
 
-function touchedFacts(entry: RecordActivityEntry): { added: string[]; changed: string[] } {
+function touchedFacts(entry: RecordActivityEntry): { added: string[]; removed: string[]; changed: string[] } {
 	const changed = entry.changed ?? [];
 	const added = entry.added ?? [];
-	const facts = { added: [] as string[], changed: [] as string[] };
+	const removed = entry.removed ?? [];
+	const facts = { added: [] as string[], removed: [] as string[], changed: [] as string[] };
 	for (const [keys, words] of FACT_WORDS) {
-		if (keys.every((key) => !changed.includes(key))) continue;
-		facts[added.includes(keys[0]!) ? 'added' : 'changed'].push(words);
+		const touched = keys.filter((key) => changed.includes(key));
+		if (touched.length === 0) continue;
+		if (added.includes(keys[0]!)) facts.added.push(words);
+		else if (touched.every((key) => removed.includes(key))) facts.removed.push(words);
+		else facts.changed.push(words);
 	}
 	return facts;
 }
@@ -300,9 +304,18 @@ function questionWords(labels: readonly string[]): string {
 	return `${labels.slice(0, QUESTIONS_NAMED).join(', ')} and ${labels.length - QUESTIONS_NAMED} more`;
 }
 
-function touchedQuestions(entry: RecordActivityEntry): { added: readonly string[]; changed: readonly string[] } {
+function touchedQuestions(entry: RecordActivityEntry): {
+	added: readonly string[];
+	removed: readonly string[];
+	changed: readonly string[];
+} {
 	const added = entry.addedQuestions ?? [];
-	return { added, changed: (entry.changedQuestions ?? []).filter((label) => !added.includes(label)) };
+	const removed = (entry.removedQuestions ?? []).filter((label) => !added.includes(label));
+	return {
+		added,
+		removed,
+		changed: (entry.changedQuestions ?? []).filter((label) => !added.includes(label) && !removed.includes(label))
+	};
 }
 
 function requestWords(entry: RecordActivityEntry): string {
@@ -332,8 +345,10 @@ function touchedWords(entry: RecordActivityEntry): string[] {
 	const questions = touchedQuestions(entry);
 	const parts: string[] = [];
 	if (facts.added.length > 0) parts.push(`${sentenceCase(listLower(facts.added))} added`);
+	if (facts.removed.length > 0) parts.push(`${sentenceCase(listLower(facts.removed))} removed`);
 	if (facts.changed.length > 0) parts.push(`${sentenceCase(listLower(facts.changed))} changed`);
 	if (questions.added.length > 0) parts.push(`Answers added: ${questionWords(questions.added)}`);
+	if (questions.removed.length > 0) parts.push(`Answers removed: ${questionWords(questions.removed)}`);
 	if (questions.changed.length > 0) parts.push(`Answers changed: ${questionWords(questions.changed)}`);
 	return parts;
 }
@@ -352,6 +367,7 @@ export function activityFactLists(entry: RecordActivityEntry): ActivityLogList[]
 	const questions = touchedQuestions(entry);
 	const lists = [
 		{ items: questions.added, verb: 'added' },
+		{ items: questions.removed, verb: 'removed' },
 		{ items: questions.changed, verb: 'changed' }
 	]
 		.filter(({ items }) => items.length > QUESTIONS_NAMED)
@@ -361,7 +377,7 @@ export function activityFactLists(entry: RecordActivityEntry): ActivityLogList[]
 
 function joinedWords(entry: RecordActivityEntry): string {
 	const parts = ['Joined with another record', ...touchedWords(entry)];
-	const moved = entry.moved ? movedWords(entry.moved) : 'None';
+	const moved = entry.moved ? movedWords(entry.moved, { isNamingWithdrawn: true }) : 'None';
 	if (moved !== 'None') parts.push(`Moved here: ${moved}`);
 	return parts.join('. ');
 }

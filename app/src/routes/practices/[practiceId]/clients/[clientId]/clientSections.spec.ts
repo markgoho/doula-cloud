@@ -252,6 +252,21 @@ describe('activityWords', () => {
 		],
 		[entry({ changed: ['addressLine1', 'addressLocality'], added: ['addressLine1', 'addressLocality'] }), 'Address added'],
 		[entry({ changedQuestions: ['A', 'B'], addedQuestions: ['B'] }), 'Answers added: B. Answers changed: A'],
+		[entry({ changed: ['preferredName'], removed: ['preferredName'] }), 'Preferred name removed'],
+		[
+			entry({ changed: ['phone', 'email', 'dateOfBirth'], added: ['dateOfBirth'], removed: ['phone'] }),
+			'Date of birth added. Phone number removed. Email address changed'
+		],
+		[entry({ changed: ['addressLine1', 'addressLocality'], removed: ['addressLine1', 'addressLocality'] }), 'Address removed'],
+		[entry({ changed: ['addressLine1', 'addressLocality'], removed: ['addressLine1'] }), 'Address changed'],
+		[entry({ changedQuestions: ['A', 'B', 'C'], removedQuestions: ['B'] }), 'Answers removed: B. Answers changed: A, C'],
+		[
+			entry({
+				event: 'joined',
+				moved: { engagements: 0, engagementRequests: 0, consultationRequests: 1, portalAccounts: 0, revokedInvitations: 2, notes: 0 }
+			}),
+			'Joined with another record. Moved here: 1 consultation request, 2 invitations to sign in withdrawn'
+		],
 		[
 			entry({
 				event: 'joined',
@@ -303,6 +318,12 @@ describe('activityFactLists', () => {
 		expect(activityFactLists(row)).toStrictEqual([
 			{ summary: 'All 4 answers added', items: ['F', 'G', 'H', 'I'] },
 			{ summary: 'All 5 answers changed', items: many }
+		]);
+	});
+
+	it('lists the answers a save cleared apart from the others', () => {
+		expect(activityFactLists(entry({ changedQuestions: many, removedQuestions: many }))).toStrictEqual([
+			{ summary: 'All 5 answers removed', items: many }
 		]);
 	});
 

@@ -156,7 +156,7 @@ func (a Act) Check(s Standing) (ok bool, refusal string) {
 func standingClause(s Standing) string {
 	switch {
 	case s.IsTombstone():
-		return "This Client record has been merged into another"
+		return "This Client record has been joined with another"
 	case s == Erased:
 		return "This Client's details have been erased"
 	}

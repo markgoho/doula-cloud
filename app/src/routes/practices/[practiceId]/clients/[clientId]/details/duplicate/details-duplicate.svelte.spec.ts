@@ -10,7 +10,7 @@ import { captureLanding } from '#lib/testOutcome.js';
 import { practiceSession, toPageState } from '../../../../../../routeFixture.js';
 import Page from './+page.svelte';
 import { clientId, fields, fixture, matches, practiceId, seedEditMergeDraft } from './page.fixture.js';
-import { afterNavigate } from '$app/navigation';
+import { afterNavigate, beforeNavigate } from '$app/navigation';
 import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
 
 /*
@@ -21,7 +21,7 @@ import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
-vi.mock('$app/navigation', async () => ({ ...(await import('#testing/routePage.js')), afterNavigate: vi.fn() }));
+vi.mock('$app/navigation', async () => ({ ...(await import('#testing/routePage.js')), afterNavigate: vi.fn(), beforeNavigate: vi.fn() }));
 
 vi.mock('#lib/api.js', () => import('#testing/routePage.js'));
 
@@ -338,7 +338,7 @@ function answerJoin() {
 		openRecordIsKept: true,
 		facts: [],
 		questions: [],
-		moves: { engagements: 0, engagementRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0 },
+		moves: { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0 },
 		waitingInviteRevoked: false
 	};
 	apiFetchWithSession.mockImplementation(async (url: string) =>
@@ -479,6 +479,42 @@ describe('a reload of the page', () => {
 		await setup({ roles: ['doula'] });
 
 		await expect.poll(() => goto.mock.calls.length).toBe(1);
+	});
+});
+
+describe('a draft left unanswered', () => {
+	interface Leaving {
+		willUnload: boolean;
+		from: { route: { id: string } };
+		to?: { route: { id: string } };
+	}
+	const here = '/practices/[practiceId]/clients/[clientId]/details/duplicate';
+
+	async function setupLeaving() {
+		await setup();
+		const left = vi.mocked(beforeNavigate).mock.calls.at(-1)![0] as (navigation: Leaving) => void;
+		return (leaving: Partial<Leaving>) =>
+			left({ willUnload: false, from: { route: { id: here } }, to: { route: { id: '/practices/[practiceId]/clients/[clientId]/details/[step]' } }, ...leaving });
+	}
+
+	it('is gone from this tab once the reader goes Back, so a later visit does not open on the old collision', async () => {
+		const leave = await setupLeaving();
+		leave({});
+
+		expect(editMergeDraft.matches).toEqual([]);
+		expect(sessionStorage.getItem(`doula-cloud:edit-merge:${clientId}`)).toBeNull();
+
+		await setup();
+		await expect.poll(() => goto.mock.calls.length).toBe(1);
+		await expect.element(testPage.getByLabelText('No, a different person')).not.toBeInTheDocument();
+	});
+
+	it('is kept for a reload, and while the reader moves between this page\'s own questions', async () => {
+		const leave = await setupLeaving();
+		leave({ willUnload: true, to: undefined });
+		leave({ to: { route: { id: here } } });
+
+		expect(editMergeDraft.matches).toEqual(matches);
 	});
 });
 

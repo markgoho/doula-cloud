@@ -31,14 +31,20 @@ function count(n: number, one: string, many: string): string {
 
 /**
  * What moves to the record that is kept, in words: nothing is listed that
- * is zero, and a record with nothing to move says so.
+ * is zero, and a record with nothing to move says so. A join that is done
+ * also names the invitation it withdrew (`isNamingWithdrawn`); the page that
+ * reads the plan says that in a notice of its own.
  */
-export function movedWords(moves: MergePreview['moves']): string {
+export function movedWords(moves: MergePreview['moves'], { isNamingWithdrawn = false } = {}): string {
 	const parts = [
 		moves.engagements > 0 ? count(moves.engagements, 'piece of care', 'pieces of care') : '',
 		moves.engagementRequests > 0 ? count(moves.engagementRequests, 'request', 'requests') : '',
+		moves.consultationRequests > 0 ? count(moves.consultationRequests, 'consultation request', 'consultation requests') : '',
 		moves.portalAccounts > 0 ? count(moves.portalAccounts, 'portal sign-in', 'portal sign-ins') : '',
-		moves.notes > 0 ? count(moves.notes, 'note', 'notes') : ''
+		moves.notes > 0 ? count(moves.notes, 'note', 'notes') : '',
+		isNamingWithdrawn && moves.revokedInvitations > 0
+			? count(moves.revokedInvitations, 'invitation to sign in withdrawn', 'invitations to sign in withdrawn')
+			: ''
 	].filter(Boolean);
 	return parts.length > 0 ? parts.join(', ') : 'None';
 }

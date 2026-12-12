@@ -210,9 +210,10 @@ func movesOf(ctx context.Context, tx *sql.Tx, absorbedID string) (movedCounts, e
 		        (SELECT count(*) FROM engagement_requests WHERE client_id = $1),
 		        (SELECT count(*) FROM client_portal_users WHERE client_id = $1 AND identity_uid IS NOT NULL),
 		        (SELECT count(*) FROM client_portal_users WHERE client_id = $1 AND state = ANY($2::portal_access_state[])),
-		        (SELECT count(*) FROM client_notes WHERE client_id = $1)`,
+		        (SELECT count(*) FROM client_notes WHERE client_id = $1),
+		        (SELECT count(*) FROM consultation_requests WHERE client_id = $1)`,
 		absorbedID, portalinvite.TransitionRevoke.FromStates(),
-	).Scan(&moves.Engagements, &moves.EngagementRequests, &moves.PortalAccounts, &moves.RevokedInvitations, &moves.Notes)
+	).Scan(&moves.Engagements, &moves.EngagementRequests, &moves.PortalAccounts, &moves.RevokedInvitations, &moves.Notes, &moves.ConsultationRequests)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return movedCounts{}, fmt.Errorf("client: count merge moves: %w", err)

@@ -391,7 +391,7 @@ export const REMIND_WITHHELD_WORDS: Record<Exclude<RemindWithheld, 'emailed_toda
 		toEngagement: true,
 		sentence: 'The Client cannot sign in, so a reminder has nowhere to go. Client sign-in on the Engagement says why.'
 	},
-	merged: { label: 'Merged', sentence: 'This Client record was merged into another, so there is nobody to remind here.' }
+	merged: { label: 'Joined', sentence: 'This Client record was joined with another, so there is nobody to remind here.' }
 };
 
 /** Signs the sent Contract for engagementId -- transitions it to signed,

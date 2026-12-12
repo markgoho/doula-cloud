@@ -138,8 +138,10 @@ export interface RecordActivityEntry {
 	actorKind: string;
 	changed?: string[];
 	added?: string[];
+	removed?: string[];
 	changedQuestions?: string[];
 	addedQuestions?: string[];
+	removedQuestions?: string[];
 	moved?: RecordActivityMoved;
 	unreadable?: boolean;
 	fromMergedRecord?: string;
@@ -192,6 +194,7 @@ export interface MergePreview {
 	moves: {
 		engagements: number;
 		engagementRequests: number;
+		consultationRequests: number;
 		portalAccounts: number;
 		revokedInvitations: number;
 		notes: number;

@@ -148,8 +148,8 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	// is gone by design (ADR-0027), so that phrase names none.
 	created: (name) => `Client record created for ${client(name)}`,
 	updated: (name) => `Client record for ${client(name)} updated`,
-	merged: (name) => `Another record merged into ${clients(name)}`,
-	absorbed: (name) => `${clients(name)} duplicate record merged into another`,
+	merged: (name) => `Record for ${client(name)} joined with another record`,
+	absorbed: (name) => `Duplicate record for ${client(name)} closed when two records were joined`,
 	erased: fixed('Client record erased'),
 	consultation_request_added: fixed('Consultation request added as a Client'),
 	consultation_request_expired: fixed('Consultation request deleted after 90 days'),

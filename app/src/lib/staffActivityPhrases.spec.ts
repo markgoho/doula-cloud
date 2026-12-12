@@ -15,7 +15,7 @@ import {
  * columns read the same.
  */
 const WORDING: readonly (readonly [action: string, named: string, unnamed: string])[] = [
-	['absorbed', "Amara's duplicate record merged into another", "The Client's duplicate record merged into another"],
+	['absorbed', 'Duplicate record for Amara closed when two records were joined', 'Duplicate record for the Client closed when two records were joined'],
 	['billing_mode_changed', 'How the Practice takes payment changed', 'How the Practice takes payment changed'],
 	['birth_outcome_recorded', 'Birth outcome recorded for Amara', 'Birth outcome recorded for the Client'],
 	['birth_plan_acknowledged', 'Birth Plan marked as read by Amara', 'Birth Plan marked as read by the Client'],
@@ -84,7 +84,7 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['invoices_exported', 'Invoices downloaded', 'Invoices downloaded'],
 	['joined', 'Amara joined the Practice', 'A Staff member joined the Practice'],
 	['kind_changed', 'Type of care changed for Amara', 'Type of care changed for the Client'],
-	['merged', "Another record merged into Amara's", "Another record merged into the Client's"],
+	['merged', 'Record for Amara joined with another record', 'Record for the Client joined with another record'],
 	['mfa_required_disabled', 'Two-factor authentication no longer a must for all Staff', 'Two-factor authentication no longer a must for all Staff'],
 	['mfa_required_enabled', 'Two-factor authentication made a must for all Staff', 'Two-factor authentication made a must for all Staff'],
 	['note_added', "Note added to Amara's record", "Note added to the Client's record"],

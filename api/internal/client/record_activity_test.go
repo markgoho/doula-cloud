@@ -100,6 +100,24 @@ func TestActivityHandler_SaysWhichFactsAndAnswersWereBlankBefore(t *testing.T) {
 	}
 }
 
+func TestActivityHandler_SaysWhichFactsAndAnswersTheSaveCleared(t *testing.T) {
+	c := newCast(t)
+	seedFieldTemplate(t, c.DB, c.PracticeID, `[{"id":"doc","label":"Doctor","type":"text","order":1,"archived":false},{"id":"clinic","label":"Clinic","type":"text","order":2,"archived":false}]`)
+	srv, session := c.serve(t, c.OwnerUID)
+	id := c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: givenCamille, Phone: phone0142, DateOfBirth: sampleDOB, FieldValues: jsontext.Value(`{"doc":"Dr. Quillfeather","clinic":"Same"}`)})
+	srv.Close()
+	c.editVia(t, c.AdminUID, id, client.Record{GivenName: givenCamille, DateOfBirth: "1990-02-02", FieldValues: jsontext.Value(`{"doc":"Dr. Wrenfield","clinic":""}`)})
+
+	_, page, _ := c.activityPage(t, c.EmployeeUID, id, "")
+	edit := page.Items[0]
+	if !slices.Equal(edit.Changed, []string{factDOB, factPhone}) || !slices.Equal(edit.Removed, []string{factPhone}) || len(edit.Added) != 0 {
+		t.Fatalf("changed %v removed %v added %v, want the phone removed and the date of birth changed", edit.Changed, edit.Removed, edit.Added)
+	}
+	if !slices.Equal(edit.ChangedQuestions, []string{labelClinic, labelDoctor}) || !slices.Equal(edit.RemovedQuestions, []string{labelClinic}) || len(edit.AddedQuestions) != 0 {
+		t.Fatalf("questions %v removed %v added %v, want Clinic removed and Doctor changed", edit.ChangedQuestions, edit.RemovedQuestions, edit.AddedQuestions)
+	}
+}
+
 func TestActivityHandler_NamesNoAnswerWhenASaveChangedNone(t *testing.T) {
 	c := newCast(t)
 	seedFieldTemplate(t, c.DB, c.PracticeID, `[{"id":"hdr","label":"Birth setting","type":"section_header","order":1,"archived":false},{"id":"doc","label":"Doctor","type":"text","order":2,"archived":false},{"id":"clinic","label":"Clinic","type":"text","order":3,"archived":false}]`)

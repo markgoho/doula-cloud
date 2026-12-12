@@ -203,6 +203,11 @@ func TestMergeHandler_RepointsTheRequestsAddedAsTheAbsorbedRecord(t *testing.T) 
 	e.setCreatedAt(survivorID, "2024-01-01T00:00:00Z")
 	e.setCreatedAt(absorbed.ID, "2025-01-01T00:00:00Z")
 
+	preview := reqtest.Expect[client.MergePreview](t, http.MethodGet, e.clientURL(survivorID, "/merge-preview?other="+absorbed.ID), http.StatusOK, e.SignedIn)
+	if preview.Moves.ConsultationRequests != 1 {
+		t.Fatalf("preview moves = %+v, want the one request named before the join", preview.Moves)
+	}
+
 	out := e.mergeOK(absorbed.ID, client.MergeRequest{GivenName: requestSenderName, OtherClientID: survivorID})
 
 	if out.Moved.ConsultationRequests != 1 {

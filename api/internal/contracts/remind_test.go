@@ -226,7 +226,7 @@ func TestPostRemindContractHandler_RefusesAClientTheReminderCannotReach(t *testi
 
 const msgRemindNoInviteWords = "This Client has not been invited to the portal yet, so a reminder has nowhere to go."
 
-const msgRemindMergedWords = "This Client record has been merged into another, so you cannot remind this Client about the Contract."
+const msgRemindMergedWords = "This Client record has been joined with another, so you cannot remind this Client about the Contract."
 
 // #2951: a Client is not emailed twice in a day, and the refusal says so
 // and when to come back.
