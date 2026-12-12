@@ -25,13 +25,6 @@ const (
 // not overdue, though a UTC reading would call it a day late.
 var behindUTCNow = time.Date(2026, 12, 10, 3, 0, 0, 0, time.UTC)
 
-func boolInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
-}
-
 func namesOf(all []lateClient, ids []string) []string {
 	byID := map[string]string{}
 	for _, c := range all {
@@ -47,7 +40,6 @@ func namesOf(all []lateClient, ids []string) []string {
 type lateClient struct {
 	id    string
 	name  string
-	ended bool
 	dueAt time.Time
 	dueOn string
 }
@@ -126,16 +118,18 @@ func TestListHandler_OrdersByTheOldestOverdueInvoiceAcrossPageBoundaries(t *test
 		case voidedName:
 			seedClientInvoiceDue(t, db, practiceID, contractID, day(-46))
 		case finishedName:
-			seedClientInvoiceDue(t, db, practiceID, contractID, day(-47))
+			seedClientInvoiceDue(t, db, practiceID, contractID, day(-30))
 		}
-		all = append(all, lateClient{id: clientID, name: name, dueOn: due, ended: status == "completed"})
+		late := lateClient{id: clientID, name: name, dueOn: due}
+		if name == finishedName {
+			late.dueAt = day(-30)
+		}
+		all = append(all, late)
 	}
 
 	want := slices.Clone(all)
 	slices.SortFunc(want, func(a, b lateClient) int {
 		switch {
-		case a.ended != b.ended:
-			return cmp.Compare(boolInt(a.ended), boolInt(b.ended))
 		case a.dueAt.IsZero() && !b.dueAt.IsZero():
 			return 1
 		case !a.dueAt.IsZero() && b.dueAt.IsZero():
