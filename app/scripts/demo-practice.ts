@@ -1303,7 +1303,6 @@ interface ClientFacts {
 interface ClientRead extends Omit<ClientFacts, 'fieldValues'> {
 	id: string;
 	resolvedFields: { fieldId: string; value?: unknown }[];
-	history: { engagementRequest?: { requestId: string } }[];
 }
 
 const NO_FACTS: ClientFacts = {
@@ -1434,8 +1433,13 @@ async function seedClientRecordStates(
 
 	// Camille Boyd: her person fields, changed by different Staff over ten weeks.
 	const camilleId = book.camille.clientId;
-	const camilleStart = await readClient(request, roster, camilleId);
-	const camilleRequestId = camilleStart.history.find((row) => row.engagementRequest)!.engagementRequest!.requestId;
+	const camilleStart = await send<{ items: { request?: { requestId: string } }[] }>(
+		request,
+		'GET',
+		`/api/practices/${roster.practiceId}/clients/${camilleId}/activity`,
+		roster.owner
+	);
+	const camilleRequestId = camilleStart.items.find((row) => row.request)!.request!.requestId;
 	await changeClient(request, roster, owner, camilleId, {
 		phone: '(585) 555-0124',
 		addressLine1: '418 Meigs Street',
