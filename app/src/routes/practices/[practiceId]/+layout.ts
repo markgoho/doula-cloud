@@ -135,8 +135,17 @@ const deleteSettingsPath = (practiceId: string) =>
  * Membership, or the same one back if this read raced a write) is where
  * she lands, and `/no-practice` is the fallback only once there truly is
  * nowhere else.
+ *
+ * #3226: any other refusal keeps the session last read for this Practice,
+ * as a read with no connection does, and says so through `sessionRefused`,
+ * so the page still draws what its own reads gave it.
  */
-export const load: LayoutLoad = async ({ params, url, depends, fetch }): Promise<{ session: PracticeSession }> => {
+export const load: LayoutLoad = async ({
+	params,
+	url,
+	depends,
+	fetch
+}): Promise<{ session: PracticeSession; sessionRefused?: true }> => {
 	depends(PRACTICE_SESSION_DEPENDENCY);
 	let response: Response;
 	try {
@@ -160,7 +169,9 @@ export const load: LayoutLoad = async ({ params, url, depends, fetch }): Promise
 	} else if (response.status === 403 || response.status === 404) {
 		await redirectAwayFromStalePractice(returnTo, fetch);
 	} else if (!response.ok) {
-		error(response.status, await apiErrorMessage(response));
+		const held = sessionHeldFor<PracticeSession>(params.practiceId);
+		if (held === undefined) error(response.status, await apiErrorMessage(response));
+		return { session: held, sessionRefused: true };
 	}
 
 	const body: {

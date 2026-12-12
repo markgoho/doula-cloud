@@ -31,6 +31,12 @@ const loadArguments = loadEvent(load, {
 	depends
 });
 
+async function holdSession() {
+	const body = { staffId: 'staff-9', practiceName: 'Riverside', roles: ['owner'], isContractor: false };
+	setup({ '/api/practices/practice-1/session': { status: 200, body } });
+	return load(loadArguments);
+}
+
 afterEach(() => {
 	forgetSessionRead();
 	vi.unstubAllGlobals();
@@ -419,9 +425,34 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 		});
 	});
 
-	it('throws with the response status on any other failure', async () => {
-		setup({ '/api/practices/practice-1/session': { status: 500, body: 'boom' } });
+	// #3226: a refused read leaves the page drawn, as no connection does.
+	describe('when the read is refused', () => {
+		it('keeps the session it last read for this Practice, and says the read was refused', async () => {
+			const online = await holdSession();
+			setup({ '/api/practices/practice-1/session': { status: 500, body: 'boom' } });
 
-		await expect(load(loadArguments)).rejects.toMatchObject({ status: 500 });
+			await expect(load(loadArguments)).resolves.toEqual({ ...online, sessionRefused: true });
+		});
+
+		it('throws with the response status when there is no session read for this Practice to keep', async () => {
+			setup({ '/api/practices/practice-1/session': { status: 500, body: 'boom' } });
+
+			await expect(load(loadArguments)).rejects.toMatchObject({ status: 500 });
+		});
+
+		it.each([
+			{ status: 401, location: '/login?returnTo=%2Fpractices%2Fpractice-1%2Fbilling' },
+			{ status: 403, location: '/no-practice' },
+			{ status: 404, location: '/no-practice' }
+		])('still sends a $status where it did, with a session held', async ({ status, location }) => {
+			await holdSession();
+			setup({
+				'/api/practices/practice-1/session': { status, body: 'refused' },
+				'/api/staff/session': { status: 200, body: { memberships: [] } }
+			});
+
+			forgetSessionHeld();
+			await expect(load(loadArguments)).rejects.toMatchObject({ status: 303, location });
+		});
 	});
 });
