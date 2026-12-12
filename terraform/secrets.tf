@@ -36,9 +36,12 @@
 # which. A `*_runtime_accessor` is `doula-api-runtime@` — the identity the
 # container runs as — resolving a `secret_key_ref` at container start. A
 # `*_deploy_accessor` is `github-action-733741680@` fetching a payload inside
-# a GitHub Actions job, and there are exactly two of those: the migration DSN
-# and the site builder DSN. Nothing else in CI reads a secret payload, and a
-# secret that grows a third deploy accessor should be a question at review.
+# a GitHub Actions job, and there are exactly three of those: the migration
+# DSN, the site builder DSN, and since #3242 the LegiScan key. Nothing else in
+# CI reads a secret payload, and a secret that grows a fourth deploy accessor
+# should be a question at review. The third was that question, answered on
+# #3242: the key reads public bill data and nothing else, a free key with a
+# monthly query cap, so the job that needs it holds it.
 # Until #1078 the deploy identity read those two through a
 # project-wide `roles/secretmanager.secretAccessor` that reached all thirteen
 # secrets in the project, including the Stripe key and every Mailgun key, so
@@ -122,6 +125,37 @@ resource "google_secret_manager_secret_iam_member" "github_feedback_token_runtim
   project   = "doula-cloud"
   role      = "roles/secretmanager.secretAccessor"
   secret_id = google_secret_manager_secret.github_feedback_token.id
+}
+
+# Read by CI: `legislation.yml` fetches it once a week to search LegiScan for
+# the bills that mention doulas (#3242). A free LegiScan API key; the version
+# is added by hand (docs/environment.md).
+resource "google_secret_manager_secret" "legiscan_api_key" {
+  annotations         = {}
+  deletion_policy     = "DELETE"
+  deletion_protection = false
+  labels              = {}
+  project             = "doula-cloud"
+  secret_id           = "doula-cloud-legiscan-api-key"
+  tags                = null
+  ttl                 = null
+  version_aliases     = {}
+  version_destroy_ttl = null
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_secret_manager_secret_iam_member" "legiscan_api_key_deploy_accessor" {
+  member    = google_service_account.github_action.member
+  project   = "doula-cloud"
+  role      = "roles/secretmanager.secretAccessor"
+  secret_id = google_secret_manager_secret.legiscan_api_key.id
 }
 
 resource "google_secret_manager_secret" "mailgun_api_key" {

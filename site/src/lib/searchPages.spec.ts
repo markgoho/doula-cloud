@@ -12,7 +12,13 @@ describe('pagesUnder (#3070)', () => {
 });
 
 describe('defineSearchPage', () => {
-	it.each(['/tools/doula-fee-calculator', '/compare/spreadsheets', '/birth-doula-contract', '/a1'])(
+	it.each([
+		'/tools/doula-fee-calculator',
+		'/compare/spreadsheets',
+		'/doula-legislation/new-york',
+		'/birth-doula-contract',
+		'/a1'
+	])(
 		'accepts %s',
 		(path) => {
 			expect(defineSearchPage({ ...base, path }).path).toBe(path);
@@ -71,6 +77,11 @@ describe('collectSearchPages', () => {
 		const a = defineSearchPage({ ...base, path: '/tools/a' });
 		const b = defineSearchPage({ ...base, path: '/compare/b' });
 		expect(collectSearchPages({ one: a, two: b }).map((page) => page.path)).toEqual(['/compare/b', '/tools/a']);
+	});
+
+	it('leaves out a module with no page in this build (#3242)', () => {
+		const a = defineSearchPage({ ...base, path: '/tools/a' });
+		expect(collectSearchPages({ one: a, two: undefined })).toEqual([a]);
 	});
 
 	it('is empty with no module', () => {

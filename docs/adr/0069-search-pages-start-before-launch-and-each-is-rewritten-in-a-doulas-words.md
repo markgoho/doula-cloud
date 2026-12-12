@@ -67,3 +67,17 @@ This squares with [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-fam
 - `docs/copy/home-page.md`'s home and pricing table is unchanged; each search page is its own page with its own copy document, and goes through ADR-0068's review.
 - #3068 builds the credit link.
 - A comparison page names the tools it compares under the rule above, and its copy document under `docs/copy/` carries each fact's public source and the date it was checked.
+
+## Amendment, 2026-12-12: a fifth kind, the bills that mention doulas
+
+The founder decided on 2026-12-12 ([#3242](https://github.com/markgoho/doula-cloud/issues/3242)), after reading New York's S8622, to keep a running record of the bills that affect doulas, so that a doula searching for a bill finds the site before any decision on it. He decided three things: the record covers every state and Congress, because DoulaCloud is built for doulas across the United States; it is filterable by state and federal; and a weekly job keeps it current.
+
+The agent that built it chose the rest on the same ticket. The founder has not ruled on any of these:
+
+- The data source is LegiScan's free API, which covers every state, DC and Congress with one key. Its public data is licensed CC BY 4.0, so every page credits it.
+- A bill shows the legislature's own title and last action, our label for its stage, and a link to the legislature's page. Our own words appear only in a hand-written note, which goes through ADR-0068's review.
+- The record takes no side on any bill.
+- Each place with a bill about doulas gets its own indexed page. A place whose bills only mention doulas, such as in a budget, gets a page that is not indexed.
+- The weekly snapshot is committed to a `data/legislation` branch, not through a pull request, and a failed week opens a trunk-red issue.
+
+The rest of this ADR holds for these pages as it does for the other four kinds.

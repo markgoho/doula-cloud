@@ -1,0 +1,137 @@
+# Doula legislation sync (#3242).
+#
+# Once a week, scripts/legislation.ts searches LegiScan for the state and
+# federal bills that mention doulas, and this commits the snapshot it writes
+# to the `data/legislation` branch, then starts a site deploy, which copies
+# the newest snapshot into the build (firebase-hosting-merge.yml).
+#
+# The snapshot lands on its own branch and not through a pull request. The
+# trunk ruleset needs a pull request with eleven required checks, and a pull
+# request opened with this workflow's own token starts no workflow, so the
+# checks would never run and the merge would wait forever. The ruleset covers
+# trunk only. The branch holds one file, and each week is one commit on it,
+# so `git log origin/data/legislation` is the record of what changed when.
+#
+# The script refuses to write on an API error, on no results, or on a drop
+# of more than half since last week; a refusal fails this run, and a failed
+# run opens a trunk-red issue (trunk-red.yml watches this workflow by its
+# `name:`). Last week's snapshot stays in place until a run succeeds.
+#
+# The key is a free LegiScan API key in Secret Manager,
+# `doula-cloud-legiscan-api-key`, read as github-action-733741680@ through
+# its own grant in terraform/secrets.tf (docs/environment.md).
+name: Doula legislation sync
+
+on:
+  schedule:
+    # Mondays, off the hour (terraform-plan.yml has the reason).
+    - cron: '37 10 * * 1'
+  workflow_dispatch:
+    inputs:
+      accept-drop:
+        description: Accept a search that returns under half of last run's bills, when the drop is real (sessions rolling over in January).
+        type: boolean
+        default: false
+
+# Never two at once: each run reads the snapshot the last one wrote.
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      # Push to data/legislation.
+      contents: write
+      id-token: write
+      # Start the site deploy.
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
+
+      - name: Authenticate to Google Cloud
+        uses: ./.github/actions/gcp-auth
+        with:
+          project_id: doula-cloud
+          workload_identity_provider: projects/850855848778/locations/global/workloadIdentityPools/github-actions/providers/github
+          service_account: github-action-733741680@doula-cloud.iam.gserviceaccount.com
+
+      - name: Fetch the LegiScan key
+        id: secrets
+        uses: google-github-actions/get-secretmanager-secrets@v3
+        with:
+          secrets: |-
+            key:doula-cloud/doula-cloud-legiscan-api-key
+
+      - name: Read last week's snapshot
+        id: previous
+        run: |
+          snapshot="${RUNNER_TEMP}/legislation.json"
+          echo "snapshot=${snapshot}" >> "${GITHUB_OUTPUT}"
+          set +e
+          git ls-remote --exit-code --heads origin data/legislation > /dev/null
+          found=$?
+          set -e
+          if [ "${found}" -eq 2 ]; then
+            echo "No data/legislation branch yet: this is the first run."
+            echo "parent=" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          if [ "${found}" -ne 0 ]; then
+            echo "git ls-remote failed (${found})"
+            exit 1
+          fi
+          git fetch --depth=1 origin data/legislation
+          git show FETCH_HEAD:legislation.json > "${snapshot}"
+          echo "parent=$(git rev-parse FETCH_HEAD)" >> "${GITHUB_OUTPUT}"
+
+      - name: Search LegiScan and write the snapshot
+        env:
+          LEGISCAN_API_KEY: ${{ steps.secrets.outputs.key }}
+          LEGISLATION_ACCEPT_DROP: ${{ inputs.accept-drop == true }}
+        run: bun scripts/legislation.ts "${{ steps.previous.outputs.snapshot }}"
+
+      # The deploy fails closed on a snapshot it cannot build, and that build
+      # also carries every Practice page. So the snapshot is built here first,
+      # and one the site cannot build never reaches data/legislation.
+      - name: Build the site with the new snapshot
+        env:
+          SNAPSHOT: ${{ steps.previous.outputs.snapshot }}
+        run: |
+          bun install --cwd site --frozen-lockfile
+          cp "${SNAPSHOT}" site/src/lib/data/legislation.json
+          cd site
+          bun run build
+
+      # A commit of one file, written straight into the object store, so the
+      # job never checks the data branch out over trunk's tree.
+      - name: Commit the snapshot to data/legislation
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          PARENT: ${{ steps.previous.outputs.parent }}
+          SNAPSHOT: ${{ steps.previous.outputs.snapshot }}
+        run: |
+          blob=$(git hash-object -w "${SNAPSHOT}")
+          tree=$(printf '100644 blob %s\tlegislation.json\n' "${blob}" | git mktree)
+          checked=$(jq -r '.checkedOn' "${SNAPSHOT}")
+          summary=$(jq -r '"\(.bills | length) bills, \(.searchMatches) matched this run, \(.requests) requests"' "${SNAPSHOT}")
+          if [ -n "${PARENT}" ]; then
+            commit=$(git commit-tree "${tree}" -p "${PARENT}" -m "Legislation snapshot of ${checked}" -m "${summary}. Written by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}.")
+          else
+            commit=$(git commit-tree "${tree}" -m "Legislation snapshot of ${checked}" -m "${summary}. Written by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}.")
+          fi
+          git push origin "${commit}:refs/heads/data/legislation"
+          echo "${summary}" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Start the site deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run firebase-hosting-merge.yml --ref trunk

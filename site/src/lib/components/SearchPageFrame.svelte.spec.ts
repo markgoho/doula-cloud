@@ -31,6 +31,11 @@ describe('SearchPageFrame (#3082)', () => {
 		);
 	});
 
+	it('can be built and kept out of search (#3242)', async () => {
+		await render(SearchPageFrame, { page: fixture, isIndexed: false, children: body });
+		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
+	});
+
 	it('carries no analytics tag (ADR-0016)', async () => {
 		await render(SearchPageFrame, { page: fixture, children: body });
 		expect(document.head.querySelector('script[src*="pirsch"]')).toBeNull();

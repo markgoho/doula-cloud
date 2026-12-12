@@ -1,0 +1,449 @@
+import { describe, expect, test } from 'bun:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  legiscanApi,
+  MAX_BILL_REQUESTS,
+  parseBill,
+  parseSearch,
+  readSnapshot,
+  searchAll,
+  sync,
+  toTracked,
+  writeSnapshot,
+  type Api,
+  type LegiscanBill,
+  type SearchHit,
+  type Snapshot,
+} from './legislation';
+
+const bill = (id: number, over: Partial<LegiscanBill> = {}): LegiscanBill => ({
+  bill_id: id,
+  change_hash: `h${id}`,
+  session: {
+    year_start: 2025,
+    year_end: 2026,
+    sine_die: 0,
+    prior: 0,
+    special: 0,
+    session_title: '2025-2026 Regular Session',
+  },
+  url: `https://legiscan.com/NY/bill/S${id}/2025`,
+  state_link: `https://www.nysenate.gov/legislation/bills/2025/S${id}`,
+  status: 1,
+  status_date: '2026-01-07',
+  state: 'NY',
+  bill_number: `S${id}`,
+  title: `Doula bill ${id}`,
+  description: 'Relates to doulas.',
+  history: [
+    { date: '2026-01-07', action: "REFERRED TO WOMEN'S ISSUES" },
+    { date: '2025-12-17', action: 'REFERRED TO RULES' },
+  ],
+  sponsors: [
+    { name: 'Samra Brouk', party: 'D', sponsor_type_id: 1, sponsor_order: 1 },
+    { name: 'Lea Webb', party: 'D', sponsor_type_id: 2, sponsor_order: 2 },
+  ],
+  ...over,
+});
+
+/** A fake API: `scopes` maps a scope to its pages of hits; `bills` answers getBill. */
+function fakeApi(
+  scopes: Record<string, SearchHit[][]>,
+  bills: Record<number, LegiscanBill>
+) {
+  const billCalls: number[] = [];
+  const api: Api = {
+    search: async (scope, page) => {
+      const pages = scopes[scope] ?? [[]];
+      return { hits: pages[page - 1] ?? [], pageTotal: pages.length };
+    },
+    bill: async (id) => {
+      billCalls.push(id);
+      const found = bills[id];
+      if (found === undefined) throw new Error(`no bill ${id}`);
+      return found;
+    },
+  };
+  return { api, billCalls };
+}
+
+const hit = (id: number, hash = `h${id}`): SearchHit => ({
+  bill_id: id,
+  change_hash: hash,
+});
+
+describe('toTracked', () => {
+  test('keeps the official link, the latest action, and primary sponsors only', () => {
+    const tracked = toTracked(bill(8622), '2026-12-12');
+    expect(tracked).toMatchObject({
+      id: 8622,
+      jurisdiction: 'NY',
+      number: 'S8622',
+      stage: 'introduced',
+      stageDate: '2026-01-07',
+      lastAction: { date: '2026-01-07', action: "REFERRED TO WOMEN'S ISSUES" },
+      sponsors: ['Samra Brouk (D)'],
+      officialUrl: 'https://www.nysenate.gov/legislation/bills/2025/S8622',
+      final: false,
+      matchedOn: '2026-12-12',
+      session: {
+        title: '2025-2026 Regular Session',
+        yearStart: 2025,
+        yearEnd: 2026,
+        adjourned: false,
+        special: false,
+      },
+    });
+  });
+
+  test('a law, a veto and a failure are final, and so is an archived session', () => {
+    expect(toTracked(bill(1, { status: 4 }), 'd').final).toBe(true);
+    expect(toTracked(bill(1, { status: 5 }), 'd').stage).toBe('vetoed');
+    expect(toTracked(bill(1, { status: 6 }), 'd').stage).toBe('failed');
+    expect(
+      toTracked(
+        bill(1, { status: 3, session: { ...bill(1).session, prior: 1 } }),
+        'd'
+      ).final
+    ).toBe(true);
+  });
+
+  test('tolerates missing optional fields', () => {
+    const tracked = toTracked(
+      bill(2, {
+        state: 'us',
+        status: 0,
+        status_date: null,
+        state_link: 'not a url',
+        description: null,
+        history: [{ date: '0000-00-00', action: 'x' }],
+        sponsors: [{ name: 'A Person' }],
+        session: {
+          year_start: 2025,
+          year_end: 2026,
+          sine_die: 1,
+          prior: 0,
+          special: 1,
+          session_name: '119th Congress',
+        },
+      }),
+      'd'
+    );
+    expect(tracked).toMatchObject({
+      jurisdiction: 'US',
+      stage: 'prefiled',
+      stageDate: null,
+      officialUrl: null,
+      description: '',
+      lastAction: null,
+      sponsors: ['A Person'],
+      session: { title: '119th Congress', adjourned: true, special: true },
+    });
+    const bare = toTracked(
+      bill(3, {
+        state_link: undefined,
+        history: undefined,
+        sponsors: [{ name: 'Second', sponsor_order: 2 }, { name: 'First' }],
+        session: {
+          year_start: 2024,
+          year_end: 2024,
+          sine_die: 0,
+          prior: 0,
+          special: 0,
+        },
+      }),
+      'd'
+    );
+    expect(bare).toMatchObject({
+      officialUrl: null,
+      lastAction: null,
+      sponsors: ['First', 'Second'],
+      session: { title: '2024' },
+    });
+    expect(toTracked(bill(4, { sponsors: undefined }), 'd').sponsors).toEqual(
+      []
+    );
+  });
+
+  test('refuses a status LegiScan has not documented', () => {
+    expect(() => toTracked(bill(1, { status: 9 }), 'd')).toThrow(
+      'unknown LegiScan status 9'
+    );
+  });
+});
+
+describe('searchAll', () => {
+  test('pages through every scope and keeps one hit per bill', async () => {
+    const { api } = fakeApi(
+      { ALL: [[hit(1), hit(2)], [hit(3)]], US: [[hit(2), hit(4)]] },
+      {}
+    );
+    const result = await searchAll(api);
+    expect(result.hits.map((h) => h.bill_id)).toEqual([1, 2, 3, 4]);
+    expect(result.requests).toBe(3);
+  });
+});
+
+const previousSnapshot = (
+  bills: Snapshot['bills'],
+  searchMatches = bills.length
+): Snapshot => ({
+  checkedOn: '2026-12-05',
+  source: {
+    name: 'LegiScan',
+    url: 'https://legiscan.com/',
+    license: 'CC BY 4.0',
+    licenseUrl: 'x',
+  },
+  query: { text: 'doula', year: 3, scopes: ['ALL', 'US'] },
+  searchMatches,
+  requests: 0,
+  bills,
+});
+
+describe('sync', () => {
+  test('a first run reads every match and sorts by jurisdiction, then newest session, then number', async () => {
+    const { api, billCalls } = fakeApi(
+      { ALL: [[hit(10), hit(2), hit(3)]], US: [[hit(4)]] },
+      {
+        10: bill(10),
+        2: bill(2),
+        3: bill(3, { session: { ...bill(3).session, year_start: 2023 } }),
+        4: bill(4, { state: 'US', bill_number: 'HR4' }),
+      }
+    );
+    const snapshot = await sync(api, null, '2026-12-12');
+    expect(billCalls).toEqual([10, 2, 3, 4]);
+    expect(snapshot.bills.map((b) => `${b.jurisdiction} ${b.number}`)).toEqual([
+      'NY S2',
+      'NY S10',
+      'NY S3',
+      'US HR4',
+    ]);
+    expect(snapshot).toMatchObject({
+      checkedOn: '2026-12-12',
+      searchMatches: 4,
+      requests: 6,
+    });
+  });
+
+  test('rereads every open bill, matched or not, and a final bill only when its hash moves', async () => {
+    const unchanged = toTracked(bill(1), '2026-12-05');
+    const changed = toTracked(bill(2), '2026-12-05');
+    const dropped = toTracked(bill(3), '2026-12-05');
+    const finished = toTracked(bill(4, { status: 4 }), '2026-12-05');
+    const { api, billCalls } = fakeApi(
+      { ALL: [[hit(1), hit(2, 'new'), hit(5)]] },
+      {
+        1: bill(1),
+        2: bill(2, { change_hash: 'new', status: 2 }),
+        3: bill(3, { status: 3 }),
+        5: bill(5),
+      }
+    );
+    const snapshot = await sync(
+      api,
+      previousSnapshot([unchanged, changed, dropped, finished]),
+      '2026-12-12'
+    );
+    expect(billCalls).toEqual([1, 2, 5, 3]);
+    const byId = new Map(snapshot.bills.map((b) => [b.id, b]));
+    expect(byId.get(1)).toEqual({ ...unchanged, matchedOn: '2026-12-12' });
+    const finalUnchanged = toTracked(bill(6, { status: 4 }), '2026-12-05');
+    const second = fakeApi({ ALL: [[hit(6)]] }, {});
+    const kept = await sync(
+      second.api,
+      previousSnapshot([finalUnchanged], 1),
+      '2026-12-19'
+    );
+    expect(second.billCalls).toEqual([]);
+    expect(kept.bills[0]).toEqual({
+      ...finalUnchanged,
+      matchedOn: '2026-12-19',
+    });
+    expect(byId.get(2)?.stage).toBe('passed-one-chamber');
+    expect(byId.get(3)).toMatchObject({
+      stage: 'passed-both-chambers',
+      matchedOn: '2026-12-05',
+    });
+    expect(byId.get(4)).toEqual(finished);
+    expect(byId.get(5)?.matchedOn).toBe('2026-12-12');
+  });
+
+  test('an unmatched bill with no earlier match date takes this run as its date', async () => {
+    const dropped = {
+      ...toTracked(bill(3), 'x'),
+      matchedOn: undefined,
+    } as unknown as Snapshot['bills'][number];
+    const { api } = fakeApi({ ALL: [[hit(9)]] }, { 3: bill(3), 9: bill(9) });
+    const snapshot = await sync(
+      api,
+      previousSnapshot([dropped], 1),
+      '2026-12-12'
+    );
+    expect(snapshot.bills.find((b) => b.id === 3)?.matchedOn).toBe(
+      '2026-12-12'
+    );
+  });
+
+  test('refuses an empty search', async () => {
+    const { api } = fakeApi({}, {});
+    expect(sync(api, null, 'd')).rejects.toThrow('no bills at all');
+  });
+
+  test('refuses a search that returns under half of last run', async () => {
+    const { api } = fakeApi({ ALL: [[hit(1)]] }, { 1: bill(1) });
+    expect(sync(api, previousSnapshot([], 40), 'd')).rejects.toThrow(
+      'under half of last run'
+    );
+  });
+
+  test('accepts a drop when told the drop is real', async () => {
+    const { api } = fakeApi({ ALL: [[hit(1)]] }, { 1: bill(1) });
+    const snapshot = await sync(api, previousSnapshot([], 40), 'd', {
+      acceptDrop: true,
+    });
+    expect(snapshot.searchMatches).toBe(1);
+  });
+
+  test('allows a drop when last run was small', async () => {
+    const { api } = fakeApi({ ALL: [[hit(1)]] }, { 1: bill(1) });
+    expect((await sync(api, previousSnapshot([], 10), 'd')).bills).toHaveLength(
+      1
+    );
+  });
+
+  test('refuses a run that would spend more than its request budget', async () => {
+    const hits = Array.from({ length: MAX_BILL_REQUESTS + 1 }, (_, i) =>
+      hit(i + 1)
+    );
+    const { api } = fakeApi({ ALL: [hits] }, {});
+    expect(sync(api, null, 'd')).rejects.toThrow('over the');
+  });
+});
+
+describe('parseSearch', () => {
+  test('reads results as an array or as an object of rows', () => {
+    const summary = { page_total: 2 };
+    expect(
+      parseSearch({
+        status: 'OK',
+        searchresult: {
+          summary,
+          results: [{ bill_id: 1, change_hash: 'a', relevance: 99 }],
+        },
+      })
+    ).toEqual({
+      hits: [{ bill_id: 1, change_hash: 'a' }],
+      pageTotal: 2,
+    });
+    expect(
+      parseSearch({
+        status: 'OK',
+        searchresult: {
+          summary: {},
+          results: { 0: { bill_id: 2, change_hash: 'b' } },
+        },
+      })
+    ).toEqual({
+      hits: [{ bill_id: 2, change_hash: 'b' }],
+      pageTotal: 1,
+    });
+    expect(
+      parseSearch({ status: 'OK', searchresult: { summary } }).hits
+    ).toEqual([]);
+  });
+
+  test('refuses an error, a missing summary, a row without ids, and a non-object', () => {
+    expect(() =>
+      parseSearch({ status: 'ERROR', alert: { message: 'Invalid API key' } })
+    ).toThrow('Invalid API key');
+    expect(() => parseSearch({ status: 'NOPE' })).toThrow('status NOPE');
+    expect(() => parseSearch({ status: 'OK' })).toThrow(
+      'no searchresult summary'
+    );
+    expect(() =>
+      parseSearch({
+        status: 'OK',
+        searchresult: { summary: {}, results: [{ bill_id: 'x' }] },
+      })
+    ).toThrow('a row without');
+    expect(() => parseSearch(null)).toThrow('not a JSON object');
+  });
+});
+
+describe('parseBill', () => {
+  test('returns a complete bill and refuses one missing a field', () => {
+    expect(parseBill({ status: 'OK', bill: bill(1) }).bill_id).toBe(1);
+    expect(() =>
+      parseBill({ status: 'OK', bill: { ...bill(1), title: undefined } })
+    ).toThrow('missing a field');
+    expect(() => parseBill({ status: 'OK' })).toThrow('missing a field');
+  });
+});
+
+describe('legiscanApi', () => {
+  test('sends the key and the operation, and parses what comes back', async () => {
+    const urls: string[] = [];
+    let pauses = 0;
+    const responses = [
+      {
+        status: 'OK',
+        searchresult: { summary: { page_total: 1 }, results: [hit(7)] },
+      },
+      { status: 'OK', bill: bill(7) },
+    ];
+    const api = legiscanApi(
+      'KEY',
+      async (url) => {
+        urls.push(url);
+        return Response.json(responses.shift());
+      },
+      async () => {
+        pauses += 1;
+      }
+    );
+    expect((await api.search('US', 2)).hits).toEqual([hit(7)]);
+    expect((await api.bill(7)).bill_id).toBe(7);
+    expect(urls).toEqual([
+      'https://api.legiscan.com/?key=KEY&op=getSearchRaw&state=US&query=doula&year=3&page=2',
+      'https://api.legiscan.com/?key=KEY&op=getBill&id=7',
+    ]);
+    expect(pauses).toBe(2);
+  });
+
+  test('refuses an HTTP failure', async () => {
+    const api = legiscanApi(
+      'KEY',
+      async () => new Response('', { status: 503 }),
+      async () => {}
+    );
+    expect(api.bill(1)).rejects.toThrow('getBill: HTTP 503');
+  });
+
+  test('pauses between requests by default', async () => {
+    const api = legiscanApi('KEY', async () =>
+      Response.json({ status: 'OK', bill: bill(1) })
+    );
+    const started = performance.now();
+    await api.bill(1);
+    expect(performance.now() - started).toBeGreaterThanOrEqual(200);
+  });
+});
+
+describe('snapshot files', () => {
+  test('a missing file is no snapshot; a written one reads back; a malformed one is refused', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'legislation-'));
+    const file = path.join(dir, 'legislation.json');
+    expect(readSnapshot(file)).toBeNull();
+    const snapshot = previousSnapshot([toTracked(bill(1), 'd')]);
+    writeSnapshot(file, snapshot);
+    expect(readSnapshot(file)).toEqual(snapshot);
+    expect(fs.existsSync(`${file}.tmp`)).toBe(false);
+    fs.writeFileSync(file, '{}');
+    expect(() => readSnapshot(file)).toThrow('not a snapshot');
+    fs.rmSync(dir, { recursive: true });
+  });
+});

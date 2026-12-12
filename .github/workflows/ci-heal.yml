@@ -33,6 +33,7 @@ on:
       - CI
       - Deploy the marketing site to Firebase Hosting on merge
       - Hosting edge check
+      - Doula legislation sync
       - Terraform Plan
     types: [completed]
   workflow_dispatch:

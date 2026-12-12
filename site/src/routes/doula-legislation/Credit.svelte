@@ -1,0 +1,15 @@
+<!--
+LegiScan's credit, which its CC BY 4.0 license asks of every page that
+shows its data (#3242).
+-->
+<script lang="ts">
+	import type { Snapshot } from '#lib/legislation.js';
+
+	let { source }: { source: Snapshot['source'] } = $props();
+</script>
+
+<p>
+	Bill data comes from <a href={source.url}>{source.name}</a>, under the
+	<a href={source.licenseUrl}>Creative Commons Attribution 4.0</a> license. The stage labels are mine, and
+	so is any note under a bill.
+</p>
