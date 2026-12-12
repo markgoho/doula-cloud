@@ -1192,7 +1192,7 @@ describe('the "Name" field', () => {
 		await expect
 			.element(
 				testPage
-					.getByText('No Client is named "Zelda". Turn on "Also show anyone not yet in care" to look among them.')
+					.getByText('None of the Clients in care is named "Zelda". Turn on "Also show anyone not yet in care" to look among them.')
 					.first()
 			)
 			.toBeVisible();
