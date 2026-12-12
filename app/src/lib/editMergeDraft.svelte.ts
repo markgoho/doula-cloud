@@ -5,10 +5,11 @@
  * "module state a whole sequence shares" idiom `intakeDraft.svelte.ts`
  * uses, scoped to one edit act rather than to a multi-step sequence.
  *
- * Mirrored to sessionStorage per tab and per Client, as intake's draft is
- * (ADR-0059), so a reader who reloads the duplicate page reads the same
+ * Mirrored to plain sessionStorage per tab and per Client, the way intake's
+ * draft is today, so a reader who reloads the duplicate page reads the same
  * question again rather than being sent away (#3229). Cleared with the
- * draft.
+ * draft. ADR-0059's guard (encrypted, deleted at sign-out) reaches this
+ * mirror with the others when #1934 lands.
  */
 
 import { blankClientFields, type ClientEditFields, type CollisionMatch } from './client.js';
