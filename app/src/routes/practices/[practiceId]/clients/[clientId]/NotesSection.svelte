@@ -291,7 +291,7 @@
 						<span>{note.authorName}</span>
 						<time datetime={note.createdAt}>{formatInstantWithClock(note.createdAt, zone)}</time>
 						{#if note.changedAt}
-							<time datetime={note.changedAt}>Changed {formatInstant(note.changedAt, zone)}</time>
+							<time datetime={note.changedAt}>Changed {formatInstantWithClock(note.changedAt, zone)}</time>
 						{/if}
 					</p>
 					{#if (canAdd && note.canChange) || note.canRemove}
