@@ -15,7 +15,6 @@ describe('joinList', () => {
 describe('factsSaved', () => {
 	it('names one fact', () => {
 		expect(factsSaved(['phone'])).toBe('Phone number saved.');
-		expect(factsSaved(['name'])).toBe('Name saved.');
 		expect(factsSaved(['answers'])).toBe('Answers saved.');
 		expect(factsSaved(['preferredName'])).toBe('Preferred name saved.');
 	});
@@ -39,6 +38,14 @@ describe('factsSaved', () => {
 
 	it('says nothing for no fact', () => {
 		expect(factsSaved([])).toBeUndefined();
+		expect(factsSaved([], [])).toBeUndefined();
+	});
+
+	it('says a fact left blank was removed, apart from the facts saved', () => {
+		expect(factsSaved([], ['preferredName'])).toBe('Preferred name removed.');
+		expect(factsSaved(['givenName'], ['preferredName', 'familyName'])).toBe(
+			'Given name saved. Family name and preferred name removed.'
+		);
 	});
 });
 

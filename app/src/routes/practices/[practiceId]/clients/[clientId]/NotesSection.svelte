@@ -77,14 +77,18 @@
 		void load();
 	});
 
-	let done = $state<{ message: string; isFocused: boolean; isScrolled?: boolean } | undefined>();
+	let done = $state<{ message: string; isFocused: boolean } | undefined>();
 	let returnTo = $state('');
 
-	function showWithNote(element: HTMLElement) {
-		element.scrollIntoView({ block: 'nearest' });
-	}
-
 	let addedId = $state('');
+	let doneElement = $state<HTMLElement>();
+	let listElement = $state<HTMLElement>();
+
+	async function showAdded() {
+		await tick();
+		listElement?.querySelector<HTMLElement>(`[data-note="${CSS.escape(addedId)}"]`)?.scrollIntoView({ block: 'nearest' });
+		doneElement!.scrollIntoView({ block: 'nearest' });
+	}
 
 	async function focusField(id: string) {
 		await tick();
@@ -118,7 +122,8 @@
 			notes.items = [note, ...notes.items];
 			addedId = note.id;
 			draft = '';
-			done = { message: 'Note added.', isFocused: false, isScrolled: true };
+			done = { message: 'Note added.', isFocused: false };
+			void showAdded();
 			onChanged?.();
 		} catch (error) {
 			isAddFaultInDraft = false;
@@ -244,7 +249,7 @@
 
 {#if done}
 	{#key done}
-		<div {@attach done.isScrolled ? showWithNote : undefined}>
+		<div class="done" bind:this={doneElement}>
 			<Notice variant="status" message={done.message} isFocusedOnAppear={done.isFocused} />
 		</div>
 	{/key}
@@ -263,9 +268,9 @@
 	{#if zoneNote}
 		<Text step="body-sm" tone="muted" text={zoneNote} />
 	{/if}
-	<ul class="notes" aria-label="Notes">
+	<ul class="notes" aria-label="Notes" bind:this={listElement}>
 		{#each notes.items as note (note.id)}
-			<li {@attach note.id === addedId ? showWithNote : undefined}>
+			<li data-note={note.id}>
 				{#if editingId === note.id}
 					<StackedForm onSubmit={(event) => saveChange(event, note)}>
 							<LabeledField id={EDIT_FIELD} label="Change note" error={editError}>
@@ -358,6 +363,11 @@
 			padding: 0;
 			list-style: none;
 			max-inline-size: var(--measure);
+		}
+
+		.done,
+		li {
+			scroll-margin-block: calc(var(--top-bar-height) + var(--space-4)) var(--space-4);
 		}
 
 		li {

@@ -93,6 +93,11 @@ export function isFromCheck(search: ReadonlyURLSearchParameters): boolean {
 	return search.get(CHANGE_PARAMETER) === CHANGE_VALUE;
 }
 
+/** The name question's two optional boxes, which an "Add" on her record
+ * can open the question at. */
+export const FAMILY_NAME_ID = 'details-family-name';
+export const PREFERRED_NAME_ID = 'details-preferred-name';
+
 /** Whether this page was reached by a Change on her record (#2048),
  * which makes Back go to the record and Continue save. */
 export function isFromRecord(search: ReadonlyURLSearchParameters): boolean {

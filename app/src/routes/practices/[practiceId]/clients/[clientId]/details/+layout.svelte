@@ -37,6 +37,7 @@
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { bothReads, LOADED_PAGE, pageReadState } from '#lib/pageRead.svelte.js';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
+	import FailedRead from '../../../FailedRead.svelte';
 	import JourneyReadFailed from '../../questions/JourneyReadFailed.svelte';
 	import { returnHref } from './details.js';
 	import { detailsSave } from './detailsSave.svelte.js';
@@ -99,6 +100,8 @@
 
 {#if read.status === 'loaded' && isLive(record)}
 	{@render children()}
+{:else if read.status === 'failed' && clientDetails.isMissing}
+	<FailedRead kind="notFound" />
 {:else if read.status === 'failed'}
 	<JourneyReadFailed
 		title="Client details"

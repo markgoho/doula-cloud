@@ -196,6 +196,25 @@ describe("Alma's record, at 1280 by 800", () => {
 		expect(fontSizeOf('ul.cards dd')).toBe(fontSizeOf('.status-line dd'));
 	});
 
+	it.each([1280, 375, 320])('sets the overdue badge on the owed figure, with room under it, at %ipx', async (width) => {
+		await setupRecord({ overrides: alma, width });
+		await expect.element(testPage.getByText('339 days overdue').first()).toBeVisible();
+
+		const badge = document.querySelector('.status-line .line > span')!;
+		const line = badge.parentElement!;
+		const figure = document.createRange();
+		figure.selectNodeContents(line.firstChild!);
+		const [badgeBox, lineBox, figureBox] = [badge, line, figure].map((part) => part.getBoundingClientRect());
+		const below = line.nextElementSibling!.getBoundingClientRect();
+
+		expect(badgeBox.top).toBeGreaterThanOrEqual(lineBox.top);
+		expect(badgeBox.bottom).toBeLessThanOrEqual(lineBox.bottom);
+		expect(below.top).toBeGreaterThan(badgeBox.bottom);
+		if (badgeBox.top < figureBox.bottom) {
+			expect(Math.abs((badgeBox.top + badgeBox.bottom) / 2 - (figureBox.top + figureBox.bottom) / 2)).toBeLessThanOrEqual(2);
+		}
+	});
+
 	it.each([375, 320])('words a fact value at one size in the header and on a card at %ipx', async (width) => {
 		atSection('care');
 		await setupRecord({ overrides: alma, width });

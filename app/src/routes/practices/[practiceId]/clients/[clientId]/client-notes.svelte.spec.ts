@@ -292,6 +292,34 @@ describe('adding a note', () => {
 		scrolled.mockRestore();
 	});
 
+	it.each([
+		['a short note', 'Wants the doula to call before the birth.'],
+		['a note at the limit', 'x'.repeat(4000)]
+	])('keeps the confirmation and %s on screen at 375, clear of the top edge', async (_name, body) => {
+		await setup({ width: 375, write: () => Promise.resolve(jsonResponse({ ...added, body }, 201)) });
+		await expect.element(testPage.getByText(ownNote.body)).toBeVisible();
+		await field('Add a note').fill(body);
+		field('Add a note').element().scrollIntoView({ block: 'start' });
+		await button('Add note').click();
+
+		await expect.element(testPage.getByText('Note added.')).toBeVisible();
+		await expect.poll(() => document.querySelector('[data-note="note-3"]')!.getBoundingClientRect().top).toBeGreaterThan(0);
+		const confirmation = testPage.getByText('Note added.').element().getBoundingClientRect();
+		const note = document.querySelector('[data-note="note-3"]')!.getBoundingClientRect();
+		expect(confirmation.top).toBeGreaterThan(0);
+		expect(confirmation.bottom).toBeLessThanOrEqual(innerHeight);
+		expect(note.top).toBeGreaterThanOrEqual(confirmation.bottom);
+		expect(note.top).toBeLessThan(innerHeight);
+	});
+
+	it('says a note was added when the notes could not be read', async () => {
+		await setup({ readStatus: 500, write: () => Promise.resolve(jsonResponse(added, 201)) });
+		await field('Add a note').fill(added.body);
+		await button('Add note').click();
+
+		await expect.element(testPage.getByText('Note added.')).toBeVisible();
+	});
+
 	it('puts the new note first, clears the field and says so', async () => {
 		apiFetchWithSession.mockReset();
 		const { calls } = await setup({ write: () => Promise.resolve(jsonResponse(added, 201)) });

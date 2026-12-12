@@ -1,5 +1,4 @@
 export type ClientFactKey =
-	| 'name'
 	| 'givenName'
 	| 'familyName'
 	| 'preferredName'
@@ -10,7 +9,6 @@ export type ClientFactKey =
 	| 'answers';
 
 const FACTS: readonly (readonly [key: ClientFactKey, words: string])[] = [
-	['name', 'name'],
 	['givenName', 'given name'],
 	['familyName', 'family name'],
 	['preferredName', 'preferred name'],
@@ -26,11 +24,16 @@ export function joinList(words: readonly string[]): string {
 	return `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 }
 
-export function factsSaved(keys: readonly ClientFactKey[]): string | undefined {
+function factsLine(keys: readonly ClientFactKey[], verb: string): string | undefined {
 	const named = FACTS.filter(([key]) => keys.includes(key)).map(([, words]) => words);
 	if (named.length === 0) return undefined;
 	const list = joinList(named);
-	return `${list.charAt(0).toUpperCase()}${list.slice(1)} saved.`;
+	return `${list.charAt(0).toUpperCase()}${list.slice(1)} ${verb}.`;
+}
+
+export function factsSaved(keys: readonly ClientFactKey[], removed: readonly ClientFactKey[] = []): string | undefined {
+	const lines = [factsLine(keys, 'saved'), factsLine(removed, 'removed')].filter(Boolean);
+	return lines.length > 0 ? lines.join(' ') : undefined;
 }
 
 export function requestSent(kind: 'birth' | 'postpartum'): string {

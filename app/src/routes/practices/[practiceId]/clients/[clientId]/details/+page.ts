@@ -21,7 +21,14 @@
 import { redirect } from '@sveltejs/kit';
 import { apiFetchWithSession } from '#lib/api.js';
 import { clientDetails } from '#lib/clientDetailsFlow.svelte.js';
-import { canAddDetails, engagementOrigin, stepOrigin, unansweredStepIds } from '#lib/clientDetailsJourney.js';
+import {
+	canAddDetails,
+	engagementOrigin,
+	FIELD_PARAMETER,
+	fieldOrigin,
+	stepOrigin,
+	unansweredStepIds
+} from '#lib/clientDetailsJourney.js';
 import { RECORD_QUERY, sectionSlug } from '#lib/intakeJourney.js';
 import { detailsBasePath, returnHref } from './details.js';
 import type { PageLoad } from './$types';
@@ -38,7 +45,8 @@ export const load: PageLoad = async ({ params, url }) => {
 	clientDetails.open(params.clientId, engagementId);
 	const base = detailsBasePath(params.practiceId, params.clientId);
 	const step = stepOrigin(url.searchParams);
-	if (step) redirect(307, `${base}/${step}?${RECORD_QUERY}`);
+	const field = fieldOrigin(url.searchParams);
+	if (step) redirect(307, `${base}/${step}?${RECORD_QUERY}${field ? `&${FIELD_PARAMETER}=${field}` : ''}`);
 
 	await clientDetails.load(apiFetchWithSession, params.practiceId, params.clientId);
 	const record = clientDetails.record;

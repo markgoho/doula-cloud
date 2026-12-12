@@ -308,7 +308,7 @@
 {#snippet actions()}
 	{#if detail && !detail.erasedAt}
 		{#if call}
-			<Link href={call} label={phoneWords} ariaLabel="Call {title}, {phoneWords}" variant="outline" />
+			<Link href={call} label={phoneWords} ariaLabel="Call {name}, {phoneWords}" variant="outline" />
 		{/if}
 		{#if canStartWork}
 			{@render startWork()}
@@ -339,7 +339,6 @@
 	<DetailsSection
 		detail={detail!}
 		{name}
-		fullName={title}
 		{practiceId}
 		{clientId}
 		{isEditable}
@@ -468,9 +467,19 @@
 
 <style>
 	@layer components {
+		.line {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-1) var(--space-2);
+		}
+
 		.line :global(span) {
-			margin-block: calc(-1 * var(--space-1));
-			margin-inline-start: var(--space-2);
+			line-height: 1;
+		}
+
+		.line:has(> :global(span)) {
+			padding-block-end: calc(var(--space-1) / 2);
 		}
 
 		.note {

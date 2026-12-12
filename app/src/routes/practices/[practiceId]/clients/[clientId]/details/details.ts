@@ -11,6 +11,7 @@ import { clientDetails } from '#lib/clientDetailsFlow.svelte.js';
 import {
 	isPreferredNameAskedAlone,
 	ENGAGEMENT_PARAMETER,
+	FIELD_PARAMETER,
 	isFieldUnanswered,
 	STEP_PARAMETER,
 	unansweredStepIds
@@ -41,8 +42,9 @@ export function detailsHref(practiceId: string, clientId: string, engagementId?:
  * A Change on her record (#2048): the journey's door, naming the one
  * question it opens, so the door can forget an earlier visit first.
  */
-export function detailsChangeHref(practiceId: string, clientId: string, slug: string): string {
-	return `${detailsBasePath(practiceId, clientId)}?${STEP_PARAMETER}=${encodeURIComponent(slug)}`;
+export function detailsChangeHref(practiceId: string, clientId: string, slug: string, field?: string): string {
+	const box = field ? `&${FIELD_PARAMETER}=${encodeURIComponent(field)}` : '';
+	return `${detailsBasePath(practiceId, clientId)}?${STEP_PARAMETER}=${encodeURIComponent(slug)}${box}`;
 }
 
 /** The screen that opened the journey: her Engagement's page, or her

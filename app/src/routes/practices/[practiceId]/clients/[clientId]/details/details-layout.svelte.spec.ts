@@ -74,14 +74,27 @@ describe('the details layout', () => {
 		await expect.element(testPage.getByText('the email question')).not.toBeInTheDocument();
 	});
 
-	// A contractor Doula not attached to her reads a 404 from the API,
-	// which is what refuses.
-	it('shows the refusal of a record that cannot be read', async () => {
-		await setup({ code: 'NOT_FOUND', message: 'client not found' }, 404);
+	// A contractor Doula not attached to her reads a 404 too, the same as
+	// a Client that does not exist, so she learns nothing either way.
+	it.each([
+		[404, 'client not found'],
+		[400, 'invalid client id']
+	])('says the page is not found, with a way back, for a %i on a Client that is not there', async (status, message) => {
+		await setup({ code: 'NOT_FOUND', message }, status);
 
-		await expect.element(testPage.getByText('client not found')).toBeVisible();
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Client details' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Go to your Practice overview' }))
+			.toHaveAttribute('href', `/practices/${practiceId}`);
+		await expect.element(testPage.getByText(message)).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('the email question')).not.toBeInTheDocument();
+	});
+
+	it('shows the refusal of a read refused for another reason', async () => {
+		await setup({ code: 'PERMISSION_DENIED', message: 'You cannot change this Client.' }, 403);
+
+		await expect.element(testPage.getByText('You cannot change this Client.')).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Client details' })).toBeVisible();
 	});
 
 	it('says it needs a connection with a way to try again and a way back, never the raw error', async () => {
@@ -215,6 +228,15 @@ describe('the door', () => {
 		);
 		expect(clientDetails.draft.answers.phone).toBe('');
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+
+	it('carries the box an Add on her record names to the question, and only an id', async () => {
+		expect(await opened('?step=name&field=details-preferred-name')).toEqual(
+			expect.objectContaining({ location: `${details}/name?from=record&field=details-preferred-name` })
+		);
+		expect(await opened(`?step=name&field=${encodeURIComponent('../x')}`)).toEqual(
+			expect.objectContaining({ location: `${details}/name?from=record` })
+		);
 	});
 
 	it('takes a step the journey does not have for the run', async () => {

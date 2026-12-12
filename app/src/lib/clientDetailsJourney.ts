@@ -169,21 +169,31 @@ export function isFieldUnanswered(record: ClientDetail, fieldId: string): boolea
  * record on file, so the line on the record names what the person changed
  * and nothing she only passed over (#2754).
  */
+const FACT_COLUMNS: readonly (readonly [ClientFactKey, readonly (keyof ClientRecord)[]])[] = [
+	['givenName', ['givenName']],
+	['familyName', ['familyName']],
+	['preferredName', ['preferredName']],
+	['dateOfBirth', ['dateOfBirth']],
+	['email', ['email']],
+	['phone', ['phone']],
+	['address', ['addressLine1', 'addressLine2', 'addressLocality', 'addressRegion', 'addressPostalCode']]
+];
+
 export function factsChanged(before: ClientRecord, after: ClientRecord): ClientFactKey[] {
-	const keys: ClientFactKey[] = [];
-	const differs = (columns: readonly (keyof ClientRecord)[]) =>
-		columns.some((column) => before[column] !== after[column]);
-	for (const column of ['givenName', 'familyName', 'preferredName'] as const) {
-		if (differs([column])) keys.push(column);
-	}
-	if (differs(['dateOfBirth'])) keys.push('dateOfBirth');
-	if (differs(['email'])) keys.push('email');
-	if (differs(['phone'])) keys.push('phone');
-	if (differs(['addressLine1', 'addressLine2', 'addressLocality', 'addressRegion', 'addressPostalCode'])) {
-		keys.push('address');
-	}
+	const keys = FACT_COLUMNS.filter(([, columns]) => columns.some((column) => before[column] !== after[column])).map(
+		([key]) => key
+	);
 	if (JSON.stringify(storedValues(before)) !== JSON.stringify(storedValues(after))) keys.push('answers');
 	return keys;
+}
+
+/** Which of the facts a save changed it left blank: those were removed,
+ * not saved. A Practice's answers are never named this way. */
+export function factsRemoved(before: ClientRecord, after: ClientRecord): ClientFactKey[] {
+	return FACT_COLUMNS.filter(
+		([, columns]) =>
+			columns.some((column) => before[column] !== after[column]) && columns.every((column) => isBlank(after[column]))
+	).map(([key]) => key);
 }
 
 function askedQuestions(record: ClientDetail, step: StructuralStep) {
@@ -272,6 +282,18 @@ export function stepOrigin(search: Pick<URLSearchParams, 'get'>): string | undef
 	const value = search.get(STEP_PARAMETER) ?? '';
 	if (DETAILS_STEPS.some((step) => step.slug === value)) return value;
 	return SECTION_SLUG_PATTERN.test(value) ? value : undefined;
+}
+
+/** The query that names the one box an "Add" on her record opens the
+ * question at, where the question asks more than one. */
+export const FIELD_PARAMETER = 'field';
+
+/**
+The box named by the query string, an id and nothing else.
+*/
+export function fieldOrigin(search: Pick<URLSearchParams, 'get'>): string | undefined {
+	const value = search.get(FIELD_PARAMETER) ?? '';
+	return ID_PATTERN.test(value) ? value : undefined;
 }
 
 /**

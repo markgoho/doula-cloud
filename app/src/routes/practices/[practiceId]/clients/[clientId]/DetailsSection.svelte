@@ -14,6 +14,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import { detailsChangeHref, detailsHref } from './details/details.js';
+	import { FAMILY_NAME_ID, PREFERRED_NAME_ID } from '../questions/questionJourney.js';
 	import { callHrefOf, detailsGiven, mailHref, mapsHref } from './clientSections.js';
 
 	interface DetailRow extends SummaryListRow {
@@ -26,7 +27,6 @@
 	interface Properties {
 		detail: ClientDetail;
 		name: string;
-		fullName: string;
 		practiceId: string;
 		clientId: string;
 		isEditable: boolean;
@@ -44,7 +44,6 @@
 	let {
 		detail,
 		name,
-		fullName,
 		practiceId,
 		clientId,
 		isEditable,
@@ -68,19 +67,21 @@
 	const missing = $derived(counts.total - counts.given);
 	const isRunShown = $derived(isEditable && missing > 0);
 
-	function row(label: string, value: string, slug: string, changes: string, add: string): DetailRow {
+	function row(label: string, value: string, slug: string, changes: string, add: string, field?: string): DetailRow {
 		if (detail.erasedAt) return { label, value: 'Erased' };
 		const href = detailsChangeHref(practiceId, clientId, slug);
 		if (!value) {
-			return isEditable ? { label, value: '', kind: 'blank', slug, href, addLabel: add } : { label, value: blankWords };
+			return isEditable
+				? { label, value: '', kind: 'blank', slug, href: detailsChangeHref(practiceId, clientId, slug, field), addLabel: add }
+				: { label, value: blankWords };
 		}
 		return isEditable ? { label, value, changes, slug, href } : { label, value };
 	}
 
 	const who = $derived([
 		row('Given name', detail.givenName, 'name', 'given name', 'Add a given name'),
-		row('Family name', detail.familyName, 'name', 'family name', 'Add a family name'),
-		row('Preferred name', detail.preferredName, 'name', 'preferred name', 'Add a preferred name'),
+		row('Family name', detail.familyName, 'name', 'family name', 'Add a family name', FAMILY_NAME_ID),
+		row('Preferred name', detail.preferredName, 'name', 'preferred name', 'Add a preferred name', PREFERRED_NAME_ID),
 		row(
 			'Date of birth',
 			detail.dateOfBirth ? formatCalendarDay(detail.dateOfBirth) : '',
@@ -174,10 +175,10 @@
 		{@render portalWords()}
 	{:else if row.kind === 'email'}
 		{row.value}
-		<div><Link href={mailHref(detail.email)} label="Write an email" ariaLabel="Write an email to {fullName}" /></div>
+		<div><Link href={mailHref(detail.email)} label="Write an email" ariaLabel="Write an email to {name}" /></div>
 	{:else if row.kind === 'phone'}
 		{row.value}
-		<div><Link href={textHref!} label="Send a text" ariaLabel="Send a text to {fullName}" /></div>
+		<div><Link href={textHref!} label="Send a text" ariaLabel="Send a text to {name}" /></div>
 	{:else if row.kind === 'address'}
 		{row.value}
 		{#if maps}<div><Link href={maps} label="Open in Google Maps" /></div>{/if}
