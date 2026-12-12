@@ -33,8 +33,8 @@ const (
 	actSecondFactorCleared   = "second_factor_cleared"
 	actOwnerContactRead      = "owner_contact_read"
 	actFeedbackRead          = "feedback_read"
-	actPilotAddressAdded     = "pilot_address_added"
-	actPilotGateOpened       = "pilot_gate_opened"
+	actSignupAddressAdded    = "signup_address_added"
+	actSignupGateOpened      = "signup_gate_opened"
 	actLegalVersionPublished = "legal_version_published"
 	actStaffLookup           = "staff_lookup"
 )

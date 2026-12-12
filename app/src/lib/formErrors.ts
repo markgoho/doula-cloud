@@ -325,7 +325,7 @@ export function errorsFromCause(
  *
  * The `errors` kind carries the refusal's `APIError.code` too, for a
  * screen that answers one particular refusal with a state of its own
- * rather than a summary entry: signup's `PILOT_NOT_OPEN` (#1790). The
+ * rather than a summary entry: signup's `SIGNUP_NOT_OPEN` (#1790). The
  * body is read once, here, so that screen cannot read it a second time.
  */
 export type Refusal =

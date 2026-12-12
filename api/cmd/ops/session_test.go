@@ -471,7 +471,8 @@ func TestSignOut_RefusesAnExpiredSession(t *testing.T) {
 func TestNoSignupRoute(t *testing.T) {
 	_, mounted := routes(Deps{})
 	for _, route := range mounted {
-		if strings.Contains(strings.ToLower(route), "signup") || strings.Contains(route, "accounts") {
+		lower := strings.ToLower(route)
+		if strings.HasSuffix(lower, "/signup") || strings.Contains(lower, "/signup/") || strings.Contains(route, "accounts") {
 			t.Errorf("doula-ops mounts %s; operator logins are made by hand (ADR-0062)", route)
 		}
 	}

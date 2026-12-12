@@ -15,7 +15,7 @@ import { goto, pageState } from '#testing/routePage.js';
  * button that creates it. Everything the one-page form's spec held about
  * the press itself is here: the half-landed account (#745), the password
  * going to Identity Platform alone (#1539), the address on the token
- * (#614), the agreement (#1547, #1824), the pilot (#1790) and the portal
+ * (#614), the agreement (#1547, #1824), the signup gate (#1790) and the portal
  * session (#816).
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -330,16 +330,16 @@ describe('the coming versions, during a notice period (#1824)', () => {
  * Practice. The BFF says so with its own code, and the page answers that
  * code with a screen of its own rather than an error summary.
  */
-const pilotNotOpen = {
-	code: 'PILOT_NOT_OPEN',
-	message: 'DoulaCloud opens in January 2027. Until then, only a Practice in the pilot can sign up.'
+const signupNotOpen = {
+	code: 'SIGNUP_NOT_OPEN',
+	message: "DoulaCloud opens in January 2027. Until then, only doulas I've let in can sign up."
 };
 
-describe('an address not in the pilot (#1790)', () => {
+describe('an address not on the signup allowlist (#1790)', () => {
 	it('says DoulaCloud opens in January 2027 and links to the waitlist', async () => {
 		await setup();
 		createUserWithEmailAndPassword.mockResolvedValueOnce(credential);
-		globalFetch.mockResolvedValueOnce(jsonResponse(pilotNotOpen, 403));
+		globalFetch.mockResolvedValueOnce(jsonResponse(signupNotOpen, 403));
 		await create();
 
 		await expect
@@ -348,7 +348,7 @@ describe('an address not in the pilot (#1790)', () => {
 		const waitlist = testPage.getByRole('link', { name: 'Join the waitlist' });
 		await expect.element(waitlist).toBeVisible();
 		expect(waitlist.element().getAttribute('href')).toMatch(/^https:\/\/doula\.cloud\/\?utm_source=/);
-		await expect.element(testPage.getByText(/Until then, only doulas in the pilot/)).toHaveFocus();
+		await expect.element(testPage.getByText(/Until then, only doulas I've let in/)).toHaveFocus();
 		// Not an error summary: nothing she typed is wrong.
 		expect(testPage.getByRole('alert').elements()).toHaveLength(0);
 		expect(signOut).toHaveBeenCalled();
@@ -358,7 +358,7 @@ describe('an address not in the pilot (#1790)', () => {
 	it('goes back to the first page for a different email address', async () => {
 		await setup();
 		createUserWithEmailAndPassword.mockResolvedValueOnce(credential);
-		globalFetch.mockResolvedValueOnce(jsonResponse(pilotNotOpen, 403));
+		globalFetch.mockResolvedValueOnce(jsonResponse(signupNotOpen, 403));
 		await create();
 		await testPage.getByRole('button', { name: 'Use a different email address' }).click();
 

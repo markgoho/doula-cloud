@@ -27,8 +27,8 @@ export const ACTION_LABELS: Record<string, string> = {
 	second_factor_cleared: 'Two-step sign-in reset',
 	owner_contact_read: 'Read Owners’ contacts',
 	feedback_read: 'Read a piece of Feedback',
-	pilot_address_added: 'Added to the pilot allowlist',
-	pilot_gate_opened: 'Opened the pilot gate',
+	signup_address_added: 'Added to the signup allowlist',
+	signup_gate_opened: 'Opened the signup gate',
 	legal_version_published: 'Published a legal version',
 	staff_lookup: 'Looked up a Staff member'
 };
@@ -73,7 +73,7 @@ export function logDetail(row: LogRow): string | undefined {
 			const takes = d.document === 'terms' ? 'take' : 'takes';
 			return `${LEGAL_DOCUMENTS[d.document]} that ${takes} effect ${longDate(d.version)}, ${d.material ? 'material' : 'not material'}`;
 		}
-		case 'pilot_address_added': {
+		case 'signup_address_added': {
 			return String(row.details.address);
 		}
 		case 'owner_contact_read': {

@@ -248,7 +248,7 @@ export async function startStack(appOrigin: string) {
 	seedAppE2ERole();
 	seedOpsE2ERole();
 	seedOperatorRow(seededOperatorUid, SEEDED_OPERATOR.name, SEEDED_OPERATOR.email);
-	openPilotGate();
+	openSignupGate();
 	grantSimClock('app_e2e');
 	grantSimClock('ops_e2e');
 	await seedGCSBucket();
@@ -419,15 +419,15 @@ function seedOpsE2ERole() {
 	);
 }
 
-// Opens #1790's pilot gate, which migration 00125 seeds closed. Closed is
+// Opens #1790's signup gate, which migration 00125 seeds closed. Closed is
 // right for the deployed database, where only an address the founder
 // added may create a Practice before January; here every spec signs up
 // a Practice with an address of its own, and the gate would refuse them
 // all. `WHERE opened_at IS NULL` keeps the first record on a long-lived
 // `dev:full` stack, the same rule ops's opening follows. It is opened
 // with no act on record, as a gate opened before ops had the act was.
-export function openPilotGate() {
-	execSQL('UPDATE pilot_gate SET opened_at = now() WHERE opened_at IS NULL');
+export function openSignupGate() {
+	execSQL('UPDATE signup_gate SET opened_at = now() WHERE opened_at IS NULL');
 }
 
 /**
@@ -489,8 +489,8 @@ export function seedWebhookArrivals() {
 	);
 }
 
-export function closePilotGate() {
-	execSQL('UPDATE pilot_gate SET operator_act_id = NULL, opened_at = NULL');
+export function closeSignupGate() {
+	execSQL('UPDATE signup_gate SET operator_act_id = NULL, opened_at = NULL');
 }
 
 // Links a fresh Portal Account to clientID via client_portal_users, with

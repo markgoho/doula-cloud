@@ -1,9 +1,9 @@
 import type { FormError } from './authRefusal.ts';
 import { postAct, refusal, type Outcome } from './act.ts';
 
-export const ADDRESS_FIELD = 'pilot-address';
+export const ADDRESS_FIELD = 'signup-address';
 
-export type PilotAddressResult = { address: string; addedAt: string };
+export type SignupAddressResult = { address: string; addedAt: string };
 
 export function addressErrors(address: string): FormError[] {
 	const trimmed = address.trim();
@@ -15,12 +15,12 @@ export function addressErrors(address: string): FormError[] {
 	return [];
 }
 
-export async function sendPilotAddress(
+export async function sendSignupAddress(
 	address: string,
 	key: string,
 	fetcher: typeof fetch = fetch
-): Promise<Outcome<PilotAddressResult>> {
-	const response = await postAct('/api/pilot-allowlist', key, { address }, fetcher);
+): Promise<Outcome<SignupAddressResult>> {
+	const response = await postAct('/api/signup-allowlist', key, { address }, fetcher);
 	if (response.ok) return { kind: 'ok', value: await response.json() };
 	return refusal(response, { address: ADDRESS_FIELD });
 }

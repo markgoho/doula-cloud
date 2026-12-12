@@ -97,8 +97,8 @@ describe('logDetail', () => {
 		expect(logDetail(row({ action: 'founding_grant', details: { staffCount: 3, credits: 30 } }))).toBe('30 Credits for 3 Staff');
 	});
 
-	it('says which address was let into the pilot', () => {
-		expect(logDetail(row({ action: 'pilot_address_added', details: { address: 'ana@example.com', requestKey: 'k' } }))).toBe(
+	it('says which address was added to the signup allowlist', () => {
+		expect(logDetail(row({ action: 'signup_address_added', details: { address: 'ana@example.com', requestKey: 'k' } }))).toBe(
 			'ana@example.com'
 		);
 	});

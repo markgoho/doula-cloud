@@ -16,7 +16,7 @@ for (const width of [320, 1440]) {
 		await page.getByRole('link', { name: 'System' }).click();
 
 		await expect(page.getByRole('heading', { name: 'System', level: 1 })).toBeVisible();
-		for (const heading of ['Stripe', 'Webhooks', 'Stripe event types', 'Outboxes', 'Pilot gate', 'Pilot allowlist']) {
+		for (const heading of ['Stripe', 'Webhooks', 'Stripe event types', 'Outboxes', 'Signup gate', 'Signup allowlist']) {
 			await expect(page.getByRole('heading', { name: heading, level: 2, exact: true })).toBeVisible();
 		}
 		await expect(page.getByText('Platform account')).toBeVisible();

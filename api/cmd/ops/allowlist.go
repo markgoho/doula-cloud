@@ -15,43 +15,43 @@ import (
 )
 
 const (
-	msgPilotOtherField    = "Send only the address. Who adds it comes from your sign-in."
-	msgPilotAddressFormat = "Enter an email address in the correct format, like name@example.com"
-	msgPilotKeyReused     = "This Idempotency-Key was already used to add a different address. Nothing has changed."
-	msgPilotAlreadyAdded  = "%s is already on the pilot allowlist. It was added on %s, and nothing has changed."
-	msgPilotAddRaced      = "%s was added to the pilot allowlist while this add was being made, so nothing has changed."
+	msgSignupOtherField    = "Send only the address. Who adds it comes from your sign-in."
+	msgSignupAddressFormat = "Enter an email address in the correct format, like name@example.com"
+	msgSignupKeyReused     = "This Idempotency-Key was already used to add a different address. Nothing has changed."
+	msgSignupAlreadyAdded  = "%s is already on the signup allowlist. It was added on %s, and nothing has changed."
+	msgSignupAddRaced      = "%s was added to the signup allowlist while this add was being made, so nothing has changed."
 )
 
-var pilotAddressFields = map[string]bool{"address": true}
+var signupAddressFields = map[string]bool{"address": true}
 
-type pilotAddressRequest struct {
+type signupAddressRequest struct {
 	Address string `json:"address"`
 }
 
-type pilotAddressResult struct {
+type signupAddressResult struct {
 	Address string    `json:"address"`
 	AddedAt time.Time `json:"addedAt"`
 }
 
-type pilotAddressActDetails struct {
+type signupAddressActDetails struct {
 	Address    string `json:"address"`
 	RequestKey string `json:"requestKey"`
 }
 
-func pilotAddressAct(db *sql.DB) http.HandlerFunc {
+func signupAddressAct(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		requestKey, ok := requestKeyOf(w, r, "address")
 		if !ok {
 			return
 		}
-		var req pilotAddressRequest
-		if !decodeDeclared(w, r, pilotAddressFields, msgPilotOtherField, &req) {
+		var req signupAddressRequest
+		if !decodeDeclared(w, r, signupAddressFields, msgSignupOtherField, &req) {
 			return
 		}
 		address := staffauth.NormalizeAddress(req.Address)
 		if !staffauth.LooksLikeAddress(address) {
 			apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgCorrectAnswers,
-				map[string]string{"address": msgPilotAddressFormat})
+				map[string]string{"address": msgSignupAddressFormat})
 			return
 		}
 
@@ -67,16 +67,16 @@ func pilotAddressAct(db *sql.DB) http.HandlerFunc {
 		var priorAt time.Time
 		err := tx.QueryRowContext(r.Context(),
 			`SELECT details, created_at FROM operator_acts
-			  WHERE operator_id = $1 AND action = 'pilot_address_added' AND details->>'requestKey' = $2`,
+			  WHERE operator_id = $1 AND action = 'signup_address_added' AND details->>'requestKey' = $2`,
 			op.ID, requestKey).Scan(&priorDetails, &priorAt)
 		if err == nil {
-			var prior pilotAddressActDetails
+			var prior signupAddressActDetails
 			_ = json.Unmarshal(priorDetails, &prior)
 			if prior.Address != address {
-				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgPilotKeyReused, nil)
+				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgSignupKeyReused, nil)
 				return
 			}
-			apierr.WriteJSON(w, http.StatusOK, pilotAddressResult{Address: address, AddedAt: priorAt})
+			apierr.WriteJSON(w, http.StatusOK, signupAddressResult{Address: address, AddedAt: priorAt})
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -86,10 +86,10 @@ func pilotAddressAct(db *sql.DB) http.HandlerFunc {
 		}
 
 		var addedAt time.Time
-		err = tx.QueryRowContext(r.Context(), `SELECT added_at FROM ops_pilot_address_added_at($1)`, address).Scan(&addedAt)
+		err = tx.QueryRowContext(r.Context(), `SELECT added_at FROM ops_signup_address_added_at($1)`, address).Scan(&addedAt)
 		if err == nil {
 			apierr.Write(w, http.StatusConflict, apierr.CodeConflict,
-				fmt.Sprintf(msgPilotAlreadyAdded, address, businessDay(addedAt)), nil)
+				fmt.Sprintf(msgSignupAlreadyAdded, address, businessDay(addedAt)), nil)
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -99,15 +99,15 @@ func pilotAddressAct(db *sql.DB) http.HandlerFunc {
 		}
 
 		now := clock.Now(r.Context())
-		actID, err := recordAct(r.Context(), tx, op, actPilotAddressAdded, nil,
-			pilotAddressActDetails{Address: address, RequestKey: requestKey}, nil, now)
+		actID, err := recordAct(r.Context(), tx, op, actSignupAddressAdded, nil,
+			signupAddressActDetails{Address: address, RequestKey: requestKey}, nil, now)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)
 			return
 		}
 		var written bool
-		if err := tx.QueryRowContext(r.Context(), `SELECT ops_add_pilot_address($1, $2, $3)`,
+		if err := tx.QueryRowContext(r.Context(), `SELECT ops_add_signup_address($1, $2, $3)`,
 			address, actID, now).Scan(&written); err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)
@@ -115,13 +115,13 @@ func pilotAddressAct(db *sql.DB) http.HandlerFunc {
 		}
 		if !written {
 			// coverage:ignore reason: a second add of the address committed between this request's read and its insert; ON CONFLICT is what refuses it
-			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, fmt.Sprintf(msgPilotAddRaced, address), nil)
+			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, fmt.Sprintf(msgSignupAddRaced, address), nil)
 			return
 		}
 		if !dbtx.Commit(w, tx) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, pilotAddressResult{Address: address, AddedAt: now})
+		apierr.WriteJSON(w, http.StatusOK, signupAddressResult{Address: address, AddedAt: now})
 	}
 }

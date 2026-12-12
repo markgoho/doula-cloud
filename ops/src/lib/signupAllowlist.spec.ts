@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ADDRESS_FIELD, addressErrors, sendPilotAddress } from './pilotAllowlist.ts';
+import { ADDRESS_FIELD, addressErrors, sendSignupAddress } from './signupAllowlist.ts';
 
 function answering(status: number, body?: unknown) {
 	return vi.fn<typeof fetch>(
@@ -25,13 +25,13 @@ describe('addressErrors', () => {
 	});
 });
 
-describe('sendPilotAddress', () => {
+describe('sendSignupAddress', () => {
 	it('sends only the address under its key and hands back what changed', async () => {
 		const result = { address: 'ana@example.com', addedAt: '2026-11-02T14:00:00Z' };
 		const fetcher = answering(200, result);
 
-		expect(await sendPilotAddress('Ana@Example.com', 'key-1', fetcher)).toEqual({ kind: 'ok', value: result });
-		expect(fetcher).toHaveBeenCalledWith('/api/pilot-allowlist', {
+		expect(await sendSignupAddress('Ana@Example.com', 'key-1', fetcher)).toEqual({ kind: 'ok', value: result });
+		expect(fetcher).toHaveBeenCalledWith('/api/signup-allowlist', {
 			method: 'POST',
 			credentials: 'include',
 			headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'key-1' },
@@ -40,9 +40,9 @@ describe('sendPilotAddress', () => {
 	});
 
 	it('says why an address already on the list is refused', async () => {
-		const message = 'ana@example.com is already on the pilot allowlist. It was added on November 2, 2026, and nothing has changed.';
+		const message = 'ana@example.com is already on the signup allowlist. It was added on November 2, 2026, and nothing has changed.';
 
-		expect(await sendPilotAddress('ana@example.com', 'key-1', answering(409, { code: 'CONFLICT', message }))).toEqual({
+		expect(await sendSignupAddress('ana@example.com', 'key-1', answering(409, { code: 'CONFLICT', message }))).toEqual({
 			kind: 'refused',
 			errors: [{ message }]
 		});
@@ -55,14 +55,14 @@ describe('sendPilotAddress', () => {
 			details: { address: 'Enter an email address in the correct format, like name@example.com' }
 		};
 
-		expect(await sendPilotAddress('ana@', 'key-1', answering(422, refusal))).toEqual({
+		expect(await sendSignupAddress('ana@', 'key-1', answering(422, refusal))).toEqual({
 			kind: 'refused',
 			errors: [{ message: refusal.details.address, targetId: ADDRESS_FIELD }]
 		});
 	});
 
 	it('names an ended session', async () => {
-		expect(await sendPilotAddress('ana@example.com', 'key-1', answering(401, { message: 'ended' }))).toEqual({
+		expect(await sendSignupAddress('ana@example.com', 'key-1', answering(401, { message: 'ended' }))).toEqual({
 			kind: 'signed-out'
 		});
 	});

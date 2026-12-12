@@ -4,7 +4,7 @@ import { STEP_UP_CODE_FIELD } from './stepUp.ts';
 
 /**
  * What a route behind only a session answers: every read, and the acts that
- * ask no fresh code (a founding grant, a pilot allowlist address). doula-ops
+ * ask no fresh code (a founding grant, a signup allowlist address). doula-ops
  * answers 'step-up' only from `requireStepUp` (api/cmd/ops/stepup.go), so it
  * is not an arm here, and a caller has nothing to ignore.
  */

@@ -6,7 +6,7 @@ import { readFoundingGrantCheck, sendFoundingGrant } from './foundingGrant.ts';
 import { readLegalVersionCheck, readLegalVersions, sendLegalPublication } from './legalVersions.ts';
 import { readMonthlyCredits } from './monthlyCredits.ts';
 import { readOperatorLog } from './operatorLog.ts';
-import { sendPilotAddress } from './pilotAllowlist.ts';
+import { sendSignupAddress } from './signupAllowlist.ts';
 import { readPractices } from './practices.ts';
 import { readSecondFactorCheck, sendSecondFactorClear } from './secondFactor.ts';
 import { endSession, exchangeToken, readSession } from './session.ts';
@@ -25,7 +25,7 @@ const calls: [string, () => Promise<unknown>][] = [
 	['sendLegalPublication', () => sendLegalPublication('terms', '2026-12-01', 'key')],
 	['readMonthlyCredits', () => readMonthlyCredits(undefined)],
 	['readOperatorLog', () => readOperatorLog(undefined)],
-	['sendPilotAddress', () => sendPilotAddress('a@example.test', 'key')],
+	['sendSignupAddress', () => sendSignupAddress('a@example.test', 'key')],
 	['readPractices', () => readPractices('live', undefined)],
 	['readSecondFactorCheck', () => readSecondFactorCheck('s1')],
 	['sendSecondFactorClear', () => sendSecondFactorClear('s1', 'key')],

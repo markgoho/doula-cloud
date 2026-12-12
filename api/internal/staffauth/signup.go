@@ -215,21 +215,21 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 		return SignupResponse{}, &sessionmint.Refusal{Status: status, Message: msg}
 	}
 
-	// #1790: until the founder opens the pilot gate, only an address on
-	// the pilot allowlist creates a Practice. Asked after the 409 above, so
+	// #1790: until the founder opens the signup gate, only an address on
+	// the signup allowlist creates a Practice. Asked after the 409 above, so
 	// somebody who already belongs to a Practice is still told to sign in,
 	// and before the first INSERT below, so a refusal leaves no Practice,
 	// no Staff row, no Membership and no Credits. A refused person keeps
 	// the Identity Platform account the screen made first; once the
 	// founder adds the address, the same identity's retry arrives here
 	// as a first signup and goes through.
-	admitted, err := pilotAdmits(ctx, tx, address)
+	admitted, err := signupAdmits(ctx, tx, address)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return SignupResponse{}, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
 	}
 	if !admitted {
-		return SignupResponse{}, pilotNotOpen()
+		return SignupResponse{}, signupNotOpen()
 	}
 
 	var practiceID string

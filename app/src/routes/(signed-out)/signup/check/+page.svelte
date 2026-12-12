@@ -113,15 +113,15 @@
 	const submission = new FormSubmission();
 
 	// #816: a live portal session in this browser is not a refusal, and
-	// #1790's 'pilot-not-open' is a screen of its own: until the founder
-	// opens the pilot, the BFF refuses an address he has not added, and
+	// #1790's 'signup-not-open' is a screen of its own: until the founder
+	// opens the signup gate, the BFF refuses an address he has not added, and
 	// nothing she typed is wrong.
-	let step = $state<'check' | 'confirm-sign-out' | 'pilot-not-open'>('check');
+	let step = $state<'check' | 'confirm-sign-out' | 'signup-not-open'>('check');
 
 	// The waitlist, tagged so the teaser's visit counter can tell a visit
 	// sent from this screen from every other (#368).
 	const waitlistURL =
-		'https://doula.cloud/?utm_source=app&utm_medium=signup&utm_campaign=pilot-not-open';
+		'https://doula.cloud/?utm_source=app&utm_medium=signup&utm_campaign=signup-not-open';
 	let signOutWarning = $state<string | undefined>();
 	// The ID token this signup runs on, kept across the confirm press. A
 	// plain local: the markup never reads it.
@@ -223,8 +223,8 @@
 				// A retry signs in with the password she still holds and
 				// finishes the half that failed (#745).
 				await signOut(getFirebaseAuth());
-				if (refusal.code === 'PILOT_NOT_OPEN') {
-					step = 'pilot-not-open';
+				if (refusal.code === 'SIGNUP_NOT_OPEN') {
+					step = 'signup-not-open';
 					return;
 				}
 				return refusal.errors;
@@ -357,7 +357,7 @@
 			"Check your answers" once signup is closed to this address.
 		-->
 		<p tabindex="-1" {@attach focusOnAppearing}>
-			Until then, only doulas in the pilot can sign up. If you're in the pilot, use the email
+			Until then, only doulas I've let in can sign up. If that's you, use the email
 			address I wrote to.
 		</p>
 		<p>
@@ -386,7 +386,7 @@
 	/>
 {:else}
 	<EntryPage
-		title={step === 'pilot-not-open' ? 'DoulaCloud opens in January 2027' : 'Check your answers'}
+		title={step === 'signup-not-open' ? 'DoulaCloud opens in January 2027' : 'Check your answers'}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 		content={held}
 	/>

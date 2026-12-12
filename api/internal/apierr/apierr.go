@@ -120,14 +120,14 @@ const (
 	// Retry-After header only one of them carries, would be doing what
 	// #692 forbids, so the permanent one gets its own code.
 	CodeOfferCodeExhausted Code = "OFFER_CODE_EXHAUSTED"
-	// CodePilotNotOpen is #1790's signup refusal: until the founder opens
-	// the pilot gate, only an address on the pilot allowlist may create a
+	// CodeSignupNotOpen is #1790's signup refusal: until the founder opens
+	// the signup gate, only an address on the signup allowlist may create a
 	// Practice, and this one is not on it. Its own code rather than
 	// CodeForbidden, because nothing about a role is refused here, and the
 	// signup screen answers it with a screen of its own -- DoulaCloud
 	// opens in January 2027, and the waitlist -- rather than with an error
 	// beside a field. Nothing is written on the refusal.
-	CodePilotNotOpen Code = "PILOT_NOT_OPEN"
+	CodeSignupNotOpen Code = "SIGNUP_NOT_OPEN"
 	// CodeTermsAgreementRequired is #1549's Practice-scoped boundary
 	// refusal (ADR-0053): a material version of the Terms of Service or
 	// the Privacy Policy has started, and no Owner of this Practice has
@@ -188,8 +188,8 @@ const (
 //   - CodeSecondFactorRequired -- the same step, asked of one act rather
 //     than of the whole Practice (#1532). The reader is inside the
 //     Practice; only this act waits for the second factor.
-//   - CodePilotNotOpen -- a date the reader waits for (#1790). Signup
-//     refuses an address the founder has not let into the pilot. The
+//   - CodeSignupNotOpen -- a date the reader waits for (#1790). Signup
+//     refuses an address the founder has not let onto the signup allowlist. The
 //     signup screen answers it with a screen of its own, so the error
 //     page has no state for it and never meets it.
 //   - CodeTermsAgreementRequired -- a step only an Owner can take
@@ -209,7 +209,7 @@ var ForbiddenCodes = map[Code]bool{
 	CodePracticePendingDeletion: true,
 	CodeMFARequired:             true,
 	CodeSecondFactorRequired:    true,
-	CodePilotNotOpen:            true,
+	CodeSignupNotOpen:           true,
 	CodeTermsAgreementRequired:  true,
 }
 

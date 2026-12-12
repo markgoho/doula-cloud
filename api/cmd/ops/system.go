@@ -20,7 +20,7 @@ const (
 	systemWindowDays = 7
 	// Stripe's own list page size; a count that reaches it is a lower bound.
 	undeliveredCountLimit = 100
-	// The allowlist is a handful of addresses in the pilot; the cap keeps a
+	// The allowlist is a handful of addresses; the cap keeps a
 	// page bounded and the total says how many there are.
 	allowlistShown = 200
 )
@@ -97,7 +97,7 @@ type allowlistView struct {
 	Items []allowlistEntry `json:"items"`
 }
 
-type pilotView struct {
+type signupView struct {
 	Gate      gateView      `json:"gate"`
 	Allowlist allowlistView `json:"allowlist"`
 }
@@ -107,10 +107,10 @@ type systemView struct {
 	Webhooks   []webhookRoute  `json:"webhooks"`
 	EventTypes []eventTypeView `json:"eventTypes"`
 	Outboxes   []outboxView    `json:"outboxes"`
-	Pilot      pilotView       `json:"pilot"`
+	Signup     signupView      `json:"signup"`
 }
 
-// It reads service facts and the pilot lists, no Practice's records and no Client's, so it writes no read row.
+// It reads service facts and the signup lists, no Practice's records and no Client's, so it writes no read row.
 // Stripe is asked first, with no database connection held, so the one connection this takes is for the reads.
 func systemRead(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -199,16 +199,16 @@ func readSystemDatabase(ctx context.Context, tx *sql.Tx, now, since time.Time, v
 		return err
 	}
 
-	gates, err := queryAll(ctx, tx, func(g *gateView) []any { return []any{&g.OpenedAt, &g.OpenedBy} }, `SELECT opened_at, opened_by FROM ops_pilot_gate()`)
+	gates, err := queryAll(ctx, tx, func(g *gateView) []any { return []any{&g.OpenedAt, &g.OpenedBy} }, `SELECT opened_at, opened_by FROM ops_signup_gate()`)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return err
 	}
-	view.Pilot.Gate = gates[0]
+	view.Signup.Gate = gates[0]
 
-	view.Pilot.Allowlist.Items, err = queryAll(ctx, tx, func(e *allowlistEntry) []any {
-		return []any{&e.Address, &e.AddedAt, &e.AddedBy, &view.Pilot.Allowlist.Total}
-	}, `SELECT address, added_at, added_by, total FROM ops_pilot_allowlist($1)`, allowlistShown)
+	view.Signup.Allowlist.Items, err = queryAll(ctx, tx, func(e *allowlistEntry) []any {
+		return []any{&e.Address, &e.AddedAt, &e.AddedBy, &view.Signup.Allowlist.Total}
+	}, `SELECT address, added_at, added_by, total FROM ops_signup_allowlist($1)`, allowlistShown)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return err
