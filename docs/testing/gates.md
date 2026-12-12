@@ -79,7 +79,7 @@ Two things to know before you change it:
 
 ### Only one session runs this step at a time
 
-Capping one run does not coordinate several. Two concurrent gates fit (~10 GB of headroom used); three do not, because roughly 3.5 GB per gate is fixed cost that no worker count removes — so lowering the cap further buys no third run, and only admission control does. Up to 9 worktrees run at once ([`docs/agents/worktree-flow-reference.md`](../agents/worktree-flow-reference.md)), each free to commit whenever it likes, so three at once is the ordinary case rather than the edge one. That was [#936](https://github.com/markgoho/doula-cloud/issues/936).
+Capping one run does not coordinate several. Two concurrent gates fit (~10 GB of headroom used); three do not, because roughly 3.5 GB per gate is fixed cost that no worker count removes — so lowering the cap further buys no third run, and only admission control does. Up to 19 worktrees run at once ([`docs/agents/worktree-flow-reference.md`](../agents/worktree-flow-reference.md)), each free to commit whenever it likes, so three at once is the ordinary case rather than the edge one. That was [#936](https://github.com/markgoho/doula-cloud/issues/936).
 
 `scripts/gate-lock.ts` wraps the `test:unit:coverage` step in a machine-wide exclusive lock: `bun scripts/gate-lock.ts -- <command>`. A second session waits and says so — one line naming the holding worktree, its pid, and how long it has been running, repeated every 15 seconds so the commit reads as queued rather than hung. `gofmt`, `check` and `lint` are cheap and stay unlocked. The wrapped command runs from `scripts/hooks/pre-push` since #3189.
 

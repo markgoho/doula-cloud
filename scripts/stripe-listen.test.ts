@@ -5,7 +5,7 @@
  * Two things are checked against the real script run with a stand-in
  * `stripe` binary, through the `STRIPE_BIN` seam:
  *
- * - The BFF port is the worktree's own, `18080 + 100 × offset`, with the
+ * - The BFF port is the worktree's own, `18080 + portShift(offset)`, with the
  *   offset read from the nearest `.port-offset` above the script, the
  *   same walk `app/e2e/ports.ts` makes. No file means offset 0.
  * - Each listener names what it takes, which the CLI (1.55) requires of
@@ -96,6 +96,14 @@ describe('stripe-listen.sh', () => {
       calls.every((call) => call.includes('http://127.0.0.1:18380/'))
     ).toBe(true);
     expect(calls).toHaveLength(2);
+  });
+
+  test('shifts an offset past 9 by the half-hundred portShift gives it', () => {
+    fs.writeFileSync(path.join(dir, '.port-offset'), '12\n');
+
+    expect(
+      run().every((call) => call.includes('http://127.0.0.1:18330/'))
+    ).toBe(true);
   });
 
   test('reads an unreadable offset as 0, as ports.ts does', () => {

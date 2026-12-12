@@ -14,13 +14,12 @@
  */
 import { describe, expect, test } from 'bun:test';
 import net from 'node:net';
-import { BASE_PORTS, PORT_STEP } from '../app/e2e/ports.ts';
+import { BASE_PORTS, MAX_PORT_OFFSET, portShift } from '../app/e2e/ports.ts';
 import {
   chooseOffset,
   portsForOffset,
 } from '../.claude/hooks/worktree-provision.ts';
 
-const MAX_PORT_OFFSET = 9;
 const allFree = async () => true;
 
 // BASE_PORTS is typed `readonly number[]`, so indexing it under
@@ -44,9 +43,9 @@ describe('portsForOffset', () => {
     expect(portsForOffset(0)).toEqual([...BASE_PORTS]);
   });
 
-  test('each offset shifts every port by offset * PORT_STEP', () => {
+  test('each offset shifts every port by portShift(offset)', () => {
     expect(portsForOffset(9)).toEqual(
-      BASE_PORTS.map((base) => base + 9 * PORT_STEP)
+      BASE_PORTS.map((base) => base + portShift(9))
     );
   });
 
@@ -56,6 +55,49 @@ describe('portsForOffset', () => {
     // stops covering it.
     expect(portsForOffset(1).length).toBe(BASE_PORTS.length);
     expect(BASE_PORTS.length).toBeGreaterThanOrEqual(7);
+  });
+});
+
+describe('the port scheme', () => {
+  const offsets = Array.from({ length: MAX_PORT_OFFSET + 1 }, (_, i) => i);
+  const wellKnown = new Set([
+    3000, 3306, 5000, 5432, 6379, 8000, 8080, 8443, 9000, 9200, 27017,
+  ]);
+
+  test('holds at least sixteen worktree offsets', () => {
+    expect(MAX_PORT_OFFSET).toBeGreaterThanOrEqual(16);
+  });
+
+  test('offsets 1-9 keep the shift worktrees were provisioned under', () => {
+    for (let offset = 1; offset <= 9; offset++) {
+      expect(portShift(offset)).toBe(offset * 100);
+    }
+  });
+
+  test('no two (offset, service) pairs share a port, the main checkout included', () => {
+    const owners = new Map<number, string>();
+    for (const offset of offsets) {
+      BASE_PORTS.forEach((_, service) => {
+        const port = portsForOffset(offset)[service]!;
+        const owner = `offset ${offset} service ${service}`;
+        const clash = owners.get(port);
+        expect(
+          clash,
+          `${owner} and ${clash} both bind ${port}`
+        ).toBeUndefined();
+        owners.set(port, owner);
+      });
+    }
+  });
+
+  test('no worktree port is privileged, ephemeral or a well-known service port', () => {
+    for (const offset of offsets.filter((o) => o > 0)) {
+      for (const port of portsForOffset(offset)) {
+        expect(port).toBeGreaterThan(1023);
+        expect(port).toBeLessThan(32_768);
+        expect(wellKnown.has(port)).toBe(false);
+      }
+    }
   });
 });
 
@@ -75,15 +117,17 @@ describe('chooseOffset', () => {
   });
 
   test('skips an offset whose port is already bound, and says which port', async () => {
-    const emulatorAt9 = basePort(1) + 9 * PORT_STEP;
-    const claimed = new Set([1, 2, 3, 4, 5, 6, 7, 8]);
+    const emulatorAtMax = basePort(1) + portShift(MAX_PORT_OFFSET);
+    const claimed = new Set(
+      Array.from({ length: MAX_PORT_OFFSET - 1 }, (_, i) => i + 1)
+    );
     await expect(
-      chooseOffset(claimed, busyExcept([emulatorAt9]))
-    ).rejects.toThrow(new RegExp(`port ${emulatorAt9} in use`));
+      chooseOffset(claimed, busyExcept([emulatorAtMax]))
+    ).rejects.toThrow(new RegExp(`port ${emulatorAtMax} in use`));
   });
 
   test('passes over a blocked offset and reports it alongside the one it took', async () => {
-    const blocked = basePort(0) + 1 * PORT_STEP;
+    const blocked = basePort(0) + portShift(1);
     const result = await chooseOffset(new Set(), busyExcept([blocked]));
     expect(result.offset).toBe(2);
     expect(result.skipped).toEqual([`offset 1 (port ${blocked} in use)`]);
@@ -95,19 +139,19 @@ describe('chooseOffset', () => {
       probed.push(port);
       return true;
     });
-    expect(probed).not.toContain(basePort(0) + 1 * PORT_STEP);
-    expect(probed).toContain(basePort(0) + 2 * PORT_STEP);
+    expect(probed).not.toContain(basePort(0) + portShift(1));
+    expect(probed).toContain(basePort(0) + portShift(2));
   });
 
   test('stops probing an offset at its first busy port', async () => {
     const probed: number[] = [];
     await chooseOffset(new Set(), async (port) => {
       probed.push(port);
-      return port !== basePort(0) + PORT_STEP;
+      return port !== basePort(0) + portShift(1);
     });
     // The first base port at offset 1 is busy, so the rest of offset 1
     // is never probed.
-    expect(probed).not.toContain(basePort(1) + PORT_STEP);
+    expect(probed).not.toContain(basePort(1) + portShift(1));
   });
 
   test('refuses rather than assigning an unusable offset when every one is blocked', async () => {
@@ -119,7 +163,7 @@ describe('chooseOffset', () => {
   test('names both causes when the pool is exhausted by a mix of claimed and blocked', async () => {
     const claimed = new Set([1, 2, 3, 4, 5, 6, 7, 8]);
     await expect(chooseOffset(claimed, async () => false)).rejects.toThrow(
-      /8 of 9 claimed by live worktrees/
+      new RegExp(`8 of ${MAX_PORT_OFFSET} claimed by live worktrees`)
     );
   });
 
