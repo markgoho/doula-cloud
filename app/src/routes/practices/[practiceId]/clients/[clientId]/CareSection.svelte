@@ -4,6 +4,7 @@
 	import type { ClientDetail, EngagementRequestSummary } from '#lib/clientDetail.js';
 	import { formatInstant } from '#lib/dates.js';
 	import { kindLabel, withdrawRequest } from '#lib/engagementRequest.js';
+	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -41,6 +42,9 @@
 	const waiting = $derived(detail.requests?.waiting ?? []);
 	const refused = $derived(detail.requests?.refused ?? []);
 	const pieces = $derived(orderedCare(detail.engagements));
+	$effect(() => {
+		rememberRecordNames(pieces.map((piece) => ({ engagementId: piece.engagementId, name })));
+	});
 	const stateLine = $derived(careStateLine(detail.engagements));
 	const stripeLine = $derived(
 		detail.erasedAt && detail.stripeRedactionEligibleAt

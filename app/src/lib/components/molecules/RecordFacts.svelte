@@ -20,6 +20,11 @@
 		 */
 		rich?: Snippet;
 		/**
+		 * A list of names in place of `value`, comma-joined, each kept whole on
+		 * one line. The cell takes its names' width and its acts stand under them.
+		 */
+		names?: readonly string[];
+		/**
 		 * Takes the room the other cells leave, for a value that is a list of names.
 		 */
 		isGrowing?: boolean;
@@ -58,11 +63,13 @@
 <div class="strip" style:--fact-lines={minLines}>
 	<dl>
 		{#each facts as fact (fact.label)}
-			<div class:grows={fact.isGrowing} class:wide={fact.isWide}>
+			<div class:grows={fact.isGrowing && !fact.names} class:wide={fact.isWide} class:names={fact.names}>
 				<dt>{fact.label}</dt>
-				<dd class:with-acts={fact.acts}>
+				<dd class:with-acts={fact.acts} class:stacked={fact.acts && fact.names}>
 					{#if fact.rich}
 						{@render fact.rich()}
+					{:else if fact.names}
+						<span>{#each fact.names as name, index (index)}<span class="name">{name}</span>{#if index < fact.names.length - 1}<span>,&#32;</span>{/if}{/each}</span>
 					{:else if fact.datetime}
 						<span><time datetime={fact.datetime}>{fact.value}</time>{#if fact.more}<span class="more">{fact.more}</span>{/if}</span>
 					{:else}
@@ -126,6 +133,11 @@
 		align-items: baseline;
 	}
 
+	dd.stacked {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
 	.more {
 		margin-inline-start: var(--space-2);
 		color: var(--color-on-surface-variant);
@@ -159,7 +171,16 @@
 		}
 
 		dl > .wide {
-			flex: 3 1 28rem;
+			/* tokens:ignore -- the Pregnancy cell's least width: weeks, on call from and the due day on one line. */
+			flex: 3 1 22rem;
+		}
+
+		dl > .names {
+			flex: 1 1 auto;
+		}
+
+		.name {
+			white-space: nowrap;
 		}
 	}
 </style>

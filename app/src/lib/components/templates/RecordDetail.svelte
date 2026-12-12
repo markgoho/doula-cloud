@@ -58,6 +58,17 @@
 		With `sectionList`: the line's state.
 		*/
 		state?: SectionState;
+		/**
+		With `sectionList`: how far the pane's blocks reach. `measure` (the
+		default) is the reading measure; `entries` is a log of ruled entries
+		and also holds each entry's left column.
+		*/
+		width?: 'measure' | 'entries';
+		/**
+		With `sectionList`: a pane whose cards stand at the same edge as its
+		other blocks, instead of filling the pane in as many columns as fit.
+		*/
+		capsCards?: boolean;
 	}
 
 	/**
@@ -282,7 +293,8 @@
 				});
 				const nav = splitElement?.querySelector('nav');
 				if (nav && getComputedStyle(nav).display === 'none') {
-					splitElement?.querySelector('.split-back')?.scrollIntoView({ block: 'start' });
+					const header = splitElement?.parentElement?.querySelector<HTMLElement>('.record-header');
+					if (header && header.getBoundingClientRect().top < 0) header.scrollIntoView({ block: 'start' });
 				} else if (heading.getBoundingClientRect().top < 0) {
 					heading.scrollIntoView({ block: 'start' });
 				}
@@ -530,7 +542,7 @@
 							</div>
 							{#each sections as section (section.heading)}
 								{@const id = anchorId(section.heading)}
-								<section {id} aria-labelledby="{id}-heading" data-open={id === openId ? '' : undefined} hidden={id === openId ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+								<section {id} aria-labelledby="{id}-heading" data-open={id === openId ? '' : undefined} data-width={section.width ?? 'measure'} data-caps-cards={section.capsCards ? '' : undefined} hidden={id === openId ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 									<stack-l space="var(--space-4)">
 										<div class="pane-heading">
 											{#if section.icon}<Icon name={section.icon} size={20} weight="light" />{/if}
@@ -826,8 +838,20 @@
 			margin-block-end: var(--space-4);
 		}
 
-		.pane section > stack-l > :global(*:not(.frame, .column, .cards)) {
+		.pane section > stack-l > :global(*:not(.frame, .cards)) {
 			max-inline-size: var(--measure);
+		}
+
+		.pane section[data-width='entries'] > stack-l > :global(*:not(.frame, .cards)) {
+			max-inline-size: var(--entry-measure);
+		}
+
+		.pane section[data-caps-cards] > stack-l > :global(.cards) {
+			max-inline-size: var(--measure);
+		}
+
+		.record-header {
+			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
 		}
 
 		/*
@@ -860,6 +884,13 @@
 
 			.split-back {
 				display: none;
+			}
+
+			.line {
+				box-sizing: border-box;
+				block-size: var(--row-height);
+				min-block-size: 0;
+				padding-block: 0;
 			}
 
 			/* Beside the list, a picked section scrolls only as far as it

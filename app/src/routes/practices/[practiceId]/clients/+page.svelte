@@ -41,6 +41,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { kindLabel, NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
 	import { engagementStatusText } from '#lib/engagementDetail.js';
+	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { startHref } from './new/intake.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import { formatAmount, invoiceMoneyState } from '#lib/invoice.js';
@@ -140,6 +141,14 @@
 	// Starts empty: unlike Billing and Invoices this screen fetches its own
 	// first page in the effect below rather than through a load, so every
 	// page it holds arrives through this list.
+	$effect(() => {
+		rememberRecordNames(
+			clients.items.flatMap((client) =>
+				(client.openEngagements ?? []).map((line) => ({ engagementId: line.engagementId, name: client.name }))
+			)
+		);
+	});
+
 	const clients = new PaginatedList<ClientListItem>({
 		first: { items: [], hasMore: false },
 		loadPage: async (cursor) => {

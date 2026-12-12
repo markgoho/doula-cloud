@@ -548,13 +548,70 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		expect(scrolled).not.toHaveBeenCalled();
 	});
 
-	it('scrolls the back control to the top when the section opens alone', async () => {
+	it('scrolls nothing when the section opens alone and the record header is on screen', async () => {
 		const scrolled = await openContractWatchingScroll(400);
 
-		await expect
-			.poll(() => scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('split-back')))
-			.toBe(true);
 		await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
+		expect(scrolled).not.toHaveBeenCalled();
+	});
+
+	it('brings the record header back when the section opens alone and the page is scrolled past it (#3232)', async () => {
+		await page.viewport(400, 600);
+		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
+		const tall = createRawSnippet(() => ({ render: () => '<div style="block-size: 2000px"></div>' }));
+		try {
+			const { rerender } = await listSetup({ summary: tall });
+			scrollTo(0, 400);
+			await rerender({ sectionList: list({ picked: 'contract' }) });
+
+			await expect
+				.poll(() => scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('record-header')))
+				.toBe(true);
+		} finally {
+			scrolled.mockRestore();
+			scrollTo(0, 0);
+		}
+	});
+
+	it('gives each section the width its pane holds, the reading measure unless it says entries', async () => {
+		await page.viewport(1400, 900);
+		const { container } = await listSetup({
+			sections: lineSections.map((section) => (section.heading === 'Visits' ? { ...section, width: 'entries' as const } : section))
+		});
+
+		await expect.element(page.getByText('Three visits booked')).toBeVisible();
+		expect(container.querySelector<HTMLElement>(':scope #visits')?.dataset.width).toBe('entries');
+		expect(container.querySelector<HTMLElement>(':scope #contract')?.dataset.width).toBe('measure');
+	});
+
+	it('caps a pane\'s cards at the reading measure only where the section asks', async () => {
+		await page.viewport(1400, 900);
+		const cards = createRawSnippet(() => ({ render: () => '<ul class="cards" style="display:block">Card</ul>' }));
+		const { container } = await listSetup({
+			sections: lineSections.map((section) =>
+				section.heading === 'Visits' ? { ...section, content: cards, capsCards: true } : { ...section, content: cards }
+			),
+			sectionList: list({ picked: 'visits' })
+		});
+		await expect.element(page.getByText('Card').first()).toBeVisible();
+
+		const capped = getComputedStyle(container.querySelector(':scope #visits .cards')!).maxInlineSize;
+		const open = getComputedStyle(container.querySelector(':scope #contract .cards')!).maxInlineSize;
+		expect(capped).not.toBe('none');
+		expect(open).toBe('none');
+	});
+
+	it('holds each line beside the pane to the row height', async () => {
+		await page.viewport(1400, 900);
+		const { container } = await listSetup();
+		await expect.element(nav().getByRole('link', { name: 'Activity' })).toBeVisible();
+
+		const line = container.querySelector(':scope nav .line') as HTMLElement;
+		const probe = document.createElement('div');
+		probe.style.blockSize = 'var(--row-height)';
+		document.body.append(probe);
+		onTestFinished(() => probe.remove());
+		expect(line.getBoundingClientRect().height).toBeCloseTo(probe.getBoundingClientRect().height, 0);
 	});
 
 	it('scrolls an opened heading that sits above the window into view', async () => {

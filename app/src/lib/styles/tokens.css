@@ -302,6 +302,10 @@
 	/* Layout -- #98, default line-length cap for the Center primitive. */
 	--measure: 65ch;
 
+	/* A record's entry panes (Visits, Care Plan, Activity, Notes): the ruled
+	   entry's left column, the gap, and the note at the reading measure. */
+	--entry-measure: calc(13rem + var(--space-8) + var(--measure));
+
 	/* A list's Money cell (`MoneyAmount`): the track its state takes after
 	   the amount, as wide as the longest state a list can say, a red "NNN
 	   days overdue" badge, so every amount in a column ends on one edge
