@@ -44,6 +44,8 @@ export interface TrackedBill {
 	officialUrl: string | null;
 	legiscanUrl: string;
 	final: boolean;
+	// Software's one sentence from the bill's text (#3304); a snapshot older than format 4 has none.
+	summary?: { text: string | null };
 }
 
 export interface Snapshot {
@@ -135,8 +137,10 @@ export function plainTitle(title: string): string {
 	return title.replace(/[.;:,]+$/, '');
 }
 
-export interface ListedBill extends Omit<TrackedBill, 'history' | 'historyCount'> {
+export interface ListedBill extends Omit<TrackedBill, 'history' | 'historyCount' | 'summary'> {
 	note?: string;
+	// Shown only when the bill has no note of ours.
+	summary?: string;
 	href: string;
 	isAboutDoulas: boolean;
 	slug: string;
@@ -165,11 +169,13 @@ export function jurisdictions(bills: TrackedBill[], notes: Record<string, BillNo
 	for (const bill of bills) {
 		const entry = notes[noteKey(bill)];
 		if (entry?.exclude !== undefined) continue;
-		const { history = [], historyCount = history.length, ...rest } = bill;
+		const { history = [], historyCount = history.length, summary, ...rest } = bill;
 		const slug = billSlug(bill);
 		const listed: ListedBill = {
 			...rest,
-			...(entry?.note !== undefined && { note: entry.note }),
+			...(entry?.note === undefined
+				? summary?.text && { summary: summary.text }
+				: { note: entry.note }),
 			href: withUtm(bill.officialUrl ?? bill.legiscanUrl),
 			isAboutDoulas: isAboutDoulas(bill),
 			slug,

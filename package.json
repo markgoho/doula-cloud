@@ -7,18 +7,20 @@
     "build": "bun scripts/sync-practice-pages.ts && bun run --cwd site build",
     "dupes": "bun scripts/dupes.ts",
     "dupes:check": "bun scripts/dupes-check.ts",
-    "dev":"bun run --cwd app dev:full",
+    "dev": "bun run --cwd app dev:full",
     "format": "prettier --write \".claude/hooks/**/*.ts\" \"scripts/**/*.ts\"",
     "format:check": "prettier --check \".claude/hooks/**/*.ts\" \"scripts/**/*.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.tooling.json",
     "test": "bun test scripts/"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.20.0",
     "@types/bun": "latest",
     "firebase-tools": "^15.30.2",
     "jscpd": "4.3.0",
     "prettier": "^3.9.8",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "unpdf": "3.1.0"
   },
   "trustedDependencies": []
 }

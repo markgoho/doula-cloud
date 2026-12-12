@@ -71,6 +71,24 @@ describe('jurisdictions', () => {
 		expect(ny?.aboutDoulas).toBe(2);
 	});
 
+	it("lists software's summary when there is no note, and never alongside one", () => {
+		const [ny] = jurisdictions(
+			[
+				trackedBill({ id: 1, summary: { text: 'Would pay for doula care.' } }),
+				trackedBill({ id: 2, summary: { text: 'Unused.' } }),
+				// eslint-disable-next-line unicorn/no-null -- the snapshot writes null for a text with nothing to say
+				trackedBill({ id: 3, summary: { text: null } })
+			],
+			{ 'NY S2 2025': { note: 'Ours.' } }
+		);
+		expect(ny?.bills.map((bill) => [bill.note, bill.summary])).toEqual([
+			[undefined, 'Would pay for doula care.'],
+			['Ours.', undefined],
+			[undefined, undefined]
+		]);
+		expect(ny?.bills[0]).not.toHaveProperty('summary.text');
+	});
+
 	it('sorts states by name', () => {
 		const list = jurisdictions([trackedBill({ id: 1, jurisdiction: 'WA' }), trackedBill({ id: 2, jurisdiction: 'AL' })], {});
 		expect(list.map((place) => place.name)).toEqual(['Alabama', 'Washington']);

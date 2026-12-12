@@ -73,11 +73,23 @@ export type LegiscanBill = {
     sponsor_type_id?: number;
     sponsor_order?: number;
   }[];
+  texts?: LegiscanText[];
 };
+
+export type LegiscanText = {
+  doc_id: number;
+  date: string;
+  type: string;
+  mime: string;
+  text_hash?: string;
+};
+
+export type BillText = { mime: string; bytes: Uint8Array };
 
 export type Api = {
   search: (scope: string, page: number) => Promise<SearchPage>;
   bill: (id: number) => Promise<LegiscanBill>;
+  text: (docId: number) => Promise<BillText>;
 };
 
 export const STAGES = [
@@ -135,6 +147,16 @@ export type TrackedBill = {
   sponsors: string[];
   officialUrl: string | null;
   legiscanUrl: string;
+  // The newest version of the bill's text LegiScan holds.
+  text: {
+    docId: number;
+    hash: string;
+    mime: string;
+    type: string;
+    date: string;
+  } | null;
+  // Written by scripts/legislationSummaries.ts from that text (#3304).
+  summary?: BillSummary;
   // Archived by LegiScan, or past its last stage: nothing more will change.
   final: boolean;
   // Whether the search matched it this run; a tracked bill it no longer
@@ -146,7 +168,15 @@ export type TrackedBill = {
 
 // Raised when toTracked changes what it keeps, so the next run reads every
 // bill again instead of trusting the stored copies.
-export const SNAPSHOT_FORMAT = 3;
+export const SNAPSHOT_FORMAT = 4;
+
+export type BillSummary = {
+  textHash: string;
+  // Null when no passage about doulas could be read from the text.
+  text: string | null;
+  model: string;
+  writtenOn: string;
+};
 
 export type Snapshot = {
   format?: number;
@@ -168,6 +198,25 @@ function isoDate(value: string | null | undefined): string | null {
     /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     !Number.isNaN(Date.parse(value));
   return isDate ? value : null;
+}
+
+/** The newest text by date, then by LegiScan's doc_id. */
+export function latestText(
+  texts: LegiscanText[] | undefined
+): TrackedBill['text'] {
+  const latest = (texts ?? [])
+    .filter((text) => isoDate(text.date) !== null)
+    .toSorted((a, b) => a.date.localeCompare(b.date) || a.doc_id - b.doc_id)
+    .at(-1);
+  return latest === undefined
+    ? null
+    : {
+        docId: latest.doc_id,
+        hash: latest.text_hash ?? String(latest.doc_id),
+        mime: latest.mime,
+        type: latest.type,
+        date: latest.date,
+      };
 }
 
 export function toTracked(
@@ -234,6 +283,7 @@ export function toTracked(
     officialUrl:
       official !== undefined && URL.canParse(official) ? official : null,
     legiscanUrl: bill.url,
+    text: latestText(bill.texts),
     final: FINAL_STAGES.has(stage) || bill.session.prior === 1,
     matchedOn,
     readOn,
@@ -331,13 +381,17 @@ export async function sync(
       bills.set(hit.bill_id, { ...bill, matchedOn: checkedOn });
   }
   for (const id of toFetch) {
+    const read = toTracked(
+      await api.bill(id),
+      hitIds.has(id) ? checkedOn : (known.get(id)?.matchedOn ?? checkedOn),
+      checkedOn
+    );
+    const summary = known.get(id)?.summary;
     bills.set(
       id,
-      toTracked(
-        await api.bill(id),
-        hitIds.has(id) ? checkedOn : (known.get(id)?.matchedOn ?? checkedOn),
-        checkedOn
-      )
+      summary !== undefined && summary.textHash === read.text?.hash
+        ? { ...read, summary }
+        : read
     );
   }
 
@@ -421,6 +475,19 @@ export function parseBill(body: unknown): LegiscanBill {
   return bill as LegiscanBill;
 }
 
+export function parseBillText(body: unknown): BillText {
+  const text = asEnvelope(body, 'getBillText')['text'] as
+    { mime?: unknown; doc?: unknown } | undefined;
+  if (
+    text === undefined ||
+    typeof text.mime !== 'string' ||
+    typeof text.doc !== 'string'
+  ) {
+    throw new Error('LegiScan getBillText: no document in the response.');
+  }
+  return { mime: text.mime, bytes: Buffer.from(text.doc, 'base64') };
+}
+
 export function legiscanApi(
   key: string,
   fetcher: (url: string) => Promise<Response> = fetch,
@@ -449,6 +516,8 @@ export function legiscanApi(
         })
       ),
     bill: async (id) => parseBill(await get({ op: 'getBill', id: String(id) })),
+    text: async (docId) =>
+      parseBillText(await get({ op: 'getBillText', id: String(docId) })),
   };
 }
 

@@ -21,6 +21,7 @@ What each bill shows, and whose words they are:
 | Last action | The legislature's, quoted, with its date |
 | Sponsor or Sponsors | The legislature's names, the primary sponsors only, up to three |
 | A note under the title | Ours, written in `site/src/lib/legislationNotes.ts` and reviewed here |
+| A summary under the title, where there is no note | Software's: one sentence Claude Sonnet writes from the bill's own text (`scripts/legislationSummaries.ts`, [#3304](https://github.com/markgoho/doula-cloud/issues/3304)), labeled as such on the bill's page; see "Summaries" below |
 | The link | The legislature's own page, or LegiScan's when LegiScan has no link to it |
 
 ### Stage labels
@@ -63,7 +64,7 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | | Every week I search the full text of every bill for the word doula, in the current sessions and the ones just before them. A bill stays on the list after its session ends, so you can see how it ended. |
 | | Some bills name doulas in their title or summary. Others, such as a budget, mention doulas only in their text. Each state's page lists those separately. |
 | | The last action comes from the legislature's own record. If something here disagrees with the legislature's page, the legislature's page is right. Please email me when you see that. |
-| Credit | Bill data comes from LegiScan, under the Creative Commons Attribution 4.0 license. The stage labels are mine, and so is any note under a bill. |
+| Credit | Bill data comes from LegiScan, under the Creative Commons Attribution 4.0 license. The stage labels are mine. Software writes the line under each bill from the bill's text, unless I've written one myself. |
 | `h2` | About DoulaCloud |
 | | I'm Mark, and I'm building DoulaCloud, software for running a doula practice. DoulaCloud opens in January 2027. |
 | Before the first check | The first weekly check hasn't run yet, so there are no bills to show. (noindexed) |
@@ -82,7 +83,7 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | Folded, closed | Ended · 1 bill / Ended · {n} bills |
 | Folded, closed | Bills that mention doulas only in their text · {n} |
 | No bill names doulas | No bill here has doulas in its title or summary. |
-| Each bill, one row | {number} in its own column; {title}, a link to the bill's page, cut at three lines; four short bars for how far it has got (hidden from a screen reader, which reads the words); {stage label}, {date}, and in a group that mixes sessions, ({years} session). The link's accessible name is {number}: {title} |
+| Each bill, one row | {number} in its own column; {title}, a link to the bill's page, cut at three lines; the note or summary under it, when there is one; four short bars for how far it has got (hidden from a screen reader, which reads the words); {stage label}, {date}, and in a group that mixes sessions, ({years} session). The link's accessible name is {number}: {title} |
 | `h2` | Where this comes from (the last-action paragraph and the credit, as on the hub) |
 | `h2` | About DoulaCloud (as on the hub) |
 
@@ -97,7 +98,8 @@ The address is the bill's number in lowercase and the session's first year (`s86
 | `<title>` and `h1` | {Place} {number}: {title} |
 | Meta description | {Stage label}, {date}. History, sponsors, and a link to {number} on the legislature's site. |
 | Note, a card | `h2` In plain words, then the note, when there is one (ours; see below) |
-| Only mentions | This bill mentions doulas only in its text, not in its title or summary. |
+| Summary, the same card, when there is no note | `h2` In plain words, then the summary, then: Software wrote this from the bill's text, and I haven't checked it. Read the bill to be sure. |
+| Only mentions | This bill mentions doulas only in its text, not in its title. (Not "title or summary", since software's summary sits just above it and does mention doulas.) |
 | `h2` | Where it stands: {stage label} |
 | Steps | Introduced, Passed one chamber, Passed both chambers, Law (Adopted for a resolution); the reached ones in full ink, the current one bold with its date. A vetoed or failed bill has no steps, only Since {date}. |
 | Labels | Last action, Sponsor or Sponsors, Session |
@@ -113,6 +115,15 @@ The address is the bill's number in lowercase and the session's first year (`s86
 | Bill | Note | Read from |
 |---|---|---|
 | NY S8622, 2025 | Asks the state Department of Health to study how hospitals and birth centers work with doulas, and recommend how the state could designate doula-friendly places. The report is due by December 31, 2027. The bill sets no new rule for hospitals. | The bill's text, <https://legislation.nysenate.gov/pdf/bills/2025/S8622>, read 2026-12-12: § 2803-j-1 subdivisions 1 to 3, and no section that binds a facility |
+
+### Summaries
+
+A note is ours and is read line by line here. A summary is not: there are hundreds of bills, a new text every week, and a title alone often says nothing about what a bill does for doulas, so on 2026-12-12 the founder chose a labeled machine summary over a bare title. That is the one exception to reviewing every line, and the label is what makes it honest. The rules the summary is held to are in `SYSTEM_PROMPT` in `scripts/legislationSummaries.ts`; the code refuses a sentence over 400 characters, one with a link or markup, and one with a third-person pronoun, and then nothing is shown.
+
+- One sentence on what the bill does about doulas, not the whole bill: a budget's summary is its doula line.
+- "Would" for a bill that is not law, "would have" for one that failed or was vetoed, the present tense for a law or an adopted resolution.
+- Only what the text says: no opinion, no guess at effects.
+- When the text has no passage about doulas the summarizer could read, such as a scanned PDF, the bill shows only its title.
 
 ## Sources
 

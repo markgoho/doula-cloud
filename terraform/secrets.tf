@@ -158,6 +158,37 @@ resource "google_secret_manager_secret_iam_member" "legiscan_api_key_deploy_acce
   secret_id = google_secret_manager_secret.legiscan_api_key.id
 }
 
+# Read by CI: `legislation.yml` fetches it once a week to have Claude write a
+# one-sentence summary of each new bill text (#3304). An Anthropic API key;
+# the version is added by hand (docs/environment.md).
+resource "google_secret_manager_secret" "anthropic_api_key" {
+  annotations         = {}
+  deletion_policy     = "DELETE"
+  deletion_protection = false
+  labels              = {}
+  project             = "doula-cloud"
+  secret_id           = "doula-cloud-anthropic-api-key"
+  tags                = null
+  ttl                 = null
+  version_aliases     = {}
+  version_destroy_ttl = null
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_secret_manager_secret_iam_member" "anthropic_api_key_deploy_accessor" {
+  member    = google_service_account.github_action.member
+  project   = "doula-cloud"
+  role      = "roles/secretmanager.secretAccessor"
+  secret_id = google_secret_manager_secret.anthropic_api_key.id
+}
+
 resource "google_secret_manager_secret" "mailgun_api_key" {
   annotations         = {}
   deletion_policy     = "DELETE"

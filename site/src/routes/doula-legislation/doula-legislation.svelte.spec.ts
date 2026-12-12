@@ -98,6 +98,15 @@ describe('/doula-legislation/<place> (#3256)', () => {
 		await expectTheSiteFooter();
 	});
 
+	it("puts a bill's summary under its title", async () => {
+		const bill = fixtureSnapshot.bills[0];
+		if (bill === undefined) throw new Error('fixture bill missing');
+		const [place] = jurisdictions([{ ...bill, summary: { text: 'Would study doula-friendly hospitals.' } }], {});
+		await renderPlace(place);
+		const line = testPage.getByRole('listitem').filter({ hasText: 'S8622' });
+		await expect.element(line.getByText('Would study doula-friendly hospitals.')).toBeVisible();
+	});
+
 	it('counts each group in a strip of links to it', async () => {
 		await renderPlace(ny);
 		await expect.element(testPage.getByRole('link', { name: '1 Open' })).toHaveAttribute('href', '#open');
@@ -296,7 +305,20 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 		await renderBill(budgetPlace, 'S100');
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'In plain words' })).toBeVisible();
 		await expect.element(testPage.getByText('About the budget.')).toBeVisible();
-		await expect.element(testPage.getByText('This bill mentions doulas only in its text, not in its title or summary.')).toBeVisible();
+		await expect.element(testPage.getByText('This bill mentions doulas only in its text, not in its title.')).toBeVisible();
 		expect(robots()).toBe('noindex, follow');
+		expect(testPage.getByText(/^Software wrote this/).query()).toBeNull();
+	});
+
+	it("shows software's summary under the same heading, and says software wrote it", async () => {
+		const bill = fixtureSnapshot.bills[0];
+		if (bill === undefined) throw new Error('fixture bill missing');
+		const [place] = jurisdictions([{ ...bill, summary: { text: 'Would study doula-friendly hospitals.' } }], {});
+		await renderBill(place, 'S8622');
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'In plain words' })).toBeVisible();
+		await expect.element(testPage.getByText('Would study doula-friendly hospitals.')).toBeVisible();
+		await expect
+			.element(testPage.getByText("Software wrote this from the bill's text, and I haven't checked it. Read the bill to be sure."))
+			.toBeVisible();
 	});
 });
