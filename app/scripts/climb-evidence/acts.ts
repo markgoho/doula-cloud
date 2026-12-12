@@ -1,0 +1,1019 @@
+// `bun scripts/climb-evidence/acts.ts <base URL> <output dir> [only]` -- machine-read
+// evidence of the Engagement record's acts for a blind grading round. Every
+// non-GET to /api/ is fulfilled here with a refusal: nothing reaches the BFF.
+/* eslint-disable unicorn/no-null -- the evidence JSON records an absent reading as null, and undefined would drop the key */
+/* eslint-disable unicorn/prefer-dom-node-text-content -- innerText reads what a person sees; textContent reads hidden text too */
+/* eslint-disable unicorn/consistent-function-scoping -- a helper used inside page.evaluate must stay inside its callback, which runs in the browser */
+import { chromium, request, type Browser, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
+import { signIn } from '../../e2e/auth';
+import { API_URL } from '../../e2e/ports';
+import { send, signInWithPassword } from '../seedThroughBff';
+
+const [baseUrl, outputDirectory, only] = process.argv.slice(2);
+if (!baseUrl || !outputDirectory) throw new Error('usage: bun acts.ts <base URL> <output dir> [only]');
+await Bun.$`mkdir -p ${outputDirectory}/shots`;
+
+async function orElse<T>(work: Promise<T>, fallback: T): Promise<T> {
+	try {
+		return await work;
+	} catch {
+		return fallback;
+	}
+}
+
+async function flatInnerText(locator: Locator, limit: number) {
+	const value = await orElse(locator.innerText(), '');
+	return value.replaceAll(/\s+/g, ' ').slice(0, limit);
+}
+
+async function firstInnerLines(locator: Locator, count: number) {
+	const value = await orElse(locator.innerText(), '');
+	return value.split('\n').slice(0, count);
+}
+
+async function linesOf(text: Promise<string>, count: number) {
+	const value = await text;
+	return value.split('\n').slice(0, count);
+}
+
+const READERS = {
+	renata: 'renata.alvarez@sim.doula.cloud',
+	dee: 'dee.whitlock@sim.doula.cloud',
+	priya: 'priya.raman@sim.doula.cloud',
+	lena: 'lena.vasquez@sim.doula.cloud'
+} as const;
+type ReaderName = keyof typeof READERS;
+const CLIENTS = ['Millie Boyd', 'Odalys Reyes', 'Imani Brooks', 'Tamsin Reyes', 'Morgan Grier', 'Reese Bishop', 'Jamie Bishop', 'Morgan Calloway'];
+
+interface Reach {
+	practiceId: string;
+	cookie: string;
+	engagements: Map<string, string>;
+	clientIds: Map<string, string>;
+}
+
+const results: Record<string, unknown> = {};
+const notGathered: string[] = [];
+function put(section: string, key: string, value: unknown) {
+	const bucket = (results[section] ??= {}) as Record<string, unknown>;
+	bucket[key] = value;
+	console.log(`[${section}] ${key}: ${JSON.stringify(value).slice(0, 600)}`);
+}
+
+async function reachOf(email: string): Promise<Reach> {
+	const context = await request.newContext();
+	try {
+		const idToken = await signInWithPassword(context, email);
+		if (idToken === undefined) throw new Error(`${email} has no account`);
+		const headers = await signIn(context, API_URL, idToken);
+		const { memberships } = await send<{ memberships: { practiceId: string; practiceName: string }[] }>(context, 'GET', '/api/staff/session', headers);
+		const practiceId = memberships.find((m) => m.practiceName.startsWith('Rooted'))!.practiceId;
+		const clientIds = new Map<string, string>();
+		let cursor = '';
+		do {
+			const page = await send<{ items: { clientId: string; name: string }[]; nextCursor?: string }>(
+				context,
+				'GET',
+				`/api/practices/${practiceId}/clients?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+				headers
+			);
+			for (const item of page.items) clientIds.set(item.name, item.clientId);
+			cursor = page.nextCursor ?? '';
+		} while (cursor);
+		const engagements = new Map<string, string>();
+		const readable = email.startsWith('lena') ? clientIds.keys().take(20).toArray() : CLIENTS;
+			for (const client of readable) {
+			const clientId = clientIds.get(client);
+			if (clientId === undefined) continue;
+			const detail = await send<{ engagements: { engagementId: string }[] }>(context, 'GET', `/api/practices/${practiceId}/clients/${clientId}`, headers);
+			if (detail.engagements[0]) engagements.set(client, detail.engagements[0].engagementId);
+		}
+		return { practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1)[0], engagements, clientIds };
+	} finally {
+		await context.dispose();
+	}
+}
+
+// ---- the guard: every non-GET to /api/ is answered here ----
+type Refusal = { kind: 'status'; status: number } | { kind: 'abort' };
+interface Caught {
+	method: string;
+	path: string;
+	body: string;
+	answered: string;
+}
+interface Session {
+	page: Page;
+	context: BrowserContext;
+	reach: Reach;
+	reader: ReaderName;
+	width: number;
+	caught: Caught[];
+	queue: Refusal[];
+	marker: string;
+	gets: string[];
+	getRefusal?: Refusal;
+	getPattern?: RegExp;
+}
+
+function refusalBody(status: number, postBody: string, marker: string) {
+	if (status === 403) return { code: 'FORBIDDEN', message: 'You do not have permission to do this.' };
+	if (status >= 500) return { code: 'INTERNAL', message: 'Something went wrong on our side.' };
+	let key = 'value';
+	try {
+		const parsed = JSON.parse(postBody) as Record<string, unknown>;
+		const keys = Object.keys(parsed);
+		key = keys.find((k) => typeof parsed[k] === 'string' && marker && String(parsed[k]).includes(marker)) ?? keys.find((k) => typeof parsed[k] === 'string') ?? keys[0] ?? key;
+	} catch {
+		/*
+		not JSON
+		*/
+	}
+	return { code: 'INVALID_ARGUMENT', message: 'Check what you entered.', details: { [key]: `Enter a shorter ${key} (refused by the evidence script).` } };
+}
+
+async function open(browser: Browser, reach: Reach, reader: ReaderName, width: number, height: number): Promise<Session> {
+	const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', reducedMotion: 'reduce' });
+	await context.addCookies([{ name: '__session', value: reach.cookie, url: baseUrl, httpOnly: true, secure: false, sameSite: 'Lax' }]);
+	const page = await context.newPage();
+	const session: Session = { page, context, reach, reader, width, caught: [], queue: [], marker: '', gets: [] };
+	await context.route(
+		(url) => url.pathname.startsWith('/api/'),
+		async (route: Route) => {
+			const request_ = route.request();
+			if (request_.method() === 'HEAD' || request_.method() === 'OPTIONS') return route.continue();
+			const path = new URL(request_.url()).pathname;
+			const body = request_.postData() ?? '';
+			if (request_.method() === 'GET' && session.getRefusal && (!session.getPattern || session.getPattern.test(`${path}${new URL(request_.url()).search}`))) {
+				const refusal = session.getRefusal;
+				session.getRefusal = undefined;
+				session.caught.push({ method: 'GET', path: `${path}${new URL(request_.url()).search}`, body: '', answered: refusal.kind === 'abort' ? 'abort' : String(refusal.status) });
+				if (refusal.kind === 'abort') return route.abort('failed');
+				return route.fulfill({ status: refusal.status, contentType: 'application/json', body: JSON.stringify(refusalBody(refusal.status, '', '')) });
+			}
+			if (request_.method() === 'GET') {
+				session.gets.push(`${path}${new URL(request_.url()).search}`);
+				return route.continue();
+			}
+			const refusal = session.queue.shift() ?? { kind: 'status', status: 403 };
+			const answer = refusal.kind === 'abort' ? undefined : refusalBody(refusal.status, body, session.marker);
+			session.caught.push({ method: request_.method(), path, body: body.slice(0, 300), answered: refusal.kind === 'abort' ? 'abort' : `${refusal.status} ${JSON.stringify(answer)}` });
+			if (refusal.kind === 'abort') return route.abort('failed');
+			return route.fulfill({ status: refusal.status, contentType: 'application/json', body: JSON.stringify(answer) });
+		}
+	);
+	return session;
+}
+
+async function settle(page: Page, ms = 300) {
+	try {
+		await page.waitForLoadState('networkidle', { timeout: 2000 });
+	} catch {
+		/*
+		busy
+		*/
+	}
+	await page.waitForTimeout(ms);
+}
+
+function recordUrl(s: Session, client: string) {
+	const id = s.reach.engagements.get(client);
+	if (!id) throw new Error(`${client} not visible to ${s.reader}`);
+	return `${baseUrl}/practices/${s.reach.practiceId}/engagements/${id}`;
+}
+
+async function arrive(s: Session, client: string) {
+	await s.page.goto(recordUrl(s, client));
+	await s.page.waitForSelector('nav a.line', { timeout: 20_000 });
+	await settle(s.page, 500);
+}
+
+async function line(s: Session, hash: string) {
+	await s.page.locator(`nav a.line[href="#${hash}"]`).click({ timeout: 8000 });
+	await settle(s.page, 400);
+}
+
+async function focused(page: Page) {
+	return page.evaluate(() => {
+		const element = document.activeElement as HTMLElement | null;
+		if (!element || element === document.body) return { tag: 'body', name: '' };
+		const text = (n: Element | null) => (n?.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
+		let name = '';
+		const labelledby = element.getAttribute('aria-labelledby');
+		if (labelledby) name = labelledby.split(' ').map((id) => text(id ? document.querySelector(`#${CSS.escape(id)}`) : null)).join(' ');
+		if (!name) name = element.getAttribute('aria-label') ?? '';
+		if (!name && 'labels' in element && (element as HTMLInputElement).labels?.length) name = text((element as HTMLInputElement).labels![0]);
+		if (!name) name = text(element).slice(0, 80);
+		const box = element.getBoundingClientRect();
+		return {
+			tag: element.tagName.toLowerCase(),
+			type: element.getAttribute('type') ?? undefined,
+			role: element.getAttribute('role') ?? undefined,
+			name: name.slice(0, 120),
+			value: 'value' in element ? String((element as HTMLInputElement).value).slice(0, 80) : undefined,
+			top: Math.round(box.top),
+			bottom: Math.round(box.bottom)
+		};
+	});
+}
+
+async function mainText(page: Page) {
+	return page.evaluate(() => (document.querySelector('main') ?? document.body).innerText.replaceAll(/\s+/g, ' ').trim());
+}
+
+// The open form or dialog: an open dialog, else the form holding focus, else the last form in main.
+async function describeOpen(page: Page) {
+	return page.evaluate(() => {
+		const visible = (element: Element) => {
+			const b = element.getBoundingClientRect();
+			return b.width > 0 && b.height > 0;
+		};
+		const dialog = [...document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"]')].find((element) => visible(element)) as HTMLElement | undefined;
+		const active = document.activeElement as HTMLElement | null;
+		const container = (dialog ?? active?.closest('form') ?? active?.closest('[role="group"], fieldset, details[open], section') ?? null) as HTMLElement | null;
+		if (!container) return { kind: 'none' };
+		const text = (n: Element | null) => (n?.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
+		const labels = [...container.querySelectorAll('label, legend')].map((label) => text(label)).filter(Boolean).slice(0, 20);
+		const fields = [...container.querySelectorAll('input:not([type=hidden]), textarea, select')].filter((field) => visible(field)).map((f) => {
+			const element = f as HTMLInputElement;
+			return `${element.tagName.toLowerCase()}${element.type ? `[${element.type}]` : ''} "${element.labels?.[0] ? text(element.labels[0]) : (element.getAttribute('aria-label') ?? element.name)}"`;
+		});
+		const buttons = [...container.querySelectorAll('button, a[href]')].filter((control) => visible(control)).map((b) => {
+			const cs = getComputedStyle(b);
+			return { name: (b.getAttribute('aria-label') ?? text(b)).slice(0, 60), tag: b.tagName.toLowerCase(), cls: (b.getAttribute('class') ?? '').slice(0, 80), bg: cs.backgroundColor, color: cs.color, type: b.getAttribute('type') ?? '' };
+		});
+		return {
+			kind: dialog ? `dialog(${dialog.tagName.toLowerCase()})` : container.tagName.toLowerCase(),
+			heading: text(container.querySelector('h1, h2, h3, h4, legend')),
+			text: container.innerText.replaceAll(/\s+/g, ' ').trim().slice(0, 900),
+			labels,
+			fields,
+			buttons
+		};
+	});
+}
+
+async function nameOf(locator: Locator) {
+	return locator.evaluate((element) => (element.getAttribute('aria-label') ?? element.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 80));
+}
+
+async function anyVisible(page: Page, selector: string) {
+	return page.evaluate((sel) => [...document.querySelectorAll(sel)].some((element) => element.getBoundingClientRect().height > 0), selector);
+}
+
+// Opens the form by `opener`, reads it, then Cancel, reopen, Escape.
+async function probeForm(s: Session, label: string, opener: () => Locator, pressesBefore: number, shot?: string) {
+	const page = s.page;
+	const out: Record<string, unknown> = { reader: s.reader, width: s.width };
+	try {
+		const control = opener();
+		await control.first().waitFor({ state: 'visible', timeout: 6000 });
+		out.opener = await nameOf(control.first());
+		out.openerTag = await control.first().evaluate((element) => element.tagName.toLowerCase());
+		const before = await mainText(page);
+		const caughtBefore = s.caught.length;
+		await control.first().click();
+		await page.waitForTimeout(500);
+		out.presses = pressesBefore + 1;
+		out.focusAfterOpen = await focused(page);
+		out.form = await describeOpen(page);
+		out.sentOnOpen = s.caught.slice(caughtBefore);
+		if (shot) await page.screenshot({ path: `${outputDirectory}/shots/${shot}.png` });
+		const cancel = page.getByRole('button', { name: /^cancel$/i });
+		const cancelCount = await cancel.count();
+		let visibleCancel: Locator | undefined;
+		for (let index = 0; index < cancelCount; index++) if (await cancel.nth(index).isVisible()) visibleCancel = cancel.nth(index);
+		out.hasCancel = visibleCancel !== undefined;
+		if (visibleCancel) {
+			await visibleCancel.click();
+			await page.waitForTimeout(400);
+			out.focusAfterCancel = await focused(page);
+			out.pageUnchangedAfterCancel = (await mainText(page)) === before;
+			out.dialogOpenAfterCancel = await anyVisible(page, 'dialog[open], [role="dialog"]');
+		}
+		// Escape
+		const again = opener();
+		if (await orElse(again.first().isVisible(), false)) {
+			await again.first().click();
+			await page.waitForTimeout(400);
+			const focusBeforeEscape = await focused(page);
+			await page.keyboard.press('Escape');
+			await page.waitForTimeout(400);
+			const stillOpen = await describeOpen(page);
+			out.escape = {
+				focusBeforeEscape,
+				focusAfterEscape: await focused(page),
+				dialogOpenAfterEscape: await anyVisible(page, 'dialog[open], [role="dialog"]'),
+				formStillThere: stillOpen.kind !== 'none' && JSON.stringify(stillOpen.fields) === JSON.stringify((out.form as { fields?: unknown }).fields) && ((out.form as { fields?: string[] }).fields?.length ?? 0) > 0,
+				pageUnchanged: (await mainText(page)) === before
+			};
+			// close whatever is still open
+			const c2 = page.getByRole('button', { name: /^cancel$/i });
+			for (let index = 0; index < (await c2.count()); index++) if (await c2.nth(index).isVisible()) await c2.nth(index).click();
+		} else {
+			out.escape = 'opener not visible after Cancel; Escape not tried';
+		}
+		out.sentInAll = s.caught.slice(caughtBefore);
+	} catch (error) {
+		out.error = String(error).slice(0, 200);
+	}
+	return out;
+}
+
+// ---- explore: dump the controls on each pane ----
+async function explore(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	for (const [reader, client, panes] of [
+		['renata', 'Millie Boyd', ''],
+		['priya', 'Millie Boyd', 'visits care-plan birth-plan messages birth-outcome'],
+		['dee', 'Millie Boyd', 'invoices'],
+		['renata', 'Tamsin Reyes', 'offers'],
+		['renata', 'Morgan Grier', 'doula-fees'],
+		['renata', 'Reese Bishop', 'doula-fees'],
+		['renata', 'Odalys Reyes', 'contract'],
+		['renata', 'Imani Brooks', 'contract'],
+		['dee', 'Imani Brooks', 'invoices'],
+		['renata', 'Jamie Bishop', 'birth-outcome'],
+		['renata', 'Morgan Calloway', 'visits']
+	] as [ReaderName, string, string][]) {
+		const s = await open(browser, reaches.get(reader)!, reader, 1280, 800);
+		try {
+			await arrive(s, client);
+			const header = await s.page.evaluate(() => {
+				const nav = document.querySelector('nav a.line')?.closest('nav');
+				const all = [...document.querySelectorAll('main button, main a[href]')];
+				const before = all.filter((b) => nav && b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING);
+				return before.map((b) => `${b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') ?? b.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 60)}`);
+			});
+			put('explore', `${reader} ${client} header`, header);
+			const all = await s.page.locator('nav a.line').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
+			put('explore', `${reader} ${client} lines`, all);
+			const hrefs = panes ? panes.split(' ').map((p) => `#${p}`) : all;
+			for (const href of hrefs) {
+				await line(s, href.slice(1));
+				const controls = await s.page.evaluate((id) => {
+					const main = document.querySelector(`section#${id}`) ?? document.body;
+					const header = document.querySelector('main header');
+					return [
+						`headerTag=${header ? header.querySelectorAll('button, a[href]').length : 'none'}`,
+						`text=${(main as HTMLElement).innerText.replaceAll(/\s+/g, ' ').slice(0, 300)}`,
+						...[...main.querySelectorAll('button, a[href], summary, select')]
+							.filter((b) => !b.matches('nav a.line') && b.getBoundingClientRect().height > 0)
+							.map((b) => `${b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') ?? b.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 50)}`)
+					];
+				}, href.slice(1));
+				put('explore', `${reader} ${client} ${href}`, controls);
+			}
+		} catch (error) {
+			put('explore', `${reader} ${client} error`, String(error).slice(0, 200));
+		}
+		put('explore', `${reader} ${client} caught`, s.caught);
+		await s.context.close();
+	}
+}
+
+// ---- shared readers ----
+const section = (page: Page, id: string) => page.locator(`section#${id}`);
+const inSection = (page: Page, id: string, role: 'button' | 'link', name: string | RegExp, isExact = true) => () =>
+	section(page, id).getByRole(role, { name, exact: typeof name === 'string' ? isExact : undefined }).filter({ visible: true });
+
+// The header's controls are the ones drawn before the section list.
+async function tagHeader(page: Page) {
+	await page.evaluate(() => {
+		const nav = document.querySelector('nav a.line')?.closest('nav');
+		const headerControls = [...document.querySelectorAll('main button, main a[href]')].filter((b) => nav && b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING);
+		for (const [index, b] of headerControls.entries()) (b as HTMLElement).dataset.evH = `${index}:${(b.textContent ?? '').replaceAll(/\s+/g, ' ').trim()}`;
+	});
+}
+const headerControl = (page: Page, text: string, nth = 0) => () => page.locator(`[data-ev-h$=":${text}"]`).nth(nth);
+
+async function rectOf(locator: Locator) {
+	const box = await orElse(locator.first().boundingBox(), null);
+	return box ? { top: Math.round(box.y), bottom: Math.round(box.y + box.height) } : null;
+}
+
+async function withSession<T>(browser: Browser, reaches: Map<ReaderName, Reach>, reader: ReaderName, width: number, height: number, work: (s: Session) => Promise<T>) {
+	const s = await open(browser, reaches.get(reader)!, reader, width, height);
+	try {
+		return await work(s);
+	} finally {
+		await s.context.close();
+	}
+}
+
+type Probe = { key: string; reader: ReaderName; client: string; pane?: string; width?: number; height?: number; before?: (s: Session) => Promise<number>; opener: (s: Session) => () => Locator; shot?: string };
+
+async function runProbe(browser: Browser, reaches: Map<ReaderName, Reach>, sectionName: string, p: Probe) {
+	try {
+		const value = await withSession(browser, reaches, p.reader, p.width ?? 1280, p.height ?? 800, async (s) => {
+			await arrive(s, p.client);
+			await tagHeader(s.page);
+			let presses = 0;
+			if (p.pane) {
+				await line(s, p.pane);
+				presses = 1;
+			}
+			if (p.before) presses += await p.before(s);
+			return { client: p.client, pane: p.pane ?? 'header', ...(await probeForm(s, p.key, p.opener(s), presses, p.shot)) };
+		});
+		put(sectionName, p.key, value);
+	} catch (error) {
+		put(sectionName, p.key, { error: String(error).slice(0, 200) });
+		notGathered.push(`${sectionName} ${p.key}: ${String(error).slice(0, 120)}`);
+	}
+}
+
+const camille = 'Millie Boyd';
+
+function probes3b(): Probe[] {
+	const b = (s: Session) => s.page;
+	return [
+		{ key: 'due date Change', reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Change', 0), shot: '3b-due-date' },
+		{ key: 'Mark care complete', reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Mark care complete'), shot: '5a-mark-care-complete' },
+		{ key: "Doulas' Change", reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Change', 1), shot: '3b-doulas-change' },
+		{
+			key: 'Take off (inside the Doulas dialog)',
+			reader: 'renata',
+			client: camille,
+			before: async (s) => {
+				await headerControl(s.page, 'Change', 1)().click();
+				await s.page.waitForTimeout(500);
+				return 1;
+			},
+			opener: (s) => () => s.page.getByRole('button', { name: /take off/i }).filter({ visible: true }),
+			shot: '5a-take-off'
+		},
+		{ key: 'Put a Doula on (Tamsin header)', reader: 'renata', client: 'Tamsin Reyes', opener: (s) => headerControl(b(s), 'Put a Doula on') },
+		{ key: 'Put another Doula on this birth (on call)', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Put another Doula on this birth') },
+		{ key: 'Record a time out of reach', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Record a time out of reach') },
+		{ key: 'gap Change', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Change') },
+		{ key: 'Change days', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Change days') },
+		{ key: 'gap Clear', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Clear'), shot: '5a-clear' },
+		{ key: 'Birth outcome correction (Jamie)', reader: 'renata', client: 'Jamie Bishop', pane: 'birth-outcome', opener: (s) => inSection(b(s), 'birth-outcome', 'button', 'Correct what was recorded') },
+		{ key: 'Change the Draft Contract (Odalys)', reader: 'renata', client: 'Odalys Reyes', pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Change the Draft Contract') },
+		{ key: 'Void this Contract (Camille)', reader: 'renata', client: camille, pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Void this Contract'), shot: '8f-void-camille' },
+		{ key: 'Decline void request (Imani)', reader: 'renata', client: 'Imani Brooks', pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Decline') },
+		{ key: 'Void this Contract (Imani, open request)', reader: 'renata', client: 'Imani Brooks', pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Void this Contract'), shot: '8f-void-imani' },
+		{ key: 'Add a Visit', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', 'Add a Visit') },
+		{ key: 'Visit Change (most recent past)', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', 'Change') },
+		{ key: 'Visit Write notes (upcoming)', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', 'Write notes') },
+		{ key: 'Reassign (Renata; Priya has none)', reader: 'renata', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', 'Reassign') },
+		{ key: 'Care Plan pencil', reader: 'priya', client: camille, pane: 'care-plan', opener: (s) => inSection(b(s), 'care-plan', 'button', /^Change:/) },
+		{ key: 'Care Plan Add', reader: 'priya', client: camille, pane: 'care-plan', opener: (s) => inSection(b(s), 'care-plan', 'button', 'Add') },
+		{ key: 'Change the Birth Plan', reader: 'priya', client: camille, pane: 'birth-plan', opener: (s) => inSection(b(s), 'birth-plan', 'button', 'Change the Birth Plan') },
+		{ key: 'Messages reply field (Priya)', reader: 'priya', client: camille, pane: 'messages', opener: (s) => () => section(b(s), 'messages').locator('textarea').filter({ visible: true }) },
+		{ key: 'Create Invoice (Camille, Dee)', reader: 'dee', client: camille, pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', /create invoice/i) },
+		{ key: 'Create Invoice (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', /create invoice/i) },
+		{
+			key: 'Record payment (Camille INV-0036, Dee)',
+			reader: 'dee',
+			client: camille,
+			pane: 'invoices',
+			before: async (s) => {
+				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).first().click();
+				await s.page.waitForTimeout(400);
+				return 1;
+			},
+			opener: (s) => inSection(b(s), 'invoices', 'button', 'Record payment'),
+			shot: '3b-record-payment'
+		},
+		{ key: 'Record payment (Imani overdue, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', 'Record payment') },
+		{
+			key: 'Refund payment (Camille INV-0001, Dee)',
+			reader: 'dee',
+			client: camille,
+			pane: 'invoices',
+			before: async (s) => {
+				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).nth(1).click();
+				await s.page.waitForTimeout(400);
+				return 1;
+			},
+			opener: (s) => inSection(b(s), 'invoices', 'button', /refund/i)
+		},
+		{
+			key: 'Reverse payment (Camille INV-0001, Dee)',
+			reader: 'dee',
+			client: camille,
+			pane: 'invoices',
+			before: async (s) => {
+				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).nth(1).click();
+				await s.page.waitForTimeout(400);
+				return 1;
+			},
+			opener: (s) => inSection(b(s), 'invoices', 'button', /reverse/i)
+		},
+		{ key: 'Billing question Change (Camille, Dee)', reader: 'dee', client: camille, pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', /^Change/) },
+		{ key: 'Billing question Change (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', /^Change/) },
+		{ key: 'Invoice Void (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', 'Void'), shot: '5a-invoice-void-imani' },
+		{ key: 'Invoice Write off (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', 'Write off'), shot: '5a-write-off-imani' },
+		{
+			key: 'Invoice Void (Camille INV-0036, Dee)',
+			reader: 'dee',
+			client: camille,
+			pane: 'invoices',
+			before: async (s) => {
+				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).first().click();
+				await s.page.waitForTimeout(400);
+				return 1;
+			},
+			opener: (s) => inSection(b(s), 'invoices', 'button', 'Void')
+		},
+		{
+			key: 'Invoice Write off (Camille INV-0036, Dee)',
+			reader: 'dee',
+			client: camille,
+			pane: 'invoices',
+			before: async (s) => {
+				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).first().click();
+				await s.page.waitForTimeout(400);
+				return 1;
+			},
+			opener: (s) => inSection(b(s), 'invoices', 'button', 'Write off')
+		},
+		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', opener: (s) => inSection(b(s), 'offers', 'button', 'Offer this work') },
+		{ key: 'Offer Withdraw (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', opener: (s) => inSection(b(s), 'offers', 'button', 'Withdraw'), shot: '5a-withdraw' },
+		{ key: 'Mark fee paid (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', opener: (s) => inSection(b(s), 'doula-fees', 'button', /^Mark fee paid/) },
+		{ key: 'Remove payment (Morgan Grier)', reader: 'renata', client: 'Morgan Grier', pane: 'doula-fees', opener: (s) => inSection(b(s), 'doula-fees', 'button', /^Remove payment/), shot: '5a-remove-payment' },
+		{ key: 'Birth outcome first answer (Priya, 7f)', reader: 'priya', client: camille, pane: 'birth-outcome', opener: (s) => () => section(b(s), 'birth-outcome').getByRole('radio').filter({ visible: true }) },
+		{ key: 'Details email link (7f)', reader: 'renata', client: camille, pane: 'details', opener: (s) => () => section(b(s), 'details').locator('a[href^="mailto:"]').filter({ visible: true }) }
+	];
+}
+
+async function s1(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	for (const p of probes3b()) await runProbe(browser, reaches, '1-3b+5a+7f', p);
+	const priyaProbes = probes3b().filter((x) => x.reader === 'priya' && ['visits', 'care-plan', 'messages', 'birth-plan'].includes(x.pane ?? ''));
+	for (const p of priyaProbes) {
+		await runProbe(browser, reaches, '1-3b-375', { ...p, key: `${p.key} @375`, width: 375, height: 740, shot: undefined });
+	}
+	// Lena's Request void: find her Engagement with a signed Contract.
+	const lena = reaches.get('lena');
+	if (!lena) {
+		notGathered.push('3b Request void: Lena did not sign in');
+		return;
+	}
+	let isFound = false;
+	for (const client of lena.engagements.keys()) {
+		if (isFound) break;
+		await withSession(browser, reaches, 'lena', 1280, 800, async (s) => {
+			try {
+				await arrive(s, client);
+				if (!(await s.page.locator('nav a.line[href="#contract"]').count())) return;
+				await line(s, 'contract');
+				const button = section(s.page, 'contract').getByRole('button', { name: /request void/i }).filter({ visible: true });
+				if (!(await button.count())) return;
+				isFound = true;
+				put('1-3b+5a+7f', `Request void (Lena on ${client})`, { client, ...(await probeForm(s, 'Request void', () => button, 1)) });
+			} catch {
+				/*
+				next
+				*/
+			}
+		});
+	}
+	if (!isFound) notGathered.push(`3b Request void: none of Lena's ${lena.engagements.size} Engagements showed "Request void" on its Contract pane`);
+}
+
+async function s3(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	await withSession(browser, reaches, 'renata', 1280, 800, async (s) => {
+		for (const client of [camille, 'Imani Brooks']) {
+			await arrive(s, client);
+			await line(s, 'contract');
+			const controls = await section(s.page, 'contract').evaluate((root) =>
+				[...root.querySelectorAll('button, a[href], summary')]
+					.filter((b) => b.getBoundingClientRect().height > 0)
+					.map((b) => {
+						const cs = getComputedStyle(b);
+						const r = b.getBoundingClientRect();
+						return { name: (b.textContent ?? '').replaceAll(/\s+/g, ' ').trim(), tag: b.tagName.toLowerCase(), bg: cs.backgroundColor, color: cs.color, top: Math.round(r.top), left: Math.round(r.left) };
+					})
+			);
+			const text = await section(s.page, 'contract').innerText();
+			put('3-8f', `${client} contract pane controls in DOM order (renata 1280)`, controls);
+			put('3-8f', `${client} contract pane text`, text.replaceAll(/\s+/g, ' ').slice(0, 900));
+		}
+	});
+}
+
+async function s5(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	await withSession(browser, reaches, 'priya', 375, 740, async (s) => {
+		await arrive(s, camille);
+		await line(s, 'visits');
+		const v = section(s.page, 'visits');
+		const earlier = v.getByText('Earlier', { exact: true }).first();
+		const firstChange = v.getByRole('button', { name: 'Change', exact: true }).filter({ visible: true }).first();
+		const entry = firstChange.locator('xpath=ancestor::*[self::li or self::article][1]');
+		put('5-T3T4T5', 'T3 after Visits line (priya 375x740)', {
+			presses: 1,
+			scrollY: await s.page.evaluate(() => scrollY),
+			earlierHeading: await rectOf(earlier),
+			mostRecentPastEntry: await rectOf(entry),
+			mostRecentPastEntryText: await flatInnerText(entry, 300),
+			itsChange: await rectOf(firstChange),
+			viewportHeight: 740
+		});
+		await firstChange.click();
+		await s.page.waitForTimeout(400);
+		put('5-T3T4T5', 'T3 after the entry Change (press 2)', { presses: 2, focus: await focused(s.page) });
+		await arrive(s, camille);
+		await line(s, 'visits');
+		await section(s.page, 'visits').getByRole('button', { name: 'Add a Visit' }).click();
+		await s.page.waitForTimeout(400);
+		put('5-T3T4T5', 'T3 Add a Visit (press 2)', { presses: 2, focus: await focused(s.page) });
+		await arrive(s, camille);
+		await tagHeader(s.page);
+		await headerControl(s.page, 'Message the Client')().click();
+		await settle(s.page, 600);
+		const last = await s.page.evaluate(() => {
+			const m = document.querySelector('section#messages');
+			if (!m) return null;
+			const items = [...m.querySelectorAll('li, article, [class*="message"]')].filter((element) => element.getBoundingClientRect().height > 0 && (element.textContent ?? '').trim().length > 10);
+			const lastItem = items.at(-1);
+			const r = lastItem?.getBoundingClientRect();
+			return lastItem ? { text: (lastItem.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 200), top: Math.round(r!.top), bottom: Math.round(r!.bottom) } : null;
+		});
+		put('5-T3T4T5', 'T4 Message the Client (press 1, priya 375x740)', {
+			presses: 1,
+			url: s.page.url(),
+			focus: await focused(s.page),
+			newestMessage: last,
+			replyField: await rectOf(section(s.page, 'messages').locator('textarea')),
+			firstLine: await firstInnerLines(section(s.page, 'messages'), 3),
+			viewportHeight: 740,
+			caught: s.caught
+		});
+	});
+	await withSession(browser, reaches, 'dee', 1280, 800, async (s) => {
+		await arrive(s, camille);
+		await line(s, 'invoices');
+		const owed = section(s.page, 'invoices').getByText('Owed', { exact: true }).first();
+		put('5-T3T4T5', 'T5 Owed after Invoices line (dee 1280x800)', { presses: 1, owedLabel: await rectOf(owed), firstLines: await linesOf(section(s.page, 'invoices').innerText(), 8) });
+		const rp = section(s.page, 'invoices').getByRole('button', { name: 'Record payment' }).filter({ visible: true });
+		let presses = 1;
+		if (!(await rp.count())) {
+			await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).first().click();
+			await s.page.waitForTimeout(400);
+			presses++;
+		}
+		await rp.first().click();
+		await s.page.waitForTimeout(500);
+		presses++;
+		put('5-T3T4T5', 'T5 Record payment first field (dee 1280x800)', { presses, focus: await focused(s.page), form: await describeOpen(s.page) });
+	});
+}
+
+async function readRefusal(s: Session) {
+	return s.page.evaluate((marker) => {
+		const isVisible = (element: Element) => element.getBoundingClientRect().height > 0;
+		const text = (n: Element | null) => (n?.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
+		const fields = [...document.querySelectorAll('input:not([type=hidden]), textarea')].filter((element) => isVisible(element)) as HTMLInputElement[];
+		const typed = fields.filter((f) => f.value.includes(marker)).map((f) => (f.labels?.[0] ? text(f.labels[0]) : f.name || f.id));
+		const invalid = fields
+			.filter((f) => f.getAttribute('aria-invalid') === 'true')
+			.map((f) => ({ field: f.labels?.[0] ? text(f.labels[0]) : f.name || f.id, describedBy: (f.getAttribute('aria-describedby') ?? '').split(' ').map((id) => text(id ? document.querySelector(`#${CSS.escape(id)}`) : null)).filter(Boolean) }));
+		const alerts = [...document.querySelectorAll('[role="alert"], [role="status"], .error-summary, [class*="ErrorSummary"], [class*="notice"], [class*="error-message"]')]
+			.filter((element) => isVisible(element))
+			.map((a) => ({ role: a.getAttribute('role') ?? '', cls: (a.getAttribute('class') ?? '').slice(0, 60), text: text(a).slice(0, 300) }))
+			.filter((a) => a.text);
+		return { typedStillThere: typed, invalid, alerts };
+	}, s.marker);
+}
+
+async function fieldValue(f: Locator, type: string, label: string, stamp: number, marker: string) {
+	const parts: Record<string, string> = { Month: '1', Day: '15', Year: '2027' };
+	const day = `2027-01-${String(14 + stamp).padStart(2, '0')}`;
+	if (parts[label] ?? type === 'date') return day;
+	if (type === 'time') return '10:00';
+	if (type === 'number') return '12';
+	if (type === 'email') return 'evidence@sim.doula.cloud';
+	if (type === 'datetime-local') return `${day}T10:00`;
+	if (/decimal|numeric/i.test((await f.getAttribute('inputmode')) ?? '')) return '12.00';
+	return marker;
+}
+
+async function fillForm(s: Session) {
+	const fields = s.page.locator('dialog[open] input:visible, dialog[open] textarea:visible, form input:visible, form textarea:visible');
+	const filled: string[] = [];
+	const scope = (await s.page.locator('dialog[open]').count()) ? s.page.locator('dialog[open]') : s.page.locator('form').filter({ has: s.page.locator(':focus') });
+	// One choice in each radio group and each select, so the browser-side checks let the save go out.
+	const radioNames = await scope.locator('input[type=radio]:visible').evaluateAll((rs) => [...new Set(rs.map((r) => (r as HTMLInputElement).name))]);
+	for (const name of radioNames) {
+		const checked = await scope.locator(`input[type=radio][name="${name}"]:checked`).count();
+		if (!checked) {
+			await orElse(scope.locator(`input[type=radio][name="${name}"]`).first().check({ force: true }), undefined);
+			filled.push(`radio ${name}`);
+		}
+	}
+	const selects = scope.locator('select:visible');
+	for (let index = 0; index < (await selects.count()); index++) {
+		const options = await selects.nth(index).locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
+		if (options[0] && !(await selects.nth(index).inputValue())) {
+			await orElse(selects.nth(index).selectOption(options[0]), []);
+			filled.push(`select=${options[0]}`);
+		}
+	}
+	let stamp = 0;
+	for (let index = 0; index < (await fields.count()); index++) {
+		const f = fields.nth(index);
+		const type = (await f.getAttribute('type')) ?? 'text';
+		if (['radio', 'checkbox', 'search', 'hidden', 'submit', 'button', 'file'].includes(type)) continue;
+		if (!(await f.isEditable())) continue;
+		stamp++;
+		const label = await f.evaluate((element) => ((element as HTMLInputElement).labels?.[0]?.textContent ?? element.getAttribute('aria-label') ?? '').trim());
+		const value = await fieldValue(f, type, label, stamp, s.marker);
+		try {
+			await f.fill(value);
+			filled.push(`${type}=${value}`);
+		} catch {
+			/*
+			skip
+			*/
+		}
+	}
+	return filled;
+}
+
+async function submit(s: Session) {
+	const scope = (await s.page.locator('dialog[open]').count()) ? s.page.locator('dialog[open]') : s.page.locator(':focus').locator('xpath=ancestor::form[1]');
+	const buttons = scope.locator('button:visible');
+	const names: string[] = [];
+	for (let index = 0; index < (await buttons.count()); index++) names.push(((await buttons.nth(index).textContent()) ?? '').trim());
+	const submitButton = scope.locator('button[type="submit"]:visible').first();
+	const target = (await submitButton.count()) ? submitButton : buttons.filter({ hasNotText: /cancel/i }).first();
+	const name = ((await target.textContent()) ?? '').trim();
+	await target.click();
+	await s.page.waitForTimeout(700);
+	return { pressed: name, buttons: names };
+}
+
+async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	const saves: { key: string; reader: ReaderName; client: string; pane?: string; open: (s: Session) => Promise<void> }[] = [
+		{ key: 'Add a Visit', reader: 'priya', client: camille, pane: 'visits', open: async (s) => section(s.page, 'visits').getByRole('button', { name: 'Add a Visit' }).click() },
+		{ key: "a Visit's notes (Change)", reader: 'priya', client: camille, pane: 'visits', open: async (s) => section(s.page, 'visits').getByRole('button', { name: 'Change', exact: true }).first().click() },
+		{ key: 'the reply', reader: 'priya', client: camille, pane: 'messages', open: async (s) => section(s.page, 'messages').locator('textarea').click() },
+		{ key: 'a Care Plan answer (Add)', reader: 'priya', client: camille, pane: 'care-plan', open: async (s) => section(s.page, 'care-plan').getByRole('button', { name: 'Add', exact: true }).first().click() },
+		{
+			key: 'Record payment (Dee)',
+			reader: 'dee',
+			client: camille,
+			pane: 'invoices',
+			open: async (s) => {
+				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).first().click();
+				await s.page.waitForTimeout(300);
+				await section(s.page, 'invoices').getByRole('button', { name: 'Record payment' }).click();
+			}
+		},
+		{ key: 'the due date dialog', reader: 'renata', client: camille, open: async (s) => headerControl(s.page, 'Change', 0)().click() },
+		{ key: 'the gap form (Record a time out of reach)', reader: 'renata', client: camille, pane: 'on-call', open: async (s) => section(s.page, 'on-call').getByRole('button', { name: 'Record a time out of reach' }).click() },
+		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', open: async (s) => section(s.page, 'offers').getByRole('button', { name: 'Offer this work' }).click() },
+		{ key: 'Mark fee paid (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', open: async (s) => section(s.page, 'doula-fees').getByRole('button', { name: /^Mark fee paid/ }).click() }
+	];
+	for (const save of saves) {
+		try {
+			const value = await withSession(browser, reaches, save.reader, 1280, 800, async (s) => {
+				s.marker = `EVIDENCE-${save.key.replaceAll(/\W+/g, '').slice(0, 10)}`;
+				await arrive(s, save.client);
+				await tagHeader(s.page);
+				if (save.pane) await line(s, save.pane);
+				await save.open(s);
+				await s.page.waitForTimeout(500);
+				const out: Record<string, unknown> = { reader: save.reader, client: save.client, width: 1280, marker: s.marker, filled: await fillForm(s) };
+				for (const status of [400, 403]) {
+					s.queue.push({ kind: 'status', status });
+					const pressed = await submit(s);
+					out[`refused ${status}`] = { ...pressed, focus: await focused(s.page), ...(await readRefusal(s)), dialogOpen: await anyVisible(s.page, 'dialog[open]') };
+					await s.page.screenshot({ path: `${outputDirectory}/shots/9b-${save.key.replaceAll(/\W+/g, '-').slice(0, 30)}-${status}.png` });
+				}
+				out.caught = s.caught;
+				return out;
+			});
+			put('6-9b', save.key, value);
+		} catch (error) {
+			put('6-9b', save.key, { error: String(error).slice(0, 200) });
+			notGathered.push(`9b ${save.key}: ${String(error).slice(0, 120)}`);
+		}
+	}
+}
+
+async function s7(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	const lists = [
+		{ key: 'Show earlier Visits (Morgan Calloway)', client: 'Morgan Calloway', pane: 'visits', button: 'Show earlier Visits', count: 'button:has-text("Reassign"), button:has-text("Write notes")' },
+		{ key: 'Show earlier Messages (Camille)', client: camille, pane: 'messages', button: 'Show earlier Messages', count: 'li' },
+		{ key: "Activity's Load more (Camille)", client: camille, pane: 'activity', button: 'Load more', count: 'time' }
+	];
+	for (const list of lists) {
+		for (const refusal of [{ kind: 'status', status: 500 }, { kind: 'abort' }] as Refusal[]) {
+			const key = `${list.key} ${refusal.kind === 'abort' ? 'aborted' : '500'}`;
+			try {
+				const value = await withSession(browser, reaches, 'renata', 1280, 800, async (s) => {
+					await arrive(s, list.client);
+					await line(s, list.pane);
+					const sec = section(s.page, list.pane);
+					const rowsBefore = await sec.locator(list.count).filter({ visible: true }).count();
+					const textBefore = await sec.innerText();
+					s.getPattern = /\/api\/practices\/.+/;
+					s.getRefusal = refusal;
+					await sec.getByRole('button', { name: list.button }).click();
+					await s.page.waitForTimeout(1200);
+					const rowsAfter = await sec.locator(list.count).filter({ visible: true }).count();
+					const textAfter = await sec.innerText();
+					const added = textAfter.split('\n').filter((l) => l.trim() && !textBefore.includes(l.trim()));
+					const shown = await s.page.evaluate((id) => {
+						const root = document.querySelector(`section#${id}`)!;
+						return [...root.querySelectorAll('[role="alert"], [role="status"], [class*="notice"], [class*="error"]')]
+							.filter((element) => element.getBoundingClientRect().height > 0)
+							.map((element) => {
+								const r = element.getBoundingClientRect();
+								return { text: (element.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 200), role: element.getAttribute('role'), top: Math.round(r.top), bottom: Math.round(r.bottom) };
+							});
+					}, list.pane);
+					const buttonStill = await rectOf(sec.getByRole('button', { name: list.button }));
+					await s.page.screenshot({ path: `${outputDirectory}/shots/9c-${list.pane}-${refusal.kind}.png` });
+					return { reader: 'renata', width: 1280, rowsBefore, rowsAfter, wordsAdded: added.slice(0, 6), alertsInSection: shown, buttonAfter: buttonStill, refusedRequest: s.caught.filter((c) => c.method === 'GET'), unrefusedGetArmed: s.getRefusal !== undefined };
+				});
+				put('7-9c', key, value);
+			} catch (error) {
+				put('7-9c', key, { error: String(error).slice(0, 200) });
+				notGathered.push(`9c ${key}: ${String(error).slice(0, 120)}`);
+			}
+		}
+	}
+}
+
+async function s8(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	await withSession(browser, reaches, 'renata', 1280, 800, async (s) => {
+		const pid = s.reach.practiceId;
+		const starts = [
+			{ key: 'Clients list', url: `${baseUrl}/practices/${pid}/clients` },
+			{ key: 'On call', navName: 'On call' },
+			{ key: 'Contracts', navName: 'Contracts' }
+		];
+		for (const start of starts) {
+			try {
+				const log: Record<string, unknown> = {};
+				if (start.url) await s.page.goto(start.url);
+				else {
+					await s.page.goto(`${baseUrl}/practices/${pid}/clients`);
+					await settle(s.page);
+					await s.page.getByRole('link', { name: start.navName, exact: true }).first().click();
+				}
+				await settle(s.page, 800);
+				let filter = 'none';
+				const search = s.page.getByRole('searchbox').filter({ visible: true });
+				if (start.key === 'Clients list' && (await search.count())) {
+					await search.first().fill('Boyd');
+					await s.page.waitForTimeout(1200);
+					filter = 'searchbox "Boyd"';
+				} else {
+					const filterLink = s.page.locator('main a[href*="?"]').filter({ visible: true }).first();
+					if (await filterLink.count()) {
+						filter = `link "${((await filterLink.textContent()) ?? '').trim()}" ${await filterLink.getAttribute('href')}`;
+						await filterLink.click();
+						await settle(s.page, 800);
+					}
+				}
+				log.filter = filter;
+				log.listUrl = s.page.url();
+				const record = start.key === 'Clients list' ? s.page.getByRole('link', { name: /Millie Boyd/ }).first() : s.page.locator('main a[href*="/engagements/"]').filter({ visible: true }).first();
+				if (!(await record.count())) {
+					log.error = 'no record link on the list';
+					put('8-3a', start.key, log);
+					continue;
+				}
+				log.recordLink = ((await record.textContent()) ?? '').trim().slice(0, 60);
+				await record.click();
+				await s.page.waitForSelector('nav a.line', { timeout: 20_000 });
+				await settle(s.page, 500);
+				log.recordUrl = s.page.url();
+				log.ariaCurrentOnRecord = await s.page.evaluate(() => [...document.querySelectorAll('[aria-current]')].map((element) => `${(element.textContent ?? '').trim().slice(0, 30)}=${element.getAttribute('aria-current')}`));
+				const allHrefs = await s.page.locator('nav a.line').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
+					const hrefs = allHrefs.slice(1, 4);
+				const picked: string[] = [];
+				for (const href of hrefs) {
+					await line(s, href.slice(1));
+					picked.push(s.page.url());
+				}
+				log.picked = picked;
+				const backs: string[] = [];
+				for (let index = 0; index < 4; index++) {
+					await s.page.goBack();
+					await settle(s.page, 600);
+					backs.push(s.page.url());
+				}
+				log.afterEachBack = backs;
+				log.searchValueAtEnd = (await search.count()) ? await orElse(search.first().inputValue(), '') : 'no searchbox';
+				put('8-3a', `${start.key} (renata 1280)`, log);
+			} catch (error) {
+				put('8-3a', start.key, { error: String(error).slice(0, 200) });
+				notGathered.push(`3a ${start.key}: ${String(error).slice(0, 120)}`);
+			}
+		}
+		// 3c
+		try {
+			await arrive(s, camille);
+			await line(s, 'birth-plan');
+			await section(s.page, 'birth-plan').getByRole('link', { name: 'Print or save as a PDF' }).click();
+			await settle(s.page, 800);
+			const planUrl = s.page.url();
+			const links = await s.page.evaluate(() => [...document.querySelectorAll('main a[href]')].map((a) => `${(a.textContent ?? '').replaceAll(/\s+/g, ' ').trim()} -> ${a.getAttribute('href')}`).slice(0, 10));
+			const back = s.page.locator('main a[href*="birth-plan"], main a[href*="/engagements/"]').first();
+			let landed: unknown = 'no link back found';
+			if (await back.count()) {
+				const name = ((await back.textContent()) ?? '').trim();
+				await back.click();
+				await orElse(s.page.waitForSelector('nav a.line', { timeout: 15_000 }), null);
+				await settle(s.page, 500);
+				landed = { pressed: name, url: s.page.url(), openSection: await s.page.evaluate(() => document.querySelector('section[data-open]')?.id ?? null) };
+			}
+			put('8-3a', '3c Birth Plan page (renata 1280)', { planUrl, links, landed });
+		} catch (error) {
+			put('8-3a', '3c', { error: String(error).slice(0, 200) });
+		}
+	});
+}
+
+async function s9(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	await withSession(browser, reaches, 'renata', 1280, 800, async (s) => {
+		await arrive(s, camille);
+		await line(s, 'activity');
+		const sec = section(s.page, 'activity');
+		const entries = async () =>
+			s.page.evaluate(() => {
+				const root = document.querySelector('section#activity')!;
+				return (root as HTMLElement).innerText.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 30);
+			});
+		const options = await sec.getByRole('link').evaluateAll((ls) => ls.map((l) => ({ name: (l.textContent ?? '').trim(), href: l.getAttribute('href'), current: l.getAttribute('aria-current') })));
+		const times = await sec.evaluate((root) => ({
+			timeWithDatetime: root.querySelectorAll('time[datetime]').length,
+			timeWithout: root.querySelectorAll('time:not([datetime])').length,
+			samples: [...root.querySelectorAll('time')].slice(0, 4).map((t) => `${t.textContent?.trim()} [${t.getAttribute('datetime')}]`)
+		}));
+		put('9-T6', 'filter options and All (renata 1280, presses: line=1)', { options, first: await entries(), times });
+		for (const name of ['Contract and money', 'Doulas and on call']) {
+			const before = s.gets.length;
+			await sec.getByRole('link', { name, exact: true }).click();
+			await settle(s.page, 800);
+			put('9-T6', `${name} (press 2)`, { requests: s.gets.slice(before).filter((g) => /activity/.test(g)), url: s.page.url(), first: await entries() });
+		}
+		// Search each filter's loaded text, then with Load more, for the three answers.
+		const find = async (label: string) => {
+			const entryLines = await entries();
+			const text = entryLines.join(' | ');
+			return { label, text: text.slice(0, 1500) };
+		};
+		const hunts = new Map<string, unknown>();
+		for (const [filterName, patterns] of [
+			['Contract and money', [/sent/i]],
+			['Doulas and on call', [/Bethany/i, /Put on this work.*Bethany/i, /gap/i]],
+			['All', [/Put on this work.*Bethany/i, /Contract sent/i, /gap/i]]
+		] as [string, RegExp[]][]) {
+			await sec.getByRole('link', { name: filterName, exact: true }).click();
+			await settle(s.page, 800);
+			let presses = 2;
+			let isExhausted = false;
+			for (let round = 0; !isExhausted && round < 4; round++) {
+				const lines = await sec.evaluate((root) => (root as HTMLElement).innerText.split('\n').map((l) => l.trim()).filter(Boolean));
+				for (const pattern of patterns) {
+					const index = lines.findIndex((l) => pattern.test(l));
+					if (index !== -1 && !hunts.has(`${filterName} ${pattern}`)) hunts.set(`${filterName} ${pattern}`, { presses, entry: lines.slice(Math.max(0, index - 1), index + 3) });
+				}
+				const more = sec.getByRole('button', { name: 'Load more' }).filter({ visible: true });
+				if (await more.count()) {
+					await more.click();
+					await settle(s.page, 800);
+					presses++;
+				} else isExhausted = true;
+			}
+		}
+		put('9-T6', 'hunts (first matching entry, presses from arrival)', { ...Object.fromEntries(hunts), note: await find('last filter state') });
+	});
+}
+
+const browser = await chromium.launch();
+const started = Date.now();
+try {
+	const reaches = new Map<ReaderName, Reach>();
+	for (const reader of Object.keys(READERS) as ReaderName[]) {
+		try {
+			reaches.set(reader, await reachOf(READERS[reader]));
+		} catch (error) {
+			notGathered.push(`${reader}: sign-in failed: ${String(error).slice(0, 120)}`);
+		}
+	}
+	if (only === 'explore') await explore(browser, reaches);
+	else {
+		const parts: Record<string, (b: Browser, r: Map<ReaderName, Reach>) => Promise<unknown>> = { s1, s3, s5, s6, s7, s8, s9 };
+		for (const [name, run] of Object.entries(parts)) {
+			if (only && !only.split(',').includes(name)) continue;
+			try {
+				await run(browser, reaches);
+			} catch (error) {
+				notGathered.push(`${name} stopped: ${String(error).slice(0, 160)}`);
+			}
+		}
+	}
+} finally {
+	await browser.close();
+	const head = Bun.spawnSync(['git', 'rev-parse', 'HEAD']).stdout.toString().trim();
+	const seconds = Math.round((Date.now() - started) / 1000);
+	const report = JSON.stringify({ head, seconds, notGathered, results }, undefined, '\t');
+	await Bun.write(`${outputDirectory}/acts${only ? `-${only.replaceAll(',', '-')}` : ''}.json`, report);
+}
