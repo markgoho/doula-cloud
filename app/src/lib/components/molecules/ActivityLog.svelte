@@ -44,6 +44,14 @@
 
 	let { lines, timeZone, kinds }: Properties = $props();
 
+	const DATE_IN_TEXT = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})(?:, (\d{4}))?\b/g;
+
+	function holdDatesTogether(text: string): string {
+		return text.replaceAll(DATE_IN_TEXT, (_match, month: string, day: string, year?: string) =>
+			year ? `${month}\u{A0}${day},\u{A0}${year}` : `${month}\u{A0}${day}`
+		);
+	}
+
 	const kindsLabelId = $props.id();
 
 	const days = $derived.by(() => {
@@ -85,7 +93,7 @@
 				{#each group.lines as line, index (index)}
 					<li>
 						<Icon name={line.icon} size={20} />
-						<span class="what">{line.text}</span>
+						<span class="what">{holdDatesTogether(line.text)}</span>
 						<span class="meta">
 							<span>{line.who}</span>
 							<time datetime={line.at}>{formatActivityClock(line.at, timeZone)}</time>
@@ -165,6 +173,7 @@
 
 		time {
 			font-variant-numeric: tabular-nums;
+			white-space: nowrap;
 		}
 	}
 </style>

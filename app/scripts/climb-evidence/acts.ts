@@ -286,7 +286,16 @@ async function probeForm(s: Session, label: string, opener: () => Locator, press
 	const out: Record<string, unknown> = { reader: s.reader, width: s.width };
 	try {
 		const control = opener();
-		await control.first().waitFor({ state: 'visible', timeout: 6000 });
+		let isDrawn = true;
+		try {
+			await control.first().waitFor({ state: 'visible', timeout: 2500 });
+		} catch {
+			isDrawn = false;
+		}
+		if (!isDrawn) {
+			out.notDrawn = 'the opener is not drawn on this Client';
+			return out;
+		}
 		out.opener = await nameOf(control.first());
 		out.openerTag = await control.first().evaluate((element) => element.tagName.toLowerCase());
 		const before = await mainText(page);
@@ -447,7 +456,7 @@ function probes3b(): Probe[] {
 	const b = (s: Session) => s.page;
 	return [
 		{ key: 'due date Change', reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Change', 0), shot: '3b-due-date' },
-		{ key: 'Mark care complete', reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Mark care complete'), shot: '5a-mark-care-complete' },
+		{ key: 'End care', reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'End care'), shot: '5a-end-care' },
 		{ key: "Doulas' Change", reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Change', 1), shot: '3b-doulas-change' },
 		{
 			key: 'Take off (inside the Doulas dialog)',
@@ -686,9 +695,19 @@ async function readRefusal(s: Session) {
 		const text = (n: Element | null) => (n?.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
 		const fields = [...document.querySelectorAll('input:not([type=hidden]), textarea')].filter((element) => isVisible(element)) as HTMLInputElement[];
 		const typed = fields.filter((f) => f.value.includes(marker)).map((f) => (f.labels?.[0] ? text(f.labels[0]) : f.name || f.id));
-		const invalid = fields
-			.filter((f) => f.getAttribute('aria-invalid') === 'true')
-			.map((f) => ({ field: f.labels?.[0] ? text(f.labels[0]) : f.name || f.id, describedBy: (f.getAttribute('aria-describedby') ?? '').split(' ').map((id) => text(id ? document.querySelector(`#${CSS.escape(id)}`) : null)).filter(Boolean) }));
+		const nameOf = (f: Element) => {
+			const labelled = (f as HTMLInputElement).labels?.[0];
+			if (labelled) return text(labelled);
+			const legend = f.closest('fieldset')?.querySelector('legend');
+			return legend ? text(legend) : f.getAttribute('name') || f.id || f.getAttribute('aria-label') || f.tagName.toLowerCase();
+		};
+		const pointsAtAnError = (f: Element) =>
+			(f.getAttribute('aria-describedby') ?? '')
+				.split(' ')
+				.some((id) => id && /error/i.test(document.querySelector(`#${CSS.escape(id)}`)?.className.toString() ?? '') && text(document.querySelector(`#${CSS.escape(id)}`)));
+		const invalid = [...document.querySelectorAll('[aria-invalid="true"], [aria-describedby]')]
+			.filter((f) => isVisible(f) && (f.getAttribute('aria-invalid') === 'true' || pointsAtAnError(f)))
+			.map((f) => ({ field: nameOf(f), describedBy: (f.getAttribute('aria-describedby') ?? '').split(' ').map((id) => text(id ? document.querySelector(`#${CSS.escape(id)}`) : null)).filter(Boolean) }));
 		const alerts = [...document.querySelectorAll('[role="alert"], [role="status"], .error-summary, [class*="ErrorSummary"], [class*="notice"], [class*="error-message"]')]
 			.filter((element) => isVisible(element))
 			.map((a) => ({ role: a.getAttribute('role') ?? '', cls: (a.getAttribute('class') ?? '').slice(0, 60), text: text(a).slice(0, 300) }))
@@ -1457,7 +1476,7 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		{ act: 'Change days', drawnPattern: /^on-call: Change days/, isRefusedForLena: true, method: 'PUT', path: `${engagementPath}/attachments/${lenaId}/on-call`, body: { from: 'not-a-date' } },
 		{ act: 'Reassign a Visit to Marisol', drawnPattern: /^visits: Reassign/, isRefusedForLena: true, method: 'PATCH', path: `${engagementPath}/visits/${marisolVisit?.visitId}`, body: { staffId: marisolId } },
 		{ act: 'Void this Contract', drawnPattern: /^contract: Void this Contract/, isRefusedForLena: true, method: 'POST', path: `${engagementPath}/contract/void`, body: {} },
-		{ act: 'Change the care phase', drawnPattern: /^header: Mark care/, isRefusedForLena: true, method: 'PATCH', path: `${engagementPath}/status`, body: { status: 'not-a-status' } }
+		{ act: 'Change the care phase', drawnPattern: /^header: End care/, isRefusedForLena: true, method: 'PATCH', path: `${engagementPath}/status`, body: { status: 'not-a-status' } }
 	];
 	for (const act of acts) {
 		if (act.path.includes('undefined')) {
@@ -1618,7 +1637,7 @@ function extrasFor(key: string, section_: Record<string, unknown>, sec1: Record<
 function renderMarkdown(head: string, seconds: number) {
 	const sec1 = (results['1-3b+5a+7f'] ?? {}) as Record<string, Record<string, unknown>>;
 	let md = `# Acts evidence, Engagement record\n\nHEAD \`${head}\`. Script: \`app/scripts/climb-evidence/acts.ts\`, run against ${baseUrl} on ${new Date().toISOString()} in ${seconds}s. Every non-GET to /api/ was fulfilled or aborted by the script (default 403 \`{code: FORBIDDEN}\`); nothing saved reached the BFF (the one POST let through is the Clients list's own read, \`POST .../clients/list\`, which carries the typed name in its body and saves nothing). The only other requests the script itself sends to the BFF are section 10's and section 12's dry probes, each with a body no field accepts (section 12 sends an Idempotency-Key on each). Raw readings: \`acts${only ? `-${only.replaceAll(',', '-')}` : ''}.json\` beside this file. Shots: \`shots/\`.\n\nConventions: "presses" counts from arriving on the record; picking a line is 1 even when that line was already open. Focus is \`document.activeElement\` (tag and computed name). "pageUnchangedAfterCancel" compares \`main\`'s innerText before opening and after Cancel. Role and width are on every reading.\n\n`;
-	const fiveA = ['Mark care complete', 'Take off (inside the Doulas dialog)', 'Void this Contract (Camille)', 'Void this Contract (Imani, open request)', 'Offer Withdraw (Tamsin)', 'Remove payment (Morgan Grier)', 'gap Clear', 'Invoice Void (Imani, Dee)', 'Invoice Write off (Imani, Dee)', 'Invoice Void (Camille INV-0036, Dee)', 'Invoice Write off (Camille INV-0036, Dee)'];
+	const fiveA = ['End care', 'Take off (inside the Doulas dialog)', 'Void this Contract (Camille)', 'Void this Contract (Imani, open request)', 'Offer Withdraw (Tamsin)', 'Remove payment (Morgan Grier)', 'gap Clear', 'Invoice Void (Imani, Dee)', 'Invoice Write off (Imani, Dee)', 'Invoice Void (Camille INV-0036, Dee)', 'Invoice Write off (Camille INV-0036, Dee)'];
 	const sevenF = ['Record a time out of reach', 'Birth outcome first answer (Priya, 7f)', 'Change the Draft Contract (Odalys)', 'Care Plan Add', 'Offer this work (Tamsin)', 'Mark fee paid (Reese)', 'Details email link (7f)'];
 	for (const [key, title] of Object.entries(SECTION_TITLES)) {
 		const section_ = results[key] as Record<string, unknown> | undefined;

@@ -202,6 +202,10 @@
 			list-style: none;
 		}
 
+		.questions :global(.entry) {
+			padding-block: var(--space-3);
+		}
+
 		.question {
 			padding-block-start: var(--first-line-inset);
 			color: var(--color-on-surface-variant);

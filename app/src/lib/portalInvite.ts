@@ -144,3 +144,20 @@ export function canReachPortal(subject: PortalInviteSubject): boolean {
 	if (subject.portalInviteStatus === 'accepted') return true;
 	return subject.portalInviteStatus === 'invited' && !hasFailedDelivery(subject);
 }
+
+/**
+The words after "Client sign-in:" on the Engagement's Details card.
+*/
+export function clientSignInText(subject: PortalInviteSubject): string {
+	const status = subject.portalInviteStatus;
+	if (!status) return 'not invited';
+	if (status === 'accepted') return 'set up';
+	if (status === 'refused') return 'not set up, signs in through another record';
+	if (status === 'expired') return 'invite expired';
+	if (status === 'revoked') return 'invite withdrawn';
+	if (status === 'unlinked') return 'sign-in removed';
+	const failed = failedDelivery(subject);
+	if (failed) return subject.emailSuppressed ? 'invited, but the email address is blocked' : 'invited, but the email did not arrive';
+	if (subject.portalInviteDelivery === 'complained') return 'invited, and the email was marked as spam';
+	return 'invited, not used yet';
+}

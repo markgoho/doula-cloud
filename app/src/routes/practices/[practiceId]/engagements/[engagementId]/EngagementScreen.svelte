@@ -50,10 +50,10 @@
 	} from '#lib/staff.js';
 	import {
 		canReachPortal,
+		clientSignInText,
 		hasAcceptedPortalInvite,
 		hasNeverBeenInvited,
 		isRefusedInvite,
-		portalInviteStatusText,
 		refusedInviteWayOn,
 		type PortalInviteSubject
 	} from '#lib/portalInvite.js';
@@ -1202,16 +1202,12 @@
 		return { text: `${openCount} ${noun} open${late}${next}.`, isOverdue: overdueCount > 0 };
 	});
 
-	/** portalInviteStatusText's own word, plus the one qualifier that word
-	 * alone can't carry: a Client with no email address on file cannot be
-	 * invited at all (#255), which "Never invited" alone would read as
-	 * merely "not invited yet". */
-	function portalInviteSummaryText(portalState: PortalInviteSubject, hasClientEmail: boolean): string {
-		if (isClientErased) return 'Client erased, so nobody can be invited';
-		const text = portalInviteStatusText(portalState);
+	function clientSignInSummaryText(portalState: PortalInviteSubject, hasClientEmail: boolean): string {
+		if (isClientErased) return 'the Client was erased, so nobody can be invited';
+		const text = clientSignInText(portalState);
 		if (isRefusedInvite(portalState)) return `${text}. ${refusedInviteWayOn}`;
 		if (!hasClientEmail && !portalState.portalInviteStatus) {
-			return `${text} — no email on file, so the Client cannot be invited yet`;
+			return `${text}, no email on file, so the Client cannot be invited yet`;
 		}
 		return text;
 	}
@@ -2167,11 +2163,11 @@ if (contractBilling) {
 						</li>
 					{/if}
 					{#if homeAddress}
-						<li>{homeAddress}</li>
+						<li class="address">{homeAddress}</li>
 					{/if}
 					<li class="portal">
 						<Icon name={hasAcceptedPortalAccess ? 'user-check' : 'warning-circle'} size={20} />
-						<span>Portal invite: {portalInviteSummaryText(clientPortalState, hasClientEmailOnFile)}</span>
+						<span>Client sign-in: {clientSignInSummaryText(clientPortalState, hasClientEmailOnFile)}</span>
 						{#if !hasAcceptedPortalAccess && hasClientEmailOnFile}
 							<Button
 								label="Send portal invite"
@@ -3203,10 +3199,14 @@ if (contractBilling) {
 
 	.who-card {
 		display: grid;
-		gap: var(--space-3);
+		gap: var(--space-2);
 		padding: var(--space-4);
 		background-color: var(--color-surface-container);
 		border-radius: var(--radius);
+	}
+
+	.who-card > cluster-l {
+		margin-block-start: var(--space-1);
 	}
 
 	.who-name {
@@ -3230,11 +3230,30 @@ if (contractBilling) {
 		overflow-wrap: anywhere;
 	}
 
+	.reach {
+		gap: 0;
+	}
+
+	.reach > li {
+		min-block-size: var(--hit-target-min);
+	}
+
+	.reach > li:not(.portal) {
+		display: flex;
+		align-items: center;
+	}
+
+	.reach > li.address {
+		min-block-size: 0;
+		padding-block: calc((var(--hit-target-min) - 1lh) / 2);
+	}
+
 	.portal {
 		display: grid;
 		grid-template-columns: auto 1fr;
 		gap: var(--space-1) var(--space-2);
-		align-items: start;
+		align-items: center;
+		margin-block-start: var(--space-3);
 	}
 
 	.portal > :global(:nth-child(n + 3)) {

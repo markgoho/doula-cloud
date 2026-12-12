@@ -1594,18 +1594,18 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 	// never engages here -- this block is only about #255's precondition.
 	const draftContract = draftOf();
 
-	it('reads "Never invited" on the summary when the Client has never been invited', async () => {
+	it('reads "not invited" on the summary when the Client has never been invited', async () => {
 		await setup(fixtureDetail);
 		await openSection('Details');
 
-		await expect.element(summaryCard().getByText('Portal invite: Never invited', { exact: false })).toBeVisible();
+		await expect.element(summaryCard().getByText('Client sign-in: not invited', { exact: false })).toBeVisible();
 	});
 
 	it('reads the pending word once the fixture reports a pending invite', async () => {
 		await setup({ ...fixtureDetail, clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'pending' });
 		await openSection('Details');
 
-		await expect.element(summaryCard().getByText('Invite pending')).toBeVisible();
+		await expect.element(summaryCard().getByText('invited, not used yet')).toBeVisible();
 	});
 
 	it('says an erased Client was erased, not that her invite needs re-sending (#2989)', async () => {
@@ -1616,15 +1616,15 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		});
 		await openSection('Details');
 
-		await expect.element(summaryCard().getByText('Client erased, so nobody can be invited')).toBeVisible();
-		expect(testPage.getByText('Invite withdrawn — needs re-invite').elements()).toHaveLength(0);
+		await expect.element(summaryCard().getByText('Client sign-in: the Client was erased, so nobody can be invited')).toBeVisible();
+		expect(testPage.getByText('invite withdrawn').elements()).toHaveLength(0);
 	});
 
 	it('says an erased Client was erased once in the Details card, not that an email address is missing (#2994, #3103)', async () => {
 		await setup({ ...fixtureDetail, clientStanding: 'erased', clientHasEmail: false });
 		await openSection('Details');
 
-		await expect.element(summaryCard().getByText('Client erased, so nobody can be invited')).toBeVisible();
+		await expect.element(summaryCard().getByText('Client sign-in: the Client was erased, so nobody can be invited')).toBeVisible();
 		expect(summaryCard().getByText('This Client was erased, so nobody can be invited to the portal.').elements()).toHaveLength(0);
 		expect(testPage.getByText(/no email address on file/).elements()).toHaveLength(0);
 		expect(testPage.getByText(/Add one before sending/).elements()).toHaveLength(0);
@@ -1638,11 +1638,11 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		await expect
 			.element(
 				summaryCard().getByText(
-					"Invite refused: signs in through another record. Combine the two records: save this Client's details, and you will be asked whether the other record is the same person."
+					"Client sign-in: not set up, signs in through another record. Combine the two records: save this Client's details, and you will be asked whether the other record is the same person."
 				)
 			)
 			.toBeVisible();
-		expect(summaryCard().getByText('Invite pending').elements()).toHaveLength(0);
+		expect(summaryCard().getByText('invited, not used yet').elements()).toHaveLength(0);
 	});
 
 	it('withholds Send Contract while the invite is refused, as never invited does', async () => {
@@ -1667,7 +1667,7 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		);
 		await openSection('Details');
 
-		await expect.element(summaryCard().getByText('Invite expired — needs re-invite')).toBeVisible();
+		await expect.element(summaryCard().getByText('invite expired')).toBeVisible();
 		await openSection('Contract');
 		await expect.element(testPage.getByText(/Send this Client a new portal invite before sending the Contract/)).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Send Contract' }).elements()).toHaveLength(0);
@@ -1750,7 +1750,7 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 
 		await testPage.getByRole('button', { name: 'Send portal invite' }).first().click();
 
-		await expect.element(summaryCard().getByText('Invite pending')).toBeVisible();
+		await expect.element(summaryCard().getByText('invited, not used yet')).toBeVisible();
 		await openSection('Contract');
 		await expect.element(testPage.getByRole('button', { name: 'Send Contract' })).toBeEnabled();
 		await openSection('Details');

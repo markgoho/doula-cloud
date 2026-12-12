@@ -43,6 +43,13 @@ describe('ActivityLog.svelte', () => {
 		await expect.element(page.getByRole('heading', { level: 3, name: 'Nov 19, 2024' })).toBeVisible();
 	});
 
+	it('keeps a date inside a sentence on one line, with or without its year', async () => {
+		await setup([line('2024-11-19T14:31:00Z', 'Due date moved to Jan 1, 2027 from Dec 25')]);
+
+		const sentence = page.getByText('Due date moved to').element();
+		expect(sentence.textContent).toBe('Due date moved to Jan\u{A0}1,\u{A0}2027 from Dec\u{A0}25');
+	});
+
 	it('marks the current kind with aria-current="true" and hands a followed kind to the caller', async () => {
 		const picked: string[] = [];
 		render(ActivityLog, {
