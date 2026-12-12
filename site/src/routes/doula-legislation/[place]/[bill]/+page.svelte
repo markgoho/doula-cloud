@@ -38,6 +38,9 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 		<section class="note">
 			<h2>In plain words</h2>
 			<p>{bill.summary}</p>
+			{#if bill.impact}
+				<p><strong>Impact:</strong> {bill.impact}</p>
+			{/if}
 			<p class="written-by">Software wrote this from the bill's text, and I haven't checked it. Read the bill to be sure.</p>
 		</section>
 	{/if}

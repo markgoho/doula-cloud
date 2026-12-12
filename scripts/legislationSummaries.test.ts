@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'bun:test';
-import type Anthropic from '@anthropic-ai/sdk';
 import type { BillText, Snapshot, TrackedBill } from './legislation';
 import {
-  claudeSummarizer,
-  cleanSummary,
+  cleanLine,
   documentText,
   EXCERPT_LIMIT,
   excerpt,
   htmlToText,
-  MAX_SUMMARY_LENGTH,
   needsSummary,
   oneAtATime,
+  openRouterSummarizer,
+  PROMPT_VERSION,
+  readAnswer,
   summarizeAll,
   userMessage,
   WHOLE_TEXT_LIMIT,
@@ -124,119 +124,172 @@ describe('excerpt', () => {
   });
 });
 
-describe('cleanSummary', () => {
+describe('cleanLine', () => {
   test('keeps one plain sentence and refuses markup, links, pronouns and length', () => {
-    expect(cleanSummary('  Would create\n a doula certificate.  ')).toBe(
-      'Would create a doula certificate.'
-    );
-    expect(cleanSummary(' ')).toBeNull();
-    expect(cleanSummary('See https://example.com.')).toBeNull();
-    expect(cleanSummary('Would <b>pay</b> doulas.')).toBeNull();
+    expect(cleanLine('  Would create\n a doula certificate.  ', 5)).toEqual({
+      text: 'Would create a doula certificate.',
+    });
+    expect(cleanLine('one two three', 2)).toEqual({ problem: 'too long' });
+    expect(cleanLine('See https://example.com.', 9)).toEqual({
+      problem: 'a link or markup',
+    });
+    expect(cleanLine('Would <b>pay</b> doulas.', 9)).toEqual({
+      problem: 'a link or markup',
+    });
+    expect(cleanLine('Would let a doula bring their records.', 9)).toEqual({
+      problem: 'a third-person pronoun',
+    });
+  });
+});
+
+describe('readAnswer', () => {
+  test('a summary with an impact, a summary alone, and nothing to say', () => {
     expect(
-      cleanSummary('Would let a doula bring their own records.')
-    ).toBeNull();
-    expect(cleanSummary('x'.repeat(MAX_SUMMARY_LENGTH + 1))).toBeNull();
-  });
-});
-
-describe('userMessage', () => {
-  test('names Congress, the stage and the version, and says when the text is only passages', () => {
-    const whole = userMessage(
-      tracked(1, { jurisdiction: 'US', stage: 'law' }),
-      'doula text'
-    );
-    expect(whole).toContain('Jurisdiction: Congress');
-    expect(whole).toContain('Stage: Became law');
-    expect(whole).toContain('Text version: Introduced');
-    expect(whole).toContain('is complete');
-    expect(whole).toContain('<bill_text>\ndoula text\n</bill_text>');
-    const passages = userMessage(tracked(1, { text: null }), 'a\n[…]\nb');
-    expect(passages).toContain('Jurisdiction: VT');
-    expect(passages).toContain('Text version: unknown');
-    expect(passages).toContain('only the passages');
-  });
-});
-
-function fakeClient(reply: Partial<Anthropic.Message> | Error) {
-  const requests: Anthropic.MessageCreateParamsNonStreaming[] = [];
-  const client = {
-    messages: {
-      create: async (request: Anthropic.MessageCreateParamsNonStreaming) => {
-        requests.push(request);
-        if (reply instanceof Error) throw reply;
-        return reply;
-      },
-    },
-  } as unknown as Pick<Anthropic, 'messages'>;
-  return { client, requests };
-}
-
-const answer = (
-  text: string,
-  stop_reason: Anthropic.Message['stop_reason'] = 'end_turn'
-) => ({
-  stop_reason,
-  content: [
-    { type: 'text', text, citations: null },
-  ] as Anthropic.ContentBlock[],
-});
-
-describe('claudeSummarizer', () => {
-  test('asks Sonnet at low effort for a JSON summary, and returns the sentence', async () => {
-    const { client, requests } = fakeClient(
-      answer(
+      readAnswer(
         JSON.stringify({
-          summary: 'Would create a voluntary doula certificate.',
+          summary: 'Would create a doula certificate.',
+          impact: 'Doulas in Vermont could apply for a certificate.',
         })
       )
-    );
-    const outcome = await claudeSummarizer(client)(tracked(1), 'doula');
-    expect(outcome).toEqual({
+    ).toEqual({
       kind: 'summary',
-      text: 'Would create a voluntary doula certificate.',
+      summary: 'Would create a doula certificate.',
+      impact: 'Doulas in Vermont could apply for a certificate.',
     });
-    expect(requests[0]).toMatchObject({
-      model: 'claude-sonnet-5-5',
-      output_config: { effort: 'low', format: { type: 'json_schema' } },
-    });
-  });
-
-  test('an empty summary means there is nothing to say', async () => {
-    const { client } = fakeClient(answer(JSON.stringify({ summary: ' ' })));
-    expect(await claudeSummarizer(client)(tracked(1), 'doula')).toEqual({
+    expect(
+      readAnswer(JSON.stringify({ summary: 'Funds a program.', impact: ' ' }))
+    ).toEqual({ kind: 'summary', summary: 'Funds a program.', impact: null });
+    expect(readAnswer(JSON.stringify({ summary: '', impact: '' }))).toEqual({
       kind: 'none',
     });
   });
 
-  test('a refusal, a cut-off, a non-JSON answer, a missing field and a broken rule all fail', async () => {
-    const cases: [Partial<Anthropic.Message>, string][] = [
-      [answer('', 'refusal'), 'stop_reason refusal'],
-      [answer('{"summary":"Would', 'max_tokens'), 'stop_reason max_tokens'],
-      [answer('not json'), 'not JSON'],
-      [{ stop_reason: 'end_turn', content: [] }, 'not JSON'],
-      [answer('{"other":1}'), 'no summary'],
+  test('a non-JSON answer, a missing field, and a line that breaks a rule all fail', () => {
+    const cases: [string, string][] = [
+      ['not json', 'not JSON'],
+      ['{"summary":"x"}', 'missing a field'],
       [
-        answer(JSON.stringify({ summary: 'Would pay them.' })),
-        'broke the rules',
+        JSON.stringify({ summary: 'Would pay them.', impact: '' }),
+        'summary, a third-person pronoun',
+      ],
+      [
+        JSON.stringify({ summary: 'Pays doulas.', impact: 'x '.repeat(40) }),
+        'impact, too long',
       ],
     ];
-    for (const [reply, reason] of cases) {
-      const { client } = fakeClient(reply);
-      const outcome = await claudeSummarizer(client)(tracked(1), 'doula');
+    for (const [content, reason] of cases) {
+      const outcome = readAnswer(content);
       expect(outcome.kind).toBe('failed');
       expect(outcome.kind === 'failed' && outcome.reason).toContain(reason);
     }
   });
 });
 
+describe('userMessage', () => {
+  test('names the place, the stage and the version, and says when the text is only passages', () => {
+    const whole = userMessage(
+      tracked(1, { jurisdiction: 'US', stage: 'law' }),
+      'doula text'
+    );
+    expect(whole).toContain('Place: the whole country (a bill in Congress)');
+    expect(whole).toContain('Stage: Became law');
+    expect(whole).toContain('Text version: Introduced');
+    expect(whole).toContain('is complete');
+    expect(whole).toContain('<bill_text>\ndoula text\n</bill_text>');
+    const passages = userMessage(tracked(1, { text: null }), 'a\n[…]\nb');
+    expect(passages).toContain('Place: Vermont');
+    expect(passages).toContain('Text version: unknown');
+    expect(passages).toContain('only the passages');
+    expect(userMessage(tracked(1, { jurisdiction: 'ZZ' }), 'x')).toContain(
+      'Place: ZZ'
+    );
+  });
+});
+
+describe('openRouterSummarizer', () => {
+  function fakeFetch(status: number, body: unknown) {
+    const requests: { url: string; init: RequestInit }[] = [];
+    const fetcher = async (url: string, init: RequestInit) => {
+      requests.push({ url, init });
+      return Response.json(body, { status });
+    };
+    return { fetcher, requests };
+  }
+
+  test('asks DeepSeek through OpenRouter for the JSON answer, from a provider that honors the schema', async () => {
+    const { fetcher, requests } = fakeFetch(200, {
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              summary: 'Would create a doula certificate.',
+              impact: 'Doulas in Vermont could apply for one.',
+            }),
+          },
+        },
+      ],
+    });
+    const outcome = await openRouterSummarizer('KEY', fetcher)(
+      tracked(1),
+      'doula'
+    );
+    expect(outcome).toEqual({
+      kind: 'summary',
+      summary: 'Would create a doula certificate.',
+      impact: 'Doulas in Vermont could apply for one.',
+    });
+    expect(requests[0]?.url).toBe(
+      'https://openrouter.ai/api/v1/chat/completions'
+    );
+    expect(
+      (requests[0]?.init.headers as Record<string, string>)['authorization']
+    ).toBe('Bearer KEY');
+    expect(JSON.parse(String(requests[0]?.init.body))).toMatchObject({
+      model: 'deepseek/deepseek-v4.1-flash-1017',
+      provider: { require_parameters: true },
+      response_format: { type: 'json_schema' },
+    });
+  });
+
+  test('an HTTP error, an error body and an empty answer fail', async () => {
+    const cases: [number, unknown, string][] = [
+      [402, { error: { message: 'no credits' } }, 'HTTP 402: no credits'],
+      [200, { error: {} }, 'HTTP 200: no message'],
+      [200, { choices: [] }, 'not JSON'],
+    ];
+    for (const [status, body, reason] of cases) {
+      const { fetcher } = fakeFetch(status, body);
+      const outcome = await openRouterSummarizer('KEY', fetcher)(
+        tracked(1),
+        'doula'
+      );
+      expect(outcome.kind === 'failed' && outcome.reason).toContain(reason);
+    }
+  });
+});
+
 describe('needsSummary', () => {
-  test('a bill with a text and no summary of that text', () => {
+  test('a bill with a text and no summary of that text under this prompt', () => {
     expect(needsSummary(tracked(1))).toBe(true);
     expect(needsSummary(tracked(1, { text: null }))).toBe(false);
-    const summary = { textHash: 't1', text: null, model: 'm', writtenOn: 'd' };
+    const summary = {
+      textHash: 't1',
+      promptVersion: PROMPT_VERSION,
+      text: null,
+      impact: null,
+      model: 'm',
+      writtenOn: 'd',
+    };
     expect(needsSummary(tracked(1, { summary }))).toBe(false);
     expect(
       needsSummary(tracked(1, { summary: { ...summary, textHash: 'old' } }))
+    ).toBe(true);
+    expect(
+      needsSummary(
+        tracked(1, {
+          summary: { ...summary, promptVersion: PROMPT_VERSION - 1 },
+        })
+      )
     ).toBe(true);
   });
 });
@@ -292,7 +345,9 @@ describe('summarizeAll', () => {
   test('records a sentence, records nothing to say, and leaves a failure to the next run', async () => {
     const done = {
       textHash: 't5',
+      promptVersion: PROMPT_VERSION,
       text: 'Old.',
+      impact: null,
       model: 'm',
       writtenOn: '2026-12-05',
     };
@@ -308,11 +363,15 @@ describe('summarizeAll', () => {
     const lines: string[] = [];
     const { deps, reads } = fakeDeps(
       {
-        1: { kind: 'summary', text: 'Would certify doulas.' },
+        1: {
+          kind: 'summary',
+          summary: 'Would certify doulas.',
+          impact: 'Doulas in Vermont could be certified.',
+        },
         2: { kind: 'none' },
         3: { kind: 'failed', reason: 'refused' },
         4: new Error('network down'),
-        7: { kind: 'summary', text: 'unused' },
+        7: { kind: 'summary', summary: 'unused', impact: null },
       },
       { 70: 'no mention here' }
     );
@@ -331,11 +390,13 @@ describe('summarizeAll', () => {
     const byId = new Map(snapshot.bills.map((bill) => [bill.id, bill]));
     expect(byId.get(1)?.summary).toEqual({
       textHash: 't1',
+      promptVersion: PROMPT_VERSION,
       text: 'Would certify doulas.',
+      impact: 'Doulas in Vermont could be certified.',
       model: 'test-model',
       writtenOn: '2026-12-12',
     });
-    expect(byId.get(2)?.summary?.text).toBeNull();
+    expect(byId.get(2)?.summary).toMatchObject({ text: null, impact: null });
     expect(byId.get(3)?.summary).toBeUndefined();
     expect(byId.get(4)?.summary).toBeUndefined();
     expect(byId.get(5)?.summary).toBe(done);
@@ -347,7 +408,9 @@ describe('summarizeAll', () => {
   });
 
   test('stops at the limit and counts what waits', async () => {
-    const { deps, reads } = fakeDeps({ 1: { kind: 'summary', text: 'One.' } });
+    const { deps, reads } = fakeDeps({
+      1: { kind: 'summary', summary: 'One.', impact: null },
+    });
     const { tally } = await summarizeAll(
       snapshotOf([tracked(1), tracked(2), tracked(3)]),
       deps,

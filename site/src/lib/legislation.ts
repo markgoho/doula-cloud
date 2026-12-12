@@ -45,7 +45,7 @@ export interface TrackedBill {
 	legiscanUrl: string;
 	final: boolean;
 	// Software's one sentence from the bill's text (#3304); a snapshot older than format 4 has none.
-	summary?: { text: string | null };
+	summary?: { text: string | null; impact?: string | null };
 	// Bills LegiScan links to this one (#3315); a snapshot older than format 5 has none.
 	companions?: Companion[];
 }
@@ -158,6 +158,8 @@ export interface ListedBill extends Omit<TrackedBill, 'history' | 'historyCount'
 	note?: string;
 	// Shown only when the bill has no note of ours.
 	summary?: string;
+	// What the bill would mean for doulas there, under the summary.
+	impact?: string;
 	href: string;
 	isAboutDoulas: boolean;
 	slug: string;
@@ -249,7 +251,7 @@ export function jurisdictions(bills: TrackedBill[], notes: Record<string, BillNo
 		const listed: ListedBill = {
 			...rest,
 			...(entry?.note === undefined
-				? summary?.text && { summary: summary.text }
+				? summary?.text && { summary: summary.text, ...(summary.impact && { impact: summary.impact }) }
 				: { note: entry.note }),
 			href: withUtm(bill.officialUrl ?? bill.legiscanUrl),
 			isAboutDoulas: isAboutDoulas(bill),
