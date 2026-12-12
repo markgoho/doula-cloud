@@ -3,10 +3,12 @@ package client
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -14,6 +16,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -36,6 +39,8 @@ type SearchRequest struct {
 	DateOfBirth string `json:"dateOfBirth"`
 	Email       string `json:"email"`
 	Phone       string `json:"phone"`
+	// Cursor is the NextCursor of the page before; empty asks for the first page.
+	Cursor string `json:"cursor,omitempty"`
 }
 
 // LatestCare is the care a search result last had: the newest open one, else the newest finished one.
@@ -71,6 +76,8 @@ type SearchMatch struct {
 type SearchResponse struct {
 	Matches   []SearchMatch `json:"matches"`
 	MoreCount int           `json:"moreCount"`
+	// NextCursor asks for the page after this one; absent on the last page.
+	NextCursor *string `json:"nextCursor,omitempty"`
 }
 
 // SearchHandler is the search that fronts intake (ADR-0017); a POST so that what was typed stays out of the URL.
@@ -86,6 +93,10 @@ func SearchHandler() http.Handler {
 			return
 		}
 		out, err := SearchClients(r.Context(), c.Tx, c.PracticeID, req)
+		if errors.Is(err, errSearchCursor) {
+			apierr.WriteError(w, pagecursor.MsgInvalidCursor, http.StatusBadRequest)
+			return
+		}
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -163,26 +174,26 @@ func SearchClients(ctx context.Context, tx *sql.Tx, practiceID string, req Searc
 		}
 	}
 	sort.SliceStable(ranked, func(i, j int) bool {
-		a, b := ranked[i], ranked[j]
-		switch {
-		case a.full != b.full:
-			return a.full
-		case len(a.matched) != len(b.matched):
-			return len(a.matched) > len(b.matched)
-		case a.wordsFound != b.wordsFound:
-			return a.wordsFound > b.wordsFound
-		case a.foldedFamily != b.foldedFamily:
-			return a.foldedFamily < b.foldedFamily
-		case a.foldedGiven != b.foldedGiven:
-			return a.foldedGiven < b.foldedGiven
-		}
-		return a.id < b.id
+		return ranked[i].position().before(ranked[j].position())
 	})
 
 	out := SearchResponse{Matches: []SearchMatch{}}
+	if req.Cursor != "" {
+		after, err := decodeSearchCursor(req.Cursor)
+		if err != nil {
+			return SearchResponse{}, err
+		}
+		start := slices.IndexFunc(ranked, func(c searchCandidate) bool { return after.before(c.position()) })
+		if start < 0 {
+			start = len(ranked)
+		}
+		ranked = ranked[start:]
+	}
 	if len(ranked) > searchLimit {
 		out.MoreCount = len(ranked) - searchLimit
 		ranked = ranked[:searchLimit]
+		next := ranked[searchLimit-1].position().encode()
+		out.NextCursor = &next
 	}
 	if len(ranked) == 0 {
 		return out, nil
@@ -192,6 +203,56 @@ func SearchClients(ctx context.Context, tx *sql.Tx, practiceID string, req Searc
 		return SearchResponse{}, err
 	}
 	return out, nil
+}
+
+var errSearchCursor = errors.New("client: invalid search cursor")
+
+const searchCursorOrder = "search"
+
+// searchPosition is where a row sorts: the tuple the ranking orders by, with the id as the final tiebreak, so the order is total. A cursor is the last row's position, so the next page survives that row leaving the results.
+type searchPosition struct {
+	full           bool
+	matched, found int
+	family, given  string
+	id             string
+}
+
+func (c *searchCandidate) position() searchPosition {
+	return searchPosition{full: c.full, matched: len(c.matched), found: c.wordsFound, family: c.foldedFamily, given: c.foldedGiven, id: c.id}
+}
+
+func (a searchPosition) before(b searchPosition) bool {
+	switch {
+	case a.full != b.full:
+		return a.full
+	case a.matched != b.matched:
+		return a.matched > b.matched
+	case a.found != b.found:
+		return a.found > b.found
+	case a.family != b.family:
+		return a.family < b.family
+	case a.given != b.given:
+		return a.given < b.given
+	}
+	return a.id < b.id
+}
+
+func (a searchPosition) encode() string {
+	return pagecursor.EncodeKeyed(searchCursorOrder, []string{strconv.FormatBool(a.full), strconv.Itoa(a.matched), strconv.Itoa(a.found), a.family, a.given}, a.id)
+}
+
+func decodeSearchCursor(cursor string) (searchPosition, error) {
+	keyed, err := pagecursor.DecodeKeyed(cursor, searchCursorOrder)
+	if err != nil || len(keyed.Keys) != 5 {
+		return searchPosition{}, errSearchCursor
+	}
+	full, errFull := strconv.ParseBool(keyed.Keys[0])
+	matched, errMatched := strconv.Atoi(keyed.Keys[1])
+	found, errFound := strconv.Atoi(keyed.Keys[2])
+	if errFull != nil || errMatched != nil || errFound != nil {
+		return searchPosition{}, errSearchCursor
+	}
+	return searchPosition{full: full, matched: matched, found: found, family: keyed.Keys[3], given: keyed.Keys[4], id: keyed.ID}, nil
 }
 
 func (c *searchCandidate) score(words []string, dob, email, phoneWanted string) {
@@ -368,6 +429,10 @@ func careDoulaNames(ctx context.Context, tx *sql.Tx, engagements []EngagementSum
 	if len(engagements) < 2 {
 		return nil, nil
 	}
+	return allCareDoulaNames(ctx, tx, engagements)
+}
+
+func allCareDoulaNames(ctx context.Context, tx *sql.Tx, engagements []EngagementSummary) ([]string, error) {
 	ordered := slices.Clone(engagements)
 	sort.SliceStable(ordered, func(i, j int) bool { return careComesFirst(&ordered[i], &ordered[j]) })
 	seen := map[string]bool{}

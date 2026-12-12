@@ -257,7 +257,7 @@ describe('a question a Change on her record opened', () => {
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		expect(sent()).toMatchObject({ givenName: 'Annie', email: record.email, override: false });
-		await vi.waitFor(() => expect(landing).toEqual({ href: paneHref, message: 'Name saved.' }));
+		await vi.waitFor(() => expect(landing).toEqual({ href: paneHref, message: 'Given name saved.' }));
 	});
 
 	it('saves a phone number from its own page, with no check page between', async () => {
@@ -527,7 +527,7 @@ describe('the check page', () => {
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		expect(sent()).toMatchObject({ preferredName: 'Annie' });
-		await vi.waitFor(() => expect(landing).toEqual({ href: paneHref, message: 'Name saved.' }));
+		await vi.waitFor(() => expect(landing).toEqual({ href: paneHref, message: 'Preferred name saved.' }));
 	});
 
 	it('lists what the run was given and a Practice question answered, and nothing passed over', async () => {

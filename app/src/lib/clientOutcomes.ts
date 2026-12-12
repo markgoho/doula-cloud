@@ -1,7 +1,19 @@
-export type ClientFactKey = 'name' | 'dateOfBirth' | 'email' | 'phone' | 'address' | 'answers';
+export type ClientFactKey =
+	| 'name'
+	| 'givenName'
+	| 'familyName'
+	| 'preferredName'
+	| 'dateOfBirth'
+	| 'email'
+	| 'phone'
+	| 'address'
+	| 'answers';
 
 const FACTS: readonly (readonly [key: ClientFactKey, words: string])[] = [
 	['name', 'name'],
+	['givenName', 'given name'],
+	['familyName', 'family name'],
+	['preferredName', 'preferred name'],
 	['dateOfBirth', 'date of birth'],
 	['email', 'email address'],
 	['phone', 'phone number'],

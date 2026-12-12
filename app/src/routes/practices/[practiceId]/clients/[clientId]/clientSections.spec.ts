@@ -15,6 +15,7 @@ import {
 	mapsHref,
 	pieceStrip,
 	questionsGiven,
+	requestRows,
 	cardRows
 } from './clientSections.js';
 
@@ -42,11 +43,11 @@ describe('careStateLine', () => {
 	});
 
 	it.each([
-		[[piece({})], 'Birth care is active.'],
-		[[piece({ status: 'completed', endedAt: '2025-10-30T15:00:00Z' })], 'Birth care has ended.'],
-		[[piece({ status: 'completed' })], 'Birth care has ended.']
-	])('says one piece', (pieces, words) => {
-		expect(careStateLine(pieces)).toBe(words);
+		[[piece({})]],
+		[[piece({ status: 'completed', endedAt: '2025-10-30T15:00:00Z' })]],
+		[[piece({ status: 'completed' })]]
+	])('says nothing of one piece, which its card and the header already say', (pieces) => {
+		expect(careStateLine(pieces)).toBeUndefined();
 	});
 
 	it('names a gap of a month or more, in months and in years', () => {
@@ -195,6 +196,22 @@ describe('the care card', () => {
 	});
 });
 
+describe('a request card', () => {
+	const [named, unnamed] = detail.requests!.waiting;
+	const labels = (request: typeof named) => requestRows(request!, zone).map((r) => r.label);
+
+	it('names the Doula asked for after who asked, and draws no row where none was', () => {
+		expect(labels(named)).toEqual(['Asked by', 'Doula asked for', 'Asked']);
+		expect(requestRows(named!, zone)[1]?.value).toBe(named!.doulaName);
+		expect(labels(unnamed)).toEqual(['Asked by', 'Asked']);
+	});
+
+	it('keeps the Doula row on a refused request that named one', () => {
+		const refused = { ...named!, state: 'refused', decidedByName: 'Anne-Marie Ochieng-Whitfield', reason: 'No one free' };
+		expect(labels(refused)).toEqual(['Asked by', 'Doula asked for', 'Refused by', 'Reason']);
+	});
+});
+
 describe('activityWords', () => {
 	it.each([
 		[entry({ event: 'created' }), 'Record added'],
@@ -207,7 +224,7 @@ describe('activityWords', () => {
 		[entry({ changed: ['addressLine2', 'addressRegion'] }), 'Address changed'],
 		[entry({ changedQuestions: ['A', 'B'] }), 'Answers changed: A, B'],
 		[entry({ changed: ['email'], changedQuestions: ['A'] }), 'Email address changed. Answers changed: A'],
-		[entry({ fromMergedRecord: 'x', event: 'created' }), 'Record added (from the joined record)']
+		[entry({ fromMergedRecord: 'x', event: 'created' }), 'Record added (on the record that was closed)']
 	])('words %j', (row, words) => {
 		expect(activityWords(row)).toBe(words);
 	});

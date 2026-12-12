@@ -8,6 +8,7 @@ export const detail: ClientDetail = {
 	portalInviteStatus: 'invited',
 	portalInviteDelivery: 'bounced',
 	emailSuppressed: true,
+	can: { changeDetails: true, startWork: true, join: true },
 	resolvedFields: [
 		{ fieldId: 'field-0', type: 'short_text', label: 'Pronouns' },
 		{ fieldId: 'field-1', type: 'section_header', label: 'Birth history' },
@@ -69,7 +70,9 @@ export const detail: ClientDetail = {
 				state: 'pending',
 				requestedBy: 'staff-1',
 				requestedByName: 'Anne-Marie Ochieng-Whitfield',
-				requestedAt: '2026-12-03T00:00:00Z'
+				requestedAt: '2026-12-03T00:00:00Z',
+				doulaStaffId: 'staff-4',
+				doulaName: 'Bartholomew Fitzgerald-Montgomery Okonkwo-Delacroix'
 			},
 			{
 				requestId: 'request-2',

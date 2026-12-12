@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientSearchMatch } from '#lib/client.js';
-import { careLine, matchedLine, moreLine } from './searchResult.js';
+import { addedMoreLine, careLine, matchedLine, moreLine } from './searchResult.js';
 
 const eastern = 'America/New_York';
 
@@ -140,10 +140,20 @@ describe('careLine', () => {
 		expect(
 			careLine(match({ engagements: two, latestCare: birth, careDoulaNames: ['A', 'B', 'C', 'D', 'E'] }), eastern)
 		).toBe('Client since Sep 2024 · 2 pieces of care, birth care is active · Doulas: A, B, C and 2 more');
+		expect(careLine(match({ engagements: two, latestCare: birth, careDoulaNames: ['A'] }), eastern)).toBe(
+			'Client since Sep 2024 · 2 pieces of care, birth care is active · Doula: A'
+		);
 	});
 
 	it('says an erased record was erased, and nothing else of it', () => {
 		expect(careLine(match({ erasedAt: '2026-12-02T15:00:00Z', latestCare: birth }), eastern)).toBe('Erased Dec 2, 2026');
+	});
+});
+
+describe('addedMoreLine', () => {
+	it('says how many more were shown', () => {
+		expect(addedMoreLine(20)).toBe('20 more Clients shown.');
+		expect(addedMoreLine(1)).toBe('1 more Client shown.');
 	});
 });
 

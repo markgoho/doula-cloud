@@ -36,6 +36,7 @@ interface SetupOptions {
 	moreStatus?: number;
 	moreError?: Error;
 	canAdd?: boolean;
+	width?: number;
 	write?: () => Promise<Response>;
 }
 
@@ -53,9 +54,10 @@ async function setup({
 	moreStatus = 200,
 	moreError,
 	canAdd,
+	width = 1440,
 	write
 }: SetupOptions = {}) {
-	await testPage.viewport(1440, 900);
+	await testPage.viewport(width, 900);
 	const calls: Calls[] = [];
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		const method = init?.method ?? 'GET';
@@ -70,9 +72,12 @@ async function setup({
 	return { calls };
 }
 
-const removeHeading = 'Remove the note Anne-Marie Ochieng-Whitfield wrote on Nov 20, 2026?';
+const WHO_READS =
+	'Everyone at this Practice reads these notes, the Owner too. Clients never see them.';
+const removeHeading ='Remove the note Anne-Marie Ochieng-Whitfield wrote on Nov 20, 2026?';
 
 const field = (name: string) => testPage.getByRole('textbox', { name });
+const hidden = () => document.querySelector('[aria-live="polite"]')!.textContent;
 const button = (name: string) =>
 	name === 'Change' || name === 'Remove'
 		? testPage.getByRole('button', { name: new RegExp(`^${name} the note`) })
@@ -124,9 +129,29 @@ describe('reading the notes', () => {
 
 		await expect.element(testPage.getByRole('status', { name: 'Loading the notes' })).not.toBeInTheDocument();
 		await expect.element(field('Add a note')).toBeVisible();
-		await expect.element(testPage.getByText('Only Staff at this Practice see notes. The Client never does.')).toBeVisible();
+		await expect.element(testPage.getByText(WHO_READS)).toBeVisible();
 		await expect.element(testPage.getByText('No notes', { exact: false })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Write down what the next Doula', { exact: false })).not.toBeInTheDocument();
+	});
+
+	it.each([375, 320])('takes a label and at most two lines of hint before the Add box at %ipx', async (width) => {
+		await setup({ first: { items: [], hasMore: false }, width });
+		await expect.element(field('Add a note')).toBeVisible();
+
+		const label = testPage.getByText('Add a note', { exact: true }).element();
+		const hint = testPage.getByText(WHO_READS).element();
+		const box = field('Add a note').element();
+
+		const linesOf = (element: Element) => {
+			const range = document.createRange();
+			range.selectNodeContents(element);
+			return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+		};
+		const lines = linesOf(label) + linesOf(hint);
+
+		expect(lines).toBeLessThanOrEqual(3);
+		expect(hint.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.getBoundingClientRect().top);
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 	});
 
 	it('names whose note and which day on every Change and Remove', async () => {
@@ -218,7 +243,7 @@ describe('adding a note', () => {
 	it('says only Staff at this Practice see notes, and counts nothing far from the limit', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Only Staff at this Practice see notes. The Client never does.')).toBeVisible();
+		await expect.element(testPage.getByText(WHO_READS)).toBeVisible();
 		await field('Add a note').fill('x'.repeat(100));
 		await expect.element(testPage.getByText(/characters remaining/)).not.toBeInTheDocument();
 	});
@@ -230,6 +255,32 @@ describe('adding a note', () => {
 		await expect.element(testPage.getByText('You have 300 characters remaining')).toBeVisible();
 		await field('Add a note').fill('x'.repeat(4003));
 		await expect.element(testPage.getByText('You have 3 characters too many')).toBeVisible();
+	});
+
+	it('keeps the hidden count in step with the visible one over the limit, at it and back under', async () => {
+		await setup();
+
+		await field('Add a note').fill('x'.repeat(5000));
+		await expect.poll(hidden, { timeout: 3000 }).toBe('You have 1000 characters too many');
+
+		await field('Add a note').fill('x'.repeat(4000));
+		await expect.element(testPage.getByText('You have 0 characters remaining').nth(1)).toBeVisible();
+		expect(hidden()).toBe('You have 0 characters remaining');
+
+		await field('Add a note').fill('x'.repeat(3990));
+		expect(hidden()).toBe('You have 10 characters remaining');
+	});
+
+	it('scrolls the confirmation and the new note into view after an add', async () => {
+		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+		await setup({ width: 375, write: () => Promise.resolve(jsonResponse(added, 201)) });
+		await addNote('Wants the doula to call before the birth.');
+
+		await expect.element(testPage.getByText('Note added.')).toBeVisible();
+		expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' });
+		expect(scrolled).not.toHaveBeenCalledWith({ block: 'start' });
+		expect(scrolled.mock.contexts.map((element) => (element as HTMLElement).tagName)).toContain('LI');
+		scrolled.mockRestore();
 	});
 
 	it('puts the new note first, clears the field and says so', async () => {

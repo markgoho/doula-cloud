@@ -16,7 +16,7 @@
 		type ClientDetail,
 		type RecordActivityEntry
 	} from '#lib/clientDetail.js';
-	import { canAddDetails, detailsLinkLabel } from '#lib/clientDetailsJourney.js';
+	import { detailsLinkLabel } from '#lib/clientDetailsJourney.js';
 	import { isLive } from '#lib/clientStanding.js';
 	import { eraseClient, loadEraseEligibility, type EraseEligibility } from '#lib/clientErasure.js';
 	import { formatInstant, hasClockTime } from '#lib/dates.js';
@@ -105,12 +105,12 @@
 	const title = $derived(detail ? fullName(detail) : '');
 	const name = $derived(detail ? firstName(detail) : '');
 	const zone = $derived(practiceTimeZone());
-	const isEditable = $derived(detail !== undefined && canAddDetails(detail));
+	const isEditable = $derived(detail?.can?.changeDetails ?? false);
 	const isLiveRecord = $derived(isLive(detail));
 	const facts = $derived(detail ? headerFacts(detail, zone, { showDoula: hasDoulaColumn }) : undefined);
 	const phoneWords = $derived(detail ? formatPhoneNumber(detail.phone) : '');
 	const call = $derived(detail ? callHrefOf(detail) : undefined);
-	const canStartWork = $derived(!isContractor && isLiveRecord);
+	const canStartWork = $derived(detail?.can?.startWork ?? false);
 	const newWorkHref = $derived(`/practices/${practiceId}/clients/${clientId}/engagement-requests/new`);
 
 	const activity = new PaginatedList<RecordActivityEntry>({
@@ -344,7 +344,7 @@
 		{clientId}
 		{isEditable}
 		canActOnInvite={isAdminish && isEditable}
-		canJoin={isAdminish && isLiveRecord}
+		canJoin={detail!.can?.join ?? false}
 		hasCare={detail!.engagements.length > 0}
 		{isInviteBusy}
 		{inviteSent}

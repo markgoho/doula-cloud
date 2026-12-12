@@ -12,6 +12,11 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
+const (
+	familySmith = "Smith"
+	querySmith  = "smith"
+)
+
 type person struct{ Given, Family, Preferred, DOB, Email, Phone string }
 
 func (c *cast) seedPerson(t *testing.T, p person) (clientID string) {
@@ -112,16 +117,111 @@ func TestSearchHandler_NamesAPreferredNameMatchAsNotTheLegalName(t *testing.T) {
 func TestSearchHandler_CapsAtTwentyAndCountsTheRest(t *testing.T) {
 	c := newCast(t)
 	for i := range 23 {
-		c.seedPerson(t, person{Given: fmt.Sprintf("Pat%02d", i), Family: "Smith"})
+		c.seedPerson(t, person{Given: fmt.Sprintf("Pat%02d", i), Family: familySmith})
 	}
 	srv, session := c.serve(t, c.EmployeeUID)
 	defer srv.Close()
-	got := c.search(t, srv.URL, session, client.SearchRequest{Name: "smith"})
+	got := c.search(t, srv.URL, session, client.SearchRequest{Name: querySmith})
 	if len(got.Matches) != 20 || got.MoreCount != 3 {
 		t.Fatalf("got %d matches and %d more, want 20 and 3", len(got.Matches), got.MoreCount)
 	}
 	if got.Matches[0].GivenName != "Pat00" {
 		t.Fatalf("first = %q, want name order", got.Matches[0].GivenName)
+	}
+}
+
+func TestSearchHandler_NextCursorWalksTheRestWithoutRepeatsOrGaps(t *testing.T) {
+	c := newCast(t)
+	for i := range 45 {
+		c.seedPerson(t, person{Given: fmt.Sprintf("Pat%02d", i), Family: familySmith})
+	}
+	srv, session := c.serve(t, c.EmployeeUID)
+	defer srv.Close()
+	req := client.SearchRequest{Name: querySmith}
+	var seen []string
+	var pages []int
+	for range 4 {
+		got := c.search(t, srv.URL, session, req)
+		seen = append(seen, ids(got.Matches)...)
+		pages = append(pages, len(got.Matches))
+		if got.NextCursor == nil {
+			if got.MoreCount != 0 {
+				t.Fatalf("last page says %d more", got.MoreCount)
+			}
+			break
+		}
+		req.Cursor = *got.NextCursor
+	}
+	if !slices.Equal(pages, []int{20, 20, 5}) {
+		t.Fatalf("page sizes = %v, want [20 20 5]", pages)
+	}
+	if len(slices.Compact(slices.Sorted(slices.Values(seen)))) != 45 {
+		t.Fatalf("saw %d distinct Clients over the pages, want 45", len(slices.Compact(slices.Sorted(slices.Values(seen)))))
+	}
+}
+
+func (c *cast) seedSmiths(t *testing.T, n int) []string {
+	t.Helper()
+	made := make([]string, n)
+	for i := range n {
+		made[i] = c.seedPerson(t, person{Given: fmt.Sprintf("Pat%02d", i), Family: familySmith})
+	}
+	return made
+}
+
+func TestSearchHandler_NextCursorSurvivesItsRowLeavingTheResults(t *testing.T) {
+	const erase = `UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id = $1`
+	const join = `UPDATE clients SET merged_into = (SELECT id FROM clients WHERE given_name = 'Pat00'), merged_at = now() WHERE id = $1`
+	for _, tc := range []struct {
+		name      string
+		total     int
+		statement string
+		gone      int
+		wantFrom  int
+	}{
+		{name: eventErased, total: 30, statement: erase, gone: 19, wantFrom: 20},
+		{name: "joined", total: 30, statement: join, gone: 19, wantFrom: 20},
+		{name: "nothing after it", total: 21, statement: erase, gone: 20, wantFrom: 21},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := newCast(t)
+			smiths := c.seedSmiths(t, tc.total)
+			srv, session := c.serve(t, c.EmployeeUID)
+			defer srv.Close()
+			first := c.search(t, srv.URL, session, client.SearchRequest{Name: querySmith})
+			if first.NextCursor == nil {
+				t.Fatal("first page has no cursor")
+			}
+			for _, id := range smiths[19 : tc.gone+1] {
+				if _, err := c.DB.Admin.ExecContext(t.Context(), tc.statement, id); err != nil {
+					t.Fatalf("remove the cursor's row: %v", err)
+				}
+			}
+			second := c.search(t, srv.URL, session, client.SearchRequest{Name: querySmith, Cursor: *first.NextCursor})
+			if want := smiths[tc.wantFrom:]; !slices.Equal(ids(second.Matches), want) || second.NextCursor != nil || second.MoreCount != 0 {
+				t.Fatalf("second page = %v, want %v: the rows after the removed one, none repeated, none skipped", ids(second.Matches), want)
+			}
+		})
+	}
+}
+
+func ownerSearchingForBoyd(t *testing.T) (c *cast, base, session string, stop func()) {
+	t.Helper()
+	c = newCast(t)
+	c.seedPerson(t, person{Given: givenCamille, Family: familyBoyd})
+	srv, session := c.serve(t, c.OwnerUID)
+	return c, srv.URL, session, srv.Close
+}
+
+func TestSearchHandler_RefusesACursorThatIsNotOneItMinted(t *testing.T) {
+	c, base, session, stop := ownerSearchingForBoyd(t)
+	defer stop()
+	for _, cursor := range []string{"!!not base64!!", "bm90LWEtY2xpZW50", "e30", "eyJvIjoic2VhcmNoIiwiayI6WyJ4Il0sImlkIjoiYSJ9", "eyJvIjoic2VhcmNoIiwiayI6WyJ0cnVlIiwieCIsIjEiLCJhIiwiYiJdLCJpZCI6ImEifQ"} {
+		resp := authedJSON(t, session, http.MethodPost, base+"/api/practices/"+c.PracticeID+"/clients/search", client.SearchRequest{Name: familyBoyd, Cursor: cursor})
+		reqtest.RequireStatus(t, resp, http.StatusBadRequest)
+		if err := resp.Body.Close(); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 
@@ -308,20 +408,18 @@ func TestSearchHandler_AMatchCarriesOnlyWhatAResultLineShows(t *testing.T) {
 }
 
 func TestSearchHandler_IgnoresAMalformedDateOfBirthAndNothingTyped(t *testing.T) {
-	c := newCast(t)
-	c.seedPerson(t, person{Given: givenCamille, Family: familyBoyd})
-	srv, session := c.serve(t, c.OwnerUID)
-	defer srv.Close()
-	if got := c.search(t, srv.URL, session, client.SearchRequest{Name: "nobody"}); got.Matches == nil || len(got.Matches) != 0 || got.MoreCount != 0 {
+	c, base, session, stop := ownerSearchingForBoyd(t)
+	defer stop()
+	if got := c.search(t, base, session, client.SearchRequest{Name: "nobody"}); got.Matches == nil || len(got.Matches) != 0 || got.MoreCount != 0 {
 		t.Fatalf("got %+v, want an empty list and nothing more", got)
 	}
-	if got := c.search(t, srv.URL, session, client.SearchRequest{DateOfBirth: "not a date"}); len(got.Matches) != 0 {
+	if got := c.search(t, base, session, client.SearchRequest{DateOfBirth: "not a date"}); len(got.Matches) != 0 {
 		t.Fatalf("matches = %v, want none", ids(got.Matches))
 	}
-	if got := c.search(t, srv.URL, session, client.SearchRequest{Name: " , ", Phone: "ext"}); len(got.Matches) != 0 {
+	if got := c.search(t, base, session, client.SearchRequest{Name: " , ", Phone: "ext"}); len(got.Matches) != 0 {
 		t.Fatalf("matches = %v, want none for nothing to look for", ids(got.Matches))
 	}
-	if got := c.search(t, srv.URL, session, client.SearchRequest{Name: "boyd", DateOfBirth: "garbled"}); len(got.Matches) != 1 {
+	if got := c.search(t, base, session, client.SearchRequest{Name: familyBoyd, DateOfBirth: "garbled"}); len(got.Matches) != 1 {
 		t.Fatalf("matches = %v, want the name still found", ids(got.Matches))
 	}
 }
@@ -337,7 +435,7 @@ func TestSearchHandler_RefusesEveryContractorAndAdmitsEveryoneElse(t *testing.T)
 		t.Run(reader.Name, func(t *testing.T) {
 			srv, session := c.serve(t, reader.UID)
 			defer srv.Close()
-			resp := authedJSON(t, session, http.MethodPost, srv.URL+"/api/practices/"+c.PracticeID+"/clients/search", client.SearchRequest{Name: "boyd"})
+			resp := authedJSON(t, session, http.MethodPost, srv.URL+"/api/practices/"+c.PracticeID+"/clients/search", client.SearchRequest{Name: familyBoyd})
 			defer resp.Body.Close()
 			reqtest.RequireStatus(t, resp, want[reader.Name])
 		})

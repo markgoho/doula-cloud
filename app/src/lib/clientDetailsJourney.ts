@@ -173,7 +173,9 @@ export function factsChanged(before: ClientRecord, after: ClientRecord): ClientF
 	const keys: ClientFactKey[] = [];
 	const differs = (columns: readonly (keyof ClientRecord)[]) =>
 		columns.some((column) => before[column] !== after[column]);
-	if (differs(['givenName', 'familyName', 'preferredName'])) keys.push('name');
+	for (const column of ['givenName', 'familyName', 'preferredName'] as const) {
+		if (differs([column])) keys.push(column);
+	}
 	if (differs(['dateOfBirth'])) keys.push('dateOfBirth');
 	if (differs(['email'])) keys.push('email');
 	if (differs(['phone'])) keys.push('phone');

@@ -57,10 +57,21 @@
 	import DetailsAfterJoin from './DetailsAfterJoin.svelte';
 	import JoinOnFile from './JoinOnFile.svelte';
 	import { matchedFacts } from './matchedFacts.js';
-	import { DROPPED_ADVICE, joinResult } from './readableChanges.js';
+	import {
+		DROPPED_ADVICE,
+		identityOfDetail,
+		identityOfMatch,
+		joinResult,
+		recordWords,
+		type RecordIdentity
+	} from './readableChanges.js';
+	import { clientDetails } from '#lib/clientDetailsFlow.svelte.js';
+	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { refusedJoin } from './refusedJoin.js';
 
 	const ID_PATTERN = /^[\w-]+$/;
+	const NOTHING_TO_JOIN = 'Nothing was waiting to be joined. To join two records, choose Find the other record.';
+	const NEEDS_OWNER_OR_ADMIN = 'Only an Owner or an Admin can join two records. Ask one of them.';
 	const DIFFERENT_PERSON = 'different';
 	// Named rather than generated, so the error summary can point an
 	// entry at the first radio by id.
@@ -95,7 +106,8 @@
 		return joinResult(editMergeDraft.fields, match);
 	}
 
-	const result = $derived(reviewing ? resultOf(reviewing) : undefined);
+	const reviewed = $derived(reviewing ? previewOf(reviewing) : undefined);
+	const result = $derived(reviewed?.result);
 
 	let answer = $state('');
 	const submission = new FormSubmission();
@@ -122,9 +134,9 @@
 	});
 
 	onMount(() => {
-		if (hasNoDraft && !doorMatchId) {
-			void goto(detailHref(clientId));
-		}
+		if (!hasNoDraft || doorMatchId) return;
+		const words = isOwnerOrAdmin(page.data.session) ? NOTHING_TO_JOIN : NEEDS_OWNER_OR_ADMIN;
+		void gotoWithOutcome(detailHref(clientId), words);
 	});
 
 	/*
@@ -161,11 +173,27 @@
 	]);
 
 	const chosenMatch = $derived(editMergeDraft.matches.find((entry) => entry.id === answer));
+	const previewMatch = $derived(chosenMatch ?? (editMergeDraft.matches.length === 1 ? editMergeDraft.matches[0] : undefined));
+	const preview = $derived(answer !== DIFFERENT_PERSON && previewMatch ? previewOf(previewMatch) : undefined);
 	const buttonLabel = $derived.by(() => {
 		if (answer === DIFFERENT_PERSON) return 'Save without joining';
-		if (!chosenMatch) return 'Continue';
-		return resultOf(chosenMatch).isUnchanged ? 'Join the two records' : 'Review the join';
+		return previewMatch && resultOf(previewMatch).isUnchanged ? 'Join the two records' : 'Review the join';
 	});
+
+	function openIdentity(): RecordIdentity {
+		const stored = clientDetails.record;
+		return stored ? identityOfDetail(stored) : { name: fullName(editMergeDraft.fields), kinds: [], doulaNames: [] };
+	}
+
+	function previewOf(match: CollisionMatch) {
+		const kept = match.wouldSurvive ? identityOfMatch(match) : openIdentity();
+		const closed = match.wouldSurvive ? openIdentity() : identityOfMatch(match);
+		return {
+			result: resultOf(match),
+			kept: recordWords(kept, practiceTimeZone()),
+			closed: recordWords(closed, practiceTimeZone())
+		};
+	}
 
 	async function saveAsDifferentPerson() {
 		await submission.run(async () => {
@@ -247,16 +275,16 @@
 		{steps}
 		backHref={base}
 		question={{ as: 'legend', text: 'Join the two records into one?' }}
-		hint={`Nothing has been saved yet. ${result.name}'s record is kept, and the other is closed as a duplicate. No new record is created.`}
+		hint="Nothing has been saved yet. The other record is closed as a duplicate. No new record is created."
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	>
 		{#snippet content()}
 			<stack-l space="var(--space-5)">
-				<DetailsAfterJoin name={result.name} rows={result.rows} />
+				<DetailsAfterJoin name={result.name} rows={result.rows} kept={reviewed?.kept} closed={reviewed?.closed} />
 				<Text
 					step="body-sm"
 					tone="muted"
-					text="Whatever the closed record holds comes across to the kept record: its pieces of care, with their Contracts, Invoices, Visits and Messages, its requests and notes, and its portal sign-in. A portal invite that has not been accepted is withdrawn. Each Activity entry stays labeled with the record it was written on."
+					text="The kept record also gets everything on the closed record: its pieces of care, with their Contracts, Invoices, Visits and Messages, its requests and notes, and its portal sign-in. A portal invite that has not been accepted is withdrawn. Each Activity entry stays labeled with the record it was written on."
 				/>
 			</stack-l>
 		{/snippet}
@@ -291,6 +319,11 @@
 						onChange={(chosen) => (answer = chosen)}
 						error={answerError}
 					/>
+					{#if preview}
+						<DetailsAfterJoin name={preview.result.name} rows={preview.result.rows} kept={preview.kept} closed={preview.closed} />
+					{:else if answer === ''}
+						<Text step="body-sm" tone="muted" text="Choose a record to see what joining would do." />
+					{/if}
 					<Text
 						step="body-sm"
 						tone="muted"

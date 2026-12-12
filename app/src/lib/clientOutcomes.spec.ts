@@ -17,6 +17,12 @@ describe('factsSaved', () => {
 		expect(factsSaved(['phone'])).toBe('Phone number saved.');
 		expect(factsSaved(['name'])).toBe('Name saved.');
 		expect(factsSaved(['answers'])).toBe('Answers saved.');
+		expect(factsSaved(['preferredName'])).toBe('Preferred name saved.');
+	});
+
+	it('names each name apart, in the order Activity lists them', () => {
+		expect(factsSaved(['preferredName', 'givenName'])).toBe('Given name and preferred name saved.');
+		expect(factsSaved(['familyName'])).toBe('Family name saved.');
 	});
 
 	it('names two facts', () => {

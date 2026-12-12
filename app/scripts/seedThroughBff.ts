@@ -95,6 +95,14 @@ A Practice's founding Owner, as signup made her.
 */
 export interface FoundedPractice extends PracticeSession {
 	staffId: string;
+	idToken: string;
+}
+
+/**
+The emulator account id an ID token names.
+*/
+export function localIdOf(idToken: string): string {
+	return JSON.parse(Buffer.from(idToken.split('.', 2)[1], 'base64url').toString('utf8')).sub;
 }
 
 // A Practice starts the way a real one does: an emulator account, then
@@ -114,7 +122,7 @@ export async function signUpPractice(request: APIRequestContext, founder: Founde
 			timezone: 'America/New_York'
 		}
 	);
-	return { practiceId, staffId, owner: await signIn(request, API_URL, idToken) };
+	return { practiceId, staffId, idToken, owner: await signIn(request, API_URL, idToken) };
 }
 
 /**

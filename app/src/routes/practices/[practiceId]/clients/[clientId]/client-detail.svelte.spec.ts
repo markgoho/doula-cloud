@@ -174,7 +174,7 @@ describe('the record header', () => {
 	it('draws no Start new work for a contractor, and no money', async () => {
 		await setup({
 			isContractor: true,
-			overrides: { owed: undefined, engagements: baseDetail.engagements.map((piece) => ({ ...piece, owedCents: undefined, overdueCents: undefined })) }
+			overrides: { can: { changeDetails: true, startWork: false, join: false }, owed: undefined, engagements: baseDetail.engagements.map((piece) => ({ ...piece, owedCents: undefined, overdueCents: undefined })) }
 		});
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
@@ -355,6 +355,13 @@ describe('Care', () => {
 		await expect.element(testPage.getByText('Dec 2', { exact: true }).first()).toBeVisible();
 	});
 
+	it('names the Doula asked for on the one waiting request that chose her, and draws no row on the other', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('Doula asked for')).toBeVisible();
+		await expect.element(testPage.getByText('Bartholomew Fitzgerald-Montgomery Okonkwo-Delacroix')).toBeVisible();
+	});
+
 	it('says a withdraw failed and keeps the card', async () => {
 		await setup();
 		apiFetchWithSession.mockImplementation((path: string) =>
@@ -415,9 +422,62 @@ describe('Details', () => {
 
 	it('shows Not given on a blank row that cannot be edited', async () => {
 		atSection('details');
-		await setup({ overrides: { standing: 'merged', familyName: '' } });
+		await setup({ overrides: { can: { changeDetails: false, startWork: false, join: false }, familyName: '' } });
 
 		await expect.element(testPage.getByText('Not given').first()).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Change' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: "Add Persephone's details" })).not.toBeInTheDocument();
+	});
+
+	it('draws no Find the other record when the read does not allow a join', async () => {
+		atSection('details');
+		await setup({ roles: ['owner'], isOwner: true, overrides: { can: { changeDetails: true, startWork: true, join: false } } });
+
+		await expect.element(testPage.getByRole('link', { name: 'Change' }).first()).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Find the other record' })).not.toBeInTheDocument();
+	});
+
+	it('draws Find the other record when the read allows a join', async () => {
+		atSection('details');
+		await setup({ roles: ['doula'] });
+
+		await expect.element(testPage.getByRole('link', { name: 'Find the other record' })).toBeVisible();
+	});
+
+	it('draws no Start new work when the read does not allow it', async () => {
+		await setup({ roles: ['owner'], isOwner: true, overrides: { can: { changeDetails: true, startWork: false, join: false } } });
+
+		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
+	});
+
+	it('draws nothing to change when the read carries no permissions', async () => {
+		atSection('details');
+		await setup({ overrides: { can: undefined } });
+
+		await expect.element(testPage.getByText('Not given').first()).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Change' })).not.toBeInTheDocument();
+	});
+
+	it('draws no Add details button once all seven details are given', async () => {
+		atSection('details');
+		await setup({
+			overrides: {
+				familyName: 'Ochieng-Whitfield',
+				preferredName: 'Persy',
+				dateOfBirth: '1990-01-02',
+				email: 'persephone@example.test',
+				phone: '5855550101',
+				addressLine1: '1 Main St',
+				addressLocality: 'Rochester',
+				addressRegion: 'NY',
+				addressPostalCode: '14604'
+			}
+		});
+
+		await expect.element(testPage.getByRole('link', { name: 'Change' }).first()).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: "Add Persephone's details" })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('details given.')).not.toBeInTheDocument();
 	});
 
 	it.each([
@@ -638,7 +698,7 @@ describe('Activity', () => {
 		await expect
 			.element(testPage.getByText('Date of birth, phone number and address changed. Answers changed: Pronouns, Consents to photos at the birth, Planned setting and 1 more'))
 			.toBeVisible();
-		await expect.element(testPage.getByText('Details changed (erased since) (from the joined record)')).toBeVisible();
+		await expect.element(testPage.getByText('Details changed (erased since) (on the record that was closed)')).toBeVisible();
 		await expect
 			.element(testPage.getByText("Persephone's record was joined with another record, most recently on Jun 14, 2026 by Anne-Marie Ochieng-Whitfield. Entries from the other record say so."))
 			.toBeVisible();

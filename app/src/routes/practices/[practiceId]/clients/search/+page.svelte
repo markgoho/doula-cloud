@@ -18,7 +18,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import type { RouteId } from '$app/types';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { searchClients, type ClientSearchMatch, type ClientSearchFields } from '#lib/client.js';
+	import type { ClientSearchMatch, ClientSearchFields } from '#lib/client.js';
 	import { loadClientDetail } from '#lib/clientDetail.js';
 	import { rememberOpenedFromSearch } from '#lib/clientSearchStore.js';
 	import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
@@ -51,7 +51,8 @@
 	import ContractorDoor from '../ContractorDoor.svelte';
 	import type { PageProps as PageProperties } from './$types';
 	import { forgetSearch, recallSearch, rememberSearch } from './searchMemory.js';
-	import { careLine, matchedLine, moreLine } from './searchResult.js';
+	import { searchPage } from './searchPage.js';
+	import { addedMoreLine, careLine, matchedLine, moreLine } from './searchResult.js';
 
 	// #501 (ADR-0017): +page.ts's load already decided, before this
 	// component mounted, whether the caller is a contractor Doula with
@@ -69,6 +70,7 @@
 
 	const ID_PATTERN = /^[\w-]+$/;
 	const NOT_SEARCHED = 'We could not search. What you typed is kept. Try again.';
+	const NOT_SHOWN_MORE = 'We could not show more Clients. The ones above are kept. Try again.';
 	const NOTHING_TYPED = 'Type a name, a date of birth, an email address or a phone number.';
 
 	const practiceId = $derived(page.params.practiceId!);
@@ -80,7 +82,10 @@
 	async function readPairedName(id: string): Promise<void> {
 		try {
 			const record = await loadClientDetail(apiFetchWithSession, practiceId, id);
-			if (pairedId === id) pairedName = fullName(record);
+			if (pairedId === id) {
+					pairedName = fullName(record);
+					if (name === '') name = pairedName;
+				}
 		} catch {
 			pairedName = '';
 		}
@@ -106,7 +111,13 @@
 	let hasSearched = $state(false);
 	let found = $state<ClientSearchMatch[]>([]);
 	let moreCount = $state(0);
+	let nextCursor = $state<string | undefined>();
+	let searchedFields = $state<ClientSearchFields | undefined>();
+	let moreFailure = $state('');
+	let isLoadingMore = $state(false);
 	let searchToken = $state(0);
+	let focusedAfterMore = $state<string | undefined>();
+	let addedLine = $state('');
 	const matches = $derived(found.filter((match) => match.id !== pairedId));
 
 	function currentFields(): ClientSearchFields {
@@ -160,6 +171,10 @@
 		hasSearched = false;
 		found = [];
 		moreCount = 0;
+		nextCursor = undefined;
+		moreFailure = '';
+		addedLine = '';
+		focusedAfterMore = undefined;
 		await submission.run(async () => {
 			if (!composedDateOfBirth.ok) {
 				return [dateRefusalError(dateOfBirthId, composedDateOfBirth)];
@@ -170,10 +185,12 @@
 				return [{ message: NOTHING_TYPED, targetId: nameId }];
 			}
 			try {
-				const result = await searchClients(apiFetchWithSession, practiceId, fields);
-				found = result.matches;
-				moreCount = result.moreCount;
-				if (!pairedId) rememberSearch({ practiceId, fields, result });
+				const result = await searchPage(apiFetchWithSession, practiceId, fields);
+					found = result.matches;
+					moreCount = result.moreCount;
+					nextCursor = result.nextCursor;
+					searchedFields = fields;
+					if (!pairedId) rememberSearch({ practiceId, fields, result });
 			} catch (error) {
 				failure = failureWords(error);
 				return;
@@ -210,6 +227,11 @@
 		restore(remembered.fields);
 		found = remembered.result.matches;
 		moreCount = remembered.result.moreCount;
+		nextCursor = remembered.result.nextCursor;
+		searchedFields = remembered.fields;
+		moreFailure = '';
+		addedLine = '';
+		focusedAfterMore = undefined;
 		hasSearched = true;
 		searchToken += 1;
 		void refreshRemembered(remembered.fields, searchToken);
@@ -217,18 +239,60 @@
 
 	async function refreshRemembered(fields: ClientSearchFields, token: number): Promise<void> {
 		try {
-			const result = await searchClients(apiFetchWithSession, practiceId, fields);
-			if (searchToken !== token) return;
-			found = result.matches;
-			moreCount = result.moreCount;
-			rememberSearch({ practiceId, fields, result });
+			const result = await searchPage(apiFetchWithSession, practiceId, fields);
+			if (searchToken !== token || isLoadingMore) return;
+			const hasLaterPages = found.length > result.matches.length;
+			const freshIds = new Set(result.matches.map((match) => match.id));
+			found = [
+				...result.matches,
+				...found.slice(result.matches.length).filter((match) => !freshIds.has(match.id))
+			];
+			if (!hasLaterPages) {
+				moreCount = result.moreCount;
+				nextCursor = result.nextCursor;
+			}
+			rememberSearch({ practiceId, fields, result: { matches: found, moreCount, nextCursor } });
 		} catch {
 			return;
 		}
 	}
 
+	async function showMore() {
+		if (!searchedFields || !nextCursor || isLoadingMore) return;
+		const fields = searchedFields;
+		const token = searchToken;
+		isLoadingMore = true;
+		moreFailure = '';
+		addedLine = '';
+		try {
+			const result = await searchPage(apiFetchWithSession, practiceId, fields, nextCursor);
+			if (searchToken !== token) return;
+			const held = new Set(found.map((match) => match.id));
+			const added = result.matches.filter((match) => !held.has(match.id));
+			found = [...found, ...added];
+			moreCount = result.moreCount;
+			nextCursor = result.nextCursor;
+			const firstShown = added.find((match) => match.id !== pairedId);
+			if (firstShown) {
+				focusedAfterMore = firstShown.id;
+				addedLine = addedMoreLine(added.filter((match) => match.id !== pairedId).length);
+			}
+			if (!pairedId) rememberSearch({ practiceId, fields, result: { matches: found, moreCount, nextCursor } });
+		} catch (error) {
+			if (searchToken === token) moreFailure = error instanceof RefusalError ? NOT_SHOWN_MORE : CONNECTION_PROBLEM;
+		} finally {
+			isLoadingMore = false;
+		}
+	}
+
 	function showResults(section: Element) {
 		section.scrollIntoView({ block: 'start' });
+	}
+
+	function focusWhenAdded(clientId: string) {
+		return (row: Element) => {
+			if (focusedAfterMore === clientId) row.querySelector('a')?.focus();
+		};
 	}
 
 	function noMatchWords(typedName: string): string {
@@ -240,6 +304,7 @@
 
 	function resultsHeading(): string {
 		if (matches.length === 0) return 'No Clients match.';
+		if (moreCount > 0) return `${matches.length} of ${matches.length + moreCount} matches`;
 		return matches.length === 1 ? '1 match' : `${matches.length} matches`;
 	}
 </script>
@@ -336,7 +401,7 @@
 				{#if matches.length > 0}
 					<ul class="matches">
 						{#each matches as match (match.id)}
-							<li>
+							<li {@attach focusWhenAdded(match.id)}>
 								<stack-l space="var(--space-1)">
 									<Link
 										href={resultHref(match.id)}
@@ -351,9 +416,25 @@
 							</li>
 						{/each}
 					</ul>
-					{#if moreCount > 0}
-						<Text tone="variant" text={moreLine(moreCount)} />
+					{#if addedLine}
+						<Notice variant="status" message={addedLine} />
 					{/if}
+					{#if moreCount > 0}
+							<Text tone="variant" text={moreLine(moreCount)} />
+							{#if nextCursor}
+								<cluster-l space="var(--space-3)" align="center">
+									<Button
+										label={isLoadingMore ? 'Showing more…' : 'Show more'}
+										variant="secondary"
+										loading={isLoadingMore}
+										onClick={showMore}
+									/>
+								</cluster-l>
+							{/if}
+							{#if moreFailure}
+								<Notice variant="error" message={moreFailure} />
+							{/if}
+						{/if}
 					{#if !pairedId}
 						<stack-l space="var(--space-4)">
 							<Text

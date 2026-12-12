@@ -33,6 +33,7 @@ import { API_URL, DEV_SERVER_ORIGIN } from '../e2e/ports';
 import { provisionTail, type DoulaSession, type ProvisionedClient } from '../e2e/simulation/provision';
 import { describeWorld, type SeededClient } from '../e2e/simulation/world';
 import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backdateContractNotices, backdateContracts, backdateDoulaAttached, backdateEngagementEnd, backdateEngagementHistory, backdateEngagementRequests, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, eraseClientRecord, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readStaffInviteToken, seedFoundingGrant, seedStartNotes, seedStripeRail, seedWorkStarted, setPortalInviteDelivery, simulatedDateAfter, suppressEmail, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
+import { signInEnrolled } from '../e2e/mfa';
 import { acceptStaffInvite } from '../e2e/staffSignup';
 import { TYPICAL_PRACTICE_NAME, TYPICAL_STAFF, type TypicalStaff } from '../src/routes/typicalPilot';
 import {
@@ -44,6 +45,7 @@ import {
 	demoAddress,
 	instantAfter,
 	invitePortal,
+	localIdOf,
 	portalSessionFor,
 	readOk,
 	send,
@@ -1735,6 +1737,109 @@ async function seedClientRecordStates(
 	});
 	backdateClients([{ clientId: colette, addedAt: at(40, '10:00'), activity: [at(40, '10:00')] }]);
 	eraseClientRecord(practiceId, colette, ownerStaffId, at(9, '11:15'));
+
+	// Twenty-five Clients of one family name, so a search for it runs past one page of 20.
+	const hargroves = [];
+	for (const [index, givenName] of HARGROVE_GIVEN_NAMES.entries()) {
+		const clientId = await createClient(request, roster, owner, {
+			givenName,
+			familyName: 'Hargrove',
+			...(index % 3 === 0 && { email: demoAddress(givenName, 'Hargrove') }),
+			...(index % 4 === 0 && { phone: `(585) 555-02${String(index).padStart(2, '0')}` })
+		});
+		const care = HARGROVE_CARE[givenName];
+		if (care) startWork(clientId, care, 'intake', at(20, '11:00'), priya.staffId, dee.staffId);
+		hargroves.push({ clientId, addedAt: at(30 + index, '10:00'), activity: [at(30 + index, '10:00')] });
+	}
+	backdateClients(hargroves);
+
+	// Odette Fairweather typed twice: the first record has her birth care, a Contract and a phone; the second came later with no care and a different phone, an email and one answer the first lacks.
+	const odette = await createClient(request, roster, owner, {
+		givenName: 'Odette',
+		familyName: 'Fairweather',
+		phone: '(585) 555-0147',
+		dateOfBirth: '1991-04-09',
+		fieldValues: { 'care-provider': 'Dr. Lena Oyelaran, Strong Midwives' }
+	});
+	const odetteBirthId = startWork(odette, 'birth', 'active', at(140, '10:00'));
+	await putOn(odetteBirthId, staff.rowan);
+	await contractFor(
+		request,
+		roster,
+		today,
+		{ client: { givenName: 'Odette', familyName: 'Fairweather', kind: 'birth' }, clientId: odette, engagementId: odetteBirthId, email: '' },
+		undefined,
+		{ send: false, startsOn: dayAfter(today, -120), endsOn: dayAfter(today, 60) }
+	);
+	backdateDoulaAttached(odetteBirthId, at(140, '10:20'));
+	const odetteAgain = await createClient(
+		request,
+		roster,
+		priya.headers,
+		{
+			givenName: 'Odette',
+			familyName: 'Fairweather',
+			phone: '(585) 555-0188',
+			email: demoAddress('Odette', 'Fairweather'),
+			dateOfBirth: '1991-04-09',
+			fieldValues: { 'found-us': 'A friend' }
+		},
+		true
+	);
+	backdateClients([
+		{ clientId: odette, addedAt: at(150, '09:30'), activity: [at(150, '09:30')] },
+		{ clientId: odetteAgain, addedAt: at(4, '14:20'), activity: [at(4, '14:20')] }
+	]);
+}
+
+const HARGROVE_GIVEN_NAMES = [
+	'Anneliese', 'Bronwyn', 'Cordelia', 'Dalila', 'Elspeth', 'Freya', 'Giselle', 'Harriet', 'Ilse', 'Jocelyn', 'Kaveri', 'Lorena', 'Matilda',
+	'Noor', 'Ottilie', 'Pilar', 'Rhiannon', 'Saoirse', 'Thalia', 'Ursula', 'Vesna', 'Winifred', 'Xiomara', 'Yara', 'Zelda'
+];
+const HARGROVE_CARE: Record<string, 'birth' | 'postpartum' | undefined> = { Bronwyn: 'birth', Harriet: 'postpartum', Saoirse: 'postpartum' };
+
+const ERASE_OWNER = { givenName: 'Marguerite', familyName: 'Ellison', practiceName: 'Willowbrook Doula Circle' };
+const ERASE_CLIENTS = [
+	{ givenName: 'Corinne', familyName: 'Delacroix' },
+	{ givenName: 'Philippa', familyName: 'Navarro' }
+];
+
+/**
+The Owner who can reach the Erase confirm step, and the session that carries her second factor.
+*/
+export interface EraseOwner {
+	name: string;
+	email: string;
+	practiceName: string;
+	practiceUrl: string;
+	clientUrl: string;
+	cookieValue: string;
+}
+
+// A small second Practice with no care and no money, so erasing a Client there changes nothing a round of Rooted walks. Its Owner is enrolled with the emulator's phone factor and her session minted off the token that carries it: the emulator has no TOTP, and the /login form answers TOTP only, so the session is handed over as a cookie (mfa.ts says why).
+async function seedEraseOwner(request: APIRequestContext): Promise<EraseOwner> {
+	const email = demoAddress(ERASE_OWNER.givenName, ERASE_OWNER.familyName);
+	const founded = await signUpPractice(request, { email, ...ERASE_OWNER, workState: 'NY' });
+	const [first] = await Promise.all(
+		ERASE_CLIENTS.map((client) =>
+			send<{ id: string }>(request, 'POST', `/api/practices/${founded.practiceId}/clients`, founded.owner, {
+				...NO_FACTS,
+				...client,
+				email: demoAddress(client.givenName, client.familyName),
+				override: false
+			})
+		)
+	);
+	const enrolled = await signInEnrolled(request, founded.idToken, localIdOf(founded.idToken));
+	const practiceUrl = `${DEV_SERVER_ORIGIN}/practices/${founded.practiceId}`;
+	return {
+		name: `${ERASE_OWNER.givenName} ${ERASE_OWNER.familyName}`,
+		email,
+		practiceName: ERASE_OWNER.practiceName,
+		practiceUrl,
+		clientUrl: `${practiceUrl}/clients/${first.id}`,
+		cookieValue: enrolled.Cookie.replace('__session=', '')
+	};
 }
 
 export interface DemoPractice {
@@ -1742,6 +1847,8 @@ export interface DemoPractice {
 	// false when this call found the demo Practice already there and wrote
 	// nothing to it.
 	seeded: boolean;
+	// Only on the call that seeded: the session is minted then and cannot be again.
+	eraseOwner?: EraseOwner;
 }
 
 // The demo Practice this stack already holds, or undefined on a fresh
@@ -1810,7 +1917,7 @@ export async function seedDemoPractice(request: APIRequestContext): Promise<Demo
 	await seedWalkStates(request, roster, today, tail, unsigned);
 	await seedClientRecordStates(request, roster, today, { camille, tessa, imani });
 	backdateClientsToTheirCare();
-	return { practiceId: roster.practiceId, seeded: true };
+	return { practiceId: roster.practiceId, seeded: true, eraseOwner: await seedEraseOwner(request) };
 }
 
 const MAGIC_LINK_SUBJECT = 'Your DoulaCloud sign-in link';
@@ -1859,6 +1966,20 @@ export async function mintPortalLinks(request: APIRequestContext): Promise<Porta
 	};
 }
 
+function eraseOwnerLines(owner: EraseOwner | undefined): string[] {
+	if (owner === undefined) {
+		return ['  The Erase step: its Owner’s session was printed when the stack was seeded; stop dev:full and start it again for a new one.', ''];
+	}
+	return [
+		`  The Erase step: ${owner.name} (${owner.email}) owns ${owner.practiceName}, a second Practice with two Clients and nothing owed.`,
+		'    She has a second factor, so /login cannot sign her in (the emulator has no TOTP). Skip the code step with her session: on the dev origin,',
+		'    run this in the browser console, then open her Client and choose Erase:',
+		`    document.cookie = '__session=${owner.cookieValue}; path=/'`,
+		`    ${owner.clientUrl}`,
+		''
+	];
+}
+
 /**
 What a person needs to sign in, as the lines dev:full prints.
 */
@@ -1874,6 +1995,7 @@ export function demoSummary(practice: DemoPractice, links: PortalLinks): string 
 		'    Every other Rooted Staff member signs in the same way, at given.family@sim.doula.cloud.',
 		`  The Practice: ${practiceUrl}`,
 		'',
+		...eraseOwnerLines(practice.eraseOwner),
 		'  Clients have no password. Each sign-in link is good for 15 minutes and one use.',
 		`    ${DEMO_CLIENT_EMAIL} (Camille Boyd): ${links.camille}`,
 		`    ${AFTER_A_LOSS_CLIENT_EMAIL} (Mira Castellanos, after a loss): ${links.afterALoss}`,

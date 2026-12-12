@@ -145,7 +145,7 @@ export function careStateLine(engagements: readonly RecordEngagement[]): string 
 	const pieces = orderedCare(engagements);
 	const [newest, previous] = pieces;
 	if (!newest) return undefined;
-	if (!previous) return `${lead(newest)}.`;
+	if (!previous) return undefined;
 	if (pieces.length > 2) {
 		const before = pieces.slice(1).map((piece) => endedWords(piece, newest));
 		const count = COUNT_WORDS[before.length] ?? String(before.length);
@@ -233,6 +233,7 @@ export function cardRows(piece: RecordEngagement, zone: string, options: { showD
 
 export function requestRows(request: EngagementRequestSummary, zone: string): CardRow[] {
 	const rows: CardRow[] = [{ label: 'Asked by', value: request.requestedByName }];
+	if (request.doulaName) rows.push({ label: 'Doula asked for', value: request.doulaName });
 	if (request.state !== 'refused') {
 		rows.push({ label: 'Asked', value: formatInstantThisYear(request.requestedAt, zone) });
 	}
@@ -333,7 +334,7 @@ export function activityWords(entry: RecordActivityEntry): string {
 			}
 		}
 	})();
-	return entry.fromMergedRecord ? `${sentence} (from the joined record)` : sentence;
+	return entry.fromMergedRecord ? `${sentence} (on the record that was closed)` : sentence;
 }
 
 export function activityIconFor(entry: RecordActivityEntry): IconName {

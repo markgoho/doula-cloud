@@ -63,6 +63,12 @@ type RequestSummary struct {
 	DecidedAt       *time.Time `json:"decidedAt,omitempty"`
 	Reason          *string    `json:"reason,omitempty"`
 	EngagementID    *string    `json:"engagementId,omitempty"`
+	// DoulaStaffID and DoulaName are the Doula the asker chose, as
+	// engagementrequest.DetailResponse carries them: absent for "No Doula
+	// yet", and DoulaName is activity.DepartedStaffName where her staff row
+	// no longer reads for this Practice.
+	DoulaStaffID *string `json:"doulaStaffId,omitempty"`
+	DoulaName    *string `json:"doulaName,omitempty"`
 }
 
 // HistoryEntry is one row of a Client's merged history -- her
@@ -171,6 +177,31 @@ type DetailResponse struct {
 	// who added it are read. Owner and Admin only, because that page is:
 	// a Doula who reads her record is not told they exist.
 	ConsultationRequests []LinkedConsultationRequest `json:"consultationRequests,omitempty"`
+	// Can is what the reader may do on this record, decided here so a screen
+	// decides nothing. Absent on a merged record's redirect.
+	Can *RecordCan `json:"can,omitempty"`
+}
+
+// RecordCan is the writes the reader may make on a Client record, each the
+// rule of the route that takes it: ChangeDetails is EditHandler (any reader
+// of a live record), StartWork is engagementrequest.RequestHandler (a live
+// record, never a contractor Doula), Join is MergeHandler's open search (a
+// live record, Owner or Admin only).
+type RecordCan struct {
+	ChangeDetails bool `json:"changeDetails"`
+	StartWork     bool `json:"startWork"`
+	Join          bool `json:"join"`
+}
+
+func recordCan(reader staffauth.Reader, standing clientstanding.Standing) *RecordCan {
+	canEdit, _ := clientstanding.ActEdit.Check(standing)
+	canRequest, _ := clientstanding.ActRequestEngagement.Check(standing)
+	canMerge, _ := clientstanding.ActMerge.Check(standing)
+	return &RecordCan{
+		ChangeDetails: canEdit,
+		StartWork:     canRequest && !reader.IsAmbientContractor(),
+		Join:          canMerge && reader.IsOwnerOrAdmin(),
+	}
 }
 
 // LinkedConsultationRequest is one request added as a Client, by id and
@@ -328,6 +359,7 @@ func DetailHandler() http.Handler {
 			PortalInviteDelivery:      portalDelivery,
 			PortalInvite:              portalDates,
 			EmailSuppressed:           portalState.EmailSuppressed,
+			Can:                       recordCan(c.Reader, standing),
 		}
 		if c.Reader.IsOwnerOrAdmin() {
 			out.ConsultationRequests, err = listLinkedConsultationRequests(r.Context(), c.Tx, c.ClientID)
@@ -410,6 +442,9 @@ func historyForContractor(ctx context.Context, c staffauth.Call, history []Histo
 			if !reach {
 				continue
 			}
+			unnamed := *req
+			unnamed.DoulaStaffID, unnamed.DoulaName = nil, nil
+			entry.EngagementRequest = &unnamed
 		}
 		if ev := entry.ClientEvent; ev != nil {
 			shaped := *ev
@@ -655,10 +690,12 @@ func openDiff(ctx context.Context, tx *sql.Tx, clientID string, stored []byte) j
 func listRequestsForClient(ctx context.Context, tx *sql.Tx, clientID string) ([]RequestSummary, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT r.id, r.kind::text, r.state::text, r.requested_by, rs.name, r.requested_at,
-		        r.decided_by, ds.name, r.decided_at, r.reason, r.engagement_id
+		        r.decided_by, ds.name, r.decided_at, r.reason, r.engagement_id,
+		        r.doula_staff_id, dl.name
 		 FROM engagement_requests r
 		 JOIN staff rs ON rs.id = r.requested_by
 		 LEFT JOIN staff ds ON ds.id = r.decided_by
+		 LEFT JOIN staff dl ON dl.id = r.doula_staff_id
 		 WHERE r.client_id = $1 ORDER BY r.requested_at`,
 		clientID,
 	)
@@ -671,10 +708,10 @@ func listRequestsForClient(ctx context.Context, tx *sql.Tx, clientID string) ([]
 	requests := []RequestSummary{}
 	for rows.Next() {
 		var req RequestSummary
-		var decidedBy, decidedByName, reason, engagementID sql.NullString
+		var decidedBy, decidedByName, reason, engagementID, doulaStaffID, doulaName sql.NullString
 		var decidedAt sql.NullTime
 		if err := rows.Scan(&req.RequestID, &req.Kind, &req.State, &req.RequestedBy, &req.RequestedByName, &req.RequestedAt,
-			&decidedBy, &decidedByName, &decidedAt, &reason, &engagementID); err != nil {
+			&decidedBy, &decidedByName, &decidedAt, &reason, &engagementID, &doulaStaffID, &doulaName); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("client: scan request: %w", err)
 		}
@@ -692,6 +729,14 @@ func listRequestsForClient(ctx context.Context, tx *sql.Tx, clientID string) ([]
 		}
 		if engagementID.Valid {
 			req.EngagementID = &engagementID.String
+		}
+		if doulaStaffID.Valid {
+			req.DoulaStaffID = &doulaStaffID.String
+			name := activity.DepartedStaffName
+			if doulaName.Valid {
+				name = doulaName.String
+			}
+			req.DoulaName = &name
 		}
 		requests = append(requests, req)
 	}

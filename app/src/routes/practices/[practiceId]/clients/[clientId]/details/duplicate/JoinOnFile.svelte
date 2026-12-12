@@ -27,9 +27,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
-	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import QuestionPage from '#lib/components/templates/QuestionPage.svelte';
-	import { formatClientSince } from '#lib/dates.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
@@ -38,7 +36,7 @@
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { detailsQuestions } from '../details.js';
 	import DetailsAfterJoin from './DetailsAfterJoin.svelte';
-	import { answerPairs, DROPPED_ADVICE, joinResult } from './readableChanges.js';
+	import { answerPairs, DROPPED_ADVICE, identityOfDetail, joinResult, recordWords } from './readableChanges.js';
 	import { refusedJoin } from './refusedJoin.js';
 
 	let { otherId }: { otherId: string } = $props();
@@ -80,13 +78,8 @@
 			: undefined
 	);
 
-	function recordLine(record: ClientDetail | undefined): string {
-		if (!record) return '';
-		const since = record.createdAt ? `Client since ${formatClientSince(record.createdAt, practiceTimeZone())}` : '';
-		const count = record.engagements.length;
-		const care = count === 0 ? 'No care yet' : (count === 1 ? '1 piece of care' : `${count} pieces of care`);
-		return [since, care].filter(Boolean).join(' · ');
-	}
+	const kept = $derived(sides ? recordWords(identityOfDetail(sides.kept), practiceTimeZone()) : '');
+	const closed = $derived(sides ? recordWords(identityOfDetail(sides.closed), practiceTimeZone()) : '');
 
 	let answer = $state('');
 	let answerError = $state<string | undefined>();
@@ -149,7 +142,7 @@
 		backHref={recordHref(clientId, '#details')}
 		caption={detailsQuestions.caption}
 		question={{ as: 'legend', text: `Is this the same person as ${open ? fullName(open) : 'this record'}?` }}
-		hint="Nothing has been saved yet. Here is what joining the two records would do."
+		hint={`Nothing has been saved yet. Here is what joining the two records would do.${canJoin ? ' This cannot be undone.' : ''}`}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	>
 		{#snippet content()}
@@ -162,18 +155,11 @@
 				</stack-l>
 			{:else if preview.value && other.value && open && result}
 				<stack-l space="var(--space-5)">
-					<SummaryList
-						rows={[
-							{ label: 'This record', value: `${fullName(open)} · ${recordLine(open)}` },
-							{ label: 'The other record', value: `${fullName(other.value)} · ${recordLine(other.value)}` },
-							{ label: 'Record kept', value: `${result.name}'s record. The other is closed.` }
-						]}
-					/>
+					<DetailsAfterJoin name={result.name} rows={result.rows} {kept} {closed} />
 					<stack-l space="var(--space-3)">
-						<Heading level={2} variant="section" text="Care, requests and notes that come across" />
+						<Heading level={2} variant="section" text="Added from the other record" />
 						<Text tone="variant" text={movedWords(preview.value.moves)} />
 					</stack-l>
-					<DetailsAfterJoin name={result.name} rows={result.rows} />
 					{#if preview.value.waitingInviteRevoked}
 						<Notice
 							variant="info"
@@ -207,9 +193,6 @@
 				<stack-l space="var(--space-3)">
 					{#if result?.hasDropped}
 						<Text text={DROPPED_ADVICE} />
-					{/if}
-					{#if answer === JOIN}
-						<Text text="This cannot be undone." />
 					{/if}
 					<Button type="submit" label={buttonLabel} loading={submission.isSubmitting} />
 				</stack-l>

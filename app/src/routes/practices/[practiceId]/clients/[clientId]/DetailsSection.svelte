@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import type { ClientDetail } from '#lib/clientDetail.js';
 	import { holdChangeFocus } from '#lib/changeFocus.js';
-	import { hasEveryDetail } from '#lib/clientDetailsJourney.js';
 	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
 	import { formatCalendarDay, formatInstantThisYear } from '#lib/dates.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
@@ -66,7 +65,7 @@
 
 	const counts = $derived(detailsGiven(detail));
 	const missing = $derived(counts.total - counts.given);
-	const isRunShown = $derived(isEditable && !hasEveryDetail(detail));
+	const isRunShown = $derived(isEditable && missing > 0);
 
 	function row(label: string, value: string, slug: string, changes: string, add: string): DetailRow {
 		if (detail.erasedAt) return { label, value: 'Erased' };
@@ -192,10 +191,8 @@
 	</SummaryList>
 {/snippet}
 
-{#if missing > 0 && isEditable}
-	<Text text="{counts.given} of {counts.total} details given." />
-{/if}
 {#if isRunShown}
+	<Text text="{counts.given} of {counts.total} details given." />
 	<div><Link href={detailsHref(practiceId, clientId)} label={runLabel} variant="outline" /></div>
 {/if}
 
