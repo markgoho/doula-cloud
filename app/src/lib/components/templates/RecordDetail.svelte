@@ -862,11 +862,11 @@
 				display: none;
 			}
 
-			/* Beside the list, a picked section must not pull the record's
-			   header off the screen: a margin a whole viewport tall lands the
-			   fragment scroll at the top of the page. */
+			/* Beside the list, a picked section scrolls only as far as it
+			   must to show its first lines, so the record's header stays on
+			   screen wherever the window is tall enough to hold both. */
 			.pane section {
-				scroll-margin-block-start: 100lvb;
+				scroll-margin-block-start: calc(100lvb - 4 * var(--space-12));
 			}
 		}
 
