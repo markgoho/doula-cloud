@@ -123,6 +123,7 @@
 	const initialFieldId = 'offer-initial';
 	const areaFieldId = 'offer-area';
 	const dueDateFieldId = 'offer-due-date';
+	const termsFieldId = 'offer-terms';
 
 	// #1432: "Someone already at this Practice" is a question only while
 	// there is somebody to pick. With nobody -- a Practice with no Doula,
@@ -170,7 +171,15 @@
 
 	// The one control a refusal naming the address belongs to: the address
 	// field, or the Doula question when the address came off her Membership.
-	const refusalFieldIds = $derived({ email: doulaFieldId ?? (isByEmail ? emailFieldId : targetFieldId) });
+	const refusalFieldIds = $derived({
+		email: doulaFieldId ?? (isByEmail ? emailFieldId : targetFieldId),
+		staffId: doulaFieldId ?? targetFieldId,
+		amountCents: feeFieldId,
+		clientFirstInitial: initialFieldId,
+		clientArea: areaFieldId,
+		dueDate: dueDateFieldId,
+		terms: termsFieldId
+	});
 
 	async function handleCreate(event: SubmitEvent) {
 		event.preventDefault();
@@ -553,7 +562,7 @@
 			{/snippet}
 		</LabeledField>
 		</FieldRow>
-		<LabeledField label="Terms">
+		<LabeledField id={termsFieldId} label="Terms" error={offerSubmission.errorFor(termsFieldId)}>
 			{#snippet children({ id, describedBy, invalid })}
 				<Textarea {id} {describedBy} {invalid} value={terms} onInput={(next) => (terms = next)} />
 			{/snippet}

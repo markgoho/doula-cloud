@@ -79,15 +79,6 @@
 		status = `Payment to ${fee.doulaName} removed.`;
 	}
 
-	// #2755: how many of the fees the Practice has recorded paying.
-	const feeStateLine = $derived.by(() => {
-		if (fees.length === 0) return 'No Doula on this work has an agreed fee.';
-		const paid = fees.filter((fee) => fee.paid).length;
-		if (paid === 0) return 'Nothing paid yet.';
-		if (paid === fees.length) return 'All paid.';
-		return `${paid} of ${fees.length} paid.`;
-	});
-
 	const noFeeNames = $derived(new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(doulasWithoutFee));
 
 	const unpaidFirst =$derived(fees.toSorted((a, b) => Number(Boolean(a.paid)) - Number(Boolean(b.paid))));
@@ -103,9 +94,9 @@
 {/if}
 
 <stack-l space="var(--space-4)">
-	<Text text={feeStateLine} />
-
-	{#if fees.length > 0}
+	{#if fees.length === 0}
+		<Text text="No Doula on this work has an agreed fee." />
+	{:else}
 		<StatusCardList>
 			{#each unpaidFirst as fee (fee.attachmentId)}
 				{@const paid = fee.paid}
@@ -129,8 +120,8 @@
 				<StatusCard
 					hue={paid ? 'success' : 'info'}
 					icon={paid ? 'check' : 'clock-counter-clockwise'}
-					status={paid ? 'Paid' : 'Not paid yet'}
-					day={paid ? day(paid.paidOn) : undefined}
+					status={paid ? 'Paid' : 'Not paid'}
+					day={paid ? day(paid.paidOn) : `since ${day(fee.acceptedOn)}`}
 					title={fee.doulaName}
 					figure={formatAmount(fee.amountCents)}
 					figureNote={span(fee)}

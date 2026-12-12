@@ -48,7 +48,7 @@ async function setupSignedWithOpenRequest(onVoid: () => Promise<void>) {
 
 describe('ContractStatus.svelte', () => {
 	describe('the block', () => {
-		it('puts the fee first, with the day the price changed under it', async () => {
+		it('opens on Draft and puts the fee in its own row after Signed, with the day the price changed in it', async () => {
 			await setup({
 				status: 'signed',
 				sent: SENT,
@@ -58,6 +58,9 @@ describe('ContractStatus.svelte', () => {
 			});
 			await expect.element(page.getByText('$1,200.00')).toBeVisible();
 			await expect.element(page.getByText('Price changed')).toBeVisible();
+			const steps = page.getByRole('list', { name: 'Where the Contract is' }).element();
+			const fee = page.getByText('$1,200.00').element();
+			expect(steps.compareDocumentPosition(fee) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		});
 
 		it('says the price changed even with no fee row, and shows a contractor’s own rows', async () => {
@@ -326,6 +329,9 @@ describe('ContractStatus.svelte', () => {
 			await page.getByRole('button', { name: 'Ask an Owner or Admin to void this Contract' }).click();
 			await expect.element(page.getByLabelText('Reason')).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Send request' })).toBeVisible();
+			await expect
+				.element(page.getByText('Tell an Owner or Admin why this Contract should end. Only they can void it.', { exact: false }))
+				.toBeVisible();
 		});
 
 		it('refuses a blank reason without calling onRequestVoid', async () => {

@@ -60,7 +60,7 @@ describe('DoulaFeeSection', () => {
 	it('draws a card per fee, headed by whether it is paid, with the days without a year', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Not paid yet')).toBeVisible();
+		await expect.element(page.getByText('Not paid since Jan 27')).toBeVisible();
 		await expect.element(page.getByText('Lena Vasquez', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('on this work since Jan 27')).toBeVisible();
 		await expect.element(page.getByText('Hana Kim', { exact: true })).toBeVisible();
@@ -93,15 +93,11 @@ describe('DoulaFeeSection', () => {
 		await expect.element(page.getByText('on this work since Oct 27, 2019')).toBeVisible();
 	});
 
-	// #2755: the section's first line.
-	it.each([
-		['nothing paid yet', [unpaid], 'Nothing paid yet.'],
-		['some paid', [unpaid, paid], '1 of 2 paid.'],
-		['all paid', [paid], 'All paid.']
-	])('says how many fees are paid: %s', async (_case, fees, line) => {
-		await setup({ fees });
+	it('draws no count line above the cards: each card says whether it is paid', async () => {
+		await setup();
 
-		await expect.element(page.getByText(line)).toBeVisible();
+		expect(page.getByText('Nothing paid yet.').all()).toHaveLength(0);
+		expect(page.getByText('1 of 2 paid.').all()).toHaveLength(0);
 	});
 
 	it('says so when no Doula has a fee, and draws no card', async () => {

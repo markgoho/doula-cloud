@@ -778,6 +778,15 @@
 			<Text text={isOwnerOrAdmin ? `${PAYMENT_ON_ITS_WAY_STATUS}. ${paymentOnItsWayLine}` : `${PAYMENT_ON_ITS_WAY_STATUS}.`} />
 		{/if}
 		{#if hasActs}
+			{#if isSettleOffered && !isSettling}
+				<Text text="Both mean {who} owes nothing on it. Void if it was a mistake; write off if you will not collect it." tone="variant" />
+			{/if}
+			{#if canRefund && canReverse}
+				<Text
+					text="Refund if you are giving the money back. Reverse if it never arrived, like a check that bounced."
+					tone="variant"
+				/>
+			{/if}
 			<cluster-l space="var(--space-related)">
 				{#if isOpenToSettle && !invoice.paymentProcessing}
 					<Button label="Record payment" describedBy={nameId} onClick={() => startAct('record', invoice)} />
@@ -805,9 +814,6 @@
 					<Button label="Reverse payment" variant="secondary" describedBy={nameId} onClick={() => startAct('reverse', invoice)} />
 				{/if}
 			</cluster-l>
-			{#if isSettleOffered && !isSettling}
-				<Text text="Both mean {who} owes nothing on it. Void if it was a mistake; write off if you will not collect it." tone="variant" />
-			{/if}
 			{#if settling && isSettling}
 				{@const amount = formatAmount(invoice.amountCents)}
 				{#if settling.kind === 'void'}
@@ -865,21 +871,23 @@
 		Invoice and every act on it. At a narrow width DataTable draws each
 		Invoice as a card with the caret at its foot.
 	-->
-	{#if hasFigures}
-		<RecordFacts facts={figures} />
-		{@render createNotice()}
-	{/if}
-	<DataTable
-		columns={invoiceColumns}
-		columnWidths="one-line"
-		recordLayout="compact"
-		isFilling
-		rows={invoices}
-		rowId={invoiceRowId}
-		rowActions={{ label: 'Details', content: invoiceToggle, isAtEnd: true }}
-		rowDetail={{ isOpen: isRowOpen, content: invoiceDetail, onToggle: toggleRow, isTinted: true }}
-		emptyMessage="No Invoices yet."
-	/>
+	<stack-l class="money" space="var(--space-4)">
+		{#if hasFigures}
+			<RecordFacts facts={figures} />
+			{@render createNotice()}
+		{/if}
+		<DataTable
+			columns={invoiceColumns}
+			columnWidths="one-line"
+			recordLayout="compact"
+			isFilling
+			rows={invoices}
+			rowId={invoiceRowId}
+			rowActions={{ label: 'Details', content: invoiceToggle, isAtEnd: true }}
+			rowDetail={{ isOpen: isRowOpen, content: invoiceDetail, onToggle: toggleRow, isTinted: true }}
+			emptyMessage="No Invoices yet."
+		/>
+	</stack-l>
 {/if}
 
 {#if !hasFigures}
@@ -1093,11 +1101,18 @@
 
 {#snippet unbilledFigure()}
 	<span class="figure">{formatAmount(billing!.unbilledCents)}</span>
+	<span class="under">left to bill on the {formatAmount(billing!.priceCents)} fee</span>
 	<div class="make">{@render createBlock()}</div>
 {/snippet}
 
 <style>
 	@layer components {
+		.money {
+			inline-size: max-content;
+			min-inline-size: min(100%, var(--measure));
+			max-inline-size: 100%;
+		}
+
 		.figure {
 			display: block;
 			font-size: var(--text-subheading-size);

@@ -1100,6 +1100,19 @@ describe('InvoiceSection.svelte', () => {
 					)
 				)
 				.toBeVisible();
+			const hint = page.getByText('Both mean Camille Boyd owes nothing on it.', { exact: false }).element();
+			const voidButton = page.getByRole('button', { name: 'Void', exact: true }).element();
+			expect(hint.compareDocumentPosition(voidButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		});
+
+		it('says how Refund and Reverse differ above the pair', async () => {
+			await setup({ invoices: [invoicePaidByHand], isOwnerOrAdmin: true });
+
+			const hint = page
+				.getByText('Refund if you are giving the money back. Reverse if it never arrived, like a check that bounced.')
+				.element();
+			const refund = page.getByRole('button', { name: 'Refund payment' }).element();
+			expect(hint.compareDocumentPosition(refund) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		});
 
 		it('asks first when Void is pressed, saying what it does, and sends nothing', async () => {
@@ -1772,6 +1785,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await expect.element(terms.filter({ hasText: /^Billed$/ })).toBeVisible();
 		await expect.element(terms.filter({ hasText: 'Not billed yet' })).toBeVisible();
 		await expect.element(page.getByText('of the $4,500.00 fee')).toBeVisible();
+		await expect.element(page.getByText('left to bill on the $4,500.00 fee')).toBeVisible();
 		await expect.element(page.getByText('$1,500.00', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('$3,000.00', { exact: true })).toBeVisible();
 		await expect.element(page.getByText(/^Due Jan 31(, 2026)?$/).first()).toBeVisible();

@@ -484,6 +484,25 @@ describe('OfferSection.svelte', () => {
 		await expect.element(page.getByRole('radio', { name: 'Renata Alvarez' })).toBeChecked();
 	});
 
+	it.each([
+		['staffId', '#offer-doula-staff-1'],
+		['amountCents', '#offer-fee'],
+		['clientFirstInitial', '#offer-initial'],
+		['clientArea', '#offer-area'],
+		['dueDate', '#offer-due-date'],
+		['terms', '#offer-terms']
+	])('puts a refusal naming %s under its own field', async (key, href) => {
+		const message = `The BFF refused ${key}.`;
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError(message, { [key]: message }, 400));
+		await setup({ onCreate });
+
+		await chooseContractor();
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('link', { name: message })).toHaveAttribute('href', href);
+	});
+
 	it('shows a 403 as a focused error Notice, with the form still open and filled', async () => {
 		const onCreate = vi.fn().mockRejectedValue(new RefusalError('Only an Owner or Admin can offer this work.', undefined, 403));
 		await setup({ onCreate });
