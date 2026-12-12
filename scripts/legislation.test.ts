@@ -9,7 +9,9 @@ import {
   MAX_FIRST_RUN_REQUESTS,
   billNumber,
   daysBetween,
+  latestText,
   parseBill,
+  parseBillText,
   parseSearch,
   readSnapshot,
   searchAll,
@@ -69,6 +71,9 @@ function fakeApi(
       const found = bills[id];
       if (found === undefined) throw new Error(`no bill ${id}`);
       return found;
+    },
+    text: async () => {
+      throw new Error('sync never reads a text');
     },
   };
   return { api, billCalls };
@@ -316,6 +321,48 @@ describe('sync', () => {
     });
   });
 
+  test('a reread bill keeps its summary while its text is the same, and drops it when the text changes', async () => {
+    const texts = (hash: string) => [
+      {
+        doc_id: 9,
+        date: '2026-01-07',
+        type: 'Introduced',
+        mime: 'text/html',
+        text_hash: hash,
+      },
+    ];
+    const summary = {
+      textHash: 'a',
+      text: 'Would cover doula care.',
+      model: 'm',
+      writtenOn: '2026-12-05',
+    };
+    const kept = {
+      ...toTracked(bill(1, { texts: texts('a') }), '2026-12-05'),
+      summary,
+    };
+    const dropped = {
+      ...toTracked(bill(2, { texts: texts('a') }), '2026-12-05'),
+      summary,
+    };
+    const { api } = fakeApi(
+      { ALL: [[hit(1, 'moved'), hit(2, 'moved')]] },
+      {
+        1: bill(1, { change_hash: 'moved', status: 2, texts: texts('a') }),
+        2: bill(2, { change_hash: 'moved', status: 2, texts: texts('b') }),
+      }
+    );
+    const snapshot = await sync(
+      api,
+      previousSnapshot([kept, dropped]),
+      '2026-12-12'
+    );
+    const byId = new Map(snapshot.bills.map((b) => [b.id, b]));
+    expect(byId.get(1)).toMatchObject({ stage: 'passed-one-chamber', summary });
+    expect(byId.get(2)?.summary).toBeUndefined();
+    expect(byId.get(2)?.text?.hash).toBe('b');
+  });
+
   test('a snapshot in an older format has every bill read again', async () => {
     const finished = toTracked(bill(4, { status: 4 }), '2026-11-01');
     const unmatched = toTracked(bill(5, { status: 4 }), '2026-11-01');
@@ -445,6 +492,65 @@ describe('parseSearch', () => {
   });
 });
 
+describe('latestText', () => {
+  test('takes the newest dated text, then the higher doc_id, and falls back to the doc_id as its hash', () => {
+    expect(latestText(undefined)).toBeNull();
+    expect(
+      latestText([
+        { doc_id: 1, date: 'never', type: 'Introduced', mime: 'text/html' },
+      ])
+    ).toBeNull();
+    expect(
+      latestText([
+        {
+          doc_id: 3,
+          date: '2026-02-01',
+          type: 'Engrossed',
+          mime: 'application/pdf',
+          text_hash: 'x',
+        },
+        {
+          doc_id: 5,
+          date: '2026-01-01',
+          type: 'Introduced',
+          mime: 'application/pdf',
+          text_hash: 'y',
+        },
+        {
+          doc_id: 4,
+          date: '2026-02-01',
+          type: 'Enrolled',
+          mime: 'application/pdf',
+        },
+      ])
+    ).toEqual({
+      docId: 4,
+      hash: '4',
+      mime: 'application/pdf',
+      type: 'Enrolled',
+      date: '2026-02-01',
+    });
+  });
+});
+
+describe('parseBillText', () => {
+  test('decodes the document and refuses a response without one', () => {
+    const text = parseBillText({
+      status: 'OK',
+      text: {
+        mime: 'text/html',
+        doc: Buffer.from('<p>doula</p>').toString('base64'),
+      },
+    });
+    expect(text.mime).toBe('text/html');
+    expect(new TextDecoder().decode(text.bytes)).toBe('<p>doula</p>');
+    expect(() =>
+      parseBillText({ status: 'OK', text: { mime: 'text/html' } })
+    ).toThrow('no document');
+    expect(() => parseBillText({ status: 'OK' })).toThrow('no document');
+  });
+});
+
 describe('parseBill', () => {
   test('returns a complete bill and refuses one missing a field', () => {
     expect(parseBill({ status: 'OK', bill: bill(1) }).bill_id).toBe(1);
@@ -465,6 +571,13 @@ describe('legiscanApi', () => {
         searchresult: { summary: { page_total: 1 }, results: [hit(7)] },
       },
       { status: 'OK', bill: bill(7) },
+      {
+        status: 'OK',
+        text: {
+          mime: 'text/plain',
+          doc: Buffer.from('doula').toString('base64'),
+        },
+      },
     ];
     const api = legiscanApi(
       'KEY',
@@ -478,11 +591,13 @@ describe('legiscanApi', () => {
     );
     expect((await api.search('US', 2)).hits).toEqual([hit(7)]);
     expect((await api.bill(7)).bill_id).toBe(7);
+    expect((await api.text(70)).mime).toBe('text/plain');
     expect(urls).toEqual([
       'https://api.legiscan.com/?key=KEY&op=getSearchRaw&state=US&query=doula&year=3&page=2',
       'https://api.legiscan.com/?key=KEY&op=getBill&id=7',
+      'https://api.legiscan.com/?key=KEY&op=getBillText&id=70',
     ]);
-    expect(pauses).toBe(2);
+    expect(pauses).toBe(3);
   });
 
   test('refuses an HTTP failure', async () => {

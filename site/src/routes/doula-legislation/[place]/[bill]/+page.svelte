@@ -1,7 +1,8 @@
 <!--
 /doula-legislation/<place>/<bill> (#3256): one bill: where it stands, its
 last action, its sponsors, its history, and the link to the legislature's
-page. A note, when there is one, is ours. A bill that only mentions doulas
+page. A note, when there is one, is ours; without one, software's summary
+of the bill's text, labeled as such (#3304). A bill that only mentions doulas
 in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 -->
 <script lang="ts">
@@ -33,9 +34,15 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 			<h2>In plain words</h2>
 			<p>{bill.note}</p>
 		</section>
+	{:else if bill.summary}
+		<section class="note">
+			<h2>In plain words</h2>
+			<p>{bill.summary}</p>
+			<p class="written-by">Software wrote this from the bill's text, and I haven't checked it. Read the bill to be sure.</p>
+		</section>
 	{/if}
 	{#if !bill.isAboutDoulas}
-		<p>This bill mentions doulas only in its text, not in its title or summary.</p>
+		<p>This bill mentions doulas only in its text, not in its title.</p>
 	{/if}
 
 	<PageSection id="stage" heading="Where it stands: {STAGE_LABELS[bill.stage]}">
@@ -113,6 +120,12 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 		color: var(--color-on-surface-variant);
 		font-size: var(--text-meta-size);
 		font-weight: var(--text-label-weight);
+	}
+
+	.written-by {
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-meta-size);
+		line-height: var(--text-meta-leading);
 	}
 
 	.ladder {

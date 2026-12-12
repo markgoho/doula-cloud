@@ -20,6 +20,11 @@
 # The key is a free LegiScan API key in Secret Manager,
 # `doula-cloud-legiscan-api-key`, read as github-action-733741680@ through
 # its own grant in terraform/secrets.tf (docs/environment.md).
+#
+# Between the sync and the build, scripts/legislationSummaries.ts has Claude
+# write a one-sentence summary of each bill text it has not summarized yet
+# (#3304), with the Anthropic key in `doula-cloud-anthropic-api-key`, read
+# the same way. Without that key the step is skipped.
 name: Doula legislation sync
 
 on:
@@ -40,7 +45,9 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    # A first run reads every bill and every text once: about 840 bill reads
+    # and 840 text reads at LegiScan's pace, plus a PDF to read for most.
+    timeout-minutes: 90
     permissions:
       # Push to data/legislation.
       contents: write
@@ -67,6 +74,15 @@ jobs:
         with:
           secrets: |-
             key:doula-cloud/doula-cloud-legiscan-api-key
+
+      # The summaries are extra: without the key the run still syncs.
+      - name: Fetch the Anthropic key
+        id: anthropic
+        continue-on-error: true
+        uses: google-github-actions/get-secretmanager-secrets@v3
+        with:
+          secrets: |-
+            key:doula-cloud/doula-cloud-anthropic-api-key
 
       - name: Read last week's snapshot
         id: previous
@@ -95,6 +111,20 @@ jobs:
           LEGISCAN_API_KEY: ${{ steps.secrets.outputs.key }}
           LEGISLATION_ACCEPT_DROP: ${{ inputs.accept-drop == true }}
         run: bun scripts/legislation.ts "${{ steps.previous.outputs.snapshot }}"
+
+      # A failure here leaves the snapshot as the sync wrote it, which is
+      # still committed; the last step then fails the run, so trunk-red.yml
+      # opens an issue (#3304).
+      - name: Summarize new bill texts
+        id: summaries
+        if: steps.anthropic.outputs.key != ''
+        continue-on-error: true
+        env:
+          LEGISCAN_API_KEY: ${{ steps.secrets.outputs.key }}
+          ANTHROPIC_API_KEY: ${{ steps.anthropic.outputs.key }}
+        run: |
+          bun install --frozen-lockfile
+          bun scripts/legislationSummaries.ts "${{ steps.previous.outputs.snapshot }}" | tee -a "${GITHUB_STEP_SUMMARY}"
 
       # The deploy fails closed on a snapshot it cannot build, and that build
       # also carries every Practice page. So the snapshot is built here first,
@@ -135,3 +165,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run firebase-hosting-merge.yml --ref trunk
+
+      - name: Fail the run when the summaries failed
+        if: steps.summaries.outcome == 'failure'
+        run: |
+          echo "The summary step failed; the snapshot landed without new summaries. Its log says why."
+          exit 1
