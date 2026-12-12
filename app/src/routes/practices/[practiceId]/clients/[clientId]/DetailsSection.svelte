@@ -94,7 +94,7 @@
 	const reach = $derived([
 		{ ...row('Email address', detail.email, 'email', 'email address', 'Add an email address'), ...(detail.email && !detail.erasedAt && { kind: 'email' as const }) },
 		{ ...row('Phone number', formatPhoneNumber(detail.phone), 'phone', 'phone number', 'Add a phone number'), ...(textHref && { kind: 'phone' as const }) },
-		{ label: 'Portal invite', value: '', kind: 'portal' as const }
+		{ label: 'Client sign-in', value: '', kind: 'portal' as const }
 	] as DetailRow[]);
 
 	const lives = $derived([

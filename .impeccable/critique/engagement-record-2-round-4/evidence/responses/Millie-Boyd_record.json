@@ -1,0 +1,50 @@
+{
+	"engagementId": "063ff165-bb1c-472c-be5e-9f968c35ed89",
+	"clientId": "20ea2123-6264-4124-80c5-a003f3ce7e70",
+	"clientName": "Millie",
+	"clientDisplayName": "Millie Boyd",
+	"status": "active",
+	"createdAt": "2026-10-03T11:05:00-04:00",
+	"kind": "birth",
+	"dueDate": "2027-01-01",
+	"offersBirthPlanToStart": true,
+	"offersBirthPlan": true,
+	"statusMoves": [
+		"completed"
+	],
+	"clientPortalInviteStatus": "accepted",
+	"clientEmailSuppressed": false,
+	"clientHasEmail": true,
+	"clientStanding": "live",
+	"clientsCanPay": false,
+	"doulas": [
+		{
+			"staffId": "336ce4c5-bd40-4546-89fc-bfe78f56dd6a",
+			"name": "Priya Raman",
+			"openVisits": 2
+		},
+		{
+			"staffId": "2bfb01ff-6969-4298-a361-c64fe850c017",
+			"name": "Bethany Kroll",
+			"openVisits": 0
+		}
+	],
+	"canAttachSelf": true,
+	"canAddDoulas": true,
+	"hasDoulaFees": false,
+	"hasCarePlan": true,
+	"hasBirthPlan": true,
+	"hasContract": true,
+	"hasVisits": true,
+	"hasMessages": true,
+	"hasInvoices": true,
+	"hasOffers": false,
+	"onCallWindow": {
+		"from": "2026-12-11",
+		"to": "2027-01-15"
+	},
+	"tonight": {
+		"holders": [],
+		"isNobody": true
+	}
+}

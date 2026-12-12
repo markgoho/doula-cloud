@@ -271,6 +271,9 @@
 	--border-thin: 1px;
 	--border-active: 2px;
 
+	--link-underline-offset: 0.2em;
+	--link-underline-thickness: var(--border-thin);
+
 	/* The focus ring. Its own pair rather than --border-active, because a
 	   focus ring is not a border: it is drawn outside the box, it is the
 	   same on every control whatever that control's border does, and WCAG
@@ -306,6 +309,10 @@
 	   cards has the room, and the prose inside it still stops at --measure.
 	   The app keeps no page cap (#541); a site page is read, not worked. */
 	--page-wide: 72rem;
+
+	/* A record's entry panes (Visits, Care Plan, Activity, Notes): the ruled
+	   entry's left column, the gap, and the note at the reading measure. */
+	--entry-measure: calc(13rem + var(--space-8) + var(--measure));
 
 	/* A list's Money cell (`MoneyAmount`): the track its state takes after
 	   the amount, as wide as the longest state a list can say, a red "NNN

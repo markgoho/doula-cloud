@@ -14,7 +14,7 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { formatMessageDay, scheduledVisitParts } from '../../dates.js';
-	import type { FormError } from '../../formErrors.js';
+	import { CONNECTION_PROBLEM, type FormError } from '../../formErrors.js';
 	import { FormSubmission, orThrownErrors } from '../../formSubmission.svelte.js';
 	import {
 		ATTACHMENT_ACCEPT,
@@ -167,7 +167,7 @@
 	// What the docked row covers, so a Message or control scrolled to is
 	// brought out from under it however tall the row has grown.
 	function clearDock() {
-		if (form) root?.style.setProperty('--dock-clearance', `calc(${form.offsetHeight}px + var(--space-2))`);
+		if (form) root?.style.setProperty('--reply-row-block-size', `${Math.ceil(form.getBoundingClientRect().height)}px`);
 	}
 
 	function observeDock(element: HTMLElement) {
@@ -182,16 +182,19 @@
 
 	let hasLanded = false;
 	$effect(() => {
-		if (!landsOnNewest || hasLanded || messages.length === 0) return;
+		if (!landsOnNewest || hasLanded) return;
 		hasLanded = true;
-		void tick().then(landOnNewest);
+		if (untrack(() => messages.length) > 0) void tick().then(landOnNewest);
 	});
 
 	let handledRequest = untrack(() => composeRequest);
 	$effect(() => {
 		if (composeRequest === handledRequest) return;
 		handledRequest = composeRequest;
-		void tick().then(() => replyField()?.focus());
+		void tick().then(() => {
+			landOnNewest();
+			replyField()?.focus({ preventScroll: messages.length > 0 });
+		});
 	});
 
 	async function showEarlier() {
@@ -239,6 +242,19 @@
 		replyField()?.focus();
 	}
 
+	let connectionProblem = $state('');
+	const refuseByField = orThrownErrors(fieldIds);
+
+	// A send that never reached the service is not a refusal of anything the
+	// reader typed, so it names the step that works, in a status of its own.
+	function refuse(cause: unknown) {
+		if (cause instanceof TypeError) {
+			connectionProblem = CONNECTION_PROBLEM;
+			return [];
+		}
+		return refuseByField(cause);
+	}
+
 	// The draft is cleared only on success; a refused send leaves it in
 	// place for the person to correct and send again.
 	async function handleSubmit(event: SubmitEvent) {
@@ -246,6 +262,7 @@
 		// An earlier send's status goes as this one starts, so a failure
 		// never sits under a "sent", and a second send is announced again.
 		sentMessage = '';
+		connectionProblem = '';
 		await submission.run(async () => {
 			const errors = composeErrors();
 			if (errors.length > 0) return errors;
@@ -258,7 +275,13 @@
 			await tick();
 			landOnNewest();
 			replyField()?.focus({ preventScroll: true });
-		}, orThrownErrors(fieldIds));
+		}, refuse);
+		// Said where the reader is writing, not in a summary that would take
+		// focus from the field the draft is still in.
+		if (connectionProblem) {
+			await tick();
+			replyField()?.focus({ preventScroll: true });
+		}
 	}
 </script>
 
@@ -327,12 +350,15 @@
 		<Text text={cannotSendReason} />
 	{:else}
 		<!-- stacked-form:ignore: a one-row reply field, not a stack of labeled fields -->
-		<form class="reply" bind:this={form} {@attach observeDock} onsubmit={handleSubmit} novalidate>
+		<form class="reply" class:is-empty={messages.length === 0} bind:this={form} {@attach observeDock} onsubmit={handleSubmit} novalidate>
 			<!-- In the docked row, so what a send says and what it refused are never under it. -->
-			{#if sentMessage || submission.errors.length > 0}
+			{#if sentMessage || connectionProblem || submission.errors.length > 0}
 				<div class="above">
 					{#if sentMessage}
 						<Notice variant="status" message={sentMessage} />
+					{/if}
+					{#if connectionProblem}
+						<Notice variant="error" message={connectionProblem} />
 					{/if}
 					<ErrorSummary errors={submission.errors} />
 				</div>
@@ -392,11 +418,11 @@
 <style>
 	@layer components {
 		.thread {
-			--dock-clearance: calc(var(--hit-target-min) + 2 * var(--space-3) + var(--space-2));
+			--reply-row-block-size: calc(var(--hit-target-min) + 2 * var(--space-3));
 		}
 
 		.earlier :global(button) {
-			scroll-margin-block-end: var(--dock-clearance);
+			scroll-margin-block-end: var(--reply-row-block-size);
 		}
 
 		ul {
@@ -424,7 +450,7 @@
 			border-radius: calc(var(--radius) * 2);
 			background-color: var(--color-surface-container-high);
 			overflow-wrap: anywhere;
-			scroll-margin-block-end: var(--dock-clearance);
+			scroll-margin-block-end: var(--reply-row-block-size);
 		}
 
 		.message.own {
@@ -451,7 +477,7 @@
 		}
 
 		.message :global(button) {
-			scroll-margin-block-end: var(--dock-clearance);
+			scroll-margin-block-end: var(--reply-row-block-size);
 		}
 
 		.meta {
@@ -479,6 +505,10 @@
 			padding-block: var(--space-3);
 			background-color: var(--color-surface);
 			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+		}
+
+		.reply.is-empty {
+			border-block-start: none;
 		}
 
 		.reply :global(textarea) {

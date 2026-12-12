@@ -1,0 +1,40 @@
+{
+	"engagementId": "6359d0a6-7f52-43d4-8078-9c3575a857c2",
+	"clientId": "4b24b95f-5e48-4263-b5b1-ccfb31f6753d",
+	"clientName": "Morgan",
+	"clientDisplayName": "Morgan Calloway",
+	"status": "active",
+	"createdAt": "2026-10-04T12:11:02.824621-04:00",
+	"kind": "postpartum",
+	"birthOutcome": "live_birth",
+	"pregnancyEndedOn": "2026-11-23",
+	"birthOutcomeRecordedBy": "Renata Alvarez",
+	"birthOutcomeRecordedAt": "2026-12-12T11:11:03.9669-05:00",
+	"offersBirthPlanToStart": false,
+	"offersBirthPlan": false,
+	"statusMoves": [
+		"completed"
+	],
+	"clientPortalInviteStatus": "accepted",
+	"clientEmailSuppressed": false,
+	"clientHasEmail": true,
+	"clientStanding": "live",
+	"clientsCanPay": false,
+	"doulas": [
+		{
+			"staffId": "ff0ffb3a-a16a-4960-ab2d-82114b428555",
+			"name": "Bethany Kroll",
+			"openVisits": 4
+		}
+	],
+	"canAttachSelf": true,
+	"canAddDoulas": true,
+	"hasDoulaFees": false,
+	"hasCarePlan": false,
+	"hasBirthPlan": false,
+	"hasContract": true,
+	"hasVisits": true,
+	"hasMessages": false,
+	"hasInvoices": true,
+	"hasOffers": false
+}

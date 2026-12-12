@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { knownName, rememberRecordNames } from './recordNames.svelte';
 import {
 	didSessionEnd,
 	forgetSessionHeld,
@@ -73,6 +74,16 @@ describe('the login addresses', () => {
 		expect(portalLoginAfterRefusal('/portal/engagements/e-1')).toBe(
 			'/portal/login?sessionEnded=true&returnTo=%2Fportal%2Fengagements%2Fe-1'
 		);
+	});
+
+	it('forgets the Client names the screens remembered when a refusal sends her to a login', () => {
+		rememberRecordNames([{ engagementId: 'e-1', name: 'Camille Boyd' }]);
+		staffLoginAfterRefusal('/practices/p-1');
+		expect(knownName('e-1')).toBeUndefined();
+
+		rememberRecordNames([{ engagementId: 'e-1', name: 'Camille Boyd' }]);
+		portalLoginAfterRefusal('/portal/engagements/e-1');
+		expect(knownName('e-1')).toBeUndefined();
 	});
 
 	/*

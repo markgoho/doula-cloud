@@ -18,15 +18,23 @@
 		id?: string;
 		isOpen: boolean;
 		facts: Snippet;
+		/**
+		The entry's acts, drawn in the left column under the facts, so the
+		body holds only what the entry says.
+		*/
+		acts?: Snippet;
 		body: Snippet;
 		form: Snippet;
 	}
 
-	let { id, isOpen, facts, body, form }: Properties = $props();
+	let { id, isOpen, facts, acts, body, form }: Properties = $props();
 </script>
 
 <li class="entry" {id} tabindex="-1">
-	<div class="facts">{@render facts()}</div>
+	<div class="facts">
+		{@render facts()}
+		{#if acts}<div class="acts">{@render acts()}</div>{/if}
+	</div>
 	<div class="body" class:open={isOpen}>
 		{#if isOpen}
 			{@render form()}
@@ -53,6 +61,13 @@
 			align-content: start;
 			gap: var(--space-1);
 			min-inline-size: 0;
+		}
+
+		.acts {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-1) var(--space-4);
 		}
 
 		.body {

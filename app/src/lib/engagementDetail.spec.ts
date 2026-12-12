@@ -8,6 +8,7 @@ import {
 	attachSelf,
 	birthOutcomeEffects,
 	birthOutcomeLabel,
+	birthOutcomeWords,
 	birthOutcomeURL,
 	changeEngagementDueDate,
 	changeEngagementKind,
@@ -30,8 +31,6 @@ import {
 	scheduleVisit,
 	sendMessage,
 	sendPortalInvite,
-	sortVisits,
-	visitGroup,
 	takenOffMessage,
 	takeOffDoula,
 	takeOffWords,
@@ -67,6 +66,15 @@ describe('loadEngagement', () => {
 	});
 });
 
+const aVisit = (visitId: string): Visit => ({
+	visitId,
+	staffId: 's1',
+	staffName: 'Maya',
+	createdAt: '2027-01-01',
+	type: 'prenatal',
+	isOffEngagement: false
+});
+
 describe('loadVisitsPage', () => {
 	it('reads the first page without a cursor parameter', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false }));
@@ -100,6 +108,41 @@ describe('loadVisitsPage', () => {
 		const page = await loadVisitsPage(fetcher, reference, '');
 
 		expect(page.items.map((v) => v.visitId)).toEqual(['v2', 'v1']);
+	});
+
+	it('serves the upcoming run and the Earlier run apart, with items the Earlier run', async () => {
+		const fetcher = vi.fn().mockResolvedValue(
+			jsonResponse({
+				upcoming: [aVisit('soon'), aVisit('later')],
+				items: [aVisit('past')],
+				nextCursor: 'c1',
+				hasMore: true,
+				next: aVisit('soon')
+			})
+		);
+
+		const page = await loadVisitsPage(fetcher, reference, '');
+
+		expect(page.upcoming.map((v) => v.visitId)).toEqual(['soon', 'later']);
+		expect(page.earlier.map((v) => v.visitId)).toEqual(['past']);
+		expect(page.items.map((v) => v.visitId)).toEqual(['past']);
+		expect(page.nextCursor).toBe('c1');
+		expect(page.next?.visitId).toBe('soon');
+	});
+
+	it('reads a later page, which carries no upcoming, as the Earlier run alone', async () => {
+		const fetcher = vi.fn().mockResolvedValue(
+			jsonResponse({
+				upcoming: [],
+				items: [{ visitId: 'older', staffId: 's1', staffName: 'Maya', createdAt: '2026-12-01', type: 'prenatal', isOffEngagement: false }],
+				hasMore: false
+			})
+		);
+
+		const page = await loadVisitsPage(fetcher, reference, 'c1');
+
+		expect(page.upcoming).toEqual([]);
+		expect(page.items.map((v) => v.visitId)).toEqual(['older']);
 	});
 });
 
@@ -451,23 +494,31 @@ describe('doulaSummaryItem', () => {
 	const renata = { staffId: 'staff-2', name: 'Renata Alvarez', openVisits: 0 };
 
 	it('says "No Doula yet" for a live Engagement nobody is on', () => {
-		expect(doulaSummaryItem([], 'intake')).toEqual({ label: 'Doula', value: 'No Doula yet' });
-		expect(doulaSummaryItem([], 'active')).toEqual({ label: 'Doula', value: 'No Doula yet' });
+		expect(doulaSummaryItem([], 'intake')).toEqual({ label: 'Doula', names: ['No Doula yet'] });
+		expect(doulaSummaryItem([], 'active')).toEqual({ label: 'Doula', names: ['No Doula yet'] });
 	});
 
 	it('names the one Doula', () => {
-		expect(doulaSummaryItem([hana], 'active')).toEqual({ label: 'Doula', value: 'Hana Kim' });
+		expect(doulaSummaryItem([hana], 'active')).toEqual({ label: 'Doula', names: ['Hana Kim'] });
 	});
 
 	it('names each Doula, in the order they were attached, under a plural label', () => {
 		expect(doulaSummaryItem([hana, renata], 'active')).toEqual({
 			label: 'Doulas',
-			value: 'Hana Kim, Renata Alvarez'
+			names: ['Hana Kim', 'Renata Alvarez']
 		});
 	});
 
-	it('has no row for a completed Engagement, which holds no Attachment and will get no Doula', () => {
+	it('has no row for a completed Engagement that never had a Doula', () => {
 		expect(doulaSummaryItem([], 'completed')).toBeUndefined();
+	});
+
+	it('names the Doulas whose Attachments ended with a completed Engagement', () => {
+		expect(doulaSummaryItem([], 'completed', ['Hana Kim'])).toEqual({ label: 'Doula', names: ['Hana Kim'] });
+		expect(doulaSummaryItem([], 'completed', ['Hana Kim', 'Renata Alvarez'])).toEqual({
+			label: 'Doulas',
+			names: ['Hana Kim', 'Renata Alvarez']
+		});
 	});
 });
 
@@ -833,11 +884,18 @@ describe('birthOutcomeEffects', () => {
 	});
 });
 
+describe('birthOutcomeWords', () => {
+	it('says plainly that it is not known how the pregnancy ended, and keeps the other labels', () => {
+		expect(birthOutcomeWords('unknown')).toBe('Not known how the pregnancy ended.');
+		expect(birthOutcomeWords('loss')).toBe('The pregnancy ended without a living baby');
+	});
+});
+
 describe('birthOutcomeLabel', () => {
 	it('names each stored outcome in ADR-0015 own words', () => {
 		expect(birthOutcomeLabel('live_birth')).toBe('The baby was born alive');
 		expect(birthOutcomeLabel('loss')).toBe('The pregnancy ended without a living baby');
-		expect(birthOutcomeLabel('unknown')).toBe('The Practice never learned what happened');
+		expect(birthOutcomeLabel('unknown')).toBe('Not known how the pregnancy ended');
 	});
 
 	it('prints an outcome this build has not labeled rather than hiding it', () => {
@@ -886,66 +944,22 @@ describe('visitTypeLabel', () => {
 	});
 });
 
-function visit(visitId: string, createdAt: string, scheduledAt?: string): Visit {
-	return {
-		visitId,
-		staffId: 'staff-1',
-		staffName: 'Priya Raman',
-		createdAt,
-		...(scheduledAt && { scheduledAt }),
-		type: 'prenatal',
-		isOffEngagement: false
-	};
-}
-
-describe('sortVisits (#1999)', () => {
-	const now = new Date('2026-11-01T12:00:00Z');
-
-	it('lists those coming up soonest first, the earlier ones newest first, then the unscheduled ones newest logged first (#2755)', () => {
-		const sorted = sortVisits(
-			[
-				visit('logged-early', '2026-07-01T15:00:00Z'),
-				visit('nov-5', '2026-08-01T15:00:00Z', '2026-11-05T15:00:00Z'),
-				visit('aug-4', '2026-08-02T15:00:00Z', '2026-08-04T15:00:00Z'),
-				visit('nov-20', '2026-08-02T15:00:00Z', '2026-11-20T15:00:00Z'),
-				visit('logged-late', '2026-09-01T15:00:00Z'),
-				visit('aug-18', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z')
-			],
-			now
-		);
-
-		expect(sorted.map((entry) => entry.visitId)).toEqual([
-			'nov-5',
-			'nov-20',
-			'aug-18',
-			'aug-4',
-			'logged-late',
-			'logged-early'
-		]);
-	});
-
-	it('names the run each Visit sits in', () => {
-		expect(visitGroup(visit('a', '2026-07-01T15:00:00Z', '2026-11-05T15:00:00Z'), now).label).toBe('Coming up');
-		expect(visitGroup(visit('b', '2026-07-01T15:00:00Z'), now).label).toBe('Not scheduled yet');
-		expect(visitGroup(visit('c', '2026-07-01T15:00:00Z', '2026-08-05T15:00:00Z'), now).label).toBe('Earlier');
-	});
-
-	it('leaves the list it was given as it was', () => {
-		const given = [visit('a', '2026-07-01T15:00:00Z'), visit('b', '2026-07-02T15:00:00Z')];
-		sortVisits(given, now);
-		expect(given.map((entry) => entry.visitId)).toEqual(['a', 'b']);
-	});
-});
-
 describe('yourFeeRows', () => {
 	it('puts the terms she accepted beside her fee (#2269)', () => {
 		expect(yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27', terms: 'Backup for the birth.' })).toEqual([
-			{ label: 'Your fee', value: '$450.00, the fee you accepted on Oct 27, 2026' },
+			{ label: 'Your fee', value: '$450.00', note: 'You accepted the Offer on Oct 27, 2026.' },
+			{ label: 'Paid', value: 'Not paid yet' },
 			{ label: 'Your terms', value: 'Backup for the birth.' }
 		]);
 	});
 
 	it('draws no Terms row for an Offer that had none', () => {
-		expect(yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27' })).toHaveLength(1);
+		expect(yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27' })).toHaveLength(2);
+	});
+
+	it('says when and how the fee was paid (#2755)', () => {
+		expect(
+			yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27', paid: { amountCents: 45_000, method: 'check', paidOn: '2026-12-12' } })[1]
+		).toEqual({ label: 'Paid', value: '$450.00 on Dec 12, 2026, by check' });
 	});
 });

@@ -1,7 +1,7 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { RefusalError, SERVICE_PROBLEM } from '../../formErrors.js';
+import { CONNECTION_PROBLEM, RefusalError, SERVICE_PROBLEM } from '../../formErrors.js';
 import {
 	ATTACHMENT_ACCEPT,
 	ATTACHMENT_EMPTY,
@@ -115,6 +115,13 @@ describe('MessageThread.svelte thread', () => {
 		await expect.element(page.getByRole('textbox')).toBeVisible();
 	});
 
+	it('draws no day separator and no rule above the reply row on an empty thread', async () => {
+		const { container } = await setup({ messages: [], emptyMessage: 'No Messages yet.' });
+
+		expect(container.querySelectorAll('li.day')).toHaveLength(0);
+		expect(container.querySelector('form.reply')!.classList.contains('is-empty')).toBe(true);
+	});
+
 	it('renders each message with its sender, time and body, in a list', async () => {
 		await setup();
 
@@ -203,14 +210,22 @@ describe('MessageThread.svelte thread', () => {
 		expect(container.querySelectorAll('div.attachment-preview')).toHaveLength(1);
 	});
 
-	it('scrolls the newest Message into view when the thread first has Messages', async () => {
+	it('scrolls the newest Message into view when the thread opens with its Messages', async () => {
 		const scrolled = recordScrolls();
-		const { rerender } = await setup({ messages: [] });
-		expect(scrolled).toHaveLength(0);
-
-		await rerender({ messages });
+		await setup({ messages });
 
 		await expect.poll(() => scrolled.map((element) => element.textContent)).toEqual([expect.stringContaining('A photo for you')]);
+		vi.restoreAllMocks();
+	});
+
+	it('never scrolls the page when the Messages land after the thread opened', async () => {
+		const scrolled = recordScrolls();
+		const { rerender } = await setup({ messages: [] });
+
+		await rerender({ messages });
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		expect(scrolled).toHaveLength(0);
 		vi.restoreAllMocks();
 	});
 });
@@ -424,11 +439,60 @@ describe('MessageThread.svelte reply row', () => {
 		await expect.element(messageField()).toHaveValue('New message');
 	});
 
+	it('says the connection’s words when the request never arrived, keeping the draft and focus in the field', async () => {
+		const onSend = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+		await setup({ onSend });
+
+		await messageField().fill('New message');
+		await send();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent(CONNECTION_PROBLEM);
+		await expect.element(page.getByText('Failed to fetch')).not.toBeInTheDocument();
+		await expect.element(messageField()).toHaveValue('New message');
+		await expect.element(messageField()).toHaveFocus();
+	});
+
+	it('takes the connection’s words away when the next send goes through', async () => {
+		const onSend = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(undefined);
+		await setup({ onSend });
+
+		await messageField().fill('New message');
+		await send();
+		await expect.element(page.getByText(CONNECTION_PROBLEM)).toBeVisible();
+		await send();
+
+		await expect.element(page.getByText(CONNECTION_PROBLEM)).not.toBeInTheDocument();
+	});
+
 	it('focuses the field when the caller asks, and not for a request raised before it mounted (#2755)', async () => {
 		const { rerender } = await setup({ composeRequest: 3 });
 		await expect.element(messageField()).not.toHaveFocus();
 
 		await rerender({ composeRequest: 4 });
+
+		await expect.element(messageField()).toHaveFocus();
+	});
+
+	it('brings the newest Message into view before it focuses the field, and keeps the row’s height for it to clear', async () => {
+		const scrolled = recordScrolls();
+		const { rerender, container } = await setup({ composeRequest: 0 });
+		scrolled.length = 0;
+
+		await rerender({ composeRequest: 1 });
+
+		await expect.element(messageField()).toHaveFocus();
+		expect(scrolled.map((element) => element.textContent)).toEqual([expect.stringContaining('A photo for you')]);
+		const rowHeight = Math.ceil(container.querySelector('form')!.getBoundingClientRect().height);
+		await expect
+			.poll(() => (container.querySelector('.thread') as HTMLElement).style.getPropertyValue('--reply-row-block-size'))
+			.toBe(`${rowHeight}px`);
+		vi.restoreAllMocks();
+	});
+
+	it('focuses the field with nothing to scroll to on an empty thread', async () => {
+		const { rerender } = await setup({ messages: [], composeRequest: 0 });
+
+		await rerender({ composeRequest: 1 });
 
 		await expect.element(messageField()).toHaveFocus();
 	});

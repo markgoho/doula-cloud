@@ -28,7 +28,7 @@
 	 * richer cell, which takes the room the plain ones leave.
 	 */
 	const facts: RecordFact[] = [
-		{ label: 'Care phase', value: 'Active' },
+		{ label: 'Care', value: 'Active' },
 		{ label: 'Due', value: 'Mar 1, 2027', datetime: '2027-03-01', more: '37 weeks' },
 		{ label: 'Pregnancy', rich: pregnancy, isWide: true },
 		{

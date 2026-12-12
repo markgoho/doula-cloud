@@ -63,7 +63,7 @@
 				<Button label="Change" variant="link" expanded={row.isDetailShown ?? false} {describedBy} />
 			{/snippet}
 			{#snippet detail()}
-				<Button label="Mark care complete" size="sm" variant="secondary" />
+				<Button label="End care" size="sm" variant="secondary" />
 			{/snippet}
 		</SummaryList>
 	</section>

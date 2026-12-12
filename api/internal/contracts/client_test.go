@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"testing"
 
-	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/reqtest"
 )
 
@@ -21,7 +20,7 @@ func TestClientGetContractHandler_Success(t *testing.T) {
 	e := newEnv(t, withPortalLogin())
 	e.seedContract(statusSent)
 
-	out := reqtest.Expect[contracts.ContractResponse](t, http.MethodGet, e.portalURL(""), http.StatusOK, e.AsClient)
+	out := e.portalContract()
 
 	if out.EngagementID != e.Engagement.ID || out.Status != statusSent || out.Prose != mergeFieldProse {
 		t.Fatalf("unexpected response: %+v", out)

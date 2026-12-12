@@ -325,6 +325,33 @@ describe('RecordDetail.svelte', () => {
 		expect(strip.querySelector(':scope dd .pending-track')?.previousElementSibling).toHaveClass('value-placeholder');
 	});
 
+	it('holds the acts a landed cell draws as rows of their own, beside the value, under it, or after the track words (#2755)', async () => {
+		const { container } = await setup({
+			title: '',
+			read: { status: 'loading', label: 'Loading the work' },
+			pendingFacts: [
+				{ label: 'Care', words: 'Active', act: 'End care' },
+				{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', hasTrack: true },
+				{ label: 'Doulas', words: 'Given Family', act: 'Change', isActBelow: true }
+			]
+		});
+
+		const strip = container.querySelector('.pending-facts')!;
+		expect([...strip.querySelectorAll('[data-words]')].map((bar) => (bar as HTMLElement).dataset.words)).toEqual([
+			'Active',
+			'End care',
+			'37 weeks',
+			'On call since Dec 11',
+			'Due Jan 1, 2027',
+			'Change',
+			'Given Family',
+			'Change'
+		]);
+		expect(strip.querySelectorAll('.pending-act')).toHaveLength(3);
+		expect(strip.querySelectorAll('.pending-column')).toHaveLength(1);
+		expect(strip.querySelectorAll('.pending-track')).toHaveLength(1);
+	});
+
 	it('draws no strip while loading a record that names no cells (#2754)', async () => {
 		const { container } = await setup({ read: { status: 'loading', label: 'Loading the Client' } });
 
@@ -428,6 +455,20 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		await rerender({ sectionList: list({ picked: 'contract' }) });
 		return scrolled;
 	}
+
+	async function openContractScrolledPastHeader(options: SetupOptions = {}) {
+		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
+		onTestFinished(() => {
+			scrolled.mockRestore();
+			scrollTo(0, 0);
+		});
+		const { rerender } = await listSetup(options);
+		scrollTo(0, 400);
+		await rerender({ sectionList: list({ picked: 'contract' }) });
+		return scrolled;
+	}
+
+	const tall = createRawSnippet(() => ({ render: () => '<div style="block-size: 2000px"></div>' }));
 
 	it('names a flagged line for its section and then what is wrong, and an unflagged one for its section', async () => {
 		await listSetup();
@@ -585,33 +626,72 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		expect(scrolled).not.toHaveBeenCalled();
 	});
 
-	it('scrolls the back control to the top when the section opens alone', async () => {
+	it('scrolls the Back link to the top when the section opens alone, from any position', async () => {
 		const scrolled = await openContractWatchingScroll(400);
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
+		expect(scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('split-back'))).toBe(true);
+	});
+
+	it('brings the Back link back when the section opens alone and the page is scrolled past the header (#3232)', async () => {
+		await page.viewport(400, 600);
+		const scrolled = await openContractScrolledPastHeader({ summary: tall });
 
 		await expect
 			.poll(() => scrolled.mock.contexts.some((element) => (element as HTMLElement).classList.contains('split-back')))
 			.toBe(true);
-		await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
+	});
+
+	it('gives each section the width its pane holds, the reading measure unless it says entries', async () => {
+		await page.viewport(1400, 900);
+		const { container } = await listSetup({
+			sections: lineSections.map((section) => (section.heading === 'Visits' ? { ...section, width: 'entries' as const } : section))
+		});
+
+		await expect.element(page.getByText('Three visits booked')).toBeVisible();
+		expect(container.querySelector<HTMLElement>(':scope #visits')?.dataset.width).toBe('entries');
+		expect(container.querySelector<HTMLElement>(':scope #contract')?.dataset.width).toBe('measure');
+	});
+
+	it('caps a pane\'s cards at the reading measure only where the section asks', async () => {
+		await page.viewport(1400, 900);
+		const cards = createRawSnippet(() => ({ render: () => '<ul class="cards" style="display:block">Card</ul>' }));
+		const { container } = await listSetup({
+			sections: lineSections.map((section) =>
+				section.heading === 'Visits' ? { ...section, content: cards, capsCards: true } : { ...section, content: cards }
+			),
+			sectionList: list({ picked: 'visits' })
+		});
+		await expect.element(page.getByText('Card').first()).toBeVisible();
+
+		const capped = getComputedStyle(container.querySelector(':scope #visits .cards')!).maxInlineSize;
+		const open = getComputedStyle(container.querySelector(':scope #contract .cards')!).maxInlineSize;
+		expect(capped).not.toBe('none');
+		expect(open).toBe('none');
+	});
+
+	it('holds each line beside the pane to the row height', async () => {
+		await page.viewport(1400, 900);
+		const { container } = await listSetup();
+		await expect.element(nav().getByRole('link', { name: 'Activity' })).toBeVisible();
+
+		const line = container.querySelector(':scope nav .line') as HTMLElement;
+		const probe = document.createElement('div');
+		probe.style.blockSize = 'var(--row-height)';
+		document.body.append(probe);
+		onTestFinished(() => probe.remove());
+		expect(line.getBoundingClientRect().height).toBeCloseTo(probe.getBoundingClientRect().height, 0);
 	});
 
 	it('scrolls an opened heading that sits above the window into view', async () => {
 		await page.viewport(1400, 300);
-		const scrolled = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function noop() {});
-		const tall = createRawSnippet(() => ({ render: () => '<div style="block-size: 2000px"></div>' }));
-		try {
-			const { rerender } = await listSetup({
-				sections: lineSections.map((section) => ({ ...section, content: tall }))
-			});
-			scrollTo(0, 400);
-			await rerender({ sectionList: list({ picked: 'contract' }) });
+		const scrolled = await openContractScrolledPastHeader({
+			sections: lineSections.map((section) => ({ ...section, content: tall }))
+		});
 
-			await expect
-				.poll(() => scrolled.mock.contexts.map((element) => (element as HTMLElement).id))
-				.toContain('contract-heading');
-		} finally {
-			scrolled.mockRestore();
-			scrollTo(0, 0);
-		}
+		await expect
+			.poll(() => scrolled.mock.contexts.map((element) => (element as HTMLElement).id))
+			.toContain('contract-heading');
 	});
 
 	it('returns focus to the line that opened the section when the list comes back', async () => {

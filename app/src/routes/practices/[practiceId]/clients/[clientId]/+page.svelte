@@ -324,6 +324,7 @@
 	<CareSection
 		detail={detail!}
 		{name}
+		fullName={title}
 		{zone}
 		{practiceId}
 		{staffId}
@@ -445,11 +446,11 @@
 					{ heading: 'Care', content: careSection, icon: 'hand-heart', state: careState },
 					{ heading: 'Details', content: detailsSection, icon: 'identification-card', state: detailsState },
 					{ heading: 'Practice questions', content: questionsSection, icon: 'list-checks' },
-					{ heading: 'Notes', content: notesSection, icon: 'notebook' },
+					{ heading: 'Notes', content: notesSection, icon: 'notebook', width: 'entries' as const },
 					...(hasConsultationRequests
 						? [{ heading: 'Consultation requests', content: consultationSection, icon: 'tray' as const }]
 						: []),
-					{ heading: 'Activity', content: activitySection, icon: 'clock-counter-clockwise', state: activityState },
+					{ heading: 'Activity', content: activitySection, icon: 'clock-counter-clockwise', state: activityState, width: 'entries' as const },
 					...(isEraseShown ? [{ heading: 'Erase data', content: eraseSection, icon: 'eraser' as const, state: eraseState }] : [])
 				]
 			: []}

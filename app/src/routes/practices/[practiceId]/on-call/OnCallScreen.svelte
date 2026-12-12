@@ -24,6 +24,7 @@
 	import type { ColumnOrder } from '#lib/headingOrder.js';
 	import { focusResultAfterChange } from '#lib/listFocus.svelte.js';
 	import { rowLinkLabeler } from '#lib/rowLinkLabel.js';
+	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { formatCalendarWeekdayDay } from '#lib/dates.js';
 	import { keepListReturn, restoreList, type ListReturn } from '#lib/listReturn.js';
 	import {
@@ -462,6 +463,10 @@
 	const engagementHref = (row: { engagementId: string }) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: row.engagementId });
 	const birthHref = (row: { engagementId: string }) => `${engagementHref(row)}#on-call`;
+	$effect(() => {
+		rememberRecordNames((roster?.windows ?? []).map((row) => ({ engagementId: row.engagementId, name: row.clientName })));
+	});
+
 	// A Client's link adds the due date only once another birth in the roster is hers, so two links of one Client stay apart.
 	const rowLinkLabel = $derived(
 		rowLinkLabeler(
@@ -597,7 +602,7 @@
 
 {#snippet onCallCell(row: RosterWindow, tableView: DataTableView)}
 	{@const isCard = tableView === 'record'}
-	{@const tonight = tonightLine(row, session.staffId)}
+	{@const tonight = tonightLine(row, session.staffId, now)}
 	{@const isNamedOnce = isTonightTheOnlyName(row)}
 	{#if tonight}
 		<span class="tonight">{tonight}</span>

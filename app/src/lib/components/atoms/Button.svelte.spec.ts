@@ -248,6 +248,19 @@ describe('Button.svelte', () => {
 			.toHaveAttribute('aria-describedby', 'row-2-name');
 	});
 
+	it('sends a form drawn elsewhere on the page when it is a submit naming that form', async () => {
+		const form = document.createElement('form');
+		form.id = 'elsewhere';
+		const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+		form.addEventListener('submit', onSubmit);
+		document.body.append(form);
+		await setup({ label: 'Send', type: 'submit', form: 'elsewhere' });
+
+		await page.getByRole('button', { name: 'Send' }).click();
+
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+	});
+
 	it('takes the name it is given, which begins with its visible label', async () => {
 		await setup({ label: 'Remove', ariaLabel: 'Remove the note Dee Whitlock wrote on Aug 13, 2026' });
 

@@ -102,6 +102,12 @@
 		 * moves focus here.
 		 */
 		focusOnAppearing?: boolean;
+		/*
+		 * The id of the `form` a `submit` Button sends when it is drawn away
+		 * from that form's own element, as in a ruled strip whose fields open
+		 * below it.
+		 */
+		form?: string;
 		onClick?: (event: MouseEvent) => void;
 	}
 
@@ -123,6 +129,7 @@
 		describedBy,
 		ariaLabel,
 		focusOnAppearing = false,
+		form,
 		onClick
 	}: Properties = $props();
 
@@ -167,6 +174,7 @@
 
 <button
 	{type}
+	{form}
 	class={buttonClass}
 	class:icon-only={iconOnly}
 	class:fills-narrow={canFillNarrow}
@@ -382,6 +390,8 @@
 			font-weight: var(--font-weight-normal);
 			text-align: inherit;
 			text-decoration: underline;
+			text-underline-offset: var(--link-underline-offset);
+			text-decoration-thickness: var(--link-underline-thickness);
 		}
 
 		button.link:not(:disabled, [aria-disabled='true']):hover {

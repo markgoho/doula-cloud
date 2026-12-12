@@ -25,7 +25,8 @@
 		type OfferState
 	} from '#lib/offer.js';
 	import { emailFormatError, type FormError } from '#lib/formErrors.js';
-	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
+	import { FormSubmission } from '#lib/formSubmission.svelte.js';
+	import { refusedAs } from '#lib/refusalView.js';
 	import { formatCalendarDayThisYear, formatInstantThisYear } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
@@ -44,6 +45,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
@@ -121,6 +123,7 @@
 	const initialFieldId = 'offer-initial';
 	const areaFieldId = 'offer-area';
 	const dueDateFieldId = 'offer-due-date';
+	const termsFieldId = 'offer-terms';
 
 	// #1432: "Someone already at this Practice" is a question only while
 	// there is somebody to pick. With nobody -- a Practice with no Doula,
@@ -164,9 +167,23 @@
 	const isFeeRequired = $derived(selectedType === 'contractor');
 
 	const offerSubmission = new FormSubmission();
+	let offerForbidden = $state('');
+
+	// The one control a refusal naming the address belongs to: the address
+	// field, or the Doula question when the address came off her Membership.
+	const refusalFieldIds = $derived({
+		email: doulaFieldId ?? (isByEmail ? emailFieldId : targetFieldId),
+		staffId: doulaFieldId ?? targetFieldId,
+		amountCents: feeFieldId,
+		clientFirstInitial: initialFieldId,
+		clientArea: areaFieldId,
+		dueDate: dueDateFieldId,
+		terms: termsFieldId
+	});
 
 	async function handleCreate(event: SubmitEvent) {
 		event.preventDefault();
+		offerForbidden = '';
 		await offerSubmission.run(async () => {
 			const errors: FormError[] = [];
 
@@ -241,7 +258,7 @@
 			// so the status is where focus ends.
 			await tick();
 			sentMessage = sent;
-		}, orThrownMessage);
+		}, refusedAs(refusalFieldIds, (message) => (offerForbidden = message)));
 	}
 
 	/*
@@ -259,6 +276,7 @@
 
 	function cancelForm() {
 		offerSubmission.errors = [];
+		offerForbidden = '';
 		isFormOpen = false;
 	}
 
@@ -292,11 +310,33 @@
 
 	const offerName = (offer: Offer) => offer.targetName || offer.targetAddress || '';
 
-	async function handleWithdraw(offerId: string) {
+	// The open Offer and an accepted one stay cards; the closed ones are rows under "Earlier Offers".
+	const isCard = (offer: Offer) => isOpen(offer) || offer.state === 'accepted';
+	const current = $derived(offers.filter((offer) => isCard(offer)));
+	const earlier = $derived(offers.filter((offer) => !isCard(offer)));
+
+	// Withdrawing is not undone, so it asks first in place (#2755); one Offer at a time.
+	let withdrawingId = $state('');
+	let canceledWithdrawId = $state('');
+
+	function startWithdraw(offerId: string) {
 		withdrawError = '';
 		sentMessage = '';
+		canceledWithdrawId = '';
+		withdrawingId = offerId;
+	}
+
+	function cancelWithdraw() {
+		canceledWithdrawId = withdrawingId;
+		withdrawingId = '';
+		withdrawError = '';
+	}
+
+	async function handleWithdraw(offerId: string) {
+		withdrawError = '';
 		try {
 			await onWithdraw(offerId);
+			withdrawingId = '';
 		} catch (error_) {
 			withdrawError = error_ instanceof Error ? error_.message : 'We could not withdraw the Offer.';
 		}
@@ -317,17 +357,30 @@
 	</div>
 
 	{#if offers.length > 0}
+		{#if current.length > 0}
 		<StatusCardList>
-			{#each offers as offer (offer.offerId)}
+			{#each current as offer (offer.offerId)}
 				{#snippet withdrawFoot()}
-					<Button
-						label="Withdraw"
-						variant="secondary"
-						size="sm"
-						describedBy="offer-{offer.offerId}-withdraw-name"
-						onClick={() => handleWithdraw(offer.offerId)}
-					/>
-					<span class="visually-hidden" id="offer-{offer.offerId}-withdraw-name">{offerName(offer)}</span>
+					{#if withdrawingId === offer.offerId}
+						<InPlaceConfirm
+							heading="Withdraw this Offer?"
+							consequence="{offerName(offer)} can no longer accept this work. You can offer it again."
+							confirmLabel="Withdraw the Offer"
+							onConfirm={() => handleWithdraw(offer.offerId)}
+							onCancel={cancelWithdraw}
+							error={withdrawError}
+						/>
+					{:else}
+						<Button
+							label="Withdraw"
+							variant="secondary"
+							size="sm"
+							describedBy="offer-{offer.offerId}-withdraw-name"
+							focusOnAppearing={canceledWithdrawId === offer.offerId}
+							onClick={() => startWithdraw(offer.offerId)}
+						/>
+						<span class="visually-hidden" id="offer-{offer.offerId}-withdraw-name">{offerName(offer)}</span>
+					{/if}
 				{/snippet}
 				<StatusCard
 					hue={offerStateVariants[offer.state]}
@@ -341,19 +394,40 @@
 				>
 					{#if offer.terms}
 						<details>
-							<summary><Icon name="file-text" size={20} /> Terms</summary>
+							<summary><Icon name="file-text" size={20} /> Read the terms</summary>
 							<p>{offer.terms}</p>
 						</details>
 					{/if}
 				</StatusCard>
 			{/each}
 		</StatusCardList>
+		{/if}
+		{#if earlier.length > 0}
+			<stack-l space="var(--space-3)">
+				<Heading level={3} text="Earlier Offers" />
+				<ul class="earlier">
+					{#each earlier as offer (offer.offerId)}
+						<li class="earlier-row">
+							<p class="earlier-line">
+								<span class="earlier-status"><Icon name={stateIcons[offer.state]} size={20} /><strong>{offerStateLabels[offer.state]}</strong> {answerDay(offer)}</span>
+								<span class="earlier-who">
+									<span class="earlier-name">{offerName(offer)}</span>
+									{#if offer.amountCents !== undefined}<span class="earlier-fee">{formatFee(offer.amountCents)}</span>{/if}
+								</span>
+							</p>
+							{#if offer.terms}
+								<details>
+									<summary><Icon name="file-text" size={20} /> Read the terms</summary>
+									<p>{offer.terms}</p>
+								</details>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</stack-l>
+		{/if}
 	{/if}
 </stack-l>
-
-{#if withdrawError}
-	<Notice message={withdrawError} variant="error" />
-{/if}
 
 {#if sentMessage}
 	<Notice variant="status" message={sentMessage} isFocusedOnAppear />
@@ -391,6 +465,7 @@
 		{:else}
 			<RadioGroup
 				legend="Offer this work to"
+				hint="If the Doula is a contractor, you will be asked for the fee."
 				isInline
 				name={targetGroupName}
 				options={[
@@ -518,11 +593,15 @@
 			{/snippet}
 		</LabeledField>
 		</FieldRow>
-		<LabeledField label="Terms">
+		<LabeledField id={termsFieldId} label="Terms" error={offerSubmission.errorFor(termsFieldId)}>
 			{#snippet children({ id, describedBy, invalid })}
 				<Textarea {id} {describedBy} {invalid} value={terms} onInput={(next) => (terms = next)} />
 			{/snippet}
 		</LabeledField>
+
+		{#if offerForbidden}
+			<Notice variant="error" message={offerForbidden} isFocusedOnAppear />
+		{/if}
 
 		<FormActions>
 			<Button label="Send Offer" type="submit" loading={offerSubmission.isSubmitting} />
@@ -544,6 +623,54 @@
 		.in-dialog {
 			/* tokens:ignore -- wide enough for the initial and the area on one line. */
 			inline-size: min(36rem, calc(100dvw - var(--space-8) - 2 * var(--space-6)));
+		}
+
+		.earlier {
+			display: grid;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.earlier-row {
+			display: grid;
+			gap: var(--space-2);
+			padding-block: var(--space-3);
+			border-block-end: var(--border-thin) solid var(--color-outline-variant);
+		}
+
+		.earlier-line {
+			display: grid;
+			gap: var(--space-1);
+			margin: 0;
+			color: var(--color-on-surface-variant);
+		}
+
+		.earlier-who {
+			display: flex;
+			gap: var(--space-4);
+			align-items: baseline;
+			justify-content: space-between;
+		}
+
+		.earlier-status {
+			display: inline-flex;
+			flex-wrap: wrap;
+			gap: var(--space-2);
+			align-items: center;
+		}
+
+		.earlier-name {
+			color: var(--color-on-surface);
+			font-weight: var(--font-weight-semibold);
+			overflow-wrap: anywhere;
+			flex: 1 1 0;
+			min-inline-size: 0;
+		}
+
+		.earlier-fee {
+			flex: none;
+			font-variant-numeric: tabular-nums;
 		}
 
 		summary {

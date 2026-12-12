@@ -7,18 +7,18 @@ import RecordFacts, { type RecordFact } from './RecordFacts.svelte';
 
 const rich = createRawSnippet(() => ({ render: () => '<span>37 weeks over a line</span>' }));
 
-async function setup(facts: RecordFact[]) {
+function setup(facts: RecordFact[]) {
 	return render(RecordFacts, { facts });
 }
 
 describe('RecordFacts', () => {
 	it('draws each fact with its label and its value', async () => {
 		await setup([
-			{ label: 'Care phase', value: 'Active' },
+			{ label: 'Care', value: 'Active' },
 			{ label: 'Doulas', value: 'Priya Raman, Bo Ng', isGrowing: true }
 		]);
 
-		await expect.element(page.getByText('Care phase')).toBeVisible();
+		await expect.element(page.getByText('Care', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Active')).toBeVisible();
 		await expect.element(page.getByText('Priya Raman, Bo Ng')).toBeVisible();
 	});
@@ -38,11 +38,24 @@ describe('RecordFacts', () => {
 	});
 
 	it('draws the acts that change a fact after it', async () => {
-		const acts = createRawSnippet(() => ({ render: () => '<button type="button">Mark care complete</button>' }));
-		await setup([{ label: 'Care phase', value: 'Active', acts }]);
+		const acts = createRawSnippet(() => ({ render: () => '<button type="button">End care</button>' }));
+		await setup([{ label: 'Care', value: 'Active', acts }]);
 
 		await expect.element(page.getByText('Active')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Mark care complete' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'End care' })).toBeVisible();
+	});
+
+	it('draws a list of names comma-joined, each kept whole, with its acts under them', async () => {
+		const acts = createRawSnippet(() => ({ render: () => '<button type="button">Change</button>' }));
+		const { container } = await setup([{ label: 'Doulas', names: ['Bethany Kroll', 'Priya Raman'], isGrowing: true, acts }]);
+
+		await expect.element(page.getByText('Bethany Kroll')).toBeVisible();
+		await expect.element(page.getByText('Priya Raman')).toBeVisible();
+		expect(container.querySelector('dd')?.textContent).toContain('Bethany Kroll, Priya Raman');
+		expect(container.querySelectorAll('.name')).toHaveLength(2);
+		const names = container.querySelector(':scope dd > span')!.getBoundingClientRect();
+		const act = container.querySelector('button')!.getBoundingClientRect();
+		expect(act.top).toBeGreaterThanOrEqual(names.bottom);
 	});
 
 	it('draws a richer cell in place of a value', async () => {

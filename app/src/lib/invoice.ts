@@ -841,7 +841,7 @@ export function unbillableContractMessage(status: string): string {
  * Invoice's date and status and never its money, so the line says what
  * she sees, what she does not, and where the money that is hers is. */
 export const contractorInvoicesMessage =
-	'You see days and status, not amounts.';
+	"These are the Client's bills from this Practice. You see when each is due and where it stands, not amounts.";
 
 /** What a Staff member reads after Create Invoice works (#2002, #2106):
  * the press closed the form or the button she pressed, so a status that

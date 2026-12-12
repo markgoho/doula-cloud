@@ -7,6 +7,7 @@
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
+	import { knownName } from '#lib/recordNames.svelte.js';
 	import { sectionOfHash } from './sectionAddress.js';
 	import FailedRead from '../../FailedRead.svelte';
 	import EngagementScreen from './EngagementScreen.svelte';
@@ -41,11 +42,12 @@
 	const picked = $derived(sectionOfHash(page.url.hash, sectionIds));
 </script>
 
-<!-- The header's one move while the record loads (#2258, #2755): a link that
-     waits on nothing. -->
+<!-- The header's moves while the record loads (#2258, #2755): the link that
+     waits on nothing, and the call link's box held, unseen, until the Client read. -->
 {#snippet moves()}
 	<ul class="moves">
-		<li><Link href="#messages" label="Message the Client" variant="outline" /></li>
+		<li><Link href="#messages" label="Message the Client" variant="outline" icon="chat-circle" /></li>
+		<li class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" /></li>
 	</ul>
 {/snippet}
 
@@ -57,12 +59,13 @@
 	<EngagementScreen data={{ ...data, ...engagement.value }} {outcome} />
 {:else}
 	<RecordDetail
-		title=""
+		title={knownName(page.params.engagementId!) ?? ''}
 		pendingUnderTitle="Given's Client record"
+		pendingFactLines={2}
 		pendingFacts={[
-			{ label: 'Care phase', words: 'Active' },
-			{ label: 'Pregnancy', words: '37 weeks    Due Dec 5', isWide: true, hasTrack: true },
-			{ label: 'Doulas', words: 'Given Family, Given Family', isGrowing: true }
+			{ label: 'Care', words: 'Active', act: 'End care' },
+			{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', isWide: true, hasTrack: true },
+			{ label: 'Doulas', words: 'Given Family, Given Family', act: 'Change', isActBelow: true }
 		]}
 		loadingActions={moves}
 		sections={[]}
@@ -75,9 +78,20 @@
 	.moves {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-2);
+		gap: var(--space-2) var(--space-1);
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	@container (max-inline-size: 30rem) {
+		.moves :global(a.outline) {
+			--link-inset-start: var(--space-3);
+			--link-inset-end: var(--space-3);
+		}
+	}
+
+	.reserved {
+		visibility: hidden;
 	}
 </style>

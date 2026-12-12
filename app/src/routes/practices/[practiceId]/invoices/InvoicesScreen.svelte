@@ -72,6 +72,7 @@
 	import type { PracticeSession } from '../+layout.js';
 	import { isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import { rowLinkLabeler } from '#lib/rowLinkLabel.js';
+	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 
 	/*
 	 * `data` is the read once it lands (#2255). Until then the screen draws
@@ -582,6 +583,10 @@
 		});
 		return `${engagement}#invoice-${invoice.id}`;
 	}
+
+	$effect(() => {
+		rememberRecordNames(invoices.items.map((invoice) => ({ engagementId: invoice.engagementId, name: invoice.clientName })));
+	});
 
 	// A Client's link adds the reference only once another loaded Invoice is hers, so two links of one Client stay apart.
 	const rowLinkLabel = $derived(

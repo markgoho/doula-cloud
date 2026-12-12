@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { CONNECTION_PROBLEM } from './formErrors.js';
 
 const goto = vi.fn();
 vi.mock('$app/navigation', () => ({ goto }));
@@ -380,13 +381,31 @@ describe('apiFetch', () => {
 			})
 		);
 
-		await expect(submitMessage()).rejects.toThrow('Failed to fetch');
+		await expect(submitMessage()).rejects.toThrow(CONNECTION_PROBLEM);
 		await submitMessage();
 		await submitMessage();
 
 		expect(sent[0]).toMatch(/^[0-9a-f-]{36}$/);
 		expect(sent[1]).toBe(sent[0]);
 		expect(sent[2]).not.toBe(sent[0]);
+		vi.unstubAllGlobals();
+	});
+
+	it('says a request that never arrived in the connection words, and leaves any other failure as it is', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')));
+		let dropped: unknown;
+		try {
+			await apiFetch('/api/x');
+		} catch (error) {
+			dropped = error;
+		}
+
+		expect(dropped).toBeInstanceOf(TypeError);
+		expect((dropped as TypeError).message).toBe(CONNECTION_PROBLEM);
+		expect((dropped as TypeError).cause).toBeInstanceOf(TypeError);
+
+		vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new DOMException('Aborted', 'AbortError')));
+		await expect(apiFetch('/api/x')).rejects.toThrow('Aborted');
 		vi.unstubAllGlobals();
 	});
 });

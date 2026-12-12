@@ -38,6 +38,11 @@ export interface SectionOrderInput {
 	far along the care is: the order does not call it on call.
 	*/
 	hasDoula: boolean;
+	/**
+	Intake or active work with no Doula on it, and one can be put on (#3106):
+	the On call line carries a mark saying so, so it is not an empty line.
+	*/
+	isDoulaWanted: boolean;
 	hasVisits: boolean;
 	hasMessages: boolean;
 	hasInvoices: boolean;
@@ -116,8 +121,9 @@ export function sectionOrder(input: SectionOrderInput): SectionHeading[] {
 				return !input.hasOffers;
 			}
 			case 'On call': {
-				// Before its on-call days there is nothing to say about tonight.
-				return phase !== 'on-call';
+				// Before its on-call days there is nothing to say about tonight,
+				// unless the line is the mark that no Doula is on the work.
+				return phase !== 'on-call' && !input.isDoulaWanted;
 			}
 			case 'Birth outcome': {
 				return !isOutcomeRecorded && !isDueReached;

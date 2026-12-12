@@ -73,6 +73,7 @@
 	import VisitWhen from '#lib/components/molecules/VisitWhen.svelte';
 	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
+	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { rowLinkLabeler } from '#lib/rowLinkLabel.js';
 	import type { PracticeSession } from '../+layout.js';
 	import type { SchedulePageData } from './+page.js';
@@ -564,6 +565,10 @@
 		});
 		return `${engagement}#visit-${visit.visitId}`;
 	}
+
+	$effect(() => {
+		rememberRecordNames(schedule.items.map((visit) => ({ engagementId: visit.engagementId, name: visit.clientName })));
+	});
 
 	// A Client's link adds the day only once another loaded Visit is hers, so two links of one Client stay apart.
 	const rowLinkLabel = $derived(

@@ -14,7 +14,7 @@
 import type { FeePaid } from './doulaFee.js';
 import type { Fetcher } from './fetcher.js';
 
-import { apiErrorMessage } from './apiErrorMessage.js';
+import { refusalError } from './formErrors.js';
 import { formatCalendarDay, formatCalendarMonth, formatInstantWithClock } from './dates.js';
 import { formatMoney } from './money.js';
 
@@ -95,7 +95,7 @@ export const offerStateVariants: Record<OfferState, 'info' | 'success' | 'error'
 	declined: 'neutral',
 	withdrawn: 'neutral',
 	superseded: 'neutral',
-	expired: 'error'
+	expired: 'neutral'
 };
 
 /** Human-readable labels for each state, so a list reads as a story
@@ -119,7 +119,7 @@ function offerActionPath(practiceId: string, offerId: string, action: string): s
 
 async function readOrThrow<T>(response: Response): Promise<T> {
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json() as Promise<T>;
 }

@@ -1,0 +1,40 @@
+{
+	"engagementId": "f2b33676-3afd-43b6-a324-d94cfffd003c",
+	"clientId": "5b57d51e-9153-4603-a480-d57389ba7c36",
+	"clientName": "Imani",
+	"clientDisplayName": "Imani Brooks",
+	"status": "active",
+	"createdAt": "2026-08-30T12:11:04.390381-04:00",
+	"kind": "postpartum",
+	"birthOutcome": "live_birth",
+	"pregnancyEndedOn": "2026-11-21",
+	"birthOutcomeRecordedBy": "Priya Raman",
+	"birthOutcomeRecordedAt": "2026-12-12T11:11:04.458847-05:00",
+	"offersBirthPlanToStart": false,
+	"offersBirthPlan": false,
+	"statusMoves": [
+		"completed"
+	],
+	"clientPortalInviteStatus": "accepted",
+	"clientEmailSuppressed": false,
+	"clientHasEmail": true,
+	"clientStanding": "live",
+	"clientsCanPay": false,
+	"doulas": [
+		{
+			"staffId": "62820043-6b81-430d-9d55-03c548284191",
+			"name": "Priya Raman",
+			"openVisits": 2
+		}
+	],
+	"canAttachSelf": true,
+	"canAddDoulas": true,
+	"hasDoulaFees": false,
+	"hasCarePlan": false,
+	"hasBirthPlan": false,
+	"hasContract": true,
+	"hasVisits": true,
+	"hasMessages": false,
+	"hasInvoices": true,
+	"hasOffers": false
+}

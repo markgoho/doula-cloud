@@ -1,3 +1,4 @@
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { forgetSessionHeld } from '#lib/sessionEnded.js';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
@@ -213,7 +214,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 		it('still throws when there is no session read for this Practice to keep', async () => {
 			unreachable();
 
-			await expect(load(loadArguments)).rejects.toThrow('Failed to fetch');
+			await expect(load(loadArguments)).rejects.toThrow(CONNECTION_PROBLEM);
 		});
 
 		it("does not hand over another Practice's session", async () => {
@@ -222,7 +223,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 			await load(loadEvent(load, { params: { practiceId: 'practice-2' }, url: loadArguments.url, depends }));
 			unreachable();
 
-			await expect(load(loadArguments)).rejects.toThrow('Failed to fetch');
+			await expect(load(loadArguments)).rejects.toThrow(CONNECTION_PROBLEM);
 		});
 
 		it('forgets the session at sign-out', async () => {
@@ -232,7 +233,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 			forgetSessionRead();
 			unreachable();
 
-			await expect(load(loadArguments)).rejects.toThrow('Failed to fetch');
+			await expect(load(loadArguments)).rejects.toThrow(CONNECTION_PROBLEM);
 		});
 	});
 
