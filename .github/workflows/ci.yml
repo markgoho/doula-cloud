@@ -374,10 +374,11 @@ jobs:
           cache-dependency-path: api/go.sum
 
       # Docker ships preinstalled and running on the ubuntu-26.04 runner, so
-      # testcontainers-go (internal/testdb) needs no setup here -- it
-      # falls back to Docker's default socket when DOCKER_HOST is unset.
-      # Local dev instead points DOCKER_HOST at a Podman socket (see
-      # docs/testing/api.md); internal/testdb itself is engine-agnostic.
+      # testcontainers-go (internal/testdb) falls back to Docker's default
+      # socket when DOCKER_HOST is unset. Its only setup here is the image
+      # pull before Test. Local dev instead points DOCKER_HOST at a Podman
+      # socket (see docs/testing/api.md); internal/testdb itself is
+      # engine-agnostic.
 
       - name: Check formatting
         working-directory: api
@@ -466,6 +467,21 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/pdf-readers"
           "$RUNNER_TEMP/pdf-readers/bin/pip" install -q --no-deps pymupdf==2.0 pypdfium2==5.14.0
           echo "$RUNNER_TEMP/pdf-readers/bin" >> "$GITHUB_PATH"
+
+      # Every test package is its own process and would otherwise pull
+      # these from Docker Hub itself, several at once, through a client
+      # that reports a failed pull as "No such image" (#3223). With the
+      # images already here, testcontainers pulls nothing. The refs are
+      # read from testdb and from the testcontainers-go in go.mod, so a
+      # bump cannot bring the Hub pull back.
+      - name: Pull the test images from the Docker Hub mirror
+        working-directory: api
+        run: |
+          postgres=$(grep -oP '"\Kdocker\.io/library/postgres:[^"]+' internal/testdb/setup.go)
+          go mod download github.com/testcontainers/testcontainers-go
+          module=$(go list -m -f '{{.Dir}}' github.com/testcontainers/testcontainers-go)
+          ryuk=$(grep -oP 'ReaperDefaultImage = "\K[^"]+' "$module/internal/config/config.go")
+          bash ../scripts/pull-hub-images.sh "$postgres" "$ryuk"
 
       - name: Test
         uses: robherley/go-test-action@v1
@@ -664,6 +680,13 @@ jobs:
         working-directory: app
         run: bun run test:unit:coverage
 
+      # compose.e2e.yaml's images come from the mirror, so a Docker Hub
+      # outage cannot fail the stack's start (#3223).
+      - name: Pull the e2e images from the Docker Hub mirror
+        run: |
+          mapfile -t images < <(grep -oP '^\s*image:\s*\K\S+' app/compose.e2e.yaml)
+          bash scripts/pull-hub-images.sh "${images[@]}"
+
       - name: E2e test
         working-directory: app
         run: bunx --bun playwright test
@@ -775,6 +798,12 @@ jobs:
       - name: Unit test with coverage gate
         working-directory: ops
         run: bun run test:unit:coverage
+
+      # The same images as `app`'s e2e stack; see there.
+      - name: Pull the e2e images from the Docker Hub mirror
+        run: |
+          mapfile -t images < <(grep -oP '^\s*image:\s*\K\S+' app/compose.e2e.yaml)
+          bash scripts/pull-hub-images.sh "${images[@]}"
 
       - name: E2e test
         working-directory: ops
