@@ -10,6 +10,6 @@ import type { BillNote } from '#lib/legislation.js';
  */
 export const LEGISLATION_NOTES: Record<string, BillNote> = {
 	'NY S8622 2025': {
-		note: 'Asks the state Department of Health to study how hospitals and birth centers work with doulas, and to recommend how the state could name doula-friendly places. The report is due by December 31, 2027. The bill sets no new rule for hospitals.'
+		note: 'Asks the state Department of Health to study how hospitals and birth centers work with doulas, and recommend how the state could designate doula-friendly places. The report is due by December 31, 2027. The bill sets no new rule for hospitals.'
 	}
 };

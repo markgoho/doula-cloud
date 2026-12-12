@@ -2,10 +2,15 @@ import type { SearchPage } from '#lib/searchPage.js';
 
 /**
  * The pages of a set of modules, each a `search.ts` whose default export is a
- * `defineSearchPage(...)`, in path order so a build is the same every time.
+ * `defineSearchPage(...)`, in path order so a build is the same every time. A
+ * module whose default is `undefined` is a page with nothing to show in this
+ * build, such as /doula-legislation before its first snapshot (#3242), and is
+ * left out.
  */
-export function collectSearchPages(modules: Record<string, SearchPage>): SearchPage[] {
-	return Object.values(modules).toSorted((a, b) => a.path.localeCompare(b.path));
+export function collectSearchPages(modules: Record<string, SearchPage | undefined>): SearchPage[] {
+	return Object.values(modules)
+		.filter((page) => page !== undefined)
+		.toSorted((a, b) => a.path.localeCompare(b.path));
 }
 
 /**
@@ -17,5 +22,5 @@ export function collectSearchPages(modules: Record<string, SearchPage>): SearchP
  * imports every `search.ts`, so one that imported it back would be a cycle.
  */
 export const searchPages: SearchPage[] = collectSearchPages(
-	import.meta.glob<SearchPage>('../routes/**/search.ts', { eager: true, import: 'default' })
+	import.meta.glob<SearchPage | undefined>('../routes/**/search.ts', { eager: true, import: 'default' })
 );

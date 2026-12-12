@@ -12,10 +12,13 @@ import type { RequestHandler } from './$types';
 export const prerender = true;
 
 // Each place's legislation page (#3242) is listed beside the search pages,
-// but not on /resources, which lists the hub once.
+// but not on /resources, which lists the hub once. A place whose bills only
+// mention doulas in passing has a page, noindexed, and is not listed.
 const current = snapshot;
 const legislationPages =
-	current === undefined ? [] : legislation.map((place) => jurisdictionPage(place, current));
+	current === undefined
+		? []
+		: legislation.filter((place) => place.aboutDoulas > 0).map((place) => jurisdictionPage(place, current));
 
 export const GET: RequestHandler = () =>
 	new Response(renderSitemap(practicePages, [...searchPages, ...legislationPages], requestLinks), {

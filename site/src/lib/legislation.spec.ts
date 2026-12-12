@@ -9,6 +9,7 @@ import {
 	legislatureOf,
 	isAboutDoulas,
 	noteKey,
+	placeSummary,
 	quietJurisdictions,
 	recentActions,
 	sessions,
@@ -103,6 +104,18 @@ describe('recentActions', () => {
 	it('breaks a tie on the same day by bill id', () => {
 		const list = jurisdictions([trackedBill({ id: 9 }), trackedBill({ id: 3 })], {});
 		expect(recentActions(list, 5).map((bill) => bill.id)).toEqual([3, 9]);
+	});
+});
+
+const bills = (n: number) => Array.from({ length: n }, (_, index) => trackedBill({ id: index + 1 }));
+
+describe('placeSummary', () => {
+	it('counts bills about doulas, then the ones that only mention them', () => {
+		expect(placeSummary({ bills: bills(3), aboutDoulas: 2 })).toBe('2 bills about doulas, 1 more that only mentions them');
+		expect(placeSummary({ bills: bills(4), aboutDoulas: 1 })).toBe('1 bill about doulas, 3 more that only mention them');
+		expect(placeSummary({ bills: bills(2), aboutDoulas: 2 })).toBe('2 bills about doulas');
+		expect(placeSummary({ bills: bills(1), aboutDoulas: 0 })).toBe('1 bill that only mentions doulas');
+		expect(placeSummary({ bills: bills(2), aboutDoulas: 0 })).toBe('2 bills that only mention doulas');
 	});
 });
 

@@ -19,10 +19,13 @@ Pirsch on the home page only.
 
 	interface Properties {
 		page: SearchPage;
+		// False for a page that is built but kept out of search, such as a
+		// place whose bills only mention doulas in passing (#3242).
+		isIndexed?: boolean;
 		children: Snippet;
 	}
 
-	let { page, children }: Properties = $props();
+	let { page, isIndexed = true, children }: Properties = $props();
 
 	const description = $derived(page.description.trim());
 	const sources = $derived(
@@ -37,7 +40,7 @@ Pirsch on the home page only.
 <svelte:head>
 	<title>{`${page.title} | ${PRODUCT_NAME}`}</title>
 	<meta name="description" content={description} />
-	<meta name="robots" content="index, follow" />
+	<meta name="robots" content={isIndexed ? 'index, follow' : 'noindex, follow'} />
 	<link rel="canonical" href={searchPageUrl(page.path)} />
 </svelte:head>
 

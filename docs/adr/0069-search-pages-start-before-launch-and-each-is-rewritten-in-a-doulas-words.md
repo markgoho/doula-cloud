@@ -70,14 +70,14 @@ This squares with [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-fam
 
 ## Amendment, 2026-12-12: a fifth kind, the bills that mention doulas
 
-The founder decided it on 2026-12-12 ([#3242](https://github.com/markgoho/doula-cloud/issues/3242)), after reading New York's S8622 (Doula Friendly Work Spaces). DoulaCloud is built for doulas across the United States, so the record covers every state, DC and Congress. A doula searching for a bill should land on it before any decision on the bill is made.
+The founder decided on 2026-12-12 ([#3242](https://github.com/markgoho/doula-cloud/issues/3242)), after reading New York's S8622, to keep a running record of the bills that affect doulas, so that a doula searching for a bill finds the site before any decision on it. He decided three things: the record covers every state and Congress, because DoulaCloud is built for doulas across the United States; it is filterable by state and federal; and a weekly job keeps it current.
 
-**A fifth kind of search page: a running record of the bills in Congress and every state legislature that mention doulas, refreshed by a weekly job, with a page for each place that has one.**
+The agent that built it chose the rest on the same ticket. The founder has not ruled on any of these:
 
-- **The legislature's words, not ours.** A bill shows its own title, its stage, its last action quoted as the legislature wrote it, and a link to the legislature's own page. The page says that the legislature's page is the final word.
-- **Our words only in a note we wrote and reviewed.** A plain-English note under a bill is hand-written in `site/src/lib/legislationNotes.ts`, read from the bill's own text, and goes through ADR-0068's review like any other copy. A bill that the search matched in error is taken off the list there, with the reason.
-- **No stance.** The record says what a bill does and where it stands. It does not support or oppose any bill, and it asks the reader to do nothing about one.
-- **It never goes stale without saying so.** Each page says when the bills were last checked. A week whose check fails leaves the last good snapshot in place and opens a trunk-red issue.
-- **The data is LegiScan's, under CC BY 4.0,** and every page credits it.
+- The data source is LegiScan's free API, which covers every state, DC and Congress with one key. Its public data is licensed CC BY 4.0, so every page credits it.
+- A bill shows the legislature's own title and last action, our label for its stage, and a link to the legislature's page. Our own words appear only in a hand-written note, which goes through ADR-0068's review.
+- The record takes no side on any bill.
+- Each place with a bill about doulas gets its own indexed page. A place whose bills only mention doulas, such as in a budget, gets a page that is not indexed.
+- The weekly snapshot is committed to a `data/legislation` branch, not through a pull request, and a failed week opens a trunk-red issue.
 
-The rest of this ADR holds for these pages as for the other four: indexed, in the sitemap, written in our words until a doula's are on record, and one short line about DoulaCloud.
+The rest of this ADR holds for these pages as it does for the other four kinds.

@@ -79,6 +79,11 @@ describe('collectSearchPages', () => {
 		expect(collectSearchPages({ one: a, two: b }).map((page) => page.path)).toEqual(['/compare/b', '/tools/a']);
 	});
 
+	it('leaves out a module with no page in this build (#3242)', () => {
+		const a = defineSearchPage({ ...base, path: '/tools/a' });
+		expect(collectSearchPages({ one: a, two: undefined })).toEqual([a]);
+	});
+
 	it('is empty with no module', () => {
 		expect(collectSearchPages({})).toEqual([]);
 	});

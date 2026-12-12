@@ -16,9 +16,9 @@ const places = jurisdictions(fixtureSnapshot.bills, {});
 const robots = () => document.head.querySelector('meta[name="robots"]')?.getAttribute('content');
 
 describe('/doula-legislation (#3242)', () => {
-	it('is registered as a search page, so the sitemap and /resources list it', () => {
-		expect(searchPages).toContainEqual(definition);
-		expect(definition.path).toBe('/doula-legislation');
+	it('is listed in the sitemap and on /resources only once a snapshot exists', () => {
+		expect(definition).toBeUndefined();
+		expect(searchPages.map((page) => page.path)).not.toContain('/doula-legislation');
 	});
 
 	it('with no snapshot, as in a pull request build, says the check has not run and is noindexed', async () => {
@@ -39,14 +39,15 @@ describe('/doula-legislation (#3242)', () => {
 			'/doula-legislation/federal'
 		);
 		const newYork = testPage.getByRole('listitem').filter({ hasText: 'New York:' });
-		await expect.element(newYork).toHaveTextContent('New York: 2 bills about doulas, 1 more that mentions them');
+		await expect.element(newYork).toHaveTextContent('New York: 2 bills about doulas, 1 more that only mentions them');
 		await expect.element(testPage.getByRole('listitem').filter({ hasText: 'Congress:' })).toHaveTextContent(
 			'Congress: 1 bill about doulas'
 		);
 		await expect
 			.element(testPage.getByRole('link', { name: 'New York S8622' }))
 			.toHaveAttribute('href', '/doula-legislation/new-york#bill-8622');
-		await expect.element(testPage.getByText(/has turned up yet in Alabama, Alaska/)).toBeVisible();
+		await expect.element(testPage.getByText(/has been found in Alabama, Alaska/)).toBeVisible();
+		await expect.element(testPage.getByRole('listitem').filter({ hasText: 'New York S8622' })).toHaveTextContent('requires a report: ');
 		await expect
 			.element(testPage.getByRole('link', { name: 'Creative Commons Attribution 4.0' }))
 			.toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
@@ -85,7 +86,7 @@ describe('/doula-legislation/<place> (#3242)', () => {
 		const sections = testPage.getByRole('heading', { level: 2 }).elements().map((heading) => heading.textContent);
 		expect(sections.slice(0, 2)).toEqual(['2025-2026 General Assembly', '2023-2024 General Assembly']);
 		const bill = testPage.getByRole('article').filter({ hasText: 'S8622:' });
-		await expect.element(bill).toHaveTextContent(/Stage\s*Passed both chambers, June 2, 2026/);
+		await expect.element(bill).toHaveTextContent(/Stage\s*Passed both chambers, not yet law, June 2, 2026/);
 		await expect.element(bill).toHaveTextContent(/Last action\s*DELIVERED TO GOVERNOR, December 4, 2026/);
 		await expect.element(bill).toHaveTextContent(/Sponsor\s*Samra Brouk \(D\)/);
 		await expect
@@ -117,15 +118,19 @@ describe('/doula-legislation/<place> (#3242)', () => {
 		expect(old.element().textContent).not.toContain('Sponsor');
 	});
 
-	it('names several sponsors, and says when a session has no bill about doulas', async () => {
+	it('names several sponsors', async () => {
 		await renderPlace(us);
 		await expect.element(testPage.getByRole('article')).toHaveTextContent(/Sponsors\s*A Member \(D\), B Member \(R\)/);
+	});
+
+	it('keeps a place out of search when its bills only mention doulas, and says so per session', async () => {
 		const onlyMentions = jurisdictions(
 			fixtureSnapshot.bills.filter((bill) => bill.number === 'S100' || bill.number === 'S9'),
 			{}
 		);
 		await renderPlace(onlyMentions[0]);
-		await expect.element(testPage.getByText('No bill in this session names doulas in its title or summary.')).toBeVisible();
+		await expect.element(testPage.getByText('No bill in this session has doulas in its title or summary.')).toBeVisible();
+		expect(robots()).toBe('noindex, follow');
 	});
 
 	it('says how many bills are folded when there are several', async () => {

@@ -54,7 +54,7 @@ export const STAGE_LABELS: Record<Stage, string> = {
 	prefiled: 'Filed before the session',
 	introduced: 'Introduced',
 	'passed-one-chamber': 'Passed one chamber',
-	'passed-both-chambers': 'Passed both chambers',
+	'passed-both-chambers': 'Passed both chambers, not yet law',
 	law: 'Became law',
 	vetoed: 'Vetoed',
 	failed: 'Failed'
@@ -145,6 +145,21 @@ export function jurisdictions(bills: TrackedBill[], notes: Record<string, BillNo
 			aboutDoulas: list.filter((bill) => bill.isAboutDoulas).length
 		}))
 		.toSorted((a, b) => Number(b.code === FEDERAL) - Number(a.code === FEDERAL) || a.name.localeCompare(b.name));
+}
+
+function count(n: number, one: string, many: string): string {
+	return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+}
+
+/**
+What the hub says beside a place: its bills about doulas, then the ones that only mention them.
+*/
+export function placeSummary(place: { bills: readonly unknown[]; aboutDoulas: number }): string {
+	const mentions = place.bills.length - place.aboutDoulas;
+	if (place.aboutDoulas === 0) return count(mentions, 'bill that only mentions doulas', 'bills that only mention doulas');
+	const about = count(place.aboutDoulas, 'bill about doulas', 'bills about doulas');
+	if (mentions === 0) return about;
+	return `${about}, ${count(mentions, 'more that only mentions them', 'more that only mention them')}`;
 }
 
 export interface SessionGroup {

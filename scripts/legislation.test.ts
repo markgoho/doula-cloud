@@ -229,7 +229,7 @@ describe('sync', () => {
     });
   });
 
-  test('reads only what changed, keeps what did not, and refreshes an unmatched bill until it is final', async () => {
+  test('rereads every open bill, matched or not, and a final bill only when its hash moves', async () => {
     const unchanged = toTracked(bill(1), '2026-12-05');
     const changed = toTracked(bill(2), '2026-12-05');
     const dropped = toTracked(bill(3), '2026-12-05');
@@ -237,6 +237,7 @@ describe('sync', () => {
     const { api, billCalls } = fakeApi(
       { ALL: [[hit(1), hit(2, 'new'), hit(5)]] },
       {
+        1: bill(1),
         2: bill(2, { change_hash: 'new', status: 2 }),
         3: bill(3, { status: 3 }),
         5: bill(5),
@@ -247,9 +248,21 @@ describe('sync', () => {
       previousSnapshot([unchanged, changed, dropped, finished]),
       '2026-12-12'
     );
-    expect(billCalls).toEqual([2, 5, 3]);
+    expect(billCalls).toEqual([1, 2, 5, 3]);
     const byId = new Map(snapshot.bills.map((b) => [b.id, b]));
     expect(byId.get(1)).toEqual({ ...unchanged, matchedOn: '2026-12-12' });
+    const finalUnchanged = toTracked(bill(6, { status: 4 }), '2026-12-05');
+    const second = fakeApi({ ALL: [[hit(6)]] }, {});
+    const kept = await sync(
+      second.api,
+      previousSnapshot([finalUnchanged], 1),
+      '2026-12-19'
+    );
+    expect(second.billCalls).toEqual([]);
+    expect(kept.bills[0]).toEqual({
+      ...finalUnchanged,
+      matchedOn: '2026-12-19',
+    });
     expect(byId.get(2)?.stage).toBe('passed-one-chamber');
     expect(byId.get(3)).toMatchObject({
       stage: 'passed-both-chambers',
@@ -285,6 +298,14 @@ describe('sync', () => {
     expect(sync(api, previousSnapshot([], 40), 'd')).rejects.toThrow(
       'under half of last run'
     );
+  });
+
+  test('accepts a drop when told the drop is real', async () => {
+    const { api } = fakeApi({ ALL: [[hit(1)]] }, { 1: bill(1) });
+    const snapshot = await sync(api, previousSnapshot([], 40), 'd', {
+      acceptDrop: true,
+    });
+    expect(snapshot.searchMatches).toBe(1);
   });
 
   test('allows a drop when last run was small', async () => {

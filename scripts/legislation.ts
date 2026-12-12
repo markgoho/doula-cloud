@@ -9,14 +9,15 @@
 //
 //   - LegiScan's full-text search (getSearchRaw) for SEARCH_QUERY, once for
 //     every state (ALL) and once for Congress (US), deduplicated by bill_id.
-//   - A bill whose change_hash differs from the snapshot's, or that the
-//     snapshot does not have, is read again with getBill.
-//   - A tracked bill that is not final, and that the search no longer
-//     returns, is read again too, so a bill does not freeze at its last
-//     stage when its session rolls out of the search.
+//   - Every bill that is not final is read again with getBill each week,
+//     whether or not the search still returns it, so a bill does not freeze
+//     at its last stage when its session rolls out of the search. A final
+//     bill is read again only when its change_hash moves.
 //   - Nothing is written when the API reports an error, when the search
 //     returns nothing, or when it returns less than half of last week's
 //     matches: a broken week leaves last week's snapshot in place.
+//     LEGISLATION_ACCEPT_DROP=true accepts a drop that is real, such as
+//     sessions rolling over in January.
 //
 // Requests run one at a time with a pause between them.
 import fs from 'node:fs';
@@ -226,7 +227,8 @@ function compareBills(a: TrackedBill, b: TrackedBill): number {
 export async function sync(
   api: Api,
   previous: Snapshot | null,
-  checkedOn: string
+  checkedOn: string,
+  { acceptDrop = false }: { acceptDrop?: boolean } = {}
 ): Promise<Snapshot> {
   const { hits, requests: searchRequests } = await searchAll(api);
   if (hits.length === 0) {
@@ -235,17 +237,26 @@ export async function sync(
     );
   }
   const before = previous?.searchMatches ?? 0;
-  if (before >= DROP_GUARD_FLOOR && hits.length * 2 < before) {
+  if (!acceptDrop && before >= DROP_GUARD_FLOOR && hits.length * 2 < before) {
     throw new Error(
-      `The search returned ${hits.length} bills, under half of last run's ${before}; keeping the last snapshot.`
+      `The search returned ${hits.length} bills, under half of last run's ${before}; keeping the last snapshot. If the drop is real, such as sessions rolling over in January, run the workflow by hand with accept-drop.`
     );
   }
 
   const known = new Map((previous?.bills ?? []).map((bill) => [bill.id, bill]));
   const hitIds = new Set(hits.map((hit) => hit.bill_id));
+  // A bill is read again unless it is final and its hash has not moved:
+  // whether its session has adjourned does not always move the hash.
   const toFetch = [
     ...hits
-      .filter((hit) => known.get(hit.bill_id)?.changeHash !== hit.change_hash)
+      .filter((hit) => {
+        const bill = known.get(hit.bill_id);
+        return (
+          bill === undefined ||
+          !bill.final ||
+          bill.changeHash !== hit.change_hash
+        );
+      })
       .map((hit) => hit.bill_id),
     ...[...known.values()]
       .filter((bill) => !bill.final && !hitIds.has(bill.id))
@@ -399,13 +410,15 @@ export function writeSnapshot(file: string, snapshot: Snapshot): void {
 
 if (import.meta.main) {
   const file = process.argv[2];
-  const key = process.env['LEGISCAN_API_KEY'];
+  const key = process.env['LEGISCAN_API_KEY']?.trim();
   if (file === undefined)
     throw new Error('Usage: bun scripts/legislation.ts <snapshot.json>');
   if (key === undefined || key === '')
     throw new Error('LEGISCAN_API_KEY is not set.');
   const checkedOn = new Date().toISOString().slice(0, 10);
-  const snapshot = await sync(legiscanApi(key), readSnapshot(file), checkedOn);
+  const snapshot = await sync(legiscanApi(key), readSnapshot(file), checkedOn, {
+    acceptDrop: process.env['LEGISLATION_ACCEPT_DROP'] === 'true',
+  });
   writeSnapshot(file, snapshot);
   console.log(
     `${snapshot.bills.length} bills (${snapshot.searchMatches} matched this run) in ${snapshot.requests} requests, written to ${file}.`
