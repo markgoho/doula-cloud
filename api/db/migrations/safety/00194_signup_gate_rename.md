@@ -1,4 +1,4 @@
-# 00193_signup_gate_rename.sql
+# 00194_signup_gate_rename.sql
 
 ## DML (UPDATE / DELETE / INSERT)
 

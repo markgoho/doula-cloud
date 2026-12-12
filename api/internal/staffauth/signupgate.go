@@ -28,7 +28,7 @@ func signupNotOpen() *sessionmint.Refusal {
 // the founder has added it to the allowlist (in ops, #2484). address is already in NormalizeAddress's spelling,
 // which is the spelling 00125 stores, so the match is case-insensitive.
 //
-// It reads through signup_admits (00193), a yes-or-no question about one
+// It reads through signup_admits (00194), a yes-or-no question about one
 // address, because signup runs for any verified identity and a policy it
 // could satisfy would hand every caller the whole list.
 func signupAdmits(ctx context.Context, tx *sql.Tx, address string) (bool, error) {
