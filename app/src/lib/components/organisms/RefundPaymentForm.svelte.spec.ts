@@ -33,6 +33,19 @@ async function setup(invoice: Invoice, onConfirm = vi.fn<(input: RefundPaymentIn
 	return { onConfirm, onCancel };
 }
 
+describe('RefundPaymentForm hint', () => {
+	it('says what a refund means under the heading when given a hint', async () => {
+		await render(RefundPaymentForm, {
+			invoice: byHand,
+			hint: 'The money goes back to Camille. The Invoice stays paid.',
+			onConfirm: vi.fn(),
+			onCancel: vi.fn()
+		});
+
+		await expect.element(page.getByText('The money goes back to Camille. The Invoice stays paid.')).toBeVisible();
+	});
+});
+
 const amountField = () => page.getByLabelText('Amount to refund (USD)');
 const continueButton = () => page.getByRole('button', { name: 'Continue' });
 const confirmButton = () => page.getByRole('button', { name: 'Confirm and refund' });

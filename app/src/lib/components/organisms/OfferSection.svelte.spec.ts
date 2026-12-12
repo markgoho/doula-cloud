@@ -230,15 +230,15 @@ describe('OfferSection.svelte', () => {
 		await setup({ offers: [{ ...openOffer, amountCents: undefined, terms: undefined }], isFormOpened: false });
 
 		expect(page.getByText(/^offered /).elements()).toHaveLength(0);
-		expect(page.getByText('Terms', { exact: true }).elements()).toHaveLength(0);
+		expect(page.getByText('Read the terms', { exact: true }).elements()).toHaveLength(0);
 	});
 
-	it('keeps the terms behind a closed disclosure', async () => {
+	it('keeps the terms behind a closed disclosure that reads as a thing to press', async () => {
 		await setup({ offers: [openOffer], isFormOpened: false });
 
-		await expect.element(page.getByText('Terms', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Read the terms', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Two prenatal visits.')).not.toBeVisible();
-		await page.getByText('Terms', { exact: true }).click();
+		await page.getByText('Read the terms', { exact: true }).click();
 		await expect.element(page.getByText('Two prenatal visits.')).toBeVisible();
 	});
 
@@ -248,19 +248,41 @@ describe('OfferSection.svelte', () => {
 		await expect.element(page.getByText('renata@example.test', { exact: true }).first()).toBeVisible();
 	});
 
-	it('withdraws an open Offer', async () => {
+	it('asks first when Withdraw is pressed, saying what it does, and sends nothing', async () => {
 		const { onWithdraw } = await setup({ offers: [openOffer], isFormOpened: false });
 
-		await page.getByRole('button', { name: 'Withdraw' }).click();
+		await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+
+		expect(onWithdraw).not.toHaveBeenCalled();
+		await expect.element(page.getByRole('heading', { name: 'Withdraw this Offer?' })).toHaveFocus();
+		await expect.element(page.getByText('Renata Alvarez can no longer accept this work. You can offer it again.')).toBeVisible();
+	});
+
+	it('withdraws an open Offer once the Withdraw the Offer button is pressed', async () => {
+		const { onWithdraw } = await setup({ offers: [openOffer], isFormOpened: false });
+
+		await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+		await page.getByRole('button', { name: 'Withdraw the Offer' }).click();
 
 		expect(onWithdraw).toHaveBeenCalledWith('offer-1');
+		await expect.element(page.getByRole('heading', { name: 'Withdraw this Offer?' })).not.toBeInTheDocument();
+	});
+
+	it('sends nothing on Cancel and hands focus back to Withdraw', async () => {
+		const { onWithdraw } = await setup({ offers: [openOffer], isFormOpened: false });
+
+		await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		expect(onWithdraw).not.toHaveBeenCalled();
+		await expect.element(page.getByRole('button', { name: 'Withdraw', exact: true })).toHaveFocus();
 	});
 
 	it('names the Withdraw button by who was offered the work', async () => {
 		const other: Offer = { ...openOffer, offerId: 'offer-2', targetName: '', targetAddress: 'jo@example.test' };
 		const { container } = await setup({ offers: [openOffer, other], isFormOpened: false });
 
-		const withdrawButtons = page.getByRole('button', { name: 'Withdraw' });
+		const withdrawButtons = page.getByRole('button', { name: 'Withdraw', exact: true });
 		expect(describedByText(container, withdrawButtons.first())).toBe('Renata Alvarez');
 		expect(describedByText(container, withdrawButtons.nth(1))).toBe('jo@example.test');
 	});
@@ -276,7 +298,8 @@ describe('OfferSection.svelte', () => {
 		const onWithdraw = vi.fn().mockRejectedValue(new Error('no open offer found at this practice'));
 		await setup({ offers: [openOffer], onWithdraw, isFormOpened: false });
 
-		await page.getByRole('button', { name: 'Withdraw' }).click();
+		await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+		await page.getByRole('button', { name: 'Withdraw the Offer' }).click();
 
 		await expect.element(page.getByText('no open offer found at this practice')).toBeVisible();
 	});
@@ -285,9 +308,16 @@ describe('OfferSection.svelte', () => {
 		const onWithdraw = vi.fn().mockRejectedValue('boom');
 		await setup({ offers: [openOffer], onWithdraw, isFormOpened: false });
 
-		await page.getByRole('button', { name: 'Withdraw' }).click();
+		await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+		await page.getByRole('button', { name: 'Withdraw the Offer' }).click();
 
 		await expect.element(page.getByText('We could not withdraw the Offer.')).toBeVisible();
+	});
+
+	it('opens the Offer this work dialog with focus in its first question', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('radio', { name: 'Someone already at this Practice' })).toHaveFocus();
 	});
 
 	it("pre-fills the Client's first initial from her name", async () => {

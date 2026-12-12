@@ -80,7 +80,7 @@
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
 	import RefundPaymentForm from '#lib/components/organisms/RefundPaymentForm.svelte';
 	import ReversePaymentForm from '#lib/components/organisms/ReversePaymentForm.svelte';
-	import { RefusalError, type FormError } from '#lib/formErrors.js';
+	import { CONNECTION_PROBLEM, RefusalError, type FormError } from '#lib/formErrors.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -92,6 +92,7 @@
 	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
@@ -120,6 +121,7 @@
 		paymentTermsDays,
 		engagementKind,
 		engagementDueDate,
+		clientName = '',
 		paymentsSettingsHref,
 		landOnInvoiceId,
 		onCreate,
@@ -156,6 +158,9 @@
 		 * Engagement that has a due date can (#2828). */
 		engagementKind: string;
 		engagementDueDate?: string;
+		/** The Client's name as the list shows it, for what voiding, writing
+		 * off, refunding and reversing mean for her. Empty reads "the Client". */
+		clientName?: string;
 		/** Gates Record payment/Void/Write off/Reverse payment/Refund payment -- ADR-0008's
 		 * Contract-money write row, Owner and Admin only. Also who is linked
 		 * to Getting paid while Stripe cannot take a card (#2200): its
@@ -450,7 +455,7 @@
 			}
 			return;
 		}
-		createError = { message: error_ instanceof Error ? error_.message : 'We could not create the Invoice.' };
+		createError = { message: refusalWords(error_, 'We could not create the Invoice.') };
 	}
 
 	// #2200: what an Owner, an Admin and anyone else can do about it.
@@ -673,35 +678,45 @@
 		}
 	]);
 
-	// Void and write-off (#271) need no confirm step of their own -- #271
-	// carries no AC for one, unlike recording a Payment -- but do share one
-	// busy/error pair, since only one is ever in flight per row.
-	let transitioningInvoiceId = $state('');
-	let transitionError = $state('');
+	// Void and write-off (#271) are not undone, so each asks first in place
+	// (#2755, InPlaceConfirm); only one is open at a time.
+	type Settling = { kind: 'void' | 'writeOff'; invoiceId: string };
+	let settling = $state<Settling | undefined>();
+	// What was just canceled, so its opener takes focus back when it reappears.
+	let canceledSettling = $state<Settling | undefined>();
+	let settleError = $state('');
 
-	async function handleVoid(invoiceId: string) {
-		transitioningInvoiceId = invoiceId;
-		transitionError = '';
+	// Money needs a connection (ADR-0059): an act the request never reached says so in the connection's words.
+	const refusalWords = (error_: unknown, fallback: string) =>
+		error_ instanceof TypeError ? CONNECTION_PROBLEM : (error_ instanceof Error ? error_.message : fallback);
+
+	const who = $derived(clientName.trim() === '' ? 'the Client' : clientName.trim());
+	const whoFirst = $derived(who.charAt(0).toUpperCase() + who.slice(1));
+
+	function startSettling(kind: Settling['kind'], invoiceId: string) {
+		canceledSettling = undefined;
+		settleError = '';
+		settling = { kind, invoiceId };
+	}
+
+	function cancelSettling() {
+		canceledSettling = settling;
+		settling = undefined;
+		settleError = '';
+	}
+
+	async function confirmSettling(current: Settling) {
+		settleError = '';
 		try {
-			await onVoidInvoice(invoiceId);
+			await (current.kind === 'void' ? onVoidInvoice : onWriteOffInvoice)(current.invoiceId);
+			settling = undefined;
 		} catch (error_) {
-			transitionError = error_ instanceof Error ? error_.message : 'We could not void this Invoice.';
-		} finally {
-			transitioningInvoiceId = '';
+			settleError = refusalWords(error_, current.kind === 'void' ? 'We could not void this Invoice.' : 'We could not write off this Invoice.');
 		}
 	}
 
-	async function handleWriteOff(invoiceId: string) {
-		transitioningInvoiceId = invoiceId;
-		transitionError = '';
-		try {
-			await onWriteOffInvoice(invoiceId);
-		} catch (error_) {
-			transitionError = error_ instanceof Error ? error_.message : 'We could not write off this Invoice.';
-		} finally {
-			transitioningInvoiceId = '';
-		}
-	}
+	const isCanceled = (kind: Settling['kind'], invoice: Invoice) =>
+		canceledSettling?.kind === kind && canceledSettling.invoiceId === invoice.id;
 </script>
 
 <!--
@@ -755,6 +770,8 @@
 	{@const canRefund = invoice.activePaymentId !== undefined && invoice.refundableCents > 0}
 	{@const canReverse = invoice.activePaymentId !== undefined && invoice.reversible}
 	{@const hasActs = isOwnerOrAdmin && (isOpenToSettle || canRefund || canReverse)}
+	{@const isSettleOffered = isOpenToSettle && invoice.billingMode === 'by_hand'}
+	{@const isSettling = settling?.invoiceId === invoice.id}
 	<stack-l space="var(--space-related)">
 		<SummaryList rows={detailRows(invoice)} />
 		{#if invoice.paymentProcessing && isOpenToSettle}
@@ -765,20 +782,20 @@
 				{#if isOpenToSettle && !invoice.paymentProcessing}
 					<Button label="Record payment" describedBy={nameId} onClick={() => startAct('record', invoice)} />
 				{/if}
-				{#if isOpenToSettle && invoice.billingMode === 'by_hand'}
+				{#if isSettleOffered && !isSettling}
 					<Button
 						label="Void"
 						variant="secondary"
 						describedBy={nameId}
-						loading={transitioningInvoiceId === invoice.id}
-						onClick={() => handleVoid(invoice.id)}
+						focusOnAppearing={isCanceled('void', invoice)}
+						onClick={() => startSettling('void', invoice.id)}
 					/>
 					<Button
 						label="Write off"
 						variant="secondary"
 						describedBy={nameId}
-						loading={transitioningInvoiceId === invoice.id}
-						onClick={() => handleWriteOff(invoice.id)}
+						focusOnAppearing={isCanceled('writeOff', invoice)}
+						onClick={() => startSettling('writeOff', invoice.id)}
 					/>
 				{/if}
 				{#if canRefund}
@@ -788,6 +805,31 @@
 					<Button label="Reverse payment" variant="secondary" describedBy={nameId} onClick={() => startAct('reverse', invoice)} />
 				{/if}
 			</cluster-l>
+			{#if isSettleOffered && !isSettling}
+				<Text text="Both mean {who} owes nothing on it. Void if it was a mistake; write off if you will not collect it." tone="variant" />
+			{/if}
+			{#if settling && isSettling}
+				{@const amount = formatAmount(invoice.amountCents)}
+				{#if settling.kind === 'void'}
+					<InPlaceConfirm
+						heading="Void {invoice.reference}?"
+						consequence="{whoFirst} no longer owes this. The {amount} goes back to Not billed yet, so you can bill it again. Use this for a bill sent by mistake or for the wrong amount."
+						confirmLabel="Void this Invoice"
+						onConfirm={() => confirmSettling(settling!)}
+						onCancel={cancelSettling}
+						error={settleError}
+					/>
+				{:else}
+					<InPlaceConfirm
+						heading="Write off {invoice.reference}?"
+						consequence="{whoFirst} no longer owes this, and you stop asking for it. The {amount} stays billed: use this when you will not collect it."
+						confirmLabel="Write off {amount}"
+						onConfirm={() => confirmSettling(settling!)}
+						onCancel={cancelSettling}
+						error={settleError}
+					/>
+				{/if}
+			{/if}
 		{/if}
 	</stack-l>
 {/snippet}
@@ -840,10 +882,6 @@
 	/>
 {/if}
 
-{#if transitionError}
-	<p role="alert">{transitionError}</p>
-{/if}
-
 {#if !hasFigures}
 	{@render createNotice()}
 	{@render createBlock()}
@@ -873,12 +911,18 @@
 					heading="Reverse a payment of {formatAmount(actingInvoice.amountCents)}"
 					amountCents={actingInvoice.amountCents}
 					reasonMissingMessage="Enter a reason for reversing this payment"
+					hint="Use this when the money never arrived, like a check that bounced. {whoFirst} owes this Invoice again."
 					confirmLabel="Confirm and reverse"
 					onConfirm={confirmReversal}
 					onCancel={() => (act = undefined)}
 				/>
 			{:else}
-				<RefundPaymentForm invoice={actingInvoice} onConfirm={confirmRefund} onCancel={() => (act = undefined)} />
+				<RefundPaymentForm
+					invoice={actingInvoice}
+					hint="The money goes back to {who}. The Invoice stays paid."
+					onConfirm={confirmRefund}
+					onCancel={() => (act = undefined)}
+				/>
 			{/if}
 		{/key}
 	{/if}

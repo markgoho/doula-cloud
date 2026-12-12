@@ -38,9 +38,10 @@
 		type PaymentMethod,
 		type RefundPaymentInput
 	} from '#lib/invoice.js';
-	import { RefusalError, type FormError } from '#lib/formErrors.js';
+	import { CONNECTION_PROBLEM, RefusalError, type FormError } from '#lib/formErrors.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -53,9 +54,14 @@
 
 	let {
 		invoice,
+		hint,
 		onConfirm,
 		onCancel
 	}: {
+		/**
+		One line under the heading that says what a refund means here.
+		*/
+		hint?: string;
 		/**
 		The paid Invoice whose covering Payment is being returned.
 		*/
@@ -165,7 +171,7 @@
 				return;
 			}
 		}
-		error = error_ instanceof Error ? error_.message : 'We could not refund this payment.';
+		error = error_ instanceof TypeError ? CONNECTION_PROBLEM : (error_ instanceof Error ? error_.message : 'We could not refund this payment.');
 	}
 
 	async function confirm() {
@@ -188,6 +194,9 @@
 
 <section aria-label="Refund payment">
 	<Heading level={3} text="Refund a payment of {formatAmount(invoice.amountCents)}" />
+	{#if hint}
+		<Text text={hint} tone="variant" />
+	{/if}
 	<!-- Above the step switch, as on InvoiceSection's payment form: an
 	     untargeted refusal leaves the review step on screen, and it has to
 	     show there too. One region for the whole form. -->

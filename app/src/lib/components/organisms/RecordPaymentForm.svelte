@@ -12,6 +12,7 @@
 	 * the record said once written is the caller's status line, because
 	 * this form is gone by then.
 	 */
+	import { tick } from 'svelte';
 	import {
 		formatAmount,
 		paymentMethodLabels,
@@ -20,7 +21,7 @@
 		type RecordPaymentInput
 	} from '#lib/invoice.js';
 	import { formatCalendarDay } from '#lib/dates.js';
-	import { RefusalError, type FormError } from '#lib/formErrors.js';
+	import { CONNECTION_PROBLEM, RefusalError, type FormError } from '#lib/formErrors.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -121,7 +122,7 @@
 				return;
 			}
 		}
-		formError = error_ instanceof Error ? error_.message : 'We could not record the payment.';
+		formError = error_ instanceof TypeError ? CONNECTION_PROBLEM : (error_ instanceof Error ? error_.message : 'We could not record the payment.');
 	}
 
 	/**
@@ -147,6 +148,13 @@
 			return;
 		}
 		step = 'review';
+	}
+
+	// The review step's Change replaces what was under the keyboard, so focus goes back to the first question.
+	async function changeAnswers() {
+		step = 'form';
+		await tick();
+		document.querySelector<HTMLElement>(`#${dateFieldId}`)?.focus();
 	}
 
 	async function confirm() {
@@ -209,6 +217,7 @@
 			</FormActions>
 		</StackedForm>
 	{:else}
+		<Heading level={4} text="Check the payment" focusOnAppearing />
 		<SummaryList
 			rows={[
 				{ label: 'Amount', value: formatAmount(amountCents) },
@@ -221,7 +230,7 @@
 		/>
 		<FormActions>
 			<Button label="Confirm and record" onClick={confirm} loading={isConfirming} />
-			<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
+			<Button label="Change" variant="secondary" onClick={changeAnswers} />
 			<!-- Nothing is recorded until Confirm; Cancel leaves as the form's does, focus back on the row's opener (3b, T9). -->
 			<Button label="Cancel" variant="secondary" onClick={onCancel} />
 		</FormActions>

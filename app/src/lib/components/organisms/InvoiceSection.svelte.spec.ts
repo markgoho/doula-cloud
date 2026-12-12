@@ -37,6 +37,7 @@ interface SetupOptions {
 	paymentTermsDays?: number;
 	engagementKind?: string;
 	engagementDueDate?: string;
+	clientName?: string;
 	onCreate?: (billingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number) => Promise<void>;
 	onRecordPayment?: (
 		invoiceId: string,
@@ -150,6 +151,7 @@ async function setup({
 	paymentTermsDays = 30,
 	engagementKind = 'birth',
 	engagementDueDate = '2027-03-14',
+	clientName,
 	landOnInvoiceId,
 	owed,
 	onCreate = vi.fn().mockResolvedValue(undefined),
@@ -178,6 +180,7 @@ async function setup({
 		paymentTermsDays,
 		engagementKind,
 		engagementDueDate,
+		clientName,
 		paymentsSettingsHref,
 		landOnInvoiceId,
 		owed,
@@ -225,6 +228,9 @@ function invoiceTitle(text: string | RegExp) {
 	return page.getByText(text, { exact: typeof text === 'string' }).last();
 }
 
+const voidIt = () => page.getByRole('button', { name: 'Void this Invoice' });
+const writeOffIt = () => page.getByRole('button', { name: 'Write off $', exact: false });
+
 describe('InvoiceSection.svelte', () => {
 	it('shows "No Invoices yet." when the list is empty', async () => {
 		await setup();
@@ -267,12 +273,13 @@ describe('InvoiceSection.svelte', () => {
 	});
 
 	// #2991: the form takes focus when it opens, and Cancel gives it back to the opener.
+	// A dialog that asks fields opens on the first (#2755).
 	it('moves focus into the Record payment form, and Cancel returns it to Record payment', async () => {
 		await setup({ invoices: [invoiceOpen], isOwnerOrAdmin: true });
 		const opener = page.getByRole('button', { name: 'Record payment' });
 
 		await opener.click();
-		await expect.element(page.getByRole('heading', { name: /^Record a payment of/ })).toHaveFocus();
+		await expect.element(page.getByLabelText('Date received')).toHaveFocus();
 		await page.getByRole('button', { name: 'Cancel' }).click();
 
 		await expect.element(opener).toHaveFocus();
@@ -1082,27 +1089,78 @@ describe('InvoiceSection.svelte', () => {
 			expect(page.getByRole('button', { name: 'Write off' }).all()).toHaveLength(1);
 		});
 
-		it('calls onVoidInvoice when Void is clicked', async () => {
+
+		it('says how Void and Write off differ, before either is pressed', async () => {
+			await setup({ invoices: [openByHand], isOwnerOrAdmin: true, clientName: 'Camille Boyd' });
+
+			await expect
+				.element(
+					page.getByText(
+						'Both mean Camille Boyd owes nothing on it. Void if it was a mistake; write off if you will not collect it.'
+					)
+				)
+				.toBeVisible();
+		});
+
+		it('asks first when Void is pressed, saying what it does, and sends nothing', async () => {
+			const { onVoidInvoice } = await setup({ invoices: [openByHand], isOwnerOrAdmin: true, clientName: 'Camille Boyd' });
+
+			await page.getByRole('button', { name: 'Void', exact: true }).click();
+
+			expect(onVoidInvoice).not.toHaveBeenCalled();
+			await expect.element(page.getByRole('heading', { name: 'Void INV-0003?' })).toHaveFocus();
+			await expect.element(page.getByText(/Camille Boyd no longer owes this\. The \$[\d,.]+ goes back to Not billed yet/)).toBeVisible();
+		});
+
+		it('calls onVoidInvoice once Void this Invoice is pressed', async () => {
 			const { onVoidInvoice } = await setup({ invoices: [openByHand], isOwnerOrAdmin: true });
 
-			await page.getByRole('button', { name: 'Void' }).click();
+			await page.getByRole('button', { name: 'Void', exact: true }).click();
+			await voidIt().click();
 
 			expect(onVoidInvoice).toHaveBeenCalledWith(openByHand.id);
 		});
 
-		it('calls onWriteOffInvoice when Write off is clicked', async () => {
+		it('asks first when Write off is pressed, then calls onWriteOffInvoice', async () => {
 			const { onWriteOffInvoice } = await setup({ invoices: [openByHand], isOwnerOrAdmin: true });
 
-			await page.getByRole('button', { name: 'Write off' }).click();
+			await page.getByRole('button', { name: 'Write off', exact: true }).click();
+			await expect.element(page.getByRole('heading', { name: 'Write off INV-0003?' })).toHaveFocus();
+			expect(onWriteOffInvoice).not.toHaveBeenCalled();
+			await writeOffIt().click();
 
 			expect(onWriteOffInvoice).toHaveBeenCalledWith(openByHand.id);
+		});
+
+		it('says the Client in the plainest words when no name is given', async () => {
+			await setup({ invoices: [openByHand], isOwnerOrAdmin: true });
+
+			await page.getByRole('button', { name: 'Void', exact: true }).click();
+
+			await expect.element(page.getByText(/The Client no longer owes this\./)).toBeVisible();
+		});
+
+		it('Cancel sends nothing and hands focus back to the button that asked', async () => {
+			const { onVoidInvoice, onWriteOffInvoice } = await setup({ invoices: [openByHand], isOwnerOrAdmin: true });
+
+			await page.getByRole('button', { name: 'Void', exact: true }).click();
+			await page.getByRole('button', { name: 'Cancel' }).click();
+			await expect.element(page.getByRole('button', { name: 'Void', exact: true })).toHaveFocus();
+
+			await page.getByRole('button', { name: 'Write off', exact: true }).click();
+			await page.getByRole('button', { name: 'Cancel' }).click();
+			await expect.element(page.getByRole('button', { name: 'Write off', exact: true })).toHaveFocus();
+
+			expect(onVoidInvoice).not.toHaveBeenCalled();
+			expect(onWriteOffInvoice).not.toHaveBeenCalled();
 		});
 
 		it('shows an error when onWriteOffInvoice throws', async () => {
 			const onWriteOffInvoice = vi.fn().mockRejectedValue(new Error('This Invoice is not open.'));
 			await setup({ invoices: [openByHand], isOwnerOrAdmin: true, onWriteOffInvoice });
 
-			await page.getByRole('button', { name: 'Write off' }).click();
+			await page.getByRole('button', { name: 'Write off', exact: true }).click();
+			await writeOffIt().click();
 
 			await expect.element(page.getByText('This Invoice is not open.')).toBeVisible();
 		});
@@ -1111,7 +1169,8 @@ describe('InvoiceSection.svelte', () => {
 			const onVoidInvoice = vi.fn().mockRejectedValue(new Error('This Invoice is not open.'));
 			await setup({ invoices: [openByHand], isOwnerOrAdmin: true, onVoidInvoice });
 
-			await page.getByRole('button', { name: 'Void' }).click();
+			await page.getByRole('button', { name: 'Void', exact: true }).click();
+			await voidIt().click();
 
 			await expect.element(page.getByText('This Invoice is not open.')).toBeVisible();
 		});
@@ -1120,7 +1179,8 @@ describe('InvoiceSection.svelte', () => {
 			const onVoidInvoice = vi.fn().mockRejectedValue('boom');
 			await setup({ invoices: [openByHand], isOwnerOrAdmin: true, onVoidInvoice });
 
-			await page.getByRole('button', { name: 'Void' }).click();
+			await page.getByRole('button', { name: 'Void', exact: true }).click();
+			await voidIt().click();
 
 			await expect.element(page.getByText('We could not void this Invoice.')).toBeVisible();
 		});
@@ -1129,9 +1189,20 @@ describe('InvoiceSection.svelte', () => {
 			const onWriteOffInvoice = vi.fn().mockRejectedValue('boom');
 			await setup({ invoices: [openByHand], isOwnerOrAdmin: true, onWriteOffInvoice });
 
-			await page.getByRole('button', { name: 'Write off' }).click();
+			await page.getByRole('button', { name: 'Write off', exact: true }).click();
+			await writeOffIt().click();
 
 			await expect.element(page.getByText('We could not write off this Invoice.')).toBeVisible();
+		});
+
+		it('says the connection’s words when the request never reached the service', async () => {
+			const onVoidInvoice = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+			await setup({ invoices: [openByHand], isOwnerOrAdmin: true, onVoidInvoice });
+
+			await page.getByRole('button', { name: 'Void', exact: true }).click();
+			await voidIt().click();
+
+			await expect.element(page.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
 		});
 	});
 
@@ -1991,17 +2062,39 @@ describe('InvoiceSection.svelte rows that open (#3034)', () => {
 		await expect.element(invoiceFact(/Method: Check$/)).toBeVisible();
 	});
 
-	it('voids and writes off by hand from the opened row, with no dialog', async () => {
+	it('voids and writes off by hand from the opened row, asking first in place and not in a dialog', async () => {
 		const byHand: Invoice = { ...invoiceOpen, billingMode: 'by_hand' };
 		const { onVoidInvoice, onWriteOffInvoice } = await setup({ ...closed, invoices: [byHand] });
 		await page.getByRole('button', { name: 'Details' }).click();
 
-		await page.getByRole('button', { name: 'Void' }).click();
-		await page.getByRole('button', { name: 'Write off' }).click();
+		await page.getByRole('button', { name: 'Void', exact: true }).click();
+		await page.getByRole('button', { name: 'Void this Invoice' }).click();
+		await page.getByRole('button', { name: 'Write off', exact: true }).click();
+		await page.getByRole('button', { name: 'Write off $', exact: false }).click();
 
 		expect(onVoidInvoice).toHaveBeenCalledWith('inv-1');
 		expect(onWriteOffInvoice).toHaveBeenCalledWith('inv-1');
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+	});
+
+	it('says what a refund means under the Refund dialog’s heading', async () => {
+		await setup({ ...closed, invoices: [invoicePaidByCard], clientName: 'Camille Boyd' });
+		await page.getByRole('button', { name: 'Details' }).click();
+
+		await page.getByRole('button', { name: 'Refund payment' }).click();
+
+		await expect.element(page.getByText('The money goes back to Camille Boyd. The Invoice stays paid.')).toBeVisible();
+	});
+
+	it('says what a reversal means under the Reverse dialog’s heading', async () => {
+		await setup({ ...closed, invoices: [invoicePaidByHand] });
+		await page.getByRole('button', { name: 'Details' }).click();
+
+		await page.getByRole('button', { name: 'Reverse payment' }).click();
+
+		await expect
+			.element(page.getByText('Use this when the money never arrived, like a check that bounced. The Client owes this Invoice again.'))
+			.toBeVisible();
 	});
 
 	it('draws no acts for someone who may not make them, only the facts', async () => {

@@ -7,9 +7,10 @@
 	 * API call; a refusal naming `reason` is read onto the Reason field.
 	 */
 	import { formatAmount } from '#lib/invoice.js';
-	import { RefusalError } from '#lib/formErrors.js';
+	import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
@@ -22,9 +23,14 @@
 		amountCents,
 		reasonMissingMessage,
 		confirmLabel,
+		hint,
 		onConfirm,
 		onCancel
 	}: {
+		/**
+		One line under the heading that says what reversing means here, for the Invoice's own dialog.
+		*/
+		hint?: string;
 		/**
 		The section's accessible name.
 		*/
@@ -57,7 +63,7 @@
 			step = 'form';
 			return;
 		}
-		formError = error_ instanceof Error ? error_.message : 'We could not reverse this payment.';
+		formError = error_ instanceof TypeError ? CONNECTION_PROBLEM : (error_ instanceof Error ? error_.message : 'We could not reverse this payment.');
 	}
 
 	function review(event: SubmitEvent) {
@@ -85,6 +91,9 @@
 
 <section aria-label={label}>
 	<Heading level={3} text={heading} />
+	{#if hint}
+		<Text text={hint} tone="variant" />
+	{/if}
 	{#if step === 'form'}
 		<StackedForm onSubmit={review}>
 			<LabeledField label="Reason" error={reasonError || undefined}>

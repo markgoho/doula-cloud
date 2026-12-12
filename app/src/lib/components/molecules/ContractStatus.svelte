@@ -18,6 +18,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import type { SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import { formatActivityTimestamp, formatCalendarDayThisYear, formatInstantThisYear } from '#lib/dates.js';
@@ -63,6 +64,7 @@
 		onRequestVoid,
 		onDeclineVoidRequest,
 		rows = [],
+		drafted,
 		sent,
 		signed,
 		openedAt,
@@ -98,6 +100,10 @@
 		When it was first sent and by whom (#2104), absent for a Draft.
 		*/
 		sent?: Stamp;
+		/**
+		When it was drafted and by whom, the person left out where who drafted it was never recorded.
+		*/
+		drafted?: Pick<Stamp, 'at'> & Partial<Pick<Stamp, 'by'>>;
 		/**
 		When it was signed and the name typed to sign it (#2104).
 		*/
@@ -155,6 +161,8 @@
 	const otherRows = $derived(rows.slice(1));
 
 	const stampThisYear = (stamp: Stamp) => `${formatInstantThisYear(stamp.at, timeZone)} by ${stamp.by}`;
+	// The signature carries the name typed to sign (#2104): evidence, not the name the Practice uses.
+	const signedThisYear = (stamp: Stamp) => `${formatInstantThisYear(stamp.at, timeZone)} as ${stamp.by}`;
 
 	type Step = { name: string; isReached: boolean; lines: string[] };
 
@@ -179,12 +187,16 @@
 	});
 
 	const steps = $derived<Step[]>([
-		{ name: 'Draft', isReached: true, lines: [] },
+		{
+			name: 'Draft',
+			isReached: true,
+			lines: drafted ? [drafted.by ? stampThisYear({ at: drafted.at, by: drafted.by }) : formatInstantThisYear(drafted.at, timeZone)] : []
+		},
 		{ name: 'Sent', isReached: status !== 'draft', lines: sentLines },
 		{
 			name: 'Signed',
 			isReached: isSignedBefore,
-			lines: isSignedBefore ? [stampThisYear(signed!)] : (status === 'sent' ? [`Waiting for ${clientName}`] : [])
+			lines: isSignedBefore ? [signedThisYear(signed!)] : (status === 'sent' ? [`Waiting for ${clientName}`] : [])
 		},
 		...(status === 'voided' ? [{ name: 'Voided', isReached: true, lines: ['No longer active'] }] : [])
 	]);
@@ -272,53 +284,60 @@
 
 	let isVoidingShown = $state(false);
 	let isVoidOpenerRefocused = $state(false);
-	let isVoiding = $state(false);
 	let voidError = $state('');
-	let requestReason = $state('');
 
 	function openVoiding() {
 		isVoidOpenerRefocused = false;
+		voidError = '';
 		isVoidingShown = true;
 	}
 
 	function cancelVoiding() {
 		isVoidOpenerRefocused = true;
 		isVoidingShown = false;
-		requestReason = '';
+		voidError = '';
+	}
+
+	// The open request's red Void asks first too, beside the Decline it sits with.
+	let isRequestVoidShown = $state(false);
+	let isRequestVoidOpenerRefocused = $state(false);
+
+	function openRequestVoid() {
+		isRequestVoidOpenerRefocused = false;
+		voidError = '';
+		isRequestVoidShown = true;
+	}
+
+	function cancelRequestVoid() {
+		isRequestVoidOpenerRefocused = true;
+		isRequestVoidShown = false;
 		voidError = '';
 	}
 
 	async function handleVoid() {
 		voidError = '';
-		isVoiding = true;
 		try {
 			await onVoid!();
 		} catch (error_) {
 			voidError = error_ instanceof Error ? error_.message : 'We could not void the Contract.';
-		} finally {
-			isVoiding = false;
 		}
 	}
 
-	async function handleRequestVoid() {
+	async function handleRequestVoid(reason: string) {
 		voidError = '';
-		if (!requestReason.trim()) {
+		if (!reason.trim()) {
 			voidError = 'Enter why this Contract needs to be voided';
 			return;
 		}
-		if (isVoidRequestReasonTooLong(requestReason)) {
+		if (isVoidRequestReasonTooLong(reason)) {
 			voidError = `Use ${VOID_REQUEST_REASON_LIMIT} characters or fewer for the reason`;
 			return;
 		}
-		isVoiding = true;
 		try {
-			await onRequestVoid!(requestReason);
+			await onRequestVoid!(reason);
 			isVoidingShown = false;
-			requestReason = '';
 		} catch (error_) {
 			voidError = error_ instanceof Error ? error_.message : 'We could not send the void request.';
-		} finally {
-			isVoiding = false;
 		}
 	}
 
@@ -347,8 +366,17 @@
 					<time datetime={openRequest.createdAt}>{formatInstantThisYear(openRequest.createdAt, timeZone)}</time>
 				</p>
 				<p>{openRequest.reason}</p>
-				<p class="measure">{VOID_CONSEQUENCE}</p>
-				{#if isDeclineFormShown}
+				{#if isRequestVoidShown}
+					<InPlaceConfirm
+						heading="Void this Contract for good?"
+						consequence={VOID_CONSEQUENCE}
+						confirmLabel="Void this Contract"
+						onConfirm={handleVoid}
+						onCancel={cancelRequestVoid}
+						error={voidError}
+					/>
+				{:else if isDeclineFormShown}
+					<p class="measure">{VOID_CONSEQUENCE}</p>
 					<div class="reason" {@attach takeFocusInField}>
 					<LabeledField label="Reason for declining">
 						{#snippet children({ id, describedBy, invalid })}
@@ -376,9 +404,15 @@
 						<Button label="Cancel" variant="secondary" onClick={cancelDeclineForm} />
 					</cluster-l>
 				{:else}
+					<p class="measure">{VOID_CONSEQUENCE}</p>
 					<cluster-l>
 						{#if onVoid}
-							<Button label="Void this Contract" variant="destructive" onClick={handleVoid} loading={isVoiding} />
+							<Button
+								label="Void this Contract"
+								variant="destructive"
+								onClick={openRequestVoid}
+								focusOnAppearing={isRequestVoidOpenerRefocused}
+							/>
 						{/if}
 						<Button
 							label="Decline"
@@ -388,9 +422,6 @@
 							focusOnAppearing={isDeclineOpenerRefocused}
 						/>
 					</cluster-l>
-				{/if}
-				{#if voidError}
-					<p role="alert">{voidError}</p>
 				{/if}
 			</section>
 		{:else}
@@ -504,36 +535,30 @@
 	{#if isVoidOffered}
 		<div class="last">
 			{#if isVoidingShown}
-				<Heading level={3} text={onVoid ? 'Void this Contract?' : 'Ask to void this Contract'} focusOnAppearing />
-				<p class="measure">{VOID_CONSEQUENCE}</p>
-				{#if !onVoid}
-					<LabeledField label="Reason">
-						{#snippet children({ id, describedBy, invalid })}
-							<Textarea
-								{id}
-								{describedBy}
-								{invalid}
-								value={requestReason}
-								maxLength={VOID_REQUEST_REASON_LIMIT}
-								onInput={(value) => (requestReason = value)}
-							/>
-						{/snippet}
-					</LabeledField>
+				{#if onVoid}
+					<InPlaceConfirm
+						heading="Void this Contract?"
+						consequence={VOID_CONSEQUENCE}
+						confirmLabel="Void this Contract"
+						onConfirm={handleVoid}
+						onCancel={cancelVoiding}
+						error={voidError}
+					/>
+				{:else}
+					<InPlaceConfirm
+						heading="Ask to void this Contract"
+						consequence={VOID_CONSEQUENCE}
+						confirmLabel="Send request"
+						reason={{ label: 'Reason', maxLength: VOID_REQUEST_REASON_LIMIT }}
+						isRequest
+						onConfirm={handleRequestVoid}
+						onCancel={cancelVoiding}
+						error={voidError}
+					/>
 				{/if}
-				{#if voidError}
-					<p role="alert">{voidError}</p>
-				{/if}
-				<cluster-l>
-					{#if onVoid}
-						<Button label="Void this Contract" variant="destructive" onClick={handleVoid} loading={isVoiding} />
-					{:else}
-						<Button label="Send request" onClick={handleRequestVoid} loading={isVoiding} />
-					{/if}
-					<Button label="Cancel" variant="secondary" onClick={cancelVoiding} />
-				</cluster-l>
 			{:else}
 				<Button
-					label={onVoid ? 'Void this Contract' : 'Ask to void this Contract'}
+					label={onVoid ? 'Void this Contract' : 'Ask an Owner or Admin to void this Contract'}
 					variant="link"
 					onClick={openVoiding}
 					focusOnAppearing={isVoidOpenerRefocused}

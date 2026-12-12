@@ -240,8 +240,8 @@ describe('offerStateLabels', () => {
 		expect(Object.keys(offerStateVariants)).toEqual(states);
 	});
 
-	it('shows an expired Offer in the red badge: red means late or failed', () => {
-		expect(offerStateVariants.expired).toBe('error');
+	it('shows an expired Offer in the neutral badge: red means late or failed, and an Offer that lapsed unanswered is neither', () => {
+		expect(offerStateVariants.expired).toBe('neutral');
 	});
 });
 

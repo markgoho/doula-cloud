@@ -102,6 +102,46 @@ describe('DoulaFeeSection', () => {
 		expect(page.getByRole('listitem').all()).toHaveLength(0);
 	});
 
+	it('says why a Doula on the work has no card, naming her', async () => {
+		await render(DoulaFeeSection, {
+			fees: [unpaid],
+			doulasWithoutFee: ['Joss Okafor'],
+			practiceTimezone: 'America/New_York',
+			onRecord: vi.fn(),
+			onRemove: vi.fn()
+		});
+
+		await expect
+			.element(page.getByText('Only a fee agreed on an Offer is listed here. Joss Okafor has no agreed fee on this work.'))
+			.toBeVisible();
+	});
+
+	it('names several Doulas without a fee in one sentence', async () => {
+		await render(DoulaFeeSection, {
+			fees: [unpaid],
+			doulasWithoutFee: ['Joss Okafor', 'Bethany Kroll'],
+			practiceTimezone: 'America/New_York',
+			onRecord: vi.fn(),
+			onRemove: vi.fn()
+		});
+
+		await expect.element(page.getByText(/Joss Okafor and Bethany Kroll have no agreed fee on this work\./)).toBeVisible();
+	});
+
+	it('says nothing of Doulas without a fee when every Doula holds one', async () => {
+		await setup();
+
+		await expect.element(page.getByText('Only a fee agreed on an Offer')).not.toBeInTheDocument();
+	});
+
+	it('opens Mark fee paid with focus in its first question', async () => {
+		await setup();
+
+		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
+
+		await expect.element(page.getByLabelText('Date paid')).toHaveFocus();
+	});
+
 	it('names whose fee each act is on', async () => {
 		await setup();
 

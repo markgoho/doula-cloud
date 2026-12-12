@@ -95,7 +95,7 @@ export const offerStateVariants: Record<OfferState, 'info' | 'success' | 'error'
 	declined: 'neutral',
 	withdrawn: 'neutral',
 	superseded: 'neutral',
-	expired: 'error'
+	expired: 'neutral'
 };
 
 /** Human-readable labels for each state, so a list reads as a story

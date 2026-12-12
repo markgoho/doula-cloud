@@ -134,6 +134,32 @@ describe('RecordPaymentForm', () => {
 		await expect.element(page.getByRole('radio', { name: 'Check' })).toBeChecked();
 	});
 
+	it('says the connection’s words when the request never reached the service', async () => {
+		await setup({ onConfirm: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) });
+		await reachReview();
+
+		await page.getByRole('button', { name: 'Confirm and record' }).click();
+
+		await expect.element(page.getByText('We could not reach the service. Check your connection and try again.').first()).toBeVisible();
+	});
+
+	it('puts focus on the review step’s heading when Continue replaces the form', async () => {
+		await setup();
+
+		await reachReview();
+
+		await expect.element(page.getByRole('heading', { name: 'Check the payment' })).toHaveFocus();
+	});
+
+	it('puts focus back in the first question when Change returns to the form', async () => {
+		await setup();
+		await reachReview();
+
+		await page.getByRole('button', { name: 'Change' }).click();
+
+		await expect.element(page.getByLabelText('Date received')).toHaveFocus();
+	});
+
 	it('hands canceling to onCancel', async () => {
 		const { onCancel } = await setup();
 

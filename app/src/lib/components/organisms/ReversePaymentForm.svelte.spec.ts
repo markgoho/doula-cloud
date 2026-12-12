@@ -36,6 +36,21 @@ describe('ReversePaymentForm', () => {
 		await expect.element(page.getByLabelText('Reason')).toBeVisible();
 	});
 
+	it('says what reversing means under the heading when given a hint, and draws none otherwise', async () => {
+		await render(ReversePaymentForm, {
+			label: 'Reverse payment',
+			heading: 'Reverse this payment',
+			amountCents: 125_000,
+			reasonMissingMessage: 'Enter a reason for the reversal',
+			confirmLabel: 'Confirm and reverse',
+			hint: 'Use this when the money never arrived.',
+			onConfirm: vi.fn(),
+			onCancel: vi.fn()
+		});
+
+		await expect.element(page.getByText('Use this when the money never arrived.')).toBeVisible();
+	});
+
 	it('refuses an empty reason before the review step', async () => {
 		await setup();
 

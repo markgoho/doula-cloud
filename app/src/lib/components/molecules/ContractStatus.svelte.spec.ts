@@ -96,7 +96,18 @@ describe('ContractStatus.svelte', () => {
 		it('says nothing of opening once the Contract is signed', async () => {
 			await setup({ status: 'signed', sent: SENT, signed: SIGNED, openedAt: `${YEAR}-08-23T12:00:00Z` });
 			await expect.element(page.getByText('Opened', { exact: false })).not.toBeInTheDocument();
-			await expect.element(page.getByText('Aug 24 by Camille Boyd')).toBeVisible();
+			await expect.element(page.getByText('Aug 24 as Camille Boyd')).toBeVisible();
+		});
+
+		it('says the day and who drafted it on the Draft step', async () => {
+			await setup({ status: 'draft', drafted: { at: `${YEAR}-08-09T15:00:00Z`, by: 'Renata Alvarez' } });
+			await expect.element(page.getByRole('listitem').nth(0)).toHaveTextContent('Aug 9 by Renata Alvarez');
+		});
+
+		it('says the day alone where who drafted it was never recorded', async () => {
+			await setup({ status: 'draft', drafted: { at: `${YEAR}-08-09T15:00:00Z` } });
+			await expect.element(page.getByRole('listitem').nth(0)).toHaveTextContent('Aug 9');
+			await expect.element(page.getByText('Aug 9 by')).not.toBeInTheDocument();
 		});
 
 		it('shows the latest send and the first one, with how its mail went', async () => {
@@ -122,7 +133,7 @@ describe('ContractStatus.svelte', () => {
 		it('says a voided Contract is no longer active, with its signature kept', async () => {
 			await setup({ status: 'voided', sent: SENT, signed: SIGNED });
 			await expect.element(page.getByText('No longer active')).toBeVisible();
-			await expect.element(page.getByText('Aug 24 by Camille Boyd')).toBeVisible();
+			await expect.element(page.getByText('Aug 24 as Camille Boyd')).toBeVisible();
 		});
 	});
 
@@ -302,7 +313,7 @@ describe('ContractStatus.svelte', () => {
 	describe('Ask to void (a Doula)', () => {
 		it('offers the link, then the reason field and Send request', async () => {
 			await setup({ status: 'signed', signed: SIGNED, onRequestVoid: vi.fn() });
-			await page.getByRole('button', { name: 'Ask to void this Contract' }).click();
+			await page.getByRole('button', { name: 'Ask an Owner or Admin to void this Contract' }).click();
 			await expect.element(page.getByLabelText('Reason')).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Send request' })).toBeVisible();
 		});
@@ -310,7 +321,7 @@ describe('ContractStatus.svelte', () => {
 		it('refuses a blank reason without calling onRequestVoid', async () => {
 			const onRequestVoid = vi.fn();
 			await setup({ status: 'signed', signed: SIGNED, onRequestVoid });
-			await page.getByRole('button', { name: 'Ask to void this Contract' }).click();
+			await page.getByRole('button', { name: 'Ask an Owner or Admin to void this Contract' }).click();
 			await page.getByRole('button', { name: 'Send request' }).click();
 			await expect.element(page.getByRole('alert')).toHaveTextContent('Enter why this Contract needs to be voided');
 			expect(onRequestVoid).not.toHaveBeenCalled();
@@ -319,7 +330,7 @@ describe('ContractStatus.svelte', () => {
 		it('refuses a reason past the limit', async () => {
 			const onRequestVoid = vi.fn();
 			await setup({ status: 'signed', signed: SIGNED, onRequestVoid });
-			await page.getByRole('button', { name: 'Ask to void this Contract' }).click();
+			await page.getByRole('button', { name: 'Ask an Owner or Admin to void this Contract' }).click();
 			const field = page.getByLabelText('Reason');
 			field.element().removeAttribute('maxlength');
 			await field.fill('x'.repeat(2001));
@@ -331,7 +342,7 @@ describe('ContractStatus.svelte', () => {
 		it('sends the typed reason and closes on success', async () => {
 			const onRequestVoid = vi.fn().mockResolvedValue(undefined);
 			await setup({ status: 'signed', signed: SIGNED, onRequestVoid });
-			await page.getByRole('button', { name: 'Ask to void this Contract' }).click();
+			await page.getByRole('button', { name: 'Ask an Owner or Admin to void this Contract' }).click();
 			await page.getByLabelText('Reason').fill('the client moved away');
 			await page.getByRole('button', { name: 'Send request' }).click();
 			expect(onRequestVoid).toHaveBeenCalledWith('the client moved away');
@@ -343,7 +354,7 @@ describe('ContractStatus.svelte', () => {
 			[new Error('A request is already open.'), 'A request is already open.']
 		])('shows a failed request in place, in its own words or a plain fallback', async (failure, shown) => {
 			await setup({ status: 'signed', signed: SIGNED, onRequestVoid: vi.fn().mockRejectedValue(failure) });
-			await page.getByRole('button', { name: 'Ask to void this Contract' }).click();
+			await page.getByRole('button', { name: 'Ask an Owner or Admin to void this Contract' }).click();
 			await page.getByLabelText('Reason').fill('a reason');
 			await page.getByRole('button', { name: 'Send request' }).click();
 			await expect.element(page.getByRole('alert')).toHaveTextContent(shown);
@@ -351,10 +362,10 @@ describe('ContractStatus.svelte', () => {
 
 		it('Cancel hides the form and clears what was typed', async () => {
 			await setup({ status: 'signed', signed: SIGNED, onRequestVoid: vi.fn() });
-			await page.getByRole('button', { name: 'Ask to void this Contract' }).click();
+			await page.getByRole('button', { name: 'Ask an Owner or Admin to void this Contract' }).click();
 			await page.getByLabelText('Reason').fill('a reason');
 			await page.getByRole('button', { name: 'Cancel' }).click();
-			await page.getByRole('button', { name: 'Ask to void this Contract' }).click();
+			await page.getByRole('button', { name: 'Ask an Owner or Admin to void this Contract' }).click();
 			await expect.element(page.getByLabelText('Reason')).toHaveValue('');
 		});
 
@@ -367,7 +378,7 @@ describe('ContractStatus.svelte', () => {
 				voidRequests: [openVoidRequest()]
 			});
 			await expect.element(page.getByText('You asked')).toBeVisible();
-			await expect.element(page.getByRole('button', { name: 'Ask to void this Contract' })).not.toBeInTheDocument();
+			await expect.element(page.getByRole('button', { name: 'Ask an Owner or Admin to void this Contract' })).not.toBeInTheDocument();
 		});
 
 		it('names the one who asked when someone else is reading', async () => {
@@ -474,7 +485,7 @@ describe('ContractStatus.svelte', () => {
 			await expect.element(page.getByRole('button', { name: 'Decline' })).toHaveFocus();
 		});
 
-		it('voids from the request in one press, and shows a refusal beside it', async () => {
+		it('asks first when Void is pressed beside Decline, and sends nothing until it is confirmed', async () => {
 			const onVoid = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Cannot void now.'));
 			await setup({
 				status: 'signed',
@@ -484,9 +495,30 @@ describe('ContractStatus.svelte', () => {
 				voidRequests: [openVoidRequest()]
 			});
 			await page.getByRole('button', { name: 'Void this Contract' }).click();
+			expect(onVoid).not.toHaveBeenCalled();
+			await expect.element(page.getByRole('heading', { name: 'Void this Contract for good?' })).toHaveFocus();
+			await expect.element(page.getByText(VOID_CONSEQUENCE)).toBeVisible();
+			await expect.element(page.getByRole('button', { name: 'Decline' })).not.toBeInTheDocument();
+			await page.getByRole('button', { name: 'Void this Contract' }).click();
 			expect(onVoid).toHaveBeenCalledOnce();
 			await page.getByRole('button', { name: 'Void this Contract' }).click();
 			await expect.element(page.getByRole('alert')).toHaveTextContent('Cannot void now.');
+		});
+
+		it('Cancel on that confirm sends nothing and hands focus back to Void', async () => {
+			const onVoid = vi.fn();
+			await setup({
+				status: 'signed',
+				signed: SIGNED,
+				onVoid,
+				onDeclineVoidRequest: vi.fn(),
+				voidRequests: [openVoidRequest()]
+			});
+			await page.getByRole('button', { name: 'Void this Contract' }).click();
+			await page.getByRole('button', { name: 'Cancel' }).click();
+			expect(onVoid).not.toHaveBeenCalled();
+			await expect.element(page.getByRole('button', { name: 'Void this Contract' })).toHaveFocus();
+			await expect.element(page.getByRole('button', { name: 'Decline' })).toBeVisible();
 		});
 
 		it('can decline without being able to void', async () => {

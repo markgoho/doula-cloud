@@ -31,11 +31,16 @@
 
 	let {
 		fees,
+		doulasWithoutFee = [],
 		practiceTimezone,
 		onRecord,
 		onRemove
 	}: {
 		fees: DoulaFee[];
+		/**
+		The names of the Doulas on the work who hold no fee. A fee is the one a contractor accepted on an Offer (GLOSSARY.md, Fee Payment), so a Doula who was put on the work has no card, and the pane says why.
+		*/
+		doulasWithoutFee?: string[];
 		/**
 		The Practice's own IANA zone (ADR-0036), for the date paid.
 		*/
@@ -83,7 +88,9 @@
 		return `${paid} of ${fees.length} paid.`;
 	});
 
-	const unpaidFirst = $derived(fees.toSorted((a, b) => Number(Boolean(a.paid)) - Number(Boolean(b.paid))));
+	const noFeeNames = $derived(new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(doulasWithoutFee));
+
+	const unpaidFirst =$derived(fees.toSorted((a, b) => Number(Boolean(a.paid)) - Number(Boolean(b.paid))));
 
 	const day = (value: string) => formatCalendarDayThisYear(value, practiceTimezone);
 
@@ -143,6 +150,12 @@
 				</StatusCard>
 			{/each}
 		</StatusCardList>
+		{#if doulasWithoutFee.length > 0}
+			<Text
+				text="Only a fee agreed on an Offer is listed here. {noFeeNames} {doulasWithoutFee.length === 1 ? 'has' : 'have'} no agreed fee on this work."
+				tone="variant"
+			/>
+		{/if}
 	{/if}
 </stack-l>
 

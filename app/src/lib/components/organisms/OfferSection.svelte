@@ -44,6 +44,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
@@ -292,11 +293,28 @@
 
 	const offerName = (offer: Offer) => offer.targetName || offer.targetAddress || '';
 
-	async function handleWithdraw(offerId: string) {
+	// Withdrawing is not undone, so it asks first in place (#2755); one Offer at a time.
+	let withdrawingId = $state('');
+	let canceledWithdrawId = $state('');
+
+	function startWithdraw(offerId: string) {
 		withdrawError = '';
 		sentMessage = '';
+		canceledWithdrawId = '';
+		withdrawingId = offerId;
+	}
+
+	function cancelWithdraw() {
+		canceledWithdrawId = withdrawingId;
+		withdrawingId = '';
+		withdrawError = '';
+	}
+
+	async function handleWithdraw(offerId: string) {
+		withdrawError = '';
 		try {
 			await onWithdraw(offerId);
+			withdrawingId = '';
 		} catch (error_) {
 			withdrawError = error_ instanceof Error ? error_.message : 'We could not withdraw the Offer.';
 		}
@@ -320,14 +338,26 @@
 		<StatusCardList>
 			{#each offers as offer (offer.offerId)}
 				{#snippet withdrawFoot()}
-					<Button
-						label="Withdraw"
-						variant="secondary"
-						size="sm"
-						describedBy="offer-{offer.offerId}-withdraw-name"
-						onClick={() => handleWithdraw(offer.offerId)}
-					/>
-					<span class="visually-hidden" id="offer-{offer.offerId}-withdraw-name">{offerName(offer)}</span>
+					{#if withdrawingId === offer.offerId}
+						<InPlaceConfirm
+							heading="Withdraw this Offer?"
+							consequence="{offerName(offer)} can no longer accept this work. You can offer it again."
+							confirmLabel="Withdraw the Offer"
+							onConfirm={() => handleWithdraw(offer.offerId)}
+							onCancel={cancelWithdraw}
+							error={withdrawError}
+						/>
+					{:else}
+						<Button
+							label="Withdraw"
+							variant="secondary"
+							size="sm"
+							describedBy="offer-{offer.offerId}-withdraw-name"
+							focusOnAppearing={canceledWithdrawId === offer.offerId}
+							onClick={() => startWithdraw(offer.offerId)}
+						/>
+						<span class="visually-hidden" id="offer-{offer.offerId}-withdraw-name">{offerName(offer)}</span>
+					{/if}
 				{/snippet}
 				<StatusCard
 					hue={offerStateVariants[offer.state]}
@@ -341,7 +371,7 @@
 				>
 					{#if offer.terms}
 						<details>
-							<summary><Icon name="file-text" size={20} /> Terms</summary>
+							<summary><Icon name="file-text" size={20} /> Read the terms</summary>
 							<p>{offer.terms}</p>
 						</details>
 					{/if}
@@ -350,10 +380,6 @@
 		</StatusCardList>
 	{/if}
 </stack-l>
-
-{#if withdrawError}
-	<Notice message={withdrawError} variant="error" />
-{/if}
 
 {#if sentMessage}
 	<Notice variant="status" message={sentMessage} isFocusedOnAppear />
