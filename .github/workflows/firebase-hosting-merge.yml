@@ -55,7 +55,64 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
+  # The build's sync step reads tables a migration in the same push may have
+  # just granted `site_builder` (00190, #3204), and this workflow starts at
+  # the same moment as ci.yml, whose `migrate` job applies that migration.
+  # So the build waits for the CI run of this commit: `migrate` succeeded
+  # (go), `migrate` skipped (go: a site-only push skips api, app and ops and
+  # so migrate, #3266, and has nothing to apply), `migrate` failed or the run
+  # was canceled (stop: the migration may not be applied, so a build that
+  # reads the database could fail or publish stale). It reads the CI run
+  # rather than using a `workflow_run` trigger because that trigger would
+  # not answer the schedule, `repository_dispatch` and `workflow_dispatch`
+  # starts, which build the trunk head the same way. A canceled CI run
+  # (#1207) is fixed by rerunning this workflow after the next push's
+  # `migrate`, which applies every migration up to its own head.
+  wait-for-migrate:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for this commit's migrate job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deadline=$((SECONDS + 2400))
+          while [ "${SECONDS}" -lt "${deadline}" ]; do
+            run_id=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow ci.yml --event push --commit "${GITHUB_SHA}" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            if [ -z "${run_id}" ]; then
+              echo "No CI run for ${GITHUB_SHA} yet; waiting."
+            else
+              run_json=$(gh run view "${run_id}" --repo "${GITHUB_REPOSITORY}" --json status,conclusion,jobs)
+              migrate=$(jq -r '[.jobs[] | select(.name == "migrate") | .conclusion][0] // ""' <<< "${run_json}")
+              status=$(jq -r '.status' <<< "${run_json}")
+              conclusion=$(jq -r '.conclusion // ""' <<< "${run_json}")
+              echo "CI run ${run_id}: ${status} ${conclusion}, migrate: ${migrate:-pending}"
+              case "${migrate}" in
+                success | skipped)
+                  exit 0
+                  ;;
+                failure | cancelled | timed_out)
+                  echo "::error::migrate did not succeed for ${GITHUB_SHA}; rerun this workflow once a migrate has."
+                  exit 1
+                  ;;
+              esac
+              if [ "${status}" = "completed" ]; then
+                if [ "${conclusion}" = "cancelled" ]; then
+                  echo "::error::The CI run for ${GITHUB_SHA} was canceled; rerun this workflow once a later push's migrate has succeeded."
+                  exit 1
+                fi
+                exit 0
+              fi
+            fi
+            sleep 20
+          done
+          echo "::error::Timed out waiting for migrate on ${GITHUB_SHA}."
+          exit 1
+
   build:
+    needs: wait-for-migrate
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
