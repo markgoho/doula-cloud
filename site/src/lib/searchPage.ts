@@ -5,8 +5,9 @@ import { SITE_ORIGIN } from '#lib/product.js';
  * sitemap, the index and the footer all read, so none of them can disagree
  * about whether the page exists.
  *
- * A page's URL is `/tools/<name>`, `/compare/<name>`, or a plain top-level
- * slug for a job page or a data page.
+ * A page's URL is `/tools/<name>`, `/compare/<name>`, a jurisdiction's
+ * `/doula-legislation/<place>` (#3242), or a plain top-level slug for a job
+ * page or a data page.
  */
 export interface SearchPageSource {
 	// The outside page the fact came from, its own public page.
@@ -57,7 +58,7 @@ const TAKEN_SLUGS = new Set([
 ]);
 
 const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
-const PREFIXED_PATH = new RegExp(`^/(?:tools|compare)/${SLUG}$`);
+const PREFIXED_PATH = new RegExp(`^/(?:tools|compare|doula-legislation)/${SLUG}$`);
 const TOP_LEVEL_PATH = new RegExp(`^/(${SLUG})$`);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -76,7 +77,7 @@ export function defineSearchPage(page: SearchPage): SearchPage {
 	const isInScheme = PREFIXED_PATH.test(page.path) || (topLevel !== undefined && !TAKEN_SLUGS.has(topLevel));
 	if (!isInScheme) {
 		throw new Error(
-			`Search page path "${page.path}" is outside the scheme: /tools/<name>, /compare/<name>, or a free top-level /<slug>.`
+			`Search page path "${page.path}" is outside the scheme: /tools/<name>, /compare/<name>, /doula-legislation/<place>, or a free top-level /<slug>.`
 		);
 	}
 	if (page.title.trim() === '' || page.description.trim() === '') {

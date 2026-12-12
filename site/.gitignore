@@ -32,3 +32,7 @@ coverage
 # Written by scripts/sync-practice-pages.ts too (#3178): the Practices whose
 # request link is on. Pruned and rewritten each build. Never committed.
 /request-links
+
+# Copied in from the data/legislation branch by the site deploy (#3242):
+# the weekly snapshot scripts/legislation.ts writes. Never committed.
+/src/lib/data/legislation.json

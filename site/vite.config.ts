@@ -41,9 +41,15 @@ export default defineConfig({
 				// (docs/environment.md). So /p/[slug] may go unbuilt. Any
 				// other route that goes unbuilt is still an error. The request
 				// pages (#3178) are the same: a Practice's link is a file the
-				// sync writes, and a build with none builds none.
+				// sync writes, and a build with none builds none. So is a
+				// place's legislation page (#3242) in a build with no snapshot.
 				handleUnseenRoutes: ({ routes, message }) => {
-					const mayBeEmpty = new Set(['/p/[slug]', '/p/[slug]/request', '/p/[slug]/request/sent']);
+					const mayBeEmpty = new Set([
+						'/p/[slug]',
+						'/p/[slug]/request',
+						'/p/[slug]/request/sent',
+						'/doula-legislation/[place]'
+					]);
 					if (routes.some((route) => !mayBeEmpty.has(route))) throw new Error(message);
 				}
 			}

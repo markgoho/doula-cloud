@@ -12,7 +12,13 @@ describe('pagesUnder (#3070)', () => {
 });
 
 describe('defineSearchPage', () => {
-	it.each(['/tools/doula-fee-calculator', '/compare/spreadsheets', '/birth-doula-contract', '/a1'])(
+	it.each([
+		'/tools/doula-fee-calculator',
+		'/compare/spreadsheets',
+		'/doula-legislation/new-york',
+		'/birth-doula-contract',
+		'/a1'
+	])(
 		'accepts %s',
 		(path) => {
 			expect(defineSearchPage({ ...base, path }).path).toBe(path);
