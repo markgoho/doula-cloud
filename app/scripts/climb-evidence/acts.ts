@@ -81,12 +81,18 @@ async function reachOf(email: string): Promise<Reach> {
 			cursor = page.nextCursor ?? '';
 		} while (cursor);
 		const engagements = new Map<string, string>();
-		const readable = email.startsWith('lena') ? clientIds.keys().take(20).toArray() : CLIENTS;
+		const readable = email.startsWith('lena') ? [...new Set(['Morgan Grier', ...clientIds.keys().take(20)])] : CLIENTS;
 			for (const client of readable) {
 			const clientId = clientIds.get(client);
 			if (clientId === undefined) continue;
-			const detail = await send<{ engagements: { engagementId: string }[] }>(context, 'GET', `/api/practices/${practiceId}/clients/${clientId}`, headers);
-			if (detail.engagements[0]) engagements.set(client, detail.engagements[0].engagementId);
+			try {
+				const detail = await send<{ engagements: { engagementId: string }[] }>(context, 'GET', `/api/practices/${practiceId}/clients/${clientId}`, headers);
+				if (detail.engagements[0]) engagements.set(client, detail.engagements[0].engagementId);
+			} catch {
+				/*
+				not readable for this reader
+				*/
+			}
 		}
 		return { practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1)[0], engagements, clientIds };
 	} finally {
@@ -114,22 +120,28 @@ interface Session {
 	gets: string[];
 	getRefusal?: Refusal;
 	getPattern?: RegExp;
+	getHoldMs?: number;
+	firstFieldKey?: string;
+	isOffline?: boolean;
+	pressedAt?: number;
 }
 
-function refusalBody(status: number, postBody: string, marker: string) {
+function refusalBody(status: number, postBody: string, marker: string, firstFieldKey?: string) {
 	if (status === 403) return { code: 'FORBIDDEN', message: 'You do not have permission to do this.' };
 	if (status >= 500) return { code: 'INTERNAL', message: 'Something went wrong on our side.' };
-	let key = 'value';
-	try {
-		const parsed = JSON.parse(postBody) as Record<string, unknown>;
-		const keys = Object.keys(parsed);
-		key = keys.find((k) => typeof parsed[k] === 'string' && marker && String(parsed[k]).includes(marker)) ?? keys.find((k) => typeof parsed[k] === 'string') ?? keys[0] ?? key;
-	} catch {
-		/*
-		not JSON
-		*/
+	let key = firstFieldKey ?? 'value';
+	if (!firstFieldKey) {
+		try {
+			const parsed = JSON.parse(postBody) as Record<string, unknown>;
+			const keys = Object.keys(parsed);
+			key = keys.find((k) => typeof parsed[k] === 'string' && marker && String(parsed[k]).includes(marker)) ?? keys[0] ?? key;
+		} catch {
+			/*
+			not JSON
+			*/
+		}
 	}
-	return { code: 'INVALID_ARGUMENT', message: 'Check what you entered.', details: { [key]: `Enter a shorter ${key} (refused by the evidence script).` } };
+	return { code: 'INVALID_ARGUMENT', message: 'Check what you entered.', details: { [key]: `Enter a different ${key} (the evidence script refuses this one).` } };
 }
 
 async function open(browser: Browser, reach: Reach, reader: ReaderName, width: number, height: number): Promise<Session> {
@@ -144,10 +156,17 @@ async function open(browser: Browser, reach: Reach, reader: ReaderName, width: n
 			if (request_.method() === 'HEAD' || request_.method() === 'OPTIONS') return route.continue();
 			const path = new URL(request_.url()).pathname;
 			const body = request_.postData() ?? '';
+			if (request_.method() === 'POST' && /\/api\/practices\/[^/]+\/clients\/list$/.test(path)) return route.continue();
+			if (session.isOffline) {
+				session.caught.push({ method: request_.method(), path: `${path}${new URL(request_.url()).search}`, body: body.slice(0, 300), answered: 'offline (connection aborted)' });
+				return route.abort('internetdisconnected');
+			}
 			if (request_.method() === 'GET' && session.getRefusal && (!session.getPattern || session.getPattern.test(`${path}${new URL(request_.url()).search}`))) {
 				const refusal = session.getRefusal;
 				session.getRefusal = undefined;
-				session.caught.push({ method: 'GET', path: `${path}${new URL(request_.url()).search}`, body: '', answered: refusal.kind === 'abort' ? 'abort' : String(refusal.status) });
+				const sentAt = session.pressedAt === undefined ? 'before the press' : `${Date.now() - session.pressedAt}ms after the press`;
+				if (session.getHoldMs) await new Promise((resolve) => setTimeout(resolve, session.getHoldMs));
+				session.caught.push({ method: 'GET', path: `${path}${new URL(request_.url()).search}`, body: sentAt, answered: refusal.kind === 'abort' ? 'abort' : String(refusal.status) });
 				if (refusal.kind === 'abort') return route.abort('failed');
 				return route.fulfill({ status: refusal.status, contentType: 'application/json', body: JSON.stringify(refusalBody(refusal.status, '', '')) });
 			}
@@ -156,7 +175,7 @@ async function open(browser: Browser, reach: Reach, reader: ReaderName, width: n
 				return route.continue();
 			}
 			const refusal = session.queue.shift() ?? { kind: 'status', status: 403 };
-			const answer = refusal.kind === 'abort' ? undefined : refusalBody(refusal.status, body, session.marker);
+			const answer = refusal.kind === 'abort' ? undefined : refusalBody(refusal.status, body, session.marker, session.firstFieldKey);
 			session.caught.push({ method: request_.method(), path, body: body.slice(0, 300), answered: refusal.kind === 'abort' ? 'abort' : `${refusal.status} ${JSON.stringify(answer)}` });
 			if (refusal.kind === 'abort') return route.abort('failed');
 			return route.fulfill({ status: refusal.status, contentType: 'application/json', body: JSON.stringify(answer) });
@@ -551,17 +570,17 @@ async function s1(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		return;
 	}
 	let isFound = false;
-	for (const client of lena.engagements.keys()) {
+	for (const client of ['Morgan Grier', ...lena.engagements.keys()]) {
 		if (isFound) break;
 		await withSession(browser, reaches, 'lena', 1280, 800, async (s) => {
 			try {
 				await arrive(s, client);
 				if (!(await s.page.locator('nav a.line[href="#contract"]').count())) return;
 				await line(s, 'contract');
-				const button = section(s.page, 'contract').getByRole('button', { name: /request void/i }).filter({ visible: true });
+				const button = section(s.page, 'contract').getByRole('button', { name: /request void|ask an owner or admin to void/i }).filter({ visible: true });
 				if (!(await button.count())) return;
 				isFound = true;
-				put('1-3b+5a+7f', `Request void (Lena on ${client})`, { client, ...(await probeForm(s, 'Request void', () => button, 1)) });
+				put('1-3b+5a+7f', `Ask an Owner or Admin to void this Contract (Lena on ${client})`, { client, ...(await probeForm(s, 'Request void', () => button, 1, 'lena-ask-to-void')) });
 			} catch {
 				/*
 				next
@@ -678,9 +697,11 @@ async function readRefusal(s: Session) {
 }
 
 async function fieldValue(f: Locator, type: string, label: string, stamp: number, marker: string) {
-	const parts: Record<string, string> = { Month: '1', Day: '15', Year: '2027' };
+	if (type === 'date' && /received|paid/i.test(label)) return new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+	const part = new Map([['Month', '1'], ['Day', '15'], ['Year', '2027']]).get(label);
+	if (part) return part;
 	const day = `2027-01-${String(14 + stamp).padStart(2, '0')}`;
-	if (parts[label] ?? type === 'date') return day;
+	if (type === 'date') return day;
 	if (type === 'time') return '10:00';
 	if (type === 'number') return '12';
 	if (type === 'email') return 'evidence@sim.doula.cloud';
@@ -689,10 +710,18 @@ async function fieldValue(f: Locator, type: string, label: string, stamp: number
 	return marker;
 }
 
+// The open dialog, else the form holding focus, else the last visible form on the page (a form that left focus on body has no focused ancestor).
+async function scopeOf(s: Session) {
+	if (await s.page.locator('dialog[open]').count()) return s.page.locator('dialog[open]');
+	const focusedForm = s.page.locator('form').filter({ has: s.page.locator(':focus') });
+	if (await focusedForm.count()) return focusedForm.first();
+	return s.page.locator('main form:visible').last();
+}
+
 async function fillForm(s: Session) {
-	const fields = s.page.locator('dialog[open] input:visible, dialog[open] textarea:visible, form input:visible, form textarea:visible');
+	const scope = await scopeOf(s);
+	const fields = scope.locator('input:visible, textarea:visible');
 	const filled: string[] = [];
-	const scope = (await s.page.locator('dialog[open]').count()) ? s.page.locator('dialog[open]') : s.page.locator('form').filter({ has: s.page.locator(':focus') });
 	// One choice in each radio group and each select, so the browser-side checks let the save go out.
 	const radioNames = await scope.locator('input[type=radio]:visible').evaluateAll((rs) => [...new Set(rs.map((r) => (r as HTMLInputElement).name))]);
 	for (const name of radioNames) {
@@ -732,7 +761,7 @@ async function fillForm(s: Session) {
 }
 
 async function submit(s: Session) {
-	const scope = (await s.page.locator('dialog[open]').count()) ? s.page.locator('dialog[open]') : s.page.locator(':focus').locator('xpath=ancestor::form[1]');
+	const scope = await scopeOf(s);
 	const buttons = scope.locator('button:visible');
 	const names: string[] = [];
 	for (let index = 0; index < (await buttons.count()); index++) names.push(((await buttons.nth(index).textContent()) ?? '').trim());
@@ -744,8 +773,48 @@ async function submit(s: Session) {
 	return { pressed: name, buttons: names };
 }
 
+async function fieldsNow(page: Page) {
+	return page.evaluate(() => {
+		const scope = document.querySelector('dialog[open]') ?? document.querySelector('main') ?? document.body;
+		const text = (n: Element | null) => (n?.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
+		return [...scope.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]), textarea, select')]
+			.filter((field) => field.getBoundingClientRect().height > 0)
+			.map((field) => {
+				const element = field as HTMLInputElement;
+				return { label: (element.labels?.[0] ? text(element.labels[0]) : (element.getAttribute('aria-label') ?? element.name)).slice(0, 60), value: element.value.slice(0, 80) };
+			})
+			.filter((field) => field.value !== '');
+	});
+}
+
+async function invalidNow(page: Page) {
+	return page.evaluate(() => {
+		const scope = document.querySelector('dialog[open]') ?? document.querySelector('main') ?? document.body;
+		return [...scope.querySelectorAll('input:invalid, textarea:invalid, select:invalid')]
+			.filter((field) => field.getBoundingClientRect().height > 0)
+			.map((field) => `${(field as HTMLInputElement).name || field.id}: ${(field as HTMLInputElement).validationMessage}`);
+	});
+}
+
+async function summaryNow(page: Page) {
+	return page.evaluate(() => {
+		const text = (n: Element | null) => (n?.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
+		const box = [...document.querySelectorAll('[role="alert"], [role="group"][aria-labelledby], .error-summary, [class*="error-summary"], [class*="ErrorSummary"], [class*="notice"]')].find((element) => element.getBoundingClientRect().height > 0 && text(element) !== '');
+		if (!box) return null;
+		const active = document.activeElement;
+		return {
+			role: box.getAttribute('role'),
+			heading: text(box.querySelector('h2, h3, h4, strong')),
+			lines: [...box.querySelectorAll('li, a, p')].map((line) => `${text(line)}${line.getAttribute('href') ? ` -> ${line.getAttribute('href')}` : ''}`).slice(0, 8),
+			text: text(box).slice(0, 300),
+			hasFocus: active === box || box.contains(active) || (active?.contains(box) ?? false),
+			focusIsTheBox: active === box || (active?.contains(box) ?? false)
+		};
+	});
+}
+
 async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
-	const saves: { key: string; reader: ReaderName; client: string; pane?: string; open: (s: Session) => Promise<void> }[] = [
+	const saves: { key: string; reader: ReaderName; client: string; pane?: string; firstKey?: string; open: (s: Session) => Promise<void> }[] = [
 		{ key: 'Add a Visit', reader: 'priya', client: camille, pane: 'visits', open: async (s) => section(s.page, 'visits').getByRole('button', { name: 'Add a Visit' }).click() },
 		{ key: "a Visit's notes (Change)", reader: 'priya', client: camille, pane: 'visits', open: async (s) => section(s.page, 'visits').getByRole('button', { name: 'Change', exact: true }).first().click() },
 		{ key: 'the reply', reader: 'priya', client: camille, pane: 'messages', open: async (s) => section(s.page, 'messages').locator('textarea').click() },
@@ -763,7 +832,7 @@ async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		},
 		{ key: 'the due date dialog', reader: 'renata', client: camille, open: async (s) => headerControl(s.page, 'Change', 0)().click() },
 		{ key: 'the gap form (Record a time out of reach)', reader: 'renata', client: camille, pane: 'on-call', open: async (s) => section(s.page, 'on-call').getByRole('button', { name: 'Record a time out of reach' }).click() },
-		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', open: async (s) => section(s.page, 'offers').getByRole('button', { name: 'Offer this work' }).click() },
+		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', firstKey: 'staffId', open: async (s) => section(s.page, 'offers').getByRole('button', { name: 'Offer this work' }).click() },
 		{ key: 'Mark fee paid (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', open: async (s) => section(s.page, 'doula-fees').getByRole('button', { name: /^Mark fee paid/ }).click() }
 	];
 	for (const save of saves) {
@@ -776,10 +845,28 @@ async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
 				await save.open(s);
 				await s.page.waitForTimeout(500);
 				const out: Record<string, unknown> = { reader: save.reader, client: save.client, width: 1280, marker: s.marker, filled: await fillForm(s) };
+				s.firstFieldKey = save.firstKey;
+				out.firstFieldKeyAnswered = save.firstKey ?? '(the first key of the posted body)';
+				const typedBefore = await fieldsNow(s.page);
+				out.typedBeforeSubmit = typedBefore;
+				out.browserChecksBeforeSubmit = await invalidNow(s.page);
 				for (const status of [400, 403]) {
 					s.queue.push({ kind: 'status', status });
-					const pressed = await submit(s);
-					out[`refused ${status}`] = { ...pressed, focus: await focused(s.page), ...(await readRefusal(s)), dialogOpen: await anyVisible(s.page, 'dialog[open]') };
+					const sentBefore = s.caught.length;
+					let pressed = await submit(s);
+					for (let step = 0; step < 2 && pressed.pressed === 'Continue' && s.caught.length === sentBefore; step++) pressed = await submit(s);
+					const typedAfter = await fieldsNow(s.page);
+					out[`refused ${status}`] = {
+						...pressed,
+						requestReachedTheScript: s.caught.length > sentBefore,
+						focus: await focused(s.page),
+						typedAfter,
+						typedKept: typedBefore.length > 0 && typedBefore.every((before) => typedAfter.some((after) => after.label === before.label && after.value === before.value)),
+						typedLost: typedBefore.filter((before) => typedAfter.every((after) => !(after.label === before.label && after.value === before.value))),
+						summary: await summaryNow(s.page),
+						...(await readRefusal(s)),
+						dialogOpen: await anyVisible(s.page, 'dialog[open]')
+					};
 					await s.page.screenshot({ path: `${outputDirectory}/shots/9b-${save.key.replaceAll(/\W+/g, '-').slice(0, 30)}-${status}.png` });
 				}
 				out.caught = s.caught;
@@ -809,10 +896,29 @@ async function s7(browser: Browser, reaches: Map<ReaderName, Reach>) {
 					const sec = section(s.page, list.pane);
 					const rowsBefore = await sec.locator(list.count).filter({ visible: true }).count();
 					const textBefore = await sec.innerText();
-					s.getPattern = /\/api\/practices\/.+/;
-					s.getRefusal = refusal;
-					await sec.getByRole('button', { name: list.button }).click();
-					await s.page.waitForTimeout(1200);
+					s.getPattern = /[?&]cursor=/;
+					s.getHoldMs = 700;
+					const getsBeforePress = s.gets.filter((g) => /[?&]cursor=/.test(g)).length;
+					const presses: { press: number; rowsBefore: number; rowsAfter: number; nextPageGetSent: boolean }[] = [];
+					let whileHeld: unknown;
+					for (let press = 1; press <= 6; press++) {
+						const button = sec.getByRole('button', { name: list.button }).filter({ visible: true });
+						if (!(await button.count())) break;
+						const rowsBeforePress = await sec.locator(list.count).filter({ visible: true }).count();
+						const sentBefore = s.caught.filter((c) => c.method === 'GET').length;
+						s.getRefusal = refusal;
+						s.pressedAt = Date.now();
+						await button.first().click();
+						await s.page.waitForTimeout(350);
+						const held = { words: await flatInnerText(sec, 400), buttons: await sec.getByRole('button').evaluateAll((bs) => bs.filter((b) => b.getBoundingClientRect().height > 0).map((b) => `${(b.textContent ?? '').trim()}${b.hasAttribute('disabled') || b.getAttribute('aria-busy') === 'true' ? ' [busy]' : ''}`).slice(-4)) };
+						await s.page.waitForTimeout(1500);
+						const isSent = s.caught.filter((c) => c.method === 'GET').length > sentBefore;
+						presses.push({ press, rowsBefore: rowsBeforePress, rowsAfter: await sec.locator(list.count).filter({ visible: true }).count(), nextPageGetSent: isSent });
+						if (isSent) {
+							whileHeld = held;
+							break;
+						}
+					}
 					const rowsAfter = await sec.locator(list.count).filter({ visible: true }).count();
 					const textAfter = await sec.innerText();
 					const added = textAfter.split('\n').filter((l) => l.trim() && !textBefore.includes(l.trim()));
@@ -827,7 +933,27 @@ async function s7(browser: Browser, reaches: Map<ReaderName, Reach>) {
 					}, list.pane);
 					const buttonStill = await rectOf(sec.getByRole('button', { name: list.button }));
 					await s.page.screenshot({ path: `${outputDirectory}/shots/9c-${list.pane}-${refusal.kind}.png` });
-					return { reader: 'renata', width: 1280, rowsBefore, rowsAfter, wordsAdded: added.slice(0, 6), alertsInSection: shown, buttonAfter: buttonStill, refusedRequest: s.caught.filter((c) => c.method === 'GET'), unrefusedGetArmed: s.getRefusal !== undefined };
+					const tryAgain = await sec.getByRole('button', { name: /try again/i }).filter({ visible: true }).count();
+					const refusedRequests = s.caught.filter((c) => c.method === 'GET');
+					return {
+						reader: 'renata',
+						width: 1280,
+						nextPageGetSent: refusedRequests.length > 0,
+						refusedRequest: refusedRequests,
+						unrefusedGetArmed: s.getRefusal !== undefined,
+						cursorGetsPassedThroughBeforePress: getsBeforePress,
+						pressesUntilTheNextPageWasAsked: presses,
+						rowsBefore: presses.at(-1)?.rowsBefore ?? rowsBefore,
+						rowsAtArrival: rowsBefore,
+						rowsAfter,
+						rowsKept: rowsAfter >= (presses.at(-1)?.rowsBefore ?? rowsBefore),
+						whileHeld,
+						wordsAdded: added.slice(0, 6),
+						alertsInSection: shown,
+						tryAgainButtons: tryAgain,
+						buttonAfter: buttonStill,
+						sectionTextAfter: textAfter.replaceAll(/\s+/g, ' ').slice(-400)
+					};
 				});
 				put('7-9c', key, value);
 			} catch (error) {
@@ -838,11 +964,76 @@ async function s7(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	}
 }
 
+async function clientsListRun(s: Session) {
+	const log: Record<string, unknown> = { reader: 'renata', width: 1280, k: 3, backsPressed: 5 };
+	put('8-3a', 'Clients list: Boyd applied, then Millie Boyd, the Care card, 3 sections, 5 Backs (renata 1280)', log);
+	const nameField = s.page.getByRole('searchbox', { name: 'Name' });
+	const appliedTags = () => firstInnerLines(s.page.locator('ul[aria-label="Applied filters"]'), 8);
+	await s.page.goto(`${baseUrl}/practices/${s.reach.practiceId}/clients`);
+	await settle(s.page, 800);
+	await s.page.waitForTimeout(2000);
+	await s.page.getByRole('checkbox', { name: 'Who owe money' }).check();
+	await settle(s.page, 1000);
+	log.urlAfterCheckbox = s.page.url();
+	log.addressFilter = { control: 'checkbox "Who owe money" (applies when changed)', urlAfter: s.page.url() };
+	await nameField.fill('Boyd');
+	log.typed = { field: await nameField.inputValue(), urlBeforeApply: s.page.url() };
+	await s.page.getByRole('button', { name: 'Apply' }).click();
+	await settle(s.page, 1200);
+	log.afterApply = { url: s.page.url(), appliedTags: await appliedTags(), rows: await s.page.locator('main a[href*="/clients/"]').evaluateAll((links) => links.map((link) => (link.textContent ?? '').trim()).filter(Boolean).slice(0, 8)) };
+	const listUrl = s.page.url();
+	await s.page.waitForTimeout(1500);
+	log.answeredByTheScript = s.caught;
+	log.listWordsAfterApply =await flatInnerText(s.page.locator('main'), 400);
+	await s.page.screenshot({ path: `${outputDirectory}/shots/3a-after-apply.png` });
+	await s.page.getByRole('link', { name: /Millie Boyd/ }).first().waitFor({ state: 'visible', timeout: 15_000 });
+	await s.page.getByRole('link', { name: /Millie Boyd/ }).first().click();
+	await s.page.waitForURL(/\/clients\/[0-9a-f-]{36}$/, { timeout: 15_000 });
+	await settle(s.page, 800);
+	log.clientRecordUrl = s.page.url();
+	const carePicks = s.page.locator('main a[href*="/engagements/"]').filter({ hasText: /\S/ });
+	log.careCardLink = { name: await nameOf(carePicks.first()), href: await carePicks.first().getAttribute('href') };
+	await carePicks.first().click();
+	await s.page.waitForSelector('nav a.line', { timeout: 20_000 });
+	await settle(s.page, 600);
+	log.engagementRecordUrl = s.page.url();
+	const allHrefs = await s.page.locator('nav a.line').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
+	const picked: string[] = [];
+	for (const href of allHrefs.slice(1, 4)) {
+		await line(s, href.slice(1));
+		picked.push(s.page.url());
+	}
+	log.sectionsPicked = picked;
+	const backs: { press: number; url: string; focus?: unknown }[] = [];
+	for (let index = 1; index <= 5; index++) {
+		await s.page.goBack();
+		await settle(s.page, 700);
+		backs.push({ press: index, url: s.page.url() });
+	}
+	log.afterEachBack = backs;
+	log.atTheEnd = {
+		url: s.page.url(),
+		backOnTheList: s.page.url().split(/[?#]/, 1)[0].endsWith('/clients'),
+		sameAddressAsAfterApply: s.page.url() === listUrl,
+		urlFilter: new URL(s.page.url()).search,
+		appliedTags: await appliedTags(),
+		nameFieldValue: await orElse(nameField.inputValue(), '(no name field)'),
+		focus: await focused(s.page),
+		rows: await s.page.locator('main a[href*="/clients/"]').evaluateAll((links) => links.map((link) => (link.textContent ?? '').trim()).filter(Boolean).slice(0, 8))
+	};
+	put('8-3a', 'Clients list: Boyd applied, then Millie Boyd, the Care card, 3 sections, 5 Backs (renata 1280)', log);
+}
+
 async function s8(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	await withSession(browser, reaches, 'renata', 1280, 800, async (s) => {
 		const pid = s.reach.practiceId;
+		try {
+			await clientsListRun(s);
+		} catch (error) {
+			put('8-3a', 'Clients list run', { error: String(error).slice(0, 300) });
+			notGathered.push(`3a Clients list: ${String(error).slice(0, 200)}`);
+		}
 		const starts = [
-			{ key: 'Clients list', url: `${baseUrl}/practices/${pid}/clients` },
 			{ key: 'On call', navName: 'On call' },
 			{ key: 'Contracts', navName: 'Contracts' }
 		];
@@ -987,6 +1178,277 @@ async function s9(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	});
 }
 
+const INVALID = 'x-not-a-valid-value';
+const IDENTIFYING = /date|id$|ids$|outcome|kind|status|state|type|phase|^to$/i;
+
+// A copy of the body the page sent, with every string made one no field accepts and every number made -1. Empty when nothing in it names an enum, a date or an id, because a free-text field would accept it.
+function invalidatedBody(body: string) {
+	try {
+		const parsed = JSON.parse(body) as Record<string, unknown>;
+		const keys = Object.keys(parsed);
+		if (keys.every((key) => !(IDENTIFYING.test(key) && typeof parsed[key] === 'string'))) return;
+		return JSON.stringify(Object.fromEntries(keys.map((key) => [key, typeof parsed[key] === 'string' ? INVALID : (typeof parsed[key] === 'number' ? -1 : parsed[key])])));
+	} catch {
+		return;
+	}
+}
+
+async function answerFor(reach: Reach, method: string, path: string, data: string) {
+	const context = await request.newContext();
+	try {
+		const response = await context.fetch(`${API_URL}${path}`, { method, data, headers: { Cookie: `__session=${reach.cookie}`, Origin: baseUrl, 'Content-Type': 'application/json' } });
+		const text = await response.text();
+		return { status: response.status(), body: text.slice(0, 300) };
+	} finally {
+		await context.dispose();
+	}
+}
+
+async function s10(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	const renata = reaches.get('renata')!;
+	await withSession(browser, reaches, 'priya', 1280, 800, async (priya) => {
+		await arrive(priya, camille);
+		await tagHeader(priya.page);
+		const drawn = await priya.page.locator('[data-ev-h]').evaluateAll((controls) => controls.map((control) => (control as HTMLElement).dataset.evH ?? ''));
+		put('10-5b', 'acts drawn in the header for Priya on Millie Boyd (1280x800)', drawn);
+		const acts = drawn.map((entry) => entry.replace(/^\d+:/, '')).filter((name) => name && name !== 'Message the Client' && !/^\(?\d|^Call /.test(name));
+		for (const [index, name] of acts.entries()) {
+			const out: Record<string, unknown> = { reader: 'priya', client: camille, act: name };
+			try {
+				await withSession(browser, reaches, 'priya', 1280, 800, async (s) => {
+					s.marker = 'EVIDENCE-5B';
+					s.page.setDefaultTimeout(5000);
+					await arrive(s, camille);
+					await tagHeader(s.page);
+					await headerControl(s.page, name, acts.slice(0, index).filter((other) => other === name).length)().click();
+					await s.page.waitForTimeout(500);
+					out.opened = await describeOpen(s.page);
+					const dialogButtons = await s.page.locator('dialog[open] button:visible').evaluateAll((buttons) => buttons.map((button) => (button.textContent ?? '').trim()));
+					out.dialogButtons = dialogButtons;
+					const inner = dialogButtons.find((label) => /take .* off|put .* on|put me on/i.test(label));
+					if (inner) {
+						await s.page.locator('dialog[open] button:visible', { hasText: inner }).first().click();
+						await s.page.waitForTimeout(500);
+						out.pressedInsideDialog = inner;
+					}
+					await fillForm(s);
+					s.queue.push({ kind: 'status', status: 403 });
+					await orElse(submit(s), undefined);
+					const sent = s.caught.find((entry) => entry.method !== 'GET');
+					out.pageSent = sent ? { method: sent.method, path: sent.path.replace(s.reach.practiceId, '{practice}'), body: sent.body } : null;
+					if (!sent) {
+						out.bffAnswer = 'the page sent nothing on submit (a browser-side check or a confirm stopped it); the grant is read from source';
+						return;
+					}
+					const probeBody = invalidatedBody(sent.body);
+					if (probeBody === undefined) {
+						out.bffAnswer = 'no dry probe exists: the request has no enum, date or id field that can be made invalid, and a free-text body could save; the grant is read from source';
+						return;
+					}
+					out.dryProbeBody = probeBody;
+					out.asPriya = await answerFor(priya.reach, sent.method, sent.path, probeBody);
+					out.asRenataControl = await answerFor(renata, sent.method, sent.path, probeBody);
+					out.reading = (out.asPriya as { status: number }).status === 403 && (out.asRenataControl as { status: number }).status !== 403 ? 'the BFF refuses Priya this act (403) where it lets Renata reach validation' : ((out.asPriya as { status: number }).status === (out.asRenataControl as { status: number }).status ? `Priya and Renata get the same ${(out.asPriya as { status: number }).status}: the BFF read the body before the role, or both are granted; the grant is read from source` : 'the answers differ; read both');
+				});
+			} catch (error) {
+				out.error = String(error).slice(0, 200);
+				notGathered.push(`5b ${name}: ${String(error).slice(0, 120)}`);
+			}
+			put('10-5b', `act "${name}"`, out);
+		}
+	});
+}
+
+async function storesOnTheDevice(page: Page) {
+	return page.evaluate(async () => {
+		const databases = (await indexedDB.databases?.()) ?? [];
+		const counts: Record<string, unknown> = {};
+		for (const database of databases) {
+			if (!database.name) continue;
+			try {
+				counts[database.name] = await new Promise((resolve) => {
+					const opening = indexedDB.open(database.name!);
+					opening.addEventListener('error', () => resolve('could not open'));
+					opening.onsuccess = () => {
+						const database_ = opening.result;
+						const names = [...database_.objectStoreNames];
+						if (names.length === 0) return resolve({});
+						const transaction = database_.transaction(names, 'readonly');
+						const result: Record<string, number> = {};
+						for (const store of names) {
+							const counting = transaction.objectStore(store).count();
+							counting.onsuccess = () => (result[store] = counting.result);
+						}
+						transaction.oncomplete = () => {
+							database_.close();
+							resolve(result);
+						};
+					};
+				});
+			} catch {
+				counts[database.name] = 'unreadable';
+			}
+		}
+		const registrations = await navigator.serviceWorker?.getRegistrations();
+		return {
+			indexedDb: counts,
+			localStorageKeys: Object.keys(localStorage),
+			sessionStorageKeys: Object.keys(sessionStorage),
+			cacheNames: 'caches' in globalThis ? await caches.keys() : [],
+			serviceWorkerRegistrations: registrations?.length ?? 0,
+			onLine: navigator.onLine
+		};
+	});
+}
+
+async function s11(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	await withSession(browser, reaches, 'priya', 375, 740, async (s) => {
+		await arrive(s, camille);
+		const stores = { before: await storesOnTheDevice(s.page) };
+		await line(s, 'visits');
+		const visits = section(s.page, 'visits');
+		const opener = visits.getByRole('button', { name: /^(Change|Write notes)$/ }).filter({ visible: true }).first();
+		await opener.click();
+		await s.page.waitForTimeout(500);
+		const note = 'EVIDENCE offline Visit note';
+		await s.page.locator('textarea:visible').first().fill(note);
+		s.isOffline = true;
+		await s.context.setOffline(true);
+		const visitBefore = await flatInnerText(visits, 600);
+		const visitCaught = s.caught.length;
+		const pressed = await submit(s);
+		await s.page.waitForTimeout(1500);
+		await s.page.screenshot({ path: `${outputDirectory}/shots/offline-visit-note.png` });
+		put('11-offline', 'a Visit note written with no signal (priya 375x740)', {
+			noteTyped: note,
+			...pressed,
+			focus: await focused(s.page),
+			summary: await summaryNow(s.page),
+			noteStillInField: await orElse(s.page.locator('textarea:visible').first().inputValue(), '(field gone)'),
+			wordsAfter: await flatInnerText(visits, 700),
+			wordsBefore: visitBefore,
+			requestsAttempted: s.caught.slice(visitCaught),
+			storedOnTheDevice: await storesOnTheDevice(s.page)
+		});
+		s.isOffline = false;
+		await s.context.setOffline(false);
+		await arrive(s, camille);
+		await line(s, 'messages');
+		const messages = section(s.page, 'messages');
+		const reply = messages.locator('textarea').filter({ visible: true });
+		const reading: Record<string, unknown> = {};
+		try {
+			await reply.fill('EVIDENCE offline Message');
+			s.isOffline = true;
+			await s.context.setOffline(true);
+			const caughtBefore = s.caught.length;
+			const before = await flatInnerText(messages, 600);
+			const send = messages.getByRole('button', { name: /send/i }).filter({ visible: true }).first();
+			reading.pressed = await nameOf(send);
+			await send.click();
+			await s.page.waitForTimeout(1500);
+			await s.page.screenshot({ path: `${outputDirectory}/shots/offline-message.png` });
+			Object.assign(reading, {
+				focus: await focused(s.page),
+				summary: await summaryNow(s.page),
+				replyStillInField: await orElse(reply.inputValue(), '(field gone)'),
+				wordsBefore: before,
+				wordsAfter: await flatInnerText(messages, 700),
+				requestsAttempted: s.caught.slice(caughtBefore),
+				storedOnTheDevice: await storesOnTheDevice(s.page)
+			});
+		} catch (error) {
+			reading.error = String(error).slice(0, 200);
+			notGathered.push(`offline Message: ${String(error).slice(0, 120)}`);
+		}
+		put('11-offline', 'a Message written with no signal (priya 375x740)', { ...reading, storesBeforeAnyWrite: stores.before });
+	});
+}
+
+// ---- the report: acts.md, written from the same readings as acts.json ----
+const SECTION_TITLES: Record<string, string> = {
+	'1-3b+5a+7f': '1. 3b: every form, open / Cancel / Escape (and Lena on Morgan Grier: "Ask an Owner or Admin to void this Contract")',
+	'1-3b-375': '1b. 3b at 375x740 as Priya',
+	'3-8f': '3. 8f: Contract pane, Void this Contract',
+	'5-T3T4T5': '5. T3 / T4 / T5 reach (no save)',
+	'6-9b': '6. 9b: refused saves (400 with a field error, then 403), values the page accepts',
+	'7-9c': '7. 9c: the real next page refused before the press (HTTP 500, and aborted)',
+	'8-3a': '8. 3a Back from the Clients list (Apply pressed), On call and Contracts runs, 3c Birth Plan page, 3e aria-current',
+	'9-T6': '9. T6: Activity',
+	'10-5b': '10. 5b: the header strip acts drawn for Priya, and the BFF\'s answer to each act\'s own request (a dry probe that cannot save)',
+	'11-offline': '11. Offline writes (ADR-0059): Priya, no signal, a Visit note and a Message'
+};
+
+function describeLine(key: string, value: Record<string, unknown> | undefined) {
+	if (!value) return `- ${key}: not gathered`;
+	const focus = value.focusAfterOpen as { tag?: string; name?: string } | undefined;
+	const form = value.form as { kind?: string } | undefined;
+	const sent = (value.sentOnOpen as { method: string; path: string }[] | undefined) ?? [];
+	return `- ${key} (${String(value.reader)}, ${String(value.width)}): opener "${String(value.opener)}"; presses ${String(value.presses)}; focus after open ${focus?.tag ?? '?'} "${focus?.name ?? ''}"; kind ${form?.kind ?? '?'}; requests sent on the press: ${sent.length > 0 ? sent.map((entry) => `${entry.method} ${entry.path}`).join('; ') : 'none'}`;
+}
+
+function nineB(value: Record<string, unknown>) {
+	const rows: string[] = [];
+	for (const status of [400, 403]) {
+		const r = value[`refused ${status}`] as Record<string, unknown> | undefined;
+		if (!r) continue;
+		const focus = r.focus as { tag?: string; name?: string } | undefined;
+		const summary = r.summary as { heading?: string; lines?: string[]; hasFocus?: boolean } | null | undefined;
+		const invalid = (r.invalid as { field: string }[] | undefined) ?? [];
+		rows.push(`  - ${status}: request reached the script ${String(r.requestReachedTheScript)}; focus ${focus?.tag ?? '?'} "${focus?.name ?? ''}"; typed kept ${String(r.typedKept)}${(r.typedLost as unknown[] | undefined)?.length ? ` (lost ${JSON.stringify(r.typedLost)})` : ''}; summary ${summary ? `"${summary.heading ?? ''}" lines ${JSON.stringify(summary.lines)} focus inside ${String(summary.hasFocus)}` : 'none'}; fields carrying a message ${invalid.length > 0 ? invalid.map((entry) => entry.field).join(', ') : 'none'}`);
+	}
+	return rows.join('\n');
+}
+
+function extrasFor(key: string, section_: Record<string, unknown>, sec1: Record<string, Record<string, unknown>>, fiveA: string[], sevenF: string[]) {
+	let md = '';
+	switch (key) {
+	case '6-9b': {
+		md += 'The 400 body is `{code: "INVALID_ARGUMENT", message: "Check what you entered.", details: {<the form\'s first field>: "Enter a different <field> (the evidence script refuses this one)."}}`; the 403 is `{code: "FORBIDDEN", message: "You do not have permission to do this."}`. The values typed pass the page\'s own checks (`browserChecksBeforeSubmit` is what the browser still held invalid before the press; empty means none). Each `caught[]` entry shows what was posted and the exact answer.\n\n';
+		for (const [name, value] of Object.entries(section_)) md += `- **${name}**\n${nineB(value as Record<string, unknown>) || '  - nothing recorded'}\n`;
+		md += '\n';
+	
+	break;
+	}
+	case '7-9c': {
+		md += 'The script arms a refusal on the next GET with a `cursor=` parameter before each press, holds it 700ms, then refuses it; it presses again until a next-page request is asked for. `nextPageGetSent: false` means no next-page request went out in six presses.\n\n';
+		for (const [name, value] of Object.entries(section_)) {
+			const r = value as Record<string, unknown>;
+			md += `- **${name}**: next-page GET sent ${String(r.nextPageGetSent)} (presses ${JSON.stringify(r.pressesUntilTheNextPageWasAsked)}); rows ${String(r.rowsBefore)} -> ${String(r.rowsAfter)}; while held ${JSON.stringify(r.whileHeld)}; words added ${JSON.stringify(r.wordsAdded)}; alerts ${JSON.stringify(r.alertsInSection)}; "Try again" buttons ${String(r.tryAgainButtons)}\n`;
+		}
+		md += '\n';
+	
+	break;
+	}
+	case '1-3b+5a+7f': {
+		md += '### Summaries\n\n**5a: what appears before anything is sent**\n\n' + fiveA.map((name) => describeLine(name, sec1[name])).join('\n') + '\n\n**7f: presses to the focused first field (1280x800)**\n\n' + sevenF.map((name) => describeLine(name, sec1[name])).join('\n') + '\n\nFull dialog text, buttons and their computed backgrounds are below under the same keys (`form.text`, `form.buttons[].bg`).\n\n';
+	
+	break;
+	}
+	// No default
+	}
+	return md;
+}
+
+function renderMarkdown(head: string, seconds: number) {
+	const sec1 = (results['1-3b+5a+7f'] ?? {}) as Record<string, Record<string, unknown>>;
+	let md = `# Acts evidence, Engagement record\n\nHEAD \`${head}\`. Script: \`app/scripts/climb-evidence/acts.ts\`, run against ${baseUrl} on ${new Date().toISOString()} in ${seconds}s. Every non-GET to /api/ was fulfilled or aborted by the script (default 403 \`{code: FORBIDDEN}\`); nothing saved reached the BFF (the one POST let through is the Clients list's own read, \`POST .../clients/list\`, which carries the typed name in its body and saves nothing). The only other requests the script itself sends to the BFF are section 10's dry probes, each with a body no field accepts. Raw readings: \`acts${only ? `-${only.replaceAll(',', '-')}` : ''}.json\` beside this file. Shots: \`shots/\`.\n\nConventions: "presses" counts from arriving on the record; picking a line is 1 even when that line was already open. Focus is \`document.activeElement\` (tag and computed name). "pageUnchangedAfterCancel" compares \`main\`'s innerText before opening and after Cancel. Role and width are on every reading.\n\n`;
+	const fiveA = ['Mark care complete', 'Take off (inside the Doulas dialog)', 'Void this Contract (Camille)', 'Void this Contract (Imani, open request)', 'Offer Withdraw (Tamsin)', 'Remove payment (Morgan Grier)', 'gap Clear', 'Invoice Void (Imani, Dee)', 'Invoice Write off (Imani, Dee)', 'Invoice Void (Camille INV-0036, Dee)', 'Invoice Write off (Camille INV-0036, Dee)'];
+	const sevenF = ['Record a time out of reach', 'Birth outcome first answer (Priya, 7f)', 'Change the Draft Contract (Odalys)', 'Care Plan Add', 'Offer this work (Tamsin)', 'Mark fee paid (Reese)', 'Details email link (7f)'];
+	for (const [key, title] of Object.entries(SECTION_TITLES)) {
+		const section_ = results[key] as Record<string, unknown> | undefined;
+		md += `## ${title}\n\n`;
+		if (!section_) {
+			md += '(not gathered in this run; see Not gathered)\n\n';
+			continue;
+		}
+		md += extrasFor(key, section_, sec1, fiveA, sevenF);
+		for (const [name, value] of Object.entries(section_)) md += `### ${name}\n\n\`\`\`json\n${JSON.stringify(value, undefined, 1).slice(0, 14_000)}\n\`\`\`\n\n`;
+	}
+	md += `## Not gathered\n\n${notGathered.length > 0 ? notGathered.map((note) => `- ${note}`).join('\n') : '- (nothing failed in the script)'}\n`;
+	return md;
+}
+
 const browser = await chromium.launch();
 const started = Date.now();
 try {
@@ -1000,7 +1462,7 @@ try {
 	}
 	if (only === 'explore') await explore(browser, reaches);
 	else {
-		const parts: Record<string, (b: Browser, r: Map<ReaderName, Reach>) => Promise<unknown>> = { s1, s3, s5, s6, s7, s8, s9 };
+		const parts: Record<string, (b: Browser, r: Map<ReaderName, Reach>) => Promise<unknown>> = { s1, s3, s5, s6, s7, s8, s9, s10, s11 };
 		for (const [name, run] of Object.entries(parts)) {
 			if (only && !only.split(',').includes(name)) continue;
 			try {
@@ -1012,8 +1474,9 @@ try {
 	}
 } finally {
 	await browser.close();
-	const head = Bun.spawnSync(['git', 'rev-parse', 'HEAD']).stdout.toString().trim();
+	const head = process.env.HEAD_SHA ?? Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: import.meta.dir }).stdout.toString().trim();
 	const seconds = Math.round((Date.now() - started) / 1000);
-	const report = JSON.stringify({ head, seconds, notGathered, results }, undefined, '\t');
-	await Bun.write(`${outputDirectory}/acts${only ? `-${only.replaceAll(',', '-')}` : ''}.json`, report);
+	const stem = `${outputDirectory}/acts${only ? `-${only.replaceAll(',', '-')}` : ''}`;
+	await Bun.write(`${stem}.json`, JSON.stringify({ head, seconds, notGathered, results }, undefined, '\t'));
+	await Bun.write(`${stem}.md`, renderMarkdown(head, seconds));
 }

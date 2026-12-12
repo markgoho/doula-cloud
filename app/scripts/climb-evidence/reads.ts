@@ -3,6 +3,7 @@
 // Reads only: every non-GET /api/ request from a browser context is aborted.
 /* eslint-disable unicorn/no-null -- the evidence JSON records an absent reading as null, and undefined would drop the key */
 /* eslint-disable unicorn/prefer-dom-node-text-content -- innerText reads what a person sees; textContent reads hidden text too */
+/* eslint-disable unicorn/consistent-function-scoping -- a helper used inside page.evaluate must stay inside its callback, which runs in the browser */
 import { chromium, request, type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { signIn } from '../../e2e/auth';
 import { API_URL } from '../../e2e/ports';
@@ -80,6 +81,7 @@ interface Reach {
 	practiceId: string;
 	cookie: string;
 	engagements: Map<string, string>;
+	clientIds: Map<string, string>;
 }
 
 interface SessionRead {
@@ -138,7 +140,7 @@ async function reachOf(who: Who): Promise<Reach> {
 				*/
 			}
 		}
-		return { who, practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1)[0], engagements };
+		return { who, practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1)[0], engagements, clientIds: clients };
 	} finally {
 		await context.dispose();
 	}
@@ -925,9 +927,410 @@ await section(11, 'offline', async () => {
 	stamp('11', out);
 });
 
+const SCHEMES = ['light', 'dark'] as const;
+
+async function withScheme<T>(who: Who, width: number, height: number, scheme: (typeof SCHEMES)[number], work: (page: Page) => Promise<T>): Promise<T> {
+	const themed = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
+	await themed.addCookies([{ name: '__session', value: reach[who].cookie, url: baseUrl, httpOnly: true, secure: false, sameSite: 'Lax' }]);
+	await themed.route(
+		(url) => url.pathname.startsWith('/api/'),
+		(route) => {
+			if (route.request().method() === 'GET' || route.request().method() === 'HEAD') return route.fallback();
+			aborted.push(`${who} ${route.request().method()} ${new URL(route.request().url()).pathname}`);
+			return route.abort();
+		}
+	);
+	try {
+		return await work(await themed.newPage());
+	} finally {
+		await themed.close();
+	}
+}
+
+const ROLE_SELECTORS: Record<string, string> = {
+	'title (h1)': 'main h1',
+	'pane or section heading (h2)': '.pane section[data-open] h2, main h2',
+	'subheading (h3)': 'main h3',
+	'body text (p)': 'main p',
+	'label (dt)': 'main dt',
+	'meta (time)': 'main time',
+	'button text': 'main button:not([aria-hidden="true"])',
+	link: 'main a[href]:not(.line):not(nav a)'
+};
+
+async function typeStyles(page: Page, found: Record<string, unknown>) {
+	const fresh = await page.evaluate((selectors) => {
+		const out: Record<string, unknown> = {};
+		for (const [role, selector] of Object.entries(selectors)) {
+			const element = [...document.querySelectorAll(selector)].find((candidate) => {
+				const box = candidate.getBoundingClientRect();
+				return box.width > 0 && box.height > 0 && ((candidate as HTMLElement).innerText ?? '').trim().length > 1;
+			}) as HTMLElement | undefined;
+			if (!element) continue;
+			const cs = getComputedStyle(element);
+			out[role] = { text: element.innerText.trim().replaceAll(/\s+/g, ' ').slice(0, 40), tag: element.tagName.toLowerCase(), fontFamily: cs.fontFamily.slice(0, 60), fontSize: cs.fontSize, fontWeight: cs.fontWeight, lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing };
+		}
+		return out;
+	}, ROLE_SELECTORS);
+	for (const [role, style] of Object.entries(fresh)) found[role] ??= style;
+}
+
+await section(12, 'craft C2', async () => {
+	const readings: Record<string, Record<string, Record<string, unknown>>> = {};
+	for (const scheme of SCHEMES) {
+		await withScheme('renata', 1280, 800, scheme, async (page) => {
+			const record: Record<string, unknown> = {};
+			await open(page, addressOf(R, R.engagements.get(CAMILLE)!));
+			for (const pane of ['activity', 'visits', 'details', 'invoices']) {
+				await quiet(page.locator(`nav a.line[href="#${pane}"]`).click({ timeout: 4000 }));
+				await settle(page);
+				await typeStyles(page, record);
+			}
+			const clientRecord: Record<string, unknown> = {};
+			await page.goto(`${baseUrl}/practices/${R.practiceId}/clients/${R.clientIds.get(CAMILLE)!}`);
+			await quiet(page.waitForSelector('main h1', { timeout: 15_000 }));
+			await settle(page);
+			await typeStyles(page, clientRecord);
+			for (const hash of ['details', 'activity']) {
+				await quiet(page.locator(`a[href="#${hash}"]`).first().click({ timeout: 3000 }));
+				await settle(page);
+				await typeStyles(page, clientRecord);
+			}
+			const invoices: Record<string, unknown> = {};
+			await page.goto(`${baseUrl}/practices/${R.practiceId}/invoices`);
+			await quiet(page.waitForSelector('main h1', { timeout: 15_000 }));
+			await settle(page);
+			await typeStyles(page, invoices);
+			readings[scheme] = { 'Engagement record (Millie Boyd)': record, 'Client record (Millie Boyd)': clientRecord, 'Invoices list': invoices };
+		});
+	}
+	const flat = (value: unknown) => {
+		if (!value) return 'not drawn';
+		const style = value as Record<string, string>;
+		return `${style.fontSize} / ${style.lineHeight}, ${style.fontWeight}, ls ${style.letterSpacing}, ${style.fontFamily.split(',', 1)[0]}`;
+	};
+	const rows: string[] = [];
+	const differences: string[] = [];
+	for (const scheme of SCHEMES) {
+		rows.push(`\n**${scheme}**\n\n| Role | Engagement record | Client record | Invoices list |\n| --- | --- | --- | --- |`);
+		for (const role of Object.keys(ROLE_SELECTORS)) {
+			const cells = Object.values(readings[scheme]).map((screen) => flat(screen[role]));
+			rows.push(`| ${role} | ${cells.join(' | ')} |`);
+			const drawn = new Set(cells.filter((cell) => cell !== 'not drawn'));
+			if (drawn.size > 1) differences.push(`${scheme}: ${role}: ${cells.join(' vs ')}`);
+		}
+	}
+	stamp('12', { table: rows.join('\n'), differences, readings });
+});
+
+async function contrastOf(page: Page, selector: string) {
+	return page.evaluate((sel) => {
+		const element = document.querySelector(sel) as HTMLElement | null;
+		if (!element) return null;
+		const toRgba = (color: string) => {
+			const canvas = document.createElement('canvas');
+			canvas.width = canvas.height = 1;
+			const context = canvas.getContext('2d', { willReadFrequently: true })!;
+			context.clearRect(0, 0, 1, 1);
+			context.fillStyle = color;
+			context.fillRect(0, 0, 1, 1);
+			const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+			return { r, g, b, a: a / 255 };
+		};
+		const luminance = ({ r, g, b }: { r: number; g: number; b: number }) => {
+			const lin = (c: number) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+			return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+		};
+		let surface = { r: 255, g: 255, b: 255, a: 1 };
+		let node: HTMLElement | null = element;
+		while (node) {
+			const background = toRgba(getComputedStyle(node).backgroundColor);
+			if (background.a > 0.99) {
+				surface = background;
+				break;
+			}
+			node = node.parentElement;
+		}
+		const cs = getComputedStyle(element);
+		const ring = toRgba(cs.outlineColor);
+		const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+		return {
+			outlineStyle: cs.outlineStyle,
+			outlineWidth: cs.outlineWidth,
+			outlineOffset: cs.outlineOffset,
+			outlineColor: cs.outlineColor,
+			outlineRgb: `rgb(${ring.r} ${ring.g} ${ring.b})`,
+			boxShadow: cs.boxShadow,
+			surfaceRgb: `rgb(${surface.r} ${surface.g} ${surface.b})`,
+			contrastRingToSurface: Math.round(ratio(luminance(ring), luminance(surface)) * 100) / 100,
+			focusVisible: element.matches(':focus-visible')
+		};
+	}, selector);
+}
+
+async function tabTo(page: Page, isWanted: (name: string) => boolean) {
+	await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+	await page.mouse.click(1, 1);
+	for (let index = 0; index < 40; index++) {
+		await page.keyboard.press('Tab');
+		const name = await page.evaluate(() => {
+			const element = document.activeElement as HTMLElement | null;
+			element?.setAttribute('data-evidence-focus', '');
+			return element ? (element.getAttribute('aria-label') || element.innerText || '').trim().replaceAll(/\s+/g, ' ').slice(0, 60) : '';
+		});
+		if (isWanted(name)) return name;
+		await page.evaluate(() => document.activeElement?.removeAttribute('data-evidence-focus'));
+	}
+	return null;
+}
+
+await section(13, 'craft C3', async () => {
+	const out: Record<string, unknown> = {};
+	for (const scheme of SCHEMES) {
+		out[scheme] = await withScheme('renata', 1280, 800, scheme, async (page) => {
+			await open(page, addressOf(R, R.engagements.get(CAMILLE)!));
+			const root = await page.evaluate(() => {
+				const cs = getComputedStyle(document.documentElement);
+				return { caretColor: cs.caretColor, scrollbarColor: cs.scrollbarColor, scrollbarWidth: cs.scrollbarWidth, scrollbarGutter: cs.scrollbarGutter };
+			});
+			await quiet(page.locator('nav a.line[href="#messages"]').click({ timeout: 4000 }));
+			await settle(page);
+			const textareaCaret = await page.evaluate(() => {
+				const area = document.querySelector('main textarea');
+				return area ? getComputedStyle(area).caretColor : null;
+			});
+			await quiet(page.locator('nav a.line[href="#activity"]').click({ timeout: 4000 }));
+			await settle(page);
+			const selection = await page.evaluate(() => {
+				const paragraph = [...document.querySelectorAll('.pane p, .pane li')].find((element) => (element as HTMLElement).innerText.trim().length > 20 && element.getBoundingClientRect().height > 0) as HTMLElement | undefined;
+				if (!paragraph) return null;
+				const range = document.createRange();
+				range.selectNodeContents(paragraph);
+				const selected = getSelection()!;
+				selected.removeAllRanges();
+				selected.addRange(range);
+				const box = paragraph.getBoundingClientRect();
+				const pseudo = getComputedStyle(paragraph, '::selection');
+				return { text: paragraph.innerText.trim().slice(0, 80), box: { x: Math.max(0, box.x - 8), y: Math.max(0, box.y - 8), width: Math.min(box.width + 16, 1280), height: box.height + 16 }, color: pseudo.color, backgroundColor: pseudo.backgroundColor };
+			});
+			if (selection) await page.screenshot({ path: `${outputDirectory}/shots/c3-selection-${scheme}.png`, clip: selection.box });
+			await page.evaluate(() => getSelection()?.removeAllRanges());
+			const link = await page.evaluate(() => {
+				const element = [...document.querySelectorAll('main a[href]:not(.line)')].find((a) => a.getBoundingClientRect().height > 0 && (a as HTMLElement).innerText.trim() !== '' && getComputedStyle(a).textDecorationLine.includes('underline')) as HTMLElement | undefined;
+				if (!element) return null;
+				const cs = getComputedStyle(element);
+				return { text: element.innerText.trim().slice(0, 40), textUnderlineOffset: cs.textUnderlineOffset, textDecorationThickness: cs.textDecorationThickness, textDecorationLine: cs.textDecorationLine, fontSize: cs.fontSize };
+			});
+			await page.goto(addressOf(R, R.engagements.get(CAMILLE)!));
+			await quiet(page.waitForSelector('nav a.line', { timeout: 20_000 }));
+			await settle(page);
+			const buttonName = await tabTo(page, (name) => name === 'Message the Client');
+			const button = buttonName ? await contrastOf(page, '[data-evidence-focus]') : null;
+			await page.evaluate(() => document.querySelector('[data-evidence-focus]')?.removeAttribute('data-evidence-focus'));
+			const lineName = await tabTo(page, (name) => name.startsWith('Birth Plan'));
+			const focusedLine = lineName ? await contrastOf(page, '[data-evidence-focus]') : null;
+			if (lineName) await page.screenshot({ path: `${outputDirectory}/shots/c3-focus-line-${scheme}.png` });
+			return { ...root, textareaCaret, selection: selection && { text: selection.text, color: selection.color, backgroundColor: selection.backgroundColor }, link, focusedButton: { name: buttonName, ...button }, focusedLine: { name: lineName, ...focusedLine } };
+		});
+	}
+	stamp('13', out);
+});
+
+await section(14, '1a warm', async () => {
+	const out: unknown[] = [];
+	const holds = [
+		{ hold: 'every pane read held', matches: (path: string) => PANE_READS.some(({ pane, pattern }) => pane !== 'record' && pane !== 'details' && pattern.test(path)) },
+		{ hold: "the record's own read held", matches: (path: string) => PANE_READS[0].pattern.test(path) },
+		{ hold: 'visit-assignees alone held', matches: (path: string) => path.endsWith('/visit-assignees') }
+	];
+	for (const [width, height] of [[1280, 800], [375, 740]]) {
+		for (const { hold, matches } of holds) {
+			out.push(await withPage('renata', width, height, async (page) => {
+				const engagementId = R.engagements.get(CAMILLE)!;
+				await open(page, addressOf(R, engagementId));
+				await page.goto(`${baseUrl}/practices/${R.practiceId}/clients/${R.clientIds.get(CAMILLE)!}`);
+				await quiet(page.waitForSelector('main a[href*="/engagements/"]', { timeout: 15_000 }));
+				await settle(page);
+				const released = Promise.withResolvers<void>();
+				const heldPaths: string[] = [];
+				let isArmed = false;
+				await page.route(
+					(url) => url.pathname.startsWith('/api/') && matches(url.pathname),
+					async (route: Route) => {
+						if (!isArmed || route.request().method() !== 'GET') return route.fallback();
+						heldPaths.push(new URL(route.request().url()).pathname);
+						await released.promise;
+						return route.fallback();
+					}
+				);
+				isArmed = true;
+				await page.locator('main a[href*="/engagements/"]').first().evaluate((link) => (link as HTMLElement).click());
+				await page.waitForTimeout(300);
+				const at300 = { url: page.url(), ...(await snapshotLoad(page)) };
+				await page.waitForTimeout(700);
+				const at1000 = { url: page.url(), ...(await snapshotLoad(page)) };
+				released.resolve();
+				await settle(page);
+				const landed = { url: page.url(), ...(await snapshotLoad(page)) };
+				const moved = (key: 'listTop' | 'openPaneHeadingTop' | 'lastLineBottom') => (typeof landed[key] === 'number' && typeof at1000[key] === 'number' ? landed[key] - at1000[key] : null);
+				return {
+					hold,
+					role: 'Renata',
+					client: CAMILLE,
+					viewport: `${width}x${height}`,
+					navigation: 'client-side, from the Client record, route warmed first',
+					heldRequests: heldPaths.length,
+					h1At300ms: at300.h1,
+					titlePlaceholderAt300ms: at300.titlePlaceholder,
+					at300,
+					held: at1000,
+					landed,
+					movedByLanding: { listTop: moved('listTop'), openPaneHeadingTop: moved('openPaneHeadingTop'), lastLineBottom: moved('lastLineBottom') }
+				};
+			}));
+		}
+	}
+	stamp('14', out);
+});
+
+await section(15, '8a at 375x740', async () => {
+	const out: unknown[] = [];
+	const engagementId = R.engagements.get(CAMILLE)!;
+	await withPage('renata', 375, 740, async (page) => {
+		await open(page, addressOf(R, engagementId));
+		const allLines = await lines(page);
+		const hrefs = allLines.map((l) => ({ href: l.href, text: l.text }));
+		for (const { href, text } of hrefs) {
+			const reading: Record<string, unknown> = { line: text, role: 'Renata', viewport: '375x740' };
+			try {
+				if (!(await page.locator('nav a.line').first().isVisible())) {
+					await quiet(page.goBack());
+					await quiet(page.waitForSelector('nav a.line', { timeout: 5000 }));
+				}
+				await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+				await page.waitForTimeout(250);
+				reading.scrollYBefore = await page.evaluate(() => Math.round(window.scrollY));
+				await page.locator(`nav a.line[href="${href}"]`).click({ timeout: 5000 });
+				await page.waitForTimeout(600);
+				reading.after = await page.evaluate(() => {
+					const h1 = document.querySelector('h1') as HTMLElement | null;
+					const box = h1?.getBoundingClientRect();
+					return {
+						scrollY: Math.round(window.scrollY),
+						h1Text: h1?.innerText.trim() ?? null,
+						h1Top: box ? Math.round(box.top) : null,
+						h1Bottom: box ? Math.round(box.bottom) : null,
+						h1OnScreen: box ? box.bottom > 0 && box.top < window.innerHeight : false,
+						openHeading: (document.querySelector('.pane section[data-open] h2') as HTMLElement | null)?.innerText.trim() ?? null,
+						openHeadingTop: (() => {
+							const heading = document.querySelector('.pane section[data-open] h2');
+							return heading ? Math.round(heading.getBoundingClientRect().top) : null;
+						})()
+					};
+				});
+			} catch (error) {
+				reading.error = String(error).slice(0, 160);
+			}
+			out.push(reading);
+		}
+	});
+	stamp('15', out);
+});
+
+await section(16, 'portal check', async () => {
+	const { mintPortalLink, DEMO_CLIENT_EMAIL } = await import('../demo-practice');
+	const apiContext = await request.newContext();
+	let needles: string[] = [];
+	const staffReads: Record<string, unknown> = {};
+	try {
+		const camilleId = R.engagements.get(CAMILLE)!;
+		const staffHeaders = { Cookie: `__session=${R.cookie}` };
+		const collect = (value: unknown, into: Set<string>) => {
+			if (typeof value === 'string' && value.trim().length >= 16 && !/^[\da-f-]{36}$/.test(value) && !/^\d{4}-\d\d-\d\dT/.test(value)) into.add(value.trim());
+			else if (Array.isArray(value)) for (const item of value) collect(item, into);
+			else if (value && typeof value === 'object') for (const item of Object.values(value)) collect(item, into);
+		};
+		const found = new Set<string>();
+		const care = await send<unknown>(apiContext, 'GET', `/api/practices/${R.practiceId}/engagements/${camilleId}/plans/care_plan`, staffHeaders);
+		collect(care, found);
+		const notes = await send<unknown>(apiContext, 'GET', `/api/practices/${R.practiceId}/clients/${R.clientIds.get(CAMILLE)!}/notes`, staffHeaders);
+		const noteTexts = new Set<string>();
+		collect(notes, noteTexts);
+		for (const text of noteTexts) found.add(text);
+		needles = [...found];
+		staffReads.careAndNoteStrings = needles.length;
+		staffReads.noteStrings = noteTexts.size;
+		staffReads.sample = needles.slice(0, 6).map((n) => n.slice(0, 50));
+		const link = await mintPortalLink(apiContext, DEMO_CLIENT_EMAIL);
+		const token = new URL(link).searchParams.get('token')!;
+		const { sessionCookieFrom } = await import('../../e2e/auth');
+		const accepted = await apiContext.post(`${API_URL}/api/portal/magic-link`, { data: { token } });
+		if (!accepted.ok()) throw new Error(`portal sign-in answered ${accepted.status()}`);
+		const clientCookie = sessionCookieFrom(accepted, 'portal magic-link').Cookie.replace(/^__session=/, '');
+		const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+		await context.addCookies([{ name: '__session', value: clientCookie, url: baseUrl, httpOnly: true, secure: false, sameSite: 'Lax' }]);
+		await context.route(
+			(url) => url.pathname.startsWith('/api/'),
+			(route) => {
+				if (route.request().method() === 'GET' || route.request().method() === 'HEAD') return route.fallback();
+				aborted.push(`client ${route.request().method()} ${new URL(route.request().url()).pathname}`);
+				return route.abort();
+			}
+		);
+		const page = await context.newPage();
+		const requests: { status: number; url: string; bytes: number; needleHits: string[] }[] = [];
+		page.on('response', async (response) => {
+			const url = new URL(response.url());
+			if (!url.pathname.startsWith('/api/')) return;
+			let text = '';
+			try {
+				text = await response.text();
+			} catch {
+				/*
+				no body
+				*/
+			}
+			requests.push({ status: response.status(), url: `${url.pathname}${url.search}`, bytes: text.length, needleHits: needles.filter((n) => text.includes(n)).map((n) => n.slice(0, 40)) });
+		});
+		const base = `${baseUrl}/portal/engagements/${camilleId}`;
+		const pages: Record<string, unknown> = {};
+		for (const sub of ['', '/birth-plan', '/contract', '/invoices', '/messages', '/notifications']) {
+			await page.goto(`${base}${sub}`);
+			await settle(page);
+			await page.waitForTimeout(800);
+			const text = await page.evaluate(() => document.body.innerText.replaceAll(/\s+/g, ' ').trim());
+			pages[sub || '(hub)'] = { url: page.url(), bytes: text.length, careOrNoteTextOnPage: needles.filter((n) => text.includes(n)).map((n) => n.slice(0, 40)), mentionsCarePlan: /care plan/i.test(text), mentionsStaffNotes: /staff note/i.test(text) };
+		}
+		const engagementPathId = base.split('/').pop()!;
+		const probes: Record<string, unknown> = {};
+		for (const path of [
+			`/api/practices/${R.practiceId}/engagements/${engagementPathId}/plans/care_plan`,
+			`/api/practices/${R.practiceId}/clients/${R.clientIds.get(CAMILLE)!}/notes`,
+			`/api/practices/${R.practiceId}/engagements/${engagementPathId}/visits`,
+			`/api/practices/${R.practiceId}/engagements/${engagementPathId}`
+		]) {
+			const response = await context.request.get(`${baseUrl}${path}`);
+			const text = await response.text();
+			probes[path.replace(R.practiceId, '{practice}').replace(engagementPathId, '{engagement}')] = { status: response.status(), body: text.slice(0, 160), needleHits: needles.filter((n) => text.includes(n)).length };
+		}
+		stamp('16', {
+			client: DEMO_CLIENT_EMAIL,
+			summary: { needles: needles.length, responsesWithNeedles: requests.filter((r) => r.needleHits.length > 0).length, pagesWithNeedles: Object.values(pages).filter((p) => (p as { careOrNoteTextOnPage: string[] }).careOrNoteTextOnPage.length > 0).length, apiRequests: requests.length },
+			staffReads,
+			pages,
+			staffEndpointsAsTheClient: probes,
+			requests
+		});
+		await context.close();
+	} finally {
+		await apiContext.dispose();
+	}
+});
+
 await browser.close();
 results.abortedNonGet = [...new Set([...((results.abortedNonGet as string[] | undefined) ?? []), ...aborted])];
-results.notGathered = notGathered.length > 0 ? notGathered : (results.notGathered ?? []);
+const keptFromEarlier = ((results.notGathered as string[] | undefined) ?? []).filter((note) => ONLY && !ONLY.has(Number(note.split('.', 1)[0])));
+results.notGathered = [...keptFromEarlier, ...notGathered];
 await Bun.write(`${outputDirectory}/reads.json`, JSON.stringify(results, undefined, '\t'));
 
 const TITLES: Record<string, string> = {
@@ -941,9 +1344,14 @@ const TITLES: Record<string, string> = {
 	'8': '8. 4a/4b/8a/8c/8i: layout per pane at 1440 and 1280; .split inline size',
 	'9': '9. 4h: per pane at 375x740 and 320x640',
 	'10': '10. Roles',
-	'11': '11. Priya (and Dee) offline'
+	'11': '11. Priya (and Dee) offline',
+	'12': '12. Craft C2: computed type styles, role by screen (Engagement record, Client record, Invoices list), light and dark',
+	'13': '13. Craft C3: caret, scrollbar, selection, link underline and focus ring, light and dark',
+	'14': '14. 1a warm: client-side from the Client record, three holds, 1280x800 and 375x740',
+	'15': '15. 8a at 375x740: each line picked from the list scrolled to its end, is the h1 on screen',
+	'16': '16. The portal check: signed in as the Client, what the portal never serves'
 };
-const sha = process.env.HEAD_SHA ?? '(not given)';
+const sha = process.env.HEAD_SHA ?? Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: import.meta.dir }).stdout.toString().trim();
 let md = `# Engagement record, machine-read evidence\n\nHEAD: \`${sha}\`. Base URL ${baseUrl}. Generated by \`app/scripts/climb-evidence/reads.ts\` (untracked) on ${new Date().toISOString()}. Light scheme throughout. Raw readings: \`reads.json\` beside this file. Every non-GET /api/ request from a browser context was aborted; aborted: ${JSON.stringify(results.abortedNonGet)}.\n\n`;
 for (const [key, title] of Object.entries(TITLES)) {
 	md += `## ${title}\n\n`;
@@ -952,7 +1360,8 @@ for (const [key, title] of Object.entries(TITLES)) {
 		md += '(not gathered; see Not gathered)\n\n';
 		continue;
 	}
-	const items = Array.isArray(value) ? value : Object.entries(value as object).map(([k, v]) => ({ part: k, v }));
+	if (key === '12') md += `${(value as { table: string }).table}\n\nDiffering cells: ${JSON.stringify((value as { differences: string[] }).differences, undefined, 1)}\n\n`;
+		const items = Array.isArray(value) ? value : Object.entries(value as object).map(([k, v]) => ({ part: k, v }));
 	for (const item of items) md += '```json\n' + JSON.stringify(item, undefined, 1).slice(0, 12_000) + '\n```\n\n';
 }
 md += `## Not gathered\n\n${(results.notGathered as string[]).map((n) => `- ${n}`).join('\n') || '- (nothing failed in the script; see the caller notes)'}\n`;
