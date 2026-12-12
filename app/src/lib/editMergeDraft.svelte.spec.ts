@@ -45,6 +45,29 @@ describe('a refused save carried through a reload', () => {
 		expect(draft.clientId).toBe('');
 	});
 
+	it('drops what a reload left in the tab when the Client is opened again, whatever the module holds', () => {
+		new EditMergeDraft().open('client-1', typed, [match]);
+		const reloaded = new EditMergeDraft();
+		reloaded.open('client-3', blankClientFields(), [match]);
+
+		reloaded.discard('client-1');
+
+		expect(sessionStorage.getItem('doula-cloud:edit-merge:client-1')).toBeNull();
+		expect(reloaded.clientId).toBe('client-3');
+		reloaded.discard('client-3');
+		expect(reloaded.matches).toEqual([]);
+	});
+
+	it('drops only the tab\'s copy when the record is opened again', () => {
+		const draft = new EditMergeDraft();
+		draft.open('client-1', typed, [match]);
+
+		draft.forgetStored('client-1');
+
+		expect(sessionStorage.getItem('doula-cloud:edit-merge:client-1')).toBeNull();
+		expect(draft.matches).toEqual([match]);
+	});
+
 	it('still holds the draft in memory when the browser refuses storage', () => {
 		for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
 			vi.spyOn(Storage.prototype, method).mockImplementation(() => {

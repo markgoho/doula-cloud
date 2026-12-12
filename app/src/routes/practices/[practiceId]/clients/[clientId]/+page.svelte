@@ -20,6 +20,7 @@
 	import { isLive } from '#lib/clientStanding.js';
 	import { eraseClient, loadEraseEligibility, type EraseEligibility } from '#lib/clientErasure.js';
 	import { formatInstant, hasClockTime } from '#lib/dates.js';
+	import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 	import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 	import { portalInviteURL } from '#lib/engagementDetail.js';
 	import { formatPhoneNumber } from '#lib/contactDetails.js';
@@ -215,6 +216,7 @@
 	}
 
 	onMount(async () => {
+		editMergeDraft.forgetStored(clientId);
 		void loadStaffId();
 		void loadActivity();
 		await loadRecord();

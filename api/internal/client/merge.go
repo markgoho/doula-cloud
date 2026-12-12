@@ -547,7 +547,7 @@ func requireMergeSource(w http.ResponseWriter, r *http.Request, c staffauth.Call
 
 func planMergeWith(w http.ResponseWriter, r *http.Request, c staffauth.Call, otherID string, draft, sourceOnFile Record) (mergePlan, bool) {
 	if otherID == c.ClientID {
-		apierr.WriteError(w, "A Client record cannot be merged into itself.", http.StatusConflict)
+		apierr.WriteError(w, "A Client record cannot be joined with itself.", http.StatusConflict)
 		return mergePlan{}, false
 	}
 	if !staffauth.RequireClientAccess(w, r, c.Tx, c.Reader, otherID) {

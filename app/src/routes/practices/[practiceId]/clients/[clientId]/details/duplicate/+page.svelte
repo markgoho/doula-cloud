@@ -33,7 +33,7 @@
 	 * is not kept.
 	 */
 	import { onMount, tick, untrack } from 'svelte';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -123,6 +123,11 @@
 	const doorMatchId = $derived.by(() => {
 		const value = page.url.searchParams.get('match') ?? '';
 		return !reviewing && !hasSaved && ID_PATTERN.test(value) ? value : undefined;
+	});
+
+	beforeNavigate(({ willUnload, from, to }) => {
+		if (willUnload || !to || to.route.id === from?.route.id) return;
+		editMergeDraft.discard(clientId);
 	});
 
 	afterNavigate(async () => {

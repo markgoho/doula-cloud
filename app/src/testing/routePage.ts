@@ -18,6 +18,8 @@ export const goto = vi.fn();
 
 export const invalidate = vi.fn();
 
+export const beforeNavigate = vi.fn();
+
 /**
 `#lib/api.js`'s one signed-in fetch, for a route spec that mocks that module with this one.
 */

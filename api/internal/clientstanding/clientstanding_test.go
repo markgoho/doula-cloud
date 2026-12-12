@@ -115,8 +115,8 @@ func TestAct_CheckSpeaksToThePerson(t *testing.T) {
 		want string
 	}{
 		{clientstanding.ActAddVisit, clientstanding.Erased, "This Client's details have been erased, so you cannot add a Visit."},
-		{clientstanding.ActApproveRequest, clientstanding.Merged, "This Client record has been merged into another, so you cannot approve this request."},
-		{clientstanding.ActEdit, clientstanding.MergedThenErased, "This Client record has been merged into another, so you cannot change the details on this record."},
+		{clientstanding.ActApproveRequest, clientstanding.Merged, "This Client record has been joined with another, so you cannot approve this request."},
+		{clientstanding.ActEdit, clientstanding.MergedThenErased, "This Client record has been joined with another, so you cannot change the details on this record."},
 		{clientstanding.ActErase, clientstanding.Standing("archived"), "This Client record is archived, so you cannot erase this record."},
 	}
 	for _, tc := range cases {

@@ -123,7 +123,7 @@
 <ConfirmDialog
 	bind:open={detailsSave.isConflictOpen}
 	title="Possible duplicate Client"
-	consequence={`This name exactly matches an existing Client at this Practice: ${detailsSave.matches.map((match) => fullName(match)).join(', ')}. Saving keeps this as its own separate record. Nothing is merged.`}
+	consequence={`This name exactly matches an existing Client at this Practice: ${detailsSave.matches.map((match) => fullName(match)).join(', ')}. Saving keeps this as its own separate record. Nothing is joined.`}
 	confirmLabel="Yes, a different person"
 	error={detailsSave.overrideError}
 	onConfirm={() => detailsSave.confirmOverride()}
