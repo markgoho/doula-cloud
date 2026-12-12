@@ -281,7 +281,7 @@ async function anyVisible(page: Page, selector: string) {
 }
 
 // Opens the form by `opener`, reads it, then Cancel, reopen, Escape.
-async function probeForm(s: Session, label: string, opener: () => Locator, pressesBefore: number, shot?: string) {
+async function probeForm(s: Session, label: string, opener: () => Locator, pressesBefore: number, shot?: string, cancelOf?: (page: Page) => Locator) {
 	const page = s.page;
 	const out: Record<string, unknown> = { reader: s.reader, width: s.width };
 	try {
@@ -298,7 +298,7 @@ async function probeForm(s: Session, label: string, opener: () => Locator, press
 		out.form = await describeOpen(page);
 		out.sentOnOpen = s.caught.slice(caughtBefore);
 		if (shot) await page.screenshot({ path: `${outputDirectory}/shots/${shot}.png` });
-		const cancel = page.getByRole('button', { name: /^cancel$/i });
+		const cancel = cancelOf ? cancelOf(page) : page.getByRole('button', { name: /^cancel$/i });
 		const cancelCount = await cancel.count();
 		let visibleCancel: Locator | undefined;
 		for (let index = 0; index < cancelCount; index++) if (await cancel.nth(index).isVisible()) visibleCancel = cancel.nth(index);
@@ -419,7 +419,7 @@ async function withSession<T>(browser: Browser, reaches: Map<ReaderName, Reach>,
 	}
 }
 
-type Probe = { key: string; reader: ReaderName; client: string; pane?: string; width?: number; height?: number; before?: (s: Session) => Promise<number>; opener: (s: Session) => () => Locator; shot?: string };
+type Probe = { key: string; reader: ReaderName; client: string; pane?: string; width?: number; height?: number; before?: (s: Session) => Promise<number>; opener: (s: Session) => () => Locator; shot?: string; cancelOf?: (page: Page) => Locator };
 
 async function runProbe(browser: Browser, reaches: Map<ReaderName, Reach>, sectionName: string, p: Probe) {
 	try {
@@ -432,7 +432,7 @@ async function runProbe(browser: Browser, reaches: Map<ReaderName, Reach>, secti
 				presses = 1;
 			}
 			if (p.before) presses += await p.before(s);
-			return { client: p.client, pane: p.pane ?? 'header', ...(await probeForm(s, p.key, p.opener(s), presses, p.shot)) };
+			return { client: p.client, pane: p.pane ?? 'header', ...(await probeForm(s, p.key, p.opener(s), presses, p.shot, p.cancelOf)) };
 		});
 		put(sectionName, p.key, value);
 	} catch (error) {
@@ -459,7 +459,8 @@ function probes3b(): Probe[] {
 				return 1;
 			},
 			opener: (s) => () => s.page.getByRole('button', { name: /take off/i }).filter({ visible: true }),
-			shot: '5a-take-off'
+			shot: '5a-take-off',
+			cancelOf: (page) => page.locator('.confirm').getByRole('button', { name: /^cancel$/i })
 		},
 		{ key: 'Put a Doula on (Tamsin header)', reader: 'renata', client: 'Tamsin Reyes', opener: (s) => headerControl(b(s), 'Put a Doula on') },
 		{ key: 'Put another Doula on this birth (on call)', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Put another Doula on this birth') },
@@ -1365,6 +1366,178 @@ async function s11(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	});
 }
 
+// ---- T7: Lena's acts on Morgan Grier, each probed with a request that passes the gate and fails validation ----
+async function asReader(reach: Reach, method: string, path: string, data?: object) {
+	const context = await request.newContext();
+	try {
+		const response = await context.fetch(`${API_URL}${path}`, {
+			method,
+			data: data === undefined ? undefined : JSON.stringify(data),
+			headers: { Cookie: `__session=${reach.cookie}`, Origin: baseUrl, 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }
+		});
+		const text = await response.text();
+		let parsed: { message?: string; details?: unknown } = {};
+		try {
+			parsed = JSON.parse(text) as typeof parsed;
+		} catch {
+			parsed = { message: text.slice(0, 200) };
+		}
+		return { status: response.status(), message: String(parsed.message ?? ''), details: JSON.stringify(parsed.details ?? {}), json: parsed as Record<string, unknown> };
+	} finally {
+		await context.dispose();
+	}
+}
+
+interface T7Act {
+	act: string;
+	drawnPattern: RegExp;
+	isRefusedForLena: boolean;
+	method: string;
+	path: string;
+	body?: object;
+}
+
+async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	const lena = reaches.get('lena');
+	const engagementId = lena?.engagements.get('Morgan Grier');
+	const clientId = lena?.clientIds.get('Morgan Grier');
+	if (!lena || !engagementId || !clientId) {
+		notGathered.push('T7: Lena has no Morgan Grier Engagement');
+		return;
+	}
+	const names = await withSession(browser, reaches, 'lena', 375, 740, async (s) => {
+		await arrive(s, 'Morgan Grier');
+		await tagHeader(s.page);
+		const tagged = await s.page.locator('[data-ev-h]').evaluateAll((controls) => controls.map((control) => (control as HTMLElement).dataset.evH ?? ''));
+		const found = tagged.map((entry) => `header: ${entry.replace(/^\d+:/, '')}`);
+		const hrefs = await s.page.locator('nav a.line').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
+		for (const href of hrefs) {
+			await line(s, href.slice(1));
+			const inPane = await section(s.page, href.slice(1)).evaluate((root) =>
+				[...root.querySelectorAll('button, a[href]')]
+					.filter((control) => control.getBoundingClientRect().height > 0)
+					.map((control) => (control.getAttribute('aria-label') ?? control.textContent ?? '').replaceAll(/\s+/g, ' ').trim())
+			);
+			for (const name of inPane) found.push(`${href.slice(1)}: ${name}`);
+			await s.page.goBack();
+			await s.page.waitForSelector('nav a.line', { timeout: 10_000 });
+		}
+		return found;
+	});
+	put('12-T7', 'every Button and link drawn on Morgan Grier for Lena (375x740)', names);
+	const base = `/api/practices/${lena.practiceId}`;
+	const engagementPath = `${base}/engagements/${engagementId}`;
+	const session = await asReader(lena, 'GET', '/api/staff/session');
+	const lenaId = String(session.json.staffId ?? '');
+	type VisitRow = { visitId: string; staffId: string; staffName: string };
+	const visits = await asReader(lena, 'GET', `${engagementPath}/visits`);
+	const allVisits = [...((visits.json.upcoming as VisitRow[] | undefined) ?? []), ...((visits.json.items as VisitRow[] | undefined) ?? [])];
+	const marisolVisit = allVisits.find((visit) => visit.staffName.startsWith('Marisol'));
+	const onCall = await asReader(lena, 'GET', `${engagementPath}/on-call`);
+	const gaps = (onCall.json.gaps as { id: string; staffId: string }[] | undefined) ?? [];
+	const marisolGap = gaps.find((gap) => gap.staffId !== lenaId);
+	const marisolId = marisolVisit?.staffId ?? marisolGap?.staffId ?? '';
+	const carePlan = await asReader(lena, 'GET', `${engagementPath}/plans/care-plan`);
+	const badTimes = { startsAt: '2030-01-02T10:00:00Z', endsAt: '2030-01-02T09:00:00Z' };
+	const startPlan: T7Act[] =
+		carePlan.status === 200
+			? [{ act: 'Start the Care Plan (it exists, so a repeat start is refused 409 after the gate and writes nothing)', drawnPattern: /Start the (Care|Birth) Plan/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/plans/care-plan` }]
+			: [];
+	const acts: T7Act[] = [
+		{ act: "Change or write notes on Marisol's Visit: the date", drawnPattern: /^visits: (Change|Write notes)/, isRefusedForLena: false, method: 'PATCH', path: `${engagementPath}/visits/${marisolVisit?.visitId}/schedule`, body: { scheduledAt: 'not-a-date' } },
+		{ act: "Change or write notes on Marisol's Visit: the notes", drawnPattern: /^visits: (Change|Write notes)/, isRefusedForLena: false, method: 'PATCH', path: `${engagementPath}/visits/${marisolVisit?.visitId}/notes`, body: { notes: 5 } },
+		{ act: 'Add a Visit', drawnPattern: /^visits: Add a Visit/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/visits`, body: { scheduledAt: 'not-a-date' } },
+		{ act: 'Record a time out of reach (for herself)', drawnPattern: /^on-call: Record a time out of reach/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/coverage-gaps`, body: { staffId: lenaId, ...badTimes } },
+		{ act: "Add Morgan's details", drawnPattern: /Add .*details/, isRefusedForLena: false, method: 'PUT', path: `${base}/clients/${clientId}`, body: { givenName: '' } },
+		...startPlan,
+		{ act: 'Message the Client', drawnPattern: /^header: Message the Client|^messages: Send/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/messages`, body: { body: '' } },
+		{ act: 'Ask an Owner or Admin to void this Contract', drawnPattern: /^contract: Ask an Owner or Admin to void/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/contract/void-request`, body: { reason: 'x'.repeat(121) } },
+		{ act: 'Record a time out of reach for Marisol', drawnPattern: /^on-call: Record a time out of reach for/, isRefusedForLena: true, method: 'POST', path: `${engagementPath}/coverage-gaps`, body: { staffId: marisolId, ...badTimes } },
+		{ act: "Change or Clear Marisol's time out of reach", drawnPattern: /^on-call: (Change|Clear) .*time out of reach/, isRefusedForLena: true, method: 'PUT', path: `${engagementPath}/coverage-gaps/${marisolGap?.id}`, body: { staffId: marisolId, ...badTimes } },
+		{ act: 'Change days', drawnPattern: /^on-call: Change days/, isRefusedForLena: true, method: 'PUT', path: `${engagementPath}/attachments/${lenaId}/on-call`, body: { from: 'not-a-date' } },
+		{ act: 'Reassign a Visit to Marisol', drawnPattern: /^visits: Reassign/, isRefusedForLena: true, method: 'PATCH', path: `${engagementPath}/visits/${marisolVisit?.visitId}`, body: { staffId: marisolId } },
+		{ act: 'Void this Contract', drawnPattern: /^contract: Void this Contract/, isRefusedForLena: true, method: 'POST', path: `${engagementPath}/contract/void`, body: {} },
+		{ act: 'Change the care phase', drawnPattern: /^header: Mark care/, isRefusedForLena: true, method: 'PATCH', path: `${engagementPath}/status`, body: { status: 'not-a-status' } }
+	];
+	for (const act of acts) {
+		if (act.path.includes('undefined')) {
+			put('12-T7', act.act, { act: act.act, probe: 'not sent: an id it needs was not in the reads', method: act.method, path: act.path });
+			notGathered.push(`T7 ${act.act}: no id to probe with`);
+			continue;
+		}
+		const answer = await asReader(lena, act.method, act.path, act.body);
+		const isDrawn = names.some((name) => act.drawnPattern.test(name));
+		const isPass = act.isRefusedForLena ? !isDrawn && [403, 404].includes(answer.status) : isDrawn && [400, 409, 422].includes(answer.status);
+		put('12-T7', act.act, {
+			act: act.act,
+			isDrawn,
+			probe: `${act.method} ${act.path.replace(lena.practiceId, '{practice}').replace(engagementId, '{engagement}')}`,
+			body: JSON.stringify(act.body ?? null),
+			status: answer.status,
+			message: answer.message,
+			details: answer.details,
+			expected: act.isRefusedForLena ? 'refused: 403 or 404, and not drawn' : 'granted: 400 (or 409), and drawn',
+			isPass
+		});
+	}
+}
+
+// ---- 4g / T9: Tab through the thread to Send and back with the reply row docked; no focused control sits under the row ----
+async function s13(browser: Browser, reaches: Map<ReaderName, Reach>) {
+	for (const [width, height] of [
+		[375, 740],
+		[1280, 800]
+	] as const) {
+		await withSession(browser, reaches, 'renata', width, height, async (s) => {
+			await arrive(s, camille);
+			await line(s, 'messages');
+			const hasFirst = await s.page.evaluate(() => {
+				const area = document.querySelector('section#messages textarea');
+				const form = area?.closest('form') ?? area?.parentElement;
+				if (!area || !form) return false;
+				const first = [...document.querySelectorAll('section#messages a[href], section#messages button, section#messages [tabindex="0"]')].find((element) => !form.contains(element) && element.getBoundingClientRect().height > 0) as HTMLElement | undefined;
+				first?.focus();
+				return first !== undefined;
+			});
+			const readFocus = () =>
+				s.page.evaluate(() => {
+					const element = document.activeElement as HTMLElement | null;
+					const area = document.querySelector('section#messages textarea');
+					const form = area?.closest('form') ?? area?.parentElement;
+					const box = element?.getBoundingClientRect();
+					return {
+						name: (element?.getAttribute('aria-label') ?? element?.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 50),
+						tag: element?.tagName.toLowerCase() ?? '',
+						top: box ? Math.round(box.top) : null,
+						bottom: box ? Math.round(box.bottom) : null,
+						rowTop: form ? Math.round(form.getBoundingClientRect().top) : null,
+						isInRow: Boolean(form && element && form.contains(element)),
+						isInThread: Boolean(element?.closest('section#messages'))
+					};
+				});
+			const steps: Awaited<ReturnType<typeof readFocus>>[] = [];
+			if (hasFirst) {
+				steps.push(await readFocus());
+				for (let index = 0; index < 60; index++) {
+					await s.page.keyboard.press('Tab');
+					await s.page.waitForTimeout(60);
+					const step = await readFocus();
+					steps.push(step);
+					if (/send/i.test(step.name) || !(await s.page.evaluate(() => Boolean(document.activeElement?.closest('section#messages'))))) break;
+				}
+				const forward = steps.length;
+				for (let index = 0; index < forward; index++) {
+					await s.page.keyboard.press('Shift+Tab');
+					await s.page.waitForTimeout(60);
+					steps.push(await readFocus());
+				}
+			}
+			const hidden = steps.filter((step) => step.isInThread && !step.isInRow && step.bottom !== null && step.rowTop !== null && step.bottom > step.rowTop);
+			put('13-4g', `Tab to Send and back, reply row docked (renata ${width}x${height}, Millie Boyd)`, { stops: steps.length, hiddenUnderTheRow: hidden, isPass: steps.length > 0 && hidden.length === 0, steps });
+		});
+	}
+}
+
 // ---- the report: acts.md, written from the same readings as acts.json ----
 const SECTION_TITLES: Record<string, string> = {
 	'1-3b+5a+7f': '1. 3b: every form, open / Cancel / Escape (and Lena on Morgan Grier: "Ask an Owner or Admin to void this Contract")',
@@ -1376,7 +1549,9 @@ const SECTION_TITLES: Record<string, string> = {
 	'8-3a': '8. 3a Back from the Clients list (Apply pressed), On call and Contracts runs, 3c Birth Plan page, 3e aria-current',
 	'9-T6': '9. T6: Activity',
 	'10-5b': '10. 5b: the header strip acts drawn for Priya, and the BFF\'s answer to each act\'s own request (a dry probe that cannot save)',
-	'11-offline': '11. Offline writes (ADR-0059): Priya, no signal, a Visit note and a Message'
+	'11-offline': '11. Offline writes (ADR-0059): Priya, no signal, a Visit note and a Message',
+	'12-T7': "12. T7, Lena's acts on Morgan Grier: what is drawn, and the BFF's answer to each act (a probe that passes the gate and fails validation, or is refused; nothing is written)",
+	'13-4g': '13. 4g / T9: Tab through the thread to Send and back with the reply row docked'
 };
 
 function describeLine(key: string, value: Record<string, unknown> | undefined) {
@@ -1420,6 +1595,16 @@ function extrasFor(key: string, section_: Record<string, unknown>, sec1: Record<
 	
 	break;
 	}
+	case '12-T7': {
+		md += 'Pass: every act drawn answers 400 (or 409, for a repeated start) and every act not drawn answers 403 or 404.\n\n| Act | Drawn | Probe | Body | Status | Message | Details | Pass |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n';
+		for (const value of Object.values(section_)) {
+			const row = value as Record<string, unknown>;
+			if (Array.isArray(row) || typeof row.act !== 'string') continue;
+			md += `| ${String(row.act)} | ${row.isDrawn === undefined ? '?' : (row.isDrawn ? 'yes' : 'no')} | ${String(row.probe)} | \`${String(row.body ?? '')}\` | ${String(row.status ?? '')} | ${String(row.message ?? '')} | \`${String(row.details ?? '')}\` | ${String(row.isPass ?? '')} |\n`;
+		}
+		md += '\n';
+		break;
+	}
 	case '1-3b+5a+7f': {
 		md += '### Summaries\n\n**5a: what appears before anything is sent**\n\n' + fiveA.map((name) => describeLine(name, sec1[name])).join('\n') + '\n\n**7f: presses to the focused first field (1280x800)**\n\n' + sevenF.map((name) => describeLine(name, sec1[name])).join('\n') + '\n\nFull dialog text, buttons and their computed backgrounds are below under the same keys (`form.text`, `form.buttons[].bg`).\n\n';
 	
@@ -1432,7 +1617,7 @@ function extrasFor(key: string, section_: Record<string, unknown>, sec1: Record<
 
 function renderMarkdown(head: string, seconds: number) {
 	const sec1 = (results['1-3b+5a+7f'] ?? {}) as Record<string, Record<string, unknown>>;
-	let md = `# Acts evidence, Engagement record\n\nHEAD \`${head}\`. Script: \`app/scripts/climb-evidence/acts.ts\`, run against ${baseUrl} on ${new Date().toISOString()} in ${seconds}s. Every non-GET to /api/ was fulfilled or aborted by the script (default 403 \`{code: FORBIDDEN}\`); nothing saved reached the BFF (the one POST let through is the Clients list's own read, \`POST .../clients/list\`, which carries the typed name in its body and saves nothing). The only other requests the script itself sends to the BFF are section 10's dry probes, each with a body no field accepts. Raw readings: \`acts${only ? `-${only.replaceAll(',', '-')}` : ''}.json\` beside this file. Shots: \`shots/\`.\n\nConventions: "presses" counts from arriving on the record; picking a line is 1 even when that line was already open. Focus is \`document.activeElement\` (tag and computed name). "pageUnchangedAfterCancel" compares \`main\`'s innerText before opening and after Cancel. Role and width are on every reading.\n\n`;
+	let md = `# Acts evidence, Engagement record\n\nHEAD \`${head}\`. Script: \`app/scripts/climb-evidence/acts.ts\`, run against ${baseUrl} on ${new Date().toISOString()} in ${seconds}s. Every non-GET to /api/ was fulfilled or aborted by the script (default 403 \`{code: FORBIDDEN}\`); nothing saved reached the BFF (the one POST let through is the Clients list's own read, \`POST .../clients/list\`, which carries the typed name in its body and saves nothing). The only other requests the script itself sends to the BFF are section 10's and section 12's dry probes, each with a body no field accepts (section 12 sends an Idempotency-Key on each). Raw readings: \`acts${only ? `-${only.replaceAll(',', '-')}` : ''}.json\` beside this file. Shots: \`shots/\`.\n\nConventions: "presses" counts from arriving on the record; picking a line is 1 even when that line was already open. Focus is \`document.activeElement\` (tag and computed name). "pageUnchangedAfterCancel" compares \`main\`'s innerText before opening and after Cancel. Role and width are on every reading.\n\n`;
 	const fiveA = ['Mark care complete', 'Take off (inside the Doulas dialog)', 'Void this Contract (Camille)', 'Void this Contract (Imani, open request)', 'Offer Withdraw (Tamsin)', 'Remove payment (Morgan Grier)', 'gap Clear', 'Invoice Void (Imani, Dee)', 'Invoice Write off (Imani, Dee)', 'Invoice Void (Camille INV-0036, Dee)', 'Invoice Write off (Camille INV-0036, Dee)'];
 	const sevenF = ['Record a time out of reach', 'Birth outcome first answer (Priya, 7f)', 'Change the Draft Contract (Odalys)', 'Care Plan Add', 'Offer this work (Tamsin)', 'Mark fee paid (Reese)', 'Details email link (7f)'];
 	for (const [key, title] of Object.entries(SECTION_TITLES)) {
@@ -1462,7 +1647,7 @@ try {
 	}
 	if (only === 'explore') await explore(browser, reaches);
 	else {
-		const parts: Record<string, (b: Browser, r: Map<ReaderName, Reach>) => Promise<unknown>> = { s1, s3, s5, s6, s7, s8, s9, s10, s11 };
+		const parts: Record<string, (b: Browser, r: Map<ReaderName, Reach>) => Promise<unknown>> = { s1, s3, s5, s6, s7, s8, s9, s10, s11, s12, s13 };
 		for (const [name, run] of Object.entries(parts)) {
 			if (only && !only.split(',').includes(name)) continue;
 			try {

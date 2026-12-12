@@ -32,6 +32,20 @@ func (e *env) activityAs(who fixture.StaffRecord) engagement.ActivityListRespons
 	return reqtest.Expect[engagement.ActivityListResponse](e.T, http.MethodGet, e.engagementURL("/activity"), http.StatusOK, e.As(who))
 }
 
+// assertOneLedgerEntry fails unless who's ledger holds exactly one entry,
+// with the actor, the sentence and a time.
+func (e *env) assertOneLedgerEntry(who fixture.StaffRecord, actorName, detail string) {
+	e.T.Helper()
+	ledger := e.activityAs(who)
+	if len(ledger.Items) != 1 {
+		e.T.Fatalf("ledger items = %d, want 1", len(ledger.Items))
+	}
+	entry := ledger.Items[0]
+	if entry.ActorName != actorName || entry.Detail != detail || entry.CreatedAt.IsZero() {
+		e.T.Fatalf("ledger entry = %+v, want who, what and when", entry)
+	}
+}
+
 // actionsSeen is the set of actions the ledger shows who.
 func (e *env) actionsSeen(who fixture.StaffRecord) map[string]bool {
 	e.T.Helper()

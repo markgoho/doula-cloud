@@ -265,7 +265,7 @@ Spacing is ten fluid steps on a 4px base (growth factor 1.5). Templates and fiel
 
 **The One Left Edge Rule.** A screen's regions share the Template frame's inline-start edge; nothing is indented off it or centered away from it. Build-held through the Templates; the framed-title check is the only part a spec measures today.
 
-**The Ledger Language Rule.** The activity ledger's language, hairline rules, label over value and tabular figures, is shared by every molecule that draws a record's facts, the facts strip first (`RecordFacts`, #3026), then the Contract's step block (`ContractStatus`, #3033): one ruled block no wider than 30rem with the fee at the right of its first row and the three steps stacked on a rail, a filled check on each one reached. A new one speaks it; it does not invent a second.
+**The Ledger Language Rule.** The activity ledger's language, hairline rules, label over value and tabular figures, is shared by every molecule that draws a record's facts, the facts strip first (`RecordFacts`, #3026), then the Contract's step block (`ContractStatus`, #3033): one ruled block no wider than 30rem: the three steps stacked on a rail, a filled check on each one reached, then the fee in its own row. A new one speaks it; it does not invent a second.
 
 **The Desk Density Rule.** A table row is 40px with a fine pointer and 44px of target plus its 1px rule when any input can tap (`--row-height`); a link or Button in a row takes the row's height as its floor, so the row never grows. Every standalone target is at least 44px in both directions (`--hit-target-min`). Inline links inside a sentence are excepted.
 

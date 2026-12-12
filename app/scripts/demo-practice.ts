@@ -562,7 +562,8 @@ function sendOffer(
 	roster: Roster,
 	client: Pick<ProvisionedClient, 'engagementId' | 'givenName' | 'dueDate'>,
 	staffId: string,
-	amountCents: number
+	amountCents: number,
+	terms = 'Backup for the birth, on call from 37 weeks, one prenatal visit.'
 ): Promise<{ offerId: string }> {
 	return send<{ offerId: string }>(
 		request,
@@ -572,7 +573,7 @@ function sendOffer(
 		{
 			staffId,
 			amountCents,
-			terms: 'Backup for the birth, on call from 37 weeks, one prenatal visit.',
+			terms,
 			clientFirstInitial: client.givenName.slice(0, 1),
 			clientArea: 'South Wedge',
 			dueDate: client.dueDate
@@ -928,7 +929,14 @@ async function seedOnCall(
 
 	const morgan = birth('Morgan', 'Grier');
 	const lena = staff.lena;
-	const { offerId } = await sendOffer(request, roster, morgan, lena.staffId, 45_000);
+	const { offerId } = await sendOffer(
+		request,
+		roster,
+		morgan,
+		lena.staffId,
+		45_000,
+		"Backup for the birth, on call after Marisol's days, one prenatal Visit."
+	);
 	await send(request, 'POST', `/api/practices/${practiceId}/offers/${offerId}/accept`, lena.headers);
 	await narrow(morgan.engagementId, staff.marisol.staffId, undefined, dayAfter(today, 10));
 	await narrow(morgan.engagementId, lena.staffId, dayAfter(today, 11), undefined);

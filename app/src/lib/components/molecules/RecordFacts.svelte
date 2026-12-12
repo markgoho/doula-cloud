@@ -107,6 +107,7 @@
 		display: grid;
 		grid-column: 1 / -1;
 		grid-template-columns: subgrid;
+		align-items: baseline;
 		column-gap: var(--space-4);
 		min-inline-size: 0;
 		padding-block: var(--space-2);
@@ -148,12 +149,6 @@
 		font-weight: var(--font-weight-normal);
 	}
 
-	@container (width < 34rem) {
-		dl > div {
-			align-items: baseline;
-		}
-	}
-
 	@container (min-width: 34rem) {
 		dl {
 			display: flex;
@@ -165,6 +160,7 @@
 		dl > div + div {
 			display: flex;
 			flex-direction: column;
+			align-items: stretch;
 			gap: var(--space-1);
 			padding-block: var(--space-3);
 			padding-inline: var(--space-4);

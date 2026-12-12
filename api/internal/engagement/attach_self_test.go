@@ -165,14 +165,7 @@ func TestAttachSelfHandler_RoleTable(t *testing.T) {
 				t.Fatalf("doula_attached entries = %d, want 1", n)
 			}
 			assertDiff(t, readFactDiff(t, e.DB, e.Engagement.ID, "doula_attached"), map[string]any{"attachedStaffId": e.Staff.ID})
-			ledger := e.activityAs(e.Staff)
-			if len(ledger.Items) != 1 {
-				t.Fatalf("ledger items = %d, want 1", len(ledger.Items))
-			}
-			entry := ledger.Items[0]
-			if entry.ActorName != doulaName || entry.Detail != "Doula added: "+doulaName || entry.CreatedAt.IsZero() {
-				t.Fatalf("ledger entry = %+v, want who, what and when", entry)
-			}
+			e.assertOneLedgerEntry(e.Staff, doulaName, "Doula added: "+doulaName)
 
 			after := e.detail()
 			if after.CanAttachSelf {

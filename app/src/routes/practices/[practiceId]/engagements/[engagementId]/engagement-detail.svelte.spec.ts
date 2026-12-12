@@ -443,6 +443,22 @@ describe('a birth Engagement with no due date (#2118)', () => {
 		await expect.element(statusLine().getByText('No due date', { exact: true })).toBeVisible();
 	});
 
+	it('opens the due date form from the On call pane that waits for it', async () => {
+		await testPage.viewport(3200, 900);
+		const respond = toApiResponder(fixture);
+		apiFetchWithSession.mockImplementation((path: string) =>
+			path.endsWith('/on-call')
+				? Promise.resolve(jsonResponse({ doulas: [], gaps: [], noWindowReason: 'no_due_date' }))
+				: respond(path)
+		);
+		await render(Page, { data: { ...noDueDateDetail, session: sessionFor(['owner']) } });
+		await openSection('On call');
+
+		await testPage.getByRole('region', { name: 'On call' }).getByRole('button', { name: 'Give the due date' }).click();
+
+		await expect.element(dueDateGroup()).toBeVisible();
+	});
+
 	it('opens the date form with three empty boxes', async () => {
 		await setupDueDate(['doula'], undefined, noDueDateDetail);
 		await openSection('Details');

@@ -154,15 +154,15 @@ describe('when', () => {
 		render(When);
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
-		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('Enter when the gap starts');
-		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('Enter when the gap ends');
+		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('Enter the From day and time');
+		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('Enter the Until day and time');
 
 		await testPage.getByLabelText('From').fill('2026-11-22T08:00');
 		await testPage.getByLabelText('Until').fill('2026-11-21T22:00');
 		await testPage.getByLabelText('Reason').fill('x'.repeat(501));
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
-		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('The gap must end after it starts');
+		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('The Until time must be after the From time');
 		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('Keep the reason to 500 characters or fewer.');
 		expect(goto).not.toHaveBeenCalled();
 	});

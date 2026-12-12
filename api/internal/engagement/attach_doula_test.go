@@ -107,14 +107,7 @@ func TestAttachDoulaHandler_RoleTable(t *testing.T) {
 			// The audit trail: the caller is the actor, the diff and the
 			// ledger's sentence name the Doula, and the entry has a time.
 			assertDiff(t, readFactDiff(t, e.DB, e.Engagement.ID, "doula_attached"), map[string]any{"attachedStaffId": e.Doula.ID})
-			ledger := e.activityAs(e.Staff)
-			if len(ledger.Items) != 1 {
-				t.Fatalf("ledger items = %d, want 1", len(ledger.Items))
-			}
-			entry := ledger.Items[0]
-			if entry.ActorName != attachingOwnerName || entry.Detail != "Doula added: "+attachedDoulaName || entry.CreatedAt.IsZero() {
-				t.Fatalf("ledger entry = %+v, want who, whom and when", entry)
-			}
+			e.assertOneLedgerEntry(e.Staff, attachingOwnerName, "Doula added: "+attachedDoulaName)
 		})
 	}
 }

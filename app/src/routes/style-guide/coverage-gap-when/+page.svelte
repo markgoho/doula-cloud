@@ -9,7 +9,7 @@
 <stack-l space="var(--space-6)">
 	<Heading level={2} variant="section" text="Coverage Gap When" />
 	<Text
-		text="When a Doula cannot be reached: both ends with their clock, each in a time that carries the exact instant. The On call roster and the Engagement's On call section both draw a gap's times with it."
+		text="When a Doula cannot be reached: both ends with their clock, each in a time that carries the exact instant. The On call roster and the Engagement's On call section both draw a time out of reach with it."
 		tone="variant"
 	/>
 

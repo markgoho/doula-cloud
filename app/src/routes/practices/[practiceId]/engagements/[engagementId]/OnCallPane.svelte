@@ -782,7 +782,7 @@
 {/snippet}
 
 {#snippet tonightBlock(panel: EngagementOnCall)}
-	{@const canRecordGap = panel.window !== undefined && gapStaffOptions.length > 0}
+	{@const canRecordGap = !!panel.window && gapStaffOptions.length > 0}
 	{@const isNewGapOpen = openOnCallChange === 'gap' && !gapBeingChangedId}
 	{@const canPutOn = !!tonightLine?.isNobody && isAttachQuestion}
 	{@const canChangeDays = !!beforeDaysLine && isPracticeOwnerOrAdmin && panel.doulas.length > 0 && !isDaysListOpen}

@@ -3071,7 +3071,10 @@ if (contractBilling) {
 		{loadFailure}
 		{loadOnCall}
 		{loadActivity}
-		onPutDoulaOn={focusDoulaChange}	/>
+		onPutDoulaOn={focusDoulaChange}
+		onGiveDueDate={() => openAct('due')}
+		canGiveDueDate={canWriteFact}
+	/>
 {/snippet}
 
 {#snippet birthOutcomeSection()}

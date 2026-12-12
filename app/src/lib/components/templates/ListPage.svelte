@@ -117,17 +117,6 @@
 			padding-block: var(--space-8);
 		}
 
-		center-l {
-			--outer-text-size: var(--text-body-size);
-		}
-
-		center-l > * {
-			--text-body-size: var(--outer-text-size);
-			--text-body-sm-size: var(--outer-text-size);
-			--text-label-size: var(--outer-text-size);
-			--text-meta-size: var(--outer-text-size);
-		}
-
 		.title-row {
 			min-block-size: var(--start-button-block-size);
 		}

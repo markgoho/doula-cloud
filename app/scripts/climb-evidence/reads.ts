@@ -410,7 +410,7 @@ await section(4, 'held reads', async () => {
 				held.resolve();
 				await settle(page);
 				const landed = await snapshotLoad(page);
-				return { pane, client: pane === 'doula-fees' ? 'Morgan Grier' : CAMILLE, role: 'Renata', viewport: `${width}x${height}`, heldRequests: heldCount, at300, at1000, at2000: pending, landed, msTotal: Date.now() - t0 };
+				return { pane, reading: 'cold load with the pane read held (1a: nothing moves more than 4px as it lands)', client: pane === 'doula-fees' ? 'Morgan Grier' : CAMILLE, role: 'Renata', viewport: `${width}x${height}`, heldRequests: heldCount, at300, at1000, at2000: pending, landed, msTotal: Date.now() - t0 };
 			}));
 		}
 	}
@@ -489,14 +489,21 @@ await section(5, 'refused reads', async () => {
 // 6. 1d numbers
 await section(6, 'numbers', async () => {
 	const out: unknown[] = [];
-	for (const name of [CAMILLE, 'Morgan Calloway']) {
+	await Bun.$`mkdir -p ${outputDirectory}/responses`;
+	for (const name of [CAMILLE, 'Morgan Calloway', 'Imani Brooks', 'Morgan Grier']) {
 		out.push(await withPage('renata', 1280, 800, async (page) => {
 			const bodies: Record<string, unknown> = {};
+			const files: Record<string, string> = {};
 			page.on('response', async (r) => {
 				const u = new URL(r.url());
 				if (!/\/engagements\/[^/]+(\/visits|\/contract\/invoices|\/messages|\/contract)?$/.test(u.pathname)) return;
 				try {
-					bodies[`${r.status()} ${u.pathname}${u.search}`] = await r.json();
+					const body = (await r.json()) as unknown;
+					const key = `${r.status()} ${u.pathname}${u.search}`;
+					bodies[key] = body;
+					const file = `responses/${name.replaceAll(' ', '-')}${u.pathname.replace(/^.*\/engagements\/[^/]+/, '').replaceAll('/', '_') || '_record'}${u.search ? '_query' : ''}.json`;
+					files[key] = file;
+					await Bun.write(`${outputDirectory}/${file}`, JSON.stringify(body, undefined, '\t'));
 				} catch {
 					/*
 					no body
@@ -506,18 +513,35 @@ await section(6, 'numbers', async () => {
 			const id = R.engagements.get(name)!;
 			await open(page, addressOf(R, id));
 			const stripReading = await header(page);
-				const lineReadings = await lines(page);
-				const drawn: Record<string, unknown> = { strip: stripReading.facts, lines: lineReadings.map((l) => l.accessibleName ?? l.text) };
+			const lineReadings = await lines(page);
+			const drawn: Record<string, unknown> = { strip: stripReading.facts, lines: lineReadings.map((l) => l.accessibleName ?? l.text) };
 			for (const line of ['Visits', 'Invoices', 'Messages']) {
 				const link = page.locator('nav a.line', { has: page.locator('.line-name', { hasText: new RegExp(`^${line}$`) }) });
 				if (await link.count()) {
 					await link.first().click();
 					await settle(page);
 					const drawnPane = await paneText(page);
-						drawn[line] = drawnPane?.text.slice(0, 1500);
+					drawn[line] = drawnPane?.text.slice(0, 1500);
 				}
 			}
-			return { name, role: 'Renata', viewport: '1280x800', responses: bodies, drawn };
+			const pick = (suffix: string) => Object.entries(bodies).find(([key]) => key.endsWith(suffix) && key.startsWith('200'))?.[1] as Record<string, unknown> | undefined;
+			const visitsRead = pick('/visits');
+			const invoicesRead = pick('/contract/invoices');
+			const contractRead = pick('/contract');
+			const recordRead = Object.entries(bodies).find(([key]) => /\/engagements\/[^/]+$/.test(key))?.[1] as Record<string, unknown> | undefined;
+			const items = (invoicesRead?.items as { status?: string; amountCents?: number; daysOverdue?: number }[] | undefined) ?? [];
+			const money = (text: unknown, label: string) => new RegExp(String.raw`${label}\s*\|?\s*(\$[\d,]+\.\d{2})`).exec(String(text ?? ''))?.[1] ?? null;
+			const invoicesText = drawn.Invoices;
+			const pairs = {
+				visitsComingUpFirst: { drawn: String(drawn.Visits ?? '').slice(0, 200), response: (visitsRead?.upcoming as { scheduledAt?: string }[] | undefined)?.[0]?.scheduledAt ?? null },
+				visitsLine: { drawn: lineReadings.find((l) => /Visits/.test(l.text))?.accessibleName ?? null, response: (visitsRead?.upcoming as { scheduledAt?: string }[] | undefined)?.[0]?.scheduledAt ?? null },
+				owed: { drawn: money(invoicesText, 'Owed'), response: { invoiceItems: items.map((item) => ({ status: item.status, amountCents: item.amountCents })) } },
+				billed: { drawn: money(invoicesText, 'Billed'), response: { contractAmountCents: contractRead?.amountCents ?? null, invoiceItems: items.length } },
+				notBilledYet: { drawn: money(invoicesText, 'Not billed yet'), response: { contractAmountCents: contractRead?.amountCents ?? null, hasUnbilled: invoicesRead?.hasUnbilled ?? null } },
+				weeks: { drawn: stripReading.facts, response: { dueDate: recordRead?.dueDate ?? null, todayInThePracticeZone: new Date().toISOString() } },
+				overdueLine: { drawn: lineReadings.find((l) => /Invoices/.test(l.text))?.accessibleName ?? null, response: items.map((item) => ({ status: item.status, daysOverdue: item.daysOverdue })) }
+			};
+			return { name, role: 'Renata', viewport: '1280x800', responseFiles: files, responses: bodies, drawn, pairs };
 		}));
 	}
 	stamp('6', out);
@@ -592,6 +616,20 @@ await section(8, 'layout per pane', async () => {
 							table.style.width = old;
 							tableReading = { width: Math.round(w), maxContent: Math.round(mc), wrapperClientWidth: table.parentElement?.clientWidth };
 						}
+						const stripElement = section?.querySelector('.strip') ?? null;
+						let stripReading = null;
+						if (stripElement) {
+							const label = stripElement.querySelector('dt');
+							const range = document.createRange();
+							if (label) range.selectNodeContents(label);
+							const stripBox = stripElement.getBoundingClientRect();
+							stripReading = {
+								left: Math.round(stripBox.left),
+								right: Math.round(stripBox.right),
+								firstLabelTextLeft: label ? Math.round(range.getBoundingClientRect().left) : null,
+								tableRight: table ? Math.round(table.getBoundingClientRect().right) : null
+							};
+						}
 						const nav = document.querySelector('.split nav');
 						const navR = nav?.getBoundingClientRect();
 						const paneR = pane.getBoundingClientRect();
@@ -607,6 +645,8 @@ await section(8, 'layout per pane', async () => {
 							documentHeight: document.documentElement.scrollHeight,
 							listBottom: rect(document.querySelector('.split nav ul'))?.bottom,
 							table: tableReading,
+							strip: stripReading,
+							paneLeft: Math.round(paneR.left),
 							sideBySide: navR ? navR.right <= paneR.left + 1 && navR.top < paneR.bottom && paneR.top < navR.bottom : null
 						};
 					}))
@@ -668,12 +708,19 @@ await section(9, 'per pane 375 and 320', async () => {
 						}
 					}
 					const small: string[] = [];
+					const smallDetail: { tag: string; size: string; html: string; pane: string | null; isVisible: boolean }[] = [];
 					for (const element of document.querySelectorAll('a, button, [role="button"], summary, input, select, textarea')) {
 						const b = element.getBoundingClientRect();
 						if (b.width === 0 || b.height === 0) continue;
-						if (b.width < 44 || b.height < 44) small.push(`${element.tagName.toLowerCase()} "${(element.getAttribute('aria-label') || (element as HTMLElement).innerText || element.getAttribute('title') || '').trim().replaceAll(/\s+/g, ' ').slice(0, 60)}" ${Math.round(b.width)}x${Math.round(b.height)}`);
+						if (b.width < 44 || b.height < 44) {
+							small.push(`${element.tagName.toLowerCase()} "${(element.getAttribute('aria-label') || (element as HTMLElement).innerText || element.getAttribute('title') || '').trim().replaceAll(/\s+/g, ' ').slice(0, 60)}" ${Math.round(b.width)}x${Math.round(b.height)}`);
+							smallDetail.push({ tag: element.tagName.toLowerCase(), size: `${Math.round(b.width)}x${Math.round(b.height)}`, html: element.outerHTML.slice(0, 200), pane: element.closest('section[id]')?.id ?? null, isVisible: element.checkVisibility() });
+						}
 					}
-					return { scrollWidth: root.scrollWidth, clientWidth: root.clientWidth, textOverflow, small };
+					const emptySummaries = [...document.querySelectorAll('summary')]
+						.filter((element) => !(element as HTMLElement).innerText.trim() && !element.getAttribute('aria-label'))
+						.map((element) => ({ html: element.outerHTML.slice(0, 200), pane: element.closest('section[id]')?.id ?? null, isVisible: element.checkVisibility() }));
+					return { scrollWidth: root.scrollWidth, clientWidth: root.clientWidth, textOverflow, small, smallDetail, emptySummaries };
 				});
 				return { heading, client, role: 'Renata', viewport: `${width}x${height}`, ...facts };
 			}) : { heading, client, note: 'not found' });
@@ -947,21 +994,25 @@ async function withScheme<T>(who: Who, width: number, height: number, scheme: (t
 	}
 }
 
-const ROLE_SELECTORS: Record<string, string> = {
-	'title (h1)': 'main h1',
-	'pane or section heading (h2)': '.pane section[data-open] h2, main h2',
-	'subheading (h3)': 'main h3',
-	'body text (p)': 'main p',
-	'label (dt)': 'main dt',
-	'meta (time)': 'main time',
-	'button text': 'main button:not([aria-hidden="true"])',
-	link: 'main a[href]:not(.line):not(nav a)'
+type Screen = 'record' | 'client' | 'list';
+
+// One role per row, each screen's selector for the same component, so a role is only ever compared with itself.
+const ROLE_SELECTORS: Record<string, Partial<Record<Screen, string>>> = {
+	'RecordFacts label (strip)': { record: '.record-header .strip dt', client: '.strip dt' },
+	'RecordFacts label (Invoices figures)': { record: '#invoices .strip dt' },
+	'SummaryList key': { record: '#details dl .row > dt', client: 'main dl .row > dt', list: 'main dl .row > dt' },
+	'secondary Button': { record: 'main button.secondary', client: 'main button.secondary', list: 'main :is(button, a).secondary' },
+	'link Button': { record: 'main button.link', client: 'main button.link' },
+	'body a in a pane': { record: '.pane a[href]:not(.line)', client: 'main a[href]:not(.line)', list: 'main a[href]:not(.skip-link)' },
+	'p in a pane or result line': { record: '.pane p', client: 'main p', list: 'main p' },
+	'time in an ActivityLog entry or a DataTable cell': { record: '#activity .log time', client: '.log time', list: 'main td time, main table time' }
 };
 
-async function typeStyles(page: Page, found: Record<string, unknown>) {
-	const fresh = await page.evaluate((selectors) => {
+async function typeStyles(page: Page, found: Record<string, unknown>, screen: Screen) {
+	const selectors = Object.fromEntries(Object.entries(ROLE_SELECTORS).flatMap(([role, bySelector]) => { const chosen = bySelector[screen]; return chosen === undefined ? [] : [[role, chosen]]; }));
+	const fresh = await page.evaluate((chosen) => {
 		const out: Record<string, unknown> = {};
-		for (const [role, selector] of Object.entries(selectors)) {
+		for (const [role, selector] of Object.entries(chosen)) {
 			const element = [...document.querySelectorAll(selector)].find((candidate) => {
 				const box = candidate.getBoundingClientRect();
 				return box.width > 0 && box.height > 0 && ((candidate as HTMLElement).innerText ?? '').trim().length > 1;
@@ -971,7 +1022,7 @@ async function typeStyles(page: Page, found: Record<string, unknown>) {
 			out[role] = { text: element.innerText.trim().replaceAll(/\s+/g, ' ').slice(0, 40), tag: element.tagName.toLowerCase(), fontFamily: cs.fontFamily.slice(0, 60), fontSize: cs.fontSize, fontWeight: cs.fontWeight, lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing };
 		}
 		return out;
-	}, ROLE_SELECTORS);
+	}, selectors as Record<string, string>);
 	for (const [role, style] of Object.entries(fresh)) found[role] ??= style;
 }
 
@@ -981,26 +1032,27 @@ await section(12, 'craft C2', async () => {
 		await withScheme('renata', 1280, 800, scheme, async (page) => {
 			const record: Record<string, unknown> = {};
 			await open(page, addressOf(R, R.engagements.get(CAMILLE)!));
+			await typeStyles(page, record, 'record');
 			for (const pane of ['activity', 'visits', 'details', 'invoices']) {
 				await quiet(page.locator(`nav a.line[href="#${pane}"]`).click({ timeout: 4000 }));
 				await settle(page);
-				await typeStyles(page, record);
+				await typeStyles(page, record, 'record');
 			}
 			const clientRecord: Record<string, unknown> = {};
 			await page.goto(`${baseUrl}/practices/${R.practiceId}/clients/${R.clientIds.get(CAMILLE)!}`);
 			await quiet(page.waitForSelector('main h1', { timeout: 15_000 }));
 			await settle(page);
-			await typeStyles(page, clientRecord);
+			await typeStyles(page, clientRecord, 'client');
 			for (const hash of ['details', 'activity']) {
 				await quiet(page.locator(`a[href="#${hash}"]`).first().click({ timeout: 3000 }));
 				await settle(page);
-				await typeStyles(page, clientRecord);
+				await typeStyles(page, clientRecord, 'client');
 			}
 			const invoices: Record<string, unknown> = {};
 			await page.goto(`${baseUrl}/practices/${R.practiceId}/invoices`);
 			await quiet(page.waitForSelector('main h1', { timeout: 15_000 }));
 			await settle(page);
-			await typeStyles(page, invoices);
+			await typeStyles(page, invoices, 'list');
 			readings[scheme] = { 'Engagement record (Millie Boyd)': record, 'Client record (Millie Boyd)': clientRecord, 'Invoices list': invoices };
 		});
 	}
@@ -1012,7 +1064,7 @@ await section(12, 'craft C2', async () => {
 	const rows: string[] = [];
 	const differences: string[] = [];
 	for (const scheme of SCHEMES) {
-		rows.push(`\n**${scheme}**\n\n| Role | Engagement record | Client record | Invoices list |\n| --- | --- | --- | --- |`);
+		rows.push(`\n**${scheme}** (one component per row; "not drawn" where that screen has none)\n\n| Role | Engagement record | Client record | Invoices list |\n| --- | --- | --- | --- |`);
 		for (const role of Object.keys(ROLE_SELECTORS)) {
 			const cells = Object.values(readings[scheme]).map((screen) => flat(screen[role]));
 			rows.push(`| ${role} | ${cells.join(' | ')} |`);
@@ -1130,7 +1182,28 @@ await section(13, 'craft C3', async () => {
 			const lineName = await tabTo(page, (name) => name.startsWith('Birth Plan'));
 			const focusedLine = lineName ? await contrastOf(page, '[data-evidence-focus]') : null;
 			if (lineName) await page.screenshot({ path: `${outputDirectory}/shots/c3-focus-line-${scheme}.png` });
-			return { ...root, textareaCaret, selection: selection && { text: selection.text, color: selection.color, backgroundColor: selection.backgroundColor }, link, focusedButton: { name: buttonName, ...button }, focusedLine: { name: lineName, ...focusedLine } };
+			const underlines: Record<string, unknown> = {};
+			const underlineOf = (selector: string, text?: RegExp) =>
+				page.evaluate(
+					([chosen, source]) => {
+						const pattern = source ? new RegExp(source) : undefined;
+						const element = [...document.querySelectorAll(chosen)].find((candidate) => candidate.getBoundingClientRect().height > 0 && (!pattern || pattern.test((candidate as HTMLElement).innerText))) as HTMLElement | undefined;
+						if (!element) return null;
+						const cs = getComputedStyle(element);
+						return { text: element.innerText.trim().slice(0, 40), textUnderlineOffset: cs.textUnderlineOffset, textDecorationThickness: cs.textDecorationThickness };
+					},
+					[selector, text?.source] as const
+				);
+			underlines['Mark care complete (link Button)'] = await underlineOf('main button.link', /Mark care complete/);
+			for (const [pane, label, selector] of [
+				['visits', "a Visit's Change (link Button)", 'section#visits button.link'],
+				['details', 'the Details email link', 'section#details a[href^="mailto:"]']
+			] as const) {
+				await quiet(page.locator(`nav a.line[href="#${pane}"]`).click({ timeout: 4000 }));
+				await settle(page);
+				underlines[label] = await underlineOf(selector);
+			}
+			return { ...root, underlines, textareaCaret, selection: selection && { text: selection.text, color: selection.color, backgroundColor: selection.backgroundColor }, link, focusedButton: { name: buttonName, ...button }, focusedLine: { name: lineName, ...focusedLine } };
 		});
 	}
 	stamp('13', out);

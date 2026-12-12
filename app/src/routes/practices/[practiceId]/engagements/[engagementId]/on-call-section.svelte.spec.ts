@@ -201,7 +201,7 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 		await openSection('Visits', fixtureDetail.clientDisplayName);
 		await testPage.getByRole('button', { name: 'Reassign' }).first().click();
 		await testPage.getByLabelText('Who takes this Visit instead?').selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Reassign the Visit' }).click();
+		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
 		await openSection('On call', fixtureDetail.clientDisplayName);
 		await expect
