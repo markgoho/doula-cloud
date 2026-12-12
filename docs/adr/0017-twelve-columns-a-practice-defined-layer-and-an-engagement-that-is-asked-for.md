@@ -19,6 +19,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - [#1515](https://github.com/markgoho/doula-cloud/issues/1515): [the Request names the Doula, or says there is none yet](#amendment-the-request-names-the-doula-or-says-there-is-none-yet).
 - [#1516](https://github.com/markgoho/doula-cloud/issues/1516): [a Practice with no Client has no search, and a new Client is the name, then the work](#amendment-a-practice-with-no-client-has-no-search-and-a-new-client-is-the-name-then-the-work).
 - [#2754](https://github.com/markgoho/doula-cloud/issues/2754): [Staff-only notes on a Client](#amendment-staff-only-notes-on-a-client).
+- [#3231](https://github.com/markgoho/doula-cloud/issues/3231), 2026-12-12: an employed Doula reads every Client's notes, on her care or not. In [Staff-only notes on a Client](#amendment-staff-only-notes-on-a-client).
 
 A Client had a name and an email. This document gives her a record, gives a Practice a way to add the facts we did not think of, gives a returning Client a way to be found rather than retyped, and splits the one act that created her from the act that starts paid work.
 
@@ -556,3 +557,5 @@ Decided by the founder during the Client record climb ([#2754](https://github.co
 **Writing narrows "edit follows read" for a note.** Anyone who reads her notes may add one, the contractor included. Only the author may change a note. The author, an Owner or an Admin may remove one. Nothing is added to or changed on an erased record, whose key is gone (`clientstanding.ActAddNote`, `ActChangeNote`); removing is an ending and stays allowed. A note is at most 4,000 characters.
 
 **The audit is the Activity row.** Adding, changing and removing a note each write an `activity` row (`note_added`, `note_changed`, `note_removed`) naming the Staff member and the time, with an empty diff, so the note's words never enter the audit log. The body itself is sealed under the Client's own key, as her Activity diffs are under [ADR-0027](0027-erasure-redacts-in-place-and-shreds-the-key.md); erasure deletes her notes (ADR-0027's amendment of 2026-12-11), and a merge moves them to the kept record ([ADR-0040](0040-a-client-record-merges-and-the-engagement-moves-with-her.md)).
+
+**Confirmed by the founder, 2026-12-12 ([#3231](https://github.com/markgoho/doula-cloud/issues/3231)): an employed Doula reads every Client's notes, on her care or not.** The read above stands as built. A Doula covering for a colleague reads them without anyone granting access first. A contractor still reads them only for a Client she holds a granted attachment for. Nothing changed in the BFF.

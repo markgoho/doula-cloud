@@ -8,7 +8,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - **Reach.** An employee Doula reads and writes every Engagement at the Practice. A contractor who holds neither Owner nor Admin (`staffauth.Reader.IsAmbientContractor`) reads and writes only the Engagements she holds a granted attachment on. An Owner or an Admin has the reach of that role, whatever her Employment type.
 - **Attachment.** An accrued attachment is a record of work and never a key; only a granted one reaches. Five writers grant one: acceptance of an Offer, a Visit that names her, approval of an Engagement Request that names her, *Put me on this Engagement*, and an Owner or an Admin choosing her on the Doula row (#2230). A contractor who holds neither Owner nor Admin is attached only by accepting an Offer. Every writer reads one rule, `attachment.Membership.WhyNotAttachable`.
 - **Staff phone number.** A Staff member's own phone number is a fact of her Staff row, entered by her on her own account. The Owners and Admins of every Practice she holds a Membership at read it; so do the Doulas who share a birth with her, each holding a granted attachment on the same Engagement. Ambient reach alone does not give it. ([#2933](https://github.com/markgoho/doula-cloud/issues/2933), 2026-11-14.)
-- **Money.** `employment_type` is the one boundary. An Owner, an Admin and an employee Doula read Contract money and Invoice and payment history; the confined contractor reads only her own agreed fee, and, on her Engagements, each Invoice's dates and status with no money (#2094). The Credit balance and ledger are Owner and Admin only. Everyone reads the rate card; an Owner or an Admin sets it.
+- **Money.** `employment_type` is the one boundary. An Owner, an Admin and an employee Doula read Contract money and Invoice and payment history, an employee Doula for every Client, on her care or not (#3231, 2026-12-12); the confined contractor reads only her own agreed fee, and, on her Engagements, each Invoice's dates and status with no money (#2094). The Credit balance and ledger are Owner and Admin only. Everyone reads the rate card; an Owner or an Admin sets it.
 - **Money writes.** Recording, reversing, voiding and writing off by-hand money: Owner and Admin. Changing an established billing mode: Owner only. Raising an Invoice: any role, with the attaching-write reach test, at the amount on the Contract.
 - **Visits.** Naming a colleague on a Visit: Owner and Admin. A Doula names only herself.
 - **Enforcement.** Every GET mounts through `GatedRouter` with a role declaration; an Engagement write goes through `staffauth.AttachingWrite`; a read whose shape varies by role takes the `Reader` that `staffauth.Middleware` resolved, through `staffauth.ReaderFrom(ctx)` (the body below names the older `ResolveReader`, since removed).
@@ -29,6 +29,7 @@ In the order they landed. Some are written into the section they change, and som
 - [#2230](https://github.com/markgoho/doula-cloud/issues/2230), 2026-10-31: [a fifth writer, an Owner or an Admin puts a named Doula on an Engagement](#amendment-a-fifth-writer-an-owner-or-an-admin-puts-a-named-doula-on-an-engagement).
 - [#2383](https://github.com/markgoho/doula-cloud/issues/2383), 2026-10-31: an accepted Offer keeps its due month on her own inbox, narrowing #230. In [`engagement_offers` — new table](#engagement_offers--new-table).
 - [#2933](https://github.com/markgoho/doula-cloud/issues/2933), 2026-11-14: [a Staff member's own phone number, and who may read it](#amendment-a-staff-members-own-phone-number-is-read-only-within-reach).
+- [#3231](https://github.com/markgoho/doula-cloud/issues/3231), 2026-12-12: [an employed Doula reads what every Client owes, on her care or not](#amendment-an-employed-doula-reads-what-every-client-owes-on-her-care-or-not).
 
 Supersedes [ADR-0006](0006-read-follows-the-role.md)'s read table. ADR-0006 keeps its own argument — why read-follows-write and one-practice-one-view both lost, and why the Staff roster and Templates cells fall where they do — and gains a pointer to this document. Only its table is superseded.
 
@@ -440,3 +441,11 @@ Added on [#2933](https://github.com/markgoho/doula-cloud/issues/2933) on 2026-11
 - **Not decided here.** Calling or texting through DoulaCloud, a Practice-wide on-call line, and any other Staff contact detail.
 
 The build is [#2937](https://github.com/markgoho/doula-cloud/issues/2937), a sub-issue of [#2760](https://github.com/markgoho/doula-cloud/issues/2760).
+
+## Amendment: an employed Doula reads what every Client owes, on her care or not
+
+Added on [#3231](https://github.com/markgoho/doula-cloud/issues/3231) on 2026-12-12, decided by the founder the same day. The [#282 amendment](#amendment-a-clients-money-is-not-hidden-from-the-people-inside-the-business) gave an employed Doula Invoice and payment history and drew the line at `employment_type`; it did not say whether that holds for a Client whose care is not hers. It does.
+
+- **The rule.** An employed Doula reads what every Client of the Practice owes, whether or not she holds an attachment on that Client's Engagements: on the Clients list (balances, overdue days, Invoice counts, the "Who owe money" filter) and on each Client's record. This is how it works today.
+- **Why.** A small Practice's doulas cover for each other, and a doula at a birth who cannot see a balance about the Client in front of her is the worse failure.
+- **Unchanged.** A contractor who holds neither Owner nor Admin still reads only her own agreed fee, and on her Engagements each Invoice's dates and status with no money ([#2094](https://github.com/markgoho/doula-cloud/issues/2094)). Nothing changed in the BFF.
