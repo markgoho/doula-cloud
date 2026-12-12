@@ -19,8 +19,7 @@ const onFile = {
 	dateOfBirth: '',
 	fieldValues: { referral: 'A sister' },
 	resolvedFields: [],
-	engagements: [],
-	history: []
+	engagements: []
 };
 
 function fetcherFor(body: unknown = onFile, status = 200) {

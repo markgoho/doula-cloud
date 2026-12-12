@@ -534,7 +534,6 @@ const pairedRecord = {
 	preferredName: '',
 	resolvedFields: [],
 	engagements: [],
-	history: [],
 	standing: 'live'
 };
 

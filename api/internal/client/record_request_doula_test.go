@@ -1,6 +1,7 @@
 package client_test
 
 import (
+	"strings"
 	"testing"
 
 	"doula-cloud/api/internal/activity"
@@ -72,7 +73,7 @@ func TestDetailHandler_AWaitingRequestNamesADoulaWhoHasLeftAsAFormerColleague(t 
 	}
 }
 
-func TestDetailHandler_AContractorsHistoryNeverNamesTheDoulaAskedFor(t *testing.T) {
+func TestActivityHandler_AContractorsActivityNeverNamesTheDoulaAskedFor(t *testing.T) {
 	c := newCast(t)
 	f := c.seedStanding(t)
 	if _, err := c.DB.Admin.ExecContext(t.Context(),
@@ -83,21 +84,17 @@ func TestDetailHandler_AContractorsHistoryNeverNamesTheDoulaAskedFor(t *testing.
 		t.Fatalf("seed approved request: %v", err)
 	}
 
-	for _, reader := range []struct {
-		Name, UID string
-		Sees      bool
-	}{{ownerRole, c.OwnerUID, true}, {castAttached, c.AttachedUID, false}} {
-		var seen *client.RequestSummary
-		for _, entry := range c.detailOf(t, reader.UID, f.ClientID).History {
-			if entry.EngagementRequest != nil {
-				seen = entry.EngagementRequest
-			}
+	_, page, body := c.activityPage(t, c.AttachedUID, f.ClientID, "")
+	var requests int
+	for _, entry := range page.Items {
+		if entry.Request != nil {
+			requests++
 		}
-		if seen == nil {
-			t.Fatalf("%s: no request in history", reader.Name)
-		}
-		if named := seen.DoulaStaffID != nil || seen.DoulaName != nil; named != reader.Sees {
-			t.Fatalf("%s: request = %+v, want the Doula named only where the reader may know it", reader.Name, seen)
-		}
+	}
+	if requests == 0 {
+		t.Fatal("no request in her Activity, want the request on care she is attached to")
+	}
+	if strings.Contains(body, c.EmployeeID) || strings.Contains(body, "Test Staff "+c.EmployeeUID) {
+		t.Fatalf("activity = %s, want the Doula asked for named nowhere in it", body)
 	}
 }

@@ -68,14 +68,14 @@ func TestDetailHandler_ServesCreatedAtAndEveryEngagementsStandingWithMoneyToWhoM
 			if open.DueDate == nil || *open.DueDate != "2027-03-14" || open.PregnancyEndedOn == nil || *open.PregnancyEndedOn != "2027-03-10" || open.BirthOutcome == nil || *open.BirthOutcome != "live_birth" {
 				t.Fatalf("open standing = %+v", open)
 			}
-			if len(open.Doulas) != 2 || open.Doulas[0].ID == "" || open.Doulas[0].Name == "" {
-				t.Fatalf("doulas = %+v, want both Doulas with id and name", open.Doulas)
+			if len(open.Doulas) != 2 || open.Doulas[0].Name == "" {
+				t.Fatalf("doulas = %+v, want both Doulas by name", open.Doulas)
 			}
-			if open.Contract == nil || open.Contract.State != "sent" || open.Contract.SentAt == nil || open.Contract.SignedAt != nil || open.Contract.VoidedAt != nil || open.Contract.DraftedAt.IsZero() {
-				t.Fatalf("open contract = %+v, want sent with its days", open.Contract)
+			if open.Contract == nil || open.Contract.State != "sent" || open.Contract.SentAt == nil || open.Contract.SignedAt != nil {
+				t.Fatalf("open contract = %+v, want sent with the day it was sent", open.Contract)
 			}
-			if finished.Contract == nil || finished.Contract.State != contractSigned || finished.Contract.SignedAt == nil {
-				t.Fatalf("finished contract = %+v", finished.Contract)
+			if finished.Contract == nil || finished.Contract.State != contractSigned || finished.Contract.SignedAt == nil || finished.Contract.SentAt != nil {
+				t.Fatalf("finished contract = %+v, want signed with the day it was signed and no other day (#3214)", finished.Contract)
 			}
 			if finished.EndedAt != nil || len(finished.Doulas) != 0 {
 				t.Fatalf("finished = %+v, want no ended day on the ledger and no Doula", finished)
@@ -86,10 +86,10 @@ func TestDetailHandler_ServesCreatedAtAndEveryEngagementsStandingWithMoneyToWhoM
 			if finished.OwedCents == nil || *finished.OwedCents != 20000 || finished.OverdueCents == nil || *finished.OverdueCents != 20000 {
 				t.Fatalf("finished money = %v/%v, want 20000 owed and late", finished.OwedCents, finished.OverdueCents)
 			}
-			if finished.OldestOverdueDays == nil || *finished.OldestOverdueDays != 10 || finished.OldestOverdueDueAt == nil {
-				t.Fatalf("finished oldest overdue = %v/%v, want 10 days", finished.OldestOverdueDays, finished.OldestOverdueDueAt)
+			if finished.OldestOverdueDays == nil || *finished.OldestOverdueDays != 10 {
+				t.Fatalf("finished oldest overdue = %v, want 10 days", finished.OldestOverdueDays)
 			}
-			if out.Owed == nil || out.Owed.Cents != 50000 || out.Owed.InvoiceCount != 2 || out.Owed.OldestOverdueDays != 10 {
+			if out.Owed == nil || out.Owed.Cents != 50000 || out.Owed.OldestOverdueDays != 10 {
 				t.Fatalf("owed = %+v, want every Engagement's, the finished one included", out.Owed)
 			}
 		})
@@ -112,7 +112,7 @@ func TestDetailHandler_ContractorReadsOnlyAttachedEngagementsAndNoMoney(t *testi
 	if line["engagementId"] != f.Open {
 		t.Fatalf("engagement = %v, want %s", line["engagementId"], f.Open)
 	}
-	for _, key := range []string{"owedCents", "overdueCents", "oldestOverdueDays", "oldestOverdueDueAt"} {
+	for _, key := range []string{"owedCents", "overdueCents", "oldestOverdueDays", "owedDueAt"} {
 		if _, ok := line[key]; ok {
 			t.Fatalf("%s is present for a contractor Doula", key)
 		}
@@ -178,7 +178,7 @@ func TestDetailHandler_ServesAVoidedByErasureContractAndABareEngagement(t *testi
 		byID[e.EngagementID] = e
 	}
 	voided := byID[engagementID].Contract
-	if voided == nil || voided.State != contractVoided || !voided.VoidedByErasure || voided.VoidedAt == nil {
+	if voided == nil || voided.State != contractVoided || !voided.VoidedByErasure || voided.SentAt != nil || voided.SignedAt != nil {
 		t.Fatalf("contract = %+v, want voided by erasure", voided)
 	}
 	if byID[bare].Contract != nil || byID[bare].OwedCents == nil || *byID[bare].OwedCents != 0 {
@@ -198,7 +198,7 @@ func TestDetailHandler_OwedLeavesOutAnInvoiceWithAPaymentOnItsWay(t *testing.T) 
 	}
 
 	out := c.detailOf(t, c.OwnerUID, clientID)
-	if out.Owed == nil || out.Owed.Cents != 0 || out.Owed.InvoiceCount != 0 || out.Owed.OldestOverdueDays != 0 {
+	if out.Owed == nil || out.Owed.Cents != 0 || out.Owed.OldestOverdueDays != 0 {
 		t.Fatalf("owed = %+v, want nothing: the payment is on its way", out.Owed)
 	}
 }

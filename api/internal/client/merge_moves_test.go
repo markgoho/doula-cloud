@@ -149,16 +149,17 @@ func TestDetailHandler_MergedClientShowsBothHistoriesAsTwo(t *testing.T) {
 	e.merge(absorbedID, client.MergeRequest{GivenName: "Nell Frost", OtherClientID: survivorID}, http.StatusOK)
 	out := reqtest.Expect[client.DetailResponse](t, http.MethodGet, e.clientURL(survivorID, ""), http.StatusOK, e.SignedIn)
 
-	if len(out.MergedFrom) != 1 || out.MergedFrom[0].ClientID != absorbedID {
-		t.Fatalf("mergedFrom = %+v, want the one absorbed record %q", out.MergedFrom, absorbedID)
+	if len(out.MergedFrom) != 1 {
+		t.Fatalf("mergedFrom = %+v, want the one absorbed record", out.MergedFrom)
 	}
 	if out.MergedFrom[0].MergedByName == nil {
 		t.Fatalf("mergedFrom[0].mergedByName = nil -- who merged this must be answerable, and in plaintext")
 	}
 
+	activity := reqtest.Expect[client.RecordActivityPage](t, http.MethodGet, e.clientURL(survivorID, "/activity"), http.StatusOK, e.SignedIn)
 	var labeled, unlabeled int
-	for _, h := range out.History {
-		if h.ClientEvent == nil {
+	for _, h := range activity.Items {
+		if h.Request != nil {
 			continue
 		}
 		if h.FromMergedRecord != nil {
@@ -171,7 +172,7 @@ func TestDetailHandler_MergedClientShowsBothHistoriesAsTwo(t *testing.T) {
 		}
 	}
 	if labeled == 0 || unlabeled == 0 {
-		t.Fatalf("history has %d labeled and %d unlabeled entries, want both -- two trails shown as two", labeled, unlabeled)
+		t.Fatalf("activity has %d labeled and %d unlabeled entries, want both -- two trails shown as two", labeled, unlabeled)
 	}
 }
 
@@ -238,8 +239,12 @@ func TestEraseHandler_ReachesTheAbsorbedRecord(t *testing.T) {
 	if len(out.MergedFrom) != 1 {
 		t.Fatalf("mergedFrom = %+v, want the absorbed record still named after the erasure", out.MergedFrom)
 	}
-	if out.MergedFrom[0].ErasedAt == nil {
-		t.Fatalf("mergedFrom[0].erasedAt = nil -- the screen must not imply the absorbed record is still live")
+	var absorbedErased bool
+	if err := e.DB.Admin.QueryRowContext(t.Context(), `SELECT erased_at IS NOT NULL FROM clients WHERE id = $1`, absorbedID).Scan(&absorbedErased); err != nil {
+		t.Fatalf("read absorbed record's erased_at: %v", err)
+	}
+	if !absorbedErased {
+		t.Fatalf("absorbed record's erased_at = NULL -- it must not read as still live")
 	}
 	if out.MergedFrom[0].MergedByName == nil {
 		t.Fatalf("mergedFrom[0].mergedByName = nil -- who merged this must outlive the shredding of both keys")

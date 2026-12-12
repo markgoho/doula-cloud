@@ -331,7 +331,7 @@ describe('Care', () => {
 						...baseDetail.engagements[2]!,
 						birthOutcome: 'loss',
 						pregnancyEndedOn: '2025-09-02',
-						contract: { state: 'voided', draftedAt: '2025-03-02T00:00:00Z', voidedByErasure: true }
+						contract: { state: 'voided', voidedByErasure: true }
 					}
 				]
 			}

@@ -16,17 +16,16 @@ import (
 
 // EngagementDoula is one Doula on an Engagement.
 type EngagementDoula struct {
-	ID   string `json:"id"`
 	Name string `json:"name"`
 }
 
-// EngagementContract is an Engagement's Contract and the instant each state was reached.
+// EngagementContract is an Engagement's Contract state, with the instant it
+// was reached where the record draws one (#3214): SentAt only while it is
+// sent and not signed, SignedAt once signed.
 type EngagementContract struct {
 	State           string     `json:"state"`
-	DraftedAt       time.Time  `json:"draftedAt"`
 	SentAt          *time.Time `json:"sentAt,omitempty"`
 	SignedAt        *time.Time `json:"signedAt,omitempty"`
-	VoidedAt        *time.Time `json:"voidedAt,omitempty"`
 	VoidedByErasure bool       `json:"voidedByErasure,omitempty"`
 }
 
@@ -39,17 +38,16 @@ type RecordEngagement struct {
 	Doulas           []EngagementDoula   `json:"doulas"`
 	Contract         *EngagementContract `json:"contract,omitempty"`
 
-	OwedCents          *int64     `json:"owedCents,omitempty"`
-	OverdueCents       *int64     `json:"overdueCents,omitempty"`
-	OldestOverdueDays  *int       `json:"oldestOverdueDays,omitempty"`
-	OldestOverdueDueAt *time.Time `json:"oldestOverdueDueAt,omitempty"`
-	OwedDueAt          *time.Time `json:"owedDueAt,omitempty"`
+	OwedCents         *int64     `json:"owedCents,omitempty"`
+	OverdueCents      *int64     `json:"overdueCents,omitempty"`
+	OldestOverdueDays *int       `json:"oldestOverdueDays,omitempty"`
+	OwedDueAt         *time.Time `json:"owedDueAt,omitempty"`
 }
 
-// OwedTotal is what a Client owes across every Engagement.
+// OwedTotal is what a Client owes across every Engagement: one figure, and
+// how many days the oldest overdue part of it is late.
 type OwedTotal struct {
 	Cents             int64 `json:"cents"`
-	InvoiceCount      int   `json:"invoiceCount"`
 	OldestOverdueDays int   `json:"oldestOverdueDays"`
 }
 
@@ -62,14 +60,14 @@ const standingQuery = `
 	          AND CASE WHEN e.status = 'completed'
 	                   THEN ea.origin = 'granted' AND ea.state = 'ended' AND ea.ended_reason = 'engagement_completed'
 	                   ELSE ea.state = 'granted' END),
-	       ct.status::text, ct.created_at, ct.sent_at, ct.signed_at, ct.voided_at, ct.voided_by_erasure,
+	       ct.status::text, ct.sent_at, ct.signed_at, ct.voided_by_erasure,
 	       CASE WHEN e.status = 'completed' THEN (
 	           SELECT max(ea.ended_at) FROM engagement_attachments ea
 	            WHERE ea.engagement_id = e.id AND ea.origin = 'granted' AND ea.ended_reason = 'engagement_completed')
 	       END
 	FROM engagements e
 	LEFT JOIN LATERAL (
-	    SELECT c.status, c.created_at, c.sent_at, c.signed_at, c.voided_at, c.voided_by_erasure FROM contracts c
+	    SELECT c.status, c.created_at, c.sent_at, c.signed_at, c.voided_by_erasure FROM contracts c
 	    WHERE c.engagement_id = e.id
 	    ORDER BY (c.status = 'voided'), c.created_at DESC LIMIT 1
 	) ct ON true
@@ -100,9 +98,9 @@ func RecordEngagements(ctx context.Context, tx *sql.Tx, practiceID, clientID str
 		var id string
 		var e RecordEngagement
 		var dueDate, outcome, endedOn, doulas, state sql.NullString
-		var drafted, sent, signed, voided, doulasLeft sql.NullTime
+		var sent, signed, doulasLeft sql.NullTime
 		var byErasure sql.NullBool
-		if err := rows.Scan(&id, &dueDate, &outcome, &endedOn, &doulas, &state, &drafted, &sent, &signed, &voided, &byErasure, &doulasLeft); err != nil {
+		if err := rows.Scan(&id, &dueDate, &outcome, &endedOn, &doulas, &state, &sent, &signed, &byErasure, &doulasLeft); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, nil, fmt.Errorf("client: scan engagement standing: %w", err)
 		}
@@ -111,19 +109,18 @@ func RecordEngagements(ctx context.Context, tx *sql.Tx, practiceID, clientID str
 		e.PregnancyEndedOn = nullStringPtr(endedOn)
 		e.Doulas = []EngagementDoula{}
 		if doulas.Valid {
-			names, ids := SplitDoulas(doulas.String)
-			for i := range names {
-				e.Doulas = append(e.Doulas, EngagementDoula{ID: ids[i], Name: names[i]})
+			names, _ := SplitDoulas(doulas.String)
+			for _, name := range names {
+				e.Doulas = append(e.Doulas, EngagementDoula{Name: name})
 			}
 		}
 		if state.Valid {
-			e.Contract = &EngagementContract{
-				State:           state.String,
-				DraftedAt:       drafted.Time,
-				SentAt:          nullTimePtr(sent),
-				SignedAt:        nullTimePtr(signed),
-				VoidedAt:        nullTimePtr(voided),
-				VoidedByErasure: byErasure.Bool,
+			e.Contract = &EngagementContract{State: state.String, VoidedByErasure: byErasure.Bool}
+			switch state.String {
+			case "sent":
+				e.Contract.SentAt = nullTimePtr(sent)
+			case "signed":
+				e.Contract.SignedAt = nullTimePtr(signed)
 			}
 		}
 		e.EndedAt = nullTimePtr(doulasLeft)
@@ -190,7 +187,6 @@ func shapeOwed(ctx context.Context, tx *sql.Tx, practiceID, clientID string, lis
 		}
 		late := overdue.Days(string(invoicestatus.Open), false, dueAt, now, zone)
 		total.Cents += cents
-		total.InvoiceCount++
 		total.OldestOverdueDays = max(total.OldestOverdueDays, late)
 
 		e := byEngagement[engagementID]
@@ -210,8 +206,6 @@ func shapeOwed(ctx context.Context, tx *sql.Tx, practiceID, clientID string, lis
 		if e.OldestOverdueDays == nil || late > *e.OldestOverdueDays {
 			days := late
 			e.OldestOverdueDays = &days
-			due := dueAt
-			e.OldestOverdueDueAt = &due
 		}
 	}
 	if err := rows.Err(); err != nil {

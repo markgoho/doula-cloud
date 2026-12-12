@@ -4,14 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json/jsontext"
-	"encoding/json/v2"
 	"fmt"
 	"net/http"
-	"sort"
 	"time"
 
 	"doula-cloud/api/internal/activity"
-	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/clientstanding"
@@ -19,38 +16,11 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// Event is one activity row for this Client (subject_kind 'client',
-// ADR-0022): what changed, when, and who did it -- append-only, so this
-// is always the row exactly as written. ActorName is the Staff or Client
-// actor's display name, joined in for the history screen -- the
-// cross-cutting audit expectation ("who did this") needs a name, not a
-// bare id a Doula has no way to resolve herself (/staff is
-// Owner/Admin-only).
-//
-// It is always present, and #1150 is why. It used to be nil for a system
-// actor and nil again for a Staff member who had since left, and the
-// screen filled both in itself -- "DoulaCloud" for the first, "Unknown
-// staff" for the second. The first put ADR-0022's own word for the
-// product in a second place; the second gave one Practice two words for
-// one absence, since every other surface calls her "a former colleague"
-// (activity.DepartedStaffName, #887). Both are now resolved once, in the
-// one reader every subject-scoped history goes through.
-type Event struct {
-	EventType    string         `json:"eventType"`
-	Diff         jsontext.Value `json:"diff"`
-	ActorKind    string         `json:"actorKind"`
-	ActorStaffID *string        `json:"actorStaffId,omitempty"`
-	ActorName    string         `json:"actorName"`
-	CreatedAt    time.Time      `json:"createdAt"`
-}
-
 // RequestSummary is one engagement_requests row -- the audit record for
-// "this Engagement began because she asked and he agreed" (ADR-0017),
-// merged into the same history as her activity rows rather than
-// mirrored into one. RequestedByName/DecidedByName are joined in for the
-// same reason Event.ActorName is: the pending-request block must name
-// who asked, for every Staff role that can read this page, not just the
-// Owner/Admin roles that may list /staff.
+// "this Engagement began because she asked and he agreed" (ADR-0017).
+// RequestedByName/DecidedByName are joined in because the pending-request
+// block must name who asked, for every Staff role that can read this page,
+// not just the Owner/Admin roles that may list /staff.
 type RequestSummary struct {
 	RequestID       string     `json:"requestId"`
 	Kind            string     `json:"kind"`
@@ -72,48 +42,26 @@ type RequestSummary struct {
 	DoulaName    *string `json:"doulaName,omitempty"`
 }
 
-// HistoryEntry is one row of a Client's merged history -- her
-// activity rows and her engagement_requests rows, interleaved by
-// time, newest first. Exactly one of ClientEvent/EngagementRequest is
-// set, named by Type.
-type HistoryEntry struct {
-	Type              string          `json:"type"`
-	At                time.Time       `json:"at"`
-	ClientEvent       *Event          `json:"clientEvent,omitempty"`
-	EngagementRequest *RequestSummary `json:"engagementRequest,omitempty"`
-	// FromMergedRecord names the absorbed record this entry was written
-	// against, absent for everything written against the surviving record
-	// itself (#813).
-	//
-	// It exists because the two histories are two and may never become
-	// one. ADR-0027 seals each Client's diffs under her own key and
-	// ADR-0022's activity table is append-only, so re-sealing the
-	// absorbed woman's entries under the survivor's key would rewrite
-	// rows that may never be rewritten. The screen has to say which
-	// record an entry came from rather than presenting one continuous
-	// history that never existed -- and after an erasure, which of the
-	// two keys the unreadable entry was sealed under.
-	FromMergedRecord *string `json:"fromMergedRecord,omitempty"`
-}
-
 // MergedRecord is one record absorbed into the Client being read, and
 // the plaintext audit of the act that absorbed it (#813): who did it and
 // when. Both facts live in columns on clients rather than only in the
 // sealed 'merged'/'absorbed' activity diffs, precisely so this answer
 // survives the shredding of both data keys -- after an erasure the
 // history is unreadable and this still says how the record came to be.
+// ClientID is what the Activity read reads the absorbed record's entries
+// by; the record screen draws only when and by whom (#3214), so it is not
+// sent.
 type MergedRecord struct {
-	ClientID        string     `json:"clientId"`
-	MergedAt        time.Time  `json:"mergedAt"`
-	MergedByStaffID *string    `json:"mergedByStaffId,omitempty"`
-	MergedByName    *string    `json:"mergedByName,omitempty"`
-	ErasedAt        *time.Time `json:"erasedAt,omitempty"`
+	ClientID     string    `json:"-"`
+	MergedAt     time.Time `json:"mergedAt"`
+	MergedByName *string   `json:"mergedByName,omitempty"`
 }
 
 // DetailResponse is a Client's full detail read: her record (both
 // layers), her Practice-defined values resolved against the current
-// Client Field Template, her Engagements past and present, and her
-// merged history.
+// Client Field Template, and her Engagements past and present. Her
+// Activity is its own paged read (ActivityHandler), which sends which facts
+// changed and never their values (#3214).
 type DetailResponse struct {
 	Record
 	ResolvedFields []ResolvedField    `json:"resolvedFields"`
@@ -128,11 +76,6 @@ type DetailResponse struct {
 	// Requests sets her waiting and refused Engagement Requests apart from
 	// the Activity (#2754). Absent on a merged record's redirect.
 	Requests *RecordRequests `json:"requests,omitempty"`
-	// History is every Activity row and Engagement Request of hers, with the
-	// decrypted diffs. Superseded by the paged Activity read
-	// (ActivityHandler), which sends which facts changed and never their
-	// values; it stays until the screen that reads it has moved.
-	History []HistoryEntry `json:"history"`
 	// Standing is the record's one named standing (clients.standing,
 	// 00171): what a screen reads to decide whether the record can take a
 	// write, rather than testing ErasedAt and MergedInto itself. Present
@@ -296,26 +239,6 @@ func DetailHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		absorbedIDs := make([]string, len(mergedFrom))
-		for i, m := range mergedFrom {
-			absorbedIDs[i] = m.ClientID
-		}
-
-		history, err := mergedHistory(r.Context(), c.Tx, c.PracticeID, c.ClientID, absorbedIDs)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-
-		if c.Reader.IsAmbientContractor() {
-			if history, err = historyForContractor(r.Context(), c, history); err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-				return
-			}
-		}
-
 		resolvedFields, err := resolveFields(r.Context(), c.Tx, c.PracticeID, rec.FieldValues)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -351,7 +274,6 @@ func DetailHandler() http.Handler {
 			CreatedAt:                 &createdAt,
 			Owed:                      owed,
 			Requests:                  &requests,
-			History:                   history,
 			Standing:                  standing,
 			MergedFrom:                mergedFrom,
 			ErasedAt:                  erasedAt,
@@ -374,108 +296,6 @@ func DetailHandler() http.Handler {
 	}, staffauth.Client())
 }
 
-// mergedHistory reads clientID's activity and engagement_requests
-// rows and interleaves them newest-first by time -- a read concern, not
-// a storage one (ADR-0017 deliberately keeps no mirrored row on either
-// side).
-//
-// Since #813 it also reads the activity rows of every record absorbed
-// into this one, each labeled with the record it came from. They are
-// read one record at a time, and that is not an optimization left
-// undone: openDiff unseals a diff under the Client's own key, and the
-// absorbed woman's entries are sealed under hers, not the survivor's.
-// One query over both subject ids would hand every row to one key and
-// render half the history unreadable.
-//
-// The Engagement Requests need no such treatment: the merge re-pointed
-// their client_id at the survivor, so they are already hers to read.
-func mergedHistory(ctx context.Context, tx *sql.Tx, practiceID, clientID string, absorbedIDs []string) ([]HistoryEntry, error) {
-	events, err := listClientEvents(ctx, tx, practiceID, clientID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, err
-	}
-	requests, err := listRequestsForClient(ctx, tx, clientID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, err
-	}
-
-	history := make([]HistoryEntry, 0, len(events)+len(requests))
-	for i := range events {
-		history = append(history, HistoryEntry{Type: "client_event", At: events[i].CreatedAt, ClientEvent: &events[i]})
-	}
-	for _, absorbedID := range absorbedIDs {
-		absorbedEvents, err := listClientEvents(ctx, tx, practiceID, absorbedID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return nil, err
-		}
-		for i := range absorbedEvents {
-			history = append(history, HistoryEntry{
-				Type:             "client_event",
-				At:               absorbedEvents[i].CreatedAt,
-				ClientEvent:      &absorbedEvents[i],
-				FromMergedRecord: &absorbedID,
-			})
-		}
-	}
-	for i := range requests {
-		history = append(history, HistoryEntry{Type: "engagement_request", At: requests[i].RequestedAt, EngagementRequest: &requests[i]})
-	}
-	sort.Slice(history, func(i, j int) bool { return history[i].At.After(history[j].At) })
-	return history, nil
-}
-
-// historyForContractor shapes the merged history the way ActivityHandler
-// shapes it for her: only the Engagement Requests on care she is attached
-// to, and each event's diff cut down to which facts changed, never their
-// before and after values.
-func historyForContractor(ctx context.Context, c staffauth.Call, history []HistoryEntry) ([]HistoryEntry, error) {
-	out := make([]HistoryEntry, 0, len(history))
-	for _, entry := range history {
-		if req := entry.EngagementRequest; req != nil {
-			reach, err := requestReachable(ctx, c, *req)
-			if err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				return nil, err
-			}
-			if !reach {
-				continue
-			}
-			unnamed := *req
-			unnamed.DoulaStaffID, unnamed.DoulaName = nil, nil
-			entry.EngagementRequest = &unnamed
-		}
-		if ev := entry.ClientEvent; ev != nil {
-			shaped := *ev
-			shaped.Diff = factsOnly(ev.Diff)
-			entry.ClientEvent = &shaped
-		}
-		out = append(out, entry)
-	}
-	return out, nil
-}
-
-// factsOnly keeps the keys of a diff and drops every value under them, so a
-// reader learns which facts changed and nothing of what they changed from or to.
-func factsOnly(diff jsontext.Value) jsontext.Value {
-	var parsed map[string]jsontext.Value
-	if err := json.Unmarshal(diff, &parsed); err != nil || diffIsErased(parsed) {
-		return jsontext.Value(unreadableDiff)
-	}
-	facts := make(map[string]bool, len(parsed))
-	for key := range parsed {
-		facts[key] = true
-	}
-	out, err := json.Marshal(facts)
-	if err != nil {
-		// coverage:ignore reason: a map of strings to bool always marshals
-		return jsontext.Value(unreadableDiff)
-	}
-	return out
-}
-
 // listMergedRecords reads every record absorbed into clientID (#813),
 // nearest first, flattening a chain: a record merged into a record that
 // was later merged into this one is reported here too, because its
@@ -488,7 +308,7 @@ func factsOnly(diff jsontext.Value) jsontext.Value {
 func listMergedRecords(ctx context.Context, tx *sql.Tx, clientID string) ([]MergedRecord, error) {
 	rows, err := tx.QueryContext(ctx,
 		absorbedChainCTE+
-			`SELECT c.id, c.merged_at, c.merged_by_staff_id, s.name, c.erased_at
+			`SELECT c.id, c.merged_at, s.name
 		   FROM absorbed a
 		   JOIN clients c ON c.id = a.id
 		   LEFT JOIN staff s ON s.id = c.merged_by_staff_id
@@ -504,21 +324,12 @@ func listMergedRecords(ctx context.Context, tx *sql.Tx, clientID string) ([]Merg
 	var merged []MergedRecord
 	for rows.Next() {
 		var m MergedRecord
-		var staffID, staffName sql.NullString
-		var erasedAt sql.NullTime
-		if err := rows.Scan(&m.ClientID, &m.MergedAt, &staffID, &staffName, &erasedAt); err != nil {
+		var staffName sql.NullString
+		if err := rows.Scan(&m.ClientID, &m.MergedAt, &staffName); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("client: scan merged record: %w", err)
 		}
-		if staffID.Valid {
-			m.MergedByStaffID = &staffID.String
-		}
-		if staffName.Valid {
-			m.MergedByName = &staffName.String
-		}
-		if erasedAt.Valid {
-			m.ErasedAt = &erasedAt.Time
-		}
+		m.MergedByName = nullStringPtr(staffName)
 		merged = append(merged, m)
 	}
 	if err := rows.Err(); err != nil {
@@ -526,77 +337,6 @@ func listMergedRecords(ctx context.Context, tx *sql.Tx, clientID string) ([]Merg
 		return nil, fmt.Errorf("client: iterate merged records: %w", err)
 	}
 	return merged, nil
-}
-
-// eventProjection is this package's own half of a subject-scoped
-// activity row (#1150): the sealed diff, and the acting Staff member's
-// id, which this screen links by. Everything else -- the Practice and
-// subject scoping, the ordering, and the actor's resolved name -- is
-// activitypage's.
-//
-// The builder does nothing but copy. Unsealing a diff reads her key,
-// which is a second query on the same transaction, and a builder runs
-// while the result set is still open; listClientEvents unseals after the
-// reader has returned, for exactly that reason.
-var eventProjection = activitypage.Projection[Event]{
-	Columns: []string{"a.diff", "a.actor_staff_id"},
-	Row: func() ([]any, func(activitypage.Row) Event) {
-		var diff []byte
-		var actorStaffID sql.NullString
-		return []any{&diff, &actorStaffID}, func(r activitypage.Row) Event {
-			e := Event{
-				EventType: r.Action,
-				Diff:      diff,
-				ActorKind: r.ActorKind,
-				ActorName: r.ActorName,
-				CreatedAt: r.CreatedAt,
-			}
-			if actorStaffID.Valid {
-				e.ActorStaffID = &actorStaffID.String
-			}
-			return e
-		}
-	},
-}
-
-// listClientEvents reads every one of clientID's own activity rows.
-//
-// It is the one reader in the codebase that asks activitypage for an
-// unpaginated page, and that is the behavior it has always had: a
-// Client's detail screen shows her whole record at once, interleaved
-// with her Engagement Requests, and there is no cursor on that screen to
-// resume from. #1150 left it that way rather than quietly paginating a
-// history a Practice reads end to end.
-//
-// Two things it did not do before #1150 and does now: it filters
-// practice_id in the app layer as well as relying on
-// activity_practice_visibility (00051), the way every other subject
-// reader already did, so a bug in either alone cannot reach another
-// Practice's rows; and a departed Staff actor reads as
-// activity.DepartedStaffName rather than as a null the screen printed as
-// "Unknown staff" -- a second word for an absence the rest of the
-// product calls "a former colleague".
-func listClientEvents(ctx context.Context, tx *sql.Tx, practiceID, clientID string) ([]Event, error) {
-	page, err := activitypage.List(ctx, tx, activitypage.Query{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectClient,
-		SubjectID:   clientID,
-		PageSize:    activitypage.Unbounded,
-	}, eventProjection)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("client: list client events: %w", err)
-	}
-
-	// Unsealing runs after the reader has closed its rows, never inside
-	// the loop: opening a diff reads her key, and a second query on the
-	// same transaction while a result set is still open deadlocks on the
-	// connection.
-	events := page.Items
-	for i := range events {
-		events[i].Diff = openDiff(ctx, tx, clientID, events[i].Diff)
-	}
-	return events, nil
 }
 
 // readErasureState reads the two dates the detail screen needs to

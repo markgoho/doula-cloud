@@ -50,8 +50,8 @@ describe('identityOfDetail and identityOfMatch', () => {
 			...blank,
 			createdAt: '2026-07-10T15:00:00Z',
 			engagements: [
-				{ ...engagement, doulas: [{ id: 'd1', name: 'Rowan Petrosyan' }] },
-				{ ...engagement, kind: 'postpartum', doulas: [{ id: 'd1', name: 'Rowan Petrosyan' }] },
+				{ ...engagement, doulas: [{ name: 'Rowan Petrosyan' }] },
+				{ ...engagement, kind: 'postpartum', doulas: [{ name: 'Rowan Petrosyan' }] },
 				engagement
 			]
 		};

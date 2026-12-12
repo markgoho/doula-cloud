@@ -5679,7 +5679,6 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 								email: 'client@example.test',
 								resolvedFields: [],
 								engagements: [],
-								history: [],
 								standing: 'active'
 							})
 						)
@@ -5826,7 +5825,6 @@ function clientRead(phone: string | undefined, extra: Record<string, unknown> = 
 						email: 'client@example.test',
 						resolvedFields: [],
 						engagements: [],
-						history: [],
 						standing: 'active',
 						...extra
 					})

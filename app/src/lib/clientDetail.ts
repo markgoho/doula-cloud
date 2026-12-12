@@ -46,7 +46,6 @@ export interface ResolvedField {
 	fieldId: string;
 	label: string;
 	type: string;
-	options?: string[];
 	value?: unknown;
 	note?: string;
 }
@@ -67,21 +66,17 @@ export interface EngagementSummary {
 One Doula on an Engagement -- mirrors client.EngagementDoula.
 */
 export interface EngagementDoula {
-	id: string;
 	name: string;
 }
 
-/** An Engagement's Contract and the day each state was reached -- mirrors
- * client.EngagementContract (#2754). `voidedByErasure` is set for a Contract
- * the Client's erasure voided. */
-export interface EngagementContract {
-	state: 'draft' | 'sent' | 'signed' | 'voided';
-	draftedAt: string;
-	sentAt?: string;
-	signedAt?: string;
-	voidedAt?: string;
-	voidedByErasure?: boolean;
-}
+/** An Engagement's Contract state, with the day it was reached where the
+ * record draws one -- mirrors client.EngagementContract (#2754, #3214).
+ * `voidedByErasure` is set for a Contract the Client's erasure voided. */
+export type EngagementContract =
+	| { state: 'draft' }
+	| { state: 'sent'; sentAt: string }
+	| { state: 'signed'; signedAt: string }
+	| { state: 'voided'; voidedByErasure?: boolean };
 
 /** One Engagement on the detail read with its standing -- mirrors
  * client.RecordEngagement (#2754). The money fields are absent for a
@@ -95,7 +90,6 @@ export interface RecordEngagement extends EngagementSummary {
 	owedCents?: number;
 	overdueCents?: number;
 	oldestOverdueDays?: number;
-	oldestOverdueDueAt?: string;
 	owedDueAt?: string;
 }
 
@@ -111,7 +105,6 @@ export interface PortalInviteDates {
  * mirrors client.OwedTotal. Absent for a contractor Doula. */
 export interface OwedTotal {
 	cents: number;
-	invoiceCount: number;
 	oldestOverdueDays: number;
 }
 
@@ -207,23 +200,6 @@ export interface MergePreview {
 	pendingRequestKind?: string;
 }
 
-/** One activity row on a Client's record -- mirrors client.Event.
- * `actorName` is always present. It used to be absent for a system actor
- * and absent again for a Staff member who had since left, and this screen
- * filled both in itself -- "DoulaCloud" for the first, "Unknown staff"
- * for the second. #1150 resolves both in the one reader every
- * subject-scoped history goes through, so the product's own name is
- * spelled once (ADR-0022) and a departed colleague reads here exactly as
- * she reads on the roster feed and the Engagement ledger. */
-export interface ClientEvent {
-	eventType: string;
-	diff: unknown;
-	actorKind: string;
-	actorStaffId?: string;
-	actorName: string;
-	createdAt: string;
-}
-
 /** One engagement_requests row -- mirrors client.RequestSummary.
  * `decidedBy`/`decidedByName` are absent while the Request is pending. */
 export interface EngagementRequestSummary {
@@ -243,36 +219,14 @@ export interface EngagementRequestSummary {
 	doulaName?: string;
 }
 
-/** One row of a Client's merged history -- mirrors client.HistoryEntry. A
- * discriminated union on `type`, matching the Go BFF's own "exactly one
- * of ClientEvent/EngagementRequest is set" contract, so a reader
- * switches on `type` instead of null-checking either payload. */
-export type HistoryEntry = (
-	| { type: 'client_event'; at: string; clientEvent: ClientEvent }
-	| { type: 'engagement_request'; at: string; engagementRequest: EngagementRequestSummary }
-) & {
-	/** The absorbed record this entry was written against, absent for
-	 * everything written against the surviving record itself (#813,
-	 * ADR-0040). A merged Client's two histories are two and may never
-	 * become one -- each is sealed under its own key and the log is
-	 * append-only -- so the screen labels each entry with the record it
-	 * came from rather than showing one continuous history that never
-	 * existed. After an erasure both trails read as unreadable, and this
-	 * label is what explains why there are two of them. */
-	fromMergedRecord?: string;
-};
-
 /** One record absorbed into this Client, and the plaintext audit of the
  * act that absorbed it (#813) -- mirrors client.MergedRecord. `mergedAt`
  * and `mergedByName` are columns rather than a sealed diff precisely so
  * they still answer "how did this record come to be?" after an erasure
  * has shredded both Clients' keys. */
 export interface MergedRecord {
-	clientId: string;
 	mergedAt: string;
-	mergedByStaffId?: string;
 	mergedByName?: string;
-	erasedAt?: string;
 }
 
 /**
@@ -300,9 +254,6 @@ export interface ClientDetail extends ClientRecord {
 	Her waiting and still-standing refused requests.
 	*/
 	requests?: RecordRequests;
-	/** Superseded by the paged Activity read (`RecordActivityPage`); removed
-	 * once the screen that reads it moves. */
-	history: HistoryEntry[];
 	/** The record's one named standing -- mirrors clientstanding.Standing.
 	 * What a screen asks (through `clientStanding.ts`) to decide whether
 	 * the record can take a write; present on every response. */
@@ -435,54 +386,4 @@ export function resolvedFieldGroups(fields: ResolvedField[]): ResolvedFieldGroup
 	}
 	if (current.fields.length > 0) groups.push(current);
 	return groups;
-}
-
-type RequestEntry = Extract<HistoryEntry, { type: 'engagement_request' }>;
-
-/** One row of the History table (#2280). A Client event is one row as it
- * arrives. An Engagement Request is up to two: asking for it and deciding
- * it are two acts, each with its own who and when, so `act` says which
- * one the row is and `at`/`who` are that act's. */
-export type HistoryRow =
-	| Extract<HistoryEntry, { type: 'client_event' }>
-	| (RequestEntry & { act: 'asked' | 'decided' | 'started'; who: string });
-
-/** The History as rows, newest first (#2280, the audit-trail expectation
- * in CLAUDE.md). The BFF dates a Request's entry at the asking, so a
- * decided Request used to read as decided by whoever asked, at the time
- * she asked. Here it is the asking, by the requester at `requestedAt`,
- * and the decision, by the decider at `decidedAt`. Every decision records
- * both (engagementrequest's approve, refuse and withdraw); one without
- * them stays the one row of its asking rather than name the wrong
- * person. A Request its requester approved in the same act (the BFF stamps
- * both with one instant) is one "started" row; the Request keeps both. */
-export function historyRows(history: HistoryEntry[]): HistoryRow[] {
-	const rows = history.flatMap((entry): HistoryRow[] => {
-		if (entry.type === 'client_event') return [entry];
-		const request = entry.engagementRequest;
-		const asking: HistoryRow = { ...entry, act: 'asked', at: request.requestedAt, who: request.requestedByName };
-		if (request.state === 'pending' || request.decidedAt === undefined || request.decidedByName === undefined) {
-			return [asking];
-		}
-		if (
-			request.state === 'approved' &&
-			request.decidedBy === request.requestedBy &&
-			Date.parse(request.decidedAt) === Date.parse(request.requestedAt)
-		) {
-			return [{ ...asking, act: 'started' }];
-		}
-		return [{ ...entry, act: 'decided', at: request.decidedAt, who: request.decidedByName }, asking];
-	});
-	// Stable, so rows written at one instant keep the BFF's order.
-	return rows.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
-}
-
-/** The Requests still open for this Client, one per kind -- the block
- * ADR-0017 names "the Client's record shows a pending-request block
- * naming who asked and when". */
-export function pendingRequests(history: HistoryEntry[]): EngagementRequestSummary[] {
-	return history
-		.filter((entry) => entry.type === 'engagement_request')
-		.map((entry) => entry.engagementRequest)
-		.filter((request) => request.state === 'pending');
 }

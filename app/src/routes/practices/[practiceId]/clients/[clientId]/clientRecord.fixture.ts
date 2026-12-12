@@ -29,14 +29,13 @@ export const detail: ClientDetail = {
 			createdAt: '2026-08-01T00:00:00Z',
 			dueDate: '2027-01-14',
 			doulas: [
-				{ id: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield' },
-				{ id: 'staff-3', name: 'Bethany Kroll' }
+				{ name: 'Anne-Marie Ochieng-Whitfield' },
+				{ name: 'Bethany Kroll' }
 			],
-			contract: { state: 'draft', draftedAt: '2026-08-02T00:00:00Z' },
+			contract: { state: 'draft' },
 			owedCents: 75_000,
 			overdueCents: 40_000,
-			oldestOverdueDays: 12,
-			oldestOverdueDueAt: '2026-11-29T00:00:00Z'
+			oldestOverdueDays: 12
 		},
 		{
 			engagementId: 'engagement-2',
@@ -55,13 +54,13 @@ export const detail: ClientDetail = {
 			endedAt: '2025-10-30T00:00:00Z',
 			birthOutcome: 'live_birth',
 			pregnancyEndedOn: '2025-09-02',
-			doulas: [{ id: 'staff-3', name: 'Bethany Kroll' }],
-			contract: { state: 'signed', draftedAt: '2025-03-02T00:00:00Z', signedAt: '2025-03-10T00:00:00Z' },
+			doulas: [{ name: 'Bethany Kroll' }],
+			contract: { state: 'signed', signedAt: '2025-03-10T00:00:00Z' },
 			owedCents: 0,
 			overdueCents: 0
 		}
 	],
-	owed: { cents: 75_000, invoiceCount: 2, oldestOverdueDays: 12 },
+	owed: { cents: 75_000, oldestOverdueDays: 12 },
 	requests: {
 		waiting: [
 			{
@@ -99,12 +98,9 @@ export const detail: ClientDetail = {
 			}
 		]
 	},
-	history: [],
 	mergedFrom: [
 		{
-			clientId: 'client-absorbed-1',
 			mergedAt: '2026-06-15T00:00:00Z',
-			mergedByStaffId: 'staff-1',
 			mergedByName: 'Anne-Marie Ochieng-Whitfield'
 		}
 	]

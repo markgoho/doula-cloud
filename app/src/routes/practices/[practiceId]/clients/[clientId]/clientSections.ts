@@ -182,10 +182,10 @@ function contractRow(piece: RecordEngagement, zone: string): CardRow {
 	const contract = piece.contract;
 	if (!contract) return { label: 'Contract', value: 'No Contract yet' };
 	if (contract.state === 'signed') {
-		return { label: 'Contract', value: `Signed ${formatInstant(contract.signedAt ?? contract.draftedAt, zone)}` };
+		return { label: 'Contract', value: `Signed ${formatInstant(contract.signedAt, zone)}` };
 	}
 	if (contract.state === 'sent') {
-		return { label: 'Contract', value: `Sent ${formatInstantThisYear(contract.sentAt ?? contract.draftedAt, zone)}, not signed` };
+		return { label: 'Contract', value: `Sent ${formatInstantThisYear(contract.sentAt, zone)}, not signed` };
 	}
 	if (contract.state === 'voided') {
 		return { label: 'Contract', value: contract.voidedByErasure ? 'Voided by erasure' : 'Voided' };

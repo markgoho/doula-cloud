@@ -390,3 +390,9 @@ func (e *eraseEnv) detail() client.DetailResponse {
 	e.T.Helper()
 	return reqtest.Expect[client.DetailResponse](e.T, http.MethodGet, e.clientURL(e.ClientID, ""), http.StatusOK, e.SignedIn)
 }
+
+// activity reads the first page of the Client's Activity as the Owner.
+func (e *eraseEnv) activity() client.RecordActivityPage {
+	e.T.Helper()
+	return reqtest.Expect[client.RecordActivityPage](e.T, http.MethodGet, e.clientURL(e.ClientID, "/activity"), http.StatusOK, e.SignedIn)
+}

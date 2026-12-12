@@ -89,14 +89,14 @@ describe('careStateLine', () => {
 });
 
 const owed = (engagements: RecordEngagement[]) =>
-	headerFacts(record({ engagements, owed: { cents: 25_000, invoiceCount: 1, oldestOverdueDays: 339 } }), zone, { showDoula: true }).owed;
+	headerFacts(record({ engagements, owed: { cents: 25_000, oldestOverdueDays: 339 } }), zone, { showDoula: true }).owed;
 
 describe('headerFacts', () => {
 	it('reads two pieces under way with a doula line for each', () => {
 		const facts = headerFacts(
 			record({
 				engagements: [
-					piece({ doulas: [{ id: '1', name: 'Priya Raman' }] }),
+					piece({ doulas: [{ name: 'Priya Raman' }] }),
 					piece({ engagementId: 'b', kind: 'postpartum', status: 'intake', createdAt: '2026-11-01T15:00:00Z', doulas: [] })
 				]
 			}),
@@ -108,7 +108,7 @@ describe('headerFacts', () => {
 	});
 
 	it('says no care yet, with no Doula fact, and no Owed for a person never billed', () => {
-		const facts = headerFacts(record({ engagements: [], requests: { waiting: [], refused: [] }, owed: { cents: 0, invoiceCount: 0, oldestOverdueDays: 0 } }), zone, { showDoula: true });
+		const facts = headerFacts(record({ engagements: [], requests: { waiting: [], refused: [] }, owed: { cents: 0, oldestOverdueDays: 0 } }), zone, { showDoula: true });
 		expect(facts.care.lines).toEqual(['No care yet']);
 		expect(facts.doula).toBeUndefined();
 		expect(facts.owed).toBeUndefined();
@@ -130,7 +130,7 @@ describe('headerFacts', () => {
 
 	it('reads owed in each of its three ways, and draws nothing for a contractor', () => {
 		const owed = (cents: number, days: number) =>
-			headerFacts(record({ owed: { cents, invoiceCount: 1, oldestOverdueDays: days } }), zone, { showDoula: false }).owed;
+			headerFacts(record({ owed: { cents, oldestOverdueDays: days } }), zone, { showDoula: false }).owed;
 		expect(owed(0, 0)).toEqual({ lines: ['Nothing owed'] });
 		expect(owed(75_000, 0)).toEqual({ lines: ['$750.00'] });
 		expect(owed(40_000, 1)).toEqual({ lines: ['$400.00'], badge: '1 day overdue' });
@@ -183,12 +183,10 @@ describe('the care card', () => {
 	});
 
 	it('words the Contract and the Owed rows', () => {
-		const drafted = '2026-08-02T15:00:00Z';
-		expect(row({ contract: { state: 'sent', draftedAt: drafted, sentAt: '2026-11-03T15:00:00Z' } }, 'Contract')?.value).toBe('Sent Nov 3, not signed');
-		expect(row({ contract: { state: 'sent', draftedAt: drafted } }, 'Contract')?.value).toContain('not signed');
-		expect(row({ contract: { state: 'signed', draftedAt: drafted } }, 'Contract')?.value).toContain('Signed');
-		expect(row({ contract: { state: 'voided', draftedAt: drafted } }, 'Contract')?.value).toBe('Voided');
-		expect(row({ contract: { state: 'draft', draftedAt: drafted } }, 'Contract')?.badge?.variant).toBe('warning');
+		expect(row({ contract: { state: 'sent', sentAt: '2026-11-03T15:00:00Z' } }, 'Contract')?.value).toBe('Sent Nov 3, not signed');
+		expect(row({ contract: { state: 'signed', signedAt: '2026-08-02T15:00:00Z' } }, 'Contract')?.value).toBe('Signed Aug 2, 2026');
+		expect(row({ contract: { state: 'voided' } }, 'Contract')?.value).toBe('Voided');
+		expect(row({ contract: { state: 'draft' } }, 'Contract')?.badge?.variant).toBe('warning');
 		expect(row({ owedCents: 5000 }, 'Owed')).toEqual({ label: 'Owed', value: '$50.00' });
 		expect(row({ owedCents: 5000, overdueCents: 5000, oldestOverdueDays: 3 }, 'Owed')?.badge).toEqual({ label: '3 days overdue', variant: 'error' });
 		expect(row({ owedCents: 0 }, 'Owed')?.value).toBe('Nothing owed');

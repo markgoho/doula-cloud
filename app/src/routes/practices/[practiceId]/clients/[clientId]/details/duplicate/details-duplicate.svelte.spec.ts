@@ -342,7 +342,7 @@ function answerJoin() {
 		waitingInviteRevoked: false
 	};
 	apiFetchWithSession.mockImplementation(async (url: string) =>
-		jsonResponse(url.includes('merge-preview') ? preview : { ...matches[0], resolvedFields: [], history: [] })
+		jsonResponse(url.includes('merge-preview') ? preview : { ...matches[0], resolvedFields: [] })
 	);
 }
 

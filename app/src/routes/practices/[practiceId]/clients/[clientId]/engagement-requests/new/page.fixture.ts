@@ -15,7 +15,7 @@ import { practiceSession, type RouteFixture, type RouteVariant } from '../../../
 import { persephone } from '../../client.fixture.js';
 import Page from './+page.svelte';
 
-export const detail: ClientDetail = { ...persephone, resolvedFields: [], engagements: [], history: [] };
+export const detail: ClientDetail = { ...persephone, resolvedFields: [], engagements: [] };
 
 const DOULAS_PATH = '/engagement-request-doulas';
 

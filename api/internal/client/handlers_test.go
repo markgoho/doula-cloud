@@ -6,11 +6,11 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"slices"
 	"testing"
 
 	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
@@ -429,23 +429,24 @@ func TestEditHandler_NoChangeWritesNoEvent(t *testing.T) {
 	}
 }
 
-// readClientEventDiff reads one client-subject activity entry's diff
-// back through the detail endpoint -- the only reader that unseals it.
-// Asserting against the activity column directly stopped being possible
-// with #394: what is stored there is ciphertext.
-func readClientEventDiff(t *testing.T, db *testdb.DB, session string, srv *httptest.Server, practiceID, clientID, action string) jsontext.Value {
+// readClientEventDiff reads one client-subject activity entry's stored diff
+// and unseals it under her key (#394 seals it); no screen is sent the
+// values (#3214), so the test opens the row itself.
+func readClientEventDiff(t *testing.T, db *testdb.DB, clientID, action string) jsontext.Value {
 	t.Helper()
-	_ = db
-	resp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/clients/"+clientID)
-	defer resp.Body.Close()
-	out := reqtest.Decode[client.DetailResponse](t, resp)
-	for _, entry := range out.History {
-		if entry.ClientEvent != nil && entry.ClientEvent.EventType == action {
-			return entry.ClientEvent.Diff
-		}
+	tx := db.BeginAdmin(t)
+	var stored []byte
+	if err := tx.QueryRowContext(t.Context(),
+		`SELECT diff FROM activity WHERE subject_kind = 'client' AND subject_id = $1 AND action = $2 ORDER BY created_at DESC LIMIT 1`,
+		clientID, action,
+	).Scan(&stored); err != nil {
+		t.Fatalf("no %q client event: %v", action, err)
 	}
-	t.Fatalf("no %q client event in history %+v", action, out.History)
-	return nil
+	opened, err := clientkey.Open(t.Context(), tx, clientID, stored)
+	if err != nil {
+		t.Fatalf("open %q diff: %v", action, err)
+	}
+	return opened
 }
 
 // TestEditHandler_FieldValuesChangeIsDiffedAsOneWholeBlob proves
@@ -464,7 +465,7 @@ func TestEditHandler_FieldValuesChangeIsDiffedAsOneWholeBlob(t *testing.T) {
 	defer resp.Body.Close()
 	reqtest.RequireStatus(t, resp, http.StatusOK)
 
-	diffJSON := readClientEventDiff(t, db, session, srv, practiceID, clientID, "updated")
+	diffJSON := readClientEventDiff(t, db, clientID, "updated")
 	var diff map[string]jsontext.Value
 	if err := json.Unmarshal(diffJSON, &diff); err != nil {
 		t.Fatalf("unmarshal diff: %v", err)
@@ -474,10 +475,9 @@ func TestEditHandler_FieldValuesChangeIsDiffedAsOneWholeBlob(t *testing.T) {
 	}
 }
 
-// TestDetailHandler_ReturnsRecordEngagementsAndHistory proves the detail
-// read: her record, her Engagements, and activity merged with
-// engagement_requests.
-func TestDetailHandler_ReturnsRecordEngagementsAndHistory(t *testing.T) {
+// TestDetailHandler_ReturnsRecordAndEngagements proves the detail read: her
+// record and her Engagements.
+func TestDetailHandler_ReturnsRecordAndEngagements(t *testing.T) {
 	db := testdb.New(t)
 	const identityUID = "staff-detail"
 	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, identityUID, []string{doulaRole}, "employee")
@@ -1078,10 +1078,11 @@ func TestDetailHandler_InvalidAndMissing(t *testing.T) {
 	}
 }
 
-// TestDetailHandler_MergesEventsAndRequestsIntoHistory proves the merged
-// history: activity rows (written by an actual create then edit)
-// interleaved with engagement_requests rows, newest first.
-func TestDetailHandler_MergesEventsAndRequestsIntoHistory(t *testing.T) {
+// TestDetailHandler_LeavesHerHistoryToTheActivityRead proves #3214: the
+// detail read sends no history, and the Activity read carries the activity
+// rows (written by an actual create then edit) interleaved with
+// engagement_requests rows, newest first.
+func TestDetailHandler_LeavesHerHistoryToTheActivityRead(t *testing.T) {
 	db := testdb.New(t)
 	const identityUID = "staff-history"
 	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, identityUID, []string{doulaRole}, "employee")
@@ -1132,52 +1133,57 @@ func TestDetailHandler_MergesEventsAndRequestsIntoHistory(t *testing.T) {
 		t.Fatalf("seed approved request: %v", err)
 	}
 
-	resp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/clients/"+rec.ID)
-	defer resp.Body.Close()
-	out := reqtest.Decode[client.DetailResponse](t, resp)
-	if len(out.History) != 5 {
-		t.Fatalf("history length = %d, want 5", len(out.History))
+	detail := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/clients/"+rec.ID)
+	defer detail.Body.Close()
+	if raw := reqtest.Decode[map[string]any](t, detail); raw["history"] != nil {
+		t.Fatalf("the detail read carries history %v, want it only on the Activity read", raw["history"])
 	}
-	var events, requests int
+
+	resp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/clients/"+rec.ID+"/activity")
+	defer resp.Body.Close()
+	out := reqtest.Decode[client.RecordActivityPage](t, resp)
+	if len(out.Items) != 7 {
+		t.Fatalf("activity length = %d, want 7 (two edits, one asking per request, one decision per decided request)", len(out.Items))
+	}
+	var events, asked int
 	var sawDecided, sawApproved bool
-	for _, h := range out.History {
-		switch h.Type {
-		case "client_event":
+	for _, entry := range out.Items {
+		if entry.ActorName == "" {
+			t.Fatalf("entry missing actorName: %+v", entry)
+		}
+		if entry.Request == nil {
 			events++
-			if h.ClientEvent.ActorName == "" {
-				t.Fatalf("client event missing actorName: %+v", h.ClientEvent)
+			continue
+		}
+		if entry.Event == "request_asked" {
+			asked++
+			if entry.ActorName != "Test Staff requesting-staff-history" {
+				t.Fatalf("asked by %q, want %q", entry.ActorName, "Test Staff requesting-staff-history")
 			}
-		case "engagement_request":
-			requests++
-			if h.EngagementRequest.RequestedByName != "Test Staff requesting-staff-history" {
-				t.Fatalf("requestedByName = %q, want %q", h.EngagementRequest.RequestedByName, "Test Staff requesting-staff-history")
+			continue
+		}
+		if entry.Event != "request_"+entry.Request.State {
+			t.Fatalf("decision entry = %+v, want its event to name the request's state", entry)
+		}
+		switch entry.Request.State {
+		case "approved":
+			sawApproved = true
+			if entry.Request.EngagementID == nil || *entry.Request.EngagementID != approvedEngagementID {
+				t.Fatalf("approved request engagementId = %v, want %q", entry.Request.EngagementID, approvedEngagementID)
 			}
-			if h.EngagementRequest.State == "approved" {
-				sawApproved = true
-				if h.EngagementRequest.EngagementID == nil || *h.EngagementRequest.EngagementID != approvedEngagementID {
-					t.Fatalf("approved request engagementId = %v, want %q", h.EngagementRequest.EngagementID, approvedEngagementID)
-				}
-			}
-			if h.EngagementRequest.State == "refused" {
-				sawDecided = true
-				if h.EngagementRequest.DecidedBy == nil || h.EngagementRequest.Reason == nil {
-					t.Fatalf("decided request missing decidedBy/reason: %+v", h.EngagementRequest)
-				}
-				if h.EngagementRequest.DecidedByName == nil || *h.EngagementRequest.DecidedByName == "" {
-					t.Fatalf("decided request missing decidedByName: %+v", h.EngagementRequest)
-				}
-			}
-			if h.EngagementRequest.State == "pending" && h.EngagementRequest.DecidedByName != nil {
-				t.Fatalf("pending request should have no decidedByName: %+v", h.EngagementRequest)
+		case "refused":
+			sawDecided = true
+			if entry.Request.Reason == nil || entry.Request.DecidedByName == nil || *entry.Request.DecidedByName == "" {
+				t.Fatalf("refused request missing decidedByName/reason: %+v", entry.Request)
 			}
 		}
 	}
-	if events != 2 || requests != 3 || !sawDecided || !sawApproved {
-		t.Fatalf("events=%d requests=%d sawDecided=%v sawApproved=%v, want 2/3/true/true", events, requests, sawDecided, sawApproved)
+	if events != 2 || asked != 3 || !sawDecided || !sawApproved {
+		t.Fatalf("events=%d asked=%d sawDecided=%v sawApproved=%v, want 2/3/true/true", events, asked, sawDecided, sawApproved)
 	}
-	for i := 1; i < len(out.History); i++ {
-		if out.History[i-1].At.Before(out.History[i].At) {
-			t.Fatalf("history not sorted newest-first: %+v", out.History)
+	for i := 1; i < len(out.Items); i++ {
+		if out.Items[i-1].At.Before(out.Items[i].At) {
+			t.Fatalf("activity not sorted newest-first: %+v", out.Items)
 		}
 	}
 }

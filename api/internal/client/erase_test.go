@@ -1,7 +1,6 @@
 package client_test
 
 import (
-	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -138,30 +137,26 @@ func TestEraseHandler_ShredsHerHistoryWithoutTouchingIt(t *testing.T) {
 	}
 
 	// And the read path says so rather than failing.
-	detail := e.detail()
-	var sealed, erasedEntry *client.Event
-	for i, entry := range detail.History {
-		if entry.ClientEvent == nil {
+	var sealed, erasedEntry *client.RecordActivityEntry
+	items := e.activity().Items
+	for i, entry := range items {
+		if entry.Event == "erased" {
+			erasedEntry = &items[i]
 			continue
 		}
-		if entry.ClientEvent.EventType == "erased" {
-			erasedEntry = detail.History[i].ClientEvent
-			continue
-		}
-		sealed = detail.History[i].ClientEvent
+		sealed = &items[i]
 	}
-	if sealed == nil || string(sealed.Diff) != `{"erased":true}` {
-		t.Fatalf("shredded entry diff = %v, want the unreadable marker", sealed)
+	if sealed == nil || !sealed.Unreadable {
+		t.Fatalf("shredded entry = %+v, want it read as unreadable", sealed)
 	}
 	if erasedEntry == nil {
-		t.Fatal("no 'erased' entry in her history, want the plaintext record of the act")
+		t.Fatal("no 'erased' entry in her Activity, want the plaintext record of the act")
 	}
-	var scope map[string]any
-	if err := json.Unmarshal(erasedEntry.Diff, &scope); err != nil {
-		t.Fatalf("the 'erased' entry is not readable plaintext: %v", err)
+	if containsSealed(after[1]) {
+		t.Fatalf("the 'erased' row is sealed: %q, want readable plaintext", after[1])
 	}
-	if erasedEntry.ActorStaffID == nil || *erasedEntry.ActorStaffID == "" {
-		t.Fatal("the 'erased' entry names no actor, want the Owner who ran it")
+	if erasedEntry.ActorKind != actorStaff || erasedEntry.ActorName == "" {
+		t.Fatalf("the 'erased' entry = %+v, want it to name the Owner who ran it", erasedEntry)
 	}
 }
 

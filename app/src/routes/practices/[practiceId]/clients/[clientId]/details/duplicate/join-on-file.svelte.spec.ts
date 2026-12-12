@@ -49,8 +49,7 @@ const other = {
 	createdAt: '2025-01-05T15:00:00Z',
 	fieldValues: {},
 	resolvedFields: [{ fieldId: 'pets', label: 'Pets at home', type: 'text', value: 'Dog' }],
-	engagements: [{ engagementId: 'e1', kind: 'birth', status: 'active', createdAt: '2025-01-06T15:00:00Z', doulas: [{ id: 'd1', name: 'Rowan Petrosyan' }] }],
-	history: []
+	engagements: [{ engagementId: 'e1', kind: 'birth', status: 'active', createdAt: '2025-01-06T15:00:00Z', doulas: [{ name: 'Rowan Petrosyan' }] }]
 };
 
 /**
