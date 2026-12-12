@@ -762,6 +762,17 @@ describe('Activity', () => {
 			.toBeVisible();
 	});
 
+	it('names the signed-in Staff member You on her own entries, and everyone else by name (#3270)', async () => {
+		atSection('activity');
+		await setup();
+
+		const log = testPage.getByRole('region', { name: 'Activity', exact: true });
+		await expect.element(log.getByText('You', { exact: true }).first()).toBeVisible();
+		await expect.element(log.getByText('Bethany Kroll').first()).toBeVisible();
+		await expect.element(log.getByText('DoulaCloud').first()).toBeVisible();
+		await expect.element(log.getByText('Anne-Marie Ochieng-Whitfield', { exact: true })).not.toBeInTheDocument();
+	});
+
 	it('opens an entry that counted answers to name every one, and no other entry opens (#3212)', async () => {
 		atSection('activity');
 		await setup();

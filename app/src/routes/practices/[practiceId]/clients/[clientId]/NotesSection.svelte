@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { actorWords } from '#lib/actorWords.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		addClientNote,
@@ -29,6 +30,7 @@
 		noteDraftWords,
 		noteFailureWords,
 		noteReadWords,
+		noteWrittenBy,
 		NOTES_EMPTY_CLOSED
 	} from './noteWords.js';
 
@@ -36,11 +38,14 @@
 		practiceId: string;
 		clientId: string;
 		zone: string;
+		staffId?: string;
 		canAdd?: boolean;
 		onChanged?: () => void;
 	}
 
-	let { practiceId, clientId, zone, canAdd = true, onChanged }: Properties = $props();
+	let { practiceId, clientId, zone, staffId, canAdd = true, onChanged }: Properties = $props();
+
+	const authorWords = (note: ClientNote) => actorWords(note.authorName, note.authorId, staffId);
 
 	const ADD_FIELD = 'note-add';
 	const EDIT_FIELD = 'note-edit';
@@ -293,7 +298,7 @@
 				{:else}
 					<p class="words">{note.body}</p>
 					<p class="meta" id="note-{note.id}-meta">
-						<span>{note.authorName}</span>
+						<span>{authorWords(note)}</span>
 						<time datetime={note.createdAt}>{formatInstantWithClock(note.createdAt, zone)}</time>
 						{#if note.changedAt}
 							<time datetime={note.changedAt}>Changed {formatInstantWithClock(note.changedAt, zone)}</time>
@@ -304,7 +309,7 @@
 							{#if canAdd && note.canChange}
 								<Button
 									label="Change"
-										ariaLabel={noteActionName('Change', note.authorName, formatInstant(note.createdAt, zone))}
+										ariaLabel={noteActionName('Change', authorWords(note),formatInstant(note.createdAt, zone))}
 									variant="secondary"
 									size="sm"
 									describedBy="note-{note.id}-meta"
@@ -315,7 +320,7 @@
 							{#if note.canRemove}
 								<Button
 									label="Remove"
-										ariaLabel={noteActionName('Remove', note.authorName, formatInstant(note.createdAt, zone))}
+										ariaLabel={noteActionName('Remove', authorWords(note),formatInstant(note.createdAt, zone))}
 									variant="secondary"
 									size="sm"
 									describedBy="note-{note.id}-meta"
@@ -346,7 +351,7 @@
 <ConfirmDialog
 	bind:open={isRemoveOpen}
 	title={removing
-		? `Remove the note ${removing.authorName} wrote on ${formatInstant(removing.createdAt, zone)}?`
+		? `Remove ${noteWrittenBy(authorWords(removing), formatInstant(removing.createdAt, zone))}?`
 		: 'Remove this note?'}
 	consequence="It cannot be brought back."
 	confirmLabel="Remove note"

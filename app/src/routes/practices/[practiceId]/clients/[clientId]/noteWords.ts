@@ -1,3 +1,4 @@
+import { READER_AS_ACTOR } from '#lib/actorWords.js';
 import { ClientReadError } from '#lib/clientDetail.js';
 import { NOTE_BODY_MAX_CHARS } from '#lib/clientNotes.js';
 import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
@@ -34,10 +35,17 @@ export function noteReadWords(error: unknown): string {
 }
 
 /**
-The name a Change or Remove button carries: the visible word, then whose note and which day.
+The name a Change or Remove button carries: the visible word, then whose note and which day. The reader's own note says "you", the word the page shows.
 */
 export function noteActionName(verb: 'Change' | 'Remove', authorName: string, day: string): string {
-	return `${verb} the note ${authorName} wrote on ${day}`;
+	return `${verb} ${noteWrittenBy(authorName, day)}`;
+}
+
+/**
+The note a Remove question names: "the note you wrote on Nov 29, 2026" for the reader's own, the author's name for anyone else's.
+*/
+export function noteWrittenBy(authorWords: string, day: string): string {
+	return `the note ${authorWords === READER_AS_ACTOR ? authorWords.toLowerCase() : authorWords} wrote on ${day}`;
 }
 
 /**

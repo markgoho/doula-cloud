@@ -63,6 +63,7 @@
 	import { landOnSection } from '#lib/landOnRow.js';
 	import { answeredText, firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
 	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
+	import { actorWords } from '#lib/actorWords.js';
 	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatScheduledVisit, scheduledVisitParts } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { callHref, formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
@@ -3116,7 +3117,7 @@ if (contractBilling) {
 						at: row.createdAt,
 						icon: activityIcon(row.action),
 						text: activityEventText(row, timeZone),
-						who: row.actorName
+						who: actorWords(row.actorName, row.actorStaffId, callerStaffId)
 					}))
 				: []}
 		/>

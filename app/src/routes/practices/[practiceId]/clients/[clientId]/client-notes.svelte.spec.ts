@@ -36,6 +36,7 @@ interface SetupOptions {
 	moreStatus?: number;
 	moreError?: Error;
 	canAdd?: boolean;
+	staffId?: string;
 	width?: number;
 	write?: () => Promise<Response>;
 }
@@ -54,6 +55,7 @@ async function setup({
 	moreStatus = 200,
 	moreError,
 	canAdd,
+	staffId,
 	width = 1440,
 	write
 }: SetupOptions = {}) {
@@ -68,7 +70,7 @@ async function setup({
 		if (readError) return Promise.reject(readError);
 		return Promise.resolve(jsonResponse(first, readStatus));
 	});
-	await render(NotesSection, { practiceId, clientId, zone: 'America/New_York', canAdd });
+	await render(NotesSection, { practiceId, clientId, zone: 'America/New_York', canAdd, staffId });
 	return { calls };
 }
 
@@ -172,6 +174,19 @@ describe('reading the notes', () => {
 		await expect
 			.element(testPage.getByRole('button', { name: 'Remove the note Anne-Marie Ochieng-Whitfield wrote on Nov 20, 2026', exact: true }))
 			.toBeVisible();
+	});
+
+	it('says You for the signed-in reader\'s own note, on the line, the buttons and the Remove question (#3270)', async () => {
+		await setup({ staffId: ownNote.authorId });
+
+		await expect.element(testPage.getByText('You', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Anne-Marie Ochieng-Whitfield')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Bethany Kroll')).toBeVisible();
+		await expect
+			.element(testPage.getByRole('button', { name: 'Change the note you wrote on Nov 20, 2026', exact: true }))
+			.toBeVisible();
+		await testPage.getByRole('button', { name: 'Remove the note you wrote on Nov 20, 2026', exact: true }).click();
+		await expect.element(testPage.getByText('Remove the note you wrote on Nov 20, 2026?')).toBeVisible();
 	});
 
 	it('draws no form, no Change and no empty-line invitation where the record takes no more notes', async () => {

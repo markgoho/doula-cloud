@@ -66,6 +66,10 @@ describe('noteActionName', () => {
 	it('says the verb, whose note and which day', () => {
 		expect(noteActionName('Remove', 'Dee Whitlock', 'Aug 13, 2026')).toBe('Remove the note Dee Whitlock wrote on Aug 13, 2026');
 	});
+
+	it('says "you" for the reader\'s own note', () => {
+		expect(noteActionName('Change', 'You', 'Aug 13, 2026')).toBe('Change the note you wrote on Aug 13, 2026');
+	});
 });
 
 describe('noteDraftWords', () => {
