@@ -1013,28 +1013,45 @@ export function backdateClients(
 }
 
 /**
- * Moves each Client whose record is younger than their first care back to an
- * hour before it, with the first entry of their Activity, so no one reads
- * "Client since" a month that follows their care. Run after every other
- * backdate: it reads the moments they set.
+ * Moves what the seed wrote at its own present back to the care it dated
+ * earlier. Each approved request is asked and decided when the work it made
+ * started, with the Activity row that says the work started. Each Client
+ * whose record is younger than their first care is added at 9am the day
+ * before it, and the changes to the record the seed made from
+ * `seedStartedAt` on follow, twenty minutes apart, in the order they were
+ * made. Run after every other backdate: it reads the moments they set.
  */
-export function backdateClientsToTheirCare(): void {
+export function backdateClientsToTheirCare(seedStartedAt: string): void {
 	execSQL(
-		`WITH younger AS (
-		   SELECT c.id AS client_id,
+		`WITH started AS (
+		   SELECT r.id, r.engagement_id, e.created_at AS began, r.decided_at - r.requested_at AS waited
+		   FROM engagement_requests r JOIN engagements e ON e.id = r.engagement_id
+		   WHERE r.state = 'approved' AND r.decided_at > e.created_at
+		 ), asked AS (
+		   UPDATE engagement_requests SET requested_at = started.began - started.waited, decided_at = started.began
+		   FROM started WHERE engagement_requests.id = started.id
+		 )
+		 UPDATE activity SET created_at = started.began FROM started
+		 WHERE activity.subject_kind = 'engagement' AND activity.subject_id = started.engagement_id
+		   AND activity.action = 'engagement_created' AND activity.created_at > started.began;
+		 WITH care AS (
+		   SELECT c.id AS client_id, c.created_at, p.timezone AS zone,
 		          LEAST(
 		            (SELECT min(e.created_at) FROM engagements e WHERE e.client_id = c.id),
 		            (SELECT min(r.requested_at) FROM engagement_requests r WHERE r.client_id = c.id)
-		          ) - interval '1 hour' AS at
-		   FROM clients c
+		          ) AS began
+		   FROM clients c JOIN practices p ON p.id = c.practice_id
 		 ), due AS (
-		   SELECT younger.client_id, younger.at FROM younger JOIN clients c ON c.id = younger.client_id WHERE younger.at < c.created_at
-		 ), first_entry AS (
-		   SELECT DISTINCT ON (subject_id) id, subject_id FROM activity WHERE subject_kind = 'client' ORDER BY subject_id, created_at, id
-		 ), moved_entry AS (
-		   UPDATE activity SET created_at = due.at FROM first_entry JOIN due ON due.client_id = first_entry.subject_id WHERE activity.id = first_entry.id
+		   SELECT client_id, (date_trunc('day', began AT TIME ZONE zone) - interval '1 day' + time '09:00') AT TIME ZONE zone AS added
+		   FROM care WHERE began < created_at
+		 ), entries AS (
+		   SELECT a.id, due.added, row_number() OVER (PARTITION BY a.subject_id ORDER BY a.created_at, a.id) AS nth
+		   FROM activity a JOIN due ON due.client_id = a.subject_id
+		   WHERE a.subject_kind = 'client' AND (a.action = 'created' OR (a.action = 'updated' AND a.created_at >= ${sqlLiteral(seedStartedAt)}::timestamptz))
+		 ), moved AS (
+		   UPDATE activity SET created_at = entries.added + (entries.nth - 1) * interval '20 minutes' FROM entries WHERE activity.id = entries.id
 		 )
-		 UPDATE clients SET created_at = due.at FROM due WHERE clients.id = due.client_id`
+		 UPDATE clients SET created_at = due.added FROM due WHERE clients.id = due.client_id`
 	);
 }
 
