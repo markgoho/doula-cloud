@@ -1108,7 +1108,7 @@
 <style>
 	@layer components {
 		.money {
-			inline-size: max-content;
+			inline-size: fit-content;
 			min-inline-size: min(100%, var(--measure));
 			max-inline-size: 100%;
 		}

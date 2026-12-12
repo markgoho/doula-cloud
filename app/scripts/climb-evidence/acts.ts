@@ -465,18 +465,18 @@ function probes3b(): Probe[] {
 		{ key: 'Put a Doula on (Tamsin header)', reader: 'renata', client: 'Tamsin Reyes', opener: (s) => headerControl(b(s), 'Put a Doula on') },
 		{ key: 'Put another Doula on this birth (on call)', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Put another Doula on this birth') },
 		{ key: 'Record a time out of reach', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Record a time out of reach') },
-		{ key: 'gap Change', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Change') },
-		{ key: 'Change days', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Change days') },
-		{ key: 'gap Clear', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Clear'), shot: '5a-clear' },
+		{ key: 'gap Change', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Change .* time out of reach/) },
+		{ key: 'Change days', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Change days/) },
+		{ key: 'gap Clear', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Clear /), shot: '5a-clear' },
 		{ key: 'Birth outcome correction (Jamie)', reader: 'renata', client: 'Jamie Bishop', pane: 'birth-outcome', opener: (s) => inSection(b(s), 'birth-outcome', 'button', 'Correct what was recorded') },
 		{ key: 'Change the Draft Contract (Odalys)', reader: 'renata', client: 'Odalys Reyes', pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Change the Draft Contract') },
 		{ key: 'Void this Contract (Camille)', reader: 'renata', client: camille, pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Void this Contract'), shot: '8f-void-camille' },
 		{ key: 'Decline void request (Imani)', reader: 'renata', client: 'Imani Brooks', pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Decline') },
 		{ key: 'Void this Contract (Imani, open request)', reader: 'renata', client: 'Imani Brooks', pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Void this Contract'), shot: '8f-void-imani' },
 		{ key: 'Add a Visit', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', 'Add a Visit') },
-		{ key: 'Visit Change (most recent past)', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', 'Change') },
-		{ key: 'Visit Write notes (upcoming)', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', 'Write notes') },
-		{ key: 'Reassign (Renata; Priya has none)', reader: 'renata', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', 'Reassign') },
+		{ key: 'Visit Change (most recent past)', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', /^Change the Visit/) },
+		{ key: 'Visit Write notes (upcoming)', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', /^Write notes/) },
+		{ key: 'Reassign (Renata; Priya has none)', reader: 'renata', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', /^Reassign/) },
 		{ key: 'Care Plan pencil', reader: 'priya', client: camille, pane: 'care-plan', opener: (s) => inSection(b(s), 'care-plan', 'button', /^Change:/) },
 		{ key: 'Care Plan Add', reader: 'priya', client: camille, pane: 'care-plan', opener: (s) => inSection(b(s), 'care-plan', 'button', 'Add') },
 		{ key: 'Change the Birth Plan', reader: 'priya', client: camille, pane: 'birth-plan', opener: (s) => inSection(b(s), 'birth-plan', 'button', 'Change the Birth Plan') },
@@ -619,7 +619,7 @@ async function s5(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		await line(s, 'visits');
 		const v = section(s.page, 'visits');
 		const earlier = v.getByText('Earlier', { exact: true }).first();
-		const firstChange = v.getByRole('button', { name: 'Change', exact: true }).filter({ visible: true }).first();
+		const firstChange = v.getByRole('button', { name: /^Change the Visit/ }).filter({ visible: true }).first();
 		const entry = firstChange.locator('xpath=ancestor::*[self::li or self::article][1]');
 		put('5-T3T4T5', 'T3 after Visits line (priya 375x740)', {
 			presses: 1,
@@ -817,7 +817,7 @@ async function summaryNow(page: Page) {
 async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	const saves: { key: string; reader: ReaderName; client: string; pane?: string; firstKey?: string; open: (s: Session) => Promise<void> }[] = [
 		{ key: 'Add a Visit', reader: 'priya', client: camille, pane: 'visits', open: async (s) => section(s.page, 'visits').getByRole('button', { name: 'Add a Visit' }).click() },
-		{ key: "a Visit's notes (Change)", reader: 'priya', client: camille, pane: 'visits', open: async (s) => section(s.page, 'visits').getByRole('button', { name: 'Change', exact: true }).first().click() },
+		{ key: "a Visit's notes (Change)", reader: 'priya', client: camille, pane: 'visits', open: async (s) => section(s.page, 'visits').getByRole('button', { name: /^Change the Visit/ }).first().click() },
 		{ key: 'the reply', reader: 'priya', client: camille, pane: 'messages', open: async (s) => section(s.page, 'messages').locator('textarea').click() },
 		{ key: 'a Care Plan answer (Add)', reader: 'priya', client: camille, pane: 'care-plan', open: async (s) => section(s.page, 'care-plan').getByRole('button', { name: 'Add', exact: true }).first().click() },
 		{
