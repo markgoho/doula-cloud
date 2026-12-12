@@ -410,8 +410,10 @@
 						<li class="earlier-row">
 							<p class="earlier-line">
 								<span class="earlier-status"><Icon name={stateIcons[offer.state]} size={20} /><strong>{offerStateLabels[offer.state]}</strong> {answerDay(offer)}</span>
-								<span class="earlier-name">{offerName(offer)}</span>
-								{#if offer.amountCents !== undefined}<span class="earlier-fee">{formatFee(offer.amountCents)}</span>{/if}
+								<span class="earlier-who">
+									<span class="earlier-name">{offerName(offer)}</span>
+									{#if offer.amountCents !== undefined}<span class="earlier-fee">{formatFee(offer.amountCents)}</span>{/if}
+								</span>
 							</p>
 							{#if offer.terms}
 								<details>
@@ -638,12 +640,17 @@
 		}
 
 		.earlier-line {
-			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-1) var(--space-4);
-			align-items: baseline;
+			display: grid;
+			gap: var(--space-1);
 			margin: 0;
 			color: var(--color-on-surface-variant);
+		}
+
+		.earlier-who {
+			display: flex;
+			gap: var(--space-4);
+			align-items: baseline;
+			justify-content: space-between;
 		}
 
 		.earlier-status {
@@ -657,9 +664,12 @@
 			color: var(--color-on-surface);
 			font-weight: var(--font-weight-semibold);
 			overflow-wrap: anywhere;
+			flex: 1 1 0;
+			min-inline-size: 0;
 		}
 
 		.earlier-fee {
+			flex: none;
 			font-variant-numeric: tabular-nums;
 		}
 

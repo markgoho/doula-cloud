@@ -351,7 +351,7 @@ describe('who holds a birth tonight', () => {
 		const at = new Date('2026-10-17T20:00:00Z');
 		const gap = outOfReach;
 
-		it('says "now" while a time out of reach nobody covers is open, and "tonight" otherwise', () => {
+		it('says "now" while a time a Doula cannot be reached nobody covers is open, and "tonight" otherwise', () => {
 			const open = gap('2026-10-17T10:00:00Z', '2026-10-18T10:00:00Z');
 			expect(nobodyWhen([open], at)).toBe('now');
 			expect(nobodyWhen([gap('2026-10-17T22:00:00Z', '2026-10-18T10:00:00Z')], at)).toBe('tonight');

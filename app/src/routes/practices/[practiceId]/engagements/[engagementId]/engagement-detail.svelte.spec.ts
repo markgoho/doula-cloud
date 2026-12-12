@@ -255,7 +255,7 @@ async function openAddVisit() {
  */
 const HEADER_ACTS: Record<string, { cell: RegExp; act: RegExp }> = {
 	'due date': { cell: /^(Pregnancy|Due)$/, act: /^(Change|Give the due date)$/ },
-	'care phase': { cell: /^Care$/, act: /^(End care|Reopen care|Reopen \(correction\))$/ },
+	'care phase': { cell: /^Care$/, act: /^(End care|Start care|Reopen \(correction\))$/ },
 	Doula: { cell: /^Doulas?$/, act: /^(Change|Take off|Put a Doula on|Put me on this work)$/ }
 };
 
@@ -681,7 +681,7 @@ describe('the status-move controls (#253)', () => {
 	it('offers one act on Care phase in Intake, and ends the work from Details (#3103)', async () => {
 		await renderWithFixtureResponder(() => {}, { ...fixtureDetail, status: 'intake', statusMoves: ['active', 'completed'] });
 
-		await expect.element(statusLine().getByRole('button', { name: 'Reopen care' })).toBeVisible();
+		await expect.element(statusLine().getByRole('button', { name: 'Start care' })).toBeVisible();
 		expect(statusLine().getByRole('button', { name: 'End care' }).elements()).toHaveLength(0);
 		await openSection('Details');
 		await summaryCard().getByRole('button', { name: 'End care' }).click();

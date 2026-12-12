@@ -272,9 +272,9 @@
 			openOnCall();
 			void loadActivity();
 			await loadOnCall();
-			onCallSavedMessage = `${gap.staffName}'s time out of reach is cleared.`;
+			onCallSavedMessage = `${gap.staffName} can be reached again.`;
 		} catch (error) {
-			clearError = error instanceof Error ? error.message : 'We could not clear this time out of reach.';
+			clearError = error instanceof Error ? error.message : 'We could not clear this time.';
 		}
 	}
 
@@ -429,7 +429,7 @@
 				label: gap.staffName,
 				value: formatGapTimes(gap.startsAt, gap.endsAt, timeZone, gapNow),
 				...(canWriteGap(gap) && {
-					changes: `${gap.staffName}'s time out of reach`,
+					changes: `when ${gap.staffName} cannot be reached`,
 					isDetailShown: (openOnCallChange === 'gap' && gapBeingChangedId === gap.id) || confirmingClearId === gap.id
 				})
 			})
@@ -480,7 +480,7 @@
 	const tonightLine = $derived.by((): { text: string; isNobody: boolean } | undefined => {
 		if (isOnCallEnded || !onCall?.tonight) return undefined;
 		if (onCall.tonight.isNobody) {
-			// Whose time out of reach it is, and until when, so the line answers "why" too.
+			// Whose time a Doula cannot be reached it is, and until when, so the line answers "why" too.
 			const out = tonightOutGaps;
 			if (out.length === 0) return { text: 'Nobody on call tonight.', isNobody: true };
 			const inForce = out.filter((gap) => new Date(gap.startsAt) <= gapNow);
@@ -637,7 +637,7 @@
 				<cluster-l space="var(--space-3)">
 					<Button
 						label="Change"
-						ariaLabel="Change {row.gap.staffName}'s time out of reach from {formatScheduledVisit(row.gap.startsAt, timeZone, gapNow)}"
+						ariaLabel="Change when {row.gap.staffName} cannot be reached, from {formatScheduledVisit(row.gap.startsAt, timeZone, gapNow)}"
 						variant="secondary"
 						size="sm"
 						expanded={row.isDetailShown}
@@ -647,7 +647,7 @@
 					/>
 					<Button
 						label="Clear"
-						ariaLabel="Clear {row.gap.staffName}'s time out of reach from {formatScheduledVisit(row.gap.startsAt, timeZone, gapNow)}"
+						ariaLabel="Clear when {row.gap.staffName} cannot be reached, from {formatScheduledVisit(row.gap.startsAt, timeZone, gapNow)}"
 						variant="secondary"
 						size="sm"
 						expanded={confirmingClearId === row.gap.id}
@@ -660,7 +660,7 @@
 			{#snippet detail(row)}
 				{#if confirmingClearId === row.gap.id}
 					<InPlaceConfirm
-						heading="Clear this time out of reach?"
+						heading="Clear this time a Doula cannot be reached?"
 						consequence="{row.gap.staffName} is counted as reachable again for these hours. Any cover named for these hours comes off."
 						confirmLabel="Clear it"
 						error={clearError}
@@ -680,7 +680,7 @@
 	<div role="presentation" onkeydown={(event) => closeOnEscape(event, cancelGapForm)}>
 		<Heading
 			level={3}
-			text={gapBeingChangedId ? 'Change this time out of reach' : 'Record a time out of reach'}
+			text={gapBeingChangedId ? 'Change when a Doula cannot be reached' : 'Add a time a Doula cannot be reached'}
 			focusOnAppearing
 		/>
 		<StackedForm onSubmit={submitCoverageGap}>
@@ -855,7 +855,7 @@
 					{/if}
 					{#if canRecordGap && !isNewGapOpen}
 						<Button
-							label="Record a time out of reach"
+							label="Add a time a Doula cannot be reached"
 							variant="secondary"
 							onClick={openNewGap}
 							focusOnAppearing={isGapOpenerRefocused}

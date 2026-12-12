@@ -60,7 +60,7 @@ export interface OnCallInput {
 	isDoulaWanted: boolean;
 	tonight?: { isNobody: boolean; holders: readonly string[] };
 	/**
-	"now" while a time out of reach with nobody covering it is open, else "tonight".
+	"now" while a time a Doula cannot be reached with nobody covering it is open, else "tonight".
 	*/
 	nobodyWhen?: 'now' | 'tonight';
 	startsOn?: string;

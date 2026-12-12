@@ -70,7 +70,7 @@ describe('before its days', () => {
 		render(OnCallPane, properties());
 
 		await expect.element(testPage.getByText('On call starts Wed Feb 10, 2027, at 37 weeks.')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Record a time out of reach' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add a time a Doula cannot be reached' })).toBeVisible();
 		expect(testPage.getByRole('heading', { name: 'Doulas on this birth' }).query()).toBeNull();
 		expect(testPage.getByRole('heading', { name: 'When a Doula cannot be reached' }).query()).toBeNull();
 
@@ -109,7 +109,7 @@ describe('before its days', () => {
 		expect(testPage.getByRole('button', { name: 'Change days', exact: true }).query()).toBeNull();
 	});
 
-	it('shows a recorded time out of reach once there is one', async () => {
+	it('shows a recorded time a Doula cannot be reached once there is one', async () => {
 		const gap = {
 			id: 'gap-1',
 			engagementId: 'engagement-1',
@@ -122,10 +122,10 @@ describe('before its days', () => {
 
 		await expect.element(testPage.getByRole('heading', { name: 'When a Doula cannot be reached' })).toBeVisible();
 		await expect
-			.element(testPage.getByRole('button', { name: /^Change Bo Ng's time out of reach from Fri Feb 12/ }))
+			.element(testPage.getByRole('button', { name: /^Change when Bo Ng cannot be reached, from Fri Feb 12/ }))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByRole('button', { name: /^Clear Bo Ng's time out of reach from Fri Feb 12/ }))
+			.element(testPage.getByRole('button', { name: /^Clear when Bo Ng cannot be reached, from Fri Feb 12/ }))
 			.toBeVisible();
 	});
 });
@@ -173,7 +173,7 @@ describe('nobody on call tonight', () => {
 		tonight: { holders: [], isNobody: true }
 	};
 
-	it('says when a time out of reach that starts later today begins', async () => {
+	it('says when a time a Doula cannot be reached that starts later today begins', async () => {
 		render(OnCallPane, properties({ onCall: nobody }));
 
 		await expect
@@ -181,19 +181,19 @@ describe('nobody on call tonight', () => {
 			.toBeVisible();
 	});
 
-	it('says only that nobody is on call tonight when no time out of reach is behind it', async () => {
+	it('says only that nobody is on call tonight when no time a Doula cannot be reached is behind it', async () => {
 		render(OnCallPane, properties({ onCall: { ...nobody, gaps: [] } }));
 
 		await expect.element(testPage.getByText('Nobody on call tonight.')).toBeVisible();
 	});
 
-	it('words the cover as an act, for tonight when the time out of reach has not begun', async () => {
+	it('words the cover as an act, for tonight when the time a Doula cannot be reached has not begun', async () => {
 		render(OnCallPane, properties({ onCall: nobody }));
 
 		await expect.element(testPage.getByRole('button', { name: 'Put Priya on call tonight' })).toBeVisible();
 	});
 
-	it('words the cover until the time ends while the time out of reach is open', async () => {
+	it('words the cover until the time ends while the time a Doula cannot be reached is open', async () => {
 		const open = { ...later, startsAt: '2026-11-14T10:00:00Z' };
 		render(OnCallPane, properties({ onCall: { ...nobody, gaps: [open] } }));
 

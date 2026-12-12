@@ -4,7 +4,7 @@ Read `engagement-record-build-brief-r5.md` for the builder rules; they hold. Rou
 
 ## Founder decisions, 2026-12-12
 
-- **F1. The strip's labels are renamed.** "Care phase" becomes **"Care"** (the Client record's strip word) and the act "Mark care complete" becomes **"End care"**; its dialog's heading and confirm Button follow ("End care" where they said "Mark care complete"). The reverse act "Mark care as active" becomes **"Reopen care"**. This replaces #3040's labels. Every screen, spec, e2e selector, style-guide page, the rubric (`.impeccable/rubrics/engagement-record.md`), DESIGN.md and GLOSSARY.md that names the old words is updated; Activity's sentences ("Care marked complete") keep their past-tense facts unless they quote the Button.
+- **F1. The strip's labels are renamed.** "Care phase" becomes **"Care"** (the Client record's strip word) and the act "Mark care complete" becomes **"End care"**; its dialog's heading and confirm Button follow ("End care" where they said "Mark care complete"). The reverse act "Mark care as active" becomes **"Start care"**. This replaces #3040's labels. Every screen, spec, e2e selector, style-guide page, the rubric (`.impeccable/rubrics/engagement-record.md`), DESIGN.md and GLOSSARY.md that names the old words is updated; Activity's sentences ("Care marked complete") keep their past-tense facts unless they quote the Button.
 - **F2. Add a Visit's fields stay as they are.** #2992 and #2420 hold that work.
 
 ## Cluster A: template, strip, On call

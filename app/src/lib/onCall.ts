@@ -539,7 +539,7 @@ export function isTonightTheOnlyName(window: RosterWindow): boolean {
 }
 
 /**
- * The word for when nobody holds a birth: "now" while a time out of reach
+ * The word for when nobody holds a birth: "now" while a time a Doula cannot be reached
  * with nobody covering it is in force, "tonight" when tonight is the
  * uncovered time. Never "today".
  */

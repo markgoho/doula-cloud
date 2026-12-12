@@ -1003,7 +1003,8 @@ const ROLE_SELECTORS: Record<string, Partial<Record<Screen, string>>> = {
 	'SummaryList key': { record: '#details dl .row > dt', client: 'main dl .row > dt', list: 'main dl .row > dt' },
 	'secondary Button': { record: 'main button.secondary', client: 'main button.secondary', list: 'main :is(button, a).secondary' },
 	'link Button': { record: 'main button.link', client: 'main button.link' },
-	'body a in a pane': { record: '.pane a[href]:not(.line)', client: 'main a[href]:not(.line)', list: 'main a[href]:not(.skip-link)' },
+	'body link: email or phone in a pane': { record: '#details a[href^="mailto:"], #details a[href^="tel:"]', client: 'main a[href^="mailto:"], main a[href^="tel:"]' },
+	'body link: a row\'s own link in a list': { record: '#activity .log a[href]', client: '.log a[href]', list: 'main td a[href]' },
 	'p in a pane or result line': { record: '.pane p', client: 'main p', list: 'main p' },
 	'time in an ActivityLog entry or a DataTable cell': { record: '#activity .log time', client: '.log time', list: 'main td time, main table time' }
 };
@@ -1415,6 +1416,8 @@ await section(17, '8a one line after another, and the Care Plan page', async () 
 				const reading: Record<string, unknown> = { picked: href, role: 'Renata', viewport: `${width}x${height}` };
 				try {
 					await page.locator(`nav a.line[href="${href}"]`).click({ timeout: 5000 });
+					if (href === '#messages') await quiet(page.locator('.pane textarea').first().waitFor({ state: 'visible', timeout: 8000 }));
+					await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 					await page.waitForTimeout(600);
 					Object.assign(
 						reading,

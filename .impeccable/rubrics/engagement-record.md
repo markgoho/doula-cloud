@@ -82,7 +82,7 @@ Each is a hypothesis from the persona records (`docs/personas`, `docs/journeys`,
    - g. T9 passes.
    - h. Every pane at 375×740 and at 320×640, on its named Client (the table under 6c): no sideways scroll (the walk's `overflow.json` and the frame), no text clipped or overlapping (each text box's `scrollWidth ≤ clientWidth`), the Invoices table fitting or giving way to cards, never scrolling the page; every Button, standalone link, outline link and list line at least 44px in both directions where `DESIGN.md` says so (`DESIGN.md:291`, `:301`, `:303`, `:316`), and every other target at least 24px.
 5. **Error prevention** (T7 costs its point here)
-   - a. The header strip holds "End care" (and "Reopen care" once care has ended), the due date's Change and the Doulas' Change or "Take off" (#3039, D5). Each act there that is not undone (ending care, taking a Doula off) asks first, in a dialog that says in words what it does, with the destructive Button and Cancel, and nothing changes until the confirm. The header's top row holds only "Message the Client" and the phone link. In a pane, every act that is not undone asks first the same way, in words that say what it does: voiding a Contract (8f), withdrawing an Offer, removing a fee's payment, clearing a gap, and an Invoice's "Void" and "Write off" (Imani and Camille (Millie Boyd), Dee; #271's acceptance criteria name no confirm step and record no decision against one).
+   - a. The header strip holds "End care" (and "Start care" once care has ended), the due date's Change and the Doulas' Change or "Take off" (#3039, D5). Each act there that is not undone (ending care, taking a Doula off) asks first, in a dialog that says in words what it does, with the destructive Button and Cancel, and nothing changes until the confirm. The header's top row holds only "Message the Client" and the phone link. In a pane, every act that is not undone asks first the same way, in words that say what it does: voiding a Contract (8f), withdrawing an Offer, removing a fee's payment, clearing a gap, and an Invoice's "Void" and "Write off" (Imani and Camille (Millie Boyd), Dee; #271's acceptance criteria name no confirm step and record no decision against one).
    - b. Priya is shown no control, link, section or fact whose read or act the BFF refuses her (no "Nothing owed" where she may not read money); Lena's is T7.
    - c. T7 passes.
 6. **Recognition rather than recall**
@@ -110,7 +110,7 @@ Each is a hypothesis from the persona records (`docs/personas`, `docs/journeys`,
 
      | Pane | Act | Reader and Client |
      | --- | --- | --- |
-     | On call | "Record a time out of reach" | Renata, Camille (Millie Boyd) |
+     | On call | "Add a time a Doula cannot be reached" | Renata, Camille (Millie Boyd) |
      | Birth outcome | the question's first answer | Priya, Camille (Millie Boyd) |
      | Contract | "Change the Draft Contract" | Renata, Odalys |
      | Care Plan | "Add" on an unanswered question | Priya, Camille (Millie Boyd) |
@@ -242,4 +242,4 @@ Each is a hypothesis from the persona records (`docs/personas`, `docs/journeys`,
   - **3b, Void and Write off.** They ask first (5a, written this morning), so 3b no longer calls them one press.
   - **6d, which marks keep a line up.** Only a mark the Engagement read knows; a mark that lands with a pane read moving its line would fail 1a.
 
-- **2026-12-12, after round 2 (the founder, F1).** The strip says "Care" where it said "Care phase", the act "Mark care complete" is "End care" and "Mark care as active" is "Reopen care", with the dialog heading and confirm Button following. T2, T9, 5a and 6b read the new words. 6c: a Doula fee's first line is "Owed to {Doula} since {day}". T8: the On call line reads "On call, nobody on call now", or "nobody tonight" only when tonight is the uncovered time. Details names the Client's sign-in "Client sign-in: set up", "invited, not used yet" or "not invited", where it said "Portal invite". No check changes its number.
+- **2026-12-12, after round 2 (the founder, F1).** The strip says "Care" where it said "Care phase", the act "Mark care complete" is "End care" and "Mark care as active" is "Start care", with the dialog heading and confirm Button following. T2, T9, 5a and 6b read the new words. 6c: a Doula fee's first line is "Owed to {Doula} since {day}". T8: the On call line reads "On call, nobody on call now", or "nobody tonight" only when tonight is the uncovered time. Details names the Client's sign-in "Client sign-in: set up", "invited, not used yet" or "not invited", where it said "Portal invite". No check changes its number.

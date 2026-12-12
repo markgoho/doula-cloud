@@ -614,7 +614,7 @@
 
 	function statusMoveLabel(move: string): string {
 		if (move === 'completed') return 'End care';
-		return displayStatus === 'completed' ? 'Reopen (correction)' : 'Reopen care';
+		return displayStatus === 'completed' ? 'Reopen (correction)' : 'Start care';
 	}
 
 	// Visits are newest-logged-first from the BFF (#446); a further page is
