@@ -115,6 +115,13 @@ describe('MessageThread.svelte thread', () => {
 		await expect.element(page.getByRole('textbox')).toBeVisible();
 	});
 
+	it('draws no day separator and no rule above the reply row on an empty thread', async () => {
+		const { container } = await setup({ messages: [], emptyMessage: 'No Messages yet.' });
+
+		expect(container.querySelectorAll('li.day')).toHaveLength(0);
+		expect(container.querySelector('form.reply')!.classList.contains('is-empty')).toBe(true);
+	});
+
 	it('renders each message with its sender, time and body, in a list', async () => {
 		await setup();
 
@@ -429,6 +436,30 @@ describe('MessageThread.svelte reply row', () => {
 		await expect.element(messageField()).not.toHaveFocus();
 
 		await rerender({ composeRequest: 4 });
+
+		await expect.element(messageField()).toHaveFocus();
+	});
+
+	it('brings the newest Message into view before it focuses the field, and keeps the row’s height for it to clear', async () => {
+		const scrolled = recordScrolls();
+		const { rerender, container } = await setup({ composeRequest: 0 });
+		scrolled.length = 0;
+
+		await rerender({ composeRequest: 1 });
+
+		await expect.element(messageField()).toHaveFocus();
+		expect(scrolled.map((element) => element.textContent)).toEqual([expect.stringContaining('A photo for you')]);
+		const rowHeight = Math.ceil(container.querySelector('form')!.getBoundingClientRect().height);
+		await expect
+			.poll(() => (container.querySelector('.thread') as HTMLElement).style.getPropertyValue('--reply-row-block-size'))
+			.toBe(`${rowHeight}px`);
+		vi.restoreAllMocks();
+	});
+
+	it('focuses the field with nothing to scroll to on an empty thread', async () => {
+		const { rerender } = await setup({ messages: [], composeRequest: 0 });
+
+		await rerender({ composeRequest: 1 });
 
 		await expect.element(messageField()).toHaveFocus();
 	});

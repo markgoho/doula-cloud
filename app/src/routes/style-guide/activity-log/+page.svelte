@@ -28,6 +28,23 @@
 	</stack-l>
 
 	<stack-l space="var(--space-4)">
+		<h2>Narrowed by kind</h2>
+		<ActivityLog
+			lines={lines.slice(0, 2)}
+			timeZone="America/New_York"
+			kinds={{
+				current: 'money',
+				options: [
+					{ kind: '', label: 'Everything', href: '#all' },
+					{ kind: 'money', label: 'Money', href: '#money' },
+					{ kind: 'visits', label: 'Visits', href: '#visits' },
+					{ kind: 'messages', label: 'Messages', href: '#messages' }
+				]
+			}}
+		/>
+	</stack-l>
+
+	<stack-l space="var(--space-4)">
 		<h2>One line</h2>
 		<ActivityLog lines={lines.slice(0, 1)} timeZone="America/New_York" />
 	</stack-l>

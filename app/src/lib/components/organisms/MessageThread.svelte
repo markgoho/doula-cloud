@@ -167,7 +167,7 @@
 	// What the docked row covers, so a Message or control scrolled to is
 	// brought out from under it however tall the row has grown.
 	function clearDock() {
-		if (form) root?.style.setProperty('--dock-clearance', `calc(${form.offsetHeight}px + var(--space-2))`);
+		if (form) root?.style.setProperty('--reply-row-block-size', `${Math.ceil(form.getBoundingClientRect().height)}px`);
 	}
 
 	function observeDock(element: HTMLElement) {
@@ -191,7 +191,10 @@
 	$effect(() => {
 		if (composeRequest === handledRequest) return;
 		handledRequest = composeRequest;
-		void tick().then(() => replyField()?.focus());
+		void tick().then(() => {
+			landOnNewest();
+			replyField()?.focus({ preventScroll: messages.length > 0 });
+		});
 	});
 
 	async function showEarlier() {
@@ -327,7 +330,7 @@
 		<Text text={cannotSendReason} />
 	{:else}
 		<!-- stacked-form:ignore: a one-row reply field, not a stack of labeled fields -->
-		<form class="reply" bind:this={form} {@attach observeDock} onsubmit={handleSubmit} novalidate>
+		<form class="reply" class:is-empty={messages.length === 0} bind:this={form} {@attach observeDock} onsubmit={handleSubmit} novalidate>
 			<!-- In the docked row, so what a send says and what it refused are never under it. -->
 			{#if sentMessage || submission.errors.length > 0}
 				<div class="above">
@@ -392,11 +395,11 @@
 <style>
 	@layer components {
 		.thread {
-			--dock-clearance: calc(var(--hit-target-min) + 2 * var(--space-3) + var(--space-2));
+			--reply-row-block-size: calc(var(--hit-target-min) + 2 * var(--space-3));
 		}
 
 		.earlier :global(button) {
-			scroll-margin-block-end: var(--dock-clearance);
+			scroll-margin-block-end: var(--reply-row-block-size);
 		}
 
 		ul {
@@ -424,7 +427,7 @@
 			border-radius: calc(var(--radius) * 2);
 			background-color: var(--color-surface-container-high);
 			overflow-wrap: anywhere;
-			scroll-margin-block-end: var(--dock-clearance);
+			scroll-margin-block-end: var(--reply-row-block-size);
 		}
 
 		.message.own {
@@ -451,7 +454,7 @@
 		}
 
 		.message :global(button) {
-			scroll-margin-block-end: var(--dock-clearance);
+			scroll-margin-block-end: var(--reply-row-block-size);
 		}
 
 		.meta {
@@ -479,6 +482,10 @@
 			padding-block: var(--space-3);
 			background-color: var(--color-surface);
 			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+		}
+
+		.reply.is-empty {
+			border-block-start: none;
 		}
 
 		.reply :global(textarea) {
