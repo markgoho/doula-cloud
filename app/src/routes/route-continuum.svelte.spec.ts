@@ -527,16 +527,14 @@ function toRouteFloorKey(condition: Condition): string {
  * the table's floor is its facts beside a note's longest word. Since
  * #2098 the Engagement's Activity ledger and both histories on a Staff
  * member's page wrap their What column the same way, and since #2112
- * every activity ledger does: the hub's keeps a floor of its own, lowered
- * from 48rem to 28.5rem. Since #2146 the Invoices on an Engagement are
+ * every activity ledger did, until #3058 drew them as logs by day. Since #2146 the Invoices on an Engagement are
  * measured with the typical screen's rows too, with their Invoice and Sent
  * columns: an Owner's rows need 586px and an employee Doula's 480px
  * (macOS/Chromium), under 55rem, so they keep DataTable's own floor.
  */
 const ROUTE_FLOORS: Readonly<Record<string, string>> = {
-	// The hub's two tables floor LOWER than 55rem (#2063): both sit in its
+	// The hub's table floors LOWER than 55rem (#2063): it sits in the
 	// primary column, which is narrower than that at a laptop's window.
-	'practices/[practiceId]#activity-table': 'Recent activity',
 	'practices/[practiceId]#waiting-table': 'Clients waiting on a reply',
 	'practices/[practiceId]/invoices#invoices-table': 'The invoice list',
 	'practices/[practiceId]/contracts#contracts-table': 'The Contracts list',

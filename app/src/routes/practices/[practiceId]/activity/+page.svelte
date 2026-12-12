@@ -6,23 +6,24 @@
 	 * width and the record stays whole one press away -- CLAUDE.md's audit
 	 * trail asks that "how did this come to be?" always has an answer.
 	 *
-	 * The same columns as every other ledger (`activityLedgerColumns`), and
-	 * the same per-row gate on the BFF (#486): a Doula reads the rows about
+	 * Drawn as the day-grouped log every other Activity is (#3058), and
+	 * with the same per-row gate on the BFF (#486): a Doula reads the rows about
 	 * her own work, an Owner or Admin reads the Practice's.
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
-		activityLedgerColumns,
-		hasLedgerRowClockTime,
+		activityFeedText,
+		activityIcon,
 		loadPracticeActivityPage,
 		type ActivityEntry
 	} from '#lib/activityLedger.js';
 	import { practiceTimeZone, practiceZoneNote } from '#lib/practiceZone.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
+	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 
@@ -33,7 +34,7 @@
 	});
 	// The first page's read; the pages after it are `activity`'s own.
 	const firstPage = new PageRead();
-	const zoneNote = $derived(practiceZoneNote(activity.items.some((row) => hasLedgerRowClockTime(row))));
+	const zoneNote = $derived(practiceZoneNote(activity.items.length > 0));
 
 	onMount(() =>
 		firstPage.load(async () => {
@@ -50,15 +51,26 @@
 {/snippet}
 
 {#snippet content()}
-	<DataTable
-		columns={activityLedgerColumns(practiceTimeZone())}
-		rows={activity.items}
-		hasMore={activity.hasMore}
-		onLoadMore={() => activity.loadMore()}
-		isLoadingMore={activity.isLoadingMore}
-		loadMoreError={activity.loadMoreError}
-		emptyMessage="Nothing has happened yet."
-	/>
+	{#if activity.items.length === 0}
+		<EmptyState message="Nothing has happened yet." />
+	{:else}
+		<ActivityLog
+			dayLevel={2}
+			timeZone={practiceTimeZone()}
+			lines={activity.items.map((row) => ({
+				at: row.createdAt,
+				icon: activityIcon(row.action),
+				text: activityFeedText(row, practiceTimeZone()),
+				who: row.actorName
+			}))}
+			more={{
+				hasMore: activity.hasMore,
+				isLoading: activity.isLoadingMore,
+				error: activity.loadMoreError,
+				onLoadMore: () => activity.loadMore()
+			}}
+		/>
+	{/if}
 {/snippet}
 
 <ListPage

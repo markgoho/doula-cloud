@@ -65,8 +65,8 @@
 		type WaitingVisits
 	} from '#lib/waitingVisits.js';
 	import {
-		activityLedgerColumns,
-		hasLedgerRowClockTime,
+		activityFeedText,
+		activityIcon,
 		loadPracticeActivityPage,
 		RECENT_ACTIVITY_ROWS,
 		type ActivityEntry
@@ -80,6 +80,8 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import SecondFactorRecommendation from '#lib/components/molecules/SecondFactorRecommendation.svelte';
 	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
+	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -283,7 +285,7 @@
 		practiceZoneNote(
 			(isDoula(session) && (landing?.openOffers.some((offer) => isOpen(offer)) ?? false)) ||
 				waitingOnReply.items.some((item) => hasClockTime(item.lastMessageAt)) ||
-				recentActivity.some((row) => hasLedgerRowClockTime(row))
+				recentActivity.length > 0
 		)
 	);
 
@@ -678,14 +680,19 @@
 			{#if activityError}
 				<Notice variant="error" message={activityError} />
 			{:else}
-				<div class="activity-table">
-					<DataTable
-						columns={activityLedgerColumns(session.timezone)}
-						rows={recentActivity}
-						hasMore={false}
-						emptyMessage="Nothing has happened yet."
+				{#if recentActivity.length === 0}
+					<EmptyState message="Nothing has happened yet." />
+				{:else}
+					<ActivityLog
+						timeZone={session.timezone}
+						lines={recentActivity.map((row) => ({
+							at: row.createdAt,
+							icon: activityIcon(row.action),
+							text: activityFeedText(row, session.timezone),
+							who: row.actorName
+						}))}
 					/>
-				</div>
+				{/if}
 			{/if}
 			{#if recentActivity.length > 0}
 				<Link
@@ -821,12 +828,7 @@
 			list-style: none;
 		}
 
-		.activity-table {
-			container: activity-table / inline-size;
-		}
-
-		.waiting-table > :global(*),
-		.activity-table > :global(*) {
+		.waiting-table > :global(*) {
 			font-size: var(--text-body-size);
 			--data-table-table-display: none;
 			--data-table-records-display: grid;
@@ -834,13 +836,6 @@
 
 		@container waiting-table (min-width: 25.5rem) {
 			.waiting-table > :global(*) {
-				--data-table-table-display: table;
-				--data-table-records-display: none;
-			}
-		}
-
-		@container activity-table (min-width: 28.5rem) {
-			.activity-table > :global(*) {
 				--data-table-table-display: table;
 				--data-table-records-display: none;
 			}

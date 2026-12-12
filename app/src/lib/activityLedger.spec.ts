@@ -5,12 +5,11 @@ import { jsonResponse } from './testResponse.js';
 import {
 	activityEventText,
 	activityIcon,
-	activityLedgerColumns,
-	clientActivityLedgerColumns,
+	activityFeedText,
+	clientActivityText,
 	describeActivityAction,
 	loadEngagementActivityPage,
 	loadPortalActivityPage,
-	hasLedgerRowClockTime,
 	loadPracticeActivityPage,
 	type ActivityEntry
 } from './activityLedger.js';
@@ -57,6 +56,11 @@ describe('activityIcon', () => {
 	});
 });
 
+const feedWords = (timeZone: string) => ({
+	accessor: (row: ActivityEntry) => activityFeedText(row, timeZone)
+});
+const clientWords = () => ({ accessor: clientActivityText });
+
 describe('activityEventText', () => {
 	it('reads the detail sentence first, as the What column does', () => {
 		const row: ActivityEntry = {
@@ -66,7 +70,7 @@ describe('activityEventText', () => {
 			detail: 'Visit reassigned from Maya to Lena',
 			createdAt: '2026-11-19T15:00:00Z'
 		};
-		expect(activityEventText(row, 'UTC')).toBe(activityLedgerColumns('UTC')[1]!.accessor(row));
+		expect(activityEventText(row, 'UTC')).toBe(activityFeedText(row, 'UTC'));
 	});
 });
 
@@ -167,8 +171,8 @@ const entry = (overrides: Partial<ActivityEntry> = {}): ActivityEntry => ({
 // eslint-disable-next-line unicorn/no-null -- the write side records an empty side of a change as JSON null, never an absent key
 const recordedNull = null;
 
-describe('activityLedgerColumns: an Engagement fact, from what to what (#1423)', () => {
-	const what = activityLedgerColumns('America/New_York')[1];
+describe('activityFeedText: an Engagement fact, from what to what (#1423)', () => {
+	const what = feedWords('America/New_York');
 
 	it.each([
 		['care_phase_changed', { statusBefore: 'intake', statusAfter: 'active' }, 'Care phase changed for the Client: Intake to Active'],
@@ -275,9 +279,9 @@ describe('activityLedgerColumns: an Engagement fact, from what to what (#1423)',
 	});
 });
 
-describe('activityLedgerColumns', () => {
+describe('activityFeedText', () => {
 	it('shows the reassignment as a move between two named people', () => {
-		const what = activityLedgerColumns('America/New_York')[1];
+		const what = feedWords('America/New_York');
 
 		expect(what.accessor(entry({ detail: 'Visit reassigned from Ana Silva to Mira Osei' }))).toBe(
 			'Visit reassigned from Ana Silva to Mira Osei'
@@ -290,7 +294,7 @@ describe('activityLedgerColumns', () => {
 		const addedAt = '2026-11-02T10:11:00Z';
 
 		it('names a dated Visit by its date, on the Engagement ledger from the diff', () => {
-			const what = activityLedgerColumns('America/New_York')[1];
+			const what = feedWords('America/New_York');
 
 			expect(what.accessor(entry({ detail, diff: { visitScheduledAt: scheduledAt, visitCreatedAt: addedAt } }))).toBe(
 				`Visit on ${formatInstantWithClock(scheduledAt, 'America/New_York')} reassigned from Ana Silva to Mira Osei`
@@ -298,7 +302,7 @@ describe('activityLedgerColumns', () => {
 		});
 
 		it('names a Visit with no date by when it was added', () => {
-			const what = activityLedgerColumns('America/New_York')[1];
+			const what = feedWords('America/New_York');
 
 			expect(what.accessor(entry({ detail, diff: { visitScheduledAt: recordedNull, visitCreatedAt: addedAt } }))).toBe(
 				`Visit not yet scheduled (added ${formatInstantWithSeconds(addedAt, 'America/New_York')}) reassigned from Ana Silva to Mira Osei`
@@ -306,14 +310,14 @@ describe('activityLedgerColumns', () => {
 		});
 
 		it('keeps a row written before the Visit was recorded as it was', () => {
-			const what = activityLedgerColumns('America/New_York')[1];
+			const what = feedWords('America/New_York');
 
 			expect(what.accessor(entry({ detail, diff: { assignedStaffIdBefore: 'a', assignedStaffIdAfter: 'b' } }))).toBe(detail);
 			expect(what.accessor(entry())).toBe('Visit for the Client given to another doula');
 		});
 
 		it('names the Visit on the Practice-wide feed from its two fields', () => {
-			const what = activityLedgerColumns('America/New_York')[1];
+			const what = feedWords('America/New_York');
 
 			expect(what.accessor(entry({ subjectName: 'Grace Whitfield', visitScheduledAt: scheduledAt, visitAddedAt: addedAt }))).toBe(
 				`Visit on ${formatInstantWithClock(scheduledAt, 'America/New_York')} for Grace Whitfield given to another doula`
@@ -324,7 +328,7 @@ describe('activityLedgerColumns', () => {
 		});
 
 		it('names both Doulas on the Practice-wide feed when the row carries them (#2672)', () => {
-			const what = activityLedgerColumns('America/New_York')[1];
+			const what = feedWords('America/New_York');
 			const move = { subjectName: 'Grace Whitfield', reassignedFromName: 'Delia Marchetti', reassignedToName: 'Priya Raman' };
 
 			expect(what.accessor(entry({ ...move, visitScheduledAt: scheduledAt, visitAddedAt: addedAt }))).toBe(
@@ -339,14 +343,14 @@ describe('activityLedgerColumns', () => {
 		});
 
 		it('leaves any other action alone', () => {
-			const what = activityLedgerColumns('America/New_York')[1];
+			const what = feedWords('America/New_York');
 
 			expect(what.accessor(entry({ action: 'visit_logged', visitScheduledAt: scheduledAt }))).toBe('Visit added for the Client');
 		});
 	});
 
 	it('says what a Contracts download took, from its diff (#2954)', () => {
-		const what = activityLedgerColumns('America/New_York')[1];
+		const what = feedWords('America/New_York');
 		const diff = { view: 'signed', sentFrom: '2026-10-01', sentTo: '2026-10-31', rows: 3, searched: false };
 
 		expect(what.accessor(entry({ action: 'contracts_exported', diff }))).toBe('Contracts downloaded. 3 Contracts: signed, sent in October 2026');
@@ -355,7 +359,7 @@ describe('activityLedgerColumns', () => {
 
 	// #2871: the download's row says what left, never the search's text.
 	it('says what an Invoices download took, from its diff', () => {
-		const what = activityLedgerColumns('America/New_York')[1];
+		const what = feedWords('America/New_York');
 		const diff = { view: 'unpaid', sentFrom: '2026-10-01', sentTo: '2026-10-31', rows: 14, searched: true };
 
 		expect(what.accessor(entry({ action: 'invoices_exported', diff }))).toBe(
@@ -366,7 +370,7 @@ describe('activityLedgerColumns', () => {
 	});
 
 	it('says what left in a Clients download (#2891)', () => {
-		const what = activityLedgerColumns('America/New_York')[1];
+		const what = feedWords('America/New_York');
 		const diff = { owes: true, doulaId: 'staff-2', rows: 16, searched: true };
 
 		expect(what.accessor(entry({ action: 'clients_exported', diff }))).toBe("Clients downloaded. 16 Clients: who owe money, one Doula's, with a search");
@@ -375,7 +379,7 @@ describe('activityLedgerColumns', () => {
 	});
 
 	it('says what a change to the on-call rule changed, from its diff', () => {
-		const what = activityLedgerColumns('America/New_York')[1];
+		const what = feedWords('America/New_York');
 		const week = { startRule: 'gestational_week', startWeek: 37, graceDays: 14 };
 		const said = (after: object) =>
 			what.accessor(entry({ action: 'practice_on_call_changed', diff: { before: week, after: { ...week, ...after } } }));
@@ -398,7 +402,7 @@ describe('activityLedgerColumns', () => {
 	});
 
 	it('keeps the fixed words for an on-call rule change whose diff cannot be read', () => {
-		const what = activityLedgerColumns('America/New_York')[1];
+		const what = feedWords('America/New_York');
 
 		expect(what.accessor(entry({ action: 'practice_on_call_changed' }))).toBe('On-call rule changed');
 		expect(what.accessor(entry({ action: 'practice_on_call_changed', diff: { before: 'x', after: 5 } }))).toBe(
@@ -418,13 +422,13 @@ describe('activityLedgerColumns', () => {
 	});
 
 	it("says the row's own words for an entry carrying no detail (#2006)", () => {
-		const what = activityLedgerColumns('America/New_York')[1];
+		const what = feedWords('America/New_York');
 
 		expect(what.accessor(entry({ action: 'invoice_raised' }))).toBe('Invoice created for the Client');
 	});
 
 	it('names the person a roster change happened to (#1148)', () => {
-		const what = activityLedgerColumns('America/New_York')[1];
+		const what = feedWords('America/New_York');
 
 		expect(
 			what.accessor(
@@ -434,20 +438,15 @@ describe('activityLedgerColumns', () => {
 	});
 
 	it('names the Client an Engagement row is about (#2006)', () => {
-		const what = activityLedgerColumns('America/New_York')[1];
+		const what = feedWords('America/New_York');
 
 		expect(
 			what.accessor(entry({ action: 'invoice_raised', subjectKind: 'engagement', subjectName: 'Amara' }))
 		).toBe('Invoice created for Amara');
 	});
 
-	it('wraps only the What column, on every ledger (#2098, #2112)', () => {
-		expect(activityLedgerColumns('America/New_York').map((column) => Boolean(column.wraps))).toEqual([false, true, false]);
-		expect(clientActivityLedgerColumns('America/New_York').map((column) => Boolean(column.wraps))).toEqual([false, true, false]);
-	});
-
 	it("does not append a subject name to the server's own detail sentence (#1148)", () => {
-		const what = activityLedgerColumns('America/New_York')[1];
+		const what = feedWords('America/New_York');
 
 		expect(
 			what.accessor(
@@ -457,24 +456,15 @@ describe('activityLedgerColumns', () => {
 	});
 });
 
-describe('clientActivityLedgerColumns (#708)', () => {
-	it('keeps the staff column set everywhere but the event text', () => {
-		const staff = activityLedgerColumns('America/New_York');
-		const client = clientActivityLedgerColumns('America/New_York');
-
-		expect(client.map((column) => column.label)).toEqual(staff.map((column) => column.label));
-		expect(client[0].accessor(entry())).toBe(staff[0].accessor(entry()));
-		expect(client[2].accessor(entry())).toBe(staff[2].accessor(entry()));
-	});
-
+describe('clientActivityText (#708)', () => {
 	it('says the register phrase, not the raw action, for the row the ticket names', () => {
-		const what = clientActivityLedgerColumns('America/New_York')[1];
+		const what = clientWords();
 
 		expect(what.accessor(entry({ action: 'birth_plan_edited' }))).toBe('Your birth plan was updated.');
 	});
 
 	it("ignores a detail sentence, which is the staff register's own prose", () => {
-		const what = clientActivityLedgerColumns('America/New_York')[1];
+		const what = clientWords();
 
 		expect(
 			what.accessor(
@@ -484,7 +474,7 @@ describe('clientActivityLedgerColumns (#708)', () => {
 	});
 
 	it('never names a Staff member a subject name would carry (#1148)', () => {
-		const what = clientActivityLedgerColumns('America/New_York')[1];
+		const what = clientWords();
 
 		expect(
 			what.accessor(entry({ action: 'birth_plan_edited', subjectName: 'Renata Alvarez' }))
@@ -492,34 +482,9 @@ describe('clientActivityLedgerColumns (#708)', () => {
 	});
 
 	it('refuses an action the register does not phrase', () => {
-		const what = clientActivityLedgerColumns('America/New_York')[1];
+		const what = clientWords();
 
 		expect(() => what.accessor(entry({ action: 'offer_sent' }))).toThrow('no Client wording');
-	});
-});
-
-describe('hasLedgerRowClockTime', () => {
-	const now = new Date('2026-08-14T20:12:00Z');
-	const row: ActivityEntry = {
-		action: 'invoice_raised',
-		actorKind: 'staff',
-		actorName: 'Mark Goho',
-		subjectName: 'Amara',
-		createdAt: '2026-08-14T18:12:00Z'
-	};
-
-	it('is false for a row that reads "2 hours ago"', () => {
-		expect(hasLedgerRowClockTime(row, now)).toBe(false);
-	});
-
-	it('is true for a row old enough to read a clock time', () => {
-		expect(hasLedgerRowClockTime({ ...row, createdAt: '2026-08-10T18:12:00Z' }, now)).toBe(true);
-	});
-
-	it('is true for a recent row that names the time of the Visit it moved', () => {
-		expect(
-			hasLedgerRowClockTime({ ...row, action: 'visit_reassigned', visitScheduledAt: '2026-08-20T14:00:00Z' }, now)
-		).toBe(true);
 	});
 });
 
@@ -537,7 +502,7 @@ describe('activityEventText: the Engagement record names no Client (#3105)', () 
 	});
 
 	it('still names the Client on a ledger that spans Clients', () => {
-		expect(activityLedgerColumns('UTC')[1]!.accessor(entry({ action: 'visit_logged', subjectName: 'Amara Osei' }))).toBe(
+		expect(activityFeedText(entry({ action: 'visit_logged', subjectName: 'Amara Osei' }), 'UTC')).toBe(
 			'Visit added for Amara Osei'
 		);
 	});

@@ -23,7 +23,8 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import {
-		clientActivityLedgerColumns,
+		activityIcon,
+		clientActivityText,
 		loadPortalActivityPage,
 		type ActivityEntry
 	} from '#lib/activityLedger.js';
@@ -56,6 +57,9 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import Details from '#lib/components/atoms/Details.svelte';
+	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
+	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import DataTable from '#lib/components/organisms/DataTable.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
@@ -294,16 +298,27 @@
 	{#if activityError}
 		<Notice variant="error" message={activityError} />
 	{:else}
-		<DataTable
-			disclosure="Show what has happened"
-			columns={clientActivityLedgerColumns(page.data.practiceTimezone)}
-			rows={activity.items}
-			hasMore={activity.hasMore}
-			onLoadMore={() => activity.loadMore()}
-			isLoadingMore={activity.isLoadingMore}
-			loadMoreError={activity.loadMoreError}
-			emptyMessage="Nothing has happened yet."
-		/>
+		<Details summary="Show what has happened">
+			{#if activity.items.length === 0}
+				<EmptyState message="Nothing has happened yet." />
+			{:else}
+				<ActivityLog
+					timeZone={page.data.practiceTimezone}
+					lines={activity.items.map((row) => ({
+						at: row.createdAt,
+						icon: activityIcon(row.action),
+						text: clientActivityText(row),
+						who: row.actorName
+					}))}
+					more={{
+						hasMore: activity.hasMore,
+						isLoading: activity.isLoadingMore,
+						error: activity.loadMoreError,
+						onLoadMore: () => activity.loadMore()
+					}}
+				/>
+			{/if}
+		</Details>
 	{/if}
 {/snippet}
 

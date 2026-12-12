@@ -42,27 +42,6 @@
 		onLoadMore
 	}: Properties = $props();
 
-	let log = $state<HTMLElement>();
-	let firstNewIndex = $state<number>();
-
-	function loadMore() {
-		firstNewIndex = entries.length;
-		onLoadMore();
-	}
-
-	$effect(() => {
-		if (firstNewIndex === undefined || isLoadingMore) return;
-		const index = firstNewIndex;
-		if (entries.length <= index) {
-			if (loadMoreError) firstNewIndex = undefined;
-			return;
-		}
-		firstNewIndex = undefined;
-		const entry = log?.querySelectorAll<HTMLLIElement>(':scope section > ul > li')[index];
-		entry?.setAttribute('tabindex', '-1');
-		entry?.focus();
-	});
-
 	const joined = $derived.by(() => {
 		const last = mergedFrom.at(-1);
 		if (!last) return;
@@ -86,29 +65,15 @@
 {:else if entries.length === 0}
 	<EmptyState message="Nothing has happened yet." />
 {:else}
-	<div bind:this={log}>
-		<ActivityLog
-			timeZone={zone}
-			lines={entries.map((entry) => ({
-				at: entry.at,
-				icon: activityIconFor(entry),
-				text: activityWords(entry),
-				who: actorWords(entry.actorName, entry.actorStaffId, staffId),
-				lists: activityFactLists(entry)
-			}))}
-		/>
-	</div>
-	{#if loadMoreError}
-		<Notice variant="error" message={loadMoreError} />
-	{/if}
-	{#if hasMore}
-		<div>
-			<Button
-				label={loadMoreError ? 'Try again' : 'Load more'}
-				variant="secondary"
-				loading={isLoadingMore}
-				onClick={loadMore}
-			/>
-		</div>
-	{/if}
+	<ActivityLog
+		timeZone={zone}
+		lines={entries.map((entry) => ({
+			at: entry.at,
+			icon: activityIconFor(entry),
+			text: activityWords(entry),
+			who: actorWords(entry.actorName, entry.actorStaffId, staffId),
+			lists: activityFactLists(entry)
+		}))}
+		more={{ hasMore, isLoading: isLoadingMore, error: loadMoreError, onLoadMore }}
+	/>
 {/if}

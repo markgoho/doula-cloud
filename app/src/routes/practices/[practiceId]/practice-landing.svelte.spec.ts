@@ -1179,13 +1179,8 @@ describe('the Practice landing page', () => {
 	});
 
 	// #486 AC1/AC3: the practice-wide feed, low on the page, rendered
-	// through OverviewHub's own `feed` slot with the ledger's three
-	// columns -- when, what, who.
+	// through OverviewHub's own `feed` slot as the day-grouped log (#3058).
 	it('renders the practice-wide activity feed low on the page', async () => {
-		// DataTable's own table view needs a frame wider than its content
-		// floor (55rem, DataTable.svelte) or it renders the narrow
-		// record view instead, whose cells carry no `cell` role -- see
-		// DataTable.svelte.spec.ts's own WIDE viewport for the same reason.
 		await testPage.viewport(1440, 900);
 		await setup({
 			overrides: {
@@ -1207,8 +1202,8 @@ describe('the Practice landing page', () => {
 		});
 
 		await expect.element(testPage.getByRole('heading', { name: 'Recent activity' })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'Invoice created for Amara' })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'Mark Goho' })).toBeVisible();
+		await expect.element(testPage.getByText('Invoice created for Amara')).toBeVisible();
+		await expect.element(testPage.getByText('Mark Goho', { exact: true })).toBeVisible();
 	});
 
 	// #2006: the Overview shows the newest few rows and sends the reader to
@@ -1227,8 +1222,8 @@ describe('the Practice landing page', () => {
 		}));
 		await setup({ overrides: { activity: jsonResponse({ items, hasMore: true, nextCursor: 'c1' }) } });
 
-		await expect.element(testPage.getByRole('cell', { name: 'Visit added for Client 8', exact: true })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'Visit added for Client 9', exact: true })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Visit added for Client 8', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Visit added for Client 9', { exact: true })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('button', { name: /load more/i })).not.toBeInTheDocument();
 		await expect
 			.element(testPage.getByRole('link', { name: 'See all activity' }))
@@ -1307,7 +1302,7 @@ describe('the Practice landing page while its lists are loading (#2245)', () => 
 			})
 		);
 
-		await expect.element(testPage.getByRole('cell', { name: 'Invoice created for Amara' })).toBeVisible();
+		await expect.element(testPage.getByText('Invoice created for Amara')).toBeVisible();
 		expect(loadingStatus().elements()).toHaveLength(0);
 	});
 

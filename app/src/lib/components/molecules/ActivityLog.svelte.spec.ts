@@ -99,7 +99,85 @@ describe('ActivityLog.svelte', () => {
 	});
 });
 
-const LONG_LABEL = 'Consents to photos at the birth: Hospitalbirthcenterorhomebirthphotographyconsentquestion';
+describe('ActivityLog.svelte, read a page at a time (#3058)', () => {
+	const first = [line('2024-11-19T14:31:00Z', 'Invoice paid')];
+
+	it('says nothing of more where there is no more', async () => {
+		await render(ActivityLog, {
+			props: {
+				lines: first,
+				timeZone: 'America/New_York',
+				more: { hasMore: false, isLoading: false, error: '', onLoadMore: () => {} }
+			}
+		});
+
+		expect(page.getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('asks for the next page, then puts focus on its first line', async () => {
+		let asked = 0;
+		const view = await render(ActivityLog, {
+			props: {
+				lines: first,
+				timeZone: 'America/New_York',
+				more: { hasMore: true, isLoading: false, error: '', onLoadMore: () => asked++ }
+			}
+		});
+
+		await page.getByRole('button', { name: 'Load more' }).click();
+		expect(asked).toBe(1);
+
+		await view.rerender({
+			lines: [...first, line('2024-11-19T14:32:00Z', 'Invoice raised')],
+			timeZone: 'America/New_York',
+			more: { hasMore: false, isLoading: false, error: '', onLoadMore: () => asked++ }
+		});
+
+		await expect.poll(() => document.activeElement?.textContent).toContain('Invoice raised');
+	});
+
+	it('names a failed page and offers to try again', async () => {
+		await render(ActivityLog, {
+			props: {
+				lines: first,
+				timeZone: 'America/New_York',
+				more: { hasMore: true, isLoading: false, error: 'Failed to load more activity', onLoadMore: () => {} }
+			}
+		});
+
+		await expect.element(page.getByText('Failed to load more activity')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+	});
+
+	it('forgets a page that failed, so the next one still takes focus', async () => {
+		const view = await render(ActivityLog, {
+			props: {
+				lines: first,
+				timeZone: 'America/New_York',
+				more: { hasMore: true, isLoading: false, error: '', onLoadMore: () => {} }
+			}
+		});
+		await page.getByRole('button', { name: 'Load more' }).click();
+
+		await view.rerender({
+			lines: first,
+			timeZone: 'America/New_York',
+			more: { hasMore: true, isLoading: false, error: 'Failed', onLoadMore: () => {} }
+		});
+
+		await expect.element(page.getByText('Failed')).toBeVisible();
+
+		await view.rerender({
+			lines: [...first, line('2024-11-19T14:32:00Z', 'Invoice raised')],
+			timeZone: 'America/New_York',
+			more: { hasMore: false, isLoading: false, error: '', onLoadMore: () => {} }
+		});
+
+		expect(document.activeElement?.tagName).not.toBe('LI');
+	});
+});
+
+const LONG_LABEL ='Consents to photos at the birth: Hospitalbirthcenterorhomebirthphotographyconsentquestion';
 
 const counted: Lines[number] = {
 	...line('2024-10-09T14:31:00Z', 'Answers changed: Allergies, Birth setting, Care provider and 2 more'),

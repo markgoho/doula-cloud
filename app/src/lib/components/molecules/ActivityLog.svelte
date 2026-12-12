@@ -31,8 +31,10 @@
 	 * carries the meaning, then who and the clock time, quiet, at the line's
 	 * end, wrapping under the sentence where the line is narrow.
 	 */
+	import Button from '#lib/components/atoms/Button.svelte';
 	import Details from '#lib/components/atoms/Details.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
@@ -41,6 +43,11 @@
 	interface Properties {
 		lines: readonly ActivityLogLine[];
 		timeZone: string;
+		/**
+		 * The level of each day's heading: 3 under a section's own heading, 2 on a
+		 * screen whose title is its only heading above the log.
+		 */
+		dayLevel?: 2 | 3;
 		/**
 		 * A set of links that narrows the log by kind (#2755), drawn above it.
 		 * The current one takes `aria-current="true"` and the chip's applied style; `onPick` runs as a link is followed, for a caller
@@ -51,9 +58,41 @@
 			options: readonly { kind: string; label: string; href: string }[];
 			onPick?: (kind: string, event: MouseEvent) => void;
 		};
+		/**
+		 * A log read a page at a time: "Load more" under it, a failed page's
+		 * message above that button, and focus on the first new line once the
+		 * page lands.
+		 */
+		more?: {
+			hasMore: boolean;
+			isLoading: boolean;
+			error: string;
+			onLoadMore: () => void;
+		};
 	}
 
-	let { lines, timeZone, kinds }: Properties = $props();
+	let { lines, timeZone, dayLevel = 3, kinds, more }: Properties = $props();
+
+	let log = $state<HTMLElement>();
+	let firstNewIndex = $state<number>();
+
+	function loadMore() {
+		firstNewIndex = lines.length;
+		more?.onLoadMore();
+	}
+
+	$effect(() => {
+		if (firstNewIndex === undefined || more?.isLoading) return;
+		const index = firstNewIndex;
+		if (lines.length <= index) {
+			if (more?.error) firstNewIndex = undefined;
+			return;
+		}
+		firstNewIndex = undefined;
+		const entry = log?.querySelectorAll<HTMLLIElement>(':scope section > ul > li')[index];
+		entry?.setAttribute('tabindex', '-1');
+		entry?.focus();
+	});
 
 	const DATE_IN_TEXT = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})(?:, (\d{4}))?\b/g;
 
@@ -78,7 +117,7 @@
 	});
 </script>
 
-<div class="log">
+<div class="log" bind:this={log}>
 	{#if kinds}
 		<div class="kinds">
 			<span class="kinds-label" id={kindsLabelId}>Show:</span>
@@ -99,7 +138,7 @@
 	{/if}
 	{#each days as group, index (index)}
 		<section>
-			<Heading level={3} text={group.day} />
+			<Heading level={dayLevel} text={group.day} />
 			<ul class="entries">
 				{#each group.lines as line, index (index)}
 					<li class="entry">
@@ -125,6 +164,19 @@
 			</ul>
 		</section>
 	{/each}
+	{#if more?.error}
+		<Notice variant="error" message={more.error} />
+	{/if}
+	{#if more?.hasMore}
+		<div>
+			<Button
+				label={more.error ? 'Try again' : 'Load more'}
+				variant="secondary"
+				loading={more.isLoading}
+				onClick={loadMore}
+			/>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -159,7 +211,7 @@
 			list-style: none;
 		}
 
-		section > :global(h3) {
+		section > :global(:is(h2, h3)) {
 			padding-block-end: var(--space-2);
 		}
 
@@ -196,6 +248,9 @@
 			flex-wrap: wrap;
 			gap: var(--space-1) var(--space-3);
 			margin-inline-start: auto;
+			min-inline-size: 0;
+			max-inline-size: 100%;
+			overflow-wrap: anywhere;
 			color: var(--color-on-surface-variant);
 		}
 
