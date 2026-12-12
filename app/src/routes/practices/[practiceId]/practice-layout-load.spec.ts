@@ -31,6 +31,12 @@ const loadArguments = loadEvent(load, {
 	depends
 });
 
+async function holdSession() {
+	const body = { staffId: 'staff-9', practiceName: 'Riverside', roles: ['owner'], isContractor: false };
+	setup({ '/api/practices/practice-1/session': { status: 200, body } });
+	return load(loadArguments);
+}
+
 afterEach(() => {
 	forgetSessionRead();
 	vi.unstubAllGlobals();
@@ -419,9 +425,86 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 		});
 	});
 
-	it('throws with the response status on any other failure', async () => {
-		setup({ '/api/practices/practice-1/session': { status: 500, body: 'boom' } });
+	// #3226: a refused read leaves the page drawn, as no connection does.
+	describe('when the read is refused', () => {
+		it('keeps the session it last read for this Practice, and says the read was refused', async () => {
+			const online = await holdSession();
+			setup({ '/api/practices/practice-1/session': { status: 500, body: 'boom' } });
 
-		await expect(load(loadArguments)).rejects.toMatchObject({ status: 500 });
+			await expect(load(loadArguments)).resolves.toEqual({ ...online, sessionRefused: true });
+		});
+
+		it('with nothing held, builds the session from her Membership, and says the read was refused', async () => {
+			setup({
+				'/api/practices/practice-1/session': { status: 500, body: 'boom' },
+				'/api/staff/session': {
+					status: 200,
+					body: {
+						staffId: 'staff-9',
+						secondFactor: false,
+						memberships: [
+							{ practiceId: 'practice-2', practiceName: 'Hilltop', roles: ['doula'], employmentType: 'employee', timezone: 'America/Denver' },
+							{ practiceId: 'practice-1', practiceName: 'Riverside', roles: ['doula'], employmentType: 'contractor', timezone: 'America/Chicago' }
+						]
+					}
+				}
+			});
+
+			await expect(load(loadArguments)).resolves.toEqual({
+				session: {
+					practiceId: 'practice-1',
+					staffId: 'staff-9',
+					practiceName: 'Riverside',
+					roles: ['doula'],
+					isContractor: true,
+					secondFactor: false,
+					timezone: 'America/Chicago'
+				},
+				sessionRefused: true
+			});
+		});
+
+		it('does not hold a session built from her Membership as the Practice read', async () => {
+			setup({
+				'/api/practices/practice-1/session': { status: 500, body: 'boom' },
+				'/api/staff/session': {
+					status: 200,
+					body: {
+						staffId: 'staff-9',
+						memberships: [
+							{ practiceId: 'practice-1', practiceName: 'Riverside', roles: ['owner'], employmentType: 'employee', timezone: 'America/New_York' }
+						]
+					}
+				}
+			});
+			await load(loadArguments);
+			unreachable();
+
+			await expect(load(loadArguments)).rejects.toThrow('Failed to fetch');
+		});
+
+		it.each([
+			{ name: 'her Staff session is refused too', staffSession: { status: 500, body: 'boom' } },
+			{ name: 'she holds no Membership here', staffSession: { status: 200, body: { staffId: 'staff-9', memberships: [] } } }
+		])('throws with the response status when nothing is held and $name', async ({ staffSession }) => {
+			setup({ '/api/practices/practice-1/session': { status: 500, body: 'boom' }, '/api/staff/session': staffSession });
+
+			await expect(load(loadArguments)).rejects.toMatchObject({ status: 500 });
+		});
+
+		it.each([
+			{ status: 401, location: '/login?returnTo=%2Fpractices%2Fpractice-1%2Fbilling' },
+			{ status: 403, location: '/no-practice' },
+			{ status: 404, location: '/no-practice' }
+		])('still sends a $status where it did, with a session held', async ({ status, location }) => {
+			await holdSession();
+			setup({
+				'/api/practices/practice-1/session': { status, body: 'refused' },
+				'/api/staff/session': { status: 200, body: { memberships: [] } }
+			});
+
+			forgetSessionHeld();
+			await expect(load(loadArguments)).rejects.toMatchObject({ status: 303, location });
+		});
 	});
 });

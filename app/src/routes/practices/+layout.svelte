@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
@@ -12,7 +12,10 @@
 	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
+	import { PRACTICE_SESSION_DEPENDENCY } from '#lib/practiceSession.js';
+	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import type { PracticeOption } from '#lib/components/molecules/PracticeSwitcher.svelte';
 	import StaffFeedback from '#lib/components/organisms/StaffFeedback.svelte';
 	import StaffTopBar, { type NavItem } from '#lib/components/organisms/StaffTopBar.svelte';
@@ -33,6 +36,7 @@
 	// one agency and a contractor Doula at the next, which is why this is
 	// separate from the who-am-I session below.
 	const practiceSession = $derived((page.data as { session?: PracticeSession }).session);
+	const isSessionRefused = $derived((page.data as { sessionRefused?: true }).sessionRefused === true);
 
 	// The list a record was reached from is forgotten once the reader leaves
 	// the record, so a later record reached another way marks Clients.
@@ -235,6 +239,14 @@
 		kept the first Practice's Clients and activity under the second's
 		name. A new Practice is a new page, mounted from nothing.
 	-->
+	{#if isSessionRefused}
+		<stack-l class="session-refused" space="var(--space-related)">
+			<Notice variant="error" message="We could not load this Practice's details." />
+			<div>
+				<Button label="Try again" variant="secondary" onClick={() => invalidate(PRACTICE_SESSION_DEPENDENCY)} />
+			</div>
+		</stack-l>
+	{/if}
 	{#key practiceId}
 		{@render children()}
 	{/key}
@@ -247,6 +259,11 @@
 		   centering in the room past its cap. */
 		main {
 			--page-column-margin-inline: 0;
+		}
+
+		.session-refused {
+			padding-block-start: var(--space-section);
+			padding-inline: var(--page-gutter);
 		}
 	}
 </style>

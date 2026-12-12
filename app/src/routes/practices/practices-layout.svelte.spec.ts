@@ -24,11 +24,13 @@ const pageState = vi.hoisted(() => ({
 vi.mock('$app/state', () => ({ page: pageState }));
 
 const goto = vi.hoisted(() => vi.fn());
+const invalidate = vi.hoisted(() => vi.fn());
 // #2755: the layout forgets a record's origin list after a navigation away
 // from a record; the mock keeps the callback for a test to call.
 const afterNavigateCallbacks = vi.hoisted(() => [] as ((navigation: { to: { url: URL } }) => void)[]);
 vi.mock('$app/navigation', () => ({
 	goto,
+	invalidate,
 	afterNavigate: (callback: (navigation: { to: { url: URL } }) => void) => {
 		afterNavigateCallbacks.push(callback);
 	}
@@ -59,6 +61,7 @@ interface SetupOptions {
 	hasOtherDoulas?: boolean;
 	hasOtherStaff?: boolean;
 	staffSessionRefuses?: boolean;
+	isSessionRefused?: boolean;
 	memberships?: { practiceId: string; practiceName: string; roles: string[]; employmentType?: string }[];
 }
 
@@ -73,6 +76,7 @@ async function setup({
 	hasOtherDoulas,
 	hasOtherStaff,
 	staffSessionRefuses = false,
+	isSessionRefused = false,
 	memberships = ONE_MEMBERSHIP
 }: SetupOptions = {}) {
 	// Pinned wide: the bar keeps both trees in the document with one
@@ -91,7 +95,8 @@ async function setup({
 					...(hasClients !== undefined && { hasClients }),
 					...(hasOtherDoulas !== undefined && { hasOtherDoulas }),
 					...(hasOtherStaff !== undefined && { hasOtherStaff })
-				}
+				},
+				...(isSessionRefused && { sessionRefused: true })
 			}
 		: {};
 	goto.mockReset();
@@ -117,6 +122,24 @@ describe('Staff authenticated layout', () => {
 		await setup();
 
 		await expect.element(page.getByText('staff child content')).toBeVisible();
+	});
+
+	// #3226: a refused Practice session read leaves the page drawn below.
+	describe('when the Practice session read is refused', () => {
+		it('draws the page, says what could not be loaded, and reads the session again on Try again', async () => {
+			await setup({ isSessionRefused: true });
+
+			await expect.element(page.getByText('staff child content')).toBeVisible();
+			await expect.element(page.getByRole('alert')).toHaveTextContent("We could not load this Practice's details.");
+			await page.getByRole('button', { name: 'Try again' }).click();
+			expect(invalidate).toHaveBeenCalledWith('practice:session');
+		});
+
+		it('says nothing when the read was answered', async () => {
+			await setup();
+
+			await expect.element(page.getByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+		});
 	});
 
 	it('gives the page a main landmark for the skip link to target', async () => {
