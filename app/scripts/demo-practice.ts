@@ -150,6 +150,39 @@ const ROOTED_CARE_PLAN_FIELDS = [
 // Camille signed 56 days ago and paid her deposit the day after.
 const CAMILLE_DEPOSIT_PAID_DAYS_AGO = 55;
 
+// Her thread before the three weeks the rest of it covers: 25 Messages, so
+// with the ten after them the thread is longer than the 30 a page holds and
+// "Show earlier Messages" has a page to fetch. They are sent first and dated
+// by camilleHistory, so the newest, and which of them is unanswered, are as
+// they were.
+const CAMILLE_EARLIER_MESSAGES: { from: 'priya' | 'camille'; body: string; daysAgo: number; time: ThenInPracticeZone['time'] }[] = [
+	{ from: 'priya', daysAgo: 61, time: '10:05', body: 'Welcome, Camille. This is where you can reach me between visits. I answer within a day, usually sooner.' },
+	{ from: 'camille', daysAgo: 61, time: '19:30', body: 'Thank you. Marcus and I are glad to have you. We are nervous and excited.' },
+	{ from: 'priya', daysAgo: 60, time: '08:40', body: 'Nervous and excited is the right mix. Write down any question as it comes up and bring the list to our visit.' },
+	{ from: 'camille', daysAgo: 58, time: '21:10', body: 'Is it okay to keep running a couple of times a week?' },
+	{ from: 'priya', daysAgo: 58, time: '21:45', body: 'Walking is easier on your body now, but ask your midwife if running still feels good. Stop if anything pulls or aches.' },
+	{ from: 'camille', daysAgo: 56, time: '20:15', body: 'We signed the contract tonight.' },
+	{ from: 'priya', daysAgo: 56, time: '20:40', body: 'Thank you both, and welcome aboard. Your deposit invoice is in the portal whenever you are ready.' },
+	{ from: 'camille', daysAgo: 55, time: '12:30', body: 'The deposit is paid.' },
+	{ from: 'priya', daysAgo: 55, time: '13:10', body: 'Received, thank you.' },
+	{ from: 'camille', daysAgo: 52, time: '07:50', body: 'Our hospital tour is next Tuesday. Is there anything we should ask?' },
+	{ from: 'priya', daysAgo: 52, time: '12:20', body: 'Ask where your support people wait, how many can be with you at once, and who to call when you arrive.' },
+	{ from: 'camille', daysAgo: 49, time: '17:05', body: 'Thank you for today. The birth plan is starting to feel real.' },
+	{ from: 'priya', daysAgo: 49, time: '18:30', body: 'It is yours, so change anything as you learn. We will go back over it at the next visit.' },
+	{ from: 'camille', daysAgo: 46, time: '22:10', body: 'Marcus cannot stop reading the car seat instructions.' },
+	{ from: 'priya', daysAgo: 46, time: '22:40', body: 'Put it in the car a few weeks early so you are not doing it on the day.' },
+	{ from: 'camille', daysAgo: 42, time: '09:15', body: 'Sorry for the early message. Heartburn all night. Is there anything that helps?' },
+	{ from: 'priya', daysAgo: 42, time: '11:00', body: 'Small meals, nothing heavy before bed, and sleeping propped on a few pillows. Tell your midwife if it gets worse.' },
+	{ from: 'camille', daysAgo: 38, time: '18:20', body: 'Jonah wants to know if the baby will come on a Saturday.' },
+	{ from: 'priya', daysAgo: 38, time: '19:05', body: 'The baby decides. Maybe Jonah can draw a picture to hang in the baby’s room.' },
+	{ from: 'camille', daysAgo: 35, time: '11:45', body: 'Thank you for coming this morning.' },
+	{ from: 'priya', daysAgo: 35, time: '12:30', body: 'Any time. You asked good questions today. We will pick up where we left off at the next visit.' },
+	{ from: 'camille', daysAgo: 30, time: '20:00', body: 'What should we do if contractions start in the middle of the night?' },
+	{ from: 'priya', daysAgo: 30, time: '20:40', body: 'Call or message me right away, whatever the hour. I would rather be woken early than late.' },
+	{ from: 'camille', daysAgo: 26, time: '08:10', body: 'My mother offered to stay with Jonah when it starts. Is that okay?' },
+	{ from: 'priya', daysAgo: 26, time: '09:00', body: 'That is a good plan. Have her bring Jonah’s things the week you reach 37 weeks.' }
+];
+
 /**
 A fixed sign-in account, as the summary prints it.
 */
@@ -463,6 +496,7 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 	await scheduleVisit(request, roster, camille, priya.staffId, instantAfter(today, 3, 16));
 	const camilleSays = (body: string) => send(request, 'POST', `/api/portal/engagements/${camille.engagementId}/messages`, camillePortal, { body });
 	const priyaSays = (body: string) => send(request, 'POST', messagesPath(camille), priya.headers, { body });
+	for (const { from, body } of CAMILLE_EARLIER_MESSAGES) await (from === 'priya' ? priyaSays(body) : camilleSays(body));
 	await priyaSays('Hi Camille, I am on call for you from 37 weeks, three weeks from now. Text or message me here any time.');
 	await camilleSays('Thank you! Is it normal to feel more tired again this week?');
 	await priyaSays('Very normal at this stage. Rest when you can, and we can talk it through at your next visit.');
@@ -1128,7 +1162,7 @@ const at = (daysAgo: number, time: ThenInPracticeZone['time']): ThenInPracticeZo
 
 // Camille Boyd's Engagement as the Engagement record should read it: started
 // ten weeks ago, signed eight, paid a deposit, three Visits behind her and a
-// thread of Messages over the last three weeks. The Activity rows a later
+// thread of 35 Messages over the last nine weeks, one page and a few more. The Activity rows a later
 // step made (Bethany from the due date, the narrowing, tonight's gap) are not
 // listed, so they stay at the moment they were made.
 function camilleHistory(engagementId: string): EngagementHistory {
@@ -1171,6 +1205,7 @@ function camilleHistory(engagementId: string): EngagementHistory {
 			{ action: 'visit_logged', nth: 5, at: at(5, '08:30') }
 		],
 		messages: [
+			...CAMILLE_EARLIER_MESSAGES.map(({ daysAgo, time }) => at(daysAgo, time)),
 			at(21, '10:12'),
 			at(20, '19:48'),
 			at(19, '08:30'),

@@ -25,7 +25,8 @@
 		type OfferState
 	} from '#lib/offer.js';
 	import { emailFormatError, type FormError } from '#lib/formErrors.js';
-	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
+	import { FormSubmission } from '#lib/formSubmission.svelte.js';
+	import { refusedAs } from '#lib/refusalView.js';
 	import { formatCalendarDayThisYear, formatInstantThisYear } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
@@ -165,9 +166,15 @@
 	const isFeeRequired = $derived(selectedType === 'contractor');
 
 	const offerSubmission = new FormSubmission();
+	let offerForbidden = $state('');
+
+	// The one control a refusal naming the address belongs to: the address
+	// field, or the Doula question when the address came off her Membership.
+	const refusalFieldIds = $derived({ email: doulaFieldId ?? (isByEmail ? emailFieldId : targetFieldId) });
 
 	async function handleCreate(event: SubmitEvent) {
 		event.preventDefault();
+		offerForbidden = '';
 		await offerSubmission.run(async () => {
 			const errors: FormError[] = [];
 
@@ -242,7 +249,7 @@
 			// so the status is where focus ends.
 			await tick();
 			sentMessage = sent;
-		}, orThrownMessage);
+		}, refusedAs(refusalFieldIds, (message) => (offerForbidden = message)));
 	}
 
 	/*
@@ -260,6 +267,7 @@
 
 	function cancelForm() {
 		offerSubmission.errors = [];
+		offerForbidden = '';
 		isFormOpen = false;
 	}
 
@@ -549,6 +557,10 @@
 				<Textarea {id} {describedBy} {invalid} value={terms} onInput={(next) => (terms = next)} />
 			{/snippet}
 		</LabeledField>
+
+		{#if offerForbidden}
+			<Notice variant="error" message={offerForbidden} isFocusedOnAppear />
+		{/if}
 
 		<FormActions>
 			<Button label="Send Offer" type="submit" loading={offerSubmission.isSubmitting} />

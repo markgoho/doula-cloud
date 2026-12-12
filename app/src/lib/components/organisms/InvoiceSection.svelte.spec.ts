@@ -973,7 +973,7 @@ describe('InvoiceSection.svelte', () => {
 			await page.getByRole('button', { name: 'Continue' }).click();
 			await page.getByRole('button', { name: 'Confirm and record' }).click();
 
-			await expect.element(page.getByText('We could not record the payment.')).toBeVisible();
+			await expect.element(page.getByText('There is a problem with the service. Try again in a few minutes.').first()).toBeVisible();
 		});
 
 		// #1038: PostManualPaymentHandler's own `details` map (#1037) --
@@ -1063,10 +1063,10 @@ describe('InvoiceSection.svelte', () => {
 			await expect.element(page.getByLabelText('Note (optional)')).not.toBeInTheDocument();
 		});
 
-		it('falls back to the untargeted summary when a RefusalError\'s details name no field of this form', async () => {
+		it('says the BFF\'s own words when a RefusalError\'s details name no field of this form', async () => {
 			const onRecordPayment = vi
 				.fn()
-				.mockRejectedValue(new RefusalError('refused', { someUnrelatedField: 'x' }));
+				.mockRejectedValue(new RefusalError('refused', { someUnrelatedField: 'The Invoice moved on while this was open' }));
 			await setup({ invoices: [invoiceOpen], isOwnerOrAdmin: true, onRecordPayment });
 
 			await page.getByRole('button', { name: 'Record payment' }).click();
@@ -1075,7 +1075,7 @@ describe('InvoiceSection.svelte', () => {
 			await page.getByRole('button', { name: 'Continue' }).click();
 			await page.getByRole('button', { name: 'Confirm and record' }).click();
 
-			await expect.element(page.getByText('refused')).toBeVisible();
+			await expect.element(page.getByText('The Invoice moved on while this was open').first()).toBeVisible();
 		});
 	});
 
@@ -1227,7 +1227,7 @@ describe('InvoiceSection.svelte', () => {
 			await page.getByRole('button', { name: 'Reverse payment' }).click();
 			await page.getByRole('button', { name: 'Continue' }).click();
 
-			await expect.element(page.getByText('Enter a reason for reversing this payment')).toBeVisible();
+			await expect.element(page.getByText('Enter a reason for reversing this payment').first()).toBeVisible();
 			await expect.element(page.getByLabelText('Reason')).toHaveAttribute('aria-invalid', 'true');
 			expect(page.getByRole('button', { name: 'Confirm and reverse' }).all()).toHaveLength(0);
 		});
@@ -1280,7 +1280,7 @@ describe('InvoiceSection.svelte', () => {
 			await page.getByRole('button', { name: 'Continue' }).click();
 			await page.getByRole('button', { name: 'Confirm and reverse' }).click();
 
-			await expect.element(page.getByText('We could not reverse this payment.')).toBeVisible();
+			await expect.element(page.getByText('There is a problem with the service. Try again in a few minutes.').first()).toBeVisible();
 		});
 
 		// #1038: PostReversePaymentHandler's own `reason` details key
@@ -1301,7 +1301,7 @@ describe('InvoiceSection.svelte', () => {
 			await page.getByRole('button', { name: 'Continue' }).click();
 			await page.getByRole('button', { name: 'Confirm and reverse' }).click();
 
-			await expect.element(page.getByText('Enter a reason for reversing this payment')).toBeVisible();
+			await expect.element(page.getByText('Enter a reason for reversing this payment').first()).toBeVisible();
 			await expect.element(page.getByLabelText('Reason')).toHaveAttribute('aria-invalid', 'true');
 		});
 
@@ -1325,10 +1325,10 @@ describe('InvoiceSection.svelte', () => {
 			await expect.element(page.getByLabelText('Reason')).not.toBeInTheDocument();
 		});
 
-		it('falls back to the untargeted summary when a RefusalError\'s details name no field of this form', async () => {
+		it('says the BFF\'s own words when a RefusalError\'s details name no field of this form', async () => {
 			const onReversePayment = vi
 				.fn()
-				.mockRejectedValue(new RefusalError('refused', { someUnrelatedField: 'x' }));
+				.mockRejectedValue(new RefusalError('refused', { someUnrelatedField: 'The Invoice moved on while this was open' }));
 			await setup({ invoices: [invoicePaidByHand], isOwnerOrAdmin: true, onReversePayment });
 
 			await page.getByRole('button', { name: 'Reverse payment' }).click();
@@ -1336,7 +1336,7 @@ describe('InvoiceSection.svelte', () => {
 			await page.getByRole('button', { name: 'Continue' }).click();
 			await page.getByRole('button', { name: 'Confirm and reverse' }).click();
 
-			await expect.element(page.getByText('refused')).toBeVisible();
+			await expect.element(page.getByText('The Invoice moved on while this was open').first()).toBeVisible();
 		});
 	});
 

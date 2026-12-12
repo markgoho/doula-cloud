@@ -1,7 +1,7 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { RefusalError, SERVICE_PROBLEM } from '../../formErrors.js';
+import { CONNECTION_PROBLEM, RefusalError, SERVICE_PROBLEM } from '../../formErrors.js';
 import {
 	ATTACHMENT_ACCEPT,
 	ATTACHMENT_EMPTY,
@@ -429,6 +429,31 @@ describe('MessageThread.svelte reply row', () => {
 		await expect.element(summary().getByText(SERVICE_PROBLEM)).toBeVisible();
 		await expect.element(summary().getByRole('link')).not.toBeInTheDocument();
 		await expect.element(messageField()).toHaveValue('New message');
+	});
+
+	it('says the connection’s words when the request never arrived, keeping the draft and focus in the field', async () => {
+		const onSend = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+		await setup({ onSend });
+
+		await messageField().fill('New message');
+		await send();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent(CONNECTION_PROBLEM);
+		await expect.element(page.getByText('Failed to fetch')).not.toBeInTheDocument();
+		await expect.element(messageField()).toHaveValue('New message');
+		await expect.element(messageField()).toHaveFocus();
+	});
+
+	it('takes the connection’s words away when the next send goes through', async () => {
+		const onSend = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(undefined);
+		await setup({ onSend });
+
+		await messageField().fill('New message');
+		await send();
+		await expect.element(page.getByText(CONNECTION_PROBLEM)).toBeVisible();
+		await send();
+
+		await expect.element(page.getByText(CONNECTION_PROBLEM)).not.toBeInTheDocument();
 	});
 
 	it('focuses the field when the caller asks, and not for a request raised before it mounted (#2755)', async () => {

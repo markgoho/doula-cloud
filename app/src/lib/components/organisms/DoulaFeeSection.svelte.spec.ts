@@ -165,6 +165,39 @@ describe('DoulaFeeSection', () => {
 			.toBeVisible();
 	});
 
+	it('keeps Mark fee paid open on its questions, filled in, with the BFF’s words in a focused Notice on a 403', async () => {
+		const onRecord = vi.fn().mockRejectedValue(new RefusalError('Only an Owner or Admin can record a fee.', undefined, 403));
+		await setup({ onRecord });
+
+		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
+		await page.getByRole('radio', { name: 'Check' }).click();
+		await page.getByLabelText('Note (optional)').fill('Check 2041');
+		await page.getByLabelText('Date paid').fill('2026-10-01');
+		await page.getByRole('button', { name: 'Continue' }).click();
+		await page.getByRole('button', { name: 'Confirm and record' }).click();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can record a fee.');
+		await expect.element(page.getByRole('alert')).toHaveFocus();
+		await expect.element(page.getByLabelText('Note (optional)')).toHaveValue('Check 2041');
+		await expect.element(page.getByLabelText('Date paid')).toHaveValue('2026-10-01');
+		await expect.element(page.getByRole('radio', { name: 'Check' })).toBeChecked();
+	});
+
+	it('names the field the BFF refused, back on the questions, with the summary focused', async () => {
+		const onRecord = vi.fn().mockRejectedValue(new RefusalError('refused', { paidOn: 'The date cannot be before the work began' }, 400));
+		await setup({ onRecord });
+
+		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
+		await page.getByRole('radio', { name: 'Check' }).click();
+		await page.getByLabelText('Date paid').fill('2026-10-01');
+		await page.getByRole('button', { name: 'Continue' }).click();
+		await page.getByRole('button', { name: 'Confirm and record' }).click();
+
+		await expect.element(page.getByLabelText('Date paid')).toHaveAccessibleDescription('The date cannot be before the work began');
+		await expect.element(page.getByLabelText('Date paid')).toHaveValue('2026-10-01');
+		await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
+	});
+
 	it('refuses an empty date in its own words', async () => {
 		await setup();
 
@@ -217,7 +250,7 @@ describe('DoulaFeeSection', () => {
 
 	it.each([
 		['a refusal that names no field', new Error('This payment has already been removed.'), 'This payment has already been removed.'],
-		['a failure that is not an Error', 'offline', 'We could not reverse this payment.']
+		['a failure that is not an Error', 'offline', 'There is a problem with the service. Try again in a few minutes.']
 	])('shows %s', async (_case, failure, message) => {
 		await setup({ onRemove: vi.fn().mockRejectedValue(failure) });
 

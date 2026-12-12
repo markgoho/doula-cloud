@@ -168,17 +168,21 @@ describe('RecordPaymentForm', () => {
 		expect(onCancel).toHaveBeenCalledOnce();
 	});
 
-	it('reads a refusal naming fields back onto the entry step', async () => {
+	it('reads a refusal naming fields back onto the entry step, with the summary focused and what was typed kept', async () => {
 		await setup({
 			onConfirm: vi.fn().mockRejectedValue(
-				new RefusalError('Refused', {
-					method: 'Method is not accepted',
-					note: 'Note is too long',
-					paidOn: 'Date is before the Invoice was sent'
-				})
+				new RefusalError(
+					'Refused',
+					{
+						method: 'Method is not accepted',
+						note: 'Note is too long',
+						paidOn: 'Date is before the Invoice was sent'
+					},
+					400
+				)
 			)
 		});
-		await reachReview();
+		await reachReview({ method: 'Other', note: 'Wire from the school fund' });
 
 		await page.getByRole('button', { name: 'Confirm and record' }).click();
 
@@ -187,6 +191,40 @@ describe('RecordPaymentForm', () => {
 			.element(page.getByLabelText('Date received'))
 			.toHaveAccessibleDescription('Date is before the Invoice was sent');
 		await expect.element(page.getByText('Method is not accepted').first()).toBeVisible();
+		await expect.element(page.getByLabelText('Note (optional)')).toHaveValue('Wire from the school fund');
+		await expect.element(page.getByLabelText('Date received')).toHaveValue('2025-01-05');
+		await expect.element(page.getByRole('radio', { name: 'Other' })).toBeChecked();
+		await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
+	});
+
+	it('names a field the BFF refused that this form has no control for, back on the entry step', async () => {
+		await setup({
+			onConfirm: vi.fn().mockRejectedValue(new RefusalError('Refused', { amount: 'Amount does not match' }, 400))
+		});
+		await reachReview();
+
+		await page.getByRole('button', { name: 'Confirm and record' }).click();
+
+		await expect.element(page.getByText('Amount does not match').first()).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Continue' })).toBeVisible();
+		await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
+	});
+
+	it('shows a 403 as a focused error Notice on the entry step, with every typed value kept', async () => {
+		await setup({
+			onConfirm: vi.fn().mockRejectedValue(new RefusalError('Only an Owner or Admin can record a payment.', undefined, 403))
+		});
+		await reachReview({ method: 'Other', note: 'Wire from the school fund' });
+
+		await page.getByRole('button', { name: 'Confirm and record' }).click();
+
+		const notice = page.getByRole('alert');
+		await expect.element(notice).toHaveTextContent('Only an Owner or Admin can record a payment.');
+		await expect.element(notice).toHaveFocus();
+		await expect.element(page.getByLabelText('Note (optional)')).toHaveValue('Wire from the school fund');
+		await expect.element(page.getByLabelText('Date received')).toHaveValue('2025-01-05');
+		await expect.element(page.getByRole('radio', { name: 'Other' })).toBeChecked();
+		await expect.element(page.getByRole('button', { name: 'Continue' })).toBeVisible();
 	});
 
 	it('shows a refusal naming no field in the summary and stays on the review step', async () => {
@@ -207,7 +245,7 @@ describe('RecordPaymentForm', () => {
 
 		await page.getByRole('button', { name: 'Confirm and record' }).click();
 
-		await expect.element(page.getByText('We could not record the payment.')).toBeVisible();
+		await expect.element(page.getByText('There is a problem with the service. Try again in a few minutes.').first()).toBeVisible();
 	});
 
 	it('offers Cancel on the check step too, recording nothing', async () => {

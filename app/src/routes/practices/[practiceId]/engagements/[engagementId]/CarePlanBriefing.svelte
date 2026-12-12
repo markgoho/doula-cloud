@@ -16,7 +16,7 @@
 	import { RefusalError } from '#lib/formErrors.js';
 	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 	import { answerWords, type Answers, type Field } from '#lib/planInstance.js';
-	import { refusalView, type RefusalView } from './refusalView.js';
+	import { refusalView, type RefusalView } from '#lib/refusalView.js';
 
 	interface Properties {
 		fields: Field[];

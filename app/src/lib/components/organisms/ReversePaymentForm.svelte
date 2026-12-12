@@ -7,11 +7,15 @@
 	 * API call; a refusal naming `reason` is read onto the Reason field.
 	 */
 	import { formatAmount } from '#lib/invoice.js';
-	import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
+	import type { FormError } from '#lib/formErrors.js';
+	import { FormSubmission } from '#lib/formSubmission.svelte.js';
+	import { isRefusedAnswer, refusedAs } from '#lib/refusalView.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
+	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
@@ -45,47 +49,44 @@
 
 	let step = $state<'form' | 'review'>('form');
 	let reason = $state('');
-	// formError is the untargeted fallback (#1038): a refusal naming no
-	// field, such as one already reversed. reasonError is the field's own.
-	let formError = $state('');
-	let reasonError = $state('');
-	let isConfirming = $state(false);
+	// A refusal naming no field, such as one already reversed, is the
+	// summary's one unlinked entry; `reason` is the field's own, and a 403 is
+	// the error Notice above the Buttons.
+	const submission = new FormSubmission();
+	let forbidden = $state('');
+	const reasonFieldId = 'reverse-payment-reason';
 
 	function resetErrors() {
-		formError = '';
-		reasonError = '';
+		forbidden = '';
+		submission.errors = [];
 	}
 
-	function applyRefusal(error_: unknown) {
-		resetErrors();
-		if (error_ instanceof RefusalError && error_.details?.reason) {
-			reasonError = error_.details.reason;
+	/**
+	A refused answer goes back to the question with the reason still typed;
+	any other refusal stays on the check step.
+	*/
+	function refuse(cause: unknown): FormError[] {
+		const errors = refusedAs({ reason: reasonFieldId }, (message) => (forbidden = message))(cause);
+		if (isRefusedAnswer(cause)) {
 			step = 'form';
-			return;
+			return errors;
 		}
-		formError = error_ instanceof TypeError ? CONNECTION_PROBLEM : (error_ instanceof Error ? error_.message : 'We could not reverse this payment.');
+		return errors.map(({ message }) => ({ message }));
 	}
 
 	function review(event: SubmitEvent) {
 		event.preventDefault();
 		resetErrors();
 		if (reason.trim() === '') {
-			reasonError = reasonMissingMessage;
+			submission.errors = [{ message: reasonMissingMessage, targetId: reasonFieldId }];
 			return;
 		}
 		step = 'review';
 	}
 
 	async function confirm() {
-		isConfirming = true;
-		resetErrors();
-		try {
-			await onConfirm(reason.trim());
-		} catch (error_) {
-			applyRefusal(error_);
-		} finally {
-			isConfirming = false;
-		}
+		forbidden = '';
+		await submission.run(() => onConfirm(reason.trim()), refuse);
 	}
 </script>
 
@@ -94,13 +95,19 @@
 	{#if hint}
 		<Text text={hint} tone="variant" />
 	{/if}
+	{#if submission.errors.length > 0}
+		<ErrorSummary errors={submission.errors} />
+	{/if}
 	{#if step === 'form'}
 		<StackedForm onSubmit={review}>
-			<LabeledField label="Reason" error={reasonError || undefined}>
+			<LabeledField id={reasonFieldId} label="Reason" error={submission.errorFor(reasonFieldId)}>
 				{#snippet children({ id, describedBy, invalid })}
 					<Textarea {id} {describedBy} {invalid} value={reason} onInput={(value) => (reason = value)} />
 				{/snippet}
 			</LabeledField>
+			{#if forbidden}
+				<Notice variant="error" message={forbidden} isFocusedOnAppear />
+			{/if}
 			<FormActions>
 				<Button label="Continue" type="submit" />
 				<Button label="Cancel" variant="secondary" onClick={onCancel} />
@@ -114,11 +121,8 @@
 			]}
 		/>
 		<FormActions>
-			<Button label={confirmLabel} onClick={confirm} loading={isConfirming} />
+			<Button label={confirmLabel} onClick={confirm} loading={submission.isSubmitting} />
 			<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
 		</FormActions>
-	{/if}
-	{#if formError}
-		<p role="alert">{formError}</p>
 	{/if}
 </section>

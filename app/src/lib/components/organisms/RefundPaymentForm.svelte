@@ -38,9 +38,12 @@
 		type PaymentMethod,
 		type RefundPaymentInput
 	} from '#lib/invoice.js';
-	import { CONNECTION_PROBLEM, RefusalError, type FormError } from '#lib/formErrors.js';
+	import type { FormError } from '#lib/formErrors.js';
+	import { FormSubmission } from '#lib/formSubmission.svelte.js';
+	import { isRefusedAnswer, refusedAs } from '#lib/refusalView.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
@@ -84,14 +87,13 @@
 	// money went back is a fact the service does not know.
 	let method = $state<PaymentMethod | undefined>();
 	let note = $state('');
-	// The untargeted summary (#1038) for a refusal naming no field here --
-	// a Stripe failure, or more than is left once another Refund landed
-	// first; the three below carry one that does.
-	let error = $state('');
-	let amountError = $state('');
-	let methodError = $state('');
-	let noteError = $state('');
-	let isSubmitting = $state(false);
+	// One GOV.UK error summary for the form (#1913), read from the same
+	// entries the fields show, in field order. A refusal naming no field
+	// here -- a Stripe failure, or more than is left once another Refund
+	// landed first -- is its one unlinked entry, and a 403 is the error
+	// Notice above the Buttons.
+	const submission = new FormSubmission();
+	let forbidden = $state('');
 
 	const amountFieldId = 'refund-payment-amount';
 	const methodName = 'refund-payment-method';
@@ -100,25 +102,11 @@
 	// on the first option whichever one is checked.
 	const methodFieldId = radioFieldId(methodName, paymentMethodOptions[0]!.value);
 	const noteFieldId = 'refund-payment-note';
-
-	// One GOV.UK error summary for the form (#1913), built from the same
-	// strings the fields show, in field order, with the untargeted refusal
-	// as its one unlinked entry -- the shape InvoiceSection's
-	// paymentFormErrors has.
-	const formErrors = $derived<FormError[]>(
-		[
-			amountError ? { message: amountError, targetId: amountFieldId } : undefined,
-			methodError ? { message: methodError, targetId: methodFieldId } : undefined,
-			noteError ? { message: noteError, targetId: noteFieldId } : undefined,
-			error ? { message: error } : undefined
-		].filter((entry) => entry !== undefined)
-	);
+	const fieldIds = { amountCents: amountFieldId, method: methodFieldId, note: noteFieldId };
 
 	function resetErrors() {
-		error = '';
-		amountError = '';
-		methodError = '';
-		noteError = '';
+		forbidden = '';
+		submission.errors = [];
 	}
 
 	/** The typed amount in cents, or undefined when it is not a positive
@@ -138,57 +126,54 @@
 		resetErrors();
 		const cents = amountCents();
 		if (cents === undefined) {
-			amountError = 'Enter an amount to refund greater than $0.00';
+			submission.errors = [{ message: 'Enter an amount to refund greater than $0.00', targetId: amountFieldId }];
 			return;
 		}
 		if (cents > remainingCents) {
-			amountError = `Amount to refund must be ${formatAmount(remainingCents)} or less`;
+			submission.errors = [
+				{ message: `Amount to refund must be ${formatAmount(remainingCents)} or less`, targetId: amountFieldId }
+			];
 			return;
 		}
 		if (!isCardPayment && method === undefined) {
-			methodError = 'Select how the money was refunded';
+			submission.errors = [{ message: 'Select how the money was refunded', targetId: methodFieldId }];
 			return;
 		}
 		if (!isCardPayment && method === 'other' && note.trim() === '') {
-			noteError = 'Enter a note for "Other"';
+			submission.errors = [{ message: 'Enter a note for "Other"', targetId: noteFieldId }];
 			return;
 		}
 		reviewedCents = cents;
 		step = 'review';
 	}
 
-	/** Reads a refusal onto the field it names (`amountCents`, `method`,
-	 * `note` -- PostRefundPaymentHandler's own details keys), or into the
-	 * summary when it names none. */
-	function applyRefusal(error_: unknown) {
-		resetErrors();
-		if (error_ instanceof RefusalError && error_.details) {
-			amountError = error_.details.amountCents ?? '';
-			methodError = error_.details.method ?? '';
-			noteError = error_.details.note ?? '';
-			if (amountError || methodError || noteError) {
-				step = 'form';
-				return;
-			}
+	/**
+	A refused answer (`amountCents`, `method`, `note` -- PostRefundPaymentHandler's
+	own details keys, or a 403) goes back to the questions with what was typed
+	still in them; any other refusal stays on the check step, in the summary's
+	one unlinked entry.
+	*/
+	function refuse(cause: unknown): FormError[] {
+		const errors = refusedAs(fieldIds, (message) => (forbidden = message))(cause);
+		if (isRefusedAnswer(cause)) {
+			step = 'form';
+			return errors;
 		}
-		error = error_ instanceof TypeError ? CONNECTION_PROBLEM : (error_ instanceof Error ? error_.message : 'We could not refund this payment.');
+		return errors.map(({ message }) => ({ message }));
 	}
 
 	async function confirm() {
-		isSubmitting = true;
-		resetErrors();
-		try {
-			await onConfirm(
-				isCardPayment
-					? { amountCents: reviewedCents }
-					: // Set: review refuses an empty method before this step.
-						{ amountCents: reviewedCents, method: method!, note: note.trim() === '' ? undefined : note.trim() }
-			);
-		} catch (error_) {
-			applyRefusal(error_);
-		} finally {
-			isSubmitting = false;
-		}
+		forbidden = '';
+		await submission.run(
+			() =>
+				onConfirm(
+					isCardPayment
+						? { amountCents: reviewedCents }
+						: // Set: review refuses an empty method before this step.
+							{ amountCents: reviewedCents, method: method!, note: note.trim() === '' ? undefined : note.trim() }
+				),
+			refuse
+		);
 	}
 </script>
 
@@ -200,8 +185,8 @@
 	<!-- Above the step switch, as on InvoiceSection's payment form: an
 	     untargeted refusal leaves the review step on screen, and it has to
 	     show there too. One region for the whole form. -->
-	{#if formErrors.length > 0}
-		<ErrorSummary errors={formErrors} />
+	{#if submission.errors.length > 0}
+		<ErrorSummary errors={submission.errors} />
 	{/if}
 	{#if step === 'form'}
 		<StackedForm onSubmit={review}>
@@ -213,13 +198,16 @@
 					methodName={methodName}
 					{method}
 					onMethodChange={(value) => (method = value)}
-					methodError={methodError || undefined}
+					methodError={submission.errorFor(methodFieldId)}
 					{noteFieldId}
 					{note}
 					onNoteInput={(value) => (note = value)}
-					noteError={noteError || undefined}
+					noteError={submission.errorFor(noteFieldId)}
 					lead={amountField}
 				/>
+			{/if}
+			{#if forbidden}
+				<Notice variant="error" message={forbidden} isFocusedOnAppear />
 			{/if}
 			<FormActions>
 				<Button label="Continue" type="submit" />
@@ -243,7 +231,7 @@
 			<WarningText message={stripeRefundFeeWarning} />
 		{/if}
 		<FormActions>
-			<Button label="Confirm and refund" onClick={confirm} loading={isSubmitting} />
+			<Button label="Confirm and refund" onClick={confirm} loading={submission.isSubmitting} />
 			<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
 		</FormActions>
 	{/if}
@@ -254,7 +242,7 @@
 		id={amountFieldId}
 		label="Amount to refund (USD)"
 		hint="Up to {formatAmount(remainingCents)} is left to refund on this payment."
-		error={amountError || undefined}
+		error={submission.errorFor(amountFieldId)}
 		width={10}
 	>
 		<!-- Money to the cent, the same width and "$" as the Practice rates (#1216). -->

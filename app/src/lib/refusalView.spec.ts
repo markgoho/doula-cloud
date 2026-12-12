@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
-import { refusalView, refusingFetcher } from './refusalView.js';
+import { isRefusedAnswer, refusalView, refusedAs, refusingFetcher } from './refusalView.js';
 
 const fieldIds = { staffId: 'who', scheduledAt: 'when' };
 
@@ -30,7 +30,7 @@ describe('refusalView', () => {
 	});
 
 	it('aims a key the form has no field for at the first field', () => {
-		expect(refusalView(new RefusalError('No.', { colour: 'Unknown' }, 400), fieldIds).errors).toEqual([
+		expect(refusalView(new RefusalError('No.', { shade: 'Unknown' }, 400), fieldIds).errors).toEqual([
 			{ message: 'Unknown', targetId: 'who' }
 		]);
 	});
@@ -39,6 +39,36 @@ describe('refusalView', () => {
 		expect(refusalView(new TypeError('Failed to fetch'), fieldIds).errors).toEqual([
 			{ message: CONNECTION_PROBLEM, targetId: 'who' }
 		]);
+	});
+});
+
+describe('isRefusedAnswer', () => {
+	it.each([
+		['a 400', new RefusalError('No.', undefined, 400), true],
+		['a 403', new RefusalError('No.', undefined, 403), true],
+		['a refusal naming a field, whatever its status', new RefusalError('No.', { email: 'No.' }, 409), true],
+		['a 502 naming nothing', new RefusalError('No.', undefined, 502), false],
+		['a dropped connection', new TypeError('Failed to fetch'), false]
+	])('reads %s', (_case, cause, expected) => {
+		expect(isRefusedAnswer(cause)).toBe(expected);
+	});
+});
+
+describe('refusedAs', () => {
+	it('hands a 403 to the form and returns no summary entries', () => {
+		const forbidden = vi.fn();
+
+		expect(refusedAs(fieldIds, forbidden)(new RefusalError('Only an Owner.', undefined, 403))).toEqual([]);
+		expect(forbidden).toHaveBeenCalledWith('Only an Owner.');
+	});
+
+	it('returns the summary entries for a 400, and passes a list the submit built through', () => {
+		const forbidden = vi.fn();
+		const mapper = refusedAs(fieldIds, forbidden);
+
+		expect(mapper(new RefusalError('No.', { staffId: 'Pick someone' }, 400))).toEqual([{ message: 'Pick someone', targetId: 'who' }]);
+		expect(mapper([{ message: 'Enter a date', targetId: 'when' }])).toEqual([{ message: 'Enter a date', targetId: 'when' }]);
+		expect(forbidden).not.toHaveBeenCalled();
 	});
 });
 

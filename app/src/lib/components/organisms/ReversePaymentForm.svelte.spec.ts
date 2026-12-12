@@ -99,7 +99,7 @@ describe('ReversePaymentForm', () => {
 		await setup({
 			onConfirm: vi
 				.fn()
-				.mockRejectedValue(new RefusalError('Refused', { reason: 'Reason is too long' }))
+				.mockRejectedValue(new RefusalError('Refused', { reason: 'Reason is too long' }, 400))
 		});
 		await reachReview();
 
@@ -108,6 +108,22 @@ describe('ReversePaymentForm', () => {
 		await expect
 			.element(page.getByLabelText('Reason'))
 			.toHaveAccessibleDescription('Reason is too long');
+		await expect.element(page.getByLabelText('Reason')).toHaveValue('Entered against the wrong Invoice');
+		await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
+	});
+
+	it('shows a 403 as a focused error Notice on the question, with the reason kept', async () => {
+		await setup({
+			onConfirm: vi.fn().mockRejectedValue(new RefusalError('Only an Owner or Admin can reverse a payment.', undefined, 403))
+		});
+		await reachReview();
+
+		await page.getByRole('button', { name: 'Confirm and reverse' }).click();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can reverse a payment.');
+		await expect.element(page.getByRole('alert')).toHaveFocus();
+		await expect.element(page.getByLabelText('Reason')).toHaveValue('Entered against the wrong Invoice');
+		await expect.element(page.getByRole('button', { name: 'Continue' })).toBeVisible();
 	});
 
 	it('shows a refusal naming no field as an alert and stays on the review step', async () => {
@@ -128,6 +144,6 @@ describe('ReversePaymentForm', () => {
 
 		await page.getByRole('button', { name: 'Confirm and reverse' }).click();
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('We could not reverse this payment.');
+		await expect.element(page.getByRole('alert')).toHaveTextContent('There is a problem with the service. Try again in a few minutes.');
 	});
 });

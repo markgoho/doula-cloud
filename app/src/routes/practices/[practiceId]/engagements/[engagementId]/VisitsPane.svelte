@@ -36,7 +36,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import { refusalView, refusingFetcher } from './refusalView.js';
+	import { refusalView, refusingFetcher } from '#lib/refusalView.js';
 	import type { PageData } from './$types';
 
 	interface Properties {

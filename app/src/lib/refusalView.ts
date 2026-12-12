@@ -32,6 +32,33 @@ export function refusalView(cause: unknown, fieldIds: Record<string, string>): R
 }
 
 /**
+ * Whether the BFF refused what was typed (a 400 or a 403, or any refusal
+ * naming a field), so a form that checks the answers before sending goes
+ * back to its questions rather than staying on the check step, where the
+ * field a refusal names is not drawn.
+ */
+export function isRefusedAnswer(cause: unknown): boolean {
+	return cause instanceof RefusalError && (cause.status === 400 || cause.status === 403 || cause.details !== undefined);
+}
+
+/**
+ * `refusalView` as the mapper a `FormSubmission` runs: a list a submit
+ * already built passes through, a 403 is handed to `setForbidden` for the
+ * form's own error `Notice`, anything else is the summary's entries.
+ */
+export function refusedAs(
+	fieldIds: Record<string, string>,
+	setForbidden: (message: string) => void
+): (cause: unknown) => FormError[] {
+	return (cause) => {
+		if (Array.isArray(cause)) return cause;
+		const view = refusalView(cause, fieldIds);
+		if (view.forbidden) setForbidden(view.forbidden);
+		return view.errors;
+	};
+}
+
+/**
  * The same fetcher, throwing a `RefusalError` for any refused response, so a
  * lib function that reads only the message still hands the pane the status
  * and the `details` it needs.

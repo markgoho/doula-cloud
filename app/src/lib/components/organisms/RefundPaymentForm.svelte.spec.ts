@@ -218,15 +218,34 @@ describe('RefundPaymentForm', () => {
 		});
 
 		it('shows a refusal that names no field as a summary', async () => {
-			await confirmRefused(byCard, new RefusalError('Stripe would not issue this refund.', { unrelated: 'x' }));
+			await confirmRefused(byCard, new RefusalError('Stripe would not issue this refund.', undefined, 502));
 
 			await expect.element(page.getByRole('alert')).toHaveTextContent('Stripe would not issue this refund.');
+		});
+
+		it('goes back to the questions on a 400 with what was typed kept and the summary focused', async () => {
+			await confirmRefused(byHand, new RefusalError('refused', { amountCents: 'Amount is more than is left' }, 400));
+
+			await expect.element(continueButton()).toBeVisible();
+			await expect.element(amountField()).toHaveValue(10);
+			await expect.element(checkOption()).toBeChecked();
+			await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
+		});
+
+		it('shows a 403 as a focused error Notice on the questions, with what was typed kept', async () => {
+			await confirmRefused(byHand, new RefusalError('Only an Owner or Admin can refund a payment.', undefined, 403));
+
+			await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can refund a payment.');
+			await expect.element(page.getByRole('alert')).toHaveFocus();
+			await expect.element(amountField()).toHaveValue(10);
+			await expect.element(checkOption()).toBeChecked();
+			await expect.element(continueButton()).toBeVisible();
 		});
 
 		it('falls back to a generic message when the call rejects with a non-Error', async () => {
 			await confirmRefused(byCard, 'boom');
 
-			await expect.element(page.getByRole('alert')).toHaveTextContent('We could not refund this payment.');
+			await expect.element(page.getByRole('alert')).toHaveTextContent('There is a problem with the service. Try again in a few minutes.');
 		});
 	});
 

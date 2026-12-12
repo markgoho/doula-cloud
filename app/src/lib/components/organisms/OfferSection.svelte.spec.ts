@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { DOULA_RADIOS_MAX } from '#lib/engagementRequest.js';
 import OfferSection from './OfferSection.svelte';
 import type { NewOffer, Offer } from '#lib/offer.js';
-import { SERVICE_PROBLEM } from '#lib/formErrors.js';
+import { RefusalError, SERVICE_PROBLEM } from '#lib/formErrors.js';
 
 const YEAR = new Date().getUTCFullYear();
 const contractor = { staffId: 'staff-1', name: 'Renata Alvarez', employmentType: 'contractor' };
@@ -445,7 +445,7 @@ describe('OfferSection.svelte', () => {
 		await page.getByLabelText('Fee (USD)').fill('450');
 		await fillFactsAndSend();
 
-		await expect.element(page.getByText('that address already holds a membership')).toBeVisible();
+		await expect.element(page.getByText('that address already holds a membership').first()).toBeVisible();
 	});
 
 	it('falls back to the service problem message when onCreate rejects with a non-Error', async () => {
@@ -456,7 +456,53 @@ describe('OfferSection.svelte', () => {
 		await page.getByLabelText('Fee (USD)').fill('450');
 		await fillFactsAndSend();
 
-		await expect.element(page.getByText(SERVICE_PROBLEM)).toBeVisible();
+		await expect.element(page.getByText(SERVICE_PROBLEM).first()).toBeVisible();
+	});
+
+	it('puts a refusal naming the address under the address field, with the summary focused and what was typed kept', async () => {
+		const onCreate = vi
+			.fn()
+			.mockRejectedValue(new RefusalError('That address cannot receive email.', { email: 'That address cannot receive email.' }, 400));
+		await setup({ onCreate, doulas: [] });
+
+		await page.getByLabelText('Email address').fill('new.doula@example.test');
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByLabelText('Email address')).toHaveAccessibleDescription('That address cannot receive email.');
+		await expect.element(page.getByRole('link', { name: 'That address cannot receive email.' })).toHaveAttribute('href', '#offer-email');
+		await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
+		await expect.element(page.getByLabelText('Email address')).toHaveValue('new.doula@example.test');
+		await expect.element(page.getByLabelText('Fee (USD)')).toHaveValue(450);
+		await expect.element(page.getByLabelText('General area')).toHaveValue('North side');
+	});
+
+	it('puts a refusal naming the address under the Doula question when the address came off her Membership', async () => {
+		const onCreate = vi
+			.fn()
+			.mockRejectedValue(new RefusalError('That address cannot receive email.', { email: 'That address cannot receive email.' }, 409));
+		await setup({ onCreate });
+
+		await chooseContractor();
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('link', { name: 'That address cannot receive email.' })).toHaveAttribute('href', '#offer-doula-staff-1');
+		await expect.element(page.getByRole('radio', { name: 'Renata Alvarez' })).toBeChecked();
+	});
+
+	it('shows a 403 as a focused error Notice, with the form still open and filled', async () => {
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError('Only an Owner or Admin can offer this work.', undefined, 403));
+		await setup({ onCreate });
+
+		await chooseContractor();
+		await page.getByLabelText('Fee (USD)').fill('450');
+		await fillFactsAndSend();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an Owner or Admin can offer this work.');
+		await expect.element(page.getByRole('alert')).toHaveFocus();
+		await expect.element(page.getByLabelText('Fee (USD)')).toHaveValue(450);
+		await expect.element(page.getByLabelText('General area')).toHaveValue('North side');
 	});
 
 	// #1228: novalidate takes StackedForm's browser refusal away, so this

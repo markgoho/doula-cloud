@@ -21,9 +21,12 @@
 		type RecordPaymentInput
 	} from '#lib/invoice.js';
 	import { formatCalendarDay } from '#lib/dates.js';
-	import { CONNECTION_PROBLEM, RefusalError, type FormError } from '#lib/formErrors.js';
+	import type { FormError } from '#lib/formErrors.js';
+	import { FormSubmission } from '#lib/formSubmission.svelte.js';
+	import { isRefusedAnswer, refusedAs } from '#lib/refusalView.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
@@ -77,13 +80,11 @@
 	// "nothing pre-filled" rule, decided 2026-10-24 on #1923 -- see "A
 	// pre-filled answer: Date received" in docs/design/govuk-alignment.md.
 	let paidOn = $state(todayIsoDate());
-	// The untargeted summary (#1038) for a refusal naming no field here;
-	// the three below are read into their field and the summary alike.
-	let formError = $state('');
-	let methodError = $state('');
-	let noteError = $state('');
-	let dateError = $state('');
-	let isConfirming = $state(false);
+	// A refusal is read into the summary and its field alike; one naming no
+	// field here is the summary's untargeted entry, and a 403 is the error
+	// Notice above the Buttons.
+	const submission = new FormSubmission();
+	let forbidden = $state('');
 
 	const methodName = 'record-payment-method';
 	// A radio group's refusal belongs to the question, so the summary link
@@ -91,38 +92,26 @@
 	const methodFieldId = radioFieldId(methodName, paymentMethodOptions[0]!.value);
 	const noteFieldId = 'record-payment-note';
 	const dateFieldId = 'record-payment-date';
-
-	const errors = $derived<FormError[]>(
-		[
-			dateError ? { message: dateError, targetId: dateFieldId } : undefined,
-			methodError ? { message: methodError, targetId: methodFieldId } : undefined,
-			noteError ? { message: noteError, targetId: noteFieldId } : undefined,
-			formError ? { message: formError } : undefined
-		].filter((entry) => entry !== undefined)
-	);
+	// In the order the form asks them: the summary lists them so.
+	const fieldIds = { paidOn: dateFieldId, method: methodFieldId, note: noteFieldId };
 
 	function resetErrors() {
-		formError = '';
-		methodError = '';
-		noteError = '';
-		dateError = '';
+		forbidden = '';
+		submission.errors = [];
 	}
 
-	/** A refusal naming `method`, `note` or `paidOn` is read onto that
-	 * field, back on the entry step where the field is drawn; anything
-	 * else stays the one untargeted summary paragraph. */
-	function applyRefusal(error_: unknown) {
-		resetErrors();
-		if (error_ instanceof RefusalError && error_.details) {
-			methodError = error_.details.method ?? '';
-			noteError = error_.details.note ?? '';
-			dateError = error_.details.paidOn ?? '';
-			if (methodError || noteError || dateError) {
-				step = 'form';
-				return;
-			}
+	/**
+	A refused answer goes back to the questions, where the field it names is
+	drawn and what was typed is still in it; a refusal that is not about an
+	answer stays on the check step with the summary's one untargeted line.
+	*/
+	function refuse(cause: unknown): FormError[] {
+		const errors = refusedAs(fieldIds, (message) => (forbidden = message))(cause);
+		if (isRefusedAnswer(cause)) {
+			step = 'form';
+			return errors;
 		}
-		formError = error_ instanceof TypeError ? CONNECTION_PROBLEM : (error_ instanceof Error ? error_.message : 'We could not record the payment.');
+		return errors.map(({ message }) => ({ message }));
 	}
 
 	/**
@@ -132,19 +121,19 @@
 		event.preventDefault();
 		resetErrors();
 		if (method === undefined) {
-			methodError = 'Select how the payment was made';
+			submission.errors = [{ message: 'Select how the payment was made', targetId: methodFieldId }];
 			return;
 		}
 		if (paidOn.trim() === '') {
-			dateError = dateMissingMessage;
+			submission.errors = [{ message: dateMissingMessage, targetId: dateFieldId }];
 			return;
 		}
 		if (method === 'other' && note.trim() === '') {
-			noteError = 'Enter a note for "Other"';
+			submission.errors = [{ message: 'Enter a note for "Other"', targetId: noteFieldId }];
 			return;
 		}
 		if (paidOn > todayIsoDate()) {
-			dateError = 'The date cannot be in the future';
+			submission.errors = [{ message: 'The date cannot be in the future', targetId: dateFieldId }];
 			return;
 		}
 		step = 'review';
@@ -158,20 +147,17 @@
 	}
 
 	async function confirm() {
-		isConfirming = true;
-		resetErrors();
-		try {
-			await onConfirm({
-				// Set: review refuses an empty method before this step.
-				method: method!,
-				note: note.trim() === '' ? undefined : note.trim(),
-				paidOn
-			});
-		} catch (error_) {
-			applyRefusal(error_);
-		} finally {
-			isConfirming = false;
-		}
+		forbidden = '';
+		await submission.run(
+			() =>
+				onConfirm({
+					// Set: review refuses an empty method before this step.
+					method: method!,
+					note: note.trim() === '' ? undefined : note.trim(),
+					paidOn
+				}),
+			refuse
+		);
 	}
 </script>
 
@@ -179,8 +165,8 @@
 	<Heading level={3} text={heading} focusOnAppearing />
 	<!-- Above the step switch: an untargeted refusal leaves the review step
 	     up, and this is still where it shows (#1228). -->
-	{#if errors.length > 0}
-		<ErrorSummary {errors} />
+	{#if submission.errors.length > 0}
+		<ErrorSummary errors={submission.errors} />
 	{/if}
 	{#if step === 'form'}
 		<StackedForm onSubmit={review}>
@@ -189,14 +175,14 @@
 				methodName={methodName}
 				{method}
 				onMethodChange={(value) => (method = value)}
-				methodError={methodError || undefined}
+				methodError={submission.errorFor(methodFieldId)}
 				{noteFieldId}
 				{note}
 				onNoteInput={(value) => (note = value)}
-				noteError={noteError || undefined}
+				noteError={submission.errorFor(noteFieldId)}
 			>
 				{#snippet lead()}
-					<LabeledField id={dateFieldId} label={dateLabel} error={dateError || undefined}>
+					<LabeledField id={dateFieldId} label={dateLabel} error={submission.errorFor(dateFieldId)}>
 						{#snippet children({ id, describedBy, invalid })}
 							<TextInput
 								{id}
@@ -211,6 +197,9 @@
 					</LabeledField>
 				{/snippet}
 			</PaymentMethodFields>
+			{#if forbidden}
+				<Notice variant="error" message={forbidden} isFocusedOnAppear />
+			{/if}
 			<FormActions>
 				<Button label="Continue" type="submit" />
 				<Button label="Cancel" variant="secondary" onClick={onCancel} />
@@ -229,7 +218,7 @@
 			]}
 		/>
 		<FormActions>
-			<Button label="Confirm and record" onClick={confirm} loading={isConfirming} />
+			<Button label="Confirm and record" onClick={confirm} loading={submission.isSubmitting} />
 			<Button label="Change" variant="secondary" onClick={changeAnswers} />
 			<!-- Nothing is recorded until Confirm; Cancel leaves as the form's does, focus back on the row's opener (3b, T9). -->
 			<Button label="Cancel" variant="secondary" onClick={onCancel} />
