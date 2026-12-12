@@ -447,6 +447,9 @@ export interface ClientMatch extends ClientRecord {
  * open for editing. */
 export interface CollisionMatch extends ClientMatch {
 	wouldSurvive: boolean;
+	/** Every Doula who held any of the match's care, the latest care's
+	 * first; absent for a contractor Doula, who may not search Clients. */
+	careDoulaNames?: string[];
 }
 
 /** The fields intake collects -- every structural column but `id`, which

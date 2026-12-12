@@ -83,13 +83,13 @@ describe('when gate two names a possible duplicate', () => {
 	});
 
 	// #2143: the same line intake's question and Find a Client print.
-	it('says under each match when it was added and when it was last cared for', async () => {
+	it('says under each match when it was added, when it was last cared for, and who its Doulas are', async () => {
 		await setup();
 
 		const [busiest, empty] = testPage.getByLabelText(fullName(matches[0])).all();
 		await expect
 			.element(busiest!)
-			.toHaveAccessibleDescription(/^Added Nov 14, 2023 · Birth, Postpartum · 1 open now\s*The name you typed/);
+			.toHaveAccessibleDescription(/^Added Nov 14, 2023 · Birth, Postpartum · 1 open now · Doulas: Bethany Kroll, Priya Raman\s*The name you typed/);
 		await expect.element(empty!).toHaveAccessibleDescription(/^Added Oct 20, 2026 · No work started yet\s*The name you typed/);
 	});
 

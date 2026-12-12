@@ -1,6 +1,7 @@
 package client
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
@@ -53,6 +54,25 @@ type EditConflictResponse struct {
 type CollisionMatch struct {
 	Match
 	WouldSurvive bool `json:"wouldSurvive"`
+	// CareDoulaNames is every Doula who held any of the matched record's
+	// care, the latest care's first, each once, as SearchMatch.CareDoulaNames
+	// reads, but set for a single piece of care too. A contractor Doula may
+	// not search Clients, so it is never set for her.
+	CareDoulaNames []string `json:"careDoulaNames,omitempty"`
+}
+
+func collisionMatch(ctx context.Context, c staffauth.Call, col Collision) (CollisionMatch, error) {
+	out := CollisionMatch{Match: col.Match}
+	if c.Reader.IsAmbientContractor() {
+		return out, nil
+	}
+	names, err := allCareDoulaNames(ctx, c.Tx, col.Engagements)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return CollisionMatch{}, err
+	}
+	out.CareDoulaNames = names
+	return out, nil
 }
 
 // writeConflict writes a 409 EditConflictResponse, the shared tail of
@@ -117,7 +137,13 @@ func EditHandler() http.Handler {
 				var substitutions []CollisionMatch
 				for _, col := range collisions {
 					if col.NameSubstitution {
-						substitutions = append(substitutions, CollisionMatch{Match: col.Match})
+						match, err := collisionMatch(r.Context(), c, col)
+						if err != nil {
+							// coverage:ignore reason: DB query failure, not exercised by unit tests
+							apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+							return
+						}
+						substitutions = append(substitutions, match)
 					}
 				}
 				if len(substitutions) > 0 {
@@ -142,10 +168,13 @@ func EditHandler() http.Handler {
 						apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 						return
 					}
-					matches[i] = CollisionMatch{
-						Match:        col.Match,
-						WouldSurvive: resolveMergeDirection(sourceAttached, otherAttached, sourceCreatedAt, col.CreatedAt),
+					matches[i], err = collisionMatch(r.Context(), c, col)
+					if err != nil {
+						// coverage:ignore reason: DB query failure, not exercised by unit tests
+						apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+						return
 					}
+					matches[i].WouldSurvive = resolveMergeDirection(sourceAttached, otherAttached, sourceCreatedAt, col.CreatedAt)
 				}
 				writeConflict(w, EditConflictResponse{Matches: matches})
 				return

@@ -15,6 +15,7 @@ import {
 	mapsHref,
 	pieceStrip,
 	questionsGiven,
+	requestRows,
 	cardRows
 } from './clientSections.js';
 
@@ -192,6 +193,22 @@ describe('the care card', () => {
 		expect(row({ owedCents: 0 }, 'Owed')?.value).toBe('Nothing owed');
 		expect(row({ owedCents: 75_000, owedDueAt: '2026-12-21T15:00:00Z' }, 'Owed')).toEqual({ label: 'Owed', value: '$750.00, due Dec 21' });
 		expect(row({ dueDate: '2027-01-14' }, 'Due')?.value).toMatch(/^Jan 14, 2027/);
+	});
+});
+
+describe('a request card', () => {
+	const [named, unnamed] = detail.requests!.waiting;
+	const labels = (request: typeof named) => requestRows(request!, zone).map((r) => r.label);
+
+	it('names the Doula asked for after who asked, and draws no row where none was', () => {
+		expect(labels(named)).toEqual(['Asked by', 'Doula asked for', 'Asked']);
+		expect(requestRows(named!, zone)[1]?.value).toBe(named!.doulaName);
+		expect(labels(unnamed)).toEqual(['Asked by', 'Asked']);
+	});
+
+	it('keeps the Doula row on a refused request that named one', () => {
+		const refused = { ...named!, state: 'refused', decidedByName: 'Anne-Marie Ochieng-Whitfield', reason: 'No one free' };
+		expect(labels(refused)).toEqual(['Asked by', 'Doula asked for', 'Refused by', 'Reason']);
 	});
 });
 

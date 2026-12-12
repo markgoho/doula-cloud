@@ -1,4 +1,5 @@
 import type { ClientLatestCare, ClientSearchMatch } from '#lib/client.js';
+import { doulasOfAllCare } from '#lib/clientMatch.js';
 import { joinList } from '#lib/clientOutcomes.js';
 import { formatClientSince, formatInstant } from '#lib/dates.js';
 import { carePhaseWords } from '#lib/engagementDetail.js';
@@ -31,19 +32,11 @@ function withDoulas(names: readonly string[]): string {
 	return names.length > 0 ? ` with ${joinList(names)}` : '';
 }
 
-const DOULAS_SHOWN = 3;
-
 function careWords(care: ClientLatestCare, timeZone: string, doulas: string): string {
 	const kind = kindLabel(care.kind).toLowerCase();
 	if (care.state !== 'completed') return `${kind} care is ${carePhaseWords(care.state)}${doulas}`;
 	const ended = care.endedAt ? `, ended ${formatClientSince(care.endedAt, timeZone)}` : ', ended';
 	return `${kind}${doulas}${ended}`;
-}
-
-function doulasOfAllCare(names: readonly string[]): string {
-	const shown = names.slice(0, DOULAS_SHOWN).join(', ');
-	const more = names.length - DOULAS_SHOWN;
-	return ` · Doulas: ${more > 0 ? `${shown} and ${more} more` : shown}`;
 }
 
 function waitingWords(kinds: readonly string[]): string {

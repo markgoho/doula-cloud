@@ -355,6 +355,13 @@ describe('Care', () => {
 		await expect.element(testPage.getByText('Dec 2', { exact: true }).first()).toBeVisible();
 	});
 
+	it('names the Doula asked for on the one waiting request that chose her, and draws no row on the other', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('Doula asked for')).toBeVisible();
+		await expect.element(testPage.getByText('Bartholomew Fitzgerald-Montgomery Okonkwo-Delacroix')).toBeVisible();
+	});
+
 	it('says a withdraw failed and keeps the card', async () => {
 		await setup();
 		apiFetchWithSession.mockImplementation((path: string) =>

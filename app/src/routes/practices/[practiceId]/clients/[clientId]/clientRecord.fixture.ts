@@ -69,7 +69,9 @@ export const detail: ClientDetail = {
 				state: 'pending',
 				requestedBy: 'staff-1',
 				requestedByName: 'Anne-Marie Ochieng-Whitfield',
-				requestedAt: '2026-12-03T00:00:00Z'
+				requestedAt: '2026-12-03T00:00:00Z',
+				doulaStaffId: 'staff-4',
+				doulaName: 'Bartholomew Fitzgerald-Montgomery Okonkwo-Delacroix'
 			},
 			{
 				requestId: 'request-2',

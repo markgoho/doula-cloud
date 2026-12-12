@@ -226,6 +226,8 @@ export interface EngagementRequestSummary {
 	decidedAt?: string;
 	reason?: string;
 	engagementId?: string;
+	doulaStaffId?: string;
+	doulaName?: string;
 }
 
 /** One row of a Client's merged history -- mirrors client.HistoryEntry. A

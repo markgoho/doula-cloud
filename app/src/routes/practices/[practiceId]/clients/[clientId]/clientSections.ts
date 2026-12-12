@@ -233,6 +233,7 @@ export function cardRows(piece: RecordEngagement, zone: string, options: { showD
 
 export function requestRows(request: EngagementRequestSummary, zone: string): CardRow[] {
 	const rows: CardRow[] = [{ label: 'Asked by', value: request.requestedByName }];
+	if (request.doulaName) rows.push({ label: 'Doula asked for', value: request.doulaName });
 	if (request.state !== 'refused') {
 		rows.push({ label: 'Asked', value: formatInstantThisYear(request.requestedAt, zone) });
 	}

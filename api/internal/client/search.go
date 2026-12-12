@@ -368,6 +368,10 @@ func careDoulaNames(ctx context.Context, tx *sql.Tx, engagements []EngagementSum
 	if len(engagements) < 2 {
 		return nil, nil
 	}
+	return allCareDoulaNames(ctx, tx, engagements)
+}
+
+func allCareDoulaNames(ctx context.Context, tx *sql.Tx, engagements []EngagementSummary) ([]string, error) {
 	ordered := slices.Clone(engagements)
 	sort.SliceStable(ordered, func(i, j int) bool { return careComesFirst(&ordered[i], &ordered[j]) })
 	seen := map[string]bool{}

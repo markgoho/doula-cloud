@@ -57,7 +57,8 @@ export const matches: CollisionMatch[] = [
 		engagements: [
 			{ engagementId: 'e1', kind: 'birth', status: 'completed', createdAt: '2024-03-01T00:00:00Z' },
 			{ engagementId: 'e2', kind: 'postpartum', status: 'active', createdAt: '2026-01-04T00:00:00Z' }
-		]
+		],
+		careDoulaNames: ['Bethany Kroll', 'Priya Raman']
 	},
 	{
 		id: 'client-3',

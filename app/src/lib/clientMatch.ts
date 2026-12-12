@@ -19,8 +19,24 @@ import { formatInstant } from './dates.js';
 import { kindLabel } from './engagementRequest.js';
 
 const COMPLETED = 'completed';
+const DOULAS_SHOWN = 3;
 
-export function matchHistory(match: Pick<ClientMatch, 'createdAt' | 'engagements'>, timeZone: string): string {
+/** The Doulas who held a Client's care, as Find a Client's result line and
+ * the join question both say it. */
+export function doulasOfAllCare(names: readonly string[]): string {
+	const shown = names.slice(0, DOULAS_SHOWN).join(', ');
+	const more = names.length - DOULAS_SHOWN;
+	return ` · Doulas: ${more > 0 ? `${shown} and ${more} more` : shown}`;
+}
+
+type MatchHistoryFields = Pick<ClientMatch, 'createdAt' | 'engagements'> & { careDoulaNames?: readonly string[] };
+
+export function matchHistory(match: MatchHistoryFields, timeZone: string): string {
+	const doulas = match.careDoulaNames?.length ? doulasOfAllCare(match.careDoulaNames) : '';
+	return `${matchCare(match, timeZone)}${doulas}`;
+}
+
+function matchCare(match: MatchHistoryFields, timeZone: string): string {
 	const added = `Added ${formatInstant(match.createdAt, timeZone)}`;
 	const { engagements } = match;
 	if (engagements.length === 0) return `${added} · No work started yet`;
