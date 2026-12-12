@@ -56,6 +56,7 @@ The declines were read on 2026-11-13 by an Opus agent and by Gemini; the rows th
 | A count beside each filter option | Declined | each count is another read, and GOV.UK's filters show none |
 | Column resize | Declined | it fights the intrinsic layout (ADR-0024) |
 | Inline status change | Declined | a Client's status follows the Engagement |
+| A Client whose only care has ended and who still owes, on the default ("with work") view | Listed (#3155, decided 2026-12-12) | an unpaid balance is open work for the Practice, because someone has to collect it, and a list that hides who owes is how a balance gets forgotten; the World already says owing on finished work is ordinary (`docs/simulation/worlds/rooted-birth-collective.md:113`). The Money cell, "Who owe money" and the order by money owed all read the one figure the Client record's Owed fact shows, ended care included. The view already lists every Client with any Engagement, ended or not, so the rule is the existing one, now written down |
 
 The order was built in #2869: one control with its value in the address, drawn beside Apply where the bar is wide and folded with the Doula and "Also show anyone not yet in care" behind "More filters and order" below 42rem (decided 2026-11-13, measured at 375px), the ordering column's `th` saying it with `aria-sort`, and the BFF serving each order with a cursor tied to it. A header-only button vanishes in the record cards at 320px (ADR-0024).
 

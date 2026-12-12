@@ -4,7 +4,7 @@ A heuristic scores 4 only when **every** check under it passes, each with eviden
 
 Graders are three independent agents per round. None sees an earlier score, this branch's commits, or another grader's output. The score per heuristic is the median of the three. A task check ("T…") is walked blind by `persona-walker` against the running stack, and the grader reads its act log.
 
-Seed: the demo Practice under `dev:full` (Rooted Birth Collective, 14 doulas, 30+ Clients). Widths: 1440px, 768px, 375px; 200% zoom at 1280px.
+Seed: the demo Practice under `dev:full` (Rooted Birth Collective, 14 doulas, 89 Clients, 17 who owe: 16 on open care and Alma Sutherland, $250 on a birth that ended, counted since #3155). Widths: 1440px, 768px, 375px; 200% zoom at 1280px.
 
 ## The jobs (from docs/personas)
 
@@ -48,3 +48,4 @@ Seed: the demo Practice under `dev:full` (Rooted Birth Collective, 14 doulas, 30
 - 2026-11-14, #2871: T9 added, "room in a month". The category baseline (#2866) found that every list a roster is kept in can be narrowed by a date, and this one could only be read down its Date column; the journey that asks it ("Priya has room in March", `journeys/non-doula-admin.md:89`) had no job here. The jobs came from the persona records and none was about when, which is a part of the reader's job the rubric was missing, and the ground for adding one. H7 counts it with the other budgets.
 - 2026-11-14, #2891: H8 counts a red or amber badge as a warning color; an Invoice owed and not yet due is no longer one (DESIGN.md, "Money is said once"), so the plain word "owed" does not count and a red "N days overdue" does. The check is unchanged; what the app draws as a warning changed, and a grader who counted every "owed" as amber would now over-count. T1 gained a way to meet its "overdue first" without paging: the "Most overdue first" order.
 - 2026-11-14, #2891: T10 added, from the persona records and the surface brief's export row, which turned from "Later" to "Have it". Two of three graders in the #2891 round found the Clients export "Later" while the Invoices list had one, and the rubric's jobs ended at reading the list. The same job is on the Invoices rubric (#2871); a bookkeeper's and a tax year's questions leave the product the same way from either list. H5 gains nothing new: the export posts the applied narrowing, never an unapplied draft.
+- 2026-12-12, #3155: the seed line's counts moved, not a check. The Money cell, "Who owe money" and the owed and overdue orders now count a balance on ended care, as the Client record does, so the owing set is 17 and not 16 (Alma Sutherland's $250). T10's "16 Clients" is a fixture's filtered count and is not read off the seed.
