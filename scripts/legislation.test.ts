@@ -495,11 +495,35 @@ describe('parseSearch', () => {
 describe('latestText', () => {
   test('takes the newest dated text, then the higher doc_id, and falls back to the doc_id as its hash', () => {
     expect(latestText(undefined)).toBeNull();
+    expect(latestText([])).toBeNull();
     expect(
       latestText([
-        { doc_id: 1, date: 'never', type: 'Introduced', mime: 'text/html' },
+        {
+          doc_id: 1,
+          date: '0000-00-00',
+          type: 'Introduced',
+          mime: 'text/html',
+        },
+        { doc_id: 2, date: '0000-00-00', type: 'Enrolled', mime: 'text/html' },
       ])
-    ).toBeNull();
+    ).toEqual({
+      docId: 2,
+      hash: '2',
+      mime: 'text/html',
+      type: 'Enrolled',
+      date: null,
+    });
+    expect(
+      latestText([
+        {
+          doc_id: 9,
+          date: '0000-00-00',
+          type: 'Introduced',
+          mime: 'text/html',
+        },
+        { doc_id: 1, date: '2026-01-01', type: 'Engrossed', mime: 'text/html' },
+      ])?.docId
+    ).toBe(1);
     expect(
       latestText([
         {

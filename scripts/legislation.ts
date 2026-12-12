@@ -153,7 +153,7 @@ export type TrackedBill = {
     hash: string;
     mime: string;
     type: string;
-    date: string;
+    date: string | null;
   } | null;
   // Written by scripts/legislationSummaries.ts from that text (#3304).
   summary?: BillSummary;
@@ -200,13 +200,16 @@ function isoDate(value: string | null | undefined): string | null {
   return isDate ? value : null;
 }
 
-/** The newest text by date, then by LegiScan's doc_id. */
+/** The newest text by date, then by LegiScan's doc_id; some states' texts are dated 0000-00-00, and sort by doc_id alone. */
 export function latestText(
   texts: LegiscanText[] | undefined
 ): TrackedBill['text'] {
   const latest = (texts ?? [])
-    .filter((text) => isoDate(text.date) !== null)
-    .toSorted((a, b) => a.date.localeCompare(b.date) || a.doc_id - b.doc_id)
+    .toSorted(
+      (a, b) =>
+        (isoDate(a.date) ?? '').localeCompare(isoDate(b.date) ?? '') ||
+        a.doc_id - b.doc_id
+    )
     .at(-1);
   return latest === undefined
     ? null
@@ -215,7 +218,7 @@ export function latestText(
         hash: latest.text_hash ?? String(latest.doc_id),
         mime: latest.mime,
         type: latest.type,
-        date: latest.date,
+        date: isoDate(latest.date),
       };
 }
 
