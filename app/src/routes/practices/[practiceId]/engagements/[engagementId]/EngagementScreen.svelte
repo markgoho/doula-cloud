@@ -3204,6 +3204,7 @@ if (contractBilling) {
 			...(bornOn ? [{ label: 'Born', value: formatCalendarDay(bornOn), datetime: bornOn, more: formatPostpartum(bornOn, timeZone) }] : []),
 			...(doulaItem ? [{ label: doulaItem.label, value: doulaItem.value, isGrowing: true, ...(hasDoulaActs && { acts: doulaActs }) }] : [])
 		]}
+		isPacked
 	/>
 	<!--
 		What an act did, and what a press-only act refused. Each takes focus: the
