@@ -716,6 +716,18 @@ describe('Activity', () => {
 			.toBeVisible();
 	});
 
+	it('opens an entry that counted answers to name every one, and no other entry opens (#3212)', async () => {
+		atSection('activity');
+		await setup();
+		await expect.element(testPage.getByText('Care provider', { exact: true })).not.toBeVisible();
+
+		await testPage.getByText('All 4 answers changed').click();
+
+		await expect.element(testPage.getByText('Care provider', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Planned setting', { exact: true })).toBeVisible();
+		expect(document.querySelectorAll('summary')).toHaveLength(1);
+	});
+
 	it('says a note was added, changed and removed, and by whom, never its words', async () => {
 		atSection('activity');
 		await setup();
