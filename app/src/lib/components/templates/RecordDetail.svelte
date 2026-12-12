@@ -482,7 +482,7 @@
 		{#snippet recordSplit(state: PageReadState)}
 			<div class="split" bind:this={splitElement}>
 				<div class="split-grid" data-picked={pickedId ? '' : undefined}>
-					<nav aria-label={sectionList?.backLabel} data-sveltekit-noscroll>
+					<nav aria-label={sectionList?.backLabel}>
 						<div
 							role={state.status === 'loading' ? 'status' : undefined}
 							aria-busy={state.status === 'loading' ? 'true' : undefined}
@@ -860,6 +860,13 @@
 
 			.split-back {
 				display: none;
+			}
+
+			/* Beside the list, a picked section must not pull the record's
+			   header off the screen: a margin a whole viewport tall lands the
+			   fragment scroll at the top of the page. */
+			.pane section {
+				scroll-margin-block-start: 100lvb;
 			}
 		}
 
