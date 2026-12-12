@@ -398,7 +398,7 @@ function noClientsMessage(narrowing: {
 	name: string;
 	due: ClientsDue;
 }): string {
-	const { isShowingMine, isShowingOwing, isShowingNoContract, doulaName, name, due } = narrowing;
+	const { isShowingEveryone, isShowingMine, isShowingOwing, isShowingNoContract, doulaName, name, due } = narrowing;
 	const active = isShowingNoContract ? 'active ' : '';
 	const named = name ? ` named "${name}"` : '';
 	const hasTraits = isShowingOwing || isShowingNoContract || isDueApplied(due);
@@ -415,7 +415,8 @@ function noClientsMessage(narrowing: {
 	else if (doulaName) whose = `${doulaName}'s ${active}Clients`;
 	else if (isShowingMine) whose = `your ${active}Clients`;
 	if (!whose) {
-		return hasTraits ? `No ${active}Client${named} ${traits(true)}.` : `No Client is named "${name}".`;
+		if (hasTraits) return `No ${active}Client${named} ${traits(true)}.`;
+		return isShowingEveryone ? `No Client is named "${name}".` : `None of the Clients in care is named "${name}".`;
 	}
 	if (hasTraits) return `None of ${whose}${named} ${traits(false)}.`;
 	if (name) return `None of ${whose} is named "${name}".`;

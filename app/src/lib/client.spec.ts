@@ -572,7 +572,7 @@ describe('clientsResultSummary (#2068)', () => {
 		expect(clientsResultSummary(3, false, false, false, false, false, named)).toBe('Showing 3 Clients named "Camille", soonest due first, then most recently ended.');
 		expect(clientsResultSummary(1, false, false, false, false, false, named)).toBe('Showing 1 Client named "Camille", soonest due first, then most recently ended.');
 		expect(clientsResultSummary(30, true, true, false, false, false, named)).toBe('Showing the first 30 Clients named "Camille", including anyone not yet in care, soonest due first, then most recently ended.');
-		expect(clientsResultSummary(0, false, false, false, false, false, named)).toBe('No Client is named "Camille". Turn on "Also show anyone not yet in care" to look among them.');
+		expect(clientsResultSummary(0, false, false, false, false, false, named)).toBe('None of the Clients in care is named "Camille". Turn on "Also show anyone not yet in care" to look among them.');
 		expect(clientsResultSummary(0, false, true, false, false, false, named)).toBe('No Client is named "Camille". Clear the filters to widen the list.');
 	});
 
