@@ -478,7 +478,7 @@ function probes3b(): Probe[] {
 		{ key: 'Visit Write notes (upcoming)', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', /^Write notes/) },
 		{ key: 'Reassign (Renata; Priya has none)', reader: 'renata', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', /^Reassign/) },
 		{ key: 'Care Plan pencil', reader: 'priya', client: camille, pane: 'care-plan', opener: (s) => inSection(b(s), 'care-plan', 'button', /^Change:/) },
-		{ key: 'Care Plan Add', reader: 'priya', client: camille, pane: 'care-plan', opener: (s) => inSection(b(s), 'care-plan', 'button', 'Add') },
+		{ key: 'Care Plan Add', reader: 'priya', client: camille, pane: 'care-plan', opener: (s) => inSection(b(s), 'care-plan', 'button', /^Add/) },
 		{ key: 'Change the Birth Plan', reader: 'priya', client: camille, pane: 'birth-plan', opener: (s) => inSection(b(s), 'birth-plan', 'button', 'Change the Birth Plan') },
 		{ key: 'Messages reply field (Priya)', reader: 'priya', client: camille, pane: 'messages', opener: (s) => () => section(b(s), 'messages').locator('textarea').filter({ visible: true }) },
 		{ key: 'Create Invoice (Camille, Dee)', reader: 'dee', client: camille, pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', /create invoice/i) },
@@ -819,7 +819,7 @@ async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		{ key: 'Add a Visit', reader: 'priya', client: camille, pane: 'visits', open: async (s) => section(s.page, 'visits').getByRole('button', { name: 'Add a Visit' }).click() },
 		{ key: "a Visit's notes (Change)", reader: 'priya', client: camille, pane: 'visits', open: async (s) => section(s.page, 'visits').getByRole('button', { name: /^Change the Visit/ }).first().click() },
 		{ key: 'the reply', reader: 'priya', client: camille, pane: 'messages', open: async (s) => section(s.page, 'messages').locator('textarea').click() },
-		{ key: 'a Care Plan answer (Add)', reader: 'priya', client: camille, pane: 'care-plan', open: async (s) => section(s.page, 'care-plan').getByRole('button', { name: 'Add', exact: true }).first().click() },
+		{ key: 'a Care Plan answer (Add)', reader: 'priya', client: camille, pane: 'care-plan', open: async (s) => section(s.page, 'care-plan').getByRole('button', { name: /^Add/ }).first().click() },
 		{
 			key: 'Record payment (Dee)',
 			reader: 'dee',
@@ -1308,7 +1308,7 @@ async function s11(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		const stores = { before: await storesOnTheDevice(s.page) };
 		await line(s, 'visits');
 		const visits = section(s.page, 'visits');
-		const opener = visits.getByRole('button', { name: /^(Change|Write notes)$/ }).filter({ visible: true }).first();
+		const opener = visits.getByRole('button', { name: /^(Change the Visit|Write notes)/ }).filter({ visible: true }).first();
 		await opener.click();
 		await s.page.waitForTimeout(500);
 		const note = 'EVIDENCE offline Visit note';
