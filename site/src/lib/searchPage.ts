@@ -38,7 +38,7 @@ export const SEARCH_PAGE_INDEX_PATH = '/resources';
 export const SEARCH_PAGE_SECTIONS = {
 	guides: { name: 'Guides', kind: 'Guide', path: '/guides', title: 'Guides for doulas', hasIndex: true },
 	tools: { name: 'Tools', kind: 'Tool', path: '/tools', title: 'Free tools for doulas', hasIndex: true },
-	bills: { name: 'Bills', kind: 'Bills', path: '/doula-legislation', title: 'Bills about doulas', hasIndex: false },
+	bills: { name: 'Legislation', kind: 'Legislation', path: '/doula-legislation', title: 'Bills about doulas', hasIndex: false },
 	compare: {
 		name: 'Compare',
 		kind: 'Comparison',

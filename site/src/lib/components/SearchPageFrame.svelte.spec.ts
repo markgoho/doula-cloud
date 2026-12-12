@@ -81,6 +81,6 @@ describe('SearchPageFrame (#3082)', () => {
 		});
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Read next' })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Tool A tool' })).toHaveAttribute('href', '/tools/b');
-		expect(testPage.getByRole('link', { name: 'Bills' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: 'Legislation' }).elements()).toHaveLength(0);
 	});
 });

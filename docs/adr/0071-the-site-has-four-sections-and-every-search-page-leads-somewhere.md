@@ -21,3 +21,7 @@ On 2026-12-12 the founder asked to think about the hierarchy of the site now tha
 - The cards (`PageCards.svelte`) are the site's one way of listing search pages: the indexes, `/resources` and "Read next" all use them.
 - A new search page names its related pages when it is written, and a new kind of page needs a section here first.
 - Copy: `docs/copy/site-sections.md`, reviewed under [ADR-0068](0068-site-copy-is-reviewed-by-an-agent-that-did-not-write-it-and-read-aloud-by-the-founder.md).
+
+## Amendment, 2026-12-12
+
+The founder renamed the Bills section to **Legislation** and removed the home page line the same day ("maybe we should call that Legislation and remove the 'I also keep track' line it just feels out of place"). The footer's Legislation link is now the home page's only route to the bills. The hub's title still says "Bills about doulas", the word a doula searches for.
