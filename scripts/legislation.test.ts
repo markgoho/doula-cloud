@@ -364,7 +364,9 @@ describe('sync', () => {
     ];
     const summary = {
       textHash: 'a',
+      promptVersion: 2,
       text: 'Would cover doula care.',
+      impact: null,
       model: 'm',
       writtenOn: '2026-12-05',
     };

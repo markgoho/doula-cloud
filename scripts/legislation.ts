@@ -197,8 +197,11 @@ export const SNAPSHOT_FORMAT = 5;
 
 export type BillSummary = {
   textHash: string;
+  promptVersion: number;
   // Null when no passage about doulas could be read from the text.
   text: string | null;
+  // What it would mean for doulas there; null when the text does not make it clear.
+  impact: string | null;
   model: string;
   writtenOn: string;
 };

@@ -21,9 +21,9 @@
 # `doula-cloud-legiscan-api-key`, read as github-action-733741680@ through
 # its own grant in terraform/secrets.tf (docs/environment.md).
 #
-# Between the sync and the build, scripts/legislationSummaries.ts has Claude
-# write a one-sentence summary of each bill text it has not summarized yet
-# (#3304), with the Anthropic key in `doula-cloud-anthropic-api-key`, read
+# Between the sync and the build, scripts/legislationSummaries.ts has DeepSeek
+# write a short summary and an impact line for each bill text it has not summarized yet
+# (#3304), through OpenRouter, with the key in `doula-cloud-openrouter-api-key`, read
 # the same way. Without that key the step is skipped.
 name: Doula legislation sync
 
@@ -76,13 +76,13 @@ jobs:
             key:doula-cloud/doula-cloud-legiscan-api-key
 
       # The summaries are extra: without the key the run still syncs.
-      - name: Fetch the Anthropic key
-        id: anthropic
+      - name: Fetch the OpenRouter key
+        id: openrouter
         continue-on-error: true
         uses: google-github-actions/get-secretmanager-secrets@v3
         with:
           secrets: |-
-            key:doula-cloud/doula-cloud-anthropic-api-key
+            key:doula-cloud/doula-cloud-openrouter-api-key
 
       - name: Read last week's snapshot
         id: previous
@@ -117,11 +117,11 @@ jobs:
       # opens an issue (#3304).
       - name: Summarize new bill texts
         id: summaries
-        if: steps.anthropic.outputs.key != ''
+        if: steps.openrouter.outputs.key != ''
         continue-on-error: true
         env:
           LEGISCAN_API_KEY: ${{ steps.secrets.outputs.key }}
-          ANTHROPIC_API_KEY: ${{ steps.anthropic.outputs.key }}
+          OPENROUTER_API_KEY: ${{ steps.openrouter.outputs.key }}
         run: |
           bun install --frozen-lockfile
           bun scripts/legislationSummaries.ts "${{ steps.previous.outputs.snapshot }}" | tee -a "${GITHUB_STEP_SUMMARY}"

@@ -363,12 +363,24 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 	it("shows software's summary under the same heading, and says software wrote it", async () => {
 		const bill = fixtureSnapshot.bills[0];
 		if (bill === undefined) throw new Error('fixture bill missing');
-		const [place] = jurisdictions([{ ...bill, summary: { text: 'Would study doula-friendly hospitals.' } }], {});
+		const impact = 'Nothing changes for doulas in New York right away; the state would first study it.';
+		const [place] = jurisdictions([{ ...bill, summary: { text: 'Would study doula-friendly hospitals.', impact } }], {});
 		await renderBill(place, 'S8622');
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'In plain words' })).toBeVisible();
 		await expect.element(testPage.getByText('Would study doula-friendly hospitals.')).toBeVisible();
+		await expect.element(testPage.getByText(`Impact: ${impact}`)).toBeVisible();
 		await expect
 			.element(testPage.getByText("Software wrote this from the bill's text, and I haven't checked it. Read the bill to be sure."))
 			.toBeVisible();
+	});
+
+	it('leaves the impact line out when the text did not make it clear', async () => {
+		const bill = fixtureSnapshot.bills[0];
+		if (bill === undefined) throw new Error('fixture bill missing');
+		// eslint-disable-next-line unicorn/no-null -- the snapshot writes null for an impact the text did not make clear
+		const [place] = jurisdictions([{ ...bill, summary: { text: 'Funds a program.', impact: null } }], {});
+		await renderBill(place, 'S8622');
+		await expect.element(testPage.getByText('Funds a program.')).toBeVisible();
+		expect(testPage.getByText(/^Impact:/).query()).toBeNull();
 	});
 });

@@ -21,7 +21,7 @@ What each bill shows, and whose words they are:
 | Last action | The legislature's, quoted, with its date |
 | Sponsor or Sponsors | The legislature's names, the primary sponsors only, up to three |
 | A note under the title | Ours, written in `site/src/lib/legislationNotes.ts` and reviewed here |
-| A summary under the title, where there is no note | Software's: one sentence Claude Sonnet writes from the bill's own text (`scripts/legislationSummaries.ts`, [#3304](https://github.com/markgoho/doula-cloud/issues/3304)), labeled as such on the bill's page; see "Summaries" below |
+| A summary under the title, where there is no note | Software's: a short summary and an impact line DeepSeek writes from the bill's own text (`scripts/legislationSummaries.ts`, [#3304](https://github.com/markgoho/doula-cloud/issues/3304)), labeled as such on the bill's page; see "Summaries" below |
 | The link | The legislature's own page, or LegiScan's when LegiScan has no link to it |
 
 ### Stage labels
@@ -102,7 +102,7 @@ The address is the bill's number in lowercase and the session's first year (`s86
 | `<title>` and `h1` | {Place} {number}: {title} |
 | Meta description | {Stage label}, {date}. History, sponsors, and a link to {number} on the legislature's site. |
 | Note, a card | `h2` In plain words, then the note, when there is one (ours; see below) |
-| Summary, the same card, when there is no note | `h2` In plain words, then the summary, then: Software wrote this from the bill's text, and I haven't checked it. Read the bill to be sure. |
+| Summary, the same card, when there is no note | `h2` In plain words, then the summary, then **Impact:** and the impact line when the text made it clear, then: Software wrote this from the bill's text, and I haven't checked it. Read the bill to be sure. |
 | Only mentions | This bill mentions doulas only in its text, not in its title. (Not "title or summary", since software's summary sits just above it and does mention doulas.) |
 | `h2` | Where it stands: {stage label} |
 | Steps | Introduced, Passed one chamber, Passed both chambers, Law (Adopted for a resolution); the reached ones in full ink, the current one bold with its date. A vetoed or failed bill has no steps, only Since {date}. |
@@ -122,11 +122,12 @@ The address is the bill's number in lowercase and the session's first year (`s86
 
 ### Summaries
 
-A note is ours and is read line by line here. A summary is not: there are hundreds of bills, a new text every week, and a title alone often says nothing about what a bill does for doulas, so on 2026-12-12 the founder chose a labeled machine summary over a bare title. That is the one exception to reviewing every line, and the label is what makes it honest. The rules the summary is held to are in `SYSTEM_PROMPT` in `scripts/legislationSummaries.ts`; the code refuses a sentence over 400 characters, one with a link or markup, and one with a third-person pronoun, and then nothing is shown.
+A note is ours and is read line by line here. A summary is not: there are hundreds of bills, a new text every week, and a title alone often says nothing about what a bill does for doulas, so on 2026-12-12 the founder chose a labeled machine summary over a bare title. That is the one exception to reviewing every line, and the label is what makes it honest. The rules the summary is held to are in `SYSTEM_PROMPT` in `scripts/legislationSummaries.ts`; the code refuses a summary over 26 words or an impact line over 32, one with a link or markup, and one with a third-person pronoun, and then nothing is shown.
 
-- One sentence on what the bill does about doulas, not the whole bill: a budget's summary is its doula line.
+- The summary is one sentence on what the bill does about doulas, not the whole bill: a budget's summary is its doula line. Words a 12-year-old knows, no office names, section numbers or dates.
+- The impact line starts "Doulas in" and the place, and says only what follows from the text: what a doula could do, must do, or be paid for. A study or a resolution says plainly that nothing changes for doulas yet. When the text does not make the effect clear, there is no impact line. On 2026-12-12 the founder asked for this line after reading the first round, and picked the model in a blind test of seven.
 - "Would" for a bill that is not law, "would have" for one that failed or was vetoed, the present tense for a law or an adopted resolution.
-- Only what the text says: no opinion, no guess at effects.
+- Only what the text says: no opinion, no guess at results such as better health or more work.
 - When the text has no passage about doulas the summarizer could read, such as a scanned PDF, the bill shows only its title.
 
 ## Sources
