@@ -54,9 +54,18 @@
 	function bringIntoView(element: Element) {
 		element.scrollIntoView({ block: 'nearest' });
 	}
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape') return;
+		event.preventDefault();
+		event.stopPropagation();
+		onCancel();
+	}
 </script>
 
-<div class="confirm" {@attach bringIntoView}>
+<!-- Escape is a shortcut for Cancel, which is the keyboard-reachable control. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="confirm" {@attach bringIntoView} onkeydown={handleKeydown}>
 	<Heading level={headingLevel} text={heading} focusOnAppearing />
 	<p class="consequence">{consequence}</p>
 	{#if reason}

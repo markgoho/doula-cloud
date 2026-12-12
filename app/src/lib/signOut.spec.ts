@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { knownName, rememberRecordNames } from './recordNames.svelte.js';
 import { SIGN_OUT_FAILED_MESSAGE, UNREGISTER_TIMEOUT_MS, signOutOfSession } from './signOut.js';
 
 /**
@@ -57,6 +58,16 @@ describe('signOutOfSession', () => {
 		expect(unregisterPush).toHaveBeenCalledWith(UNSUBSCRIBE_URL, fetcher);
 		expect(fetcher).toHaveBeenCalledWith('/api/session', { method: 'DELETE' });
 		expect(order).toEqual(['unregister', 'end']);
+	});
+
+	it('forgets the Client names the screens remembered, only once the session has ended', async () => {
+		rememberRecordNames([{ engagementId: 'e-1', name: 'Camille Boyd' }]);
+
+		await signOutOfSession({ unsubscribeURL: undefined, ...stubs({ endSessionOk: false }) });
+		expect(knownName('e-1')).toBe('Camille Boyd');
+
+		await signOutOfSession({ unsubscribeURL: undefined, ...stubs() });
+		expect(knownName('e-1')).toBeUndefined();
 	});
 
 	it('skips the unregister when the screen carries no push scope', async () => {

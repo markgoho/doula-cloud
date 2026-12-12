@@ -26,10 +26,14 @@
 
 	<section>
 		<h2>Filter chips</h2>
-		<p>The applied filter is drawn apart from the others.</p>
+		<p>
+			The applied filter is drawn apart from the others. <code>current</code> marks a page; <code>current="true"</code>
+			marks a choice in a set, as the activity log's kinds are.
+		</p>
 		<cluster-l space="var(--space-3)">
 			<Link label="All invoices" href="/style-guide" variant="chip" current />
 			<Link label="Overdue (1)" href="/style-guide" variant="chip" />
+			<Link label="Paid (2)" href="/style-guide" variant="chip" current="true" />
 		</cluster-l>
 	</section>
 

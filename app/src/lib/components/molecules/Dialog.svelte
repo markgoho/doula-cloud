@@ -19,10 +19,17 @@
 		 * reading width.
 		 */
 		isWide?: boolean;
+		/**
+		 * Where focus lands on opening (#2755). `first-field` (the default)
+		 * is the first field, or the heading where there is none; `heading`
+		 * is for a dialog whose first content is not a field, such as a list
+		 * of rows with their own buttons above the form.
+		 */
+		initialFocus?: 'first-field' | 'heading';
 		children: Snippet;
 	}
 
-	let { open = $bindable(false), label, isWide = false, children }: Properties = $props();
+	let { open = $bindable(false), label, isWide = false, initialFocus = 'first-field', children }: Properties = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 
@@ -31,17 +38,28 @@
 	$effect(() => {
 		syncDialogOpen(dialog, open, (d) => {
 			d.showModal();
-			focusFirstField(d);
+			setInitialFocus(d);
 		});
 	});
 
 	/*
-	 * A dialog that asks fields opens with focus in the first (#2755). The
-	 * browser's own choice is the first focusable thing, which is a heading a
-	 * consumer made focusable; a dialog with no field keeps the browser's.
+	 * A dialog that asks fields opens with focus in the first (#2755); one with
+	 * no field, or told `heading`, opens on its first heading, which is made
+	 * focusable here when the consumer did not.
 	 */
-	function focusFirstField(d: HTMLDialogElement) {
-		d.querySelector<HTMLElement>('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)')?.focus();
+	function setInitialFocus(d: HTMLDialogElement) {
+		const field =
+			initialFocus === 'first-field'
+				? (d.querySelector<HTMLElement>('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)') ?? undefined)
+				: undefined;
+		if (field) {
+			field.focus();
+			return;
+		}
+		const heading = d.querySelector<HTMLElement>('h1, h2, h3, h4, h5, h6');
+		if (!heading) return;
+		if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+		heading.focus();
 	}
 
 	// Fires on Escape and on any close() call, so this is the one place

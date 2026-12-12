@@ -10,8 +10,6 @@
 		reassignVisit,
 		saveVisitNotes,
 		scheduleVisit,
-		sortVisits,
-		visitGroup,
 		visitTypeLabel,
 		type Visit
 	} from '#lib/engagementDetail.js';
@@ -44,9 +42,9 @@
 		reference: { practiceId: string; engagementId: string };
 		visits: PaginatedList<Visit>;
 		/**
-		Every Visit still to come and every unscheduled one, as the first page of the read names them. With it, `visits` holds the Earlier run alone; without it, the pane splits `visits` by the clock.
+		Every Visit still to come and every unscheduled one, as the first page of the read names them. `visits` holds the Earlier run alone.
 		*/
-		upcoming?: Visit[];
+		upcoming: Visit[];
 		visitsLoad: SectionState<void>;
 		lastVisit: Visit | undefined;
 		doulas: VisitAssignee[] | undefined;
@@ -87,17 +85,9 @@
 	const refusing = refusingFetcher(apiFetchWithSession);
 
 	// Coming up from the read's own `upcoming`, the Earlier run from the paged
-	// items (#2755). Until a screen passes `upcoming`, the pane splits the
-	// items it holds by the clock.
-	const visitRuns = $derived.by(() => {
-		if (upcoming) return { coming: upcoming, earlier: visits.items };
-		const now = new Date();
-		const rows = sortVisits(visits.items, now);
-		const isEarlier = (visit: Visit) => visitGroup(visit, now).key === 'earlier';
-		return { coming: rows.filter((visit) => !isEarlier(visit)), earlier: rows.filter((visit) => isEarlier(visit)) };
-	});
-	const comingVisits = $derived(visitRuns.coming);
-	const earlierVisits = $derived(visitRuns.earlier);
+	// items (#2755).
+	const comingVisits = $derived(upcoming);
+	const earlierVisits = $derived(visits.items);
 	const loadedVisits = $derived([...comingVisits, ...earlierVisits]);
 	const earlierVisitIds = $derived(new Set(earlierVisits.map((visit) => visit.visitId)));
 	const visitsZoneNote = $derived(

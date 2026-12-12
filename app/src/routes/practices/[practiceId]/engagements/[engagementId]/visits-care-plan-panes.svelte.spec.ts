@@ -82,7 +82,7 @@ async function renderVisits(
 		session: { ...session, roles: ['owner', 'doula'], timezone: 'America/New_York' },
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 		visits,
-		upcoming: options.upcoming,
+		upcoming: options.upcoming ?? [],
 		visitsLoad,
 		lastVisit: undefined,
 		doulas: options.doulas,

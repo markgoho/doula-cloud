@@ -437,44 +437,6 @@ export function visitTypeLabel(type: string): string {
 }
 
 /**
- * The Visits in the order the Engagement page lists them (#1999, #2755):
- * those still to come, soonest first, then the earlier ones, newest first,
- * then the ones not yet scheduled, newest logged first: what is next, what
- * happened, what has no day. The BFF pages
- * by when a Visit was logged (`(created_at, id)`, #446), which is not
- * the date the table shows, so the page sorts what it has loaded.
- */
-function newestFirst(a: string, b: string): number {
-	return b.localeCompare(a);
-}
-
-export function sortVisits(visits: readonly Visit[], now: Date): Visit[] {
-	const rank = { 'coming-up': 0, earlier: 1, 'not-scheduled': 2 } as const;
-	return visits.toSorted((a, b) => {
-		const ga = visitGroup(a, now).key;
-		const gb = visitGroup(b, now).key;
-		if (ga !== gb) return rank[ga] - rank[gb];
-		if (ga === 'coming-up') return newestFirst(b.scheduledAt!, a.scheduledAt!);
-		if (ga === 'earlier') return newestFirst(a.scheduledAt!, b.scheduledAt!);
-		return newestFirst(a.createdAt, b.createdAt);
-	});
-}
-
-/**
- * The run a Visit sits in on the Engagement page (#2755): "Coming up"
- * (soonest first), "Earlier" (newest first), then "Not scheduled yet".
- */
-export function visitGroup(
-	visit: Visit,
-	now: Date
-): { key: 'coming-up' | 'not-scheduled' | 'earlier'; label: string } {
-	if (!visit.scheduledAt) return { key: 'not-scheduled', label: 'Not scheduled yet' };
-	return new Date(visit.scheduledAt) >= now
-		? { key: 'coming-up', label: 'Coming up' }
-		: { key: 'earlier', label: 'Earlier' };
-}
-
-/**
  * The only two facts these functions need about a Message: which one it
  * is, and whether it carries an image.
  *

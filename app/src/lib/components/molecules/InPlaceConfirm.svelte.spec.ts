@@ -1,3 +1,4 @@
+import { mount, unmount } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -14,6 +15,21 @@ function setup(properties: Partial<Parameters<typeof render<typeof InPlaceConfir
 	const onCancel = vi.fn();
 	render(InPlaceConfirm, { ...base, onConfirm, onCancel, ...properties });
 	return { onConfirm, onCancel };
+}
+
+async function renderInDialog(onCancel: () => void) {
+	const dialog = document.createElement('dialog');
+	document.body.append(dialog);
+	dialog.showModal();
+	const instance = mount(InPlaceConfirm, { target: dialog, props: { ...base, onConfirm: vi.fn(), onCancel } });
+	await expect.element(page.getByRole('heading', { name: base.heading })).toHaveFocus();
+	return {
+		open: () => dialog.open,
+		cleanup: () => {
+			void unmount(instance);
+			dialog.remove();
+		}
+	};
 }
 
 describe('InPlaceConfirm', () => {
@@ -53,6 +69,26 @@ describe('InPlaceConfirm', () => {
 
 		expect(onCancel).toHaveBeenCalledOnce();
 		expect(onConfirm).not.toHaveBeenCalled();
+	});
+
+	it('ignores other keys', async () => {
+		const { onCancel } = setup();
+		await expect.element(page.getByRole('heading', { name: 'Void INV-0036?' })).toHaveFocus();
+
+		await userEvent.keyboard('a');
+
+		expect(onCancel).not.toHaveBeenCalled();
+	});
+
+	it('cancels on Escape, and a surrounding dialog stays open', async () => {
+		const onCancel = vi.fn();
+		const { open, cleanup } = await renderInDialog(onCancel);
+
+		await userEvent.keyboard('{Escape}');
+
+		expect(onCancel).toHaveBeenCalledOnce();
+		expect(open()).toBe(true);
+		cleanup();
 	});
 
 	it('asks why when given a reason field and hands the answer over', async () => {

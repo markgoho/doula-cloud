@@ -134,6 +134,12 @@ describe('Link.svelte', () => {
 		await expect.element(page.getByRole('link')).toHaveAttribute('aria-current', 'page');
 	});
 
+	it('marks a choice in a set with aria-current="true" when current is "true"', async () => {
+		await setup({ variant: 'chip', current: 'true' });
+
+		await expect.element(page.getByRole('link')).toHaveAttribute('aria-current', 'true');
+	});
+
 	it('has no aria-current when current is false', async () => {
 		await setup();
 

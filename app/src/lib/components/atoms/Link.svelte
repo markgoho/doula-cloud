@@ -21,7 +21,12 @@
 			| 'brand'
 			| 'menu';
 		icon?: IconName;
-		current?: boolean;
+		/*
+		 * The link to where the reader is: `true` is the page (`aria-current="page"`);
+		 * `'true'` is a choice in a set, such as the applied filter, and takes
+		 * `aria-current="true"` (#2755).
+		 */
+		current?: boolean | 'true';
 		/*
 		 * Text elsewhere on the page that qualifies this link, joined to it
 		 * the way `TextInput` joins a hint to a control. `StepRail` (#464)
@@ -80,7 +85,7 @@
 	{href}
 	class={variant}
 	class:has-icon={Boolean(icon)}
-	aria-current={current ? 'page' : undefined}
+	aria-current={current === 'true' ? 'true' : (current ? 'page' : undefined)}
 	aria-describedby={describedBy}
 	aria-label={ariaLabel}
 	target={isExternal ? '_blank' : undefined}
@@ -408,7 +413,7 @@
 		   drawn twice as thick with an inset shadow rather than a wider
 		   border, so the chip does not grow and the row does not shift as
 		   the filter changes; the weight is the signal that is not color. */
-		a.chip[aria-current='page'] {
+		a.chip[aria-current] {
 			border-color: var(--color-primary);
 			box-shadow: inset 0 0 0 var(--border-thin) var(--color-primary);
 			background-color: var(--color-surface-container);

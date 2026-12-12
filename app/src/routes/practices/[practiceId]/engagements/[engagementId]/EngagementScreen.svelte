@@ -2369,7 +2369,7 @@ if (contractBilling) {
 		{/if}
 	</Dialog>
 
-	<Dialog bind:open={() => openChange === 'doula', closeChangeDialog('doula')} label={doulaDialogTitle} isWide>
+	<Dialog bind:open={() => openChange === 'doula', closeChangeDialog('doula')} label={doulaDialogTitle} isWide initialFocus="heading">
 		{#if openChange === 'doula'}
 			<stack-l space="var(--space-4)">
 				{#if !soleTakeOff}

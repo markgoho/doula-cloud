@@ -23,6 +23,7 @@
 	 */
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 	import { formatActivityClock, formatActivityDay } from '#lib/dates.js';
 
@@ -31,8 +32,7 @@
 		timeZone: string;
 		/**
 		 * A set of links that narrows the log by kind (#2755), drawn above it.
-		 * The current one takes `aria-current="true"` and the record list's
-		 * current style; `onPick` runs as a link is followed, for a caller
+		 * The current one takes `aria-current="true"` and the chip's applied style; `onPick` runs as a link is followed, for a caller
 		 * that navigates without a reload.
 		 */
 		kinds?: {
@@ -66,12 +66,13 @@
 			<ul aria-labelledby={kindsLabelId}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 				{#each kinds.options as option (option.kind)}
 					<li>
-						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- Link's current is aria-current="page"; a filter's current kind is "true" and takes the record list's current style (#2755) -->
-						<a
+						<Link
 							href={option.href}
-							aria-current={option.kind === kinds.current ? 'true' : undefined}
-							onclick={(event) => kinds.onPick?.(option.kind, event)}>{option.label}</a
-						>
+							label={option.label}
+							variant="chip"
+							current={option.kind === kinds.current ? 'true' : false}
+							onClick={(event) => kinds.onPick?.(option.kind, event)}
+						/>
 					</li>
 				{/each}
 			</ul>
@@ -119,31 +120,6 @@
 			display: flex;
 			flex-wrap: wrap;
 			gap: var(--space-2);
-		}
-
-		.kinds a {
-			display: inline-flex;
-			align-items: center;
-			min-block-size: var(--hit-target-min);
-			padding-inline: var(--space-3);
-			border-inline-start: var(--border-active) solid transparent;
-			color: var(--color-on-surface);
-			text-decoration: none;
-		}
-
-		.kinds a:hover {
-			background-color: var(--color-surface-container);
-		}
-
-		.kinds a:focus-visible {
-			outline: var(--focus-ring-width) solid var(--color-primary);
-			outline-offset: var(--focus-ring-offset);
-		}
-
-		.kinds a[aria-current] {
-			background-color: var(--color-surface-container);
-			border-inline-start-color: var(--color-primary);
-			color: var(--color-primary);
 		}
 
 		ul {

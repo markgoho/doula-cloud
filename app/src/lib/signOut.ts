@@ -1,6 +1,7 @@
 import type { Fetcher } from './fetcher.js';
 import { forgetSessionHeld } from './sessionEnded.js';
 import { forgetSessionRead } from './practiceSession.js';
+import { forgetRecordNames } from './recordNames.svelte.js';
 
 /**
  * What a person sees when sign-out did not go through. Deliberately says
@@ -86,6 +87,7 @@ export async function signOutOfSession({
 	}
 	forgetSessionHeld();
 	forgetSessionRead();
+	forgetRecordNames();
 	return { ok: true };
 }
 

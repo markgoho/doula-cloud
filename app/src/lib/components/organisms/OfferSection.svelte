@@ -425,6 +425,7 @@
 		{:else}
 			<RadioGroup
 				legend="Offer this work to"
+				hint="Choosing a contractor asks for the fee."
 				isInline
 				name={targetGroupName}
 				options={[
