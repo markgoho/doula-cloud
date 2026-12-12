@@ -32,7 +32,7 @@ import { drainOutbox, readMailbox } from '../e2e/outboxMail';
 import { API_URL, DEV_SERVER_ORIGIN } from '../e2e/ports';
 import { provisionTail, type DoulaSession, type ProvisionedClient } from '../e2e/simulation/provision';
 import { describeWorld, type SeededClient } from '../e2e/simulation/world';
-import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backdateContractNotices, backdateContracts, backdateDoulaAttached, backdateEngagementEnd, backdateEngagementHistory, backdateEngagementRequests, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, eraseClientRecord, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readSimulatedNow, readStaffInviteToken, seedFoundingGrant, seedStartNotes, seedStripeRail, seedWorkStarted, setPortalInviteDelivery, simulatedDateAfter, suppressEmail, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
+import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backdateContractNotices, backdateContracts, backdateDoulaAttached, backdateEngagementEnd, backdateEngagementHistory, backdateEngagementRequests, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, eraseClientRecord, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readSimulatedNow, readStaffInviteToken, seedFoundingGrant, seedStartNotes, seedStripeRail, seedWorkStarted, setPortalInviteDelivery, simulatedPracticeDateAfter, suppressEmail, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
 import { signInEnrolled } from '../e2e/mfa';
 import { acceptStaffInvite } from '../e2e/staffSignup';
 import { TYPICAL_PRACTICE_NAME, TYPICAL_STAFF, type TypicalStaff } from '../src/routes/typicalPilot';
@@ -1256,7 +1256,7 @@ async function seedWalkStates(
 	await send(request, 'POST', `${engagementPath(morgan.engagementId)}/doula-fees/${items[0].attachmentId}/payments`, owner, {
 		method: 'check',
 		note: 'Check 2041',
-		paidOn: inPracticeZone(new Date()).day
+		paidOn: today
 	});
 
 	await send(request, 'PUT', `${engagementPath(named('birth', 'Avery', 'Grier').engagementId)}/birth-outcome`, owner, {
@@ -1905,7 +1905,7 @@ export async function seedDemoPractice(request: APIRequestContext): Promise<Demo
 	const existing = await findDemoPractice(request);
 	if (existing) return existing;
 
-	const today = simulatedDateAfter(0);
+	const today = simulatedPracticeDateAfter(0, PRACTICE_ZONE);
 	const seedStartedAt = readSimulatedNow();
 	const roster = await buildRoster(request);
 	const tail = await provisionTail(request, roster.practiceId, roster.owner, roster.staff, demoTail(today));

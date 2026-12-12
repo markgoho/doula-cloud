@@ -11,7 +11,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { signIn } from '../e2e/auth';
 import { API_URL, DEV_SERVER_ORIGIN } from '../e2e/ports';
-import { backdateEngagementStart, MAILBOX_URL, simulatedDateAfter } from '../e2e/stack';
+import { backdateEngagementStart, MAILBOX_URL, simulatedPracticeDateAfter } from '../e2e/stack';
 import { DEMO_ACCOUNTS, seedDemoPractice } from './demo-practice';
 import {
 	addClient,
@@ -152,7 +152,7 @@ const THREE_BIRTH_PLAN_ANSWERS = {
 // connected Stripe, so Getting paid shows Connect Stripe. Nadia Haddad has
 // signed her Contract, so an Invoice can be raised once Stripe is on.
 async function connectReady(request: APIRequestContext, flags: ReadonlySet<string>): Promise<ScenarioResult> {
-	const today = simulatedDateAfter(0);
+	const today = simulatedPracticeDateAfter(0);
 	const maya = await signUpMaya(request);
 	await setBirthRate(request, maya);
 	// Stripe refuses a website on example.com as "Not a valid URL", so the
@@ -203,7 +203,7 @@ async function freshPractice(request: APIRequestContext): Promise<ScenarioResult
 // a Birth Plan saved three times: three answers, one changed, then a save
 // that changed nothing.
 async function firstTimeClient(request: APIRequestContext): Promise<ScenarioResult> {
-	const today = simulatedDateAfter(0);
+	const today = simulatedPracticeDateAfter(0);
 	const maya = await signUpMaya(request);
 	const hannah = await addClient(
 		request,
@@ -240,7 +240,7 @@ const NADIA_VISITS: readonly (readonly [number, number])[] = [
 // --after-loss goes on to the state after walk 1: the loss recorded, a
 // condolence message, and the Contract voided.
 async function lossClient(request: APIRequestContext, flags: ReadonlySet<string>): Promise<ScenarioResult> {
-	const today = simulatedDateAfter(0);
+	const today = simulatedPracticeDateAfter(0);
 	const maya = await signUpMaya(request);
 	await setBirthRate(request, maya);
 	const nadia = await addClient(
@@ -373,7 +373,7 @@ async function lenasFee(request: APIRequestContext, renata: PracticeSession): Pr
 // answers, ready for an Offer, and Renata has recorded paying Lena's fee
 // on the work Lena already holds there.
 async function contractorSecondPractice(request: APIRequestContext): Promise<ScenarioResult> {
-	const today = simulatedDateAfter(0);
+	const today = simulatedPracticeDateAfter(0);
 	const renata = await rooted(request);
 
 	const ridgelineEmail = `ridgeline.owner.${suffix()}@sim.doula.cloud`;
@@ -399,9 +399,7 @@ async function contractorSecondPractice(request: APIRequestContext): Promise<Sce
 		'POST',
 		`/api/practices/${renata.practiceId}/engagements/${fee.engagementId}/doula-fees/${fee.attachmentId}/payments`,
 		renata.owner,
-		// Yesterday: `today` is the UTC day, which can be ahead of the
-		// Practice's own, and a Fee Payment cannot be dated in the future.
-		{ method: 'bank_transfer', paidOn: dayAfter(today, -1) }
+		{ method: 'bank_transfer', paidOn: today }
 	);
 	return {
 		signInUrl: STAFF_SIGN_IN,
@@ -426,7 +424,7 @@ async function contractorSecondPractice(request: APIRequestContext): Promise<Sce
 // start, moved back by SQL (stack.ts's backdateEngagementStart). The clock
 // cannot move, and without it both Engagements read as started today.
 async function returningPostpartumClient(request: APIRequestContext): Promise<ScenarioResult> {
-	const today = simulatedDateAfter(0);
+	const today = simulatedPracticeDateAfter(0);
 	const renata = await rooted(request);
 	const priya = await sessionFor(request, PRIYA);
 	const { members } = await send<{ members: { staffId: string; email: string }[] }>(
