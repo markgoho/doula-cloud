@@ -5,7 +5,7 @@ import { MAILBOX_URL, WORKER_SECRET } from './stack';
 // `/api/messages`: the catcher's own row shape, not a second copy of it
 // that nothing keeps in step. Type-only, so a spec importing this file
 // never loads mailbox.ts's `Bun.serve` half.
-import type { Captured as MailboxMessage } from './mailbox';
+import type { Captured as MailboxMessage } from './mailboxMessage';
 
 /**
  * Reads one address's sandbox mailbox (e2e/mailbox.ts) as JSON.

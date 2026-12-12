@@ -22,19 +22,7 @@
 // with MAILGUN_API_BASE.
 import { createHmac, randomUUID } from 'node:crypto';
 import { API_URL, MAILBOX_HOST, MAILBOX_PORT } from './ports';
-
-// One captured message. `seq` is arrival order and it is deliberately
-// the only ordering the inbox shows -- see the clock note on `label`.
-export type Captured = {
-	id: string;
-	seq: number;
-	to: string;
-	from: string;
-	replyTo: string;
-	subject: string;
-	text: string;
-	label: string;
-};
+import type { Captured } from './mailboxMessage';
 
 const messages: Captured[] = [];
 // What the run calls the moment this message was sent -- "day 0",
