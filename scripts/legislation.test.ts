@@ -5,6 +5,8 @@ import path from 'node:path';
 import {
   legiscanApi,
   MAX_BILL_REQUESTS,
+  MAX_FIRST_RUN_REQUESTS,
+  daysBetween,
   parseBill,
   parseSearch,
   readSnapshot,
@@ -229,47 +231,40 @@ describe('sync', () => {
     });
   });
 
-  test('rereads every open bill, matched or not, and a final bill only when its hash moves', async () => {
+  test('reads new and changed bills, and an unmatched open bill every four weeks', async () => {
     const unchanged = toTracked(bill(1), '2026-12-05');
     const changed = toTracked(bill(2), '2026-12-05');
-    const dropped = toTracked(bill(3), '2026-12-05');
-    const finished = toTracked(bill(4, { status: 4 }), '2026-12-05');
+    const recentlyRead = toTracked(bill(3), '2026-12-05');
+    const finished = toTracked(bill(4, { status: 4 }), '2026-11-01');
+    const due = toTracked(bill(7), '2026-11-01');
     const { api, billCalls } = fakeApi(
       { ALL: [[hit(1), hit(2, 'new'), hit(5)]] },
       {
-        1: bill(1),
         2: bill(2, { change_hash: 'new', status: 2 }),
-        3: bill(3, { status: 3 }),
         5: bill(5),
+        7: bill(7, { status: 3 }),
       }
     );
     const snapshot = await sync(
       api,
-      previousSnapshot([unchanged, changed, dropped, finished]),
+      previousSnapshot([unchanged, changed, recentlyRead, finished, due]),
       '2026-12-12'
     );
-    expect(billCalls).toEqual([1, 2, 5, 3]);
+    expect(billCalls).toEqual([2, 5, 7]);
     const byId = new Map(snapshot.bills.map((b) => [b.id, b]));
     expect(byId.get(1)).toEqual({ ...unchanged, matchedOn: '2026-12-12' });
-    const finalUnchanged = toTracked(bill(6, { status: 4 }), '2026-12-05');
-    const second = fakeApi({ ALL: [[hit(6)]] }, {});
-    const kept = await sync(
-      second.api,
-      previousSnapshot([finalUnchanged], 1),
-      '2026-12-19'
-    );
-    expect(second.billCalls).toEqual([]);
-    expect(kept.bills[0]).toEqual({
-      ...finalUnchanged,
-      matchedOn: '2026-12-19',
+    expect(byId.get(2)).toMatchObject({
+      stage: 'passed-one-chamber',
+      readOn: '2026-12-12',
     });
-    expect(byId.get(2)?.stage).toBe('passed-one-chamber');
-    expect(byId.get(3)).toMatchObject({
-      stage: 'passed-both-chambers',
-      matchedOn: '2026-12-05',
-    });
+    expect(byId.get(3)).toEqual(recentlyRead);
     expect(byId.get(4)).toEqual(finished);
     expect(byId.get(5)?.matchedOn).toBe('2026-12-12');
+    expect(byId.get(7)).toMatchObject({
+      stage: 'passed-both-chambers',
+      matchedOn: '2026-11-01',
+      readOn: '2026-12-12',
+    });
   });
 
   test('an unmatched bill with no earlier match date takes this run as its date', async () => {
@@ -316,11 +311,22 @@ describe('sync', () => {
   });
 
   test('refuses a run that would spend more than its request budget', async () => {
-    const hits = Array.from({ length: MAX_BILL_REQUESTS + 1 }, (_, i) =>
-      hit(i + 1)
+    const many = (n: number) => Array.from({ length: n }, (_, i) => hit(i + 1));
+    const first = fakeApi({ ALL: [many(MAX_FIRST_RUN_REQUESTS + 1)] }, {});
+    expect(sync(first.api, null, 'd')).rejects.toThrow(
+      `over the ${MAX_FIRST_RUN_REQUESTS}`
     );
-    const { api } = fakeApi({ ALL: [hits] }, {});
-    expect(sync(api, null, 'd')).rejects.toThrow('over the');
+    const weekly = fakeApi({ ALL: [many(MAX_BILL_REQUESTS + 1)] }, {});
+    expect(
+      sync(weekly.api, previousSnapshot([], MAX_BILL_REQUESTS), 'd')
+    ).rejects.toThrow(`over the ${MAX_BILL_REQUESTS} `);
+  });
+});
+
+describe('daysBetween', () => {
+  test('counts whole days, and treats a missing date as long ago', () => {
+    expect(daysBetween('2026-11-14', '2026-12-12')).toBe(28);
+    expect(daysBetween(undefined, '2026-12-12')).toBe(Number.POSITIVE_INFINITY);
   });
 });
 

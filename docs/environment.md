@@ -84,7 +84,7 @@ The DSN belongs to `site_builder_login`, a Cloud SQL user created for this and g
 | --- | --- | --- |
 | `LEGISCAN_API_KEY` | unset, unless you run the script by hand | Secret Manager `doula-cloud-legiscan-api-key`, read by `legislation.yml` through its own `*_deploy_accessor` grant |
 
-**The key** is a free LegiScan API key: sign in to a LegiScan account and fill in the API form at <https://legiscan.com/legiscan>. The free key allows 30,000 queries a month; a week's run spends a few hundred, and the script refuses to spend more than 4,000. LegiScan's public API data is licensed CC BY 4.0, which is why each page credits it. The secret's shell and grant are in `terraform/secrets.tf`; the version is added by hand, without the key passing through the shell's history: `gcloud secrets versions add doula-cloud-legiscan-api-key --project doula-cloud --data-file=-`, then paste the key and press Ctrl-D.
+**The key** is a free LegiScan API key: sign in to a LegiScan account and fill in the API form at <https://legiscan.com/legiscan>. The free public key allows 10,000 queries a month (the API request form, read 2026-12-12). A weekly run reads only new bills, bills whose change_hash moved, and open bills the search no longer returns once every four weeks; it refuses to spend more than 1,500 bill reads, or 5,000 on the first run. LegiScan's public API data is licensed CC BY 4.0, which is why each page credits it. The secret's shell and grant are in `terraform/secrets.tf`; the version is added by hand, without the key passing through the shell's history: `gcloud secrets versions add doula-cloud-legiscan-api-key --project doula-cloud --data-file=-`, then paste the key and press Ctrl-D.
 
 ### `PUBLIC_ORIGINS` is not `EXPECTED_ORIGINS`
 

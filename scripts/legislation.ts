@@ -9,10 +9,11 @@
 //
 //   - LegiScan's full-text search (getSearchRaw) for SEARCH_QUERY, once for
 //     every state (ALL) and once for Congress (US), deduplicated by bill_id.
-//   - Every bill that is not final is read again with getBill each week,
-//     whether or not the search still returns it, so a bill does not freeze
-//     at its last stage when its session rolls out of the search. A final
-//     bill is read again only when its change_hash moves.
+//   - A matched bill is read with getBill when it is new or its change_hash
+//     moved. An open bill the search no longer returns is read again every
+//     four weeks, so it does not freeze at its last stage when its session
+//     rolls out of the search. A free key has 10,000 queries a month, and a
+//     run refuses to spend more than its cap.
 //   - Nothing is written when the API reports an error, when the search
 //     returns nothing, or when it returns less than half of last week's
 //     matches: a broken week leaves last week's snapshot in place.
@@ -28,8 +29,13 @@ export const SEARCH_QUERY = 'doula';
 export const SEARCH_YEAR = 3;
 export const SEARCH_SCOPES = ['ALL', 'US'] as const;
 export const REQUEST_PAUSE_MS = 250;
-// A free key has 30,000 queries a month; one run never spends more than this.
-export const MAX_BILL_REQUESTS = 4000;
+// A free public key has 10,000 queries a month (LegiScan's API request form,
+// read 2026-12-12). A weekly run never spends more than this on getBill, and
+// the first run, which reads every match once, no more than the larger cap.
+export const MAX_BILL_REQUESTS = 1500;
+export const MAX_FIRST_RUN_REQUESTS = 5000;
+// An open bill the search no longer returns is read again this often.
+export const REREAD_DAYS = 28;
 // Below this many matches last week, a drop is not treated as an outage.
 export const DROP_GUARD_FLOOR = 20;
 
@@ -119,6 +125,8 @@ export type TrackedBill = {
   // Whether the search matched it this run; a tracked bill it no longer
   // matches stays on the record.
   matchedOn: string;
+  // When getBill last read it.
+  readOn: string;
 };
 
 export type Snapshot = {
@@ -141,7 +149,11 @@ function isoDate(value: string | null | undefined): string | null {
   return isDate ? value : null;
 }
 
-export function toTracked(bill: LegiscanBill, matchedOn: string): TrackedBill {
+export function toTracked(
+  bill: LegiscanBill,
+  matchedOn: string,
+  readOn: string = matchedOn
+): TrackedBill {
   const stage = STAGE_BY_STATUS[bill.status];
   if (stage === undefined) {
     throw new Error(
@@ -192,6 +204,7 @@ export function toTracked(bill: LegiscanBill, matchedOn: string): TrackedBill {
     legiscanUrl: bill.url,
     final: FINAL_STAGES.has(stage) || bill.session.prior === 1,
     matchedOn,
+    readOn,
   };
 }
 
@@ -224,6 +237,13 @@ function compareBills(a: TrackedBill, b: TrackedBill): number {
   );
 }
 
+/** Whole days from one bare date to another; a missing or bad date is long ago. */
+export function daysBetween(from: string | undefined, to: string): number {
+  const start = Date.parse(from ?? '');
+  if (Number.isNaN(start)) return Number.POSITIVE_INFINITY;
+  return Math.floor((Date.parse(to) - start) / 86_400_000);
+}
+
 export async function sync(
   api: Api,
   previous: Snapshot | null,
@@ -245,26 +265,26 @@ export async function sync(
 
   const known = new Map((previous?.bills ?? []).map((bill) => [bill.id, bill]));
   const hitIds = new Set(hits.map((hit) => hit.bill_id));
-  // A bill is read again unless it is final and its hash has not moved:
-  // whether its session has adjourned does not always move the hash.
+  // A matched bill is read when it is new or its hash moved. An open bill
+  // the search no longer returns has no hash to compare, so it is read again
+  // once every REREAD_DAYS, until it is final.
   const toFetch = [
     ...hits
-      .filter((hit) => {
-        const bill = known.get(hit.bill_id);
-        return (
-          bill === undefined ||
-          !bill.final ||
-          bill.changeHash !== hit.change_hash
-        );
-      })
+      .filter((hit) => known.get(hit.bill_id)?.changeHash !== hit.change_hash)
       .map((hit) => hit.bill_id),
     ...[...known.values()]
-      .filter((bill) => !bill.final && !hitIds.has(bill.id))
+      .filter(
+        (bill) =>
+          !bill.final &&
+          !hitIds.has(bill.id) &&
+          daysBetween(bill.readOn, checkedOn) >= REREAD_DAYS
+      )
       .map((bill) => bill.id),
   ];
-  if (toFetch.length > MAX_BILL_REQUESTS) {
+  const budget = previous === null ? MAX_FIRST_RUN_REQUESTS : MAX_BILL_REQUESTS;
+  if (toFetch.length > budget) {
     throw new Error(
-      `${toFetch.length} bills to read is over the ${MAX_BILL_REQUESTS} a run may spend.`
+      `${toFetch.length} bills to read is over the ${budget} a run may spend.`
     );
   }
 
@@ -279,7 +299,8 @@ export async function sync(
       id,
       toTracked(
         await api.bill(id),
-        hitIds.has(id) ? checkedOn : (known.get(id)?.matchedOn ?? checkedOn)
+        hitIds.has(id) ? checkedOn : (known.get(id)?.matchedOn ?? checkedOn),
+        checkedOn
       )
     );
   }
