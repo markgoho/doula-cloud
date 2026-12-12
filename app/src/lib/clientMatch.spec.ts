@@ -19,28 +19,31 @@ describe('matchHistory', () => {
 		expect(matchHistory({ createdAt: ADDED, engagements: [] }, 'America/New_York')).toBe('Added Mar 4, 2024 · No work started yet');
 	});
 
-	it('says one Engagement is open now', () => {
+	it('says one Engagement is under way as care', () => {
 		expect(matchHistory({ createdAt: ADDED, engagements: [engagement('active')] }, 'America/New_York')).toBe(
-			'Added Mar 4, 2024 · Birth · open now'
+			'Added Mar 4, 2024 · Birth · care under way'
 		);
 	});
 
-	it('counts the open ones among several', () => {
+	it('counts the pieces of care under way among several', () => {
 		expect(
 			matchHistory({
 				createdAt: ADDED,
 				engagements: [engagement('completed', '2025-06-01T12:00:00Z'), engagement('intake')]
 			}, 'America/New_York')
-		).toBe('Added Mar 4, 2024 · Birth, Birth · 1 open now');
+		).toBe('Added Mar 4, 2024 · Birth, Birth · 1 piece of care under way');
+		expect(
+			matchHistory({ createdAt: ADDED, engagements: [engagement('active'), engagement('intake')] }, 'America/New_York')
+		).toBe('Added Mar 4, 2024 · Birth, Birth · 2 pieces of care under way');
 	});
 
 	it('ends the line with the Doulas, as a Find a Client result does, and with nothing where there are none', () => {
 		const care = { createdAt: ADDED, engagements: [engagement('active')] };
 		expect(matchHistory({ ...care, careDoulaNames: ['A', 'B', 'C', 'D', 'E'] }, 'America/New_York')).toBe(
-			'Added Mar 4, 2024 · Birth · open now · Doulas: A, B, C and 2 more'
+			'Added Mar 4, 2024 · Birth · care under way · Doulas: A, B, C and 2 more'
 		);
-		expect(matchHistory({ ...care, careDoulaNames: ['A'] }, 'America/New_York')).toBe('Added Mar 4, 2024 · Birth · open now · Doula: A');
-		expect(matchHistory({ ...care, careDoulaNames: [] },'America/New_York')).toBe('Added Mar 4, 2024 · Birth · open now');
+		expect(matchHistory({ ...care, careDoulaNames: ['A'] }, 'America/New_York')).toBe('Added Mar 4, 2024 · Birth · care under way · Doula: A');
+		expect(matchHistory({ ...care, careDoulaNames: [] },'America/New_York')).toBe('Added Mar 4, 2024 · Birth · care under way');
 	});
 
 	it('says when one ended Engagement ended', () => {

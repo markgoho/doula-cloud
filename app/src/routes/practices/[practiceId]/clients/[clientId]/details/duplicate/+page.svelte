@@ -114,11 +114,10 @@
 	let answerError = $state<string | undefined>();
 
 	/*
-	 * A reader who reloads this page, or reaches it directly, has nothing
-	 * in the draft: it lives in memory and the 409 that filled it is not
-	 * repeated by a page load. Back to her record, the same shape intake's
-	 * own duplicate page uses for the same reason.
+	 * A reload reads the draft back from this tab's mirror. A reader who
+	 * reaches this page directly has none, and goes back to the record.
 	 */
+	untrack(() => editMergeDraft.restore(clientId));
 	const hasNoDraft = untrack(() => editMergeDraft.matches.length === 0);
 	let hasSaved = $state(false);
 	const doorMatchId = $derived.by(() => {
@@ -177,7 +176,8 @@
 	const preview = $derived(answer !== DIFFERENT_PERSON && previewMatch ? previewOf(previewMatch) : undefined);
 	const buttonLabel = $derived.by(() => {
 		if (answer === DIFFERENT_PERSON) return 'Save without joining';
-		return previewMatch && resultOf(previewMatch).isUnchanged ? 'Join the two records' : 'Review the join';
+		if (!previewMatch) return 'Continue';
+		return resultOf(previewMatch).isUnchanged ? 'Join the two records' : 'Continue to the join';
 	});
 
 	function openIdentity(): RecordIdentity {
@@ -324,15 +324,17 @@
 					{:else if answer === ''}
 						<Text step="body-sm" tone="muted" text="Choose a record to see what joining would do." />
 					{/if}
-					<Text
-						step="body-sm"
-						tone="muted"
-						text="Choosing an existing Client joins the two records into one. Care, requests, notes and portal sign-in move to the kept record, and the other record stops appearing anywhere. The kept record's details stay. The other record only fills in what the kept record leaves blank."
-					/>
-					<Notice
-						variant="info"
-						message="Joining cannot be undone. Each Activity entry stays labeled with the record it was written on. Any Credits already spent stay spent."
-					/>
+					{#if answer !== DIFFERENT_PERSON}
+						<Text
+							step="body-sm"
+							tone="muted"
+							text="Choosing an existing Client joins the two records into one. Care, requests, notes and portal sign-in move to the kept record, and the other record stops appearing anywhere. The kept record's details stay. The other record only fills in what the kept record leaves blank."
+						/>
+						<Notice
+							variant="info"
+							message="Joining cannot be undone. Each Activity entry stays labeled with the record it was written on. Any Credits already spent stay spent."
+						/>
+					{/if}
 				</stack-l>
 			{/snippet}
 

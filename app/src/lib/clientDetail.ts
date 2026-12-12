@@ -144,10 +144,22 @@ export interface RecordActivityEntry {
 	actorName: string;
 	actorKind: string;
 	changed?: string[];
+	added?: string[];
 	changedQuestions?: string[];
+	addedQuestions?: string[];
+	moved?: RecordActivityMoved;
 	unreadable?: boolean;
 	fromMergedRecord?: string;
 	request?: RecordActivityRequest;
+}
+
+export interface RecordActivityMoved {
+	engagements: number;
+	engagementRequests: number;
+	consultationRequests: number;
+	portalAccounts: number;
+	revokedInvitations: number;
+	notes: number;
 }
 
 /** One page of the Activity read -- mirrors client.RecordActivityPage; the

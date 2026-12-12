@@ -119,8 +119,9 @@ func createdDiff(rec Record) map[string]change {
 
 // recordEvent writes one activity row (subject_kind 'client', ADR-0022):
 // eventType, the diff, and the acting Staff member. Every create and
-// every edit writes exactly one row, even a no-op edit whose diff is
-// empty -- "one row per act" (ADR-0017), not one row per changed fact.
+// every edit that changed something writes exactly one row -- "one row
+// per act" (ADR-0017), not one row per changed fact. A save that changed
+// nothing writes none (#3229).
 //
 // The diff is sealed under the Client's own key before it is written
 // (ADR-0027). This is the one activity write site in the product that

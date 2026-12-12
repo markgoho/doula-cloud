@@ -269,18 +269,28 @@ describe('the join page', () => {
 		await expect.element(testPage.getByText('Not set → Ochieng-Whitfield')).toBeVisible();
 	});
 
-	it('names the act on the button, with the warning directly above it', async () => {
+	it('names the act on the button before a choice is made, and follows the choice', async () => {
 		answer();
 		await setup();
-		await expect.element(continueButton()).toHaveTextContent('Continue');
-
-		await testPage.getByLabelText('Yes, join the two records into one').click();
-
-		await expect.element(testPage.getByRole('button', { name: 'Join the two records' })).toBeVisible();
+		await expect.element(continueButton()).toHaveTextContent('Join the two records');
 
 		await testPage.getByLabelText('No, these are different people').click();
 
 		await expect.element(testPage.getByRole('button', { name: 'Keep both records' })).toBeVisible();
+
+		await testPage.getByLabelText('Yes, join the two records into one').click();
+
+		await expect.element(testPage.getByRole('button', { name: 'Join the two records' })).toBeVisible();
+	});
+
+	it('takes the warning off the screen once the two are said to be different people', async () => {
+		answer();
+		await setup();
+
+		await testPage.getByLabelText('No, these are different people').click();
+
+		await expect.element(testPage.getByText('This cannot be undone.', { exact: false })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Each Activity entry stays labeled', { exact: false })).not.toBeInTheDocument();
 	});
 
 	it('says it cannot be undone beside the question, before an answer is chosen, to a reader who can join', async () => {

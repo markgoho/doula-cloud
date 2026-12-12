@@ -91,7 +91,7 @@ describe('when gate two names a possible duplicate', () => {
 		const [busiest, empty] = testPage.getByLabelText(fullName(matches[0])).all();
 		await expect
 			.element(busiest!)
-			.toHaveAccessibleDescription(/^Added Nov 14, 2023 · Birth, Postpartum · 1 open now · Doulas: Bethany Kroll, Priya Raman\s*The name you typed/);
+			.toHaveAccessibleDescription(/^Added Nov 14, 2023 · Birth, Postpartum · 1 piece of care under way · Doulas: Bethany Kroll, Priya Raman\s*The name you typed/);
 		await expect.element(empty!).toHaveAccessibleDescription(/^Added Oct 20, 2026 · No work started yet\s*The name you typed/);
 	});
 
@@ -118,7 +118,8 @@ describe('when gate two names a possible duplicate', () => {
 		// #1705: no "Error: " title until the page is really refused.
 		expect(document.title).toMatch(/^Is this the same person\?/);
 
-		await testPage.getByRole('button', { name: 'Review the join' }).click();
+		const nothingChosen = testPage.getByRole('button', { name: 'Continue', exact: true });
+		await nothingChosen.click();
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Choose whether this is the same person' }))
@@ -143,7 +144,7 @@ describe('when gate two names a possible duplicate', () => {
 		await setup();
 
 		await testPage.getByLabelText(fullName(matches[0])).first().click();
-		await testPage.getByRole('button', { name: 'Review the join' }).click();
+		await testPage.getByRole('button', { name: 'Continue to the join' }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${base}?match=${matches[0]!.id}${pending}`);
 	});
@@ -249,9 +250,19 @@ describe('what the page says a merge actually does', () => {
 		await expect.element(testPage.getByText('histor', { exact: false })).not.toBeInTheDocument();
 	});
 
+	it('takes the join and its warning off the screen once a different person is chosen', async () => {
+		await setup();
+		await expect.element(testPage.getByText('Joining cannot be undone', { exact: false })).toBeVisible();
+
+		await testPage.getByLabelText('No, a different person').click();
+
+		await expect.element(testPage.getByText('Joining cannot be undone', { exact: false })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Choosing an existing Client joins', { exact: false })).not.toBeInTheDocument();
+	});
+
 	it('says what each answer does with what was typed, and names the act on the button', async () => {
 		await setup();
-		await expect.element(testPage.getByRole('button', { name: 'Review the join' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
 
 		await testPage.getByLabelText('No, a different person').click();
 
@@ -262,7 +273,7 @@ describe('what the page says a merge actually does', () => {
 
 		await testPage.getByLabelText(fullName(matches[0])).first().click();
 
-		await expect.element(testPage.getByRole('button', { name: 'Review the join' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Continue to the join' })).toBeVisible();
 	});
 
 	it('still offers "No, a different person" as the other answer', async () => {
@@ -398,7 +409,7 @@ describe('the result of joining, before a choice', () => {
 		editMergeDraft.open(clientId, fields, [matches[0]!]);
 		await setup();
 
-		await expect.element(testPage.getByRole('button', { name: 'Review the join' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Continue to the join' })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('heading', { level: 2, name: `${fullName(matches[0]!)}'s details after the join` }))
 			.toBeVisible();
@@ -433,6 +444,41 @@ describe('the result of joining, before a choice', () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('button', { name: 'Join the two records' })).toBeVisible();
+	});
+});
+
+function forgetModuleState() {
+	editMergeDraft.matches = [];
+	editMergeDraft.fields = { ...fields, givenName: '' };
+}
+
+describe('a reload of the page', () => {
+	it('asks a Doula the same question again rather than sending her away', async () => {
+		forgetModuleState();
+
+		await setup({ roles: ['doula'] });
+
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Is this the same person?' })).toBeVisible();
+		await expect.element(testPage.getByLabelText('No, a different person')).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('shows the join being reviewed again, with what was typed', async () => {
+		forgetModuleState();
+
+		await setup({ search: `?match=${matches[0]!.id}${pending}` });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Join the two records into one?' })).toBeVisible();
+		await expect.element(testPage.getByText('You typed (585) 555-0142. It is not kept.', { exact: false })).toBeVisible();
+	});
+
+	it('reads nothing back once the draft is cleared', async () => {
+		editMergeDraft.clear();
+		forgetModuleState();
+
+		await setup({ roles: ['doula'] });
+
+		await expect.poll(() => goto.mock.calls.length).toBe(1);
 	});
 });
 

@@ -5,15 +5,39 @@
  * "module state a whole sequence shares" idiom `intakeDraft.svelte.ts`
  * uses, scoped to one edit act rather than to a multi-step sequence.
  *
- * No `sessionStorage` mirror: intake's draft needs one because a doula
- * can spend several page loads walking eight questions before she saves.
- * This draft lives for one edit's conflict-to-answer round trip, and a
- * reader who reloads mid-way has nothing worth recovering -- the guard
- * below sends her back to the edit page instead, the same way intake's
- * own duplicate page sends a matchless reload back to its summary.
+ * Mirrored to sessionStorage per tab and per Client, as intake's draft is
+ * (ADR-0059), so a reader who reloads the duplicate page reads the same
+ * question again rather than being sent away (#3229). Cleared with the
+ * draft.
  */
 
 import { blankClientFields, type ClientEditFields, type CollisionMatch } from './client.js';
+
+interface Stored {
+	fields: ClientEditFields;
+	matches: CollisionMatch[];
+	backHref?: string;
+}
+
+const storageKey = (clientId: string) => `doula-cloud:edit-merge:${clientId}`;
+
+function readMirror(clientId: string): Stored | undefined {
+	try {
+		const raw = sessionStorage.getItem(storageKey(clientId));
+		return raw === null ? undefined : (JSON.parse(raw) as Stored);
+	} catch {
+		return undefined;
+	}
+}
+
+function writeMirror(clientId: string, stored: Stored | undefined): void {
+	try {
+		if (stored) sessionStorage.setItem(storageKey(clientId), JSON.stringify(stored));
+		else sessionStorage.removeItem(storageKey(clientId));
+	} catch {
+		// The draft still lives in module state.
+	}
+}
 
 export class EditMergeDraft {
 	/**
@@ -52,11 +76,25 @@ export class EditMergeDraft {
 		this.fields = fields;
 		this.matches = matches;
 		this.backHref = backHref;
+		writeMirror(clientId, { fields, matches, backHref });
+	}
+
+	/** The draft a reload left in this tab for `clientId`, if the module
+	 * holds none. */
+	restore(clientId: string): void {
+		if (this.matches.length > 0) return;
+		const stored = readMirror(clientId);
+		if (!stored?.matches?.length) return;
+		this.clientId = clientId;
+		this.fields = { ...blankClientFields(), ...stored.fields };
+		this.matches = stored.matches;
+		this.backHref = stored.backHref;
 	}
 
 	/** Everything the draft holds, gone -- what a save that went through,
 	 * in either direction, leaves behind. */
 	clear(): void {
+		if (this.clientId) writeMirror(this.clientId, undefined);
 		this.clientId = '';
 		this.fields = blankClientFields();
 		this.matches = [];

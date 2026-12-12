@@ -52,6 +52,8 @@ type RecordActivityRequest struct {
 }
 
 // RecordActivityEntry is one line of a Client's Activity: which facts changed, never their values.
+// Added and AddedQuestions are the subset of Changed and ChangedQuestions that were blank before.
+// Moved is what a join moved onto the kept record.
 type RecordActivityEntry struct {
 	ID               string                 `json:"id"`
 	At               time.Time              `json:"at"`
@@ -59,7 +61,10 @@ type RecordActivityEntry struct {
 	ActorName        string                 `json:"actorName"`
 	ActorKind        string                 `json:"actorKind"`
 	Changed          []string               `json:"changed,omitempty"`
+	Added            []string               `json:"added,omitempty"`
 	ChangedQuestions []string               `json:"changedQuestions,omitempty"`
+	AddedQuestions   []string               `json:"addedQuestions,omitempty"`
+	Moved            *movedCounts           `json:"moved,omitempty"`
 	Unreadable       bool                   `json:"unreadable,omitempty"`
 	FromMergedRecord *string                `json:"fromMergedRecord,omitempty"`
 	Request          *RecordActivityRequest `json:"request,omitempty"`
@@ -217,8 +222,7 @@ func readActivityRows(ctx context.Context, c staffauth.Call, subjects []string, 
 	}
 	entries := make([]RecordActivityEntry, 0, len(read))
 	for _, row := range read {
-		diff := openDiff(ctx, c.Tx, row.owner, row.diff)
-		row.entry.Changed, row.entry.ChangedQuestions, row.entry.Unreadable = touchedBy(diff, labels, headers)
+		touchedBy(&row.entry, openDiff(ctx, c.Tx, row.owner, row.diff), labels, headers)
 		entries = append(entries, row.entry)
 	}
 	return entries, nil
@@ -235,32 +239,47 @@ func diffIsErased(parsed map[string]jsontext.Value) bool {
 	return string(parsed["erased"]) == "true"
 }
 
-func touchedBy(diff jsontext.Value, labels map[string]string, headers map[string]bool) (changed, questions []string, unreadable bool) {
+type diffSides struct {
+	From jsontext.Value `json:"from"`
+	To   jsontext.Value `json:"to"`
+}
+
+func touchedBy(entry *RecordActivityEntry, diff jsontext.Value, labels map[string]string, headers map[string]bool) {
 	var parsed map[string]jsontext.Value
-	if err := json.Unmarshal(diff, &parsed); err != nil {
-		return nil, nil, true
-	}
-	if diffIsErased(parsed) {
-		return nil, nil, true
+	if err := json.Unmarshal(diff, &parsed); err != nil || diffIsErased(parsed) {
+		entry.Unreadable = true
+		return
 	}
 	for _, key := range changeKeys {
-		if _, ok := parsed[key]; ok {
-			changed = append(changed, key)
+		raw, ok := parsed[key]
+		if !ok {
+			continue
+		}
+		entry.Changed = append(entry.Changed, key)
+		var sides diffSides
+		_ = json.Unmarshal(raw, &sides)
+		if isBlankAnswer(sides.From) {
+			entry.Added = append(entry.Added, key)
 		}
 	}
 	if raw, ok := parsed["fieldValues"]; ok {
-		var values struct {
-			From jsontext.Value `json:"from"`
-			To   jsontext.Value `json:"to"`
-		}
+		var values diffSides
 		_ = json.Unmarshal(raw, &values)
-		questions = changedQuestions(values.From, values.To, labels, headers)
+		entry.ChangedQuestions, entry.AddedQuestions = changedQuestions(values.From, values.To, labels, headers)
 	}
-	return changed, questions, false
+	if raw, ok := parsed["moved"]; ok {
+		var moved struct {
+			To movedCounts `json:"to"`
+		}
+		if json.Unmarshal(raw, &moved) == nil {
+			entry.Moved = &moved.To
+		}
+	}
 }
 
-func changedQuestions(from, to jsontext.Value, labels map[string]string, headers map[string]bool) []string {
-	var out []string
+func changedQuestions(from, to jsontext.Value, labels map[string]string, headers map[string]bool) (changed, added []string) {
+	before := map[string]jsontext.Value{}
+	_ = json.Unmarshal(from, &before)
 	for _, id := range changedAnswerIDs(from, to) {
 		if headers[id] {
 			continue
@@ -269,10 +288,14 @@ func changedQuestions(from, to jsontext.Value, labels map[string]string, headers
 		if !ok {
 			label = questionNoLongerAsked
 		}
-		out = append(out, label)
+		changed = append(changed, label)
+		if isBlankAnswer(before[id]) {
+			added = append(added, label)
+		}
 	}
-	slices.Sort(out)
-	return slices.Compact(out)
+	slices.Sort(changed)
+	slices.Sort(added)
+	return slices.Compact(changed), slices.Compact(added)
 }
 
 // requestReachable says whether the reader may see req: anyone but a

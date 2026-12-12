@@ -45,8 +45,8 @@ function matchCare(match: MatchHistoryFields, timeZone: string): string {
 	const count = engagements.map((engagement) => kindLabel(engagement.kind)).join(', ');
 	const openCount = engagements.filter((engagement) => engagement.status !== COMPLETED).length;
 	if (openCount > 0) {
-		// "Birth · open now" rather than "Birth · 1 open now" of one.
-		const open = engagements.length === 1 ? 'open now' : `${openCount} open now`;
+		const open =
+			engagements.length === 1 ? 'care under way' : `${openCount} ${openCount === 1 ? 'piece' : 'pieces'} of care under way`;
 		return `${added} · ${count} · ${open}`;
 	}
 

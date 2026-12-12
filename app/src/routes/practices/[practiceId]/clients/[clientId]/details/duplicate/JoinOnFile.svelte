@@ -106,7 +106,8 @@
 		await join();
 	}
 
-	const buttonLabel = $derived(answer === JOIN ? 'Join the two records' : (answer === KEEP ? 'Keep both records' : 'Continue'));
+	const buttonLabel = $derived(answer === KEEP ? 'Keep both records' : 'Join the two records');
+	const shouldWarn = $derived(canJoin && answer !== KEEP);
 
 	const options = [
 		{ value: JOIN, label: 'Yes, join the two records into one' },
@@ -142,7 +143,7 @@
 		backHref={recordHref(clientId, '#details')}
 		caption={detailsQuestions.caption}
 		question={{ as: 'legend', text: `Is this the same person as ${open ? fullName(open) : 'this record'}?` }}
-		hint={`Nothing has been saved yet. Here is what joining the two records would do.${canJoin ? ' This cannot be undone.' : ''}`}
+		hint={`Nothing has been saved yet. Here is what joining the two records would do.${shouldWarn ? ' This cannot be undone.' : ''}`}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	>
 		{#snippet content()}
@@ -166,10 +167,12 @@
 							message="A portal invite that has not been accepted is withdrawn. Send a new one after joining."
 						/>
 					{/if}
-					<Notice
-						variant="info"
-						message="Each Activity entry stays labeled with the record it was written on. Any Credits already spent stay spent."
-					/>
+					{#if answer !== KEEP}
+						<Notice
+							variant="info"
+							message="Each Activity entry stays labeled with the record it was written on. Any Credits already spent stay spent."
+						/>
+					{/if}
 					{#if canJoin}
 						<RadioGroup
 							name={ANSWER_NAME}
@@ -191,7 +194,7 @@
 		{#snippet actions()}
 			{#if canJoin && preview.value && other.value}
 				<stack-l space="var(--space-3)">
-					{#if result?.hasDropped}
+					{#if shouldWarn && result?.hasDropped}
 						<Text text={DROPPED_ADVICE} />
 					{/if}
 					<Button type="submit" label={buttonLabel} loading={submission.isSubmitting} />

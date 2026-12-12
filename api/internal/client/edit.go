@@ -186,10 +186,12 @@ func EditHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if err := recordEvent(r.Context(), c.Tx, c.PracticeID, c.ClientID, eventUpdated, diffRecords(old, req.Record), c.StaffID); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
+		if diff := diffRecords(old, req.Record); len(diff) > 0 {
+			if err := recordEvent(r.Context(), c.Tx, c.PracticeID, c.ClientID, eventUpdated, diff, c.StaffID); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
 		}
 		if old.Email != req.Email {
 			if _, err := portalinvite.Revoke(r.Context(), c.Tx, c.ClientID, c.StaffID, portalinvite.RevokedEmailChanged, clock.Now(r.Context()).UTC()); err != nil {
