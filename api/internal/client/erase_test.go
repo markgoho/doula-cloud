@@ -43,7 +43,7 @@ func (e *eraseEnv) editOnce() {
 	e.T.Helper()
 	reqtest.ExpectStatus(e.T, http.MethodPut, e.clientURL(e.ClientID, ""), http.StatusOK, e.SignedIn, reqtest.JSON(
 		client.EditRequest{
-			GivenName: "Ada", FamilyName: "Lovelace", Email: "ada@example.com", Phone: "585-555-0199", Override: true}))
+			GivenName: "Ada", FamilyName: "Lovelace", Email: "ada@example.com", Phone: phone0199, Override: true}))
 }
 
 func postErasure(t *testing.T, session string, srv *httptest.Server, practiceID, clientID string) *http.Response {
@@ -322,7 +322,7 @@ func TestEditHandler_RefusesAnErasedClient(t *testing.T) {
 // key, also proves the phone number that went in is not sitting there in
 // the clear.
 func containsSealed(row string) bool {
-	return strings.Contains(row, `"enc"`) && !strings.Contains(row, "585-555-0199")
+	return strings.Contains(row, `"enc"`) && !strings.Contains(row, phone0199)
 }
 
 // readActivityRows reads every client-subject activity row as one opaque

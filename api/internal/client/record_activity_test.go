@@ -51,9 +51,9 @@ func TestActivityHandler_SaysWhichFactsChangedAndNeverTheirValues(t *testing.T) 
 	c := newCast(t)
 	seedFieldTemplate(t, c.DB, c.PracticeID, `[{"id":"doc","label":"Doctor","type":"text","order":1,"archived":false},{"id":"clinic","label":"Clinic","type":"text","order":2,"archived":false}]`)
 	srv, session := c.serve(t, c.OwnerUID)
-	id := c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: givenCamille, FamilyName: familyBoyd, Phone: "585-555-0142", FieldValues: jsontext.Value(`{"doc":"Dr. Quillfeather","clinic":"Same"}`)})
+	id := c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: givenCamille, FamilyName: familyBoyd, Phone: phone0142, FieldValues: jsontext.Value(`{"doc":"Dr. Quillfeather","clinic":"Same"}`)})
 	srv.Close()
-	c.editVia(t, c.AdminUID, id, client.Record{GivenName: "Camilla", FamilyName: familyBoyd, Phone: "585-555-0199", AddressLocality: cityRochester, FieldValues: jsontext.Value(`{"doc":"Dr. Wrenfield","clinic":"Same"}`)})
+	c.editVia(t, c.AdminUID, id, client.Record{GivenName: "Camilla", FamilyName: familyBoyd, Phone: phone0199, AddressLocality: cityRochester, FieldValues: jsontext.Value(`{"doc":"Dr. Wrenfield","clinic":"Same"}`)})
 
 	status, page, body := c.activityPage(t, c.EmployeeUID, id, "")
 	if status != http.StatusOK || len(page.Items) != 2 {
@@ -74,8 +74,29 @@ func TestActivityHandler_SaysWhichFactsChangedAndNeverTheirValues(t *testing.T) 
 	if !slices.Equal(edit.ChangedQuestions, []string{labelDoctor}) {
 		t.Fatalf("changed questions = %v, want Doctor", edit.ChangedQuestions)
 	}
-	if created.Event != eventCreated || !slices.Equal(created.Changed, []string{factGivenNameKey, "familyName", factPhone}) || !slices.Equal(created.ChangedQuestions, []string{"Clinic", labelDoctor}) {
+	if created.Event != eventCreated || !slices.Equal(created.Changed, []string{factGivenNameKey, "familyName", factPhone}) || !slices.Equal(created.ChangedQuestions, []string{labelClinic, labelDoctor}) {
 		t.Fatalf("created = %+v", created)
+	}
+}
+
+func TestActivityHandler_SaysWhichFactsAndAnswersWereBlankBefore(t *testing.T) {
+	c := newCast(t)
+	seedFieldTemplate(t, c.DB, c.PracticeID, `[{"id":"doc","label":"Doctor","type":"text","order":1,"archived":false},{"id":"clinic","label":"Clinic","type":"text","order":2,"archived":false}]`)
+	srv, session := c.serve(t, c.OwnerUID)
+	id := c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: givenCamille, Phone: phone0142, FieldValues: jsontext.Value(`{"doc":"Dr. Quillfeather"}`)})
+	srv.Close()
+	c.editVia(t, c.AdminUID, id, client.Record{GivenName: givenCamille, Phone: phone0199, DateOfBirth: sampleDOB, FieldValues: jsontext.Value(`{"doc":"Dr. Wrenfield","clinic":"Same"}`)})
+
+	_, page, _ := c.activityPage(t, c.EmployeeUID, id, "")
+	edit := page.Items[0]
+	if !slices.Equal(edit.Changed, []string{factDOB, factPhone}) || !slices.Equal(edit.Added, []string{factDOB}) {
+		t.Fatalf("changed %v added %v, want the date of birth added and the phone changed", edit.Changed, edit.Added)
+	}
+	if !slices.Equal(edit.ChangedQuestions, []string{labelClinic, labelDoctor}) || !slices.Equal(edit.AddedQuestions, []string{labelClinic}) {
+		t.Fatalf("questions %v added %v, want Clinic added and Doctor changed", edit.ChangedQuestions, edit.AddedQuestions)
+	}
+	if edit.Moved != nil {
+		t.Fatalf("moved = %+v, want nothing moved by a save", edit.Moved)
 	}
 }
 
@@ -103,7 +124,7 @@ func TestActivityHandler_NamesNoAnswerWhenASaveChangedNone(t *testing.T) {
 
 	c.editVia(t, c.AdminUID, id, client.Record{GivenName: givenCamille, AddressLine2: "Apt 2", FieldValues: jsontext.Value(`{"hdr":"x","doc":"Dr. Quillfeather","clinic":"Same"}`)})
 	_, page, _ = c.activityPage(t, c.EmployeeUID, id, "")
-	if got := page.Items[0].ChangedQuestions; !slices.Equal(got, []string{"Clinic"}) {
+	if got := page.Items[0].ChangedQuestions; !slices.Equal(got, []string{labelClinic}) {
 		t.Fatalf("changed questions = %v, want Clinic only: a section header is not a question", got)
 	}
 }
@@ -303,6 +324,9 @@ func TestActivityHandler_ReadsJoinedRecordsEntriesAndSaysWhichRecord(t *testing.
 	fromJoined := 0
 	for _, e := range page.Items {
 		events[e.Event] = true
+		if e.Event == fromJoinedKey && (e.Moved == nil || e.Moved.Engagements != 1) {
+			t.Fatalf("join entry = %+v, want it to name the one piece of care that moved", e)
+		}
 		if e.FromMergedRecord != nil {
 			if *e.FromMergedRecord != joined {
 				t.Fatalf("fromMergedRecord = %s, want %s", *e.FromMergedRecord, joined)

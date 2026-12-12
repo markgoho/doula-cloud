@@ -402,10 +402,10 @@ func TestEditHandler_EveryEditWritesOneClientEvent(t *testing.T) {
 	}
 }
 
-// TestEditHandler_NoChangeStillWritesOneEmptyDiffEvent proves ADR-0017's
-// "one row per act": even a no-op edit (identical values resubmitted)
-// writes exactly one activity row, with an empty diff.
-func TestEditHandler_NoChangeStillWritesOneEmptyDiffEvent(t *testing.T) {
+// TestEditHandler_NoChangeWritesNoEvent proves a save that changed
+// nothing (identical values resubmitted) writes no Activity entry (#3229):
+// an entry would credit someone with a change that did not happen.
+func TestEditHandler_NoChangeWritesNoEvent(t *testing.T) {
 	db := testdb.New(t)
 	const identityUID = "staff-noop-edit"
 	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, identityUID, []string{doulaRole}, "employee")
@@ -424,14 +424,8 @@ func TestEditHandler_NoChangeStillWritesOneEmptyDiffEvent(t *testing.T) {
 	).Scan(&count); err != nil {
 		t.Fatalf("count activity: %v", err)
 	}
-	if count != 1 {
-		t.Fatalf("activity count = %d, want 1", count)
-	}
-	// The stored diff is sealed under her key (ADR-0027), so the empty
-	// diff is asserted through the read path that unseals it rather than
-	// against the column.
-	if diff := readClientEventDiff(t, db, session, srv, practiceID, clientID, "updated"); string(diff) != "{}" {
-		t.Fatalf("diff = %s, want an empty diff", diff)
+	if count != 0 {
+		t.Fatalf("activity count = %d, want 0", count)
 	}
 }
 

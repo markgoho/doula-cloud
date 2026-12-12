@@ -64,7 +64,7 @@ func TestPhone_CollisionIsFoundWhateverShapeIsTyped(t *testing.T) {
 	c := newCast(t)
 	srv, session := c.serve(t, c.OwnerUID)
 	defer srv.Close()
-	c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: givenDana, Phone: "585-555-0142"})
+	c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: givenDana, Phone: phone0142})
 
 	resp := authedJSON(t, session, http.MethodPost, srv.URL+"/api/practices/"+c.PracticeID+"/clients", client.CreateRequest{GivenName: "Someone Else", Phone: "(585) 555 0142"})
 	defer resp.Body.Close()

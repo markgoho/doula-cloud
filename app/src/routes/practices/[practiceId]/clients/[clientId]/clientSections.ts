@@ -5,6 +5,7 @@ import type {
 	RecordActivityEntry,
 	RecordEngagement
 } from '#lib/clientDetail.js';
+import { movedWords } from '#lib/clientMergePreview.js';
 import { joinList } from '#lib/clientOutcomes.js';
 import { formatAddress } from '#lib/contactDetails.js';
 import {
@@ -262,8 +263,15 @@ const FACT_WORDS: readonly (readonly [keys: readonly string[], words: string])[]
 	[['addressLine1', 'addressLine2', 'addressLocality', 'addressRegion', 'addressPostalCode'], 'Address']
 ];
 
-function changedFacts(changed: readonly string[]): string[] {
-	return FACT_WORDS.filter(([keys]) => keys.some((key) => changed.includes(key))).map(([, words]) => words);
+function touchedFacts(entry: RecordActivityEntry): { added: string[]; changed: string[] } {
+	const changed = entry.changed ?? [];
+	const added = entry.added ?? [];
+	const facts = { added: [] as string[], changed: [] as string[] };
+	for (const [keys, words] of FACT_WORDS) {
+		if (keys.every((key) => !changed.includes(key))) continue;
+		facts[added.includes(keys[0]!) ? 'added' : 'changed'].push(words);
+	}
+	return facts;
 }
 
 function sentenceCase(words: string): string {
@@ -301,7 +309,27 @@ function requestWords(entry: RecordActivityEntry): string {
 	}
 }
 
+function touchedWords(entry: RecordActivityEntry): string[] {
+	const facts = touchedFacts(entry);
+	const addedQuestions = entry.addedQuestions ?? [];
+	const changedQuestions = (entry.changedQuestions ?? []).filter((label) => !addedQuestions.includes(label));
+	const parts: string[] = [];
+	if (facts.added.length > 0) parts.push(`${sentenceCase(listLower(facts.added))} added`);
+	if (facts.changed.length > 0) parts.push(`${sentenceCase(listLower(facts.changed))} changed`);
+	if (addedQuestions.length > 0) parts.push(`Answers added: ${questionWords(addedQuestions)}`);
+	if (changedQuestions.length > 0) parts.push(`Answers changed: ${questionWords(changedQuestions)}`);
+	return parts;
+}
+
+function joinedWords(entry: RecordActivityEntry): string {
+	const parts = ['Joined with another record', ...touchedWords(entry)];
+	const moved = entry.moved ? movedWords(entry.moved) : 'None';
+	if (moved !== 'None') parts.push(`Moved here: ${moved}`);
+	return parts.join('. ');
+}
+
 export function activityWords(entry: RecordActivityEntry): string {
+	if (entry.event === 'absorbed') return 'Closed as a duplicate when the two records were joined';
 	const sentence = (() => {
 		if (entry.request) return requestWords(entry);
 		switch (entry.event) {
@@ -309,7 +337,7 @@ export function activityWords(entry: RecordActivityEntry): string {
 				return 'Record added';
 			}
 			case 'joined': {
-				return 'Joined with another record';
+				return joinedWords(entry);
 			}
 			case 'erased': {
 				return 'Data erased on request';
@@ -325,11 +353,7 @@ export function activityWords(entry: RecordActivityEntry): string {
 			}
 			default: {
 				if (entry.unreadable) return 'Details changed (erased since)';
-				const facts = changedFacts(entry.changed ?? []);
-				const questions = entry.changedQuestions ?? [];
-				const parts: string[] = [];
-				if (facts.length > 0) parts.push(`${sentenceCase(listLower(facts))} changed`);
-				if (questions.length > 0) parts.push(`Answers changed: ${questionWords(questions)}`);
+				const parts = touchedWords(entry);
 				return parts.length > 0 ? parts.join('. ') : 'Details changed';
 			}
 		}
@@ -344,6 +368,7 @@ export function activityIconFor(entry: RecordActivityEntry): IconName {
 			created: 'identification-card',
 			updated: 'pencil-simple',
 			joined: 'users',
+			absorbed: 'users',
 			erased: 'eraser',
 			note_added: 'notebook',
 			note_changed: 'notebook',

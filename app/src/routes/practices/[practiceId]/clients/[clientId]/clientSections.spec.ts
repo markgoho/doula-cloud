@@ -224,6 +224,30 @@ describe('activityWords', () => {
 		[entry({ changed: ['addressLine2', 'addressRegion'] }), 'Address changed'],
 		[entry({ changedQuestions: ['A', 'B'] }), 'Answers changed: A, B'],
 		[entry({ changed: ['email'], changedQuestions: ['A'] }), 'Email address changed. Answers changed: A'],
+		[entry({ changed: ['dateOfBirth'], added: ['dateOfBirth'] }), 'Date of birth added'],
+		[
+			entry({ changed: ['dateOfBirth', 'phone', 'addressLine2'], added: ['dateOfBirth', 'addressLine2'] }),
+			'Date of birth added. Phone number and address changed'
+		],
+		[entry({ changed: ['addressLine1', 'addressLocality'], added: ['addressLine1', 'addressLocality'] }), 'Address added'],
+		[entry({ changedQuestions: ['A', 'B'], addedQuestions: ['B'] }), 'Answers added: B. Answers changed: A'],
+		[
+			entry({
+				event: 'joined',
+				changed: ['email'],
+				added: ['email'],
+				moved: { engagements: 1, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 2 }
+			}),
+			'Joined with another record. Email address added. Moved here: 1 piece of care, 2 notes'
+		],
+		[
+			entry({
+				event: 'joined',
+				moved: { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0 }
+			}),
+			'Joined with another record'
+		],
+		[entry({ event: 'absorbed', fromMergedRecord: 'x' }), 'Closed as a duplicate when the two records were joined'],
 		[entry({ fromMergedRecord: 'x', event: 'created' }), 'Record added (on the record that was closed)']
 	])('words %j', (row, words) => {
 		expect(activityWords(row)).toBe(words);
