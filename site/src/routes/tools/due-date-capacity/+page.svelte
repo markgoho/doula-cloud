@@ -43,7 +43,7 @@ under it is added by script and reads the same capacity.ts.
 			Each client could give birth from {DEFAULT_WINDOW.weeksBefore} weeks before the due date up to
 			{DEFAULT_WINDOW.weeksAfter} weeks after it. I call that the window.
 		</p>
-		<ul>
+		<ul class="prose-list">
 			{#each example as due (formatDate(due))}
 				{@const window = windowFor(due, DEFAULT_WINDOW)}
 				<li>
@@ -110,6 +110,5 @@ under it is added by script and reads the same capacity.ts.
 
 	ul {
 		margin: 0;
-		padding-inline-start: var(--space-5);
 	}
 </style>

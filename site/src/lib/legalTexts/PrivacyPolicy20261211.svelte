@@ -53,7 +53,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 </PageSection>
 
 <PageSection heading="What we never do">
-	<ul>
+	<ul class="prose-list">
 		<li>We do not sell anyone's data.</li>
 		<li>We do not use it for advertising, and {PRODUCT_NAME} shows no advertisements.</li>
 		<li>
@@ -69,7 +69,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 
 <PageSection heading="If you own a practice">
 	<p>When you create a practice, and while you run it, we hold:</p>
-	<ul>
+	<ul class="prose-list">
 		<li>
 			your name and email address, and the password and any second sign-in factor you set. Google
 			Identity Platform checks your password for us, and we do not store it;
@@ -241,7 +241,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 
 <PageSection heading="Who else receives data">
 	<p>These companies receive data to run {PRODUCT_NAME}, and each receives only what its job needs:</p>
-	<ul>
+	<ul class="prose-list">
 		<li>
 			<strong>Google Cloud</strong> runs {PRODUCT_NAME} and stores all of its data, in the United
 			States: the database, files such as contract documents and message attachments, and the jobs
@@ -283,7 +283,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 		<li>
 			<strong>GitHub</strong> keeps a note of each piece of Feedback in a private repository, so that we
 			can sort it. The note holds only:
-			<ul>
+			<ul class="prose-list">
 				<li>the kind of Feedback;</li>
 				<li>the kind of page it was sent from, never that page's address;</li>
 				<li>the version of the app, the width of the screen, and the name and version of the browser;</li>
@@ -316,7 +316,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 </PageSection>
 
 <PageSection heading="How long we keep data">
-	<ul>
+	<ul class="prose-list">
 		<li>We keep a practice's records for as long as the practice uses {PRODUCT_NAME}.</li>
 		<li>A client's record is erased at once when the practice erases it, as described above.</li>
 		<li>
@@ -356,7 +356,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 
 <PageSection heading="How we protect data">
 	<p>We keep a program of safeguards, as New York's SHIELD Act asks. Among them:</p>
-	<ul>
+	<ul class="prose-list">
 		<li>every connection to {PRODUCT_NAME} and to this site is encrypted;</li>
 		<li>Google Cloud encrypts the data it stores;</li>
 		<li>the database itself keeps each practice's records apart from every other practice's;</li>
@@ -411,9 +411,3 @@ site/src/lib/legalTexts.ts, all in one commit.
 		Email <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>. That address reaches a person.
 	</p>
 </PageSection>
-
-<style>
-	ul {
-		padding-inline-start: var(--space-6);
-	}
-</style>

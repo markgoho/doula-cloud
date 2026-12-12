@@ -184,7 +184,7 @@ scripts/doula-registers.ts writes. The page never calls the API.
 	</PageSection>
 
 	<PageSection heading="What this count leaves out">
-		<ul>
+		<ul class="prose-list">
 			<li>
 				The API shows the register as it is on the day I ran it, and the register changes every day.
 				The register also publishes a full file each month, which I haven't used.
