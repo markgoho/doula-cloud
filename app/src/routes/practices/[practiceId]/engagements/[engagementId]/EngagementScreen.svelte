@@ -19,7 +19,6 @@
 		changeEngagementDueDate,
 		changeEngagementKind,
 		changeEngagementStatus,
-		createVisit,
 		doulaSummaryItem,
 		downloadAttachment,
 		endingReasons,
@@ -29,15 +28,9 @@
 		loadEngagementOffersOrNone as loadOffers,
 		loadMessagesPage,
 		loadVisitsPage,
-		reassignVisit,
 		recordBirthOutcome,
-		saveVisitNotes,
-		scheduleVisit,
 		sendMessage,
 		sendPortalInvite,
-		sortVisits,
-		visitGroup,
-		visitTypeLabel,
 		engagementStatusText,
 		engagementURL,
 		yourFeeRows,
@@ -50,11 +43,8 @@
 	} from '#lib/engagementDetail.js';
 	import { isDoulaSelect, kindLabel } from '#lib/engagementRequest.js';
 	import {
-		assigneeBlock,
 		attachableDoulaOptions,
 		loadVisitAssigneesOrNone,
-		unnameableHint,
-		visitAssigneeOptions,
 		type VisitAssignee
 	} from '#lib/staff.js';
 	import {
@@ -69,13 +59,11 @@
 	import { isErased } from '#lib/clientStanding.js';
 	import type { PageData } from './$types';
 	import { stampText } from '#lib/stamp.js';
-	import { landOnRow, landOnSection } from '#lib/landOnRow.js';
+	import { landOnSection } from '#lib/landOnRow.js';
 	import { firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
-	import { formatGapTimes } from '#lib/coverageGap.js';
 	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
-	import CoverageGapWhen from '#lib/components/molecules/CoverageGapWhen.svelte';
-	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatScheduledVisit, scheduledVisitParts, toDatetimeLocalValue } from '#lib/dates.js';
-	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
+	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatScheduledVisit, scheduledVisitParts } from '#lib/dates.js';
+	import { dayIn } from '#lib/zonedTime.js';
 	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
 	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
@@ -118,7 +106,9 @@
 		type Instance
 	} from '#lib/planInstance.js';
 	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
-	import CarePlanBriefing from './CarePlanBriefing.svelte';
+	import CarePlanPane from './CarePlanPane.svelte';
+	import OnCallPane from './OnCallPane.svelte';
+	import VisitsPane from './VisitsPane.svelte';
 	import ContractForm from '#lib/components/molecules/ContractForm.svelte';
 	import EarlierContracts from '#lib/components/molecules/EarlierContracts.svelte';
 	import ContractStatus from '#lib/components/molecules/ContractStatus.svelte';
@@ -140,8 +130,7 @@
 		editableValues,
 		type Contract
 	} from '#lib/contract.js';
-	import { reasonHint } from '#lib/cannotBeReached.js';
-	import { isAmbientContractor, hasOtherOwnerOrAdmin, hasOtherStaff, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import {
@@ -182,8 +171,6 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import PlanInstanceView from '#lib/components/molecules/PlanInstanceView.svelte';
-	import VisitDoula from '#lib/components/molecules/VisitDoula.svelte';
-	import VisitWhen from '#lib/components/molecules/VisitWhen.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
@@ -198,15 +185,11 @@
 		type DateParts
 	} from '#lib/intakeDate.js';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
-	import type { FormError } from '#lib/formErrors.js';
-	import SwapEntry from '#lib/components/molecules/SwapEntry.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
-	import TextInput, { INPUT_WIDTHS, type InputWidth } from '#lib/components/atoms/TextInput.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
-	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import PregnancyLine from './PregnancyLine.svelte';
@@ -215,13 +198,7 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import {
-		clearGap,
-		describeNoWindow,
 		loadEngagementOnCall,
-		saveGap,
-		saveNarrowing,
-		type CoverageGap,
-		type EngagementDoula,
 		type EngagementOnCall
 	} from '#lib/onCall.js';
 
@@ -646,21 +623,6 @@
 	// The BFF's own "last" (#2991): the newest Visit that has happened, named
 	// in the state line so the notes a Doula wrote last time are one press away.
 	let lastVisit = $state<Visit | undefined>();
-	const visitsCreate = new SectionState<void>(undefined);
-	const isCreatingVisit = $derived(visitsCreate.isBusy);
-	// #250: optional at creation, the same as it is afterward -- a Doula
-	// logging a meeting that already happened leaves this blank.
-	let newVisitScheduledAt = $state('');
-	// #268: who the new Visit is for. Empty until she picks somebody, and
-	// only ever rendered for a reader who has a roster to pick from -- a
-	// plain Doula sends no assignee at all and the Visit is logged for
-	// her, exactly as it was before this field existed.
-	// `undefined` is "she has not touched the picker" (#909), which is what
-	// falls back to the standing answer below; anything she chooses herself
-	// is kept as-is, including after the roster finishes loading. The same
-	// Owner also books her colleagues' Visits, so a default that overwrote
-	// her own choice would be worse than no default at all.
-	let newVisitStaffId = $state<string | undefined>();
 
 	// #486 AC4: the same record-scoped ledger the practice-wide feed reuses,
 	// through engagement.ListActivityHandler (unchanged by #486) --
@@ -753,7 +715,6 @@
 	// why, and what opens it. Drawing only: the same words the drawing's
 	// empty Messages section has.
 	const erasedBecause = (consequence: string) => (isClientErased ? `This Client was erased, so ${consequence}.` : undefined);
-	const erasedVisitsNote = $derived(erasedBecause('no Visit can be added'));
 	const messageBlock = $derived.by(() => {
 		if (hasAcceptedPortalAccess) return;
 		if (isClientErased) return 'This Client was erased, so no message can be sent.';
@@ -794,138 +755,6 @@
 		if (hasNeverInvitedClient) return inviteBeforeContractMessage;
 		if (!canClientReachPortal) return newInviteBeforeContractMessage;
 		return 'The Contract can only be viewed and signed once this Client has accepted the portal invite.';
-	});
-
-	// #1999: the Visits are rows of facts, and a form appears only when
-	// asked -- the add form, or one Visit's change, never both, so the
-	// section holds at most the one primary its open form submits with
-	// (#2019). The same shape as the On call section (#2042).
-	// #2231: reassigning is its own act, apart from the change of when and
-	// notes, so it is a form of its own.
-	type VisitChange = 'add' | { visit: Visit; act: 'change' | 'reassign' };
-	let openVisitChange = $state<VisitChange | undefined>();
-	const changingVisit = $derived(
-		typeof openVisitChange === 'object' && openVisitChange.act === 'change' ? openVisitChange.visit : undefined
-	);
-	const reassigningVisit = $derived(
-		typeof openVisitChange === 'object' && openVisitChange.act === 'reassign' ? openVisitChange.visit : undefined
-	);
-	// What the last add or change did; it takes focus, because the control
-	// she pressed went with the form it was in.
-	let visitsSavedMessage = $state('');
-	// The open change's drafts, each starting on the Visit's current value
-	// when the change opens, so a field she leaves alone sends nothing.
-	let changeScheduledAt = $state('');
-	let changeNotes = $state('');
-	const visitChange = new SectionState<void>(undefined);
-	let reassignStaffId = $state('');
-	let hasAttemptedReassign = $state(false);
-	const visitReassign = new SectionState<void>(undefined);
-	// #2103: which opener takes focus back after a Cancel -- 'add' for
-	// "Add a Visit", or the id of the Visit whose row Change opened the
-	// form. Only a Cancel sets it, so a save's status keeps focus.
-	let refocusedVisitOpener = $state('');
-
-	function openVisitForm(change?: VisitChange) {
-		openVisitChange = change;
-		refocusedVisitOpener = '';
-		visitsSavedMessage = '';
-		visitChange.error = '';
-		visitReassign.error = '';
-		reassignStaffId = '';
-		hasAttemptedReassign = false;
-		if (typeof change === 'object') {
-			changeScheduledAt = toDatetimeLocalValue(change.visit.scheduledAt, timeZone);
-			changeNotes = change.visit.notes ?? '';
-		}
-	}
-
-	// Returns focus to the Button that opened the form: Change or Write notes,
-	// or Reassign.
-	function cancelVisitChange(visit: Visit, act: 'change' | 'reassign' = 'change') {
-		openVisitForm();
-		refocusedVisitOpener = act === 'change' ? visit.visitId : `${visit.visitId}:reassign`;
-	}
-
-	// Coming up, soonest first, then the ones with no day; earlier, newest
-	// first (#2755). Read once as the Visits arrive: a Visit that passes
-	// while the page is open moves on the next read.
-	const visitsView = $derived.by(() => {
-		const now = new Date();
-		return { now, rows: sortVisits(visits.items, now) };
-	});
-	const sortedVisits = $derived(visitsView.rows);
-	const visitsNow = $derived(visitsView.now);
-	const earlierVisits = $derived(sortedVisits.filter((visit) => visitGroup(visit, visitsNow).key === 'earlier'));
-	const comingVisits = $derived(sortedVisits.filter((visit) => visitGroup(visit, visitsNow).key !== 'earlier'));
-
-	const visitEntryId = (visit: Visit) => `visit-${visit.visitId}`;
-	const focusVisitEntry = (visit: Visit) => {
-		const entry = document.querySelector<HTMLElement>(`#${CSS.escape(visitEntryId(visit))}`);
-		entry?.scrollIntoView({ block: 'start' });
-		entry?.focus({ preventScroll: true });
-	};
-
-	// Brings the entry of the last Visit to the top and focuses it, whether
-	// or not its page had loaded; the same landing a `#visit-<id>` link makes
-	// on arrival, but repeatable.
-	async function showLastVisit(event: MouseEvent) {
-		event.preventDefault();
-		const target = lastVisit;
-		if (!target) return;
-		while (visits.hasMore && visits.items.every((visit) => visit.visitId !== target.visitId)) {
-			await visits.loadMore();
-			if (visits.loadMoreError) break;
-		}
-		await tick();
-		focusVisitEntry(target);
-	}
-
-	// "Show earlier Visits": the BFF's next page, with focus on the first
-	// entry it brought, so the Tab order does not skip what was added.
-	async function showEarlierVisits() {
-		const known = new Set(visits.items.map((visit) => visit.visitId));
-		await visits.loadMore();
-		if (visits.loadMoreError) return;
-		await tick();
-		const firstNew = earlierVisits.find((visit) => !known.has(visit.visitId));
-		if (firstNew) focusVisitEntry(firstNew);
-	}
-
-	// Into Notes with the caret at the end, so a Doula writes on from what
-	// she wrote.
-	function focusNotesAtEnd(wrapper: HTMLElement) {
-		const field = wrapper.querySelector('textarea');
-		if (!field) return;
-		field.focus();
-		field.setSelectionRange(field.value.length, field.value.length);
-	}
-
-	// #2747: a Schedule row links here with `#visit-<id>`; its entry takes
-	// focus, once, when the Visits arrive.
-	const landOnVisitId = $derived(/^#visit-(.+)$/.exec(page.url.hash)?.[1]);
-	const isVisitFormOpen = (visit: Visit) =>
-		changingVisit?.visitId === visit.visitId || (canAssignVisits && reassigningVisit?.visitId === visit.visitId);
-	const MAX_ARRIVAL_PAGES = 20;
-	let arrivalPagesRead = 0;
-	let hasLandedOnVisit = false;
-	$effect(() => {
-		if (hasLandedOnVisit || !landOnVisitId || !visitsLoad.hasSettled) {
-			return;
-		}
-		const visit = sortedVisits.find((row) => row.visitId === landOnVisitId);
-		if (!visit) {
-			// A Visit past the first page: read on, a page at a time, until it
-			// is there or the Visits run out. The cap stops a link that names
-			// a Visit this Engagement does not hold from reading them all.
-			if (visits.hasMore && !visits.isLoadingMore && !visits.loadMoreError && arrivalPagesRead < MAX_ARRIVAL_PAGES) {
-				arrivalPagesRead += 1;
-				void visits.loadMore();
-			}
-			return;
-		}
-		hasLandedOnVisit = true;
-		void tick().then(() => landOnRow([visitEntryId(visit)]));
 	});
 
 	let messages = $state<Message[]>([]);
@@ -1056,9 +885,6 @@
 	);
 
 	const practiceTimezone = $derived(timeZone);
-	const visitsZoneNote = $derived(
-		visits.items.some((visit) => visit.scheduledAt) ? zoneNote(timeZone, readerTimeZone(), new Date()) : undefined
-	);
 	// #2828: the Practice's payment terms, the answer Create Invoice's due
 	// question has chosen. 0 until read; real terms are at least a day.
 	const paymentTermsState = new SectionState(0);
@@ -1110,28 +936,6 @@
 	// (api/internal/visit/roles.go).
 	const rosterState = new SectionState<VisitAssignee[] | undefined>(undefined);
 	const doulas = $derived(rosterState.value);
-	const canAssignVisits = $derived(doulas !== undefined);
-	// What the "(cannot be named yet)" marker in those labels means, said
-	// once above the field rather than left for a reader to discover by
-	// choosing somebody. The empty string when nobody is marked.
-	const assigneeHint = $derived(unnameableHint(doulas ?? []));
-	// A Doula logging her own Visit needs no roster and no picker: an
-	// absent assignee means "me". An Owner or Admin who is not a Doula has
-	// no self to log, so for her the picker is the only way in.
-	const canLogOwnVisit = $derived(isDoula(data.session));
-	const canAddVisit = $derived((canAssignVisits || canLogOwnVisit) && !isClientErased);
-
-	// #2755: an address ending in `#add-visit` opens the form the way
-	// `#visit-<id>` opens a Visit. The hash is what is tracked, so a Cancel
-	// does not open the form again.
-	const isAddVisitAsked = $derived(page.url.hash === '#add-visit');
-	$effect(() => {
-		if (isAddVisitAsked && canAddVisit) {
-			untrack(() => {
-				if (openVisitChange !== 'add') openVisitForm('add');
-			});
-		}
-	});
 
 	// Raised by the header's "Message the Client": each rise opens the compose
 	// in Messages and puts focus in the Message field.
@@ -1157,49 +961,6 @@
 	// first paint -- not a second fetch of `/api/staff/session`, which
 	// lands after it.
 	const callerStaffId = $derived(data.session.staffId);
-	// The standing answer to "Who is this Visit for?" for a reader who is
-	// herself on the roster: a Doula-Owner is being asked a question the
-	// service can already answer -- `assignee` in api/internal/visit reads
-	// an absent assignee as the caller, which is exactly why a plain Doula
-	// is never asked at all. Derived from the loaded roster rather than
-	// from her roles, so the value is always an option the picker really
-	// offers: an Owner or Admin who holds no Doula role is not on this
-	// list, gets `''`, and must answer for herself.
-	const defaultVisitStaffId = $derived(
-		doulas?.some((doula) => doula.staffId === callerStaffId) ? callerStaffId : ''
-	);
-	// One derivation, both pickers (#911), taking #909's per-caller axis on
-	// the way through: two independently built lists on one page is the
-	// failure this closes, so neither picker can come to disagree with the
-	// other about who is on offer or about how she is drawn. The reassign
-	// picker adds its own per-Visit exclusion at the call site.
-	const createAssigneeOptions = $derived(visitAssigneeOptions(doulas ?? [], { callerStaffId }));
-	// A question with one answer is not a question: one nameable option is
-	// the Visit's Doula, sent without being asked.
-	const isVisitQuestion = $derived(
-		canAssignVisits && (createAssigneeOptions.length !== 1 || !!assigneeBlock(doulas ?? [], createAssigneeOptions[0]!.value))
-	);
-	const soleVisitStaffId = $derived(canAssignVisits && !isVisitQuestion ? createAssigneeOptions[0]!.value : '');
-	const visitStaffId = $derived(newVisitStaffId ?? (soleVisitStaffId || defaultVisitStaffId));
-	// The hard block, derived rather than raised on submit: the refusal
-	// and its remedy are on screen the moment she picks the name, and
-	// handleCreateVisit below returns without sending anything. Prevented
-	// here, still enforced at the BFF (api/internal/visit/roles.go).
-	//
-	// #1228: an empty pick used to fall to the Select's own `required` --
-	// StackedForm's `novalidate` (ADR-0021) takes that away, so an empty
-	// visitStaffId is refused here too, but only once a submit has been
-	// attempted (hasAttemptedCreateVisit): there is no live indicator for
-	// "nothing chosen yet" the way #911's ineligible-pick block already is
-	// one. Guarded on canAssignVisits, because visitStaffId also reads ''
-	// for a plain Doula logging her own Visit, who is never shown this
-	// picker at all and so has nothing to refuse.
-	let hasAttemptedCreateVisit = $state(false);
-	const newVisitBlock = $derived(
-		canAssignVisits && !visitStaffId
-			? (hasAttemptedCreateVisit ? 'Select who this Visit is for' : '')
-			: assigneeBlock(doulas ?? [], visitStaffId)
-	);
 	// The Offers section turns on the Offers read alone, not on the roster.
 	// The two happen to be the same pair of roles today (both Owner and
 	// Admin), so tying Offers to `canAssignVisits` looked free -- but it
@@ -1401,29 +1162,6 @@
 	);
 	const todayInZone = $derived(dayIn(new Date(), timeZone));
 
-	// The On call section's first line (#2755): who is on call tonight, from
-	// the on-call read; nothing before the window or after an outcome.
-	const tonightLine = $derived.by((): { text: string; isNobody: boolean } | undefined => {
-		if (isOnCallEnded || !onCall?.tonight) return undefined;
-		if (onCall.tonight.isNobody) {
-			// Whose gap it is, and until when, so the line answers "why" too.
-			const out = tonightOutGaps;
-			const names = [...new Set(out.map((gap) => gap.staffName))];
-			if (names.length === 0) return { text: 'Nobody on call tonight.', isNobody: true };
-			const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-			const until =
-				names.length === 1 && out.length === 1 ? ` until ${formatScheduledVisit(out[0]!.endsAt, timeZone)}` : '';
-			return { text: `Nobody on call tonight: ${who} cannot be reached${until}.`, isNobody: true };
-		}
-		const holders = onCall.tonight.holders;
-		const names = holders.map((holder) => holder.name);
-		const covers = holders
-			.filter((holder) => holder.coveringFor)
-			.map((holder) => (holders.length === 1 ? `covering for ${holder.coveringFor}` : `${holder.name} covering for ${holder.coveringFor}`));
-		const cover = covers.length > 0 ? `, ${covers.join(' and ')}` : '';
-		return { text: `${names.join(' and ')} ${names.length === 1 ? 'is' : 'are'} on call tonight${cover}.`, isNobody: false };
-	});
-
 	// The Invoices section's first line (#2755): what is owed, in the BFF's
 	// sum; a reader served no money is told how many Invoices are open and
 	// when the next is due, never an amount (ADR-0008).
@@ -1589,15 +1327,6 @@
 		planState[planType].error = '';
 		shownPlanForms[planType] = false;
 		refocusedPlanOpener = planType;
-	}
-
-	// The Care Plan's audit trail (#2104, #2133, #3032): the last save once
-	// there is one, which also says the Plan was started; until then, the
-	// start.
-	function carePlanChangeLine(instance: Instance): string {
-		if (instance.lastEdited) return `Last changed ${stampText(instance.lastEdited, timeZone)}.`;
-		if (instance.started) return `Started ${stampText(instance.started, timeZone)}.`;
-		return '';
 	}
 
 	// #3029: the Birth Plan's state as three ruled facts, in the same words
@@ -2202,92 +1931,9 @@ if (contractBilling) {
 	// The section the address names, read from the URL so it is open on first paint (#3022).
 	const sectionIds = $derived(orderedHeadings.map((heading) => sectionId(heading)));
 	const pickedSection = $derived(sectionOfHash(page.url.hash, sectionIds));
-	// Nothing is chosen when the form opens (#1916, ADR-0055): which Doula
-	// cannot be reached is a fact about someone else, and every Owner and
-	// Admin is told of the gap, so a report sent without reading the
-	// picker would name the wrong Doula to the whole Practice.
-	let gapStaffId = $state('');
-	// Each question's id, keyed by the GapRequest field the BFF names in a
-	// refusal's `details`, in the order the questions are on the page, so
-	// the error summary lists the page's own check and the BFF's in field
-	// order (GOV.UK's error summary) -- Go writes a map's keys sorted.
-	const gapFieldIds = {
-		staffId: 'coverage-gap-staff',
-		startsAt: 'coverage-gap-starts',
-		endsAt: 'coverage-gap-ends',
-		coveringStaffId: 'coverage-gap-cover',
-		reason: 'coverage-gap-reason'
-	};
-	const gapFieldOrder: string[] = Object.values(gapFieldIds);
-	// Every refusal of the gap form, from the page's own check or the BFF:
-	// the summary lists it, and each question reads its own entry from it.
-	const gapSubmission = new FormSubmission();
-	let gapStartsAt = $state('');
-	let gapEndsAt = $state('');
-	let gapReason = $state('');
-	let gapCoveringStaffId = $state('');
-	let gapError = $state('');
+
 	let narrowFrom = $state<Record<string, string>>({});
 	let narrowTo = $state<Record<string, string>>({});
-	// #2042: the section's facts are rows, and a change opens only when
-	// asked -- one Doula's days under her row, or the gap form under the
-	// list. One of them at a time, so the section never holds more than
-	// the one primary its open form submits with (#2019).
-	type OnCallChange = 'gap' | { staffId: string };
-	let openOnCallChange = $state<OnCallChange | undefined>();
-	let onCallDaysError = $state('');
-	// What the last change did; it takes focus, because the control she
-	// pressed went with the form it was in.
-	let onCallSavedMessage = $state('');
-
-	function isDaysChangeOpen(staffId: string): boolean {
-		return typeof openOnCallChange === 'object' && openOnCallChange.staffId === staffId;
-	}
-
-	// #2103: Cancel on the gap form hands focus back to its opener, drawn
-	// again once the form has gone. Only Cancel sets it: a recorded gap's
-	// status takes focus instead.
-	let isGapOpenerRefocused = $state(false);
-	let refocusedGapId = $state<string | undefined>();
-	let gapBeingChangedId = $state<string | undefined>();
-
-	function openOnCall(change?: OnCallChange) {
-		openOnCallChange = change;
-		isGapOpenerRefocused = false;
-		refocusedGapId = undefined;
-		if (change !== 'gap') clearGapFields();
-		onCallDaysError = '';
-		onCallSavedMessage = '';
-		gapError = '';
-	}
-
-	function toggleDaysChange(staffId: string) {
-		if (isDaysChangeOpen(staffId)) openOnCall();
-		else openOnCall({ staffId });
-	}
-
-	function clearGapFields() {
-		gapBeingChangedId = undefined;
-		gapStaffId = '';
-		gapStartsAt = '';
-		gapEndsAt = '';
-		gapReason = '';
-		gapCoveringStaffId = '';
-		gapSubmission.errors = [];
-	}
-
-	function changeGap(gap: CoverageGap) {
-		openOnCall('gap');
-		gapBeingChangedId = gap.id;
-		gapStaffId = gap.staffId;
-		gapStartsAt = toDatetimeLocalValue(gap.startsAt, timeZone);
-		gapEndsAt = toDatetimeLocalValue(gap.endsAt, timeZone);
-		gapReason = gap.reason ?? '';
-		gapCoveringStaffId = gap.coveringStaffId ?? '';
-	}
-
-	type OnCallDoulaRow = SummaryListRow & { staffId: string; from?: string; to?: string };
-	type GapRow = SummaryListRow & { gap: CoverageGap };
 
 	async function loadOnCall() {
 		try {
@@ -2304,123 +1950,6 @@ if (contractBilling) {
 		}
 	}
 
-	/* An instant the BFF takes, from what `<input type="datetime-local">`
-	   holds -- which is a wall-clock time with no zone on it, so it is read
-	   in the Practice's zone rather than the reader's or UTC. An empty
-	   control (or a half-typed one, which reports '') is `undefined`, never
-	   `new Date('')`, whose `toISOString()` throws "Invalid time value"
-	   (#1969). */
-	function toInstant(local: string): Date | undefined {
-		const instant = instantFromWall(local, timeZone);
-		return local === '' || Number.isNaN(instant.getTime()) ? undefined : instant;
-	}
-
-	/* The page's own check, in the BFF's words (`oncall.MsgStaffIDNeeded`,
-	   `MsgStartsAtRequired`, `MsgEndsAtRequired`, `MsgEndsBeforeStarts`),
-	   in field order. */
-	function coverageGapErrors(startsAt: Date | undefined, endsAt: Date | undefined): FormError[] {
-		const errors: FormError[] = [];
-		if (gapStaffId === '') {
-			errors.push({ message: 'Select the Doula who cannot be reached', targetId: gapFieldIds.staffId });
-		}
-		if (!startsAt) errors.push({ message: 'Enter when the gap starts', targetId: gapFieldIds.startsAt });
-		if (!endsAt) errors.push({ message: 'Enter when the gap ends', targetId: gapFieldIds.endsAt });
-		if (startsAt && endsAt && endsAt <= startsAt) {
-			errors.push({ message: 'The gap must end after it starts', targetId: gapFieldIds.endsAt });
-		}
-		return errors;
-	}
-
-	/* A refusal in the order the questions are on the page; one that names
-	   no field has no target and goes first, as it is about the whole gap. */
-	function inFieldOrder(errors: FormError[]): FormError[] {
-		const place = (entry: FormError) => (entry.targetId ? gapFieldOrder.indexOf(entry.targetId) : -1);
-		return errors.toSorted((a, b) => place(a) - place(b));
-	}
-
-	async function submitCoverageGap(event: SubmitEvent) {
-		event.preventDefault();
-		await gapSubmission.run(
-			async () => {
-				const startsAt = toInstant(gapStartsAt);
-				const endsAt = toInstant(gapEndsAt);
-				const errors = coverageGapErrors(startsAt, endsAt);
-				if (!startsAt || !endsAt || errors.length > 0) return errors;
-
-				await saveGap(
-					apiFetchWithSession,
-					reference.practiceId,
-					reference.engagementId,
-					{
-						staffId: gapStaffId,
-						startsAt: startsAt.toISOString(),
-						endsAt: endsAt.toISOString(),
-						reason: gapReason === '' ? undefined : gapReason,
-						coveringStaffId:
-							gapCoveringStaffId === '' || gapCoveringStaffId === gapStaffId ? undefined : gapCoveringStaffId
-					},
-					gapBeingChangedId
-				);
-				const name = onCall?.doulas.find((doula) => doula.staffId === gapStaffId)?.name ?? 'the Doula';
-				const verb = gapBeingChangedId ? 'changed' : 'recorded';
-				closeGapForm();
-				void loadActivity();
-				await loadOnCall();
-				onCallSavedMessage = `The time ${name} cannot be reached is ${verb}.`;
-			},
-			async (refusal) => inFieldOrder(await orThrownErrors(gapFieldIds)(refusal))
-		);
-	}
-
-	/* Closes the gap form blank, so it opens with nobody chosen next time
-	   (#1916), and drops whatever it last refused. */
-	function closeGapForm() {
-		openOnCall();
-	}
-
-	function cancelGapForm() {
-		const changedGapId = gapBeingChangedId;
-		closeGapForm();
-		if (changedGapId) refocusedGapId = changedGapId;
-		else isGapOpenerRefocused = true;
-	}
-
-	async function clearCoverageGap(gap: CoverageGap) {
-		openOnCall();
-		try {
-			await clearGap(apiFetchWithSession, reference.practiceId, reference.engagementId, gap.id);
-			void loadActivity();
-			await loadOnCall();
-			onCallSavedMessage = `The gap for ${gap.staffName} is cleared.`;
-		} catch (error) {
-			gapError = error instanceof Error ? error.message : 'We could not clear the coverage gap.';
-		}
-	}
-
-	async function saveOnCallDays(event: SubmitEvent, doula: { staffId: string; name: string }) {
-		event.preventDefault();
-		onCallDaysError = '';
-		try {
-			await saveNarrowing(apiFetchWithSession, reference.practiceId, reference.engagementId, doula.staffId, {
-				from: narrowFrom[doula.staffId] === '' ? undefined : narrowFrom[doula.staffId],
-				to: narrowTo[doula.staffId] === '' ? undefined : narrowTo[doula.staffId]
-			});
-			openOnCall();
-			void loadActivity();
-			await loadOnCall();
-			onCallSavedMessage = `The on-call days for ${doula.name} are saved.`;
-		} catch (error) {
-			onCallDaysError = error instanceof Error ? error.message : 'We could not save the on-call days.';
-		}
-	}
-
-	/* One row per Doula on the birth. A row carries `changes` -- and so a
-	   Change -- only for an Owner or an Admin, and only while there is a
-	   window to narrow; the endpoint refuses anyone else whatever is drawn.
-	   With no window at all -- after a loss, say (#2220) -- the row names no
-	   window that never was. */
-	const sayDay = (day: string) => formatCalendarWeekdayDay(day, timeZone, gapNow);
-
 	const putDoulaOnWords = $derived.by(() => {
 		if (!canChangeDoula || attachedDoulas.length > 0) return '';
 		return isAttachQuestion ? 'Put a Doula on this birth' : 'Put yourself on this birth';
@@ -2433,151 +1962,12 @@ if (contractBilling) {
 		else void handleAttachSelf();
 	}
 
-	const onCallDoulaRows = $derived(
-		(onCall?.doulas ?? []).map(
-			(doula): OnCallDoulaRow => ({
-				staffId: doula.staffId,
-				label: doula.name,
-				from: doula.onCallFrom,
-				to: doula.onCallTo,
-				value:
-					doula.onCallFrom && doula.onCallTo
-						? `On call ${sayDay(doula.onCallFrom)} to ${sayDay(doula.onCallTo)}`
-						: (onCall?.window
-							? 'Not on call for any of this window'
-							: 'Not on call'),
-				...(isPracticeOwnerOrAdmin &&
-					onCall?.window && {
-						changes: `on-call days for ${doula.name}`,
-						isDetailShown: isDaysChangeOpen(doula.staffId)
-					})
-			})
-		)
-	);
-
-	/* The BFF's own rule (`mayWriteFor`): an Owner or an Admin writes any
-	   gap, a Doula only the one that is about her. */
-	function canWriteGap(gap: CoverageGap): boolean {
-		return isPracticeOwnerOrAdmin || gap.staffId === callerStaffId;
-	}
-
-	const gapNow = new Date();
-
-	// The gaps with nobody covering them that are in force for the rest of today.
-	const tonightOutGaps = $derived(
-		(onCall?.gaps ?? []).filter(
-			(gap) =>
-				!gap.coveringStaffName &&
-				gapNow < new Date(gap.endsAt) &&
-				dayIn(new Date(gap.startsAt), timeZone) <= todayInZone
-		)
-	);
-
-	// The gap behind "nobody tonight" the reader may name cover for, and the
-	// Doulas who could take it: not its own Doula, nor one who is out herself.
-	const coverGap = $derived(
-		!isOnCallEnded && onCall?.tonight?.isNobody ? tonightOutGaps.find((gap) => canWriteGap(gap)) : undefined
-	);
-	const coverDoulas = $derived.by(() => {
-		if (!coverGap) return [];
-		const outIds = new Set(tonightOutGaps.map((gap) => gap.staffId));
-		return (onCall?.doulas ?? []).filter((doula) => !outIds.has(doula.staffId));
-	});
-	const primaryCoverId = $derived((coverDoulas.find((doula) => doula.otherBirthsTonight === 0) ?? coverDoulas[0])?.staffId);
-	const isToldLineShown = $derived(!isPracticeOwnerOrAdmin && !isOnCallEnded && !!onCall?.tonight?.isNobody && tonightOutGaps.length > 0);
-	let coveringId = $state<string | undefined>();
-	let coverError = $state('');
-
-	function otherBirthsWords(count: number): string {
-		if (count === 0) return 'On call for no other birth tonight';
-		return `On call for ${count} other ${count === 1 ? 'birth' : 'births'} tonight`;
-	}
-
-	async function coverTonight(gap: CoverageGap, doula: EngagementDoula) {
-		if (coveringId) return;
-		openOnCall();
-		coveringId = doula.staffId;
-		coverError = '';
-		try {
-			await saveGap(
-				apiFetchWithSession,
-				reference.practiceId,
-				reference.engagementId,
-				{
-					staffId: gap.staffId,
-					startsAt: gap.startsAt,
-					endsAt: gap.endsAt,
-					reason: gap.reason,
-					coveringStaffId: doula.staffId
-				},
-				gap.id
-			);
-			void loadActivity();
-			await loadOnCall();
-			onCallSavedMessage = `${doula.name} covers for ${gap.staffName} until ${formatScheduledVisit(gap.endsAt, timeZone)}.`;
-		} catch (error) {
-			coverError = error instanceof Error ? error.message : 'We could not name the cover.';
-		} finally {
-			coveringId = undefined;
-		}
-	}
-
-	function openNewGap() {
-		openOnCall('gap');
-		clearGapFields();
-		coverError = '';
-		if (!isPracticeOwnerOrAdmin) gapStaffId = callerStaffId;
-		else if (gapStaffOptions.length === 1) gapStaffId = gapStaffOptions[0]!.value;
-	}
-
-	const coverHint = $derived(
-		`Leave this unanswered where nobody is covering yet. ${hasOtherOwnerOrAdmin(data.session) ? 'Every Owner and Admin is told, to arrange cover. ' : ''}Only a Doula on this birth can cover.`
-	);
-
-	const gapRows = $derived(
-		(onCall?.gaps ?? []).map(
-			(gap): GapRow => ({
-				gap,
-				label: gap.staffName,
-				value: formatGapTimes(gap.startsAt, gap.endsAt, timeZone, gapNow),
-				...(canWriteGap(gap) && {
-					changes: `the gap for ${gap.staffName}`,
-					isDetailShown: openOnCallChange === 'gap' && gapBeingChangedId === gap.id
-				})
-			})
-		)
-	);
-
-	const gapStaffOptions = $derived(
-		(onCall?.doulas ?? [])
-			.filter((doula) => isPracticeOwnerOrAdmin || doula.staffId === callerStaffId)
-			.map((doula) => ({ value: doula.staffId, label: doula.name }))
-	);
-	const gapCoveringOptions = $derived(
-		(onCall?.doulas ?? [])
-			.filter((doula) => doula.staffId !== gapStaffId)
-			.map((doula) => ({ value: doula.staffId, label: doula.name }))
-	);
-
 	async function loadRoster() {
 		if (!isPracticeOwnerOrAdmin) return;
 		await rosterState.load(
 			() => loadVisitAssigneesOrNone(apiFetchWithSession, reference.practiceId, reference.engagementId),
 			'We could not load the Practice roster, so there is nobody to pick from. Try again.'
 		);
-	}
-
-	// The same block the create picker carries (#911): the reassign picker
-	// offers the same people from the same list, so it refuses the same
-	// choice with the same words.
-	const reassignBlock = $derived(
-		reassignStaffId
-			? assigneeBlock(doulas ?? [], reassignStaffId)
-			: (hasAttemptedReassign ? 'Select who takes this Visit instead' : '')
-	);
-
-	function reassignOptionsFor(visit: Visit) {
-		return visitAssigneeOptions(doulas ?? [], { callerStaffId, currentAssigneeStaffId: visit.staffId });
 	}
 
 	async function handleCreateOffer(offer: NewOffer) {
@@ -2671,131 +2061,6 @@ if (contractBilling) {
 			return `${location.origin}/portal/accept-invite?token=${created.inviteToken}`;
 		}, 'We could not send the portal invite.');
 		if (isSent) await loadActivity();
-	}
-
-	function staffName(staffId: string): string {
-		return doulas?.find((doula) => doula.staffId === staffId)?.name ?? 'the Doula';
-	}
-
-	/* The smallest step of #1216's scale that holds a picker's longest
-	   option, which is the count `Select` asks for (a narrower box cuts the
-	   chosen name off). Past the scale's top it is the top step, never the
-	   whole column (#1999): a step counts `ch`, the width of a digit, and
-	   a name in a proportional face is narrower than that, so the 37
-	   characters of "Trish Halvorsen (cannot be named yet)" still show
-	   whole in the 30 step, as the walk of 2026-10-26 saw. */
-	function widthToHold(options: readonly { label: string }[]): InputWidth {
-		const longest = Math.max(0, ...options.map((option) => option.label.length));
-		return INPUT_WIDTHS.find((width) => width >= longest) ?? 30;
-	}
-
-	/* Closes the add form blank. Back to untouched, not to empty: the next
-	   Visit she logs starts on the same standing answer this one did. */
-	function closeAddVisit() {
-		newVisitScheduledAt = '';
-		newVisitStaffId = undefined;
-		hasAttemptedCreateVisit = false;
-		visitsCreate.error = '';
-		openVisitForm();
-	}
-
-	function cancelAddVisit() {
-		closeAddVisit();
-		// The opener is the Visits section's own button, beside its state line
-		// or, with no Visit, in the empty line.
-		refocusedVisitOpener = 'add';
-	}
-
-	// #268: an empty picker means "for me", which is what a Doula logging
-	// her own Visit sends -- the same absent assignee this route sent
-	// before the field existed.
-	async function handleCreateVisit(event: SubmitEvent) {
-		event.preventDefault();
-		hasAttemptedCreateVisit = true;
-		// #911: the request is never sent for somebody this Engagement
-		// cannot admit. The refusal and its remedy are already on screen,
-		// beside the field, from the moment she was picked.
-		if (newVisitBlock) return;
-		const scheduledAt = newVisitScheduledAt ? instantFromWall(newVisitScheduledAt, timeZone).toISOString() : undefined;
-		const staffId = visitStaffId || undefined;
-		let emailed: string[] = [];
-		if (
-			await visitsCreate.mutate(async () => {
-				emailed = await createVisit(apiFetchWithSession, reference, scheduledAt, staffId);
-			}, 'We could not add the Visit.')
-		) {
-			closeAddVisit();
-			await loadVisits();
-			// #2540: the same words a move uses when the Doula it names is emailed.
-			const told = staffId && emailed.includes(staffId) ? ` We emailed ${staffName(staffId)} to say so.` : '';
-			visitsSavedMessage =
-				staffId && staffId !== callerStaffId
-					? `The Visit for ${staffName(staffId)} is added.${told}`
-					: 'Your Visit is added.';
-			await refreshStatusAfterScheduling(scheduledAt);
-			await refreshWhoIsOn();
-			await loadOnCall();
-			await loadActivity();
-		}
-	}
-
-	/*
-	 * #1999: one Visit's change, sent as the writes its fields call for --
-	 * a field she left alone sends nothing. The two writes are separate
-	 * endpoints (schedule #250, notes #251), so they go one after the
-	 * other, and a refusal stops the rest: what was already written stays
-	 * written, the rows are read again so they say so, and the form stays
-	 * open on what is left to send.
-	 */
-	async function handleChangeVisit(event: SubmitEvent, visit: Visit) {
-		event.preventDefault();
-		const scheduledAt = changeScheduledAt ? instantFromWall(changeScheduledAt, timeZone).toISOString() : undefined;
-		const isRescheduled = changeScheduledAt !== toDatetimeLocalValue(visit.scheduledAt, timeZone);
-		const hasNewNotes = changeNotes !== (visit.notes ?? '');
-		let hasWritten = false;
-		const wasSaved = await visitChange.mutate(async () => {
-			if (isRescheduled) {
-				// An empty control clears the schedule: `undefined` is
-				// scheduleVisit's own way of saying so (engagementDetail.ts).
-				await scheduleVisit(apiFetchWithSession, reference, visit.visitId, scheduledAt);
-				hasWritten = true;
-			}
-			if (hasNewNotes) {
-				await saveVisitNotes(apiFetchWithSession, reference, visit.visitId, changeNotes);
-				hasWritten = true;
-			}
-		}, 'We could not save the Visit.');
-		if (wasSaved) openVisitForm();
-		if (!hasWritten) return;
-		await loadVisits();
-		if (wasSaved) visitsSavedMessage = `The Visit for ${visit.staffName} is saved.`;
-		if (isRescheduled) await refreshStatusAfterScheduling(scheduledAt);
-		await loadActivity();
-	}
-
-	async function handleReassignVisit(event: SubmitEvent, visit: Visit) {
-		event.preventDefault();
-		hasAttemptedReassign = true;
-		const newStaffId = reassignStaffId;
-		if (!newStaffId || reassignBlock) return;
-		let emailed: string[] = [];
-		const wasSaved = await visitReassign.mutate(async () => {
-			emailed = await reassignVisit(apiFetchWithSession, reference, visit.visitId, newStaffId);
-		}, 'We could not reassign the Visit.');
-		if (!wasSaved) return;
-		openVisitForm();
-		await loadVisits();
-		const which = visit.scheduledAt
-			? `The Visit on ${formatScheduledVisit(visit.scheduledAt, timeZone)}`
-			: 'The Visit that is not yet scheduled';
-		// #2436: who was emailed, never that anyone knows: an email can be
-		// sent and still not be read.
-		const emailedNames = emailed.map((id) => (id === newStaffId ? staffName(newStaffId) : visit.staffName));
-		const told = emailedNames.length > 0 ? ` We emailed ${emailedNames.join(' and ')} to say so.` : '';
-		visitsSavedMessage = `${which} is ${staffName(newStaffId)}'s now, not ${visit.staffName}'s.${told}`;
-		await refreshWhoIsOn();
-		await loadOnCall();
-		await loadActivity();
 	}
 
 	// Reuses loadMessagesPage rather than re-fetching by hand: the query
@@ -3229,374 +2494,58 @@ if (contractBilling) {
 	<div><Button label="Try again" variant="secondary" onClick={retry} /></div>
 {/snippet}
 
-{#snippet addVisitForm()}
-	<StackedForm onSubmit={handleCreateVisit}>
-		<Heading level={4} text="Add a Visit" id="add-visit" focusOnAppearing />
-		<!--
-			Gated on hasAttemptedCreateVisit, not on newVisitBlock alone:
-			#911's own live block (an ineligible pick) fires the instant
-			she chooses a name, well before any submit, and ErrorSummary's
-			own contract ("cannot steal focus from someone who has not
-			submitted") assumes errors only ever arrive from a submit.
-			Without this gate, picking an ineligible name would yank focus
-			to the summary mid-selection (#1228).
-		-->
-		{#if hasAttemptedCreateVisit && newVisitBlock}
-			<ErrorSummary errors={[{ message: newVisitBlock, targetId: 'new-visit-staff' }]} />
-		{/if}
-		{#if visitsCreate.error}
-			<Notice variant="error" message={visitsCreate.error} />
-		{/if}
-		{#if isVisitQuestion}
-			<!--
-				#909: this picker opens on the reader herself when she is on
-				the roster, with her own option first and marked "(you)".
-				GOV.UK's Select guidance says not to pre-select an option for
-				a question, and this departs from it on purpose -- the reason
-				is recorded in docs/design/govuk-alignment.md, on the commit
-				that departed.
-				#911: and every name says whether this Engagement can admit
-				her, with the hint explaining the marker and the error
-				refusing the choice before anything is sent.
-			-->
-			<LabeledField
-				id="new-visit-staff"
-				label="Who is this Visit for?"
-				hint={assigneeHint}
-				error={newVisitBlock}
-				width={widthToHold(createAssigneeOptions)}
-			>
-				{#snippet children({ id, describedBy, invalid, width })}
-					<Select
-						{id}
-						{describedBy}
-						{invalid}
-						{width}
-						options={createAssigneeOptions}
-						placeholder="Choose a Doula"
-						value={visitStaffId}
-						onChange={(value) => (newVisitStaffId = value)}
-						required
-					/>
-				{/snippet}
-			</LabeledField>
-		{/if}
-		<!-- A date-time control sizes to its own segments (#1216). -->
-		<LabeledField id="new-visit-scheduled-at" label="Scheduled date and time (optional)">
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput
-					{id}
-					{describedBy}
-					{invalid}
-					type="datetime-local"
-					value={newVisitScheduledAt}
-					onInput={(value) => (newVisitScheduledAt = value)}
-				/>
-			{/snippet}
-		</LabeledField>
-		<cluster-l space="var(--space-3)">
-			<Button label="Save Visit" type="submit" loading={isCreatingVisit} />
-			<Button label="Cancel" variant="secondary" onClick={cancelAddVisit} />
-		</cluster-l>
-	</StackedForm>
-{/snippet}
-
-{#snippet reassignVisitForm(visit: Visit)}
-	{@const reassignFieldId = `reassign-visit-staff-${visit.visitId}`}
-	{@const options = reassignOptionsFor(visit)}
-	<!--
-		#2231: who takes it instead, and the save. #268/#274: asked only of a
-		reader the roster read admits, the Owner/Admin rule the BFF applies
-		to the write. #909: the Doula it is for now is not offered. #911: the
-		rest are marked the way the add picker marks them.
-	-->
-	<StackedForm onSubmit={(event) => handleReassignVisit(event, visit)}>
-		<Heading level={4} text="Reassign the Visit" focusOnAppearing />
-		<!-- The same gate the add form's summary carries, for #1228's reason. -->
-		{#if hasAttemptedReassign && reassignBlock}
-			<ErrorSummary errors={[{ message: reassignBlock, targetId: reassignFieldId }]} />
-		{/if}
-		{#if visitReassign.error}
-			<Notice variant="error" message={visitReassign.error} />
-		{/if}
-		<LabeledField
-			id={reassignFieldId}
-			label="Who takes this Visit instead?"
-			hint={assigneeHint}
-			error={reassignBlock}
-			width={widthToHold(options)}
-		>
-			{#snippet children({ id, describedBy, invalid, width })}
-				<Select
-					{id}
-					{describedBy}
-					{invalid}
-					{width}
-					{options}
-					placeholder="Choose a Doula"
-					value={reassignStaffId}
-					onChange={(value) => (reassignStaffId = value)}
-					required
-				/>
-			{/snippet}
-		</LabeledField>
-		<cluster-l space="var(--space-3)">
-			<Button label="Reassign the Visit" type="submit" loading={visitReassign.isBusy} />
-			<Button label="Cancel" variant="secondary" onClick={() => cancelVisitChange(visit, 'reassign')} />
-		</cluster-l>
-	</StackedForm>
-{/snippet}
-
-{#snippet changeVisitForm(visit: Visit)}
-	<StackedForm onSubmit={(event) => handleChangeVisit(event, visit)}>
-		<!-- A Visit that has happened is changed to write its notes, so focus
-		     goes into Notes, the caret at the end; a Visit still to come is
-		     changed to move its day, so focus stays on the heading (T3). -->
-		{@const isNotesFirst = visitGroup(visit, visitsNow).key === 'earlier'}
-		<Heading level={4} text="Change the Visit" focusOnAppearing={!isNotesFirst} />
-		{#if visitChange.error}
-			<Notice variant="error" message={visitChange.error} />
-		{/if}
-		<!-- #250: an empty value clears the schedule; emptying the control
-		     is the plainer way to ask for that than a separate Clear. -->
-		<LabeledField
-			id="change-visit-scheduled-at-{visit.visitId}"
-			label="Scheduled date and time"
-			hint="Leave it empty if the Visit is not scheduled."
-		>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput
-					{id}
-					{describedBy}
-					{invalid}
-					type="datetime-local"
-					value={changeScheduledAt}
-					onInput={(value) => (changeScheduledAt = value)}
-				/>
-			{/snippet}
-		</LabeledField>
-		<!-- #251: any Staff member who may read this Visit may also write its
-		     notes, so this question is asked of every reader. -->
-		<div {@attach isNotesFirst ? focusNotesAtEnd : undefined}>
-			<LabeledField id="change-visit-notes-{visit.visitId}" label="Notes">
-				{#snippet children({ id, describedBy, invalid })}
-					<Textarea
-						{id}
-						{describedBy}
-						{invalid}
-						value={changeNotes}
-						onInput={(value) => (changeNotes = value)}
-					/>
-				{/snippet}
-			</LabeledField>
-		</div>
-		<cluster-l space="var(--space-3)">
-			<Button label="Save changes" type="submit" loading={visitChange.isBusy} />
-			<Button label="Cancel" variant="secondary" onClick={() => cancelVisitChange(visit)} />
-		</cluster-l>
-	</StackedForm>
-{/snippet}
-
-<!--
-	#3030: one Visit is one ruled entry: its day, type and Doula, and beside
-	them the note and the acts that open its change. Pressing one swaps the
-	note and the acts for the form, in the entry's own place; Cancel or Save
-	puts them back.
--->
-{#snippet visitEntry(visit: Visit)}
-	{@const nameId = `visit-${visit.visitId}-name`}
-	<SwapEntry id={visitEntryId(visit)} isOpen={isVisitFormOpen(visit)}>
-		{#snippet facts()}
-			<strong class="visit-day"><VisitWhen at={visit.scheduledAt} {timeZone} /></strong>
-			<span class="visit-who">{visitTypeLabel(visit.type)}, <VisitDoula name={visit.staffName} isOffEngagement={visit.isOffEngagement} /></span>
-		{/snippet}
-		{#snippet body()}
-			<span class="visually-hidden" id={nameId}>{visit.staffName}, {formatScheduledVisit(visit.scheduledAt, timeZone)}</span>
-			{#if visit.notes}
-				<p class="visit-note">{visit.notes}</p>
-			{:else}
-				<Text text="No notes yet." tone="muted" />
-			{/if}
-			<cluster-l space="var(--space-2)">
-				<Button
-					label={visit.notes ? 'Change' : 'Write notes'}
-					variant="secondary"
-					size="sm"
-					describedBy={nameId}
-					onClick={() => openVisitForm({ visit, act: 'change' })}
-					focusOnAppearing={refocusedVisitOpener === visit.visitId}
-				/>
-				<!-- #2231: an Owner's or an Admin's, where somebody else can take it. -->
-				{#if canAssignVisits && reassignOptionsFor(visit).length > 0}
-					<Button
-						label="Reassign"
-						variant="secondary"
-						size="sm"
-						describedBy={nameId}
-						onClick={() => openVisitForm({ visit, act: 'reassign' })}
-						focusOnAppearing={refocusedVisitOpener === `${visit.visitId}:reassign`}
-					/>
-				{/if}
-			</cluster-l>
-		{/snippet}
-		{#snippet form()}
-			{#if changingVisit?.visitId === visit.visitId}
-				{@render changeVisitForm(visit)}
-			{:else}
-				{@render reassignVisitForm(visit)}
-			{/if}
-		{/snippet}
-	</SwapEntry>
-{/snippet}
-
 {#snippet visitsSection()}
-	{#if rosterState.error}
-		<Notice variant="error" message={rosterState.error} />
-	{/if}
-
-	{#if !visitsLoad.error && visitsZoneNote}
-		<Text text={visitsZoneNote} tone="muted" />
-	{/if}
-
-	<!--
-		#268/#274: adding is offered to a reader who can actually complete
-		it -- an Owner or Admin, who picks the colleague it is for, or a
-		Doula, who logs her own. A reader who is neither is offered no
-		control rather than a button that 403s. #1999: one secondary
-		opener, beside "Coming up"; the form, and its one primary, only when
-		asked.
-	-->
-	{@const addOpener =
-		canAddVisit && openVisitChange !== 'add'
-			? {
-					label: 'Add a Visit',
-					onClick: () => openVisitForm('add'),
-					focusOnAppearing: refocusedVisitOpener === 'add'
-				}
-			: undefined}
-	{#if !visitsLoad.hasSettled}
-		<!-- #2258: until the read lands the section says it is loading,
-		     never "No Visits yet.". -->
-		<Skeleton label="Loading the Visits" />
-	{:else if visitsLoad.error}
-		{@render loadFailure('the Visits', loadVisits)}
-	{:else}
-		{#if visits.items.length > 0}
-			<cluster-l space="var(--space-4)" align="center">
-				<Heading level={3} text="Coming up" />
-				{#if addOpener}
-					<Button
-						label={addOpener.label}
-						variant="secondary"
-						onClick={addOpener.onClick}
-						focusOnAppearing={addOpener.focusOnAppearing}
-					/>
-				{/if}
-				{#if lastVisit?.scheduledAt}
-					<Link
-						href="#visit-{lastVisit.visitId}"
-						label="Last Visit: {formatCalendarWeekdayDay(dayIn(new Date(lastVisit.scheduledAt), timeZone), timeZone)}"
-						onClick={showLastVisit}
-					/>
-				{/if}
-			</cluster-l>
-		{/if}
-		{#if visitsSavedMessage}
-			<Notice variant="status" message={visitsSavedMessage} isFocusedOnAppear />
-		{/if}
-		{#if erasedVisitsNote}
-			<Notice variant="info" message={erasedVisitsNote} />
-		{/if}
-		{#if openVisitChange === 'add' && canAddVisit}
-			{@render addVisitForm()}
-		{/if}
-		{#if visits.items.length === 0}
-			<EmptyState message="No Visits yet." action={addOpener} />
-		{:else}
-			{#if comingVisits.length > 0}
-				<ul class="visit-log column">
-					{#each comingVisits as visit (visit.visitId)}
-						{@render visitEntry(visit)}
-					{/each}
-				</ul>
-			{:else}
-				<Text text="No Visit scheduled." />
-			{/if}
-			{#if earlierVisits.length > 0 || visits.hasMore}
-				<Heading level={3} text="Earlier" />
-				{#if earlierVisits.length > 0}
-					<ul class="visit-log column">
-						{#each earlierVisits as visit (visit.visitId)}
-							{@render visitEntry(visit)}
-						{/each}
-					</ul>
-				{/if}
-				{#if visits.loadMoreError}
-					<Notice variant="error" message={visits.loadMoreError} />
-				{/if}
-				{#if visits.hasMore}
-					<div>
-						<Button
-							label={visits.loadMoreError ? 'Try again' : 'Show earlier Visits'}
-							variant="secondary"
-							loading={visits.isLoadingMore}
-							onClick={showEarlierVisits}
-						/>
-					</div>
-				{/if}
-			{/if}
-		{/if}
-	{/if}
+	<VisitsPane
+		session={data.session}
+		{reference}
+		{visits}
+		{visitsLoad}
+		{lastVisit}
+		{doulas}
+		rosterError={rosterState.error}
+		{isClientErased}
+		{erasedBecause}
+		{loadFailure}
+		{loadVisits}
+		{loadOnCall}
+		{loadActivity}
+		{refreshWhoIsOn}
+		{refreshStatusAfterScheduling}
+	/>
 {/snippet}
 
-<!--
-	One body for both Plan sections, parameterised the way the `planSections`
-	loop was: they are the same generic Plan Instance API with a different
-	plan type (see planInstance.ts). A Template section's `content` takes no
-	arguments, so each type gets a thin wrapper below rather than the loop.
--->
-{#snippet planSectionBody(planType: PlanType, heading: string)}
-	{@const instance = planState[planType].value}
-	{#if planLoaded[planType]}
-		{#if planLoadFailed[planType] && !instance}
-			{@render loadFailure(`the ${heading}`, () => loadPlan(planType))}
-		{:else if instance && shownPlanForms[planType]}
-			<StackedForm onSubmit={(event) => handleSavePlan(event, planType, heading)}>
+{#snippet birthPlanSection()}
+	{@const instance = planState.birth_plan.value}
+	{@const heading = 'Birth Plan'}
+	{#if planLoaded.birth_plan}
+		{#if planLoadFailed.birth_plan && !instance}
+			{@render loadFailure(`the ${heading}`, () => loadPlan('birth_plan'))}
+		{:else if instance && shownPlanForms.birth_plan}
+			<StackedForm onSubmit={(event) => handleSavePlan(event, 'birth_plan', heading)}>
 				<Heading level={3} text="Change the {heading}" focusOnAppearing />
-				{#if planState[planType].error}
-					<Notice variant="error" message={planState[planType].error} />
+				{#if planState.birth_plan.error}
+					<Notice variant="error" message={planState.birth_plan.error} />
 				{/if}
 				<PlanInstanceForm
 					fields={instance.fields}
-					answers={planDraft[planType]}
-					onAnswerChange={(fieldId, value) => handlePlanAnswerChange(planType, fieldId, value)}
-					onToggleOption={(fieldId, option) => handlePlanToggleOption(planType, fieldId, option)}
+					answers={planDraft.birth_plan}
+					onAnswerChange={(fieldId, value) => handlePlanAnswerChange('birth_plan', fieldId, value)}
+					onToggleOption={(fieldId, option) => handlePlanToggleOption('birth_plan', fieldId, option)}
 					headingLevel={4}
 				/>
 				<cluster-l space="var(--space-3)">
-					<Button label="Save {heading}" type="submit" loading={planState[planType].isBusy} />
-					<Button label="Cancel" variant="secondary" onClick={() => cancelPlanForm(planType)} />
+					<Button label="Save {heading}" type="submit" loading={planState.birth_plan.isBusy} />
+					<Button label="Cancel" variant="secondary" onClick={() => cancelPlanForm('birth_plan')} />
 				</cluster-l>
 			</StackedForm>
 		{:else}
-			{#if planState[planType].error && (planType === 'birth_plan' || !instance)}
-				<Notice variant="error" message={planState[planType].error} />
+			{#if planState.birth_plan.error}
+				<Notice variant="error" message={planState.birth_plan.error} />
 			{/if}
-			{#if instance && planType === 'care_plan'}
-				<CarePlanBriefing
-					fields={instance.fields}
-					answers={instance.answers}
-					clientName={detail.clientName}
-					changeLine={carePlanChangeLine(instance)}
-					onSave={isCarePlanAnswerSaved}
-					onDismiss={() => (planState.care_plan.error = '')}
-					error={planState.care_plan.error}
-					isBusy={planState.care_plan.isBusy}
-				/>
-			{:else if instance}
+			{#if instance}
 				<RecordFacts facts={birthPlanFacts(instance)} />
-				{#if planSavedMessage[planType]}
-					<Notice variant="status" message={planSavedMessage[planType]} isFocusedOnAppear />
+				{#if planSavedMessage.birth_plan}
+					<Notice variant="status" message={planSavedMessage.birth_plan} isFocusedOnAppear />
 				{/if}
 				<!-- #3029: the Birth Plan is the whole plan, folded into its parts. -->
 				<PlanInstanceView fields={instance.fields} answers={instance.answers} headingLevel={3} isFolded />
@@ -3611,16 +2560,16 @@ if (contractBilling) {
 					<Button
 						label="Change the {heading}"
 						variant="secondary"
-						onClick={() => openPlanForm(planType)}
-						focusOnAppearing={refocusedPlanOpener === planType}
+						onClick={() => openPlanForm('birth_plan')}
+						focusOnAppearing={refocusedPlanOpener === 'birth_plan'}
 					/>
 				</cluster-l>
-			{:else if planType === 'birth_plan' && !birthPlanOffer.offersBirthPlanToStart}
+			{:else if !birthPlanOffer.offersBirthPlanToStart}
 				<EmptyState message={displayKind === 'birth' ? NO_BIRTH_PLAN_AFTER_OUTCOME : NO_BIRTH_PLAN_ON_POSTPARTUM} />
 			{:else}
 				<EmptyState
 					message={erasedBecause(`the ${heading} cannot be started`) ?? `The ${heading} is not started yet.`}
-					action={isClientErased ? undefined : { label: `Start the ${heading}`, onClick: () => handleStartPlan(planType) }}
+					action={isClientErased ? undefined : { label: `Start the ${heading}`, onClick: () => handleStartPlan('birth_plan') }}
 				/>
 			{/if}
 		{/if}
@@ -3630,11 +2579,22 @@ if (contractBilling) {
 {/snippet}
 
 {#snippet carePlanSection()}
-	{@render planSectionBody('care_plan', 'Care Plan')}
-{/snippet}
-
-{#snippet birthPlanSection()}
-	{@render planSectionBody('birth_plan', 'Birth Plan')}
+	<CarePlanPane
+		instance={planState.care_plan.value}
+		isLoaded={planLoaded.care_plan}
+		isLoadFailed={planLoadFailed.care_plan}
+		error={planState.care_plan.error}
+		isBusy={planState.care_plan.isBusy}
+		clientName={detail.clientName}
+		{timeZone}
+		{isClientErased}
+		{erasedBecause}
+		{loadFailure}
+		onRetry={() => loadPlan('care_plan')}
+		onStart={() => handleStartPlan('care_plan')}
+		onSaveAnswer={isCarePlanAnswerSaved}
+		onDismiss={() => (planState.care_plan.error = '')}
+	/>
 {/snippet}
 
 <!--
@@ -4020,333 +2980,23 @@ if (contractBilling) {
 	in body text, the actor muted. Last in `sections` (below), matching the
 	design brief's #433 amendment: it sits low on every page it appears on.
 -->
-{#snippet onCallDays()}
-	<!--
-		#2042: GOV.UK's Summary list with row actions, the record-page
-		pattern (govuk-alignment.md, "Sections of a record page"). Each
-		Doula's days are a row; an Owner's or an Admin's Change opens the
-		two dates in place under it, because the first and the last day
-		belong together on one form.
-	-->
-	{#if onCallDoulaRows.length > 0}
-		<Heading level={3} text="Doulas on this birth" />
-		<SummaryList rows={onCallDoulaRows} width="column" isStacked>
-			{#snippet value(row)}
-				{#if row.from && row.to}
-					On call <time datetime={row.from}>{sayDay(row.from)}</time> to <time datetime={row.to}>{sayDay(row.to)}</time>
-				{:else}
-					{row.value}
-				{/if}
-			{/snippet}
-			{#snippet action(row, describedBy)}
-				<Button
-					label="Change days"
-					variant="secondary"
-					size="sm"
-					expanded={isDaysChangeOpen(row.staffId)}
-					{describedBy}
-					onClick={() => toggleDaysChange(row.staffId)}
-				/>
-			{/snippet}
-			{#snippet detail(row)}
-				<StackedForm onSubmit={(event) => saveOnCallDays(event, { staffId: row.staffId, name: row.label })}>
-					{#if onCallDaysError}
-						<Notice variant="error" message={onCallDaysError} />
-					{/if}
-					<!-- An empty date is the window's own (`saveNarrowing`), so the
-					     form says so rather than leaving a blank to guess at. -->
-					<LabeledField label="First day on call" hint="Leave it empty to start when the window does.">
-
-						{#snippet children({ id, describedBy, invalid })}
-							<TextInput
-								{id}
-								{describedBy}
-								{invalid}
-								type="date"
-								value={narrowFrom[row.staffId] ?? ''}
-								onInput={(value) => (narrowFrom[row.staffId] = value)}
-							/>
-						{/snippet}
-					</LabeledField>
-					<LabeledField label="Last day on call" hint="Leave it empty to end when the window does.">
-						{#snippet children({ id, describedBy, invalid })}
-							<TextInput
-								{id}
-								{describedBy}
-								{invalid}
-								type="date"
-								value={narrowTo[row.staffId] ?? ''}
-								onInput={(value) => (narrowTo[row.staffId] = value)}
-							/>
-						{/snippet}
-					</LabeledField>
-					<div><Button type="submit" label="Save on-call days" /></div>
-				</StackedForm>
-			{/snippet}
-		</SummaryList>
-	{/if}
-
-{/snippet}
-
-{#snippet putAnotherDoulaOn()}
-	{#if isAttachQuestion}
-		<div>
-			<Link href="#details" label="Put another Doula on this birth" onClick={focusDoulaChange} />
-		</div>
-	{:else if !isPracticeOwnerOrAdmin}
-		<Text text="Only an Owner or Admin can put another Doula on this birth." tone="variant" />
-	{/if}
-{/snippet}
-
-{#snippet onCallGaps(panel: EngagementOnCall)}
-	<Heading level={3} text="When a Doula cannot be reached" />
-	{#if gapError}
-		<Notice variant="error" message={gapError} />
-	{/if}
-	{#if panel.gaps.length === 0}
-		<EmptyState message="No times recorded yet." />
-	{:else}
-		<SummaryList rows={gapRows} width="column">
-			{#snippet value(row)}
-				<stack-l space="var(--space-1)">
-					<cluster-l space="var(--space-3)" align="baseline">
-						<span>
-							<CoverageGapWhen startsAt={row.gap.startsAt} endsAt={row.gap.endsAt} {timeZone} now={gapNow} />
-						</span>
-						<Badge
-							label={row.gap.coveringStaffName ? `${row.gap.coveringStaffName} covering` : 'Nobody covering'}
-							variant={row.gap.coveringStaffName ? 'success' : 'warning'}
-						/>
-					</cluster-l>
-					{#if row.gap.reason}
-						<Text text={row.gap.reason} step="body-sm" tone="variant" />
-					{/if}
-				</stack-l>
-			{/snippet}
-			{#snippet action(row, describedBy)}
-				<cluster-l space="var(--space-3)">
-					<Button
-						label="Change"
-						variant="secondary"
-						size="sm"
-						expanded={row.isDetailShown}
-						focusOnAppearing={refocusedGapId === row.gap.id}
-						{describedBy}
-						onClick={() => changeGap(row.gap)}
-					/>
-					<Button
-						label="Clear"
-						variant="secondary"
-						size="sm"
-						{describedBy}
-						onClick={() => clearCoverageGap(row.gap)}
-					/>
-				</cluster-l>
-			{/snippet}
-			{#snippet detail()}
-				{@render gapForm()}
-			{/snippet}
-		</SummaryList>
-	{/if}
-{/snippet}
-
-{#snippet gapForm()}
-		<StackedForm onSubmit={submitCoverageGap}>
-			{#if gapSubmission.errors.length > 0}
-				<ErrorSummary errors={gapSubmission.errors} />
-			{/if}
-			{#if isPracticeOwnerOrAdmin && gapStaffOptions.length !== 1}
-				<LabeledField
-					id={gapFieldIds.staffId}
-					label="Doula who cannot be reached"
-					error={gapSubmission.errorFor(gapFieldIds.staffId)}
-				>
-					{#snippet children({ id, describedBy, invalid })}
-						<Select
-							{id}
-							{describedBy}
-							{invalid}
-							options={gapStaffOptions}
-							placeholder="Choose a Doula"
-							bind:value={gapStaffId}
-							required
-						/>
-					{/snippet}
-				</LabeledField>
-			{/if}
-			<LabeledField
-				id={gapFieldIds.startsAt}
-				label="From"
-				error={gapSubmission.errorFor(gapFieldIds.startsAt)}
-			>
-				{#snippet children({ id, describedBy, invalid })}
-					<TextInput
-						{id}
-						{describedBy}
-						{invalid}
-						type="datetime-local"
-						value={gapStartsAt}
-						onInput={(value) => (gapStartsAt = value)}
-					/>
-				{/snippet}
-			</LabeledField>
-			<LabeledField
-				id={gapFieldIds.endsAt}
-				label="Until"
-				error={gapSubmission.errorFor(gapFieldIds.endsAt)}
-			>
-				{#snippet children({ id, describedBy, invalid })}
-					<TextInput
-						{id}
-						{describedBy}
-						{invalid}
-						type="datetime-local"
-						value={gapEndsAt}
-						onInput={(value) => (gapEndsAt = value)}
-					/>
-				{/snippet}
-			</LabeledField>
-			{#if gapStaffId === ''}
-				<LabeledField
-					id={gapFieldIds.coveringStaffId}
-					label="Who is covering"
-					hint={coverHint}
-				>
-					{#snippet children({ id, describedBy, invalid })}
-						<Select {id} {describedBy} {invalid} options={[]} placeholder="Choose the Doula first" disabled />
-					{/snippet}
-				</LabeledField>
-			{:else if gapCoveringOptions.length === 0}
-				<stack-l space="var(--space-label)">
-					<Text text="Who is covering" step="label" />
-					<Text text="Nobody else is on this birth yet, so nobody can cover." tone="variant" />
-					{@render putAnotherDoulaOn()}
-				</stack-l>
-			{:else}
-				<LabeledField
-					id={gapFieldIds.coveringStaffId}
-					label="Who is covering"
-					hint={coverHint}
-					error={gapSubmission.errorFor(gapFieldIds.coveringStaffId)}
-				>
-					{#snippet children({ id, describedBy, invalid })}
-						<Select
-							{id}
-							{describedBy}
-							{invalid}
-							options={[{ value: '', label: 'Nobody yet' }, ...gapCoveringOptions]}
-							bind:value={gapCoveringStaffId}
-						/>
-					{/snippet}
-				</LabeledField>
-			{/if}
-			<LabeledField
-				id={gapFieldIds.reason}
-				label="Reason"
-				hint={reasonHint('this birth', hasOtherStaff(data.session))}
-				error={gapSubmission.errorFor(gapFieldIds.reason)}
-			>
-				{#snippet children({ id, describedBy, invalid })}
-					<TextInput
-						{id}
-						{describedBy}
-						{invalid}
-						value={gapReason}
-						onInput={(value) => (gapReason = value)}
-					/>
-				{/snippet}
-			</LabeledField>
-			<cluster-l space="var(--space-3)">
-				<Button type="submit" label={gapBeingChangedId ? 'Save the gap' : 'Record the gap'} loading={gapSubmission.isSubmitting} />
-				<Button label="Cancel" variant="secondary" onClick={cancelGapForm} />
-			</cluster-l>
-		</StackedForm>
-{/snippet}
-
-{#snippet tonightBlock(panel: EngagementOnCall)}
-	{@const canRecordGap = panel.window !== undefined && gapStaffOptions.length > 0}
-	{@const isNewGapOpen = openOnCallChange === 'gap' && !gapBeingChangedId}
-	{@const canPutOn = !!tonightLine?.isNobody && isAttachQuestion}
-	{#if tonightLine || canRecordGap}
-		<stack-l class="tonight" class:ruled={!!tonightLine} space="var(--space-4)">
-			{#if tonightLine}
-				<p class="answer">
-					{#if tonightLine.isNobody}<span class="mark"><Icon name="warning" size={24} /></span>{/if}
-					<span>{tonightLine.text}</span>
-				</p>
-			{/if}
-			{#if coverGap && coverDoulas.length > 0}
-				<ul class="cover">
-					{#each coverDoulas as doula (doula.staffId)}
-						<li>
-							<span class="who">
-								<span class="name">{doula.name}</span>
-								<span class="quiet">{otherBirthsWords(doula.otherBirthsTonight)}</span>
-							</span>
-							<Button
-								label="{doula.name.split(' ', 1)[0]} covers tonight"
-								variant={openOnCallChange === undefined && doula.staffId === primaryCoverId ? 'primary' : 'secondary'}
-								loading={coveringId === doula.staffId}
-								onClick={() => coverTonight(coverGap, doula)}
-							/>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-			{#if coverError}
-				<Notice variant="error" message={coverError} />
-			{/if}
-			{#if isToldLineShown}
-				<Text text="Every Owner and Admin has been told." tone="variant" />
-			{/if}
-			{#if canPutOn || (canRecordGap && !isNewGapOpen)}
-				<cluster-l space="var(--space-3)">
-					{#if canPutOn}
-						<Button label="Put another Doula on this birth" variant="secondary" onClick={focusDoulaChange} />
-					{/if}
-					{#if canRecordGap && !isNewGapOpen}
-						<Button
-							label="Record a time out of reach"
-							variant="secondary"
-							onClick={openNewGap}
-							focusOnAppearing={isGapOpenerRefocused}
-						/>
-					{/if}
-				</cluster-l>
-			{/if}
-			{#if canRecordGap && isNewGapOpen}
-				{@render gapForm()}
-			{/if}
-		</stack-l>
-	{/if}
-{/snippet}
-
 {#snippet onCallSection()}
-	{#if onCallError}
-		{@render loadFailure('who is on call', loadOnCall)}
-	{:else if onCall}
-		{@render tonightBlock(onCall)}
-		{#if !onCall.window}
-			<Text text={describeNoWindow(onCall.noWindowReason ?? '')} tone="muted" />
-			{#if putDoulaOnWords}
-				<div>
-					<Link href="#details" label={putDoulaOnWords} onClick={focusDoulaChange} />
-				</div>
-			{/if}
-		{/if}
-
-		{#if onCallSavedMessage}
-			<Notice variant="status" message={onCallSavedMessage} isFocusedOnAppear />
-		{/if}
-
-		{@render onCallDays()}
-		{#if onCall.window && onCall.rule.startRule === 'gestational_week'}
-			<Text text="On call from {onCall.rule.startWeek} weeks." tone="variant" />
-		{/if}
-		{@render onCallGaps(onCall)}
-	{:else}
-		<Skeleton label="Loading who is on call" />
-	{/if}
+	<OnCallPane
+		session={data.session}
+		{reference}
+		{onCall}
+		{onCallError}
+		{isOnCallEnded}
+		{todayInZone}
+		{isAttachQuestion}
+		{putDoulaOnWords}
+		bind:narrowFrom
+		bind:narrowTo
+		{loadFailure}
+		{loadOnCall}
+		{loadActivity}
+		onPutDoulaOn={focusDoulaChange}
+	/>
 {/snippet}
 
 {#snippet birthOutcomeSection()}
@@ -4449,28 +3099,6 @@ if (contractBilling) {
 />
 
 <style>
-	.visit-log {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.visit-day {
-		font-weight: var(--font-weight-semibold);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.visit-who {
-		color: var(--color-on-surface-variant);
-	}
-
-	.visit-note {
-		margin: 0;
-		max-inline-size: var(--measure);
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
-
 	.moves {
 		display: flex;
 		flex-wrap: wrap;
@@ -4606,57 +3234,6 @@ if (contractBilling) {
 		max-inline-size: var(--measure);
 		font-size: var(--text-body-size);
 		line-height: var(--text-body-leading);
-	}
-
-	/* Tonight's answer (#3028): ruled above and below, and the acts that fix it under it. */
-	.tonight.ruled {
-		padding-block: var(--space-4);
-		border-block: var(--border-thin) solid var(--color-outline-variant);
-	}
-
-	.answer {
-		display: flex;
-		gap: var(--space-2);
-		align-items: flex-start;
-		margin: 0;
-		font-size: var(--text-subheading-size);
-		font-weight: var(--text-subheading-weight);
-		line-height: var(--text-subheading-leading);
-		letter-spacing: var(--text-subheading-tracking);
-	}
-
-	.answer .mark {
-		flex: none;
-		color: var(--color-warning);
-	}
-
-	.cover {
-		display: grid;
-		gap: var(--space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.cover li {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-4);
-		align-items: center;
-		justify-content: space-between;
-	}
-
-	.who {
-		display: grid;
-		flex: 1 1 20ch;
-	}
-
-	.who .name {
-		font-weight: var(--font-weight-medium);
-	}
-
-	.who .quiet {
-		color: var(--color-on-surface-variant);
 	}
 
 	.state-line.overdue {
