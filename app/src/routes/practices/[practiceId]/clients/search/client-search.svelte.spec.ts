@@ -8,7 +8,6 @@ import { intakeDraft } from '#lib/intakeDraft.svelte.js';
 import { wasOpenedFromSearch } from '#lib/clientSearchStore.js';
 import Page from './+page.svelte';
 import { forgetSearch, recallSearch, rememberSearch } from './searchMemory.js';
-import { PAGE_OFFLINE_WORDS } from '#lib/readWords.js';
 import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
@@ -818,14 +817,14 @@ describe('a result and the way back to it (#2754)', () => {
 		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
 	});
 
-	it('says the page needs a connection while the device is offline', async () => {
+	it('says the service cannot be reached while the device is offline, in the record words', async () => {
 		await setup();
 
 		dispatchEvent(new Event('offline'));
-		await expect.element(testPage.getByText(PAGE_OFFLINE_WORDS)).toBeVisible();
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 
 		dispatchEvent(new Event('online'));
-		await expect.element(testPage.getByText(PAGE_OFFLINE_WORDS)).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(CONNECTION_PROBLEM)).not.toBeInTheDocument();
 	});
 
 	it('says so before anything is typed when the page opens with no connection, and keeps the form usable', async () => {
@@ -833,7 +832,7 @@ describe('a result and the way back to it (#2754)', () => {
 		try {
 			await setup();
 
-			await expect.element(testPage.getByText(PAGE_OFFLINE_WORDS)).toBeVisible();
+			await expect.element(testPage.getByText(CONNECTION_PROBLEM)).toBeVisible();
 			await testPage.getByLabelText('Name').fill('Ada');
 			await expect.element(testPage.getByLabelText('Name')).toHaveValue('Ada');
 			await expect.element(testPage.getByRole('button', { name: 'Search' })).toBeEnabled();

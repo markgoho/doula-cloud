@@ -29,13 +29,18 @@
 
 	let isConfirmOpen = $state(false);
 
+	const stripeLine = $derived(
+		eligibility?.stripeRedactionEligibleAt
+			? ` Stripe can erase ${name}'s payment records from ${formatInstant(eligibility.stripeRedactionEligibleAt, zone)}, 90 days after the newest Invoice.`
+			: ''
+	);
 	const consequence = $derived(
-		`This permanently erases ${name}'s name, email, phone, address, date of birth and answers to your Practice's questions. Contracts not yet signed are voided. ${name}'s work, signed Contracts, Invoices and Visits stay in your Practice's financial and clinical record. Stripe cannot erase a payment record until 90 days after its Invoice. Messages keep their words as written, even where they name ${name}. This cannot be undone.`
+		`This permanently erases ${name}'s name, email, phone, address, date of birth and answers to your Practice's questions, and deletes every note on ${name}'s record. Contracts not yet signed are voided. ${name}'s work, signed Contracts, Invoices and Visits stay in your Practice's financial and clinical record.${stripeLine} Messages keep their words as written, even where they name ${name}. This cannot be undone.`
 	);
 </script>
 
 {#if error}
-	<Notice variant="error" message="We could not check whether {name}'s data can be erased." />
+	<Notice variant="error" message={error} />
 	<div><Button label="Try again" variant="secondary" onClick={onRetry} /></div>
 {:else if !eligibility}
 	<Skeleton label="Checking whether {name}'s data can be erased" />
@@ -57,7 +62,7 @@
 {:else if !hasSecondFactor}
 	<SecondFactorNeeded message="You need two-factor authentication before you can erase {name}'s data." {returnTo} />
 {:else}
-	<Text text="Erasing removes {name}'s name, contact details, date of birth and answers to your Practice's questions for good. It cannot be undone." />
+	<Text text="Erasing removes {name}'s name, contact details, date of birth and answers to your Practice's questions for good, and deletes the notes on {name}'s record. It cannot be undone." />
 	<div><Button label="Erase {name}'s data" variant="secondary" onClick={() => (isConfirmOpen = true)} /></div>
 	<ConfirmDialog
 		bind:open={isConfirmOpen}

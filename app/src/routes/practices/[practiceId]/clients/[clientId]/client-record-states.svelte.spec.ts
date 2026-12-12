@@ -268,7 +268,7 @@ describe('a failed read', () => {
 	it('keeps a tab title when there is no signal', async () => {
 		await setupRecord({ detailError: new TypeError('Failed to fetch') });
 
-		await expect.element(testPage.getByText('This record needs a connection. Check your connection, then try again.')).toBeVisible();
+		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
 		expect(document.title).toBe('Client record — DoulaCloud');
 	});
 });

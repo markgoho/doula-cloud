@@ -103,6 +103,14 @@ The Engagement's Doulas cannot be added to after erasure. Putting a Doula on an 
 
 A Client's Staff-only notes ([ADR-0017](0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md)'s amendment of the same date) are deleted, not redacted: erasure deletes every `client_notes` row on her record in the same transaction as the redaction, and the `erased` row's scope counts them as `notes`. No note can be added to or changed on her record afterward. This is an exception to "Free text is not scrubbed" above, which the build made (migration 00192) and no decision has yet weighed.
 
+## Amendment, 2026-12-12: the notes stay deleted, and the Owner is told before she erases ([#3227](https://github.com/markgoho/doula-cloud/issues/3227))
+
+Erasure keeps deleting her Staff-only notes. A note is not one of the records "Free text is not scrubbed" protects: a Message, a frozen Contract and a Plan Instance answer are the Practice's clinical and contractual record and are kept for that reason, while a note is free text the Practice wrote about her as a person, with no record of care or billing resting on it. Deleting it is the request she made. The count stays on the `erased` row's scope as `notes`, so the act's own record still says how many went.
+
+The Erase section and its confirm dialog say so in plain words ("deletes every note on {name}'s record"), beside what is erased and what stays. The dialog also gives the date Stripe can erase her payment records, read before the act from the eligibility read's `stripeRedactionEligibleAt`, the date the erasure itself would report, and says nothing about Stripe when no record has to wait.
+
+The basis: the orchestrator of the Client record climb ([#2754](https://github.com/markgoho/doula-cloud/issues/2754)) recommended keeping the delete and saying so, the founder was told and did not object, and the build follows it. The founder has not yet confirmed it in words; if he decides notes should stay, this amendment, the delete in `api/internal/client/notes_erase.go` and the dialog's words change together.
+
 ## Considered and rejected
 
 **Deleting the `clients` row.** It would take every Invoice, Contract and Visit with it, or leave them dangling. The Practice's financial and clinical record is not hers to delete, and it is not the product's either.

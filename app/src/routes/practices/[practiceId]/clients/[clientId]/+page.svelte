@@ -48,7 +48,6 @@
 		hasUnsentContract,
 		headerFacts,
 		isUnderWay,
-		OFFLINE_WORDS,
 		type FactCell
 	} from './clientSections.js';
 	import type { PageProps as PageProperties } from './$types';
@@ -148,7 +147,7 @@
 		try {
 			eligibility = await loadEraseEligibility(apiFetchWithSession, practiceId, clientId);
 		} catch (error) {
-			eligibilityError = isOffline(error) ? CONNECTION_PROBLEM : 'We could not check whether this data can be erased.';
+			eligibilityError = isOffline(error) ? CONNECTION_PROBLEM : `We could not check whether ${name}'s data can be erased.`;
 		}
 	}
 
@@ -210,7 +209,7 @@
 			() => loadClientDetail(apiFetchWithSession, page.params.practiceId!, page.params.clientId!),
 			(error) => {
 				isMissing = error instanceof ClientReadError && error.status === 404;
-				return isOffline(error) ? OFFLINE_WORDS : "We could not load this Client's record.";
+				return isOffline(error) ? CONNECTION_PROBLEM : "We could not load this Client's record.";
 			}
 		);
 	}

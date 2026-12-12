@@ -193,6 +193,7 @@ func TestEraseHandler_ReachesTheAbsorbedRecord(t *testing.T) {
 	seedMappedCustomer(t, e.DB, e.Practice.ID, absorbedID, "acct_absorbed", "cus_absorbed", 0)
 
 	e.merge(absorbedID, client.MergeRequest{GivenName: "Vera Ash", OtherClientID: survivorID}, http.StatusOK)
+	before := reqtest.Expect[client.EraseEligibility](e.T, http.MethodGet, e.clientURL(survivorID, "/erasure"), http.StatusOK, e.SignedIn)
 	erasure := e.erasure(survivorID)
 
 	if erasure.StripeCustomersQueued != 1 {
@@ -200,6 +201,9 @@ func TestEraseHandler_ReachesTheAbsorbedRecord(t *testing.T) {
 	}
 	if erasure.StripeRedactionEligibleAt == nil {
 		t.Fatalf("stripeRedactionEligibleAt = nil, want the absorbed record's own 90-day floor")
+	}
+	if before.StripeRedactionEligibleAt == nil || !before.StripeRedactionEligibleAt.Equal(*erasure.StripeRedactionEligibleAt) {
+		t.Fatalf("eligibility's stripeRedactionEligibleAt = %v, want the date the erasure then reported (%v)", before.StripeRedactionEligibleAt, erasure.StripeRedactionEligibleAt)
 	}
 
 	var givenName string

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ClientReadError } from '#lib/clientDetail.js';
 import { NOTE_BODY_MAX_CHARS } from '#lib/clientNotes.js';
-import { PAGE_OFFLINE_WORDS } from '#lib/readWords.js';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import {
 	isNearNoteLimit,
 	noteActionName,
@@ -57,7 +57,7 @@ describe('a server failure with a body the BFF never sends', () => {
 describe('noteReadWords', () => {
 	it('says what could not be loaded, keeps the connection words and the BFF sentence', () => {
 		expect(noteReadWords(new ClientReadError('boom', 500))).toBe('We could not load the notes.');
-		expect(noteReadWords(new TypeError('Failed to fetch'))).toBe(PAGE_OFFLINE_WORDS);
+		expect(noteReadWords(new TypeError('Failed to fetch'))).toBe(CONNECTION_PROBLEM);
 		expect(noteReadWords(new ClientReadError('client not found', 404))).toBe('client not found');
 	});
 });

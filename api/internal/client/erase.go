@@ -244,9 +244,14 @@ func lookupErasedAt(w http.ResponseWriter, r *http.Request, tx *sql.Tx, clientID
 // otherwise be the only way to learn. UnsettledInvoices is always a
 // (possibly empty) slice, never nil, so the frontend can check its
 // length without a null guard.
+//
+// StripeRedactionEligibleAt is the date an erasure run now would report:
+// when Stripe first allows the last of her payment records to be redacted.
+// Absent when she has none still inside Stripe's floor, or is erased.
 type EraseEligibility struct {
-	ErasedAt          *time.Time                `json:"erasedAt,omitempty"`
-	UnsettledInvoices []UnsettledInvoiceSummary `json:"unsettledInvoices"`
+	ErasedAt                  *time.Time                `json:"erasedAt,omitempty"`
+	UnsettledInvoices         []UnsettledInvoiceSummary `json:"unsettledInvoices"`
+	StripeRedactionEligibleAt *time.Time                `json:"stripeRedactionEligibleAt,omitempty"`
 }
 
 // EraseEligibilityHandler answers #691's precheck: can this Client be
@@ -274,6 +279,13 @@ func EraseEligibilityHandler() http.Handler {
 				return
 			}
 			out.UnsettledInvoices = unsettled
+			eligibleAt, err := stripeRedactionDate(r.Context(), c.Tx, clientID, clock.Now(r.Context()).UTC())
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			out.StripeRedactionEligibleAt = eligibleAt
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, out)
@@ -836,6 +848,77 @@ type stripeCustomer struct {
 // A Client with no invoices has no Stripe presence at all: no rows, no
 // eligibility date, nothing to wait for.
 func enqueueStripeErasure(ctx context.Context, tx *sql.Tx, practiceID, clientID string, now time.Time) ([]string, *time.Time, error) {
+	customers, err := stripeCustomersOf(ctx, tx, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, nil, err
+	}
+	if len(customers) == 0 {
+		return nil, nil, nil
+	}
+
+	ids := make([]string, 0, len(customers))
+	for _, c := range customers {
+		ids = append(ids, c.id)
+		dueAt := c.eligibleAt
+		// A Customer whose last invoice is already past the floor waits
+		// for nothing -- its job is due immediately.
+		if !dueAt.After(now) {
+			dueAt = now
+		}
+		if err := enqueue(ctx, tx, practiceID, clientID, actStripeCustomerDelete, c.id, now, time.Time{}); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, nil, err
+		}
+		if err := enqueue(ctx, tx, practiceID, clientID, actStripeRedactionJob, c.id, dueAt, c.eligibleAt); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, nil, err
+		}
+	}
+	return ids, latestRedaction(customers, now), nil
+}
+
+// latestRedaction is the date the Stripe half of an erasure finishes: the
+// last of its Customers' redaction dates, or nil when every one is already
+// redactable and the whole Stripe half runs on the worker's next pass.
+func latestRedaction(customers []stripeCustomer, now time.Time) *time.Time {
+	var latest time.Time
+	for _, c := range customers {
+		if c.eligibleAt.After(latest) {
+			latest = c.eligibleAt
+		}
+	}
+	if !latest.After(now) {
+		return nil
+	}
+	return &latest
+}
+
+// stripeRedactionDate is the date an erasure run at now would report as
+// stripeRedactionEligibleAt, read without enqueuing anything: the last
+// redaction date across her own Customers and those of every record merged
+// into hers, as Erase computes it.
+func stripeRedactionDate(ctx context.Context, tx *sql.Tx, clientID string, now time.Time) (*time.Time, error) {
+	absorbed, err := absorbedRecordIDs(ctx, tx, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	var all []stripeCustomer
+	for _, id := range append([]string{clientID}, absorbed...) {
+		customers, err := stripeCustomersOf(ctx, tx, id)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, err
+		}
+		all = append(all, customers...)
+	}
+	return latestRedaction(all, now), nil
+}
+
+// stripeCustomersOf lists every Stripe Customer recorded against clientID,
+// each with the date Stripe first allows its transactions to be redacted.
+func stripeCustomersOf(ctx context.Context, tx *sql.Tx, clientID string) ([]stripeCustomer, error) {
 	// The union of both places a Customer of hers can be recorded, grouped
 	// so an id recorded in both is deleted once, not twice. A mapping row
 	// with no invoice behind it still has a date to age from -- when the
@@ -858,7 +941,7 @@ func enqueueStripeErasure(ctx context.Context, tx *sql.Tx, practiceID, clientID 
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, nil, fmt.Errorf("client: list stripe customers: %w", err)
+		return nil, fmt.Errorf("client: list stripe customers: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -868,48 +951,16 @@ func enqueueStripeErasure(ctx context.Context, tx *sql.Tx, practiceID, clientID 
 		var newestDate time.Time
 		if err := rows.Scan(&c.id, &newestDate); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
-			return nil, nil, fmt.Errorf("client: scan stripe customer: %w", err)
+			return nil, fmt.Errorf("client: scan stripe customer: %w", err)
 		}
 		c.eligibleAt = newestDate.Add(StripeRedactionFloor)
 		customers = append(customers, c)
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: row iteration failure, not exercised by unit tests
-		return nil, nil, fmt.Errorf("client: iterate stripe customers: %w", err)
+		return nil, fmt.Errorf("client: iterate stripe customers: %w", err)
 	}
-	if len(customers) == 0 {
-		return nil, nil, nil
-	}
-
-	ids := make([]string, 0, len(customers))
-	var latest time.Time
-	for _, c := range customers {
-		ids = append(ids, c.id)
-		if c.eligibleAt.After(latest) {
-			latest = c.eligibleAt
-		}
-		dueAt := c.eligibleAt
-		// A Customer whose last invoice is already past the floor waits
-		// for nothing -- its job is due immediately.
-		if !dueAt.After(now) {
-			dueAt = now
-		}
-		if err := enqueue(ctx, tx, practiceID, clientID, actStripeCustomerDelete, c.id, now, time.Time{}); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return nil, nil, err
-		}
-		if err := enqueue(ctx, tx, practiceID, clientID, actStripeRedactionJob, c.id, dueAt, c.eligibleAt); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return nil, nil, err
-		}
-	}
-
-	// Nothing to report when every Customer is already redactable: the
-	// whole Stripe half runs on the worker's next pass.
-	if !latest.After(now) {
-		return ids, nil, nil
-	}
-	return ids, &latest, nil
+	return customers, nil
 }
 
 // enqueuePortalErasure removes this Practice's link to her Portal

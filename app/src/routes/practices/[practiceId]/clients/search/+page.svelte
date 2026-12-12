@@ -25,7 +25,6 @@
 	import { fullName } from '#lib/personName.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import { carriedGivenName, searchedName } from '#lib/intakeJourney.js';
-	import { PAGE_OFFLINE_WORDS } from '#lib/readWords.js';
 	import { handOffToIntake } from '#lib/intakeHandoff.js';
 	import { intakeDraft } from '#lib/intakeDraft.svelte.js';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
@@ -317,7 +316,7 @@
 
 {#snippet content()}
 	{#if !isOnline}
-		<Notice variant="error" message={PAGE_OFFLINE_WORDS} />
+		<Notice variant="error" message={CONNECTION_PROBLEM} />
 	{/if}
 
 	<Text

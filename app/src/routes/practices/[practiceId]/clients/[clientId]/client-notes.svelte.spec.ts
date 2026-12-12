@@ -203,11 +203,11 @@ describe('reading the notes', () => {
 		expect(calls).toHaveLength(1);
 	});
 
-	it('says it needs a connection when the read never arrives', async () => {
+	it('says the service could not be reached when the read never arrives', async () => {
 		await setup({ readError: new TypeError('Failed to fetch') });
 
 		await expect
-			.element(testPage.getByText('This page needs a connection. Check your connection, then try again.'))
+			.element(testPage.getByText('We could not reach the service. Check your connection and try again.'))
 			.toBeVisible();
 	});
 

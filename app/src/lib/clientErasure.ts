@@ -35,6 +35,10 @@ export interface UnsettledInvoice {
 export interface EraseEligibility {
 	erasedAt?: string;
 	unsettledInvoices: UnsettledInvoice[];
+	/**
+	When Stripe first allows the last of her payment records to be redacted, if that is still ahead.
+	*/
+	stripeRedactionEligibleAt?: string;
 }
 
 /** What a successful erasure returns -- mirrors client.ErasureResponse.
