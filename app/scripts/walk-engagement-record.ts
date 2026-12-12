@@ -29,7 +29,10 @@ const IMAGE_STATES: Readonly<Record<string, readonly string[]>> = {
 	contractor: ['fee-paid-invoice-void']
 };
 
+const SHOULD_SAVE_EVERY_IMAGE = process.env.WALK_ALL_IMAGES === '1';
+
 function hasImage(where: Where): boolean {
+	if (SHOULD_SAVE_EVERY_IMAGE) return true;
 	return IMAGE_WIDTHS.has(where.width) && (IMAGE_STATES[where.reader] ?? []).includes(where.state);
 }
 
