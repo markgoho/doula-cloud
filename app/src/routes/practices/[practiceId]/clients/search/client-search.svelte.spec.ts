@@ -591,6 +591,70 @@ describe('a search with more than one page of results', () => {
 		expect(next.body).toEqual({ ...blankFields, name: 'Ada', cursor: nextCursor });
 	});
 
+	it('moves focus to the first Client it added and says how many it added, though Show more is gone', async () => {
+		await searchWithMore();
+
+		await showTheLastPage();
+
+		await expect.element(testPage.getByRole('link', { name: 'Ida Lovelace' })).toHaveFocus();
+		await expect.element(testPage.getByText('1 more Client shown.')).toBeVisible();
+	});
+
+	it('holds a Client once when the next page returns one it already shows', async () => {
+		await searchWithMore();
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ matches: [adaMatch, second], moreCount: 0 }));
+
+		await showMoreButton().click();
+
+		await expect.element(testPage.getByRole('link', { name: 'Ida Lovelace' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Ada Byron' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: '2 matches' })).toBeVisible();
+		await expect.element(testPage.getByText('1 more Client shown.')).toBeVisible();
+	});
+
+	it('keeps the pages it loaded when the refresh on coming Back lands with page one only', async () => {
+		await searchWithMore();
+		await showTheLastPage();
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ matches: [adaMatch], moreCount: 1, nextCursor }));
+
+		arriveFrom('/practices/[practiceId]/clients/[clientId]');
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
+		await expect.element(testPage.getByRole('heading', { level: 2, name: '2 matches' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Ida Lovelace' })).toBeVisible();
+		expect(recallSearch(practiceId)?.result.matches.map((match) => match.id)).toEqual(['client-2', 'client-30']);
+		expect(recallSearch(practiceId)?.result.nextCursor).toBeUndefined();
+	});
+
+	it('does not let a refresh that lands after Show more overwrite the page Show more added', async () => {
+		await searchWithMore();
+		let landRefresh: ((response: Response) => void) | undefined;
+		apiFetchWithSession.mockReturnValueOnce(new Promise<Response>((resolve) => (landRefresh = resolve)));
+		arriveFrom('/practices/[practiceId]/clients/[clientId]');
+		await expect.element(showMoreButton()).toBeVisible();
+
+		await showTheLastPage();
+		landRefresh?.(jsonResponse({ matches: [adaMatch], moreCount: 1, nextCursor }));
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
+		await expect.element(testPage.getByRole('link', { name: 'Ida Lovelace' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Ada Byron' })).toBeVisible();
+		await expect.element(showMoreButton()).not.toBeInTheDocument();
+	});
+
+	it('refreshes the lines of page one on coming Back and keeps the later pages', async () => {
+		await searchWithMore();
+		await showTheLastPage();
+		apiFetchWithSession.mockResolvedValueOnce(
+			jsonResponse({ matches: [{ ...adaMatch, waitingRequestKinds: ['postpartum'] }], moreCount: 1, nextCursor })
+		);
+
+		arriveFrom('/practices/[practiceId]/clients/[clientId]');
+
+		await expect.element(testPage.getByText(/Postpartum asked for, waiting for approval/)).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Ida Lovelace' })).toBeVisible();
+	});
+
 	it('asks for the boxes as they were searched, not as they have been edited since', async () => {
 		await searchWithMore();
 		await testPage.getByLabelText('Name').fill('Someone else');

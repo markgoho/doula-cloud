@@ -52,7 +52,7 @@
 	import type { PageProps as PageProperties } from './$types';
 	import { forgetSearch, recallSearch, rememberSearch } from './searchMemory.js';
 	import { searchPage } from './searchPage.js';
-	import { careLine, matchedLine, moreLine } from './searchResult.js';
+	import { addedMoreLine, careLine, matchedLine, moreLine } from './searchResult.js';
 
 	// #501 (ADR-0017): +page.ts's load already decided, before this
 	// component mounted, whether the caller is a contractor Doula with
@@ -115,7 +115,9 @@
 	let searchedFields = $state<ClientSearchFields | undefined>();
 	let moreFailure = $state('');
 	let isLoadingMore = $state(false);
-let searchToken = $state(0);
+	let searchToken = $state(0);
+	let focusedAfterMore = $state<string | undefined>();
+	let addedLine = $state('');
 	const matches = $derived(found.filter((match) => match.id !== pairedId));
 
 	function currentFields(): ClientSearchFields {
@@ -171,6 +173,8 @@ let searchToken = $state(0);
 		moreCount = 0;
 		nextCursor = undefined;
 		moreFailure = '';
+		addedLine = '';
+		focusedAfterMore = undefined;
 		await submission.run(async () => {
 			if (!composedDateOfBirth.ok) {
 				return [dateRefusalError(dateOfBirthId, composedDateOfBirth)];
@@ -226,7 +230,9 @@ let searchToken = $state(0);
 		nextCursor = remembered.result.nextCursor;
 		searchedFields = remembered.fields;
 		moreFailure = '';
-hasSearched = true;
+		addedLine = '';
+		focusedAfterMore = undefined;
+		hasSearched = true;
 		searchToken += 1;
 		void refreshRemembered(remembered.fields, searchToken);
 	});
@@ -234,11 +240,18 @@ hasSearched = true;
 	async function refreshRemembered(fields: ClientSearchFields, token: number): Promise<void> {
 		try {
 			const result = await searchPage(apiFetchWithSession, practiceId, fields);
-			if (searchToken !== token) return;
-			found = result.matches;
-			moreCount = result.moreCount;
-			nextCursor = result.nextCursor;
-rememberSearch({ practiceId, fields, result });
+			if (searchToken !== token || isLoadingMore) return;
+			const hasLaterPages = found.length > result.matches.length;
+			const freshIds = new Set(result.matches.map((match) => match.id));
+			found = [
+				...result.matches,
+				...found.slice(result.matches.length).filter((match) => !freshIds.has(match.id))
+			];
+			if (!hasLaterPages) {
+				moreCount = result.moreCount;
+				nextCursor = result.nextCursor;
+			}
+			rememberSearch({ practiceId, fields, result: { matches: found, moreCount, nextCursor } });
 		} catch {
 			return;
 		}
@@ -250,12 +263,20 @@ rememberSearch({ practiceId, fields, result });
 		const token = searchToken;
 		isLoadingMore = true;
 		moreFailure = '';
+		addedLine = '';
 		try {
 			const result = await searchPage(apiFetchWithSession, practiceId, fields, nextCursor);
 			if (searchToken !== token) return;
-			found = [...found, ...result.matches];
+			const held = new Set(found.map((match) => match.id));
+			const added = result.matches.filter((match) => !held.has(match.id));
+			found = [...found, ...added];
 			moreCount = result.moreCount;
 			nextCursor = result.nextCursor;
+			const firstShown = added.find((match) => match.id !== pairedId);
+			if (firstShown) {
+				focusedAfterMore = firstShown.id;
+				addedLine = addedMoreLine(added.filter((match) => match.id !== pairedId).length);
+			}
 			if (!pairedId) rememberSearch({ practiceId, fields, result: { matches: found, moreCount, nextCursor } });
 		} catch (error) {
 			if (searchToken === token) moreFailure = error instanceof RefusalError ? NOT_SHOWN_MORE : CONNECTION_PROBLEM;
@@ -266,6 +287,12 @@ rememberSearch({ practiceId, fields, result });
 
 	function showResults(section: Element) {
 		section.scrollIntoView({ block: 'start' });
+	}
+
+	function focusWhenAdded(clientId: string) {
+		return (row: Element) => {
+			if (focusedAfterMore === clientId) row.querySelector('a')?.focus();
+		};
 	}
 
 	function noMatchWords(typedName: string): string {
@@ -374,7 +401,7 @@ rememberSearch({ practiceId, fields, result });
 				{#if matches.length > 0}
 					<ul class="matches">
 						{#each matches as match (match.id)}
-							<li>
+							<li {@attach focusWhenAdded(match.id)}>
 								<stack-l space="var(--space-1)">
 									<Link
 										href={resultHref(match.id)}
@@ -389,6 +416,9 @@ rememberSearch({ practiceId, fields, result });
 							</li>
 						{/each}
 					</ul>
+					{#if addedLine}
+						<Notice variant="status" message={addedLine} />
+					{/if}
 					{#if moreCount > 0}
 							<Text tone="variant" text={moreLine(moreCount)} />
 							{#if nextCursor}

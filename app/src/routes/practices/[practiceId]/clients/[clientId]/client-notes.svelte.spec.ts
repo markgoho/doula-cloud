@@ -277,7 +277,9 @@ describe('adding a note', () => {
 		await addNote('Wants the doula to call before the birth.');
 
 		await expect.element(testPage.getByText('Note added.')).toBeVisible();
-		expect(scrolled).toHaveBeenCalledWith({ block: 'start' });
+		expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' });
+		expect(scrolled).not.toHaveBeenCalledWith({ block: 'start' });
+		expect(scrolled.mock.contexts.map((element) => (element as HTMLElement).tagName)).toContain('LI');
 		scrolled.mockRestore();
 	});
 

@@ -66,3 +66,7 @@ export function moreLine(moreCount: number): string {
 	const clients = moreCount === 1 ? '1 more Client matches' : `${moreCount} more Clients match`;
 	return `${clients}. Add a date of birth or a phone number to narrow it.`;
 }
+
+export function addedMoreLine(added: number): string {
+	return added === 1 ? '1 more Client shown.' : `${added} more Clients shown.`;
+}

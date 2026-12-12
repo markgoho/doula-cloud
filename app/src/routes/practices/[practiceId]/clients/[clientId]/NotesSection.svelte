@@ -81,8 +81,10 @@
 	let returnTo = $state('');
 
 	function showWithNote(element: HTMLElement) {
-		element.scrollIntoView({ block: 'start' });
+		element.scrollIntoView({ block: 'nearest' });
 	}
+
+	let addedId = $state('');
 
 	async function focusField(id: string) {
 		await tick();
@@ -103,6 +105,7 @@
 		event.preventDefault();
 		if (isAdding) return;
 		done = undefined;
+		addedId = '';
 		addError = noteDraftWords(draft) ?? '';
 		isAddFaultInDraft = addError !== '';
 		if (addError) {
@@ -113,6 +116,7 @@
 		try {
 			const note = await addClientNote(apiFetchWithSession, practiceId, clientId, draft);
 			notes.items = [note, ...notes.items];
+			addedId = note.id;
 			draft = '';
 			done = { message: 'Note added.', isFocused: false, isScrolled: true };
 			onChanged?.();
@@ -261,7 +265,7 @@
 	{/if}
 	<ul class="notes" aria-label="Notes">
 		{#each notes.items as note (note.id)}
-			<li>
+			<li {@attach note.id === addedId ? showWithNote : undefined}>
 				{#if editingId === note.id}
 					<StackedForm onSubmit={(event) => saveChange(event, note)}>
 							<LabeledField id={EDIT_FIELD} label="Change note" error={editError}>

@@ -3,12 +3,12 @@ package client
 import (
 	"context"
 	"database/sql"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/http"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -174,34 +174,25 @@ func SearchClients(ctx context.Context, tx *sql.Tx, practiceID string, req Searc
 		}
 	}
 	sort.SliceStable(ranked, func(i, j int) bool {
-		a, b := ranked[i], ranked[j]
-		switch {
-		case a.full != b.full:
-			return a.full
-		case len(a.matched) != len(b.matched):
-			return len(a.matched) > len(b.matched)
-		case a.wordsFound != b.wordsFound:
-			return a.wordsFound > b.wordsFound
-		case a.foldedFamily != b.foldedFamily:
-			return a.foldedFamily < b.foldedFamily
-		case a.foldedGiven != b.foldedGiven:
-			return a.foldedGiven < b.foldedGiven
-		}
-		return a.id < b.id
+		return ranked[i].position().before(ranked[j].position())
 	})
 
 	out := SearchResponse{Matches: []SearchMatch{}}
 	if req.Cursor != "" {
-		start, err := searchPageStart(ranked, req.Cursor)
+		after, err := decodeSearchCursor(req.Cursor)
 		if err != nil {
 			return SearchResponse{}, err
+		}
+		start := slices.IndexFunc(ranked, func(c searchCandidate) bool { return after.before(c.position()) })
+		if start < 0 {
+			start = len(ranked)
 		}
 		ranked = ranked[start:]
 	}
 	if len(ranked) > searchLimit {
 		out.MoreCount = len(ranked) - searchLimit
 		ranked = ranked[:searchLimit]
-		next := base64.RawURLEncoding.EncodeToString([]byte(ranked[searchLimit-1].id))
+		next := ranked[searchLimit-1].position().encode()
 		out.NextCursor = &next
 	}
 	if len(ranked) == 0 {
@@ -216,17 +207,52 @@ func SearchClients(ctx context.Context, tx *sql.Tx, practiceID string, req Searc
 
 var errSearchCursor = errors.New("client: invalid search cursor")
 
-// searchPageStart is the index after the row the cursor names. The ranking is deterministic for the same boxes, so a cursor whose row is not in it was minted for other boxes and is refused.
-func searchPageStart(ranked []searchCandidate, cursor string) (int, error) {
-	raw, err := base64.RawURLEncoding.DecodeString(cursor)
-	if err != nil {
-		return 0, errSearchCursor
+const searchCursorOrder = "search"
+
+// searchPosition is where a row sorts: the tuple the ranking orders by, with the id as the final tiebreak, so the order is total. A cursor is the last row's position, so the next page survives that row leaving the results.
+type searchPosition struct {
+	full           bool
+	matched, found int
+	family, given  string
+	id             string
+}
+
+func (c *searchCandidate) position() searchPosition {
+	return searchPosition{full: c.full, matched: len(c.matched), found: c.wordsFound, family: c.foldedFamily, given: c.foldedGiven, id: c.id}
+}
+
+func (a searchPosition) before(b searchPosition) bool {
+	switch {
+	case a.full != b.full:
+		return a.full
+	case a.matched != b.matched:
+		return a.matched > b.matched
+	case a.found != b.found:
+		return a.found > b.found
+	case a.family != b.family:
+		return a.family < b.family
+	case a.given != b.given:
+		return a.given < b.given
 	}
-	at := slices.IndexFunc(ranked, func(c searchCandidate) bool { return c.id == string(raw) })
-	if at < 0 {
-		return 0, errSearchCursor
+	return a.id < b.id
+}
+
+func (a searchPosition) encode() string {
+	return pagecursor.EncodeKeyed(searchCursorOrder, []string{strconv.FormatBool(a.full), strconv.Itoa(a.matched), strconv.Itoa(a.found), a.family, a.given}, a.id)
+}
+
+func decodeSearchCursor(cursor string) (searchPosition, error) {
+	keyed, err := pagecursor.DecodeKeyed(cursor, searchCursorOrder)
+	if err != nil || len(keyed.Keys) != 5 {
+		return searchPosition{}, errSearchCursor
 	}
-	return at + 1, nil
+	full, errFull := strconv.ParseBool(keyed.Keys[0])
+	matched, errMatched := strconv.Atoi(keyed.Keys[1])
+	found, errFound := strconv.Atoi(keyed.Keys[2])
+	if errFull != nil || errMatched != nil || errFound != nil {
+		return searchPosition{}, errSearchCursor
+	}
+	return searchPosition{full: full, matched: matched, found: found, family: keyed.Keys[3], given: keyed.Keys[4], id: keyed.ID}, nil
 }
 
 func (c *searchCandidate) score(words []string, dob, email, phoneWanted string) {
