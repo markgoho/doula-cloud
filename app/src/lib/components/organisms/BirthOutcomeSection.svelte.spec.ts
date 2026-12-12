@@ -118,7 +118,7 @@ describe('BirthOutcomeSection', () => {
 			.element(page.getByLabelText('The pregnancy ended without a living baby'))
 			.toBeVisible();
 		await expect
-			.element(page.getByLabelText('The Practice never learned what happened'))
+			.element(page.getByLabelText('Not known how the pregnancy ended'))
 			.toBeVisible();
 	});
 
@@ -134,7 +134,7 @@ describe('BirthOutcomeSection', () => {
 
 	it('does not ask for a date at all when the Practice never learned', async () => {
 		await setup();
-		await page.getByLabelText('The Practice never learned what happened').click();
+		await page.getByLabelText('Not known how the pregnancy ended').click();
 
 		await expect.element(page.getByText('When did the pregnancy end?')).not.toBeInTheDocument();
 		await expect.element(page.getByLabelText('Month')).not.toBeInTheDocument();
@@ -153,7 +153,7 @@ describe('BirthOutcomeSection', () => {
 
 	it('sends no date, and no correction flag, for a first unknown outcome', async () => {
 		const { onRecord } = await setup();
-		await page.getByLabelText('The Practice never learned what happened').click();
+		await page.getByLabelText('Not known how the pregnancy ended').click();
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
 		expect(onRecord).toHaveBeenCalledWith(
@@ -216,7 +216,7 @@ describe('BirthOutcomeSection', () => {
 	it('says nothing of who recorded it when no row carries that', async () => {
 		await setup({ outcome: 'unknown', canCorrect: false });
 
-		await expect.element(page.getByText('The Practice never learned what happened')).toBeVisible();
+		await expect.element(page.getByText('Not known how the pregnancy ended')).toBeVisible();
 		await expect.element(page.getByText(/^Recorded /)).not.toBeInTheDocument();
 	});
 
@@ -342,7 +342,7 @@ describe('BirthOutcomeSection', () => {
 		await setup({
 			result: { kind: 'errors', errors: [{ message: 'this work has no birth outcome to correct' }] }
 		});
-		await page.getByLabelText('The Practice never learned what happened').click();
+		await page.getByLabelText('Not known how the pregnancy ended').click();
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
 		await expect

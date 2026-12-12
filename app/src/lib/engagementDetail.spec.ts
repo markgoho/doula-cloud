@@ -897,7 +897,7 @@ describe('birthOutcomeLabel', () => {
 	it('names each stored outcome in ADR-0015 own words', () => {
 		expect(birthOutcomeLabel('live_birth')).toBe('The baby was born alive');
 		expect(birthOutcomeLabel('loss')).toBe('The pregnancy ended without a living baby');
-		expect(birthOutcomeLabel('unknown')).toBe('The Practice never learned what happened');
+		expect(birthOutcomeLabel('unknown')).toBe('Not known how the pregnancy ended');
 	});
 
 	it('prints an outcome this build has not labeled rather than hiding it', () => {

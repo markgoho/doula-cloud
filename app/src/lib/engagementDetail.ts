@@ -679,7 +679,7 @@ export const BIRTH_OUTCOMES: readonly { value: string; label: string; descriptio
 	},
 	{
 		value: 'unknown',
-		label: 'The Practice never learned what happened',
+		label: 'Not known how the pregnancy ended',
 		description: 'For a Client who left before the end. No date is recorded with this answer.'
 	}
 ];

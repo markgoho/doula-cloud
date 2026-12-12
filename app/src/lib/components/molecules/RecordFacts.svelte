@@ -4,6 +4,10 @@
 	export interface RecordFact {
 		label: string;
 		/**
+		 * The id of the cell's label, for an act that points `describedBy` at it.
+		 */
+		labelId?: string;
+		/**
 		 * The fact in words, medium weight. A fact that draws `rich` has none.
 		 */
 		value?: string;
@@ -64,7 +68,7 @@
 	<dl>
 		{#each facts as fact (fact.label)}
 			<div class:grows={fact.isGrowing && !fact.names} class:wide={fact.isWide} class:names={fact.names}>
-				<dt>{fact.label}</dt>
+				<dt id={fact.labelId}>{fact.label}</dt>
 				<dd class:with-acts={fact.acts} class:stacked={fact.acts && fact.names}>
 					{#if fact.rich}
 						{@render fact.rich()}
@@ -164,6 +168,10 @@
 
 		dd {
 			min-block-size: calc(var(--fact-lines, 1) * 1lh);
+		}
+
+		dd :global(button.link) {
+			margin-block: calc((1lh - var(--hit-target-min)) / 2);
 		}
 
 		dl > .grows {

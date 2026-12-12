@@ -60,11 +60,11 @@
 {:else}
 	<RecordDetail
 		title={knownName(page.params.engagementId!) ?? ''}
-		pendingFactLines={3}
+		pendingFactLines={2}
 		pendingFacts={[
-			{ label: 'Care phase', words: 'Active  Mark care complete' },
-			{ label: 'Pregnancy', words: '37 weeks  On call since Dec 11  Due Jan 1, 2027  Change', isWide: true, hasTrack: true },
-			{ label: 'Doulas', words: 'Given Family, Given Family  Change', isGrowing: true }
+			{ label: 'Care phase', words: 'Active', act: 'Mark care complete' },
+			{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', isWide: true, hasTrack: true },
+			{ label: 'Doulas', words: 'Given Family, Given Family', act: 'Change', isActBelow: true, isGrowing: true }
 		]}
 		loadingActions={moves}
 		sections={[]}

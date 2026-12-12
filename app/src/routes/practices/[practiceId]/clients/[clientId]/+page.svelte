@@ -324,6 +324,7 @@
 	<CareSection
 		detail={detail!}
 		{name}
+		fullName={title}
 		{zone}
 		{practiceId}
 		{staffId}

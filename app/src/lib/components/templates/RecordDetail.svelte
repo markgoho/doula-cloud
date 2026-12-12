@@ -42,6 +42,17 @@
 	interface PendingFact {
 		label: string;
 		words: string;
+		/**
+		 * The words of the act the landed cell draws after (or, with `isActBelow`, under)
+		 * its value, so the row holds the act's 44px target as the landed one does.
+		 */
+		act?: string;
+		isActBelow?: boolean;
+		/**
+		 * Words standing ahead of `words` in a cell with a track, as the weeks and
+		 * the on-call day do; every one after the first is hidden below 34rem.
+		 */
+		before?: readonly string[];
 		isWide?: boolean;
 		isGrowing?: boolean;
 		hasTrack?: boolean;
@@ -304,12 +315,24 @@
 		});
 	});
 
+	function bar(text: string, extra = '') {
+		return `<span class="value-placeholder${extra}"><span data-words="${text.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></span></span>`;
+	}
+
 	function pendingCell(fact: PendingFact) {
 		return createRawSnippet(() => {
-			const words = `<span class="value-placeholder"><span data-words="${fact.words.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></span></span>`;
-			return {
-				render: () => (fact.hasTrack ? `<span class="pending-pregnancy">${words} <span class="pending-track"></span></span>` : words)
-			};
+			const words = bar(fact.words);
+			const act = fact.act ? bar(fact.act, ' pending-act') : '';
+			let html = words;
+			if (fact.hasTrack && fact.before?.length) {
+				const before = fact.before.map((text) => bar(text, ' pending-before')).join('');
+				html = `<span class="pending-pregnancy"><span class="pending-words">${before}<span class="pending-row">${words}${act}</span></span><span class="pending-track"></span></span>`;
+			} else if (fact.hasTrack) {
+				html = `<span class="pending-pregnancy">${words} <span class="pending-track"></span></span>`;
+			} else if (act) {
+				html = `<span class="pending-row${fact.isActBelow ? ' pending-column' : ''}">${words}${act}</span>`;
+			}
+			return { render: () => html };
 		});
 	}
 
@@ -728,6 +751,49 @@
 
 		.pending-facts :global(.pending-track) {
 			block-size: calc(2 * var(--space-1));
+		}
+
+		.pending-facts :global(.pending-row) {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-1) var(--space-3);
+			align-items: center;
+		}
+
+		.pending-facts :global(.pending-column) {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+
+		.pending-facts :global(.pending-words) {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.pending-facts :global(.pending-act) {
+			display: inline-flex;
+			align-items: center;
+			min-block-size: var(--hit-target-min);
+		}
+
+		.pending-facts :global(.pending-before + .pending-before) {
+			display: none;
+		}
+
+		@container (min-width: 34rem) {
+			.pending-facts :global(.pending-act) {
+				min-block-size: 0;
+			}
+
+			.pending-facts :global(.pending-words) {
+				flex-flow: row wrap;
+				justify-content: space-between;
+				column-gap: var(--space-4);
+			}
+
+			.pending-facts :global(.pending-before + .pending-before) {
+				display: block;
+			}
 		}
 
 

@@ -604,6 +604,9 @@
 	 * the same word a first activation uses, even though both moves land
 	 * on 'active'. */
 	const END_CARE_HINT_ID = 'end-care-hint';
+	const FACT_PHASE_ID = 'fact-care-phase';
+	const FACT_DUE_ID = 'fact-due';
+	const FACT_DOULAS_ID = 'fact-doulas';
 	const endCareHint = $derived(`Do this when your work with ${detail.clientDisplayName} is over, after the last postpartum Visit.`);
 
 	function statusMoveLabel(move: string): string {
@@ -2244,7 +2247,7 @@ if (contractBilling) {
 {/snippet}
 
 {#snippet endCareAct(isBusy: boolean)}
-	{@render factAct('Mark care complete', () => void handleStatusMoveClick('completed'), isBusy, false, undefined, END_CARE_HINT_ID)}
+	{@render factAct('Mark care complete', () => void handleStatusMoveClick('completed'), isBusy, false, undefined, `${FACT_PHASE_ID} ${END_CARE_HINT_ID}`)}
 {/snippet}
 
 {#snippet phaseActs()}
@@ -2252,21 +2255,21 @@ if (contractBilling) {
 		{#if move === 'completed'}
 			{@render endCareAct(directMove.isBusy)}
 		{:else}
-			{@render factAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy, isReopenFocused)}
+			{@render factAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy, isReopenFocused, undefined, FACT_PHASE_ID)}
 		{/if}
 	{/each}
 {/snippet}
 
 {#snippet dueActs()}
-	{@render factAct(displayDueDate ? 'Change' : 'Give the due date', () => openAct('due'), false, false, displayDueDate ? 'Change the due date' : undefined)}
+	{@render factAct(displayDueDate ? 'Change' : 'Give the due date', () => openAct('due'), false, false, displayDueDate ? 'Change the due date' : undefined, FACT_DUE_ID)}
 {/snippet}
 
 {#snippet doulaActs()}
 	{#if canTakeOff || isAttachQuestion}
-		{@render factAct(doulaActLabel, openDoulaAct, false, false, doulaActLabel === 'Change' ? 'Change the Doulas' : undefined)}
+		{@render factAct(doulaActLabel, openDoulaAct, false, false, doulaActLabel === 'Change' ? 'Change the Doulas' : undefined, FACT_DOULAS_ID)}
 	{/if}
 	{#if isPutOnByPress}
-		{@render factAct('Put me on this work', () => void handleAttachSelf(), selfAttach.isBusy)}
+		{@render factAct('Put me on this work', () => void handleAttachSelf(), selfAttach.isBusy, false, undefined, FACT_DOULAS_ID)}
 	{/if}
 {/snippet}
 
@@ -2486,14 +2489,14 @@ if (contractBilling) {
 	{/snippet}
 	<RecordFacts
 		facts={[
-			{ label: 'Care phase', value: engagementStatusText(displayStatus), ...(hasPhaseActs && { acts: phaseActs }) },
-			...(isLine ? [{ label: 'Pregnancy', rich: pregnancy, isWide: true }] : []),
+			{ label: 'Care phase', labelId: FACT_PHASE_ID, value: engagementStatusText(displayStatus), ...(hasPhaseActs && { acts: phaseActs }) },
+			...(isLine ? [{ label: 'Pregnancy', labelId: FACT_DUE_ID, rich: pregnancy, isWide: true }] : []),
 			...(!isLine && dueDay
-				? [{ label: 'Due', value: formatCalendarDay(dueDay), datetime: dueDay, ...(canChangeDue && { acts: dueActs }) }]
+				? [{ label: 'Due', labelId: FACT_DUE_ID, value: formatCalendarDay(dueDay), datetime: dueDay, ...(canChangeDue && { acts: dueActs }) }]
 				: []),
-			...(!dueDay && canChangeDue ? [{ label: 'Due', value: 'No due date', acts: dueActs }] : []),
+			...(!dueDay && canChangeDue ? [{ label: 'Due', labelId: FACT_DUE_ID, value: 'No due date', acts: dueActs }] : []),
 			...(bornOn ? [{ label: 'Born', value: formatCalendarDay(bornOn), datetime: bornOn, more: formatPostpartum(bornOn, timeZone) }] : []),
-			...(doulaItem ? [{ label: doulaItem.label, names: doulaItem.names, isGrowing: true, ...(hasDoulaActs && { acts: doulaActs }), ...(isRosterPending && displayStatus !== 'completed' && { acts: doulaActsReserved }) }] : [])
+			...(doulaItem ? [{ label: doulaItem.label, labelId: FACT_DOULAS_ID, names: doulaItem.names, isGrowing: true, ...(hasDoulaActs && { acts: doulaActs }), ...(isRosterPending && displayStatus !== 'completed' && { acts: doulaActsReserved }) }] : [])
 		]}
 		minLines={2}
 	/>

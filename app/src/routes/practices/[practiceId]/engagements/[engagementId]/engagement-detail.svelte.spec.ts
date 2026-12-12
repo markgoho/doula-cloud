@@ -4168,7 +4168,7 @@ describe('the birth outcome section', () => {
 	it('puts what was entered to the birth-outcome endpoint, and reads it back', async () => {
 		await setupOutcome({ detail: unrecorded });
 		await openSection('Birth outcome');
-		await testPage.getByLabelText('The Practice never learned what happened').click();
+		await testPage.getByLabelText('Not known how the pregnancy ended').click();
 		apiFetchWithSession.mockClear();
 		apiFetchWithSession.mockResolvedValue(
 			jsonResponse({ engagementId: 'engagement-1', birthOutcome: 'unknown' })
@@ -4180,7 +4180,7 @@ describe('the birth outcome section', () => {
 			expect.objectContaining({ method: 'PUT' })
 		);
 		await expect
-			.element(testPage.getByText('The Practice never learned what happened').first())
+			.element(testPage.getByText('Not known how the pregnancy ended').first())
 			.toBeVisible();
 	});
 });
