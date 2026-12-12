@@ -26,7 +26,8 @@ const DOULAS_SHOWN = 3;
 export function doulasOfAllCare(names: readonly string[]): string {
 	const shown = names.slice(0, DOULAS_SHOWN).join(', ');
 	const more = names.length - DOULAS_SHOWN;
-	return ` · Doulas: ${more > 0 ? `${shown} and ${more} more` : shown}`;
+	const label = names.length === 1 ? 'Doula' : 'Doulas';
+	return ` · ${label}: ${more > 0 ? `${shown} and ${more} more` : shown}`;
 }
 
 type MatchHistoryFields = Pick<ClientMatch, 'createdAt' | 'engagements'> & { careDoulaNames?: readonly string[] };

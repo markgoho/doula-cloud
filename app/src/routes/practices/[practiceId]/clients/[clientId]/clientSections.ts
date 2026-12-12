@@ -145,7 +145,7 @@ export function careStateLine(engagements: readonly RecordEngagement[]): string 
 	const pieces = orderedCare(engagements);
 	const [newest, previous] = pieces;
 	if (!newest) return undefined;
-	if (!previous) return `${lead(newest)}.`;
+	if (!previous) return undefined;
 	if (pieces.length > 2) {
 		const before = pieces.slice(1).map((piece) => endedWords(piece, newest));
 		const count = COUNT_WORDS[before.length] ?? String(before.length);

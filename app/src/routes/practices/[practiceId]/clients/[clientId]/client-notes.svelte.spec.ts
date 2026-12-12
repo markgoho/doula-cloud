@@ -36,6 +36,7 @@ interface SetupOptions {
 	moreStatus?: number;
 	moreError?: Error;
 	canAdd?: boolean;
+	width?: number;
 	write?: () => Promise<Response>;
 }
 
@@ -53,9 +54,10 @@ async function setup({
 	moreStatus = 200,
 	moreError,
 	canAdd,
+	width = 1440,
 	write
 }: SetupOptions = {}) {
-	await testPage.viewport(1440, 900);
+	await testPage.viewport(width, 900);
 	const calls: Calls[] = [];
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		const method = init?.method ?? 'GET';
@@ -70,7 +72,8 @@ async function setup({
 	return { calls };
 }
 
-const removeHeading = 'Remove the note Anne-Marie Ochieng-Whitfield wrote on Nov 20, 2026?';
+const WHO_READS = 'Whoever opens this record reads notes. Not Clients.';
+const removeHeading ='Remove the note Anne-Marie Ochieng-Whitfield wrote on Nov 20, 2026?';
 
 const field = (name: string) => testPage.getByRole('textbox', { name });
 const button = (name: string) =>
@@ -124,9 +127,29 @@ describe('reading the notes', () => {
 
 		await expect.element(testPage.getByRole('status', { name: 'Loading the notes' })).not.toBeInTheDocument();
 		await expect.element(field('Add a note')).toBeVisible();
-		await expect.element(testPage.getByText('Only Staff at this Practice see notes. The Client never does.')).toBeVisible();
+		await expect.element(testPage.getByText(WHO_READS)).toBeVisible();
 		await expect.element(testPage.getByText('No notes', { exact: false })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Write down what the next Doula', { exact: false })).not.toBeInTheDocument();
+	});
+
+	it.each([375, 320])('takes at most two line boxes before the Add box at %ipx', async (width) => {
+		await setup({ first: { items: [], hasMore: false }, width });
+		await expect.element(field('Add a note')).toBeVisible();
+
+		const label = testPage.getByText('Add a note', { exact: true }).element();
+		const hint = testPage.getByText(WHO_READS).element();
+		const box = field('Add a note').element();
+
+		const linesOf = (element: Element) => {
+			const range = document.createRange();
+			range.selectNodeContents(element);
+			return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+		};
+		const lines = linesOf(label) + linesOf(hint);
+
+		expect(lines).toBeLessThanOrEqual(width === 375 ? 2 : 3);
+		expect(hint.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.getBoundingClientRect().top);
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 	});
 
 	it('names whose note and which day on every Change and Remove', async () => {
@@ -218,7 +241,7 @@ describe('adding a note', () => {
 	it('says only Staff at this Practice see notes, and counts nothing far from the limit', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Only Staff at this Practice see notes. The Client never does.')).toBeVisible();
+		await expect.element(testPage.getByText(WHO_READS)).toBeVisible();
 		await field('Add a note').fill('x'.repeat(100));
 		await expect.element(testPage.getByText(/characters remaining/)).not.toBeInTheDocument();
 	});

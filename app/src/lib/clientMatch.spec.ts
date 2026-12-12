@@ -39,7 +39,8 @@ describe('matchHistory', () => {
 		expect(matchHistory({ ...care, careDoulaNames: ['A', 'B', 'C', 'D', 'E'] }, 'America/New_York')).toBe(
 			'Added Mar 4, 2024 · Birth · open now · Doulas: A, B, C and 2 more'
 		);
-		expect(matchHistory({ ...care, careDoulaNames: [] }, 'America/New_York')).toBe('Added Mar 4, 2024 · Birth · open now');
+		expect(matchHistory({ ...care, careDoulaNames: ['A'] }, 'America/New_York')).toBe('Added Mar 4, 2024 · Birth · open now · Doula: A');
+		expect(matchHistory({ ...care, careDoulaNames: [] },'America/New_York')).toBe('Added Mar 4, 2024 · Birth · open now');
 	});
 
 	it('says when one ended Engagement ended', () => {

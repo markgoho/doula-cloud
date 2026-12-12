@@ -43,11 +43,11 @@ describe('careStateLine', () => {
 	});
 
 	it.each([
-		[[piece({})], 'Birth care is active.'],
-		[[piece({ status: 'completed', endedAt: '2025-10-30T15:00:00Z' })], 'Birth care has ended.'],
-		[[piece({ status: 'completed' })], 'Birth care has ended.']
-	])('says one piece', (pieces, words) => {
-		expect(careStateLine(pieces)).toBe(words);
+		[[piece({})]],
+		[[piece({ status: 'completed', endedAt: '2025-10-30T15:00:00Z' })]],
+		[[piece({ status: 'completed' })]]
+	])('says nothing of one piece, which its card and the header already say', (pieces) => {
+		expect(careStateLine(pieces)).toBeUndefined();
 	});
 
 	it('names a gap of a month or more, in months and in years', () => {

@@ -140,6 +140,9 @@ describe('careLine', () => {
 		expect(
 			careLine(match({ engagements: two, latestCare: birth, careDoulaNames: ['A', 'B', 'C', 'D', 'E'] }), eastern)
 		).toBe('Client since Sep 2024 · 2 pieces of care, birth care is active · Doulas: A, B, C and 2 more');
+		expect(careLine(match({ engagements: two, latestCare: birth, careDoulaNames: ['A'] }), eastern)).toBe(
+			'Client since Sep 2024 · 2 pieces of care, birth care is active · Doula: A'
+		);
 	});
 
 	it('says an erased record was erased, and nothing else of it', () => {
