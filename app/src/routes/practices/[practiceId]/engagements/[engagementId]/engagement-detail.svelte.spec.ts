@@ -2404,7 +2404,7 @@ describe('the Contract PDF download is gated on the page (#302, amended by #969)
 		await setupWithRoles(['doula'], pdfBlobResponse(), true);
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText(/^Aug 14(, 2026)? by Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
+		await expect.element(testPage.getByText(/^Aug 14(, 2026)? as Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(0);
 	});
 
@@ -4374,8 +4374,10 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await setupMoney(contractorReader);
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('Your fee')).toBeVisible();
-		await expect.element(testPage.getByText('$12,620.00, the fee you accepted on Jul 22, 2026')).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Your fee' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'The Client\'s Contract' })).toBeVisible();
+		await expect.element(testPage.getByText('$12,620.00')).toBeVisible();
+		await expect.element(testPage.getByText('You accepted the Offer on Jul 22, 2026.')).toBeVisible();
 	});
 
 	it('tells a contractor which words are her terms and which are the Client’s Contract (#2958)', async () => {
@@ -4409,7 +4411,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await setupMoney(sessionFor(['owner']), { ...fixtureDetail, yourFee: undefined });
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText(/^Aug 14(, 2026)? by Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
+		await expect.element(testPage.getByText(/^Aug 14(, 2026)? as Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
 		await expect.element(testPage.getByText('Your fee')).not.toBeInTheDocument();
 	});
 
@@ -4425,7 +4427,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await expect.element(invoices.getByRole('rowheader', { name: /^Aug 1(, 2026)?$/ })).toBeVisible();
 		await expect.element(invoices.getByRole('cell', { name: 'Overdue' })).toBeVisible();
 		await expect
-			.element(testPage.getByText('You see days and status, not amounts.'))
+			.element(testPage.getByText("These are the Client's bills from this Practice. You see when each is due and where it stands, not amounts."))
 			.toBeVisible();
 		// The state line says how many are open and when, from the BFF's counts and never
 		// the rows loaded, and never an amount (#2755, #2991).
@@ -4821,7 +4823,7 @@ describe('how the Contract and the Plans came to be (#2104)', () => {
 		await setupMoney(sessionFor(['owner']));
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText(/^Aug 14(, 2026)? by Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
+		await expect.element(testPage.getByText(/^Aug 14(, 2026)? as Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
 		await expect.element(testPage.getByText(/^Aug 12(, 2026)? by Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
 		await openSection('Birth Plan');
 		await expect.element(testPage.getByText(/^Aug 26(, 2026)? by Priyanka Venkataraman-Solberg$/)).toBeVisible();
@@ -5076,7 +5078,7 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 	// #3128: one Doula on and nobody to put on beside her is one act, not a list.
 	it('names the act in the header and opens its confirm, with no plural dialog, where it would hold only one Take off', async () => {
 		await setupTakeOff([lena], ['owner']);
-		expect(changeButton('Doula')?.textContent?.trim()).toBe('Take off');
+		await expect.poll(() => changeButton('Doula')?.textContent?.trim()).toBe('Take off');
 		await openDoulas();
 
 		await expect.element(testPage.getByRole('dialog', { name: 'Take Lena Vasquez off this work?' })).toBeVisible();
@@ -5702,7 +5704,7 @@ describe("the record's section states and failures (#2755)", () => {
 
 		await openSection('Messages');
 		await expect
-			.element(testPage.getByRole('region', { name: 'Messages', exact: true }).getByText('Answered.'))
+			.element(testPage.getByRole('region', { name: 'Messages', exact: true }).getByText(/^.+ answered .+\.$/))
 			.toBeVisible();
 	});
 
@@ -5711,7 +5713,7 @@ describe("the record's section states and failures (#2755)", () => {
 		await openSection('Activity');
 		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
 
-		await expect.element(activity.getByRole('link', { name: 'All', exact: true })).toHaveAttribute('aria-current', 'page');
+		await expect.element(activity.getByRole('link', { name: 'All', exact: true })).toHaveAttribute('aria-current', 'true');
 		const money = activity.getByRole('link', { name: 'Contract and money' });
 		await expect.element(money).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1?activity=money#activity');
 		await money.click();
@@ -5728,7 +5730,7 @@ describe("the record's section states and failures (#2755)", () => {
 			);
 			const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
 
-			await expect.element(activity.getByRole('link', { name: 'Contract and money' })).toHaveAttribute('aria-current', 'page');
+			await expect.element(activity.getByRole('link', { name: 'Contract and money' })).toHaveAttribute('aria-current', 'true');
 			await expect.element(activity.getByText('Nothing of this kind yet.')).toBeVisible();
 			expect(askedPaths().some((path) => path.includes('/activity?kind=money'))).toBe(true);
 		} finally {

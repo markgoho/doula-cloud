@@ -538,7 +538,7 @@ function sendOffer(
 		{
 			staffId,
 			amountCents,
-			terms: 'Backup for the birth, on call from 38 weeks, one prenatal visit.',
+			terms: 'Backup for the birth, on call from 37 weeks, one prenatal visit.',
 			clientFirstInitial: client.givenName.slice(0, 1),
 			clientArea: 'South Wedge',
 			dueDate: client.dueDate

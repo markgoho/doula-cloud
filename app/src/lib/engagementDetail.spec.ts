@@ -8,6 +8,7 @@ import {
 	attachSelf,
 	birthOutcomeEffects,
 	birthOutcomeLabel,
+	birthOutcomeWords,
 	birthOutcomeURL,
 	changeEngagementDueDate,
 	changeEngagementKind,
@@ -495,23 +496,31 @@ describe('doulaSummaryItem', () => {
 	const renata = { staffId: 'staff-2', name: 'Renata Alvarez', openVisits: 0 };
 
 	it('says "No Doula yet" for a live Engagement nobody is on', () => {
-		expect(doulaSummaryItem([], 'intake')).toEqual({ label: 'Doula', value: 'No Doula yet' });
-		expect(doulaSummaryItem([], 'active')).toEqual({ label: 'Doula', value: 'No Doula yet' });
+		expect(doulaSummaryItem([], 'intake')).toEqual({ label: 'Doula', names: ['No Doula yet'] });
+		expect(doulaSummaryItem([], 'active')).toEqual({ label: 'Doula', names: ['No Doula yet'] });
 	});
 
 	it('names the one Doula', () => {
-		expect(doulaSummaryItem([hana], 'active')).toEqual({ label: 'Doula', value: 'Hana Kim' });
+		expect(doulaSummaryItem([hana], 'active')).toEqual({ label: 'Doula', names: ['Hana Kim'] });
 	});
 
 	it('names each Doula, in the order they were attached, under a plural label', () => {
 		expect(doulaSummaryItem([hana, renata], 'active')).toEqual({
 			label: 'Doulas',
-			value: 'Hana Kim, Renata Alvarez'
+			names: ['Hana Kim', 'Renata Alvarez']
 		});
 	});
 
-	it('has no row for a completed Engagement, which holds no Attachment and will get no Doula', () => {
+	it('has no row for a completed Engagement that never had a Doula', () => {
 		expect(doulaSummaryItem([], 'completed')).toBeUndefined();
+	});
+
+	it('names the Doulas whose Attachments ended with a completed Engagement', () => {
+		expect(doulaSummaryItem([], 'completed', ['Hana Kim'])).toEqual({ label: 'Doula', names: ['Hana Kim'] });
+		expect(doulaSummaryItem([], 'completed', ['Hana Kim', 'Renata Alvarez'])).toEqual({
+			label: 'Doulas',
+			names: ['Hana Kim', 'Renata Alvarez']
+		});
 	});
 });
 
@@ -877,6 +886,13 @@ describe('birthOutcomeEffects', () => {
 	});
 });
 
+describe('birthOutcomeWords', () => {
+	it('says plainly that it is not known how the pregnancy ended, and keeps the other labels', () => {
+		expect(birthOutcomeWords('unknown')).toBe('Not known how the pregnancy ended.');
+		expect(birthOutcomeWords('loss')).toBe('The pregnancy ended without a living baby');
+	});
+});
+
 describe('birthOutcomeLabel', () => {
 	it('names each stored outcome in ADR-0015 own words', () => {
 		expect(birthOutcomeLabel('live_birth')).toBe('The baby was born alive');
@@ -984,12 +1000,19 @@ describe('sortVisits (#1999)', () => {
 describe('yourFeeRows', () => {
 	it('puts the terms she accepted beside her fee (#2269)', () => {
 		expect(yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27', terms: 'Backup for the birth.' })).toEqual([
-			{ label: 'Your fee', value: '$450.00, the fee you accepted on Oct 27, 2026' },
+			{ label: 'Your fee', value: '$450.00', note: 'You accepted the Offer on Oct 27, 2026.' },
+			{ label: 'Paid', value: 'Not paid yet' },
 			{ label: 'Your terms', value: 'Backup for the birth.' }
 		]);
 	});
 
 	it('draws no Terms row for an Offer that had none', () => {
-		expect(yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27' })).toHaveLength(1);
+		expect(yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27' })).toHaveLength(2);
+	});
+
+	it('says when and how the fee was paid (#2755)', () => {
+		expect(
+			yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27', paid: { amountCents: 45_000, method: 'check', paidOn: '2026-12-12' } })[1]
+		).toEqual({ label: 'Paid', value: '$450.00 on Dec 12, 2026, by check' });
 	});
 });

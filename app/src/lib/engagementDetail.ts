@@ -36,6 +36,8 @@ import { NO_DOULA_YET_LABEL } from './engagementRequest.js';
 import { refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import { formatCalendarDay } from './dates.js';
+import { feePaidLine } from './doulaFee.js';
+import type { PaymentMethod } from './invoice.js';
 import { formatMoney } from './money.js';
 
 /** Which Engagement, at which Practice. Passed as one value because every
@@ -179,22 +181,45 @@ export interface AgreedFee {
 	/** The Fee Payment standing against this fee (#2755), the same three
 	 * fields her Offers inbox carries as `feePaid`. Absent until one is
 	 * recorded, and once it is reversed. Her own fee's alone. */
-	paid?: { amountCents: number; method: string; paidOn: string };
+	paid?: { amountCents: number; method: PaymentMethod; paidOn: string };
 }
 
-/** The "Your fee" row's value (#2003), in the drawing's words: the fee,
- * then the day she accepted it, so she can tell which Offer it was. */
+/** The fee under "Your fee" (#2003): the amount, the day she accepted the
+ * Offer under it, so she can tell which Offer it was from the Contract's
+ * own day. */
 export function yourFeeValue(fee: AgreedFee): string {
-	return `${formatMoney(fee.amountCents, 'USD')}, the fee you accepted on ${formatCalendarDay(fee.acceptedOn)}`;
+	return formatMoney(fee.amountCents, 'USD');
 }
 
-/** "Your fee" and, beside it, the terms she accepted with it (#2269),
- * labeled "Terms" as on the Offer card she accepted. */
-export function yourFeeRows(fee: AgreedFee): { label: string; value: string }[] {
+/**
+A row of the "Your fee" block, with the muted line a value may carry under it.
+*/
+export interface FeeRow {
+	label: string;
+	value: string;
+	note?: string;
+}
+
+/** What this Practice pays her for this birth, whether it has been paid
+ * (#2755), and the terms she accepted with it (#2269). */
+export function yourFeeRows(fee: AgreedFee): FeeRow[] {
 	return [
-		{ label: 'Your fee', value: yourFeeValue(fee) },
+		{ label: 'Your fee', value: yourFeeValue(fee), note: `You accepted the Offer on ${formatCalendarDay(fee.acceptedOn)}.` },
+		{ label: 'Paid', value: fee.paid ? feePaidLine(fee.paid) : 'Not paid yet' },
 		...(fee.terms ? [{ label: 'Your terms', value: fee.terms }] : [])
 	];
+}
+
+/**
+The one line under "Your fee": whose money it is, and where the Client's agreement is.
+*/
+export const YOUR_FEE_LINE = "What this Practice pays you for this birth. The Client's Contract is below.";
+
+/**
+A recorded birth outcome as a line of the section list says it.
+*/
+export function birthOutcomeWords(outcome: string): string {
+	return outcome === 'unknown' ? 'Not known how the pregnancy ended.' : birthOutcomeLabel(outcome);
 }
 
 /** One Doula on an Engagement. Mirrors the Go BFF's
@@ -214,21 +239,25 @@ export type WhoIsOn = Pick<EngagementSummary, 'doulas' | 'canAttachSelf'>;
 /**
  * The summary row that says who is on an Engagement, or `undefined`
  * where there is nothing true to say: a completed Engagement holds no
- * Attachment (completion ends each one), and "No Doula yet" promises a
+ * Attachment (completion ends each one), so it names the Doulas whose
+ * Attachments ended with the work (#2755), and "No Doula yet" promises a
  * Doula that a completed Engagement will not get. The words are
  * engagementRequest.ts's own, so the Start work form (#1596), the Clients
  * list (#1597) and this row say one thing.
  */
 export function doulaSummaryItem(
 	doulas: AttachedDoula[],
-	status: string
-): { label: string; value: string } | undefined {
+	status: string,
+	pastDoulas: readonly string[] = []
+): { label: string; names: string[] } | undefined {
 	if (doulas.length === 0) {
-		return status === 'completed' ? undefined : { label: 'Doula', value: NO_DOULA_YET_LABEL };
+		if (status !== 'completed') return { label: 'Doula', names: [NO_DOULA_YET_LABEL] };
+		if (pastDoulas.length === 0) return undefined;
+		return { label: pastDoulas.length === 1 ? 'Doula' : 'Doulas', names: [...pastDoulas] };
 	}
 	return {
 		label: doulas.length === 1 ? 'Doula' : 'Doulas',
-		value: doulas.map((doula) => doula.name).join(', ')
+		names: doulas.map((doula) => doula.name)
 	};
 }
 

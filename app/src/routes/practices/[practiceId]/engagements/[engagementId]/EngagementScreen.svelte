@@ -34,7 +34,8 @@
 		engagementStatusText,
 		engagementURL,
 		yourFeeRows,
-		birthOutcomeLabel,
+		YOUR_FEE_LINE,
+		birthOutcomeWords,
 		type BirthOutcomeFacts,
 		type BirthOutcomeRequest,
 		type EngagementSummary,
@@ -60,7 +61,7 @@
 	import type { PageData } from './$types';
 	import { stampText } from '#lib/stamp.js';
 	import { landOnSection } from '#lib/landOnRow.js';
-	import { firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
+	import { answeredText, firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
 	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
 	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatScheduledVisit, scheduledVisitParts } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
@@ -112,6 +113,7 @@
 	import ContractForm from '#lib/components/molecules/ContractForm.svelte';
 	import EarlierContracts from '#lib/components/molecules/EarlierContracts.svelte';
 	import ContractStatus from '#lib/components/molecules/ContractStatus.svelte';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import ContractView from '#lib/components/molecules/ContractView.svelte';
 	import {
 		loadContract,
@@ -601,6 +603,9 @@
 	 * correction (ADR-0015: "Reopen is undo, not resumption"), never as
 	 * the same word a first activation uses, even though both moves land
 	 * on 'active'. */
+	const END_CARE_HINT_ID = 'end-care-hint';
+	const endCareHint = $derived(`Do this when your work with ${detail.clientDisplayName} is over, after the last postpartum Visit.`);
+
 	function statusMoveLabel(move: string): string {
 		if (move === 'completed') return 'Mark care complete';
 		return displayStatus === 'completed' ? 'Reopen (correction)' : 'Mark care as active';
@@ -908,8 +913,13 @@
 	// #2492: the Engagement read says so up front, so the section stands
 	// from the first frame and its heading never joins the page late.
 	const doulaFeesState = new SectionState<DoulaFee[] | undefined>(undefined);
+	// The BFF answers a refused read with an absence (loadDoulaFees), which is not a list with nobody in it.
+	const isDoulaFeesUnread = $derived(doulaFeesState.error !== '' || (doulaFeesState.hasSettled && doulaFeesState.value === undefined));
+	const doulasWithoutFee = $derived(
+		attachedDoulas.filter((doula) => (doulaFeesState.value ?? []).every((fee) => fee.doulaName !== doula.name)).map((doula) => doula.name)
+	);
 	const isDoulaFeesVisible = $derived(
-		data.hasDoulaFees || (doulaFeesState.value?.length ?? 0) > 0 || doulaFeesState.error !== ''
+		data.hasDoulaFees || (doulaFeesState.value?.length ?? 0) > 0 || isDoulaFeesUnread
 	);
 
 	// The Practice's Doulas, read once for the whole page (#268): the
@@ -1048,7 +1058,6 @@
 	let isTakeOffConfirmShown = $state(false);
 	let takeOffChoice = $state<string | undefined>();
 	let takeOffError = $state('');
-	let isTakingOff = $state(false);
 	let refocusedTakeOff = $state<string | undefined>();
 	const takeOffDoulaChosen = $derived(attachedDoulas.find((doula) => doula.staffId === takeOffChoice));
 	const takeOffDialog = $derived(
@@ -1080,14 +1089,11 @@
 
 	async function confirmTakeOff() {
 		const doula = takeOffDoulaChosen!;
-		isTakingOff = true;
 		try {
 			whoIsOnOverride = await takeOffDoula(apiFetchWithSession, reference, doula.staffId);
 		} catch (error) {
 			takeOffError = error instanceof Error ? error.message : 'Could not take off the Doula';
 			return;
-		} finally {
-			isTakingOff = false;
 		}
 		isTakeOffConfirmShown = false;
 		takeOffChoice = undefined;
@@ -1134,6 +1140,8 @@
 		canWriteFact && birthOutcome.birthOutcome === undefined && (Boolean(displayDueDate) || displayKind === 'birth')
 	);
 	const isPutOnByPress = $derived(canAttachSelf && !isAttachQuestion);
+	// An Owner's or an Admin's Doulas act is chosen by the roster read (a question, a sole Take off, or the one press), so none is drawn until it has settled.
+	const isRosterPending = $derived(isPracticeOwnerOrAdmin && !rosterState.hasSettled);
 	const dueDialogTitle = $derived(displayDueDate ? 'Change the due date' : 'Give the due date');
 	const doulaActLabel = $derived.by(() => {
 		if (soleTakeOff) return 'Take off';
@@ -1517,10 +1525,7 @@
 
 	/* The fee as this reader may see it (ADR-0008): the Practice's price
 	   where the BFF sends it, or her own agreed fee (#2003). */
-	const contractFeeRows = $derived<SummaryListRow[]>([
-		...(contract?.values.price ? [{ label: 'Fee', value: contract.values.price }] : []),
-		...(data.yourFee ? yourFeeRows(data.yourFee) : [])
-	]);
+	const contractFeeRows = $derived<SummaryListRow[]>(contract?.values.price ? [{ label: 'Fee', value: contract.values.price }] : []);
 
 	// ContractStatus.svelte owns the error display for Void (it awaits
 	// the onVoid callback prop itself and shows whatever it throws in its
@@ -1788,6 +1793,7 @@ if (contractBilling) {
 			dueDate: detail.dueDate,
 			onCallWindow: detail.onCallWindow,
 			hasDoula: detail.doulas.length > 0,
+			isDoulaWanted: detail.doulas.length === 0 && detail.status !== 'completed' && detail.canAddDoulas,
 			hasVisits: detail.hasVisits,
 			hasMessages: detail.hasMessages,
 			hasInvoices: detail.hasInvoices,
@@ -1861,7 +1867,7 @@ if (contractBilling) {
 				startsOn: startsFrom && todayInZone < startsFrom ? formatDay(startsFrom) : undefined
 			}),
 			'Birth outcome': birthOutcomeLine({
-				outcomeLabel: birthOutcome.birthOutcome ? birthOutcomeLabel(birthOutcome.birthOutcome) : undefined,
+				outcomeLabel: birthOutcome.birthOutcome ? birthOutcomeWords(birthOutcome.birthOutcome) : undefined,
 				endedOn: birthOutcome.pregnancyEndedOn ? formatDay(birthOutcome.pregnancyEndedOn) : undefined
 			}),
 			'Birth Plan': planLineFor('birth_plan', 'Birth Plan'),
@@ -1903,7 +1909,7 @@ if (contractBilling) {
 				latestSent: latestOffer ? formatInstantDay(latestOffer) : undefined
 			}),
 			'Doula fees': doulaFeesLine({
-				read: readOf(doulaFeesState.error, doulaFeesState.hasSettled),
+				read: readOf(isDoulaFeesUnread ? 'unread' : '', doulaFeesState.hasSettled),
 				paid: fees.filter((fee) => fee.paid).length,
 				total: fees.length
 			}),
@@ -1919,12 +1925,16 @@ if (contractBilling) {
 		};
 	});
 
+	const ENTRY_SECTIONS: ReadonlySet<SectionHeading> = new Set(['Visits', 'Care Plan', 'Activity']);
+	const CARD_SECTIONS: ReadonlySet<SectionHeading> = new Set(['Offers', 'Doula fees']);
 	const orderedSections = $derived(
 		orderedHeadings.map((heading) => ({
 			heading,
 			content: sectionContent[heading](),
 			icon: SECTION_ICONS[heading],
-			state: lineStates[heading]
+			state: lineStates[heading],
+			...(ENTRY_SECTIONS.has(heading) && { width: 'entries' as const }),
+			...(CARD_SECTIONS.has(heading) && { capsCards: true })
 		}))
 	);
 
@@ -2120,6 +2130,9 @@ if (contractBilling) {
 					<span id="engagement-client-name">{detail.clientDisplayName}</span>
 				</p>
 				<ul class="reach">
+					{#if isClientRecordSettled && !clientRecord}
+						<li>{@render loadFailure("the Client's details", () => void loadClientRecord())}</li>
+					{/if}
 					{#if hasReachableRecord && clientRecord?.email}
 						<li><Link href="mailto:{clientRecord.email}" label={clientRecord.email} /></li>
 					{/if}
@@ -2210,7 +2223,7 @@ if (contractBilling) {
 					{/if}
 					<p class="care-note">Started {formatInstantDay(detail.createdAt)}</p>
 					{#if isEndableFromIntake}
-						{@render factAct('Mark care complete', () => void handleStatusMoveClick('completed'), directMove.isBusy)}
+						{@render endCareAct(directMove.isBusy)}
 					{/if}
 				</div>
 
@@ -2226,27 +2239,39 @@ if (contractBilling) {
 	</stack-l>
 {/snippet}
 
-{#snippet factAct(label: string, onClick: () => void, isBusy = false, isFocused = false)}
-	<Button {label} variant="link" loading={isBusy} focusOnAppearing={isFocused} {onClick} />
+{#snippet factAct(label: string, onClick: () => void, isBusy = false, isFocused = false, ariaLabel?: string, describedBy?: string)}
+	<Button {label} {ariaLabel} {describedBy} variant="link" loading={isBusy} focusOnAppearing={isFocused} {onClick} />
+{/snippet}
+
+{#snippet endCareAct(isBusy: boolean)}
+	{@render factAct('Mark care complete', () => void handleStatusMoveClick('completed'), isBusy, false, undefined, END_CARE_HINT_ID)}
 {/snippet}
 
 {#snippet phaseActs()}
 	{#each headerStatusMoves as move (move)}
-		{@render factAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy, isReopenFocused)}
+		{#if move === 'completed'}
+			{@render endCareAct(directMove.isBusy)}
+		{:else}
+			{@render factAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy, isReopenFocused)}
+		{/if}
 	{/each}
 {/snippet}
 
 {#snippet dueActs()}
-	{@render factAct(displayDueDate ? 'Change' : 'Give the due date', () => openAct('due'))}
+	{@render factAct(displayDueDate ? 'Change' : 'Give the due date', () => openAct('due'), false, false, displayDueDate ? 'Change the due date' : undefined)}
 {/snippet}
 
 {#snippet doulaActs()}
 	{#if canTakeOff || isAttachQuestion}
-		{@render factAct(doulaActLabel, openDoulaAct)}
+		{@render factAct(doulaActLabel, openDoulaAct, false, false, doulaActLabel === 'Change' ? 'Change the Doulas' : undefined)}
 	{/if}
 	{#if isPutOnByPress}
 		{@render factAct('Put me on this work', () => void handleAttachSelf(), selfAttach.isBusy)}
 	{/if}
+{/snippet}
+
+{#snippet doulaActsReserved()}
+	<span class="reserved" aria-hidden="true"><Button label="Change" variant="link" /></span>
 {/snippet}
 
 {#snippet actDialogs()}
@@ -2285,6 +2310,7 @@ if (contractBilling) {
 		{#if openChange === 'carePhase'}
 			<stack-l space="var(--space-4)">
 				<Heading level={2} text="Mark care complete" />
+				<Text text={endCareHint} />
 				{#if birthOutcome.birthOutcome === undefined}
 					<!--
 						#2199: ADR-0015 completes no Engagement whose birth outcome
@@ -2330,7 +2356,9 @@ if (contractBilling) {
 	<Dialog bind:open={() => openChange === 'doula', closeChangeDialog('doula')} label={doulaDialogTitle} isWide>
 		{#if openChange === 'doula'}
 			<stack-l space="var(--space-4)">
-				<Heading level={2} text={doulaDialogTitle} focusOnAppearing={!!soleTakeOff} />
+				{#if !soleTakeOff}
+					<Heading level={2} text={doulaDialogTitle} />
+				{/if}
 				{#if attachedDoulas.length > 0}
 					<!--
 						#2596, #3039: "Take off" beside the name goes straight to a
@@ -2341,19 +2369,14 @@ if (contractBilling) {
 						{#each attachedDoulas as doula (doula.staffId)}
 							<li>
 								{#if takeOffDialog && isTakeOffConfirmShown && takeOffChoice === doula.staffId}
-									<stack-l space="var(--space-3)">
-										{#if !soleTakeOff}
-											<Heading level={3} text={takeOffDialog.title} focusOnAppearing />
-										{/if}
-										<p>{takeOffDialog.consequence}</p>
-										{#if takeOffError}
-											<Notice variant="error" message={takeOffError} />
-										{/if}
-										<cluster-l space="var(--space-3)">
-											<Button label={takeOffDialog.confirm} size="sm" variant="destructive" loading={isTakingOff} onClick={() => void confirmTakeOff()} />
-											<Button label="Cancel" size="sm" variant="secondary" onClick={soleTakeOff ? () => cancelChange('doula') : cancelTakeOff} />
-										</cluster-l>
-									</stack-l>
+									<InPlaceConfirm
+										heading={takeOffDialog.title}
+										consequence={takeOffDialog.consequence}
+										confirmLabel={takeOffDialog.confirm}
+										error={takeOffError}
+										onConfirm={confirmTakeOff}
+										onCancel={soleTakeOff ? () => cancelChange('doula') : cancelTakeOff}
+									/>
 								{:else}
 									<span id="on-work-{doula.staffId}">{doula.name}</span>
 									{#if canTakeOff}
@@ -2428,6 +2451,7 @@ if (contractBilling) {
 	</Dialog>
 {/snippet}
 {#snippet actions()}
+	<span hidden id={END_CARE_HINT_ID}>{endCareHint}</span>
 	<!--
 		#1998, #2755, #3040: the header holds two moves, links styled as secondary
 		buttons: "Message the Client" and, with a number on file, calling her. "Message the Client"
@@ -2442,6 +2466,8 @@ if (contractBilling) {
 			<li><Link href="#messages" label="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} /></li>
 			{#if callNumber && callHref}
 				<li><Link href={callHref} label={callNumber} ariaLabel={`Call ${detail!.clientDisplayName}, ${callNumber}`} variant="outline" /></li>
+			{:else if !isClientRecordSettled}
+				<li class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" /></li>
 			{/if}
 		</ul>
 	{/if}
@@ -2450,11 +2476,11 @@ if (contractBilling) {
 {#snippet statusLine()}
 	{@const dueDay = displayDueDate && birthOutcome.birthOutcome === undefined ? displayDueDate : undefined}
 	{@const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined}
-	{@const doulaItem = doulaSummaryItem(attachedDoulas, displayStatus)}
+	{@const doulaItem = doulaSummaryItem(attachedDoulas, displayStatus, detail.pastDoulas)}
 	{@const bornOn = birthOutcome.birthOutcome === 'live_birth' ? birthOutcome.pregnancyEndedOn : undefined}
 	{@const hasPhaseActs = headerStatusMoves.length > 0}
 	{@const isLine = dueDay !== undefined && weeks !== undefined}
-	{@const hasDoulaActs = canTakeOff || isAttachQuestion || isPutOnByPress}
+	{@const hasDoulaActs = !isRosterPending && (canTakeOff || isAttachQuestion || isPutOnByPress)}
 	{#snippet pregnancy()}
 		<PregnancyLine weeks={weeks!} dueDay={dueDay!} onCallFrom={detail?.onCallWindow?.from} line={careLine({ dueDay: dueDay!, onCallFrom: detail?.onCallWindow?.from, today: todayInZone })} {timeZone} act={canChangeDue ? dueActs : undefined} />
 	{/snippet}
@@ -2467,8 +2493,9 @@ if (contractBilling) {
 				: []),
 			...(!dueDay && canChangeDue ? [{ label: 'Due', value: 'No due date', acts: dueActs }] : []),
 			...(bornOn ? [{ label: 'Born', value: formatCalendarDay(bornOn), datetime: bornOn, more: formatPostpartum(bornOn, timeZone) }] : []),
-			...(doulaItem ? [{ label: doulaItem.label, value: doulaItem.value, isGrowing: true, ...(hasDoulaActs && { acts: doulaActs }) }] : [])
+			...(doulaItem ? [{ label: doulaItem.label, names: doulaItem.names, isGrowing: true, ...(hasDoulaActs && { acts: doulaActs }), ...(isRosterPending && displayStatus !== 'completed' && { acts: doulaActsReserved }) }] : [])
 		]}
+		minLines={2}
 	/>
 	<!--
 		What an act did, and what a press-only act refused. Each takes focus: the
@@ -2617,6 +2644,21 @@ if (contractBilling) {
 	{/if}
 {/snippet}
 
+{#snippet yourFeeBlock()}
+	{#if data.yourFee}
+		<stack-l space="var(--space-3)">
+			<Heading level={3} text="Your fee" />
+			<Text text={YOUR_FEE_LINE} tone="muted" />
+			<SummaryList rows={yourFeeRows(data.yourFee)}>
+				{#snippet value(row)}
+					{row.value}{#if row.note}<span class="fee-note">{row.note}</span>{/if}
+				{/snippet}
+			</SummaryList>
+			<Heading level={3} text="The Client's Contract" />
+		</stack-l>
+	{/if}
+{/snippet}
+
 {#snippet contractSection()}
 	{#if isContractLoaded}
 		{#if detail.hasContract && !contract && contractError}
@@ -2646,8 +2688,10 @@ if (contractBilling) {
 			{#if contractSavedMessage}
 				<Notice variant="status" message={contractSavedMessage} isFocusedOnAppear />
 			{/if}
+			{@render yourFeeBlock()}
 			<ContractStatus
 				{timeZone}
+				drafted={contract.drafted}
 				status={contract.status}
 				clientName={detail.clientName}
 				hasSignedPdf={contract.hasSignedPdf && !isEarlierContractsPdf}
@@ -2752,9 +2796,7 @@ if (contractBilling) {
 				and never the Practice's price; the BFF sends it only to the
 				person whose fee it is.
 			-->
-			{#if data.yourFee}
-				<SummaryList rows={yourFeeRows(data.yourFee)} width="column" />
-			{/if}
+			{@render yourFeeBlock()}
 			{#if contractError}
 				<Notice variant="error" message={contractError} />
 			{/if}
@@ -2839,6 +2881,7 @@ if (contractBilling) {
 		<InvoiceSection
 			{invoices}
 			{contractStatus}
+			clientName={detail.clientName}
 			{billingMode}
 			clientsCanPay={canClientsPay}
 			hasClientEmail={hasClientEmailOnFile}
@@ -2909,11 +2952,12 @@ if (contractBilling) {
 	     waits for it, as InvoiceSection does. -->
 	{#if !doulaFeesState.hasSettled}
 		<Skeleton label="Loading the Doula fees" />
-	{:else if doulaFeesState.error}
+	{:else if isDoulaFeesUnread}
 		{@render loadFailure('the Doula fees', loadDoulaFeesSection)}
 	{:else}
 		<DoulaFeeSection
 			fees={doulaFeesState.value ?? []}
+			{doulasWithoutFee}
 			{practiceTimezone}
 			onRecord={handleRecordDoulaFee}
 			onRemove={handleRemoveDoulaFee}
@@ -2937,7 +2981,7 @@ if (contractBilling) {
 			{#if since}
 				<Icon name="warning" size={16} />Unanswered since {formatScheduledVisit(since, timeZone)}.
 			{:else}
-				Answered.
+				{answeredText(messages, callerStaffId, timeZone)}
 			{/if}
 		</p>
 	{/if}
@@ -3015,58 +3059,50 @@ if (contractBilling) {
 
 {#snippet activitySection()}
 	<!-- #2755: the kinds are the BFF's (?kind=), each re-reading the first page. -->
-	<cluster-l space="var(--space-3)" align="baseline">
-		<span class="filter-label" id="activity-filter-label">Show:</span>
-		<ul class="activity-kinds" aria-labelledby="activity-filter-label"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-			{#each ACTIVITY_KINDS as option (option.kind)}
-				<li>
-					<Link
-						href={activityKindHref(option.kind)}
-						label={option.label}
-						current={option.kind === activityKind}
-						onClick={(event) => {
-							event.preventDefault();
-							void goto(activityKindHref(option.kind), { reset: false });
-						}}
-					/>
-				</li>
-			{/each}
-		</ul>
-	</cluster-l>
-	{#if !activityLoad.hasSettled || activityLoad.isBusy}
-		<Skeleton label="Loading the Activity" />
-	{:else if activityError}
-		{@render loadFailure('the Activity', loadActivity)}
-	{:else}
+	{@const isActivityReady = activityLoad.hasSettled && !activityLoad.isBusy && !activityError}
 	<stack-l space="var(--space-4)">
-		{#if shownActivity.length === 0}
+		<ActivityLog
+			{timeZone}
+			kinds={{
+				current: activityKind,
+				options: ACTIVITY_KINDS.map((option) => ({ kind: option.kind, label: option.label, href: activityKindHref(option.kind) })),
+				onPick: (kind, event) => {
+					event.preventDefault();
+					void goto(activityKindHref(kind as ActivityKind), { reset: false });
+				}
+			}}
+			lines={isActivityReady
+				? shownActivity.map((row) => ({
+						at: row.createdAt,
+						icon: activityIcon(row.action),
+						text: activityEventText(row, timeZone),
+						who: row.actorName
+					}))
+				: []}
+		/>
+		{#if !activityLoad.hasSettled || activityLoad.isBusy}
+			<Skeleton label="Loading the Activity" />
+		{:else if activityError}
+			{@render loadFailure('the Activity', loadActivity)}
+		{:else if shownActivity.length === 0}
 			<EmptyState message={activityKind === '' ? 'Nothing has happened yet.' : 'Nothing of this kind yet.'} />
-		{:else}
-			<ActivityLog
-				{timeZone}
-				lines={shownActivity.map((row) => ({
-					at: row.createdAt,
-					icon: activityIcon(row.action),
-					text: activityEventText(row, timeZone),
-					who: row.actorName
-				}))}
-			/>
 		{/if}
-		{#if activity.loadMoreError}
-			<Notice variant="error" message={activity.loadMoreError} />
-		{/if}
-		{#if hasMoreActivity}
-			<div>
-				<Button
-					label={activity.loadMoreError ? 'Try again' : 'Load more'}
-					variant="secondary"
-					loading={activity.isLoadingMore}
-					onClick={showMoreActivity}
-				/>
-			</div>
+		{#if isActivityReady}
+			{#if activity.loadMoreError}
+				<Notice variant="error" message={activity.loadMoreError} />
+			{/if}
+			{#if hasMoreActivity}
+				<div>
+					<Button
+						label={activity.loadMoreError ? 'Try again' : 'Load more'}
+						variant="secondary"
+						loading={activity.isLoadingMore}
+						onClick={showMoreActivity}
+					/>
+				</div>
+			{/if}
 		{/if}
 	</stack-l>
-	{/if}
 {/snippet}
 
 {#snippet onCallEndedSection()}
@@ -3106,6 +3142,16 @@ if (contractBilling) {
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	.fee-note {
+		display: block;
+		color: var(--color-on-surface-muted);
+		font-weight: var(--font-weight-normal);
+	}
+
+	.reserved {
+		visibility: hidden;
 	}
 
 	.details-split {
@@ -3244,19 +3290,6 @@ if (contractBilling) {
 		color: var(--color-warning);
 	}
 
-	.filter-label {
-		color: var(--color-on-surface-muted);
-	}
-
-	.activity-kinds {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1) var(--space-4);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
 	/* The width rule (design call, section 1): the thread, prose and the
 	   record's plain blocks stop at the reading measure. */
 	.thread {
@@ -3277,6 +3310,8 @@ if (contractBilling) {
 
 	.invoices-table {
 		container: invoices-table / inline-size;
+		/* tokens:ignore -- the table's own measured width (its columns' max-content, about 43rem), so the figures strip over it and the table end at one edge; the frame is a size container, so max-content cannot name it. */
+		max-inline-size: 44rem;
 	}
 
 	.invoices-table > :global(*:not(.frame, .column, .strip, dialog)) {

@@ -77,9 +77,10 @@
 		 * A form's closing row of Buttons stays at the dialog's bottom while the
 		 * body scrolls (#2755): the dialog never grows past the window, so a long
 		 * form would otherwise carry its Send and Cancel out of reach. The row is
-		 * the last `cluster-l` of the form or section the consumer draws.
+		 * the last `cluster-l` of the form, section or stack the consumer draws
+		 * (`StackedForm` holds its fields and its Buttons in a `stack-l`).
 		 */
-		dialog :global(:is(form, section) > cluster-l:last-child) {
+		dialog :global(:is(form, section, stack-l) > cluster-l:last-child) {
 			position: sticky;
 			inset-block-end: 0;
 			margin-inline: calc(-1 * var(--space-6));

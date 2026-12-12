@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Message } from './components/organisms/MessageThread.svelte';
-import { formatActivityTimestamp } from './dates.js';
-import { firstShownMessage, latestMessageText, unansweredSince } from './threadSummary.js';
+import { formatActivityTimestamp, formatScheduledVisit } from './dates.js';
+import { answeredText, firstShownMessage, latestMessageText, unansweredSince } from './threadSummary.js';
 
 const WHEN = formatActivityTimestamp('2026-10-24T15:00:00Z', 'America/New_York');
 
@@ -58,6 +58,25 @@ describe('unansweredSince', () => {
 		const answered = [message('client', '2026-10-22T15:00:00Z'), message('staff', '2026-10-24T15:00:00Z')];
 		expect(unansweredSince(answered)).toBeUndefined();
 		expect(unansweredSince([])).toBeUndefined();
+	});
+});
+
+describe('answeredText', () => {
+	const WHEN_SAID = formatScheduledVisit('2026-10-24T15:00:00Z', 'America/New_York');
+
+	it('says "You answered" when the newest Message is the reader’s own', () => {
+		const thread = [message('client', '2026-10-22T15:00:00Z'), message('staff', '2026-10-24T15:00:00Z')];
+		expect(answeredText(thread, 'staff', 'America/New_York')).toBe(`You answered ${WHEN_SAID}.`);
+	});
+
+	it('names a colleague who answered', () => {
+		const thread = [message('client', '2026-10-22T15:00:00Z'), message('staff', '2026-10-24T15:00:00Z')];
+		expect(answeredText(thread, 'someone-else', 'America/New_York')).toBe(`Priya Raman answered ${WHEN_SAID}.`);
+	});
+
+	it('is nothing while the Client wrote last, or with no Messages', () => {
+		expect(answeredText([message('client', '2026-10-24T15:00:00Z')], 'staff', 'America/New_York')).toBeUndefined();
+		expect(answeredText([], 'staff', 'America/New_York')).toBeUndefined();
 	});
 });
 

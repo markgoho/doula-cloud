@@ -1471,7 +1471,7 @@ describe('InvoiceSection.svelte for a contractor Doula (#2002, #2094)', () => {
 	it('says in one short line what she sees and what she does not, and no Notice', async () => {
 		await setup({ canReadInvoiceMoney: false });
 
-		await expect.element(page.getByText('You see days and status, not amounts.')).toBeVisible();
+		await expect.element(page.getByText("These are the Client's bills from this Practice. You see when each is due and where it stands, not amounts.")).toBeVisible();
 		await expect.element(page.getByRole('status')).not.toBeInTheDocument();
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 	});
