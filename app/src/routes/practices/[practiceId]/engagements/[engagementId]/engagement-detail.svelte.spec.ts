@@ -255,7 +255,7 @@ async function openAddVisit() {
  */
 const HEADER_ACTS: Record<string, { cell: RegExp; act: RegExp }> = {
 	'due date': { cell: /^(Pregnancy|Due)$/, act: /^(Change|Give the due date)$/ },
-	'care phase': { cell: /^Care phase$/, act: /^(Mark care complete|Mark care as active|Reopen \(correction\))$/ },
+	'care phase': { cell: /^Care$/, act: /^(End care|Reopen care|Reopen \(correction\))$/ },
 	Doula: { cell: /^Doulas?$/, act: /^(Change|Take off|Put a Doula on|Put me on this work)$/ }
 };
 
@@ -672,7 +672,7 @@ describe('the status-move controls (#253)', () => {
 
 		await openSection('Details');
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Details' })).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Mark care complete' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'End care' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('button', { name: /reopen|mark care as active/i })).not.toBeInTheDocument();
 		// #1998: and the Care phase row has no Change to open.
 		expect(changeButton('care phase')).toBeUndefined();
@@ -681,11 +681,11 @@ describe('the status-move controls (#253)', () => {
 	it('offers one act on Care phase in Intake, and ends the work from Details (#3103)', async () => {
 		await renderWithFixtureResponder(() => {}, { ...fixtureDetail, status: 'intake', statusMoves: ['active', 'completed'] });
 
-		await expect.element(statusLine().getByRole('button', { name: 'Mark care as active' })).toBeVisible();
-		expect(statusLine().getByRole('button', { name: 'Mark care complete' }).elements()).toHaveLength(0);
+		await expect.element(statusLine().getByRole('button', { name: 'Reopen care' })).toBeVisible();
+		expect(statusLine().getByRole('button', { name: 'End care' }).elements()).toHaveLength(0);
 		await openSection('Details');
-		await summaryCard().getByRole('button', { name: 'Mark care complete' }).click();
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Mark care complete' })).toBeVisible();
+		await summaryCard().getByRole('button', { name: 'End care' }).click();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'End care' })).toBeVisible();
 	});
 
 	it('moves status directly for a move that is not completing, and reflects it without a reload', async () => {
@@ -707,8 +707,8 @@ describe('the status-move controls (#253)', () => {
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 		// #1998: the save closes the row's form and says what changed, in
 		// the focus the pressed button had.
-		await expect.element(testPage.getByText('The care phase is now Active.')).toHaveFocus();
-		await expect.element(statusLine().getByRole('button', { name: 'Mark care complete' })).toBeVisible();
+		await expect.element(testPage.getByText('Care is now Active.')).toHaveFocus();
+		await expect.element(statusLine().getByRole('button', { name: 'End care' })).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Reopen (correction)' }).elements()).toHaveLength(0);
 	});
 
@@ -786,7 +786,7 @@ describe('the status-move controls (#253)', () => {
 		});
 		await expect.element(statusLine().getByText('Completed', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Confirm completion' })).not.toBeInTheDocument();
-		await expect.element(testPage.getByText('The care phase is now Completed.')).toHaveFocus();
+		await expect.element(testPage.getByText('Care is now Completed.')).toHaveFocus();
 	});
 
 	// #1998: the completion question now sits inside the summary card's
@@ -4834,6 +4834,27 @@ describe('the Messages section (#2004)', () => {
 		await expect.element(messagesSection().getByText(/^Unanswered since/)).toBeVisible();
 	});
 
+	it('leaves the page where it was, and the name on screen, when Messages is picked after another line', async () => {
+		const thread = Array.from({ length: 12 }, (_, index) => ({
+			messageId: `message-${index}`,
+			senderType: index % 2 === 0 ? 'client' : 'staff',
+			senderId: index % 2 === 0 ? 'client-1' : 'staff-1',
+			senderName: index % 2 === 0 ? 'Amara Osei' : 'Priya Raman',
+			body: `Message ${index}, long enough to take a line or two once it is drawn in the thread, so the thread is taller than the screen.`,
+			createdAt: `2026-10-23T15:${String(index).padStart(2, '0')}:00Z`
+		}));
+		await testPage.viewport(1280, 800);
+		await setupMoney(sessionFor(['owner']), fixtureDetail, (path) =>
+			path.includes('/messages') ? jsonResponse({ items: thread, hasMore: false }) : undefined
+		);
+		await openSection('Birth Plan');
+		await openSection('Messages');
+
+		await expect.element(messagesSection().getByText(/Message \d+, long enough/).first()).toBeVisible();
+		expect(window.scrollY).toBe(0);
+		expect(testPage.getByRole('heading', { level: 1 }).element().getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+	});
+
 	it('draws no Unanswered row once Staff has answered (#2104)', async () => {
 		await setupMoney(sessionFor(['owner']), fixtureDetail, (path) =>
 			path.includes('/messages')
@@ -5255,7 +5276,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 	it('says the care phase, the due day with how far along, and the Doulas', async () => {
 		await renderWithFixtureResponder(undefined, beforeTheBirth);
 
-		await expect.poll(statusLineText).toMatch(/^Care phase ActivePregnancy \d+ weeks Due Mar 1(, 2027)? Doulas /);
+		await expect.poll(statusLineText).toMatch(/^Care ActivePregnancy \d+ weeks Due Mar 1(, 2027)? Doulas /);
 	});
 
 	it('says when on call opens between the weeks and the due day: "from" before it, "since" after', async () => {
@@ -5273,7 +5294,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 	it('draws no on-call words when the Engagement has no on-call window', async () => {
 		await renderWithFixtureResponder(undefined, beforeTheBirth);
 
-		await expect.poll(statusLineText).toMatch(/^Care phase ActivePregnancy /);
+		await expect.poll(statusLineText).toMatch(/^Care ActivePregnancy /);
 		expect(statusLineText()).not.toContain('On call');
 	});
 
@@ -5287,14 +5308,14 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 	it('says the birth day and how long postpartum after a live birth, and no due day', async () => {
 		await renderWithFixtureResponder();
 
-		await expect.poll(statusLineText).toMatch(/^Care phase ActiveBorn Aug 14, 2026\d+ (weeks|days?) postpartumDoulas /);
+		await expect.poll(statusLineText).toMatch(/^Care ActiveBorn Aug 14, 2026\d+ (weeks|days?) postpartumDoulas /);
 		expect(statusLineText()).not.toContain('Due');
 	});
 
 	it.each(['loss', 'unknown'])('says nothing is postpartum and no due day after %s', async (outcome) => {
 		await renderWithFixtureResponder(undefined, { ...fixtureDetail, birthOutcome: outcome });
 
-		await expect.poll(statusLineText).toMatch(/^Care phase Active/);
+		await expect.poll(statusLineText).toMatch(/^Care Active/);
 		expect(statusLineText()).not.toContain('postpartum');
 		expect(statusLineText()).not.toContain('Due');
 		expect(statusLineText()).not.toContain('Born');
@@ -5306,7 +5327,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			{ ...beforeTheBirth, tonight: { holders: [], isNobody: true } }
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'On call, Nobody on call today' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'On call, Nobody tonight' })).toBeVisible();
 		expect(testPage.getByText('Nobody on call tonight', { exact: true }).elements()).toHaveLength(0);
 	});
 
@@ -5315,7 +5336,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await openSection('On call');
 
 		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
-		await expect.poll(() => testPage.getByRole('link', { name: 'On call, Nobody on call today' }).elements()).toHaveLength(0);
+		await expect.poll(() => testPage.getByRole('link', { name: 'On call, Nobody tonight' }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByRole('link', { name: 'On call', exact: true })).toBeVisible();
 	});
 
@@ -5324,7 +5345,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await openSection('On call');
 
 		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
-		expect(testPage.getByRole('link', { name: 'On call, Nobody on call today' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: 'On call, Nobody tonight' }).elements()).toHaveLength(0);
 	});
 
 	it.each([
@@ -5494,7 +5515,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			}
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'On call, Nobody on call today' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'On call, Nobody tonight' })).toBeVisible();
 	});
 
 	it('says when the days begin before they have', async () => {

@@ -203,6 +203,7 @@
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import {
 		loadEngagementOnCall,
+		nobodyWhen,
 		type EngagementOnCall
 	} from '#lib/onCall.js';
 
@@ -330,7 +331,7 @@
 			statusOverride = await changeEngagementStatus(apiFetchWithSession, reference, move);
 		}, 'We could not change the status.');
 		if (!hasMoved) return;
-		closeChange(`The care phase is now ${engagementStatusText(displayStatus)}.`);
+		closeChange(`Care is now ${engagementStatusText(displayStatus)}.`);
 		await refreshWhoIsOn();
 		await loadOnCall();
 		await loadDoulaFeesSection();
@@ -367,7 +368,7 @@
 			);
 			completeReasonValue = '';
 			completeNoteValue = '';
-			closeChange(`The care phase is now ${engagementStatusText(displayStatus)}.`);
+			closeChange(`Care is now ${engagementStatusText(displayStatus)}.`);
 			// #2270: completion ends every Attachment, so On call is read
 			// again too, and no longer lists a Doula who is off the birth.
 			// So are the Doula fees (#2605), whose rows read each ended
@@ -612,8 +613,8 @@
 	const endCareHint = $derived(`Do this when your work with ${detail.clientDisplayName} is over, after the last postpartum Visit.`);
 
 	function statusMoveLabel(move: string): string {
-		if (move === 'completed') return 'Mark care complete';
-		return displayStatus === 'completed' ? 'Reopen (correction)' : 'Mark care as active';
+		if (move === 'completed') return 'End care';
+		return displayStatus === 'completed' ? 'Reopen (correction)' : 'Reopen care';
 	}
 
 	// Visits are newest-logged-first from the BFF (#446); a further page is
@@ -1876,6 +1877,7 @@ if (contractBilling) {
 				hasDoula: attachedDoulas.length > 0,
 				isDoulaWanted: displayStatus !== 'completed' && detail.canAddDoulas,
 				tonight: tonight && { isNobody: tonight.isNobody, holders: tonight.holders.map((holder) => holder.name) },
+				nobodyWhen: nobodyWhen(onCall?.gaps ?? [], new Date()),
 				startsOn: startsFrom && todayInZone < startsFrom ? formatDay(startsFrom) : undefined
 			}),
 			'Birth outcome': birthOutcomeLine({
@@ -1953,11 +1955,6 @@ if (contractBilling) {
 	// The section the address names, read from the URL so it is open on first paint (#3022).
 	const sectionIds = $derived(orderedHeadings.map((heading) => sectionId(heading)));
 	const pickedSection = $derived(sectionOfHash(page.url.hash, sectionIds));
-	let isThreadReadAtOpen = $state(false);
-	$effect(() => {
-		const isMessagesOpen = (pickedSection ?? sectionIds[0]) === 'messages';
-		isThreadReadAtOpen = isMessagesOpen && untrack(() => messagesLoad.hasSettled);
-	});
 
 	let narrowFrom = $state<Record<string, string>>({});
 	let narrowTo = $state<Record<string, string>>({});
@@ -2261,7 +2258,7 @@ if (contractBilling) {
 {/snippet}
 
 {#snippet endCareAct(isBusy: boolean)}
-	{@render factAct('Mark care complete', () => void handleStatusMoveClick('completed'), isBusy, false, undefined, `${FACT_PHASE_ID} ${END_CARE_HINT_ID}`)}
+	{@render factAct('End care', () => void handleStatusMoveClick('completed'), isBusy, false, undefined, `${FACT_PHASE_ID} ${END_CARE_HINT_ID}`)}
 {/snippet}
 
 {#snippet phaseActs()}
@@ -2323,10 +2320,10 @@ if (contractBilling) {
 		{/if}
 	</Dialog>
 
-	<Dialog bind:open={() => openChange === 'carePhase', closeChangeDialog('carePhase')} label="Mark care complete" isWide>
+	<Dialog bind:open={() => openChange === 'carePhase', closeChangeDialog('carePhase')} label="End care" isWide>
 		{#if openChange === 'carePhase'}
 			<stack-l space="var(--space-4)">
-				<Heading level={2} text="Mark care complete" />
+				<Heading level={2} text="End care" />
 				<Text text={endCareHint} />
 				{#if birthOutcome.birthOutcome === undefined}
 					<!--
@@ -2503,7 +2500,7 @@ if (contractBilling) {
 	{/snippet}
 	<RecordFacts
 		facts={[
-			{ label: 'Care phase', labelId: FACT_PHASE_ID, value: engagementStatusText(displayStatus), ...(hasPhaseActs && { acts: phaseActs }) },
+			{ label: 'Care', labelId: FACT_PHASE_ID, value: engagementStatusText(displayStatus), ...(hasPhaseActs && { acts: phaseActs }) },
 			...(isLine ? [{ label: 'Pregnancy', labelId: FACT_DUE_ID, rich: pregnancy, isWide: true }] : []),
 			...(!isLine && dueDay
 				? [{ label: 'Due', labelId: FACT_DUE_ID, value: formatCalendarDay(dueDay), datetime: dueDay, ...(canChangeDue && { acts: dueActs }) }]
@@ -3029,7 +3026,7 @@ if (contractBilling) {
 		replyLabel={`Message ${detail.clientName.split(' ', 1)[0]}`}
 		emptyMessage="No Messages yet."
 		{composeRequest}
-		landsOnNewest={isThreadReadAtOpen}
+		landsOnNewest={false}
 		cannotSendReason={messageBlock}
 	/>
 	</div>
@@ -3070,6 +3067,7 @@ if (contractBilling) {
 		onPutDoulaOn={focusDoulaChange}
 		onGiveDueDate={() => openAct('due')}
 		canGiveDueDate={canWriteFact}
+		isDoulaWanted={displayStatus !== 'completed' && detail.canAddDoulas && attachedDoulas.length === 0}
 	/>
 {/snippet}
 
@@ -3168,10 +3166,18 @@ if (contractBilling) {
 	.moves {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-2);
+		gap: var(--space-2) var(--space-1);
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	/* The two moves share a row wherever their words fit; the narrower inset is what lets them at a phone's width. */
+	@container (max-inline-size: 30rem) {
+		.moves :global(a.outline) {
+			--link-inset-start: var(--space-3);
+			--link-inset-end: var(--space-3);
+		}
 	}
 
 	.fee-note {

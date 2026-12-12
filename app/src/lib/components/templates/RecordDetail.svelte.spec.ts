@@ -293,7 +293,7 @@ describe('RecordDetail.svelte', () => {
 			title: '',
 			read: { status: 'loading', label: 'Loading the work' },
 			pendingFacts: [
-				{ label: 'Care phase', words: 'Active', act: 'Mark care complete' },
+				{ label: 'Care', words: 'Active', act: 'End care' },
 				{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', hasTrack: true },
 				{ label: 'Doulas', words: 'Given Family', act: 'Change', isActBelow: true }
 			]
@@ -302,7 +302,7 @@ describe('RecordDetail.svelte', () => {
 		const strip = container.querySelector('.pending-facts')!;
 		expect([...strip.querySelectorAll('[data-words]')].map((bar) => (bar as HTMLElement).dataset.words)).toEqual([
 			'Active',
-			'Mark care complete',
+			'End care',
 			'37 weeks',
 			'On call since Dec 11',
 			'Due Jan 1, 2027',

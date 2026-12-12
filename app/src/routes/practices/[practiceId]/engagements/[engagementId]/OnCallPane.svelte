@@ -10,6 +10,7 @@
 	import {
 		clearGap,
 		describeNoWindow,
+		nobodyWhen,
 		saveGap,
 		saveNarrowing,
 		type CoverageGap,
@@ -53,6 +54,7 @@
 		onPutDoulaOn: (event: MouseEvent) => void;
 		onGiveDueDate?: () => void;
 		canGiveDueDate?: boolean;
+		isDoulaWanted?: boolean;
 	}
 
 	let {
@@ -71,7 +73,8 @@
 		loadActivity,
 		onPutDoulaOn,
 		onGiveDueDate,
-		canGiveDueDate = false
+		canGiveDueDate = false,
+		isDoulaWanted = false
 	}: Properties = $props();
 
 	const timeZone = $derived(session.timezone);
@@ -365,6 +368,9 @@
 		const outIds = new Set(tonightOutGaps.map((gap) => gap.staffId));
 		return (onCall?.doulas ?? []).filter((doula) => !outIds.has(doula.staffId));
 	});
+	const coverWhen = $derived(
+		coverGap && nobodyWhen([coverGap], gapNow) === 'now' ? `until ${clockOrDay(coverGap.endsAt)}` : 'tonight'
+	);
 	const primaryCoverId = $derived((coverDoulas.find((doula) => doula.otherBirthsTonight === 0) ?? coverDoulas[0])?.staffId);
 	const isToldLineShown = $derived(!isPracticeOwnerOrAdmin && !isOnCallEnded && !!onCall?.tonight?.isNobody && tonightOutGaps.length > 0);
 	let coveringId = $state<string | undefined>();
@@ -460,6 +466,11 @@
 		isDaysOpenerRefocused = true;
 	}
 
+	const isNoDoulaYet = $derived(isDoulaWanted && !!onCall && onCall.doulas.length === 0);
+	const noWindowWords = $derived(
+		describeNoWindow(isNoDoulaYet && onCall?.noWindowReason === 'no_due_date_no_doula' ? 'no_due_date' : (onCall?.noWindowReason ?? ''))
+	);
+
 	const isDueDateMissing = $derived(
 		!onCall?.window && (onCall?.noWindowReason === 'no_due_date' || onCall?.noWindowReason === 'no_due_date_no_doula')
 	);
@@ -471,7 +482,7 @@
 		if (onCall.tonight.isNobody) {
 			// Whose time out of reach it is, and until when, so the line answers "why" too.
 			const out = tonightOutGaps;
-			if (out.length === 0) return { text: 'Nobody on call today.', isNobody: true };
+			if (out.length === 0) return { text: 'Nobody on call tonight.', isNobody: true };
 			const inForce = out.filter((gap) => new Date(gap.startsAt) <= gapNow);
 			const shown = inForce.length > 0 ? inForce : out;
 			const outIds = [...new Set(shown.map((gap) => gap.staffId))];
@@ -505,6 +516,7 @@
 -->
 {#snippet onCallDays()}
 	{#if onCallDoulaRows.length > 0}
+		<stack-l space="var(--space-2)">
 		<Heading level={3} text="Doulas on this birth" focusOnAppearing={isBeforeDays} />
 		<SummaryList rows={onCallDoulaRows} isStacked>
 			{#snippet value(row)}
@@ -568,6 +580,7 @@
 				</div>
 			{/snippet}
 		</SummaryList>
+		</stack-l>
 		{#if isBeforeDays}
 			<div>
 				<Button label="Cancel" variant="secondary" size="sm" onClick={closeDaysList} />
@@ -595,6 +608,7 @@
 {/snippet}
 
 {#snippet onCallGaps(panel: EngagementOnCall)}
+	<stack-l space="var(--space-2)">
 	<Heading level={3} text="When a Doula cannot be reached" />
 	{#if gapError}
 		<Notice variant="error" message={gapError} />
@@ -659,6 +673,7 @@
 			{/snippet}
 		</SummaryList>
 	{/if}
+	</stack-l>
 {/snippet}
 
 {#snippet gapForm()}
@@ -786,13 +801,26 @@
 	{@const isNewGapOpen = openOnCallChange === 'gap' && !gapBeingChangedId}
 	{@const canPutOn = !!tonightLine?.isNobody && isAttachQuestion}
 	{@const canChangeDays = !!beforeDaysLine && isPracticeOwnerOrAdmin && panel.doulas.length > 0 && !isDaysListOpen}
-	{#if tonightLine || beforeDaysLine || canRecordGap}
-		<stack-l class="tonight" class:ruled={!!tonightLine || !!beforeDaysLine} space="var(--space-4)">
+	{#if tonightLine || beforeDaysLine || canRecordGap || isNoDoulaYet}
+		<stack-l class="tonight" class:ruled={!!tonightLine || !!beforeDaysLine || isNoDoulaYet} space="var(--space-4)">
 			{#if tonightLine}
 				<p class="answer">
 					{#if tonightLine.isNobody}<span class="mark"><Icon name="warning" size={24} /></span>{/if}
 					<span>{tonightLine.text}</span>
 				</p>
+			{:else if isNoDoulaYet}
+				<p class="answer">
+					<span class="mark"><Icon name="warning" size={24} /></span>
+					<span>No Doula on this work yet.</span>
+				</p>
+				{#if putDoulaOnWords}
+					<div>
+						<Link href="#details" label={putDoulaOnWords} onClick={onPutDoulaOn} />
+					</div>
+				{/if}
+				{#if beforeDaysLine}
+					<Text text={beforeDaysLine} />
+				{/if}
 			{:else if beforeDaysLine}
 				<p class="answer">{beforeDaysLine}</p>
 			{/if}
@@ -805,7 +833,7 @@
 								<span class="quiet">{otherBirthsWords(doula.otherBirthsTonight)}</span>
 							</span>
 							<Button
-								label="{doula.name.split(' ', 1)[0]} covers until {clockOrDay(coverGap.endsAt)}"
+								label="Put {doula.name.split(' ', 1)[0]} on call {coverWhen}"
 								variant={openOnCallChange === undefined && doula.staffId === primaryCoverId ? 'primary' : 'secondary'}
 								loading={coveringId === doula.staffId}
 								onClick={() => coverTonight(coverGap, doula)}
@@ -859,13 +887,15 @@
 {:else if onCall}
 	{@render tonightBlock(onCall)}
 	{#if !onCall.window}
-		<Text text={describeNoWindow(onCall.noWindowReason ?? '')} tone="muted" />
+		{#if !(isNoDoulaYet && onCall.noWindowReason === 'nobody_attached')}
+			<Text text={noWindowWords} tone="muted" />
+		{/if}
 		{#if isDueDateMissing && canGiveDueDate && onGiveDueDate}
 			<div>
 				<Button label="Give the due date" variant="secondary" onClick={onGiveDueDate} />
 			</div>
 		{/if}
-		{#if putDoulaOnWords}
+		{#if putDoulaOnWords && !isNoDoulaYet}
 			<div>
 				<Link href="#details" label={putDoulaOnWords} onClick={onPutDoulaOn} />
 			</div>

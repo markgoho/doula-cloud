@@ -13,11 +13,11 @@ function setup(facts: RecordFact[]) {
 describe('RecordFacts', () => {
 	it('draws each fact with its label and its value', async () => {
 		await setup([
-			{ label: 'Care phase', value: 'Active' },
+			{ label: 'Care', value: 'Active' },
 			{ label: 'Doulas', value: 'Priya Raman, Bo Ng', isGrowing: true }
 		]);
 
-		await expect.element(page.getByText('Care phase')).toBeVisible();
+		await expect.element(page.getByText('Care', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Active')).toBeVisible();
 		await expect.element(page.getByText('Priya Raman, Bo Ng')).toBeVisible();
 	});
@@ -37,11 +37,11 @@ describe('RecordFacts', () => {
 	});
 
 	it('draws the acts that change a fact after it', async () => {
-		const acts = createRawSnippet(() => ({ render: () => '<button type="button">Mark care complete</button>' }));
-		await setup([{ label: 'Care phase', value: 'Active', acts }]);
+		const acts = createRawSnippet(() => ({ render: () => '<button type="button">End care</button>' }));
+		await setup([{ label: 'Care', value: 'Active', acts }]);
 
 		await expect.element(page.getByText('Active')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Mark care complete' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'End care' })).toBeVisible();
 	});
 
 	it('draws a list of names comma-joined, each kept whole, with its acts under them', async () => {

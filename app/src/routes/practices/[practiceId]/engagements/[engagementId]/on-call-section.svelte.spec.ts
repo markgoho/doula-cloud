@@ -55,7 +55,7 @@ const coverButtons = () =>
 	testPage
 		.getByRole('button')
 		.elements()
-		.filter((button) => / covers until /.test(button.textContent));
+		.filter((button) => /Put .* on call until/.test(button.textContent));
 
 const gapsPath ='/api/practices/practice-1/engagements/engagement-1/coverage-gaps';
 
@@ -830,7 +830,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			const asDoulaData = asDoula.props!.data as ComponentProps<typeof Page>['data'];
 			await setupOnCall(nobodyOn, { ...asDoulaData, canAttachSelf: false });
 
-			await expect.element(testPage.getByText('No Doula is on this birth yet.')).toBeVisible();
+			await expect.element(testPage.getByText('No Doula on this work yet.')).toBeVisible();
 			expect(testPage.getByRole('link', { name: /on this birth/ }).elements()).toHaveLength(0);
 		});
 	});
@@ -898,9 +898,9 @@ describe('the on-call section on a birth (#1093)', () => {
 			await expect.element(testPage.getByText('On call for no other birth today')).toBeVisible();
 			const buttons = coverButtons();
 			expect(buttons.map((button) => button.textContent.trim())).toEqual([
-				'Bethany covers until Sun Nov 15, 5:00am',
-				'Cora covers until Sun Nov 15, 5:00am',
-				'Dana covers until Sun Nov 15, 5:00am'
+				'Put Bethany on call until Sun Nov 15, 5:00am',
+				'Put Cora on call until Sun Nov 15, 5:00am',
+				'Put Dana on call until Sun Nov 15, 5:00am'
 			]);
 			expect(buttons.map((button) => button.className.includes('primary'))).toEqual([false, false, true]);
 		});
@@ -925,7 +925,7 @@ describe('the on-call section on a birth (#1093)', () => {
 				)(path);
 			});
 
-			await testPage.getByRole('button', { name: 'Cora covers until Sun Nov 15, 5:00am' }).click();
+			await testPage.getByRole('button', { name: 'Put Cora on call until Sun Nov 15, 5:00am' }).click();
 
 			await vi.waitFor(() => expect(puts).toHaveLength(1));
 			expect(puts[0]!.body).toMatchObject({ staffId: 'staff-1', coveringStaffId: 'staff-3', reason: 'Away' });
@@ -939,7 +939,7 @@ describe('the on-call section on a birth (#1093)', () => {
 				init?.method === 'PUT' ? jsonResponse({ code: 'invalid_argument', message: 'That Doula cannot cover.' }, 400) : answer(nobody)(path)
 			);
 
-			await testPage.getByRole('button', { name: 'Dana covers until Sun Nov 15, 5:00am' }).click();
+			await testPage.getByRole('button', { name: 'Put Dana on call until Sun Nov 15, 5:00am' }).click();
 
 			await expect.element(testPage.getByText('That Doula cannot cover.')).toBeVisible();
 			expect(coverButtons()).toHaveLength(3);
@@ -949,7 +949,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			const alsoOut = { ...openGap, id: 'gap-10', staffId: 'staff-2', staffName: 'Bethany Kroll' };
 			await setupOnCall(answer({ ...nobody, gaps: [openGap, alsoOut] }));
 
-			expect(coverButtons().map((button) => button.textContent.trim())).toEqual(['Cora covers until Sun Nov 15, 5:00am', 'Dana covers until Sun Nov 15, 5:00am']);
+			expect(coverButtons().map((button) => button.textContent.trim())).toEqual(['Put Cora on call until Sun Nov 15, 5:00am', 'Put Dana on call until Sun Nov 15, 5:00am']);
 			await recordGapOpener().click();
 
 			expect(coverButtons().some((button) => button.className.includes('primary'))).toBe(false);

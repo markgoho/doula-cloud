@@ -602,7 +602,7 @@
 
 {#snippet onCallCell(row: RosterWindow, tableView: DataTableView)}
 	{@const isCard = tableView === 'record'}
-	{@const tonight = tonightLine(row, session.staffId)}
+	{@const tonight = tonightLine(row, session.staffId, now)}
 	{@const isNamedOnce = isTonightTheOnlyName(row)}
 	{#if tonight}
 		<span class="tonight">{tonight}</span>

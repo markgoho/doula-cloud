@@ -95,7 +95,7 @@
 {/snippet}
 
 {#snippet statusLine()}
-	<Text text="Care phase Active · Due Apr 2, 2027, 31 weeks · Doula Persephone Adeyemi-Wollstonecraft" step="body-sm" />
+	<Text text="Care Active · Due Apr 2, 2027, 31 weeks · Doula Persephone Adeyemi-Wollstonecraft" step="body-sm" />
 {/snippet}
 
 {#snippet actions()}
@@ -150,7 +150,7 @@
 	summaryRows={summaryItems}
 	{statusLine}
 	pendingFacts={[
-		{ label: 'Care phase', words: 'Active' },
+		{ label: 'Care', words: 'Active' },
 		{ label: 'Pregnancy', words: '37 weeks    Due Dec 5', isWide: true, hasTrack: true },
 		{ label: 'Doulas', words: 'Given Family, Given Family', isGrowing: true }
 	]}

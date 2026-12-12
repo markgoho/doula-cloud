@@ -354,7 +354,7 @@ export function takenOffMessage(doula: AttachedDoula, isSelf: boolean): string {
 	return `${doula.name} is off this work.${isSelf ? '' : ` We emailed ${doula.name} to say so.`}${left}`;
 }
 
-/** What the hub says to "Mark care complete" while no birth outcome is
+/** What the hub says to "End care" while no birth outcome is
  * recorded (#2199): ADR-0015 completes no Engagement without one, and
  * 'unknown' is an outcome too. The same words as the BFF's own refusal
  * (engagement.MsgBirthOutcomeFirst), which a stale page still meets. */

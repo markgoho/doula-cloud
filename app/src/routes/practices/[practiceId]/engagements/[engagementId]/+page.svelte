@@ -62,7 +62,7 @@
 		title={knownName(page.params.engagementId!) ?? ''}
 		pendingFactLines={2}
 		pendingFacts={[
-			{ label: 'Care phase', words: 'Active', act: 'Mark care complete' },
+			{ label: 'Care', words: 'Active', act: 'End care' },
 			{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', isWide: true, hasTrack: true },
 			{ label: 'Doulas', words: 'Given Family, Given Family', act: 'Change', isActBelow: true, isGrowing: true }
 		]}

@@ -47,7 +47,8 @@ describe('onCallLine', () => {
 	const base: OnCallInput = { isUnread: false, isEnded: false, isPostpartum: false, hasDoula: true, isDoulaWanted: true };
 
 	it.each([
-		['Nobody tonight, which needs someone to act', { ...base, tonight: { isNobody: true, holders: [] } }, { words: 'Nobody on call today', tone: 'warning' }],
+		['Nobody tonight, which needs someone to act', { ...base, tonight: { isNobody: true, holders: [] } }, { words: 'Nobody tonight', tone: 'warning' }],
+		['Nobody now, with a time out of reach open', { ...base, tonight: { isNobody: true, holders: [] }, nobodyWhen: 'now' as const }, { words: 'Nobody on call now', tone: 'warning' }],
 		['one holder', { ...base, tonight: { isNobody: false, holders: ['Priya Raman'] } }, { words: 'Priya Raman tonight' }],
 		['two holders', { ...base, tonight: { isNobody: false, holders: ['Priya Raman', 'Bethany Kroll'] } }, { words: 'Priya Raman and Bethany Kroll tonight' }],
 		['no Doula on intake or active work, which needs someone to act', { ...base, hasDoula: false }, { words: 'No Doula yet', label: 'no Doula on this work', tone: 'warning' }],

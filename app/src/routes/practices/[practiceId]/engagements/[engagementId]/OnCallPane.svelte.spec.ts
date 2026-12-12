@@ -152,7 +152,7 @@ describe('with no due date', () => {
 	});
 });
 
-describe('nobody on call today', () => {
+describe('nobody on call tonight', () => {
 	const doulas = [
 		{ staffId: 'staff-1', name: 'Priya Raman', onCallFrom: '2026-10-09', onCallTo: '2026-11-20', otherBirthsTonight: 0 },
 		{ staffId: 'staff-2', name: 'Bethany Kroll', onCallFrom: '2026-10-09', onCallTo: '2026-11-20', otherBirthsTonight: 0 }
@@ -181,9 +181,74 @@ describe('nobody on call today', () => {
 			.toBeVisible();
 	});
 
-	it('says only that nobody is on call today when no time out of reach is behind it', async () => {
+	it('says only that nobody is on call tonight when no time out of reach is behind it', async () => {
 		render(OnCallPane, properties({ onCall: { ...nobody, gaps: [] } }));
 
-		await expect.element(testPage.getByText('Nobody on call today.')).toBeVisible();
+		await expect.element(testPage.getByText('Nobody on call tonight.')).toBeVisible();
+	});
+
+	it('words the cover as an act, for tonight when the time out of reach has not begun', async () => {
+		render(OnCallPane, properties({ onCall: nobody }));
+
+		await expect.element(testPage.getByRole('button', { name: 'Put Priya on call tonight' })).toBeVisible();
+	});
+
+	it('words the cover until the time ends while the time out of reach is open', async () => {
+		const open = { ...later, startsAt: '2026-11-14T10:00:00Z' };
+		render(OnCallPane, properties({ onCall: { ...nobody, gaps: [open] } }));
+
+		await expect.element(testPage.getByRole('button', { name: 'Put Priya on call until Sun Nov 15, 5:00am' })).toBeVisible();
+	});
+});
+
+describe('no Doula on the work yet', () => {
+	const noDoula: EngagementOnCall = { ...comingUp, doulas: [], tonight: undefined };
+
+	it('opens on the state, then the act to fix it, then when on call starts', async () => {
+		render(OnCallPane, properties({ onCall: noDoula, isDoulaWanted: true, isAttachQuestion: true, putDoulaOnWords: 'Put a Doula on this birth' }));
+
+		await expect.element(testPage.getByText('No Doula on this work yet.')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Put a Doula on this birth' })).toBeVisible();
+		await expect.element(testPage.getByText('On call starts Wed Feb 10, 2027, at 37 weeks.')).toBeVisible();
+	});
+
+	it('names the state without the act where the reader may not put a Doula on', async () => {
+		render(OnCallPane, properties({ onCall: noDoula, isDoulaWanted: true }));
+
+		await expect.element(testPage.getByText('No Doula on this work yet.')).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'Put a Doula on this birth' }).query()).toBeNull();
+	});
+
+	it('says the state once, and draws the act once, where there are no days at all', async () => {
+		const onCall: EngagementOnCall = { ...noDueDate, noWindowReason: 'nobody_attached' };
+		render(OnCallPane, properties({ onCall, isDoulaWanted: true, putDoulaOnWords: 'Put a Doula on this birth' }));
+
+		await expect.element(testPage.getByText('No Doula on this work yet.')).toBeVisible();
+		expect(testPage.getByText('No Doula is on this birth yet.').query()).toBeNull();
+		expect(testPage.getByRole('link', { name: 'Put a Doula on this birth' }).elements()).toHaveLength(1);
+	});
+
+	it('asks for the due date in place of the no-Doula sentence when neither is there', async () => {
+		const onCall: EngagementOnCall = { ...noDueDate, noWindowReason: 'no_due_date_no_doula' };
+		render(OnCallPane, properties({ onCall, isDoulaWanted: true }));
+
+		await expect.element(testPage.getByText('No Doula on this work yet.')).toBeVisible();
+		await expect.element(testPage.getByText('No due date yet, so there are no on-call days.')).toBeVisible();
+	});
+
+	it('still offers the act under the plain sentence where no Doula is wanted but the reader may put one on', async () => {
+		const onCall: EngagementOnCall = { ...noDueDate, noWindowReason: 'nobody_attached' };
+		render(OnCallPane, properties({ onCall, isDoulaWanted: false, putDoulaOnWords: 'Put yourself on this birth' }));
+
+		await expect.element(testPage.getByText('No Doula is on this birth yet.')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Put yourself on this birth' })).toBeVisible();
+	});
+
+	it('leaves the plain sentence where no Doula is wanted', async () => {
+		const onCall: EngagementOnCall = { ...noDueDate, noWindowReason: 'no_due_date_no_doula' };
+		render(OnCallPane, properties({ onCall, isDoulaWanted: false }));
+
+		await expect.element(testPage.getByText('No due date and no Doula yet.')).toBeVisible();
+		expect(testPage.getByText('No Doula on this work yet.').query()).toBeNull();
 	});
 });

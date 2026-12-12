@@ -26,6 +26,7 @@ import {
 	TOO_MANY_DAYS,
 	isTonightTheOnlyName,
 	tonightLine,
+	nobodyWhen,
 	coveringWords,
 	onCallDaysOf,
 	personWords,
@@ -71,6 +72,16 @@ function windowRow(overrides: Partial<RosterWindow> = {}): RosterWindow {
 		...overrides
 	};
 }
+
+const outOfReach = (startsAt: string, endsAt: string, coveringStaffName?: string) => ({
+	id: 'gap-1',
+	engagementId: 'eng-1',
+	staffId: 'staff-1',
+	staffName: 'Maya Primary',
+	startsAt,
+	endsAt,
+	coveringStaffName
+});
 
 function doula(overrides: Partial<RosterDoula> = {}): RosterDoula {
 	return { staffId: 'staff-1', name: 'Maya Primary', births: [], unreachable: [], isOnCallTonight: false, ...overrides };
@@ -334,6 +345,26 @@ describe('who holds a birth tonight', () => {
 
 	it('says nobody when nobody does', () => {
 		expect(tonightLine(windowRow({ tonight: nobodyTonight }))).toBe('Tonight: nobody');
+	});
+
+	describe('when nobody does', () => {
+		const at = new Date('2026-10-17T20:00:00Z');
+		const gap = outOfReach;
+
+		it('says "now" while a time out of reach nobody covers is open, and "tonight" otherwise', () => {
+			const open = gap('2026-10-17T10:00:00Z', '2026-10-18T10:00:00Z');
+			expect(nobodyWhen([open], at)).toBe('now');
+			expect(nobodyWhen([gap('2026-10-17T22:00:00Z', '2026-10-18T10:00:00Z')], at)).toBe('tonight');
+			expect(nobodyWhen([gap('2026-10-17T10:00:00Z', '2026-10-17T12:00:00Z')], at)).toBe('tonight');
+			expect(nobodyWhen([{ ...open, coveringStaffName: 'Bo Ng' }], at)).toBe('tonight');
+			expect(nobodyWhen([], at)).toBe('tonight');
+		});
+
+		it('leads the line with that word', () => {
+			const open = windowRow({ tonight: nobodyTonight, gaps: [gap('2026-10-17T10:00:00Z', '2026-10-18T10:00:00Z')] });
+			expect(tonightLine(open, undefined, at)).toBe('Now: nobody');
+			expect(tonightLine(windowRow({ tonight: nobodyTonight }), undefined, at)).toBe('Tonight: nobody');
+		});
 	});
 
 	it('says "you" where the holder is the reader, and where the reader is the one covered', () => {

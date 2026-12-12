@@ -76,8 +76,8 @@ describe('the header strip (#2755)', () => {
 		await renderWith({ status: 'active', statusMoves: ['completed'] }, () => {});
 
 		const hint = `Do this when your work with ${fixtureDetail.clientDisplayName} is over, after the last postpartum Visit.`;
-		await expect.element(testPage.getByRole('button', { name: 'Mark care complete' })).toHaveAccessibleDescription(`Care phase ${hint}`);
-		await testPage.getByRole('button', { name: 'Mark care complete' }).click();
+		await expect.element(testPage.getByRole('button', { name: 'End care' })).toHaveAccessibleDescription(`Care ${hint}`);
+		await testPage.getByRole('button', { name: 'End care' }).click();
 		await expect.element(testPage.getByRole('dialog').getByText(hint)).toBeVisible();
 	});
 });

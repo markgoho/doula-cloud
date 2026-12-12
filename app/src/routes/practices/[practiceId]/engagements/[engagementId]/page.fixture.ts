@@ -206,7 +206,7 @@ export const detail = {
 	dueDate: '2027-03-01',
 	// #253: the one legal move from 'active' every role in the fixture's
 	// own role table reaches, so the continuum check sees the status
-	// section's "Mark care complete" control rendered, not hidden.
+	// section's "End care" control rendered, not hidden.
 	statusMoves: ['completed'],
 	// #943: a recorded pair, so the sweep sees the Birth outcome section's
 	// read-back and both of an Owner's controls beside it rather than only
