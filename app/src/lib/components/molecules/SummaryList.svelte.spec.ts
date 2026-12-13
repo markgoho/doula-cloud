@@ -231,6 +231,37 @@ describe('SummaryList.svelte', () => {
 	});
 
 	/*
+	 * #3385: a row wraps only when key, value and action do not fit at their
+	 * own widths. A fixed 20rem value basis sent a 200px address's action
+	 * under it in a 668px card, with the room to spare.
+	 */
+	it('keeps a long action on the value’s line when the row has room, and drops it under when not', async () => {
+		const longAction = createRawSnippet<[SummaryListRow, string]>((row, describedBy) => ({
+			render: () => `<a href="#x" aria-describedby="${describedBy()}">Send a new verification link</a>`
+		}));
+		const { frame, remove } = await mountInFrame(SummaryList, {
+			rows: [{ label: 'Email address', value: 'doulacloud+owner@gmail.com', changes: 'to your email address' }],
+			action: longAction,
+			isBordered: true
+		});
+		try {
+			const placement = () => {
+				const value = frame.querySelector('.value')!.getBoundingClientRect();
+				const action = frame.querySelector('.action')!.getBoundingClientRect();
+				return action.top < value.bottom ? 'same line' : 'under';
+			};
+			frame.style.inlineSize = '700px';
+			void frame.offsetWidth;
+			expect(placement()).toBe('same line');
+			frame.style.inlineSize = '420px';
+			void frame.offsetWidth;
+			expect(placement()).toBe('under');
+		} finally {
+			remove();
+		}
+	});
+
+	/*
 	 * #530: a value or a label holding one long unbreakable run (a pasted
 	 * URL, #725) must never force this list's frame -- and so never any
 	 * ancestor, up to the page -- wider than the space it is given. Swept

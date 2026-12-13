@@ -199,6 +199,12 @@
 			max-inline-size: var(--measure);
 		}
 
+		/* The measure caps the rows, not the card around them: a card's own
+		   padding and border are not reading width (#3385). */
+		dl.bordered:not(.column) {
+			max-inline-size: calc(var(--measure) + 2 * (var(--space-4) + var(--border-thin)));
+		}
+
 		dl.bordered {
 			padding-inline: var(--space-4);
 			border: var(--border-thin) solid var(--color-outline-variant);
@@ -224,21 +230,23 @@
 		 *
 		 * The key is 30% of the row, GOV.UK's own key column. It names no
 		 * width (ADR-0024); a key longer than its share wraps inside it, a
-		 * pasted URL included (#725). The value asks for 20rem beside it --
-		 * a date, a name, a short address on one line -- and where the row
-		 * cannot give it that much, the value moves to its own line under
-		 * the key: GOV.UK's Summary list on a narrow screen, reached by the
-		 * row's own width, never the window's, and with no query at all
-		 * (at 30rem, a 30% key is 9rem, where an ordinary label such as
-		 * "Preferred name" starts to wrap beside its value). The break
-		 * reads only the key and the value, so every row of a list stacks
-		 * at the same width, with a Change or without.
+		 * pasted URL included (#725). The value is as wide as its own text
+		 * but never asks for less than 12rem -- a date, a name, a short
+		 * address on one line -- and where the row cannot give it that much
+		 * beside the key, the value moves to its own line under the key:
+		 * GOV.UK's Summary list on a narrow screen, reached by the row's own
+		 * width, never the window's, and with no query at all (a 30% key at
+		 * 294px is where an ordinary label such as "Preferred name" starts
+		 * to wrap beside its value). A fixed 20rem basis reserved 320px for
+		 * an address 200px wide and pushed the Change to a line of its own
+		 * with room to spare (#3385).
 		 *
 		 * The Change follows the value and sits at the row's end: on the
-		 * value's line where there is room, on a line of its own under it
-		 * where there is not. `align-items: baseline` puts the label, the
-		 * value and the Change on one text line, though the Change is a
-		 * 44px target and the others are not.
+		 * value's line where key, value and Change all fit at their own
+		 * widths, on a line of its own under it where they do not.
+		 * `align-items: baseline` puts the label, the value and the Change
+		 * on one text line, though the Change is a 44px target and the
+		 * others are not.
 		 *
 		 * (#564 dropped a grid of `repeat(auto-fit, minmax(min-content,
 		 * 1fr))` because Chromium drops it whole; this is a flex line with
@@ -248,7 +256,7 @@
 			display: flex;
 			flex-wrap: wrap;
 			align-items: baseline;
-			gap: var(--space-1) var(--space-4);
+			gap: var(--space-1) var(--space-3);
 			padding-block: var(--space-3);
 			border-block-end: var(--border-thin) solid var(--color-outline-variant);
 		}
@@ -259,7 +267,7 @@
 		 * key keeps its 30% to well under a pixel.
 		 */
 		dt {
-			flex: 1 0 30%;
+			flex: 1 0 min(30%, 7.5em);
 			min-inline-size: 0;
 			margin: 0;
 			font-weight: var(--font-weight-medium);
@@ -275,8 +283,9 @@
 		/* `min-inline-size: 0` and `anywhere`, so an unbreakable value (a
 		   pasted URL, #530) shrinks rather than widening the page. */
 		.value {
-			flex: 100000 1 20rem;
-			min-inline-size: 0;
+			flex: 100000 1 auto;
+			/* tokens:ignore -- the narrowest a value is worth setting beside its key, stated above */
+			min-inline-size: min(12rem, 100%);
 			overflow-wrap: anywhere;
 		}
 
