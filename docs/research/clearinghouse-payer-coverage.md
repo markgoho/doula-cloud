@@ -8,7 +8,7 @@ Same conventions as the earlier doc: **Confirmed** means a primary source says i
 
 - **Both vendors carry every one of the 30 fee-for-service Medicaid programs for professional claims (837P).** This is new for Stedi: the earlier doc had checked only New York. Stedi publishes its whole payer list, with per-transaction enrollment flags, at a public endpoint that needs no account (`https://payers.us.stedi.com/2024-04-01/public/payers`, 3,656 payers).
 - **Managed Care plans:** there are 167 mainstream plan rows in the 26 jurisdictions that use Managed Care. Claim.MD has a payer row taking 837P for 162 of them, Stedi for 163. **147 at each vendor are named matches**; the rest go through a parent's umbrella ID that doesn't name the plan (mostly UnitedHealthcare's `87726`), which is inference. Four plans were found in neither list, and one (CalViva) only at Stedi. Many plans route through a parent's single payer ID (Centene's `68069` names its subsidiaries in both lists).
-- **Enrollment before claims.** Stedi publishes the flag and Claim.MD doesn't publicly. Stedi marks 837P "enrollment required" for 17 of the 30 fee-for-service programs, for 6 of the Managed Care rows and for all four TRICARE rows; every payer needs enrollment for remittances (ERA). Claim.MD has the same flag, but only in its payer list API, which needs an account key.
+- **Enrollment before claims.** Stedi publishes the flag and Claim.MD doesn't publicly. Stedi marks 837P "enrollment required" for 17 of the 30 fee-for-service programs, for 6 of the Managed Care rows and for all four TRICARE rows. TRICARE's are "one-click": Stedi completes them with nothing from the provider, in weeks. every payer needs enrollment for remittances (ERA). Claim.MD has the same flag, but only in its payer list API, which needs an account key.
 - **Account model, the decisive difference (inference).** Stedi lets DoulaCloud hold one account for all Practices: "Unlimited user seats and providers", enrollments created by API, Stedi signing enrollment forms where a payer allows it. No doula signs up for anything. Stedi's per-Practice alternative ("integrated accounts") requires each Practice to create its own Stedi account and accept its BAA. Claim.MD also has a single-vendor-account model, but each extra Tax ID costs $6 to $30 a month on the Unlimited plan, and it has no API to create accounts.
 - **Price at an illustrative 500 Practices × 5 claims a month (list prices, inference):** Stedi, one DoulaCloud account: about **$1,250 to $1,363 a month** for claims, ERAs and eligibility together. Claim.MD, one vendor account: **$3,174 to $15,240 a month** plus an unpublished ERA charge. Claim.MD, one account per Practice on Basic: **$17,250 a month**.
 - **Recommendation (inference): one vendor, Stedi, on a single DoulaCloud-held account.** Coverage does not need a second vendor. A second one is a resilience argument, not a coverage one. The strongest argument against is that a leaving Practice's payer enrollments and ERA routing sit in DoulaCloud's account, not the Practice's.
@@ -16,6 +16,11 @@ Same conventions as the earlier doc: **Confirmed** means a primary source says i
 ## 1. How this was done
 
 **Plan lists.** The list of Managed Care plans comes from CMS's Managed Care enrollment file for 2024 (`https://download.medicaid.gov/data/managed-care-enrollment-by-program-and-plan2024-table4.csv`, rows with Year 2024), the latest year it carries. Each state's mainstream comprehensive program is kept. Programs only for people on both Medicare and Medicaid, long-term care, senior and special-needs programs are dropped (New York's HARP and Medicaid Advantage Plus, Ohio's MyCare, Minnesota's MSHO, MSC+ and SNBC, Massachusetts's Senior Care Options, New Jersey's FIDE SNP, Pennsylvania's Community HealthChoices, Virginia's CCC Plus, DC's Dual Choice and its children's SSI program). A plan listed once per county (California, Massachusetts's ACOs, Oregon's PacificSource regions) is collapsed to the carrier that receives its claims. **This departs from the brief, which asked for each state agency's own plan list. The agency pages were not read in this pass** (KanCare's home page names no plans to an automated reader, and Nevada's DHCFP refused the connection). Contracts that changed after 2024 are therefore not reflected. The file is already known to be stale in two places: Healthy Blue Kansas and CareSource Nevada Medicaid, which both vendors list as Medicaid plans and which are added for that reason. That is the first thing to redo before building on a given state (see "What to do next").
+
+Added on 2026-12-13, and kept out of the counts above:
+
+- Florida's plans, from the same file. Florida's fee-for-service program doesn't pay doulas, but its plans offer doula care as an expanded benefit.
+- The Blue plan in each of the five states with a commercial doula mandate.
 
 Four jurisdictions have no comprehensive Managed Care rows in the file: Colorado (whose doula benefit sits outside its plans, per `medicaid-doula-fees.md`), Connecticut, Montana and South Dakota. Their table is the fee-for-service row alone. Arkansas's four PASSE plans are in the file but serve members with behavioral-health or developmental-disability needs. **Inference:** most Arkansas doula claims go to fee-for-service.
 
@@ -407,13 +412,47 @@ How to read a cell. Claim.MD: `ID` then 837P (or **no 837P**), then ERA and elig
 | Centene / Ambetter | `68069` 837P, ERA, elig | `68069` 837P, ERA (enroll), elig |  |
 | Elevance (Anthem Blue Cross Blue Shield) | not found | not found | no single national ID: Anthem bills by state (e.g. 040 California at Stedi, 00423 Virginia at Claim.MD) |
 
+### Florida (plans offer doula care as an expanded benefit)
+
+| Payer | Claim.MD | Stedi | Note |
+| --- | --- | --- | --- |
+| Medicaid fee-for-service (does not pay doulas) | `77027` 837P, ERA, elig | `77027` 837P **enroll**, ERA (enroll), elig |  |
+| Aetna Better Health of Florida | `128FL` 837P, ERA, elig | `128FL` 837P, ERA (enroll), elig |  |
+| AmeriHealth Caritas Florida | `77003` 837P, ERA, elig | `77003` 837P, ERA (enroll), elig |  |
+| Children's Medical Services Network (specialty plan) | not found | not found | no row found in either list by name |
+| Community Care Plan | `59065` 837P, ERA | `59065` 837P, ERA (enroll), elig |  |
+| Florida Community Care | `FLCCR` 837P, ERA | `FLCCR` 837P, ERA (enroll), no elig |  |
+| Humana Medical Plan (Humana Healthy Horizons) | `61101` 837P, ERA, elig | `61101` 837P, ERA (enroll), elig | umbrella Humana row in both lists (inference) |
+| Molina Healthcare of Florida (and its specialty plan) | `51062` 837P, ERA, elig | `51062` 837P, ERA (enroll), elig |  |
+| Simply Healthcare Plans (and Clear Health Alliance) | `SMPLY` 837P, ERA, elig | `SMPLY` 837P, ERA (enroll), elig |  |
+| Sunshine State Health Plan (and its SMI specialty plan) | `68057` 837P, ERA, elig | `68069` 837P, ERA (enroll), elig | Stedi lists Sunshine Health under Centene 68069 |
+| UnitedHealthcare of Florida | `87726` 837P, ERA, elig | `87726` 837P, ERA (enroll), elig | no state-specific row found; the UnitedHealthcare umbrella ID 87726 is the likely route (inference) |
+
+### Commercial carriers in the five commercial-mandate states
+
+| Payer | Claim.MD | Stedi | Note |
+| --- | --- | --- | --- |
+| Colorado: Anthem Blue Cross Blue Shield of Colorado | `00050` 837P, ERA, elig | `050` 837P, ERA (enroll), elig |  |
+| Delaware: Highmark Blue Cross Blue Shield of Delaware | `00570` 837P, ERA, elig | `00570` 837P **enroll**, ERA (enroll), elig |  |
+| Louisiana: Blue Cross and Blue Shield of Louisiana | `23738` 837P, ERA, elig | `53120` 837P **enroll**, ERA (enroll), elig |  |
+| Oregon: Regence BlueCross BlueShield of Oregon | `00851` 837P, ERA, elig | `00851` 837P, ERA (enroll), elig |  |
+| Oregon: Providence Health Plan | `SX133` 837P, ERA, elig | `PHP01` 837P, ERA (enroll), elig |  |
+| Oregon: Kaiser Foundation Health Plan of the Northwest | `93079` 837P, elig | `100178` 837P, no ERA, elig | neither lists ERA |
+| Rhode Island: Blue Cross & Blue Shield of Rhode Island | `00870` 837P, ERA, elig | `RIBLS` 837P, ERA (enroll), elig |  |
+
 ### The gaps, together
 
 - **In neither list by name:** Community Health Plan of Imperial Valley (California), HealthShare of Oregon (a coordinated care organization whose members' claims go to its partner plans, CareOregon among them, which both carry), AmeriHealth Caritas Northeast (Pennsylvania; Stedi lists it with no 837P), and Aetna Better Health of Kansas (both list it for eligibility only; whether it is still a KanCare plan was not read).
 - **Stedi only:** CalViva Health (California, under `68069`; Claim.MD's Centene row doesn't name it).
 - **Matched to an umbrella that doesn't name the plan (inference), about 15 rows at each vendor:** mostly UnitedHealthcare Community Plans routed to `87726`, plus Humana Healthy Horizons of Oklahoma (`61101`), Wellcare of New Jersey (`14163`), Wellpoint Washington (`26375`), and three Oregon coordinated care organizations routed to CareOregon (`93975`) or Moda (`13350`). The matrix notes say which.
 - **Commercial-named rows whose Medicaid routing is not stated:** Kaiser's Medi-Cal and Maryland plans, Medica in Minnesota, HAP Empowered in Michigan, Anthem in California and New York.
-- **TRICARE:** both carry East, West, For Life and Overseas. Stedi requires enrollment before the first 837P to each, and Claim.MD's flag is unpublished. The East row names Humana Military in both lists. The West row is "Palmetto TriWest" at Claim.MD and names "PGBA" and "Triwest Tricare" at Stedi. **Inference:** PGBA is the claims processor behind TriWest's West Region.
+- **TRICARE:** both carry East (`99727`), West (`99726`), For Life and Overseas.
+  - The East row names Humana Military in both lists. The West row is "Palmetto TriWest" at Claim.MD and names "PGBA" and "Triwest Tricare" at Stedi.
+  - **Stedi requires enrollment before the first 837P to East and West, and for ERA.** All four enrollments are "ONE_CLICK", meaning Stedi completes them with no signature or document from the provider. Each has a timeframe of "WEEKS". East's ERA enrollment does not take a requested effective date. Both rows aggregate ERA by NPI or TIN.
+  - Claim.MD lists 837P, ERA and eligibility for both, and its enrollment flag is not public.
+  - The sibling research (`doula-reimbursement-beyond-medicaid.md`) says PGBA processes both regions' claims. Neither list says so for East.
+- **Florida** pays no doula rate through fee-for-service, but its plans list doula care as an expanded benefit. Its 2024 plans are in the matrix. Both vendors carry every one except Children's Medical Services Network, a specialty plan found in neither list. Humana's and UnitedHealthcare's plans are reached only through umbrella IDs (inference).
+- **Commercial carriers in the five mandate states** (Colorado, Delaware, Louisiana, Oregon, Rhode Island): the matrix covers each state's Blue plan, plus Providence and Kaiser in Oregon. The national carriers are in the national table. Market share was not checked, so "largest" here means the state's Blue plan, not a measured ranking. Both vendors carry all seven. Stedi requires enrollment before the first 837P to Highmark Delaware and Louisiana Blue, and neither vendor lists ERA for Kaiser Northwest.
 - **Elevance (Anthem) has no national payer ID** at either vendor. Each Anthem state plan has its own row, and whether a state's commercial Anthem row carries its Medicaid plan (California's Anthem Blue Cross Partnership Plan, New York's HealthPlus) is not stated.
 
 ## 4. Account models for a software platform
