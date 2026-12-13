@@ -15,6 +15,9 @@ import path from 'node:path';
 import type { PracticePage } from '../site/src/lib/practicePage';
 import type { RequestLink } from '../site/src/lib/requestLink';
 import {
+  BUNDLE_FORMAT,
+  parseBundle,
+  renderBundle,
   renderPage,
   toPage,
   toRequestLink,
@@ -160,5 +163,46 @@ describe('writePages', () => {
     await writePages([page], root);
     await writePages([], root);
     expect(await readdir(root)).toEqual([]);
+  });
+});
+
+describe('the bundle (#3341)', () => {
+  const link: RequestLink = {
+    slug: 'rochester-doulas',
+    name: 'Rochester Doulas',
+    hostedPage: true,
+  };
+
+  test('round-trips the pages and request links', () => {
+    const text = renderBundle({ pages: [page], requestLinks: [link] });
+    expect(JSON.parse(text).format).toBe(BUNDLE_FORMAT);
+    expect(parseBundle(text)).toEqual({ pages: [page], requestLinks: [link] });
+  });
+
+  test('accepts a bundle with nothing published', () => {
+    expect(parseBundle(renderBundle({ pages: [], requestLinks: [] }))).toEqual({
+      pages: [],
+      requestLinks: [],
+    });
+  });
+
+  test('refuses an empty file', () => {
+    expect(() => parseBundle('')).toThrow();
+  });
+
+  test('refuses JSON that is not a bundle', () => {
+    expect(() => parseBundle('null')).toThrow('bundle format is undefined');
+  });
+
+  test('refuses another format', () => {
+    expect(() =>
+      parseBundle(JSON.stringify({ format: 2, pages: [], requestLinks: [] }))
+    ).toThrow('expected 1');
+  });
+
+  test('refuses a bundle missing its lists', () => {
+    expect(() =>
+      parseBundle(JSON.stringify({ format: BUNDLE_FORMAT, pages: [] }))
+    ).toThrow('missing its pages or request links');
   });
 });
