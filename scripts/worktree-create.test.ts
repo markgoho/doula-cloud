@@ -33,6 +33,7 @@ const HOOK_FILES = [
   'worktree-owner.ts',
   'worktree-root.ts',
   'sync-trunk.ts',
+  'run.ts',
 ];
 
 function git(cwd: string, args: string[]): string {

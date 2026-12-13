@@ -6,6 +6,8 @@
 // sets up or downloads, and the log of that step holds a signature of a
 // network or host failure. A test, a lint or a build step is not on the
 // list of steps, so it is never transient whatever its log says.
+import { runOrThrow } from '../.claude/hooks/run.ts';
+
 export type Step = { name: string; conclusion: string | null };
 export type Job = {
   id: number;
@@ -102,16 +104,7 @@ export function classify(jobs: (Job & { log: string })[]): Verdict {
 }
 
 function gh(args: string[]): string {
-  const result = Bun.spawnSync([process.env.GH_BIN || 'gh', ...args], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (result.exitCode !== 0) {
-    throw new Error(
-      `gh ${args.join(' ')} failed (exit ${result.exitCode}): ${result.stderr.toString()}`
-    );
-  }
-  return result.stdout.toString();
+  return runOrThrow([process.env.GH_BIN || 'gh', ...args]);
 }
 
 /**

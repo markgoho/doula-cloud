@@ -17,16 +17,10 @@
 // rather than guess or force anything -- the same fail-open choice
 // gate-shared-index.sh makes for the same reason (worktree-flow-reference.md's
 // "A gate fails closed" section, which contrasts the two).
+import { run, runOrThrow } from './run.ts';
+
 function runGit(sourceRoot: string, args: string[]): string {
-  const result = Bun.spawnSync(['git', '-C', sourceRoot, ...args], {
-    stdin: 'ignore',
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!result.success) {
-    throw new Error(`git ${args[0]} exited ${result.exitCode}`);
-  }
-  return result.stdout.toString().trim();
+  return runOrThrow(['git', '-C', sourceRoot, ...args]).trim();
 }
 
 function isDirty(sourceRoot: string): boolean {
@@ -47,15 +41,8 @@ function isDirty(sourceRoot: string): boolean {
  * since both callers run unattended.
  */
 export function syncTrunkToOrigin(sourceRoot: string): void {
-  try {
-    const fetched = Bun.spawnSync(
-      ['git', '-C', sourceRoot, 'fetch', '--quiet', 'origin', 'trunk'],
-      { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' }
-    );
-    if (!fetched.success) return; // offline -- nothing to sync against
-  } catch {
-    return; // git missing -- nothing to sync against
-  }
+  if (!run(['git', '-C', sourceRoot, 'fetch', '--quiet', 'origin', 'trunk']).ok)
+    return; // offline, or git missing -- nothing to sync against
 
   let head: string;
   try {

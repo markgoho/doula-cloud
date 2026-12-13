@@ -15,6 +15,7 @@ import path from 'node:path'; // node-import:ignore: path.join/resolve/dirname/i
 import { BASE_PORTS, MAX_PORT_OFFSET, portShift } from '../../app/e2e/ports.ts';
 import { readWorktreeOffsets } from './worktree-offsets.ts';
 import { claimWorktree } from './worktree-owner.ts';
+import { runOrThrow } from './run.ts';
 import { findMainCheckoutRoot } from './worktree-root.ts';
 
 const SOURCE_ROOT = findMainCheckoutRoot(import.meta.dir);
@@ -27,17 +28,7 @@ function log(message: string): void {
 }
 
 function runGit(args: string[], cwd = SOURCE_ROOT): string {
-  const result = Bun.spawnSync(['git', '-C', cwd, ...args], {
-    stdin: 'ignore',
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!result.success) {
-    throw new Error(
-      `Command failed: git ${args.join(' ')}\n${result.stderr.toString()}`
-    );
-  }
-  return result.stdout.toString().trim();
+  return runOrThrow(['git', '-C', cwd, ...args]).trim();
 }
 
 function ensureAppEnvLocal(worktreePath: string): string | null {

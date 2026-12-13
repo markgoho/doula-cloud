@@ -6,6 +6,7 @@
 // payload shape (verified against ~/Github/cx-platform-ui/.claude/settings.local.json).
 import fs from 'node:fs'; // node-import:ignore: mkdirSync and existsSync on a directory; Bun.file().exists() is files only and Bun has no mkdir
 import path from 'node:path'; // node-import:ignore: path.join/resolve/sep; Bun has no path API
+import { runOrThrow } from './run.ts';
 import { syncTrunkToOrigin } from './sync-trunk.ts';
 import {
   provisionWorktree,
@@ -54,17 +55,7 @@ function log(message: string): void {
 }
 
 function runGit(args: string[]): string {
-  const result = Bun.spawnSync(['git', '-C', SOURCE_ROOT_PATH, ...args], {
-    stdin: 'ignore',
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!result.success) {
-    throw new Error(
-      `Command failed: git ${args.join(' ')}\n${result.stderr.toString()}`
-    );
-  }
-  return result.stdout.toString().trim();
+  return runOrThrow(['git', '-C', SOURCE_ROOT_PATH, ...args]).trim();
 }
 
 function branchExists(branch: string): boolean {
