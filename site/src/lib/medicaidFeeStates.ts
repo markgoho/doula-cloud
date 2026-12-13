@@ -5,7 +5,7 @@ import type { SearchPageSource } from '#lib/searchPage.js';
 /**
  * Each state's figures (#3326). A rate is printed only where it was read on the state's own host
  * (or in an approved State Plan Amendment or the state's statute) on the check date; a state whose
- * schedule could not be read says where the state posts it instead. docs/research/medicaid-doula-fees.md
+ * rate is not published says so, and names where the state says it is. docs/research/medicaid-doula-fees.md
  * records the line each figure was read from. New York's are #3086's, unchanged.
  */
 
@@ -234,7 +234,8 @@ const STATES: StateFees[] = [
 		code: 'DE',
 		status: 'covered',
 		intro: [
-			"Delaware Medicaid has paid for doula care since January 1, 2024, before, during and after the birth. The rate is on the Delaware Medical Assistance Program's fee schedule, which I couldn't read, so it isn't shown here."
+			'Delaware Medicaid has paid for doula care since January 1, 2024: up to 3 visits before the birth, the birth, and up to 3 visits after, with more after the birth when a clinician recommends them. Visits are paid in 15-minute units, up to 6 units a visit, and the birth is a flat rate. You get an extra payment for doing all 3 visits before, the birth, and all 3 after for the same client.',
+			"The state plan says the rates are on the state's fee schedule, but none of the fee schedules Delaware posts lists a doula rate, so the rates aren't shown here. Ask Delaware Medicaid for them."
 		],
 		regions: ONE_REGION,
 		services: [],
@@ -242,7 +243,9 @@ const STATES: StateFees[] = [
 			source(
 				'https://archive.regulations.delaware.gov/register/december2023/final/27%20DE%20Reg%20428%2012-01-23.htm',
 				'27 DE Reg. 428, State Plan Amendment adding doula services'
-			)
+			),
+			source('https://www.medicaid.gov/medicaid/spa/downloads/DE-25-0002.pdf', 'Delaware State Plan Amendment 25-0002, Doula Services'),
+			source('https://medicaidpublications.dhss.delaware.gov/docs/search/EntryId/17', 'DMAP Fee Schedules')
 		],
 		updated: CHECKED
 	},
@@ -681,24 +684,39 @@ const STATES: StateFees[] = [
 		code: 'MN',
 		status: 'fee-schedule',
 		intro: [
-			"Minnesota law sets what Medicaid pays a certified doula: a rate for each visit before or after the birth, and a rate for the birth. The visit limit and billing codes are in the state's provider manual, which I couldn't read, so this page has no calculator. Ask Minnesota Medicaid how many visits it pays for."
+			'Minnesota law sets what Medicaid pays a certified doula: a rate for each visit before or after the birth, and a rate for the birth. Medicaid pays for up to 18 sessions in a pregnancy, the birth included, without approval first. More needs approval first.'
 		],
 		regions: ONE_REGION,
 		services: [
 			{
 				id: 'visit',
 				label: 'Prenatal or postpartum visit',
+				code: 'T1033',
+				detail: 'Before or after the birth.',
 				unit: 'visit',
 				units: 'visits',
 				countLabel: 'Visits',
 				countHint: 'Before or after the birth',
+				max: 17,
 				cents: { all: 10_000 }
 			},
-			{ id: 'birth', label: 'Birth', detail: 'Attending and supporting the birth.', unit: 'birth', units: 'births', max: 1, cents: { all: 140_000 } }
+			{
+				id: 'birth',
+				label: 'Birth',
+				code: 'T1033 U4',
+				detail: 'Attending and supporting the birth.',
+				unit: 'birth',
+				units: 'births',
+				max: 1,
+				cents: { all: 140_000 }
+			}
 		],
-		hasCalculator: false,
+		maximumLabel: 'Most you can bill for one pregnancy without approval first (17 visits and the birth)',
 		caption: 'Rates set by Minnesota Statutes, section 256B.758, since January 1, 2024',
-		sources: [source('https://www.revisor.mn.gov/statutes/cite/256B.758', 'Minnesota Statutes 2026, section 256B.758, Reimbursement for Doula Services')],
+		sources: [
+			source('https://www.revisor.mn.gov/statutes/cite/256B.758', 'Minnesota Statutes 2026, section 256B.758, Reimbursement for Doula Services'),
+			source('https://www.dhs.state.mn.us/dhs16_190890', 'MHCP Provider Manual, Doula Services, revised August 11, 2026')
+		],
 		updated: CHECKED
 	},
 	{
@@ -862,13 +880,43 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'NV',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"Nevada Medicaid has paid doulas since April 1, 2022: 4 visits before or up to 90 days after the birth, up to 2 more after certain care, and the birth. Rates are higher for a client outside the urban areas. The billing guide doesn't show the rates, and I couldn't read the state plan that sets them."
+			"Nevada Medicaid has paid doulas since April 1, 2022: 4 visits before or up to 90 days after the birth, up to 2 more after certain care, and the birth. Rates are 10% higher for a client who lives outside urban Clark and Washoe counties."
 		],
-		regions: ONE_REGION,
-		services: [],
+		regions: [
+			{ id: 'urban', label: 'Urban Clark and Washoe counties' },
+			{ id: 'rest-of-state', label: 'Rest of Nevada' }
+		],
+		services: [
+			{
+				id: 'visit',
+				label: 'Visit',
+				code: 'S9445',
+				detail: 'Before the birth or up to 90 days after it. Up to 4, and up to 2 more after certain care.',
+				unit: 'visit',
+				units: 'visits',
+				countLabel: 'Visits',
+				countHint: 'Before or after the birth',
+				max: 6,
+				cents: { urban: 10_000, 'rest-of-state': 11_000 }
+			},
+			{
+				id: 'birth',
+				label: 'Labor and delivery',
+				code: '59409, 59514, 59612 or 59620',
+				detail: 'Billed with the code for how the baby is born.',
+				unit: 'birth',
+				units: 'births',
+				max: 1,
+				cents: { urban: 90_000, 'rest-of-state': 99_000 }
+			}
+		],
+		maximumLabel: 'Most you can bill for one pregnancy (6 visits and the birth)',
+		caption: 'Rates in effect since October 1, 2023, 10% higher for a client living outside urban Clark and Washoe counties',
 		sources: [
+			source('https://www.medicaid.gov/medicaid/spa/downloads/NV-23-0016.pdf', 'Nevada State Plan Amendment 23-0016, Doula Rates'),
+			source('https://www.medicaid.gov/medicaid/spa/downloads/NV-25-0013.pdf', 'Nevada State Plan Amendment 25-0013'),
 			source('https://www.medicaid.nv.gov/Downloads/provider/NV_BillingGuidelines_PT90.pdf', 'Provider Type 90 Billing Guide, Doula Services'),
 			source('https://www.medicaid.nv.gov/Downloads/provider/web_announcement_3007_20230213.pdf', 'Web Announcement 3007, Additional Doula Visits Allowed')
 		],
@@ -876,23 +924,67 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'NH',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"New Hampshire Medicaid pays certified doulas for services from October 1, 2025: up to 8 visits in a pregnancy, before or after the birth. The rate is on the state's Medicaid billing site, which I couldn't read, so it isn't shown here."
+			'New Hampshire Medicaid pays certified doulas for services from October 1, 2025: up to 8 visits in a pregnancy, before or after the birth, paid in 15-minute units, and a flat rate for the birth. Both need approval first.'
 		],
 		regions: ONE_REGION,
-		services: [],
-		sources: [source('https://www.medicaid.gov/medicaid/spa/downloads/NH-25-0015.pdf', 'New Hampshire State Plan Amendment 25-0015, Doula Service Coverage')],
+		services: [
+			{
+				id: 'support',
+				label: 'Doula support, per 15 minutes',
+				code: 'T1032',
+				detail: 'Before or after the birth. Up to 32 units, which is 8 hours.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'Time before and after the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 32,
+				cents: { all: 1250 }
+			},
+			{ id: 'birth', label: 'Birth, per day', code: 'T1033', detail: '1 in a pregnancy.', unit: 'birth', units: 'births', max: 1, cents: { all: 50_000 } }
+		],
+		maximumLabel: 'Most you can bill for one pregnancy',
+		caption: 'Rates in effect since October 1, 2025',
+		sources: [
+			source(
+				'https://nhmmis.nh.gov/portals/wps/portal/DocumentsandForms',
+				'2026 Fee Schedule, Covered Procedures Report with SA Requirements, as of 10-01-2026 (under Fee Schedules)'
+			),
+			source('https://www.medicaid.gov/medicaid/spa/downloads/NH-25-0015.pdf', 'New Hampshire State Plan Amendment 25-0015, Doula Service Coverage')
+		],
 		updated: CHECKED
 	},
 	{
 		code: 'NJ',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"NJ FamilyCare has paid community doulas since 2021: up to 8 visits before or after the birth and the birth, or 12 visits for a client 19 or younger. The state plan changed the rates in 2022, and I couldn't read the current ones on the state's own site, so they aren't shown here."
+			'NJ FamilyCare has paid community doulas since 2021: up to 8 visits before or after the birth and the birth, or 12 visits for a client 19 or younger, through 180 days after the birth. Visits are paid in 15-minute units: up to 6 units for the first visit before the birth, and up to 4 for every other visit.',
+			"That comes to at most $1,065 for 8 visits and the birth, or $1,331 for 12 visits and the birth, plus the $100 payment after the birth in the table."
 		],
 		regions: ONE_REGION,
-		services: [],
+		services: [
+			{
+				id: 'support',
+				label: 'Doula visit, per 15 minutes',
+				detail: 'Before or after the birth. Up to 6 units for the first visit before the birth, 4 for any other.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				cents: { all: 1662 }
+			},
+			{ id: 'birth', label: 'Birth', unit: 'birth', units: 'births', max: 1, cents: { all: 50_000 } },
+			{
+				id: 'incentive',
+				label: 'Payment after the birth',
+				detail: 'When you do a visit after the birth and the client sees an obstetric clinician after it.',
+				unit: 'payment',
+				units: 'payments',
+				max: 1,
+				cents: { all: 10_000 }
+			}
+		],
+		hasCalculator: false,
+		caption: 'Fee-for-service rates in effect since July 1, 2022',
 		sources: [
 			source('https://www.medicaid.gov/medicaid/spa/downloads/NJ-22-0020.pdf', 'New Jersey State Plan Amendment 22-0020, Doula Services'),
 			source(
@@ -904,13 +996,54 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'NM',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"New Mexico Medicaid has paid doulas since October 1, 2024. It pays for time before and after the birth in 15-minute units, and a flat rate for the birth. I couldn't read the Health Care Authority's fee schedule, so the rates aren't shown here."
+			"New Mexico Medicaid has paid doulas since October 1, 2024. It pays for time before and after the birth in 15-minute units, up to 8 units a day and 36 a calendar year, and a flat rate for the birth. More time needs a reason it's medically necessary."
 		],
 		regions: ONE_REGION,
-		services: [],
-		sources: [source('https://www.medicaid.gov/medicaid/spa/downloads/NM-24-0004.pdf', 'New Mexico State Plan Amendment 24-0004, Doula and Lactation Provider Services')],
+		services: [
+			{
+				id: 'support',
+				label: 'Doula support, per 15 minutes',
+				code: 'T1032 U1',
+				detail: 'Before or after the birth. Up to 8 units a day and 36 a calendar year.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'Time before and after the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 36,
+				cents: { all: 2500 }
+			},
+			{
+				id: 'birth',
+				label: 'Labor and delivery',
+				code: 'T1033 U3',
+				detail: 'Billed after the birth. 1 in a pregnancy.',
+				unit: 'birth',
+				units: 'births',
+				max: 1,
+				cents: { all: 150_000 }
+			},
+			{
+				id: 'counseling',
+				label: 'Counseling, per 15 minutes',
+				code: 'T1032 U2',
+				detail: 'Before a pregnancy, or after a loss or a termination, apart from birth care. The same limits.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				isCounted: false,
+				cents: { all: 2500 }
+			}
+		],
+		maximumLabel: 'Most you can bill for one pregnancy in a calendar year',
+		caption: 'Rates in effect since January 1, 2026',
+		sources: [
+			source(
+				'https://www.hca.nm.gov/sites/default/files/rf/Fee%20for%20Service/Proposed%20Fee%20Schedules%20or%20Rates/Proposed%20Reproductive%20Health%20Benefits%20Rates',
+				'Reproductive Health and Child Specific Benefits Rates, effective 1/1/2026'
+			),
+			source('https://www.medicaid.gov/medicaid/spa/downloads/NM-24-0004.pdf', 'New Mexico State Plan Amendment 24-0004, Doula and Lactation Provider Services')
+		],
 		updated: CHECKED
 	},
 	{
@@ -1232,13 +1365,31 @@ const STATES: StateFees[] = [
 	unsettled('SC'),
 	{
 		code: 'SD',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"South Dakota Medicaid has paid doulas since January 1, 2025, with a referral from a physician, physician assistant, nurse practitioner or nurse midwife, up to $1,800 in 18 months. The current rates are posted only in an interactive view, which I couldn't read, so they aren't shown here."
+			"South Dakota Medicaid has paid doulas since January 1, 2025, with a referral from a physician, physician assistant, nurse practitioner or nurse midwife, up to $1,800 in a pregnancy, and more with approval first. Time before and after the birth is paid in 15-minute units, and the birth is a flat rate.",
+			'The limit is in dollars, not visits, so this page has no calculator.'
 		],
 		regions: ONE_REGION,
-		services: [],
-		sources: [source('https://www.medicaid.gov/medicaid/spa/downloads/SD-24-0017.pdf', 'South Dakota State Plan Amendment 24-0017')],
+		services: [
+			{
+				id: 'support',
+				label: 'Doula support, per 15 minutes',
+				code: 'T1032',
+				detail: 'Before or after the birth, including care coordination.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				cents: { all: 1732 }
+			},
+			{ id: 'birth', label: 'Labor and delivery, per day', code: 'T1033', detail: '1 in a pregnancy.', unit: 'birth', units: 'births', max: 1, cents: { all: 61_601 } }
+		],
+		hasCalculator: false,
+		caption: 'Rates in effect since July 1, 2026',
+		sources: [
+			source('https://dss.sd.gov/medicaid/providers/feeschedules/', 'South Dakota Medicaid fee schedules (Doula Services, in the interactive fee schedule view)'),
+			source('https://dss.sd.gov/docs/medicaid/providers/billingmanuals/Professional/Doula_Services.pdf', 'Doula Services billing manual'),
+			source('https://www.medicaid.gov/medicaid/spa/downloads/SD-24-0017.pdf', 'South Dakota State Plan Amendment 24-0017')
+		],
 		updated: CHECKED
 	},
 	{
@@ -1270,13 +1421,32 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'UT',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"Utah Medicaid has paid doulas since April 1, 2026, after SB 284 in 2025. Its codes and rates are only in an interactive lookup, which I couldn't read, so they aren't shown here."
+			'Utah Medicaid has paid doulas since April 1, 2026, after SB 284 in 2025. Time during the pregnancy and after the birth is paid in 15-minute units, up to 32 units a year, and the birth is a flat rate, once a year.'
 		],
 		regions: ONE_REGION,
-		services: [],
-		sources: [source('https://le.utah.gov/Session/2025/bills/enrolled/SB0284.pdf', 'S.B. 284, Medicaid Doula Services, 2025')],
+		services: [
+			{
+				id: 'support',
+				label: 'Doula support, per 15 minutes',
+				code: 'T1032',
+				detail: 'During the pregnancy or after the birth. Up to 32 units a year, which is 8 hours.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'Time before and after the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 32,
+				cents: { all: 1159 }
+			},
+			{ id: 'birth', label: 'Labor support, per day', code: 'T1033', detail: '1 a year.', unit: 'birth', units: 'births', max: 1, cents: { all: 83_428 } }
+		],
+		maximumLabel: 'Most you can bill in a year',
+		caption: 'Rates in effect since April 1, 2026',
+		sources: [
+			source('https://stplan.dhhs.utah.gov/lookup/CoverageLookup.php', 'Coverage and Reimbursement Code Lookup, Doula (PAC 180)'),
+			source('https://le.utah.gov/Session/2025/bills/enrolled/SB0284.pdf', 'S.B. 284, Medicaid Doula Services, 2025')
+		],
 		updated: CHECKED
 	},
 	{
