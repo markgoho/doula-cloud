@@ -17,6 +17,8 @@
  *
  * Usage:
  *   SYNC_PRACTICE_PAGES=required DATABASE_URL=... bun scripts/sync-practice-pages.ts
+ *   DATABASE_URL=... bun scripts/sync-practice-pages.ts bundle <file>   (#3341)
+ *   bun scripts/sync-practice-pages.ts unpack <file>                    (#3341)
  *
  * ## Why the switch, and why it defaults to off
  *
@@ -38,7 +40,7 @@
  * of pages.
  */
 
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { SQL } from 'bun';
 import type { PracticePage } from '../site/src/lib/practicePage';
@@ -252,6 +254,38 @@ export async function writeRequestLinks(
   await writeJsonFiles(links, root);
 }
 
+/**
+ * The bundle's shape version (#3341). The site build refuses any other, so
+ * a bundle written by an older query never builds against newer page code.
+ */
+export const BUNDLE_FORMAT = 1;
+
+export interface Bundle extends SiteData {
+  format: number;
+}
+
+export function renderBundle(data: SiteData): string {
+  return `${JSON.stringify({ format: BUNDLE_FORMAT, ...data })}\n`;
+}
+
+/**
+ * Parses a bundle and refuses anything that is not one, so a missing,
+ * empty or wrong-format file fails the build instead of deploying a site
+ * with no Practice pages in it.
+ */
+export function parseBundle(text: string): SiteData {
+  const bundle = JSON.parse(text) as Partial<Bundle> | null;
+  if (bundle?.format !== BUNDLE_FORMAT) {
+    throw new Error(
+      `bundle format is ${String(bundle?.format)}, expected ${BUNDLE_FORMAT}`
+    );
+  }
+  if (!Array.isArray(bundle.pages) || !Array.isArray(bundle.requestLinks)) {
+    throw new Error('bundle is missing its pages or request links');
+  }
+  return { pages: bundle.pages, requestLinks: bundle.requestLinks };
+}
+
 async function writeJsonFiles(
   items: (PracticePage | RequestLink)[],
   root: string
@@ -267,7 +301,39 @@ async function writeJsonFiles(
   }
 }
 
+async function writeSiteData({ pages, requestLinks }: SiteData): Promise<void> {
+  await writePages(pages);
+  await writeRequestLinks(requestLinks);
+  console.log(
+    `sync-practice-pages: wrote ${pages.length} published Practice page(s) and ${requestLinks.length} request link(s).`
+  );
+}
+
+function requireDatabaseUrl(): string {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error(
+      'DATABASE_URL is unset; refusing to write Practice page data with no Practices in it'
+    );
+  }
+  return databaseUrl;
+}
+
 async function main(): Promise<void> {
+  const [mode, file] = process.argv.slice(2);
+  if (mode === 'bundle' && file) {
+    const data = await readSiteData(requireDatabaseUrl());
+    await writeFile(file, renderBundle(data), 'utf8');
+    console.log(
+      `sync-practice-pages: bundled ${data.pages.length} page(s) and ${data.requestLinks.length} request link(s) into ${file}.`
+    );
+    return;
+  }
+  if (mode === 'unpack' && file) {
+    await writeSiteData(parseBundle(await readFile(file, 'utf8')));
+    return;
+  }
+
   if (process.env.SYNC_PRACTICE_PAGES !== 'required') {
     console.log(
       "sync-practice-pages: SYNC_PRACTICE_PAGES is not 'required'; leaving site/practice-pages alone."
@@ -275,19 +341,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) {
-    throw new Error(
-      'SYNC_PRACTICE_PAGES=required but DATABASE_URL is unset; refusing to build a site with no Practice pages in it'
-    );
-  }
-
-  const { pages, requestLinks } = await readSiteData(databaseUrl);
-  await writePages(pages);
-  await writeRequestLinks(requestLinks);
-  console.log(
-    `sync-practice-pages: wrote ${pages.length} published Practice page(s) and ${requestLinks.length} request link(s).`
-  );
+  await writeSiteData(await readSiteData(requireDatabaseUrl()));
 }
 
 // Only when run as a program. Importing this file from a test must not
