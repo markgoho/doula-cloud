@@ -9,18 +9,9 @@
 // A URL is submitted when it is new, when its `lastmod` changed, or when it
 // left the sitemap, so the engine re-crawls it and finds it gone. A missing
 // previous sitemap means everything is submitted.
-import fs from 'node:fs';
-import path from 'node:path';
-
 export const HOST = 'doula.cloud';
 export const KEY_LOCATION = `https://${HOST}/indexnow.txt`;
-const KEY_FILE = path.join(
-  import.meta.dir,
-  '..',
-  'site',
-  'static',
-  'indexnow.txt'
-);
+const KEY_FILE = `${import.meta.dir}/../site/static/indexnow.txt`;
 const ENDPOINT =
   process.env.INDEXNOW_ENDPOINT ?? 'https://api.indexnow.org/indexnow';
 export const BATCH_SIZE = 10_000;
@@ -74,16 +65,17 @@ export async function submit(
 }
 
 async function main(previousPath: string, nextPath: string): Promise<number> {
-  const previous = fs.existsSync(previousPath)
-    ? parseSitemap(fs.readFileSync(previousPath, 'utf8'))
+  const previousFile = Bun.file(previousPath);
+  const previous = (await previousFile.exists())
+    ? parseSitemap(await previousFile.text())
     : null;
-  const next = parseSitemap(fs.readFileSync(nextPath, 'utf8'));
+  const next = parseSitemap(await Bun.file(nextPath).text());
   const urls = changedUrls(previous, next);
   if (urls.length === 0) {
     console.log('IndexNow: no URL changed; nothing submitted.');
     return 0;
   }
-  const key = fs.readFileSync(KEY_FILE, 'utf8').trim();
+  const key = (await Bun.file(KEY_FILE).text()).trim();
   const statuses = await submit(urls, key);
   console.log(
     `IndexNow: submitted ${urls.length} URL(s); responses ${statuses.join(', ')}.`

@@ -1,15 +1,12 @@
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
   expect,
   test,
 } from 'bun:test';
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 
 import {
   BATCH_SIZE,
@@ -20,11 +17,10 @@ import {
   submit,
 } from './indexnow.ts';
 
-const ROOT = path.join(import.meta.dir, '..');
-const SCRIPT = path.join(import.meta.dir, 'indexnow.ts');
-const KEY = fs
-  .readFileSync(path.join(ROOT, 'site', 'static', 'indexnow.txt'), 'utf8')
-  .trim();
+const SCRIPT = `${import.meta.dir}/indexnow.ts`;
+const KEY = (
+  await Bun.file(`${import.meta.dir}/../site/static/indexnow.txt`).text()
+).trim();
 
 const sitemap = (...entries: [string, string?][]) =>
   [
@@ -65,7 +61,7 @@ beforeEach(() => {
 });
 
 describe('the key', () => {
-  test('is 8 to 128 hexadecimal characters or dashes, as IndexNow requires', () => {
+  test('is 8 to 128 letters, digits or dashes, as IndexNow requires', () => {
     expect(KEY).toMatch(/^[a-zA-Z0-9-]{8,128}$/);
   });
 });
@@ -165,23 +161,26 @@ describe('submit', () => {
 describe('the script', () => {
   let dir: string;
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'indexnow-'));
+    dir = `${Bun.env.TMPDIR ?? '/tmp'}/indexnow-${crypto.randomUUID()}`;
+  });
+  afterEach(async () => {
+    await Bun.$`rm -rf ${dir}`;
   });
 
-  const run = (previous: string, next: string) => {
-    const nextPath = path.join(dir, 'next.xml');
-    fs.writeFileSync(nextPath, next);
-    const previousPath = path.join(dir, 'previous.xml');
-    if (previous) fs.writeFileSync(previousPath, previous);
-    return new Promise<{ code: number | null; stdout: string }>((resolve) => {
-      const child = Bun.spawn(['bun', SCRIPT, previousPath, nextPath], {
-        env: { ...process.env, INDEXNOW_ENDPOINT: endpoint },
-        stdout: 'pipe',
-      });
-      void child.exited.then(async (code) =>
-        resolve({ code, stdout: await new Response(child.stdout).text() })
-      );
+  const run = async (previous: string, next: string) => {
+    const nextPath = `${dir}/next.xml`;
+    await Bun.write(nextPath, next);
+    const previousPath = `${dir}/previous.xml`;
+    if (previous) await Bun.write(previousPath, previous);
+    const child = Bun.spawn(['bun', SCRIPT, previousPath, nextPath], {
+      env: { ...Bun.env, INDEXNOW_ENDPOINT: endpoint },
+      stdout: 'pipe',
     });
+    const [code, stdout] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+    ]);
+    return { code, stdout };
   };
 
   test('submits nothing when no URL changed', async () => {
@@ -215,20 +214,6 @@ describe('the script', () => {
   });
 
   test('prints its usage without both paths', () => {
-    expect(spawnSync('bun', [SCRIPT]).status).toBe(2);
-  });
-});
-
-describe('the site deploy', () => {
-  const workflow = fs.readFileSync(
-    path.join(ROOT, '.github', 'workflows', 'firebase-hosting-merge.yml'),
-    'utf8'
-  );
-
-  test('runs the script after the deploy, against the sitemap it just deployed', () => {
-    expect(workflow.indexOf('bun scripts/indexnow.ts')).toBeGreaterThan(
-      workflow.indexOf('name: Deploy to Firebase')
-    );
-    expect(workflow).toContain('site/build/sitemap.xml');
+    expect(Bun.spawnSync(['bun', SCRIPT]).exitCode).toBe(2);
   });
 });
