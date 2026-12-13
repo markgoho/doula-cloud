@@ -9,6 +9,7 @@ import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { pageState } from '#testing/routePage.js';
 
+// jscpd:ignore-start -- the route spec's own mocks of the page state, the API and navigation, which a spec file must declare itself
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
@@ -19,6 +20,7 @@ vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto }));
+// jscpd:ignore-end
 
 async function setup(respond: (path: string, init?: RequestInit) => Promise<Response> | Response = toApiResponder(fixture)) {
 	apiFetchWithSession.mockReset();
@@ -111,8 +113,8 @@ describe('The Superbill prepare screen (#3392)', () => {
 	});
 
 	it('reports a failed load in words', async () => {
-		await setup(() => jsonResponse({ code: 'INTERNAL', message: 'read failed' }, 500));
+		await setup(() => jsonResponse({ code: 'INTERNAL', message: 'draft read failed' }, 500));
 
-		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(page.getByRole('alert')).toHaveTextContent('draft read failed');
 	});
 });

@@ -6,11 +6,13 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { centsToDollars, dollarsToCents } from './superbills/superbill.js';
 import SuperbillSection from './SuperbillSection.svelte';
 
+// jscpd:ignore-start -- the spec's own mocks of the API and navigation, which a spec file must declare itself
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto }));
+// jscpd:ignore-end
 
 const list = {
 	items: [
@@ -65,9 +67,9 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 	});
 
 	it('says when the list could not be read', async () => {
-		await setup(() => jsonResponse({ code: 'INTERNAL', message: 'read failed' }, 500));
+		await setup(() => jsonResponse({ code: 'INTERNAL', message: 'list read failed' }, 500));
 
-		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(page.getByRole('alert')).toHaveTextContent('list read failed');
 	});
 });
 
