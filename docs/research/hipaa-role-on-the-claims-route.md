@@ -16,7 +16,7 @@ Every source was read on 2026-12-13. Regulation text is the eCFR, Title 45 "up t
 
   No BAA is needed between the Practice and a payer, between DoulaCloud and a payer, or between DoulaCloud and Stedi's own subcontractors.
 - **A Practice that takes only cash and never sends a transaction is not a covered entity.** DoulaCloud is not its business associate, and HIPAA does not reach its records. It becomes a covered entity the moment DoulaCloud sends its first eligibility check or claim, and from then on **everything DoulaCloud holds for that Practice is protected health information**, not only the claim fields. A Practice that already bills electronically somewhere else is a covered entity today.
-- **Google Cloud's BAA is unchanged.** It already names DoulaCloud's entity, and Google is DoulaCloud's subcontractor. **Stripe's no-PHI rule is unchanged and gets stricter in practice:** claim and remittance data never reaches Stripe, and Medicaid money goes from the payer to the Practice's bank, never through DoulaCloud or Stripe.
+- **Google Cloud's BAA is unchanged.** It already names DoulaCloud's entity, and Google is DoulaCloud's subcontractor. **Stripe's no-PHI rule is unchanged and gets stricter in practice:** claim and remittance data never reaches Stripe, and Medicaid money goes from the payer to the Practice's bank, never through DoulaCloud or Stripe. **Left open:** whether a covered Practice's ordinary Stripe invoices to its Clients carry PHI (below).
 - **Nothing here changes the #809 route.** It adds three build constraints: JSON-only with Stedi, a BAA gate before the first 270, and every claims service on Google's covered list. It also answers half of [#3372](https://github.com/markgoho/doula-cloud/issues/3372)'s question 5: the law needs no BAA naming each Practice (below).
 
 ## The words, from the regulation
@@ -181,7 +181,11 @@ Stedi's terms are fixed, like Google's. DoulaCloud's promises to Practices must 
 - **Unchanged rule, and now load-bearing:** no PHI to a vendor without a BAA. Stripe's Services Agreement §4.5: "User must not provide Protected Health Information to Stripe as part of Third Party Data", with PHI defined by reference to 45 CFR 160.103 ([`stripe-invoice-line-item-phi-risk.md`](stripe-invoice-line-item-phi-risk.md)).
 - **No claim data in Stripe.** Payer, Medicaid ID, HCPCS and ICD-10 codes, claim number, 277CA and 835 content: none of it goes into any Stripe field.
 - **Medicaid money never touches Stripe.** It moves from the payer to the Practice's bank by EFT, and the 835 says what was paid. Reconciling a paid claim against an Invoice happens inside DoulaCloud, on Google Cloud.
-- **One premise moves (inference; flagged, not decided here):** [`stripe-invoice-line-item-phi-risk.md`](stripe-invoice-line-item-phi-risk.md) rests partly on its Q2, that HIPAA's machinery "likely does not" apply to a Practice. For a Practice that is a covered entity, that no longer holds. A Client's name on that Practice's invoice is payment information of a health care provider. HIPAA §1179 (42 U.S.C. 1320d-8, https://www.law.cornell.edu/uscode/text/42/1320d-8) takes payment processing for health care out of the rules for an entity acting as or for a financial institution, so Stripe's handling of the payment itself is outside HIPAA. Stripe's contract bar on PHI still stands. The existing rules ("Professional services" as the label, no clinical text) are what keep the invoice clear, and they now carry weight for that Practice.
+- **Open, not settled here: a covered Practice's own Stripe invoices.** [`stripe-invoice-line-item-phi-risk.md`](stripe-invoice-line-item-phi-risk.md) rests partly on its Q2, that HIPAA's machinery "likely does not" apply to a Practice. For a Practice that is a covered entity, that premise no longer holds. Two readings, neither tested here:
+  - **PHI reaches Stripe anyway.** An invoice from a covered health care provider names the Client and the amount, and so carries payment information about health care for an identified person. ADR-0012 treated an address paired with a named Practice as PHI with no clinical text at all. On that test the "Professional services" label does not cure it, because the invoice still comes from the Practice.
+  - **The payment exemption covers it.** HIPAA §1179 (42 U.S.C. 1320d-8) excludes an entity's activities in processing, billing and collecting a payment for health care when it acts as or for a financial institution. That was read only as a summary, because the page refused verbatim quotation. Whether Stripe's hosted invoicing for a Connect account falls inside it was not examined, and Stripe's Services Agreement §4.5 bars PHI either way.
+
+  This does not change DoulaCloud's role, the BAA chain or the #809 route. It does mean "Stripe is unchanged" holds for claim data, but not yet for a covered Practice's ordinary invoices. That needs its own research before claims billing ships.
 
 ## What this leaves open
 
@@ -200,7 +204,7 @@ Read 2026-12-13 unless marked.
 - 90 FR 898, HIPAA Security Rule proposed rule, 2025-01-06 (status checked through the Federal Register API)
 - CMS, GL-2022-03, "Guidance on HIPAA Covered Entities' responsibility to require that Business Associates' comply", 2022-03-22: https://www.cms.gov/files/document/guidance-letter-business-associate.pdf
 - CMS, Covered Entity Charts: https://www.cms.gov/files/document/coveredentitychartspdf
-- 42 U.S.C. 1320d-8 (HIPAA §1179): https://www.law.cornell.edu/uscode/text/42/1320d-8
+- 42 U.S.C. 1320d-8 (HIPAA §1179): https://www.law.cornell.edu/uscode/text/42/1320d-8. Read as a summary only; the page refused verbatim quotation.
 - Stedi BAA, version 2.1, effective 2026-11-19: https://legal.stedi.com/legal/baa
 - Stedi, submit professional claims: https://www.stedi.com/docs/healthcare/submit-professional-claims
 - Stedi, professional claims API reference (legacy JSON): https://www.stedi.com/docs/healthcare/api-reference/post-healthcare-claims
