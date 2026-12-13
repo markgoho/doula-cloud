@@ -90,11 +90,15 @@ function withoutComments(file: string, text: string): string {
     .replace(/(^|\s)\/\/.*$/gm, '$1');
 }
 
+const JOINED = /['"]\.\.['"]\s*,\s*['"]([A-Za-z0-9_.-]+)['"]/g;
+
 export function literalsIn(file: string, text: string): string[] {
+  const source = withoutComments(file, text);
   const pattern = /\.(ya?ml|sh|toml)$/.test(file) ? TOKEN : LITERAL;
-  return [...withoutComments(file, text).matchAll(pattern)].map(
-    ([, literal]) => literal ?? ''
-  );
+  return [
+    ...[...source.matchAll(pattern)].map(([, literal]) => literal ?? ''),
+    ...[...source.matchAll(JOINED)].map(([, name]) => `../${name}/`),
+  ];
 }
 
 export type Tracked = { files: Set<string>; dirs: Set<string> };
@@ -138,7 +142,7 @@ function resolveLiteral(
     ].find((name) => repo.files.has(name));
     if (file) return file;
     const dir = candidate.endsWith('/') ? candidate : candidate + '/';
-    if (repo.dirs.has(dir) && dir.split('/').length > 2) return dir;
+    if (repo.dirs.has(dir)) return dir;
   }
   return undefined;
 }
@@ -162,33 +166,73 @@ function widen(target: string, from: string): string {
     : path.posix.dirname(target) + '/';
 }
 
+const isTest = (file: string) => /\.(spec|test)\.[a-z]+$|_test\.go$/.test(file);
+
+// `known` adds paths that are gone from the checkout, a pull request's
+// deletions and the old side of its renames, so a read of one still
+// resolves and still turns its reader on.
 export function findEdges(
   repoFiles: readonly string[],
   read: (file: string) => string,
-  alwaysRun: ReadonlySet<string>
+  alwaysRun: ReadonlySet<string>,
+  known: readonly string[] = []
 ): Edge[] {
-  const repo = tracked(repoFiles);
+  const repo = tracked([...repoFiles, ...known]);
+  const present = new Set(repoFiles);
   const edges: Edge[] = [];
+  const seenBy = new Map<Job | 'all', Set<string>>();
+  const queue: { consumer: Job | 'all'; target: string }[] = [];
+  const add = (consumer: Job | 'all', from: string, found: string) => {
+    const target = widen(found, from);
+    const covered = ownJobs(target.endsWith('/') ? target + '_' : target);
+    if (consumer !== 'all' && covered.includes(consumer)) return;
+    if (consumer === 'all' && covered.length === ALL.length) return;
+    const seen = seenBy.get(consumer) ?? new Set<string>();
+    seenBy.set(consumer, seen);
+    if (!seen.has(target)) edges.push({ consumer, from, target });
+    seen.add(target);
+    const imported =
+      CODE_EXTENSIONS.test(found) &&
+      (CODE_EXTENSIONS.test(from) || /\.ya?ml$/.test(from));
+    const key = `follow:${target}`;
+    if (imported && !seen.has(key)) {
+      seen.add(key);
+      queue.push({ consumer, target });
+    }
+  };
   const scan = (
     from: string,
     text: string,
     consumer: Job | 'all',
-    root: string
+    root: string,
+    inside = ''
   ) => {
-    const seen = new Set<string>();
     for (const literal of literalsIn(from, text)) {
       const found = resolveLiteral(literal, from, root, repo);
-      if (!found) continue;
-      const target = widen(found, from);
-      const covered = ownJobs(target.endsWith('/') ? target + '_' : target);
-      if (
-        seen.has(target) ||
-        (consumer !== 'all' && covered.includes(consumer))
-      )
-        continue;
-      if (consumer === 'all' && covered.length === ALL.length) continue;
-      seen.add(target);
-      edges.push({ consumer, from, target });
+      if (!found || (inside && found.startsWith(inside))) continue;
+      add(consumer, from, found);
+    }
+  };
+  // What a reader reaches through another tree's code it reaches too: the
+  // files a reached directory or script imports, until nothing new is found.
+  const follow = () => {
+    while (queue.length) {
+      const { consumer, target } = queue.pop()!;
+      const reached = target.endsWith('/')
+        ? repoFiles.filter((file) => file.startsWith(target))
+        : [target];
+      for (const file of reached) {
+        if (!CODE_EXTENSIONS.test(file) || isTest(file) || !present.has(file))
+          continue;
+        const root = treeOf(file) ?? path.posix.dirname(file);
+        scan(
+          file,
+          read(file),
+          consumer,
+          root,
+          target.endsWith('/') ? target : ''
+        );
+      }
     }
   };
   for (const from of repoFiles) {
@@ -206,6 +250,7 @@ export function findEdges(
     else if (from.startsWith('.github/actions/'))
       scan(from, read(from), 'all', path.posix.dirname(from));
   }
+  follow();
   return edges;
 }
 
@@ -302,7 +347,10 @@ if (import.meta.main) {
     const edges = findEdges(
       files,
       (file) => readFileSync(file, 'utf8'),
-      alwaysRunSpecs(ci)
+      alwaysRunSpecs(ci),
+      changes.flatMap(({ file, previous }) =>
+        previous ? [file, previous] : [file]
+      )
     );
     result = classify(changes, edges);
   }

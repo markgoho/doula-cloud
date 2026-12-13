@@ -194,6 +194,78 @@ describe('findEdges', () => {
   });
 });
 
+describe('findEdges, following and gone files', () => {
+  const pairsOf = (
+    files: string[],
+    sources: Record<string, string>,
+    known: string[] = []
+  ) =>
+    findEdges(files, (file) => sources[file] ?? '', new Set(), known).map(
+      ({ consumer, target }) => `${consumer} <- ${target}`
+    );
+
+  test('follows what an imported tree imports outside itself', () => {
+    const pairs = pairsOf(
+      ['ops/src/a.ts', 'app/src/lib/b.ts', 'app/scripts/c.ts'],
+      {
+        'ops/src/a.ts': "import b from '../../app/src/lib/b.ts';",
+        'app/src/lib/b.ts': "import c from '../../scripts/c.ts';",
+      }
+    );
+    expect(pairs).toEqual(['ops <- app/src/lib/', 'ops <- app/scripts/']);
+  });
+
+  test('does not follow a file a Go test reads as text', () => {
+    const pairs = pairsOf(
+      ['api/x_test.go', 'app/src/lib/b.ts', 'app/e2e/c.ts'],
+      {
+        'api/x_test.go': 'os.ReadFile("../app/src/lib/b.ts")',
+        'app/src/lib/b.ts': "import c from '../../e2e/c.ts';",
+      }
+    );
+    expect(pairs).toEqual(['api <- app/src/lib/b.ts']);
+  });
+
+  test('does not follow a test file inside an imported tree', () => {
+    const pairs = pairsOf(
+      [
+        'ops/src/a.ts',
+        'app/src/lib/b.ts',
+        'app/src/lib/b.spec.ts',
+        'app/e2e/c.ts',
+      ],
+      {
+        'ops/src/a.ts': "import b from '../../app/src/lib/b.ts';",
+        'app/src/lib/b.spec.ts': "import c from '../../e2e/c.ts';",
+      }
+    );
+    expect(pairs).toEqual(['ops <- app/src/lib/']);
+  });
+
+  test('a glob of a whole top-level tree is an edge', () => {
+    const pairs = pairsOf(['app/src/lib/x.spec.ts', 'docs/a.md'], {
+      'app/src/lib/x.spec.ts': "globFiles('docs/**/*.md', { cwd: repoRoot });",
+    });
+    expect(pairs).toEqual(['app <- docs/']);
+  });
+
+  test('a path joined from segments is an edge', () => {
+    const pairs = pairsOf(['app/src/lib/x.spec.ts', 'docs/adr/a.md'], {
+      'app/src/lib/x.spec.ts': "path.join(appRoot, '..', 'docs', 'adr');",
+    });
+    expect(pairs).toEqual(['app <- docs/']);
+  });
+
+  test('a read of a file the pull request deletes still resolves', () => {
+    const files = ['api/x_test.go'];
+    const sources = { 'api/x_test.go': 'os.ReadFile("../terraform/gone.tf")' };
+    expect(pairsOf(files, sources)).toEqual([]);
+    expect(pairsOf(files, sources, ['terraform/gone.tf'])).toEqual([
+      'api <- terraform/gone.tf',
+    ]);
+  });
+});
+
 describe('classify', () => {
   const edges: Edge[] = [
     { consumer: 'ops', from: 'ops/x.ts', target: 'app/src/lib/' },
@@ -231,6 +303,19 @@ describe('classify', () => {
       []
     );
     expect(affected.ops).toBe(true);
+  });
+
+  test('a rename turns on a reader of its old path', () => {
+    const { affected } = classify(
+      [
+        {
+          file: 'app/src/lib/register.ts',
+          previous: 'app/src/lib/clientRegister.ts',
+        },
+      ],
+      edges
+    );
+    expect(affected.api).toBe(true);
   });
 
   test('each job it turns on carries the file that did it', () => {
