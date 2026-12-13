@@ -161,7 +161,7 @@ func PutHandler() http.Handler {
 		}
 		if refusal := after.normalize(); len(refusal) > 0 {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"billing details are invalid", refusal)
+				"Check the billing details and try again", refusal)
 			return
 		}
 
