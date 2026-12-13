@@ -208,17 +208,7 @@ func namedDoulas(lines []issuableLine) []string {
 func IssueHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		ctx, tx := r.Context(), c.Tx
-		if err := lockEngagement(ctx, tx, c.EngagementID); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		status, ok := resolveDraft(w, r, c)
-		if !ok {
-			return
-		}
-		if status != StatusDraft {
-			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgNotIssuable, nil)
+		if !lockedDraft(w, r, c, MsgNotIssuable) {
 			return
 		}
 		superbillID := c.ID("superbillId")

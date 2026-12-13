@@ -149,6 +149,25 @@ func resolveDraft(w http.ResponseWriter, r *http.Request, c staffauth.Call) (Sta
 	return status, true
 }
 
+// lockedDraft takes the Engagement's lock and resolves the Superbill, writing
+// the refusal itself when there is none or it is no longer a draft.
+func lockedDraft(w http.ResponseWriter, r *http.Request, c staffauth.Call, notDraft string) bool {
+	if err := lockEngagement(r.Context(), c.Tx, c.EngagementID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return false
+	}
+	status, ok := resolveDraft(w, r, c)
+	if !ok {
+		return false
+	}
+	if status != StatusDraft {
+		apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, notDraft, nil)
+		return false
+	}
+	return true
+}
+
 func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
 	zone, err := practicetimezone.Load(ctx, tx, practiceID)
 	if err != nil {
@@ -438,17 +457,7 @@ func PutLinesHandler() http.Handler {
 		if !checkLines(w, req.Lines, today) {
 			return
 		}
-		if err := lockEngagement(ctx, tx, c.EngagementID); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		status, ok := resolveDraft(w, r, c)
-		if !ok {
-			return
-		}
-		if status != StatusDraft {
-			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgNotADraft, nil)
+		if !lockedDraft(w, r, c, MsgNotADraft) {
 			return
 		}
 		superbillID := c.ID("superbillId")
