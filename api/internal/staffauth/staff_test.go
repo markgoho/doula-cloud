@@ -3,6 +3,7 @@ package staffauth_test
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,6 +73,34 @@ func TestListStaffHandler_Success(t *testing.T) {
 	}
 	if owner.EmploymentType != employeeType {
 		t.Fatalf("owner employmentType = %q, want employee", owner.EmploymentType)
+	}
+}
+
+func TestListStaffHandler_HasNPIIsABooleanAndNeverTheNumber(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	withNPI := e.Colleague()
+	withoutNPI := e.Colleague()
+	blankNPI := e.Colleague()
+	for id, npi := range map[string]string{withNPI.ID: validNPI, blankNPI.ID: ""} {
+		if _, err := e.DB.Admin.ExecContext(t.Context(), `UPDATE staff SET npi = $2 WHERE id = $1`, id, npi); err != nil {
+			t.Fatalf("set npi: %v", err)
+		}
+	}
+
+	got := map[string]bool{}
+	for _, s := range e.roster("").Members {
+		got[s.StaffID] = s.HasNPI
+	}
+	want := map[string]bool{e.Staff.ID: false, withNPI.ID: true, withoutNPI.ID: false, blankNPI.ID: false}
+	for id, w := range want {
+		if got[id] != w {
+			t.Errorf("hasNpi for %s = %v, want %v", id, got[id], w)
+		}
+	}
+
+	raw := reqtest.Expect[map[string]any](t, http.MethodGet, e.PracticeURL("/staff"), http.StatusOK, e.SignedIn)
+	if strings.Contains(fmt.Sprint(raw), validNPI) {
+		t.Fatalf("roster body carries the NPI itself: %v", raw)
 	}
 }
 

@@ -44,6 +44,8 @@ type StaffSummary struct {
 	// the only staleness signal there is: nothing prompts a re-assertion.
 	WorkState           string    `json:"workState"`
 	WorkStateReportedAt time.Time `json:"workStateReportedAt"`
+	// HasNPI says whether an NPI is on file, never the number itself.
+	HasNPI bool `json:"hasNpi"`
 }
 
 // InvitationSummary is one pending Invitation: an address that has been
@@ -138,7 +140,7 @@ func ListStaffHandler() http.Handler {
 func listMembers(ctx context.Context, tx *sql.Tx, practiceID string) ([]StaffSummary, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT s.id, s.name, s.email, array_to_string(pm.roles, ','), pm.employment_type::text,
-		        s.work_state, s.work_state_reported_at
+		        s.work_state, s.work_state_reported_at, COALESCE(s.npi, '') <> ''
 		 FROM staff s
 		 JOIN practice_memberships pm ON pm.staff_id = s.id
 		 WHERE pm.practice_id = $1
@@ -156,7 +158,7 @@ func listMembers(ctx context.Context, tx *sql.Tx, practiceID string) ([]StaffSum
 	for rows.Next() {
 		var s StaffSummary
 		var roles string
-		if err := rows.Scan(&s.StaffID, &s.Name, &s.Email, &roles, &s.EmploymentType, &s.WorkState, &s.WorkStateReportedAt); err != nil {
+		if err := rows.Scan(&s.StaffID, &s.Name, &s.Email, &roles, &s.EmploymentType, &s.WorkState, &s.WorkStateReportedAt, &s.HasNPI); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("staffauth: scan member: %w", err)
 		}
