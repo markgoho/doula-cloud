@@ -3,7 +3,7 @@ import { counts } from './registers.js';
 
 export default defineSearchPage({
 	path: '/how-many-doulas',
-	related: ['/doula-legislation', '/tools/ny-medicaid-doula-fees'],
+	related: ['/doula-legislation', '/tools/medicaid-doula-fees'],
 	title: 'How many doulas and doula organizations are in the public registers',
 	description:
 		'A count of the doulas and doula organizations that the national provider register (NPPES) lists, by state, with the exact query, the date it was run and what the count leaves out.',

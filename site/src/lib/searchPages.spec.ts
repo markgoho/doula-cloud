@@ -42,6 +42,7 @@ describe('checkRelated (#3255)', () => {
 describe('defineSearchPage', () => {
 	it.each([
 		'/tools/doula-fee-calculator',
+		'/tools/medicaid-doula-fees/new-york',
 		'/compare/spreadsheets',
 		'/doula-legislation/new-york',
 		'/doula-legislation/new-york/s8622-2025',
@@ -57,7 +58,8 @@ describe('defineSearchPage', () => {
 	it.each([
 		'/tools',
 		'/tools/',
-		'/tools/a/b',
+		'/tools/a/b/c',
+		'/compare/a/b',
 		'/doula-legislation/new-york/s1/extra',
 		'/Tools/x',
 		'/terms',
