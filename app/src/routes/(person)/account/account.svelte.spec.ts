@@ -87,7 +87,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-const resendButton = () => testPage.getByRole('button', { name: 'Send a new verification link' });
+const resendButton = () => testPage.getByRole('button', { name: 'Resend' });
 
 async function setup(options: MockOptions = {}) {
 	mockApi(options);

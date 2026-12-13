@@ -344,7 +344,7 @@
 				key: 'email',
 				label: 'Email address',
 				value: email,
-				changes: 'to your email address',
+				changes: 'verification link',
 				isDetailShown: Boolean(resendNotice || resendError)
 			},
 			{
@@ -379,7 +379,7 @@
 				<Button
 					type="button"
 					variant="link"
-					label="Send a new verification link"
+					label="Resend"
 					loading={isResendingVerification}
 					{describedBy}
 					onClick={handleResendVerification}
@@ -584,7 +584,7 @@
 	summaryRows={[
 		{ label: 'Name', value: 'Given Family-name', action: 'Change' },
 		{ label: 'Where you work', value: ['New York', 'Last confirmed'], action: 'Change' },
-		{ label: 'Email address', value: 'given.family@example.com', action: 'Send a new verification link' },
+		{ label: 'Email address', value: 'given.family@example.com', action: 'Resend' },
 		{ label: 'Two-factor authentication', value: 'Off', action: 'Set up' }
 	]}
 	sections={[
