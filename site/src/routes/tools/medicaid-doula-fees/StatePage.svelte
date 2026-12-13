@@ -166,19 +166,26 @@ which is the only part that needs a script, and [state] passes nothing.
 <style>
 	.notice,
 	.note {
-		margin: 0;
+		margin-block: 0;
 		padding: var(--space-4);
 		border: var(--border-thin) solid var(--color-outline);
 		border-radius: var(--radius);
 		background-color: var(--color-surface-bright);
 	}
 
+	/* The table keeps the prose's edges, and scrolls inside them when it
+	   is wider. */
 	.scroll {
+		box-sizing: border-box;
+		inline-size: 100%;
+		max-inline-size: var(--page-measure);
+		margin-inline: auto;
 		overflow-x: auto;
 	}
 
 	table {
-		min-inline-size: min(100%, var(--page-measure, var(--measure)));
+		inline-size: 100%;
+		margin-inline: 0;
 		border-collapse: collapse;
 	}
 
@@ -194,6 +201,14 @@ which is the only part that needs a script, and [state] passes nothing.
 		border-block-end: var(--border-thin) solid var(--color-outline-variant);
 		text-align: start;
 		vertical-align: top;
+	}
+
+	:is(th, td):first-child {
+		padding-inline-start: 0;
+	}
+
+	:is(th, td):last-child {
+		padding-inline-end: 0;
 	}
 
 	/* An amount never breaks mid-number; the service column takes the squeeze. */
