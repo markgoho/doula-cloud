@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { CheckRead } from '../checkRead.svelte.ts';
 	import { monthName, readMonthlyCredits, type MonthlyCredits } from '../monthlyCredits.ts';
+	import { practiceLabel } from '../practices.ts';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
 
 	let {
@@ -51,7 +52,7 @@
 				<tbody>
 					{#each read.practices as practice (practice.id)}
 						<tr>
-							<th scope="row">{practice.name}</th>
+							<th scope="row">{practiceLabel(practice)}</th>
 							<td class="number">{practice.creditsBought}</td>
 							<td class="number">{practice.creditsSpent}</td>
 						</tr>
@@ -67,6 +68,9 @@
 			</table>
 		</div>
 		<p>Practices who bought again: {read.totals.practicesBoughtAgain}</p>
+		{#if read.practices.some((practice) => practice.forTesting)}
+			<p>A Practice for testing is listed but left out of the Total and of this count.</p>
+		{/if}
 	{/if}
 {/if}
 

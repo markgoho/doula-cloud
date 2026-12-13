@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { dormantFacts, readDormantPractices, type DormantPractice } from '../dormantPractices.ts';
 	import { PagedList } from '../pagedList.svelte.ts';
+	import { practiceLabel } from '../practices.ts';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
 	import SummaryList from '$ui/molecules/SummaryList.svelte';
 
@@ -23,7 +24,7 @@
 			{#each practices.state.items as practice (practice.id)}
 				<li>
 					<stack-l>
-						<h2>{practice.name}</h2>
+						<h2>{practiceLabel(practice)}</h2>
 						<SummaryList rows={dormantFacts(practice)} />
 					</stack-l>
 				</li>

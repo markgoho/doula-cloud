@@ -24,6 +24,7 @@ type practiceMonth struct {
 	CreditsBought int    `json:"creditsBought"`
 	CreditsSpent  int    `json:"creditsSpent"`
 	BoughtBefore  bool   `json:"boughtBefore"`
+	ForTesting    bool   `json:"forTesting"`
 }
 
 type monthTotals struct {
@@ -92,7 +93,7 @@ func readMonthlyCredits(r *http.Request, tx *sql.Tx, month, lastClosed time.Time
 	}
 
 	rows, err := tx.QueryContext(r.Context(),
-		`SELECT id, name, credits_bought, credits_spent, bought_before FROM ops_monthly_credits($1, $2)`,
+		`SELECT id, name, credits_bought, credits_spent, bought_before, for_testing FROM ops_monthly_credits($1, $2)`,
 		month, month.AddDate(0, 1, 0))
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
@@ -101,11 +102,14 @@ func readMonthlyCredits(r *http.Request, tx *sql.Tx, month, lastClosed time.Time
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var p practiceMonth
-		if err := rows.Scan(&p.ID, &p.Name, &p.CreditsBought, &p.CreditsSpent, &p.BoughtBefore); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.CreditsBought, &p.CreditsSpent, &p.BoughtBefore, &p.ForTesting); err != nil {
 			// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
 			return read, fmt.Errorf("scan monthly credits: %w", err)
 		}
 		read.Practices = append(read.Practices, p)
+		if p.ForTesting {
+			continue
+		}
 		read.Totals.CreditsBought += p.CreditsBought
 		read.Totals.CreditsSpent += p.CreditsSpent
 		if p.BoughtBefore && p.CreditsBought > 0 {

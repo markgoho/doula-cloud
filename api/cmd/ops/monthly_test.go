@@ -117,14 +117,36 @@ func TestMonthlyCredits_CountsTheMonthAskedForPerPracticeWithTotals(t *testing.T
 	}
 	got, _ := json.Marshal(read.Practices)
 	want := compactJSON(t, `[
-		{"id": "`+other+`", "name": "Atlas Doulas", "creditsBought": 3, "creditsSpent": 0, "boughtBefore": false},
-		{"id": "`+s.practiceID+`", "name": "Rooted Birth Collective", "creditsBought": 10, "creditsSpent": 2, "boughtBefore": true}
+		{"id": "`+other+`", "name": "Atlas Doulas", "creditsBought": 3, "creditsSpent": 0, "boughtBefore": false, "forTesting": false},
+		{"id": "`+s.practiceID+`", "name": "Rooted Birth Collective", "creditsBought": 10, "creditsSpent": 2, "boughtBefore": true, "forTesting": false}
 	]`)
 	if compactJSON(t, string(got)) != want {
 		t.Errorf("practices =\n%s\nwant\n%s", got, want)
 	}
 	if want := map[string]int{"creditsBought": 13, "creditsSpent": 2, "practicesBoughtAgain": 1}; !maps.Equal(read.Totals, want) {
 		t.Errorf("totals = %v, want %v", read.Totals, want)
+	}
+}
+
+func TestMonthlyCredits_ListsAPracticeForTestingMarkedAndCountsItInNoTotal(t *testing.T) {
+	s := newMonthlyStack(t)
+	test := testdb.SeedPractice(t, s.db, "Atlas Test")
+	s.exec(`UPDATE practices SET for_testing = true WHERE id = $1`, test)
+	s.signedUp(test, nyTime(time.July, 20))
+	s.purchase(test, 3, "pi_test_aug", nyTime(time.August, 3))
+	s.purchase(test, 7, "pi_test_sep", nyTime(time.September, 10))
+	s.consume(test, "Nadia Tester", nyTime(time.September, 12))
+
+	read := decodeMonthly(t, s.monthly("?month="+september, s.signedInCookie()))
+
+	if len(read.Practices) != 2 || string(read.Practices[0]["forTesting"]) != "true" || string(read.Practices[1]["forTesting"]) != "false" {
+		t.Fatalf("practices = %v, want the test Practice listed, marked, then the real one", read.Practices)
+	}
+	if string(read.Practices[0]["creditsBought"]) != "7" {
+		t.Errorf("test Practice bought = %s, want 7: the row keeps its own figures", read.Practices[0]["creditsBought"])
+	}
+	if want := map[string]int{"creditsBought": 10, "creditsSpent": 2, "practicesBoughtAgain": 1}; !maps.Equal(read.Totals, want) {
+		t.Errorf("totals = %v, want %v: only the real Practice counts", read.Totals, want)
 	}
 }
 
@@ -224,7 +246,7 @@ func TestMonthlyCredits_CarriesNoPersonAndWritesNoReadRow(t *testing.T) {
 		keys = append(keys, k)
 	}
 	slices.Sort(keys)
-	if want := []string{"boughtBefore", "creditsBought", "creditsSpent", "id", nameField}; !slices.Equal(keys, want) {
+	if want := []string{"boughtBefore", "creditsBought", "creditsSpent", "forTesting", "id", nameField}; !slices.Equal(keys, want) {
 		t.Errorf("fields = %v, want %v", keys, want)
 	}
 	if after := s.count(`SELECT count(*) FROM operator_acts`); after != before {

@@ -13,7 +13,8 @@ const quiet: DormantPractice = {
 	name: 'Quiet Hills Doulas',
 	signedUpAt: '2023-05-01T14:00:00Z',
 	balance: 4,
-	lastContactAt: '2024-10-01T16:00:00Z'
+	lastContactAt: '2024-10-01T16:00:00Z',
+	forTesting: false
 };
 
 describe('dormantFacts', () => {

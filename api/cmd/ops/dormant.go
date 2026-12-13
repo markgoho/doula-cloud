@@ -21,6 +21,7 @@ type dormantPractice struct {
 	SignedUpAt    time.Time  `json:"signedUpAt"`
 	Balance       int        `json:"balance"`
 	LastContactAt *time.Time `json:"lastContactAt"`
+	ForTesting    bool       `json:"forTesting"`
 }
 
 type dormantPage struct {
@@ -57,7 +58,7 @@ func dormantList(db *sql.DB) http.HandlerFunc {
 
 func readDormantPage(r *http.Request, tx *sql.Tx, notSeenSince time.Time, afterAt, afterID any) (dormantPage, error) {
 	rows, err := tx.QueryContext(r.Context(),
-		`SELECT id, name, signed_up_at, balance, last_contact_at FROM ops_dormant_practices($1, $2, $3, $4)`,
+		`SELECT id, name, signed_up_at, balance, last_contact_at, for_testing FROM ops_dormant_practices($1, $2, $3, $4)`,
 		notSeenSince, afterAt, afterID, practicePageSize+1)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
@@ -67,7 +68,7 @@ func readDormantPage(r *http.Request, tx *sql.Tx, notSeenSince time.Time, afterA
 	page := dormantPage{Items: []dormantPractice{}}
 	for rows.Next() {
 		var p dormantPractice
-		if err := rows.Scan(&p.ID, &p.Name, &p.SignedUpAt, &p.Balance, &p.LastContactAt); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.SignedUpAt, &p.Balance, &p.LastContactAt, &p.ForTesting); err != nil {
 			// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
 			return dormantPage{}, fmt.Errorf("scan dormant practice: %w", err)
 		}

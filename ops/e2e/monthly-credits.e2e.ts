@@ -28,6 +28,8 @@ function monthAfter(month: string): string {
 test('An operator reads the last closed month and then an earlier one', async ({ page, request }) => {
 	const name = `Harbor Doulas ${crypto.randomUUID().slice(0, 8)}`;
 	const lastClosed = seedMonthlyCreditsPractice(name);
+	const testName = `Proof ${crypto.randomUUID().slice(0, 8)}`;
+	seedMonthlyCreditsPractice(testName, true);
 	const earlier = monthBefore(lastClosed);
 	await signedInOperator(page, request, 'operator-monthly-password', 'Monthly Operator');
 
@@ -36,6 +38,10 @@ test('An operator reads the last closed month and then an earlier one', async ({
 	await expect(page.getByRole('heading', { name: 'Monthly Credits', level: 1 })).toBeVisible();
 	const table = page.getByRole('table', { name: `Credits in ${monthName(lastClosed)}` });
 	await expect(table.getByRole('row', { name: `${name} 4 0` })).toBeVisible();
+	await expect(table.getByRole('row', { name: `${testName} (for testing) 4 0` })).toBeVisible();
+	await expect(
+		page.getByText('A Practice for testing is listed but left out of the Total and of this count.')
+	).toBeVisible();
 	const picker = page.getByRole('combobox', { name: 'Month' });
 	await expect(picker).toHaveValue(lastClosed);
 	const inProgress = monthName(monthAfter(lastClosed));

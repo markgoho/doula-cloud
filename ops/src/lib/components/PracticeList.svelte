@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { PagedList } from '../pagedList.svelte.ts';
-	import { practiceFacts, readPractices, type PracticeList, type PracticeRow } from '../practices.ts';
+	import { practiceFacts, practiceLabel, readPractices, type PracticeList, type PracticeRow } from '../practices.ts';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
 	import DataTable from '$ui/organisms/DataTable.svelte';
 
@@ -35,7 +35,7 @@
 	})).filter((column) => column.label !== 'Source');
 
 	const columns = [
-		{ label: 'Practice', accessor: (practice: PracticeRow) => (practice.forTesting ? `${practice.name} (for testing)` : practice.name) },
+		{ label: 'Practice', accessor: practiceLabel },
 		...factColumns
 	];
 
