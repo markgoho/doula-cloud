@@ -119,6 +119,7 @@ func readRequestLinkPages(ctx context.Context, tx *sql.Tx) ([]page, error) {
 		   FROM practice_request_links l
 		   JOIN practices p ON p.id = l.practice_id
 		  WHERE l.enabled AND p.standing = 'active' AND p.slug IS NOT NULL
+		    AND NOT p.for_testing
 		  ORDER BY p.slug`)
 }
 
@@ -130,7 +131,7 @@ func readHostedPages(ctx context.Context, tx *sql.Tx) ([]page, error) {
 		`SELECT w.practice_id, p.slug
 		   FROM practice_websites w
 		   JOIN practices p ON p.id = w.practice_id
-		  WHERE w.mode = 'hosted'
+		  WHERE w.mode = 'hosted' AND NOT p.for_testing
 		  ORDER BY p.slug`)
 }
 
