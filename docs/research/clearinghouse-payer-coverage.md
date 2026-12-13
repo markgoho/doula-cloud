@@ -15,7 +15,7 @@ Same conventions as the earlier doc: **Confirmed** means a primary source says i
 
 ## 1. How this was done
 
-**Plan lists.** The list of Managed Care plans comes from CMS's Managed Care enrollment file for 2024 (`https://download.medicaid.gov/data/managed-care-enrollment-by-program-and-plan2024-table4.csv`, rows with Year 2024), the latest year it carries. Each state's mainstream comprehensive program is kept. Programs only for people on both Medicare and Medicaid, long-term care, senior and special-needs programs are dropped (New York's HARP and Medicaid Advantage Plus, Ohio's MyCare, Minnesota's MSHO, MSC+ and SNBC, Massachusetts's Senior Care Options, New Jersey's FIDE SNP, Pennsylvania's Community HealthChoices, Virginia's CCC Plus, DC's Dual Choice and its children's SSI program). A plan listed once per county (California, Massachusetts's ACOs, Oregon's PacificSource regions) is collapsed to the carrier that receives its claims. **This departs from the brief, which asked for each state agency's own plan list. The agency pages were not read in this pass** (KanCare's home page names no plans to an automated reader, and Nevada's DHCFP refused the connection). Contracts that changed after 2024 are therefore not reflected. The file is already known to be stale in two places: Healthy Blue Kansas and CareSource Nevada Medicaid, which both vendors list as Medicaid plans and which are added for that reason. That is the first thing to redo before building on a given state (see "What to do next").
+**Plan lists.** The list of Managed Care plans comes from CMS's Managed Care enrollment file for 2024 (`https://download.medicaid.gov/data/managed-care-enrollment-by-program-and-plan2024-table4.csv`, rows with Year 2024), the latest year it carries. Each state's mainstream comprehensive program is kept. Programs only for people on both Medicare and Medicaid, long-term care, senior and special-needs programs are dropped (New York's HARP and Medicaid Advantage Plus, Ohio's MyCare, Minnesota's MSHO, MSC+ and SNBC, Massachusetts's Senior Care Options, New Jersey's FIDE SNP, Pennsylvania's Community HealthChoices, Virginia's CCC Plus, DC's Dual Choice and its children's SSI program). A plan listed once per county (California, Massachusetts's ACOs, Oregon's PacificSource regions) is collapsed to the carrier that receives its claims. **This departs from the brief, which asked for each state agency's own plan list. The agency pages were not read in this pass** (KanCare's home page names no plans to an automated reader, and Nevada's DHCFP refused the connection). Contracts that changed after 2024 are therefore not reflected. The file is already known to be stale in two places: Healthy Blue Kansas and CareSource Nevada Medicaid, which both vendors list as Medicaid plans and which are added for that reason. That is the first thing to redo before building on a given state (see "What to do next"). A second pass on 2026-12-13 ([#3384](https://github.com/markgoho/doula-cloud/issues/3384)) read 13 state agencies' own lists in a browser; see "State agency plan lists" at the end of §3. The counts in "The short version" are still those of the 2024 file.
 
 Added on 2026-12-13, and kept out of the counts above:
 
@@ -380,6 +380,7 @@ How to read a cell. Claim.MD: `ID` then 837P (or **no 837P**), then ERA and elig
 | Molina Complete Care of Virginia | `MCC02` 837P, ERA | `MCC02` 837P, ERA (enroll), elig |  |
 | Sentara Health Plans | `54154` 837P, ERA, elig | `54154` 837P, ERA (enroll), elig |  |
 | UnitedHealthcare Community Plan | `87726` 837P, ERA, elig | `87726` 837P, ERA (enroll), elig | no state-specific row found; the UnitedHealthcare umbrella ID 87726 is the likely route (inference) |
+| Humana Healthy Horizons of Virginia (new 2025-07-01, not in the CMS 2024 file) | `61101` 837P, ERA, elig | `61101` 837P, ERA (enroll), elig | neither list names it; umbrella Humana row in both (inference) |
 
 ### Washington
 
@@ -418,8 +419,8 @@ How to read a cell. Claim.MD: `ID` then 837P (or **no 837P**), then ERA and elig
 | --- | --- | --- | --- |
 | Medicaid fee-for-service (does not pay doulas) | `77027` 837P, ERA, elig | `77027` 837P **enroll**, ERA (enroll), elig |  |
 | Aetna Better Health of Florida | `128FL` 837P, ERA, elig | `128FL` 837P, ERA (enroll), elig |  |
-| AmeriHealth Caritas Florida | `77003` 837P, ERA, elig | `77003` 837P, ERA (enroll), elig |  |
-| Children's Medical Services Network (specialty plan) | not found | not found | no row found in either list by name |
+| AmeriHealth Caritas Florida | `77003` 837P, ERA, elig | `77003` 837P, ERA (enroll), elig | not on AHCA's 2025-2030 plan grid (see "State agency plan lists") |
+| Children's Medical Services Network (specialty plan) | not found | not found | no row found in either list by name; not on AHCA's 2025-2030 plan grid |
 | Community Care Plan | `59065` 837P, ERA | `59065` 837P, ERA (enroll), elig |  |
 | Florida Community Care | `FLCCR` 837P, ERA | `FLCCR` 837P, ERA (enroll), no elig |  |
 | Humana Medical Plan (Humana Healthy Horizons) | `61101` 837P, ERA, elig | `61101` 837P, ERA (enroll), elig | umbrella Humana row in both lists (inference) |
@@ -440,6 +441,39 @@ How to read a cell. Claim.MD: `ID` then 837P (or **no 837P**), then ERA and elig
 | Oregon: Kaiser Foundation Health Plan of the Northwest | `93079` 837P, elig | `100178` 837P, no ERA, elig | neither lists ERA |
 | Rhode Island: Blue Cross & Blue Shield of Rhode Island | `00870` 837P, ERA, elig | `RIBLS` 837P, ERA (enroll), elig |  |
 
+### State agency plan lists (read 2026-12-13, #3384)
+
+Each list below was read on 2026-12-13 from the state Medicaid agency's own page or document, in Claude in Chrome or by direct download. "Matches" means the same carriers as the matrix rows above.
+
+| Jurisdiction | Plans the agency lists | Against the matrix | Source |
+| --- | --- | --- | --- |
+| Arizona | Arizona Complete Health - Complete Care Plan, Banner-University Family Care, Molina Healthcare, Mercy Care, Blue Cross Blue Shield of Arizona Health Choice, UnitedHealthcare Community Plan (ACC map "Effective October 1, 2024") | **Care 1st is not listed**; Health Choice Arizona now carries the Blue Cross Blue Shield of Arizona name | https://www.azahcccs.gov/Members/ProgramsAndCoveredServices/availableHealthPlans.html |
+| Florida | Aetna Better Health of Florida, Community Care Plan, Florida Community Care, Humana Medical Plan, Molina Healthcare, Simply Healthcare Plans, Sunshine State Health Plan, UnitedHealthcare (expanded benefits grid, effective 2025-02-01) | **AmeriHealth Caritas Florida and Children's Medical Services Network are not on it**. The 2025-2030 contract period has eight health plans | https://ahca.myflorida.com/medicaid/statewide-medicaid-managed-care/2025-2030-smmc-plans/expanded-benefits.html and its "Health Plan Expanded Benefits Grid 2025" PDF |
+| Illinois | Aetna Better Health of Illinois, Blue Cross Community Health Plan, CountyCare (Cook County only), Meridian Health Plan ("Former Youth in Care only"), Molina Healthcare; the managed care map is dated January 1, 2027 | **Meridian is listed only for former youth in care** (YouthCare), not as a general plan | https://hfs.illinois.gov/medicalclients/managedcare.html |
+| Kansas | Healthy Blue, Sunflower Health Plan, United Healthcare (2026 open enrollment) | **Aetna Better Health of Kansas is gone**; the page posts an "Aetna - Healthy Blue Change Letter". Healthy Blue Kansas is confirmed | https://www.kancare.ks.gov/apply-now/health-plans |
+| Louisiana | From 2027-01-01, four plans: Aetna Better Health, AmeriHealth Caritas of Louisiana, Humana Healthy Horizons in Louisiana, Louisiana Healthcare Connections | **Healthy Blue Louisiana ends 2026-12-31.** UnitedHealthcare is not among the "four remaining health plans"; that it has left is inference, as no page read says when | https://www.ldh.la.gov/medicaid/medicaid2027 |
+| Maryland | Aetna Better Health, CareFirst BlueCross BlueShield Community Health Plan Maryland, Jai Medical Systems, Kaiser Permanente, Maryland Physicians Care, MedStar Family Choice, Priority Partners, UnitedHealthcare Community Plan, Wellpoint Maryland | Matches. Priority Partners is "closed to new enrollments" | https://health.maryland.gov/mmcp/healthchoice/Documents/hc-mco-comparison-chart.pdf (undated) |
+| Nevada | Anthem Blue Cross and Blue Shield Healthcare Solutions, CareSource, Health Plan of Nevada, Molina Healthcare of Nevada, SilverSummit Healthplan | Matches; CareSource is confirmed. DHCFP's own site refused the connection in the browser too, so this is the Nevada Medicaid fiscal agent's page | https://www.medicaid.nv.gov/providers/enrollees/MCOinfo.aspx |
+| New Jersey | Aetna Better Health of New Jersey, Fidelis Care, Horizon NJ Health, UnitedHealthcare Community Plan, Wellpoint | Matches; "Wellcare of New Jersey" is Fidelis Care. Stedi's Fidelis Care row (`11315`) is New York's, so `14163` stays (inference) | https://www.nj.gov/humanservices/dmahs/individuals-families/familycare/health-plans/ |
+| New Mexico | Blue Cross Blue Shield of New Mexico, Molina Healthcare of New Mexico, Presbyterian Health Plan, UnitedHealthcare Community Plan of New Mexico | Matches | https://www.hca.nm.gov/get-help/turquoise-care-nm-medicaid-managed-care-program |
+| Oklahoma | Aetna Better Health of Oklahoma, Humana Healthy Horizons of Oklahoma, Oklahoma Complete Health (last modified 2026-07-06) | Matches | https://oklahoma.gov/ohca/soonerselect.html |
+| Oregon | 15 CCOs: Advanced Health, AllCare, Cascade Health Alliance, Columbia Pacific, Eastern Oregon, Health Share of Oregon, InterCommunity Health Network, Jackson Care Connect, PacificSource (three regions), Trillium (two regions), Umpqua Health Alliance, Yamhill Community Care | Matches. PacificSource is three regions on this page (Central Oregon, Columbia Gorge, Marion/Polk), not four | https://www.oregon.gov/oha/hsd/ohp/pages/coordinated-care-organizations.aspx |
+| Utah | Health Choice Utah, Healthy U, Molina Healthcare, SelectHealth Community Care (last modified 2026-10-06) | Matches | https://medicaid.utah.gov/managed-care/ |
+| Virginia | Aetna Better Health of Virginia, Anthem HealthKeepers Plus, Humana Healthy Horizons of Virginia (new), Sentara Health Plans, UnitedHealthcare of the Mid-Atlantic, from 2025-07-01 | **Molina Complete Care of Virginia is gone; Humana Healthy Horizons of Virginia is new** (row added above) | https://www.dmas.virginia.gov/media/o23jogwx/dmas-press-release-07-01-2025.pdf |
+
+**Not read, and why** (the matrix rows for these stay as the CMS 2024 file has them):
+
+- **California.** DHCS's directory is a county-by-county search. Its county map PDF shows plan models "As of January 1, 2024", not plan names (https://www.dhcs.ca.gov/individuals/medi-cal-managed-care-health-plan-directory/).
+- **Delaware and Washington.** The pages read name no plans (https://dhss.delaware.gov/dhss/dmma/medicaid.html; https://www.hca.wa.gov/free-or-low-cost-health-care/i-need-medical-dental-or-vision-care/apple-health-managed-care).
+- **Massachusetts, Michigan, New Hampshire, Rhode Island.** The agency pages refused the automated reader (HTTP 403). There was no browser pass in the time box.
+- **DC, Missouri, Ohio, Pennsylvania.** The URLs tried returned 404, and the current page wasn't found in the time box.
+- **Arkansas, Minnesota, New York.** Not reached in the time box.
+
+**New gaps from this pass:**
+
+- **Humana Healthy Horizons of Virginia.** Neither vendor's list names it. Both carry Humana's umbrella `61101`, whose Stedi names include Humana Healthy Horizons in Louisiana but not Virginia (inference that it routes there). Its standing is the same at both vendors, so it doesn't change the vendor choice.
+- **No plan found on a state list in this pass is missing from both vendors.** The plans dropped (Care 1st, Aetna Kansas, Molina Virginia, Healthy Blue Louisiana from 2027, AmeriHealth Caritas Florida, Children's Medical Services Network) remove rows. They also remove two of the earlier gaps: Aetna Better Health of Kansas and Children's Medical Services Network.
+
 ### The gaps, together
 
 - **In neither list by name:** Community Health Plan of Imperial Valley (California), HealthShare of Oregon (a coordinated care organization whose members' claims go to its partner plans, CareOregon among them, which both carry), AmeriHealth Caritas Northeast (Pennsylvania; Stedi lists it with no 837P), and Aetna Better Health of Kansas (both list it for eligibility only; whether it is still a KanCare plan was not read).
@@ -451,7 +485,7 @@ How to read a cell. Claim.MD: `ID` then 837P (or **no 837P**), then ERA and elig
   - **Stedi requires enrollment before the first 837P to East and West, and for ERA.** All four enrollments are "ONE_CLICK", meaning Stedi completes them with no signature or document from the provider. Each has a timeframe of "WEEKS". East's ERA enrollment does not take a requested effective date. Both rows aggregate ERA by NPI or TIN.
   - Claim.MD lists 837P, ERA and eligibility for both, and its enrollment flag is not public.
   - The sibling research (`doula-reimbursement-beyond-medicaid.md`) says PGBA processes both regions' claims. Neither list says so for East.
-- **Florida** pays no doula rate through fee-for-service, but its plans list doula care as an expanded benefit. Its 2024 plans are in the matrix. Both vendors carry every one except Children's Medical Services Network, a specialty plan found in neither list. Humana's and UnitedHealthcare's plans are reached only through umbrella IDs (inference).
+- **Florida** pays no doula rate through fee-for-service, but its plans list doula care as an expanded benefit. Its 2024 plans are in the matrix. Both vendors carry every one except Children's Medical Services Network, a specialty plan found in neither list, which AHCA's 2025-2030 grid no longer names. Humana's and UnitedHealthcare's plans are reached only through umbrella IDs (inference). Five of AHCA's eight current plans pay a doula on a claim by their own provider documents (`doula-reimbursement-beyond-medicaid.md` §4), and every one of the five is carried by both vendors.
 - **Commercial carriers in the five mandate states** (Colorado, Delaware, Louisiana, Oregon, Rhode Island): the matrix covers each state's Blue plan, plus Providence and Kaiser in Oregon. The national carriers are in the national table. Market share was not checked, so "largest" here means the state's Blue plan, not a measured ranking. Both vendors carry all seven. Stedi requires enrollment before the first 837P to Highmark Delaware and Louisiana Blue, and neither vendor lists ERA for Kaiser Northwest.
 - **Elevance (Anthem) has no national payer ID** at either vendor. Each Anthem state plan has its own row, and whether a state's commercial Anthem row carries its Medicaid plan (California's Anthem Blue Cross Partnership Plan, New York's HealthPlus) is not stated.
 
@@ -561,7 +595,7 @@ A further caveat: Stedi requires enrollment before the first claim in 17 fee-for
    - Does each umbrella row receive Medicaid claims for the plans named in its alternate names?
    - Does either require anything of a platform that submits for hundreds of unrelated Tax IDs from one account, such as a reseller agreement, or a BAA naming each Practice?
 4. **The state agencies (no call needed, a browser pass):**
-   - The current Managed Care plan list in each of the 26 states, to replace the 2024 CMS file.
+   - The current Managed Care plan list in each of the 26 states, to replace the 2024 CMS file. Done for 12 of them and Florida on 2026-12-13 (§3, "State agency plan lists").
 
 ## Corrections to `claims-clearinghouses.md`
 
@@ -571,7 +605,7 @@ A further caveat: Stedi requires enrollment before the first claim in 17 fee-for
 
 ## What to do next
 
-- Re-read each state agency's current Managed Care plan list, starting with the states DoulaCloud will launch claims in, and update the tables.
+- Re-read the current Managed Care plan list for the 14 jurisdictions not read on 2026-12-13 ("State agency plan lists", §3), starting with the states DoulaCloud will launch claims in, and update the tables.
 - Open a free Claim.MD test account and a Stedi sandbox, and pull Claim.MD's authenticated payer list to fill its enrollment column.
 - Recheck Stedi's public payer endpoint at build time; it is the same data its API serves.
 
