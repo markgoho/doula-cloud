@@ -13,7 +13,7 @@
 // callers are hooks that must fail open, and a module that ran a git
 // command at import time would throw before either one's own try/catch
 // could catch it.
-import fs from 'node:fs'; // node-import:ignore: readdirSync; Bun has no directory listing, and the exported function stays sync
+import fs from 'node:fs'; // node-import:ignore: readdirSync and readFileSync in an exported sync function; Bun.file reads are async
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 export interface WorktreeOffset {

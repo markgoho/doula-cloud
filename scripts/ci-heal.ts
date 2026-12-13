@@ -35,17 +35,34 @@ function fail(message: string): never {
   process.exit(1);
 }
 
+function runGh(args: string[]): {
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+} {
+  try {
+    const result = Bun.spawnSync([process.env.GH_BIN || 'gh', ...args], {
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    return {
+      exitCode: result.exitCode,
+      stdout: result.stdout.toString(),
+      stderr: result.stderr.toString(),
+    };
+  } catch (error) {
+    return { exitCode: null, stdout: '', stderr: String(error) };
+  }
+}
+
 function gh(args: string[]): string {
-  const result = Bun.spawnSync([process.env.GH_BIN || 'gh', ...args], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
+  const result = runGh(args);
   if (result.exitCode !== 0) {
     fail(
-      `gh ${args.join(' ')} failed (exit ${result.exitCode}): ${result.stderr.toString()}`
+      `gh ${args.join(' ')} failed (exit ${result.exitCode}): ${result.stderr}`
     );
   }
-  return result.stdout.toString();
+  return result.stdout;
 }
 
 async function readRun(): Promise<Run> {
@@ -90,15 +107,12 @@ if (run.conclusion !== 'failure') {
     if (dryRun) {
       console.log(`dry run: would POST ${endpoint}`);
     } else {
-      const rerun = Bun.spawnSync(
-        [process.env.GH_BIN || 'gh', 'api', '--method', 'POST', endpoint],
-        { stdout: 'pipe', stderr: 'pipe' }
-      );
+      const rerun = runGh(['api', '--method', 'POST', endpoint]);
       if (rerun.exitCode === 0) {
         console.log(`reran the failed jobs of run ${run.id}`);
       } else {
         console.error(
-          `::error::ci-heal: gh api POST ${endpoint} failed (exit ${rerun.exitCode}): ${rerun.stderr.toString()}`
+          `::error::ci-heal: gh api POST ${endpoint} failed (exit ${rerun.exitCode}): ${rerun.stderr}`
         );
         if (run.head_branch === 'trunk' && run.event !== 'pull_request') {
           console.log('the rerun was refused on trunk: opening its alarm');
