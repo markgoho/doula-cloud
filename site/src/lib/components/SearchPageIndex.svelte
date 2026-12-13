@@ -50,11 +50,9 @@ and linked.
 <ReadingPage {title} {updated} markLinksHome>
 	{#if isGrouped}
 		{#each groups as group (group.section.path)}
-			<section>
-				<stack-l>
-					<h2><a href={group.section.path}>{group.section.name}</a></h2>
-					<PageCards pages={group.pages} hasKind={false} />
-				</stack-l>
+			<section class="stack-l">
+				<h2><a href={group.section.path}>{group.section.name}</a></h2>
+				<PageCards pages={group.pages} hasKind={false} />
 			</section>
 		{/each}
 	{:else}

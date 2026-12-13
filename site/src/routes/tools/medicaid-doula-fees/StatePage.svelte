@@ -54,44 +54,42 @@ which is the only part that needs a script, and [state] passes nothing.
 
 	{#if fees.services.length > 0}
 		<PageSection heading="The rates">
-			<div class="scroll">
-				<table>
-					{#if fees.caption !== undefined}
-						<caption>{fees.caption}</caption>
-					{/if}
-					<thead>
+			<table>
+				{#if fees.caption !== undefined}
+					<caption>{fees.caption}</caption>
+				{/if}
+				<thead>
+					<tr>
+						<th scope="col">Service</th>
+						{#each fees.regions as region (region.id)}
+							<th scope="col">{region.label}</th>
+						{/each}
+					</tr>
+				</thead>
+				<tbody>
+					{#each fees.services as service (service.id)}
 						<tr>
-							<th scope="col">Service</th>
+							<th scope="row">
+								{service.label}{#if service.code !== undefined}&nbsp;({service.code}){/if}
+								{#if service.detail !== undefined}
+									<span class="detail">{service.detail}</span>
+								{/if}
+							</th>
 							{#each fees.regions as region (region.id)}
-								<th scope="col">{region.label}</th>
+								<td>{formatCents(service.cents[region.id] ?? 0)}</td>
 							{/each}
 						</tr>
-					</thead>
-					<tbody>
-						{#each fees.services as service (service.id)}
-							<tr>
-								<th scope="row">
-									{service.label}{#if service.code !== undefined}&nbsp;({service.code}){/if}
-									{#if service.detail !== undefined}
-										<span class="detail">{service.detail}</span>
-									{/if}
-								</th>
-								{#each fees.regions as region (region.id)}
-									<td>{formatCents(service.cents[region.id] ?? 0)}</td>
-								{/each}
-							</tr>
-						{/each}
-						{#if fees.maximumLabel !== undefined}
-							<tr>
-								<th scope="row">{fees.maximumLabel}</th>
-								{#each maximums as cents, index (fees.regions[index]?.id)}
-									<td>{formatCents(cents)}</td>
-								{/each}
-							</tr>
-						{/if}
-					</tbody>
-				</table>
-			</div>
+					{/each}
+					{#if fees.maximumLabel !== undefined}
+						<tr>
+							<th scope="row">{fees.maximumLabel}</th>
+							{#each maximums as cents, index (fees.regions[index]?.id)}
+								<td>{formatCents(cents)}</td>
+							{/each}
+						</tr>
+					{/if}
+				</tbody>
+			</table>
 		</PageSection>
 
 		{#if calculator !== undefined}
@@ -173,19 +171,12 @@ which is the only part that needs a script, and [state] passes nothing.
 		background-color: var(--color-surface-bright);
 	}
 
-	/* The table keeps the prose's edges, and scrolls inside them when it
-	   is wider. */
-	.scroll {
+	/* The table keeps the prose's edges. */
+	table {
 		box-sizing: border-box;
 		inline-size: 100%;
 		max-inline-size: var(--page-measure);
 		margin-inline: auto;
-		overflow-x: auto;
-	}
-
-	table {
-		inline-size: 100%;
-		margin-inline: 0;
 		border-collapse: collapse;
 	}
 

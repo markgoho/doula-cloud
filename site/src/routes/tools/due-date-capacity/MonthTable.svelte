@@ -27,33 +27,27 @@ never color alone.
 	}
 </script>
 
-<div class="scroll">
-	<table>
-		<caption>{caption}</caption>
-		<thead>
-			<tr>
-				<th scope="col">Month</th>
-				<th scope="col">Could give birth</th>
-				<th scope="col">With {birthsPerMonth} a month</th>
+<table>
+	<caption>{caption}</caption>
+	<thead>
+		<tr>
+			<th scope="col">Month</th>
+			<th scope="col">Could give birth</th>
+			<th scope="col">With {birthsPerMonth} a month</th>
+		</tr>
+	</thead>
+	<tbody>
+		{#each months as month (month.label)}
+			<tr class={month.status}>
+				<th scope="row">{month.label}</th>
+				<td>{month.count}</td>
+				<td>{words(month.status, month.count)}</td>
 			</tr>
-		</thead>
-		<tbody>
-			{#each months as month (month.label)}
-				<tr class={month.status}>
-					<th scope="row">{month.label}</th>
-					<td>{month.count}</td>
-					<td>{words(month.status, month.count)}</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
-</div>
+		{/each}
+	</tbody>
+</table>
 
 <style>
-	.scroll {
-		overflow-x: auto;
-	}
-
 	table {
 		min-inline-size: min(100%, var(--page-measure, var(--measure)));
 		border-collapse: collapse;

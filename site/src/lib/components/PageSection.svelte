@@ -1,7 +1,7 @@
 <!--
 @component
 One headed section of a ReadingPage: an `h2` and the paragraphs under it,
-spaced by a default `stack-l` so the heading sits closer to its own text
+spaced as a default stack so the heading sits closer to its own text
 than to the section before it.
 -->
 <script lang="ts">
@@ -17,11 +17,9 @@ than to the section before it.
 	let { heading, id, children }: Properties = $props();
 </script>
 
-<section {id}>
-	<stack-l>
-		<h2>{heading}</h2>
-		{@render children()}
-	</stack-l>
+<section {id} class="stack-l">
+	<h2>{heading}</h2>
+	{@render children()}
 </section>
 
 <style>

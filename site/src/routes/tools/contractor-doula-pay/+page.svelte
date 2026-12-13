@@ -34,30 +34,28 @@ calculator under it is added by script and reads the same pay.ts.
 			A client's package is {formatCents(EXAMPLE.feeCents)}. You pay the contractor {percent}% of it.
 			In a month, {EXAMPLE.clients} clients book that package.
 		</p>
-		<div class="scroll">
-			<table>
-				<caption>{formatCents(EXAMPLE.feeCents)} package, {percent}% to the contractor</caption>
-				<thead>
-					<tr>
-						<th scope="col"></th>
-						<th scope="col">You pay the contractor</th>
-						<th scope="col">You keep</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr>
-						<th scope="row">For each client</th>
-						<td>{formatCents(example.perClient.contractorCents)}</td>
-						<td>{formatCents(example.perClient.agencyCents)}</td>
-					</tr>
-					<tr>
-						<th scope="row">For {example.clients} clients in a month</th>
-						<td>{formatCents(example.contractorCents)}</td>
-						<td>{formatCents(example.agencyCents)}</td>
-					</tr>
-				</tbody>
-			</table>
-		</div>
+		<table>
+			<caption>{formatCents(EXAMPLE.feeCents)} package, {percent}% to the contractor</caption>
+			<thead>
+				<tr>
+					<th scope="col"></th>
+					<th scope="col">You pay the contractor</th>
+					<th scope="col">You keep</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<th scope="row">For each client</th>
+					<td>{formatCents(example.perClient.contractorCents)}</td>
+					<td>{formatCents(example.perClient.agencyCents)}</td>
+				</tr>
+				<tr>
+					<th scope="row">For {example.clients} clients in a month</th>
+					<td>{formatCents(example.contractorCents)}</td>
+					<td>{formatCents(example.agencyCents)}</td>
+				</tr>
+			</tbody>
+		</table>
 		<p>
 			If you pay the contractor a flat {formatCents(50_000)} for each client instead, you keep {formatCents(
 				EXAMPLE.feeCents - 50_000
@@ -85,10 +83,6 @@ calculator under it is added by script and reads the same pay.ts.
 		border: var(--border-thin) solid var(--color-outline);
 		border-radius: var(--radius);
 		background-color: var(--color-surface-bright);
-	}
-
-	.scroll {
-		overflow-x: auto;
 	}
 
 	table {

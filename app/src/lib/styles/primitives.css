@@ -43,7 +43,14 @@
  * inline-level too and needed nothing -- each already declares its own
  * full width.
  */
-stack-l {
+/*
+ * Stack, Center and Cluster are each a class of the same name as well
+ * (ADR-0003, amended 2026-12-12), so an element that already has a
+ * meaning -- a `section`, a `form`, a `nav` -- is the stack itself, with
+ * no primitive nested in it only to space its children.
+ */
+stack-l,
+.stack-l {
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-4);
@@ -66,7 +73,8 @@ box-l[invert] {
 }
 
 /* Center */
-center-l {
+center-l,
+.center-l {
 	display: block;
 	box-sizing: content-box;
 	margin-inline: auto;
@@ -83,7 +91,8 @@ center-l[intrinsic] {
 }
 
 /* Cluster */
-cluster-l {
+cluster-l,
+.cluster-l {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-4);

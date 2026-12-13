@@ -30,58 +30,54 @@ not open yet. #366 records the address; `WAITLIST_FORM_ACTION` carries it.
 	// reads as an untested branch; a template string is already a string.
 </script>
 
-<section class="card" aria-labelledby="waitlist-heading"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-	<stack-l>
-		<h2 id="waitlist-heading">Join the waitlist</h2>
+<section class="card stack-l" aria-labelledby="waitlist-heading"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+	<h2 id="waitlist-heading">Join the waitlist</h2>
 
-		{#if action}
-			<form method="post" {action}>
-				<stack-l>
-					<div class="field">
-						<label for="waitlist-first-name">First name</label>
-						<input
-							id="waitlist-first-name"
-							name="metadata__first_name"
-							type="text"
-							autocomplete="given-name"
-						/>
-					</div>
-					<div class="field">
-						<label for="waitlist-email">Email address</label>
-						<input
-							id="waitlist-email"
-							name="email"
-							type="email"
-							autocomplete="email"
-							inputmode="email"
-							required
-						/>
-					</div>
-					<!-- Off until the script below fills one: Buttondown clears a
-					     tag an empty value posts over, so an unfilled input stays
-					     out of the submission (#1771). -->
-					{#each UTM_PARAMETERS as parameter (parameter)}
-						<input type="hidden" name={`metadata__${parameter}`} value="" disabled />
-					{/each}
-					<button type="submit">Add me to the list</button>
-				</stack-l>
-			</form>
-			<!-- ADR-0016's first-party script: it copies the address bar's
-			     utm_* values into the hidden inputs above, and leaves a blank
-			     first name out of the submission (#1898). Inline, after the
-			     inputs it fills, because the site ships no bundle. -->
-			<!-- eslint-disable-next-line svelte/no-at-html-tags -- a fixed string of our own, not visitor input -->
-			{@html utmScriptElement}
-			<p class="fine">
-				A confirmation email now, a welcome once you confirm, and one when we open. Nothing else, and
-				you can leave the list from any of them. <a href="/privacy">Privacy Policy</a>
-			</p>
-		{:else}
-			<p class="closed">
-				{`The list isn't open yet. It opens here in the next few days, and ${PRODUCT_NAME} opens in January 2027.`}
-			</p>
-		{/if}
-	</stack-l>
+	{#if action}
+		<form class="stack-l" method="post" {action}>
+			<div class="field">
+				<label for="waitlist-first-name">First name</label>
+				<input
+					id="waitlist-first-name"
+					name="metadata__first_name"
+					type="text"
+					autocomplete="given-name"
+				/>
+			</div>
+			<div class="field">
+				<label for="waitlist-email">Email address</label>
+				<input
+					id="waitlist-email"
+					name="email"
+					type="email"
+					autocomplete="email"
+					inputmode="email"
+					required
+				/>
+			</div>
+			<!-- Off until the script below fills one: Buttondown clears a
+			     tag an empty value posts over, so an unfilled input stays
+			     out of the submission (#1771). -->
+			{#each UTM_PARAMETERS as parameter (parameter)}
+				<input type="hidden" name={`metadata__${parameter}`} value="" disabled />
+			{/each}
+			<button type="submit">Add me to the list</button>
+		</form>
+		<!-- ADR-0016's first-party script: it copies the address bar's
+		     utm_* values into the hidden inputs above, and leaves a blank
+		     first name out of the submission (#1898). Inline, after the
+		     inputs it fills, because the site ships no bundle. -->
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- a fixed string of our own, not visitor input -->
+		{@html utmScriptElement}
+		<p class="fine">
+			A confirmation email now, a welcome once you confirm, and one when we open. Nothing else, and
+			you can leave the list from any of them. <a href="/privacy">Privacy Policy</a>
+		</p>
+	{:else}
+		<p class="closed">
+			{`The list isn't open yet. It opens here in the next few days, and ${PRODUCT_NAME} opens in January 2027.`}
+		</p>
+	{/if}
 </section>
 
 <style>

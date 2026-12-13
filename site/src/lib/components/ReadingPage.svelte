@@ -10,12 +10,14 @@ Every page on the site is this today -- /support and each Practice
 page at /p/<slug> -- which is what the Hugo site's two layouts each
 wrote out in full.
 
-The column is `center-l` and `stack-l` from app/'s own layout primitives
-(ADR-0003): pure CSS, so a page that ships no JavaScript needs none. No
-media query anywhere: the cap is what makes it a column on a wide screen
-and the gutter is what makes it fit a 320px one (ADR-0024).
+The page is one box: a stack from app/'s own layout primitives (ADR-0003),
+capped at --page-wide and centered by its own padding, which is never
+less than the gutter. Pure
+CSS, so a page that ships no JavaScript needs none. No media query
+anywhere: the cap is what makes it a column on a wide screen and the
+gutter is what makes it fit a 320px one (ADR-0024).
 
-The closing line is a `div`, not a `footer`: the root layout's site footer
+The closing line is a `p`, not a `footer`: the root layout's site footer
 is the page's one `contentinfo` landmark (#1556), and a second one would
 make each of them ambiguous to a screen reader.
 -->
@@ -53,38 +55,36 @@ make each of them ambiguous to a screen reader.
 	const date = $derived(updated === undefined ? undefined : formatUpdated(updated));
 </script>
 
-<div class="page reading-page">
-	<center-l class="column">
-		<stack-l class="sections">
-			<main {...mainAttributes}>
-				<stack-l class="sections">
-					<stack-l class="masthead">
-						{#if markLinksHome}
-							<a class="home" href="/" aria-label={PRODUCT_NAME}><SiteMark /></a>
-						{/if}
-						{#if titleRest === undefined}
-							<h1>{title}</h1>
-						{:else}
-							<h1 aria-label={title}>
-								<span class="title-lead">{titleLead}</span>
-								<span class="title-rest">{titleRest}</span>
-							</h1>
-						{/if}
-					</stack-l>
-					{@render children()}
-				</stack-l>
-			</main>
+{#snippet heading()}
+	{#if titleRest === undefined}
+		<h1>{title}</h1>
+	{:else}
+		<h1 aria-label={title}>
+			<span class="title-lead">{titleLead}</span>
+			<span class="title-rest">{titleRest}</span>
+		</h1>
+	{/if}
+{/snippet}
 
-			{#if date}
-				<div class="updated">
-					<p>
-						Last updated <time datetime={date.datetime}>{date.text}</time>.
-						{#if footnote}{@render footnote()}{/if}
-					</p>
-				</div>
-			{/if}
-		</stack-l>
-	</center-l>
+<div class="page reading-page stack-l sections">
+	<main class="stack-l sections" {...mainAttributes}>
+		{#if markLinksHome}
+			<stack-l class="masthead">
+				<a class="home" href="/" aria-label={PRODUCT_NAME}><SiteMark /></a>
+				{@render heading()}
+			</stack-l>
+		{:else}
+			{@render heading()}
+		{/if}
+		{@render children()}
+	</main>
+
+	{#if date}
+		<p class="updated">
+			Last updated <time datetime={date.datetime}>{date.text}</time>.
+			{#if footnote}{@render footnote()}{/if}
+		</p>
+	{/if}
 </div>
 
 <style>
@@ -102,11 +102,7 @@ make each of them ambiguous to a screen reader.
 	.page {
 		--page-measure: var(--measure);
 		padding-block: var(--space-8) var(--space-12);
-		padding-inline: var(--page-gutter);
-	}
-
-	.column {
-		max-inline-size: var(--page-wide);
+		padding-inline: max(var(--page-gutter), (100% - var(--page-wide)) / 2);
 	}
 
 	/* Prose stops at the measure, centered in the column. :where() keeps
@@ -114,9 +110,10 @@ make each of them ambiguous to a screen reader.
 	   column's width, such as a grid of cards, says so with any rule of
 	   its own. */
 	/* A section's own blocks join them, whatever they are, such as a
-	   tool's fields; one with a table in it sizes to the table instead. */
+	   tool's fields; a table, or the box one scrolls in, sizes to the table
+	   instead. */
 	:global(:where(.reading-page) :where(p, ul, ol, dl, blockquote, h1, h2, h3, details)),
-	:global(:where(.reading-page main > stack-l, .reading-page section > stack-l) > :where(:not(section, table, :has(table)))) {
+	:global(:where(.reading-page main, .reading-page section) > :where(:not(section, table, :has(table)))) {
 		box-sizing: border-box;
 		inline-size: 100%;
 		max-inline-size: var(--page-measure);

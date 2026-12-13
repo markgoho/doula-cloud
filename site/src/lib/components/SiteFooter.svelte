@@ -11,7 +11,7 @@ page is not a ReadingPage, and each indexed page has to reach both
 documents from where the reader is (CalOPPA asks for a conspicuous
 posting).
 
-Each row wraps in a `cluster-l` when the column is too narrow, so nothing
+Each row is a cluster, which wraps when the column is too narrow, so nothing
 here needs a media query (ADR-0024).
 -->
 <script lang=ts>
@@ -31,37 +31,32 @@ here needs a media query (ADR-0024).
 	const legal = [TERMS, PRIVACY, { name: 'Support', path: '/support' }];
 </script>
 
-<footer>
-	<center-l>
-		<stack-l>
-			{#if sections.length > 0}
-				<nav aria-label=Sections>
-					<cluster-l>
-						{#each sections as section (section.path)}
-							<a href={section.path}>{section.name}</a>
-						{/each}
-					</cluster-l>
-				</nav>
-			{/if}
-			<cluster-l>
-				{#each legal as link (link.path)}
-					<a href={link.path}>{link.name}</a>
-				{/each}
-			</cluster-l>
-		</stack-l>
-	</center-l>
+<footer class="stack-l">
+	{#if sections.length > 0}
+		<nav class="cluster-l" aria-label=Sections>
+			{#each sections as section (section.path)}
+				<a href={section.path}>{section.name}</a>
+			{/each}
+		</nav>
+	{/if}
+	<cluster-l>
+		{#each legal as link (link.path)}
+			<a href={link.path}>{link.name}</a>
+		{/each}
+	</cluster-l>
 </footer>
 
 <style>
 	footer {
 		padding-block: var(--space-6) var(--space-8);
-		padding-inline: var(--page-gutter);
+		padding-inline: max(var(--page-gutter), (100% - var(--measure)) / 2);
 		border-block-start: var(--border-thin) solid var(--color-outline-variant);
 	}
 
 	/* Centered, because the pages above do not share one column: a
 	   ReadingPage is a measure wide and the teaser is a letter beside a
 	   card, so a left edge that matched one would miss the other. */
+	nav,
 	cluster-l {
 		justify-content: center;
 		column-gap: var(--space-6);

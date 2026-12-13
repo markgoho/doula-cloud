@@ -123,27 +123,25 @@ the page.
 			</fieldset>
 		{/if}
 
-		<output class="result" for={fieldIds}>
+		<output class="result stack-l" for={fieldIds}>
 			{#if region === undefined}
 				<p>Pick a region to see your total.</p>
 			{:else}
-				<stack-l>
-					{#each services as service (service.id)}
-						{#if isOnce(service)}
-							{#if counts[service.id] === 1}
-								<p>The {service.unit} is {formatCents(lineCents(service, region, 1))}</p>
-							{/if}
-						{:else}
-							<p>
-								{counts[service.id]}
-								{counts[service.id] === 1 ? service.unit : service.units} × {formatCents(service.cents[region] ?? 0)} = {formatCents(
-									lineCents(service, region, counts[service.id] ?? 0)
-								)}
-							</p>
+				{#each services as service (service.id)}
+					{#if isOnce(service)}
+						{#if counts[service.id] === 1}
+							<p>The {service.unit} is {formatCents(lineCents(service, region, 1))}</p>
 						{/if}
-					{/each}
-					<p class="total">Your total at fee-for-service rates is {formatCents(totalCents(fees, region, counts))}</p>
-				</stack-l>
+					{:else}
+						<p>
+							{counts[service.id]}
+							{counts[service.id] === 1 ? service.unit : service.units} × {formatCents(service.cents[region] ?? 0)} = {formatCents(
+								lineCents(service, region, counts[service.id] ?? 0)
+							)}
+						</p>
+					{/if}
+				{/each}
+				<p class="total">Your total at fee-for-service rates is {formatCents(totalCents(fees, region, counts))}</p>
 			{/if}
 		</output>
 	</stack-l>
@@ -202,7 +200,6 @@ the page.
 	}
 
 	.result {
-		display: block;
 		padding: var(--space-4);
 		border: var(--border-thin) solid var(--color-outline-variant);
 		border-radius: var(--radius);
