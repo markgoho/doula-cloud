@@ -101,8 +101,8 @@ The address is the bill's number in lowercase and the session's first year (`s86
 |---|---|
 | `<title>` and `h1` | {Place} {number}: {title} |
 | Meta description | {Stage label}, {date}. History, sponsors, and a link to {number} on the legislature's site. |
-| Note, a card | `h2` In plain words, then the note, when there is one (ours; see below) |
-| Summary, the same card, when there is no note | `h2` In plain words, then the summary, then **Impact:** and the impact line when the text made it clear, then: Software wrote this from the bill's text, and I haven't checked it. Read the bill to be sure. |
+| Note, a card | `h2` Summary, then the note, when there is one (ours; see below) |
+| Summary, the same card, when there is no note | `h2` Summary, then the summary, then **Impact:** and the impact line when the text made it clear, then: Software wrote this. I haven't checked it. (Shortened on 2026-12-12 at the founder's request to make it less prominent; the link to the bill sits just below.) |
 | Only mentions | This bill mentions doulas only in its text, not in its title. (Not "title or summary", since software's summary sits just above it and does mention doulas.) |
 | `h2` | Where it stands: {stage label} |
 | Steps | Introduced, Passed one chamber, Passed both chambers, Law (Adopted for a resolution); the reached ones in full ink, the current one bold with its date. A vetoed or failed bill has no steps, only Since {date}. |

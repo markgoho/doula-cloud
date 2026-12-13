@@ -31,17 +31,17 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 <SearchPageFrame page={data.page} isIndexed={bill.isAboutDoulas}>
 	{#if bill.note}
 		<section class="note">
-			<h2>In plain words</h2>
+			<h2>Summary</h2>
 			<p>{bill.note}</p>
 		</section>
 	{:else if bill.summary}
 		<section class="note">
-			<h2>In plain words</h2>
+			<h2>Summary</h2>
 			<p>{bill.summary}</p>
 			{#if bill.impact}
 				<p><strong>Impact:</strong> {bill.impact}</p>
 			{/if}
-			<p class="written-by">Software wrote this from the bill's text, and I haven't checked it. Read the bill to be sure.</p>
+			<p class="written-by">Software wrote this. I haven't checked it.</p>
 		</section>
 	{/if}
 	{#if !bill.isAboutDoulas}

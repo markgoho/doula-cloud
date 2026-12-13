@@ -353,7 +353,7 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 	it("shows the note, and noindexes a bill that only mentions doulas, saying so", async () => {
 		const [, budgetPlace] = jurisdictions(fixtureSnapshot.bills, { 'NY S100 2025': { note: 'About the budget.' } });
 		await renderBill(budgetPlace, 'S100');
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'In plain words' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Summary' })).toBeVisible();
 		await expect.element(testPage.getByText('About the budget.')).toBeVisible();
 		await expect.element(testPage.getByText('This bill mentions doulas only in its text, not in its title.')).toBeVisible();
 		expect(robots()).toBe('noindex, follow');
@@ -366,11 +366,11 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 		const impact = 'Nothing changes for doulas in New York right away; the state would first study it.';
 		const [place] = jurisdictions([{ ...bill, summary: { text: 'Would study doula-friendly hospitals.', impact } }], {});
 		await renderBill(place, 'S8622');
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'In plain words' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Summary' })).toBeVisible();
 		await expect.element(testPage.getByText('Would study doula-friendly hospitals.')).toBeVisible();
 		await expect.element(testPage.getByText(`Impact: ${impact}`)).toBeVisible();
 		await expect
-			.element(testPage.getByText("Software wrote this from the bill's text, and I haven't checked it. Read the bill to be sure."))
+			.element(testPage.getByText("Software wrote this. I haven't checked it."))
 			.toBeVisible();
 	});
 
