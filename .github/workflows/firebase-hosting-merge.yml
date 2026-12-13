@@ -280,11 +280,26 @@ jobs:
       - name: Install firebase-tools from the root lockfile
         run: bun install --frozen-lockfile
 
+      # IndexNow (#3352) is told only what this deploy changed, so it needs
+      # the sitemap that was live before it. With no key file live yet, no
+      # submission has ever been made, and every URL goes.
+      - name: Save the live sitemap
+        run: |
+          if curl -fsS --max-time 30 https://doula.cloud/indexnow.txt > /dev/null; then
+            curl -fsS --max-time 30 https://doula.cloud/sitemap.xml -o "${RUNNER_TEMP}/previous-sitemap.xml" || rm -f "${RUNNER_TEMP}/previous-sitemap.xml"
+          fi
+
       # Up to three attempts, with the version printed before the first;
       # scripts/firebase-tools.sh holds the retry for every deploy call
       # site (#1624).
       - name: Deploy to Firebase
         run: scripts/firebase-tools.sh retry deploy --only hosting:site --non-interactive
+
+      # A refused submission warns and never fails the deploy: the site is
+      # already live, and Bing still reads the sitemap on its own.
+      - name: Tell IndexNow what changed
+        continue-on-error: true
+        run: bun scripts/indexnow.ts "${RUNNER_TEMP}/previous-sitemap.xml" site/build/sitemap.xml
 
       # #443: prove each published page resolves, and mark the Practice
       # when it does not.

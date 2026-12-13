@@ -1,0 +1,219 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from 'bun:test';
+
+import {
+  BATCH_SIZE,
+  changedUrls,
+  HOST,
+  KEY_LOCATION,
+  parseSitemap,
+  submit,
+} from './indexnow.ts';
+
+const SCRIPT = `${import.meta.dir}/indexnow.ts`;
+const KEY = (
+  await Bun.file(`${import.meta.dir}/../site/static/indexnow.txt`).text()
+).trim();
+
+const sitemap = (...entries: [string, string?][]) =>
+  [
+    '<?xml version="1.0" encoding="utf-8" standalone="yes"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...entries.map(
+      ([loc, lastmod]) =>
+        `<url><loc>${loc}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`
+    ),
+    '</urlset>',
+  ].join('\n');
+
+type Received = {
+  host: string;
+  key: string;
+  keyLocation: string;
+  urlList: string[];
+};
+let received: Received[] = [];
+let status = 200;
+let server: ReturnType<typeof Bun.serve>;
+let endpoint: string;
+
+beforeAll(() => {
+  server = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      received.push((await request.json()) as Received);
+      return new Response(null, { status });
+    },
+  });
+  endpoint = `http://localhost:${server.port}/indexnow`;
+});
+afterAll(() => server.stop(true));
+beforeEach(() => {
+  received = [];
+  status = 200;
+});
+
+describe('the key', () => {
+  test('is 8 to 128 letters, digits or dashes, as IndexNow requires', () => {
+    expect(KEY).toMatch(/^[a-zA-Z0-9-]{8,128}$/);
+  });
+});
+
+describe('parseSitemap', () => {
+  test('reads each loc with its lastmod, or null when it has none', () => {
+    const parsed = parseSitemap(
+      sitemap(
+        ['https://doula.cloud/'],
+        ['https://doula.cloud/guides', '2026-12-11']
+      )
+    );
+    expect([...parsed]).toEqual([
+      ['https://doula.cloud/', null],
+      ['https://doula.cloud/guides', '2026-12-11'],
+    ]);
+  });
+});
+
+describe('changedUrls', () => {
+  const previous = parseSitemap(
+    sitemap(
+      ['https://doula.cloud/'],
+      ['https://doula.cloud/guides', '2026-12-11'],
+      ['https://doula.cloud/tools', '2026-12-10']
+    )
+  );
+
+  test('lists a new URL, one whose lastmod moved, and one removed, and nothing unchanged', () => {
+    const next = parseSitemap(
+      sitemap(
+        ['https://doula.cloud/'],
+        ['https://doula.cloud/guides', '2026-12-13'],
+        ['https://doula.cloud/compare', '2026-12-13']
+      )
+    );
+    expect(changedUrls(previous, next)).toEqual([
+      'https://doula.cloud/guides',
+      'https://doula.cloud/compare',
+      'https://doula.cloud/tools',
+    ]);
+  });
+
+  test('lists a URL that gained a lastmod', () => {
+    const next = parseSitemap(
+      sitemap(
+        ['https://doula.cloud/', '2026-12-13'],
+        ['https://doula.cloud/guides', '2026-12-11'],
+        ['https://doula.cloud/tools', '2026-12-10']
+      )
+    );
+    expect(changedUrls(previous, next)).toEqual(['https://doula.cloud/']);
+  });
+
+  test('lists everything when there is no previous sitemap', () => {
+    const next = parseSitemap(
+      sitemap(
+        ['https://doula.cloud/'],
+        ['https://doula.cloud/guides', '2026-12-11']
+      )
+    );
+    expect(changedUrls(null, next)).toEqual([
+      'https://doula.cloud/',
+      'https://doula.cloud/guides',
+    ]);
+  });
+});
+
+describe('submit', () => {
+  test('posts the host, key, key location and URLs', async () => {
+    expect(await submit(['https://doula.cloud/guides'], KEY, endpoint)).toEqual(
+      [200]
+    );
+    expect(received).toEqual([
+      {
+        host: HOST,
+        key: KEY,
+        keyLocation: KEY_LOCATION,
+        urlList: ['https://doula.cloud/guides'],
+      },
+    ]);
+  });
+
+  test(`splits more than ${BATCH_SIZE} URLs across requests`, async () => {
+    const urls = Array.from(
+      { length: BATCH_SIZE + 1 },
+      (_, index) => `https://doula.cloud/p/${index}`
+    );
+    expect(await submit(urls, KEY, endpoint)).toEqual([200, 200]);
+    expect(received.map((body) => body.urlList.length)).toEqual([
+      BATCH_SIZE,
+      1,
+    ]);
+  });
+});
+
+describe('the script', () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = `${Bun.env.TMPDIR ?? '/tmp'}/indexnow-${crypto.randomUUID()}`;
+  });
+  afterEach(async () => {
+    await Bun.$`rm -rf ${dir}`;
+  });
+
+  const run = async (previous: string, next: string) => {
+    const nextPath = `${dir}/next.xml`;
+    await Bun.write(nextPath, next);
+    const previousPath = `${dir}/previous.xml`;
+    if (previous) await Bun.write(previousPath, previous);
+    const child = Bun.spawn(['bun', SCRIPT, previousPath, nextPath], {
+      env: { ...Bun.env, INDEXNOW_ENDPOINT: endpoint },
+      stdout: 'pipe',
+    });
+    const [code, stdout] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+    ]);
+    return { code, stdout };
+  };
+
+  test('submits nothing when no URL changed', async () => {
+    const same = sitemap(['https://doula.cloud/guides', '2026-12-11']);
+    const result = await run(same, same);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('nothing submitted');
+    expect(received).toEqual([]);
+  });
+
+  test('submits every URL when there is no previous sitemap', async () => {
+    const result = await run(
+      '',
+      sitemap(
+        ['https://doula.cloud/'],
+        ['https://doula.cloud/guides', '2026-12-11']
+      )
+    );
+    expect(result.code).toBe(0);
+    expect(received[0]?.urlList).toEqual([
+      'https://doula.cloud/',
+      'https://doula.cloud/guides',
+    ]);
+  });
+
+  test('warns and exits non-zero when IndexNow refuses', async () => {
+    status = 403;
+    const result = await run('', sitemap(['https://doula.cloud/']));
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('::warning::IndexNow refused');
+  });
+
+  test('prints its usage without both paths', () => {
+    expect(Bun.spawnSync(['bun', SCRIPT]).exitCode).toBe(2);
+  });
+});
