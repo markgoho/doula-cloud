@@ -1,3 +1,4 @@
+// probe #3355
 /*
  * The Settings index, as the continuum check sees it (#595, #2028).
  *
