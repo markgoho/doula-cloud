@@ -17,10 +17,9 @@
  * `worktree-port-offset.test.ts`'s "the real probe" section plays.
  */
 import { describe, expect, test } from 'bun:test';
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/mkdirSync/symlinkSync and existsSync on directories; Bun has no temp-dir, mkdir or symlink API
+import os from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no OS temp-dir API
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import {
   dependencyManifestPaths,
   dependencyManifestsChanged,
@@ -30,6 +29,19 @@ import {
 } from '../.claude/hooks/worktree-provision.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
+
+function runGit(cwd: string, args: string[]): void {
+  const result = Bun.spawnSync(['git', ...args], {
+    cwd,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (!result.success) {
+    throw new Error(
+      `git ${args.join(' ')} failed: ${result.stderr.toString()}`
+    );
+  }
+}
 
 function makeFixtureRoot(
   dirs: Record<string, { packageJson?: unknown; raw?: string } | null>
@@ -226,8 +238,7 @@ describe('ensureNodeModulesReal', () => {
 describe('dependencyManifestsChanged', () => {
   function makeGitFixture(): string {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dependency-manifest-'));
-    const git = (...args: string[]) =>
-      execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+    const git = (...args: string[]) => runGit(root, args);
     git('init', '-q', '-b', 'trunk');
     git('config', 'user.email', 'test@example.com');
     git('config', 'user.name', 'Test');
@@ -249,10 +260,7 @@ describe('dependencyManifestsChanged', () => {
   test('false when the branch only touches an unrelated file', () => {
     const root = makeGitFixture();
     fs.writeFileSync(path.join(root, 'README.md'), 'feature\n');
-    execFileSync('git', ['commit', '-aqm', 'unrelated'], {
-      cwd: root,
-      encoding: 'utf8',
-    });
+    runGit(root, ['commit', '-aqm', 'unrelated']);
     expect(dependencyManifestsChanged(root, ['gcp-dashboard'])).toBe(false);
   });
 
@@ -262,10 +270,7 @@ describe('dependencyManifestsChanged', () => {
       path.join(root, 'gcp-dashboard', 'package.json'),
       '{"name":"gcp-dashboard"}\n'
     );
-    execFileSync('git', ['commit', '-aqm', 'bump gcp-dashboard'], {
-      cwd: root,
-      encoding: 'utf8',
-    });
+    runGit(root, ['commit', '-aqm', 'bump gcp-dashboard']);
     expect(dependencyManifestsChanged(root, ['gcp-dashboard'])).toBe(true);
   });
 
@@ -275,10 +280,7 @@ describe('dependencyManifestsChanged', () => {
       path.join(root, 'gcp-dashboard', 'package.json'),
       '{"name":"gcp-dashboard"}\n'
     );
-    execFileSync('git', ['commit', '-aqm', 'bump gcp-dashboard'], {
-      cwd: root,
-      encoding: 'utf8',
-    });
+    runGit(root, ['commit', '-aqm', 'bump gcp-dashboard']);
     expect(dependencyManifestsChanged(root, [])).toBe(false);
   });
 });

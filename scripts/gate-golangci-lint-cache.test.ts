@@ -13,7 +13,6 @@
  * the same stdin payload Claude Code sends.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
-import { execFileSync, spawnSync } from 'node:child_process';
 import {
   chmodSync,
   mkdirSync,
@@ -22,9 +21,9 @@ import {
   rmSync,
   symlinkSync,
   writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+} from 'node:fs'; // node-import:ignore: mkdtempSync/realpathSync/symlinkSync/chmodSync/rmSync; Bun has no equivalents
+import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(
@@ -64,7 +63,7 @@ function fixture(localVersion: string | null): {
   const repo = path.join(base, 'repo');
   mkdirSync(path.join(repo, '.github', 'workflows'), { recursive: true });
   writeFileSync(path.join(repo, '.github', 'workflows', 'ci.yml'), CI_YML);
-  execFileSync('git', ['init', '-q', repo]);
+  expect(Bun.spawnSync(['git', 'init', '-q', repo]).success).toBe(true);
 
   const bin = path.join(base, 'bin');
   mkdirSync(bin);
@@ -81,7 +80,8 @@ function fixture(localVersion: string | null): {
   // directory on PATH made "no golangci-lint" untrue on a developer's
   // machine while CI stayed green (#1585).
   for (const tool of ['jq', 'git']) {
-    const real = execFileSync('which', [tool], { encoding: 'utf8' }).trim();
+    const real = Bun.which(tool);
+    if (real === null) throw new Error(`${tool} is not on PATH`);
     symlinkSync(real, path.join(bin, tool));
   }
   return {
@@ -99,14 +99,17 @@ function gate(
   repo: string,
   env: NodeJS.ProcessEnv
 ): { decision: string; reason: string } {
-  const result = spawnSync('bash', [HOOK], {
+  const result = Bun.spawnSync(['bash', HOOK], {
     cwd: repo,
     env,
-    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
-    encoding: 'utf8',
+    stdin: Buffer.from(
+      JSON.stringify({ tool_name: 'Bash', tool_input: { command } })
+    ),
+    stdout: 'pipe',
+    stderr: 'pipe',
   });
-  expect(result.status).toBe(0);
-  const out = JSON.parse(result.stdout || '{}').hookSpecificOutput;
+  expect(result.exitCode).toBe(0);
+  const out = JSON.parse(result.stdout.toString() || '{}').hookSpecificOutput;
   return {
     decision: out?.permissionDecision ?? 'allow',
     reason: out?.permissionDecisionReason ?? '',
@@ -136,7 +139,7 @@ describe('the version ci.yml pins', () => {
   // no golangci-lint, whatever the developer's own PATH holds (#1585).
   test('the fixture PATH reaches no golangci-lint but its own fake', () => {
     const { env } = fixture(null);
-    expect(spawnSync('which', ['golangci-lint'], { env }).status).not.toBe(0);
+    expect(Bun.which('golangci-lint', { PATH: env.PATH })).toBeNull();
   });
 
   test('no golangci-lint on PATH is left to fail on its own', () => {

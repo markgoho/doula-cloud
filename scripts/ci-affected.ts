@@ -4,9 +4,8 @@
 // scanning the tracked source when the classifier runs, so no list of
 // cross-tree reads is kept by hand. Anything not recognized runs everything.
 
-import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
-import path from 'node:path';
+import { appendFileSync, readFileSync } from 'node:fs'; // node-import:ignore: appendFileSync (Bun has no append) and readFileSync in findEdges' synchronous read callback
+import path from 'node:path'; // node-import:ignore: path.posix.dirname/join/normalize; Bun has no path API
 
 export const JOBS = ['api', 'app', 'ops', 'seed'] as const;
 export type Job = (typeof JOBS)[number];
@@ -346,9 +345,12 @@ if (import.meta.main) {
       ],
     };
   } else {
-    const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
-      .split('\n')
-      .filter(Boolean);
+    const ls = Bun.spawnSync(['git', 'ls-files'], {
+      stdout: 'pipe',
+      stderr: 'inherit',
+    });
+    if (!ls.success) throw new Error(`git ls-files exited ${ls.exitCode}`);
+    const files = ls.stdout.toString().split('\n').filter(Boolean);
     const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
     const edges = findEdges(
       files,

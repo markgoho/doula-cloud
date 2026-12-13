@@ -17,16 +17,24 @@
  * reached only after two local checks have already passed, which is why
  * this is not a per-turn network cost.
  */
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import os from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join/resolve/sep; Bun has no path API
+
+function run(command: string[], cwd: string): string {
+  const result = Bun.spawnSync(command, {
+    cwd,
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'ignore',
+  });
+  if (!result.success) {
+    throw new Error(`${command[0]} exited ${result.exitCode}`);
+  }
+  return result.stdout.toString();
+}
 
 function git(args: string[], cwd: string): string {
-  return execFileSync('git', ['-C', cwd, ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  }).trim();
+  return run(['git', '-C', cwd, ...args], cwd).trim();
 }
 
 function inWorktree(cwd: string): boolean {
@@ -46,14 +54,17 @@ function inWorktree(cwd: string): boolean {
  * bounds the whole thing to a single message; if it is ignored, the
  * `SessionStart` pruner cleans up afterwards anyway.
  */
-function alreadyNudged(sessionId: string, branch: string): boolean {
+async function alreadyNudged(
+  sessionId: string,
+  branch: string
+): Promise<boolean> {
   const sentinel = path.join(
     os.tmpdir(),
     `claude-worktree-cleanup-${sessionId.replaceAll(/[^\w-]/g, '')}-${branch.replaceAll(/[^\w-]/g, '')}`
   );
-  if (fs.existsSync(sentinel)) return true;
+  if (await Bun.file(sentinel).exists()) return true;
   try {
-    fs.writeFileSync(sentinel, '');
+    await Bun.write(sentinel, '');
   } catch {
     // cannot write a sentinel -- better to stay silent than to loop
     return true;
@@ -61,13 +72,13 @@ function alreadyNudged(sessionId: string, branch: string): boolean {
   return false;
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const cwd = process.cwd();
   if (!inWorktree(cwd)) return;
 
   let sessionId = 'unknown';
   try {
-    const input = fs.readFileSync(0, 'utf8');
+    const input = await Bun.stdin.text();
     sessionId =
       (JSON.parse(input) as { session_id?: string }).session_id ?? 'unknown';
   } catch {
@@ -94,14 +105,9 @@ function main(): void {
    */
   let merged: { state: string; headRefOid: string };
   try {
-    const raw = execFileSync(
-      'gh',
-      ['pr', 'view', branch, '--json', 'state,headRefOid'],
-      {
-        cwd,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }
+    const raw = run(
+      ['gh', 'pr', 'view', branch, '--json', 'state,headRefOid'],
+      cwd
     );
     merged = JSON.parse(raw) as { state: string; headRefOid: string };
   } catch {
@@ -113,7 +119,7 @@ function main(): void {
   } catch {
     return;
   }
-  if (alreadyNudged(sessionId, branch)) return;
+  if (await alreadyNudged(sessionId, branch)) return;
 
   console.log(
     JSON.stringify({
@@ -129,4 +135,4 @@ function main(): void {
   );
 }
 
-main();
+await main();

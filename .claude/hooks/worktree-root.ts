@@ -15,17 +15,17 @@
 // checkout first, regardless of which checkout the command runs from --
 // so it's the one reliable way to ask "where is main" from anywhere in
 // the repo.
-import { execFileSync } from 'node:child_process';
-
 export function findMainCheckoutRoot(cwd: string): string {
-  const output = execFileSync(
-    'git',
-    ['-C', cwd, 'worktree', 'list', '--porcelain'],
-    {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }
+  const result = Bun.spawnSync(
+    ['git', '-C', cwd, 'worktree', 'list', '--porcelain'],
+    { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' }
   );
+  if (!result.success) {
+    throw new Error(
+      `git worktree list failed: ${result.stderr.toString().trim()}`
+    );
+  }
+  const output = result.stdout.toString();
   const firstLine = output
     .split('\n')
     .find((line) => line.startsWith('worktree '));

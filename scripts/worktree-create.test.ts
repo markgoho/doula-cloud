@@ -10,7 +10,6 @@
  * every port offset.
  */
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { execFileSync, spawnSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
@@ -19,9 +18,9 @@ import {
   realpathSync,
   rmSync,
   writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+} from 'node:fs'; // node-import:ignore: cpSync/mkdirSync/mkdtempSync/realpathSync/rmSync and existsSync on a directory; Bun has no copy, mkdir, temp-dir, realpath or recursive-remove API
+import { tmpdir } from 'node:os'; // node-import:ignore: tmpdir; Bun has no OS temp-dir API
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import { MAX_PORT_OFFSET } from '../app/e2e/ports.ts';
 
 setDefaultTimeout(30_000);
@@ -37,7 +36,16 @@ const HOOK_FILES = [
 ];
 
 function git(cwd: string, args: string[]): string {
-  return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim();
+  const result = Bun.spawnSync(['git', '-C', cwd, ...args], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (!result.success) {
+    throw new Error(
+      `git ${args.join(' ')} failed: ${result.stderr.toString()}`
+    );
+  }
+  return result.stdout.toString().trim();
 }
 
 function makeFixture(): { root: string; cleanup: () => void } {
@@ -82,11 +90,16 @@ function claimEveryOffset(root: string): void {
 }
 
 function create(root: string, name: string) {
-  return spawnSync(
-    'bun',
-    [path.join(root, '.claude', 'hooks', 'worktree-create.ts')],
-    { cwd: root, input: JSON.stringify({ name }), encoding: 'utf8' }
+  const result = Bun.spawnSync(
+    ['bun', path.join(root, '.claude', 'hooks', 'worktree-create.ts')],
+    {
+      cwd: root,
+      stdin: Buffer.from(JSON.stringify({ name })),
+      stdout: 'pipe',
+      stderr: 'pipe',
+    }
   );
+  return { status: result.exitCode, stderr: result.stderr.toString() };
 }
 
 function branches(root: string): string[] {

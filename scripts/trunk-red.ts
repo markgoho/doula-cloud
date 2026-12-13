@@ -28,8 +28,6 @@
 //
 // Every call is `gh api` (REST). `gh issue ...` spends the GraphQL budget
 // that every session shares.
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
 import { classifyRun } from './ci-transient.ts';
 
 const LABEL = 'trunk-red';
@@ -131,16 +129,17 @@ function api(endpoint: string, method = 'GET', input?: object): unknown {
   if (method !== 'GET') args.push('--method', method);
   args.push(endpoint);
   if (input) args.push('--input', '-');
-  const result = spawnSync(process.env.GH_BIN || 'gh', args, {
-    encoding: 'utf8',
-    input: input ? JSON.stringify(input) : undefined,
+  const result = Bun.spawnSync([process.env.GH_BIN || 'gh', ...args], {
+    stdin: input ? Buffer.from(JSON.stringify(input)) : undefined,
+    stdout: 'pipe',
+    stderr: 'pipe',
   });
-  if (result.status !== 0) {
+  if (result.exitCode !== 0) {
     throw new Error(
-      `gh api ${method} ${endpoint} failed (exit ${result.status}): ${result.stderr || result.error?.message || ''}`
+      `gh api ${method} ${endpoint} failed (exit ${result.exitCode}): ${result.stderr.toString()}`
     );
   }
-  return JSON.parse(result.stdout || 'null');
+  return JSON.parse(result.stdout.toString() || 'null');
 }
 
 /** Says what was written. A replay writes nothing, so it says nothing. */
@@ -148,7 +147,7 @@ function wrote(message: string): void {
   if (!dryRun) console.log(message);
 }
 
-function readRun(): Run {
+async function readRun(): Promise<Run> {
   if (replayId) {
     if (!/^\d+$/.test(replayId)) {
       fail(`REPLAY_RUN_ID must be a run id (digits only), got "${replayId}"`);
@@ -156,7 +155,7 @@ function readRun(): Run {
     return api(`repos/${repo}/actions/runs/${replayId}`) as Run;
   }
   const event = JSON.parse(
-    fs.readFileSync(process.env.GITHUB_EVENT_PATH ?? '', 'utf8')
+    await Bun.file(process.env.GITHUB_EVENT_PATH ?? '').text()
   ) as { workflow_run?: Run };
   if (!event.workflow_run) fail('the event holds no workflow_run');
   return event.workflow_run;
@@ -223,7 +222,7 @@ function failedJobs(jobs: Job[] | null): string {
     : '- (no job reported a failure conclusion; see the run)';
 }
 
-const run = readRun();
+const run = await readRun();
 // `path` can carry an `@ref` suffix for a workflow that another calls.
 const path = (run.path ?? '').split('@')[0] ?? '';
 const short = (run.head_sha ?? '').slice(0, 8);

@@ -22,9 +22,8 @@
 //
 // Fails closed, like gate-worktree-edit.ts: a gate that crashed has not
 // decided the removal is safe. docs/agents/worktree-flow-reference.md has the rule.
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: fs.existsSync on a directory; Bun.file().exists() is files only
+import path from 'node:path'; // node-import:ignore: path.resolve; Bun has no path API
 import { readStdin } from './tracked-path.ts';
 import { describeOwner, findClaudePid, ownerStatus } from './worktree-owner.ts';
 
@@ -97,12 +96,20 @@ function candidateDirs(command: string, cwd: string): string[] {
 }
 
 function isDirty(worktree: string): boolean {
-  return (
-    execFileSync('git', ['-C', worktree, 'status', '--porcelain'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }).trim().length > 0
+  const result = Bun.spawnSync(
+    ['git', '-C', worktree, 'status', '--porcelain'],
+    {
+      stdin: 'ignore',
+      stdout: 'pipe',
+      stderr: 'pipe',
+    }
   );
+  if (!result.success) {
+    throw new Error(
+      `git status exited ${result.exitCode}: ${result.stderr.toString()}`
+    );
+  }
+  return result.stdout.toString().trim().length > 0;
 }
 
 function refusal(request: RemoveRequest, cwd: string): string | null {

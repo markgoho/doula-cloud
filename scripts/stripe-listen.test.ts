@@ -16,10 +16,9 @@
  *   deprecated `--thin-events` and `--forward-thin-to` are gone.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/mkdirSync/copyFileSync/chmodSync/rmSync; Bun has no equivalents
+import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 const SCRIPT = path.join(import.meta.dir, 'stripe-listen.sh');
 
@@ -65,15 +64,15 @@ function standIn(): { bin: string; calls: string } {
 
 function run(): string[] {
   const { bin, calls } = standIn();
-  const result = spawnSync(
-    'bash',
-    [path.join(dir, 'scripts', 'stripe-listen.sh')],
+  const result = Bun.spawnSync(
+    ['bash', path.join(dir, 'scripts', 'stripe-listen.sh')],
     {
       env: { ...process.env, STRIPE_BIN: bin },
-      encoding: 'utf8',
+      stdout: 'pipe',
+      stderr: 'pipe',
     }
   );
-  expect(result.status).toBe(0);
+  expect(result.exitCode).toBe(0);
   return fs.readFileSync(calls, 'utf8').trim().split('\n').sort();
 }
 

@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 const hooksDir = path.join(import.meta.dir, 'hooks');
-const preCommit = readFileSync(path.join(hooksDir, 'pre-commit'), 'utf8');
-const prePush = readFileSync(path.join(hooksDir, 'pre-push'), 'utf8');
+const preCommit = await Bun.file(path.join(hooksDir, 'pre-commit')).text();
+const prePush = await Bun.file(path.join(hooksDir, 'pre-push')).text();
+const appDir = path.join(import.meta.dir, '..', 'app');
+const appPackage = await Bun.file(path.join(appDir, 'package.json')).json();
+const appGitignore = await Bun.file(path.join(appDir, '.gitignore')).text();
 
 const coverageCommand = 'test:unit:coverage';
 
@@ -35,10 +37,7 @@ describe('where the app coverage gate runs (#3189)', () => {
 });
 
 describe('the ESLint cache (#3189)', () => {
-  const appDir = path.join(import.meta.dir, '..', 'app');
-  const lint = JSON.parse(
-    readFileSync(path.join(appDir, 'package.json'), 'utf8')
-  ).scripts.lint as string;
+  const lint = appPackage.scripts.lint as string;
 
   test('the lint script caches by content in a file inside app/', () => {
     expect(lint).toContain('--cache ');
@@ -47,8 +46,6 @@ describe('the ESLint cache (#3189)', () => {
   });
 
   test('git ignores the cache file', () => {
-    expect(readFileSync(path.join(appDir, '.gitignore'), 'utf8')).toContain(
-      '.eslintcache'
-    );
+    expect(appGitignore).toContain('.eslintcache');
   });
 });

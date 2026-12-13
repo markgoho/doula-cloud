@@ -112,7 +112,7 @@ export function withoutSvelteCompilerBranches<M extends ProviderModule>(
       const generateCoverage = provider.generateCoverage.bind(provider);
       provider.generateCoverage = async (options) => {
         const coverageMap = await generateCoverage(options);
-        const { readFileSync } = await import('node:fs');
+        const { readFileSync } = await import('node:fs'); // node-import:ignore: runs inside Vitest's coverage provider for app/ and ops/, not as a Bun script
         for (const file of coverageMap.files()) {
           if (!file.endsWith('.svelte')) continue;
           dropCompilerBranches(

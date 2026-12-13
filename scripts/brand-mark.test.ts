@@ -9,17 +9,13 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { execFile } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-import { promisify } from 'node:util';
 
-const repoRoot = path.resolve(import.meta.dir, '..');
+const repoRoot = `${import.meta.dir}/..`;
 const BRAND_SHEET = 'docs/marketing/brand.md';
 const BRAND_DRAWINGS = 'docs/marketing/brand/';
 
 function read(file: string): Promise<string> {
-  return readFile(path.join(repoRoot, file), 'utf8');
+  return Bun.file(`${repoRoot}/${file}`).text();
 }
 
 describe('the icon in a square slot', () => {
@@ -42,11 +38,18 @@ describe('the path data of the mark', () => {
   const strokes = ['137.97-44 44 44 0 0 1 44.03 44', 'a32 32 0 0 1 64 0'];
 
   async function filesThatHold(needle: string): Promise<string[]> {
-    const { stdout } = await promisify(execFile)(
-      'git',
-      ['grep', '-l', '--untracked', '-F', needle],
-      { cwd: repoRoot }
-    );
+    const grep = Bun.spawn(['git', 'grep', '-l', '--untracked', '-F', needle], {
+      cwd: repoRoot,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const [stdout, stderr] = await Promise.all([
+      new Response(grep.stdout).text(),
+      new Response(grep.stderr).text(),
+    ]);
+    if ((await grep.exited) !== 0) {
+      throw new Error(`git grep for ${needle} found nothing: ${stderr}`);
+    }
     return stdout.split('\n').filter(Boolean);
   }
 

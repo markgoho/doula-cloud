@@ -11,6 +11,7 @@
 
 4. **`.claude/hooks/` and `scripts/` (the repo's own tooling), formatting**: if any `.ts` file in either tree is staged, runs Prettier's `--check` over exactly those staged files, blocking a commit that stages one which is not formatted. See "Formatting: which trees are gated, and by what" below for what the rule is and why these two trees needed a gate of their own.
 5. **`.claude/hooks/` and `scripts/`, typecheck**: still only when a `.ts` file in either tree is staged, runs `tsc --noEmit -p tsconfig.tooling.json` over the whole tooling program, blocking a commit that leaves a type error anywhere in either tree. Unlike step 4, this cannot be scoped to the staged files alone — a type error can live in a file the staged one only imports — so it always typechecks both trees in full rather than a per-file diff. See "Typecheck: which trees are gated, and by what" below for the gate itself and why it is scoped narrower than the repo.
+6. **`.claude/hooks/` and `scripts/`, no `node:` imports**: under the same condition as step 5, runs `bun test ./scripts/node-imports.test.ts`, blocking a commit that leaves a `node:` import in either tree without an override. See "Bun APIs in the tooling trees" below.
 
 `scripts/hooks/pre-push` runs on every `git push`, from the same absolute `core.hooksPath`:
 1. **Duplication**: `bun run dupes:check`, the CI `format` job's "Check for new duplicated code" step. It reads only the branch's changed files and takes well under a second when none is scanned code.
@@ -47,6 +48,18 @@ No app/ file needed a reformat for indentation — it was already uniformly tab-
 `.claude/hooks/` and `scripts/` had no typecheck gate at all until #1335 — `app/`'s `svelte-check` and `api/`'s `go build`/`go vet` each typecheck their own tree, but nothing ran `tsc` over these two. The root `tsconfig.json` has no `include`, so `tsc -p tsconfig.json` walks the whole repo: it typechecks `app/` and `gcp-dashboard/` a second time under settings neither tree's own `tsconfig.json` uses, and it fails on unrelated `app/e2e/*.ts` Playwright/DOM-lib errors that are someone else's tree's problem. `tsconfig.tooling.json` at the repo root extends the root config's strict settings (including `noUncheckedIndexedAccess`, which is what caught #1335's type errors — sixteen of them across four files once the scope was narrowed and actually run, not only the three the issue named) but replaces `include` with exactly `.claude/hooks/**/*.ts` and `scripts/**/*.ts` — the two trees with no gate of their own, plus whatever files they import (`tsc` follows imports, so a shared helper like `app/e2e/ports.ts` enters the program too).
 
 `bun run typecheck` runs it (`tsc --noEmit -p tsconfig.tooling.json`); the CI `format` job runs the same command as its `Typecheck` step, and step 5 of the pre-commit hook above runs it locally whenever a file in either tree is staged.
+
+## Bun APIs in the tooling trees
+
+Bun runs every `.ts` file under `scripts/` and `.claude/hooks/`: `.claude/settings.json` starts each TypeScript hook with `bun`, and the `scripts` CI job runs `bun test scripts/`. So these files use Bun's own APIs (`Bun.file`, `Bun.write`, `Bun.spawn`, `Bun.spawnSync`, `Bun.$`, `Bun.env`, `import.meta.dir`), the same rule `app/eslint.config.js` sets for `app/scripts/` (#452). The repo root has no ESLint, so `scripts/node-imports.test.ts` enforces it (#3354). It reads every import form, including type-only, re-exports, `import()` and `require()`, and fails on each `node:` import it finds, naming the file and line. It runs in the `scripts` CI job with the rest of `bun test scripts/`, and as step 6 of the pre-commit hook.
+
+Where Bun has no equivalent, the import stays and its specifier line ends with the override and the call Bun lacks:
+
+```ts
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
+```
+
+A marker with no reason fails like no marker. "Not converted yet" is not a reason. The usual ones are `node:path`, `node:os` (`tmpdir`, `homedir`), and `node:fs` for what `Bun.file` does not do: `mkdtemp`, `rm`, `utimes`, `symlink`, `stat`, `readdir`, and sync reads inside a function that has to stay sync.
 
 ## `docs/`: the specs that read it run in their own CI job
 

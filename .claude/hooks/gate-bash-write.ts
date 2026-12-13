@@ -101,8 +101,8 @@
 // would have kept the directory -- a write blocked that need not have
 // been, which is this file's safe direction to err. It stays a textual
 // scanner, not a shell parser.
-import os from 'node:os';
-import path from 'node:path';
+import os from 'node:os'; // node-import:ignore: os.homedir; Bun has no homedir API
+import path from 'node:path'; // node-import:ignore: path.resolve/join/relative/isAbsolute; Bun has no path API
 import { isTrackedInMainCheckout, readStdin } from './tracked-path.ts';
 import { findMainCheckoutRoot } from './worktree-root.ts';
 

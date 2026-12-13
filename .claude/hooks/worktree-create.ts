@@ -4,9 +4,8 @@
 // `worktree_path`). Modeled on cx-platform-ui's
 // cx-platform-worktree-create.ts, which is the empirical source for this
 // payload shape (verified against ~/Github/cx-platform-ui/.claude/settings.local.json).
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdirSync and existsSync on a directory; Bun.file().exists() is files only and Bun has no mkdir
+import path from 'node:path'; // node-import:ignore: path.join/resolve/sep; Bun has no path API
 import { syncTrunkToOrigin } from './sync-trunk.ts';
 import {
   provisionWorktree,
@@ -15,18 +14,6 @@ import {
 } from './worktree-provision.ts';
 
 type JsonObject = Record<string, unknown>;
-
-function readStdin(): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let data = '';
-    process.stdin.setEncoding('utf8');
-    process.stdin.on('data', (chunk) => {
-      data += chunk;
-    });
-    process.stdin.on('end', () => resolve(data));
-    process.stdin.on('error', reject);
-  });
-}
 
 function asObject(value: unknown): JsonObject | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -67,10 +54,17 @@ function log(message: string): void {
 }
 
 function runGit(args: string[]): string {
-  return execFileSync('git', ['-C', SOURCE_ROOT_PATH, ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).trim();
+  const result = Bun.spawnSync(['git', '-C', SOURCE_ROOT_PATH, ...args], {
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (!result.success) {
+    throw new Error(
+      `Command failed: git ${args.join(' ')}\n${result.stderr.toString()}`
+    );
+  }
+  return result.stdout.toString().trim();
 }
 
 function branchExists(branch: string): boolean {
@@ -154,7 +148,7 @@ function removeWorktree(worktreePathInput: string): void {
 }
 
 async function main(): Promise<void> {
-  const raw = await readStdin();
+  const raw = await Bun.stdin.text();
   let payload: JsonObject = {};
 
   if (raw.trim()) {

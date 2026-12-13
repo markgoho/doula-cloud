@@ -9,10 +9,9 @@
  * seam) that answers from fixtures and records every call it receives.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync, and sync reads in synchronous helpers; Bun has no temp-dir or remove API
+import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 import { BUN_504, COVCHECK_FAILED } from './ci-transient.fixtures.ts';
 
@@ -84,8 +83,7 @@ function standIn(fixtures: Fixtures): string {
     bin,
     [
       '#!/usr/bin/env bun',
-      "import fs from 'node:fs';",
-      "import path from 'node:path';",
+      "import fs from 'node:fs'; // node-import:ignore: fs.appendFileSync; Bun has no append API",
       'const args = process.argv.slice(2);',
       "if (args[0] !== 'api') { console.error('stand-in gh: only `gh api` is expected, got ' + args.join(' ')); process.exit(2); }",
       "let method = 'GET'; let endpoint = ''; let readsInput = false;",
@@ -94,9 +92,9 @@ function standIn(fixtures: Fixtures): string {
       "  else if (args[i] === '--input') { readsInput = true; i++; }",
       '  else endpoint = args[i];',
       '}',
-      "const input = readsInput ? JSON.parse(fs.readFileSync(0, 'utf8')) : null;",
-      "const fixtures = JSON.parse(fs.readFileSync(path.join(import.meta.dir, 'fixtures.json'), 'utf8'));",
-      "fs.appendFileSync(path.join(import.meta.dir, 'calls.jsonl'), JSON.stringify({ method, endpoint, input }) + '\\n');",
+      'const input = readsInput ? JSON.parse(await Bun.stdin.text()) : null;',
+      "const fixtures = await Bun.file(import.meta.dir + '/fixtures.json').json();",
+      "fs.appendFileSync(import.meta.dir + '/calls.jsonl', JSON.stringify({ method, endpoint, input }) + '\\n');",
       "if (method === 'GET' && /\\/actions\\/jobs\\/\\d+\\/logs$/.test(endpoint)) {",
       "  console.log((fixtures.logs ?? {})[endpoint.match(/\\/jobs\\/(\\d+)\\//)[1]] ?? '');",
       "} else if (method === 'GET' && /\\/actions\\/runs\\/\\d+\\/attempts\\/\\d+\\/jobs/.test(endpoint)) {",
@@ -169,8 +167,9 @@ function alarm(
     eventPath,
     JSON.stringify(run ? { action: 'completed', workflow_run: run } : {})
   );
-  const result = spawnSync('bun', [SCRIPT], {
-    encoding: 'utf8',
+  const result = Bun.spawnSync(['bun', SCRIPT], {
+    stdout: 'pipe',
+    stderr: 'pipe',
     cwd: dir,
     env: {
       ...process.env,
@@ -190,9 +189,9 @@ function alarm(
         .map((line) => JSON.parse(line) as Call)
     : [];
   return {
-    status: result.status,
-    stdout: result.stdout,
-    stderr: result.stderr,
+    status: result.exitCode,
+    stdout: result.stdout.toString(),
+    stderr: result.stderr.toString(),
     calls,
     writes: calls.filter((call) => call.method !== 'GET'),
   };

@@ -6,9 +6,8 @@
 // reads the same files. This script runs jscpd with that config, sorts each
 // clone into production or test, prints the table and writes the same
 // numbers as JSON to `.jscpd-report/dupes.json` for a later CI comparison.
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: readFileSync in the synchronous loadConfig/scan that dupes-check.ts calls
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 
 export const FORMATS = ['typescript', 'svelte', 'css', 'go'] as const;
 export type Column = (typeof FORMATS)[number] | 'other';
@@ -139,19 +138,19 @@ export function scan(root: string): Clone[] {
   const jscpd = path.join(root, 'node_modules', '.bin', 'jscpd');
   // jscpd 4.3 ignores `path` in the config file, so the paths go on the
   // command line from the same file.
-  const run = spawnSync(
-    process.execPath,
+  const run = Bun.spawnSync(
     [
+      process.execPath,
       '--bun',
       jscpd,
       '--config',
       path.join(root, '.jscpd.json'),
       ...config.path,
     ],
-    { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] }
+    { cwd: root, stdin: 'ignore', stdout: 'ignore', stderr: 'inherit' }
   );
-  if (run.status !== 0) {
-    throw new Error(`jscpd exited ${run.status ?? run.signal}`);
+  if (run.exitCode !== 0) {
+    throw new Error(`jscpd exited ${run.exitCode ?? run.signalCode}`);
   }
   const report = JSON.parse(
     fs.readFileSync(path.join(root, config.output, 'jscpd-report.json'), 'utf8')

@@ -6,8 +6,7 @@
  * write patterns this recognizes and what it deliberately does not.
  */
 import { describe, expect, test } from 'bun:test';
-import { spawn } from 'node:child_process';
-import path from 'node:path';
+import path from 'node:path'; // node-import:ignore: path.resolve/join; Bun has no path API
 import { findMainCheckoutRoot } from '../.claude/hooks/worktree-root.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
@@ -15,26 +14,23 @@ const SOURCE_ROOT = findMainCheckoutRoot(REPO_ROOT);
 const HOOK = path.join(REPO_ROOT, '.claude', 'hooks', 'gate-bash-write.ts');
 const TARGET = path.join(SOURCE_ROOT, 'CLAUDE.md');
 
-function invoke(
+async function invoke(
   command: string,
   options: { cwd?: string } = {}
 ): Promise<{ exitCode: number; stdout: string }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn('bun', [HOOK], {
-      stdio: ['pipe', 'pipe', 'inherit'],
-      cwd: options.cwd,
-    });
-    let stdout = '';
-    child.stdout.on('data', (chunk) => {
-      stdout += chunk;
-    });
-    child.on('error', reject);
-    child.on('close', (code) => resolve({ exitCode: code ?? 1, stdout }));
-    child.stdin.write(
+  const child = Bun.spawn(['bun', HOOK], {
+    stdin: Buffer.from(
       JSON.stringify({ tool_name: 'Bash', tool_input: { command } })
-    );
-    child.stdin.end();
+    ),
+    stdout: 'pipe',
+    stderr: 'inherit',
+    cwd: options.cwd,
   });
+  const [stdout, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    child.exited,
+  ]);
+  return { exitCode, stdout };
 }
 
 describe('gate-bash-write', () => {

@@ -27,9 +27,8 @@
 // unit testing; the fail-open paths are exercised as a subprocess, the
 // same way scripts/testdb-reap.test.ts covers .claude/hooks/testdb-reap.ts.
 
-import { execFileSync, spawn } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdirSync (atomic EEXIST test-and-set), renameSync, rmSync, utimesSync, statSync; Bun has no equivalents
+import path from 'node:path'; // node-import:ignore: path.join/resolve/dirname/basename; Bun has no path API
 
 // How long a held lock may go WITHOUT A HEARTBEAT before a waiter takes
 // it -- not how long it may be held. A live holder touches the lock
@@ -139,11 +138,19 @@ export function isProcessAlive(pid: number): boolean {
 // which `git rev-parse --git-common-dir` answers identically from any
 // worktree. A per-worktree `.git` file would give each session its own
 // private lock and coordinate nothing.
-const git = (...args: string[]): string =>
-  execFileSync('git', args, {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).trim();
+const git = (...args: string[]): string => {
+  const run = Bun.spawnSync(['git', ...args], {
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (!run.success) {
+    throw new Error(
+      `git ${args.join(' ')} failed: ${run.stderr.toString().trim()}`
+    );
+  }
+  return run.stdout.toString().trim();
+};
 
 export function resolveLockDir(): string {
   const override = process.env[LOCK_DIR_ENV_VAR];
@@ -324,7 +331,11 @@ function runCommand(argv: string[], onSpawn?: () => void): Promise<number> {
     throw new Error('runCommand: argv must have at least one element');
   }
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { stdio: 'inherit' });
+    const child = Bun.spawn([cmd, ...args], {
+      stdin: 'inherit',
+      stdout: 'inherit',
+      stderr: 'inherit',
+    });
     // Tells the caller a child now exists, so a handler armed before
     // this point can stand aside for the forwarders below (#1164).
     onSpawn?.();
@@ -337,12 +348,11 @@ function runCommand(argv: string[], onSpawn?: () => void): Promise<number> {
     const onTerm = forward('SIGTERM');
     process.on('SIGINT', onInt);
     process.on('SIGTERM', onTerm);
-    child.on('error', reject);
-    child.on('close', (code, signal) => {
+    child.exited.then((code) => {
       process.off('SIGINT', onInt);
       process.off('SIGTERM', onTerm);
-      resolve(signal ? 1 : (code ?? 1));
-    });
+      resolve(child.signalCode ? 1 : (code ?? 1));
+    }, reject);
   });
 }
 

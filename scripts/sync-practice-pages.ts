@@ -37,17 +37,16 @@
  * `bun run build` runs neither and touches neither directory.
  */
 
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+import { mkdir, rm } from 'node:fs/promises'; // node-import:ignore: rm -rf of the generated directory, and mkdir so an empty list still leaves the directory; Bun has no equivalents
 import { SQL } from 'bun';
 import type { PracticePage } from '../site/src/lib/practicePage';
 import type { RequestLink } from '../site/src/lib/requestLink';
 
 /** The whole generated directory. Rebuilt from the database on every run. */
-const PAGES_ROOT = path.resolve(import.meta.dirname, '../site/practice-pages');
+const PAGES_ROOT = `${import.meta.dir}/../site/practice-pages`;
 
 /** The request links' directory, rebuilt the same way (#3178). */
-const LINKS_ROOT = path.resolve(import.meta.dirname, '../site/request-links');
+const LINKS_ROOT = `${import.meta.dir}/../site/request-links`;
 
 /**
  * The published pages, and the Owner each one names as its contact.
@@ -292,11 +291,7 @@ async function writeJsonFiles(
   await rm(root, { recursive: true, force: true });
   await mkdir(root, { recursive: true });
   for (const item of items) {
-    await writeFile(
-      path.join(root, `${item.slug}.json`),
-      renderPage(item),
-      'utf8'
-    );
+    await Bun.write(`${root}/${item.slug}.json`, renderPage(item));
   }
 }
 
@@ -322,14 +317,14 @@ async function main(): Promise<void> {
   const [mode, file] = process.argv.slice(2);
   if (mode === 'bundle' && file) {
     const data = await readSiteData(requireDatabaseUrl());
-    await writeFile(file, renderBundle(data), 'utf8');
+    await Bun.write(file, renderBundle(data));
     console.log(
       `sync-practice-pages: bundled ${data.pages.length} page(s) and ${data.requestLinks.length} request link(s) into ${file}.`
     );
     return;
   }
   if (mode === 'unpack' && file) {
-    await writeSiteData(parseBundle(await readFile(file, 'utf8')));
+    await writeSiteData(parseBundle(await Bun.file(file).text()));
     return;
   }
 

@@ -3,10 +3,9 @@
  * real script against stand-in binaries, with the backoff unit set to zero.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync/readdirSync, and sync reads inside synchronous helpers; Bun has no equivalents
+import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 const INSTALL = path.join(import.meta.dir, 'install-bun.sh');
 const RETRY = path.join(import.meta.dir, 'retry.sh');
@@ -58,8 +57,9 @@ function install(failures: number) {
     { mode: 0o755 }
   );
   const dest = path.join(dir, 'dest');
-  const result = spawnSync('bash', [INSTALL, '1.4.4', dest], {
-    encoding: 'utf8',
+  const result = Bun.spawnSync(['bash', INSTALL, '1.4.4', dest], {
+    stdout: 'pipe',
+    stderr: 'pipe',
     env: {
       ...process.env,
       INSTALL_BUN_CURL: curl,
@@ -67,7 +67,11 @@ function install(failures: number) {
       INSTALL_BUN_BACKOFF_SECONDS: '0',
     },
   });
-  return { ...result, dest };
+  return {
+    status: result.exitCode,
+    stdout: result.stdout.toString(),
+    dest,
+  };
 }
 
 describe('install-bun.sh', () => {
@@ -97,11 +101,12 @@ describe('install-bun.sh', () => {
 describe('retry.sh', () => {
   const retry = (failures: number) => {
     const cmd = flaky('flaky-cmd', failures, 'echo done');
-    const result = spawnSync('bash', [RETRY, cmd, 'init'], {
-      encoding: 'utf8',
+    const result = Bun.spawnSync(['bash', RETRY, cmd, 'init'], {
+      stdout: 'pipe',
+      stderr: 'pipe',
       env: { ...process.env, RETRY_BACKOFF_SECONDS: '0' },
     });
-    return result;
+    return { status: result.exitCode, stdout: result.stdout.toString() };
   };
 
   test('passes through a command that works', () => {

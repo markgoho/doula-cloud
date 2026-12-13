@@ -11,10 +11,9 @@
  * same way scripts/testdb-reap.test.ts covers the reaper's main().
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { spawn, spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync/utimesSync, and mkdirSync without recursive for the lock; Bun has no equivalents
+import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 import {
   inspectLock,
   isProcessAlive,
@@ -86,7 +85,7 @@ describe('isProcessAlive', () => {
   test('reports a process that has exited as gone', () => {
     // spawnSync has already reaped it by the time it returns, so this
     // pid is genuinely dead rather than merely unlikely to exist.
-    const finished = spawnSync('sh', ['-c', 'exit 0']);
+    const finished = Bun.spawnSync(['sh', '-c', 'exit 0']);
     expect(isProcessAlive(finished.pid as number)).toBe(false);
   });
 
@@ -118,7 +117,7 @@ describe('the wrapper', () => {
     fs.writeFileSync(
       marker,
       [
-        `import fs from 'node:fs';`,
+        `import fs from 'node:fs'; // node-import:ignore: fs.appendFileSync; Bun has no append API`,
         `const journal = process.argv[2];`,
         `const sleepMs = Number(process.argv[4] ?? 300);`,
         `fs.appendFileSync(journal, \`start \${process.pid}\\n\`);`,
@@ -137,18 +136,15 @@ describe('the wrapper', () => {
     args: string[],
     env: Record<string, string | undefined> = {}
   ): Promise<{ exitCode: number; stderr: string }> {
-    return new Promise((resolve, reject) => {
-      const child = spawn('bun', [SCRIPT, '--', ...args], {
-        stdio: ['ignore', 'ignore', 'pipe'],
-        env: { ...process.env, GATE_LOCK_DIR: lockDir, ...env },
-      });
-      let stderr = '';
-      child.stderr.on('data', (chunk) => {
-        stderr += chunk;
-      });
-      child.on('error', reject);
-      child.on('close', (code) => resolve({ exitCode: code ?? 1, stderr }));
+    const child = Bun.spawn(['bun', SCRIPT, '--', ...args], {
+      stdin: 'ignore',
+      stdout: 'ignore',
+      stderr: 'pipe',
+      env: { ...process.env, GATE_LOCK_DIR: lockDir, ...env },
     });
+    return Promise.all([new Response(child.stderr).text(), child.exited]).then(
+      ([stderr, code]) => ({ exitCode: code ?? 1, stderr })
+    );
   }
 
   const runMarker = (
@@ -210,7 +206,7 @@ describe('the wrapper', () => {
 
   // A lock a killed session left behind must never block a commit.
   test('reclaims a lock whose owner process is gone and runs anyway', async () => {
-    const dead = spawnSync('sh', ['-c', 'exit 0']).pid as number;
+    const dead = Bun.spawnSync(['sh', '-c', 'exit 0']).pid;
     fs.mkdirSync(lockDir);
     fs.writeFileSync(
       path.join(lockDir, 'owner.json'),
@@ -352,14 +348,19 @@ describe('the wrapper', () => {
   // A Ctrl-C during the gate must not leave a lock for the staleness
   // gate to clear five minutes later.
   test('releases the lock when it is interrupted', async () => {
-    const child = spawn('bun', [SCRIPT, '--', 'bun', marker, journal, '0'], {
-      stdio: ['ignore', 'ignore', 'ignore'],
-      env: { ...process.env, GATE_LOCK_DIR: lockDir },
-    });
+    const child = Bun.spawn(
+      ['bun', SCRIPT, '--', 'bun', marker, journal, '0'],
+      {
+        stdin: 'ignore',
+        stdout: 'ignore',
+        stderr: 'ignore',
+        env: { ...process.env, GATE_LOCK_DIR: lockDir },
+      }
+    );
     while (!fs.existsSync(path.join(lockDir, 'owner.json')))
       await new Promise((resolve) => setTimeout(resolve, 5));
     child.kill('SIGTERM');
-    await new Promise((resolve) => child.on('close', resolve));
+    await child.exited;
 
     expect(fs.existsSync(lockDir)).toBe(false);
   }, 30000);
@@ -378,18 +379,23 @@ describe('the wrapper', () => {
    * every run, which is the difference the ticket is about.
    */
   test('releases the lock when it is interrupted before the command is even spawned', async () => {
-    const child = spawn('bun', [SCRIPT, '--', 'bun', marker, journal, '0'], {
-      stdio: ['ignore', 'ignore', 'ignore'],
-      env: {
-        ...process.env,
-        GATE_LOCK_DIR: lockDir,
-        GATE_LOCK_PRE_SPAWN_DELAY_MS: '1000',
-      },
-    });
+    const child = Bun.spawn(
+      ['bun', SCRIPT, '--', 'bun', marker, journal, '0'],
+      {
+        stdin: 'ignore',
+        stdout: 'ignore',
+        stderr: 'ignore',
+        env: {
+          ...process.env,
+          GATE_LOCK_DIR: lockDir,
+          GATE_LOCK_PRE_SPAWN_DELAY_MS: '1000',
+        },
+      }
+    );
     while (!fs.existsSync(path.join(lockDir, 'owner.json')))
       await new Promise((resolve) => setTimeout(resolve, 5));
     child.kill('SIGTERM');
-    await new Promise((resolve) => child.on('close', resolve));
+    await child.exited;
 
     expect(fs.existsSync(lockDir)).toBe(false);
     // And the wrapped command never ran: the journal a completed run
@@ -413,18 +419,23 @@ describe('the wrapper', () => {
    * called.
    */
   test('releases the lock when it is interrupted before the acquiring session is even done acquiring', async () => {
-    const child = spawn('bun', [SCRIPT, '--', 'bun', marker, journal, '0'], {
-      stdio: ['ignore', 'ignore', 'ignore'],
-      env: {
-        ...process.env,
-        GATE_LOCK_DIR: lockDir,
-        GATE_LOCK_POST_ACQUIRE_DELAY_MS: '1000',
-      },
-    });
+    const child = Bun.spawn(
+      ['bun', SCRIPT, '--', 'bun', marker, journal, '0'],
+      {
+        stdin: 'ignore',
+        stdout: 'ignore',
+        stderr: 'ignore',
+        env: {
+          ...process.env,
+          GATE_LOCK_DIR: lockDir,
+          GATE_LOCK_POST_ACQUIRE_DELAY_MS: '1000',
+        },
+      }
+    );
     while (!fs.existsSync(path.join(lockDir, 'owner.json')))
       await new Promise((resolve) => setTimeout(resolve, 5));
     child.kill('SIGTERM');
-    await new Promise((resolve) => child.on('close', resolve));
+    await child.exited;
 
     expect(fs.existsSync(lockDir)).toBe(false);
     expect(fs.existsSync(journal)).toBe(false);

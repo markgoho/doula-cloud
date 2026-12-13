@@ -6,7 +6,7 @@
 // Registered LAST, and only with explicit go-ahead -- see
 // docs/agents/worktree-flow-reference.md. Until it is registered, this file has no
 // effect.
-import path from 'node:path';
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import { isTrackedInMainCheckout, readStdin } from './tracked-path.ts';
 import { findMainCheckoutRoot } from './worktree-root.ts';
 

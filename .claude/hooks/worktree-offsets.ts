@@ -13,8 +13,8 @@
 // callers are hooks that must fail open, and a module that ran a git
 // command at import time would throw before either one's own try/catch
 // could catch it.
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: readdirSync; Bun has no directory listing, and the exported function stays sync
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 export interface WorktreeOffset {
   /** Absolute path to the worktree directory. */

@@ -13,7 +13,6 @@
  * to prove the real probe agrees with the injected one.
  */
 import { describe, expect, test } from 'bun:test';
-import net from 'node:net';
 import { BASE_PORTS, MAX_PORT_OFFSET, portShift } from '../app/e2e/ports.ts';
 import {
   chooseOffset,
@@ -179,25 +178,30 @@ describe('chooseOffset', () => {
 
 describe('the real probe', () => {
   test('reports a port held by another process as unavailable', async () => {
-    const server = net.createServer();
-    const port: number = await new Promise((resolve) => {
-      server.listen(0, '127.0.0.1', () =>
-        resolve((server.address() as net.AddressInfo).port)
-      );
+    const server = Bun.listen({
+      hostname: '127.0.0.1',
+      port: 0,
+      socket: { data() {} },
     });
     try {
       // Reaching into the module's own probe is deliberate: this test
       // exists to prove the injected probe used above is not lying
       // about how a real bound port behaves.
-      const free = await new Promise<boolean>((resolve) => {
-        const probe = net.createServer();
-        probe.once('error', () => resolve(false));
-        probe.once('listening', () => probe.close(() => resolve(true)));
-        probe.listen(port, '127.0.0.1');
-      });
+      const free = (() => {
+        try {
+          Bun.listen({
+            hostname: '127.0.0.1',
+            port: server.port,
+            socket: { data() {} },
+          }).stop(true);
+          return true;
+        } catch {
+          return false;
+        }
+      })();
       expect(free).toBe(false);
     } finally {
-      await new Promise((resolve) => server.close(resolve));
+      server.stop(true);
     }
   });
 });

@@ -37,9 +37,8 @@
 // or, for every worktree at once, `bun .claude/hooks/worktree-prune.ts
 // --dry-run` (its `owner=` column). docs/agents/worktree-flow-reference.md has the
 // rule this serves.
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: readFileSync/writeFileSync/appendFileSync/mkdirSync/existsSync in exported sync functions; Bun's file API is async
+import path from 'node:path'; // node-import:ignore: path.join/resolve/dirname/basename; Bun has no path API
 
 export const OWNER_FILE = '.worktree-owner.json';
 
@@ -67,11 +66,13 @@ export function isProcessAlive(pid: number): boolean {
 
 function ps(pid: number, field: string): string | undefined {
   try {
-    const out = execFileSync('ps', ['-p', String(pid), '-o', `${field}=`], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-    return out || undefined;
+    const result = Bun.spawnSync(['ps', '-p', String(pid), '-o', `${field}=`], {
+      stdin: 'ignore',
+      stdout: 'pipe',
+      stderr: 'ignore',
+    });
+    if (!result.success) return undefined;
+    return result.stdout.toString().trim() || undefined;
   } catch {
     return undefined;
   }
@@ -190,12 +191,16 @@ export function claimWorktree(
  * of this checkout whatever its branch holds.
  */
 function excludeOwnerFile(worktreePath: string): void {
+  const revParse = Bun.spawnSync(
+    ['git', '-C', worktreePath, 'rev-parse', '--git-common-dir'],
+    { stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' }
+  );
+  if (!revParse.success) {
+    throw new Error(`git rev-parse --git-common-dir failed in ${worktreePath}`);
+  }
   const commonDir = path.resolve(
     worktreePath,
-    execFileSync('git', ['-C', worktreePath, 'rev-parse', '--git-common-dir'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim()
+    revParse.stdout.toString().trim()
   );
   const exclude = path.join(commonDir, 'info', 'exclude');
   const current = fs.existsSync(exclude)
