@@ -178,6 +178,7 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	practice_rate_changed: fixed('Practice rates changed'),
 	practice_name_changed: fixed('Practice name changed'),
 	practice_timezone_changed: fixed('Practice time zone changed'),
+	practice_billing_details_changed: fixed('Billing details changed'),
 	practice_on_call_changed: fixed('On-call rule changed'),
 	practice_data_exported: fixed('Practice data downloaded'),
 	invoices_exported: fixed('Invoices downloaded'),

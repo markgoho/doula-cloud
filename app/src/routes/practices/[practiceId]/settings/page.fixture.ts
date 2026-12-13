@@ -25,6 +25,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { RequestLink } from '#lib/requestLink.js';
 import type { PracticeWebsite } from '#lib/website.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
+import { billing as billingDetails } from './billing-details/page.fixture.js';
 import Page from './+page.svelte';
 
 export const pageUrl =
@@ -81,6 +82,7 @@ export function respond(path: string): Response {
 				{ kind: 'postpartum', amountCents: 987_600 }
 			]
 		},
+		'billing-details': { ...billingDetails },
 		billing: {
 			balance: 128,
 			ledger: { items: [], hasMore: false },

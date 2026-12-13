@@ -104,6 +104,7 @@
 					// received against an Invoice, which this screen holds none of.
 					{ key: 'gettingPaid', label: 'Getting paid', value: '', changes: 'how this Practice gets paid', href: resolve('/practices/[practiceId]/settings/payments', { practiceId }) },
 					{ key: 'rates', label: 'Rates', value: '', changes: 'the rates', href: resolve('/practices/[practiceId]/settings/rates', { practiceId }) },
+					{ key: 'billingDetails', label: 'Billing details', value: '', changes: 'the billing details', href: resolve('/practices/[practiceId]/settings/billing-details', { practiceId }) },
 					{ key: 'credits', label: 'Credits', value: '', changes: 'credits', act: 'Buy', href: resolve('/practices/[practiceId]/billing', { practiceId }) }
 				]
 			},

@@ -108,6 +108,7 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['portal_invite_sent', 'Amara invited to sign in', 'The Client invited to sign in'],
 	['portal_sessions_ended', 'Amara signed out of every device', 'The Client signed out of every device'],
 	['portal_sign_in_address_changed', 'Sign-in email changed by Amara', 'Sign-in email changed by the Client'],
+	['practice_billing_details_changed', 'Billing details changed', 'Billing details changed'],
 	['practice_data_exported', 'Practice data downloaded', 'Practice data downloaded'],
 	['practice_deletion_finalized', 'Practice deleted', 'Practice deleted'],
 	['practice_deletion_requested', 'Practice set to be deleted', 'Practice set to be deleted'],
