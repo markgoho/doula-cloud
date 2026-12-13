@@ -34,6 +34,7 @@ import (
 	"doula-cloud/api/internal/staffinvite"
 	"doula-cloud/api/internal/staffnotice"
 	"doula-cloud/api/internal/stripemode"
+	"doula-cloud/api/internal/superbillnotice"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/welcomecredits"
 )
@@ -119,6 +120,7 @@ type Deps struct {
 	OfferWorker               offer.Worker
 	StaffNoticeWorker         staffnotice.Worker
 	ContractNoticeWorker      contractnotice.Worker
+	SuperbillNoticeWorker     superbillnotice.Worker
 	ConsultationRequestWorker consultationrequest.NotifyWorker
 	EngagementRequestWorker   engagementrequest.Worker
 	SiteBuildWorker           sitebuild.Worker

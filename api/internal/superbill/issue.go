@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffnotice"
+	"doula-cloud/api/internal/superbillnotice"
 )
 
 // The keys a refusal's details carry, one rule each, so a caller reads which
@@ -187,13 +188,17 @@ type IssuedSuperbill struct {
 // Superbill is frozen and before Activity is written, on the same tx, so a
 // notice is queued if and only if the Superbill is issued.
 func queueIssueNotices(ctx context.Context, tx *sql.Tx, s IssuedSuperbill) error {
+	if err := superbillnotice.Queue(ctx, tx, s.PracticeID, s.EngagementID, s.SuperbillID, s.IssuedBy); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
 	for _, doulaID := range s.DoulaIDs {
 		if err := staffnotice.Queue(ctx, tx, staffnotice.Notice{
 			PracticeID: s.PracticeID, RecipientStaffID: doulaID, Kind: staffnotice.KindSuperbillIssued,
 			SubjectID: s.SuperbillID, TriggeredBy: s.IssuedBy,
 		}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return err
+			return wrap(err)
 		}
 	}
 	return nil

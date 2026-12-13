@@ -73,6 +73,35 @@ func TestIssue_ARepeatedKeyQueuesNoExtraNotice(t *testing.T) {
 	}
 }
 
+func (e *env) clientNotices(superbillID string) int {
+	e.T.Helper()
+	return testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM superbill_notice_outbox WHERE superbill_id = $1`, superbillID)
+}
+
+func TestIssue_QueuesOneNoticeToAClientWhoCanSignInAndRepeatQueuesNone(t *testing.T) {
+	e := newEnv(t)
+	testdb.SeedPortalUser(t, e.DB, "uid-client", e.Engagement.Client.ID)
+	draft := e.paidDraft()
+
+	e.issueWithKey(draft.SuperbillID, issueKey)
+	e.issueWithKey(draft.SuperbillID, issueKey)
+
+	if n := e.clientNotices(draft.SuperbillID); n != 1 {
+		t.Fatalf("client notices = %d, want 1", n)
+	}
+}
+
+func TestIssue_QueuesNoNoticeToAClientWithNoPortalAccount(t *testing.T) {
+	e := newEnv(t)
+	draft := e.paidDraft()
+
+	e.issueWithKey(draft.SuperbillID, issueKey)
+
+	if n := e.clientNotices(draft.SuperbillID); n != 0 {
+		t.Fatalf("client notices = %d, want 0", n)
+	}
+}
+
 func TestIssue_ARefusedIssueQueuesNoNotice(t *testing.T) {
 	e := newEnv(t)
 	draft := e.startDraft()
@@ -80,7 +109,7 @@ func TestIssue_ARefusedIssueQueuesNoNotice(t *testing.T) {
 	if status, _ := e.issueWith(draft.SuperbillID, issueKey); status != 409 {
 		t.Fatalf("status = %d, want 409", status)
 	}
-	if got := e.staffNotices(draft.SuperbillID); len(got) != 0 {
+	if got := e.staffNotices(draft.SuperbillID); len(got) != 0 || e.clientNotices(draft.SuperbillID) != 0 {
 		t.Fatalf("notices = %v, want none", got)
 	}
 }

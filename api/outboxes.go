@@ -35,6 +35,9 @@ const (
 	// #2951's Client email at a Contract send and its reminder, not
 	// nudged, as the void notices to Staff are not.
 	contractNoticeOutboxPath = "/api/internal/notifications/process-contract-notice-outbox"
+	// #3395's Client email when a Superbill is issued, not nudged, as the
+	// Contract notice is not.
+	superbillNoticeOutboxPath = "/api/internal/notifications/process-superbill-notice-outbox"
 	// #1524's private-GitHub-issue outbox, under /api/internal/feedback
 	// rather than /notifications because it notifies nobody -- it opens
 	// an issue in a private GitHub repo.
@@ -151,6 +154,14 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Path:   contractNoticeOutboxPath,
 			Door:   outbox.NotificationDoor,
 			Worker: d.ContractNoticeWorker,
+		},
+		{
+			// #3395's Superbill-notice outbox: the Client's email that
+			// something new is in her portal, written by superbill's issue.
+			// No Nudge on purpose, as the Contract notice's.
+			Path:   superbillNoticeOutboxPath,
+			Door:   outbox.NotificationDoor,
+			Worker: d.SuperbillNoticeWorker,
 		},
 		{
 			// #2267's Staff-notice outbox, one table for every notice to

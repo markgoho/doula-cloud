@@ -8,6 +8,8 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
+const roleDoula = "doula"
+
 type superbillFixture struct {
 	fixture
 	employeeID   string
@@ -18,8 +20,8 @@ type superbillFixture struct {
 func newSuperbillFixture(t *testing.T) superbillFixture {
 	t.Helper()
 	f := newFixture(t)
-	employeeID := testdb.SeedStaffAtPractice(t, f.db, f.practiceID, employeeUID, []string{"doula"}, "employee")
-	_, engagementID := testdb.SeedNamedEngagement(t, f.db, f.practiceID, "Adaeze Nwosu", "adaeze@example.com")
+	employeeID := testdb.SeedStaffAtPractice(t, f.db, f.practiceID, employeeUID, []string{roleDoula}, "employee")
+	_, engagementID := testdb.SeedNamedEngagement(t, f.db, f.practiceID, adaezeFirstName+" "+adaezeFamilyName, "adaeze@example.com")
 	testdb.SeedGrantedAttachment(t, f.db, engagementID, f.doulaID)
 	superbillID := testdb.Scalar[string](t, f.db.Admin,
 		`INSERT INTO superbills (practice_id, engagement_id, status, reference, issued_at, issued_by)
@@ -54,7 +56,7 @@ func TestWorker_MailsAnEmployedAndAContractorDoulaTheSuperbillNamingThem(t *test
 		if !strings.Contains(msg.Text, "\n"+link+"\n") {
 			t.Fatalf("text = %q, want the link %q on its own line", msg.Text, link)
 		}
-		for _, named := range []string{"Adaeze", "Nwosu", "Test Practice", "uid-owner"} {
+		for _, named := range []string{adaezeFirstName, adaezeFamilyName, practiceNamed, ownerNamed} {
 			if strings.Contains(msg.Subject+msg.Text, named) {
 				t.Fatalf("mail names %q: %q / %q", named, msg.Subject, msg.Text)
 			}
@@ -79,8 +81,8 @@ func TestWorker_MailsAContractorNothingOnceSheIsOffTheEngagement(t *testing.T) {
 
 func TestWorker_MailsNothingOnceTheSuperbillIsVoidedOrGone(t *testing.T) {
 	cases := map[string]string{
-		"voided": `UPDATE superbills SET status = 'voided', voided_at = now(), voided_by = $2 WHERE id = $1`,
-		"gone":   `DELETE FROM superbills WHERE id = $1 AND $2::uuid IS NOT NULL`,
+		"voided Superbill":  `UPDATE superbills SET status = 'voided', voided_at = now(), voided_by = $2 WHERE id = $1`,
+		"deleted Superbill": `DELETE FROM superbills WHERE id = $1 AND $2::uuid IS NOT NULL`,
 	}
 	for name, change := range cases {
 		t.Run(name, func(t *testing.T) {
