@@ -1,3 +1,4 @@
+// jscpd:ignore-start -- the route spec header and setup every settings screen spec repeats over its own fixture
 /*
  * #3390's setting: an Owner or Admin states the Practice's billing details
  * once, for a Superbill's provider block.
@@ -108,3 +109,4 @@ describe('the Billing details screen', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).not.toBeInTheDocument();
 	});
 });
+// jscpd:ignore-end

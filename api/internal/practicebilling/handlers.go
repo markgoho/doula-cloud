@@ -134,6 +134,7 @@ func read(ctx context.Context, tx *sql.Tx, practiceID string) (Details, error) {
 //
 // Must be mounted behind staffauth.Middleware.
 func GetHandler() http.Handler {
+	// jscpd:ignore-start -- the Practice-scoped read handler's shape, as each settings package writes it
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		d, err := read(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
@@ -143,6 +144,7 @@ func GetHandler() http.Handler {
 		}
 		apierr.WriteJSON(w, http.StatusOK, d)
 	})
+	// jscpd:ignore-end
 }
 
 // PutHandler states the Practice's billing details, replacing all nine

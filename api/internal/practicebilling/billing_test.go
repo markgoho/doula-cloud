@@ -12,6 +12,8 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
+// jscpd:ignore-start -- the env wrapper, role table and cross-Practice refusal every Practice settings package's test writes over its own routes
+
 const validEIN = "123456789"
 
 // validNPI passes the CMS check digit (80840 prefix, Luhn).
@@ -246,3 +248,5 @@ func TestBilling_AnotherPracticesDetailsAreOutOfReach(t *testing.T) {
 		t.Fatal("other Practice's details were written")
 	}
 }
+
+// jscpd:ignore-end

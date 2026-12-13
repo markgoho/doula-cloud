@@ -1,3 +1,4 @@
+// jscpd:ignore-start -- the load-and-save fetcher cases every settings module spec repeats over its own path and body
 import { describe, expect, it, vi } from 'vitest';
 import { loadPracticeBilling, savePracticeBilling, type PracticeBilling } from './practiceBilling.js';
 import { jsonResponse } from './testResponse.js';
@@ -50,3 +51,4 @@ describe('savePracticeBilling', () => {
 		await expect(savePracticeBilling(fetcher, 'practice-1', billing)).rejects.toThrow('internal error');
 	});
 });
+// jscpd:ignore-end
