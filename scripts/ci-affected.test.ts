@@ -12,6 +12,7 @@ import {
   parseChanges,
   type Edge,
 } from './ci-affected';
+import { run as runChild, runOrThrow } from '../.claude/hooks/run.ts';
 
 const ran = (files: string[], edges: Edge[] = []) => {
   const { affected } = classify(
@@ -357,11 +358,9 @@ const run = (
     mkdtempSync(path.join(tmpdir(), 'ci-affected-')),
     'out'
   );
-  const result = Bun.spawnSync(['bun', script], {
+  const result = runChild(['bun', script], {
     cwd: root,
-    stdin: Buffer.from(stdin),
-    stdout: 'pipe',
-    stderr: 'pipe',
+    input: stdin,
     env: {
       ...process.env,
       RUN_EVERYTHING: '',
@@ -372,8 +371,8 @@ const run = (
   });
   return {
     status: result.exitCode,
-    stdout: result.stdout.toString(),
-    stderr: result.stderr.toString(),
+    stdout: result.stdout,
+    stderr: result.stderr,
     written: readFileSync(output, 'utf8'),
   };
 };
@@ -411,13 +410,9 @@ describe('the command', () => {
 });
 
 describe('this repository', () => {
-  const ls = Bun.spawnSync(['git', 'ls-files'], {
-    cwd: root,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!ls.success) throw new Error(ls.stderr.toString());
-  const files = ls.stdout.toString().split('\n').filter(Boolean);
+  const files = runOrThrow(['git', 'ls-files'], { cwd: root })
+    .split('\n')
+    .filter(Boolean);
   const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
   const edges = findEdges(
     files,

@@ -19,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import fs from 'node:fs'; // node-import:ignore: mkdtempSync/mkdirSync/copyFileSync/chmodSync/rmSync; Bun has no equivalents
 import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
+import { run as runChild } from '../.claude/hooks/run.ts';
 
 const SCRIPT = path.join(import.meta.dir, 'stripe-listen.sh');
 
@@ -64,13 +65,9 @@ function standIn(): { bin: string; calls: string } {
 
 function run(): string[] {
   const { bin, calls } = standIn();
-  const result = Bun.spawnSync(
+  const result = runChild(
     ['bash', path.join(dir, 'scripts', 'stripe-listen.sh')],
-    {
-      env: { ...process.env, STRIPE_BIN: bin },
-      stdout: 'pipe',
-      stderr: 'pipe',
-    }
+    { env: { ...process.env, STRIPE_BIN: bin } }
   );
   expect(result.exitCode).toBe(0);
   return fs.readFileSync(calls, 'utf8').trim().split('\n').sort();

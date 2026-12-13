@@ -27,6 +27,7 @@ import {
 } from 'node:fs'; // node-import:ignore: mkdtempSync/realpathSync/rmSync/utimesSync; Bun has no temp-dir, realpath, recursive-remove or utimes API
 import { tmpdir } from 'node:os'; // node-import:ignore: tmpdir; Bun has no OS temp-dir API
 import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
+import { runOrThrow } from '../.claude/hooks/run.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK_FILES = [
@@ -43,16 +44,7 @@ function git(cwd: string, args: string[]): string {
 
 /** Runs a command to completion and returns its trimmed stdout; throws on a non-zero exit. */
 function run(command: string, args: string[]): string {
-  const result = Bun.spawnSync([command, ...args], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!result.success) {
-    throw new Error(
-      `${command} ${args.join(' ')} failed: ${result.stderr.toString()}`
-    );
-  }
-  return result.stdout.toString().trim();
+  return runOrThrow([command, ...args]).trim();
 }
 
 /** A disposable repo with its own origin remote and its own copy of the hook files. */

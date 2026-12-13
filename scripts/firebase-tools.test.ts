@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync; Bun has no temp-dir or recursive-remove API
 import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
+import { run as runChild } from '../.claude/hooks/run.ts';
 
 const SCRIPT = path.join(import.meta.dir, 'firebase-tools.sh');
 
@@ -78,9 +79,7 @@ function standIn(failures: number, version = '15.30.2'): string {
 }
 
 function run(args: string[], env: Record<string, string> = {}) {
-  const result = Bun.spawnSync(['bash', SCRIPT, ...args], {
-    stdout: 'pipe',
-    stderr: 'pipe',
+  const result = runChild(['bash', SCRIPT, ...args], {
     // The CLI writes its debug log in the working directory.
     cwd: dir,
     env: {
@@ -92,8 +91,8 @@ function run(args: string[], env: Record<string, string> = {}) {
   });
   return {
     status: result.exitCode,
-    stdout: result.stdout.toString(),
-    stderr: result.stderr.toString(),
+    stdout: result.stdout,
+    stderr: result.stderr,
   };
 }
 
