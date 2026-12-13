@@ -454,3 +454,87 @@ describe('this repository', () => {
     }
   });
 });
+
+describe('the trunk deploy gates in ci.yml', () => {
+  const ci = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
+  const blocks = ciJobBlocks(ci);
+  const ORDER = [
+    'migrate',
+    'deploy-api',
+    'deploy-app',
+    'deploy-ops',
+    'deploy-ops-site',
+  ] as const;
+  const gate = (job: string) => {
+    const expression = /^ {4}if: \$\{\{ (.*) \}\}$/m.exec(
+      blocks.get(job) ?? ''
+    )?.[1];
+    if (!expression) throw new Error(`no if: on ${job}`);
+    const js = expression
+      .replace('!cancelled()', 'true')
+      .replace("github.ref == 'refs/heads/trunk'", 'true')
+      .replace("github.event_name == 'push'", 'true')
+      .replace('needs.deploy-ops.outputs.deployed', "'true'")
+      .replace(/needs\.changes\.outputs\.([\w-]+)/g, "outputs['$1']")
+      .replace(/needs\.([\w-]+)\.result/g, "results['$1']");
+    return new Function('results', 'outputs', `return ${js};`) as (
+      results: Record<string, string>,
+      outputs: Record<string, string>
+    ) => boolean;
+  };
+
+  const deployed = (
+    on: { api: boolean; app: boolean; ops: boolean },
+    failing: string[] = []
+  ) => {
+    const outputs = Object.fromEntries(
+      Object.entries(on).map(([job, value]) => [job, String(value)])
+    );
+    const result = (job: string, runs: boolean) =>
+      !runs ? 'skipped' : failing.includes(job) ? 'failure' : 'success';
+    const results: Record<string, string> = {
+      api: result('api', on.api),
+      'api-image': result('api-image', on.api),
+      app: result('app', on.app),
+      ops: result('ops', on.ops),
+    };
+    for (const job of ORDER)
+      results[job] = result(job, gate(job)(results, outputs));
+    return ORDER.filter((job) => results[job] === 'success');
+  };
+
+  test('a docs-only range deploys nothing', () => {
+    expect(deployed({ api: false, app: false, ops: false })).toEqual([]);
+  });
+
+  test('an app-only range deploys the app alone, with no migration', () => {
+    expect(deployed({ api: false, app: true, ops: false })).toEqual([
+      'deploy-app',
+    ]);
+  });
+
+  test('an ops-only range deploys ops and its site, with no migration', () => {
+    expect(deployed({ api: false, app: false, ops: true })).toEqual([
+      'deploy-ops',
+      'deploy-ops-site',
+    ]);
+  });
+
+  test('an api range migrates and deploys everything', () => {
+    expect(deployed({ api: true, app: true, ops: true })).toEqual([...ORDER]);
+  });
+
+  test('an api range whose app suite fails migrates and deploys nothing', () => {
+    expect(deployed({ api: true, app: true, ops: true }, ['app'])).toEqual([]);
+  });
+
+  test('an api range whose migration fails deploys nothing', () => {
+    expect(deployed({ api: true, app: true, ops: true }, ['migrate'])).toEqual(
+      []
+    );
+  });
+
+  test('an app range whose ops suite fails does not deploy the app', () => {
+    expect(deployed({ api: false, app: true, ops: true }, ['ops'])).toEqual([]);
+  });
+});

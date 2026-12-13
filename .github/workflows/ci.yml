@@ -1032,13 +1032,16 @@ jobs:
   # `success()`, which a skipped job anywhere up the chain would turn into a
   # skip here too (#1466). The same shape is on every deploy job below.
   # Since #3342 a trunk push skips a job its range cannot affect, so each
-  # deploy needs its own tree's job to succeed and takes `skipped` from the
-  # others. Migrations live in `api/`, so `migrate` runs when `api` ran and
-  # passed. `app` and `ops` still gate it when they ran: the `ops` e2e suite
-  # runs the same migrations against ops_runtime (#2472).
+  # deploy needs its own tree's job to succeed. It takes `skipped` from
+  # another job only when `changes` turned that job off: a job skipped
+  # because something upstream failed still blocks. Migrations live in
+  # `api/`, so `migrate` runs when `api` ran and passed, and counts as off
+  # when `changes` left `api` off. `app` and `ops` still gate it when they
+  # ran: the `ops` e2e suite runs the same migrations against ops_runtime
+  # (#2472).
   migrate:
-    needs: [api, app, ops]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.api.result == 'success' && (needs.app.result == 'success' || needs.app.result == 'skipped') && (needs.ops.result == 'success' || needs.ops.result == 'skipped') }}
+    needs: [changes, api, app, ops]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.api.result == 'success' && (needs.app.result == 'success' || (needs.app.result == 'skipped' && needs.changes.outputs.app == 'false')) && (needs.ops.result == 'success' || (needs.ops.result == 'skipped' && needs.changes.outputs.ops == 'false')) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     # Own concurrency group -- the actual protection from a second quick
@@ -1123,8 +1126,8 @@ jobs:
   # to boot (missing CA bundle/tzdata) -- that check must gate deploy the
   # same way a failed migration does, not run merely in parallel with it.
   deploy-api:
-    needs: [api, app, ops, migrate, api-image]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.api.result == 'success' && (needs.app.result == 'success' || needs.app.result == 'skipped') && (needs.ops.result == 'success' || needs.ops.result == 'skipped') && needs.migrate.result == 'success' && needs.api-image.result == 'success' }}
+    needs: [changes, api, app, ops, migrate, api-image]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.api.result == 'success' && (needs.app.result == 'success' || (needs.app.result == 'skipped' && needs.changes.outputs.app == 'false')) && (needs.ops.result == 'success' || (needs.ops.result == 'skipped' && needs.changes.outputs.ops == 'false')) && needs.migrate.result == 'success' && needs.api-image.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     # Own concurrency group -- serializes deploy-api runs against each
@@ -1272,8 +1275,8 @@ jobs:
   # api-image is deliberately not a dep here -- it boot-tests the api/
   # Docker image, which has no bearing on the static app/ SPA build.
   deploy-app:
-    needs: [api, app, ops, migrate]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.app.result == 'success' && (needs.api.result == 'success' || needs.api.result == 'skipped') && (needs.ops.result == 'success' || needs.ops.result == 'skipped') && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') }}
+    needs: [changes, api, app, ops, migrate]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.app.result == 'success' && (needs.api.result == 'success' || (needs.api.result == 'skipped' && needs.changes.outputs.api == 'false')) && (needs.ops.result == 'success' || (needs.ops.result == 'skipped' && needs.changes.outputs.ops == 'false')) && (needs.migrate.result == 'success' || (needs.migrate.result == 'skipped' && needs.changes.outputs.api == 'false')) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     # Own concurrency group -- serializes deploy-app runs against each
@@ -1386,8 +1389,8 @@ jobs:
   # `gcloud run deploy` would create a bare one Terraform then collides
   # with, so the deploy is skipped with a warning instead (#2472).
   deploy-ops:
-    needs: [api, ops, migrate]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.ops.result == 'success' && (needs.api.result == 'success' || needs.api.result == 'skipped') && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') }}
+    needs: [changes, api, ops, migrate]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.ops.result == 'success' && (needs.api.result == 'success' || (needs.api.result == 'skipped' && needs.changes.outputs.api == 'false')) && (needs.migrate.result == 'success' || (needs.migrate.result == 'skipped' && needs.changes.outputs.api == 'false')) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     concurrency:
@@ -1491,8 +1494,8 @@ jobs:
   # exist. No preview channel for ops/ anywhere, since a preview would sign
   # in against the live operator tenant.
   deploy-ops-site:
-    needs: [ops, migrate, deploy-ops]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.ops.result == 'success' && needs.migrate.result == 'success' && needs.deploy-ops.result == 'success' && needs.deploy-ops.outputs.deployed == 'true' }}
+    needs: [changes, ops, migrate, deploy-ops]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.ops.result == 'success' && (needs.migrate.result == 'success' || (needs.migrate.result == 'skipped' && needs.changes.outputs.api == 'false')) && needs.deploy-ops.result == 'success' && needs.deploy-ops.outputs.deployed == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     concurrency:
