@@ -282,9 +282,10 @@ describe('companion bills (#3315)', () => {
 	});
 
 	it('names the chamber a bill number is from, when the letters say', () => {
-		expect(chamberVersion('A7332')).toBe("The Assembly's version");
-		expect(chamberVersion('HB5')).toBe("The House's version");
-		expect(chamberVersion('s5665b')).toBe("The Senate's version");
+		expect(chamberVersion('A7332')).toBe("the Assembly's version");
+		expect(chamberVersion('HB5')).toBe("the House's version");
+		expect(chamberVersion('s5665b')).toBe("the Senate's version");
+		expect(chamberVersion('s5665b', true)).toBe("The Senate's version");
 		expect(chamberVersion('XB7')).toBeUndefined();
 		expect(chamberVersion('77')).toBeUndefined();
 	});

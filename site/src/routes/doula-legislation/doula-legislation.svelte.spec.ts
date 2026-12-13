@@ -130,14 +130,14 @@ describe('/doula-legislation/<place> (#3256)', () => {
 		);
 		await renderPlace(place);
 		await expect
-			.element(testPage.getByText("The Assembly's version, A7332, was replaced by this bill on June 3, 2026."))
+			.element(testPage.getByText("This bill replaced A7332, the Assembly's version, on June 3, 2026."))
 			.toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'A7332', exact: true })).toHaveAttribute(
 			'href',
 			'/doula-legislation/new-york/a7332-2025'
 		);
 		expect(testPage.getByRole('link', { name: /^A7332:/ }).query()).toBeNull();
-		await expect.element(testPage.getByText('XB8 was replaced by this bill.')).toBeVisible();
+		await expect.element(testPage.getByText('This bill replaced XB8.')).toBeVisible();
 	});
 
 	it('shows live same-as companions as one entry with both numbers', async () => {
@@ -155,6 +155,19 @@ describe('/doula-legislation/<place> (#3256)', () => {
 		);
 		expect(testPage.getByRole('link', { name: /^A2:/ }).query()).toBeNull();
 		await expect.element(testPage.getByRole('link', { name: /^S1:/ })).toBeVisible();
+		await expect.element(testPage.getByText("The Assembly's version is A2.")).toBeVisible();
+	});
+
+	it('says "Same as" when the companion number does not name a chamber', async () => {
+		const [place] = jurisdictions(
+			[
+				trackedBill({ id: 1, number: 'S1', companions: [{ kind: 'same-as', id: 2, number: 'XB2' }] }),
+				trackedBill({ id: 2, number: 'XB2', companions: [{ kind: 'same-as', id: 1, number: 'S1' }] })
+			],
+			{}
+		);
+		await renderPlace(place);
+		await expect.element(testPage.getByText('Same as XB2.')).toBeVisible();
 	});
 
 	it('counts each group in a strip of links to it', async () => {

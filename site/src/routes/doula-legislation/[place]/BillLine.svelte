@@ -29,14 +29,16 @@ column, so nothing here needs a media query (ADR-0024).
 		<p class="bill-summary">{bill.note ?? bill.summary}</p>
 	{/if}
 	{#each bill.sameAs as other (other.path)}
-		<p class="bill-related">Same as <a href={other.path}>{other.number}</a>.</p>
+		{@const label = chamberVersion(other.number, true)}
+		<p class="bill-related">
+			{#if label}{label} is <a href={other.path}>{other.number}</a>{:else}Same as <a href={other.path}>{other.number}</a>{/if}.
+		</p>
 	{/each}
 	{#each bill.replaces as old (old.path)}
 		{@const label = chamberVersion(old.number)}
 		{@const when = old.date === undefined ? undefined : formatUpdated(old.date)}
 		<p class="bill-related">
-			{#if label}{label}, <a href={old.path}>{old.number}</a>, was{:else}<a href={old.path}>{old.number}</a> was{/if}
-			replaced by this bill{#if when}&#32;on <time datetime={when.datetime}>{when.text}</time>{/if}.
+			This bill replaced <a href={old.path}>{old.number}</a>{#if label}, {label}{/if}{#if when}{#if label},{/if}&#32;on <time datetime={when.datetime}>{when.text}</time>{/if}.
 		</p>
 	{/each}
 	<span class="bill-stage">

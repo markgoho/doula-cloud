@@ -84,8 +84,8 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | Folded, closed | Bills that mention doulas only in their text · {n} |
 | No bill names doulas | No bill here has doulas in its title or summary. |
 | Each bill, one row | {number} in its own column; {title}, a link to the bill's page, cut at three lines; the note or summary under it, when there is one; four short bars for how far it has got (hidden from a screen reader, which reads the words); {stage label}, {date}, and in a group that mixes sessions, ({years} session). The link's accessible name is {number}: {title} |
-| Under a bill with a live same-as companion | Same as {number}. ({number} a link to its page; the companion has no row of its own) |
-| Under a bill that replaced another | {The Assembly's \| The House's \| The Senate's} version, {number}, was replaced by this bill on {date}. When the number's letters do not say a chamber: {number} was replaced by this bill on {date}. With no date: "on {date}" is left out. The replaced bill has no row of its own, and no place in the hub's latest actions; its page stays |
+| Under a bill with a live same-as companion | {The Assembly's \| The House's \| The Senate's} version is {number}. ({number} a link to its page; the chamber is the other bill's, from its number's letters; when they do not say a chamber: Same as {number}. The companion has no row of its own) |
+| Under a bill that replaced another | This bill replaced {number}, {the Assembly's \| the House's \| the Senate's} version, on {date}. When the number's letters do not say a chamber: This bill replaced {number} on {date}. With no date: "on {date}" is left out. The replaced bill has no row of its own, and no place in the hub's latest actions; its page stays |
 | `h2` | Where this comes from (the last-action paragraph and the credit, as on the hub) |
 | `h2` | About DoulaCloud (as on the hub) |
 
