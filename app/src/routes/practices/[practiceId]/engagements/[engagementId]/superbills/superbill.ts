@@ -1,5 +1,6 @@
 import { apiFetchWithSession } from '#lib/api.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+import { formatAddress, type AddressParts } from '#lib/contactDetails.js';
 import { parseRefusal } from '#lib/formErrors.js';
 
 export type ServiceType = 'prenatal' | 'labor_and_birth' | 'postpartum';
@@ -155,9 +156,8 @@ export async function loadPreview(practiceId: string, engagementId: string, supe
 /**
 The answer for an address: its lines joined, or NOT_ENTERED when every part is blank.
 */
-export function addressText(parts: (string | undefined)[]): string {
-	const kept = parts.filter((part) => part !== undefined && part !== '');
-	return kept.length === 0 ? NOT_ENTERED : kept.join(', ');
+export function addressAnswer(address: AddressParts): string {
+	return formatAddress(address) || NOT_ENTERED;
 }
 
 /**
@@ -182,7 +182,7 @@ export function missingItems(preview: SuperbillPreview): string[] {
 		if (!doula.npi) items.push(`${doula.name} has no NPI. ${NPI_REFUSAL_LINE}`);
 	}
 	if (!preview.client.dateOfBirth) items.push("The Client's date of birth is missing.");
-	if (addressText([preview.client.addressLine1, preview.client.addressLocality]) === NOT_ENTERED) {
+	if (formatAddress(preview.client) === '') {
 		items.push("The Client's address is missing.");
 	}
 	const { provider } = preview;

@@ -46,7 +46,7 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Check your answers before issuing' })).toBeVisible();
 		await expect.element(page.getByText('Missing details')).not.toBeInTheDocument();
-		await expect.element(page.getByText('1991-05-04')).toBeVisible();
+		await expect.element(page.getByText('May 4, 1991')).toBeVisible();
 	});
 
 	it('issues and goes back to the Engagement with the reference', async () => {

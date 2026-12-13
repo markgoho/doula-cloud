@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { jsonResponse } from '#lib/testResponse.js';
-import { NOT_ENTERED, addressText, centsToDollars, dollarsToCents, missingItems, namedDoulas, type SuperbillPreview } from './superbills/superbill.js';
+import { NOT_ENTERED, addressAnswer, centsToDollars, dollarsToCents, missingItems, namedDoulas, type SuperbillPreview } from './superbills/superbill.js';
 import SuperbillSection from './SuperbillSection.svelte';
 
 // jscpd:ignore-start -- the spec's own mocks of the API and navigation, which a spec file must declare itself
@@ -146,7 +146,7 @@ describe('What a Superbill is missing', () => {
 
 	it('names each doula once and an address by its parts', () => {
 		expect(namedDoulas(complete.draft.lines)).toHaveLength(1);
-		expect(addressText(['1 Main St', undefined, 'Rochester', ''])).toBe('1 Main St, Rochester');
-		expect(addressText([undefined, ''])).toBe(NOT_ENTERED);
+		expect(addressAnswer({ addressLine1: '1 Main St', addressLocality: 'Rochester', addressRegion: 'NY', addressPostalCode: '14604' })).toBe('1 Main St, Rochester, NY 14604');
+		expect(addressAnswer({ addressLine1: '' })).toBe(NOT_ENTERED);
 	});
 });

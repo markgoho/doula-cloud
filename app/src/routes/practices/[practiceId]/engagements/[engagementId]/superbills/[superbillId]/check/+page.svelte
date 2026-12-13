@@ -8,6 +8,8 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { formatPhoneNumber } from '#lib/contactDetails.js';
+	import { formatCalendarDay } from '#lib/dates.js';
 	import { formatMoney } from '#lib/money.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { page } from '#lib/appState.svelte.js';
@@ -24,7 +26,7 @@
 		NOT_ENTERED,
 		PLACES_OF_SERVICE,
 		SERVICE_TYPES,
-		addressText,
+		addressAnswer,
 		loadPreview,
 		missingItems,
 		namedDoulas,
@@ -70,11 +72,11 @@
 					{ label: 'Billing name', value: provider.billingName || NOT_ENTERED, changeHref: billingHref, changes: 'billing name' },
 					{
 						label: 'Address',
-						value: addressText([provider.addressLine1, provider.addressLine2, provider.addressLocality, provider.addressRegion, provider.addressPostalCode]),
+						value: addressAnswer(provider),
 						changeHref: billingHref,
 						changes: 'billing address'
 					},
-					{ label: 'Phone', value: provider.phone || NOT_ENTERED, changeHref: billingHref, changes: 'billing phone' },
+					{ label: 'Phone', value: provider.phone ? formatPhoneNumber(provider.phone) : NOT_ENTERED, changeHref: billingHref, changes: 'billing phone' },
 					{ label: 'EIN', value: provider.ein || NOT_ENTERED, changeHref: billingHref, changes: 'EIN' },
 					{ label: 'Organization NPI', value: provider.npi || NOT_ENTERED, changeHref: billingHref, changes: 'organization NPI' },
 					...doulas.map((doula) => ({
@@ -94,10 +96,10 @@
 						changeHref: clientHref,
 						changes: 'name'
 					},
-					{ label: 'Date of birth', value: client.dateOfBirth || NOT_ENTERED, changeHref: clientHref, changes: 'date of birth' },
+					{ label: 'Date of birth', value: client.dateOfBirth ? formatCalendarDay(client.dateOfBirth) : NOT_ENTERED, changeHref: clientHref, changes: 'date of birth' },
 					{
 						label: 'Address',
-						value: addressText([client.addressLine1, client.addressLine2, client.addressLocality, client.addressRegion, client.addressPostalCode]),
+						value: addressAnswer(client),
 						changeHref: clientHref,
 						changes: 'address'
 					}
