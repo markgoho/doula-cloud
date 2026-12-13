@@ -1024,6 +1024,18 @@ export const fixture: RouteFixture<RouteParameters> = {
 		if (/\/engagements\/engagement-1$/.test(path)) return jsonResponse(detail);
 		if (/\/clients\/client-1$/.test(path)) return jsonResponse(clientRecord);
 		if (path.endsWith('/visit-assignees')) return jsonResponse({ items: visitAssignees });
+		// #3393: a draft, and an issued Superbill with its reference, so the
+		// Prepare link and the Download PDF button are both measured.
+		if (path.endsWith('/superbills')) {
+			return jsonResponse({
+				items: [
+					{ superbillId: 'superbill-2', status: 'draft', createdAt: '2027-03-20T16:00:00Z', lineCount: 12, totalCents: 29_999_997 },
+					{ superbillId: 'superbill-1', status: 'issued', reference: 'SB-9999', createdAt: '2027-03-01T16:00:00Z', issuedAt: '2027-03-02T16:00:00Z', lineCount: 3, totalCents: 450_000 }
+				],
+				hasMore: false,
+				amountPaidCents: 450_000
+			});
+		}
 		// #1093's panel: a live window with a primary and a narrowed
 		// backup, one gap nobody is covering and one somebody is. Both
 		// gap states are here on purpose -- the section renders them

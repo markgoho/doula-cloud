@@ -334,8 +334,11 @@ func TestEveryRouteIsOwnerAndAdminOnly(t *testing.T) {
 				{http.MethodPost, e.base()},
 				{http.MethodPut, e.linesURL(id)},
 				{http.MethodDelete, e.base() + "/" + id},
+				{http.MethodGet, e.base() + "/" + id + "/check"},
+				{http.MethodGet, e.pdfURL(id)},
+				{http.MethodPost, e.issueURL(id)},
 			} {
-				reqtest.ExpectStatus(t, r.method, r.url, http.StatusForbidden, e.SignedIn, reqtest.JSON(superbill.ReplaceLinesRequest{}))
+				reqtest.ExpectStatus(t, r.method, r.url, http.StatusForbidden, e.SignedIn, reqtest.JSON(superbill.ReplaceLinesRequest{}), reqtest.Header("Idempotency-Key", issueKey))
 			}
 		})
 	}

@@ -142,6 +142,8 @@ func TestMoneyActions_ContainsExactlyTheADR0008MoneySet(t *testing.T) {
 		activity.ActionInvoiceWrittenOff,
 		activity.ActionInvoiceNotSent,
 		activity.ActionSuperbillDraftStarted,
+		activity.ActionSuperbillIssued,
+		activity.ActionSuperbillDownloaded,
 		activity.ActionPaymentReversed,
 		activity.ActionPaymentRefunded,
 		activity.ActionContractorFeePaid,

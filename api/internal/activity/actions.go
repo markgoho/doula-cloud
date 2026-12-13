@@ -534,6 +534,14 @@ const (
 	// staffingActions below beside ActionInvoiceNotSent: a draft has not
 	// been issued, so nothing of it reaches the Client.
 	ActionSuperbillDraftStarted EngagementAction = "superbill_draft_started"
+	// ActionSuperbillIssued records an Owner or an Admin issuing a
+	// Superbill (#3393), and ActionSuperbillDownloaded someone downloading
+	// an issued one. The diff of each holds the reference, the total and
+	// the line count, and no identity column. Both are in moneyActions, so
+	// a Doula with Engagement reach does not read a total, and neither is in
+	// staffingActions, so the Client's ledger shows each in her own words.
+	ActionSuperbillIssued     EngagementAction = "superbill_issued"
+	ActionSuperbillDownloaded EngagementAction = "superbill_downloaded"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -703,6 +711,8 @@ var moneyActions = map[EngagementAction]bool{
 	ActionInvoiceWrittenOff:        true,
 	ActionInvoiceNotSent:           true,
 	ActionSuperbillDraftStarted:    true,
+	ActionSuperbillIssued:          true,
+	ActionSuperbillDownloaded:      true,
 	ActionPaymentReversed:          true,
 	ActionPaymentRefunded:          true,
 	// #2271: what the Practice paid one contractor is not another's to read.

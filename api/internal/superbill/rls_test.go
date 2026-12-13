@@ -10,11 +10,13 @@ import (
 func seedSuperbill(t *testing.T, db *testdb.DB, practiceID, engagementID, status string) string {
 	t.Helper()
 	id := testdb.Scalar[string](t, db.Admin,
-		`INSERT INTO superbills (practice_id, engagement_id, status) VALUES ($1, $2, $3::superbill_status) RETURNING id`,
-		practiceID, engagementID, status)
+		`INSERT INTO superbills (practice_id, engagement_id) VALUES ($1, $2) RETURNING id`, practiceID, engagementID)
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`INSERT INTO superbill_lines (practice_id, superbill_id, position, service_date, service_type, procedure_code, units, place_of_service, diagnosis_code, charge_cents)
 		 VALUES ($1, $2, 0, '2027-03-01', 'prenatal', 'T1032', 1, '12', 'Z32.2', 0)`, practiceID, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE superbills SET status = $2::superbill_status WHERE id = $1`, id, status); err != nil {
 		t.Fatal(err)
 	}
 	return id

@@ -3,12 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { jsonResponse } from '#lib/testResponse.js';
-import { centsToDollars, dollarsToCents } from './superbills/superbill.js';
+import { NOT_ENTERED, addressText, centsToDollars, dollarsToCents, missingItems, namedDoulas, type SuperbillPreview } from './superbills/superbill.js';
 import SuperbillSection from './SuperbillSection.svelte';
 
 // jscpd:ignore-start -- the spec's own mocks of the API and navigation, which a spec file must declare itself
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+
 
 const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto }));
@@ -40,6 +41,27 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 			.element(page.getByRole('link', { name: 'Prepare' }))
 			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/superbills/sb-1');
 		expect(page.getByRole('link', { name: 'Prepare' }).elements()).toHaveLength(1);
+	});
+
+	it('downloads an issued Superbill as its PDF', async () => {
+		await setup((path) => (path.endsWith('/sb-2/pdf') ? new Response('%PDF-', { headers: { 'Content-Type': 'application/pdf' } }) : jsonResponse(list)));
+		const clicked: string[] = [];
+		vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+			clicked.push(this.download);
+		});
+
+		await page.getByRole('button', { name: 'Download PDF' }).click();
+
+		await vi.waitFor(() => expect(clicked).toEqual(['superbill-SB-0001.pdf']));
+		expect(page.getByRole('button', { name: 'Download PDF' }).elements()).toHaveLength(1);
+	});
+
+	it('says when the PDF could not be downloaded', async () => {
+		await setup((path) => (path.endsWith('/pdf') ? jsonResponse({ code: 'GONE', message: 'This Superbill can no longer be downloaded.' }, 410) : jsonResponse(list)));
+
+		await page.getByRole('button', { name: 'Download PDF' }).click();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent('can no longer be downloaded');
 	});
 
 	it('says so when there is none', async () => {
@@ -87,5 +109,44 @@ describe('Charges typed as dollars', () => {
 
 	it('writes cents as dollars', () => {
 		expect(centsToDollars(5050)).toBe('50.50');
+	});
+});
+
+describe('What a Superbill is missing', () => {
+	const line = { lineId: 'l1', serviceDate: '2027-03-01', serviceType: 'prenatal', procedureCode: 'T1032', units: 4, placeOfService: '12', diagnosisCode: 'Z32.2', chargeCents: 5000 } as const;
+	const draft = { superbillId: 's', engagementId: 'e', status: 'draft', createdAt: '', amountPaidCents: 0, onLinesCents: 0, onOtherSuperbillsCents: 0, leftCents: 0 } as const;
+	const complete: SuperbillPreview = {
+		draft: { ...draft, lines: [{ ...line, staffId: 'd1', staffName: 'Ana', staffNpi: '1234567893' }] },
+		client: { givenName: 'Nadia', dateOfBirth: '1991-05-04', addressLine1: '1 Main St' },
+		provider: { billingName: 'LLC', addressLine1: '12 Main St', phone: '1', ein: '123456789' }
+	};
+
+	it('is nothing when every detail is entered', () => {
+		expect(missingItems(complete)).toEqual([]);
+	});
+
+	it('names each missing detail, a doula with no NPI first, with the insurer line', () => {
+		const bare: SuperbillPreview = {
+			draft: { ...draft, lines: [{ ...line, staffId: 'd1', staffName: 'Ana' }, { ...line, staffId: 'd1', staffName: 'Ana' }, { ...line, staffId: 'd2' }, { ...line }] },
+			client: { givenName: 'Nadia' },
+			provider: {}
+		};
+
+		expect(missingItems(bare)).toEqual([
+			'Ana has no NPI. An insurer is likely to refuse it.',
+			'A doula has no NPI. An insurer is likely to refuse it.',
+			"The Client's date of birth is missing.",
+			"The Client's address is missing.",
+			"The Practice's billing name is missing.",
+			"The Practice's billing address is missing.",
+			"The Practice's billing phone number is missing.",
+			"The Practice's billing EIN is missing."
+		]);
+	});
+
+	it('names each doula once and an address by its parts', () => {
+		expect(namedDoulas(complete.draft.lines)).toHaveLength(1);
+		expect(addressText(['1 Main St', undefined, 'Rochester', ''])).toBe('1 Main St, Rochester');
+		expect(addressText([undefined, ''])).toBe(NOT_ENTERED);
 	});
 });

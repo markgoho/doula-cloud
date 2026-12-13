@@ -263,6 +263,10 @@ const CLIENT_ACTIVITY_PHRASES: Record<string, string> = {
 	payment_refunded: 'Money was returned to you.',
 	invoice_voided: 'You no longer owe an invoice.',
 	invoice_written_off: 'You no longer owe an invoice.',
+	// #3393. Her register's name for a Superbill is "receipt for
+	// insurance"; one entry covers her own download and a Staff member's.
+	superbill_issued: 'You have a new receipt for insurance.',
+	superbill_downloaded: 'Your receipt for insurance was downloaded.',
 	// What the Practice paid its Doula (`contractor_fee_paid`,
 	// `contractor_fee_payment_reversed`, #2271) never reaches her: the
 	// portal reader leaves both out, as the Practice's own books.

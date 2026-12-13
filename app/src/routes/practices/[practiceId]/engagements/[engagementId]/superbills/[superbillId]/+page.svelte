@@ -58,6 +58,9 @@
 	const engagementId = $derived(page.params.engagementId!);
 	const superbillId = $derived(page.params.superbillId!);
 	const engagementHref = $derived(`${resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId })}#invoices`);
+	const checkHref = $derived(
+		resolve('/practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]/check', { practiceId, engagementId, superbillId })
+	);
 	const heading = $derived(`Superbill for ${data.clientDisplayName}`);
 
 	const onLinesCents = $derived(lines.reduce((sum, line) => sum + (dollarsToCents(line.charge) ?? 0), 0));
@@ -151,6 +154,11 @@
 		}
 	}
 
+	async function saveAndCheck() {
+		await save();
+		if (saved) await goto(checkHref);
+	}
+
 	async function deleteDraft() {
 		const response = await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}`, { method: 'DELETE' });
 		if (!response.ok) {
@@ -240,7 +248,8 @@
 
 			<cluster-l space="var(--space-3)">
 				<Button label="Add a line" variant="secondary" onClick={addLine} />
-				<Button label="Save lines" onClick={save} loading={isSaving} />
+				<Button label="Save lines" variant="secondary" onClick={save} loading={isSaving} />
+				<Button label="Save and check your answers" onClick={saveAndCheck} loading={isSaving} />
 			</cluster-l>
 
 			<stack-l space="var(--space-3)">

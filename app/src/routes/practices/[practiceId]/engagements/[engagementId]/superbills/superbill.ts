@@ -63,7 +63,7 @@ export const PLACES_OF_SERVICE: readonly { value: string; label: string }[] = [
 	{ value: '21', label: '21 Inpatient hospital' },
 	{ value: '25', label: '25 Birthing center' },
 	{ value: '11', label: '11 Office' },
-	{ value: '10', label: '10 Telehealth in the home' }
+	{ value: '10', label: "10 Telehealth provided in patient's home" }
 ];
 
 export const DIAGNOSIS_CODES: readonly { value: string; label: string }[] = [
@@ -113,4 +113,95 @@ export function dollarsToCents(text: string): number | undefined {
 
 export function centsToDollars(cents: number): string {
 	return (cents / 100).toFixed(2);
+}
+
+export interface SuperbillClient {
+	givenName: string;
+	familyName?: string;
+	dateOfBirth?: string;
+	addressLine1?: string;
+	addressLine2?: string;
+	addressLocality?: string;
+	addressRegion?: string;
+	addressPostalCode?: string;
+}
+
+export interface SuperbillProvider {
+	billingName?: string;
+	addressLine1?: string;
+	addressLine2?: string;
+	addressLocality?: string;
+	addressRegion?: string;
+	addressPostalCode?: string;
+	phone?: string;
+	ein?: string;
+	npi?: string;
+}
+
+export interface SuperbillPreview {
+	draft: SuperbillDraft;
+	client: SuperbillClient;
+	provider: SuperbillProvider;
+}
+
+export const NOT_ENTERED = 'Not entered';
+
+export const NPI_REFUSAL_LINE = 'An insurer is likely to refuse it.';
+
+export async function loadPreview(practiceId: string, engagementId: string, superbillId: string): Promise<SuperbillPreview> {
+	return readJSON(await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}/check`));
+}
+
+/**
+The answer for an address: its lines joined, or NOT_ENTERED when every part is blank.
+*/
+export function addressText(parts: (string | undefined)[]): string {
+	const kept = parts.filter((part) => part !== undefined && part !== '');
+	return kept.length === 0 ? NOT_ENTERED : kept.join(', ');
+}
+
+/**
+Each doula named on a draft, once, in the order the lines name them.
+*/
+export function namedDoulas(lines: SuperbillLine[]): { staffId: string; name: string; npi?: string }[] {
+	const seen = new Map<string, { staffId: string; name: string; npi?: string }>();
+	for (const line of lines) {
+		if (line.staffId && !seen.has(line.staffId)) {
+			seen.set(line.staffId, { staffId: line.staffId, name: line.staffName ?? 'A doula', npi: line.staffNpi });
+		}
+	}
+	return seen.values().toArray();
+}
+
+/**
+Everything the document will lack, in words. None of it blocks issuing.
+*/
+export function missingItems(preview: SuperbillPreview): string[] {
+	const items: string[] = [];
+	for (const doula of namedDoulas(preview.draft.lines)) {
+		if (!doula.npi) items.push(`${doula.name} has no NPI. ${NPI_REFUSAL_LINE}`);
+	}
+	if (!preview.client.dateOfBirth) items.push("The Client's date of birth is missing.");
+	if (addressText([preview.client.addressLine1, preview.client.addressLocality]) === NOT_ENTERED) {
+		items.push("The Client's address is missing.");
+	}
+	const { provider } = preview;
+	const billing: [string | undefined, string][] = [
+		[provider.billingName, 'name'],
+		[provider.addressLine1, 'address'],
+		[provider.phone, 'phone number'],
+		[provider.ein, 'EIN']
+	];
+	for (const [value, word] of billing) {
+		if (!value) items.push(`The Practice's billing ${word} is missing.`);
+	}
+	return items;
+}
+
+/**
+What an issue that was refused says: the refusal's own sentence.
+*/
+export async function refusalMessage(response: Response): Promise<string> {
+	const parsed = await parseRefusal(response, { opaque5xx: false });
+	return parsed.message ?? parsed.text;
 }

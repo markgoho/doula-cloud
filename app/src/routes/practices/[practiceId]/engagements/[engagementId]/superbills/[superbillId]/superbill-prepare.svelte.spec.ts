@@ -66,6 +66,23 @@ describe('The Superbill prepare screen (#3392)', () => {
 		expect(body.lines[0]).not.toHaveProperty('units');
 	});
 
+	it('saves, then goes on to check the answers', async () => {
+		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse(draft) : toApiResponder(fixture)(path)));
+
+		await page.getByRole('button', { name: 'Save and check your answers' }).click();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(expect.stringMatching(/\/superbills\/superbill-1\/check$/)));
+	});
+
+	it('stays on the lines when the save is refused', async () => {
+		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse({ code: 'INVALID_ARGUMENT', message: 'A line is not valid.' }, 400) : toApiResponder(fixture)(path)));
+
+		await page.getByRole('button', { name: 'Save and check your answers' }).click();
+
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
 	it('shows what the server refused in words', async () => {
 		await setup((path, init) =>
 			init?.method === 'PUT'

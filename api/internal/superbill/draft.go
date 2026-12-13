@@ -302,8 +302,11 @@ func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, e
 	}
 	rows, err := tx.QueryContext(ctx,
 		`SELECT l.id, l.visit_id, l.service_date::text, l.service_type::text, l.procedure_code, l.modifier, l.minutes, l.units,
-		        l.place_of_service, l.diagnosis_code, l.charge_cents, l.staff_id, s.name, s.npi, s.certification
-		   FROM superbill_lines l LEFT JOIN staff s ON s.id = l.staff_id
+		        l.place_of_service, l.diagnosis_code, l.charge_cents, l.staff_id,
+		        CASE WHEN sb.status = 'draft' THEN s.name ELSE l.staff_name END,
+		        CASE WHEN sb.status = 'draft' THEN s.npi ELSE l.staff_npi END,
+		        CASE WHEN sb.status = 'draft' THEN s.certification ELSE l.staff_certification END
+		   FROM superbill_lines l JOIN superbills sb ON sb.id = l.superbill_id LEFT JOIN staff s ON s.id = l.staff_id
 		  WHERE l.superbill_id = $1 ORDER BY l.position`, superbillID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
