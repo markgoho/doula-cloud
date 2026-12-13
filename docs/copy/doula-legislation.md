@@ -101,8 +101,8 @@ The address is the bill's number in lowercase and the session's first year (`s86
 |---|---|
 | `<title>` and `h1` | {Place} {number}: {title} |
 | Meta description | {Stage label}, {date}. History, sponsors, and a link to {number} on the legislature's site. |
-| Note, a card | `h2` In plain words, then the note, when there is one (ours; see below) |
-| Summary, the same card, when there is no note | `h2` In plain words, then the summary, then **Impact:** and the impact line when the text made it clear, then: Software wrote this from the bill's text, and I haven't checked it. Read the bill to be sure. |
+| Note, a card | `h2` Summary, then the note, when there is one (ours; see below) |
+| Summary, the same card, when there is no note | `h2` Summary, then the summary, then **Impact:** and the impact line when the text made it clear, then: Software wrote this. I haven't checked it. (Shortened on 2026-12-12 at the founder's request to make it less prominent; the link to the bill sits just below.) |
 | Only mentions | This bill mentions doulas only in its text, not in its title. (Not "title or summary", since software's summary sits just above it and does mention doulas.) |
 | `h2` | Where it stands: {stage label} |
 | Steps | Introduced, Passed one chamber, Passed both chambers, Law (Adopted for a resolution); the reached ones in full ink, the current one bold with its date. A vetoed or failed bill has no steps, only Since {date}. |
@@ -118,7 +118,7 @@ The address is the bill's number in lowercase and the session's first year (`s86
 
 | Bill | Note | Read from |
 |---|---|---|
-| NY S8622, 2025 | Asks the state Department of Health to study how hospitals and birth centers work with doulas, and recommend how the state could designate doula-friendly places. The report is due by December 31, 2027. The bill sets no new rule for hospitals. | The bill's text, <https://legislation.nysenate.gov/pdf/bills/2025/S8622>, read 2026-12-12: § 2803-j-1 subdivisions 1 to 3, and no section that binds a facility |
+| _none_ | NY S8622's note was removed on 2026-12-12, at the founder's request, so its page shows the summary and impact line like every other bill. | |
 
 ### Summaries
 
