@@ -212,9 +212,48 @@ function related(bill: ListedBill, date?: string): RelatedBill {
 	return { number: bill.number, path: bill.path, date };
 }
 
+function finalSurvivor(id: number, next: Map<number, number>): number {
+	let current = id;
+	for (let following = next.get(current); following !== undefined; following = next.get(current)) current = following;
+	return current;
+}
+
+function byReplacedDate(a: RelatedBill, b: RelatedBill): number {
+	return (a.date ?? '').localeCompare(b.date ?? '') || a.path.localeCompare(b.path);
+}
+
+function walk(start: number, next: Map<number, number>, settled: Set<number>): { path: number[]; loop: number[] } {
+	const path: number[] = [];
+	for (let id: number | undefined = start; id !== undefined && !settled.has(id); id = next.get(id)) {
+		const at = path.indexOf(id);
+		if (at !== -1) return { path, loop: path.slice(at) };
+		path.push(id);
+	}
+	return { path, loop: [] };
+}
+
 /**
-Folds a tracked bill into the one that replaced it, and a live same-as pair into one entry, by
-LegiScan's links and never by title. A link to a bill that is not tracked is ignored.
+A loop in LegiScan's replacement links leaves its bill with the latest last action standing, the
+lowest id on a tie, so every bill in the loop still lands under one survivor.
+*/
+function breakCycles(next: Map<number, number>, byId: Map<number, ListedBill>): void {
+	const settled = new Set<number>();
+	const winners: number[] = [];
+	for (const start of next.keys()) {
+		const { path, loop } = walk(start, next, settled);
+		const [winner] = loop
+			.map((member) => byId.get(member) as ListedBill)
+			.toSorted((a, b) => (b.lastAction?.date ?? '').localeCompare(a.lastAction?.date ?? '') || a.id - b.id);
+		if (winner !== undefined) winners.push(winner.id);
+		for (const id of path) settled.add(id);
+	}
+	for (const id of winners) next.delete(id);
+}
+
+/**
+Folds a tracked bill into the one that finally replaced it, however many replacements it took, and
+a live same-as pair into one entry, by LegiScan's links and never by title. A link to a bill that is
+not tracked is ignored.
 */
 function relateCompanions(bills: TrackedBill[], byId: Map<number, ListedBill>): void {
 	const links = bills.flatMap((bill) =>
@@ -224,13 +263,20 @@ function relateCompanions(bills: TrackedBill[], byId: Map<number, ListedBill>): 
 			return self === undefined || other === undefined ? [] : [{ kind: companion.kind, self, other }];
 		})
 	);
+	const next = new Map<number, number>();
 	for (const { kind, self, other } of links) {
 		if (kind === 'same-as') continue;
 		const [replaced, survivor] = kind === 'replaced-by' ? [self, other] : [other, self];
-		if (replaced.replacedBy !== undefined) continue;
+		if (!next.has(replaced.id)) next.set(replaced.id, survivor.id);
+	}
+	breakCycles(next, byId);
+	for (const id of next.keys()) {
+		const replaced = byId.get(id) as ListedBill;
+		const survivor = byId.get(finalSurvivor(id, next)) as ListedBill;
 		replaced.replacedBy = survivor.id;
 		survivor.replaces.push(related(replaced, replaced.lastAction?.date));
 	}
+	for (const bill of byId.values()) bill.replaces.sort(byReplacedDate);
 	for (const { kind, self, other } of links) {
 		if (kind !== 'same-as' || self.id < other.id) continue;
 		if ([self, other].some((bill) => bill.replacedBy !== undefined || bill.companionOf !== undefined)) continue;

@@ -281,6 +281,60 @@ describe('companion bills (#3315)', () => {
 		expect(groupBills(folded?.bills ?? []).open.map((bill) => bill.number)).toEqual(['A3', 'S1']);
 	});
 
+	const replacedBy = (id: number, by: number, date: string) =>
+		trackedBill({
+			id,
+			number: `B${id}`,
+			lastAction: { date, action: 'SUBSTITUTED' },
+			companions: [{ kind: 'replaced-by', id: by, number: `B${by}` }]
+		});
+
+	it('puts every bill in a chain of replacements under the final survivor, oldest first', () => {
+		const c = trackedBill({ id: 3, number: 'B3', lastAction: { date: '2026-06-09', action: 'PASSED' } });
+		const [ny] = jurisdictions([c, replacedBy(1, 2, '2026-06-01'), replacedBy(2, 3, '2026-06-05')], {});
+		const bills = ny?.bills ?? [];
+		expect(bills.find((bill) => bill.id === 1)?.replacedBy).toBe(3);
+		expect(bills.find((bill) => bill.id === 2)?.replacedBy).toBe(3);
+		expect(bills.find((bill) => bill.id === 2)?.replaces).toEqual([]);
+		expect(bills.find((bill) => bill.id === 3)?.replaces.map((bill) => bill.number)).toEqual(['B1', 'B2']);
+		expect(groupBills(bills).open.map((bill) => bill.number)).toEqual(['B3']);
+		const paths = legislationPages(ny ? [ny] : [], fixtureSnapshot).map((p) => p.path);
+		expect(paths).toContain(bills[0]?.path);
+		expect(paths).toContain(bills[1]?.path);
+	});
+
+	it('breaks a loop of replacements at the bill with the latest last action', () => {
+		const [ny] = jurisdictions([replacedBy(1, 2, '2026-06-01'), replacedBy(2, 1, '2026-06-05')], {});
+		const bills = ny?.bills ?? [];
+		expect(bills.map((bill) => bill.replacedBy)).toEqual([2, undefined]);
+		expect(bills[1]?.replaces.map((bill) => bill.number)).toEqual(['B1']);
+		expect(groupBills(bills).open.map((bill) => bill.number)).toEqual(['B2']);
+	});
+
+	it('breaks a longer loop on a tie by the lowest id, and folds a tail into it', () => {
+		const tail = replacedBy(9, 5, '2026-05-01');
+		const loop = [replacedBy(5, 4, '2026-06-01'), replacedBy(4, 6, '2026-06-01'), replacedBy(6, 5, '2026-06-01')];
+		const [ny] = jurisdictions([tail, ...loop], {});
+		const survivor = ny?.bills.find((bill) => bill.replacedBy === undefined);
+		expect(survivor?.id).toBe(4);
+		expect(survivor?.replaces.map((bill) => bill.number).toSorted((a, b) => a.localeCompare(b))).toEqual(['B5', 'B6', 'B9']);
+		expect(groupBills(ny?.bills ?? []).open.map((bill) => bill.id)).toEqual([4]);
+	});
+
+	it('orders replaced bills that share a day, or have no action, by their addresses', () => {
+		// eslint-disable-next-line unicorn/no-null -- the snapshot is JSON, and a bill with no action has null
+		const none = (id: number, by: number) => ({ ...replacedBy(id, by, ''), lastAction: null });
+		const [ny] = jurisdictions([trackedBill({ id: 1, number: 'B1' }), none(3, 1), none(2, 1), replacedBy(4, 1, '2026-06-01')], {});
+		expect(ny?.bills[0]?.replaces.map((bill) => bill.number)).toEqual(['B2', 'B3', 'B4']);
+		const [loop] = jurisdictions([none(2, 1), none(1, 2)], {});
+		expect(loop?.bills.find((bill) => bill.replacedBy === undefined)?.id).toBe(1);
+	});
+
+	it('treats a bill that replaced itself as standing', () => {
+		const [ny] = jurisdictions([replacedBy(1, 1, '2026-06-01')], {});
+		expect(ny?.bills[0]?.replacedBy).toBeUndefined();
+	});
+
 	it('names the chamber a bill number is from, when the letters say', () => {
 		expect(chamberVersion('A7332')).toBe("the Assembly's version");
 		expect(chamberVersion('HB5')).toBe("the House's version");
