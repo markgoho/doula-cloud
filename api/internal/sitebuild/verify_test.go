@@ -187,6 +187,34 @@ func TestVerify_SkipsALinkThatIsOffOrInTheDeletionWindow(t *testing.T) {
 	}
 }
 
+// A Practice made for testing is never built onto the site (#3351), so
+// neither of its pages is probed or marked failed for being missing.
+func TestVerify_SkipsAPracticeForTesting(t *testing.T) {
+	db := testdb.New(t)
+	hosted := seedHostedPage(t, db, "Hosted Proof", "hosted-proof")
+	linked := seedRequestLink(t, db, "Bounce Loop Proof", "bounce-loop-proof", true)
+	for _, practiceID := range []string{hosted, linked} {
+		if _, err := db.Admin.ExecContext(t.Context(),
+			`UPDATE practices SET for_testing = true WHERE id = $1`, practiceID,
+		); err != nil {
+			t.Fatalf("mark the Practice for testing: %v", err)
+		}
+	}
+	prober := &fakeProber{fallback: sitebuild.PageProbe{State: sitebuild.StateFailed, Detail: missingPageDetail}}
+
+	post(t, verifyHandler(db, prober), workerSecret)
+
+	if len(prober.asked) != 0 || len(prober.askedRequest) != 0 {
+		t.Fatalf("probed %v and %v, want nothing", prober.asked, prober.askedRequest)
+	}
+	if state, _, checked := pageState(t, db, hosted); state != sitebuild.StatePending || checked {
+		t.Fatalf("page of a Practice for testing = %q checked=%v, want untouched", state, checked)
+	}
+	if state, _, checked := requestLinkState(t, db, linked); state != sitebuild.StatePending || checked {
+		t.Fatalf("request page of a Practice for testing = %q checked=%v, want untouched", state, checked)
+	}
+}
+
 // Nothing published is not a failure.
 func TestVerify_NoPagesAtAll(t *testing.T) {
 	db := testdb.New(t)

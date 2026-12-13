@@ -93,6 +93,7 @@ const PUBLISHED_PAGES = `
             LIMIT 1
          ) support ON true
    WHERE w.mode = 'hosted'
+     AND NOT p.for_testing
    ORDER BY p.slug
 `;
 
@@ -118,6 +119,7 @@ const REQUEST_LINKS = `
    WHERE l.enabled
      AND p.standing = 'active'
      AND p.slug IS NOT NULL
+     AND NOT p.for_testing
    ORDER BY p.slug
 `;
 
