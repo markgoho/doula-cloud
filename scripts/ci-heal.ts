@@ -14,9 +14,6 @@
 // event payload, so the alarm is the one it would have opened without the
 // heal. A pull request run has no alarm to open, as trunk-red's own
 // `branches: [trunk]` filter has it.
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
 import { classifyRun } from './ci-transient.ts';
 
 type Run = {
@@ -38,19 +35,37 @@ function fail(message: string): never {
   process.exit(1);
 }
 
+function runGh(args: string[]): {
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+} {
+  try {
+    const result = Bun.spawnSync([process.env.GH_BIN || 'gh', ...args], {
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    return {
+      exitCode: result.exitCode,
+      stdout: result.stdout.toString(),
+      stderr: result.stderr.toString(),
+    };
+  } catch (error) {
+    return { exitCode: null, stdout: '', stderr: String(error) };
+  }
+}
+
 function gh(args: string[]): string {
-  const result = spawnSync(process.env.GH_BIN || 'gh', args, {
-    encoding: 'utf8',
-  });
-  if (result.status !== 0) {
+  const result = runGh(args);
+  if (result.exitCode !== 0) {
     fail(
-      `gh ${args.join(' ')} failed (exit ${result.status}): ${result.stderr || result.error?.message || ''}`
+      `gh ${args.join(' ')} failed (exit ${result.exitCode}): ${result.stderr}`
     );
   }
   return result.stdout;
 }
 
-function readRun(): Run {
+async function readRun(): Promise<Run> {
   if (replayId) {
     if (!/^\d+$/.test(replayId)) {
       fail(`REPLAY_RUN_ID must be a run id (digits only), got "${replayId}"`);
@@ -63,14 +78,14 @@ function readRun(): Run {
     return { ...replayed, run_attempt: 1 };
   }
   const event = JSON.parse(
-    fs.readFileSync(process.env.GITHUB_EVENT_PATH ?? '', 'utf8')
+    await Bun.file(process.env.GITHUB_EVENT_PATH ?? '').text()
   ) as { workflow_run?: Run };
   if (!event.workflow_run) fail('the event holds no workflow_run');
   return event.workflow_run;
 }
 
 if (!repo) fail('REPO is not set');
-const run = readRun();
+const run = await readRun();
 const attempt = run.run_attempt ?? 1;
 console.log(
   `ci-heal: workflow=${JSON.stringify(run.name)} conclusion=${run.conclusion} attempt=${attempt} run=${run.html_url}${dryRun ? ' (replay: no write is made)' : ''}`
@@ -92,25 +107,24 @@ if (run.conclusion !== 'failure') {
     if (dryRun) {
       console.log(`dry run: would POST ${endpoint}`);
     } else {
-      const rerun = spawnSync(
-        process.env.GH_BIN || 'gh',
-        ['api', '--method', 'POST', endpoint],
-        { encoding: 'utf8' }
-      );
-      if (rerun.status === 0) {
+      const rerun = runGh(['api', '--method', 'POST', endpoint]);
+      if (rerun.exitCode === 0) {
         console.log(`reran the failed jobs of run ${run.id}`);
       } else {
         console.error(
-          `::error::ci-heal: gh api POST ${endpoint} failed (exit ${rerun.status}): ${rerun.stderr || rerun.error?.message || ''}`
+          `::error::ci-heal: gh api POST ${endpoint} failed (exit ${rerun.exitCode}): ${rerun.stderr}`
         );
         if (run.head_branch === 'trunk' && run.event !== 'pull_request') {
           console.log('the rerun was refused on trunk: opening its alarm');
-          const alarm = spawnSync(
-            'bun',
-            [path.join(import.meta.dir, 'trunk-red.ts')],
-            { stdio: 'inherit', env: { ...process.env, TRUNK_RED_FORCE: '1' } }
+          const alarm = Bun.spawnSync(
+            ['bun', `${import.meta.dir}/trunk-red.ts`],
+            {
+              stdout: 'inherit',
+              stderr: 'inherit',
+              env: { ...process.env, TRUNK_RED_FORCE: '1' },
+            }
           );
-          if (alarm.status !== 0) fail('the alarm could not be opened');
+          if (alarm.exitCode !== 0) fail('the alarm could not be opened');
         } else {
           console.log('not a trunk run, so there is no alarm to open');
         }

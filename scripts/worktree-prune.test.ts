@@ -18,16 +18,15 @@
  * and a copy of every file in HOOK_FILES.
  */
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   mkdtempSync,
   realpathSync,
   rmSync,
   utimesSync,
   writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+} from 'node:fs'; // node-import:ignore: mkdtempSync/realpathSync/rmSync/utimesSync; Bun has no temp-dir, realpath, recursive-remove or utimes API
+import { tmpdir } from 'node:os'; // node-import:ignore: tmpdir; Bun has no OS temp-dir API
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK_FILES = [
@@ -38,7 +37,21 @@ const HOOK_FILES = [
 ];
 
 function git(cwd: string, args: string[]): string {
-  return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim();
+  return run('git', ['-C', cwd, ...args]);
+}
+
+/** Runs a command to completion and returns its trimmed stdout; throws on a non-zero exit. */
+function run(command: string, args: string[]): string {
+  const result = Bun.spawnSync([command, ...args], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (!result.success) {
+    throw new Error(
+      `${command} ${args.join(' ')} failed: ${result.stderr.toString()}`
+    );
+  }
+  return result.stdout.toString().trim();
 }
 
 /** A disposable repo with its own origin remote and its own copy of the hook files. */
@@ -53,7 +66,7 @@ function makeFixture(): { root: string; cleanup: () => void } {
   git(root, ['config', 'user.email', 'test@example.com']);
   git(root, ['config', 'user.name', 'Test User']);
   git(root, ['symbolic-ref', 'HEAD', 'refs/heads/trunk']);
-  execFileSync('sh', [
+  run('sh', [
     '-c',
     `echo hello > ${JSON.stringify(path.join(root, 'README.md'))}`,
   ]);
@@ -68,9 +81,9 @@ function makeFixture(): { root: string; cleanup: () => void } {
   git(root, ['remote', 'add', 'origin', origin]);
   git(root, ['push', '-q', '-u', 'origin', 'trunk']);
 
-  execFileSync('mkdir', ['-p', path.join(root, '.claude', 'hooks')]);
+  run('mkdir', ['-p', path.join(root, '.claude', 'hooks')]);
   for (const file of HOOK_FILES) {
-    execFileSync('cp', [
+    run('cp', [
       path.join(REPO_ROOT, '.claude', 'hooks', file),
       path.join(root, '.claude', 'hooks', file),
     ]);
@@ -121,26 +134,24 @@ function makeStale(worktreePath: string): void {
  * the whole point of this fix is that a crash should never go
  * unexplained.
  */
-function invoke(
+async function invoke(
   root: string,
   flag: '--dry-run' | '--merged'
 ): Promise<{ exitCode: number; stdout: string }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(
-      'bun',
-      [path.join(root, '.claude', 'hooks', 'worktree-prune.ts'), flag],
-      {
-        cwd: root,
-        stdio: ['ignore', 'pipe', 'inherit'],
-      }
-    );
-    let stdout = '';
-    child.stdout.on('data', (chunk) => {
-      stdout += chunk;
-    });
-    child.on('error', reject);
-    child.on('close', (code) => resolve({ exitCode: code ?? 1, stdout }));
-  });
+  const child = Bun.spawn(
+    ['bun', path.join(root, '.claude', 'hooks', 'worktree-prune.ts'), flag],
+    {
+      cwd: root,
+      stdin: 'ignore',
+      stdout: 'pipe',
+      stderr: 'inherit',
+    }
+  );
+  const [stdout, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    child.exited,
+  ]);
+  return { exitCode, stdout };
 }
 
 describe('worktree-prune (stale registration, #1058)', () => {
@@ -156,7 +167,7 @@ describe('worktree-prune (stale registration, #1058)', () => {
       expect(exitCode).toBe(0);
       expect(stdout).toContain(`${stale}  branch=stale-branch  STALE`);
       expect(stdout).toContain(healthy);
-      expect(stdout).not.toContain('execFileSync');
+      expect(stdout).not.toContain('spawnSync');
     } finally {
       cleanup();
     }
@@ -220,14 +231,12 @@ function makeQuiet(worktreePath: string): void {
 }
 
 function startedAt(pid: number): string {
-  return execFileSync('ps', ['-p', String(pid), '-o', 'lstart='], {
-    encoding: 'utf8',
-  }).trim();
+  return run('ps', ['-p', String(pid), '-o', 'lstart=']);
 }
 
 /** A pid that existed a moment ago and has exited since. */
 function deadPid(): number {
-  return spawnSync('true').pid;
+  return Bun.spawnSync(['true']).pid;
 }
 
 const LONG_AGO = 'Thu Jan  1 00:00:00 1970';

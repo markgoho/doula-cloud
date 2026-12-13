@@ -18,9 +18,6 @@
 //     state of the record's LOCATION address.
 //
 // Requests run one at a time with a pause between them.
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 export const API_URL = 'https://npiregistry.cms.hhs.gov/api/';
 export const API_VERSION = '2.1';
@@ -347,24 +344,14 @@ export const fetchFromApi: FetchPage = async (params, skip) => {
 };
 
 export function outputPath(ranOn: string): string {
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  return path.join(
-    here,
-    '..',
-    'site',
-    'src',
-    'lib',
-    'data',
-    `doula-registers-${ranOn}.json`
-  );
+  return `${import.meta.dir}/../site/src/lib/data/doula-registers-${ranOn}.json`;
 }
 
 if (import.meta.main) {
   const ranOn = new Date().toISOString().slice(0, 10);
   const output = await count(fetchFromApi, ranOn);
   const file = outputPath(ranOn);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify(output, null, '\t')}\n`);
+  await Bun.write(file, `${JSON.stringify(output, null, '\t')}\n`);
   console.log(`Wrote ${file}`);
   console.log(JSON.stringify(output.totals), `${output.requests} requests`);
   if (output.unresolved.length > 0) {

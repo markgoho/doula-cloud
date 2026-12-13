@@ -5,8 +5,7 @@
  * form that passes. `gh pr create --fill` is refused everywhere.
  */
 import { describe, expect, test } from 'bun:test';
-import { spawn } from 'node:child_process';
-import path from 'node:path';
+import path from 'node:path'; // node-import:ignore: path.resolve; Bun has no path API
 import { MESSAGES } from '../.claude/hooks/gate-worktree-bash-shape.ts';
 
 const HOOK = path.resolve(
@@ -19,29 +18,26 @@ const HOOK = path.resolve(
 const WORKTREE = '/repo/.claude/worktrees/fix-1678-shapes';
 const MAIN = '/repo';
 
-function invoke(
+async function invoke(
   command: string,
   cwd: string
 ): Promise<{ exitCode: number; reason: string | undefined }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn('bun', [HOOK], { stdio: ['pipe', 'pipe', 'inherit'] });
-    let stdout = '';
-    child.stdout.on('data', (chunk) => {
-      stdout += chunk;
-    });
-    child.on('error', reject);
-    child.on('close', (code) => {
-      const output = stdout.trim() ? JSON.parse(stdout) : {};
-      resolve({
-        exitCode: code ?? 1,
-        reason: output.hookSpecificOutput?.permissionDecisionReason,
-      });
-    });
-    child.stdin.write(
+  const child = Bun.spawn(['bun', HOOK], {
+    stdin: Buffer.from(
       JSON.stringify({ tool_name: 'Bash', cwd, tool_input: { command } })
-    );
-    child.stdin.end();
+    ),
+    stdout: 'pipe',
+    stderr: 'inherit',
   });
+  const [stdout, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    child.exited,
+  ]);
+  const output = stdout.trim() ? JSON.parse(stdout) : {};
+  return {
+    exitCode,
+    reason: output.hookSpecificOutput?.permissionDecisionReason,
+  };
 }
 
 const SHAPES: [keyof typeof MESSAGES, string][] = [
@@ -153,15 +149,15 @@ describe('gate-worktree-bash-shape', () => {
   });
 
   test('fails open on a payload it cannot read', async () => {
-    const child = spawn('bun', [HOOK], { stdio: ['pipe', 'pipe', 'inherit'] });
-    let stdout = '';
-    child.stdout.on('data', (chunk) => {
-      stdout += chunk;
+    const child = Bun.spawn(['bun', HOOK], {
+      stdin: Buffer.from('not json'),
+      stdout: 'pipe',
+      stderr: 'inherit',
     });
-    const exitCode = await new Promise<number>((resolve) => {
-      child.on('close', (code) => resolve(code ?? 1));
-      child.stdin.end('not json');
-    });
+    const [stdout, exitCode] = await Promise.all([
+      new Response(child.stdout).text(),
+      child.exited,
+    ]);
     expect(exitCode).toBe(0);
     expect(stdout).toBe('');
   });

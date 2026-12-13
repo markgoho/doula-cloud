@@ -18,10 +18,9 @@
  * app/compose.e2e.yaml under `-p doula-cloud-e2e-9`.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
-import { spawn } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/utimesSync/rmSync/mkdirSync, which Bun has no API for, in sync helpers
+import os from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import {
   e2eApiBinaryPath,
   e2eHeartbeatPath,
@@ -55,22 +54,21 @@ import type { ReapCandidate } from '../.claude/hooks/container-engine.ts';
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(REPO_ROOT, '.claude', 'hooks', 'e2e-stack-reap.ts');
 
-function invoke(
+async function invoke(
   env: Record<string, string | undefined>,
   args: string[] = []
 ): Promise<{ exitCode: number; stdout: string }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn('bun', [HOOK, ...args], {
-      stdio: ['ignore', 'pipe', 'inherit'],
-      env,
-    });
-    let stdout = '';
-    child.stdout.on('data', (chunk) => {
-      stdout += chunk;
-    });
-    child.on('error', reject);
-    child.on('close', (code) => resolve({ exitCode: code ?? 1, stdout }));
+  const child = Bun.spawn(['bun', HOOK, ...args], {
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'inherit',
+    env,
   });
+  const [stdout, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    child.exited,
+  ]);
+  return { exitCode, stdout };
 }
 
 function composeContainer(
@@ -813,15 +811,15 @@ describe('pickReapPidfiles', () => {
 describe('isProcessAlive', () => {
   test('true for a process this machine actually has running, false once it has exited', async () => {
     // A process the test itself spawns and owns -- never a real agent's.
-    const child = spawn('sleep', ['5'], { stdio: 'ignore' });
-    await new Promise<void>((resolve, reject) => {
-      child.once('spawn', () => resolve());
-      child.once('error', reject);
+    const child = Bun.spawn(['sleep', '5'], {
+      stdin: 'ignore',
+      stdout: 'ignore',
+      stderr: 'ignore',
     });
-    expect(isProcessAlive(child.pid!)).toBe(true);
+    expect(isProcessAlive(child.pid)).toBe(true);
     child.kill();
-    await new Promise((resolve) => child.once('exit', resolve));
-    expect(isProcessAlive(child.pid!)).toBe(false);
+    await child.exited;
+    expect(isProcessAlive(child.pid)).toBe(false);
   });
 
   test('false for a pid nothing on this machine plausibly holds', () => {

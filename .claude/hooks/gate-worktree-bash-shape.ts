@@ -19,7 +19,7 @@
 // It is a textual scanner, not a shell parser. Quoted text is blanked
 // before the shape checks run, so a shape named inside a quoted argument (a
 // commit message, a grep pattern) is not a match.
-import path from 'node:path';
+import path from 'node:path'; // node-import:ignore: path.sep; Bun has no path API
 import { readStdin } from './tracked-path.ts';
 
 interface Stage {

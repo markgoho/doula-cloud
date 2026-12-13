@@ -13,10 +13,9 @@
  * Claude Code process.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'; // node-import:ignore: mkdtempSync/realpathSync/rmSync, which Bun has no API for
+import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(
@@ -26,19 +25,29 @@ const HOOK = path.join(
   'gate-worktree-remove.ts'
 );
 
-const otherSession = spawn('sleep', ['300'], { stdio: 'ignore' });
+const otherSession = Bun.spawn(['sleep', '300'], {
+  stdin: 'ignore',
+  stdout: 'ignore',
+  stderr: 'ignore',
+});
 afterAll(() => {
   otherSession.kill();
 });
 
+function run(command: string[]): string {
+  const result = Bun.spawnSync(command, { stderr: 'inherit' });
+  if (!result.success) {
+    throw new Error(`${command[0]} exited ${result.exitCode}`);
+  }
+  return result.stdout.toString().trim();
+}
+
 function git(cwd: string, args: string[]): string {
-  return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim();
+  return run(['git', '-C', cwd, ...args]);
 }
 
 function startedAt(pid: number): string {
-  return execFileSync('ps', ['-p', String(pid), '-o', 'lstart='], {
-    encoding: 'utf8',
-  }).trim();
+  return run(['ps', '-p', String(pid), '-o', 'lstart=']);
 }
 
 function makeFixture(): {
@@ -76,26 +85,23 @@ function writeOwner(
   );
 }
 
-function invoke(
+async function invoke(
   command: string,
   cwd: string
 ): Promise<{ exitCode: number; stdout: string }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn('bun', [HOOK], {
-      stdio: ['pipe', 'pipe', 'inherit'],
-      env: { ...process.env, CLAUDE_PID: String(process.pid) },
-    });
-    let stdout = '';
-    child.stdout.on('data', (chunk) => {
-      stdout += chunk;
-    });
-    child.on('error', reject);
-    child.on('close', (code) => resolve({ exitCode: code ?? 1, stdout }));
-    child.stdin.write(
+  const child = Bun.spawn(['bun', HOOK], {
+    stdin: Buffer.from(
       JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd })
-    );
-    child.stdin.end();
+    ),
+    stdout: 'pipe',
+    stderr: 'inherit',
+    env: { ...process.env, CLAUDE_PID: String(process.pid) },
   });
+  const [stdout, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    child.exited,
+  ]);
+  return { exitCode, stdout };
 }
 
 const otherPid = () => otherSession.pid as number;
@@ -182,7 +188,11 @@ describe('gate-worktree-remove', () => {
   test('allows removing a clean worktree whose owner is gone', async () => {
     const { root, worktree, cleanup } = makeFixture();
     try {
-      writeOwner(worktree, spawnSync('true').pid, 'Thu Jan  1 00:00:00 1970');
+      writeOwner(
+        worktree,
+        Bun.spawnSync(['true']).pid,
+        'Thu Jan  1 00:00:00 1970'
+      );
       const { exitCode } = await invoke(
         `git worktree remove --force ${worktree}`,
         root
@@ -196,7 +206,11 @@ describe('gate-worktree-remove', () => {
   test('blocks --force on a worktree holding uncommitted changes, whoever owns it', async () => {
     const { root, worktree, cleanup } = makeFixture();
     try {
-      writeOwner(worktree, spawnSync('true').pid, 'Thu Jan  1 00:00:00 1970');
+      writeOwner(
+        worktree,
+        Bun.spawnSync(['true']).pid,
+        'Thu Jan  1 00:00:00 1970'
+      );
       writeFileSync(path.join(worktree, 'work.txt'), 'uncommitted\n');
       const { exitCode, stdout } = await invoke(
         `git worktree remove --force ${worktree}`,

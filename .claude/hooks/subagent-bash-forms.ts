@@ -14,8 +14,7 @@
 //
 // Fails open, always: a missing doc, a renamed heading or any other error
 // prints nothing and exits 0, and the subagent starts as it did before.
-import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 export const FORMS_HEADING = 'Forms the worktree isolation accepts';
 
@@ -66,7 +65,7 @@ export function hookOutput(markdown: string): string | null {
 
 if (import.meta.main) {
   try {
-    const output = hookOutput(fs.readFileSync(DOC_PATH, 'utf8'));
+    const output = hookOutput(await Bun.file(DOC_PATH).text());
     if (output !== null) process.stdout.write(`${output}\n`);
   } catch {
     // fail open -- see the header

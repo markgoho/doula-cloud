@@ -21,7 +21,7 @@
 //     sessions rolling over in January.
 //
 // Requests run one at a time with a pause between them.
-import fs from 'node:fs';
+import fs from 'node:fs'; // node-import:ignore: renameSync (atomic temp-and-rename write) and the synchronous readSnapshot/writeSnapshot other scripts call
 
 export const API_URL = 'https://api.legiscan.com/';
 export const SEARCH_QUERY = 'doula';

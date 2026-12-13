@@ -6,17 +6,9 @@
  * not silently in a subagent's transcript.
  */
 import { describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'; // node-import:ignore: cpSync/mkdirSync/mkdtempSync/rmSync, which Bun has no API for, in a sync helper
+import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import {
   buildContext,
   extractSection,
@@ -26,10 +18,9 @@ import {
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(REPO_ROOT, '.claude', 'hooks', 'subagent-bash-forms.ts');
-const DOC = readFileSync(
-  path.join(REPO_ROOT, 'docs', 'agents', 'worktree-flow.md'),
-  'utf8'
-);
+const DOC = await Bun.file(
+  path.join(REPO_ROOT, 'docs', 'agents', 'worktree-flow.md')
+).text();
 
 describe('the section it reads from docs/agents/worktree-flow.md', () => {
   test('the doc still has the heading the hook reads', () => {
@@ -83,9 +74,14 @@ describe('the hook script fails open', () => {
         mkdirSync(docs, { recursive: true });
         writeFileSync(path.join(docs, 'worktree-flow.md'), docContent);
       }
-      return spawnSync('bun', [path.join(hooks, 'subagent-bash-forms.ts')], {
-        encoding: 'utf8',
-      });
+      const result = Bun.spawnSync(
+        ['bun', path.join(hooks, 'subagent-bash-forms.ts')],
+        { stdout: 'pipe', stderr: 'pipe' }
+      );
+      return {
+        status: result.exitCode,
+        stdout: result.stdout.toString(),
+      };
     } finally {
       rmSync(base, { recursive: true, force: true });
     }

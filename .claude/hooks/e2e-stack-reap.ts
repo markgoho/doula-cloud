@@ -45,10 +45,9 @@
 //
 // `--dry-run` prints what a real run would tear down and kill, from the
 // same plan the real run executes, and changes nothing.
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: sync existsSync/statSync/readdirSync/readFileSync/rmSync in sync exports, and existsSync on a directory
+import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join/sep; Bun has no path API
 import {
   E2E_COMPOSE_FILE,
   E2E_COMPOSE_PROJECT_PREFIX,
@@ -554,12 +553,12 @@ export function parseProcessInfo(output: string): ProcessInfo | undefined {
 // attachedOffsets as "nothing to add", and this hook fails open around it.
 export function inspectProcess(pid: number): ProcessInfo | undefined {
   try {
-    return parseProcessInfo(
-      execFileSync('ps', ['-p', String(pid), '-o', 'ppid=,command=', '-ww'], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      })
+    const result = Bun.spawnSync(
+      ['ps', '-p', String(pid), '-o', 'ppid=,command=', '-ww'],
+      { stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' }
     );
+    if (!result.success) return undefined;
+    return parseProcessInfo(result.stdout.toString());
   } catch {
     return undefined;
   }

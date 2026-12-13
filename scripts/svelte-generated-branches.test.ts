@@ -4,9 +4,8 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { mkdtemp } from 'node:fs/promises'; // node-import:ignore: mkdtemp; Bun has no temp-dir API
+import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import {
   dropCompilerBranches,
   isCompilerBranch,
@@ -145,11 +144,11 @@ describe('dropCompilerBranches', () => {
 
 describe('withoutSvelteCompilerBranches', () => {
   test('filters .svelte files after the provider generates coverage, and leaves other files and members alone', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'svelte-branches-'));
-    const svelteFile = path.join(dir, 'Title.svelte');
-    const tsFile = path.join(dir, 'title.ts');
-    await writeFile(svelteFile, '<title>{text}</title>');
-    await writeFile(tsFile, 'export const t = text ?? "";');
+    const dir = await mkdtemp(`${tmpdir()}/svelte-branches-`);
+    const svelteFile = `${dir}/Title.svelte`;
+    const tsFile = `${dir}/title.ts`;
+    await Bun.write(svelteFile, '<title>{text}</title>');
+    await Bun.write(tsFile, 'export const t = text ?? "";');
     const coverage: Record<
       string,
       {

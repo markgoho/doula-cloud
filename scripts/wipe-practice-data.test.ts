@@ -7,10 +7,9 @@
  * the confirmation repeats the instance.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/chmodSync/rmSync; Bun has no equivalents
+import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 const SCRIPT = path.join(import.meta.dir, 'wipe-practice-data.sh');
 const SCRATCH = 'doula-cloud:us-central1:doula-cloud-pg-scratch';
@@ -61,14 +60,15 @@ function run(
   for (const [key, value] of Object.entries(targets)) {
     if (value !== undefined) env[key] = value;
   }
-  const result = spawnSync('bash', [SCRIPT], {
+  const result = Bun.spawnSync(['bash', SCRIPT], {
     env,
-    input: typed,
-    encoding: 'utf8',
+    stdin: Buffer.from(typed),
+    stdout: 'pipe',
+    stderr: 'pipe',
   });
   return {
-    status: result.status,
-    stderr: result.stderr,
+    status: result.exitCode,
+    stderr: result.stderr.toString(),
     called: fs.existsSync(calls),
   };
 }

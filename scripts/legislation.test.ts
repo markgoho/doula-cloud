@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync; Bun has no temp-dir or recursive-remove API
+import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 import {
   legiscanApi,
   MAX_BILL_REQUESTS,

@@ -9,9 +9,8 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { mkdtemp, readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { mkdtemp, readdir } from 'node:fs/promises'; // node-import:ignore: mkdtemp and readdir; Bun has no temp-dir or directory-listing API
+import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import type { PracticePage } from '../site/src/lib/practicePage';
 import type { RequestLink } from '../site/src/lib/requestLink';
 import {
@@ -107,21 +106,15 @@ describe('request links (#3178)', () => {
   });
 
   test('writes one file per link, named for the slug, and removes what is no longer on', async () => {
-    const root = path.join(
-      await mkdtemp(path.join(tmpdir(), 'links-')),
-      'request-links'
-    );
-    await mkdir(root, { recursive: true });
-    await writeFile(path.join(root, 'turned-off.json'), 'stale', 'utf8');
+    const root = `${await mkdtemp(`${tmpdir()}/links-`)}/request-links`;
+    await Bun.write(`${root}/turned-off.json`, 'stale');
 
     await writeRequestLinks([link], root);
 
     expect(await readdir(root)).toEqual(['rochester-doulas.json']);
-    expect(
-      JSON.parse(
-        await readFile(path.join(root, 'rochester-doulas.json'), 'utf8')
-      )
-    ).toEqual(link);
+    expect(await Bun.file(`${root}/rochester-doulas.json`).json()).toEqual(
+      link
+    );
   });
 
   test('keeps her words exactly, whatever characters are in them', () => {
@@ -132,34 +125,27 @@ describe('request links (#3178)', () => {
 
 describe('writePages', () => {
   test('writes one file per page, named for the slug, and removes what is no longer published', async () => {
-    const root = path.join(
-      await mkdtemp(path.join(tmpdir(), 'pages-')),
-      'practice-pages'
-    );
+    const root = `${await mkdtemp(`${tmpdir()}/pages-`)}/practice-pages`;
 
     // A page from an earlier build, for a Practice who has since gone
     // back to her own website. Nothing reconciles it away -- the
     // directory is rebuilt, which is the only way generated output
     // forgets.
-    await mkdir(root, { recursive: true });
-    await writeFile(path.join(root, 'gone-away.json'), 'stale', 'utf8');
+    await Bun.write(`${root}/gone-away.json`, 'stale');
 
     await writePages([{ ...page, name: 'Genesee Birth Collective' }], root);
 
     // The slug, not the name, names the file: renaming the Practice must
     // not move the URL Stripe holds (#382).
     expect(await readdir(root)).toEqual(['rochester-doulas.json']);
-    const written = JSON.parse(
-      await readFile(path.join(root, 'rochester-doulas.json'), 'utf8')
-    ) as PracticePage;
+    const written = (await Bun.file(
+      `${root}/rochester-doulas.json`
+    ).json()) as PracticePage;
     expect(written.supportEmail).toBe('maya@rochesterdoulas.com');
   });
 
   test('empties the directory when nothing is published', async () => {
-    const root = path.join(
-      await mkdtemp(path.join(tmpdir(), 'pages-')),
-      'practice-pages'
-    );
+    const root = `${await mkdtemp(`${tmpdir()}/pages-`)}/practice-pages`;
     await writePages([page], root);
     await writePages([], root);
     expect(await readdir(root)).toEqual([]);

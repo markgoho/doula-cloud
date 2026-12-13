@@ -27,12 +27,28 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { execFile } from 'node:child_process';
-import { readFile, stat } from 'node:fs/promises';
-import path from 'node:path';
-import { promisify } from 'node:util';
+import path from 'node:path'; // node-import:ignore: path.join/resolve/isAbsolute/sep; Bun has no path API
 
-const run = promisify(execFile);
+async function run(
+  command: string[],
+  options: { cwd: string }
+): Promise<{ stdout: string }> {
+  const child = Bun.spawn(command, {
+    cwd: options.cwd,
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  if (exitCode !== 0) {
+    throw new Error(`${command[0]} exited ${exitCode}: ${stderr}`);
+  }
+  return { stdout };
+}
 
 interface HookEntry {
   type?: string;
@@ -47,10 +63,9 @@ const REPO_ROOT = path.resolve(import.meta.dir, '..');
 async function registeredCommands(): Promise<
   { event: string; command: string }[]
 > {
-  const raw = await readFile(
-    path.join(REPO_ROOT, '.claude', 'settings.json'),
-    'utf8'
-  );
+  const raw = await Bun.file(
+    path.join(REPO_ROOT, '.claude', 'settings.json')
+  ).text();
   const settings = JSON.parse(raw) as { hooks?: Record<string, HookMatcher[]> };
   return Object.entries(settings.hooks ?? {}).flatMap(([event, matchers]) =>
     matchers.flatMap((matcher) =>
@@ -114,7 +129,7 @@ describe('hook registration', () => {
     for (const { event, command } of commands) {
       const expression = scriptExpression(command);
       if (expression === undefined) continue;
-      const { stdout } = await run('sh', ['-c', `printf %s "${expression}"`], {
+      const { stdout } = await run(['sh', '-c', `printf %s "${expression}"`], {
         cwd: path.join(REPO_ROOT, 'app'),
       });
       const resolved = stdout.trim();
@@ -122,10 +137,7 @@ describe('hook registration', () => {
         unresolved.push(`${event}: resolved to a relative path -- ${resolved}`);
         continue;
       }
-      const found = await stat(resolved).then(
-        (entry) => entry.isFile(),
-        () => false
-      );
+      const found = await Bun.file(resolved).exists();
       if (!found) unresolved.push(`${event}: no file at ${resolved}`);
     }
 
@@ -144,7 +156,7 @@ describe('hook registration', () => {
     const expression = scriptExpression(commands[0]!.command);
     expect(expression).toBeDefined();
 
-    const { stdout } = await run('sh', ['-c', `printf %s "${expression}"`], {
+    const { stdout } = await run(['sh', '-c', `printf %s "${expression}"`], {
       cwd: path.join(REPO_ROOT, 'app'),
     });
     expect(stdout.trim().startsWith(REPO_ROOT + path.sep)).toBe(true);

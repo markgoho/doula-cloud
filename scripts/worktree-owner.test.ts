@@ -4,10 +4,9 @@
  * cover how the record is read; this covers how it is written.
  */
 import { describe, expect, test } from 'bun:test';
-import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'; // node-import:ignore: mkdtempSync/realpathSync/rmSync; Bun has no temp-dir, realpath or recursive-remove API
+import { tmpdir } from 'node:os'; // node-import:ignore: tmpdir; Bun has no OS temp-dir API
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 import {
   claimWorktree,
   OWNER_FILE,
@@ -15,7 +14,16 @@ import {
 } from '../.claude/hooks/worktree-owner.ts';
 
 function git(cwd: string, args: string[]): string {
-  return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim();
+  const result = Bun.spawnSync(['git', '-C', cwd, ...args], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (!result.success) {
+    throw new Error(
+      `git ${args.join(' ')} failed: ${result.stderr.toString()}`
+    );
+  }
+  return result.stdout.toString().trim();
 }
 
 /** A repo whose branch does NOT ignore the marker -- a branch cut before #1212. */
@@ -86,7 +94,11 @@ describe('claimWorktree', () => {
 
   test('leaves another live session its claim', async () => {
     const { worktree, cleanup } = makeWorktree();
-    const other = spawn('sleep', ['30'], { stdio: 'ignore' });
+    const other = Bun.spawn(['sleep', '30'], {
+      stdin: 'ignore',
+      stdout: 'ignore',
+      stderr: 'ignore',
+    });
     try {
       // Let `sleep` exec, so `ps` reads the start time the recheck will compare.
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -109,12 +121,16 @@ describe('claimWorktree', () => {
 
   test('takes over a claim whose process is gone', async () => {
     const { worktree, cleanup } = makeWorktree();
-    const other = spawn('sleep', ['30'], { stdio: 'ignore' });
+    const other = Bun.spawn(['sleep', '30'], {
+      stdin: 'ignore',
+      stdout: 'ignore',
+      stderr: 'ignore',
+    });
     try {
       await new Promise((resolve) => setTimeout(resolve, 100));
       claimWorktree(worktree, { CLAUDE_PID: String(other.pid) });
       other.kill();
-      await new Promise((resolve) => other.on('exit', resolve));
+      await other.exited;
 
       const message = claimWorktree(worktree, {
         CLAUDE_PID: String(process.pid),
@@ -129,7 +145,8 @@ describe('claimWorktree', () => {
   test('an unreadable record is unknown -- neither proof of life nor of death', () => {
     const { worktree, cleanup } = makeWorktree();
     try {
-      execFileSync('sh', [
+      Bun.spawnSync([
+        'sh',
         '-c',
         `echo not-json > ${JSON.stringify(path.join(worktree, OWNER_FILE))}`,
       ]);

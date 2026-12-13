@@ -15,32 +15,26 @@
 // Only a worktree under `.claude/worktrees/` is claimed -- never the main
 // checkout. Fails open, always: it decides nothing about the tool call or
 // the turn, and a crash here must never block either.
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
 import { claimWorktree } from './worktree-owner.ts';
 
 function worktreeRootOf(dir: string): string | null {
   try {
-    const top = execFileSync(
-      'git',
-      ['-C', dir, 'rev-parse', '--show-toplevel'],
-      {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }
-    ).trim();
-    const managed = `${path.sep}.claude${path.sep}worktrees${path.sep}`;
-    return top.includes(managed) ? top : null;
+    const result = Bun.spawnSync(
+      ['git', '-C', dir, 'rev-parse', '--show-toplevel'],
+      { stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' }
+    );
+    if (!result.success) return null;
+    const top = result.stdout.toString().trim();
+    return top.includes('/.claude/worktrees/') ? top : null;
   } catch {
     return null;
   }
 }
 
-function main(): void {
+async function main(): Promise<void> {
   let payload: Record<string, unknown> = {};
   try {
-    payload = JSON.parse(fs.readFileSync(0, 'utf8'));
+    payload = JSON.parse(await Bun.stdin.text());
   } catch {
     // no payload -- fall back to where the hook runs
   }
@@ -56,7 +50,7 @@ function main(): void {
 }
 
 try {
-  main();
+  await main();
 } catch {
   // fail open -- see the header
 }

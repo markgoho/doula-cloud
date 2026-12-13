@@ -6,10 +6,9 @@
  * that answers from real log excerpts and records every call.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync/appendFileSync; Bun has no temp-dir, remove or append API
+import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 import {
   BUN_504,
   COVCHECK_FAILED,
@@ -44,13 +43,12 @@ function standIn(jobs: object[], logs: Record<number, string>, run = {}) {
     bin,
     [
       '#!/usr/bin/env bun',
-      "import fs from 'node:fs';",
-      "import path from 'node:path';",
+      "import fs from 'node:fs'; // node-import:ignore: fs.appendFileSync; Bun has no append API",
       'const args = process.argv.slice(2);',
       "const method = args.includes('--method') ? args[args.indexOf('--method') + 1] : 'GET';",
       "const endpoint = args.filter((a) => a.startsWith('repos/'))[0];",
-      "const f = JSON.parse(fs.readFileSync(path.join(import.meta.dir, 'fixtures.json'), 'utf8'));",
-      "fs.appendFileSync(path.join(import.meta.dir, 'calls.jsonl'), JSON.stringify({ method, endpoint }) + '\\n');",
+      "const f = JSON.parse(await Bun.file(import.meta.dir + '/fixtures.json').text());",
+      "fs.appendFileSync(import.meta.dir + '/calls.jsonl', JSON.stringify({ method, endpoint }) + '\\n');",
       'const log = endpoint.match(/\\/jobs\\/(\\d+)\\/logs$/);',
       "if (method === 'POST' && endpoint.endsWith('/rerun-failed-jobs') && process.env.REFUSE_RERUN) { console.error('HTTP 403'); process.exit(1); }",
       "else if (log) console.log(f.logs[log[1]] ?? '');",
@@ -81,8 +79,9 @@ function heal(
 ) {
   const eventPath = path.join(dir, 'event.json');
   fs.writeFileSync(eventPath, JSON.stringify({ workflow_run: run }));
-  const result = spawnSync('bun', [SCRIPT], {
-    encoding: 'utf8',
+  const result = Bun.spawnSync(['bun', SCRIPT], {
+    stdout: 'pipe',
+    stderr: 'pipe',
     cwd: dir,
     env: {
       ...process.env,
@@ -102,8 +101,8 @@ function heal(
         .map((line) => JSON.parse(line) as Call)
     : [];
   return {
-    status: result.status,
-    stdout: result.stdout,
+    status: result.exitCode,
+    stdout: result.stdout.toString(),
     reruns: calls.filter((call) => call.method === 'POST'),
   };
 }

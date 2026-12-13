@@ -29,9 +29,8 @@
 // always ends with `git worktree prune`, which only ever drops metadata
 // for a directory that is already gone, never a live one, so it is safe
 // even under --dry-run.
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: existsSync on directories and statSync mtime; Bun.file().exists() is files only and the callers are sync
+import path from 'node:path'; // node-import:ignore: path.join/resolve/sep; Bun has no path API
 import { syncTrunkToOrigin } from './sync-trunk.ts';
 import {
   describeOwner,
@@ -58,29 +57,23 @@ type WorktreeInfo = {
 };
 
 /*
- * `execFileSync` throws Node's own `Error`, whose default `.message` is a
- * generic "Command failed: git -C <cwd> ..." with the real reason buried
- * in a `.stderr` property most callers never look at. Every caller here
- * still gets a normal thrown value (most already catch it and fall back
- * to a safe default), but the one that doesn't -- and any future one --
- * fails with the actual git error on one line instead of an execFileSync
- * object's giant default report (#1058).
+ * Every caller here gets a normal thrown value (most already catch it and
+ * fall back to a safe default), but the one that doesn't -- and any future
+ * one -- fails with the actual git error on one line (#1058).
  */
 function runGit(args: string[], cwd = SOURCE_ROOT): string {
-  try {
-    return execFileSync('git', ['-C', cwd, ...args], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }).trim();
-  } catch (error) {
-    const stderr =
-      error && typeof error === 'object' && 'stderr' in error
-        ? String((error as { stderr?: unknown }).stderr ?? '').trim()
-        : '';
+  const result = Bun.spawnSync(['git', '-C', cwd, ...args], {
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (!result.success) {
+    const stderr = result.stderr.toString().trim();
     throw new Error(
       `git ${args.join(' ')} (cwd ${cwd}) failed${stderr ? `: ${stderr}` : ''}`
     );
   }
+  return result.stdout.toString().trim();
 }
 
 /*
@@ -186,15 +179,17 @@ function isMergedIntoTrunk(
  */
 function prState(branch: string, tip: string): string {
   try {
-    const raw = execFileSync(
-      'gh',
-      ['pr', 'view', branch, '--json', 'state,url,headRefOid'],
+    const result = Bun.spawnSync(
+      ['gh', 'pr', 'view', branch, '--json', 'state,url,headRefOid'],
       {
         cwd: SOURCE_ROOT,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
+        stdin: 'ignore',
+        stdout: 'pipe',
+        stderr: 'ignore',
       }
     );
+    if (!result.success) return 'no PR';
+    const raw = result.stdout.toString();
     const parsed = JSON.parse(raw) as {
       state: string;
       url: string;
@@ -277,11 +272,13 @@ function recentlyTouched(worktreePath: string, windowMs = QUIET_MS): boolean {
 
 function dirSize(worktreePath: string): string {
   try {
-    return (
-      execFileSync('du', ['-sh', worktreePath], { encoding: 'utf8' })
-        .split('\t')[0]
-        ?.trim() ?? '?'
-    );
+    const result = Bun.spawnSync(['du', '-sh', worktreePath], {
+      stdin: 'ignore',
+      stdout: 'pipe',
+      stderr: 'ignore',
+    });
+    if (!result.success) return '?';
+    return result.stdout.toString().split('\t')[0]?.trim() ?? '?';
   } catch {
     return '?';
   }

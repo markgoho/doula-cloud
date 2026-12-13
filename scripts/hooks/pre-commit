@@ -76,4 +76,15 @@ if [ -n "$staged_tooling_ts" ]; then
         echo "The tooling trees have a type error. Fix it and commit again." >&2
         exit 1
     fi
+
+    # 6. Blocks a node: import in either tooling tree (#3354). Bun runs both,
+    #    so a file uses Bun's APIs, or marks the import with
+    #    node-import:ignore and the call Bun has no equivalent for. Whole
+    #    trees, like step 5: the check is one cheap file read per file.
+    echo "Checking .claude/hooks/ and scripts/ for node: imports..." >&2
+    if ! (cd "$repo_root" && bun test ./scripts/node-imports.test.ts) >&2; then
+        echo "A tooling file imports a node: module. Use the Bun API the" >&2
+        echo "failure names, or mark the import line as it says." >&2
+        exit 1
+    fi
 fi

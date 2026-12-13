@@ -8,9 +8,6 @@
 // hatch is jscpd's own `jscpd:ignore-start` ... `jscpd:ignore-end`, and the
 // start line has to carry `-- <reason>`; a marker without one fails the
 // check wherever it sits, so it cannot be dodged by leaving the line alone.
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
 import { loadConfig, repoRoot, scan, type Clone } from './dupes';
 
 export type Range = { start: number; end: number };
@@ -143,18 +140,20 @@ export function render(failing: Clone[], markers: Finding[]): string {
 }
 
 function git(args: string[]): string {
-  const run = spawnSync('git', ['-c', 'core.quotepath=off', ...args], {
+  const run = Bun.spawnSync(['git', '-c', 'core.quotepath=off', ...args], {
     cwd: repoRoot,
-    encoding: 'utf8',
-    maxBuffer: 1 << 28,
+    stdout: 'pipe',
+    stderr: 'pipe',
   });
-  if (run.status !== 0) {
-    throw new Error(`git ${args.join(' ')} failed: ${run.stderr.trim()}`);
+  if (run.exitCode !== 0) {
+    throw new Error(
+      `git ${args.join(' ')} failed: ${run.stderr.toString().trim()}`
+    );
   }
-  return run.stdout;
+  return run.stdout.toString();
 }
 
-function main(): number {
+async function main(): Promise<number> {
   const base = process.argv[2] ?? 'origin/trunk';
   const config = loadConfig(repoRoot);
   let changed: ChangedLines;
@@ -172,9 +171,10 @@ function main(): number {
     return 1;
   }
 
-  const markers = files.flatMap((f) =>
-    markerProblems(f, fs.readFileSync(path.join(repoRoot, f), 'utf8'))
+  const texts = await Promise.all(
+    files.map((f) => Bun.file(`${repoRoot}/${f}`).text())
   );
+  const markers = files.flatMap((f, i) => markerProblems(f, texts[i] ?? ''));
   const touched = [...changed.keys()].some((f) => inScope(f, config.path));
   let failing: Clone[] = [];
   if (touched) {
@@ -199,5 +199,5 @@ function main(): number {
 }
 
 if (import.meta.main) {
-  process.exit(main());
+  process.exit(await main());
 }

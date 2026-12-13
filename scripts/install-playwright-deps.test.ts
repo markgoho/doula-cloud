@@ -19,9 +19,9 @@ import {
   readFileSync,
   rmSync,
   writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+} from 'node:fs'; // node-import:ignore: mkdtempSync/chmodSync/rmSync/readdirSync in synchronous helpers; Bun has no equivalents
+import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
+import { join } from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 const script = join(import.meta.dir, 'install-playwright-deps.sh');
 

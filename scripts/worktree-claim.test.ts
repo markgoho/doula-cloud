@@ -6,7 +6,6 @@
  * would reap the new session's uncommitted work.
  */
 import { describe, expect, test } from 'bun:test';
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdtempSync,
@@ -14,16 +13,25 @@ import {
   realpathSync,
   rmSync,
   writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+} from 'node:fs'; // node-import:ignore: mkdtempSync/realpathSync/rmSync; Bun has no temp-dir, realpath or recursive-remove API
+import { tmpdir } from 'node:os'; // node-import:ignore: tmpdir; Bun has no OS temp-dir API
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(REPO_ROOT, '.claude', 'hooks', 'worktree-claim.ts');
 const OWNER_FILE = '.worktree-owner.json';
 
 function git(cwd: string, args: string[]): string {
-  return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim();
+  const result = Bun.spawnSync(['git', '-C', cwd, ...args], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (!result.success) {
+    throw new Error(
+      `git ${args.join(' ')} failed: ${result.stderr.toString()}`
+    );
+  }
+  return result.stdout.toString().trim();
 }
 
 function makeFixture(): {
@@ -48,18 +56,15 @@ function makeFixture(): {
   };
 }
 
-function invoke(payload: object, cwd: string): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const child = spawn('bun', [HOOK], {
-      cwd,
-      stdio: ['pipe', 'ignore', 'inherit'],
-      env: { ...process.env, CLAUDE_PID: String(process.pid) },
-    });
-    child.on('error', reject);
-    child.on('close', (code) => resolve(code ?? 1));
-    child.stdin.write(JSON.stringify(payload));
-    child.stdin.end();
+async function invoke(payload: object, cwd: string): Promise<number> {
+  const child = Bun.spawn(['bun', HOOK], {
+    cwd,
+    stdin: new Blob([JSON.stringify(payload)]),
+    stdout: 'ignore',
+    stderr: 'inherit',
+    env: { ...process.env, CLAUDE_PID: String(process.pid) },
   });
+  return child.exited;
 }
 
 function ownerPid(worktree: string): number {
@@ -72,7 +77,10 @@ describe('worktree-claim', () => {
     try {
       writeFileSync(
         path.join(worktree, OWNER_FILE),
-        JSON.stringify({ pid: spawnSync('true').pid, processStartedAt: null })
+        JSON.stringify({
+          pid: Bun.spawnSync(['true']).pid,
+          processStartedAt: null,
+        })
       );
       const exitCode = await invoke(
         { hook_event_name: 'Stop', cwd: path.join(worktree) },
@@ -88,7 +96,7 @@ describe('worktree-claim', () => {
   test('EnterWorktree by path claims the worktree it names, from a subdirectory too', async () => {
     const { root, worktree, cleanup } = makeFixture();
     try {
-      execFileSync('mkdir', ['-p', path.join(worktree, 'app')]);
+      Bun.spawnSync(['mkdir', '-p', path.join(worktree, 'app')]);
       const exitCode = await invoke(
         {
           hook_event_name: 'PostToolUse',

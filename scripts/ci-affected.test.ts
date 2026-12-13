@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { mkdtempSync, readFileSync } from 'node:fs'; // node-import:ignore: mkdtempSync; Bun has no temp-dir API, and readFileSync feeds the synchronous read callback of findEdges
+import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import {
   alwaysRunSpecs,
   ciJobBlocks,
@@ -358,10 +357,11 @@ const run = (
     mkdtempSync(path.join(tmpdir(), 'ci-affected-')),
     'out'
   );
-  const result = spawnSync('bun', [script], {
+  const result = Bun.spawnSync(['bun', script], {
     cwd: root,
-    input: stdin,
-    encoding: 'utf8',
+    stdin: Buffer.from(stdin),
+    stdout: 'pipe',
+    stderr: 'pipe',
     env: {
       ...process.env,
       RUN_EVERYTHING: '',
@@ -370,7 +370,12 @@ const run = (
       ...extra,
     },
   });
-  return { ...result, written: readFileSync(output, 'utf8') };
+  return {
+    status: result.exitCode,
+    stdout: result.stdout.toString(),
+    stderr: result.stderr.toString(),
+    written: readFileSync(output, 'utf8'),
+  };
 };
 
 describe('the command', () => {
@@ -406,12 +411,13 @@ describe('the command', () => {
 });
 
 describe('this repository', () => {
-  const files = execFileSync('git', ['ls-files'], {
+  const ls = Bun.spawnSync(['git', 'ls-files'], {
     cwd: root,
-    encoding: 'utf8',
-  })
-    .split('\n')
-    .filter(Boolean);
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (!ls.success) throw new Error(ls.stderr.toString());
+  const files = ls.stdout.toString().split('\n').filter(Boolean);
   const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
   const edges = findEdges(
     files,

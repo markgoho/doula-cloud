@@ -10,10 +10,8 @@
 // cx-platform-post-tool-use.ts, but kept in-repo (not
 // ~/.claude/hooks/) so it is portable and reviewable rather than pinned to
 // one machine's absolute paths.
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import net from 'node:net';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: readdirSync/lstatSync/symlinkSync/readlinkSync/unlinkSync/copyFileSync/mkdirSync and existsSync on directories in exported sync functions; Bun has no equivalents
+import path from 'node:path'; // node-import:ignore: path.join/resolve/dirname/isAbsolute; Bun has no path API
 import { BASE_PORTS, MAX_PORT_OFFSET, portShift } from '../../app/e2e/ports.ts';
 import { readWorktreeOffsets } from './worktree-offsets.ts';
 import { claimWorktree } from './worktree-owner.ts';
@@ -29,10 +27,17 @@ function log(message: string): void {
 }
 
 function runGit(args: string[], cwd = SOURCE_ROOT): string {
-  return execFileSync('git', ['-C', cwd, ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).trim();
+  const result = Bun.spawnSync(['git', '-C', cwd, ...args], {
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (!result.success) {
+    throw new Error(
+      `Command failed: git ${args.join(' ')}\n${result.stderr.toString()}`
+    );
+  }
+  return result.stdout.toString().trim();
 }
 
 function ensureAppEnvLocal(worktreePath: string): string | null {
@@ -170,7 +175,15 @@ function installReal(
   // Never run bun install through a live symlink -- it would mutate
   // main's node_modules for every worktree sharing it at once.
   unlinkIfSymlink(path.join(cwd, 'node_modules'));
-  execFileSync('bun', ['install'], { cwd, stdio: 'inherit' });
+  const install = Bun.spawnSync(['bun', 'install'], {
+    cwd,
+    stdin: 'inherit',
+    stdout: 'inherit',
+    stderr: 'inherit',
+  });
+  if (!install.success) {
+    throw new Error(`bun install failed in ${cwd} (exit ${install.exitCode})`);
+  }
   const label = subdir === '.' ? '' : `${subdir}/`;
   messages.push(`${label}node_modules: real bun install (${reason})`);
 }
@@ -267,12 +280,17 @@ export function portsForOffset(offset: number): number[] {
 // Binding it is the only honest test: lsof may not be installed, and a
 // port can be held by a process this user cannot see.
 function isPortFree(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const server = net.createServer();
-    server.once('error', () => resolve(false));
-    server.once('listening', () => server.close(() => resolve(true)));
-    server.listen(port, '127.0.0.1');
-  });
+  try {
+    const listener = Bun.listen({
+      hostname: '127.0.0.1',
+      port,
+      socket: { data() {} },
+    });
+    listener.stop(true);
+    return Promise.resolve(true);
+  } catch {
+    return Promise.resolve(false);
+  }
 }
 
 export interface OffsetChoice {
@@ -371,20 +389,8 @@ function extractWorktreeAddPath(command: string): string | null {
   return null;
 }
 
-async function readStdin(): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let data = '';
-    process.stdin.setEncoding('utf8');
-    process.stdin.on('data', (chunk) => {
-      data += chunk;
-    });
-    process.stdin.on('end', () => resolve(data));
-    process.stdin.on('error', reject);
-  });
-}
-
 async function runAsPostToolUseHook(): Promise<void> {
-  const raw = await readStdin();
+  const raw = await Bun.stdin.text();
   let payload: Record<string, unknown> = {};
   if (raw.trim()) {
     try {

@@ -17,13 +17,16 @@
 // rather than guess or force anything -- the same fail-open choice
 // gate-shared-index.sh makes for the same reason (worktree-flow-reference.md's
 // "A gate fails closed" section, which contrasts the two).
-import { execFileSync } from 'node:child_process';
-
 function runGit(sourceRoot: string, args: string[]): string {
-  return execFileSync('git', ['-C', sourceRoot, ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).trim();
+  const result = Bun.spawnSync(['git', '-C', sourceRoot, ...args], {
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (!result.success) {
+    throw new Error(`git ${args[0]} exited ${result.exitCode}`);
+  }
+  return result.stdout.toString().trim();
 }
 
 function isDirty(sourceRoot: string): boolean {
@@ -45,13 +48,13 @@ function isDirty(sourceRoot: string): boolean {
  */
 export function syncTrunkToOrigin(sourceRoot: string): void {
   try {
-    execFileSync(
-      'git',
-      ['-C', sourceRoot, 'fetch', '--quiet', 'origin', 'trunk'],
-      { stdio: ['ignore', 'pipe', 'pipe'] }
+    const fetched = Bun.spawnSync(
+      ['git', '-C', sourceRoot, 'fetch', '--quiet', 'origin', 'trunk'],
+      { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' }
     );
+    if (!fetched.success) return; // offline -- nothing to sync against
   } catch {
-    return; // offline -- nothing to sync against
+    return; // git missing -- nothing to sync against
   }
 
   let head: string;

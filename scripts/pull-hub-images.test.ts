@@ -5,10 +5,9 @@
  * pulls it through the script first.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync, and sync reads inside synchronous helpers; Bun has no temp-dir or recursive-remove API
+import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 const SCRIPT = path.join(import.meta.dir, 'pull-hub-images.sh');
 const ROOT = path.join(import.meta.dir, '..');
@@ -46,8 +45,9 @@ function run(failures: number, ...refs: string[]) {
     ].join('\n'),
     { mode: 0o755 }
   );
-  const result = spawnSync('bash', [SCRIPT, ...refs], {
-    encoding: 'utf8',
+  const result = Bun.spawnSync(['bash', SCRIPT, ...refs], {
+    stdout: 'pipe',
+    stderr: 'pipe',
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
@@ -57,7 +57,12 @@ function run(failures: number, ...refs: string[]) {
   const calls = fs.existsSync(log)
     ? fs.readFileSync(log, 'utf8').trim().split('\n')
     : [];
-  return { ...result, calls };
+  return {
+    status: result.exitCode,
+    stdout: result.stdout.toString(),
+    stderr: result.stderr.toString(),
+    calls,
+  };
 }
 
 describe('pull-hub-images.sh', () => {
