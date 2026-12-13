@@ -10,6 +10,7 @@ import type { SearchPageSource } from '#lib/searchPage.js';
  */
 
 const CHECKED = '2026-12-12';
+const REREAD = '2026-12-13';
 
 function source(url: string, title: string, checked = CHECKED): SearchPageSource {
 	const parsed = new URL(url);
@@ -120,20 +121,84 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'CA',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"Medi-Cal, California's Medicaid program, pays doulas in fee-for-service and in its managed care plans, for visits before and after the birth, labor and delivery, and support after a miscarriage or abortion.",
-			"A doula bills the same codes as a physician or midwife, with the XP modifier, and is paid the same rate. The rate for each code is in the Medi-Cal rates lookup, so it isn't shown here."
+			"Medi-Cal, California's Medicaid program, pays doulas in fee-for-service and in its managed care plans, for visits before and after the birth, labor and delivery, and support after a miscarriage or abortion. You bill each code with the XP modifier.",
+			"A recommendation from a licensed provider covers the first visit, 8 more visits, the birth and 2 long visits after it. A second recommendation covers up to 9 more visits after the birth. You bill only one of the birth, miscarriage or abortion codes, so there's no calculator here."
 		],
 		regions: ONE_REGION,
-		services: [],
+		services: [
+			{ id: 'initial', label: 'First visit, 90 minutes', code: 'Z1032', unit: 'visit', units: 'visits', max: 1, cents: { all: 19_798 } },
+			{
+				id: 'visit',
+				label: 'Visit before or after the birth',
+				code: 'Z1034',
+				detail: 'Up to 8.',
+				unit: 'visit',
+				units: 'visits',
+				max: 8,
+				cents: { all: 16_211 }
+			},
+			{ id: 'vaginal', label: 'Birth, vaginal delivery', code: '59409', unit: 'birth', units: 'births', max: 1, cents: { all: 68_507 } },
+			{
+				id: 'vbac',
+				label: 'Birth, vaginal delivery after a previous cesarean',
+				code: '59612',
+				unit: 'birth',
+				units: 'births',
+				max: 1,
+				cents: { all: 76_869 }
+			},
+			{ id: 'cesarean', label: 'Birth, cesarean delivery', code: '59620', unit: 'birth', units: 'births', max: 1, cents: { all: 79_573 } },
+			{
+				id: 'miscarriage',
+				label: 'Support during or after a miscarriage',
+				code: 'T1033',
+				unit: 'payment',
+				units: 'payments',
+				max: 1,
+				cents: { all: 25_085 }
+			},
+			{
+				id: 'abortion',
+				label: 'Support during or after an abortion',
+				code: '59840',
+				unit: 'payment',
+				units: 'payments',
+				max: 1,
+				cents: { all: 25_085 }
+			},
+			{
+				id: 'extended',
+				label: 'Long visit after the birth',
+				code: 'T1032',
+				detail: 'Up to 2.',
+				unit: 'visit',
+				units: 'visits',
+				max: 2,
+				cents: { all: 48_636 }
+			},
+			{
+				id: 'additional',
+				label: 'More visits after the birth',
+				code: 'Z1038',
+				detail: 'Up to 9, with a second recommendation.',
+				unit: 'visit',
+				units: 'visits',
+				max: 9,
+				cents: { all: 16_211 }
+			}
+		],
+		hasCalculator: false,
+		caption: 'Fee-for-service rates for services on or after January 1, 2024',
 		sources: [
+			source('https://www.dhcs.ca.gov/providers-partners/medi-cal-ffs-doula-billing-codes-chart/', 'Medi-Cal FFS Doula Billing Codes Chart', REREAD),
 			source(
 				'https://www.dhcs.ca.gov/providers-partners/doula-services-frequently-asked-questions-doula-providers-reimbursement-faq/',
 				'Doula Services Frequently Asked Questions, Doula Providers: Reimbursement'
 			)
 		],
-		updated: CHECKED
+		updated: REREAD
 	},
 	{
 		code: 'CO',
@@ -232,14 +297,58 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'DE',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
 			'Delaware Medicaid has paid for doula care since January 1, 2024: up to 3 visits before the birth, the birth, and up to 3 visits after, with more after the birth when a clinician recommends them. Visits are paid in 15-minute units, up to 6 units a visit, and the birth is a flat rate. You get an extra payment for doing all 3 visits before, the birth, and all 3 after for the same client.',
-			"The state plan says the rates are on the state's fee schedule, but none of the fee schedules Delaware posts lists a doula rate, so the rates aren't shown here. Ask Delaware Medicaid for them."
+			"None of the fee schedules Delaware posts lists a doula rate. These are the rates two of the state's Medicaid plans, AmeriHealth Caritas Delaware and Delaware First Health, say they pay. Both print the same amounts. Ask the client's plan before you count on them."
 		],
 		regions: ONE_REGION,
-		services: [],
+		services: [
+			{
+				id: 'prenatal',
+				label: 'Visits before the birth, per 15 minutes',
+				code: 'T1032',
+				detail: 'Up to 3 visits of 6 units each.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'Visits before the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 18,
+				cents: { all: 1583 }
+			},
+			{ id: 'birth', label: 'Labor and delivery', code: 'T1033', detail: '1 in a pregnancy.', unit: 'birth', units: 'births', max: 1, cents: { all: 47_700 } },
+			{
+				id: 'postpartum',
+				label: 'Visits after the birth, per 15 minutes',
+				code: 'T1032 HD',
+				detail: 'Up to 3 visits of 6 units each.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'Visits after the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 18,
+				cents: { all: 1583 }
+			},
+			{
+				id: 'incentive',
+				label: 'Payment for the full set',
+				code: 'T5999 HD',
+				detail: 'When you do all 3 visits before, the birth, and all 3 after.',
+				unit: 'payment',
+				units: 'payments',
+				max: 1,
+				cents: { all: 10_000 }
+			}
+		],
+		maximumLabel: 'Most you can bill for one pregnancy',
+		caption: "Rates two of Delaware's Medicaid plans publish",
 		sources: [
+			source('https://www.delawarefirsthealth.com/providers/resources/doula-services.html', 'Delaware First Health, Doula Services', REREAD),
+			source(
+				'https://www.amerihealthcaritasde.com/content/dam/amerihealth-caritas/acde/pdf/provider/updates/2024/connections-newsletter-summer-2024.pdf.coredownload.inline.pdf',
+				'AmeriHealth Caritas Delaware, Connections provider newsletter, Summer 2024',
+				REREAD
+			),
 			source(
 				'https://archive.regulations.delaware.gov/register/december2023/final/27%20DE%20Reg%20428%2012-01-23.htm',
 				'27 DE Reg. 428, State Plan Amendment adding doula services'
@@ -475,14 +584,57 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'KS',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"KanCare, Kansas Medicaid, has paid doulas since July 1, 2024, from conception through a year after the birth. The state's bulletins with the rate sit behind the Kansas Medical Assistance Program's sign-in, so the rate isn't shown here."
+			'KanCare, Kansas Medicaid, has paid doulas since July 1, 2024, from conception through a year after the birth. Visits are paid in 15-minute units, and the birth is a flat rate.',
+			'These are the rates in the bulletin that started the benefit, from May 2024. The bulletin says rates can change, so check with the Kansas Medical Assistance Program before you count on them.'
 		],
 		regions: ONE_REGION,
-		services: [],
-		sources: [source('https://www.sunflowerhealthplan.com/newsroom/kmap-24099.html', 'KMAP General Bulletin 24099, Doulas Enrollment and Coverage, as a KanCare plan reposted it')],
-		updated: CHECKED
+		services: [
+			{
+				id: 'prenatal',
+				label: 'Before the birth, per 15 minutes',
+				code: 'T1032',
+				detail: 'Up to 28 units, which is 7 hours.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'Time before the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 28,
+				cents: { all: 1500 }
+			},
+			{
+				id: 'birth',
+				label: 'Labor and delivery',
+				code: 'T1033',
+				detail: 'Once in 280 days.',
+				unit: 'birth',
+				units: 'births',
+				max: 1,
+				cents: { all: 50_000 }
+			},
+			{
+				id: 'postpartum',
+				label: 'After the birth, per 15 minutes',
+				code: 'T1032 TS',
+				detail: 'Up to 25 units, which is 6 hours and 15 minutes.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'Time after the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 25,
+				cents: { all: 1500 }
+			}
+		],
+		maximumLabel: 'Most you can bill for one pregnancy',
+		caption: 'Rates in KMAP General Bulletin 24099, May 2024',
+		sources: [
+			source(
+				'https://portal.kmap-state-ks.us/Documents/Provider/Bulletins/24099%20%20-%20General%20-%20Doulas_Enrollment_and_Coverage.pdf',
+				'KMAP General Bulletin 24099, Doulas Enrollment and Coverage', REREAD
+			)
+		],
+		updated: REREAD
 	},
 	{
 		code: 'KY',
@@ -501,20 +653,40 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'LA',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			'Louisiana Medicaid pays doulas for services on or after January 20, 2026, and its managed care plans since January 1, 2026: up to 5 visits before the birth and 3 after, each up to 90 minutes, and the birth. The fee-for-service rate is on lamedicaid.com, which couldn\'t be read for this page.'
+			'Louisiana Medicaid pays doulas for services on or after January 20, 2026, and its managed care plans since January 1, 2026: up to 5 visits before the birth and 3 after, each up to 90 minutes, and the birth.'
 		],
 		regions: ONE_REGION,
-		services: [],
+		services: [
+			{
+				id: 'visit',
+				label: 'Visit before or after the birth',
+				code: 'S9445',
+				detail: 'Up to 8, each up to 90 minutes.',
+				unit: 'visit',
+				units: 'visits',
+				countLabel: 'Visits',
+				countHint: 'Up to 5 before the birth and 3 after',
+				max: 8,
+				cents: { all: 6969 }
+			},
+			{ id: 'birth', label: 'Labor and delivery', code: '99199', detail: '1 in a pregnancy.', unit: 'birth', units: 'births', max: 1, cents: { all: 45_900 } }
+		],
+		maximumLabel: 'Most you can bill for one pregnancy (8 visits and the birth)',
+		caption: 'Fee-for-service rates on the Professional Services fee schedule for July 1, 2026',
 		sources: [
+			source(
+				'https://www.lamedicaid.com/provweb1/fee_schedules/ProServLabXRayRadASC_Fee.htm',
+				'Louisiana Medicaid Professional Services Fee Schedule, for dates of service on and after July 1, 2026', REREAD
+			),
 			source('https://ldh.la.gov/assets/medicaid/StatePlan/Amend2025/25-0024/25-0024-CMS-Approval.pdf', 'Louisiana State Plan Amendment 25-0024'),
 			source(
 				'https://ldh.la.gov/assets/medicaid/PC-PM/11_13_25/Professional-Services---5.1---Obstetrics---11.13.25---PC.pdf',
 				'Professional Services Provider Manual, section 5.1, Obstetrics'
 			)
 		],
-		updated: CHECKED
+		updated: REREAD
 	},
 	{
 		code: 'ME',
@@ -1181,14 +1353,55 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'OK',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"SoonerCare, Oklahoma Medicaid, has paid doulas since July 1, 2023: up to 8 visits before and after the birth, each at least 60 minutes, and the birth. It pays a share of the physician fee schedule rather than a doula rate of its own, so there's no doula rate to show."
+			'SoonerCare, Oklahoma Medicaid, has paid doulas since July 1, 2023: up to 8 visits before and after the birth, each at least 60 minutes, and the birth. It pays a share of what it pays a physician: 40% for a visit or a cesarean, and 65% for any other birth.',
+			"These are the dollar amounts the Oklahoma Health Care Authority proposed when the benefit started in 2023. Its fee schedule doesn't list a doula rate, and physician rates have changed since, so ask the Authority before you count on them. The birth is priced by how the baby is born, so there's no calculator here."
 		],
 		regions: ONE_REGION,
-		services: [],
-		sources: [source('https://www.medicaid.gov/medicaid/spa/downloads/OK-23-0014.pdf', 'Oklahoma State Plan Amendment 23-0014')],
-		updated: CHECKED
+		services: [
+			{
+				id: 'visit',
+				label: 'Visit before or after the birth',
+				code: '59899 HD',
+				detail: 'Up to 8, each at least 60 minutes.',
+				unit: 'visit',
+				units: 'visits',
+				max: 8,
+				cents: { all: 6445 }
+			},
+			{ id: 'vaginal', label: 'Birth, vaginal delivery', code: '59409 HD', unit: 'birth', units: 'births', max: 1, cents: { all: 46_855 } },
+			{ id: 'cesarean', label: 'Birth, cesarean delivery', code: '59514 HD', unit: 'birth', units: 'births', max: 1, cents: { all: 32_545 } },
+			{
+				id: 'vbac',
+				label: 'Birth, vaginal delivery after a previous cesarean',
+				code: '59612 HD',
+				unit: 'birth',
+				units: 'births',
+				max: 1,
+				cents: { all: 52_778 }
+			},
+			{
+				id: 'cesarean-after-trial',
+				label: 'Birth, cesarean after trying a vaginal delivery after a previous cesarean',
+				code: '59620 HD',
+				unit: 'birth',
+				units: 'births',
+				max: 1,
+				cents: { all: 54_650 }
+			}
+		],
+		hasCalculator: false,
+		caption: 'Rates the Oklahoma Health Care Authority proposed for July 1, 2023',
+		sources: [
+			source(
+				'https://oklahoma.gov/content/dam/ok/en/okhca/docs/about/boards-and-committees/sparc/2023/SPARC%20Agenda%20and%20Briefs%2006-21-2023.pdf',
+				'State Plan Amendment Rate Committee agenda and briefs, June 21, 2023', REREAD
+			),
+			source('https://www.medicaid.gov/medicaid/spa/downloads/OK-23-0014.pdf', 'Oklahoma State Plan Amendment 23-0014', REREAD),
+			source('https://oklahoma.gov/ohca/providers/types/prenatal-and-perinatal-services/doula.html', 'Oklahoma Health Care Authority, Doula Services', REREAD)
+		],
+		updated: REREAD
 	},
 	{
 		code: 'OR',
@@ -1465,17 +1678,78 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'VA',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"Virginia Medicaid has paid community doulas since 2022. Since July 1, 2026, it pays for up to 4 visits before the birth, 6 in the 12 months after, and the birth. The state's fee list prices the doula codes case by case, so there's no rate to show."
+			'Virginia Medicaid has paid community doulas since 2022. Since July 1, 2026, it pays for up to 4 visits before the birth, 6 in the 12 months after, and the birth. Visits are paid in 15-minute units: up to 6 units for the first visit before the birth, and up to 4 for every other visit.',
+			'You bill each code with the HD modifier. There are 2 payments of $50 after the birth: one when the client sees an obstetric clinician, and one when the baby sees a pediatric clinician.'
 		],
 		regions: ONE_REGION,
-		services: [],
-		sources: [
-			source('https://www.medicaid.gov/medicaid/spa/downloads/VA-26-0006.pdf', 'Virginia State Plan Amendment 26-0006, Updates to Doula Coverage'),
-			source('https://www.dmas.virginia.gov/media/cptcodes/hcpcmedical.csv', 'DMAS HCPCS medical procedure fee file')
+		services: [
+			{
+				id: 'initial',
+				label: 'First visit before the birth, per 15 minutes',
+				code: '99600 HD',
+				detail: 'Up to 6 units.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'The first visit before the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 6,
+				cents: { all: 1499 }
+			},
+			{
+				id: 'prenatal',
+				label: 'Other visits before the birth, per 15 minutes',
+				code: '59425 HD',
+				detail: 'Up to 3 visits of 4 units each.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'Other visits before the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 12,
+				cents: { all: 1499 }
+			},
+			{
+				id: 'birth',
+				label: 'Labor and delivery',
+				code: '59409 or 59514 with HD',
+				detail: 'The same rate for a vaginal or a cesarean birth.',
+				unit: 'birth',
+				units: 'births',
+				max: 1,
+				cents: { all: 35_000 }
+			},
+			{
+				id: 'postpartum',
+				label: 'Visits after the birth, per 15 minutes',
+				code: '59430 HD',
+				detail: 'Up to 6 visits of 4 units each.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'Visits after the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 24,
+				cents: { all: 1499 }
+			},
+			{
+				id: 'incentive',
+				label: 'Payment after the birth',
+				code: '99199 HD',
+				detail: 'Up to 2: one for the client, one for the baby.',
+				unit: 'payment',
+				units: 'payments',
+				max: 2,
+				cents: { all: 5000 }
+			}
 		],
-		updated: CHECKED
+		maximumLabel: 'Most you can bill for one pregnancy',
+		caption: 'Fee-for-service rates in effect since 2022',
+		sources: [
+			source('https://www.medicaid.gov/medicaid/spa/downloads/VA-26-0006.pdf', 'Virginia State Plan Amendment 26-0006, Updates to Doula Coverage', REREAD),
+			source('https://www.dmas.virginia.gov/media/cptcodes/cptmedical3.csv', 'DMAS CPT procedure fee file, part 3 (the rows marked Doula)', REREAD),
+			source('https://www.dmas.virginia.gov/media/cptcodes/cptmedical4.csv', 'DMAS CPT procedure fee file, part 4 (the rows marked Doula)', REREAD)
+		],
+		updated: REREAD
 	},
 	{
 		code: 'WA',

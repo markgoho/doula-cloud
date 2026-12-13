@@ -21,7 +21,7 @@ Then one section per group, each a list of state names linking to the state's pa
 | Group heading | Which states |
 |---|---|
 | Medicaid pays doulas, and the rate is here | A rate read on the state's own site, in its statute, or in its approved state plan |
-| Medicaid pays doulas, and the rate isn't shown here | Covered, but the rate couldn't be read, is priced case by case, or is a share of another schedule |
+| Medicaid pays doulas, and the rate isn't shown here | Covered, but the state posts no rate anywhere it could be read |
 | A law says Medicaid will pay doulas, and it doesn't yet | Enacted, not yet billable on the check date |
 | Medicaid doesn't pay doulas | No coverage and nothing enacted |
 | Not settled yet | The state's own documents did not settle it. These pages are noindexed and left out of the sitemap |
@@ -96,7 +96,7 @@ The note:
 
 - Who qualifies for Medicaid, how to enroll as a Medicaid doula, or how to bill.
 - That a plan pays the same, more or less than the fee-for-service rate.
-- A rate read from a tracker, a news story, or a health plan's copy of a state notice. A rate the state's own documents couldn't give on the check date isn't printed.
+- A rate read from a tracker, a news story, or a health plan's copy of a state notice. A rate the state's own documents couldn't give on the check date isn't printed. Delaware is the one exception, decided by the founder on 2026-12-13: the state posts no doula rate, two of its Medicaid plans print the same one, and the page prints it as the plans' rate.
 - A count of users, or any other tool.
 
 ## Review
