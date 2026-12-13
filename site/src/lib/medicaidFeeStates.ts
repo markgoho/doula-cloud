@@ -33,7 +33,23 @@ function unsettled(code: string, intro: string[] = [NOT_SETTLED], sources: Searc
 }
 
 const STATES: StateFees[] = [
-	unsettled('AL'),
+	{
+		code: 'AL',
+		status: 'no-benefit',
+		intro: [
+			"Alabama Medicaid doesn't pay doulas yet. The agency says its next step under the federal Transforming Maternal Health model is a State Plan Amendment to cover doula services."
+		],
+		regions: ONE_REGION,
+		services: [],
+		findLegislator: legislature('https://alaleg.gov/find-your-legislators', 'the Alabama Legislature'),
+		sources: [
+			source(
+				'https://medicaid.alabama.gov/content/2.0_Newsroom/2.7_Special_Initiatives/2.7.7_Transforming_Maternal_Health_TMaH_Model.aspx',
+				'Transforming Maternal Health (TMaH) Model'
+			)
+		],
+		updated: CHECKED
+	},
 	unsettled('AK'),
 	{
 		code: 'AZ',
@@ -102,9 +118,23 @@ const STATES: StateFees[] = [
 		],
 		updated: CHECKED
 	},
-	unsettled('CA', [
-		"California's Medicaid program is Medi-Cal. I couldn't read its doula pages, so this page doesn't give a rate or say what's covered yet. The Department of Health Care Services publishes both."
-	]),
+	{
+		code: 'CA',
+		status: 'covered',
+		intro: [
+			"Medi-Cal, California's Medicaid program, pays doulas in fee-for-service and in its managed care plans, for visits before and after the birth, labor and delivery, and support after a miscarriage or abortion.",
+			"A doula bills the same codes as a physician or midwife, with the XP modifier, and is paid the same rate. The rate for each code is in the Medi-Cal rates lookup, so it isn't shown here."
+		],
+		regions: ONE_REGION,
+		services: [],
+		sources: [
+			source(
+				'https://www.dhcs.ca.gov/providers-partners/doula-services-frequently-asked-questions-doula-providers-reimbursement-faq/',
+				'Doula Services Frequently Asked Questions, Doula Providers: Reimbursement'
+			)
+		],
+		updated: CHECKED
+	},
 	{
 		code: 'CO',
 		status: 'fee-schedule',
@@ -559,13 +589,47 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'MA',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"MassHealth has paid doulas since December 8, 2023, for visits before and after the birth and the birth. The rates are in the state's regulation 101 CMR 319.00. I couldn't read the state's own copy, so they aren't shown here."
+			'MassHealth has paid doulas since December 8, 2023. A visit pays by its length, and the birth is a flat rate. Visits pay no more than $800 in all for a pregnancy and the year after, unless MassHealth approves more first.',
+			"Because the limit is in dollars, not visits, this page has no calculator."
 		],
 		regions: ONE_REGION,
-		services: [],
-		sources: [source('https://www.law.cornell.edu/regulations/massachusetts/101-CMR-319-03', '101 CMR 319.03, General Rate Provisions and Payment (a copy at Cornell Law School)')],
+		services: [
+			{
+				id: 'visit',
+				label: 'Perinatal visit, up to 60 minutes',
+				code: '99600',
+				unit: 'visit',
+				units: 'visits',
+				cents: { all: 10_000 }
+			},
+			{
+				id: 'long-visit',
+				label: 'Perinatal visit, 61 to 90 minutes',
+				code: '99600 TF',
+				unit: 'visit',
+				units: 'visits',
+				cents: { all: 15_000 }
+			},
+			{
+				id: 'birth',
+				label: 'Labor and delivery support',
+				code: '99199',
+				unit: 'birth',
+				units: 'births',
+				max: 1,
+				cents: { all: 90_000 }
+			}
+		],
+		hasCalculator: false,
+		caption: 'Rates in effect since December 8, 2023',
+		sources: [
+			source(
+				'https://www.mass.gov/doc/rates-for-doula-services-effective-december-8-2023-0/download',
+				'101 CMR 319.00, Rates for Doula Services, effective December 8, 2023'
+			)
+		],
 		updated: CHECKED
 	},
 	{
@@ -1052,16 +1116,63 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'PA',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
-			"Pennsylvania Medical Assistance has paid certified perinatal doulas since January 1, 2025, in fee-for-service and managed care, for visits before and after the birth and the birth. The rates are in the department's bulletin on pa.gov, which I couldn't check for this page, so they aren't shown here."
+			'Pennsylvania Medical Assistance has paid certified perinatal doulas since January 1, 2025, in fee-for-service and managed care: up to 12 visits a calendar year before and after the birth, each at least 30 minutes, and the birth.',
+			"A fee-for-service client needs a doula services recommendation form, signed by a physician or another licensed practitioner, before the first visit."
 		],
+		notice: 'The managed care plans have to cover the same services, at a minimum. The rate a plan pays is in its contract with you.',
 		regions: ONE_REGION,
-		services: [],
+		services: [
+			{
+				id: 'prenatal',
+				label: 'Prenatal visit',
+				code: 'T1032 U7',
+				detail: 'At least 30 minutes. The first one is in person. 12 visits a calendar year, before and after the birth.',
+				unit: 'visit',
+				units: 'visits',
+				countLabel: 'Prenatal visits',
+				max: 12,
+				cents: { all: 10_000 }
+			},
+			{
+				id: 'postpartum',
+				label: 'Postpartum visit',
+				code: 'T1032 U8',
+				detail: 'At least 30 minutes. The first one is in person. 12 visits a calendar year, before and after the birth.',
+				unit: 'visit',
+				units: 'visits',
+				countLabel: 'Postpartum visits',
+				max: 12,
+				cents: { all: 10_000 }
+			},
+			{
+				id: 'birth',
+				label: 'Labor and delivery',
+				code: 'T1033',
+				detail: 'In person. 1 in a pregnancy.',
+				unit: 'birth',
+				units: 'births',
+				max: 1,
+				cents: { all: 100_000 }
+			},
+			{
+				id: 'other',
+				label: 'Other doula services',
+				code: 'T1032 U9',
+				detail: 'Fertility and pre-conception counseling, or support after a pregnancy loss, infant loss or abortion. 2 a calendar year.',
+				unit: 'visit',
+				units: 'visits',
+				isCounted: false,
+				cents: { all: 17_500 }
+			}
+		],
+		pools: [{ ids: ['prenatal', 'postpartum'], max: 12, units: 'visits' }],
+		caption: 'Fee-for-service rates in effect since January 1, 2025',
 		sources: [
 			source(
-				'https://www.pa.gov/spdocsothers/docs/Publications/Documents/FORMS%20AND%20PUBS%20OMAP/MAB2024011001.pdf',
-				'Medical Assistance Bulletin on doula services, December 2024'
+				'https://www.pa.gov/content/dam/copapwp-pagov/en/dhs/documents/docs/publications/documents/forms-and-pubs-omap/mab2024122309.pdf',
+				'Medical Assistance Bulletin 13-25-01 and others, Coverage of and Payment for Doula Services'
 			)
 		],
 		updated: CHECKED

@@ -16,6 +16,7 @@ export const CALCULATOR_STATE_SLUGS: readonly string[] = [
 	'new-york',
 	'ohio',
 	'oregon',
+	'pennsylvania',
 	'rhode-island',
 	'washington'
 ];
