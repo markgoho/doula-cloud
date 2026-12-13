@@ -1,0 +1,348 @@
+import { describe, expect, test } from 'bun:test';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import {
+  alwaysRunSpecs,
+  ciJobBlocks,
+  classify,
+  findEdges,
+  literalsIn,
+  ownJobs,
+  parseChanges,
+  type Edge,
+} from './ci-affected';
+
+const ran = (files: string[], edges: Edge[] = []) => {
+  const { affected } = classify(
+    files.map((file) => ({ file })),
+    edges
+  );
+  return Object.entries(affected)
+    .filter(([, on]) => on)
+    .map(([job]) => job);
+};
+
+describe('ownJobs', () => {
+  test('the classifier, ci.yml and the composite actions run everything', () => {
+    for (const file of [
+      '.github/workflows/ci.yml',
+      '.github/actions/setup-bun/action.yml',
+      'scripts/ci-affected.ts',
+    ]) {
+      expect(ownJobs(file)).toEqual(['api', 'app', 'ops', 'seed']);
+    }
+  });
+
+  test('a root file runs everything unless it is Markdown', () => {
+    expect(ownJobs('bun.lock')).toHaveLength(4);
+    expect(ownJobs('.bun-version')).toHaveLength(4);
+    expect(ownJobs('README.md')).toEqual([]);
+  });
+
+  test('api/ runs every job that starts the BFF', () => {
+    expect(ownJobs('api/main.go')).toEqual(['api', 'app', 'ops', 'seed']);
+  });
+
+  test('app/ runs app, plus ops for its dependencies and seed for the seed paths', () => {
+    expect(ownJobs('app/src/routes/+page.svelte')).toEqual(['app']);
+    expect(ownJobs('app/bun.lock')).toEqual(['app', 'ops']);
+    expect(ownJobs('app/package.json')).toEqual(['app', 'ops']);
+    expect(ownJobs('app/e2e/stack.ts')).toEqual(['app', 'seed']);
+    expect(ownJobs('app/src/routes/typicalPilot.ts')).toEqual(['app', 'seed']);
+  });
+
+  test('ops/ runs ops alone', () => {
+    expect(ownJobs('ops/src/routes/+page.svelte')).toEqual(['ops']);
+  });
+
+  test('a tree no gated job builds runs nothing by itself', () => {
+    for (const file of [
+      'docs/adr/0001.md',
+      'site/static/indexnow.txt',
+      'scripts/indexnow.ts',
+      '.claude/hooks/gate.ts',
+      '.impeccable/notes.md',
+      '.github/workflows/firebase-hosting-merge.yml',
+      'terraform/main.tf',
+      'gcp-dashboard/src/x.ts',
+    ]) {
+      expect(ownJobs(file)).toEqual([]);
+    }
+  });
+
+  test('a tree it does not know runs everything', () => {
+    expect(ownJobs('mobile/src/x.ts')).toHaveLength(4);
+  });
+});
+
+describe('literalsIn', () => {
+  test('skips line, block and HTML comments in code', () => {
+    const source = [
+      "// see '../docs/a.md'",
+      "/* '../docs/b.md' */",
+      " * '../docs/c.md'",
+      "<!-- '../docs/d.md' -->",
+      "const x = '../ops/src/x.ts'; // '../docs/e.md'",
+      "const url = 'https://example.com/a';",
+    ].join('\n');
+    expect(literalsIn('app/x.ts', source)).toEqual([
+      '../ops/src/x.ts',
+      'https://example.com/a',
+    ]);
+  });
+
+  test('reads unquoted tokens in YAML and shell, without comments', () => {
+    const source = [
+      '# bash ../scripts/a.sh',
+      '  run: bash ../scripts/b.sh --flag',
+    ].join('\n');
+    expect(literalsIn('x.yml', source)).toContain('../scripts/b.sh');
+    expect(literalsIn('x.yml', source)).not.toContain('../scripts/a.sh');
+  });
+});
+
+describe('findEdges', () => {
+  const files = [
+    'app/src/lib/versionSkew.ts',
+    'app/src/lib/clientRegister.ts',
+    'app/src/routes/x.svelte',
+    'app/src/lib/copy.usage.spec.ts',
+    'app/src/lib/swept.usage.spec.ts',
+    'app/e2e/stack.ts',
+    'ops/src/hooks.client.ts',
+    'ops/src/routes/staff/+page.svelte',
+    'ops/playwright.config.ts',
+    'api/internal/contracts/pdf_test.go',
+    'api/internal/payments/listen_test.go',
+    'scripts/stripe-listen.sh',
+    'scripts/install-bun.sh',
+    'scripts/pull-hub-images.sh',
+    'docs/a.md',
+    '.github/actions/setup-bun/action.yml',
+    '.github/workflows/ci.yml',
+  ];
+  const sources: Record<string, string> = {
+    'ops/src/hooks.client.ts':
+      "import { reload } from '../../app/src/lib/versionSkew.js';",
+    'ops/playwright.config.ts': "import { x } from '../app/e2e/stack';",
+    'api/internal/contracts/pdf_test.go':
+      'src, _ := os.ReadFile("../../../app/src/lib/clientRegister.ts")',
+    'api/internal/payments/listen_test.go':
+      'src, _ := os.ReadFile("../../../scripts/stripe-listen.sh")',
+    'app/src/lib/copy.usage.spec.ts':
+      "const globs = ['../ops/src/**/*.svelte', '../docs/a.md'];",
+    'app/src/lib/swept.usage.spec.ts': "const globs = ['../docs/a.md'];",
+    'app/src/routes/x.svelte': "import y from '../lib/versionSkew';",
+    '.github/actions/setup-bun/action.yml':
+      '      run: bash "$GITHUB_WORKSPACE/scripts/install-bun.sh"',
+    '.github/workflows/ci.yml': [
+      'jobs:',
+      '  site:',
+      '    steps:',
+      '      - run: bash scripts/stripe-listen.sh',
+      '  app:',
+      '    steps:',
+      '      - run: bash ../scripts/pull-hub-images.sh',
+      '  docs:',
+      '    steps:',
+      '      - run: >-',
+      '          bunx vitest',
+      '          src/lib/swept.usage.spec.ts',
+    ].join('\n'),
+  };
+  const ci = sources['.github/workflows/ci.yml'] ?? '';
+  const edges = findEdges(
+    files,
+    (file) => sources[file] ?? '',
+    alwaysRunSpecs(ci)
+  );
+  const pairs = edges.map(({ consumer, target }) => `${consumer} <- ${target}`);
+
+  test('a code import widens to the directory it belongs to', () => {
+    expect(pairs).toContain('ops <- app/src/lib/');
+    expect(pairs).toContain('ops <- app/e2e/');
+  });
+
+  test('a Go read stays on the one file it reads', () => {
+    expect(pairs).toContain('api <- app/src/lib/clientRegister.ts');
+    expect(pairs).toContain('api <- scripts/stripe-listen.sh');
+  });
+
+  test('a glob is a directory', () => {
+    expect(pairs).toContain('app <- ops/src/');
+  });
+
+  test('a composite action reads for every job', () => {
+    expect(pairs).toContain('all <- scripts/install-bun.sh');
+  });
+
+  test('ci.yml reads for the gated job its step is in, and for no other', () => {
+    expect(pairs).toContain('app <- scripts/pull-hub-images.sh');
+    expect(pairs.filter((pair) => pair.includes('stripe-listen'))).toEqual([
+      'api <- scripts/stripe-listen.sh',
+    ]);
+  });
+
+  test('a read the consumer already runs on, or inside its own tree, is no edge', () => {
+    expect(pairs.some((pair) => pair.startsWith('app <- app/'))).toBe(false);
+    expect(pairs).toContain('app <- docs/a.md');
+    expect(
+      edges.some(({ from }) => from === 'app/src/lib/swept.usage.spec.ts')
+    ).toBe(false);
+  });
+});
+
+describe('classify', () => {
+  const edges: Edge[] = [
+    { consumer: 'ops', from: 'ops/x.ts', target: 'app/src/lib/' },
+    {
+      consumer: 'api',
+      from: 'api/x_test.go',
+      target: 'app/src/lib/clientRegister.ts',
+    },
+    { consumer: 'all', from: 'action.yml', target: 'scripts/install-bun.sh' },
+  ];
+
+  test('an app route runs app alone', () => {
+    expect(ran(['app/src/routes/x.svelte'], edges)).toEqual(['app']);
+  });
+
+  test('a file under a directory edge runs its reader', () => {
+    expect(ran(['app/src/lib/dates.ts'], edges)).toEqual(['app', 'ops']);
+  });
+
+  test('a file edge runs its reader on that file only', () => {
+    expect(ran(['app/src/lib/clientRegister.ts'], edges)).toEqual([
+      'api',
+      'app',
+      'ops',
+    ]);
+  });
+
+  test('an all edge runs everything', () => {
+    expect(ran(['scripts/install-bun.sh'], edges)).toHaveLength(4);
+  });
+
+  test('a rename is judged on both of its paths', () => {
+    const { affected } = classify(
+      [{ file: 'docs/x.ts', previous: 'ops/src/x.ts' }],
+      []
+    );
+    expect(affected.ops).toBe(true);
+  });
+
+  test('each job it turns on carries the file that did it', () => {
+    const { reasons } = classify([{ file: 'app/src/lib/dates.ts' }], edges);
+    expect(reasons).toEqual([
+      'app: app/src/lib/dates.ts',
+      'ops: app/src/lib/dates.ts, read by ops/x.ts',
+    ]);
+  });
+});
+
+describe('parseChanges', () => {
+  test('reads a path and an optional previous path per line', () => {
+    expect(parseChanges('a/b.ts\t\nc/d.ts\te/f.ts\n\n')).toEqual([
+      { file: 'a/b.ts' },
+      { file: 'c/d.ts', previous: 'e/f.ts' },
+    ]);
+  });
+});
+
+describe('ciJobBlocks', () => {
+  test('splits jobs at two-space indentation', () => {
+    const blocks = ciJobBlocks(
+      'on:\n  push:\njobs:\n  a:\n    x: 1\n  b-c:\n    y: 2\n'
+    );
+    expect([...blocks.keys()]).toEqual(['a', 'b-c']);
+    expect(blocks.get('b-c')).toContain('y: 2');
+  });
+});
+
+const root = path.resolve(import.meta.dir, '..');
+const script = path.join(root, 'scripts/ci-affected.ts');
+
+const run = (stdin: string, changed: string) => {
+  const output = path.join(
+    mkdtempSync(path.join(tmpdir(), 'ci-affected-')),
+    'out'
+  );
+  const result = spawnSync('bun', [script], {
+    cwd: root,
+    input: stdin,
+    encoding: 'utf8',
+    env: { ...process.env, CHANGED_FILES: changed, GITHUB_OUTPUT: output },
+  });
+  return { ...result, written: readFileSync(output, 'utf8') };
+};
+
+describe('the command', () => {
+  test('runs everything when the list does not hold every changed file', () => {
+    const { written, stdout } = run('docs/a.md\t\n', '2');
+    expect(written).toBe('api=true\napp=true\nops=true\nseed=true\n');
+    expect(stdout).toContain('listed 1 of 2 changed files');
+  });
+
+  test('runs nothing for the pull request that started this (#3353)', () => {
+    const changed = [
+      '.github/workflows/firebase-hosting-merge.yml',
+      'scripts/indexnow.test.ts',
+      'scripts/indexnow.ts',
+      'site/static/indexnow.txt',
+    ];
+    const { written } = run(changed.join('\t\n') + '\t\n', '4');
+    expect(written).toBe('api=false\napp=false\nops=false\nseed=false\n');
+  });
+});
+
+describe('this repository', () => {
+  const files = execFileSync('git', ['ls-files'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter(Boolean);
+  const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
+  const edges = findEdges(
+    files,
+    read,
+    alwaysRunSpecs(read('.github/workflows/ci.yml'))
+  );
+  const pairs = new Set(
+    edges.map(({ consumer, target }) => `${consumer} <- ${target}`)
+  );
+
+  test('finds the reads between trees that are known to exist', () => {
+    for (const pair of [
+      'api <- app/src/lib/clientRegister.ts',
+      'api <- scripts/stripe-listen.sh',
+      'api <- terraform/cloud_run.tf',
+      'ops <- app/src/lib/',
+      'ops <- app/e2e/',
+      'ops <- scripts/svelte-generated-branches.ts',
+      'app <- scripts/svelte-generated-branches.ts',
+      'app <- ops/src/',
+      'app <- scripts/install-playwright-deps.sh',
+      'all <- scripts/install-bun.sh',
+    ]) {
+      expect(pairs).toContain(pair);
+    }
+  });
+
+  test('the docs job lists specs that exist', () => {
+    const specs = alwaysRunSpecs(read('.github/workflows/ci.yml'));
+    expect(specs.size).toBeGreaterThan(0);
+    for (const spec of specs) expect(files).toContain(spec);
+  });
+
+  test('every gated job in ci.yml is classified', () => {
+    const ci = read('.github/workflows/ci.yml');
+    for (const job of ['api', 'api-image', 'app', 'ops', 'seed']) {
+      expect(ciJobBlocks(ci).get(job)).toContain(
+        `needs.changes.outputs.${job === 'api-image' ? 'api' : job} == 'true'`
+      );
+    }
+  });
+});

@@ -1,0 +1,314 @@
+#!/usr/bin/env bun
+// Which of ci.yml's gated jobs a pull request can affect (#3355). Each job
+// owns its own tree; a reference from one tree into another is found by
+// scanning the tracked source when the classifier runs, so no list of
+// cross-tree reads is kept by hand. Anything not recognized runs everything.
+
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+export const JOBS = ['api', 'app', 'ops', 'seed'] as const;
+export type Job = (typeof JOBS)[number];
+export type Affected = Record<Job, boolean>;
+
+const ALL: readonly Job[] = JOBS;
+
+// Trees whose own jobs run on every pull request, or that no job in ci.yml
+// builds, so a change in them affects a gated job only through a reference.
+const UNGATED_TREES = [
+  'docs/',
+  'site/',
+  'scripts/',
+  '.claude/',
+  '.impeccable/',
+  '.github/',
+  '.vscode/',
+  '.out-of-scope/',
+  'terraform/',
+  'gcp-dashboard/',
+];
+
+const CLASSIFIER = [
+  '.github/workflows/ci.yml',
+  '.github/actions/',
+  'scripts/ci-affected.ts',
+];
+
+const SEED = [
+  'app/scripts/',
+  'app/e2e/',
+  'app/compose.e2e.yaml',
+  'app/src/routes/typicalPilot',
+];
+
+const SCANNED_TREES: Record<string, Job> = {
+  'api/': 'api',
+  'app/': 'app',
+  'ops/': 'ops',
+};
+
+const SCANNED_EXTENSIONS = /\.(ts|js|mjs|cjs|svelte|go|json|yaml|yml|toml|sh)$/;
+const CODE_EXTENSIONS = /\.(ts|js|mjs|cjs|svelte)$/;
+
+export type Edge = { consumer: Job | 'all'; from: string; target: string };
+
+const startsWithAny = (file: string, prefixes: readonly string[]) =>
+  prefixes.some((prefix) => file.startsWith(prefix));
+
+export function ownJobs(file: string): readonly Job[] {
+  if (startsWithAny(file, CLASSIFIER)) return ALL;
+  if (!file.includes('/')) return file.endsWith('.md') ? [] : ALL;
+  if (file.startsWith('api/')) return ['api', 'app', 'ops', 'seed'];
+  if (file.startsWith('ops/')) return ['ops'];
+  if (file.startsWith('app/')) {
+    const jobs: Job[] = ['app'];
+    if (file === 'app/package.json' || file === 'app/bun.lock')
+      jobs.push('ops');
+    if (startsWithAny(file, SEED)) jobs.push('seed');
+    return jobs;
+  }
+  if (startsWithAny(file, UNGATED_TREES)) return [];
+  return ALL;
+}
+
+function treeOf(file: string): string | undefined {
+  return Object.keys(SCANNED_TREES).find((tree) => file.startsWith(tree));
+}
+
+const LITERAL = /['"`]([^'"`\s]{3,300})['"`]/g;
+const TOKEN = /([^\s'"`()=,;|&<>]{3,300})/g;
+
+function withoutComments(file: string, text: string): string {
+  if (/\.(ya?ml|sh|toml)$/.test(file))
+    return text.replace(/(^|\s)#.*$/gm, '$1');
+  if (file.endsWith('.json')) return text;
+  return text
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/^\s*\/\*[\s\S]*?\*\//gm, '')
+    .replace(/^\s*\*.*$/gm, '')
+    .replace(/(^|\s)\/\/.*$/gm, '$1');
+}
+
+export function literalsIn(file: string, text: string): string[] {
+  const pattern = /\.(ya?ml|sh|toml)$/.test(file) ? TOKEN : LITERAL;
+  return [...withoutComments(file, text).matchAll(pattern)].map(
+    ([, literal]) => literal ?? ''
+  );
+}
+
+export type Tracked = { files: Set<string>; dirs: Set<string> };
+
+export function tracked(files: readonly string[]): Tracked {
+  const dirs = new Set<string>();
+  for (const file of files) {
+    let dir = path.posix.dirname(file);
+    while (dir !== '.' && !dirs.has(dir + '/')) {
+      dirs.add(dir + '/');
+      dir = path.posix.dirname(dir);
+    }
+  }
+  return { files: new Set(files), dirs };
+}
+
+function resolveLiteral(
+  literal: string,
+  from: string,
+  root: string,
+  repo: Tracked
+) {
+  const rooted = literal.replace(/^(\$\{?[A-Za-z_]+\}?|\}\})\//, '');
+  const cut = rooted.search(/[*{$?]/);
+  const raw = cut === -1 ? rooted : rooted.slice(0, cut);
+  if (!raw.includes('/') || /^[a-z]+:/.test(raw) || raw.startsWith('/'))
+    return undefined;
+  const candidates = [
+    path.posix.join(path.posix.dirname(from), raw),
+    path.posix.join(root, raw),
+    path.posix.normalize(raw.replace(/^(\.\.\/)+/, '')),
+  ];
+  for (const candidate of candidates) {
+    if (candidate.startsWith('..')) continue;
+    const stem = candidate.replace(/\.js$/, '');
+    const file = [
+      candidate,
+      `${stem}.ts`,
+      `${stem}.svelte`,
+      `${stem}/index.ts`,
+    ].find((name) => repo.files.has(name));
+    if (file) return file;
+    const dir = candidate.endsWith('/') ? candidate : candidate + '/';
+    if (repo.dirs.has(dir) && dir.split('/').length > 2) return dir;
+  }
+  return undefined;
+}
+
+// A code file reached by an import brings what it imports with it, so a
+// reference to one widens to the directory three levels down (app/src/lib/,
+// app/e2e/) that it is part of. Root scripts/ stays one file at a time: its
+// files import nothing from each other but node built-ins.
+function widen(target: string, from: string): string {
+  if (
+    !CODE_EXTENSIONS.test(from) ||
+    target.endsWith('/') ||
+    target.startsWith('scripts/')
+  ) {
+    return target;
+  }
+  if (!/\.(ts|js|mjs|cjs|svelte|css)$/.test(target)) return target;
+  const segments = target.split('/');
+  return segments.length >= 4
+    ? segments.slice(0, 3).join('/') + '/'
+    : path.posix.dirname(target) + '/';
+}
+
+export function findEdges(
+  repoFiles: readonly string[],
+  read: (file: string) => string,
+  alwaysRun: ReadonlySet<string>
+): Edge[] {
+  const repo = tracked(repoFiles);
+  const edges: Edge[] = [];
+  const scan = (
+    from: string,
+    text: string,
+    consumer: Job | 'all',
+    root: string
+  ) => {
+    const seen = new Set<string>();
+    for (const literal of literalsIn(from, text)) {
+      const found = resolveLiteral(literal, from, root, repo);
+      if (!found) continue;
+      const target = widen(found, from);
+      const covered = ownJobs(target.endsWith('/') ? target + '_' : target);
+      if (
+        seen.has(target) ||
+        (consumer !== 'all' && covered.includes(consumer))
+      )
+        continue;
+      if (consumer === 'all' && covered.length === ALL.length) continue;
+      seen.add(target);
+      edges.push({ consumer, from, target });
+    }
+  };
+  for (const from of repoFiles) {
+    if (!SCANNED_EXTENSIONS.test(from) || alwaysRun.has(from)) continue;
+    if (from === CI_WORKFLOW) {
+      for (const [job, block] of ciJobBlocks(read(from))) {
+        const consumer = CI_JOBS[job];
+        if (consumer) scan(from, block, consumer, '');
+      }
+      continue;
+    }
+    const root = treeOf(from);
+    const owner = root && SCANNED_TREES[root];
+    if (root && owner) scan(from, read(from), owner, root);
+    else if (from.startsWith('.github/actions/'))
+      scan(from, read(from), 'all', path.posix.dirname(from));
+  }
+  return edges;
+}
+
+const CI_WORKFLOW = '.github/workflows/ci.yml';
+
+const CI_JOBS: Record<string, Job | undefined> = {
+  api: 'api',
+  'api-image': 'api',
+  app: 'app',
+  ops: 'ops',
+  seed: 'seed',
+};
+
+export function ciJobBlocks(ciYml: string): Map<string, string> {
+  const jobs = ciYml.split(/^jobs:$/m)[1] ?? '';
+  const blocks = new Map<string, string>();
+  const parts = jobs.split(/^ {2}([a-z][a-z0-9-]*):$/m);
+  for (let i = 1; i < parts.length; i += 2) {
+    blocks.set(parts[i] ?? '', parts[i + 1] ?? '');
+  }
+  return blocks;
+}
+
+export type Change = { file: string; previous?: string };
+
+export type Classification = { affected: Affected; reasons: string[] };
+
+export function classify(
+  changes: readonly Change[],
+  edges: readonly Edge[]
+): Classification {
+  const affected = Object.fromEntries(
+    JOBS.map((job) => [job, false])
+  ) as Affected;
+  const reasons: string[] = [];
+  const mark = (jobs: readonly Job[], why: string) => {
+    const fresh = jobs.filter((job) => !affected[job]);
+    for (const job of fresh) affected[job] = true;
+    if (fresh.length) reasons.push(`${fresh.join(', ')}: ${why}`);
+  };
+  for (const { file, previous } of changes) {
+    for (const changed of previous ? [file, previous] : [file]) {
+      mark(ownJobs(changed), changed);
+      for (const edge of edges) {
+        const hit = edge.target.endsWith('/')
+          ? changed.startsWith(edge.target)
+          : changed === edge.target;
+        if (hit)
+          mark(
+            edge.consumer === 'all' ? ALL : [edge.consumer],
+            `${changed}, read by ${edge.from}`
+          );
+      }
+    }
+  }
+  return { affected, reasons };
+}
+
+export function alwaysRunSpecs(ciYml: string): Set<string> {
+  const docsJob = ciJobBlocks(ciYml).get('docs') ?? '';
+  return new Set(
+    [...docsJob.matchAll(/^\s+(src\/\S+\.spec\.ts)$/gm)].map(
+      ([, spec]) => `app/${spec}`
+    )
+  );
+}
+
+export function parseChanges(tsv: string): Change[] {
+  return tsv
+    .split('\n')
+    .filter((line) => line.trim())
+    .map((line) => {
+      const [file = '', previous] = line.split('\t');
+      return previous ? { file, previous } : { file };
+    });
+}
+
+if (import.meta.main) {
+  const changes = parseChanges(readFileSync(0, 'utf8'));
+  const expected = Number(process.env.CHANGED_FILES);
+  let result: Classification;
+  if (!Number.isInteger(expected) || changes.length !== expected) {
+    result = {
+      affected: Object.fromEntries(JOBS.map((job) => [job, true])) as Affected,
+      reasons: [
+        `listed ${changes.length} of ${process.env.CHANGED_FILES} changed files; running everything`,
+      ],
+    };
+  } else {
+    const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
+      .split('\n')
+      .filter(Boolean);
+    const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+    const edges = findEdges(
+      files,
+      (file) => readFileSync(file, 'utf8'),
+      alwaysRunSpecs(ci)
+    );
+    result = classify(changes, edges);
+  }
+  for (const reason of result.reasons) console.log(reason);
+  const lines = JOBS.map((job) => `${job}=${result.affected[job]}`);
+  console.log(lines.join(' '));
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, lines.join('\n') + '\n');
+}
