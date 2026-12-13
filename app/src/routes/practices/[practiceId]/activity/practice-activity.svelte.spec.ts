@@ -28,20 +28,18 @@ beforeEach(() => {
 
 describe("The Practice's whole activity ledger (#2006)", () => {
 	it('shows every row of the first page, in the words of each row', async () => {
-		// DataTable draws its table, with `cell` roles, only past its own
-		// 55rem floor; narrower it draws records.
 		await testPage.viewport(1440, 900);
 		await setup();
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Activity' })).toBeVisible();
 		await expect
-			.element(testPage.getByRole('cell', { name: 'Contract price for Persephone Adeyemi-Wollstonecraft changed to the new rate' }))
+			.element(testPage.getByText('Contract price for Persephone Adeyemi-Wollstonecraft changed to the new rate'))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByRole('cell', { name: 'Employment type changed for Anne-Marie Ochieng-Whitfield' }))
+			.element(testPage.getByText('Employment type changed for Anne-Marie Ochieng-Whitfield'))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByRole('cell', { name: 'Two-factor authentication no longer a must for all Staff' }))
+			.element(testPage.getByText('Two-factor authentication no longer a must for all Staff'))
 			.toBeVisible();
 	});
 
@@ -54,7 +52,7 @@ describe("The Practice's whole activity ledger (#2006)", () => {
 
 		await testPage.getByRole('button', { name: /more/i }).click();
 
-		await expect.element(testPage.getByRole('cell', { name: 'Visit added for Camille' })).toBeVisible();
+		await expect.element(testPage.getByText('Visit added for Camille')).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/activity?cursor=cursor-1');
 	});
 
@@ -63,8 +61,8 @@ describe("The Practice's whole activity ledger (#2006)", () => {
 		const operatorRow = { ...items[1]!, action: 'sessions_ended', actorKind: 'operator', actorName: 'Mark Goho at DoulaCloud' };
 		await setup(() => jsonResponse({ items: [operatorRow], hasMore: false }));
 
-		const row = testPage.getByRole('row').filter({ hasText: 'Anne-Marie Ochieng-Whitfield signed out of every device' });
-		await expect.element(row.getByRole('cell', { name: 'Mark Goho at DoulaCloud', exact: true })).toBeVisible();
+		const row = testPage.getByRole('listitem').filter({ hasText: 'Anne-Marie Ochieng-Whitfield signed out of every device' });
+		await expect.element(row.getByText('Mark Goho at DoulaCloud', { exact: true })).toBeVisible();
 	});
 
 	it('says so when the ledger cannot be read', async () => {

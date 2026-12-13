@@ -28,10 +28,6 @@
 		 * page it appears on"). Rendered last in the column (#2020, #2063),
 		 * after the work.
 		 *
-		 * The column is narrower than `DataTable`'s own 55rem floor at
-		 * common window widths, so the caller gives the feed's table its
-		 * own floor (the Practice landing hub's `activity-table`).
-		 *
 		 * Absent while `isEmpty`: a Practice with no Client yet has no
 		 * activity to show either.
 		 */

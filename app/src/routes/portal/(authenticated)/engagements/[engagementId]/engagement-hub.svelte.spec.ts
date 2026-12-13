@@ -439,16 +439,9 @@ async function setupActivity({ activity, refusal }: { activity?: unknown[]; refu
 }
 
 describe('the Activity disclosure (#486)', () => {
-	// DataTable renders both a <table> and a record view at once (#508,
-	// ADR-0024), so a bare page-wide getByText matches both -- scoped here
-	// to `.table-view` the same way DataTable.svelte.spec.ts's own record-
-	// view tests do, rather than asserting on ambiguous duplicate text.
-	// `.frame` has no accessible signal of its own for open/closed --
-	// svelte-tests.md's rule 1, the same exception DataTable's own
-	// disclosure test already relies on: `<details>` without `open`
-	// removes its content from the accessibility tree entirely rather than
-	// merely marking it not-visible, so `getByRole`/`getByText` can never
-	// resolve anything inside it to assert against.
+	// A `<details>` without `open` removes its content from the accessibility
+	// tree entirely, so its open/closed state is read off the element
+	// (svelte-tests.md's rule 1: a fact with no accessible signal).
 	it('renders closed under its own heading, with a descriptive toggle', async () => {
 		await page.viewport(1440, 900);
 
@@ -458,20 +451,17 @@ describe('the Activity disclosure (#486)', () => {
 			.element(page.getByRole('heading', { name: 'Everything that has happened' }))
 			.toBeVisible();
 		await expect.element(page.getByText('Show what has happened')).toBeVisible();
-		expect(getComputedStyle(container.querySelector(':scope details .frame')!).display).toBe('none');
+		expect(container.querySelector(':scope details')!.hasAttribute('open')).toBe(false);
 
 		await page.getByText('Show what has happened').click();
-		expect(getComputedStyle(container.querySelector(':scope details .frame')!).display).not.toBe('none');
-		// Scoped inside the disclosure specifically: #478 put a second
-		// DataTable ("Your visits") on this page, above this one, so a bare
-		// `.table-view` is that table rather than the ledger's.
-		const tableView = page.elementLocator(container.querySelector(':scope details .table-view')!);
+		expect(container.querySelector(':scope details')!.hasAttribute('open')).toBe(true);
+		const log = page.elementLocator(container.querySelector(':scope details')!);
 		// #708: the register's phrase for `contract_sent`, not the staff
 		// surfaces' "Contract sent" -- which is the raw action string with
 		// its underscore taken out, and a domain word ADR-0005 says a
 		// Client never meets.
-		await expect.element(tableView.getByText('Your contract was sent to you.')).toBeVisible();
-		await expect.element(tableView.getByText('Your practice')).toBeVisible();
+		await expect.element(log.getByText('Your contract was sent to you.')).toBeVisible();
+		await expect.element(log.getByText('Your practice')).toBeVisible();
 	});
 
 	// This describe once carried an overflow sweep of its own, opening the
@@ -520,8 +510,8 @@ describe('the Activity disclosure (#486)', () => {
 		const { container } = await setupActivity({ activity: [activityEntry('birth_plan_edited')] });
 
 		await page.getByText('Show what has happened').click();
-		const tableView = page.elementLocator(container.querySelector(':scope details .table-view')!);
-		await expect.element(tableView.getByText('Your birth plan was updated.')).toBeVisible();
+		const log = page.elementLocator(container.querySelector(':scope details')!);
+		await expect.element(log.getByText('Your birth plan was updated.')).toBeVisible();
 		expect(container.querySelector(':scope details')!.textContent).not.toContain('Plan instance edited');
 	});
 

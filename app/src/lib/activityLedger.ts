@@ -6,10 +6,9 @@
  * (activityfeed.Entry, api/internal/activityfeed/activityfeed.go --
  * engagement.ActivityEntry is the same shape plus the optional `detail`
  * sentence #887 added, which the other two readers never send), one
- * set of columns (dates.ts's formatActivityTimestamp for the meta
- * column, describeActivityAction for the body column, actorName already
- * resolved server-side for the muted column) -- three routes never build
- * their own.
+ * set of lines (`activityFeedText`, `activityEventText`,
+ * `clientActivityText`), drawn by the ActivityLog -- three routes never
+ * build their own.
  */
 
 import type { IconName } from './components/atoms/Icon/manifest.js';
@@ -17,7 +16,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { clientActivityPhrase } from './clientRegister.js';
-import { formatActivityTimestamp, formatCalendarDay, hasClockTime, formatInstantWithClock, formatInstantWithSeconds } from './dates.js';
+import { formatCalendarDay, formatInstantWithClock, formatInstantWithSeconds } from './dates.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import { clientsExportedDetail } from './clientExport.js';
 import { contractsExportedDetail } from './contractExport.js';
@@ -245,8 +244,7 @@ function exportedText(row: ActivityEntry): string | undefined {
  * diff carries both (#1423), and the row's own words otherwise (#2006,
  * `staffActivityPhrases.ts`), which name the Client, the staff member or
  * the setting the row is about. The subject's name is in the sentence
- * rather than a fourth column: the ledger's three columns (When, What,
- * Who) are the design brief's own.
+ * rather than a fourth column: who and when sit at the line's end.
  *
  * A `detail` sentence wins outright: it is the server's own finished
  * prose about the row, and it already names the people in it.
@@ -299,67 +297,13 @@ function movedVisitText(row: ActivityEntry, timeZone: string): string | undefine
 }
 
 /**
- * Whether the ledger row reads a clock time: its When column, or the Visit it moved.
+ * The line a ledger that spans Clients reads for an entry (the Practice-wide
+ * feed, #3058): the server's `detail` sentence when there is one (#887), and
+ * otherwise the row's own words (#2006), which name the Client, the staff
+ * member or the setting the row is about.
  */
-export function hasLedgerRowClockTime(row: ActivityEntry, now: Date = new Date()): boolean {
-	return hasClockTime(row.createdAt, now) || movedVisitText(row, 'UTC') !== undefined;
-}
-
-/**
- * One column, shaped to satisfy DataTable's own `Column<T>` structurally
- * (that type is local to DataTable.svelte, not exported -- a plain object
- * literal matching its shape is how every other Column-typed value in
- * this codebase is built).
- */
-interface LedgerColumn {
-	label: string;
-	accessor: (row: ActivityEntry) => string;
-	variant: 'meta' | 'body' | 'muted';
-	datetimeAccessor?: (row: ActivityEntry) => string;
-	wraps?: boolean;
-}
-
-/**
- * The brief's own three columns (#433's amendment), in the brief's own
- * order -- When, What, Who -- built once so the hub feed, the staff
- * Engagement ledger and the Client portal's own disclosure render the
- * identical treatment rather than three hand-typed literals free to drift.
- * The What column is `staffEventText`'s: the server's `detail` sentence
- * when there is one (#887), and otherwise the row's own words (#2006).
- * The When column's `datetimeAccessor` is ADR-0022's own requirement:
- * `row.createdAt` is already the raw instant, so the rendered `<time>`
- * carries it as its machine-readable value even while accessor shows the
- * relative-or-absolute display string.
- *
- * #708: the What column's text is the one thing a caller may substitute,
- * because it is the one thing that differs by who is reading -- the
- * Client portal passes `clientActivityLedgerColumns` below. It is a
- * parameter rather than a post-hoc rewrite of the returned array, so
- * neither caller has to find its column by matching the display copy
- * "What", which is a heading a design change is free to reword.
- * Everything else stays built once here, which is the point of the
- * module.
- *
- * The What column is DataTable's one wrapping column (#2091) on every
- * ledger: the sentence takes the room When and Who leave and wraps there,
- * so a ledger's floor is those two facts beside the sentence's longest
- * word, not its longest line. #2098 began it on the Engagement page and
- * #2112 made it every ledger's, so no caller chooses.
- */
-export function activityLedgerColumns(
-	timeZone: string,
-	describeEvent: (row: ActivityEntry) => string = (row) => staffEventText(row, timeZone)
-): LedgerColumn[] {
-	return [
-		{
-			label: 'When',
-			accessor: (row) => formatActivityTimestamp(row.createdAt, timeZone),
-			variant: 'meta',
-			datetimeAccessor: (row) => row.createdAt
-		},
-		{ label: 'What', accessor: describeEvent, variant: 'body', wraps: true },
-		{ label: 'Who', accessor: (row) => row.actorName, variant: 'muted' }
-	];
+export function activityFeedText(row: ActivityEntry, timeZone: string): string {
+	return staffEventText(row, timeZone);
 }
 
 /**
@@ -403,9 +347,9 @@ export function activityIcon(action: string): IconName {
 }
 
 /**
- * The same three columns, with the What column reading the Client
+ * The line the Client portal's disclosure reads for an entry: the Client
  * register's own fixed phrase for the action instead of the staff-facing
- * humanizer (#708). The Client portal's disclosure is the one caller.
+ * words (#708).
  *
  * `row.detail` is not consulted here, and that is structural rather than
  * incidental: #887's sentence is staff-register prose that names
@@ -413,11 +357,11 @@ export function activityIcon(action: string): IconName {
  * which is exactly the half of GLOSSARY.md's Activity entry
  * portal.ActivityHandler's own actor redaction exists to hold. No portal
  * reader can send one today -- activityfeed.Entry has no such field --
- * but that handler redacts the actor's name and nothing else, so a column
+ * but that handler redacts the actor's name and nothing else, so a line
  * that fell back to `detail` would leak the moment one did.
  */
-export function clientActivityLedgerColumns(timeZone: string): LedgerColumn[] {
-	return activityLedgerColumns(timeZone, (row) => clientActivityPhrase(row.action));
+export function clientActivityText(row: ActivityEntry): string {
+	return clientActivityPhrase(row.action);
 }
 
 /**

@@ -64,6 +64,15 @@
 	</stack-l>
 
 	<stack-l space="var(--space-4)">
+		<h2>Read a page at a time</h2>
+		<ActivityLog
+			lines={lines.slice(0, 2)}
+			timeZone="America/New_York"
+			more={{ hasMore: true, isLoading: false, error: 'Failed to load more activity', onLoadMore: () => {} }}
+		/>
+	</stack-l>
+
+	<stack-l space="var(--space-4)">
 		<h2>One line</h2>
 		<ActivityLog lines={lines.slice(0, 1)} timeZone="America/New_York" />
 	</stack-l>

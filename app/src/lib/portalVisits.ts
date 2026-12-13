@@ -64,8 +64,7 @@ const NOT_YET_NAMED = 'To be confirmed';
 
 /**
  * One column, shaped to satisfy DataTable's own `Column<T>` structurally
- * -- LedgerColumn's own reason (activityLedger.ts): that type is local to
- * DataTable.svelte and not exported.
+ * -- that type is local to DataTable.svelte and not exported.
  */
 interface VisitColumn {
 	label: string;
@@ -88,7 +87,7 @@ interface VisitColumn {
  * Client "never [reads] who inside the Practice did what" -- a fact about
  * the Practice's roster. Who is coming to her home is a fact about her
  * care, and GLOSSARY.md's Visit entry settles it as part of this surface.
- * It takes the `muted` treatment the ledger's own Who column takes, which
+ * It takes the `muted` treatment, which
  * is also the drawing's own fill for this cell (`$color-on-surface-variant`):
  * the answer she is scanning for is when, and the name reads beside it.
  */
