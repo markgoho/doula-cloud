@@ -1352,12 +1352,12 @@ export function eraseClientRecord(practiceId: string, clientId: string, erasedBy
  * the read ops's monthly Credits page shows (#2476). Returns that month
  * as YYYY-MM.
  */
-export function seedMonthlyCreditsPractice(name: string): string {
+export function seedMonthlyCreditsPractice(name: string, isForTesting = false): string {
 	const practiceId = sqlLiteral(randomUUID());
 	const month = `date_trunc('month', sim.now() AT TIME ZONE 'America/New_York') - interval '1 month'`;
 	execSQL(
-		`INSERT INTO practices (id, name, timezone, created_at)
-		 VALUES (${practiceId}, ${sqlLiteral(name)}, 'America/New_York', (${month} - interval '1 month' + interval '12 hours') AT TIME ZONE 'America/New_York');
+		`INSERT INTO practices (id, name, timezone, for_testing, created_at)
+		 VALUES (${practiceId}, ${sqlLiteral(name)}, 'America/New_York', ${isForTesting}, (${month} - interval '1 month' + interval '12 hours') AT TIME ZONE 'America/New_York');
 		 INSERT INTO credit_ledger (practice_id, origin, quantity, unit_price_cents, tax_cents, stripe_payment_intent_id, created_at)
 		 VALUES (${practiceId}, 'purchase', 4, 2000, 0, ${sqlLiteral(`pi_e2e_monthly_${randomUUID()}`)}, (${month} + interval '10 days 12 hours') AT TIME ZONE 'America/New_York');`
 	);

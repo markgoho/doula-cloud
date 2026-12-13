@@ -6,7 +6,7 @@ import DormantPractices from './DormantPractices.svelte';
 import type { DormantPractice } from '../dormantPractices.ts';
 
 function row(id: string, name: string): DormantPractice {
-	return { id, name, signedUpAt: '2023-05-01T14:00:00Z', balance: 4, lastContactAt: null };
+	return { id, name, signedUpAt: '2023-05-01T14:00:00Z', balance: 4, lastContactAt: null, forTesting: false };
 }
 
 function answering(...bodies: { status: number; body: unknown }[]) {
@@ -28,6 +28,15 @@ describe('DormantPractices', () => {
 		await expect.element(page.getByText('Never')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Show more Practices' })).not.toBeInTheDocument();
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/dormant', { credentials: 'include' });
+	});
+
+	it('marks a Practice for testing', async () => {
+		const marked = { ...row('p-1', 'Quiet Hills Doulas'), forTesting: true };
+		const fetcher = answering({ status: 200, body: { items: [marked], hasMore: false } });
+
+		await render(DormantPractices, { fetcher, onsignedout: vi.fn() });
+
+		await expect.element(page.getByRole('heading', { name: 'Quiet Hills Doulas (for testing)' })).toBeVisible();
 	});
 
 	it('shows more Practices from the next page', async () => {

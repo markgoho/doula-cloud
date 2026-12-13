@@ -10,6 +10,7 @@ export type DormantPractice = {
 	signedUpAt: Instant;
 	balance: number;
 	lastContactAt: Instant | null;
+	forTesting: boolean;
 };
 
 export type DormantPage = { items: DormantPractice[]; nextCursor?: string; hasMore: boolean };

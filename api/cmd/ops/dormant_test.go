@@ -48,10 +48,24 @@ func TestDormantList_ShowsAPracticeHoldingCreditsNobodyHasSeenInTwoYears(t *test
 		"name": "Quiet Hills Doulas",
 		"signedUpAt": "2023-05-01T14:00:00Z",
 		"balance": 4,
-		"lastContactAt": "2024-10-01T16:00:00Z"
+		"lastContactAt": "2024-10-01T16:00:00Z",
+		"forTesting": false
 	}`)
 	if compactJSON(t, string(got)) != want {
 		t.Errorf("item =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestDormantList_MarksAPracticeForTesting(t *testing.T) {
+	s := &listStack{opsStack: newOpsStack(t, false)}
+	practice := testdb.SeedPractice(t, s.db, "Quiet Hills Doulas")
+	s.seedHeldCredits(practice, 4, dormantSignedUp)
+	s.exec(`UPDATE practices SET for_testing = true WHERE id = $1`, practice)
+
+	page := decodeList(t, s.list("/api/practices/dormant", s.signedInCookie()))
+
+	if len(page.Items) != 1 || string(page.Items[0][fieldForTesting]) != jsonTrue {
+		t.Fatalf("items = %+v, want the Practice listed and marked for testing", page.Items)
 	}
 }
 

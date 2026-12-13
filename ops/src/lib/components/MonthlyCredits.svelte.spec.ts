@@ -11,8 +11,8 @@ const september = {
 	month: '2026-09',
 	months: ['2026-09', '2026-08', '2026-07'],
 	practices: [
-		{ id: 'p-2', name: 'Atlas Doulas', creditsBought: 3, creditsSpent: 0, boughtBefore: false },
-		{ id: 'p-1', name: 'Rooted Birth Collective', creditsBought: 10, creditsSpent: 2, boughtBefore: true }
+		{ id: 'p-2', name: 'Atlas Doulas', creditsBought: 3, creditsSpent: 0, boughtBefore: false, forTesting: false },
+		{ id: 'p-1', name: 'Rooted Birth Collective', creditsBought: 10, creditsSpent: 2, boughtBefore: true, forTesting: false }
 	],
 	totals: { creditsBought: 13, creditsSpent: 2, practicesBoughtAgain: 1 }
 };
@@ -32,6 +32,32 @@ describe('MonthlyCredits', () => {
 		await expect.element(table.getByRole('row', { name: 'Total 13 2' })).toBeVisible();
 		await expect.element(page.getByText('Practices who bought again: 1')).toBeVisible();
 		expect(fetcher).toHaveBeenCalledWith('/api/credits/monthly', { credentials: 'include' });
+	});
+
+	it('marks a Practice for testing and says it is left out of the Total and the count', async () => {
+		const marked = {
+			...september,
+			practices: [
+				{ id: 'p-3', name: 'Proof', creditsBought: 7, creditsSpent: 1, boughtBefore: true, forTesting: true },
+				...september.practices
+			]
+		};
+
+		await render(MonthlyCredits, { month: undefined, fetcher: answering(200, marked), onsignedout: vi.fn() });
+
+		const table = page.getByRole('table', { name: 'Credits in September 2026' });
+		await expect.element(table.getByRole('row', { name: 'Proof (for testing) 7 1' })).toBeVisible();
+		await expect.element(table.getByRole('row', { name: 'Total 13 2' })).toBeVisible();
+		await expect
+			.element(page.getByText('A Practice for testing is listed but left out of the Total and of this count.'))
+			.toBeVisible();
+	});
+
+	it('says nothing about testing when no Practice is for testing', async () => {
+		await render(MonthlyCredits, { month: undefined, fetcher: answering(200, september), onsignedout: vi.fn() });
+
+		await expect.element(page.getByText('Practices who bought again: 1')).toBeVisible();
+		await expect.element(page.getByText('for testing', { exact: false })).not.toBeInTheDocument();
 	});
 
 	it('offers only the closed months, the one shown chosen', async () => {

@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/no-null -- doula-ops answers null for a field with nothing in it */
 import { describe, expect, it, vi } from 'vitest';
-import { practiceFacts, readPractices, type PracticeRow } from './practices.ts';
+import { practiceFacts, practiceLabel, readPractices, type PracticeRow } from './practices.ts';
 
 function answering(status: number, body?: unknown) {
 	return vi.fn<typeof fetch>(
@@ -44,6 +44,13 @@ const brandNew: PracticeRow = {
 	openFeedback: 0,
 	forTesting: false
 };
+
+describe('practiceLabel', () => {
+	it('marks a Practice for testing and leaves another unmarked', () => {
+		expect(practiceLabel({ name: 'Rooted', forTesting: true })).toBe('Rooted (for testing)');
+		expect(practiceLabel({ name: 'Rooted', forTesting: false })).toBe('Rooted');
+	});
+});
 
 describe('practiceFacts', () => {
 	it('states every field the list shows, with the source marked as not yet recorded', () => {

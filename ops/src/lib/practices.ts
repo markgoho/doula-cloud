@@ -84,6 +84,11 @@ function deletion({ deletion: d }: PracticeRow): string {
 	}
 }
 
+// A Practice's name, with the mark every ops list gives one made for testing.
+export function practiceLabel(practice: { name: string; forTesting: boolean }): string {
+	return practice.forTesting ? `${practice.name} (for testing)` : practice.name;
+}
+
 export function practiceFacts(row: PracticeRow): { label: string; value: string }[] {
 	return [
 		{ label: 'Signed up', value: newYorkDay(row.signedUpAt) },

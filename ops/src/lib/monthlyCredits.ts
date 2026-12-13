@@ -8,6 +8,7 @@ export type PracticeMonth = {
 	creditsBought: number;
 	creditsSpent: number;
 	boughtBefore: boolean;
+	forTesting: boolean;
 };
 
 export type MonthlyCredits = {
