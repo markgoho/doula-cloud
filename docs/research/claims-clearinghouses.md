@@ -10,7 +10,8 @@ Two conventions, the same as #803's: **Confirmed** means a primary source says i
 - **Office Ally is not free for Medicaid.** Office Ally's own downloadable payer list marks New York Medicaid's claims as Non-Par, enrollment required, "Annual re-certification is required", and marks every state's fee-for-service Medicaid program Non-Par except Utah. Under Office Ally's Data Sheet that is **$44.95 a month per Tax ID and rendering NPI pair** that sends any such claim. This settles #803's first open question, and it settles it the expensive way.
 - **Claim.MD and Stedi both sell to software companies like DoulaCloud**, publish their prices, have no per-provider fee, and carry NY Medicaid. Claim.MD also carries all five Monroe County Managed Care plans. Claim.MD has a documented "vendor-managed account" model, and Healthie runs on it today. Stedi is API-first and costs $0.10 to $0.30 a claim with no monthly minimum.
 - **Availity is a different kind of thing**: a portal paid for by the health plans that use it, so providers send those plans' claims free. It is the route several plans prefer, Fidelis Care among them, and its developer API needs a sales contract.
-- **Recommendation (inference):** build claim readiness now, then option (c): send claims through Claim.MD or Stedi on an account the Practice holds. Do not become a clearinghouse (option (d)). The founder's hypothesis that nothing about a clearinghouse is out of reach holds for one state and fails on scale and on Maryland. The verdict is in "Testing the founder's hypothesis".
+- **The founder's hypothesis** that nothing about a clearinghouse is out of reach holds for approval in one state and fails on scale (about 200 payer connections) and on Maryland. The test is in §6.
+- **Recommendation (inference), following the founder's 2026-12-13 direction to send claims through a clearinghouse with DoulaCloud owning the interface:** Claim.MD's vendor-managed account model, one account per Practice, DoulaCloud attached as vendor. Stedi is the alternative to price against it. Under either, DoulaCloud does not enroll with any state; the clearinghouse is the trading partner. §7 compares the four candidates.
 
 ## 1. A primer, for someone who has never billed insurance
 
@@ -141,7 +142,7 @@ Setup fee "none" and per-provider fee "none" on every plan. "One included" billi
 - Pricing, pay as you go: claim submission $0.30 down to $0.10, ERAs $0.20 to $0.08, eligibility $0.30 to $0.08, 277CA acknowledgments and the transaction enrollment API free; "There is no monthly minimum, no per-provider fees, and no per-payer fees"; a signed BAA is part of the pay-as-you-go plan; free sandbox (https://www.stedi.com/pricing).
 - Software vendors: two models, a shared account where "the EHR creates one Stedi account and uses it to process transactions for all providers and practices", or, recommended, "each provider or practice creates their own Stedi account for free" and the software connects through a Stedi app (https://www.stedi.com/blog/how-stedi-integrates-with-ehrs). The software sends JSON and Stedi converts it to X12.
 - Enrollment: Stedi "handles the entire enrollment process", signs PDF forms when the payer allows a delegate, and cannot complete CMS attestation for the provider; "Electronic Remittance Advice (ERA) enrollment is exclusive to one clearinghouse" (https://www.stedi.com/docs/healthcare/transaction-enrollment).
-- NY: "Medicaid New York", `MCDNY`, with 270, 837P and 835 supported (https://www.stedi.com/healthcare/network?search=new%20york%20medicaid). Enrollment requirement not shown on the page.
+- NY: "Medicaid New York", `MCDNY`, with 270, 837P and 835 supported (https://www.stedi.com/healthcare/network?search=new%20york%20medicaid), and seven of the twelve New York Managed Care plans checked in §7. Enrollment requirement not shown on the page.
 
 **Change Healthcare / Optum, Waystar, TriZetto, Inovalon.** Quote-only for this workload (#803 §(b)). One fact worth knowing about concentration: after the 2024 Change Healthcare cyberattack, HHS's Office for Civil Rights opened investigations into Change Healthcare and UnitedHealth Group, and stated that "the covered entity is ultimately responsible" for breach notifications even where the clearinghouse performs them (https://www.hhs.gov/hipaa/for-professionals/special-topics/change-healthcare-cybersecurity-incident-frequently-asked-questions/index.html). **Inference:** one clearinghouse is one point of failure; a design that can switch clearinghouses is worth something.
 
@@ -220,27 +221,84 @@ Tested as a hypothesis, with the evidence against sought as hard as the evidence
 - **Does not hold:** "nothing special". What is special is not one hard thing but about 200 tedious things, each renewed on someone else's schedule, plus two that determination does not buy: payers that pay the clearinghouse (so a provider's claims are free there and cannot be free at DoulaCloud), and payers that send providers to named clearinghouses. Maryland adds a state approval with outside accreditation.
 - **The hypothesis is right about approval and wrong about scale.** It describes being *a* clearinghouse in one state, not being *the doula's* clearinghouse for every payer a Practice meets.
 
-## 7. Recommendation (inference)
+## 7. Which clearinghouse, and which program (recommendation, inference)
 
-**Build claim readiness first, then option (c), on an account the Practice holds; do not build (d).**
+**The founder's direction, 2026-12-13:** claims go through a clearinghouse, and DoulaCloud owns the interface. The doula isn't kept from seeing the clearinghouse, but doesn't need to think about it. That is option (c). This section answers the question it leaves: which clearinghouse, and which of its programs, fits a DoulaCloud that submits on its Practices' behalf.
 
-- Readiness is needed under every option and blocked by nothing (#809's sequencing comment).
-- For (c), integrate **one** clearinghouse behind an interface that could take a second. Claim.MD is the evidence-backed first choice: it carries NY Medicaid and every Monroe plan, it has a documented vendor-managed-account model with Healthie and Doulado already on it, and its per-claim cost fits the Credit. Stedi is the strong alternative if its JSON API and no-floor pricing prove easier; its NY plan coverage was not checked beyond `MCDNY`.
-- Use the **dedicated-account** model (the Practice's own account and BAA, DoulaCloud attached as vendor). Inference from ADR-0048: a leaving Practice keeps its clearinghouse account, its enrollments and its ERA history, and bills the next day without DoulaCloud. The shared-account model would make every Practice's enrollments DoulaCloud's.
-- Fees: whether DoulaCloud absorbs the clearinghouse's charges (Claim.MD's "bill vendor") or the Practice pays them directly is #547's question; at $4.50 to $5.40 a pregnancy either fits the $20.00 Credit, but Claim.MD's $30 monthly floor per Tax ID does not suit a solo doula with one Medicaid client a year.
+**Recommendation (inference): Claim.MD's vendor-managed account model, one account per Practice, with DoulaCloud attached as the vendor and, if #547 wants it, as the "bill vendor". Stedi is the alternative to price out against it.** Build claim readiness first; it is needed either way and blocked by nothing (#809's sequencing comment). Put the clearinghouse behind one interface in DoulaCloud's code so a second can be added later (the Change Healthcare outage is the reason).
 
-**The strongest argument against.** Option (c) does not remove the doula's paperwork, only the keying: each Practice still enrolls with each payer through the clearinghouse, signs New York's notarized certification every year, and accepts a second vendor's terms and BAA. The pilot agency asked for DoulaCloud to be "like Claim.MD" (#809 comment), meaning to take that paperwork off them, and only (d) or a human billing service does that. If the Practice's real pain is the enrollment and certification work rather than the typing, (c) solves the smaller problem. The counter (inference): (d) moves the same paperwork to one founder for every Practice and every payer, which ADR-0049 ("no night needs him") argues against, and the notarized certification is the doula's signature under every route, so no option removes it.
+### The candidates, side by side
+
+Confirmed facts are from §3 and §4, with sources there; anything marked "not stated" was not in a page read.
+
+| | Claim.MD | Stedi | Office Ally | Availity |
+| --- | --- | --- | --- | --- |
+| **Program for a software vendor** | Documented: API or SFTP; vendor-managed accounts with access levels; "bill vendor" option; enrollment API | Documented: JSON API, SFTP, webhooks; "shared" or "dedicated" accounts | None published; the Practice asks support for SFTP credentials; REST "EDI Clearinghouse" is quote-only | Developer portal; Standard Plan by sales contract |
+| **Customer of record** | The Practice (dedicated account), or DoulaCloud (single shared account) | The Practice ("each provider or practice creates their own Stedi account for free"), or DoulaCloud (shared) | The Practice | Not stated |
+| **Who signs payer enrollment** | The Practice, through a one-time enrollment URL the API returns, or "staff" | Stedi signs PDF forms "on your behalf, when possible"; the provider signs where a payer forbids a delegate, and does CMS attestation | The Practice, through Office Ally's forms | Not stated |
+| **Price per claim** | Basic $0.30 ($30/mo floor per Tax ID); Small Volume 100 included, then $0.50 ($60/mo); Unlimited included ($120/mo) | $0.30 down to $0.10; no minimum, no per-provider fee | $0 to a Par payer; Non-Par $44.95/mo per Tax ID + rendering NPI | Free to sponsoring plans on the portal; API price not stated |
+| **Price per ERA** | Basic $0.30; Small Volume $0.50 after 100; Unlimited included | $0.20 down to $0.08 | No fee stated | Not stated |
+| **Price per eligibility check** | Basic $0.30; Small Volume $0.50 after 100; Unlimited 1,000 included, then $0.10 to $0.04 | $0.30 down to $0.08 | $10/mo for 1 to 100, then $0.10 | Not stated |
+| **BAA** | Signed by the Practice's admin at setup (per Healthie's article); text not read | "Signed BAA" on pay-as-you-go | Public; binds on enrollment | Not stated |
+| **Certification step for the vendor** | Not stated; the vendor's software must show status, ERAs, rejections and denials, and allow resubmission | Not stated; free sandbox | Healthie's integration asks for 5 claims to start | Contract with Trading Partner Management before production |
+| **Fee-for-service Medicaid, the 30 paying jurisdictions** | All 30 carry 1500 claims (payer list JSON; enrollment flag not published) | New York confirmed (`MCDNY`); the other 29 not checked | All 30; all Non-Par except Utah; enrollment required in 17 (CA, CO, DC, IL, LA, MD, MA, MI, MN, NV, NH, NJ, NY, OR, SD, UT, WA) | Not checked |
+| **Lets DoulaCloud skip enrolling with each state?** | Yes (inference) | Yes (inference) | Yes (inference) | Yes (inference) |
+
+The per-state Office Ally count comes from the downloaded payer list's "Medicaid <State>" rows and Medi-Cal's `MC051`. The Claim.MD count comes from https://www.claim.md/payer_list.json, matching each state's own Medicaid row (e.g. `NYMCD`, `SKOH0` for Ohio, `57016` for California).
+
+### New York's Managed Care plans in detail
+
+The twelve mainstream plans from the CMS 2024 file (§6), by each clearinghouse's own list. Office Ally columns are "Non-Par / enrollment required" for 837P.
+
+| Plan | Claim.MD (payer ID) | Stedi (payer ID) | Office Ally (ID, Non-Par / enrollment) |
+| --- | --- | --- | --- |
+| Capital District Physicians' Health Plan | `SX065` | not checked | `SX065`, Yes / No |
+| Excellus | `00804` Rochester (also `00805`, `00806`) | `10323` | `00804`, Yes / No |
+| Fidelis Care | `11315` | `11315` | `11315`, **No / No** |
+| Healthfirst | `80141` | not checked | `80141`, Yes / No |
+| HealthPlus (Anthem/Empire) | `00803` "NY BCBS - Empire" (whether this carries the Medicaid plan is not stated) | `803` "Anthem Blue Cross Blue Shield of New York" (same caveat) | no mainstream row found |
+| Highmark Western & Northeastern NY | `55204` | `55204`, plus `246` "Medicaid and CHP" | `55204`, Yes / **Yes** |
+| HIP / EmblemHealth | `55247` | not checked | `55247`, Yes / No |
+| Independent Health | `95308` | not checked | `95308`, Yes / **Yes** |
+| MetroPlus | `13265` | not checked | `13265`, Yes / No |
+| Molina Healthcare of New York | `16146` | `16146` ("Affinity by Molina Healthcare") | `16146`, Yes / No |
+| MVP | `14165` | `14165` | `14165`, Yes / No |
+| UnitedHealthcare Community Plan of NY | `87726`, also `NYU01` | `87726` | `87726`, Yes / No |
+
+Sources: https://www.claim.md/payer_list.json; Stedi's network search (https://www.stedi.com/healthcare/network?search=fidelis, `?search=excellus`, `?search=MVP`, `?search=molina%20new%20york`, `?search=unitedhealthcare%20community%20plan`); Office Ally's Excel list. Claim.MD is the only one of the three confirmed to carry all twelve. Office Ally would bill $44.95 a month per Tax ID + rendering NPI for eleven of them.
+
+### Avoiding state-by-state enrollment
+
+**Inference, with one caveat.** Under every candidate, the clearinghouse is the trading partner: it holds the ETIN, the trading partner agreement and the connection. eMedNY requires the clearinghouse, not its customers' software, to be enrolled ("Clearinghouses, Service Bureaus or any entity that intends to exchange electronic data with NYS Medicaid must be enrolled", #803 §(a)). DoulaCloud sends data only to the clearinghouse, so it never exchanges data with a state, and so need not enroll with any. The doula still enrolls as a provider in each program, and in New York signs the annual notarized certification naming the clearinghouse's ETIN.
+
+The caveat: eMedNY's definition of a service bureau is "An entity which submits claims, and/or verifies patient eligibility for providers enrolled in the Medicaid Program" (#803 §(a) item 1). Whether a vendor that submits *to a clearinghouse* is a service bureau in New York's eyes was not found in anything read. It is open question 8. Maryland's EHN rule raises the same question (open question 5).
+
+### Why Claim.MD first, and what would flip it to Stedi
+
+- **For Claim.MD:** it is the only candidate confirmed to carry all 30 fee-for-service programs and all twelve New York plans. Its vendor-managed account and "bill vendor" option is exactly the "DoulaCloud owns the interface" shape: the Practice holds the account and the BAA, DoulaCloud drives it and can pay the invoice, and the enrollment API's one-time URL can sit inside a DoulaCloud screen. Two products already run on it (Healthie, and per #809, Doulado).
+- **For Stedi:** lower per-claim prices, no monthly floor (Claim.MD's Basic is $30 a month per Tax ID even for a solo doula with one Medicaid client a year), a JSON API that does the X12 translation (which may also keep DoulaCloud out of the §160.103 definition, open question 6), and Stedi signs enrollment forms itself where payers allow it, which is closer to "the doula doesn't need to think about it". **What would flip the choice:** Stedi confirming the five unchecked New York plans and the other 29 fee-for-service programs, and saying how it handles eMedNY's notarized certification.
+- **Not Office Ally:** $44.95 a month per Tax ID + rendering NPI for every Medicaid program but Utah and eleven of twelve New York plans, and no published vendor program.
+- **Not Availity, first:** nothing about its API price or terms is knowable without a contract, and Fidelis is the only New York plan confirmed to steer there. A reasonable second connection later, for plans that sponsor it.
+- **Shared or dedicated account:** dedicated (inference from ADR-0048): a leaving Practice keeps its clearinghouse account, enrollments and ERA history, and bills the next day without DoulaCloud. A shared account makes every Practice's enrollments DoulaCloud's.
+- **Cost per Engagement**, at New York's maximum of nine claims and nine ERA lines: Claim.MD Basic 9 × $0.60 = $5.40 plus the $30 monthly floor; Stedi at its highest published tier 9 × $0.50 = $4.50. Both fit inside a $20.00 Credit (#547); who pays them is #547's question.
+
+**The strongest argument against.** Two, one against the choice of vendor and one against the route.
+
+Against Claim.MD: its vendor price, any certification step, and which payers need enrollment are all unpublished, and its BAA text was not readable; the recommendation rests on published coverage and a competitor's precedent, and a sales call could overturn it. Stedi's published terms are more complete.
+
+Against the route: option (c) does not remove the doula's paperwork, only the keying: each Practice still enrolls with each payer through the clearinghouse, signs New York's notarized certification every year, and accepts a second vendor's terms and BAA. The pilot agency asked for DoulaCloud to be "like Claim.MD" (#809 comment), meaning to take that paperwork off them, and only (d) or a human billing service does that. If the Practice's real pain is the enrollment and certification work rather than the typing, (c) solves the smaller problem. The counter (inference): (d) moves the same paperwork to one founder for every Practice and every payer, which ADR-0049 ("no night needs him") argues against, and the notarized certification is the doula's signature under every route, so no option removes it.
 
 ## Open questions only a call or a sales contact could answer
 
 1. **Claim.MD:** What does a software vendor pay, and is there a certification or approval step before production? Is a vendor-billed account priced the same as direct? Will it sign a BAA with DoulaCloud as well as with each Practice? Which NY payers (`NYMCD`, the five Monroe plans) require enrollment, and how long does each take? Does its NY Medicaid route use Claim.MD's own ETIN, so the doula's annual certification names Claim.MD?
-2. **Stedi:** Does it carry Excellus, Fidelis, Molina, MVP and UnitedHealthcare Community Plan of New York for 837P and 835, and which need enrollment? How does it handle eMedNY's notarized, wet-signed certification? What does its shared-account model mean for who the covered entity's BAA is with?
+2. **Stedi:** Does it carry CDPHP, Healthfirst, HIP/EmblemHealth, Independent Health and MetroPlus, and the fee-for-service Medicaid programs of the 29 other paying jurisdictions, for 837P and 835, and which need enrollment? Does its `803` and Claim.MD's `00803` carry Anthem's HealthPlus Medicaid claims? How does it handle eMedNY's notarized, wet-signed certification? What does its shared-account model mean for who the covered entity's BAA is with?
 3. **Office Ally:** Is there any Par arrangement for NY Medicaid or any doula-relevant Medicaid program? Does an SFTP integration from a third-party software change pricing? Its REST API "EDI Clearinghouse" price.
 4. **Availity:** Standard Plan API price and contract terms; whether NY Medicaid fee-for-service and each Monroe plan are on Availity and sponsored; whether its API takes an 837P from a vendor for a provider's account.
 5. **Maryland MHCC:** What EHN certification and the required accreditation cost and take, and whether a software vendor that only passes data to a certified clearinghouse needs certification itself.
 6. **HHS or a HIPAA attorney:** Under options (b) and (c), is DoulaCloud a "health care clearinghouse" under 45 CFR 160.103 (it turns nonstandard data into a standard transaction in (b); in (c) the clearinghouse may do the translation from JSON), and does that change any obligation beyond those it already has as a business associate?
 7. **Excellus, Molina, MVP, UnitedHealthcare Community Plan (NY):** Would each accept a direct trading partner agreement from a small software vendor, or only from named clearinghouses?
-8. **The pilot agency (#802, #994):** Which part of billing costs them the most time today: keying claims, enrollment and certification paperwork, or chasing denials? The answer picks between (c) and (d).
+8. **eMedNY Provider Enrollment, (800) 343-9000:** Is a software vendor that submits a Practice's claims to an enrolled clearinghouse, never to eMedNY, itself a "service bureau" that must enroll? The same question for each other paying state.
+9. **The pilot agency (#802, #994):** Which part of billing costs them the most time today: keying claims, enrollment and certification paperwork, or chasing denials? The answer picks between (c) and (d).
 
 ## Contradictions with what the repo already says
 
