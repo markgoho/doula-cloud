@@ -14,6 +14,7 @@
  */
 import type { RouteFixture } from '../../../routeFixture.js';
 import { signupDraft } from '../signupJourney.svelte.js';
+import type { SignupLayoutData } from '../+layout.js';
 import type { SignupData } from './+page.js';
 import Page from './+page.svelte';
 
@@ -39,7 +40,8 @@ export function seedSignup(): void {
 // eslint-disable-next-line unicorn/no-top-level-side-effects -- installing state IS what a fixture does: the sweep mounts this route without the pages that fill it, and the module has no other moment to do it in.
 seedSignup();
 
-export const data: SignupData = {
+export const data: SignupData & SignupLayoutData = {
+	identity: undefined,
 	coming: [
 		{ document: 'terms', name: 'Terms of Service', version: '2026-11-30' },
 		{ document: 'terms', name: 'Terms of Service', version: '2026-12-15' },

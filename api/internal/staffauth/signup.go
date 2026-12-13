@@ -104,64 +104,75 @@ type SignupResponse struct {
 // to.
 func SignupHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
 	return authn.BootstrapHandler(verifier, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
-		var req SignupRequest
-		if !apierr.DecodeJSON(w, r, &req) {
-			return
-		}
-		firstName, lastName, nameDetails := normalizeNames(req.FirstName, req.LastName)
-		req.FirstName, req.LastName = firstName, lastName
-		if nameDetails != nil {
-			// One refusal, one entry per empty field (#488): the two names
-			// are asked for on one screen and can be missing together, so
-			// answering only the first would send her back twice.
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"firstName and lastName are required", nameDetails)
-			return
-		}
-		// #1536: the Practice name is optional, and an empty one is her own
-		// name, first name then last name as she typed them -- never no
-		// name, since a Contract, the portal and a card statement each
-		// print one and practices.name is NOT NULL. Applied here rather
-		// than in the form, so a caller that sends no Practice name gets
-		// what the form gets, and before signup() branches, so a resumed
-		// signup gets it too.
-		req.PracticeName = strings.TrimSpace(req.PracticeName)
-		if req.PracticeName == "" {
-			req.PracticeName = firstName + " " + lastName
-		}
-		workState, ok := NormalizeWorkState(req.WorkState)
-		if !ok {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgWorkStateRequired,
-				map[string]string{fieldWorkState: MsgWorkStateNeeded})
-			return
-		}
-		req.WorkState = workState
-		if _, err := ianazone.Parse(req.Timezone); err != nil {
-			// Two refusals, not one. "Choose a timezone" is the right
-			// sentence for a founder who chose nothing, and the wrong one
-			// for a founder whose browser reported a name the IANA
-			// database does not carry -- she would read "choose one"
-			// beside a control that already has something in it. The
-			// second case says what is actually wrong with the name.
-			detail := MsgTimezoneNeeded
-			if req.Timezone != "" {
-				detail = ianazone.MsgNotRecognized
-			}
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgTimezoneRequired,
-				map[string]string{fieldTimezone: detail})
-			return
-		}
-
-		step := func(_ context.Context, tx *sql.Tx) (sessionmint.Result, error) {
-			resp, refusal := signup(r, tx, verified, req)
-			if refusal != nil {
-				return sessionmint.Result{Refusal: refusal}, nil
-			}
-			return sessionmint.Result{IdentityUID: verified.UID, Body: resp, Status: http.StatusCreated}, nil
-		}
-
-		sessionmint.Issue(w, r, tx, enq, sessionmint.Staff(verified), step, nil)
+		createPractice(w, r, tx, enq, verified, false)
 	})
+}
+
+// createPractice is what both ways into signup run once the caller is
+// known: the Bearer ID token a first signup holds, and the session cookie
+// a signed-in identity with no Practice holds (#3377, StartPracticeHandler).
+// replacesSession is true for the second, whose cookie names the session
+// the new one stands in for.
+func createPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, enq tasknudge.Enqueuer, verified authn.VerifiedToken, replacesSession bool) {
+	var req SignupRequest
+	if !apierr.DecodeJSON(w, r, &req) {
+		return
+	}
+	firstName, lastName, nameDetails := normalizeNames(req.FirstName, req.LastName)
+	req.FirstName, req.LastName = firstName, lastName
+	if nameDetails != nil {
+		// One refusal, one entry per empty field (#488): the two names
+		// are asked for on one screen and can be missing together, so
+		// answering only the first would send her back twice.
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
+			"firstName and lastName are required", nameDetails)
+		return
+	}
+	// #1536: the Practice name is optional, and an empty one is her own
+	// name, first name then last name as she typed them -- never no
+	// name, since a Contract, the portal and a card statement each
+	// print one and practices.name is NOT NULL. Applied here rather
+	// than in the form, so a caller that sends no Practice name gets
+	// what the form gets, and before signup() branches, so a resumed
+	// signup gets it too.
+	req.PracticeName = strings.TrimSpace(req.PracticeName)
+	if req.PracticeName == "" {
+		req.PracticeName = firstName + " " + lastName
+	}
+	workState, ok := NormalizeWorkState(req.WorkState)
+	if !ok {
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgWorkStateRequired,
+			map[string]string{fieldWorkState: MsgWorkStateNeeded})
+		return
+	}
+	req.WorkState = workState
+	if _, err := ianazone.Parse(req.Timezone); err != nil {
+		// Two refusals, not one. "Choose a timezone" is the right
+		// sentence for a founder who chose nothing, and the wrong one
+		// for a founder whose browser reported a name the IANA
+		// database does not carry -- she would read "choose one"
+		// beside a control that already has something in it. The
+		// second case says what is actually wrong with the name.
+		detail := MsgTimezoneNeeded
+		if req.Timezone != "" {
+			detail = ianazone.MsgNotRecognized
+		}
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgTimezoneRequired,
+			map[string]string{fieldTimezone: detail})
+		return
+	}
+
+	step := func(_ context.Context, tx *sql.Tx) (sessionmint.Result, error) {
+		resp, refusal := signup(r, tx, verified, req)
+		if refusal != nil {
+			return sessionmint.Result{Refusal: refusal}, nil
+		}
+		return sessionmint.Result{IdentityUID: verified.UID, Body: resp, Status: http.StatusCreated}, nil
+	}
+
+	adapter := sessionmint.Staff(verified)
+	adapter.ReplaceSameTier = replacesSession
+	sessionmint.Issue(w, r, tx, enq, adapter, step, nil)
 }
 
 // signup returns the new Practice, or the refusal sessionmint writes in

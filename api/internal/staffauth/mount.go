@@ -254,6 +254,13 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// -- there is no bootstrap window here for an attacker to spend.
 	g.Write("POST /api/staff/signup",
 		ratelimit.Wrap(db, "staff_signup", bootstrapRules)(SignupHandler(verifier, db, enq)))
+	// The same signup for a person who is already signed in and belongs to
+	// no Practice (#3377): the cookie is the credential, the browser holding
+	// no ID token to send. Not rate limited, for the reason above.
+	g.Write("POST /api/staff/practice", StartPracticeHandler(accounts, db, enq))
+	g.OpenGet("/api/staff/identity",
+		"answers who the signed-in identity is before it holds a Staff row or a Practice -- there is no Membership for a role declaration to be about",
+		IdentityHandler(accounts, db))
 	// The versions of the Terms and the Privacy Policy that have not
 	// started, which the signup form names (#1824). Outside /api/staff/
 	// because it reads no credential at all, so staffFamilyGroups has no

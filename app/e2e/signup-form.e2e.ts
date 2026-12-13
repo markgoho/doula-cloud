@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { uniqueEmail, STAFF_PASSWORD } from './staffSignup';
+import { PREVIEW_SERVER_ORIGIN } from './ports';
+import { seedAccountWithNoPractice, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
 import { seedClient } from './portalClient';
 
 // Every other spec in this suite provisions its Practice with
@@ -125,6 +126,58 @@ test('An empty Practice name gives the new Practice her own name', async ({ page
 	await expect(page).toHaveURL(/\/practices\/[^/?]+$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 	await expect(page.getByText('Jamie Owner', { exact: true }).locator('visible=true')).toBeVisible();
+});
+
+// #3377: an account with no Practice that signs in is sent to /no-practice,
+// and "Set up a Practice" there does not ask for the address and password
+// she has just signed in with. She names herself and her Practice, and the
+// session she holds makes it.
+test('A signed-in account with no Practice sets one up without being asked for a password', async ({
+	page,
+	request,
+	context
+}) => {
+	const { headers, email } = await seedAccountWithNoPractice(request);
+	await context.addCookies([
+		{
+			name: '__session',
+			value: headers.Cookie.replace('__session=', ''),
+			url: PREVIEW_SERVER_ORIGIN,
+			httpOnly: true,
+			secure: false,
+			sameSite: 'Lax'
+		}
+	]);
+
+	await page.goto('/no-practice');
+	await page.getByRole('link', { name: 'Set up a Practice' }).click();
+
+	await expect(page).toHaveURL(/\/signup$/);
+	await expect(page.getByText(email)).toBeVisible();
+	await expect(page.getByLabel('Email address')).toHaveCount(0);
+	await expect(page.getByLabel('Password')).toHaveCount(0);
+	await page.getByLabel('First name').fill('Jamie');
+	await page.getByLabel('Last name').fill('Owner');
+	await page.getByRole('button', { name: 'Continue' }).click();
+
+	await expect(page).toHaveURL(/\/signup\/practice$/);
+	await page.getByLabel('What is your Practice called? (optional)').fill('Second Wind Doulas');
+	await page.getByRole('button', { name: 'Continue' }).click();
+
+	await expect(page).toHaveURL(/\/signup\/where$/);
+	await page.getByLabel('Which state do you work from?').selectOption('New York');
+	await page.getByLabel('What timezone does this Practice work in?').selectOption('America/New_York');
+	await page.getByRole('button', { name: 'Continue' }).click();
+
+	await expect(page).toHaveURL(/\/signup\/check$/);
+	await expect(page.getByText(email)).toBeVisible();
+	await page.getByRole('button', { name: 'Create your Practice' }).click();
+
+	await expect(page).toHaveURL(/\/practices\/[^/?]+$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+	await expect(
+		page.getByRole('status').filter({ hasText: 'You created your Practice, Second Wind Doulas.' })
+	).toBeVisible();
 });
 
 // #1547 (ADR-0053): pressing Create your Practice is the Practice's agreement
