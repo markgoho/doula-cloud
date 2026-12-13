@@ -19,6 +19,8 @@ export interface SuperbillLine {
 	chargeCents: number;
 	staffId?: string;
 	staffName?: string;
+	staffNpi?: string;
+	staffCertification?: string;
 }
 
 export interface SuperbillDraft {

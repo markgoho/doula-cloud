@@ -38,19 +38,21 @@ const maxLines = 200
 
 // Line is one line of a Superbill as a Staff member reads it.
 type Line struct {
-	LineID         string      `json:"lineId"`
-	VisitID        *string     `json:"visitId,omitempty"`
-	ServiceDate    string      `json:"serviceDate"`
-	ServiceType    ServiceType `json:"serviceType"`
-	ProcedureCode  string      `json:"procedureCode"`
-	Modifier       *string     `json:"modifier,omitempty"`
-	Minutes        *int        `json:"minutes,omitempty"`
-	Units          int         `json:"units"`
-	PlaceOfService string      `json:"placeOfService"`
-	DiagnosisCode  string      `json:"diagnosisCode"`
-	ChargeCents    int64       `json:"chargeCents"`
-	StaffID        *string     `json:"staffId,omitempty"`
-	StaffName      *string     `json:"staffName,omitempty"`
+	LineID             string      `json:"lineId"`
+	VisitID            *string     `json:"visitId,omitempty"`
+	ServiceDate        string      `json:"serviceDate"`
+	ServiceType        ServiceType `json:"serviceType"`
+	ProcedureCode      string      `json:"procedureCode"`
+	Modifier           *string     `json:"modifier,omitempty"`
+	Minutes            *int        `json:"minutes,omitempty"`
+	Units              int         `json:"units"`
+	PlaceOfService     string      `json:"placeOfService"`
+	DiagnosisCode      string      `json:"diagnosisCode"`
+	ChargeCents        int64       `json:"chargeCents"`
+	StaffID            *string     `json:"staffId,omitempty"`
+	StaffName          *string     `json:"staffName,omitempty"`
+	StaffNPI           *string     `json:"staffNpi,omitempty"`
+	StaffCertification *string     `json:"staffCertification,omitempty"`
 }
 
 // DraftView is a Superbill with its lines and the three figures the prepare
@@ -300,7 +302,7 @@ func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, e
 	}
 	rows, err := tx.QueryContext(ctx,
 		`SELECT l.id, l.visit_id, l.service_date::text, l.service_type::text, l.procedure_code, l.modifier, l.minutes, l.units,
-		        l.place_of_service, l.diagnosis_code, l.charge_cents, l.staff_id, s.name
+		        l.place_of_service, l.diagnosis_code, l.charge_cents, l.staff_id, s.name, s.npi, s.certification
 		   FROM superbill_lines l LEFT JOIN staff s ON s.id = l.staff_id
 		  WHERE l.superbill_id = $1 ORDER BY l.position`, superbillID)
 	if err != nil {
@@ -311,7 +313,7 @@ func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, e
 	for rows.Next() {
 		var l Line
 		if err := rows.Scan(&l.LineID, &l.VisitID, &l.ServiceDate, &l.ServiceType, &l.ProcedureCode, &l.Modifier, &l.Minutes,
-			&l.Units, &l.PlaceOfService, &l.DiagnosisCode, &l.ChargeCents, &l.StaffID, &l.StaffName); err != nil {
+			&l.Units, &l.PlaceOfService, &l.DiagnosisCode, &l.ChargeCents, &l.StaffID, &l.StaffName, &l.StaffNPI, &l.StaffCertification); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return v, wrap(err)
 		}

@@ -404,3 +404,19 @@ func TestAmountPaid_IsZeroWithNoPayments(t *testing.T) {
 		t.Fatalf("paid %d left %d, want 0 and 0", got.AmountPaidCents, got.LeftCents)
 	}
 }
+
+func TestADraftReadsTheDoulasNPIAndCertificationLive(t *testing.T) {
+	e := newEnv(t)
+	e.visitAt(time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
+	draft := e.startDraft()
+	if l := draft.Lines[0]; l.StaffNPI != nil || l.StaffCertification != nil {
+		t.Fatalf("a doula with none on file shows %v and %v", l.StaffNPI, l.StaffCertification)
+	}
+
+	e.Exec(`UPDATE staff SET npi = '1234567893', certification = 'CD(DONA), DONA International' WHERE id = $1`, e.Staff.ID)
+
+	got := reqtest.Expect[superbill.DraftView](t, http.MethodGet, e.base()+"/"+draft.SuperbillID, http.StatusOK, e.SignedIn)
+	if l := got.Lines[0]; l.StaffNPI == nil || *l.StaffNPI != "1234567893" || l.StaffCertification == nil || *l.StaffCertification != "CD(DONA), DONA International" {
+		t.Fatalf("line doula details = %v and %v, want the NPI and certification just entered", l.StaffNPI, l.StaffCertification)
+	}
+}
