@@ -214,6 +214,12 @@ const (
 	// person's two-factor authentication from ops (#2483), written at
 	// each Practice she belongs to. Diff "{}", as sessions_ended's.
 	ActionSecondFactorCleared MembershipAction = "second_factor_cleared"
+
+	// ActionCredentialsChanged records a person changing their own NPI or
+	// certification on their Account (#3389), written at each Practice
+	// they belong to. Diff names the fields that moved, never their
+	// values.
+	ActionCredentialsChanged MembershipAction = "credentials_changed"
 )
 
 // MembershipActions returns every action a write site records against
@@ -229,6 +235,7 @@ func MembershipActions() []MembershipAction {
 		ActionMembershipRemoved,
 		ActionSessionsEnded,
 		ActionSecondFactorCleared,
+		ActionCredentialsChanged,
 	}
 	slices.Sort(out)
 	return out

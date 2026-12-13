@@ -19,6 +19,7 @@ var selfRoutes = []struct {
 }{
 	{"work state", http.MethodPut, "/api/staff/work-state", `{"workState":"NJ"}`},
 	{"person name", http.MethodPut, "/api/staff/name", `{"firstName":"A","lastName":"B"}`},
+	{"credentials", http.MethodPut, "/api/staff/credentials", `{"npi":"","certification":""}`},
 	{"feedback", http.MethodPost, "/api/staff/feedback", `{"kind":"idea_or_request"}`},
 }
 

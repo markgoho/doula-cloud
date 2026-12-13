@@ -134,8 +134,29 @@ describe('the account summary', () => {
 		const changes = testPage.getByRole('link', { name: 'Change' });
 		await expect.element(changes.first()).toHaveAttribute('href', '/account/name');
 		await expect.element(changes.first()).toHaveAccessibleDescription('name');
-		await expect.element(changes.last()).toHaveAttribute('href', '/account/work-state');
-		await expect.element(changes.last()).toHaveAccessibleDescription('where you work');
+		await expect.element(changes.nth(1)).toHaveAttribute('href', '/account/work-state');
+		await expect.element(changes.nth(1)).toHaveAccessibleDescription('where you work');
+	});
+
+	it('shows her NPI and certification, each opening the one question page that changes them', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText(session.npi)).toBeVisible();
+		await expect.element(testPage.getByText(session.certification)).toBeVisible();
+		const changes = testPage.getByRole('link', { name: 'Change' });
+		await expect.element(changes.nth(2)).toHaveAttribute('href', '/account/credentials');
+		await expect.element(changes.nth(2)).toHaveAccessibleDescription('NPI');
+		await expect.element(changes.nth(3)).toHaveAttribute('href', '/account/credentials');
+		await expect.element(changes.nth(3)).toHaveAccessibleDescription('certification');
+		expect(testPage.getByText(/refuse a Superbill/).elements()).toHaveLength(0);
+	});
+
+	it('says what having no NPI means', async () => {
+		await setup({ sessionResponse: jsonResponse({ ...session, npi: '', certification: '' }) });
+
+		await expect
+			.element(testPage.getByText('An insurer is likely to refuse a Superbill without an NPI.'))
+			.toBeVisible();
 	});
 
 	it('says when no work state has been given yet', async () => {

@@ -23,6 +23,9 @@ export const session: SessionInfo = {
 	email: 'anne-marie@example.test',
 	workState: 'NY',
 	workStateReportedAt: '2026-01-01T00:00:00Z',
+	npi: '1234567893',
+	certification:
+		'Certified Birth Doula (CD(DONA)), DONA International, and Postpartum Doula Certification, Doulas of North America, renewed through 2028',
 	secondFactor: false,
 	soleOwner: false
 };
@@ -43,9 +46,14 @@ export const asSoleOwnerWithSecondFactor: RouteVariant = {
 	respond: () => jsonResponse(soleOwnerSession)
 };
 
+export const asWithoutNPI: RouteVariant = {
+	name: 'Your account, with no NPI or certification given',
+	respond: () => jsonResponse({ ...session, npi: '', certification: '' })
+};
+
 export const fixture: RouteFixture = {
 	name: 'Your account',
-	variants: [asSoleOwnerWithSecondFactor],
+	variants: [asSoleOwnerWithSecondFactor, asWithoutNPI],
 	component: Page,
 	params: {},
 	url: 'https://example.test/account',

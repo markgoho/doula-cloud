@@ -281,6 +281,9 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// Her name is a fact about the person too (#1537): same shape, no
 	// {practiceId} and no staff id, so it is self-edit only.
 	g.Write("PUT /api/staff/name", UpdateNameHandler(db))
+	// Her NPI and certification are facts about the person too (#3389):
+	// same shape, so self-edit only.
+	g.Write("PUT /api/staff/credentials", UpdateCredentialsHandler(db))
 	g.Write("POST /api/staff/accept-invite",
 		ratelimit.Wrap(db, "staff_accept_invite", bootstrapRules)(AcceptInviteHandler(verifier, accounts, db, enq)))
 	// A read, but a POST so the token rides in the body and not the URL.

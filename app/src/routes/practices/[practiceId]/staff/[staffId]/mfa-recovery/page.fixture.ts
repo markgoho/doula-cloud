@@ -56,6 +56,8 @@ export const session: SessionInfo = {
 	email: 'anne-marie.ochieng-whitfield@riverside-doula-collective.example.org',
 	workState: 'NY',
 	workStateReportedAt: '2026-01-01T00:00:00Z',
+	npi: '',
+	certification: '',
 	secondFactor: true,
 	soleOwner: false
 };

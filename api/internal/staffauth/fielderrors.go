@@ -31,6 +31,18 @@ const fieldWorkState = "workState"
 const fieldTimezone = "timezone"
 
 const (
+	// MsgNPIWrongShape is the npi field when what was typed is not ten
+	// digits (#3389).
+	MsgNPIWrongShape = "Enter a 10-digit NPI, like 1234567893"
+	// MsgNPIFailsCheck is the npi field when ten digits fail the CMS
+	// check digit: a mistyped number.
+	MsgNPIFailsCheck = "Check each digit of your NPI and try again"
+	// MsgCertificationTooLong is the certification field past
+	// MaxCertificationLength.
+	MsgCertificationTooLong = "Enter a certification of 200 characters or fewer"
+)
+
+const (
 	// MsgWorkStateNeeded is the workState field, on both the screens that
 	// ask for it -- signup and the account page's own correction (#437).
 	// The pair of MsgWorkStateRequired, which is the summary line the

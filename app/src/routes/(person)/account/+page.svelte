@@ -74,6 +74,8 @@
 	let email = $state('');
 	let reportedAt = $state('');
 	let workState = $state('');
+	let npi = $state('');
+	let certification = $state('');
 	let memberships = $state<Membership[]>([]);
 	let lastPracticeId = $state<string | undefined>();
 	// #606: whether *this session* showed a second factor at sign-in --
@@ -168,6 +170,8 @@
 		email = result.session.email;
 		reportedAt = result.session.workStateReportedAt;
 		workState = workStateName(result.session.workState);
+		npi = result.session.npi;
+		certification = result.session.certification;
 		memberships = result.session.memberships;
 		lastPracticeId = result.session.lastPracticeId;
 		hasSecondFactor = result.session.secondFactor;
@@ -340,6 +344,13 @@
 				value: workState || 'Not given yet',
 				changes: 'where you work'
 			},
+			{ key: 'npi', label: 'NPI', value: npi || 'Not given yet', changes: 'NPI' },
+			{
+				key: 'certification',
+				label: 'Certification',
+				value: certification || 'Not given yet',
+				changes: 'certification'
+			},
 			{
 				key: 'email',
 				label: 'Email address',
@@ -363,6 +374,14 @@
 			{#if row.key === 'work-state' && reportedAt}
 				<Text text={`Last confirmed ${workStateReportedOn(reportedAt, readerTimeZone())}.`} step="meta" tone="muted" />
 			{/if}
+			<!-- What leaving it out means, beside the row that is empty (#3389). -->
+			{#if row.key === 'npi' && !npi}
+				<Text
+					text="An insurer is likely to refuse a Superbill without an NPI."
+					step="meta"
+					tone="muted"
+				/>
+			{/if}
 		{/snippet}
 
 		{#snippet action(row, describedBy)}
@@ -370,6 +389,8 @@
 				<Link href={resolve('/(person)/account/name')} label="Change" {describedBy} />
 			{:else if row.key === 'work-state'}
 				<Link href={resolve('/(person)/account/work-state')} label="Change" {describedBy} />
+			{:else if row.key === 'npi' || row.key === 'certification'}
+				<Link href={resolve('/(person)/account/credentials')} label="Change" {describedBy} />
 			{:else if row.key === 'email'}
 				<!--
 					#613: no verified-email flag is exposed, so this is offered
@@ -584,6 +605,8 @@
 	summaryRows={[
 		{ label: 'Name', value: 'Given Family-name', action: 'Change' },
 		{ label: 'Where you work', value: ['New York', 'Last confirmed'], action: 'Change' },
+		{ label: 'NPI', value: '1234567893', action: 'Change' },
+		{ label: 'Certification', value: 'CD(DONA), DONA International', action: 'Change' },
 		{ label: 'Email address', value: 'given.family@example.com', action: 'Send a new verification link' },
 		{ label: 'Two-factor authentication', value: 'Off', action: 'Set up' }
 	]}
