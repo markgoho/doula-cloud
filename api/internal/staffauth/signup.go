@@ -232,10 +232,18 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 		return SignupResponse{}, signupNotOpen()
 	}
 
+	// #3364: an address let in for testing makes a Practice that is for
+	// testing from its first row, so its pages never reach doula.cloud.
+	var forTesting bool
+	if err := tx.QueryRowContext(ctx, `SELECT signup_for_testing($1)`, address).Scan(&forTesting); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return SignupResponse{}, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
+	}
+
 	var practiceID string
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO practices (name, timezone) VALUES ($1, $2) RETURNING id`,
-		req.PracticeName, req.Timezone,
+		`INSERT INTO practices (name, timezone, for_testing) VALUES ($1, $2, $3) RETURNING id`,
+		req.PracticeName, req.Timezone, forTesting,
 	).Scan(&practiceID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return SignupResponse{}, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}

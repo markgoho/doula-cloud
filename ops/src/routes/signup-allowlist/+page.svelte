@@ -7,8 +7,17 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { CheckAct } from '#lib/checkAct.svelte.js';
-	import { ADDRESS_FIELD, addressErrors, sendSignupAddress, type SignupAddressResult } from '#lib/signupAllowlist.js';
+	import {
+		ADDRESS_FIELD,
+		addressErrors,
+		FOR_TESTING_FIELD,
+		FOR_TESTING_TARGET,
+		sendSignupAddress,
+		type ForTestingAnswer,
+		type SignupAddressResult
+	} from '#lib/signupAllowlist.js';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
+	import RadioGroup from '$ui/molecules/RadioGroup.svelte';
 	import SummaryList from '$ui/molecules/SummaryList.svelte';
 
 	// One step at a time, and the answer only once there is one to show.
@@ -16,6 +25,7 @@
 
 	let screen = $state<Screen>({ step: 'answers' });
 	let address = $state('');
+	let forTesting = $state<ForTestingAnswer | undefined>();
 
 	async function signedOut() {
 		await goto(resolve('/sign-in'));
@@ -35,7 +45,7 @@
 
 	async function continueToCheck(event: SubmitEvent) {
 		event.preventDefault();
-		const errors = addressErrors(address);
+		const errors = addressErrors(address, forTesting);
 		if (errors.length > 0) return act.refuse(errors);
 		act.renew();
 		await show({ step: 'check' });
@@ -43,7 +53,7 @@
 
 	async function add(event: SubmitEvent) {
 		event.preventDefault();
-		const result = await act.run((key) => sendSignupAddress(address, key));
+		const result = await act.run((key) => sendSignupAddress(address, forTesting === 'yes', key));
 		if (result) return show({ step: 'done', result });
 		if (act.errors.some((error) => error.targetId === ADDRESS_FIELD)) await show({ step: 'answers' }, ADDRESS_FIELD);
 	}
@@ -51,6 +61,7 @@
 	async function addAnother(event: MouseEvent) {
 		event.preventDefault();
 		address = '';
+		forTesting = undefined;
 		act.renew();
 		await show({ step: 'answers' }, ADDRESS_FIELD);
 	}
@@ -64,15 +75,30 @@
 	<stack-l role="status">
 		<h1 tabindex="-1">Address added</h1>
 		<p>
-			{screen.result.address} is on the signup allowlist. A doula who signs up with this address can now create a Practice.
-			The Operator log shows the add under your name.
+			{#if screen.result.forTesting}
+				{screen.result.address} is on the signup allowlist for testing. A Practice that signs up with this address is for
+				testing, and never appears on doula.cloud. The Operator log shows the add under your name.
+			{:else}
+				{screen.result.address} is on the signup allowlist. A doula who signs up with this address can now create a
+				Practice. The Operator log shows the add under your name.
+			{/if}
 		</p>
 	</stack-l>
 	<p><a href={resolve('/signup-allowlist')} onclick={addAnother}>Add another address</a></p>
 	<p><a href={resolve('/')}>Back to DoulaCloud operations</a></p>
 {:else if screen.step === 'check'}
 	<h1 tabindex="-1">Check the address before you add it</h1>
-	<SummaryList rows={[{ label: 'Email address', value: stored, changes: 'email address', onchange: () => show({ step: 'answers' }, ADDRESS_FIELD) }]}>
+	<SummaryList
+		rows={[
+			{ label: 'Email address', value: stored, changes: 'email address', onchange: () => show({ step: 'answers' }, ADDRESS_FIELD) },
+			{
+				label: 'For a test Practice',
+				value: forTesting === 'yes' ? 'Yes' : 'No',
+				changes: 'whether it is for a test Practice',
+				onchange: () => show({ step: 'answers' }, `${FOR_TESTING_FIELD}-${forTesting ?? 'yes'}`)
+			}
+		]}
+	>
 		{#snippet action(row, describedBy)}
 			<Button variant="link" label="Change" {describedBy} onClick={row.onchange} />
 		{/snippet}
@@ -103,6 +129,18 @@
 					/>
 				{/snippet}
 			</LabeledField>
+			<RadioGroup
+				name={FOR_TESTING_FIELD}
+				legend="Is the address for a test Practice?"
+				hint="A test Practice never appears on doula.cloud."
+				options={[
+					{ value: 'yes', label: 'Yes' },
+					{ value: 'no', label: 'No' }
+				]}
+				value={forTesting}
+				onChange={(next) => (forTesting = next)}
+				error={errorFor(FOR_TESTING_TARGET)}
+			/>
 			<Button label="Continue" type="submit" />
 		</stack-l>
 	</form>

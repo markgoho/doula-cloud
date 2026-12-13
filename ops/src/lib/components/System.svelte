@@ -173,6 +173,7 @@
 							<thead>
 								<tr>
 									<th scope="col">Address</th>
+									<th scope="col">For a test Practice</th>
 									<th scope="col">Added</th>
 									<th scope="col">Added by</th>
 								</tr>
@@ -181,6 +182,7 @@
 								{#each read.signup.allowlist.items as item (item.address)}
 									<tr>
 										<th scope="row">{item.address}</th>
+										<td>{item.forTesting ? 'Yes' : 'No'}</td>
 										<td>{sentAt(item.addedAt)}</td>
 										<td>{item.addedBy ?? 'Not recorded'}</td>
 									</tr>

@@ -136,7 +136,8 @@ func TestPracticeList_ShowsEachPracticesFields(t *testing.T) {
 		"foundingGrant": {"credits": 9, "givenBy": "Mark Goho", "givenAt": "2026-09-15T10:00:00Z"},
 		"deletion": null,
 		"source": null,
-		"openFeedback": 2
+		"openFeedback": 2,
+		"forTesting": false
 	}`)
 	if compactJSON(t, string(got)) != want {
 		t.Errorf("item =\n%s\nwant\n%s", got, want)
@@ -158,7 +159,7 @@ func TestPracticeList_CarriesNoClientPerStaffSignInBillingModeOrSubscriptionFiel
 			keys = append(keys, k)
 		}
 		slices.Sort(keys)
-		want := []string{"creditsHeld", "deletion", "engagementsStarted", "foundingGrant", "id", "name", "openFeedback", "owners", "signedUpAt", "source", "staffCount", "stripeConnect"}
+		want := []string{"creditsHeld", "deletion", "engagementsStarted", fieldForTesting, "foundingGrant", "id", "name", "openFeedback", "owners", "signedUpAt", "source", "staffCount", "stripeConnect"}
 		if !slices.Equal(keys, want) {
 			t.Errorf("%s fields = %v\nwant %v", path, keys, want)
 		}

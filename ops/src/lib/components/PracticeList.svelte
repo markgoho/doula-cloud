@@ -34,7 +34,10 @@
 		numeric: ['Staff', 'Credits held', 'Engagements started', 'Open Feedback'].includes(label)
 	})).filter((column) => column.label !== 'Source');
 
-	const columns = [{ label: 'Practice', accessor: (practice: PracticeRow) => practice.name }, ...factColumns];
+	const columns = [
+		{ label: 'Practice', accessor: (practice: PracticeRow) => (practice.forTesting ? `${practice.name} (for testing)` : practice.name) },
+		...factColumns
+	];
 
 	onMount(() => practices.load());
 </script>
@@ -55,6 +58,11 @@
 				</a>
 			</li>
 		{/if}
+		<li>
+			<a href={resolve('/practices/[practiceId]/for-testing', { practiceId: practice.id })}>
+				{practice.forTesting ? 'Unmark' : 'Mark'}<span class="visually-hidden"> {practice.name}</span> for testing
+			</a>
+		</li>
 	</ul>
 {/snippet}
 

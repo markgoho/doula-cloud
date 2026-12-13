@@ -29,7 +29,8 @@ const rooted: PracticeRow = {
 	foundingGrant: { credits: 9, givenBy: 'Mark Goho', givenAt: '2026-09-15T10:00:00Z' },
 	deletion: null,
 	source: null,
-	openFeedback: 2
+	openFeedback: 2,
+	forTesting: false
 };
 
 const brandNew: PracticeRow = {
@@ -40,7 +41,8 @@ const brandNew: PracticeRow = {
 	creditsHeld: 1,
 	engagementsStarted: 0,
 	foundingGrant: null,
-	openFeedback: 0
+	openFeedback: 0,
+	forTesting: false
 };
 
 describe('practiceFacts', () => {
