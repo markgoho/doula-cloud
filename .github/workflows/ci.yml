@@ -233,8 +233,12 @@ jobs:
         run: ./actionlint
 
   # gitleaks over the commits a PR or trunk push adds (#2362). The allowlist
-  # is `.gitleaks.toml`; see docs/agents/worktree-flow-reference.md.
+  # is `.gitleaks.toml`; see docs/agents/worktree-flow-reference.md. Not on
+  # the nightly or a manual run (#3342): with no push or PR to bound it,
+  # gitleaks scans the whole history, and every commit in it was already
+  # scanned when it was pushed.
   secrets:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
