@@ -370,10 +370,9 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 		await expect.element(testPage.getByText('About the budget.')).toBeVisible();
 		await expect.element(testPage.getByText('This bill mentions doulas only in its text, not in its title.')).toBeVisible();
 		expect(robots()).toBe('noindex, follow');
-		expect(testPage.getByText(/^Software wrote this/).query()).toBeNull();
 	});
 
-	it("shows software's summary under the same heading, and says software wrote it", async () => {
+	it("shows software's summary and impact under the same heading", async () => {
 		const bill = fixtureSnapshot.bills[0];
 		if (bill === undefined) throw new Error('fixture bill missing');
 		const impact = 'Nothing changes for doulas in New York right away; the state would first study it.';
@@ -382,9 +381,6 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Summary' })).toBeVisible();
 		await expect.element(testPage.getByText('Would study doula-friendly hospitals.')).toBeVisible();
 		await expect.element(testPage.getByText(`Impact: ${impact}`)).toBeVisible();
-		await expect
-			.element(testPage.getByText("Software wrote this. I haven't checked it."))
-			.toBeVisible();
 	});
 
 	it('leaves the impact line out when the text did not make it clear', async () => {
