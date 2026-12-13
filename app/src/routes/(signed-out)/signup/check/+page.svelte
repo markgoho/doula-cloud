@@ -27,6 +27,7 @@
 	import { formatCalendarDay } from '#lib/dates.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import SignOutButton from '#lib/components/molecules/SignOutButton.svelte';
 	import SignOutConfirmation from '#lib/components/molecules/SignOutConfirmation.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import CheckAnswers, { type AnswerSection } from '#lib/components/templates/CheckAnswers.svelte';
@@ -45,6 +46,7 @@
 		changeHref,
 		linkedToSteps,
 		railSteps,
+		signOutFromSignup,
 		signupDraft,
 		whereRefusals,
 		youRefusals
@@ -62,6 +64,9 @@
 	const buttonDescription = $derived(data.coming.length > 0 ? `${agreementId} ${comingId}` : agreementId);
 
 	const answers = $derived(signupDraft.answers);
+	// #3377: sent here by /no-practice, so she is signed in and the
+	// Practice is made with the credential she already holds.
+	const identity = $derived(signupDraft.identity);
 	const steps = $derived(railSteps(undefined, signupDraft.visited));
 	const ownName = $derived(`${answers.firstName.trim()} ${answers.lastName.trim()}`.trim());
 	// The name the Practice is created with: an empty answer is her own
@@ -85,8 +90,11 @@
 				{
 					label: 'Email address',
 					value: answers.email.trim() || NOT_ANSWERED,
-					changeHref: changeHref('you'),
-					changes: 'email'
+					// #3377: the signed-in account's own address has nowhere to
+					// be changed here, and a row with no `changes` draws no action.
+					...(identity
+						? { changeHref: '', changes: '' }
+						: { changeHref: changeHref('you'), changes: 'email' })
 				},
 				{
 					label: 'Practice name',
@@ -159,11 +167,16 @@
 	 * address goes up: the BFF reads it off the ID token (#614).
 	 */
 	async function postSignup(idToken: string, isConfirmed: boolean) {
-		return fetch(`${apiBaseURL()}/api/staff/signup`, {
+		// #3377: a signed-in person holds the session cookie and no ID token
+		// (sign-in drops it, #149), so the cookie is the credential and the
+		// route is the one that reads it.
+		const isSignedIn = identity !== undefined;
+		return fetch(`${apiBaseURL()}${isSignedIn ? '/api/staff/practice' : '/api/staff/signup'}`, {
 			method: 'POST',
+			credentials: 'include',
 			headers: {
 				'Content-Type': 'application/json',
-				Authorization: `Bearer ${idToken}`,
+				...(!isSignedIn && { Authorization: `Bearer ${idToken}` }),
 				...(isConfirmed && { 'X-Confirmed': 'true' })
 			},
 			body: JSON.stringify({
@@ -201,13 +214,17 @@
 	async function handleCreate() {
 		await submission.run(async () => {
 			const refusals = [
-				...(await youRefusals(answers, signupDraft.password)),
+				...(await youRefusals(answers, signupDraft.password, identity !== undefined)),
 				...whereRefusals(answers)
 			];
 			if (refusals.length > 0) return refusals;
 
-			const credential = await credentialFor(getFirebaseAuth());
-			pendingIdToken = await credential.user.getIdToken();
+			// A signed-in person has an account already: nothing to create or
+			// sign in to, and no token to send (#3377).
+			if (!identity) {
+				const credential = await credentialFor(getFirebaseAuth());
+				pendingIdToken = await credential.user.getIdToken();
+			}
 
 			const response = await postSignup(pendingIdToken, false);
 			if (!response.ok) {
@@ -363,12 +380,16 @@
 		<p>
 			<Link href={waitlistURL} label="Join the waitlist" /> and I'll write to you when it opens.
 		</p>
-		<Button
-			type="button"
-			label="Use a different email address"
-			variant="secondary"
-			onClick={useDifferentEmail}
-		/>
+		{#if identity}
+			<SignOutButton signOut={signOutFromSignup} />
+		{:else}
+			<Button
+				type="button"
+				label="Use a different email address"
+				variant="secondary"
+				onClick={useDifferentEmail}
+			/>
+		{/if}
 	{/if}
 {/snippet}
 

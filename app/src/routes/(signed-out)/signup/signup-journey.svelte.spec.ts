@@ -249,6 +249,89 @@ function refuse(): never {
 	throw new DOMException('denied', 'SecurityError');
 }
 
+/*
+ * #3377: sent here by /no-practice, a person is already signed in, so the
+ * first page asks her name and nothing it already knows.
+ */
+describe('the first page when already signed in (#3377)', () => {
+	const identity = { email: 'priya@example.com', firstName: '', lastName: '' };
+
+	it('asks for the name only, and shows the address it will use', async () => {
+		signupDraft.setIdentity(identity);
+		await setupYou();
+
+		await expect.element(testPage.getByLabelText('First name')).toBeVisible();
+		await expect.element(testPage.getByText('priya@example.com')).toBeVisible();
+		expect(testPage.getByLabelText('Email address').elements()).toHaveLength(0);
+		expect(testPage.getByLabelText('Password').elements()).toHaveLength(0);
+	});
+
+	it('opens on the name a Staff row already holds', async () => {
+		signupDraft.setIdentity({ ...identity, firstName: 'Priya', lastName: 'Sharma' });
+		await setupYou();
+
+		await expect.element(testPage.getByLabelText('First name')).toHaveValue('Priya');
+		await expect.element(testPage.getByLabelText('Last name')).toHaveValue('Sharma');
+	});
+
+	it('keeps a name she has typed over the one on file', () => {
+		signupDraft.update({ firstName: 'Pri' });
+		signupDraft.setIdentity({ ...identity, firstName: 'Priya', lastName: 'Sharma' });
+
+		expect(signupDraft.answers).toMatchObject({ firstName: 'Pri', lastName: 'Sharma' });
+	});
+
+	it('replaces an address left by an earlier signed-out draft, and forgets it when nobody is signed in', () => {
+		signupDraft.update({ email: 'stale@example.com' });
+		signupDraft.password = 'left behind';
+		signupDraft.setIdentity(identity);
+
+		expect(signupDraft.answers.email).toBe('priya@example.com');
+		expect(signupDraft.password).toBe('');
+
+		signupDraft.setIdentity(undefined);
+		expect(signupDraft.answers.email).toBe('');
+	});
+
+	it('refuses an empty Continue for the names alone', async () => {
+		signupDraft.setIdentity(identity);
+		await setupYou();
+		await continueButton().click();
+
+		await expect.element(testPage.getByRole('link', { name: 'Enter your first name' })).toBeVisible();
+		expect(summaryLinks()).toEqual(['Enter your first name', 'Enter your last name']);
+	});
+
+	it('goes on once the name is given, with no password', async () => {
+		signupDraft.setIdentity(identity);
+		await setupYou();
+		await testPage.getByLabelText('First name').fill('Priya');
+		await testPage.getByLabelText('Last name').fill('Sharma');
+		await continueButton().click();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/signup/practice'));
+	});
+
+	it('signs out and opens the journey again as nobody when it is not her', async () => {
+		signupDraft.setIdentity(identity);
+		globalFetch.mockResolvedValueOnce(new Response(undefined, { status: 204 }));
+		await setupYou();
+		await testPage.getByRole('button', { name: 'Sign out' }).click();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/signup', { invalidateAll: true }));
+	});
+
+	it('stays put and says so when sign-out fails', async () => {
+		signupDraft.setIdentity(identity);
+		globalFetch.mockResolvedValueOnce(new Response(undefined, { status: 500 }));
+		await setupYou();
+		await testPage.getByRole('button', { name: 'Sign out' }).click();
+
+		await expect.element(testPage.getByText(/Sign-out failed/)).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+	});
+});
+
 describe('the draft through a reload (ADR-0059)', () => {
 	it('is read back from the tab, every answer but the password', () => {
 		sessionStorage.setItem(

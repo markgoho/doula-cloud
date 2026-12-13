@@ -22,6 +22,7 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
+// jscpd:ignore-start -- the firebase/auth mock the accept-invite spec repeats: vi.mock is hoisted per file, so it cannot be shared
 const createUserWithEmailAndPassword = vi.hoisted(() => vi.fn());
 const signInWithEmailAndPassword = vi.hoisted(() => vi.fn());
 const signOut = vi.hoisted(() => vi.fn());
@@ -31,7 +32,8 @@ vi.mock('firebase/auth', () => ({
 	signOut
 }));
 vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
-vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '' }));
+// jscpd:ignore-end
+vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '', apiFetch: vi.fn() }));
 
 const globalFetch = vi.hoisted(() => vi.fn());
 
@@ -256,6 +258,66 @@ describe('signing up when the account half-landed (#745)', () => {
 			.toHaveAttribute('href', '/signup?from=check');
 		expect(globalFetch).not.toHaveBeenCalled();
 		expect(goto).not.toHaveBeenCalled();
+	});
+});
+
+/*
+ * #3377: sent here by /no-practice, a person is signed in with the session
+ * cookie and no ID token. The Practice is made with that cookie, and
+ * nothing asks her for, or makes, a credential.
+ */
+describe('creating the Practice when already signed in (#3377)', () => {
+	const identity = { email: 'priya@example.com', firstName: 'Priya', lastName: 'Sharma' };
+
+	beforeEach(() => {
+		signupDraft.setIdentity(identity);
+		signupDraft.password = '';
+	});
+
+	it('sends the cookie to the signed-in route, with no token, no account and no password', async () => {
+		await setup();
+		globalFetch.mockResolvedValueOnce(jsonResponse({ practiceId: 'practice-1' }, 201));
+		await create();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/practices/practice-1'));
+		expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
+		expect(signInWithEmailAndPassword).not.toHaveBeenCalled();
+		const [url, init] = globalFetch.mock.calls[0] as [string, RequestInit & { headers: Record<string, string> }];
+		expect(url).toBe('/api/staff/practice');
+		expect(init.credentials).toBe('include');
+		expect(init.headers).not.toHaveProperty('Authorization');
+		expect(sentBody()).not.toHaveProperty('email');
+	});
+
+	it("shows the account's address with no Change link beside it", async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('priya@example.com')).toBeVisible();
+		const changes = testPage.getByRole('link', { name: /^Change/ }).elements();
+		expect(changes.map((link) => link.getAttribute('href'))).toEqual([
+			'/signup?from=check',
+			'/signup/practice?from=check',
+			'/signup/where?from=check',
+			'/signup/where?from=check'
+		]);
+	});
+
+	it('is not refused for a password nobody asked her for', async () => {
+		await setup();
+		globalFetch.mockResolvedValueOnce(jsonResponse({ practiceId: 'practice-1' }, 201));
+		await create();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
+		expect(testPage.getByRole('link', { name: 'Enter a password' }).elements()).toHaveLength(0);
+	});
+
+	it('offers sign-out, not a different address to type, when signup is not open', async () => {
+		await setup();
+		globalFetch.mockResolvedValueOnce(jsonResponse(signupNotOpen, 403));
+		await create();
+
+		await expect.element(testPage.getByRole('button', { name: 'Sign out' })).toBeVisible();
+		expect(testPage.getByRole('button', { name: 'Use a different email address' }).elements()).toHaveLength(0);
 	});
 });
 

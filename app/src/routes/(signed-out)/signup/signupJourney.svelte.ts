@@ -25,12 +25,33 @@
  * would cost more than that.
  */
 
+import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
+import { apiFetch } from '#lib/api.js';
+import { unregisterPushSubscription } from '#lib/pushRegistration.js';
+import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
 import type { FormError } from '#lib/formSubmission.svelte.js';
 import { CHANGE_QUERY } from '#lib/intakeJourney.js';
 import { passwordRefusal } from '#lib/passwordRule.js';
 import { TIMEZONE_NEEDED, detectTimezone } from '#lib/timezones.js';
+
+/**
+ * Ends the session of a person who is signed in and is not who the journey
+ * thinks she is, then opens the journey again as nobody (#3377). The
+ * layout's read runs again (`invalidateAll`), so the first page asks for
+ * the address and password it asks anyone else for.
+ */
+export async function signOutFromSignup(): Promise<SignOutOutcome> {
+	const outcome = await signOutOfSession({
+		// No Practice, so no push subscription scope to unregister.
+		unsubscribeURL: undefined,
+		fetcher: apiFetch,
+		unregisterPush: unregisterPushSubscription
+	});
+	if (outcome.ok) await goto(resolve('/(signed-out)/signup'), { invalidateAll: true });
+	return outcome;
+}
 
 /**
  * Every control's id, one table for the pages, the check page's links and
@@ -164,7 +185,23 @@ function clearStored(): void {
 	}
 }
 
+/**
+ * Who is already signed in when the journey opens (#3377): `GET
+ * /api/staff/identity`. A person sent here by /no-practice holds an
+ * Identity Platform account and a session, so the journey asks her name
+ * and nothing it already knows.
+ */
+export interface SignedInIdentity {
+	email: string;
+	firstName: string;
+	lastName: string;
+}
+
 export class SignupDraft {
+	/**
+	Module state only, from the layout's read: who is signed in, if anyone.
+	*/
+	identity = $state<SignedInIdentity | undefined>();
 	answers = $state<SignupAnswers>(blankAnswers());
 	/**
 	Module state only: see the module comment.
@@ -190,6 +227,27 @@ export class SignupDraft {
 
 	#persist(): void {
 		writeStored({ answers: this.answers, visited: this.visited });
+	}
+
+	/**
+	 * Takes in who is signed in. Her address is the identity's, whatever an
+	 * earlier signed-out draft held, and her name opens on what a Staff row
+	 * already holds unless she has typed one. Nobody signed in clears the
+	 * address the last identity left.
+	 */
+	setIdentity(identity: SignedInIdentity | undefined): void {
+		const previous = this.identity;
+		this.identity = identity;
+		if (identity) {
+			this.update({
+				email: identity.email,
+				firstName: this.answers.firstName || identity.firstName,
+				lastName: this.answers.lastName || identity.lastName
+			});
+			this.password = '';
+		} else if (previous) {
+			this.update({ email: '' });
+		}
 	}
 
 	update(partial: Partial<SignupAnswers>): void {
@@ -223,6 +281,7 @@ export class SignupDraft {
 	After the Practice is created, and between tests.
 	*/
 	clear(): void {
+		this.identity = undefined;
 		this.answers = blankAnswers();
 		this.password = '';
 		this.visited = [];
@@ -282,12 +341,19 @@ export function backHref(id: SignupStepId, isFromCheck: boolean): string {
  * GOV.UK's rule. The Practice name has none: it is optional, and the BFF
  * gives an empty one her own name (#1536).
  */
-export async function youRefusals(answers: SignupAnswers, password: string): Promise<FormError[]> {
+export async function youRefusals(
+	answers: SignupAnswers,
+	password: string,
+	isSignedIn = false
+): Promise<FormError[]> {
 	const found: FormError[] = [];
 	if (answers.firstName.trim() === '')
 		found.push({ message: 'Enter your first name', targetId: FIELD_IDS.firstName });
 	if (answers.lastName.trim() === '')
 		found.push({ message: 'Enter your last name', targetId: FIELD_IDS.lastName });
+	// A signed-in person is asked neither: her address is the account's and
+	// the password is the one she signed in with (#3377).
+	if (isSignedIn) return found;
 	if (answers.email.trim() === '')
 		found.push({ message: 'Enter your email address', targetId: FIELD_IDS.email });
 	if (password === '') {

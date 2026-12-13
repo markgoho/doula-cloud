@@ -89,7 +89,7 @@
 			<li>
 				<p>
 					<Link href={resolve('/(signed-out)/signup')} label="Set up a Practice" /> — you keep this
-					email address and password, and this account becomes its Owner.
+					email address, and this account becomes its Owner.
 				</p>
 			</li>
 			<li>

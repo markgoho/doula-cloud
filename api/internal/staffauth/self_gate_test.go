@@ -61,6 +61,8 @@ var selfResolvingRoutes = map[string]selfRoute{
 // is a written decision rather than an omission.
 var notSelfResolving = map[string]string{
 	"POST /api/staff/signup":                 "creates the staff row rather than resolving one -- there is deliberately no row yet",
+	"POST /api/staff/practice":               "creates the staff row when the signed-in identity has none, the same as signup, so a stranded session is the case it exists for (#3377)",
+	"GET /api/staff/identity":                "answers for an identity that has no staff row yet, so a stranded session is the case it exists for (#3377)",
 	"POST /api/staff/accept-invite":          "creates or claims the staff row from the invitation's own token, for the same reason as signup",
 	"POST /api/staff/verify-email":           "pre-account: the emailed link's token is the whole credential and there is no session to resolve an identity from",
 	"POST /api/staff/password-reset/request": "public and pre-account, and must answer identically whether or not the address exists (#168)",

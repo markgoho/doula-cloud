@@ -64,6 +64,8 @@ var staffFamilyGroups = map[string]routeGroup{
 	"DELETE /api/staff/account":                       groupSession,
 	"POST /api/staff/feedback":                        groupSession,
 	"POST /api/staff/signup":                          groupBootstrap,
+	"POST /api/staff/practice":                        groupSession,
+	"GET /api/staff/identity":                         groupSession,
 	"POST /api/staff/accept-invite":                   groupBootstrap,
 	"POST /api/staff/mfa":                             groupBootstrap,
 	"POST /api/staff/verify-email":                    groupPreAccount,
