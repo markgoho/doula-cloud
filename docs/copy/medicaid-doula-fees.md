@@ -21,7 +21,7 @@ Then one section per group, each a list of state names linking to the state's pa
 | Group heading | Which states |
 |---|---|
 | Medicaid pays doulas, and the rate is here | A rate read on the state's own site, in its statute, or in its approved state plan |
-| Medicaid pays doulas, and the rate isn't shown here | Covered, but the rate couldn't be read, is priced case by case, or is a share of another schedule |
+| Medicaid pays doulas, and the rate isn't shown here | Covered, but the state posts no rate anywhere it could be read |
 | A law says Medicaid will pay doulas, and it doesn't yet | Enacted, not yet billable on the check date |
 | Medicaid doesn't pay doulas | No coverage and nothing enacted |
 | Not settled yet | The state's own documents did not settle it. These pages are noindexed and left out of the sitemap |
