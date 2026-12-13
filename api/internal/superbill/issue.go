@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/attachment"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/staffnotice"
 )
 
 // The keys a refusal's details carry, one rule each, so a caller reads which
@@ -185,7 +186,16 @@ type IssuedSuperbill struct {
 // and each named Doula's Platform Notification (#3396). It runs after the
 // Superbill is frozen and before Activity is written, on the same tx, so a
 // notice is queued if and only if the Superbill is issued.
-func queueIssueNotices(_ context.Context, _ *sql.Tx, _ IssuedSuperbill) error {
+func queueIssueNotices(ctx context.Context, tx *sql.Tx, s IssuedSuperbill) error {
+	for _, doulaID := range s.DoulaIDs {
+		if err := staffnotice.Queue(ctx, tx, staffnotice.Notice{
+			PracticeID: s.PracticeID, RecipientStaffID: doulaID, Kind: staffnotice.KindSuperbillIssued,
+			SubjectID: s.SuperbillID, TriggeredBy: s.IssuedBy,
+		}); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
+	}
 	return nil
 }
 
@@ -282,7 +292,7 @@ func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID string
 		SuperbillID: superbillID, EngagementID: c.EngagementID, PracticeID: c.PracticeID,
 		Reference: reference, IssuedBy: c.StaffID, DoulaIDs: namedDoulas(lines),
 	}); err != nil {
-		// coverage:ignore reason: the seam queues nothing yet, so it cannot fail until #3395 and #3396 fill it
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, err
 	}
 	if err := recordActivity(ctx, c, activity.ActionSuperbillIssued, activityDiff(reference, total, len(lines))); err != nil {
