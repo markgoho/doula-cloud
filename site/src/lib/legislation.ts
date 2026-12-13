@@ -187,22 +187,25 @@ export interface Jurisdiction {
 	aboutDoulas: number;
 }
 
-const VERSION_BY_PREFIX: Record<string, string> = {
-	A: "The Assembly's version",
-	AB: "The Assembly's version",
-	H: "The House's version",
-	HB: "The House's version",
-	HF: "The House's version",
-	S: "The Senate's version",
-	SB: "The Senate's version",
-	SF: "The Senate's version"
+const CHAMBER_BY_PREFIX: Record<string, string> = {
+	A: 'Assembly',
+	AB: 'Assembly',
+	H: 'House',
+	HB: 'House',
+	HF: 'House',
+	S: 'Senate',
+	SB: 'Senate',
+	SF: 'Senate'
 };
 
 /**
-Which chamber's version a bill number is, from its letters, when they say.
+Which chamber's version a bill number is, from its letters, when they say: "the Senate's version",
+or "The Senate's version" where it starts a sentence.
 */
-export function chamberVersion(number: string): string | undefined {
-	return VERSION_BY_PREFIX[/^[A-Z]+/i.exec(number)?.[0].toUpperCase() ?? ''];
+export function chamberVersion(number: string, isSentenceStart = false): string | undefined {
+	const chamber = CHAMBER_BY_PREFIX[/^[A-Z]+/i.exec(number)?.[0].toUpperCase() ?? ''];
+	if (chamber === undefined) return undefined;
+	return `${isSentenceStart ? 'The' : 'the'} ${chamber}'s version`;
 }
 
 function related(bill: ListedBill, date?: string): RelatedBill {
