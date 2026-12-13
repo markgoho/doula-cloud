@@ -54,16 +54,28 @@ func (e *startPracticeEnv) start(t *testing.T, token string, body staffauth.Sign
 	return reqtest.Post(t, e.Srv.URL+startPracticePath, reqtest.JSON(body), reqtest.Session(token))
 }
 
+// identity reads who the session at token says is signed in, and requires
+// the 200.
+func (e *startPracticeEnv) identity(t *testing.T, token string) staffauth.IdentityResponse {
+	t.Helper()
+	return reqtest.Expect[staffauth.IdentityResponse](t, http.MethodGet, e.Srv.URL+identityPath, http.StatusOK, reqtest.Session(token))
+}
+
+// startCreated starts a Practice for the identity at token and requires
+// the 201.
+func (e *startPracticeEnv) startCreated(t *testing.T, token, workState string) staffauth.SignupResponse {
+	t.Helper()
+	resp := e.start(t, token, staffauth.SignupRequest{FirstName: jamieName, LastName: ownerLastName, WorkState: workState})
+	defer resp.Body.Close()
+	reqtest.RequireStatus(t, resp, http.StatusCreated)
+	return reqtest.Decode[staffauth.SignupResponse](t, resp)
+}
+
 func TestIdentityHandler_AnswersAnIdentityWithNoStaffRow(t *testing.T) {
 	e := newStartPracticeEnv(t)
 	token := authntest.SeedSession(t, e.DB.App, strandedAccountUID)
 
-	resp := reqtest.Get(t, e.Srv.URL+identityPath, reqtest.Session(token))
-	defer resp.Body.Close()
-
-	reqtest.RequireStatus(t, resp, http.StatusOK)
-	out := reqtest.Decode[staffauth.IdentityResponse](t, resp)
-	if out != (staffauth.IdentityResponse{Email: jamieEmail}) {
+	if out := e.identity(t, token); out != (staffauth.IdentityResponse{Email: jamieEmail}) {
 		t.Fatalf("identity = %+v, want the normalized address and no name", out)
 	}
 }
@@ -73,11 +85,7 @@ func TestIdentityHandler_CarriesTheNameAStaffRowHolds(t *testing.T) {
 	testdb.SeedStaff(t, e.DB, strandedAccountUID)
 	token := authntest.SeedSession(t, e.DB.App, strandedAccountUID)
 
-	resp := reqtest.Get(t, e.Srv.URL+identityPath, reqtest.Session(token))
-	defer resp.Body.Close()
-
-	reqtest.RequireStatus(t, resp, http.StatusOK)
-	out := reqtest.Decode[staffauth.IdentityResponse](t, resp)
+	out := e.identity(t, token)
 	if out.FirstName != "Test" || out.LastName != "Staff "+strandedAccountUID {
 		t.Fatalf("identity = %+v, want the Staff row's name", out)
 	}
@@ -141,10 +149,8 @@ func TestStartPracticeHandler_KeepsASecondFactorAbsence(t *testing.T) {
 	e := newStartPracticeEnv(t)
 	token := authntest.SeedSessionWithSecondFactor(t, e.DB.App, strandedAccountUID, false)
 
-	resp := e.start(t, token, staffauth.SignupRequest{FirstName: jamieName, LastName: ownerLastName, WorkState: "NY"})
-	defer resp.Body.Close()
+	e.startCreated(t, token, "NY")
 
-	reqtest.RequireStatus(t, resp, http.StatusCreated)
 	second := testdb.Scalar[bool](t, e.DB.Admin, `SELECT second_factor FROM sessions WHERE identity_uid = $1`, strandedAccountUID)
 	if second {
 		t.Fatal("second_factor = true, want false -- a session that held none must not gain one")
@@ -156,12 +162,7 @@ func TestStartPracticeHandler_ResumesAStaffRowWithNoMembership(t *testing.T) {
 	seeded := testdb.SeedStaff(t, e.DB, strandedAccountUID)
 	token := authntest.SeedSession(t, e.DB.App, strandedAccountUID)
 
-	resp := e.start(t, token, staffauth.SignupRequest{FirstName: jamieName, LastName: ownerLastName, WorkState: "VT"})
-	defer resp.Body.Close()
-
-	reqtest.RequireStatus(t, resp, http.StatusCreated)
-	out := reqtest.Decode[staffauth.SignupResponse](t, resp)
-	if out.StaffID != seeded {
+	if out := e.startCreated(t, token, "VT"); out.StaffID != seeded {
 		t.Fatalf("staffId = %q, want the existing row %q", out.StaffID, seeded)
 	}
 }

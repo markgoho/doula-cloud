@@ -22,6 +22,7 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
+// jscpd:ignore-start -- the firebase/auth mock the accept-invite spec repeats: vi.mock is hoisted per file, so it cannot be shared
 const createUserWithEmailAndPassword = vi.hoisted(() => vi.fn());
 const signInWithEmailAndPassword = vi.hoisted(() => vi.fn());
 const signOut = vi.hoisted(() => vi.fn());
@@ -31,6 +32,7 @@ vi.mock('firebase/auth', () => ({
 	signOut
 }));
 vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
+// jscpd:ignore-end
 vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '', apiFetch: vi.fn() }));
 
 const globalFetch = vi.hoisted(() => vi.fn());

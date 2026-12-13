@@ -23,26 +23,45 @@ type IdentityResponse struct {
 	LastName  string `json:"lastName"`
 }
 
-// IdentityHandler reads the signed-in identity's address off Identity
-// Platform, the way the ID token carries it to a first signup (#614), and
-// its name off the Staff row when there is one. It reads the session
-// cookie, so it answers only the person who holds one.
-func IdentityHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
+// beginSignedIn is the opening both routes below repeat: the session
+// cookie's transaction, and the address Identity Platform holds for the
+// identity it names -- the one the ID token would have carried to a first
+// signup (#614). It writes the refusal itself, and the caller owns the
+// rollback of the transaction it returns.
+func beginSignedIn(w http.ResponseWriter, r *http.Request, accounts authn.AccountManager, db *sql.DB) (tx *sql.Tx, verified authn.VerifiedToken, ok bool) {
+	tx, uid, secondFactor, ok := authn.Begin(w, r, db, authn.TierStaff)
+	if !ok {
+		return nil, authn.VerifiedToken{}, false
+	}
+	account, err := accounts.GetAccount(r.Context(), uid)
+	if err != nil {
+		dbtx.Rollback(tx)
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return nil, authn.VerifiedToken{}, false
+	}
+	return tx, authn.VerifiedToken{UID: uid, Email: account.Email, SecondFactor: secondFactor}, true
+}
+
+// signedIn runs fn on the transaction and identity beginSignedIn opens,
+// rolling back whatever fn leaves uncommitted.
+func signedIn(accounts authn.AccountManager, db *sql.DB, fn func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		tx, uid, _, ok := authn.Begin(w, r, db, authn.TierStaff)
+		tx, verified, ok := beginSignedIn(w, r, accounts, db)
 		if !ok {
 			return
 		}
 		defer dbtx.Rollback(tx)
+		fn(w, r, tx, verified)
+	})
+}
 
-		account, err := accounts.GetAccount(r.Context(), uid)
-		if err != nil {
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		out := IdentityResponse{Email: NormalizeAddress(account.Email)}
-
-		self, found, err := resolveSelf(r.Context(), tx, uid)
+// IdentityHandler reads the signed-in identity's address off Identity
+// Platform, and its name off the Staff row when there is one. It reads the
+// session cookie, so it answers only the person who holds one.
+func IdentityHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
+	return signedIn(accounts, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
+		out := IdentityResponse{Email: NormalizeAddress(verified.Email)}
+		self, found, err := resolveSelf(r.Context(), tx, verified.UID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -64,21 +83,10 @@ func IdentityHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
 // send, and the session cookie stands in for it. The address is the
 // account's own, never the body's.
 //
-// Whichever way in, the new session replaces the one this request came
-// with, and carries the second-factor fact that session held.
+// The new session replaces the one this request came with, and carries
+// the second-factor fact that session held.
 func StartPracticeHandler(accounts authn.AccountManager, db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		tx, uid, secondFactor, ok := authn.Begin(w, r, db, authn.TierStaff)
-		if !ok {
-			return
-		}
-		defer dbtx.Rollback(tx)
-
-		account, err := accounts.GetAccount(r.Context(), uid)
-		if err != nil {
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		createPractice(w, r, tx, enq, authn.VerifiedToken{UID: uid, Email: account.Email, SecondFactor: secondFactor}, true)
+	return signedIn(accounts, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
+		createPractice(w, r, tx, enq, verified, true)
 	})
 }
