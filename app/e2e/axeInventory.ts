@@ -40,16 +40,6 @@ export const NOT_SCANNED: ListedRoute[] = [
 	},
 	{ route: 'demo/*', reason: "SvelteKit's own scaffolding, not a screen in the product." },
 	{
-		route: 'practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]',
-		reason:
-			'Reached only from a draft Superbill the Engagement screen starts, which the seeded stack has none of yet. Swept at 320px by the route continuum check and specified in superbill-prepare.svelte.spec.ts.'
-	},
-	{
-		route: 'practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]/check',
-		reason:
-			'Reached only from a draft Superbill the Engagement screen starts, which the seeded stack has none of yet. Swept at 320px by the route continuum check and specified in superbill-check.svelte.spec.ts.'
-	},
-	{
 		route: 'practices/[practiceId]/clients/[clientId]/details/check',
 		reason:
 			"Reached only through a details run: opened with no run in progress it sends the reader back to the record's Details. Swept at 320px by the route continuum check and specified in client-details.svelte.spec.ts."

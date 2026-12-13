@@ -13,7 +13,8 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClientInvoice, ClientInvoicesPage } from '#lib/clientInvoice.js';
-import type { RouteFixture } from '../../../../../routeFixture.js';
+import type { ClientSuperbill } from '#lib/clientSuperbill.js';
+import type { RouteFixture, RouteVariant } from '../../../../../routeFixture.js';
 import Page from './+page.svelte';
 
 export const practiceName = 'Riverside Doula Collective';
@@ -90,12 +91,29 @@ export const data: ClientInvoicesPage = {
 	totalToPayCount: 2
 };
 
+export const issuedReceipt: ClientSuperbill = {
+	superbillId: 'superbill-1',
+	reference: 'SB-2027-Persephone-Ochieng-Whitfield-0001',
+	issuedAt: '2027-03-20T16:00:00Z',
+	totalCents: 123_456_789,
+	lineCount: 12
+};
+
+const answer = (receipts: ClientSuperbill[]) => (path: string) =>
+	jsonResponse(path.includes('/superbills') ? { items: receipts } : data);
+
+export const withoutReceipt: RouteVariant = {
+	name: 'The Client-portal Invoices, with no receipt for insurance',
+	respond: answer([])
+};
+
 export const fixture: RouteFixture = {
 	name: 'The Client-portal Invoices',
 	component: Page,
 	params: { engagementId: 'engagement-1' },
 	url: 'https://example.test/portal/engagements/engagement-1/invoices',
 	pageData: { practiceName },
-	respond: () => jsonResponse(data),
-	readyText: 'Invoices'
+	respond: answer([issuedReceipt]),
+	readyText: 'Invoices',
+	variants: [withoutReceipt]
 };

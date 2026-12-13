@@ -559,6 +559,8 @@ interface StaffSeed {
 	practiceId: string;
 	staffId: string;
 	engagementId: string;
+	// A draft Superbill on that Engagement (#3394).
+	superbillId: string;
 	// Jane Smith, the plain Client.
 	clientId: string;
 	// Casey Pending, the Client with a pending Engagement Request.
@@ -592,6 +594,13 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 		{ headers: seeded.staffHeaders }
 	);
 	expect(birthPlan.ok(), `create birth plan failed: ${birthPlan.status()} ${await birthPlan.text()}`).toBe(true);
+
+	const superbill = await request.post(
+		`${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/superbills`,
+		{ headers: seeded.staffHeaders }
+	);
+	expect(superbill.status(), `start superbill failed: ${superbill.status()} ${await superbill.text()}`).toBe(201);
+	const { superbillId } = (await superbill.json()) as { superbillId: string };
 
 	// A second, plain Client -- no portal account -- for the three
 	// clients/[clientId] screens (#516). Given an Engagement of her own so
@@ -658,6 +667,7 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 		practiceId,
 		staffId,
 		engagementId,
+		superbillId,
 		clientId,
 		pendingRequestClientId,
 		pendingRequestId,
@@ -790,6 +800,19 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		// clientDisplayName is personname.Full (#2350): this seed's given
 		// and family names, "Pat Client".
 		h1: "Pat Client's Birth Plan"
+	},
+	{
+		// #3394: the draft Superbill seedStaffSide starts, on its prepare page.
+		key: 'practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]',
+		archetype: 'G',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}/superbills/${s.superbillId}`,
+		h1: 'Superbill for Pat Client'
+	},
+	{
+		key: 'practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]/check',
+		archetype: 'E',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}/superbills/${s.superbillId}/check`,
+		h1: 'Check your answers before issuing'
 	},
 	{
 		key: 'practices/[practiceId]/clients/[clientId]',

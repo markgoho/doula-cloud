@@ -343,6 +343,9 @@ export const OWED_HEADING = 'What you still owe';
 export const TOTAL_TO_PAY_LABEL = 'Total to pay';
 export const PAID_HEADING = 'What you have paid';
 export const NO_LONGER_OWED_HEADING = 'What you no longer owe';
+export const RECEIPT_HEADING = 'Receipt for insurance';
+export const RECEIPT_LINE = 'Send this to your insurer, or to your HSA or FSA. The insurer decides whether to pay you back.';
+export const RECEIPT_DOWNLOAD_FAILED = 'We could not download your receipt. Try again.';
 
 /** The three empty-state sentences (#982): each states the product's own
  * record and nothing about anyone's conduct. */
