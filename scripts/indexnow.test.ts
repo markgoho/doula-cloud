@@ -94,7 +94,7 @@ describe('changedUrls', () => {
     )
   );
 
-  test('lists a new URL and one whose lastmod moved, and nothing unchanged or removed', () => {
+  test('lists a new URL, one whose lastmod moved, and one removed, and nothing unchanged', () => {
     const next = parseSitemap(
       sitemap(
         ['https://doula.cloud/'],
@@ -105,11 +105,18 @@ describe('changedUrls', () => {
     expect(changedUrls(previous, next)).toEqual([
       'https://doula.cloud/guides',
       'https://doula.cloud/compare',
+      'https://doula.cloud/tools',
     ]);
   });
 
   test('lists a URL that gained a lastmod', () => {
-    const next = parseSitemap(sitemap(['https://doula.cloud/', '2026-12-13']));
+    const next = parseSitemap(
+      sitemap(
+        ['https://doula.cloud/', '2026-12-13'],
+        ['https://doula.cloud/guides', '2026-12-11'],
+        ['https://doula.cloud/tools', '2026-12-10']
+      )
+    );
     expect(changedUrls(previous, next)).toEqual(['https://doula.cloud/']);
   });
 

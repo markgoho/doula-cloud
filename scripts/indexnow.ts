@@ -6,8 +6,9 @@
 //
 //   bun scripts/indexnow.ts <previous sitemap.xml, or a missing path> <new sitemap.xml>
 //
-// A URL is submitted when it is new, or when its `lastmod` changed. A
-// missing previous sitemap means everything is submitted.
+// A URL is submitted when it is new, when its `lastmod` changed, or when it
+// left the sitemap, so the engine re-crawls it and finds it gone. A missing
+// previous sitemap means everything is submitted.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -41,11 +42,13 @@ export function changedUrls(
   previous: Map<string, string | null> | null,
   next: Map<string, string | null>
 ): string[] {
-  return [...next]
+  const changed = [...next]
     .filter(
       ([loc, lastmod]) => !previous?.has(loc) || previous.get(loc) !== lastmod
     )
     .map(([loc]) => loc);
+  const removed = [...(previous?.keys() ?? [])].filter((loc) => !next.has(loc));
+  return [...changed, ...removed];
 }
 
 export async function submit(
