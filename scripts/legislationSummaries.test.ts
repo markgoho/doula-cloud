@@ -207,28 +207,75 @@ describe('userMessage', () => {
 });
 
 describe('openRouterSummarizer', () => {
-  function fakeFetch(status: number, body: unknown) {
+  function fakeFetch(...replies: [number, unknown][]) {
     const requests: { url: string; init: RequestInit }[] = [];
     const fetcher = async (url: string, init: RequestInit) => {
+      const [status, body] = replies[requests.length] ?? replies.at(-1)!;
       requests.push({ url, init });
       return Response.json(body, { status });
     };
     return { fetcher, requests };
   }
+  const reply = (summary: string, impact: string): [number, unknown] => [
+    200,
+    {
+      choices: [{ message: { content: JSON.stringify({ summary, impact }) } }],
+    },
+  ];
+
+  test('asks once more, told what was wrong, when an answer breaks a rule', async () => {
+    const { fetcher, requests } = fakeFetch(
+      reply('Pays doulas.', 'Doulas in Ohio could bill for their care.'),
+      reply('Pays doulas.', 'Doulas in Ohio could bill for doula care.')
+    );
+    const outcome = await openRouterSummarizer('KEY', fetcher)(
+      tracked(1),
+      'doula'
+    );
+    expect(outcome).toEqual({
+      kind: 'summary',
+      summary: 'Pays doulas.',
+      impact: 'Doulas in Ohio could bill for doula care.',
+    });
+    const { messages } = JSON.parse(String(requests[1]?.init.body)) as {
+      messages: { role: string; content: string }[];
+    };
+    expect(messages.map((message) => message.role)).toEqual([
+      'system',
+      'user',
+      'assistant',
+      'user',
+    ]);
+    expect(messages[3]?.content).toContain(
+      'broke a rule (impact, a third-person pronoun)'
+    );
+  });
+
+  test('a second broken answer, or an error on the retry, fails', async () => {
+    const broken = reply('Pays them.', '');
+    const twice = await openRouterSummarizer(
+      'KEY',
+      fakeFetch(broken, broken).fetcher
+    )(tracked(1), 'doula');
+    expect(twice.kind === 'failed' && twice.reason).toContain(
+      '(after a retry)'
+    );
+    const errored = await openRouterSummarizer(
+      'KEY',
+      fakeFetch(broken, [500, { error: { message: 'down' } }]).fetcher
+    )(tracked(1), 'doula');
+    expect(errored.kind === 'failed' && errored.reason).toBe(
+      'OpenRouter HTTP 500: down'
+    );
+  });
 
   test('asks DeepSeek through OpenRouter for the JSON answer, from a provider that honors the schema', async () => {
-    const { fetcher, requests } = fakeFetch(200, {
-      choices: [
-        {
-          message: {
-            content: JSON.stringify({
-              summary: 'Would create a doula certificate.',
-              impact: 'Doulas in Vermont could apply for one.',
-            }),
-          },
-        },
-      ],
-    });
+    const { fetcher, requests } = fakeFetch(
+      reply(
+        'Would create a doula certificate.',
+        'Doulas in Vermont could apply for one.'
+      )
+    );
     const outcome = await openRouterSummarizer('KEY', fetcher)(
       tracked(1),
       'doula'
@@ -258,7 +305,7 @@ describe('openRouterSummarizer', () => {
       [200, { choices: [] }, 'not JSON'],
     ];
     for (const [status, body, reason] of cases) {
-      const { fetcher } = fakeFetch(status, body);
+      const { fetcher } = fakeFetch([status, body]);
       const outcome = await openRouterSummarizer('KEY', fetcher)(
         tracked(1),
         'doula'

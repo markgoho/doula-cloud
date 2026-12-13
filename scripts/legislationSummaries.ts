@@ -220,6 +220,10 @@ export function readAnswer(content: string): Outcome {
     : { kind: 'summary', summary: summary.text, impact: impact.text };
 }
 
+export function retryMessage(reason: string): string {
+  return `That answer broke a rule (${reason.split(':')[0]}). Answer again as JSON with the same two fields and the same rules. Write "doulas' services" or "doula care", never "their", "they" or "them", and keep the summary to 20 words and the impact to 25.`;
+}
+
 type ChatCompletion = {
   choices?: { message?: { content?: string | null } }[];
   error?: { message?: string };
@@ -230,7 +234,9 @@ export function openRouterSummarizer(
   fetcher: (url: string, init: RequestInit) => Promise<Response> = fetch,
   model: string = MODEL
 ): Summarize {
-  return async (bill, passage) => {
+  const ask = async (
+    messages: { role: string; content: string }[]
+  ): Promise<{ error: string } | { content: string }> => {
     const response = await fetcher(OPENROUTER_URL, {
       method: 'POST',
       headers: {
@@ -246,20 +252,37 @@ export function openRouterSummarizer(
           type: 'json_schema',
           json_schema: { name: 'explain', strict: true, schema: OUTPUT_SCHEMA },
         },
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: userMessage(bill, passage) },
-        ],
+        messages,
       }),
     });
     const body = (await response.json()) as ChatCompletion;
     if (!response.ok || body.error !== undefined) {
       return {
-        kind: 'failed',
-        reason: `OpenRouter HTTP ${response.status}: ${body.error?.message ?? 'no message'}`,
+        error: `OpenRouter HTTP ${response.status}: ${body.error?.message ?? 'no message'}`,
       };
     }
-    return readAnswer(body.choices?.[0]?.message?.content ?? '');
+    return { content: body.choices?.[0]?.message?.content ?? '' };
+  };
+  return async (bill, passage) => {
+    const messages = [
+      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'user', content: userMessage(bill, passage) },
+    ];
+    const first = await ask(messages);
+    if ('error' in first) return { kind: 'failed', reason: first.error };
+    const outcome = readAnswer(first.content);
+    if (outcome.kind !== 'failed') return outcome;
+    // One second try, told what was wrong with the first.
+    const second = await ask([
+      ...messages,
+      { role: 'assistant', content: first.content },
+      { role: 'user', content: retryMessage(outcome.reason) },
+    ]);
+    if ('error' in second) return { kind: 'failed', reason: second.error };
+    const retried = readAnswer(second.content);
+    return retried.kind === 'failed'
+      ? { kind: 'failed', reason: `${retried.reason} (after a retry)` }
+      : retried;
   };
 }
 
