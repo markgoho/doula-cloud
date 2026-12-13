@@ -67,6 +67,7 @@ jobs:
         with:
           sparse-checkout: |
             scripts
+            .claude/hooks
             .github/actions
 
       - uses: ./.github/actions/setup-bun
