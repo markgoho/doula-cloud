@@ -45,7 +45,7 @@ prints the base32 secret. The six-digit code is HMAC-SHA1 of the 30-second count
 
 ## Creating the Practice, once
 
-Signup is closed until January 2027, so the Owner's address has to be on the signup allowlist first ([`docs/environment.md`](../environment.md), "The signup gate"). That step is the founder's alone: in ops at `https://ops.doula.cloud`, **Signup allowlist**, add `doulacloud+owner@gmail.com`. It needs the operator's password and code, and the add is recorded in the Operator log.
+Signup is closed until January 2027, so the Owner's address has to be on the signup allowlist first ([`docs/environment.md`](../environment.md), "The signup gate"). That step is the founder's alone: in ops at `https://ops.doula.cloud`, **Signup allowlist**, add `doulacloud+owner@gmail.com` and answer **Yes** to "Is the address for a test Practice?". The Practice that signs up through it is then for testing from its first row (#3364), so its pages never reach doula.cloud and the ops Practices list shows it as "(for testing)". It needs the operator's password and code, and the add is recorded in the Operator log. If the address was already added without that answer, sign up anyway and then use **Mark for testing** in the Practice's Acts on the ops Practices list.
 
 Then, in order:
 
