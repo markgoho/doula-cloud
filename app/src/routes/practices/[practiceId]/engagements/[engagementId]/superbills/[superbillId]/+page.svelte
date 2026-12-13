@@ -261,14 +261,15 @@
 <style>
 	@layer components {
 		.figures {
-			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+			display: flex;
+			flex-wrap: wrap;
 			gap: var(--space-3);
 			margin: 0;
 		}
 
 		.figures div {
 			display: grid;
+			flex: 1 1 12rem;
 			gap: var(--space-1);
 		}
 
@@ -283,7 +284,7 @@
 		}
 
 		.line {
-			border: 1px solid var(--color-outline-variant);
+			border: var(--border-thin) solid var(--color-outline-variant);
 			border-radius: var(--radius);
 			padding: var(--space-4);
 		}
