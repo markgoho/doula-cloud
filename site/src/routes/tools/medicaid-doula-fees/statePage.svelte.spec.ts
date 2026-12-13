@@ -224,8 +224,8 @@ describe('the other kinds of state page (#3326)', () => {
 	});
 
 	it('says where a covered state publishes its rate, with no table', async () => {
-		await renderState(stateFees('PA'));
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'How Pennsylvania Medicaid pays a doula' })).toBeVisible();
+		await renderState(stateFees('CA'));
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'How California Medicaid pays a doula' })).toBeVisible();
 		expect(document.querySelector('table')).toBeNull();
 		expect(testPage.getByRole('heading', { name: 'Ask your state legislators' }).elements()).toHaveLength(0);
 	});

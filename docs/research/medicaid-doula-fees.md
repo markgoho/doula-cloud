@@ -18,11 +18,11 @@ Some state sites refuse automated readers (a bot check, a sign-in, a broken cert
 
 | State | Group | What was read, and where |
 |---|---|---|
-| Alabama | Not settled | No primary source found; trackers unreadable |
+| Alabama | Doesn't pay | Read in a browser on 2026-12-12: Alabama Medicaid's Transforming Maternal Health page says its next steps include "developing a State Plan Amendment to cover doula services" |
 | Alaska | Not settled | No primary source found |
 | Arizona | Rate here | AHCCCS FY27 doula fee schedule (xlsx), effective 10/1/2026: T1032 $16.28 per 15 minutes; T1033 $781.32 per diem. Doula FAQs: up to 2 hours of T1032 at a time, more with prior authorization; T1033 once a day and once every 9 months. Benefit since 10/1/2024 |
 | Arkansas | Rate here, table only | DHS Supportive Maternal Care fee schedule, run 08/27/2026: 59409 HD $468.55, 59514 HD $325.45, 59612 HD $527.78, 59620 HD $546.50. 59899 HD $64.45 is on the schedule with no unit or limit, so it is left out. SPA AR-26-0004: services on or after 3/1/2026 |
-| California | Not settled | DHCS pages refused automated reading |
+| California | Rate not shown | Read in a browser on 2026-12-12: DHCS's doula reimbursement FAQ says Medi-Cal covers doula services in managed care and fee-for-service, and that doulas bill the same codes as physicians, with modifier XP, at the same rate. Rates are per code in the Medi-Cal rates lookup |
 | Colorado | Rate here | HCPF fee schedule, visible sheet "Fee Schedule 07-1-2026": T1032 $24.50 per 15 minutes, T1033 $882.00. Billing manual: 12 units before, 12 after, 1 birth; doula care is outside the managed care plans. (A hidden sheet holds the superseded 2025 rates, $25.40 and $914.40.) |
 | Connecticut | Rate here | Provider Bulletin 2025-14 (ctdssmap.com), effective 1/1/2025: T1033 $100 per perinatal visit, 4 before or after the birth, more with medical justification; T1033 HD $800 for the birth |
 | Delaware | Rate not printed | Delaware Register 27 DE Reg. 428: coverage from 1/1/2024. The DMAP fee schedule couldn't be read |
@@ -39,7 +39,7 @@ Some state sites refuse automated readers (a bot check, a sign-in, a broken cert
 | Louisiana | Rate not printed | SPA LA-25-0024 and the LDH Professional Services manual, section 5.1: fee-for-service from 1/20/2026, plans from 1/1/2026, 5 visits before and 3 after, up to 90 minutes each, and the birth. lamedicaid.com failed its certificate check |
 | Maine | Not yet | Resolves 2025, chapter 89 (LD 1523); MaineCare rate determination notice of 12/23/2025. Planned start 1/1/2028, subject to funding |
 | Maryland | Rate here | Transmittal PT 84-26: T1032 $16.62 per 15 minutes before the birth, T1032 U9 $19.62 after; 4 units a visit; 8 visits in all; T1033 $800. Effective 7/1/2023 |
-| Massachusetts | Rate not printed | 101 CMR 319.00 is the rate regulation; mass.gov refused automated reading. A research agent read Cornell LII's copy (99600 $100, 99600 TF $150, 99199 $900, $800 visit cap); it isn't the state's host, so the page cites the copy and shows no rate. Coverage since 12/8/2023 |
+| Massachusetts | Rate here, table only | Read in a browser on 2026-12-12, on mass.gov: 101 CMR 319.03, effective 12/8/2023: 99600 $100 (visit up to 60 minutes), 99600 TF $150 (61 to 90 minutes), 99199 $900 (labor and delivery support); visit payments no more than $800 per perinatal period without prior authorization. The cap is in dollars, so no calculator |
 | Michigan | Rate here | MSA Bulletin MMP 24-40 (on content.govdelivery.com, where MDHHS posts its bulletins; the one host here that isn't a state domain), from 10/1/2024: S9445 HD $100 per visit, 12, 6 more with approval; T1033 HD $1,500. MMP 26-43: home births from 1/1/2027 |
 | Minnesota | Rate here | Minnesota Statutes 256B.758 (2026): $100 per prenatal or postpartum visit, $1,400 for the birth, since 1/1/2024. Codes and the visit limit are in the provider manual, which couldn't be read; they are left off the page, and so is the calculator, which would total any number of visits |
 | Mississippi | Doesn't pay | Mississippi Today, 11/4/2026 |
@@ -56,7 +56,7 @@ Some state sites refuse automated readers (a bot check, a sign-in, a broken cert
 | Ohio | Rate here | ODM MISP services overview, 1/22/2026, and OAC 5160-8-43: T1032 $12.50 per 15 minutes, 48 units, more with prior authorization; T1033 $600 once in 10 months. Plans had to pay at least these rates through October 2026; that has lapsed, so the page doesn't say it |
 | Oklahoma | Rate not printed | SPA OK-23-0014: a percentage of the physician fee schedule, so there is no doula dollar rate |
 | Oregon | Rate here | OHA birth doula fee-for-service billing guide, January 2025: T1033 HD $1,505 package (2 visits before, 2 after, the birth); T1033 22 $645 for the birth alone; T1033 $215 a visit; up to 4 more visits at $215 within 12 months. The current fee schedule sits behind a license agreement |
-| Pennsylvania | Rate not printed | MA Bulletin on doula services (pa.gov), coverage from 1/1/2025. A research agent quoted its rates (T1032 U7/U8 $100, T1033 $1,000); this pass couldn't open the bulletin itself, so the page shows none |
+| Pennsylvania | Rate here | Read in a browser on 2026-12-12, on pa.gov: MA Bulletin 13-25-01 and others, issued 12/23/2024, effective 1/1/2025: T1032 U7 prenatal $100 and T1032 U8 postpartum $100, combined 12 visits per calendar year; T1032 U9 other services $175, 2 per calendar year; T1033 labor and delivery $1,000, one per pregnancy. Visits at least 30 minutes; MCOs cover the same services at a minimum |
 | Rhode Island | Rate here | EOHHS Doula Services Manual, July 2023: S9445 $100, 3; 59510 $900; S9446 $100, 3; visits at least 60 minutes; unused visits and the birth may be billed as postnatal visits. SPA RI-21-0013: $1,500 a pregnancy |
 | South Carolina | Not settled | Trackers contradict each other; no primary source read |
 | South Dakota | Rate not printed | SPA SD-24-0017: $1,800 in 18 months, with a referral. Rates are in a Power BI report |
@@ -77,4 +77,4 @@ Each "Doesn't pay" page links the legislature's own find-your-legislator page, e
 ## What to do next
 
 - Recheck DC in January 2027 for the CY2027 transmittal.
-- In a browser, read the sources marked unreadable (California, Delaware, Kansas, Louisiana, Massachusetts, Minnesota's manual, Nevada's SPA, New Hampshire, New Jersey, New Mexico, Pennsylvania, South Dakota, Utah), and the "not settled" states. A second pass on 2026-12-12 found no primary source for Alabama (medicaid.alabama.gov failed its certificate check), Alaska and Hawaii (the legislatures' sites refused automated reading) or Idaho; South Carolina's doula bills S.42 and H.3108 stalled in committee in 2025, and no SCDHHS statement was found, so it stays unsettled.
+- A browser pass on 2026-12-12 settled Alabama, California, Massachusetts and Pennsylvania; Hawaii's legislature had only advocacy testimony, and Alaska and Idaho had nothing on the state's own sites. Still to read in a browser: the sources marked unreadable (California, Delaware, Kansas, Louisiana, Massachusetts, Minnesota's manual, Nevada's SPA, New Hampshire, New Jersey, New Mexico, Pennsylvania, South Dakota, Utah), and the "not settled" states. A second pass on 2026-12-12 found no primary source for Alabama (medicaid.alabama.gov failed its certificate check), Alaska and Hawaii (the legislatures' sites refused automated reading) or Idaho; South Carolina's doula bills S.42 and H.3108 stalled in committee in 2025, and no SCDHHS statement was found, so it stays unsettled.
