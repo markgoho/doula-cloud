@@ -15,29 +15,26 @@
  * Svelte template, which escapes it. Nothing she typed is ever run
  * through a markdown renderer or inserted as HTML.
  *
- * Usage:
- *   SYNC_PRACTICE_PAGES=required DATABASE_URL=... bun scripts/sync-practice-pages.ts
- *   DATABASE_URL=... bun scripts/sync-practice-pages.ts bundle <file>   (#3341)
- *   bun scripts/sync-practice-pages.ts unpack <file>                    (#3341)
+ * Usage (#3341):
+ *   DATABASE_URL=... bun scripts/sync-practice-pages.ts bundle <file>
+ *   bun scripts/sync-practice-pages.ts unpack <file>
  *
- * ## Why the switch, and why it defaults to off
+ * `bundle` runs in practice-pages.yml, the only workflow that reads the
+ * database for doula.cloud. `unpack` runs in the site deploy, which
+ * builds from the bundle and never connects to Postgres.
  *
- * This script prunes. It has to -- a Practice who switches back to her
- * own website must lose her page on the next build, and the only way a
+ * ## Why nothing here connects "if it can"
+ *
+ * `unpack` prunes. It has to -- a Practice who switches back to her own
+ * website must lose her page on the next build, and the only way a
  * generated tree forgets something is by being rebuilt from scratch. So
- * "no rows" and "could not reach the database" would produce the same
- * output if this connected opportunistically: an empty tree, deleting
- * every live page whose URL Stripe is holding, against a review #382
- * established is ongoing.
- *
- * There is therefore no "connect if you can". Either SYNC_PRACTICE_PAGES
- * is `required`, in which case a database that cannot be reached fails
- * the build -- and the deploy workflow's build/deploy split means a
- * failed build produces no artifact and the live site stays exactly as
- * it was -- or the variable is absent, in which case this touches
- * nothing at all. The second case is a local `bun run build`, which has
- * no credential and should never silently publish a stale or empty set
- * of pages.
+ * "no rows" and "could not read the data" must never produce the same
+ * output: an empty tree would delete every live page whose URL Stripe is
+ * holding (#382). `bundle` with no `DATABASE_URL` fails, and `unpack`
+ * fails on a missing, empty or wrong-format bundle; the deploy
+ * workflow's build/deploy split means a failed build produces no
+ * artifact and the live site stays exactly as it was. A local
+ * `bun run build` runs neither and touches neither directory.
  */
 
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -334,14 +331,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (process.env.SYNC_PRACTICE_PAGES !== 'required') {
-    console.log(
-      "sync-practice-pages: SYNC_PRACTICE_PAGES is not 'required'; leaving site/practice-pages alone."
-    );
-    return;
-  }
-
-  await writeSiteData(await readSiteData(requireDatabaseUrl()));
+  throw new Error('usage: sync-practice-pages.ts bundle|unpack <file>');
 }
 
 // Only when run as a program. Importing this file from a test must not
