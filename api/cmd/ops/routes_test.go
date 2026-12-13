@@ -43,6 +43,8 @@ var wantRoutes = []string{
 	"GET /api/legal-versions/{document}/{version}",
 	"POST /api/legal-versions/{document}/{version}/publications",
 	"POST /api/practices/{practiceId}/founding-grants",
+	"GET /api/practices/{practiceId}/for-testing",
+	"POST /api/practices/{practiceId}/for-testing",
 	"GET /api/staff",
 	"GET /api/staff/{staffId}/second-factor",
 	"POST /api/staff/{staffId}/second-factor-clears",

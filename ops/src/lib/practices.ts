@@ -40,6 +40,7 @@ export type PracticeRow = {
 	deletion: Deletion | null;
 	source: string | null;
 	openFeedback: number;
+	forTesting: boolean;
 };
 
 export type PracticePage = { items: PracticeRow[]; nextCursor?: string; hasMore: boolean };

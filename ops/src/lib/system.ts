@@ -25,7 +25,7 @@ export type System = {
 	}[];
 	signup: {
 		gate: { openedAt: Instant | null; openedBy: string | null };
-		allowlist: { total: number; items: { address: string; addedAt: Instant; addedBy: string | null }[] };
+		allowlist: { total: number; items: { address: string; forTesting: boolean; addedAt: Instant; addedBy: string | null }[] };
 	};
 };
 

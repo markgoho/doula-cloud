@@ -19,7 +19,8 @@ function row(id: string, name: string, grant: PracticeRow['foundingGrant'] = nul
 		foundingGrant: grant,
 		deletion: null,
 		source: null,
-		openFeedback: 0
+		openFeedback: 0,
+		forTesting: false
 	};
 }
 
@@ -66,6 +67,22 @@ describe('PracticeList', () => {
 			.element(page.getByRole('link', { name: 'Give a founding grant to Rooted Birth Collective' }))
 			.toHaveAttribute('href', '/practices/p-1/founding-grant');
 		await expect.element(page.getByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+	});
+
+	it('offers to mark a Practice for testing, and to unmark one that is', async () => {
+		const marked = { ...row('p-2', 'Bounce Loop Proof'), forTesting: true };
+		const fetcher = answering({ status: 200, body: { items: [row('p-1', 'Rooted'), marked], hasMore: false } });
+
+		await render(PracticeList, { list: 'live', fetcher, onsignedout: vi.fn() });
+
+		await expect.element(page.getByRole('rowheader', { name: 'Bounce Loop Proof (for testing)', exact: true })).toBeVisible();
+		await expect.element(page.getByRole('rowheader', { name: 'Rooted', exact: true })).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Mark Rooted for testing' }))
+			.toHaveAttribute('href', '/practices/p-1/for-testing');
+		await expect
+			.element(page.getByRole('link', { name: 'Unmark Bounce Loop Proof for testing' }))
+			.toHaveAttribute('href', '/practices/p-2/for-testing');
 	});
 
 	it('offers no founding grant to a Practice that holds one', async () => {

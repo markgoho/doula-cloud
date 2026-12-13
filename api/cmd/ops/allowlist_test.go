@@ -44,15 +44,45 @@ func TestSignupAddressAdd_AddsTheAddressAndRecordsWhoAddedIt(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
 	}
-	want := `{"address":"ana@example.com","addedAt":"2026-11-02T09:01:00Z"}`
+	want := `{"address":"ana@example.com","forTesting":false,"addedAt":"2026-11-02T09:01:00Z"}`
 	if got := strings.TrimSpace(w.Body.String()); got != want {
 		t.Errorf("body = %s\nwant %s", got, want)
 	}
 
-	act := s.requireAct("signup_address_added", wantAct{at: s.now, details: `{"address": "ana@example.com", "requestKey": "signup-key-1"}`})
-	if n := s.count(`SELECT count(*) FROM signup_allowlist WHERE address = $1 AND operator_act_id = $2 AND added_at = $3`,
+	act := s.requireAct("signup_address_added", wantAct{at: s.now, details: `{"address": "ana@example.com", "forTesting": false, "requestKey": "signup-key-1"}`})
+	if n := s.count(`SELECT count(*) FROM signup_allowlist WHERE address = $1 AND operator_act_id = $2 AND added_at = $3 AND NOT for_testing`,
 		signupAddress, act.ID, s.now); n != 1 {
 		t.Errorf("allowlist rows keyed to the act = %d, want 1", n)
+	}
+}
+
+func TestSignupAddressAdd_AnAddressAddedForTestingIsMarkedSo(t *testing.T) {
+	s := newOpsStack(t, false)
+	cookie := s.signedInCookie()
+
+	w := s.addSignupAddress(cookie, "signup-key-1", map[string]any{fieldAddress: signupAddress, fieldForTesting: true})
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
+	}
+	s.requireAct("signup_address_added", wantAct{at: s.now, details: `{"address": "ana@example.com", "forTesting": true, "requestKey": "signup-key-1"}`})
+	if n := s.count(`SELECT count(*) FROM signup_allowlist WHERE address = $1 AND for_testing`, signupAddress); n != 1 {
+		t.Errorf("allowlist rows for testing = %d, want 1", n)
+	}
+}
+
+func TestSignupAddressAdd_RefusesAKeyAlreadyUsedForTheSameAddressTheOtherWay(t *testing.T) {
+	s := newOpsStack(t, false)
+	cookie := s.signedInCookie()
+	s.addSignupAddress(cookie, "signup-key-1", signupBody(signupAddress))
+
+	w := s.addSignupAddress(cookie, "signup-key-1", map[string]any{fieldAddress: signupAddress, fieldForTesting: true})
+
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422; body %s", w.Code, w.Body)
+	}
+	if s.count(`SELECT count(*) FROM signup_allowlist WHERE for_testing`) != 0 {
+		t.Error("the retry marked the address for testing")
 	}
 }
 

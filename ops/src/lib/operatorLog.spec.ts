@@ -103,6 +103,11 @@ describe('logDetail', () => {
 		);
 	});
 
+	it('says when an address was added for a test Practice', () => {
+		const details = { address: 'proof@example.com', forTesting: true, requestKey: 'k' };
+		expect(logDetail(row({ action: 'signup_address_added', details }))).toBe('proof@example.com, for a test Practice');
+	});
+
 	it('says which version was published, and whether it was material', () => {
 		const details = { document: 'privacy', version: '2027-01-01', material: true, requestKey: 'k' };
 		expect(logDetail(row({ action: 'legal_version_published', details }))).toBe(

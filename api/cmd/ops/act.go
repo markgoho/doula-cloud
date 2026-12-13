@@ -37,6 +37,8 @@ const (
 	actSignupGateOpened      = "signup_gate_opened"
 	actLegalVersionPublished = "legal_version_published"
 	actStaffLookup           = "staff_lookup"
+	actMarkedForTesting      = "practice_marked_for_testing"
+	actUnmarkedForTesting    = "practice_unmarked_for_testing"
 )
 
 var errNoPractice = errors.New("no such practice")

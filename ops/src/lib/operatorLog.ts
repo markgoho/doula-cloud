@@ -30,7 +30,9 @@ export const ACTION_LABELS: Record<string, string> = {
 	signup_address_added: 'Added to the signup allowlist',
 	signup_gate_opened: 'Opened the signup gate',
 	legal_version_published: 'Published a legal version',
-	staff_lookup: 'Looked up a Staff member'
+	staff_lookup: 'Looked up a Staff member',
+	practice_marked_for_testing: 'Marked a Practice for testing',
+	practice_unmarked_for_testing: 'Unmarked a Practice for testing'
 };
 
 const LEGAL_DOCUMENTS: Record<string, string> = { terms: 'The Terms of Service', privacy: 'The Privacy Policy' };
@@ -74,7 +76,7 @@ export function logDetail(row: LogRow): string | undefined {
 			return `${LEGAL_DOCUMENTS[d.document]} that ${takes} effect ${longDate(d.version)}, ${d.material ? 'material' : 'not material'}`;
 		}
 		case 'signup_address_added': {
-			return String(row.details.address);
+			return row.details.forTesting === true ? `${String(row.details.address)}, for a test Practice` : String(row.details.address);
 		}
 		case 'owner_contact_read': {
 			const d = row.details as { list: string; practiceIds: string[] };

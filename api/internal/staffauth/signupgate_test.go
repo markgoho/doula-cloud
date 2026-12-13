@@ -175,6 +175,52 @@ func TestSignupGate_InvitationAcceptanceIsNotGated(t *testing.T) {
 	}
 }
 
+func signedUpForTesting(t *testing.T, db *testdb.DB, resp *http.Response) bool {
+	t.Helper()
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("status = %d, want 201", resp.StatusCode)
+	}
+	out := reqtest.Decode[staffauth.SignupResponse](t, resp)
+	return countRows(t, db, `SELECT count(*) FROM practices WHERE id = $1 AND for_testing`, out.PracticeID) == 1
+}
+
+func TestSignupGate_AnAddressLetInForTestingMakesAPracticeForTesting(t *testing.T) {
+	for name, gateOpen := range map[string]bool{"gate closed": false, "gate open": true} {
+		t.Run(name, func(t *testing.T) {
+			db := testdb.New(t)
+			if !gateOpen {
+				testdb.CloseSignupGate(t, db)
+			}
+			testdb.SeedSignupAddress(t, db, anaAddress)
+			if _, err := db.Admin.ExecContext(t.Context(), `UPDATE signup_allowlist SET for_testing = true WHERE address = $1`, anaAddress); err != nil {
+				t.Fatalf("mark address for testing: %v", err)
+			}
+			srv := newGatedServer(t, db, "ana-uid", anaMixedCase)
+			defer srv.Close()
+
+			resp := gatedSignup(t, srv)
+			defer resp.Body.Close()
+			if !signedUpForTesting(t, db, resp) {
+				t.Error("the Practice is not for testing")
+			}
+		})
+	}
+}
+
+func TestSignupGate_AnAddressLetInPlainlyMakesAPracticeNotForTesting(t *testing.T) {
+	db := testdb.New(t)
+	testdb.CloseSignupGate(t, db)
+	testdb.SeedSignupAddress(t, db, anaAddress)
+	srv := newGatedServer(t, db, "ana-uid", anaAddress)
+	defer srv.Close()
+
+	resp := gatedSignup(t, srv)
+	defer resp.Body.Close()
+	if signedUpForTesting(t, db, resp) {
+		t.Error("the Practice is for testing")
+	}
+}
+
 func TestLooksLikeAddress_IsAnAtWithSomethingEitherSide(t *testing.T) {
 	for address, want := range map[string]bool{
 		anaAddress:        true,

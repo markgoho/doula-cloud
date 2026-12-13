@@ -15,26 +15,29 @@ import (
 )
 
 const (
-	msgSignupOtherField    = "Send only the address. Who adds it comes from your sign-in."
+	msgSignupOtherField    = "Send only the address and whether it is for testing. Who adds it comes from your sign-in."
 	msgSignupAddressFormat = "Enter an email address in the correct format, like name@example.com"
 	msgSignupKeyReused     = "This Idempotency-Key was already used to add a different address. Nothing has changed."
 	msgSignupAlreadyAdded  = "%s is already on the signup allowlist. It was added on %s, and nothing has changed."
 	msgSignupAddRaced      = "%s was added to the signup allowlist while this add was being made, so nothing has changed."
 )
 
-var signupAddressFields = map[string]bool{"address": true}
+var signupAddressFields = map[string]bool{"address": true, "forTesting": true}
 
 type signupAddressRequest struct {
-	Address string `json:"address"`
+	Address    string `json:"address"`
+	ForTesting bool   `json:"forTesting"`
 }
 
 type signupAddressResult struct {
-	Address string    `json:"address"`
-	AddedAt time.Time `json:"addedAt"`
+	Address    string    `json:"address"`
+	ForTesting bool      `json:"forTesting"`
+	AddedAt    time.Time `json:"addedAt"`
 }
 
 type signupAddressActDetails struct {
 	Address    string `json:"address"`
+	ForTesting bool   `json:"forTesting"`
 	RequestKey string `json:"requestKey"`
 }
 
@@ -72,11 +75,11 @@ func signupAddressAct(db *sql.DB) http.HandlerFunc {
 		if err == nil {
 			var prior signupAddressActDetails
 			_ = json.Unmarshal(priorDetails, &prior)
-			if prior.Address != address {
+			if prior.Address != address || prior.ForTesting != req.ForTesting {
 				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgSignupKeyReused, nil)
 				return
 			}
-			apierr.WriteJSON(w, http.StatusOK, signupAddressResult{Address: address, AddedAt: priorAt})
+			apierr.WriteJSON(w, http.StatusOK, signupAddressResult{Address: address, ForTesting: prior.ForTesting, AddedAt: priorAt})
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -100,15 +103,15 @@ func signupAddressAct(db *sql.DB) http.HandlerFunc {
 
 		now := clock.Now(r.Context())
 		actID, err := recordAct(r.Context(), tx, op, actSignupAddressAdded, nil,
-			signupAddressActDetails{Address: address, RequestKey: requestKey}, nil, now)
+			signupAddressActDetails{Address: address, ForTesting: req.ForTesting, RequestKey: requestKey}, nil, now)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)
 			return
 		}
 		var written bool
-		if err := tx.QueryRowContext(r.Context(), `SELECT ops_add_signup_address($1, $2, $3)`,
-			address, actID, now).Scan(&written); err != nil {
+		if err := tx.QueryRowContext(r.Context(), `SELECT ops_add_signup_address($1, $2, $3, $4)`,
+			address, req.ForTesting, actID, now).Scan(&written); err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)
 			return
@@ -122,6 +125,6 @@ func signupAddressAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, signupAddressResult{Address: address, AddedAt: now})
+		apierr.WriteJSON(w, http.StatusOK, signupAddressResult{Address: address, ForTesting: req.ForTesting, AddedAt: now})
 	}
 }

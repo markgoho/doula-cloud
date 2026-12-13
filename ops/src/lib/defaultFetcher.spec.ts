@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { postAct } from './act.ts';
 import { readDormantPractices } from './dormantPractices.ts';
 import { readFeedback, readFeedbackPiece } from './feedback.ts';
+import { readForTestingCheck, sendForTesting } from './forTesting.ts';
 import { readFoundingGrantCheck, sendFoundingGrant } from './foundingGrant.ts';
 import { readLegalVersionCheck, readLegalVersions, sendLegalPublication } from './legalVersions.ts';
 import { readMonthlyCredits } from './monthlyCredits.ts';
@@ -19,13 +20,15 @@ const calls: [string, () => Promise<unknown>][] = [
 	['readFeedback', () => readFeedback('all', undefined)],
 	['readFeedbackPiece', () => readFeedbackPiece('f1')],
 	['readFoundingGrantCheck', () => readFoundingGrantCheck('p1')],
+	['readForTestingCheck', () => readForTestingCheck('p1')],
+	['sendForTesting', () => sendForTesting('p1', true, 'key')],
 	['sendFoundingGrant', () => sendFoundingGrant('p1', 'key')],
 	['readLegalVersions', () => readLegalVersions()],
 	['readLegalVersionCheck', () => readLegalVersionCheck('terms', '2026-12-01')],
 	['sendLegalPublication', () => sendLegalPublication('terms', '2026-12-01', 'key')],
 	['readMonthlyCredits', () => readMonthlyCredits(undefined)],
 	['readOperatorLog', () => readOperatorLog(undefined)],
-	['sendSignupAddress', () => sendSignupAddress('a@example.test', 'key')],
+	['sendSignupAddress', () => sendSignupAddress('a@example.test', false, 'key')],
 	['readPractices', () => readPractices('live', undefined)],
 	['readSecondFactorCheck', () => readSecondFactorCheck('s1')],
 	['sendSecondFactorClear', () => sendSecondFactorClear('s1', 'key')],

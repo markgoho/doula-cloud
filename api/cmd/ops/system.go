@@ -87,9 +87,10 @@ type gateView struct {
 }
 
 type allowlistEntry struct {
-	Address string    `json:"address"`
-	AddedAt time.Time `json:"addedAt"`
-	AddedBy *string   `json:"addedBy"`
+	Address    string    `json:"address"`
+	ForTesting bool      `json:"forTesting"`
+	AddedAt    time.Time `json:"addedAt"`
+	AddedBy    *string   `json:"addedBy"`
 }
 
 type allowlistView struct {
@@ -207,8 +208,8 @@ func readSystemDatabase(ctx context.Context, tx *sql.Tx, now, since time.Time, v
 	view.Signup.Gate = gates[0]
 
 	view.Signup.Allowlist.Items, err = queryAll(ctx, tx, func(e *allowlistEntry) []any {
-		return []any{&e.Address, &e.AddedAt, &e.AddedBy, &view.Signup.Allowlist.Total}
-	}, `SELECT address, added_at, added_by, total FROM ops_signup_allowlist($1)`, allowlistShown)
+		return []any{&e.Address, &e.ForTesting, &e.AddedAt, &e.AddedBy, &view.Signup.Allowlist.Total}
+	}, `SELECT address, for_testing, added_at, added_by, total FROM ops_signup_allowlist($1)`, allowlistShown)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return err

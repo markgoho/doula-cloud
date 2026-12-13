@@ -51,8 +51,8 @@ const system: System = {
 		allowlist: {
 			total: 2,
 			items: [
-				{ address: 'ada@example.com', addedAt: '2026-10-30T15:00:00Z', addedBy: 'Mark Goho' },
-				{ address: 'old@example.com', addedAt: '2026-10-01T15:00:00Z', addedBy: null }
+				{ address: 'ada@example.com', forTesting: true, addedAt: '2026-10-30T15:00:00Z', addedBy: 'Mark Goho' },
+				{ address: 'old@example.com', forTesting: false, addedAt: '2026-10-01T15:00:00Z', addedBy: null }
 			]
 		}
 	}
@@ -143,8 +143,8 @@ describe('System', () => {
 		await show();
 
 		const table = page.getByRole('table', { name: 'Addresses that can create a Practice while the gate is closed' });
-		await expect.element(table.getByRole('row', { name: 'ada@example.com October 30, 2026 at 11:00 AM EDT Mark Goho' })).toBeVisible();
-		await expect.element(table.getByRole('row', { name: 'old@example.com October 1, 2026 at 11:00 AM EDT Not recorded' })).toBeVisible();
+		await expect.element(table.getByRole('row', { name: 'ada@example.com Yes October 30, 2026 at 11:00 AM EDT Mark Goho' })).toBeVisible();
+		await expect.element(table.getByRole('row', { name: 'old@example.com No October 1, 2026 at 11:00 AM EDT Not recorded' })).toBeVisible();
 	});
 
 	it('says how many addresses there are when the list is cut short', async () => {

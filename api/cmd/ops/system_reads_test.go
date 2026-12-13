@@ -282,8 +282,8 @@ func TestSystem_TheAllowlistListsEachAddressNewestFirstWithWhoAddedIt(t *testing
 	s := newSystemStack(t)
 	actID := testdb.SeedOperatorAct(t, s.db, opName)
 	older, newer := opsStart.Add(-48*time.Hour), opsStart.Add(-24*time.Hour)
-	s.exec(`SELECT ops_add_signup_address('older@example.com', $1, $2)`, actID, older)
-	s.exec(`SELECT ops_add_signup_address('newer@example.com', $1, $2)`, actID, newer)
+	s.exec(`SELECT ops_add_signup_address('older@example.com', false, $1, $2)`, actID, older)
+	s.exec(`SELECT ops_add_signup_address('newer@example.com', true, $1, $2)`, actID, newer)
 	s.exec(`ALTER TABLE signup_allowlist DROP CONSTRAINT signup_allowlist_operator_act`)
 	s.exec(`INSERT INTO signup_allowlist (address, added_at) VALUES ('legacy@example.com', $1)`, older.Add(-time.Hour))
 
@@ -297,6 +297,9 @@ func TestSystem_TheAllowlistListsEachAddressNewestFirstWithWhoAddedIt(t *testing
 	}
 	if a.Items[0].AddedBy == nil || *a.Items[0].AddedBy != opName || !a.Items[0].AddedAt.Equal(newer) {
 		t.Errorf("first = %+v, want added by Mark Goho at %v", a.Items[0], newer)
+	}
+	if !a.Items[0].ForTesting || a.Items[1].ForTesting || a.Items[2].ForTesting {
+		t.Errorf("for testing = %v %v %v, want only the newer address", a.Items[0].ForTesting, a.Items[1].ForTesting, a.Items[2].ForTesting)
 	}
 	if a.Items[2].AddedBy != nil {
 		t.Errorf("legacy = %+v, want no adder on record", a.Items[2])

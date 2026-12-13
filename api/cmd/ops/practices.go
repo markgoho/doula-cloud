@@ -67,6 +67,7 @@ type practiceRow struct {
 	Deletion           *practiceDeletion `json:"deletion"`
 	Source             *string           `json:"source"`
 	OpenFeedback       int               `json:"openFeedback"`
+	ForTesting         bool              `json:"forTesting"`
 }
 
 type practicePage struct {
@@ -108,7 +109,7 @@ func scanPractice(rows *sql.Rows) (practiceRow, error) {
 		&p.StripeConnect.Connected, &p.StripeConnect.CardPayments, &p.StripeConnect.Payouts,
 		&requirements, &p.StripeConnect.UpdatedAt,
 		&p.CreditsHeld, &p.EngagementsStarted, &grantCredits, &grantBy, &grantAt,
-		&d.Standing, &d.RequestedAt, &d.FinalizesAt, &d.DeletedAt, &p.OpenFeedback)
+		&d.Standing, &d.RequestedAt, &d.FinalizesAt, &d.DeletedAt, &p.OpenFeedback, &p.ForTesting)
 	if err != nil {
 		// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
 		return p, fmt.Errorf("scan practice: %w", err)
@@ -173,7 +174,8 @@ func readPracticePage(r *http.Request, tx *sql.Tx, deleted bool, afterAt, afterI
 	rows, err := tx.QueryContext(r.Context(),
 		`SELECT id, name, signed_up_at, owners, staff_count, connected, card_payments_status, payouts_status,
 		        requirements_due, connect_updated_at, credits_held, engagements_started, grant_credits, grant_given_by,
-		        grant_given_at, standing, deletion_requested_at, deletion_finalize_at, deleted_at, open_feedback
+		        grant_given_at, standing, deletion_requested_at, deletion_finalize_at, deleted_at, open_feedback,
+		        for_testing
 		   FROM ops_practice_list($1, $2, $3, $4, $5)`, deleted, clock.Now(r.Context()), afterAt, afterID, practicePageSize+1)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
