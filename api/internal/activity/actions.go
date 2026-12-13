@@ -527,6 +527,12 @@ const (
 	// Kept off the Client's portal ledger (staffingActions): the Invoice
 	// never reached her.
 	ActionInvoiceNotSent EngagementAction = "invoice_not_sent"
+	// ActionSuperbillDraftStarted records a Staff member starting a
+	// Superbill draft on an Engagement (#3392). Its diff holds the lines
+	// drafted and no identity column. In moneyActions, and in
+	// staffingActions below beside ActionInvoiceNotSent: a draft has not
+	// been issued, so nothing of it reaches the Client.
+	ActionSuperbillDraftStarted EngagementAction = "superbill_draft_started"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -695,6 +701,7 @@ var moneyActions = map[EngagementAction]bool{
 	ActionInvoiceVoided:            true,
 	ActionInvoiceWrittenOff:        true,
 	ActionInvoiceNotSent:           true,
+	ActionSuperbillDraftStarted:    true,
 	ActionPaymentReversed:          true,
 	ActionPaymentRefunded:          true,
 	// #2271: what the Practice paid one contractor is not another's to read.
@@ -798,6 +805,8 @@ var staffingActions = map[EngagementAction]bool{
 	ActionContractReminded: true,
 	// And an Invoice draft Stripe would not finalize: it never reached her.
 	ActionInvoiceNotSent: true,
+	// #3392: a Superbill draft has not been issued to her.
+	ActionSuperbillDraftStarted: true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps

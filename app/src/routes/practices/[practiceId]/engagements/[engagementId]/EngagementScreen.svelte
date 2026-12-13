@@ -135,6 +135,7 @@
 	import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
+	import SuperbillSection from './SuperbillSection.svelte';
 	import {
 		loadInvoices,
 		loadContractorInvoices,
@@ -2879,6 +2880,9 @@ if (contractBilling) {
 		<Skeleton label="Loading the Invoices" />
 	{:else if contract && contract.status !== 'draft' && contract.status !== 'sent'}
 		{@render invoicesBody(contract.status)}
+		{#if isPracticeOwnerOrAdmin}
+			<SuperbillSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} />
+		{/if}
 	{:else}
 		<Text text="Invoices start once {detail.clientName} signs the Contract." />
 	{/if}
