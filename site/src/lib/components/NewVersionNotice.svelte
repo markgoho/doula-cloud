@@ -31,14 +31,12 @@ live region and no focus. Nothing when there is no later version.
 {#each later as next (next.effective)}
 	{@const date = formatUpdated(next.effective)}
 	{@const headingId = `new-version-${next.effective}`}
-	<section aria-labelledby={headingId}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-		<stack-l>
-			<h2 id={headingId}>A new version takes effect on <time datetime={date.datetime}>{date.text}</time></h2>
-			<p>{`${next.material ? 'A material change.' : 'Not a material change.'} ${next.change}`}</p>
-			<!-- One string, as in VersionHistory: a bare expression beside
-			     text compiles a fallback no version can reach. -->
-			<p><a href={versionPath(legalDocument, next)}>{`Read the version that takes effect on ${date.text}`}</a></p>
-		</stack-l>
+	<section class="stack-l" aria-labelledby={headingId}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+		<h2 id={headingId}>A new version takes effect on <time datetime={date.datetime}>{date.text}</time></h2>
+		<p>{`${next.material ? 'A material change.' : 'Not a material change.'} ${next.change}`}</p>
+		<!-- One string, as in VersionHistory: a bare expression beside
+		     text compiles a fallback no version can reach. -->
+		<p><a href={versionPath(legalDocument, next)}>{`Read the version that takes effect on ${date.text}`}</a></p>
 	</section>
 {/each}
 

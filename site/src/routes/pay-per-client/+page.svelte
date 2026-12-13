@@ -84,10 +84,8 @@ to put a name down.
 		</p>
 	</PageSection>
 
-	<section>
-		<stack-l>
-			<p>Put your name down and I'll write to you when it opens.</p>
-			<WaitlistCard action={WAITLIST_FORM_ACTION} />
-		</stack-l>
+	<section class="stack-l">
+		<p>Put your name down and I'll write to you when it opens.</p>
+		<WaitlistCard action={WAITLIST_FORM_ACTION} />
 	</section>
 </SearchPageFrame>

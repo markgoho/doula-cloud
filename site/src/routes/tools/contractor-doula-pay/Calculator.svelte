@@ -138,24 +138,22 @@ changes a field, and nothing leaves the page.
 			{/if}
 		</div>
 
-		<output class="result" for="fee split-percent split-flat percent flat clients">
+		<output class="result stack-l" for="fee split-percent split-flat percent flat clients">
 			{#if feeCents === 0}
 				<p>Enter a package fee to see what you pay the contractor.</p>
 			{:else}
-				<stack-l>
-					<p class="heading">For each client</p>
-					<p>You pay the contractor {formatCents(pay.perClient.contractorCents)}</p>
-					<p>You keep {formatCents(pay.perClient.agencyCents)}</p>
-					<p class="heading">
-						For {clampClients(typedClients)}
-						{clampClients(typedClients) === 1 ? 'client' : 'clients'} in a month
-					</p>
-					<p class="total">You pay the contractor {formatCents(pay.contractorCents)}</p>
-					<p class="total">You keep {formatCents(pay.agencyCents)}</p>
-					{#if isFlatOver}
-						<p class="hint">The flat amount is more than the fee, so you would pay out more than you take in.</p>
-					{/if}
-				</stack-l>
+				<p class="heading">For each client</p>
+				<p>You pay the contractor {formatCents(pay.perClient.contractorCents)}</p>
+				<p>You keep {formatCents(pay.perClient.agencyCents)}</p>
+				<p class="heading">
+					For {clampClients(typedClients)}
+					{clampClients(typedClients) === 1 ? 'client' : 'clients'} in a month
+				</p>
+				<p class="total">You pay the contractor {formatCents(pay.contractorCents)}</p>
+				<p class="total">You keep {formatCents(pay.agencyCents)}</p>
+				{#if isFlatOver}
+					<p class="hint">The flat amount is more than the fee, so you would pay out more than you take in.</p>
+				{/if}
 			{/if}
 		</output>
 	</stack-l>
@@ -216,7 +214,6 @@ changes a field, and nothing leaves the page.
 	}
 
 	.result {
-		display: block;
 		padding: var(--space-4);
 		border: var(--border-thin) solid var(--color-outline-variant);
 		border-radius: var(--radius);

@@ -103,96 +103,92 @@ to leave it empty.
 
 {#if refused.length > 0}
 	<div class="summary" bind:this={summary} tabindex="-1">
-		<div role="alert">
-			<stack-l space="var(--space-3)">
-				<h2>There is a problem</h2>
-				<ul>
-					{#each refused as item (item.href)}
-						<li><a href={item.href}>{String(item.message)}</a></li>
-					{/each}
-				</ul>
-			</stack-l>
+		<div class="stack-l" role="alert">
+			<h2>There is a problem</h2>
+			<ul>
+				{#each refused as item (item.href)}
+					<li><a href={item.href}>{String(item.message)}</a></li>
+				{/each}
+			</ul>
 		</div>
 	</div>
 {/if}
 
-<form method="post" action={requestEndpoint(slug)} novalidate={isHydrated} onsubmit={submit}>
-	<stack-l space="var(--space-group)">
-		<div class="field">
-			<label for="request-name">{LABELS.name}</label>
-			{#if errors.name}<p id="request-name-error" class="error">{errors.name}</p>{/if}
-			<input
-				id="request-name"
-				name="name"
-				type="text"
-				autocomplete="name"
-				maxlength="100"
-				required
-				aria-invalid={errors.name ? 'true' : undefined}
-				aria-describedby={errors.name ? 'request-name-error' : undefined}
-			/>
-		</div>
+<form class="stack-l" method="post" action={requestEndpoint(slug)} novalidate={isHydrated} onsubmit={submit}>
+	<div class="field">
+		<label for="request-name">{LABELS.name}</label>
+		{#if errors.name}<p id="request-name-error" class="error">{errors.name}</p>{/if}
+		<input
+			id="request-name"
+			name="name"
+			type="text"
+			autocomplete="name"
+			maxlength="100"
+			required
+			aria-invalid={errors.name ? 'true' : undefined}
+			aria-describedby={errors.name ? 'request-name-error' : undefined}
+		/>
+	</div>
 
-		<div class="field">
-			<label for="request-email">{LABELS.email}</label>
-			{#if errors.email}<p id="request-email-error" class="error">{errors.email}</p>{/if}
-			<input
-				id="request-email"
-				name="email"
-				type="email"
-				autocomplete="email"
-				inputmode="email"
-				spellcheck="false"
-				maxlength="254"
-				required
-				aria-invalid={errors.email ? 'true' : undefined}
-				aria-describedby={errors.email ? 'request-email-error' : undefined}
-			/>
-		</div>
+	<div class="field">
+		<label for="request-email">{LABELS.email}</label>
+		{#if errors.email}<p id="request-email-error" class="error">{errors.email}</p>{/if}
+		<input
+			id="request-email"
+			name="email"
+			type="email"
+			autocomplete="email"
+			inputmode="email"
+			spellcheck="false"
+			maxlength="254"
+			required
+			aria-invalid={errors.email ? 'true' : undefined}
+			aria-describedby={errors.email ? 'request-email-error' : undefined}
+		/>
+	</div>
 
-		<div class="field">
-			<label for="request-phone">{LABELS.phone}</label>
-			{#if errors.phone}<p id="request-phone-error" class="error">{errors.phone}</p>{/if}
-			<input
-				id="request-phone"
-				name="phone"
-				type="tel"
-				autocomplete="tel"
-				maxlength="30"
-				aria-invalid={errors.phone ? 'true' : undefined}
-				aria-describedby={errors.phone ? 'request-phone-error' : undefined}
-			/>
-		</div>
+	<div class="field">
+		<label for="request-phone">{LABELS.phone}</label>
+		{#if errors.phone}<p id="request-phone-error" class="error">{errors.phone}</p>{/if}
+		<input
+			id="request-phone"
+			name="phone"
+			type="tel"
+			autocomplete="tel"
+			maxlength="30"
+			aria-invalid={errors.phone ? 'true' : undefined}
+			aria-describedby={errors.phone ? 'request-phone-error' : undefined}
+		/>
+	</div>
 
-		<div class="field">
-			<label for="request-message">{LABELS.message}</label>
-			<p id="request-message-hint" class="hint">
-				You could say what support you're looking for and when your baby is due or was born. Don't
-				include medical details.
-			</p>
-			{#if errors.message}<p id="request-message-error" class="error">{errors.message}</p>{/if}
-			<textarea
-				id="request-message"
-				name="message"
-				rows="6"
-				maxlength="1000"
-				aria-invalid={errors.message ? 'true' : undefined}
-				aria-describedby={errors.message ? 'request-message-hint request-message-error' : 'request-message-hint'}
-			></textarea>
-		</div>
-
-		<div class="visually-hidden">
-			<label for="request-website">Leave this empty</label>
-			<input id="request-website" name="website" type="text" tabindex="-1" autocomplete="off" />
-		</div>
-
-		<p class="privacy">
-			{`Your request goes to ${name}. ${PRODUCT_NAME} is the software the practice uses and stores the request for the practice. ${PRODUCT_NAME} doesn't sell it or use it to advertise to you.`}
-			The <a href="/privacy">Privacy Policy</a> says more.
+	<div class="field">
+		<label for="request-message">{LABELS.message}</label>
+		<p id="request-message-hint" class="hint">
+			You could say what support you're looking for and when your baby is due or was born. Don't
+			include medical details.
 		</p>
+		{#if errors.message}<p id="request-message-error" class="error">{errors.message}</p>{/if}
+		<textarea
+			id="request-message"
+			name="message"
+			rows="6"
+			maxlength="1000"
+			aria-invalid={errors.message ? 'true' : undefined}
+			aria-describedby={errors.message ? 'request-message-hint request-message-error' : 'request-message-hint'}
+		></textarea>
+	</div>
 
-		<button type="submit" disabled={isSending}>Send request</button>
-	</stack-l>
+	<div class="visually-hidden">
+		<label for="request-website">Leave this empty</label>
+		<input id="request-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+	</div>
+
+	<p class="privacy">
+		{`Your request goes to ${name}. ${PRODUCT_NAME} is the software the practice uses and stores the request for the practice. ${PRODUCT_NAME} doesn't sell it or use it to advertise to you.`}
+		The <a href="/privacy">Privacy Policy</a> says more.
+	</p>
+
+	<button type="submit" disabled={isSending}>Send request</button>
 </form>
 
 <style>
@@ -266,6 +262,14 @@ to leave it empty.
 	a:focus-visible {
 		outline: var(--focus-ring-width) solid var(--color-primary);
 		outline-offset: var(--focus-ring-offset);
+	}
+
+	form {
+		gap: var(--space-group);
+	}
+
+	.summary [role='alert'] {
+		gap: var(--space-3);
 	}
 
 	.summary {

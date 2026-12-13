@@ -56,26 +56,22 @@ Pirsch on the home page only.
 	{@render children()}
 
 	{#if sources.length > 0}
-		<section>
-			<stack-l>
-				<h2>Sources</h2>
-				<ul>
-					{#each sources as source (source.href)}
-						<li>
-							<a href={source.href}>{source.name}</a>
-							Checked on <time datetime={source.date.datetime}>{source.date.text}</time>.
-						</li>
-					{/each}
-				</ul>
-			</stack-l>
+		<section class="stack-l">
+			<h2>Sources</h2>
+			<ul>
+				{#each sources as source (source.href)}
+					<li>
+						<a href={source.href}>{source.name}</a>
+						Checked on <time datetime={source.date.datetime}>{source.date.text}</time>.
+					</li>
+				{/each}
+			</ul>
 		</section>
 	{/if}
 	{#if related.length > 0}
-		<section>
-			<stack-l>
-				<h2>Read next</h2>
-				<PageCards pages={related} />
-			</stack-l>
+		<section class="stack-l">
+			<h2>Read next</h2>
+			<PageCards pages={related} />
 		</section>
 	{/if}
 </ReadingPage>

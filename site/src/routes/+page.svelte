@@ -46,53 +46,42 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="MbvnhdqLauluFOdAKiUtNuHisLThCYam"></script>
 </svelte:head>
 
-<main class="page">
-	<div class="teaser">
-		<article class="letter">
-			<stack-l>
-				<SiteMark />
-				<p class="eyebrow">Coming January 2027</p>
-				<h1>{headline}</h1>
-				<p>
-					If you do this work, you already know where the hours go. Chasing a signature. Remembering who
-					is due when. Working out what you're owed, in a spreadsheet only you understand.
-				</p>
-				<p>
-					{PRODUCT_NAME} is one place for all of it, whether it's just you or a dozen doulas. It opens in
-					January 2027. It's not ready yet, and I'd rather tell you that than show you a demo.
-				</p>
-				<p>Put your name down and I'll write to you when it opens.</p>
-				<p class="signature">Mark<br /><span>Building {PRODUCT_NAME}</span></p>
-			</stack-l>
+<main class="teaser">
+		<article class="letter stack-l">
+			<SiteMark />
+			<p class="eyebrow">Coming January 2027</p>
+			<h1>{headline}</h1>
+			<p>
+				If you do this work, you already know where the hours go. Chasing a signature. Remembering who
+				is due when. Working out what you're owed, in a spreadsheet only you understand.
+			</p>
+			<p>
+				{PRODUCT_NAME} is one place for all of it, whether it's just you or a dozen doulas. It opens in
+				January 2027. It's not ready yet, and I'd rather tell you that than show you a demo.
+			</p>
+			<p>Put your name down and I'll write to you when it opens.</p>
+			<p class="signature">Mark<br /><span>Building {PRODUCT_NAME}</span></p>
 		</article>
 
-		<div class="aside">
-			<WaitlistCard action={WAITLIST_FORM_ACTION} />
-		</div>
-	</div>
-
+	<WaitlistCard action={WAITLIST_FORM_ACTION} />
 </main>
 
 <style>
-	.page {
-		padding-block: var(--space-10) var(--space-12);
-		padding-inline: var(--page-gutter);
-	}
 
 	/* The sidebar pattern with the sidebar second in the source: the card
 	   takes a basis of its own and the letter takes the rest, until the
 	   letter would fall under half the row, and then the card wraps under
 	   it. */
 	.teaser {
+		padding-block: var(--space-10) var(--space-12);
+		/* tokens:ignore -- the card's own share of the row beside the
+		   letter's measure, which belongs to this one teaser and is no
+		   length the system reuses. */
+		padding-inline: max(var(--page-gutter), (100% - var(--measure) - 24rem) / 2);
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-10);
 		align-items: flex-start;
-		/* tokens:ignore -- the card's own share of the row beside the
-		   letter's measure, which belongs to this one teaser and is no
-		   length the system reuses. */
-		max-inline-size: calc(var(--measure) + 24rem);
-		margin-inline: auto;
 	}
 
 	.letter {
@@ -102,7 +91,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		max-inline-size: var(--measure);
 	}
 
-	.aside {
+	.teaser > :global(.card) {
 		flex-basis: 20rem;
 		flex-grow: 1;
 	}

@@ -139,11 +139,9 @@ with no edit to it.
 		</ul>
 	</PageSection>
 
-	<section>
-		<stack-l>
-			<p>Put your name down and I'll write to you when {PRODUCT_NAME} opens.</p>
-			<WaitlistCard action={WAITLIST_FORM_ACTION} />
-		</stack-l>
+	<section class="stack-l">
+		<p>Put your name down and I'll write to you when {PRODUCT_NAME} opens.</p>
+		<WaitlistCard action={WAITLIST_FORM_ACTION} />
 	</section>
 </SearchPageFrame>
 

@@ -5,8 +5,8 @@ one `h1`, a few lines, and the teaser letter's signature. It is the page a
 person lands on after the waitlist form and after confirming her email
 (#1799), in place of Buttondown's own pages.
 
-The column is `center-l` and `stack-l` at their defaults, which is pure
-CSS: the measure makes it a column on a wide screen and the gutter makes
+`main` is the column: a stack, capped at the measure and centered by its padding, which
+is pure CSS: the measure makes it a column on a wide screen and the gutter makes
 it fit a 320px one, with no media query (ADR-0024).
 -->
 <script lang="ts">
@@ -23,21 +23,17 @@ it fit a 320px one, with no media query (ADR-0024).
 	let { title, children }: Properties = $props();
 </script>
 
-<main class="page">
-	<center-l>
-		<stack-l>
-			<SiteMark />
-			<h1>{title}</h1>
-			{@render children()}
-			<p class="signature">Mark<br /><span>{`Building ${PRODUCT_NAME}`}</span></p>
-		</stack-l>
-	</center-l>
+<main class="page stack-l">
+	<SiteMark />
+	<h1>{title}</h1>
+	{@render children()}
+	<p class="signature">Mark<br /><span>{`Building ${PRODUCT_NAME}`}</span></p>
 </main>
 
 <style>
 	.page {
 		padding-block: var(--space-10) var(--space-12);
-		padding-inline: var(--page-gutter);
+		padding-inline: max(var(--page-gutter), (100% - var(--measure)) / 2);
 	}
 
 	h1 {
