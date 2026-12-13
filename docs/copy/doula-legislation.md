@@ -102,7 +102,7 @@ The address is the bill's number in lowercase and the session's first year (`s86
 | `<title>` and `h1` | {Place} {number}: {title} |
 | Meta description | {Stage label}, {date}. History, sponsors, and a link to {number} on the legislature's site. |
 | Note, a card | `h2` Summary, then the note, when there is one (ours; see below) |
-| Summary, the same card, when there is no note | `h2` Summary, then the summary, then **Impact:** and the impact line when the text made it clear, then: Software wrote this. I haven't checked it. (Shortened on 2026-12-12 at the founder's request to make it less prominent; the link to the bill sits just below.) |
+| Summary, the same card, when there is no note | `h2` Summary, then the summary, then **Impact:** and the impact line when the text made it clear. No label on the card: on 2026-12-12 the founder removed it; the credit at the foot of every page says software writes the line under each bill. |
 | Only mentions | This bill mentions doulas only in its text, not in its title. (Not "title or summary", since software's summary sits just above it and does mention doulas.) |
 | `h2` | Where it stands: {stage label} |
 | Steps | Introduced, Passed one chamber, Passed both chambers, Law (Adopted for a resolution); the reached ones in full ink, the current one bold with its date. A vetoed or failed bill has no steps, only Since {date}. |
@@ -122,7 +122,7 @@ The address is the bill's number in lowercase and the session's first year (`s86
 
 ### Summaries
 
-A note is ours and is read line by line here. A summary is not: there are hundreds of bills, a new text every week, and a title alone often says nothing about what a bill does for doulas, so on 2026-12-12 the founder chose a labeled machine summary over a bare title. That is the one exception to reviewing every line, and the label is what makes it honest. The rules the summary is held to are in `SYSTEM_PROMPT` in `scripts/legislationSummaries.ts`; the code refuses a summary over 26 words or an impact line over 32, one with a link or markup, and one with a third-person pronoun, and then nothing is shown.
+A note is ours and is read line by line here. A summary is not: there are hundreds of bills, a new text every week, and a title alone often says nothing about what a bill does for doulas, so on 2026-12-12 the founder chose a labeled machine summary over a bare title. That is the one exception to reviewing every line, and the credit at the foot of each page, which says software writes these lines, is what makes it honest. The rules the summary is held to are in `SYSTEM_PROMPT` in `scripts/legislationSummaries.ts`; the code refuses a summary over 26 words or an impact line over 32, one with a link or markup, and one with a third-person pronoun, and then nothing is shown.
 
 - The summary is one sentence on what the bill does about doulas, not the whole bill: a budget's summary is its doula line. Words a 12-year-old knows, no office names, section numbers or dates.
 - The impact line starts "Doulas in" and the place, and says only what follows from the text: what a doula could do, must do, or be paid for. A study or a resolution says plainly that nothing changes for doulas yet. When the text does not make the effect clear, there is no impact line. On 2026-12-12 the founder asked for this line after reading the first round, and picked the model in a blind test of seven.

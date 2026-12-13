@@ -41,7 +41,6 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 			{#if bill.impact}
 				<p><strong>Impact:</strong> {bill.impact}</p>
 			{/if}
-			<p class="written-by">Software wrote this. I haven't checked it.</p>
 		</section>
 	{/if}
 	{#if !bill.isAboutDoulas}
@@ -125,11 +124,6 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 		font-weight: var(--text-label-weight);
 	}
 
-	.written-by {
-		color: var(--color-on-surface-variant);
-		font-size: var(--text-meta-size);
-		line-height: var(--text-meta-leading);
-	}
 
 	.ladder {
 		display: grid;
