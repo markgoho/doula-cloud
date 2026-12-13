@@ -21,6 +21,8 @@ func TestMain(m *testing.M) {
 	os.Exit(testdb.Main(m))
 }
 
+// jscpd:ignore-start -- the fixture, the worker-door drive and the cases are contractnotice's and staffnotice's, over this package's own worker and table
+
 const (
 	workerSecret  = "worker-secret-test"
 	appBaseURL    = "https://app.example.test"
@@ -233,3 +235,5 @@ func TestWorker_RetriesAMailThatFailedToSend(t *testing.T) {
 		t.Fatalf("status = %q, want pending for a retry", got.status)
 	}
 }
+
+// jscpd:ignore-end

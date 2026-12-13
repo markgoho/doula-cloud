@@ -212,13 +212,8 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			if engagementID == "" || status != void.status {
 				return "", "", "", outbox.ErrAlreadyDone
 			}
-			ok, err := p.mayOpenEngagement(ctx, tx, engagementID)
-			if err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
+			if err := p.requireMayOpen(ctx, tx, engagementID); err != nil {
 				return "", "", "", err
-			}
-			if !ok {
-				return "", "", "", outbox.ErrAlreadyDone
 			}
 			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/engagements/" + engagementID + "#void-request-" + p.subjectID
 			subject, text = void.subject, voidText(void.sentence, link)
@@ -231,13 +226,8 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			if engagementID == "" {
 				return "", "", "", outbox.ErrAlreadyDone
 			}
-			ok, err := p.mayOpenEngagement(ctx, tx, engagementID)
-			if err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
+			if err := p.requireMayOpen(ctx, tx, engagementID); err != nil {
 				return "", "", "", err
-			}
-			if !ok {
-				return "", "", "", outbox.ErrAlreadyDone
 			}
 			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/engagements/" + engagementID
 			subject, text = superbillIssuedSubject, superbillIssuedText(link)
@@ -328,14 +318,23 @@ func voidRequestState(ctx context.Context, tx *sql.Tx, requestID string) (string
 	return engagementID, status, nil
 }
 
-// mayOpenEngagement rechecks, at send time, that the recipient can still
+// requireMayOpen rechecks, at send time, that the recipient can still
 // open the Engagement: an employee, Owner or Admin always can, and a
 // contractor who is neither only while she holds a granted Attachment.
-func (p pendingRow) mayOpenEngagement(ctx context.Context, tx *sql.Tx, engagementID string) (bool, error) {
+// It returns outbox.ErrAlreadyDone when she cannot.
+func (p pendingRow) requireMayOpen(ctx context.Context, tx *sql.Tx, engagementID string) error {
 	if !p.isContractor {
-		return true, nil
+		return nil
 	}
-	return stillOn(ctx, tx, engagementID, p.recipientID)
+	on, err := stillOn(ctx, tx, engagementID, p.recipientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	if !on {
+		return outbox.ErrAlreadyDone
+	}
+	return nil
 }
 
 // issuedSuperbillEngagement reports the Engagement an issued Superbill is

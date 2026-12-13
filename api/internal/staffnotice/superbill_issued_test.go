@@ -39,6 +39,15 @@ func (f superbillFixture) notice(recipientID string) staffnotice.Notice {
 	}
 }
 
+func requireContentFree(t *testing.T, mailText string) {
+	t.Helper()
+	for _, named := range []string{adaezeFirstName, adaezeFamilyName, practiceNamed, ownerNamed} {
+		if strings.Contains(mailText, named) {
+			t.Fatalf("mail names %q: %q", named, mailText)
+		}
+	}
+}
+
 func TestWorker_MailsAnEmployedAndAContractorDoulaTheSuperbillNamingThem(t *testing.T) {
 	f := newSuperbillFixture(t)
 	f.queue(t, f.notice(f.employeeID))
@@ -56,11 +65,7 @@ func TestWorker_MailsAnEmployedAndAContractorDoulaTheSuperbillNamingThem(t *test
 		if !strings.Contains(msg.Text, "\n"+link+"\n") {
 			t.Fatalf("text = %q, want the link %q on its own line", msg.Text, link)
 		}
-		for _, named := range []string{adaezeFirstName, adaezeFamilyName, practiceNamed, ownerNamed} {
-			if strings.Contains(msg.Subject+msg.Text, named) {
-				t.Fatalf("mail names %q: %q / %q", named, msg.Subject, msg.Text)
-			}
-		}
+		requireContentFree(t, msg.Subject+msg.Text)
 	}
 	if !got[employeeUID+"@example.com"] || !got[doulaAddress] {
 		t.Fatalf("sent to %v, want the employee and the contractor", got)
