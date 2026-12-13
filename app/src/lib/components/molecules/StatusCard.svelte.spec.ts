@@ -34,11 +34,15 @@ describe('StatusCard', () => {
 		expect(page.getByRole('button').all()).toHaveLength(0);
 	});
 
-	it('keeps an email address on one line and hands over the whole of it as a title', async () => {
+	it('wraps an email address in the card rather than clipping it, so the keyboard reads all of it (#3097)', async () => {
 		const address = 'avery.long-email-address-for-testing-overflow@example-agency.org';
 		await render(StatusCard, { hue: 'info', icon: 'x', status: 'Awaiting a decision', title: address });
 
-		await expect.element(page.getByText(address)).toHaveAttribute('title', address);
+		const name = page.getByText(address);
+		await expect.element(name).not.toHaveAttribute('title');
+		const element = name.element();
+		expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
+		expect(getComputedStyle(element).textOverflow).not.toBe('ellipsis');
 	});
 
 	it('lets a name with spaces wrap and gives it no title', async () => {

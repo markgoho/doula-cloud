@@ -963,7 +963,7 @@
 			--pane-measure: var(--entry-measure);
 		}
 
-		.pane section > stack-l > :global(*:not(.frame, .cards)) {
+		.pane section > stack-l > :global(*:not(.frame, .cards, dialog)) {
 			max-inline-size: var(--pane-measure);
 		}
 

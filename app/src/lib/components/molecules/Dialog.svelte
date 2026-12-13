@@ -88,6 +88,7 @@
 
 		/* tokens:ignore -- the wide panel's cap, the same decision. */
 		dialog.wide {
+			inline-size: min(46rem, calc(100dvw - var(--space-8)));
 			max-inline-size: min(46rem, calc(100dvw - var(--space-8)));
 		}
 

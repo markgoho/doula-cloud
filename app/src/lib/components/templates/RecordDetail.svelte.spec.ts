@@ -670,6 +670,18 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		expect(open).toBe('none');
 	});
 
+	it('leaves a dialog in a pane its own width, not the pane\'s reading measure (#3097)', async () => {
+		await page.viewport(1400, 900);
+		const content = createRawSnippet(() => ({ render: () => '<dialog>Wide</dialog>' }));
+		const { container } = await listSetup({
+			sections: lineSections.map((section) => (section.heading === 'Visits' ? { ...section, content } : section)),
+			sectionList: list({ picked: 'visits' })
+		});
+		await expect.poll(() => container.querySelector(':scope #visits dialog')).not.toBeNull();
+
+		expect(getComputedStyle(container.querySelector(':scope #visits dialog')!).maxInlineSize).toBe('none');
+	});
+
 	it('holds each line beside the pane to the row height', async () => {
 		await page.viewport(1400, 900);
 		const { container } = await listSetup();

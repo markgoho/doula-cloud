@@ -241,10 +241,12 @@ describe('InvoiceSection.svelte', () => {
 	// #2059: a row per Invoice, its status a Badge of its own.
 	// #2146: titled by its number, then the day it was raised, as drawn.
 	it('lists an Invoice by its number, with the day it is due, its formatted amount and its status', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-06-15T15:00:00Z'));
 		await setup({ invoices: [invoiceOpen], billing: 'unset' });
 
 		await expect.element(invoiceTitle('STRIPE-in_1')).toBeVisible();
-		await expect.element(invoiceFact(/Due Jan 31(, 2026)?$/)).toBeVisible();
+		await expect.element(invoiceFact(/Due Jan 31$/)).toBeVisible();
 		expect(document.querySelector('.record-view .record')!.textContent).not.toContain('Sent');
 		await expect.element(invoiceFact('$150.00')).toBeVisible();
 		await expect.element(invoiceFact('Owed')).toBeVisible();
@@ -306,10 +308,12 @@ describe('InvoiceSection.svelte', () => {
 	// timezone, and it prints as that day in any reader zone, behind UTC
 	// or ahead of it.
 	it('shows a paid Invoice on the day its Payment was recorded, month first', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-06-15T15:00:00Z'));
 		await setup({ invoices: [invoicePaid] });
 
 		await expect.element(invoiceFact('Paid')).toBeVisible();
-		await expect.element(invoiceFact(/Paid Jan 5(, 2026)?$/)).toBeVisible();
+		await expect.element(invoiceFact(/Paid Jan 5$/)).toBeVisible();
 	});
 
 	it('falls back to the raw status string for a status with no known label', async () => {
@@ -1773,6 +1777,8 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 	const partBilled: ContractBilling = { priceCents: 450_000, billedCents: 150_000, unbilledCents: 300_000 };
 
 	it('says what is owed, what is billed of the fee and what is not billed yet, as three figures', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-06-15T15:00:00Z'));
 		await setup({
 			invoices: [invoiceOpen],
 			billing: partBilled,
@@ -1786,7 +1792,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		expect(page.getByText('of the $4,500.00 fee').elements()).toHaveLength(2);
 		await expect.element(page.getByText('$1,500.00', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('$3,000.00', { exact: true })).toBeVisible();
-		await expect.element(page.getByText(/^Due Jan 31(, 2026)?$/).first()).toBeVisible();
+		await expect.element(page.getByText(/^Due Jan 31$/).first()).toBeVisible();
 	});
 
 	it('names the overdue part of what is owed, with a mark, under the Owed figure', async () => {
@@ -1966,9 +1972,11 @@ describe('InvoiceSection.svelte stating the amount and the due day (#2832)', () 
 	const partBilled: ContractBilling = { priceCents: 450_000, billedCents: 150_000, unbilledCents: 300_000 };
 
 	it('states the amount and the due day on one line and asks neither question', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-06-15T15:00:00Z'));
 		await setupDue({ billing: partBilled });
 
-		await expect.element(page.getByText(/^due Dec 10(, 2026)?$/)).toBeVisible();
+		await expect.element(page.getByText(/^due Dec 10$/)).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Change' })).toHaveAttribute('aria-expanded', 'false');
 		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
 		await expect.element(page.getByText('When is this Invoice due?')).not.toBeInTheDocument();
@@ -2034,9 +2042,11 @@ describe('InvoiceSection.svelte stating the amount and the due day (#2832)', () 
 	});
 
 	it('shows a contractor the due day only', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-06-15T15:00:00Z'));
 		const { onCreate } = await setupDue({ canReadInvoiceMoney: false, billing: 'unset' });
 
-		await expect.element(page.getByText(/^due Dec 10(, 2026)?$/)).toBeVisible();
+		await expect.element(page.getByText(/^due Dec 10$/)).toBeVisible();
 
 		await openChange();
 		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
