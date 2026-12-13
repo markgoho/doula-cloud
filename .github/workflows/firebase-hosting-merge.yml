@@ -9,8 +9,7 @@ on:
       # change to it changes the site.
       - "app/src/lib/styles/**"
       - "firebase.json"
-      # #441's pre-build step generates a page per published Practice, so
-      # the generator and the script that runs it are site sources too.
+      # The build unpacks the Practice-page bundle with this script (#3341).
       - "scripts/sync-practice-pages.ts"
       - "package.json"
       # The `firebase-tools` pin and the retry the deploy step runs
@@ -18,12 +17,6 @@ on:
       - "bun.lock"
       - "scripts/firebase-tools.sh"
       - ".github/workflows/firebase-hosting-merge.yml"
-  # A Practice publishing her page (#441) produces no commit, so no push
-  # trigger can ever see it. The BFF fires this event instead, from a
-  # queued rebuild (#443) -- one named type, so the workflow answers to
-  # this and to nothing else anyone might send.
-  repository_dispatch:
-    types: [practice-page-published]
   # /terms and /privacy show the version in force at the moment of the
   # build (site/src/lib/legal.ts, #1816), and a version starts at
   # midnight UTC on its date with no commit to mark it. A daily build
@@ -34,7 +27,9 @@ on:
   schedule:
     - cron: '23 0 * * *'
   # legislation.yml starts a deploy once it has committed a new snapshot to
-  # data/legislation (#3242), so the bills are current the same day.
+  # data/legislation (#3242), so the bills are current the same day, and
+  # practice-pages.yml starts one once it has uploaded a new Practice-page
+  # bundle (#3341).
   workflow_dispatch: {}
 
 permissions:
@@ -55,73 +50,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
-  # The build's sync step reads tables a migration in the same push may have
-  # just granted `site_builder` (00190, #3204), and this workflow starts at
-  # the same moment as ci.yml, whose `migrate` job applies that migration.
-  # So the build waits for the CI run of this commit: `migrate` succeeded
-  # (go), `migrate` skipped (go: a site-only push skips api, app and ops and
-  # so migrate, #3266, and has nothing to apply), `migrate` failed (stop: the
-  # migration is not applied). A CI run canceled outright by a newer push
-  # (#1207) never ran `migrate`, but the newer push's `migrate` applies every
-  # migration up to its own head, so the wait follows the newest trunk run
-  # instead. It reads the CI run rather than using a `workflow_run` trigger
-  # because that trigger would not answer the schedule, `repository_dispatch`
-  # and `workflow_dispatch` starts, which build the trunk head the same way.
-  wait-for-migrate:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 45
-    permissions:
-      actions: read
-    steps:
-      - name: Wait for this commit's migrate job
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          deadline=$((SECONDS + 2400))
-          followed=""
-          while [ "${SECONDS}" -lt "${deadline}" ]; do
-            run_id="${followed}"
-            if [ -z "${run_id}" ]; then
-              run_id=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow ci.yml --event push --commit "${GITHUB_SHA}" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-            fi
-            if [ -z "${run_id}" ]; then
-              echo "No CI run for ${GITHUB_SHA} yet; waiting."
-            else
-              run_json=$(gh run view "${run_id}" --repo "${GITHUB_REPOSITORY}" --json status,conclusion,jobs)
-              migrate=$(jq -r '[.jobs[] | select(.name == "migrate") | .conclusion][0] // ""' <<< "${run_json}")
-              status=$(jq -r '.status' <<< "${run_json}")
-              conclusion=$(jq -r '.conclusion // ""' <<< "${run_json}")
-              echo "CI run ${run_id}: ${status} ${conclusion}, migrate: ${migrate:-pending}"
-              case "${migrate}" in
-                success | skipped)
-                  exit 0
-                  ;;
-                failure | timed_out)
-                  echo "::error::migrate did not succeed in CI run ${run_id}; rerun this workflow once a migrate has."
-                  exit 1
-                  ;;
-              esac
-              if [ "${status}" = "completed" ]; then
-                if [ "${conclusion}" != "cancelled" ]; then
-                  exit 0
-                fi
-                newest=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow ci.yml --event push --branch trunk --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-                if [ -z "${newest}" ] || [ "${newest}" = "${run_id}" ]; then
-                  echo "::error::CI run ${run_id} was canceled and no newer trunk run exists; rerun this workflow once a migrate has succeeded."
-                  exit 1
-                fi
-                echo "CI run ${run_id} was canceled; following the newest trunk run, ${newest}."
-                followed="${newest}"
-                continue
-              fi
-            fi
-            sleep 20
-          done
-          echo "::error::Timed out waiting for migrate on ${GITHUB_SHA}."
-          exit 1
-
   build:
-    needs: wait-for-migrate
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -132,8 +61,8 @@ jobs:
 
       - uses: ./.github/actions/forbid-node
 
-      # site/ only: the sync script needs nothing beyond Bun's own SQL
-      # client, so the root install would be time spent on nothing.
+      # site/ only: the unpack step needs nothing beyond Bun itself, so the
+      # root install would be time spent on nothing.
       - name: Install dependencies
         run: bun install --cwd site --frozen-lockfile
 
@@ -144,35 +73,12 @@ jobs:
           workload_identity_provider: projects/850855848778/locations/global/workloadIdentityPools/github-actions/providers/github
           service_account: github-action-733741680@doula-cloud.iam.gserviceaccount.com
 
-      # Same download and retry as ci.yml's migrate job -- Google's
-      # storage bucket rather than a GitHub release asset, because the
-      # shared-runner download path is flaky.
-      - name: Install cloud-sql-proxy
-        run: |
-          for attempt in 1 2 3; do
-            if curl -o /usr/local/bin/cloud-sql-proxy -fsSL https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.25.2/cloud-sql-proxy.linux.amd64; then
-              chmod +x /usr/local/bin/cloud-sql-proxy
-              exit 0
-            fi
-            echo "cloud-sql-proxy install attempt ${attempt} failed; retrying in 10s..."
-            sleep 10
-          done
-          exit 1
-
-      # One of the two secret payloads any CI job reads as
-      # github-action-733741680@ (the other is ci.yml's migration DSN).
-      # Since #1078 that account holds no project-wide secretAccessor: it
-      # has roles/secretmanager.secretAccessor on this secret alone, as a
-      # google_secret_manager_secret_iam_member in terraform/secrets.tf.
-      # So adding a get-secretmanager-secrets step to a workflow is no
-      # longer enough on its own -- a new secret needs its own grant
-      # beside it, or the step 403s.
-      - name: Fetch the site builder DSN
-        id: secrets
-        uses: google-github-actions/get-secretmanager-secrets@v3
-        with:
-          secrets: |-
-            dsn:doula-cloud/doula-cloud-pg-site-builder-dsn
+      # practice-pages.yml writes this one object (#3341). A missing,
+      # empty or wrong-format bundle fails `unpack`, so a site with no
+      # Practice pages is never built; the live pages, whose URLs Stripe
+      # holds (#382), stay as they were.
+      - name: Fetch the Practice-page bundle
+        run: gcloud storage cp gs://doula-cloud-site-data/practice-pages.json "${RUNNER_TEMP}/practice-pages.json"
 
       # The newest weekly snapshot of the bills that mention doulas (#3242),
       # which legislation.yml commits to data/legislation. Before the first
@@ -197,39 +103,10 @@ jobs:
           git show FETCH_HEAD:legislation.json > site/src/lib/data/legislation.json
           jq -e '(.checkedOn | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) and (.bills | type == "array")' site/src/lib/data/legislation.json > /dev/null
 
-      # SYNC_PRACTICE_PAGES=required is what makes an unreachable
-      # database fail this job instead of quietly building a site with no
-      # Practice pages in it. A failed build uploads no artifact, the
-      # deploy job never runs, and the live pages -- whose URLs Stripe
-      # holds under an ongoing review (#382) -- stay exactly as they were.
       - name: Build the site
-        env:
-          SITE_BUILDER_DSN: ${{ steps.secrets.outputs.dsn }}
         run: |
-          # --health-check publishes /readiness on --http-port, which is
-          # the proxy's own answer to "are you listening yet".
-          cloud-sql-proxy --port 5432 --health-check --http-address 127.0.0.1 --http-port 9090 \
-            doula-cloud:us-central1:doula-cloud-pg &
-          proxy_pid=$!
-          trap 'kill "${proxy_pid}"' EXIT
-          for attempt in $(seq 1 30); do
-            if curl -fs http://127.0.0.1:9090/readiness > /dev/null; then break; fi
-            if [ "${attempt}" -eq 30 ]; then
-              echo "cloud-sql-proxy never reported ready"
-              exit 1
-            fi
-            sleep 1
-          done
-          # The secret is postgres://user:pass@_/dbname, the same shape
-          # ci.yml's migrate DSN has: the host in it is a placeholder,
-          # because the only reachable address is the proxy on localhost.
-          without_scheme="${SITE_BUILDER_DSN#postgres://}"
-          userpass="${without_scheme%%@*}"
-          rest="${without_scheme#*@}"
-          db_name="${rest##*/}"
-          export SYNC_PRACTICE_PAGES=required
-          export DATABASE_URL="postgres://${userpass}@127.0.0.1:5432/${db_name%%\?*}?sslmode=disable"
-          bun run build
+          bun scripts/sync-practice-pages.ts unpack "${RUNNER_TEMP}/practice-pages.json"
+          bun run --cwd site build
 
       - name: Upload the site build
         uses: actions/upload-artifact@v7

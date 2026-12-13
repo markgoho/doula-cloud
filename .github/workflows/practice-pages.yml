@@ -11,6 +11,12 @@ on:
       - "api/db/migrations/**"
       - "scripts/sync-practice-pages.ts"
       - ".github/workflows/practice-pages.yml"
+  # A Practice publishing her page (#441) produces no commit, so no push
+  # trigger can ever see it. The BFF fires this event instead, from a
+  # queued rebuild (#443) -- one named type, so the workflow answers to
+  # this and to nothing else anyone might send.
+  repository_dispatch:
+    types: [practice-page-published]
   # Ahead of the site's own 00:23 build: a Practice entering her deletion
   # window (ADR-0070) changes the query's answer with no commit.
   schedule:
@@ -20,6 +26,8 @@ on:
 permissions:
   contents: read
   id-token: write
+  # Start the site deploy.
+  actions: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -146,3 +154,8 @@ jobs:
       # the new one, never a mix.
       - name: Upload the bundle
         run: gcloud storage cp "${RUNNER_TEMP}/practice-pages.json" gs://doula-cloud-site-data/practice-pages.json
+
+      - name: Start the site deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run firebase-hosting-merge.yml --ref trunk

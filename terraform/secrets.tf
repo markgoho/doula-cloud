@@ -346,10 +346,10 @@ resource "google_secret_manager_secret_iam_member" "pg_migrate_dsn_deploy_access
 }
 
 # Read by CI, like `pg_migrate_dsn` above and by the same identity: the
-# `build` job in `firebase-hosting-merge.yml` fetches it so #441's per-Practice
-# page generator can reach the database through the Cloud SQL Auth Proxy. That
-# job runs `SYNC_PRACTICE_PAGES=required`, so losing this grant is a failed
-# site build rather than a site quietly published with no Practice pages in it.
+# `bundle` job in `practice-pages.yml` fetches it so #441's per-Practice page
+# query can reach the database through the Cloud SQL Auth Proxy (#3341).
+# Losing this grant fails that job, and the site keeps building from the last
+# bundle rather than publishing one with no Practice pages in it.
 resource "google_secret_manager_secret" "pg_site_builder_dsn" {
   annotations         = {}
   deletion_policy     = "DELETE"
