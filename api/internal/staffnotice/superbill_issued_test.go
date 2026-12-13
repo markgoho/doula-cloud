@@ -58,14 +58,11 @@ func TestWorker_MailsAnEmployedAndAContractorDoulaTheSuperbillNamingThem(t *test
 	got := map[string]bool{}
 	for _, msg := range sent {
 		got[msg.To] = true
-		if msg.Subject != "A superbill naming you was issued on DoulaCloud" {
-			t.Fatalf("subject = %q", msg.Subject)
-		}
-		link := appBaseURL + "/practices/" + f.practiceID + "/engagements/" + f.engagementID
-		if !strings.Contains(msg.Text, "\n"+link+"\n") {
-			t.Fatalf("text = %q, want the link %q on its own line", msg.Text, link)
-		}
 		requireContentFree(t, msg.Subject+msg.Text)
+		link := appBaseURL + "/practices/" + f.practiceID + "/engagements/" + f.engagementID
+		if msg.Subject != "A superbill naming you was issued on DoulaCloud" || !strings.Contains(msg.Text, "\n"+link+"\n") {
+			t.Fatalf("mail = %q / %q, want the subject and the link %q on its own line", msg.Subject, msg.Text, link)
+		}
 	}
 	if !got[employeeUID+"@example.com"] || !got[doulaAddress] {
 		t.Fatalf("sent to %v, want the employee and the contractor", got)

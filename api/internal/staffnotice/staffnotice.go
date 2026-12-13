@@ -212,10 +212,10 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			if engagementID == "" || status != void.status {
 				return "", "", "", outbox.ErrAlreadyDone
 			}
-			if err := p.requireMayOpen(ctx, tx, engagementID); err != nil {
+			link, err := p.openableLink(ctx, tx, mailer.AppBaseURL, engagementID, "#void-request-"+p.subjectID)
+			if err != nil {
 				return "", "", "", err
 			}
-			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/engagements/" + engagementID + "#void-request-" + p.subjectID
 			subject, text = void.subject, voidText(void.sentence, link)
 		case KindSuperbillIssued:
 			engagementID, err := issuedSuperbillEngagement(ctx, tx, p.subjectID)
@@ -226,10 +226,10 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			if engagementID == "" {
 				return "", "", "", outbox.ErrAlreadyDone
 			}
-			if err := p.requireMayOpen(ctx, tx, engagementID); err != nil {
+			link, err := p.openableLink(ctx, tx, mailer.AppBaseURL, engagementID, "")
+			if err != nil {
 				return "", "", "", err
 			}
-			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/engagements/" + engagementID
 			subject, text = superbillIssuedSubject, superbillIssuedText(link)
 		default:
 			// coverage:ignore reason: staff_notice_kind admits no value without a case here
@@ -316,6 +316,15 @@ func voidRequestState(ctx context.Context, tx *sql.Tx, requestID string) (string
 		return "", "", fmt.Errorf("staffnotice: read void request: %w", err)
 	}
 	return engagementID, status, nil
+}
+
+// openableLink is the link to the Engagement's page, or outbox.ErrAlreadyDone
+// when she can no longer open it.
+func (p pendingRow) openableLink(ctx context.Context, tx *sql.Tx, baseURL, engagementID, fragment string) (string, error) {
+	if err := p.requireMayOpen(ctx, tx, engagementID); err != nil {
+		return "", err
+	}
+	return baseURL + "/practices/" + p.practiceID + "/engagements/" + engagementID + fragment, nil
 }
 
 // requireMayOpen rechecks, at send time, that the recipient can still
