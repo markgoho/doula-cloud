@@ -64,7 +64,7 @@ func TestDormantList_MarksAPracticeForTesting(t *testing.T) {
 
 	page := decodeList(t, s.list("/api/practices/dormant", s.signedInCookie()))
 
-	if len(page.Items) != 1 || string(page.Items[0]["forTesting"]) != "true" {
+	if len(page.Items) != 1 || string(page.Items[0][fieldForTesting]) != jsonTrue {
 		t.Fatalf("items = %+v, want the Practice listed and marked for testing", page.Items)
 	}
 }

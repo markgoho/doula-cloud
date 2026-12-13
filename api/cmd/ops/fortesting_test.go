@@ -207,7 +207,7 @@ func TestPracticeList_SaysWhichPracticesAreForTesting(t *testing.T) {
 
 	page := decodeList(t, s.list("/api/practices", cookie))
 
-	if len(page.Items) != 1 || string(page.Items[0][fieldForTesting]) != "true" {
+	if len(page.Items) != 1 || string(page.Items[0][fieldForTesting]) != jsonTrue {
 		t.Errorf("items = %v, want the one Practice marked for testing", page.Items)
 	}
 }

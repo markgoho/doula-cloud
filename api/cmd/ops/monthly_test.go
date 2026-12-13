@@ -15,8 +15,11 @@ import (
 )
 
 const (
-	nameField = "name"
-	september = "2026-09"
+	nameField   = "name"
+	fieldBought = "creditsBought"
+	fieldSpent  = "creditsSpent"
+	jsonTrue    = "true"
+	september   = "2026-09"
 )
 
 var newYork = mustNewYork()
@@ -123,7 +126,7 @@ func TestMonthlyCredits_CountsTheMonthAskedForPerPracticeWithTotals(t *testing.T
 	if compactJSON(t, string(got)) != want {
 		t.Errorf("practices =\n%s\nwant\n%s", got, want)
 	}
-	if want := map[string]int{"creditsBought": 13, "creditsSpent": 2, "practicesBoughtAgain": 1}; !maps.Equal(read.Totals, want) {
+	if want := map[string]int{fieldBought: 13, fieldSpent: 2, "practicesBoughtAgain": 1}; !maps.Equal(read.Totals, want) {
 		t.Errorf("totals = %v, want %v", read.Totals, want)
 	}
 }
@@ -139,13 +142,13 @@ func TestMonthlyCredits_ListsAPracticeForTestingMarkedAndCountsItInNoTotal(t *te
 
 	read := decodeMonthly(t, s.monthly("?month="+september, s.signedInCookie()))
 
-	if len(read.Practices) != 2 || string(read.Practices[0]["forTesting"]) != "true" || string(read.Practices[1]["forTesting"]) != "false" {
+	if len(read.Practices) != 2 || string(read.Practices[0][fieldForTesting]) != jsonTrue || string(read.Practices[1][fieldForTesting]) != "false" {
 		t.Fatalf("practices = %v, want the test Practice listed, marked, then the real one", read.Practices)
 	}
-	if string(read.Practices[0]["creditsBought"]) != "7" {
-		t.Errorf("test Practice bought = %s, want 7: the row keeps its own figures", read.Practices[0]["creditsBought"])
+	if string(read.Practices[0][fieldBought]) != "7" {
+		t.Errorf("test Practice bought = %s, want 7: the row keeps its own figures", read.Practices[0][fieldBought])
 	}
-	if want := map[string]int{"creditsBought": 10, "creditsSpent": 2, "practicesBoughtAgain": 1}; !maps.Equal(read.Totals, want) {
+	if want := map[string]int{fieldBought: 10, fieldSpent: 2, "practicesBoughtAgain": 1}; !maps.Equal(read.Totals, want) {
 		t.Errorf("totals = %v, want %v: only the real Practice counts", read.Totals, want)
 	}
 }
