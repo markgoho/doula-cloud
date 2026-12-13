@@ -3,7 +3,6 @@ package main
 import (
 	"database/sql"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"doula-cloud/api/internal/apierr"
@@ -34,19 +33,30 @@ type forTestingActDetails struct {
 	RequestKey string `json:"requestKey"`
 }
 
-func readForTesting(r *http.Request, tx *sql.Tx, practiceID string) (forTestingView, error) {
+// beginForTesting opens the transaction and reads the Practice's mark,
+// answering 404 or 500 itself when it cannot; the caller rolls back.
+func beginForTesting(w http.ResponseWriter, r *http.Request, db *sql.DB, practiceID string) (*sql.Tx, forTestingView, bool) {
 	var v forTestingView
+	tx, ok := dbtx.Begin(w, r, db)
+	if !ok {
+		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
+		return nil, v, false
+	}
 	err := tx.QueryRowContext(r.Context(),
 		`SELECT practice_name, for_testing FROM ops_practice_for_testing($1)`, practiceID,
 	).Scan(&v.PracticeName, &v.ForTesting)
 	if errors.Is(err, sql.ErrNoRows) {
-		return v, errNoPractice
+		dbtx.Rollback(tx)
+		apierr.Write(w, http.StatusNotFound, apierr.CodeNotFound, msgPracticeNotFound, nil)
+		return nil, v, false
 	}
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return v, fmt.Errorf("read for testing: %w", err)
+		dbtx.Rollback(tx)
+		writeInternal(w)
+		return nil, v, false
 	}
-	return v, nil
+	return tx, v, true
 }
 
 func forTestingCheckRead(db *sql.DB) http.HandlerFunc {
@@ -55,62 +65,35 @@ func forTestingCheckRead(db *sql.DB) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		tx, ok := dbtx.Begin(w, r, db)
+		tx, v, ok := beginForTesting(w, r, db, practiceID)
 		if !ok {
-			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		defer dbtx.Rollback(tx)
-		v, err := readForTesting(r, tx, practiceID)
-		if errors.Is(err, errNoPractice) {
-			apierr.Write(w, http.StatusNotFound, apierr.CodeNotFound, msgPracticeNotFound, nil)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB failure, not exercised by unit tests
-			writeInternal(w)
-			return
-		}
+		dbtx.Rollback(tx)
 		apierr.WriteJSON(w, http.StatusOK, v)
 	}
 }
 
 func forTestingAct(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		var req forTestingRequest
+		requestKey, ok := requestKeyOf(w, r, "change")
+		if !ok || !decodeDeclared(w, r, forTestingFields, msgForTestingOtherField, &req) {
+			return
+		}
 		practiceID, ok := practiceIDFrom(w, r)
 		if !ok {
 			return
 		}
-		requestKey, ok := requestKeyOf(w, r, "change")
+		tx, v, ok := beginForTesting(w, r, db, practiceID)
 		if !ok {
-			return
-		}
-		var req forTestingRequest
-		if !decodeDeclared(w, r, forTestingFields, msgForTestingOtherField, &req) {
-			return
-		}
-
-		op := signedIn(r)
-		tx, ok := dbtx.Begin(w, r, db)
-		if !ok {
-			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
 		defer dbtx.Rollback(tx)
 
-		v, err := readForTesting(r, tx, practiceID)
-		if errors.Is(err, errNoPractice) {
-			apierr.Write(w, http.StatusNotFound, apierr.CodeNotFound, msgPracticeNotFound, nil)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB failure, not exercised by unit tests
-			writeInternal(w)
-			return
-		}
-
+		op := signedIn(r)
 		var priorAction string
-		err = tx.QueryRowContext(r.Context(),
+		err := tx.QueryRowContext(r.Context(),
 			`SELECT action FROM operator_acts
 			  WHERE operator_id = $1 AND subject_id = $2 AND action IN ($3, $4) AND details->>'requestKey' = $5`,
 			op.ID, practiceID, actMarkedForTesting, actUnmarkedForTesting, requestKey).Scan(&priorAction)
