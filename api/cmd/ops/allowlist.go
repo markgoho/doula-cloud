@@ -17,7 +17,7 @@ import (
 const (
 	msgSignupOtherField    = "Send only the address and whether it is for testing. Who adds it comes from your sign-in."
 	msgSignupAddressFormat = "Enter an email address in the correct format, like name@example.com"
-	msgSignupKeyReused     = "This Idempotency-Key was already used to add a different address. Nothing has changed."
+	msgSignupKeyReused     = "This Idempotency-Key was already used for a different add. Nothing has changed."
 	msgSignupAlreadyAdded  = "%s is already on the signup allowlist. It was added on %s, and nothing has changed."
 	msgSignupAddRaced      = "%s was added to the signup allowlist while this add was being made, so nothing has changed."
 )
