@@ -174,9 +174,23 @@ jobs:
 
       # A refused submission warns and never fails the deploy: the site is
       # already live, and Bing still reads the sitemap on its own.
+      #
+      # IndexNow checks the key file when it receives the submission, so the
+      # step first waits for the CDN to serve the deployed key. The first
+      # run's 403 (#3352) was most likely a 404 the CDN still had cached.
       - name: Tell IndexNow what changed
         continue-on-error: true
-        run: bun scripts/indexnow.ts "${RUNNER_TEMP}/previous-sitemap.xml" site/build/sitemap.xml
+        run: |
+          key=$(tr -d '[:space:]' < site/static/indexnow.txt)
+          for attempt in $(seq 1 20); do
+            live=$(curl -fsS --max-time 10 -H 'Cache-Control: no-cache' https://doula.cloud/indexnow.txt | tr -d '[:space:]' || true)
+            if [ "${live}" = "${key}" ]; then break; fi
+            if [ "${attempt}" -eq 20 ]; then
+              echo "::warning::https://doula.cloud/indexnow.txt never served the key; IndexNow will refuse it."
+            fi
+            sleep 15
+          done
+          bun scripts/indexnow.ts "${RUNNER_TEMP}/previous-sitemap.xml" site/build/sitemap.xml
 
       # #443: prove each published page resolves, and mark the Practice
       # when it does not.
