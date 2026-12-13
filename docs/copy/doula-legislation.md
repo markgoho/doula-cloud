@@ -118,7 +118,7 @@ The address is the bill's number in lowercase and the session's first year (`s86
 
 | Bill | Note | Read from |
 |---|---|---|
-| NY S8622, 2025 | Asks the state Department of Health to study how hospitals and birth centers work with doulas, and recommend how the state could designate doula-friendly places. The report is due by December 31, 2027. The bill sets no new rule for hospitals. | The bill's text, <https://legislation.nysenate.gov/pdf/bills/2025/S8622>, read 2026-12-12: § 2803-j-1 subdivisions 1 to 3, and no section that binds a facility |
+| _none_ | NY S8622's note was removed on 2026-12-12, at the founder's request, so its page shows the summary and impact line like every other bill. | |
 
 ### Summaries
 
