@@ -44,7 +44,7 @@
  * full width.
  */
 /*
- * Stack, Center and Cluster are each a class of the same name as well
+ * Stack and Cluster are each a class of the same name as well
  * (ADR-0003, amended 2026-12-12), so an element that already has a
  * meaning -- a `section`, a `form`, a `nav` -- is the stack itself, with
  * no primitive nested in it only to space its children.
@@ -73,8 +73,7 @@ box-l[invert] {
 }
 
 /* Center */
-center-l,
-.center-l {
+center-l {
 	display: block;
 	box-sizing: content-box;
 	margin-inline: auto;

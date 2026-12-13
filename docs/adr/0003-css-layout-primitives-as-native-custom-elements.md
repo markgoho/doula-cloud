@@ -16,11 +16,11 @@ All 13 primitives are built in one foundation-wiring pass rather than sequenced 
 
 Filed as [#2400](https://github.com/markgoho/doula-cloud/issues/2400). `OverviewHub`'s rail was the last `<sidebar-l>` in `app/src`, and no recorded design names a screen that needs one, so the primitive, its `side` option, its rules in `primitives.css` and its spec are gone. It was built ahead of any consumer in the one pass above. ADR-0018 measures a component by its consumers, and a primitive with none is the same question. A later screen that needs a Sidebar brings it back on its first consumer.
 
-## Amendment, 2026-12-12: Stack, Center and Cluster are classes as well
+## Amendment, 2026-12-12: Stack and Cluster are classes as well
 
 A primitive that is only an element cannot be the element that already has a meaning. A `section`, a `form`, a `nav` or a `footer` that needed to be a stack held a `stack-l` as its only child, so the marketing site wrote two elements for one box about 800 times across its 80 pages (`PageSection` alone, 371). A configuring attribute such as `space` also needs the JavaScript half, which the site never loads, so `RequestForm` asked for two gaps it never got.
 
-- **`.stack-l`, `.center-l` and `.cluster-l` carry the same default rule as the element of the same name,** in `primitives.css`. `<section class="stack-l">` is the stack. The class is CSS alone, the lowest rung the Rule of Least Power has, and a caller changes its gap with an ordinary scoped rule.
+- **`.stack-l` and `.cluster-l` carry the same default rule as the element of the same name,** in `primitives.css`. `<section class="stack-l">` is the stack. The class is CSS alone, the lowest rung the Rule of Least Power has, and a caller changes its gap with an ordinary scoped rule.
 - **The element stays** for a box with no meaning of its own, such as a group of paragraphs, and for an instance configured by attribute in `app/`.
-- **An element whose only child is one of these three primitives is refused on the site** by `site/src/lib/nesting.usage.spec.ts`; `nesting:ignore` and a reason is the override.
-- **A cap that shared a box with a gutter is the box's own padding:** `padding-inline: max(var(--page-gutter), (100% - var(--page-wide)) / 2)` does what a padded `div` around a `center-l` did, in one element, and still works when the page is a flex item.
+- **An element whose only child is a Stack, a Center or a Cluster is refused on the site** by `site/src/lib/nesting.usage.spec.ts`; `nesting:ignore` and a reason is the override.
+- **A cap that shared a box with a gutter is the box's own padding:** `padding-inline: max(var(--page-gutter), (100% - var(--page-wide)) / 2)` does what a padded `div` around a `center-l` did, in one element, and still works when the page is a flex item. So Center needs no class: the site has no `center-l` left.

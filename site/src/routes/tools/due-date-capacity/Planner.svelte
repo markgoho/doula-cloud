@@ -77,23 +77,21 @@ the visitor changes a field, and nothing leaves the page.
 			<stack-l>
 				<div bind:this={list} class="rows">
 					{#each rows as row, index (row.id)}
-						<div class="row">
-							<div class="field">
-								<label for={`due-${row.id}`}>Due date {index + 1}</label>
-								<div class="inline">
-									<input id={`due-${row.id}`} type="date" bind:value={row.value} aria-describedby={`window-${row.id}`} />
-									{#if rows.length > 1}
-										<button type="button" class="quiet" aria-label="Remove due date {index + 1}" onclick={() => removeRow(row.id)}>Remove</button>
-									{/if}
-								</div>
-								<p id={`window-${row.id}`} class="hint">
-									{#if parsed[index] === undefined}
-										&nbsp;
-									{:else}
-										Window: {windowWords(parsed[index])}
-									{/if}
-								</p>
+						<div class="field">
+							<label for={`due-${row.id}`}>Due date {index + 1}</label>
+							<div class="inline">
+								<input id={`due-${row.id}`} type="date" bind:value={row.value} aria-describedby={`window-${row.id}`} />
+								{#if rows.length > 1}
+									<button type="button" class="quiet" aria-label="Remove due date {index + 1}" onclick={() => removeRow(row.id)}>Remove</button>
+								{/if}
 							</div>
+							<p id={`window-${row.id}`} class="hint">
+								{#if parsed[index] === undefined}
+									&nbsp;
+								{:else}
+									Window: {windowWords(parsed[index])}
+								{/if}
+							</p>
 						</div>
 					{/each}
 				</div>

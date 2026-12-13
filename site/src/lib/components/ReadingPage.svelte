@@ -10,7 +10,7 @@ Every page on the site is this today -- /support and each Practice
 page at /p/<slug> -- which is what the Hugo site's two layouts each
 wrote out in full.
 
-The page is one box: a stack from app/'s own layout primitives (ADR-0003),
+The page is one box, its `main`: a stack from app/'s own layout primitives (ADR-0003),
 capped at --page-wide and centered by its own padding, which is never
 less than the gutter. Pure
 CSS, so a page that ships no JavaScript needs none. No media query
@@ -66,26 +66,24 @@ make each of them ambiguous to a screen reader.
 	{/if}
 {/snippet}
 
-<div class="page reading-page stack-l sections">
-	<main class="stack-l sections" {...mainAttributes}>
-		{#if markLinksHome}
-			<stack-l class="masthead">
-				<a class="home" href="/" aria-label={PRODUCT_NAME}><SiteMark /></a>
-				{@render heading()}
-			</stack-l>
-		{:else}
+<main class="page reading-page stack-l sections" {...mainAttributes}>
+	{#if markLinksHome}
+		<stack-l class="masthead">
+			<a class="home" href="/" aria-label={PRODUCT_NAME}><SiteMark /></a>
 			{@render heading()}
-		{/if}
-		{@render children()}
-	</main>
-
-	{#if date}
-		<p class="updated">
-			Last updated <time datetime={date.datetime}>{date.text}</time>.
-			{#if footnote}{@render footnote()}{/if}
-		</p>
+		</stack-l>
+	{:else}
+		{@render heading()}
 	{/if}
-</div>
+	{@render children()}
+
+{#if date}
+	<p class="updated">
+		Last updated <time datetime={date.datetime}>{date.text}</time>.
+		{#if footnote}{@render footnote()}{/if}
+	</p>
+{/if}
+</main>
 
 <style>
 	/* --measure is in ch, which each element reads in its own font, so a
@@ -113,7 +111,7 @@ make each of them ambiguous to a screen reader.
 	   tool's fields; a table, or the box one scrolls in, sizes to the table
 	   instead. */
 	:global(:where(.reading-page) :where(p, ul, ol, dl, blockquote, h1, h2, h3, details)),
-	:global(:where(.reading-page main, .reading-page section) > :where(:not(section, table, :has(table)))) {
+	:global(:where(.reading-page, .reading-page section) > :where(:not(section, table, :has(table)))) {
 		box-sizing: border-box;
 		inline-size: 100%;
 		max-inline-size: var(--page-measure);
