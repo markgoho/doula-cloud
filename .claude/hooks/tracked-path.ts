@@ -2,28 +2,14 @@
 // PreToolUse hook's stdin payload, and the worktree-boundary check both
 // gates enforce identically (#573).
 import path from 'node:path'; // node-import:ignore: path.resolve and path.sep; Bun has no path API
+import { run } from './run.ts';
 
 export function readStdin(): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let data = '';
-    process.stdin.setEncoding('utf8');
-    process.stdin.on('data', (chunk) => {
-      data += chunk;
-    });
-    process.stdin.on('end', () => resolve(data));
-    process.stdin.on('error', reject);
-  });
+  return Bun.stdin.text();
 }
 
 export function isGitIgnored(sourceRoot: string, filePath: string): boolean {
-  try {
-    return Bun.spawnSync(
-      ['git', '-C', sourceRoot, 'check-ignore', '-q', filePath],
-      { stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' }
-    ).success;
-  } catch {
-    return false;
-  }
+  return run(['git', '-C', sourceRoot, 'check-ignore', '-q', filePath]).ok;
 }
 
 // True if `filePath` is a tracked path in the main checkout: not already

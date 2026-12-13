@@ -8,6 +8,7 @@
 // hatch is jscpd's own `jscpd:ignore-start` ... `jscpd:ignore-end`, and the
 // start line has to carry `-- <reason>`; a marker without one fails the
 // check wherever it sits, so it cannot be dodged by leaving the line alone.
+import { runOrThrow } from '../.claude/hooks/run.ts';
 import { loadConfig, repoRoot, scan, type Clone } from './dupes';
 
 export type Range = { start: number; end: number };
@@ -140,17 +141,9 @@ export function render(failing: Clone[], markers: Finding[]): string {
 }
 
 function git(args: string[]): string {
-  const run = Bun.spawnSync(['git', '-c', 'core.quotepath=off', ...args], {
+  return runOrThrow(['git', '-c', 'core.quotepath=off', ...args], {
     cwd: repoRoot,
-    stdout: 'pipe',
-    stderr: 'pipe',
   });
-  if (run.exitCode !== 0) {
-    throw new Error(
-      `git ${args.join(' ')} failed: ${run.stderr.toString().trim()}`
-    );
-  }
-  return run.stdout.toString();
 }
 
 async function main(): Promise<number> {

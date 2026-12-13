@@ -14,6 +14,7 @@ import {
   COVCHECK_FAILED,
   TERRAFORM_504,
 } from './ci-transient.fixtures.ts';
+import { run as runChild } from '../.claude/hooks/run.ts';
 
 const ROOT = path.join(import.meta.dir, '..');
 const SCRIPT = path.join(import.meta.dir, 'ci-heal.ts');
@@ -79,9 +80,7 @@ function heal(
 ) {
   const eventPath = path.join(dir, 'event.json');
   fs.writeFileSync(eventPath, JSON.stringify({ workflow_run: run }));
-  const result = Bun.spawnSync(['bun', SCRIPT], {
-    stdout: 'pipe',
-    stderr: 'pipe',
+  const result = runChild(['bun', SCRIPT], {
     cwd: dir,
     env: {
       ...process.env,
@@ -102,7 +101,7 @@ function heal(
     : [];
   return {
     status: result.exitCode,
-    stdout: result.stdout.toString(),
+    stdout: result.stdout,
     reruns: calls.filter((call) => call.method === 'POST'),
   };
 }

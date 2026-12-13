@@ -12,18 +12,10 @@ import {
   OWNER_FILE,
   ownerStatus,
 } from '../.claude/hooks/worktree-owner.ts';
+import { run, runOrThrow } from '../.claude/hooks/run.ts';
 
 function git(cwd: string, args: string[]): string {
-  const result = Bun.spawnSync(['git', '-C', cwd, ...args], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!result.success) {
-    throw new Error(
-      `git ${args.join(' ')} failed: ${result.stderr.toString()}`
-    );
-  }
-  return result.stdout.toString().trim();
+  return runOrThrow(['git', '-C', cwd, ...args]).trim();
 }
 
 /** A repo whose branch does NOT ignore the marker -- a branch cut before #1212. */
@@ -145,7 +137,7 @@ describe('claimWorktree', () => {
   test('an unreadable record is unknown -- neither proof of life nor of death', () => {
     const { worktree, cleanup } = makeWorktree();
     try {
-      Bun.spawnSync([
+      run([
         'sh',
         '-c',
         `echo not-json > ${JSON.stringify(path.join(worktree, OWNER_FILE))}`,

@@ -22,6 +22,7 @@ import {
 } from 'node:fs'; // node-import:ignore: mkdtempSync/chmodSync/rmSync/readdirSync in synchronous helpers; Bun has no equivalents
 import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import { join } from 'node:path'; // node-import:ignore: path.join; Bun has no path API
+import { run as runChild } from '../.claude/hooks/run.ts';
 
 const script = join(import.meta.dir, 'install-playwright-deps.sh');
 
@@ -36,7 +37,7 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 function run(installCmd: string, extra: Record<string, string> = {}) {
-  const result = Bun.spawnSync(['bash', script], {
+  const result = runChild(['bash', script], {
     env: {
       ...process.env,
       INSTALL_CMD: installCmd,
@@ -53,7 +54,7 @@ function run(installCmd: string, extra: Record<string, string> = {}) {
       ...extra,
     },
   });
-  return { code: result.exitCode, out: result.stdout.toString() };
+  return { code: result.exitCode, out: result.stdout };
 }
 
 // The first run starts a background "apt-get" that holds the lock for two

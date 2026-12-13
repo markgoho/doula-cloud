@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import fs from 'node:fs'; // node-import:ignore: mkdtempSync/chmodSync/rmSync; Bun has no equivalents
 import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
+import { run as runChild } from '../.claude/hooks/run.ts';
 
 const SCRIPT = path.join(import.meta.dir, 'wipe-practice-data.sh');
 const SCRATCH = 'doula-cloud:us-central1:doula-cloud-pg-scratch';
@@ -60,15 +61,10 @@ function run(
   for (const [key, value] of Object.entries(targets)) {
     if (value !== undefined) env[key] = value;
   }
-  const result = Bun.spawnSync(['bash', SCRIPT], {
-    env,
-    stdin: Buffer.from(typed),
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
+  const result = runChild(['bash', SCRIPT], { env, input: typed });
   return {
     status: result.exitCode,
-    stderr: result.stderr.toString(),
+    stderr: result.stderr,
     called: fs.existsSync(calls),
   };
 }

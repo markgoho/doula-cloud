@@ -16,22 +16,14 @@ import {
 } from 'node:fs'; // node-import:ignore: mkdtempSync/realpathSync/rmSync; Bun has no temp-dir, realpath or recursive-remove API
 import { tmpdir } from 'node:os'; // node-import:ignore: tmpdir; Bun has no OS temp-dir API
 import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
+import { run, runOrThrow } from '../.claude/hooks/run.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(REPO_ROOT, '.claude', 'hooks', 'worktree-claim.ts');
 const OWNER_FILE = '.worktree-owner.json';
 
 function git(cwd: string, args: string[]): string {
-  const result = Bun.spawnSync(['git', '-C', cwd, ...args], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!result.success) {
-    throw new Error(
-      `git ${args.join(' ')} failed: ${result.stderr.toString()}`
-    );
-  }
-  return result.stdout.toString().trim();
+  return runOrThrow(['git', '-C', cwd, ...args]).trim();
 }
 
 function makeFixture(): {
@@ -96,7 +88,7 @@ describe('worktree-claim', () => {
   test('EnterWorktree by path claims the worktree it names, from a subdirectory too', async () => {
     const { root, worktree, cleanup } = makeFixture();
     try {
-      Bun.spawnSync(['mkdir', '-p', path.join(worktree, 'app')]);
+      run(['mkdir', '-p', path.join(worktree, 'app')]);
       const exitCode = await invoke(
         {
           hook_event_name: 'PostToolUse',

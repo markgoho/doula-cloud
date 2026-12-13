@@ -64,6 +64,7 @@ import {
   type ReapCandidate,
 } from './container-engine.ts';
 import { readWorktreeOffsets } from './worktree-offsets.ts';
+import { run } from './run.ts';
 import { findMainCheckoutRoot } from './worktree-root.ts';
 
 // podman-compose 1.6.0 and Docker Compose v2 both stamp this key on every
@@ -552,16 +553,9 @@ export function parseProcessInfo(output: string): ProcessInfo | undefined {
 // else): looksLikeOurProcess treats that the same as "does not match",
 // attachedOffsets as "nothing to add", and this hook fails open around it.
 export function inspectProcess(pid: number): ProcessInfo | undefined {
-  try {
-    const result = Bun.spawnSync(
-      ['ps', '-p', String(pid), '-o', 'ppid=,command=', '-ww'],
-      { stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' }
-    );
-    if (!result.success) return undefined;
-    return parseProcessInfo(result.stdout.toString());
-  } catch {
-    return undefined;
-  }
+  const result = run(['ps', '-p', String(pid), '-o', 'ppid=,command=', '-ww']);
+  if (!result.ok) return undefined;
+  return parseProcessInfo(result.stdout);
 }
 
 // The pid a pidfile names, or undefined when the file is gone or does

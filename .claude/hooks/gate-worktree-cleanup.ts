@@ -19,22 +19,10 @@
  */
 import os from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join/resolve/sep; Bun has no path API
-
-function run(command: string[], cwd: string): string {
-  const result = Bun.spawnSync(command, {
-    cwd,
-    stdin: 'ignore',
-    stdout: 'pipe',
-    stderr: 'ignore',
-  });
-  if (!result.success) {
-    throw new Error(`${command[0]} exited ${result.exitCode}`);
-  }
-  return result.stdout.toString();
-}
+import { runOrThrow } from './run.ts';
 
 function git(args: string[], cwd: string): string {
-  return run(['git', '-C', cwd, ...args], cwd).trim();
+  return runOrThrow(['git', '-C', cwd, ...args]).trim();
 }
 
 function inWorktree(cwd: string): boolean {
@@ -105,9 +93,9 @@ async function main(): Promise<void> {
    */
   let merged: { state: string; headRefOid: string };
   try {
-    const raw = run(
+    const raw = runOrThrow(
       ['gh', 'pr', 'view', branch, '--json', 'state,headRefOid'],
-      cwd
+      { cwd }
     );
     merged = JSON.parse(raw) as { state: string; headRefOid: string };
   } catch {

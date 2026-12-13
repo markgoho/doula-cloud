@@ -4,6 +4,8 @@
 // need the same two things: which binary to exec, and how to point it at
 // the right engine. Neither should carry its own copy of either answer.
 
+import { runOrThrow } from './run.ts';
+
 // The subset of `podman ps --format json` / `docker ps --format json`'s
 // per-container object the reapers read. `Created` is a Unix timestamp in
 // seconds (confirmed against a live podman-machine-default container);
@@ -70,17 +72,7 @@ export function engineInvocation(args: string[]): {
 export type EngineRunner = (binary: string, argv: string[]) => string;
 
 function runCaptured(binary: string, argv: string[]): string {
-  const result = Bun.spawnSync([binary, ...argv], {
-    stdin: 'ignore',
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!result.success) {
-    throw new Error(
-      `${binary} exited ${result.exitCode}: ${result.stderr.toString()}`
-    );
-  }
-  return result.stdout.toString();
+  return runOrThrow([binary, ...argv]);
 }
 
 /*

@@ -15,17 +15,17 @@
 // checkout first, regardless of which checkout the command runs from --
 // so it's the one reliable way to ask "where is main" from anywhere in
 // the repo.
+import { runOrThrow } from './run.ts';
+
 export function findMainCheckoutRoot(cwd: string): string {
-  const result = Bun.spawnSync(
-    ['git', '-C', cwd, 'worktree', 'list', '--porcelain'],
-    { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' }
-  );
-  if (!result.success) {
-    throw new Error(
-      `git worktree list failed: ${result.stderr.toString().trim()}`
-    );
-  }
-  const output = result.stdout.toString();
+  const output = runOrThrow([
+    'git',
+    '-C',
+    cwd,
+    'worktree',
+    'list',
+    '--porcelain',
+  ]);
   const firstLine = output
     .split('\n')
     .find((line) => line.startsWith('worktree '));

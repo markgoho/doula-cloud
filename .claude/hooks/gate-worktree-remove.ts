@@ -25,6 +25,7 @@
 import fs from 'node:fs'; // node-import:ignore: fs.existsSync on a directory; Bun.file().exists() is files only
 import path from 'node:path'; // node-import:ignore: path.resolve; Bun has no path API
 import { readStdin } from './tracked-path.ts';
+import { runOrThrow } from './run.ts';
 import { describeOwner, findClaudePid, ownerStatus } from './worktree-owner.ts';
 
 const OVERRIDE = 'ALLOW_LIVE_WORKTREE_REMOVE=1';
@@ -96,20 +97,10 @@ function candidateDirs(command: string, cwd: string): string[] {
 }
 
 function isDirty(worktree: string): boolean {
-  const result = Bun.spawnSync(
-    ['git', '-C', worktree, 'status', '--porcelain'],
-    {
-      stdin: 'ignore',
-      stdout: 'pipe',
-      stderr: 'pipe',
-    }
+  return (
+    runOrThrow(['git', '-C', worktree, 'status', '--porcelain']).trim().length >
+    0
   );
-  if (!result.success) {
-    throw new Error(
-      `git status exited ${result.exitCode}: ${result.stderr.toString()}`
-    );
-  }
-  return result.stdout.toString().trim().length > 0;
 }
 
 function refusal(request: RemoveRequest, cwd: string): string | null {

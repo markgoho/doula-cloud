@@ -38,6 +38,7 @@ import {
   ownerStatus,
   type OwnerStatus,
 } from './worktree-owner.ts';
+import { run, runOrThrow } from './run.ts';
 import { findMainCheckoutRoot } from './worktree-root.ts';
 
 const SOURCE_ROOT = findMainCheckoutRoot(import.meta.dir);
@@ -62,18 +63,7 @@ type WorktreeInfo = {
  * one -- fails with the actual git error on one line (#1058).
  */
 function runGit(args: string[], cwd = SOURCE_ROOT): string {
-  const result = Bun.spawnSync(['git', '-C', cwd, ...args], {
-    stdin: 'ignore',
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!result.success) {
-    const stderr = result.stderr.toString().trim();
-    throw new Error(
-      `git ${args.join(' ')} (cwd ${cwd}) failed${stderr ? `: ${stderr}` : ''}`
-    );
-  }
-  return result.stdout.toString().trim();
+  return runOrThrow(['git', '-C', cwd, ...args]).trim();
 }
 
 /*
@@ -179,17 +169,12 @@ function isMergedIntoTrunk(
  */
 function prState(branch: string, tip: string): string {
   try {
-    const result = Bun.spawnSync(
+    const result = run(
       ['gh', 'pr', 'view', branch, '--json', 'state,url,headRefOid'],
-      {
-        cwd: SOURCE_ROOT,
-        stdin: 'ignore',
-        stdout: 'pipe',
-        stderr: 'ignore',
-      }
+      { cwd: SOURCE_ROOT }
     );
-    if (!result.success) return 'no PR';
-    const raw = result.stdout.toString();
+    if (!result.ok) return 'no PR';
+    const raw = result.stdout;
     const parsed = JSON.parse(raw) as {
       state: string;
       url: string;
@@ -271,17 +256,9 @@ function recentlyTouched(worktreePath: string, windowMs = QUIET_MS): boolean {
 }
 
 function dirSize(worktreePath: string): string {
-  try {
-    const result = Bun.spawnSync(['du', '-sh', worktreePath], {
-      stdin: 'ignore',
-      stdout: 'pipe',
-      stderr: 'ignore',
-    });
-    if (!result.success) return '?';
-    return result.stdout.toString().split('\t')[0]?.trim() ?? '?';
-  } catch {
-    return '?';
-  }
+  const result = run(['du', '-sh', worktreePath]);
+  if (!result.ok) return '?';
+  return result.stdout.split('\t')[0]?.trim() ?? '?';
 }
 
 /*

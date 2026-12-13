@@ -27,20 +27,12 @@ import {
   sveltekitPackages,
   unlinkIfSymlink,
 } from '../.claude/hooks/worktree-provision.ts';
+import { runOrThrow } from '../.claude/hooks/run.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 
 function runGit(cwd: string, args: string[]): void {
-  const result = Bun.spawnSync(['git', ...args], {
-    cwd,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!result.success) {
-    throw new Error(
-      `git ${args.join(' ')} failed: ${result.stderr.toString()}`
-    );
-  }
+  runOrThrow(['git', ...args], { cwd });
 }
 
 function makeFixtureRoot(

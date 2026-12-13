@@ -22,6 +22,7 @@ import {
 import { tmpdir } from 'node:os'; // node-import:ignore: tmpdir; Bun has no OS temp-dir API
 import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import { MAX_PORT_OFFSET } from '../app/e2e/ports.ts';
+import { run, runOrThrow } from '../.claude/hooks/run.ts';
 
 setDefaultTimeout(30_000);
 
@@ -33,19 +34,11 @@ const HOOK_FILES = [
   'worktree-owner.ts',
   'worktree-root.ts',
   'sync-trunk.ts',
+  'run.ts',
 ];
 
 function git(cwd: string, args: string[]): string {
-  const result = Bun.spawnSync(['git', '-C', cwd, ...args], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!result.success) {
-    throw new Error(
-      `git ${args.join(' ')} failed: ${result.stderr.toString()}`
-    );
-  }
-  return result.stdout.toString().trim();
+  return runOrThrow(['git', '-C', cwd, ...args]).trim();
 }
 
 function makeFixture(): { root: string; cleanup: () => void } {
@@ -90,16 +83,11 @@ function claimEveryOffset(root: string): void {
 }
 
 function create(root: string, name: string) {
-  const result = Bun.spawnSync(
+  const result = run(
     ['bun', path.join(root, '.claude', 'hooks', 'worktree-create.ts')],
-    {
-      cwd: root,
-      stdin: Buffer.from(JSON.stringify({ name })),
-      stdout: 'pipe',
-      stderr: 'pipe',
-    }
+    { cwd: root, input: JSON.stringify({ name }) }
   );
-  return { status: result.exitCode, stderr: result.stderr.toString() };
+  return { status: result.exitCode, stderr: result.stderr };
 }
 
 function branches(root: string): string[] {

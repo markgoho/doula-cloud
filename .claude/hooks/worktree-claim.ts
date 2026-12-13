@@ -15,20 +15,14 @@
 // Only a worktree under `.claude/worktrees/` is claimed -- never the main
 // checkout. Fails open, always: it decides nothing about the tool call or
 // the turn, and a crash here must never block either.
+import { run } from './run.ts';
 import { claimWorktree } from './worktree-owner.ts';
 
 function worktreeRootOf(dir: string): string | null {
-  try {
-    const result = Bun.spawnSync(
-      ['git', '-C', dir, 'rev-parse', '--show-toplevel'],
-      { stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' }
-    );
-    if (!result.success) return null;
-    const top = result.stdout.toString().trim();
-    return top.includes('/.claude/worktrees/') ? top : null;
-  } catch {
-    return null;
-  }
+  const result = run(['git', '-C', dir, 'rev-parse', '--show-toplevel']);
+  if (!result.ok) return null;
+  const top = result.stdout.trim();
+  return top.includes('/.claude/worktrees/') ? top : null;
 }
 
 async function main(): Promise<void> {

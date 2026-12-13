@@ -15,6 +15,7 @@ import {
   FORMS_HEADING,
   hookOutput,
 } from '../.claude/hooks/subagent-bash-forms.ts';
+import { run } from '../.claude/hooks/run.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(REPO_ROOT, '.claude', 'hooks', 'subagent-bash-forms.ts');
@@ -74,14 +75,8 @@ describe('the hook script fails open', () => {
         mkdirSync(docs, { recursive: true });
         writeFileSync(path.join(docs, 'worktree-flow.md'), docContent);
       }
-      const result = Bun.spawnSync(
-        ['bun', path.join(hooks, 'subagent-bash-forms.ts')],
-        { stdout: 'pipe', stderr: 'pipe' }
-      );
-      return {
-        status: result.exitCode,
-        stdout: result.stdout.toString(),
-      };
+      const result = run(['bun', path.join(hooks, 'subagent-bash-forms.ts')]);
+      return { status: result.exitCode, stdout: result.stdout };
     } finally {
       rmSync(base, { recursive: true, force: true });
     }

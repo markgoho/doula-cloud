@@ -28,6 +28,7 @@
 //
 // Every call is `gh api` (REST). `gh issue ...` spends the GraphQL budget
 // that every session shares.
+import { runOrThrow } from '../.claude/hooks/run.ts';
 import { classifyRun } from './ci-transient.ts';
 
 const LABEL = 'trunk-red';
@@ -129,17 +130,10 @@ function api(endpoint: string, method = 'GET', input?: object): unknown {
   if (method !== 'GET') args.push('--method', method);
   args.push(endpoint);
   if (input) args.push('--input', '-');
-  const result = Bun.spawnSync([process.env.GH_BIN || 'gh', ...args], {
-    stdin: input ? Buffer.from(JSON.stringify(input)) : undefined,
-    stdout: 'pipe',
-    stderr: 'pipe',
+  const stdout = runOrThrow([process.env.GH_BIN || 'gh', ...args], {
+    input: input ? JSON.stringify(input) : undefined,
   });
-  if (result.exitCode !== 0) {
-    throw new Error(
-      `gh api ${method} ${endpoint} failed (exit ${result.exitCode}): ${result.stderr.toString()}`
-    );
-  }
-  return JSON.parse(result.stdout.toString() || 'null');
+  return JSON.parse(stdout || 'null');
 }
 
 /** Says what was written. A replay writes nothing, so it says nothing. */

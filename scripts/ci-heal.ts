@@ -14,6 +14,7 @@
 // event payload, so the alarm is the one it would have opened without the
 // heal. A pull request run has no alarm to open, as trunk-red's own
 // `branches: [trunk]` filter has it.
+import { run as runCommand, type RunResult } from '../.claude/hooks/run.ts';
 import { classifyRun } from './ci-transient.ts';
 
 type Run = {
@@ -35,29 +36,13 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function runGh(args: string[]): {
-  exitCode: number | null;
-  stdout: string;
-  stderr: string;
-} {
-  try {
-    const result = Bun.spawnSync([process.env.GH_BIN || 'gh', ...args], {
-      stdout: 'pipe',
-      stderr: 'pipe',
-    });
-    return {
-      exitCode: result.exitCode,
-      stdout: result.stdout.toString(),
-      stderr: result.stderr.toString(),
-    };
-  } catch (error) {
-    return { exitCode: null, stdout: '', stderr: String(error) };
-  }
+function runGh(args: string[]): RunResult {
+  return runCommand([process.env.GH_BIN || 'gh', ...args]);
 }
 
 function gh(args: string[]): string {
   const result = runGh(args);
-  if (result.exitCode !== 0) {
+  if (!result.ok) {
     fail(
       `gh ${args.join(' ')} failed (exit ${result.exitCode}): ${result.stderr}`
     );
@@ -108,7 +93,7 @@ if (run.conclusion !== 'failure') {
       console.log(`dry run: would POST ${endpoint}`);
     } else {
       const rerun = runGh(['api', '--method', 'POST', endpoint]);
-      if (rerun.exitCode === 0) {
+      if (rerun.ok) {
         console.log(`reran the failed jobs of run ${run.id}`);
       } else {
         console.error(

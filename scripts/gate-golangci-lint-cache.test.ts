@@ -24,6 +24,7 @@ import {
 } from 'node:fs'; // node-import:ignore: mkdtempSync/realpathSync/symlinkSync/chmodSync/rmSync; Bun has no equivalents
 import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
+import { run } from '../.claude/hooks/run.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(
@@ -63,7 +64,7 @@ function fixture(localVersion: string | null): {
   const repo = path.join(base, 'repo');
   mkdirSync(path.join(repo, '.github', 'workflows'), { recursive: true });
   writeFileSync(path.join(repo, '.github', 'workflows', 'ci.yml'), CI_YML);
-  expect(Bun.spawnSync(['git', 'init', '-q', repo]).success).toBe(true);
+  expect(run(['git', 'init', '-q', repo]).ok).toBe(true);
 
   const bin = path.join(base, 'bin');
   mkdirSync(bin);
@@ -99,17 +100,13 @@ function gate(
   repo: string,
   env: NodeJS.ProcessEnv
 ): { decision: string; reason: string } {
-  const result = Bun.spawnSync(['bash', HOOK], {
+  const result = run(['bash', HOOK], {
     cwd: repo,
     env,
-    stdin: Buffer.from(
-      JSON.stringify({ tool_name: 'Bash', tool_input: { command } })
-    ),
-    stdout: 'pipe',
-    stderr: 'pipe',
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
   });
   expect(result.exitCode).toBe(0);
-  const out = JSON.parse(result.stdout.toString() || '{}').hookSpecificOutput;
+  const out = JSON.parse(result.stdout || '{}').hookSpecificOutput;
   return {
     decision: out?.permissionDecision ?? 'allow',
     reason: out?.permissionDecisionReason ?? '',

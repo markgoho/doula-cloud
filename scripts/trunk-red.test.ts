@@ -13,6 +13,7 @@ import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync, and sync re
 import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
+import { run as runChild } from '../.claude/hooks/run.ts';
 import { BUN_504, COVCHECK_FAILED } from './ci-transient.fixtures.ts';
 
 const ROOT = path.join(import.meta.dir, '..');
@@ -167,9 +168,7 @@ function alarm(
     eventPath,
     JSON.stringify(run ? { action: 'completed', workflow_run: run } : {})
   );
-  const result = Bun.spawnSync(['bun', SCRIPT], {
-    stdout: 'pipe',
-    stderr: 'pipe',
+  const result = runChild(['bun', SCRIPT], {
     cwd: dir,
     env: {
       ...process.env,
@@ -190,8 +189,8 @@ function alarm(
     : [];
   return {
     status: result.exitCode,
-    stdout: result.stdout.toString(),
-    stderr: result.stderr.toString(),
+    stdout: result.stdout,
+    stderr: result.stderr,
     calls,
     writes: calls.filter((call) => call.method !== 'GET'),
   };

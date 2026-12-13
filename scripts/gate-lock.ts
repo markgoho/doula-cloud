@@ -29,6 +29,7 @@
 
 import fs from 'node:fs'; // node-import:ignore: mkdirSync (atomic EEXIST test-and-set), renameSync, rmSync, utimesSync, statSync; Bun has no equivalents
 import path from 'node:path'; // node-import:ignore: path.join/resolve/dirname/basename; Bun has no path API
+import { runOrThrow } from '../.claude/hooks/run.ts';
 
 // How long a held lock may go WITHOUT A HEARTBEAT before a waiter takes
 // it -- not how long it may be held. A live holder touches the lock
@@ -138,19 +139,7 @@ export function isProcessAlive(pid: number): boolean {
 // which `git rev-parse --git-common-dir` answers identically from any
 // worktree. A per-worktree `.git` file would give each session its own
 // private lock and coordinate nothing.
-const git = (...args: string[]): string => {
-  const run = Bun.spawnSync(['git', ...args], {
-    stdin: 'ignore',
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (!run.success) {
-    throw new Error(
-      `git ${args.join(' ')} failed: ${run.stderr.toString().trim()}`
-    );
-  }
-  return run.stdout.toString().trim();
-};
+const git = (...args: string[]): string => runOrThrow(['git', ...args]).trim();
 
 export function resolveLockDir(): string {
   const override = process.env[LOCK_DIR_ENV_VAR];
