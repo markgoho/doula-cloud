@@ -8,6 +8,7 @@ export const CALCULATOR_STATE_SLUGS: readonly string[] = [
 	'arizona',
 	'colorado',
 	'connecticut',
+	'delaware',
 	'illinois',
 	'kansas',
 	'louisiana',

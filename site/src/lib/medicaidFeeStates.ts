@@ -297,14 +297,58 @@ const STATES: StateFees[] = [
 	},
 	{
 		code: 'DE',
-		status: 'covered',
+		status: 'fee-schedule',
 		intro: [
 			'Delaware Medicaid has paid for doula care since January 1, 2024: up to 3 visits before the birth, the birth, and up to 3 visits after, with more after the birth when a clinician recommends them. Visits are paid in 15-minute units, up to 6 units a visit, and the birth is a flat rate. You get an extra payment for doing all 3 visits before, the birth, and all 3 after for the same client.',
-			"The state plan says the rates are on the state's fee schedule, but none of the fee schedules Delaware posts lists a doula rate, so the rates aren't shown here. Ask Delaware Medicaid for them."
+			"None of the fee schedules Delaware posts lists a doula rate. These are the rates two of the state's Medicaid plans, AmeriHealth Caritas Delaware and Delaware First Health, say they pay. Both print the same amounts. Ask the client's plan before you count on them."
 		],
 		regions: ONE_REGION,
-		services: [],
+		services: [
+			{
+				id: 'prenatal',
+				label: 'Visits before the birth, per 15 minutes',
+				code: 'T1032',
+				detail: 'Up to 3 visits of 6 units each.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'Visits before the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 18,
+				cents: { all: 1583 }
+			},
+			{ id: 'birth', label: 'Labor and delivery', code: 'T1033', detail: '1 in a pregnancy.', unit: 'birth', units: 'births', max: 1, cents: { all: 47_700 } },
+			{
+				id: 'postpartum',
+				label: 'Visits after the birth, per 15 minutes',
+				code: 'T1032 HD',
+				detail: 'Up to 3 visits of 6 units each.',
+				unit: '15-minute unit',
+				units: '15-minute units',
+				countLabel: 'Visits after the birth, in 15-minute units',
+				countHint: '4 units is an hour',
+				max: 18,
+				cents: { all: 1583 }
+			},
+			{
+				id: 'incentive',
+				label: 'Payment for the full set',
+				code: 'T5999 HD',
+				detail: 'When you do all 3 visits before, the birth, and all 3 after.',
+				unit: 'payment',
+				units: 'payments',
+				max: 1,
+				cents: { all: 10_000 }
+			}
+		],
+		maximumLabel: 'Most you can bill for one pregnancy',
+		caption: "Rates two of Delaware's Medicaid plans publish",
 		sources: [
+			source('https://www.delawarefirsthealth.com/providers/resources/doula-services.html', 'Delaware First Health, Doula Services', REREAD),
+			source(
+				'https://www.amerihealthcaritasde.com/content/dam/amerihealth-caritas/acde/pdf/provider/updates/2024/connections-newsletter-summer-2024.pdf.coredownload.inline.pdf',
+				'AmeriHealth Caritas Delaware, Connections provider newsletter, Summer 2024',
+				REREAD
+			),
 			source(
 				'https://archive.regulations.delaware.gov/register/december2023/final/27%20DE%20Reg%20428%2012-01-23.htm',
 				'27 DE Reg. 428, State Plan Amendment adding doula services'

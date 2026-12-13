@@ -96,7 +96,7 @@ The note:
 
 - Who qualifies for Medicaid, how to enroll as a Medicaid doula, or how to bill.
 - That a plan pays the same, more or less than the fee-for-service rate.
-- A rate read from a tracker, a news story, or a health plan's copy of a state notice. A rate the state's own documents couldn't give on the check date isn't printed.
+- A rate read from a tracker, a news story, or a health plan's copy of a state notice. A rate the state's own documents couldn't give on the check date isn't printed. Delaware is the one exception, decided by the founder on 2026-12-13: the state posts no doula rate, two of its Medicaid plans print the same one, and the page prints it as the plans' rate.
 - A count of users, or any other tool.
 
 ## Review
