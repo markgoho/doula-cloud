@@ -32,7 +32,7 @@ Some state sites refuse automated readers (a bot check, a sign-in, a broken cert
 | Hawaii | Not settled | No primary source found |
 | Idaho | Not settled | No primary source found |
 | Illinois | Rate here | HFS doula fee schedule effective 05/01/2026, updated 10/15/2026, and notice of 5/5/2026: S9445 $15 per 15 minutes (8 a day); S9445 HQ group $5; 59409/59514/59612/59620 $720; S9444 $15 (16 a day); S9444 HQ $5 (8 a day); 59430 $50, 2 at most; 99381 $50, 1; T1032 $15 for loss support (8 a day). No pregnancy limit on the 15-minute services |
-| Indiana | Not settled | Secondary sources only |
+| Indiana | Doesn't pay | IHCP Professional Fee Schedule (in.gov), last updated June 9, 2026: T1032 "SV DOULA BRTH WRK PER 15 MIN" and T1033 "SV DOULA BRTH WRK PER DIEM", both NOCOV, "Non Covered Services", maximum fee 0. HB 1049 (2026) would add coverage; its status couldn't be read on iga.in.gov |
 | Iowa | Doesn't pay | SF 132, 91st General Assembly |
 | Kansas | Rate not printed | KMAP General Bulletin 24099, as a KanCare plan reposted it: coverage from 7/1/2024. KMAP's own copy sits behind a sign-in |
 | Kentucky | Doesn't pay | HB 471, 2026; Humana Healthy Horizons' 2026 extras |
@@ -72,9 +72,9 @@ Some state sites refuse automated readers (a bot check, a sign-in, a broken cert
 
 ## The legislators' lookup pages
 
-Each "Doesn't pay" page links the legislature's own find-your-legislator page, each loaded on the check date and confirmed to be a lookup: Florida, Georgia, Iowa, Kentucky, North Carolina, North Dakota, Tennessee, Texas, Wisconsin and Wyoming. Mississippi's and West Virginia's weren't checked, so those pages give the note without a link.
+Each "Doesn't pay" page links the legislature's own find-your-legislator page, each loaded on the check date and confirmed to be a lookup: Florida, Georgia, Indiana, Iowa, Kentucky, North Carolina, North Dakota, Tennessee, Texas, Wisconsin and Wyoming. Mississippi's and West Virginia's weren't checked, so those pages give the note without a link.
 
 ## What to do next
 
 - Recheck DC in January 2027 for the CY2027 transmittal.
-- In a browser, read the sources marked unreadable (California, Delaware, Kansas, Louisiana, Massachusetts, Minnesota's manual, Nevada's SPA, New Hampshire, New Jersey, New Mexico, Pennsylvania, South Dakota, Utah), and the "not settled" states.
+- In a browser, read the sources marked unreadable (California, Delaware, Kansas, Louisiana, Massachusetts, Minnesota's manual, Nevada's SPA, New Hampshire, New Jersey, New Mexico, Pennsylvania, South Dakota, Utah), and the "not settled" states. A second pass on 2026-12-12 found no primary source for Alabama (medicaid.alabama.gov failed its certificate check), Alaska and Hawaii (the legislatures' sites refused automated reading) or Idaho; South Carolina's doula bills S.42 and H.3108 stalled in committee in 2025, and no SCDHHS statement was found, so it stays unsettled.

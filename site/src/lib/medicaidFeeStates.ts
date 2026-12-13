@@ -411,7 +411,23 @@ const STATES: StateFees[] = [
 		],
 		updated: CHECKED
 	},
-	unsettled('IN'),
+	{
+		code: 'IN',
+		status: 'no-benefit',
+		intro: [
+			"Indiana Medicaid doesn't pay doulas. Its professional fee schedule lists both doula codes, T1032 and T1033, as not covered, at $0."
+		],
+		regions: ONE_REGION,
+		services: [],
+		findLegislator: legislature('https://iga.in.gov/legislative/find-legislators', 'the Indiana General Assembly'),
+		sources: [
+			source(
+				'https://www.in.gov/medicaid/providers/files/IHCP-Professional-Fee-Schedule-With-Cutbacks.xlsx',
+				'IHCP Professional Fee Schedule, last updated June 9, 2026'
+			)
+		],
+		updated: CHECKED
+	},
 	{
 		code: 'IA',
 		status: 'no-benefit',
