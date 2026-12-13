@@ -70,7 +70,7 @@ None. Maya's journey starts at a cold `/signup`, so this plan builds its own fix
 
 | Step | Action | Expected result | Mark |
 | --- | --- | --- | --- |
-| 4.1 | Create and fill the Care Plan section, save | `PUT .../plans/care` persists; the values survive a reload | `manual` |
+| 4.1 | **Start the Care Plan**, then answer a question with its **Change: {question}** or **Add** and save it ([#3032](https://github.com/markgoho/doula-cloud/issues/3032)) | Each answer saves alone (`PUT .../plans/care_plan/answers/{fieldId}`), the quiet line reads "Started {day} by {name}." until the first change and "Last changed {day} by {name}." after it, and the values survive a reload | `manual` |
 | 4.2 | Press **Start the Birth Plan**, fill a field, **Save Birth Plan** | The value persists, and the Client's portal Birth Plan view shows the same text | `automated (birth-plan.e2e.ts)` |
 | 4.2-a | Edit the Birth Plan **template** afterwards, then reopen the filled plan | The filled Plan Instance is unchanged — it snapshots the field definitions at creation | `manual` |
 | 4.B-screens | Count the screens from the stage's entry to its end | **Screens**: 1 (Hick's Law, Flow) | `manual` |

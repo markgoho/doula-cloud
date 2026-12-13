@@ -30,6 +30,21 @@ describe('Dialog', () => {
 		await expect.element(page.getByRole('dialog', { name: 'Example dialog' })).toBeVisible();
 	});
 
+	it('holds a wide dialog to one width whatever its content, so a form and its check step match (#3097)', async () => {
+		await page.viewport(1000, 800);
+		const short = createRawSnippet(() => ({ render: () => '<p>Check</p>' }));
+		const long = createRawSnippet(() => ({ render: () => '<p>A form with a good deal more to say in a single line of its own</p>' }));
+		const widthOf = async (children: typeof short) => {
+			const { unmount } = await render(Dialog, { open: true, label: 'Wide', isWide: true, children });
+			await expect.element(page.getByRole('dialog')).toBeVisible();
+			const width = page.getByRole('dialog').element().getBoundingClientRect().width;
+			unmount();
+			return width;
+		};
+
+		expect(await widthOf(short)).toBe(await widthOf(long));
+	});
+
 	it('keeps a long form’s closing Buttons inside the dialog while the body scrolls', async () => {
 		const longForm = createRawSnippet(() => ({
 			render: () =>
