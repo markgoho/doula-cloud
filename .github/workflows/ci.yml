@@ -319,7 +319,8 @@ jobs:
               if { [ "$status" = ahead ] || [ "$status" = identical ]; } && git fetch --quiet --depth=1 origin "$base"; then
                 echo "Classifying every change since $base, the newest trunk commit whose run passed."
                 git diff --name-only --no-renames "$base" "$SHA" | sed 's/$/\t/' > "$changed"
-                CHANGED_FILES=$(grep -c . "$changed" || true) bun scripts/ci-affected.ts < "$changed"
+                count=$(grep -c . "$changed" || true)
+                CHANGED_FILES="$count" bun scripts/ci-affected.ts < "$changed"
               else
                 RUN_EVERYTHING="no passing trunk run this push descends from (base '${base}', compare '${status}')" bun scripts/ci-affected.ts
               fi
