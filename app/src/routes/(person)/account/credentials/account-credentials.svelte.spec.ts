@@ -1,3 +1,4 @@
+// jscpd:ignore-start -- the import block every account question spec opens with
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -5,12 +6,14 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { loadAccountSession, resetAccountSession } from '../../session.svelte.js';
 import { session } from '../page.fixture.js';
 import Page from './+page.svelte';
+// jscpd:ignore-end
 
 /*
  * Entering her own NPI and certification (#3389): the Change on either
  * of their rows on Your account. A save goes back to the summary and says
  * what it saved there.
  */
+// jscpd:ignore-start -- the imports and module mocks the account question specs repeat: vi.mock is hoisted per file, so it cannot be shared
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiBaseURL: () => '' }));
 
@@ -21,6 +24,7 @@ interface SetupOptions {
 	sessionResponse?: Response;
 	saveResponse?: Response;
 }
+// jscpd:ignore-end
 
 async function setup({
 	sessionResponse = jsonResponse(session),

@@ -9,6 +9,7 @@ import type { SessionInfo } from '#lib/landing.js';
 import type { RouteFixture } from '../../../routeFixture.js';
 import Page from './+page.svelte';
 
+// jscpd:ignore-start -- a signed-in session body, restated by each screen that probes /api/staff/session; the account fixture's carries hostile content these do not need
 const session: SessionInfo = {
 	memberships: [{ practiceId: 'practice-1', practiceName: 'Riverside Doulas', roles: ['owner'], employmentType: 'employee' }],
 	lastPracticeId: undefined,
@@ -24,6 +25,7 @@ const session: SessionInfo = {
 	secondFactor: false,
 	soleOwner: false
 };
+// jscpd:ignore-end
 
 export const fixture: RouteFixture = {
 	name: 'TOTP enrollment',

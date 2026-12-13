@@ -23,6 +23,7 @@ export const session: SessionInfo = {
 		},
 		{ practiceId: 'practice-2', practiceName: 'Anne-Marie Ochieng-Whitfield Doula Care', roles: ['doula'], employmentType: 'contractor' }
 	],
+	// jscpd:ignore-start -- a signed-in session body, restated by each screen that probes /api/staff/session
 	lastPracticeId: undefined,
 	staffId: 'staff-1',
 	name: 'Anne-Marie Ochieng-Whitfield',
@@ -35,6 +36,7 @@ export const session: SessionInfo = {
 	certification: '',
 	secondFactor: false,
 	soleOwner: false
+	// jscpd:ignore-end
 };
 
 /*

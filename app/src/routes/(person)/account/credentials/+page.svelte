@@ -7,12 +7,14 @@
 	 * The server is the one that checks the NPI's check digit, so a
 	 * mistyped number comes back as a refusal on its field.
 	 */
+	// jscpd:ignore-start -- the import block every account question page opens with
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { refusalErrors } from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem, type FormError } from '#lib/formSubmission.svelte.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
+	// jscpd:ignore-end
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';

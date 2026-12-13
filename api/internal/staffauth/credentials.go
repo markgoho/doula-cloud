@@ -163,6 +163,7 @@ func membershipPracticeIDs(ctx context.Context, tx *sql.Tx, staffID string) ([]s
 	}
 	defer func() { _ = rows.Close() }()
 	var ids []string
+	// jscpd:ignore-start -- the id-list scan loop every single-column read repeats; a generic helper for nine lines is the heavier choice
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
@@ -171,6 +172,7 @@ func membershipPracticeIDs(ctx context.Context, tx *sql.Tx, staffID string) ([]s
 		}
 		ids = append(ids, id)
 	}
+	// jscpd:ignore-end
 	// coverage:ignore reason: row iteration failure, not exercised by unit tests
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("staffauth: iterate membership practices: %w", err)
