@@ -349,7 +349,11 @@ describe('ciJobBlocks', () => {
 const root = path.resolve(import.meta.dir, '..');
 const script = path.join(root, 'scripts/ci-affected.ts');
 
-const run = (stdin: string, changed: string) => {
+const run = (
+  stdin: string,
+  changed: string,
+  extra: Record<string, string> = {}
+) => {
   const output = path.join(
     mkdtempSync(path.join(tmpdir(), 'ci-affected-')),
     'out'
@@ -358,12 +362,31 @@ const run = (stdin: string, changed: string) => {
     cwd: root,
     input: stdin,
     encoding: 'utf8',
-    env: { ...process.env, CHANGED_FILES: changed, GITHUB_OUTPUT: output },
+    env: {
+      ...process.env,
+      RUN_EVERYTHING: '',
+      CHANGED_FILES: changed,
+      GITHUB_OUTPUT: output,
+      ...extra,
+    },
   });
   return { ...result, written: readFileSync(output, 'utf8') };
 };
 
 describe('the command', () => {
+  test('runs everything, with the reason, when the workflow asks for it', () => {
+    const { written, stdout } = run('', '', {
+      RUN_EVERYTHING: 'a scheduled run',
+    });
+    expect(written).toBe('api=true\napp=true\nops=true\nseed=true\n');
+    expect(stdout).toContain('a scheduled run; running everything');
+  });
+
+  test('runs nothing for an empty range', () => {
+    const { written } = run('', '0');
+    expect(written).toBe('api=false\napp=false\nops=false\nseed=false\n');
+  });
+
   test('runs everything when the list does not hold every changed file', () => {
     const { written, stdout } = run('docs/a.md\t\n', '2');
     expect(written).toBe('api=true\napp=true\nops=true\nseed=true\n');

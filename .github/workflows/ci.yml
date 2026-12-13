@@ -4,6 +4,11 @@ on:
   push:
     branches: [trunk]
   pull_request:
+  # The backstop for a trunk push that skips jobs (#3342): every job, every
+  # night, on trunk as it stands. See `changes`.
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
 
 # A new push to the same PR cancels whatever CI run is still in flight for
 # it, so a PR pushed in quick succession (e.g. a fix-up commit) doesn't
@@ -25,17 +30,23 @@ on:
 # canceled outright -- with zero jobs ever started -- in favor of the
 # third. Confirmed live: eight trunk `CI` runs canceled in one 24-hour
 # window (2026-09-12), each with an empty jobs list. That is accepted,
-# not fought: `migrate` applies every goose migration up to HEAD and
-# `deploy-api`/`deploy-app` ship HEAD, so the next trunk run that does
-# execute is evidence for every commit it contains, canceled ones
-# included -- a per-commit group here would only move the same collision
+# not fought. A trunk push classifies every change since the newest
+# trunk commit whose run passed (`changes`, #3342), so a canceled run's
+# changes are in the next run's range: that run tests what they touch,
+# `migrate` applies every goose migration up to HEAD when `api/` is in the
+# range, and the deploys ship HEAD for each tree in it. The next trunk run
+# that does execute is evidence for every commit it contains, canceled
+# ones included (#3305) -- a per-commit group here would only move the same collision
 # to the `migrate-*`/`deploy-*` groups below at three times the CI cost,
 # with no coverage gained. What cancellation costs is attribution, not
 # verification, and `.github/workflows/trunk-red.yml` and
 # `docs/agents/worktree-flow-reference.md` cover that: which commit a canceled
 # run belonged to, and what to check instead.
+#
+# The nightly and manual runs take a group of their own, so a trunk push
+# never cancels one queued behind it, and they never cancel a push.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name != 'push' && github.event_name != 'pull_request' && format('-{0}', github.event_name) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -240,27 +251,36 @@ jobs:
           GITLEAKS_VERSION: 8.30.1
           GITLEAKS_ENABLE_COMMENTS: false
 
-  # Says which of `api`, `app`, `ops` and `seed` a PR can affect (#3355), so
-  # each runs only when the PR changes a file it builds, tests or reads
-  # (`api-image` follows `api`). `scripts/ci-affected.ts` holds the rules:
-  # each job owns its own tree, a read from one tree into another is found
-  # by scanning the checkout, and a path in no known tree, a root file
-  # other than Markdown, or a change to this workflow, `.github/actions/`
-  # or the classifier itself runs everything. A rename counts both its old
-  # and its new path.
+  # Says which of `api`, `app`, `ops` and `seed` a run can affect (#3355,
+  # #3342), so each runs only when the change touches a file it builds,
+  # tests or reads (`api-image` follows `api`). `scripts/ci-affected.ts`
+  # holds the rules: each job owns its own tree, a read from one tree into
+  # another is found by scanning the checkout, and a path in no known tree,
+  # a root file other than Markdown, or a change to this workflow,
+  # `.github/actions/` or the classifier itself runs everything. A rename
+  # counts both its old and its new path.
   #
-  # pull_request only. A push to trunk always runs everything: `migrate`,
-  # `deploy-api` and `deploy-app` need `api` and `app`, and a later trunk
-  # run is the evidence for a canceled one (#1207).
+  # What it classifies depends on the event:
   #
-  # The file list comes from the API rather than `git diff`, so no deep
-  # clone is needed. The API lists at most 3000 files; a PR larger than
-  # that runs everything rather than being judged on a partial list.
+  # - A pull request: the PR's files, from the API, so no deep clone is
+  #   needed. The API lists at most 3000 files; a PR larger than that runs
+  #   everything rather than being judged on a partial list.
+  # - A push to trunk: every file changed since the newest trunk commit
+  #   whose push run of this workflow succeeded, not since the previous
+  #   commit. A canceled or failed run is never that commit, so its changes
+  #   stay in the range until a run that includes them passes (#1207,
+  #   #3305), and `migrate` runs on the first push after a canceled one
+  #   that carried a migration. With no such commit, or one this push does
+  #   not descend from, everything runs.
+  # - The nightly schedule and a manual dispatch: everything. A trunk push
+  #   no longer runs every job, so the nightly run is what catches a read
+  #   between trees the scanner cannot see. It deploys nothing: every
+  #   deploy job is for a push only.
   changes:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
@@ -273,16 +293,41 @@ jobs:
 
       - uses: ./.github/actions/setup-bun
 
-      - name: Classify the diff
+      - name: Classify the change
         id: classify
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
           PR_FILES_URL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
-          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+          PR_CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
         run: |
           set -euo pipefail
-          gh api "$PR_FILES_URL" --paginate --jq '.[] | [.filename, (.previous_filename // "")] | @tsv' > "$RUNNER_TEMP/changed.tsv"
-          bun scripts/ci-affected.ts < "$RUNNER_TEMP/changed.tsv"
+          changed="$RUNNER_TEMP/changed.tsv"
+          case "$EVENT" in
+            pull_request)
+              gh api "$PR_FILES_URL" --paginate --jq '.[] | [.filename, (.previous_filename // "")] | @tsv' > "$changed"
+              CHANGED_FILES="$PR_CHANGED_FILES" bun scripts/ci-affected.ts < "$changed"
+              ;;
+            push)
+              base=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=trunk&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""' || true)
+              status=""
+              if [ -n "$base" ]; then
+                status=$(gh api "repos/$REPO/compare/$base...$SHA" --jq '.status' || true)
+              fi
+              if { [ "$status" = ahead ] || [ "$status" = identical ]; } && git fetch --quiet --depth=1 origin "$base"; then
+                echo "Classifying every change since $base, the newest trunk commit whose run passed."
+                git diff --name-only --no-renames "$base" "$SHA" | sed 's/$/\t/' > "$changed"
+                CHANGED_FILES=$(grep -c . "$changed" || true) bun scripts/ci-affected.ts < "$changed"
+              else
+                RUN_EVERYTHING="no passing trunk run this push descends from (base '${base}', compare '${status}')" bun scripts/ci-affected.ts
+              fi
+              ;;
+            *)
+              RUN_EVERYTHING="a $EVENT run" bun scripts/ci-affected.ts
+              ;;
+          esac
 
   # Every spec that reads `docs/` or `site/`, run on its own so a PR where
   # `app` skips is still gated on them (#1466, #3266). `changes` treats the
@@ -349,7 +394,8 @@ jobs:
   # jobs whenever `changes` failed or was canceled, and a skipped required
   # check passes, so a broken classifier would merge a code PR with nothing
   # tested. Instead each runs unless `changes` SUCCEEDED and left it off.
-  # On a trunk push `changes` is skipped, so they always run there.
+  # On a trunk push `changes` classifies the range since the last passing
+  # trunk run, and on the nightly run it turns every job on.
   api:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.api == 'true') }}
@@ -983,14 +1029,16 @@ jobs:
   # refused regardless of source IP.
   #
   # The `if:` names every need's result rather than leaning on the implicit
-  # `success()`. `api` and `app` need `changes`, which is skipped on a trunk
-  # push, and a skipped job anywhere up the chain makes the implicit
-  # `success()` skip this job too (#1466). The same shape is on every
-  # deploy job below. `ops` gates migrate, and so every deploy, since its
-  # e2e suite runs the same migrations against ops_runtime (#2472).
+  # `success()`, which a skipped job anywhere up the chain would turn into a
+  # skip here too (#1466). The same shape is on every deploy job below.
+  # Since #3342 a trunk push skips a job its range cannot affect, so each
+  # deploy needs its own tree's job to succeed and takes `skipped` from the
+  # others. Migrations live in `api/`, so `migrate` runs when `api` ran and
+  # passed. `app` and `ops` still gate it when they ran: the `ops` e2e suite
+  # runs the same migrations against ops_runtime (#2472).
   migrate:
     needs: [api, app, ops]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.api.result == 'success' && needs.app.result == 'success' && needs.ops.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.api.result == 'success' && (needs.app.result == 'success' || needs.app.result == 'skipped') && (needs.ops.result == 'success' || needs.ops.result == 'skipped') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     # Own concurrency group -- the actual protection from a second quick
@@ -1076,7 +1124,7 @@ jobs:
   # same way a failed migration does, not run merely in parallel with it.
   deploy-api:
     needs: [api, app, ops, migrate, api-image]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.api.result == 'success' && needs.app.result == 'success' && needs.ops.result == 'success' && needs.migrate.result == 'success' && needs.api-image.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.api.result == 'success' && (needs.app.result == 'success' || needs.app.result == 'skipped') && (needs.ops.result == 'success' || needs.ops.result == 'skipped') && needs.migrate.result == 'success' && needs.api-image.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     # Own concurrency group -- serializes deploy-api runs against each
@@ -1215,8 +1263,9 @@ jobs:
   # dependency on api/app passing -- a red test suite couldn't block a live
   # app/ deploy. Folded in here, gated the same way deploy-api is, so both
   # share one needs graph off the same trunk push and a failing test blocks
-  # both deploys equally. Runs on every trunk push, unconditional on which
-  # paths changed, matching deploy-api's own (also unconditional) behavior.
+  # both deploys equally. Runs on a trunk push whose range turned `app` on
+  # (#3342); a push that changes only `api/` turns `app` on too, so the app
+  # is rebuilt against every BFF change.
   # migrate is also a needs dep, matching deploy-api: app/ talks to doula-api,
   # not the database directly, but a failed migration must still block the
   # frontend from going live against a schema it wasn't tested against.
@@ -1224,7 +1273,7 @@ jobs:
   # Docker image, which has no bearing on the static app/ SPA build.
   deploy-app:
     needs: [api, app, ops, migrate]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.api.result == 'success' && needs.app.result == 'success' && needs.ops.result == 'success' && needs.migrate.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.app.result == 'success' && (needs.api.result == 'success' || needs.api.result == 'skipped') && (needs.ops.result == 'success' || needs.ops.result == 'skipped') && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     # Own concurrency group -- serializes deploy-app runs against each
@@ -1338,7 +1387,7 @@ jobs:
   # with, so the deploy is skipped with a warning instead (#2472).
   deploy-ops:
     needs: [api, ops, migrate]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.api.result == 'success' && needs.ops.result == 'success' && needs.migrate.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.ops.result == 'success' && (needs.api.result == 'success' || needs.api.result == 'skipped') && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     concurrency:

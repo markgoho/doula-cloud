@@ -329,10 +329,16 @@ export function parseChanges(tsv: string): Change[] {
 }
 
 if (import.meta.main) {
-  const changes = parseChanges(readFileSync(0, 'utf8'));
+  const everything = process.env.RUN_EVERYTHING;
+  const changes = everything ? [] : parseChanges(readFileSync(0, 'utf8'));
   const expected = Number(process.env.CHANGED_FILES);
   let result: Classification;
-  if (!Number.isInteger(expected) || changes.length !== expected) {
+  if (everything) {
+    result = {
+      affected: Object.fromEntries(JOBS.map((job) => [job, true])) as Affected,
+      reasons: [`${everything}; running everything`],
+    };
+  } else if (!Number.isInteger(expected) || changes.length !== expected) {
     result = {
       affected: Object.fromEntries(JOBS.map((job) => [job, true])) as Affected,
       reasons: [
