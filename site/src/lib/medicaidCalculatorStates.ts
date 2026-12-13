@@ -11,12 +11,17 @@ export const CALCULATOR_STATE_SLUGS: readonly string[] = [
 	'illinois',
 	'maryland',
 	'michigan',
+	'minnesota',
 	'missouri',
 	'montana',
+	'nevada',
+	'new-hampshire',
+	'new-mexico',
 	'new-york',
 	'ohio',
 	'oregon',
 	'pennsylvania',
 	'rhode-island',
+	'utah',
 	'washington'
 ];
