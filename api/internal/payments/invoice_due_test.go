@@ -62,8 +62,8 @@ func TestPostInvoiceHandler_ByHandRailStoresTheDueDate(t *testing.T) {
 	if want := seededPracticeDay(t, view.CreatedAt); view.RaisedOn != want {
 		t.Fatalf("returned raisedOn = %q, created_at = %v; want %q", view.RaisedOn, view.CreatedAt, want)
 	}
-	if len(e.Stripe.CreateInvoiceCalls) != 0 {
-		t.Fatalf("CreateInvoice calls = %d, want 0 on the by-hand rail", len(e.Stripe.CreateInvoiceCalls))
+	if calls := e.StripeCalls(); len(calls) != 0 {
+		t.Fatalf("Stripe calls = %+v, want none on raising an Invoice", calls)
 	}
 	wantDue := payments.DueAfterTerms(view.CreatedAt, payments.DefaultPaymentTermsDays)
 	if !stored.Equal(wantDue) {

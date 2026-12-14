@@ -10,7 +10,6 @@ package client
 import (
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/staffauth"
-	"doula-cloud/api/internal/tasknudge"
 )
 
 // Mount registers the Client write surface (#397): search, lookup-before-insert
@@ -21,7 +20,7 @@ import (
 // narrowing on edit/detail) is enforced inside each handler via
 // staffauth.Reader, the same pattern engagement.DetailHandler uses for
 // CanAccessEngagement.
-func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, nudge tasknudge.Enqueuer) {
+func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	g.Get("/api/practices/{practiceId}/clients", staffauth.AnyStaff, ListHandler())
 	// #2095: the Overview's Clients card. AnyStaff like the list; the
 	// contractor narrowing is inside, as the list's is. The literal
@@ -92,8 +91,8 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, nudge tasknudge.Enq
 	// It is also the one route here whose repeat is a mistake worth
 	// naming: it locks the row FOR UPDATE and 409s on an erased_at that
 	// is already set, so a retry after the first commit refuses rather
-	// than erasing twice or double-calling Stripe.
+	// than erasing twice.
 	ir.ExemptGated("POST /api/practices/{practiceId}/clients/{clientId}/erasure",
-		"erase() locks the clients row FOR UPDATE and refuses a row whose erased_at is already set; a retry after the first commit 409s instead of enqueuing a second set of Stripe and Identity Platform acts",
-		false, staffauth.OwnerOnly, EraseHandler(nudge))
+		"erase() locks the clients row FOR UPDATE and refuses a row whose erased_at is already set; a retry after the first commit 409s instead of erasing twice",
+		false, staffauth.OwnerOnly, EraseHandler())
 }

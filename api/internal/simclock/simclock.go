@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"time"
 )
 
 // ErrAlreadyMigrated is returned by Install when the target database
@@ -91,16 +92,40 @@ func Install(ctx context.Context, db *sql.DB, migrateRole string) error {
 	}
 
 	// Unconditionally, not only on a fresh install: a run resumed against
-	// a kept volume already has the schema and skips the block above, and
-	// its clock bookkeeping still has to exist. Every statement is
-	// IF NOT EXISTS, so this is a no-op on a database that has them.
-	if _, err := db.ExecContext(ctx, clockTablesSQL); err != nil {
+	// a kept volume from before nothing about a Client was at Stripe
+	// still holds the test-clock bookkeeping, which has nothing left to
+	// track.
+	if _, err := db.ExecContext(ctx, dropClockTablesSQL); err != nil {
 		// coverage:ignore reason: DDL failure against a database that just accepted the schema, not exercised by unit tests
-		return fmt.Errorf("simclock: install clock tables: %w", err)
+		return fmt.Errorf("simclock: drop clock tables: %w", err)
 	}
 
 	if _, err := db.ExecContext(ctx, fmt.Sprintf("ALTER ROLE %s SET search_path = %s", migrateRole, searchPath)); err != nil {
 		return fmt.Errorf("simclock: set search_path on %s: %w", migrateRole, err)
+	}
+	return nil
+}
+
+// dropClockTablesSQL removes the Stripe test-clock bookkeeping an earlier
+// run installed. A test clock moves a Stripe Customer's time, and no
+// Client has a Customer at Stripe any more (#3428, ADR-0076).
+const dropClockTablesSQL = `
+DROP TABLE IF EXISTS sim.test_clock_customers;
+DROP TABLE IF EXISTS sim.test_clocks;
+`
+
+// Advance moves the offset row forward by delta, so every now() the
+// database reads is that much later. Nothing outside the database needs
+// to move with it: no Stripe object is on a clock.
+func Advance(ctx context.Context, db *sql.DB, delta time.Duration) error {
+	if delta <= 0 {
+		return fmt.Errorf("simclock: advance delta must move forward, got %s", delta)
+	}
+	if _, err := db.ExecContext(ctx,
+		`UPDATE sim.offset_row SET delta = delta + make_interval(secs => $1)`,
+		delta.Seconds(),
+	); err != nil {
+		return fmt.Errorf("simclock: move offset row: %w", err)
 	}
 	return nil
 }

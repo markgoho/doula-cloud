@@ -98,15 +98,6 @@ type DetailResponse struct {
 	// was merged into B and B later into C, C reports both, because a
 	// woman reading C's screen is looking at all three records' history.
 	MergedFrom []MergedRecord `json:"mergedFrom,omitempty"`
-	// StripeRedactionEligibleAt is the date Stripe will first allow her
-	// transactions to be redacted -- 90 days past the newest invoice on
-	// whichever of her Stripe Customers is furthest from eligible.
-	// #394's acceptance criterion asks for this state to be visible to
-	// the Practice rather than implied, so it is present for as long as
-	// the redaction has not succeeded -- including after it has failed,
-	// where the date may already be in the past. Absent means done: it
-	// ran, or she had no Stripe presence to redact.
-	StripeRedactionEligibleAt *time.Time `json:"stripeRedactionEligibleAt,omitempty"`
 	// PortalInviteStatus, PortalInviteDelivery and EmailSuppressed are her
 	// portal-invite state, the same facts ListItem carries and through the
 	// same FetchPortalInviteState (#255). The Clients list stopped showing
@@ -246,7 +237,7 @@ func DetailHandler() http.Handler {
 			return
 		}
 
-		erasedAt, redactionEligibleAt, err := readErasureState(r.Context(), c.Tx, c.ClientID)
+		erasedAt, err := readErasedAt(r.Context(), c.Tx, c.ClientID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -268,21 +259,20 @@ func DetailHandler() http.Handler {
 			return
 		}
 		out := DetailResponse{
-			Record:                    rec,
-			ResolvedFields:            resolvedFields,
-			Engagements:               engagements,
-			CreatedAt:                 &createdAt,
-			Owed:                      owed,
-			Requests:                  &requests,
-			Standing:                  standing,
-			MergedFrom:                mergedFrom,
-			ErasedAt:                  erasedAt,
-			StripeRedactionEligibleAt: redactionEligibleAt,
-			PortalInviteStatus:        portalStatus,
-			PortalInviteDelivery:      portalDelivery,
-			PortalInvite:              portalDates,
-			EmailSuppressed:           portalState.EmailSuppressed,
-			Can:                       recordCan(c.Reader, standing),
+			Record:               rec,
+			ResolvedFields:       resolvedFields,
+			Engagements:          engagements,
+			CreatedAt:            &createdAt,
+			Owed:                 owed,
+			Requests:             &requests,
+			Standing:             standing,
+			MergedFrom:           mergedFrom,
+			ErasedAt:             erasedAt,
+			PortalInviteStatus:   portalStatus,
+			PortalInviteDelivery: portalDelivery,
+			PortalInvite:         portalDates,
+			EmailSuppressed:      portalState.EmailSuppressed,
+			Can:                  recordCan(c.Reader, standing),
 		}
 		if c.Reader.IsOwnerOrAdmin() {
 			out.ConsultationRequests, err = listLinkedConsultationRequests(r.Context(), c.Tx, c.ClientID)
@@ -339,62 +329,16 @@ func listMergedRecords(ctx context.Context, tx *sql.Tx, clientID string) ([]Merg
 	return merged, nil
 }
 
-// readErasureState reads the two dates the detail screen needs to
-// explain an erased Client: when she was erased, and -- while any part
-// of the Stripe redaction has not succeeded -- when Stripe will first
-// allow it.
-//
-// Three things about that second date, each of which was got wrong once:
-//
-//   - It reads redactable_after, not next_attempt_at. next_attempt_at is
-//     scheduling and a retry rewrites it (outbox.MarkFailed), so showing
-//     it turns "redactable after March" into a five-minute retry stamp.
-//     redactable_after is written once at enqueue time and never moves.
-//   - It includes dead-lettered rows, not only pending ones. A redaction
-//     that failed is precisely what a Practice must still be able to
-//     see; filtering it out makes a failure look like a completion.
-//     Stripe's Redaction Jobs API is not enabled on this account
-//     (ADR-0027), so today that is the normal path, not the rare one.
-//   - It takes the maximum across her Customers, because each has its
-//     own eligibility date and the Stripe half is done when the last of
-//     them is.
-//
-// Absent means done: every redaction row succeeded, or she has no Stripe
-// presence at all.
-func readErasureState(ctx context.Context, tx *sql.Tx, clientID string) (erasedAt, redactionEligibleAt *time.Time, err error) {
-	var erased, eligible sql.NullTime
-	// The outbox is read over her surviving record AND every record
-	// merged into it (#813). A merge cannot move client_stripe_customers
-	// -- 00076 grants no UPDATE on that table -- so an absorbed record's
-	// Customers are erased under the absorbed record's own client_id, and
-	// a subquery keyed on the survivor alone would report the Stripe half
-	// finished while one of those redactions was still scheduled. Erase's
-	// own ErasureResponse already folds both, so this is the read
-	// agreeing with the write.
-	err = tx.QueryRowContext(ctx,
-		`WITH RECURSIVE hers AS (
-		     SELECT $1::uuid AS id
-		     UNION ALL
-		     SELECT c.id FROM clients c JOIN hers h ON c.merged_into = h.id
-		 )
-		 SELECT c.erased_at,
-		        (SELECT max(o.redactable_after) FROM client_erasure_outbox o
-		          WHERE o.client_id IN (SELECT id FROM hers) AND o.redactable_after IS NOT NULL
-		            AND o.status <> 'sent')
-		 FROM clients c WHERE c.id = $1`,
-		clientID,
-	).Scan(&erased, &eligible)
-	if err != nil {
+// readErasedAt reads when the Client was erased, absent for a live one.
+func readErasedAt(ctx context.Context, tx *sql.Tx, clientID string) (*time.Time, error) {
+	var erased *time.Time
+	if err := tx.QueryRowContext(ctx,
+		`SELECT erased_at FROM clients WHERE id = $1`, clientID,
+	).Scan(&erased); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests -- the row was already read by fetchRecord above
-		return nil, nil, fmt.Errorf("client: read erasure state: %w", err)
+		return nil, fmt.Errorf("client: read erasure state: %w", err)
 	}
-	if erased.Valid {
-		erasedAt = &erased.Time
-	}
-	if eligible.Valid {
-		redactionEligibleAt = &eligible.Time
-	}
-	return erasedAt, redactionEligibleAt, nil
+	return erased, nil
 }
 
 // unreadableDiff is what a sealed diff renders as once the Client's key

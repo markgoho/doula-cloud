@@ -66,9 +66,9 @@ func (e *env) twoRecordsOfOneWoman(name string, absorbedKind string) (survivorID
 }
 
 // erasure erases clientID as the person at the screen.
-func (e *env) erasure(clientID string) client.ErasureResponse {
+func (e *env) erasure(clientID string) {
 	e.T.Helper()
-	return reqtest.Expect[client.ErasureResponse](e.T, http.MethodPost, e.clientURL(clientID, "/erasure"), http.StatusOK, e.SignedIn)
+	reqtest.ExpectStatus(e.T, http.MethodPost, e.clientURL(clientID, "/erasure"), http.StatusOK, e.SignedIn)
 }
 
 // TestMergeHandler_MovesEngagementsRequestsAndPortalLinks is the whole
@@ -186,26 +186,9 @@ func TestEraseHandler_ReachesTheAbsorbedRecord(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner()))
 	survivorID := e.attachedClient("Vera Ash", "vera@example.com")
 	absorbedID := seedFullClient(t, e.DB, e.Practice.ID, e.Staff.ID)
-	// A Stripe Customer allocated against the absorbed record before the
-	// merge. It cannot move -- client_stripe_customers carries no UPDATE
-	// grant (00076) -- so the survivor's erasure is the only thing that
-	// will ever delete it, and its 90-day redaction floor has to reach
-	// the date the erasure reports.
-	seedMappedCustomer(t, e.DB, e.Practice.ID, absorbedID, "acct_absorbed", "cus_absorbed", 0)
 
 	e.merge(absorbedID, client.MergeRequest{GivenName: "Vera Ash", OtherClientID: survivorID}, http.StatusOK)
-	before := reqtest.Expect[client.EraseEligibility](e.T, http.MethodGet, e.clientURL(survivorID, "/erasure"), http.StatusOK, e.SignedIn)
-	erasure := e.erasure(survivorID)
-
-	if erasure.StripeCustomersQueued != 1 {
-		t.Fatalf("stripeCustomersQueued = %d, want 1 -- the absorbed record's Customer is only ever reached from here", erasure.StripeCustomersQueued)
-	}
-	if erasure.StripeRedactionEligibleAt == nil {
-		t.Fatalf("stripeRedactionEligibleAt = nil, want the absorbed record's own 90-day floor")
-	}
-	if before.StripeRedactionEligibleAt == nil || !before.StripeRedactionEligibleAt.Equal(*erasure.StripeRedactionEligibleAt) {
-		t.Fatalf("eligibility's stripeRedactionEligibleAt = %v, want the date the erasure then reported (%v)", before.StripeRedactionEligibleAt, erasure.StripeRedactionEligibleAt)
-	}
+	e.erasure(survivorID)
 
 	var givenName string
 	var email *string

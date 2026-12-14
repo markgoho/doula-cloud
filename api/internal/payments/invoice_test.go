@@ -201,8 +201,8 @@ func (e *env) listInvoices(engagementID string) payments.ListInvoicesResponse {
 // invoices table.
 func (e *env) requireNothingRaised() {
 	e.T.Helper()
-	if got := len(e.Stripe.CreateInvoiceCalls); got != 0 {
-		e.T.Fatalf("CreateInvoice calls = %d, want 0 -- nothing must reach Stripe", got)
+	if calls := e.StripeCalls(); len(calls) != 0 {
+		e.T.Fatalf("Stripe calls = %+v, want none -- nothing must reach Stripe", calls)
 	}
 	if got := invoiceCount(e.T, e.DB); got != 0 {
 		e.T.Fatalf("invoices row count = %d, want 0", got)
@@ -231,9 +231,6 @@ func TestPostInvoiceHandler_UnbillableContractRefused(t *testing.T) {
 			if !strings.Contains(out.Message, status) {
 				t.Errorf("refusal message = %q, want it to name the actual status %q", out.Message, status)
 			}
-			if len(e.Stripe.CreateCustomerCalls) != 0 {
-				t.Fatalf("CreateCustomer calls = %d, want 0 -- nothing must reach Stripe", len(e.Stripe.CreateCustomerCalls))
-			}
 			e.requireNothingRaised()
 		})
 	}
@@ -247,9 +244,7 @@ func TestPostInvoiceHandler_NoContractReturns404(t *testing.T) {
 
 	e.refuseRaise(engagementID, http.StatusNotFound)
 
-	if len(e.Stripe.CreateInvoiceCalls) != 0 {
-		t.Fatalf("CreateInvoice calls = %d, want 0", len(e.Stripe.CreateInvoiceCalls))
-	}
+	e.requireNothingRaised()
 }
 
 // TestInvoiceHandlers_RefuseABadEngagementID proves a syntactically
@@ -574,11 +569,8 @@ func TestPostInvoiceHandler_ByHandInvoiceCreatedOpenNoStripeCall(t *testing.T) {
 	if got := storedInvoiceBillingMode(t, e.DB, out.ID); got != string(payments.BillingModeByHand) {
 		t.Fatalf("persisted invoice billing_mode = %q, want %q", got, payments.BillingModeByHand)
 	}
-	if len(e.Stripe.CreateInvoiceCalls) != 0 {
-		t.Fatalf("CreateInvoice calls = %d, want 0 -- a by-hand Invoice must never reach Stripe", len(e.Stripe.CreateInvoiceCalls))
-	}
-	if len(e.Stripe.FinalizeInvoiceIDs) != 0 {
-		t.Fatalf("FinalizeInvoice calls = %d, want 0", len(e.Stripe.FinalizeInvoiceIDs))
+	if calls := e.StripeCalls(); len(calls) != 0 {
+		t.Fatalf("Stripe calls = %+v, want none -- a by-hand Invoice must never reach Stripe", calls)
 	}
 	mode, ok := billingModeOfPractice(t, e.DB, e.Practice.ID)
 	if !ok || mode != string(payments.BillingModeByHand) {
@@ -627,8 +619,8 @@ func TestPostInvoiceHandler_ByHandInvoiceIgnoresLaterBillingModeRequest(t *testi
 	if out.BillingMode != string(payments.BillingModeByHand) {
 		t.Fatalf("invoice.billingMode = %q, want %q (the already-established mode)", out.BillingMode, payments.BillingModeByHand)
 	}
-	if len(e.Stripe.CreateInvoiceCalls) != 0 {
-		t.Fatalf("CreateInvoice calls = %d, want 0 -- billingMode=stripe must be ignored once a mode is set", len(e.Stripe.CreateInvoiceCalls))
+	if calls := e.StripeCalls(); len(calls) != 0 {
+		t.Fatalf("Stripe calls = %+v, want none -- billingMode=stripe must be ignored once a mode is set", calls)
 	}
 }
 
@@ -715,8 +707,8 @@ func TestPostInvoiceHandler_RaisesLocallyInEitherModeWithNoStripeCall(t *testing
 			if got := testdb.Scalar[bool](t, e.DB.Admin, `SELECT stripe_payment_intent_id IS NULL FROM invoices WHERE id = $1`, first.ID); !got {
 				t.Fatal("a raised Invoice already stores a PaymentIntent, want none until the Client opens the pay screen")
 			}
-			if n := len(e.Stripe.CreateInvoiceCalls) + len(e.Stripe.FinalizeInvoiceIDs) + len(e.Stripe.CreateCustomerCalls) + len(e.Stripe.CreatePaymentIntentCalls); n != 0 {
-				t.Fatalf("Stripe calls on raise = %d, want 0", n)
+			if calls := e.StripeCalls(); len(calls) != 0 {
+				t.Fatalf("Stripe calls on raise = %+v, want 0", calls)
 			}
 			if got := len(activityRows(t, e.DB, "invoice_raised", engagementID)); got != 2 {
 				t.Fatalf("invoice_raised rows = %d, want 2", got)

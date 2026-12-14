@@ -29,13 +29,8 @@
 
 	let isConfirmOpen = $state(false);
 
-	const stripeLine = $derived(
-		eligibility?.stripeRedactionEligibleAt
-			? ` Stripe can erase ${name}'s payment records from ${formatInstant(eligibility.stripeRedactionEligibleAt, zone)}.`
-			: ''
-	);
 	const consequence = $derived(
-		`This permanently erases ${name}'s name, email, phone, address, date of birth and answers to your Practice's questions, and deletes every note on ${name}'s record. Contracts not yet signed are voided. ${name}'s work, signed Contracts, Invoices and Visits stay in your Practice's financial and clinical record.${stripeLine} Messages keep their words as written, even where they name ${name}. This cannot be undone.`
+		`This permanently erases ${name}'s name, email, phone, address, date of birth and answers to your Practice's questions, and deletes every note on ${name}'s record. Contracts not yet signed are voided. ${name}'s work, signed Contracts, Invoices and Visits stay in your Practice's financial and clinical record. Messages keep their words as written, even where they name ${name}. This cannot be undone.`
 	);
 </script>
 

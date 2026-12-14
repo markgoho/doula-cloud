@@ -11,13 +11,11 @@ import (
 
 const testRole = "app"
 
-// The argument fixtures the usage tests share: a surplus argument, a
-// plausible client id, a well-formed Connect account id, and a week.
+// The argument fixtures the usage tests share: a surplus argument and
+// a week.
 const (
-	extraArg     = "extra"
-	testClientID = "some-client"
-	testAccount  = "acct_ok"
-	testDelta    = "168h"
+	extraArg  = "extra"
+	testDelta = "168h"
 )
 
 func TestRun_BadUsage(t *testing.T) {
@@ -63,16 +61,11 @@ func TestWaitForConnection_TimesOutWhenUnreachable(t *testing.T) {
 	}
 }
 
-// TestRun_BadAllocateAndAdvanceUsage covers the argument validation on
-// the two subcommands that reach Stripe: the wrong number of arguments,
-// an account id that is not a Connect account id, and a duration Go
-// cannot parse are all refused before any connection is opened.
-func TestRun_BadAllocateAndAdvanceUsage(t *testing.T) {
+// TestRun_BadAdvanceUsage covers the argument validation on advance: the
+// wrong number of arguments and a duration Go cannot parse are refused
+// before any connection is opened.
+func TestRun_BadAdvanceUsage(t *testing.T) {
 	cases := [][]string{
-		{modeAllocate},
-		{modeAllocate, testClientID},
-		{modeAllocate, testClientID, testAccount, extraArg},
-		{modeAllocate, testClientID, "not-an-account"},
 		{modeAdvance},
 		{modeAdvance, testDelta, extraArg},
 		{modeAdvance, "a fortnight"},
@@ -84,34 +77,12 @@ func TestRun_BadAllocateAndAdvanceUsage(t *testing.T) {
 	}
 }
 
-// TestRun_MissingStripeKey proves allocate and advance refuse before they
-// open a database connection when there is no Stripe key to use.
-func TestRun_MissingStripeKey(t *testing.T) {
-	t.Setenv("STRIPE_API_KEY", "")
+// TestRun_AdvanceMissingDatabaseURL proves advance refuses when there is
+// no database to move.
+func TestRun_AdvanceMissingDatabaseURL(t *testing.T) {
 	t.Setenv("DATABASE_URL", "")
 
-	for _, args := range [][]string{
-		{modeAllocate, testClientID, testAccount},
-		{modeAdvance, testDelta},
-	} {
-		if err := run(args); err == nil {
-			t.Fatalf("run(%v): expected an error when STRIPE_API_KEY is unset, got nil", args)
-		}
-	}
-}
-
-// TestRun_MissingDatabaseURLForStripeModes proves the same for the
-// database: a Stripe key alone is not enough to run either subcommand.
-func TestRun_MissingDatabaseURLForStripeModes(t *testing.T) {
-	t.Setenv("STRIPE_API_KEY", "sk_test_not_a_real_key")
-	t.Setenv("DATABASE_URL", "")
-
-	for _, args := range [][]string{
-		{modeAllocate, testClientID, testAccount},
-		{modeAdvance, testDelta},
-	} {
-		if err := run(args); err == nil {
-			t.Fatalf("run(%v): expected an error when DATABASE_URL is unset, got nil", args)
-		}
+	if err := run([]string{modeAdvance, testDelta}); err == nil {
+		t.Fatal("expected an error when DATABASE_URL is unset, got nil")
 	}
 }

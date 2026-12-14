@@ -18,7 +18,6 @@ import (
 // rename -- it calls outbox.DrainPath, and #481 replaced the hand
 // provisioning that made every one of these a console entry.
 var wantOutboxPaths = []string{
-	"/api/internal/clients/process-erasure-outbox",
 	consultationRequestExpiryPath,
 	consultationRequestBucketPath,
 	feedbackIssueOutboxPath,
@@ -158,7 +157,6 @@ func TestNudgePaths_CoversEveryNudgeTypeTasknudgeDeclares(t *testing.T) {
 		tasknudge.EngagementRequest,
 		tasknudge.SiteBuild,
 		tasknudge.MFARecoveryCode,
-		tasknudge.ClientErasure,
 		tasknudge.FeedbackIssue,
 		tasknudge.StaffNotice,
 		tasknudge.InvoiceNotice,

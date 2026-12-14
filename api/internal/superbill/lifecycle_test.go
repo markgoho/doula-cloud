@@ -12,7 +12,6 @@ import (
 	"doula-cloud/api/internal/pdftext"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
-	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -20,7 +19,7 @@ const clientFullName = "Nadia Haddad"
 
 func newLifecycleEnv(t *testing.T) *env {
 	t.Helper()
-	e := newEnv(t, fixture.WithClient(fixture.ClientName(clientFullName)), fixture.AlsoMounting(fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) { client.Mount(g, ir, tasknudge.NoOpEnqueuer{}) })))
+	e := newEnv(t, fixture.WithClient(fixture.ClientName(clientFullName)), fixture.AlsoMounting(fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) { client.Mount(g, ir) })))
 	e.fillDetails()
 	return e
 }

@@ -207,13 +207,12 @@ describe('the record header', () => {
 		await setup({
 			isOwner: true,
 			roles: ['owner'],
-			overrides: { standing: 'erased', erasedAt: '2026-12-02T15:00:00Z', stripeRedactionEligibleAt: '2027-03-02T00:00:00Z' }
+			overrides: { standing: 'erased', erasedAt: '2026-12-02T15:00:00Z' }
 		});
 
 		await expect.element(testPage.getByText('Erased Dec 2, 2026')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: /^Call / })).not.toBeInTheDocument();
-		await expect.element(testPage.getByText('Payment records at Stripe can be erased from Mar 1, 2027.')).toBeVisible();
 	});
 });
 
@@ -859,28 +858,17 @@ describe('Erase data', () => {
 		await expect.element(testPage.getByText("You need two-factor authentication before you can erase Persephone's data.")).toBeVisible();
 	});
 
-	it('says the notes are deleted, in the section and the dialog, and gives the date Stripe can erase', async () => {
+	it('says the notes are deleted, in the section and the dialog', async () => {
 		await setup({
 			isOwner: true,
 			roles: ['owner'],
-			eligibility: { unsettledInvoices: [], stripeRedactionEligibleAt: '2027-03-01T17:00:00Z' }
+			eligibility: { unsettledInvoices: [] }
 		});
 
 		await expect.element(testPage.getByText(/and deletes the notes on Persephone's record/)).toBeVisible();
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
 		const dialog = testPage.getByRole('dialog');
 		await expect.element(dialog.getByText(/deletes every note on Persephone's record/)).toBeVisible();
-		await expect
-			.element(dialog.getByText(/Stripe can erase Persephone's payment records from Mar 1, 2027\./))
-			.toBeVisible();
-	});
-
-	it('says nothing about Stripe waiting when no payment record has to wait', async () => {
-		await setup({ isOwner: true, roles: ['owner'] });
-		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
-
-		await expect.element(testPage.getByRole('dialog').getByText(/deletes every note/)).toBeVisible();
-		await expect.element(testPage.getByRole('dialog').getByText(/Stripe/)).not.toBeInTheDocument();
 	});
 
 	it('erases after the dialog, and reads the record as erased', async () => {

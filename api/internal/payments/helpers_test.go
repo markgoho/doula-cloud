@@ -40,6 +40,14 @@ type env struct {
 
 	// AccountID is the Stripe Connect account connected() gave the Practice.
 	AccountID string
+
+	setupCalls int
+}
+
+// StripeCalls is every call to Stripe the handlers under test have made,
+// without the account the fixture itself created to connect the Practice.
+func (e *env) StripeCalls() []payments.FakeCall {
+	return e.Stripe.CallLog()[e.setupCalls:]
 }
 
 type envSpec struct {
@@ -139,6 +147,7 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 	if spec.billingMode != "" {
 		testdb.SeedBillingMode(t, e.DB, e.Practice.ID, string(spec.billingMode))
 	}
+	e.setupCalls = len(e.Stripe.CallLog())
 	return e
 }
 
