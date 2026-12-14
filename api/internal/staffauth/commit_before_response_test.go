@@ -37,8 +37,6 @@ func (w *firstByteWatcher) Write(b []byte) (int, error) {
 	return w.ResponseWriter.Write(b) //nolint:wrapcheck // test double for http.ResponseWriter
 }
 
-// jscpd:ignore-end
-
 // serveAsStaff runs handler behind Middleware for a fresh Staff member at a
 // new Practice, with a table commit_marker the handler may write to.
 func serveAsStaff(t *testing.T, markerDDL string, handler http.HandlerFunc, w func(http.ResponseWriter) http.ResponseWriter, db *testdb.DB) *httptest.ResponseRecorder {
@@ -114,3 +112,5 @@ func TestMiddleware_AFailedCommitAnswers500AndSendsNoBody(t *testing.T) {
 		t.Fatalf("a failed commit leaked the handler's response: %q %q", rec.Header().Get("Content-Type"), rec.Body.String())
 	}
 }
+
+// jscpd:ignore-end
