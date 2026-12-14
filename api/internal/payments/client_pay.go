@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 	"time"
 
 	"doula-cloud/api/internal/apierr"
@@ -75,7 +76,7 @@ type ClientPaymentResponse struct {
 // payableInvoiceQuery resolves the one Invoice she asked for, and the
 // Practice's connected account behind it, in a single read through her own
 // Client-portal transaction: an Invoice outside her Engagement is zero rows.
-const payableInvoiceQuery = `SELECT i.status, i.stripe_payment_intent_id, i.billing_mode, i.amount_cents, i.currency, p.stripe_connect_account_id, ` + cardpayments.ClientsCanPayExpr + `, ` + paymentProcessingExpr + `
+const payableInvoiceQuery = `SELECT i.status, i.stripe_payment_intent_id, i.payment_intent_attempt, i.billing_mode, i.amount_cents, i.currency, p.stripe_connect_account_id, ` + cardpayments.ClientsCanPayExpr + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	JOIN engagements e ON e.id = c.engagement_id
@@ -83,10 +84,12 @@ const payableInvoiceQuery = `SELECT i.status, i.stripe_payment_intent_id, i.bill
 	WHERE c.engagement_id = $1 AND i.id = $2`
 
 // paymentIntentKey is the idempotency key CreatePaymentIntent is called
-// with: derived from the Invoice id alone, so a retry after a lost
-// response returns the PaymentIntent the first call made.
-func paymentIntentKey(invoiceID string) string {
-	return "invoice-" + invoiceID
+// with: the Invoice id and how many of its PaymentIntents were canceled and
+// forgotten, so a retry after a lost response returns the PaymentIntent the
+// first call made, while one made after a cancellation is a new one. It
+// carries nothing about the Client.
+func paymentIntentKey(invoiceID string, attempt int) string {
+	return "invoice-" + invoiceID + "-" + strconv.Itoa(attempt)
 }
 
 // ClientGetPaymentHandler returns the client secret, connected account and
@@ -118,8 +121,9 @@ func ClientGetPaymentHandler(client Client, publishableKey string) http.Handler 
 		var billingMode, currency string
 		var amountCents int64
 		var clientsCanPay, paymentProcessing bool
+		var attempt int
 		err := c.Tx.QueryRowContext(r.Context(), payableInvoiceQuery, c.EngagementID, invoiceID).
-			Scan(&status, &paymentIntentID, &billingMode, &amountCents, &currency, &accountID, &clientsCanPay, &paymentProcessing)
+			Scan(&status, &paymentIntentID, &attempt, &billingMode, &amountCents, &currency, &accountID, &clientsCanPay, &paymentProcessing)
 		if errors.Is(err, sql.ErrNoRows) {
 			apierr.WriteError(w, msgClientInvoiceNotFound, http.StatusNotFound)
 			return
@@ -152,7 +156,7 @@ func ClientGetPaymentHandler(client Client, publishableKey string) http.Handler 
 			return
 		}
 
-		intent, ok := payableIntent(w, r, c, client, accountID.String, invoiceID, paymentIntentID, amountCents, currency)
+		intent, ok := payableIntent(w, r, c, client, accountID.String, invoiceID, paymentIntentID, attempt, amountCents, currency)
 		if !ok {
 			return
 		}
@@ -182,7 +186,7 @@ func ClientGetPaymentHandler(client Client, publishableKey string) http.Handler 
 // create it under the same idempotency key, so both get the same
 // PaymentIntent, and storing it twice changes nothing. ok=false means the
 // response is already written.
-func payableIntent(w http.ResponseWriter, r *http.Request, c clientauth.Call, client Client, accountID, invoiceID string, stored sql.NullString, amountCents int64, currency string) (PaymentIntent, bool) {
+func payableIntent(w http.ResponseWriter, r *http.Request, c clientauth.Call, client Client, accountID, invoiceID string, stored sql.NullString, attempt int, amountCents int64, currency string) (PaymentIntent, bool) {
 	if stored.Valid {
 		intent, err := client.RetrievePaymentIntent(r.Context(), accountID, stored.String)
 		if err != nil {
@@ -193,7 +197,7 @@ func payableIntent(w http.ResponseWriter, r *http.Request, c clientauth.Call, cl
 		return intent, true
 	}
 
-	intent, err := client.CreatePaymentIntent(r.Context(), accountID, amountCents, currency, paymentIntentKey(invoiceID))
+	intent, err := client.CreatePaymentIntent(r.Context(), accountID, amountCents, currency, paymentIntentKey(invoiceID, attempt))
 	if err != nil {
 		log.Printf("payments: payment intent create failed: %v", err)
 		apierr.WriteError(w, msgClientPaymentUnavailable, http.StatusBadGateway)

@@ -585,6 +585,7 @@ func handlePaymentIntentCanceled(w http.ResponseWriter, r *http.Request, db *sql
 	if _, err := ev.tx.ExecContext(r.Context(),
 		`UPDATE invoices
 		    SET payment_processing_since = NULL,
+		        payment_intent_attempt = payment_intent_attempt + CASE WHEN status = 'open' AND stripe_payment_intent_id IS NOT NULL THEN 1 ELSE 0 END,
 		        stripe_payment_intent_id = CASE WHEN status = 'open' THEN NULL ELSE stripe_payment_intent_id END
 		  WHERE id = $1`, ev.invoiceID,
 	); err != nil {

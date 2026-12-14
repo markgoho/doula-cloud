@@ -39,7 +39,7 @@ func TestClientGetPayment_ReturnsTheSecretForHerOpenStripeInvoice(t *testing.T) 
 	if err := json.Unmarshal([]byte(body), &out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	piID := "pi_fake_" + "invoice-" + invoiceID
+	piID := "pi_fake_invoice-" + invoiceID + "-0"
 	want := payments.ClientPaymentResponse{
 		ClientSecret:    payments.FakePaymentIntentSecret(piID),
 		StripeAccountID: payAccountID,
@@ -48,7 +48,7 @@ func TestClientGetPayment_ReturnsTheSecretForHerOpenStripeInvoice(t *testing.T) 
 	if out != want {
 		t.Fatalf("response = %+v, want %+v", out, want)
 	}
-	wantCall := payments.FakeCreatePaymentIntentCall{AccountID: payAccountID, AmountCents: 5000, Currency: "usd", IdempotencyKey: "invoice-" + invoiceID}
+	wantCall := payments.FakeCreatePaymentIntentCall{AccountID: payAccountID, AmountCents: 5000, Currency: "usd", IdempotencyKey: "invoice-" + invoiceID + "-0"}
 	if len(fake.CreatePaymentIntentCalls) != 1 || fake.CreatePaymentIntentCalls[0] != wantCall {
 		t.Fatalf("create calls = %+v, want exactly %+v on the Practice's own account", fake.CreatePaymentIntentCalls, wantCall)
 	}
@@ -84,6 +84,38 @@ func TestClientGetPayment_OpeningThePayScreenTwiceReusesOnePaymentIntent(t *test
 	stored := storedPaymentIntentID(t, w.db, invoiceID).String
 	if len(w.stripe.RetrievePaymentIntentCalls) != 1 || w.stripe.RetrievePaymentIntentCalls[0].PaymentIntentID != stored {
 		t.Fatalf("retrieve calls = %+v, want one for %q", w.stripe.RetrievePaymentIntentCalls, stored)
+	}
+}
+
+// TestClientGetPayment_AReopenedPayScreenAfterACancelMakesANewPaymentIntent
+// proves a canceled PaymentIntent is forgotten for good: the next visit
+// creates another under a new idempotency key rather than being handed the
+// canceled one Stripe would return for the old key.
+func TestClientGetPayment_AReopenedPayScreenAfterACancelMakesANewPaymentIntent(t *testing.T) {
+	w := newPayWorld(t, "pay-after-cancel")
+	invoiceID := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, "", invoiceStatusOpen, 5000, time.Now())
+	if status, body := w.get(t, invoiceID); status != http.StatusOK {
+		t.Fatalf("first visit status %d body %s", status, body)
+	}
+	first := storedPaymentIntentID(t, w.db, invoiceID).String
+	hook := newConnectWebhookServerWith(w.db, plainClient())
+	t.Cleanup(hook.Close)
+	deliverConnect(t, hook, paymentCanceledPayload(t, "evt_cancel_reopen", payAccountID, first))
+
+	status, body := w.get(t, invoiceID)
+
+	if status != http.StatusOK {
+		t.Fatalf("second visit status %d body %s, want 200", status, body)
+	}
+	if len(w.stripe.CreatePaymentIntentCalls) != 2 {
+		t.Fatalf("create calls = %d, want 2", len(w.stripe.CreatePaymentIntentCalls))
+	}
+	keys := []string{w.stripe.CreatePaymentIntentCalls[0].IdempotencyKey, w.stripe.CreatePaymentIntentCalls[1].IdempotencyKey}
+	if keys[0] == keys[1] || keys[1] != "invoice-"+invoiceID+"-1" {
+		t.Fatalf("idempotency keys = %v, want a new one ending -1", keys)
+	}
+	if second := storedPaymentIntentID(t, w.db, invoiceID).String; second == "" || second == first {
+		t.Fatalf("stored PaymentIntent = %q, want a new one (was %q)", second, first)
 	}
 }
 
