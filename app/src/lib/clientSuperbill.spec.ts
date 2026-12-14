@@ -16,9 +16,9 @@ const superbill: ClientSuperbill = {
 
 describe('the Client portal Receipts for insurance', () => {
 	it('reads the issued Superbills of one Engagement', async () => {
-		const fetcher = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ items: [superbill] }) });
+		const fetcher = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ items: [superbill], outOfDate: true }) });
 
-		expect(await loadClientSuperbills(fetcher, 'e1')).toEqual([superbill]);
+		expect(await loadClientSuperbills(fetcher, 'e1')).toEqual({ items: [superbill], outOfDate: true });
 		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/e1/superbills');
 	});
 

@@ -19,10 +19,15 @@ export interface ClientSuperbill {
 
 const superbillsPath = (engagementId: string) => `/api/portal/engagements/${engagementId}/superbills`;
 
-export async function loadClientSuperbills(fetcher: Fetcher, engagementId: string): Promise<ClientSuperbill[]> {
+export interface ClientSuperbills {
+	items: ClientSuperbill[];
+	outOfDate: boolean;
+}
+
+export async function loadClientSuperbills(fetcher: Fetcher, engagementId: string): Promise<ClientSuperbills> {
 	const response = await fetcher(superbillsPath(engagementId));
 	if (!response.ok) throw new Error(await apiErrorMessage(response));
-	return ((await response.json()) as { items: ClientSuperbill[] }).items;
+	return (await response.json()) as ClientSuperbills;
 }
 
 export const downloadClientSuperbillPdf = (fetcher: Fetcher, engagementId: string, superbillId: string) =>

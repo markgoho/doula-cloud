@@ -733,6 +733,27 @@ export const dueFarOff: RouteVariant<RouteParameters> = {
 };
 
 /*
+ * #3398: a Refund took the amount paid below the issued Superbill's charges,
+ * so the section carries the prompt to void it and issue a true one.
+ */
+export const withAnOutOfDateSuperbill: RouteVariant<RouteParameters> = {
+	name: 'The Staff-side Engagement detail hub, with a Superbill out of date after a Refund',
+	props: { data: { ...detail, session } },
+	respond: (path) => {
+		if (!path.endsWith('/superbills')) return fixture.respond!(path);
+		return jsonResponse({
+			items: [
+				{ superbillId: 'superbill-1', status: 'issued', reference: 'SB-9999', createdAt: '2027-03-01T16:00:00Z', issuedAt: '2027-03-02T16:00:00Z', lineCount: 3, totalCents: 450_000 }
+			],
+			hasMore: false,
+			amountPaidCents: 123_456,
+			issuedChargesCents: 450_000,
+			outOfDate: true
+		});
+	}
+};
+
+/*
  * #3040: the Client's number is on file, so the header draws its call link
  * beside "Message the Client". The base's Client has none.
  */
@@ -1044,7 +1065,9 @@ export const fixture: RouteFixture<RouteParameters> = {
 					}
 				],
 				hasMore: false,
-				amountPaidCents: 450_000
+				amountPaidCents: 450_000,
+				issuedChargesCents: 450_000,
+				outOfDate: false
 			});
 		}
 		// #1093's panel: a live window with a primary and a narrowed
@@ -1155,5 +1178,5 @@ export const fixture: RouteFixture<RouteParameters> = {
 		throw new Error(`engagements/[engagementId] fixture: unmatched fetch path ${path}`);
 	},
 	readyText: clientName,
-	variants: [asDoula, asContractor, withNoRate, beforeTheBirth, afterALoss, dueFarOff, withAPhone, typical, typicalWithVisitsOpen, typicalWithInvoicesOpen, typicalWithActivityOpen, typicalWithDoulaFeesOpen]
+	variants: [withAnOutOfDateSuperbill, asDoula, asContractor, withNoRate, beforeTheBirth, afterALoss, dueFarOff, withAPhone, typical, typicalWithVisitsOpen, typicalWithInvoicesOpen, typicalWithActivityOpen, typicalWithDoulaFeesOpen]
 };

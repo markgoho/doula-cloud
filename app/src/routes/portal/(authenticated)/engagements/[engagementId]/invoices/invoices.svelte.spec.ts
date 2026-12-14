@@ -8,6 +8,7 @@ import {
 	data,
 	fixture,
 	issuedReceipt,
+	outOfDateReceipt,
 	openStripe,
 	paidByHandReturned,
 	paidStripe,
@@ -166,6 +167,15 @@ describe('Client-portal Invoices (#1564)', () => {
 			.element(page.getByText('Send this to your insurer, or to your HSA or FSA. The insurer decides whether to pay you back.'))
 			.toBeVisible();
 		await expect.element(page.getByRole('button', { name: `Download receipt ${issuedReceipt.reference} (PDF)` })).toBeVisible();
+	});
+
+	it('tells her to ask her doula for a new receipt, and offers no download, while it is out of date', async () => {
+		apiFetchWithSession.mockReset();
+		apiFetchWithSession.mockImplementation((path: string) => Promise.resolve(outOfDateReceipt.respond!(path)));
+		await render(Page);
+
+		await expect.element(page.getByText('Your receipt is out of date because of a refund or a changed payment. Ask your doula for a new one.')).toBeVisible();
+		expect(page.getByRole('button', { name: /Download receipt/ }).elements()).toHaveLength(0);
 	});
 
 	it('leaves the section out, rather than a line pointing at nothing, when she has no receipt', async () => {

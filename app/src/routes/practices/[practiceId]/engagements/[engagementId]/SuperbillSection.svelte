@@ -112,6 +112,12 @@
 	{:else if read.state.status === 'failed'}
 		<Notice variant="error" message={read.state.message} />
 	{:else if list}
+		{#if list.outOfDate}
+			<Notice
+				variant="info"
+				message="A Refund or a reversed Payment left {formatMoney(list.amountPaidCents, 'usd')} paid, below the {formatMoney(list.issuedChargesCents, 'usd')} these Superbills charge. The Client cannot download them. Void each one, then issue a Superbill within {formatMoney(list.amountPaidCents, 'usd')}."
+			/>
+		{/if}
 		{#if list.items.length === 0}
 			<Text text="No Superbill yet." />
 		{:else}

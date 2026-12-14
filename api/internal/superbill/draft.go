@@ -93,6 +93,9 @@ type ListResponse struct {
 	Items           []Summary `json:"items"`
 	HasMore         bool      `json:"hasMore"`
 	AmountPaidCents int64     `json:"amountPaidCents"`
+	// IssuedChargesCents and OutOfDate are derived on every read; see Standing.
+	IssuedChargesCents int64 `json:"issuedChargesCents"`
+	OutOfDate          bool  `json:"outOfDate"`
 }
 
 // LineRequest is one line a Staff member sends. Units left out are worked
@@ -416,11 +419,13 @@ func ListHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		if resp.AmountPaidCents, err = AmountPaidCents(r.Context(), c.Tx, c.EngagementID); err != nil {
+		standing, err := EngagementStanding(r.Context(), c.Tx, c.EngagementID)
+		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
 		}
+		resp.AmountPaidCents, resp.IssuedChargesCents, resp.OutOfDate = standing.AmountPaidCents, standing.IssuedChargesCents, standing.OutOfDate()
 		apierr.WriteJSON(w, http.StatusOK, resp)
 	}, staffauth.EngagementReach("engagement not found"))
 }

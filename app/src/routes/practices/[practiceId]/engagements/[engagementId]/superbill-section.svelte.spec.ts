@@ -21,7 +21,9 @@ const list = {
 		{ superbillId: 'sb-2', status: 'issued', reference: 'SB-0001', createdAt: '2027-03-01T16:00:00Z', issuedAt: '2027-03-02T16:00:00Z', lineCount: 3, totalCents: 450_000 }
 	],
 	hasMore: false,
-	amountPaidCents: 450_000
+	amountPaidCents: 450_000,
+	issuedChargesCents: 450_000,
+	outOfDate: false
 };
 
 async function setup(respond: (path: string, init?: RequestInit) => Promise<Response> | Response) {
@@ -41,6 +43,21 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 			.element(page.getByRole('link', { name: 'Prepare' }))
 			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/superbills/sb-1');
 		expect(page.getByRole('link', { name: 'Prepare' }).elements()).toHaveLength(1);
+	});
+
+	it('prompts to void and reissue when a Refund took the amount paid below the issued charges', async () => {
+		await setup(() => jsonResponse({ ...list, amountPaidCents: 100_000, outOfDate: true }));
+
+		await expect
+			.element(page.getByText('A Refund or a reversed Payment left $1,000.00 paid, below the $4,500.00 these Superbills charge.', { exact: false }))
+			.toBeVisible();
+	});
+
+	it('says nothing of it while the amount paid covers the issued charges', async () => {
+		await setup(() => jsonResponse(list));
+
+		await expect.element(page.getByText('SB-0001, Issued')).toBeVisible();
+		expect(page.getByText('A Refund or a reversed Payment', { exact: false }).elements()).toHaveLength(0);
 	});
 
 	it('downloads an issued Superbill as its PDF', async () => {

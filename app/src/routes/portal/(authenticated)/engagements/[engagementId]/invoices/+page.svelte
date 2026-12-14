@@ -43,6 +43,7 @@
 		RECEIPT_DOWNLOAD_FAILED,
 		RECEIPT_HEADING,
 		RECEIPT_LINE,
+		RECEIPT_OUT_OF_DATE_LINE,
 		returnedToYouSentence
 	} from '#lib/clientRegister.js';
 	import { BlobDownload } from '#lib/blobDownload.js';
@@ -91,11 +92,14 @@
 	 */
 	let receipts = $state<ClientSuperbill[]>([]);
 	let receiptsError = $state('');
+	let areReceiptsOutOfDate = $state(false);
 	const receiptPdf = new BlobDownload();
 
 	onMount(async () => {
 		try {
-			receipts = await loadClientSuperbills(apiFetchWithSession, page.params.engagementId!);
+			const read = await loadClientSuperbills(apiFetchWithSession, page.params.engagementId!);
+			receipts = read.items;
+			areReceiptsOutOfDate = read.outOfDate;
 		} catch (error) {
 			receiptsError = error instanceof Error ? error.message : 'Failed to load your receipts';
 		}
@@ -181,9 +185,11 @@
 
 {#snippet receiptSection()}
 	<stack-l space="var(--space-3)">
-		<Text text={RECEIPT_LINE} />
+		{#if !areReceiptsOutOfDate}<Text text={RECEIPT_LINE} />{/if}
 		{#if receiptsError}
 			<Notice variant="error" message={receiptsError} />
+		{:else if areReceiptsOutOfDate}
+			<Notice variant="info" message={RECEIPT_OUT_OF_DATE_LINE} />
 		{:else}
 			<ul class="receipts">
 				{#each receipts as receipt (receipt.superbillId)}

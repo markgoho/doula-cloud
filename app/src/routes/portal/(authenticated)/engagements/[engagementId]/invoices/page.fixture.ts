@@ -99,8 +99,13 @@ export const issuedReceipt: ClientSuperbill = {
 	lineCount: 12
 };
 
-const answer = (receipts: ClientSuperbill[]) => (path: string) =>
-	jsonResponse(path.includes('/superbills') ? { items: receipts } : data);
+const answer = (receipts: ClientSuperbill[], isOutOfDate = false) => (path: string) =>
+	jsonResponse(path.includes('/superbills') ? { items: receipts, outOfDate: isOutOfDate } : data);
+
+export const outOfDateReceipt: RouteVariant = {
+	name: 'The Client-portal Invoices, with a receipt for insurance out of date after a refund',
+	respond: answer([issuedReceipt], true)
+};
 
 export const withoutReceipt: RouteVariant = {
 	name: 'The Client-portal Invoices, with no receipt for insurance',
@@ -115,5 +120,5 @@ export const fixture: RouteFixture = {
 	pageData: { practiceName },
 	respond: answer([issuedReceipt]),
 	readyText: 'Invoices',
-	variants: [withoutReceipt]
+	variants: [withoutReceipt, outOfDateReceipt]
 };

@@ -41,3 +41,34 @@ func IssuedChargesCents(ctx context.Context, tx *sql.Tx, engagementID string) (i
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	return cents, wrap(err)
 }
+
+// DetailOutOfDate is the key a refused download's details carry.
+const DetailOutOfDate = "reason"
+
+// MsgOutOfDate is the refusal of a download while the Engagement's issued
+// charges exceed what the Client has paid.
+const MsgOutOfDate = "This receipt is out of date. Ask your doula for a new one."
+
+// Standing is an Engagement's issued charges and amount paid. A Superbill is
+// out of date when a Refund or a reversed Payment has taken the second below
+// the first. It is derived on every read and never stored, as Overdue is
+// (ADR-0038).
+type Standing struct {
+	IssuedChargesCents int64
+	AmountPaidCents    int64
+}
+
+// OutOfDate is true when the amount paid is below the issued charges.
+func (s Standing) OutOfDate() bool { return s.AmountPaidCents < s.IssuedChargesCents }
+
+// EngagementStanding loads the two figures the out-of-date flag compares.
+func EngagementStanding(ctx context.Context, tx *sql.Tx, engagementID string) (Standing, error) {
+	issued, err := IssuedChargesCents(ctx, tx, engagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Standing{}, err
+	}
+	paid, err := AmountPaidCents(ctx, tx, engagementID)
+	// coverage:ignore reason: DB query failure, not exercised by unit tests
+	return Standing{IssuedChargesCents: issued, AmountPaidCents: paid}, err
+}

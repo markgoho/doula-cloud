@@ -53,6 +53,8 @@ export interface SuperbillList {
 	items: SuperbillSummary[];
 	hasMore: boolean;
 	amountPaidCents: number;
+	issuedChargesCents: number;
+	outOfDate: boolean;
 }
 
 export const SERVICE_TYPES: readonly { value: ServiceType; label: string }[] = [

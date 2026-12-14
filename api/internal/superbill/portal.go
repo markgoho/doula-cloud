@@ -35,6 +35,8 @@ type PortalItem struct {
 // PortalList is the Client's issued Superbills, newest first.
 type PortalList struct {
 	Items []PortalItem `json:"items"`
+	// OutOfDate is derived on every read; see Standing.
+	OutOfDate bool `json:"outOfDate"`
 }
 
 // PortalListHandler lists the Client's issued Superbills.
@@ -66,6 +68,13 @@ func PortalListHandler() http.Handler {
 			internalError(w)
 			return
 		}
+		standing, err := EngagementStanding(r.Context(), c.Tx, c.EngagementID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		list.OutOfDate = standing.OutOfDate()
 		apierr.WriteJSON(w, http.StatusOK, list)
 	})
 }
@@ -81,6 +90,16 @@ func PortalPDFHandler() http.Handler {
 			err = ErrNotIssued
 		}
 		if WriteNotRendered(w, err) {
+			return
+		}
+		standing, err := EngagementStanding(ctx, c.Tx, c.EngagementID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if standing.OutOfDate() {
+			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgOutOfDate, map[string]string{DetailOutOfDate: "out_of_date"})
 			return
 		}
 		var practiceID string
