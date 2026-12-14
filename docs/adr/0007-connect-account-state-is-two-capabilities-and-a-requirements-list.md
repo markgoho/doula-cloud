@@ -1,5 +1,7 @@
 # Connect account state is two capabilities and a requirements list
 
+> **One paragraph superseded by [ADR-0076](0076-doulacloud-holds-every-invoice-and-stripe-takes-only-the-card-payment.md) on 2026-12-13 ([#3422](https://github.com/markgoho/doula-cloud/issues/3422)).** "The Invoice leg stays on v1 APIs" no longer holds: DoulaCloud holds every Invoice and Stripe takes only the card payment, so there is no Invoice leg at Stripe. The rest of this ADR stands.
+
 Stripe refuses to create Accounts v1 for a new integration. Setting up the Sandbox for [#242](https://github.com/markgoho/doula-cloud/issues/242), the very first Connect call came back:
 
 > Stripe no longer recommends Accounts v1 for new Connect integrations. Create connected accounts with `POST /v2/core/accounts` instead.
