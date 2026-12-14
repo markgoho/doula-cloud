@@ -325,14 +325,14 @@ describe('RecordDetail.svelte', () => {
 		expect(strip.querySelector(':scope dd .pending-track')?.previousElementSibling).toHaveClass('value-placeholder');
 	});
 
-	it('holds the acts a landed cell draws as rows of their own, beside the value, under it, or after the track words (#2755)', async () => {
+	it('holds the acts a landed cell draws as rows of their own, beside the value, or after the track words (#2755)', async () => {
 		const { container } = await setup({
 			title: '',
 			read: { status: 'loading', label: 'Loading the work' },
 			pendingFacts: [
 				{ label: 'Care', words: 'Active', act: 'End care' },
 				{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', hasTrack: true },
-				{ label: 'Doulas', words: 'Given Family', act: 'Change', isActBelow: true }
+				{ label: 'Doulas', words: 'Given Family', act: 'Change' }
 			]
 		});
 
@@ -348,7 +348,6 @@ describe('RecordDetail.svelte', () => {
 			'Change'
 		]);
 		expect(strip.querySelectorAll('.pending-act')).toHaveLength(3);
-		expect(strip.querySelectorAll('.pending-column')).toHaveLength(1);
 		expect(strip.querySelectorAll('.pending-track')).toHaveLength(1);
 	});
 
@@ -492,15 +491,16 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 
 	it('sizes the list to its widest entry, so a long section name stays on one line', async () => {
 		await page.viewport(1400, 900);
-		const { container } = await listSetup({
+		await listSetup({
 			sections: [
 				...lineSections,
 				{ heading: 'Practice questions', content: textSnippet('Answers'), icon: 'receipt' as const, state: { words: 'Needs answers', tone: 'warning' as const } }
 			]
 		});
 
-		const height = (name: string) => container.querySelector(`:scope nav a[href="#${name}"]`)!.getBoundingClientRect().height;
-		expect(height('practice-questions')).toBe(height('visits'));
+		const long = nav().getByRole('link', { name: 'Practice questions, Needs answers' }).element().getBoundingClientRect();
+		const short = nav().getByRole('link', { name: 'Visits', exact: true }).element().getBoundingClientRect();
+		expect(long.height).toBe(short.height);
 	});
 
 	it('draws a mark with no words on a toned line: amber triangle to act, red circle when late or unread', async () => {

@@ -202,6 +202,7 @@
 
 		.packed dl > .wide {
 			flex: 0 1 max-content;
+			/* tokens:ignore -- the Pregnancy cell's least width, as the unpacked cell's basis above. */
 			min-inline-size: 22rem;
 		}
 	}

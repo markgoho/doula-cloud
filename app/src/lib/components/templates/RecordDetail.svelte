@@ -43,11 +43,10 @@
 		label: string;
 		words: string;
 		/**
-		 * The words of the act the landed cell draws after (or, with `isActBelow`, under)
-		 * its value, so the row holds the act's 44px target as the landed one does.
+		 * The words of the act the landed cell draws after its value, so the row
+		 * holds the act's 44px target as the landed one does.
 		 */
 		act?: string;
-		isActBelow?: boolean;
 		/**
 		 * Words standing ahead of `words` in a cell with a track, as the weeks and
 		 * the on-call day do; every one after the first is hidden below 34rem.
@@ -341,7 +340,7 @@
 			} else if (fact.hasTrack) {
 				html = `<span class="pending-pregnancy">${words} <span class="pending-track"></span></span>`;
 			} else if (act) {
-				html = `<span class="pending-row${fact.isActBelow ? ' pending-column' : ''}">${words}${act}</span>`;
+				html = `<span class="pending-row">${words}${act}</span>`;
 			}
 			return { render: () => html };
 		});
@@ -797,11 +796,6 @@
 			flex-wrap: wrap;
 			gap: var(--space-1) var(--space-3);
 			align-items: center;
-		}
-
-		.pending-facts :global(.pending-column) {
-			flex-direction: column;
-			align-items: flex-start;
 		}
 
 		.pending-facts :global(.pending-words) {
