@@ -479,14 +479,19 @@ func PutLinesHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		view, err := loadView(ctx, tx, superbillID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		apierr.WriteJSON(w, http.StatusOK, view)
+		writeView(ctx, w, tx, superbillID)
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+}
+
+// writeView answers 200 with the Superbill as Staff read it.
+func writeView(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, superbillID string) {
+	view, err := loadView(ctx, tx, superbillID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return
+	}
+	apierr.WriteJSON(w, http.StatusOK, view)
 }
 
 func withUnits(lines []LineRequest) []LineRequest {

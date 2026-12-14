@@ -100,12 +100,6 @@ func VoidHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		view, err := loadView(ctx, tx, superbillID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		apierr.WriteJSON(w, http.StatusOK, view)
+		writeView(ctx, w, tx, superbillID)
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
 }
