@@ -887,6 +887,15 @@ export function invoiceRowStatusLabel(invoice: InvoiceStanding): string {
 	return invoice.daysOverdue > 0 ? 'Overdue' : invoiceStatusLabel(invoice.status);
 }
 
+/** What a paid Invoice's status says after "Paid" once money went back
+ * (#3443), "$200.00 refunded": a refund in full reads the same, with the
+ * amount, so the Staff table says what the portal's "returned to you" does. */
+export function invoiceRefundedLine(invoice: InvoiceStanding & { refundedCents?: number }): string | undefined {
+	const refunded = invoice.refundedCents ?? 0;
+	if (invoice.status !== 'paid' || invoice.paymentProcessing || refunded <= 0) return undefined;
+	return `${formatAmount(refunded)} refunded`;
+}
+
 /** The Badge variant beside invoiceRowStatusLabel: Overdue is the error,
  * so late money never shares a color with money merely owed. A payment on
  * its way is information, as Open is. */

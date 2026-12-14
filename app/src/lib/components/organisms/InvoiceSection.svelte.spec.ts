@@ -1388,7 +1388,7 @@ describe('InvoiceSection.svelte', () => {
 
 			await expect.element(invoiceFact('$100.00')).toBeVisible();
 			await expect.element(page.getByRole('term').filter({ hasText: 'Refunded' })).toBeVisible();
-			await expect.element(invoiceFact('Paid')).toBeVisible();
+			await expect.element(invoiceFact('$100.00 refunded')).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Refund payment' })).toBeVisible();
 			expect(page.getByRole('button', { name: 'Reverse payment' }).all()).toHaveLength(0);
 		});
