@@ -69,6 +69,8 @@ func routes(d Deps) (http.Handler, []string) {
 	r.handle(http.MethodPost, "/api/practices/{practiceId}/founding-grants", requireSession(d.DB, foundingGrantAct(d.DB)))
 	r.handle(http.MethodGet, "/api/practices/{practiceId}/for-testing", requireSession(d.DB, forTestingCheckRead(d.DB)))
 	r.handle(http.MethodPost, "/api/practices/{practiceId}/for-testing", requireSession(d.DB, forTestingAct(d.DB)))
+	r.handle(http.MethodGet, "/api/practices/{practiceId}/deletion", requireSession(d.DB, deletionCheckRead(d.DB)))
+	r.handle(http.MethodPost, "/api/practices/{practiceId}/deletion", requireSession(d.DB, deletionAct(d.DB)))
 	r.handle(http.MethodPost, "/api/signup-allowlist", requireSession(d.DB, signupAddressAct(d.DB)))
 	r.handle(http.MethodGet, "/api/signup-gate", requireSession(d.DB, signupGateRead(d.DB)))
 	r.handle(http.MethodPost, "/api/signup-gate/openings", requireStepUp(d.DB, actSignupGateOpened, signupGateOpenAct(d.DB)))

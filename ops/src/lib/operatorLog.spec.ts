@@ -134,6 +134,13 @@ describe('logDetail', () => {
 		);
 	});
 
+	it('says the day a started deletion takes effect', () => {
+		const details = { finalizeAt: '2027-01-12T15:00:00Z', requestKey: 'k' };
+		expect(logDetail(row({ action: 'practice_deletion_requested', details }))).toBe(
+			'Deletes on January 12, 2027 unless an Owner restores it'
+		);
+	});
+
 	it('has nothing more to say about a sign-in', () => {
 		expect(logDetail(row({ action: 'sign_in' }))).toBeUndefined();
 	});

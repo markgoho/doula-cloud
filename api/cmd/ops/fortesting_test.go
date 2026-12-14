@@ -66,19 +66,7 @@ func TestForTestingCheck_StatesThePracticeAndItsMark(t *testing.T) {
 }
 
 func TestForTestingCheck_AnUnknownOrDeletedPracticeIsNotFound(t *testing.T) {
-	s := newForTestingStack(t)
-	cookie := s.signedInCookie()
-	gone := testdb.SeedPractice(t, s.db, "Gone")
-	testdb.SeedPracticeDeletion(t, s.db, gone, listSignedUp, listGrantedAt, &listGrantedAt)
-
-	for _, id := range []string{malformedPracticeID, unknownPracticeID, gone} {
-		if w := s.send(http.MethodGet, "/api/practices/"+id+"/for-testing", cookie, nil, nil); w.Code != http.StatusNotFound {
-			t.Errorf("%s: status = %d, want 404", id, w.Code)
-		}
-		if w := s.postKeyed("/api/practices/"+id+"/for-testing", cookie, "k", map[string]any{fieldForTesting: true}); w.Code != http.StatusNotFound {
-			t.Errorf("%s: change status = %d, want 404", id, w.Code)
-		}
-	}
+	requireNotFound(t, newForTestingStack(t).opsStack, "/for-testing", map[string]any{fieldForTesting: true})
 }
 
 func TestForTesting_MarkingRecordsWhoAndWhenAndQueuesARebuild(t *testing.T) {
@@ -128,9 +116,7 @@ func TestForTesting_ARetryUnderTheSameKeyIsTheSameChange(t *testing.T) {
 
 	second := s.change(cookie, "mark-1", true)
 
-	if second.Code != http.StatusOK || second.Body.String() != first.Body.String() {
-		t.Errorf("retry = %d %s, want 200 %s", second.Code, second.Body, first.Body)
-	}
+	requireReplay(t, first, second)
 	if s.acts() != 1 || s.rebuilds() != 1 {
 		t.Errorf("acts = %d, rebuilds = %d, want 1 and 1", s.acts(), s.rebuilds())
 	}
@@ -169,12 +155,7 @@ func TestForTesting_RefusesAChangeToTheMarkItAlreadyHas(t *testing.T) {
 
 			w := s.change(cookie, "second", tc.forTesting)
 
-			if w.Code != http.StatusConflict {
-				t.Fatalf("status = %d, want 409; body %s", w.Code, w.Body)
-			}
-			if got := decodeError(t, w).Message; got != tc.want {
-				t.Errorf("message = %q, want %q", got, tc.want)
-			}
+			requireConflict(t, w, tc.want)
 		})
 	}
 }

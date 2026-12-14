@@ -67,39 +67,6 @@ func (e *env) expect(method string, confirmed bool, want int) {
 func (e *env) initiate() { e.T.Helper(); e.expect(http.MethodPost, true, http.StatusOK) }
 func (e *env) restore()  { e.T.Helper(); e.expect(http.MethodDelete, false, http.StatusNoContent) }
 
-// seedUnsettledInvoice gives practiceID one draft Invoice on a fresh
-// Client/Engagement/Contract chain -- the fact InitiateHandler's own
-// precheck refuses on.
-func seedUnsettledInvoice(t *testing.T, db *testdb.DB, practiceID string) {
-	t.Helper()
-	var clientID, engagementID, contractID string
-	if err := db.Admin.QueryRowContext(t.Context(),
-		`INSERT INTO clients (practice_id, given_name) VALUES ($1, 'Unsettled') RETURNING id`,
-		practiceID,
-	).Scan(&clientID); err != nil {
-		t.Fatalf("seed client: %v", err)
-	}
-	if err := db.Admin.QueryRowContext(t.Context(),
-		`INSERT INTO engagements (client_id, practice_id, kind) VALUES ($1, $2, 'birth') RETURNING id`,
-		clientID, practiceID,
-	).Scan(&engagementID); err != nil {
-		t.Fatalf("seed engagement: %v", err)
-	}
-	if err := db.Admin.QueryRowContext(t.Context(),
-		`INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at) VALUES ($1, 'signed', '', 15000, now(), now()) RETURNING id`,
-		engagementID,
-	).Scan(&contractID); err != nil {
-		t.Fatalf("seed contract: %v", err)
-	}
-	if _, err := db.Admin.ExecContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at)
-		 VALUES ($1, $2, gen_random_uuid()::text, 'open', 10000, gen_random_uuid()::text, now() + interval '30 days')`,
-		practiceID, contractID,
-	); err != nil {
-		t.Fatalf("seed invoice: %v", err)
-	}
-}
-
 // practiceDeletionState reads back the columns 00088_practice_deletion.sql
 // added to practices, for assertions the JSON response doesn't need to
 // carry (e.g. deletion_requested_by).

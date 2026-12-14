@@ -3,6 +3,7 @@ import { postAct } from './act.ts';
 import { readDormantPractices } from './dormantPractices.ts';
 import { readFeedback, readFeedbackPiece } from './feedback.ts';
 import { readForTestingCheck, sendForTesting } from './forTesting.ts';
+import { readDeletionCheck, sendDeletion } from './practiceDeletion.ts';
 import { readFoundingGrantCheck, sendFoundingGrant } from './foundingGrant.ts';
 import { readLegalVersionCheck, readLegalVersions, sendLegalPublication } from './legalVersions.ts';
 import { readMonthlyCredits } from './monthlyCredits.ts';
@@ -22,6 +23,8 @@ const calls: [string, () => Promise<unknown>][] = [
 	['readFoundingGrantCheck', () => readFoundingGrantCheck('p1')],
 	['readForTestingCheck', () => readForTestingCheck('p1')],
 	['sendForTesting', () => sendForTesting('p1', true, 'key')],
+	['readDeletionCheck', () => readDeletionCheck('p1')],
+	['sendDeletion', () => sendDeletion('p1', 'key')],
 	['sendFoundingGrant', () => sendFoundingGrant('p1', 'key')],
 	['readLegalVersions', () => readLegalVersions()],
 	['readLegalVersionCheck', () => readLegalVersionCheck('terms', '2026-12-01')],

@@ -5,9 +5,56 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/mail"
+	"doula-cloud/api/internal/practicedeletion"
 	"doula-cloud/api/internal/testdb"
 )
+
+// startByOperator is what ops' deletion act does in the database: the same
+// request an Owner's Deletion makes, naming an operator act.
+func startByOperator(t *testing.T, db *testdb.DB, practiceID string) (actID string) {
+	t.Helper()
+	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE practices SET for_testing = true WHERE id = $1`, practiceID); err != nil {
+		t.Fatalf("mark for testing: %v", err)
+	}
+	actID = testdb.SeedOperatorAct(t, db, "Mark Goho")
+	now := time.Now().UTC()
+	finalizeAt, reminderAt := practicedeletion.Schedule(now)
+	if started := testdb.Scalar[bool](t, db.Ops, `SELECT ops_start_practice_deletion($1, $2, $3, $4, $5)`,
+		practiceID, actID, now, finalizeAt, reminderAt); !started {
+		t.Fatal("the operator's deletion did not start")
+	}
+	return actID
+}
+
+func TestWorker_FinalizesADeletionAnOperatorStarted(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, _ := newOwnedPractice(t, db, "owner-operator-deletion")
+	startByOperator(t, db, practiceID)
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`UPDATE practice_deletion_outbox SET next_attempt_at = now() - interval '1 minute' WHERE practice_id = $1 AND act = 'finalize'`, practiceID); err != nil {
+		t.Fatalf("make finalize due: %v", err)
+	}
+
+	runWorker(t, db, newTestWorker(&mail.FakeSender{}))
+
+	if practiceDeletedAt(t, db, practiceID) == nil {
+		t.Error("the Practice is not deleted")
+	}
+}
+
+func TestRestoreHandler_RestoresADeletionAnOperatorStarted(t *testing.T) {
+	e := newEnv(t, fixture.Owner())
+	actID := startByOperator(t, e.DB, e.Practice.ID)
+
+	e.restore()
+
+	if got := testdb.Scalar[*string](t, e.DB.Admin,
+		`SELECT deletion_requested_by_operator_act_id::text FROM practices WHERE id = $1`, e.Practice.ID); got != nil {
+		t.Errorf("operator act %s still on the restored Practice (%s)", actID, *got)
+	}
+}
 
 func TestWorker_FinalizeKeepsAnOperatorActivityRowAndTheActItPointsAt(t *testing.T) {
 	db := testdb.New(t)

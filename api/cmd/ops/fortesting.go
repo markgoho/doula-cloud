@@ -37,26 +37,9 @@ type forTestingActDetails struct {
 // answering 404 or 500 itself when it cannot; the caller rolls back.
 func beginForTesting(w http.ResponseWriter, r *http.Request, db *sql.DB, practiceID string) (*sql.Tx, forTestingView, bool) {
 	var v forTestingView
-	tx, ok := dbtx.Begin(w, r, db)
-	if !ok {
-		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
-		return nil, v, false
-	}
-	err := tx.QueryRowContext(r.Context(),
-		`SELECT practice_name, for_testing FROM ops_practice_for_testing($1)`, practiceID,
-	).Scan(&v.PracticeName, &v.ForTesting)
-	if errors.Is(err, sql.ErrNoRows) {
-		dbtx.Rollback(tx)
-		apierr.Write(w, http.StatusNotFound, apierr.CodeNotFound, msgPracticeNotFound, nil)
-		return nil, v, false
-	}
-	if err != nil {
-		// coverage:ignore reason: DB failure, not exercised by unit tests
-		dbtx.Rollback(tx)
-		writeInternal(w)
-		return nil, v, false
-	}
-	return tx, v, true
+	tx, ok := beginPracticeRead(w, r, db, `SELECT practice_name, for_testing FROM ops_practice_for_testing($1)`, practiceID,
+		&v.PracticeName, &v.ForTesting)
+	return tx, v, ok
 }
 
 func forTestingCheckRead(db *sql.DB) http.HandlerFunc {

@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
@@ -39,6 +40,7 @@ const (
 	actStaffLookup           = "staff_lookup"
 	actMarkedForTesting      = "practice_marked_for_testing"
 	actUnmarkedForTesting    = "practice_unmarked_for_testing"
+	actDeletionRequested     = "practice_deletion_requested"
 )
 
 var errNoPractice = errors.New("no such practice")
@@ -56,6 +58,49 @@ func requestKeyOf(w http.ResponseWriter, r *http.Request, what string) (string, 
 // act, answering 500 itself when it cannot, and reports whether it did.
 func recordRead(w http.ResponseWriter, r *http.Request, tx *sql.Tx, action string, subject *actSubject, details any) bool {
 	if _, err := recordAct(r.Context(), tx, signedIn(r), action, subject, details, nil, clock.Now(r.Context())); err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		writeInternal(w)
+		return false
+	}
+	return true
+}
+
+// beginPracticeRead opens a transaction and scans query's one row for
+// practiceID into dest, answering 404 when there is none and 500 when it
+// cannot; the caller rolls back.
+func beginPracticeRead(w http.ResponseWriter, r *http.Request, db *sql.DB, query, practiceID string, dest ...any) (*sql.Tx, bool) {
+	tx, ok := dbtx.Begin(w, r, db)
+	if !ok {
+		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
+		return nil, false
+	}
+	err := tx.QueryRowContext(r.Context(), query, practiceID).Scan(dest...)
+	if errors.Is(err, sql.ErrNoRows) {
+		dbtx.Rollback(tx)
+		apierr.Write(w, http.StatusNotFound, apierr.CodeNotFound, msgPracticeNotFound, nil)
+		return nil, false
+	}
+	if err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		dbtx.Rollback(tx)
+		writeInternal(w)
+		return nil, false
+	}
+	return tx, true
+}
+
+// recordPracticeActivity records action on the Practice's own Activity as
+// the operator act actID, answering 500 itself when it cannot.
+func recordPracticeActivity(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practiceID, action, actID string, diff []byte, at time.Time) bool {
+	if err := activity.Record(r.Context(), tx, activity.Entry{
+		PracticeID:  practiceID,
+		SubjectKind: activity.SubjectPractice,
+		SubjectID:   practiceID,
+		Action:      action,
+		Diff:        diff,
+		Actor:       activity.OperatorActor(actID),
+		CreatedAt:   at,
+	}); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		writeInternal(w)
 		return false

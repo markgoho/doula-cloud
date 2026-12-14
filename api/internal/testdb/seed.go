@@ -209,6 +209,28 @@ func SeedPortalAccount(t *testing.T, db *DB, identifier, signInAddress string) {
 	}
 }
 
+// SeedUnsettledInvoice gives practiceID one open Invoice on a fresh
+// Client/Engagement/Contract chain -- the fact a Practice's Deletion,
+// an Owner's or an operator's, is refused on.
+func SeedUnsettledInvoice(t *testing.T, db *DB, practiceID string) {
+	t.Helper()
+	clientID := Scalar[string](t, db.Admin,
+		`INSERT INTO clients (practice_id, given_name) VALUES ($1, 'Unsettled') RETURNING id`, practiceID)
+	engagementID := Scalar[string](t, db.Admin,
+		`INSERT INTO engagements (client_id, practice_id, kind) VALUES ($1, $2, 'birth') RETURNING id`, clientID, practiceID)
+	contractID := Scalar[string](t, db.Admin,
+		`INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at) VALUES ($1, 'signed', '', 15000, now(), now()) RETURNING id`,
+		engagementID)
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at)
+		 VALUES ($1, $2, gen_random_uuid()::text, 'open', 10000, gen_random_uuid()::text, now() + interval '30 days')`,
+		practiceID, contractID,
+	); err != nil {
+		// coverage:ignore reason: fixture insert failure, not exercised by the happy-path test
+		t.Fatalf("testdb: seed unsettled invoice: %v", err)
+	}
+}
+
 // SeedEngagement inserts a bare Client and an Engagement linking them to
 // practiceID, using the superuser Admin connection -- the minimum an
 // Engagement-scoped access check (staffauth.Reader.CanAccessEngagement,
