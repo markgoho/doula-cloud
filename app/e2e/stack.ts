@@ -725,7 +725,10 @@ export function backdateInvoices(moves: readonly { invoiceId: string; days: numb
  * payment_intent.processing writes (#2225). The by-hand rail cannot reach
  * either state and the seed must not call Stripe (#2844). The id is not in
  * Stripe's format, so nothing could mistake it for a real Invoice; only an
- * open Invoice may carry a payment on its way (00167's CHECKs).
+ * open Invoice may carry a payment on its way (00167's CHECKs). An Invoice's
+ * billing mode is fixed at raising (00207's trigger), and a seeded Practice
+ * has no connected account to raise by card, so the one UPDATE runs with
+ * triggers off as the database superuser.
  */
 export function seedStripeRail(invoices: readonly { invoiceId: string; paymentOnItsWay: boolean }[]): void {
 	if (invoices.length === 0) return;
@@ -733,7 +736,7 @@ export function seedStripeRail(invoices: readonly { invoiceId: string; paymentOn
 		.map(({ invoiceId, paymentOnItsWay }) => `(${sqlLiteral(invoiceId)}::uuid, ${paymentOnItsWay ? 'now()' : 'NULL::timestamptz'})`)
 		.join(', ');
 	execSQL(
-		`UPDATE invoices SET billing_mode = 'stripe', stripe_payment_intent_id = 'demo-seed-' || invoices.id::text, payment_processing_since = marked.since FROM (VALUES ${rows}) AS marked(id, since) WHERE invoices.id = marked.id AND invoices.status = 'open'`
+		`BEGIN; SET LOCAL session_replication_role = replica; UPDATE invoices SET billing_mode = 'stripe', stripe_payment_intent_id = 'demo-seed-' || invoices.id::text, payment_processing_since = marked.since FROM (VALUES ${rows}) AS marked(id, since) WHERE invoices.id = marked.id AND invoices.status = 'open'; COMMIT;`
 	);
 }
 
