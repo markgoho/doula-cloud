@@ -5,28 +5,30 @@ import { render } from 'vitest-browser-svelte';
 import { expectRefusalKeepsDrawerOpen, sendNotWorkingFeedback } from '#testing/feedbackDrawer.js';
 import PortalFeedback from './PortalFeedback.svelte';
 
-const CONTROL = 'Tell us what is not working or what you need.';
+const mounted: { feedback?: { open: () => void } } = {};
 
 type SetupOptions = Partial<ComponentProps<typeof PortalFeedback>>;
 
-function setup({
+async function setup({
 	email = 'alex.rivera@example.com',
 	onSend = vi.fn().mockResolvedValue(undefined),
 	...rest
 }: SetupOptions = {}) {
-	return render(PortalFeedback, { email, onSend, ...rest });
+	const screen = await render(PortalFeedback, { email, onSend, ...rest });
+	mounted.feedback = screen.component;
+	return screen;
 }
 
 async function openDrawer() {
-	await page.getByRole('button', { name: CONTROL }).click();
+	mounted.feedback?.open();
 }
 
 describe('PortalFeedback', () => {
-	it("shows the Portal banner's sentence and control", async () => {
+	it('draws no bar of its own', async () => {
 		await setup();
 
-		await expect.element(page.getByText('This care portal is new.', { exact: false })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: CONTROL })).toBeVisible();
+		await expect.element(page.getByText('This care portal is new.', { exact: false })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /Tell us what/ })).not.toBeInTheDocument();
 	});
 
 	it('opens the drawer to its heading and, with a Practice known, its intro and destination', async () => {

@@ -1,9 +1,10 @@
 <script lang="ts">
 	/*
-	 * The Pilot banner, its Feedback drawer and the Notice that follows a
-	 * send (#1502), for the shell that hosts it: `StaffFeedback` (#1527) and
-	 * `PortalFeedback` (#1528) each pass their own words and keep their own
-	 * props, so the wiring lives here once.
+	 * The Feedback drawer and the Notice that follows a send (#1502), for
+	 * the shell that hosts it: `StaffFeedback` (#1527) and `PortalFeedback`
+	 * (#1528) each pass their own words and keep their own props, so the
+	 * wiring lives here once. It draws no bar: the avatar menu's row calls
+	 * `open()` (#3025, #3441).
 	 *
 	 * `onSend` owns the actual POST: the host layout closes its own
 	 * `practiceId` or `engagementId` over it, so this organism never imports
@@ -19,7 +20,6 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import FeedbackForm from '#lib/components/organisms/FeedbackForm.svelte';
-	import PilotBanner from '#lib/components/molecules/PilotBanner.svelte';
 
 	const idPrefix = $props.id();
 	const drawerId = `${idPrefix}-drawer`;
@@ -29,10 +29,6 @@
 		The sender's own email -- the Notice's "will email you at {email}".
 		*/
 		email: string;
-		/**
-		The bar that opens the drawer. Absent, the host opens it through `open()`.
-		*/
-		banner?: { sentence: string; controlText: string };
 		drawerHeading: string;
 		introText: string;
 		destination: string;
@@ -49,7 +45,6 @@
 
 	let {
 		email,
-		banner,
 		drawerHeading,
 		introText,
 		destination,
@@ -78,16 +73,6 @@
 		sentMessage = feedbackSentNotice(email, sentBy);
 	}
 </script>
-
-{#if banner}
-	<PilotBanner
-		sentence={banner.sentence}
-		controlText={banner.controlText}
-		open={isOpen}
-		controlsId={drawerId}
-		onOpenFeedback={open}
-	/>
-{/if}
 
 {#if sentMessage}
 	<div class="notice" bind:this={notice} tabindex="-1">

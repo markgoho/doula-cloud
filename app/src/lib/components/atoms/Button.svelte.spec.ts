@@ -275,7 +275,7 @@ describe('Button.svelte', () => {
 		await expect.element(page.getByRole('button')).not.toHaveAttribute('aria-describedby');
 	});
 
-	// PilotBanner's control (#1522): inline prose that reads as a link, not
+	// Inline prose that reads as a link, not
 	// a control with its own box, so it skips the size-* padding scale the
 	// other variants share.
 	it('renders the link variant with no size class', async () => {

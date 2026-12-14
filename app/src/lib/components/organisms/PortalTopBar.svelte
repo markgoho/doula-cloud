@@ -49,10 +49,15 @@
 		before there was such a screen.
 		*/
 		accountHref?: string;
+		/**
+		Opens the Feedback drawer from the menu's "Tell us what you think" row,
+		the way the Staff bar does (#3441). Absent, the menu has no such row.
+		*/
+		onOpenFeedback?: () => void;
 		signOut: () => Promise<SignOutOutcome>;
 	}
 
-	let { practiceName, switcherLabel, navItems, name, accountHref, signOut }: Properties = $props();
+	let { practiceName, switcherLabel, navItems, name, accountHref, onOpenFeedback, signOut }: Properties = $props();
 </script>
 
 <header data-shell>
@@ -66,7 +71,7 @@
 			</nav>
 		</div>
 		<!-- The portal knows the Client by the one name she goes by, so it is the first name and there is no last (#1537). -->
-		<AvatarMenu firstName={name} {accountHref} {signOut} />
+		<AvatarMenu firstName={name} {accountHref} {onOpenFeedback} {signOut} />
 	</div>
 	<nav class="narrow" aria-label="Your care">
 		{#each navItems as item (item.href)}

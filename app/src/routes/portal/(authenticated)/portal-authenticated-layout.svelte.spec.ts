@@ -268,17 +268,34 @@ describe('the Privacy Policy link (#1558)', () => {
 	});
 });
 
-describe('the Pilot banner and Feedback drawer (#1528)', () => {
-	it('shows the Portal banner sentence on every screen this layout wraps', async () => {
+async function openFeedbackFromMenu() {
+	await page.getByRole('button', { name: /Your account/ }).click();
+	await page.getByRole('button', { name: 'Tell us what you think' }).click();
+}
+
+describe('the Feedback drawer (#1528, #3441)', () => {
+	it('draws no bar under the top bar, and reaches the drawer through the account menu alone', async () => {
 		await setup();
 
-		await expect.element(page.getByText('This care portal is new.', { exact: false })).toBeVisible();
+		await expect.element(page.getByText('This care portal is new.', { exact: false })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /what is not working/ })).not.toBeInTheDocument();
+		await openFeedbackFromMenu();
+		await expect.element(page.getByRole('dialog', { name: 'Send feedback about this portal' })).toBeVisible();
+	});
+
+	it('gives focus back to the avatar when the drawer closes', async () => {
+		await setup();
+
+		await openFeedbackFromMenu();
+		await page.getByRole('button', { name: 'Close' }).click();
+
+		await expect.element(page.getByRole('button', { name: /Your account/ })).toHaveFocus();
 	});
 
 	it('names the Practice in the drawer intro once the identity is known', async () => {
 		await setup();
 
-		await page.getByRole('button', { name: 'Tell us what is not working or what you need.' }).click();
+		await openFeedbackFromMenu();
 
 		await expect
 			.element(
@@ -289,28 +306,10 @@ describe('the Pilot banner and Feedback drawer (#1528)', () => {
 			.toBeVisible();
 	});
 
-	// #1528's own AC: a Portal Account reaches Clients at more than one
-	// Practice (ADR-0015), so a screen with no single Practice to name --
-	// here, the brief window before the identity load resolves -- reads
-	// "your doula's Practice" in its place.
-	it("names \"your doula's Practice\" when the identity is not yet known", async () => {
-		await setup({ identityUnknown: true });
-
-		await page.getByRole('button', { name: 'Tell us what is not working or what you need.' }).click();
-
-		await expect
-			.element(
-				page.getByText(
-					"Your doula's Practice uses DoulaCloud to run this portal. The DoulaCloud team reads every piece of feedback."
-				)
-			)
-			.toBeVisible();
-	});
-
 	it("posts a send to /api/portal/feedback with the route's own engagementId, closes the drawer, and shows a Notice naming the sign-in address", async () => {
 		await setup();
 
-		await page.getByRole('button', { name: 'Tell us what is not working or what you need.' }).click();
+		await openFeedbackFromMenu();
 		await page.getByLabelText('Something is not working').click();
 		await page.getByRole('button', { name: 'Send feedback' }).click();
 

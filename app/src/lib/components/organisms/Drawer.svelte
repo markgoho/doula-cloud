@@ -40,7 +40,7 @@
 		heading: string;
 		/**
 		 * The id a caller's own control names via `aria-controls`
-		 * (`molecules/PilotBanner.svelte`'s `controlsId`, #1522) -- optional,
+		 * (a caller's `controlsId`, #1522) -- optional,
 		 * since a Drawer with no such control has nothing to be named for.
 		 */
 		id?: string;

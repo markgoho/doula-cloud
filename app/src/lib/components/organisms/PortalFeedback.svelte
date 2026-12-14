@@ -1,9 +1,10 @@
 <script lang="ts">
 	/*
-	 * The Pilot banner and its Feedback drawer, wired for the Portal shell
-	 * (#1502, #1528): every signed-in Portal screen gets the same banner,
-	 * drawer and send behavior from `PilotFeedback`, with the words that are
-	 * the Portal's own.
+	 * The Feedback drawer, wired for the Portal shell (#1502, #1528, #3441):
+	 * every signed-in Portal screen gets the same drawer and send behavior
+	 * from `PilotFeedback`, with the words that are the Portal's own. It
+	 * draws no bar: the account menu's "Tell us what you think" row calls
+	 * `open()`.
 	 *
 	 * `practiceName` is optional (#1528's own AC): a Portal Account
 	 * reaches Clients at more than one Practice (ADR-0015), so a screen
@@ -30,6 +31,12 @@
 
 	let { email, practiceName, onSend }: Properties = $props();
 
+	let feedback = $state<PilotFeedback>();
+
+	export function open(): void {
+		feedback?.open();
+	}
+
 	const roleAndPractice = $derived(practiceName === undefined ? undefined : `Client, ${practiceName}`); // voice:ignore: the team reads this label, not the Client
 
 	const intro = $derived(
@@ -46,11 +53,8 @@
 </script>
 
 <PilotFeedback
+	bind:this={feedback}
 	{email}
-	banner={{
-		sentence: 'This care portal is new.',
-		controlText: 'Tell us what is not working or what you need'
-	}}
 	drawerHeading="Send feedback about this portal"
 	introText={intro}
 	{destination}
