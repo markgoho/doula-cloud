@@ -111,6 +111,10 @@ type erasureScope struct {
 	// columns are set on different kinds of row (note on 'manual', reason
 	// on 'reversal') and neither implies the other.
 	PaymentReversalReasons int `json:"paymentReversalReasons"`
+	// Superbills counts the Superbills (#3399) whose frozen copy of her
+	// name, date of birth and address, or whose void reason, this erasure
+	// emptied. The dates, codes and amounts on their lines stay.
+	Superbills int `json:"superbills"`
 	// ConsultationRequestMessages counts the messages kept on the
 	// Consultation Requests added as her (#3177) that this erasure
 	// emptied: the one detail such a request holds after it is added.
@@ -340,6 +344,11 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
+	superbills, err := redactSuperbills(ctx, tx, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
 
 	requestMessages, err := redactConsultationRequestMessages(ctx, tx, clientID)
 	if err != nil {
@@ -385,6 +394,7 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		StripeRedactionEligibleAt:   eligibleAt,
 		PaymentNotes:                paymentNotes,
 		PaymentReversalReasons:      paymentReversalReasons,
+		Superbills:                  superbills,
 		ConsultationRequestMessages: requestMessages,
 		AbsorbedRecords:             absorbed,
 		IdempotencyKeys:             idempotencyKeys + absorbedKeys,
@@ -747,6 +757,26 @@ func redactPaymentReversalReasons(ctx context.Context, tx *sql.Tx, clientID stri
 		       JOIN engagements e ON e.id = ea.engagement_id
 		       WHERE e.client_id = $1
 		   )`)
+}
+
+// redactSuperbills empties the Client's name, date of birth and address
+// frozen on every Superbill of her Engagements (#3399), and the void
+// reason, which Staff wrote as free text and may name her. Lines keep their
+// dates, codes and amounts. A draft holds none of these, so it is not
+// counted. Merge moves an Engagement to the surviving record, so one query
+// on engagements.client_id reaches every Superbill of a merged Client.
+func redactSuperbills(ctx context.Context, tx *sql.Tx, clientID string) (int, error) {
+	return redactAll(ctx, tx, "superbills", clientID,
+		`UPDATE superbills SET
+		     client_given_name = NULL, client_family_name = NULL, client_date_of_birth = NULL,
+		     client_address_line1 = NULL, client_address_line2 = NULL, client_address_locality = NULL,
+		     client_address_region = NULL, client_address_postal_code = NULL, void_reason = NULL
+		 WHERE (client_given_name IS NOT NULL OR client_family_name IS NOT NULL
+		        OR client_date_of_birth IS NOT NULL OR client_address_line1 IS NOT NULL
+		        OR client_address_line2 IS NOT NULL OR client_address_locality IS NOT NULL
+		        OR client_address_region IS NOT NULL OR client_address_postal_code IS NOT NULL
+		        OR void_reason IS NOT NULL)
+		   AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`)
 }
 
 // UnsettledInvoiceSummary is one invoice standing between a Client and

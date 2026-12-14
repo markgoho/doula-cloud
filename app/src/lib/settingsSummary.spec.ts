@@ -104,6 +104,7 @@ describe('loadSettingsSummary', () => {
 	it('says a setting nobody has answered is not set', async () => {
 		const answers: Record<string, unknown> = {
 			timezone: { timezone: '' },
+			'billing-details': { billingName: '', ein: '', npi: '' },
 			'contract-template': { prose: '  ' },
 			'mfa-required/impact': { required: false, withoutSecondFactor: 0 }
 		};
@@ -116,6 +117,7 @@ describe('loadSettingsSummary', () => {
 		const summary = await loadSettingsSummary(fetcher, 'practice-1', { roles: ['owner'] });
 
 		expect(summary.timezone).toEqual({ text: 'Not set' });
+		expect(summary.billingDetails).toEqual({ text: 'Not set' });
 		expect(summary.contractTemplate).toEqual({ text: 'Not written yet' });
 		expect(summary.mfa).toEqual({ text: 'Off' });
 		expect(summary.website).toBe('unavailable');

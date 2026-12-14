@@ -141,6 +141,11 @@ func TestMoneyActions_ContainsExactlyTheADR0008MoneySet(t *testing.T) {
 		activity.ActionInvoiceVoided,
 		activity.ActionInvoiceWrittenOff,
 		activity.ActionInvoiceNotSent,
+		activity.ActionSuperbillDraftStarted,
+		activity.ActionSuperbillDraftDeleted,
+		activity.ActionSuperbillIssued,
+		activity.ActionSuperbillDownloaded,
+		activity.ActionSuperbillVoided,
 		activity.ActionPaymentReversed,
 		activity.ActionPaymentRefunded,
 		activity.ActionContractorFeePaid,
@@ -211,6 +216,11 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionContractReminded,
 		// An Invoice draft Stripe would not finalize never reached her.
 		activity.ActionInvoiceNotSent,
+		// #3392: a Superbill draft has not been issued to her.
+		activity.ActionSuperbillDraftStarted,
+		activity.ActionSuperbillDraftDeleted,
+		// #3397: a void is a correction the Practice makes to its own record.
+		activity.ActionSuperbillVoided,
 	})
 }
 

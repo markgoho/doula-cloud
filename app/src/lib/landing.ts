@@ -42,6 +42,10 @@ export interface SessionInfo {
 	// RFC 3339, the day she last asserted it. The only staleness signal
 	// the design has, since nothing prompts a re-assertion (#415).
 	workStateReportedAt: string;
+	// Her own NPI and certification (#3389); empty strings when she has
+	// entered none.
+	npi: string;
+	certification: string;
 	// Whether *this session* showed a second factor at sign-in (#606) --
 	// not a fresh read of her current Identity Platform enrollment. A
 	// person enrolled on another device still sees this false here until

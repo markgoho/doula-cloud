@@ -79,26 +79,27 @@ type PracticeAction string
 
 // The whole Practice vocabulary.
 const (
-	ActionStripeConnectFormReturned   PracticeAction = "stripe_connect_form_returned"
-	ActionStripeConnectNudgeRequested PracticeAction = "stripe_connect_nudge_requested"
-	ActionPaymentTermsChanged         PracticeAction = "payment_terms_changed"
-	ActionBillingModeChanged          PracticeAction = "billing_mode_changed"
-	ActionPracticeRateChanged         PracticeAction = "practice_rate_changed"
-	ActionPracticeNameChanged         PracticeAction = "practice_name_changed"
-	ActionPracticeTimezoneChanged     PracticeAction = "practice_timezone_changed"
-	ActionPracticeOnCallChanged       PracticeAction = "practice_on_call_changed"
-	ActionPracticeDataExported        PracticeAction = "practice_data_exported"
-	ActionInvoicesExported            PracticeAction = "invoices_exported"
-	ActionClientsExported             PracticeAction = "clients_exported"
-	ActionContractsExported           PracticeAction = "contracts_exported"
-	ActionPracticeDeletionRequested   PracticeAction = "practice_deletion_requested"
-	ActionPracticeDeletionRestored    PracticeAction = "practice_deletion_restored"
-	ActionPracticeDeletionFinalized   PracticeAction = "practice_deletion_finalized"
-	ActionTermsAccepted               PracticeAction = "terms_accepted"
-	ActionSecondFactorRefused         PracticeAction = "second_factor_refused"
-	ActionMFARequiredEnabled          PracticeAction = "mfa_required_enabled"
-	ActionMFARequiredDisabled         PracticeAction = "mfa_required_disabled"
-	ActionWelcomeCreditsEmailSent     PracticeAction = "welcome_credits_email_sent"
+	ActionStripeConnectFormReturned     PracticeAction = "stripe_connect_form_returned"
+	ActionStripeConnectNudgeRequested   PracticeAction = "stripe_connect_nudge_requested"
+	ActionPaymentTermsChanged           PracticeAction = "payment_terms_changed"
+	ActionBillingModeChanged            PracticeAction = "billing_mode_changed"
+	ActionPracticeRateChanged           PracticeAction = "practice_rate_changed"
+	ActionPracticeNameChanged           PracticeAction = "practice_name_changed"
+	ActionPracticeTimezoneChanged       PracticeAction = "practice_timezone_changed"
+	ActionPracticeOnCallChanged         PracticeAction = "practice_on_call_changed"
+	ActionPracticeBillingDetailsChanged PracticeAction = "practice_billing_details_changed"
+	ActionPracticeDataExported          PracticeAction = "practice_data_exported"
+	ActionInvoicesExported              PracticeAction = "invoices_exported"
+	ActionClientsExported               PracticeAction = "clients_exported"
+	ActionContractsExported             PracticeAction = "contracts_exported"
+	ActionPracticeDeletionRequested     PracticeAction = "practice_deletion_requested"
+	ActionPracticeDeletionRestored      PracticeAction = "practice_deletion_restored"
+	ActionPracticeDeletionFinalized     PracticeAction = "practice_deletion_finalized"
+	ActionTermsAccepted                 PracticeAction = "terms_accepted"
+	ActionSecondFactorRefused           PracticeAction = "second_factor_refused"
+	ActionMFARequiredEnabled            PracticeAction = "mfa_required_enabled"
+	ActionMFARequiredDisabled           PracticeAction = "mfa_required_disabled"
+	ActionWelcomeCreditsEmailSent       PracticeAction = "welcome_credits_email_sent"
 	// ActionCreditsRefunded is a Platform operator's refund of purchased
 	// Credits, from ops (#2481) -- diff credits, amountCents, taxCents.
 	ActionCreditsRefunded PracticeAction = "credits_refunded"
@@ -214,6 +215,12 @@ const (
 	// person's two-factor authentication from ops (#2483), written at
 	// each Practice she belongs to. Diff "{}", as sessions_ended's.
 	ActionSecondFactorCleared MembershipAction = "second_factor_cleared"
+
+	// ActionCredentialsChanged records a person changing their own NPI or
+	// certification on their Account (#3389), written at each Practice
+	// they belong to. Diff names the fields that moved, never their
+	// values.
+	ActionCredentialsChanged MembershipAction = "credentials_changed"
 )
 
 // MembershipActions returns every action a write site records against
@@ -229,6 +236,7 @@ func MembershipActions() []MembershipAction {
 		ActionMembershipRemoved,
 		ActionSessionsEnded,
 		ActionSecondFactorCleared,
+		ActionCredentialsChanged,
 	}
 	slices.Sort(out)
 	return out
@@ -520,6 +528,30 @@ const (
 	// Kept off the Client's portal ledger (staffingActions): the Invoice
 	// never reached her.
 	ActionInvoiceNotSent EngagementAction = "invoice_not_sent"
+	// ActionSuperbillDraftStarted records a Staff member starting a
+	// Superbill draft on an Engagement (#3392). Its diff holds the lines
+	// drafted and no identity column. In moneyActions, and in
+	// staffingActions below beside ActionInvoiceNotSent: a draft has not
+	// been issued, so nothing of it reaches the Client.
+	ActionSuperbillDraftStarted EngagementAction = "superbill_draft_started"
+	// ActionSuperbillDraftDeleted records a Staff member deleting a draft;
+	// it sits in the same two sets as ActionSuperbillDraftStarted.
+	ActionSuperbillDraftDeleted EngagementAction = "superbill_draft_deleted"
+	// ActionSuperbillIssued records an Owner or an Admin issuing a
+	// Superbill (#3393), and ActionSuperbillDownloaded someone downloading
+	// an issued one. The diff of each holds the reference, the total and
+	// the line count, and no identity column. Both are in moneyActions, so
+	// a Doula with Engagement reach does not read a total, and neither is in
+	// staffingActions, so the Client's ledger shows each in her own words.
+	ActionSuperbillIssued     EngagementAction = "superbill_issued"
+	ActionSuperbillDownloaded EngagementAction = "superbill_downloaded"
+	// ActionSuperbillVoided records an Owner or an Admin voiding an issued
+	// Superbill (#3397). Its diff holds the reference, the total and the line
+	// count; the reason is free text a Staff member may have written about the
+	// Client, so it lives only on the Superbill, where Erasure blanks it. In
+	// moneyActions, and in staffingActions: a correction is the Practice's
+	// own business, and her portal list already dropped the Superbill.
+	ActionSuperbillVoided EngagementAction = "superbill_voided"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -688,6 +720,11 @@ var moneyActions = map[EngagementAction]bool{
 	ActionInvoiceVoided:            true,
 	ActionInvoiceWrittenOff:        true,
 	ActionInvoiceNotSent:           true,
+	ActionSuperbillDraftStarted:    true,
+	ActionSuperbillDraftDeleted:    true,
+	ActionSuperbillIssued:          true,
+	ActionSuperbillDownloaded:      true,
+	ActionSuperbillVoided:          true,
 	ActionPaymentReversed:          true,
 	ActionPaymentRefunded:          true,
 	// #2271: what the Practice paid one contractor is not another's to read.
@@ -791,6 +828,11 @@ var staffingActions = map[EngagementAction]bool{
 	ActionContractReminded: true,
 	// And an Invoice draft Stripe would not finalize: it never reached her.
 	ActionInvoiceNotSent: true,
+	// #3392: a Superbill draft has not been issued to her.
+	ActionSuperbillDraftStarted: true,
+	ActionSuperbillDraftDeleted: true,
+	// #3397: a void is a correction the Practice makes to its own record.
+	ActionSuperbillVoided: true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps

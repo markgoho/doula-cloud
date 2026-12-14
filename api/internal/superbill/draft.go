@@ -1,0 +1,636 @@
+package superbill
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"fmt"
+	"net/http"
+	"time"
+
+	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/staffauth"
+)
+
+// Status is where a Superbill stands, matching the superbill_status enum.
+type Status string
+
+// The three statuses.
+const (
+	StatusDraft  Status = "draft"
+	StatusIssued Status = "issued"
+	StatusVoided Status = "voided"
+)
+
+// MsgNotADraft is the refusal of a change to a Superbill that is no longer
+// a draft.
+const MsgNotADraft = "This Superbill is no longer a draft, so its lines cannot be changed."
+
+// MsgVisitOnAnotherSuperbill is the refusal of a line for a Visit that is
+// already on another Superbill that is not void.
+const MsgVisitOnAnotherSuperbill = "A Visit on these lines is already on another Superbill."
+
+const maxLines = 200
+
+// Line is one line of a Superbill as a Staff member reads it.
+type Line struct {
+	LineID             string      `json:"lineId"`
+	VisitID            *string     `json:"visitId,omitempty"`
+	ServiceDate        string      `json:"serviceDate"`
+	ServiceType        ServiceType `json:"serviceType"`
+	ProcedureCode      string      `json:"procedureCode"`
+	Modifier           *string     `json:"modifier,omitempty"`
+	Minutes            *int        `json:"minutes,omitempty"`
+	Units              int         `json:"units"`
+	PlaceOfService     string      `json:"placeOfService"`
+	DiagnosisCode      string      `json:"diagnosisCode"`
+	ChargeCents        int64       `json:"chargeCents"`
+	StaffID            *string     `json:"staffId,omitempty"`
+	StaffName          *string     `json:"staffName,omitempty"`
+	StaffNPI           *string     `json:"staffNpi,omitempty"`
+	StaffCertification *string     `json:"staffCertification,omitempty"`
+}
+
+// DraftView is a Superbill with its lines and the three figures the prepare
+// screen shows: what the Client has paid, what this Superbill's lines come
+// to, and what is left after the Engagement's other issued Superbills.
+type DraftView struct {
+	SuperbillID           string     `json:"superbillId"`
+	EngagementID          string     `json:"engagementId"`
+	Status                Status     `json:"status"`
+	Reference             *string    `json:"reference,omitempty"`
+	CreatedAt             time.Time  `json:"createdAt"`
+	VoidedAt              *time.Time `json:"voidedAt,omitempty"`
+	VoidedByName          *string    `json:"voidedByName,omitempty"`
+	VoidReason            *string    `json:"voidReason,omitempty"`
+	Lines                 []Line     `json:"lines"`
+	AmountPaidCents       int64      `json:"amountPaidCents"`
+	OnLinesCents          int64      `json:"onLinesCents"`
+	OnOtherSuperbillCents int64      `json:"onOtherSuperbillsCents"`
+	LeftCents             int64      `json:"leftCents"`
+	Options               Options    `json:"options"`
+}
+
+// DoulaOption is a Doula a line may name.
+type DoulaOption struct {
+	StaffID string `json:"staffId"`
+	Name    string `json:"name"`
+}
+
+// Options is everything the prepare screen offers and starts from, so the
+// screen holds no list or default of its own.
+type Options struct {
+	ServiceTypes    []Option      `json:"serviceTypes"`
+	PlacesOfService []Option      `json:"placesOfService"`
+	DiagnosisCodes  []Option      `json:"diagnosisCodes"`
+	ProcedureCodes  []string      `json:"procedureCodes"`
+	Doulas          []DoulaOption `json:"doulas"`
+	Defaults        LineDefaults  `json:"defaults"`
+}
+
+// Summary is one row of an Engagement's Superbill list.
+type Summary struct {
+	SuperbillID string     `json:"superbillId"`
+	Status      Status     `json:"status"`
+	Reference   *string    `json:"reference,omitempty"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	IssuedAt    *time.Time `json:"issuedAt,omitempty"`
+	VoidedAt    *time.Time `json:"voidedAt,omitempty"`
+	VoidReason  *string    `json:"voidReason,omitempty"`
+	LineCount   int        `json:"lineCount"`
+	TotalCents  int64      `json:"totalCents"`
+}
+
+// ListResponse is an Engagement's Superbills and the amount its Client has
+// paid. It is not paged: one Engagement carries a handful of Superbills, each
+// holding a Visit on at most one at a time, and the totals are over all of
+// them, so a page would be a wrong answer.
+type ListResponse struct {
+	Items           []Summary `json:"items"`
+	AmountPaidCents int64     `json:"amountPaidCents"`
+	// IssuedChargesCents and OutOfDate are derived on every read; see Standing.
+	IssuedChargesCents int64 `json:"issuedChargesCents"`
+	OutOfDate          bool  `json:"outOfDate"`
+}
+
+// LineRequest is one line a Staff member sends. Units left out are worked
+// out from the minutes and the code.
+type LineRequest struct {
+	VisitID        *string     `json:"visitId,omitempty"`
+	ServiceDate    string      `json:"serviceDate"`
+	ServiceType    ServiceType `json:"serviceType"`
+	ProcedureCode  string      `json:"procedureCode"`
+	Modifier       *string     `json:"modifier,omitempty"`
+	Minutes        *int        `json:"minutes,omitempty"`
+	Units          *int        `json:"units"`
+	PlaceOfService string      `json:"placeOfService"`
+	DiagnosisCode  string      `json:"diagnosisCode"`
+	ChargeCents    int64       `json:"chargeCents"`
+	StaffID        *string     `json:"staffId,omitempty"`
+}
+
+// ReplaceLinesRequest is the full set of lines a draft ends up with.
+type ReplaceLinesRequest struct {
+	Lines []LineRequest `json:"lines"`
+}
+
+func wrap(err error) error {
+	if err == nil {
+		return nil
+	}
+	// coverage:ignore reason: only reached on a DB failure, not exercised by unit tests
+	return fmt.Errorf("superbill: %w", err)
+}
+
+func internalError(w http.ResponseWriter) {
+	// coverage:ignore reason: only reached on a DB failure, not exercised by unit tests
+	apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+}
+
+func lockEngagement(ctx context.Context, tx *sql.Tx, engagementID string) error {
+	_, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "superbill-draft:"+engagementID)
+	return wrap(err)
+}
+
+// resolveDraft finds a Superbill on this Engagement at this Practice and
+// locks it, writing the 404 itself when there is none.
+func resolveDraft(w http.ResponseWriter, r *http.Request, c staffauth.Call) (Status, bool) {
+	var status Status
+	err := c.Tx.QueryRowContext(r.Context(),
+		`SELECT status::text FROM superbills WHERE id = $1 AND engagement_id = $2 AND practice_id = $3 FOR UPDATE`,
+		c.ID("superbillId"), c.EngagementID, c.PracticeID,
+	).Scan(&status)
+	if err == sql.ErrNoRows {
+		apierr.WriteError(w, "Superbill not found", http.StatusNotFound)
+		return "", false
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return "", false
+	}
+	return status, true
+}
+
+// lockedDraft takes the Engagement's lock and resolves the Superbill, writing
+// the refusal itself when there is none or it is no longer a draft.
+func lockedDraft(w http.ResponseWriter, r *http.Request, c staffauth.Call, notDraft string) bool {
+	if err := lockEngagement(r.Context(), c.Tx, c.EngagementID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return false
+	}
+	status, ok := resolveDraft(w, r, c)
+	if !ok {
+		return false
+	}
+	if status != StatusDraft {
+		apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, notDraft, nil)
+		return false
+	}
+	return true
+}
+
+func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
+	zone, err := practicetimezone.Load(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", wrap(err)
+	}
+	return clock.Now(ctx).In(zone).Format(time.DateOnly), nil
+}
+
+// PostDraftHandler starts a Superbill draft on an Engagement with one line
+// for each Visit that has already happened and is not on a Superbill that is
+// not void.
+func PostDraftHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		ctx, tx := r.Context(), c.Tx
+		if err := lockEngagement(ctx, tx, c.EngagementID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		zone, err := practicetimezone.Load(ctx, tx, c.PracticeID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		var kind string
+		var endedOn *string
+		if err := tx.QueryRowContext(ctx,
+			`SELECT kind::text, pregnancy_ended_on::text FROM engagements WHERE id = $1`, c.EngagementID,
+		).Scan(&kind, &endedOn); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		lines, err := draftedLines(ctx, tx, c.EngagementID, endedOn, kind, zone)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		var id string
+		if err := tx.QueryRowContext(ctx,
+			`INSERT INTO superbills (practice_id, engagement_id, created_by) VALUES ($1, $2, $3) RETURNING id`,
+			c.PracticeID, c.EngagementID, c.StaffID,
+		).Scan(&id); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if err := insertLines(ctx, tx, c.PracticeID, id, lines); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		diff, err := json.Marshal(map[string]int{diffLineCount: len(lines)})
+		if err != nil {
+			// coverage:ignore reason: a map of ints always marshals cleanly, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if err := recordActivity(ctx, c, activity.ActionSuperbillDraftStarted, diff); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		view, err := loadView(ctx, tx, id)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		apierr.WriteJSON(w, http.StatusCreated, view)
+	}, staffauth.EngagementReach("engagement not found"))
+}
+
+// jscpd:ignore-start -- an Engagement-scoped Activity entry by the acting Staff member, the same call every Engagement write makes
+func recordActivity(ctx context.Context, c staffauth.Call, action activity.EngagementAction, diff jsontext.Value) error {
+	return wrap(activity.Record(ctx, c.Tx, activity.Entry{
+		PracticeID:  c.PracticeID,
+		SubjectKind: activity.SubjectEngagement,
+		SubjectID:   c.EngagementID,
+		Action:      string(action),
+		Diff:        diff,
+		Actor:       activity.StaffActor(c.StaffID),
+	}))
+}
+
+// jscpd:ignore-end
+
+func draftedLines(ctx context.Context, tx *sql.Tx, engagementID string, endedOn *string, kind string, zone *time.Location) ([]LineRequest, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT v.id, v.staff_id, v.scheduled_at
+		   FROM visits v
+		  WHERE v.engagement_id = $1 AND v.scheduled_at < $2
+		    AND NOT EXISTS (SELECT 1 FROM superbill_lines l WHERE l.visit_id = v.id AND l.live)
+		  ORDER BY v.scheduled_at, v.id`, engagementID, clock.Now(ctx))
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, wrap(err)
+	}
+	defer func() { _ = rows.Close() }()
+	lines := []LineRequest{}
+	for rows.Next() {
+		var visitID, staffID string
+		var at time.Time
+		if err := rows.Scan(&visitID, &staffID, &at); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, wrap(err)
+		}
+		st := DefaultServiceType(at, endedOn, zone, kind)
+		code := DefaultProcedureCode(st)
+		units := UnitsFromMinutes(code, nil)
+		lines = append(lines, LineRequest{
+			VisitID: &visitID, ServiceDate: at.In(zone).Format(time.DateOnly), ServiceType: st,
+			ProcedureCode: code, Units: &units, PlaceOfService: DefaultPlaceOfService(st),
+			DiagnosisCode: DefaultDiagnosis(st), StaffID: &staffID,
+		})
+	}
+	// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+	return lines, wrap(rows.Err())
+}
+
+func insertLines(ctx context.Context, tx *sql.Tx, practiceID, superbillID string, lines []LineRequest) error {
+	for i, l := range lines {
+		units := 0
+		if l.Units != nil {
+			units = *l.Units
+		}
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO superbill_lines (practice_id, superbill_id, position, visit_id, service_date, service_type, procedure_code,
+			        modifier, minutes, units, place_of_service, diagnosis_code, charge_cents, staff_id)
+			 VALUES ($1, $2, $3, $4, $5, $6::superbill_service_type, $7, $8, $9, $10, $11, $12, $13, $14)`,
+			practiceID, superbillID, i, l.VisitID, l.ServiceDate, string(l.ServiceType), l.ProcedureCode,
+			l.Modifier, l.Minutes, units, l.PlaceOfService, l.DiagnosisCode, l.ChargeCents, l.StaffID,
+		); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return wrap(err)
+		}
+	}
+	return nil
+}
+
+func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, error) {
+	v := DraftView{Lines: []Line{}}
+	if err := tx.QueryRowContext(ctx,
+		`SELECT s.id, s.engagement_id, s.status::text, s.reference, s.created_at, s.voided_at, st.name, s.void_reason
+		   FROM superbills s LEFT JOIN staff st ON st.id = s.voided_by WHERE s.id = $1`, superbillID,
+	).Scan(&v.SuperbillID, &v.EngagementID, &v.Status, &v.Reference, &v.CreatedAt, &v.VoidedAt, &v.VoidedByName, &v.VoidReason); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, wrap(err)
+	}
+	rows, err := tx.QueryContext(ctx,
+		`SELECT l.id, l.visit_id, l.service_date::text, l.service_type::text, l.procedure_code, l.modifier, l.minutes, l.units,
+		        l.place_of_service, l.diagnosis_code, l.charge_cents, l.staff_id,
+		        CASE WHEN sb.status = 'draft' THEN s.name ELSE l.staff_name END,
+		        CASE WHEN sb.status = 'draft' THEN s.npi ELSE l.staff_npi END,
+		        CASE WHEN sb.status = 'draft' THEN s.certification ELSE l.staff_certification END
+		   FROM superbill_lines l JOIN superbills sb ON sb.id = l.superbill_id LEFT JOIN staff s ON s.id = l.staff_id
+		  WHERE l.superbill_id = $1 ORDER BY l.position`, superbillID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, wrap(err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var l Line
+		if err := rows.Scan(&l.LineID, &l.VisitID, &l.ServiceDate, &l.ServiceType, &l.ProcedureCode, &l.Modifier, &l.Minutes,
+			&l.Units, &l.PlaceOfService, &l.DiagnosisCode, &l.ChargeCents, &l.StaffID, &l.StaffName, &l.StaffNPI, &l.StaffCertification); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return v, wrap(err)
+		}
+		if l.StaffID != nil && l.StaffName == nil {
+			departed := activity.DepartedStaffName
+			l.StaffName = &departed
+		}
+		v.OnLinesCents += l.ChargeCents
+		v.Lines = append(v.Lines, l)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return v, wrap(err)
+	}
+	if v.AmountPaidCents, err = AmountPaidCents(ctx, tx, v.EngagementID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, wrap(err)
+	}
+	if v.OnOtherSuperbillCents, err = IssuedChargesCents(ctx, tx, v.EngagementID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
+	if v.Status == StatusIssued {
+		v.OnOtherSuperbillCents -= v.OnLinesCents
+	}
+	v.LeftCents = v.AmountPaidCents - v.OnLinesCents - v.OnOtherSuperbillCents
+	doulas, err := doulaOptions(ctx, tx, superbillID, v.EngagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
+	v.Options = Options{
+		ServiceTypes: ServiceTypeOptions, PlacesOfService: PlaceOfServiceOptions, DiagnosisCodes: DiagnosisOptions,
+		ProcedureCodes: SuggestedProcedureCodes, Doulas: doulas, Defaults: NewLineDefaults(),
+	}
+	return v, nil
+}
+
+// doulaOptions is who a line may name: the Practice's members who hold the
+// Doula role and whoever has a Visit on this Engagement, by name, leaving out
+// anyone who cannot be named on an issued Superbill.
+func doulaOptions(ctx context.Context, tx *sql.Tx, superbillID, engagementID string) ([]DoulaOption, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT s.id, s.name FROM staff s
+		  WHERE s.deleted_at IS NULL AND (
+		        s.id IN (SELECT m.staff_id FROM practice_memberships m
+		                  WHERE m.practice_id = (SELECT practice_id FROM superbills WHERE id = $1) AND 'doula' = ANY(m.roles))
+		     OR s.id IN (SELECT v.staff_id FROM visits v WHERE v.engagement_id = $2))
+		  ORDER BY s.name, s.id`, superbillID, engagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, wrap(err)
+	}
+	defer func() { _ = rows.Close() }()
+	doulas := []DoulaOption{}
+	for rows.Next() {
+		var d DoulaOption
+		if err := rows.Scan(&d.StaffID, &d.Name); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, wrap(err)
+		}
+		doulas = append(doulas, d)
+	}
+	// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+	return doulas, wrap(rows.Err())
+}
+
+// GetHandler reads one Superbill with its lines.
+func GetHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		if _, ok := resolveDraft(w, r, c); !ok {
+			return
+		}
+		view, err := loadView(r.Context(), c.Tx, c.ID("superbillId"))
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		apierr.WriteJSON(w, http.StatusOK, view)
+	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+}
+
+const (
+	summaryScope = `SELECT s.id, s.status::text, s.reference, s.created_at, s.issued_at, s.voided_at, s.void_reason,
+	       count(l.id)::int, COALESCE(sum(l.charge_cents), 0)::bigint
+	  FROM superbills s LEFT JOIN superbill_lines l ON l.superbill_id = s.id
+	 WHERE s.engagement_id = $1`
+	newestFirst = `GROUP BY s.id ORDER BY s.created_at DESC, s.id DESC`
+)
+
+// listSummaries runs a query built from summaryScope and reads each row as a
+// Summary: the one place an Engagement's Superbills are summed and counted,
+// for Staff and for the Client.
+func listSummaries(ctx context.Context, tx *sql.Tx, query string, args ...any) ([]Summary, error) {
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, wrap(err)
+	}
+	defer func() { _ = rows.Close() }()
+	items := []Summary{}
+	for rows.Next() {
+		var s Summary
+		if err := rows.Scan(&s.SuperbillID, &s.Status, &s.Reference, &s.CreatedAt, &s.IssuedAt, &s.VoidedAt, &s.VoidReason, &s.LineCount, &s.TotalCents); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, wrap(err)
+		}
+		items = append(items, s)
+	}
+	// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+	return items, wrap(rows.Err())
+}
+
+// ListHandler lists an Engagement's Superbills, newest first.
+func ListHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		items, err := listSummaries(r.Context(), c.Tx, summaryScope+` AND s.practice_id = $2 `+newestFirst, c.EngagementID, c.PracticeID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		resp := ListResponse{Items: items}
+		standing, ok := standingOrFail(r.Context(), w, c.Tx, c.EngagementID)
+		if !ok {
+			// coverage:ignore reason: standingOrFail already wrote the failure response, reached only on a DB failure
+			return
+		}
+		resp.AmountPaidCents, resp.IssuedChargesCents, resp.OutOfDate = standing.AmountPaidCents, standing.IssuedChargesCents, standing.OutOfDate()
+		apierr.WriteJSON(w, http.StatusOK, resp)
+	}, staffauth.EngagementReach("engagement not found"))
+}
+
+// DeleteHandler deletes a draft.
+func DeleteHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		status, ok := resolveDraft(w, r, c)
+		if !ok {
+			return
+		}
+		if status != StatusDraft {
+			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgNotADraft, nil)
+			return
+		}
+		if _, err := c.Tx.ExecContext(r.Context(), `DELETE FROM superbills WHERE id = $1`, c.ID("superbillId")); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if err := recordActivity(r.Context(), c, activity.ActionSuperbillDraftDeleted, jsontext.Value(`{}`)); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+}
+
+// PutLinesHandler replaces a draft's lines with the ones sent.
+func PutLinesHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		var req ReplaceLinesRequest
+		if !apierr.DecodeJSON(w, r, &req) {
+			return
+		}
+		ctx, tx := r.Context(), c.Tx
+		today, err := practiceToday(ctx, tx, c.PracticeID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if !checkLines(w, req.Lines, today) {
+			return
+		}
+		if !lockedDraft(w, r, c, MsgNotADraft) {
+			return
+		}
+		superbillID := c.ID("superbillId")
+		if !checkReferences(w, r, c, superbillID, req.Lines) {
+			return
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM superbill_lines WHERE superbill_id = $1`, superbillID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if err := insertLines(ctx, tx, c.PracticeID, superbillID, withUnits(req.Lines)); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		writeView(ctx, w, tx, superbillID)
+	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+}
+
+// writeView answers 200 with the Superbill as Staff read it.
+func writeView(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, superbillID string) {
+	view, err := loadView(ctx, tx, superbillID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return
+	}
+	apierr.WriteJSON(w, http.StatusOK, view)
+}
+
+func withUnits(lines []LineRequest) []LineRequest {
+	out := make([]LineRequest, len(lines))
+	for i, l := range lines {
+		if l.Units == nil {
+			u := UnitsFromMinutes(l.ProcedureCode, l.Minutes)
+			l.Units = &u
+		}
+		out[i] = l
+	}
+	return out
+}
+
+// checkReferences refuses a line whose Visit is not on this Engagement or is
+// already on another Superbill that is not void, and one whose doula is not a
+// member of this Practice.
+func checkReferences(w http.ResponseWriter, r *http.Request, c staffauth.Call, superbillID string, lines []LineRequest) bool {
+	for i, l := range lines {
+		if l.VisitID != nil {
+			var onThisEngagement bool
+			if err := c.Tx.QueryRowContext(r.Context(),
+				`SELECT EXISTS (SELECT 1 FROM visits WHERE id = $1 AND engagement_id = $2)`, *l.VisitID, c.EngagementID,
+			).Scan(&onThisEngagement); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				internalError(w)
+				return false
+			}
+			if !onThisEngagement {
+				lineError(w, i, "visitId", "Choose a Visit on this Engagement")
+				return false
+			}
+			var elsewhere bool
+			if err := c.Tx.QueryRowContext(r.Context(),
+				`SELECT EXISTS (SELECT 1 FROM superbill_lines WHERE visit_id = $1 AND live AND superbill_id <> $2)`, *l.VisitID, superbillID,
+			).Scan(&elsewhere); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				internalError(w)
+				return false
+			}
+			if elsewhere {
+				apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgVisitOnAnotherSuperbill,
+					map[string]string{lineKey(i, "visitId"): "This Visit is already on another Superbill"})
+				return false
+			}
+		}
+		if l.StaffID != nil {
+			var member bool
+			if err := c.Tx.QueryRowContext(r.Context(),
+				`SELECT EXISTS (SELECT 1 FROM practice_memberships WHERE practice_id = $1 AND staff_id = $2)
+				     OR EXISTS (SELECT 1 FROM visits WHERE engagement_id = $3 AND staff_id = $2)`, c.PracticeID, *l.StaffID, c.EngagementID,
+			).Scan(&member); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				internalError(w)
+				return false
+			}
+			if !member {
+				lineError(w, i, "staffId", "Choose a Doula at this Practice")
+				return false
+			}
+		}
+	}
+	return true
+}

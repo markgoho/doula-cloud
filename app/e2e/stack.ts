@@ -675,6 +675,18 @@ export function seedInvoice(
 }
 
 /**
+ * Seeds a cash Payment on an Invoice directly (#3394): what a Superbill's
+ * amount paid sums, and what seedInvoice's `paid` status alone does not
+ * carry.
+ */
+export function seedCashPayment(invoiceId: string, amountCents: number): void {
+	execSQL(
+		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, method)
+		 VALUES (${sqlLiteral(invoiceId)}, ${amountCents}, now(), 'manual', 'cash')`
+	);
+}
+
+/**
  * Moves one Invoice's raising and due date back by `days` past its terms,
  * so it reads as overdue today (#1994's demo Practice). An Invoice's
  * due_at is written once, from the Practice's payment terms at the moment

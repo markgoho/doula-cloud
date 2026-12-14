@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/plans"
 	"doula-cloud/api/internal/portalinvite"
+	"doula-cloud/api/internal/practicebilling"
 	"doula-cloud/api/internal/practicedeletion"
 	"doula-cloud/api/internal/practicename"
 	"doula-cloud/api/internal/practicerate"
@@ -26,6 +27,7 @@ import (
 	"doula-cloud/api/internal/pushsub"
 	"doula-cloud/api/internal/requestlink"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/superbill"
 	"doula-cloud/api/internal/visit"
 	"doula-cloud/api/internal/website"
 )
@@ -49,6 +51,8 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	activityfeed.Mount(g)
 	billing.Mount(g, ir, d.StripeClient, termsIn(d.legalHistory()))
 	payments.Mount(g, ir, d.PaymentsClient, d.NudgeEnqueuer, d.DB, d.StripePublishableKey)
+	superbill.Mount(g, ir)
+	superbill.MountPortal(g, ir, d.DB)
 	website.Mount(g, ir, d.NudgeEnqueuer)
 	requestlink.Mount(g, ir, d.NudgeEnqueuer)
 	consultationrequest.MountStaff(g, ir)
@@ -64,6 +68,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	practicerate.Mount(g, ir)
 	practicetimezone.Mount(g, ir)
 	practicename.Mount(ir)
+	practicebilling.Mount(g, ir)
 	offer.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 	feepayment.Mount(g, ir)
 	pushsub.Mount(g, ir, d.DB)

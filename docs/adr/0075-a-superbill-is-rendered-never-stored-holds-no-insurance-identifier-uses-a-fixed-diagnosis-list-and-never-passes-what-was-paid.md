@@ -1,0 +1,87 @@
+# A Superbill is rendered and never stored, holds no insurance identifier, uses a fixed diagnosis list, and never passes what was paid
+
+Status: accepted, 2026-12-13. Decided on [Spec: Superbill, a coded receipt a Client sends to their own insurer (#3378)](https://github.com/markgoho/doula-cloud/issues/3378), recorded by [#3388](https://github.com/markgoho/doula-cloud/issues/3388), under [Superbill export (#3374)](https://github.com/markgoho/doula-cloud/issues/3374).
+
+A Superbill is the Practice's itemized, coded receipt for care a Client has already paid for. A Client sends it to their own insurer, or to an HSA or FSA administrator, to ask for money back. DoulaCloud sends nothing to a payer. The document pairs a Client's name with a diagnosis code, a provider's NPI and a dollar amount, so four choices are costly to reverse once a Practice has issued one: how it is kept, what identifiers it holds, which diagnosis codes it can carry, and how much it may claim.
+
+**A Superbill's PDF is rendered on every request from columns frozen when it was issued, and is never written to object storage. DoulaCloud stores no insurer, member ID, group number or policyholder before the claims work (#335) brings a business associate agreement; the PDF carries labeled blanks instead. A line's diagnosis code comes from a fixed list of four (Z32.2, Z32.3, Z33.1, Z39.2), with no free entry. The charges on an Engagement's issued Superbills never pass what the Client has paid on that Engagement, net of Refunds and reversed Payments, and the server enforces it.**
+
+## The decisions
+
+### 1. Rendered on every request from frozen columns, never stored
+
+Everything the PDF prints is frozen on the `superbills` and `superbill_lines` rows at issue: the reference, issue date and issuer; the Client's name, date of birth and address; each line's date, service type, codes, modifier, units, place of service, charge and doula, with that doula's name, NPI and certification; the Practice's billing details; and the amount paid. A draft reads those facts live. Staff and the Client are served the same document for the same Superbill.
+
+The frozen columns carry the immutability, not a stored file. That is what lets the four lifecycle rules hold with no second copy to chase:
+
+- **Erasure** ([ADR-0027](0027-erasure-redacts-in-place-and-shreds-the-key.md)) clears the Client's frozen name, date of birth and address on every Superbill of that Client, in the same redaction that clears the Client row. The document is refused from then on, for Staff and for the Client. The rows stay as the Practice's financial record of dates, codes and amounts. A stored PDF is a file in a bucket that this redaction would have to find and destroy, and the pairing of a name with a diagnosis code is exactly what Erasure exists to remove.
+- **A merge** ([ADR-0040](0040-a-client-record-merges-and-the-engagement-moves-with-her.md)) moves the Superbill with its Engagement and leaves its frozen text alone.
+- **Staff login deletion** ([ADR-0033](0033-staff-login-deletion-is-immediate-and-redacts-the-person.md)) clears the NPI and certification on the Staff row. The name and NPI frozen on an issued line stay, by that ADR's rule that work a person is named on keeps resolving.
+- **An edit to the Client record after issue** changes nothing on an issued Superbill. A wrong address is fixed by voiding and issuing again.
+
+The Birth Plan is rendered the same way, for the same reason: what the document says is its own record, and a PDF is a view of it. The Contract's Signed PDF is stored because the signature is the evidence and the rendering is what the Client agreed to. A Superbill's evidence is its rows.
+
+Rejected: **store the PDF at issue, as a Signed PDF is.** It gives a byte-identical copy by construction, and it would put a PHI-bearing file outside the row that Erasure and merge already handle, so each of those would need a second path to a bucket. A rendered document read from frozen columns is as immutable as the columns, and a change to the layout fixes every copy a Practice downloads from then on, where a stored one would keep the old layout. The cost is that a later template change alters the look of an old Superbill but never its facts; the spec accepts that.
+
+Sources: #3378, "Stored, or rendered"; the Birth Plan and Contract entries in `GLOSSARY.md`.
+
+### 2. No insurance identifier is stored before #335
+
+DoulaCloud does not store a Client's insurer, member ID, group number or policyholder. The PDF carries a labeled blank line for the member ID and the group number, and the Client writes them in before sending it.
+
+UnitedHealthcare's 2024 out-of-network Medical Claim Form asks the member for the ID and group on the form itself, and lists what the Superbill must carry: patient name, ICD-10 diagnosis codes, procedure codes with modifiers, units, the billed amount per code and a place-of-service code. It asks for the provider's name, NPI, tax ID and address. GEHA wants the plan ID on the itemized bill. A write-in blank serves both.
+
+An insurance identifier makes the Client's record a health-plan record. The claims work (#335) is where a Practice sends a standard electronic transaction and becomes a covered entity, and it is where a business associate agreement with the clearinghouse arrives. A PDF handed to the Client is not such a transaction, so this feature does not change a Practice's status (an inference from `docs/research/stripe-invoice-line-item-phi-risk.md`, not a legal opinion). Until #335, the data stays in Cloud SQL, inside the executed Google Cloud BAA, and holds no payer identifier.
+
+Rejected: **store the insurer and member ID now, so the PDF prints them.** The Client can write two numbers on a PDF in a minute, and a Client who changes plans leaves a stale identifier behind. It would also put an insurance identifier in the database a release or more before the agreement that is meant to cover it. #335 reuses the NPI and certification on Staff, the Practice's billing details, the code vocabulary and the line shape, and decides about the identifier with a payer's rules in hand.
+
+Sources: #3378, "The Client's details" and "HIPAA"; UnitedHealthcare's 2024 out-of-network Medical Claim Form, and GEHA's itemized-bill rule from `docs/research/doula-reimbursement-beyond-medicaid.md`.
+
+### 3. The diagnosis code comes from a fixed list of four
+
+A line carries one of Z32.2, Z32.3, Z33.1 or Z39.2. There is no free entry. The defaults are Z32.2 for a prenatal visit and for labor and birth support, and Z39.2 for a postpartum visit. Z32.2 is "Encounter for childbirth instruction", Z32.3 is "Encounter for childcare instruction", Z33.1 is "Pregnant state, incidental", and Z39.2 is "Encounter for routine postpartum follow-up".
+
+No payer source read sets a national rule. Three Medicaid programs publish one each, and they differ:
+
+| Program | Prenatal | Labor and birth | Postpartum |
+| --- | --- | --- | --- |
+| New York | Z32.2 | Z32.2 | Z32.3 |
+| Washington | Z32.2 | Z37.9 | Z39.2 |
+| Michigan | Z33.1 | Z33.1 | Z39.2 |
+
+Z32.2 is the prenatal code two of the three programs use, and New York's for labor. Z39.2 is the postpartum code two of the three use. Each default is an "encounter for" code. It states why the meeting took place and is not a finding about the Client, which is the answer to "a doula does not diagnose". Z37.9 ("Outcome of delivery, unspecified") is left off the list because it records a clinical outcome, and a Doula entering it would be stating one.
+
+Rejected:
+
+- **Free entry of any ICD-10 code.** A Doula could then type a diagnosis, which is the thing the product must never ask of one, and a typo reads as a medical claim. A Practice that needs a fifth code asks for it, and a change to the list is a code change with a review.
+- **One code per state's program.** Only three programs were read, all Medicaid, and a Client's commercial insurer or HSA administrator is not a state program. The list keeps the three programs' codes that state a reason for the visit and carries the default two of them agree on.
+- **No diagnosis code.** UnitedHealthcare lists ICD-10 diagnosis codes as required content on a Superbill, and all three Medicaid programs read publish one.
+
+Not read: any commercial insurer's rule on which diagnosis code it accepts for a doula. All three tables are Medicaid's. The Z33.1 descriptor comes from a code index and Z32.3's from its category title, not from the CMS tabular list; Z32.2, Z39.2 and Z37.9 are from CMS listings. The list is where a better source lands as a code change.
+
+Sources: #3378, "Diagnosis code" and "Further Notes"; Michigan MDHHS bulletin MMP 24-40; Washington HCA Birth Doula Services billing guide (1 July 2026); New York's codes from `docs/research/ny-medicaid-claims-route.md`. The procedure codes ride [ADR-0074](0074-payer-rates-codes-and-limits-are-one-effective-dated-file-owned-by-the-api.md)'s file; the diagnosis list is not payer data and is a constant of the Superbill.
+
+### 4. The charges never pass what the Client has paid
+
+The charges on an Engagement's issued Superbills, with the one being issued, must not pass what the Client has paid on that Engagement's Invoices, net of Refunds and reversed Payments. A draft claims nothing, so another draft never blocks an issue and never makes an issued Superbill out of date; a voided one has stopped claiming. The spec wrote "Superbills that are not void", which reads drafts in; issued is what it meant, since only an issued Superbill states anything to a payer. Issuing is refused past that, by the BFF, with a structured error. It is the boundary that can enforce it, and a screen's own sum is a warning at most.
+
+A Superbill is a receipt. A receipt for money the Practice did not receive is a false statement on a document a Client mails to an insurer, and the Practice's name is on it. The Engagement is the unit, not the Contract or the Invoice, because a payer cares about the care and not about how the Practice split its bills. A Practice that bills by hand and one that bills by card are held to the same rule, because both record a Payment.
+
+The rule can later become untrue without anyone touching a Superbill. A Refund or a reversed Payment can leave an issued Superbill stating more than the Client has now paid. That condition is **out of date**. It is derived on read and never stored, as Overdue is ([ADR-0038](0038-overdue-is-derived-and-notifies-nobody.md)), so a Refund recorded in any of its paths, including one made in Stripe's own Dashboard, is covered with no second place to update. While it holds, the Client's download is refused with a line telling them to ask their doula for a new one, and Staff sees the prompt to void and reissue.
+
+Rejected:
+
+- **Warn and allow the issue.** A warning leaves it to a tired Owner to notice, and the document would say something untrue. The refusal is a hard block with no override, because a Superbill that claims more than was paid has no honest use.
+- **Cap at the Contract's price.** A Client may have paid only a retainer. The price is what was agreed, and the paid amount is what was received.
+- **Split a package price across lines by formula.** The Contract holds one price and no breakdown, and how a Doula values a birth against a visit is the Doula's own call. Staff enters each charge, and the prepare screen shows the amount paid, the amount on lines and what is left.
+- **Store an out-of-date flag.** It would need updating on every Refund and every reversal in every path, and a missed one would let a Client send an overstated receipt.
+
+Sources: #3378, "The paid rule" and "Out of date"; [ADR-0038](0038-overdue-is-derived-and-notifies-nobody.md).
+
+## Consequences
+
+- The build tickets of #3378 write the frozen columns on the issued Superbill and its lines in the same transaction as the issue, and the PDF renderer reads only those columns for an issued Superbill.
+- The Erasure sweep, merge and Staff login deletion each gain a Superbill step, tested in the handler suite.
+- A later wish for the PDF to print an insurer or member ID is a new decision, made with #335's agreement in hand.
+- A fifth diagnosis code, or a diagnosis list per payer, is a change to this ADR.
+- The PDF is titled "Superbill" and uses "Provider", "Patient", "Diagnosis" and "Place of service", the words a payer's form uses. The `GLOSSARY.md` entry for **Superbill** records that exception to the **Doula** entry's avoid list, and no screen or line says a payer will pay.

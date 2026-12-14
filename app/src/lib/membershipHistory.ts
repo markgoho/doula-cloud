@@ -63,6 +63,9 @@ export function membershipChangeSentence(change: MembershipChange): string {
 		case 'second_factor_cleared': {
 			return 'Two-factor authentication reset, and signed out of every device';
 		}
+		case 'credentials_changed': {
+			return 'NPI or certification changed';
+		}
 		default: {
 			return fallback(change.action);
 		}

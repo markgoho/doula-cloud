@@ -68,7 +68,10 @@
 		{ label: 'Email address', accessor: (member: StaffSummary) => member.email },
 		{
 			label: 'Roles',
-			accessor: (member: StaffSummary) => rolesLabel(member.roles) || 'No roles yet'
+			accessor: (member: StaffSummary) => {
+				const roles = rolesLabel(member.roles) || 'No roles yet';
+				return member.roles.includes('doula') && !member.hasNpi ? `${roles}, no NPI on file` : roles;
+			}
 		},
 		{
 			label: 'Employment type',
@@ -241,7 +244,8 @@
 		   width a 1440px window minus its gutters never reached, so the
 		   roster never showed as a table. Measured 2026-10-26: the typical
 		   screen's table needs 1094px on macOS/Chromium, and 68.5rem
-		   (1096px) is the floor, with no margin beyond it. `DataTable.svelte`'s floor
+		   (1096px) was the floor; #3391's Roles cell needs 70.5rem (1128px).
+		   `DataTable.svelte`'s floor
 		   comment says why the floor is the route's own. */
 		.members-table {
 			container: members-table / inline-size;
@@ -253,7 +257,7 @@
 			--data-table-records-display: grid;
 		}
 
-		@container members-table (min-width: 68.5rem) {
+		@container members-table (min-width: 70.5rem) {
 			.members-table > :global(*) {
 				--data-table-table-display: table;
 				--data-table-records-display: none;

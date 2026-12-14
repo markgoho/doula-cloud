@@ -14,7 +14,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
-import { fixture, roster } from './page.fixture.js';
+import { fixture, noNpiRoster, roster } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
@@ -153,6 +153,17 @@ describe('staff screen', () => {
 		await expect.element(testPage.getByRole('cell', { name: 'Owner, Admin' })).toBeVisible();
 		await expect.element(testPage.getByRole('cell', { name: 'No roles yet' })).toBeVisible();
 		await expect.element(testPage.getByRole('cell', { name: 'Contractor' }).first()).toBeVisible();
+	});
+
+	it('says in words which Doula has no NPI on file, and marks no one else', async () => {
+		await setup({ roster: { members: noNpiRoster.members, invitations } });
+
+		await expect.element(testPage.getByRole('cell', { name: 'Doula, no NPI on file' })).toBeVisible();
+		const doulaRows = testPage.getByRole('row').filter({ hasText: 'Marguerite' });
+		await expect.element(doulaRows.getByRole('cell', { name: 'Doula', exact: true }).first()).toBeVisible();
+		await expect.element(testPage.getByRole('cell', { name: 'Owner, Admin' })).toBeVisible();
+		await expect.element(testPage.getByRole('cell', { name: 'No roles yet' })).toBeVisible();
+		expect(document.body.textContent?.match(/no NPI on file/g)).toHaveLength(2);
 	});
 
 	// #2041: a member row is facts and one link, the name, to that Staff

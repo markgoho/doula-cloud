@@ -43,6 +43,7 @@ var wantOutboxPaths = []string{
 	"/api/internal/notifications/process-staff-invite-outbox",
 	"/api/internal/notifications/process-staff-notice-outbox",
 	staffTokenMailOutboxPath,
+	superbillNoticeOutboxPath,
 	welcomeCreditsOutboxPath,
 	siteBuildOutboxPath,
 	webhookArrivalSweepPath,
@@ -128,6 +129,7 @@ func TestOutboxRegistrations_OnlyTheAuthMailOutboxesAreUnnudged(t *testing.T) {
 		portalMagicLinkOutboxPath, portalAddressChangeOutboxPath,
 		practiceDeletionOutboxPath, legalNoticeOutboxPath,
 		idempotencySweepPath, welcomeCreditsOutboxPath, contractNoticeOutboxPath,
+		superbillNoticeOutboxPath,
 		webhookArrivalSweepPath, consultationRequestOutboxPath, consultationRequestExpiryPath, consultationRequestBucketPath,
 	}
 	sort.Strings(want)

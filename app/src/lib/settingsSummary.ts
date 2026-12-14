@@ -23,6 +23,7 @@ import { loadOnCallSettings, type OnCallSettings } from './onCallRule.js';
 import { loadRequestLink, requestLinkValue } from './requestLink.js';
 import { CONNECT_STATUS_BADGES, loadConnectStatus } from './payments.js';
 import { loadTemplate as loadPlanTemplate, type Field as PlanField } from './planTemplate.js';
+import { loadPracticeBilling } from './practiceBilling.js';
 import { loadPracticeTimezone } from './practiceTimezone.js';
 import { loadRates, type Rate } from './rates.js';
 import { isOwner, isOwnerOrAdmin, type RoleSession } from './roles.js';
@@ -40,6 +41,7 @@ export type SettingKey =
 	| 'onCall'
 	| 'gettingPaid'
 	| 'rates'
+	| 'billingDetails'
 	| 'credits'
 	| 'mfa'
 	| 'blockedAddresses'
@@ -75,6 +77,8 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 	gettingPaid: isOwnerOrAdmin,
 	// practicerate/mount.go: OwnerAndAdmin.
 	rates: isOwnerOrAdmin,
+	// practicebilling/mount.go: OwnerAndAdmin, read and write.
+	billingDetails: isOwnerOrAdmin,
 	// billing/mount.go: purchases are OwnerAndAdmin.
 	credits: isOwnerOrAdmin,
 	// staffauth/mount.go: OwnerOnly.
@@ -200,6 +204,10 @@ export async function loadSettingsSummary(
 		rates: async () => {
 			const { rates } = await loadRates(fetcher, practiceId);
 			return ratesValue(rates);
+		},
+		billingDetails: async () => {
+			const { billingName, ein, npi } = await loadPracticeBilling(fetcher, practiceId);
+			return billingName === '' && ein === '' && npi === '' ? 'Not set' : 'Entered';
 		},
 		credits: async () => creditCount(await loadBalance(fetcher, practiceId)),
 		mfa: async () => {

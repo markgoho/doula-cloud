@@ -48,6 +48,10 @@ const (
 	KindVoidGranted   Kind = "void_granted"
 )
 
+// KindSuperbillIssued is a Superbill naming her on a line being issued
+// (#3396). Its subject is the superbills row.
+const KindSuperbillIssued Kind = "superbill_issued"
+
 // Notice is one person to tell about one record.
 type Notice struct {
 	PracticeID       string
@@ -208,16 +212,25 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			if engagementID == "" || status != void.status {
 				return "", "", "", outbox.ErrAlreadyDone
 			}
-			ok, err := p.mayOpenVoidRequest(ctx, tx, engagementID)
+			link, err := p.openableLink(ctx, tx, mailer.AppBaseURL, engagementID, "#void-request-"+p.subjectID)
+			if err != nil {
+				return "", "", "", err
+			}
+			subject, text = void.subject, voidText(void.sentence, link)
+		case KindSuperbillIssued:
+			engagementID, err := issuedSuperbillEngagement(ctx, tx, p.subjectID)
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return "", "", "", err
 			}
-			if !ok {
+			if engagementID == "" {
 				return "", "", "", outbox.ErrAlreadyDone
 			}
-			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/engagements/" + engagementID + "#void-request-" + p.subjectID
-			subject, text = void.subject, voidText(void.sentence, link)
+			link, err := p.openableLink(ctx, tx, mailer.AppBaseURL, engagementID, "")
+			if err != nil {
+				return "", "", "", err
+			}
+			subject, text = superbillIssuedSubject, superbillIssuedText(link)
 		default:
 			// coverage:ignore reason: staff_notice_kind admits no value without a case here
 			return "", "", "", &outbox.DeadLetterError{Reason: "unknown staff notice kind " + string(p.kind)}
@@ -305,14 +318,50 @@ func voidRequestState(ctx context.Context, tx *sql.Tx, requestID string) (string
 	return engagementID, status, nil
 }
 
-// mayOpenVoidRequest rechecks, at send time, that the recipient can still
+// openableLink is the link to the Engagement's page, or outbox.ErrAlreadyDone
+// when she can no longer open it.
+func (p pendingRow) openableLink(ctx context.Context, tx *sql.Tx, baseURL, engagementID, fragment string) (string, error) {
+	if err := p.requireMayOpen(ctx, tx, engagementID); err != nil {
+		return "", err
+	}
+	return baseURL + "/practices/" + p.practiceID + "/engagements/" + engagementID + fragment, nil
+}
+
+// requireMayOpen rechecks, at send time, that the recipient can still
 // open the Engagement: an employee, Owner or Admin always can, and a
 // contractor who is neither only while she holds a granted Attachment.
-func (p pendingRow) mayOpenVoidRequest(ctx context.Context, tx *sql.Tx, engagementID string) (bool, error) {
+// It returns outbox.ErrAlreadyDone when she cannot.
+func (p pendingRow) requireMayOpen(ctx context.Context, tx *sql.Tx, engagementID string) error {
 	if !p.isContractor {
-		return true, nil
+		return nil
 	}
-	return stillOn(ctx, tx, engagementID, p.recipientID)
+	on, err := stillOn(ctx, tx, engagementID, p.recipientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	if !on {
+		return outbox.ErrAlreadyDone
+	}
+	return nil
+}
+
+// issuedSuperbillEngagement reports the Engagement an issued Superbill is
+// on, or no Engagement once it is voided or gone. Read through
+// superbills' notification-worker policy (00202).
+func issuedSuperbillEngagement(ctx context.Context, tx *sql.Tx, superbillID string) (string, error) {
+	var engagementID string
+	err := tx.QueryRowContext(ctx,
+		`SELECT engagement_id FROM superbills WHERE id = $1 AND status = 'issued'`, superbillID,
+	).Scan(&engagementID)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", fmt.Errorf("staffnotice: read superbill: %w", err)
+	}
+	return engagementID, nil
 }
 
 // inZone is t in the Practice's own zone (ADR-0036), or UTC for a zone

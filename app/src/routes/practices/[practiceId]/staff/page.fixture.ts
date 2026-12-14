@@ -29,7 +29,8 @@ export const roster = {
 			roles: ['owner', 'admin'],
 			employmentType: 'employee',
 			workState: 'NY',
-			workStateReportedAt: '2026-01-01T00:00:00Z'
+			workStateReportedAt: '2026-01-01T00:00:00Z',
+			hasNpi: false
 		},
 		{
 			// A contractor doula who has joined but holds no roles yet, and
@@ -41,7 +42,8 @@ export const roster = {
 			roles: [],
 			employmentType: 'contractor',
 			workState: 'CA',
-			workStateReportedAt: '2025-05-04T12:00:00Z'
+			workStateReportedAt: '2025-05-04T12:00:00Z',
+			hasNpi: false
 		}
 	],
 	invitations: {
@@ -82,7 +84,8 @@ const typicalRoster = {
 	members: TYPICAL_STAFF.map((member) => ({
 		...member,
 		roles: [...member.roles],
-		workStateReportedAt: '2026-09-08T15:00:00Z'
+		workStateReportedAt: '2026-09-08T15:00:00Z',
+		hasNpi: member.staffId !== 'staff-4'
 	})),
 	invitations: {
 		items: [
@@ -100,6 +103,38 @@ const typicalRoster = {
 	}
 };
 
+export const noNpiRoster = {
+	...roster,
+	members: [
+		...roster.members,
+		{
+			staffId: 'staff-3',
+			name: 'Marguerite Delacroix-Featherstonehaugh',
+			email: 'marguerite.delacroix-featherstonehaugh@example.test',
+			roles: ['doula'],
+			employmentType: 'employee',
+			workState: 'NY',
+			workStateReportedAt: '2026-03-01T00:00:00Z',
+			hasNpi: true
+		},
+		{
+			staffId: 'staff-4',
+			name: 'Bartholomew Wolfeschlegelsteinhausenbergerdorff',
+			email: 'bartholomew.wolfeschlegelsteinhausenbergerdorff@example.test',
+			roles: ['doula'],
+			employmentType: 'contractor',
+			workState: 'NY',
+			workStateReportedAt: '2026-03-02T00:00:00Z',
+			hasNpi: false
+		}
+	]
+};
+
+export const withDoulaMissingNpi: RouteVariant = {
+	name: 'The Staff roster, with a Doula who has no NPI on file',
+	respond: () => jsonResponse(noNpiRoster)
+};
+
 export const typical: RouteVariant = {
 	name: 'The Staff roster, with typical pilot data',
 	typical: true,
@@ -108,7 +143,7 @@ export const typical: RouteVariant = {
 
 export const fixture: RouteFixture = {
 	name: 'The Staff roster',
-	variants: [typical],
+	variants: [typical, withDoulaMissingNpi],
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/staff',

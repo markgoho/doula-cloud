@@ -124,6 +124,11 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	// Stripe would not finalize the draft while it was being raised, so it
 	// was voided and never sent.
 	invoice_not_sent: (name) => `Invoice for ${client(name)} voided: Stripe could not send it`,
+	superbill_draft_started: (name) => `Superbill started for ${client(name)}`,
+	superbill_draft_deleted: (name) => `Superbill draft for ${client(name)} deleted`,
+	superbill_issued: (name) => `Superbill issued for ${client(name)}`,
+	superbill_downloaded: (name) => `Superbill for ${client(name)} downloaded`,
+	superbill_voided: (name) => `Superbill for ${client(name)} voided`,
 	// #2271: the row's Detail names the Doula; neither names the fee.
 	contractor_fee_paid: (name) => `Doula paid for ${clients(name)} care`,
 	contractor_fee_payment_reversed: (name) => `Doula payment for ${clients(name)} care removed`,
@@ -167,6 +172,7 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	removed: (name) => `${member(name)} removed from the Practice`,
 	sessions_ended: (name) => `${member(name)} signed out of every device`,
 	second_factor_cleared: (name) => `Two-factor authentication reset for ${member(name)}`,
+	credentials_changed: (name) => `NPI or certification changed for ${member(name)}`,
 
 	// The Practice's own settings.
 	stripe_connect_form_returned: fixed('Came back from the Stripe setup form'),
@@ -176,6 +182,7 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	practice_rate_changed: fixed('Practice rates changed'),
 	practice_name_changed: fixed('Practice name changed'),
 	practice_timezone_changed: fixed('Practice time zone changed'),
+	practice_billing_details_changed: fixed('Billing details changed'),
 	practice_on_call_changed: fixed('On-call rule changed'),
 	practice_data_exported: fixed('Practice data downloaded'),
 	invoices_exported: fixed('Invoices downloaded'),
@@ -264,6 +271,11 @@ const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> 
 	invoice_voided: fixedOwn('Invoice voided'),
 	invoice_written_off: fixedOwn('Invoice written off'),
 	invoice_not_sent: fixedOwn('Invoice voided: Stripe could not send it'),
+	superbill_draft_started: fixedOwn('Superbill started'),
+	superbill_draft_deleted: fixedOwn('Superbill draft deleted'),
+	superbill_issued: fixedOwn('Superbill issued'),
+	superbill_downloaded: fixedOwn('Superbill downloaded'),
+	superbill_voided: fixedOwn('Superbill voided'),
 	contractor_fee_paid: fixedOwn('Doula paid'),
 	contractor_fee_payment_reversed: fixedOwn('Doula payment removed'),
 

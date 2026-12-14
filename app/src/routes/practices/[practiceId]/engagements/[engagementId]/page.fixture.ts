@@ -733,6 +733,26 @@ export const dueFarOff: RouteVariant<RouteParameters> = {
 };
 
 /*
+ * #3398: a Refund took the amount paid below the issued Superbill's charges,
+ * so the section carries the prompt to void it and issue a true one.
+ */
+export const withAnOutOfDateSuperbill: RouteVariant<RouteParameters> = {
+	name: 'The Staff-side Engagement detail hub, with a Superbill out of date after a Refund',
+	props: { data: { ...detail, session } },
+	respond: (path) => {
+		if (!path.endsWith('/superbills')) return fixture.respond!(path);
+		return jsonResponse({
+			items: [
+				{ superbillId: 'superbill-1', status: 'issued', reference: 'SB-9999', createdAt: '2027-03-01T16:00:00Z', issuedAt: '2027-03-02T16:00:00Z', lineCount: 3, totalCents: 450_000 }
+			],
+			amountPaidCents: 123_456,
+			issuedChargesCents: 450_000,
+			outOfDate: true
+		});
+	}
+};
+
+/*
  * #3040: the Client's number is on file, so the header draws its call link
  * beside "Message the Client". The base's Client has none.
  */
@@ -1024,6 +1044,30 @@ export const fixture: RouteFixture<RouteParameters> = {
 		if (/\/engagements\/engagement-1$/.test(path)) return jsonResponse(detail);
 		if (/\/clients\/client-1$/.test(path)) return jsonResponse(clientRecord);
 		if (path.endsWith('/visit-assignees')) return jsonResponse({ items: visitAssignees });
+		// #3393: a draft, and an issued Superbill with its reference, so the
+		// Prepare link and the Download PDF button are both measured.
+		if (path.endsWith('/superbills')) {
+			return jsonResponse({
+				items: [
+					{ superbillId: 'superbill-2', status: 'draft', createdAt: '2027-03-20T16:00:00Z', lineCount: 12, totalCents: 29_999_997 },
+					{ superbillId: 'superbill-1', status: 'issued', reference: 'SB-9999', createdAt: '2027-03-01T16:00:00Z', issuedAt: '2027-03-02T16:00:00Z', lineCount: 3, totalCents: 450_000 },
+					{
+						superbillId: 'superbill-0',
+						status: 'voided',
+						reference: 'SB-9998',
+						createdAt: '2027-02-01T16:00:00Z',
+						issuedAt: '2027-02-02T16:00:00Z',
+						voidedAt: '2027-02-10T16:00:00Z',
+						voidReason: 'The dates of service were entered a week late, so the insurer would have refused every line of the claim.',
+						lineCount: 2,
+						totalCents: 300_000
+					}
+				],
+				amountPaidCents: 450_000,
+				issuedChargesCents: 450_000,
+				outOfDate: false
+			});
+		}
 		// #1093's panel: a live window with a primary and a narrowed
 		// backup, one gap nobody is covering and one somebody is. Both
 		// gap states are here on purpose -- the section renders them
@@ -1132,5 +1176,5 @@ export const fixture: RouteFixture<RouteParameters> = {
 		throw new Error(`engagements/[engagementId] fixture: unmatched fetch path ${path}`);
 	},
 	readyText: clientName,
-	variants: [asDoula, asContractor, withNoRate, beforeTheBirth, afterALoss, dueFarOff, withAPhone, typical, typicalWithVisitsOpen, typicalWithInvoicesOpen, typicalWithActivityOpen, typicalWithDoulaFeesOpen]
+	variants: [withAnOutOfDateSuperbill, asDoula, asContractor, withNoRate, beforeTheBirth, afterALoss, dueFarOff, withAPhone, typical, typicalWithVisitsOpen, typicalWithInvoicesOpen, typicalWithActivityOpen, typicalWithDoulaFeesOpen]
 };

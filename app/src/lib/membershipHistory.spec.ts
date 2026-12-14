@@ -70,6 +70,12 @@ describe('membershipChangeSentence', () => {
 		);
 	});
 
+	it('says that an NPI or certification changed, without the values', () => {
+		expect(membershipChangeSentence(change({ action: 'credentials_changed' }))).toBe(
+			'NPI or certification changed'
+		);
+	});
+
 	it('says what a two-factor reset did', () => {
 		expect(membershipChangeSentence(change({ action: 'second_factor_cleared' }))).toBe(
 			'Two-factor authentication reset, and signed out of every device'

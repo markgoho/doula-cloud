@@ -28,6 +28,7 @@ export const SECTION_ICONS: Record<SectionHeading, IconName> = {
 	'Care Plan': 'notebook',
 	Contract: 'signature',
 	Invoices: 'receipt',
+	Superbills: 'file-text',
 	Offers: 'handshake',
 	'Doula fees': 'hand-coins',
 	Activity: 'clock-counter-clockwise',
@@ -235,6 +236,27 @@ export function invoicesLine(input: InvoicesInput): LineState {
 		return { words: counts, label: `${counts}${due}`, tone: 'error' };
 	}
 	return { words: `${open.openCount} open`, label: `${open.openCount} open${due}` };
+}
+
+export interface SuperbillsInput {
+	read: ReadStatus;
+	issuedCount: number;
+	draftCount: number;
+	/**
+	A Refund or a reversed Payment left less paid than the issued Superbills charge.
+	*/
+	isOutOfDate: boolean;
+}
+
+export function superbillsLine(input: SuperbillsInput): LineState {
+	const waiting = unready(input.read);
+	if (waiting) return waiting;
+	if (input.isOutOfDate) return { words: 'Out of date', label: 'Superbills out of date', tone: 'warning' };
+	const parts = [
+		input.issuedCount > 0 ? `${input.issuedCount} issued` : '',
+		input.draftCount > 0 ? `${input.draftCount} ${input.draftCount === 1 ? 'draft' : 'drafts'}` : ''
+	].filter(Boolean);
+	return { words: parts.length > 0 ? parts.join(', ') : 'None yet' };
 }
 
 export interface OffersInput {

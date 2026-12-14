@@ -21,6 +21,7 @@ function base(overrides: Partial<SectionOrderInput>): SectionOrderInput {
 		hasBirthPlan: true,
 		isOffersVisible: true,
 		isDoulaFeesVisible: false,
+		isSuperbillsVisible: false,
 		...overrides
 	};
 }
@@ -120,6 +121,12 @@ describe('sectionOrder', () => {
 		const order = sectionOrder(base({ isOffersVisible: false, isDoulaFeesVisible: false, dueDate: '2026-12-05', onCallWindow: { from: '2026-11-14', to: '2026-12-19' } }));
 		expect(order).not.toContain('Offers');
 		expect(order).not.toContain('Doula fees');
+	});
+
+	it('puts Superbills after Invoices for an Owner or an Admin and leaves them out for anyone else', () => {
+		const shown = sectionOrder(base({ isSuperbillsVisible: true }));
+		expect(shown[shown.indexOf('Invoices') + 1]).toBe('Superbills');
+		expect(sectionOrder(base({ isSuperbillsVisible: false }))).not.toContain('Superbills');
 	});
 
 	it('keeps Activity, then Details, last in every phase, and has no note section (the note is in Details)', () => {

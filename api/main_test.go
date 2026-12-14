@@ -36,6 +36,7 @@ import (
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffinvite"
 	"doula-cloud/api/internal/staffnotice"
+	"doula-cloud/api/internal/superbillnotice"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
@@ -106,6 +107,8 @@ var testOfferOutboxWorker = offer.Worker{Sender: &mail.FakeSender{}, Now: time.N
 
 var testStaffNoticeOutboxWorker = staffnotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 var testConsultationRequestOutboxWorker = consultationrequest.NewNotifyWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
+var testSuperbillNoticeOutboxWorker = superbillnotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
+
 var testContractNoticeOutboxWorker = contractnotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 
 // testEngagementRequestOutboxWorker is every routes() test's stand-in for
@@ -169,6 +172,7 @@ func testDeps() Deps {
 		OfferWorker:               testOfferOutboxWorker,
 		StaffNoticeWorker:         testStaffNoticeOutboxWorker,
 		ContractNoticeWorker:      testContractNoticeOutboxWorker,
+		SuperbillNoticeWorker:     testSuperbillNoticeOutboxWorker,
 		ConsultationRequestWorker: testConsultationRequestOutboxWorker,
 		EngagementRequestWorker:   testEngagementRequestOutboxWorker,
 

@@ -21,6 +21,7 @@ export interface StaffSummary {
 	employmentType: 'employee' | 'contractor';
 	workState: string;
 	workStateReportedAt: string;
+	hasNpi: boolean;
 }
 
 /**

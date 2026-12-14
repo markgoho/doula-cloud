@@ -112,6 +112,20 @@ func voidText(sentence, link string) string {
 		"If you have questions, reply to this email.\n"
 }
 
+// superbillIssuedSubject and superbillIssuedText are the mail to a Doula a
+// Superbill names on a line (#3396), so an insurer's call is no surprise.
+// ADR-0009 as putOnEngagementText keeps it: no Client, colleague or
+// Practice; the Engagement page, one sign-in away, names the Client and
+// holds the Superbill.
+const superbillIssuedSubject = "A superbill naming you was issued on DoulaCloud"
+
+func superbillIssuedText(link string) string {
+	return "Hello,\n\n" +
+		"A superbill that names you was issued at your practice on DoulaCloud. This link opens that client's page at your practice:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
 func visitReassignedFromText(link string, isEndedContractor bool) string {
 	if isEndedContractor {
 		return "Hello,\n\n" +

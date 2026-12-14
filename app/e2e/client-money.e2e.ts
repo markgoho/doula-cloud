@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { seedInvoice } from './stack';
+import { randomUUID } from 'node:crypto';
+import { API_URL } from './ports';
+import { seedCashPayment, seedInvoice } from './stack';
 import { seedPortalClient, signInPortalClient } from './portalClient';
 
 // #1564: a Client walks from the hub's one money line to her Invoices,
@@ -43,4 +45,55 @@ test('a Client walks from the hub to an Invoice and back', async ({ page, reques
 
 	await page.getByRole('link', { name: 'Back', exact: true }).click();
 	await expect(page).toHaveURL(new RegExp(`/portal/engagements/${engagementId}$`));
+});
+
+// #3394: a paid Invoice, an Owner issues a Superbill, and the Client
+// downloads it from her money page as a "Receipt for insurance". A draft
+// beside it never reaches her.
+test('a Client downloads the Receipt for insurance an Owner issued', async ({ page, request }) => {
+	const { practiceId, engagementId, clientEmail, staffHeaders } = await seedPortalClient(request, 'Riverside Doulas');
+	const invoiceId = seedInvoice(practiceId, engagementId, { status: 'paid', amountCents: 90_000, reference: 'INV-0003' });
+	seedCashPayment(invoiceId, 90_000);
+
+	const base = `${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/superbills`;
+	const started = await request.post(base, { headers: staffHeaders });
+	expect(started.status(), await started.text()).toBe(201);
+	const { superbillId } = (await started.json()) as { superbillId: string };
+	const replaced = await request.put(`${base}/${superbillId}/lines`, {
+		headers: staffHeaders,
+		data: {
+			lines: [
+				{
+					serviceDate: '2020-01-15',
+					serviceType: 'prenatal',
+					procedureCode: 'T1032',
+					units: 4,
+					placeOfService: '12',
+					diagnosisCode: 'Z32.2',
+					chargeCents: 50_000
+				}
+			]
+		}
+	});
+	expect(replaced.status(), await replaced.text()).toBe(200);
+	const issued = await request.post(`${base}/${superbillId}/issue`, {
+		headers: { ...staffHeaders, 'Idempotency-Key': randomUUID() }
+	});
+	expect(issued.status(), await issued.text()).toBe(200);
+	const draft = await request.post(base, { headers: staffHeaders });
+	expect(draft.status(), await draft.text()).toBe(201);
+
+	await signInPortalClient(page, request, clientEmail);
+	await page.goto(`/portal/engagements/${engagementId}/invoices`);
+
+	await expect(page.getByRole('heading', { name: 'Receipt for insurance' })).toBeVisible();
+	await expect(
+		page.getByText('Send this to your insurer, or to your HSA or FSA. The insurer decides whether to pay you back.')
+	).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Download receipt/ })).toHaveCount(1);
+
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download receipt SB-0001 (PDF)' }).click();
+	const file = await download;
+	expect(file.suggestedFilename()).toBe('receipt-SB-0001.pdf');
 });

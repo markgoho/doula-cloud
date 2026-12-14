@@ -4,7 +4,17 @@ import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../../routeFixture.js';
-import { data, fixture, openStripe, paidByHandReturned, paidStripe, voided } from './page.fixture.js';
+import {
+	data,
+	fixture,
+	issuedReceipt,
+	outOfDateReceipt,
+	openStripe,
+	paidByHandReturned,
+	paidStripe,
+	voided,
+	withoutReceipt
+} from './page.fixture.js';
 import Page from './+page.svelte';
 import { pageState } from '#testing/routePage.js';
 if (!customElements.get('center-l')) registerLayoutPrimitives();
@@ -27,7 +37,10 @@ function jsonResponse(body: unknown) {
 
 async function setupInvoices(respond: (path: string) => Promise<Response> | Response = toApiResponder(fixture)) {
 	apiFetchWithSession.mockReset();
-	apiFetchWithSession.mockImplementation(respond);
+	const receipts = toApiResponder(fixture);
+	apiFetchWithSession.mockImplementation((path: string) =>
+		path.includes('/superbills') && !path.endsWith('/pdf') ? receipts(path) : respond(path)
+	);
 	await render(Page);
 }
 
@@ -144,6 +157,74 @@ describe('Client-portal Invoices (#1564)', () => {
 		await setupInvoices(() => Promise.reject('nope'));
 
 		await expect.element(page.getByText('Failed to load invoices')).toBeVisible();
+	});
+
+	it('offers each issued receipt for insurance under what she has paid, with the approved line', async () => {
+		await setupInvoices();
+
+		await expect.element(page.getByRole('heading', { name: 'Receipt for insurance' })).toBeVisible();
+		await expect
+			.element(page.getByText('Send this to your insurer, or to your HSA or FSA. The insurer decides whether to pay you back.'))
+			.toBeVisible();
+		await expect.element(page.getByRole('button', { name: `Download receipt ${issuedReceipt.reference} (PDF)` })).toBeVisible();
+	});
+
+	it('tells her to ask her doula for a new receipt, and offers no download, while it is out of date', async () => {
+		apiFetchWithSession.mockReset();
+		apiFetchWithSession.mockImplementation((path: string) => Promise.resolve(outOfDateReceipt.respond!(path)));
+		await render(Page);
+
+		await expect.element(page.getByText('Your receipt is out of date because of a refund or a changed payment. Ask your doula for a new one.')).toBeVisible();
+		expect(page.getByRole('button', { name: /Download receipt/ }).elements()).toHaveLength(0);
+	});
+
+	it('leaves the section out, rather than a line pointing at nothing, when she has no receipt', async () => {
+		apiFetchWithSession.mockReset();
+		apiFetchWithSession.mockImplementation((path: string) => Promise.resolve(withoutReceipt.respond!(path)));
+		await render(Page);
+
+		await expect.element(page.getByRole('heading', { name: 'What you have paid' })).toBeVisible();
+		expect(page.getByRole('heading', { name: 'Receipt for insurance' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: /Download receipt/ }).elements()).toHaveLength(0);
+	});
+
+	it('fetches the receipt PDF of her own Engagement when she asks for it', async () => {
+		await setupInvoices((path) =>
+			path.endsWith('/pdf') ? new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { status: 200 }) : pageOf([])
+		);
+
+		await page.getByRole('button', { name: `Download receipt ${issuedReceipt.reference} (PDF)` }).click();
+
+		expect(apiFetchWithSession).toHaveBeenCalledWith(`/api/portal/engagements/engagement-1/superbills/${issuedReceipt.superbillId}/pdf`);
+	});
+
+	it('says in words when the receipt cannot be downloaded', async () => {
+		await setupInvoices((path) => (path.endsWith('/pdf') ? new Response('gone', { status: 410 }) : pageOf([])));
+
+		await page.getByRole('button', { name: `Download receipt ${issuedReceipt.reference} (PDF)` }).click();
+
+		await expect.element(page.getByRole('alert')).toBeVisible();
+	});
+
+	it('says in words when the receipts cannot be read, and leaves her invoices', async () => {
+		apiFetchWithSession.mockReset();
+		apiFetchWithSession.mockImplementation((path: string) =>
+			path.includes('/superbills') ? Promise.reject(new Error('receipts down')) : Promise.resolve(jsonResponse(data))
+		);
+		await render(Page);
+
+		await expect.element(page.getByText('receipts down')).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'What you have paid' })).toBeVisible();
+	});
+
+	it('falls back to a generic sentence when the receipts failure is not an Error', async () => {
+		apiFetchWithSession.mockReset();
+		apiFetchWithSession.mockImplementation((path: string) =>
+			path.includes('/superbills') ? Promise.reject('nope') : Promise.resolve(jsonResponse(data))
+		);
+		await render(Page);
+
+		await expect.element(page.getByText('Failed to load your receipts')).toBeVisible();
 	});
 
 	it('loads the next page on request', async () => {

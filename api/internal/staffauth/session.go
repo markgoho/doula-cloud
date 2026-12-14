@@ -55,10 +55,14 @@ type SessionResponse struct {
 	// is when she last asserted it -- the pair the roster prints as "New
 	// York -- self-reported 28 Aug 2026", shown to her here so she can
 	// see the value she is being taxed on and how old it is.
-	WorkState           string       `json:"workState"`
-	WorkStateReportedAt time.Time    `json:"workStateReportedAt"`
-	LastPracticeID      *string      `json:"lastPracticeId,omitempty"`
-	Memberships         []Membership `json:"memberships"`
+	WorkState           string    `json:"workState"`
+	WorkStateReportedAt time.Time `json:"workStateReportedAt"`
+	// NPI and Certification are her own, entered on /account (#3389);
+	// empty when she has entered none.
+	NPI            string       `json:"npi"`
+	Certification  string       `json:"certification"`
+	LastPracticeID *string      `json:"lastPracticeId,omitempty"`
+	Memberships    []Membership `json:"memberships"`
 	// SecondFactor is this session's own second-factor fact (#606,
 	// authn.Begin), not a query of her current Identity Platform
 	// enrollment -- decision 3's session-carried claim, read straight
@@ -152,6 +156,8 @@ func resolveSession(ctx context.Context, tx *sql.Tx, self selfStaff, secondFacto
 		Email:               self.Email,
 		WorkState:           self.WorkState,
 		WorkStateReportedAt: self.WorkStateReportedAt,
+		NPI:                 self.NPI,
+		Certification:       self.Certification,
 		Memberships:         memberships,
 		SecondFactor:        secondFactor,
 		SoleOwner:           soleOwner,
