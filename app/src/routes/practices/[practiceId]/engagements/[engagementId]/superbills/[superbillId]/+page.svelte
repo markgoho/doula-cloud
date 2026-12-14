@@ -18,6 +18,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import {
@@ -231,8 +232,7 @@
 					<Notice variant="status" message={saved} />
 				{/if}
 
-				<form onsubmit={handleSubmit} novalidate>
-					<stack-l space="var(--space-5)">
+				<StackedForm onSubmit={handleSubmit}>
 						<stack-l space="var(--space-4)">
 							{#if lines.length === 0}
 								<Text text="No lines yet. Add a line for care you gave." />
@@ -313,8 +313,7 @@
 							<Button label="Save lines" type="submit" variant="secondary" loading={submission.isSubmitting} />
 							<Button label="Save and check your answers" type="submit" onClick={() => (shouldCheck = true)} loading={submission.isSubmitting} />
 						</cluster-l>
-					</stack-l>
-				</form>
+				</StackedForm>
 
 				<stack-l space="var(--space-3)">
 					{#if deleteError}
