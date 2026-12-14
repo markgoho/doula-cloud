@@ -95,7 +95,7 @@ func TestRLS_InvoicesClientCannotWrite(t *testing.T) {
 	}
 
 	if _, err := tx.ExecContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, amount_cents, reference, due_at) VALUES ($1, $2, 'in_client_insert', 5000, 'in_client_insert', now())`,
+		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, amount_cents, reference, due_at, billing_mode) VALUES ($1, $2, 'in_client_insert', 5000, 'in_client_insert', now(), 'stripe')`,
 		practice.ID, mine.contractID,
 	); err == nil {
 		t.Fatal("expected a Client-portal insert into invoices to be rejected by RLS, got no error")

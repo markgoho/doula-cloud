@@ -110,12 +110,12 @@ func (e stripeRefundRefusedError) Error() string { return "payments: " + e.refus
 // origin says the Practice issued it from her Stripe Dashboard, which is
 // what the Staff-facing sentence reads.
 func recordStripeRefund(ctx context.Context, tx *sql.Tx, practiceID, invoiceID, targetPaymentID string, amountCents int64, reference string) error {
-	status, _, _, engagementID, err := resolveInvoiceForPractice(ctx, tx, practiceID, invoiceID)
+	status, _, _, billingMode, engagementID, err := resolveInvoiceForPractice(ctx, tx, practiceID, invoiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests -- each caller already proved this row exists
 		return err
 	}
-	if ok, refusal := TransitionStripeRefunded.Check(status, BillingModeStripe); !ok {
+	if ok, refusal := TransitionStripeRefunded.Check(status, billingMode); !ok {
 		return stripeRefundRefusedError{refusal: refusal}
 	}
 	var exists bool

@@ -143,38 +143,38 @@ type PaymentView struct {
 // Practice's (RLS already scopes the read; the WHERE clause is app-layer
 // redundancy on top of it, the same belt-and-braces every other handler
 // in this package applies).
-func resolveInvoiceForPractice(ctx context.Context, tx *sql.Tx, practiceID, invoiceID string) (status invoicestatus.Status, amountCents int64, stripeInvoiceID sql.NullString, engagementID string, err error) {
+func resolveInvoiceForPractice(ctx context.Context, tx *sql.Tx, practiceID, invoiceID string) (status invoicestatus.Status, amountCents int64, stripeInvoiceID sql.NullString, billingMode BillingMode, engagementID string, err error) {
 	err = tx.QueryRowContext(ctx,
-		`SELECT i.status, i.amount_cents, i.stripe_invoice_id, e.id
+		`SELECT i.status, i.amount_cents, i.stripe_invoice_id, i.billing_mode, e.id
 		   FROM invoices i
 		   JOIN contracts c ON c.id = i.contract_id
 		   JOIN engagements e ON e.id = c.engagement_id
 		  WHERE i.id = $1 AND i.practice_id = $2
 		  FOR UPDATE OF i`,
 		invoiceID, practiceID,
-	).Scan(&status, &amountCents, &stripeInvoiceID, &engagementID)
+	).Scan(&status, &amountCents, &stripeInvoiceID, &billingMode, &engagementID)
 	// coverage:ignore reason: the sql.ErrNoRows branch is exercised by unit tests; a non-ErrNoRows DB failure here is not
 	if err != nil {
-		return "", 0, sql.NullString{}, "", fmt.Errorf("payments: resolve invoice for practice: %w", err)
+		return "", 0, sql.NullString{}, "", "", fmt.Errorf("payments: resolve invoice for practice: %w", err)
 	}
-	return status, amountCents, stripeInvoiceID, engagementID, nil
+	return status, amountCents, stripeInvoiceID, billingMode, engagementID, nil
 }
 
 // requireInvoiceAtPractice is resolveInvoiceForPractice for a handler: an
 // Invoice that is not this Practice's is a 404 and any other failure a
 // 500, written here.
-func requireInvoiceAtPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practiceID, invoiceID string) (status invoicestatus.Status, amountCents int64, stripeInvoiceID sql.NullString, engagementID string, ok bool) {
-	status, amountCents, stripeInvoiceID, engagementID, err := resolveInvoiceForPractice(r.Context(), tx, practiceID, invoiceID)
+func requireInvoiceAtPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practiceID, invoiceID string) (status invoicestatus.Status, amountCents int64, stripeInvoiceID sql.NullString, billingMode BillingMode, engagementID string, ok bool) {
+	status, amountCents, stripeInvoiceID, billingMode, engagementID, err := resolveInvoiceForPractice(r.Context(), tx, practiceID, invoiceID)
 	if errors.Is(err, sql.ErrNoRows) {
 		apierr.WriteError(w, "invoice not found", http.StatusNotFound)
-		return "", 0, sql.NullString{}, "", false
+		return "", 0, sql.NullString{}, "", "", false
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return "", 0, sql.NullString{}, "", false
+		return "", 0, sql.NullString{}, "", "", false
 	}
-	return status, amountCents, stripeInvoiceID, engagementID, true
+	return status, amountCents, stripeInvoiceID, billingMode, engagementID, true
 }
 
 // paidOnAfterPracticeToday reports whether paidOn is later than the
@@ -296,11 +296,11 @@ func PostManualPaymentHandler(client Client) http.Handler {
 			return
 		}
 
-		status, amountCents, stripeInvoiceID, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
+		status, amountCents, stripeInvoiceID, billingMode, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
 		if !ok {
 			return
 		}
-		if ok, refusal := TransitionRecordPayment.Check(status, railOf(stripeInvoiceID)); !ok {
+		if ok, refusal := TransitionRecordPayment.Check(status, billingMode); !ok {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, refusal, nil)
 			return
 		}
@@ -427,11 +427,11 @@ func transitionByHandInvoice(t InvoiceTransition, action activity.EngagementActi
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		tx, practiceID, invoiceID := c.Tx, c.PracticeID, c.ID("invoiceId")
 
-		status, _, stripeInvoiceID, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
+		status, _, _, billingMode, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
 		if !ok {
 			return
 		}
-		if ok, refusal := t.Check(status, railOf(stripeInvoiceID)); !ok {
+		if ok, refusal := t.Check(status, billingMode); !ok {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, refusal, nil)
 			return
 		}
@@ -527,11 +527,11 @@ func PostReversePaymentHandler() http.Handler {
 			return
 		}
 
-		status, _, stripeInvoiceID, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
+		status, _, _, billingMode, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
 		if !ok {
 			return
 		}
-		if ok, refusal := TransitionReversePayment.Check(status, railOf(stripeInvoiceID)); !ok {
+		if ok, refusal := TransitionReversePayment.Check(status, billingMode); !ok {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, refusal, nil)
 			return
 		}

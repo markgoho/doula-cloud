@@ -222,8 +222,8 @@ func SeedUnsettledInvoice(t *testing.T, db *DB, practiceID string) {
 		`INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at) VALUES ($1, 'signed', '', 15000, now(), now()) RETURNING id`,
 		engagementID)
 	if _, err := db.Admin.ExecContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at)
-		 VALUES ($1, $2, gen_random_uuid()::text, 'open', 10000, gen_random_uuid()::text, now() + interval '30 days')`,
+		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at, billing_mode)
+		 VALUES ($1, $2, gen_random_uuid()::text, 'open', 10000, gen_random_uuid()::text, now() + interval '30 days', 'stripe')`,
 		practiceID, contractID,
 	); err != nil {
 		// coverage:ignore reason: fixture insert failure, not exercised by the happy-path test

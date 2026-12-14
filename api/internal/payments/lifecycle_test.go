@@ -183,7 +183,7 @@ func TestInvoiceMoves_GoThroughTheTable(t *testing.T) {
 			t.Errorf("%s moves an Invoice but never asks a Transition's Check", name)
 		}
 	}
-	if !strings.Contains(read(webhookFile), "t.Check(current, BillingModeStripe)") {
+	if !strings.Contains(read(webhookFile), "t.Check(current, billingMode)") {
 		t.Error("webhook.go's takeStripeMove no longer asks the Transition's Check")
 	}
 	for name, move := range declaredMoves {

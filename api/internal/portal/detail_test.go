@@ -100,8 +100,8 @@ func TestDetailHandler_TotalToPayCents(t *testing.T) {
 		amount int64
 	}{{"open", 4000}, {"open", 5000}, {"paid", 7000}, {"void", 8000}, {"draft", 9000}} {
 		ref := "in_detail_" + string(rune('a'+i))
-		e.Exec(`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, currency, reference, due_at, paid_at)
-			 VALUES ($1, $2, $3, $4::invoice_status, $5, 'usd', $3, now(), CASE WHEN $4::invoice_status = 'paid' THEN now() END)`,
+		e.Exec(`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, currency, reference, due_at, paid_at, billing_mode)
+			 VALUES ($1, $2, $3, $4::invoice_status, $5, 'usd', $3, now(), CASE WHEN $4::invoice_status = 'paid' THEN now() END, 'stripe')`,
 			e.Practice.ID, contractID, ref, inv.status, inv.amount)
 	}
 
