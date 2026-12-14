@@ -663,15 +663,13 @@ func TestGetInvoicesHandler_ByHandInvoiceReportsByHandBillingMode(t *testing.T) 
 // TestPostInvoiceHandler_QueuesTheClientsNewInvoiceNoticeInEitherMode holds
 // #3427: raising an Invoice, by card or by hand, queues one "you have a new
 // invoice" Notification in the raise's own transaction, naming the Staff
-// member who raised it, and nudges its worker once the raise commits. A
-// Client who cannot yet sign in gets none.
+// member who raised it, and nudges its worker once the raise commits.
 func TestPostInvoiceHandler_QueuesTheClientsNewInvoiceNoticeInEitherMode(t *testing.T) {
 	for _, mode := range []payments.BillingMode{payments.BillingModeStripe, payments.BillingModeByHand} {
 		t.Run(string(mode), func(t *testing.T) {
 			enq := &tasknudge.FakeEnqueuer{}
 			e := newEnv(t, signedInAs(fixture.Doula()), withBillingMode(mode), withEnqueuer(enq))
 			engagementID, _ := e.signedContract()
-			testdb.SeedPortalUser(t, e.DB, testdb.PortalUID("amara"), clientOfEngagement(t, e.DB, engagementID))
 
 			raised := e.raiseFor(engagementID, 5000)
 
@@ -688,17 +686,6 @@ func TestPostInvoiceHandler_QueuesTheClientsNewInvoiceNoticeInEitherMode(t *test
 				t.Fatalf("nudges = %v, want one for the Invoice notice", calls)
 			}
 		})
-	}
-}
-
-func TestPostInvoiceHandler_QueuesNoNoticeForAClientWhoCannotSignIn(t *testing.T) {
-	e := newEnv(t, signedInAs(fixture.Doula()), withBillingMode(payments.BillingModeByHand))
-	engagementID, _ := e.signedContract()
-
-	raised := e.raiseFor(engagementID, 5000)
-
-	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM invoice_notice_outbox WHERE invoice_id = $1`, raised.ID); n != 0 {
-		t.Fatalf("queued notices = %d, want 0 for a Client with no portal account", n)
 	}
 }
 

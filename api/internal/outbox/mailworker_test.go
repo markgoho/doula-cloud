@@ -167,3 +167,51 @@ func TestMailWorker_Outcomes(t *testing.T) {
 		})
 	}
 }
+
+// TestMailWorker_AfterSentRunsOnlyForAMailThatWentOut holds the hook a kind
+// uses to record each send: called once after a sent row, never for a skip,
+// a dead letter or a failed send.
+func TestMailWorker_AfterSentRunsOnlyForAMailThatWentOut(t *testing.T) {
+	cases := []struct {
+		name    string
+		compose string
+		sender  *scriptSender
+		want    int
+	}{
+		{"a mail that went out", composeSend, &scriptSender{}, 1},
+		{"a skip", composeAlready, &scriptSender{}, 0},
+		{"a dead letter", composeDeadLetter, &scriptSender{}, 0},
+		{"a send that failed", composeSend, &scriptSender{failAll: true}, 0},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			env := newRowEnv(t, 0)
+			w := newMailWorker(c.sender, c.compose, recipient)
+			var calls int
+			w.AfterSent = func(context.Context, *sql.Tx, mwRow, time.Time) error {
+				calls++
+				return nil
+			}
+
+			env.inTx(func(tx *sql.Tx) error { return w.ProcessPending(t.Context(), tx) })
+
+			if calls != c.want {
+				t.Fatalf("AfterSent ran %d times, want %d", calls, c.want)
+			}
+		})
+	}
+}
+
+func TestMailWorker_AFailedAfterSentFailsTheBatch(t *testing.T) {
+	env := newRowEnv(t, 0)
+	w := newMailWorker(&scriptSender{}, composeSend, recipient)
+	w.AfterSent = func(context.Context, *sql.Tx, mwRow, time.Time) error { return errors.New("activity write failed") }
+
+	tx := env.DB.BeginAdmin(t)
+	err := w.ProcessPending(t.Context(), tx)
+	_ = tx.Rollback()
+
+	if err == nil {
+		t.Fatal("ProcessPending returned nil, want the AfterSent error")
+	}
+}

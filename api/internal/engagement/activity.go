@@ -357,7 +357,7 @@ func invoiceNoticeDetail(diff []byte) string {
 	}
 	switch fields["notice"] {
 	case "raised":
-		return "New invoice"
+		return "New Invoice"
 	case "payment_received":
 		return "Payment received"
 	}
