@@ -94,6 +94,8 @@ type pendingRow struct {
 	delivery     sql.NullString
 }
 
+// jscpd:ignore-start -- the claim's access join and compose's send-time guard are superbillnotice's, over this package's own table and row
+
 // The claim reads the Invoice through the worker door 00208 opened, her
 // Contract and Engagement through 00182's, and the Client and her access
 // through 00032's, joined by the same projection the Engagement page's
@@ -145,6 +147,8 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 		return p.email.String, subject, text, nil
 	}
 }
+
+// jscpd:ignore-end
 
 // recordSent writes the Engagement's Activity entry for a mail that went out:
 // DoulaCloud sent it, and the diff says which one.
