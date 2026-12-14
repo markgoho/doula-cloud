@@ -301,11 +301,13 @@ func TestGrant_ReportsAGrantFailure(t *testing.T) {
 }
 
 func TestAdvance_MovesTheOffsetRowForward(t *testing.T) {
+	// jscpd:ignore-start -- the install-then-reconnect preamble every simclock test on a fresh database opens with
 	ctx := context.Background()
 	db, dsn := freshDB(t)
 	if err := simclock.Install(ctx, db, superuserRole); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
+	// jscpd:ignore-end
 	fresh := openDSN(t, dsn)
 
 	if err := simclock.Advance(ctx, fresh, 48*time.Hour); err != nil {
