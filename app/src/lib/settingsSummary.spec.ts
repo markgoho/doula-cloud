@@ -74,7 +74,8 @@ describe('the Settings index values', () => {
 			linkUrl: '',
 			snippet: '',
 			updatedBy: '',
-			updatedAt: ''
+			updatedAt: '',
+			forTesting: false
 		};
 		const address = 'https://doula.cloud/p/rochester-doulas/request';
 
@@ -82,6 +83,8 @@ describe('the Settings index values', () => {
 		expect(requestLinkValue(link)).toEqual({ text: 'On, being published' });
 		expect(requestLinkValue({ ...link, state: 'failed' })).toEqual({ text: 'On, but your page could not be loaded' });
 		expect(requestLinkValue({ ...link, state: 'live', linkUrl: address })).toEqual({ text: address, href: address });
+		expect(requestLinkValue({ ...link, state: 'live', linkUrl: address, forTesting: true })).toEqual({ text: 'On, not published' });
+		expect(requestLinkValue({ ...link, enabled: false, state: 'off', forTesting: true })).toEqual({ text: 'Off' });
 	});
 
 	it('draws the deletion section for an Owner alone', () => {

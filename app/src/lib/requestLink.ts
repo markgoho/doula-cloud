@@ -37,6 +37,11 @@ export interface RequestLink {
 	Who last turned it on or off, and when (RFC 3339). Empty when nobody has.
 	*/
 	updatedBy: string;
+	/**
+	A Practice marked for testing has no request page on the site, so the
+	link never goes live and carries no address (#3401).
+	*/
+	forTesting: boolean;
 	updatedAt: string;
 }
 
@@ -73,12 +78,23 @@ export async function setRequestLink(
 }
 
 /**
+A Practice for testing has no page to wait for (#3401): while its link is
+on, it reads as unpublished, never as live, pending or failed.
+*/
+export function shownState(read: RequestLink): RequestLinkState | 'unpublished' {
+	return read.forTesting && read.state !== 'off' ? 'unpublished' : read.state;
+}
+
+/**
 What the Settings index says beside the setting.
 */
 export function requestLinkValue(link: RequestLink): { text: string; href?: string } {
-	switch (link.state) {
+	switch (shownState(link)) {
 		case 'off': {
 			return { text: 'Off' };
+		}
+		case 'unpublished': {
+			return { text: 'On, not published' };
 		}
 		case 'live': {
 			return { text: link.linkUrl, href: link.linkUrl };

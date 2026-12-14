@@ -25,7 +25,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatInstant } from '#lib/dates.js';
 	import { isOwner } from '#lib/roles.js';
-	import { loadRequestLink, setRequestLink, type RequestLink } from '#lib/requestLink.js';
+	import { loadRequestLink, setRequestLink, shownState, type RequestLink } from '#lib/requestLink.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
@@ -56,6 +56,14 @@
 		return loadRequestLink(apiFetchWithSession, page.params.practiceId!);
 	}
 
+	function toggledNotice(isEnabled: boolean, isForTesting: boolean): string {
+		if (isForTesting) return `Your request link is ${isEnabled ? 'on' : 'off'}.`;
+		if (isEnabled) {
+			return 'Your request link is on. We will say it is live once we have loaded the page ourselves.';
+		}
+		return 'Your request link is off. The page goes away the next time the site updates.';
+	}
+
 	async function handleToggle(isEnabled: boolean) {
 		toggleError = '';
 		successNotice = '';
@@ -63,9 +71,7 @@
 		try {
 			const saved = await setRequestLink(apiFetchWithSession, page.params.practiceId!, isEnabled);
 			linkRead.set(saved);
-			successNotice = isEnabled
-				? 'Your request link is on. We will say it is live once we have loaded the page ourselves.'
-				: 'Your request link is off. The page goes away the next time the site updates.';
+			successNotice = toggledNotice(isEnabled, saved.forTesting);
 		} catch (error_) {
 			toggleError = error_ instanceof Error ? error_.message : 'Failed to save this setting';
 		} finally {
@@ -79,9 +85,12 @@
 	}
 
 	function stateValue(read: RequestLink): string {
-		switch (read.state) {
+		switch (shownState(read)) {
 			case 'off': {
 				return 'Off';
+			}
+			case 'unpublished': {
+				return 'On, not published';
 			}
 			case 'live': {
 				return 'On and live';
@@ -98,7 +107,7 @@
 	const rows = $derived.by((): SummaryListRow[] => {
 		if (!link) return [];
 		const answer: SummaryListRow[] = [{ label: 'Request link', value: stateValue(link) }];
-		if (link.state === 'live') {
+		if (shownState(link) === 'live') {
 			answer.push(
 				{ label: 'Your link', value: link.linkUrl },
 				{ label: 'To paste on your website', value: link.snippet }
@@ -107,7 +116,8 @@
 		return answer;
 	});
 
-	const isUnconfirmed = $derived(link?.state === 'pending' || link?.state === 'failed');
+	const shown = $derived(link ? shownState(link) : undefined);
+	const isUnconfirmed = $derived(shown === 'pending' || shown === 'failed');
 </script>
 
 {#snippet intro()}
@@ -126,7 +136,7 @@
 	{#if linkRead.refreshError}
 		<Notice variant="error" message={linkRead.refreshError} />
 	{/if}
-	{#if link?.state === 'failed'}
+	{#if link && shownState(link) === 'failed'}
 		<Notice
 			variant="error"
 			message={`We could not load your page: ${link.pageCheckDetail}. Turn the link off and on again to try once more.`}
@@ -158,7 +168,7 @@
 	<SummaryList {rows}>
 		{#snippet value(row)}
 			{#if row.label === 'Request link'}
-				<Badge label={row.value} variant={link!.state === 'live' ? 'success' : 'neutral'} />
+				<Badge label={row.value} variant={shown === 'live' ? 'success' : 'neutral'} />
 			{:else if row.label === 'Your link'}
 				<span class="address"><Link href={row.value} label={row.value} /></span>
 			{:else if row.label === 'To paste on your website'}
@@ -168,7 +178,11 @@
 			{/if}
 		{/snippet}
 	</SummaryList>
-	{#if link?.state === 'pending'}
+	{#if link?.forTesting}
+		<Text
+			text="This Practice is for testing, so your request page is not published on doula.cloud. Requests sent to the API still arrive."
+		/>
+	{:else if link?.state === 'pending'}
 		<Text
 			text="Being published. This usually takes a few minutes. We say it is live once we have loaded the page ourselves."
 		/>
