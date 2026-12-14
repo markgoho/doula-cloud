@@ -140,6 +140,13 @@ func (w walkPaths) openPayScreen(t *testing.T, invoiceID string) {
 	_ = resp.Body.Close()
 }
 
+func (w walkPaths) payScreenStatus(t *testing.T, invoiceID string) int {
+	t.Helper()
+	resp := reqtest.Get(t, w.portalURL+clientPaymentPath(w.engagementID, invoiceID), reqtest.Session(w.session))
+	_ = resp.Body.Close()
+	return resp.StatusCode
+}
+
 func (w walkPaths) post(t *testing.T, path string) {
 	t.Helper()
 	w.e.expect(http.MethodPost, path, http.StatusOK, reqtest.RawJSON([]byte("{}")))
@@ -223,6 +230,12 @@ func TestNoClientAtStripe_EveryCardPaymentPath(t *testing.T) {
 	w.openPayScreen(t, byHand)
 	handPayment := e.record(byHand)
 	e.reverse(byHand, handPayment, "recorded against the wrong invoice")
+	if status := w.payScreenStatus(t, byHand); status != http.StatusOK {
+		t.Fatalf("pay screen after the by-hand Payment was reversed = %d, want %d", status, http.StatusOK)
+	}
+	if got := storedPaymentIntentID(t, e.DB, byHand).String; got == "" || got != "pi_fake_invoice-"+byHand+"-1" {
+		t.Fatalf("stored PaymentIntent after the reversal = %q, want a new one", got)
+	}
 
 	w.requireNoClientAtStripe(t)
 	for _, want := range []string{"CancelPaymentIntent", methodCreatePaymentIntent, "CreateRefund", "RetrievePaymentIntent"} {

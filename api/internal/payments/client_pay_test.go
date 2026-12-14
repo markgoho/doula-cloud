@@ -119,10 +119,32 @@ func TestClientGetPayment_AReopenedPayScreenAfterACancelMakesANewPaymentIntent(t
 	}
 }
 
+// TestClientGetPayment_ACanceledStoredPaymentIntentIsForgottenAndReplaced
+// proves a PaymentIntent canceled behind DoulaCloud's back (the Dashboard, or
+// a cancel whose event never cleared it) does not strand the Invoice: the pay
+// screen forgets it, counts the attempt, and makes a new one.
+func TestClientGetPayment_ACanceledStoredPaymentIntentIsForgottenAndReplaced(t *testing.T) {
+	w := newPayWorld(t, "pay-stored-canceled")
+	invoiceID := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, "pi_gone", invoiceStatusOpen, 5000, time.Now())
+	w.stripe.PaymentIntents = map[string]payments.PaymentIntent{"pi_gone": {ID: "pi_gone", ClientSecret: "s", Status: statusCanceled}}
+
+	status, body := w.get(t, invoiceID)
+
+	if status != http.StatusOK {
+		t.Fatalf("status %d body %s, want 200", status, body)
+	}
+	if len(w.stripe.CreatePaymentIntentCalls) != 1 || w.stripe.CreatePaymentIntentCalls[0].IdempotencyKey != "invoice-"+invoiceID+"-1" {
+		t.Fatalf("create calls = %+v, want one under the key ending -1", w.stripe.CreatePaymentIntentCalls)
+	}
+	if stored := storedPaymentIntentID(t, w.db, invoiceID).String; stored != "pi_fake_invoice-"+invoiceID+"-1" {
+		t.Fatalf("stored PaymentIntent = %q, want the new one", stored)
+	}
+}
+
 // TestClientGetPayment_RefusesAPaymentIntentThatCannotBePaid covers the two
 // states a stored PaymentIntent can be in that no payment form should open
 // on: one that already succeeded (the money is on its way into our record)
-// and one Stripe canceled.
+// and one with no secret to open it with.
 func TestClientGetPayment_RefusesAPaymentIntentThatCannotBePaid(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -130,7 +152,6 @@ func TestClientGetPayment_RefusesAPaymentIntentThatCannotBePaid(t *testing.T) {
 		status int
 	}{
 		{statusSucceeded, payments.PaymentIntent{ID: "pi_done", ClientSecret: "s", Status: statusSucceeded}, http.StatusConflict},
-		{statusCanceled, payments.PaymentIntent{ID: "pi_gone", ClientSecret: "s", Status: statusCanceled}, http.StatusBadGateway},
 		{"no secret", payments.PaymentIntent{ID: "pi_bare", Status: "requires_payment_method"}, http.StatusBadGateway},
 	}
 	for _, tc := range cases {

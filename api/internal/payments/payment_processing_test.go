@@ -88,7 +88,7 @@ func seedProcessingFixture(t *testing.T, name, status string) processingFixture 
 	return f
 }
 
-func (f processingFixture) intent(status string) payments.PaymentIntent {
+func (f processingFixture) intent(status payments.PaymentIntentStatus) payments.PaymentIntent {
 	return payments.PaymentIntent{ID: f.stripeID, Status: status, PaymentMethodType: methodUSBankAccount}
 }
 
@@ -165,7 +165,7 @@ func TestPostConnectWebhookHandler_ProcessingThatHasSinceSettledIsLeft(t *testin
 	for _, now := range []string{statusSucceeded, "requires_payment_method"} {
 		t.Run(now, func(t *testing.T) {
 			f := seedProcessingFixture(t, "processing_settled_"+now, invoiceStatusOpen)
-			srv := newConnectWebhookServerWith(f.db, newProcessingClient(f.intent(now), nil))
+			srv := newConnectWebhookServerWith(f.db, newProcessingClient(f.intent(payments.PaymentIntentStatus(now)), nil))
 			defer srv.Close()
 
 			deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_settled_"+now, f.account, f.stripeID))

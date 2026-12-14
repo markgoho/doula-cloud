@@ -150,7 +150,7 @@ func handleRefundCreated(w http.ResponseWriter, r *http.Request, db *sql.DB, eve
 	practiceID, err := resolvePracticeForEvent(r.Context(), tx, event.Account)
 	var invoiceID, targetPaymentID string
 	if err == nil {
-		targetPaymentID, invoiceID, err = refundedStripePayment(r.Context(), tx, refund.PaymentIntent)
+		targetPaymentID, invoiceID, err = refundedStripePayment(r.Context(), tx, practiceID, refund.PaymentIntent)
 	}
 	if errors.Is(err, sql.ErrNoRows) {
 		// Not every Refund on a Practice's account is against an Invoice
@@ -171,16 +171,18 @@ func handleRefundCreated(w http.ResponseWriter, r *http.Request, db *sql.DB, eve
 // refundedStripePayment finds the card Payment a Refund returns, by the
 // PaymentIntent the Refund names: the 'stripe' Payment whose reference is
 // that PaymentIntent (payments_stripe_reference, 00175), which is how every
-// card Payment is recorded (#3424). sql.ErrNoRows when nothing here is that
+// card Payment is recorded (#3424), on an Invoice of the Practice whose
+// connected account sent the event. sql.ErrNoRows when nothing here is that
 // PaymentIntent's.
-func refundedStripePayment(ctx context.Context, tx *sql.Tx, paymentIntentID string) (paymentID, invoiceID string, err error) {
+func refundedStripePayment(ctx context.Context, tx *sql.Tx, practiceID, paymentIntentID string) (paymentID, invoiceID string, err error) {
 	if paymentIntentID == "" {
 		// A Refund naming no PaymentIntent would otherwise match a
 		// Payment whose reference is the empty string -- any Invoice's.
 		return "", "", fmt.Errorf("payments: refund names no paymentintent: %w", sql.ErrNoRows)
 	}
 	err = tx.QueryRowContext(ctx,
-		`SELECT p.id, p.invoice_id FROM payments p WHERE p.kind = 'stripe' AND p.stripe_payment_reference = $1`, paymentIntentID,
+		`SELECT p.id, p.invoice_id FROM payments p JOIN invoices i ON i.id = p.invoice_id
+		  WHERE p.kind = 'stripe' AND p.stripe_payment_reference = $1 AND i.practice_id = $2`, paymentIntentID, practiceID,
 	).Scan(&paymentID, &invoiceID)
 	if err != nil {
 		return "", "", fmt.Errorf("payments: payment for paymentintent %s: %w", paymentIntentID, err)

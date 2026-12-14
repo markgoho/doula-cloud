@@ -314,10 +314,8 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) http.Handler {
 		}
 
 		// #768: one due date, computed once from the Practice's own
-		// payment terms, before either rail runs -- the Stripe rail sends
-		// this exact instant to Stripe and stores the same one, so the
-		// date on the Client's hosted invoice and the date the Practice's
-		// book ages against cannot drift.
+		// payment terms and stored, so the date the Client reads and the
+		// date the Practice's book ages against cannot drift.
 		raisedAt, dueAt, err := invoiceDueAt(r.Context(), tx, practiceID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

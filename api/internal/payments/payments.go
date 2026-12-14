@@ -4,15 +4,16 @@
 // (columns on practices, mirroring billing's stripe_customer_id pattern),
 // the Client Stripe-client port, and Owner-only onboarding via a
 // Stripe-hosted Account Link. #80 adds the webhook that keeps the
-// capability state live. #81/#82 add Invoice creation.
+// capability state live. #81/#82 add Invoice raising; since ADR-0076 a card
+// payment is a PaymentIntent on the connected account.
 //
 // #247 moved the account leg from Stripe's Accounts v1 to Accounts v2:
 // Stripe refuses to create v1 accounts for new integrations. A v2 Account
 // carries named *configurations* rather than a single `type`, and this
 // package uses exactly one of them, `merchant` -- the Merchant of Record
 // shape that direct charges require, matching the Params.StripeAccount
-// header every Invoice call already sets. The Invoice leg stays on v1
-// APIs, which accept a v2 account id unchanged.
+// header every PaymentIntent call sets. The PaymentIntent and Refund calls
+// stay on v1 APIs, which accept a v2 account id unchanged.
 package payments
 
 import (
@@ -105,6 +106,12 @@ func requirementsOrEmpty(requirements []string) []string {
 // billing's. Any later ticket needing this same shape of thing (an
 // outbound Stripe API port) should reuse this Client interface rather than
 // inventing a third one.
+//
+// The signature of every method that touches a Client's payment is its whole
+// contract (ADR-0076): it takes only an amount, a currency, an id or an
+// idempotency key, with no parameter that could carry a name, an email, a
+// description, a reason, a note or any other personal or health information
+// to Stripe, so none can be sent.
 type Client interface {
 	// CreateAccount creates a Stripe Connect v2 Account with the merchant
 	// configuration for practiceID and returns its Stripe account id.
@@ -113,7 +120,7 @@ type Client interface {
 	// onboarding attempt.
 	//
 	// profile.PracticeName becomes the Account's display_name, which is
-	// what a Client sees as the "From" on their hosted invoice. Without it
+	// what a Client sees as the Practice's name on her payment. Without it
 	// Stripe falls back to the statement descriptor, and the Client is
 	// billed by something like "DOULA.CLOU" rather than the Practice they
 	// hired (found in #247's walk).
@@ -143,21 +150,16 @@ type Client interface {
 	// CreateRefund returns amountCents of paymentIntentID to the Client's card
 	// on accountID's connected account (#3425, ADR-0076) and reports the
 	// Stripe Refund's id, which DoulaCloud stores on its own Refund row and
-	// matches refund.created's echo by. The signature is the whole contract:
-	// the PaymentIntent, an amount and an idempotency key, with no parameter
-	// that could carry a reason, a note or any personal or health information
-	// to Stripe. The caller derives idempotencyKey from the Payment and what
-	// it has already returned, so a retried call returns the Refund the first
-	// one made. Stripe enforces its own cap on what a PaymentIntent can return.
+	// matches refund.created's echo by. The caller derives idempotencyKey
+	// from the Payment and what it has already returned, so a retried call
+	// returns the Refund the first one made. Stripe enforces its own cap on
+	// what a PaymentIntent can return.
 	CreateRefund(ctx context.Context, accountID, paymentIntentID string, amountCents int64, idempotencyKey string) (refundID string, err error)
 	// CreatePaymentIntent creates the PaymentIntent a Client pays one Invoice
 	// with, on accountID's connected account (#3424, ADR-0076): a direct
 	// charge for amountCents in currency with automatic payment methods, and
-	// nothing else. The signature is the whole contract -- there is no
-	// parameter that could carry a name, an email, a description or any
-	// other personal or health information to Stripe, so none can be sent.
-	// idempotencyKey is derived by the caller from the Invoice id, so a
-	// retried call returns the PaymentIntent the first one made.
+	// nothing else. idempotencyKey is derived by the caller from the Invoice
+	// id, so a retried call returns the PaymentIntent the first one made.
 	CreatePaymentIntent(ctx context.Context, accountID string, amountCents int64, currency, idempotencyKey string) (PaymentIntent, error)
 	// RetrievePaymentIntent reads paymentIntentID on accountID's connected
 	// account: the pay screen's second and later visits hand back the same
@@ -167,15 +169,13 @@ type Client interface {
 	// CancelPaymentIntent cancels paymentIntentID on accountID's connected
 	// account (#3426, ADR-0076), so a Client can no longer pay an Invoice
 	// that a Staff member has just recorded a Payment against, voided or
-	// written off. The signature is the whole contract: the account and the
-	// PaymentIntent id, with no reason, note or other parameter that could
-	// carry anything about anyone to Stripe.
+	// written off.
 	CancelPaymentIntent(ctx context.Context, accountID, paymentIntentID string) error
 	// VerifyWebhookSignature verifies payload was sent by Stripe using
 	// secret and the Stripe-Signature header value sigHeader, returning
 	// the decoded event's raw JSON on success. This is the v1 *snapshot*
-	// event path only -- it carries the Invoice events surface B still
-	// receives in the v1 shape. stripe.ConstructEvent rejects a v2 thin
+	// event path only -- it carries the payment_intent.* and refund.created
+	// events a connected account sends in the v1 shape. stripe.ConstructEvent rejects a v2 thin
 	// event outright, so account events go through ParseAccountEvent
 	// instead.
 	VerifyWebhookSignature(payload []byte, sigHeader, secret string) (WebhookEvent, error)
@@ -211,9 +211,22 @@ type AccountEvent struct {
 type PaymentIntent struct {
 	ID                string
 	ClientSecret      string
-	Status            string
+	Status            PaymentIntentStatus
 	PaymentMethodType string
 }
+
+// PaymentIntentStatus is the status Stripe reports for a PaymentIntent. Only
+// the three this package acts on are named: processing is money on its way (a
+// bank debit, for days, #2225), succeeded is money taken, and canceled can no
+// longer be paid. Any other value means it can still be paid.
+type PaymentIntentStatus string
+
+// The PaymentIntent statuses this package acts on.
+const (
+	PaymentIntentStatusProcessing PaymentIntentStatus = "processing"
+	PaymentIntentStatusSucceeded  PaymentIntentStatus = "succeeded"
+	PaymentIntentStatusCanceled   PaymentIntentStatus = "canceled"
+)
 
 // WebhookEvent is the subset of a verified Stripe event #80's Connect
 // webhook handler needs: its id (for idempotency, mirroring

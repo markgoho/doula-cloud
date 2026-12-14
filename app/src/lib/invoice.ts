@@ -780,12 +780,12 @@ export function formatAmount(amountCents: number): string {
 	return formatMoney(amountCents, 'USD');
 }
 
-/** The Stripe Invoice statuses the BFF stores verbatim, in the words a
- * person reads. Lives here rather than in InvoiceSection.svelte, where it
+/** The Invoice statuses the BFF stores verbatim, in the words a person
+ * reads. Lives here rather than in InvoiceSection.svelte, where it
  * started, now that the Practice-wide list (#265) is a second consumer of
- * the same five words -- one Invoice must not be "Open" on one screen and
+ * the same four words -- one Invoice must not be "Open" on one screen and
  * "Outstanding" on the next. An unknown status falls through to itself
- * rather than to a blank, so a status Stripe adds later still reads. */
+ * rather than to a blank, so a status added later still reads. */
 const invoiceStatusLabels: Record<string, string> = {
 	open: 'Owed',
 	paid: 'Paid',
@@ -802,8 +802,8 @@ export function invoiceStatusLabel(status: string): string {
  * 'open') is money not yet due, which asks nothing of the reader, so it is
  * neutral (#2891); it turns red as Overdue when it is late. Written off (the
  * stored 'uncollectible') is a collection that failed, so it is the error
- * (red means late or failed, and nothing else); Draft and Void are settled
- * with no money moving, so they are neutral. An unknown status is neutral
+ * (red means late or failed, and nothing else); Void is settled with no
+ * money moving, so it is neutral. An unknown status is neutral
  * too. */
 const invoiceStatusVariants: Record<string, 'success' | 'error' | 'neutral'> = {
 	open: 'neutral',

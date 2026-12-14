@@ -89,10 +89,10 @@ func (c *StripeAPIClient) CreateAccount(ctx context.Context, profile AccountProf
 	}
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
 	acct, err := c.client.V2CoreAccounts.Create(ctx, &stripe.V2CoreAccountCreateParams{
-		// The Practice's own name, so the Client's hosted invoice reads
-		// "From <the Practice they hired>". Stripe falls back to the
-		// statement descriptor when this is unset, which showed a walked
-		// invoice as being from "DOULA.CLOU" (#247).
+		// The Practice's own name, so the Client's payment reads as the
+		// Practice she hired. Stripe falls back to the statement descriptor
+		// when this is unset, which showed a walked payment as being to
+		// "DOULA.CLOU" (#247).
 		DisplayName: stripe.String(profile.PracticeName),
 		Identity: &stripe.V2CoreAccountCreateIdentityParams{
 			Country: stripe.String(connectAccountCountry),
@@ -347,7 +347,7 @@ func paymentIntentCancelParams(accountID string) *stripe.PaymentIntentCancelPara
 // expanded when it was retrieved, into the facts the pay screen and the
 // processing webhook need.
 func paymentIntentOf(pi *stripe.PaymentIntent) PaymentIntent {
-	out := PaymentIntent{ID: pi.ID, ClientSecret: pi.ClientSecret, Status: string(pi.Status)}
+	out := PaymentIntent{ID: pi.ID, ClientSecret: pi.ClientSecret, Status: PaymentIntentStatus(pi.Status)}
 	if pi.PaymentMethod != nil {
 		out.PaymentMethodType = string(pi.PaymentMethod.Type)
 	}

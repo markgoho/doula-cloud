@@ -63,7 +63,7 @@ const MsgPaymentOnItsWayCannotEnd = "A payment on this Invoice is on its way, so
 // MsgCardPaymentUnreachable is the refusal when Stripe could not be asked
 // about, or told to cancel, the Invoice's card payment (#3426): with it
 // unsettled a Client could still pay, so nothing is recorded.
-const MsgCardPaymentUnreachable = "We could not check the card payment on this Invoice. Try again."
+const MsgCardPaymentUnreachable = "We could not reach the card payment on this Invoice. Try again."
 
 // MsgInvoiceNotPaid refuses reversing a Payment against an Invoice that is
 // not currently 'paid' (#945) -- there is nothing to undo.
@@ -119,8 +119,8 @@ type PaymentView struct {
 }
 
 // resolveInvoiceForPractice locks :invoiceId's row FOR UPDATE within
-// practiceID, returning its current status, amount, Stripe invoice id
-// (invalid when by-hand), and the Engagement it hangs off of -- the
+// practiceID, returning its current status, amount, billing mode and the
+// Engagement it hangs off of -- the
 // shared prologue for recording a Payment, voiding, and writing off, all
 // of which must see and hold the row's true current state against a
 // concurrent webhook or a second request racing the same Invoice.

@@ -106,8 +106,7 @@ type erasureScope struct {
 }
 
 // EraseHandler erases one Client's personal data at the Owner's
-// instruction -- ADR-0027, the whole act, in one transaction plus an
-// outbox for the parts that are somebody else's API.
+// instruction -- ADR-0027, the whole act, in one transaction.
 //
 // Owner-only: not Owner-or-Admin, which gates most things that reshape a
 // Practice. Erasure is the one act in the product that destroys a fact,

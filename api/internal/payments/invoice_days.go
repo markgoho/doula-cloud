@@ -26,7 +26,7 @@ func practiceDay(at time.Time, loc *time.Location) string {
 // invoicePaidOn is the day an Invoice was paid, or nil when it is not
 // paid. paid_at has two writers, and they mean different things by it:
 //
-//   - The invoice.paid webhook stores the instant Stripe collected the
+//   - The payment_intent.succeeded webhook stores the instant Stripe collected the
 //     card Payment. Its day is the day that instant falls on in the
 //     Practice's zone, so a Payment at 8pm in New York on Oct 25 is paid
 //     on Oct 25 even though it is Oct 26 in UTC.

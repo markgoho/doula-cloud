@@ -55,9 +55,8 @@ func newConnectWebhookServer(db *testdb.DB) *httptest.Server {
 }
 
 // newConnectWebhookServerWith is newConnectWebhookServer with the Client
-// chosen by the caller. invoice.paid now reads the Stripe payment
-// reference back through the port (the event no longer carries one), so
-// those tests need a Client that can answer that call as well as verify
+// chosen by the caller, for the handlers that ask Stripe for the
+// PaymentIntent as it is now (payment_intent.processing) as well as verify
 // the signature.
 func newConnectWebhookServerWith(db *testdb.DB, client payments.Client) *httptest.Server {
 	return newConnectWebhookServerWithEnqueuer(db, client, &tasknudge.FakeEnqueuer{})
@@ -158,8 +157,8 @@ func capabilityStatusPayload(t *testing.T, eventID, accountID string) []byte {
 }
 
 // otherConnectEventPayload builds a raw event of a type this endpoint
-// does not handle at all (unlike invoice.paid/invoice.payment_failed,
-// which #82 now processes) -- proves a genuinely unhandled event type is
+// does not handle at all (unlike the payment_intent.* events, which
+// #3424 processes) -- proves a genuinely unhandled event type is
 // acknowledged and dropped.
 func otherConnectEventPayload(t *testing.T, eventID, accountID string) []byte {
 	t.Helper()
@@ -952,8 +951,8 @@ func TestPostConnectWebhookHandler_PaymentSucceededAgainstASettledInvoice(t *tes
 				t.Fatalf("payments = %d, want %d", len(rows), tc.wantPayments)
 			}
 			got := activityRows(t, e.DB, "invoice_paid", engagementID)
-			if len(got) != 1 || got[0].diff["refundDue"] != true || got[0].diff["paymentIntentId"] != "pi_settled" {
-				t.Fatalf("invoice_paid rows = %+v, want one flagging refundDue for pi_settled", got)
+			if len(got) != 1 || got[0].diff["refundDue"] != true || got[0].diff["paymentIntentId"] != "pi_settled" || got[0].diff["amountCents"] != float64(paymentSucceededAmountCents) {
+				t.Fatalf("invoice_paid rows = %+v, want one flagging refundDue for pi_settled with its amount", got)
 			}
 			wantRecorded := !tc.manualStands
 			if got[0].diff["recordedAgainstThePayment"] != wantRecorded {

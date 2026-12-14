@@ -40,7 +40,7 @@ const (
 // token its __session cookie carries, since #151 the cookie is the only
 // credential the middleware reads. tasknudge.NoOpEnqueuer{} stands in for
 // EraseHandler's nudge: no test in this package asserts on a tasknudge
-// enqueue, only on the erasure outbox rows EraseHandler writes directly.
+// enqueue.
 func newServer(t *testing.T, db *testdb.DB, uid string) (srv *httptest.Server, session string) {
 	t.Helper()
 	return fixture.ServeStaff(t, db, uid, mountClient)
@@ -292,8 +292,7 @@ var signedInAs = fixture.SignedInAs
 // newEnv mounts this package's whole surface through client.Mount -- the
 // same call main.go makes on the real GatedRouter and idempotency.Router.
 // tasknudge.NoOpEnqueuer{} stands in for EraseHandler's nudge: no test in
-// this package asserts on a tasknudge enqueue, only on the erasure outbox
-// rows EraseHandler writes directly.
+// this package asserts on a tasknudge enqueue.
 func newEnv(t *testing.T, opts ...envOption) *env {
 	t.Helper()
 	mount := fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {

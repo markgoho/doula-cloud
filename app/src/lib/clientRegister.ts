@@ -386,7 +386,7 @@ export function payButtonLabel(amount: string): string {
 
 /** What she reads once her payment has been sent (#1020). It claims only
  * what the product holds: the label stays "Not yet paid" until Stripe's
- * `invoice.paid` arrives, so this says the payment was sent and that the
+ * `payment_intent.succeeded` arrives, so this says the payment was sent and that the
  * Invoice will change, and never that it is paid. */
 export const PAYMENT_SENT_MESSAGE = 'Your payment was sent. This invoice will show as Paid once it is confirmed.';
 

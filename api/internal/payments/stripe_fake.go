@@ -222,7 +222,16 @@ func (f *FakeClient) CancelPaymentIntent(_ context.Context, accountID, paymentIn
 	defer f.mu.Unlock()
 	f.record("CancelPaymentIntent", accountID, paymentIntentID)
 	f.CancelPaymentIntentCalls = append(f.CancelPaymentIntentCalls, FakeCancelPaymentIntentCall{AccountID: accountID, PaymentIntentID: paymentIntentID})
-	return f.CancelPaymentIntentErr
+	if f.CancelPaymentIntentErr != nil {
+		return f.CancelPaymentIntentErr
+	}
+	if f.PaymentIntents == nil {
+		f.PaymentIntents = map[string]PaymentIntent{}
+	}
+	canceled := f.PaymentIntents[paymentIntentID]
+	canceled.ID, canceled.Status = paymentIntentID, "canceled"
+	f.PaymentIntents[paymentIntentID] = canceled
+	return nil
 }
 
 // FakePaymentIntentSecret is the deterministic client secret the fake

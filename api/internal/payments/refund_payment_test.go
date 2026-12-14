@@ -17,8 +17,8 @@ import (
 // name, which the webhook tests spell too.
 const kindRefund = "refund"
 
-// seedStripePayment writes the row the Connect webhook's invoice.paid
-// handler writes for a card Payment -- kind 'stripe', no method, the
+// seedStripePayment writes the row the Connect webhook's
+// payment_intent.succeeded handler writes for a card Payment -- kind 'stripe', no method, the
 // PaymentIntent id as its reference -- and moves the Invoice to 'paid'.
 // Seeded rather than driven through the webhook, because what these
 // tests exercise is what a Refund does to a row that already exists.
@@ -366,7 +366,7 @@ const (
 )
 
 // seedCardPayment is a card Payment on a paid card Invoice of a connected
-// Practice: the row invoice.paid writes, with its PaymentIntent as reference.
+// Practice: the row payment_intent.succeeded writes, with its PaymentIntent as reference.
 func (e *env) seedCardPayment(paymentIntentID string) (engagementID, invoiceID, paymentID string) {
 	e.T.Helper()
 	engagementID, invoiceID = e.seedStripeInvoice(paymentIntentID, invoiceStatusPaid, seedCardPaymentCents)

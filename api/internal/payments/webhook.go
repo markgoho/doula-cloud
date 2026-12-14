@@ -50,10 +50,6 @@ const (
 	eventTypePaymentIntentCanceled      = string(stripe.EventTypePaymentIntentCanceled)
 )
 
-// paymentIntentStatusProcessing is a PaymentIntent's status while its
-// money is on its way -- a bank debit, for days (#2225).
-const paymentIntentStatusProcessing = string(stripe.PaymentIntentStatusProcessing)
-
 // eventTypeMerchantCapabilityStatusUpdated is the one v2 thin event type
 // PostAccountWebhookHandler acts on: a capability on the account's
 // merchant configuration changed status. stripe-go v86.3.0 ships no
@@ -637,7 +633,7 @@ func handlePaymentIntentProcessing(w http.ResponseWriter, r *http.Request, db *s
 		return
 	}
 	defer rollbackUnlessCommitted(tx, committed)
-	if intent.Status != paymentIntentStatusProcessing {
+	if intent.Status != PaymentIntentStatusProcessing {
 		log.Printf("payments: connect webhook: payment_intent.processing %s is now %q, leaving it (event id %s)", pi.ID, intent.Status, event.ID)
 		commitAndAck(w, tx, committed)
 		return

@@ -33,7 +33,7 @@ import (
 // ClientName is personname.Full: a list that sets Clients side by side
 // names each in full, so two Clients called Quinn read apart (the brief's
 // Voice amendment of 2026-10-26 on #2111, #2114). The legal name belongs to the documents
-// -- the Contract's merge field and the Stripe Invoice itself -- not to a
+// -- the Contract's merge field and the Invoice document itself -- not to a
 // staff-facing list.
 type PracticeInvoiceView struct {
 	ID           string `json:"id"`

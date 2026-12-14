@@ -18,7 +18,7 @@ const (
 
 // refundWebhookFixture is a connected Practice with a Stripe-backed
 // Invoice paid by card -- a 'stripe' Payment whose reference is a
-// PaymentIntent id, the row invoice.paid writes.
+// PaymentIntent id, the row payment_intent.succeeded writes.
 type refundWebhookFixture struct {
 	db           *testdb.DB
 	accountID    string
@@ -200,5 +200,20 @@ func TestConnectWebhook_ARefundArrivingUnderTwoEventIdsIsRecordedOnce(t *testing
 
 	if got := len(refundRowsFor(t, f.db, f.invoiceID)); got != 1 {
 		t.Fatalf("refund rows = %d, want 1", got)
+	}
+}
+
+// TestConnectWebhook_ARefundOnAnotherAccountRecordsNothing proves a
+// refund.created from one connected account cannot land on a Payment of
+// another Practice, even when it names that Practice's PaymentIntent.
+func TestConnectWebhook_ARefundOnAnotherAccountRecordsNothing(t *testing.T) {
+	f := newRefundWebhookFixture(t, "scoped")
+	const otherAccount = "acct_scoped_other"
+	seedConnectedPractice(t, f.db, "scoped_other", otherAccount)
+
+	deliver(t, f, refundPayload(t, "evt_scoped_other", otherAccount, "re_scoped_other", f.pi, statusSucceeded, 10000))
+
+	if got := len(refundRowsFor(t, f.db, f.invoiceID)); got != 0 {
+		t.Fatalf("refund rows = %d, want 0", got)
 	}
 }

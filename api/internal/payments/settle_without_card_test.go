@@ -38,7 +38,7 @@ var settleActs = []struct {
 	},
 }
 
-func (e *env) setPaymentIntentStatus(paymentIntentID, status string) {
+func (e *env) setPaymentIntentStatus(paymentIntentID string, status payments.PaymentIntentStatus) {
 	e.T.Helper()
 	if e.Stripe.PaymentIntents == nil {
 		e.Stripe.PaymentIntents = map[string]payments.PaymentIntent{}
@@ -90,8 +90,8 @@ func TestSettleWithoutCard_RefusedWhileThePaymentIsOnItsWay(t *testing.T) {
 func TestSettleWithoutCard_CancelsAnUnfinishedPaymentIntentFirst(t *testing.T) {
 	activities := map[string]string{"recording": "payment_recorded", "voiding": "invoice_voided", "writing off": "invoice_written_off"}
 	for _, act := range settleActs {
-		for _, status := range []string{"requires_confirmation", "requires_action"} {
-			t.Run(act.name+"/"+status, func(t *testing.T) {
+		for _, status := range []payments.PaymentIntentStatus{"requires_confirmation", "requires_action"} {
+			t.Run(act.name+"/"+string(status), func(t *testing.T) {
 				e := newEnv(t)
 				invoiceID := e.stripeInvoice("pi_unfinished", "acct_unfinished")
 				e.setPaymentIntentStatus("pi_unfinished", status)
@@ -105,6 +105,9 @@ func TestSettleWithoutCard_CancelsAnUnfinishedPaymentIntentFirst(t *testing.T) {
 				}
 				if got := invoiceStatusFor(t, e.DB, invoiceID); got != act.status {
 					t.Fatalf("invoice status = %q, want %q", got, act.status)
+				}
+				if stored, attempt := storedPaymentIntentAndAttempt(t, e.DB.Admin, invoiceID); stored.Valid || attempt != 1 {
+					t.Fatalf("stored PaymentIntent = %+v attempt = %d, want it forgotten and attempt 1", stored, attempt)
 				}
 				if got := e.activityCount(activities[act.name], engagementID); got != 1 {
 					t.Fatalf("%s activity rows = %d, want 1", activities[act.name], got)

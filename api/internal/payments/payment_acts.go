@@ -49,7 +49,7 @@ type PaymentAct struct {
 }
 
 // ActRecordPayment is a Payment arriving: PostManualPaymentHandler
-// (TransitionRecordPayment) and invoice.paid (TransitionStripePaid). The
+// (TransitionRecordPayment) and payment_intent.succeeded (TransitionStripePaid). The
 // new Payment is born Live. An Invoice carries one standing Payment at a
 // time, and its own transition (From open, or what Stripe may collect on)
 // is what refuses a second.

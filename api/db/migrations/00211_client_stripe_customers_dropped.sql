@@ -12,7 +12,7 @@ DROP TABLE client_erasure_outbox;
 DROP TYPE client_erasure_act;
 DROP TYPE client_erasure_outbox_status;
 
--- ops_outbox_status (00208), restated in full without the client_erasure_outbox arm.
+-- ops_outbox_status (00209), restated in full without the client_erasure_outbox arm.
 DROP FUNCTION ops_outbox_status(timestamptz);
 
 -- +goose StatementBegin
@@ -284,4 +284,12 @@ GRANT EXECUTE ON FUNCTION ops_outbox_status(timestamptz) TO ops_runtime;
 -- +goose Down
 -- Not reversible: the Customer mapping and the erasure outbox hold only
 -- Stripe ids and act rows for a Stripe presence the product no longer
--- creates, and there is no production data (pre-launch).
+-- creates, and there is no production data (pre-launch). Raising here keeps
+-- goose from recording a rollback that did nothing.
+-- +goose StatementBegin
+DO $$
+BEGIN
+    RAISE EXCEPTION '00211 is not reversible: the Client Stripe Customer mapping and the erasure outbox are dropped for good';
+END
+$$;
+-- +goose StatementEnd
