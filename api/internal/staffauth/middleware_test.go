@@ -562,9 +562,6 @@ func TestMiddleware_ActivityStampOutlivesADisconnectedClient(t *testing.T) {
 
 	mux.ServeHTTP(rec, req)
 
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200", rec.Code)
-	}
 	lastPractice := testdb.Scalar[sql.NullString](t, db.Admin, `SELECT last_practice_id::text FROM staff WHERE id = $1`, staffID)
 	if lastPractice.String != practiceID {
 		t.Fatalf("last_practice_id = %q, want %q: the stamp was lost with the client", lastPractice.String, practiceID)

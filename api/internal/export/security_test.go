@@ -4,13 +4,11 @@ import (
 	"go/parser"
 	"go/token"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
@@ -94,12 +92,9 @@ func TestHandler_ErasedClientExportsRedactedWithSealedDiff(t *testing.T) {
 	}
 }
 
-// TestHandler_ManyClientsAndEngagementsStreamsRatherThanBuffers proves
-// the "streamed, not assembled in memory" acceptance criterion against a
-// real dataset, not a two-row fixture: a Practice with enough Clients and
-// Engagements that a buffered implementation would still work, but only
-// a streamed one would flush its ResponseWriter more than once.
-func TestHandler_ManyClientsAndEngagementsStreamsRatherThanBuffers(t *testing.T) {
+// TestHandler_ManyClientsAndEngagementsAllLand checks the archive against a
+// real dataset, not a two-row fixture.
+func TestHandler_ManyClientsAndEngagementsAllLand(t *testing.T) {
 	e := newEnv(t)
 	const count = 60
 	for range count {
@@ -110,37 +105,6 @@ func TestHandler_ManyClientsAndEngagementsStreamsRatherThanBuffers(t *testing.T)
 	if rows := parseCSV(t, files["client.csv"]); len(rows) != count+1 {
 		t.Fatalf("client.csv rows = %d, want %d (header + %d Clients)", len(rows), count+1, count)
 	}
-
-	// The row count above is consistent with either a streamed or a
-	// buffered-then-written implementation -- it says nothing about
-	// memory. What distinguishes them is that writeEntity flushes the
-	// ResponseWriter once per entity as it goes, rather than once at the
-	// very end: call the mux directly (no real TCP hop) with a
-	// Flush-counting ResponseWriter and require more flushes than one
-	// entity alone could produce.
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/practices/"+e.Practice.ID+"/export", nil)
-	authntest.AddSessionCookie(req, fixture.Session(t, e.DB, e.Staff))
-	fw := &flushCountingWriter{ResponseRecorder: httptest.NewRecorder()}
-	e.Srv.Config.Handler.ServeHTTP(fw, req)
-	if fw.Code != http.StatusOK {
-		t.Fatalf("direct-mux status = %d, want %d", fw.Code, http.StatusOK)
-	}
-	if fw.flushes < len(files) {
-		t.Fatalf("flush count = %d, want at least %d (one per file in the archive) -- the archive was buffered rather than streamed", fw.flushes, len(files))
-	}
-}
-
-// flushCountingWriter counts Flush calls so a test can tell a streamed
-// response (many small flushes) apart from a buffered one (a single
-// flush, or none, at the end).
-type flushCountingWriter struct {
-	*httptest.ResponseRecorder
-	flushes int
-}
-
-func (f *flushCountingWriter) Flush() {
-	f.flushes++
-	f.ResponseRecorder.Flush()
 }
 
 // TestHandler_RefusesAnUnknownOrMalformedPractice covers the two shapes

@@ -298,7 +298,8 @@ func Middleware(db *sql.DB) func(http.Handler) http.Handler {
 			ctx = context.WithValue(ctx, agreementDueKey, agreementDue)
 			ctx = tasknudge.Begin(ctx)
 
-			next.ServeHTTP(w, r.WithContext(ctx))
+			held := authn.Hold(w)
+			next.ServeHTTP(held, r.WithContext(ctx))
 
 			// ADR-0013: a handler behind this Middleware that queued an
 			// outbox row registers a nudge closure on ctx rather than
@@ -307,10 +308,22 @@ func Middleware(db *sql.DB) func(http.Handler) http.Handler {
 			// before this Commit runs. Draining only on a successful
 			// commit is what keeps a nudge from firing for a write that
 			// never actually landed.
+			//
+			// The response is held until the commit, so a body the
+			// Staff member received always has its audit entry behind it.
 			err = tx.Commit()
 			committed = true
-			if err == nil {
+			switch {
+			case err == nil:
+				held.Release(w)
 				tasknudge.Drain(ctx)
+			case held.Refused():
+				// A refusal after a failed statement leaves the
+				// transaction aborted; its answer stands, nothing to
+				// commit.
+				held.Release(w)
+			default:
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			}
 
 			if stamp {

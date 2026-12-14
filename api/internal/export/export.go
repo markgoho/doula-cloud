@@ -23,36 +23,19 @@ type exportScope struct {
 	Entities []string `json:"entities"`
 }
 
-// flushZip sends what zw has buffered to the caller, so the ZIP reaches her
-// as it is written rather than when the response ends.
-func flushZip(w http.ResponseWriter, zw *zip.Writer) error {
-	if err := zw.Flush(); err != nil {
-		// coverage:ignore reason: response streaming failure, not exercised by unit tests
-		return fmt.Errorf("flush zip: %w", err)
-	}
-	if flusher, ok := w.(http.Flusher); ok {
-		flusher.Flush()
-	}
-	return nil
-}
-
-// Handler streams a ZIP of one UTF-8 CSV per entity() row back to the
+// Handler writes a ZIP of one UTF-8 CSV per entity() row back to the
 // calling Owner. Mounted with staffauth.OwnerOnly, the one place the role
 // is enforced.
+//
+// staffauth.Middleware holds the whole archive until its transaction has
+// committed, so the Owner never receives a file whose Activity row did not
+// land (#3456).
 //
 // The Activity row is written first, in the same transaction as every
 // read that follows. A DB failure partway through (any entity's own
 // query) leaves that transaction aborted, so staffauth.Middleware's own
-// tx.Commit() -- which only runs once this handler returns -- reports
-// sql.ErrTxCommitRollback and the audit row never lands, Postgres having
-// already rolled the whole transaction back on the first failed
-// statement. A response-streaming failure (the client disconnects, the
-// connection breaks) is a different case: every DB statement up to that
-// point still succeeded, so the transaction is healthy and the Activity
-// row does commit -- the export genuinely ran against the data, even
-// though she never received the whole archive. Either way, logging and
-// stopping is all a handler can do once the response is partway
-// written: there is no refusal left to send.
+// tx.Commit() reports sql.ErrTxCommitRollback, the audit row never lands,
+// and the Owner gets a 500 instead of the half-written archive.
 //
 // Must be mounted behind staffauth.Middleware.
 func Handler() http.Handler {
@@ -93,18 +76,17 @@ func Handler() http.Handler {
 		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename))
 
 		zw := zip.NewWriter(w)
-		if err := writeReadme(r.Context(), tx, w, zw, practiceName, staffID, now, entities); err != nil {
+		if err := writeReadme(r.Context(), tx, zw, practiceName, staffID, now, entities); err != nil {
 			// coverage:ignore reason: DB query failure or response streaming failure, not exercised by unit tests
 			log.Printf("export: readme: %v", err)
 			return
 		}
 		for _, e := range entities {
-			if err := writeEntity(r, w, tx, zw, practiceID, e); err != nil {
-				// The response is already partway written -- headers and
-				// however many entries came before this one are already on
-				// the wire, so there is no refusal left to send. Logging
-				// and stopping leaves the client an honestly truncated
-				// archive rather than one that silently claims to be whole.
+			if err := writeEntity(r, tx, zw, practiceID, e); err != nil {
+				// The archive is already partway written, so there is no
+				// refusal left to send. Logging and stopping leaves the
+				// client an honestly truncated archive rather than one that
+				// silently claims to be whole.
 				//
 				// coverage:ignore reason: DB query failure or response streaming failure, not exercised by unit tests
 				log.Printf("export: %s: %v", e.file, err)
@@ -118,19 +100,14 @@ func Handler() http.Handler {
 	})
 }
 
-// writeEntity streams one entity's rows as a CSV file inside zw. e.query
+// writeEntity writes one entity's rows as a CSV file inside zw. e.query
 // must select exactly len(e.header) columns, each already cast to text
 // (::text, array_to_string(...), or a jsonb column, which is already
 // valid text) -- so this function never needs to know what any column
 // means, only how many there are. A NULL column reads back as an empty
 // cell, the same rule every reader of this archive can rely on for
 // every one of entities()'s 20-odd queries at once.
-//
-// Flushed twice per entity -- zw.Flush() pushes the compressed bytes out
-// of zip's own buffering, and the ResponseWriter's Flush sends them to
-// the client -- so a 14-doula agency's two years of Clients streams as
-// it is read rather than buffering the whole archive in memory first.
-func writeEntity(r *http.Request, w http.ResponseWriter, tx *sql.Tx, zw *zip.Writer, practiceID string, e entity) error {
+func writeEntity(r *http.Request, tx *sql.Tx, zw *zip.Writer, practiceID string, e entity) error {
 	fw, err := zw.Create(e.file)
 	if err != nil {
 		// coverage:ignore reason: response streaming failure, not exercised by unit tests
@@ -179,5 +156,5 @@ func writeEntity(r *http.Request, w http.ResponseWriter, tx *sql.Tx, zw *zip.Wri
 		// coverage:ignore reason: response streaming failure, not exercised by unit tests
 		return fmt.Errorf("flush csv: %w", err)
 	}
-	return flushZip(w, zw)
+	return nil
 }
