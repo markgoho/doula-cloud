@@ -43,6 +43,8 @@ export interface SuperbillSummary {
 	reference?: string;
 	createdAt: string;
 	issuedAt?: string;
+	voidedAt?: string;
+	voidReason?: string;
 	lineCount: number;
 	totalCents: number;
 }
@@ -74,6 +76,8 @@ export const DIAGNOSIS_CODES: readonly { value: string; label: string }[] = [
 	{ value: 'Z39.2', label: 'Z39.2 Routine postpartum follow-up' }
 ];
 
+export const VOID_REASON_LIMIT = 500;
+
 export const SUGGESTED_PROCEDURE_CODES = ['T1032', 'T1033', 'S9445', '99600', '59899'];
 
 export function superbillsPath(practiceId: string, engagementId: string): string {
@@ -101,6 +105,15 @@ The words a refused save is shown in: the first thing the refusal says about a f
 export async function refusalText(response: Response): Promise<string> {
 	const parsed = await parseRefusal(response, { opaque5xx: false });
 	return Object.values(parsed.details ?? {})[0] ?? parsed.message ?? parsed.text;
+}
+
+/**
+What a void asks of the reason before it is sent, or nothing when it is fit to send.
+*/
+export function voidReasonFault(reason: string): string | undefined {
+	if (!reason.trim()) return 'Say why this Superbill is being voided';
+	if ([...reason.trim()].length > VOID_REASON_LIMIT) return `Use ${VOID_REASON_LIMIT} characters or fewer for the reason`;
+	return undefined;
 }
 
 /**

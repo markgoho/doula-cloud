@@ -90,6 +90,7 @@ var activityKinds = map[string][]activity.EngagementAction{
 		activity.ActionSuperbillDraftStarted,
 		activity.ActionSuperbillIssued,
 		activity.ActionSuperbillDownloaded,
+		activity.ActionSuperbillVoided,
 	},
 	kindDoulas: {
 		activity.ActionDoulaAttached,

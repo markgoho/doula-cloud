@@ -64,6 +64,63 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 		await expect.element(page.getByRole('alert')).toHaveTextContent('can no longer be downloaded');
 	});
 
+	it('marks a voided Superbill with its reason and offers no download', async () => {
+		await setup(() =>
+			jsonResponse({
+				...list,
+				items: [{ superbillId: 'sb-3', status: 'voided', reference: 'SB-0002', createdAt: '', voidedAt: '2027-03-05T16:00:00Z', voidReason: 'Wrong dates', lineCount: 1, totalCents: 100 }]
+			})
+		);
+
+		await expect.element(page.getByText('SB-0002, Voided')).toBeVisible();
+		await expect.element(page.getByText('Voided: Wrong dates')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Download PDF' }).elements()).toHaveLength(0);
+	});
+
+	it('voids an issued Superbill with a reason and shows the list again', async () => {
+		const bodies: string[] = [];
+		let isVoided = false;
+		await setup((path, init) => {
+			if (init?.method === 'POST' && path.endsWith('/sb-2/void')) {
+				bodies.push(String(init.body));
+				isVoided = true;
+				return jsonResponse({});
+			}
+			return jsonResponse(isVoided ? { ...list, items: [{ ...list.items[1], status: 'voided', voidReason: 'Wrong dates' }] } : list);
+		});
+
+		await page.getByRole('button', { name: 'Void SB-0001' }).click();
+		await page.getByLabelText('Reason').fill('  Wrong dates ');
+		await page.getByRole('button', { name: 'Void SB-0001' }).click();
+
+		await expect.element(page.getByText('Voided: Wrong dates')).toBeVisible();
+		expect(bodies).toEqual(['{"reason":"Wrong dates"}']);
+		await expect.element(page.getByRole('status')).toHaveTextContent('SB-0001 is voided');
+	});
+
+	it('asks for a reason before sending and can be canceled', async () => {
+		await setup(() => jsonResponse(list));
+
+		await page.getByRole('button', { name: 'Void SB-0001' }).click();
+		await page.getByRole('button', { name: 'Void SB-0001' }).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Say why this Superbill is being voided');
+
+		await page.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(page.getByRole('button', { name: 'Void SB-0001' })).toBeVisible();
+	});
+
+	it('says why a void was refused', async () => {
+		await setup((path, init) =>
+			init?.method === 'POST' && path.endsWith('/void') ? jsonResponse({ code: 'FAILED_PRECONDITION', message: 'Only an issued Superbill can be voided.' }, 409) : jsonResponse(list)
+		);
+
+		await page.getByRole('button', { name: 'Void SB-0001' }).click();
+		await page.getByLabelText('Reason').fill('x');
+		await page.getByRole('button', { name: 'Void SB-0001' }).click();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an issued Superbill can be voided.');
+	});
+
 	it('says so when there is none', async () => {
 		await setup(() => jsonResponse({ ...list, items: [] }));
 

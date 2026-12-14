@@ -70,7 +70,7 @@ func TestIssue_FreezesTheDocumentAndClaimsTheNextReference(t *testing.T) {
 
 	got := e.issue(draft.SuperbillID)
 
-	if got.Status != superbill.StatusIssued || got.Reference == nil || *got.Reference != "SB-0001" {
+	if got.Status != superbill.StatusIssued || got.Reference == nil || *got.Reference != firstReference {
 		t.Fatalf("status %q reference %v, want issued SB-0001", got.Status, got.Reference)
 	}
 	if l := got.Lines[0]; l.Units != 4 || l.StaffNPI == nil || *l.StaffNPI != npi {

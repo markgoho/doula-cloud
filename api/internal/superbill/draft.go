@@ -59,16 +59,19 @@ type Line struct {
 // screen shows: what the Client has paid, what this Superbill's lines come
 // to, and what is left after the Engagement's other issued Superbills.
 type DraftView struct {
-	SuperbillID           string    `json:"superbillId"`
-	EngagementID          string    `json:"engagementId"`
-	Status                Status    `json:"status"`
-	Reference             *string   `json:"reference,omitempty"`
-	CreatedAt             time.Time `json:"createdAt"`
-	Lines                 []Line    `json:"lines"`
-	AmountPaidCents       int64     `json:"amountPaidCents"`
-	OnLinesCents          int64     `json:"onLinesCents"`
-	OnOtherSuperbillCents int64     `json:"onOtherSuperbillsCents"`
-	LeftCents             int64     `json:"leftCents"`
+	SuperbillID           string     `json:"superbillId"`
+	EngagementID          string     `json:"engagementId"`
+	Status                Status     `json:"status"`
+	Reference             *string    `json:"reference,omitempty"`
+	CreatedAt             time.Time  `json:"createdAt"`
+	VoidedAt              *time.Time `json:"voidedAt,omitempty"`
+	VoidedByName          *string    `json:"voidedByName,omitempty"`
+	VoidReason            *string    `json:"voidReason,omitempty"`
+	Lines                 []Line     `json:"lines"`
+	AmountPaidCents       int64      `json:"amountPaidCents"`
+	OnLinesCents          int64      `json:"onLinesCents"`
+	OnOtherSuperbillCents int64      `json:"onOtherSuperbillsCents"`
+	LeftCents             int64      `json:"leftCents"`
 }
 
 // Summary is one row of an Engagement's Superbill list.
@@ -78,6 +81,8 @@ type Summary struct {
 	Reference   *string    `json:"reference,omitempty"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	IssuedAt    *time.Time `json:"issuedAt,omitempty"`
+	VoidedAt    *time.Time `json:"voidedAt,omitempty"`
+	VoidReason  *string    `json:"voidReason,omitempty"`
 	LineCount   int        `json:"lineCount"`
 	TotalCents  int64      `json:"totalCents"`
 }
@@ -314,8 +319,9 @@ func insertLines(ctx context.Context, tx *sql.Tx, practiceID, superbillID string
 func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, error) {
 	v := DraftView{Lines: []Line{}}
 	if err := tx.QueryRowContext(ctx,
-		`SELECT id, engagement_id, status::text, reference, created_at FROM superbills WHERE id = $1`, superbillID,
-	).Scan(&v.SuperbillID, &v.EngagementID, &v.Status, &v.Reference, &v.CreatedAt); err != nil {
+		`SELECT s.id, s.engagement_id, s.status::text, s.reference, s.created_at, s.voided_at, st.name, s.void_reason
+		   FROM superbills s LEFT JOIN staff st ON st.id = s.voided_by WHERE s.id = $1`, superbillID,
+	).Scan(&v.SuperbillID, &v.EngagementID, &v.Status, &v.Reference, &v.CreatedAt, &v.VoidedAt, &v.VoidedByName, &v.VoidReason); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, wrap(err)
 	}
@@ -386,7 +392,7 @@ func ListHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		resp := ListResponse{Items: []Summary{}}
 		rows, err := c.Tx.QueryContext(r.Context(),
-			`SELECT s.id, s.status::text, s.reference, s.created_at, s.issued_at, count(l.id)::int, COALESCE(sum(l.charge_cents), 0)::bigint
+			`SELECT s.id, s.status::text, s.reference, s.created_at, s.issued_at, s.voided_at, s.void_reason, count(l.id)::int, COALESCE(sum(l.charge_cents), 0)::bigint
 			   FROM superbills s LEFT JOIN superbill_lines l ON l.superbill_id = s.id
 			  WHERE s.engagement_id = $1 AND s.practice_id = $2
 			  GROUP BY s.id ORDER BY s.created_at DESC, s.id DESC`, c.EngagementID, c.PracticeID)
@@ -398,7 +404,7 @@ func ListHandler() http.Handler {
 		defer func() { _ = rows.Close() }()
 		for rows.Next() {
 			var s Summary
-			if err := rows.Scan(&s.SuperbillID, &s.Status, &s.Reference, &s.CreatedAt, &s.IssuedAt, &s.LineCount, &s.TotalCents); err != nil {
+			if err := rows.Scan(&s.SuperbillID, &s.Status, &s.Reference, &s.CreatedAt, &s.IssuedAt, &s.VoidedAt, &s.VoidReason, &s.LineCount, &s.TotalCents); err != nil {
 				// coverage:ignore reason: DB scan failure, not exercised by unit tests
 				internalError(w)
 				return

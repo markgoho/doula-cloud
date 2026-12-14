@@ -542,6 +542,13 @@ const (
 	// staffingActions, so the Client's ledger shows each in her own words.
 	ActionSuperbillIssued     EngagementAction = "superbill_issued"
 	ActionSuperbillDownloaded EngagementAction = "superbill_downloaded"
+	// ActionSuperbillVoided records an Owner or an Admin voiding an issued
+	// Superbill (#3397). Its diff holds the reference, the total and the line
+	// count; the reason is free text a Staff member may have written about the
+	// Client, so it lives only on the Superbill, where Erasure blanks it. In
+	// moneyActions, and in staffingActions: a correction is the Practice's
+	// own business, and her portal list already dropped the Superbill.
+	ActionSuperbillVoided EngagementAction = "superbill_voided"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -713,6 +720,7 @@ var moneyActions = map[EngagementAction]bool{
 	ActionSuperbillDraftStarted:    true,
 	ActionSuperbillIssued:          true,
 	ActionSuperbillDownloaded:      true,
+	ActionSuperbillVoided:          true,
 	ActionPaymentReversed:          true,
 	ActionPaymentRefunded:          true,
 	// #2271: what the Practice paid one contractor is not another's to read.
@@ -818,6 +826,8 @@ var staffingActions = map[EngagementAction]bool{
 	ActionInvoiceNotSent: true,
 	// #3392: a Superbill draft has not been issued to her.
 	ActionSuperbillDraftStarted: true,
+	// #3397: a void is a correction the Practice makes to its own record.
+	ActionSuperbillVoided: true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps

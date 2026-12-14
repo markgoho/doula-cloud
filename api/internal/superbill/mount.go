@@ -26,6 +26,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	g.Get(engagementBase+"/{superbillId}/check", staffauth.OwnerAndAdmin, PreviewHandler())
 	g.Get(engagementBase+"/{superbillId}/pdf", staffauth.OwnerAndAdmin, PDFHandler())
 	ir.ReplayableGated("POST "+engagementBase+"/{superbillId}/issue", true, staffauth.OwnerAndAdmin, IssueHandler())
+	ir.ReplayableGated("POST "+engagementBase+"/{superbillId}/void", true, staffauth.OwnerAndAdmin, VoidHandler())
 	ir.ExemptGated("DELETE "+engagementBase+"/{superbillId}",
 		"deleting a draft that is already gone refuses with a 404 and changes nothing",
 		true, staffauth.OwnerAndAdmin, DeleteHandler())

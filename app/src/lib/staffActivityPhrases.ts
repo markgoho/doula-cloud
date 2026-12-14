@@ -127,6 +127,7 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	superbill_draft_started: (name) => `Superbill started for ${client(name)}`,
 	superbill_issued: (name) => `Superbill issued for ${client(name)}`,
 	superbill_downloaded: (name) => `Superbill for ${client(name)} downloaded`,
+	superbill_voided: (name) => `Superbill for ${client(name)} voided`,
 	// #2271: the row's Detail names the Doula; neither names the fee.
 	contractor_fee_paid: (name) => `Doula paid for ${clients(name)} care`,
 	contractor_fee_payment_reversed: (name) => `Doula payment for ${clients(name)} care removed`,
@@ -272,6 +273,7 @@ const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> 
 	superbill_draft_started: fixedOwn('Superbill started'),
 	superbill_issued: fixedOwn('Superbill issued'),
 	superbill_downloaded: fixedOwn('Superbill downloaded'),
+	superbill_voided: fixedOwn('Superbill voided'),
 	contractor_fee_paid: fixedOwn('Doula paid'),
 	contractor_fee_payment_reversed: fixedOwn('Doula payment removed'),
 

@@ -138,6 +138,7 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['superbill_downloaded', 'Superbill for Amara downloaded', 'Superbill for the Client downloaded'],
 	['superbill_draft_started', 'Superbill started for Amara', 'Superbill started for the Client'],
 	['superbill_issued', 'Superbill issued for Amara', 'Superbill issued for the Client'],
+	['superbill_voided', 'Superbill for Amara voided', 'Superbill for the Client voided'],
 	['terms_accepted', 'Terms of Service and Privacy Policy agreed to', 'Terms of Service and Privacy Policy agreed to'],
 	['updated', 'Client record for Amara updated', 'Client record for the Client updated'],
 	['visit_logged', 'Visit added for Amara', 'Visit added for the Client'],

@@ -12,7 +12,17 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import { loadSuperbills, refusalText, superbillsPath, type SuperbillList, type SuperbillStatus, type SuperbillSummary } from './superbills/superbill.js';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
+	import {
+		VOID_REASON_LIMIT,
+		loadSuperbills,
+		refusalText,
+		superbillsPath,
+		voidReasonFault,
+		type SuperbillList,
+		type SuperbillStatus,
+		type SuperbillSummary
+	} from './superbills/superbill.js';
 
 	interface Properties {
 		practiceId: string;
@@ -41,6 +51,41 @@
 			`superbill-${item.reference}.pdf`,
 			'We could not download the Superbill.'
 		);
+
+	let voidingId = $state('');
+	let voidError = $state('');
+	let voidedReference = $state('');
+	let isOpenerRefocused = $state(false);
+
+	function openVoiding(item: SuperbillSummary) {
+		voidingId = item.superbillId;
+		voidError = '';
+		voidedReference = '';
+		isOpenerRefocused = false;
+	}
+
+	function cancelVoiding() {
+		voidingId = '';
+		voidError = '';
+		isOpenerRefocused = true;
+	}
+
+	async function voidIt(item: SuperbillSummary, reason: string) {
+		voidError = voidReasonFault(reason) ?? '';
+		if (voidError) return;
+		const response = await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${item.superbillId}/void`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ reason: reason.trim() })
+		});
+		if (!response.ok) {
+			voidError = await refusalText(response);
+			return;
+		}
+		voidingId = '';
+		voidedReference = item.reference ?? 'The Superbill';
+		await read.load(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.');
+	}
 
 	async function start() {
 		if (isStarting) return;
@@ -78,11 +123,38 @@
 						{#if item.status === 'draft'}
 							<Link href={prepareHref(item.superbillId)} label="Prepare" />
 						{:else if item.status === 'issued'}
-							<div><Button label="Download PDF" variant="secondary" onClick={() => download(item)} loading={pdf.isBusy} /></div>
+							<cluster-l space="var(--space-related)">
+								<Button label="Download PDF" variant="secondary" onClick={() => download(item)} loading={pdf.isBusy} />
+								{#if voidingId !== item.superbillId}
+									<Button
+										label="Void {item.reference ?? 'Superbill'}"
+										variant="link"
+										onClick={() => openVoiding(item)}
+										focusOnAppearing={isOpenerRefocused}
+									/>
+								{/if}
+							</cluster-l>
+							{#if voidingId === item.superbillId}
+								<InPlaceConfirm
+									heading="Void {item.reference ?? 'this Superbill'}?"
+									consequence="The Client no longer sees it or can download it, and its Visits can go on a corrected Superbill. The record stays here, marked voided."
+									confirmLabel="Void {item.reference ?? 'Superbill'}"
+									reason={{ label: 'Reason', maxLength: VOID_REASON_LIMIT }}
+									onConfirm={(reason) => voidIt(item, reason)}
+									onCancel={cancelVoiding}
+									error={voidError}
+									headingLevel={4}
+								/>
+							{/if}
+						{:else if item.status === 'voided'}
+							<span>Voided{item.voidReason ? `: ${item.voidReason}` : ''}</span>
 						{/if}
 					</li>
 				{/each}
 			</ul>
+		{/if}
+		{#if voidedReference}
+			<p role="status">{voidedReference} is voided. Start a Superbill to issue a corrected one.</p>
 		{/if}
 		{#if error}
 			<Notice variant="error" message={error} />

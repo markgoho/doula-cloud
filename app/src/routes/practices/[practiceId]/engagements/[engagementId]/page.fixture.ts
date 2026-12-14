@@ -1030,7 +1030,18 @@ export const fixture: RouteFixture<RouteParameters> = {
 			return jsonResponse({
 				items: [
 					{ superbillId: 'superbill-2', status: 'draft', createdAt: '2027-03-20T16:00:00Z', lineCount: 12, totalCents: 29_999_997 },
-					{ superbillId: 'superbill-1', status: 'issued', reference: 'SB-9999', createdAt: '2027-03-01T16:00:00Z', issuedAt: '2027-03-02T16:00:00Z', lineCount: 3, totalCents: 450_000 }
+					{ superbillId: 'superbill-1', status: 'issued', reference: 'SB-9999', createdAt: '2027-03-01T16:00:00Z', issuedAt: '2027-03-02T16:00:00Z', lineCount: 3, totalCents: 450_000 },
+					{
+						superbillId: 'superbill-0',
+						status: 'voided',
+						reference: 'SB-9998',
+						createdAt: '2027-02-01T16:00:00Z',
+						issuedAt: '2027-02-02T16:00:00Z',
+						voidedAt: '2027-02-10T16:00:00Z',
+						voidReason: 'The dates of service were entered a week late, so the insurer would have refused every line of the claim.',
+						lineCount: 2,
+						totalCents: 300_000
+					}
 				],
 				hasMore: false,
 				amountPaidCents: 450_000
