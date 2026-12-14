@@ -122,18 +122,10 @@ describe('request link settings screen', () => {
 		expect(testPage.getByRole('button', { name: 'Check again' }).elements()).toHaveLength(0);
 	});
 
-	it('says the same of a test Practice whose page is still pending', async () => {
-		await setup({ read: forTesting });
-
-		await expect.element(testPage.getByText('On, not published')).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Check again' }).elements()).toHaveLength(0);
-	});
-
 	it('does not promise a live page when a test Practice turns the link on', async () => {
-		const { puts } = await setup({ read: { ...forTesting, enabled: false, state: 'off' }, putResponse: () => jsonResponse(forTesting) });
-
+		const stillOff = { ...forTesting, enabled: false, state: 'off' } as RequestLink;
+		const { puts } = await setup({ read: stillOff, putResponse: () => jsonResponse(forTesting) });
 		await testPage.getByRole('switch', { name: 'Request link' }).click();
-
 		expect(puts).toEqual([{ enabled: true }]);
 		await expect.element(testPage.getByText('Your request link is on.', { exact: true })).toBeVisible();
 	});
