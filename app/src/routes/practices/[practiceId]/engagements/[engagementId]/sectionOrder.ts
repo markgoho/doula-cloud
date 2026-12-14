@@ -14,6 +14,7 @@ export type SectionHeading =
 	| 'Care Plan'
 	| 'Birth Plan'
 	| 'Invoices'
+	| 'Superbills'
 	| 'Offers'
 	| 'Doula fees'
 	| 'Messages'
@@ -55,6 +56,10 @@ export interface SectionOrderInput {
 	*/
 	isOffersVisible: boolean;
 	isDoulaFeesVisible: boolean;
+	/**
+	Superbills are an Owner's or an Admin's.
+	*/
+	isSuperbillsVisible: boolean;
 }
 
 /**
@@ -72,12 +77,12 @@ export function carePhaseOf(input: SectionOrderInput): CarePhase {
 }
 
 const TABLE: Record<CarePhase, readonly SectionHeading[]> = {
-	intake: ['Contract', 'Messages', 'Visits', 'Invoices', 'Birth Plan', 'Care Plan', 'On call', 'Offers', 'Doula fees', 'Birth outcome'],
-	'before-on-call': ['Visits', 'Birth Plan', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'On call', 'Offers', 'Doula fees', 'Birth outcome'],
-	'on-call': ['On call', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'Offers', 'Doula fees', 'Birth outcome'],
-	postpartum: ['Visits', 'Care Plan', 'Messages', 'Invoices', 'Birth outcome', 'Contract', 'Birth Plan', 'Offers', 'Doula fees'],
-	completed: ['Invoices', 'Birth outcome', 'Visits', 'Care Plan', 'Birth Plan', 'Contract', 'Messages', 'Offers', 'Doula fees'],
-	loss: ['Messages', 'Visits', 'Care Plan', 'Birth outcome', 'Invoices', 'Contract', 'Offers', 'Doula fees', 'Birth Plan']
+	intake: ['Contract', 'Messages', 'Visits', 'Invoices', 'Superbills', 'Birth Plan', 'Care Plan', 'On call', 'Offers', 'Doula fees', 'Birth outcome'],
+	'before-on-call': ['Visits', 'Birth Plan', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'Superbills', 'On call', 'Offers', 'Doula fees', 'Birth outcome'],
+	'on-call': ['On call', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'Superbills', 'Offers', 'Doula fees', 'Birth outcome'],
+	postpartum: ['Visits', 'Care Plan', 'Messages', 'Invoices', 'Superbills', 'Birth outcome', 'Contract', 'Birth Plan', 'Offers', 'Doula fees'],
+	completed: ['Invoices', 'Superbills', 'Birth outcome', 'Visits', 'Care Plan', 'Birth Plan', 'Contract', 'Messages', 'Offers', 'Doula fees'],
+	loss: ['Messages', 'Visits', 'Care Plan', 'Birth outcome', 'Invoices', 'Superbills', 'Contract', 'Offers', 'Doula fees', 'Birth Plan']
 };
 
 /**
@@ -111,6 +116,9 @@ export function sectionOrder(input: SectionOrderInput): SectionHeading[] {
 			case 'Invoices': {
 				return !input.hasInvoices;
 			}
+			case 'Superbills': {
+				return !input.hasInvoices;
+			}
 			case 'Care Plan': {
 				return !input.hasCarePlan;
 			}
@@ -137,6 +145,7 @@ export function sectionOrder(input: SectionOrderInput): SectionHeading[] {
 	const shown = table.filter((heading) => {
 		if (heading === 'Offers') return input.isOffersVisible;
 		if (heading === 'Doula fees') return input.isDoulaFeesVisible;
+		if (heading === 'Superbills') return input.isSuperbillsVisible;
 		return true;
 	});
 

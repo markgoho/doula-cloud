@@ -3,11 +3,11 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { BlobDownload, fetchBlob } from '#lib/blobDownload.js';
 	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
@@ -16,7 +16,6 @@
 	import {
 		VOID_REASON_LIMIT,
 		loadSuperbills,
-		refusalText,
 		superbillsPath,
 		voidReasonFault,
 		type SuperbillList,
@@ -27,11 +26,11 @@
 	interface Properties {
 		practiceId: string;
 		engagementId: string;
+		read?: PageRead<SuperbillList>;
 	}
 
-	let { practiceId, engagementId }: Properties = $props();
+	let { practiceId, engagementId, read = new PageRead<SuperbillList>() }: Properties = $props();
 
-	const read = new PageRead<SuperbillList>();
 	const list = $derived(read.value);
 	let isStarting = $state(false);
 	let error = $state('');
@@ -79,7 +78,7 @@
 			body: JSON.stringify({ reason: reason.trim() })
 		});
 		if (!response.ok) {
-			voidError = await refusalText(response);
+			voidError = await apiErrorMessage(response);
 			return;
 		}
 		voidingId = '';
@@ -94,7 +93,7 @@
 		try {
 			const response = await apiFetchWithSession(superbillsPath(practiceId, engagementId), { method: 'POST' });
 			if (!response.ok) {
-				error = await refusalText(response);
+				error = await apiErrorMessage(response);
 				return;
 			}
 			const draft = (await response.json()) as { superbillId: string };
@@ -106,7 +105,6 @@
 </script>
 
 <stack-l space="var(--space-3)">
-	<Heading level={3} text="Superbills" />
 	{#if read.state.status === 'loading'}
 		<Skeleton label="Loading the Superbills" />
 	{:else if read.state.status === 'failed'}

@@ -13,10 +13,12 @@ import {
 	onCallLine,
 	planLine,
 	planWords,
+	superbillsLine,
 	visitsLine,
 	type ContractInput,
 	type InvoicesInput,
-	type OnCallInput
+	type OnCallInput,
+	type SuperbillsInput
 } from './sectionLines.js';
 import type { SectionHeading } from './sectionOrder.js';
 
@@ -32,6 +34,7 @@ describe('the icons', () => {
 		'Care Plan',
 		'Contract',
 		'Invoices',
+		'Superbills',
 		'Offers',
 		'Doula fees',
 		'Activity',
@@ -40,6 +43,21 @@ describe('the icons', () => {
 
 	it('gives every section an icon', () => {
 		expect(Object.keys(SECTION_ICONS).toSorted(compare)).toEqual(headings.toSorted(compare));
+	});
+});
+
+describe('superbillsLine', () => {
+	const base: SuperbillsInput = { read: 'ready', issuedCount: 0, draftCount: 0, isOutOfDate: false };
+
+	it.each([
+		['none', base, { words: 'None yet' }],
+		['one issued and one draft', { ...base, issuedCount: 1, draftCount: 1 }, { words: '1 issued, 1 draft' }],
+		['two drafts', { ...base, draftCount: 2 }, { words: '2 drafts' }],
+		['out of date, which needs someone to act', { ...base, issuedCount: 1, isOutOfDate: true }, { words: 'Out of date', label: 'Superbills out of date', tone: 'warning' }],
+		['a read that failed', { ...base, read: 'failed' as const }, failed],
+		['a read in flight', { ...base, read: 'loading' as const }, { pending: true }]
+	] as [string, SuperbillsInput, unknown][])('says %s', (_name, input, state) => {
+		expect(superbillsLine(input)).toEqual(state);
 	});
 });
 

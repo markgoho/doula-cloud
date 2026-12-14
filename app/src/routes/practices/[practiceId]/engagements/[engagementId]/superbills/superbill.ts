@@ -1,7 +1,6 @@
 import { apiFetchWithSession } from '#lib/api.js';
-import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 import { formatAddress, type AddressParts } from '#lib/contactDetails.js';
-import { parseRefusal } from '#lib/formErrors.js';
+import { refusalError } from '#lib/formErrors.js';
 
 export type ServiceType = 'prenatal' | 'labor_and_birth' | 'postpartum';
 export type SuperbillStatus = 'draft' | 'issued' | 'voided';
@@ -24,6 +23,28 @@ export interface SuperbillLine {
 	staffCertification?: string;
 }
 
+export interface SuperbillOption {
+	value: string;
+	label: string;
+}
+
+export interface SuperbillDoula {
+	staffId: string;
+	name: string;
+}
+
+/**
+Everything the prepare screen offers and starts a new line from, as the API sends it.
+*/
+export interface SuperbillOptions {
+	serviceTypes: SuperbillOption[];
+	placesOfService: SuperbillOption[];
+	diagnosisCodes: SuperbillOption[];
+	procedureCodes: string[];
+	doulas: SuperbillDoula[];
+	defaults: { serviceType: ServiceType; procedureCode: string; placeOfService: string; diagnosisCode: string };
+}
+
 export interface SuperbillDraft {
 	superbillId: string;
 	engagementId: string;
@@ -35,6 +56,7 @@ export interface SuperbillDraft {
 	onLinesCents: number;
 	onOtherSuperbillsCents: number;
 	leftCents: number;
+	options: SuperbillOptions;
 }
 
 export interface SuperbillSummary {
@@ -51,43 +73,19 @@ export interface SuperbillSummary {
 
 export interface SuperbillList {
 	items: SuperbillSummary[];
-	hasMore: boolean;
 	amountPaidCents: number;
 	issuedChargesCents: number;
 	outOfDate: boolean;
 }
 
-export const SERVICE_TYPES: readonly { value: ServiceType; label: string }[] = [
-	{ value: 'prenatal', label: 'Prenatal visit' },
-	{ value: 'labor_and_birth', label: 'Labor and birth support' },
-	{ value: 'postpartum', label: 'Postpartum visit' }
-];
-
-export const PLACES_OF_SERVICE: readonly { value: string; label: string }[] = [
-	{ value: '12', label: '12 Home' },
-	{ value: '21', label: '21 Inpatient hospital' },
-	{ value: '25', label: '25 Birthing center' },
-	{ value: '11', label: '11 Office' },
-	{ value: '10', label: "10 Telehealth provided in patient's home" }
-];
-
-export const DIAGNOSIS_CODES: readonly { value: string; label: string }[] = [
-	{ value: 'Z32.2', label: 'Z32.2 Childbirth instruction' },
-	{ value: 'Z32.3', label: 'Z32.3 Childcare instruction' },
-	{ value: 'Z33.1', label: 'Z33.1 Pregnant state, incidental' },
-	{ value: 'Z39.2', label: 'Z39.2 Routine postpartum follow-up' }
-];
-
 export const VOID_REASON_LIMIT = 500;
-
-export const SUGGESTED_PROCEDURE_CODES = ['T1032', 'T1033', 'S9445', '99600', '59899'];
 
 export function superbillsPath(practiceId: string, engagementId: string): string {
 	return `/api/practices/${practiceId}/engagements/${engagementId}/superbills`;
 }
 
 async function readJSON<Body>(response: Response): Promise<Body> {
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return response.json();
 }
 
@@ -99,14 +97,6 @@ export async function loadSuperbill(practiceId: string, engagementId: string, su
 	return readJSON(
 		await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}`)
 	);
-}
-
-/**
-The words a refused save is shown in: the first thing the refusal says about a field, else its message.
-*/
-export async function refusalText(response: Response): Promise<string> {
-	const parsed = await parseRefusal(response, { opaque5xx: false });
-	return Object.values(parsed.details ?? {})[0] ?? parsed.message ?? parsed.text;
 }
 
 /**
@@ -131,24 +121,14 @@ export function centsToDollars(cents: number): string {
 	return (cents / 100).toFixed(2);
 }
 
-export interface SuperbillClient {
+export interface SuperbillClient extends AddressParts {
 	givenName: string;
 	familyName?: string;
 	dateOfBirth?: string;
-	addressLine1?: string;
-	addressLine2?: string;
-	addressLocality?: string;
-	addressRegion?: string;
-	addressPostalCode?: string;
 }
 
-export interface SuperbillProvider {
+export interface SuperbillProvider extends AddressParts {
 	billingName?: string;
-	addressLine1?: string;
-	addressLine2?: string;
-	addressLocality?: string;
-	addressRegion?: string;
-	addressPostalCode?: string;
 	phone?: string;
 	ein?: string;
 	npi?: string;
@@ -211,12 +191,4 @@ export function missingItems(preview: SuperbillPreview): string[] {
 		if (!value) items.push(`The Practice's billing ${word} is missing.`);
 	}
 	return items;
-}
-
-/**
-What an issue that was refused says: the refusal's own sentence.
-*/
-export async function refusalMessage(response: Response): Promise<string> {
-	const parsed = await parseRefusal(response, { opaque5xx: false });
-	return parsed.message ?? parsed.text;
 }

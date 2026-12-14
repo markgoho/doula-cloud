@@ -1,13 +1,10 @@
 /*
- * The Superbill prepare screen (#3392), as the continuum check sees it.
- * `props.data` restates what `+page.ts` returns, the Engagement summary;
- * the draft itself is fetched after mount, so `respond` answers that read.
  * The lines are hostile on purpose: a long doula name, a long Client name,
  * a charge too wide for a narrow card, and a draft over what was paid.
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { RouteFixture } from '../../../../../../routeFixture.js';
-import type { SuperbillDraft, SuperbillLine } from '../superbill.js';
+import type { SuperbillDraft, SuperbillLine, SuperbillOptions } from '../superbill.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
 
@@ -32,6 +29,28 @@ const line = (index: number, overrides: Partial<SuperbillLine> = {}): SuperbillL
 	...overrides
 });
 
+export const options: SuperbillOptions = {
+	serviceTypes: [
+		{ value: 'prenatal', label: 'Prenatal visit' },
+		{ value: 'labor_and_birth', label: 'Labor and birth support' },
+		{ value: 'postpartum', label: 'Postpartum visit' }
+	],
+	placesOfService: [
+		{ value: '12', label: '12 Home' },
+		{ value: '21', label: '21 Inpatient hospital' }
+	],
+	diagnosisCodes: [
+		{ value: 'Z32.2', label: 'Z32.2 Childbirth instruction' },
+		{ value: 'Z39.2', label: 'Z39.2 Routine postpartum follow-up' }
+	],
+	procedureCodes: ['T1032', 'T1033'],
+	doulas: [
+		{ staffId: 'staff-1', name: longDoula },
+		{ staffId: 'staff-2', name: 'Priya Raman' }
+	],
+	defaults: { serviceType: 'prenatal', procedureCode: 'T1032', placeOfService: '12', diagnosisCode: 'Z32.2' }
+};
+
 export const draft: SuperbillDraft = {
 	superbillId: 'superbill-1',
 	engagementId: 'engagement-1',
@@ -46,7 +65,8 @@ export const draft: SuperbillDraft = {
 	amountPaidCents: 450_000,
 	onLinesCents: 29_999_997,
 	onOtherSuperbillsCents: 0,
-	leftCents: -29_549_997
+	leftCents: -29_549_997,
+	options
 };
 
 export const emptyDraft: SuperbillDraft = {

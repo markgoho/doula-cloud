@@ -1,4 +1,4 @@
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
@@ -30,13 +30,13 @@ async function setup(respond: (path: string, init?: RequestInit) => Promise<Resp
 }
 
 describe('The Superbill prepare screen (#3392)', () => {
-	it('names the Client, links back to the Invoices, and shows each line as a card', async () => {
+	it('names the Client, links back to the Superbills, and shows each line as a card', async () => {
 		await setup();
 
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Superbill for Anne-Marie Ochieng-Whitfield' })).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Anne-Marie', exact: true }))
-			.toHaveAttribute('href', `/practices/${fixture.params.practiceId}/engagements/${fixture.params.engagementId}#invoices`);
+			.toHaveAttribute('href', `/practices/${fixture.params.practiceId}/engagements/${fixture.params.engagementId}#superbills`);
 		for (const number of [1, 2, 3]) {
 			await expect.element(page.getByRole('region', { name: new RegExp(`^Line ${number}`) })).toBeVisible();
 		}
@@ -83,16 +83,82 @@ describe('The Superbill prepare screen (#3392)', () => {
 		expect(goto).not.toHaveBeenCalled();
 	});
 
+	it('asks the date of service in three boxes', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('group', { name: 'Date of service' }).first()).toBeVisible();
+		await expect.element(page.getByLabelText('Month').first()).toHaveValue('03');
+		await expect.element(page.getByLabelText('Day').first()).toHaveValue('02');
+		await expect.element(page.getByLabelText('Year').first()).toHaveValue('2027');
+	});
+
+	it('offers the doulas the API sends, and no doula, and sends the one chosen', async () => {
+		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse(draft) : toApiResponder(fixture)(path)));
+
+		const third = page.getByLabelText('Doula').nth(2);
+		await expect.element(third).toHaveValue('');
+		await third.selectOptions('staff-2');
+		await page.getByRole('button', { name: 'Save lines' }).click();
+
+		await expect.element(page.getByText('Lines saved.')).toBeVisible();
+		const put = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'PUT');
+		const body = JSON.parse(put![1].body as string) as { lines: { staffId?: string }[] };
+		expect(body.lines.map((line) => line.staffId)).toEqual(['staff-1', 'staff-1', 'staff-2']);
+	});
+
+	it('starts a new line from the defaults the API sends', async () => {
+		await setup();
+
+		await page.getByRole('button', { name: 'Add a line' }).click();
+
+		const region = page.getByRole('region', { name: /^Line 4/ });
+		await expect.element(region.getByLabelText('Procedure code')).toHaveValue('T1032');
+		await expect.element(region.getByLabelText('Place of service')).toHaveValue('12');
+		await expect.element(region.getByLabelText('Diagnosis code')).toHaveValue('Z32.2');
+		await expect.element(region.getByLabelText('Doula')).toHaveValue('');
+	});
+
+	it('names a charge that is not an amount beside its field, and sends nothing', async () => {
+		await setup();
+
+		await page.getByLabelText('Charge').first().fill('lots');
+		await page.getByRole('button', { name: 'Save lines' }).click();
+
+		await expect.element(page.getByRole('alert').filter({ hasText: 'Enter the charge in dollars' }).first()).toBeVisible();
+		expect(page.getByRole('link', { name: 'Enter the charge in dollars, like 75.00' }).elements()).toHaveLength(1);
+		expect(apiFetchWithSession.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+	});
+
+	it('names a date that is not real beside its boxes', async () => {
+		await setup();
+
+		await page.getByLabelText('Month').first().fill('13');
+		await page.getByRole('button', { name: 'Save lines' }).click();
+
+		await expect.element(page.getByText('Month must be between 1 and 12', { exact: false }).first()).toBeVisible();
+		expect(apiFetchWithSession.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+	});
+
+	it('saves when Enter is pressed in a field', async () => {
+		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse(draft) : toApiResponder(fixture)(path)));
+
+		await page.getByLabelText('Minutes').first().click();
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByText('Lines saved.')).toBeVisible();
+	});
+
 	it('shows what the server refused in words', async () => {
 		await setup((path, init) =>
 			init?.method === 'PUT'
-				? jsonResponse({ code: 'INVALID_ARGUMENT', message: 'A line is not valid.', details: { 'lines[0].serviceDate': 'The date of service cannot be in the future' } }, 400)
+				? jsonResponse({ code: 'INVALID_ARGUMENT', message: 'A line is not valid.', details: { 'lines[0].procedureCode': 'Enter a procedure code of 5 letters or numbers, like T1032' } }, 400)
 				: toApiResponder(fixture)(path)
 		);
 
 		await page.getByRole('button', { name: 'Save lines' }).click();
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('The date of service cannot be in the future');
+		await expect.element(page.getByRole('alert').first()).toHaveTextContent('Enter a procedure code of 5 letters or numbers');
+		await expect.element(page.getByRole('link', { name: /Enter a procedure code/ })).toHaveAttribute('href', '#line-0-code');
 	});
 
 	it('adds a line and removes one', async () => {
@@ -104,7 +170,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 		expect(page.getByRole('region', { name: /^Line 4/ }).elements()).toHaveLength(0);
 	});
 
-	it('deletes the draft after asking, then returns to the Invoices', async () => {
+	it('deletes the draft after asking, then returns to the Superbills', async () => {
 		await setup((path, init) => (init?.method === 'DELETE' ? new Response(undefined, { status: 204 }) : toApiResponder(fixture)(path)));
 
 		await page.getByRole('button', { name: 'Delete this draft' }).click();
@@ -113,7 +179,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 		await page.getByRole('button', { name: 'Delete this draft' }).click();
 		await page.getByRole('button', { name: 'Yes, delete this draft' }).click();
 
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(expect.stringContaining('#invoices')));
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(expect.stringContaining('#superbills')));
 	});
 
 	it('says why a delete was refused', async () => {

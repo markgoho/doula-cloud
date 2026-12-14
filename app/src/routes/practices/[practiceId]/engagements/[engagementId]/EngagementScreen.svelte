@@ -80,6 +80,7 @@
 		offersLine,
 		onCallLine,
 		planLine,
+		superbillsLine,
 		visitsLine,
 		type LineState,
 		type ReadStatus
@@ -136,6 +137,8 @@
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import SuperbillSection from './SuperbillSection.svelte';
+	import type { SuperbillList } from './superbills/superbill.js';
+	import { PageRead } from '#lib/pageRead.svelte.js';
 	import {
 		loadInvoices,
 		loadContractorInvoices,
@@ -229,6 +232,7 @@
 	// contract.ts's downloadSignedContractPdf hits the real endpoint,
 	// which refuses a contractor on its own.
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(data.session));
+	const superbillRead = new PageRead<SuperbillList>();
 	// A Visit's day and time are the Practice's own (ADR-0036), here as on the Schedule.
 	const timeZone = $derived(data.session.timezone);
 	const canReadContractMoney = $derived(!isAmbientContractor(data.session));
@@ -1818,7 +1822,8 @@ if (contractBilling) {
 			hasCarePlan: detail.hasCarePlan,
 			hasBirthPlan: detail.hasBirthPlan,
 			isOffersVisible,
-			isDoulaFeesVisible
+			isDoulaFeesVisible,
+			isSuperbillsVisible: isPracticeOwnerOrAdmin
 		})
 	);
 	const sectionContent = {
@@ -1829,6 +1834,7 @@ if (contractBilling) {
 		'Care Plan': () => carePlanSection,
 		'Birth Plan': () => birthPlanSection,
 		Invoices: () => invoicesSection,
+		Superbills: () => superbillsSection,
 		Offers: () => offersSection,
 		'Doula fees': () => doulaFeesSection,
 		Messages: () => messagesSection,
@@ -1919,6 +1925,12 @@ if (contractBilling) {
 				owed: canReadContractMoney ? owed : undefined,
 				open: canReadContractMoney ? undefined : contractorOpen,
 				formatDay
+			}),
+			Superbills: superbillsLine({
+				read: superbillRead.state.status === 'loaded' ? 'ready' : (superbillRead.state.status === 'failed' ? 'failed' : 'loading'),
+				issuedCount: superbillRead.value?.items.filter((item) => item.status === 'issued').length ?? 0,
+				draftCount: superbillRead.value?.items.filter((item) => item.status === 'draft').length ?? 0,
+				isOutOfDate: superbillRead.value?.outOfDate ?? false
 			}),
 			Offers: offersLine({
 				read: offersState.hasSettled ? (offersState.value === undefined ? 'failed' : 'ready') : 'loading',
@@ -2880,12 +2892,13 @@ if (contractBilling) {
 		<Skeleton label="Loading the Invoices" />
 	{:else if contract && contract.status !== 'draft' && contract.status !== 'sent'}
 		{@render invoicesBody(contract.status)}
-		{#if isPracticeOwnerOrAdmin}
-			<SuperbillSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} />
-		{/if}
 	{:else}
 		<Text text="Invoices start once {detail.clientName} signs the Contract." />
 	{/if}
+{/snippet}
+
+{#snippet superbillsSection()}
+	<SuperbillSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={superbillRead} />
 {/snippet}
 
 {#snippet invoicesBody(contractStatus: string)}

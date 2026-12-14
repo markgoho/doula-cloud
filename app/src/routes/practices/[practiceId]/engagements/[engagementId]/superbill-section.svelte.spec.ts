@@ -5,6 +5,7 @@ import '#lib/styles/app.css';
 import { jsonResponse } from '#lib/testResponse.js';
 import { NOT_ENTERED, addressAnswer, centsToDollars, dollarsToCents, missingItems, namedDoulas, type SuperbillPreview } from './superbills/superbill.js';
 import SuperbillSection from './SuperbillSection.svelte';
+import { options } from './superbills/[superbillId]/page.fixture.js';
 
 // jscpd:ignore-start -- the spec's own mocks of the API and navigation, which a spec file must declare itself
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
@@ -20,7 +21,6 @@ const list = {
 		{ superbillId: 'sb-1', status: 'draft', createdAt: '2027-03-20T16:00:00Z', lineCount: 1, totalCents: 5000 },
 		{ superbillId: 'sb-2', status: 'issued', reference: 'SB-0001', createdAt: '2027-03-01T16:00:00Z', issuedAt: '2027-03-02T16:00:00Z', lineCount: 3, totalCents: 450_000 }
 	],
-	hasMore: false,
 	amountPaidCents: 450_000,
 	issuedChargesCents: 450_000,
 	outOfDate: false
@@ -188,7 +188,7 @@ describe('Charges typed as dollars', () => {
 
 describe('What a Superbill is missing', () => {
 	const line = { lineId: 'l1', serviceDate: '2027-03-01', serviceType: 'prenatal', procedureCode: 'T1032', units: 4, placeOfService: '12', diagnosisCode: 'Z32.2', chargeCents: 5000 } as const;
-	const draft = { superbillId: 's', engagementId: 'e', status: 'draft', createdAt: '', amountPaidCents: 0, onLinesCents: 0, onOtherSuperbillsCents: 0, leftCents: 0 } as const;
+	const draft = { superbillId: 's', engagementId: 'e', status: 'draft', createdAt: '', amountPaidCents: 0, onLinesCents: 0, onOtherSuperbillsCents: 0, leftCents: 0, options } as const;
 	const complete: SuperbillPreview = {
 		draft: { ...draft, lines: [{ ...line, staffId: 'd1', staffName: 'Ana', staffNpi: '1234567893' }] },
 		client: { givenName: 'Nadia', dateOfBirth: '1991-05-04', addressLine1: '1 Main St' },

@@ -103,12 +103,6 @@ const typicalRoster = {
 	}
 };
 
-/*
- * Two Doulas beside the base Members: one with an NPI on file, one
- * without, whose long name and email sit in the row beside the words
- * "no NPI on file". The Owner and the role-less contractor above hold no
- * NPI either and are not marked, because only a Doula needs one.
- */
 export const noNpiRoster = {
 	...roster,
 	members: [

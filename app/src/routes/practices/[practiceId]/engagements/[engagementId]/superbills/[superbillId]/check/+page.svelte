@@ -1,13 +1,8 @@
 <script lang="ts">
-	/*
-	 * The end of preparing a Superbill (#3393, GOV.UK's Check answers
-	 * pattern): everything the document will carry and everything it lacks,
-	 * with a way back to each, and the one write that issues it. Nothing
-	 * missing blocks the press; the server refuses only what breaks a rule.
-	 */
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { formatPhoneNumber } from '#lib/contactDetails.js';
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { formatMoney } from '#lib/money.js';
@@ -24,13 +19,10 @@
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import {
 		NOT_ENTERED,
-		PLACES_OF_SERVICE,
-		SERVICE_TYPES,
 		addressAnswer,
 		loadPreview,
 		missingItems,
 		namedDoulas,
-		refusalMessage,
 		superbillsPath,
 		type SuperbillPreview
 	} from '../../superbill.js';
@@ -47,7 +39,9 @@
 	const prepareHref = $derived(
 		resolve('/practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]', { practiceId, engagementId, superbillId })
 	);
-	const engagementHref = $derived(`${resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId })}#invoices`);
+	const engagementHref = $derived(resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId }));
+	const superbillsHref = $derived(`${engagementHref}#superbills`);
+	const invoicesHref = $derived(`${engagementHref}#invoices`);
 	const clientHref = $derived(resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId: data.clientId }));
 	const billingHref = $derived(resolve('/practices/[practiceId]/settings/billing-details', { practiceId }));
 	const staffHref = $derived(resolve('/practices/[practiceId]/staff', { practiceId }));
@@ -110,12 +104,12 @@
 				answers: [
 					...draft.lines.map((line, index) => ({
 						label: `Line ${index + 1}`,
-						value: `${line.serviceDate}, ${labelOf(SERVICE_TYPES, line.serviceType)}, ${line.procedureCode}${line.modifier ? `-${line.modifier}` : ''}, ${line.units} ${line.units === 1 ? 'unit' : 'units'}, ${labelOf(PLACES_OF_SERVICE, line.placeOfService)}, diagnosis ${line.diagnosisCode}, ${formatMoney(line.chargeCents, 'usd')}`,
+						value: `${line.serviceDate}, ${labelOf(draft.options.serviceTypes, line.serviceType)}, ${line.procedureCode}${line.modifier ? `-${line.modifier}` : ''}, ${line.units} ${line.units === 1 ? 'unit' : 'units'}, ${labelOf(draft.options.placesOfService, line.placeOfService)}, diagnosis ${line.diagnosisCode}, ${formatMoney(line.chargeCents, 'usd')}`,
 						changeHref: prepareHref,
 						changes: `line ${index + 1}`
 					})),
 					{ label: 'Total charges', value: formatMoney(draft.onLinesCents, 'usd'), changeHref: prepareHref, changes: 'the charges' },
-					{ label: 'Paid so far', value: formatMoney(draft.amountPaidCents, 'usd'), changeHref: engagementHref, changes: 'what has been paid' }
+					{ label: 'Paid so far', value: formatMoney(draft.amountPaidCents, 'usd'), changeHref: invoicesHref, changes: 'what has been paid' }
 				]
 			}
 		];
@@ -127,10 +121,10 @@
 		await submission.run(async () => {
 			const response = await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}/issue`, { method: 'POST' });
 			if (!response.ok) {
-				throw new Error(await refusalMessage(response));
+				throw new Error(await apiErrorMessage(response));
 			}
 			const issued = (await response.json()) as { reference: string };
-			await gotoWithOutcome(engagementHref, `Superbill ${issued.reference} issued.`);
+			await gotoWithOutcome(superbillsHref, `Superbill ${issued.reference} issued.`);
 		}, orThrownMessage);
 	}
 </script>

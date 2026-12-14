@@ -244,9 +244,7 @@
 		   width a 1440px window minus its gutters never reached, so the
 		   roster never showed as a table. Measured 2026-10-26: the typical
 		   screen's table needs 1094px on macOS/Chromium, and 68.5rem
-		   (1096px) was the floor, with no margin beyond it; the Roles cell's
-		   "no NPI on file" (#3391) on the typical screen's one Doula without
-		   an NPI needs 1127px, so the floor is 70.5rem (1128px).
+		   (1096px) was the floor; #3391's Roles cell needs 70.5rem (1128px).
 		   `DataTable.svelte`'s floor
 		   comment says why the floor is the route's own. */
 		.members-table {

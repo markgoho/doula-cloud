@@ -745,7 +745,6 @@ export const withAnOutOfDateSuperbill: RouteVariant<RouteParameters> = {
 			items: [
 				{ superbillId: 'superbill-1', status: 'issued', reference: 'SB-9999', createdAt: '2027-03-01T16:00:00Z', issuedAt: '2027-03-02T16:00:00Z', lineCount: 3, totalCents: 450_000 }
 			],
-			hasMore: false,
 			amountPaidCents: 123_456,
 			issuedChargesCents: 450_000,
 			outOfDate: true
@@ -1064,7 +1063,6 @@ export const fixture: RouteFixture<RouteParameters> = {
 						totalCents: 300_000
 					}
 				],
-				hasMore: false,
 				amountPaidCents: 450_000,
 				issuedChargesCents: 450_000,
 				outOfDate: false

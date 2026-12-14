@@ -2265,6 +2265,14 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Invoices' }).first()).toHaveAttribute('href', '#invoices');
 	});
 
+	it('shows the Superbills section to an Owner whatever state the Contract is in', async () => {
+		await setupWithContract(() => mockNoContract(birthRateOnly), fixtureDetail, ownerSession);
+		await openSection('Superbills');
+
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Superbills', exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('region', { name: 'Superbills', exact: true }).getByText('SB-9999, Issued')).toBeVisible();
+	});
+
 	it('says a never-invited Client signs in the portal, and offers the invite beside Create', async () => {
 		await setupWithContract(() => mockNoContract(birthRateOnly), fixtureDetail, ownerSession);
 		await openSection('Contract');
@@ -2397,6 +2405,7 @@ describe('the order of the sections (#2146)', () => {
 			'Visits',
 			'Messages',
 			'Invoices',
+			'Superbills',
 			'Birth outcome',
 			'Contract',
 			'Birth Plan',
