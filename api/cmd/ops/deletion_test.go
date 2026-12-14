@@ -70,19 +70,7 @@ func TestDeletionCheck_StatesThePracticeItsMarkAndWhatWouldRefuseIt(t *testing.T
 }
 
 func TestDeletion_AnUnknownOrDeletedPracticeIsNotFound(t *testing.T) {
-	s := newDeletionStack(t, true)
-	cookie := s.signedInCookie()
-	gone := testdb.SeedPractice(t, s.db, "Gone")
-	testdb.SeedPracticeDeletion(t, s.db, gone, listSignedUp, listGrantedAt, &listGrantedAt)
-
-	for _, id := range []string{malformedPracticeID, unknownPracticeID, gone} {
-		if w := s.send(http.MethodGet, "/api/practices/"+id+"/deletion", cookie, nil, nil); w.Code != http.StatusNotFound {
-			t.Errorf("%s: status = %d, want 404", id, w.Code)
-		}
-		if w := s.postKeyed("/api/practices/"+id+"/deletion", cookie, "k", map[string]any{}); w.Code != http.StatusNotFound {
-			t.Errorf("%s: start status = %d, want 404", id, w.Code)
-		}
-	}
+	requireNotFound(t, newDeletionStack(t, true).opsStack, "/deletion", map[string]any{})
 }
 
 func TestDeletion_StartsTheSameWindowAnOwnersDeletionOpens(t *testing.T) {
@@ -133,9 +121,7 @@ func TestDeletion_ARetryUnderTheSameKeyIsTheSameDeletion(t *testing.T) {
 
 	second := s.start(cookie)
 
-	if second.Code != http.StatusOK || second.Body.String() != first.Body.String() {
-		t.Errorf("retry = %d %s, want 200 %s", second.Code, second.Body, first.Body)
-	}
+	requireReplay(t, first, second)
 	if s.acts() != 1 || s.outbox() != 2 {
 		t.Errorf("acts = %d, outbox rows = %d, want 1 and 2", s.acts(), s.outbox())
 	}
@@ -164,12 +150,7 @@ func TestDeletion_RefusesWhatItMustNotDelete(t *testing.T) {
 
 			w := s.start(s.signedInCookie())
 
-			if w.Code != http.StatusConflict {
-				t.Fatalf("status = %d, want 409; body %s", w.Code, w.Body)
-			}
-			if got := decodeError(t, w).Message; got != tc.want {
-				t.Errorf("message = %q, want %q", got, tc.want)
-			}
+			requireConflict(t, w, tc.want)
 			if s.standing() != before || s.acts() != 0 {
 				t.Errorf("standing = %s (was %s), acts = %d, want no change and no act", s.standing(), before, s.acts())
 			}

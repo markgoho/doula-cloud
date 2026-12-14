@@ -44,25 +44,12 @@ type deletionActDetails struct {
 // facts, answering 404 or 500 itself when it cannot; the caller rolls back.
 func beginDeletion(w http.ResponseWriter, r *http.Request, db *sql.DB, practiceID string) (*sql.Tx, deletionView, bool) {
 	var v deletionView
-	tx, ok := dbtx.Begin(w, r, db)
-	if !ok {
-		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
-		return nil, v, false
-	}
 	var standing string
 	var finalizeAt sql.NullTime
-	err := tx.QueryRowContext(r.Context(),
+	tx, ok := beginPracticeRead(w, r, db,
 		`SELECT practice_name, for_testing, standing, finalize_at, has_unsettled_invoices FROM ops_practice_deletion($1)`, practiceID,
-	).Scan(&v.PracticeName, &v.ForTesting, &standing, &finalizeAt, &v.HasUnsettledInvoices)
-	if errors.Is(err, sql.ErrNoRows) {
-		dbtx.Rollback(tx)
-		apierr.Write(w, http.StatusNotFound, apierr.CodeNotFound, msgPracticeNotFound, nil)
-		return nil, v, false
-	}
-	if err != nil {
-		// coverage:ignore reason: DB failure, not exercised by unit tests
-		dbtx.Rollback(tx)
-		writeInternal(w)
+		&v.PracticeName, &v.ForTesting, &standing, &finalizeAt, &v.HasUnsettledInvoices)
+	if !ok {
 		return nil, v, false
 	}
 	v.Pending = standing != string(practicedeletion.StandingActive)
@@ -163,17 +150,8 @@ func deletionAct(db *sql.DB) http.HandlerFunc {
 		diff, _ := json.Marshal(struct {
 			FinalizeAt time.Time `json:"finalizeAt"`
 		}{finalizeAt})
-		if err := activity.Record(r.Context(), tx, activity.Entry{
-			PracticeID:  practiceID,
-			SubjectKind: activity.SubjectPractice,
-			SubjectID:   practiceID,
-			Action:      string(activity.ActionPracticeDeletionRequested),
-			Diff:        diff,
-			Actor:       activity.OperatorActor(actID),
-			CreatedAt:   now,
-		}); err != nil {
-			// coverage:ignore reason: DB failure, not exercised by unit tests
-			writeInternal(w)
+		if !recordPracticeActivity(w, r, tx, practiceID, string(activity.ActionPracticeDeletionRequested), actID, diff, now) {
+			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
 		if !dbtx.Commit(w, tx) {

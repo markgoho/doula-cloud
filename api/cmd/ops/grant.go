@@ -182,17 +182,8 @@ func foundingGrantAct(db *sql.DB) http.HandlerFunc {
 		}
 
 		diff, _ := json.Marshal(foundingGrantDiff{StaffCount: p.StaffCount, Credits: p.Credits})
-		if err := activity.Record(r.Context(), tx, activity.Entry{
-			PracticeID:  practiceID,
-			SubjectKind: activity.SubjectPractice,
-			SubjectID:   practiceID,
-			Action:      string(activity.ActionFoundingGrantIssued),
-			Diff:        diff,
-			Actor:       activity.OperatorActor(actID),
-			CreatedAt:   now,
-		}); err != nil {
-			// coverage:ignore reason: DB failure, not exercised by unit tests
-			writeInternal(w)
+		if !recordPracticeActivity(w, r, tx, practiceID, string(activity.ActionFoundingGrantIssued), actID, diff, now) {
+			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
 		if !dbtx.Commit(w, tx) {
