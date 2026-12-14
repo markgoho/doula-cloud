@@ -74,11 +74,18 @@ func (e *env) signedContract(opts ...fixture.EngagementOption) (engagementID, co
 // empty.
 func (e *env) stripeInvoice(stripeInvoiceID, accountID string) (invoiceID string) {
 	e.T.Helper()
-	_, contractID := e.signedContract()
+	_, invoiceID = e.cardInvoiceIn(stripeInvoiceID, accountID)
+	return invoiceID
+}
+
+// cardInvoiceIn is stripeInvoice that also returns the Engagement.
+func (e *env) cardInvoiceIn(paymentIntentID, accountID string) (engagementID, invoiceID string) {
+	e.T.Helper()
+	engagementID, contractID := e.signedContract()
 	if accountID != "" {
 		seedConnectAccount(e.T, e.DB, e.Practice.ID, accountID)
 	}
-	return seedInvoice(e.T, e.DB, e.Practice.ID, contractID, stripeInvoiceID, invoiceStatusOpen, 15000, time.Now())
+	return engagementID, seedInvoice(e.T, e.DB, e.Practice.ID, contractID, paymentIntentID, invoiceStatusOpen, 15000, time.Now())
 }
 
 func (e *env) activityCount(action, engagementID string) int {
@@ -259,10 +266,10 @@ func TestPostManualPaymentHandler_RefusesTheRequest(t *testing.T) {
 	}
 }
 
-// TestPostManualPaymentHandler_CardInvoiceRecordsLocallyWithNoStripeCall
+// TestPostManualPaymentHandler_CardInvoiceRecordsLocallyWithNoStripeCharge
 // proves recording a Payment against a card-mode Invoice writes the manual
-// Payment, pays the Invoice and reaches Stripe not at all (#3424).
-func TestPostManualPaymentHandler_CardInvoiceRecordsLocallyWithNoStripeCall(t *testing.T) {
+// Payment, pays the Invoice and makes no Stripe charge or refund (#3424).
+func TestPostManualPaymentHandler_CardInvoiceRecordsLocallyWithNoStripeCharge(t *testing.T) {
 	e := newEnv(t)
 	invoiceID := e.stripeInvoice("pi_pay_manual", "acct_pay_manual")
 
@@ -271,8 +278,8 @@ func TestPostManualPaymentHandler_CardInvoiceRecordsLocallyWithNoStripeCall(t *t
 	if status := invoiceStatusFor(t, e.DB, invoiceID); status != invoiceStatusPaid {
 		t.Fatalf("invoice status = %q, want %q", status, invoiceStatusPaid)
 	}
-	if got := len(e.Stripe.CreatePaymentIntentCalls) + len(e.Stripe.RetrievePaymentIntentCalls); got != 0 {
-		t.Fatalf("Stripe PaymentIntent calls = %d, want 0", got)
+	if got := len(e.Stripe.CreatePaymentIntentCalls) + len(e.Stripe.CreateRefundCalls); got != 0 {
+		t.Fatalf("Stripe charges or refunds made = %d, want 0", got)
 	}
 }
 
@@ -340,10 +347,9 @@ func TestPostInvoiceTransitionHandler_HappyPath(t *testing.T) {
 }
 
 // TestPostInvoiceTransitionHandler_Refusals proves the refusals void and
-// write-off share: a Stripe-backed Invoice cannot be ended here, nor one
-// that is not open, nor one a Doula asks for (AC7's "a test for each
-// refusal" names both acts), and an unknown or malformed Invoice id is
-// refused.
+// write-off share: an Invoice that is not open cannot be ended, nor can one
+// a Doula asks for (AC7's "a test for each refusal" names both acts), and an
+// unknown or malformed Invoice id is refused.
 func TestPostInvoiceTransitionHandler_Refusals(t *testing.T) {
 	for _, tc := range byHandTransitions {
 		for _, refusal := range []struct {
@@ -353,7 +359,6 @@ func TestPostInvoiceTransitionHandler_Refusals(t *testing.T) {
 			id      string
 			want    int
 		}{
-			{"a Stripe-backed Invoice", tc.staff, func(e *env) string { id := e.stripeInvoice("in_"+tc.action+"_stripe", ""); return id }, "", http.StatusConflict},
 			{"an Invoice that is not open", tc.staff, func(e *env) string {
 				_, id := e.byHandInvoice()
 				if _, err := e.DB.Admin.ExecContext(e.T.Context(), `UPDATE invoices SET status = 'paid', paid_at = now() WHERE id = $1`, id); err != nil {

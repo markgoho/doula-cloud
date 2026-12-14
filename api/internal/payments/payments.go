@@ -271,6 +271,13 @@ type Client interface {
 	// PaymentIntent's client secret, and its status says whether it can
 	// still be paid.
 	RetrievePaymentIntent(ctx context.Context, accountID, paymentIntentID string) (PaymentIntent, error)
+	// CancelPaymentIntent cancels paymentIntentID on accountID's connected
+	// account (#3426, ADR-0076), so a Client can no longer pay an Invoice
+	// that a Staff member has just recorded a Payment against, voided or
+	// written off. The signature is the whole contract: the account and the
+	// PaymentIntent id, with no reason, note or other parameter that could
+	// carry anything about anyone to Stripe.
+	CancelPaymentIntent(ctx context.Context, accountID, paymentIntentID string) error
 	// VerifyWebhookSignature verifies payload was sent by Stripe using
 	// secret and the Stripe-Signature header value sigHeader, returning
 	// the decoded event's raw JSON on success. This is the v1 *snapshot*

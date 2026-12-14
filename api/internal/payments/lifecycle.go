@@ -63,7 +63,6 @@ type InvoiceTransition struct {
 // The two rails, as a Transition's Rails names them.
 var (
 	stripeRail = []BillingMode{BillingModeStripe}
-	byHandRail = []BillingMode{BillingModeByHand}
 	eitherRail = []BillingMode{BillingModeStripe, BillingModeByHand}
 )
 
@@ -74,26 +73,24 @@ var TransitionRecordPayment = InvoiceTransition{
 	Rails: eitherRail, By: MovedByStaff, WrongStatus: MsgInvoiceNotOpen,
 }
 
-// TransitionVoid is PostVoidInvoiceHandler (#271).
+// TransitionVoid is PostVoidInvoiceHandler (#271), on either rail (#3426).
 var TransitionVoid = InvoiceTransition{
 	Name: "void", From: []invoicestatus.Status{invoicestatus.Open}, To: invoicestatus.Void,
-	Rails: byHandRail, By: MovedByStaff,
-	WrongRail: MsgStripeInvoiceCannotBeVoidedOrWrittenOff, WrongStatus: MsgInvoiceNotOpen,
+	Rails: eitherRail, By: MovedByStaff, WrongStatus: MsgInvoiceNotOpen,
 }
 
-// TransitionWriteOff is PostWriteOffInvoiceHandler (#271).
+// TransitionWriteOff is PostWriteOffInvoiceHandler (#271), on either rail (#3426).
 var TransitionWriteOff = InvoiceTransition{
 	Name: "write off", From: []invoicestatus.Status{invoicestatus.Open}, To: invoicestatus.Uncollectible,
-	Rails: byHandRail, By: MovedByStaff,
-	WrongRail: MsgStripeInvoiceCannotBeVoidedOrWrittenOff, WrongStatus: MsgInvoiceNotOpen,
+	Rails: eitherRail, By: MovedByStaff, WrongStatus: MsgInvoiceNotOpen,
 }
 
 // TransitionReversePayment is PostReversePaymentHandler (#945): a by-hand
-// Payment that never really arrived, so the Invoice is owed again.
+// Payment that never really arrived, so the Invoice is owed again, on either
+// rail (#3426); a card Payment is refunded, never reversed.
 var TransitionReversePayment = InvoiceTransition{
 	Name: "reverse a payment", From: []invoicestatus.Status{invoicestatus.Paid}, To: invoicestatus.Open,
-	Rails: byHandRail, By: MovedByStaff,
-	WrongRail: MsgStripeInvoiceCannotBeReversed, WrongStatus: MsgInvoiceNotPaid,
+	Rails: eitherRail, By: MovedByStaff, WrongStatus: MsgInvoiceNotPaid,
 }
 
 // TransitionRefund is PostRefundPaymentHandler's precondition (#1009): a

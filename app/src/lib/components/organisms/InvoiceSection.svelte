@@ -802,7 +802,7 @@
 	{@const canRefund = invoice.activePaymentId !== undefined && invoice.refundableCents > 0}
 	{@const canReverse = invoice.activePaymentId !== undefined && invoice.reversible}
 	{@const hasActs = isOwnerOrAdmin && (isOpenToSettle || canRefund || canReverse)}
-	{@const isSettleOffered = isOpenToSettle && invoice.billingMode === 'by_hand'}
+	{@const isSettleOffered = isOpenToSettle && !invoice.paymentProcessing}
 	{@const isSettling = settling?.invoiceId === invoice.id}
 	<stack-l space="var(--space-related)">
 		<SummaryList rows={detailRows(invoice)} />

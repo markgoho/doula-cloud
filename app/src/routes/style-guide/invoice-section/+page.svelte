@@ -450,8 +450,8 @@
 	</section>
 
 	<!-- #271: Owner/Admin, an open by-hand Invoice -- Record payment, Void
-	     and Write off all offered; a Stripe-backed open Invoice below
-	     offers only Record payment. -->
+	     and Write off all offered; an open Invoice raised by card below
+	     offers them too. -->
 	<section>
 		<h2>Owner or Admin: recording a Payment, voiding, or writing off</h2>
 		<InvoiceSection

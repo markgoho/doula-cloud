@@ -41,6 +41,22 @@ func TestPaymentIntentCreateParams(t *testing.T) {
 	}
 }
 
+// TestPaymentIntentCancelParams holds what #3426's CancelPaymentIntent sends
+// to Stripe: the connected account's header and the PaymentIntent id in the
+// path, and no cancellation reason, expansion, metadata or idempotency key.
+func TestPaymentIntentCancelParams(t *testing.T) {
+	params := paymentIntentCancelParams("acct_cancel")
+
+	if params.StripeAccount == nil || *params.StripeAccount != "acct_cancel" {
+		t.Fatalf("StripeAccount = %v, want acct_cancel", params.StripeAccount)
+	}
+	want := &stripe.PaymentIntentCancelParams{}
+	want.StripeAccount = params.StripeAccount
+	if !reflect.DeepEqual(params, want) {
+		t.Fatalf("params carry something beyond the account:\n got %+v\nwant %+v", params, want)
+	}
+}
+
 func TestPaymentIntentOf(t *testing.T) {
 	got := paymentIntentOf(&stripe.PaymentIntent{
 		ID: "pi_1", ClientSecret: "pi_1_secret", Status: stripe.PaymentIntentStatusProcessing,

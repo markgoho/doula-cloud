@@ -115,6 +115,11 @@ type FakeClient struct {
 	CreatePaymentIntentErr   error
 	RetrievePaymentIntentErr error
 
+	// CancelPaymentIntentCalls records every CancelPaymentIntent call
+	// (#3426); CancelPaymentIntentErr fails them.
+	CancelPaymentIntentCalls []FakeCancelPaymentIntentCall
+	CancelPaymentIntentErr   error
+
 	CreateAccountErr     error
 	CreateAccountLinkErr error
 	RetrieveAccountErr   error
@@ -344,6 +349,22 @@ type FakeCreatePaymentIntentCall struct {
 // FakeRetrievePaymentIntentCall is one RetrievePaymentIntent call.
 type FakeRetrievePaymentIntentCall struct {
 	AccountID, PaymentIntentID string
+}
+
+// FakeCancelPaymentIntentCall records one CancelPaymentIntent call -- every
+// argument the handler passed the port, which is the whole of what reaches
+// Stripe.
+type FakeCancelPaymentIntentCall struct {
+	AccountID, PaymentIntentID string
+}
+
+// CancelPaymentIntent records the call, or returns CancelPaymentIntentErr if
+// a test set one.
+func (f *FakeClient) CancelPaymentIntent(_ context.Context, accountID, paymentIntentID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.CancelPaymentIntentCalls = append(f.CancelPaymentIntentCalls, FakeCancelPaymentIntentCall{AccountID: accountID, PaymentIntentID: paymentIntentID})
+	return f.CancelPaymentIntentErr
 }
 
 // FakePaymentIntentSecret is the deterministic client secret the fake

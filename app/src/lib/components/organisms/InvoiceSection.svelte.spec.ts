@@ -98,7 +98,7 @@ const invoicePaid: Invoice = {
 };
 
 // A paid Stripe-backed Invoice covered by a card Payment (#1009): Return
-// money is offered, Reverse payment never is (#945 refuses that rail).
+// money is offered, Reverse payment never is (a card Payment is refunded, never reversed).
 const invoicePaidByCard: Invoice = {
 	...invoicePaid,
 	id: 'inv-4',
@@ -108,9 +108,9 @@ const invoicePaidByCard: Invoice = {
 };
 
 // A paid by-hand Invoice with an active Payment (#945) -- the one state
-// that renders the "Reverse payment" action. A Stripe-backed paid
-// Invoice (invoicePaid above) never carries activePaymentId, since
-// reversal refuses that case outright.
+// that renders the "Reverse payment" action. A paid Invoice covered by a
+// card Payment (invoicePaid above) is not reversible, since
+// a card Payment is refunded, never reversed.
 const invoicePaidByHand: Invoice = {
 	id: 'inv-3',
 	contractId: 'contract-1',
@@ -1083,14 +1083,21 @@ describe('InvoiceSection.svelte', () => {
 		});
 	});
 
-	describe('void and write off a by-hand Invoice (#271)', () => {
+	describe('void and write off an open Invoice (#271, #3426)', () => {
 		const openByHand: Invoice = { ...invoiceOpen, id: 'inv-3', billingMode: 'by_hand', reference: 'INV-0003' };
 
-		it('offers Void and Write off for a by-hand open Invoice, but not for a Stripe-backed one', async () => {
+		it('offers Void and Write off for an open Invoice of either mode', async () => {
 			await setup({ invoices: [invoiceOpen, openByHand], isOwnerOrAdmin: true });
 
-			expect(page.getByRole('button', { name: 'Void' }).all()).toHaveLength(1);
-			expect(page.getByRole('button', { name: 'Write off' }).all()).toHaveLength(1);
+			expect(page.getByRole('button', { name: 'Void' }).all()).toHaveLength(2);
+			expect(page.getByRole('button', { name: 'Write off' }).all()).toHaveLength(2);
+		});
+
+		it('offers no Void or Write off while a payment on the Invoice is on its way (#3426)', async () => {
+			await setup({ invoices: [{ ...invoiceOpen, paymentProcessing: true }], isOwnerOrAdmin: true });
+
+			expect(page.getByRole('button', { name: 'Void' }).all()).toHaveLength(0);
+			expect(page.getByRole('button', { name: 'Write off' }).all()).toHaveLength(0);
 		});
 
 		it('says what Void and Write off each do, under the Buttons they explain', async () => {
@@ -1223,7 +1230,7 @@ describe('InvoiceSection.svelte', () => {
 	});
 
 	describe('reverse a manually recorded Payment (#945)', () => {
-		it('offers Reverse payment for a paid by-hand Invoice with an active Payment, but not for a paid Stripe-backed one', async () => {
+		it('offers Reverse payment for a paid Invoice with an active by-hand Payment, but not for a card Payment', async () => {
 			await setup({ invoices: [invoicePaid, invoicePaidByHand], isOwnerOrAdmin: true });
 
 			await expect.element(page.getByRole('button', { name: 'Reverse payment' })).toBeVisible();

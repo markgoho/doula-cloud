@@ -141,9 +141,8 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// not reverse the same Payment twice (ActReversePayment's own
 	// already-reversed check would 409 the retry regardless, but the
 	// Idempotency-Key still replays the first response rather than
-	// re-running the check). Refused entirely against a Stripe-backed
-	// Invoice -- see PostReversePaymentHandler's own doc comment -- so no
-	// Stripe client call is threaded through here.
+	// re-running the check). It is refused on no mode and sends nothing to
+	// Stripe, so no Stripe client call is threaded through here.
 	ir.ReplayableGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/reverse", false, staffauth.OwnerAndAdmin, PostReversePaymentHandler())
 
 	// Returning money a Client paid (#1009): Owner and Admin only, the same
@@ -167,10 +166,10 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// to these two declarations.
 	ir.ExemptGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/void",
 		"refuses unless the Invoice is open and by-hand, so a retry 409s instead of voiding twice",
-		false, staffauth.OwnerAndAdmin, PostVoidInvoiceHandler())
+		false, staffauth.OwnerAndAdmin, PostVoidInvoiceHandler(client))
 	ir.ExemptGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off",
 		"refuses unless the Invoice is open and by-hand, so a retry 409s instead of writing off twice",
-		false, staffauth.OwnerAndAdmin, PostWriteOffInvoiceHandler())
+		false, staffauth.OwnerAndAdmin, PostWriteOffInvoiceHandler(client))
 
 	// The Client's own money read (#1011): her Invoices on the one
 	// Engagement her session resolved, behind clientauth.Middleware and

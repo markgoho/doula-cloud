@@ -264,14 +264,13 @@ func TestPaymentsTrigger_ReadsUnderTheInsertersRLS(t *testing.T) {
 }
 
 // TestPostReversePaymentHandler_RefusesACardPaymentAsNotThere: the act
-// names by-hand Payments only, so a card Payment on a by-hand-rail check
-// reads as one that is not there -- the 404 a reversal row or an unknown
-// id reads. Reached on a by-hand Invoice whose Payment was seeded as a
-// card one, since a Stripe-backed Invoice is refused at its rail first.
+// names by-hand Payments only, so a card Payment reads as one that is not
+// there -- the 404 a reversal row or an unknown id reads. A card Payment is
+// refunded, never reversed.
 func TestPostReversePaymentHandler_RefusesACardPaymentAsNotThere(t *testing.T) {
 	e := newEnv(t)
-	_, invoiceID := e.byHandInvoice()
-	cardPayment := seedStripePayment(t, e.DB, invoiceID, seedByHandInvoiceAmountCents, "pi_on_by_hand")
+	invoiceID := e.stripeInvoice("pi_card_paid", "acct_card_paid")
+	cardPayment := seedStripePayment(t, e.DB, invoiceID, 15000, "pi_card_paid")
 
 	got := e.postRefused(paymentsPath(invoiceID)+"/"+cardPayment+"/reverse", http.StatusNotFound,
 		reqtest.JSON(payments.ReversePaymentRequest{Reason: "no"}))

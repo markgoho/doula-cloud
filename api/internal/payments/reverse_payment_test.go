@@ -114,25 +114,6 @@ func TestPostReversePaymentHandler_Refusals(t *testing.T) {
 		invoiceStays string
 	}{
 		{
-			// Stripe's own detach_payment call cannot undo a paid_out_of_band
-			// mark (verified in the Sandbox, #945's own issue comment).
-			name: "a Payment against a Stripe-backed Invoice",
-			setup: func(e *env) (string, string) {
-				invoiceID := e.stripeInvoice("in_reverse_stripe", "")
-				if _, err := e.DB.Admin.ExecContext(e.T.Context(), `UPDATE invoices SET status = 'paid', paid_at = now() WHERE id = $1`, invoiceID); err != nil {
-					e.T.Fatalf("seed paid status: %v", err)
-				}
-				if _, err := e.DB.Admin.ExecContext(e.T.Context(),
-					`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, method) VALUES ($1, 15000, now(), 'manual', 'check')`,
-					invoiceID,
-				); err != nil {
-					e.T.Fatalf("seed manual payment on stripe-backed invoice: %v", err)
-				}
-				return invoiceID, testdb.Scalar[string](e.T, e.DB.Admin, `SELECT id FROM payments WHERE invoice_id = $1`, invoiceID)
-			},
-			reason: "wrong invoice", want: http.StatusConflict, invoiceStays: invoiceStatusPaid,
-		},
-		{
 			name: "an open by-hand Invoice with nothing to reverse",
 			setup: func(e *env) (string, string) {
 				_, invoiceID := e.byHandInvoice()

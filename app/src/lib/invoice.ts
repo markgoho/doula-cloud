@@ -638,8 +638,8 @@ function invoiceActionPath(practiceId: string, invoiceId: string, action: string
 
 /** Records a Payment that did not come through Stripe against invoiceId
  * (#271) -- Owner and Admin only; refused (409) unless the Invoice is
- * currently 'open'. Against a Stripe-backed Invoice this also marks
- * Stripe's own copy paid_out_of_band, so a Stripe-side refusal (502)
+ * currently 'open'. It first cancels an unfinished card payment, and is
+ * refused (409) while one is on its way; a Stripe-side failure (502)
  * fails the whole record closed and nothing is saved. */
 export async function recordPayment(
 	fetcher: Fetcher,
@@ -664,9 +664,9 @@ export async function recordPayment(
 /** Reverses a manually recorded Payment (#945): a new, additive
  * payments row that nets paymentId's amount to zero and returns
  * invoiceId to 'open' once nothing covers it any more. Owner and Admin
- * only, matching recordPayment's own gate. Refused (409) against a
- * Stripe-backed Invoice -- Stripe's own detach_payment call cannot undo
- * a paid_out_of_band mark -- against an Invoice that is not currently
+ * only, matching recordPayment's own gate. Works on an Invoice raised
+ * either way and sends nothing to Stripe. Refused (409) against an
+ * Invoice that is not currently
  * 'paid', or against a Payment already reversed. reason is always
  * required. */
 export async function reversePayment(
@@ -741,10 +741,10 @@ export async function refundPayment(
 	return response.json();
 }
 
-/** voidInvoice and writeOffInvoice (#271) move an open by-hand Invoice
+/** voidInvoice and writeOffInvoice (#271) move an open Invoice
  * off the book without a Payment -- a mistyped amount, or one the
  * Practice has given up on collecting. Both are Owner/Admin only and
- * refused on a Stripe-backed Invoice or one that is not 'open'. */
+ * refused when the Invoice is not 'open' or a payment on it is on its way. */
 async function transitionInvoice(
 	fetcher: Fetcher,
 	practiceId: string,

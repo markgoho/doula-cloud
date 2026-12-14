@@ -588,6 +588,28 @@ func (c *StripeAPIClient) RetrievePaymentIntent(ctx context.Context, accountID, 
 	return paymentIntentOf(pi), nil
 }
 
+// CancelPaymentIntent cancels paymentIntentID on accountID's connected
+// account.
+func (c *StripeAPIClient) CancelPaymentIntent(ctx context.Context, accountID, paymentIntentID string) error {
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	_, err := c.client.V1PaymentIntents.Cancel(ctx, paymentIntentID, paymentIntentCancelParams(accountID))
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	if err != nil {
+		return fmt.Errorf("payments: cancel stripe payment intent: %w", err)
+	}
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	return nil
+}
+
+// paymentIntentCancelParams builds CancelPaymentIntent's request, split out
+// so a test can hold what it sends: the connected account's header and
+// nothing else (#3426, ADR-0076).
+func paymentIntentCancelParams(accountID string) *stripe.PaymentIntentCancelParams {
+	params := &stripe.PaymentIntentCancelParams{}
+	params.StripeAccount = stripe.String(accountID)
+	return params
+}
+
 // paymentIntentOf reads a Stripe PaymentIntent, its payment method
 // expanded when it was retrieved, into the facts the pay screen and the
 // processing webhook need.
