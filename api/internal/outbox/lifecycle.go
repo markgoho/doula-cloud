@@ -55,6 +55,9 @@ const (
 	// SkipPracticeRestored is a Practice deletion act for a Practice
 	// that was restored before it came due (ADR-0031).
 	SkipPracticeRestored SkipReason = "practice_restored"
+	// SkipPracticeForTesting is a Practice deletion reminder not mailed
+	// because the Practice is marked for testing (#3434).
+	SkipPracticeForTesting SkipReason = "practice_for_testing"
 	// SkipEngagementStarted and the three after it are the welcome
 	// email's skips (#1381).
 	SkipEngagementStarted SkipReason = "engagement_started"
