@@ -450,3 +450,34 @@ describe('coming back from a payment method that left the page (#2225)', () => {
 		expect(stripeDouble.stripe.retrievePaymentIntent).not.toHaveBeenCalled();
 	});
 });
+
+const sidewaysScroll = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
+
+describe('each way to pay, at 320px (ADR-0024)', () => {
+	it('shows the Pay button on a by-card Invoice, with nothing off the side', async () => {
+		await page.viewport(320, 640);
+		await setupInvoice(payable);
+
+		await expect.element(page.getByRole('button', { name: 'Pay $3,350.00' })).toBeVisible();
+		expect(sidewaysScroll()).toBeLessThanOrEqual(0);
+	});
+
+	it('shows the Invoice number and that the Practice collects directly on a by-hand Invoice', async () => {
+		await page.viewport(320, 640);
+		await setupInvoice(asByHand.respond);
+
+		await expect
+			.element(page.getByText(`Your Practice collects this invoice directly. Quote invoice ${byHandInvoice.reference} when you pay.`))
+			.toBeVisible();
+		expect(sidewaysScroll()).toBeLessThanOrEqual(0);
+	});
+
+	it('shows that the Practice cannot take cards yet', async () => {
+		await page.viewport(320, 640);
+		await setupInvoice();
+
+		await expect.element(page.getByRole('status')).toBeVisible();
+		await expect.element(page.getByText('is not set up to take card payments yet', { exact: false })).toBeVisible();
+		expect(sidewaysScroll()).toBeLessThanOrEqual(0);
+	});
+});
