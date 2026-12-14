@@ -202,8 +202,8 @@ func TestChangeKindHandler_MovesNothingElse(t *testing.T) {
 	contractID := testdb.Scalar[string](t, admin,
 		`INSERT INTO contracts (engagement_id, prose, amount_cents) VALUES ($1, 'test prose', 450000) RETURNING id`, engagementID)
 	invoiceID := testdb.Scalar[string](t, admin,
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, amount_cents, reference, due_at)
-		 VALUES ($1, $2, 'in_test_kind_moves_nothing', 450000, 'INV-KIND-1', now()) RETURNING id`, e.Practice.ID, contractID)
+		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, amount_cents, reference, due_at, billing_mode)
+		 VALUES ($1, $2, 'in_test_kind_moves_nothing', 450000, 'INV-KIND-1', now(), 'stripe') RETURNING id`, e.Practice.ID, contractID)
 	// A consumption row names the lot it drew from (#420's
 	// credit_ledger_lot_or_draw), the same shape billing.ConsumeCredit
 	// itself writes: a grant lot first, then a draw against it.

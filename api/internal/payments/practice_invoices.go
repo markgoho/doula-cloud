@@ -366,7 +366,7 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 // covering Payment's kind is what says whether paid_at holds a typed day
 // or Stripe's instant (#1965, invoicePaidOn).
 const practiceInvoiceColumns = `SELECT i.id, e.id, i.contract_id, cl.given_name, cl.preferred_name, cl.family_name, e.kind,
-		i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.stripe_invoice_id, ap.kind, ` + refundedCentsColumn + `, ` + paymentProcessingExpr + `
+		i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.kind, ` + refundedCentsColumn + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	JOIN engagements e ON e.id = c.engagement_id
@@ -542,9 +542,9 @@ func readPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 		var preferredName, familyName sql.NullString
 		var paidAt sql.NullTime
 		var dueAt time.Time
-		var stripeInvoiceID, activePaymentKind sql.NullString
+		var activePaymentKind sql.NullString
 		if err := rows.Scan(&it.ID, &it.EngagementID, &it.ContractID, &givenName, &preferredName, &familyName, &it.EngagementKind,
-			&it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &stripeInvoiceID, &activePaymentKind, &it.RefundedCents, &it.PaymentProcessing); err != nil {
+			&it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentKind, &it.RefundedCents, &it.PaymentProcessing); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("payments: scan practice invoice row: %w", err)
 		}
@@ -554,7 +554,6 @@ func readPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 		it.DueOn = practiceDay(dueAt, days.zone)
 		it.RaisedOn = practiceDay(it.CreatedAt, days.zone)
 		it.DaysOverdue = overdue.Days(it.Status, it.PaymentProcessing, dueAt, days.now, days.zone)
-		it.BillingMode = billingModeOf(stripeInvoiceID)
 		items = append(items, it)
 	}
 	if err := rows.Err(); err != nil {

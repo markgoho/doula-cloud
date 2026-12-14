@@ -218,20 +218,11 @@ type CreateInvoiceRequest struct {
 	GestationalWeek *int    `json:"gestationalWeek,omitempty"`
 }
 
-// billingModeOf reports the billing rail a row belongs to, straight off
-// its own stored stripe_invoice_id -- NULL means by-hand, following the
-// migration's own "a NULL is the flag; there is no second column" rule.
-func billingModeOf(stripeInvoiceID sql.NullString) string {
-	return string(railOf(stripeInvoiceID))
-}
-
-// railOf is billingModeOf as the BillingMode an InvoiceTransition's Check
-// asks for.
-func railOf(stripeInvoiceID sql.NullString) BillingMode {
-	if stripeInvoiceID.Valid {
-		return BillingModeStripe
-	}
-	return BillingModeByHand
+// railOf is the BillingMode an InvoiceTransition's Check asks for, read off
+// the Invoice's own stored billing_mode: the mode it was raised under, never
+// the Practice's current one.
+func railOf(billingMode string) BillingMode {
+	return BillingMode(billingMode)
 }
 
 // MsgClientsCannotPay is PostInvoiceHandler's refusal (#270) when this
@@ -471,8 +462,8 @@ func createByHandInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID
 	var invoiceID string
 	var createdAt time.Time
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, created_at)
-		 VALUES ($1, $2, 'open', $3, 'usd', $4, $5, $6) RETURNING id, created_at`,
+		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, created_at, billing_mode)
+		 VALUES ($1, $2, 'open', $3, 'usd', $4, $5, $6, 'by_hand') RETURNING id, created_at`,
 		practiceID, contractID, amountCents, reference, dueAt, raisedAt,
 	).Scan(&invoiceID, &createdAt); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -544,8 +535,8 @@ func createStripeInvoice(ctx context.Context, tx *sql.Tx, client Client, practic
 	var invoiceID string
 	var createdAt time.Time
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, stripe_customer_id, status, amount_cents, currency, reference, due_at, created_at)
-		 VALUES ($1, $2, $3, $4, 'draft', $5, 'usd', $3, $6, $7) RETURNING id, created_at`,
+		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, stripe_customer_id, status, amount_cents, currency, reference, due_at, created_at, billing_mode)
+		 VALUES ($1, $2, $3, $4, 'draft', $5, 'usd', $3, $6, $7, 'stripe') RETURNING id, created_at`,
 		practiceID, contractID, stripeInvoiceID, stripeCustomerID, amountCents, dueAt, raisedAt,
 	).Scan(&invoiceID, &createdAt); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -881,14 +872,14 @@ const paymentProcessingExpr = invoicestatus.PaymentOnItsWayExpr + ` AS payment_p
 // direct contract_id = $1 filter) so an Invoice created against a
 // since-voided Contract still lists under the Engagement that Contract
 // belonged to.
-const listInvoicesQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.stripe_invoice_id, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `
+const listInvoicesQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	` + activePaymentJoin + `
 	WHERE c.engagement_id = $1
 	ORDER BY i.created_at DESC, i.id DESC LIMIT $2`
 
-const listInvoicesAfterQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.stripe_invoice_id, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `
+const listInvoicesAfterQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	` + activePaymentJoin + `
@@ -918,10 +909,9 @@ func listInvoices(ctx context.Context, tx *sql.Tx, engagementID string, after *i
 		var it InvoiceView
 		var paidAt sql.NullTime
 		var dueAt time.Time
-		var stripeInvoiceID sql.NullString
 		var activePaymentID, activePaymentKind, activePaymentMethod, activePaymentNote, activePaymentStanding sql.NullString
 		var activePaymentAmount sql.NullInt64
-		if err := rows.Scan(&it.ID, &it.ContractID, &it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &stripeInvoiceID, &activePaymentID, &activePaymentKind, &activePaymentMethod, &activePaymentNote, &it.RefundedCents, &activePaymentAmount, &activePaymentStanding, &it.PaymentProcessing); err != nil {
+		if err := rows.Scan(&it.ID, &it.ContractID, &it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentID, &activePaymentKind, &activePaymentMethod, &activePaymentNote, &it.RefundedCents, &activePaymentAmount, &activePaymentStanding, &it.PaymentProcessing); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, nil, fmt.Errorf("payments: scan invoice row: %w", err)
 		}
@@ -937,8 +927,7 @@ func listInvoices(ctx context.Context, tx *sql.Tx, engagementID string, after *i
 			it.ActivePaymentMethod = activePaymentMethod.String
 			it.ActivePaymentNote = activePaymentNote.String
 		}
-		it.BillingMode = billingModeOf(stripeInvoiceID)
-		it.RefundableCents, it.Reversible = paymentActsOpen(invoicestatus.Status(it.Status), railOf(stripeInvoiceID), activePaymentKind.String,
+		it.RefundableCents, it.Reversible = paymentActsOpen(invoicestatus.Status(it.Status), railOf(it.BillingMode), activePaymentKind.String,
 			paymentstanding.Standing(activePaymentStanding.String), activePaymentAmount.Int64-it.RefundedCents)
 		items = append(items, it)
 	}

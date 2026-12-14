@@ -69,7 +69,7 @@ type ClientPaymentResponse struct {
 // Practice's connected account behind it, in a single read through her own
 // Client-portal transaction: an Invoice outside her Engagement, and a
 // draft one, are zero rows.
-const payableInvoiceQuery = `SELECT i.status, i.stripe_invoice_id, p.stripe_connect_account_id, ` + cardpayments.ClientsCanPayExpr + `, ` + paymentProcessingExpr + `
+const payableInvoiceQuery = `SELECT i.status, i.stripe_invoice_id, i.billing_mode, p.stripe_connect_account_id, ` + cardpayments.ClientsCanPayExpr + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	JOIN engagements e ON e.id = c.engagement_id
@@ -99,9 +99,10 @@ func ClientGetPaymentHandler(client Client, publishableKey string) http.Handler 
 
 		var status invoicestatus.Status
 		var stripeInvoiceID, accountID sql.NullString
+		var billingMode string
 		var clientsCanPay, paymentProcessing bool
 		err := c.Tx.QueryRowContext(r.Context(), payableInvoiceQuery, c.EngagementID, invoiceID).
-			Scan(&status, &stripeInvoiceID, &accountID, &clientsCanPay, &paymentProcessing)
+			Scan(&status, &stripeInvoiceID, &billingMode, &accountID, &clientsCanPay, &paymentProcessing)
 		if errors.Is(err, sql.ErrNoRows) {
 			apierr.WriteError(w, msgClientInvoiceNotFound, http.StatusNotFound)
 			return
@@ -112,7 +113,7 @@ func ClientGetPaymentHandler(client Client, publishableKey string) http.Handler 
 			return
 		}
 
-		payable, refusal := TransitionClientPay.Check(status, railOf(stripeInvoiceID))
+		payable, refusal := TransitionClientPay.Check(status, railOf(billingMode))
 		switch {
 		case !payable:
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, refusal, nil)

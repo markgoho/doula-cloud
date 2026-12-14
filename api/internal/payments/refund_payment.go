@@ -157,11 +157,11 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 			return
 		}
 
-		status, _, stripeInvoiceID, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
+		status, _, stripeInvoiceID, billingMode, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
 		if !ok {
 			return
 		}
-		if ok, refusal := TransitionRefund.Check(status, railOf(stripeInvoiceID)); !ok {
+		if ok, refusal := TransitionRefund.Check(status, billingMode); !ok {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, refusal, nil)
 			return
 		}

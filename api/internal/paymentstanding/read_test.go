@@ -24,8 +24,8 @@ func paidInvoice(t *testing.T, db *testdb.DB, practiceID string) (invoiceID, pay
 	contractID := testdb.Scalar[string](t, db.Admin,
 		`INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at) VALUES ($1, 'signed', 'Test prose', 15000, now(), now()) RETURNING id`, engagementID)
 	invoiceID = testdb.Scalar[string](t, db.Admin,
-		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, paid_at)
-		 VALUES ($1, $2, 'paid', 15000, 'usd', 'INV-STANDING', now(), now()) RETURNING id`, practiceID, contractID)
+		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, paid_at, billing_mode)
+		 VALUES ($1, $2, 'paid', 15000, 'usd', 'INV-STANDING', now(), now(), 'by_hand') RETURNING id`, practiceID, contractID)
 	paymentID = testdb.Scalar[string](t, db.Admin,
 		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, method) VALUES ($1, 15000, now(), 'manual', 'check') RETURNING id`, invoiceID)
 	return invoiceID, paymentID

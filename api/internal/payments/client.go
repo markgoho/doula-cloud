@@ -97,7 +97,7 @@ type ClientInvoicesResponse struct {
 //
 // c.engagement_id = $1 and status <> 'draft' are the handler's own
 // filters on top of the RLS the Client session already carries.
-const clientInvoiceSelect = `SELECT i.id, i.status, i.amount_cents, i.currency, i.reference, i.stripe_invoice_id,
+const clientInvoiceSelect = `SELECT i.id, i.status, i.amount_cents, i.currency, i.reference, i.billing_mode,
 		i.created_at, i.paid_at, i.due_at, CASE WHEN ap.kind = 'manual' AND i.status = 'paid' THEN ap.method END,
 		` + refundedCentsColumn + `, ` + paymentProcessingExpr + `
 	FROM invoices i
@@ -241,8 +241,8 @@ func scanClientInvoice(row interface{ Scan(dest ...any) error }, practice client
 	var it ClientInvoiceView
 	var paidAt sql.NullTime
 	var dueAt time.Time
-	var stripeInvoiceID, method sql.NullString
-	if err := row.Scan(&it.ID, &it.Status, &it.AmountCents, &it.Currency, &it.Reference, &stripeInvoiceID,
+	var method sql.NullString
+	if err := row.Scan(&it.ID, &it.Status, &it.AmountCents, &it.Currency, &it.Reference, &it.BillingMode,
 		&it.CreatedAt, &paidAt, &dueAt, &method, &it.RefundedCents, &it.PaymentProcessing); err != nil {
 		return ClientInvoiceView{}, fmt.Errorf("payments: scan client invoice: %w", err)
 	}
@@ -255,7 +255,6 @@ func scanClientInvoice(row interface{ Scan(dest ...any) error }, practice client
 	if method.Valid {
 		it.PaidMethod = &method.String
 	}
-	it.BillingMode = billingModeOf(stripeInvoiceID)
 	return it, nil
 }
 

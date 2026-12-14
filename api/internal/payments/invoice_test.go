@@ -121,8 +121,8 @@ func seedInvoice(t *testing.T, db *testdb.DB, practiceID, contractID, stripeInvo
 func seedInvoiceDue(t *testing.T, db *testdb.DB, practiceID, contractID, stripeInvoiceID, status string, amountCents int64, createdAt, dueAt time.Time) (invoiceID string) {
 	t.Helper()
 	if err := db.Admin.QueryRowContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, currency, created_at, reference, due_at, paid_at)
-		 VALUES ($1, $2, $3, $4::invoice_status, $5, 'usd', $6, $3, $7, CASE WHEN $4::invoice_status = 'paid' THEN $6::timestamptz END) RETURNING id`,
+		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, currency, created_at, reference, due_at, paid_at, billing_mode)
+		 VALUES ($1, $2, $3, $4::invoice_status, $5, 'usd', $6, $3, $7, CASE WHEN $4::invoice_status = 'paid' THEN $6::timestamptz END, 'stripe') RETURNING id`,
 		practiceID, contractID, stripeInvoiceID, status, amountCents, createdAt, dueAt,
 	).Scan(&invoiceID); err != nil {
 		t.Fatalf("seed invoice: %v", err)
@@ -336,6 +336,14 @@ func TestPostInvoiceHandler_CreatesInvoiceWhenConnected(t *testing.T) {
 	if got := invoiceStatus(t, e.DB, out.ID); got != invoiceStatusOpen {
 		t.Fatalf("persisted invoice status = %q, want %q", got, invoiceStatusOpen)
 	}
+	if got := storedInvoiceBillingMode(t, e.DB, out.ID); got != string(payments.BillingModeStripe) {
+		t.Fatalf("persisted invoice billing_mode = %q, want %q", got, payments.BillingModeStripe)
+	}
+}
+
+func storedInvoiceBillingMode(t *testing.T, db *testdb.DB, invoiceID string) string {
+	t.Helper()
+	return testdb.Scalar[string](t, db.Admin, `SELECT billing_mode::text FROM invoices WHERE id = $1`, invoiceID)
 }
 
 // TestPostInvoiceHandler_UnbillableContractRefused is #275's core
@@ -763,6 +771,9 @@ func TestPostInvoiceHandler_ByHandInvoiceCreatedOpenNoStripeCall(t *testing.T) {
 	}
 	if out.Reference != "INV-0001" {
 		t.Fatalf("invoice.reference = %q, want %q", out.Reference, "INV-0001")
+	}
+	if got := storedInvoiceBillingMode(t, e.DB, out.ID); got != string(payments.BillingModeByHand) {
+		t.Fatalf("persisted invoice billing_mode = %q, want %q", got, payments.BillingModeByHand)
 	}
 	if len(e.Stripe.CreateInvoiceCalls) != 0 {
 		t.Fatalf("CreateInvoice calls = %d, want 0 -- a by-hand Invoice must never reach Stripe", len(e.Stripe.CreateInvoiceCalls))

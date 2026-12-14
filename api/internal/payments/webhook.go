@@ -471,19 +471,21 @@ func handleInvoicePaid(w http.ResponseWriter, r *http.Request, db *sql.DB, clien
 	}
 }
 
-// lockInvoiceStatus reads an Invoice's status under FOR UPDATE, so two
-// deliveries touching the same Invoice serialize. The row is known to
-// exist: resolveInvoiceForEvent found it a moment ago.
-func lockInvoiceStatus(w http.ResponseWriter, r *http.Request, tx *sql.Tx, invoiceID string) (invoicestatus.Status, bool) {
+// lockInvoiceStatus reads an Invoice's status and the billing mode it was
+// raised under, under FOR UPDATE, so two deliveries touching the same
+// Invoice serialize. The row is known to exist: resolveInvoiceForEvent
+// found it a moment ago.
+func lockInvoiceStatus(w http.ResponseWriter, r *http.Request, tx *sql.Tx, invoiceID string) (invoicestatus.Status, BillingMode, bool) {
 	var status invoicestatus.Status
+	var billingMode BillingMode
 	if err := tx.QueryRowContext(r.Context(),
-		`SELECT status FROM invoices WHERE id = $1 FOR UPDATE`, invoiceID,
-	).Scan(&status); err != nil {
+		`SELECT status, billing_mode FROM invoices WHERE id = $1 FOR UPDATE`, invoiceID,
+	).Scan(&status, &billingMode); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests -- resolveInvoiceForEvent already proved this row exists
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return "", false
+		return "", "", false
 	}
-	return status, true
+	return status, billingMode, true
 }
 
 // takeStripeMove is how every Connect webhook handler that moves an
@@ -496,7 +498,7 @@ func lockInvoiceStatus(w http.ResponseWriter, r *http.Request, tx *sql.Tx, invoi
 // it with Stripe, and acknowledged -- never a 500, which Stripe would
 // redeliver for days with the same answer waiting.
 func takeStripeMove(w http.ResponseWriter, r *http.Request, ev invoiceEvent, event WebhookEvent, t InvoiceTransition) (proceed bool) {
-	current, ok := lockInvoiceStatus(w, r, ev.tx, ev.invoiceID)
+	current, billingMode, ok := lockInvoiceStatus(w, r, ev.tx, ev.invoiceID)
 	if !ok {
 		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 		return false
@@ -506,7 +508,7 @@ func takeStripeMove(w http.ResponseWriter, r *http.Request, ev invoiceEvent, eve
 		commitAndAck(w, ev.tx, ev.committed)
 		return false
 	}
-	if ok, refusal := t.Check(current, BillingModeStripe); !ok {
+	if ok, refusal := t.Check(current, billingMode); !ok {
 		webhookarrival.Mark(r.Context(), webhookarrival.Refused)
 		log.Printf("payments: connect webhook: refusing %s for invoice %s: %s (event id %s)", event.Type, ev.invoiceID, refusal, event.ID)
 		commitAndAck(w, ev.tx, ev.committed)

@@ -72,8 +72,8 @@ func TestInvoicesRefuseWhatNoMoveLeaves(t *testing.T) {
 			e := newEnv(t)
 			_, contractID := e.contractWithStatus("draft")
 			_, err := e.DB.Admin.ExecContext(t.Context(),
-				`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at, paid_at, payment_processing_since)
-				 VALUES ($1, $2, $3, $4::invoice_status, 5000, 'INV-CHECK', now(), $5, $6)`,
+				`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at, paid_at, payment_processing_since, billing_mode)
+				 VALUES ($1, $2, $3, $4::invoice_status, 5000, 'INV-CHECK', now(), $5, $6, CASE WHEN $3::text IS NULL THEN 'by_hand'::practice_billing_mode ELSE 'stripe'::practice_billing_mode END)`,
 				e.Practice.ID, contractID, tc.stripeID, tc.status, tc.paidAt, tc.processing)
 			if err == nil || !strings.Contains(err.Error(), tc.constraint) {
 				t.Fatalf("insert err = %v, want a violation of %s", err, tc.constraint)

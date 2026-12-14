@@ -49,10 +49,10 @@ func TestOpenEngagementRollupQueryPlanAtScale(t *testing.T) {
 		     SELECT id, 'signed', '', 150000, now(), now() FROM e
 		     RETURNING id
 		 )
-		 INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at, paid_at)
+		 INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at, paid_at, billing_mode)
 		 SELECT $1, k.id, gen_random_uuid()::text, s.status::invoice_status, 75000, gen_random_uuid()::text,
 		        now() + (CASE WHEN random() < 0.5 THEN interval '-12 days' ELSE interval '14 days' END),
-		        CASE WHEN s.status = 'paid' THEN now() END
+		        CASE WHEN s.status = 'paid' THEN now() END, 'stripe'
 		   FROM k CROSS JOIN (VALUES ('paid'), ('open')) AS s(status)`,
 		practiceID, rowCount); err != nil {
 		t.Fatalf("seed: %v", err)
@@ -110,8 +110,8 @@ func TestListQueryPlanAtScale(t *testing.T) {
 		     SELECT id, 'signed', '', 150000, now(), now() FROM e
 		     RETURNING id
 		 ), i AS (
-		     INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at)
-		     SELECT $1, k.id, gen_random_uuid()::text, 'open'::invoice_status, 75000, gen_random_uuid()::text, now() - (row_number() OVER ())::int % 60 * interval '1 day'
+		     INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at, billing_mode)
+		     SELECT $1, k.id, gen_random_uuid()::text, 'open'::invoice_status, 75000, gen_random_uuid()::text, now() - (row_number() OVER ())::int % 60 * interval '1 day', 'stripe'
 		       FROM k
 		     RETURNING id
 		 )
