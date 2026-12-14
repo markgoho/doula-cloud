@@ -664,8 +664,6 @@
 <style>
 	@layer components {
 		container-l {
-			/* tokens:ignore -- the section list's own width: an icon, the longest section name and a mark on one line (#3042). */
-			--section-list-size: 13rem;
 			padding-block: var(--space-8);
 		}
 
@@ -983,7 +981,9 @@
 		 */
 		@container record-split (min-width: 50rem) {
 			.split-grid {
-				grid-template-columns: var(--section-list-size) minmax(0, 1fr);
+				/* The list is as wide as its widest entry, an icon, a name and a mark; a longer name wraps at the cap. */
+				/* tokens:ignore -- the most of the row the section list takes before a name wraps. */
+				grid-template-columns: fit-content(20rem) minmax(0, 1fr);
 				column-gap: var(--space-8);
 			}
 

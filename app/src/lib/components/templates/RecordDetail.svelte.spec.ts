@@ -490,6 +490,19 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		await expect.element(page.getByText('Jump to')).not.toBeInTheDocument();
 	});
 
+	it('sizes the list to its widest entry, so a long section name stays on one line', async () => {
+		await page.viewport(1400, 900);
+		const { container } = await listSetup({
+			sections: [
+				...lineSections,
+				{ heading: 'Practice questions', content: textSnippet('Answers'), icon: 'receipt' as const, state: { words: 'Needs answers', tone: 'warning' as const } }
+			]
+		});
+
+		const height = (name: string) => container.querySelector(`:scope nav a[href="#${name}"]`)!.getBoundingClientRect().height;
+		expect(height('practice-questions')).toBe(height('visits'));
+	});
+
 	it('draws a mark with no words on a toned line: amber triangle to act, red circle when late or unread', async () => {
 		const { container } = await listSetup();
 
