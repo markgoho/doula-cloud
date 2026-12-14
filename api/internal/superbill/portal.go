@@ -42,6 +42,10 @@ type PortalList struct {
 // PortalListHandler lists the Client's issued Superbills.
 func PortalListHandler() http.Handler {
 	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+		standing, ok := standingOrFail(r.Context(), w, c.Tx, c.EngagementID)
+		if !ok {
+			return
+		}
 		rows, err := c.Tx.QueryContext(r.Context(),
 			`SELECT s.id, s.reference, s.issued_at, COALESCE(SUM(l.charge_cents), 0), COUNT(l.id)
 			   FROM superbills s LEFT JOIN superbill_lines l ON l.superbill_id = s.id
@@ -53,7 +57,7 @@ func PortalListHandler() http.Handler {
 			return
 		}
 		defer func() { _ = rows.Close() }()
-		list := PortalList{Items: []PortalItem{}}
+		list := PortalList{Items: []PortalItem{}, OutOfDate: standing.OutOfDate()}
 		for rows.Next() {
 			var it PortalItem
 			if err := rows.Scan(&it.SuperbillID, &it.Reference, &it.IssuedAt, &it.TotalCents, &it.LineCount); err != nil {
@@ -68,11 +72,6 @@ func PortalListHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		standing, ok := standingOrFail(r.Context(), w, c.Tx, c.EngagementID)
-		if !ok {
-			return
-		}
-		list.OutOfDate = standing.OutOfDate()
 		apierr.WriteJSON(w, http.StatusOK, list)
 	})
 }
