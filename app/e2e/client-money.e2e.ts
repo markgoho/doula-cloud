@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
 import { API_URL } from './ports';
-import { seedCashPayment, seedInvoice } from './stack';
+import { seedInvoice } from './stack';
+import { enterPractice } from './auth';
+import { openSection } from './recordSection';
+import { refundCashPayment, seedIssuedSuperbill } from './superbill';
 import { seedPortalClient, signInPortalClient } from './portalClient';
 
 // #1564: a Client walks from the hub's one money line to her Invoices,
@@ -51,36 +53,12 @@ test('a Client walks from the hub to an Invoice and back', async ({ page, reques
 // downloads it from her money page as a "Receipt for insurance". A draft
 // beside it never reaches her.
 test('a Client downloads the Receipt for insurance an Owner issued', async ({ page, request }) => {
-	const { practiceId, engagementId, clientEmail, staffHeaders } = await seedPortalClient(request, 'Riverside Doulas');
-	const invoiceId = seedInvoice(practiceId, engagementId, { status: 'paid', amountCents: 90_000, reference: 'INV-0003' });
-	seedCashPayment(invoiceId, 90_000);
-
-	const base = `${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/superbills`;
-	const started = await request.post(base, { headers: staffHeaders });
-	expect(started.status(), await started.text()).toBe(201);
-	const { superbillId } = (await started.json()) as { superbillId: string };
-	const replaced = await request.put(`${base}/${superbillId}/lines`, {
-		headers: staffHeaders,
-		data: {
-			lines: [
-				{
-					serviceDate: '2020-01-15',
-					serviceType: 'prenatal',
-					procedureCode: 'T1032',
-					units: 4,
-					placeOfService: '12',
-					diagnosisCode: 'Z32.2',
-					chargeCents: 50_000
-				}
-			]
-		}
+	const seeded = await seedPortalClient(request, 'Riverside Doulas');
+	const { practiceId, engagementId, clientEmail, staffHeaders } = seeded;
+	await seedIssuedSuperbill(request, seeded, 'INV-0003');
+	const draft = await request.post(`${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/superbills`, {
+		headers: staffHeaders
 	});
-	expect(replaced.status(), await replaced.text()).toBe(200);
-	const issued = await request.post(`${base}/${superbillId}/issue`, {
-		headers: { ...staffHeaders, 'Idempotency-Key': randomUUID() }
-	});
-	expect(issued.status(), await issued.text()).toBe(200);
-	const draft = await request.post(base, { headers: staffHeaders });
 	expect(draft.status(), await draft.text()).toBe(201);
 
 	await signInPortalClient(page, request, clientEmail);
@@ -96,4 +74,32 @@ test('a Client downloads the Receipt for insurance an Owner issued', async ({ pa
 	await page.getByRole('button', { name: 'Download receipt SB-0001 (PDF)' }).click();
 	const file = await download;
 	expect(file.suggestedFilename()).toBe('receipt-SB-0001.pdf');
+});
+
+// #3420: a Refund after issue leaves less paid than the Superbill charges
+// (#3398). The Staff record marks it out of date, and the Client's receipt
+// is withheld with the reason.
+test('a Refund marks an issued Superbill out of date for Staff and the Client', async ({ page, request }) => {
+	const seeded = await seedPortalClient(request, 'Riverside Doulas');
+	const { practiceId, engagementId, clientEmail } = seeded;
+	const issued = await seedIssuedSuperbill(request, seeded, 'INV-0004');
+	await refundCashPayment(request, seeded, issued);
+
+	await enterPractice(page.context(), page, seeded.staffHeaders, practiceId);
+	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
+	await openSection(page, 'Superbills');
+	await expect(
+		page.getByText('A Refund or a reversed Payment left $400.00 paid, below the $500.00 these Superbills charge.')
+	).toBeVisible();
+	await expect(page.getByText('SB-0001, Issued')).toBeVisible();
+
+	await page.context().clearCookies();
+	await signInPortalClient(page, request, clientEmail);
+	await page.goto(`/portal/engagements/${engagementId}/invoices`);
+
+	await expect(page.getByRole('heading', { name: 'Receipt for insurance' })).toBeVisible();
+	await expect(
+		page.getByText('Your receipt is out of date because of a refund or a changed payment. Ask your doula for a new one.')
+	).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Download receipt/ })).toHaveCount(0);
 });

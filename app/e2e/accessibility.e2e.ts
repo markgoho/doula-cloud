@@ -14,6 +14,8 @@ import { seedConsultationRequest, seedEngagement, seedEngagementRequest, seedInv
 import { signInEnrolled, verifyEmail } from './mfa';
 import { seedAccountWithNoPractice, seedFoundingOwner } from './staffSignup';
 import { enterPractice, signIn } from './auth';
+import { openSection } from './recordSection';
+import { refundCashPayment, seedIssuedSuperbill } from './superbill';
 import { drainUntilMailArrives } from './outboxMail';
 import { stubTotpFactor } from './totpStub';
 import { WCAG_TAGS } from './wcag';
@@ -1531,6 +1533,43 @@ test.describe('Archetypes D, G -- the Client portal', () => {
 				await scan(page, routeFor(row, seed));
 			});
 		}
+	});
+});
+
+// #3420: an issued Superbill a Refund has left out of date, on the Staff
+// Engagement record and on the Client's Invoices.
+test.describe('Archetype D -- an out-of-date Superbill', () => {
+	let seeded: SeededPortalClient;
+
+	test.beforeAll(async ({ request }) => {
+		seeded = await seedPortalClient(request, 'Riverside Doulas');
+		const issued = await seedIssuedSuperbill(request, seeded, 'INV-0005');
+		await refundCashPayment(request, seeded, issued);
+	});
+
+	test('practices/[practiceId]/engagements/[engagementId] (Superbill out of date)', async ({ page, context }) => {
+		await enterSession(context, seeded.staffHeaders.Cookie.replace('__session=', ''));
+		await scan(page, {
+			key: 'practices/[practiceId]/engagements/[engagementId] (Superbill out of date)',
+			archetype: 'D',
+			url: `/practices/${seeded.practiceId}/engagements/${seeded.engagementId}`,
+			h1: 'Pat',
+			reach: async (p) => {
+				await openSection(p, 'Superbills');
+				await expect(p.getByText('SB-0001, Issued')).toBeVisible();
+			}
+		});
+	});
+
+	test('portal/engagements/[engagementId]/invoices (receipt out of date)', async ({ page, request }) => {
+		await signInPortalClient(page, request, seeded.clientEmail);
+		await scan(page, {
+			key: 'portal/engagements/[engagementId]/invoices (receipt out of date)',
+			archetype: 'D',
+			url: `/portal/engagements/${seeded.engagementId}/invoices`,
+			h1: 'Invoices',
+			reach: (p) => expect(p.getByText('Your receipt is out of date')).toBeVisible()
+		});
 	});
 });
 
