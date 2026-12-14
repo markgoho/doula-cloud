@@ -85,6 +85,26 @@ describe('PracticeList', () => {
 			.toHaveAttribute('href', '/practices/p-2/for-testing');
 	});
 
+	it('offers to delete a Practice for testing, and not one that is not or is already set to be deleted', async () => {
+		const pending = {
+			...row('p-3', 'Walk Pending'),
+			forTesting: true,
+			deletion: { standing: 'pending_deletion', requestedAt: '2026-12-01T10:00:00Z', finalizesAt: '2026-12-31T10:00:00Z', deletedAt: null }
+		};
+		const fetcher = answering({
+			status: 200,
+			body: { items: [row('p-1', 'Rooted'), { ...row('p-2', 'Walk Leftover'), forTesting: true }, pending], hasMore: false }
+		});
+
+		await render(PracticeList, { list: 'live', fetcher, onsignedout: vi.fn() });
+
+		await expect
+			.element(page.getByRole('link', { name: 'Delete Walk Leftover' }))
+			.toHaveAttribute('href', '/practices/p-2/deletion');
+		await expect.element(page.getByRole('link', { name: 'Delete Rooted' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: 'Delete Walk Pending' })).not.toBeInTheDocument();
+	});
+
 	it('offers no founding grant to a Practice that holds one', async () => {
 		const grant = { credits: 9, givenBy: 'Mark Goho', givenAt: '2026-09-15T10:00:00Z' };
 		const fetcher = answering({ status: 200, body: { items: [row('p-1', 'Rooted', grant)], hasMore: false } });

@@ -107,7 +107,7 @@ func TestInitiateHandler_SecondCallBlockedByPendingDeletionLockout(t *testing.T)
 
 func TestInitiateHandler_RefusesUnsettledInvoices(t *testing.T) {
 	e := newEnv(t, fixture.Owner())
-	seedUnsettledInvoice(t, e.DB, e.Practice.ID)
+	testdb.SeedUnsettledInvoice(t, e.DB, e.Practice.ID)
 
 	resp := e.call(http.MethodPost, true)
 	defer resp.Body.Close()
@@ -171,7 +171,7 @@ func TestInitiateHandler_ReinitiateAfterRestoreMovesTheSamePendingRow(t *testing
 
 func TestStatusHandler_ReadsPendingAndUnsettledState(t *testing.T) {
 	e := newEnv(t, fixture.Owner())
-	seedUnsettledInvoice(t, e.DB, e.Practice.ID)
+	testdb.SeedUnsettledInvoice(t, e.DB, e.Practice.ID)
 
 	out := callJSON[practicedeletion.StatusResponse](e, http.MethodGet, false, http.StatusOK)
 	if out.Pending {

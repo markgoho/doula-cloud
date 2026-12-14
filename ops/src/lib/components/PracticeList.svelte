@@ -63,6 +63,13 @@
 				{practice.forTesting ? 'Unmark' : 'Mark'}<span class="visually-hidden"> {practice.name}</span> for testing
 			</a>
 		</li>
+		{#if practice.forTesting && practice.deletion === null}
+			<li>
+				<a href={resolve('/practices/[practiceId]/deletion', { practiceId: practice.id })}>
+					Delete<span class="visually-hidden"> {practice.name}</span>
+				</a>
+			</li>
+		{/if}
 	</ul>
 {/snippet}
 

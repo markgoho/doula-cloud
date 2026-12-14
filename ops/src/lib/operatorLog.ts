@@ -1,6 +1,6 @@
 import { refusal, type Outcome } from './act.ts';
 import { credits } from './foundingGrant.ts';
-import { longDate } from './dates.ts';
+import { longDate, newYorkDay } from './dates.ts';
 import { money } from './money.ts';
 
 export type LogSubject = { kind: 'practice' | 'staff' | 'feedback'; id: string; name: string | null; deleted: boolean };
@@ -32,7 +32,8 @@ export const ACTION_LABELS: Record<string, string> = {
 	legal_version_published: 'Published a legal version',
 	staff_lookup: 'Looked up a Staff member',
 	practice_marked_for_testing: 'Marked a Practice for testing',
-	practice_unmarked_for_testing: 'Unmarked a Practice for testing'
+	practice_unmarked_for_testing: 'Unmarked a Practice for testing',
+	practice_deletion_requested: 'Started a Practice’s deletion'
 };
 
 const LEGAL_DOCUMENTS: Record<string, string> = { terms: 'The Terms of Service', privacy: 'The Privacy Policy' };
@@ -81,6 +82,9 @@ export function logDetail(row: LogRow): string | undefined {
 		case 'owner_contact_read': {
 			const d = row.details as { list: string; practiceIds: string[] };
 			return `${CONTACT_LISTS[d.list] ?? d.list}, ${count(d.practiceIds.length, 'Practice', 'Practices')}`;
+		}
+		case 'practice_deletion_requested': {
+			return `Deletes on ${newYorkDay(String(row.details.finalizeAt))} unless an Owner restores it`;
 		}
 		case 'staff_lookup': {
 			const d = row.details as { email: string; staffIds: string[] };

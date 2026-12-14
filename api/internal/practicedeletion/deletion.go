@@ -48,6 +48,12 @@ const ReminderLeadTime = 23 * 24 * time.Hour
 // its deletion finalizes -- ticket #871's decision 3.
 const RestoreWindow = 30 * 24 * time.Hour
 
+// Schedule is when a request made at now finalizes and when its reminder
+// is mailed: the one window an Owner's Deletion and an operator's both open.
+func Schedule(now time.Time) (finalizeAt, reminderAt time.Time) {
+	return now.Add(RestoreWindow), now.Add(ReminderLeadTime)
+}
+
 // Local Activity action vocabulary, the same shape export.go and
 // staffauth/mfarequired.go each keep for their own SubjectPractice
 // writes rather than centralizing in activity/actions.go (only Engagement
@@ -226,8 +232,7 @@ func InitiateHandler() http.Handler {
 		}
 
 		now := clock.Now(r.Context()).UTC()
-		finalizeAt := now.Add(RestoreWindow)
-		reminderAt := now.Add(ReminderLeadTime)
+		finalizeAt, reminderAt := Schedule(now)
 
 		ok, err := moved(tx.ExecContext(r.Context(),
 			`UPDATE practices SET deletion_requested_at = $1, deletion_requested_by = $2, deletion_finalize_at = $3
@@ -291,7 +296,7 @@ func RestoreHandler() http.Handler {
 		}
 
 		ok, err := moved(tx.ExecContext(r.Context(),
-			`UPDATE practices SET deletion_requested_at = NULL, deletion_requested_by = NULL, deletion_finalize_at = NULL
+			`UPDATE practices SET deletion_requested_at = NULL, deletion_requested_by = NULL, deletion_requested_by_operator_act_id = NULL, deletion_finalize_at = NULL
 			 WHERE id = $1 AND standing = $2`,
 			practiceID, TransitionRestore.Requires,
 		))

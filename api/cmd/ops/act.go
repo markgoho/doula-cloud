@@ -39,6 +39,7 @@ const (
 	actStaffLookup           = "staff_lookup"
 	actMarkedForTesting      = "practice_marked_for_testing"
 	actUnmarkedForTesting    = "practice_unmarked_for_testing"
+	actDeletionRequested     = "practice_deletion_requested"
 )
 
 var errNoPractice = errors.New("no such practice")
