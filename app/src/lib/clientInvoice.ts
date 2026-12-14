@@ -66,6 +66,10 @@ export interface ClientInvoice {
 	 * it does. The BFF always sends it; a fixture that leaves it out reads
 	 * as nothing on its way. */
 	paymentProcessing?: boolean;
+	/** The last attempt to pay this open Invoice did not go through (#3446),
+	 * such as a bank debit that bounced days later. The BFF always sends it;
+	 * a fixture that leaves it out reads as no failed attempt. */
+	paymentFailed?: boolean;
 }
 
 /** One page of the list, with the whole-Engagement figure the server

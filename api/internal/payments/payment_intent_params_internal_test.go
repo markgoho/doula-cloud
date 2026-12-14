@@ -9,7 +9,7 @@ import (
 
 // TestPaymentIntentCreateParams holds what #3424's CreatePaymentIntent sends
 // to Stripe: the connected account's header, the idempotency key, an amount,
-// a currency and automatic payment methods, and nothing that could carry a
+// a currency and the payment method types card and us_bank_account, and nothing that could carry a
 // name, an email, a description or any health information -- no customer,
 // description, receipt email, metadata, application fee, transfer or
 // on-behalf-of.
@@ -25,19 +25,29 @@ func TestPaymentIntentCreateParams(t *testing.T) {
 	if *params.Amount != 15000 || *params.Currency != "usd" {
 		t.Fatalf("amount, currency = %d, %s, want 15000, usd", *params.Amount, *params.Currency)
 	}
-	if params.AutomaticPaymentMethods == nil || !*params.AutomaticPaymentMethods.Enabled {
-		t.Fatalf("AutomaticPaymentMethods = %+v, want enabled", params.AutomaticPaymentMethods)
+	if !reflect.DeepEqual(params.PaymentMethodTypes, stripe.StringSlice([]string{"card", "us_bank_account"})) {
+		t.Fatalf("PaymentMethodTypes = %v, want exactly card and us_bank_account", params.PaymentMethodTypes)
 	}
 
 	want := &stripe.PaymentIntentCreateParams{
-		Amount:                  params.Amount,
-		Currency:                params.Currency,
-		AutomaticPaymentMethods: params.AutomaticPaymentMethods,
+		Amount:             params.Amount,
+		Currency:           params.Currency,
+		PaymentMethodTypes: params.PaymentMethodTypes,
 	}
 	want.StripeAccount = params.StripeAccount
 	want.IdempotencyKey = params.IdempotencyKey
 	if !reflect.DeepEqual(params, want) {
-		t.Fatalf("params carry something beyond account, key, amount, currency and automatic payment methods:\n got %+v\nwant %+v", params, want)
+		t.Fatalf("params carry something beyond account, key, amount, currency and payment method types:\n got %+v\nwant %+v", params, want)
+	}
+}
+
+func TestConnectMerchantCapabilitiesRequestCardAndACH(t *testing.T) {
+	got := connectMerchantCapabilities()
+	if got.CardPayments == nil || !*got.CardPayments.Requested {
+		t.Fatalf("card payments not requested: %+v", got.CardPayments)
+	}
+	if got.ACHDebitPayments == nil || !*got.ACHDebitPayments.Requested {
+		t.Fatalf("ach debit payments not requested: %+v", got.ACHDebitPayments)
 	}
 }
 

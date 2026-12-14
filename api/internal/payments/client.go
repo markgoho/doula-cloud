@@ -70,6 +70,10 @@ type ClientInvoiceView struct {
 	// says so rather than "Not yet paid". Status stays open, as Stripe's
 	// does.
 	PaymentProcessing bool `json:"paymentProcessing"`
+	// PaymentFailed (#3446) is true while the last attempt to pay this open
+	// Invoice did not go through -- a bank debit that bounced days later --
+	// so the portal says so above the pay form.
+	PaymentFailed bool `json:"paymentFailed"`
 }
 
 // ClientInvoicesResponse is the docs/api-design.md section 4 envelope
@@ -97,7 +101,7 @@ type ClientInvoicesResponse struct {
 // Client session already carries.
 const clientInvoiceSelect = `SELECT i.id, i.status, i.amount_cents, i.currency, i.reference, i.billing_mode,
 		i.created_at, i.paid_at, i.due_at, CASE WHEN ap.kind = 'manual' AND i.status = 'paid' THEN ap.method END,
-		` + refundedCentsColumn + `, ` + paymentProcessingExpr + `
+		` + refundedCentsColumn + `, ` + paymentProcessingExpr + `, ` + invoicestatus.PaymentFailedExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	` + activePaymentJoin + `
@@ -241,7 +245,7 @@ func scanClientInvoice(row interface{ Scan(dest ...any) error }, practice client
 	var dueAt time.Time
 	var method sql.NullString
 	if err := row.Scan(&it.ID, &it.Status, &it.AmountCents, &it.Currency, &it.Reference, &it.BillingMode,
-		&it.CreatedAt, &paidAt, &dueAt, &method, &it.RefundedCents, &it.PaymentProcessing); err != nil {
+		&it.CreatedAt, &paidAt, &dueAt, &method, &it.RefundedCents, &it.PaymentProcessing, &it.PaymentFailed); err != nil {
 		return ClientInvoiceView{}, fmt.Errorf("payments: scan client invoice: %w", err)
 	}
 	it.RaisedOn = practiceDay(it.CreatedAt, zone)

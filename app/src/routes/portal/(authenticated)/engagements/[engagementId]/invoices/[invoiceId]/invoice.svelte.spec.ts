@@ -6,6 +6,7 @@ import {
 	asByHand,
 	asPaidAndReturned,
 	asPaymentOnItsWay,
+	bouncedInvoice,
 	byHandInvoice,
 	fixture,
 	invoice,
@@ -13,6 +14,7 @@ import {
 	paymentRefusal
 } from './page.fixture.js';
 import Page from './+page.svelte';
+import { BANK_PAYMENT_BOUNCED_MESSAGE } from '#lib/clientRegister.js';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
 // only exists once the tokens are loaded -- the real app loads them in the
 // root layout. See invoices.svelte.spec.ts's identical import.
@@ -392,6 +394,22 @@ describe('a payment on its way (#2225)', () => {
 		await expect.element(page.getByText('Payment on its way')).toBeVisible();
 		expect(page.getByRole('button').elements()).toHaveLength(0);
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith(expect.stringContaining('/payment'));
+	});
+});
+
+describe('a bank payment that bounced after it was on its way (#3446)', () => {
+	it('says nothing was taken above the pay form, which she can use again', async () => {
+		await setupInvoice((path) => jsonResponse(path.endsWith('/payment') ? payment : bouncedInvoice));
+
+		await expect.element(page.getByRole('alert').filter({ hasText: BANK_PAYMENT_BOUNCED_MESSAGE })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Pay $3,350.00' })).toBeVisible();
+	});
+
+	it('says nothing of a failure on an Invoice with no failed attempt', async () => {
+		await setupInvoice(payable);
+
+		await expect.element(page.getByRole('button', { name: 'Pay $3,350.00' })).toBeVisible();
+		expect(page.getByText(BANK_PAYMENT_BOUNCED_MESSAGE).elements()).toHaveLength(0);
 	});
 });
 

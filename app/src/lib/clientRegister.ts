@@ -406,3 +406,8 @@ export const PAYMENT_ON_ITS_WAY_MESSAGE =
  * #2225): after a decline with no message of Stripe's own, and on her
  * return from a payment method that left the page and did not finish. */
 export const PAYMENT_NOT_THROUGH_MESSAGE = 'Your payment did not go through. Try again.';
+
+/** What she reads above the pay form when her bank payment, which was on
+ * its way, bounced afterward (#3446). Nothing was taken, and she can pay
+ * again. */
+export const BANK_PAYMENT_BOUNCED_MESSAGE = 'Your last payment did not go through, and nothing was taken. You can pay again.';
