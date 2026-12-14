@@ -490,6 +490,7 @@ func ListHandler() http.Handler {
 		resp := ListResponse{Items: items}
 		standing, ok := standingOrFail(r.Context(), w, c.Tx, c.EngagementID)
 		if !ok {
+			// coverage:ignore reason: standingOrFail already wrote the failure response, reached only on a DB failure
 			return
 		}
 		resp.AmountPaidCents, resp.IssuedChargesCents, resp.OutOfDate = standing.AmountPaidCents, standing.IssuedChargesCents, standing.OutOfDate()

@@ -45,6 +45,7 @@ func PortalListHandler() http.Handler {
 	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
 		standing, ok := standingOrFail(r.Context(), w, c.Tx, c.EngagementID)
 		if !ok {
+			// coverage:ignore reason: standingOrFail already wrote the failure response, reached only on a DB failure
 			return
 		}
 		summaries, err := listSummaries(r.Context(), c.Tx,
@@ -79,6 +80,7 @@ func PortalPDFHandler() http.Handler {
 		}
 		standing, ok := standingOrFail(ctx, w, c.Tx, c.EngagementID)
 		if !ok {
+			// coverage:ignore reason: standingOrFail already wrote the failure response, reached only on a DB failure
 			return
 		}
 		if standing.OutOfDate() {
