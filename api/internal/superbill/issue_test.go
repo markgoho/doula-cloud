@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/pdftext"
 	"doula-cloud/api/internal/reqtest"
@@ -418,33 +417,84 @@ func (e *env) departedDoulaDraft(leave func(colleague fixture.StaffRecord)) (sup
 	draft := e.startDraft()
 	e.Exec(`UPDATE superbill_lines SET units = 1 WHERE superbill_id = $1`, draft.SuperbillID)
 	leave(colleague)
-	return e.issue(draft.SuperbillID), colleague
+	return draft, colleague
 }
 
-func (e *env) frozenStaffName(superbillID string) *string {
+func (e *env) frozenStaffName(draft superbill.DraftView) *string {
 	e.T.Helper()
-	return testdb.Scalar[*string](e.T, e.DB.Admin, `SELECT staff_name FROM superbill_lines WHERE superbill_id = $1`, superbillID)
+	return testdb.Scalar[*string](e.T, e.DB.Admin, `SELECT staff_name FROM superbill_lines WHERE superbill_id = $1`, draft.SuperbillID)
 }
 
 func TestIssue_ADoulaWhoLeftWithAMembershipRecordIsFrozenUnderHerName(t *testing.T) {
 	e := newEnv(t)
-	got, colleague := e.departedDoulaDraft(func(c fixture.StaffRecord) { testdb.EndMembership(t, e.DB, e.Practice.ID, c.ID, e.Staff.ID) })
+	draft, colleague := e.departedDoulaDraft(func(c fixture.StaffRecord) {
+		testdb.SeedGrantedAttachment(t, e.DB, e.Engagement.ID, c.ID)
+		testdb.EndMembership(t, e.DB, e.Practice.ID, c.ID, e.Staff.ID)
+	})
 
-	if name := e.frozenStaffName(got.SuperbillID); name == nil || *name != colleague.Name {
+	e.issue(draft.SuperbillID)
+
+	if name := e.frozenStaffName(draft); name == nil || *name != colleague.Name {
 		t.Fatalf("frozen name = %v, want %q", name, colleague.Name)
 	}
 }
 
-func TestIssue_ADoulaWhoseNameNoReaderCanResolveIsFrozenUnderTheDepartedWord(t *testing.T) {
+func TestIssue_ADepartedDoulaNeedsAGrantedAttachment(t *testing.T) {
 	e := newEnv(t)
-	got, _ := e.departedDoulaDraft(func(c fixture.StaffRecord) { testdb.RemoveMembership(t, e.DB, c.ID) })
+	draft, _ := e.departedDoulaDraft(func(c fixture.StaffRecord) { testdb.EndMembership(t, e.DB, e.Practice.ID, c.ID, e.Staff.ID) })
 
-	name := e.frozenStaffName(got.SuperbillID)
-	if name == nil || *name != activity.DepartedStaffName {
-		t.Fatalf("frozen name = %v, want %q", name, activity.DepartedStaffName)
+	status, body := e.issueWith(draft.SuperbillID, issueKey)
+
+	if status != http.StatusConflict || !strings.Contains(string(body), "lines[0].staffId") || !strings.Contains(string(body), superbill.MsgNoAttachment) {
+		t.Fatalf("status %d body %s, want 409 naming lines[0].staffId and the attachment rule", status, body)
 	}
-	if shown := got.Lines[0].StaffName; shown == nil || *shown != activity.DepartedStaffName {
-		t.Fatalf("issued view name = %v, want %q", shown, activity.DepartedStaffName)
+}
+
+func TestIssue_ADoulaWhoseNameNoReaderCanResolveIsRefused(t *testing.T) {
+	e := newEnv(t)
+	draft, _ := e.departedDoulaDraft(func(c fixture.StaffRecord) {
+		testdb.SeedGrantedAttachment(t, e.DB, e.Engagement.ID, c.ID)
+		testdb.RemoveMembership(t, e.DB, c.ID)
+	})
+
+	status, body := e.issueWith(draft.SuperbillID, issueKey)
+
+	if status != http.StatusConflict || !strings.Contains(string(body), "lines[0].staffId") || !strings.Contains(string(body), superbill.MsgUnnameableDoula) {
+		t.Fatalf("status %d body %s, want 409 naming lines[0].staffId and the naming rule", status, body)
+	}
+}
+
+func TestIssue_ADeletedDoulaIsRefused(t *testing.T) {
+	e := newEnv(t)
+	draft, _ := e.departedDoulaDraft(func(c fixture.StaffRecord) {
+		testdb.SeedGrantedAttachment(t, e.DB, e.Engagement.ID, c.ID)
+		e.Exec(`UPDATE staff SET deleted_at = now() WHERE id = $1`, c.ID)
+	})
+
+	if status, body := e.issueWith(draft.SuperbillID, issueKey); status != http.StatusConflict || !strings.Contains(string(body), superbill.MsgUnnameableDoula) {
+		t.Fatalf("status %d body %s, want 409 for a deleted Doula", status, body)
+	}
+}
+
+func TestIssue_TheActivityTotalIsThisSuperbillsLinesOnly(t *testing.T) {
+	e := newEnv(t)
+	first := e.paidDraft()
+	e.issue(first.SuperbillID)
+	second := e.draftCharging(2500)
+
+	e.issueWithKey(second.SuperbillID, otherKey)
+
+	var diff string
+	if err := e.DB.Admin.QueryRowContext(t.Context(),
+		`SELECT diff::text FROM activity WHERE action = 'superbill_issued' ORDER BY created_at DESC, id DESC LIMIT 1`).Scan(&diff); err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal([]byte(diff), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got["totalCents"] != float64(2500) {
+		t.Fatalf("second issue totalCents = %v, want 2500 (its own lines)", got["totalCents"])
 	}
 }
 

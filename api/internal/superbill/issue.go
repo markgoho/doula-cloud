@@ -25,12 +25,14 @@ const (
 
 // Refusal messages, one for each rule Issue enforces.
 const (
-	MsgNoLines        = "Add at least one line before issuing this Superbill."
-	MsgFutureDate     = "A line is dated in the future."
-	MsgNoUnits        = "A line needs at least one unit."
-	MsgNoAttachment   = "A line names a contractor Doula who is not attached to this Engagement."
-	MsgOverAmountPaid = "The charges on this Client's Superbills would come to more than the Client has paid."
-	MsgNotIssuable    = "Only a draft can be issued."
+	MsgNoLines      = "Add at least one line before issuing this Superbill."
+	MsgFutureDate   = "A line is dated in the future."
+	MsgNoUnits      = "A line needs at least one unit."
+	MsgNoAttachment = "A line names a Doula who is not attached to this Engagement."
+
+	MsgUnnameableDoula = "Choose a doula who can be named on this line, or remove the doula."
+	MsgOverAmountPaid  = "The charges on this Client's Superbills would come to more than the Client has paid."
+	MsgNotIssuable     = "Only a draft can be issued."
 )
 
 const contractor = "contractor"
@@ -40,6 +42,7 @@ type issuableLine struct {
 	units       int
 	chargeCents int64
 	staffID     *string
+	nameable    bool
 }
 
 func refuse(w http.ResponseWriter, message, key, detail string) {
@@ -48,7 +51,8 @@ func refuse(w http.ResponseWriter, message, key, detail string) {
 
 func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]issuableLine, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT service_date::text, units, charge_cents, staff_id FROM superbill_lines WHERE superbill_id = $1 ORDER BY position`, superbillID)
+		`SELECT l.service_date::text, l.units, l.charge_cents, l.staff_id, COALESCE(s.name IS NOT NULL AND s.deleted_at IS NULL, false)
+		   FROM superbill_lines l LEFT JOIN staff s ON s.id = l.staff_id WHERE l.superbill_id = $1 ORDER BY l.position`, superbillID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)
@@ -57,7 +61,7 @@ func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]i
 	var lines []issuableLine
 	for rows.Next() {
 		var l issuableLine
-		if err := rows.Scan(&l.serviceDate, &l.units, &l.chargeCents, &l.staffID); err != nil {
+		if err := rows.Scan(&l.serviceDate, &l.units, &l.chargeCents, &l.staffID, &l.nameable); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -87,12 +91,16 @@ func refuseLines(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, c staff
 		if l.staffID == nil {
 			continue
 		}
+		if !l.nameable {
+			refuse(w, MsgUnnameableDoula, lineKey(i, "staffId"), "Choose a doula who can be named, or remove the doula")
+			return true, nil
+		}
 		m, err := attachment.ReadMembership(ctx, tx, c.PracticeID, *l.staffID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return false, wrap(err)
 		}
-		if !m.Exists || m.EmploymentType != contractor {
+		if m.Exists && m.EmploymentType != contractor {
 			continue
 		}
 		var attached bool
@@ -137,9 +145,8 @@ func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, refe
 		return err
 	}
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE superbill_lines l SET staff_name = COALESCE(s.name, $2), staff_npi = s.npi, staff_certification = s.certification
-		   FROM superbill_lines own LEFT JOIN staff s ON s.id = own.staff_id
-		  WHERE l.id = own.id AND l.superbill_id = $1 AND l.staff_id IS NOT NULL`, superbillID, activity.DepartedStaffName); err != nil {
+		`UPDATE superbill_lines l SET staff_name = s.name, staff_npi = s.npi, staff_certification = s.certification
+		   FROM staff s WHERE s.id = l.staff_id AND l.superbill_id = $1`, superbillID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
@@ -247,7 +254,7 @@ func IssueHandler() http.Handler {
 			refuse(w, MsgOverAmountPaid, DetailOverAmountPaid, "Lower the charges until they come to no more than has been paid")
 			return
 		}
-		view, err := issue(ctx, tx, c, superbillID, today, lines, paid, total)
+		view, err := issue(ctx, tx, c, superbillID, today, lines, paid)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -255,6 +262,14 @@ func IssueHandler() http.Handler {
 		}
 		apierr.WriteJSON(w, http.StatusOK, view)
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
+}
+
+func linesTotal(lines []issuableLine) int64 {
+	var total int64
+	for _, l := range lines {
+		total += l.chargeCents
+	}
+	return total
 }
 
 func paidAndTotal(ctx context.Context, tx *sql.Tx, engagementID string, lines []issuableLine) (paid, total int64, err error) {
@@ -266,13 +281,10 @@ func paidAndTotal(ctx context.Context, tx *sql.Tx, engagementID string, lines []
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return 0, 0, err
 	}
-	for _, l := range lines {
-		total += l.chargeCents
-	}
-	return paid, total, nil
+	return paid, total + linesTotal(lines), nil
 }
 
-func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issuedOn string, lines []issuableLine, paid, total int64) (DraftView, error) {
+func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issuedOn string, lines []issuableLine, paid int64) (DraftView, error) {
 	reference, err := claimReference(ctx, tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -289,7 +301,7 @@ func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issue
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, err
 	}
-	if err := recordActivity(ctx, c, activity.ActionSuperbillIssued, activityDiff(reference, total, len(lines))); err != nil {
+	if err := recordActivity(ctx, c, activity.ActionSuperbillIssued, activityDiff(reference, linesTotal(lines), len(lines))); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, wrap(err)
 	}
