@@ -92,12 +92,19 @@ func (e *env) startDraftWithLine(t *testing.T) string {
 	return e.draftCharging(1000).SuperbillID
 }
 
-func TestIssue_ThePDFCarriesWhatAPayerReads(t *testing.T) {
+// issuedInNewYork is Nadia's paid draft, issued by a Practice in New York.
+func issuedInNewYork(t *testing.T) (*env, superbill.DraftView) {
+	t.Helper()
 	e := newEnv(t, fixture.WithClient(fixture.ClientName("Nadia Haddad")))
 	e.Exec(`UPDATE practices SET timezone = 'America/New_York' WHERE id = $1`, e.Practice.ID)
 	e.fillDetails()
 	draft := e.paidDraft()
 	e.issue(draft.SuperbillID)
+	return e, draft
+}
+
+func TestIssue_ThePDFCarriesWhatAPayerReads(t *testing.T) {
+	e, draft := issuedInNewYork(t)
 
 	pdf := reqtest.ExpectPDF(t, http.MethodGet, e.pdfURL(draft.SuperbillID), e.SignedIn)
 
@@ -442,11 +449,7 @@ func TestIssue_ADoulaWhoseNameNoReaderCanResolveIsFrozenUnderTheDepartedWord(t *
 }
 
 func TestIssue_FreezesTheIssueDateInThePracticesZoneThatDay(t *testing.T) {
-	e := newEnv(t, fixture.WithClient(fixture.ClientName("Nadia Haddad")))
-	e.Exec(`UPDATE practices SET timezone = 'America/New_York' WHERE id = $1`, e.Practice.ID)
-	e.fillDetails()
-	draft := e.paidDraft()
-	e.issue(draft.SuperbillID)
+	e, draft := issuedInNewYork(t)
 
 	e.Exec(`UPDATE practices SET timezone = 'Pacific/Auckland' WHERE id = $1`, e.Practice.ID)
 
