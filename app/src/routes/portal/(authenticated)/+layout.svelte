@@ -157,6 +157,8 @@
 		return items.map((item) => ({ ...item, current: item.current ?? path.startsWith(item.href) }));
 	});
 
+	let feedback = $state<PortalFeedback>();
+
 	async function handleSignOut(): Promise<SignOutOutcome> {
 		const outcome = await signOutOfSession({
 			// Unconditional, unlike the Staff layout's: every authenticated
@@ -199,6 +201,7 @@
 	accountHref={resolve('/portal/(authenticated)/engagements/[engagementId]/sign-in-address', {
 		engagementId
 	})}
+	onOpenFeedback={() => feedback?.open()}
 	signOut={handleSignOut}
 />
 <!--
@@ -212,6 +215,7 @@
 -->
 {#key page.url.pathname}
 	<PortalFeedback
+		bind:this={feedback}
 		email={signInAddress}
 		practiceName={detail.practiceName}
 		onSend={(input) => sendPortalFeedback(apiFetchWithSession, { ...input, engagementId })}

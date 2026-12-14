@@ -7,9 +7,8 @@
 		label: string;
 		/*
 		 * `link`: inline prose that reads as a link rather than a control
-		 * with its own chrome -- the GOV.UK phase banner's control
-		 * (`molecules/PilotBanner.svelte`, #1522), which sits inside a
-		 * sentence rather than beside one. `size` has no effect on it: a
+		 * with its own chrome, which sits inside a sentence rather than
+		 * beside one. `size` has no effect on it: a
 		 * link-in-a-sentence takes exactly the room its own words need,
 		 * never the sm/md/lg padding scale the other variants share.
 		 *
@@ -66,8 +65,8 @@
 		expanded?: boolean;
 		/*
 		 * The id of the element this button discloses, when that element
-		 * is not the `popoverTarget` above -- `PilotBanner`'s control names
-		 * a caller's own `Drawer` (#1521) this way, since a `Drawer` opens
+		 * is not the `popoverTarget` above -- a control that names a caller's
+		 * own `Drawer` (#1521) does it this way, since a `Drawer` opens
 		 * through a bound `open` prop rather than through native popover
 		 * invocation.
 		 */
@@ -372,7 +371,7 @@
 		 * `text-align: center` on `button` -- without it, that shrink-
 		 * to-fit box centers its wrapped label under the sentence above
 		 * it rather than reading left-aligned like the prose beside it
-		 * (confirmed on `/style-guide/pilot-banner` at 320px). `border: 0`
+		 * (confirmed at 320px). `border: 0`
 		 * rather than only `border-color: transparent`: the base rule's
 		 * border is a real `--border-thin`, and a transparent border
 		 * still occupies that space.

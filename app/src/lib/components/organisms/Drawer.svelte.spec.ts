@@ -50,7 +50,7 @@ describe('Drawer', () => {
 		await expect.element(page.getByRole('dialog', { name: HEADING })).toBeVisible();
 	});
 
-	// A caller's own control (`PilotBanner`'s control, #1522) names this
+	// A caller's own control (#1522) names this
 	// element via aria-controls -- a dangling reference to no id fails the
 	// accessibility scan.
 	it('carries the id a caller passes, for a control to name via aria-controls', async () => {

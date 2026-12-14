@@ -26,8 +26,8 @@
 		email?: string;
 		accountHref?: string;
 		/**
-		Adds "Tell us what you think" between Account and Sign out (#3025).
-		The Staff shell passes it; the Client portal has its own bar.
+		Adds "Tell us what you think" between Account and Sign out (#3025,
+		#3441). The Staff and Client portal shells pass it.
 		*/
 		onOpenFeedback?: () => void;
 		signOut: () => Promise<SignOutOutcome>;
