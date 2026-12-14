@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { formatPhoneNumber } from '#lib/contactDetails.js';
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { formatMoney } from '#lib/money.js';
@@ -16,7 +15,8 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import CheckAnswers, { type AnswerSection } from '#lib/components/templates/CheckAnswers.svelte';
-	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
+	import { RefusalError, refusalError } from '#lib/formErrors.js';
+	import { FormSubmission, orThrownMessage, type FormError } from '#lib/formSubmission.svelte.js';
 	import {
 		NOT_ENTERED,
 		addressAnswer,
@@ -117,15 +117,23 @@
 
 	const missing = $derived(read.value ? missingItems(read.value) : []);
 
+	function issueRefusal(refusal: unknown): FormError[] {
+		if (!(refusal instanceof RefusalError) || !refusal.details) return orThrownMessage(refusal);
+		return Object.entries(refusal.details).map(([key, detail]) => {
+			const line = /^lines\[(\d+)\]\./.exec(key);
+			return { message: line ? `Line ${Number(line[1]) + 1}: ${detail}` : refusal.message };
+		});
+	}
+
 	async function issue() {
 		await submission.run(async () => {
 			const response = await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}/issue`, { method: 'POST' });
 			if (!response.ok) {
-				throw new Error(await apiErrorMessage(response));
+				throw await refusalError(response);
 			}
 			const issued = (await response.json()) as { reference: string };
 			await gotoWithOutcome(superbillsHref, `Superbill ${issued.reference} issued.`);
-		}, orThrownMessage);
+		}, issueRefusal);
 	}
 </script>
 

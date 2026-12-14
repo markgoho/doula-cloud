@@ -71,6 +71,21 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 		expect(gotoWithOutcome).not.toHaveBeenCalled();
 	});
 
+	it('names the line an issue was refused for', async () => {
+		await setup((path, init) =>
+			init?.method === 'POST'
+				? jsonResponse(
+						{ code: 'FAILED_PRECONDITION', message: 'Choose a doula who can be named on this line, or remove the doula.', details: { 'lines[1].staffId': 'Choose a doula who can be named, or remove the doula' } },
+						409
+					)
+				: toApiResponder(fixture)(path)
+		);
+
+		await page.getByRole('button', { name: 'Issue Superbill' }).click();
+
+		await expect.element(page.getByText('Line 2: Choose a doula who can be named, or remove the doula').first()).toBeVisible();
+	});
+
 	it('says so when the Superbill cannot be read', async () => {
 		await setup(() => jsonResponse({ code: 'INTERNAL', message: 'preview read failed' }, 500));
 

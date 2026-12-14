@@ -81,7 +81,7 @@ func TestStartingADraft_RecordsWhoStartedItWithNoIdentity(t *testing.T) {
 	if err := json.Unmarshal([]byte(diff), &keys); err != nil || len(keys) != 1 || keys["lineCount"] != 1 {
 		t.Fatalf("diff = %s, want only lineCount 1", diff)
 	}
-	if actorKind != "staff" || actorStaff != e.Staff.ID {
+	if actorKind != staffActor || actorStaff != e.Staff.ID {
 		t.Fatalf("actor = %s %s, want the Staff member who started it", actorKind, actorStaff)
 	}
 }
@@ -128,7 +128,7 @@ func TestDeletingADraft_RecordsWhoDeletedItAndReplacingLinesRecordsNothing(t *te
 	).Scan(&actorKind, &actorStaff); err != nil {
 		t.Fatal(err)
 	}
-	if actorKind != "staff" || actorStaff != e.Staff.ID {
+	if actorKind != staffActor || actorStaff != e.Staff.ID {
 		t.Fatalf("actor = %s %s, want the Staff member who deleted it", actorKind, actorStaff)
 	}
 }

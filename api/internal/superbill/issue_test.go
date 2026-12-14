@@ -330,7 +330,7 @@ func TestIssueAndDownload_RecordTheActorAndNoIdentity(t *testing.T) {
 		if err := json.Unmarshal([]byte(diff), &got); err != nil {
 			t.Fatal(err)
 		}
-		if actorKind != "staff" || actorStaff != e.Staff.ID || len(got) != 3 || got["reference"] != "SB-0001" || got["totalCents"] != float64(5000) || got["lineCount"] != float64(1) {
+		if actorKind != staffActor || actorStaff != e.Staff.ID || len(got) != 3 || got["reference"] != "SB-0001" || got["totalCents"] != float64(5000) || got["lineCount"] != float64(1) {
 			t.Fatalf("%s: actor %s/%s diff %s, want the staff actor and exactly reference, totalCents, lineCount", action, actorKind, actorStaff, diff)
 		}
 	}
