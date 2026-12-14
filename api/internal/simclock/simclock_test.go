@@ -299,3 +299,44 @@ func TestGrant_ReportsAGrantFailure(t *testing.T) {
 		t.Fatal("Grant should fail when the target role doesn't exist")
 	}
 }
+
+func TestAdvance_MovesTheOffsetRowForward(t *testing.T) {
+	// jscpd:ignore-start -- the install-then-reconnect preamble every simclock test on a fresh database opens with
+	ctx := context.Background()
+	db, dsn := freshDB(t)
+	if err := simclock.Install(ctx, db, superuserRole); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	// jscpd:ignore-end
+	fresh := openDSN(t, dsn)
+
+	if err := simclock.Advance(ctx, fresh, 48*time.Hour); err != nil {
+		t.Fatalf("Advance: %v", err)
+	}
+	if err := simclock.Advance(ctx, fresh, 24*time.Hour); err != nil {
+		t.Fatalf("second Advance: %v", err)
+	}
+	var days float64
+	if err := fresh.QueryRowContext(ctx, "SELECT extract(epoch FROM delta) / 86400 FROM sim.offset_row").Scan(&days); err != nil {
+		t.Fatalf("read offset: %v", err)
+	}
+	if days != 3 {
+		t.Fatalf("offset after advancing 48h then 24h = %v days, want 3", days)
+	}
+}
+
+func TestAdvance_RefusesADeltaThatDoesNotMoveForward(t *testing.T) {
+	db, _ := freshDB(t)
+	for _, delta := range []time.Duration{0, -time.Hour} {
+		if err := simclock.Advance(context.Background(), db, delta); err == nil {
+			t.Fatalf("Advance(%s) should refuse a delta that does not move forward", delta)
+		}
+	}
+}
+
+func TestAdvance_ReportsAFailureToMoveTheOffsetRow(t *testing.T) {
+	db, _ := freshDB(t)
+	if err := simclock.Advance(context.Background(), db, time.Hour); err == nil {
+		t.Fatal("Advance should fail on a database with no offset row")
+	}
+}

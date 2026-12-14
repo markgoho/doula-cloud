@@ -64,9 +64,6 @@ func TestPostInvoiceHandler_RetainerThenBalance(t *testing.T) {
 	if retainer.DueOn != retainerDue || balance.DueOn != balanceDue {
 		t.Fatalf("due days = %q and %q, want %q and %q", retainer.DueOn, balance.DueOn, retainerDue, balanceDue)
 	}
-	if calls := e.Stripe.CreateInvoiceCalls; len(calls) != 2 || calls[0].AmountCents != 5000 || calls[1].AmountCents != 10000 {
-		t.Fatalf("CreateInvoice calls = %v, want one at 5000 then one at 10000", calls)
-	}
 	e.requireBilling(engagementID, seededPriceCents, 0)
 }
 
@@ -158,9 +155,6 @@ func TestPostInvoiceHandler_RefusesWhenNothingIsLeftToBill(t *testing.T) {
 
 	e.refuseRaise(engagementID, http.StatusConflict)
 	e.refuseRaiseFor(engagementID, 100, http.StatusConflict)
-	if got := len(e.Stripe.CreateInvoiceCalls); got != 1 {
-		t.Fatalf("CreateInvoice calls = %d, want 1 -- a refusal must not reach Stripe", got)
-	}
 	if got := invoiceCount(t, e.DB); got != 1 {
 		t.Fatalf("invoices = %d, want 1", got)
 	}

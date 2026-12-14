@@ -12,7 +12,6 @@ import (
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
-	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -41,14 +40,14 @@ const (
 // token its __session cookie carries, since #151 the cookie is the only
 // credential the middleware reads. tasknudge.NoOpEnqueuer{} stands in for
 // EraseHandler's nudge: no test in this package asserts on a tasknudge
-// enqueue, only on the erasure outbox rows EraseHandler writes directly.
+// enqueue.
 func newServer(t *testing.T, db *testdb.DB, uid string) (srv *httptest.Server, session string) {
 	t.Helper()
 	return fixture.ServeStaff(t, db, uid, mountClient)
 }
 
 func mountClient(g *staffauth.GatedRouter, ir *idempotency.Router, _ *sql.DB) {
-	client.Mount(g, ir, tasknudge.NoOpEnqueuer{})
+	client.Mount(g, ir)
 }
 
 const (
@@ -206,7 +205,7 @@ func seedClientContract(t *testing.T, db *testdb.DB, engagementID, status string
 
 // seedClientInvoice inserts an Invoice row against contractID at status,
 // bypassing payments.PostInvoiceHandler and Stripe entirely --
-// stripe_invoice_id only needs to be a unique string here, never a real
+// stripe_payment_intent_id only needs to be a unique string here, never a real
 // Stripe id. Stays local under this name rather than testdb:
 // payments/invoice_test.go's own seedInvoice takes a created_at and
 // returns the invoiceID, both of which its ordering assertions need and
@@ -214,9 +213,9 @@ func seedClientContract(t *testing.T, db *testdb.DB, engagementID, status string
 func seedClientInvoice(t *testing.T, db *testdb.DB, practiceID, contractID, status string, amountCents int64) (invoiceID string) {
 	t.Helper()
 	if err := db.Admin.QueryRowContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at, paid_at)
+		`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, reference, due_at, paid_at, billing_mode)
 		 VALUES ($1, $2, gen_random_uuid()::text, $3::invoice_status, $4, gen_random_uuid()::text, now() + interval '30 days',
-		         CASE WHEN $3::invoice_status = 'paid' THEN now() END) RETURNING id`,
+		         CASE WHEN $3::invoice_status = 'paid' THEN now() END, 'stripe') RETURNING id`,
 		practiceID, contractID, status, amountCents,
 	).Scan(&invoiceID); err != nil {
 		t.Fatalf("seed invoice: %v", err)
@@ -293,12 +292,11 @@ var signedInAs = fixture.SignedInAs
 // newEnv mounts this package's whole surface through client.Mount -- the
 // same call main.go makes on the real GatedRouter and idempotency.Router.
 // tasknudge.NoOpEnqueuer{} stands in for EraseHandler's nudge: no test in
-// this package asserts on a tasknudge enqueue, only on the erasure outbox
-// rows EraseHandler writes directly.
+// this package asserts on a tasknudge enqueue.
 func newEnv(t *testing.T, opts ...envOption) *env {
 	t.Helper()
 	mount := fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
-		client.Mount(g, ir, tasknudge.NoOpEnqueuer{})
+		client.Mount(g, ir)
 	})
 	return &env{fixture.NewScene(t, mount, opts...)}
 }
@@ -383,12 +381,6 @@ func (e *eraseEnv) readErasureScope(scope any) {
 	if err := json.Unmarshal(diff, scope); err != nil {
 		e.T.Fatalf("decode erasure scope: %v", err)
 	}
-}
-
-// detail reads the Client as the Owner.
-func (e *eraseEnv) detail() client.DetailResponse {
-	e.T.Helper()
-	return reqtest.Expect[client.DetailResponse](e.T, http.MethodGet, e.clientURL(e.ClientID, ""), http.StatusOK, e.SignedIn)
 }
 
 // activity reads the first page of the Client's Activity as the Owner.

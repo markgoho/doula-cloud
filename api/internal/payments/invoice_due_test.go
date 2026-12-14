@@ -19,28 +19,18 @@ func seededPracticeDay(t *testing.T, at time.Time) string {
 	return at.In(loc).Format("2006-01-02")
 }
 
-// TestPostInvoiceHandler_StripeRailSendsTheStoredDueDate is #768's first
+// TestPostInvoiceHandler_StripeRailStoresTheDueDate is #768's first
 // acceptance criterion on the Stripe rail: one due date, computed once,
 // sent to Stripe as an instant and stored unchanged. Before this, Stripe
 // got days_until_due=30 and derived its own date, which never came home
 // to the row -- two dates, either of which could be a day off the other.
-func TestPostInvoiceHandler_StripeRailSendsTheStoredDueDate(t *testing.T) {
+func TestPostInvoiceHandler_StripeRailStoresTheDueDate(t *testing.T) {
 	e := newEnv(t, connected())
 	engagementID, _ := e.signedContract()
 
 	view := e.raise(engagementID)
 
 	stored := invoiceDueAtOf(t, e.DB, view.ID)
-	if len(e.Stripe.CreateInvoiceCalls) != 1 {
-		t.Fatalf("CreateInvoice calls = %d, want 1", len(e.Stripe.CreateInvoiceCalls))
-	}
-	// Stripe is told the same instant the row holds, to the second --
-	// StripeAPIClient sends it as a Unix timestamp, which is the
-	// resolution Stripe's due_date carries.
-	sent := e.Stripe.CreateInvoiceCalls[0].DueAt
-	if sent.Unix() != stored.Unix() {
-		t.Fatalf("due date sent to Stripe = %v, stored = %v; want the same instant", sent, stored)
-	}
 	if want := seededPracticeDay(t, stored); view.DueOn != want {
 		t.Fatalf("returned dueOn = %q, stored due_at = %v; want %q, its day in the Practice's zone", view.DueOn, stored, want)
 	}
@@ -72,8 +62,8 @@ func TestPostInvoiceHandler_ByHandRailStoresTheDueDate(t *testing.T) {
 	if want := seededPracticeDay(t, view.CreatedAt); view.RaisedOn != want {
 		t.Fatalf("returned raisedOn = %q, created_at = %v; want %q", view.RaisedOn, view.CreatedAt, want)
 	}
-	if len(e.Stripe.CreateInvoiceCalls) != 0 {
-		t.Fatalf("CreateInvoice calls = %d, want 0 on the by-hand rail", len(e.Stripe.CreateInvoiceCalls))
+	if calls := e.StripeCalls(); len(calls) != 0 {
+		t.Fatalf("Stripe calls = %+v, want none on raising an Invoice", calls)
 	}
 	wantDue := payments.DueAfterTerms(view.CreatedAt, payments.DefaultPaymentTermsDays)
 	if !stored.Equal(wantDue) {

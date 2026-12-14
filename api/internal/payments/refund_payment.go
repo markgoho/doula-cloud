@@ -46,11 +46,10 @@ const MsgReversedPaymentCannotBeRefunded = "This Payment was reversed, so there 
 // Payment still covers after every earlier Refund against it.
 const MsgRefundExceedsPayment = "That is more than is left to refund on this Payment."
 
-// MsgStripeRefundFailed is what a caller sees when Stripe refuses the
-// credit note -- the fail-closed rule MsgStripePayOutOfBandFailed already
-// follows: nothing is saved locally, and the real Stripe error is only
-// logged, never echoed back.
-const MsgStripeRefundFailed = "Stripe would not issue this refund, so nothing was recorded. Try again, or check this Practice's Stripe Dashboard."
+// MsgStripeRefundFailed is what a caller sees when Stripe will not return a
+// card Payment, or cannot be reached: nothing was recorded, so trying again
+// is safe -- the same Refund asks Stripe under the same idempotency key.
+const MsgStripeRefundFailed = "Stripe would not return this payment, so nothing was recorded. Try again, or check this Practice's Stripe Dashboard."
 
 // RefundPaymentRequest is the body of a POST to PostRefundPaymentHandler.
 // Unlike recording a Payment, the amount is supplied: a Practice that
@@ -119,25 +118,22 @@ func validateRefundMethod(w http.ResponseWriter, req RefundPaymentRequest, targe
 // an additive row in the append-only payments table -- never an UPDATE or
 // DELETE on the Payment it returns -- with a negative amount and a
 // pointer to that Payment. The Invoice stays 'paid': the money arrived
-// and the bill was settled, and Stripe's own Invoice does exactly the
-// same (00115's comment, from the Sandbox walk on #1009's issue). This is
-// the opposite fact from PostReversePaymentHandler's, which says the
-// money never arrived and returns the Invoice to 'open'.
+// and the bill was settled (00115's comment). This is the opposite fact
+// from PostReversePaymentHandler's, which says the money never arrived and
+// returns the Invoice to 'open'.
 //
-// On a Stripe-backed Invoice, Stripe is called before anything is
-// written, and a refusal fails the whole Refund closed -- the same order
-// PostManualPaymentHandler follows for paid_out_of_band. The call is a
-// credit note either way; which amount it carries follows the Payment
-// being returned (see Client.IssueRefundCreditNote). On a by-hand
-// Invoice there is no Stripe call at all.
+// A card Payment is returned through Stripe first (#3425): a Refund of its
+// PaymentIntent, and nothing is written when Stripe refuses, so the whole
+// Refund fails closed. The Stripe Refund's id is stored as the row's
+// reference, which is what the refund.created echo is matched by. A Payment
+// recorded by hand, on either kind of Invoice, is returned in DoulaCloud
+// alone -- no Stripe call, because Stripe never held that money.
 //
 // Holding the Invoice row lock across the Stripe call is deliberate, not
-// incidental: the credit note fires credit_note.created (and, for a card,
-// refund.created) back at the Connect webhook, and that handler locks the
-// same Invoice row before looking for this Refund's reference. It
-// therefore waits for this transaction to commit and finds the row --
-// the same race handleInvoicePaid's already-paid guard closes for
-// paid_out_of_band's own echo.
+// incidental: the Refund fires refund.created back at the Connect webhook,
+// and that handler locks the same Invoice row before looking for this
+// Refund's reference. It therefore waits for this transaction to commit and
+// finds the row, rather than recording the same money a second time.
 //
 // Owner and Admin is declared at the mount, not checked here (#990's
 // pattern, matching PostManualPaymentHandler and
@@ -157,11 +153,11 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 			return
 		}
 
-		status, _, stripeInvoiceID, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
+		status, _, billingMode, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
 		if !ok {
 			return
 		}
-		if ok, refusal := TransitionRefund.Check(status, railOf(stripeInvoiceID)); !ok {
+		if ok, refusal := TransitionRefund.Check(status, billingMode); !ok {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, refusal, nil)
 			return
 		}
@@ -183,23 +179,13 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 		if !validateRefundMethod(w, req, target.kind) {
 			return
 		}
-
-		var stripeReference sql.NullString
-		if stripeInvoiceID.Valid {
-			accountID, err := fetchConnectAccountID(r.Context(), tx, practiceID)
-			if err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		var stripeRefundID sql.NullString
+		if target.kind == paymentKindStripe {
+			id, ok := issueCardRefund(w, r, tx, client, practiceID, paymentID, target, req.AmountCents)
+			if !ok {
 				return
 			}
-			outOfBand := target.kind == paymentKindManual
-			reference, err := client.IssueRefundCreditNote(r.Context(), accountID, stripeInvoiceID.String, req.AmountCents, outOfBand)
-			if err != nil {
-				log.Printf("payments: refund payment: stripe credit note failed for invoice %s: %v", stripeInvoiceID.String, err)
-				apierr.Write(w, http.StatusBadGateway, apierr.CodeFailedPrecondition, MsgStripeRefundFailed, nil)
-				return
-			}
-			stripeReference = sql.NullString{String: reference, Valid: true}
+			stripeRefundID = sql.NullString{String: id, Valid: true}
 		}
 
 		var method, note sql.NullString
@@ -216,7 +202,7 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 		if err := tx.QueryRowContext(r.Context(),
 			`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id, method, note, stripe_payment_reference)
 			 VALUES ($1, $2, $3, 'refund', $4, $5, $6, $7) RETURNING id, created_at`,
-			invoiceID, -req.AmountCents, refundedAt, paymentID, method, note, stripeReference,
+			invoiceID, -req.AmountCents, refundedAt, paymentID, method, note, stripeRefundID,
 		).Scan(&refundID, &createdAt); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -244,6 +230,40 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 		}
 		apierr.WriteJSON(w, http.StatusCreated, view)
 	}, staffauth.PathID("invoice", "invoiceId"), staffauth.PathID("payment", "paymentId"))
+}
+
+// issueCardRefund asks Stripe to return amountCents of a card Payment's
+// PaymentIntent, and reports the Refund's id. It returns false after writing
+// the refusal. The idempotency key names the Payment and what it has already
+// returned, so a retry of one Refund finds the first one's Stripe Refund
+// rather than making a second, and the next Refund against the same Payment
+// gets a key of its own.
+func issueCardRefund(w http.ResponseWriter, r *http.Request, tx *sql.Tx, client Client, practiceID, paymentID string, target lockedPayment, amountCents int64) (string, bool) {
+	var accountID, paymentIntentID string
+	if err := tx.QueryRowContext(r.Context(),
+		`SELECT COALESCE(pr.stripe_connect_account_id, ''), COALESCE(p.stripe_payment_reference, '')
+		   FROM payments p, practices pr
+		  WHERE p.id = $1 AND pr.id = $2`,
+		paymentID, practiceID,
+	).Scan(&accountID, &paymentIntentID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return "", false
+	}
+	key := fmt.Sprintf("refund-%s-%d-%d", paymentID, target.refundedCents, amountCents)
+	var refundID string
+	var err error
+	if accountID == "" || paymentIntentID == "" {
+		err = errors.New("payments: card payment has no connected account or PaymentIntent to refund")
+	} else {
+		refundID, err = client.CreateRefund(r.Context(), accountID, paymentIntentID, amountCents, key)
+	}
+	if err != nil {
+		log.Printf("payments: refund payment %s: %v", paymentID, err)
+		apierr.WriteError(w, MsgStripeRefundFailed, http.StatusBadGateway)
+		return "", false
+	}
+	return refundID, true
 }
 
 // recordRefundActivity writes a payment_refunded entry: who, when (the

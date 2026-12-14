@@ -99,8 +99,8 @@ func (e *env) invoice() string {
 		 VALUES ($1, 'signed', 'Test prose', 100000, now(), now()) ON CONFLICT DO NOTHING`, e.Engagement.ID)
 	contractID := testdb.Scalar[string](e.T, e.DB.Admin, `SELECT id FROM contracts WHERE engagement_id = $1`, e.Engagement.ID)
 	return testdb.Scalar[string](e.T, e.DB.Admin,
-		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, paid_at)
-		 VALUES ($1, $2, 'paid', 100000, 'usd', 'INV-TEST', now(), now()) RETURNING id`, e.Practice.ID, contractID)
+		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, paid_at, billing_mode)
+		 VALUES ($1, $2, 'paid', 100000, 'usd', 'INV-TEST', now(), now(), 'by_hand') RETURNING id`, e.Practice.ID, contractID)
 }
 
 func (e *env) payment(invoiceID, kind string, cents int64, target *string) string {

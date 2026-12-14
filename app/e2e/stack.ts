@@ -478,13 +478,13 @@ export function unpublishLegalVersion(document: string, version: string): void {
 // Closes the gate again, for ops's walk of opening it (#2485).
 /**
  * Seeds the webhook arrivals the System section reads (#1996): a verified
- * invoice.paid on the Connect route an hour ago, and a refused request on
+ * payment_intent.succeeded on the Connect route an hour ago, and a refused request on
  * the platform route.
  */
 export function seedWebhookArrivals() {
 	execSQL(
 		`INSERT INTO webhook_arrivals (route, outcome, event_id, event_type, arrived_at) VALUES
-		 ('stripe_connect', 'accepted', 'evt_e2e_system_paid', 'invoice.paid', sim.now() - interval '1 hour'),
+		 ('stripe_connect', 'accepted', 'evt_e2e_system_paid', 'payment_intent.succeeded', sim.now() - interval '1 hour'),
 		 ('stripe_platform', 'signature_refused', NULL, NULL, sim.now() - interval '2 hours')`
 	);
 }
@@ -643,7 +643,7 @@ export function seedEngagement(clientId: string, practiceId: string, status = 'i
  * Stripe, so nothing can raise one through the API. It hangs off the
  * Engagement's existing Contract, or a signed one it inserts when there is
  * none, so a spec that already created a Contract through the API and one
- * that did not both work. A `stripeInvoiceId` puts the Invoice on the Stripe
+ * that did not both work. A `paymentIntentId` puts the Invoice on the Stripe
  * rail; leaving it out is a by-hand Invoice (a NULL is the flag). The
  * reference is her Invoice number. Returns the Invoice's id.
  */
@@ -654,8 +654,8 @@ export function seedInvoice(
 		status = 'open',
 		amountCents = 335_000,
 		reference,
-		stripeInvoiceId
-	}: { status?: string; amountCents?: number; reference: string; stripeInvoiceId?: string }
+		paymentIntentId
+	}: { status?: string; amountCents?: number; reference: string; paymentIntentId?: string }
 ): string {
 	const invoiceId = randomUUID();
 	const engagement = sqlLiteral(engagementId);
@@ -665,11 +665,11 @@ export function seedInvoice(
 		   INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at)
 		   SELECT ${engagement}, 'signed', 'Test prose', ${amountCents}, now(), now() WHERE NOT EXISTS (SELECT 1 FROM existing) RETURNING id
 		 )
-		 INSERT INTO invoices (id, practice_id, contract_id, stripe_invoice_id, status, amount_cents, currency, reference, due_at, paid_at)
+		 INSERT INTO invoices (id, practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, currency, reference, due_at, paid_at, billing_mode)
 		 SELECT ${sqlLiteral(invoiceId)}::uuid, ${sqlLiteral(practiceId)}, (SELECT id FROM existing UNION ALL SELECT id FROM made LIMIT 1),
-		   ${stripeInvoiceId === undefined ? 'NULL' : sqlLiteral(stripeInvoiceId)}, ${sqlLiteral(status)}::invoice_status,
+		   ${paymentIntentId === undefined ? 'NULL' : sqlLiteral(paymentIntentId)}, ${sqlLiteral(status)}::invoice_status,
 		   ${amountCents}, 'usd', ${sqlLiteral(reference)}, now() + interval '30 days',
-		   ${status === 'paid' ? 'now()' : 'NULL'}`
+		   ${status === 'paid' ? 'now()' : 'NULL'}, ${paymentIntentId === undefined ? "'by_hand'" : "'stripe'"}::practice_billing_mode`
 	);
 	return invoiceId;
 }
@@ -720,12 +720,15 @@ export function backdateInvoices(moves: readonly { invoiceId: string; days: numb
 
 /**
  * Puts by-hand Invoices on the Stripe rail without calling Stripe: sets a
- * stripe_invoice_id, which is what the Invoices list reads as "Stripe", and,
+ * stripe_payment_intent_id, which is what the Invoices list reads as "Stripe", and,
  * for `paymentOnItsWay`, payment_processing_since, which
  * payment_intent.processing writes (#2225). The by-hand rail cannot reach
  * either state and the seed must not call Stripe (#2844). The id is not in
  * Stripe's format, so nothing could mistake it for a real Invoice; only an
- * open Invoice may carry a payment on its way (00167's CHECKs).
+ * open Invoice may carry a payment on its way (00167's CHECKs). An Invoice's
+ * billing mode is fixed at raising (00207's trigger), and a seeded Practice
+ * has no connected account to raise by card, so the one UPDATE runs with
+ * triggers off as the database superuser.
  */
 export function seedStripeRail(invoices: readonly { invoiceId: string; paymentOnItsWay: boolean }[]): void {
 	if (invoices.length === 0) return;
@@ -733,7 +736,7 @@ export function seedStripeRail(invoices: readonly { invoiceId: string; paymentOn
 		.map(({ invoiceId, paymentOnItsWay }) => `(${sqlLiteral(invoiceId)}::uuid, ${paymentOnItsWay ? 'now()' : 'NULL::timestamptz'})`)
 		.join(', ');
 	execSQL(
-		`UPDATE invoices SET stripe_invoice_id = 'demo-seed-' || invoices.id::text, payment_processing_since = marked.since FROM (VALUES ${rows}) AS marked(id, since) WHERE invoices.id = marked.id AND invoices.status = 'open'`
+		`BEGIN; SET LOCAL session_replication_role = replica; UPDATE invoices SET billing_mode = 'stripe', stripe_payment_intent_id = 'demo-seed-' || invoices.id::text, payment_processing_since = marked.since FROM (VALUES ${rows}) AS marked(id, since) WHERE invoices.id = marked.id AND invoices.status = 'open'; COMMIT;`
 	);
 }
 
@@ -1355,7 +1358,7 @@ export function eraseClientRecord(practiceId: string, clientId: string, erasedBy
 		 DELETE FROM client_data_keys WHERE client_id = ${client}::uuid;
 		 INSERT INTO activity (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id, created_at)
 		   VALUES (${sqlLiteral(practiceId)}, 'client', ${client}::uuid, 'erased',
-		     '{"contracts":0,"contractsVoided":0,"offers":0,"stripeCustomers":0,"portalAccount":false,"paymentNotes":0,"paymentReversalReasons":0,"absorbedRecords":0,"idempotencyKeys":0}'::jsonb,
+		     '{"contracts":0,"contractsVoided":0,"offers":0,"portalAccount":false,"paymentNotes":0,"paymentReversalReasons":0,"absorbedRecords":0,"idempotencyKeys":0}'::jsonb,
 		     'staff', ${staff}::uuid, ${moment})`
 	);
 }

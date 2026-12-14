@@ -101,7 +101,6 @@ export const erased: RouteVariant = {
 			...detail,
 			standing: 'erased',
 			erasedAt: '2026-12-02T15:00:00Z',
-			stripeRedactionEligibleAt: '2027-03-02T00:00:00Z',
 			givenName: 'Erased',
 			familyName: 'Client',
 			email: '',

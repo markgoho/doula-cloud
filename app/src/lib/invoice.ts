@@ -153,7 +153,7 @@ export interface PracticeInvoicePage {
 	invoiceCount: number;
 	/**
 	 * What was billed (#2871): the Invoices sent that still stand, open, paid
-	 * or written off; never a draft or a void one.
+	 * or written off; never a void one.
 	 */
 	billedCents: number;
 	billedCount: number;
@@ -638,8 +638,8 @@ function invoiceActionPath(practiceId: string, invoiceId: string, action: string
 
 /** Records a Payment that did not come through Stripe against invoiceId
  * (#271) -- Owner and Admin only; refused (409) unless the Invoice is
- * currently 'open'. Against a Stripe-backed Invoice this also marks
- * Stripe's own copy paid_out_of_band, so a Stripe-side refusal (502)
+ * currently 'open'. It first cancels an unfinished card payment, and is
+ * refused (409) while one is on its way; a Stripe-side failure (502)
  * fails the whole record closed and nothing is saved. */
 export async function recordPayment(
 	fetcher: Fetcher,
@@ -664,9 +664,9 @@ export async function recordPayment(
 /** Reverses a manually recorded Payment (#945): a new, additive
  * payments row that nets paymentId's amount to zero and returns
  * invoiceId to 'open' once nothing covers it any more. Owner and Admin
- * only, matching recordPayment's own gate. Refused (409) against a
- * Stripe-backed Invoice -- Stripe's own detach_payment call cannot undo
- * a paid_out_of_band mark -- against an Invoice that is not currently
+ * only, matching recordPayment's own gate. Works on an Invoice raised
+ * either way and sends nothing to Stripe. Refused (409) against an
+ * Invoice that is not currently
  * 'paid', or against a Payment already reversed. reason is always
  * required. */
 export async function reversePayment(
@@ -717,7 +717,7 @@ export const stripeRefundFeeWarning =
  * with a negative amount pointing at paymentId. The Invoice stays
  * 'paid' -- the money arrived and the bill was settled; the Refund is a
  * separate fact. Owner and Admin only, matching recordPayment's gate.
- * Against a Stripe-backed Invoice this issues a credit note at Stripe
+ * Against a card Payment this refunds its PaymentIntent at Stripe
  * first, and a Stripe refusal (502) saves nothing. Refused (409) when the
  * Invoice is not 'paid', when paymentId was reversed, or when the amount
  * is more than is left to refund on it. */
@@ -741,10 +741,10 @@ export async function refundPayment(
 	return response.json();
 }
 
-/** voidInvoice and writeOffInvoice (#271) move an open by-hand Invoice
+/** voidInvoice and writeOffInvoice (#271) move an open Invoice
  * off the book without a Payment -- a mistyped amount, or one the
  * Practice has given up on collecting. Both are Owner/Admin only and
- * refused on a Stripe-backed Invoice or one that is not 'open'. */
+ * refused when the Invoice is not 'open' or a payment on it is on its way. */
 async function transitionInvoice(
 	fetcher: Fetcher,
 	practiceId: string,
@@ -780,14 +780,13 @@ export function formatAmount(amountCents: number): string {
 	return formatMoney(amountCents, 'USD');
 }
 
-/** The Stripe Invoice statuses the BFF stores verbatim, in the words a
- * person reads. Lives here rather than in InvoiceSection.svelte, where it
+/** The Invoice statuses the BFF stores verbatim, in the words a person
+ * reads. Lives here rather than in InvoiceSection.svelte, where it
  * started, now that the Practice-wide list (#265) is a second consumer of
- * the same five words -- one Invoice must not be "Open" on one screen and
+ * the same four words -- one Invoice must not be "Open" on one screen and
  * "Outstanding" on the next. An unknown status falls through to itself
- * rather than to a blank, so a status Stripe adds later still reads. */
+ * rather than to a blank, so a status added later still reads. */
 const invoiceStatusLabels: Record<string, string> = {
-	draft: 'Draft',
 	open: 'Owed',
 	paid: 'Paid',
 	uncollectible: 'Written off',
@@ -803,8 +802,8 @@ export function invoiceStatusLabel(status: string): string {
  * 'open') is money not yet due, which asks nothing of the reader, so it is
  * neutral (#2891); it turns red as Overdue when it is late. Written off (the
  * stored 'uncollectible') is a collection that failed, so it is the error
- * (red means late or failed, and nothing else); Draft and Void are settled
- * with no money moving, so they are neutral. An unknown status is neutral
+ * (red means late or failed, and nothing else); Void is settled with no
+ * money moving, so it is neutral. An unknown status is neutral
  * too. */
 const invoiceStatusVariants: Record<string, 'success' | 'error' | 'neutral'> = {
 	open: 'neutral',
@@ -1004,7 +1003,7 @@ export function invoiceDateLine(
 	invoice: Pick<PracticeInvoice, 'status' | 'dueOn' | 'paidOn'>
 ): { lead: 'Paid' | 'Payment due'; day: string; on: string } | undefined {
 	if (invoice.paidOn) return { lead: 'Paid', day: formatCalendarDay(invoice.paidOn), on: invoice.paidOn };
-	if (invoice.status === 'open' || invoice.status === 'draft') {
+	if (invoice.status === 'open') {
 		return { lead: 'Payment due', day: formatCalendarDay(invoice.dueOn), on: invoice.dueOn };
 	}
 	return undefined;

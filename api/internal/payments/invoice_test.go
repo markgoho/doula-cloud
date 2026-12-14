@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -29,6 +29,7 @@ const invoiceStatusOpen = "open"
 // assertions crossed the threshold for each of these too.
 const (
 	invoiceStatusDraft         = "draft"
+	firstInvoiceReference      = "INV-0001"
 	invoiceStatusPaid          = "paid"
 	invoiceStatusVoid          = "void"
 	invoiceStatusUncollectible = "uncollectible"
@@ -108,9 +109,9 @@ func seedConnectAccountWithCardStatus(t *testing.T, db *testdb.DB, practiceID, a
 // other package's tests need an invoice at a controlled timestamp --
 // client's seedClientInvoice covers a different shape (no explicit
 // createdAt).
-func seedInvoice(t *testing.T, db *testdb.DB, practiceID, contractID, stripeInvoiceID, status string, amountCents int64, createdAt time.Time) (invoiceID string) {
+func seedInvoice(t *testing.T, db *testdb.DB, practiceID, contractID, paymentIntentID, status string, amountCents int64, createdAt time.Time) (invoiceID string) {
 	t.Helper()
-	return seedInvoiceDue(t, db, practiceID, contractID, stripeInvoiceID, status, amountCents, createdAt,
+	return seedInvoiceDue(t, db, practiceID, contractID, paymentIntentID, status, amountCents, createdAt,
 		payments.DueAfterTerms(createdAt, payments.DefaultPaymentTermsDays))
 }
 
@@ -118,12 +119,12 @@ func seedInvoice(t *testing.T, db *testdb.DB, practiceID, contractID, stripeInvo
 // what an overdue test needs, since being late is a fact about due_at
 // against the comparison instant and nothing else. A due date in the past
 // is how a test moves that comparison without waiting for one to arrive.
-func seedInvoiceDue(t *testing.T, db *testdb.DB, practiceID, contractID, stripeInvoiceID, status string, amountCents int64, createdAt, dueAt time.Time) (invoiceID string) {
+func seedInvoiceDue(t *testing.T, db *testdb.DB, practiceID, contractID, paymentIntentID, status string, amountCents int64, createdAt, dueAt time.Time) (invoiceID string) {
 	t.Helper()
 	if err := db.Admin.QueryRowContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, currency, created_at, reference, due_at, paid_at)
-		 VALUES ($1, $2, $3, $4::invoice_status, $5, 'usd', $6, $3, $7, CASE WHEN $4::invoice_status = 'paid' THEN $6::timestamptz END) RETURNING id`,
-		practiceID, contractID, stripeInvoiceID, status, amountCents, createdAt, dueAt,
+		`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, currency, created_at, reference, due_at, paid_at, billing_mode)
+		 VALUES ($1, $2, NULLIF($3, ''), $4::invoice_status, $5, 'usd', $6, COALESCE(NULLIF($3, ''), gen_random_uuid()::text), $7, CASE WHEN $4::invoice_status = 'paid' THEN $6::timestamptz END, 'stripe') RETURNING id`,
+		practiceID, contractID, paymentIntentID, status, amountCents, createdAt, dueAt,
 	).Scan(&invoiceID); err != nil {
 		t.Fatalf("seed invoice: %v", err)
 	}
@@ -145,10 +146,6 @@ func invoiceStatus(t *testing.T, db *testdb.DB, invoiceID string) string {
 func invoicesPath(engagementID string) string {
 	return "/engagements/" + engagementID + "/contract/invoices"
 }
-
-// janeClient is the Client whose name and email the Invoice tests assert
-// reach Stripe.
-var janeClient = fixture.NewClient(fixture.ClientName("Jane Client"), fixture.ClientEmail("jane@example.com"))
 
 // contractWithStatus seeds an Engagement at the Practice with a Contract
 // in status.
@@ -204,138 +201,17 @@ func (e *env) listInvoices(engagementID string) payments.ListInvoicesResponse {
 // invoices table.
 func (e *env) requireNothingRaised() {
 	e.T.Helper()
-	if got := len(e.Stripe.CreateInvoiceCalls); got != 0 {
-		e.T.Fatalf("CreateInvoice calls = %d, want 0 -- nothing must reach Stripe", got)
+	if calls := e.StripeCalls(); len(calls) != 0 {
+		e.T.Fatalf("Stripe calls = %+v, want none -- nothing must reach Stripe", calls)
 	}
 	if got := invoiceCount(e.T, e.DB); got != 0 {
 		e.T.Fatalf("invoices row count = %d, want 0", got)
 	}
 }
 
-// TestPostInvoiceHandler_NotConnectedRefuses proves an Invoice attempted
-// at a Practice with no Stripe Connect account at all 409s with
-// MsgClientsCannotPay, whatever role the caller holds -- #270 collapsed
-// the old 200 connectRequired/isOwner gate (which routed an Owner into
-// the #79 connect flow and told a non-Owner to ask one) into a single
-// role-blind refusal, because the frontend now decides that routing
-// itself from EngagementDetail.ClientsCanPay before the form is ever
-// shown.
-func TestPostInvoiceHandler_NotConnectedRefuses(t *testing.T) {
-	e := newEnv(t, withBillingMode(payments.BillingModeStripe))
-	engagementID, _ := e.signedContract()
-
-	out := e.refuseRaise(engagementID, http.StatusConflict)
-
-	if out.Code != apierr.CodeFailedPrecondition {
-		t.Fatalf("code = %q, want %q", out.Code, apierr.CodeFailedPrecondition)
-	}
-	if out.Message != payments.MsgClientsCannotPay {
-		t.Fatalf("message = %q, want %q", out.Message, payments.MsgClientsCannotPay)
-	}
-	e.requireNothingRaised()
-}
-
-// TestPostInvoiceHandler_RestrictedCardPaymentsRefuses proves the gate bug
-// #270 found: an Owner who opened the Stripe account, abandoned the
-// hosted form halfway (or was reviewed and declined) leaves
-// stripe_connect_account_id non-null with card_payments still
-// 'restricted' -- fetchConnectAccount's old "an account id is stored"
-// test would have let this Invoice through even though Stripe will not
-// let anyone pay it. The tightened gate refuses it the same way an
-// unconnected Practice is refused.
-func TestPostInvoiceHandler_RestrictedCardPaymentsRefuses(t *testing.T) {
-	e := newEnv(t, connectedWithCardStatus("restricted"))
-	engagementID, _ := e.signedContract()
-
-	e.refuseRaise(engagementID, http.StatusConflict)
-
-	e.requireNothingRaised()
-}
-
-// TestPostInvoiceHandler_CardPaymentsActiveWithNoAccountReturns500 proves
-// fetchConnectAccountID's own guard: nothing in the schema ties
-// card_payments_status to stripe_connect_account_id, so a row that
-// somehow reaches 'active' with no account id linked -- unreachable
-// through the webhook, which only ever writes that column by matching an
-// existing account id, but not through a bare UPDATE -- 500s rather than
-// calling Stripe with an empty account id.
-func TestPostInvoiceHandler_CardPaymentsActiveWithNoAccountReturns500(t *testing.T) {
-	e := newEnv(t, withBillingMode(payments.BillingModeStripe))
-	testdb.SeedClientsCanPay(t, e.DB, e.Practice.ID)
-	engagementID, _ := e.signedContract()
-
-	e.refuseRaise(engagementID, http.StatusInternalServerError)
-
-	if got := len(e.Stripe.CreateInvoiceCalls); got != 0 {
-		t.Fatalf("CreateInvoice calls = %d, want 0 -- must never reach Stripe with an empty account id", got)
-	}
-}
-
-// TestPostInvoiceHandler_CreatesInvoiceWhenConnected proves the full
-// creation path once a Practice is connected: the fake Stripe port
-// receives the connected account id, the Client's name/email, the fixed
-// InvoiceLineItemDescription, and the Staff-supplied amount -- and nothing
-// else -- and the persisted row lands in 'open' status (Draft then
-// finalized).
-func TestPostInvoiceHandler_CreatesInvoiceWhenConnected(t *testing.T) {
-	e := newEnv(t, signedInAs(fixture.Doula()), connected()) // any Staff with practice access, no owner gating
-	engagementID, contractID := e.signedContract(janeClient)
-
-	out := e.raise(engagementID)
-
-	if out.ContractID != contractID {
-		t.Fatalf("invoice.contractId = %q, want %q", out.ContractID, contractID)
-	}
-	if out.Status != invoiceStatusOpen {
-		t.Fatalf("invoice.status = %q, want %q", out.Status, invoiceStatusOpen)
-	}
-	if out.AmountCents != 15000 {
-		t.Fatalf("invoice.amountCents = %d, want 15000", out.AmountCents)
-	}
-	if out.Currency != "usd" {
-		t.Fatalf("invoice.currency = %q, want %q", out.Currency, "usd")
-	}
-	if out.PaidOn != nil {
-		t.Fatalf("invoice.paidOn = %v, want nil", *out.PaidOn)
-	}
-
-	client := e.Stripe
-	if len(client.CreateInvoiceCalls) != 1 {
-		t.Fatalf("CreateInvoice calls = %d, want 1", len(client.CreateInvoiceCalls))
-	}
-	call := client.CreateInvoiceCalls[0]
-	if call.AccountID != e.AccountID {
-		t.Fatalf("CreateInvoice accountID = %q, want %q", call.AccountID, e.AccountID)
-	}
-	// The Customer is resolved before the Invoice is raised (#780), and
-	// her name and email -- and nothing else, no clinical field -- are all
-	// that reach Stripe to make it.
-	if len(client.CreateCustomerCalls) != 1 {
-		t.Fatalf("CreateCustomer calls = %d, want 1", len(client.CreateCustomerCalls))
-	}
-	cust := client.CreateCustomerCalls[0]
-	if cust.AccountID != e.AccountID {
-		t.Fatalf("CreateCustomer accountID = %q, want %q", cust.AccountID, e.AccountID)
-	}
-	if cust.CustomerEmail != "jane@example.com" || cust.CustomerName != "Jane Client" {
-		t.Fatalf("CreateCustomer customer = (%q, %q), want (%q, %q)", cust.CustomerName, cust.CustomerEmail, "Jane Client", "jane@example.com")
-	}
-	if call.CustomerID == "" {
-		t.Fatal("CreateInvoice customerID is empty, want the resolved Customer")
-	}
-	if call.Description != payments.InvoiceLineItemDescription {
-		t.Fatalf("CreateInvoice description = %q, want %q", call.Description, payments.InvoiceLineItemDescription)
-	}
-	if call.AmountCents != 15000 {
-		t.Fatalf("CreateInvoice amountCents = %d, want 15000", call.AmountCents)
-	}
-	if len(client.FinalizeInvoiceIDs) != 1 {
-		t.Fatalf("FinalizeInvoice calls = %d, want 1", len(client.FinalizeInvoiceIDs))
-	}
-
-	if got := invoiceStatus(t, e.DB, out.ID); got != invoiceStatusOpen {
-		t.Fatalf("persisted invoice status = %q, want %q", got, invoiceStatusOpen)
-	}
+func storedInvoiceBillingMode(t *testing.T, db *testdb.DB, invoiceID string) string {
+	t.Helper()
+	return testdb.Scalar[string](t, db.Admin, `SELECT billing_mode::text FROM invoices WHERE id = $1`, invoiceID)
 }
 
 // TestPostInvoiceHandler_UnbillableContractRefused is #275's core
@@ -355,28 +231,8 @@ func TestPostInvoiceHandler_UnbillableContractRefused(t *testing.T) {
 			if !strings.Contains(out.Message, status) {
 				t.Errorf("refusal message = %q, want it to name the actual status %q", out.Message, status)
 			}
-			if len(e.Stripe.CreateCustomerCalls) != 0 {
-				t.Fatalf("CreateCustomer calls = %d, want 0 -- nothing must reach Stripe", len(e.Stripe.CreateCustomerCalls))
-			}
 			e.requireNothingRaised()
 		})
-	}
-}
-
-// TestPostInvoiceHandler_ClientWithNoEmailRefuses proves ADR-0017's
-// ride-along: invoicing a Client with no email on file refuses rather
-// than sending an empty string to Stripe.
-func TestPostInvoiceHandler_ClientWithNoEmailRefuses(t *testing.T) {
-	e := newEnv(t, signedInAs(fixture.Doula()), connected())
-	engagementID, _ := e.signedContract(fixture.NewClient(fixture.NoEmail()))
-
-	out := e.refuseRaise(engagementID, http.StatusUnprocessableEntity)
-
-	if out.Message != payments.MsgClientNoEmail {
-		t.Errorf("message = %q, want %q", out.Message, payments.MsgClientNoEmail)
-	}
-	if len(e.Stripe.CreateInvoiceCalls) != 0 {
-		t.Fatalf("CreateInvoice calls = %d, want 0 -- must never send an empty string to Stripe", len(e.Stripe.CreateInvoiceCalls))
 	}
 }
 
@@ -388,9 +244,7 @@ func TestPostInvoiceHandler_NoContractReturns404(t *testing.T) {
 
 	e.refuseRaise(engagementID, http.StatusNotFound)
 
-	if len(e.Stripe.CreateInvoiceCalls) != 0 {
-		t.Fatalf("CreateInvoice calls = %d, want 0", len(e.Stripe.CreateInvoiceCalls))
-	}
+	e.requireNothingRaised()
 }
 
 // TestInvoiceHandlers_RefuseABadEngagementID proves a syntactically
@@ -480,51 +334,6 @@ func TestPostInvoiceHandler_InvalidBodyReturns400(t *testing.T) {
 	engagementID, _ := e.signedContract()
 
 	e.refuseRaise(engagementID, http.StatusBadRequest, reqtest.RawJSON([]byte(`not-json`)))
-}
-
-// TestPostInvoiceHandler_StripeFailureLeavesTheRightRows proves what a
-// Stripe failure leaves behind. A failure creating the draft surfaces as
-// an internal error and never persists a row (the port failed before any
-// insert happened). A failure finalizing it, after the draft was created
-// on Stripe and inserted locally, still leaves the row committed --
-// DoulaCloud never loses track of an Invoice that exists on Stripe -- but
-// voided (TransitionAbandonDraft) and recorded as invoice_not_sent by
-// DoulaCloud, so a draft nothing else would ever move cannot sit in the
-// way of the Client's erasure or the Practice's deletion.
-func TestPostInvoiceHandler_StripeFailureLeavesTheRightRows(t *testing.T) {
-	cases := []struct {
-		name       string
-		fail       func(*payments.FakeClient)
-		wantRows   int
-		wantStatus string
-	}{
-		{"creating the draft", func(c *payments.FakeClient) { c.CreateInvoiceErr = errStripeFake }, 0, ""},
-		{"finalizing the draft", func(c *payments.FakeClient) { c.FinalizeInvoiceErr = errStripeFake }, 1, invoiceStatusVoid},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			stripe := payments.NewFakeClient()
-			tc.fail(stripe)
-			e := newEnv(t, signedInAs(fixture.Doula()), withStripe(stripe), connected())
-			engagementID, _ := e.signedContract()
-
-			e.refuseRaise(engagementID, http.StatusInternalServerError)
-
-			if got := invoiceCount(t, e.DB); got != tc.wantRows {
-				t.Fatalf("invoices row count = %d, want %d", got, tc.wantRows)
-			}
-			if tc.wantRows == 0 {
-				return
-			}
-			if status := testdb.Scalar[string](t, e.DB.Admin, `SELECT status FROM invoices LIMIT 1`); status != tc.wantStatus {
-				t.Fatalf("persisted invoice status = %q, want %q", status, tc.wantStatus)
-			}
-			notSent := activityRows(t, e.DB, "invoice_not_sent", engagementID)
-			if len(notSent) != 1 || notSent[0].actorKind != string(activity.ActorSystem) {
-				t.Fatalf("invoice_not_sent rows = %+v, want one by DoulaCloud", notSent)
-			}
-		})
-	}
 }
 
 // TestGetInvoicesHandler_ListsAcrossVoidedContract proves an Invoice
@@ -717,13 +526,6 @@ func TestPostInvoiceHandler_RefusedFirstInvoiceDoesNotLockInBillingMode(t *testi
 		wantStatus int
 	}{
 		{"a value that is not a billing mode", nil, nil, "cash_app", http.StatusBadRequest},
-		{
-			"a Client with no email, on a connected Practice",
-			[]envOption{signedInAs(fixture.Doula()), connectedBillingUnset()},
-			[]fixture.ClientOption{fixture.NoEmail()},
-			string(payments.BillingModeStripe), http.StatusUnprocessableEntity,
-		},
-		{"a Practice with no Stripe account", []envOption{signedInAs(fixture.Doula())}, nil, string(payments.BillingModeStripe), http.StatusConflict},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -761,14 +563,14 @@ func TestPostInvoiceHandler_ByHandInvoiceCreatedOpenNoStripeCall(t *testing.T) {
 	if out.BillingMode != string(payments.BillingModeByHand) {
 		t.Fatalf("invoice.billingMode = %q, want %q", out.BillingMode, payments.BillingModeByHand)
 	}
-	if out.Reference != "INV-0001" {
-		t.Fatalf("invoice.reference = %q, want %q", out.Reference, "INV-0001")
+	if out.Reference != firstInvoiceReference {
+		t.Fatalf("invoice.reference = %q, want %q", out.Reference, firstInvoiceReference)
 	}
-	if len(e.Stripe.CreateInvoiceCalls) != 0 {
-		t.Fatalf("CreateInvoice calls = %d, want 0 -- a by-hand Invoice must never reach Stripe", len(e.Stripe.CreateInvoiceCalls))
+	if got := storedInvoiceBillingMode(t, e.DB, out.ID); got != string(payments.BillingModeByHand) {
+		t.Fatalf("persisted invoice billing_mode = %q, want %q", got, payments.BillingModeByHand)
 	}
-	if len(e.Stripe.FinalizeInvoiceIDs) != 0 {
-		t.Fatalf("FinalizeInvoice calls = %d, want 0", len(e.Stripe.FinalizeInvoiceIDs))
+	if calls := e.StripeCalls(); len(calls) != 0 {
+		t.Fatalf("Stripe calls = %+v, want none -- a by-hand Invoice must never reach Stripe", calls)
 	}
 	mode, ok := billingModeOfPractice(t, e.DB, e.Practice.ID)
 	if !ok || mode != string(payments.BillingModeByHand) {
@@ -790,8 +592,8 @@ func TestPostInvoiceHandler_ByHandInvoiceSequenceIncrementsAcrossInvoices(t *tes
 	// per #271, must not have its own value honored) repeat billingMode.
 	second := e.raise(engagementID)
 
-	if first.Reference != "INV-0001" {
-		t.Fatalf("first reference = %q, want %q", first.Reference, "INV-0001")
+	if first.Reference != firstInvoiceReference {
+		t.Fatalf("first reference = %q, want %q", first.Reference, firstInvoiceReference)
 	}
 	if second.Reference != "INV-0002" {
 		t.Fatalf("second reference = %q, want %q", second.Reference, "INV-0002")
@@ -817,8 +619,8 @@ func TestPostInvoiceHandler_ByHandInvoiceIgnoresLaterBillingModeRequest(t *testi
 	if out.BillingMode != string(payments.BillingModeByHand) {
 		t.Fatalf("invoice.billingMode = %q, want %q (the already-established mode)", out.BillingMode, payments.BillingModeByHand)
 	}
-	if len(e.Stripe.CreateInvoiceCalls) != 0 {
-		t.Fatalf("CreateInvoice calls = %d, want 0 -- billingMode=stripe must be ignored once a mode is set", len(e.Stripe.CreateInvoiceCalls))
+	if calls := e.StripeCalls(); len(calls) != 0 {
+		t.Fatalf("Stripe calls = %+v, want none -- billingMode=stripe must be ignored once a mode is set", calls)
 	}
 }
 
@@ -830,24 +632,6 @@ func TestPostInvoiceHandler_ByHandInvoiceClientWithNoEmailStillSucceeds(t *testi
 	engagementID, _ := e.signedContract(fixture.NewClient(fixture.NoEmail()))
 
 	e.raiseWithMode(engagementID, string(payments.BillingModeByHand))
-}
-
-// TestPostInvoiceHandler_StripeInvoiceUsesStripeNumberAsReference proves
-// #271's Stripe-rail reference: once FinalizeInvoice succeeds, the
-// persisted Invoice's reference is Stripe's own `number`, not its
-// internal invoice id.
-func TestPostInvoiceHandler_StripeInvoiceUsesStripeNumberAsReference(t *testing.T) {
-	e := newEnv(t, connected())
-	engagementID, _ := e.signedContract()
-
-	out := e.raise(engagementID)
-
-	if out.BillingMode != string(payments.BillingModeStripe) {
-		t.Fatalf("invoice.billingMode = %q, want %q", out.BillingMode, payments.BillingModeStripe)
-	}
-	if !strings.HasPrefix(out.Reference, "STRIPE-") {
-		t.Fatalf("invoice.reference = %q, want the fake client's deterministic STRIPE-<id> fallback", out.Reference)
-	}
 }
 
 // TestGetInvoicesHandler_ByHandInvoiceReportsByHandBillingMode proves a
@@ -865,5 +649,70 @@ func TestGetInvoicesHandler_ByHandInvoiceReportsByHandBillingMode(t *testing.T) 
 	}
 	if out.Items[0].BillingMode != string(payments.BillingModeByHand) {
 		t.Fatalf("billingMode = %q, want %q", out.Items[0].BillingMode, payments.BillingModeByHand)
+	}
+}
+
+// TestPostInvoiceHandler_QueuesTheClientsNewInvoiceNoticeInEitherMode holds
+// #3427: raising an Invoice, by card or by hand, queues one "you have a new
+// invoice" Notification in the raise's own transaction, naming the Staff
+// member who raised it, and nudges its worker once the raise commits.
+func TestPostInvoiceHandler_QueuesTheClientsNewInvoiceNoticeInEitherMode(t *testing.T) {
+	for _, mode := range []payments.BillingMode{payments.BillingModeStripe, payments.BillingModeByHand} {
+		t.Run(string(mode), func(t *testing.T) {
+			enq := &tasknudge.FakeEnqueuer{}
+			e := newEnv(t, signedInAs(fixture.Doula()), withBillingMode(mode), withEnqueuer(enq))
+			engagementID, _ := e.signedContract()
+
+			raised := e.raiseFor(engagementID, 5000)
+
+			var kind, staffID string
+			if err := e.DB.Admin.QueryRowContext(t.Context(),
+				`SELECT kind::text, triggered_by_staff_id::text FROM invoice_notice_outbox WHERE invoice_id = $1 AND status = 'pending'`, raised.ID,
+			).Scan(&kind, &staffID); err != nil {
+				t.Fatalf("read the queued notice: %v", err)
+			}
+			if kind != "raised" || staffID != e.Staff.ID {
+				t.Fatalf("notice = (%s, %s), want (raised, %s)", kind, staffID, e.Staff.ID)
+			}
+			if calls := enq.Calls(); len(calls) != 1 || calls[0] != tasknudge.InvoiceNotice {
+				t.Fatalf("nudges = %v, want one for the Invoice notice", calls)
+			}
+		})
+	}
+}
+
+// TestPostInvoiceHandler_RaisesLocallyInEitherModeWithNoStripeCall holds
+// #3424's tracer bullet: a by-card Practice that has no Stripe account at
+// all, and one that does, raise an Invoice the same way -- open, numbered
+// from the one sequence, stamped with the mode it was raised under, and
+// with no call to Stripe of any kind.
+func TestPostInvoiceHandler_RaisesLocallyInEitherModeWithNoStripeCall(t *testing.T) {
+	for _, mode := range []payments.BillingMode{payments.BillingModeStripe, payments.BillingModeByHand} {
+		t.Run(string(mode), func(t *testing.T) {
+			e := newEnv(t, signedInAs(fixture.Doula()), withBillingMode(mode))
+			engagementID, contractID := e.signedContract(fixture.NewClient(fixture.NoEmail()))
+
+			first := e.raiseFor(engagementID, 5000)
+			second := e.raiseFor(engagementID, 5000)
+
+			if first.ContractID != contractID || first.Status != invoiceStatusOpen || first.BillingMode != string(mode) {
+				t.Fatalf("invoice = %+v, want an open %s Invoice of contract %s", first, mode, contractID)
+			}
+			if first.Reference != firstInvoiceReference || second.Reference != "INV-0002" {
+				t.Fatalf("references = %q, %q, want INV-0001 then INV-0002", first.Reference, second.Reference)
+			}
+			if got := storedInvoiceBillingMode(t, e.DB, first.ID); got != string(mode) {
+				t.Fatalf("persisted billing_mode = %q, want %q", got, mode)
+			}
+			if got := testdb.Scalar[bool](t, e.DB.Admin, `SELECT stripe_payment_intent_id IS NULL FROM invoices WHERE id = $1`, first.ID); !got {
+				t.Fatal("a raised Invoice already stores a PaymentIntent, want none until the Client opens the pay screen")
+			}
+			if calls := e.StripeCalls(); len(calls) != 0 {
+				t.Fatalf("Stripe calls on raise = %+v, want 0", calls)
+			}
+			if got := len(activityRows(t, e.DB, "invoice_raised", engagementID)); got != 2 {
+				t.Fatalf("invoice_raised rows = %d, want 2", got)
+			}
+		})
 	}
 }

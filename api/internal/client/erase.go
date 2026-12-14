@@ -19,7 +19,6 @@ import (
 	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/staffauth"
-	"doula-cloud/api/internal/tasknudge"
 )
 
 // ErasedGivenName is what a Client's given_name becomes on erasure.
@@ -31,38 +30,11 @@ import (
 // half-typed on a phone.
 const ErasedGivenName = "Erased Client"
 
-// erasureAct names one act client_erasure_outbox carries -- the Go side
-// of the client_erasure_act enum. Each is somebody else's API, which is
-// why none of them happens inside the erasure transaction.
-type erasureAct string
-
-const (
-	actStripeCustomerDelete erasureAct = "stripe_customer_delete"
-	actStripeRedactionJob   erasureAct = "stripe_redaction_job"
-)
-
-// StripeRedactionFloor is how long Stripe makes a platform wait before
-// most transactions can be redacted (ADR-0027). It is Stripe's number,
-// not a DoulaCloud policy, and erasure schedules the redaction job for
-// this far past the Client's newest invoice rather than issuing one it
-// already knows will fail validation.
-const StripeRedactionFloor = 90 * 24 * time.Hour
-
 // ErasureResponse is what the Owner gets back: when the erasure ran, and
-// -- if any of her Stripe transactions is still inside Stripe's 90-day
-// floor -- the date the Stripe half finishes. It is the same pair the
-// detail read carries afterwards, answered here so the screen that ran
+// whether her portal link was removed, answered here so the screen that ran
 // the act does not have to re-fetch to say what happened.
 type ErasureResponse struct {
-	ErasedAt                  time.Time  `json:"erasedAt"`
-	StripeRedactionEligibleAt *time.Time `json:"stripeRedactionEligibleAt,omitempty"`
-	// StripeCustomersQueued counts every Customer of hers this erasure
-	// queued for deletion, on her surviving record and on every record
-	// merged into it (#813). Those cannot move at a merge --
-	// client_stripe_customers carries no UPDATE grant -- so an Owner who
-	// saw only the survivor's count would be told a smaller number than
-	// the act actually covered.
-	StripeCustomersQueued int `json:"stripeCustomersQueued"`
+	ErasedAt time.Time `json:"erasedAt"`
 	// PortalAccountQueued says her portal link at this Practice was
 	// removed -- deliberately not whether the Portal Account row itself
 	// was deleted (#830). The login survives when another Practice's
@@ -84,8 +56,7 @@ type erasureScope struct {
 	ContractsVoided int `json:"contractsVoided"`
 	// Offers counts the Offers (#2385) whose copy of her initial, area
 	// and due date this erasure emptied.
-	Offers          int `json:"offers"`
-	StripeCustomers int `json:"stripeCustomers"`
+	Offers int `json:"offers"`
 	// PortalAccount reads the same way ErasureResponse's own
 	// PortalAccountQueued does: her portal link at this Practice was
 	// removed, never whether the login itself survived because another
@@ -100,7 +71,6 @@ type erasureScope struct {
 	// the fact ADR-0015 keeps inside the portal. What the sessions did is
 	// a consequence of the login's fate, and the login's fate is not this
 	// Practice's to be told.
-	StripeRedactionEligibleAt *time.Time `json:"stripeRedactionEligibleAt,omitempty"`
 	// PaymentNotes counts manually recorded Payments (#271) whose note
 	// this erasure emptied -- the same "count, never the value" rule
 	// erasureScope already applies to Contracts.
@@ -120,8 +90,8 @@ type erasureScope struct {
 	// emptied: the one detail such a request holds after it is added.
 	ConsultationRequestMessages int `json:"consultationRequestMessages,omitzero"`
 	// AbsorbedRecords counts the tombstoned records this erasure reached
-	// through her merged_into chain (#813): each one redacted, its Stripe
-	// Customers queued for deletion, and its own data key shredded. It is
+	// through her merged_into chain (#813): each one redacted and its own
+	// data key shredded. It is
 	// the plaintext answer to the one question a merged Client's erasure
 	// otherwise could not answer -- "was the other record erased too?" --
 	// asked at exactly the moment both audit trails become unreadable.
@@ -136,17 +106,15 @@ type erasureScope struct {
 }
 
 // EraseHandler erases one Client's personal data at the Owner's
-// instruction -- ADR-0027, the whole act, in one transaction plus an
-// outbox for the three parts that are somebody else's API.
+// instruction -- ADR-0027, the whole act, in one transaction.
 //
 // Owner-only: not Owner-or-Admin, which gates most things that reshape a
 // Practice. Erasure is the one act in the product that destroys a fact,
 // so it sits in the same seat as the MFA switch and the vouch.
 //
 // Refused, with 409 and the invoice ids named, while any of her invoices
-// is still draft or open: a non-terminal transaction cannot be redacted
-// by Stripe, and deleting her Customer underneath an unpaid invoice
-// would leave the Practice unable to collect on work it did. Refused,
+// is still open: erasing her underneath an unpaid invoice would leave the
+// Practice unable to collect on work it did. Refused,
 // also with 409, if she is already erased -- the act is irreversible and
 // running it twice is a mistake worth naming rather than absorbing.
 //
@@ -166,7 +134,7 @@ type erasureScope struct {
 // staffauth.RequireOwner, because an Admin or a Doula is refused by the
 // gate before this runs. Widening or narrowing this route means editing
 // its role list in mount.go.
-func EraseHandler(enq tasknudge.Enqueuer) http.Handler {
+func EraseHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		clientID := c.ID("clientId")
 		// Already erased is CONFLICT, the gate's own code. A tombstone is
@@ -207,7 +175,6 @@ func EraseHandler(enq tasknudge.Enqueuer) http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.ClientErasure))
 
 		apierr.WriteJSON(w, http.StatusOK, out)
 	}, staffauth.PathID("client", "clientId"))
@@ -248,14 +215,9 @@ func lookupErasedAt(w http.ResponseWriter, r *http.Request, tx *sql.Tx, clientID
 // otherwise be the only way to learn. UnsettledInvoices is always a
 // (possibly empty) slice, never nil, so the frontend can check its
 // length without a null guard.
-//
-// StripeRedactionEligibleAt is the date an erasure run now would report:
-// when Stripe first allows the last of her payment records to be redacted.
-// Absent when she has none still inside Stripe's floor, or is erased.
 type EraseEligibility struct {
-	ErasedAt                  *time.Time                `json:"erasedAt,omitempty"`
-	UnsettledInvoices         []UnsettledInvoiceSummary `json:"unsettledInvoices"`
-	StripeRedactionEligibleAt *time.Time                `json:"stripeRedactionEligibleAt,omitempty"`
+	ErasedAt          *time.Time                `json:"erasedAt,omitempty"`
+	UnsettledInvoices []UnsettledInvoiceSummary `json:"unsettledInvoices"`
 }
 
 // EraseEligibilityHandler answers #691's precheck: can this Client be
@@ -283,13 +245,6 @@ func EraseEligibilityHandler() http.Handler {
 				return
 			}
 			out.UnsettledInvoices = unsettled
-			eligibleAt, err := stripeRedactionDate(r.Context(), c.Tx, clientID, clock.Now(r.Context()).UTC())
-			if err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-				return
-			}
-			out.StripeRedactionEligibleAt = eligibleAt
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, out)
@@ -356,23 +311,15 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		return ErasureResponse{}, err
 	}
 
-	customers, eligibleAt, err := enqueueStripeErasure(ctx, tx, practiceID, clientID, now)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return ErasureResponse{}, err
-	}
 	idempotencyKeys, err := eraseIdempotencyKeys(ctx, tx, clientID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
-	absorbed, absorbedCustomers, absorbedEligibleAt, absorbedKeys, err := eraseAbsorbedRecords(ctx, tx, practiceID, clientID, now)
+	absorbed, absorbedKeys, err := eraseAbsorbedRecords(ctx, tx, clientID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
-	}
-	if absorbedEligibleAt != nil && (eligibleAt == nil || absorbedEligibleAt.After(*eligibleAt)) {
-		eligibleAt = absorbedEligibleAt
 	}
 	if err := eraseFeedback(ctx, tx, clientID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -389,9 +336,7 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		Contracts:                   contracts,
 		ContractsVoided:             contractsVoided,
 		Offers:                      offers,
-		StripeCustomers:             len(customers) + absorbedCustomers,
 		PortalAccount:               portalQueued,
-		StripeRedactionEligibleAt:   eligibleAt,
 		PaymentNotes:                paymentNotes,
 		PaymentReversalReasons:      paymentReversalReasons,
 		Superbills:                  superbills,
@@ -412,18 +357,15 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 	}
 
 	return ErasureResponse{
-		ErasedAt:                  now,
-		StripeRedactionEligibleAt: eligibleAt,
-		StripeCustomersQueued:     len(customers) + absorbedCustomers,
-		PortalAccountQueued:       portalQueued,
+		ErasedAt:            now,
+		PortalAccountQueued: portalQueued,
 	}, nil
 }
 
 // eraseAbsorbedRecords erases every record that was merged into
 // survivorID (#813). A merge leaves the absorbed row standing -- a
 // clients row is never deleted (ADR-0027) -- still holding her name, her
-// email, her address, her own data key, and any Stripe Customer that was
-// allocated against it before the merge. Erasing the woman has to reach
+// email, her address and her own data key. Erasing the woman has to reach
 // all of it, and the survivor's own erasure is the only act that ever
 // will: a tombstone has no screen of its own and no endpoint that
 // accepts it.
@@ -434,21 +376,16 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 // That function is preconditioned on the destination already being
 // erased, which redactRecord has done by the time Erase calls this.
 //
-// Her Stripe Customers stay where they are and are deleted from there.
-// client_stripe_customers carries no UPDATE grant (00076: repointing a
-// Stripe Customer is not an operation this product has), so the merge
-// could not move them and did not pretend to.
-//
 // Both data keys are destroyed, which is the whole reason the merge left
 // the second one alone. ADR-0022's activity table is append-only and
 // ADR-0027 seals each Client's diffs under her own key, so the absorbed
 // woman's history could never be re-sealed under the survivor's -- it
 // stays a second sealed trail under one name until this shreds it.
-func eraseAbsorbedRecords(ctx context.Context, tx *sql.Tx, practiceID, survivorID string, now time.Time) (records, customers int, eligibleAt *time.Time, idempotencyKeys int, err error) {
+func eraseAbsorbedRecords(ctx context.Context, tx *sql.Tx, survivorID string) (records, idempotencyKeys int, err error) {
 	ids, err := absorbedRecordIDs(ctx, tx, survivorID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return 0, 0, nil, 0, err
+		return 0, 0, err
 	}
 	for _, id := range ids {
 		// It takes the record and nothing else. The replacement name is
@@ -462,38 +399,29 @@ func eraseAbsorbedRecords(ctx context.Context, tx *sql.Tx, practiceID, survivorI
 			`SELECT redact_absorbed_client($1)`, id,
 		); err != nil {
 			// coverage:ignore reason: the function's own refusal needs a caller that redacts a tombstone whose destination is not erased, which Erase's ordering and absorbedRecordIDs' own ordering make unreachable
-			return 0, 0, nil, 0, fmt.Errorf("client: redact absorbed record: %w", err)
+			return 0, 0, fmt.Errorf("client: redact absorbed record: %w", err)
 		}
 		// A merge moves no Feedback (00112 lists what it does move), so a
 		// piece she sent from inside an Engagement that then belonged to
 		// this record still names it.
 		if err := eraseFeedback(ctx, tx, id); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return 0, 0, nil, 0, err
+			return 0, 0, err
 		}
 		// Nor any stored response: a portal reply she was sent under this
 		// record still names it.
 		keys, err := eraseIdempotencyKeys(ctx, tx, id)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return 0, 0, nil, 0, err
+			return 0, 0, err
 		}
 		idempotencyKeys += keys
-		absorbedCustomers, absorbedEligibleAt, err := enqueueStripeErasure(ctx, tx, practiceID, id, now)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return 0, 0, nil, 0, err
-		}
-		customers += len(absorbedCustomers)
-		if absorbedEligibleAt != nil && (eligibleAt == nil || absorbedEligibleAt.After(*eligibleAt)) {
-			eligibleAt = absorbedEligibleAt
-		}
 		if err := clientkey.Destroy(ctx, tx, id); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return 0, 0, nil, 0, fmt.Errorf("client: destroy absorbed client key: %w", err)
+			return 0, 0, fmt.Errorf("client: destroy absorbed client key: %w", err)
 		}
 	}
-	return len(ids), customers, eligibleAt, idempotencyKeys, nil
+	return len(ids), idempotencyKeys, nil
 }
 
 // absorbedRecordIDs walks survivorID's merged_into chain outward,
@@ -813,10 +741,9 @@ const unsettledInvoicesQuery = `SELECT i.id, i.reference, i.status, i.amount_cen
 	 ORDER BY i.created_at`
 
 // unsettledInvoiceSummaries names every invoice of hers that is neither
-// paid, void nor uncollectible. Stripe cannot redact a transaction that
-// is not in a terminal state, and the Practice cannot collect on one
-// whose Customer has been deleted -- so an unsettled invoice refuses the
-// whole act rather than being quietly skipped. Shared by EraseHandler's
+// paid, void nor uncollectible. The Practice cannot collect on one once
+// she is erased -- so an unsettled invoice refuses the whole act rather
+// than being quietly skipped. Shared by EraseHandler's
 // own 409 (reference joined into its message) and the eligibility
 // read below, so the fact named ahead of time is exactly the fact the
 // endpoint itself checks.
@@ -846,151 +773,6 @@ func unsettledInvoiceSummaries(ctx context.Context, tx *sql.Tx, clientID string)
 		return nil, fmt.Errorf("client: iterate unsettled invoices: %w", err)
 	}
 	return out, nil
-}
-
-// stripeCustomer is one Stripe Customer of hers and the date its own
-// transactions become redactable -- 90 days past the newest invoice
-// billed to *that* Customer, not past her newest invoice overall.
-//
-// The distinction is the whole point. A Client can hold more than one
-// Customer with more than one eligibility date, so reading one global
-// maximum would hold the older Customer's redaction hostage to the newer
-// one turning 90 -- and #394 asks for a job "against every one of her
-// invoices/charges that is 90+ days old", each judged on its own age.
-//
-// She holds more than one for two reasons. Historically, every Invoice
-// raised a fresh Customer, so a Client billed six times before #780 has
-// six of them recorded on six invoices rows. Since #780 she has one per
-// connected account, recorded in client_stripe_customers -- and a
-// Practice that re-connects under a new Stripe account gets a second
-// mapping row. Erasure has to reach all of them, from both places.
-type stripeCustomer struct {
-	id         string
-	eligibleAt time.Time
-}
-
-// enqueueStripeErasure writes one outbox row per Stripe Customer she has
-// ever had for the immediate delete, and one more per Customer for the
-// redaction job, each deferred to that Customer's own eligibility date.
-// It reports the latest of those dates -- when the Stripe half of her
-// erasure actually finishes -- or nil when nothing is left to wait for.
-//
-// A Client with no invoices has no Stripe presence at all: no rows, no
-// eligibility date, nothing to wait for.
-func enqueueStripeErasure(ctx context.Context, tx *sql.Tx, practiceID, clientID string, now time.Time) ([]string, *time.Time, error) {
-	customers, err := stripeCustomersOf(ctx, tx, clientID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, nil, err
-	}
-	if len(customers) == 0 {
-		return nil, nil, nil
-	}
-
-	ids := make([]string, 0, len(customers))
-	for _, c := range customers {
-		ids = append(ids, c.id)
-		dueAt := c.eligibleAt
-		// A Customer whose last invoice is already past the floor waits
-		// for nothing -- its job is due immediately.
-		if !dueAt.After(now) {
-			dueAt = now
-		}
-		if err := enqueue(ctx, tx, practiceID, clientID, actStripeCustomerDelete, c.id, now, time.Time{}); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return nil, nil, err
-		}
-		if err := enqueue(ctx, tx, practiceID, clientID, actStripeRedactionJob, c.id, dueAt, c.eligibleAt); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return nil, nil, err
-		}
-	}
-	return ids, latestRedaction(customers, now), nil
-}
-
-// latestRedaction is the date the Stripe half of an erasure finishes: the
-// last of its Customers' redaction dates, or nil when every one is already
-// redactable and the whole Stripe half runs on the worker's next pass.
-func latestRedaction(customers []stripeCustomer, now time.Time) *time.Time {
-	var latest time.Time
-	for _, c := range customers {
-		if c.eligibleAt.After(latest) {
-			latest = c.eligibleAt
-		}
-	}
-	if !latest.After(now) {
-		return nil
-	}
-	return &latest
-}
-
-// stripeRedactionDate is the date an erasure run at now would report as
-// stripeRedactionEligibleAt, read without enqueuing anything: the last
-// redaction date across her own Customers and those of every record merged
-// into hers, as Erase computes it.
-func stripeRedactionDate(ctx context.Context, tx *sql.Tx, clientID string, now time.Time) (*time.Time, error) {
-	absorbed, err := absorbedRecordIDs(ctx, tx, clientID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, err
-	}
-	var all []stripeCustomer
-	for _, id := range append([]string{clientID}, absorbed...) {
-		customers, err := stripeCustomersOf(ctx, tx, id)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return nil, err
-		}
-		all = append(all, customers...)
-	}
-	return latestRedaction(all, now), nil
-}
-
-// stripeCustomersOf lists every Stripe Customer recorded against clientID,
-// each with the date Stripe first allows its transactions to be redacted.
-func stripeCustomersOf(ctx context.Context, tx *sql.Tx, clientID string) ([]stripeCustomer, error) {
-	// The union of both places a Customer of hers can be recorded, grouped
-	// so an id recorded in both is deleted once, not twice. A mapping row
-	// with no invoice behind it still has a date to age from -- when the
-	// Customer was made -- so a Customer allocated but never billed is
-	// still redactable on a schedule rather than never.
-	rows, err := tx.QueryContext(ctx,
-		`SELECT customer_id, max(dated_at) FROM (
-		     SELECT i.stripe_customer_id AS customer_id, i.created_at AS dated_at
-		       FROM invoices i
-		       JOIN contracts ct ON ct.id = i.contract_id
-		       JOIN engagements e ON e.id = ct.engagement_id
-		      WHERE e.client_id = $1 AND i.stripe_customer_id IS NOT NULL
-		     UNION ALL
-		     SELECT m.stripe_customer_id, m.created_at
-		       FROM client_stripe_customers m
-		      WHERE m.client_id = $1
-		 ) hers
-		 GROUP BY customer_id`,
-		clientID,
-	)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("client: list stripe customers: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	var customers []stripeCustomer
-	for rows.Next() {
-		var c stripeCustomer
-		var newestDate time.Time
-		if err := rows.Scan(&c.id, &newestDate); err != nil {
-			// coverage:ignore reason: row scan failure, not exercised by unit tests
-			return nil, fmt.Errorf("client: scan stripe customer: %w", err)
-		}
-		c.eligibleAt = newestDate.Add(StripeRedactionFloor)
-		customers = append(customers, c)
-	}
-	if err := rows.Err(); err != nil {
-		// coverage:ignore reason: row iteration failure, not exercised by unit tests
-		return nil, fmt.Errorf("client: iterate stripe customers: %w", err)
-	}
-	return customers, nil
 }
 
 // enqueuePortalErasure removes this Practice's link to her Portal
@@ -1239,34 +1021,4 @@ func recordErasure(ctx context.Context, tx *sql.Tx, practiceID, clientID string,
 		return fmt.Errorf("client: record erasure: %w", err)
 	}
 	return nil
-}
-
-// enqueue writes one client_erasure_outbox row, due at dueAt. The
-// partial unique index makes a repeat enqueue of an act still pending a
-// no-op rather than a duplicate call to somebody else's API.
-//
-// redactableAfter is the zero time for every act but a redaction job.
-// Where it is set, it is the durable fact -- when Stripe will first
-// allow this Customer's transactions to be redacted -- and it is written
-// once here and never touched again. dueAt is scheduling, and a retry
-// rewrites it; the two must not be conflated, which is the mistake
-// 00065 exists to correct.
-func enqueue(ctx context.Context, tx *sql.Tx, practiceID, clientID string, act erasureAct, target string, dueAt, redactableAfter time.Time) error {
-	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO client_erasure_outbox (client_id, practice_id, act, target, next_attempt_at, redactable_after)
-		 VALUES ($1, $2, $3::client_erasure_act, $4, $5, $6)
-		 ON CONFLICT (client_id, act, target) WHERE status = 'pending' DO NOTHING`,
-		clientID, practiceID, string(act), target, dueAt, nullIfZeroTime(redactableAfter),
-	); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("client: enqueue erasure act: %w", err)
-	}
-	return nil
-}
-
-// nullIfZeroTime turns the zero time into a SQL NULL -- the same "empty
-// means not set" convention nullIfEmpty already applies to this
-// package's optional text columns.
-func nullIfZeroTime(t time.Time) sql.NullTime {
-	return sql.NullTime{Time: t, Valid: !t.IsZero()}
 }

@@ -18,7 +18,6 @@ import (
 	"doula-cloud/api/internal/authmail"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/billing"
-	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
@@ -26,6 +25,7 @@ import (
 	"doula-cloud/api/internal/engagementrequest"
 	"doula-cloud/api/internal/feedback"
 	"doula-cloud/api/internal/internalauth"
+	"doula-cloud/api/internal/invoicenotice"
 	"doula-cloud/api/internal/legalnotice"
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/mailsuppress"
@@ -292,6 +292,7 @@ func main() {
 	staffNoticeOutboxWorker := staffnotice.NewWorker(platformMailer)
 	contractNoticeOutboxWorker := contractnotice.NewWorker(practiceVoiceMailer)
 	superbillNoticeOutboxWorker := superbillnotice.NewWorker(practiceVoiceMailer)
+	invoiceNoticeOutboxWorker := invoicenotice.NewWorker(practiceVoiceMailer)
 	consultationRequestOutboxWorker := consultationrequest.NewNotifyWorker(platformMailer)
 	engagementRequestOutboxWorker := engagementrequest.NewWorker(platformMailer)
 	// #613: verification/reset mail resolves its recipient live via the
@@ -410,6 +411,7 @@ func main() {
 		StaffNoticeWorker:         staffNoticeOutboxWorker,
 		ContractNoticeWorker:      contractNoticeOutboxWorker,
 		SuperbillNoticeWorker:     superbillNoticeOutboxWorker,
+		InvoiceNoticeWorker:       invoiceNoticeOutboxWorker,
 		ConsultationRequestWorker: consultationRequestOutboxWorker,
 		EngagementRequestWorker:   engagementRequestOutboxWorker,
 		SiteBuildWorker:           siteBuildWorker,
@@ -420,20 +422,10 @@ func main() {
 		PortalMagicLinkWorker:     portalMagicLinkOutboxWorker,
 
 		PortalAddressChangeWorker: portalAddressChangeOutboxWorker,
-		// The real payments.Client, passed in structurally: client
-		// declares its own narrow StripeEraser rather than importing
-		// payments (which already imports client), so this assignment is
-		// where the two shapes are actually checked against each other.
-		// #617 retired the Identity Platform half of this worker -- a
-		// Client has no Identity Platform account left to delete.
-		ClientErasureWorker: client.ErasureWorker{
-			Stripe: paymentsClient,
-			Now:    now,
-		},
-		PracticeDeletionWorker: practiceDeletionOutboxWorker,
-		WelcomeCreditsWorker:   welcomeCreditsOutboxWorker,
-		LegalNoticeWorker:      legalNoticeOutboxWorker,
-		FeedbackIssueWorker:    feedbackIssueWorker,
+		PracticeDeletionWorker:    practiceDeletionOutboxWorker,
+		WelcomeCreditsWorker:      welcomeCreditsOutboxWorker,
+		LegalNoticeWorker:         legalNoticeOutboxWorker,
+		FeedbackIssueWorker:       feedbackIssueWorker,
 
 		LegalDocuments:  legalHistory,
 		ExpectedOrigins: resolveExpectedOrigins(),

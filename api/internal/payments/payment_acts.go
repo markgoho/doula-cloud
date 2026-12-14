@@ -49,7 +49,7 @@ type PaymentAct struct {
 }
 
 // ActRecordPayment is a Payment arriving: PostManualPaymentHandler
-// (TransitionRecordPayment) and invoice.paid (TransitionStripePaid). The
+// (TransitionRecordPayment) and payment_intent.succeeded (TransitionStripePaid). The
 // new Payment is born Live. An Invoice carries one standing Payment at a
 // time, and its own transition (From open, or what Stripe may collect on)
 // is what refuses a second.
@@ -78,8 +78,7 @@ var ActReversePayment = PaymentAct{
 }
 
 // ActRefundPayment is PostRefundPaymentHandler (#1009), beside
-// TransitionRefund, and the Connect webhook's credit_note.created and
-// refund.created, beside TransitionStripeRefunded: money that arrived
+// TransitionRefund, and the Connect webhook's refund.created, beside TransitionStripeRefunded: money that arrived
 // going back. Any Payment with money left on it, by hand or by card. The
 // amount is bounded too, by what is left (refundable).
 var ActRefundPayment = PaymentAct{

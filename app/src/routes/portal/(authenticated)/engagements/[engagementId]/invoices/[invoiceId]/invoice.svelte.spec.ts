@@ -222,7 +222,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 		await expect.element(page.getByRole('alert')).toHaveTextContent('This Invoice is not waiting for a payment.');
 	});
 
-	// #2225's walk: back from Klarna, invoice.paid landed between the
+	// #2225's walk: back from Klarna, payment_intent.succeeded landed between the
 	// Invoice read and the secret read, and she was shown a refusal for a
 	// payment that had gone through.
 	it('shows where the Invoice stands now when it was paid between the two reads', async () => {
@@ -448,5 +448,36 @@ describe('coming back from a payment method that left the page (#2225)', () => {
 		await expect.element(page.getByRole('button', { name: 'Pay $3,350.00' })).toBeVisible();
 		expect(replaceState).not.toHaveBeenCalled();
 		expect(stripeDouble.stripe.retrievePaymentIntent).not.toHaveBeenCalled();
+	});
+});
+
+const sidewaysScroll = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
+
+describe('each way to pay, at 320px (ADR-0024)', () => {
+	it('shows the Pay button on a by-card Invoice, with nothing off the side', async () => {
+		await page.viewport(320, 640);
+		await setupInvoice(payable);
+
+		await expect.element(page.getByRole('button', { name: 'Pay $3,350.00' })).toBeVisible();
+		expect(sidewaysScroll()).toBeLessThanOrEqual(0);
+	});
+
+	it('shows the Invoice number and that the Practice collects directly on a by-hand Invoice', async () => {
+		await page.viewport(320, 640);
+		await setupInvoice(asByHand.respond);
+
+		await expect
+			.element(page.getByText(`Your Practice collects this invoice directly. Quote invoice ${byHandInvoice.reference} when you pay.`))
+			.toBeVisible();
+		expect(sidewaysScroll()).toBeLessThanOrEqual(0);
+	});
+
+	it('shows that the Practice cannot take cards yet', async () => {
+		await page.viewport(320, 640);
+		await setupInvoice();
+
+		await expect.element(page.getByRole('status')).toBeVisible();
+		await expect.element(page.getByText('is not set up to take card payments yet', { exact: false })).toBeVisible();
+		expect(sidewaysScroll()).toBeLessThanOrEqual(0);
 	});
 });

@@ -34,12 +34,10 @@ func visibleCount(t *testing.T, tx *sql.Tx, table string) int {
 	return count
 }
 
-// TestRLS_InvoicesClientReadsEveryStatusButDraft proves the policy's
-// status filter: a Client sees her own open, paid, void and uncollectible
-// Invoices and never a draft one.
-func TestRLS_InvoicesClientReadsEveryStatusButDraft(t *testing.T) {
+// TestRLS_InvoicesClientReadsEveryStatus proves a Client sees her own
+// open, paid, void and uncollectible Invoices.
+func TestRLS_InvoicesClientReadsEveryStatus(t *testing.T) {
 	cases := map[string]int{
-		invoiceStatusDraft:         0,
 		invoiceStatusOpen:          1,
 		invoiceStatusPaid:          1,
 		invoiceStatusVoid:          1,
@@ -95,7 +93,7 @@ func TestRLS_InvoicesClientCannotWrite(t *testing.T) {
 	}
 
 	if _, err := tx.ExecContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, amount_cents, reference, due_at) VALUES ($1, $2, 'in_client_insert', 5000, 'in_client_insert', now())`,
+		`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, amount_cents, reference, due_at, billing_mode) VALUES ($1, $2, 'in_client_insert', 5000, 'in_client_insert', now(), 'stripe')`,
 		practice.ID, mine.contractID,
 	); err == nil {
 		t.Fatal("expected a Client-portal insert into invoices to be rejected by RLS, got no error")
@@ -122,19 +120,6 @@ func TestRLS_PaymentsClientReadsOwnPaymentsOnly(t *testing.T) {
 	}
 	if got := visibleCount(t, tx, "payments"); got != 1 {
 		t.Fatalf("Client A sees %d Payments, want 1", got)
-	}
-}
-
-// TestRLS_PaymentsClientCannotReadPaymentOnDraftInvoice proves the draft
-// exclusion is in the payments policy itself, not only inherited from the
-// invoices one.
-func TestRLS_PaymentsClientCannotReadPaymentOnDraftInvoice(t *testing.T) {
-	db := testdb.New(t)
-	draft := seedBilled(t, db, fixture.Practice(t, db), "in_pay_draft", invoiceStatusDraft, 5000)
-	seedPayment(t, db, draft.invoiceID, "pi_client_draft", 5000, time.Now())
-
-	if got := visibleCount(t, clientTx(t, db, draft.clientID), "payments"); got != 0 {
-		t.Fatalf("Client sees %d Payments on a draft Invoice, want 0", got)
 	}
 }
 

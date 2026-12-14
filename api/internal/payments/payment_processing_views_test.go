@@ -86,7 +86,7 @@ func TestClientGetPayment_RefusesWhileAPaymentIsOnItsWay(t *testing.T) {
 	if status != http.StatusConflict || !strings.Contains(body, "Your payment is on its way.") {
 		t.Fatalf("status %d body %s, want 409 saying the payment is on its way", status, body)
 	}
-	if len(w.stripe.ClientSecretCalls) != 0 {
-		t.Fatalf("an Invoice with a payment on its way reached Stripe: %+v", w.stripe.ClientSecretCalls)
+	if w.paymentIntentCalls() != 0 {
+		t.Fatalf("an Invoice with a payment on its way reached Stripe: %+v", w.stripe.CreatePaymentIntentCalls)
 	}
 }

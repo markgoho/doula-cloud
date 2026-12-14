@@ -7,7 +7,6 @@ import (
 	"doula-cloud/api/internal/authmail"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/billing"
-	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/consultationrequest"
@@ -17,6 +16,7 @@ import (
 	"doula-cloud/api/internal/feedback"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/internalauth"
+	"doula-cloud/api/internal/invoicenotice"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/legalnotice"
 	"doula-cloud/api/internal/mailsuppress"
@@ -121,6 +121,7 @@ type Deps struct {
 	StaffNoticeWorker         staffnotice.Worker
 	ContractNoticeWorker      contractnotice.Worker
 	SuperbillNoticeWorker     superbillnotice.Worker
+	InvoiceNoticeWorker       invoicenotice.Worker
 	ConsultationRequestWorker consultationrequest.NotifyWorker
 	EngagementRequestWorker   engagementrequest.Worker
 	SiteBuildWorker           sitebuild.Worker
@@ -135,10 +136,6 @@ type Deps struct {
 	// because its recipient is the address the row carries, never the one
 	// portal_accounts holds.
 	PortalAddressChangeWorker clientauth.AddressChangeWorker
-	// ClientErasureWorker is the one worker here that sends no mail: it
-	// carries out the Stripe and Identity Platform half of a Client
-	// erasure (#394, ADR-0027).
-	ClientErasureWorker client.ErasureWorker
 	// PracticeDeletionWorker is #871's day-23 reminder and day-30
 	// finalization for a Practice deleting itself.
 	PracticeDeletionWorker practicedeletion.Worker

@@ -164,6 +164,17 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Worker: d.SuperbillNoticeWorker,
 		},
 		{
+			// #3427's Invoice-notice outbox: the Client's email that she has
+			// a new invoice and, on a card Payment, that it arrived. Written
+			// by payments' raise and by its PaymentIntent webhook. Nudged: a
+			// Staff member has just raised the Invoice, or the Client has
+			// just paid and is waiting on her receipt.
+			Path:   "/api/internal/notifications/process-invoice-notice-outbox",
+			Door:   outbox.NotificationDoor,
+			Nudge:  tasknudge.InvoiceNotice,
+			Worker: d.InvoiceNoticeWorker,
+		},
+		{
 			// #2267's Staff-notice outbox, one table for every notice to
 			// one Staff member about another person's act; first written
 			// by offer.CreateHandler's staffId-target path.
@@ -221,18 +232,6 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Path:   portalAddressChangeOutboxPath,
 			Door:   outbox.NotificationDoor,
 			Worker: d.PortalAddressChangeWorker,
-		},
-		{
-			// #394's Client-erasure outbox, under /api/internal/clients
-			// rather than /notifications because it notifies nobody -- it
-			// deletes a Stripe Customer, runs its Redaction Job once
-			// Stripe's 90-day floor has passed, and deletes an Identity
-			// Platform account (ADR-0027). Nudged so the two immediate acts
-			// happen while the Owner is still on the screen.
-			Path:   "/api/internal/clients/process-erasure-outbox",
-			Door:   outbox.NotificationDoor,
-			Nudge:  tasknudge.ClientErasure,
-			Worker: d.ClientErasureWorker,
 		},
 		{
 			// #871's Practice-deletion outbox: a day-23 reminder to every

@@ -125,13 +125,12 @@ func TestClientGetInvoice_RefusesWhatIsNotHers(t *testing.T) {
 	second := testdb.Scalar[string](t, db.Admin, `INSERT INTO engagements (client_id, practice_id, kind) VALUES ($1, $2, 'birth') RETURNING id`,
 		me.clientID, me.practiceID)
 	secondContract := seedSignedContract(t, db, second)
-	draft := seedInvoice(t, db, me.practiceID, me.contractID, "in_rf_draft", "draft", 100, time.Now())
 	theirs := seedInvoice(t, db, other.practiceID, other.contractID, "in_rf_theirs", invoiceStatusOpen, 100, time.Now())
 	elsewhere := seedInvoice(t, db, me.practiceID, secondContract, "in_rf_second", invoiceStatusOpen, 100, time.Now())
 
 	srv := newClientMoneyServer(t, db)
 	session := portalSession(t, db, uid)
-	for name, id := range map[string]string{invoiceStatusDraft: draft, "another Client's": theirs, "another Engagement's": elsewhere, "malformed": notAUUID} {
+	for name, id := range map[string]string{"another Client's": theirs, "another Engagement's": elsewhere, "malformed": notAUUID} {
 		status, body := getPortal(t, srv, session, clientInvoicesPath(me.engagementID, "/"+id))
 		if status != http.StatusNotFound {
 			t.Errorf("%s: status = %d, want 404; body %s", name, status, body)

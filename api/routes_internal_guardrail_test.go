@@ -15,7 +15,6 @@ import (
 // internet on a service that carries allUsers -> roles/run.invoker
 // (ADR-0037), so adding one should cost a line in this list.
 var wantInternalRoutes = []string{
-	"POST /api/internal/clients/process-erasure-outbox",
 	"POST /api/internal/feedback/process-issue-outbox",
 	"POST /api/internal/consultation-requests/expire-waiting",
 	"POST /api/internal/consultation-requests/sweep-rate-limits",
@@ -24,6 +23,7 @@ var wantInternalRoutes = []string{
 	"POST /api/internal/notifications/process-consultation-request-outbox",
 	"POST /api/internal/notifications/process-contract-notice-outbox",
 	"POST /api/internal/notifications/process-superbill-notice-outbox",
+	"POST /api/internal/notifications/process-invoice-notice-outbox",
 	"POST /api/internal/notifications/process-coverage-gap-outbox",
 	"POST /api/internal/notifications/process-engagement-request-outbox",
 	"POST /api/internal/notifications/process-legal-notice-outbox",

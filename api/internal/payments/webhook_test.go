@@ -8,12 +8,12 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/stripe/stripe-go/v86"
 
-	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/stripemode"
@@ -33,21 +33,21 @@ const (
 	stripeObjectV2Event = "v2.core.event"
 	// requirementMCC is one real Stripe requirement path, used across
 	// both the status-read and webhook-persist tests.
-	requirementMCC                            = "configuration.merchant.mcc"
-	stripeObjectAccount                       = "account"
-	stripeObjectInvoice                       = "invoice"
-	stripeEventTypeCapabilityStatus           = "v2.core.account[configuration.merchant].capability_status_updated"
-	stripeEventTypeAccountCreated             = "v2.core.account.created"
-	stripeEventTypeInvoicePaid                = "invoice.paid"
-	stripeEventTypeInvoicePaymentFailed       = "invoice.payment_failed"
-	stripeEventTypeInvoiceMarkedUncollectible = "invoice.marked_uncollectible"
-	stripeEventTypeUnhandled                  = "customer.updated"
-	stripeConnectWebhookSecret                = webhookTestSecret
-	stripeAccountWebhookSecret                = webhookTestSecret
-	objectKey                                 = "object"
-	typeKey                                   = "type"
-	dataKey                                   = "data"
-	accountKey                                = "account"
+	requirementMCC                        = "configuration.merchant.mcc"
+	stripeObjectAccount                   = "account"
+	stripeObjectPaymentIntent             = "payment_intent"
+	stripeEventTypeCapabilityStatus       = "v2.core.account[configuration.merchant].capability_status_updated"
+	stripeEventTypeAccountCreated         = "v2.core.account.created"
+	stripeEventTypePaymentIntentSucceeded = "payment_intent.succeeded"
+	stripeEventTypePaymentIntentFailed    = "payment_intent.payment_failed"
+	stripeEventTypePaymentIntentCanceled  = "payment_intent.canceled"
+	stripeEventTypeUnhandled              = "customer.updated"
+	stripeConnectWebhookSecret            = webhookTestSecret
+	stripeAccountWebhookSecret            = webhookTestSecret
+	objectKey                             = "object"
+	typeKey                               = "type"
+	dataKey                               = "data"
+	accountKey                            = "account"
 )
 
 func newConnectWebhookServer(db *testdb.DB) *httptest.Server {
@@ -55,9 +55,8 @@ func newConnectWebhookServer(db *testdb.DB) *httptest.Server {
 }
 
 // newConnectWebhookServerWith is newConnectWebhookServer with the Client
-// chosen by the caller. invoice.paid now reads the Stripe payment
-// reference back through the port (the event no longer carries one), so
-// those tests need a Client that can answer that call as well as verify
+// chosen by the caller, for the handlers that ask Stripe for the
+// PaymentIntent as it is now (payment_intent.processing) as well as verify
 // the signature.
 func newConnectWebhookServerWith(db *testdb.DB, client payments.Client) *httptest.Server {
 	return newConnectWebhookServerWithEnqueuer(db, client, &tasknudge.FakeEnqueuer{})
@@ -73,39 +72,10 @@ func newConnectWebhookServerWithEnqueuer(db *testdb.DB, client payments.Client, 
 	return httptest.NewServer(mux)
 }
 
-// referenceClient answers RetrieveInvoicePaymentReference while leaving
-// real signature verification to the embedded StripeAPIClient -- the same
-// seam accountFetchClient uses for the thin-event route.
-type referenceClient struct {
-	*payments.StripeAPIClient
-	reference string
-	err       error
-	method    string
-	awaiting  bool
-	methodErr error
-}
-
-func (c *referenceClient) RetrieveInvoicePaymentReference(_ context.Context, _, _ string) (string, error) {
-	if c.err != nil {
-		return "", c.err
-	}
-	return c.reference, nil
-}
-
-func (c *referenceClient) RetrieveInvoiceFailedAttempt(_ context.Context, _, _ string) (payments.FailedAttempt, error) {
-	if c.methodErr != nil {
-		return payments.FailedAttempt{}, c.methodErr
-	}
-	return payments.FailedAttempt{PaymentMethodType: c.method, AwaitingAction: c.awaiting}, nil
-}
-
-// newReferenceClient is a referenceClient that answers every payment
-// reference lookup with reference.
-func newReferenceClient(reference string) *referenceClient {
-	return &referenceClient{
-		StripeAPIClient: payments.NewStripeAPIClient("sk_test_unused", "https://app.test"),
-		reference:       reference,
-	}
+// plainClient is the Stripe port the Connect webhook tests deliver through:
+// real signature verification, no network.
+func plainClient() payments.Client {
+	return payments.NewStripeAPIClient("sk_test_unused", "https://app.test")
 }
 
 // connectHook mounts the Connect webhook on a server of its own, answering
@@ -187,49 +157,12 @@ func capabilityStatusPayload(t *testing.T, eventID, accountID string) []byte {
 }
 
 // otherConnectEventPayload builds a raw event of a type this endpoint
-// does not handle at all (unlike invoice.paid/invoice.payment_failed,
-// which #82 now processes) -- proves a genuinely unhandled event type is
+// does not handle at all (unlike the payment_intent.* events, which
+// #3424 processes) -- proves a genuinely unhandled event type is
 // acknowledged and dropped.
 func otherConnectEventPayload(t *testing.T, eventID, accountID string) []byte {
 	t.Helper()
 	return buildConnectEventPayload(t, eventID, stripeEventTypeUnhandled, accountID, map[string]any{"id": "cus_test", objectKey: "customer"})
-}
-
-// invoicePaidAmountCents is the amount every invoicePaidPayload reports
-// as paid -- matches every seedInvoice call in this file's tests (5000),
-// since no partial payment is modeled.
-const invoicePaidAmountCents = 5000
-
-// invoicePaidPayload builds a raw invoice.paid event body referencing
-// stripeInvoiceID, with the amount actually paid and the Unix paid-at
-// timestamp on its data.object.
-//
-// There is deliberately no payment_intent here. A real invoice.paid body
-// under API version 2026-07-29.dahlia carries none -- nor a charge, nor a
-// payments list (checked against the Sandbox during #247's walk) -- so a
-// fixture that included one would let a handler pass a test it could not
-// pass in production. The reference comes from the Client port instead.
-func invoicePaidPayload(t *testing.T, eventID, accountID, stripeInvoiceID string, paidAt time.Time) []byte {
-	t.Helper()
-	return buildConnectEventPayload(t, eventID, stripeEventTypeInvoicePaid, accountID, map[string]any{
-		"id":          stripeInvoiceID,
-		objectKey:     stripeObjectInvoice,
-		"amount_paid": invoicePaidAmountCents,
-		"status_transitions": map[string]any{
-			"paid_at": paidAt.Unix(),
-		},
-	})
-}
-
-// invoicePaymentFailedPayload builds a raw invoice.payment_failed event
-// body referencing stripeInvoiceID -- no amount/paid-at fields, since
-// #82's handler never creates a payments row on this event.
-func invoicePaymentFailedPayload(t *testing.T, eventID, accountID, stripeInvoiceID string) []byte {
-	t.Helper()
-	return buildConnectEventPayload(t, eventID, stripeEventTypeInvoicePaymentFailed, accountID, map[string]any{
-		"id":      stripeInvoiceID,
-		objectKey: stripeObjectInvoice,
-	})
 }
 
 func postConnectWebhook(t *testing.T, srv *httptest.Server, payload []byte, signingSecret string) *http.Response {
@@ -734,268 +667,56 @@ func asLive(t *testing.T, payload []byte) []byte {
 	return b
 }
 
-// invoiceMarkedUncollectiblePayload builds a raw
-// invoice.marked_uncollectible event body referencing stripeInvoiceID.
-func invoiceMarkedUncollectiblePayload(t *testing.T, eventID, accountID, stripeInvoiceID string) []byte {
+// paymentSucceededAmountCents is the amount every paymentSucceededPayload
+// reports as received -- it matches every seedStripeInvoice call in this
+// file's tests (5000), since no partial payment is modeled.
+const paymentSucceededAmountCents = 5000
+
+// paymentSucceededPayload builds a raw payment_intent.succeeded event body
+// for the PaymentIntent paymentIntentID.
+func paymentSucceededPayload(t *testing.T, eventID, accountID, paymentIntentID string) []byte {
 	t.Helper()
-	return buildConnectEventPayload(t, eventID, stripeEventTypeInvoiceMarkedUncollectible, accountID, map[string]any{
-		"id":      stripeInvoiceID,
-		objectKey: stripeObjectInvoice,
+	return buildConnectEventPayload(t, eventID, stripeEventTypePaymentIntentSucceeded, accountID, map[string]any{
+		"id":              paymentIntentID,
+		objectKey:         stripeObjectPaymentIntent,
+		"amount_received": paymentSucceededAmountCents,
 	})
 }
 
-// TestPostConnectWebhookHandler_RefusesWhatItCannotTrust proves a
-// wrongly-signed snapshot event never reaches the database (it uses an
-// invoice event because the Connect endpoint no longer carries account
-// events at all -- Accounts v2 sends those as thin events to
-// PostAccountWebhookHandler (#247)), and that an event whose data.object
-// cannot be read into the expected shape is refused rather than applied
-// with zero values.
-func TestPostConnectWebhookHandler_RefusesWhatItCannotTrust(t *testing.T) {
-	cases := []struct {
-		name    string
-		payload func(t *testing.T) []byte
-		signed  string
-		want    int
-	}{
-		{
-			name: "a wrong signature",
-			payload: func(t *testing.T) []byte {
-				return invoicePaymentFailedPayload(t, "evt_bad_sig", "acct_bad_sig", "in_bad_sig")
-			},
-			signed: wrongSecret, want: http.StatusBadRequest,
-		},
-		{
-			name: "an invoice.paid whose amount is not a number",
-			payload: func(t *testing.T) []byte {
-				return buildConnectEventPayload(t, "evt_invoice_paid_malformed", stripeEventTypeInvoicePaid, "acct_malformed",
-					map[string]any{"id": "in_malformed", "amount_paid": notANumber})
-			},
-			signed: stripeConnectWebhookSecret, want: http.StatusInternalServerError,
-		},
-		{
-			name: "an invoice.payment_failed whose id is a number",
-			payload: func(t *testing.T) []byte {
-				return buildConnectEventPayload(t, "evt_invoice_failed_malformed", stripeEventTypeInvoicePaymentFailed, "acct_malformed",
-					map[string]any{"id": 12345})
-			},
-			signed: stripeConnectWebhookSecret, want: http.StatusInternalServerError,
-		},
-		{
-			name: "an invoice.marked_uncollectible whose id is a number",
-			payload: func(t *testing.T) []byte {
-				return buildConnectEventPayload(t, "evt_marked_uncollectible_malformed", stripeEventTypeInvoiceMarkedUncollectible, "acct_malformed",
-					map[string]any{"id": 12345})
-			},
-			signed: stripeConnectWebhookSecret, want: http.StatusInternalServerError,
-		},
+// paymentFailedPayload builds a raw payment_intent.payment_failed event body
+// whose last_payment_error names method, or names none when method is "".
+func paymentFailedPayload(t *testing.T, eventID, accountID, paymentIntentID, method string) []byte {
+	t.Helper()
+	object := map[string]any{"id": paymentIntentID, objectKey: stripeObjectPaymentIntent}
+	if method != "" {
+		object["last_payment_error"] = map[string]any{"payment_method": map[string]any{"type": method}}
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			e := newEnv(t)
-			deliverConnectSignedWith(t, e.connectHook(payments.NewStripeAPIClient("sk_test_unused", "https://app.test")), tc.payload(t), tc.signed, tc.want)
-		})
-	}
+	return buildConnectEventPayload(t, eventID, stripeEventTypePaymentIntentFailed, accountID, object)
 }
 
-// TestPostConnectWebhookHandler_AcknowledgesWhatItCannotApply proves an
-// event it has nothing to do for is dropped with a 200, since Stripe
-// retries on anything but a 2xx: a genuinely unhandled snapshot event
-// type, and an invoice event naming an Invoice DoulaCloud never raised.
-func TestPostConnectWebhookHandler_AcknowledgesWhatItCannotApply(t *testing.T) {
-	cases := []struct {
-		name    string
-		payload func(t *testing.T, accountID string) []byte
-	}{
-		{"an unhandled event type", func(t *testing.T, id string) []byte { return otherConnectEventPayload(t, "evt_other", id) }},
-		{"an invoice.paid for an Invoice never raised", func(t *testing.T, id string) []byte {
-			return invoicePaidPayload(t, "evt_unknown_invoice", id, "in_does_not_exist", time.Now())
-		}},
-		{"an invoice.payment_failed for an Invoice never raised", func(t *testing.T, id string) []byte {
-			return invoicePaymentFailedPayload(t, "evt_unknown_invoice_failed", id, "in_does_not_exist_failed")
-		}},
-		{"an invoice.marked_uncollectible for an Invoice never raised", func(t *testing.T, id string) []byte {
-			return invoiceMarkedUncollectiblePayload(t, "evt_marked_uncollectible_unknown", id, "in_does_not_exist")
-		}},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			e := newEnv(t, connectAccountOnly())
-			deliverConnect(t, e.connectHook(payments.NewStripeAPIClient("sk_test_unused", "https://app.test")), tc.payload(t, e.AccountID))
-		})
-	}
+// paymentCanceledPayload builds a raw payment_intent.canceled event body.
+func paymentCanceledPayload(t *testing.T, eventID, accountID, paymentIntentID string) []byte {
+	t.Helper()
+	return buildConnectEventPayload(t, eventID, stripeEventTypePaymentIntentCanceled, accountID, map[string]any{
+		"id": paymentIntentID, objectKey: stripeObjectPaymentIntent,
+	})
 }
 
-// TestPostConnectWebhookHandler_LiveEventRefusedOnTestKeys proves a
-// validly-signed live event is refused when the keys are in test mode.
-func TestPostConnectWebhookHandler_LiveEventRefusedOnTestKeys(t *testing.T) {
-	e := newEnv(t, connectAccountOnly())
-	_, invoiceID := e.seedStripeInvoice("in_live_test", invoiceStatusOpen, 5000)
-	srv := e.connectHook(newReferenceClient("pi_live_1"))
-
-	payload := asLive(t, invoicePaidPayload(t, "evt_live_invoice", e.AccountID, "in_live_test", time.Now()))
-	deliverConnectSignedWith(t, srv, payload, stripeConnectWebhookSecret, http.StatusBadRequest)
-
-	if status, _ := invoiceStatusAndPaidAt(t, e.DB, invoiceID); status != invoiceStatusOpen {
-		t.Fatalf("invoice status = %q, want %q", status, invoiceStatusOpen)
-	}
-}
-
-// TestPostConnectWebhookHandler_InvoicePaidCreatesPaymentAndFlipsStatus
-// proves a validly-signed invoice.paid event for a known Stripe invoice
-// id creates exactly one payments row (amount paid, reference, paid-at)
-// and flips the matching Invoice's status to paid with a matching
-// paid_at.
-func TestPostConnectWebhookHandler_InvoicePaidCreatesPaymentAndFlipsStatus(t *testing.T) {
-	e := newEnv(t, connectAccountOnly())
-	_, invoiceID := e.seedStripeInvoice("in_paid_test", invoiceStatusOpen, 5000)
-	srv := e.connectHook(newReferenceClient("pi_test_1"))
-
-	paidAt := time.Now().Truncate(time.Second).UTC()
-	deliverConnect(t, srv, invoicePaidPayload(t, "evt_invoice_paid", e.AccountID, "in_paid_test", paidAt))
-
-	status, gotPaidAt := invoiceStatusAndPaidAt(t, e.DB, invoiceID)
-	if status != invoiceStatusPaid {
-		t.Fatalf("invoice status = %q, want %q", status, invoiceStatusPaid)
-	}
-	if gotPaidAt == nil || !gotPaidAt.Equal(paidAt) {
-		t.Fatalf("invoice paid_at = %v, want %v", gotPaidAt, paidAt)
-	}
-
-	rows := paymentsForInvoice(t, e.DB, invoiceID)
-	if len(rows) != 1 {
-		t.Fatalf("payments for invoice = %d, want exactly 1", len(rows))
-	}
-	if rows[0].stripePaymentReference != "pi_test_1" || rows[0].amountCents != 5000 || !rows[0].paidAt.Equal(paidAt) {
-		t.Fatalf("payment = %+v, want reference pi_test_1, amount 5000, paidAt %v", rows[0], paidAt)
-	}
-}
-
-// TestPostConnectWebhookHandler_InvoicePaidQueuesPaymentReceivedOutboxRow
-// proves #344's trigger point: a validly-signed invoice.paid event queues
-// exactly one payment_received_outbox row, in the same tx, linked via
-// payment_id to the payments row it just created and carrying that
-// Practice's id.
-func TestPostConnectWebhookHandler_InvoicePaidQueuesPaymentReceivedOutboxRow(t *testing.T) {
-	e := newEnv(t, connectAccountOnly())
-	_, invoiceID := e.seedStripeInvoice("in_paid_outbox_test", invoiceStatusOpen, 5000)
-	srv := e.connectHook(payments.NewStripeAPIClient("sk_test_unused", "https://app.test"))
-
-	deliverConnect(t, srv, invoicePaidPayload(t, "evt_invoice_paid_outbox", e.AccountID, "in_paid_outbox_test", time.Now().Truncate(time.Second).UTC()))
-
-	if rows := paymentsForInvoice(t, e.DB, invoiceID); len(rows) != 1 {
-		t.Fatalf("payments for invoice = %d, want exactly 1", len(rows))
-	}
-	var count int
-	var gotPracticeID string
-	if err := e.DB.Admin.QueryRowContext(t.Context(),
-		`SELECT count(*), max(pro.practice_id::text)
-		 FROM payment_received_outbox pro
-		 JOIN payments p ON p.id = pro.payment_id
-		 WHERE p.invoice_id = $1`, invoiceID,
-	).Scan(&count, &gotPracticeID); err != nil {
-		t.Fatalf("query payment_received_outbox: %v", err)
-	}
-	if count != 1 {
-		t.Fatalf("payment_received_outbox rows = %d, want exactly 1", count)
-	}
-	if gotPracticeID != e.Practice.ID {
-		t.Fatalf("outbox row practice_id = %q, want %q", gotPracticeID, e.Practice.ID)
-	}
-}
-
-// TestPostConnectWebhookHandler_InvoicePaidReplayIsNoOp is the explicit
-// idempotency test AC calls for: replaying the same invoice.paid event id
-// must not create a second payments row.
-func TestPostConnectWebhookHandler_InvoicePaidReplayIsNoOp(t *testing.T) {
-	e := newEnv(t, connectAccountOnly())
-	_, invoiceID := e.seedStripeInvoice("in_paid_replay", invoiceStatusOpen, 5000)
-	srv := e.connectHook(payments.NewStripeAPIClient("sk_test_unused", "https://app.test"))
-	payload := invoicePaidPayload(t, "evt_invoice_paid_replay", e.AccountID, "in_paid_replay", time.Now())
-
-	deliverConnect(t, srv, payload)
-	deliverConnect(t, srv, payload)
-
-	if rows := paymentsForInvoice(t, e.DB, invoiceID); len(rows) != 1 {
-		t.Fatalf("payments for invoice after replay = %d, want exactly 1", len(rows))
-	}
-	// A replayed event must not queue a second payment_received_outbox
-	// row either -- this is the guarantee 00035's migration comment
-	// leans on claimEvent's stripe_webhook_events claim for, since the
-	// table itself carries no dedup index (unlike payout_outbox).
-	outboxCount := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM payment_received_outbox pro JOIN payments p ON p.id = pro.payment_id WHERE p.invoice_id = $1`, invoiceID)
-	if outboxCount != 1 {
-		t.Fatalf("payment_received_outbox rows after replay = %d, want exactly 1", outboxCount)
-	}
-}
-
-// TestPostConnectWebhookHandler_InvoicePaidAlreadyPaidGuardSkipsSecondWrite
-// proves #271's already-paid guard: a *distinct* invoice.paid event
-// (never claimed before, so claimEvent's own replay dedup does not apply)
-// arriving for an Invoice already 'paid' -- exactly the shape Stripe's
-// own echo of PostManualPaymentHandler's paid_out_of_band call takes --
-// is acknowledged but writes nothing. Unlike
-// TestPostConnectWebhookHandler_InvoicePaidReplayIsNoOp, which replays
-// the same event id, this proves the FOR UPDATE status check itself
-// catches the case, independent of event-id dedup.
-func TestPostConnectWebhookHandler_InvoicePaidAlreadyPaidGuardSkipsSecondWrite(t *testing.T) {
-	e := newEnv(t, connectAccountOnly())
-	_, invoiceID := e.seedStripeInvoice("in_already_paid_guard", invoiceStatusPaid, 5000)
-	// Stands in for a manual Payment already recorded against this
-	// Invoice (PostManualPaymentHandler's own INSERT, done directly here
-	// rather than through the handler since this test's only point is the
-	// webhook-side guard).
-	if _, err := e.DB.Admin.ExecContext(t.Context(),
-		`INSERT INTO payments (invoice_id, stripe_payment_reference, amount_cents, paid_at, kind, method)
-		 VALUES ($1, '', 5000, now(), 'manual', 'check')`,
-		invoiceID,
-	); err != nil {
-		t.Fatalf("seed manual payment: %v", err)
-	}
-	srv := e.connectHook(payments.NewStripeAPIClient("sk_test_unused", "https://app.test"))
-
-	deliverConnect(t, srv, invoicePaidPayload(t, "evt_already_paid_guard", e.AccountID, "in_already_paid_guard", time.Now()))
-
-	if rows := paymentsForInvoice(t, e.DB, invoiceID); len(rows) != 1 {
-		t.Fatalf("payments for invoice = %d, want exactly 1 (the manual row, untouched)", len(rows))
-	}
-}
-
-// TestPostConnectWebhookHandler_InvoicePaidSurvivesNudgeEnqueueFailure is
-// ADR-0013's correctness constraint proven at this write site: the
-// handler's own tx already committed the payments row and the
-// payment_received_outbox row by the time commitAndAck runs, so a Cloud
-// Tasks enqueue failure afterward must never turn the acknowledgment
-// into anything but 200 -- a non-2xx here would make Stripe redeliver an
-// event whose payment already recorded.
-func TestPostConnectWebhookHandler_InvoicePaidSurvivesNudgeEnqueueFailure(t *testing.T) {
-	e := newEnv(t, connectAccountOnly())
-	_, invoiceID := e.seedStripeInvoice("in_paid_nudge_fail", invoiceStatusOpen, 5000)
-	failingEnq := &tasknudge.FakeEnqueuer{Err: errors.New("cloud tasks unavailable")}
-	srv := newConnectWebhookServerWithEnqueuer(e.DB, payments.NewStripeAPIClient("sk_test_unused", "https://app.test"), failingEnq)
-	t.Cleanup(srv.Close)
-
-	deliverConnect(t, srv, invoicePaidPayload(t, "evt_invoice_paid_nudge_fail", e.AccountID, "in_paid_nudge_fail", time.Now()))
-
-	if rows := paymentsForInvoice(t, e.DB, invoiceID); len(rows) != 1 {
-		t.Fatalf("payments for invoice = %d, want exactly 1 -- the write must have committed despite the enqueue failure", len(rows))
-	}
+// clientOfEngagement resolves the Client an Engagement is for.
+func clientOfEngagement(t *testing.T, db *testdb.DB, engagementID string) string {
+	t.Helper()
+	return testdb.Scalar[string](t, db.Admin, `SELECT client_id FROM engagements WHERE id = $1`, engagementID)
 }
 
 // methodUSBankAccount is Stripe's payment method type for a US bank
 // (ACH) debit.
 const methodUSBankAccount = "us_bank_account"
 
-// failedAttemptClient builds the referenceClient a failed-attempt test
-// injects: real signature verification over a stubbed lookup of the
-// method the attempt used.
-func failedAttemptClient(method string, err error) *referenceClient {
-	return &referenceClient{
-		StripeAPIClient: payments.NewStripeAPIClient("sk_test_unused", "https://app.test"),
-		method:          method,
-		methodErr:       err,
-	}
-}
+const (
+	statusSucceeded = "succeeded"
+	statusCanceled  = "canceled"
+	actorClient     = "client"
+)
 
 // activityRow is one activity row as a webhook test reads it back.
 type activityRow struct {
@@ -1034,195 +755,334 @@ func activityRows(t *testing.T, db *testdb.DB, action, engagementID string) []ac
 	return out
 }
 
-// TestPostConnectWebhookHandler_FailedAttemptLeavesInvoicePayable is
-// #2224 and #2225. Stripe sends invoice.payment_failed on every failed
-// attempt and keeps the Invoice open for another, so ours stays open too:
-// a declined card in the portal and a bank debit that bounces days later
-// both leave it payable, write no payments row, and record the attempt --
-// hers, by the method she tried -- on the Engagement's ledger. A failure
-// to ask Stripe which method was tried does not lose the record: the row
-// is written with no method. And an attempt waiting on her (a redirect
-// method like Klarna sends her away to approve it, before she has done
-// anything) is not a failure: nothing is recorded.
-func TestPostConnectWebhookHandler_FailedAttemptLeavesInvoicePayable(t *testing.T) {
+func storedPaymentIntentID(t *testing.T, db *testdb.DB, invoiceID string) sql.NullString {
+	t.Helper()
+	var id sql.NullString
+	if err := db.Admin.QueryRowContext(t.Context(), `SELECT stripe_payment_intent_id FROM invoices WHERE id = $1`, invoiceID).Scan(&id); err != nil {
+		t.Fatalf("read stored PaymentIntent: %v", err)
+	}
+	return id
+}
+
+func TestPostConnectWebhookHandler_RefusesWhatItCannotTrust(t *testing.T) {
 	cases := []struct {
-		name       string
-		client     *referenceClient
-		wantRows   int
-		wantMethod string
+		name    string
+		payload func(t *testing.T) []byte
+		signed  string
+		want    int
 	}{
-		{"a declined card", failedAttemptClient("card", nil), 1, "card"},
-		{"a failed bank debit", failedAttemptClient(methodUSBankAccount, nil), 1, methodUSBankAccount},
-		{"a method Stripe could not be asked about", failedAttemptClient("", errRetrieveFailed), 1, ""},
-		{"an attempt waiting on her", func() *referenceClient { c := failedAttemptClient("", nil); c.awaiting = true; return c }(), 0, ""},
+		{"a wrong signature", func(t *testing.T) []byte {
+			return paymentFailedPayload(t, "evt_bad_sig", "acct_bad_sig", "pi_bad_sig", "")
+		}, wrongSecret, http.StatusBadRequest},
+		{"a payment_intent.succeeded whose amount is not a number", func(t *testing.T) []byte {
+			return buildConnectEventPayload(t, "evt_succeeded_malformed", stripeEventTypePaymentIntentSucceeded, "acct_malformed",
+				map[string]any{"id": "pi_malformed", "amount_received": notANumber})
+		}, stripeConnectWebhookSecret, http.StatusInternalServerError},
+		{"a payment_intent.payment_failed whose id is a number", func(t *testing.T) []byte {
+			return buildConnectEventPayload(t, "evt_failed_malformed", stripeEventTypePaymentIntentFailed, "acct_malformed", map[string]any{"id": 12345})
+		}, stripeConnectWebhookSecret, http.StatusInternalServerError},
+		{"a payment_intent.canceled whose id is a number", func(t *testing.T) []byte {
+			return buildConnectEventPayload(t, "evt_canceled_malformed", stripeEventTypePaymentIntentCanceled, "acct_malformed", map[string]any{"id": 12345})
+		}, stripeConnectWebhookSecret, http.StatusInternalServerError},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newEnv(t)
+			deliverConnectSignedWith(t, e.connectHook(plainClient()), tc.payload(t), tc.signed, tc.want)
+		})
+	}
+}
+
+func TestPostConnectWebhookHandler_AcknowledgesWhatItCannotApply(t *testing.T) {
+	cases := []struct {
+		name    string
+		payload func(t *testing.T, accountID string) []byte
+	}{
+		{"an unhandled event type", func(t *testing.T, id string) []byte { return otherConnectEventPayload(t, "evt_other", id) }},
+		{"a succeeded PaymentIntent no Invoice stores", func(t *testing.T, id string) []byte {
+			return paymentSucceededPayload(t, "evt_unknown_pi", id, "pi_does_not_exist")
+		}},
+		{"a failed PaymentIntent no Invoice stores", func(t *testing.T, id string) []byte {
+			return paymentFailedPayload(t, "evt_unknown_pi_failed", id, "pi_does_not_exist_failed", "card")
+		}},
+		{"a canceled PaymentIntent no Invoice stores", func(t *testing.T, id string) []byte {
+			return paymentCanceledPayload(t, "evt_unknown_pi_canceled", id, "pi_does_not_exist_canceled")
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newEnv(t, connectAccountOnly())
-			engagementID, invoiceID := e.seedStripeInvoice("in_failed_attempt", invoiceStatusOpen, 5000)
-			srv := e.connectHook(tc.client)
+			deliverConnect(t, e.connectHook(plainClient()), tc.payload(t, e.AccountID))
+		})
+	}
+}
 
-			deliverConnect(t, srv, invoicePaymentFailedPayload(t, "evt_failed_attempt", e.AccountID, "in_failed_attempt"))
+func TestPostConnectWebhookHandler_LiveEventRefusedOnTestKeys(t *testing.T) {
+	e := newEnv(t, connectAccountOnly())
+	_, invoiceID := e.seedStripeInvoice("pi_live_test", invoiceStatusOpen, 5000)
+	srv := e.connectHook(plainClient())
 
-			if status, _ := invoiceStatusAndPaidAt(t, e.DB, invoiceID); status != invoiceStatusOpen {
-				t.Fatalf("invoice status = %q, want %q -- Stripe keeps it open for another try", status, invoiceStatusOpen)
+	payload := asLive(t, paymentSucceededPayload(t, "evt_live_pi", e.AccountID, "pi_live_test"))
+	deliverConnectSignedWith(t, srv, payload, stripeConnectWebhookSecret, http.StatusBadRequest)
+
+	if status, _ := invoiceStatusAndPaidAt(t, e.DB, invoiceID); status != invoiceStatusOpen {
+		t.Fatalf("invoice status = %q, want %q", status, invoiceStatusOpen)
+	}
+}
+
+// TestPostConnectWebhookHandler_PaymentSucceededRecordsACardPayment proves a
+// validly-signed payment_intent.succeeded for an open Invoice records exactly
+// one card Payment naming the PaymentIntent, moves the Invoice to paid,
+// writes the invoice_paid Activity as the Client, and queues the Practice's
+// "payment received" Notification (#3424).
+func TestPostConnectWebhookHandler_PaymentSucceededRecordsACardPayment(t *testing.T) {
+	e := newEnv(t, connectAccountOnly())
+	engagementID, invoiceID := e.seedStripeInvoice("pi_paid_test", invoiceStatusOpen, 5000)
+	srv := e.connectHook(plainClient())
+
+	deliverConnect(t, srv, paymentSucceededPayload(t, "evt_pi_succeeded", e.AccountID, "pi_paid_test"))
+
+	status, gotPaidAt := invoiceStatusAndPaidAt(t, e.DB, invoiceID)
+	if status != invoiceStatusPaid || gotPaidAt == nil {
+		t.Fatalf("invoice = (%q, paid_at %v), want paid with a paid_at", status, gotPaidAt)
+	}
+	rows := paymentsForInvoice(t, e.DB, invoiceID)
+	if len(rows) != 1 {
+		t.Fatalf("payments for invoice = %d, want exactly 1", len(rows))
+	}
+	if rows[0].stripePaymentReference != "pi_paid_test" || rows[0].amountCents != 5000 || !rows[0].paidAt.Equal(*gotPaidAt) {
+		t.Fatalf("payment = %+v, want reference pi_paid_test, amount 5000, paid at %v", rows[0], gotPaidAt)
+	}
+	got := activityRows(t, e.DB, "invoice_paid", engagementID)
+	if len(got) != 1 || got[0].actorKind != actorClient {
+		t.Fatalf("invoice_paid rows = %+v, want one, by the Client", got)
+	}
+	if _, flagged := got[0].diff["refundDue"]; flagged {
+		t.Fatalf("diff = %v, want no refundDue on an ordinary payment", got[0].diff)
+	}
+	outbox := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM payment_received_outbox pro JOIN payments p ON p.id = pro.payment_id WHERE p.invoice_id = $1`, invoiceID)
+	if outbox != 1 {
+		t.Fatalf("payment_received_outbox rows = %d, want 1", outbox)
+	}
+}
+
+// TestPostConnectWebhookHandler_PaymentSucceededQueuesTheClientsReceipt holds
+// #3427: a card Payment queues one "your payment was received" Notification
+// naming the Payment, and nudges its worker. A replay of the event queues no
+// second.
+func TestPostConnectWebhookHandler_PaymentSucceededQueuesTheClientsReceipt(t *testing.T) {
+	e := newEnv(t, connectAccountOnly())
+	_, invoiceID := e.seedStripeInvoice("pi_receipt_test", invoiceStatusOpen, 5000)
+	enq := &tasknudge.FakeEnqueuer{}
+	srv := newConnectWebhookServerWithEnqueuer(e.DB, plainClient(), enq)
+	t.Cleanup(srv.Close)
+
+	deliverConnect(t, srv, paymentSucceededPayload(t, "evt_pi_receipt", e.AccountID, "pi_receipt_test"))
+	deliverConnect(t, srv, paymentSucceededPayload(t, "evt_pi_receipt_again", e.AccountID, "pi_receipt_test"))
+
+	paymentID := testdb.Scalar[string](t, e.DB.Admin, `SELECT id FROM payments WHERE invoice_id = $1`, invoiceID)
+	got := testdb.Scalar[int](t, e.DB.Admin,
+		`SELECT count(*) FROM invoice_notice_outbox WHERE invoice_id = $1 AND payment_id = $2 AND kind = 'payment_received' AND status = 'pending'`, invoiceID, paymentID)
+	if got != 1 {
+		t.Fatalf("queued receipts = %d, want exactly 1", got)
+	}
+	if !slices.Contains(enq.Calls(), tasknudge.InvoiceNotice) {
+		t.Fatalf("nudges = %v, want one for the Invoice notice", enq.Calls())
+	}
+}
+
+// TestPostConnectWebhookHandler_PaymentSucceededReplayIsNoOp proves the same
+// event twice, and a distinct event for the same PaymentIntent, each leave one
+// Payment and one Notification.
+func TestPostConnectWebhookHandler_PaymentSucceededReplayIsNoOp(t *testing.T) {
+	e := newEnv(t, connectAccountOnly())
+	_, invoiceID := e.seedStripeInvoice("pi_paid_replay", invoiceStatusOpen, 5000)
+	srv := e.connectHook(plainClient())
+	payload := paymentSucceededPayload(t, "evt_pi_replay", e.AccountID, "pi_paid_replay")
+
+	deliverConnect(t, srv, payload)
+	deliverConnect(t, srv, payload)
+	deliverConnect(t, srv, paymentSucceededPayload(t, "evt_pi_replay_other_id", e.AccountID, "pi_paid_replay"))
+
+	if rows := paymentsForInvoice(t, e.DB, invoiceID); len(rows) != 1 {
+		t.Fatalf("payments after replays = %d, want exactly 1", len(rows))
+	}
+	outbox := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM payment_received_outbox pro JOIN payments p ON p.id = pro.payment_id WHERE p.invoice_id = $1`, invoiceID)
+	if outbox != 1 {
+		t.Fatalf("payment_received_outbox rows after replays = %d, want exactly 1", outbox)
+	}
+}
+
+// TestPostConnectWebhookHandler_PaymentSucceededAgainstASettledInvoice proves
+// the money is never refused: against an Invoice that is no longer open the
+// Payment is recorded unless one already stands, the status is left alone,
+// and the Activity entry flags a refund due.
+func TestPostConnectWebhookHandler_PaymentSucceededAgainstASettledInvoice(t *testing.T) {
+	cases := []struct {
+		name         string
+		status       string
+		manualStands bool
+		wantPayments int
+	}{
+		{"paid by hand while she was paying", invoiceStatusPaid, true, 1},
+		{"voided while she was paying", invoiceStatusVoid, false, 1},
+		{"written off while she was paying", invoiceStatusUncollectible, false, 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newEnv(t, connectAccountOnly())
+			engagementID, invoiceID := e.seedStripeInvoice("pi_settled", tc.status, 5000)
+			if tc.manualStands {
+				if _, err := e.DB.Admin.ExecContext(t.Context(),
+					`INSERT INTO payments (invoice_id, stripe_payment_reference, amount_cents, paid_at, kind, method)
+					 VALUES ($1, '', 5000, now(), 'manual', 'check')`, invoiceID,
+				); err != nil {
+					t.Fatalf("seed manual payment: %v", err)
+				}
 			}
-			if rows := paymentsForInvoice(t, e.DB, invoiceID); len(rows) != 0 {
-				t.Fatalf("payments for invoice = %d, want 0", len(rows))
+			srv := e.connectHook(plainClient())
+
+			deliverConnect(t, srv, paymentSucceededPayload(t, "evt_pi_settled", e.AccountID, "pi_settled"))
+
+			if status, _ := invoiceStatusAndPaidAt(t, e.DB, invoiceID); status != tc.status {
+				t.Fatalf("invoice status = %q, want %q left alone", status, tc.status)
 			}
-			got := activityRows(t, e.DB, "invoice_payment_failed", engagementID)
-			if len(got) != tc.wantRows {
-				t.Fatalf("invoice_payment_failed rows = %d, want %d", len(got), tc.wantRows)
+			if rows := paymentsForInvoice(t, e.DB, invoiceID); len(rows) != tc.wantPayments {
+				t.Fatalf("payments = %d, want %d", len(rows), tc.wantPayments)
 			}
-			if tc.wantRows == 0 {
-				return
+			got := activityRows(t, e.DB, "invoice_paid", engagementID)
+			if len(got) != 1 || got[0].diff["refundDue"] != true || got[0].diff["paymentIntentId"] != "pi_settled" || got[0].diff["amountCents"] != float64(paymentSucceededAmountCents) {
+				t.Fatalf("invoice_paid rows = %+v, want one flagging refundDue for pi_settled with its amount", got)
 			}
-			if clientID := clientOfEngagement(t, e.DB, engagementID); got[0].actorKind != "client" || got[0].clientID.String != clientID {
-				t.Fatalf("actor = %s/%v, want the Client %s -- the attempt was hers", got[0].actorKind, got[0].clientID, clientID)
-			}
-			method, has := got[0].diff["paymentMethodType"]
-			if tc.wantMethod == "" && has {
-				t.Fatalf("diff = %v, want no method when Stripe could not be asked", got[0].diff)
-			}
-			if tc.wantMethod != "" && method != tc.wantMethod {
-				t.Fatalf("diff = %v, want paymentMethodType %q", got[0].diff, tc.wantMethod)
+			wantRecorded := !tc.manualStands
+			if got[0].diff["recordedAgainstThePayment"] != wantRecorded {
+				t.Fatalf("diff = %v, want recordedAgainstThePayment %v", got[0].diff, wantRecorded)
 			}
 		})
 	}
 }
 
-// TestPostConnectWebhookHandler_InvoicePaymentFailedReplayIsNoOp proves
-// replaying the same invoice.payment_failed event id twice records the
-// attempt once.
-func TestPostConnectWebhookHandler_InvoicePaymentFailedReplayIsNoOp(t *testing.T) {
+// TestPostConnectWebhookHandler_PaymentSucceededSurvivesNudgeEnqueueFailure
+// is ADR-0013's constraint at this write site: a Cloud Tasks failure after
+// the commit must never turn the acknowledgment into anything but 200.
+func TestPostConnectWebhookHandler_PaymentSucceededSurvivesNudgeEnqueueFailure(t *testing.T) {
 	e := newEnv(t, connectAccountOnly())
-	engagementID, invoiceID := e.seedStripeInvoice("in_failed_replay", invoiceStatusOpen, 5000)
-	srv := e.connectHook(failedAttemptClient("card", nil))
-	payload := invoicePaymentFailedPayload(t, "evt_invoice_failed_replay", e.AccountID, "in_failed_replay")
+	_, invoiceID := e.seedStripeInvoice("pi_paid_nudge_fail", invoiceStatusOpen, 5000)
+	failingEnq := &tasknudge.FakeEnqueuer{Err: errors.New("cloud tasks unavailable")}
+	srv := newConnectWebhookServerWithEnqueuer(e.DB, plainClient(), failingEnq)
+	t.Cleanup(srv.Close)
 
-	deliverConnect(t, srv, payload)
-	deliverConnect(t, srv, payload)
+	deliverConnect(t, srv, paymentSucceededPayload(t, "evt_pi_nudge_fail", e.AccountID, "pi_paid_nudge_fail"))
 
-	if status, _ := invoiceStatusAndPaidAt(t, e.DB, invoiceID); status != invoiceStatusOpen {
-		t.Fatalf("invoice status = %q, want %q", status, invoiceStatusOpen)
-	}
-	if got := activityRows(t, e.DB, "invoice_payment_failed", engagementID); len(got) != 1 {
-		t.Fatalf("invoice_payment_failed rows = %d, want 1 after a replay", len(got))
+	if rows := paymentsForInvoice(t, e.DB, invoiceID); len(rows) != 1 {
+		t.Fatalf("payments for invoice = %d, want exactly 1 despite the enqueue failure", len(rows))
 	}
 }
 
-// TestPostConnectWebhookHandler_MarkedUncollectibleWritesOffAnOpenInvoice
-// is the one way a Stripe-backed Invoice reaches uncollectible (#2224):
-// Stripe says so, because the Practice wrote it off in her own Stripe
-// Dashboard. Nobody in DoulaCloud did it, so the row's actor is
-// DoulaCloud and its diff says where it came from.
-func TestPostConnectWebhookHandler_MarkedUncollectibleWritesOffAnOpenInvoice(t *testing.T) {
+// TestPostConnectWebhookHandler_PaymentSucceededUnrecognizedAccountDropped
+// proves an event whose account matches no Practice is dropped, though the
+// PaymentIntent id is known under a different account.
+func TestPostConnectWebhookHandler_PaymentSucceededUnrecognizedAccountDropped(t *testing.T) {
 	e := newEnv(t, connectAccountOnly())
-	engagementID, invoiceID := e.seedStripeInvoice("in_marked_uncollectible", invoiceStatusOpen, 5000)
-	srv := e.connectHook(payments.NewStripeAPIClient("sk_test_unused", "https://app.test"))
-	payload := invoiceMarkedUncollectiblePayload(t, "evt_marked_uncollectible", e.AccountID, "in_marked_uncollectible")
+	_, invoiceID := e.seedStripeInvoice("pi_wrong_account", invoiceStatusOpen, 5000)
+	srv := e.connectHook(plainClient())
 
-	deliverConnect(t, srv, payload)
-	deliverConnect(t, srv, payload)
-
-	if status, _ := invoiceStatusAndPaidAt(t, e.DB, invoiceID); status != invoiceStatusUncollectible {
-		t.Fatalf("invoice status = %q, want %q", status, invoiceStatusUncollectible)
-	}
-	got := activityRows(t, e.DB, "invoice_written_off", engagementID)
-	if len(got) != 1 {
-		t.Fatalf("invoice_written_off rows = %d, want 1 after a replay", len(got))
-	}
-	if got[0].actorKind != string(activity.ActorSystem) {
-		t.Fatalf("actor_kind = %q, want system -- no Staff member of this system wrote it off", got[0].actorKind)
-	}
-	if got[0].diff["origin"] != activity.OriginStripeDashboard {
-		t.Fatalf("diff = %v, want origin stripe_dashboard", got[0].diff)
-	}
-}
-
-// TestPostConnectWebhookHandler_MarkedUncollectibleLeavesASettledInvoiceAlone
-// proves the event moves only an open Invoice. One already paid or
-// voided here keeps its status and gains no row; the event is
-// acknowledged, since Stripe retries anything else.
-func TestPostConnectWebhookHandler_MarkedUncollectibleLeavesASettledInvoiceAlone(t *testing.T) {
-	e := newEnv(t, connectAccountOnly())
-	engagementID, invoiceID := e.seedStripeInvoice("in_marked_uncollectible_paid", invoiceStatusPaid, 5000)
-	srv := e.connectHook(payments.NewStripeAPIClient("sk_test_unused", "https://app.test"))
-
-	deliverConnect(t, srv, invoiceMarkedUncollectiblePayload(t, "evt_marked_uncollectible_paid", e.AccountID, "in_marked_uncollectible_paid"))
-
-	if status, _ := invoiceStatusAndPaidAt(t, e.DB, invoiceID); status != invoiceStatusPaid {
-		t.Fatalf("invoice status = %q, want %q", status, invoiceStatusPaid)
-	}
-	if got := activityRows(t, e.DB, "invoice_written_off", engagementID); len(got) != 0 {
-		t.Fatalf("invoice_written_off rows = %d, want 0", len(got))
-	}
-}
-
-// TestPostConnectWebhookHandler_InvoicePaidUnrecognizedAccountDroppedButAcknowledged
-// proves an invoice.paid event whose account field matches no Practice is
-// logged and dropped, even though the Stripe invoice id itself is known
-// under a different account -- the Invoice's status stays untouched.
-func TestPostConnectWebhookHandler_InvoicePaidUnrecognizedAccountDroppedButAcknowledged(t *testing.T) {
-	e := newEnv(t, connectAccountOnly())
-	_, invoiceID := e.seedStripeInvoice("in_wrong_account", invoiceStatusOpen, 5000)
-	srv := e.connectHook(payments.NewStripeAPIClient("sk_test_unused", "https://app.test"))
-
-	deliverConnect(t, srv, invoicePaidPayload(t, "evt_wrong_account", "acct_unrecognized_for_invoice", "in_wrong_account", time.Now()))
+	deliverConnect(t, srv, paymentSucceededPayload(t, "evt_wrong_account", "acct_unrecognized_for_invoice", "pi_wrong_account"))
 
 	if status, _ := invoiceStatusAndPaidAt(t, e.DB, invoiceID); status != invoiceStatusOpen {
 		t.Fatalf("invoice status = %q, want %q (untouched)", status, invoiceStatusOpen)
 	}
 	if rows := paymentsForInvoice(t, e.DB, invoiceID); len(rows) != 0 {
-		t.Fatalf("payments for invoice = %d, want 0", len(rows))
+		t.Fatalf("payments = %d, want 0", len(rows))
 	}
 }
 
-// TestPostConnectWebhookHandler_InvoicePaidRecordsFetchedPaymentReference
-// pins the fix for what #247's walk found: under API version
-// 2026-07-29.dahlia an Invoice carries no payment_intent and no charge,
-// and the invoice.paid body carries no payments list, so the old
-// `payment_intent` JSON tag silently unmarshaled to "" and every payments
-// row was written with an empty Stripe reference. The reference now comes
-// through the port.
-func TestPostConnectWebhookHandler_InvoicePaidRecordsFetchedPaymentReference(t *testing.T) {
-	e := newEnv(t, connectAccountOnly())
-	_, invoiceID := e.seedStripeInvoice("in_reference", invoiceStatusOpen, invoicePaidAmountCents)
-	srv := e.connectHook(newReferenceClient("pi_from_stripe"))
+// TestPostConnectWebhookHandler_PaymentFailedLeavesInvoicePayable is #2224
+// and #2225: a failed attempt, by whatever method, leaves the Invoice open,
+// writes no Payment, and records the attempt as the Client's on the
+// Engagement's ledger -- with no method when the event names none.
+func TestPostConnectWebhookHandler_PaymentFailedLeavesInvoicePayable(t *testing.T) {
+	cases := []struct{ name, method string }{
+		{"a declined card", "card"},
+		{"a failed bank debit", methodUSBankAccount},
+		{"no method named", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newEnv(t, connectAccountOnly())
+			engagementID, invoiceID := e.seedStripeInvoice("pi_failed_attempt", invoiceStatusOpen, 5000)
+			srv := e.connectHook(plainClient())
 
-	deliverConnect(t, srv, invoicePaidPayload(t, "evt_reference", e.AccountID, "in_reference", time.Unix(1_700_000_000, 0)))
+			deliverConnect(t, srv, paymentFailedPayload(t, "evt_pi_failed", e.AccountID, "pi_failed_attempt", tc.method))
 
-	reference := testdb.Scalar[string](t, e.DB.Admin, `SELECT stripe_payment_reference FROM payments WHERE invoice_id = $1`, invoiceID)
-	if reference != "pi_from_stripe" {
-		t.Fatalf("stripe_payment_reference = %q, want the fetched PaymentIntent id", reference)
+			if status, _ := invoiceStatusAndPaidAt(t, e.DB, invoiceID); status != invoiceStatusOpen {
+				t.Fatalf("invoice status = %q, want %q", status, invoiceStatusOpen)
+			}
+			if rows := paymentsForInvoice(t, e.DB, invoiceID); len(rows) != 0 {
+				t.Fatalf("payments = %d, want 0", len(rows))
+			}
+			if got := storedPaymentIntentID(t, e.DB, invoiceID); got.String != "pi_failed_attempt" {
+				t.Fatalf("stored PaymentIntent = %v, want kept for her next attempt", got)
+			}
+			got := activityRows(t, e.DB, "invoice_payment_failed", engagementID)
+			if len(got) != 1 {
+				t.Fatalf("invoice_payment_failed rows = %d, want 1", len(got))
+			}
+			if clientID := clientOfEngagement(t, e.DB, engagementID); got[0].actorKind != actorClient || got[0].clientID.String != clientID {
+				t.Fatalf("actor = %s/%v, want the Client %s", got[0].actorKind, got[0].clientID, clientID)
+			}
+			method, has := got[0].diff["paymentMethodType"]
+			if tc.method == "" && has {
+				t.Fatalf("diff = %v, want no method", got[0].diff)
+			}
+			if tc.method != "" && method != tc.method {
+				t.Fatalf("diff = %v, want paymentMethodType %q", got[0].diff, tc.method)
+			}
+		})
 	}
 }
 
-// TestPostConnectWebhookHandler_InvoicePaidSurvivesReferenceLookupFailure
-// proves a failure to fetch the reference does not lose the payment. The
-// money has already moved; answering 500 would make Stripe redeliver an
-// event we cannot improve on, so the row is written with an empty
-// reference and the failure is logged.
-func TestPostConnectWebhookHandler_InvoicePaidSurvivesReferenceLookupFailure(t *testing.T) {
+func TestPostConnectWebhookHandler_PaymentFailedReplayIsNoOp(t *testing.T) {
 	e := newEnv(t, connectAccountOnly())
-	_, invoiceID := e.seedStripeInvoice("in_ref_fail", invoiceStatusOpen, invoicePaidAmountCents)
-	client := newReferenceClient("")
-	client.err = errRetrieveFailed
-	srv := e.connectHook(client)
+	engagementID, _ := e.seedStripeInvoice("pi_failed_replay", invoiceStatusOpen, 5000)
+	srv := e.connectHook(plainClient())
+	payload := paymentFailedPayload(t, "evt_pi_failed_replay", e.AccountID, "pi_failed_replay", "card")
 
-	deliverConnect(t, srv, invoicePaidPayload(t, "evt_ref_fail", e.AccountID, "in_ref_fail", time.Unix(1_700_000_000, 0)))
+	deliverConnect(t, srv, payload)
+	deliverConnect(t, srv, payload)
 
-	var reference string
-	var amount int64
-	if err := e.DB.Admin.QueryRowContext(t.Context(),
-		`SELECT stripe_payment_reference, amount_cents FROM payments WHERE invoice_id = $1`, invoiceID,
-	).Scan(&reference, &amount); err != nil {
-		t.Fatalf("read payment: %v", err)
+	if got := activityRows(t, e.DB, "invoice_payment_failed", engagementID); len(got) != 1 {
+		t.Fatalf("invoice_payment_failed rows = %d, want 1 after a replay", len(got))
 	}
-	if reference != "" {
-		t.Fatalf("stripe_payment_reference = %q, want empty", reference)
+}
+
+// TestPostConnectWebhookHandler_PaymentCanceledForgetsThePaymentIntent proves
+// a canceled PaymentIntent is cleared from an open Invoice, so the next visit
+// to the pay screen makes a fresh one, and is left on an Invoice that is not
+// open.
+func TestPostConnectWebhookHandler_PaymentCanceledForgetsThePaymentIntent(t *testing.T) {
+	cases := []struct {
+		name       string
+		status     string
+		wantStored bool
+	}{
+		{"an open Invoice", invoiceStatusOpen, false},
+		{"a paid Invoice", invoiceStatusPaid, true},
 	}
-	if amount != invoicePaidAmountCents {
-		t.Fatalf("amount_cents = %d, want %d", amount, invoicePaidAmountCents)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newEnv(t, connectAccountOnly())
+			_, invoiceID := e.seedStripeInvoice("pi_canceled", tc.status, 5000)
+			srv := e.connectHook(plainClient())
+
+			deliverConnect(t, srv, paymentCanceledPayload(t, "evt_pi_canceled", e.AccountID, "pi_canceled"))
+
+			if got := storedPaymentIntentID(t, e.DB, invoiceID); got.Valid != tc.wantStored {
+				t.Fatalf("stored PaymentIntent = %v, want stored=%v", got, tc.wantStored)
+			}
+			if status, _ := invoiceStatusAndPaidAt(t, e.DB, invoiceID); status != tc.status {
+				t.Fatalf("invoice status = %q, want %q", status, tc.status)
+			}
+		})
 	}
 }

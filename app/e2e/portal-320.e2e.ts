@@ -29,7 +29,7 @@ test('no signed-in portal screen scrolls sideways at 320px', async ({ page, requ
 	const { practiceId, engagementId, clientEmail } = await seedPortalClient(request, 'Riverside Doulas');
 	const invoiceId = seedInvoice(practiceId, engagementId, {
 		reference: 'A4B2-0011',
-		stripeInvoiceId: 'in_e2e_open_320'
+		paymentIntentId: 'in_e2e_open_320'
 	});
 
 	await signInPortalClient(page, request, clientEmail);

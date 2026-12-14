@@ -33,12 +33,6 @@ const (
 	EngagementRequest OutboxType = "engagement-request"
 	SiteBuild         OutboxType = "site-build"
 	MFARecoveryCode   OutboxType = "mfa-recovery-code"
-	// ClientErasure is the only nudge target that carries no mail at
-	// all -- its worker calls Stripe and Identity Platform (#394,
-	// ADR-0027). It rides the same machinery because the shape is the
-	// same: durable rows, retried with backoff, dead-lettered when they
-	// stop being worth retrying.
-	ClientErasure OutboxType = "client-erasure"
 	// ConnectNudge is #917's "your Practice still has to connect Stripe"
 	// mail, and the only nudge target a Staff member presses a button to
 	// queue rather than a webhook or a background transition queueing it
@@ -62,6 +56,11 @@ const (
 	// another person did that concerns her, first an Offer made to
 	// someone already at the Practice. Nudged: an Offer expires.
 	StaffNotice OutboxType = "staff-notice"
+	// InvoiceNotice is #3427's mail to a Client that she has a new invoice
+	// or that her card payment arrived. Nudged: a Staff member has just
+	// raised the Invoice, or the Client has just paid and is waiting on
+	// her receipt.
+	InvoiceNotice OutboxType = "invoice-notice"
 )
 
 // delay is how long a nudge waits before it fires, per outbox type.

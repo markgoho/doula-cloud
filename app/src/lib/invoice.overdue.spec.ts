@@ -90,7 +90,6 @@ describe('invoiceDateLine', () => {
 	// and never moved by the reader's zone (dates.zone.spec.ts).
 	it('says the day payment is due while the Invoice can be paid', () => {
 		expect(invoiceDateLine({ status: 'open', dueOn: '2026-10-01' })).toEqual({ lead: 'Payment due', day: 'Oct 1, 2026', on: '2026-10-01' });
-		expect(invoiceDateLine({ status: 'draft', dueOn: '2026-10-01' })?.lead).toBe('Payment due');
 	});
 
 	it('says the day it was paid once it is', () => {

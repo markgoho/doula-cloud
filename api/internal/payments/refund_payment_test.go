@@ -2,9 +2,11 @@ package payments_test
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
@@ -12,11 +14,11 @@ import (
 )
 
 // kindRefund is the payments.kind value, and also Stripe's own object
-// name and credit-note refund type, which the webhook tests spell too.
+// name, which the webhook tests spell too.
 const kindRefund = "refund"
 
-// seedStripePayment writes the row the Connect webhook's invoice.paid
-// handler writes for a card Payment -- kind 'stripe', no method, the
+// seedStripePayment writes the row the Connect webhook's
+// payment_intent.succeeded handler writes for a card Payment -- kind 'stripe', no method, the
 // PaymentIntent id as its reference -- and moves the Invoice to 'paid'.
 // Seeded rather than driven through the webhook, because what these
 // tests exercise is what a Refund does to a row that already exists.
@@ -179,15 +181,15 @@ func TestPostRefundPaymentHandler_ByHandFullRefundLeavesInvoicePaid(t *testing.T
 	if status := invoiceStatusFor(t, e.DB, invoiceID); status != invoiceStatusPaid {
 		t.Fatalf("invoice status = %q, want it to stay %q", status, invoiceStatusPaid)
 	}
-	if len(e.Stripe.RefundCreditNoteCalls) != 0 {
-		t.Fatalf("credit note calls = %d, want 0 on the by-hand rail", len(e.Stripe.RefundCreditNoteCalls))
+	if len(e.Stripe.CreateRefundCalls) != 0 {
+		t.Fatalf("Stripe refund calls = %d, want 0 on the by-hand rail", len(e.Stripe.CreateRefundCalls))
 	}
 
 	diffs := refundActivityDiffs(t, e.DB, engagementID)
 	if len(diffs) != 1 {
 		t.Fatalf("payment_refunded activity rows = %d, want 1", len(diffs))
 	}
-	if diffs[0]["_actorKind"] != "staff" {
+	if diffs[0]["_actorKind"] != actorKindStaff {
 		t.Fatalf("activity actor = %v, want staff", diffs[0]["_actorKind"])
 	}
 	if diffs[0]["amountCents"] != float64(-seedByHandInvoiceAmountCents) || diffs[0]["targetPaymentId"] != paymentID {
@@ -358,81 +360,165 @@ func TestPostRefundPaymentHandler_RefundRowIsNotATarget(t *testing.T) {
 	e.refuseRefund(invoiceID, refundID, checkRefund(50), http.StatusNotFound, payments.MsgPaymentNotRefundable)
 }
 
-// TestPostRefundPaymentHandler_StripeCardPaymentIssuesRefundCreditNote
-// proves a card Payment Stripe still holds is returned by a credit note
-// carrying refund_amount -- not out_of_band -- with no method, since
-// Stripe moved the money and there is no way-it-went-back to name; and
-// that the row stores the Refund object's id as its echo key.
-func TestPostRefundPaymentHandler_StripeCardPaymentIssuesRefundCreditNote(t *testing.T) {
-	e := newEnv(t, connected())
-	_, invoiceID := e.seedStripeInvoice("in_refund_card", invoiceStatusOpen, 15000)
-	paymentID := seedStripePayment(t, e.DB, invoiceID, 15000, "pi_refund_card")
+const (
+	seedCardPaymentCents = 15000
+	actorKindStaff       = "staff"
+)
 
-	e.expect(http.MethodPost, refundPath(invoiceID, paymentID), http.StatusBadRequest, reqtest.JSON(checkRefund(5000)))
+// seedCardPayment is a card Payment on a paid card Invoice of a connected
+// Practice: the row payment_intent.succeeded writes, with its PaymentIntent as reference.
+func (e *env) seedCardPayment(paymentIntentID string) (engagementID, invoiceID, paymentID string) {
+	e.T.Helper()
+	engagementID, invoiceID = e.seedStripeInvoice(paymentIntentID, invoiceStatusPaid, seedCardPaymentCents)
+	return engagementID, invoiceID, seedStripePayment(e.T, e.DB, invoiceID, seedCardPaymentCents, paymentIntentID)
+}
+
+// TestPostRefundPaymentHandler_CardRefundGoesThroughStripe proves a card
+// Refund calls Stripe once with the Payment's PaymentIntent and the amount,
+// stores the Stripe refund id on its row, and records who did it.
+func TestPostRefundPaymentHandler_CardRefundGoesThroughStripe(t *testing.T) {
+	e := newEnv(t, connected())
+	engagementID, invoiceID, paymentID := e.seedCardPayment("pi_refund_card")
 
 	out := e.refund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 5000})
 
-	if len(e.Stripe.RefundCreditNoteCalls) != 1 {
-		t.Fatalf("credit note calls = %d, want 1", len(e.Stripe.RefundCreditNoteCalls))
+	if len(e.Stripe.CreateRefundCalls) != 1 {
+		t.Fatalf("Stripe refund calls = %d, want 1", len(e.Stripe.CreateRefundCalls))
 	}
-	want := payments.FakeRefundCreditNoteCall{AccountID: e.AccountID, InvoiceID: "in_refund_card", AmountCents: 5000, OutOfBand: false}
-	if got := e.Stripe.RefundCreditNoteCalls[0]; got != want {
-		t.Fatalf("credit note call = %+v, want %+v", got, want)
+	call := e.Stripe.CreateRefundCalls[0]
+	if call.AccountID != e.AccountID || call.PaymentIntentID != "pi_refund_card" || call.AmountCents != 5000 || call.IdempotencyKey == "" {
+		t.Fatalf("Stripe refund call = %+v, want the Practice's account, pi_refund_card, 5000 and an idempotency key", call)
 	}
 	row := refundRowByID(t, e.DB, out.ID)
+	if row.amountCents != -5000 || row.stripeReference == nil || *row.stripeReference != payments.FakeRefundID(call.IdempotencyKey) {
+		t.Fatalf("refund row = %+v, want -5000 carrying the Stripe refund id", row)
+	}
 	if row.method != nil {
-		t.Fatalf("card refund method = %q, want none", *row.method)
+		t.Fatalf("refund method = %q, want none on a card refund", *row.method)
 	}
-	if row.stripeReference == nil || len(*row.stripeReference) < 3 || (*row.stripeReference)[:3] != "re_" {
-		t.Fatalf("card refund reference = %v, want the Refund object's re_ id", row.stripeReference)
+	diffs := refundActivityDiffs(t, e.DB, engagementID)
+	if len(diffs) != 1 || diffs[0]["_actorKind"] != actorKindStaff || diffs[0]["targetPaymentId"] != paymentID {
+		t.Fatalf("activity = %v, want one entry by the Staff member against the Payment", diffs)
 	}
-	if status := invoiceStatusFor(t, e.DB, invoiceID); status != invoiceStatusPaid {
-		t.Fatalf("invoice status = %q, want %q", status, invoiceStatusPaid)
+	if _, fromStripe := diffs[0]["origin"]; fromStripe {
+		t.Fatalf("activity diff = %v, want no Stripe origin on DoulaCloud's own refund", diffs[0])
 	}
 }
 
-// TestPostRefundPaymentHandler_StripeOutOfBandPaymentRecordsCreditNote
-// proves a Payment recorded against a Stripe-backed Invoice with
-// paid_out_of_band -- money Stripe never held -- is returned by a credit
-// note carrying out_of_band_amount, still names how the Practice sent it
-// back, and stores the credit note's own id.
-func TestPostRefundPaymentHandler_StripeOutOfBandPaymentRecordsCreditNote(t *testing.T) {
+// TestPostRefundPaymentHandler_CardRefundKeysFollowWhatWasReturned proves
+// two partial refunds of one amount against one Payment ask Stripe under
+// two keys, so the second is not mistaken for a retry of the first.
+func TestPostRefundPaymentHandler_CardRefundKeysFollowWhatWasReturned(t *testing.T) {
 	e := newEnv(t, connected())
-	_, invoiceID := e.seedStripeInvoice("in_refund_oob", invoiceStatusOpen, 15000)
+	_, invoiceID, paymentID := e.seedCardPayment("pi_refund_keys")
+
+	e.refund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 5000})
+	e.refund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 5000})
+
+	calls := e.Stripe.CreateRefundCalls
+	if len(calls) != 2 || calls[0].IdempotencyKey == calls[1].IdempotencyKey {
+		t.Fatalf("Stripe refund calls = %+v, want two with different keys", calls)
+	}
+}
+
+// TestPostRefundPaymentHandler_CardRefundStripeFailureRecordsNothing proves
+// the Refund fails closed: Stripe refusing it leaves no row and no Activity,
+// and the same Refund asks again under the same key.
+func TestPostRefundPaymentHandler_CardRefundStripeFailureRecordsNothing(t *testing.T) {
+	e := newEnv(t, connected())
+	engagementID, invoiceID, paymentID := e.seedCardPayment("pi_refund_fails")
+	e.Stripe.CreateRefundErr = errors.New("stripe: declined")
+
+	e.refuseRefund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 5000}, http.StatusBadGateway, payments.MsgStripeRefundFailed)
+	e.Stripe.CreateRefundErr = nil
+	e.refund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 5000})
+
+	calls := e.Stripe.CreateRefundCalls
+	if len(calls) != 2 || calls[0].IdempotencyKey != calls[1].IdempotencyKey {
+		t.Fatalf("Stripe refund calls = %+v, want a retry under the same key", calls)
+	}
+	if got := paymentRowCount(t, e.DB, invoiceID); got != 2 {
+		t.Fatalf("payments for invoice = %d, want the original and the one refund", got)
+	}
+	if got := len(refundActivityDiffs(t, e.DB, engagementID)); got != 1 {
+		t.Fatalf("payment_refunded activity rows = %d, want 1", got)
+	}
+}
+
+// TestPostRefundPaymentHandler_CardRefundWithoutAConnectedAccountIsRefused
+// proves a card Payment of a Practice with no Stripe account is refused
+// before Stripe is asked anything.
+func TestPostRefundPaymentHandler_CardRefundWithoutAConnectedAccountIsRefused(t *testing.T) {
+	e := newEnv(t)
+	_, invoiceID, paymentID := e.seedCardPayment("pi_refund_no_account")
+
+	e.refuseRefund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 5000}, http.StatusBadGateway, payments.MsgStripeRefundFailed)
+
+	if len(e.Stripe.CreateRefundCalls) != 0 {
+		t.Fatalf("Stripe refund calls = %d, want none", len(e.Stripe.CreateRefundCalls))
+	}
+	if got := paymentRowCount(t, e.DB, invoiceID); got != 1 {
+		t.Fatalf("payments for invoice = %d, want only the original", got)
+	}
+}
+
+// TestPostRefundPaymentHandler_CardRefundRequestRules proves a card refund
+// names no method: Stripe returns the money to the card itself.
+func TestPostRefundPaymentHandler_CardRefundRequestRules(t *testing.T) {
+	e := newEnv(t, connected())
+	_, invoiceID, paymentID := e.seedCardPayment("pi_refund_rules")
+
+	e.expect(http.MethodPost, refundPath(invoiceID, paymentID), http.StatusBadRequest, reqtest.JSON(checkRefund(5000)))
+	e.refuseRefund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 15001}, http.StatusConflict, payments.MsgRefundExceedsPayment)
+
+	if len(e.Stripe.CreateRefundCalls) != 0 {
+		t.Fatalf("Stripe refund calls = %d, want none for a refused request", len(e.Stripe.CreateRefundCalls))
+	}
+}
+
+// TestRefundCreated_EchoOfDoulaCloudsOwnRefundIsNotRecordedTwice proves
+// refund.created for a Refund this product issued is matched by the stored
+// Stripe refund id and skipped, while a Refund made in the Practice's own
+// Dashboard is recorded as from Stripe.
+func TestRefundCreated_EchoOfDoulaCloudsOwnRefundIsNotRecordedTwice(t *testing.T) {
+	e := newEnv(t, connected())
+	engagementID, invoiceID, paymentID := e.seedCardPayment("pi_refund_echo")
+	e.refund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 5000})
+	ownRefundID := payments.FakeRefundID(e.Stripe.CreateRefundCalls[0].IdempotencyKey)
+	f := refundWebhookFixture{db: e.DB, accountID: e.AccountID, engagementID: engagementID, invoiceID: invoiceID, paymentID: paymentID, pi: "pi_refund_echo"}
+
+	deliver(t, f, refundPayload(t, "evt_echo_own", f.accountID, ownRefundID, f.pi, statusSucceeded, 5000))
+	if got := len(refundRowsFor(t, e.DB, invoiceID)); got != 1 {
+		t.Fatalf("refund rows after the echo = %d, want 1", got)
+	}
+
+	deliver(t, f, refundPayload(t, "evt_echo_dashboard", f.accountID, "re_from_dashboard", f.pi, statusSucceeded, 2000))
+	if got := len(refundRowsFor(t, e.DB, invoiceID)); got != 2 {
+		t.Fatalf("refund rows after a Dashboard refund = %d, want 2", got)
+	}
+	diffs := refundActivityDiffs(t, e.DB, engagementID)
+	if len(diffs) != 2 || diffs[0]["origin"] != nil || diffs[1]["origin"] != activity.OriginStripeDashboard || diffs[1]["_actorKind"] == actorKindStaff {
+		t.Fatalf("activity = %v, want the own refund by Staff and the Dashboard refund marked as from Stripe", diffs)
+	}
+}
+
+// TestPostRefundPaymentHandler_ManualPaymentOnACardInvoiceRefundsLocally
+// proves money a Practice recorded by hand against a card-mode Invoice is
+// returned the same way as on any Invoice: a Refund row naming how it went
+// back, with no call to Stripe.
+func TestPostRefundPaymentHandler_ManualPaymentOnACardInvoiceRefundsLocally(t *testing.T) {
+	e := newEnv(t, connected())
+	_, invoiceID := e.seedStripeInvoice("pi_refund_manual", invoiceStatusOpen, 15000)
 	paymentID := e.record(invoiceID)
 
 	out := e.refund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 15000, Method: payments.PaymentMethodCheck, Note: "check #2201 mailed back"})
 
-	want := payments.FakeRefundCreditNoteCall{AccountID: e.AccountID, InvoiceID: "in_refund_oob", AmountCents: 15000, OutOfBand: true}
-	if len(e.Stripe.RefundCreditNoteCalls) != 1 || e.Stripe.RefundCreditNoteCalls[0] != want {
-		t.Fatalf("credit note calls = %+v, want exactly %+v", e.Stripe.RefundCreditNoteCalls, want)
-	}
 	row := refundRowByID(t, e.DB, out.ID)
 	if row.method == nil || *row.method != "check" {
-		t.Fatalf("out-of-band refund method = %v, want check", row.method)
+		t.Fatalf("refund method = %v, want check", row.method)
 	}
-	if row.stripeReference == nil || (*row.stripeReference)[:3] != "cn_" {
-		t.Fatalf("out-of-band refund reference = %v, want the credit note's cn_ id", row.stripeReference)
-	}
-}
-
-// TestPostRefundPaymentHandler_StripeFailureRecordsNothing proves the
-// fail-closed rule the manual-payment path already follows: a Stripe
-// refusal saves nothing locally, and the caller is told why.
-func TestPostRefundPaymentHandler_StripeFailureRecordsNothing(t *testing.T) {
-	stripe := payments.NewFakeClient()
-	stripe.RefundCreditNoteErr = errStripeFake
-	e := newEnv(t, withStripe(stripe), connected())
-	engagementID, invoiceID := e.seedStripeInvoice("in_refund_fail", invoiceStatusOpen, 15000)
-	paymentID := seedStripePayment(t, e.DB, invoiceID, 15000, "pi_refund_fail")
-
-	e.refuseRefund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 5000}, http.StatusBadGateway, payments.MsgStripeRefundFailed)
-
-	if got := paymentRowCount(t, e.DB, invoiceID); got != 1 {
-		t.Fatalf("payments for invoice = %d, want only the original", got)
-	}
-	if got := len(refundActivityDiffs(t, e.DB, engagementID)); got != 0 {
-		t.Fatalf("payment_refunded activity rows = %d, want 0", got)
+	if row.stripeReference != nil {
+		t.Fatalf("refund reference = %q, want none: no Stripe object was made", *row.stripeReference)
 	}
 }
 

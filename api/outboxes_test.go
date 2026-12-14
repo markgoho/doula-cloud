@@ -18,7 +18,6 @@ import (
 // rename -- it calls outbox.DrainPath, and #481 replaced the hand
 // provisioning that made every one of these a console entry.
 var wantOutboxPaths = []string{
-	"/api/internal/clients/process-erasure-outbox",
 	consultationRequestExpiryPath,
 	consultationRequestBucketPath,
 	feedbackIssueOutboxPath,
@@ -28,6 +27,7 @@ var wantOutboxPaths = []string{
 	contractNoticeOutboxPath,
 	"/api/internal/notifications/process-coverage-gap-outbox",
 	"/api/internal/notifications/process-engagement-request-outbox",
+	"/api/internal/notifications/process-invoice-notice-outbox",
 	legalNoticeOutboxPath,
 	"/api/internal/notifications/process-low-credit-outbox",
 	"/api/internal/notifications/process-mfa-recovery-outbox",
@@ -157,9 +157,9 @@ func TestNudgePaths_CoversEveryNudgeTypeTasknudgeDeclares(t *testing.T) {
 		tasknudge.EngagementRequest,
 		tasknudge.SiteBuild,
 		tasknudge.MFARecoveryCode,
-		tasknudge.ClientErasure,
 		tasknudge.FeedbackIssue,
 		tasknudge.StaffNotice,
+		tasknudge.InvoiceNotice,
 	} {
 		if paths[outboxType] == "" {
 			t.Errorf("nudge type %q has no endpoint", outboxType)

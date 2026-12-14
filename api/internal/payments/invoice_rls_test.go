@@ -72,7 +72,7 @@ func TestRLS_InvoicesCannotInsertForAnotherPractice(t *testing.T) {
 
 	tx := db.BeginAs(t, testdb.Practice(practiceB.ID))
 	_, err := tx.ExecContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, amount_cents, reference, due_at) VALUES ($1, $2, 'in_rls_insert', 5000, 'in_rls_insert', now())`,
+		`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, amount_cents, reference, due_at, billing_mode) VALUES ($1, $2, 'in_rls_insert', 5000, 'in_rls_insert', now(), 'stripe')`,
 		practiceA.ID, contractA,
 	)
 	if err == nil {

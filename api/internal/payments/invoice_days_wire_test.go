@@ -95,10 +95,18 @@ func TestGetPracticeInvoicesHandler_OverdueBoundaryIsThePracticesZone(t *testing
 // row still records the instant, which is what the audit trail keeps.
 func TestInvoicePaid_8pmEasternIsPaidOnThatDay(t *testing.T) {
 	e := newEnv(t, connected())
-	engagementID, invoiceID := e.seedStripeInvoice("in_paid_8pm", invoiceStatusOpen, 5000)
-	hook := e.connectHook(newReferenceClient("pi_paid_8pm"))
+	engagementID, invoiceID := e.seedStripeInvoice("pi_paid_8pm", invoiceStatusOpen, 5000)
+	hook := e.connectHook(plainClient())
 	paidAt := time.Date(2026, 10, 26, 0, 0, 0, 0, time.UTC) // 8pm EDT, Oct 25
-	deliverConnect(t, hook, invoicePaidPayload(t, "evt_paid_8pm", e.AccountID, "in_paid_8pm", paidAt))
+	deliverConnect(t, hook, paymentSucceededPayload(t, "evt_paid_8pm", e.AccountID, "pi_paid_8pm"))
+	// The webhook stamps the instant it was recorded; move it to the 8pm one
+	// so the Practice-day conversion is what the test reads.
+	if _, err := e.DB.Admin.ExecContext(t.Context(), `UPDATE invoices SET paid_at = $2 WHERE id = $1`, invoiceID, paidAt); err != nil {
+		t.Fatalf("move invoice paid_at: %v", err)
+	}
+	if _, err := e.DB.Admin.ExecContext(t.Context(), `UPDATE payments SET paid_at = $2 WHERE invoice_id = $1`, invoiceID, paidAt); err != nil {
+		t.Fatalf("move payment paid_at: %v", err)
+	}
 
 	if _, stored := invoiceStatusAndPaidAt(t, e.DB, invoiceID); stored == nil || !stored.Equal(paidAt) {
 		t.Fatalf("stored paid_at = %v, want the instant %v", stored, paidAt)

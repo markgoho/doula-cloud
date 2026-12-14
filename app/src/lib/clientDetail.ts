@@ -271,11 +271,6 @@ export interface ClientDetail extends ClientRecord {
 	 * explain why her record shows a placeholder instead of a name, and
 	 * why editing her is refused. */
 	erasedAt?: string;
-	/** The date Stripe will first allow her transactions to be redacted
-	 * -- 90 days past her newest invoice. Present only while that is
-	 * still in the future: until it passes, the Stripe half of her
-	 * erasure is scheduled, not finished. */
-	stripeRedactionEligibleAt?: string;
 	/** Her portal-invite state, the same two facts a Clients list row
 	 * carried until #2022 moved them here -- absent status is "never
 	 * invited", and `emailSuppressed` is a blocked address (#785). */

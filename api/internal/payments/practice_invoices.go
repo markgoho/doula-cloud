@@ -33,7 +33,7 @@ import (
 // ClientName is personname.Full: a list that sets Clients side by side
 // names each in full, so two Clients called Quinn read apart (the brief's
 // Voice amendment of 2026-10-26 on #2111, #2114). The legal name belongs to the documents
-// -- the Contract's merge field and the Stripe Invoice itself -- not to a
+// -- the Contract's merge field and the Invoice document itself -- not to a
 // staff-facing list.
 type PracticeInvoiceView struct {
 	ID           string `json:"id"`
@@ -89,9 +89,8 @@ type PracticeInvoiceView struct {
 // has to hold the first page's numbers while it loads later ones.
 //
 // "Outstanding" is status 'open' alone: money billed to a Client and not
-// yet collected. A 'draft' Invoice never reached her, a 'void' one was
-// canceled, and an 'uncollectible' one was written off, so none of the
-// three is owed.
+// yet collected. A 'void' Invoice was canceled and an 'uncollectible' one
+// was written off, so neither is owed.
 type PracticeInvoicesResponse struct {
 	Items            []PracticeInvoiceView `json:"items"`
 	NextCursor       *string               `json:"nextCursor,omitempty"`
@@ -100,11 +99,10 @@ type PracticeInvoicesResponse struct {
 	OutstandingCount int                   `json:"outstandingCount"`
 	// BilledCents and BilledCount (#2871) are what the Practice billed:
 	// the Invoices that were sent and still stand as a bill, status 'open',
-	// 'paid' or 'uncollectible'. A 'draft' never reached the Client, and a
-	// 'void' one returned its amount to its Contract (GLOSSARY.md, Invoice),
-	// so neither counts; a written-off one still counts as billed, and a
-	// refunded one is 'paid' and counts in full. Outstanding plus paid plus
-	// written off is billed, so the figures beside it add up to it.
+	// 'paid' or 'uncollectible'. A 'void' one returned its amount to its
+	// Contract (GLOSSARY.md, Invoice), so it does not count; a written-off
+	// one still counts as billed, and a refunded one is 'paid' and counts in
+	// full. Outstanding plus paid plus written off is billed, so the figures beside it add up to it.
 	BilledCents int64 `json:"billedCents"`
 	BilledCount int   `json:"billedCount"`
 	// InvoiceCount (#2746) is every Invoice in the book, whatever its
@@ -366,7 +364,7 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 // covering Payment's kind is what says whether paid_at holds a typed day
 // or Stripe's instant (#1965, invoicePaidOn).
 const practiceInvoiceColumns = `SELECT i.id, e.id, i.contract_id, cl.given_name, cl.preferred_name, cl.family_name, e.kind,
-		i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.stripe_invoice_id, ap.kind, ` + refundedCentsColumn + `, ` + paymentProcessingExpr + `
+		i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.kind, ` + refundedCentsColumn + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	JOIN engagements e ON e.id = c.engagement_id
@@ -542,9 +540,9 @@ func readPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 		var preferredName, familyName sql.NullString
 		var paidAt sql.NullTime
 		var dueAt time.Time
-		var stripeInvoiceID, activePaymentKind sql.NullString
+		var activePaymentKind sql.NullString
 		if err := rows.Scan(&it.ID, &it.EngagementID, &it.ContractID, &givenName, &preferredName, &familyName, &it.EngagementKind,
-			&it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &stripeInvoiceID, &activePaymentKind, &it.RefundedCents, &it.PaymentProcessing); err != nil {
+			&it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentKind, &it.RefundedCents, &it.PaymentProcessing); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("payments: scan practice invoice row: %w", err)
 		}
@@ -554,7 +552,6 @@ func readPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 		it.DueOn = practiceDay(dueAt, days.zone)
 		it.RaisedOn = practiceDay(it.CreatedAt, days.zone)
 		it.DaysOverdue = overdue.Days(it.Status, it.PaymentProcessing, dueAt, days.now, days.zone)
-		it.BillingMode = billingModeOf(stripeInvoiceID)
 		items = append(items, it)
 	}
 	if err := rows.Err(); err != nil {

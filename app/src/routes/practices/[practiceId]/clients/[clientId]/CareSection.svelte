@@ -47,11 +47,6 @@
 		rememberRecordNames(pieces.map((piece) => ({ engagementId: piece.engagementId, name: fullName })));
 	});
 	const stateLine = $derived(careStateLine(detail.engagements));
-	const stripeLine = $derived(
-		detail.erasedAt && detail.stripeRedactionEligibleAt
-			? `Payment records at Stripe can be erased from ${formatInstant(detail.stripeRedactionEligibleAt, zone)}.`
-			: undefined
-	);
 
 	let withdrawn = $state<Record<string, { kind: string; index: number }>>({});
 	let busyId = $state('');
@@ -100,10 +95,6 @@
 {#if stateLine}
 	<Text text={stateLine} />
 {/if}
-{#if stripeLine}
-	<Text text={stripeLine} />
-{/if}
-
 {#if isEmpty}
 	<EmptyState
 		message={canStartWork ? `No care yet. Start new work with ${name} when the Practice takes it on.` : 'No care yet.'}

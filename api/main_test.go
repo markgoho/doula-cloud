@@ -21,6 +21,7 @@ import (
 	"doula-cloud/api/internal/engagementrequest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/internalauth"
+	"doula-cloud/api/internal/invoicenotice"
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/mailsuppress"
 	"doula-cloud/api/internal/objectstore"
@@ -108,6 +109,7 @@ var testOfferOutboxWorker = offer.Worker{Sender: &mail.FakeSender{}, Now: time.N
 var testStaffNoticeOutboxWorker = staffnotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 var testConsultationRequestOutboxWorker = consultationrequest.NewNotifyWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 var testSuperbillNoticeOutboxWorker = superbillnotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
+var testInvoiceNoticeOutboxWorker = invoicenotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 
 var testContractNoticeOutboxWorker = contractnotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 
@@ -173,6 +175,7 @@ func testDeps() Deps {
 		StaffNoticeWorker:         testStaffNoticeOutboxWorker,
 		ContractNoticeWorker:      testContractNoticeOutboxWorker,
 		SuperbillNoticeWorker:     testSuperbillNoticeOutboxWorker,
+		InvoiceNoticeWorker:       testInvoiceNoticeOutboxWorker,
 		ConsultationRequestWorker: testConsultationRequestOutboxWorker,
 		EngagementRequestWorker:   testEngagementRequestOutboxWorker,
 

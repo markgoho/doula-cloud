@@ -28,11 +28,9 @@ const msgClientInvoiceNotFound = "invoice not found"
 // may read is a short allowlist, and a field added to the Staff view must
 // never reach her by default.
 //
-// Never on it, by construction: stripe_invoice_id, stripe_customer_id,
+// Never on it, by construction: stripe_payment_intent_id,
 // stripe_payment_reference, contract_id, and a Payment's note (#981: she
-// reads the method, never the recorder's note). Status is never "draft" --
-// invoices_client_visibility (00119) refuses one in Postgres and the query
-// refuses it again, so neither layer depends on the other.
+// reads the method, never the recorder's note).
 type ClientInvoiceView struct {
 	ID          string `json:"id"`
 	Status      string `json:"status"` // open | paid | void | uncollectible
@@ -95,15 +93,15 @@ type ClientInvoicesResponse struct {
 // so a reopened Invoice never shows the method of money that is no
 // longer counted.
 //
-// c.engagement_id = $1 and status <> 'draft' are the handler's own
-// filters on top of the RLS the Client session already carries.
-const clientInvoiceSelect = `SELECT i.id, i.status, i.amount_cents, i.currency, i.reference, i.stripe_invoice_id,
+// c.engagement_id = $1 is the handler's own filter on top of the RLS the
+// Client session already carries.
+const clientInvoiceSelect = `SELECT i.id, i.status, i.amount_cents, i.currency, i.reference, i.billing_mode,
 		i.created_at, i.paid_at, i.due_at, CASE WHEN ap.kind = 'manual' AND i.status = 'paid' THEN ap.method END,
 		` + refundedCentsColumn + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	` + activePaymentJoin + `
-	WHERE c.engagement_id = $1 AND i.status <> 'draft'`
+	WHERE c.engagement_id = $1`
 
 const (
 	clientInvoicesQuery = clientInvoiceSelect + `
@@ -241,8 +239,8 @@ func scanClientInvoice(row interface{ Scan(dest ...any) error }, practice client
 	var it ClientInvoiceView
 	var paidAt sql.NullTime
 	var dueAt time.Time
-	var stripeInvoiceID, method sql.NullString
-	if err := row.Scan(&it.ID, &it.Status, &it.AmountCents, &it.Currency, &it.Reference, &stripeInvoiceID,
+	var method sql.NullString
+	if err := row.Scan(&it.ID, &it.Status, &it.AmountCents, &it.Currency, &it.Reference, &it.BillingMode,
 		&it.CreatedAt, &paidAt, &dueAt, &method, &it.RefundedCents, &it.PaymentProcessing); err != nil {
 		return ClientInvoiceView{}, fmt.Errorf("payments: scan client invoice: %w", err)
 	}
@@ -255,7 +253,6 @@ func scanClientInvoice(row interface{ Scan(dest ...any) error }, practice client
 	if method.Valid {
 		it.PaidMethod = &method.String
 	}
-	it.BillingMode = billingModeOf(stripeInvoiceID)
 	return it, nil
 }
 

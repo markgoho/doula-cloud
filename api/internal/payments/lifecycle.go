@@ -17,15 +17,12 @@ type Mover string
 // The three movers.
 const (
 	// MovedByStaff is a Staff member's request here -- including what
-	// DoulaCloud does inside that request on her behalf, as when a raise
-	// whose Stripe finalization failed leaves its draft voided.
+	// DoulaCloud does inside that request on her behalf.
 	MovedByStaff Mover = "staff"
 	// MovedByClient is the Client's own request in her portal.
 	MovedByClient Mover = "client"
-	// MovedByStripe is a Connect webhook event. Stripe is the record for a
-	// Stripe-backed Invoice, so these moves accept every local stage
-	// Stripe's own move could have started from, including a local
-	// Draft whose finalization DoulaCloud never heard back about.
+	// MovedByStripe is a Connect webhook event: Stripe reporting what
+	// happened to a card payment on the Practice's own account.
 	MovedByStripe Mover = "stripe"
 )
 
@@ -38,8 +35,8 @@ const (
 // whether the Invoice may take it.
 //
 // Before this table each move was an inline `status != "open"` beside a
-// literal UPDATE, and the webhook's invoice.paid guard skipped only an
-// Invoice already paid, so a void or draft one was moved to paid. Every
+// literal UPDATE, and the webhook's paid guard skipped only an Invoice
+// already paid, so a void one was moved to paid. Every
 // route and every Connect webhook handler that moves an Invoice now asks
 // its Transition's Check first, and writes t.To as the status rather than
 // a literal (lifecycle_test.go's source scan holds both). The schema
@@ -66,28 +63,8 @@ type InvoiceTransition struct {
 // The two rails, as a Transition's Rails names them.
 var (
 	stripeRail = []BillingMode{BillingModeStripe}
-	byHandRail = []BillingMode{BillingModeByHand}
 	eitherRail = []BillingMode{BillingModeStripe, BillingModeByHand}
 )
-
-// TransitionFinalize is PostInvoiceHandler's Stripe rail once Stripe has
-// finalized the draft it just created: the draft is now billed.
-var TransitionFinalize = InvoiceTransition{
-	Name: "finalize", From: []invoicestatus.Status{invoicestatus.Draft}, To: invoicestatus.Open,
-	Rails: stripeRail, By: MovedByStaff,
-}
-
-// TransitionAbandonDraft is the same handler's other exit from Draft: when
-// Stripe would not finalize the draft, the row is kept (DoulaCloud never
-// loses track of an Invoice that exists on Stripe) and voided, recorded
-// as activity.ActionInvoiceNotSent. A draft left as it was would refuse
-// the Client's erasure and the Practice's deletion forever, since nothing
-// else ever moves it. Stripe never emails or charges a draft, so voiding
-// it here asks nothing of the Client.
-var TransitionAbandonDraft = InvoiceTransition{
-	Name: "abandon a draft Stripe would not finalize", From: []invoicestatus.Status{invoicestatus.Draft}, To: invoicestatus.Void,
-	Rails: stripeRail, By: MovedByStaff,
-}
 
 // TransitionRecordPayment is PostManualPaymentHandler (#271): money that
 // arrived outside Stripe, on either rail.
@@ -96,30 +73,24 @@ var TransitionRecordPayment = InvoiceTransition{
 	Rails: eitherRail, By: MovedByStaff, WrongStatus: MsgInvoiceNotOpen,
 }
 
-// TransitionVoid is PostVoidInvoiceHandler (#271). A Stripe-backed Invoice
-// is voided in the Stripe Dashboard instead, and reaches DoulaCloud as
-// TransitionStripeVoided.
+// TransitionVoid is PostVoidInvoiceHandler (#271), on either rail (#3426).
 var TransitionVoid = InvoiceTransition{
 	Name: "void", From: []invoicestatus.Status{invoicestatus.Open}, To: invoicestatus.Void,
-	Rails: byHandRail, By: MovedByStaff,
-	WrongRail: MsgStripeInvoiceCannotBeVoidedOrWrittenOff, WrongStatus: MsgInvoiceNotOpen,
+	Rails: eitherRail, By: MovedByStaff, WrongStatus: MsgInvoiceNotOpen,
 }
 
-// TransitionWriteOff is PostWriteOffInvoiceHandler (#271). A Stripe-backed
-// Invoice is written off in the Stripe Dashboard and reaches DoulaCloud
-// as TransitionStripeUncollectible.
+// TransitionWriteOff is PostWriteOffInvoiceHandler (#271), on either rail (#3426).
 var TransitionWriteOff = InvoiceTransition{
 	Name: "write off", From: []invoicestatus.Status{invoicestatus.Open}, To: invoicestatus.Uncollectible,
-	Rails: byHandRail, By: MovedByStaff,
-	WrongRail: MsgStripeInvoiceCannotBeVoidedOrWrittenOff, WrongStatus: MsgInvoiceNotOpen,
+	Rails: eitherRail, By: MovedByStaff, WrongStatus: MsgInvoiceNotOpen,
 }
 
 // TransitionReversePayment is PostReversePaymentHandler (#945): a by-hand
-// Payment that never really arrived, so the Invoice is owed again.
+// Payment that never really arrived, so the Invoice is owed again, on either
+// rail (#3426); a card Payment is refunded, never reversed.
 var TransitionReversePayment = InvoiceTransition{
 	Name: "reverse a payment", From: []invoicestatus.Status{invoicestatus.Paid}, To: invoicestatus.Open,
-	Rails: byHandRail, By: MovedByStaff,
-	WrongRail: MsgStripeInvoiceCannotBeReversed, WrongStatus: MsgInvoiceNotPaid,
+	Rails: eitherRail, By: MovedByStaff, WrongStatus: MsgInvoiceNotPaid,
 }
 
 // TransitionRefund is PostRefundPaymentHandler's precondition (#1009): a
@@ -131,7 +102,7 @@ var TransitionRefund = InvoiceTransition{
 }
 
 // TransitionClientPay is ClientGetPaymentHandler's precondition (#1020):
-// she may start paying an open Stripe-backed Invoice in her portal. What
+// she may start paying an open by-card Invoice in her portal. What
 // her payment then does to the Invoice reaches DoulaCloud as
 // TransitionPaymentOnItsWay and TransitionStripePaid.
 var TransitionClientPay = InvoiceTransition{
@@ -140,39 +111,17 @@ var TransitionClientPay = InvoiceTransition{
 	WrongRail: msgClientInvoiceByHand, WrongStatus: msgClientInvoiceNotOpen,
 }
 
-// TransitionStripePaid is invoice.paid (#82). Stripe takes a payment on an
-// open Invoice and, as Stripe allows, on one already marked uncollectible
-// -- money that moved is recorded, never refused -- and on a local Draft
-// whose finalization DoulaCloud never heard back about. A void Invoice is
-// not a stage Stripe can collect on, so that event is refused, logged and
-// acknowledged, and counted as refused on the Platform's webhook screen
-// for a person to reconcile.
+// TransitionStripePaid is payment_intent.succeeded (#3424): a card payment
+// lands on an open Invoice and settles it. A payment that lands on an
+// Invoice that is not open (paid by hand, voided or written off while the
+// Client was paying) does not move it: handlePaymentIntentSucceeded records
+// the money and flags it for a Refund instead of asking this move.
 var TransitionStripePaid = InvoiceTransition{
-	Name: "invoice.paid", From: []invoicestatus.Status{invoicestatus.Draft, invoicestatus.Open, invoicestatus.Uncollectible}, To: invoicestatus.Paid,
+	Name: "payment_intent.succeeded", From: []invoicestatus.Status{invoicestatus.Open}, To: invoicestatus.Paid,
 	Rails: stripeRail, By: MovedByStripe,
 }
 
-// TransitionStripeUncollectible is invoice.marked_uncollectible (#2224):
-// the Practice wrote the Invoice off in her own Stripe account.
-var TransitionStripeUncollectible = InvoiceTransition{
-	Name: "invoice.marked_uncollectible", From: []invoicestatus.Status{invoicestatus.Draft, invoicestatus.Open}, To: invoicestatus.Uncollectible,
-	Rails: stripeRail, By: MovedByStripe,
-}
-
-// TransitionStripeVoided is invoice.voided: the Practice voided the Invoice
-// in her own Stripe account, which is where MsgStripeInvoiceCannotBeVoidedOrWrittenOff
-// sends her to do it. Stripe voids an open Invoice and an uncollectible
-// one, so both are declared. Before this, the event was never subscribed
-// to, and an Invoice voided on Stripe stayed open here -- outstanding,
-// overdue, and in the way of the Client's erasure and the Practice's
-// deletion.
-var TransitionStripeVoided = InvoiceTransition{
-	Name: "invoice.voided", From: []invoicestatus.Status{invoicestatus.Draft, invoicestatus.Open, invoicestatus.Uncollectible}, To: invoicestatus.Void,
-	Rails: stripeRail, By: MovedByStripe,
-}
-
-// TransitionStripeRefunded is credit_note.created and refund.created
-// (#1009): the Practice returned money from her own Stripe account. As
+// TransitionStripeRefunded is refund.created (#1009): the Practice returned money from her own Stripe account. As
 // TransitionRefund, only a paid Invoice has money to return, and it stays
 // paid. An Invoice that is not paid has no standing Payment
 // (paymentstanding) for the Refund to be recorded against, so the two
@@ -188,7 +137,7 @@ var TransitionStripeRefunded = InvoiceTransition{
 
 // TransitionPaymentOnItsWay is payment_intent.processing (#2225): a
 // payment is on its way, which only an open Invoice can have. The status
-// stays open, as Stripe keeps it.
+// stays open.
 var TransitionPaymentOnItsWay = InvoiceTransition{
 	Name: "payment_intent.processing", From: []invoicestatus.Status{invoicestatus.Open}, To: invoicestatus.Open,
 	Rails: stripeRail, By: MovedByStripe,
@@ -197,9 +146,9 @@ var TransitionPaymentOnItsWay = InvoiceTransition{
 // InvoiceTransitions is every declared Invoice lifecycle move, walked by
 // lifecycle_test.go.
 var InvoiceTransitions = []InvoiceTransition{
-	TransitionFinalize, TransitionAbandonDraft, TransitionRecordPayment, TransitionVoid, TransitionWriteOff,
+	TransitionRecordPayment, TransitionVoid, TransitionWriteOff,
 	TransitionReversePayment, TransitionRefund, TransitionClientPay,
-	TransitionStripePaid, TransitionStripeUncollectible, TransitionStripeVoided, TransitionPaymentOnItsWay,
+	TransitionStripePaid, TransitionPaymentOnItsWay,
 	TransitionStripeRefunded,
 }
 

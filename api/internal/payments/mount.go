@@ -48,11 +48,10 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	ir.ExemptGated("POST /api/practices/{practiceId}/payments/connect/nudge",
 		"refuses a Practice that has already connected Stripe and a second nudge inside its cooldown, so a retry 409s instead of mailing every Owner twice",
 		false, staffauth.OwnerAndAdmin, PostConnectNudgeHandler(enq))
-	// Newly wrapped (2026 idempotency-stance review): every call
-	// unconditionally calls Stripe CreateInvoice + FinalizeInvoice and
-	// inserts a new invoices row, with no dedup guard -- a double-click
-	// billed the Client twice. Money-creating, same as the six routes
-	// already wrapped below.
+	// Newly wrapped (2026 idempotency-stance review): every call inserts a
+	// new invoices row, with no dedup guard -- a double-click billed the
+	// Client twice. Money-creating, same as the six routes already wrapped
+	// below.
 	//
 	// attaching=true (#947): raising an Invoice stays open to any Staff
 	// with reach -- no role gate, matching Contract's own default (#68)
@@ -61,7 +60,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// granted attachment could raise an Invoice on any Engagement at the
 	// Practice. AttachingWrite closes that: an unattached contractor now
 	// 404s the same way she already does on a Contract write.
-	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices", true, PostInvoiceHandler(client))
+	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices", true, PostInvoiceHandler(enq))
 	// Invoice history: Owner, Admin, and an employed Doula read it with its
 	// money (ADR-0008's money row as amended by #282). A contractor reads
 	// each Invoice's dates and status and no money, as a shape of its own,
@@ -142,9 +141,8 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// not reverse the same Payment twice (ActReversePayment's own
 	// already-reversed check would 409 the retry regardless, but the
 	// Idempotency-Key still replays the first response rather than
-	// re-running the check). Refused entirely against a Stripe-backed
-	// Invoice -- see PostReversePaymentHandler's own doc comment -- so no
-	// Stripe client call is threaded through here.
+	// re-running the check). It is refused on no mode and sends nothing to
+	// Stripe, so no Stripe client call is threaded through here.
 	ir.ReplayableGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/reverse", false, staffauth.OwnerAndAdmin, PostReversePaymentHandler())
 
 	// Returning money a Client paid (#1009): Owner and Admin only, the same
@@ -154,8 +152,8 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// reversal above, because nothing else would catch it -- a Payment may
 	// carry several partial Refunds, so a second identical request is not
 	// refused on its face the way a second reversal is. The Stripe client
-	// is threaded through, unlike reversal, because a Refund against a
-	// Stripe-backed Invoice issues a credit note there first.
+	// is threaded through, unlike reversal, because a Refund of a card
+	// Payment is made at Stripe first.
 	ir.ReplayableGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund", false, staffauth.OwnerAndAdmin, PostRefundPaymentHandler(client))
 
 	// Void and write-off (#271) exist only so a by-hand Invoice -- which
@@ -168,10 +166,10 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// to these two declarations.
 	ir.ExemptGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/void",
 		"refuses unless the Invoice is open and by-hand, so a retry 409s instead of voiding twice",
-		false, staffauth.OwnerAndAdmin, PostVoidInvoiceHandler())
+		false, staffauth.OwnerAndAdmin, PostVoidInvoiceHandler(client))
 	ir.ExemptGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off",
 		"refuses unless the Invoice is open and by-hand, so a retry 409s instead of writing off twice",
-		false, staffauth.OwnerAndAdmin, PostWriteOffInvoiceHandler())
+		false, staffauth.OwnerAndAdmin, PostWriteOffInvoiceHandler(client))
 
 	// The Client's own money read (#1011): her Invoices on the one
 	// Engagement her session resolved, behind clientauth.Middleware and

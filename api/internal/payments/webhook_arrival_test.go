@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 	"doula-cloud/api/internal/webhookarrival"
@@ -41,32 +40,29 @@ func TestPostConnectWebhookHandler_RecordsAnArrivalForEachOutcome(t *testing.T) 
 	practiceID := seedConnectedPractice(t, db, "Connect Arrival Practice", "acct_arrival")
 	_, engagementID := testdb.SeedNamedEngagement(t, db, practiceID, "Jane Client", "jane@example.com")
 	contractID := seedDraftContract(t, db, engagementID)
-	seedInvoice(t, db, practiceID, contractID, "in_arrival", invoiceStatusOpen, 5000, time.Now())
-	srv := newConnectWebhookServerWith(db, &referenceClient{
-		StripeAPIClient: payments.NewStripeAPIClient("sk_test_unused", "https://app.test"),
-		reference:       "pi_arrival",
-	})
+	seedInvoice(t, db, practiceID, contractID, "pi_arrival", invoiceStatusOpen, 5000, time.Now())
+	srv := newConnectWebhookServerWith(db, plainClient())
 	defer srv.Close()
 
 	post := func(payload []byte, secret string) {
 		resp := postConnectWebhook(t, srv, payload, secret)
 		_ = resp.Body.Close()
 	}
-	post(invoicePaidPayload(t, "evt_paid", "acct_arrival", "in_arrival", time.Now()), stripeConnectWebhookSecret)
+	post(paymentSucceededPayload(t, "evt_paid", "acct_arrival", "pi_arrival"), stripeConnectWebhookSecret)
 	post(otherConnectEventPayload(t, "evt_other", "acct_arrival"), stripeConnectWebhookSecret)
-	post(invoicePaidPayload(t, "evt_unknown", "acct_arrival", "in_unknown", time.Now()), stripeConnectWebhookSecret)
-	post(invoicePaidPayload(t, "evt_forged", "acct_arrival", "in_arrival", time.Now()), "whsec_wrong")
-	post(asLive(t, invoicePaidPayload(t, "evt_live", "acct_arrival", "in_arrival", time.Now())), stripeConnectWebhookSecret)
-	post(buildConnectEventPayload(t, "evt_malformed", stripeEventTypeInvoiceMarkedUncollectible, "acct_arrival", map[string]any{"id": 12345}), stripeConnectWebhookSecret)
+	post(paymentSucceededPayload(t, "evt_unknown", "acct_arrival", "pi_unknown"), stripeConnectWebhookSecret)
+	post(paymentSucceededPayload(t, "evt_forged", "acct_arrival", "pi_arrival"), "whsec_wrong")
+	post(asLive(t, paymentSucceededPayload(t, "evt_live", "acct_arrival", "pi_arrival")), stripeConnectWebhookSecret)
+	post(buildConnectEventPayload(t, "evt_malformed", stripeEventTypePaymentIntentCanceled, "acct_arrival", map[string]any{"id": 12345}), stripeConnectWebhookSecret)
 	postUnsigned(t, srv, "/stripe/connect-webhook", bytes.Repeat([]byte("a"), (1<<20)+1))
 
 	want := []arrival{
-		{webhookarrival.Accepted, "evt_paid", stripeEventTypeInvoicePaid},
+		{webhookarrival.Accepted, "evt_paid", stripeEventTypePaymentIntentSucceeded},
 		{webhookarrival.Dropped, "evt_other", stripeEventTypeUnhandled},
-		{webhookarrival.Dropped, "evt_unknown", stripeEventTypeInvoicePaid},
-		{webhookarrival.SignatureRefused, "evt_forged", stripeEventTypeInvoicePaid},
-		{webhookarrival.LivemodeRefused, "evt_live", stripeEventTypeInvoicePaid},
-		{webhookarrival.Failed, "evt_malformed", stripeEventTypeInvoiceMarkedUncollectible},
+		{webhookarrival.Dropped, "evt_unknown", stripeEventTypePaymentIntentSucceeded},
+		{webhookarrival.SignatureRefused, "evt_forged", stripeEventTypePaymentIntentSucceeded},
+		{webhookarrival.LivemodeRefused, "evt_live", stripeEventTypePaymentIntentSucceeded},
+		{webhookarrival.Failed, "evt_malformed", stripeEventTypePaymentIntentCanceled},
 		{webhookarrival.BodyRefused, "", ""},
 	}
 	if got := arrivalsOn(t, db, "stripe_connect"); !slices.Equal(got, want) {

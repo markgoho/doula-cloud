@@ -10,17 +10,17 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
-	"doula-cloud/api/internal/cardpayments"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/contracts"
+	"doula-cloud/api/internal/invoicenotice"
 	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/overdue"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/paymentstanding"
-	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/tasknudge"
 )
 
 // invoicePageSize is the fixed number of Invoices GetInvoicesHandler
@@ -218,45 +218,12 @@ type CreateInvoiceRequest struct {
 	GestationalWeek *int    `json:"gestationalWeek,omitempty"`
 }
 
-// billingModeOf reports the billing rail a row belongs to, straight off
-// its own stored stripe_invoice_id -- NULL means by-hand, following the
-// migration's own "a NULL is the flag; there is no second column" rule.
-func billingModeOf(stripeInvoiceID sql.NullString) string {
-	return string(railOf(stripeInvoiceID))
+// railOf is the BillingMode an InvoiceTransition's Check asks for, read off
+// the Invoice's own stored billing_mode: the mode it was raised under, never
+// the Practice's current one.
+func railOf(billingMode string) BillingMode {
+	return BillingMode(billingMode)
 }
-
-// railOf is billingModeOf as the BillingMode an InvoiceTransition's Check
-// asks for.
-func railOf(stripeInvoiceID sql.NullString) BillingMode {
-	if stripeInvoiceID.Valid {
-		return BillingModeStripe
-	}
-	return BillingModeByHand
-}
-
-// MsgClientsCannotPay is PostInvoiceHandler's refusal (#270) when this
-// Practice cannot yet take a Client's card payment -- Stripe Connect
-// either isn't linked at all or its card_payments capability isn't
-// active. A fact about the Practice and the role that clears it, not a
-// refusal aimed at whoever happened to press Create Invoice: #78's old
-// 200 gate response routed an Owner into the connect flow and told a
-// non-Owner to ask one, both in the words of a person being refused
-// something. The frontend now carries that same routing decision itself,
-// from EngagementDetail.ClientsCanPay -- a standing fact read before the
-// form is ever shown, and since #2200 the first Invoice's billing-mode
-// question refuses "By card" itself while it is false -- so this is only
-// reachable by a caller that bypasses the UI (or a race against a webhook
-// mid-flight), and needs no role-specific wording of its own. "By card"
-// because it is true whatever the Practice chose: a Practice that bills
-// by hand never reaches this rail.
-const MsgClientsCannotPay = "Clients cannot pay this Practice by card yet. A Practice Owner has to connect Stripe."
-
-// MsgClientNoEmail is the Stripe rail's 422 when the Client has no email
-// address (#430): Stripe mails the Invoice, so there is nowhere to send
-// it. The app prints it in Create Invoice's error summary as it is, so it
-// names the Client by the domain noun and uses no pronoun (#1884, the
-// Voice section of docs/design/brief.md).
-const MsgClientNoEmail = "This Client has no email address, so Stripe cannot send the Invoice. Add an email address to the Client, then try again."
 
 // ListInvoicesResponse is the standard cursor-pagination envelope from
 // docs/api-design.md section 4, mirroring message.ListResponse.
@@ -285,16 +252,16 @@ type ListInvoicesResponse struct {
 // -- Signed and still in force. A Draft, a Sent (unsigned), or a Voided
 // Contract 409s here, before anything else is checked.
 //
-// #271 then branches on the Practice's billing_mode, resolved by
-// resolveBillingMode (which also handles the "ask once, inline" case
-// where none is set yet). On BillingModeByHand, createByHandInvoice
-// raises the Invoice directly -- open, no Stripe call, no Connect gate,
-// no Client-email requirement (amending #430: a by-hand Invoice mails
-// nothing, so there is nothing an absent email would break). On
-// BillingModeStripe, the pre-#271 flow runs unchanged: the
-// clients-can-pay gate (#270), the no-email refusal (#430), and Stripe's
-// own Create + Finalize Invoice calls.
-func PostInvoiceHandler(client Client) http.Handler {
+// The Invoice is raised the same way in either billing mode (#3424,
+// ADR-0076): one local transaction that numbers it from the Practice's one
+// sequence, writes it open, records invoice_raised, and queues the Client's
+// "you have a new invoice" Notification (#3427). No Stripe call is
+// made and no Connect gate or Client email is required -- the billing mode
+// (resolveBillingMode, which also handles the "ask once, inline" case where
+// none is set yet) is stored on the Invoice and decides only how the Client
+// pays it. A by-card Invoice's PaymentIntent is made later, when the Client
+// opens the pay screen.
+func PostInvoiceHandler(enq tasknudge.Enqueuer) http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		tx, practiceID, engagementID, staffID := c.Tx, c.PracticeID, c.EngagementID, c.StaffID
 		contractID, contractStatus, priceCents, ok := resolveInvoiceContract(w, r, tx, engagementID)
@@ -305,9 +272,6 @@ func PostInvoiceHandler(client Client) http.Handler {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
 		}
-		// Stripe mode already refuses an erased record for its missing
-		// email (#430); a by-hand Invoice asks for none, so this is the
-		// only refusal it meets.
 		if !clientstanding.ActCreateInvoice.RequireForEngagement(w, r, tx, engagementID) {
 			return
 		}
@@ -350,10 +314,8 @@ func PostInvoiceHandler(client Client) http.Handler {
 		}
 
 		// #768: one due date, computed once from the Practice's own
-		// payment terms, before either rail runs -- the Stripe rail sends
-		// this exact instant to Stripe and stores the same one, so the
-		// date on the Client's hosted invoice and the date the Practice's
-		// book ages against cannot drift.
+		// payment terms and stored, so the date the Client reads and the
+		// date the Practice's book ages against cannot drift.
 		raisedAt, dueAt, err := invoiceDueAt(r.Context(), tx, practiceID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -385,21 +347,9 @@ func PostInvoiceHandler(client Client) http.Handler {
 			dueAt = dueAtOnDay(*chosenDay, raisedAt, zone)
 		}
 
-		var view InvoiceView
-		if mode == BillingModeByHand {
-			view, err = createByHandInvoice(r.Context(), tx, practiceID, contractID, amountCents, raisedAt, dueAt)
-		} else {
-			view, err = createStripeInvoice(r.Context(), tx, client, practiceID, engagementID, contractID, staffID, amountCents, raisedAt, dueAt)
-		}
-		if errors.Is(err, errClientNoEmail) {
-			apierr.WriteError(w, MsgClientNoEmail, http.StatusUnprocessableEntity)
-			return
-		}
-		if errors.Is(err, errClientsCannotPay) {
-			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgClientsCannotPay, nil)
-			return
-		}
+		view, err := createInvoice(r.Context(), tx, practiceID, contractID, mode, amountCents, raisedAt, dueAt)
 		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
@@ -425,6 +375,12 @@ func PostInvoiceHandler(client Client) http.Handler {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
+		if err := invoicenotice.QueueRaised(r.Context(), tx, practiceID, view.ID, staffID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.InvoiceNotice))
 
 		// #2002: a contractor may raise the Invoice (ADR-0008's write
 		// table) and may not read its money (its read table, as amended
@@ -448,16 +404,12 @@ type RaisedInvoice struct {
 	BillingMode string `json:"billingMode"`
 }
 
-// errClientsCannotPay is createStripeInvoice's refusal (#270) when this
-// Practice cannot yet take a Client's card payment.
-var errClientsCannotPay = errors.New("payments: clients cannot pay this practice yet")
-
-// createByHandInvoice raises a by-hand Invoice (#271): open immediately,
-// no Stripe call, no Connect gate, no Client-email requirement. Its
-// reference is claimed from the Practice's own per-Practice sequence,
-// atomically, so two concurrent by-hand Invoices can never collide.
-// created_at is raisedAt, the instant dueAt was counted from (#1992).
-func createByHandInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID string, amountCents int64, raisedAt, dueAt time.Time) (InvoiceView, error) {
+// createInvoice raises an Invoice in either billing mode (#3424): open
+// immediately, no Stripe call, no Connect gate, no Client-email requirement.
+// Its reference is claimed from the Practice's own per-Practice sequence,
+// atomically, so two concurrent Invoices can never collide. created_at is
+// raisedAt, the instant dueAt was counted from (#1992).
+func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID string, mode BillingMode, amountCents int64, raisedAt, dueAt time.Time) (InvoiceView, error) {
 	var seq int
 	if err := tx.QueryRowContext(ctx,
 		`UPDATE practices SET next_invoice_sequence = next_invoice_sequence + 1 WHERE id = $1 RETURNING next_invoice_sequence - 1`,
@@ -471,12 +423,12 @@ func createByHandInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID
 	var invoiceID string
 	var createdAt time.Time
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, created_at)
-		 VALUES ($1, $2, 'open', $3, 'usd', $4, $5, $6) RETURNING id, created_at`,
-		practiceID, contractID, amountCents, reference, dueAt, raisedAt,
+		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, created_at, billing_mode)
+		 VALUES ($1, $2, 'open', $3, 'usd', $4, $5, $6, $7) RETURNING id, created_at`,
+		practiceID, contractID, amountCents, reference, dueAt, raisedAt, string(mode),
 	).Scan(&invoiceID, &createdAt); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return InvoiceView{}, fmt.Errorf("payments: create by-hand invoice: %w", err)
+		return InvoiceView{}, fmt.Errorf("payments: create invoice: %w", err)
 	}
 
 	return InvoiceView{
@@ -487,122 +439,8 @@ func createByHandInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID
 		Currency:    "usd",
 		CreatedAt:   createdAt,
 		Reference:   reference,
-		BillingMode: string(BillingModeByHand),
+		BillingMode: string(mode),
 	}, nil
-}
-
-// createStripeInvoice is the pre-#271 Stripe-backed flow, unchanged in
-// substance: the clients-can-pay gate, the Client-email requirement, and
-// Stripe's own Create + Finalize Invoice calls. The invoices row is
-// inserted 'draft' with its reference temporarily set to the Stripe
-// invoice id (never NULL, satisfying the NOT NULL reference column)
-// before FinalizeInvoice is called, so a Stripe-side failure at that
-// point still leaves a persisted DoulaCloud record rather than an
-// Invoice that exists on Stripe with no local row -- same fail-safe
-// property the pre-#271 code had. Once Finalize succeeds, the row is
-// updated to 'open' with Stripe's own human-readable `number` as its
-// real reference. created_at is raisedAt, the instant dueAt was counted
-// from (#1992).
-func createStripeInvoice(ctx context.Context, tx *sql.Tx, client Client, practiceID, engagementID, contractID, staffID string, amountCents int64, raisedAt, dueAt time.Time) (InvoiceView, error) {
-	canPay, err := cardpayments.ClientsCanPay(ctx, tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return InvoiceView{}, fmt.Errorf("payments: check clients can pay: %w", err)
-	}
-	if !canPay {
-		return InvoiceView{}, errClientsCannotPay
-	}
-
-	accountID, err := fetchConnectAccountID(ctx, tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return InvoiceView{}, err
-	}
-
-	clientID, clientName, clientEmail, err := fetchClientContact(ctx, tx, engagementID)
-	if err != nil {
-		return InvoiceView{}, err
-	}
-
-	stripeCustomerID, err := resolveStripeCustomer(ctx, tx, client, stripeCustomerFor{
-		PracticeID: practiceID,
-		ClientID:   clientID,
-		AccountID:  accountID,
-		Email:      clientEmail,
-		Name:       clientName,
-		StaffID:    staffID,
-	})
-	if err != nil {
-		return InvoiceView{}, err
-	}
-
-	stripeInvoiceID, err := client.CreateInvoice(ctx, accountID, stripeCustomerID, InvoiceLineItemDescription, amountCents, dueAt)
-	if err != nil {
-		return InvoiceView{}, fmt.Errorf("payments: create stripe invoice: %w", err)
-	}
-
-	var invoiceID string
-	var createdAt time.Time
-	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, stripe_customer_id, status, amount_cents, currency, reference, due_at, created_at)
-		 VALUES ($1, $2, $3, $4, 'draft', $5, 'usd', $3, $6, $7) RETURNING id, created_at`,
-		practiceID, contractID, stripeInvoiceID, stripeCustomerID, amountCents, dueAt, raisedAt,
-	).Scan(&invoiceID, &createdAt); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return InvoiceView{}, fmt.Errorf("payments: create stripe invoice row: %w", err)
-	}
-
-	// A draft invoices row is now persisted (staffauth.Middleware commits
-	// the request-scoped tx regardless of the status this handler writes)
-	// even if FinalizeInvoice below fails. It leaves Draft by one of its
-	// two declared exits: finalized, or voided because Stripe would not
-	// finalize it (TransitionAbandonDraft).
-	hostedInvoiceURL, number, err := client.FinalizeInvoice(ctx, accountID, stripeInvoiceID)
-	_ = hostedInvoiceURL // not yet surfaced anywhere; see #78's own discard of it
-	if err != nil {
-		if abandonErr := abandonDraft(ctx, tx, practiceID, invoiceID); abandonErr != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return InvoiceView{}, abandonErr
-		}
-		return InvoiceView{}, fmt.Errorf("payments: finalize stripe invoice: %w", err)
-	}
-
-	if ok, refusal := TransitionFinalize.Check(invoicestatus.Draft, BillingModeStripe); !ok {
-		// coverage:ignore reason: the row was inserted as a Stripe-backed draft a moment ago, which TransitionFinalize always takes
-		return InvoiceView{}, fmt.Errorf("payments: finalize stripe invoice row: %s", refusal)
-	}
-	if err := moveInvoice(ctx, tx, invoiceID, TransitionFinalize, `, reference = $3`, number); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return InvoiceView{}, err
-	}
-
-	return InvoiceView{
-		ID:          invoiceID,
-		ContractID:  contractID,
-		Status:      string(invoicestatus.Open),
-		AmountCents: amountCents,
-		Currency:    "usd",
-		CreatedAt:   createdAt,
-		Reference:   number,
-		BillingMode: string(BillingModeStripe),
-	}, nil
-}
-
-// abandonDraft voids the draft createStripeInvoice inserted when Stripe
-// would not finalize it (TransitionAbandonDraft), and records
-// activity.ActionInvoiceNotSent with DoulaCloud as its actor: the raise
-// was a Staff member's, the void is what DoulaCloud made of its failure.
-// The row stays, so DoulaCloud still knows the Stripe draft exists.
-func abandonDraft(ctx context.Context, tx *sql.Tx, practiceID, invoiceID string) error {
-	if ok, refusal := TransitionAbandonDraft.Check(invoicestatus.Draft, BillingModeStripe); !ok {
-		// coverage:ignore reason: the row was inserted as a Stripe-backed draft a moment ago, which TransitionAbandonDraft always takes
-		return fmt.Errorf("payments: abandon draft: %s", refusal)
-	}
-	if err := moveInvoice(ctx, tx, invoiceID, TransitionAbandonDraft, ``); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err
-	}
-	return recordInvoiceEvent(ctx, tx, practiceID, invoiceID, activity.ActionInvoiceNotSent, nil, false)
 }
 
 // GetInvoicesHandler lists every Invoice ever created against
@@ -717,130 +555,6 @@ func fetchCurrentContract(ctx context.Context, tx *sql.Tx, engagementID string) 
 	return id, contracts.Status(rawStatus), amountCents, nil
 }
 
-// fetchConnectAccountID reads practiceID's stored Stripe Connect account
-// id, for the Stripe API calls PostInvoiceHandler makes once ClientsCanPay
-// has already confirmed card_payments is active -- which the webhook that
-// writes that column only ever does by matching an existing
-// stripe_connect_account_id (see PostAccountWebhookHandler), so a null
-// account id here should be unreachable. Nothing in the schema enforces
-// that pairing, though, so this still checks rather than trusting it:
-// erroring here is cheap, and the alternative is calling Stripe with an
-// empty account id.
-func fetchConnectAccountID(ctx context.Context, tx *sql.Tx, practiceID string) (accountID string, err error) {
-	acct, err := readConnectAccountID(ctx, tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", err
-	}
-	if !acct.Valid {
-		return "", fmt.Errorf("payments: card_payments active with no connect account linked for practice %s", practiceID)
-	}
-	return acct.String, nil
-}
-
-// errClientNoEmail is fetchClientContact's refusal when the Engagement's
-// Client has no email on file. ADR-0017 relaxed clients.email to
-// nullable; Stripe invoicing must refuse rather than send to an empty
-// string.
-var errClientNoEmail = errors.New("payments: client has no email on file")
-
-// fetchClientContact resolves engagementID's Client legal name and email
-// -- the only Client-identifying fields an Invoice ever carries, per
-// #78's no-PHI-to-Stripe rule (no visit, Care Plan, Birth Plan, or other
-// clinical content). name uses personname.Legal -- the document name
-// Stripe invoicing reads, per ADR-0017's read table.
-func fetchClientContact(ctx context.Context, tx *sql.Tx, engagementID string) (clientID, name, email string, err error) {
-	var givenName string
-	var familyName, clientEmail sql.NullString
-	err = tx.QueryRowContext(ctx,
-		`SELECT c.id, c.given_name, c.family_name, c.email
-		 FROM clients c JOIN engagements e ON e.client_id = c.id WHERE e.id = $1`,
-		engagementID,
-	).Scan(&clientID, &givenName, &familyName, &clientEmail)
-	// coverage:ignore reason: DB query failure, not exercised by unit tests -- resolveInvoiceEngagement already proved the Engagement (and therefore its Client) exists
-	if err != nil {
-		return "", "", "", fmt.Errorf("payments: fetch client contact: %w", err)
-	}
-	if !clientEmail.Valid || clientEmail.String == "" {
-		return "", "", "", errClientNoEmail
-	}
-	return clientID, personname.Legal(givenName, familyName.String), clientEmail.String, nil
-}
-
-// stripeCustomerFor is everything resolveStripeCustomer needs to find, or
-// failing that make, one Client's Stripe Customer on one connected
-// account. Grouped into a struct rather than seven positional arguments,
-// four of which are strings that would sit next to each other.
-type stripeCustomerFor struct {
-	PracticeID string
-	ClientID   string
-	AccountID  string
-	Email      string
-	Name       string
-	// StaffID is who is raising the Invoice that needed the Customer --
-	// recorded on the mapping row as who caused it to exist. Empty only
-	// where staffauth did not set one, which the middleware guarantees it
-	// does.
-	StaffID string
-}
-
-// resolveStripeCustomer returns the Stripe Customer that bills spec.ClientID
-// on spec.AccountID, creating it at Stripe and recording the mapping only
-// when the Client has none there yet (#780). A Client has at most one
-// Stripe Customer per connected account: her second Invoice bills the
-// Customer her first one made, and her whole billing history sits under
-// one Customer rather than one per bill.
-//
-// Because the mapping is a row rather than something the product infers,
-// a simulation run can write it first -- with a Customer it created
-// against a Stripe test clock -- and this finds a Customer and creates
-// nothing. That is why no test-only parameter exists on any api/ path.
-//
-// The Client row is locked for the rest of the request's transaction
-// first, so two concurrent Invoices for the same Client cannot both miss
-// the mapping and both create a Customer -- the same race-prevention
-// shape as billing.PostPurchaseHandler's Practice lock.
-func resolveStripeCustomer(ctx context.Context, tx *sql.Tx, stripeClient Client, spec stripeCustomerFor) (string, error) {
-	if _, err := tx.ExecContext(ctx, `SELECT id FROM clients WHERE id = $1 FOR UPDATE`, spec.ClientID); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", fmt.Errorf("payments: lock client for customer resolution: %w", err)
-	}
-
-	var customerID string
-	err := tx.QueryRowContext(ctx,
-		`SELECT stripe_customer_id FROM client_stripe_customers
-		  WHERE client_id = $1 AND stripe_account_id = $2`,
-		spec.ClientID, spec.AccountID,
-	).Scan(&customerID)
-	if err == nil {
-		return customerID, nil
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", fmt.Errorf("payments: read stripe customer mapping: %w", err)
-	}
-
-	customerID, err = stripeClient.CreateCustomer(ctx, spec.AccountID, spec.Email, spec.Name)
-	if err != nil {
-		return "", fmt.Errorf("payments: create stripe customer: %w", err)
-	}
-
-	var staffID sql.NullString
-	if spec.StaffID != "" {
-		staffID = sql.NullString{String: spec.StaffID, Valid: true}
-	}
-	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO client_stripe_customers
-		     (practice_id, client_id, stripe_account_id, stripe_customer_id, created_by_staff_id)
-		 VALUES ($1, $2, $3, $4, $5)`,
-		spec.PracticeID, spec.ClientID, spec.AccountID, customerID, staffID,
-	); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests -- the row above is locked, so the UNIQUE constraint cannot be raced
-		return "", fmt.Errorf("payments: record stripe customer mapping: %w", err)
-	}
-	return customerID, nil
-}
-
 // activePaymentJoin is the Payment standing on each Invoice, alias ap
 // (paymentstanding.InvoicePaymentJoin): the one Payment currently
 // covering it, if any. Both acts that target a specific Payment need its
@@ -881,14 +595,14 @@ const paymentProcessingExpr = invoicestatus.PaymentOnItsWayExpr + ` AS payment_p
 // direct contract_id = $1 filter) so an Invoice created against a
 // since-voided Contract still lists under the Engagement that Contract
 // belonged to.
-const listInvoicesQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.stripe_invoice_id, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `
+const listInvoicesQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	` + activePaymentJoin + `
 	WHERE c.engagement_id = $1
 	ORDER BY i.created_at DESC, i.id DESC LIMIT $2`
 
-const listInvoicesAfterQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.stripe_invoice_id, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `
+const listInvoicesAfterQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	` + activePaymentJoin + `
@@ -918,10 +632,9 @@ func listInvoices(ctx context.Context, tx *sql.Tx, engagementID string, after *i
 		var it InvoiceView
 		var paidAt sql.NullTime
 		var dueAt time.Time
-		var stripeInvoiceID sql.NullString
 		var activePaymentID, activePaymentKind, activePaymentMethod, activePaymentNote, activePaymentStanding sql.NullString
 		var activePaymentAmount sql.NullInt64
-		if err := rows.Scan(&it.ID, &it.ContractID, &it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &stripeInvoiceID, &activePaymentID, &activePaymentKind, &activePaymentMethod, &activePaymentNote, &it.RefundedCents, &activePaymentAmount, &activePaymentStanding, &it.PaymentProcessing); err != nil {
+		if err := rows.Scan(&it.ID, &it.ContractID, &it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentID, &activePaymentKind, &activePaymentMethod, &activePaymentNote, &it.RefundedCents, &activePaymentAmount, &activePaymentStanding, &it.PaymentProcessing); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, nil, fmt.Errorf("payments: scan invoice row: %w", err)
 		}
@@ -937,8 +650,7 @@ func listInvoices(ctx context.Context, tx *sql.Tx, engagementID string, after *i
 			it.ActivePaymentMethod = activePaymentMethod.String
 			it.ActivePaymentNote = activePaymentNote.String
 		}
-		it.BillingMode = billingModeOf(stripeInvoiceID)
-		it.RefundableCents, it.Reversible = paymentActsOpen(invoicestatus.Status(it.Status), railOf(stripeInvoiceID), activePaymentKind.String,
+		it.RefundableCents, it.Reversible = paymentActsOpen(invoicestatus.Status(it.Status), railOf(it.BillingMode), activePaymentKind.String,
 			paymentstanding.Standing(activePaymentStanding.String), activePaymentAmount.Int64-it.RefundedCents)
 		items = append(items, it)
 	}

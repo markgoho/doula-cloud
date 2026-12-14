@@ -71,14 +71,14 @@ func TestStanding_IsDerivedOnlyHere(t *testing.T) {
 	}
 }
 
-// refundWebhookFile reads, writes, and asks its act: it is named thrice.
+// refundWebhookFile writes and asks its act: it is named twice.
 const refundWebhookFile = "payments/refund_webhook.go"
 
 // readers are the files that read a Payment's or a Fee Payment's
 // standing. Each must read it from here.
 var readers = []string{
 	"payments/invoice.go", "payments/client.go", "payments/practice_invoices.go",
-	refundWebhookFile, "payments/payment_acts.go",
+	"payments/payment_acts.go",
 	"feepayment/feepayment.go", "offer/list.go",
 }
 

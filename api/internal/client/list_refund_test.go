@@ -25,8 +25,8 @@ func TestListHandler_OpenEngagementsRollup_RefundedCents(t *testing.T) {
 	seedGrantedAttachmentWithFee(t, db, engagementID, contractorID, 120000)
 	contractID := seedClientContract(t, db, engagementID, "signed")
 	invoiceID := testdb.Scalar[string](t, db.Admin,
-		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, paid_at)
-		 VALUES ($1, $2, 'paid', 150000, 'usd', 'INV-REFUND', $3, $3) RETURNING id`, practiceID, contractID, lateDueAt)
+		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, paid_at, billing_mode)
+		 VALUES ($1, $2, 'paid', 150000, 'usd', 'INV-REFUND', $3, $3, 'by_hand') RETURNING id`, practiceID, contractID, lateDueAt)
 	paymentID := testdb.Scalar[string](t, db.Admin,
 		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, method) VALUES ($1, 150000, now(), 'manual', 'check') RETURNING id`, invoiceID)
 	if _, err := db.Admin.ExecContext(t.Context(),

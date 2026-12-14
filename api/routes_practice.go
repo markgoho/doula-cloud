@@ -56,7 +56,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	website.Mount(g, ir, d.NudgeEnqueuer)
 	requestlink.Mount(g, ir, d.NudgeEnqueuer)
 	consultationrequest.MountStaff(g, ir)
-	client.Mount(g, ir, d.NudgeEnqueuer)
+	client.Mount(g, ir)
 	engagementrequest.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 	engagement.Mount(g, ir)
 	visit.Mount(g, ir, d.NudgeEnqueuer)
