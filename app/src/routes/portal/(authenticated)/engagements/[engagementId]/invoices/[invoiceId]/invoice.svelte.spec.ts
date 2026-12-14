@@ -222,7 +222,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 		await expect.element(page.getByRole('alert')).toHaveTextContent('This Invoice is not waiting for a payment.');
 	});
 
-	// #2225's walk: back from Klarna, invoice.paid landed between the
+	// #2225's walk: back from Klarna, payment_intent.succeeded landed between the
 	// Invoice read and the secret read, and she was shown a refusal for a
 	// payment that had gone through.
 	it('shows where the Invoice stands now when it was paid between the two reads', async () => {

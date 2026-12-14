@@ -84,7 +84,7 @@
 	});
 
 	/** A refusal can mean the Invoice moved between the two reads: on her
-	 * way back from Klarna, Stripe's `invoice.paid` often lands in that
+	 * way back from Klarna, Stripe's `payment_intent.succeeded` often lands in that
 	 * moment (seen on #2225's walk). Read it once more, and if it is no
 	 * longer waiting for a payment, show where it stands now in place of
 	 * the refusal. */

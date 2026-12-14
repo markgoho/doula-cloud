@@ -22,7 +22,7 @@ const system: System = {
 	],
 	eventTypes: [
 		{ route: 'stripe_platform', type: 'checkout.session.completed', lastArrivalAt: '2026-11-02T14:05:00Z' },
-		{ route: 'stripe_connect', type: 'invoice.paid', lastArrivalAt: null }
+		{ route: 'stripe_connect', type: 'payment_intent.succeeded', lastArrivalAt: null }
 	],
 	outboxes: [
 		{
@@ -108,7 +108,7 @@ describe('System', () => {
 		await expect
 			.element(table.getByRole('row', { name: 'checkout.session.completed Stripe platform November 2, 2026 at 9:05 AM EST' }))
 			.toBeVisible();
-		await expect.element(table.getByRole('row', { name: 'invoice.paid Stripe Connect Not seen yet' })).toBeVisible();
+		await expect.element(table.getByRole('row', { name: 'payment_intent.succeeded Stripe Connect Not seen yet' })).toBeVisible();
 	});
 
 	it('counts each outbox’s rows in every state, a skip apart from a send, and dates the oldest one due', async () => {

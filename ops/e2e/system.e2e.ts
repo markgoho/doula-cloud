@@ -25,7 +25,7 @@ for (const width of [320, 1440]) {
 		await expect(webhooks.getByRole('row', { name: /^Stripe Connect .* (EST|EDT)/ }).first()).toBeVisible();
 		await expect(webhooks.getByRole('row', { name: /^Stripe platform .* \(\d+ signature\)/ })).toBeVisible();
 		const events = page.getByRole('table', { name: /each event type DoulaCloud handles/ });
-		await expect(events.getByRole('row', { name: /^invoice\.paid Stripe Connect .* (EST|EDT)$/ })).toBeVisible();
+		await expect(events.getByRole('row', { name: /^payment_intent\.succeeded Stripe Connect .* (EST|EDT)$/ })).toBeVisible();
 		await expect(events.getByRole('row', { name: /^refund\.created Stripe Connect Not seen yet$/ })).toBeVisible();
 		await expect(page.getByRole('table', { name: /Rows waiting, sent, skipped/ }).getByRole('row', { name: /^Portal invite / })).toBeVisible();
 
