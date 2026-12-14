@@ -777,10 +777,7 @@
 			max-inline-size: var(--measure);
 		}
 
-		/* The header's facts end no further than the pane's measure beside the
-		   section list (#3213). */
 		.status-line {
-			max-inline-size: calc(var(--section-list-size) + var(--space-8) + var(--measure));
 			margin-block-start: var(--space-2);
 		}
 

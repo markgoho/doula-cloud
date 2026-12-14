@@ -53,11 +53,8 @@
 	 * ## One width
 	 *
 	 * The column is the question pages' column, --form-max, centered, with
-	 * the journey rail inside it (#2005). There was an `isWide` that
-	 * dropped the cap for a long answer list, as GOV.UK allows; it is gone
-	 * because `SummaryList` caps its rows at --measure (#2021), narrower
-	 * than --form-max, so a wider column widened nothing but the space
-	 * beside the answers.
+	 * the journey rail inside it (#2005). The list takes that column, and
+	 * each answer's own text stays at --measure at most.
 	 */
 	import type { Snippet } from 'svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';

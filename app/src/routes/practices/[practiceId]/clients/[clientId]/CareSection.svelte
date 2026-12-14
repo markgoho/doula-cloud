@@ -87,7 +87,7 @@
 {/snippet}
 
 {#snippet rows(list: CardRow[])}
-	<SummaryList rows={list} width="column" isCompact>
+	<SummaryList rows={list} isCompact>
 		{#snippet value(row)}{@render rowValue(row as CardRow)}{/snippet}
 	</SummaryList>
 {/snippet}

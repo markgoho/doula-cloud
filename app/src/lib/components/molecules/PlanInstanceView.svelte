@@ -126,7 +126,7 @@
 {/if}
 {#snippet answersOf(part: Part)}
 	{#if part.answered.length > 0}
-		<div class="column-rows"><div class="column-size"><SummaryList rows={rowsFor({ fields: part.answered })} isStacked width="column" /></div></div>
+		<div class="column-rows"><div class="column-size"><SummaryList rows={rowsFor({ fields: part.answered })} isStacked /></div></div>
 	{/if}
 	{#if part.unanswered.length > 0}
 		<p class="not-answered">Not answered: {part.unanswered.map((field) => field.label).join('; ')}</p>

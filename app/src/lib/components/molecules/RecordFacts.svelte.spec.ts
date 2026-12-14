@@ -45,7 +45,8 @@ describe('RecordFacts', () => {
 		await expect.element(page.getByRole('button', { name: 'End care' })).toBeVisible();
 	});
 
-	it('draws a list of names comma-joined, each kept whole, with its acts under them', async () => {
+	it('draws a list of names comma-joined, each kept whole, with its acts beside them when they fit', async () => {
+		await page.viewport(1920, 900);
 		const acts = createRawSnippet(() => ({ render: () => '<button type="button">Change</button>' }));
 		const { container } = await setup([{ label: 'Doulas', names: ['Bethany Kroll', 'Priya Raman'], isGrowing: true, acts }]);
 
@@ -53,6 +54,17 @@ describe('RecordFacts', () => {
 		await expect.element(page.getByText('Priya Raman')).toBeVisible();
 		expect(container.querySelector('dd')?.textContent).toContain('Bethany Kroll, Priya Raman');
 		expect(container.querySelectorAll('.name')).toHaveLength(2);
+		const names = container.querySelector(':scope dd > span')!.getBoundingClientRect();
+		const act = container.querySelector('button')!.getBoundingClientRect();
+		expect(act.top).toBeLessThan(names.bottom);
+		expect(act.left).toBeGreaterThanOrEqual(names.right);
+	});
+
+	it('drops the acts under a list of names when they do not fit beside it', async () => {
+		await page.viewport(320, 700);
+		const acts = createRawSnippet(() => ({ render: () => '<button type="button">Put me on this work</button>' }));
+		const { container } = await setup([{ label: 'Doula', names: ['Marisol Terrazas', 'Lena Vasquez'], isGrowing: true, acts }]);
+
 		const names = container.querySelector(':scope dd > span')!.getBoundingClientRect();
 		const act = container.querySelector('button')!.getBoundingClientRect();
 		expect(act.top).toBeGreaterThanOrEqual(names.bottom);
