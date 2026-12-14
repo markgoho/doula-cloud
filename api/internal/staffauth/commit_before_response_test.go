@@ -11,8 +11,8 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-// firstByteWatcher counts the marker rows visible to a separate connection at
-// the instant the handler's first response byte is written.
+// jscpd:ignore-start -- the Client portal's own commit-before-response test (clientauth) has the same shape over its own middleware
+
 type firstByteWatcher struct {
 	http.ResponseWriter
 	visibleAtFirstByte *int
@@ -37,33 +37,41 @@ func (w *firstByteWatcher) Write(b []byte) (int, error) {
 	return w.ResponseWriter.Write(b) //nolint:wrapcheck // test double for http.ResponseWriter
 }
 
-func TestMiddleware_CommitsTheHandlersWritesBeforeAnyResponseByteLeaves(t *testing.T) {
-	db := testdb.New(t)
+// jscpd:ignore-end
+
+// serveAsStaff runs handler behind Middleware for a fresh Staff member at a
+// new Practice, with a table commit_marker the handler may write to.
+func serveAsStaff(t *testing.T, markerDDL string, handler http.HandlerFunc, w func(http.ResponseWriter) http.ResponseWriter, db *testdb.DB) *httptest.ResponseRecorder {
+	t.Helper()
 	const identityUID = "staff-writing-before-responding"
 	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, identityUID, []string{doulaRole}, employeeType)
 	session := authntest.SeedSession(t, db.App, identityUID)
-
-	if _, err := db.Admin.ExecContext(t.Context(),
-		`CREATE TABLE commit_marker (id int); GRANT INSERT ON commit_marker TO app_runtime`); err != nil {
+	if _, err := db.Admin.ExecContext(t.Context(), markerDDL+`; GRANT INSERT ON commit_marker TO app_runtime`); err != nil {
 		t.Fatal(err)
 	}
 
-	handler := staffauth.Middleware(db.App)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/practices/"+practiceID+"/ping", nil)
+	req.SetPathValue("practiceId", practiceID)
+	authntest.AddSessionCookie(req, session)
+	staffauth.Middleware(db.App)(handler).ServeHTTP(w(rec), req)
+	return rec
+}
+
+func TestMiddleware_CommitsTheHandlersWritesBeforeAnyResponseByteLeaves(t *testing.T) {
+	db := testdb.New(t)
+	visible := -1
+	rec := serveAsStaff(t, `CREATE TABLE commit_marker (id int)`, func(w http.ResponseWriter, r *http.Request) {
 		tx, _ := staffauth.Tx(r.Context())
 		if _, err := tx.ExecContext(r.Context(), `INSERT INTO commit_marker VALUES (1)`); err != nil {
 			t.Error(err)
 		}
 		_, _ = w.Write([]byte(strings.Repeat("x", 64<<10)))
-	}))
-
-	visible := -1
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/practices/"+practiceID+"/ping", nil)
-	req.SetPathValue("practiceId", practiceID)
-	authntest.AddSessionCookie(req, session)
-	handler.ServeHTTP(&firstByteWatcher{ResponseWriter: rec, visibleAtFirstByte: &visible, count: func() int {
-		return testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM commit_marker`)
-	}}, req)
+	}, func(rec http.ResponseWriter) http.ResponseWriter {
+		return &firstByteWatcher{ResponseWriter: rec, visibleAtFirstByte: &visible, count: func() int {
+			return testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM commit_marker`)
+		}}
+	}, db)
 
 	if rec.Code != http.StatusOK || rec.Body.Len() != 64<<10 {
 		t.Fatalf("status %d, %d body bytes, want the handler's whole response", rec.Code, rec.Body.Len())
@@ -73,31 +81,31 @@ func TestMiddleware_CommitsTheHandlersWritesBeforeAnyResponseByteLeaves(t *testi
 	}
 }
 
+func TestMiddleware_ARefusalStandsWhenItsCommitFails(t *testing.T) {
+	db := testdb.New(t)
+	rec := serveAsStaff(t, `CREATE TABLE commit_marker (id int PRIMARY KEY DEFERRABLE INITIALLY DEFERRED)`, func(w http.ResponseWriter, r *http.Request) {
+		tx, _ := staffauth.Tx(r.Context())
+		if _, err := tx.ExecContext(r.Context(), `INSERT INTO commit_marker VALUES (1), (1)`); err != nil {
+			t.Error(err)
+		}
+		http.Error(w, "already there", http.StatusConflict)
+	}, func(rec http.ResponseWriter) http.ResponseWriter { return rec }, db)
+
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("status = %d, want the handler's own 409", rec.Code)
+	}
+}
+
 func TestMiddleware_AFailedCommitAnswers500AndSendsNoBody(t *testing.T) {
 	db := testdb.New(t)
-	const identityUID = "staff-whose-commit-fails"
-	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, identityUID, []string{doulaRole}, employeeType)
-	session := authntest.SeedSession(t, db.App, identityUID)
-
-	if _, err := db.Admin.ExecContext(t.Context(),
-		`CREATE TABLE commit_marker (id int PRIMARY KEY DEFERRABLE INITIALLY DEFERRED); GRANT INSERT ON commit_marker TO app_runtime`); err != nil {
-		t.Fatal(err)
-	}
-
-	handler := staffauth.Middleware(db.App)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	rec := serveAsStaff(t, `CREATE TABLE commit_marker (id int PRIMARY KEY DEFERRABLE INITIALLY DEFERRED)`, func(w http.ResponseWriter, r *http.Request) {
 		tx, _ := staffauth.Tx(r.Context())
 		if _, err := tx.ExecContext(r.Context(), `INSERT INTO commit_marker VALUES (1), (1)`); err != nil {
 			t.Error(err)
 		}
 		w.Header().Set("Content-Type", "application/pdf")
 		_, _ = w.Write([]byte("the file"))
-	}))
-
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/practices/"+practiceID+"/ping", nil)
-	req.SetPathValue("practiceId", practiceID)
-	authntest.AddSessionCookie(req, session)
-	handler.ServeHTTP(rec, req)
+	}, func(rec http.ResponseWriter) http.ResponseWriter { return rec }, db)
 
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want 500 when the commit fails", rec.Code)
