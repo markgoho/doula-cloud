@@ -242,6 +242,8 @@ func entryDetail(action string, diff []byte, before, after sql.NullString) strin
 		return writtenOffDetail(diff)
 	case string(activity.ActionInvoiceVoided):
 		return voidedDetail(diff)
+	case string(activity.ActionInvoiceNoticeSent):
+		return invoiceNoticeDetail(diff)
 	}
 	return reassignmentDetail(action, before, after)
 }
@@ -344,6 +346,22 @@ func paymentMethodDetail(lead string, diff []byte) string {
 		return ""
 	}
 	return lead + name
+}
+
+// invoiceNoticeDetail says which of the two mails an invoice_notice_sent
+// entry records (#3427).
+func invoiceNoticeDetail(diff []byte) string {
+	var fields map[string]string
+	if err := json.Unmarshal(diff, &fields); err != nil {
+		return ""
+	}
+	switch fields["notice"] {
+	case "raised":
+		return "New invoice"
+	case "payment_received":
+		return "Payment received"
+	}
+	return ""
 }
 
 // writtenOffDetail says an Invoice was marked uncollectible in the

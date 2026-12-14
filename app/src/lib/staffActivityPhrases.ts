@@ -111,6 +111,7 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 
 	// Money.
 	invoice_raised: (name) => `Invoice created for ${client(name)}`,
+	invoice_notice_sent: (name) => `Email to ${client(name)} about an invoice`,
 	invoice_paid: (name) => `Invoice for ${client(name)} paid`,
 	invoice_payment_failed: (name) => `Payment from ${client(name)} did not go through`,
 	// #2225: a bank payment takes days to clear, and the Invoice stays
@@ -261,6 +262,7 @@ const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> 
 	offer_withdrawn: fixedOwn('Offer withdrawn'),
 
 	invoice_raised: fixedOwn('Invoice created'),
+	invoice_notice_sent: fixedOwn('Email sent about an invoice'),
 	invoice_paid: fixedOwn('Invoice paid'),
 	invoice_payment_failed: fixedOwn('Payment did not go through'),
 	invoice_payment_processing: fixedOwn('Payment on its way'),

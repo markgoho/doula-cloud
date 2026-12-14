@@ -62,6 +62,11 @@ const (
 	// another person did that concerns her, first an Offer made to
 	// someone already at the Practice. Nudged: an Offer expires.
 	StaffNotice OutboxType = "staff-notice"
+	// InvoiceNotice is #3427's mail to a Client that she has a new invoice
+	// or that her card payment arrived. Nudged: a Staff member has just
+	// raised the Invoice, or the Client has just paid and is waiting on
+	// her receipt.
+	InvoiceNotice OutboxType = "invoice-notice"
 )
 
 // delay is how long a nudge waits before it fires, per outbox type.
