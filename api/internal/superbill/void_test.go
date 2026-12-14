@@ -71,6 +71,28 @@ func TestVoid_FreesTheVisitsAndStopsTheChargesCounting(t *testing.T) {
 	}
 }
 
+func TestVoid_ACorrectedSuperbillMayChargeWhatTheVoidedOneDid(t *testing.T) {
+	e := newEnv(t)
+	e.fillDetails()
+	draft := e.paidDraft()
+	e.issue(draft.SuperbillID)
+	e.void(draft.SuperbillID, "Wrong dates")
+
+	next := e.startDraft()
+	line := goodLine()
+	line.VisitID = next.Lines[0].VisitID
+	line.StaffID = next.Lines[0].StaffID
+	line.ChargeCents = 10000
+	line.Minutes = new(int)
+	*line.Minutes = 70
+	corrected := e.replace(next.SuperbillID, line)
+
+	got := e.issueWithKey(corrected.SuperbillID, otherKey)
+	if got.Status != superbill.StatusIssued || got.Reference == nil || *got.Reference != "SB-0002" {
+		t.Fatalf("corrected = %+v, want SB-0002 issued for the whole amount paid", got)
+	}
+}
+
 func TestVoid_WritesAnActivityEntryWithTheActorAndNoReason(t *testing.T) {
 	e := newEnv(t)
 	e.fillDetails()
