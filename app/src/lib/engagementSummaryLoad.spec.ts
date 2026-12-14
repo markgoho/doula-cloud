@@ -1,7 +1,7 @@
 import { forgetSessionHeld } from '#lib/sessionEnded.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
-import { load } from './+page.js';
+import { load } from './engagementSummaryLoad.js';
 
 const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto }));
@@ -25,10 +25,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-// Reads the same Engagement summary the hub's own `+page.ts` does
-// (engagement-load.spec.ts), not the Birth Plan itself -- see this
-// route's own `+page.ts` doc comment for why.
-describe('engagements/[engagementId]/birth-plan/+page.ts load', () => {
+describe('engagementSummaryLoad', () => {
 	it('fetches the Engagement, for naming the Client and linking back', async () => {
 		const detail = {
 			engagementId: 'engagement-1',

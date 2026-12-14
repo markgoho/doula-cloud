@@ -12,13 +12,12 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-// jscpd:ignore-start -- the env wrapper, role table and cross-Practice refusal every Practice settings package's test writes over its own routes
-
 const validEIN = "123456789"
 
 // validNPI passes the CMS check digit (80840 prefix, Luhn).
 const validNPI = "1234567893"
 
+// jscpd:ignore-start -- the env wrapper every Practice settings package's test writes over its own routes
 type env struct {
 	*fixture.Scene
 }
@@ -32,6 +31,8 @@ func newEnv(t *testing.T, staff ...fixture.StaffOption) *env {
 }
 
 func (e *env) url() string { return e.PracticeURL("/billing-details") }
+
+// jscpd:ignore-end
 
 func details() practicebilling.Details {
 	return practicebilling.Details{
@@ -206,6 +207,7 @@ func TestPut_ResendingTheSameDetailsRecordsNothingNew(t *testing.T) {
 	}
 }
 
+// jscpd:ignore-start -- the role table and cross-Practice refusal every Practice settings package's test writes over its own routes
 func TestRoles_OwnerAndAdminReadAndWrite_DoulaIsRefusedBoth(t *testing.T) {
 	cases := []struct {
 		name  string

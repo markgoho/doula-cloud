@@ -20,6 +20,7 @@ const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const path = '/api/practices/practice-1/billing-details';
+// jscpd:ignore-end
 const einField = () => testPage.getByRole('textbox', { name: 'EIN' });
 const save = () => testPage.getByRole('button', { name: 'Save' }).click();
 
@@ -109,4 +110,3 @@ describe('the Billing details screen', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).not.toBeInTheDocument();
 	});
 });
-// jscpd:ignore-end

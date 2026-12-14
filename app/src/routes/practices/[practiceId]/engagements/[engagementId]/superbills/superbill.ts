@@ -99,18 +99,12 @@ export async function loadSuperbill(practiceId: string, engagementId: string, su
 	);
 }
 
-/**
-What a void asks of the reason before it is sent, or nothing when it is fit to send.
-*/
 export function voidReasonFault(reason: string): string | undefined {
 	if (!reason.trim()) return 'Say why this Superbill is being voided';
 	if ([...reason.trim()].length > VOID_REASON_LIMIT) return `Use ${VOID_REASON_LIMIT} characters or fewer for the reason`;
 	return undefined;
 }
 
-/**
-Whole dollars and cents, as typed, to cents. Undefined when the text is not an amount.
-*/
 export function dollarsToCents(text: string): number | undefined {
 	const match = /^\$?(\d{1,7})(?:\.(\d{1,2}))?$/.exec(text.trim());
 	if (!match) return undefined;
@@ -155,9 +149,6 @@ export function addressAnswer(address: AddressParts): string {
 	return formatAddress(address) || NOT_ENTERED;
 }
 
-/**
-Each doula named on a draft, once, in the order the lines name them.
-*/
 export function namedDoulas(lines: SuperbillLine[]): { staffId: string; name: string; npi?: string }[] {
 	const seen = new Map<string, { staffId: string; name: string; npi?: string }>();
 	for (const line of lines) {
