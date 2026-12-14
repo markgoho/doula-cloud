@@ -107,10 +107,9 @@
 			padding-block: var(--space-8);
 		}
 
-		/* Centered in spare room by default (#543); a shell that holds
-		   every page to one edge sets the property (ADR-0018). */
+		/* Starts at the page gutter, never centered (#3440). */
 		center-l {
-			margin-inline: var(--page-column-margin-inline, auto);
+			margin-inline: 0;
 		}
 	}
 </style>

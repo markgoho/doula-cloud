@@ -229,10 +229,8 @@
 		/*
 		 * The question column is capped at --form-max while the frame
 		 * around it is not: the column is all controls, and a 1200px input
-		 * is unreadable however wide the window is (#422). Centered by
-		 * default, because a page that asks one question has nothing else
-		 * to put in a wider window (#543); the Staff shells hold it to the
-		 * gutter every other Staff page starts at (ADR-0018, 2026-11-07).
+		 * is unreadable however wide the window is (#422). It starts at
+		 * the page gutter, with the spare room to its right (#3440).
 		 *
 		 * The journey is inside this cap now rather than beside it. It is
 		 * one collapsed line, so it costs the column nothing, and a
@@ -241,7 +239,7 @@
 		 */
 		.column {
 			max-inline-size: var(--form-max);
-			margin-inline: var(--page-column-margin-inline, auto);
+			margin-inline: 0;
 		}
 
 		fieldset {

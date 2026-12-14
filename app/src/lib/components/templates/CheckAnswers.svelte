@@ -52,7 +52,7 @@
 	 *
 	 * ## One width
 	 *
-	 * The column is the question pages' column, --form-max, centered, with
+	 * The column is the question pages' column, --form-max, with
 	 * the journey rail inside it (#2005). The list takes that column, and
 	 * each answer's own text stays at --measure at most.
 	 */
@@ -213,13 +213,12 @@
 		}
 
 		/*
-		 * Centered and capped at --form-max, as `QuestionPage`'s column
-		 * is: a summary of answers has nothing more to put in a wider
-		 * window (#543).
+		 * Capped at --form-max and started at the gutter, as
+		 * `QuestionPage`'s column is (#3440).
 		 */
 		.column {
 			max-inline-size: var(--form-max);
-			margin-inline: var(--page-column-margin-inline, auto);
+			margin-inline: 0;
 		}
 
 		.group-heading {

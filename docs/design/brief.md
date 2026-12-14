@@ -149,6 +149,10 @@ Five standing rules:
 - **No all-caps text.** Size, weight and tracking already make the hierarchy, and `meta` in `on-surface-muted` already marks a group label, so capitals would be a second signal that needs a tracking token of its own to be set well (ADR-0060, [#1946](https://github.com/markgoho/doula-cloud/issues/1946)). A label is written in sentence case and no CSS sets it in capitals: `tokens.usage.spec.ts` refuses `text-transform: uppercase` and all small caps.
 - **Every heading is the `Heading` atom.** The scale reaches a heading only through it, so a raw `<h2>` renders at the browser's own size and off the scale; `h1`-`h6` are restricted outside the atom and the Templates ([#2018](https://github.com/markgoho/doula-cloud/issues/2018)). A heading that must take focus when it appears does it through the atom.
 
+## Every page starts at the left edge
+
+A page's column starts at the page gutter, the same edge as the top bar's name, and the spare room in a wide window is to its right ([#3440](https://github.com/markgoho/doula-cloud/issues/3440)). A cap (`--form-max`, `--measure`, `--portal-column`) narrows a column and never moves it. This holds in the portal ([#2700](https://github.com/markgoho/doula-cloud/issues/2700)), the Staff app ([#2701](https://github.com/markgoho/doula-cloud/issues/2701)) and `ops/`, and `app/src/lib/pageEdge.usage.spec.ts` fails a new page-level centering rule; ADR-0018's 2026-12-14 amendment records the decision. The marketing site's prose column is outside this rule.
+
 ## Density
 
 The survey behind [#406](https://github.com/markgoho/doula-cloud/issues/406) landed on one sentence, and this brief adopts it whole: **compact rows, airy forms.**

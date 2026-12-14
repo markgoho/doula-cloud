@@ -227,7 +227,6 @@
 	@layer components {
 		main {
 			inline-size: min(100%, var(--portal-column));
-			margin-inline: auto;
 		}
 	}
 </style>

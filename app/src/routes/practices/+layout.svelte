@@ -254,13 +254,6 @@
 
 <style>
 	@layer components {
-		/* One edge for every Staff page (ADR-0018, 2026-11-07): a form's
-		   capped column starts at the gutter a list starts at, rather than
-		   centering in the room past its cap. */
-		main {
-			--page-column-margin-inline: 0;
-		}
-
 		.session-refused {
 			padding-block-start: var(--space-section);
 			padding-inline: var(--page-gutter);

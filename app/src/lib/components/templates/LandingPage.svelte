@@ -12,7 +12,8 @@
 	 * The route reads the clock once, before the first paint, so the page
 	 * never paints one greeting and swaps to another.
 	 *
-	 * The column fills the window below the bar (#1653) and centers in it.
+	 * The column fills the window below the bar (#1653) and starts at the
+	 * left gutter.
 	 */
 	import type { Snippet } from 'svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -66,7 +67,6 @@
 			justify-content: center;
 			inline-size: 100%;
 			max-inline-size: var(--form-max);
-			margin-inline: auto;
 			padding: var(--space-8) var(--page-gutter);
 		}
 
