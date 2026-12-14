@@ -1,6 +1,6 @@
-// jscpd:ignore-start -- the load-and-save fetcher cases every settings module spec repeats over its own path and body
 import { describe, expect, it, vi } from 'vitest';
 import { loadPracticeBilling, savePracticeBilling, type PracticeBilling } from './practiceBilling.js';
+import type { Fetcher } from './fetcher.js';
 import { jsonResponse } from './testResponse.js';
 
 const billing: PracticeBilling = {
@@ -24,12 +24,6 @@ describe('loadPracticeBilling', () => {
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/billing-details');
 		expect(result).toEqual(billing);
 	});
-
-	it('throws the refusal on a non-2xx answer', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'internal error' }, 500));
-
-		await expect(loadPracticeBilling(fetcher, 'practice-1')).rejects.toThrow('internal error');
-	});
 });
 
 describe('savePracticeBilling', () => {
@@ -44,11 +38,15 @@ describe('savePracticeBilling', () => {
 		expect(JSON.parse(init.body)).toEqual(billing);
 		expect(result).toEqual(billing);
 	});
+});
 
+describe.each([
+	['loadPracticeBilling', loadPracticeBilling],
+	['savePracticeBilling', (fetcher: Fetcher, practiceId: string) => savePracticeBilling(fetcher, practiceId, billing)]
+])('%s', (_name, call) => {
 	it('throws the refusal on a non-2xx answer', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'internal error' }, 500));
 
-		await expect(savePracticeBilling(fetcher, 'practice-1', billing)).rejects.toThrow('internal error');
+		await expect(call(fetcher, 'practice-1')).rejects.toThrow('internal error');
 	});
 });
-// jscpd:ignore-end
