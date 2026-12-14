@@ -234,18 +234,6 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Worker: d.PortalAddressChangeWorker,
 		},
 		{
-			// #394's Client-erasure outbox, under /api/internal/clients
-			// rather than /notifications because it notifies nobody -- it
-			// deletes a Stripe Customer, runs its Redaction Job once
-			// Stripe's 90-day floor has passed, and deletes an Identity
-			// Platform account (ADR-0027). Nudged so the two immediate acts
-			// happen while the Owner is still on the screen.
-			Path:   "/api/internal/clients/process-erasure-outbox",
-			Door:   outbox.NotificationDoor,
-			Nudge:  tasknudge.ClientErasure,
-			Worker: d.ClientErasureWorker,
-		},
-		{
 			// #871's Practice-deletion outbox: a day-23 reminder to every
 			// current Owner and the day-30 finalization itself. No Nudge,
 			// for the same reason as #613's and #617's mail outboxes above

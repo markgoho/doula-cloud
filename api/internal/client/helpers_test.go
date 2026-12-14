@@ -12,7 +12,6 @@ import (
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
-	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -48,7 +47,7 @@ func newServer(t *testing.T, db *testdb.DB, uid string) (srv *httptest.Server, s
 }
 
 func mountClient(g *staffauth.GatedRouter, ir *idempotency.Router, _ *sql.DB) {
-	client.Mount(g, ir, tasknudge.NoOpEnqueuer{})
+	client.Mount(g, ir)
 }
 
 const (
@@ -298,7 +297,7 @@ var signedInAs = fixture.SignedInAs
 func newEnv(t *testing.T, opts ...envOption) *env {
 	t.Helper()
 	mount := fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
-		client.Mount(g, ir, tasknudge.NoOpEnqueuer{})
+		client.Mount(g, ir)
 	})
 	return &env{fixture.NewScene(t, mount, opts...)}
 }
@@ -383,12 +382,6 @@ func (e *eraseEnv) readErasureScope(scope any) {
 	if err := json.Unmarshal(diff, scope); err != nil {
 		e.T.Fatalf("decode erasure scope: %v", err)
 	}
-}
-
-// detail reads the Client as the Owner.
-func (e *eraseEnv) detail() client.DetailResponse {
-	e.T.Helper()
-	return reqtest.Expect[client.DetailResponse](e.T, http.MethodGet, e.clientURL(e.ClientID, ""), http.StatusOK, e.SignedIn)
 }
 
 // activity reads the first page of the Client's Activity as the Owner.

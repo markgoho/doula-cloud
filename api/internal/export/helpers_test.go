@@ -16,7 +16,6 @@ import (
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
-	"doula-cloud/api/internal/tasknudge"
 )
 
 // env is what a test in this package starts from: a Practice, an Owner at
@@ -31,7 +30,7 @@ type env struct {
 func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	t.Helper()
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, _ *sql.DB) {
-		client.Mount(g, ir, tasknudge.NoOpEnqueuer{})
+		client.Mount(g, ir)
 		export.Mount(g)
 	}
 	return &env{Scene: fixture.NewScene(t, mount, append([]fixture.SceneOption{fixture.SignedInAs(fixture.Owner())}, opts...)...)}

@@ -3,11 +3,7 @@ package payments
 import (
 	"context"
 	"encoding/json/v2"
-	"errors"
 	"fmt"
-	"net/http"
-	"net/url"
-	"time"
 
 	"github.com/stripe/stripe-go/v86"
 )
@@ -17,7 +13,6 @@ import (
 // billing.StripeAPIClient.
 type StripeAPIClient struct {
 	client     *stripe.Client
-	apiKey     string // kept for CreateRedactionJob, which goes through RawRequest and takes the key per call
 	appBaseURL string // used to build the Account Link's return/refresh redirect targets
 }
 
@@ -27,7 +22,7 @@ type StripeAPIClient struct {
 // computation needing no real API key), even though every other method on
 // the returned client needs a real Stripe account and network access.
 func NewStripeAPIClient(apiKey, appBaseURL string) *StripeAPIClient {
-	return &StripeAPIClient{client: stripe.NewClient(apiKey), apiKey: apiKey, appBaseURL: appBaseURL}
+	return &StripeAPIClient{client: stripe.NewClient(apiKey), appBaseURL: appBaseURL}
 }
 
 // connectAccountCountry is the ISO country every Connect account is
@@ -251,105 +246,6 @@ func accountStatusFrom(acct *stripe.V2CoreAccount) AccountStatus {
 	return out
 }
 
-// CreateCustomer creates a Stripe Customer on accountID's connected
-// account, tagged with the Client's name and email and nothing else -- no
-// metadata, per #78's no-PHI-to-Stripe rule. The call is made with the
-// Params.StripeAccount on-behalf-of header set to accountID, per #78's
-// ticket body ("using the Stripe-Account association, not a separate
-// OAuth token per Practice"), rather than as a platform-level call.
-//
-// PostInvoiceHandler reaches this only when client_stripe_customers holds
-// no Customer for that (Client, connected account) yet (#780). There is
-// no test_clock parameter here and there must never be one: a simulation
-// run writes the mapping row itself, so the product finds a Customer and
-// this is never called for that Client.
-func (c *StripeAPIClient) CreateCustomer(ctx context.Context, accountID, customerEmail, customerName string) (string, error) {
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	cust, err := c.client.V1Customers.Create(ctx, &stripe.CustomerCreateParams{
-		StripeAccount: stripe.String(accountID),
-		Email:         stripe.String(customerEmail),
-		Name:          stripe.String(customerName),
-	})
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if err != nil {
-		return "", fmt.Errorf("payments: create stripe customer: %w", err)
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	return cust.ID, nil
-}
-
-// CreateInvoice creates a draft Stripe Invoice on behalf of accountID's
-// connected account: a draft Invoice billing customerID via
-// collection_method=send_invoice (so Stripe emails it once finalized
-// rather than auto-charging a saved card), and a single InvoiceItem for
-// amountCents described as description. Every call is made with the
-// Params.StripeAccount on-behalf-of header set to accountID, per #78's
-// ticket body, rather than as a platform-level call. Returns the draft
-// Invoice's id -- FinalizeInvoice makes it payable.
-//
-// The Customer is the caller's to resolve (#780): it is created once per
-// (Client, connected account) and reused by every later Invoice, so a
-// Client's whole billing history sits under one Customer rather than one
-// per bill.
-func (c *StripeAPIClient) CreateInvoice(ctx context.Context, accountID, customerID, description string, amountCents int64, dueAt time.Time) (string, error) {
-	onBehalfOf := stripe.Params{StripeAccount: stripe.String(accountID)}
-
-	// DueDate, not DaysUntilDue (#768). Stripe's API rejects
-	// collection_method=send_invoice without one of the two, and this used
-	// to be a hardcoded days_until_due=30 that was explicitly not a
-	// DoulaCloud policy. It is now the Practice's own payment terms, resolved
-	// to a single instant by the caller and sent verbatim, so the date
-	// Stripe prints on the Client's hosted invoice is the same date the
-	// invoices row carries rather than a second one derived from Stripe's
-	// clock.
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	inv, err := c.client.V1Invoices.Create(ctx, &stripe.InvoiceCreateParams{
-		Params:              onBehalfOf,
-		Customer:            stripe.String(customerID),
-		CollectionMethod:    stripe.String(string(stripe.InvoiceCollectionMethodSendInvoice)),
-		DueDate:             new(dueAt.Unix()),
-		StatementDescriptor: stripe.String(description),
-	})
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if err != nil {
-		return "", fmt.Errorf("payments: create stripe invoice: %w", err)
-	}
-
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	_, err = c.client.V1InvoiceItems.Create(ctx, &stripe.InvoiceItemCreateParams{
-		Params:      onBehalfOf,
-		Customer:    stripe.String(customerID),
-		Invoice:     stripe.String(inv.ID),
-		Amount:      new(amountCents),
-		Currency:    stripe.String(string(stripe.CurrencyUSD)),
-		Description: stripe.String(description),
-	})
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if err != nil {
-		return "", fmt.Errorf("payments: create stripe invoice item: %w", err)
-	}
-
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	return inv.ID, nil
-}
-
-// FinalizeInvoice finalizes invoiceID on accountID's connected account --
-// the transition that makes it payable and triggers Stripe's hosted
-// invoice email to the Customer -- and returns its hosted payment page URL
-// and Stripe's own `number`, which Stripe assigns only once finalized.
-func (c *StripeAPIClient) FinalizeInvoice(ctx context.Context, accountID, invoiceID string) (string, string, error) {
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	inv, err := c.client.V1Invoices.FinalizeInvoice(ctx, invoiceID, &stripe.InvoiceFinalizeInvoiceParams{
-		StripeAccount: stripe.String(accountID),
-	})
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if err != nil {
-		return "", "", fmt.Errorf("payments: finalize stripe invoice: %w", err)
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	return inv.HostedInvoiceURL, inv.Number, nil
-}
-
 // CreateRefund returns amountCents of paymentIntentID on accountID's
 // connected account and reports the Refund's id.
 func (c *StripeAPIClient) CreateRefund(ctx context.Context, accountID, paymentIntentID string, amountCents int64, idempotencyKey string) (string, error) {
@@ -376,169 +272,6 @@ func refundCreateParams(accountID, paymentIntentID string, amountCents int64, id
 	params.SetIdempotencyKey(idempotencyKey)
 	return params
 }
-
-// RetrieveInvoicePaymentReference reports the PaymentIntent id behind
-// invoiceID's payment, read from the InvoicePayment list rather than the
-// Invoice itself: under this SDK's API version an Invoice carries neither
-// payment_intent nor charge.
-func (c *StripeAPIClient) RetrieveInvoicePaymentReference(ctx context.Context, accountID, invoiceID string) (string, error) {
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	params := &stripe.InvoicePaymentListParams{Invoice: stripe.String(invoiceID)}
-	params.StripeAccount = stripe.String(accountID)
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	for payment, err := range c.client.V1InvoicePayments.List(ctx, params).All(ctx) {
-		// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-		if err != nil {
-			return "", fmt.Errorf("payments: list invoice payments: %w", err)
-		}
-		// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-		if payment.Payment != nil && payment.Payment.PaymentIntent != nil {
-			return payment.Payment.PaymentIntent.ID, nil
-		}
-	}
-	// No payment recorded against the invoice. Not an error -- the caller
-	// stores an empty reference rather than rejecting the webhook.
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	return "", nil
-}
-
-// RetrieveInvoiceFailedAttempt reads invoiceID's InvoicePayment list,
-// newest first, with each payment's PaymentIntent expanded. The newest
-// PaymentIntent's status says whether the attempt is waiting on her
-// (requires_action). After a failure Stripe detaches the PaymentIntent's
-// own payment_method, so last_payment_error's copy is the one that still
-// names the method.
-func (c *StripeAPIClient) RetrieveInvoiceFailedAttempt(ctx context.Context, accountID, invoiceID string) (FailedAttempt, error) {
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	params := &stripe.InvoicePaymentListParams{Invoice: stripe.String(invoiceID)}
-	params.StripeAccount = stripe.String(accountID)
-	params.AddExpand("data.payment.payment_intent")
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	var payments []*stripe.InvoicePayment
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	for payment, err := range c.client.V1InvoicePayments.List(ctx, params).All(ctx) {
-		// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-		if err != nil {
-			return FailedAttempt{}, fmt.Errorf("payments: list invoice payments: %w", err)
-		}
-		// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-		payments = append(payments, payment)
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	return failedAttemptOf(payments), nil
-}
-
-// failedAttemptOf reads a newest-first InvoicePayment list into a
-// FailedAttempt: waiting on her when the newest PaymentIntent requires
-// action, and the method of the most recent payment that failed.
-func failedAttemptOf(payments []*stripe.InvoicePayment) FailedAttempt {
-	var out FailedAttempt
-	if len(payments) > 0 && payments[0].Payment != nil && payments[0].Payment.PaymentIntent != nil {
-		out.AwaitingAction = payments[0].Payment.PaymentIntent.Status == stripe.PaymentIntentStatusRequiresAction
-	}
-	for _, payment := range payments {
-		if methodType := failedPaymentMethodType(payment); methodType != "" {
-			out.PaymentMethodType = methodType
-			break
-		}
-	}
-	return out
-}
-
-// failedPaymentMethodType is the method type an InvoicePayment's
-// expanded PaymentIntent last failed with, or "" when it carries none.
-func failedPaymentMethodType(payment *stripe.InvoicePayment) string {
-	if payment.Payment == nil || payment.Payment.PaymentIntent == nil {
-		return ""
-	}
-	failure := payment.Payment.PaymentIntent.LastPaymentError
-	if failure == nil || failure.PaymentMethod == nil {
-		return ""
-	}
-	return string(failure.PaymentMethod.Type)
-}
-
-// RetrievePaymentIntentInvoice reads the InvoicePayment list filtered by
-// paymentIntentID, with the PaymentIntent and its payment method
-// expanded: the one read that names the Invoice a PaymentIntent pays
-// under this SDK's API version, and says where the payment stands now.
-// The reverse lookup and the four-level expand were verified against a
-// paid Invoice on a Sandbox connected account (#2225).
-func (c *StripeAPIClient) RetrievePaymentIntentInvoice(ctx context.Context, accountID, paymentIntentID string) (InvoicePaymentIntent, error) {
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	params := paymentIntentInvoiceParams(accountID, paymentIntentID)
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	for payment, err := range c.client.V1InvoicePayments.List(ctx, params).All(ctx) {
-		// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-		if err != nil {
-			return InvoicePaymentIntent{}, fmt.Errorf("payments: list invoice payments for payment intent: %w", err)
-		}
-		// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-		return invoicePaymentIntentOf(payment), nil
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	return InvoicePaymentIntent{}, nil
-}
-
-// paymentIntentInvoiceParams builds RetrievePaymentIntentInvoice's list
-// request, split out so its filter and expand are testable without
-// Stripe.
-func paymentIntentInvoiceParams(accountID, paymentIntentID string) *stripe.InvoicePaymentListParams {
-	params := &stripe.InvoicePaymentListParams{
-		Payment: &stripe.InvoicePaymentListPaymentParams{
-			Type:          stripe.String("payment_intent"),
-			PaymentIntent: stripe.String(paymentIntentID),
-		},
-	}
-	params.StripeAccount = stripe.String(accountID)
-	params.AddExpand("data.payment.payment_intent.payment_method")
-	return params
-}
-
-// invoicePaymentIntentOf reads one InvoicePayment, its PaymentIntent
-// expanded, into what the processing webhook needs.
-func invoicePaymentIntentOf(payment *stripe.InvoicePayment) InvoicePaymentIntent {
-	var out InvoicePaymentIntent
-	if payment.Invoice != nil {
-		out.StripeInvoiceID = payment.Invoice.ID
-	}
-	if payment.Payment == nil || payment.Payment.PaymentIntent == nil {
-		return out
-	}
-	intent := payment.Payment.PaymentIntent
-	out.Status = string(intent.Status)
-	if intent.PaymentMethod != nil {
-		out.PaymentMethodType = string(intent.PaymentMethod.Type)
-	}
-	return out
-}
-
-// RetrieveInvoiceClientSecret retrieves invoiceID with `confirmation_secret`
-// expanded and returns its client secret -- the one thing the Payment
-// Element needs to pay the Invoice (#1020). Verified against the Sandbox in
-// docs/research/client-in-chrome-payment-connect-standard.md.
-func (c *StripeAPIClient) RetrieveInvoiceClientSecret(ctx context.Context, accountID, invoiceID string) (string, error) {
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	params := &stripe.InvoiceRetrieveParams{}
-	params.StripeAccount = stripe.String(accountID)
-	params.AddExpand("confirmation_secret")
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	inv, err := c.client.V1Invoices.Retrieve(ctx, invoiceID, params)
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if err != nil {
-		return "", fmt.Errorf("payments: retrieve stripe invoice confirmation secret: %w", err)
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if inv.ConfirmationSecret == nil || inv.ConfirmationSecret.ClientSecret == "" {
-		return "", errNoClientSecret
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	return inv.ConfirmationSecret.ClientSecret, nil
-}
-
-// errNoClientSecret is what a Stripe Invoice with no confirmation secret
-// reads as: it is not payable through the Element.
-var errNoClientSecret = errors.New("payments: stripe invoice has no confirmation secret")
 
 // CreatePaymentIntent creates the one PaymentIntent that pays an Invoice,
 // on accountID's connected account.
@@ -619,98 +352,6 @@ func paymentIntentOf(pi *stripe.PaymentIntent) PaymentIntent {
 		out.PaymentMethodType = string(pi.PaymentMethod.Type)
 	}
 	return out
-}
-
-// DeleteCustomer deletes customerID on accountID's connected account.
-// Verified against the Sandbox on #394: DELETE /v1/customers/:id with the
-// Stripe-Account header works on a connected account, and answers with
-// the deleted object. A Customer Stripe no longer knows is treated as
-// success -- a retried erasure must not fail on work it already did.
-func (c *StripeAPIClient) DeleteCustomer(ctx context.Context, accountID, customerID string) error {
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	_, err := c.client.V1Customers.Delete(ctx, customerID, &stripe.CustomerDeleteParams{
-		StripeAccount: stripe.String(accountID),
-	})
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	var serr *stripe.Error
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if errors.As(err, &serr) && serr.HTTPStatusCode == http.StatusNotFound {
-		// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-		return nil
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if err != nil {
-		// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-		return fmt.Errorf("payments: delete stripe customer: %w", err)
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	return nil
-}
-
-// redactionJobPath is Stripe's Privacy Redaction Jobs endpoint. It is
-// reached through RawRequest rather than a typed service because
-// stripe-go v86 carries no binding for it -- Redaction Jobs is in public
-// preview, and preview surfaces are exactly what RawRequest exists for.
-const redactionJobPath = "/v1/privacy/redaction_jobs"
-
-// redactionJobAPIVersion is the preview API version the Redaction Jobs
-// endpoint is published under. It is pinned here rather than following
-// the SDK's default, because a preview endpoint is not addressable from
-// a GA version.
-const redactionJobAPIVersion = "2026-06-24.preview"
-
-// CreateRedactionJob asks Stripe to redact customerID and every object
-// underneath it on accountID's connected account, and returns the job's
-// id. Creating a job does not redact anything by itself -- Stripe first
-// validates every related object, then the job has to be run -- so this
-// is the first half of the act, and the job's own webhook reports the
-// rest.
-//
-// Known state on #394: this endpoint answers "Unrecognized request URL"
-// on the DoulaCloud Stripe account today, under both /v1 and /v2 and
-// under every preview Stripe-Version tried. Redaction Jobs is in public
-// preview and is not enabled on the account; enabling it is a request to
-// Stripe, not a code change. The call is written against the documented
-// shape so that the day it is enabled nothing here changes, and until
-// then it fails loudly through the outbox's dead-letter path rather than
-// quietly reporting an erasure finished that is not.
-func (c *StripeAPIClient) CreateRedactionJob(ctx context.Context, accountID, customerID string) (string, error) {
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	backend, err := stripe.GetRawRequestBackend(stripe.APIBackend)
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if err != nil {
-		// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-		return "", fmt.Errorf("payments: raw request backend: %w", err)
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	// The preview API version rides as an explicit header rather than a
-	// param: a preview endpoint is not addressable from the SDK's pinned
-	// GA version, and stripe.Params has no version override field.
-	params := &stripe.RawParams{
-		StripeAccount: stripe.String(accountID),
-		Context:       ctx,
-		Headers:       http.Header{"Stripe-Version": []string{redactionJobAPIVersion}},
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	body := "objects[customers][]=" + url.QueryEscape(customerID)
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	resp, err := backend.RawRequest(http.MethodPost, redactionJobPath, c.apiKey, body, params)
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if err != nil {
-		// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-		return "", fmt.Errorf("payments: create stripe redaction job: %w", err)
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	var job struct {
-		ID string `json:"id"`
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	if err := json.Unmarshal(resp.RawJSON, &job); err != nil {
-		// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-		return "", fmt.Errorf("payments: decode stripe redaction job: %w", err)
-	}
-	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	return job.ID, nil
 }
 
 // VerifyWebhookSignature verifies payload against Stripe's HMAC-SHA256

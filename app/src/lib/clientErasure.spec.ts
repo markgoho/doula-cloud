@@ -48,7 +48,6 @@ describe('eraseClient', () => {
 	it('posts to the erasure path and returns the outcome', async () => {
 		const outcome = {
 			erasedAt: '2027-02-01T00:00:00Z',
-			stripeCustomersQueued: 0,
 			portalAccountQueued: false
 		};
 		const fetcher = vi.fn().mockResolvedValue(response(outcome));
@@ -58,20 +57,6 @@ describe('eraseClient', () => {
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients/client-1/erasure', {
 			method: 'POST'
 		});
-		expect(result).toEqual(outcome);
-	});
-
-	it('carries the Stripe redaction eligibility date through unchanged', async () => {
-		const outcome = {
-			erasedAt: '2027-02-01T00:00:00Z',
-			stripeRedactionEligibleAt: '2027-05-02T00:00:00Z',
-			stripeCustomersQueued: 1,
-			portalAccountQueued: true
-		};
-		const fetcher = vi.fn().mockResolvedValue(response(outcome));
-
-		const result = await eraseClient(fetcher, 'practice-1', 'client-1');
-
 		expect(result).toEqual(outcome);
 	});
 

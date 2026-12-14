@@ -24,7 +24,7 @@ The other three candidates lose on recorded decisions rather than on cost.
 
 So **`APP_BASE_URL` keeps its local default and `EXPECTED_ORIGINS` is left alone**. `docs/environment.md`'s tunnel instruction applies to a walk that needs Stripe to reach a public URL; a run does not, because `stripe listen` is that reach.
 
-The one Stripe cost that binds the sandbox is that a **test clock holds at most three Customers** and is **deleted 30 real days after creation** ([#762](https://github.com/markgoho/doula-cloud/issues/762)). The client book, not the Practice count, sizes the number of clocks, and 30 real days is the hard expiry on the Stripe half of a world.
+No Stripe cost binds the sandbox: no Client has a Customer at Stripe, so there are no test clocks to size or expire ([#3428](https://github.com/markgoho/doula-cloud/issues/3428)).
 
 ## How a persona receives her email
 
@@ -67,7 +67,7 @@ Every run README carries the line that its timings are local lower bounds.
 
 Today `app/e2e/stack.ts:279` tears the stack down with `compose down -v`, which destroys the Postgres volume and the in-memory fake GCS bucket; the connected Stripe account made during a session does not survive it either. That makes a run one unbroken sitting, which twenty-two people walking six months will not reliably fit inside.
 
-**A run can be stopped and resumed.** Everything stateful already survives if the volume is kept — the rows, `sim.offset_row`, and Stripe's test clocks, which live at Stripe. What a resume rebuilds is browser contexts and sign-ins, which the harness must do anyway: a persona holds her session until a jump longer than 12 h and then signs in again, because the Firebase ID-token verifier is hard-wired to real time. So resume costs a keep-the-volume path in `stack.ts` and a documented restart, and it buys back jump granularity as an observational choice rather than a scheduling constraint.
+**A run can be stopped and resumed.** Everything stateful already survives if the volume is kept — the rows and `sim.offset_row`. What a resume rebuilds is browser contexts and sign-ins, which the harness must do anyway: a persona holds her session until a jump longer than 12 h and then signs in again, because the Firebase ID-token verifier is hard-wired to real time. So resume costs a keep-the-volume path in `stack.ts` and a documented restart, and it buys back jump granularity as an observational choice rather than a scheduling constraint.
 
 **A world is kept until the next run starts, and never longer than 30 real days.** A filed finding is read and re-read in the days after a run, and reproducing one against the world that produced it is worth a volume. Past 30 days Stripe has deleted the test clocks, so half the world silently no longer exists — a world older than its clocks is a trap. The run README records that the world was kept and when it expires.
 

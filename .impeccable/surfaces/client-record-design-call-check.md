@@ -42,8 +42,7 @@ The findings come first, starting with the ones that would break a build or that
    - a pending invite is revoked;
    - the field values are overwritten by the fold rule;
    - two sealed Activity trails stay apart for good;
-   - both Credits stay spent;
-   - the absorbed record's Stripe Customers stay behind.
+   - both Credits stay spent.
 
    The proposed one line, "Joining cannot be undone", plus a search does not show enough. **Corrected decision:** the `?match=` page reads E7's preview and lists:
    - which record is kept;

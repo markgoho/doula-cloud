@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-	"time"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/apierrtest"
@@ -35,36 +34,6 @@ func TestEraseEligibilityHandler_ClearWithNoInvoices(t *testing.T) {
 	if out.UnsettledInvoices == nil || len(out.UnsettledInvoices) != 0 {
 		t.Fatalf("unsettledInvoices = %+v, want an empty slice", out.UnsettledInvoices)
 	}
-	if out.StripeRedactionEligibleAt != nil {
-		t.Fatalf("stripeRedactionEligibleAt = %v, want absent for a Client never billed on Stripe", out.StripeRedactionEligibleAt)
-	}
-}
-
-// TestEraseEligibilityHandler_GivesTheDateStripeCanRedact -- before the act,
-// the Owner reads the date the erasure would report: the last of her
-// Customers' 90-day floors, here a 30-day-old invoice's, about 60 days away.
-func TestEraseEligibilityHandler_GivesTheDateStripeCanRedact(t *testing.T) {
-	e := newEraseEnv(t)
-	seedInvoicedClient(t, e.DB, e.Practice.ID, e.ClientID, "cus_month_old", "paid", 30*24*time.Hour)
-
-	out := e.eligibility()
-	if out.StripeRedactionEligibleAt == nil {
-		t.Fatal("stripeRedactionEligibleAt is absent, want the 30-day-old invoice's floor")
-	}
-	if wait := time.Until(*out.StripeRedactionEligibleAt); wait < 59*24*time.Hour || wait > 61*24*time.Hour {
-		t.Fatalf("stripeRedactionEligibleAt is %v away, want about 60 days", wait)
-	}
-}
-
-// TestEraseEligibilityHandler_NoDateWhenStripeCanRedactNow -- every payment
-// record already past Stripe's floor leaves nothing to wait for.
-func TestEraseEligibilityHandler_NoDateWhenStripeCanRedactNow(t *testing.T) {
-	e := newEraseEnv(t)
-	seedInvoicedClient(t, e.DB, e.Practice.ID, e.ClientID, "cus_old", "paid", 200*24*time.Hour)
-
-	if out := e.eligibility(); out.StripeRedactionEligibleAt != nil {
-		t.Fatalf("stripeRedactionEligibleAt = %v, want absent once every record is past the floor", out.StripeRedactionEligibleAt)
-	}
 }
 
 // TestEraseEligibilityHandler_NamesUnsettledInvoicesOnly -- the same
@@ -73,8 +42,8 @@ func TestEraseEligibilityHandler_NoDateWhenStripeCanRedactNow(t *testing.T) {
 // have named too.
 func TestEraseEligibilityHandler_NamesUnsettledInvoicesOnly(t *testing.T) {
 	e := newEraseEnv(t)
-	seedInvoicedClient(t, e.DB, e.Practice.ID, e.ClientID, "cus_open", "open", time.Hour)
-	seedInvoicedClient(t, e.DB, e.Practice.ID, e.ClientID, "cus_paid", "paid", time.Hour)
+	seedInvoicedClient(t, e.DB, e.Practice.ID, e.ClientID, "cus_open", "open")
+	seedInvoicedClient(t, e.DB, e.Practice.ID, e.ClientID, "cus_paid", "paid")
 
 	out := e.eligibility()
 	if len(out.UnsettledInvoices) != 1 {
@@ -115,7 +84,7 @@ func TestEraseEligibilityHandler_NamesUnsettledInvoicesOnly(t *testing.T) {
 // Stripe: no stripe_payment_intent_id, named by its own INV- reference.
 func (e *eraseEnv) seedByHandUnsettledInvoice(reference string) {
 	e.T.Helper()
-	seedInvoicedClient(e.T, e.DB, e.Practice.ID, e.ClientID, "cus_byhand", openInvoiceStatus, time.Hour)
+	seedInvoicedClient(e.T, e.DB, e.Practice.ID, e.ClientID, "cus_byhand", openInvoiceStatus)
 	if _, err := e.DB.Admin.ExecContext(e.T.Context(),
 		`UPDATE invoices SET stripe_payment_intent_id = NULL, reference = $1 WHERE practice_id = $2`, reference, e.Practice.ID,
 	); err != nil {

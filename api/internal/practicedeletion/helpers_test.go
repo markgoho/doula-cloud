@@ -12,7 +12,6 @@ import (
 	"doula-cloud/api/internal/practicedeletion"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
-	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -33,7 +32,7 @@ type env struct {
 func newEnv(t *testing.T, role fixture.StaffOption) *env {
 	t.Helper()
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, _ *sql.DB) {
-		client.Mount(g, ir, tasknudge.NoOpEnqueuer{})
+		client.Mount(g, ir)
 		practicedeletion.Mount(g, ir)
 	}
 	return &env{fixture.NewScene(t, mount, fixture.SignedInAs(role))}

@@ -1355,7 +1355,7 @@ export function eraseClientRecord(practiceId: string, clientId: string, erasedBy
 		 DELETE FROM client_data_keys WHERE client_id = ${client}::uuid;
 		 INSERT INTO activity (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id, created_at)
 		   VALUES (${sqlLiteral(practiceId)}, 'client', ${client}::uuid, 'erased',
-		     '{"contracts":0,"contractsVoided":0,"offers":0,"stripeCustomers":0,"portalAccount":false,"paymentNotes":0,"paymentReversalReasons":0,"absorbedRecords":0,"idempotencyKeys":0}'::jsonb,
+		     '{"contracts":0,"contractsVoided":0,"offers":0,"portalAccount":false,"paymentNotes":0,"paymentReversalReasons":0,"absorbedRecords":0,"idempotencyKeys":0}'::jsonb,
 		     'staff', ${staff}::uuid, ${moment})`
 	);
 }

@@ -33,12 +33,6 @@ const (
 	EngagementRequest OutboxType = "engagement-request"
 	SiteBuild         OutboxType = "site-build"
 	MFARecoveryCode   OutboxType = "mfa-recovery-code"
-	// ClientErasure is the only nudge target that carries no mail at
-	// all -- its worker calls Stripe and Identity Platform (#394,
-	// ADR-0027). It rides the same machinery because the shape is the
-	// same: durable rows, retried with backoff, dead-lettered when they
-	// stop being worth retrying.
-	ClientErasure OutboxType = "client-erasure"
 	// ConnectNudge is #917's "your Practice still has to connect Stripe"
 	// mail, and the only nudge target a Staff member presses a button to
 	// queue rather than a webhook or a background transition queueing it

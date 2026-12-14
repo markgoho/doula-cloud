@@ -17,22 +17,10 @@ package payments
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"doula-cloud/api/internal/cardpayments"
 )
-
-// InvoiceLineItemDescription is the fixed line-item description and
-// Stripe statement descriptor every Invoice uses -- unconditional, not a
-// default, per #78's no-PHI-to-Stripe rule (a Client's identity must
-// never be paired with anything that implies a health condition, on the
-// Stripe dashboard, a card statement, or the invoice email). Passed
-// through the Client port as an explicit parameter, rather than baked
-// into StripeAPIClient.CreateInvoice alone, so PostInvoiceHandler's tests
-// can assert -- via FakeClient -- that this constant, and nothing
-// request-supplied, is what actually reaches Stripe.
-const InvoiceLineItemDescription = "Professional services"
 
 // diffKeyAmountCents is the Activity-log diff key every money-moving
 // write in this package marshals its amount under (raising an Invoice,
@@ -152,56 +140,6 @@ type Client interface {
 	// rather than trusting that, since
 	// practices.stripe_connect_requirements_due is NOT NULL.
 	RetrieveAccount(ctx context.Context, accountID string) (AccountStatus, error)
-	// CreateCustomer creates a Stripe Customer on accountID's connected
-	// account, carrying the Client's name and email and nothing else -- no
-	// metadata, per #78's no-PHI-to-Stripe rule.
-	//
-	// It is separate from CreateInvoice because a Client has at most one
-	// Stripe Customer per connected account (#780,
-	// client_stripe_customers): the caller resolves that mapping first and
-	// reaches this only when the Client has no Customer on the account
-	// yet. Nothing here decides whether a Customer is needed -- the
-	// database does, which is what lets a simulation run pre-create the
-	// Customer against a test clock and leave the product with nothing to
-	// create.
-	CreateCustomer(ctx context.Context, accountID, customerEmail, customerName string) (customerID string, err error)
-	// CreateInvoice creates a Stripe Invoice (draft, not yet finalized) on
-	// behalf of accountID's connected account, billing customerID
-	// amountCents for a single line item read as description (always
-	// InvoiceLineItemDescription in production). Returns the created
-	// Invoice's id.
-	//
-	// customerID is resolved by the caller, never created here: see
-	// CreateCustomer.
-	//
-	// dueAt (#768) is the exact instant the Invoice falls due, computed
-	// once by the caller from the Practice's payment terms and stored on
-	// the invoices row unchanged. It is passed as a date rather than a
-	// day count on purpose: a day count would let Stripe derive its own
-	// due date from its own clock, so the date printed on the Client's
-	// hosted invoice and the date the Practice's book ages against could
-	// differ by a day and neither would be wrong.
-	CreateInvoice(ctx context.Context, accountID, customerID, description string, amountCents int64, dueAt time.Time) (invoiceID string, err error)
-	// DeleteCustomer deletes customerID on accountID's connected account.
-	// #394's erasure calls it first, before any redaction: Stripe's own
-	// recommendation, because a deleted Customer cannot take on new
-	// transactions that would push the redaction eligibility date out
-	// again. A Customer Stripe does not know is success, not an error --
-	// a retried erasure must be a no-op.
-	DeleteCustomer(ctx context.Context, accountID, customerID string) error
-	// CreateRedactionJob asks Stripe to redact customerID and every
-	// transaction under it, on accountID's connected account. Stripe
-	// will not redact most transactions until 90 days after they are
-	// taken, so the caller must not reach this before that date --
-	// erasure schedules it rather than attempting it (ADR-0027).
-	CreateRedactionJob(ctx context.Context, accountID, customerID string) (jobID string, err error)
-	// FinalizeInvoice finalizes invoiceID on accountID's connected
-	// account, making it payable, and returns its hosted payment page URL
-	// and Stripe's own human-readable `number` -- assigned only at
-	// finalization, which is why #271's by-hand Invoice reference and this
-	// one are captured at two different points in PostInvoiceHandler
-	// rather than both up front.
-	FinalizeInvoice(ctx context.Context, accountID, invoiceID string) (hostedInvoiceURL, number string, err error)
 	// CreateRefund returns amountCents of paymentIntentID to the Client's card
 	// on accountID's connected account (#3425, ADR-0076) and reports the
 	// Stripe Refund's id, which DoulaCloud stores on its own Refund row and
@@ -212,51 +150,6 @@ type Client interface {
 	// it has already returned, so a retried call returns the Refund the first
 	// one made. Stripe enforces its own cap on what a PaymentIntent can return.
 	CreateRefund(ctx context.Context, accountID, paymentIntentID string, amountCents int64, idempotencyKey string) (refundID string, err error)
-	// RetrieveInvoicePaymentReference reports the Stripe id that identifies
-	// how invoiceID was actually paid -- the PaymentIntent id -- for the
-	// payments row's audit trail.
-	//
-	// It is a separate call because the invoice.paid *event* no longer
-	// carries it. Under API version 2026-07-29.dahlia an Invoice object has
-	// no payment_intent and no charge field at all; the mapping moved to
-	// the InvoicePayment object, which webhook payloads never include
-	// (verified against the Sandbox, #247). Returns an empty string, and no
-	// error, if Stripe reports no payment for the invoice -- a missing
-	// reference must not fail an otherwise good webhook.
-	RetrieveInvoicePaymentReference(ctx context.Context, accountID, invoiceID string) (reference string, err error)
-	// RetrieveInvoiceFailedAttempt reads what the invoice.payment_failed
-	// webhook needs about invoiceID's latest attempt (#2224, #2225): the
-	// Stripe payment method type of the attempt that most recently failed
-	// -- "card", "us_bank_account" and so on, "" when Stripe names none --
-	// and whether the newest attempt is instead waiting on her, a redirect
-	// method (Klarna) or a card's 3-D Secure check she has not finished.
-	// Stripe sends invoice.payment_failed beside
-	// invoice.payment_action_required for that case too (seen in the
-	// Sandbox on #2225), and nothing has failed. The event names neither
-	// fact, for the reason RetrieveInvoicePaymentReference gives.
-	RetrieveInvoiceFailedAttempt(ctx context.Context, accountID, invoiceID string) (FailedAttempt, error)
-	// RetrievePaymentIntentInvoice reports which Invoice paymentIntentID
-	// pays on accountID's connected account, with the PaymentIntent's
-	// status as it is now and its method type, for the
-	// payment_intent.processing webhook (#2225). Under API version
-	// 2026-07-29.dahlia a PaymentIntent names no Invoice, so the answer is
-	// read from the InvoicePayment list filtered by the PaymentIntent.
-	// Returns the zero value, and no error, when Stripe lists no Invoice
-	// for it.
-	RetrievePaymentIntentInvoice(ctx context.Context, accountID, paymentIntentID string) (InvoicePaymentIntent, error)
-	// RetrieveInvoiceClientSecret reads the Payment Element's client secret
-	// for a finalized invoiceID on accountID's connected account: the
-	// PaymentIntent's `client_secret`, exposed on the Invoice as
-	// `confirmation_secret` when it is retrieved with that field expanded
-	// (#980, #1020). Mounting the Element with this secret and
-	// `stripeAccount` pays the Invoice as a direct charge, and the same
-	// `invoice.paid` event follows as when it is paid on Stripe's hosted page.
-	//
-	// It is a live call on every use and its result is a bearer credential
-	// for one payment, so it is never stored and never part of the Invoice
-	// read (#1011). An empty secret is an error: an Invoice that carries none
-	// is not payable, and the caller must not hand the browser a blank one.
-	RetrieveInvoiceClientSecret(ctx context.Context, accountID, invoiceID string) (clientSecret string, err error)
 	// CreatePaymentIntent creates the PaymentIntent a Client pays one Invoice
 	// with, on accountID's connected account (#3424, ADR-0076): a direct
 	// charge for amountCents in currency with automatic payment methods, and
@@ -310,25 +203,6 @@ type AccountEvent struct {
 	Livemode  bool
 }
 
-// FailedAttempt is what Client.RetrieveInvoiceFailedAttempt reads about
-// an Invoice's latest attempt to be paid.
-type FailedAttempt struct {
-	PaymentMethodType string
-	AwaitingAction    bool
-}
-
-// InvoicePaymentIntent is what Client.RetrievePaymentIntentInvoice reads
-// about one PaymentIntent (#2225): the Stripe Invoice it pays ("" when it
-// pays none), its status at the moment it was asked -- which is what
-// tells a late delivery of payment_intent.processing from a payment
-// still on its way -- and its payment method type ("us_bank_account"),
-// "" when Stripe names none.
-type InvoicePaymentIntent struct {
-	StripeInvoiceID   string
-	Status            string
-	PaymentMethodType string
-}
-
 // PaymentIntent is what CreatePaymentIntent and RetrievePaymentIntent read
 // about one PaymentIntent: its id, the client secret the Payment Element is
 // mounted with (a bearer credential for one payment, never stored), and its
@@ -352,7 +226,3 @@ type WebhookEvent struct {
 	Data     []byte
 	Livemode bool
 }
-
-// errRetiredPortMethod is what a Stripe Invoice call no one makes any more
-// returns until #3425 and #3428 delete it from the port.
-var errRetiredPortMethod = errors.New("payments: this Stripe call is no longer made")
