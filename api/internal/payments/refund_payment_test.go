@@ -358,81 +358,42 @@ func TestPostRefundPaymentHandler_RefundRowIsNotATarget(t *testing.T) {
 	e.refuseRefund(invoiceID, refundID, checkRefund(50), http.StatusNotFound, payments.MsgPaymentNotRefundable)
 }
 
-// TestPostRefundPaymentHandler_StripeCardPaymentIssuesRefundCreditNote
-// proves a card Payment Stripe still holds is returned by a credit note
-// carrying refund_amount -- not out_of_band -- with no method, since
-// Stripe moved the money and there is no way-it-went-back to name; and
-// that the row stores the Refund object's id as its echo key.
-func TestPostRefundPaymentHandler_StripeCardPaymentIssuesRefundCreditNote(t *testing.T) {
+// TestPostRefundPaymentHandler_CardPaymentIsRefusedUntilRefundsMoveHere
+// proves a card Payment cannot be refunded from DoulaCloud yet (#3425): the
+// answer is a 409 saying where to do it, and nothing is recorded or sent.
+func TestPostRefundPaymentHandler_CardPaymentIsRefusedUntilRefundsMoveHere(t *testing.T) {
 	e := newEnv(t, connected())
-	_, invoiceID := e.seedStripeInvoice("in_refund_card", invoiceStatusOpen, 15000)
+	engagementID, invoiceID := e.seedStripeInvoice("pi_refund_card", invoiceStatusPaid, 15000)
 	paymentID := seedStripePayment(t, e.DB, invoiceID, 15000, "pi_refund_card")
 
 	e.expect(http.MethodPost, refundPath(invoiceID, paymentID), http.StatusBadRequest, reqtest.JSON(checkRefund(5000)))
-
-	out := e.refund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 5000})
-
-	if len(e.Stripe.RefundCreditNoteCalls) != 1 {
-		t.Fatalf("credit note calls = %d, want 1", len(e.Stripe.RefundCreditNoteCalls))
-	}
-	want := payments.FakeRefundCreditNoteCall{AccountID: e.AccountID, InvoiceID: "in_refund_card", AmountCents: 5000, OutOfBand: false}
-	if got := e.Stripe.RefundCreditNoteCalls[0]; got != want {
-		t.Fatalf("credit note call = %+v, want %+v", got, want)
-	}
-	row := refundRowByID(t, e.DB, out.ID)
-	if row.method != nil {
-		t.Fatalf("card refund method = %q, want none", *row.method)
-	}
-	if row.stripeReference == nil || len(*row.stripeReference) < 3 || (*row.stripeReference)[:3] != "re_" {
-		t.Fatalf("card refund reference = %v, want the Refund object's re_ id", row.stripeReference)
-	}
-	if status := invoiceStatusFor(t, e.DB, invoiceID); status != invoiceStatusPaid {
-		t.Fatalf("invoice status = %q, want %q", status, invoiceStatusPaid)
-	}
-}
-
-// TestPostRefundPaymentHandler_StripeOutOfBandPaymentRecordsCreditNote
-// proves a Payment recorded against a Stripe-backed Invoice with
-// paid_out_of_band -- money Stripe never held -- is returned by a credit
-// note carrying out_of_band_amount, still names how the Practice sent it
-// back, and stores the credit note's own id.
-func TestPostRefundPaymentHandler_StripeOutOfBandPaymentRecordsCreditNote(t *testing.T) {
-	e := newEnv(t, connected())
-	_, invoiceID := e.seedStripeInvoice("in_refund_oob", invoiceStatusOpen, 15000)
-	paymentID := e.record(invoiceID)
-
-	out := e.refund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 15000, Method: payments.PaymentMethodCheck, Note: "check #2201 mailed back"})
-
-	want := payments.FakeRefundCreditNoteCall{AccountID: e.AccountID, InvoiceID: "in_refund_oob", AmountCents: 15000, OutOfBand: true}
-	if len(e.Stripe.RefundCreditNoteCalls) != 1 || e.Stripe.RefundCreditNoteCalls[0] != want {
-		t.Fatalf("credit note calls = %+v, want exactly %+v", e.Stripe.RefundCreditNoteCalls, want)
-	}
-	row := refundRowByID(t, e.DB, out.ID)
-	if row.method == nil || *row.method != "check" {
-		t.Fatalf("out-of-band refund method = %v, want check", row.method)
-	}
-	if row.stripeReference == nil || (*row.stripeReference)[:3] != "cn_" {
-		t.Fatalf("out-of-band refund reference = %v, want the credit note's cn_ id", row.stripeReference)
-	}
-}
-
-// TestPostRefundPaymentHandler_StripeFailureRecordsNothing proves the
-// fail-closed rule the manual-payment path already follows: a Stripe
-// refusal saves nothing locally, and the caller is told why.
-func TestPostRefundPaymentHandler_StripeFailureRecordsNothing(t *testing.T) {
-	stripe := payments.NewFakeClient()
-	stripe.RefundCreditNoteErr = errStripeFake
-	e := newEnv(t, withStripe(stripe), connected())
-	engagementID, invoiceID := e.seedStripeInvoice("in_refund_fail", invoiceStatusOpen, 15000)
-	paymentID := seedStripePayment(t, e.DB, invoiceID, 15000, "pi_refund_fail")
-
-	e.refuseRefund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 5000}, http.StatusBadGateway, payments.MsgStripeRefundFailed)
+	e.refuseRefund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 5000}, http.StatusConflict, payments.MsgCardRefundNotAvailable)
 
 	if got := paymentRowCount(t, e.DB, invoiceID); got != 1 {
 		t.Fatalf("payments for invoice = %d, want only the original", got)
 	}
 	if got := len(refundActivityDiffs(t, e.DB, engagementID)); got != 0 {
 		t.Fatalf("payment_refunded activity rows = %d, want 0", got)
+	}
+}
+
+// TestPostRefundPaymentHandler_ManualPaymentOnACardInvoiceRefundsLocally
+// proves money a Practice recorded by hand against a card-mode Invoice is
+// returned the same way as on any Invoice: a Refund row naming how it went
+// back, with no call to Stripe.
+func TestPostRefundPaymentHandler_ManualPaymentOnACardInvoiceRefundsLocally(t *testing.T) {
+	e := newEnv(t, connected())
+	_, invoiceID := e.seedStripeInvoice("pi_refund_manual", invoiceStatusOpen, 15000)
+	paymentID := e.record(invoiceID)
+
+	out := e.refund(invoiceID, paymentID, payments.RefundPaymentRequest{AmountCents: 15000, Method: payments.PaymentMethodCheck, Note: "check #2201 mailed back"})
+
+	row := refundRowByID(t, e.DB, out.ID)
+	if row.method == nil || *row.method != "check" {
+		t.Fatalf("refund method = %v, want check", row.method)
+	}
+	if row.stripeReference != nil {
+		t.Fatalf("refund reference = %q, want none: no Stripe object was made", *row.stripeReference)
 	}
 }
 

@@ -35,6 +35,11 @@ func newPayWorld(t *testing.T, uid string) payWorld {
 	return payWorld{db, me, fake, newClientMoneyServerWith(t, db, fake), portalSession(t, db, uid)}
 }
 
+// paymentIntentCalls is how many times the pay screen reached Stripe.
+func (w payWorld) paymentIntentCalls() int {
+	return len(w.stripe.CreatePaymentIntentCalls) + len(w.stripe.RetrievePaymentIntentCalls)
+}
+
 // get asks for the pay secret of invoiceID under this Client's Engagement.
 func (w payWorld) get(t *testing.T, invoiceID string) (int, string) {
 	t.Helper()
@@ -66,8 +71,8 @@ func TestClientGetPayment_RefusesWhatCannotBePaid(t *testing.T) {
 			t.Errorf("%s: status %d body %s, want %d containing %q", name, status, body, c.status, c.text)
 		}
 	}
-	if len(w.stripe.ClientSecretCalls) != 0 {
-		t.Fatalf("a refused Invoice reached Stripe: %+v", w.stripe.ClientSecretCalls)
+	if w.paymentIntentCalls() != 0 {
+		t.Fatalf("a refused Invoice reached Stripe: %+v", w.stripe.CreatePaymentIntentCalls)
 	}
 }
 
@@ -80,17 +85,16 @@ func TestClientGetPayment_NeverReachesAnInvoiceThatIsNotHers(t *testing.T) {
 	seedConnectAccount(t, w.db, other.practiceID, "acct_other")
 	second := testdb.Scalar[string](t, w.db.Admin, `INSERT INTO engagements (client_id, practice_id, kind) VALUES ($1, $2, 'birth') RETURNING id`,
 		w.me.clientID, w.me.practiceID)
-	draft := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, "in_nm_draft", invoiceStatusDraft, 100, time.Now())
 	theirs := seedInvoice(t, w.db, other.practiceID, other.contractID, "in_nm_theirs", invoiceStatusOpen, 100, time.Now())
 	elsewhere := seedInvoice(t, w.db, w.me.practiceID, seedSignedContract(t, w.db, second), "in_nm_second", invoiceStatusOpen, 100, time.Now())
 
-	for name, id := range map[string]string{invoiceStatusDraft: draft, "another Client's": theirs, "another Engagement's": elsewhere, "malformed": notAUUID} {
+	for name, id := range map[string]string{"another Client's": theirs, "another Engagement's": elsewhere, "malformed": notAUUID} {
 		if status, body := w.get(t, id); status != http.StatusNotFound {
 			t.Errorf("%s: status = %d, want 404; body %s", name, status, body)
 		}
 	}
-	if len(w.stripe.ClientSecretCalls) != 0 {
-		t.Fatalf("an Invoice that is not hers reached Stripe: %+v", w.stripe.ClientSecretCalls)
+	if w.paymentIntentCalls() != 0 {
+		t.Fatalf("an Invoice that is not hers reached Stripe: %+v", w.stripe.CreatePaymentIntentCalls)
 	}
 }
 
@@ -107,7 +111,7 @@ func TestClientGetPayment_RefusesWhileThePracticeCannotTakeACard(t *testing.T) {
 		!strings.Contains(body, `"code":"CARD_PAYMENTS_NOT_SET_UP"`) {
 		t.Fatalf("status %d body %s, want 409 naming the Practice under its own code", status, body)
 	}
-	if len(w.stripe.ClientSecretCalls) != 0 {
+	if w.paymentIntentCalls() != 0 {
 		t.Fatal("a Practice that cannot take a card reached Stripe")
 	}
 }
@@ -124,15 +128,15 @@ func TestClientGetPayment_RefusesWithNoPublishableKey(t *testing.T) {
 		!strings.Contains(body, `"code":"FAILED_PRECONDITION"`) {
 		t.Fatalf("status %d body %s, want a 409, the generic code, and no secret", status, body)
 	}
-	if len(w.stripe.ClientSecretCalls) != 0 {
+	if w.paymentIntentCalls() != 0 {
 		t.Fatal("a deployment with no publishable key reached Stripe")
 	}
 }
 
 func TestClientGetPayment_AStripeFailureIsARetryableRefusalNotACredential(t *testing.T) {
 	w := newPayWorld(t, "pay-stripe-down")
-	invoiceID := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, "in_sd", invoiceStatusOpen, 100, time.Now())
-	w.stripe.ClientSecretErr = errors.New("stripe: boom")
+	invoiceID := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, "", invoiceStatusOpen, 100, time.Now())
+	w.stripe.CreatePaymentIntentErr = errors.New("stripe: boom")
 
 	status, body := w.get(t, invoiceID)
 	if status != http.StatusBadGateway || !strings.Contains(body, "Try again") {
@@ -160,7 +164,7 @@ func TestClientGetPayment_RefusesAStaffSession(t *testing.T) {
 // Stripe, so one session is capped (docs/api-design.md section 6).
 func TestClientGetPayment_IsRateLimitedAsAHeavyEndpoint(t *testing.T) {
 	w := newPayWorld(t, "pay-limit")
-	invoiceID := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, "in_rl", invoiceStatusOpen, 100, time.Now())
+	invoiceID := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, "", invoiceStatusOpen, 100, time.Now())
 
 	var last int
 	for range 31 {
@@ -169,7 +173,20 @@ func TestClientGetPayment_IsRateLimitedAsAHeavyEndpoint(t *testing.T) {
 	if last != http.StatusTooManyRequests {
 		t.Fatalf("31st call status = %d, want 429", last)
 	}
-	if got := len(w.stripe.ClientSecretCalls); got != 30 {
+	if got := w.paymentIntentCalls(); got != 30 {
 		t.Fatalf("stripe was called %d times, want 30: the refused call must not reach it", got)
+	}
+}
+
+// TestClientGetPayment_AFailureRetrievingTheStoredPaymentIntentIsARetryableRefusal
+// is the same refusal on the visit that reuses the Invoice's PaymentIntent.
+func TestClientGetPayment_AFailureRetrievingTheStoredPaymentIntentIsARetryableRefusal(t *testing.T) {
+	w := newPayWorld(t, "pay-retrieve-down")
+	invoiceID := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, "pi_stored", invoiceStatusOpen, 100, time.Now())
+	w.stripe.RetrievePaymentIntentErr = errors.New("stripe: boom")
+
+	status, body := w.get(t, invoiceID)
+	if status != http.StatusBadGateway || !strings.Contains(body, "Try again") || strings.Contains(body, "boom") {
+		t.Fatalf("status %d body %s, want 502 and a retry sentence", status, body)
 	}
 }

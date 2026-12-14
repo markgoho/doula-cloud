@@ -202,7 +202,7 @@ func TestChangeKindHandler_MovesNothingElse(t *testing.T) {
 	contractID := testdb.Scalar[string](t, admin,
 		`INSERT INTO contracts (engagement_id, prose, amount_cents) VALUES ($1, 'test prose', 450000) RETURNING id`, engagementID)
 	invoiceID := testdb.Scalar[string](t, admin,
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, amount_cents, reference, due_at, billing_mode)
+		`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, amount_cents, reference, due_at, billing_mode)
 		 VALUES ($1, $2, 'in_test_kind_moves_nothing', 450000, 'INV-KIND-1', now(), 'stripe') RETURNING id`, e.Practice.ID, contractID)
 	// A consumption row names the lot it drew from (#420's
 	// credit_ledger_lot_or_draw), the same shape billing.ConsumeCredit
@@ -225,8 +225,8 @@ func TestChangeKindHandler_MovesNothingElse(t *testing.T) {
 	if got := testdb.Scalar[string](t, admin, `SELECT status::text FROM contracts WHERE id = $1`, contractID); got != "draft" {
 		t.Fatalf("contract status = %q, want draft (untouched)", got)
 	}
-	if got := testdb.Scalar[string](t, admin, `SELECT status::text FROM invoices WHERE id = $1`, invoiceID); got != "draft" {
-		t.Fatalf("invoice status = %q, want draft (untouched)", got)
+	if got := testdb.Scalar[string](t, admin, `SELECT status::text FROM invoices WHERE id = $1`, invoiceID); got != "open" {
+		t.Fatalf("invoice status = %q, want open (untouched)", got)
 	}
 	if got := testdb.Scalar[int](t, admin, `SELECT quantity FROM credit_ledger WHERE id = $1`, creditID); got != -1 {
 		t.Fatalf("credit quantity = %d, want -1 (untouched, no second Credit spent)", got)

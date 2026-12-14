@@ -643,7 +643,7 @@ export function seedEngagement(clientId: string, practiceId: string, status = 'i
  * Stripe, so nothing can raise one through the API. It hangs off the
  * Engagement's existing Contract, or a signed one it inserts when there is
  * none, so a spec that already created a Contract through the API and one
- * that did not both work. A `stripeInvoiceId` puts the Invoice on the Stripe
+ * that did not both work. A `paymentIntentId` puts the Invoice on the Stripe
  * rail; leaving it out is a by-hand Invoice (a NULL is the flag). The
  * reference is her Invoice number. Returns the Invoice's id.
  */
@@ -654,8 +654,8 @@ export function seedInvoice(
 		status = 'open',
 		amountCents = 335_000,
 		reference,
-		stripeInvoiceId
-	}: { status?: string; amountCents?: number; reference: string; stripeInvoiceId?: string }
+		paymentIntentId
+	}: { status?: string; amountCents?: number; reference: string; paymentIntentId?: string }
 ): string {
 	const invoiceId = randomUUID();
 	const engagement = sqlLiteral(engagementId);
@@ -665,11 +665,11 @@ export function seedInvoice(
 		   INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at)
 		   SELECT ${engagement}, 'signed', 'Test prose', ${amountCents}, now(), now() WHERE NOT EXISTS (SELECT 1 FROM existing) RETURNING id
 		 )
-		 INSERT INTO invoices (id, practice_id, contract_id, stripe_invoice_id, status, amount_cents, currency, reference, due_at, paid_at, billing_mode)
+		 INSERT INTO invoices (id, practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, currency, reference, due_at, paid_at, billing_mode)
 		 SELECT ${sqlLiteral(invoiceId)}::uuid, ${sqlLiteral(practiceId)}, (SELECT id FROM existing UNION ALL SELECT id FROM made LIMIT 1),
-		   ${stripeInvoiceId === undefined ? 'NULL' : sqlLiteral(stripeInvoiceId)}, ${sqlLiteral(status)}::invoice_status,
+		   ${paymentIntentId === undefined ? 'NULL' : sqlLiteral(paymentIntentId)}, ${sqlLiteral(status)}::invoice_status,
 		   ${amountCents}, 'usd', ${sqlLiteral(reference)}, now() + interval '30 days',
-		   ${status === 'paid' ? 'now()' : 'NULL'}, ${stripeInvoiceId === undefined ? "'by_hand'" : "'stripe'"}::practice_billing_mode`
+		   ${status === 'paid' ? 'now()' : 'NULL'}, ${paymentIntentId === undefined ? "'by_hand'" : "'stripe'"}::practice_billing_mode`
 	);
 	return invoiceId;
 }
@@ -720,7 +720,7 @@ export function backdateInvoices(moves: readonly { invoiceId: string; days: numb
 
 /**
  * Puts by-hand Invoices on the Stripe rail without calling Stripe: sets a
- * stripe_invoice_id, which is what the Invoices list reads as "Stripe", and,
+ * stripe_payment_intent_id, which is what the Invoices list reads as "Stripe", and,
  * for `paymentOnItsWay`, payment_processing_since, which
  * payment_intent.processing writes (#2225). The by-hand rail cannot reach
  * either state and the seed must not call Stripe (#2844). The id is not in
@@ -733,7 +733,7 @@ export function seedStripeRail(invoices: readonly { invoiceId: string; paymentOn
 		.map(({ invoiceId, paymentOnItsWay }) => `(${sqlLiteral(invoiceId)}::uuid, ${paymentOnItsWay ? 'now()' : 'NULL::timestamptz'})`)
 		.join(', ');
 	execSQL(
-		`UPDATE invoices SET stripe_invoice_id = 'demo-seed-' || invoices.id::text, payment_processing_since = marked.since FROM (VALUES ${rows}) AS marked(id, since) WHERE invoices.id = marked.id AND invoices.status = 'open'`
+		`UPDATE invoices SET billing_mode = 'stripe', stripe_payment_intent_id = 'demo-seed-' || invoices.id::text, payment_processing_since = marked.since FROM (VALUES ${rows}) AS marked(id, since) WHERE invoices.id = marked.id AND invoices.status = 'open'`
 	);
 }
 

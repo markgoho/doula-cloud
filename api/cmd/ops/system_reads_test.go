@@ -51,9 +51,9 @@ func TestSystem_ALastArrivalIsTheLatestVerifiedRequestAndARefusalNeverMovesIt(t 
 	s := newSystemStack(t)
 	accepted := opsStart.Add(-30 * time.Hour)
 	dropped := opsStart.Add(-20 * time.Hour)
-	s.arrival("stripe_connect", "accepted", "invoice.paid", accepted)
+	s.arrival("stripe_connect", "accepted", "payment_intent.succeeded", accepted)
 	s.arrival("stripe_connect", "dropped", "account.updated", dropped)
-	s.arrival("stripe_connect", "signature_refused", "invoice.paid", opsStart.Add(-time.Hour))
+	s.arrival("stripe_connect", "signature_refused", "payment_intent.succeeded", opsStart.Add(-time.Hour))
 
 	r := routeOf(t, s.view(), "stripe_connect")
 
@@ -99,15 +99,15 @@ func findType(t *testing.T, v systemView, route, typ string) eventTypeView {
 func TestSystem_ListsEveryHandledStripeEventTypeAndMarksOnesNeverSeen(t *testing.T) {
 	s := newSystemStack(t)
 	seen := opsStart.Add(-5 * time.Hour)
-	s.arrival("stripe_connect", "accepted", "invoice.paid", opsStart.Add(-50*time.Hour))
-	s.arrival("stripe_connect", "accepted", "invoice.paid", seen)
+	s.arrival("stripe_connect", "accepted", "payment_intent.succeeded", opsStart.Add(-50*time.Hour))
+	s.arrival("stripe_connect", "accepted", "payment_intent.succeeded", seen)
 	s.arrival("stripe_connect", "dropped", "account.updated", seen)
 	s.arrival("stripe_platform", "signature_refused", "checkout.session.completed", seen)
 
 	v := s.view()
 
-	if e := findType(t, v, "stripe_connect", "invoice.paid"); e.LastArrivalAt == nil || !e.LastArrivalAt.Equal(seen) {
-		t.Errorf("invoice.paid = %+v, want last seen %v", e, seen)
+	if e := findType(t, v, "stripe_connect", "payment_intent.succeeded"); e.LastArrivalAt == nil || !e.LastArrivalAt.Equal(seen) {
+		t.Errorf("payment_intent.succeeded = %+v, want last seen %v", e, seen)
 	}
 	if e := findType(t, v, "stripe_connect", "refund.created"); e.LastArrivalAt != nil {
 		t.Errorf("refund.created = %+v, want never seen", e)
@@ -123,8 +123,8 @@ func TestSystem_ListsEveryHandledStripeEventTypeAndMarksOnesNeverSeen(t *testing
 			t.Errorf("%+v listed, want only handled Stripe event types", e)
 		}
 	}
-	if got["stripe_platform"] != 1 || got["stripe_connect"] != 7 || got["stripe_account"] != 1 {
-		t.Errorf("event types per route = %v, want 1, 7 and 1", got)
+	if got["stripe_platform"] != 1 || got["stripe_connect"] != 5 || got["stripe_account"] != 1 {
+		t.Errorf("event types per route = %v, want 1, 5 and 1", got)
 	}
 }
 

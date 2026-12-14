@@ -27,7 +27,7 @@ func TestClientGetPayment_ReturnsTheSecretForHerOpenStripeInvoice(t *testing.T) 
 	const uid = "pay-success"
 	me := seedClientMoney(t, db, uid, "Jordan Client", "jordan@example.com")
 	seedConnectAccount(t, db, me.practiceID, payAccountID)
-	invoiceID := seedInvoice(t, db, me.practiceID, me.contractID, "in_pay_open", invoiceStatusOpen, 5000, time.Now())
+	invoiceID := seedInvoice(t, db, me.practiceID, me.contractID, "", invoiceStatusOpen, 5000, time.Now())
 	fake := payments.NewFakeClient()
 	srv := newClientMoneyServerWith(t, db, fake)
 
@@ -39,22 +39,80 @@ func TestClientGetPayment_ReturnsTheSecretForHerOpenStripeInvoice(t *testing.T) 
 	if err := json.Unmarshal([]byte(body), &out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
+	piID := "pi_fake_" + "invoice-" + invoiceID
 	want := payments.ClientPaymentResponse{
-		ClientSecret:    payments.FakeClientSecret("in_pay_open"),
+		ClientSecret:    payments.FakePaymentIntentSecret(piID),
 		StripeAccountID: payAccountID,
 		PublishableKey:  testPublishableKey,
 	}
 	if out != want {
 		t.Fatalf("response = %+v, want %+v", out, want)
 	}
-	if len(fake.ClientSecretCalls) != 1 || fake.ClientSecretCalls[0] != (payments.FakeClientSecretCall{AccountID: payAccountID, InvoiceID: "in_pay_open"}) {
-		t.Fatalf("stripe calls = %+v, want one for her Invoice on the Practice's own account", fake.ClientSecretCalls)
+	wantCall := payments.FakeCreatePaymentIntentCall{AccountID: payAccountID, AmountCents: 5000, Currency: "usd", IdempotencyKey: "invoice-" + invoiceID}
+	if len(fake.CreatePaymentIntentCalls) != 1 || fake.CreatePaymentIntentCalls[0] != wantCall {
+		t.Fatalf("create calls = %+v, want exactly %+v on the Practice's own account", fake.CreatePaymentIntentCalls, wantCall)
+	}
+	if stored := storedPaymentIntentID(t, db, invoiceID); stored.String != piID {
+		t.Fatalf("stored PaymentIntent = %v, want %q", stored, piID)
 	}
 	// Nothing broader than the three fields crosses.
 	for _, leak := range []string{"sk_", "stripe_customer", "contract"} {
 		if strings.Contains(body, leak) {
 			t.Fatalf("body leaks %q: %s", leak, body)
 		}
+	}
+}
+
+// TestClientGetPayment_OpeningThePayScreenTwiceReusesOnePaymentIntent is
+// #3424's reuse rule: the first visit makes the Invoice's PaymentIntent, the
+// second retrieves it, and both hand the browser the same secret -- also
+// after an attempt failed, since a failed attempt leaves the PaymentIntent
+// open for the next.
+func TestClientGetPayment_OpeningThePayScreenTwiceReusesOnePaymentIntent(t *testing.T) {
+	w := newPayWorld(t, "pay-twice")
+	invoiceID := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, "", invoiceStatusOpen, 5000, time.Now())
+
+	_, first := w.get(t, invoiceID)
+	_, second := w.get(t, invoiceID)
+
+	if first != second {
+		t.Fatalf("bodies differ:\n%s\n%s", first, second)
+	}
+	if len(w.stripe.CreatePaymentIntentCalls) != 1 {
+		t.Fatalf("create calls = %d, want 1", len(w.stripe.CreatePaymentIntentCalls))
+	}
+	stored := storedPaymentIntentID(t, w.db, invoiceID).String
+	if len(w.stripe.RetrievePaymentIntentCalls) != 1 || w.stripe.RetrievePaymentIntentCalls[0].PaymentIntentID != stored {
+		t.Fatalf("retrieve calls = %+v, want one for %q", w.stripe.RetrievePaymentIntentCalls, stored)
+	}
+}
+
+// TestClientGetPayment_RefusesAPaymentIntentThatCannotBePaid covers the two
+// states a stored PaymentIntent can be in that no payment form should open
+// on: one that already succeeded (the money is on its way into our record)
+// and one Stripe canceled.
+func TestClientGetPayment_RefusesAPaymentIntentThatCannotBePaid(t *testing.T) {
+	cases := []struct {
+		name   string
+		intent payments.PaymentIntent
+		status int
+	}{
+		{statusSucceeded, payments.PaymentIntent{ID: "pi_done", ClientSecret: "s", Status: statusSucceeded}, http.StatusConflict},
+		{statusCanceled, payments.PaymentIntent{ID: "pi_gone", ClientSecret: "s", Status: statusCanceled}, http.StatusBadGateway},
+		{"no secret", payments.PaymentIntent{ID: "pi_bare", Status: "requires_payment_method"}, http.StatusBadGateway},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newPayWorld(t, "pay-"+strings.ReplaceAll(tc.name, " ", "-"))
+			invoiceID := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, tc.intent.ID, invoiceStatusOpen, 5000, time.Now())
+			w.stripe.PaymentIntents = map[string]payments.PaymentIntent{tc.intent.ID: tc.intent}
+
+			status, body := w.get(t, invoiceID)
+
+			if status != tc.status || strings.Contains(body, "clientSecret") {
+				t.Fatalf("status %d body %s, want %d and no secret", status, body, tc.status)
+			}
+		})
 	}
 }
 

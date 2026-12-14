@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/payments"
@@ -29,6 +28,7 @@ const invoiceStatusOpen = "open"
 // assertions crossed the threshold for each of these too.
 const (
 	invoiceStatusDraft         = "draft"
+	firstInvoiceReference      = "INV-0001"
 	invoiceStatusPaid          = "paid"
 	invoiceStatusVoid          = "void"
 	invoiceStatusUncollectible = "uncollectible"
@@ -145,10 +145,6 @@ func invoiceStatus(t *testing.T, db *testdb.DB, invoiceID string) string {
 func invoicesPath(engagementID string) string {
 	return "/engagements/" + engagementID + "/contract/invoices"
 }
-
-// janeClient is the Client whose name and email the Invoice tests assert
-// reach Stripe.
-var janeClient = fixture.NewClient(fixture.ClientName("Jane Client"), fixture.ClientEmail("jane@example.com"))
 
 // contractWithStatus seeds an Engagement at the Practice with a Contract
 // in status.
@@ -534,13 +530,6 @@ func TestPostInvoiceHandler_RefusedFirstInvoiceDoesNotLockInBillingMode(t *testi
 		wantStatus int
 	}{
 		{"a value that is not a billing mode", nil, nil, "cash_app", http.StatusBadRequest},
-		{
-			"a Client with no email, on a connected Practice",
-			[]envOption{signedInAs(fixture.Doula()), connectedBillingUnset()},
-			[]fixture.ClientOption{fixture.NoEmail()},
-			string(payments.BillingModeStripe), http.StatusUnprocessableEntity,
-		},
-		{"a Practice with no Stripe account", []envOption{signedInAs(fixture.Doula())}, nil, string(payments.BillingModeStripe), http.StatusConflict},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -578,8 +567,8 @@ func TestPostInvoiceHandler_ByHandInvoiceCreatedOpenNoStripeCall(t *testing.T) {
 	if out.BillingMode != string(payments.BillingModeByHand) {
 		t.Fatalf("invoice.billingMode = %q, want %q", out.BillingMode, payments.BillingModeByHand)
 	}
-	if out.Reference != "INV-0001" {
-		t.Fatalf("invoice.reference = %q, want %q", out.Reference, "INV-0001")
+	if out.Reference != firstInvoiceReference {
+		t.Fatalf("invoice.reference = %q, want %q", out.Reference, firstInvoiceReference)
 	}
 	if got := storedInvoiceBillingMode(t, e.DB, out.ID); got != string(payments.BillingModeByHand) {
 		t.Fatalf("persisted invoice billing_mode = %q, want %q", got, payments.BillingModeByHand)
@@ -610,8 +599,8 @@ func TestPostInvoiceHandler_ByHandInvoiceSequenceIncrementsAcrossInvoices(t *tes
 	// per #271, must not have its own value honored) repeat billingMode.
 	second := e.raise(engagementID)
 
-	if first.Reference != "INV-0001" {
-		t.Fatalf("first reference = %q, want %q", first.Reference, "INV-0001")
+	if first.Reference != firstInvoiceReference {
+		t.Fatalf("first reference = %q, want %q", first.Reference, firstInvoiceReference)
 	}
 	if second.Reference != "INV-0002" {
 		t.Fatalf("second reference = %q, want %q", second.Reference, "INV-0002")
@@ -681,13 +670,13 @@ func TestPostInvoiceHandler_RaisesLocallyInEitherModeWithNoStripeCall(t *testing
 			e := newEnv(t, signedInAs(fixture.Doula()), withBillingMode(mode))
 			engagementID, contractID := e.signedContract(fixture.NewClient(fixture.NoEmail()))
 
-			first := e.raise(engagementID)
-			second := e.raise(engagementID)
+			first := e.raiseFor(engagementID, 5000)
+			second := e.raiseFor(engagementID, 5000)
 
 			if first.ContractID != contractID || first.Status != invoiceStatusOpen || first.BillingMode != string(mode) {
 				t.Fatalf("invoice = %+v, want an open %s Invoice of contract %s", first, mode, contractID)
 			}
-			if first.Reference != "INV-0001" || second.Reference != "INV-0002" {
+			if first.Reference != firstInvoiceReference || second.Reference != "INV-0002" {
 				t.Fatalf("references = %q, %q, want INV-0001 then INV-0002", first.Reference, second.Reference)
 			}
 			if got := storedInvoiceBillingMode(t, e.DB, first.ID); got != string(mode) {

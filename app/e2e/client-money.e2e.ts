@@ -15,10 +15,8 @@ import { seedPortalClient, signInPortalClient } from './portalClient';
 
 test('a Client walks from the hub to an Invoice and back', async ({ page, request }) => {
 	const { practiceId, engagementId, clientEmail } = await seedPortalClient(request, 'Riverside Doulas');
-	seedInvoice(practiceId, engagementId, { reference: 'A4B2-0011', stripeInvoiceId: 'in_e2e_open' });
+	seedInvoice(practiceId, engagementId, { reference: 'A4B2-0011', paymentIntentId: 'in_e2e_open' });
 	seedInvoice(practiceId, engagementId, { status: 'paid', amountCents: 90_000, reference: 'INV-0002' });
-	// A draft never reaches her, whatever the Practice has raised.
-	seedInvoice(practiceId, engagementId, { status: 'draft', amountCents: 1, reference: 'DRAFT-0001', stripeInvoiceId: 'in_e2e_draft' });
 
 	await signInPortalClient(page, request, clientEmail);
 	await expect(page).toHaveURL(new RegExp(`/portal/engagements/${engagementId}$`));
@@ -35,7 +33,6 @@ test('a Client walks from the hub to an Invoice and back', async ({ page, reques
 	await expect(page.getByRole('heading', { name: 'What you still owe' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'What you have paid' })).toBeVisible();
 	await expect(main.getByText('Total to pay').first()).toBeVisible();
-	await expect(page.getByRole('link', { name: 'DRAFT-0001' })).toHaveCount(0);
 
 	await page.getByRole('link', { name: 'A4B2-0011' }).click();
 	await expect(page).toHaveURL(new RegExp(`/portal/engagements/${engagementId}/invoices/[0-9a-f-]+$`));

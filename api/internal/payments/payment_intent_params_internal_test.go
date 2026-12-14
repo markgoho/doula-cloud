@@ -46,7 +46,7 @@ func TestPaymentIntentOf(t *testing.T) {
 		ID: "pi_1", ClientSecret: "pi_1_secret", Status: stripe.PaymentIntentStatusProcessing,
 		PaymentMethod: &stripe.PaymentMethod{Type: stripe.PaymentMethodTypeUSBankAccount},
 	})
-	want := PaymentIntent{ID: "pi_1", ClientSecret: "pi_1_secret", Status: "processing", PaymentMethodType: "us_bank_account"}
+	want := PaymentIntent{ID: "pi_1", ClientSecret: "pi_1_secret", Status: "processing", PaymentMethodType: string(stripe.PaymentMethodTypeUSBankAccount)}
 	if got != want {
 		t.Fatalf("paymentIntentOf = %+v, want %+v", got, want)
 	}

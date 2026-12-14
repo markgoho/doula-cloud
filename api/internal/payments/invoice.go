@@ -348,6 +348,7 @@ func PostInvoiceHandler() http.Handler {
 
 		view, err := createInvoice(r.Context(), tx, practiceID, contractID, mode, amountCents, raisedAt, dueAt)
 		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}

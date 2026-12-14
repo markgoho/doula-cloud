@@ -160,8 +160,8 @@ func handleRefundCreated(w http.ResponseWriter, r *http.Request, db *sql.DB, eve
 		return
 	}
 	if err != nil {
-		// Stripe would not say which Invoice the PaymentIntent pays, or a
-		// DB failure: a 500, so Stripe redelivers.
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		// A DB failure: a 500, so Stripe redelivers.
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}

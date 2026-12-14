@@ -1627,7 +1627,7 @@ async function provisionPortalDocuments(request: APIRequestContext, seeded: Seed
 		reference: 'A4B2-0011',
 		// Unique per seed: the column is UNIQUE, so a fixed id fails every
 		// repeat after the first (`--repeat-each`).
-		stripeInvoiceId: `in_a11y_${randomUUID()}`
+		paymentIntentId: `in_a11y_${randomUUID()}`
 	});
 	seedInvoice(practiceId, engagementId, {
 		status: 'paid',

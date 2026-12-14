@@ -110,17 +110,16 @@ func seedManualPayment(t *testing.T, db *testdb.DB, invoiceID, method, note stri
 	return paymentID
 }
 
-// TestClientListInvoices_OwnEngagementOnlyNoDraftAndTotals proves the
-// list: her own Invoices in every non-draft status, newest first, a total
+// TestClientListInvoices_OwnEngagementOnlyAndTotals proves the
+// list: her own Invoices in every status, newest first, a total
 // over the open ones only, and none of another Client's or another
 // Engagement's.
-func TestClientListInvoices_OwnEngagementOnlyNoDraftAndTotals(t *testing.T) {
+func TestClientListInvoices_OwnEngagementOnlyAndTotals(t *testing.T) {
 	db := testdb.New(t)
 	const uid = "client-list"
 	me := seedClientMoney(t, db, uid, "Jordan Client", "jordan@example.com")
 	other := seedClientMoney(t, db, "client-list-other", "Other Client", "other@example.com")
 	base := time.Now().Add(-time.Hour)
-	seedInvoice(t, db, me.practiceID, me.contractID, "in_cl_draft", invoiceStatusDraft, 1000, base)
 	paid := seedInvoice(t, db, me.practiceID, me.contractID, "in_cl_paid", invoiceStatusPaid, 2000, base.Add(1*time.Minute))
 	seedPayment(t, db, paid, "pi_cl_paid", 2000, time.Now())
 	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE invoices SET paid_at = now() WHERE id = $1`, paid); err != nil {
@@ -135,15 +134,12 @@ func TestClientListInvoices_OwnEngagementOnlyNoDraftAndTotals(t *testing.T) {
 	out := readClientInvoices(t, srv, portalSession(t, db, uid), me.engagementID, "")
 
 	if len(out.Items) != 4 {
-		t.Fatalf("items = %d, want 4 (draft and another Client's Invoice excluded): %+v", len(out.Items), out.Items)
+		t.Fatalf("items = %d, want 4 (another Client's Invoice excluded): %+v", len(out.Items), out.Items)
 	}
 	wantRefs := []string{"in_cl_open2", "in_cl_open1", "in_cl_void", "in_cl_paid"}
 	for i, ref := range wantRefs {
 		if out.Items[i].Reference != ref {
 			t.Fatalf("item %d reference = %q, want %q (newest first)", i, out.Items[i].Reference, ref)
-		}
-		if out.Items[i].Status == invoiceStatusDraft {
-			t.Fatalf("item %d is a draft", i)
 		}
 	}
 	if out.TotalToPayCents != 9000 || out.TotalToPayCount != 2 {

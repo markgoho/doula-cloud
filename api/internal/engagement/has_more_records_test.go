@@ -21,7 +21,7 @@ func (e *env) seedMessage(engagementID string) {
 func (e *env) seedInvoice(engagementID string) {
 	e.T.Helper()
 	e.Exec(`INSERT INTO contracts (engagement_id, status, prose, amount_cents) VALUES ($1, 'draft', '', 15000)`, engagementID)
-	e.Exec(`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at, billing_mode)
+	e.Exec(`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, reference, due_at, billing_mode)
 	        SELECT $1, c.id, 'in_' || c.id, 'open', 5000, 'ref' || c.id, now() + interval '7 days', 'stripe' FROM contracts c WHERE c.engagement_id = $2`,
 		e.Practice.ID, engagementID)
 }

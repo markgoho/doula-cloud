@@ -155,7 +155,7 @@ describe('invoiceStateBadge (DESIGN.md, "Money is said once")', () => {
 	});
 
 	it('gives every other state a plain word, a payment on its way among them', () => {
-		for (const status of ['paid', 'void', 'draft']) {
+		for (const status of ['paid', 'void']) {
 			expect(invoiceStateBadge({ status, daysOverdue: 0 })).toBeUndefined();
 		}
 		expect(invoiceStateBadge({ status: 'open', daysOverdue: 4, paymentProcessing: true })).toBeUndefined();
@@ -670,14 +670,12 @@ describe('invoiceStatusVariant (#2059)', () => {
 		expect(invoiceStatusVariant('paid')).toBe('success');
 		expect(invoiceStatusVariant('uncollectible')).toBe('error');
 		expect(invoiceStatusVariant('void')).toBe('neutral');
-		expect(invoiceStatusVariant('draft')).toBe('neutral');
 		expect(invoiceStatusVariant('something_new')).toBe('neutral');
 	});
 });
 
 describe('invoiceStatusLabel', () => {
 	it('reads each Stripe status back in the words a person reads', () => {
-		expect(invoiceStatusLabel('draft')).toBe('Draft');
 		expect(invoiceStatusLabel('open')).toBe('Owed');
 		expect(invoiceStatusLabel('paid')).toBe('Paid');
 		expect(invoiceStatusLabel('uncollectible')).toBe('Written off');

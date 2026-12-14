@@ -18,7 +18,7 @@ import (
 const seedByHandInvoiceAmountCents = 15000
 
 // seedByHandInvoice inserts an 'open' by-hand invoices row (no
-// stripe_invoice_id) directly, bypassing PostInvoiceHandler.
+// stripe_payment_intent_id) directly, bypassing PostInvoiceHandler.
 func seedByHandInvoice(t *testing.T, db *testdb.DB, practiceID, contractID string) (invoiceID string) {
 	t.Helper()
 	if err := db.Admin.QueryRowContext(t.Context(),
@@ -226,7 +226,7 @@ func TestPostManualPaymentHandler_NotOpenInvoiceRefused(t *testing.T) {
 	e := newEnv(t)
 	_, contractID := e.signedContract()
 
-	for _, status := range []string{invoiceStatusDraft, invoiceStatusVoid, invoiceStatusUncollectible, invoiceStatusPaid} {
+	for _, status := range []string{invoiceStatusVoid, invoiceStatusUncollectible, invoiceStatusPaid} {
 		invoiceID := seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_not_open_"+status, status, 15000, time.Now())
 
 		e.expect(http.MethodPost, paymentsPath(invoiceID), http.StatusConflict, paymentRequest(payments.PaymentMethodCash, "", todayInSeededZone(t)))
@@ -259,42 +259,20 @@ func TestPostManualPaymentHandler_RefusesTheRequest(t *testing.T) {
 	}
 }
 
-// TestPostManualPaymentHandler_StripeBackedCallsPayOutOfBandThenRecords
-// proves recording a Payment against a Stripe-backed Invoice calls
-// PayOutOfBand and, on success, writes the manual Payment locally.
-func TestPostManualPaymentHandler_StripeBackedCallsPayOutOfBandThenRecords(t *testing.T) {
+// TestPostManualPaymentHandler_CardInvoiceRecordsLocallyWithNoStripeCall
+// proves recording a Payment against a card-mode Invoice writes the manual
+// Payment, pays the Invoice and reaches Stripe not at all (#3424).
+func TestPostManualPaymentHandler_CardInvoiceRecordsLocallyWithNoStripeCall(t *testing.T) {
 	e := newEnv(t)
-	invoiceID := e.stripeInvoice("in_pay_oob", "acct_pay_oob")
+	invoiceID := e.stripeInvoice("pi_pay_manual", "acct_pay_manual")
 
 	e.expect(http.MethodPost, paymentsPath(invoiceID), http.StatusCreated, paymentRequest(payments.PaymentMethodBankTransfer, "", todayInSeededZone(t)))
 
-	if len(e.Stripe.PayOutOfBandCalls) != 1 {
-		t.Fatalf("PayOutOfBand calls = %d, want 1", len(e.Stripe.PayOutOfBandCalls))
-	}
-	if got := e.Stripe.PayOutOfBandCalls[0]; got.AccountID != "acct_pay_oob" || got.InvoiceID != "in_pay_oob" {
-		t.Fatalf("PayOutOfBand call = %+v, want account acct_pay_oob invoice in_pay_oob", got)
-	}
 	if status := invoiceStatusFor(t, e.DB, invoiceID); status != invoiceStatusPaid {
 		t.Fatalf("invoice status = %q, want %q", status, invoiceStatusPaid)
 	}
-}
-
-// TestPostManualPaymentHandler_StripePayOutOfBandFailureRecordsNothing
-// proves #271's fail-closed rule: a Stripe refusal on the out-of-band
-// call leaves the Invoice open and writes no payments row.
-func TestPostManualPaymentHandler_StripePayOutOfBandFailureRecordsNothing(t *testing.T) {
-	stripe := payments.NewFakeClient()
-	stripe.PayOutOfBandErr = errStripeFake
-	e := newEnv(t, withStripe(stripe))
-	invoiceID := e.stripeInvoice("in_pay_oob_fail", "acct_pay_oob_fail")
-
-	e.expect(http.MethodPost, paymentsPath(invoiceID), http.StatusBadGateway, paymentRequest(payments.PaymentMethodCheck, "", todayInSeededZone(t)))
-
-	if status := invoiceStatusFor(t, e.DB, invoiceID); status != invoiceStatusOpen {
-		t.Fatalf("invoice status = %q, want unchanged %q", status, invoiceStatusOpen)
-	}
-	if got := paymentsForInvoice(t, e.DB, invoiceID); len(got) != 0 {
-		t.Fatalf("payments for invoice = %d, want 0", len(got))
+	if got := len(e.Stripe.CreatePaymentIntentCalls) + len(e.Stripe.RetrievePaymentIntentCalls); got != 0 {
+		t.Fatalf("Stripe PaymentIntent calls = %d, want 0", got)
 	}
 }
 
@@ -310,9 +288,6 @@ func TestPostManualPaymentHandler_PaymentOnItsWayRefused(t *testing.T) {
 
 	if out.Code != apierr.CodeFailedPrecondition || out.Message != payments.MsgPaymentOnItsWay {
 		t.Fatalf("refusal = %+v, want %s %q", out, apierr.CodeFailedPrecondition, payments.MsgPaymentOnItsWay)
-	}
-	if len(e.Stripe.PayOutOfBandCalls) != 0 {
-		t.Fatalf("PayOutOfBand calls = %d, want 0", len(e.Stripe.PayOutOfBandCalls))
 	}
 	if status := invoiceStatusFor(t, e.DB, invoiceID); status != invoiceStatusOpen {
 		t.Fatalf("invoice status = %q, want unchanged %q", status, invoiceStatusOpen)

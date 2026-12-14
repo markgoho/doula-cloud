@@ -206,7 +206,7 @@ func seedClientContract(t *testing.T, db *testdb.DB, engagementID, status string
 
 // seedClientInvoice inserts an Invoice row against contractID at status,
 // bypassing payments.PostInvoiceHandler and Stripe entirely --
-// stripe_invoice_id only needs to be a unique string here, never a real
+// stripe_payment_intent_id only needs to be a unique string here, never a real
 // Stripe id. Stays local under this name rather than testdb:
 // payments/invoice_test.go's own seedInvoice takes a created_at and
 // returns the invoiceID, both of which its ordering assertions need and
@@ -214,7 +214,7 @@ func seedClientContract(t *testing.T, db *testdb.DB, engagementID, status string
 func seedClientInvoice(t *testing.T, db *testdb.DB, practiceID, contractID, status string, amountCents int64) (invoiceID string) {
 	t.Helper()
 	if err := db.Admin.QueryRowContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at, paid_at, billing_mode)
+		`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, reference, due_at, paid_at, billing_mode)
 		 VALUES ($1, $2, gen_random_uuid()::text, $3::invoice_status, $4, gen_random_uuid()::text, now() + interval '30 days',
 		         CASE WHEN $3::invoice_status = 'paid' THEN now() END, 'stripe') RETURNING id`,
 		practiceID, contractID, status, amountCents,
