@@ -69,9 +69,9 @@
 		 * `--border-active` edge, and a tick when chosen. The browser's
 		 * own box, tinted by accent-color, was 24px beside a 40px radio
 		 * on the same form, and its edge is whatever the engine draws.
-		 * The tick is the box's ::before, an L of two borders turned
-		 * through 45 degrees, every length a share of the box so it
-		 * keeps its shape at any size.
+		 * The tick is the box's ::before, a polygon whose ink fills its
+		 * own box, centered in the input, every length a share of the
+		 * box so it keeps its shape and its place at any size.
 		 */
 		input:not(.toggle) {
 			appearance: none;
@@ -100,13 +100,12 @@
 		input:not(.toggle):checked::before {
 			content: '';
 			position: absolute;
-			inset-block-start: 22%;
-			inset-inline-start: 18%;
-			inline-size: 55%;
-			block-size: 28%;
-			border: solid var(--color-on-primary);
-			border-width: 0 0 calc(var(--choice-size) / 8) calc(var(--choice-size) / 8);
-			rotate: -45deg;
+			inset-block-start: 24.2%;
+			inset-inline-start: 20%;
+			inline-size: 60%;
+			block-size: 51.6%;
+			background-color: var(--color-on-primary);
+			clip-path: polygon(0 23.3%, 40% 69.8%, 100% 0, 100% 30.2%, 40% 100%, 0 53.5%);
 		}
 
 		/* A refused box takes the error color on its edge, the way a
