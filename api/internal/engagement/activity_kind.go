@@ -88,6 +88,7 @@ var activityKinds = map[string][]activity.EngagementAction{
 		activity.ActionPaymentReversed,
 		activity.ActionPaymentRefunded,
 		activity.ActionSuperbillDraftStarted,
+		activity.ActionSuperbillDraftDeleted,
 		activity.ActionSuperbillIssued,
 		activity.ActionSuperbillDownloaded,
 		activity.ActionSuperbillVoided,

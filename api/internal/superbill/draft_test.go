@@ -86,6 +86,53 @@ func TestStartingADraft_RecordsWhoStartedItWithNoIdentity(t *testing.T) {
 	}
 }
 
+func TestADraft_OffersTheCodeListsTheDefaultsAndTheDoulasALineMayName(t *testing.T) {
+	e := newEnv(t)
+	doula := e.Colleague(fixture.Doula())
+	admin := e.Colleague(fixture.Admin())
+	visitor := e.Colleague(fixture.Contractor())
+	e.Exec(`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, $3)`,
+		e.Engagement.ID, visitor.ID, time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
+
+	got := e.startDraft().Options
+
+	if d := got.Defaults; d.ServiceType != superbill.Prenatal || d.ProcedureCode != procedureVisit || d.PlaceOfService != "12" || d.DiagnosisCode != diagnosisInstruction {
+		t.Fatalf("defaults = %+v, want the prenatal visit", d)
+	}
+	if len(got.ServiceTypes) != 3 || len(got.PlacesOfService) != 5 || len(got.DiagnosisCodes) != 4 || len(got.ProcedureCodes) != 5 {
+		t.Fatalf("options = %+v, want 3 service types, 5 places, 4 diagnoses and 5 procedure codes", got)
+	}
+	named := map[string]bool{}
+	for _, d := range got.Doulas {
+		named[d.StaffID] = true
+	}
+	if !named[doula.ID] || !named[visitor.ID] || named[admin.ID] {
+		t.Fatalf("doulas = %+v, want the Doula and the Visit's Staff member, not the Admin", got.Doulas)
+	}
+}
+
+func TestDeletingADraft_RecordsWhoDeletedItAndReplacingLinesRecordsNothing(t *testing.T) {
+	e := newEnv(t)
+	e.visitAt(time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
+	draft := e.startDraft()
+	e.replace(draft.SuperbillID, goodLine())
+	if n := e.activityCount("superbill_draft_deleted"); n != 0 {
+		t.Fatalf("entries after replacing lines = %d, want 0", n)
+	}
+
+	reqtest.ExpectStatus(t, http.MethodDelete, e.base()+"/"+draft.SuperbillID, http.StatusNoContent, e.SignedIn)
+
+	var actorKind, actorStaff string
+	if err := e.DB.Admin.QueryRowContext(t.Context(),
+		`SELECT actor_kind::text, actor_staff_id::text FROM activity WHERE action = 'superbill_draft_deleted' AND subject_id = $1`, e.Engagement.ID,
+	).Scan(&actorKind, &actorStaff); err != nil {
+		t.Fatal(err)
+	}
+	if actorKind != "staff" || actorStaff != e.Staff.ID {
+		t.Fatalf("actor = %s %s, want the Staff member who deleted it", actorKind, actorStaff)
+	}
+}
+
 func TestStartingADraft_LeavesOutVisitsOnAnotherSuperbillUntilItIsDeleted(t *testing.T) {
 	e := newEnv(t)
 	e.visitAt(time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
@@ -308,7 +355,7 @@ func TestListing_ShowsEachSuperbillWithItsStateAndTotal(t *testing.T) {
 
 	got := reqtest.Expect[superbill.ListResponse](t, http.MethodGet, e.base(), http.StatusOK, e.SignedIn)
 
-	if len(got.Items) != 2 || got.HasMore {
+	if len(got.Items) != 2 {
 		t.Fatalf("items = %+v, want 2 and no more", got.Items)
 	}
 	var withLines superbill.Summary

@@ -125,6 +125,7 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	// was voided and never sent.
 	invoice_not_sent: (name) => `Invoice for ${client(name)} voided: Stripe could not send it`,
 	superbill_draft_started: (name) => `Superbill started for ${client(name)}`,
+	superbill_draft_deleted: (name) => `Superbill draft for ${client(name)} deleted`,
 	superbill_issued: (name) => `Superbill issued for ${client(name)}`,
 	superbill_downloaded: (name) => `Superbill for ${client(name)} downloaded`,
 	superbill_voided: (name) => `Superbill for ${client(name)} voided`,
@@ -271,6 +272,7 @@ const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> 
 	invoice_written_off: fixedOwn('Invoice written off'),
 	invoice_not_sent: fixedOwn('Invoice voided: Stripe could not send it'),
 	superbill_draft_started: fixedOwn('Superbill started'),
+	superbill_draft_deleted: fixedOwn('Superbill draft deleted'),
 	superbill_issued: fixedOwn('Superbill issued'),
 	superbill_downloaded: fixedOwn('Superbill downloaded'),
 	superbill_voided: fixedOwn('Superbill voided'),

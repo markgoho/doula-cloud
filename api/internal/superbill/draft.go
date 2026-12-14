@@ -72,6 +72,24 @@ type DraftView struct {
 	OnLinesCents          int64      `json:"onLinesCents"`
 	OnOtherSuperbillCents int64      `json:"onOtherSuperbillsCents"`
 	LeftCents             int64      `json:"leftCents"`
+	Options               Options    `json:"options"`
+}
+
+// DoulaOption is a Doula a line may name.
+type DoulaOption struct {
+	StaffID string `json:"staffId"`
+	Name    string `json:"name"`
+}
+
+// Options is everything the prepare screen offers and starts from, so the
+// screen holds no list or default of its own.
+type Options struct {
+	ServiceTypes    []Option      `json:"serviceTypes"`
+	PlacesOfService []Option      `json:"placesOfService"`
+	DiagnosisCodes  []Option      `json:"diagnosisCodes"`
+	ProcedureCodes  []string      `json:"procedureCodes"`
+	Doulas          []DoulaOption `json:"doulas"`
+	Defaults        LineDefaults  `json:"defaults"`
 }
 
 // Summary is one row of an Engagement's Superbill list.
@@ -88,10 +106,11 @@ type Summary struct {
 }
 
 // ListResponse is an Engagement's Superbills and the amount its Client has
-// paid.
+// paid. It is not paged: one Engagement carries a handful of Superbills, each
+// holding a Visit on at most one at a time, and the totals are over all of
+// them, so a page would be a wrong answer.
 type ListResponse struct {
 	Items           []Summary `json:"items"`
-	HasMore         bool      `json:"hasMore"`
 	AmountPaidCents int64     `json:"amountPaidCents"`
 	// IssuedChargesCents and OutOfDate are derived on every read; see Standing.
 	IssuedChargesCents int64 `json:"issuedChargesCents"`
@@ -371,7 +390,45 @@ func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, e
 		v.OnOtherSuperbillCents -= v.OnLinesCents
 	}
 	v.LeftCents = v.AmountPaidCents - v.OnLinesCents - v.OnOtherSuperbillCents
+	doulas, err := doulaOptions(ctx, tx, superbillID, v.EngagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
+	v.Options = Options{
+		ServiceTypes: ServiceTypeOptions, PlacesOfService: PlaceOfServiceOptions, DiagnosisCodes: DiagnosisOptions,
+		ProcedureCodes: SuggestedProcedureCodes, Doulas: doulas, Defaults: NewLineDefaults(),
+	}
 	return v, nil
+}
+
+// doulaOptions is who a line may name: the Practice's members who hold the
+// Doula role and whoever has a Visit on this Engagement, by name, leaving out
+// anyone who cannot be named on an issued Superbill.
+func doulaOptions(ctx context.Context, tx *sql.Tx, superbillID, engagementID string) ([]DoulaOption, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT s.id, s.name FROM staff s
+		  WHERE s.deleted_at IS NULL AND (
+		        s.id IN (SELECT m.staff_id FROM practice_memberships m
+		                  WHERE m.practice_id = (SELECT practice_id FROM superbills WHERE id = $1) AND 'doula' = ANY(m.roles))
+		     OR s.id IN (SELECT v.staff_id FROM visits v WHERE v.engagement_id = $2))
+		  ORDER BY s.name, s.id`, superbillID, engagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, wrap(err)
+	}
+	defer func() { _ = rows.Close() }()
+	doulas := []DoulaOption{}
+	for rows.Next() {
+		var d DoulaOption
+		if err := rows.Scan(&d.StaffID, &d.Name); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, wrap(err)
+		}
+		doulas = append(doulas, d)
+	}
+	// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+	return doulas, wrap(rows.Err())
 }
 
 // GetHandler reads one Superbill with its lines.
@@ -390,35 +447,47 @@ func GetHandler() http.Handler {
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
 }
 
+const (
+	summaryScope = `SELECT s.id, s.status::text, s.reference, s.created_at, s.issued_at, s.voided_at, s.void_reason,
+	       count(l.id)::int, COALESCE(sum(l.charge_cents), 0)::bigint
+	  FROM superbills s LEFT JOIN superbill_lines l ON l.superbill_id = s.id
+	 WHERE s.engagement_id = $1`
+	newestFirst = `GROUP BY s.id ORDER BY s.created_at DESC, s.id DESC`
+)
+
+// listSummaries runs a query built from summaryScope and reads each row as a
+// Summary: the one place an Engagement's Superbills are summed and counted,
+// for Staff and for the Client.
+func listSummaries(ctx context.Context, tx *sql.Tx, query string, args ...any) ([]Summary, error) {
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, wrap(err)
+	}
+	defer func() { _ = rows.Close() }()
+	items := []Summary{}
+	for rows.Next() {
+		var s Summary
+		if err := rows.Scan(&s.SuperbillID, &s.Status, &s.Reference, &s.CreatedAt, &s.IssuedAt, &s.VoidedAt, &s.VoidReason, &s.LineCount, &s.TotalCents); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, wrap(err)
+		}
+		items = append(items, s)
+	}
+	// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+	return items, wrap(rows.Err())
+}
+
 // ListHandler lists an Engagement's Superbills, newest first.
 func ListHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
-		resp := ListResponse{Items: []Summary{}}
-		rows, err := c.Tx.QueryContext(r.Context(),
-			`SELECT s.id, s.status::text, s.reference, s.created_at, s.issued_at, s.voided_at, s.void_reason, count(l.id)::int, COALESCE(sum(l.charge_cents), 0)::bigint
-			   FROM superbills s LEFT JOIN superbill_lines l ON l.superbill_id = s.id
-			  WHERE s.engagement_id = $1 AND s.practice_id = $2
-			  GROUP BY s.id ORDER BY s.created_at DESC, s.id DESC`, c.EngagementID, c.PracticeID)
+		items, err := listSummaries(r.Context(), c.Tx, summaryScope+` AND s.practice_id = $2 `+newestFirst, c.EngagementID, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
 		}
-		defer func() { _ = rows.Close() }()
-		for rows.Next() {
-			var s Summary
-			if err := rows.Scan(&s.SuperbillID, &s.Status, &s.Reference, &s.CreatedAt, &s.IssuedAt, &s.VoidedAt, &s.VoidReason, &s.LineCount, &s.TotalCents); err != nil {
-				// coverage:ignore reason: DB scan failure, not exercised by unit tests
-				internalError(w)
-				return
-			}
-			resp.Items = append(resp.Items, s)
-		}
-		if err := rows.Err(); err != nil {
-			// coverage:ignore reason: DB iteration failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
+		resp := ListResponse{Items: items}
 		standing, ok := standingOrFail(r.Context(), w, c.Tx, c.EngagementID)
 		if !ok {
 			return
@@ -440,6 +509,11 @@ func DeleteHandler() http.Handler {
 			return
 		}
 		if _, err := c.Tx.ExecContext(r.Context(), `DELETE FROM superbills WHERE id = $1`, c.ID("superbillId")); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if err := recordActivity(r.Context(), c, activity.ActionSuperbillDraftDeleted, jsontext.Value(`{}`)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

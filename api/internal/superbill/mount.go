@@ -7,13 +7,7 @@ import (
 
 const engagementBase = "/api/practices/{practiceId}/engagements/{engagementId}/superbills"
 
-// Mount registers a Superbill draft's endpoints (#3392). Every one is Owner
-// and Admin only, declared here: a Superbill is a money document. Starting a
-// draft is Exempt because it holds no state a retry could double that the
-// next draft would not equally carry: the Visits a second draft finds are
-// only those not already on the first, and the partial unique index keeps a
-// Visit on one non-void Superbill. Replacing lines and deleting a draft are
-// inherently idempotent.
+// Mount registers the Superbill endpoints, all Owner and Admin only.
 func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	g.Get(engagementBase, staffauth.OwnerAndAdmin, ListHandler())
 	g.Get(engagementBase+"/{superbillId}", staffauth.OwnerAndAdmin, GetHandler())

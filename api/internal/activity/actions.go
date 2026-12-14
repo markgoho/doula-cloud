@@ -534,6 +534,9 @@ const (
 	// staffingActions below beside ActionInvoiceNotSent: a draft has not
 	// been issued, so nothing of it reaches the Client.
 	ActionSuperbillDraftStarted EngagementAction = "superbill_draft_started"
+	// ActionSuperbillDraftDeleted records a Staff member deleting a draft;
+	// it sits in the same two sets as ActionSuperbillDraftStarted.
+	ActionSuperbillDraftDeleted EngagementAction = "superbill_draft_deleted"
 	// ActionSuperbillIssued records an Owner or an Admin issuing a
 	// Superbill (#3393), and ActionSuperbillDownloaded someone downloading
 	// an issued one. The diff of each holds the reference, the total and
@@ -718,6 +721,7 @@ var moneyActions = map[EngagementAction]bool{
 	ActionInvoiceWrittenOff:        true,
 	ActionInvoiceNotSent:           true,
 	ActionSuperbillDraftStarted:    true,
+	ActionSuperbillDraftDeleted:    true,
 	ActionSuperbillIssued:          true,
 	ActionSuperbillDownloaded:      true,
 	ActionSuperbillVoided:          true,
@@ -826,6 +830,7 @@ var staffingActions = map[EngagementAction]bool{
 	ActionInvoiceNotSent: true,
 	// #3392: a Superbill draft has not been issued to her.
 	ActionSuperbillDraftStarted: true,
+	ActionSuperbillDraftDeleted: true,
 	// #3397: a void is a correction the Practice makes to its own record.
 	ActionSuperbillVoided: true,
 }

@@ -136,6 +136,7 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['stripe_connect_form_returned', 'Came back from the Stripe setup form', 'Came back from the Stripe setup form'],
 	['stripe_connect_nudge_requested', 'Practice Owners asked to connect Stripe', 'Practice Owners asked to connect Stripe'],
 	['superbill_downloaded', 'Superbill for Amara downloaded', 'Superbill for the Client downloaded'],
+	['superbill_draft_deleted', 'Superbill draft for Amara deleted', 'Superbill draft for the Client deleted'],
 	['superbill_draft_started', 'Superbill started for Amara', 'Superbill started for the Client'],
 	['superbill_issued', 'Superbill issued for Amara', 'Superbill issued for the Client'],
 	['superbill_voided', 'Superbill for Amara voided', 'Superbill for the Client voided'],

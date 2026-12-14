@@ -32,7 +32,8 @@ type PortalItem struct {
 	LineCount   int       `json:"lineCount"`
 }
 
-// PortalList is the Client's issued Superbills, newest first.
+// PortalList is the Client's issued Superbills, newest first. It is not
+// paged, for the reason ListResponse is not: one Engagement's Superbills.
 type PortalList struct {
 	Items []PortalItem `json:"items"`
 	// OutOfDate is derived on every read; see Standing.
@@ -46,31 +47,18 @@ func PortalListHandler() http.Handler {
 		if !ok {
 			return
 		}
-		rows, err := c.Tx.QueryContext(r.Context(),
-			`SELECT s.id, s.reference, s.issued_at, COALESCE(SUM(l.charge_cents), 0), COUNT(l.id)
-			   FROM superbills s LEFT JOIN superbill_lines l ON l.superbill_id = s.id
-			  WHERE s.engagement_id = $1 AND s.status = 'issued'
-			  GROUP BY s.id ORDER BY s.issued_at DESC, s.id`, c.EngagementID)
+		summaries, err := listSummaries(r.Context(), c.Tx,
+			summaryScope+` AND s.status = 'issued' GROUP BY s.id ORDER BY s.issued_at DESC, s.id`, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
 		}
-		defer func() { _ = rows.Close() }()
 		list := PortalList{Items: []PortalItem{}, OutOfDate: standing.OutOfDate()}
-		for rows.Next() {
-			var it PortalItem
-			if err := rows.Scan(&it.SuperbillID, &it.Reference, &it.IssuedAt, &it.TotalCents, &it.LineCount); err != nil {
-				// coverage:ignore reason: DB scan failure, not exercised by unit tests
-				internalError(w)
-				return
-			}
-			list.Items = append(list.Items, it)
-		}
-		if err := rows.Err(); err != nil {
-			// coverage:ignore reason: DB iteration failure, not exercised by unit tests
-			internalError(w)
-			return
+		for _, s := range summaries {
+			list.Items = append(list.Items, PortalItem{
+				SuperbillID: s.SuperbillID, Reference: *s.Reference, IssuedAt: *s.IssuedAt, TotalCents: s.TotalCents, LineCount: s.LineCount,
+			})
 		}
 		apierr.WriteJSON(w, http.StatusOK, list)
 	})

@@ -43,15 +43,55 @@ const (
 	minutesPerUnit = 15
 )
 
-// PlacesOfService is the short list of CMS place-of-service codes a line may
-// carry: 12 home, 21 inpatient hospital, 25 birthing center, 11 office, 10
-// telehealth provided in the patient's home.
-var PlacesOfService = []string{placeHome, placeHospital, "25", "11", "10"}
+// Option is one choice a picker offers: the value a line carries and the
+// words a person reads.
+type Option struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
 
-// DiagnosisCodes is every diagnosis code a line may carry. There is no free
+// ServiceTypeOptions is the three kinds of care.
+var ServiceTypeOptions = []Option{
+	{string(Prenatal), "Prenatal visit"},
+	{string(LaborAndBirth), "Labor and birth support"},
+	{string(Postpartum), "Postpartum visit"},
+}
+
+// PlaceOfServiceOptions is the short list of CMS place-of-service codes a
+// line may carry.
+var PlaceOfServiceOptions = []Option{
+	{placeHome, "12 Home"},
+	{placeHospital, "21 Inpatient hospital"},
+	{"25", "25 Birthing center"},
+	{"11", "11 Office"},
+	{"10", "10 Telehealth provided in patient's home"},
+}
+
+// DiagnosisOptions is every diagnosis code a line may carry. There is no free
 // entry: each states why the meeting took place and none is a finding about
 // the Client.
-var DiagnosisCodes = []string{diagnosisBirthInstruction, "Z32.3", "Z33.1", diagnosisPostpartum}
+var DiagnosisOptions = []Option{
+	{diagnosisBirthInstruction, "Z32.2 Childbirth instruction"},
+	{"Z32.3", "Z32.3 Childcare instruction"},
+	{"Z33.1", "Z33.1 Pregnant state, incidental"},
+	{diagnosisPostpartum, "Z39.2 Routine postpartum follow-up"},
+}
+
+// LineDefaults is what a line added by hand starts with.
+type LineDefaults struct {
+	ServiceType    ServiceType `json:"serviceType"`
+	ProcedureCode  string      `json:"procedureCode"`
+	PlaceOfService string      `json:"placeOfService"`
+	DiagnosisCode  string      `json:"diagnosisCode"`
+}
+
+// NewLineDefaults is the prenatal visit a line added by hand starts as.
+func NewLineDefaults() LineDefaults {
+	return LineDefaults{
+		ServiceType: Prenatal, ProcedureCode: DefaultProcedureCode(Prenatal),
+		PlaceOfService: DefaultPlaceOfService(Prenatal), DiagnosisCode: DefaultDiagnosis(Prenatal),
+	}
+}
 
 // SuggestedProcedureCodes is the picker's list; any other five-character
 // code may be typed, because the insurer decides which it recognizes.
@@ -69,11 +109,15 @@ func ValidProcedureCode(code string) bool { return procedureCodePattern.MatchStr
 // ValidModifier reports whether m is two upper-case letters or digits.
 func ValidModifier(m string) bool { return modifierPattern.MatchString(m) }
 
-// ValidDiagnosis reports whether code is on DiagnosisCodes.
-func ValidDiagnosis(code string) bool { return slices.Contains(DiagnosisCodes, code) }
+// ValidDiagnosis reports whether code is on DiagnosisOptions.
+func ValidDiagnosis(code string) bool { return hasValue(DiagnosisOptions, code) }
 
-// ValidPlaceOfService reports whether code is on PlacesOfService.
-func ValidPlaceOfService(code string) bool { return slices.Contains(PlacesOfService, code) }
+// ValidPlaceOfService reports whether code is on PlaceOfServiceOptions.
+func ValidPlaceOfService(code string) bool { return hasValue(PlaceOfServiceOptions, code) }
+
+func hasValue(options []Option, value string) bool {
+	return slices.ContainsFunc(options, func(o Option) bool { return o.Value == value })
+}
 
 // DefaultServiceType reads a Visit's date against the day the pregnancy
 // ended through visit.DeriveType, the one place ADR-0015's rule is written. A
