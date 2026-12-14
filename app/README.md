@@ -1,42 +1,22 @@
-# sv
+# DoulaCloud app
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
-
-## Creating a project
-
-If you're seeing this, you've probably already done this step. Congrats!
-
-```sh
-# create a new project
-bunx sv create my-app
-```
-
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-bun x sv@0.17.0 create --template minimal --types ts --add eslint vitest="usages:unit,component" playwright --install bun app
-```
+The SvelteKit app Staff and Clients sign in to, built static with `@sveltejs/adapter-static` and served by Firebase Hosting in front of the Go BFF in `api/`.
 
 ## Developing
 
-Once you've created a project and installed dependencies with `bun install`, start a development server:
-
 ```sh
-bun run dev
-
-# or start the server and open the app in a new browser tab
-bun run dev -- --open
+bun install
+bun run dev        # the app alone, against a BFF you run yourself
+bun run dev:full   # the app with the BFF and its dependencies
 ```
 
-## Building
-
-To create a production version of your app:
+## Checking
 
 ```sh
-bun run build
+bun run check
+bun run lint
+bun run test:unit:coverage
+bun run test:e2e
 ```
 
-You can preview the production build with `bun run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+The coverage gate, the Podman test infrastructure and the seed scripts are described in `docs/testing.md`. The variables the app and the BFF read are in `docs/environment.md`.
