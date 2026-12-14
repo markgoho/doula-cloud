@@ -6,7 +6,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { RequestLink } from '#lib/requestLink.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
-import { asAdmin, failed, fixture, live, off, pending } from './page.fixture.js';
+import { asAdmin, failed, fixture, forTesting, live, off, pending } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -109,6 +109,25 @@ describe('request link settings screen', () => {
 		await testPage.getByRole('button', { name: 'Check again' }).click();
 
 		await expect.element(testPage.getByText('On and live')).toBeVisible();
+	});
+
+	it('says a test Practice has no published page, whatever state the page holds, with no link', async () => {
+		await setup({ read: { ...forTesting, state: 'live', linkUrl: live.linkUrl, snippet: live.snippet } });
+
+		await expect.element(testPage.getByText('On, not published')).toBeVisible();
+		await expect.element(testPage.getByText('not published on doula.cloud', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByRole('switch', { name: 'Request link' })).toBeChecked();
+		expect(testPage.getByText('being published', { exact: false }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: live.linkUrl }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: 'Check again' }).elements()).toHaveLength(0);
+	});
+
+	it('does not promise a live page when a test Practice turns the link on', async () => {
+		const stillOff = { ...forTesting, enabled: false, state: 'off' } as RequestLink;
+		const { puts } = await setup({ read: stillOff, putResponse: () => jsonResponse(forTesting) });
+		await testPage.getByRole('switch', { name: 'Request link' }).click();
+		expect(puts).toEqual([{ enabled: true }]);
+		await expect.element(testPage.getByText('Your request link is on.', { exact: true })).toBeVisible();
 	});
 
 	it('says why the page could not be loaded, with no link', async () => {

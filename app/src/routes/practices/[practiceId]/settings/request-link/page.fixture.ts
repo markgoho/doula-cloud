@@ -28,7 +28,8 @@ export const live: RequestLink = {
 	linkUrl: address,
 	snippet: `<a href="${address}">Request a consultation</a>`,
 	updatedBy: 'Anne-Marie Ochieng-Whitfield',
-	updatedAt: '2026-08-01T00:00:00Z'
+	updatedAt: '2026-08-01T00:00:00Z',
+	forTesting: false
 };
 
 export const failed: RequestLink = {
@@ -45,6 +46,15 @@ export const pending: RequestLink = {
 	pageCheckedAt: '',
 	linkUrl: '',
 	snippet: ''
+};
+
+export const forTesting: RequestLink = {
+	...live,
+	state: 'pending',
+	pageCheckedAt: '',
+	linkUrl: '',
+	snippet: '',
+	forTesting: true
 };
 
 export const off: RequestLink = {
@@ -71,6 +81,11 @@ export const withPendingPage: RouteVariant = {
 	respond: () => jsonResponse(pending)
 };
 
+export const withTestPractice: RouteVariant = {
+	name: 'The request link screen, for a Practice marked for testing',
+	respond: () => jsonResponse(forTesting)
+};
+
 export const fixture: RouteFixture = {
 	name: 'The request link screen, as an Owner',
 	component: Page,
@@ -79,5 +94,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner']),
 	respond: () => jsonResponse(live),
 	readyText: 'Request link',
-	variants: [asAdmin, withFailedPage, withPendingPage]
+	variants: [asAdmin, withFailedPage, withPendingPage, withTestPractice]
 };

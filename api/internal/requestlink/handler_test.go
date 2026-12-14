@@ -253,6 +253,29 @@ func TestPut_RefusesABodyThatDoesNotSayWhichWay(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodPut, e.linkURL(), http.StatusBadRequest, e.SignedIn, rawBody(`not json`))
 }
 
+// A Practice for testing has no request page on the site (#3351), so the
+// link carries no address even when a probe row says live. The switch
+// still turns on, and requests still arrive.
+func TestGet_APracticeForTestingIsFlaggedAndHasNoAddress(t *testing.T) {
+	e := newEnv(t)
+	e.put(e.SignedIn, onBody)
+	probeResult(t, e.DB, e.Practice.ID, requestlink.StateLive, "")
+	if _, err := e.DB.Admin.ExecContext(t.Context(),
+		`UPDATE practices SET for_testing = true WHERE id = $1`, e.Practice.ID,
+	); err != nil {
+		t.Fatalf("mark the Practice for testing: %v", err)
+	}
+
+	got := e.get(e.SignedIn)
+
+	if !got.ForTesting || !got.Enabled {
+		t.Fatalf("got %+v, want forTesting and enabled", got)
+	}
+	if got.LinkURL != "" || got.Snippet != "" {
+		t.Fatalf("got link %q and snippet %q, want neither for a test Practice", got.LinkURL, got.Snippet)
+	}
+}
+
 // A Practice in its deletion window reads as off whatever the row holds:
 // the middleware locks every route to it, so the read is proved on the
 // function the BFF's reads and (in #3175) the public endpoint share.

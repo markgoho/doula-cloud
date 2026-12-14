@@ -61,6 +61,11 @@ type Response struct {
 	// Empty when nobody has.
 	UpdatedBy string `json:"updatedBy"`
 	UpdatedAt string `json:"updatedAt"`
+	// ForTesting is practices.for_testing (#3401). A Practice for testing
+	// has no request page on the site (#3351), so no probe ever finds one:
+	// the link is never live and carries no address, but a request sent to
+	// the API still arrives.
+	ForTesting bool `json:"forTesting"`
 }
 
 // URL is the public address of a Practice's request page.
@@ -89,25 +94,26 @@ func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Response, error) 
 		checkDetail sql.NullString
 		slug        sql.NullString
 		isActive    bool
+		forTesting  bool
 	)
 	err := tx.QueryRowContext(ctx,
-		`SELECT l.enabled, l.page_state, l.page_checked_at, l.page_check_detail, p.slug, p.standing = 'active'
+		`SELECT l.enabled, l.page_state, l.page_checked_at, l.page_check_detail, p.slug, p.standing = 'active', p.for_testing
 		   FROM practices p
 		   LEFT JOIN practice_request_links l ON l.practice_id = p.id
 		  WHERE p.id = $1`, practiceID,
-	).Scan(&enabled, &pageState, &checkedAt, &checkDetail, &slug, &isActive)
+	).Scan(&enabled, &pageState, &checkedAt, &checkDetail, &slug, &isActive, &forTesting)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Response{}, fmt.Errorf("requestlink: read: %w", err)
 	}
 
-	resp := Response{State: StateOff}
+	resp := Response{State: StateOff, ForTesting: forTesting}
 	if enabled.Bool && isActive {
 		resp.Enabled = true
 		resp.State = pageState.String
 		resp.PageCheckedAt = website.FormatUpdatedAt(checkedAt.Time, checkedAt.Valid)
 		resp.PageCheckDetail = checkDetail.String
-		if resp.State == StateLive {
+		if resp.State == StateLive && !forTesting {
 			resp.LinkURL = URL(slug.String)
 			resp.Snippet = Snippet(slug.String)
 		}
