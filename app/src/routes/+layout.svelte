@@ -8,6 +8,7 @@
 	import { beforeNavigate } from '$app/navigation';
 	import { updated } from '$app/state';
 	import { skewReloadHref } from '#lib/versionSkew.js';
+	import { reloadRestoredPage } from '#lib/restoredPage.js';
 
 	let { children } = $props();
 
@@ -18,6 +19,7 @@
 
 	onMount(() => {
 		registerLayoutPrimitives();
+		reloadRestoredPage(globalThis);
 	});
 </script>
 

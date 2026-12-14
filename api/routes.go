@@ -255,5 +255,17 @@ func routes(d Deps) (http.Handler, []staffauth.GatedRoute, []idempotency.Route) 
 	// staffauth.Middleware, clientauth.Middleware, or the ~20 other
 	// signatures between them and authn.Begin -- see api/internal/clock's
 	// package doc for why that mattered.
-	return csrf.WrapWithPublic(d.ExpectedOrigins, d.PublicOrigins, clock.Middleware(d.Now)(mux)), g.Routes(), ir.Routes()
+	return noStore(csrf.WrapWithPublic(d.ExpectedOrigins, d.PublicOrigins, clock.Middleware(d.Now)(mux))), g.Routes(), ir.Routes()
+}
+
+// noStore marks reads only: a write is never cached, and the e2e suite
+// could not read the body of a no-store write. It runs before the handler,
+// so a handler that sets its own Cache-Control still wins (#3452).
+func noStore(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		next.ServeHTTP(w, r)
+	})
 }
