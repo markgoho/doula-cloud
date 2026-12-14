@@ -507,6 +507,12 @@ const (
 	ActionInvoiceRaised EngagementAction = "invoice_raised"
 	ActionInvoicePaid   EngagementAction = "invoice_paid"
 
+	// ActionInvoiceNoticeSent records DoulaCloud emailing the Client that she
+	// has a new invoice, or that her card payment arrived (#3427). One entry
+	// per mail sent, as the system; the diff names which. In staffingActions
+	// below, and in no money set: the mail names no amount.
+	ActionInvoiceNoticeSent EngagementAction = "invoice_notice_sent"
+
 	// ActionPaymentRecorded records a manually recorded Payment (#271) --
 	// a check, a bank transfer, or cash, never money Stripe itself moved
 	// (that stays ActionInvoicePaid, unchanged). Always a StaffActor: an
@@ -817,6 +823,8 @@ var staffingActions = map[EngagementAction]bool{
 	ActionContractVoidedByErasure: true,
 	// #2951: and a Staff member's reminder to her, which is the Practice's act.
 	ActionContractReminded: true,
+	// #3427: the Practice's own record that DoulaCloud emailed her.
+	ActionInvoiceNoticeSent: true,
 	// #3392: a Superbill draft has not been issued to her.
 	ActionSuperbillDraftStarted: true,
 	ActionSuperbillDraftDeleted: true,

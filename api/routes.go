@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/feedback"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/internalauth"
+	"doula-cloud/api/internal/invoicenotice"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/legalnotice"
 	"doula-cloud/api/internal/mailsuppress"
@@ -121,6 +122,7 @@ type Deps struct {
 	StaffNoticeWorker         staffnotice.Worker
 	ContractNoticeWorker      contractnotice.Worker
 	SuperbillNoticeWorker     superbillnotice.Worker
+	InvoiceNoticeWorker       invoicenotice.Worker
 	ConsultationRequestWorker consultationrequest.NotifyWorker
 	EngagementRequestWorker   engagementrequest.Worker
 	SiteBuildWorker           sitebuild.Worker

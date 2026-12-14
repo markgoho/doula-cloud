@@ -239,11 +239,9 @@ const CLIENT_ACTIVITY_PHRASES: Record<string, string> = {
 	// her that her Practice absorbed a loss on her, which is true, unkind,
 	// and hers to be spared.
 	// "Added to your care", not "sent to you": raising an Invoice
-	// (payments' own handler) creates the row and records this entry, and
-	// mails nobody -- the by-hand rail has no Client-email requirement at
-	// all, and whether the Invoice number ever reaches her is still #946's
-	// to decide. "You were sent an Invoice" would be a delivery the model
-	// does not hold.
+	// (payments' own handler) creates the row and records this entry; the
+	// email that tells her (#3427) is its own entry, `invoice_notice_sent`,
+	// which stays on the Practice's side of the ledger.
 	invoice_raised: 'An invoice was added to your care.',
 	invoice_paid: 'An invoice was paid.',
 	// #2224. A failed attempt leaves the invoice open, so the second

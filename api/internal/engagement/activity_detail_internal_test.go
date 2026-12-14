@@ -131,6 +131,30 @@ func TestEntryDetail_VoidedSaysWhereItWasDone(t *testing.T) {
 	}
 }
 
+// TestEntryDetail_InvoiceNoticeNamesWhichMail pins #3427's sentence: the
+// entry says which of the two mails DoulaCloud sent, and nothing where the
+// diff names neither.
+func TestEntryDetail_InvoiceNoticeNamesWhichMail(t *testing.T) {
+	none := sql.NullString{}
+	cases := []struct {
+		name string
+		diff string
+		want string
+	}{
+		{"a new invoice", `{"notice":"raised"}`, "New invoice"},
+		{"a receipt", `{"notice":"payment_received"}`, "Payment received"},
+		{"neither", `{"notice":"other"}`, ""},
+		{unreadableDiff, notJSON, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := entryDetail("invoice_notice_sent", []byte(tc.diff), none, none); got != tc.want {
+				t.Fatalf("detail = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 // TestEntryDetail_OtherActionsFallThrough proves the dispatch leaves
 // every other action to reassignmentDetail, which returns nothing for an
 // action it does not own.

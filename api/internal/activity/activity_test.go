@@ -213,6 +213,8 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionContractVoidedByErasure,
 		// #2951: a reminder is the Practice's act of chasing.
 		activity.ActionContractReminded,
+		// #3427: the Practice's own record that DoulaCloud emailed her.
+		activity.ActionInvoiceNoticeSent,
 		// #3392: a Superbill draft has not been issued to her.
 		activity.ActionSuperbillDraftStarted,
 		activity.ActionSuperbillDraftDeleted,

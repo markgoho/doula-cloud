@@ -1,0 +1,385 @@
+package invoicenotice_test
+
+import (
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"doula-cloud/api/internal/internalauth"
+	"doula-cloud/api/internal/invoicenotice"
+	"doula-cloud/api/internal/mail"
+	"doula-cloud/api/internal/outbox"
+	"doula-cloud/api/internal/testdb"
+)
+
+func TestMain(m *testing.M) {
+	os.Exit(testdb.Main(m))
+}
+
+// jscpd:ignore-start -- the fixture, the worker-door drive and the cases are superbillnotice's, over this package's own worker and table
+
+const (
+	workerSecret  = "worker-secret-test"
+	appBaseURL    = "https://app.example.test"
+	clientName    = "Amara"
+	practiceNamed = "Sunrise Doula Care"
+	clientAddress = "amara@example.com"
+)
+
+type fixture struct {
+	db           *testdb.DB
+	practiceID   string
+	staffID      string
+	clientID     string
+	engagementID string
+	invoiceID    string
+	paymentID    string
+}
+
+func newFixture(t *testing.T, email string) fixture {
+	t.Helper()
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, practiceNamed)
+	staffID := testdb.SeedStaffAtPractice(t, db, practiceID, "uid-owner", []string{"owner"}, "employee")
+	clientID, engagementID := testdb.SeedNamedEngagement(t, db, practiceID, clientName, email)
+	contractID := testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at) VALUES ($1, 'signed', '', 187500, now(), now()) RETURNING id`,
+		engagementID)
+	invoiceID := testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, reference, due_at, billing_mode)
+		 VALUES ($1, $2, 'open', 187500, 'INV-0001', now() + interval '30 days', 'stripe') RETURNING id`, practiceID, contractID)
+	paymentID := testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO payments (invoice_id, stripe_payment_reference, amount_cents, paid_at, kind)
+		 VALUES ($1, 'pi_test_1', 187500, now(), 'stripe') RETURNING id`, invoiceID)
+	return fixture{db: db, practiceID: practiceID, staffID: staffID, clientID: clientID, engagementID: engagementID, invoiceID: invoiceID, paymentID: paymentID}
+}
+
+func (f fixture) queueRaised(t *testing.T) {
+	t.Helper()
+	tx := f.db.BeginAdmin(t)
+	if err := invoicenotice.QueueRaised(t.Context(), tx, f.practiceID, f.invoiceID, f.staffID); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("queue raised: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+}
+
+func (f fixture) queueReceipt(t *testing.T) {
+	t.Helper()
+	tx := f.db.BeginAdmin(t)
+	if err := invoicenotice.QueuePaymentReceived(t.Context(), tx, f.practiceID, f.invoiceID, f.paymentID); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("queue receipt: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+}
+
+func (f fixture) run(t *testing.T, sender mail.Sender) {
+	t.Helper()
+	now := time.Now()
+	worker := invoicenotice.NewWorker(outbox.Mailer{
+		Sender: sender, Now: func() time.Time { return now }, AppBaseURL: appBaseURL,
+		From: "DoulaCloud <notifications@mg.example.test>", ReplyTo: "noreply@mg.example.test",
+	})
+	srv := httptest.NewServer(outbox.ProcessHandler(f.db.App, worker, internalauth.FromSecret(workerSecret), outbox.NotificationDoor))
+	t.Cleanup(srv.Close)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, srv.URL, nil)
+	if err != nil {
+		t.Fatalf("build request: %v", err)
+	}
+	req.Header.Set("X-Internal-Secret", workerSecret)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("worker status = %d: %s", resp.StatusCode, body)
+	}
+}
+
+func (f fixture) mails(t *testing.T) []mail.Message {
+	t.Helper()
+	sender := &mail.FakeSender{}
+	f.run(t, sender)
+	return sender.Sent()
+}
+
+func (f fixture) rows(t *testing.T) int {
+	t.Helper()
+	return testdb.Scalar[int](t, f.db.Admin, `SELECT count(*) FROM invoice_notice_outbox WHERE invoice_id = $1`, f.invoiceID)
+}
+
+type outboxRow struct {
+	status  string
+	address *string
+	reason  *string
+	skip    *string
+}
+
+func (f fixture) read(t *testing.T) outboxRow {
+	t.Helper()
+	var r outboxRow
+	if err := f.db.Admin.QueryRowContext(t.Context(),
+		`SELECT status::text, sent_to_address, dead_letter_reason::text, skip_reason::text
+		   FROM invoice_notice_outbox WHERE invoice_id = $1 AND kind = 'raised'`, f.invoiceID,
+	).Scan(&r.status, &r.address, &r.reason, &r.skip); err != nil {
+		t.Fatalf("read outbox: %v", err)
+	}
+	return r
+}
+
+func (f fixture) sentEntries(t *testing.T) []string {
+	t.Helper()
+	rows, err := f.db.Admin.QueryContext(t.Context(),
+		`SELECT diff::text || ' / ' || actor_kind::text FROM activity
+		  WHERE subject_id = $1 AND action = 'invoice_notice_sent' ORDER BY created_at`, f.engagementID)
+	if err != nil {
+		t.Fatalf("read activity: %v", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []string
+	for rows.Next() {
+		var s string
+		if err := rows.Scan(&s); err != nil {
+			t.Fatalf("scan activity: %v", err)
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+func (f fixture) acceptedClient(t *testing.T) {
+	t.Helper()
+	testdb.SeedPortalUser(t, f.db, "uid-amara", f.clientID)
+}
+
+func requireContentFree(t *testing.T, msg mail.Message) {
+	t.Helper()
+	text := strings.ToLower(msg.Subject + strings.ReplaceAll(msg.Text, appBaseURL, ""))
+	if i := strings.Index(text, "/portal/"); i >= 0 {
+		text = text[:i] + text[strings.Index(text[i:], "\n")+i:]
+	}
+	for _, named := range []string{
+		strings.ToLower(clientName), strings.ToLower(practiceNamed), "test practice", "inv-0001", "1875", "1,875", "$", "pi_test", "birth",
+	} {
+		if strings.Contains(text, named) {
+			t.Fatalf("mail names %q: %q / %q", named, msg.Subject, msg.Text)
+		}
+	}
+	if links := strings.Count(msg.Text, appBaseURL); links != 1 {
+		t.Fatalf("mail carries %d links, want 1: %q", links, msg.Text)
+	}
+}
+
+func TestWorker_TellsAClientShesGotANewInvoiceAndRecordsIt(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.queueRaised(t)
+
+	sent := f.mails(t)
+
+	if len(sent) != 1 {
+		t.Fatalf("sent %d messages, want 1", len(sent))
+	}
+	msg := sent[0]
+	if msg.To != clientAddress || msg.Subject != "You have a new invoice" {
+		t.Fatalf("to = %q subject = %q", msg.To, msg.Subject)
+	}
+	link := appBaseURL + "/portal/engagements/" + f.engagementID + "/invoices/" + f.invoiceID
+	if !strings.Contains(msg.Text, "\n"+link+"\n") {
+		t.Fatalf("text = %q, want the link %q on its own line", msg.Text, link)
+	}
+	requireContentFree(t, msg)
+	if got := f.read(t); got.status != "sent" || got.address == nil || *got.address != clientAddress {
+		t.Fatalf("row = %+v, want sent to %s", got, clientAddress)
+	}
+	entries := f.sentEntries(t)
+	if len(entries) != 1 || !strings.Contains(entries[0], `"notice": "raised"`) || !strings.HasSuffix(entries[0], "system") {
+		t.Fatalf("activity = %v, want one system entry naming the raised notice", entries)
+	}
+}
+
+func TestWorker_TellsAClientHerPaymentWasReceived(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.queueReceipt(t)
+
+	sent := f.mails(t)
+
+	if len(sent) != 1 {
+		t.Fatalf("sent %d messages, want 1", len(sent))
+	}
+	msg := sent[0]
+	if msg.To != clientAddress || msg.Subject != "Your payment was received" {
+		t.Fatalf("to = %q subject = %q", msg.To, msg.Subject)
+	}
+	if !strings.Contains(msg.Text, "\n"+appBaseURL+"/portal/engagements/"+f.engagementID+"/invoices/"+f.invoiceID+"\n") {
+		t.Fatalf("text = %q, want the Invoice link on its own line", msg.Text)
+	}
+	requireContentFree(t, msg)
+	if entries := f.sentEntries(t); len(entries) != 1 || !strings.Contains(entries[0], `"notice": "payment_received"`) {
+		t.Fatalf("activity = %v, want one entry naming the payment_received notice", entries)
+	}
+}
+
+func TestWorker_AReceiptGoesWhateverBecameOfTheInvoice(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.queueReceipt(t)
+	if _, err := f.db.Admin.ExecContext(t.Context(), `UPDATE invoices SET status = 'void' WHERE id = $1`, f.invoiceID); err != nil {
+		t.Fatalf("void: %v", err)
+	}
+
+	if sent := f.mails(t); len(sent) != 1 {
+		t.Fatalf("sent %d messages, want the receipt", len(sent))
+	}
+}
+
+func TestQueue_AClientWithNoPortalAccountGetsNoNotification(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	testdb.SeedPendingPortalInvite(t, f.db, f.clientID)
+
+	f.queueRaised(t)
+	f.queueReceipt(t)
+
+	if n := f.rows(t); n != 0 {
+		t.Fatalf("rows = %d, want 0", n)
+	}
+}
+
+func TestQueue_TwoWhilePendingWriteOnePerKind(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.queueRaised(t)
+	f.queueRaised(t)
+	f.queueReceipt(t)
+	f.queueReceipt(t)
+
+	if n := f.rows(t); n != 2 {
+		t.Fatalf("rows = %d, want 2 (one of each kind)", n)
+	}
+}
+
+func TestQueue_ARaiseNamesTheStaffMemberWhoCausedIt(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.queueRaised(t)
+
+	if got := testdb.Scalar[string](t, f.db.Admin,
+		`SELECT triggered_by_staff_id::text FROM invoice_notice_outbox WHERE invoice_id = $1`, f.invoiceID); got != f.staffID {
+		t.Fatalf("triggered_by_staff_id = %q, want %q", got, f.staffID)
+	}
+}
+
+func TestWorker_SkipsWhatIsNoLongerTrue(t *testing.T) {
+	cases := map[string]string{
+		"the Invoice was paid by hand": `UPDATE invoices SET status = 'paid', paid_at = now() WHERE id = $1`,
+		"the Invoice was voided":       `UPDATE invoices SET status = 'void' WHERE id = $1`,
+		"her login was unlinked": `UPDATE client_portal_users SET identity_uid = NULL WHERE client_id =
+			(SELECT e.client_id FROM engagements e JOIN contracts ct ON ct.engagement_id = e.id JOIN invoices i ON i.contract_id = ct.id WHERE i.id = $1)`,
+	}
+	for name, change := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, clientAddress)
+			f.acceptedClient(t)
+			f.queueRaised(t)
+			if _, err := f.db.Admin.ExecContext(t.Context(), change, f.invoiceID); err != nil {
+				t.Fatalf("change: %v", err)
+			}
+
+			if sent := f.mails(t); len(sent) != 0 {
+				t.Fatalf("sent %d messages, want 0", len(sent))
+			}
+			if got := f.read(t); got.status != "skipped" || got.skip == nil || *got.skip != "already_resolved" {
+				t.Fatalf("row = %+v, want skipped as already_resolved", got)
+			}
+			if entries := f.sentEntries(t); len(entries) != 0 {
+				t.Fatalf("activity = %v, want none for a mail never sent", entries)
+			}
+		})
+	}
+}
+
+func TestWorker_DeadLettersAClientWithNoAddress(t *testing.T) {
+	f := newFixture(t, "")
+	f.acceptedClient(t)
+	f.queueRaised(t)
+
+	if sent := f.mails(t); len(sent) != 0 {
+		t.Fatalf("sent %d messages, want 0", len(sent))
+	}
+	if got := f.read(t); got.status != "dead_lettered" || got.reason == nil || *got.reason != "own_data" {
+		t.Fatalf("row = %+v, want dead-lettered as own_data", got)
+	}
+}
+
+func TestWorker_RetriesAMailThatFailedToSendAndRecordsNothing(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.queueRaised(t)
+
+	f.run(t, &mail.FakeSender{Err: errors.New("mailgun is down")})
+
+	if got := f.read(t); got.status != "pending" {
+		t.Fatalf("status = %q, want pending for a retry", got.status)
+	}
+	if entries := f.sentEntries(t); len(entries) != 0 {
+		t.Fatalf("activity = %v, want none before the mail goes out", entries)
+	}
+}
+
+func TestWorker_ASuppressedAddressIsNotMailedAndNotRetried(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.queueRaised(t)
+
+	f.run(t, &mail.FakeSender{Err: mail.ErrSuppressed})
+
+	if got := f.read(t); got.status != "dead_lettered" {
+		t.Fatalf("row = %+v, want dead-lettered on the spot", got)
+	}
+	if entries := f.sentEntries(t); len(entries) != 0 {
+		t.Fatalf("activity = %v, want none for a mail never sent", entries)
+	}
+}
+
+// TestInvoicesNotificationWorkerDoor_OpensOnlyForTheWorker holds the policy
+// 00208 added: the Invoice is visible to the worker's door and to its own
+// Practice, and to nobody else.
+func TestInvoicesNotificationWorkerDoor_OpensOnlyForTheWorker(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	otherPractice := testdb.SeedPractice(t, f.db, "Another Practice")
+	cases := []struct {
+		name    string
+		session testdb.SessionVar
+		want    int
+	}{
+		{"no session variable", testdb.SessionVar{Name: "app.unrelated", Value: "x"}, 0},
+		{"the worker door", testdb.SessionVar{Name: "app.notification_worker_trusted", Value: "true"}, 1},
+		{"the door closed", testdb.SessionVar{Name: "app.notification_worker_trusted", Value: "false"}, 0},
+		{"another Practice", testdb.SessionVar{Name: "app.current_practice_id", Value: otherPractice}, 0},
+		{"its own Practice", testdb.SessionVar{Name: "app.current_practice_id", Value: f.practiceID}, 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tx := f.db.BeginAs(t, tc.session)
+			defer func() { _ = tx.Rollback() }()
+			if got := testdb.Scalar[int](t, tx, `SELECT count(*) FROM invoices WHERE id = $1`, f.invoiceID); got != tc.want {
+				t.Fatalf("invoices visible = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+// jscpd:ignore-end
