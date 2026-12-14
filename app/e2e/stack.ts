@@ -677,13 +677,15 @@ export function seedInvoice(
 /**
  * Seeds a cash Payment on an Invoice directly (#3394): what a Superbill's
  * amount paid sums, and what seedInvoice's `paid` status alone does not
- * carry.
+ * carry. Returns the Payment's id.
  */
-export function seedCashPayment(invoiceId: string, amountCents: number): void {
+export function seedCashPayment(invoiceId: string, amountCents: number): string {
+	const paymentId = randomUUID();
 	execSQL(
-		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, method)
-		 VALUES (${sqlLiteral(invoiceId)}, ${amountCents}, now(), 'manual', 'cash')`
+		`INSERT INTO payments (id, invoice_id, amount_cents, paid_at, kind, method)
+		 VALUES (${sqlLiteral(paymentId)}::uuid, ${sqlLiteral(invoiceId)}, ${amountCents}, now(), 'manual', 'cash')`
 	);
+	return paymentId;
 }
 
 /**
