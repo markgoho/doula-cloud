@@ -153,7 +153,7 @@ export interface PracticeInvoicePage {
 	invoiceCount: number;
 	/**
 	 * What was billed (#2871): the Invoices sent that still stand, open, paid
-	 * or written off; never a draft or a void one.
+	 * or written off; never a void one.
 	 */
 	billedCents: number;
 	billedCount: number;
@@ -787,7 +787,6 @@ export function formatAmount(amountCents: number): string {
  * "Outstanding" on the next. An unknown status falls through to itself
  * rather than to a blank, so a status Stripe adds later still reads. */
 const invoiceStatusLabels: Record<string, string> = {
-	draft: 'Draft',
 	open: 'Owed',
 	paid: 'Paid',
 	uncollectible: 'Written off',
@@ -1004,7 +1003,7 @@ export function invoiceDateLine(
 	invoice: Pick<PracticeInvoice, 'status' | 'dueOn' | 'paidOn'>
 ): { lead: 'Paid' | 'Payment due'; day: string; on: string } | undefined {
 	if (invoice.paidOn) return { lead: 'Paid', day: formatCalendarDay(invoice.paidOn), on: invoice.paidOn };
-	if (invoice.status === 'open' || invoice.status === 'draft') {
+	if (invoice.status === 'open') {
 		return { lead: 'Payment due', day: formatCalendarDay(invoice.dueOn), on: invoice.dueOn };
 	}
 	return undefined;

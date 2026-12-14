@@ -86,7 +86,6 @@ func TestGetPracticeInvoicesHandler_TotalsCoverTheWholeBook(t *testing.T) {
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_tot_open1", invoiceStatusOpen, 15000, base)
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_tot_open2", invoiceStatusOpen, 5000, base.Add(time.Second))
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_tot_paid", invoiceStatusPaid, 30000, base.Add(2*time.Second))
-	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_tot_draft", invoiceStatusDraft, 99900, base.Add(3*time.Second))
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_tot_void", invoiceStatusVoid, 88800, base.Add(4*time.Second))
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_tot_unc", invoiceStatusUncollectible, 77700, base.Add(5*time.Second))
 
@@ -273,7 +272,6 @@ func TestGetPracticeInvoicesHandler_UnpaidFilterKeepsOnlyOpen(t *testing.T) {
 	base := time.Now().Add(-time.Hour)
 	openID := seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_unpaid_open", invoiceStatusOpen, 15000, base)
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_unpaid_paid", invoiceStatusPaid, 30000, base.Add(time.Second))
-	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_unpaid_draft", invoiceStatusDraft, 99900, base.Add(2*time.Second))
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_unpaid_void", invoiceStatusVoid, 88800, base.Add(3*time.Second))
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_unpaid_unc", invoiceStatusUncollectible, 77700, base.Add(4*time.Second))
 

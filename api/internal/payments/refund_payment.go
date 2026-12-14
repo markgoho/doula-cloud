@@ -180,11 +180,11 @@ func PostRefundPaymentHandler(_ Client) http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if target.kind == paymentKindStripe {
-			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgCardRefundNotAvailable, nil)
+		if !validateRefundMethod(w, req, target.kind) {
 			return
 		}
-		if !validateRefundMethod(w, req, target.kind) {
+		if target.kind == paymentKindStripe {
+			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgCardRefundNotAvailable, nil)
 			return
 		}
 

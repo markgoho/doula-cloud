@@ -78,12 +78,6 @@ func connectAccountOnly() envOption {
 	return func(s *envSpec) { s.connect = &connectSpec{} }
 }
 
-// connectedBillingUnset is connected with the billing-mode question still
-// unanswered, for the first Invoice that answers it.
-func connectedBillingUnset() envOption {
-	return func(s *envSpec) { s.connect = &connectSpec{cardStatus: "active", billingUnset: true} }
-}
-
 func viaScene(opts ...fixture.SceneOption) envOption {
 	return func(s *envSpec) { s.scene = append(s.scene, opts...) }
 }

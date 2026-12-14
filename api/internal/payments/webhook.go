@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/invoicestatus"
+	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/webhookarrival"
@@ -325,18 +326,6 @@ func beginInvoiceEvent[T any](w http.ResponseWriter, r *http.Request, db *sql.DB
 	return obj, invoiceEvent{tx: tx, committed: committed, invoiceID: invoiceID, practiceID: practiceID}, true
 }
 
-// recordInvoicePaid writes #476's activity row for the invoice.paid
-// event -- actor_kind 'client' (ADR-0022: "Amara paid the invoice" is
-// her act), the paying Client's identity threaded through via
-// invoices -> contracts -> engagements rather than invented: only the
-// Engagement's own Client holds the Stripe Hosted Invoice link this
-// payment came from. app.current_practice_id is already set on tx by
-// resolveInvoiceForEvent, called just above this in the caller, so no
-// further scoping is needed here.
-func recordInvoicePaid(ctx context.Context, tx *sql.Tx, practiceID, invoiceID string) error {
-	return recordInvoiceEvent(ctx, tx, practiceID, invoiceID, activity.ActionInvoicePaid, nil, true)
-}
-
 // recordInvoiceEvent writes one Engagement activity row for something
 // Stripe reported about invoiceID, reaching the Engagement and its
 // Client through invoices -> contracts -> engagements. byClient picks the
@@ -410,8 +399,8 @@ func handlePaymentIntentSucceeded(w http.ResponseWriter, r *http.Request, db *sq
 	var alreadyRecorded, otherStands bool
 	if err := tx.QueryRowContext(r.Context(),
 		`SELECT EXISTS (SELECT 1 FROM payments WHERE invoice_id = $1 AND kind = 'stripe' AND stripe_payment_reference = $2),
-		        EXISTS (SELECT 1 FROM payments p WHERE p.invoice_id = $1 AND p.kind IN ('manual', 'stripe')
-		                 AND NOT EXISTS (SELECT 1 FROM payments pt WHERE pt.target_payment_id = p.id AND pt.kind = 'reversal'))`,
+		        ap.id IS NOT NULL
+		   FROM invoices i `+paymentstanding.InvoicePaymentJoin+` WHERE i.id = $1`,
 		invoiceID, pi.ID,
 	).Scan(&alreadyRecorded, &otherStands); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -518,11 +507,6 @@ func takeStripeMove(w http.ResponseWriter, r *http.Request, ev invoiceEvent, eve
 	current, billingMode, ok := lockInvoiceStatus(w, r, ev.tx, ev.invoiceID)
 	if !ok {
 		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
-		return false
-	}
-	if t.Reached(current) {
-		log.Printf("payments: connect webhook: %s for invoice %s already %s, skipping (event id %s)", event.Type, ev.invoiceID, current, event.ID)
-		commitAndAck(w, ev.tx, ev.committed)
 		return false
 	}
 	if ok, refusal := t.Check(current, billingMode); !ok {

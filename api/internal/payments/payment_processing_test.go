@@ -14,35 +14,33 @@ import (
 
 const (
 	stripeEventTypePaymentIntentProcessing = "payment_intent.processing"
-	stripeObjectPaymentIntent              = "payment_intent"
 	paymentIntentStatusProcessing          = "processing"
 	actionInvoicePaymentProcessing         = "invoice_payment_processing"
 	statusKey                              = "status"
 )
 
-// processingClient answers RetrievePaymentIntentInvoice -- the lookup
-// from a PaymentIntent to the Invoice it pays -- over referenceClient's
-// real signature verification and its stubbed invoice.paid and
-// invoice.payment_failed lookups, so one server can carry a payment from
-// on its way to paid or failed.
+// processingClient answers RetrievePaymentIntent -- the lookup of the
+// PaymentIntent as Stripe holds it now -- over the real signature
+// verification, so one server can carry a payment from on its way to paid
+// or failed.
 type processingClient struct {
-	*referenceClient
-	intent payments.InvoicePaymentIntent
+	*payments.StripeAPIClient
+	intent payments.PaymentIntent
 	err    error
 	calls  int
 }
 
-func (c *processingClient) RetrievePaymentIntentInvoice(_ context.Context, _, _ string) (payments.InvoicePaymentIntent, error) {
+func (c *processingClient) RetrievePaymentIntent(_ context.Context, _, _ string) (payments.PaymentIntent, error) {
 	c.calls++
 	if c.err != nil {
-		return payments.InvoicePaymentIntent{}, c.err
+		return payments.PaymentIntent{}, c.err
 	}
 	return c.intent, nil
 }
 
-func newProcessingClient(intent payments.InvoicePaymentIntent, err error) *processingClient {
+func newProcessingClient(intent payments.PaymentIntent, err error) *processingClient {
 	return &processingClient{
-		referenceClient: &referenceClient{StripeAPIClient: payments.NewStripeAPIClient("sk_test_unused", "https://app.test")},
+		StripeAPIClient: payments.NewStripeAPIClient("sk_test_unused", "https://app.test"),
 		intent:          intent,
 		err:             err,
 	}
@@ -82,7 +80,7 @@ type processingFixture struct {
 func seedProcessingFixture(t *testing.T, name, status string) processingFixture {
 	t.Helper()
 	db := testdb.New(t)
-	f := processingFixture{db: db, account: "acct_" + name, stripeID: "in_" + name}
+	f := processingFixture{db: db, account: "acct_" + name, stripeID: "pi_" + name}
 	practiceID := seedConnectedPractice(t, db, name+" Practice", f.account)
 	f.clientID, f.engagementID = testdb.SeedNamedEngagement(t, db, practiceID, "Jane Client", "jane@example.com")
 	contractID := seedDraftContract(t, db, f.engagementID)
@@ -90,8 +88,8 @@ func seedProcessingFixture(t *testing.T, name, status string) processingFixture 
 	return f
 }
 
-func (f processingFixture) intent(status string) payments.InvoicePaymentIntent {
-	return payments.InvoicePaymentIntent{StripeInvoiceID: f.stripeID, Status: status, PaymentMethodType: methodUSBankAccount}
+func (f processingFixture) intent(status string) payments.PaymentIntent {
+	return payments.PaymentIntent{ID: f.stripeID, Status: status, PaymentMethodType: methodUSBankAccount}
 }
 
 // deliverConnect posts one signed Connect event and expects it acknowledged.
@@ -114,7 +112,7 @@ func TestPostConnectWebhookHandler_ProcessingMarksThePaymentOnItsWay(t *testing.
 	srv := newConnectWebhookServerWith(f.db, newProcessingClient(f.intent(paymentIntentStatusProcessing), nil))
 	defer srv.Close()
 
-	deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_processing_marks", f.account, "pi_processing_marks"))
+	deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_processing_marks", f.account, f.stripeID))
 
 	if status, _ := invoiceStatusAndPaidAt(t, f.db, f.invoiceID); status != invoiceStatusOpen {
 		t.Fatalf("invoice status = %q, want %q -- Stripe keeps it open while it settles", status, invoiceStatusOpen)
@@ -129,7 +127,7 @@ func TestPostConnectWebhookHandler_ProcessingMarksThePaymentOnItsWay(t *testing.
 	if len(got) != 1 {
 		t.Fatalf("%s rows = %d, want 1", actionInvoicePaymentProcessing, len(got))
 	}
-	if got[0].actorKind != "client" || got[0].clientID.String != f.clientID {
+	if got[0].actorKind != actorClient || got[0].clientID.String != f.clientID {
 		t.Fatalf("actor = %s/%v, want the Client %s -- the payment was hers", got[0].actorKind, got[0].clientID, f.clientID)
 	}
 	if got[0].diff["paymentMethodType"] != methodUSBankAccount {
@@ -147,7 +145,7 @@ func TestPostConnectWebhookHandler_ProcessingWithoutAMethodStillRecorded(t *test
 	srv := newConnectWebhookServerWith(f.db, newProcessingClient(intent, nil))
 	defer srv.Close()
 
-	deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_processing_no_method", f.account, "pi_no_method"))
+	deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_processing_no_method", f.account, f.stripeID))
 
 	got := activityRows(t, f.db, actionInvoicePaymentProcessing, f.engagementID)
 	if len(got) != 1 {
@@ -164,13 +162,13 @@ func TestPostConnectWebhookHandler_ProcessingWithoutAMethodStillRecorded(t *test
 // that has since succeeded or failed is never marked on its way after
 // the event that ended it.
 func TestPostConnectWebhookHandler_ProcessingThatHasSinceSettledIsLeft(t *testing.T) {
-	for _, now := range []string{"succeeded", "requires_payment_method"} {
+	for _, now := range []string{statusSucceeded, "requires_payment_method"} {
 		t.Run(now, func(t *testing.T) {
 			f := seedProcessingFixture(t, "processing_settled_"+now, invoiceStatusOpen)
 			srv := newConnectWebhookServerWith(f.db, newProcessingClient(f.intent(now), nil))
 			defer srv.Close()
 
-			deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_settled_"+now, f.account, "pi_settled"))
+			deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_settled_"+now, f.account, f.stripeID))
 
 			if since := processingSince(t, f.db, f.invoiceID); since.Valid {
 				t.Fatalf("payment_processing_since = %v, want NULL for a PaymentIntent now %s", since.Time, now)
@@ -190,7 +188,7 @@ func TestPostConnectWebhookHandler_ProcessingOnASettledInvoiceIsLeft(t *testing.
 	srv := newConnectWebhookServerWith(f.db, newProcessingClient(f.intent(paymentIntentStatusProcessing), nil))
 	defer srv.Close()
 
-	deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_processing_paid_invoice", f.account, "pi_paid_invoice"))
+	deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_processing_paid_invoice", f.account, f.stripeID))
 
 	if since := processingSince(t, f.db, f.invoiceID); since.Valid {
 		t.Fatalf("payment_processing_since = %v, want NULL on a paid Invoice", since.Time)
@@ -201,25 +199,19 @@ func TestPostConnectWebhookHandler_ProcessingOnASettledInvoiceIsLeft(t *testing.
 }
 
 // TestPostConnectWebhookHandler_ProcessingForNoInvoiceDropped covers a
-// PaymentIntent that pays no Invoice of ours -- Stripe lists no
-// InvoicePayment for it, or names an Invoice DoulaCloud does not hold --
-// which is logged and acknowledged, the rule every Invoice event follows.
+// PaymentIntent no Invoice of ours stores, which is logged and acknowledged,
+// the rule every PaymentIntent event follows.
 func TestPostConnectWebhookHandler_ProcessingForNoInvoiceDropped(t *testing.T) {
-	cases := map[string]string{"no invoice payment": "", "an unknown invoice": "in_not_ours"}
-	for name, stripeID := range cases {
-		t.Run(name, func(t *testing.T) {
-			f := seedProcessingFixture(t, "processing_unknown", invoiceStatusOpen)
-			intent := f.intent(paymentIntentStatusProcessing)
-			intent.StripeInvoiceID = stripeID
-			srv := newConnectWebhookServerWith(f.db, newProcessingClient(intent, nil))
-			defer srv.Close()
+	f := seedProcessingFixture(t, "processing_unknown", invoiceStatusOpen)
+	intent := f.intent(paymentIntentStatusProcessing)
+	intent.ID = "pi_not_ours"
+	srv := newConnectWebhookServerWith(f.db, newProcessingClient(intent, nil))
+	defer srv.Close()
 
-			deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_processing_unknown", f.account, "pi_unknown"))
+	deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_processing_unknown", f.account, "pi_not_ours"))
 
-			if since := processingSince(t, f.db, f.invoiceID); since.Valid {
-				t.Fatal("payment_processing_since set on an Invoice the payment does not pay")
-			}
-		})
+	if since := processingSince(t, f.db, f.invoiceID); since.Valid {
+		t.Fatal("payment_processing_since set on an Invoice the payment does not pay")
 	}
 }
 
@@ -233,7 +225,7 @@ func TestPostConnectWebhookHandler_ProcessingLookupFailureIsRetried(t *testing.T
 	client := newProcessingClient(f.intent(paymentIntentStatusProcessing), errRetrieveFailed)
 	srv := newConnectWebhookServerWith(f.db, client)
 	defer srv.Close()
-	payload := paymentIntentProcessingPayload(t, "evt_processing_retry", f.account, "pi_retry")
+	payload := paymentIntentProcessingPayload(t, "evt_processing_retry", f.account, f.stripeID)
 
 	resp := postConnectWebhook(t, srv, payload, stripeConnectWebhookSecret)
 	_ = resp.Body.Close()
@@ -254,7 +246,7 @@ func TestPostConnectWebhookHandler_ProcessingReplayIsNoOp(t *testing.T) {
 	f := seedProcessingFixture(t, "processing_replay", invoiceStatusOpen)
 	srv := newConnectWebhookServerWith(f.db, newProcessingClient(f.intent(paymentIntentStatusProcessing), nil))
 	defer srv.Close()
-	payload := paymentIntentProcessingPayload(t, "evt_processing_replay", f.account, "pi_replay")
+	payload := paymentIntentProcessingPayload(t, "evt_processing_replay", f.account, f.stripeID)
 
 	for range 2 {
 		deliverConnect(t, srv, payload)
@@ -269,7 +261,7 @@ func TestPostConnectWebhookHandler_ProcessingReplayIsNoOp(t *testing.T) {
 // not a silent acknowledgment.
 func TestPostConnectWebhookHandler_ProcessingMalformedObjectRejected(t *testing.T) {
 	db := testdb.New(t)
-	srv := newConnectWebhookServerWith(db, newProcessingClient(payments.InvoicePaymentIntent{}, nil))
+	srv := newConnectWebhookServerWith(db, newProcessingClient(payments.PaymentIntent{}, nil))
 	defer srv.Close()
 	payload := buildConnectEventPayload(t, "evt_processing_malformed", stripeEventTypePaymentIntentProcessing, "acct_malformed", map[string]any{
 		"id": 42,
@@ -283,8 +275,8 @@ func TestPostConnectWebhookHandler_ProcessingMalformedObjectRejected(t *testing.
 }
 
 // TestPostConnectWebhookHandler_APaymentOnItsWayEnds proves the pending
-// state ends in paid or failed (#2225's third box): invoice.paid,
-// invoice.payment_failed and invoice.marked_uncollectible each clear it.
+// state ends in paid, failed or canceled (#2225's third box): each of
+// payment_intent.succeeded, .payment_failed and .canceled clears it.
 func TestPostConnectWebhookHandler_APaymentOnItsWayEnds(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -292,14 +284,14 @@ func TestPostConnectWebhookHandler_APaymentOnItsWayEnds(t *testing.T) {
 		status  string
 	}{
 		{"paid", func(t *testing.T, f processingFixture) []byte {
-			return invoicePaidPayload(t, "evt_end_paid", f.account, f.stripeID, time.Now())
+			return paymentSucceededPayload(t, "evt_end_paid", f.account, f.stripeID)
 		}, invoiceStatusPaid},
 		{"failed", func(t *testing.T, f processingFixture) []byte {
-			return invoicePaymentFailedPayload(t, "evt_end_failed", f.account, f.stripeID)
+			return paymentFailedPayload(t, "evt_end_failed", f.account, f.stripeID, methodUSBankAccount)
 		}, invoiceStatusOpen},
-		{"written off", func(t *testing.T, f processingFixture) []byte {
-			return invoiceMarkedUncollectiblePayload(t, "evt_end_written_off", f.account, f.stripeID)
-		}, "uncollectible"},
+		{statusCanceled, func(t *testing.T, f processingFixture) []byte {
+			return paymentCanceledPayload(t, "evt_end_canceled", f.account, f.stripeID)
+		}, invoiceStatusOpen},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -307,7 +299,7 @@ func TestPostConnectWebhookHandler_APaymentOnItsWayEnds(t *testing.T) {
 			srv := newConnectWebhookServerWith(f.db, newProcessingClient(f.intent(paymentIntentStatusProcessing), nil))
 			defer srv.Close()
 
-			deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_end_start", f.account, "pi_end"))
+			deliverConnect(t, srv, paymentIntentProcessingPayload(t, "evt_end_start", f.account, f.stripeID))
 			deliverConnect(t, srv, tc.payload(t, f))
 
 			if since := processingSince(t, f.db, f.invoiceID); since.Valid {

@@ -14,7 +14,7 @@ import (
 func seedInvoiceDue(t *testing.T, db *testdb.DB, practiceID, contractID, status string, amountCents int64, dueIn string) {
 	t.Helper()
 	if _, err := db.Admin.ExecContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at, paid_at, billing_mode)
+		`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, reference, due_at, paid_at, billing_mode)
 		 VALUES ($1, $2, gen_random_uuid()::text, $3::invoice_status, $4, gen_random_uuid()::text, now() + $5::interval,
 		         CASE WHEN $3::invoice_status = 'paid' THEN now() END, 'stripe')`,
 		practiceID, contractID, status, amountCents, dueIn,

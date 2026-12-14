@@ -114,7 +114,6 @@ func TestPracticeInvoices_BilledCountsWhatWasSentAndStands(t *testing.T) {
 		{invoiceStatusPaid, 2, inOctober},
 		{invoiceStatusUncollectible, 4, inOctober},
 		{invoiceStatusVoid, 8, inOctober},
-		{invoiceStatusDraft, 16, inOctober},
 		{invoiceStatusOpen, 32, time.Date(2026, 11, 1, 3, 59, 59, 0, time.UTC)},
 		{invoiceStatusOpen, 64, time.Date(2026, 10, 1, 4, 0, 0, 0, time.UTC)},
 		{invoiceStatusOpen, 128, time.Date(2026, 10, 1, 3, 59, 59, 0, time.UTC)},
@@ -124,16 +123,16 @@ func TestPracticeInvoices_BilledCountsWhatWasSentAndStands(t *testing.T) {
 	}
 
 	october := e.practiceInvoices("sentFrom=2026-10-01", "sentTo=2026-10-31")
-	if october.BilledCents != 1+2+4+32+64 || october.BilledCount != 5 || october.InvoiceCount != 7 {
-		t.Fatalf("October: billed %d over %d, count %d, want 103 over 5, count 7", october.BilledCents, october.BilledCount, october.InvoiceCount)
+	if october.BilledCents != 1+2+4+32+64 || october.BilledCount != 5 || october.InvoiceCount != 6 {
+		t.Fatalf("October: billed %d over %d, count %d, want 103 over 5, count 6", october.BilledCents, october.BilledCount, october.InvoiceCount)
 	}
 	unpaid := e.practiceInvoices("sentFrom=2026-10-01", "sentTo=2026-10-31", "unpaid=true")
 	if unpaid.BilledCents != october.BilledCents || unpaid.BilledCount != october.BilledCount {
 		t.Fatalf("unpaid view: billed %d over %d, want the same as the whole book's", unpaid.BilledCents, unpaid.BilledCount)
 	}
 	whole := e.practiceInvoices()
-	if whole.BilledCents != 1+2+4+32+64+128+256 || whole.BilledCount != 7 || whole.InvoiceCount != 9 {
-		t.Fatalf("no period: billed %d over %d, count %d, want 487 over 7, count 9", whole.BilledCents, whole.BilledCount, whole.InvoiceCount)
+	if whole.BilledCents != 1+2+4+32+64+128+256 || whole.BilledCount != 7 || whole.InvoiceCount != 8 {
+		t.Fatalf("no period: billed %d over %d, count %d, want 487 over 7, count 8", whole.BilledCents, whole.BilledCount, whole.InvoiceCount)
 	}
 }
 

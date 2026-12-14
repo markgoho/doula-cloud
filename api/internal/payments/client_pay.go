@@ -161,7 +161,7 @@ func ClientGetPaymentHandler(client Client, publishableKey string) http.Handler 
 			return
 		}
 		if intent.Status == paymentIntentStatusCanceled || intent.ClientSecret == "" {
-			log.Printf("payments: payment intent %s for invoice %s is %q with no usable secret", intent.ID, invoiceID, intent.Status)
+			log.Print("payments: a stored payment intent has no usable secret")
 			apierr.WriteError(w, msgClientPaymentUnavailable, http.StatusBadGateway)
 			return
 		}

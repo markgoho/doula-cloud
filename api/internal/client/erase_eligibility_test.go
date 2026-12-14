@@ -112,12 +112,12 @@ func TestEraseEligibilityHandler_NamesUnsettledInvoicesOnly(t *testing.T) {
 }
 
 // seedByHandUnsettledInvoice leaves the Client one open Invoice recorded off
-// Stripe: no stripe_invoice_id, named by its own INV- reference.
+// Stripe: no stripe_payment_intent_id, named by its own INV- reference.
 func (e *eraseEnv) seedByHandUnsettledInvoice(reference string) {
 	e.T.Helper()
 	seedInvoicedClient(e.T, e.DB, e.Practice.ID, e.ClientID, "cus_byhand", openInvoiceStatus, time.Hour)
 	if _, err := e.DB.Admin.ExecContext(e.T.Context(),
-		`UPDATE invoices SET stripe_invoice_id = NULL, reference = $1 WHERE practice_id = $2`, reference, e.Practice.ID,
+		`UPDATE invoices SET stripe_payment_intent_id = NULL, reference = $1 WHERE practice_id = $2`, reference, e.Practice.ID,
 	); err != nil {
 		e.T.Fatalf("make the invoice by-hand: %v", err)
 	}

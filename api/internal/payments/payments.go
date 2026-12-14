@@ -17,6 +17,7 @@ package payments
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"doula-cloud/api/internal/cardpayments"
@@ -374,3 +375,7 @@ type WebhookEvent struct {
 	Data     []byte
 	Livemode bool
 }
+
+// errRetiredPortMethod is what a Stripe Invoice call no one makes any more
+// returns until #3425 and #3428 delete it from the port.
+var errRetiredPortMethod = errors.New("payments: this Stripe call is no longer made")

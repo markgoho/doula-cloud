@@ -121,7 +121,6 @@ func TestExportPracticeInvoices_StateWords(t *testing.T) {
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_s_paid", invoiceStatusPaid, 100, base.Add(time.Second))
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_s_void", invoiceStatusVoid, 100, base.Add(2*time.Second))
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_s_off", invoiceStatusUncollectible, 100, base.Add(3*time.Second))
-	seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_s_draft", invoiceStatusDraft, 100, base.Add(4*time.Second))
 	onItsWay := seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_s_way", invoiceStatusOpen, 100, base.Add(5*time.Second))
 	markProcessing(t, e.DB, onItsWay)
 	_ = owed
@@ -132,7 +131,7 @@ func TestExportPracticeInvoices_StateWords(t *testing.T) {
 	}
 	want := map[string]string{
 		"in_s_owed": "owed", "in_s_paid": invoiceStatusPaid, "in_s_void": invoiceStatusVoid,
-		"in_s_off": "written off", "in_s_draft": invoiceStatusDraft, "in_s_way": "payment on its way",
+		"in_s_off": "written off", "in_s_way": "payment on its way",
 	}
 	if len(got) != len(want) {
 		t.Fatalf("states = %v, want %v", got, want)

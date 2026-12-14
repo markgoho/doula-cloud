@@ -74,12 +74,19 @@ func seedInvoicedClient(t *testing.T, db *testdb.DB, practiceID, clientID, custo
 		t.Fatalf("seed contract: %v", err)
 	}
 	if _, err := db.Admin.ExecContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, stripe_customer_id, status, amount_cents, created_at, reference, due_at, paid_at, billing_mode)
-		 VALUES ($1, $2, $3, $4, $5::invoice_status, 150000, now() - $6::interval, $3, now() - $6::interval + interval '30 days',
-		         CASE WHEN $5::invoice_status = 'paid' THEN now() - $6::interval END, 'stripe')`,
-		practiceID, contractID, "in_"+customerID, customerID, status, age.String(),
+		`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, created_at, reference, due_at, paid_at, billing_mode)
+		 VALUES ($1, $2, $3, $4::invoice_status, 150000, now() - $5::interval, $3, now() - $5::interval + interval '30 days',
+		         CASE WHEN $4::invoice_status = 'paid' THEN now() - $5::interval END, 'stripe')`,
+		practiceID, contractID, "pi_"+customerID, status, age.String(),
 	); err != nil {
 		t.Fatalf("seed invoice: %v", err)
+	}
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO client_stripe_customers (practice_id, client_id, stripe_account_id, stripe_customer_id, created_at)
+		 VALUES ($1, $2, $3, $4, now() - $5::interval) ON CONFLICT DO NOTHING`,
+		practiceID, clientID, testConnectAccount, customerID, age.String(),
+	); err != nil {
+		t.Fatalf("seed client_stripe_customers: %v", err)
 	}
 }
 
@@ -163,48 +170,6 @@ func TestEraseHandler_RedactionIsDueAtOnceForAnOldInvoice(t *testing.T) {
 	}
 }
 
-// TestEraseHandler_EachStripeCustomerGetsItsOwnEligibilityDate is the
-// per-transaction half of #394's Stripe criterion: a Redaction Job "for
-// every eligible, 90+ day, invoice/charge", each judged on its own age.
-// payments.CreateInvoice makes a Customer per invoice, so a Client with
-// an old invoice and a recent one has two Customers whose redactions
-// come due months apart. Reading one global newest-invoice date -- the
-// bug this test exists to keep out -- would hold the old one hostage to
-// the new one turning 90.
-func TestEraseHandler_EachStripeCustomerGetsItsOwnEligibilityDate(t *testing.T) {
-	e := newEraseEnv(t)
-	seedInvoicedClient(t, e.DB, e.Practice.ID, e.ClientID, "cus_ancient", "paid", 200*24*time.Hour)
-	seedInvoicedClient(t, e.DB, e.Practice.ID, e.ClientID, "cus_fresh", "paid", 10*24*time.Hour)
-
-	reqtest.ExpectStatus(t, http.MethodPost, e.erasureURL(), http.StatusOK, e.SignedIn)
-
-	acts := readOutbox(t, e.DB, e.ClientID)
-	ancient, ok := acts["stripe_redaction_job|cus_ancient"]
-	if !ok {
-		t.Fatalf("no redaction row for the older Customer: %+v", acts)
-	}
-	if ancient.After(time.Now().Add(time.Minute)) {
-		t.Fatalf("the 200-day-old Customer's redaction is due at %v, want it due now -- it must not wait on a newer invoice", ancient)
-	}
-	fresh, ok := acts["stripe_redaction_job|cus_fresh"]
-	if !ok {
-		t.Fatalf("no redaction row for the newer Customer: %+v", acts)
-	}
-	if wait := time.Until(fresh); wait < 79*24*time.Hour || wait > 81*24*time.Hour {
-		t.Fatalf("the 10-day-old Customer's redaction is due in %v, want about 80 days", wait)
-	}
-
-	// The Practice is shown when the Stripe half finishes, which is the
-	// later of the two.
-	detail := e.detail()
-	if detail.StripeRedactionEligibleAt == nil {
-		t.Fatal("detail carries no stripeRedactionEligibleAt")
-	}
-	if diff := detail.StripeRedactionEligibleAt.Sub(fresh); diff > time.Minute || diff < -time.Minute {
-		t.Fatalf("stripeRedactionEligibleAt = %v, want the later of the two dates (%v)", detail.StripeRedactionEligibleAt, fresh)
-	}
-}
-
 // TestEraseHandler_RedactionStateSurvivesRetriesAndDeadLettering is the
 // other half of "recorded somewhere a Practice can see it": the date
 // must not be a retry timestamp, and it must not disappear when the
@@ -266,7 +231,7 @@ func TestErasureWorker_ClearsTheRedactionStateOnSuccess(t *testing.T) {
 // redact a non-terminal transaction, and the Practice cannot collect on
 // one whose Customer has been deleted, so the whole act refuses.
 func TestEraseHandler_RefusesWhileAnInvoiceIsUnsettled(t *testing.T) {
-	for _, status := range []string{contractDraft, "open"} {
+	for _, status := range []string{"open"} {
 		t.Run(status, func(t *testing.T) {
 			e := newEraseEnv(t)
 			seedInvoicedClient(t, e.DB, e.Practice.ID, e.ClientID, "cus_"+status, status, time.Hour)
@@ -278,8 +243,8 @@ func TestEraseHandler_RefusesWhileAnInvoiceIsUnsettled(t *testing.T) {
 			if got.Code != apierr.CodeFailedPrecondition {
 				t.Fatalf("code = %q, want %q", got.Code, apierr.CodeFailedPrecondition)
 			}
-			if !strings.Contains(got.Message, "in_cus_"+status) {
-				t.Fatalf("message = %q, want it to name invoice %q", got.Message, "in_cus_"+status)
+			if !strings.Contains(got.Message, "pi_cus_"+status) {
+				t.Fatalf("message = %q, want it to name invoice %q", got.Message, "pi_cus_"+status)
 			}
 			if rows := readOutbox(t, e.DB, e.ClientID); len(rows) != 0 {
 				t.Fatalf("outbox rows = %+v, want none after a refusal", rows)

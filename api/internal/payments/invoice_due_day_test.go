@@ -64,11 +64,6 @@ func TestPostInvoiceHandler_ADateNamesTheDueDayOnBothRails(t *testing.T) {
 			if view.DueOn != nov20 || seededPracticeDay(t, stored) != nov20 {
 				t.Fatalf("dueOn = %q, stored day = %q; want 2026-11-20 on both", view.DueOn, seededPracticeDay(t, stored))
 			}
-			if rail.name == railStripe {
-				if sent := e.Stripe.CreateInvoiceCalls[0].DueAt; sent.Unix() != stored.Unix() {
-					t.Fatalf("sent to Stripe = %v, stored = %v; want one instant", sent, stored)
-				}
-			}
 			listed := e.listInvoices(engagementID).Items[0]
 			if listed.DueOn != nov20 {
 				t.Fatalf("listed dueOn = %q, want 2026-11-20", listed.DueOn)
@@ -128,9 +123,6 @@ func TestPostInvoiceHandler_RaisedOnItsOwnDueDayAfterNoonFallsDueLaterThatDay(t 
 	stored := invoiceDueAtOf(t, e.DB, view.ID)
 	if !stored.After(now) || seededPracticeDay(t, stored) != "2026-11-10" {
 		t.Fatalf("due_at = %v, want a later instant on 2026-11-10", stored)
-	}
-	if sent := e.Stripe.CreateInvoiceCalls[0].DueAt; sent.Unix() != stored.Unix() {
-		t.Fatalf("sent to Stripe = %v, stored = %v", sent, stored)
 	}
 }
 

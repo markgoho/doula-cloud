@@ -215,40 +215,18 @@ func (f *FakeClient) RetrieveAccount(_ context.Context, accountID string) (Accou
 // a deterministic fake Customer id, or CreateCustomerErr if a test set
 // one. A test proves the one-Customer-per-(Client, account) rule by
 // counting the calls recorded here across two Invoices.
-func (f *FakeClient) CreateCustomer(_ context.Context, accountID, customerEmail, customerName string) (string, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.CreateCustomerErr != nil {
-		return "", f.CreateCustomerErr
-	}
-	f.CreateCustomerCalls = append(f.CreateCustomerCalls, FakeCreateCustomerCall{
-		AccountID:     accountID,
-		CustomerEmail: customerEmail,
-		CustomerName:  customerName,
-	})
-	f.nextID++
-	return fmt.Sprintf("cus_fake_%d", f.nextID), nil
+func (f *FakeClient) CreateCustomer(_ context.Context, _, _, _ string) (string, error) {
+	// coverage:ignore reason: nothing calls this since #3424; #3425 and #3428 delete this port method and its adapters
+	return "", errRetiredPortMethod
 }
 
 // CreateInvoice records the call -- accountID, customerID, description,
 // amountCents, dueAt, exactly as PostInvoiceHandler passed them -- and
 // returns a deterministic fake invoice id, or CreateInvoiceErr if a test
 // set one.
-func (f *FakeClient) CreateInvoice(_ context.Context, accountID, customerID, description string, amountCents int64, dueAt time.Time) (string, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.CreateInvoiceErr != nil {
-		return "", f.CreateInvoiceErr
-	}
-	f.CreateInvoiceCalls = append(f.CreateInvoiceCalls, FakeCreateInvoiceCall{
-		AccountID:   accountID,
-		CustomerID:  customerID,
-		Description: description,
-		AmountCents: amountCents,
-		DueAt:       dueAt,
-	})
-	f.nextID++
-	return fmt.Sprintf("in_fake_%d", f.nextID), nil
+func (f *FakeClient) CreateInvoice(_ context.Context, _, _, _ string, _ int64, _ time.Time) (string, error) {
+	// coverage:ignore reason: nothing calls this since #3424; #3425 and #3428 delete this port method and its adapters
+	return "", errRetiredPortMethod
 }
 
 // DeleteCustomer records the call, or returns DeleteCustomerErr if a test
@@ -281,30 +259,16 @@ func (f *FakeClient) CreateRedactionJob(_ context.Context, accountID, customerID
 // set one. The number is whatever a test put in FinalizeInvoiceNumber for
 // invoiceID, or a deterministic fallback ("STRIPE-<invoiceID>") when a
 // test left that unset.
-func (f *FakeClient) FinalizeInvoice(_ context.Context, _, invoiceID string) (string, string, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.FinalizeInvoiceErr != nil {
-		return "", "", f.FinalizeInvoiceErr
-	}
-	f.FinalizeInvoiceIDs = append(f.FinalizeInvoiceIDs, invoiceID)
-	number, ok := f.FinalizeInvoiceNumber[invoiceID]
-	if !ok {
-		number = "STRIPE-" + invoiceID
-	}
-	return "https://invoice.stripe.test/" + invoiceID, number, nil
+func (f *FakeClient) FinalizeInvoice(_ context.Context, _, _ string) (string, string, error) {
+	// coverage:ignore reason: nothing calls this since #3424; #3425 and #3428 delete this port method and its adapters
+	return "", "", errRetiredPortMethod
 }
 
 // PayOutOfBand records the call, or returns PayOutOfBandErr if a test set
 // one.
-func (f *FakeClient) PayOutOfBand(_ context.Context, accountID, invoiceID string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.PayOutOfBandErr != nil {
-		return f.PayOutOfBandErr
-	}
-	f.PayOutOfBandCalls = append(f.PayOutOfBandCalls, FakeAccountInvoiceCall{AccountID: accountID, InvoiceID: invoiceID})
-	return nil
+func (f *FakeClient) PayOutOfBand(_ context.Context, _, _ string) error {
+	// coverage:ignore reason: nothing calls this since #3424; #3425 and #3428 delete this port method and its adapters
+	return errRetiredPortMethod
 }
 
 // IssueRefundCreditNote records the call and returns a deterministic
@@ -312,20 +276,9 @@ func (f *FakeClient) PayOutOfBand(_ context.Context, accountID, invoiceID string
 // when Stripe held the money, and a credit note's cn_... id when the
 // credit note was out of band -- so a test can assert the reference a
 // Refund row stores without faking which of the two it is.
-func (f *FakeClient) IssueRefundCreditNote(_ context.Context, accountID, invoiceID string, amountCents int64, outOfBand bool) (string, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.RefundCreditNoteErr != nil {
-		return "", f.RefundCreditNoteErr
-	}
-	f.RefundCreditNoteCalls = append(f.RefundCreditNoteCalls, FakeRefundCreditNoteCall{
-		AccountID: accountID, InvoiceID: invoiceID, AmountCents: amountCents, OutOfBand: outOfBand,
-	})
-	f.nextID++
-	if outOfBand {
-		return fmt.Sprintf("cn_fake_%d", f.nextID), nil
-	}
-	return fmt.Sprintf("re_fake_%d", f.nextID), nil
+func (f *FakeClient) IssueRefundCreditNote(_ context.Context, _, _ string, _ int64, _ bool) (string, error) {
+	// coverage:ignore reason: nothing calls this since #3424; #3425 and #3428 delete this port method and its adapters
+	return "", errRetiredPortMethod
 }
 
 // VerifyWebhookSignature is not exercised through FakeClient by any
@@ -384,23 +337,11 @@ type FakeClientSecretCall struct {
 	AccountID, InvoiceID string
 }
 
-// FakeClientSecret is the deterministic secret the fake returns for a
-// Stripe invoice id, so a test can assert the browser was handed exactly
-// this Invoice's secret and no other.
-func FakeClientSecret(invoiceID string) string {
-	return "pi_fake_secret_" + invoiceID
-}
-
 // RetrieveInvoiceClientSecret records the call and returns
 // FakeClientSecret(invoiceID), or ClientSecretErr if a test set one.
-func (f *FakeClient) RetrieveInvoiceClientSecret(_ context.Context, accountID, invoiceID string) (string, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.ClientSecretCalls = append(f.ClientSecretCalls, FakeClientSecretCall{AccountID: accountID, InvoiceID: invoiceID})
-	if f.ClientSecretErr != nil {
-		return "", f.ClientSecretErr
-	}
-	return FakeClientSecret(invoiceID), nil
+func (f *FakeClient) RetrieveInvoiceClientSecret(_ context.Context, _, _ string) (string, error) {
+	// coverage:ignore reason: nothing calls this since #3424; #3425 and #3428 delete this port method and its adapters
+	return "", errRetiredPortMethod
 }
 
 // FakeCreatePaymentIntentCall records one CreatePaymentIntent call -- every

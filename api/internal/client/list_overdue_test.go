@@ -34,7 +34,7 @@ func newServerAt(t *testing.T, db *testdb.DB, uid string, now time.Time) (srv *h
 func seedClientInvoiceDue(t *testing.T, db *testdb.DB, practiceID, contractID string, dueAt time.Time) {
 	t.Helper()
 	if _, err := db.Admin.ExecContext(t.Context(),
-		`INSERT INTO invoices (practice_id, contract_id, stripe_invoice_id, status, amount_cents, reference, due_at, billing_mode)
+		`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, reference, due_at, billing_mode)
 		 VALUES ($1, $2, gen_random_uuid()::text, 'open', 150000, gen_random_uuid()::text, $3, 'stripe')`,
 		practiceID, contractID, dueAt,
 	); err != nil {

@@ -42,8 +42,8 @@ func TestClientGetPayment_AnInvoiceRaisedByHandStaysByHandAfterTheSwitchToCard(t
 	if status != http.StatusConflict || !strings.Contains(body, "Your Practice collects this Invoice directly.") {
 		t.Fatalf("status %d body %s, want 409 saying the Practice collects it directly", status, body)
 	}
-	if len(w.stripe.ClientSecretCalls) != 0 {
-		t.Fatalf("a by-hand Invoice reached Stripe: %+v", w.stripe.ClientSecretCalls)
+	if w.paymentIntentCalls() != 0 {
+		t.Fatalf("a by-hand Invoice reached Stripe: %+v", w.stripe.CreatePaymentIntentCalls)
 	}
 }
 
