@@ -137,6 +137,39 @@ func TestWorker_ReminderSkipsWhenNoLongerPending(t *testing.T) {
 	}
 }
 
+// A test Practice's Owners can carry made-up addresses, so its reminder is
+// skipped, and the row says why (#3434).
+func TestWorker_ReminderSkipsATestPractice(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, staffID := newOwnedPractice(t, db, "owner-reminder-for-testing")
+	seedOwnerEmail(t, db, staffID, "made-up@example.com")
+	markPendingDeletion(t, db, practiceID, time.Now().Add(7*24*time.Hour))
+	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE practices SET for_testing = true WHERE id = $1`, practiceID); err != nil {
+		t.Fatalf("mark for testing: %v", err)
+	}
+	sender := &mail.FakeSender{}
+	runActTo(t, db, practiceID, "reminder", sender, "skipped:practice_for_testing")
+
+	if len(sender.Sent()) != 0 {
+		t.Fatalf("mails sent = %d, want 0", len(sender.Sent()))
+	}
+}
+
+// The finalize on day 30 still runs for a test Practice.
+func TestWorker_FinalizeStillRunsForATestPractice(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, _ := newOwnedPractice(t, db, "owner-finalize-for-testing")
+	markPendingDeletion(t, db, practiceID, time.Now())
+	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE practices SET for_testing = true WHERE id = $1`, practiceID); err != nil {
+		t.Fatalf("mark for testing: %v", err)
+	}
+	runActTo(t, db, practiceID, "finalize", &mail.FakeSender{}, "sent")
+
+	if practiceDeletedAt(t, db, practiceID) == nil {
+		t.Fatal("deleted_at is null, want the test Practice finalized")
+	}
+}
+
 // restoredSkip is the row an act for a restored Practice leaves: skipped,
 // and saying why.
 const restoredSkip = "skipped:practice_restored"

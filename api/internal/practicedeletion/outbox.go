@@ -143,6 +143,9 @@ func (w Worker) performReminder(ctx context.Context, tx *sql.Tx, inner outbox.Wo
 	if reason, moot := state.skip(); moot {
 		return markErr(inner.MarkSkipped(ctx, tx, r.id, reason, now))
 	}
+	if state.forTesting {
+		return markErr(inner.MarkSkipped(ctx, tx, r.id, outbox.SkipPracticeForTesting, now))
+	}
 
 	_, emails, err := outbox.OwnerRecipients(ctx, tx, r.practiceID)
 	if err != nil {

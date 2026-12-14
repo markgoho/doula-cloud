@@ -114,15 +114,16 @@ type deletionState struct {
 	standing    Standing
 	requestedAt sql.NullTime
 	finalizeAt  sql.NullTime
+	forTesting  bool
 }
 
 func readDeletionState(ctx context.Context, tx *sql.Tx, practiceID string, forUpdate bool) (deletionState, error) {
-	query := `SELECT standing::text, deletion_requested_at, deletion_finalize_at FROM practices WHERE id = $1`
+	query := `SELECT standing::text, deletion_requested_at, deletion_finalize_at, for_testing FROM practices WHERE id = $1`
 	if forUpdate {
 		query += ` FOR UPDATE`
 	}
 	var s deletionState
-	if err := tx.QueryRowContext(ctx, query, practiceID).Scan(&s.standing, &s.requestedAt, &s.finalizeAt); err != nil {
+	if err := tx.QueryRowContext(ctx, query, practiceID).Scan(&s.standing, &s.requestedAt, &s.finalizeAt, &s.forTesting); err != nil {
 		// coverage:ignore reason: the practices row is guaranteed by staffauth.Middleware's own membership query, not exercised by unit tests
 		return deletionState{}, fmt.Errorf("practicedeletion: read deletion state: %w", err)
 	}
