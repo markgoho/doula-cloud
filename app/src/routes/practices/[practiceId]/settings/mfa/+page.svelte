@@ -216,7 +216,7 @@
 	{/if}
 {/snippet}
 
-<FormPage title="Multi-factor authentication" {intro} fieldsets={[{ content: body }]} {actions} {read} />
+<FormPage isWide title="Multi-factor authentication" {intro} fieldsets={[{ content: body }]} {actions} {read} />
 
 <ConfirmDialog
 	bind:open={isConfirmOpen}
