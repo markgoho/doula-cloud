@@ -52,6 +52,7 @@
 		invoiceCreatedMessage,
 		type ContractBilling,
 		paymentRecordedMessage,
+		invoiceRefundedLine,
 		invoiceRowStatusLabel,
 		invoiceRowStatusIcon,
 		invoiceRowStatusVariant,
@@ -588,10 +589,10 @@
 	 * first, since it titles each Invoice's card at a narrow width and is what
 	 * a check "for invoice ___" is matched against, then when it falls due,
 	 * the amount, the status as a Badge alone, the day it was paid and how.
-	 * Nothing else is a column: when it was sent, any refunded amount and the
-	 * recorder's note are in the opened row, so a cell never wraps. A Paid
-	 * Invoice stays Paid after a Refund, as Stripe's own does (#1009); the
-	 * refund is said in the opened row. A blank cell is left out of a card.
+	 * Nothing else is a column: when it was sent and the recorder's note are in
+	 * the opened row, so a cell never wraps. A Paid Invoice stays Paid after a
+	 * Refund, as Stripe's own does (#1009), and its status says how much went
+	 * back (#3443). A blank cell is left out of a card.
 	 */
 	const invoiceColumns = $derived([
 		{ label: 'Invoice', accessor: (invoice: Invoice) => invoice.reference },
@@ -603,7 +604,7 @@
 		{ label: 'Amount', accessor: (invoice: Invoice) => formatAmount(invoice.amountCents), numeric: true },
 		{
 			label: 'Status',
-			accessor: (invoice: Invoice) => invoiceRowStatusLabel(invoice),
+			accessor: (invoice: Invoice) => [invoiceRowStatusLabel(invoice), invoiceRefundedLine(invoice)].filter(Boolean).join(', '),
 			content: invoiceStatus,
 			besideTitle: true
 		},
@@ -756,8 +757,16 @@
 	employee Doula's Invoice and a contractor's read the same status,
 	Overdue included, from the BFF's one count.
 -->
-{#snippet invoiceStatus(invoice: InvoiceStanding)}
-	<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
+{#snippet invoiceStatus(invoice: InvoiceStanding & { refundedCents?: number })}
+	{@const refunded = invoiceRefundedLine(invoice)}
+	{#if refunded}
+		<stack-l space="var(--space-1)">
+			<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
+			<span class="under">{refunded}</span>
+		</stack-l>
+	{:else}
+		<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
+	{/if}
 {/snippet}
 
 <!--

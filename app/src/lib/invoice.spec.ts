@@ -6,6 +6,7 @@ import {
 	billingAfterRaising,
 	createInvoice,
 	formatAmount,
+	invoiceRefundedLine,
 	invoiceRowStatusLabel,
 	invoiceRowStatusVariant,
 	invoiceRowStatusIcon,
@@ -193,6 +194,16 @@ describe('invoiceRowStatusLabel and invoiceRowStatusVariant (#2094, #2122)', () 
 		expect(invoiceRowStatusLabel(paid)).toBe('Paid');
 		expect(invoiceRowStatusVariant(paid)).toBe('success');
 		expect(invoiceRowStatusLabel({ status: 'open', daysOverdue: 0 })).toBe('Owed');
+	});
+
+	it('says how much of a paid Invoice went back, and nothing for any other Invoice', () => {
+		const refunded = { status: 'paid', daysOverdue: 0, refundedCents: 20_000 };
+
+		expect(invoiceRefundedLine(refunded)).toBe('$200.00 refunded');
+		expect(invoiceRefundedLine({ ...refunded, refundedCents: 0 })).toBeUndefined();
+		expect(invoiceRefundedLine({ status: 'paid', daysOverdue: 0 })).toBeUndefined();
+		expect(invoiceRefundedLine({ ...refunded, paymentProcessing: true })).toBeUndefined();
+		expect(invoiceRefundedLine({ ...refunded, status: 'open' })).toBeUndefined();
 	});
 
 	// #2225: she has paid and the money is coming, so it is neither Owed
