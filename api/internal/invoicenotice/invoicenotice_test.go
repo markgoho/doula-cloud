@@ -29,6 +29,8 @@ const (
 	clientName    = "Amara"
 	practiceNamed = "Sunrise Doula Care"
 	clientAddress = "amara@example.com"
+
+	statusDeadLettered = "dead_lettered"
 )
 
 type fixture struct {
@@ -246,15 +248,30 @@ func TestWorker_AReceiptGoesWhateverBecameOfTheInvoice(t *testing.T) {
 	}
 }
 
-func TestQueue_AClientWithNoPortalAccountGetsNoNotification(t *testing.T) {
-	f := newFixture(t, clientAddress)
-	testdb.SeedPendingPortalInvite(t, f.db, f.clientID)
+func TestWorker_DeadLettersAClientWithNoWayIntoThePortal(t *testing.T) {
+	cases := map[string]func(t *testing.T, f fixture){
+		"an invitation not yet accepted": func(t *testing.T, f fixture) { testdb.SeedPendingPortalInvite(t, f.db, f.clientID) },
+		"no invitation at all":           func(*testing.T, fixture) {},
+	}
+	for name, setup := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, clientAddress)
+			setup(t, f)
+			f.queueRaised(t)
 
-	f.queueRaised(t)
-	f.queueReceipt(t)
-
-	if n := f.rows(t); n != 0 {
-		t.Fatalf("rows = %d, want 0", n)
+			if n := f.rows(t); n != 1 {
+				t.Fatalf("rows = %d, want the notice queued for every Client", n)
+			}
+			if sent := f.mails(t); len(sent) != 0 {
+				t.Fatalf("sent %d messages, want 0", len(sent))
+			}
+			if got := f.read(t); got.status != statusDeadLettered || got.reason == nil || *got.reason != "own_data" {
+				t.Fatalf("row = %+v, want dead-lettered as own_data", got)
+			}
+			if entries := f.sentEntries(t); len(entries) != 0 {
+				t.Fatalf("activity = %v, want none for a mail never sent", entries)
+			}
+		})
 	}
 }
 
@@ -286,8 +303,6 @@ func TestWorker_SkipsWhatIsNoLongerTrue(t *testing.T) {
 	cases := map[string]string{
 		"the Invoice was paid by hand": `UPDATE invoices SET status = 'paid', paid_at = now() WHERE id = $1`,
 		"the Invoice was voided":       `UPDATE invoices SET status = 'void' WHERE id = $1`,
-		"her login was unlinked": `UPDATE client_portal_users SET identity_uid = NULL WHERE client_id =
-			(SELECT e.client_id FROM engagements e JOIN contracts ct ON ct.engagement_id = e.id JOIN invoices i ON i.contract_id = ct.id WHERE i.id = $1)`,
 	}
 	for name, change := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -319,7 +334,7 @@ func TestWorker_DeadLettersAClientWithNoAddress(t *testing.T) {
 	if sent := f.mails(t); len(sent) != 0 {
 		t.Fatalf("sent %d messages, want 0", len(sent))
 	}
-	if got := f.read(t); got.status != "dead_lettered" || got.reason == nil || *got.reason != "own_data" {
+	if got := f.read(t); got.status != statusDeadLettered || got.reason == nil || *got.reason != "own_data" {
 		t.Fatalf("row = %+v, want dead-lettered as own_data", got)
 	}
 }
@@ -346,7 +361,7 @@ func TestWorker_ASuppressedAddressIsNotMailedAndNotRetried(t *testing.T) {
 
 	f.run(t, &mail.FakeSender{Err: mail.ErrSuppressed})
 
-	if got := f.read(t); got.status != "dead_lettered" {
+	if got := f.read(t); got.status != statusDeadLettered {
 		t.Fatalf("row = %+v, want dead-lettered on the spot", got)
 	}
 	if entries := f.sentEntries(t); len(entries) != 0 {

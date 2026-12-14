@@ -10,8 +10,8 @@
 -- The row is the audit trail of the mail: about which Invoice and, for a
 -- receipt, which Payment; to whom (sent_to_address at send time, since her
 -- address can change); when (sent_at); and who caused it
--- (triggered_by_staff_id, set only for a raise). A Client with no Portal
--- Account is never queued.
+-- (triggered_by_staff_id, set only for a raise). A Client with no way into
+-- the portal is dead-lettered at send time, so the row says nobody was told.
 CREATE TYPE invoice_notice_outbox_status AS ENUM ('pending', 'sent', 'skipped', 'dead_lettered');
 
 CREATE TYPE invoice_notice_kind AS ENUM ('raised', 'payment_received');
