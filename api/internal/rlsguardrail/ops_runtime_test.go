@@ -28,6 +28,7 @@ var wantDefinerFunctions = map[string][]string{
 		"current_staff_id()",
 		"engagement_doula_names(uuid)",
 		"erase_client_feedback(uuid)",
+		"invoice_attach_payment_intent(uuid,text)",
 		"erase_client_idempotency_keys(uuid)",
 		"erase_portal_account_feedback(text)",
 		"mark_portal_invite_refused(uuid,timestamp with time zone)",
