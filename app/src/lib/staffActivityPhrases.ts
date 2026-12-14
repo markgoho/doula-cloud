@@ -123,7 +123,6 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	invoice_written_off: (name) => `Invoice for ${client(name)} written off`,
 	// Stripe would not finalize the draft while it was being raised, so it
 	// was voided and never sent.
-	invoice_not_sent: (name) => `Invoice for ${client(name)} voided: Stripe could not send it`,
 	superbill_draft_started: (name) => `Superbill started for ${client(name)}`,
 	superbill_draft_deleted: (name) => `Superbill draft for ${client(name)} deleted`,
 	superbill_issued: (name) => `Superbill issued for ${client(name)}`,
@@ -270,7 +269,6 @@ const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> 
 	payment_refunded: fixedOwn('Refund recorded'),
 	invoice_voided: fixedOwn('Invoice voided'),
 	invoice_written_off: fixedOwn('Invoice written off'),
-	invoice_not_sent: fixedOwn('Invoice voided: Stripe could not send it'),
 	superbill_draft_started: fixedOwn('Superbill started'),
 	superbill_draft_deleted: fixedOwn('Superbill draft deleted'),
 	superbill_issued: fixedOwn('Superbill issued'),
