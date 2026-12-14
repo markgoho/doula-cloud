@@ -72,6 +72,39 @@ func TestAPaymentOnItsWayReadsInEveryView(t *testing.T) {
 	check("portal invoice", one.ID, one.Status, one.PaymentProcessing)
 }
 
+// TestAFailedBankPaymentReadsToTheClientUntilTheNextAttempt is #3446: a bank
+// debit that bounces days later leaves the Invoice open with a failure the
+// portal reads, and the next processing event, a paid Invoice or a canceled
+// PaymentIntent clears it.
+func TestAFailedBankPaymentReadsToTheClientUntilTheNextAttempt(t *testing.T) {
+	e := newEnv(t, connectAccountOnly(), viaScene(fixture.WithClient(fixture.WithPortalLogin())))
+	contractID := seedSignedContract(t, e.DB, e.Engagement.ID)
+	invoiceID := seedInvoice(t, e.DB, e.Practice.ID, contractID, "pi_bounced", invoiceStatusOpen, 5000, time.Now().Add(-time.Hour))
+	srv := e.connectHook(plainClient())
+	portalInvoice := e.URL(clientInvoicesPath(e.Engagement.ID, "")) + "/" + invoiceID
+	read := func() payments.ClientInvoiceView {
+		t.Helper()
+		return reqtest.Expect[payments.ClientInvoiceView](t, http.MethodGet, portalInvoice, http.StatusOK, e.AsClient)
+	}
+
+	if got := read(); got.PaymentFailed {
+		t.Fatalf("paymentFailed = true before any attempt failed")
+	}
+	deliverConnect(t, srv, paymentFailedPayload(t, "evt_bounce", e.AccountID, "pi_bounced", methodUSBankAccount))
+	if got := read(); !got.PaymentFailed || got.PaymentProcessing || got.Status != invoiceStatusOpen {
+		t.Fatalf("after a late failure: %+v, want open, failed, not processing", got)
+	}
+	markProcessing(t, e.DB, invoiceID)
+	if got := read(); got.PaymentFailed {
+		t.Fatalf("paymentFailed = true while a payment is on its way")
+	}
+	deliverConnect(t, srv, paymentFailedPayload(t, "evt_bounce_2", e.AccountID, "pi_bounced", methodUSBankAccount))
+	deliverConnect(t, srv, paymentCanceledPayload(t, "evt_cancel", e.AccountID, "pi_bounced"))
+	if got := read(); got.PaymentFailed {
+		t.Fatalf("paymentFailed = true after the PaymentIntent was canceled")
+	}
+}
+
 // TestClientGetPayment_RefusesWhileAPaymentIsOnItsWay is the boundary
 // behind the Invoice page's pending notice (#2225): while her payment
 // settles there is nothing more for her to pay, and Stripe would refuse

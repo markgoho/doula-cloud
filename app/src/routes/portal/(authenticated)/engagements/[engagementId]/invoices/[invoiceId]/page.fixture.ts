@@ -69,6 +69,13 @@ export const paidReturnedInvoice: ClientInvoice = {
 
 export const onItsWayInvoice: ClientInvoice = { ...invoice, paymentProcessing: true };
 
+export const bouncedInvoice: ClientInvoice = { ...invoice, paymentFailed: true };
+
+export const asBankPaymentBounced: RouteVariant = {
+	name: 'The Client-portal Invoice, bank payment bounced',
+	respond: (path) => (path.endsWith('/payment') ? Response.json(paymentRefusal, { status: 409 }) : jsonResponse(bouncedInvoice))
+};
+
 export const asPaymentOnItsWay: RouteVariant = {
 	name: 'The Client-portal Invoice, payment on its way',
 	respond: () => jsonResponse(onItsWayInvoice)
@@ -95,5 +102,5 @@ export const fixture: RouteFixture = {
 			? Response.json(paymentRefusal, { status: 409 })
 			: jsonResponse(invoice),
 	readyText: 'Invoice INV-2027-Persephone-Ochieng-Whitfield-0011',
-	variants: [asByHand, asPaidAndReturned, asPaymentOnItsWay]
+	variants: [asByHand, asPaidAndReturned, asPaymentOnItsWay, asBankPaymentBounced]
 };

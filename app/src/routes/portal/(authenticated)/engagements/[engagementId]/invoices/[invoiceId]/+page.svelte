@@ -26,6 +26,7 @@
 	import { loadClientPayment, type ClientPaymentRead } from '#lib/clientPayment.js';
 	import { formatMoney } from '#lib/money.js';
 	import {
+		BANK_PAYMENT_BOUNCED_MESSAGE,
 		byHandPaymentNotice,
 		cardPaymentsNotSetUpNotice,
 		INVOICES_HEADING,
@@ -137,6 +138,9 @@
 						never an error. Any other refusal is the server's own sentence.
 						Nothing pay-like appears for either.
 					-->
+					{#if invoice.paymentFailed}
+						<Notice variant="error" message={BANK_PAYMENT_BOUNCED_MESSAGE} />
+					{/if}
 					{#if payment?.kind === 'ready'}
 						<PayInvoice
 							payment={payment.payment}

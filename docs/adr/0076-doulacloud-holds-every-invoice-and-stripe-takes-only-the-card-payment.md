@@ -70,3 +70,15 @@ A Client gets a content-free Practice Notification ([ADR-0009](0009-notification
 - A test on the Stripe port fails if any Client-payment path creates a Customer, Invoice, invoice item or credit note, or sends a Client's name, email or a line description. An adapter test asserts the parameters of the PaymentIntent and the Refund.
 - A Refund issued from a Practice's own Dashboard still reaches the record, marked as issued from Stripe.
 - A later wish to send Stripe anything more about a Client is a new decision, and #335 is where a payer's or a clearinghouse's data is decided.
+
+## Amendment, 2026-12-14: card and bank (ACH) only, set by DoulaCloud
+
+Decided by the founder on [#3446](https://github.com/markgoho/doula-cloud/issues/3446), after the #3429 Sandbox walk showed the Payment Element offering Card, Bank, Cash App Pay, Affirm and Klarna. The PaymentIntent had been created with `automatic_payment_methods`, so Stripe offered whatever each connected account had turned on.
+
+**The PaymentIntent is created with `payment_method_types` exactly `card` and `us_bank_account`, for every Practice, and a Practice does not manage that in its own Stripe Dashboard.** Decision 2's list of what the adapter sets is otherwise unchanged: no `customer`, `description`, `receipt_email`, `metadata`, `application_fee_amount`, `transfer_data` or `on_behalf_of`. Every connected account requests the `ach_debit_payments` merchant capability (v1's `us_bank_account_ach_payments`) when it is created.
+
+**What a bank payment sends Stripe that a card payment does not.** Stripe's form collects the account holder's name and email for a bank payment, because ACH rules require them. That goes past decision 2's "an amount and a currency and nothing else". It is attached to the PaymentMethod on the connected account, not to a Customer or an Invoice, so it is not Stripe Invoicing and the PHI bar in Stripe's Invoicing terms does not reach it. It is a consumer-conducted funds transfer, the payment activity HIPAA excepts (42 U.S.C. 1320d-8; 78 FR 5575, "conducting a funds transfer"). The Client types both into Stripe's own form, and DoulaCloud prefills neither, as for a card.
+
+**Why not the rest.** Affirm and Klarna are credit products that collect a Client's name, email and phone, which goes beyond payment processing, and what leaves DoulaCloud about a Client is DoulaCloud's decision, not a Dashboard toggle. Cash App Pay and every other method are out to keep one known set: every Client sees the same form and the webhook paths stay finite. Fees point the same way, about $5 for ACH (0.8%, capped at $5) against about $35 by card on a $1,200 package.
+
+A bank payment is `processing` for days. The Invoice stays `open` with `payment_processing_since` set, and the Client reads "Your payment is on its way". A bank debit that bounces afterward sets `payment_failed_at`, and the Client reads that nothing was taken and she can pay again. Staff see both on the Engagement's Activity, and a by-hand settlement is refused while a payment is processing (decision 7).

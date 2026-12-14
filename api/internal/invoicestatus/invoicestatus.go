@@ -41,3 +41,9 @@ const UnsettledExpr = `i.status = 'open'`
 // -- an Invoice list, the Client portal, the Clients list's rollup --
 // reads this one expression.
 const PaymentOnItsWayExpr = `(i.status = 'open' AND i.payment_processing_since IS NOT NULL)`
+
+// PaymentFailedExpr is whether the last attempt to pay an open Invoice
+// aliased i did not go through (#3446): payment_intent.payment_failed set
+// payment_failed_at, and nothing has been tried or settled since. A bank
+// debit that bounces days later is the case it exists for.
+const PaymentFailedExpr = `(i.status = 'open' AND i.payment_processing_since IS NULL AND i.payment_failed_at IS NOT NULL)`

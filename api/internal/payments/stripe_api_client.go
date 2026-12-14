@@ -42,6 +42,23 @@ const connectAccountCountry = "us"
 // balance and never passes through ours.
 const connectMerchantConfiguration = "merchant"
 
+// connectMerchantCapabilities is what every connected account requests at
+// creation: card_payments, and ach_debit_payments (v1's
+// us_bank_account_ach_payments) so the Payment Element can offer Bank.
+// stripe_balance.payouts is not requestable on create -- stripe-go carries
+// no param for it -- and Stripe grants it alongside a merchant
+// configuration anyway (#247).
+func connectMerchantCapabilities() *stripe.V2CoreAccountCreateConfigurationMerchantCapabilitiesParams {
+	return &stripe.V2CoreAccountCreateConfigurationMerchantCapabilitiesParams{
+		CardPayments: &stripe.V2CoreAccountCreateConfigurationMerchantCapabilitiesCardPaymentsParams{
+			Requested: new(true),
+		},
+		ACHDebitPayments: &stripe.V2CoreAccountCreateConfigurationMerchantCapabilitiesACHDebitPaymentsParams{
+			Requested: new(true),
+		},
+	}
+}
+
 // CreateAccount creates a Stripe Connect v2 Account tagged with
 // practiceID, carrying the merchant configuration and a full Stripe
 // dashboard (the v2 equivalent of v1's type=standard).
@@ -55,19 +72,8 @@ const connectMerchantConfiguration = "merchant"
 func (c *StripeAPIClient) CreateAccount(ctx context.Context, profile AccountProfile) (string, error) {
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
 	merchant := &stripe.V2CoreAccountCreateConfigurationMerchantParams{
-		Capabilities: &stripe.V2CoreAccountCreateConfigurationMerchantCapabilitiesParams{
-			// card_payments is the only capability requested by
-			// name. stripe_balance.payouts is not requestable on
-			// create -- stripe-go carries no param for it -- and
-			// Stripe grants it alongside a merchant configuration
-			// anyway: a freshly created account already reports a
-			// stripe_balance.payouts status (verified in the
-			// Sandbox, #247).
-			CardPayments: &stripe.V2CoreAccountCreateConfigurationMerchantCapabilitiesCardPaymentsParams{
-				Requested: new(true),
-			},
-		},
-		MCC: stripe.String(DoulaMCC),
+		Capabilities: connectMerchantCapabilities(),
+		MCC:          stripe.String(DoulaMCC),
 	}
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
 	if profile.StatementDescriptor != "" {
@@ -288,16 +294,14 @@ func (c *StripeAPIClient) CreatePaymentIntent(ctx context.Context, accountID str
 
 // paymentIntentCreateParams builds CreatePaymentIntent's request, split out
 // so a test can hold what it sends: the connected account's header, the
-// idempotency key, an amount, a currency and automatic payment methods, and
-// no customer, description, receipt email, metadata, application fee,
+// idempotency key, an amount, a currency and the payment method types card
+// and us_bank_account, and no customer, description, receipt email, metadata, application fee,
 // transfer or on-behalf-of (#3424, ADR-0076).
 func paymentIntentCreateParams(accountID string, amountCents int64, currency, idempotencyKey string) *stripe.PaymentIntentCreateParams {
 	params := &stripe.PaymentIntentCreateParams{
-		Amount:   new(amountCents),
-		Currency: stripe.String(currency),
-		AutomaticPaymentMethods: &stripe.PaymentIntentCreateAutomaticPaymentMethodsParams{
-			Enabled: new(true),
-		},
+		Amount:             new(amountCents),
+		Currency:           stripe.String(currency),
+		PaymentMethodTypes: stripe.StringSlice([]string{"card", "us_bank_account"}),
 	}
 	params.StripeAccount = stripe.String(accountID)
 	params.SetIdempotencyKey(idempotencyKey)

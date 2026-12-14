@@ -426,7 +426,7 @@ func handlePaymentIntentSucceeded(w http.ResponseWriter, r *http.Request, db *sq
 
 	var diff jsontext.Value
 	if open {
-		if err := moveInvoice(r.Context(), tx, invoiceID, TransitionStripePaid, `, paid_at = $3, payment_processing_since = NULL`, paidAt); err != nil {
+		if err := moveInvoice(r.Context(), tx, invoiceID, TransitionStripePaid, `, paid_at = $3, payment_processing_since = NULL, payment_failed_at = NULL`, paidAt); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -560,7 +560,7 @@ func handlePaymentIntentFailed(w http.ResponseWriter, r *http.Request, db *sql.D
 	// A payment that was on its way (#2225) and did not go through is no
 	// longer on its way. The Invoice stays open for another try.
 	if _, err := ev.tx.ExecContext(r.Context(),
-		`UPDATE invoices SET payment_processing_since = NULL WHERE id = $1`, ev.invoiceID,
+		`UPDATE invoices SET payment_processing_since = NULL, payment_failed_at = $2 WHERE id = $1`, ev.invoiceID, clock.Now(r.Context()),
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -589,6 +589,7 @@ func handlePaymentIntentCanceled(w http.ResponseWriter, r *http.Request, db *sql
 	if _, err := ev.tx.ExecContext(r.Context(),
 		`UPDATE invoices
 		    SET payment_processing_since = NULL,
+		        payment_failed_at = NULL,
 		        payment_intent_attempt = payment_intent_attempt + CASE WHEN status = 'open' AND stripe_payment_intent_id IS NOT NULL THEN 1 ELSE 0 END,
 		        stripe_payment_intent_id = CASE WHEN status = 'open' THEN NULL ELSE stripe_payment_intent_id END
 		  WHERE id = $1`, ev.invoiceID,
@@ -651,7 +652,7 @@ func handlePaymentIntentProcessing(w http.ResponseWriter, r *http.Request, db *s
 		return
 	}
 	if _, err := tx.ExecContext(r.Context(),
-		`UPDATE invoices SET payment_processing_since = $1 WHERE id = $2`,
+		`UPDATE invoices SET payment_processing_since = $1, payment_failed_at = NULL WHERE id = $2`,
 		clock.Now(r.Context()), invoiceID,
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
