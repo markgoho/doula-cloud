@@ -49,27 +49,6 @@ type FakeCustomerCall struct {
 	CustomerID string
 }
 
-// FakeAccountInvoiceCall records one connected-account-scoped Invoice
-// call -- which connected account, and which Stripe Invoice on it. Used
-// by PayOutOfBand.
-type FakeAccountInvoiceCall struct {
-	AccountID string
-	InvoiceID string
-}
-
-// FakeRefundCreditNoteCall records one IssueRefundCreditNote call --
-// which connected account and Stripe Invoice, how much, and which of the
-// two credit note amounts it asked for (#1009). OutOfBand is the one a
-// test most needs to see: it is what separates returning a card Payment
-// Stripe still holds from recording that the Practice returned money
-// Stripe never touched.
-type FakeRefundCreditNoteCall struct {
-	AccountID   string
-	InvoiceID   string
-	AmountCents int64
-	OutOfBand   bool
-}
-
 // FakeClient is an in-memory Client double, injected into handler tests
 // instead of a real Stripe account -- mirrors billing.FakeStripeClient.
 // The *Err fields, when set, are returned by the corresponding method
@@ -91,14 +70,10 @@ type FakeClient struct {
 	CreateCustomerCalls []FakeCreateCustomerCall
 	CreateInvoiceCalls  []FakeCreateInvoiceCall
 	FinalizeInvoiceIDs  []string
-	// PayOutOfBandCalls records every (account, invoice) pair passed to
-	// PayOutOfBand -- #271's tests assert a manual Payment against a
-	// Stripe-backed Invoice calls this before writing anything locally.
-	PayOutOfBandCalls []FakeAccountInvoiceCall
-	// RefundCreditNoteCalls records every IssueRefundCreditNote call --
-	// #1009's tests assert a Refund against a Stripe-backed Invoice calls
-	// this before writing anything locally, and with the right amount.
-	RefundCreditNoteCalls []FakeRefundCreditNoteCall
+	// CreateRefundCalls records every CreateRefund call -- #3425's tests
+	// assert a card Refund reaches Stripe once per idempotency key, with the
+	// right PaymentIntent and amount, and a by-hand Refund never does.
+	CreateRefundCalls []FakeCreateRefundCall
 	// DeleteCustomerCalls and RedactionJobCalls are #394's two erasure
 	// acts, recorded as (connected account, Customer) pairs so a test can
 	// prove erasure reached the right Customer on the right Practice's
@@ -150,8 +125,7 @@ type FakeClient struct {
 	FinalizeInvoiceErr   error
 	PaymentReferenceErr  error
 	ClientSecretErr      error
-	PayOutOfBandErr      error
-	RefundCreditNoteErr  error
+	CreateRefundErr      error
 
 	// FinalizeInvoiceNumber, keyed by the fake invoice id FinalizeInvoice
 	// returns, is what it reports as Stripe's `number` -- tests set this to
@@ -264,21 +238,34 @@ func (f *FakeClient) FinalizeInvoice(_ context.Context, _, _ string) (string, st
 	return "", "", errRetiredPortMethod
 }
 
-// PayOutOfBand records the call, or returns PayOutOfBandErr if a test set
-// one.
-func (f *FakeClient) PayOutOfBand(_ context.Context, _, _ string) error {
-	// coverage:ignore reason: nothing calls this since #3424; #3425 and #3428 delete this port method and its adapters
-	return errRetiredPortMethod
+// FakeCreateRefundCall records one CreateRefund call -- every argument the
+// handler passed the port, which is the whole of what reaches Stripe.
+type FakeCreateRefundCall struct {
+	AccountID       string
+	PaymentIntentID string
+	AmountCents     int64
+	IdempotencyKey  string
 }
 
-// IssueRefundCreditNote records the call and returns a deterministic
-// reference in the shape the real one does: a Refund object's re_... id
-// when Stripe held the money, and a credit note's cn_... id when the
-// credit note was out of band -- so a test can assert the reference a
-// Refund row stores without faking which of the two it is.
-func (f *FakeClient) IssueRefundCreditNote(_ context.Context, _, _ string, _ int64, _ bool) (string, error) {
-	// coverage:ignore reason: nothing calls this since #3424; #3425 and #3428 delete this port method and its adapters
-	return "", errRetiredPortMethod
+// FakeRefundID is the deterministic Refund id the fake returns for an
+// idempotency key, so a repeat with the same key returns the same one, as
+// Stripe does, and a test can build the refund.created echo from it.
+func FakeRefundID(idempotencyKey string) string {
+	return "re_fake_" + idempotencyKey
+}
+
+// CreateRefund records the call and returns FakeRefundID(idempotencyKey), or
+// CreateRefundErr if a test set one.
+func (f *FakeClient) CreateRefund(_ context.Context, accountID, paymentIntentID string, amountCents int64, idempotencyKey string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.CreateRefundCalls = append(f.CreateRefundCalls, FakeCreateRefundCall{
+		AccountID: accountID, PaymentIntentID: paymentIntentID, AmountCents: amountCents, IdempotencyKey: idempotencyKey,
+	})
+	if f.CreateRefundErr != nil {
+		return "", f.CreateRefundErr
+	}
+	return FakeRefundID(idempotencyKey), nil
 }
 
 // VerifyWebhookSignature is not exercised through FakeClient by any

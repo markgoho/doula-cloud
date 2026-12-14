@@ -153,8 +153,8 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// reversal above, because nothing else would catch it -- a Payment may
 	// carry several partial Refunds, so a second identical request is not
 	// refused on its face the way a second reversal is. The Stripe client
-	// is threaded through, unlike reversal, because a Refund against a
-	// Stripe-backed Invoice issues a credit note there first.
+	// is threaded through, unlike reversal, because a Refund of a card
+	// Payment is made at Stripe first.
 	ir.ReplayableGated("POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund", false, staffauth.OwnerAndAdmin, PostRefundPaymentHandler(client))
 
 	// Void and write-off (#271) exist only so a by-hand Invoice -- which

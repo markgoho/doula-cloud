@@ -350,40 +350,31 @@ func (c *StripeAPIClient) FinalizeInvoice(ctx context.Context, accountID, invoic
 	return inv.HostedInvoiceURL, inv.Number, nil
 }
 
-// PayOutOfBand marks invoiceID paid on accountID's connected account with
-// paid_out_of_band=true -- Stripe's own flag for money that arrived
-// outside Stripe. It charges nothing and schedules Stripe's own
-// invoice.paid webhook echo back at PostConnectWebhookHandler (#271).
-func (c *StripeAPIClient) PayOutOfBand(ctx context.Context, accountID, invoiceID string) error {
+// CreateRefund returns amountCents of paymentIntentID on accountID's
+// connected account and reports the Refund's id.
+func (c *StripeAPIClient) CreateRefund(ctx context.Context, accountID, paymentIntentID string, amountCents int64, idempotencyKey string) (string, error) {
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	_, err := c.client.V1Invoices.Pay(ctx, invoiceID, &stripe.InvoicePayParams{
-		StripeAccount: stripe.String(accountID),
-		PaidOutOfBand: new(true),
-	})
+	refund, err := c.client.V1Refunds.Create(ctx, refundCreateParams(accountID, paymentIntentID, amountCents, idempotencyKey))
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
 	if err != nil {
-		return fmt.Errorf("payments: pay stripe invoice out of band: %w", err)
+		return "", fmt.Errorf("payments: create stripe refund: %w", err)
 	}
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
-	return nil
+	return refund.ID, nil
 }
 
-// IssueRefundCreditNote creates a credit note against invoiceID on
-// accountID's connected account, carrying amountCents either as
-// refund_amount (Stripe holds the money and returns it) or as
-// out_of_band_amount (Stripe never held it, and the credit note only
-// records that the Practice returned it herself). See the Client
-// interface for why a credit note rather than a bare Refund, and for what
-// the returned reference is.
-//
-// Amount and the amount field are sent as the same number, with no
-// lines[]: the Invoice carries a single line item
-// (InvoiceLineItemDescription, unconditionally), so there is no line-level
-// detail a credit note could carry that the Invoice does not already
-// state. Verified accepted in the Sandbox on #1009.
-func (c *StripeAPIClient) IssueRefundCreditNote(_ context.Context, _, _ string, _ int64, _ bool) (string, error) {
-	// coverage:ignore reason: nothing calls this since #3424; #3425 and #3428 delete this port method and its adapters
-	return "", errRetiredPortMethod
+// refundCreateParams builds CreateRefund's request, split out so a test can
+// hold what it sends: the connected account's header, the idempotency key,
+// the PaymentIntent and the amount, and no metadata, reason or description
+// (#3425, ADR-0076).
+func refundCreateParams(accountID, paymentIntentID string, amountCents int64, idempotencyKey string) *stripe.RefundCreateParams {
+	params := &stripe.RefundCreateParams{
+		PaymentIntent: stripe.String(paymentIntentID),
+		Amount:        new(amountCents),
+	}
+	params.StripeAccount = stripe.String(accountID)
+	params.SetIdempotencyKey(idempotencyKey)
+	return params
 }
 
 // RetrieveInvoicePaymentReference reports the PaymentIntent id behind

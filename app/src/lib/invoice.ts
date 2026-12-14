@@ -717,7 +717,7 @@ export const stripeRefundFeeWarning =
  * with a negative amount pointing at paymentId. The Invoice stays
  * 'paid' -- the money arrived and the bill was settled; the Refund is a
  * separate fact. Owner and Admin only, matching recordPayment's gate.
- * Against a Stripe-backed Invoice this issues a credit note at Stripe
+ * Against a card Payment this refunds its PaymentIntent at Stripe
  * first, and a Stripe refusal (502) saves nothing. Refused (409) when the
  * Invoice is not 'paid', when paymentId was reversed, or when the amount
  * is more than is left to refund on it. */

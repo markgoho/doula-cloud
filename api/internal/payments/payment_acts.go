@@ -78,8 +78,7 @@ var ActReversePayment = PaymentAct{
 }
 
 // ActRefundPayment is PostRefundPaymentHandler (#1009), beside
-// TransitionRefund, and the Connect webhook's credit_note.created and
-// refund.created, beside TransitionStripeRefunded: money that arrived
+// TransitionRefund, and the Connect webhook's refund.created, beside TransitionStripeRefunded: money that arrived
 // going back. Any Payment with money left on it, by hand or by card. The
 // amount is bounded too, by what is left (refundable).
 var ActRefundPayment = PaymentAct{
