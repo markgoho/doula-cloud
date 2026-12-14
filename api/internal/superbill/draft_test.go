@@ -383,15 +383,20 @@ func TestAmountPaid_IsNetOfRefundsAndReversedPayments(t *testing.T) {
 	}
 }
 
+// draftCharging is a draft with one one-unit line charging cents.
+func (e *env) draftCharging(cents int64) superbill.DraftView {
+	e.T.Helper()
+	line := goodLine()
+	line.ChargeCents = cents
+	line.Units = new(int)
+	*line.Units = 1
+	return e.replace(e.startDraft().SuperbillID, line)
+}
+
 func TestAmountPaid_LeftTakesIssuedSuperbillsOffAndNeitherADraftNorAVoidOne(t *testing.T) {
 	e := newEnv(t)
 	e.payment(e.invoice(), "manual", 100000, nil)
-	first := e.startDraft()
-	line := goodLine()
-	line.ChargeCents = 30000
-	line.Units = new(int)
-	*line.Units = 1
-	e.replace(first.SuperbillID, line)
+	first := e.draftCharging(30000)
 	second := e.startDraft()
 	read := func() superbill.DraftView {
 		return reqtest.Expect[superbill.DraftView](t, http.MethodGet, e.base()+"/"+second.SuperbillID, http.StatusOK, e.SignedIn)
@@ -413,12 +418,7 @@ func TestAmountPaid_LeftTakesIssuedSuperbillsOffAndNeitherADraftNorAVoidOne(t *t
 func TestIssuedChargesCents_SumsTheIssuedSuperbillsOfOneEngagement(t *testing.T) {
 	e := newEnv(t)
 	e.payment(e.invoice(), "manual", 100000, nil)
-	first := e.startDraft()
-	line := goodLine()
-	line.ChargeCents = 30000
-	line.Units = new(int)
-	*line.Units = 1
-	e.replace(first.SuperbillID, line)
+	first := e.draftCharging(30000)
 	e.startDraft()
 	read := func() int64 {
 		tx, err := e.DB.Admin.BeginTx(t.Context(), nil)

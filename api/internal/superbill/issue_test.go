@@ -89,12 +89,7 @@ func (e *env) issueWithKey(id, key string) superbill.DraftView {
 
 func (e *env) startDraftWithLine(t *testing.T) string {
 	t.Helper()
-	draft := e.startDraft()
-	line := goodLine()
-	line.ChargeCents = 1000
-	line.Units = new(int)
-	*line.Units = 1
-	return e.replace(draft.SuperbillID, line).SuperbillID
+	return e.draftCharging(1000).SuperbillID
 }
 
 func TestIssue_ThePDFCarriesWhatAPayerReads(t *testing.T) {
@@ -266,12 +261,7 @@ func TestIssue_ThePaidRuleCountsSuperbillsAlreadyIssued(t *testing.T) {
 	e := newEnv(t)
 	first := e.paidDraft()
 	e.issue(first.SuperbillID)
-	second := e.startDraft()
-	line := goodLine()
-	line.ChargeCents = 5001
-	line.Units = new(int)
-	*line.Units = 1
-	e.replace(second.SuperbillID, line)
+	second := e.draftCharging(5001)
 
 	status, _ := e.issueWith(second.SuperbillID, otherKey)
 
@@ -283,12 +273,7 @@ func TestIssue_ThePaidRuleCountsSuperbillsAlreadyIssued(t *testing.T) {
 func TestIssue_AnUnrelatedDraftNeitherBlocksAnIssueNorIsCounted(t *testing.T) {
 	e := newEnv(t)
 	first := e.paidDraft()
-	other := e.startDraft()
-	line := goodLine()
-	line.ChargeCents = 5001
-	line.Units = new(int)
-	*line.Units = 1
-	e.replace(other.SuperbillID, line)
+	other := e.draftCharging(5001)
 
 	if status, _ := e.issueWith(first.SuperbillID, issueKey); status != http.StatusOK {
 		t.Fatalf("status %d, want 200: a draft claims nothing against 10000 paid", status)
@@ -303,12 +288,7 @@ func TestIssue_AVoidSuperbillIsNotCounted(t *testing.T) {
 	first := e.paidDraft()
 	e.issue(first.SuperbillID)
 	e.Exec(`UPDATE superbills SET status = 'voided', voided_at = now() WHERE id = $1`, first.SuperbillID)
-	second := e.startDraft()
-	line := goodLine()
-	line.ChargeCents = 10000
-	line.Units = new(int)
-	*line.Units = 1
-	e.replace(second.SuperbillID, line)
+	second := e.draftCharging(10000)
 
 	if status, _ := e.issueWith(second.SuperbillID, otherKey); status != http.StatusOK {
 		t.Fatalf("status %d, want 200 once the issued Superbill is void", status)
