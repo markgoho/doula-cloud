@@ -568,24 +568,23 @@ func handlePaymentIntentFailed(w http.ResponseWriter, r *http.Request, db *sql.D
 		return
 	}
 	defer ev.rollbackUnlessCommitted()
-	tx, committed, invoiceID, practiceID := ev.tx, ev.committed, ev.invoiceID, ev.practiceID
 
 	// A payment that was on its way (#2225) and did not go through is no
 	// longer on its way. The Invoice stays open for another try.
-	if _, err := tx.ExecContext(r.Context(),
-		`UPDATE invoices SET payment_processing_since = NULL WHERE id = $1`, invoiceID,
+	if _, err := ev.tx.ExecContext(r.Context(),
+		`UPDATE invoices SET payment_processing_since = NULL WHERE id = $1`, ev.invoiceID,
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
 
-	if !recordPaymentAttempt(w, r, tx, practiceID, invoiceID, activity.ActionInvoicePaymentFailed, pi.failedMethodType()) {
+	if !recordPaymentAttempt(w, r, ev.tx, ev.practiceID, ev.invoiceID, activity.ActionInvoicePaymentFailed, pi.failedMethodType()) {
 		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 		return
 	}
 
-	commitAndAck(w, tx, committed)
+	commitAndAck(w, ev.tx, ev.committed)
 }
 
 // handlePaymentIntentCanceled clears what a canceled PaymentIntent leaves
