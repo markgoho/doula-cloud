@@ -168,6 +168,8 @@ func TestMailWorker_Outcomes(t *testing.T) {
 	}
 }
 
+// jscpd:ignore-start -- the same worker drive as TestMailWorker_Outcomes, over the AfterSent hook instead of the row
+
 // TestMailWorker_AfterSentRunsOnlyForAMailThatWentOut holds the hook a kind
 // uses to record each send: called once after a sent row, never for a skip,
 // a dead letter or a failed send.
@@ -215,3 +217,5 @@ func TestMailWorker_AFailedAfterSentFailsTheBatch(t *testing.T) {
 		t.Fatal("ProcessPending returned nil, want the AfterSent error")
 	}
 }
+
+// jscpd:ignore-end
