@@ -106,7 +106,7 @@ func TestVoid_WritesAnActivityEntryWithTheActorAndNoReason(t *testing.T) {
 	).Scan(&actor, &diff); err != nil {
 		t.Fatal(err)
 	}
-	if actor != e.Staff.ID || !strings.Contains(diff, "SB-0001") || strings.Contains(diff, "Haddad") {
+	if actor != e.Staff.ID || !strings.Contains(diff, "SB-0001") || !strings.Contains(diff, draft.SuperbillID) || strings.Contains(diff, "Haddad") {
 		t.Fatalf("actor %s diff %s, want the actor, the reference and no free text", actor, diff)
 	}
 }

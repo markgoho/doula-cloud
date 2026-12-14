@@ -178,6 +178,20 @@ func TestListActivityHandler_SystemActorRendersAsDoulaCloud(t *testing.T) {
 	}
 }
 
+func TestListActivityHandler_AVoidedSuperbillNamesItsReasonWhileTheRowHoldsOne(t *testing.T) {
+	e := newOwnerEnv(t, withEngagement(fixture.Status(fixture.StatusActive)))
+	id := testdb.Scalar[string](t, e.DB.Admin,
+		`INSERT INTO superbills (practice_id, engagement_id, status, reference, client_given_name, voided_at, void_reason)
+		 VALUES ($1, $2, 'voided', 'SB-0001', 'Nadia', now(), 'Wrong dates') RETURNING id`, e.Practice.ID, e.Engagement.ID)
+	e.seedActivityWithDiff(activity.ActionSuperbillVoided, activity.StaffActor(e.Staff.ID),
+		jsontext.Value(`{"superbillId":"`+id+`","reference":"SB-0001"}`))
+
+	e.assertOneLedgerEntry(e.Staff, e.Staff.Name, "Superbill SB-0001 voided: Wrong dates")
+
+	e.Exec(`UPDATE superbills SET void_reason = NULL WHERE id = $1`, id)
+	e.assertOneLedgerEntry(e.Staff, e.Staff.Name, "")
+}
+
 // TestListActivityHandler_RefusesWhatItCannotServe covers the refusals
 // of the ledger read: an engagement id that is not a uuid mirrors
 // DetailHandler's own handling, a cursor that is not a cursor mirrors

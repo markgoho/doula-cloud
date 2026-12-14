@@ -1,6 +1,7 @@
 package superbill
 
 import (
+	"encoding/json/v2"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -30,6 +31,19 @@ const MaxVoidReasonRunes = 500
 // VoidRequest is the reason an Owner or an Admin gives for voiding.
 type VoidRequest struct {
 	Reason string `json:"reason"`
+}
+
+const diffLineCount = "lineCount"
+
+// voidDiff names the Superbill by id, so the Staff feed can read its reason
+// from the row while the row still holds one, and carries no free text.
+func voidDiff(superbillID, reference string, totalCents int64, lineCount int) []byte {
+	diff, err := json.Marshal(map[string]any{"superbillId": superbillID, "reference": reference, "totalCents": totalCents, diffLineCount: lineCount})
+	if err != nil {
+		// coverage:ignore reason: a map of strings and numbers always marshals cleanly
+		return []byte("{}")
+	}
+	return diff
 }
 
 func refuseReason(w http.ResponseWriter, message, detail string) {
@@ -95,7 +109,7 @@ func VoidHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(ctx, c, activity.ActionSuperbillVoided, activityDiff(reference, total, lineCount)); err != nil {
+		if err := recordActivity(ctx, c, activity.ActionSuperbillVoided, voidDiff(superbillID, reference, total, lineCount)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

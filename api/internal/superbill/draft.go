@@ -228,7 +228,7 @@ func PostDraftHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		diff, err := json.Marshal(map[string]int{"lineCount": len(lines)})
+		diff, err := json.Marshal(map[string]int{diffLineCount: len(lines)})
 		if err != nil {
 			// coverage:ignore reason: a map of ints always marshals cleanly, not exercised by unit tests
 			internalError(w)

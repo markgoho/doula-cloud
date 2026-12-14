@@ -299,7 +299,7 @@ func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issue
 // activityDiff is what an issued or downloaded entry carries: the
 // reference, the total and the line count, and no identity column.
 func activityDiff(reference string, totalCents int64, lineCount int) []byte {
-	diff, err := json.Marshal(map[string]any{"reference": reference, "totalCents": totalCents, "lineCount": lineCount})
+	diff, err := json.Marshal(map[string]any{"reference": reference, "totalCents": totalCents, diffLineCount: lineCount})
 	if err != nil {
 		// coverage:ignore reason: a map of strings and numbers always marshals cleanly
 		return []byte("{}")

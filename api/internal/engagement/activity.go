@@ -140,18 +140,28 @@ var activityProjection = activitypage.Projection[ActivityEntry]{
 		fmt.Sprintf(`LEFT JOIN staff after_staff  ON after_staff.id  = COALESCE(a.diff ->> '%s', a.diff ->> '%s')::uuid`, //nolint:gosec // package-internal constants, not request input
 			activity.DiffKeyAssignedStaffIDAfter, activity.DiffKeyAttachedStaffID),
 	},
-	Columns: []string{"a.diff", "before_staff.name", "after_staff.name", "a.actor_staff_id::text"},
+	Columns: []string{
+		"a.diff", "before_staff.name", "after_staff.name", "a.actor_staff_id::text",
+		// The reason a Superbill was voided with, read from the Superbill while it
+		// holds one: it is free text, so the diff never carries it and Erasure
+		// blanks it from the row.
+		`(SELECT sb.void_reason FROM superbills sb WHERE a.action = 'superbill_voided' AND sb.id = (a.diff ->> 'superbillId')::uuid)`,
+	},
 	Row: func() ([]any, func(activitypage.Row) ActivityEntry) {
 		var diff []byte
-		var beforeStaffName, afterStaffName, actorStaffID sql.NullString
-		return []any{&diff, &beforeStaffName, &afterStaffName, &actorStaffID}, func(r activitypage.Row) ActivityEntry {
+		var beforeStaffName, afterStaffName, actorStaffID, voidReason sql.NullString
+		return []any{&diff, &beforeStaffName, &afterStaffName, &actorStaffID, &voidReason}, func(r activitypage.Row) ActivityEntry {
+			detail := entryDetail(r.Action, diff, beforeStaffName, afterStaffName)
+			if voidReason.Valid {
+				detail = voidedSuperbillDetail(diff, voidReason.String)
+			}
 			return ActivityEntry{
 				Action:       r.Action,
 				Diff:         diff,
 				ActorKind:    r.ActorKind,
 				ActorName:    r.ActorName,
 				ActorStaffID: actorStaffID.String,
-				Detail:       entryDetail(r.Action, diff, beforeStaffName, afterStaffName),
+				Detail:       detail,
 				CreatedAt:    r.CreatedAt,
 			}
 		}
@@ -362,6 +372,17 @@ func stripeAccountDetail(diff []byte, sentence string) string {
 		return ""
 	}
 	return sentence
+}
+
+// voidedSuperbillDetail is the sentence a voided Superbill's entry reads as
+// while the Superbill still holds its reason: a detail replaces the row's
+// phrase, so it names the Superbill by its reference and says why.
+func voidedSuperbillDetail(diff []byte, reason string) string {
+	var fields struct {
+		Reference string `json:"reference"`
+	}
+	_ = json.Unmarshal(diff, &fields)
+	return "Superbill " + fields.Reference + " voided: " + reason
 }
 
 // reassignmentDetail renders a visit_reassigned entry as the move it
