@@ -315,6 +315,20 @@ func TestSeedContractorAtPractice(t *testing.T) {
 	requireMembership(t, db, practiceID, staffID, "{doula}", "contractor")
 }
 
+// TestSeedUnsettledInvoice proves the Practice ends up with one open
+// Invoice on its Client's Contract.
+func TestSeedUnsettledInvoice(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Seed Unsettled Invoice Test Practice")
+
+	testdb.SeedUnsettledInvoice(t, db, practiceID)
+
+	if got := testdb.Scalar[int](t, db.Admin,
+		`SELECT count(*) FROM invoices WHERE practice_id = $1 AND status = 'open'`, practiceID); got != 1 {
+		t.Errorf("open invoices = %d, want 1", got)
+	}
+}
+
 // TestSeedNamedClient proves the Client row lands with the given name
 // and email, and that an empty email is stored as NULL rather than an
 // empty string.
