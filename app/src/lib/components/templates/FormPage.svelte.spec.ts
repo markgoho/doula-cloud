@@ -202,6 +202,12 @@ describe('FormPage.svelte', () => {
 		expect(container.querySelector('nav')).toBeNull();
 	});
 
+	it('drops the form cap for a summary screen that asks for isWide (#3437)', async () => {
+		const { container } = await setup({ isWide: true });
+
+		expect(container.querySelector('center-l')).toHaveAttribute('max', 'none');
+	});
+
 	it('renders the title and a skeleton while loading, instead of the fieldsets (#480)', async () => {
 		const { container } = await setup({ read: { status: 'loading', label: 'Loading your account' } });
 

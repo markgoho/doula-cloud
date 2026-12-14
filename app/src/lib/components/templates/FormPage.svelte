@@ -114,6 +114,13 @@
 		 * `BackLink`'s own "Back" when absent.
 		 */
 		backLabel?: string;
+		/**
+		 * Drops the `--form-max` cap for a screen that is a summary of
+		 * settings, not a form to fill in: its rows spend the room a window
+		 * gives them (#3437). Getting paid and the Multi-factor
+		 * authentication screen are its consumers.
+		 */
+		isWide?: boolean;
 	}
 
 	let {
@@ -127,7 +134,8 @@
 		read = LOADED_PAGE,
 		isTitleFocused = false,
 		backHref,
-		backLabel
+		backLabel,
+		isWide = false
 	}: Properties = $props();
 </script>
 
@@ -143,7 +151,7 @@
 {/snippet}
 
 <container-l>
-	<center-l max="var(--form-max)" gutters="var(--page-gutter)">
+	<center-l max={isWide ? 'none' : 'var(--form-max)'} gutters="var(--page-gutter)">
 		{#if backHref}
 			<div class="back"><BackLink href={backHref} label={backLabel} /></div>
 		{/if}

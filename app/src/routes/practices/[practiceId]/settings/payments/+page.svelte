@@ -771,6 +771,7 @@
 {#snippet actions()}{/snippet}
 
 <FormPage
+	isWide
 	title="Getting paid"
 	{intro}
 	{outcome}
