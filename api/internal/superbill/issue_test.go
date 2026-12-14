@@ -2,6 +2,7 @@ package superbill_test
 
 import (
 	"encoding/json/v2"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -320,16 +321,14 @@ func TestIssueAndDownload_RecordTheActorAndNoIdentity(t *testing.T) {
 	reqtest.ExpectPDF(t, http.MethodGet, e.pdfURL(draft.SuperbillID), e.SignedIn)
 
 	for _, action := range []string{"superbill_issued", "superbill_downloaded"} {
-		var actorKind, actorStaff, diff string
+		var actorKind, actorStaff string
 		if err := e.DB.Admin.QueryRowContext(t.Context(),
-			`SELECT actor_kind::text, actor_staff_id::text, diff::text FROM activity WHERE action = $1`, action,
-		).Scan(&actorKind, &actorStaff, &diff); err != nil {
+			`SELECT actor_kind::text, actor_staff_id::text FROM activity WHERE action = $1`, action,
+		).Scan(&actorKind, &actorStaff); err != nil {
 			t.Fatal(err)
 		}
-		var got map[string]any
-		if err := json.Unmarshal([]byte(diff), &got); err != nil {
-			t.Fatal(err)
-		}
+		got := e.latestDiff(action)
+		diff := fmt.Sprint(got)
 		if actorKind != staffActor || actorStaff != e.Staff.ID || len(got) != 3 || got["reference"] != "SB-0001" || got["totalCents"] != float64(5000) || got["lineCount"] != float64(1) {
 			t.Fatalf("%s: actor %s/%s diff %s, want the staff actor and exactly reference, totalCents, lineCount", action, actorKind, actorStaff, diff)
 		}
@@ -420,6 +419,28 @@ func (e *env) departedDoulaDraft(leave func(colleague fixture.StaffRecord)) (sup
 	return draft, colleague
 }
 
+func (e *env) expectLineRefused(draft superbill.DraftView, message string) {
+	e.T.Helper()
+	status, body := e.issueWith(draft.SuperbillID, issueKey)
+	if status != http.StatusConflict || !strings.Contains(string(body), "lines[0].staffId") || !strings.Contains(string(body), message) {
+		e.T.Fatalf("status %d body %s, want 409 naming lines[0].staffId and %q", status, body, message)
+	}
+}
+
+func (e *env) latestDiff(action string) map[string]any {
+	e.T.Helper()
+	var diff string
+	if err := e.DB.Admin.QueryRowContext(e.T.Context(),
+		`SELECT diff::text FROM activity WHERE action = $1 ORDER BY created_at DESC, id DESC LIMIT 1`, action).Scan(&diff); err != nil {
+		e.T.Fatal(err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal([]byte(diff), &got); err != nil {
+		e.T.Fatal(err)
+	}
+	return got
+}
+
 func (e *env) frozenStaffName(draft superbill.DraftView) *string {
 	e.T.Helper()
 	return testdb.Scalar[*string](e.T, e.DB.Admin, `SELECT staff_name FROM superbill_lines WHERE superbill_id = $1`, draft.SuperbillID)
@@ -443,11 +464,7 @@ func TestIssue_ADepartedDoulaNeedsAGrantedAttachment(t *testing.T) {
 	e := newEnv(t)
 	draft, _ := e.departedDoulaDraft(func(c fixture.StaffRecord) { testdb.EndMembership(t, e.DB, e.Practice.ID, c.ID, e.Staff.ID) })
 
-	status, body := e.issueWith(draft.SuperbillID, issueKey)
-
-	if status != http.StatusConflict || !strings.Contains(string(body), "lines[0].staffId") || !strings.Contains(string(body), superbill.MsgNoAttachment) {
-		t.Fatalf("status %d body %s, want 409 naming lines[0].staffId and the attachment rule", status, body)
-	}
+	e.expectLineRefused(draft, superbill.MsgNoAttachment)
 }
 
 func TestIssue_ADoulaWhoseNameNoReaderCanResolveIsRefused(t *testing.T) {
@@ -457,11 +474,7 @@ func TestIssue_ADoulaWhoseNameNoReaderCanResolveIsRefused(t *testing.T) {
 		testdb.RemoveMembership(t, e.DB, c.ID)
 	})
 
-	status, body := e.issueWith(draft.SuperbillID, issueKey)
-
-	if status != http.StatusConflict || !strings.Contains(string(body), "lines[0].staffId") || !strings.Contains(string(body), superbill.MsgUnnameableDoula) {
-		t.Fatalf("status %d body %s, want 409 naming lines[0].staffId and the naming rule", status, body)
-	}
+	e.expectLineRefused(draft, superbill.MsgUnnameableDoula)
 }
 
 func TestIssue_ADeletedDoulaIsRefused(t *testing.T) {
@@ -471,9 +484,7 @@ func TestIssue_ADeletedDoulaIsRefused(t *testing.T) {
 		e.Exec(`UPDATE staff SET deleted_at = now() WHERE id = $1`, c.ID)
 	})
 
-	if status, body := e.issueWith(draft.SuperbillID, issueKey); status != http.StatusConflict || !strings.Contains(string(body), superbill.MsgUnnameableDoula) {
-		t.Fatalf("status %d body %s, want 409 for a deleted Doula", status, body)
-	}
+	e.expectLineRefused(draft, superbill.MsgUnnameableDoula)
 }
 
 func TestIssue_TheActivityTotalIsThisSuperbillsLinesOnly(t *testing.T) {
@@ -484,15 +495,7 @@ func TestIssue_TheActivityTotalIsThisSuperbillsLinesOnly(t *testing.T) {
 
 	e.issueWithKey(second.SuperbillID, otherKey)
 
-	var diff string
-	if err := e.DB.Admin.QueryRowContext(t.Context(),
-		`SELECT diff::text FROM activity WHERE action = 'superbill_issued' ORDER BY created_at DESC, id DESC LIMIT 1`).Scan(&diff); err != nil {
-		t.Fatal(err)
-	}
-	var got map[string]any
-	if err := json.Unmarshal([]byte(diff), &got); err != nil {
-		t.Fatal(err)
-	}
+	got := e.latestDiff("superbill_issued")
 	if got["totalCents"] != float64(2500) {
 		t.Fatalf("second issue totalCents = %v, want 2500 (its own lines)", got["totalCents"])
 	}

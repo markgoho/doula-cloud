@@ -29,6 +29,11 @@ async function setup(respond: (path: string, init?: RequestInit) => Promise<Resp
 	await render(Page, { data: fixtureData, params: fixture.params });
 }
 
+function savedBody<Line>() {
+	const put = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'PUT');
+	return JSON.parse(put![1].body as string) as { lines: Line[] };
+}
+
 describe('The Superbill prepare screen (#3392)', () => {
 	it('names the Client, links back to the Superbills, and shows each line as a card', async () => {
 		await setup();
@@ -59,8 +64,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 		await page.getByRole('button', { name: 'Save lines' }).click();
 
 		await expect.element(page.getByText('Lines saved.')).toBeVisible();
-		const put = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'PUT');
-		const body = JSON.parse(put![1].body as string) as { lines: { units?: number; chargeCents: number; procedureCode: string }[] };
+		const body = savedBody<{ units?: number; chargeCents: number; procedureCode: string }>();
 		expect(body.lines).toHaveLength(3);
 		expect(body.lines[0]).toMatchObject({ chargeCents: 5050, procedureCode: 'T1032' });
 		expect(body.lines[0]).not.toHaveProperty('units');
@@ -101,8 +105,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 		await page.getByRole('button', { name: 'Save lines' }).click();
 
 		await expect.element(page.getByText('Lines saved.')).toBeVisible();
-		const put = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'PUT');
-		const body = JSON.parse(put![1].body as string) as { lines: { staffId?: string }[] };
+		const body = savedBody<{ staffId?: string }>();
 		expect(body.lines.map((line) => line.staffId)).toEqual(['staff-1', 'staff-1', 'staff-2']);
 	});
 
