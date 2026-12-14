@@ -1,5 +1,7 @@
 # Erasure redacts in place and shreds the key
 
+> **Amended by [ADR-0076](0076-doulacloud-holds-every-invoice-and-stripe-takes-only-the-card-payment.md) on 2026-12-13 ([#3422](https://github.com/markgoho/doula-cloud/issues/3422)).** A Client has no Stripe Customer, so the section "Stripe: delete the Customer now, redact the transactions when they are old enough", the Redaction Jobs and the `stripeRedactionEligibleAt` date no longer apply: there is nothing at Stripe to erase. The rest of this ADR stands.
+
 A Client asks her Practice to delete her data. US state right-to-delete law — CCPA/CPRA and the state statutes that copy it — obliges the Practice to honor that, while a separate body of law obliges the same Practice to keep the financial record of what it billed her. DoulaCloud has a third obligation of its own: `activity` is append-only, holds `GRANT SELECT, INSERT` and nothing else, and is the answer to `CLAUDE.md`'s standing audit expectation. All three have to hold at once.
 
 Decided on [#394](https://github.com/markgoho/doula-cloud/issues/394). GDPR and every non-US jurisdiction are out of scope; no pilot Practice crosses any state's applicability threshold yet, and this is built ahead of that trigger rather than in response to it.
