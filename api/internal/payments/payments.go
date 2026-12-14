@@ -286,6 +286,20 @@ type Client interface {
 	// read (#1011). An empty secret is an error: an Invoice that carries none
 	// is not payable, and the caller must not hand the browser a blank one.
 	RetrieveInvoiceClientSecret(ctx context.Context, accountID, invoiceID string) (clientSecret string, err error)
+	// CreatePaymentIntent creates the PaymentIntent a Client pays one Invoice
+	// with, on accountID's connected account (#3424, ADR-0076): a direct
+	// charge for amountCents in currency with automatic payment methods, and
+	// nothing else. The signature is the whole contract -- there is no
+	// parameter that could carry a name, an email, a description or any
+	// other personal or health information to Stripe, so none can be sent.
+	// idempotencyKey is derived by the caller from the Invoice id, so a
+	// retried call returns the PaymentIntent the first one made.
+	CreatePaymentIntent(ctx context.Context, accountID string, amountCents int64, currency, idempotencyKey string) (PaymentIntent, error)
+	// RetrievePaymentIntent reads paymentIntentID on accountID's connected
+	// account: the pay screen's second and later visits hand back the same
+	// PaymentIntent's client secret, and its status says whether it can
+	// still be paid.
+	RetrievePaymentIntent(ctx context.Context, accountID, paymentIntentID string) (PaymentIntent, error)
 	// VerifyWebhookSignature verifies payload was sent by Stripe using
 	// secret and the Stripe-Signature header value sigHeader, returning
 	// the decoded event's raw JSON on success. This is the v1 *snapshot*
@@ -333,6 +347,18 @@ type FailedAttempt struct {
 // "" when Stripe names none.
 type InvoicePaymentIntent struct {
 	StripeInvoiceID   string
+	Status            string
+	PaymentMethodType string
+}
+
+// PaymentIntent is what CreatePaymentIntent and RetrievePaymentIntent read
+// about one PaymentIntent: its id, the client secret the Payment Element is
+// mounted with (a bearer credential for one payment, never stored), and its
+// status, and the type of the payment method attached to it ("card",
+// "us_bank_account"), "" when none is.
+type PaymentIntent struct {
+	ID                string
+	ClientSecret      string
 	Status            string
 	PaymentMethodType string
 }

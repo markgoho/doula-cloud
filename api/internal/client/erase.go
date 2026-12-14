@@ -949,20 +949,12 @@ func stripeRedactionDate(ctx context.Context, tx *sql.Tx, clientID string, now t
 // stripeCustomersOf lists every Stripe Customer recorded against clientID,
 // each with the date Stripe first allows its transactions to be redacted.
 func stripeCustomersOf(ctx context.Context, tx *sql.Tx, clientID string) ([]stripeCustomer, error) {
-	// The union of both places a Customer of hers can be recorded, grouped
-	// so an id recorded in both is deleted once, not twice. A mapping row
-	// with no invoice behind it still has a date to age from -- when the
-	// Customer was made -- so a Customer allocated but never billed is
-	// still redactable on a schedule rather than never.
+	// Every mapping row has a date to age from -- when the Customer was
+	// made -- so a Customer allocated but never billed is still redactable
+	// on a schedule rather than never.
 	rows, err := tx.QueryContext(ctx,
 		`SELECT customer_id, max(dated_at) FROM (
-		     SELECT i.stripe_customer_id AS customer_id, i.created_at AS dated_at
-		       FROM invoices i
-		       JOIN contracts ct ON ct.id = i.contract_id
-		       JOIN engagements e ON e.id = ct.engagement_id
-		      WHERE e.client_id = $1 AND i.stripe_customer_id IS NOT NULL
-		     UNION ALL
-		     SELECT m.stripe_customer_id, m.created_at
+		     SELECT m.stripe_customer_id AS customer_id, m.created_at AS dated_at
 		       FROM client_stripe_customers m
 		      WHERE m.client_id = $1
 		 ) hers

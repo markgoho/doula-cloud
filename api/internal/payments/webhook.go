@@ -11,7 +11,6 @@ import (
 	"maps"
 	"net/http"
 	"slices"
-	"time"
 
 	"github.com/stripe/stripe-go/v86"
 
@@ -25,14 +24,14 @@ import (
 	"doula-cloud/api/internal/webhookarrival"
 )
 
-// The v1 snapshot event types the Connect endpoint handles: #82's
-// invoice.paid / invoice.payment_failed below, #2224's
-// invoice.marked_uncollectible, invoice.voided (an Invoice voided in the
-// Practice's Stripe Dashboard), #2225's payment_intent.processing, and #1009's
-// credit_note.created / refund.created (refund_webhook.go). Any other
-// event type is logged and dropped. WebhookEvent.Type is a plain string (the Client port
-// abstracts away *stripe.Event), so stripe-go's own typed constants are
-// converted once here rather than hand-rolling the literals.
+// The v1 snapshot event types the Connect endpoint handles (#3424,
+// ADR-0076): the four PaymentIntent events that report where a Client's
+// card payment stands, and #1009's refund.created (refund_webhook.go), which
+// reports a Refund the Practice issued from her own Stripe Dashboard. No
+// Invoice or credit-note event: a Stripe Invoice no longer exists. Any other
+// event type is logged and dropped. WebhookEvent.Type is a plain string (the
+// Client port abstracts away *stripe.Event), so stripe-go's own typed
+// constants are converted once here rather than hand-rolling the literals.
 //
 // #80's account.updated is no longer what this endpoint acts on. A v2
 // account does still emit v1 snapshot account.updated on the connected
@@ -43,11 +42,10 @@ import (
 // reaches this endpoint falls through to the default branch and is
 // logged and dropped.
 const (
-	eventTypeInvoicePaid                = string(stripe.EventTypeInvoicePaid)
-	eventTypeInvoicePaymentFailed       = string(stripe.EventTypeInvoicePaymentFailed)
-	eventTypeInvoiceMarkedUncollectible = string(stripe.EventTypeInvoiceMarkedUncollectible)
-	eventTypeInvoiceVoided              = string(stripe.EventTypeInvoiceVoided)
+	eventTypePaymentIntentSucceeded     = string(stripe.EventTypePaymentIntentSucceeded)
+	eventTypePaymentIntentPaymentFailed = string(stripe.EventTypePaymentIntentPaymentFailed)
 	eventTypePaymentIntentProcessing    = string(stripe.EventTypePaymentIntentProcessing)
+	eventTypePaymentIntentCanceled      = string(stripe.EventTypePaymentIntentCanceled)
 )
 
 // paymentIntentStatusProcessing is a PaymentIntent's status while its
@@ -61,55 +59,49 @@ const paymentIntentStatusProcessing = string(stripe.PaymentIntentStatusProcessin
 // Stripe sends.
 const eventTypeMerchantCapabilityStatusUpdated = "v2.core.account[configuration.merchant].capability_status_updated"
 
-// invoicePaidObject is the subset of an invoice.paid event's Invoice
-// object #82's handler needs: the Stripe invoice id to resolve the
-// matching invoices row, the amount actually paid (may differ from the
-// Invoice's own amount_cents in principle, though v1 models no partial
-// payment), a Stripe reference for the payment itself, and the Unix
-// timestamp Stripe recorded the payment at.
-// The Stripe reference for the payment itself is deliberately absent
-// here. Under API version 2026-07-29.dahlia an Invoice carries neither
-// payment_intent nor charge, and the invoice.paid event body carries no
-// payments list either -- all three verified against the Sandbox during
-// #247's walk, where the old `payment_intent` field silently unmarshaled
-// to "" and every payments row was written with an empty reference. The
-// handler fetches it through the port instead.
-type invoicePaidObject struct {
-	ID                string `json:"id"`
-	AmountPaid        int64  `json:"amount_paid"`
-	StatusTransitions struct {
-		PaidAt int64 `json:"paid_at"`
-	} `json:"status_transitions"`
+// paymentIntentEventObject is the subset of a payment_intent.* event's
+// PaymentIntent object the handlers need: its id, which names the Invoice
+// (invoices.stripe_payment_intent_id) under the event's connected account,
+// what was actually received, and, on a failure, the type of the payment
+// method that failed ("card", "us_bank_account"), which the event carries
+// inside last_payment_error.
+type paymentIntentEventObject struct {
+	ID               string `json:"id"`
+	AmountReceived   int64  `json:"amount_received"`
+	LastPaymentError *struct {
+		PaymentMethod *struct {
+			Type string `json:"type"`
+		} `json:"payment_method"`
+	} `json:"last_payment_error"`
 }
 
-// invoiceEventObject is the subset of an invoice.payment_failed or
-// invoice.marked_uncollectible event's Invoice object their handlers
-// need -- just enough to resolve the matching invoices row; no Payment
-// is ever created on either event.
-type invoiceEventObject struct {
-	ID string `json:"id"`
+// failedMethodType is the method type the PaymentIntent last failed with,
+// or "" when the event names none.
+func (o paymentIntentEventObject) failedMethodType() string {
+	if o.LastPaymentError == nil || o.LastPaymentError.PaymentMethod == nil {
+		return ""
+	}
+	return o.LastPaymentError.PaymentMethod.Type
 }
 
-// PostConnectWebhookHandler receives Stripe's Connect *Invoice* events --
-// a platform-level webhook endpoint, entirely separate from billing's
+// PostConnectWebhookHandler receives Stripe's Connect snapshot events -- a
+// platform-level webhook endpoint, entirely separate from billing's
 // Customer/Checkout webhook (#77), which is a different Stripe object
 // type with its own signing secret. It verifies the Stripe-Signature
 // header itself via client.VerifyWebhookSignature (no staffauth.Middleware
 // in front of it -- there is no Practice session to authenticate), then
-// dispatches on the event type. Each Invoice event resolves the matching
-// invoices row (via its stored Stripe invoice id, scoped by the event's
-// account field): invoice.paid flips it to paid and creates exactly one
-// payments row; invoice.payment_failed records the failed attempt and
-// leaves it open, as Stripe does (#2224); invoice.marked_uncollectible
-// moves it to uncollectible; invoice.voided moves it to void;
+// dispatches on the event type. Each PaymentIntent event resolves the
+// matching invoices row (via its stored PaymentIntent id, scoped by the
+// event's account field): payment_intent.succeeded records a card Payment
+// and flips an open Invoice to paid; payment_intent.payment_failed records
+// the failed attempt and leaves it open, as Stripe does (#2224);
 // payment_intent.processing marks a payment on its way and leaves it open
-// (#2225). Every move is one lifecycle.go declares, asked through
-// takeStripeMove, and a move the table refuses is logged and
-// acknowledged. An event for an
-// unrecognized account id, an Invoice not found in DoulaCloud, or any
-// event type not handled here, is logged and dropped rather than
-// treated as an error -- Stripe retries indefinitely on anything but a
-// 2xx. Replays of the same Stripe event id are recorded in
+// (#2225); payment_intent.canceled clears a payment on its way. Every move
+// is one lifecycle.go declares, and a move the table refuses is logged and
+// acknowledged. An event for an unrecognized account id, an Invoice not
+// found in DoulaCloud, or any event type not handled here, is logged and
+// dropped rather than treated as an error -- Stripe retries indefinitely on
+// anything but a 2xx. Replays of the same Stripe event id are recorded in
 // stripe_webhook_events (#77's idempotency table, reused here per #80's
 // and #82's ticket bodies rather than a second table) and skipped, so a
 // retried delivery never re-applies a status transition or creates a
@@ -150,24 +142,18 @@ type connectEventHandler func(w http.ResponseWriter, r *http.Request, db *sql.DB
 // on. stripe_destinations_test.go holds it equal to the connect route's
 // enabled_events in terraform/stripe/destinations.json (#2390).
 var connectEventHandlers = map[string]connectEventHandler{
-	eventTypeInvoicePaid: handleInvoicePaid,
-	eventTypeInvoicePaymentFailed: func(w http.ResponseWriter, r *http.Request, db *sql.DB, client Client, event WebhookEvent, _ tasknudge.Enqueuer) {
-		handleInvoicePaymentFailed(w, r, db, client, event)
-	},
-	eventTypeInvoiceMarkedUncollectible: func(w http.ResponseWriter, r *http.Request, db *sql.DB, _ Client, event WebhookEvent, _ tasknudge.Enqueuer) {
-		handleInvoiceMarkedUncollectible(w, r, db, event)
-	},
-	eventTypeInvoiceVoided: func(w http.ResponseWriter, r *http.Request, db *sql.DB, _ Client, event WebhookEvent, _ tasknudge.Enqueuer) {
-		handleInvoiceVoided(w, r, db, event)
+	eventTypePaymentIntentSucceeded: handlePaymentIntentSucceeded,
+	eventTypePaymentIntentPaymentFailed: func(w http.ResponseWriter, r *http.Request, db *sql.DB, _ Client, event WebhookEvent, _ tasknudge.Enqueuer) {
+		handlePaymentIntentFailed(w, r, db, event)
 	},
 	eventTypePaymentIntentProcessing: func(w http.ResponseWriter, r *http.Request, db *sql.DB, client Client, event WebhookEvent, _ tasknudge.Enqueuer) {
 		handlePaymentIntentProcessing(w, r, db, client, event)
 	},
-	eventTypeCreditNoteCreated: func(w http.ResponseWriter, r *http.Request, db *sql.DB, _ Client, event WebhookEvent, _ tasknudge.Enqueuer) {
-		handleCreditNoteCreated(w, r, db, event)
+	eventTypePaymentIntentCanceled: func(w http.ResponseWriter, r *http.Request, db *sql.DB, _ Client, event WebhookEvent, _ tasknudge.Enqueuer) {
+		handlePaymentIntentCanceled(w, r, db, event)
 	},
-	eventTypeRefundCreated: func(w http.ResponseWriter, r *http.Request, db *sql.DB, client Client, event WebhookEvent, _ tasknudge.Enqueuer) {
-		handleRefundCreated(w, r, db, client, event)
+	eventTypeRefundCreated: func(w http.ResponseWriter, r *http.Request, db *sql.DB, _ Client, event WebhookEvent, _ tasknudge.Enqueuer) {
+		handleRefundCreated(w, r, db, event)
 	},
 }
 
@@ -259,22 +245,22 @@ func resolvePracticeForEvent(ctx context.Context, tx *sql.Tx, accountID string) 
 // the session variable staffauth.Middleware would otherwise have set
 // per-request, which this webhook never gets (see
 // PostConnectWebhookHandler's doc comment) -- before looking up the
-// invoices row matching stripeInvoiceID. Setting the session var first,
+// invoices row matching paymentIntentID. Setting the session var first,
 // rather than joining invoices to practices directly, means the INSERT/
 // UPDATE callers issue afterward on invoices and payments are correctly
 // scoped by invoices_practice_visibility and payments_practice_visibility
 // too, not just this read. Returns sql.ErrNoRows if either the account or
-// the Stripe invoice id is unrecognized, so callers can log-and-drop
+// the PaymentIntent id is unrecognized, so callers can log-and-drop
 // rather than error. Also returns practiceID -- handleInvoicePaid needs
 // it to queue a payment_received_outbox row (#344).
-func resolveInvoiceForEvent(ctx context.Context, tx *sql.Tx, stripeInvoiceID, accountID string) (invoiceID, practiceID string, err error) {
+func resolveInvoiceForEvent(ctx context.Context, tx *sql.Tx, paymentIntentID, accountID string) (invoiceID, practiceID string, err error) {
 	practiceID, err = resolvePracticeForEvent(ctx, tx, accountID)
 	if err != nil {
 		return "", "", err
 	}
 
 	if err := tx.QueryRowContext(ctx,
-		`SELECT id FROM invoices WHERE stripe_invoice_id = $1`, stripeInvoiceID,
+		`SELECT id FROM invoices WHERE stripe_payment_intent_id = $1`, paymentIntentID,
 	).Scan(&invoiceID); err != nil {
 		// coverage:ignore reason: the sql.ErrNoRows branch (unknown invoice) is exercised by unit tests; a non-ErrNoRows DB failure here is not
 		return "", "", fmt.Errorf("payments: resolve invoice for webhook event: %w", err)
@@ -283,14 +269,14 @@ func resolveInvoiceForEvent(ctx context.Context, tx *sql.Tx, stripeInvoiceID, ac
 }
 
 // resolveEventInvoice is resolveInvoiceForEvent for an event handler. An
-// unrecognized account or unknown Stripe invoice id is logged and dropped
+// unrecognized account or unknown PaymentIntent id is logged and dropped
 // -- committed and acknowledged, per #82's ticket body, not treated as an
 // error -- and ok is false; a database failure is a 500.
-func resolveEventInvoice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, committed *bool, event WebhookEvent, stripeInvoiceID string) (invoiceID, practiceID string, ok bool) {
-	invoiceID, practiceID, err := resolveInvoiceForEvent(r.Context(), tx, stripeInvoiceID, event.Account)
+func resolveEventInvoice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, committed *bool, event WebhookEvent, paymentIntentID string) (invoiceID, practiceID string, ok bool) {
+	invoiceID, practiceID, err := resolveInvoiceForEvent(r.Context(), tx, paymentIntentID, event.Account)
 	if errors.Is(err, sql.ErrNoRows) {
 		webhookarrival.Mark(r.Context(), webhookarrival.Dropped)
-		log.Printf("payments: connect webhook: dropping %s for unresolved invoice %q (account %q, event id %s)", event.Type, stripeInvoiceID, event.Account, event.ID)
+		log.Printf("payments: connect webhook: dropping %s for unresolved invoice of payment intent %q (account %q, event id %s)", event.Type, paymentIntentID, event.Account, event.ID)
 		commitAndAck(w, tx, committed)
 		return "", "", false
 	}
@@ -304,7 +290,7 @@ func resolveEventInvoice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, com
 
 // invoiceEvent is what an event about one Invoice holds once it is claimed
 // and resolved: the open transaction, whether it committed, and the
-// Invoice and Practice the Stripe invoice id named.
+// Invoice and Practice the PaymentIntent id named.
 type invoiceEvent struct {
 	tx                    *sql.Tx
 	committed             *bool
@@ -315,20 +301,14 @@ func (e invoiceEvent) rollbackUnlessCommitted() {
 	rollbackUnlessCommitted(e.tx, e.committed)
 }
 
-// beginInvoiceObjectEvent is beginInvoiceEvent for an event whose object
-// is the Invoice itself.
-func beginInvoiceObjectEvent(w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent) (invoiceEventObject, invoiceEvent, bool) {
-	return beginInvoiceEvent(w, r, db, event, func(o invoiceEventObject) string { return o.ID })
-}
-
 // beginInvoiceEvent is the prologue of every handler for an event about
 // one Invoice: decode the payload, claim the event, and resolve the
-// Invoice it names (stripeInvoiceID reads that id off the decoded
+// Invoice it names (paymentIntentID reads that id off the decoded
 // payload). ok=false means the response is already written -- a 500, or
 // the 200 acknowledging a replay or an event for an Invoice this system
 // does not know. Callers defer ev.rollbackUnlessCommitted() straight
 // after.
-func beginInvoiceEvent[T any](w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent, stripeInvoiceID func(T) string) (obj T, ev invoiceEvent, ok bool) {
+func beginInvoiceEvent[T any](w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent, paymentIntentID func(T) string) (obj T, ev invoiceEvent, ok bool) {
 	if err := json.Unmarshal(event.Data, &obj); err != nil {
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return obj, invoiceEvent{}, false
@@ -337,7 +317,7 @@ func beginInvoiceEvent[T any](w http.ResponseWriter, r *http.Request, db *sql.DB
 	if !ok {
 		return obj, invoiceEvent{}, false
 	}
-	invoiceID, practiceID, ok := resolveEventInvoice(w, r, tx, committed, event, stripeInvoiceID(obj))
+	invoiceID, practiceID, ok := resolveEventInvoice(w, r, tx, committed, event, paymentIntentID(obj))
 	if !ok {
 		rollbackUnlessCommitted(tx, committed)
 		return obj, invoiceEvent{}, false
@@ -393,59 +373,94 @@ func recordInvoiceEvent(ctx context.Context, tx *sql.Tx, practiceID, invoiceID s
 	return nil
 }
 
-// handleInvoicePaid applies #82's invoice.paid handling: resolves the
-// matching invoices row, creates exactly one payments row recording the
-// amount actually paid and when, and flips the Invoice's status to paid.
-func handleInvoicePaid(w http.ResponseWriter, r *http.Request, db *sql.DB, client Client, event WebhookEvent, enq tasknudge.Enqueuer) {
-	inv, ev, ok := beginInvoiceEvent(w, r, db, event, func(o invoicePaidObject) string { return o.ID })
+// beginPaymentIntentEvent is beginInvoiceEvent for a payment_intent.* event:
+// the Invoice is the one that stores the event's PaymentIntent id.
+func beginPaymentIntentEvent(w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent) (paymentIntentEventObject, invoiceEvent, bool) {
+	return beginInvoiceEvent(w, r, db, event, func(o paymentIntentEventObject) string { return o.ID })
+}
+
+// handlePaymentIntentSucceeded records a card Payment (#3424): exactly one
+// payments row naming the PaymentIntent as its reference, the amount Stripe
+// received, and the instant it was recorded, and an open Invoice moves to
+// paid. The Practice's "payment received" Notification is queued in the same
+// transaction.
+//
+// A PaymentIntent can succeed against an Invoice that is no longer open --
+// paid by hand, voided or written off while the Client was paying. The money
+// moved, so it is recorded, never refused: the Payment is written unless
+// another already stands on the Invoice (00175 allows one), the Invoice's
+// status is left as it is, and the Activity entry carries refundDue so a
+// Staff member sees there is money to return.
+func handlePaymentIntentSucceeded(w http.ResponseWriter, r *http.Request, db *sql.DB, _ Client, event WebhookEvent, enq tasknudge.Enqueuer) {
+	pi, ev, ok := beginPaymentIntentEvent(w, r, db, event)
 	if !ok {
 		return
 	}
 	defer ev.rollbackUnlessCommitted()
 	tx, committed, invoiceID, practiceID := ev.tx, ev.committed, ev.invoiceID, ev.practiceID
 
-	// #271's already-paid guard, now TransitionStripePaid's: FOR UPDATE
-	// locks the row against a concurrent writer -- specifically
-	// PostManualPaymentHandler's own paid_out_of_band call, whose own
-	// invoice.paid echo can arrive here while that handler's transaction
-	// is still in flight -- and an Invoice already paid is the ordinary
-	// double-delivery case (a real card payment webhook redelivered
-	// outside claimEvent's own dedup window is not the only way this
-	// event type can repeat), acknowledged with nothing left to do. A void
-	// Invoice is refused, not paid (TransitionStripePaid's comment).
-	if !takeStripeMove(w, r, ev, event, TransitionStripePaid) {
+	// FOR UPDATE locks the row against a concurrent writer -- a Staff member
+	// recording the same money by hand while the card payment lands.
+	status, billingMode, ok := lockInvoiceStatus(w, r, tx, invoiceID)
+	if !ok {
+		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 		return
 	}
 
-	paidAt := time.Unix(inv.StatusTransitions.PaidAt, 0).UTC()
-
-	// The reference is what makes a payments row traceable back to Stripe,
-	// and it is not in the event. A failure to fetch it must not lose the
-	// payment: log it and store an empty reference rather than 500 and
-	// have Stripe redeliver an event whose money already moved. A later
-	// refund.created still finds such a Payment, through the Invoice its
-	// PaymentIntent pays (refundedStripePayment).
-	reference, err := client.RetrieveInvoicePaymentReference(r.Context(), event.Account, inv.ID)
-	if err != nil {
-		log.Printf("payments: connect webhook: invoice.paid %s recorded without a Stripe payment reference: %v", inv.ID, err)
-		reference = ""
-	}
-
-	var paymentID string
+	var alreadyRecorded, otherStands bool
 	if err := tx.QueryRowContext(r.Context(),
-		`INSERT INTO payments (invoice_id, stripe_payment_reference, amount_cents, paid_at, kind) VALUES ($1, $2, $3, $4, 'stripe') RETURNING id`,
-		invoiceID, reference, inv.AmountPaid, paidAt,
-	).Scan(&paymentID); err != nil {
+		`SELECT EXISTS (SELECT 1 FROM payments WHERE invoice_id = $1 AND kind = 'stripe' AND stripe_payment_reference = $2),
+		        EXISTS (SELECT 1 FROM payments p WHERE p.invoice_id = $1 AND p.kind IN ('manual', 'stripe')
+		                 AND NOT EXISTS (SELECT 1 FROM payments pt WHERE pt.target_payment_id = p.id AND pt.kind = 'reversal'))`,
+		invoiceID, pi.ID,
+	).Scan(&alreadyRecorded, &otherStands); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	if err := moveInvoice(r.Context(), tx, invoiceID, TransitionStripePaid, `, paid_at = $3, payment_processing_since = NULL`, paidAt); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+	if alreadyRecorded {
+		log.Printf("payments: connect webhook: %s for invoice %s already recorded, skipping (event id %s)", event.Type, invoiceID, event.ID)
+		commitAndAck(w, tx, committed)
 		return
 	}
-	if err := recordInvoicePaid(r.Context(), tx, practiceID, invoiceID); err != nil {
+
+	paidAt := clock.Now(r.Context()).UTC()
+	open, _ := TransitionStripePaid.Check(status, billingMode)
+	var paymentID string
+	if open || !otherStands {
+		if err := tx.QueryRowContext(r.Context(),
+			`INSERT INTO payments (invoice_id, stripe_payment_reference, amount_cents, paid_at, kind) VALUES ($1, $2, $3, $4, 'stripe') RETURNING id`,
+			invoiceID, pi.ID, pi.AmountReceived, paidAt,
+		).Scan(&paymentID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+	}
+
+	var diff jsontext.Value
+	if open {
+		if err := moveInvoice(r.Context(), tx, invoiceID, TransitionStripePaid, `, paid_at = $3, payment_processing_since = NULL`, paidAt); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+	} else {
+		var err error
+		diff, err = json.Marshal(map[string]any{
+			"refundDue":                 true,
+			"invoiceStatus":             string(status),
+			"paymentIntentId":           pi.ID,
+			diffKeyAmountCents:          pi.AmountReceived,
+			"recordedAgainstThePayment": paymentID != "",
+		})
+		if err != nil {
+			// coverage:ignore reason: a map of plain values always marshals
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+	}
+	if err := recordInvoiceEvent(r.Context(), tx, practiceID, invoiceID, activity.ActionInvoicePaid, diff, true); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
@@ -455,18 +470,20 @@ func handleInvoicePaid(w http.ResponseWriter, r *http.Request, db *sql.DB, clien
 	// tx and after the payments row exists to satisfy payment_id's FK --
 	// see 00035_payment_received_outbox.sql for why this needs no
 	// rollback-surviving write the way QueueOutOfCreditsNotification does.
-	if err := QueuePaymentReceivedNotification(r.Context(), tx, paymentID, practiceID); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return
+	if paymentID != "" {
+		if err := QueuePaymentReceivedNotification(r.Context(), tx, paymentID, practiceID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 	}
 
 	commitAndAck(w, tx, committed)
 	// ADR-0013: fired only on this success path, gated on committed --
-	// unlike the alreadyProcessed/dropped branches above (which also call
+	// unlike the alreadyRecorded branch above (which also calls
 	// commitAndAck but queued no row), and unlike a failed commit, which
 	// leaves the just-queued payment_received_outbox row rolled back too.
-	if *committed {
+	if *committed && paymentID != "" {
 		tasknudge.Fire(enq, tasknudge.PaymentReceived)(r.Context())
 	}
 }
@@ -538,37 +555,20 @@ func recordPaymentAttempt(w http.ResponseWriter, r *http.Request, tx *sql.Tx, pr
 	return true
 }
 
-// handleInvoicePaymentFailed records one failed attempt to pay an
-// Invoice (#2224) and leaves its status alone. Stripe sends this event on
-// every failed attempt -- a declined card, a bank debit that bounces days
-// later -- and keeps the Invoice open for the next one, so ours stays
-// open too and she can pay it again. Creates no payments row. The method
-// she tried is asked of Stripe, since the event names none; a failure to
-// ask records the attempt without it rather than lose it, the rule
-// handleInvoicePaid follows for its reference. It also arrives while a
-// redirect method waits on her (requires_action), which is no failure
-// and records nothing (#2225).
-func handleInvoicePaymentFailed(w http.ResponseWriter, r *http.Request, db *sql.DB, client Client, event WebhookEvent) {
-	inv, ev, ok := beginInvoiceObjectEvent(w, r, db, event)
+// handlePaymentIntentFailed records one failed attempt to pay an Invoice
+// (#2224) and leaves its status alone. Stripe sends this event on every
+// failed attempt -- a declined card, a bank debit that bounces days later --
+// and keeps the PaymentIntent open for the next one, so the Invoice stays
+// open too and she can pay it again with the same PaymentIntent. Creates no
+// payments row. The method she tried is the one the event names in
+// last_payment_error; none is recorded when it names none.
+func handlePaymentIntentFailed(w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent) {
+	pi, ev, ok := beginPaymentIntentEvent(w, r, db, event)
 	if !ok {
 		return
 	}
 	defer ev.rollbackUnlessCommitted()
 	tx, committed, invoiceID, practiceID := ev.tx, ev.committed, ev.invoiceID, ev.practiceID
-
-	// Stripe asks before anything is written: the same event arrives the
-	// moment a redirect method sends her away to approve it, and that is
-	// not a failure (#2225). A failure to ask records the attempt without
-	// a method rather than lose it, the rule handleInvoicePaid follows.
-	attempt, err := client.RetrieveInvoiceFailedAttempt(r.Context(), event.Account, inv.ID)
-	if err != nil {
-		log.Printf("payments: connect webhook: invoice.payment_failed %s recorded without a payment method: %v", inv.ID, err)
-	}
-	if attempt.AwaitingAction {
-		log.Printf("payments: connect webhook: invoice.payment_failed for %q is waiting on the Client, not failed (event id %s)", inv.ID, event.ID)
-		commitAndAck(w, tx, committed)
-		return
-	}
 
 	// A payment that was on its way (#2225) and did not go through is no
 	// longer on its way. The Invoice stays open for another try.
@@ -580,7 +580,7 @@ func handleInvoicePaymentFailed(w http.ResponseWriter, r *http.Request, db *sql.
 		return
 	}
 
-	if !recordPaymentAttempt(w, r, tx, practiceID, invoiceID, activity.ActionInvoicePaymentFailed, attempt.PaymentMethodType) {
+	if !recordPaymentAttempt(w, r, tx, practiceID, invoiceID, activity.ActionInvoicePaymentFailed, pi.failedMethodType()) {
 		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 		return
 	}
@@ -588,57 +588,23 @@ func handleInvoicePaymentFailed(w http.ResponseWriter, r *http.Request, db *sql.
 	commitAndAck(w, tx, committed)
 }
 
-// handleInvoiceMarkedUncollectible is the one way a Stripe-backed
-// Invoice reaches 'uncollectible' (#2224): Stripe says it was marked so,
-// whether the Practice wrote it off in her own Stripe Dashboard or a
-// rule she set there did it. It moves an open Invoice and records
-// invoice_written_off with DoulaCloud as the actor -- no Staff member of
-// this system did it -- and an origin saying where it was done, the
-// footing a Dashboard Refund stands on (#1009). An Invoice already paid
-// or voided here is refused by TransitionStripeUncollectible: logged and
-// acknowledged, unchanged.
-func handleInvoiceMarkedUncollectible(w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent) {
-	handleDashboardMove(w, r, db, event, TransitionStripeUncollectible, activity.ActionInvoiceWrittenOff)
-}
-
-// handleInvoiceVoided is how a Stripe-backed Invoice reaches 'void': the
-// Practice voided it in her own Stripe Dashboard, which is where
-// MsgStripeInvoiceCannotBeVoidedOrWrittenOff sends her to do it. It
-// records invoice_voided with DoulaCloud as the actor and the Dashboard
-// as its origin, as a write-off from there does. Without it, an Invoice
-// voided on Stripe stayed open here: owed, overdue, and refusing the
-// Client's erasure and the Practice's deletion.
-func handleInvoiceVoided(w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent) {
-	handleDashboardMove(w, r, db, event, TransitionStripeVoided, activity.ActionInvoiceVoided)
-}
-
-// handleDashboardMove is the shared body of the two events that report
-// what the Practice did to an Invoice in her own Stripe account: t moves
-// it -- clearing any payment on its way, which only an open Invoice can
-// carry -- and action records it, by DoulaCloud, from the Dashboard.
-func handleDashboardMove(w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent, t InvoiceTransition, action activity.EngagementAction) {
-	_, ev, ok := beginInvoiceObjectEvent(w, r, db, event)
+// handlePaymentIntentCanceled clears what a canceled PaymentIntent leaves
+// on its Invoice: a payment on its way is no longer on its way, and an
+// Invoice that is still open stops pointing at the canceled PaymentIntent,
+// so the Client's next visit to the pay screen makes a new one.
+func handlePaymentIntentCanceled(w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent) {
+	_, ev, ok := beginPaymentIntentEvent(w, r, db, event)
 	if !ok {
 		return
 	}
 	defer ev.rollbackUnlessCommitted()
 
-	if !takeStripeMove(w, r, ev, event, t) {
-		return
-	}
-
-	if err := moveInvoice(r.Context(), ev.tx, ev.invoiceID, t, `, payment_processing_since = NULL`); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return
-	}
-	diff, err := json.Marshal(map[string]string{"origin": activity.OriginStripeDashboard})
-	if err != nil {
-		// coverage:ignore reason: a map of strings always marshals
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return
-	}
-	if err := recordInvoiceEvent(r.Context(), ev.tx, ev.practiceID, ev.invoiceID, action, diff, false); err != nil {
+	if _, err := ev.tx.ExecContext(r.Context(),
+		`UPDATE invoices
+		    SET payment_processing_since = NULL,
+		        stripe_payment_intent_id = CASE WHEN status = 'open' THEN NULL ELSE stripe_payment_intent_id END
+		  WHERE id = $1`, ev.invoiceID,
+	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
@@ -647,26 +613,19 @@ func handleDashboardMove(w http.ResponseWriter, r *http.Request, db *sql.DB, eve
 	commitAndAck(w, ev.tx, ev.committed)
 }
 
-// paymentIntentEventObject is the subset of a payment_intent.* event's
-// PaymentIntent object #2225's handler reads: its id. It names no
-// Invoice under API version 2026-07-29.dahlia, so the handler asks.
-type paymentIntentEventObject struct {
-	ID string `json:"id"`
-}
-
 // handlePaymentIntentProcessing marks a payment on its way (#2225). A
-// bank debit is 'processing' for days, and Stripe keeps its Invoice open
-// meanwhile, so the status stays 'open' and payment_processing_since
-// holds the fact beside it until invoice.paid or invoice.payment_failed
-// clears it. The attempt is recorded as hers, with the method she used.
+// bank debit is 'processing' for days, and the Invoice stays open
+// meanwhile, so the status stays 'open' and payment_processing_since holds
+// the fact beside it until payment_intent.succeeded or
+// payment_intent.payment_failed clears it. The attempt is recorded as hers,
+// with the method she used.
 //
-// The PaymentIntent names no Invoice, so Stripe is asked which one it
-// pays -- and asked first, before the event is claimed: without that
-// answer nothing can be applied, so a failure is a 500 Stripe retries,
-// not a replay swallowed later (handleCapabilityStatusUpdated's rule).
-// The same answer carries the PaymentIntent's status now, so a delivery
-// that arrives after the payment already succeeded or failed marks
-// nothing.
+// Stripe is asked for the PaymentIntent as it is now, and asked first,
+// before the event is claimed: the answer carries its status and method
+// type, and without it nothing can be applied, so a failure is a 500 Stripe
+// retries, not a replay swallowed later (handleCapabilityStatusUpdated's
+// rule). A delivery that arrives after the payment already succeeded or
+// failed marks nothing.
 func handlePaymentIntentProcessing(w http.ResponseWriter, r *http.Request, db *sql.DB, client Client, event WebhookEvent) {
 	var pi paymentIntentEventObject
 	if err := json.Unmarshal(event.Data, &pi); err != nil {
@@ -674,9 +633,9 @@ func handlePaymentIntentProcessing(w http.ResponseWriter, r *http.Request, db *s
 		return
 	}
 
-	intent, err := client.RetrievePaymentIntentInvoice(r.Context(), event.Account, pi.ID)
+	intent, err := client.RetrievePaymentIntent(r.Context(), event.Account, pi.ID)
 	if err != nil {
-		log.Printf("payments: connect webhook: payment_intent.processing %s: invoice lookup failed: %v", pi.ID, err)
+		log.Printf("payments: connect webhook: payment_intent.processing %s: retrieve failed: %v", pi.ID, err)
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
@@ -686,13 +645,13 @@ func handlePaymentIntentProcessing(w http.ResponseWriter, r *http.Request, db *s
 		return
 	}
 	defer rollbackUnlessCommitted(tx, committed)
-	if intent.StripeInvoiceID == "" || intent.Status != paymentIntentStatusProcessing {
-		log.Printf("payments: connect webhook: payment_intent.processing %s pays no invoice or is now %q, leaving it (event id %s)", pi.ID, intent.Status, event.ID)
+	if intent.Status != paymentIntentStatusProcessing {
+		log.Printf("payments: connect webhook: payment_intent.processing %s is now %q, leaving it (event id %s)", pi.ID, intent.Status, event.ID)
 		commitAndAck(w, tx, committed)
 		return
 	}
 
-	invoiceID, practiceID, ok := resolveEventInvoice(w, r, tx, committed, event, intent.StripeInvoiceID)
+	invoiceID, practiceID, ok := resolveEventInvoice(w, r, tx, committed, event, pi.ID)
 	if !ok {
 		return
 	}

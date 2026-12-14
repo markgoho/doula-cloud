@@ -6,7 +6,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"time"
 
@@ -46,11 +45,12 @@ const MsgReversedPaymentCannotBeRefunded = "This Payment was reversed, so there 
 // Payment still covers after every earlier Refund against it.
 const MsgRefundExceedsPayment = "That is more than is left to refund on this Payment."
 
-// MsgStripeRefundFailed is what a caller sees when Stripe refuses the
-// credit note -- the fail-closed rule MsgStripePayOutOfBandFailed already
-// follows: nothing is saved locally, and the real Stripe error is only
-// logged, never echoed back.
-const MsgStripeRefundFailed = "Stripe would not issue this refund, so nothing was recorded. Try again, or check this Practice's Stripe Dashboard."
+// MsgCardRefundNotAvailable refuses a Refund of a card Payment made from
+// here (#3424): a card Payment is a PaymentIntent, and returning it from
+// DoulaCloud arrives with its own ticket (#3425). Until then the Practice
+// returns it from her own Stripe Dashboard, which reaches DoulaCloud's
+// record by refund.created.
+const MsgCardRefundNotAvailable = "A card payment cannot be refunded here yet. Refund it from this Practice's Stripe Dashboard."
 
 // RefundPaymentRequest is the body of a POST to PostRefundPaymentHandler.
 // Unlike recording a Payment, the amount is supplied: a Practice that
@@ -142,7 +142,7 @@ func validateRefundMethod(w http.ResponseWriter, req RefundPaymentRequest, targe
 // Owner and Admin is declared at the mount, not checked here (#990's
 // pattern, matching PostManualPaymentHandler and
 // PostReversePaymentHandler). Must be mounted behind staffauth.Middleware.
-func PostRefundPaymentHandler(client Client) http.Handler {
+func PostRefundPaymentHandler(_ Client) http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		tx, practiceID, invoiceID, paymentID := c.Tx, c.PracticeID, c.ID("invoiceId"), c.ID("paymentId")
 
@@ -157,7 +157,7 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 			return
 		}
 
-		status, _, stripeInvoiceID, billingMode, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
+		status, _, billingMode, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
 		if !ok {
 			return
 		}
@@ -180,26 +180,12 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if !validateRefundMethod(w, req, target.kind) {
+		if target.kind == paymentKindStripe {
+			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgCardRefundNotAvailable, nil)
 			return
 		}
-
-		var stripeReference sql.NullString
-		if stripeInvoiceID.Valid {
-			accountID, err := fetchConnectAccountID(r.Context(), tx, practiceID)
-			if err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-				return
-			}
-			outOfBand := target.kind == paymentKindManual
-			reference, err := client.IssueRefundCreditNote(r.Context(), accountID, stripeInvoiceID.String, req.AmountCents, outOfBand)
-			if err != nil {
-				log.Printf("payments: refund payment: stripe credit note failed for invoice %s: %v", stripeInvoiceID.String, err)
-				apierr.Write(w, http.StatusBadGateway, apierr.CodeFailedPrecondition, MsgStripeRefundFailed, nil)
-				return
-			}
-			stripeReference = sql.NullString{String: reference, Valid: true}
+		if !validateRefundMethod(w, req, target.kind) {
+			return
 		}
 
 		var method, note sql.NullString
@@ -214,9 +200,9 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 		var refundID string
 		var createdAt time.Time
 		if err := tx.QueryRowContext(r.Context(),
-			`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id, method, note, stripe_payment_reference)
-			 VALUES ($1, $2, $3, 'refund', $4, $5, $6, $7) RETURNING id, created_at`,
-			invoiceID, -req.AmountCents, refundedAt, paymentID, method, note, stripeReference,
+			`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id, method, note)
+			 VALUES ($1, $2, $3, 'refund', $4, $5, $6) RETURNING id, created_at`,
+			invoiceID, -req.AmountCents, refundedAt, paymentID, method, note,
 		).Scan(&refundID, &createdAt); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

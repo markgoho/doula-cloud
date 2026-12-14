@@ -130,6 +130,16 @@ type FakeClient struct {
 	// RetrievePaymentIntentInvoice returns (#2225).
 	PaymentIntentInvoices map[string]InvoicePaymentIntent
 
+	// CreatePaymentIntentCalls and RetrievePaymentIntentCalls record the
+	// pay screen's two PaymentIntent calls (#3424); PaymentIntents, keyed
+	// by id, is what RetrievePaymentIntent returns instead of its default.
+	CreatePaymentIntentCalls   []FakeCreatePaymentIntentCall
+	RetrievePaymentIntentCalls []FakeRetrievePaymentIntentCall
+	PaymentIntents             map[string]PaymentIntent
+
+	CreatePaymentIntentErr   error
+	RetrievePaymentIntentErr error
+
 	CreateAccountErr     error
 	CreateAccountLinkErr error
 	RetrieveAccountErr   error
@@ -391,6 +401,61 @@ func (f *FakeClient) RetrieveInvoiceClientSecret(_ context.Context, accountID, i
 		return "", f.ClientSecretErr
 	}
 	return FakeClientSecret(invoiceID), nil
+}
+
+// FakeCreatePaymentIntentCall records one CreatePaymentIntent call -- every
+// argument the handler passed the port, which is the whole of what reaches
+// Stripe.
+type FakeCreatePaymentIntentCall struct {
+	AccountID      string
+	AmountCents    int64
+	Currency       string
+	IdempotencyKey string
+}
+
+// FakeRetrievePaymentIntentCall is one RetrievePaymentIntent call.
+type FakeRetrievePaymentIntentCall struct {
+	AccountID, PaymentIntentID string
+}
+
+// FakePaymentIntentSecret is the deterministic client secret the fake
+// returns for a PaymentIntent id, so a test can assert the browser was
+// handed exactly this Invoice's PaymentIntent's secret.
+func FakePaymentIntentSecret(paymentIntentID string) string {
+	return paymentIntentID + "_secret_fake"
+}
+
+// CreatePaymentIntent records the call and returns a PaymentIntent whose id
+// is deterministic in the idempotency key -- so a repeat with the same key
+// returns the same one, as Stripe does -- or CreatePaymentIntentErr if a
+// test set one.
+func (f *FakeClient) CreatePaymentIntent(_ context.Context, accountID string, amountCents int64, currency, idempotencyKey string) (PaymentIntent, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.CreatePaymentIntentCalls = append(f.CreatePaymentIntentCalls, FakeCreatePaymentIntentCall{
+		AccountID: accountID, AmountCents: amountCents, Currency: currency, IdempotencyKey: idempotencyKey,
+	})
+	if f.CreatePaymentIntentErr != nil {
+		return PaymentIntent{}, f.CreatePaymentIntentErr
+	}
+	id := "pi_fake_" + idempotencyKey
+	return PaymentIntent{ID: id, ClientSecret: FakePaymentIntentSecret(id), Status: "requires_payment_method"}, nil
+}
+
+// RetrievePaymentIntent records the call and returns what a test set in
+// PaymentIntents for the id, or else a payable one with the deterministic
+// secret, or RetrievePaymentIntentErr if a test set one.
+func (f *FakeClient) RetrievePaymentIntent(_ context.Context, accountID, paymentIntentID string) (PaymentIntent, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.RetrievePaymentIntentCalls = append(f.RetrievePaymentIntentCalls, FakeRetrievePaymentIntentCall{AccountID: accountID, PaymentIntentID: paymentIntentID})
+	if f.RetrievePaymentIntentErr != nil {
+		return PaymentIntent{}, f.RetrievePaymentIntentErr
+	}
+	if pi, ok := f.PaymentIntents[paymentIntentID]; ok {
+		return pi, nil
+	}
+	return PaymentIntent{ID: paymentIntentID, ClientSecret: FakePaymentIntentSecret(paymentIntentID), Status: "requires_payment_method"}, nil
 }
 
 // AccountCallCount returns how many times CreateAccount has been called so
