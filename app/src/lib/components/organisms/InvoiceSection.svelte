@@ -465,10 +465,10 @@
 	const billingModeOptions = $derived([
 		{
 			value: 'stripe' as const,
-			label: 'By card, through Stripe.',
+			label: 'Card or bank, through Stripe.',
 			description: clientsCanPay
-				? 'DoulaCloud sends the bill and the Client pays by card.'
-				: `DoulaCloud sends the bill and the Client pays by card. ${isOwner ? 'Connect Stripe first, on Getting paid.' : 'A Practice Owner must connect Stripe first.'}`
+				? 'DoulaCloud sends the bill and the Client pays by card or bank account.'
+				: `DoulaCloud sends the bill and the Client pays by card or bank account. ${isOwner ? 'Connect Stripe first, on Getting paid.' : 'A Practice Owner must connect Stripe first.'}`
 		},
 		{
 			value: 'by_hand' as const,

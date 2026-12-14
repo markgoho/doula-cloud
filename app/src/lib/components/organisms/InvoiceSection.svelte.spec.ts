@@ -511,7 +511,7 @@ describe('InvoiceSection.svelte', () => {
 			await setupAsked({ billingMode: 'unset', clientsCanPay: false, hasClientEmail: false });
 
 			await expect.element(page.getByText('How does this Practice bill Clients?')).toBeVisible();
-			await expect.element(page.getByLabelText('By card, through Stripe.')).toBeVisible();
+			await expect.element(page.getByLabelText('Card or bank, through Stripe.')).toBeVisible();
 			await expect.element(page.getByLabelText('By hand.')).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
 			await expect.element(page.getByText(/Clients cannot pay/)).not.toBeInTheDocument();
@@ -521,7 +521,7 @@ describe('InvoiceSection.svelte', () => {
 			await setupAsked({ billingMode: 'unset', clientsCanPay: true });
 
 			await expect.element(page.getByText('You answer this one time. A Practice Owner can change it later in Settings.')).toBeVisible();
-			await expect.element(page.getByText('DoulaCloud sends the bill and the Client pays by card.', { exact: true })).toBeVisible();
+			await expect.element(page.getByText('DoulaCloud sends the bill and the Client pays by card or bank account.', { exact: true })).toBeVisible();
 			await expect
 				.element(page.getByText('This Practice sends the bill and collects the payment itself. You record each payment here.'))
 				.toBeVisible();
@@ -530,7 +530,7 @@ describe('InvoiceSection.svelte', () => {
 		it('selects no option when the question opens (#1590)', async () => {
 			await setupAsked({ billingMode: 'unset' });
 
-			await expect.element(page.getByLabelText('By card, through Stripe.')).not.toBeChecked();
+			await expect.element(page.getByLabelText('Card or bank, through Stripe.')).not.toBeChecked();
 			await expect.element(page.getByLabelText('By hand.')).not.toBeChecked();
 		});
 
@@ -568,7 +568,7 @@ describe('InvoiceSection.svelte', () => {
 		])('refuses By card before Stripe can take one, and links $reader to Getting paid', async ({ isOwner, isOwnerOrAdmin, words, href }) => {
 			const { onCreate } = await setupAsked({ billingMode: 'unset', clientsCanPay: false, isOwner, isOwnerOrAdmin });
 
-			await page.getByLabelText('By card, through Stripe.').click();
+			await page.getByLabelText('Card or bank, through Stripe.').click();
 			await page.getByRole('button', { name: 'Create Invoice' }).click();
 
 			expect(onCreate).not.toHaveBeenCalled();
@@ -578,7 +578,7 @@ describe('InvoiceSection.svelte', () => {
 		it('refuses By card before Stripe can take one, and tells a Doula who connects it (#2200)', async () => {
 			const { onCreate } = await setupAsked({ billingMode: 'unset', clientsCanPay: false });
 
-			await page.getByLabelText('By card, through Stripe.').click();
+			await page.getByLabelText('Card or bank, through Stripe.').click();
 			await page.getByRole('button', { name: 'Create Invoice' }).click();
 
 			expect(onCreate).not.toHaveBeenCalled();
@@ -606,7 +606,7 @@ describe('InvoiceSection.svelte', () => {
 		it('submits Stripe when that option is chosen', async () => {
 			const { onCreate } = await setupAsked({ billingMode: 'unset' });
 
-			await page.getByLabelText('By card, through Stripe.').click();
+			await page.getByLabelText('Card or bank, through Stripe.').click();
 			await page.getByRole('button', { name: 'Create Invoice' }).click();
 
 			expect(onCreate).toHaveBeenCalledWith('stripe', undefined, undefined);
@@ -621,7 +621,7 @@ describe('InvoiceSection.svelte', () => {
 			await expect
 				.element(page.getByRole('link', { name: 'Select how this Practice bills Clients' }))
 				.toHaveAttribute('href', '#invoice-billing-mode-stripe');
-			await expect.element(page.getByLabelText('By card, through Stripe.')).toBeVisible();
+			await expect.element(page.getByLabelText('Card or bank, through Stripe.')).toBeVisible();
 		});
 
 		it('clears the refusal once an option is chosen and the form is sent (#1590)', async () => {
@@ -645,7 +645,7 @@ describe('InvoiceSection.svelte', () => {
 				);
 			await setupAsked({ billingMode: 'unset', onCreate });
 
-			await page.getByLabelText('By card, through Stripe.').click();
+			await page.getByLabelText('Card or bank, through Stripe.').click();
 			await page.getByRole('button', { name: 'Create Invoice' }).click();
 
 			await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
