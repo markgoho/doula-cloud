@@ -57,7 +57,7 @@ type Line struct {
 
 // DraftView is a Superbill with its lines and the three figures the prepare
 // screen shows: what the Client has paid, what this Superbill's lines come
-// to, and what is left after every non-void Superbill on the Engagement.
+// to, and what is left after the Engagement's other issued Superbills.
 type DraftView struct {
 	SuperbillID           string    `json:"superbillId"`
 	EngagementID          string    `json:"engagementId"`
@@ -354,13 +354,12 @@ func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, e
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, wrap(err)
 	}
-	if err := tx.QueryRowContext(ctx,
-		`SELECT COALESCE(SUM(l.charge_cents), 0)::bigint
-		   FROM superbill_lines l JOIN superbills s ON s.id = l.superbill_id
-		  WHERE s.engagement_id = $1 AND s.status <> 'voided' AND s.id <> $2`, v.EngagementID, superbillID,
-	).Scan(&v.OnOtherSuperbillCents); err != nil {
+	if v.OnOtherSuperbillCents, err = IssuedChargesCents(ctx, tx, v.EngagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return v, wrap(err)
+		return v, err
+	}
+	if v.Status == StatusIssued {
+		v.OnOtherSuperbillCents -= v.OnLinesCents
 	}
 	v.LeftCents = v.AmountPaidCents - v.OnLinesCents - v.OnOtherSuperbillCents
 	return v, nil

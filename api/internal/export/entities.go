@@ -277,6 +277,41 @@ func entities() []entity {
 			         ORDER BY p.created_at`,
 		},
 		{
+			// The Client's frozen name, date of birth and address read as
+			// empty cells once Erasure has blanked them, and so does the
+			// void reason (ADR-0027); the rest is the Practice's own record.
+			file:        "superbill.csv",
+			description: "Every Superbill this Practice has drafted, issued or voided, with the details frozen when it was issued. An erased Client's frozen name, date of birth and address are empty.",
+			header: []string{
+				"id", colEngagementID, colStatus, "reference", colCreatedAt, "created_by_staff_id", "issued_at", "issued_on", "issued_by_staff_id", "amount_paid_cents",
+				"client_given_name", "client_family_name", "client_date_of_birth", "client_address_line1", "client_address_line2", "client_address_locality", "client_address_region", "client_address_postal_code",
+				"provider_billing_name", "provider_address_line1", "provider_address_line2", "provider_address_locality", "provider_address_region", "provider_address_postal_code", "provider_phone", "provider_ein", "provider_npi",
+				"voided_at", "voided_by_staff_id", "void_reason",
+			},
+			query: `SELECT id::text, engagement_id::text, status::text, reference, created_at::text, created_by::text, issued_at::text, issued_on::text,
+			               issued_by::text, amount_paid_cents::text,
+			               client_given_name, client_family_name, client_date_of_birth::text, client_address_line1, client_address_line2,
+			               client_address_locality, client_address_region, client_address_postal_code,
+			               provider_billing_name, provider_address_line1, provider_address_line2, provider_address_locality,
+			               provider_address_region, provider_address_postal_code, provider_phone, provider_ein, provider_npi,
+			               voided_at::text, voided_by::text, void_reason
+			          FROM superbills WHERE practice_id = $1
+			         ORDER BY created_at, id`,
+		},
+		{
+			file:        "superbill_line.csv",
+			description: "Every line of every Superbill, with the doula's name, NPI and certification as they were when it was issued.",
+			header: []string{
+				"id", "superbill_id", "position", "visit_id", "live", "service_date", "service_type", "procedure_code", "modifier", "minutes", "units",
+				"place_of_service", "diagnosis_code", "charge_cents", colStaffID, "staff_name", "staff_npi", "staff_certification",
+			},
+			query: `SELECT id::text, superbill_id::text, position::text, visit_id::text, live::text, service_date::text, service_type::text,
+			               procedure_code, modifier, minutes::text, units::text, place_of_service, diagnosis_code, charge_cents::text,
+			               staff_id::text, staff_name, staff_npi, staff_certification
+			          FROM superbill_lines WHERE practice_id = $1
+			         ORDER BY superbill_id, position`,
+		},
+		{
 			// attachment_object_path points at object-store content, out of
 			// scope for this ticket, and is deliberately not selected --
 			// attachment_filename/content_type/byte_size still say what it

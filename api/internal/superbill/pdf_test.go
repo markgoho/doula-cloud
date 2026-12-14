@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-	"time"
 
 	"golang.org/x/text/unicode/norm"
 
@@ -18,7 +17,7 @@ import (
 
 func frozen(lines ...superbill.FrozenLine) superbill.Frozen {
 	return superbill.Frozen{
-		Reference: "SB-0007", IssuedAt: time.Date(2027, 3, 20, 3, 0, 0, 0, time.UTC), Zone: time.UTC,
+		Reference: "SB-0007", IssuedOn: "2027-03-20",
 		AmountPaidCents: 123456, Client: superbill.Client{GivenName: "Nguyễn Thị", FamilyName: new("Hoàng")}, Lines: lines,
 	}
 }

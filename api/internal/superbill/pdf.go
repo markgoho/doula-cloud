@@ -94,7 +94,7 @@ func addressLines(line1, line2, locality, region, postal *string) []string {
 // what a payer reads.
 func (f Frozen) Text() []string {
 	p := f.Provider
-	out := []string{pdfTitle, "Reference: " + f.Reference, "Issued: " + f.IssuedAt.In(f.Zone).Format(calendarDay), "", "Provider"}
+	out := []string{pdfTitle, "Reference: " + f.Reference, "Issued: " + day(f.IssuedOn), "", "Provider"}
 	out = append(out, orNotProvided(p.BillingName))
 	out = append(out, addressLines(p.AddressLine1, p.AddressLine2, p.AddressLocality, p.AddressRegion, p.AddressPostalCode)...)
 	out = append(out, "Phone: "+orNotProvided(p.Phone), "EIN: "+orNotProvided(p.EIN), "Organization NPI: "+orNotProvided(p.NPI))

@@ -26,3 +26,18 @@ func AmountPaidCents(ctx context.Context, tx *sql.Tx, engagementID string) (int6
 	}
 	return cents, nil
 }
+
+// IssuedChargesCents is what an Engagement's issued Superbills charge, every
+// line of each. A draft claims nothing and a void Superbill has given its
+// charges back, so neither counts. The issue rule, the prepare screen's Left
+// and the out-of-date flag all read the same figure here.
+func IssuedChargesCents(ctx context.Context, tx *sql.Tx, engagementID string) (int64, error) {
+	var cents int64
+	err := tx.QueryRowContext(ctx,
+		`SELECT COALESCE(SUM(l.charge_cents), 0)::bigint
+		   FROM superbill_lines l JOIN superbills s ON s.id = l.superbill_id
+		  WHERE s.engagement_id = $1 AND s.status = 'issued'`, engagementID,
+	).Scan(&cents)
+	// coverage:ignore reason: DB query failure, not exercised by unit tests
+	return cents, wrap(err)
+}

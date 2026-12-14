@@ -383,21 +383,62 @@ func TestAmountPaid_IsNetOfRefundsAndReversedPayments(t *testing.T) {
 	}
 }
 
-func TestAmountPaid_LeftTakesOtherSuperbillsOffAndNotAVoidOne(t *testing.T) {
+func TestAmountPaid_LeftTakesIssuedSuperbillsOffAndNeitherADraftNorAVoidOne(t *testing.T) {
 	e := newEnv(t)
 	e.payment(e.invoice(), "manual", 100000, nil)
 	first := e.startDraft()
 	line := goodLine()
 	line.ChargeCents = 30000
+	line.Units = new(int)
+	*line.Units = 1
 	e.replace(first.SuperbillID, line)
 	second := e.startDraft()
+	read := func() superbill.DraftView {
+		return reqtest.Expect[superbill.DraftView](t, http.MethodGet, e.base()+"/"+second.SuperbillID, http.StatusOK, e.SignedIn)
+	}
 
-	if got := reqtest.Expect[superbill.DraftView](t, http.MethodGet, e.base()+"/"+second.SuperbillID, http.StatusOK, e.SignedIn); got.OnOtherSuperbillCents != 30000 || got.LeftCents != 70000 {
+	if got := read(); got.OnOtherSuperbillCents != 0 || got.LeftCents != 100000 {
+		t.Fatalf("other %d left %d, want 0 and 100000: a draft claims nothing", got.OnOtherSuperbillCents, got.LeftCents)
+	}
+	e.issue(first.SuperbillID)
+	if got := read(); got.OnOtherSuperbillCents != 30000 || got.LeftCents != 70000 {
 		t.Fatalf("other %d left %d, want 30000 and 70000", got.OnOtherSuperbillCents, got.LeftCents)
 	}
 	e.Exec(`UPDATE superbills SET status = 'voided' WHERE id = $1`, first.SuperbillID)
-	if got := reqtest.Expect[superbill.DraftView](t, http.MethodGet, e.base()+"/"+second.SuperbillID, http.StatusOK, e.SignedIn); got.OnOtherSuperbillCents != 0 {
+	if got := read(); got.OnOtherSuperbillCents != 0 {
 		t.Fatalf("a void Superbill still counts: %d", got.OnOtherSuperbillCents)
+	}
+}
+
+func TestIssuedChargesCents_SumsTheIssuedSuperbillsOfOneEngagement(t *testing.T) {
+	e := newEnv(t)
+	e.payment(e.invoice(), "manual", 100000, nil)
+	first := e.startDraft()
+	line := goodLine()
+	line.ChargeCents = 30000
+	line.Units = new(int)
+	*line.Units = 1
+	e.replace(first.SuperbillID, line)
+	e.startDraft()
+	read := func() int64 {
+		tx, err := e.DB.Admin.BeginTx(t.Context(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback() }()
+		cents, err := superbill.IssuedChargesCents(t.Context(), tx, e.Engagement.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cents
+	}
+
+	if got := read(); got != 0 {
+		t.Fatalf("issued charges = %d, want 0 with only drafts", got)
+	}
+	e.issue(first.SuperbillID)
+	if got := read(); got != 30000 {
+		t.Fatalf("issued charges = %d, want 30000", got)
 	}
 }
 

@@ -110,19 +110,6 @@ func refuseLines(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, c staff
 	return false, nil
 }
 
-// otherCharges is what the Engagement's other Superbills that are not void
-// state, the same set the prepare screen's Left takes off.
-func otherCharges(ctx context.Context, tx *sql.Tx, engagementID, superbillID string) (int64, error) {
-	var cents int64
-	err := tx.QueryRowContext(ctx,
-		`SELECT COALESCE(SUM(l.charge_cents), 0)::bigint
-		   FROM superbill_lines l JOIN superbills s ON s.id = l.superbill_id
-		  WHERE s.engagement_id = $1 AND s.status <> 'voided' AND s.id <> $2`, engagementID, superbillID,
-	).Scan(&cents)
-	// coverage:ignore reason: DB query failure, not exercised by unit tests
-	return cents, wrap(err)
-}
-
 // claimReference takes the Practice's next Superbill number in the issuing
 // transaction, so two issues never share one.
 func claimReference(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
@@ -138,7 +125,7 @@ func claimReference(ctx context.Context, tx *sql.Tx, practiceID string) (string,
 
 // freeze fills every column the PDF prints, lines first: the immutability
 // trigger lets a draft's lines change and refuses an issued one's.
-func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, reference string, paidCents int64) error {
+func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, reference, issuedOn string, paidCents int64) error {
 	client, err := readClient(ctx, tx, c.EngagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -150,8 +137,9 @@ func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, refe
 		return err
 	}
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE superbill_lines l SET staff_name = s.name, staff_npi = s.npi, staff_certification = s.certification
-		   FROM staff s WHERE l.superbill_id = $1 AND l.staff_id = s.id`, superbillID); err != nil {
+		`UPDATE superbill_lines l SET staff_name = COALESCE(s.name, $2), staff_npi = s.npi, staff_certification = s.certification
+		   FROM superbill_lines own LEFT JOIN staff s ON s.id = own.staff_id
+		  WHERE l.id = own.id AND l.superbill_id = $1 AND l.staff_id IS NOT NULL`, superbillID, activity.DepartedStaffName); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
@@ -160,13 +148,14 @@ func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, refe
 		        client_given_name = $6, client_family_name = $7, client_date_of_birth = $8, client_address_line1 = $9,
 		        client_address_line2 = $10, client_address_locality = $11, client_address_region = $12, client_address_postal_code = $13,
 		        provider_billing_name = $14, provider_address_line1 = $15, provider_address_line2 = $16, provider_address_locality = $17,
-		        provider_address_region = $18, provider_address_postal_code = $19, provider_phone = $20, provider_ein = $21, provider_npi = $22
+		        provider_address_region = $18, provider_address_postal_code = $19, provider_phone = $20, provider_ein = $21, provider_npi = $22,
+		        issued_on = $23
 		  WHERE id = $1`,
 		superbillID, reference, clock.Now(ctx), c.StaffID, paidCents,
 		client.GivenName, client.FamilyName, client.DateOfBirth, client.AddressLine1,
 		client.AddressLine2, client.AddressLocality, client.AddressRegion, client.AddressPostalCode,
 		p.BillingName, p.AddressLine1, p.AddressLine2, p.AddressLocality,
-		p.AddressRegion, p.AddressPostalCode, p.Phone, p.EIN, p.NPI)
+		p.AddressRegion, p.AddressPostalCode, p.Phone, p.EIN, p.NPI, issuedOn)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	return wrap(err)
 }
@@ -248,7 +237,7 @@ func IssueHandler() http.Handler {
 		if refused {
 			return
 		}
-		paid, total, err := paidAndTotal(ctx, tx, c.EngagementID, superbillID, lines)
+		paid, total, err := paidAndTotal(ctx, tx, c.EngagementID, lines)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -258,7 +247,7 @@ func IssueHandler() http.Handler {
 			refuse(w, MsgOverAmountPaid, DetailOverAmountPaid, "Lower the charges until they come to no more than has been paid")
 			return
 		}
-		view, err := issue(ctx, tx, c, superbillID, lines, paid, total)
+		view, err := issue(ctx, tx, c, superbillID, today, lines, paid, total)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -268,12 +257,12 @@ func IssueHandler() http.Handler {
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
 }
 
-func paidAndTotal(ctx context.Context, tx *sql.Tx, engagementID, superbillID string, lines []issuableLine) (paid, total int64, err error) {
+func paidAndTotal(ctx context.Context, tx *sql.Tx, engagementID string, lines []issuableLine) (paid, total int64, err error) {
 	if paid, err = AmountPaidCents(ctx, tx, engagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return 0, 0, err
 	}
-	if total, err = otherCharges(ctx, tx, engagementID, superbillID); err != nil {
+	if total, err = IssuedChargesCents(ctx, tx, engagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return 0, 0, err
 	}
@@ -283,13 +272,13 @@ func paidAndTotal(ctx context.Context, tx *sql.Tx, engagementID, superbillID str
 	return paid, total, nil
 }
 
-func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID string, lines []issuableLine, paid, total int64) (DraftView, error) {
+func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issuedOn string, lines []issuableLine, paid, total int64) (DraftView, error) {
 	reference, err := claimReference(ctx, tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, err
 	}
-	if err := freeze(ctx, tx, c, superbillID, reference, paid); err != nil {
+	if err := freeze(ctx, tx, c, superbillID, reference, issuedOn, paid); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, err
 	}

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/pdftext"
 	"doula-cloud/api/internal/reqtest"
@@ -279,7 +280,7 @@ func TestIssue_ThePaidRuleCountsSuperbillsAlreadyIssued(t *testing.T) {
 	}
 }
 
-func TestIssue_ThePaidRuleCountsAnotherDraftButNotAVoidSuperbill(t *testing.T) {
+func TestIssue_AnUnrelatedDraftNeitherBlocksAnIssueNorIsCounted(t *testing.T) {
 	e := newEnv(t)
 	first := e.paidDraft()
 	other := e.startDraft()
@@ -289,13 +290,28 @@ func TestIssue_ThePaidRuleCountsAnotherDraftButNotAVoidSuperbill(t *testing.T) {
 	*line.Units = 1
 	e.replace(other.SuperbillID, line)
 
-	if status, _ := e.issueWith(first.SuperbillID, issueKey); status != http.StatusConflict {
-		t.Fatalf("status %d, want 409 for 5000 + 5001 on drafts against 10000 paid", status)
+	if status, _ := e.issueWith(first.SuperbillID, issueKey); status != http.StatusOK {
+		t.Fatalf("status %d, want 200: a draft claims nothing against 10000 paid", status)
 	}
+	if status, _ := e.issueWith(other.SuperbillID, otherKey); status != http.StatusConflict {
+		t.Fatalf("status %d, want 409 once 5000 is issued and 5001 would follow", status)
+	}
+}
 
-	e.Exec(`UPDATE superbills SET status = 'voided', voided_at = now() WHERE id = $1`, other.SuperbillID)
-	if status, _ := e.issueWith(first.SuperbillID, otherKey); status != http.StatusOK {
-		t.Fatalf("status %d, want 200 once the other Superbill is void", status)
+func TestIssue_AVoidSuperbillIsNotCounted(t *testing.T) {
+	e := newEnv(t)
+	first := e.paidDraft()
+	e.issue(first.SuperbillID)
+	e.Exec(`UPDATE superbills SET status = 'voided', voided_at = now() WHERE id = $1`, first.SuperbillID)
+	second := e.startDraft()
+	line := goodLine()
+	line.ChargeCents = 10000
+	line.Units = new(int)
+	*line.Units = 1
+	e.replace(second.SuperbillID, line)
+
+	if status, _ := e.issueWith(second.SuperbillID, otherKey); status != http.StatusOK {
+		t.Fatalf("status %d, want 200 once the issued Superbill is void", status)
 	}
 }
 
@@ -403,5 +419,65 @@ func TestAnIssuedSuperbillIsImmutableInTheDatabase(t *testing.T) {
 	}
 	if _, err := e.DB.Admin.ExecContext(t.Context(), `UPDATE superbill_lines SET live = true WHERE superbill_id = $1`, id); err == nil {
 		t.Error("a void line became live again")
+	}
+}
+
+func (e *env) departedDoulaDraft(leave func(colleague fixture.StaffRecord)) (superbill.DraftView, fixture.StaffRecord) {
+	e.T.Helper()
+	colleague := e.Colleague(fixture.Doula())
+	e.payment(e.invoice(), "manual", 10000, nil)
+	e.Exec(`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, $3)`,
+		e.Engagement.ID, colleague.ID, time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
+	draft := e.startDraft()
+	e.Exec(`UPDATE superbill_lines SET units = 1 WHERE superbill_id = $1`, draft.SuperbillID)
+	leave(colleague)
+	return e.issue(draft.SuperbillID), colleague
+}
+
+func (e *env) frozenStaffName(superbillID string) *string {
+	e.T.Helper()
+	return testdb.Scalar[*string](e.T, e.DB.Admin, `SELECT staff_name FROM superbill_lines WHERE superbill_id = $1`, superbillID)
+}
+
+func TestIssue_ADoulaWhoLeftWithAMembershipRecordIsFrozenUnderHerName(t *testing.T) {
+	e := newEnv(t)
+	got, colleague := e.departedDoulaDraft(func(c fixture.StaffRecord) { testdb.EndMembership(t, e.DB, e.Practice.ID, c.ID, e.Staff.ID) })
+
+	if name := e.frozenStaffName(got.SuperbillID); name == nil || *name != colleague.Name {
+		t.Fatalf("frozen name = %v, want %q", name, colleague.Name)
+	}
+}
+
+func TestIssue_ADoulaWhoseNameNoReaderCanResolveIsFrozenUnderTheDepartedWord(t *testing.T) {
+	e := newEnv(t)
+	got, _ := e.departedDoulaDraft(func(c fixture.StaffRecord) { testdb.RemoveMembership(t, e.DB, c.ID) })
+
+	name := e.frozenStaffName(got.SuperbillID)
+	if name == nil || *name != activity.DepartedStaffName {
+		t.Fatalf("frozen name = %v, want %q", name, activity.DepartedStaffName)
+	}
+	if shown := got.Lines[0].StaffName; shown == nil || *shown != activity.DepartedStaffName {
+		t.Fatalf("issued view name = %v, want %q", shown, activity.DepartedStaffName)
+	}
+}
+
+func TestIssue_FreezesTheIssueDateInThePracticesZoneThatDay(t *testing.T) {
+	e := newEnv(t, fixture.WithClient(fixture.ClientName("Nadia Haddad")))
+	e.Exec(`UPDATE practices SET timezone = 'America/New_York' WHERE id = $1`, e.Practice.ID)
+	e.fillDetails()
+	draft := e.paidDraft()
+	e.issue(draft.SuperbillID)
+
+	e.Exec(`UPDATE practices SET timezone = 'Pacific/Auckland' WHERE id = $1`, e.Practice.ID)
+
+	if got := testdb.Scalar[string](t, e.DB.Admin, `SELECT issued_on::text FROM superbills WHERE id = $1`, draft.SuperbillID); got != "2027-03-20" {
+		t.Fatalf("issued_on = %q, want 2027-03-20", got)
+	}
+	pdf := reqtest.ExpectPDF(t, http.MethodGet, e.pdfURL(draft.SuperbillID), e.SignedIn)
+	if text := pdftext.Text(pdf.Body); !strings.Contains(text, "Issued: Mar 20, 2027") {
+		t.Fatalf("PDF text = %q, want the issue date to stay Mar 20, 2027 after a zone change", text)
+	}
+	if _, err := e.DB.Admin.ExecContext(t.Context(), `UPDATE superbills SET issued_on = '2027-03-21' WHERE id = $1`, draft.SuperbillID); err == nil {
+		t.Error("an issued Superbill's issue date changed, want the database to refuse it")
 	}
 }
