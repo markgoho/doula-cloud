@@ -453,8 +453,8 @@ func TestIssue_FreezesTheIssueDateInThePracticesZoneThatDay(t *testing.T) {
 
 	e.Exec(`UPDATE practices SET timezone = 'Pacific/Auckland' WHERE id = $1`, e.Practice.ID)
 
-	if got := testdb.Scalar[string](t, e.DB.Admin, `SELECT issued_on::text FROM superbills WHERE id = $1`, draft.SuperbillID); got != "2027-03-20" {
-		t.Fatalf("issued_on = %q, want 2027-03-20", got)
+	if got := testdb.Scalar[string](t, e.DB.Admin, `SELECT issued_on::text FROM superbills WHERE id = $1`, draft.SuperbillID); got != todayDay {
+		t.Fatalf("issued_on = %q, want %s", got, todayDay)
 	}
 	pdf := reqtest.ExpectPDF(t, http.MethodGet, e.pdfURL(draft.SuperbillID), e.SignedIn)
 	if text := pdftext.Text(pdf.Body); !strings.Contains(text, "Issued: Mar 20, 2027") {

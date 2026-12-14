@@ -17,7 +17,7 @@ import (
 
 func frozen(lines ...superbill.FrozenLine) superbill.Frozen {
 	return superbill.Frozen{
-		Reference: "SB-0007", IssuedOn: "2027-03-20",
+		Reference: "SB-0007", IssuedOn: todayDay,
 		AmountPaidCents: 123456, Client: superbill.Client{GivenName: "Nguyễn Thị", FamilyName: new("Hoàng")}, Lines: lines,
 	}
 }

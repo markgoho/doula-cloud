@@ -53,8 +53,8 @@ func TestDefaultServiceType(t *testing.T) {
 	}{
 		{"before the pregnancy ended", kindBirth, firstDay, &ended, superbill.Prenatal},
 		{"on the day it ended", kindBirth, birthDay, &ended, superbill.LaborAndBirth},
-		{"after it ended", kindBirth, "2027-03-20", &ended, superbill.Postpartum},
-		{"pregnancy not ended", kindBirth, "2027-03-20", nil, superbill.Prenatal},
+		{"after it ended", kindBirth, todayDay, &ended, superbill.Postpartum},
+		{"pregnancy not ended", kindBirth, todayDay, nil, superbill.Prenatal},
 		{"a postpartum Engagement is always postpartum", "postpartum", firstDay, nil, superbill.Postpartum},
 	}
 	for _, tt := range tests {

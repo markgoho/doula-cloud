@@ -23,6 +23,7 @@ const (
 	diagnosisInstruction = "Z32.2"
 	diagnosisPostpartum  = "Z39.2"
 	kindBirth            = "birth"
+	todayDay             = "2027-03-20"
 )
 
 // today is the instant every Scene here runs at: noon Eastern on 2027-03-20.

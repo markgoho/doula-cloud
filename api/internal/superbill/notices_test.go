@@ -24,6 +24,9 @@ func (e *env) staffNotices(superbillID string) map[string]int {
 		}
 		got[id] = n
 	}
+	if err := rows.Err(); err != nil {
+		e.T.Fatalf("read notices: %v", err)
+	}
 	return got
 }
 
