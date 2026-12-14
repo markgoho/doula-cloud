@@ -5,7 +5,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"net/http"
 	"strings"
 	"time"
 )
@@ -14,10 +13,8 @@ import (
 // carry: the Practice, who ran the export, when, and what each other
 // file holds. Written first, so it is the first thing a person sees
 // when she opens the archive in a file manager that lists entries in
-// the order they were written, and flushed like every entity that
-// follows it (writeEntity's own doc comment), so the client starts
-// receiving bytes before the first entity's query even runs.
-func writeReadme(ctx context.Context, tx *sql.Tx, w http.ResponseWriter, zw *zip.Writer, practiceName, staffID string, now time.Time, entities []entity) error {
+// the order they were written.
+func writeReadme(ctx context.Context, tx *sql.Tx, zw *zip.Writer, practiceName, staffID string, now time.Time, entities []entity) error {
 	var staffName string
 	if err := tx.QueryRowContext(ctx, `SELECT name FROM staff WHERE id = $1`, staffID).Scan(&staffName); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -47,5 +44,5 @@ func writeReadme(ctx context.Context, tx *sql.Tx, w http.ResponseWriter, zw *zip
 		// coverage:ignore reason: response streaming failure, not exercised by unit tests
 		return fmt.Errorf("write readme: %w", err)
 	}
-	return flushZip(w, zw)
+	return nil
 }
