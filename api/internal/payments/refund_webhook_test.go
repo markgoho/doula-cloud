@@ -110,8 +110,7 @@ func refundRowsFor(t *testing.T, db *testdb.DB, invoiceID string) []refundRow {
 
 // TestConnectWebhook_BareDashboardRefundIsRecordedThroughPaymentIntent
 // proves a refund made from the Dashboard's Payments page -- which
-// creates no credit note, and which Stripe's own Invoice never learns of
-// -- still reaches the record, through the PaymentIntent.
+// DoulaCloud did not issue -- still reaches the record, through the PaymentIntent.
 func TestConnectWebhook_BareDashboardRefundIsRecordedThroughPaymentIntent(t *testing.T) {
 	f := newRefundWebhookFixture(t, "bare")
 

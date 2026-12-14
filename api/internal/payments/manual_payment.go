@@ -63,12 +63,6 @@ const MsgPaymentOnItsWay = "A payment on this Invoice is on its way, so you cann
 // Dashboard, which flows back by webhook.
 const MsgStripeInvoiceCannotBeVoidedOrWrittenOff = "A Stripe-backed Invoice cannot be voided or written off here -- use the Stripe Dashboard."
 
-// MsgStripePayOutOfBandFailed is what a caller sees when Stripe refuses
-// the paid_out_of_band call -- #271's fail-closed rule: nothing is saved
-// locally, and the real Stripe error is only logged, never echoed back
-// (it may carry Stripe-internal detail unfit for a Staff-facing message).
-const MsgStripePayOutOfBandFailed = "Stripe would not mark this Invoice paid, so nothing was recorded. Try again, or check this Practice's Stripe Dashboard."
-
 // MsgInvoiceNotPaid refuses reversing a Payment against an Invoice that is
 // not currently 'paid' (#945) -- there is nothing to undo.
 const MsgInvoiceNotPaid = "This Invoice is not paid, so there is nothing to reverse."

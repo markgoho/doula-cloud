@@ -9,7 +9,7 @@
 // it went back. So a Payment's standing is derived, never stored, and it
 // is derived here, once: Lateral. Before this package the derivation was
 // retyped at five readers and four guards (an Invoice list, the
-// Practice-wide list, the Client portal, the credit-note webhook, the
+// Practice-wide list, the Client portal, the refund webhook, the
 // reversal and refund guards), one of them in a variant of its own.
 //
 // attachment_fee_payments (00136) is the same shape with no refunds: a
