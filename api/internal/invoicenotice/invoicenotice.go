@@ -3,8 +3,9 @@
 // invoice, when one is raised in either billing mode, and that her card
 // payment arrived. One outbox, invoice_notice_outbox, with one kind per
 // message; the mail is content-free (no Client name, no amount, no Practice
-// name) and carries one link. A Client with no Portal Account is never
-// queued. Each send is recorded on the Engagement's Activity.
+// name) and carries one link. A Client with no way into the portal is
+// dead-lettered at send time. Each send is recorded on the Engagement's
+// Activity.
 package invoicenotice
 
 import (
@@ -44,19 +45,15 @@ func QueuePaymentReceived(ctx context.Context, tx *sql.Tx, practiceID, invoiceID
 	return queue(ctx, tx, practiceID, invoiceID, PaymentReceived, sql.NullString{String: paymentID, Valid: true}, sql.NullString{})
 }
 
-// queue writes nothing for a Client who cannot yet sign in: she has no Portal
-// Account to find the Invoice in. A second queue while one of the same kind is
-// pending for the Invoice writes nothing.
+// queue always writes the row, as the Contract notice's does: a Client who
+// cannot sign in is told so on the row itself, dead-lettered at send time,
+// rather than by a mail that never existed. A second queue while one of the
+// same kind is pending for the Invoice writes nothing.
 func queue(ctx context.Context, tx *sql.Tx, practiceID, invoiceID string, kind Kind, paymentID, staffID sql.NullString) error {
 	now := clock.Now(ctx)
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO invoice_notice_outbox (practice_id, invoice_id, payment_id, kind, triggered_by_staff_id, next_attempt_at, created_at)
-		 SELECT $1, $2, $3::uuid, $4::invoice_notice_kind, $5::uuid, $6, $6
-		  WHERE EXISTS (SELECT 1 FROM invoices i
-		                  JOIN contracts ct ON ct.id = i.contract_id
-		                  JOIN engagements e ON e.id = ct.engagement_id
-		                  JOIN client_portal_users pu ON pu.client_id = e.client_id
-		                 WHERE i.id = $2 AND pu.state = 'accepted')
+		 VALUES ($1, $2, $3::uuid, $4::invoice_notice_kind, $5::uuid, $6, $6)
 		 ON CONFLICT (kind, invoice_id) WHERE status = 'pending' DO NOTHING`,
 		practiceID, invoiceID, paymentID, string(kind), staffID, now,
 	); err != nil {
@@ -121,17 +118,20 @@ func scanRow(rows *sql.Rows) (outbox.RowMeta, pendingRow, error) {
 }
 
 // compose rechecks the row at send time. A new-invoice mail for an Invoice no
-// longer open (paid by hand, voided, written off since), or to a Client who
-// can no longer sign in, has nothing left to say and is skipped. A receipt is
-// sent whatever became of the Invoice, since the money moved. A Client with
-// no address on file is dead-lettered: nothing about waiting fixes it. The
+// longer open (paid by hand, voided, written off since) has nothing left to
+// say and is skipped. A receipt is sent whatever became of the Invoice, since
+// the money moved. A Client with no way into the portal, or no address on
+// file, is dead-lettered: nothing about waiting fixes it. The
 // address it goes to is written on the row before the send, so the row says
 // whom it reached; a retry overwrites it.
 func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, time.Time) (string, string, string, error) {
 	return func(ctx context.Context, tx *sql.Tx, p pendingRow, now time.Time) (string, string, string, error) {
 		access := portalinvite.Derive(p.state, p.expiresAt, p.delivery, now)
-		if access == nil || access.State != portalinvite.StateAccepted || (p.kind == Raised && p.status != "open") {
+		if p.kind == Raised && p.status != "open" {
 			return "", "", "", outbox.ErrAlreadyDone
+		}
+		if access == nil || access.State != portalinvite.StateAccepted {
+			return "", "", "", &outbox.DeadLetterError{Reason: "client has no way into the portal"}
 		}
 		if !p.email.Valid || p.email.String == "" {
 			return "", "", "", &outbox.DeadLetterError{Reason: "client has no email on file"}

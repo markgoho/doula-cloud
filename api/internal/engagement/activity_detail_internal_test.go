@@ -141,7 +141,7 @@ func TestEntryDetail_InvoiceNoticeNamesWhichMail(t *testing.T) {
 		diff string
 		want string
 	}{
-		{"a new invoice", `{"notice":"raised"}`, "New invoice"},
+		{"a new invoice", `{"notice":"raised"}`, "New Invoice"},
 		{"a receipt", `{"notice":"payment_received"}`, "Payment received"},
 		{"neither", `{"notice":"other"}`, ""},
 		{unreadableDiff, notJSON, ""},

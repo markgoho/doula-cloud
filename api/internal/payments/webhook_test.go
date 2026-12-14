@@ -869,12 +869,11 @@ func TestPostConnectWebhookHandler_PaymentSucceededRecordsACardPayment(t *testin
 
 // TestPostConnectWebhookHandler_PaymentSucceededQueuesTheClientsReceipt holds
 // #3427: a card Payment queues one "your payment was received" Notification
-// naming the Payment, for a Client who can sign in, and nudges its worker. A
-// replay of the event queues no second.
+// naming the Payment, and nudges its worker. A replay of the event queues no
+// second.
 func TestPostConnectWebhookHandler_PaymentSucceededQueuesTheClientsReceipt(t *testing.T) {
 	e := newEnv(t, connectAccountOnly())
-	engagementID, invoiceID := e.seedStripeInvoice("pi_receipt_test", invoiceStatusOpen, 5000)
-	testdb.SeedPortalUser(t, e.DB, testdb.PortalUID("amara"), clientOfEngagement(t, e.DB, engagementID))
+	_, invoiceID := e.seedStripeInvoice("pi_receipt_test", invoiceStatusOpen, 5000)
 	enq := &tasknudge.FakeEnqueuer{}
 	srv := newConnectWebhookServerWithEnqueuer(e.DB, plainClient(), enq)
 	t.Cleanup(srv.Close)
@@ -890,18 +889,6 @@ func TestPostConnectWebhookHandler_PaymentSucceededQueuesTheClientsReceipt(t *te
 	}
 	if !slices.Contains(enq.Calls(), tasknudge.InvoiceNotice) {
 		t.Fatalf("nudges = %v, want one for the Invoice notice", enq.Calls())
-	}
-}
-
-func TestPostConnectWebhookHandler_PaymentSucceededQueuesNoReceiptForAClientWhoCannotSignIn(t *testing.T) {
-	e := newEnv(t, connectAccountOnly())
-	_, invoiceID := e.seedStripeInvoice("pi_no_login", invoiceStatusOpen, 5000)
-	srv := e.connectHook(plainClient())
-
-	deliverConnect(t, srv, paymentSucceededPayload(t, "evt_pi_no_login", e.AccountID, "pi_no_login"))
-
-	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM invoice_notice_outbox WHERE invoice_id = $1`, invoiceID); n != 0 {
-		t.Fatalf("queued notices = %d, want 0 for a Client with no portal account", n)
 	}
 }
 
