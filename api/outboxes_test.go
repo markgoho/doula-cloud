@@ -28,6 +28,7 @@ var wantOutboxPaths = []string{
 	contractNoticeOutboxPath,
 	"/api/internal/notifications/process-coverage-gap-outbox",
 	"/api/internal/notifications/process-engagement-request-outbox",
+	"/api/internal/notifications/process-invoice-notice-outbox",
 	legalNoticeOutboxPath,
 	"/api/internal/notifications/process-low-credit-outbox",
 	"/api/internal/notifications/process-mfa-recovery-outbox",
@@ -160,6 +161,7 @@ func TestNudgePaths_CoversEveryNudgeTypeTasknudgeDeclares(t *testing.T) {
 		tasknudge.ClientErasure,
 		tasknudge.FeedbackIssue,
 		tasknudge.StaffNotice,
+		tasknudge.InvoiceNotice,
 	} {
 		if paths[outboxType] == "" {
 			t.Errorf("nudge type %q has no endpoint", outboxType)

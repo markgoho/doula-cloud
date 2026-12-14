@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -656,6 +657,48 @@ func TestGetInvoicesHandler_ByHandInvoiceReportsByHandBillingMode(t *testing.T) 
 	}
 	if out.Items[0].BillingMode != string(payments.BillingModeByHand) {
 		t.Fatalf("billingMode = %q, want %q", out.Items[0].BillingMode, payments.BillingModeByHand)
+	}
+}
+
+// TestPostInvoiceHandler_QueuesTheClientsNewInvoiceNoticeInEitherMode holds
+// #3427: raising an Invoice, by card or by hand, queues one "you have a new
+// invoice" Notification in the raise's own transaction, naming the Staff
+// member who raised it, and nudges its worker once the raise commits. A
+// Client who cannot yet sign in gets none.
+func TestPostInvoiceHandler_QueuesTheClientsNewInvoiceNoticeInEitherMode(t *testing.T) {
+	for _, mode := range []payments.BillingMode{payments.BillingModeStripe, payments.BillingModeByHand} {
+		t.Run(string(mode), func(t *testing.T) {
+			enq := &tasknudge.FakeEnqueuer{}
+			e := newEnv(t, signedInAs(fixture.Doula()), withBillingMode(mode), withEnqueuer(enq))
+			engagementID, _ := e.signedContract()
+			testdb.SeedPortalUser(t, e.DB, testdb.PortalUID("amara"), clientOfEngagement(t, e.DB, engagementID))
+
+			raised := e.raiseFor(engagementID, 5000)
+
+			var kind, staffID string
+			if err := e.DB.Admin.QueryRowContext(t.Context(),
+				`SELECT kind::text, triggered_by_staff_id::text FROM invoice_notice_outbox WHERE invoice_id = $1 AND status = 'pending'`, raised.ID,
+			).Scan(&kind, &staffID); err != nil {
+				t.Fatalf("read the queued notice: %v", err)
+			}
+			if kind != "raised" || staffID != e.Staff.ID {
+				t.Fatalf("notice = (%s, %s), want (raised, %s)", kind, staffID, e.Staff.ID)
+			}
+			if calls := enq.Calls(); len(calls) != 1 || calls[0] != tasknudge.InvoiceNotice {
+				t.Fatalf("nudges = %v, want one for the Invoice notice", calls)
+			}
+		})
+	}
+}
+
+func TestPostInvoiceHandler_QueuesNoNoticeForAClientWhoCannotSignIn(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Doula()), withBillingMode(payments.BillingModeByHand))
+	engagementID, _ := e.signedContract()
+
+	raised := e.raiseFor(engagementID, 5000)
+
+	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM invoice_notice_outbox WHERE invoice_id = $1`, raised.ID); n != 0 {
+		t.Fatalf("queued notices = %d, want 0 for a Client with no portal account", n)
 	}
 }
 

@@ -164,6 +164,17 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Worker: d.SuperbillNoticeWorker,
 		},
 		{
+			// #3427's Invoice-notice outbox: the Client's email that she has
+			// a new invoice and, on a card Payment, that it arrived. Written
+			// by payments' raise and by its PaymentIntent webhook. Nudged: a
+			// Staff member has just raised the Invoice, or the Client has
+			// just paid and is waiting on her receipt.
+			Path:   "/api/internal/notifications/process-invoice-notice-outbox",
+			Door:   outbox.NotificationDoor,
+			Nudge:  tasknudge.InvoiceNotice,
+			Worker: d.InvoiceNoticeWorker,
+		},
+		{
 			// #2267's Staff-notice outbox, one table for every notice to
 			// one Staff member about another person's act; first written
 			// by offer.CreateHandler's staffId-target path.

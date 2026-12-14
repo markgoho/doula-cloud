@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/invoicenotice"
 	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/stripemode"
@@ -465,6 +466,12 @@ func handlePaymentIntentSucceeded(w http.ResponseWriter, r *http.Request, db *sq
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
+		// #3427: and the Client's own receipt, from DoulaCloud.
+		if err := invoicenotice.QueuePaymentReceived(r.Context(), tx, practiceID, invoiceID, paymentID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 	}
 
 	commitAndAck(w, tx, committed)
@@ -474,6 +481,7 @@ func handlePaymentIntentSucceeded(w http.ResponseWriter, r *http.Request, db *sq
 	// leaves the just-queued payment_received_outbox row rolled back too.
 	if *committed && paymentID != "" {
 		tasknudge.Fire(enq, tasknudge.PaymentReceived)(r.Context())
+		tasknudge.Fire(enq, tasknudge.InvoiceNotice)(r.Context())
 	}
 }
 

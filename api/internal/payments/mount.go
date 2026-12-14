@@ -60,7 +60,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// granted attachment could raise an Invoice on any Engagement at the
 	// Practice. AttachingWrite closes that: an unattached contractor now
 	// 404s the same way she already does on a Contract write.
-	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices", true, PostInvoiceHandler())
+	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices", true, PostInvoiceHandler(enq))
 	// Invoice history: Owner, Admin, and an employed Doula read it with its
 	// money (ADR-0008's money row as amended by #282). A contractor reads
 	// each Invoice's dates and status and no money, as a shape of its own,

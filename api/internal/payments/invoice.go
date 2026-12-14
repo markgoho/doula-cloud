@@ -13,12 +13,14 @@ import (
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/contracts"
+	"doula-cloud/api/internal/invoicenotice"
 	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/overdue"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/tasknudge"
 )
 
 // invoicePageSize is the fixed number of Invoices GetInvoicesHandler
@@ -252,13 +254,14 @@ type ListInvoicesResponse struct {
 //
 // The Invoice is raised the same way in either billing mode (#3424,
 // ADR-0076): one local transaction that numbers it from the Practice's one
-// sequence, writes it open, and records invoice_raised. No Stripe call is
+// sequence, writes it open, records invoice_raised, and queues the Client's
+// "you have a new invoice" Notification (#3427). No Stripe call is
 // made and no Connect gate or Client email is required -- the billing mode
 // (resolveBillingMode, which also handles the "ask once, inline" case where
 // none is set yet) is stored on the Invoice and decides only how the Client
 // pays it. A by-card Invoice's PaymentIntent is made later, when the Client
 // opens the pay screen.
-func PostInvoiceHandler() http.Handler {
+func PostInvoiceHandler(enq tasknudge.Enqueuer) http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		tx, practiceID, engagementID, staffID := c.Tx, c.PracticeID, c.EngagementID, c.StaffID
 		contractID, contractStatus, priceCents, ok := resolveInvoiceContract(w, r, tx, engagementID)
@@ -374,6 +377,12 @@ func PostInvoiceHandler() http.Handler {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
+		if err := invoicenotice.QueueRaised(r.Context(), tx, practiceID, view.ID, staffID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.InvoiceNotice))
 
 		// #2002: a contractor may raise the Invoice (ADR-0008's write
 		// table) and may not read its money (its read table, as amended

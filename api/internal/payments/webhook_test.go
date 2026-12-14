@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -863,6 +864,44 @@ func TestPostConnectWebhookHandler_PaymentSucceededRecordsACardPayment(t *testin
 	outbox := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM payment_received_outbox pro JOIN payments p ON p.id = pro.payment_id WHERE p.invoice_id = $1`, invoiceID)
 	if outbox != 1 {
 		t.Fatalf("payment_received_outbox rows = %d, want 1", outbox)
+	}
+}
+
+// TestPostConnectWebhookHandler_PaymentSucceededQueuesTheClientsReceipt holds
+// #3427: a card Payment queues one "your payment was received" Notification
+// naming the Payment, for a Client who can sign in, and nudges its worker. A
+// replay of the event queues no second.
+func TestPostConnectWebhookHandler_PaymentSucceededQueuesTheClientsReceipt(t *testing.T) {
+	e := newEnv(t, connectAccountOnly())
+	engagementID, invoiceID := e.seedStripeInvoice("pi_receipt_test", invoiceStatusOpen, 5000)
+	testdb.SeedPortalUser(t, e.DB, testdb.PortalUID("amara"), clientOfEngagement(t, e.DB, engagementID))
+	enq := &tasknudge.FakeEnqueuer{}
+	srv := newConnectWebhookServerWithEnqueuer(e.DB, plainClient(), enq)
+	t.Cleanup(srv.Close)
+
+	deliverConnect(t, srv, paymentSucceededPayload(t, "evt_pi_receipt", e.AccountID, "pi_receipt_test"))
+	deliverConnect(t, srv, paymentSucceededPayload(t, "evt_pi_receipt_again", e.AccountID, "pi_receipt_test"))
+
+	paymentID := testdb.Scalar[string](t, e.DB.Admin, `SELECT id FROM payments WHERE invoice_id = $1`, invoiceID)
+	got := testdb.Scalar[int](t, e.DB.Admin,
+		`SELECT count(*) FROM invoice_notice_outbox WHERE invoice_id = $1 AND payment_id = $2 AND kind = 'payment_received' AND status = 'pending'`, invoiceID, paymentID)
+	if got != 1 {
+		t.Fatalf("queued receipts = %d, want exactly 1", got)
+	}
+	if !slices.Contains(enq.Calls(), tasknudge.InvoiceNotice) {
+		t.Fatalf("nudges = %v, want one for the Invoice notice", enq.Calls())
+	}
+}
+
+func TestPostConnectWebhookHandler_PaymentSucceededQueuesNoReceiptForAClientWhoCannotSignIn(t *testing.T) {
+	e := newEnv(t, connectAccountOnly())
+	_, invoiceID := e.seedStripeInvoice("pi_no_login", invoiceStatusOpen, 5000)
+	srv := e.connectHook(plainClient())
+
+	deliverConnect(t, srv, paymentSucceededPayload(t, "evt_pi_no_login", e.AccountID, "pi_no_login"))
+
+	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM invoice_notice_outbox WHERE invoice_id = $1`, invoiceID); n != 0 {
+		t.Fatalf("queued notices = %d, want 0 for a Client with no portal account", n)
 	}
 }
 

@@ -124,6 +124,10 @@ type MailWorker[R any] struct {
 	ClaimQuery      string
 	Scan            func(*sql.Rows) (RowMeta, R, error)
 	Compose         func(ctx context.Context, tx *sql.Tx, row R, now time.Time) (to, subject, text string, err error)
+	// AfterSent, when set, runs in the same transaction once the row is
+	// marked sent, for a kind whose every send is also an Activity entry. An
+	// error from it fails the batch, rolling the send's mark back with it.
+	AfterSent func(ctx context.Context, tx *sql.Tx, row R, now time.Time) error
 }
 
 func (w MailWorker[R]) inner() Worker {
@@ -162,5 +166,8 @@ func (w MailWorker[R]) handle(ctx context.Context, tx *sql.Tx, inner Worker, c c
 	if sendErr != nil {
 		return inner.MarkFailed(ctx, tx, c.meta.ID, c.meta.AttemptCount, sendErr, now)
 	}
-	return inner.MarkSent(ctx, tx, c.meta.ID, now)
+	if err := inner.MarkSent(ctx, tx, c.meta.ID, now); err != nil || w.AfterSent == nil {
+		return err
+	}
+	return w.AfterSent(ctx, tx, c.row, now)
 }
