@@ -1,4 +1,4 @@
-# 00206_invoice_billing_mode.sql
+# 00207_invoice_billing_mode.sql
 
 ## DML (UPDATE / DELETE / INSERT)
 

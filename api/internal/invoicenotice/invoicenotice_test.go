@@ -370,7 +370,7 @@ func TestWorker_ASuppressedAddressIsNotMailedAndNotRetried(t *testing.T) {
 }
 
 // TestInvoicesNotificationWorkerDoor_OpensOnlyForTheWorker holds the policy
-// 00208 added: the Invoice is visible to the worker's door and to its own
+// 00209 added: the Invoice is visible to the worker's door and to its own
 // Practice, and to nobody else.
 func TestInvoicesNotificationWorkerDoor_OpensOnlyForTheWorker(t *testing.T) {
 	f := newFixture(t, clientAddress)
