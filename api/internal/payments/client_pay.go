@@ -18,9 +18,9 @@ import (
 // (#1020). They state the product's own record and nothing about anyone's
 // conduct (#982), and they are written for her, not for a Staff member.
 const (
-	// msgClientInvoiceByHand is the refusal for a by-hand Invoice: there is
-	// no Stripe object behind it, so there is nothing to pay in the browser
-	// by construction (#980). It is the same sentence the Invoice page
+	// msgClientInvoiceByHand is the refusal for a by-hand Invoice: it has
+	// no PaymentIntent, so there is nothing to pay in the browser by
+	// construction (#980). It is the same sentence the Invoice page
 	// shows in place of a pay control (#983).
 	msgClientInvoiceByHand = "Your Practice collects this Invoice directly."
 	// msgClientInvoiceNotOpen is the refusal for an Invoice that is paid,
@@ -38,6 +38,13 @@ const (
 	// pay, and Stripe would refuse to confirm a processing PaymentIntent
 	// again.
 	msgClientPaymentOnItsWay = "Your payment is on its way."
+)
+
+// A PaymentIntent's status while its money is on its way, once it has been
+// taken, and once it has been canceled.
+const (
+	paymentIntentStatusSucceeded = "succeeded"
+	paymentIntentStatusCanceled  = "canceled"
 )
 
 // clientPaymentRules limits the pay-secret endpoint as a heavy one
@@ -67,20 +74,29 @@ type ClientPaymentResponse struct {
 
 // payableInvoiceQuery resolves the one Invoice she asked for, and the
 // Practice's connected account behind it, in a single read through her own
-// Client-portal transaction: an Invoice outside her Engagement, and a
-// draft one, are zero rows.
-const payableInvoiceQuery = `SELECT i.status, i.stripe_invoice_id, i.billing_mode, p.stripe_connect_account_id, ` + cardpayments.ClientsCanPayExpr + `, ` + paymentProcessingExpr + `
+// Client-portal transaction: an Invoice outside her Engagement is zero rows.
+const payableInvoiceQuery = `SELECT i.status, i.stripe_payment_intent_id, i.billing_mode, i.amount_cents, i.currency, p.stripe_connect_account_id, ` + cardpayments.ClientsCanPayExpr + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	JOIN engagements e ON e.id = c.engagement_id
 	JOIN practices p ON p.id = e.practice_id
-	WHERE c.engagement_id = $1 AND i.id = $2 AND i.status <> 'draft'`
+	WHERE c.engagement_id = $1 AND i.id = $2`
+
+// paymentIntentKey is the idempotency key CreatePaymentIntent is called
+// with: derived from the Invoice id alone, so a retry after a lost
+// response returns the PaymentIntent the first call made.
+func paymentIntentKey(invoiceID string) string {
+	return "invoice-" + invoiceID
+}
 
 // ClientGetPaymentHandler returns the client secret, connected account and
 // publishable key the portal's Payment Element mounts with, for one of her
-// own open, Stripe-rail Invoices (#1020). It is a live call to Stripe on
-// every use and the secret is a credential for one payment, so it is a
-// separate route from the Invoice read (#1011) and is never cached.
+// own open, by-card Invoices (#1020). The first visit creates the Invoice's
+// one PaymentIntent on the Practice's connected account and stores its id on
+// the Invoice; every later visit retrieves that same PaymentIntent, a failed
+// attempt's included (#3424). It is a live call to Stripe on every use and
+// the secret is a credential for one payment, so it is a separate route
+// from the Invoice read (#1011) and is never cached.
 //
 // Refused: an Invoice that is not hers or not there (404, the same words
 // as the read), a by-hand Invoice, an Invoice that is not open, one with
@@ -98,11 +114,12 @@ func ClientGetPaymentHandler(client Client, publishableKey string) http.Handler 
 		}
 
 		var status invoicestatus.Status
-		var stripeInvoiceID, accountID sql.NullString
-		var billingMode string
+		var paymentIntentID, accountID sql.NullString
+		var billingMode, currency string
+		var amountCents int64
 		var clientsCanPay, paymentProcessing bool
 		err := c.Tx.QueryRowContext(r.Context(), payableInvoiceQuery, c.EngagementID, invoiceID).
-			Scan(&status, &stripeInvoiceID, &billingMode, &accountID, &clientsCanPay, &paymentProcessing)
+			Scan(&status, &paymentIntentID, &billingMode, &amountCents, &currency, &accountID, &clientsCanPay, &paymentProcessing)
 		if errors.Is(err, sql.ErrNoRows) {
 			apierr.WriteError(w, msgClientInvoiceNotFound, http.StatusNotFound)
 			return
@@ -135,9 +152,16 @@ func ClientGetPaymentHandler(client Client, publishableKey string) http.Handler 
 			return
 		}
 
-		secret, err := client.RetrieveInvoiceClientSecret(r.Context(), accountID.String, stripeInvoiceID.String)
-		if err != nil {
-			log.Printf("payments: client secret retrieve failed: %v", err)
+		intent, ok := payableIntent(w, r, c, client, accountID.String, invoiceID, paymentIntentID, amountCents, currency)
+		if !ok {
+			return
+		}
+		if intent.Status == paymentIntentStatusSucceeded {
+			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, msgClientPaymentOnItsWay, nil)
+			return
+		}
+		if intent.Status == paymentIntentStatusCanceled || intent.ClientSecret == "" {
+			log.Printf("payments: payment intent %s for invoice %s is %q with no usable secret", intent.ID, invoiceID, intent.Status)
 			apierr.WriteError(w, msgClientPaymentUnavailable, http.StatusBadGateway)
 			return
 		}
@@ -145,9 +169,40 @@ func ClientGetPaymentHandler(client Client, publishableKey string) http.Handler 
 		// A credential: no caller and no intermediary may keep it.
 		w.Header().Set("Cache-Control", "no-store")
 		apierr.WriteJSON(w, http.StatusOK, ClientPaymentResponse{
-			ClientSecret:    secret,
+			ClientSecret:    intent.ClientSecret,
 			StripeAccountID: accountID.String,
 			PublishableKey:  publishableKey,
 		})
 	})
+}
+
+// payableIntent is the Invoice's one PaymentIntent: retrieved when the
+// Invoice already stores one, else created on the connected account from the
+// Invoice's amount and currency and stored. Two first visits at once both
+// create it under the same idempotency key, so both get the same
+// PaymentIntent, and storing it twice changes nothing. ok=false means the
+// response is already written.
+func payableIntent(w http.ResponseWriter, r *http.Request, c clientauth.Call, client Client, accountID, invoiceID string, stored sql.NullString, amountCents int64, currency string) (PaymentIntent, bool) {
+	if stored.Valid {
+		intent, err := client.RetrievePaymentIntent(r.Context(), accountID, stored.String)
+		if err != nil {
+			log.Printf("payments: payment intent retrieve failed: %v", err)
+			apierr.WriteError(w, msgClientPaymentUnavailable, http.StatusBadGateway)
+			return PaymentIntent{}, false
+		}
+		return intent, true
+	}
+
+	intent, err := client.CreatePaymentIntent(r.Context(), accountID, amountCents, currency, paymentIntentKey(invoiceID))
+	if err != nil {
+		log.Printf("payments: payment intent create failed: %v", err)
+		apierr.WriteError(w, msgClientPaymentUnavailable, http.StatusBadGateway)
+		return PaymentIntent{}, false
+	}
+	if _, err := c.Tx.ExecContext(r.Context(), `SELECT invoice_attach_payment_intent($1, $2)`, invoiceID, intent.ID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return PaymentIntent{}, false
+	}
+	return intent, true
 }

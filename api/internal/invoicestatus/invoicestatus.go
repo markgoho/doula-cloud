@@ -8,16 +8,12 @@
 // overdue -- all read one name instead of each restating the literals.
 package invoicestatus
 
-// Status is an Invoice's stored lifecycle stage. It mirrors Stripe's own
-// Invoice statuses exactly (#82), on both rails: a by-hand Invoice is
-// born open and never draft.
+// Status is an Invoice's stored lifecycle stage. Every Invoice is born
+// open, in either billing mode (#3424).
 type Status string
 
-// The five values of invoice_status.
+// The four values of invoice_status.
 const (
-	// Draft is a Stripe-backed Invoice created on Stripe and not yet
-	// finalized: it never reached the Client.
-	Draft Status = "draft"
 	// Open is billed and not yet collected.
 	Open Status = "open"
 	// Paid is collected. A refunded Invoice stays Paid, as Stripe's does
@@ -30,14 +26,13 @@ const (
 )
 
 // All is every Status, in lifecycle order.
-var All = []Status{Draft, Open, Paid, Uncollectible, Void}
+var All = []Status{Open, Paid, Uncollectible, Void}
 
 // UnsettledExpr is whether an invoices row aliased i is still unsettled:
-// Draft or Open, the two stages Stripe cannot redact and a Practice could
-// still collect on. An unsettled Invoice refuses a Client's erasure and
+// Open, the one stage a Practice could still collect on. An unsettled Invoice refuses a Client's erasure and
 // the Practice's deletion, so client's erasure eligibility and
 // practicedeletion's precheck both read this one predicate.
-const UnsettledExpr = `i.status IN ('draft', 'open')`
+const UnsettledExpr = `i.status = 'open'`
 
 // PaymentOnItsWayExpr is whether a payment on an invoices row aliased i
 // is on its way (#2225): payment_intent.processing set

@@ -248,8 +248,8 @@ func entities() []entity {
 		{
 			file:        "invoice.csv",
 			description: "Every Invoice this Practice has raised against a Contract.",
-			header:      []string{"id", "contract_id", "stripe_invoice_id", "stripe_customer_id", "reference", colStatus, colAmountCents, "currency", colCreatedAt, "paid_at"},
-			query: `SELECT id::text, contract_id::text, stripe_invoice_id, stripe_customer_id, reference, status::text,
+			header:      []string{"id", "contract_id", "billing_mode", "reference", colStatus, colAmountCents, "currency", colCreatedAt, "paid_at"},
+			query: `SELECT id::text, contract_id::text, billing_mode::text, reference, status::text,
 			               amount_cents::text, currency, created_at::text, paid_at::text
 			          FROM invoices WHERE practice_id = $1
 			         ORDER BY created_at`,

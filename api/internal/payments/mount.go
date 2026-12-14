@@ -48,11 +48,10 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	ir.ExemptGated("POST /api/practices/{practiceId}/payments/connect/nudge",
 		"refuses a Practice that has already connected Stripe and a second nudge inside its cooldown, so a retry 409s instead of mailing every Owner twice",
 		false, staffauth.OwnerAndAdmin, PostConnectNudgeHandler(enq))
-	// Newly wrapped (2026 idempotency-stance review): every call
-	// unconditionally calls Stripe CreateInvoice + FinalizeInvoice and
-	// inserts a new invoices row, with no dedup guard -- a double-click
-	// billed the Client twice. Money-creating, same as the six routes
-	// already wrapped below.
+	// Newly wrapped (2026 idempotency-stance review): every call inserts a
+	// new invoices row, with no dedup guard -- a double-click billed the
+	// Client twice. Money-creating, same as the six routes already wrapped
+	// below.
 	//
 	// attaching=true (#947): raising an Invoice stays open to any Staff
 	// with reach -- no role gate, matching Contract's own default (#68)
@@ -61,7 +60,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// granted attachment could raise an Invoice on any Engagement at the
 	// Practice. AttachingWrite closes that: an unattached contractor now
 	// 404s the same way she already does on a Contract write.
-	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices", true, PostInvoiceHandler(client))
+	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices", true, PostInvoiceHandler())
 	// Invoice history: Owner, Admin, and an employed Doula read it with its
 	// money (ADR-0008's money row as amended by #282). A contractor reads
 	// each Invoice's dates and status and no money, as a shape of its own,

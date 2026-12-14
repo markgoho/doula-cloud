@@ -81,7 +81,6 @@ var activityKinds = map[string][]activity.EngagementAction{
 		activity.ActionInvoicePaid,
 		activity.ActionInvoiceVoided,
 		activity.ActionInvoiceWrittenOff,
-		activity.ActionInvoiceNotSent,
 		activity.ActionInvoicePaymentFailed,
 		activity.ActionInvoicePaymentProcessing,
 		activity.ActionPaymentRecorded,

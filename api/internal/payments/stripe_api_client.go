@@ -610,6 +610,65 @@ func (c *StripeAPIClient) RetrieveInvoiceClientSecret(ctx context.Context, accou
 // reads as: it is not payable through the Element.
 var errNoClientSecret = errors.New("payments: stripe invoice has no confirmation secret")
 
+// CreatePaymentIntent creates the one PaymentIntent that pays an Invoice,
+// on accountID's connected account.
+func (c *StripeAPIClient) CreatePaymentIntent(ctx context.Context, accountID string, amountCents int64, currency, idempotencyKey string) (PaymentIntent, error) {
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	pi, err := c.client.V1PaymentIntents.Create(ctx, paymentIntentCreateParams(accountID, amountCents, currency, idempotencyKey))
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	if err != nil {
+		return PaymentIntent{}, fmt.Errorf("payments: create stripe payment intent: %w", err)
+	}
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	return paymentIntentOf(pi), nil
+}
+
+// paymentIntentCreateParams builds CreatePaymentIntent's request, split out
+// so a test can hold what it sends: the connected account's header, the
+// idempotency key, an amount, a currency and automatic payment methods, and
+// no customer, description, receipt email, metadata, application fee,
+// transfer or on-behalf-of (#3424, ADR-0076).
+func paymentIntentCreateParams(accountID string, amountCents int64, currency, idempotencyKey string) *stripe.PaymentIntentCreateParams {
+	params := &stripe.PaymentIntentCreateParams{
+		Amount:   stripe.Int64(amountCents),
+		Currency: stripe.String(currency),
+		AutomaticPaymentMethods: &stripe.PaymentIntentCreateAutomaticPaymentMethodsParams{
+			Enabled: stripe.Bool(true),
+		},
+	}
+	params.StripeAccount = stripe.String(accountID)
+	params.SetIdempotencyKey(idempotencyKey)
+	return params
+}
+
+// RetrievePaymentIntent reads paymentIntentID on accountID's connected
+// account.
+func (c *StripeAPIClient) RetrievePaymentIntent(ctx context.Context, accountID, paymentIntentID string) (PaymentIntent, error) {
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	params := &stripe.PaymentIntentRetrieveParams{}
+	params.StripeAccount = stripe.String(accountID)
+	params.AddExpand("payment_method")
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	pi, err := c.client.V1PaymentIntents.Retrieve(ctx, paymentIntentID, params)
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	if err != nil {
+		return PaymentIntent{}, fmt.Errorf("payments: retrieve stripe payment intent: %w", err)
+	}
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	return paymentIntentOf(pi), nil
+}
+
+// paymentIntentOf reads a Stripe PaymentIntent, its payment method
+// expanded when it was retrieved, into the facts the pay screen and the
+// processing webhook need.
+func paymentIntentOf(pi *stripe.PaymentIntent) PaymentIntent {
+	out := PaymentIntent{ID: pi.ID, ClientSecret: pi.ClientSecret, Status: string(pi.Status)}
+	if pi.PaymentMethod != nil {
+		out.PaymentMethodType = string(pi.PaymentMethod.Type)
+	}
+	return out
+}
+
 // DeleteCustomer deletes customerID on accountID's connected account.
 // Verified against the Sandbox on #394: DELETE /v1/customers/:id with the
 // Stripe-Account header works on a connected account, and answers with

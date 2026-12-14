@@ -89,9 +89,8 @@ type PracticeInvoiceView struct {
 // has to hold the first page's numbers while it loads later ones.
 //
 // "Outstanding" is status 'open' alone: money billed to a Client and not
-// yet collected. A 'draft' Invoice never reached her, a 'void' one was
-// canceled, and an 'uncollectible' one was written off, so none of the
-// three is owed.
+// yet collected. A 'void' Invoice was canceled and an 'uncollectible' one
+// was written off, so neither is owed.
 type PracticeInvoicesResponse struct {
 	Items            []PracticeInvoiceView `json:"items"`
 	NextCursor       *string               `json:"nextCursor,omitempty"`
@@ -100,11 +99,10 @@ type PracticeInvoicesResponse struct {
 	OutstandingCount int                   `json:"outstandingCount"`
 	// BilledCents and BilledCount (#2871) are what the Practice billed:
 	// the Invoices that were sent and still stand as a bill, status 'open',
-	// 'paid' or 'uncollectible'. A 'draft' never reached the Client, and a
-	// 'void' one returned its amount to its Contract (GLOSSARY.md, Invoice),
-	// so neither counts; a written-off one still counts as billed, and a
-	// refunded one is 'paid' and counts in full. Outstanding plus paid plus
-	// written off is billed, so the figures beside it add up to it.
+	// 'paid' or 'uncollectible'. A 'void' one returned its amount to its
+	// Contract (GLOSSARY.md, Invoice), so it does not count; a written-off
+	// one still counts as billed, and a refunded one is 'paid' and counts in
+	// full. Outstanding plus paid plus written off is billed, so the figures beside it add up to it.
 	BilledCents int64 `json:"billedCents"`
 	BilledCount int   `json:"billedCount"`
 	// InvoiceCount (#2746) is every Invoice in the book, whatever its

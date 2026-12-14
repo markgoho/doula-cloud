@@ -38,10 +38,6 @@ var (
 // table a reader checks the lifecycle against without reading the
 // handlers.
 var declaredMoves = map[string]declaredMove{
-	"finalize": {"TransitionFinalize", "invoice.go",
-		[]invoicestatus.Status{invoicestatus.Draft}, invoicestatus.Open, stripeOnly, payments.MovedByStaff},
-	"abandon a draft Stripe would not finalize": {"TransitionAbandonDraft", "invoice.go",
-		[]invoicestatus.Status{invoicestatus.Draft}, invoicestatus.Void, stripeOnly, payments.MovedByStaff},
 	"record a payment": {"TransitionRecordPayment", manualPaymentFile,
 		[]invoicestatus.Status{invoicestatus.Open}, invoicestatus.Paid, bothRails, payments.MovedByStaff},
 	"void": {"TransitionVoid", manualPaymentFile,
@@ -54,12 +50,8 @@ var declaredMoves = map[string]declaredMove{
 		[]invoicestatus.Status{invoicestatus.Paid}, invoicestatus.Paid, bothRails, payments.MovedByStaff},
 	"pay in the portal": {"TransitionClientPay", "client_pay.go",
 		[]invoicestatus.Status{invoicestatus.Open}, invoicestatus.Open, stripeOnly, payments.MovedByClient},
-	"invoice.paid": {"TransitionStripePaid", webhookFile,
-		[]invoicestatus.Status{invoicestatus.Draft, invoicestatus.Open, invoicestatus.Uncollectible}, invoicestatus.Paid, stripeOnly, payments.MovedByStripe},
-	"invoice.marked_uncollectible": {"TransitionStripeUncollectible", webhookFile,
-		[]invoicestatus.Status{invoicestatus.Draft, invoicestatus.Open}, invoicestatus.Uncollectible, stripeOnly, payments.MovedByStripe},
-	"invoice.voided": {"TransitionStripeVoided", webhookFile,
-		[]invoicestatus.Status{invoicestatus.Draft, invoicestatus.Open, invoicestatus.Uncollectible}, invoicestatus.Void, stripeOnly, payments.MovedByStripe},
+	"payment_intent.succeeded": {"TransitionStripePaid", webhookFile,
+		[]invoicestatus.Status{invoicestatus.Open}, invoicestatus.Paid, stripeOnly, payments.MovedByStripe},
 	"payment_intent.processing": {"TransitionPaymentOnItsWay", webhookFile,
 		[]invoicestatus.Status{invoicestatus.Open}, invoicestatus.Open, stripeOnly, payments.MovedByStripe},
 	"money returned on Stripe": {"TransitionStripeRefunded", "refund_webhook.go",
@@ -86,13 +78,14 @@ func TestInvoiceTransitions_TableIsComplete(t *testing.T) {
 	}
 }
 
-// TestInvoiceTransitions_VoidIsTerminalForMoney is the decision the
-// audit asked for in so many words: Stripe's late invoice.paid may move
-// an uncollectible Invoice (the money moved, so it is recorded) but never
-// a void one, and nothing at all leaves void.
+// TestInvoiceTransitions_VoidIsTerminalForMoney holds that nothing at all
+// leaves void, and that a late payment_intent.succeeded never moves an
+// Invoice that is not open (it is recorded and flagged instead).
 func TestInvoiceTransitions_VoidIsTerminalForMoney(t *testing.T) {
-	if ok, _ := payments.TransitionStripePaid.Check(invoicestatus.Uncollectible, payments.BillingModeStripe); !ok {
-		t.Error("invoice.paid refuses an uncollectible Invoice, want it recorded")
+	for _, status := range []invoicestatus.Status{invoicestatus.Uncollectible, invoicestatus.Void, invoicestatus.Paid} {
+		if ok, _ := payments.TransitionStripePaid.Check(status, payments.BillingModeStripe); ok {
+			t.Errorf("payment_intent.succeeded moves a %s Invoice, want only an open one", status)
+		}
 	}
 	for _, tr := range payments.InvoiceTransitions {
 		if slices.Contains(tr.From, invoicestatus.Void) {
@@ -116,8 +109,8 @@ func TestInvoiceTransition_Check(t *testing.T) {
 		{"allowed", payments.TransitionVoid, invoicestatus.Open, payments.BillingModeByHand, true, ""},
 		{"wrong rail before wrong stage", payments.TransitionVoid, invoicestatus.Paid, payments.BillingModeStripe, false, payments.MsgStripeInvoiceCannotBeVoidedOrWrittenOff},
 		{"wrong stage", payments.TransitionVoid, invoicestatus.Paid, payments.BillingModeByHand, false, payments.MsgInvoiceNotOpen},
-		{"a Stripe-only move's stage refusal is for the log", payments.TransitionStripePaid, invoicestatus.Void, payments.BillingModeStripe, false, "invoice.paid cannot move an Invoice that is void"},
-		{"a Stripe-only move's rail refusal is for the log", payments.TransitionStripeVoided, invoicestatus.Open, payments.BillingModeByHand, false, "invoice.voided does not apply to a by_hand Invoice"},
+		{"a Stripe-only move's stage refusal is for the log", payments.TransitionStripePaid, invoicestatus.Void, payments.BillingModeStripe, false, "payment_intent.succeeded cannot move an Invoice that is void"},
+		{"a Stripe-only move's rail refusal is for the log", payments.TransitionStripePaid, invoicestatus.Open, payments.BillingModeByHand, false, "payment_intent.succeeded does not apply to a by_hand Invoice"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -133,11 +126,11 @@ func TestInvoiceTransition_Check(t *testing.T) {
 // leaves it) from a refusal, and never calls a move that changes no
 // status already reached.
 func TestInvoiceTransition_Reached(t *testing.T) {
-	if !payments.TransitionStripeVoided.Reached(invoicestatus.Void) {
-		t.Error("invoice.voided on a void Invoice is not Reached, want a redelivery")
+	if !payments.TransitionStripePaid.Reached(invoicestatus.Paid) {
+		t.Error("payment_intent.succeeded on a paid Invoice is not Reached, want a redelivery")
 	}
-	if payments.TransitionStripeVoided.Reached(invoicestatus.Paid) {
-		t.Error("invoice.voided on a paid Invoice is Reached, want a refusal")
+	if payments.TransitionStripePaid.Reached(invoicestatus.Void) {
+		t.Error("payment_intent.succeeded on a void Invoice is Reached, want a refusal")
 	}
 	if payments.TransitionPaymentOnItsWay.Reached(invoicestatus.Open) {
 		t.Error("payment_intent.processing on an open Invoice is Reached, want it applied")

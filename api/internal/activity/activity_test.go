@@ -140,7 +140,6 @@ func TestMoneyActions_ContainsExactlyTheADR0008MoneySet(t *testing.T) {
 		activity.ActionPaymentRecorded,
 		activity.ActionInvoiceVoided,
 		activity.ActionInvoiceWrittenOff,
-		activity.ActionInvoiceNotSent,
 		activity.ActionSuperbillDraftStarted,
 		activity.ActionSuperbillDraftDeleted,
 		activity.ActionSuperbillIssued,
@@ -214,8 +213,6 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionContractVoidedByErasure,
 		// #2951: a reminder is the Practice's act of chasing.
 		activity.ActionContractReminded,
-		// An Invoice draft Stripe would not finalize never reached her.
-		activity.ActionInvoiceNotSent,
 		// #3392: a Superbill draft has not been issued to her.
 		activity.ActionSuperbillDraftStarted,
 		activity.ActionSuperbillDraftDeleted,
