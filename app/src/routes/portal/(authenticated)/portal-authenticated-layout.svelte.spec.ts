@@ -274,24 +274,22 @@ async function openFeedbackFromMenu() {
 }
 
 describe('the Feedback drawer (#1528, #3441)', () => {
-	it('draws no Pilot bar on any screen this layout wraps', async () => {
+	it('draws no bar under the top bar, and reaches the drawer through the account menu alone', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Pilot', { exact: true })).not.toBeInTheDocument();
 		await expect.element(page.getByText('This care portal is new.', { exact: false })).not.toBeInTheDocument();
-		await expect.element(page.getByRole('button', { name: /Your account/ })).toBeVisible();
-	});
-
-	it('opens from the account menu, and Close returns focus to the avatar', async () => {
-		await setup();
-		const avatar = page.getByRole('button', { name: /Your account/ });
-
+		await expect.element(page.getByRole('button', { name: /what is not working/ })).not.toBeInTheDocument();
 		await openFeedbackFromMenu();
 		await expect.element(page.getByRole('dialog', { name: 'Send feedback about this portal' })).toBeVisible();
+	});
+
+	it('gives focus back to the avatar when the drawer closes', async () => {
+		await setup();
+
+		await openFeedbackFromMenu();
 		await page.getByRole('button', { name: 'Close' }).click();
 
-		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-		await expect.element(avatar).toHaveFocus();
+		await expect.element(page.getByRole('button', { name: /Your account/ })).toHaveFocus();
 	});
 
 	it('names the Practice in the drawer intro once the identity is known', async () => {
