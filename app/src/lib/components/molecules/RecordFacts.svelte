@@ -25,7 +25,8 @@
 		rich?: Snippet;
 		/**
 		 * A list of names in place of `value`, comma-joined, each kept whole on
-		 * one line. The cell takes its names' width and its acts stand under them.
+		 * one line. The cell takes its names' width and its acts stand beside
+		 * them, wrapping under them only where they do not fit.
 		 */
 		names?: readonly string[];
 		/**
@@ -76,7 +77,7 @@
 		{#each facts as fact (fact.label)}
 			<div class:grows={fact.isGrowing && !fact.names} class:wide={fact.isWide} class:names={fact.names}>
 				<dt id={fact.labelId}>{fact.label}</dt>
-				<dd class:with-acts={fact.acts} class:stacked={fact.acts && fact.names}>
+				<dd class:with-acts={fact.acts}>
 					{#if fact.rich}
 						{@render fact.rich()}
 					{:else if fact.names}
@@ -145,11 +146,6 @@
 		align-items: baseline;
 	}
 
-	dd.stacked {
-		flex-direction: column;
-		align-items: flex-start;
-	}
-
 	.more {
 		margin-inline-start: var(--space-2);
 		color: var(--color-on-surface-variant);
@@ -205,7 +201,9 @@
 		}
 
 		.packed dl > .wide {
-			flex-grow: 0;
+			flex: 0 1 max-content;
+			/* tokens:ignore -- the Pregnancy cell's least width, as the unpacked cell's basis above. */
+			min-inline-size: 22rem;
 		}
 	}
 </style>

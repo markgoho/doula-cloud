@@ -65,7 +65,7 @@
 		pendingFacts={[
 			{ label: 'Care', words: 'Active', act: 'End care' },
 			{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', isWide: true, hasTrack: true },
-			{ label: 'Doulas', words: 'Given Family, Given Family', act: 'Change', isActBelow: true }
+			{ label: 'Doulas', words: 'Given Family, Given Family', act: 'Change' }
 		]}
 		loadingActions={moves}
 		sections={[]}

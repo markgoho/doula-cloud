@@ -100,14 +100,6 @@
 		 * Invoices list's "Totals for Invoices sent in October 2026."
 		 */
 		describedBy?: string;
-		/**
-		 * How far the list runs. `measure`, the default, caps the list at the
-		 * reading width (#2021). `column` lets it take the column it is placed
-		 * in, as Stripe's detail rows and GOV.UK's full-width summary list do,
-		 * with each value's own text still at most the measure: a record's
-		 * rows share the right edge of its tables (ADR-0018, 2026-11-15).
-		 */
-		width?: 'measure' | 'column';
 	}
 
 	let {
@@ -118,8 +110,7 @@
 		isBordered = false,
 		isStacked = false,
 		isCompact = false,
-		describedBy,
-		width = 'measure'
+		describedBy
 	}: Properties = $props();
 
 	const listId = $props.id();
@@ -129,7 +120,6 @@
 	class:bordered={isBordered}
 	class:stacked={isStacked}
 	class:compact={isCompact}
-	class:column={width === 'column'}
 	aria-describedby={describedBy}
 >
 	<!--
@@ -173,13 +163,13 @@
 <style>
 	@layer components {
 		/*
-		 * The measure caps the list (#2021), not the value: a value capped
-		 * alone put the row's end at key width plus measure, so each list
-		 * ended at its own right edge. `--measure` is the repo's one reading
-		 * width and font-relative; at 320px it is inert.
+		 * The list takes the column it is placed in, so every list in a column
+		 * ends at one right edge, as Stripe's detail rows and GOV.UK's
+		 * full-width summary list do (ADR-0018, 2026-11-15). The measure caps
+		 * a value's running text, not the row: a Change wraps only when the
+		 * key, the value and the Change do not fit the width the list is given.
 		 */
 		dl {
-			max-inline-size: var(--measure);
 			margin: 0;
 		}
 
@@ -189,22 +179,6 @@
 		 * drawing asks for the box here, and the founder's priority for the
 		 * pilot is that the screen matches its drawing.
 		 */
-		/* `width="column"`: the list takes its column; only a value's own text
-		   keeps the measure. */
-		dl.column {
-			max-inline-size: none;
-		}
-
-		.column .value {
-			max-inline-size: var(--measure);
-		}
-
-		/* The measure caps the rows, not the card around them: a card's own
-		   padding and border are not reading width (#3385). */
-		dl.bordered:not(.column) {
-			max-inline-size: calc(var(--measure) + 2 * (var(--space-4) + var(--border-thin)));
-		}
-
 		dl.bordered {
 			padding-inline: var(--space-4);
 			border: var(--border-thin) solid var(--color-outline-variant);
@@ -269,6 +243,8 @@
 		dt {
 			flex: 1 0 min(30%, 7.5em);
 			min-inline-size: 0;
+			/* tokens:ignore -- wider than any row that still stacks, so only a row with room beside its capped value stops the key short of the leftover */
+			max-inline-size: max(30%, 24rem);
 			margin: 0;
 			font-weight: var(--font-weight-medium);
 			color: var(--color-on-surface-variant);
@@ -284,6 +260,7 @@
 		   pasted URL, #530) shrinks rather than widening the page. */
 		.value {
 			flex: 100000 1 auto;
+			max-inline-size: var(--measure);
 			/* tokens:ignore -- the narrowest a value is worth setting beside its key, stated above */
 			min-inline-size: min(12rem, 100%);
 			overflow-wrap: anywhere;

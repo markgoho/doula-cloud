@@ -43,11 +43,10 @@
 		label: string;
 		words: string;
 		/**
-		 * The words of the act the landed cell draws after (or, with `isActBelow`, under)
-		 * its value, so the row holds the act's 44px target as the landed one does.
+		 * The words of the act the landed cell draws after its value, so the row
+		 * holds the act's 44px target as the landed one does.
 		 */
 		act?: string;
-		isActBelow?: boolean;
 		/**
 		 * Words standing ahead of `words` in a cell with a track, as the weeks and
 		 * the on-call day do; every one after the first is hidden below 34rem.
@@ -341,7 +340,7 @@
 			} else if (fact.hasTrack) {
 				html = `<span class="pending-pregnancy">${words} <span class="pending-track"></span></span>`;
 			} else if (act) {
-				html = `<span class="pending-row${fact.isActBelow ? ' pending-column' : ''}">${words}${act}</span>`;
+				html = `<span class="pending-row">${words}${act}</span>`;
 			}
 			return { render: () => html };
 		});
@@ -664,8 +663,6 @@
 <style>
 	@layer components {
 		container-l {
-			/* tokens:ignore -- the section list's own width: an icon, the longest section name and a mark on one line (#3042). */
-			--section-list-size: 13rem;
 			padding-block: var(--space-8);
 		}
 
@@ -777,10 +774,7 @@
 			max-inline-size: var(--measure);
 		}
 
-		/* The header's facts end no further than the pane's measure beside the
-		   section list (#3213). */
 		.status-line {
-			max-inline-size: calc(var(--section-list-size) + var(--space-8) + var(--measure));
 			margin-block-start: var(--space-2);
 		}
 
@@ -802,11 +796,6 @@
 			flex-wrap: wrap;
 			gap: var(--space-1) var(--space-3);
 			align-items: center;
-		}
-
-		.pending-facts :global(.pending-column) {
-			flex-direction: column;
-			align-items: flex-start;
 		}
 
 		.pending-facts :global(.pending-words) {
@@ -986,7 +975,9 @@
 		 */
 		@container record-split (min-width: 50rem) {
 			.split-grid {
-				grid-template-columns: var(--section-list-size) minmax(0, 1fr);
+				/* The list is as wide as its widest entry, an icon, a name and a mark; a longer name wraps at the cap. */
+				/* tokens:ignore -- the most of the row the section list takes before a name wraps. */
+				grid-template-columns: fit-content(20rem) minmax(0, 1fr);
 				column-gap: var(--space-8);
 			}
 

@@ -2,7 +2,6 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { measureCap } from '../../../routes/style-guide/floor.js';
 import { mountInFrame, overflowReport, sweep } from '../../../routes/style-guide/continuum.js';
 import SummaryList, { type SummaryListRow } from './SummaryList.svelte';
 // The continuum and cap tests below measure --measure, the container
@@ -286,24 +285,26 @@ describe('SummaryList.svelte', () => {
 	});
 
 	/*
-	 * #2021: the list, not the value, carries the measure, so every list
-	 * on a page ends at one right edge.
+	 * #3437: the measure caps a value's running text, not the row, so every
+	 * list in a column ends at the column's edge and a Change stays on its
+	 * value's line.
 	 */
-	it('caps the list at --measure when given ample room', async () => {
+	it('takes the whole column, caps a value at --measure, and keeps the action at the row end on the value’s line', async () => {
 		const { frame, remove } = await mountInFrame(SummaryList, {
-			rows: [{ label: 'Referral', value: REFERRAL_URL }]
+			rows: [{ label: 'Payment terms', value: 'Due 30 days after an Invoice is raised. This is the default.', changes: 'payment terms' }],
+			action: createRawSnippet<[SummaryListRow, string]>(() => ({ render: () => '<a href="#x">Change</a>' }))
 		});
 		try {
 			frame.style.inlineSize = '2000px';
 			void frame.offsetWidth;
 			const probe = capProbe(frame);
-			const list = frame.querySelector('dl');
-			expect(list).not.toBeNull();
-			const measurement = measureCap(2000, '--measure', list!, probe);
-			expect(
-				measurement.reachedPx - measurement.capPx,
-				`list reached ${measurement.reachedPx}px, --measure is ${measurement.capPx}px`
-			).toBeLessThanOrEqual(1);
+			const list = frame.querySelector('dl')!.getBoundingClientRect();
+			const value = frame.querySelector('.value')!.getBoundingClientRect();
+			const action = frame.querySelector('.action')!.getBoundingClientRect();
+			expect(list.width).toBe(2000);
+			expect(value.width).toBeLessThanOrEqual(probe.getBoundingClientRect().width + 1);
+			expect(action.top).toBeLessThan(value.bottom);
+			expect(Math.round(action.right)).toBe(Math.round(list.right));
 		} finally {
 			remove();
 		}
@@ -332,22 +333,5 @@ describe('SummaryList.svelte, compact (#2746)', () => {
 		const key = page.getByRole('term').nth(0).element().getBoundingClientRect();
 		expect(owed.top).toBe(key.top);
 		expect(owed.left).toBe(overdue.left);
-	});
-
-	// ADR-0018, 2026-11-15: a record's rows take its column, their values' text
-	// still at the measure.
-	it('takes the whole column with width="column", where the default stops at the measure', async () => {
-		await page.viewport(1440, 900);
-		const frame = document.createElement('div');
-		frame.style.inlineSize = '1000px';
-		document.body.append(frame);
-		const narrow = await render(SummaryList, { props: { rows }, target: frame });
-		const measured = narrow.container.querySelector('dl')!.getBoundingClientRect().width;
-		const wide = await render(SummaryList, { props: { rows, width: 'column' }, target: frame });
-
-		const column = wide.container.querySelectorAll('dl')[1]!.getBoundingClientRect().width;
-		expect(measured).toBeLessThan(column);
-		expect(column).toBe(1000);
-		frame.remove();
 	});
 });
