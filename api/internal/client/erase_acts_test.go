@@ -170,6 +170,7 @@ func TestEraseHandler_LeavesTheLoginAnotherPracticeStillReaches(t *testing.T) {
 	const uidA = "owner-erase-portal-shared-a"
 	const uidB = "owner-erase-portal-shared-b"
 	const portalUID = "portal-uid-two-practices"
+	// jscpd:ignore-start -- the two-Practice, one-login fixture is the same scene erase_feedback_test.go sets; both tests carry it whole
 	practiceA, staffA := testdb.SeedStaffAtNewPractice(t, db, uidA, []string{ownerRole}, "employee")
 	practiceB, staffB := testdb.SeedStaffAtNewPractice(t, db, uidB, []string{ownerRole}, "employee")
 	clientA := seedFullClient(t, db, practiceA, staffA)
@@ -177,6 +178,7 @@ func TestEraseHandler_LeavesTheLoginAnotherPracticeStillReaches(t *testing.T) {
 	testdb.SeedPortalAccount(t, db, portalUID, portalUID+"@example.com")
 	testdb.AttachPortalUser(t, db, portalUID, clientA)
 	testdb.AttachPortalUser(t, db, portalUID, clientB)
+	// jscpd:ignore-end
 	authntest.SeedSession(t, db.App, portalUID)
 
 	srvA, sessionA := newServer(t, db, uidA)
