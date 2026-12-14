@@ -8,6 +8,7 @@
 package clientauth
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"fmt"
@@ -110,13 +111,40 @@ func Middleware(db *sql.DB) func(http.Handler) http.Handler {
 			ctx = context.WithValue(ctx, identityUIDKey, uid)
 			ctx = context.WithValue(ctx, txKey, tx)
 
-			next.ServeHTTP(w, r.WithContext(ctx))
+			held := &heldResponse{header: w.Header(), status: http.StatusOK}
+			next.ServeHTTP(held, r.WithContext(ctx))
 
-			if err := tx.Commit(); err == nil {
-				committed = true
+			if err := tx.Commit(); err != nil {
+				// coverage:ignore reason: DB commit failure, not exercised by unit tests
+				clear(w.Header())
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
 			}
+			committed = true
+			held.release(w)
 		})
 	}
+}
+
+// heldResponse keeps a handler's response back until its transaction has
+// committed, so a response a Client received always has its writes behind it.
+type heldResponse struct {
+	header http.Header
+	status int
+	body   bytes.Buffer
+}
+
+func (h *heldResponse) Header() http.Header { return h.header }
+
+func (h *heldResponse) WriteHeader(status int) { h.status = status }
+
+func (h *heldResponse) Write(b []byte) (int, error) {
+	return h.body.Write(b) //nolint:wrapcheck // implements http.ResponseWriter; bytes.Buffer never fails
+}
+
+func (h *heldResponse) release(w http.ResponseWriter) {
+	w.WriteHeader(h.status)
+	_, _ = w.Write(h.body.Bytes())
 }
 
 // resolveOwningClient sets app.current_identity_uid, then finds which of
