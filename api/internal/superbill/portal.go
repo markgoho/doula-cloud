@@ -68,10 +68,8 @@ func PortalListHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		standing, err := EngagementStanding(r.Context(), c.Tx, c.EngagementID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
+		standing, ok := standingOrFail(r.Context(), w, c.Tx, c.EngagementID)
+		if !ok {
 			return
 		}
 		list.OutOfDate = standing.OutOfDate()
@@ -92,10 +90,8 @@ func PortalPDFHandler() http.Handler {
 		if WriteNotRendered(w, err) {
 			return
 		}
-		standing, err := EngagementStanding(ctx, c.Tx, c.EngagementID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
+		standing, ok := standingOrFail(ctx, w, c.Tx, c.EngagementID)
+		if !ok {
 			return
 		}
 		if standing.OutOfDate() {

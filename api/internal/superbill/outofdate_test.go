@@ -30,9 +30,11 @@ func (e *env) issuedAfter(t *testing.T) superbill.DraftView {
 	return draft
 }
 
-func firstPayment(t *testing.T, e *env) string {
-	t.Helper()
-	return testdb.Scalar[string](t, e.DB.Admin, `SELECT id FROM payments ORDER BY created_at LIMIT 1`)
+func (e *env) takeBack(kind string, cents int64) {
+	e.T.Helper()
+	paid := testdb.Scalar[string](e.T, e.DB.Admin, `SELECT id FROM payments ORDER BY created_at LIMIT 1`)
+	invoice := testdb.Scalar[string](e.T, e.DB.Admin, `SELECT invoice_id FROM payments WHERE id = $1`, paid)
+	e.payment(invoice, kind, cents, &paid)
 }
 
 func TestOutOfDate_IsFalseWhilePaidCoversIssuedCharges(t *testing.T) {
@@ -50,8 +52,7 @@ func TestOutOfDate_IsFalseWhilePaidCoversIssuedCharges(t *testing.T) {
 func TestOutOfDate_AfterARefundTheListFlagsItAndThePortalRefusesTheDownload(t *testing.T) {
 	e := newPortalEnv(t)
 	draft := e.issuedAfter(t)
-	paid := firstPayment(t, e)
-	e.payment(testdb.Scalar[string](t, e.DB.Admin, `SELECT invoice_id FROM payments WHERE id = $1`, paid), "refund", -6000, &paid)
+	e.takeBack("refund", -6000)
 
 	if got := e.staffList(); !got.OutOfDate || got.AmountPaidCents != 4000 {
 		t.Fatalf("list = %+v, want out of date with 4000 paid", got)
@@ -72,8 +73,7 @@ func TestOutOfDate_AfterARefundTheListFlagsItAndThePortalRefusesTheDownload(t *t
 func TestOutOfDate_AfterAReversedPaymentIsFlagged(t *testing.T) {
 	e := newPortalEnv(t)
 	e.issuedAfter(t)
-	paid := firstPayment(t, e)
-	e.payment(testdb.Scalar[string](t, e.DB.Admin, `SELECT invoice_id FROM payments WHERE id = $1`, paid), "reversal", -10000, &paid)
+	e.takeBack("reversal", -10000)
 
 	if got := e.staffList(); !got.OutOfDate || got.AmountPaidCents != 0 {
 		t.Fatalf("list = %+v, want out of date with nothing paid", got)
@@ -83,8 +83,7 @@ func TestOutOfDate_AfterAReversedPaymentIsFlagged(t *testing.T) {
 func TestOutOfDate_VoidAndReissueWithinPaidClearsIt(t *testing.T) {
 	e := newPortalEnv(t)
 	draft := e.issuedAfter(t)
-	paid := firstPayment(t, e)
-	e.payment(testdb.Scalar[string](t, e.DB.Admin, `SELECT invoice_id FROM payments WHERE id = $1`, paid), "refund", -6000, &paid)
+	e.takeBack("refund", -6000)
 	if !e.staffList().OutOfDate {
 		t.Fatal("want out of date before the void")
 	}

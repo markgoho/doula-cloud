@@ -3,6 +3,7 @@ package superbill
 import (
 	"context"
 	"database/sql"
+	"net/http"
 )
 
 // AmountPaidCents is what the Client has paid on an Engagement's Invoices,
@@ -60,6 +61,17 @@ type Standing struct {
 
 // OutOfDate is true when the amount paid is below the issued charges.
 func (s Standing) OutOfDate() bool { return s.AmountPaidCents < s.IssuedChargesCents }
+
+// standingOrFail loads the Standing, answering a 500 itself when it cannot.
+func standingOrFail(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, engagementID string) (Standing, bool) {
+	s, err := EngagementStanding(ctx, tx, engagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return s, false
+	}
+	return s, true
+}
 
 // EngagementStanding loads the two figures the out-of-date flag compares.
 func EngagementStanding(ctx context.Context, tx *sql.Tx, engagementID string) (Standing, error) {

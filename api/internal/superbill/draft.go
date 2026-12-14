@@ -419,10 +419,8 @@ func ListHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		standing, err := EngagementStanding(r.Context(), c.Tx, c.EngagementID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
+		standing, ok := standingOrFail(r.Context(), w, c.Tx, c.EngagementID)
+		if !ok {
 			return
 		}
 		resp.AmountPaidCents, resp.IssuedChargesCents, resp.OutOfDate = standing.AmountPaidCents, standing.IssuedChargesCents, standing.OutOfDate()
