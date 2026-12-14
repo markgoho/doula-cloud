@@ -15,8 +15,8 @@ import type { PracticeWebsite } from '#lib/website.js';
 export const billingModeOptions = [
 	{
 		value: 'stripe' as const,
-		label: 'By card, through Stripe',
-		description: 'DoulaCloud sends the bill and the Client pays by card.'
+		label: 'Card or bank, through Stripe',
+		description: 'DoulaCloud sends the bill and the Client pays by card or bank account.'
 	},
 	{
 		value: 'by_hand' as const,
@@ -40,7 +40,7 @@ What a billing mode save says.
 export function billingModeSavedMessage(mode: BillingMode): string {
 	return mode === 'by_hand'
 		? 'Billing mode saved. This Practice bills Clients by hand.'
-		: 'Billing mode saved. This Practice bills Clients by card, through Stripe.';
+		: 'Billing mode saved. This Practice bills Clients by card or bank, through Stripe.';
 }
 
 /**

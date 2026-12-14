@@ -20,7 +20,7 @@
 	 * on its way and when to expect it. `requires_payment_method` did not
 	 * go through, and she can try again.
 	 *
-	 * A method that leaves the page (Klarna, Cash App Pay) comes back to
+	 * A method that leaves the page (a bank debit's redirect) comes back to
 	 * `returnUrl` with the PaymentIntent's client secret in the address.
 	 * The page hands it over as `returnedClientSecret`, and the outcome is
 	 * read from Stripe by that secret -- never from `redirect_status`,
@@ -82,7 +82,7 @@
 			stripe = (await loadStripe(payment.publishableKey, { stripeAccount: payment.stripeAccountId })) ?? undefined;
 			if (!stripe) throw new Error('Stripe could not be loaded');
 			elements = stripe.elements({ clientSecret: payment.clientSecret });
-			const element = elements.create('payment');
+			const element = elements.create('payment', { wallets: { link: 'never' } });
 			element.on('ready', () => (isReady = true));
 			element.mount(mountNode);
 		} catch {

@@ -268,6 +268,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/portal/engagements/engagement-1/invoices/invoice-1/payment');
 		expect(stripeDouble.loadStripe).toHaveBeenCalledWith(payment.publishableKey, { stripeAccount: payment.stripeAccountId });
 		expect(stripeDouble.stripe.elements).toHaveBeenCalledWith({ clientSecret: payment.clientSecret });
+		expect(stripeDouble.elements.create).toHaveBeenCalledWith('payment', { wallets: { link: 'never' } });
 		expect(stripeDouble.element.mount).toHaveBeenCalledTimes(1);
 		// The mount point is a bare div with no role and no name.
 		expect(document.querySelectorAll('[data-payment-element-mount]')).toHaveLength(1);

@@ -324,7 +324,7 @@ describe('payments settings screen', () => {
 		// #271: billing mode is the one exception -- readable by any Staff
 		// member, so this is the only call a Doula's session makes here.
 		expect(connectCallCount()).toBe(0);
-		await expect.element(testPage.getByText('By card, through Stripe', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Card or bank, through Stripe', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('not permitted to read this')).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Stripe status', { exact: true })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Loading your Stripe Connect status')).not.toBeInTheDocument();
@@ -921,7 +921,7 @@ describe('payments settings screen: billing mode (#271, #2046)', () => {
 	it('shows the current mode with no Change for an Admin', async () => {
 		await setup({ roles: ['admin'] });
 
-		await expect.element(testPage.getByText('By card, through Stripe', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Card or bank, through Stripe', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Change', exact: true })).not.toBeInTheDocument();
 	});
 
@@ -952,7 +952,7 @@ describe('payments settings screen: billing mode (#271, #2046)', () => {
 		await testPage.getByRole('button', { name: 'Save billing mode' }).click();
 
 		await expect.element(testPage.getByText('could not save billing mode')).toBeVisible();
-		await expect.element(testPage.getByRole('radio', { name: /By card, through Stripe/ })).toBeVisible();
+		await expect.element(testPage.getByRole('radio', { name: /Card or bank, through Stripe/ })).toBeVisible();
 	});
 
 	it('closes the question unsaved when Change is pressed again', async () => {

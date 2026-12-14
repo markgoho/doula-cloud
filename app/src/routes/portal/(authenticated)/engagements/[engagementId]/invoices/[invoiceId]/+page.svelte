@@ -12,7 +12,7 @@
 	 * A payment on its way (#2225) -- a bank debit, for days -- stands
 	 * where the Payment Element would be: there is nothing more for her to
 	 * pay, and the server refuses a second secret for it. A method that
-	 * left the page (Klarna, Cash App Pay) comes back here with Stripe's
+	 * left the page (a bank debit's redirect) comes back here with Stripe's
 	 * query on the address. That query is taken off at once, so a reload or
 	 * a shared link never replays it, and its client secret is handed to
 	 * PayInvoice to read the real outcome from Stripe.
@@ -85,7 +85,7 @@
 	});
 
 	/** A refusal can mean the Invoice moved between the two reads: on her
-	 * way back from Klarna, Stripe's `payment_intent.succeeded` often lands in that
+	 * way back from a redirect, Stripe's `payment_intent.succeeded` often lands in that
 	 * moment (seen on #2225's walk). Read it once more, and if it is no
 	 * longer waiting for a payment, show where it stands now in place of
 	 * the refusal. */
