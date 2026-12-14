@@ -30,7 +30,6 @@ const (
 
 var (
 	stripeOnly = []payments.BillingMode{payments.BillingModeStripe}
-	byHandOnly = []payments.BillingMode{payments.BillingModeByHand}
 	bothRails  = []payments.BillingMode{payments.BillingModeStripe, payments.BillingModeByHand}
 )
 
@@ -41,11 +40,11 @@ var declaredMoves = map[string]declaredMove{
 	"record a payment": {"TransitionRecordPayment", manualPaymentFile,
 		[]invoicestatus.Status{invoicestatus.Open}, invoicestatus.Paid, bothRails, payments.MovedByStaff},
 	"void": {"TransitionVoid", manualPaymentFile,
-		[]invoicestatus.Status{invoicestatus.Open}, invoicestatus.Void, byHandOnly, payments.MovedByStaff},
+		[]invoicestatus.Status{invoicestatus.Open}, invoicestatus.Void, bothRails, payments.MovedByStaff},
 	"write off": {"TransitionWriteOff", manualPaymentFile,
-		[]invoicestatus.Status{invoicestatus.Open}, invoicestatus.Uncollectible, byHandOnly, payments.MovedByStaff},
+		[]invoicestatus.Status{invoicestatus.Open}, invoicestatus.Uncollectible, bothRails, payments.MovedByStaff},
 	"reverse a payment": {"TransitionReversePayment", manualPaymentFile,
-		[]invoicestatus.Status{invoicestatus.Paid}, invoicestatus.Open, byHandOnly, payments.MovedByStaff},
+		[]invoicestatus.Status{invoicestatus.Paid}, invoicestatus.Open, bothRails, payments.MovedByStaff},
 	"refund a payment": {"TransitionRefund", "refund_payment.go",
 		[]invoicestatus.Status{invoicestatus.Paid}, invoicestatus.Paid, bothRails, payments.MovedByStaff},
 	"pay in the portal": {"TransitionClientPay", "client_pay.go",
@@ -95,8 +94,8 @@ func TestInvoiceTransitions_VoidIsTerminalForMoney(t *testing.T) {
 }
 
 // TestInvoiceTransition_Check proves Check's three outcomes and their
-// order: the rail is asked first, so a Stripe-backed Invoice that is also
-// not open reads the rail refusal the void route has always written.
+// order: the rail is asked first, so a by-hand Invoice that is also
+// not open reads the rail refusal the portal pay route writes.
 func TestInvoiceTransition_Check(t *testing.T) {
 	cases := []struct {
 		name       string
@@ -107,7 +106,8 @@ func TestInvoiceTransition_Check(t *testing.T) {
 		want       string
 	}{
 		{"allowed", payments.TransitionVoid, invoicestatus.Open, payments.BillingModeByHand, true, ""},
-		{"wrong rail before wrong stage", payments.TransitionVoid, invoicestatus.Paid, payments.BillingModeStripe, false, payments.MsgStripeInvoiceCannotBeVoidedOrWrittenOff},
+		{"either rail may be voided", payments.TransitionVoid, invoicestatus.Open, payments.BillingModeStripe, true, ""},
+		{"wrong rail before wrong stage", payments.TransitionClientPay, invoicestatus.Paid, payments.BillingModeByHand, false, "Your Practice collects this Invoice directly."},
 		{"wrong stage", payments.TransitionVoid, invoicestatus.Paid, payments.BillingModeByHand, false, payments.MsgInvoiceNotOpen},
 		{"a Stripe-only move's stage refusal is for the log", payments.TransitionStripePaid, invoicestatus.Void, payments.BillingModeStripe, false, "payment_intent.succeeded cannot move an Invoice that is void"},
 		{"a Stripe-only move's rail refusal is for the log", payments.TransitionStripePaid, invoicestatus.Open, payments.BillingModeByHand, false, "payment_intent.succeeded does not apply to a by_hand Invoice"},

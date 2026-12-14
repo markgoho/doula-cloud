@@ -55,27 +55,19 @@ const MsgInvoiceNotOpen = "This Invoice is not open, so nothing can be recorded 
 // and the Client would have paid twice.
 const MsgPaymentOnItsWay = "A payment on this Invoice is on its way, so you cannot record one by hand. It will read Paid once the bank payment clears, or you can record one if it does not go through."
 
-// MsgStripeInvoiceCannotBeVoidedOrWrittenOff refuses void/write-off
-// against a Stripe-backed Invoice (#271): nothing else in the model moves
-// a by-hand Invoice out of 'open' besides these two actions and a
-// Payment, so only a by-hand Invoice needs the escape hatch. A
-// Stripe-backed Invoice is canceled or written off in Stripe's own
-// Dashboard, which flows back by webhook.
-const MsgStripeInvoiceCannotBeVoidedOrWrittenOff = "A Stripe-backed Invoice cannot be voided or written off here -- use the Stripe Dashboard."
+// MsgPaymentOnItsWayCannotEnd is MsgPaymentOnItsWay for voiding and writing
+// off (#3426): the payment may still clear, and ending the Invoice would
+// leave the Client's money on it.
+const MsgPaymentOnItsWayCannotEnd = "A payment on this Invoice is on its way, so you cannot void or write it off. It will read Paid once the payment clears, or you can try again if it does not go through."
+
+// MsgCardPaymentUnreachable is the refusal when Stripe could not be asked
+// about, or told to cancel, the Invoice's card payment (#3426): with it
+// unsettled a Client could still pay, so nothing is recorded.
+const MsgCardPaymentUnreachable = "We could not check the card payment on this Invoice. Try again."
 
 // MsgInvoiceNotPaid refuses reversing a Payment against an Invoice that is
 // not currently 'paid' (#945) -- there is nothing to undo.
 const MsgInvoiceNotPaid = "This Invoice is not paid, so there is nothing to reverse."
-
-// MsgStripeInvoiceCannotBeReversed refuses reversing a Payment against a
-// Stripe-backed Invoice (#945), the same door
-// MsgStripeInvoiceCannotBeVoidedOrWrittenOff already uses. Stripe's
-// detach_payment call only detaches a PaymentIntent-backed payment, and
-// paid_out_of_band (#271) creates a PaymentRecord-backed one instead --
-// verified in the Sandbox against every preview API version that exists,
-// not just the docs (#945's own issue comment). There is no working
-// Stripe-side undo today.
-const MsgStripeInvoiceCannotBeReversed = "A Payment against a Stripe-backed Invoice cannot be reversed here -- use the Stripe Dashboard."
 
 // MsgPaymentNotReversible refuses a reversal target that is not a
 // manually recorded Payment belonging to :invoiceId -- either a Payment
@@ -270,17 +262,18 @@ func ReadRecordPaymentRequest(w http.ResponseWriter, r *http.Request, tx *sql.Tx
 // Stripe (#271) -- Owner and Admin only, matching ADR-0008's
 // Contract-money read row. Accepted only against an 'open' Invoice, for
 // its full amount; refused on draft, void, uncollectible, or an Invoice
-// already paid. Against a Stripe-backed Invoice, Stripe's own invoice is
-// marked paid_out_of_band before anything is written locally, and a
-// Stripe refusal fails the whole record closed -- nothing is saved. Must
-// be mounted behind staffauth.Middleware.
+// already paid. It first looks at the Invoice's stored PaymentIntent
+// (settleWithoutCard, #3426): a payment on its way is refused, an unfinished
+// PaymentIntent is canceled, and Stripe being unreachable fails the whole
+// record closed -- nothing is saved. Must be mounted behind
+// staffauth.Middleware.
 //
 // Owner and Admin is declared at the mount, not checked here (#990,
 // following #970's own move for Contract writes): the handler no longer
 // calls staffauth.RequireOwnerOrAdmin, because a Doula is refused by the
 // gate before this runs. Widening or narrowing this route means editing
 // its ir.ReplayableGated role list in mount.go.
-func PostManualPaymentHandler(_ Client) http.Handler {
+func PostManualPaymentHandler(client Client) http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		tx, practiceID, invoiceID := c.Tx, c.PracticeID, c.ID("invoiceId")
 
@@ -297,16 +290,7 @@ func PostManualPaymentHandler(_ Client) http.Handler {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, refusal, nil)
 			return
 		}
-		var paymentOnItsWay bool
-		if err := tx.QueryRowContext(r.Context(),
-			`SELECT payment_processing_since IS NOT NULL FROM invoices WHERE id = $1`, invoiceID,
-		).Scan(&paymentOnItsWay); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		if paymentOnItsWay {
-			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgPaymentOnItsWay, nil)
+		if !settleWithoutCard(w, r, tx, client, invoiceID, MsgPaymentOnItsWay) {
 			return
 		}
 
@@ -402,7 +386,7 @@ type InvoiceTransitionView struct {
 // because a Doula is refused by the gate before either PostVoidInvoiceHandler
 // or PostWriteOffInvoiceHandler ever runs. Widening or narrowing either
 // route means editing its own ir.ExemptGated role list in mount.go.
-func transitionByHandInvoice(t InvoiceTransition, action activity.EngagementAction) http.Handler {
+func transitionByHandInvoice(client Client, t InvoiceTransition, action activity.EngagementAction) http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		tx, practiceID, invoiceID := c.Tx, c.PracticeID, c.ID("invoiceId")
 
@@ -412,6 +396,9 @@ func transitionByHandInvoice(t InvoiceTransition, action activity.EngagementActi
 		}
 		if ok, refusal := t.Check(status, billingMode); !ok {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, refusal, nil)
+			return
+		}
+		if !settleWithoutCard(w, r, tx, client, invoiceID, MsgPaymentOnItsWayCannotEnd) {
 			return
 		}
 
@@ -430,22 +417,21 @@ func transitionByHandInvoice(t InvoiceTransition, action activity.EngagementActi
 	}, staffauth.PathID("invoice", "invoiceId"))
 }
 
-// PostVoidInvoiceHandler moves a by-hand, still-open Invoice to 'void'
-// (#271) -- for a mistyped amount or an Invoice raised in error, never a
-// Payment reversal. Refused on a Stripe-backed Invoice (voided from
-// Stripe's own Dashboard instead) or one that is not 'open'. Must be
-// mounted behind staffauth.Middleware.
-func PostVoidInvoiceHandler() http.Handler {
-	return transitionByHandInvoice(TransitionVoid, activity.ActionInvoiceVoided)
+// PostVoidInvoiceHandler moves a still-open Invoice to 'void' (#271) -- for
+// a mistyped amount or an Invoice raised in error, never a Payment
+// reversal. Refused on an Invoice that is not 'open', and held for a payment
+// on its way (settleWithoutCard). Must be mounted behind staffauth.Middleware.
+func PostVoidInvoiceHandler(client Client) http.Handler {
+	return transitionByHandInvoice(client, TransitionVoid, activity.ActionInvoiceVoided)
 }
 
-// PostWriteOffInvoiceHandler moves a by-hand, still-open Invoice to
+// PostWriteOffInvoiceHandler moves a still-open Invoice to
 // 'uncollectible' (#271) -- the Practice giving up on ever collecting it,
-// never a Payment reversal. Refused on a Stripe-backed Invoice (reachable
-// only via Stripe's own invoice.marked_uncollectible webhook) or one that
-// is not 'open'. Must be mounted behind staffauth.Middleware.
-func PostWriteOffInvoiceHandler() http.Handler {
-	return transitionByHandInvoice(TransitionWriteOff, activity.ActionInvoiceWrittenOff)
+// never a Payment reversal. Refused on an Invoice that is not 'open', and
+// held for a payment on its way (settleWithoutCard). Must be mounted behind
+// staffauth.Middleware.
+func PostWriteOffInvoiceHandler(client Client) http.Handler {
+	return transitionByHandInvoice(client, TransitionWriteOff, activity.ActionInvoiceWrittenOff)
 }
 
 // MsgRefundedPaymentCannotBeReversed refuses reversing a Payment money has
@@ -476,11 +462,10 @@ type ReversePaymentRequest struct {
 // Payment's row lock; payments_one_reversal_per_payment (00115) and
 // 00175's trigger refuse the same rows in the database.
 //
-// Refused against a Stripe-backed Invoice (MsgStripeInvoiceCannotBeReversed:
-// Stripe's own detach_payment call cannot undo a paid_out_of_band mark,
-// verified in the Sandbox -- see #945's issue comment) and against an
-// Invoice that is not currently 'paid' (MsgInvoiceNotPaid). Must be
-// mounted behind staffauth.Middleware.
+// Refused against an Invoice that is not currently 'paid' (MsgInvoiceNotPaid),
+// on whichever mode it was raised under. It sends nothing to Stripe: a card
+// Payment is refunded, never reversed (#3426). Must be mounted behind
+// staffauth.Middleware.
 //
 // Owner and Admin is declared at the mount, not checked here (#990's
 // pattern, matching PostManualPaymentHandler above): widening or

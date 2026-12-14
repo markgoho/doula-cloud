@@ -26,6 +26,25 @@ func TestFakeClient_UnwiredMethods(t *testing.T) {
 	}
 }
 
+// TestFakeClient_CancelPaymentIntent proves the double records the account
+// and PaymentIntent id it was asked to cancel, and fails when a test says so.
+func TestFakeClient_CancelPaymentIntent(t *testing.T) {
+	client := payments.NewFakeClient()
+
+	if err := client.CancelPaymentIntent(t.Context(), "acct_cancel", "pi_1"); err != nil {
+		t.Fatalf("CancelPaymentIntent: %v", err)
+	}
+	want := payments.FakeCancelPaymentIntentCall{AccountID: "acct_cancel", PaymentIntentID: "pi_1"}
+	if len(client.CancelPaymentIntentCalls) != 1 || client.CancelPaymentIntentCalls[0] != want {
+		t.Fatalf("CancelPaymentIntentCalls = %+v, want [%+v]", client.CancelPaymentIntentCalls, want)
+	}
+
+	client.CancelPaymentIntentErr = errors.New("stripe down")
+	if err := client.CancelPaymentIntent(t.Context(), "acct_cancel", "pi_2"); err == nil {
+		t.Fatal("CancelPaymentIntent error = nil, want the one set")
+	}
+}
+
 // TestFakeClient_FailedAttempt proves the double reports the attempt a
 // test set for an Invoice, and the zero value for one it did not.
 func TestFakeClient_FailedAttempt(t *testing.T) {
