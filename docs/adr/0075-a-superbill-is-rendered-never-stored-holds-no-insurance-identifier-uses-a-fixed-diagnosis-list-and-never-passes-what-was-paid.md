@@ -4,7 +4,7 @@ Status: accepted, 2026-12-13. Decided on [Spec: Superbill, a coded receipt a Cli
 
 A Superbill is the Practice's itemized, coded receipt for care a Client has already paid for. A Client sends it to their own insurer, or to an HSA or FSA administrator, to ask for money back. DoulaCloud sends nothing to a payer. The document pairs a Client's name with a diagnosis code, a provider's NPI and a dollar amount, so four choices are costly to reverse once a Practice has issued one: how it is kept, what identifiers it holds, which diagnosis codes it can carry, and how much it may claim.
 
-**A Superbill's PDF is rendered on every request from columns frozen when it was issued, and is never written to object storage. DoulaCloud stores no insurer, member ID, group number or policyholder before the claims work (#335) brings a business associate agreement; the PDF carries labeled blanks instead. A line's diagnosis code comes from a fixed list of four (Z32.2, Z32.3, Z33.1, Z39.2), with no free entry. The charges on an Engagement's Superbills that are not void never pass what the Client has paid on that Engagement, net of Refunds and reversed Payments, and the server enforces it.**
+**A Superbill's PDF is rendered on every request from columns frozen when it was issued, and is never written to object storage. DoulaCloud stores no insurer, member ID, group number or policyholder before the claims work (#335) brings a business associate agreement; the PDF carries labeled blanks instead. A line's diagnosis code comes from a fixed list of four (Z32.2, Z32.3, Z33.1, Z39.2), with no free entry. The charges on an Engagement's issued Superbills never pass what the Client has paid on that Engagement, net of Refunds and reversed Payments, and the server enforces it.**
 
 ## The decisions
 
@@ -63,7 +63,7 @@ Sources: #3378, "Diagnosis code" and "Further Notes"; Michigan MDHHS bulletin MM
 
 ### 4. The charges never pass what the Client has paid
 
-The charges on all of an Engagement's Superbills that are not void must not pass what the Client has paid on that Engagement's Invoices, net of Refunds and reversed Payments. Issuing is refused past that, by the BFF, with a structured error. It is the boundary that can enforce it, and a screen's own sum is a warning at most.
+The charges on an Engagement's issued Superbills, with the one being issued, must not pass what the Client has paid on that Engagement's Invoices, net of Refunds and reversed Payments. A draft claims nothing, so another draft never blocks an issue and never makes an issued Superbill out of date; a voided one has stopped claiming. The spec wrote "Superbills that are not void", which reads drafts in; issued is what it meant, since only an issued Superbill states anything to a payer. Issuing is refused past that, by the BFF, with a structured error. It is the boundary that can enforce it, and a screen's own sum is a warning at most.
 
 A Superbill is a receipt. A receipt for money the Practice did not receive is a false statement on a document a Client mails to an insurer, and the Practice's name is on it. The Engagement is the unit, not the Contract or the Invoice, because a payer cares about the care and not about how the Practice split its bills. A Practice that bills by hand and one that bills by card are held to the same rule, because both record a Payment.
 
