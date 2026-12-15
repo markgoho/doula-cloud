@@ -57,6 +57,9 @@ const (
 	// AddressScaleVar is the switch holding a whole number above zero
 	// that every per-address rate-limit cap is multiplied by.
 	AddressScaleVar = "E2E_ADDRESS_RATE_LIMIT_SCALE"
+	// ClearinghouseVar is the switch that, set to "1", mounts the seam a
+	// spec scripts the clearinghouse Fake through (clearinghouse.Seam).
+	ClearinghouseVar = "E2E_CLEARINGHOUSE_SEAM"
 	// MarkerVar is the stack's mark in the environment: the Firebase
 	// Auth emulator's address.
 	MarkerVar = "FIREBASE_AUTH_EMULATOR_HOST"

@@ -50,6 +50,12 @@ const withPayers = (extra: Record<string, unknown> = {}, read: ClaimPaymentsPage
 });
 
 describe('payer payments beside the Invoice totals (#3477)', () => {
+	it('shows what payers paid to a Practice no Client has been billed by', async () => {
+		render(Page, withPayers({ items: [], totals: undefined }));
+
+		await expect.element(testPage.getByText('Paid by payers so far: $143.75')).toBeVisible();
+	});
+
 	it('shows one line per payer, labeled by its name, with a way to the deposits', async () => {
 		render(Page, withPayers());
 

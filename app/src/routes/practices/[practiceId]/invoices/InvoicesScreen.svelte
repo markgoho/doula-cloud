@@ -689,6 +689,10 @@
 				<PayerPaymentsTotals read={data?.payerPayments} days={data?.days} />
 			{/if}
 		</div>
+	{:else if isBookEmpty && data?.payerPayments}
+		<div class="totals">
+			<PayerPaymentsTotals read={data?.payerPayments} days={data?.days} />
+		</div>
 	{/if}
 
 	<!-- Under the title row, with the button still there to try again. -->

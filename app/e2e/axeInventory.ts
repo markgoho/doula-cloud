@@ -24,7 +24,18 @@ export interface ScannedElsewhere extends ListedRoute {
 /*
  * Scanned by another spec, against the same WCAG_TAGS (wcag.ts).
  */
-export const SCANNED_ELSEWHERE: ScannedElsewhere[] = [];
+const OWNER_PATH_REASON =
+	"Reached only by the Owner's whole path to being paid, which the fake clearinghouse lets the e2e stack walk (#3477): the agreement, a live enrollment, a confirmed Payer, a sent Claim and the payer's 835. It is scanned in that walk, at 1280px and at 320px, in the state the walk leaves it in.";
+
+export const SCANNED_ELSEWHERE: ScannedElsewhere[] = [
+	{
+		route: 'practices/[practiceId]/engagements/[engagementId]/claims/[claimId]',
+		reason: OWNER_PATH_REASON,
+		spec: 'claims-owner-path.e2e.ts'
+	},
+	{ route: 'practices/[practiceId]/claim-payments', reason: OWNER_PATH_REASON, spec: 'claims-owner-path.e2e.ts' },
+	{ route: 'practices/[practiceId]/enrollment-tasks/[taskId]', reason: OWNER_PATH_REASON, spec: 'claims-owner-path.e2e.ts' }
+];
 
 /*
  * Not scanned, and each is a decision rather than an oversight.
@@ -43,21 +54,6 @@ export const NOT_SCANNED: ListedRoute[] = [
 		route: 'practices/[practiceId]/clients/[clientId]/details/check',
 		reason:
 			"Reached only through a details run: opened with no run in progress it sends the reader back to the record's Details. Swept at 320px by the route continuum check and specified in client-details.svelte.spec.ts."
-	},
-	{
-		route: 'practices/[practiceId]/engagements/[engagementId]/claims/[claimId]',
-		reason:
-			'A Claim draft exists only on an Engagement with a confirmed New York Medicaid Payer, a live enrollment and a Visit with a duration, none of which the e2e Practice seeds, and nothing links to it until the Engagement page lists Claims. Swept at 320px by the route continuum check on hostile content and specified in claim-draft.svelte.spec.ts.'
-	},
-	{
-		route: 'practices/[practiceId]/claim-payments',
-		reason:
-			'Shows what payers paid, which arrives by a Stedi remittance webhook the e2e stack does not send (#3477), so the e2e Practice holds no deposit to draw. Swept at 320px by the route continuum check on hostile content and specified in claim-payments.svelte.spec.ts.'
-	},
-	{
-		route: 'practices/[practiceId]/enrollment-tasks/[taskId]',
-		reason:
-			'Reached only with a task the clearinghouse reported, which arrives by a Stedi webhook the e2e stack does not send (#3470). Swept at 320px, in three trees, by the route continuum check and specified in enrollment-task.svelte.spec.ts.'
 	},
 	{ route: 'practices/[practiceId]/on-call/cannot-be-reached/when', reason: CANNOT_BE_REACHED_REASON },
 	{ route: 'practices/[practiceId]/on-call/cannot-be-reached/cover', reason: CANNOT_BE_REACHED_REASON },

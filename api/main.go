@@ -482,6 +482,12 @@ func main() {
 	deps.NudgeEnqueuer = nudgeEnqueuer
 
 	handler, _, _ := routes(deps)
+	// coverage:ignore reason: main's wiring; stackswitch's own tests cover the switch and the gate
+	handler, err = stackswitch.ClearinghouseSeam(context.Background(), os.Getenv, db, clearinghouseClient, handler)
+	if err != nil {
+		// coverage:ignore reason: main's wiring; stackswitch's own tests cover the refusal
+		log.Fatalf("clearinghouse seam: %v", err)
+	}
 	server := &http.Server{
 		Addr:              ":" + port,
 		Handler:           handler,
