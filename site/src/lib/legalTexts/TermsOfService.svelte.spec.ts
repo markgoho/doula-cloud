@@ -26,8 +26,11 @@ describe('the Terms of 2027-01-01 (#3409)', () => {
 	it('make a practice covered from its first electronic eligibility check or claim, through DoulaCloud or not', async () => {
 		const { container } = await render(TermsOfService20270101, { effective: '2027-01-01' });
 		const text = normalized(container.textContent);
-		expect(text).toContain('A practice is a covered entity under HIPAA from its first electronic eligibility check or claim');
-		expect(text).toContain('whether it does so through DoulaCloud or any other way');
+		expect(text).toContain(
+			'A practice becomes a covered entity under HIPAA the first time it sends a standard transaction electronically, such as an eligibility check'
+		);
+		expect(text).toContain('whether it sends it through DoulaCloud or any other way');
+		expect(text).toContain('whether or not an Owner has agreed to this version yet');
 		expect(text).toContain('before your first electronic eligibility check or claim through DoulaCloud');
 		expect(text).not.toContain('signs no business associate agreement');
 		expect(text).not.toContain('Tell us before');
@@ -41,7 +44,7 @@ describe('the Terms of 2027-01-01 (#3409)', () => {
 		await expect
 			.element(
 				testPage.getByText(
-					'does not use Stripe Invoicing, Stripe Billing or Stripe Tax for its clients, and does not raise an invoice to a client from its own Stripe Dashboard',
+					'must not use Stripe Invoicing, Stripe Billing or Stripe Tax for its clients, or raise an invoice to a client from its own Stripe Dashboard',
 					{ exact: false }
 				)
 			)
@@ -52,21 +55,25 @@ describe('the Terms of 2027-01-01 (#3409)', () => {
 	// 162.923(c) ask of a business associate agreement; the table in
 	// docs/copy/terms-of-service-page.md maps each to its rule.
 	it.each([
-		['the scope', 'It applies only to the extent your practice is a covered entity'],
+		['the scope', 'it applies only to the extent your practice is a covered entity'],
 		['permitted uses', 'only to provide DoulaCloud to your practice'],
 		['management and administration', 'for our own proper management and administration'],
-		['no use beyond the Privacy Rule', "in a way that would break HIPAA's Privacy Rule if your practice did it"],
+		[
+			'no use beyond the Privacy Rule',
+			"Apart from our own management and administration as allowed above, we never use or disclose it in a way that would break HIPAA's Privacy Rule if your practice did it"
+		],
 		['safeguards', 'as the Security Rule (45 CFR part 164, subpart C) requires of a business associate'],
 		['reporting a breach', 'no later than 30 calendar days after we discover it'],
 		['subcontractors', 'it agrees in writing to the same restrictions and conditions that bind us here'],
-		['Stripe as a payment processor', 'Stripe is not our subcontractor under this agreement'],
+		['Stripe as a payment processor', 'Stripe does not act as our subcontractor when it processes a payment'],
 		['access, amendment and accounting', 'within 5 business days of its asking'],
 		['a copy to the client', 'we send a copy straight to the client or to the person the client names'],
 		['Privacy Rule duties', 'we do it as the Rule requires of your practice'],
 		['transaction standards', 'we comply with 45 CFR part 162'],
 		['the Secretary', 'available to the Secretary of Health and Human Services'],
 		['termination', 'If we break a material term of this agreement, your practice may end these terms'],
-		['return or destruction', 'the protections of this agreement continue for it']
+		['return or destruction', 'Where returning or destroying any protected health information is infeasible'],
+		['breach report contents', 'with the name of each person affected']
 	])('hold the business associate term on %s', async (_term, words) => {
 		const { container } = await render(TermsOfService20270101, { effective: '2027-01-01' });
 		expect(normalized(container.textContent)).toContain(words);

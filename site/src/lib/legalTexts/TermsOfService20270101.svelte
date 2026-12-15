@@ -176,17 +176,18 @@ site/src/lib/legalTexts.ts, all in one commit.
 
 <PageSection heading="HIPAA and insurance billing">
 	<p>
-		A practice is a covered entity under HIPAA from its first electronic eligibility check or claim:
-		the first time it checks a client's coverage with Medicaid or an insurer electronically, or sends
-		one a claim electronically. That is true whether it does so through {PRODUCT_NAME} or any other
-		way. A practice that bills only its clients, and sends neither, is
-		not a covered entity.
+		A practice becomes a covered entity under HIPAA the first time it sends a standard transaction
+		electronically, such as an eligibility check that asks Medicaid or an insurer whether a client is
+		covered, or a claim. That is true whether it sends it through {PRODUCT_NAME} or any other way. A
+		practice that bills only its clients, and sends no such transaction, is not a covered entity.
 	</p>
 	<p>
-		If your practice is a covered entity, we are its business associate, and the business associate
-		agreement below applies. It is part of these terms. It applies only to the extent your practice
-		is a covered entity, and from the date this version takes effect or the date your practice
-		becomes one, whichever is later. Your practice does not need to tell us first.
+		If your practice is a covered entity, we are its business associate (a company that handles
+		health information for it), and the business associate agreement below applies. It is part of
+		these terms, and it applies only to the extent your practice is a covered entity. It binds us from
+		the date this version takes effect or the date your practice becomes a covered entity, whichever
+		is later, whether or not an Owner has agreed to this version yet. Your practice does not need to
+		tell us first.
 	</p>
 	<p>
 		An Owner agrees to the business associate agreement in {PRODUCT_NAME} before your first
@@ -197,10 +198,9 @@ site/src/lib/legalTexts.ts, all in one commit.
 
 <PageSection heading="The Stripe services a covered practice does not use">
 	<p>
-		A practice that bills insurance, or that is otherwise a covered entity under HIPAA, does not use
-		Stripe Invoicing, Stripe Billing or Stripe Tax for its clients, and does not raise an invoice to a
-		client from its own Stripe Dashboard. Invoices to clients are raised in {PRODUCT_NAME}, and Stripe
-		takes only the payment.
+		A practice that is a covered entity under HIPAA must not use Stripe Invoicing, Stripe Billing or
+		Stripe Tax for its clients, or raise an invoice to a client from its own Stripe Dashboard. Invoices
+		to clients are raised in {PRODUCT_NAME}, and Stripe takes only the payment.
 	</p>
 	<p>
 		Stripe's terms bar these Stripe services in connection with protected health information, and we
@@ -219,15 +219,15 @@ site/src/lib/legalTexts.ts, all in one commit.
 	</p>
 	<p>
 		<strong>What we may do with protected health information.</strong> We create, receive, keep and
-		send it only to provide {PRODUCT_NAME} to your practice, as these terms and the Privacy Policy
-		describe: its records of clients, visits, plans, contracts, invoices and messages, and the
-		eligibility checks, claims and remittances {PRODUCT_NAME} handles for it. We may also use it for
-		our own proper management and administration, and to carry out our legal responsibilities. We
-		disclose it for those only where the law requires it, or where the person who receives it has
-		promised us in writing to keep it confidential, to use it only for the reason we gave it, and to
-		tell us of any breach of that confidence. We never use or disclose it in a way that would break
-		HIPAA's Privacy Rule if your practice did it, we use and disclose only the minimum necessary, and
-		we never sell it.
+		send it only to provide {PRODUCT_NAME} to your practice, as these terms describe: its records of
+		clients, visits, plans, contracts, invoices and messages, and the eligibility checks, claims and
+		remittances {PRODUCT_NAME} handles for it. We may also use it for our own proper management and
+		administration, and to carry out our legal responsibilities. We disclose it for those only where
+		the law requires it. Otherwise, the person who receives it must first promise us in writing to
+		keep it confidential, to use it only for the reason we gave it, and to tell us of any breach of
+		that confidence. Apart from our own management and administration as allowed above, we never use
+		or disclose it in a way that would break HIPAA's Privacy Rule if your practice did it. We use and
+		disclose only the minimum necessary, and we never sell it.
 	</p>
 	<p>
 		<strong>Safeguards.</strong> We protect electronic protected health information as the Security
@@ -237,32 +237,33 @@ site/src/lib/legalTexts.ts, all in one commit.
 	<p>
 		<strong>Telling your practice what went wrong.</strong> We tell your practice's Owners of any use
 		or disclosure of its protected health information that this agreement does not allow, and of any
-		security incident, once we know of it. For a breach of unsecured protected health information, we
-		tell them without unreasonable delay, and no later than 30 calendar days after we discover it,
-		with each person affected and what else 45 CFR 164.410 asks for, as we learn it. This paragraph is
-		already notice of the attempts that reach no protected health information, such as pings, port
-		scans and failed sign-ins, and we do not report each one.
+		security incident, without unreasonable delay after we discover it. For a breach of unsecured
+		protected health information, we tell them no later than 30 calendar days after we discover it,
+		with the name of each person affected, as far as we can identify them, and what else 45 CFR
+		164.410 asks for, as we learn it. This paragraph is already notice of the attempts that reach no
+		protected health information, such as pings, port scans and failed sign-ins, and we do not report
+		each one.
 	</p>
 	<p>
 		<strong>Our subcontractors.</strong> Before a subcontractor creates, receives, keeps or sends
 		protected health information for us, it agrees in writing to the same restrictions and conditions
-		that bind us here. Google Cloud, where {PRODUCT_NAME} runs and keeps its data, has. The
-		clearinghouse that carries eligibility checks and claims to payers will, before it carries any.
+		that bind us here. Google Cloud, where {PRODUCT_NAME} runs and keeps its data, has signed that
+		agreement. The clearinghouse that carries eligibility checks and claims to payers signs it before
+		it carries any.
 	</p>
 	<p>
-		<strong>Stripe.</strong> We may disclose protected health information to Stripe, Inc. as a
-		payment processor, only to the extent needed to process a client's payment to your practice, and
-		only the minimum necessary (45 CFR 164.502(b)). Stripe is not our subcontractor under this
-		agreement, because processing a consumer's payment is an activity that 42 U.S.C. 1320d-8 excepts
-		from HIPAA's business associate rules.
+		<strong>Stripe.</strong> We may disclose protected health information to Stripe as a payment
+		processor, only to the extent needed to process a client's payment to your practice, and only the
+		minimum necessary (45 CFR 164.502(b)). Stripe does not act as our subcontractor when it processes
+		a payment, an activity that 42 U.S.C. 1320d-8 excepts from HIPAA's business associate rules.
 	</p>
 	<p>
-		<strong>A client's access, corrections and accounting.</strong> Your practice can see, correct and
-		download each client's record in {PRODUCT_NAME} at any time. Where your practice needs something
-		from us to answer a client under 45 CFR 164.524, 164.526 or 164.528, we give it to your practice,
-		make the correction it asks for, or give it what it needs to account for our disclosures, within 5
-		business days of its asking. When your practice directs us to, we send a copy straight to the
-		client or to the person the client names.
+		<strong>A client's access, corrections and accounting.</strong> Your practice can see and correct
+		its clients' records in {PRODUCT_NAME}, and download them, at any time. Where your practice needs
+		something from us to answer a client under 45 CFR 164.524, 164.526 or 164.528, we give it to your
+		practice, make the correction it asks for, or give it what it needs to account for our
+		disclosures, within 5 business days of its asking. When your practice directs us to, we send a
+		copy straight to the client or to the person the client names.
 	</p>
 	<p>
 		<strong>Your practice's duties that we carry out.</strong> Where we carry out a duty your practice
@@ -280,15 +281,16 @@ site/src/lib/legalTexts.ts, all in one commit.
 	</p>
 	<p>
 		<strong>Ending the agreement.</strong> If we break a material term of this agreement, your
-		practice may end these terms, and Leaving says how it takes everything with it. When these terms
-		end, your practice takes its export, and deletion erases every client's record. If the law requires
-		us to keep any protected health information after that, the protections of this agreement continue
-		for it, and we use it only for the reason it is kept.
+		practice may end these terms, and Leaving says how it takes everything with it. However these
+		terms end, your Owners can download the export first, and then every client's record is erased, as
+		Leaving describes. Where returning or destroying any protected health information is infeasible,
+		including what stays after deletion and our backups until they expire, the protections of this
+		agreement continue for it, and we use it only for the reason it is kept.
 	</p>
 	<p>
 		<strong>How it is read.</strong> We are not your practice's agent. This agreement is read so that
-		it complies with HIPAA's rules as they stand, including the Privacy Rule changes published on
-		November 19, 2026 (91 FR 74848).
+		it complies with HIPAA's rules as amended from time to time, including the Privacy Rule changes
+		published on November 19, 2026 (91 FR 74848).
 	</p>
 </PageSection>
 
