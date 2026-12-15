@@ -1,0 +1,306 @@
+// Package payerrates owns the facts about what a payer pays a doula for
+// (ADR-0074): the payer and its jurisdiction, each billable service's codes
+// and modifiers, its rates in cents by region and effective date, its
+// limits, and the sources with the date each was read. They live in one
+// JSON file the BFF embeds. app/ and site/ read byte-identical copies that
+// `bun run --cwd app sync-payer-rates` writes, and a parity spec in each
+// fails the build when a copy differs. A rate is never edited in place: a
+// change adds a dated row and ends the one it replaces.
+package payerrates
+
+import (
+	_ "embed"
+	"encoding/json/v2"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+)
+
+//go:embed rates.json
+var ratesFile []byte
+
+// Kind is what sort of payer a record is.
+type Kind string
+
+// The payer kinds. A commercial payer carries codes and no rates.
+const (
+	KindMedicaid   Kind = "medicaid"
+	KindCommercial Kind = "commercial"
+)
+
+// LimitKind names how a Limit counts. A limit the model cannot express yet
+// is not a Limit: it is recorded as unmodeled, with its source, and the
+// check warns and never refuses on it.
+type LimitKind string
+
+// KindCount caps how many of a service's unit a Period allows.
+const KindCount LimitKind = "count"
+
+// Period is the span a Limit or a Pool counts over.
+type Period string
+
+// The periods a limit counts over.
+const (
+	PerPregnancy Period = "pregnancy"
+	PerYear      Period = "year"
+)
+
+// File is the whole rates file.
+type File struct {
+	Version int     `json:"version"`
+	Payers  []Payer `json:"payers"`
+}
+
+// Payer is one payer's record. A Medicaid payer names its jurisdiction, a
+// state's two letters or DC.
+type Payer struct {
+	ID           string    `json:"id"`
+	Name         string    `json:"name"`
+	Kind         Kind      `json:"kind"`
+	Jurisdiction string    `json:"jurisdiction,omitempty"`
+	Status       string    `json:"status"`
+	Regions      []string  `json:"regions"`
+	Services     []Service `json:"services"`
+	Pools        []Pool    `json:"pools"`
+	Sources      []Source  `json:"sources"`
+	CheckedOn    string    `json:"checkedOn"`
+	RecheckBy    string    `json:"recheckBy"`
+}
+
+// Service is one billable service. Codes holds more than one when the payer
+// accepts any of them for the same service. Modifiers are their own field.
+type Service struct {
+	ID        string   `json:"id"`
+	Codes     []string `json:"codes"`
+	Modifiers []string `json:"modifiers"`
+	Unit      string   `json:"unit"`
+	Limits    []Limit  `json:"limits"`
+	Rates     []Rate   `json:"rates"`
+}
+
+// Rate is a rate in whole cents for a region from EffectiveFrom, through
+// EffectiveTo when it has been superseded. Both are ISO dates, and both days
+// count.
+type Rate struct {
+	Region        string `json:"region"`
+	Cents         int    `json:"cents"`
+	EffectiveFrom string `json:"effectiveFrom"`
+	EffectiveTo   string `json:"effectiveTo,omitempty"`
+}
+
+// Limit caps a service.
+type Limit struct {
+	Kind LimitKind `json:"kind"`
+	Max  int       `json:"max"`
+	Per  Period    `json:"per"`
+}
+
+// Pool is a cap shared by several of a payer's services.
+type Pool struct {
+	ID         string   `json:"id"`
+	ServiceIDs []string `json:"serviceIds"`
+	Max        int      `json:"max"`
+	Per        Period   `json:"per"`
+}
+
+// Source is a page a fact was read from, and the day it was read.
+type Source struct {
+	URL     string `json:"url"`
+	Title   string `json:"title"`
+	Checked string `json:"checked"`
+}
+
+var isoDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+
+// Parse reads and checks a rates file.
+func Parse(data []byte) (File, error) {
+	var file File
+	if err := json.Unmarshal(data, &file, json.RejectUnknownMembers(true)); err != nil {
+		return File{}, fmt.Errorf("payer rates: %w", err)
+	}
+	if err := file.validate(); err != nil {
+		return File{}, err
+	}
+	return file, nil
+}
+
+var load = sync.OnceValues(func() (File, error) { return Parse(ratesFile) })
+
+// Load is the embedded file, parsed once. A bad file fails every test that
+// reads it, so a bad edit never reaches a running BFF.
+func Load() (File, error) { return load() }
+
+// Must is Load for package-level use: the embedded file is checked by this
+// package's tests, so an error here is a build that should not have shipped.
+func Must() File {
+	file, err := Load()
+	if err != nil {
+		// coverage:ignore reason: the embedded file is parsed by TestEmbeddedFileParses, so this cannot ship
+		panic(err)
+	}
+	return file
+}
+
+func (f File) validate() error {
+	seen := map[string]bool{}
+	for _, payer := range f.Payers {
+		if seen[payer.ID] {
+			return fmt.Errorf("payer rates: %s is listed twice", payer.ID)
+		}
+		seen[payer.ID] = true
+		if err := payer.validate(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (p Payer) validate() error {
+	if p.Kind == KindMedicaid && p.Jurisdiction == "" {
+		return fmt.Errorf("payer rates: %s is Medicaid and names no jurisdiction", p.ID)
+	}
+	for _, date := range []string{p.CheckedOn, p.RecheckBy} {
+		if !isoDate.MatchString(date) {
+			return fmt.Errorf("payer rates: %s has the date %q, not an ISO date", p.ID, date)
+		}
+	}
+	ids := map[string]bool{}
+	for _, service := range p.Services {
+		if ids[service.ID] {
+			return fmt.Errorf("payer rates: %s lists %s twice", p.ID, service.ID)
+		}
+		ids[service.ID] = true
+		if err := service.validate(p); err != nil {
+			return err
+		}
+	}
+	for _, pool := range p.Pools {
+		for _, id := range pool.ServiceIDs {
+			if !ids[id] {
+				return fmt.Errorf("payer rates: %s pools %s, which it does not list", p.ID, id)
+			}
+		}
+	}
+	for _, source := range p.Sources {
+		if !isoDate.MatchString(source.Checked) {
+			return fmt.Errorf("payer rates: %s has a source read on %q, not an ISO date", p.ID, source.Checked)
+		}
+	}
+	return nil
+}
+
+func (s Service) validate(p Payer) error {
+	for index, rate := range s.Rates {
+		if !slices.Contains(p.Regions, rate.Region) {
+			return fmt.Errorf("payer rates: %s %s has a rate for %s, which the payer does not price by", p.ID, s.ID, rate.Region)
+		}
+		if !isoDate.MatchString(rate.EffectiveFrom) || (rate.EffectiveTo != "" && !isoDate.MatchString(rate.EffectiveTo)) {
+			return fmt.Errorf("payer rates: %s %s has a rate with a date that is not an ISO date", p.ID, s.ID)
+		}
+		if rate.EffectiveTo != "" && rate.EffectiveTo < rate.EffectiveFrom {
+			return fmt.Errorf("payer rates: %s %s has a rate that ends before it starts", p.ID, s.ID)
+		}
+		for _, other := range s.Rates[:index] {
+			if overlaps(rate, other) {
+				return fmt.Errorf("payer rates: %s %s has two rates in force together for %s", p.ID, s.ID, rate.Region)
+			}
+		}
+	}
+	if len(s.Rates) > 0 {
+		for _, region := range p.Regions {
+			if !slices.ContainsFunc(s.Rates, func(r Rate) bool { return r.Region == region }) {
+				return fmt.Errorf("payer rates: %s %s has no rate for %s", p.ID, s.ID, region)
+			}
+		}
+	}
+	return nil
+}
+
+func overlaps(a, b Rate) bool {
+	if a.Region != b.Region {
+		return false
+	}
+	return (a.EffectiveTo == "" || b.EffectiveFrom <= a.EffectiveTo) && (b.EffectiveTo == "" || a.EffectiveFrom <= b.EffectiveTo)
+}
+
+// Payer finds a payer by id.
+func (f File) Payer(id string) (Payer, bool) {
+	for _, payer := range f.Payers {
+		if payer.ID == id {
+			return payer, true
+		}
+	}
+	return Payer{}, false
+}
+
+// Medicaid finds a jurisdiction's Medicaid payer.
+func (f File) Medicaid(jurisdiction string) (Payer, bool) {
+	for _, payer := range f.Payers {
+		if payer.Kind == KindMedicaid && payer.Jurisdiction == jurisdiction {
+			return payer, true
+		}
+	}
+	return Payer{}, false
+}
+
+// Service finds a payer's service by id.
+func (p Payer) Service(id string) (Service, bool) {
+	for _, service := range p.Services {
+		if service.ID == id {
+			return service, true
+		}
+	}
+	return Service{}, false
+}
+
+// RateOn is the rate in force for a region on a date of service (an ISO
+// date), never "the current rate". A claim's amount comes from here.
+func (s Service) RateOn(region, date string) (Rate, bool) {
+	for _, rate := range s.Rates {
+		if rate.Region == region && rate.EffectiveFrom <= date && (rate.EffectiveTo == "" || date <= rate.EffectiveTo) {
+			return rate, true
+		}
+	}
+	return Rate{}, false
+}
+
+// Code is the service's codes as a person says them: one code, or "59409,
+// 59514 or 59612", then its modifiers. Empty when the payer names no code.
+func (s Service) Code() string {
+	var codes string
+	switch len(s.Codes) {
+	case 0:
+		return ""
+	case 1:
+		codes = s.Codes[0]
+	default:
+		last := len(s.Codes) - 1
+		codes = strings.Join(s.Codes[:last], ", ") + " or " + s.Codes[last]
+	}
+	switch {
+	case len(s.Modifiers) == 0:
+		return codes
+	case len(s.Codes) > 1:
+		return codes + " with " + strings.Join(s.Modifiers, " ")
+	default:
+		return codes + " " + strings.Join(s.Modifiers, " ")
+	}
+}
+
+// PastRecheck lists the payers whose recheckBy is before date, so a rate
+// nobody has reread since it expired fails the build instead of lingering.
+func (f File) PastRecheck(date string) []string {
+	var past []string
+	for _, payer := range f.Payers {
+		if payer.RecheckBy < date {
+			past = append(past, payer.ID)
+		}
+	}
+	return past
+}
+
+// SuperbillPayerID is the payer whose services are the codes a superbill
+// line may carry. It names codes and no rates.
+const SuperbillPayerID = "superbill-default"

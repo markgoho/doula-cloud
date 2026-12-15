@@ -586,3 +586,9 @@ Stripe says all of this is changeable later, and it is.
 ## First-time setup
 
 There is no wizard. `scripts/stripe-setup.sh` was retired in `e1ff4eb` once the deployed service was pointed at Stripe; only `scripts/stripe-listen.sh` remains. Copy `app/.env.example` to `app/.env.local` and fill it from the sections above: the Sandbox API key and Price id from the Stripe dashboard, the three webhook secrets from one `stripe listen --print-secret`, and the Mailgun key paired with the account's sandbox domain.
+
+## The payer rates file
+
+`api/internal/payerrates/rates.json` holds what each payer pays a doula for (ADR-0074, #3462): codes with modifiers as their own field, units, rates in cents by region and effective date, limits, and sources with the date each was read. The BFF embeds it with `go:embed`. `app/src/lib/payerRates.json` and `site/src/lib/payerRates.json` are generated copies; each has a parity spec that fails the build when it differs. It holds no variable and no secret.
+
+**How it is updated.** Add a dated row (never edit a rate in place; end the row it replaces with `effectiveTo`), move the jurisdiction's `checkedOn` and `recheckBy`, run `bun run --cwd app sync-payer-rates`, and commit all three files in one PR. A jurisdiction past its `recheckBy` fails the build in `api/` and in `site/`.

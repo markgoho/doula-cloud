@@ -14,6 +14,7 @@
 		"sync-icons": "bun scripts/sync-icons.ts",
 		"sync-fonts": "bun scripts/sync-fonts.ts",
 		"sync-common-passwords": "bun scripts/sync-common-passwords.ts",
+		"sync-payer-rates": "bun scripts/sync-payer-rates.ts",
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "bunx --bun svelte-kit sync || echo ''",
