@@ -1,6 +1,7 @@
 package main
 
 import (
+	"doula-cloud/api/internal/billingneeds"
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/outbox"
@@ -57,6 +58,9 @@ const (
 	// sweep of the endpoint's rate-limit rows, neither nudged.
 	consultationRequestExpiryPath = "/api/internal/consultation-requests/expire-waiting"
 	consultationRequestBucketPath = "/api/internal/consultation-requests/sweep-rate-limits"
+	// #3471: the 60- and 14-day reminders for dates the law sets, not nudged:
+	// the dates are weeks out and nobody waits on the scan.
+	billingDateReminderPath = "/api/internal/billing/queue-date-reminders"
 )
 
 // outboxRegistrations is every outbox the BFF serves (ADR-0010), in one
@@ -316,6 +320,14 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Path:   consultationRequestBucketPath,
 			Door:   outbox.NotificationDoor,
 			Worker: consultationrequest.BucketSweeper{},
+		},
+		{
+			// #3471: queues the 60- and 14-day reminders (ADR-0043) for each
+			// Certification Statement and revalidation date inside them; the
+			// staff notice outbox sends them.
+			Path:   billingDateReminderPath,
+			Door:   outbox.NotificationDoor,
+			Worker: billingneeds.Reminders{},
 		},
 		{
 			// #443's site rebuild, under /api/internal/site for the same

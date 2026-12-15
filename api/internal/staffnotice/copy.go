@@ -139,6 +139,18 @@ func enrollmentTaskAssignedText(link string) string {
 		"If you have questions, reply to this email.\n"
 }
 
+// billingDateDueSubject and billingDateDueText are the mail for a date the
+// law sets coming due (#3471), at 60 and again at 14 days. One text for both:
+// it names no date, doula, payer or program; the page, one sign-in away, does.
+const billingDateDueSubject = "A date is coming due on DoulaCloud"
+
+func billingDateDueText(link string) string {
+	return "Hello,\n\n" +
+		"A date for insurance billing is coming due at your practice on DoulaCloud. This link opens it:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
 func visitReassignedFromText(link string, isEndedContractor bool) string {
 	if isEndedContractor {
 		return "Hello,\n\n" +

@@ -74,6 +74,7 @@ function refusal(body: string): Response {
 
 const { practiceId } = fixture.params;
 
+const noBillingNeeds = { tasks: [], rejections: [], dates: [] };
 const noneWaiting = { total: 0, datedCount: 0, undatedCount: 0, items: [], hasMore: false };
 
 interface SetupOptions {
@@ -116,6 +117,8 @@ async function setup({
 			members: [{ staffId: 's1' }, { staffId: 's2' }],
 			invitations: { items: [{ expired: true }], hasMore: false }
 		}),
+		// Before `billing`: its path holds `/billing` (#3471).
+		'billing-needs-you': jsonResponse(noBillingNeeds),
 		// Before `billing`: its path holds `/billing` (#1589).
 		'billing-mode': jsonResponse({}),
 		billing: jsonResponse({ balance: 12, ledger: { items: [], hasMore: false } }),
@@ -708,6 +711,69 @@ describe('the Practice landing page', () => {
 		});
 
 		await expect.element(testPage.getByText('Showing the newest 1.')).toBeVisible();
+	});
+
+	// #3471: derived by the BFF on every read; the Owner or Admin sees it only
+	// while something needs her.
+	it('lists what billing needs, each line opening where the work is done', async () => {
+		await setup({
+			overrides: {
+				'billing-needs-you': jsonResponse({
+					tasks: [{ id: 't1', payerName: 'NY Medicaid', assignedTo: 'Priya Raman' }],
+					rejections: [{ id: 'r1', payerName: 'NY Medicaid', transactionType: 'claims', note: '' }],
+					dates: [
+						{ kind: 'certification_statement', staffId: 's9', doulaName: 'Priya Raman', payerName: '', dueOn: '2027-04-01', daysLeft: 20 },
+						{ kind: 'revalidation', staffId: 's9', doulaName: 'Priya Raman', payerName: 'NY Medicaid', dueOn: '2027-03-01', daysLeft: -1 }
+					]
+				})
+			}
+		});
+
+		await expect.element(testPage.getByRole('heading', { name: 'Billing needs you' })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'NY Medicaid enrollment task, waiting on Priya Raman' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/enrollment-tasks/t1`);
+		await expect
+			.element(testPage.getByRole('link', { name: 'NY Medicaid turned down enrolling for claims' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/settings/billing-setup`);
+		await expect
+			.element(testPage.getByRole('link', { name: 'Priya Raman: Certification Statement renewal is due 2027-04-01, in 20 days' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/staff/s9/program-enrollments`);
+		await expect
+			.element(testPage.getByRole('link', { name: 'Priya Raman: NY Medicaid revalidation was due 2027-03-01' }))
+			.toBeVisible();
+	});
+
+	it('words an unassigned task, a date due today and a date due tomorrow', async () => {
+		await setup({
+			overrides: {
+				'billing-needs-you': jsonResponse({
+					tasks: [{ id: 't1', payerName: 'NY Medicaid', assignedTo: '' }],
+					rejections: [{ id: 'r1', payerName: 'NY Medicaid', transactionType: 'bespoke', note: '' }],
+					dates: [
+						{ kind: 'revalidation', staffId: 's9', doulaName: 'Priya Raman', payerName: 'NY Medicaid', dueOn: '2027-03-10', daysLeft: 0 },
+						{ kind: 'revalidation', staffId: 's8', doulaName: 'Lena Vasquez', payerName: 'NY Medicaid', dueOn: '2027-03-11', daysLeft: 1 }
+					]
+				})
+			}
+		});
+
+		await expect.element(testPage.getByRole('link', { name: 'NY Medicaid enrollment task, nobody has it yet' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'NY Medicaid turned down enrolling for bespoke' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Priya Raman: NY Medicaid revalidation is due today' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: /in 1 day$/ })).toBeVisible();
+	});
+
+	it('draws no billing block when nothing needs her, and says so when it cannot be read', async () => {
+		await setup();
+		await expect.element(testPage.getByRole('heading', { name: 'Your people' })).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Billing needs you' }).elements()).toHaveLength(0);
+	});
+
+	it('says so when what billing needs cannot be read', async () => {
+		await setup({ overrides: { 'billing-needs-you': refusal('nope') } });
+
+		await expect.element(testPage.getByText('Could not load what billing needs just now.')).toBeVisible();
 	});
 
 	it('draws no declined block when nothing waits', async () => {

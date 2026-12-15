@@ -407,6 +407,15 @@ function respondForPopulatedPractice(path: string): Response {
 	// status. A Practice that has not chosen one answers with no
 	// `billingMode`, which is the state the card asks in. This path holds
 	// `/billing`, so it is answered before the Credits branch below.
+	if (path.includes('/billing-needs-you')) {
+		return jsonResponse({
+			tasks: [{ id: 'task-1', payerName: 'New York State Medicaid fee-for-service', assignedTo: 'Charlene Boateng-Okonkwo' }],
+			rejections: [{ id: 'enrollment-1', payerName: 'New York State Medicaid fee-for-service', transactionType: 'remittance', note: '' }],
+			dates: [
+				{ kind: 'certification_statement', staffId: 'staff-2', doulaName: 'Charlene Boateng-Okonkwo', payerName: '', dueOn: '2027-02-28', daysLeft: 18 }
+			]
+		});
+	}
 	if (path.includes('/payments/billing-mode')) {
 		return jsonResponse({});
 	}

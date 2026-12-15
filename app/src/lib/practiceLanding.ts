@@ -17,6 +17,7 @@ import { loadPendingRequests } from './engagementRequest.js';
 import { countWaitingConsultationRequests } from './consultationRequest.js';
 import { loadClientCount } from './client.js';
 import { loadWaitingVisits, type WaitingVisits } from './waitingVisits.js';
+import { loadBillingNeeds, type BillingNeeds } from './billingNeeds.js';
 export type { Fetcher } from './fetcher.js';
 import { creditCount, loadBalance } from './billing.js';
 import { loadConnectStatus, type ConnectStatus } from './payments.js';
@@ -234,6 +235,10 @@ export interface PracticeLanding {
 	*/
 	consultationRequests: Block<RequestHealth>;
 	declined: Block<NoDoulaHealth>;
+	/*
+	 * What claims billing asks of an Owner or Admin (#3471).
+	 */
+	billingNeeds: Block<BillingNeeds>;
 	tonight: Block<TonightHealth>;
 	waiting: Block<WaitingVisits>;
 	/** Whether the hub shows the notice that recommends a second factor
@@ -368,7 +373,7 @@ export async function loadPracticeLanding(
 ): Promise<PracticeLanding> {
 	const { roles } = session;
 
-	const [offers, clientCount, roster, credit, connect, requests, consultationRequests, declined, tonight, waiting, secondFactorRecommended] = await Promise.all([
+	const [offers, clientCount, roster, credit, connect, requests, consultationRequests, declined, tonight, waiting, billingNeeds, secondFactorRecommended] = await Promise.all([
 		// An Offer goes to a Doula (#2141), so a caller without the role has
 		// none to answer and the hub draws no inbox for her: nothing to read.
 		isDoula(session) ? readOffers(fetcher, practiceId) : { open: [], any: false },
@@ -409,6 +414,7 @@ export async function loadPracticeLanding(
 			? block(async () => tonightFrom(await loadTonightRoster(fetcher, practiceId)))
 			: undefined,
 		canReadRoster(roles) ? block(() => loadWaitingVisits(fetcher, practiceId)) : undefined,
+		canReadRoster(roles) ? block(() => loadBillingNeeds(fetcher, practiceId)) : undefined,
 		canBeRecommendedASecondFactor(session)
 			? isSecondFactorRecommended(fetcher, practiceId)
 			: false
@@ -428,6 +434,7 @@ export async function loadPracticeLanding(
 		declined,
 		tonight,
 		waiting,
+		billingNeeds,
 		secondFactorRecommended
 	};
 }
