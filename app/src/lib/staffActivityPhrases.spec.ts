@@ -91,6 +91,7 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['enrollment_task_closed', 'Task from the clearinghouse closed', 'Task from the clearinghouse closed'],
 	['enrollment_task_uploaded', 'Signed form for an enrollment task uploaded', 'Signed form for an enrollment task uploaded'],
 	['erased', 'Client record erased', 'Client record erased'],
+	['erasure_finished', 'Held records deleted', 'Held records deleted'],
 	['founding_grant_issued', 'Founding member credits given', 'Founding member credits given'],
 	['invoice_medicaid_override', 'Invoice for Amara allowed as a service Medicaid does not cover', 'Invoice for the Client allowed as a service Medicaid does not cover'],
 	['invoice_notice_sent','Email to Amara about an Invoice', 'Email to the Client about an Invoice'],

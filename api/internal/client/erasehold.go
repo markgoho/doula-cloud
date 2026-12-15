@@ -1,0 +1,317 @@
+package client
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/staffauth"
+)
+
+// The wording the Client is told where fields are held, fixed by ADR-0031's
+// amendment (#1094). The second form is the same sentence for a Claim not yet
+// paid, when the day it ends is not known: the retention period counts from
+// the payment.
+const (
+	heldNoticeDated = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until %s. After that date, your doula can finish deleting them too."
+	heldNoticeOpen  = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until the period the law sets ends, which counts from the day the claim is paid. After that date, your doula can finish deleting them too."
+
+	msgNoHold         = "No records are held for this Client"
+	msgHoldFinished   = "These held records were already deleted"
+	msgHoldNotOverFmt = "These records must be kept until %s"
+	msgHoldUnpaid     = "These records must be kept until the claim is paid and the period the law sets ends"
+)
+
+// submittedClaimLines picks the lines of every frozen Claim version the
+// clearinghouse took (or still has queued) on an Engagement of the Client in
+// $1. A version the clearinghouse's own edits refused, or whose send gave up,
+// never reached a payer and holds nothing.
+const submittedClaimLines = `
+	FROM claim_lines l
+	JOIN claim_versions v ON v.id = l.version_id AND v.status = 'frozen'
+	JOIN claims c ON c.id = v.claim_id
+	JOIN engagements e ON e.id = c.engagement_id
+	WHERE e.client_id = $1
+	  AND EXISTS (SELECT 1 FROM claim_submissions s
+	               WHERE s.version_id = v.id AND s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FROM 'not_sent')`
+
+type submittedClaim struct {
+	payerID     string
+	paidOn      string
+	lastService string
+}
+
+func submittedClaims(ctx context.Context, tx *sql.Tx, clientID string) ([]submittedClaim, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT c.id, l.payer_id, COALESCE(c.paid_on::text, ''), max(l.service_date)::text`+submittedClaimLines+`
+		 GROUP BY c.id, l.payer_id, c.paid_on ORDER BY c.id`, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read submitted claims: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []submittedClaim
+	for rows.Next() {
+		var id string
+		var sc submittedClaim
+		if err := rows.Scan(&id, &sc.payerID, &sc.paidOn, &sc.lastService); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("client: scan submitted claim: %w", err)
+		}
+		out = append(out, sc)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: iterate submitted claims: %w", err)
+	}
+	return out, nil
+}
+
+// holdEnd is the day the latest of the Claims' retention periods ends, from
+// the payer's own rule in the rates file. A Claim whose period counts from a
+// payment not yet made, or whose payer states no period, keeps the hold open.
+func holdEnd(claims []submittedClaim) (until string, open bool) {
+	file := payerrates.Must()
+	for _, c := range claims {
+		payer, ok := file.Payer(c.payerID)
+		if !ok {
+			return "", true
+		}
+		end, ok := payer.Retention.Until(c.paidOn, c.lastService)
+		if !ok {
+			return "", true
+		}
+		until = max(until, end)
+	}
+	return until, false
+}
+
+// HeldSummary is what an Erasure that held fields tells the Owner, and
+// through her the Client: which fields, until when, and the fixed wording.
+type HeldSummary struct {
+	Until           *string `json:"until,omitempty"`
+	AwaitingPayment bool    `json:"awaitingPayment"`
+	Notice          string  `json:"notice"`
+}
+
+func summarize(claims []submittedClaim) HeldSummary {
+	until, open := holdEnd(claims)
+	if open {
+		return HeldSummary{AwaitingPayment: true, Notice: heldNoticeOpen}
+	}
+	day, _ := time.Parse(time.DateOnly, until)
+	return HeldSummary{Until: &until, Notice: fmt.Sprintf(heldNoticeDated, day.Format("January 2, 2006"))}
+}
+
+// holdClaimFields copies the fields a submitted Claim carried out of the
+// Client's row into her hold row, ahead of the redaction. It reports nil where
+// no Claim was submitted on one of her Engagements: nothing is held for a
+// Practice that merely could have billed.
+func holdClaimFields(ctx context.Context, tx *sql.Tx, practiceID, clientID string, now time.Time) (*HeldSummary, error) {
+	claims, err := submittedClaims(ctx, tx, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	if len(claims) == 0 {
+		return nil, nil //nolint:nilnil // nil summary is the answer: nothing is held
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO client_erasure_holds (client_id, practice_id, held_at, given_name, family_name, preferred_name, date_of_birth,
+		        address_line1, address_line2, address_locality, address_region, address_postal_code)
+		 SELECT id, $2, $3, given_name, family_name, preferred_name, date_of_birth,
+		        address_line1, address_line2, address_locality, address_region, address_postal_code
+		   FROM clients WHERE id = $1 AND practice_id = $2`, clientID, practiceID, now); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: hold claim fields: %w", err)
+	}
+	summary := summarize(claims)
+	return &summary, nil
+}
+
+// HeldFields are the held values, read only through the Owner's held-records
+// view.
+type HeldFields struct {
+	GivenName         *string `json:"givenName,omitempty"`
+	FamilyName        *string `json:"familyName,omitempty"`
+	PreferredName     *string `json:"preferredName,omitempty"`
+	DateOfBirth       *string `json:"dateOfBirth,omitempty"`
+	AddressLine1      *string `json:"addressLine1,omitempty"`
+	AddressLine2      *string `json:"addressLine2,omitempty"`
+	AddressLocality   *string `json:"addressLocality,omitempty"`
+	AddressRegion     *string `json:"addressRegion,omitempty"`
+	AddressPostalCode *string `json:"addressPostalCode,omitempty"`
+}
+
+// Hold is what an Owner reads of an erased Client's held records.
+type Hold struct {
+	Held            bool        `json:"held"`
+	HeldAt          *time.Time  `json:"heldAt,omitempty"`
+	Until           *string     `json:"until,omitempty"`
+	AwaitingPayment bool        `json:"awaitingPayment,omitempty"`
+	CanFinish       bool        `json:"canFinish,omitempty"`
+	FinishedAt      *time.Time  `json:"finishedAt,omitempty"`
+	Notice          string      `json:"notice,omitempty"`
+	Fields          *HeldFields `json:"fields,omitempty"`
+	MemberIDs       []string    `json:"memberIds,omitempty"`
+}
+
+func readHold(ctx context.Context, tx *sql.Tx, clientID string, forUpdate bool) (Hold, error) {
+	query := `SELECT held_at, finished_at, given_name, family_name, preferred_name, date_of_birth::text,
+	                 address_line1, address_line2, address_locality, address_region, address_postal_code
+	            FROM client_erasure_holds WHERE client_id = $1`
+	if forUpdate {
+		query += ` FOR UPDATE`
+	}
+	var held time.Time
+	var finished sql.NullTime
+	var f HeldFields
+	err := tx.QueryRowContext(ctx, query, clientID).Scan(&held, &finished, &f.GivenName, &f.FamilyName, &f.PreferredName, &f.DateOfBirth,
+		&f.AddressLine1, &f.AddressLine2, &f.AddressLocality, &f.AddressRegion, &f.AddressPostalCode)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Hold{}, nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Hold{}, fmt.Errorf("client: read hold: %w", err)
+	}
+	out := Hold{Held: true, HeldAt: &held}
+	if finished.Valid {
+		out.Held = false
+		out.FinishedAt = &finished.Time
+		return out, nil
+	}
+	out.Fields = &f
+	claims, err := submittedClaims(ctx, tx, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Hold{}, err
+	}
+	summary := summarize(claims)
+	out.Until, out.AwaitingPayment, out.Notice = summary.Until, summary.AwaitingPayment, summary.Notice
+	out.CanFinish = summary.Until != nil && clock.Now(ctx).UTC().Format(time.DateOnly) >= *summary.Until
+	out.MemberIDs, err = heldMemberIDs(ctx, tx, clientID)
+	return out, err
+}
+
+func heldMemberIDs(ctx context.Context, tx *sql.Tx, clientID string) ([]string, error) {
+	var joined string
+	if err := tx.QueryRowContext(ctx,
+		`SELECT COALESCE(string_agg(DISTINCT p.member_id, chr(31)), '') FROM payer_periods p
+		  WHERE p.member_id IS NOT NULL AND p.id IN (SELECT l.payer_period_id`+submittedClaimLines+`)`, clientID).Scan(&joined); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read held member IDs: %w", err)
+	}
+	return strings.FieldsFunc(joined, func(r rune) bool { return r == 0x1f }), nil
+}
+
+// HoldHandler is the Owner's read of what an erased Client's Erasure held and
+// until when. Owner-only like the Erasure: the held values are the personal
+// data the rest of the product no longer shows. Must be mounted behind
+// staffauth.Middleware.
+func HoldHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		if _, ok := lookupErasedAt(w, r, c.Tx, c.ID("clientId"), c.PracticeID, false); !ok {
+			return
+		}
+		hold, err := readHold(r.Context(), c.Tx, c.ID("clientId"), false)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		apierr.WriteJSON(w, http.StatusOK, hold)
+	}, staffauth.PathID("client", "clientId"))
+}
+
+// FinishErasureHandler is the Owner finishing an Erasure that held fields:
+// refused until the payer's retention period has ended, and then the only
+// thing that destroys the held values. Nothing runs it on a timer, because a
+// period can be tolled by an audit the product cannot see (ADR-0031's
+// amendment). Must be mounted behind staffauth.Middleware.
+func FinishErasureHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		ctx := r.Context()
+		clientID := c.ID("clientId")
+		if _, ok := lookupErasedAt(w, r, c.Tx, clientID, c.PracticeID, false); !ok {
+			return
+		}
+		hold, err := readHold(ctx, c.Tx, clientID, true)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		switch {
+		case hold.HeldAt == nil:
+			apierr.WriteError(w, msgNoHold, http.StatusNotFound)
+			return
+		case hold.FinishedAt != nil:
+			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msgHoldFinished, nil)
+			return
+		case !hold.CanFinish:
+			message := msgHoldUnpaid
+			if hold.Until != nil {
+				day, _ := time.Parse(time.DateOnly, *hold.Until)
+				message = fmt.Sprintf(msgHoldNotOverFmt, day.Format("January 2, 2006"))
+			}
+			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, message, nil)
+			return
+		}
+		now := clock.Now(ctx).UTC()
+		if err := finishHold(ctx, c.Tx, c.PracticeID, clientID, c.StaffID, now); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		finished, err := readHold(ctx, c.Tx, clientID, false)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		apierr.WriteJSON(w, http.StatusOK, finished)
+	}, staffauth.PathID("client", "clientId"))
+}
+
+func finishHold(ctx context.Context, tx *sql.Tx, practiceID, clientID, staffID string, now time.Time) error {
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE client_erasure_holds SET finished_at = $2, finished_by = $3,
+		        given_name = NULL, family_name = NULL, preferred_name = NULL, date_of_birth = NULL,
+		        address_line1 = NULL, address_line2 = NULL, address_locality = NULL, address_region = NULL, address_postal_code = NULL
+		  WHERE client_id = $1`, clientID, now, staffID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("client: finish hold: %w", err)
+	}
+	if _, err := redactPayerPeriods(ctx, tx, clientID, false); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	diff, err := json.Marshal(struct{}{})
+	if err != nil {
+		// coverage:ignore reason: an empty struct always marshals
+		return fmt.Errorf("client: marshal finish diff: %w", err)
+	}
+	if err := activity.Record(ctx, tx, activity.Entry{
+		PracticeID:  practiceID,
+		SubjectKind: activity.SubjectClient,
+		SubjectID:   clientID,
+		Action:      string(eventErasureFinished),
+		Diff:        diff,
+		Actor:       activity.StaffActor(staffID),
+		CreatedAt:   now,
+	}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("client: record erasure finished: %w", err)
+	}
+	return nil
+}

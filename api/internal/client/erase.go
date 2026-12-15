@@ -42,6 +42,10 @@ type ErasureResponse struct {
 	// here would tell this Practice that another Practice serves her,
 	// which is the fact ADR-0015 keeps inside the portal.
 	PortalAccountQueued bool `json:"portalAccountQueued"`
+	// Held is set when a submitted Claim made the Erasure hold her name,
+	// date of birth, address and member ID (#3479): until when, and the
+	// fixed wording the Client is told.
+	Held *HeldSummary `json:"held,omitempty"`
 }
 
 // erasureScope is the plaintext diff on the 'erased' activity row: what
@@ -103,6 +107,13 @@ type erasureScope struct {
 	IdempotencyKeys int `json:"idempotencyKeys"`
 	// Notes counts the Staff-only notes (#2754) this erasure deleted.
 	Notes int `json:"notes"`
+	// HeldUntil, HeldAwaitingPayment and HeldNotice record what the Client was
+	// told when a submitted Claim made the Erasure hold fields (#3479): the
+	// day the hold ends, or that it waits on the payment, and the fixed
+	// wording. Dates and words only, never a held value.
+	HeldUntil           *string `json:"heldUntil,omitempty"`
+	HeldAwaitingPayment bool    `json:"heldAwaitingPayment,omitempty"`
+	HeldNotice          string  `json:"heldNotice,omitempty"`
 }
 
 // EraseHandler erases one Client's personal data at the Owner's
@@ -169,7 +180,7 @@ func EraseHandler() http.Handler {
 			return
 		}
 
-		out, err := Erase(r.Context(), c.Tx, c.PracticeID, clientID, activity.StaffActor(c.StaffID), clock.Now(r.Context()).UTC())
+		out, err := erase(r.Context(), c.Tx, c.PracticeID, clientID, activity.StaffActor(c.StaffID), clock.Now(r.Context()).UTC(), true)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -218,6 +229,10 @@ func lookupErasedAt(w http.ResponseWriter, r *http.Request, tx *sql.Tx, clientID
 type EraseEligibility struct {
 	ErasedAt          *time.Time                `json:"erasedAt,omitempty"`
 	UnsettledInvoices []UnsettledInvoiceSummary `json:"unsettledInvoices"`
+	// HoldsClaim says a Claim was submitted on one of her Engagements, so an
+	// Erasure would hold her name, date of birth, address and member ID
+	// until the payer's retention period ends (#3479).
+	HoldsClaim bool `json:"holdsClaim"`
 }
 
 // EraseEligibilityHandler answers #691's precheck: can this Client be
@@ -245,6 +260,13 @@ func EraseEligibilityHandler() http.Handler {
 				return
 			}
 			out.UnsettledInvoices = unsettled
+			claims, err := submittedClaims(r.Context(), c.Tx, clientID)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			out.HoldsClaim = len(claims) > 0
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, out)
@@ -265,6 +287,22 @@ func EraseEligibilityHandler() http.Handler {
 // than a Staff member's own id -- erase.go's caller (EraseHandler) is
 // the only place a request-scoped Staff actor exists.
 func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor activity.Actor, now time.Time) (ErasureResponse, error) {
+	return erase(ctx, tx, practiceID, clientID, actor, now, false)
+}
+
+// erase is Erase, optionally holding what a submitted Claim carried. An
+// Owner's Erasure holds it (ADR-0031's amendment, #1094). A Practice's
+// Deletion does not: its export hands the records to the Practice first, and
+// the cascade erases every Client in full.
+func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor activity.Actor, now time.Time, holdClaims bool) (ErasureResponse, error) {
+	var held *HeldSummary
+	if holdClaims {
+		var err error
+		if held, err = holdClaimFields(ctx, tx, practiceID, clientID, now); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return ErasureResponse{}, err
+		}
+	}
 	if err := redactRecord(ctx, tx, clientID, actor, now); err != nil {
 		// coverage:ignore reason: every step below fails only on a DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
@@ -304,7 +342,7 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
-	if _, err := redactPayerPeriods(ctx, tx, clientID); err != nil {
+	if _, err := redactPayerPeriods(ctx, tx, clientID, held != nil); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
@@ -352,6 +390,9 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		AbsorbedRecords:             absorbed,
 		IdempotencyKeys:             idempotencyKeys + absorbedKeys,
 	}
+	if held != nil {
+		scope.HeldUntil, scope.HeldAwaitingPayment, scope.HeldNotice = held.Until, held.AwaitingPayment, held.Notice
+	}
 	if err := recordErasure(ctx, tx, practiceID, clientID, actor, scope); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
@@ -367,6 +408,7 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 	return ErasureResponse{
 		ErasedAt:            now,
 		PortalAccountQueued: portalQueued,
+		Held:                held,
 	}, nil
 }
 
@@ -717,13 +759,17 @@ func redactSuperbills(ctx context.Context, tx *sql.Tx, clientID string) (int, er
 
 // redactPayerPeriods empties the member ID and the sex the payer records on
 // every Payer period of the Client's Engagements (#3466). A period keeps its
-// dates, kind and plan. A claim's own retention hold (ADR-0031's amendment)
-// is a later ticket's, and keeps what a submitted claim carried.
-func redactPayerPeriods(ctx context.Context, tx *sql.Tx, clientID string) (int, error) {
-	return redactAll(ctx, tx, "payer periods", clientID,
-		`UPDATE payer_periods SET member_id = NULL, sex = NULL
+// dates, kind and plan. With keepClaimed, a period a submitted Claim line
+// names keeps both, because the Claim carried them (#3479, ADR-0031's
+// amendment); finishing the Erasure empties them too.
+func redactPayerPeriods(ctx context.Context, tx *sql.Tx, clientID string, keepClaimed bool) (int, error) {
+	query := `UPDATE payer_periods SET member_id = NULL, sex = NULL
 		 WHERE (member_id IS NOT NULL OR sex IS NOT NULL)
-		   AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`)
+		   AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`
+	if keepClaimed {
+		query += ` AND id NOT IN (SELECT l.payer_period_id` + submittedClaimLines + `)`
+	}
+	return redactAll(ctx, tx, "payer periods", clientID, query)
 }
 
 // redactEligibilityChecks empties the payer's spelling of the Client's name

@@ -18,7 +18,14 @@
 	} from '#lib/clientDetail.js';
 	import { detailsLinkLabel } from '#lib/clientDetailsJourney.js';
 	import { isLive } from '#lib/clientStanding.js';
-	import { eraseClient, loadEraseEligibility, type EraseEligibility } from '#lib/clientErasure.js';
+	import {
+		eraseClient,
+		finishErasure,
+		loadEraseEligibility,
+		loadErasureHold,
+		type EraseEligibility,
+		type ErasureHold
+	} from '#lib/clientErasure.js';
 	import { formatInstant, hasClockTime } from '#lib/dates.js';
 	import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 	import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
@@ -40,6 +47,7 @@
 	import CareSection from './CareSection.svelte';
 	import DetailsSection from './DetailsSection.svelte';
 	import EraseSection from './EraseSection.svelte';
+	import HeldRecords from './HeldRecords.svelte';
 	import NotesSection from './NotesSection.svelte';
 	import QuestionsSection from './QuestionsSection.svelte';
 	import { sectionOfHash } from './clientSectionAddress.js';
@@ -152,11 +160,34 @@
 		}
 	}
 
+	let hold = $state<ErasureHold | undefined>();
+	let holdError = $state('');
+
+	async function loadHold() {
+		try {
+			hold = await loadErasureHold(apiFetchWithSession, practiceId, clientId);
+		} catch {
+			holdError = `We could not read the records kept for ${name}.`;
+		}
+	}
+
+	async function handleFinish() {
+		holdError = '';
+		try {
+			hold = await finishErasure(apiFetchWithSession, practiceId, clientId);
+			void loadActivity();
+		} catch (error) {
+			holdError = isOffline(error) ? CONNECTION_PROBLEM : (error instanceof Error ? error.message : 'We could not finish deleting these records. Try again.');
+			throw error;
+		}
+	}
+
 	async function handleErase() {
 		eraseError = '';
 		try {
 			await eraseClient(apiFetchWithSession, practiceId, clientId);
 			detailRead.set(await loadClientDetail(apiFetchWithSession, practiceId, clientId));
+			void loadHold();
 			void loadActivity();
 		} catch (error) {
 			eraseError = isOffline(error) ? CONNECTION_PROBLEM : 'We could not erase this data. Try again.';
@@ -226,6 +257,7 @@
 			return;
 		}
 		if (isOwner && isLive(detail)) void loadEligibility();
+		if (isOwner && detail?.erasedAt) void loadHold();
 		if (focusSlug) {
 			await tick();
 			const changeLink = [...document.querySelectorAll<HTMLAnchorElement>('a[href*="step="]')].find(
@@ -247,6 +279,7 @@
 			(detail.engagements.length > 0 || (detail.requests?.waiting.length ?? 0) > 0 || (detail.requests?.refused.length ?? 0) > 0)
 	);
 	const isEraseShown = $derived(isOwner && isLiveRecord);
+	const isHeldShown = $derived(isOwner && hold?.held === true);
 	const hasConsultationRequests = $derived((detail?.consultationRequests?.length ?? 0) > 0);
 	const sectionIds = $derived([
 		'care',
@@ -255,7 +288,8 @@
 		'notes',
 		...(hasConsultationRequests ? ['consultation-requests'] : []),
 		'activity',
-		...(isEraseShown ? ['erase-data'] : [])
+		...(isEraseShown ? ['erase-data'] : []),
+		...(isHeldShown ? ['held-records'] : [])
 	]);
 	const picked = $derived(sectionOfHash(page.url.hash, sectionIds));
 	const first = $derived(hasCareOrRequests || detail?.erasedAt ? 'care' : 'details');
@@ -409,6 +443,12 @@
 	/>
 {/snippet}
 
+{#snippet heldSection()}
+	{#if hold}
+		<HeldRecords {hold} {name} error={holdError} onFinish={handleFinish} />
+	{/if}
+{/snippet}
+
 {#snippet eraseSection()}
 	<EraseSection
 		{eligibility}
@@ -454,7 +494,8 @@
 						? [{ heading: 'Consultation requests', content: consultationSection, icon: 'tray' as const }]
 						: []),
 					{ heading: 'Activity', content: activitySection, icon: 'clock-counter-clockwise', state: activityState, width: 'entries' as const },
-					...(isEraseShown ? [{ heading: 'Erase data', content: eraseSection, icon: 'eraser' as const, state: eraseState }] : [])
+					...(isEraseShown ? [{ heading: 'Erase data', content: eraseSection, icon: 'eraser' as const, state: eraseState }] : []),
+					...(isHeldShown ? [{ heading: 'Held records', content: heldSection, icon: 'identification-card' as const }] : [])
 				]
 			: []}
 		read={detailRead.frame('Loading the Client')}

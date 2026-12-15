@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagement"
+	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -187,10 +188,24 @@ func freeze(ctx context.Context, c staffauth.Call, view View) error {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
+	basis, source := recommendationRelied(view.Lines[0].PayerID, serviceDates(view.Lines)[0])
 	_, err := c.Tx.ExecContext(ctx,
-		`UPDATE claim_versions SET status = 'frozen', frozen_at = $1, frozen_by = $2 WHERE id = $3 AND status = 'draft'`,
-		clock.Now(ctx), c.StaffID, view.VersionID)
+		`UPDATE claim_versions SET status = 'frozen', frozen_at = $1, frozen_by = $2, recommendation_basis = $4, recommendation_source = $5
+		  WHERE id = $3 AND status = 'draft'`,
+		clock.Now(ctx), c.StaffID, view.VersionID, basis, source)
 	return wrap(err)
+}
+
+// recommendationRelied is the recommendation the Claim rests on, recorded on
+// the version when it freezes: the payer's statewide standing order where one
+// covers the first date of service, nothing where none does.
+func recommendationRelied(payerID, firstServiceDate string) (basis, source *string) {
+	payer, ok := payerrates.Must().Payer(payerID)
+	if !ok || !payer.StandingOrderOn(firstServiceDate) {
+		return nil, nil
+	}
+	basisValue := "standing_order"
+	return &basisValue, &payer.StandingOrder.Source
 }
 
 func queueSubmission(ctx context.Context, c staffauth.Call, view View, override *overrideRecord) error {

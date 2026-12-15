@@ -59,6 +59,7 @@ interface SetupOptions {
 	detailStatus?: number;
 	detailError?: Error;
 	eligibility?: EraseEligibility;
+	hold?: Record<string, unknown>;
 	eligibilityStatus?: number;
 	eligibilityError?: Error;
 	more?: RecordActivityPage;
@@ -78,6 +79,7 @@ async function setup({
 	detailStatus = 200,
 	detailError,
 	eligibility = { unsettledInvoices: [] },
+	hold = { held: false },
 	eligibilityStatus = 200,
 	eligibilityError,
 	more ={ items: [], hasMore: false },
@@ -88,6 +90,8 @@ async function setup({
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		if (path === '/api/staff/session') return Promise.resolve(jsonResponse({ staffId: 'staff-1' }));
 		if (path.endsWith('/portal-invite')) return Promise.resolve(jsonResponse({}, postStatus));
+		if (path.endsWith('/erasure-hold/finish')) return Promise.resolve(jsonResponse({ held: false }));
+		if (path.endsWith('/erasure-hold')) return Promise.resolve(jsonResponse(hold));
 		if (path.endsWith('/erasure')) {
 			if (eligibilityError && init?.method !== 'POST') return Promise.reject(eligibilityError);
 			return Promise.resolve(
@@ -830,6 +834,25 @@ describe('Activity', () => {
 
 		await expect.element(testPage.getByText('Nothing has happened yet.')).toBeVisible();
 	});
+});
+
+describe('Held records', () => {
+	it('shows an Owner what an Erasure held, and finishes it once the period has ended', async () => {
+		atSection('held-records');
+		await setup({
+			isOwner: true,
+			roles: ['owner'],
+			overrides: { standing: 'erased', erasedAt: '2026-12-02T15:00:00Z' },
+			hold: { held: true, until: '2032-12-10', canFinish: true }
+		});
+
+		await expect.element(testPage.getByText(/kept until Dec 10, 2032/)).toBeVisible();
+		await testPage.getByRole('button', { name: /^Finish deleting .*records$/ }).click();
+		await testPage.getByRole('button', { name: 'Finish deleting', exact: true }).click();
+
+		await expect.element(testPage.getByText(/kept until Dec 10, 2032/)).not.toBeInTheDocument();
+	});
+
 });
 
 describe('Erase data', () => {

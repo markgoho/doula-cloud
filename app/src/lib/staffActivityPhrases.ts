@@ -169,6 +169,7 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	merged: (name) => `Record for ${client(name)} joined with another record`,
 	absorbed: (name) => `Duplicate record for ${client(name)} closed when two records were joined`,
 	erased: fixed('Client record erased'),
+	erasure_finished: fixed('Held records deleted'),
 	consultation_request_added: fixed('Consultation request added as a Client'),
 	consultation_request_expired: fixed('Consultation request deleted after 90 days'),
 	consultation_request_dismissed: fixed('Consultation request dismissed and its details deleted'),

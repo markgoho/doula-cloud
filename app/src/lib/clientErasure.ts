@@ -35,6 +35,49 @@ export interface UnsettledInvoice {
 export interface EraseEligibility {
 	erasedAt?: string;
 	unsettledInvoices: UnsettledInvoice[];
+	/** A Claim was submitted on one of her Engagements, so erasing holds her
+	 * name, date of birth, address and member ID until the payer's retention
+	 * period ends (#3479). */
+	holdsClaim?: boolean;
+}
+
+/** What an Erasure that held fields tells the Owner -- mirrors
+ * client.HeldSummary. `until` is a date; it is absent while the Claim is
+ * unpaid, because the period counts from the payment. */
+export interface HeldSummary {
+	until?: string;
+	awaitingPayment: boolean;
+	notice: string;
+}
+
+/**
+The values an Erasure held, mirrors client.HeldFields.
+*/
+export interface HeldFields {
+	givenName?: string;
+	familyName?: string;
+	preferredName?: string;
+	dateOfBirth?: string;
+	addressLine1?: string;
+	addressLine2?: string;
+	addressLocality?: string;
+	addressRegion?: string;
+	addressPostalCode?: string;
+}
+
+/** What an Owner reads of an erased Client's held records -- mirrors
+ * client.Hold. `held` is false when nothing was held or the Erasure was
+ * finished. */
+export interface ErasureHold {
+	held: boolean;
+	heldAt?: string;
+	until?: string;
+	awaitingPayment?: boolean;
+	canFinish?: boolean;
+	finishedAt?: string;
+	notice?: string;
+	fields?: HeldFields;
+	memberIds?: string[];
 }
 
 /** What a successful erasure returns -- mirrors client.ErasureResponse.
@@ -45,6 +88,7 @@ export interface EraseEligibility {
 export interface ErasureOutcome {
 	erasedAt: string;
 	portalAccountQueued: boolean;
+	held?: HeldSummary;
 }
 
 function erasurePath(practiceId: string, clientId: string): string {
@@ -80,6 +124,27 @@ export async function eraseClient(
 	clientId: string
 ): Promise<ErasureOutcome> {
 	const response = await fetcher(erasurePath(practiceId, clientId), { method: 'POST' });
+	if (!response.ok) {
+		throw new Error(await apiErrorMessage(response));
+	}
+	return response.json();
+}
+
+/** Reads what an erased Client's Erasure held (client.HoldHandler).
+ * Owner-only; throws with the response body text on a refusal. */
+export async function loadErasureHold(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ErasureHold> {
+	const response = await fetcher(`${erasurePath(practiceId, clientId)}-hold`);
+	if (!response.ok) {
+		throw new Error(await apiErrorMessage(response));
+	}
+	return response.json();
+}
+
+/** Finishes the Erasure once the retention period has ended
+ * (client.FinishErasureHandler). A 409 before then carries the date in its
+ * body text. */
+export async function finishErasure(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ErasureHold> {
+	const response = await fetcher(`${erasurePath(practiceId, clientId)}-hold/finish`, { method: 'POST' });
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
