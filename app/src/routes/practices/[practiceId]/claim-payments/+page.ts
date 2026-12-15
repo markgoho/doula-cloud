@@ -1,5 +1,5 @@
 import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
-import { claimPaymentsPath, type ClaimPaymentsPage } from '#lib/claimPayments.js';
+import { claimPaymentsPath, paidPeriodOf, type ClaimPaymentsPage } from '#lib/claimPayments.js';
 import type { PageLoad } from './$types';
 
 export const _CLAIM_PAYMENTS_READ = 'app:claim-payments';
@@ -9,7 +9,8 @@ export const _CLAIM_PAYMENTS_READ = 'app:claim-payments';
  * The BFF refuses it to anyone but an Owner or an Admin (#3477), which the
  * screen draws as the page `practices/+error.svelte` would.
  */
-export const load: PageLoad = ({ params, fetch, depends }): { read: Promise<StreamedRead<ClaimPaymentsPage>> } => {
+export const load: PageLoad = ({ params, url, fetch, depends }): { read: Promise<StreamedRead<ClaimPaymentsPage>> } => {
 	depends(_CLAIM_PAYMENTS_READ);
-	return { read: streamRead<ClaimPaymentsPage>(claimPaymentsPath(params.practiceId), fetch) };
+	const path = claimPaymentsPath(params.practiceId, undefined, paidPeriodOf(url.searchParams));
+	return { read: streamRead<ClaimPaymentsPage>(path, fetch) };
 };

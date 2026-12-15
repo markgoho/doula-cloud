@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
 import { loadedValue } from '#lib/testStreamedRead.js';
-import { claimPaymentsPath, claimStateWords, depositsSummary, formatPayment, loadClaimPayments } from '#lib/claimPayments.js';
+import { claimPaymentsPath, claimStateWords, depositsSummary, formatPayment, loadClaimPayments, paidPeriodOf, paidPeriodQuery } from '#lib/claimPayments.js';
 import { load } from './+page.js';
 
 afterEach(() => {
@@ -10,15 +10,37 @@ afterEach(() => {
 
 const empty = { items: [], hasMore: false, totalCents: 0, depositCount: 0, payers: [] };
 
+function setup(query = '') {
+	const fetchMock = vi.fn(async () => jsonResponse(empty));
+	vi.stubGlobal('fetch', fetchMock);
+	const url = new URL(`https://example.test/practices/practice-1/claim-payments${query}`);
+	const data = load({ depends: () => {}, params: { practiceId: 'practice-1' }, url } as Parameters<typeof load>[0]);
+	return { fetchMock, data };
+}
+
 describe('claim-payments/+page.ts load', () => {
 	it('reads the Practice claim payments and hands over the page', async () => {
-		const fetchMock = vi.fn(async () => jsonResponse(empty));
-		vi.stubGlobal('fetch', fetchMock);
-
-		const data = load({ depends: () => {}, params: { practiceId: 'practice-1' }, url: new URL('https://example.test/practices/practice-1/claim-payments') } as Parameters<typeof load>[0]);
+		const { fetchMock, data } = setup();
 
 		expect(fetchMock).toHaveBeenCalledWith('/api/practices/practice-1/claim-payments', expect.objectContaining({ credentials: 'include' }));
 		await expect(loadedValue(data)).resolves.toEqual(empty);
+	});
+
+	it('asks the BFF for the days in the address (#3477)', async () => {
+		const { fetchMock, data } = setup('?from=2027-03-01&to=2027-03-31');
+
+		await loadedValue(data);
+		expect(fetchMock).toHaveBeenCalledWith('/api/practices/practice-1/claim-payments?paidFrom=2027-03-01&paidTo=2027-03-31', expect.anything());
+	});
+});
+
+describe('paid period (#3477)', () => {
+	it('reads two days that are not a range as no period', () => {
+		expect(paidPeriodOf(new URLSearchParams('from=2027-03-31&to=2027-03-01'))).toBeUndefined();
+		expect(paidPeriodOf(new URLSearchParams('from=2027-03-01'))).toBeUndefined();
+		expect(paidPeriodOf(new URLSearchParams('from=2027-03-01&to=2027-03-31'))).toEqual({ from: '2027-03-01', to: '2027-03-31' });
+		expect(paidPeriodQuery({ from: '2027-03-01', to: '2027-03-31' })).toBe('?from=2027-03-01&to=2027-03-31');
+		expect(paidPeriodQuery(undefined)).toBe('');
 	});
 });
 

@@ -53,6 +53,7 @@
 		type PracticeInvoice,
 		type PracticeInvoicePage
 	} from '#lib/invoice.js';
+	import PayerPaymentsTotals from './PayerPaymentsTotals.svelte';
 	import MoneyAmount from '#lib/components/molecules/MoneyAmount.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -684,6 +685,9 @@
 			{/if}
 			<SummaryList rows={totals.slice(1, 3)} value={total} isCompact describedBy={totalsDays ? TOTALS_NOTE_ID : undefined} />
 			<SummaryList rows={totals.slice(3)} value={total} isCompact describedBy={totalsDays ? TOTALS_NOTE_ID : undefined} />
+			{#if book && data?.payerPayments}
+				<PayerPaymentsTotals read={data?.payerPayments} days={data?.days} />
+			{/if}
 		</div>
 	{/if}
 

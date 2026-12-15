@@ -2,6 +2,8 @@ import { apiErrorMessage } from './apiErrorMessage.js';
 import type { Fetcher } from './fetcher.js';
 import { formatMoney } from './money.js';
 import type { CursorPage } from './paginatedList.svelte.js';
+import { isCalendarDay } from './dayRange.js';
+import type { SentDays } from './sentPeriod.js';
 
 /**
 What a deposit's payment did to its Claim, as the BFF names it.
@@ -41,13 +43,36 @@ export interface ClaimPaymentsPage extends CursorPage<Deposit> {
 	payers: PayerTotal[];
 }
 
-export function claimPaymentsPath(practiceId: string, cursor?: string): string {
-	const path = `/api/practices/${practiceId}/claim-payments`;
-	return cursor ? `${path}?${new URLSearchParams({ cursor }).toString()}` : path;
+/**
+The days the payer payments are narrowed to (#3477): `?from=2027-03-01&to=2027-03-31`,
+both or neither, counted by the day a payer paid. Two days that are not a range are no period.
+*/
+export function paidPeriodOf(search: Pick<URLSearchParams, 'get'>): SentDays | undefined {
+	const from = search.get('from') ?? '';
+	const to = search.get('to') ?? '';
+	return isCalendarDay(from) && isCalendarDay(to) && from <= to ? { from, to } : undefined;
 }
 
-export async function loadClaimPayments(fetcher: Fetcher, practiceId: string, cursor?: string): Promise<ClaimPaymentsPage> {
-	const response = await fetcher(claimPaymentsPath(practiceId, cursor));
+/**
+The address query for a period: empty for none.
+*/
+export function paidPeriodQuery(days: SentDays | undefined): string {
+	return days ? `?${new URLSearchParams({ from: days.from, to: days.to }).toString()}` : '';
+}
+
+export function claimPaymentsPath(practiceId: string, cursor?: string, days?: SentDays): string {
+	const query = new URLSearchParams();
+	if (days) {
+		query.set('paidFrom', days.from);
+		query.set('paidTo', days.to);
+	}
+	if (cursor) query.set('cursor', cursor);
+	const path = `/api/practices/${practiceId}/claim-payments`;
+	return query.size > 0 ? `${path}?${query.toString()}` : path;
+}
+
+export async function loadClaimPayments(fetcher: Fetcher, practiceId: string, cursor?: string, days?: SentDays): Promise<ClaimPaymentsPage> {
+	const response = await fetcher(claimPaymentsPath(practiceId, cursor, days));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}

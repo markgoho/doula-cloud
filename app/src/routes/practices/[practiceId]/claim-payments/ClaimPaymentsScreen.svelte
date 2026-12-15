@@ -21,9 +21,12 @@
 		depositsSummary,
 		formatPayment,
 		loadClaimPayments,
+		paidPeriodOf,
 		type ClaimPaymentsPage,
 		type Deposit
 	} from '#lib/claimPayments.js';
+	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
+	import { sentPeriodWords } from '#lib/sentPeriod.js';
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 
@@ -44,11 +47,21 @@
 	const LOAD_FAILED = 'Your payer payments did not load.';
 	const LOAD_MORE_FAILED = 'More deposits did not load. Try again.';
 
+	// #3477: the days the address names, counted by the day a payer paid.
+	const period = $derived(paidPeriodOf(page.url.searchParams));
+	let draftFrom = $state('');
+	let draftTo = $state('');
+	$effect(() => {
+		draftFrom = period?.from ?? '';
+		draftTo = period?.to ?? '';
+	});
+	const basePath = $derived(resolve('/practices/[practiceId]/claim-payments', { practiceId: page.params.practiceId! }));
+
 	const deposits = new PaginatedList<Deposit>({
 		first: { items: [], hasMore: false },
 		loadPage: async (cursor) => {
 			try {
-				return await loadClaimPayments(apiFetchWithSession, page.params.practiceId!, cursor);
+				return await loadClaimPayments(apiFetchWithSession, page.params.practiceId!, cursor, period);
 			} catch {
 				throw new Error(LOAD_MORE_FAILED);
 			}
@@ -76,10 +89,38 @@
 		<ReadFailure message={LOAD_FAILED} onRetry={onRetry} />
 	{:else if isBusy || data === undefined}
 		<Skeleton variant="row" lines={4} label="Loading your payer payments" />
-	{:else if isEmpty}
-		<p>No payer has paid a Claim yet. A payment shows here when the payer's remittance arrives.</p>
 	{:else}
-		<p class="note">{depositsSummary(data.depositCount, data.payers.length)}</p>
+		{@render periodForm()}
+		{#if isEmpty}
+			<p>
+				{period
+					? `No payer paid a Claim ${sentPeriodWords(period)}.`
+					: "No payer has paid a Claim yet. A payment shows here when the payer's remittance arrives."}
+			</p>
+		{:else}
+			{@render deposited(data)}
+		{/if}
+	{/if}
+{/snippet}
+
+{#snippet periodForm()}
+	<!-- stacked-form:ignore: a GET filter of two dates and Apply, which reaches the right address with no script, as FilterBar's does -->
+	<form method="get" action={basePath} aria-label="Choose which days to show" class="period">
+		<DateRangeFields bind:from={draftFrom} bind:to={draftTo} hint="Both days are included. Counted by the day a payer paid." />
+		<div class="period-actions">
+			<Button label="Apply" type="submit" variant="secondary" />
+			{#if period}
+				<Link href={basePath} label="Clear days" />
+			{/if}
+		</div>
+	</form>
+	{#if period}
+		<p class="note">Payments made {sentPeriodWords(period)}.</p>
+	{/if}
+{/snippet}
+
+{#snippet deposited(data: ClaimPaymentsPage)}
+	<p class="note">{depositsSummary(data.depositCount, data.payers.length)}</p>
 		<ul class="claims totals">
 			<li><strong>Paid by payers</strong> <span class="figure">{formatPayment(data.totalCents)}</span></li>
 			{#each data.payers as total (total.payerName)}
@@ -127,7 +168,6 @@
 				<Button label="Show more deposits" variant="secondary" onClick={() => deposits.loadMore()} loading={deposits.inFlight !== undefined} />
 			</div>
 		{/if}
-	{/if}
 {/snippet}
 
 <ListPage title="Payer payments" {content} />
@@ -143,6 +183,20 @@
 		.note {
 			color: var(--color-on-surface-variant);
 			font-size: var(--text-meta-size);
+		}
+
+		.period {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-end;
+			gap: var(--space-related);
+		}
+
+		.period-actions {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-related);
 		}
 
 		.deposit {

@@ -59,6 +59,27 @@ describe('the payer payments screen', () => {
 		expect(onRetry).toHaveBeenCalledOnce();
 	});
 
+	it('narrows to the days the address names, and keeps them when it shows more', async () => {
+		pageState.url = new URL('https://example.test/practices/practice-1/claim-payments?from=2027-03-01&to=2027-03-31');
+		render(Page, { data: { ...data, hasMore: true, nextCursor: 'c1' } });
+
+		await expect.element(testPage.getByText('Payments made in March 2027.')).toBeVisible();
+		await expect.element(testPage.getByLabelText('From', { exact: true })).toHaveValue('2027-03-01');
+		await expect.element(testPage.getByRole('link', { name: 'Clear days' })).toHaveAttribute('href', '/practices/practice-1/claim-payments');
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ ...data, items: [], hasMore: false }));
+		await testPage.getByRole('button', { name: 'Show more deposits' }).click();
+		expect(apiFetchWithSession).toHaveBeenCalledWith(
+			'/api/practices/practice-1/claim-payments?paidFrom=2027-03-01&paidTo=2027-03-31&cursor=c1'
+		);
+	});
+
+	it('says no payer paid in the days chosen', async () => {
+		pageState.url = new URL('https://example.test/practices/practice-1/claim-payments?from=2027-03-01&to=2027-03-31');
+		render(Page, { data: { ...data, items: [], depositCount: 0, payers: [], totalCents: 0 } });
+
+		await expect.element(testPage.getByText('No payer paid a Claim in March 2027.')).toBeVisible();
+	});
+
 	it('shows more deposits on request, and says when they did not load', async () => {
 		render(Page, { data: { ...data, hasMore: true, nextCursor: 'c1' } });
 		apiFetchWithSession.mockResolvedValueOnce(

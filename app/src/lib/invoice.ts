@@ -7,6 +7,7 @@
  * contract.ts.
  */
 
+import type { ClaimPaymentsPage } from './claimPayments.js';
 import type { Fetcher } from './fetcher.js';
 import type { ColumnOrder } from './headingOrder.js';
 import type { IconName } from './components/atoms/Icon/manifest.js';
@@ -302,6 +303,12 @@ export interface PracticeInvoiceListData extends PracticeInvoicePage {
 	period?: SentPeriod;
 	days?: SentDays;
 	now?: Date;
+	/**
+	 * What payers paid in the same days (#3477), read beside the list for an
+	 * Owner or an Admin; it resolves to nothing when the read fails, so the
+	 * Client totals never wait on it or fail with it.
+	 */
+	payerPayments?: Promise<ClaimPaymentsPage | undefined>;
 }
 
 /** The Practice-wide Invoice list's path -- exported so the route's
