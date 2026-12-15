@@ -2,7 +2,9 @@
 
 The copy below is **final and verbatim**. It was written on [Publish the Terms of Service and the Privacy Policy at /terms and /privacy (#1556)](https://github.com/markgoho/doula-cloud/issues/1556), from the two research files ADR-0053 names and the ADRs each clause cites below. The decisions no record held before 2026-09-28 are [ADR-0054](../adr/0054-the-terms-hold-the-refund-rule-a-dispute-goes-to-court-and-only-an-owner-agrees.md)'s.
 
-The text of the version of 2026-10-03 is `site/src/lib/legalTexts/TermsOfService20261003.svelte`, shown at `/terms` and at `/terms/2026-10-03` by `site/src/lib/components/LegalPage.svelte` (#1816). The spec beside `site/src/routes/terms/+page.svelte` asserts the sentences that do legal work by their words.
+The copy below is the version of 2027-01-01 ([#3409](https://github.com/markgoho/doula-cloud/issues/3409)), a material change: the 2026-10-03 text with HIPAA and insurance billing rewritten, the business associate agreement, and the Stripe services a covered practice does not use. Its text is `site/src/lib/legalTexts/TermsOfService20270101.svelte`, shown at `/terms/2027-01-01`, and at `/terms` from its date. The version of 2026-10-03 is `site/src/lib/legalTexts/TermsOfService20261003.svelte`, at `/terms/2026-10-03`, and git holds its copy in this file. Both are shown by `site/src/lib/components/LegalPage.svelte` (#1816). The spec beside `site/src/routes/terms/+page.svelte` asserts the sentences every version keeps, and `site/src/lib/legalTexts/TermsOfService.svelte.spec.ts` the sentences of one version that do legal work, by their words.
+
+**Its date (#3409, 2026-12-15).** The founder chose January 1, 2027, so that an Owner can accept the business associate agreement on the day claims billing is ready ([#335](https://github.com/markgoho/doula-cloud/issues/335), 2026-12-15). That is 17 days after the version was written, short of the 30 days of email the Terms of 2026-10-03 promise for a material change, so ops refuses to publish it (`api/cmd/ops/legal.go`, `legalRefusal`). DoulaCloud had not launched: the only Owners who existed were the founder's own test Practices, and a Practice that signs up before the date agrees to this version as its coming one (ADR-0053, 2026-10-23 amendment).
 
 Do not reword a clause without reading its row under [Why each clause says what it says](#why-each-clause-says-what-it-says). Several read like ordinary prose while they do legal work, and a sentence removed because it looked redundant can be the one a court reads.
 
@@ -31,7 +33,7 @@ These terms are the agreement between your practice and Elephantine LLC, a New Y
 
 Your practice agrees to these terms when its Owner creates it, by pressing Create Practice under the sentence that links them. The Owner agrees for the practice, and must have the authority to do so.
 
-This version takes effect on October 3, 2026. The history of every version is at the end of this page.
+This version takes effect on January 1, 2027. The history of every version is at the end of this page.
 
 ## What DoulaCloud is
 
@@ -103,9 +105,43 @@ If a practice does any of these, we can suspend or close its access. Unless the 
 
 ## HIPAA and insurance billing
 
-DoulaCloud is not a business associate under HIPAA, and it signs no business associate agreement today.
+A practice is a covered entity under HIPAA from its first electronic eligibility check or claim: the first time it checks a client's coverage with Medicaid or an insurer electronically, or sends one a claim electronically. That is true whether it does so through DoulaCloud or any other way. A practice that bills only its clients, and sends neither, is not a covered entity.
 
-A practice that sends a claim electronically to Medicaid or to an insurer can become a covered entity under HIPAA. Tell us before your practice sends its first electronic claim, so that we can tell you what DoulaCloud can and cannot do for a covered entity. Until then, do not use DoulaCloud as if it were your business associate.
+If your practice is a covered entity, we are its business associate, and the business associate agreement below applies. It is part of these terms. It applies only to the extent your practice is a covered entity, and from the date this version takes effect or the date your practice becomes one, whichever is later. Your practice does not need to tell us first.
+
+An Owner agrees to the business associate agreement in DoulaCloud before your first electronic eligibility check or claim through DoulaCloud. We send none for your practice until an Owner has.
+
+## The Stripe services a covered practice does not use
+
+A practice that bills insurance, or that is otherwise a covered entity under HIPAA, does not use Stripe Invoicing, Stripe Billing or Stripe Tax for its clients, and does not raise an invoice to a client from its own Stripe Dashboard. Invoices to clients are raised in DoulaCloud, and Stripe takes only the payment.
+
+Stripe's terms bar these Stripe services in connection with protected health information, and we have promised Stripe that the practices connected through DoulaCloud honor that bar (Stripe Service Terms, Stripe Invoicing section 3).
+
+## Business associate agreement
+
+This agreement is between your practice, as a covered entity, and Elephantine LLC, as its business associate. Words it uses that HIPAA's rules define, such as protected health information, breach, security incident and subcontractor, mean what they mean in 45 CFR parts 160, 162 and 164. Where it and the rest of these terms differ about protected health information, this agreement wins.
+
+**What we may do with protected health information.** We create, receive, keep and send it only to provide DoulaCloud to your practice, as these terms and the Privacy Policy describe: its records of clients, visits, plans, contracts, invoices and messages, and the eligibility checks, claims and remittances DoulaCloud handles for it. We may also use it for our own proper management and administration, and to carry out our legal responsibilities. We disclose it for those only where the law requires it, or where the person who receives it has promised us in writing to keep it confidential, to use it only for the reason we gave it, and to tell us of any breach of that confidence. We never use or disclose it in a way that would break HIPAA's Privacy Rule if your practice did it, we use and disclose only the minimum necessary, and we never sell it.
+
+**Safeguards.** We protect electronic protected health information as the Security Rule (45 CFR part 164, subpart C) requires of a business associate, with administrative, physical and technical safeguards.
+
+**Telling your practice what went wrong.** We tell your practice's Owners of any use or disclosure of its protected health information that this agreement does not allow, and of any security incident, once we know of it. For a breach of unsecured protected health information, we tell them without unreasonable delay, and no later than 30 calendar days after we discover it, with each person affected and what else 45 CFR 164.410 asks for, as we learn it. This paragraph is already notice of the attempts that reach no protected health information, such as pings, port scans and failed sign-ins, and we do not report each one.
+
+**Our subcontractors.** Before a subcontractor creates, receives, keeps or sends protected health information for us, it agrees in writing to the same restrictions and conditions that bind us here. Google Cloud, where DoulaCloud runs and keeps its data, has. The clearinghouse that carries eligibility checks and claims to payers will, before it carries any.
+
+**Stripe.** We may disclose protected health information to Stripe, Inc. as a payment processor, only to the extent needed to process a client's payment to your practice, and only the minimum necessary (45 CFR 164.502(b)). Stripe is not our subcontractor under this agreement, because processing a consumer's payment is an activity that 42 U.S.C. 1320d-8 excepts from HIPAA's business associate rules.
+
+**A client's access, corrections and accounting.** Your practice can see, correct and download each client's record in DoulaCloud at any time. Where your practice needs something from us to answer a client under 45 CFR 164.524, 164.526 or 164.528, we give it to your practice, make the correction it asks for, or give it what it needs to account for our disclosures, within 5 business days of its asking. When your practice directs us to, we send a copy straight to the client or to the person the client names.
+
+**Your practice's duties that we carry out.** Where we carry out a duty your practice has under HIPAA's Privacy Rule, we do it as the Rule requires of your practice.
+
+**Transactions.** When we send an eligibility check, a claim or another standard transaction for your practice, we comply with 45 CFR part 162, and we require our subcontractors to comply too.
+
+**The Secretary.** We make our internal practices, books and records about protected health information available to the Secretary of Health and Human Services, to determine whether your practice complies with HIPAA.
+
+**Ending the agreement.** If we break a material term of this agreement, your practice may end these terms, and Leaving says how it takes everything with it. When these terms end, your practice takes its export, and deletion erases every client's record. If the law requires us to keep any protected health information after that, the protections of this agreement continue for it, and we use it only for the reason it is kept.
+
+**How it is read.** We are not your practice's agent. This agreement is read so that it complies with HIPAA's rules as they stand, including the Privacy Rule changes published on November 19, 2026 (91 FR 74848).
 
 ## When these terms change
 
@@ -151,8 +187,9 @@ Email [hello@doula.cloud](mailto:hello@doula.cloud). That address reaches a pers
 
 ## Version history
 
-1. October 3, 2026. Not a material change. Writes the name of the product as one word, DoulaCloud.
-2. September 29, 2026. Not a material change. First version.
+1. January 1, 2027. A material change. Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients.
+2. October 3, 2026. Not a material change. Writes the name of the product as one word, DoulaCloud.
+3. September 29, 2026. Not a material change. First version.
 
 ---
 
@@ -179,7 +216,34 @@ One row per section, in page order. "Checked" names the code a sentence was read
 | Leaving | "Nothing in these terms is there to make leaving cost you more." | ADR-0048, which tests any contract term whose reason is to make leaving cost more. |
 | What your practice is responsible for | The line between the tool and the care; the Practice's duty to its Clients about their records; keeping sign-in details private. | The Practice decides about a Client's record (ADR-0027: erasure is an Owner's act on a Client's request). |
 | What DoulaCloud must not be used for | A short list, and the right to close a Practice that breaks it, with notice and time to export unless the law or safety forbids. | The time to export follows ADR-0048. |
-| HIPAA and insurance billing | DoulaCloud is not a business associate and signs no BAA. A Practice tells DoulaCloud before its first electronic claim, which is the event that can make it a covered entity. Claims no BAA with any vendor. | ADR-0012; the resolution of #30 (45 CFR §160.103); `signup-agreement-requirements.md` §3. #546 is open, so no vendor BAA is named. |
+| HIPAA and insurance billing | A Practice is covered from its first electronic eligibility check or claim, sent through DoulaCloud or any other way, and a cash-only Practice is not. The 2026-10-03 version said "first electronic claim"; an eligibility check is itself a covered transaction. | 45 CFR 160.103 ("Covered entity" (3); "Transaction" (6)); 162.1201; CMS Covered Entity Charts, endnote 2. `docs/research/hipaa-role-on-the-claims-route.md`, "The trigger is the first eligibility check, not the first claim". |
+| HIPAA and insurance billing | The BAA is part of the Terms, for every Practice, scoped "to the extent your practice is a covered entity", and applies from the later of this version's date and the day the Practice becomes covered. No "tell us": a Practice that already bills Medicaid through ePACES or a plan portal is covered before it says so, and the wording must not wait on it (#3409's comment). | #335, 2026-12-06 and 2026-12-15 (the BAA is in the Terms each Owner accepts); `hipaa-role-on-the-claims-route.md`, "What (A) must contain", scope clause, and "A Practice that is not a covered entity", recommendation. |
+| HIPAA and insurance billing | An Owner agrees to the BAA in DoulaCloud before the first eligibility check or claim through DoulaCloud, and DoulaCloud sends none until then. A promise of a server refusal, not a description of a screen. | #3461, "BAA and consent" (refusal points on every eligibility check, enrollment and claim); `hipaa-role-on-the-claims-route.md` (a block, not a warning). ADR-0053 (only an Owner agrees). |
+| The Stripe services a covered practice does not use | A covered Practice uses no Stripe Invoicing, Billing or Tax for its Clients and raises no invoice from its own Stripe Dashboard. Every connected account keeps `Dashboard: full`, so this clause is what closes the one route left. Stripe takes "only the payment", not "only the card payment", because ADR-0076 also takes a bank payment. | ADR-0076, decision 3; #3409's comment of the clause's words; Stripe Service Terms, Stripe Invoicing §3 (last modified 2025-11-18); `docs/research/stripe-invoices-for-a-covered-practice.md`. |
+| Business associate agreement | The agreement itself. Each paragraph is one term the regulations require; the table below maps them. | 45 CFR 164.504(e), 164.314(a), 162.923(c); `hipaa-role-on-the-claims-route.md`, "What (A), the Practice's BAA, must contain". |
+
+### The business associate agreement, term by term
+
+Each row is one term `hipaa-role-on-the-claims-route.md` lists for agreement (A), the paragraph that holds it, and the choice made where the rule leaves one.
+
+| Term the rule asks for | Rule | Paragraph | Choice made |
+| --- | --- | --- | --- |
+| Permitted uses and disclosures; nothing the Practice could not do itself | 164.504(e)(2)(i) | What we may do | The product as the Terms and Privacy Policy describe it, plus eligibility, claims and remittances. "Minimum necessary" (164.502(b)) and "never sell" (164.502(a)(5)(ii)) are stated, though the contract need not repeat them. |
+| Management and administration; legal responsibilities; the conditions on a disclosure for them | 164.504(e)(2)(i)(A), (e)(4) | What we may do | Taken, with the written-assurance condition of (e)(4)(ii)(B) in full. Data aggregation is not taken: nothing needs it. |
+| No use or disclosure beyond the contract or the law | 164.504(e)(2)(ii)(A) | What we may do | |
+| Safeguards; the Security Rule | 164.504(e)(2)(ii)(B); 164.314(a)(2)(i)(A) | Safeguards | |
+| Report a use or disclosure not allowed, a security incident, a breach of unsecured PHI | 164.504(e)(2)(ii)(C); 164.314(a)(2)(i)(C); 164.410 | Telling your practice | **30 calendar days** for a breach. 164.410(b) allows 60. The clearinghouse promises DoulaCloud 5 business days (Stedi BAA v2.1), so 30 leaves DoulaCloud about three weeks of its own, and leaves the Practice at least 30 of its own 60 days to tell its Clients (164.404(b)). Unsuccessful attempts are noticed once, in the paragraph, the usual way, because 164.304 counts an attempt as a security incident. |
+| Subcontractors bound to the same restrictions | 164.504(e)(2)(ii)(D); 164.502(e)(1)(ii); 164.314(a)(2)(i)(B) | Our subcontractors | Names Google Cloud, whose BAA is in force since 2026-10-05 (#546). The clearinghouse is named by role and promised, not claimed: Stedi's BAA is accepted at its production upgrade, which has not happened (ADR-0054: true as built). |
+| Disclosure to Stripe as a payment processor | 164.502(a)(3); 164.506(c)(1); 42 U.S.C. 1320d-8; 78 FR 5575 | Stripe | The clause recorded on #335 (from #3411 and ADR-0076), with "a card payment" widened to "a client's payment" for ADR-0076's bank payment. |
+| Access, amendment, accounting of disclosures | 164.504(e)(2)(ii)(E)–(G); 164.524, 164.526, 164.528 | A client's access | **5 business days.** The amended Privacy Rule (91 FR 74848; compliance 2027-07-19) gives the Practice 15 calendar days to answer an access request; 5 business days leaves it more than half. A copy goes straight to the Client or their designee on the Practice's direction, as amended 164.502(a)(4)(ii) allows. Most of it is self-serve: Staff see and correct a record, and an Owner downloads the export. |
+| Carry out a Privacy Rule duty the way the Practice must | 164.504(e)(2)(ii)(H) | Your practice's duties | |
+| Books and records to the Secretary | 164.504(e)(2)(ii)(I) | The Secretary | |
+| Comply with Part 162 and flow it down | 162.923(c) | Transactions | |
+| Termination on a material violation | 164.504(e)(2)(iii) | Ending the agreement | No cure period, though the rule allows one: the Practice can end the Terms at once, and leaving already costs nothing (ADR-0048). |
+| Return or destroy at termination; protections continue where infeasible | 164.504(e)(2)(ii)(J) | Ending the agreement | Return is ADR-0048's export, destruction is ADR-0031's erasure cascade. What stays after deletion (Leaving) holds no Client's details in readable form. The infeasible branch covers anything the law makes DoulaCloud keep, such as claim fields held for a retention period (#1094). |
+| Scope | Inference, after Stedi's BAA v2.1 | HIPAA and insurance billing | "Only to the extent your practice is a covered entity", so one text sits in every Practice's Terms without calling a cash-only Practice covered. |
+| Independent contractor, not agent | 164.402 and 164.404(a)(2) (discovery by an agent is imputed); 45 CFR 160.402(c) | How it is read | Stated, so a breach DoulaCloud discovers is not taken as discovered by the Practice on the same day. |
+| Written to the amended Privacy Rule | 91 FR 74848 (2026-11-19); amended 164.532(e) | How it is read | An agreement signed after 2026-11-19 gets none of the transition grace, so it is written to the amended rule from the start. |
 | When these terms change | DoulaCloud decides materiality; the definition of material; 30 days' email notice; the first Owner at next sign-in is asked; the Practice works as usual. | ADR-0053. `changed-terms-notice-and-assent.md` §1 (_Douglas_: posting alone does not bind), Determination (direct notice, 30 days). |
 | When these terms change | No retroactive effect on a dispute, a claim or a purchase; she can leave first with her export and her refund. No "at any time", and no duty to check the page. | `changed-terms-notice-and-assent.md` §4 (_Harris v. Blockbuster_: a change power with no savings clause, no notice period and no way to leave is illusory); §6 (Stripe's "check the page regularly" sentence is what _Douglas_ rejects). |
 | Warranty | Plain words, no capitals-only paragraph, and the export named as her backup. | Spec #1556, "Warranty and liability, in plain words". |

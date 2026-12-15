@@ -43,6 +43,13 @@ export const TERMS: LegalDocument = {
 			material: false,
 			change: 'Writes the name of the product as one word, DoulaCloud.',
 			creditPriceCents: 2000
+		},
+		{
+			effective: '2027-01-01',
+			material: true,
+			change:
+				'Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients.',
+			creditPriceCents: 2000
 		}
 	]
 };
