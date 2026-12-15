@@ -57,6 +57,15 @@ describe('the payer rates file (ADR-0074, #3462)', () => {
 	it('reads a count limit when the file has one', () => {
 		expect(countLimit({ limits: [] })).toBeUndefined();
 		expect(countLimit({ limits: [{ kind: 'count', max: 8, per: 'pregnancy' }] })).toBe(8);
+		expect(countLimit({ limits: [{ kind: 'minimum-minutes', min: 30 }] })).toBeUndefined();
+		expect(
+			countLimit({
+				limits: [
+					{ kind: 'minimum-minutes', min: 30 },
+					{ kind: 'count', max: 8, per: 'pregnancy' }
+				]
+			})
+		).toBe(8);
 	});
 
 	it('finds a Medicaid payer by jurisdiction', () => {
