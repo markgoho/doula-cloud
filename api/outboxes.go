@@ -1,6 +1,7 @@
 package main
 
 import (
+	"doula-cloud/api/internal/billingneeds"
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/outbox"
@@ -42,6 +43,8 @@ const (
 	// rather than /notifications because it notifies nobody -- it opens
 	// an issue in a private GitHub repo.
 	feedbackIssueOutboxPath = "/api/internal/feedback/process-issue-outbox"
+	// #3474's filing of a sent Claim version with the clearinghouse.
+	claimSubmissionOutboxPath = "/api/internal/claims/process-submission-outbox"
 	// #1987's sweep of expired idempotency keys, not nudged: a row is
 	// due for deletion 48 hours after it was written, and nobody waits
 	// on that.
@@ -57,6 +60,9 @@ const (
 	// sweep of the endpoint's rate-limit rows, neither nudged.
 	consultationRequestExpiryPath = "/api/internal/consultation-requests/expire-waiting"
 	consultationRequestBucketPath = "/api/internal/consultation-requests/sweep-rate-limits"
+	// #3471: the 60- and 14-day reminders for dates the law sets, not nudged:
+	// the dates are weeks out and nobody waits on the scan.
+	billingDateReminderPath = "/api/internal/billing/queue-date-reminders"
 )
 
 // outboxRegistrations is every outbox the BFF serves (ADR-0010), in one
@@ -273,6 +279,16 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Worker: d.FeedbackIssueWorker,
 		},
 		{
+			// #3474's Claim submission, whose write site is claim.SendHandler.
+			// No Door: the worker scopes each row's transaction to its own
+			// Practice, and the table is platform-level like every outbox. No
+			// Nudge: the Claim says Sending until the next tick, and a retry
+			// waits minutes anyway.
+			Path:   claimSubmissionOutboxPath,
+			Door:   outbox.NotificationDoor,
+			Worker: d.ClaimSubmissionWorker,
+		},
+		{
 			// #1987's sweep: deletes every idempotency_keys row past
 			// idempotency.ttl, at every Practice. Not an outbox -- it has
 			// no queue -- but the drain is the one scheduled tick, so a
@@ -316,6 +332,14 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Path:   consultationRequestBucketPath,
 			Door:   outbox.NotificationDoor,
 			Worker: consultationrequest.BucketSweeper{},
+		},
+		{
+			// #3471: queues the 60- and 14-day reminders (ADR-0043) for each
+			// Certification Statement and revalidation date inside them; the
+			// staff notice outbox sends them.
+			Path:   billingDateReminderPath,
+			Door:   outbox.NotificationDoor,
+			Worker: billingneeds.Reminders{},
 		},
 		{
 			// #443's site rebuild, under /api/internal/site for the same

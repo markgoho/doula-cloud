@@ -119,6 +119,30 @@ const (
 	// empty diff, the Staff actor and the instant are the record.
 	ActionRequestLinkTurnedOn  PracticeAction = "request_link_turned_on"
 	ActionRequestLinkTurnedOff PracticeAction = "request_link_turned_off"
+	// ActionBAAAccepted is an Owner accepting the Practice's business
+	// associate agreement and consenting, in the same act, to the
+	// clearinghouse signing enrollment forms for it (#3465) -- diff
+	// baaVersion, consentVersion, ipAddress. ActionSigningConsentWithdrawn
+	// is the Owner taking that consent back -- diff consentVersion.
+	ActionBAAAccepted             PracticeAction = "baa_accepted"
+	ActionSigningConsentWithdrawn PracticeAction = "signing_consent_withdrawn"
+	// ActionPayerEnrollmentRequested is an Owner or Admin starting a Payer
+	// enrollment (#3469) -- diff payerId, transactionTypes. An enrollment
+	// sent again after a rejection records the same action.
+	// ActionPayerEnrollmentStatusChanged is the clearinghouse moving one,
+	// recorded with DoulaCloud as actor -- diff payerId, transactionTypes,
+	// from, to.
+	ActionPayerEnrollmentRequested     PracticeAction = "payer_enrollment_requested"
+	ActionPayerEnrollmentStatusChanged PracticeAction = "payer_enrollment_status_changed"
+	// ActionEnrollmentTaskAssigned is a clearinghouse task landing on a
+	// person (#3470), by the clearinghouse's event or an Owner or Admin
+	// moving it -- diff taskId, assignedTo. ActionEnrollmentTaskUploaded is
+	// the signed PDF sent on to the clearinghouse -- diff taskId, fileName.
+	// ActionEnrollmentTaskClosed is the task done at the clearinghouse --
+	// diff taskId.
+	ActionEnrollmentTaskAssigned PracticeAction = "enrollment_task_assigned"
+	ActionEnrollmentTaskUploaded PracticeAction = "enrollment_task_uploaded"
+	ActionEnrollmentTaskClosed   PracticeAction = "enrollment_task_closed"
 )
 
 // SubjectMembership is the subject_kind every write site that touches
@@ -221,6 +245,16 @@ const (
 	// they belong to. Diff names the fields that moved, never their
 	// values.
 	ActionCredentialsChanged MembershipAction = "credentials_changed"
+
+	// ActionProgramEnrollmentRecorded records a doula's Program enrollment
+	// being recorded or changed (#3468), by her or by an Owner or Admin.
+	// Diff names the program (payerId), the status it now has and the
+	// fields that moved, never her ID or the group's NPI.
+	// ActionCertificationStatementRecorded records the date she signed New
+	// York's Certification Statement (#3468) -- diff signedOn, empty when
+	// the date was cleared.
+	ActionProgramEnrollmentRecorded      MembershipAction = "program_enrollment_recorded"
+	ActionCertificationStatementRecorded MembershipAction = "certification_statement_recorded"
 )
 
 // MembershipActions returns every action a write site records against
@@ -237,6 +271,8 @@ func MembershipActions() []MembershipAction {
 		ActionSessionsEnded,
 		ActionSecondFactorCleared,
 		ActionCredentialsChanged,
+		ActionProgramEnrollmentRecorded,
+		ActionCertificationStatementRecorded,
 	}
 	slices.Sort(out)
 	return out
@@ -489,6 +525,13 @@ const (
 	// see what they say, since Diff never carries the text (see notes.go).
 	ActionVisitNotesEdited EngagementAction = "visit_notes_edited"
 
+	// ActionVisitTimingRecorded records a Visit's start time or duration
+	// being set, changed or cleared (#3472). Not a staffing action: when
+	// and how long a Visit ran is a fact about the Client's own care, the
+	// footing ActionVisitScheduled stands on. Its Diff carries a before and
+	// an after for each field.
+	ActionVisitTimingRecorded EngagementAction = "visit_timing_recorded"
+
 	// ActionBirthPlanAcknowledged records a Client confirming she has
 	// read her Birth Plan (#301, v1: acknowledgment only -- she cannot
 	// edit a field or suggest a change). Always a ClientActor: it is her
@@ -550,6 +593,74 @@ const (
 	// moneyActions, and in staffingActions: a correction is the Practice's
 	// own business, and her portal list already dropped the Superbill.
 	ActionSuperbillVoided EngagementAction = "superbill_voided"
+
+	// ActionPayerRecorded, ActionPayerChanged and ActionPayerEnded record who
+	// pays for an Engagement's care (#3466, #3381): a Payer recorded, replaced
+	// from a date, or given its last day. The first sealed Engagement actions:
+	// the diff carries a member ID, so it is sealed under the Client's key and
+	// the Engagement ledger opens it for Staff. Each is in staffingActions: the
+	// Client reads one line about who pays, never the record of how it came to
+	// be.
+	ActionPayerRecorded EngagementAction = "payer_recorded"
+	ActionPayerChanged  EngagementAction = "payer_changed"
+	ActionPayerEnded    EngagementAction = "payer_ended"
+	// ActionEligibilityChecked records an Eligibility check a Staff member
+	// asked for on a Payer (#3467): the outcome, the plan the payer named and
+	// the dates it reports, sealed under the Client's key like the Payer
+	// actions. The plan a check sets is recorded beside it as a payer_changed
+	// entry with DoulaCloud as the actor. In staffingActions.
+	ActionEligibilityChecked EngagementAction = "eligibility_checked"
+	// ActionInvoiceMedicaidOverride records an Owner stating that an Invoice
+	// on an Engagement with a Medicaid Payer is for a service the program
+	// does not cover (#3478): the service, chosen from the program's list or
+	// written in. The Invoice raised under it carries this entry's id. In
+	// moneyActions, and in staffingActions: the Client reads the Invoice, not
+	// the Practice's reasoning for raising it.
+	ActionInvoiceMedicaidOverride EngagementAction = "invoice_medicaid_override"
+	// ActionClaimDrafted, ActionClaimDraftDeleted and
+	// ActionBirthAttestationRecorded record a Claim draft started from Visits,
+	// thrown away, and the rendering Doula attesting that a licensed
+	// practitioner attended the birth (#3473). Each diff holds ids and counts
+	// and no member ID or amount, so it stays plaintext. All three are in
+	// staffingActions: the Client never reads about a claim.
+	ActionClaimDrafted             EngagementAction = "claim_drafted"
+	ActionClaimDraftDeleted        EngagementAction = "claim_draft_deleted"
+	ActionBirthAttestationRecorded EngagementAction = "birth_attestation_recorded"
+	// ActionClaimSubmitted records a Staff member sending a Claim (#3474): the
+	// version frozen and queued for the clearinghouse. ActionEligibilityOverride
+	// records her stating that coverage was confirmed another way after a check
+	// outage, for the dates she names. ActionClaimNotSent and
+	// ActionClaimSendFailed are DoulaCloud's own: the clearinghouse's edits
+	// refused the Claim, or the send never got through. Each diff holds ids,
+	// dates and the clearinghouse's words about the Claim, so it is sealed
+	// under the Client's key, and each is in staffingActions.
+	ActionClaimSubmitted      EngagementAction = "claim_submitted"
+	ActionEligibilityOverride EngagementAction = "eligibility_override"
+	ActionClaimNotSent        EngagementAction = "claim_not_sent"
+	ActionClaimSendFailed     EngagementAction = "claim_send_failed"
+	// ActionClaimFileReceived records a file the payer returned for a Claim
+	// (#3475), matched by its patient control number: DoulaCloud is the actor.
+	// ActionClaimStatusChecked records a Staff member asking the payer where
+	// the Claim stands. ActionClaimRefiled records a Claim the payer never
+	// adjudicated being made ready to file again after a fix, with the same
+	// patient control number. Each diff holds ids, amounts and the payer's
+	// words, so it is sealed under the Client's key, and each is in
+	// staffingActions.
+	ActionClaimFileReceived  EngagementAction = "claim_file_received"
+	ActionClaimStatusChecked EngagementAction = "claim_status_checked"
+	ActionClaimRefiled       EngagementAction = "claim_refiled"
+	// ActionClaimCorrected records a person opening a sent Claim as a
+	// correction (frequency code 7), with the version it replaces.
+	// ActionClaimLineChanged records her changing a field on a line of that
+	// draft, with what it was and what it became. ActionClaimCorrectionDiscarded
+	// records her dropping the draft unsent. ActionClaimVoided records her
+	// withdrawing a sent Claim (frequency code 8), with the reason she gave.
+	// Each diff holds ids and her words, so it is sealed under the Client's
+	// key, and each is in staffingActions (#3476).
+	ActionClaimCorrected           EngagementAction = "claim_corrected"
+	ActionClaimLineChanged         EngagementAction = "claim_line_changed"
+	ActionClaimCorrectionDiscarded EngagementAction = "claim_correction_discarded"
+	ActionClaimVoided              EngagementAction = "claim_voided"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -711,6 +822,7 @@ var moneyActions = map[EngagementAction]bool{
 	ActionContractAmountOverridden: true,
 	ActionContractAmountRepriced:   true,
 	ActionInvoiceRaised:            true,
+	ActionInvoiceMedicaidOverride:  true,
 	ActionInvoicePaid:              true,
 	ActionInvoicePaymentFailed:     true,
 	ActionInvoicePaymentProcessing: true,
@@ -830,6 +942,32 @@ var staffingActions = map[EngagementAction]bool{
 	ActionSuperbillDraftDeleted: true,
 	// #3397: a void is a correction the Practice makes to its own record.
 	ActionSuperbillVoided: true,
+	// #3466: who pays, with the member ID sealed in its diff, is the Practice's.
+	ActionPayerRecorded: true,
+	ActionPayerChanged:  true,
+	ActionPayerEnded:    true,
+	// #3467: an Eligibility check is the Practice's own business.
+	ActionEligibilityChecked: true,
+	// #3478: the Owner's statement behind an Invoice is the Practice's own.
+	ActionInvoiceMedicaidOverride: true,
+	// #3473: a Claim is between the Practice and the payer.
+	ActionClaimDrafted:             true,
+	ActionClaimDraftDeleted:        true,
+	ActionBirthAttestationRecorded: true,
+	// #3474: sending a Claim, and what became of it, is the Practice's.
+	ActionClaimSubmitted:      true,
+	ActionEligibilityOverride: true,
+	ActionClaimNotSent:        true,
+	ActionClaimSendFailed:     true,
+	// #3475: what came back for a Claim, and asking for it, is the Practice's.
+	ActionClaimFileReceived:  true,
+	ActionClaimStatusChecked: true,
+	ActionClaimRefiled:       true,
+	// #3476: correcting and voiding a Claim is the Practice's.
+	ActionClaimCorrected:           true,
+	ActionClaimLineChanged:         true,
+	ActionClaimCorrectionDiscarded: true,
+	ActionClaimVoided:              true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps

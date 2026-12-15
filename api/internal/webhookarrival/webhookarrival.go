@@ -23,12 +23,13 @@ import (
 // Route names one of the four webhook routes.
 type Route string
 
-// The four routes, as webhook_arrivals.route stores them.
+// The five routes, as webhook_arrivals.route stores them.
 const (
 	StripePlatform Route = "stripe_platform"
 	StripeConnect  Route = "stripe_connect"
 	StripeAccount  Route = "stripe_account"
 	Mailgun        Route = "mailgun"
+	Stedi          Route = "stedi"
 )
 
 // Outcome is what became of one request.

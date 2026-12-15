@@ -18,6 +18,8 @@ import (
 // rename -- it calls outbox.DrainPath, and #481 replaced the hand
 // provisioning that made every one of these a console entry.
 var wantOutboxPaths = []string{
+	billingDateReminderPath,
+	claimSubmissionOutboxPath,
 	consultationRequestExpiryPath,
 	consultationRequestBucketPath,
 	feedbackIssueOutboxPath,
@@ -129,8 +131,9 @@ func TestOutboxRegistrations_OnlyTheAuthMailOutboxesAreUnnudged(t *testing.T) {
 		portalMagicLinkOutboxPath, portalAddressChangeOutboxPath,
 		practiceDeletionOutboxPath, legalNoticeOutboxPath,
 		idempotencySweepPath, welcomeCreditsOutboxPath, contractNoticeOutboxPath,
-		superbillNoticeOutboxPath,
+		superbillNoticeOutboxPath, claimSubmissionOutboxPath,
 		webhookArrivalSweepPath, consultationRequestOutboxPath, consultationRequestExpiryPath, consultationRequestBucketPath,
+		billingDateReminderPath,
 	}
 	sort.Strings(want)
 	if !reflect.DeepEqual(unnudged, want) {

@@ -346,3 +346,24 @@ func readActivityRows(t *testing.T, db *testdb.DB, clientID string) []string {
 	}
 	return out
 }
+
+// TestEraseHandler_RedactsPayerPeriods proves erasure empties the member ID
+// and the sex a Payer period holds (#3466), and leaves the dates and plan.
+func TestEraseHandler_RedactsPayerPeriods(t *testing.T) {
+	e := newEraseEnv(t)
+	engagementID := e.activeEngagement()
+	e.Exec(`INSERT INTO payer_periods (practice_id, engagement_id, kind, plan, member_id, sex, effective_from)
+	        VALUES ($1, $2, 'medicaid_ffs', 'medicaid-ny', 'AB12345C', 'F', '2027-01-01')`, e.Practice.ID, engagementID)
+
+	e.erase()
+
+	var memberID, sex *string
+	var plan string
+	if err := e.DB.Admin.QueryRowContext(t.Context(),
+		`SELECT member_id, sex, plan FROM payer_periods WHERE engagement_id = $1`, engagementID).Scan(&memberID, &sex, &plan); err != nil {
+		t.Fatal(err)
+	}
+	if memberID != nil || sex != nil || plan != "medicaid-ny" {
+		t.Fatalf("member id = %v, sex = %v, plan = %q, want the first two NULL and the plan kept", memberID, sex, plan)
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/visit"
 )
 
@@ -28,12 +29,28 @@ func (s ServiceType) Valid() bool {
 	return s == Prenatal || s == LaborAndBirth || s == Postpartum
 }
 
-const (
-	// ProcedureVisit is the default code for a prenatal or postpartum visit.
-	ProcedureVisit = "T1032"
-	// ProcedureBirth is the default code for labor and birth support.
-	ProcedureBirth = "T1033"
+var (
+	// superbillServices are the services of the payer whose codes a line
+	// may carry, in the shared rates file (ADR-0074).
+	superbillServices = superbillPayer().Services
 
+	// ProcedureVisit is the default code for a prenatal or postpartum visit.
+	ProcedureVisit = superbillCode("visit")
+	// ProcedureBirth is the default code for labor and birth support.
+	ProcedureBirth = superbillCode("birth")
+)
+
+func superbillPayer() payerrates.Payer {
+	payer, _ := payerrates.Must().Payer(payerrates.SuperbillPayerID)
+	return payer
+}
+
+func superbillCode(serviceID string) string {
+	at := slices.IndexFunc(superbillServices, func(s payerrates.Service) bool { return s.ID == serviceID })
+	return superbillServices[at].Codes[0]
+}
+
+const (
 	placeHome     = "12"
 	placeHospital = "21"
 
@@ -95,7 +112,15 @@ func NewLineDefaults() LineDefaults {
 
 // SuggestedProcedureCodes is the picker's list; any other five-character
 // code may be typed, because the insurer decides which it recognizes.
-var SuggestedProcedureCodes = []string{ProcedureVisit, ProcedureBirth, "S9445", "99600", "59899"}
+var SuggestedProcedureCodes = suggestedProcedureCodes()
+
+func suggestedProcedureCodes() []string {
+	codes := make([]string, 0, len(superbillServices))
+	for _, service := range superbillServices {
+		codes = append(codes, service.Codes[0])
+	}
+	return codes
+}
 
 var (
 	procedureCodePattern = regexp.MustCompile(`^[A-Z0-9]{5}$`)

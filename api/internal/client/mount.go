@@ -95,4 +95,11 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	ir.ExemptGated("POST /api/practices/{practiceId}/clients/{clientId}/erasure",
 		"erase() locks the clients row FOR UPDATE and refuses a row whose erased_at is already set; a retry after the first commit 409s instead of erasing twice",
 		false, staffauth.OwnerOnly, EraseHandler())
+	// #3479: what an Erasure held for a submitted Claim, and the Owner
+	// finishing it once the payer's retention period ends. Owner-only like
+	// the Erasure itself.
+	g.Get("/api/practices/{practiceId}/clients/{clientId}/erasure-hold", staffauth.OwnerOnly, HoldHandler())
+	ir.ExemptGated("POST /api/practices/{practiceId}/clients/{clientId}/erasure-hold/finish",
+		"finishing locks the hold row FOR UPDATE and refuses one already finished; a retry after the first commit 409s instead of finishing twice",
+		false, staffauth.OwnerOnly, FinishErasureHandler())
 }

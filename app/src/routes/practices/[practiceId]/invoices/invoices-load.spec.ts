@@ -25,7 +25,37 @@ const emptyBook = {
 	overdueCount: 0
 };
 
-const parent = async () => ({ session: { timezone: 'America/New_York' } });
+const parent = async () => ({ session: { timezone: 'America/New_York', roles: ['doula'], isContractor: false } });
+const ownerParent = async () => ({ session: { timezone: 'America/New_York', roles: ['owner'], isContractor: false } });
+
+describe('invoices/+page.ts payer payments (#3477)', () => {
+	const url = new URL('https://example.test/practices/practice-1/invoices?sentFrom=2026-10-01&sentTo=2026-10-31');
+	const payments = { items: [], hasMore: false, totalCents: 100, depositCount: 1, payers: [] };
+
+	it('reads what payers paid in the same days for an Owner', async () => {
+		const fetchMock = vi.fn(async (path: string) => jsonResponse(path.includes('claim-payments') ? payments : emptyBook));
+		vi.stubGlobal('fetch', fetchMock);
+
+		const data = (await loadedValue(await load({ depends: () => {}, parent: ownerParent, params: { practiceId: 'practice-1' }, url } as Parameters<typeof load>[0]))) as { payerPayments?: Promise<unknown> };
+
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/api/practices/practice-1/claim-payments?paidFrom=2026-10-01&paidTo=2026-10-31',
+			expect.anything()
+		);
+		await expect(data.payerPayments).resolves.toEqual(payments);
+	});
+
+	it('resolves to nothing when that read fails, and is not read for a Doula', async () => {
+		vi.stubGlobal('fetch', vi.fn(async (path: string) => (path.includes('claim-payments') ? jsonResponse({ error: 'No.' }, 500) : jsonResponse(emptyBook))));
+		const failed = (await loadedValue(await load({ depends: () => {}, parent: ownerParent, params: { practiceId: 'practice-1' }, url } as Parameters<typeof load>[0]))) as { payerPayments?: Promise<unknown> };
+		await expect(failed.payerPayments).resolves.toBeUndefined();
+
+		const { fetchMock } = setup(200, emptyBook);
+		const doula = (await loadedValue(await load({ depends: () => {}, parent, params: { practiceId: 'practice-1' }, url } as Parameters<typeof load>[0]))) as { payerPayments?: Promise<unknown> };
+		expect(doula.payerPayments).toBeUndefined();
+		expect(fetchMock).toHaveBeenCalledOnce();
+	});
+});
 
 describe('invoices/+page.ts load', () => {
 	it('fetches the Practice-wide invoices path and hands over the page', async () => {

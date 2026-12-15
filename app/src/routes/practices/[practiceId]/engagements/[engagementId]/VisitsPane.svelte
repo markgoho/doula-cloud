@@ -8,8 +8,12 @@
 	import {
 		createVisit,
 		reassignVisit,
+		DURATION_MINUTES_ERROR,
+		parseDurationMinutes,
 		saveVisitNotes,
+		saveVisitTiming,
 		scheduleVisit,
+		visitTimingText,
 		visitTypeLabel,
 		type Visit
 	} from '#lib/engagementDetail.js';
@@ -152,6 +156,8 @@
 	// when the change opens, so a field she leaves alone sends nothing.
 	let changeScheduledAt = $state('');
 	let changeNotes = $state('');
+	let changeStartedAt = $state('');
+	let changeDuration = $state('');
 	let reassignStaffId = $state('');
 	let hasAttemptedReassign = $state(false);
 	// #2103: which opener takes focus back after a Cancel -- 'add' for
@@ -172,6 +178,8 @@
 		if (typeof change === 'object') {
 			changeScheduledAt = toDatetimeLocalValue(change.visit.scheduledAt, timeZone);
 			changeNotes = change.visit.notes ?? '';
+			changeStartedAt = toDatetimeLocalValue(change.visit.startedAt, timeZone);
+			changeDuration = change.visit.durationMinutes?.toString() ?? '';
 		}
 	}
 
@@ -358,6 +366,8 @@
 	});
 	const changeFieldIds = (visit: Visit) => ({
 		scheduledAt: `change-visit-scheduled-at-${visit.visitId}`,
+		startedAt: `change-visit-started-at-${visit.visitId}`,
+		durationMinutes: `change-visit-duration-${visit.visitId}`,
 		notes: `change-visit-notes-${visit.visitId}`
 	});
 	const reassignFieldId = (visit: Visit) => `reassign-visit-staff-${visit.visitId}`;
@@ -419,6 +429,14 @@
 		const scheduledAt = changeScheduledAt ? instantFromWall(changeScheduledAt, timeZone).toISOString() : undefined;
 		const isRescheduled = changeScheduledAt !== toDatetimeLocalValue(visit.scheduledAt, timeZone);
 		const hasNewNotes = changeNotes !== (visit.notes ?? '');
+		const startedAt = changeStartedAt ? instantFromWall(changeStartedAt, timeZone).toISOString() : undefined;
+		const isStartChanged = changeStartedAt !== toDatetimeLocalValue(visit.startedAt, timeZone);
+		const duration = parseDurationMinutes(changeDuration);
+		if (duration.invalid) {
+			changeSubmission.errors = [{ message: DURATION_MINUTES_ERROR, targetId: changeFieldIds(visit).durationMinutes }];
+			return;
+		}
+		const isDurationChanged = (duration.minutes ?? undefined) !== visit.durationMinutes;
 		let hasWritten = false;
 		let wasSaved = false;
 		changeForbidden = '';
@@ -428,6 +446,17 @@
 					// An empty control clears the schedule: `undefined` is
 					// scheduleVisit's own way of saying so (engagementDetail.ts).
 					await scheduleVisit(refusing, reference, visit.visitId, scheduledAt);
+					hasWritten = true;
+				}
+				if (isStartChanged || isDurationChanged) {
+					await saveVisitTiming(refusing, reference, visit.visitId, {
+						startedAt: isStartChanged ? startedAt : undefined,
+						durationMinutes: isDurationChanged ? duration.minutes : undefined,
+						clear: [
+							...(isStartChanged && !startedAt ? (['startedAt'] as const) : []),
+							...(isDurationChanged && duration.minutes === undefined ? (['durationMinutes'] as const) : [])
+						]
+					});
 					hasWritten = true;
 				}
 				if (hasNewNotes) {
@@ -653,6 +682,44 @@
 				/>
 			{/snippet}
 		</LabeledField>
+		<!-- #3472: when the Visit began and how long it lasted, asked of every
+		     reader who may write its notes. Each is optional and clears when emptied. -->
+		<LabeledField
+			id={fieldIds.startedAt}
+			label="Started at"
+			hint="Leave it empty if you have not recorded it."
+			error={changeSubmission.errorFor(fieldIds.startedAt)}
+		>
+			{#snippet children({ id, describedBy, invalid })}
+				<TextInput
+					{id}
+					{describedBy}
+					{invalid}
+					type="datetime-local"
+					value={changeStartedAt}
+					onInput={(value) => (changeStartedAt = value)}
+				/>
+			{/snippet}
+		</LabeledField>
+		<LabeledField
+			id={fieldIds.durationMinutes}
+			label="How long it lasted"
+			error={changeSubmission.errorFor(fieldIds.durationMinutes)}
+			width={4}
+		>
+			{#snippet children({ id, describedBy, invalid, width })}
+				<TextInput
+					{id}
+					{describedBy}
+					{invalid}
+					{width}
+					inputmode="numeric"
+					suffix="minutes"
+					value={changeDuration}
+					onInput={(value) => (changeDuration = value)}
+				/>
+			{/snippet}
+		</LabeledField>
 		<!-- #251: any Staff member who may read this Visit may also write its
 		     notes, so this question is asked of every reader. -->
 		<div {@attach focusNotesAtEnd}>
@@ -715,6 +782,10 @@
 			{/if}
 		{/snippet}
 		{#snippet body()}
+			{@const timing = visitTimingText(visit, (at) => formatScheduledVisit(at, timeZone))}
+			{#if timing}
+				<Text text={timing} />
+			{/if}
 			{#if visit.notes}
 				<p class="visit-note">{visit.notes}</p>
 			{:else}

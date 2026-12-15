@@ -1,0 +1,319 @@
+package payerrates
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+)
+
+// Each fact below names the Source it was read from, by URL, and Parse
+// refuses a fact whose URL is not one of the payer's own ClaimSources.
+
+// Clearinghouse is the payer's ids at Stedi, one for an eligibility check and
+// one for a claim. They are the same for most payers and are kept apart
+// because a clearinghouse is free to route the two differently.
+type Clearinghouse struct {
+	Eligibility string `json:"eligibility"`
+	Claims      string `json:"claims"`
+	Source      string `json:"source"`
+}
+
+// RegionRule decides which of a payer's regions a place falls in. Places are
+// county and borough names, compared without regard to case; a place no area
+// names is in Default.
+type RegionRule struct {
+	Default string       `json:"default"`
+	Areas   []RegionArea `json:"areas"`
+	Source  string       `json:"source"`
+}
+
+// RegionArea is the places that make up one region.
+type RegionArea struct {
+	Region string   `json:"region"`
+	Places []string `json:"places"`
+}
+
+// Filing is a jurisdiction's deadlines. A window of zero is one the file does
+// not state, and no deadline shows for it. The timely and final windows count
+// from the date of service, the correction window from the day the provider
+// was told, and CorrectionTries is how many corrections the payer accepts
+// before the claim cannot be sent again.
+type Filing struct {
+	TimelyDays      int `json:"timelyDays,omitempty"`
+	FinalMonths     int `json:"finalMonths,omitempty"`
+	CorrectionDays  int `json:"correctionDays,omitempty"`
+	CorrectionTries int `json:"correctionTries,omitempty"`
+	// ReviewRoute is what a person does when the claim can no longer be sent
+	// again, in plain words, absent where the file names none.
+	ReviewRoute string `json:"reviewRoute,omitempty"`
+	Source      string `json:"source"`
+}
+
+// Counted names the date a retention period counts from.
+type Counted string
+
+// The dates a retention period counts from.
+const (
+	FromPayment Counted = "payment"
+	FromService Counted = "service"
+)
+
+// Retention is how long a payer requires the records behind a claim kept.
+type Retention struct {
+	Years  int     `json:"years"`
+	From   Counted `json:"from"`
+	Source string  `json:"source"`
+}
+
+// StandingOrder records that a statewide order satisfies the practitioner
+// recommendation for every member from a date.
+type StandingOrder struct {
+	From   string `json:"from"`
+	Source string `json:"source"`
+}
+
+// Unmodeled is a limit the model cannot express yet. It is recorded with its
+// source and a check that meets it warns and never refuses.
+type Unmodeled struct {
+	Text   string `json:"text"`
+	Source string `json:"source"`
+}
+
+// AdjustmentKind is which code list an Adjustment belongs to.
+type AdjustmentKind string
+
+// The two code lists on a remittance: claim adjustment reason codes and
+// remittance advice remark codes.
+const (
+	CARC AdjustmentKind = "carc"
+	RARC AdjustmentKind = "rarc"
+)
+
+// Adjustment is a remittance code in plain words, for the person reading a
+// claim that did not pay in full.
+type Adjustment struct {
+	Kind  AdjustmentKind `json:"kind"`
+	Code  string         `json:"code"`
+	Plain string         `json:"plain"`
+}
+
+// ProgramOf is the Medicaid program a Managed Care plan follows, and the
+// payer itself when it follows none.
+func (f File) ProgramOf(p Payer) Payer {
+	if program, ok := f.Payer(p.Program); ok {
+		return program
+	}
+	return p
+}
+
+// Adjustment finds a remittance code's plain words.
+func (f File) Adjustment(kind AdjustmentKind, code string) (Adjustment, bool) {
+	for _, adjustment := range f.Adjustments {
+		if adjustment.Kind == kind && adjustment.Code == code {
+			return adjustment, true
+		}
+	}
+	return Adjustment{}, false
+}
+
+// RegionFor is the region a place (a county or borough name) is priced in:
+// the payer's region rule, or its only region when it has no rule. A trailing
+// "County" is ignored. The caller decides whose place counts, the Client's or
+// the Visit's.
+func (p Payer) RegionFor(place string) string {
+	if p.RegionRule != nil {
+		place = strings.TrimSpace(place)
+		if len(place) > len(" county") && strings.EqualFold(place[len(place)-len(" county"):], " county") {
+			place = place[:len(place)-len(" county")]
+		}
+		for _, area := range p.RegionRule.Areas {
+			if slices.ContainsFunc(area.Places, func(name string) bool { return strings.EqualFold(name, place) }) {
+				return area.Region
+			}
+		}
+		return p.RegionRule.Default
+	}
+	if len(p.Regions) == 1 {
+		return p.Regions[0]
+	}
+	return ""
+}
+
+// StandingOrderOn is whether a standing order covers the recommendation for a
+// date of service.
+func (p Payer) StandingOrderOn(date string) bool {
+	return p.StandingOrder != nil && date >= p.StandingOrder.From
+}
+
+// MinimumMinutes is the least a visit of this service may last, when the
+// payer sets one.
+func (s Service) MinimumMinutes() (int, bool) {
+	for _, limit := range s.Limits {
+		if limit.Kind == KindMinimumMinutes {
+			return limit.Min, true
+		}
+	}
+	return 0, false
+}
+
+// TimelyBy is the last day to send the first claim for a date of service.
+func (f *Filing) TimelyBy(dateOfService string) (string, bool) {
+	if f == nil || f.TimelyDays == 0 {
+		return "", false
+	}
+	return shift(dateOfService, 0, 0, f.TimelyDays)
+}
+
+// FinalBy is the last day a claim for a date of service can be payable at all.
+func (f *Filing) FinalBy(dateOfService string) (string, bool) {
+	if f == nil || f.FinalMonths == 0 {
+		return "", false
+	}
+	return shift(dateOfService, 0, f.FinalMonths, 0)
+}
+
+// CorrectBy is the last day to send a correction, counted from the day the
+// provider was told the claim needed one.
+func (f *Filing) CorrectBy(notified string) (string, bool) {
+	if f == nil || f.CorrectionDays == 0 {
+		return "", false
+	}
+	return shift(notified, 0, 0, f.CorrectionDays)
+}
+
+// Until is the day the records behind a claim may stop being kept, counted
+// from the day it was paid or the date of service as the payer says.
+func (r *Retention) Until(paidOn, dateOfService string) (string, bool) {
+	if r == nil {
+		return "", false
+	}
+	from := paidOn
+	if r.From == FromService {
+		from = dateOfService
+	}
+	return shift(from, r.Years, 0, 0)
+}
+
+func shift(date string, years, months, days int) (string, bool) {
+	parsed, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		return "", false
+	}
+	return parsed.AddDate(years, months, days).Format(time.DateOnly), true
+}
+
+func (l Limit) validate() error {
+	switch {
+	case l.Kind == KindCount && l.Max > 0 && l.Per != "":
+		return nil
+	case l.Kind == KindMinimumMinutes && l.Min > 0:
+		return nil
+	}
+	return fmt.Errorf("has the limit %+v, which is not a count with a max and a period or a minimum with minutes", l)
+}
+
+func (p Payer) validateClaimsFacts() error {
+	listed := func(url string) bool {
+		return slices.ContainsFunc(p.ClaimSources, func(s Source) bool { return s.URL == url })
+	}
+	fail := func(fact, reason string) error {
+		return fmt.Errorf("payer rates: %s %s %s", p.ID, fact, reason)
+	}
+	if c := p.Clearinghouse; c != nil {
+		if c.Eligibility == "" || c.Claims == "" || !listed(c.Source) {
+			return fail("clearinghouse", "needs an eligibility id, a claims id and a source the payer lists")
+		}
+	}
+	if r := p.RegionRule; r != nil {
+		regionKnown := func(region string) bool { return slices.Contains(p.Regions, region) }
+		if !regionKnown(r.Default) || !listed(r.Source) {
+			return fail("regionRule", "needs a default region the payer prices by and a source the payer lists")
+		}
+		for _, area := range r.Areas {
+			if !regionKnown(area.Region) {
+				return fail("regionRule", "names "+area.Region+", which the payer does not price by")
+			}
+		}
+	}
+	if f := p.Filing; f != nil {
+		if f.TimelyDays < 0 || f.FinalMonths < 0 || f.CorrectionDays < 0 || f.CorrectionTries < 0 ||
+			f.TimelyDays+f.FinalMonths+f.CorrectionDays+f.CorrectionTries == 0 || !listed(f.Source) {
+			return fail("filing", "needs a window it states and a source the payer lists")
+		}
+	}
+	if r := p.Retention; r != nil {
+		if r.Years <= 0 || (r.From != FromPayment && r.From != FromService) || !listed(r.Source) {
+			return fail("retention", "needs years, payment or service to count from, and a source the payer lists")
+		}
+	}
+	if o := p.StandingOrder; o != nil {
+		if !isoDate.MatchString(o.From) || !listed(o.Source) {
+			return fail("standingOrder", "needs an ISO date and a source the payer lists")
+		}
+	}
+	for _, limit := range p.Unmodeled {
+		if limit.Text == "" || !listed(limit.Source) {
+			return fail("unmodeled", "needs its text and a source the payer lists")
+		}
+	}
+	return nil
+}
+
+func (f File) validateProgram(p Payer) error {
+	if p.Kind != KindManagedCare {
+		if p.Program != "" {
+			return fmt.Errorf("payer rates: %s follows %s but is not a Managed Care plan", p.ID, p.Program)
+		}
+		return nil
+	}
+	program, ok := f.Payer(p.Program)
+	if !ok || program.Kind != KindMedicaid || program.Jurisdiction != p.Jurisdiction {
+		return fmt.Errorf("payer rates: %s follows %q, which is not a Medicaid payer of %s", p.ID, p.Program, p.Jurisdiction)
+	}
+	if p.RegionRule != nil || p.StandingOrder != nil || p.NotCovered != nil || p.Unmodeled != nil {
+		return fmt.Errorf("payer rates: %s states a region rule, standing order, not-covered list or unmodeled limit, which it takes from %s", p.ID, program.ID)
+	}
+	if p.Status != StatusRateNotPublished {
+		return fmt.Errorf("payer rates: %s is a Managed Care plan and its status is %q, not %s", p.ID, p.Status, StatusRateNotPublished)
+	}
+	for _, service := range p.Services {
+		followed, ok := program.Service(service.ID)
+		if !ok || !slices.Equal(service.Codes, followed.Codes) || !slices.Equal(service.Limits, followed.Limits) || len(service.Rates) > 0 {
+			return fmt.Errorf("payer rates: %s lists %s differently from %s, or with a rate", p.ID, service.ID, program.ID)
+		}
+	}
+	return nil
+}
+
+// inherit gives each Managed Care plan the program's region rule, standing
+// order, not-covered list and unmodeled limits, so a plan answers every
+// lookup the program does. Filing is not inherited: a plan's own deadlines
+// are not published, and no deadline shows for it.
+func (f File) inherit() {
+	for index, p := range f.Payers {
+		if p.Kind != KindManagedCare {
+			continue
+		}
+		program, _ := f.Payer(p.Program)
+		p.RegionRule, p.StandingOrder, p.NotCovered, p.Unmodeled = program.RegionRule, program.StandingOrder, program.NotCovered, program.Unmodeled
+		f.Payers[index] = p
+	}
+}
+
+func (f File) validateAdjustments() error {
+	for _, source := range f.AdjustmentSources {
+		if !isoDate.MatchString(source.Checked) {
+			return fmt.Errorf("payer rates: the adjustment sources have a source read on %q, not an ISO date", source.Checked)
+		}
+	}
+	seen := map[Adjustment]bool{}
+	for _, adjustment := range f.Adjustments {
+		key := Adjustment{Kind: adjustment.Kind, Code: adjustment.Code}
+		if (adjustment.Kind != CARC && adjustment.Kind != RARC) || adjustment.Code == "" || adjustment.Plain == "" || seen[key] {
+			return fmt.Errorf("payer rates: the adjustment %s %s is not a code with plain words listed once", adjustment.Kind, adjustment.Code)
+		}
+		seen[key] = true
+	}
+	return nil
+}

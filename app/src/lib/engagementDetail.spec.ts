@@ -27,7 +27,9 @@ import {
 	portalInviteURL,
 	reassignVisit,
 	recordBirthOutcome,
+	parseDurationMinutes,
 	saveVisitNotes,
+	saveVisitTiming,
 	scheduleVisit,
 	sendMessage,
 	sendPortalInvite,
@@ -36,6 +38,7 @@ import {
 	takeOffWords,
 	visitDoulaText,
 	visitsURL,
+	visitTimingText,
 	visitTypeLabel,
 	yourFeeRows,
 	type EngagementReference,
@@ -655,6 +658,56 @@ describe('saveVisitNotes', () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('nope', 403));
 
 		await expect(saveVisitNotes(fetcher, reference, 'visit-1', 'text')).rejects.toThrow('nope');
+	});
+});
+
+describe('saveVisitTiming', () => {
+	it('patches only the fields it is given, sending a cleared one as null', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
+
+		await saveVisitTiming(fetcher, reference, 'visit-1', { durationMinutes: 45, clear: ['startedAt'] });
+
+		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/timing`, {
+			method: 'PATCH',
+			headers: { 'Content-Type': 'application/json' },
+			body: '{"durationMinutes":45,"startedAt":null}'
+		});
+	});
+
+	it('throws a refusal', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse('nope', 403));
+
+		await expect(saveVisitTiming(fetcher, reference, 'visit-1', { durationMinutes: 5 })).rejects.toThrow('nope');
+	});
+});
+
+const at = (value: string) => `at ${value}`;
+
+describe('visitTimingText', () => {
+	it.each([
+		[{}, undefined],
+		[{ durationMinutes: 1 }, '1 minute'],
+		[{ durationMinutes: 90 }, '90 minutes'],
+		[{ startedAt: 'T' }, 'Started at T'],
+		[{ startedAt: 'T', durationMinutes: 45 }, 'Started at T, 45 minutes']
+	])('says %j as %s', (visit, expected) => {
+		expect(visitTimingText(visit, at)).toBe(expected);
+	});
+});
+
+describe('parseDurationMinutes', () => {
+	it.each([
+		['', {}],
+		['  ', {}],
+		['45', { minutes: 45 }],
+		[' 1440 ', { minutes: 1440 }],
+		['0', { invalid: true }],
+		['1441', { invalid: true }],
+		['30.5', { invalid: true }],
+		['-5', { invalid: true }],
+		['half', { invalid: true }]
+	])('reads %j', (text, expected) => {
+		expect(parseDurationMinutes(text)).toEqual(expected);
 	});
 });
 

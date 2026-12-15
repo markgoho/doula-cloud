@@ -135,3 +135,13 @@ func TestCodeChecks(t *testing.T) {
 		t.Error("service type validity")
 	}
 }
+
+func TestProcedureCodesComeFromTheRatesFile(t *testing.T) {
+	if superbill.ProcedureVisit != procedureVisit || superbill.ProcedureBirth != procedureBirth {
+		t.Fatalf("defaults = %q and %q, want %q and %q", superbill.ProcedureVisit, superbill.ProcedureBirth, procedureVisit, procedureBirth)
+	}
+	got := superbill.SuggestedProcedureCodes
+	if len(got) != 5 || got[0] != procedureVisit || got[1] != procedureBirth {
+		t.Fatalf("SuggestedProcedureCodes = %v, want five starting with the two defaults", got)
+	}
+}

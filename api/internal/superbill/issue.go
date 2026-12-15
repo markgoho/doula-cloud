@@ -223,7 +223,7 @@ func IssueHandler() http.Handler {
 			return
 		}
 		superbillID := c.ID("superbillId")
-		today, err := practiceToday(ctx, tx, c.PracticeID)
+		today, err := PracticeToday(ctx, tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)

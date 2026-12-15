@@ -27,8 +27,10 @@ export const SECTION_ICONS: Record<SectionHeading, IconName> = {
 	Messages: 'chat-circle',
 	'Care Plan': 'notebook',
 	Contract: 'signature',
+	Payer: 'credit-card',
 	Invoices: 'receipt',
 	Superbills: 'file-text',
+	Claims: 'file-text',
 	Offers: 'handshake',
 	'Doula fees': 'hand-coins',
 	Activity: 'clock-counter-clockwise',
@@ -193,6 +195,24 @@ export function contractLine(input: ContractInput): LineState {
 	}
 }
 
+export interface PayerInput {
+	read: ReadStatus;
+	/**
+	The Payer in force today, in words, whether an Eligibility check applies to it, and whether one has confirmed it.
+	*/
+	current?: { words: string; isChecked: boolean; isConfirmed: boolean };
+}
+
+export function payerLine(input: PayerInput): LineState {
+	const waiting = unready(input.read);
+	if (waiting) return waiting;
+	if (!input.current) return { words: 'Private pay' };
+	const { words, isChecked, isConfirmed } = input.current;
+	if (!isChecked) return { words };
+	if (isConfirmed) return { words: `${words}, confirmed` };
+	return { words: `${words}, not confirmed`, tone: 'warning' };
+}
+
 export interface InvoicesInput {
 	read: ReadStatus;
 	hasInvoices: boolean;
@@ -252,11 +272,27 @@ export function superbillsLine(input: SuperbillsInput): LineState {
 	const waiting = unready(input.read);
 	if (waiting) return waiting;
 	if (input.isOutOfDate) return { words: 'Out of date', label: 'Superbills out of date', tone: 'warning' };
+	return draftedWords(input.issuedCount, 'issued', input.draftCount);
+}
+
+function draftedWords(doneCount: number, doneWord: string, draftCount: number): LineState {
 	const parts = [
-		input.issuedCount > 0 ? `${input.issuedCount} issued` : '',
-		input.draftCount > 0 ? `${input.draftCount} ${input.draftCount === 1 ? 'draft' : 'drafts'}` : ''
+		doneCount > 0 ? `${doneCount} ${doneWord}` : '',
+		draftCount > 0 ? `${draftCount} ${draftCount === 1 ? 'draft' : 'drafts'}` : ''
 	].filter(Boolean);
 	return { words: parts.length > 0 ? parts.join(', ') : 'None yet' };
+}
+
+export interface ClaimsInput {
+	read: ReadStatus;
+	draftCount: number;
+	sentCount: number;
+}
+
+export function claimsLine(input: ClaimsInput): LineState {
+	const waiting = unready(input.read);
+	if (waiting) return waiting;
+	return draftedWords(input.sentCount, 'sent', input.draftCount);
 }
 
 export interface OffersInput {

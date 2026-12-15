@@ -1,0 +1,273 @@
+package claim
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/claimsagreement"
+	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagement"
+	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/staffauth"
+)
+
+// Refusals the send gives beyond the Problems a Check names.
+const (
+	MsgCannotSend         = "This Claim cannot be sent yet. Fix what is listed under Before you send"
+	MsgCheckDidNotAnswer  = "The eligibility check did not answer. Check again, or say you confirmed this Client's coverage another way"
+	msgOverrideDatesLabel = "dates"
+	diffVersionID         = "versionId"
+)
+
+// SendRequest is the send's one choice. CoverageConfirmedElsewhere is the
+// Staff member saying she confirmed this Client's coverage another way; it
+// lets through only a check that did not answer.
+type SendRequest struct {
+	CoverageConfirmedElsewhere bool `json:"coverageConfirmedElsewhere"`
+}
+
+// SendHandler checks eligibility for each date of service, freezes the draft
+// version and queues it for the clearinghouse, all in the request's
+// transaction. A second press, or a retry of the same press, finds the
+// version frozen and changes nothing.
+func SendHandler(elig *engagement.Eligibility) http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		ctx := r.Context()
+		if refuseRole(w, c.Reader) {
+			return
+		}
+		var req SendRequest
+		if !apierr.DecodeJSONOptional(w, r, &req) {
+			// coverage:ignore reason: DecodeJSONOptional has written the refusal; its own tests cover every bad body
+			return
+		}
+		if !lockClaim(ctx, w, c) {
+			// coverage:ignore reason: lockClaim has written the failure; a failed lock query is not exercised by unit tests
+			return
+		}
+		view, ok := loadForSend(ctx, w, c)
+		if !ok || !agreementHolds(ctx, w, c) {
+			return
+		}
+		if view.Status == StatusFrozen {
+			sendAgain(ctx, w, r, c, view)
+			return
+		}
+		if view.FrequencyCode == FrequencyVoid {
+			sendWithdrawal(ctx, w, r, c, view)
+			return
+		}
+		sendDraft(ctx, w, r, c, elig, view, req)
+	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+}
+
+func loadForSend(ctx context.Context, w http.ResponseWriter, c staffauth.Call) (View, bool) {
+	view, err := loadView(ctx, c.Tx, c.PracticeID, c.ID("claimId"))
+	if err != nil || view.EngagementID != c.EngagementID {
+		if err == nil || errors.Is(err, errNoClaim) {
+			apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
+			return view, false
+		}
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return view, false
+	}
+	if !c.Reader.IsOwnerOrAdmin() {
+		for _, l := range view.Lines {
+			if l.RenderingStaffID != c.StaffID {
+				apierr.WriteError(w, MsgOwnVisitsOnly, http.StatusForbidden)
+				return view, false
+			}
+		}
+	}
+	return view, true
+}
+
+// sendAgain answers a press on a version already frozen. One whose send never
+// got through is queued again, with the same patient control number and
+// Idempotency-Key; any other is waiting, sent or refused, and the press
+// changes nothing.
+func sendAgain(ctx context.Context, w http.ResponseWriter, r *http.Request, c staffauth.Call, view View) {
+	if view.Submission != nil && view.Submission.CanSendAgain {
+		if err := queueSubmission(ctx, c, view, nil); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+	}
+	writeView(w, r, c)
+}
+
+func sendDraft(ctx context.Context, w http.ResponseWriter, r *http.Request, c staffauth.Call, elig *engagement.Eligibility, view View, req SendRequest) {
+	if view.FrequencyCode == FrequencyCorrection && view.ClaimStatus.State == StateCannotSend {
+		refuse(w, view.ClaimStatus.Reason)
+		return
+	}
+	for _, p := range view.Problems {
+		if p.Code != CodePayerNotConfirmed {
+			refuse(w, MsgCannotSend+": "+p.Text)
+			return
+		}
+	}
+	var unanswered []string
+	for _, date := range serviceDates(view.Lines) {
+		day, _ := time.Parse(time.DateOnly, date)
+		res, err := elig.CheckOnDate(ctx, c.Tx, c.PracticeID, c.EngagementID, c.StaffID, day)
+		var refused *engagement.RefusedError
+		switch {
+		case errors.As(err, &refused):
+			refuse(w, MsgCannotSend+": "+refused.Message)
+			return
+		case err != nil:
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		case res.Outcome.Outcome == engagement.EligibilityNotCovered:
+			refuse(w, MsgCannotSend+": "+res.Outcome.Message)
+			return
+		case res.Outcome.Outcome == engagement.EligibilityFailed:
+			unanswered = append(unanswered, date)
+		}
+	}
+	view, err := loadView(ctx, c.Tx, c.PracticeID, c.ID("claimId"))
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return
+	}
+	for _, p := range view.Problems {
+		if p.Code != CodePayerNotConfirmed || !p.Overridable {
+			// coverage:ignore reason: a check can bring up a Problem the first pass could not see (a plan the Practice has no enrollment for); the fixtures' one-payer file cannot reach it
+			refuse(w, MsgCannotSend+": "+p.Text)
+			return
+		}
+	}
+	overridden := unanswered
+	if len(overridden) > 0 && !req.CoverageConfirmedElsewhere {
+		refuse(w, MsgCheckDidNotAnswer)
+		return
+	}
+	if err := freeze(ctx, c, view); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return
+	}
+	var override *overrideRecord
+	if len(overridden) > 0 {
+		slices.Sort(overridden)
+		override = &overrideRecord{dates: overridden}
+	}
+	if err := queueSubmission(ctx, c, view, override); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return
+	}
+	writeView(w, r, c)
+}
+
+type overrideRecord struct{ dates []string }
+
+func serviceDates(lines []Line) []string {
+	var dates []string
+	for _, l := range lines {
+		if !slices.Contains(dates, l.ServiceDate) {
+			dates = append(dates, l.ServiceDate)
+		}
+	}
+	slices.Sort(dates)
+	return dates
+}
+
+// freeze copies what a draft reads live (the Visit's minutes and the Doula's
+// NPI) onto each line, then freezes the version with who and when.
+func freeze(ctx context.Context, c staffauth.Call, view View) error {
+	if view.FrequencyCode != FrequencyVoid {
+		if _, err := c.Tx.ExecContext(ctx,
+			`UPDATE claim_lines l SET minutes = vis.duration_minutes, rendering_npi = s.npi
+			   FROM visits vis, staff s
+			  WHERE l.version_id = $1 AND vis.id = l.visit_id AND s.id = l.rendering_staff_id`, view.VersionID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return wrap(err)
+		}
+	}
+	basis, source := recommendationRelied(view.Lines[0].PayerID, serviceDates(view.Lines)[0])
+	_, err := c.Tx.ExecContext(ctx,
+		`UPDATE claim_versions SET status = 'frozen', frozen_at = $1, frozen_by = $2, recommendation_basis = $4, recommendation_source = $5
+		  WHERE id = $3 AND status = 'draft'`,
+		clock.Now(ctx), c.StaffID, view.VersionID, basis, source)
+	return wrap(err)
+}
+
+// recommendationRelied is the recommendation the Claim rests on, recorded on
+// the version when it freezes: the payer's statewide standing order where one
+// covers the first date of service, nothing where none does.
+func recommendationRelied(payerID, firstServiceDate string) (basis, source *string) {
+	payer, ok := payerrates.Must().Payer(payerID)
+	if !ok || !payer.StandingOrderOn(firstServiceDate) {
+		return nil, nil
+	}
+	basisValue := "standing_order"
+	return &basisValue, &payer.StandingOrder.Source
+}
+
+func queueSubmission(ctx context.Context, c staffauth.Call, view View, override *overrideRecord) error {
+	now := clock.Now(ctx)
+	var by *string
+	var at *time.Time
+	var dates []string
+	if override != nil {
+		by, at, dates = &c.StaffID, &now, override.dates
+	}
+	if _, err := c.Tx.ExecContext(ctx,
+		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, requested_by, created_at, override_by, override_at, override_dates)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date[])`,
+		c.PracticeID, view.ClaimID, view.VersionID, c.StaffID, now, by, at, pgDates(dates)); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	actor := activity.StaffActor(c.StaffID)
+	if override != nil {
+		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionEligibilityOverride,
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, msgOverrideDatesLabel: override.dates}); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return wrap(err)
+		}
+	}
+	return wrap(engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimSubmitted,
+		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffLineCount: len(view.Lines), "frequencyCode": view.FrequencyCode}))
+}
+
+// pgDates writes a date list as a Postgres array literal, or null for none.
+func pgDates(dates []string) any {
+	if dates == nil {
+		return nil
+	}
+	return "{" + strings.Join(dates, ",") + "}"
+}
+
+func lockClaim(ctx context.Context, w http.ResponseWriter, c staffauth.Call) bool {
+	if _, err := c.Tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "claim-send:"+c.ID("claimId")); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return false
+	}
+	return true
+}
+
+func agreementHolds(ctx context.Context, w http.ResponseWriter, c staffauth.Call) bool {
+	err := claimsagreement.RequireClaimsAgreement(ctx, c.Tx, c.PracticeID)
+	if err == nil {
+		return true
+	}
+	if !claimsagreement.WriteRefusal(w, err) {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+	}
+	return false
+}

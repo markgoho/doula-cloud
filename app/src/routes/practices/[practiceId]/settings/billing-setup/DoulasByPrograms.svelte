@@ -1,0 +1,74 @@
+<script lang="ts">
+	/*
+	 * Billing setup's doulas-by-programs grid (#3468, spec #3461): one row
+	 * per doula, one column per program or plan, and in each cell whether
+	 * she can be billed to it or what stands in the way. The reasons are the
+	 * server's, so this grid and the check before a claim agree. A solo
+	 * doula sees the same grid with one row. Reading it is Owner and Admin;
+	 * the page that holds it draws nothing for anyone else.
+	 *
+	 * The rows are the Practice's own roster, never a long list, so the table has no cursor.
+	 *
+	 * Each row is a link to that doula's own Program enrollments, where an
+	 * Owner or Admin records them for her.
+	 */
+	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { page } from '#lib/appState.svelte.js';
+	import { apiFetchWithSession } from '#lib/api.js';
+	import { SectionState } from '#lib/sectionState.svelte.js';
+	import { cellSummary, loadGrid, STATUS_LABELS, type Grid, type GridCell, type GridRow } from '#lib/programEnrollment.js';
+	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
+	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
+	import DataTable from '#lib/components/organisms/DataTable.svelte';
+
+	const section = new SectionState<Grid | undefined>(undefined);
+	const grid = $derived(section.value);
+
+	onMount(() => section.load(() => loadGrid(apiFetchWithSession, page.params.practiceId!), 'Failed to load the doulas'));
+
+	const cellFor = (row: GridRow, payerId: string): GridCell | undefined =>
+		row.cells.find((cell) => cell.payerId === payerId);
+
+	const text = (row: GridRow, payerId: string): string => {
+		const cell = cellFor(row, payerId);
+		if (!cell) return '';
+		return cell.status === 'none' || cell.ready ? cellSummary(cell) : `${STATUS_LABELS[cell.status]}. ${cellSummary(cell)}`;
+	};
+
+	const columns = $derived([
+		{ label: 'Doula', accessor: (row: GridRow) => row.name },
+		...(grid?.columns ?? []).map((program) => ({
+			label: program.name,
+			accessor: (row: GridRow) => text(row, program.payerId)
+		}))
+	]);
+</script>
+
+<stack-l space="var(--space-related)">
+	<Heading level={2} variant="section" text="Doulas and programs" />
+	<Text
+		text="Each doula records an enrollment with each program or plan, or an Owner or Admin records it. A claim goes out only for a doula who is ready."
+	/>
+	{#if section.error}
+		<Notice variant="error" message={section.error} />
+	{:else if grid}
+		<DataTable
+			caption="Each doula's standing with each program"
+			{columns}
+			rows={grid.rows}
+			rowHref={(row) =>
+				resolve('/practices/[practiceId]/staff/[staffId]/program-enrollments', {
+					practiceId: page.params.practiceId!,
+					staffId: row.staffId
+				})}
+			rowLinkLabel={(row) => `${row.name}, program enrollments`}
+			hasMore={false}
+			emptyMessage="No doulas in this Practice yet."
+		/>
+	{:else}
+		<Skeleton variant="row" lines={3} label="Loading the doulas" />
+	{/if}
+</stack-l>

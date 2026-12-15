@@ -6,10 +6,17 @@ import {
 	type PracticeInvoiceListData,
 	type PracticeInvoicePage
 } from '#lib/invoice.js';
+import { claimPaymentsPath, type ClaimPaymentsPage } from '#lib/claimPayments.js';
+import { isOwnerOrAdmin } from '#lib/roles.js';
 import { sentPeriodDays, sentPeriodOf } from '#lib/sentPeriod.js';
 import type { PageLoad } from './$types';
 
 export const _INVOICES_READ = 'app:invoices';
+
+async function readPayerPayments(path: string, fetcher: typeof globalThis.fetch): Promise<ClaimPaymentsPage | undefined> {
+	const read = await streamRead<ClaimPaymentsPage>(path, fetcher);
+	return read.isLoaded ? read.value : undefined;
+}
 
 /**
  * Loads through SvelteKit's `load`, for the reason the Billing route's
@@ -41,6 +48,10 @@ export const load: PageLoad = async ({
 	const { session } = await parent();
 	const days = sentPeriodDays(period, session.timezone, now);
 	const path = practiceInvoicesPath(params.practiceId, undefined, view, order, days);
+	// #3477: what payers paid in the same days, for the two roles whose screen it is.
+	const payerPayments = isOwnerOrAdmin(session)
+		? readPayerPayments(claimPaymentsPath(params.practiceId, undefined, days), fetch)
+		: undefined;
 	return {
 		read: mapRead(streamRead<PracticeInvoicePage>(path, fetch), (invoices) => ({
 			...invoices,
@@ -48,7 +59,8 @@ export const load: PageLoad = async ({
 			order,
 			period,
 			days,
-			now
+			now,
+			payerPayments
 		}))
 	};
 };

@@ -52,6 +52,17 @@ const (
 // (#3396). Its subject is the superbills row.
 const KindSuperbillIssued Kind = "superbill_issued"
 
+// KindEnrollmentTaskAssigned is a clearinghouse enrollment task landing on
+// her (#3470): a form to sign and upload. Its subject is the
+// payer_enrollment_tasks row.
+const KindEnrollmentTaskAssigned Kind = "enrollment_task_assigned"
+
+// KindBillingDateDue is a date the law sets coming due in 60 or 14 days
+// (#3471): a Certification Statement's renewal, or a Program enrollment's
+// revalidation. Its subject is the practice_memberships row for the first
+// and the program_enrollments row for the second.
+const KindBillingDateDue Kind = "billing_date_due"
+
 // Notice is one person to tell about one record.
 type Notice struct {
 	PracticeID       string
@@ -231,6 +242,28 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 				return "", "", "", err
 			}
 			subject, text = superbillIssuedSubject, superbillIssuedText(link)
+		case KindEnrollmentTaskAssigned:
+			open, err := enrollmentTaskStillHers(ctx, tx, p.subjectID, p.recipientID)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return "", "", "", err
+			}
+			if !open {
+				return "", "", "", outbox.ErrAlreadyDone
+			}
+			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/enrollment-tasks/" + p.subjectID
+			subject, text = enrollmentTaskAssignedSubject, enrollmentTaskAssignedText(link)
+		case KindBillingDateDue:
+			doulaID, err := billingDateDoula(ctx, tx, p.subjectID)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return "", "", "", err
+			}
+			if doulaID == "" {
+				return "", "", "", outbox.ErrAlreadyDone
+			}
+			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/staff/" + doulaID + "/program-enrollments"
+			subject, text = billingDateDueSubject, billingDateDueText(link)
 		default:
 			// coverage:ignore reason: staff_notice_kind admits no value without a case here
 			return "", "", "", &outbox.DeadLetterError{Reason: "unknown staff notice kind " + string(p.kind)}
@@ -362,6 +395,47 @@ func issuedSuperbillEngagement(ctx context.Context, tx *sql.Tx, superbillID stri
 		return "", fmt.Errorf("staffnotice: read superbill: %w", err)
 	}
 	return engagementID, nil
+}
+
+// enrollmentTaskStillHers reports whether the task is still open and still
+// assigned to staffID. Read through payer_enrollment_tasks'
+// notification-worker policy (00237).
+func enrollmentTaskStillHers(ctx context.Context, tx *sql.Tx, taskID, staffID string) (bool, error) {
+	var open bool
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM payer_enrollment_tasks WHERE id = $1 AND assigned_to = $2 AND NOT complete)`,
+		taskID, staffID,
+	).Scan(&open); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("staffnotice: read enrollment task: %w", err)
+	}
+	return open, nil
+}
+
+// billingDateDoula reports whose date subjectID is, or no one once the date
+// is gone: the Membership's own Certification Statement date, or the
+// Membership a not-ended Program enrollment with a revalidation date is on.
+// Read through 00033's practice_memberships and 00239's program_enrollments
+// notification-worker policies.
+func billingDateDoula(ctx context.Context, tx *sql.Tx, subjectID string) (string, error) {
+	var staffID string
+	err := tx.QueryRowContext(ctx,
+		`SELECT staff_id::text FROM practice_memberships
+		  WHERE id = $1 AND certification_statement_signed_on IS NOT NULL
+		 UNION ALL
+		 SELECT pm.staff_id::text FROM program_enrollments pe
+		   JOIN practice_memberships pm ON pm.id = pe.membership_id
+		  WHERE pe.id = $1 AND pe.revalidation_due IS NOT NULL AND pe.status <> 'ended'
+		 LIMIT 1`, subjectID,
+	).Scan(&staffID)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", fmt.Errorf("staffnotice: read billing date: %w", err)
+	}
+	return staffID, nil
 }
 
 // inZone is t in the Practice's own zone (ADR-0036), or UTC for a zone

@@ -68,6 +68,10 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// amendment of 2026-10-26). GetInvoicesHandler chooses the shape and
 	// checks her reach in-handler, so the mount stays AnyStaff.
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/contract/invoices", staffauth.AnyStaff, GetInvoicesHandler())
+	// #3478: whether a Medicaid Payer refuses Invoices here, read by the
+	// raising screen. No role gate: every Staff member who may raise is told
+	// why she cannot.
+	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/medicaid-block", staffauth.AnyStaff, GetMedicaidBlockHandler())
 	// The Practice-wide Invoice list (#265): every Invoice the Practice
 	// has billed, with the whole book's outstanding and paid totals, so
 	// "who owes us money" is one screen rather than every Engagement

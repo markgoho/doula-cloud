@@ -149,6 +149,7 @@ func TestMoneyActions_ContainsExactlyTheADR0008MoneySet(t *testing.T) {
 		activity.ActionPaymentRefunded,
 		activity.ActionContractorFeePaid,
 		activity.ActionContractorFeePaymentReversed,
+		activity.ActionInvoiceMedicaidOverride,
 	})
 }
 
@@ -220,6 +221,30 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionSuperbillDraftDeleted,
 		// #3397: a void is a correction the Practice makes to its own record.
 		activity.ActionSuperbillVoided,
+		// #3466: who pays is the Practice's record.
+		activity.ActionPayerRecorded,
+		activity.ActionPayerChanged,
+		activity.ActionPayerEnded,
+		// #3467: an Eligibility check is the Practice's own business.
+		activity.ActionEligibilityChecked,
+		activity.ActionInvoiceMedicaidOverride,
+		// #3473: a Claim is between the Practice and the payer.
+		activity.ActionClaimDrafted,
+		activity.ActionClaimDraftDeleted,
+		activity.ActionBirthAttestationRecorded,
+		// #3474: sending a Claim, and what became of it, is the Practice's.
+		activity.ActionClaimSubmitted,
+		activity.ActionEligibilityOverride,
+		activity.ActionClaimNotSent,
+		activity.ActionClaimSendFailed,
+		// #3475: what came back for a Claim, and asking for it, is the Practice's.
+		activity.ActionClaimFileReceived,
+		activity.ActionClaimStatusChecked,
+		activity.ActionClaimRefiled,
+		activity.ActionClaimCorrected,
+		activity.ActionClaimLineChanged,
+		activity.ActionClaimCorrectionDiscarded,
+		activity.ActionClaimVoided,
 	})
 }
 

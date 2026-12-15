@@ -16,6 +16,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientauth"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/message"
@@ -43,6 +44,11 @@ type Detail struct {
 	// family_name is optional, so the two are joined with concat_ws rather
 	// than `||`, which would null the entire expression.
 	ClientName string `json:"clientName"`
+	// PaidBy is who pays for her care today, the one line "Paid by {payer}"
+	// (#3381): present only for a Medicaid, Managed Care or TRICARE Payer in
+	// force today that an Eligibility check has confirmed. Nothing else about
+	// the Payer crosses, and an unconfirmed one never does.
+	PaidBy string `json:"paidBy,omitempty"`
 	// No care phase crosses (#2007): the drawings state none at any
 	// width, and #293 found none true after a loss.
 	//
@@ -154,6 +160,12 @@ func DetailHandler() http.Handler {
 
 		d.TotalToPayCents, d.OpenInvoiceCount, d.OnlyOpenInvoiceID, err = payments.ClientOpenInvoices(r.Context(), tx, engagementID)
 		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
+		if d.PaidBy, err = engagement.ConfirmedPayerName(r.Context(), tx, engagementID, clock.Now(r.Context())); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return

@@ -24,7 +24,18 @@ export interface ScannedElsewhere extends ListedRoute {
 /*
  * Scanned by another spec, against the same WCAG_TAGS (wcag.ts).
  */
-export const SCANNED_ELSEWHERE: ScannedElsewhere[] = [];
+const OWNER_PATH_REASON =
+	"Reached only by the Owner's whole path to being paid, which the fake clearinghouse lets the e2e stack walk (#3477): the agreement, a live enrollment, a confirmed Payer, a sent Claim and the payer's 835. It is scanned in that walk, at 1280px and at 320px, in the state the walk leaves it in.";
+
+export const SCANNED_ELSEWHERE: ScannedElsewhere[] = [
+	{
+		route: 'practices/[practiceId]/engagements/[engagementId]/claims/[claimId]',
+		reason: OWNER_PATH_REASON,
+		spec: 'claims-owner-path.e2e.ts'
+	},
+	{ route: 'practices/[practiceId]/claim-payments', reason: OWNER_PATH_REASON, spec: 'claims-owner-path.e2e.ts' },
+	{ route: 'practices/[practiceId]/enrollment-tasks/[taskId]', reason: OWNER_PATH_REASON, spec: 'claims-owner-path.e2e.ts' }
+];
 
 /*
  * Not scanned, and each is a decision rather than an oversight.

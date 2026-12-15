@@ -1,0 +1,259 @@
+package claim
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"doula-cloud/api/internal/claimsagreement"
+	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/payerenrollment"
+	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/programenrollment"
+	"doula-cloud/api/internal/superbill"
+)
+
+// The codes a Problem carries. A Claim is sent only when it has none.
+const (
+	CodeAgreementRequired      = "claims_agreement_required"
+	CodeEnrollmentNotLive      = "enrollment_not_live"
+	CodeNoPayer                = "no_payer"
+	CodePayerChanged           = "payer_changed"
+	CodePayerNotConfirmed      = "payer_not_confirmed"
+	CodePayerNotCovered        = "payer_not_covered"
+	CodePayerUnsupported       = "payer_unsupported"
+	CodeRenderingNPIMissing    = "rendering_npi_missing"
+	CodeBillingAddressMissing  = "billing_address_missing"
+	CodeNoRate                 = "no_rate"
+	CodeNoDuration             = "no_duration"
+	CodeUnderMinimum           = "under_minimum"
+	CodeLimitExceeded          = "limit_exceeded"
+	CodeBirthAttestationNeeded = "birth_attestation_missing"
+	codeDoulaPrefix            = "doula_"
+
+	pregnancyWindowDays = 300
+)
+
+// Result is what Check finds: the refusals the send gives, the warnings it
+// shows, and the lines with their filing deadline filled in.
+type Result struct {
+	Lines             []Line
+	Problems          []Problem
+	Warnings          []string
+	EnrollmentPending bool
+}
+
+var serviceWords = map[string]string{serviceVisit: "perinatal visits", serviceBirth: "births"}
+
+// Check is every refusal a Claim must clear before it is sent, derived on
+// each read and never stored: the Practice's agreement, the Payer in force on
+// each date (confirmed by an Eligibility check), a live claims enrollment with
+// the Payer on the day it is sent, each rendering Doula's Program enrollment,
+// the minimum duration, the count limits across the Client's Engagements for
+// the pregnancy, and the birth attestation. A limit the rates file cannot
+// model is a warning, never a refusal. The send (#3474) calls it and refuses
+// while Problems is not empty.
+func Check(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (Result, error) {
+	v, err := loadView(ctx, tx, practiceID, claimID)
+	if err != nil {
+		return Result{}, err
+	}
+	return Result{Lines: v.Lines, Problems: v.Problems, Warnings: v.Warnings, EnrollmentPending: v.EnrollmentPending}, nil
+}
+
+func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, error) {
+	res := Result{Lines: v.Lines, Problems: []Problem{}, Warnings: []string{}}
+	today, err := superbill.PracticeToday(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return res, wrap(err)
+	}
+	if err := claimsagreement.RequireClaimsAgreement(ctx, tx, practiceID); err != nil {
+		if !errors.Is(err, claimsagreement.ErrClaimsAgreementRequired) {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return res, wrap(err)
+		}
+		res.add(CodeAgreementRequired, "An Owner has not accepted the business associate agreement on Billing setup", "")
+	}
+	if len(v.Lines) == 0 {
+		return res, nil
+	}
+	file := payerrates.Must()
+	first := v.Lines[0]
+	payer, _ := file.Payer(first.PayerID)
+	live, err := payerenrollment.LiveOn(ctx, tx, practiceID, first.PayerID, clearinghouse.TransactionClaims, today)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return res, wrap(err)
+	}
+	if !live {
+		res.EnrollmentPending = true
+		res.add(CodeEnrollmentNotLive, "Your Practice has no live claims enrollment with "+payer.Name+" yet", "")
+	}
+	for _, u := range file.ProgramOf(payer).Unmodeled {
+		res.Warnings = append(res.Warnings, u.Text)
+	}
+	for i := range res.Lines {
+		if err := checkLine(ctx, tx, practiceID, v, &res, i, today); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return res, err
+		}
+	}
+	return res, nil
+}
+
+func (r *Result) add(code, text, lineID string) {
+	r.Problems = append(r.Problems, Problem{Code: code, Text: text, LineID: lineID})
+}
+
+func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *Result, at int, today string) error {
+	l := &res.Lines[at]
+	file := payerrates.Must()
+	payer, _ := file.Payer(l.PayerID)
+	date := friendlyDay(l.ServiceDate)
+	if err := checkPayer(ctx, tx, res, v.EngagementID, l, payer); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	ready, err := programenrollment.Ready(ctx, tx, practiceID, l.RenderingStaffID, l.PayerID, l.ServiceDate)
+	switch {
+	case errors.Is(err, programenrollment.ErrUnknownProgram):
+		res.add(CodePayerUnsupported, payer.Name+" is not a program DoulaCloud can send Claims to", l.LineID)
+	case err != nil:
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	default:
+		for _, reason := range ready.Reasons {
+			res.add(codeDoulaPrefix+reason.Code, l.RenderingName+": "+reason.Text, l.LineID)
+		}
+	}
+	if l.RenderingNPI == nil {
+		res.add(CodeRenderingNPIMissing, l.RenderingName+" has no NPI on file. Add it on the Staff account", l.LineID)
+	}
+	checkPrice(res, l, payer)
+	if err := checkLimits(ctx, tx, practiceID, v, res, l, payer); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	if l.ServiceID == serviceBirth && l.AttestedAt == nil {
+		res.add(CodeBirthAttestationNeeded, l.RenderingName+" has not attested that a licensed practitioner attended the birth on "+date, l.LineID)
+	}
+	if by, ok := payer.Filing.TimelyBy(l.ServiceDate); ok {
+		days := daysBetween(today, by)
+		l.TimelyBy, l.DaysLeft = &by, &days
+	}
+	return nil
+}
+
+func checkPayer(ctx context.Context, tx *sql.Tx, res *Result, engagementID string, l *Line, payer payerrates.Payer) error {
+	period, found, err := periodOn(ctx, tx, engagementID, l.ServiceDate)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	date := friendlyDay(l.ServiceDate)
+	if !found {
+		res.add(CodeNoPayer, "No Payer covers "+date+" any more", l.LineID)
+		return nil
+	}
+	now, ok := billablePayer(payerrates.Must(), period.kind, period.jurisdiction, period.plan)
+	if !ok || now.ID != l.PayerID {
+		res.add(CodePayerChanged, "Who pays for "+date+" has changed since this Claim was drafted. Delete it and draft it again", l.LineID)
+		return nil
+	}
+	if period.confirmed {
+		return nil
+	}
+	var outcome sql.NullString
+	err = tx.QueryRowContext(ctx,
+		`SELECT outcome FROM eligibility_checks WHERE payer_period_id = $1 ORDER BY checked_at DESC LIMIT 1`, period.id).Scan(&outcome)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	switch outcome.String {
+	case "not_covered":
+		res.add(CodePayerNotCovered, payer.Name+" says this Client is not covered on "+date, l.LineID)
+	case "failed":
+		res.Problems = append(res.Problems, Problem{Code: CodePayerNotConfirmed, LineID: l.LineID, Overridable: true,
+			Text: "Coverage on " + date + " could not be confirmed because the eligibility check did not answer"})
+	default:
+		res.add(CodePayerNotConfirmed, "Check this Client's eligibility to confirm "+payer.Name+" covers "+date, l.LineID)
+	}
+	return nil
+}
+
+func checkPrice(res *Result, l *Line, payer payerrates.Payer) {
+	switch {
+	case l.Region == "":
+		res.add(CodeBillingAddressMissing, "Add your Practice's billing city so DoulaCloud can tell which rate region applies", l.LineID)
+	case l.RateCents == nil && payer.Status == payerrates.StatusRateNotPublished:
+		warning := payer.Name + " has not published its rate, so no expected amount shows"
+		if !slices.Contains(res.Warnings, warning) {
+			res.Warnings = append(res.Warnings, warning)
+		}
+	case l.RateCents == nil:
+		res.add(CodeNoRate, "The rates file has no "+l.Region+" rate for "+friendlyDay(l.ServiceDate), l.LineID)
+	}
+}
+
+func checkLimits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *Result, l *Line, payer payerrates.Payer) error {
+	for _, limit := range l.Limits {
+		switch limit.Kind {
+		case payerrates.KindMinimumMinutes:
+			switch {
+			case l.Minutes == nil:
+				res.add(CodeNoDuration, "The Visit on "+friendlyDay(l.ServiceDate)+" has no duration. Record how long it lasted", l.LineID)
+			case *l.Minutes < limit.Min:
+				res.add(CodeUnderMinimum, fmt.Sprintf("The Visit on %s lasted %d minutes and %s pays for at least %d", friendlyDay(l.ServiceDate), *l.Minutes, payer.Name, limit.Min), l.LineID)
+			}
+		case payerrates.KindCount:
+			var before int
+			if err := tx.QueryRowContext(ctx, countBefore,
+				practiceID, v.EngagementID, l.programID, l.ServiceID, l.ServiceDate, l.LineID, pregnancyWindowDays).Scan(&before); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return wrap(err)
+			}
+			if limit.Per == payerrates.PerPregnancy && before+1 > limit.Max {
+				res.add(CodeLimitExceeded, fmt.Sprintf("%s pays for %d %s per pregnancy, and this is number %d across every Engagement of this Client's pregnancy",
+					payerrates.Must().ProgramOf(payer).Name, limit.Max, serviceWords[l.ServiceID], before+1), l.LineID)
+			}
+		}
+	}
+	return nil
+}
+
+// countBefore counts the live lines for the same program and service that
+// come before a line (by date of service, then id) on every Engagement of the
+// same Client at the Practice whose pregnancy is the same one: the same
+// Engagement, or one whose end or due date is within 300 days of this one's.
+// Only each Claim's newest version counts, so a correction is not counted
+// twice.
+const countBefore = `
+SELECT count(*) FROM claim_lines l2
+  JOIN claim_versions v2 ON v2.id = l2.version_id AND v2.version = (SELECT max(version) FROM claim_versions WHERE claim_id = v2.claim_id)
+  JOIN claims c2 ON c2.id = v2.claim_id
+  JOIN claim_visits cv ON cv.claim_id = c2.id AND cv.visit_id = l2.visit_id AND cv.live
+  JOIN engagements e2 ON e2.id = c2.engagement_id
+  JOIN engagements e1 ON e1.id = $2
+ WHERE l2.practice_id = $1 AND l2.program_id = $3 AND l2.service_id = $4 AND e2.client_id = e1.client_id
+   AND (e2.id = e1.id OR abs(COALESCE(e2.pregnancy_ended_on, e2.due_date) - COALESCE(e1.pregnancy_ended_on, e1.due_date)) <= $7)
+   AND (l2.service_date, l2.id) < ($5::date, $6::uuid)`
+
+func friendlyDay(day string) string {
+	t, err := time.Parse(time.DateOnly, day)
+	if err != nil {
+		// coverage:ignore reason: every date here was read from a date column
+		return day
+	}
+	return t.Format("Jan 2, 2006")
+}
+
+func daysBetween(from, to string) int {
+	a, _ := time.Parse(time.DateOnly, from)
+	b, _ := time.Parse(time.DateOnly, to)
+	return int(b.Sub(a).Hours() / 24)
+}

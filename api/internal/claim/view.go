@@ -1,0 +1,335 @@
+package claim
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json/v2"
+	"errors"
+	"net/http"
+
+	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/staffauth"
+)
+
+var errNoClaim = errors.New("claim: no such claim")
+
+const selectLines = `
+SELECT l.id, l.visit_id, l.service_date::text, l.service_id, l.procedure_code, l.modifiers, l.units, l.place_of_service, l.diagnosis_code,
+       l.rendering_staff_id, s.name,
+       CASE WHEN v.status = 'draft' THEN s.npi ELSE l.rendering_npi END,
+       CASE WHEN v.status = 'draft' THEN vis.duration_minutes ELSE l.minutes END,
+       l.payer_id, l.program_id, l.payer_period_id, l.region, l.region_place, l.rate_cents, l.expected_cents,
+       l.rate_effective_from::text, l.limits, l.practitioner_attested_at, l.practitioner_attested_by, ab.name
+  FROM claim_lines l
+  JOIN claim_versions v ON v.id = l.version_id
+  JOIN staff s ON s.id = l.rendering_staff_id
+  JOIN visits vis ON vis.id = l.visit_id
+  LEFT JOIN staff ab ON ab.id = l.practitioner_attested_by
+ WHERE l.version_id = $1
+ ORDER BY l.position`
+
+func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error) {
+	rows, err := tx.QueryContext(ctx, selectLines, versionID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, wrap(err)
+	}
+	defer func() { _ = rows.Close() }()
+	file := payerrates.Must()
+	lines := []Line{}
+	for rows.Next() {
+		var l Line
+		var modifiers, limits []byte
+		var name string
+		if err := rows.Scan(&l.LineID, &l.VisitID, &l.ServiceDate, &l.ServiceID, &l.ProcedureCode, &modifiers, &l.Units, &l.PlaceOfService,
+			&l.DiagnosisCode, &l.RenderingStaffID, &name, &l.RenderingNPI, &l.Minutes, &l.PayerID, &l.programID, &l.periodID, &l.Region,
+			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.attestedBy, &l.AttestedByName); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, wrap(err)
+		}
+		l.RenderingName = name
+		if err := json.Unmarshal(modifiers, &l.Modifiers); err != nil {
+			// coverage:ignore reason: the column is written by this package as a JSON array
+			return nil, wrap(err)
+		}
+		if err := json.Unmarshal(limits, &l.Limits); err != nil {
+			// coverage:ignore reason: the column is written by this package as a JSON array
+			return nil, wrap(err)
+		}
+		if payer, ok := file.Payer(l.PayerID); ok {
+			l.PayerName = payer.Name
+		}
+		lines = append(lines, l)
+	}
+	// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+	return lines, wrap(rows.Err())
+}
+
+// loadView reads a Claim's newest version, its lines and the Check of it.
+func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View, error) {
+	v := View{ClaimID: claimID}
+	err := tx.QueryRowContext(ctx,
+		`SELECT c.engagement_id, v.id, v.version, v.frequency_code, v.patient_control_number, v.status, c.created_at
+		   FROM claims c JOIN claim_versions v ON v.claim_id = c.id
+		  WHERE c.id = $1 AND c.practice_id = $2 ORDER BY v.version DESC LIMIT 1`, claimID, practiceID,
+	).Scan(&v.EngagementID, &v.VersionID, &v.Version, &v.FrequencyCode, &v.PatientControlNumber, &v.Status, &v.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return v, errNoClaim
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, wrap(err)
+	}
+	if v.Lines, err = loadLines(ctx, tx, v.VersionID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
+	result, err := check(ctx, tx, practiceID, v)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
+	v.Problems, v.Warnings, v.EnrollmentPending = result.Problems, result.Warnings, result.EnrollmentPending
+	v.Lines = result.Lines
+	if v.Status == StatusFrozen {
+		v.Problems = []Problem{}
+		sub, found, err := loadSubmission(ctx, tx, v.VersionID, v.Lines)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
+		if found {
+			v.Submission = &sub
+		}
+	}
+	if v.ClaimStatus, err = deriveStatus(ctx, tx, statusInput{
+		practiceID: practiceID, claimID: claimID, versionID: v.VersionID, versionStatus: v.Status, frequency: v.FrequencyCode,
+		lines: v.Lines, submission: v.Submission,
+	}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
+	if v.Status == StatusDraft && v.FrequencyCode == FrequencyCorrection {
+		if v.Correction, err = loadCorrection(ctx, tx, v.VersionID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
+	}
+	return v, nil
+}
+
+// summaryStatus is a Claim's standing for a list row, without the Check a full
+// read runs.
+func summaryStatus(ctx context.Context, tx *sql.Tx, practiceID, claimID, versionID, versionStatus, frequency string) (Standing, error) {
+	lines, err := loadLines(ctx, tx, versionID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Standing{}, err
+	}
+	in := statusInput{practiceID: practiceID, claimID: claimID, versionID: versionID, versionStatus: versionStatus, frequency: frequency, lines: lines}
+	if versionStatus == StatusFrozen {
+		sub, found, err := loadSubmission(ctx, tx, versionID, lines)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return Standing{}, err
+		}
+		if found {
+			in.submission = &sub
+		}
+	}
+	return deriveStatus(ctx, tx, in)
+}
+
+func writeView(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+	view, err := loadView(r.Context(), c.Tx, c.PracticeID, c.ID("claimId"))
+	if errors.Is(err, errNoClaim) {
+		apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return
+	}
+	if view.EngagementID != c.EngagementID {
+		apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
+		return
+	}
+	apierr.WriteJSON(w, http.StatusOK, view)
+}
+
+// GetHandler reads one Claim with its newest version and what stands between
+// it and sending.
+func GetHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		if refuseRole(w, c.Reader) {
+			return
+		}
+		writeView(w, r, c)
+	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+}
+
+// ListHandler lists an Engagement's Claims, newest first.
+func ListHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		if refuseRole(w, c.Reader) {
+			return
+		}
+		rows, err := c.Tx.QueryContext(r.Context(),
+			`SELECT c.id, v.version, v.status, c.created_at, v.id, v.frequency_code,
+			        (SELECT count(*) FROM claim_lines l WHERE l.version_id = v.id)::int
+			   FROM claims c JOIN claim_versions v ON v.claim_id = c.id
+			  WHERE c.engagement_id = $1 AND c.practice_id = $2
+			    AND v.version = (SELECT max(version) FROM claim_versions WHERE claim_id = c.id)
+			  ORDER BY c.created_at DESC, c.id DESC`, c.EngagementID, c.PracticeID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		defer func() { _ = rows.Close() }()
+		items := []Summary{}
+		var versionIDs, frequencies []string
+		for rows.Next() {
+			var s Summary
+			var versionID, frequency string
+			if err := rows.Scan(&s.ClaimID, &s.Version, &s.Status, &s.CreatedAt, &versionID, &frequency, &s.LineCount); err != nil {
+				// coverage:ignore reason: DB scan failure, not exercised by unit tests
+				internalError(w)
+				return
+			}
+			items = append(items, s)
+			versionIDs = append(versionIDs, versionID)
+			frequencies = append(frequencies, frequency)
+		}
+		if err := rows.Err(); err != nil {
+			// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		_ = rows.Close()
+		for i := range items {
+			st, err := summaryStatus(r.Context(), c.Tx, c.PracticeID, items[i].ClaimID, versionIDs[i], items[i].Status, frequencies[i])
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				internalError(w)
+				return
+			}
+			items[i].StatusState, items[i].StatusLabel = st.State, st.Label
+		}
+		apierr.WriteJSON(w, http.StatusOK, ListResponse{Items: items})
+	}, staffauth.EngagementReach("engagement not found"))
+}
+
+// DeleteHandler deletes a Claim that has not been sent, which frees its Visits.
+func DeleteHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		if refuseRole(w, c.Reader) {
+			return
+		}
+		view, err := loadView(r.Context(), c.Tx, c.PracticeID, c.ID("claimId"))
+		if errors.Is(err, errNoClaim) || (err == nil && view.EngagementID != c.EngagementID) {
+			apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
+			return
+		}
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		discarding := view.Status == StatusDraft && view.FrequencyCode == FrequencyCorrection
+		if view.Status != StatusDraft || (view.Version != 1 && !discarding) {
+			refuse(w, MsgNotADraft)
+			return
+		}
+		if !c.Reader.IsOwnerOrAdmin() {
+			for _, l := range view.Lines {
+				if l.RenderingStaffID != c.StaffID {
+					apierr.WriteError(w, MsgOwnVisitsOnly, http.StatusForbidden)
+					return
+				}
+			}
+		}
+		if discarding {
+			discardCorrection(w, r, c, view)
+			return
+		}
+		if _, err := c.Tx.ExecContext(r.Context(), `DELETE FROM claim_visits WHERE claim_id = $1`, view.ClaimID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if _, err := c.Tx.ExecContext(r.Context(), `DELETE FROM claims WHERE id = $1`, view.ClaimID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if err := recordActivity(r.Context(), c, activity.ActionClaimDraftDeleted, map[string]any{diffClaimID: view.ClaimID, diffLineCount: len(view.Lines)}); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+}
+
+// AttestHandler records the rendering Doula's attestation that a licensed
+// practitioner attended the birth, on the birth line, with who and when. No
+// one else may attest for her.
+func AttestHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		if refuseRole(w, c.Reader) {
+			return
+		}
+		var line Line
+		var status string
+		var claimEngagement string
+		var attested bool
+		err := c.Tx.QueryRowContext(r.Context(),
+			`SELECT l.id, l.service_id, l.rendering_staff_id, l.practitioner_attested_at IS NOT NULL, v.status, c.engagement_id
+			   FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id JOIN claims c ON c.id = v.claim_id
+			  WHERE l.id = $1 AND c.id = $2 AND c.practice_id = $3 FOR UPDATE OF l`,
+			c.ID("lineId"), c.ID("claimId"), c.PracticeID,
+		).Scan(&line.LineID, &line.ServiceID, &line.RenderingStaffID, &attested, &status, &claimEngagement)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && claimEngagement != c.EngagementID) {
+			apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
+			return
+		}
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		switch {
+		case status != StatusDraft:
+			refuse(w, MsgNotADraft)
+			return
+		case line.ServiceID != serviceBirth:
+			refuse(w, MsgNotNewYorkBirth)
+			return
+		case line.RenderingStaffID != c.StaffID:
+			apierr.WriteError(w, MsgOnlyRenderer, http.StatusForbidden)
+			return
+		}
+		if attested {
+			writeView(w, r, c)
+			return
+		}
+		if _, err := c.Tx.ExecContext(r.Context(),
+			`UPDATE claim_lines SET practitioner_attested_by = $1, practitioner_attested_at = $2
+			  WHERE id = $3 AND practitioner_attested_at IS NULL`, c.StaffID, clock.Now(r.Context()), line.LineID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if err := recordActivity(r.Context(), c, activity.ActionBirthAttestationRecorded, map[string]any{diffClaimID: c.ID("claimId"), "lineId": line.LineID}); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		writeView(w, r, c)
+	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"), staffauth.PathID("line", "lineId"))
+}

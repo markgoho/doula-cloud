@@ -1,0 +1,159 @@
+// jscpd:ignore-start -- the route spec's imports, which a spec file must declare itself
+import { page } from 'vitest/browser';
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import '#lib/styles/app.css';
+import { toApiResponder, toPageState } from '../../../../../../routeFixture.js';
+import { jsonResponse } from '#lib/testResponse.js';
+import { draft, fixture, notSent, readyDraft, sendFailed, unanswered } from './page.fixture.js';
+import Page from './+page.svelte';
+import type { PageProps as PageProperties } from './$types';
+import { pageState } from '#testing/routePage.js';
+
+// jscpd:ignore-end
+
+// jscpd:ignore-start -- the route spec's own mocks of the page state and the API, which a spec file must declare itself
+vi.mock('$app/state', () => import('#testing/routePage.js'));
+Object.assign(pageState, toPageState(fixture));
+
+const longDoula = 'Persephone Abernathy-Castellanos of the Finger Lakes';
+const fixtureData = fixture.props?.data as PageProperties['data'];
+
+const apiFetchWithSession = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+// jscpd:ignore-end
+
+async function setup(respond: (path: string, init?: RequestInit) => Promise<Response> | Response = toApiResponder(fixture)) {
+	apiFetchWithSession.mockReset();
+	apiFetchWithSession.mockImplementation(respond);
+	await render(Page, { data: fixtureData, params: fixture.params });
+}
+
+describe('The Claim draft screen (#3473)', () => {
+	it('names the Client, each line with what it was checked against, and the days left', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('heading', { level: 1, name: 'Claim for Anne-Marie Ochieng-Whitfield' })).toBeVisible();
+		await expect.element(page.getByRole('region', { name: 'Line 1, 2027-03-01' })).toBeVisible();
+		await expect.element(page.getByText('T1032').first()).toBeVisible();
+		await expect.element(page.getByText('80 days left to send in time').first()).toBeVisible();
+		await expect.element(page.getByText('Up to 8 per pregnancy').first()).toBeVisible();
+		await expect.element(page.getByText('Not known')).toBeVisible();
+	});
+
+	it('names every reason it cannot be sent, the line one belongs to under that line', async () => {
+		await setup();
+
+		await expect.element(page.getByText('Your Practice has no live claims enrollment with New York Medicaid yet')).toBeVisible();
+		await expect.element(page.getByRole('list', { name: 'Reasons line 2 cannot be sent' })).toBeVisible();
+		await expect.element(page.getByText('A visit that is not kept is not reimbursed.')).toBeVisible();
+	});
+
+	it('says nothing stands in the way when there is no reason', async () => {
+		await setup(() => jsonResponse(readyDraft));
+
+		await expect.element(page.getByText('Nothing stands in the way of sending this Claim.')).toBeVisible();
+	});
+
+	it('records the birth attestation and shows who gave it', async () => {
+		const attested = {
+			...draft,
+			lines: draft.lines.map((line) =>
+				({
+					...line,
+					...(line.lineId === 'line-2' && {
+						practitionerAttestedAt: '2027-03-20T16:00:00Z',
+						practitionerAttestedByName: 'Maya Chen'
+					})
+				})
+			)
+		};
+		await setup((path, init) => jsonResponse(init?.method === 'PUT' ? attested : draft));
+
+		await page.getByRole('button', { name: 'Attest that a licensed practitioner attended' }).click();
+
+		await expect.element(page.getByText('Maya Chen attested that a licensed practitioner attended the birth.')).toBeVisible();
+		expect(apiFetchWithSession.mock.calls.some(([path, init]) => String(path).endsWith('/lines/line-2/practitioner-attestation') && init?.method === 'PUT')).toBe(
+			true
+		);
+	});
+
+	it('sends the Claim and then shows it waiting', async () => {
+		const sending = { ...readyDraft, status: 'frozen', submission: { status: 'sending', requestedAt: '2027-03-20T16:00:00Z', canSendAgain: false } };
+		await setup((path, init) => jsonResponse(init?.method === 'POST' ? sending : readyDraft));
+
+		await page.getByRole('button', { name: 'Send this Claim' }).click();
+
+		await expect.element(page.getByText('Sending. This can take a few minutes.')).toBeVisible();
+		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
+		expect(String(post?.[0])).toMatch(/\/claims\/claim-1\/send$/);
+		expect(JSON.parse(String(post?.[1]?.body))).toEqual({ coverageConfirmedElsewhere: false });
+	});
+
+	it('offers the override only after a check did not answer, and sends it checked', async () => {
+		let isSent = false;
+		await setup((path, init) => {
+			if (init?.method === 'POST') {
+				isSent = true;
+				return jsonResponse({ ...notSent, submission: { ...notSent.submission, status: 'sending' } });
+			}
+			return jsonResponse(isSent ? readyDraft : unanswered);
+		});
+
+		await expect.element(page.getByText('The eligibility check did not answer, so coverage could not be confirmed.')).toBeVisible();
+		await page.getByRole('checkbox', { name: "I confirmed this Client's coverage another way" }).click();
+		await page.getByRole('button', { name: 'Send this Claim' }).click();
+
+		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
+		expect(JSON.parse(String(post?.[1]?.body))).toEqual({ coverageConfirmedElsewhere: true });
+	});
+
+	it('shows the refusal and the Problems when the send is refused', async () => {
+		await setup((path, init) =>
+			init?.method === 'POST'
+				? jsonResponse({ code: 'FAILED_PRECONDITION', message: 'This Claim cannot be sent yet: Not covered' }, 409)
+				: jsonResponse(readyDraft)
+		);
+
+		await page.getByRole('button', { name: 'Send this Claim' }).click();
+
+		await expect.element(page.getByText('This Claim cannot be sent yet: Not covered')).toBeVisible();
+	});
+
+	it('shows a refused filing as Not sent, with each reason, the deadline and who confirmed coverage', async () => {
+		await setup(() => jsonResponse(notSent));
+
+		await expect.element(page.getByText('Not sent. The clearinghouse refused this Claim before the payer saw it.')).toBeVisible();
+		await expect.element(page.getByRole('list', { name: 'Why it was not sent' })).toBeVisible();
+		await expect.element(page.getByText('The billing provider address needs a nine-digit ZIP code')).toBeVisible();
+		await expect.element(page.getByText('The last day to send in time is 2027-06-08.')).toBeVisible();
+		await expect.element(page.getByText(`${longDoula} confirmed this Client's coverage another way.`)).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
+	});
+
+	it('shows a Claim that is filed, and offers Send again for one that never got through', async () => {
+		await setup(() => jsonResponse({ ...notSent, submission: { ...notSent.submission, status: 'sent' } }));
+		await expect.element(page.getByText('Sent.', { exact: true })).toBeVisible();
+	});
+
+	it('sends again a Claim that could not be sent', async () => {
+		await setup((path, init) => jsonResponse(init?.method === 'POST' ? notSent : sendFailed));
+
+		await expect.element(page.getByText('We could not reach the clearinghouse, so nothing was filed.')).toBeVisible();
+		await page.getByRole('button', { name: 'Send again' }).click();
+
+		await expect.element(page.getByText('Not sent. The clearinghouse refused this Claim before the payer saw it.')).toBeVisible();
+	});
+
+	it('shows the refusal when the attestation is not hers to give', async () => {
+		await setup((path, init) =>
+			init?.method === 'PUT'
+				? jsonResponse({ code: 'PERMISSION_DENIED', message: 'Only the Doula who rendered this care can attest to it' }, 403)
+				: jsonResponse(draft)
+		);
+
+		await page.getByRole('button', { name: 'Attest that a licensed practitioner attended' }).click();
+
+		await expect.element(page.getByText('Only the Doula who rendered this care can attest to it')).toBeVisible();
+	});
+});

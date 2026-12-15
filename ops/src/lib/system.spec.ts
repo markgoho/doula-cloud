@@ -32,6 +32,7 @@ describe('labels', () => {
 	it('names each route, and passes an unknown one through', () => {
 		expect(routeLabel('stripe_connect')).toBe('Stripe Connect');
 		expect(routeLabel('mailgun')).toBe('Mailgun bounces and complaints');
+		expect(routeLabel('stedi')).toBe('Stedi clearinghouse');
 		expect(routeLabel('other')).toBe('other');
 	});
 

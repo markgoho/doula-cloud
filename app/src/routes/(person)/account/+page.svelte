@@ -77,6 +77,7 @@
 	let npi = $state('');
 	let certification = $state('');
 	let memberships = $state<Membership[]>([]);
+	let staffId = $state('');
 	let lastPracticeId = $state<string | undefined>();
 	// #606: whether *this session* showed a second factor at sign-in --
 	// see SessionInfo's own doc comment for why that is not the same
@@ -107,6 +108,8 @@
 		if (memberships.length > 1) return { href: resolve('/(signed-out)'), label: 'Back to your Practices' };
 		return undefined;
 	});
+
+	const doulaPractices = $derived(memberships.filter((membership) => membership.roles.includes('doula')));
 
 	// #606: voluntary removal of a second factor. The step-up Identity
 	// Platform demands of an already-enrolled identity is `ReauthPrompt`'s
@@ -173,6 +176,7 @@
 		npi = result.session.npi;
 		certification = result.session.certification;
 		memberships = result.session.memberships;
+		staffId = result.session.staffId;
 		lastPracticeId = result.session.lastPracticeId;
 		hasSecondFactor = result.session.secondFactor;
 		isSoleOwner = result.session.soleOwner;
@@ -471,6 +475,25 @@
 	</SummaryList>
 {/snippet}
 
+{#snippet programEnrollmentsSection()}
+	<!--
+		Program enrollments belong to a Membership, so one per Practice she
+		works at as a doula (#3468). Each is a link to that Practice's page,
+		where she records hers.
+	-->
+	<Text text="Your enrollment with each program or plan, and the New York Certification Statement, are kept for each Practice you work at." />
+	<ul class="prose-list">
+		{#each doulaPractices as practice (practice.practiceId)}
+			<li>
+				<Link
+					href={resolve('/practices/[practiceId]/staff/[staffId]/program-enrollments', { practiceId: practice.practiceId, staffId })}
+					label={`Program enrollments at ${practice.practiceName}`}
+				/>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
 {#snippet savedCodesSection()}
 	<!--
 		Offered only to a Practice's sole Owner, because she is the only
@@ -611,6 +634,7 @@
 		{ label: 'Two-factor authentication', value: 'Off', action: 'Set up' }
 	]}
 	sections={[
+		...(doulaPractices.length > 0 ? [{ heading: 'Program enrollments', content: programEnrollmentsSection }] : []),
 		...(isSoleOwner && hasSecondFactor ? [{ heading: 'Recovery codes', content: savedCodesSection }] : []),
 		{ heading: 'Delete your login', content: deleteLoginSection }
 	]}

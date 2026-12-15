@@ -69,6 +69,7 @@
 		type BillingMode,
 		type ContractorInvoice,
 		type Invoice,
+		type MedicaidBlock,
 		type InvoiceStanding,
 		type OwedSummary,
 		type PaymentMethod,
@@ -98,6 +99,7 @@
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
+	import MedicaidInvoiceBlock from '#lib/components/organisms/MedicaidInvoiceBlock.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
 	import { landOnRow } from '#lib/landOnRow.js';
@@ -125,7 +127,9 @@
 		clientName = '',
 		paymentsSettingsHref,
 		landOnInvoiceId,
+		medicaidBlock,
 		onCreate,
+		onCreateNotCovered,
 		onRecordPayment,
 		onVoidInvoice,
 		onWriteOffInvoice,
@@ -199,7 +203,15 @@
 		/** The Invoice a link named (#2240): its row takes focus, once,
 		 * when it arrives, so the Invoices list lands on it. */
 		landOnInvoiceId?: string;
+		/**
+		A Medicaid Payer on the Engagement (#3478): Create Invoice is replaced by the refusal and, for an Owner, the statement that lets one through.
+		*/
+		medicaidBlock?: MedicaidBlock;
 		onCreate: (billingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number) => Promise<void>;
+		/**
+		Raises the Invoice under an Owner's statement of the service Medicaid does not cover (#3478).
+		*/
+		onCreateNotCovered?: (service: string) => Promise<void>;
 		onRecordPayment: (
 			invoiceId: string,
 			input: { method: PaymentMethod; note?: string; paidOn: string }
@@ -634,6 +646,7 @@
 	const createStanding = $derived.by(() => {
 		if (createRefusal) return 'refusal';
 		if (!isBillable) return 'unbillable';
+		if (medicaidBlock?.blocked) return 'medicaid';
 		if (isNothingLeftToBill) return 'nothing';
 		if (billingMode === undefined) return isAskingBillingMode ? 'ask' : 'ask-button';
 		if (billingMode === 'stripe' && !clientsCanPay) return 'cannot-pay';
@@ -1071,6 +1084,8 @@
 		<Notice variant="info" message={createRefusal!} />
 	{:else if createStanding === 'unbillable'}
 		<Notice variant="info" message={unbillableContractMessage(contractStatus)} />
+	{:else if createStanding === 'medicaid'}
+		<MedicaidInvoiceBlock block={medicaidBlock!} onOverride={onCreateNotCovered!} />
 	{:else if createStanding === 'cannot-pay'}
 		<Notice variant="info" message={cardPaymentsWaitWords.message} />
 		{#if cardPaymentsWaitWords.linkLabel}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/staffauth"
@@ -29,4 +30,9 @@ func registerWebhookRoutes(g *staffauth.GatedRouter, d Deps) {
 	// verified instead of a session.
 	g.Write("POST /api/mailgun/webhook", webhookarrival.Record(d.DB, webhookarrival.Mailgun,
 		portalinvite.PostBounceWebhookHandler(d.DB, d.MailgunWebhookSigningKey)))
+	// #3464: the claims clearinghouse's event destination. Standard Webhooks
+	// signature instead of a session; events are thin, so each handler in
+	// ClearinghouseEvents fetches what the event points at.
+	g.Write("POST /api/clearinghouse/webhook", webhookarrival.Record(d.DB, webhookarrival.Stedi,
+		clearinghouse.WebhookHandler(d.DB, d.Clearinghouse, d.ClearinghouseWebhookSecret, d.ClearinghouseMode, d.ClearinghouseEvents)))
 }

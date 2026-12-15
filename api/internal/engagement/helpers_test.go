@@ -1,12 +1,18 @@
 package engagement_test
 
 import (
+	"context"
+	"database/sql"
 	"net/http"
+	"sync"
 	"testing"
 
+	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/staffauth"
 )
 
 // env is what a test in this package starts from: a Practice with this
@@ -16,6 +22,29 @@ import (
 // what it changes, with signedInAs and withEngagement.
 type env struct {
 	*fixture.Scene
+	// Clearinghouse is the fake every Eligibility check goes through, and
+	// Enrollment what the checks are told about the Practice's enrollments.
+	Clearinghouse *clearinghouse.Fake
+	Enrollment    *fakeEnrollment
+}
+
+// fakeEnrollment answers whether an enrollment is live: every one is, except
+// the transactions in notLive.
+type fakeEnrollment struct {
+	mu      sync.Mutex
+	notLive map[string]bool
+}
+
+func (f *fakeEnrollment) Live(_ context.Context, _ *sql.Tx, _, payerID, transaction string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return !f.notLive[payerID+"/"+transaction], nil
+}
+
+func (f *fakeEnrollment) refuse(payerID, transaction string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.notLive[payerID+"/"+transaction] = true
 }
 
 type envOption = fixture.SceneOption
@@ -31,7 +60,11 @@ var (
 // idempotency.Router.
 func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	t.Helper()
-	return &env{fixture.NewScene(t, fixture.Routes(engagement.Mount), append([]fixture.SceneOption{withEngagement()}, opts...)...)}
+	fake, enrollment := clearinghouse.NewFake(), &fakeEnrollment{notLive: map[string]bool{}}
+	mount := fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
+		engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(fake, enrollment)))
+	})
+	return &env{fixture.NewScene(t, mount, append([]fixture.SceneOption{withEngagement()}, opts...)...), fake, enrollment}
 }
 
 // urlOf is the route of engagementID plus path.

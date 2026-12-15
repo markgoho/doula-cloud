@@ -96,7 +96,7 @@ func TestSystem_LeavesStripeFieldsEmptyWhenStripeCannotBeReadAndStillAnswers(t *
 	if v.Stripe.PlatformAccountID != nil || v.Stripe.Undelivered != nil || v.Stripe.Mode != "test" {
 		t.Errorf("stripe = %+v, want the mode only", v.Stripe)
 	}
-	if len(v.Webhooks) != 4 {
+	if len(v.Webhooks) != 5 {
 		t.Errorf("webhooks = %d, want the database half intact", len(v.Webhooks))
 	}
 }

@@ -392,6 +392,10 @@ export interface Visit {
 	 * written -- distinct from `''`, a Visit whose notes were written and
 	 * then deliberately cleared. */
 	notes?: string;
+	/** When the Visit began and how long it lasted, as given by whoever
+	 * recorded it (#3472). Absent until recorded. */
+	startedAt?: string;
+	durationMinutes?: number;
 	/** ADR-0015's derived Visit type (#281). Never chosen and never
 	 * stored: the BFF computes it fresh on every read from this Visit's
 	 * own instant and the Engagement's pregnancy-end date, so this screen
@@ -866,6 +870,54 @@ export async function saveVisitNotes(
 		body: JSON.stringify({ notes })
 	});
 	if (!response.ok) throw new Error(await apiErrorMessage(response));
+}
+
+/**
+ * Sets or clears visitId's start time and duration (#3472). A field left
+ * out keeps the value it has; `null` clears it. Each is its own change, so
+ * a write made with no signal merges with another Staff member's edit to
+ * the other field (ADR-0059).
+ */
+export async function saveVisitTiming(
+	fetcher: Fetcher,
+	reference: EngagementReference,
+	visitId: string,
+	timing: { startedAt?: string; durationMinutes?: number; clear?: ('startedAt' | 'durationMinutes')[] }
+): Promise<void> {
+	const { clear = [], ...given } = timing;
+	// eslint-disable-next-line unicorn/no-null -- the BFF clears a field on an explicit JSON null; an absent key keeps it
+	const body = { ...given, ...Object.fromEntries(clear.map((field) => [field, null])) };
+	const response = await fetcher(`${visitsURL(reference)}/${visitId}/timing`, {
+		method: 'PATCH',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(body)
+	});
+	if (!response.ok) throw new Error(await apiErrorMessage(response));
+}
+
+export const DURATION_MINUTES_ERROR = 'Enter the minutes as a whole number from 1 to 1440';
+
+/** What a duration field holds as a number of minutes: nothing when empty,
+ * `invalid` when it is not a whole number from 1 to 1440. */
+export function parseDurationMinutes(text: string): { minutes?: number; invalid?: true } {
+	const trimmed = text.trim();
+	if (trimmed === '') return {};
+	const minutes = /^\d+$/.test(trimmed) ? Number(trimmed) : 0;
+	return minutes >= 1 && minutes <= 1440 ? { minutes } : { invalid: true };
+}
+
+/** The line a Staff screen shows under a Visit once its timing is recorded,
+ * or nothing before then. */
+export function visitTimingText(
+	visit: Pick<Visit, 'startedAt' | 'durationMinutes'>,
+	formatStart: (startedAt: string) => string
+): string | undefined {
+	const parts: string[] = [];
+	if (visit.startedAt) parts.push(`Started ${formatStart(visit.startedAt)}`);
+	if (visit.durationMinutes !== undefined) {
+		parts.push(`${visit.durationMinutes} ${visit.durationMinutes === 1 ? 'minute' : 'minutes'}`);
+	}
+	return parts.length > 0 ? parts.join(', ') : undefined;
 }
 
 /**

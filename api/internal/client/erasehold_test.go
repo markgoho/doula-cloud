@@ -1,0 +1,360 @@
+package client_test
+
+import (
+	"database/sql"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/testdb"
+)
+
+const (
+	memberID        = "AB12345C"
+	erasedGivenName = "Erased Client"
+)
+
+// submitClaim seeds a Claim of the Client's, billed to New York Medicaid for
+// a Visit on 2026-12-01, frozen and sent with the given submission outcome.
+// paidOn is the payment date on the Claim, empty while it is unpaid.
+func (e *eraseEnv) submitClaim(paidOn, outcome string) (periodID string) {
+	e.T.Helper()
+	db := e.DB.Admin
+	engagementID := e.activeEngagement()
+	visitID := testdb.Scalar[string](e.T, db, `INSERT INTO visits (engagement_id, staff_id) VALUES ($1, $2) RETURNING id`, engagementID, e.Staff.ID)
+	periodID = testdb.Scalar[string](e.T, db,
+		`INSERT INTO payer_periods (practice_id, engagement_id, kind, jurisdiction, plan, member_id, sex, effective_from)
+		 VALUES ($1, $2, 'medicaid_ffs', 'NY', 'medicaid-ny', $3, 'F', '2026-01-01') RETURNING id`, e.Practice.ID, engagementID, memberID)
+	claimID := testdb.Scalar[string](e.T, db,
+		`INSERT INTO claims (practice_id, engagement_id, created_by, paid_on) VALUES ($1, $2, $3, NULLIF($4, '')::date) RETURNING id`,
+		e.Practice.ID, engagementID, e.Staff.ID, paidOn)
+	versionID := testdb.Scalar[string](e.T, db,
+		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, created_by)
+		 VALUES ($1, $2, 1, '1', 'PCN3479', $3) RETURNING id`, e.Practice.ID, claimID, e.Staff.ID)
+	mustExec(e.T, db,
+		`INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id,
+		        service_id, procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region)
+		 VALUES ($1, $2, 1, $3, $4, 'medicaid-ny', 'medicaid-ny', $5, 'perinatal', 'T1032', 1, '12', 'Z32.2', $6, 'rest-of-state')`,
+		e.Practice.ID, versionID, visitID, "2026-12-01", periodID, e.Staff.ID)
+	mustExec(e.T, db,
+		`UPDATE claim_versions SET status = 'frozen', frozen_at = now(), frozen_by = $2, recommendation_basis = 'standing_order',
+		        recommendation_source = 'https://example.org/standing-order' WHERE id = $1`, versionID, e.Staff.ID)
+	mustExec(e.T, db,
+		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, requested_by, status, created_at, sent_at, outcome, answered_at)
+		 VALUES ($1, $2, $3, $4, 'sent', now(), now(), $5, now())`, e.Practice.ID, claimID, versionID, e.Staff.ID, outcome)
+	return periodID
+}
+
+func mustExec(t *testing.T, db *sql.DB, query string, args ...any) {
+	t.Helper()
+	if _, err := db.ExecContext(t.Context(), query, args...); err != nil {
+		t.Fatalf("exec: %v", err)
+	}
+}
+
+func (e *eraseEnv) holdURL() string { return e.clientURL(e.ClientID, "/erasure-hold") }
+
+func (e *eraseEnv) erasureResponse() client.ErasureResponse {
+	e.T.Helper()
+	return reqtest.Expect[client.ErasureResponse](e.T, http.MethodPost, e.erasureURL(), http.StatusOK, e.SignedIn)
+}
+
+func TestErase_HoldsNothingWithoutASubmittedClaim(t *testing.T) {
+	e := newEraseEnv(t)
+	e.activeEngagement()
+
+	if holds := reqtest.Expect[client.EraseEligibility](t, http.MethodGet, e.erasureURL(), http.StatusOK, e.SignedIn).HoldsClaim; holds {
+		t.Error("eligibility says an Erasure would hold fields, but no Claim was submitted")
+	}
+	if got := e.erasureResponse(); got.Held != nil {
+		t.Errorf("Held = %+v, want nothing held without a submitted Claim", got.Held)
+	}
+	if hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.holdURL(), http.StatusOK, e.SignedIn); hold.Held {
+		t.Errorf("hold = %+v, want none", hold)
+	}
+	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/finish", http.StatusNotFound, e.SignedIn)
+}
+
+func TestErase_ANotSentClaimHoldsNothing(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "not_sent")
+
+	if got := e.erasureResponse(); got.Held != nil {
+		t.Errorf("Held = %+v, want nothing held for a Claim no payer saw", got.Held)
+	}
+	if member := testdb.Scalar[*string](t, e.DB.Admin, `SELECT member_id FROM payer_periods WHERE engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`, e.ClientID); member != nil {
+		t.Errorf("member ID = %q, want redacted", *member)
+	}
+}
+
+// withdraw adds the withdrawal (frequency code 8) of the seeded Claim, taken
+// by the clearinghouse.
+func (e *eraseEnv) withdraw() {
+	e.T.Helper()
+	mustExec(e.T, e.DB.Admin,
+		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, corrects_version_id, payer_claim_number)
+		 SELECT practice_id, claim_id, 2, '8', 'VOID3476', id, 'ICN-1' FROM claim_versions WHERE patient_control_number = 'PCN3479'`)
+	mustExec(e.T, e.DB.Admin,
+		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, sent_at, outcome, answered_at)
+		 SELECT practice_id, claim_id, id, 'sent', now(), now(), 'accepted', now() FROM claim_versions WHERE patient_control_number = 'VOID3476'`)
+	mustExec(e.T, e.DB.Admin, `UPDATE claim_versions SET status = 'frozen', frozen_at = now() WHERE patient_control_number = 'VOID3476'`)
+}
+
+// answer is the payer's 277CA for the version with the number.
+func (e *eraseEnv) answer(pcn string, accepted bool) {
+	e.T.Helper()
+	fileID := testdb.Scalar[string](e.T, e.DB.Admin,
+		`INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents)
+		 VALUES ($1, 'acknowledgment', $2, now(), '{}') RETURNING id`, e.Practice.ID, "277-"+pcn)
+	mustExec(e.T, e.DB.Admin,
+		`INSERT INTO claim_acknowledgments (practice_id, claim_id, version_id, file_id, accepted, received_at)
+		 SELECT practice_id, claim_id, id, $2, $3, now() FROM claim_versions WHERE patient_control_number = $1`, pcn, fileID, accepted)
+}
+
+// remitted is an 835 for the version with the number.
+func (e *eraseEnv) remitted(pcn, status, paidOn string, paidCents int) {
+	e.T.Helper()
+	fileID := testdb.Scalar[string](e.T, e.DB.Admin,
+		`INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents)
+		 VALUES ($1, 'remittance', $2, now(), '{}') RETURNING id`, e.Practice.ID, "835-"+pcn+status)
+	mustExec(e.T, e.DB.Admin,
+		`INSERT INTO claim_payments (practice_id, claim_id, version_id, file_id, trace_number, paid_on, status_code, paid_cents, received_at)
+		 SELECT practice_id, claim_id, id, $2, $3, NULLIF($4, '')::date, $5, $6, now() FROM claim_versions WHERE patient_control_number = $1`,
+		pcn, fileID, "TRN"+pcn+status, paidOn, status, paidCents)
+}
+
+func TestErase_AClaimWithdrawnButNotYetAcceptedByThePayerStillHolds(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.withdraw()
+
+	if got := e.erasureResponse(); got.Held == nil {
+		t.Error("a withdrawal only the clearinghouse took freed the hold")
+	}
+}
+
+func TestErase_AClaimWhosePayerRejectedTheWithdrawalStillHolds(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.withdraw()
+	e.answer("VOID3476", false)
+
+	if got := e.erasureResponse(); got.Held == nil {
+		t.Error("a withdrawal the payer rejected freed the hold")
+	}
+}
+
+func TestErase_AVoidedClaimHoldsNothing(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.withdraw()
+	e.answer("VOID3476", true)
+
+	if got := e.erasureResponse(); got.Held != nil {
+		t.Errorf("Held = %+v, want nothing held for a Claim whose withdrawal the payer accepted", got.Held)
+	}
+}
+
+func TestErase_AClaimThePayerReversedHoldsNothing(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.remitted("PCN3479", "22", "2026-12-20", 0)
+
+	if got := e.erasureResponse(); got.Held != nil {
+		t.Errorf("Held = %+v, want nothing held for a reversed Claim", got.Held)
+	}
+}
+
+func TestErase_AClaimNeverPaidCountsFromItsFinalRemittance(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.remitted("PCN3479", "4", "2026-12-20", 0)
+
+	got := e.erasureResponse()
+	if got.Held == nil || got.Held.Until == nil || *got.Held.Until != "2032-12-20" || got.Held.AwaitingPayment {
+		t.Fatalf("Held = %+v, want it to end on 2032-12-20, six years from the final remittance", got.Held)
+	}
+}
+
+func TestErase_AClaimThePayerNeverAcceptedCountsFromTheLastDateOfService(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.answer("PCN3479", false)
+
+	got := e.erasureResponse()
+	if got.Held == nil || got.Held.Until == nil || *got.Held.Until != "2032-12-01" || got.Held.AwaitingPayment {
+		t.Fatalf("Held = %+v, want it to end on 2032-12-01, six years from the last date of service", got.Held)
+	}
+}
+
+func TestErase_AClaimStillWithThePayerHoldsOpenEnded(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.answer("PCN3479", true)
+
+	if got := e.erasureResponse(); got.Held == nil || got.Held.Until != nil || !got.Held.AwaitingPayment {
+		t.Fatalf("Held = %+v, want open-ended while the payer has the Claim", got.Held)
+	}
+}
+
+func TestErase_HoldsTheFieldsASubmittedClaimCarried(t *testing.T) {
+	e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)))
+	e.editOnce()
+	mustExec(t, e.DB.Admin, `UPDATE clients SET date_of_birth = '1990-12-10', address_line1 = '1 Analytical Way' WHERE id = $1`, e.ClientID)
+	periodID := e.submitClaim("2026-12-10", "accepted")
+
+	if holds := reqtest.Expect[client.EraseEligibility](t, http.MethodGet, e.erasureURL(), http.StatusOK, e.SignedIn).HoldsClaim; !holds {
+		t.Error("eligibility does not say the Erasure would hold fields")
+	}
+	got := e.erasureResponse()
+
+	if got.Held == nil || got.Held.Until == nil || *got.Held.Until != "2032-12-10" {
+		t.Fatalf("Held = %+v, want it to end on 2032-12-10, six years from the payment", got.Held)
+	}
+	const wantNotice = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until December 10, 2032. After that date, your doula can finish deleting them too."
+	if got.Held.Notice != wantNotice {
+		t.Errorf("notice = %q, want the fixed wording", got.Held.Notice)
+	}
+
+	name := testdb.Scalar[string](t, e.DB.Admin, `SELECT given_name FROM clients WHERE id = $1`, e.ClientID)
+	if name != erasedGivenName {
+		t.Errorf("clients.given_name = %q, want the row redacted for every ordinary reader", name)
+	}
+	if kept := testdb.Scalar[*string](t, e.DB.Admin, `SELECT member_id FROM payer_periods WHERE id = $1`, periodID); kept == nil || *kept != memberID {
+		t.Errorf("payer period member ID = %v, want %q kept for the Claim", kept, memberID)
+	}
+	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM claim_versions WHERE status = 'frozen' AND recommendation_basis = 'standing_order'`); n != 1 {
+		t.Errorf("frozen versions with their recommendation = %d, want 1 kept", n)
+	}
+	if keys := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM client_data_keys WHERE client_id = $1`, e.ClientID); keys != 0 {
+		t.Errorf("client keys = %d, want the sealed Activity shredded as ever", keys)
+	}
+
+	hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.holdURL(), http.StatusOK, e.SignedIn)
+	if !hold.Held || hold.Fields == nil || hold.Fields.FamilyName == nil || *hold.Fields.FamilyName != "Lovelace" ||
+		hold.Fields.DateOfBirth == nil || *hold.Fields.DateOfBirth != "1990-12-10" ||
+		hold.Fields.AddressLine1 == nil || *hold.Fields.AddressLine1 != "1 Analytical Way" {
+		t.Errorf("hold = %+v, want her name, date of birth and address readable by the Owner after her key is gone", hold)
+	}
+	if len(hold.MemberIDs) != 1 || hold.MemberIDs[0] != memberID {
+		t.Errorf("held member IDs = %v, want [%s]", hold.MemberIDs, memberID)
+	}
+	if hold.CanFinish {
+		t.Error("the Owner can finish the Erasure years before the period ends")
+	}
+
+	var scope map[string]any
+	e.readErasureScope(&scope)
+	if scope["heldNotice"] != wantNotice || scope["heldUntil"] != "2032-12-10" {
+		t.Errorf("erasure record = %v, want the wording and the end date", scope)
+	}
+	for _, v := range scope {
+		if s, ok := v.(string); ok && (strings.Contains(s, "Lovelace") || strings.Contains(s, memberID)) {
+			t.Errorf("erasure record carries a held value: %q", s)
+		}
+	}
+
+	if refused := reqtest.Expect[apierr.APIError](t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, e.SignedIn); !strings.Contains(refused.Message, "December 10, 2032") {
+		t.Errorf("refusal = %q, want it to name the end date", refused.Message)
+	}
+}
+
+func TestErase_AnUnpaidClaimHoldsOpenEnded(t *testing.T) {
+	e := newEraseEnv(t, fixture.At(time.Date(2040, 1, 1, 12, 0, 0, 0, time.UTC)))
+	e.submitClaim("", "accepted")
+
+	got := e.erasureResponse()
+	if got.Held == nil || got.Held.Until != nil || !got.Held.AwaitingPayment {
+		t.Fatalf("Held = %+v, want open-ended until the Claim is paid", got.Held)
+	}
+	if !strings.Contains(got.Held.Notice, "counts from the day the claim is paid") {
+		t.Errorf("notice = %q", got.Held.Notice)
+	}
+	hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.holdURL(), http.StatusOK, e.SignedIn)
+	if hold.CanFinish || !hold.AwaitingPayment {
+		t.Errorf("hold = %+v, want no finish while unpaid, however late the date", hold)
+	}
+	refused := reqtest.Expect[apierr.APIError](t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, e.SignedIn)
+	if !strings.Contains(refused.Message, "claim is paid") {
+		t.Errorf("refusal = %q", refused.Message)
+	}
+}
+
+func TestFinishErasure_AnOwnerFinishesOnceThePeriodEnds(t *testing.T) {
+	e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)))
+	periodID := e.submitClaim("2026-12-10", "accepted")
+	e.erase()
+
+	e.MoveClockTo(time.Date(2032, 12, 9, 12, 0, 0, 0, time.UTC))
+	owner := e.As(e.Staff)
+	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, owner)
+
+	e.MoveClockTo(time.Date(2032, 12, 10, 12, 0, 0, 0, time.UTC))
+	owner = e.As(e.Staff)
+	if hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.holdURL(), http.StatusOK, owner); !hold.CanFinish {
+		t.Fatal("the Owner cannot finish on the day the period ends")
+	}
+	finished := reqtest.Expect[client.Hold](t, http.MethodPost, e.holdURL()+"/finish", http.StatusOK, owner)
+	if finished.Held || finished.FinishedAt == nil || finished.Fields != nil {
+		t.Errorf("hold after finishing = %+v", finished)
+	}
+	if family := testdb.Scalar[*string](t, e.DB.Admin, `SELECT family_name FROM client_erasure_holds WHERE client_id = $1`, e.ClientID); family != nil {
+		t.Errorf("held family name = %q, want destroyed", *family)
+	}
+	if member := testdb.Scalar[*string](t, e.DB.Admin, `SELECT member_id FROM payer_periods WHERE id = $1`, periodID); member != nil {
+		t.Errorf("member ID = %q, want destroyed", *member)
+	}
+	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM activity WHERE subject_kind = 'client' AND subject_id = $1 AND action = 'erasure_finished' AND actor_staff_id = $2`, e.ClientID, e.Staff.ID); n != 1 {
+		t.Errorf("erasure_finished entries = %d, want 1 naming who", n)
+	}
+	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, owner)
+}
+
+func TestHold_IsTheOwnersAlone(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("2026-12-10", "accepted")
+	e.erase()
+	admin := newEnv(t, signedInAs(fixture.Admin()))
+	reqtest.ExpectStatus(t, http.MethodGet, admin.clientURL(e.ClientID, "/erasure-hold"), http.StatusForbidden, admin.SignedIn)
+	reqtest.ExpectStatus(t, http.MethodPost, admin.clientURL(e.ClientID, "/erasure-hold")+"/finish", http.StatusForbidden, admin.SignedIn)
+}
+
+func TestErase_APayerTheFileDoesNotKnowHoldsOpenEnded(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("2026-12-10", "accepted")
+	mustExec(t, e.DB.Admin, `ALTER TABLE claim_lines DISABLE TRIGGER claim_lines_frozen`)
+	mustExec(t, e.DB.Admin, `UPDATE claim_lines SET payer_id = 'nobody'`)
+
+	if got := e.erasureResponse(); got.Held == nil || !got.Held.AwaitingPayment {
+		t.Errorf("Held = %+v, want open-ended where the rates file states no period", got.Held)
+	}
+}
+
+func TestHold_UnknownClientIsNotFound(t *testing.T) {
+	e := newEraseEnv(t)
+	missing := e.clientURL("00000000-0000-0000-0000-000000000000", "/erasure-hold")
+	reqtest.ExpectStatus(t, http.MethodGet, missing, http.StatusNotFound, e.SignedIn)
+	reqtest.ExpectStatus(t, http.MethodPost, missing+"/finish", http.StatusNotFound, e.SignedIn)
+}
+
+func TestErase_APracticeDeletionHoldsNothing(t *testing.T) {
+	e := newEraseEnv(t)
+	periodID := e.submitClaim("2026-12-10", "accepted")
+
+	tx := e.DB.BeginAs(t, testdb.Practice(e.Practice.ID))
+	if _, err := client.Erase(t.Context(), tx, e.Practice.ID, e.ClientID, activity.SystemActor(), time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatalf("Erase: %v", err)
+	}
+	if held := testdb.Scalar[int](t, tx, `SELECT count(*) FROM client_erasure_holds WHERE client_id = $1`, e.ClientID); held != 0 {
+		t.Errorf("hold rows = %d, want none: the export hands the records over before the cascade", held)
+	}
+	if member := testdb.Scalar[*string](t, tx, `SELECT member_id FROM payer_periods WHERE id = $1`, periodID); member != nil {
+		t.Errorf("member ID = %q, want destroyed by the cascade", *member)
+	}
+}

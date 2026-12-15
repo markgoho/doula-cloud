@@ -7,7 +7,9 @@ const PREFIXES: SectionPrefixes = [
 	['add-visit', 'visits'],
 	['invoice-', 'invoices'],
 	['contract-', 'contract'],
-	['void-request-', 'contract']
+	['void-request-', 'contract'],
+	['payer-', 'payer'],
+	['claim-', 'claims']
 ];
 
 /**

@@ -42,7 +42,7 @@ func TestSystem_ListsTheFourWebhookRoutesInOrderEvenBeforeAnythingArrives(t *tes
 			t.Errorf("%s = %+v, want no arrival and no refusals", r.Route, r)
 		}
 	}
-	if want := []string{"stripe_platform", "stripe_connect", "stripe_account", "mailgun"}; !slices.Equal(got, want) {
+	if want := []string{"stripe_platform", "stripe_connect", "stripe_account", "mailgun", "stedi"}; !slices.Equal(got, want) {
 		t.Errorf("routes = %v, want %v", got, want)
 	}
 }
@@ -143,7 +143,7 @@ func TestSystem_ListsEveryOutboxTableTheDatabaseHas(t *testing.T) {
 	s := newSystemStack(t)
 	rows, err := s.db.Admin.QueryContext(t.Context(),
 		`SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-		  WHERE c.relkind = 'r' AND n.nspname = 'public' AND c.relname LIKE '%\_outbox' ORDER BY 1`)
+		  WHERE c.relkind = 'r' AND n.nspname = 'public' AND (c.relname LIKE '%\_outbox' OR c.relname = 'claim_submissions') ORDER BY 1`)
 	if err != nil {
 		t.Fatalf("list outbox tables: %v", err)
 	}

@@ -193,7 +193,11 @@ const MAILGUN_WEBHOOK_SIGNING_KEY = 'e2e-mailgun-signing-key';
 // all -- which is how mail stayed unobservable here until now.
 const NOTIFICATION_WORKER_SECRET = 'e2e-worker-secret';
 
-export const MAILBOX_URL = `http://${MAILBOX_HOST}:${MAILBOX_PORT}`;
+// The signing secret the BFF verifies the fake clearinghouse's webhooks
+// with; clearinghouse.ts signs with it.
+export const CLEARINGHOUSE_WEBHOOK_SECRET = 'whsec_ZTJlLWNsZWFyaW5naG91c2Utc2VjcmV0';
+
+export const MAILBOX_URL =`http://${MAILBOX_HOST}:${MAILBOX_PORT}`;
 export const MAILBOX_DOMAIN = MAILGUN_SIM_DOMAIN;
 export const WORKER_SECRET = NOTIFICATION_WORKER_SECRET;
 
@@ -636,6 +640,102 @@ export function seedEngagement(clientId: string, practiceId: string, status = 'i
 		`INSERT INTO engagements (id, client_id, practice_id, status, kind) VALUES (${sqlLiteral(engagementId)}, ${sqlLiteral(clientId)}, ${sqlLiteral(practiceId)}, ${sqlLiteral(status)}, ${sqlLiteral(kind)})`
 	);
 	return engagementId;
+}
+
+export const CLAIMS_GROUP_NPI = '1234567893';
+export const CLAIMS_DOULA_NPI = '1245319599';
+
+/**
+ * What a Practice has to hold before an Owner can bill New York Medicaid
+ * that no screen in the Owner's path writes (#3477): the Owner is also the
+ * rendering Doula with an NPI, her Program enrollment and Certification
+ * Statement, the Client's name and date of birth, and the Practice's billing
+ * details. The path itself, from the agreement to the 835, goes through the
+ * screens.
+ */
+export function seedClaimsBillingFacts(practiceId: string, staffId: string, clientId: string): void {
+	const practice = sqlLiteral(practiceId);
+	const staff = sqlLiteral(staffId);
+	execSQL(
+		`UPDATE practices SET billing_name = 'Riverside Doulas LLC', billing_npi = '${CLAIMS_GROUP_NPI}', billing_ein = '12-3456789',
+		        billing_address_line1 = '1 Main Street', billing_address_locality = 'Rochester', billing_address_region = 'NY',
+		        billing_address_postal_code = '14604', billing_phone = '585-555-0100' WHERE id = ${practice};
+		 UPDATE staff SET npi = '${CLAIMS_DOULA_NPI}' WHERE id = ${staff};
+		 UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01' WHERE id = ${sqlLiteral(clientId)};
+		 UPDATE practice_memberships SET roles = array_append(roles, 'doula'::practice_role),
+		        certification_statement_signed_on = (sim.now() AT TIME ZONE 'America/New_York')::date - 30
+		  WHERE practice_id = ${practice} AND staff_id = ${staff};
+		 INSERT INTO program_enrollments (practice_id, membership_id, payer_id, status, effective_from, group_npi)
+		 SELECT ${practice}, id, 'medicaid-ny', 'active', (sim.now() AT TIME ZONE 'America/New_York')::date - 30, '${CLAIMS_GROUP_NPI}'
+		   FROM practice_memberships WHERE practice_id = ${practice} AND staff_id = ${staff};`
+	);
+}
+
+/**
+ * A Visit the Doula kept, a number of days ago in the Practice's zone, that
+ * lasted minutes: what a Claim line is drafted from. Returns the day of it,
+ * as YYYY-MM-DD.
+ */
+export function seedKeptVisit(engagementId: string, staffId: string, daysAgo: number, minutes: number): string {
+	const day = querySQLValue(`SELECT to_char((sim.now() AT TIME ZONE 'America/New_York')::date - ${daysAgo}, 'YYYY-MM-DD')`);
+	execSQL(
+		`INSERT INTO visits (engagement_id, staff_id, scheduled_at, started_at, duration_minutes)
+		 VALUES (${sqlLiteral(engagementId)}, ${sqlLiteral(staffId)}, '${day} 15:00:00+00', '${day} 15:00:00+00', ${minutes})`
+	);
+	return day;
+}
+
+/**
+The clearinghouse's ids for the Practice's enrollments, in the order requested.
+*/
+export function enrollmentIdsOf(practiceId: string): string[] {
+	return querySQLValue(
+		`SELECT enrollment_id FROM payer_enrollments WHERE practice_id = ${sqlLiteral(practiceId)} ORDER BY requested_at, transaction_type`
+	)
+		.split('\n')
+		.filter(Boolean);
+}
+
+/**
+The Practice's first enrollment task, by our id.
+*/
+export function enrollmentTaskIdOf(practiceId: string): string {
+	return querySQLValue(`SELECT id FROM payer_enrollment_tasks WHERE practice_id = ${sqlLiteral(practiceId)} LIMIT 1`);
+}
+
+/**
+A signed Contract on the Engagement, so Create Invoice has something to bill against.
+*/
+export function seedSignedContract(engagementId: string, amountCents = 335_000): void {
+	execSQL(
+		`INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at)
+		 VALUES (${sqlLiteral(engagementId)}, 'signed', 'Test prose', ${amountCents}, now(), now())`
+	);
+}
+
+/**
+The Visits kept on an Engagement, newest first.
+*/
+export function keptVisitIdsOf(engagementId: string): string[] {
+	return querySQLValue(
+		`SELECT id FROM visits WHERE engagement_id = ${sqlLiteral(engagementId)} AND started_at IS NOT NULL ORDER BY started_at DESC`
+	)
+		.split('\n')
+		.filter(Boolean);
+}
+
+/**
+Moves the day the payer paid every Claim on the Engagement back, so the period its records are held for has ended.
+*/
+export function backdateClaimPayments(engagementId: string, paidOn: string): void {
+	execSQL(`UPDATE claims SET paid_on = ${sqlLiteral(paidOn)}::date WHERE engagement_id = ${sqlLiteral(engagementId)}`);
+}
+
+/**
+The simulated instant, in whole seconds since the epoch: what a signed webhook is stamped with.
+*/
+export function simulatedEpochSeconds(): number {
+	return Number(querySQLValue('SELECT floor(extract(epoch FROM sim.now()))::bigint'));
 }
 
 /**
@@ -1968,6 +2068,11 @@ async function spawnAPI(appOrigin: string, extraEnvironment: Record<string, stri
 			// ten and no other dimension's; rateLimit.ts has the counts it
 			// is sized from. Same gate as the switch above.
 			E2E_ADDRESS_RATE_LIMIT_SCALE: '10',
+			// #3477: the API wires the clearinghouse Fake with no STEDI_API_KEY;
+			// this mounts the seam clearinghouse.ts scripts it through, behind
+			// the same gate as the switches above.
+			E2E_CLEARINGHOUSE_SEAM: '1',
+			STEDI_WEBHOOK_SECRET: CLEARINGHOUSE_WEBHOOK_SECRET,
 			PORT: String(E2E_API_PORT),
 			...extraEnvironment
 		}

@@ -12,6 +12,7 @@ import {
 	loadPracticeLanding,
 	loadWaitingOnReplyPage
 } from './practiceLanding.js';
+import { isBillingNeedsShown } from './billingNeeds.js';
 import { jsonResponse } from './testResponse.js';
 
 function refusal(body: string): Response {
@@ -106,6 +107,12 @@ const declinedOffer = {
 
 /** Routes each request to its canned answer, so a test only has to say
  * which endpoints behave differently from the happy path. */
+const someBillingNeeds = {
+	tasks: [{ id: 't1', payerName: 'NY Medicaid', assignedTo: '' }],
+	rejections: [],
+	dates: []
+};
+
 function fetcherFor(overrides: Record<string, Response> = {}) {
 	const answers: Record<string, Response> = {
 		// Before `offers`: its path holds `/offers` (#2508).
@@ -113,6 +120,8 @@ function fetcherFor(overrides: Record<string, Response> = {}) {
 		offers: jsonResponse({ items: [openOffer, decidedOffer] }),
 		clients: jsonResponse({ records: 3 }),
 		staff: jsonResponse(roster),
+		// Before `billing`: its path holds `/billing` (#3471).
+		'billing-needs-you': jsonResponse(someBillingNeeds),
 		// Before `billing`: its path holds `/billing` (#1589).
 		'billing-mode': jsonResponse({ billingMode: 'stripe' }),
 		billing: jsonResponse({ balance: 7, ledger: { items: [], hasMore: false } }),
@@ -429,6 +438,19 @@ describe('loadPracticeLanding', () => {
 		);
 		expect(failed.declined).toBe('unavailable');
 		expect(isNoDoulaBlockShown(failed.declined)).toBe(true);
+	});
+
+	// #3471
+	it('reads what billing needs for an Owner or Admin, and marks a failed read unavailable', async () => {
+		const landing = await loadPracticeLanding(fetcherFor(), 'practice-1', session);
+		expect(landing.billingNeeds).toEqual(someBillingNeeds);
+		expect(isBillingNeedsShown(landing.billingNeeds)).toBe(true);
+
+		const failed = await loadPracticeLanding(fetcherFor({ 'billing-needs-you': refusal('nope') }), 'practice-1', session);
+		expect(failed.billingNeeds).toBe('unavailable');
+		expect(isBillingNeedsShown(failed.billingNeeds)).toBe(true);
+		expect(isBillingNeedsShown({ tasks: [], rejections: [], dates: [] })).toBe(false);
+		expect(isBillingNeedsShown(undefined)).toBe(false);
 	});
 
 	it('draws no declined block for an empty list or a reader who may not ask', () => {

@@ -22,6 +22,7 @@ function base(overrides: Partial<SectionOrderInput>): SectionOrderInput {
 		isOffersVisible: true,
 		isDoulaFeesVisible: false,
 		isSuperbillsVisible: false,
+		isClaimsVisible: false,
 		...overrides
 	};
 }
@@ -52,7 +53,7 @@ describe('sectionOrder', () => {
 				hasMessages: true
 			}),
 			phase: 'intake',
-			order: ['Contract', 'Messages', 'Visits', 'Invoices', 'Birth Plan', 'Care Plan', 'On call', 'Offers', 'Birth outcome', 'Activity', 'Details']
+			order: ['Contract', 'Payer', 'Messages', 'Visits', 'Invoices', 'Birth Plan', 'Care Plan', 'On call', 'Offers', 'Birth outcome', 'Activity', 'Details']
 		},
 		{
 			name: 'before on call (Tamsin Reyes: no Doula yet, days begin in 25 days)',
@@ -67,7 +68,7 @@ describe('sectionOrder', () => {
 				hasBirthPlan: false
 			}),
 			phase: 'before-on-call',
-			order: ['Contract', 'Visits', 'Birth Plan', 'Messages', 'Care Plan', 'Invoices', 'On call', 'Offers', 'Birth outcome', 'Activity', 'Details']
+			order: ['Contract', 'Payer', 'Visits', 'Birth Plan', 'Messages', 'Care Plan', 'Invoices', 'On call', 'Offers', 'Birth outcome', 'Activity', 'Details']
 		},
 		{
 			name: 'on call (Camille Boyd: due in 20 days, days began)',
@@ -78,7 +79,7 @@ describe('sectionOrder', () => {
 				isDoulaFeesVisible: true
 			}),
 			phase: 'on-call',
-			order: ['On call', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'Doula fees', 'Offers', 'Birth outcome', 'Activity', 'Details']
+			order: ['On call', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Payer', 'Invoices', 'Doula fees', 'Offers', 'Birth outcome', 'Activity', 'Details']
 		},
 		{
 			name: 'on call from the due date: Birth outcome second (Camille, due today)',
@@ -88,25 +89,25 @@ describe('sectionOrder', () => {
 				hasOffers: false
 			}),
 			phase: 'on-call',
-			order: ['On call', 'Birth outcome', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'Offers', 'Activity', 'Details']
+			order: ['On call', 'Birth outcome', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Payer', 'Invoices', 'Offers', 'Activity', 'Details']
 		},
 		{
 			name: 'postpartum (Imani Brooks: live birth, Invoice overdue)',
 			input: base({ birthOutcome: 'live_birth', hasBirthPlan: false, hasOffers: false }),
 			phase: 'postpartum',
-			order: ['Visits', 'Care Plan', 'Messages', 'Invoices', 'Birth outcome', 'Contract', 'Birth Plan', 'Offers', 'On call', 'Activity', 'Details']
+			order: ['Visits', 'Care Plan', 'Messages', 'Invoices', 'Birth outcome', 'Contract', 'Payer', 'Birth Plan', 'Offers', 'On call', 'Activity', 'Details']
 		},
 		{
 			name: 'completed (Jamie Bishop: birth outcome, finished)',
 			input: base({ status: 'completed', birthOutcome: 'live_birth', hasOffers: false }),
 			phase: 'completed',
-			order: ['Invoices', 'Birth outcome', 'Visits', 'Care Plan', 'Birth Plan', 'Contract', 'Messages', 'Offers', 'On call', 'Activity', 'Details']
+			order: ['Invoices', 'Birth outcome', 'Visits', 'Care Plan', 'Birth Plan', 'Contract', 'Payer', 'Messages', 'Offers', 'On call', 'Activity', 'Details']
 		},
 		{
 			name: 'after a loss (Mira Castellanos: no Birth Plan nag, On call one line)',
 			input: base({ birthOutcome: 'loss', hasBirthPlan: false, hasInvoices: false, hasOffers: false }),
 			phase: 'loss',
-			order: ['Messages', 'Visits', 'Care Plan', 'Birth outcome', 'Contract', 'Invoices', 'Offers', 'Birth Plan', 'On call', 'Activity', 'Details']
+			order: ['Messages', 'Visits', 'Care Plan', 'Birth outcome', 'Contract', 'Payer', 'Invoices', 'Offers', 'Birth Plan', 'On call', 'Activity', 'Details']
 		}
 	];
 
@@ -127,6 +128,12 @@ describe('sectionOrder', () => {
 		const shown = sectionOrder(base({ isSuperbillsVisible: true }));
 		expect(shown[shown.indexOf('Invoices') + 1]).toBe('Superbills');
 		expect(sectionOrder(base({ isSuperbillsVisible: false }))).not.toContain('Superbills');
+	});
+
+	it('puts Claims after Superbills for whoever may draft one and leaves them out for anyone else', () => {
+		const shown = sectionOrder(base({ isSuperbillsVisible: true, isClaimsVisible: true }));
+		expect(shown[shown.indexOf('Superbills') + 1]).toBe('Claims');
+		expect(sectionOrder(base({ isClaimsVisible: false }))).not.toContain('Claims');
 	});
 
 	it('keeps Activity, then Details, last in every phase, and has no note section (the note is in Details)', () => {
@@ -157,7 +164,7 @@ describe('sectionOrder', () => {
 			hasCarePlan: false,
 			hasBirthPlan: false
 		};
-		expect(sectionOrder(base(tamsin))).toEqual(['Contract', 'On call', 'Visits', 'Birth Plan', 'Messages', 'Care Plan', 'Invoices', 'Offers', 'Birth outcome', 'Activity', 'Details']);
+		expect(sectionOrder(base(tamsin))).toEqual(['Contract', 'Payer', 'On call', 'Visits', 'Birth Plan', 'Messages', 'Care Plan', 'Invoices', 'Offers', 'Birth outcome', 'Activity', 'Details']);
 		expect(sectionOrder(base({ ...tamsin, isDoulaWanted: false })).indexOf('On call')).toBeGreaterThan(5);
 	});
 

@@ -66,6 +66,12 @@ export function membershipChangeSentence(change: MembershipChange): string {
 		case 'credentials_changed': {
 			return 'NPI or certification changed';
 		}
+		case 'program_enrollment_recorded': {
+			return 'Program enrollment recorded';
+		}
+		case 'certification_statement_recorded': {
+			return 'Certification Statement date recorded';
+		}
 		default: {
 			return fallback(change.action);
 		}

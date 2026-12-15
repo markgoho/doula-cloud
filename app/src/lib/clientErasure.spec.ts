@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { eraseClient, loadEraseEligibility } from './clientErasure.js';
+import { eraseClient, finishErasure, loadEraseEligibility, loadErasureHold } from './clientErasure.js';
 import { jsonResponse as response } from './testResponse.js';
 
 describe('loadEraseEligibility', () => {
@@ -68,5 +68,37 @@ describe('eraseClient', () => {
 		await expect(eraseClient(fetcher, 'practice-1', 'client-1')).rejects.toThrow(
 			"this client's data has already been erased"
 		);
+	});
+});
+
+describe('loadErasureHold', () => {
+	it('reads what the Erasure held', async () => {
+		const body = { held: true, until: '2032-12-10', fields: { familyName: 'Lovelace' }, memberIds: ['AB12345C'] };
+		const fetcher = vi.fn().mockResolvedValue(response(body));
+
+		expect(await loadErasureHold(fetcher, 'practice-1', 'client-1')).toEqual(body);
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients/client-1/erasure-hold');
+	});
+
+	it('throws with the response body text on a refusal', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response('only a Practice Owner can do that', 403));
+
+		await expect(loadErasureHold(fetcher, 'practice-1', 'client-1')).rejects.toThrow('only a Practice Owner can do that');
+	});
+});
+
+describe('finishErasure', () => {
+	it('posts to the finish path and returns the hold', async () => {
+		const body = { held: false, finishedAt: '2032-12-10T12:00:00Z' };
+		const fetcher = vi.fn().mockResolvedValue(response(body));
+
+		expect(await finishErasure(fetcher, 'practice-1', 'client-1')).toEqual(body);
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients/client-1/erasure-hold/finish', { method: 'POST' });
+	});
+
+	it('throws with the refusal when the period has not ended', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response('These records must be kept until December 10, 2032', 409));
+
+		await expect(finishErasure(fetcher, 'practice-1', 'client-1')).rejects.toThrow('December 10, 2032');
 	});
 });

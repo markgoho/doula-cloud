@@ -81,6 +81,8 @@
 		onCallLine,
 		planLine,
 		superbillsLine,
+		claimsLine,
+		payerLine,
 		visitsLine,
 		type LineState,
 		type ReadStatus
@@ -137,6 +139,10 @@
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import SuperbillSection from './SuperbillSection.svelte';
+	import ClaimsSection from './ClaimsSection.svelte';
+	import type { ClaimSummary } from './claims/claim.js';
+	import PayerSection from './PayerSection.svelte';
+	import { isCheckedKind, isInForce, payerLabel, type PayerPeriod } from '#lib/engagementPayer.js';
 	import type { SuperbillList } from './superbills/superbill.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import {
@@ -144,6 +150,8 @@
 		loadContractorInvoices,
 		createInvoice,
 		loadBillingMode,
+		loadMedicaidBlock,
+		type MedicaidBlock,
 		recordPayment,
 		reversePayment,
 		refundPayment,
@@ -233,6 +241,8 @@
 	// which refuses a contractor on its own.
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(data.session));
 	const superbillRead = new PageRead<SuperbillList>();
+	const claimsRead = new PageRead<ClaimSummary[]>();
+	const payerRead = new PageRead<PayerPeriod[]>();
 	// A Visit's day and time are the Practice's own (ADR-0036), here as on the Schedule.
 	const timeZone = $derived(data.session.timezone);
 	const canReadContractMoney = $derived(!isAmbientContractor(data.session));
@@ -897,6 +907,9 @@
 	// InvoiceSection itself decides what to render for that, from the
 	// same standing fact clientsCanPay/hasClientEmail already are.
 	const billingModeState = new SectionState<BillingMode | undefined>(undefined);
+	// #3478: whether a Medicaid Payer refuses Invoices here. A read that
+	// fails leaves it unset; the BFF refuses the Invoice all the same.
+	let medicaidBlock = $state<MedicaidBlock>();
 	const billingMode = $derived(billingModeState.value);
 	// An empty list that has not been read is not "No Invoices yet.", and a
 	// billing mode that has not been read is not "Create Invoice".
@@ -1641,6 +1654,11 @@
 			() => loadBillingMode(apiFetchWithSession, page.params.practiceId!),
 			'We could not load how this Practice bills.'
 		);
+		try {
+			medicaidBlock = await loadMedicaidBlock(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
+		} catch {
+			medicaidBlock = undefined;
+		}
 	}
 
 	// A new Invoice splices into the list, but what is owed is the BFF's sum
@@ -1670,14 +1688,20 @@
 	// front, so a create attempt reaching this function is always the
 	// happy path or a genuine error. #2829: amountCents is what the form
 	// asked, and absent for a contractor, whose Invoice bills what is left.
-	async function handleCreateInvoice(chosenBillingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number) {
+	async function handleCreateInvoice(
+		chosenBillingMode?: BillingMode,
+		due?: InvoiceDueChoice,
+		amountCents?: number,
+		notCoveredService?: string
+	) {
 		const invoice = await createInvoice(
 			apiFetchWithSession,
 			page.params.practiceId!,
 			page.params.engagementId!,
 			chosenBillingMode,
 			due,
-			amountCents
+			amountCents,
+			notCoveredService
 		);
 		// #2002: a contractor's 201 names no amount (RaisedInvoice), so her
 		// new row is read back in her own shape (#2094) rather than spliced.
@@ -1823,18 +1847,21 @@ if (contractBilling) {
 			hasBirthPlan: detail.hasBirthPlan,
 			isOffersVisible,
 			isDoulaFeesVisible,
-			isSuperbillsVisible: isPracticeOwnerOrAdmin
+			isSuperbillsVisible: isPracticeOwnerOrAdmin,
+			isClaimsVisible: isPracticeOwnerOrAdmin || isDoula(data.session)
 		})
 	);
 	const sectionContent = {
 		'On call': () => (isOnCallLineOnly ? onCallEndedSection : onCallSection),
 		'Birth outcome': () => birthOutcomeSection,
 		Contract: () => contractSection,
+		Payer: () => payerSection,
 		Visits: () => visitsSection,
 		'Care Plan': () => carePlanSection,
 		'Birth Plan': () => birthPlanSection,
 		Invoices: () => invoicesSection,
 		Superbills: () => superbillsSection,
+		Claims: () => claimsSection,
 		Offers: () => offersSection,
 		'Doula fees': () => doulaFeesSection,
 		Messages: () => messagesSection,
@@ -1865,6 +1892,8 @@ if (contractBilling) {
 			notNeeded: isNotNeeded ? (displayKind === 'birth' ? 'outcome' : 'postpartum') : undefined
 		});
 	}
+
+	const payerInForce = $derived(payerRead.value?.find((item) => isInForce(item, todayInZone)));
 
 	const lineStates = $derived.by((): Record<SectionHeading, LineState> => {
 		const tonight = onCall ? onCall.tonight : detail.tonight;
@@ -1926,11 +1955,24 @@ if (contractBilling) {
 				open: canReadContractMoney ? undefined : contractorOpen,
 				formatDay
 			}),
+			Payer: payerLine({
+				read: payerRead.state.status === 'loaded' ? 'ready' : (payerRead.state.status === 'failed' ? 'failed' : 'loading'),
+				current: payerInForce && {
+					words: payerLabel(payerInForce),
+					isChecked: isCheckedKind(payerInForce.kind),
+					isConfirmed: payerInForce.confirmed
+				}
+			}),
 			Superbills: superbillsLine({
 				read: superbillRead.state.status === 'loaded' ? 'ready' : (superbillRead.state.status === 'failed' ? 'failed' : 'loading'),
 				issuedCount: superbillRead.value?.items.filter((item) => item.status === 'issued').length ?? 0,
 				draftCount: superbillRead.value?.items.filter((item) => item.status === 'draft').length ?? 0,
 				isOutOfDate: superbillRead.value?.outOfDate ?? false
+			}),
+			Claims: claimsLine({
+				read: claimsRead.state.status === 'loaded' ? 'ready' : (claimsRead.state.status === 'failed' ? 'failed' : 'loading'),
+				draftCount: claimsRead.value?.filter((item) => item.status === 'draft').length ?? 0,
+				sentCount: claimsRead.value?.filter((item) => item.status === 'frozen').length ?? 0
 			}),
 			Offers: offersLine({
 				read: offersState.hasSettled ? (offersState.value === undefined ? 'failed' : 'ready') : 'loading',
@@ -2897,8 +2939,16 @@ if (contractBilling) {
 	{/if}
 {/snippet}
 
+{#snippet payerSection()}
+	<PayerSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={payerRead} canWrite={canWriteFact} today={todayInZone} {timeZone} />
+{/snippet}
+
 {#snippet superbillsSection()}
 	<SuperbillSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={superbillRead} />
+{/snippet}
+
+{#snippet claimsSection()}
+	<ClaimsSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={claimsRead} {timeZone} />
 {/snippet}
 
 {#snippet invoicesBody(contractStatus: string)}
@@ -2948,6 +2998,8 @@ if (contractBilling) {
 			{paymentsSettingsHref}
 			{landOnInvoiceId}
 			onCreate={handleCreateInvoice}
+			{medicaidBlock}
+			onCreateNotCovered={(service) => handleCreateInvoice(undefined, undefined, undefined, service)}
 			onRecordPayment={handleRecordPayment}
 			onReversePayment={handleReversePayment}
 			onRefundPayment={handleRefundPayment}

@@ -3,6 +3,10 @@ package main
 import (
 	"doula-cloud/api/internal/activityfeed"
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/billingneeds"
+	"doula-cloud/api/internal/claim"
+	"doula-cloud/api/internal/claimmoney"
+	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientfieldtemplate"
 	"doula-cloud/api/internal/consultationrequest"
@@ -16,6 +20,7 @@ import (
 	"doula-cloud/api/internal/message"
 	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/oncall"
+	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/plans"
 	"doula-cloud/api/internal/portalinvite"
@@ -24,6 +29,7 @@ import (
 	"doula-cloud/api/internal/practicename"
 	"doula-cloud/api/internal/practicerate"
 	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/programenrollment"
 	"doula-cloud/api/internal/pushsub"
 	"doula-cloud/api/internal/requestlink"
 	"doula-cloud/api/internal/staffauth"
@@ -52,13 +58,15 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	billing.Mount(g, ir, d.StripeClient, termsIn(d.legalHistory()))
 	payments.Mount(g, ir, d.PaymentsClient, d.NudgeEnqueuer, d.DB, d.StripePublishableKey)
 	superbill.Mount(g, ir)
+	claim.Mount(g, ir, claim.WithEligibility(engagement.NewEligibility(d.Clearinghouse, payerenrollment.Enrollment{})),
+		claim.WithClearinghouse(d.Clearinghouse, d.ClearinghouseEvents))
 	superbill.MountPortal(g, ir, d.DB)
 	website.Mount(g, ir, d.NudgeEnqueuer)
 	requestlink.Mount(g, ir, d.NudgeEnqueuer)
 	consultationrequest.MountStaff(g, ir)
 	client.Mount(g, ir)
 	engagementrequest.Mount(g, ir, d.DB, d.NudgeEnqueuer)
-	engagement.Mount(g, ir)
+	engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(d.Clearinghouse, payerenrollment.Enrollment{})))
 	visit.Mount(g, ir, d.NudgeEnqueuer)
 	oncall.Mount(g, ir, d.NudgeEnqueuer)
 	message.Mount(g, ir, d.DB, d.Store, d.Pusher)
@@ -69,6 +77,11 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	practicetimezone.Mount(g, ir)
 	practicename.Mount(ir)
 	practicebilling.Mount(g, ir)
+	claimsagreement.Mount(g, ir)
+	programenrollment.Mount(g, ir)
+	claimmoney.Mount(g)
+	payerenrollment.Mount(g, ir, d.Clearinghouse, d.ClearinghouseEvents, d.Store)
+	billingneeds.Mount(g)
 	offer.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 	feepayment.Mount(g, ir)
 	pushsub.Mount(g, ir, d.DB)

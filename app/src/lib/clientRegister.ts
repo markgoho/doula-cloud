@@ -225,6 +225,7 @@ const CLIENT_ACTIVITY_PHRASES: Record<string, string> = {
 	visit_logged: 'A visit was added to your care.',
 	visit_scheduled: "A visit's timing was updated.",
 	visit_notes_edited: 'Notes on a visit were updated.',
+	visit_timing_recorded: "A visit's start and length were recorded.",
 
 	// Her Birth Plan. A Care Plan's start or save (`care_plan_started`,
 	// `care_plan_edited`) never reaches her: the portal reader leaves both

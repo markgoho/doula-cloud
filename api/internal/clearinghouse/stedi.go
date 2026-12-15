@@ -1,0 +1,726 @@
+package clearinghouse
+
+import (
+	"bytes"
+	"context"
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Stedi's JSON endpoints. Sandbox and production share them: the key's type
+// decides which account answers, never the URL.
+const (
+	stediHealthcareBase  = "https://healthcare.us.stedi.com"
+	stediClaimsBase      = "https://claims.us.stedi.com"
+	stediEnrollmentsBase = "https://enrollments.us.stedi.com"
+
+	// stediTimeout is how long Stedi holds an eligibility request for a slow
+	// payer (120 seconds); the client waits a little longer rather than cancel
+	// early and risk a duplicate.
+	stediTimeout = 130 * time.Second
+
+	maxResponseBytes = 8 << 20
+
+	msgNotJSON = "the response was not the JSON expected"
+)
+
+// The JSON keys several requests share.
+const (
+	keyNPI         = "npi"
+	keyDateOfBirth = "dateOfBirth"
+	keyFirstName   = "firstName"
+	keyEncounter   = "encounter"
+	keyAddress     = "address"
+	keyPerson      = "person"
+	keyName        = "name"
+	keyMemberID    = "memberId"
+	keyLastName    = "lastName"
+	keyGender      = "gender"
+)
+
+// Stedi is the Client adapter for Stedi's JSON APIs. It sends and reads JSON
+// only; it holds no X12.
+type Stedi struct {
+	apiKey string
+	// HTTP is the client every call goes through.
+	HTTP *http.Client
+	// Healthcare, Claims and Enrollments are the base URLs, overridable so a
+	// test can point them at a local server.
+	Healthcare  string
+	Claims      string
+	Enrollments string
+}
+
+// NewStedi returns the adapter for apiKey. A nil httpClient gets one with
+// Stedi's own payer-wait timeout.
+func NewStedi(apiKey string, httpClient *http.Client) *Stedi {
+	if httpClient == nil {
+		httpClient = &http.Client{Timeout: stediTimeout}
+	}
+	return &Stedi{
+		apiKey: apiKey, HTTP: httpClient,
+		Healthcare: stediHealthcareBase, Claims: stediClaimsBase, Enrollments: stediEnrollmentsBase,
+	}
+}
+
+// request is one call: where, how it authenticates, what it sends.
+type request struct {
+	method string
+	url    string
+	// bearerKey sends "Key <key>" as Stedi's claims endpoint does; the others
+	// send the bare key.
+	bearerKey      bool
+	idempotencyKey string
+	body           any
+}
+
+func (s *Stedi) do(ctx context.Context, rq request, out any) error {
+	var reader io.Reader
+	if rq.body != nil {
+		b, err := json.Marshal(rq.body)
+		if err != nil {
+			// coverage:ignore reason: every body is a map of strings, numbers and booleans, which always encode
+			return &Error{Kind: Refused, Message: "the request could not be encoded"}
+		}
+		reader = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, rq.method, rq.url, reader)
+	if err != nil {
+		return &Error{Kind: Refused, Message: "the request could not be built"}
+	}
+	req.Header.Set("Authorization", s.apiKey)
+	if rq.bearerKey {
+		req.Header.Set("Authorization", "Key "+s.apiKey)
+	}
+	req.Header.Set("Accept", "application/json")
+	if rq.body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if rq.idempotencyKey != "" {
+		req.Header.Set("Idempotency-Key", rq.idempotencyKey)
+	}
+
+	resp, err := s.HTTP.Do(req)
+	if err != nil {
+		return transportError(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+	if err != nil {
+		// coverage:ignore reason: the connection dropping mid-body, which a local test server cannot stage
+		return transportError(err)
+	}
+	if resp.StatusCode >= http.StatusBadRequest {
+		return statusError(resp.StatusCode)
+	}
+	if rawOut, ok := out.(*[]byte); ok {
+		*rawOut = raw
+		return nil
+	}
+	if out == nil {
+		return nil
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return &Error{Kind: Unavailable, Status: resp.StatusCode, Message: msgNotJSON}
+	}
+	return nil
+}
+
+// transportError never carries the cause's text: a URL can hold an id, and
+// nothing here should reach a log with a person's data in it.
+func transportError(err error) *Error {
+	var netErr net.Error
+	if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout()) {
+		return &Error{Kind: Timeout, Message: "no answer in time"}
+	}
+	return &Error{Kind: Unavailable, Message: "could not be reached"}
+}
+
+func statusError(status int) *Error {
+	switch {
+	case status == http.StatusConflict:
+		return &Error{Kind: InFlight, Status: status, Message: "the same Idempotency-Key is still being processed"}
+	case status == http.StatusTooManyRequests || status >= http.StatusInternalServerError:
+		return &Error{Kind: Unavailable, Status: status, Message: "the clearinghouse could not answer"}
+	default:
+		return &Error{Kind: Refused, Status: status, Message: "the clearinghouse refused the request"}
+	}
+}
+
+func stediDate(d string) Date {
+	if len(d) == 8 && !strings.Contains(d, "-") {
+		return Date(d[:4] + "-" + d[4:6] + "-" + d[6:])
+	}
+	return Date(d)
+}
+
+func compactDate(d Date) string { return strings.ReplaceAll(string(d), "-", "") }
+
+// cents parses an amount a response gives as a number or a string.
+type cents int64
+
+func (c *cents) UnmarshalJSON(b []byte) error {
+	s := strings.Trim(strings.TrimSpace(string(b)), `"`)
+	if s == "" || s == "null" {
+		*c = 0
+		return nil
+	}
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return fmt.Errorf("amount %q: %w", s, err)
+	}
+	*c = cents(f*100 + sign(f)*0.5)
+	return nil
+}
+
+func sign(f float64) float64 {
+	if f < 0 {
+		return -1
+	}
+	return 1
+}
+
+func dollars(c int64) string {
+	return fmt.Sprintf("%d.%02d", c/100, c%100)
+}
+
+// CheckEligibility posts to Stedi's eligibility API.
+func (s *Stedi) CheckEligibility(ctx context.Context, req EligibilityRequest) (EligibilityResult, error) {
+	service := req.ServiceTypeCode
+	if service == "" {
+		service = "30"
+	}
+	body := map[string]any{
+		"payerId":  req.PayerID,
+		"provider": map[string]any{keyNPI: req.ProviderNPI},
+		"subscriber": map[string]any{
+			keyMemberID: req.MemberID, keyDateOfBirth: string(req.DateOfBirth),
+			keyName: map[string]any{keyPerson: map[string]any{keyFirstName: req.Name.FirstName, keyLastName: req.Name.LastName}},
+		},
+		keyEncounter: map[string]any{"services": []map[string]any{{"system": "STC", "value": service}}},
+	}
+	var raw []byte
+	if err := s.do(ctx, request{method: http.MethodPost, url: s.Healthcare + "/2026-06-01/eligibility-check", body: body}, &raw); err != nil {
+		return EligibilityResult{}, err
+	}
+	var resp struct {
+		Plans []struct {
+			PlanInformation struct {
+				GroupDescription string `json:"groupDescription"`
+			} `json:"planInformation"`
+			PlanDateInformation struct {
+				PlanBegin string `json:"planBegin"`
+				PlanEnd   string `json:"planEnd"`
+			} `json:"planDateInformation"`
+			Payer struct {
+				Name string `json:"name"`
+			} `json:"payer"`
+			Benefits []struct {
+				Code string `json:"code"`
+			} `json:"benefits"`
+		} `json:"plans"`
+		Subscriber struct {
+			FirstName   string `json:"firstName"`
+			LastName    string `json:"lastName"`
+			DateOfBirth string `json:"dateOfBirth"`
+		} `json:"subscriber"`
+		Errors []struct {
+			Code        string `json:"code"`
+			Description string `json:"description"`
+			Followup    string `json:"followupAction"`
+		} `json:"errors"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return EligibilityResult{}, &Error{Kind: Unavailable, Message: msgNotJSON}
+	}
+	result := EligibilityResult{
+		Name:        Person{FirstName: resp.Subscriber.FirstName, LastName: resp.Subscriber.LastName},
+		DateOfBirth: stediDate(resp.Subscriber.DateOfBirth),
+		Raw:         raw,
+	}
+	for _, p := range resp.Plans {
+		plan := Plan{
+			Name: p.PlanInformation.GroupDescription, PayerName: p.Payer.Name,
+			From: stediDate(p.PlanDateInformation.PlanBegin), Through: stediDate(p.PlanDateInformation.PlanEnd),
+		}
+		for _, b := range p.Benefits {
+			if b.Code == "1" {
+				plan.Active = true
+			}
+		}
+		result.Plans = append(result.Plans, plan)
+	}
+	for _, e := range resp.Errors {
+		result.Rejections = append(result.Rejections, Rejection{Code: e.Code, Description: e.Description, Followup: e.Followup})
+	}
+	return result, nil
+}
+
+var stediTransactionKeys = map[string]string{
+	TransactionEligibility: "eligibilityCheck",
+	TransactionClaimStatus: "claimStatus",
+	TransactionClaims:      "professionalClaimSubmission",
+	TransactionRemittance:  "claimPayment",
+}
+
+var stediStatuses = map[string]EnrollmentStatus{
+	"DRAFT":                    EnrollmentDraft,
+	"STEDI_ACTION_REQUIRED":    EnrollmentClearinghouseAction,
+	"PROVIDER_ACTION_REQUIRED": EnrollmentProviderAction,
+	"PROVISIONING":             EnrollmentProvisioning,
+	"LIVE":                     EnrollmentLive,
+	"REJECTED":                 EnrollmentRejected,
+	"CANCELED":                 EnrollmentCanceled,
+}
+
+// CreateEnrollment registers the provider when the request names none, then
+// creates the enrollment.
+func (s *Stedi) CreateEnrollment(ctx context.Context, req EnrollmentRequest) (Enrollment, error) {
+	providerID := req.ProviderID
+	if providerID == "" {
+		c := req.Provider.Contact
+		var created struct {
+			ID string `json:"id"`
+		}
+		err := s.do(ctx, request{method: http.MethodPost, url: s.Enrollments + "/2024-09-01/providers", body: map[string]any{
+			keyName: req.Provider.Name, keyNPI: req.Provider.NPI, "taxId": req.Provider.TaxID, "taxIdType": "EIN",
+			"contacts": []map[string]any{{
+				keyFirstName: c.FirstName, keyLastName: c.LastName, "email": c.Email, "phone": c.Phone,
+				"streetAddress1": c.Address.Line1, "streetAddress2": c.Address.Line2,
+				"city": c.Address.City, "state": c.Address.State, "zipCode": c.Address.PostalCode,
+			}},
+		}}, &created)
+		if err != nil {
+			return Enrollment{}, err
+		}
+		providerID = created.ID
+	}
+	transactions := map[string]any{}
+	for _, t := range req.Transactions {
+		transactions[stediTransactionKeys[t]] = map[string]any{"enroll": true}
+	}
+	var created struct {
+		ID string `json:"id"`
+	}
+	err := s.do(ctx, request{method: http.MethodPost, url: s.Enrollments + "/2024-09-01/enrollments", body: map[string]any{
+		"provider": map[string]any{"id": providerID}, "payer": map[string]any{"idOrAlias": req.PayerID},
+		"transactions": transactions, "userEmail": req.UserEmail,
+		"requestedEffectiveDate": compactDate(req.RequestedEffective), "status": "STEDI_ACTION_REQUIRED",
+		"primaryContact": map[string]any{
+			keyFirstName: req.Provider.Contact.FirstName, keyLastName: req.Provider.Contact.LastName,
+			"email": req.Provider.Contact.Email, "phone": req.Provider.Contact.Phone,
+		},
+	}}, &created)
+	if err != nil {
+		return Enrollment{}, err
+	}
+	return Enrollment{
+		ID: created.ID, ProviderID: providerID, PayerID: req.PayerID,
+		Status: EnrollmentClearinghouseAction, Transactions: req.Transactions,
+	}, nil
+}
+
+// RetrieveEnrollment reads one enrollment.
+func (s *Stedi) RetrieveEnrollment(ctx context.Context, enrollmentID string) (Enrollment, error) {
+	var resp struct {
+		ID       string `json:"id"`
+		Status   string `json:"status"`
+		Note     string `json:"statusNote"`
+		Provider struct {
+			ID string `json:"id"`
+		} `json:"provider"`
+		Payer struct {
+			ID string `json:"id"`
+		} `json:"payer"`
+		Transactions map[string]struct {
+			Enroll bool `json:"enroll"`
+		} `json:"transactions"`
+		Tasks []struct {
+			ID               string `json:"id"`
+			ResponsibleParty string `json:"responsibleParty"`
+			IsComplete       bool   `json:"isComplete"`
+			Definition       struct {
+				ManualTask struct {
+					Instructions string `json:"instructions"`
+					Fields       []struct {
+						Key  string `json:"key"`
+						Type string `json:"type"`
+					} `json:"fields"`
+					Links []struct {
+						URL string `json:"url"`
+					} `json:"links"`
+				} `json:"manualTask"`
+			} `json:"definition"`
+		} `json:"tasks"`
+	}
+	if err := s.do(ctx, request{method: http.MethodGet, url: s.Enrollments + "/2024-09-01/enrollments/" + url.PathEscape(enrollmentID)}, &resp); err != nil {
+		return Enrollment{}, err
+	}
+	status, known := stediStatuses[resp.Status]
+	if !known {
+		return Enrollment{}, &Error{Kind: Unavailable, Message: "the enrollment has a status DoulaCloud does not know"}
+	}
+	e := Enrollment{ID: resp.ID, ProviderID: resp.Provider.ID, PayerID: resp.Payer.ID, Status: status, Note: resp.Note}
+	for kind, key := range stediTransactionKeys {
+		if resp.Transactions[key].Enroll {
+			e.Transactions = append(e.Transactions, kind)
+		}
+	}
+	for _, t := range resp.Tasks {
+		task := EnrollmentTask{
+			ID: t.ID, Complete: t.IsComplete, Instructions: t.Definition.ManualTask.Instructions,
+			ResponsibleParty: TaskForProvider,
+		}
+		if t.ResponsibleParty != "PROVIDER" {
+			task.ResponsibleParty = TaskForClearinghouse
+		}
+		for _, f := range t.Definition.ManualTask.Fields {
+			kind := FieldText
+			if f.Type == "DOCUMENT" {
+				kind = FieldDocument
+			}
+			task.Fields = append(task.Fields, TaskField{Key: f.Key, Type: kind})
+		}
+		if len(t.Definition.ManualTask.Links) > 0 {
+			task.FormDownloadURL = t.Definition.ManualTask.Links[0].URL
+		}
+		e.Tasks = append(e.Tasks, task)
+	}
+	return e, nil
+}
+
+// UploadEnrollmentDocument asks Stedi for an upload URL, puts the PDF there,
+// and completes the task with the document.
+func (s *Stedi) UploadEnrollmentDocument(ctx context.Context, doc EnrollmentDocument) (DocumentReceipt, error) {
+	var slot struct {
+		UploadURL  string `json:"uploadUrl"`
+		DocumentID string `json:"documentId"`
+	}
+	err := s.do(ctx, request{
+		method: http.MethodPost, url: s.Enrollments + "/2024-09-01/enrollments/" + url.PathEscape(doc.EnrollmentID) + "/documents",
+		body: map[string]any{keyName: doc.Name, "taskId": doc.TaskID},
+	}, &slot)
+	if err != nil {
+		return DocumentReceipt{}, err
+	}
+	put, err := http.NewRequestWithContext(ctx, http.MethodPut, slot.UploadURL, bytes.NewReader(doc.PDF))
+	if err != nil {
+		return DocumentReceipt{}, &Error{Kind: Refused, Message: "the upload URL was not usable"}
+	}
+	put.Header.Set("Content-Type", "application/pdf")
+	resp, err := s.HTTP.Do(put)
+	if err != nil {
+		return DocumentReceipt{}, transportError(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode >= http.StatusBadRequest {
+		return DocumentReceipt{}, statusError(resp.StatusCode)
+	}
+	err = s.do(ctx, request{method: http.MethodPost, url: s.Enrollments + "/2024-09-01/tasks/" + url.PathEscape(doc.TaskID), body: map[string]any{
+		"completed": true,
+		"responseData": map[string]any{"manualTask": map[string]any{"values": []map[string]any{{
+			"key": "document", "value": map[string]any{"document": map[string]any{"documentId": slot.DocumentID}},
+		}}}},
+	}}, nil)
+	if err != nil {
+		return DocumentReceipt{}, err
+	}
+	return DocumentReceipt{DocumentID: slot.DocumentID}, nil
+}
+
+var stediGenders = map[string]string{"F": "FEMALE", "M": "MALE"}
+
+func stediGender(g string) string {
+	if v, ok := stediGenders[strings.ToUpper(g)]; ok {
+		return v
+	}
+	return "UNKNOWN"
+}
+
+func zip(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, s)
+}
+
+func icd(code string) string { return strings.ReplaceAll(code, ".", "") }
+
+func stediAddress(a Address) map[string]any {
+	return map[string]any{"address1": a.Line1, "address2": a.Line2, "city": a.City, "state": a.State, "postalCode": zip(a.PostalCode)}
+}
+
+// SubmitClaim posts one professional claim with its Idempotency-Key.
+func (s *Stedi) SubmitClaim(ctx context.Context, req ClaimSubmission) (SubmissionReceipt, error) {
+	lines := make([]map[string]any, 0, len(req.Lines))
+	for _, l := range req.Lines {
+		diagnoses := make([]string, 0, len(l.Diagnoses))
+		for _, d := range l.Diagnoses {
+			diagnoses = append(diagnoses, icd(d))
+		}
+		lines = append(lines, map[string]any{
+			"procedureCode":        map[string]any{"code": l.ProcedureCode, "modifiers": l.Modifiers},
+			"lineItemChargeAmount": dollars(l.ChargeCents), "units": l.Units, "diagnosisCodes": diagnoses,
+			"datesOfService":        map[string]any{"start": string(l.ServiceDate), "end": string(l.ServiceDate)},
+			"placeOfService":        l.PlaceOfService,
+			"renderingProvider":     map[string]any{"identifiers": map[string]any{keyNPI: l.RenderingNPI}},
+			"lineItemControlNumber": l.ControlNumber,
+		})
+	}
+	encounter := map[string]any{}
+	if len(req.Diagnoses) > 0 {
+		encounter["primaryDiagnosisCode"] = icd(req.Diagnoses[0])
+		var more []string
+		for _, d := range req.Diagnoses[1:] {
+			more = append(more, icd(d))
+		}
+		encounter["additionalDiagnosisCodes"] = more
+	}
+	if rs := req.Resubmission; rs != nil {
+		code := "REPLACEMENT_OF_PRIOR_CLAIM"
+		if rs.Void {
+			code = "CANCELLATION_OF_PRIOR_CLAIM"
+		}
+		encounter["resubmission"] = map[string]any{"code": code, "originalReferenceNumber": rs.PayerClaimNumber}
+	}
+	person := map[string]any{keyFirstName: req.Subscriber.FirstName, keyLastName: req.Subscriber.LastName}
+	body := map[string]any{
+		"purpose": "CHARGEABLE",
+		"payer":   map[string]any{"id": req.PayerID, keyName: map[string]any{"organization": req.PayerName}},
+		"insured": map[string]any{
+			keyMemberID: req.MemberID, keyName: map[string]any{keyPerson: person}, keyDateOfBirth: string(req.DateOfBirth),
+			keyGender: stediGender(req.Gender), keyAddress: stediAddress(req.SubscriberAddress),
+		},
+		"patient": map[string]any{
+			keyName: map[string]any{keyPerson: person}, keyDateOfBirth: string(req.DateOfBirth),
+			keyGender: stediGender(req.Gender), keyAddress: stediAddress(req.SubscriberAddress),
+		},
+		keyEncounter:   encounter,
+		"serviceLines": lines,
+		"billing": map[string]any{
+			"patientControlNumber": req.PatientControlNumber, "totalCharge": dollars(req.TotalChargeCents),
+			"billingProvider": map[string]any{
+				"identifiers": map[string]any{keyNPI: req.BillingProvider.NPI, "taxonomyCode": req.Taxonomy},
+				keyAddress:    stediAddress(req.BillingAddress),
+			},
+			"taxId": map[string]any{"ein": zip(req.BillingProvider.TaxID)},
+		},
+	}
+	var resp struct {
+		ClaimID      string `json:"claimId"`
+		SubmissionID string `json:"submissionId"`
+		Errors       []struct {
+			Description string `json:"description"`
+		} `json:"errors"`
+	}
+	err := s.do(ctx, request{
+		method: http.MethodPost, url: s.Claims + "/2025-03-07/professional-claim-submissions",
+		bearerKey: true, idempotencyKey: req.IdempotencyKey, body: body,
+	}, &resp)
+	if err != nil {
+		return SubmissionReceipt{}, err
+	}
+	receipt := SubmissionReceipt{Accepted: len(resp.Errors) == 0, ClaimID: resp.ClaimID, SubmissionID: resp.SubmissionID}
+	for _, e := range resp.Errors {
+		receipt.Problems = append(receipt.Problems, e.Description)
+	}
+	return receipt, nil
+}
+
+// CheckClaimStatus posts a real-time claim status request.
+func (s *Stedi) CheckClaimStatus(ctx context.Context, req ClaimStatusRequest) (ClaimStatusResult, error) {
+	body := map[string]any{
+		"tradingPartnerServiceId": req.PayerID,
+		"providers":               []map[string]any{{keyNPI: req.ProviderNPI, "organizationName": req.ProviderOrg, "providerType": "BillingProvider"}},
+		"subscriber": map[string]any{
+			keyFirstName: req.Name.FirstName, keyLastName: req.Name.LastName,
+			keyDateOfBirth: compactDate(req.DateOfBirth), keyGender: req.Gender, keyMemberID: req.MemberID,
+		},
+		keyEncounter: map[string]any{"beginningDateOfService": compactDate(req.From), "endDateOfService": compactDate(req.Through)},
+	}
+	var raw []byte
+	if err := s.do(ctx, request{method: http.MethodPost, url: s.Healthcare + "/2024-04-01/change/medicalnetwork/claimstatus/v2", body: body}, &raw); err != nil {
+		return ClaimStatusResult{}, err
+	}
+	var resp struct {
+		Claims []struct {
+			ClaimStatus struct {
+				PatientAccountNumber string `json:"patientAccountNumber"`
+				CategoryCode         string `json:"statusCategoryCode"`
+				StatusCode           string `json:"statusCode"`
+				CategoryValue        string `json:"statusCategoryCodeValue"`
+				StatusValue          string `json:"statusCodeValue"`
+				EffectiveDate        string `json:"effectiveDate"`
+				AmountPaid           cents  `json:"amountPaid"`
+				CheckNumber          string `json:"checkNumber"`
+			} `json:"claimStatus"`
+		} `json:"claims"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return ClaimStatusResult{}, &Error{Kind: Unavailable, Message: msgNotJSON}
+	}
+	result := ClaimStatusResult{Raw: raw}
+	for _, c := range resp.Claims {
+		cs := c.ClaimStatus
+		result.Claims = append(result.Claims, ClaimStatus{
+			PatientControlNumber: cs.PatientAccountNumber, CategoryCode: cs.CategoryCode, StatusCode: cs.StatusCode,
+			Category: cs.CategoryValue, Status: cs.StatusValue, EffectiveDate: stediDate(cs.EffectiveDate),
+			PaidCents: int64(cs.AmountPaid), CheckNumber: cs.CheckNumber,
+		})
+	}
+	return result, nil
+}
+
+// RetrieveClaimAcknowledgment reads a payer's claim acknowledgment report.
+func (s *Stedi) RetrieveClaimAcknowledgment(ctx context.Context, transactionID string) (ClaimAcknowledgment, error) {
+	var raw []byte
+	endpoint := s.Healthcare + "/2024-04-01/change/medicalnetwork/reports/v2/" + url.PathEscape(transactionID) + "/277"
+	if err := s.do(ctx, request{method: http.MethodGet, url: endpoint}, &raw); err != nil {
+		return ClaimAcknowledgment{}, err
+	}
+	var resp struct {
+		Transactions []struct {
+			Payers []struct {
+				ClaimStatusTransactions []struct {
+					ClaimStatusDetails []struct {
+						PatientClaimStatusDetails []struct {
+							Claims []struct {
+								ClaimStatus struct {
+									PatientAccountNumber     string `json:"patientAccountNumber"`
+									TradingPartnerClaimNo    string `json:"tradingPartnerClaimNumber"`
+									InformationClaimStatuses []struct {
+										StatusMessage       string `json:"statusMessage"`
+										InformationStatuses []struct {
+											Category string `json:"healthCareClaimStatusCategoryCode"`
+											Status   string `json:"statusCode"`
+										} `json:"informationStatuses"`
+									} `json:"informationClaimStatuses"`
+								} `json:"claimStatus"`
+							} `json:"claims"`
+						} `json:"patientClaimStatusDetails"`
+					} `json:"claimStatusDetails"`
+				} `json:"claimStatusTransactions"`
+			} `json:"payers"`
+		} `json:"transactions"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return ClaimAcknowledgment{}, &Error{Kind: Unavailable, Message: msgNotJSON}
+	}
+	ack := ClaimAcknowledgment{Raw: raw}
+	for _, t := range resp.Transactions {
+		for _, p := range t.Payers {
+			for _, cst := range p.ClaimStatusTransactions {
+				for _, d := range cst.ClaimStatusDetails {
+					for _, pd := range d.PatientClaimStatusDetails {
+						for _, c := range pd.Claims {
+							ack.PatientControlNumber = c.ClaimStatus.PatientAccountNumber
+							ack.PayerClaimNumber = c.ClaimStatus.TradingPartnerClaimNo
+							for _, ics := range c.ClaimStatus.InformationClaimStatuses {
+								for _, is := range ics.InformationStatuses {
+									ack.Statuses = append(ack.Statuses, StatusMessage{CategoryCode: is.Category, StatusCode: is.Status, Message: ics.StatusMessage})
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return ack, nil
+}
+
+type adjustmentJSON struct {
+	Group   string `json:"claimAdjustmentGroupCode"`
+	Reason1 string `json:"adjustmentReasonCode1"`
+	Amount1 cents  `json:"adjustmentAmount1"`
+}
+
+func adjustments(in []adjustmentJSON) []Adjustment {
+	var out []Adjustment
+	for _, a := range in {
+		out = append(out, Adjustment{GroupCode: a.Group, ReasonCode: a.Reason1, AmountCents: int64(a.Amount1)})
+	}
+	return out
+}
+
+// RetrieveRemittance reads a payer's remittance report.
+func (s *Stedi) RetrieveRemittance(ctx context.Context, transactionID string) (Remittance, error) {
+	var raw []byte
+	endpoint := s.Healthcare + "/2024-04-01/change/medicalnetwork/reports/v2/" + url.PathEscape(transactionID) + "/835"
+	if err := s.do(ctx, request{method: http.MethodGet, url: endpoint}, &raw); err != nil {
+		return Remittance{}, err
+	}
+	var resp struct {
+		Transactions []struct {
+			Payer struct {
+				Name string `json:"name"`
+			} `json:"payer"`
+			Reassociation struct {
+				Trace string `json:"checkOrEFTTraceNumber"`
+			} `json:"paymentAndRemitReassociationDetails"`
+			Financial struct {
+				Effective string `json:"checkIssueOrEFTEffectiveDate"`
+			} `json:"financialInformation"`
+			DetailInfo []struct {
+				PaymentInfo []struct {
+					ClaimPaymentInfo struct {
+						PatientControlNumber string `json:"patientControlNumber"`
+						PayerClaimControl    string `json:"payerClaimControlNumber"`
+						Status               string `json:"claimStatusCode"`
+						Paid                 cents  `json:"claimPaymentAmount"`
+					} `json:"claimPaymentInfo"`
+					ClaimAdjustments []adjustmentJSON `json:"claimAdjustments"`
+					ServiceLines     []struct {
+						ControlNumber string           `json:"lineItemControlNumber"`
+						Paid          cents            `json:"lineItemProviderPaymentAmount"`
+						Adjustments   []adjustmentJSON `json:"serviceAdjustments"`
+						Remarks       []struct {
+							Code string `json:"remarkCode"`
+						} `json:"healthCareCheckRemarkCodes"`
+					} `json:"serviceLines"`
+				} `json:"paymentInfo"`
+			} `json:"detailInfo"`
+		} `json:"transactions"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return Remittance{}, &Error{Kind: Unavailable, Message: msgNotJSON}
+	}
+	out := Remittance{Raw: raw}
+	for _, t := range resp.Transactions {
+		out.TraceNumber = t.Reassociation.Trace
+		out.PayerName = t.Payer.Name
+		out.PaidOn = stediDate(t.Financial.Effective)
+		for _, d := range t.DetailInfo {
+			for _, p := range d.PaymentInfo {
+				claim := RemittedClaim{
+					PatientControlNumber: p.ClaimPaymentInfo.PatientControlNumber, PayerClaimNumber: p.ClaimPaymentInfo.PayerClaimControl,
+					StatusCode: p.ClaimPaymentInfo.Status, PaidCents: int64(p.ClaimPaymentInfo.Paid), Adjustments: adjustments(p.ClaimAdjustments),
+				}
+				for _, l := range p.ServiceLines {
+					line := RemittedLine{ControlNumber: l.ControlNumber, PaidCents: int64(l.Paid), Adjustments: adjustments(l.Adjustments)}
+					for _, r := range l.Remarks {
+						line.RemarkCodes = append(line.RemarkCodes, r.Code)
+					}
+					claim.Lines = append(claim.Lines, line)
+				}
+				out.Claims = append(out.Claims, claim)
+			}
+		}
+	}
+	return out, nil
+}
+
+// VerifyWebhook verifies a delivery as Stedi's event destinations sign it.
+func (*Stedi) VerifyWebhook(header http.Header, body []byte, secret string, now time.Time) (Event, error) {
+	return VerifyEvent(header, body, secret, now)
+}

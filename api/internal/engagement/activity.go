@@ -210,6 +210,10 @@ func listEngagementActivity(ctx context.Context, tx *sql.Tx, practiceID, engagem
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return activitypage.Page[ActivityEntry]{}, fmt.Errorf("engagement: list activity: %w", err)
 	}
+	if err := openSealedEntries(ctx, tx, engagementID, page.Items); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return activitypage.Page[ActivityEntry]{}, err
+	}
 	return page, nil
 }
 
@@ -244,6 +248,8 @@ func entryDetail(action string, diff []byte, before, after sql.NullString) strin
 		return voidedDetail(diff)
 	case string(activity.ActionInvoiceNoticeSent):
 		return invoiceNoticeDetail(diff)
+	case string(activity.ActionInvoiceMedicaidOverride):
+		return medicaidOverrideDetail(diff)
 	}
 	return reassignmentDetail(action, before, after)
 }
@@ -362,6 +368,16 @@ func invoiceNoticeDetail(diff []byte) string {
 		return "Payment received"
 	}
 	return ""
+}
+
+// medicaidOverrideDetail names the service an Owner stated Medicaid does not
+// cover when she let an Invoice onto a Medicaid Engagement (#3478).
+func medicaidOverrideDetail(diff []byte) string {
+	var fields map[string]string
+	if err := json.Unmarshal(diff, &fields); err != nil || fields["service"] == "" {
+		return ""
+	}
+	return "Not covered by Medicaid: " + fields["service"]
 }
 
 // writtenOffDetail says an Invoice was marked uncollectible in the

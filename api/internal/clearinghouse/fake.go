@@ -1,0 +1,205 @@
+package clearinghouse
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"sync"
+	"time"
+)
+
+// The Client methods, as FakeCall.Method and Script name them.
+const (
+	MethodCheckEligibility            = "CheckEligibility"
+	MethodCreateEnrollment            = "CreateEnrollment"
+	MethodRetrieveEnrollment          = "RetrieveEnrollment"
+	MethodUploadEnrollmentDocument    = "UploadEnrollmentDocument"
+	MethodSubmitClaim                 = "SubmitClaim"
+	MethodCheckClaimStatus            = "CheckClaimStatus"
+	MethodRetrieveClaimAcknowledgment = "RetrieveClaimAcknowledgment"
+	MethodRetrieveRemittance          = "RetrieveRemittance"
+)
+
+// FakeCall is one call to the Fake, in the order it was made: the method's
+// name and the argument the caller passed.
+type FakeCall struct {
+	Method string
+	Arg    any
+}
+
+type scripted struct {
+	value any
+	err   error
+}
+
+// Fake is an in-memory Client. It answers each call from what a test scripted
+// for that method, in order, and from a plain default when nothing is
+// scripted, and it records every call. The local stack and every test that
+// reaches a clearinghouse use it; nothing real is ever called from CI.
+type Fake struct {
+	mu          sync.Mutex
+	nextID      int
+	calls       []FakeCall
+	queues      map[string][]scripted
+	enrollments map[string]Enrollment
+}
+
+// NewFake returns a Fake with nothing scripted and no calls recorded.
+func NewFake() *Fake {
+	return &Fake{queues: map[string][]scripted{}, enrollments: map[string]Enrollment{}}
+}
+
+// Script queues the answer for the next unanswered call to method: a value of
+// the method's result type, or an error (value then ignored). Answers are
+// used in the order queued.
+func Script[T any](f *Fake, method string, value T, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.queues[method] = append(f.queues[method], scripted{value: value, err: err})
+}
+
+// Fail queues an error for the next call to method.
+func (f *Fake) Fail(method string, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.queues[method] = append(f.queues[method], scripted{err: err})
+}
+
+// CallLog returns a copy of every call made so far, in order.
+func (f *Fake) CallLog() []FakeCall {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]FakeCall(nil), f.calls...)
+}
+
+// Calls returns every recorded call to method, in order.
+func (f *Fake) Calls(method string) []FakeCall {
+	var out []FakeCall
+	for _, c := range f.CallLog() {
+		if c.Method == method {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// take records the call and pops what was scripted for it, if anything. The
+// caller holds f.mu.
+func (f *Fake) take(method string, arg any) (scripted, bool) {
+	f.calls = append(f.calls, FakeCall{Method: method, Arg: arg})
+	queue := f.queues[method]
+	if len(queue) == 0 {
+		return scripted{}, false
+	}
+	f.queues[method] = queue[1:]
+	return queue[0], true
+}
+
+func answer[T any](f *Fake, method string, arg any, fallback func() T) (T, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	s, ok := f.take(method, arg)
+	if !ok {
+		return fallback(), nil
+	}
+	if s.err != nil {
+		var zero T
+		return zero, s.err
+	}
+	v, isType := s.value.(T)
+	if !isType {
+		var zero T
+		return zero, fmt.Errorf("clearinghouse fake: %s was scripted with a %T", method, s.value)
+	}
+	return v, nil
+}
+
+func (f *Fake) id(prefix string) string {
+	f.nextID++
+	return fmt.Sprintf("%s_fake_%d", prefix, f.nextID)
+}
+
+// CheckEligibility answers with one active plan for the subscriber, spelled as
+// asked, unless a test scripted otherwise.
+func (f *Fake) CheckEligibility(_ context.Context, req EligibilityRequest) (EligibilityResult, error) {
+	return answer(f, MethodCheckEligibility, req, func() EligibilityResult {
+		return EligibilityResult{
+			Plans:       []Plan{{Name: "Fake plan", PayerName: "Fake payer", Active: true}},
+			Name:        req.Name,
+			DateOfBirth: req.DateOfBirth,
+			Raw:         []byte(`{"fake":true}`),
+		}
+	})
+}
+
+// CreateEnrollment records a new enrollment in the status the clearinghouse
+// starts one in, unless a test scripted otherwise.
+func (f *Fake) CreateEnrollment(_ context.Context, req EnrollmentRequest) (Enrollment, error) {
+	e, err := answer(f, MethodCreateEnrollment, req, func() Enrollment {
+		providerID := req.ProviderID
+		if providerID == "" {
+			providerID = f.id("prv")
+		}
+		return Enrollment{
+			ID: f.id("enr"), ProviderID: providerID, PayerID: req.PayerID,
+			Status: EnrollmentClearinghouseAction, Transactions: req.Transactions,
+		}
+	})
+	if err == nil {
+		f.mu.Lock()
+		f.enrollments[e.ID] = e
+		f.mu.Unlock()
+	}
+	return e, err
+}
+
+// RetrieveEnrollment answers with the enrollment CreateEnrollment recorded,
+// or a test's script.
+func (f *Fake) RetrieveEnrollment(_ context.Context, enrollmentID string) (Enrollment, error) {
+	return answer(f, MethodRetrieveEnrollment, enrollmentID, func() Enrollment {
+		if e, ok := f.enrollments[enrollmentID]; ok {
+			return e
+		}
+		return Enrollment{ID: enrollmentID, Status: EnrollmentDraft}
+	})
+}
+
+// UploadEnrollmentDocument receives the document and answers with a document
+// id, unless a test scripted otherwise.
+func (f *Fake) UploadEnrollmentDocument(_ context.Context, doc EnrollmentDocument) (DocumentReceipt, error) {
+	return answer(f, MethodUploadEnrollmentDocument, doc, func() DocumentReceipt {
+		return DocumentReceipt{DocumentID: f.id("doc")}
+	})
+}
+
+// SubmitClaim accepts the claim. Its references derive from the
+// Idempotency-Key, so a repeat of the same key answers the same receipt, as
+// the real clearinghouse does; a test scripts a refusal or a transport error.
+func (f *Fake) SubmitClaim(_ context.Context, req ClaimSubmission) (SubmissionReceipt, error) {
+	return answer(f, MethodSubmitClaim, req, func() SubmissionReceipt {
+		return SubmissionReceipt{Accepted: true, ClaimID: "clm_fake_" + req.IdempotencyKey, SubmissionID: "sbm_fake_" + req.IdempotencyKey}
+	})
+}
+
+// CheckClaimStatus answers with no claims unless a test scripted otherwise.
+func (f *Fake) CheckClaimStatus(_ context.Context, req ClaimStatusRequest) (ClaimStatusResult, error) {
+	return answer(f, MethodCheckClaimStatus, req, func() ClaimStatusResult { return ClaimStatusResult{} })
+}
+
+// RetrieveClaimAcknowledgment answers with an empty acknowledgment unless a
+// test scripted otherwise.
+func (f *Fake) RetrieveClaimAcknowledgment(_ context.Context, transactionID string) (ClaimAcknowledgment, error) {
+	return answer(f, MethodRetrieveClaimAcknowledgment, transactionID, func() ClaimAcknowledgment { return ClaimAcknowledgment{} })
+}
+
+// RetrieveRemittance answers with an empty remittance unless a test scripted
+// otherwise.
+func (f *Fake) RetrieveRemittance(_ context.Context, transactionID string) (Remittance, error) {
+	return answer(f, MethodRetrieveRemittance, transactionID, func() Remittance { return Remittance{} })
+}
+
+// VerifyWebhook runs the same signature check the real adapter runs, so a
+// route test against the Fake proves the refusal and not a stub.
+func (*Fake) VerifyWebhook(header http.Header, body []byte, secret string, now time.Time) (Event, error) {
+	return VerifyEvent(header, body, secret, now)
+}

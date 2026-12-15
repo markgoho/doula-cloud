@@ -34,6 +34,11 @@ type Visit struct {
 	CreatedAt   time.Time  `json:"createdAt"`
 	ScheduledAt *time.Time `json:"scheduledAt,omitempty"`
 	Notes       *string    `json:"notes,omitempty"`
+	// StartedAt and DurationMinutes (#3472) are when the Visit began and how
+	// long it lasted, as the Staff member who recorded it gave them. Nil
+	// until recorded.
+	StartedAt       *time.Time `json:"startedAt,omitempty"`
+	DurationMinutes *int       `json:"durationMinutes,omitempty"`
 	// Type is DeriveType's own output (type.go): prenatal, birth or
 	// postpartum. Never stored, never written -- listVisits computes it
 	// fresh from this row's own instant and the Engagement's
@@ -174,7 +179,7 @@ func upcomingVisits(ctx context.Context, tx *sql.Tx, engagementID string, zone *
 
 // visitSelect is the columns and joins every Visit read shares; $2 is now,
 // which offEngagement reads.
-const visitSelect = `SELECT v.id, v.staff_id, s.name, v.created_at, v.scheduled_at, v.notes, e.pregnancy_ended_on::text,
+const visitSelect = `SELECT v.id, v.staff_id, s.name, v.created_at, v.scheduled_at, v.notes, v.started_at, v.duration_minutes, e.pregnancy_ended_on::text,
 		        ` + offEngagementBefore + `$2` + offEngagementAfter + `
 		 FROM visits v
 		 LEFT JOIN staff s ON s.id = v.staff_id
@@ -220,8 +225,10 @@ func queryVisits(ctx context.Context, tx *sql.Tx, query string, args []any, zone
 		var staffName sql.NullString
 		var scheduledAt sql.NullTime
 		var notes sql.NullString
+		var startedAt sql.NullTime
+		var durationMinutes sql.NullInt32
 		var pregnancyEndedOn sql.NullString
-		if err := rows.Scan(&v.VisitID, &v.StaffID, &staffName, &v.CreatedAt, &scheduledAt, &notes, &pregnancyEndedOn, &v.IsOffEngagement); err != nil {
+		if err := rows.Scan(&v.VisitID, &v.StaffID, &staffName, &v.CreatedAt, &scheduledAt, &notes, &startedAt, &durationMinutes, &pregnancyEndedOn, &v.IsOffEngagement); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("visit: scan visit row: %w", err)
 		}
@@ -235,6 +242,13 @@ func queryVisits(ctx context.Context, tx *sql.Tx, query string, args []any, zone
 		}
 		if notes.Valid {
 			v.Notes = &notes.String
+		}
+		if startedAt.Valid {
+			v.StartedAt = &startedAt.Time
+		}
+		if durationMinutes.Valid {
+			n := int(durationMinutes.Int32)
+			v.DurationMinutes = &n
 		}
 		// #281: the Visit's own scheduled instant when it has one,
 		// otherwise when it was logged -- the coalesce DeriveType's own

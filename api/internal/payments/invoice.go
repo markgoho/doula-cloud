@@ -124,6 +124,11 @@ type InvoiceView struct {
 	// otherwise. The status stays open, as Stripe keeps it
 	// (paymentProcessingExpr).
 	PaymentProcessing bool `json:"paymentProcessing"`
+	// MedicaidOverrideActivityID (#3478) is the Activity entry in which an
+	// Owner stated the Invoice is for a service Medicaid does not cover,
+	// absent on every Invoice raised the ordinary way. Sent on the raising
+	// response.
+	MedicaidOverrideActivityID string `json:"medicaidOverrideActivityId,omitempty"`
 }
 
 // ContractorInvoiceView is one Invoice as a contractor Doula reads it on an
@@ -216,6 +221,11 @@ type CreateInvoiceRequest struct {
 	BillingMode     *string `json:"billingMode,omitempty"`
 	DueOn           *string `json:"dueOn,omitempty"`
 	GestationalWeek *int    `json:"gestationalWeek,omitempty"`
+	// NotCoveredService (#3478) is an Owner's statement that the Invoice is
+	// for a service Medicaid does not cover, the one thing that lets an
+	// Invoice onto an Engagement with a Medicaid Payer. Chosen from the
+	// program's list or written in; ignored where no Medicaid Payer is.
+	NotCoveredService *string `json:"notCoveredService,omitempty"`
 }
 
 // railOf is the BillingMode an InvoiceTransition's Check asks for, read off
@@ -278,6 +288,10 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) http.Handler {
 
 		var req CreateInvoiceRequest
 		if !apierr.DecodeJSON(w, r, &req) {
+			return
+		}
+		statement, ok := applyMedicaidBlock(w, r, c, req)
+		if !ok {
 			return
 		}
 
@@ -347,7 +361,17 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) http.Handler {
 			dueAt = dueAtOnDay(*chosenDay, raisedAt, zone)
 		}
 
-		view, err := createInvoice(r.Context(), tx, practiceID, contractID, mode, amountCents, raisedAt, dueAt)
+		overrideID := ""
+		if statement != nil {
+			overrideID, err = recordMedicaidOverride(r.Context(), c, *statement)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+		}
+
+		view, err := createInvoice(r.Context(), tx, practiceID, contractID, mode, amountCents, raisedAt, dueAt, overrideID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -409,7 +433,7 @@ type RaisedInvoice struct {
 // Its reference is claimed from the Practice's own per-Practice sequence,
 // atomically, so two concurrent Invoices can never collide. created_at is
 // raisedAt, the instant dueAt was counted from (#1992).
-func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID string, mode BillingMode, amountCents int64, raisedAt, dueAt time.Time) (InvoiceView, error) {
+func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID string, mode BillingMode, amountCents int64, raisedAt, dueAt time.Time, overrideActivityID string) (InvoiceView, error) {
 	var seq int
 	if err := tx.QueryRowContext(ctx,
 		`UPDATE practices SET next_invoice_sequence = next_invoice_sequence + 1 WHERE id = $1 RETURNING next_invoice_sequence - 1`,
@@ -423,9 +447,9 @@ func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID strin
 	var invoiceID string
 	var createdAt time.Time
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, created_at, billing_mode)
-		 VALUES ($1, $2, 'open', $3, 'usd', $4, $5, $6, $7) RETURNING id, created_at`,
-		practiceID, contractID, amountCents, reference, dueAt, raisedAt, string(mode),
+		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, created_at, billing_mode, medicaid_override_activity_id)
+		 VALUES ($1, $2, 'open', $3, 'usd', $4, $5, $6, $7, NULLIF($8, '')::uuid) RETURNING id, created_at`,
+		practiceID, contractID, amountCents, reference, dueAt, raisedAt, string(mode), overrideActivityID,
 	).Scan(&invoiceID, &createdAt); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return InvoiceView{}, fmt.Errorf("payments: create invoice: %w", err)
@@ -440,6 +464,8 @@ func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID strin
 		CreatedAt:   createdAt,
 		Reference:   reference,
 		BillingMode: string(mode),
+
+		MedicaidOverrideActivityID: overrideActivityID,
 	}, nil
 }
 

@@ -30,7 +30,7 @@
 	let isConfirmOpen = $state(false);
 
 	const consequence = $derived(
-		`This permanently erases ${name}'s name, email, phone, address, date of birth and answers to your Practice's questions, and deletes every note on ${name}'s record. Contracts not yet signed are voided. ${name}'s work, signed Contracts, Invoices and Visits stay in your Practice's financial and clinical record. Messages keep their words as written, even where they name ${name}. This cannot be undone.`
+		`This permanently erases ${name}'s name, email, phone, address, date of birth and answers to your Practice's questions, and deletes every note on ${name}'s record. Contracts not yet signed are voided. ${name}'s work, signed Contracts, Invoices and Visits stay in your Practice's financial and clinical record. Messages keep their words as written, even where they name ${name}. ${eligibility?.holdsClaim ? `Because a Medicaid claim was sent for ${name}'s care, ${name}'s name, date of birth, address and member ID are kept until the payer's retention period ends, and you can finish deleting them then. ` : ''}This cannot be undone.`
 	);
 </script>
 

@@ -50,6 +50,13 @@
 	} from '#lib/roles.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import {
+		dateLine,
+		isBillingNeedsShown,
+		rejectionLine,
+		taskLine,
+		type BillingNeeds
+	} from '#lib/billingNeeds.js';
+	import {
 		loadMyRequests,
 		markMyRequestsSeen,
 		myRequestLine,
@@ -416,6 +423,7 @@
 		{@render consultationBlock(landing!.consultationRequests)}
 	{/if}
 	{#if isNoDoulaBlockShown(landing!.declined)}{@render declinedBlock(landing!.declined)}{/if}
+	{#if isBillingNeedsShown(landing!.billingNeeds)}{@render billingNeedsBlock(landing!.billingNeeds)}{/if}
 	{#if isConnectCardShown(landing!.connect)}{@render connectBlock(landing!.connect)}{/if}
 	{#if isRosterBlockShown(landing!.roster)}{@render rosterBlock(landing!.roster)}{/if}
 {/snippet}
@@ -619,6 +627,59 @@
 				{#if declined.hasMore}
 					<Text text="Showing the newest {declined.items.length}." tone="muted" />
 				{/if}
+			{/if}
+		</stack-l>
+	</section>
+{/snippet}
+
+<!--
+	#3471: derived on every read, so a task closed or a date changed is gone
+	at the next load. Each line opens the place the work is done.
+-->
+{#snippet billingNeedsBlock(needs: BillingNeeds | 'unavailable')}
+	<section>
+		<stack-l space="var(--space-3)">
+			<Heading level={2} variant="section" text="Billing needs you" />
+			{#if needs === 'unavailable'}
+				<Text text="Could not load what billing needs just now." tone="muted" />
+			{:else}
+				<ul class="declined-list">
+					{#each needs.tasks as task (task.id)}
+						<li>
+							<Link
+								href={resolve('/practices/[practiceId]/enrollment-tasks/[taskId]', {
+									practiceId: page.params.practiceId!,
+									taskId: task.id
+								})}
+								label={taskLine(task)}
+								variant="secondary"
+							/>
+						</li>
+					{/each}
+					{#each needs.rejections as rejection (rejection.id)}
+						<li>
+							<Link
+								href={resolve('/practices/[practiceId]/settings/billing-setup', {
+									practiceId: page.params.practiceId!
+								})}
+								label={rejectionLine(rejection)}
+								variant="secondary"
+							/>
+						</li>
+					{/each}
+					{#each needs.dates as date (`${date.kind}-${date.staffId}-${date.payerName}`)}
+						<li>
+							<Link
+								href={resolve('/practices/[practiceId]/staff/[staffId]/program-enrollments', {
+									practiceId: page.params.practiceId!,
+									staffId: date.staffId
+								})}
+								label={dateLine(date)}
+								variant="secondary"
+							/>
+						</li>
+					{/each}
+				</ul>
 			{/if}
 		</stack-l>
 	</section>

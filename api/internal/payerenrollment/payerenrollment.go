@@ -1,0 +1,236 @@
+// Package payerenrollment is a Practice's enrollment with the payers it bills
+// (#3469, spec #3461): an Owner or Admin picks a payer, DoulaCloud fills the
+// request from the Practice's billing details and sends it through the
+// clearinghouse port, and the clearinghouse's enrollment webhooks keep each
+// row's status true.
+//
+// There is one row per Practice, payer and transaction type, however many
+// doulas the Practice has. The clearinghouse has no idempotency key for an
+// enrollment, so a request is only ever made for a combination with no open
+// row, and the rows are reserved before the call. A rejected or canceled row
+// stays as history; Send again is a new request and a new row.
+package payerenrollment
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"strings"
+	"time"
+
+	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/practicebilling"
+)
+
+// TransactionTypes are the transactions a Payer enrollment covers, one row
+// each (DECISIONS item 4 of #3461).
+var TransactionTypes = []string{
+	clearinghouse.TransactionEligibility,
+	clearinghouse.TransactionClaimStatus,
+	clearinghouse.TransactionClaims,
+	clearinghouse.TransactionRemittance,
+}
+
+// Waiting says whom an enrollment waits on.
+const (
+	WaitingOnYou           = "you"
+	WaitingOnClearinghouse = "clearinghouse"
+	WaitingOnPayer         = "payer"
+)
+
+// Row is one enrollment as Billing setup reads it.
+type Row struct {
+	ID              string `json:"id"`
+	TransactionType string `json:"transactionType"`
+	Status          string `json:"status"`
+	// WaitingOn is "you", "clearinghouse" or "payer" while the enrollment
+	// waits, empty when it does not.
+	WaitingOn string `json:"waitingOn"`
+	// Since is when the enrollment reached this status (RFC 3339).
+	Since string `json:"since"`
+	// Note is the clearinghouse's explanation, which for a rejection is the
+	// reason and the fix.
+	Note string `json:"note"`
+	// CanSendAgain is true for a rejected or canceled row with no open
+	// request for the same payer and transaction type.
+	CanSendAgain bool `json:"canSendAgain"`
+}
+
+// PayerView is one payer the Practice can enroll with and what it has asked.
+type PayerView struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Enrollments []Row  `json:"enrollments"`
+}
+
+// Overview is what Billing setup reads.
+type Overview struct {
+	// Missing names the billing details a request needs and the Practice has
+	// not stated, in plain words. Nothing is sent while any is missing.
+	Missing []string    `json:"missing"`
+	Payers  []PayerView `json:"payers"`
+}
+
+func waitingOn(status string) string {
+	//nolint:exhaustive // only the three statuses that wait on someone name a party
+	switch clearinghouse.EnrollmentStatus(status) {
+	case clearinghouse.EnrollmentProviderAction:
+		return WaitingOnYou
+	case clearinghouse.EnrollmentClearinghouseAction:
+		return WaitingOnClearinghouse
+	case clearinghouse.EnrollmentProvisioning:
+		return WaitingOnPayer
+	}
+	return ""
+}
+
+func isClosed(status string) bool {
+	return status == string(clearinghouse.EnrollmentRejected) || status == string(clearinghouse.EnrollmentCanceled)
+}
+
+// enrollable lists the payers a Practice can ask to enroll with: the ones the
+// rates file knows a clearinghouse id for.
+func enrollable() []payerrates.Payer {
+	var out []payerrates.Payer
+	for _, p := range payerrates.Must().Payers {
+		if p.Clearinghouse != nil {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func enrollablePayer(id string) (payerrates.Payer, bool) {
+	for _, p := range enrollable() {
+		if p.ID == id {
+			return p, true
+		}
+	}
+	return payerrates.Payer{}, false
+}
+
+// clearinghousePayerID is the id the clearinghouse knows the payer by for one
+// transaction type. The rates file holds an eligibility id and a claims id;
+// claim status and remittance ride the claims id.
+func clearinghousePayerID(p payerrates.Payer, transactionType string) string {
+	if transactionType == clearinghouse.TransactionEligibility {
+		return p.Clearinghouse.Eligibility
+	}
+	return p.Clearinghouse.Claims
+}
+
+// Missing names the billing details a Payer enrollment needs and the Practice
+// has not stated. The port carries no taxonomy code, so none is asked for.
+func Missing(d practicebilling.Details) []string {
+	var missing []string
+	add := func(blank bool, name string) {
+		if blank {
+			missing = append(missing, name)
+		}
+	}
+	add(strings.TrimSpace(d.BillingName) == "", "billing name")
+	add(strings.TrimSpace(d.NPI) == "", "NPI")
+	add(strings.TrimSpace(d.EIN) == "", "EIN")
+	add(strings.TrimSpace(d.AddressLine1) == "" || strings.TrimSpace(d.AddressLocality) == "" ||
+		strings.TrimSpace(d.AddressRegion) == "" || strings.TrimSpace(d.AddressPostalCode) == "", "billing address")
+	add(strings.TrimSpace(d.Phone) == "", "phone number")
+	return missing
+}
+
+// LiveOn reports whether the Practice has a live enrollment with the payer
+// (a rates-file payer id) for the transaction type (one of the
+// clearinghouse.Transaction* kinds) on date, a "2006-01-02" calendar date.
+//
+// It is derived on every read from the mirrored status and never stored. The
+// date is the day the thing is done, not a date of service: an eligibility
+// check asks it with today, and a claim asks it with the day it is sent, so a
+// Visit from before the Practice enrolled can still be billed once it is. An
+// enrollment is live from the day it went live until the day it ended.
+func LiveOn(ctx context.Context, tx *sql.Tx, practiceID, payerID, transactionType, date string) (bool, error) {
+	var live bool
+	err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS (
+		   SELECT 1 FROM payer_enrollments
+		    WHERE practice_id = $1 AND payer_id = $2 AND transaction_type = $3
+		      AND live_from IS NOT NULL AND live_from <= $4::date
+		      AND (ended_on IS NULL OR $4::date < ended_on))`,
+		practiceID, payerID, transactionType, date).Scan(&live)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("payerenrollment: live on %s: %w", date, err)
+	}
+	return live, nil
+}
+
+func today(ctx context.Context) string { return clock.Now(ctx).UTC().Format(time.DateOnly) }
+
+const selectRows = `
+SELECT id, payer_id, transaction_type, status, status_since, note
+  FROM payer_enrollments
+ WHERE practice_id = $1
+ ORDER BY requested_at, transaction_type, id`
+
+// Read answers Billing setup's Payer enrollments section.
+func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Overview, error) {
+	details, err := practicebilling.Read(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Overview{}, fmt.Errorf("payerenrollment: read billing details: %w", err)
+	}
+	out := Overview{Missing: Missing(details), Payers: []PayerView{}}
+	if out.Missing == nil {
+		out.Missing = []string{}
+	}
+	rows, err := tx.QueryContext(ctx, selectRows, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Overview{}, fmt.Errorf("payerenrollment: read rows: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	type stored struct {
+		payerID string
+		row     Row
+	}
+	var all []stored
+	open := map[string]bool{}
+	for rows.Next() {
+		var (
+			s     stored
+			since time.Time
+		)
+		if err := rows.Scan(&s.row.ID, &s.payerID, &s.row.TransactionType, &s.row.Status, &since, &s.row.Note); err != nil {
+			// coverage:ignore reason: plain columns always scan
+			return Overview{}, fmt.Errorf("payerenrollment: scan row: %w", err)
+		}
+		s.row.Since = since.UTC().Format(time.RFC3339)
+		s.row.WaitingOn = waitingOn(s.row.Status)
+		if !isClosed(s.row.Status) {
+			open[s.payerID+"|"+s.row.TransactionType] = true
+		}
+		all = append(all, s)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return Overview{}, fmt.Errorf("payerenrollment: iterate rows: %w", err)
+	}
+	for _, p := range enrollable() {
+		view := PayerView{ID: p.ID, Name: p.Name, Enrollments: []Row{}}
+		for _, kind := range TransactionTypes {
+			var shown *Row
+			for _, s := range all {
+				if s.payerID == p.ID && s.row.TransactionType == kind && (shown == nil || !isClosed(s.row.Status) || isClosed(shown.Status)) {
+					r := s.row
+					shown = &r
+				}
+			}
+			if shown != nil {
+				shown.CanSendAgain = isClosed(shown.Status) && !open[p.ID+"|"+kind]
+				view.Enrollments = append(view.Enrollments, *shown)
+			}
+		}
+		out.Payers = append(out.Payers, view)
+	}
+	return out, nil
+}

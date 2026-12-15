@@ -75,4 +75,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, enq tasknudge.Enque
 	ir.Exempt("PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes",
 		"plain UPDATE notes = $1 WHERE id = $2; sets the notes to the given value (or clears them to empty), so re-sending the same body is a no-op",
 		true, NotesHandler())
+	ir.Exempt("PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing",
+		"UPDATE started_at, duration_minutes to the values the body names (a field left out keeps its value), and a write that changes nothing records nothing, so re-sending the same body is a no-op",
+		true, TimingHandler())
 }

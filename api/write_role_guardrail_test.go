@@ -9,6 +9,7 @@ const (
 	reasonReachNotRole = "ADR-0008's write table is a reach question, not a role one: open to any Staff member who reaches the Engagement, which attaching=true (staffauth.AttachingWrite) enforces at this mount in place of a role list"
 	reasonOwnOffer     = "the Doula's own decision on her own Offer (ADR-0008, #317): scoped to her staff_id in SQL, which is an identity rule rather than a role one"
 	reasonOwnBrowser   = "a Staff member registering or forgetting her own browser for push; there is no seat this could be reserved to"
+	reasonClaimWho     = "an Owner or an Admin for any Visit, a Doula for the Visits she rendered (claim.refuseRole and the per-line check in-handler), and a contractor only through a granted Attachment: a role-and-identity rule a flat mount role list cannot express"
 	reasonPerGap       = "attaching=true is the whole reach gate (oncall.Mount); who may name whom is decided per gap inside the handler rather than per route, so it cannot be a flat mount role list"
 )
 
@@ -40,14 +41,28 @@ var roleFreeWriteRoutes = map[string]string{
 	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}":                 reasonReachNotRole,
 	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule":        reasonReachNotRole,
 	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes":           reasonReachNotRole,
+	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing":          reasonReachNotRole,
+
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims":                                                  reasonClaimWho,
+	"DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}":                                      reasonClaimWho,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send":                                   reasonClaimWho,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/check-status":                           reasonClaimWho,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/refile":                                 reasonClaimWho,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/correct":                                reasonClaimWho,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void":                                   reasonClaimWho,
+	"PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}":                          reasonClaimWho,
+	"PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation": "only the rendering Doula of a birth line may attest it (claim.AttestHandler): an identity rule, not a role one",
 
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/portal-invite": "open to any Staff member at the Practice: portalinvite.InviteHandler asserts no role of its own, and inviting the Client to the portal is one of #350's write surfaces exempt from AttachingWrite by name",
 
-	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/status":       "ADR-0015's six-move table decides per move who may make it (engagement.TransitionHandler: an Owner or Admin for a reopen, an Owner or Admin or Doula for the rest), so the rule is move-dependent and no single mount role list expresses it",
-	"PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome":  "ADR-0015's role table, narrowed again once the Engagement is frozen (outcome.go's frozen-and-not-Owner branch): state-dependent, so no single mount role list expresses it",
-	"PUT /api/practices/{practiceId}/engagements/{engagementId}/kind":           "ADR-0015's role table (engagement.refuseFactWrite): an Owner, an Admin or an employee Doula, but not a contractor Doula who also holds the doula role, and narrowed again once the birth outcome is recorded (refuseUpgradeAfterBirth refuses postpartum -> birth outright) -- a role-and-employment-type rule, further state-dependent, that a flat mount role list cannot express",
-	"PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date":       "ADR-0015's role table (engagement.refuseFactWrite): an Owner, an Admin or an employee Doula, but not a contractor Doula who also holds the doula role -- a role-and-employment-type rule that a flat mount role list cannot express",
-	"PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/me": "the rule for who may be attached without an Offer (attachment.Membership.WhyNotAttachable, asked by engagement.AttachSelfHandler): the Doula role and the employee Employment type together, whatever other role she holds -- a role-and-employment-type rule that a flat mount role list cannot express",
+	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/status":                                    "ADR-0015's six-move table decides per move who may make it (engagement.TransitionHandler: an Owner or Admin for a reopen, an Owner or Admin or Doula for the rest), so the rule is move-dependent and no single mount role list expresses it",
+	"PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome":                               "ADR-0015's role table, narrowed again once the Engagement is frozen (outcome.go's frozen-and-not-Owner branch): state-dependent, so no single mount role list expresses it",
+	"PUT /api/practices/{practiceId}/engagements/{engagementId}/kind":                                        "ADR-0015's role table (engagement.refuseFactWrite): an Owner, an Admin or an employee Doula, but not a contractor Doula who also holds the doula role, and narrowed again once the birth outcome is recorded (refuseUpgradeAfterBirth refuses postpartum -> birth outright) -- a role-and-employment-type rule, further state-dependent, that a flat mount role list cannot express",
+	"PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date":                                    "ADR-0015's role table (engagement.refuseFactWrite): an Owner, an Admin or an employee Doula, but not a contractor Doula who also holds the doula role -- a role-and-employment-type rule that a flat mount role list cannot express",
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods":                              "ADR-0015's role table (engagement.refuseFactWrite): an Owner, an Admin or an employee Doula, but not a contractor Doula who also holds the doula role -- a role-and-employment-type rule that a flat mount role list cannot express",
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/eligibility-check": "ADR-0015's role table (engagement.refuseFactWrite), for checking a Payer as for recording one: an Owner, an Admin or an employee Doula, but not a contractor Doula who also holds the doula role -- a role-and-employment-type rule that a flat mount role list cannot express",
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/end":               "ADR-0015's role table (engagement.refuseFactWrite), for ending a Payer as for recording one: an Owner, an Admin or an employee Doula, but not a contractor Doula who also holds the doula role -- a role-and-employment-type rule that a flat mount role list cannot express",
+	"PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/me":                              "the rule for who may be attached without an Offer (attachment.Membership.WhyNotAttachable, asked by engagement.AttachSelfHandler): the Doula role and the employee Employment type together, whatever other role she holds -- a role-and-employment-type rule that a flat mount role list cannot express",
 
 	"POST /api/practices/{practiceId}/clients":                                  "any Staff member but a contractor Doula, refused in-handler through staffauth.Reader (client.Mount): a contractor narrowing, not one of ADR-0008's role seats",
 	"POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests":   "any Staff member but a contractor Doula (engagementrequest.Mount), and enforced independently by engagement_requests_insert's own RLS policy: a contractor narrowing, not a role seat",

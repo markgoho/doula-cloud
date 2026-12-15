@@ -159,6 +159,25 @@ describe('the account summary', () => {
 			.toBeVisible();
 	});
 
+	it('links a doula to her Program enrollments at each Practice she works at as one (#3468)', async () => {
+		await setup({
+			sessionResponse: jsonResponse({
+				...session,
+				memberships: [{ ...session.memberships[0], roles: ['owner', 'doula'] }]
+			})
+		});
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Program enrollments at Riverside Doula Collective' }))
+			.toHaveAttribute('href', '/practices/practice-1/staff/staff-1/program-enrollments');
+	});
+
+	it('offers no Program enrollments to someone who is not a doula', async () => {
+		await setup();
+
+		expect(testPage.getByRole('link', { name: /Program enrollments at/ }).elements()).toHaveLength(0);
+	});
+
 	it('says when no work state has been given yet', async () => {
 		await setup({ sessionResponse: jsonResponse({ ...session, workState: '', workStateReportedAt: '' }) });
 
