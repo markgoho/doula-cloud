@@ -30,6 +30,7 @@ export const SECTION_ICONS: Record<SectionHeading, IconName> = {
 	Payer: 'credit-card',
 	Invoices: 'receipt',
 	Superbills: 'file-text',
+	Claims: 'file-text',
 	Offers: 'handshake',
 	'Doula fees': 'hand-coins',
 	Activity: 'clock-counter-clockwise',
@@ -271,11 +272,27 @@ export function superbillsLine(input: SuperbillsInput): LineState {
 	const waiting = unready(input.read);
 	if (waiting) return waiting;
 	if (input.isOutOfDate) return { words: 'Out of date', label: 'Superbills out of date', tone: 'warning' };
+	return draftedWords(input.issuedCount, 'issued', input.draftCount);
+}
+
+function draftedWords(doneCount: number, doneWord: string, draftCount: number): LineState {
 	const parts = [
-		input.issuedCount > 0 ? `${input.issuedCount} issued` : '',
-		input.draftCount > 0 ? `${input.draftCount} ${input.draftCount === 1 ? 'draft' : 'drafts'}` : ''
+		doneCount > 0 ? `${doneCount} ${doneWord}` : '',
+		draftCount > 0 ? `${draftCount} ${draftCount === 1 ? 'draft' : 'drafts'}` : ''
 	].filter(Boolean);
 	return { words: parts.length > 0 ? parts.join(', ') : 'None yet' };
+}
+
+export interface ClaimsInput {
+	read: ReadStatus;
+	draftCount: number;
+	sentCount: number;
+}
+
+export function claimsLine(input: ClaimsInput): LineState {
+	const waiting = unready(input.read);
+	if (waiting) return waiting;
+	return draftedWords(input.sentCount, 'sent', input.draftCount);
 }
 
 export interface OffersInput {

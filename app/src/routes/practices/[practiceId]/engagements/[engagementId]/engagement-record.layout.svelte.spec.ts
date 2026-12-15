@@ -32,7 +32,7 @@ vi.mock('#lib/pushRefresh.js', () => ({ subscribeToThreadPushMessages: vi.fn(() 
  * to show yet. Each pane is opened, and the page must never scroll sideways.
  */
 const WIDTHS = [320, 375, 768, 1280];
-const PANES = ['On call', 'Birth outcome', 'Contract', 'Payer', 'Visits', 'Care Plan', 'Birth Plan', 'Invoices', 'Superbills', 'Offers', 'Doula fees', 'Messages', 'Activity', 'Details'];
+const PANES = ['On call', 'Birth outcome', 'Contract', 'Payer', 'Visits', 'Care Plan', 'Birth Plan', 'Invoices', 'Superbills', 'Claims', 'Offers', 'Doula fees', 'Messages', 'Activity', 'Details'];
 
 type Respond = (path: string) => Response | undefined;
 

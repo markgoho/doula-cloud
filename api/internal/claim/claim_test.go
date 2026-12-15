@@ -23,9 +23,10 @@ func TestMain(m *testing.M) {
 }
 
 const (
-	groupNPI = "1234567893"
-	doulaNPI = "1245319599"
-	visitDay = "2027-03-10"
+	groupNPI  = "1234567893"
+	doulaNPI  = "1245319599"
+	visitDay  = "2027-03-10"
+	doulaName = "Maya Chen"
 
 	diagnosisPrenatal = "Z32.2"
 )
@@ -43,7 +44,7 @@ type env struct {
 // Engagement. A test breaks one thing and reads the Problem it names.
 func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	t.Helper()
-	return newEnvAs(t, []fixture.StaffOption{fixture.Owner(), fixture.Doula(), fixture.StaffName("Maya Chen")}, opts...)
+	return newEnvAs(t, []fixture.StaffOption{fixture.Owner(), fixture.Doula(), fixture.StaffName(doulaName)}, opts...)
 }
 
 // newEnvAs is newEnv with a different Staff member at the screen. An Owner
@@ -177,7 +178,7 @@ func TestDraft_FillsALineFromTheRatesFileAndIsReadyToSend(t *testing.T) {
 	if l.ServiceDate != visitDay || l.ProcedureCode != "T1032" || l.Units != 1 || l.PlaceOfService != "12" || l.DiagnosisCode != diagnosisPrenatal {
 		t.Fatalf("line = %+v", l)
 	}
-	if l.RenderingName != "Maya Chen" || l.RenderingNPI == nil || *l.RenderingNPI != doulaNPI {
+	if l.RenderingName != doulaName || l.RenderingNPI == nil || *l.RenderingNPI != doulaNPI {
 		t.Fatalf("rendering = %+v", l)
 	}
 	if l.Region != "rest-of-state" || l.RateCents == nil || *l.RateCents != 8437 || l.ExpectedCents == nil || *l.ExpectedCents != 8437 {
@@ -248,7 +249,7 @@ func TestDraft_ABirthLineNeedsHerAttestationAndOnlyShesCanGiveIt(t *testing.T) {
 
 	done := reqtest.Expect[claim.View](t, http.MethodPut, attest, http.StatusOK, e.SignedIn)
 	e.wantCodes(done)
-	if done.Lines[0].AttestedAt == nil || done.Lines[0].AttestedByName == nil || *done.Lines[0].AttestedByName != "Maya Chen" {
+	if done.Lines[0].AttestedAt == nil || done.Lines[0].AttestedByName == nil || *done.Lines[0].AttestedByName != doulaName {
 		t.Fatalf("attestation = %+v", done.Lines[0])
 	}
 	reqtest.ExpectStatus(t, http.MethodPut, attest, http.StatusOK, e.SignedIn)

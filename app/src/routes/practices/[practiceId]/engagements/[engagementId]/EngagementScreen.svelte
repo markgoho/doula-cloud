@@ -81,6 +81,7 @@
 		onCallLine,
 		planLine,
 		superbillsLine,
+		claimsLine,
 		payerLine,
 		visitsLine,
 		type LineState,
@@ -138,6 +139,8 @@
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import SuperbillSection from './SuperbillSection.svelte';
+	import ClaimsSection from './ClaimsSection.svelte';
+	import type { ClaimSummary } from './claims/claim.js';
 	import PayerSection from './PayerSection.svelte';
 	import { isCheckedKind, isInForce, payerLabel, type PayerPeriod } from '#lib/engagementPayer.js';
 	import type { SuperbillList } from './superbills/superbill.js';
@@ -238,6 +241,7 @@
 	// which refuses a contractor on its own.
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(data.session));
 	const superbillRead = new PageRead<SuperbillList>();
+	const claimsRead = new PageRead<ClaimSummary[]>();
 	const payerRead = new PageRead<PayerPeriod[]>();
 	// A Visit's day and time are the Practice's own (ADR-0036), here as on the Schedule.
 	const timeZone = $derived(data.session.timezone);
@@ -1843,7 +1847,8 @@ if (contractBilling) {
 			hasBirthPlan: detail.hasBirthPlan,
 			isOffersVisible,
 			isDoulaFeesVisible,
-			isSuperbillsVisible: isPracticeOwnerOrAdmin
+			isSuperbillsVisible: isPracticeOwnerOrAdmin,
+			isClaimsVisible: isPracticeOwnerOrAdmin || isDoula(data.session)
 		})
 	);
 	const sectionContent = {
@@ -1856,6 +1861,7 @@ if (contractBilling) {
 		'Birth Plan': () => birthPlanSection,
 		Invoices: () => invoicesSection,
 		Superbills: () => superbillsSection,
+		Claims: () => claimsSection,
 		Offers: () => offersSection,
 		'Doula fees': () => doulaFeesSection,
 		Messages: () => messagesSection,
@@ -1962,6 +1968,11 @@ if (contractBilling) {
 				issuedCount: superbillRead.value?.items.filter((item) => item.status === 'issued').length ?? 0,
 				draftCount: superbillRead.value?.items.filter((item) => item.status === 'draft').length ?? 0,
 				isOutOfDate: superbillRead.value?.outOfDate ?? false
+			}),
+			Claims: claimsLine({
+				read: claimsRead.state.status === 'loaded' ? 'ready' : (claimsRead.state.status === 'failed' ? 'failed' : 'loading'),
+				draftCount: claimsRead.value?.filter((item) => item.status === 'draft').length ?? 0,
+				sentCount: claimsRead.value?.filter((item) => item.status === 'frozen').length ?? 0
 			}),
 			Offers: offersLine({
 				read: offersState.hasSettled ? (offersState.value === undefined ? 'failed' : 'ready') : 'loading',
@@ -2934,6 +2945,10 @@ if (contractBilling) {
 
 {#snippet superbillsSection()}
 	<SuperbillSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={superbillRead} />
+{/snippet}
+
+{#snippet claimsSection()}
+	<ClaimsSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={claimsRead} {timeZone} />
 {/snippet}
 
 {#snippet invoicesBody(contractStatus: string)}

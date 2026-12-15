@@ -54,6 +54,28 @@ export interface ClaimDraft {
 	enrollmentPending: boolean;
 }
 
+export interface ClaimSummary {
+	claimId: string;
+	version: number;
+	status: 'draft' | 'frozen';
+	lineCount: number;
+	createdAt: string;
+}
+
+export type VisitReasonCode = 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable';
+
+export interface ClaimVisitOption {
+	visitId: string;
+	serviceDate: string;
+	renderingStaffId: string;
+	renderingName: string;
+	minutes?: number;
+	payerName?: string;
+	pickable: boolean;
+	reasonCode?: VisitReasonCode;
+	reason?: string;
+}
+
 export function claimsPath(practiceId: string, engagementId: string): string {
 	return `/api/practices/${practiceId}/engagements/${engagementId}/claims`;
 }
@@ -63,6 +85,20 @@ export async function loadClaim(practiceId: string, engagementId: string, claimI
 	if (!response.ok) throw await refusalError(response);
 	return response.json();
 }
+
+export async function loadClaims(practiceId: string, engagementId: string): Promise<ClaimSummary[]> {
+	const response = await apiFetchWithSession(claimsPath(practiceId, engagementId));
+	if (!response.ok) throw await refusalError(response);
+	return ((await response.json()) as { items: ClaimSummary[] }).items;
+}
+
+export async function loadClaimVisits(practiceId: string, engagementId: string): Promise<ClaimVisitOption[]> {
+	const response = await apiFetchWithSession(`${claimsPath(practiceId, engagementId)}/visits`);
+	if (!response.ok) throw await refusalError(response);
+	return ((await response.json()) as { items: ClaimVisitOption[] }).items;
+}
+
+export const CLAIM_STATUS_WORDS: Record<ClaimSummary['status'], string> = { draft: 'Draft', frozen: 'Sent' };
 
 /**
 The words a line's limits are shown as, from the rates file the API read them from.

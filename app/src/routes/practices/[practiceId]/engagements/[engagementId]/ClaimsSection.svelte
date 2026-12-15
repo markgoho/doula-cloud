@@ -1,0 +1,190 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { apiFetchWithSession } from '#lib/api.js';
+	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+	import { formatActivityDay, formatCalendarDay } from '#lib/dates.js';
+	import { PageRead } from '#lib/pageRead.svelte.js';
+	import Button from '#lib/components/atoms/Button.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
+	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
+	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
+	import {
+		CLAIM_STATUS_WORDS,
+		claimsPath,
+		loadClaimVisits,
+		loadClaims,
+		type ClaimSummary,
+		type ClaimVisitOption
+	} from './claims/claim.js';
+
+	interface Properties {
+		practiceId: string;
+		engagementId: string;
+		read?: PageRead<ClaimSummary[]>;
+		timeZone: string;
+	}
+
+	let { practiceId, engagementId, read = new PageRead<ClaimSummary[]>(), timeZone }: Properties = $props();
+
+	const claims = $derived(read.value);
+	let visits = $state<ClaimVisitOption[]>();
+	let isPicking = $state(false);
+	let isLoadingVisits = $state(false);
+	let isDrafting = $state(false);
+	let chosen = $state<string[]>([]);
+	let pickError = $state('');
+	let error = $state('');
+
+	const offered = $derived((visits ?? []).filter((visit) => visit.pickable));
+	const notOffered = $derived((visits ?? []).filter((visit) => !visit.pickable));
+
+	onMount(() => read.load(() => loadClaims(practiceId, engagementId), 'We could not load the Claims.'));
+
+	const claimHref = (claimId: string) =>
+		resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', { practiceId, engagementId, claimId });
+
+	const visitWords = (visit: ClaimVisitOption) =>
+		[formatCalendarDay(visit.serviceDate), visit.renderingName, visit.minutes ? `${visit.minutes} minutes` : 'no duration'].join(', ');
+
+	async function open() {
+		if (isLoadingVisits) return;
+		isLoadingVisits = true;
+		error = '';
+		try {
+			visits = await loadClaimVisits(practiceId, engagementId);
+			chosen = [];
+			pickError = '';
+			isPicking = true;
+		} catch {
+			error = 'We could not load the Visits.';
+		} finally {
+			isLoadingVisits = false;
+		}
+	}
+
+	function cancel() {
+		isPicking = false;
+		pickError = '';
+	}
+
+	async function draft() {
+		if (isDrafting) return;
+		if (chosen.length === 0) {
+			pickError = 'Choose at least one Visit to claim';
+			return;
+		}
+		isDrafting = true;
+		pickError = '';
+		error = '';
+		try {
+			const response = await apiFetchWithSession(claimsPath(practiceId, engagementId), {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ visitIds: chosen })
+			});
+			if (!response.ok) {
+				error = await apiErrorMessage(response);
+				return;
+			}
+			const created = (await response.json()) as { claimId: string };
+			await goto(claimHref(created.claimId));
+		} finally {
+			isDrafting = false;
+		}
+	}
+</script>
+
+<stack-l space="var(--space-3)">
+	{#if read.state.status === 'loading'}
+		<Skeleton label="Loading the Claims" />
+	{:else if read.state.status === 'failed'}
+		<Notice variant="error" message={read.state.message} />
+	{:else if claims}
+		{#if claims.length === 0}
+			<Text text="No Claim yet." />
+		{:else}
+			<ul class="claims">
+				{#each claims as item (item.claimId)}
+					<li>
+						<span class="what">Claim, {CLAIM_STATUS_WORDS[item.status]}</span>
+						<span>Started {formatActivityDay(item.createdAt, timeZone)}, {item.lineCount} {item.lineCount === 1 ? 'line' : 'lines'}</span>
+						<Link href={claimHref(item.claimId)} label="Open the Claim started {formatActivityDay(item.createdAt, timeZone)}" />
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if error}
+			<Notice variant="error" message={error} />
+		{/if}
+		{#if isPicking}
+			<stack-l space="var(--space-3)">
+				<Heading level={3} text="Start a Claim" focusOnAppearing />
+				{#if offered.length === 0}
+					<Text text="No Visit can go on a Claim yet." />
+				{:else}
+					<CheckboxGroup
+						legend="Which Visits are on this Claim?"
+						hint="One Claim goes to one Payer."
+						name="claim-visits"
+						options={offered.map((visit) => ({
+							value: visit.visitId,
+							label: visitWords(visit),
+							description: visit.payerName
+						}))}
+						value={chosen}
+						onChange={(next) => (chosen = next)}
+						error={pickError || undefined}
+					/>
+				{/if}
+				{#if notOffered.length > 0}
+					<stack-l space="var(--space-2)">
+						<Heading level={4} text="Visits that cannot go on a Claim" />
+						<ul class="claims">
+							{#each notOffered as visit (visit.visitId)}
+								<li>
+									<span class="what">{visitWords(visit)}</span>
+									<span>{visit.reason}</span>
+								</li>
+							{/each}
+						</ul>
+					</stack-l>
+				{/if}
+				<cluster-l space="var(--space-related)">
+					{#if offered.length > 0}
+						<Button label="Draft the Claim" onClick={draft} loading={isDrafting} />
+					{/if}
+					<Button label="Cancel" variant="link" onClick={cancel} />
+				</cluster-l>
+			</stack-l>
+		{:else}
+			<div><Button label="Start a Claim" variant="secondary" onClick={open} loading={isLoadingVisits} /></div>
+		{/if}
+	{/if}
+</stack-l>
+
+<style>
+	@layer components {
+		.claims {
+			display: grid;
+			gap: var(--space-3);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.claims li {
+			display: grid;
+			gap: var(--space-1);
+			overflow-wrap: anywhere;
+		}
+
+		.what {
+			font-weight: var(--font-weight-semibold);
+		}
+	}
+</style>

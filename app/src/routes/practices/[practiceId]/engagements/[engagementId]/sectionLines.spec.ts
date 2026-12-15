@@ -15,11 +15,13 @@ import {
 	planLine,
 	planWords,
 	superbillsLine,
+	claimsLine,
 	visitsLine,
 	type ContractInput,
 	type InvoicesInput,
 	type OnCallInput,
-	type SuperbillsInput
+	type SuperbillsInput,
+	type ClaimsInput
 } from './sectionLines.js';
 import type { SectionHeading } from './sectionOrder.js';
 
@@ -37,6 +39,7 @@ describe('the icons', () => {
 		'Payer',
 		'Invoices',
 		'Superbills',
+		'Claims',
 		'Offers',
 		'Doula fees',
 		'Activity',
@@ -73,6 +76,20 @@ describe('superbillsLine', () => {
 		['a read in flight', { ...base, read: 'loading' as const }, { pending: true }]
 	] as [string, SuperbillsInput, unknown][])('says %s', (_name, input, state) => {
 		expect(superbillsLine(input)).toEqual(state);
+	});
+});
+
+describe('claimsLine', () => {
+	const base: ClaimsInput = { read: 'ready', draftCount: 0, sentCount: 0 };
+
+	it.each([
+		['none', base, { words: 'None yet' }],
+		['one sent and one draft', { ...base, sentCount: 1, draftCount: 1 }, { words: '1 sent, 1 draft' }],
+		['two drafts', { ...base, draftCount: 2 }, { words: '2 drafts' }],
+		['a read that failed', { ...base, read: 'failed' as const }, failed],
+		['a read in flight', { ...base, read: 'loading' as const }, { pending: true }]
+	] as [string, ClaimsInput, unknown][])('says %s', (_name, input, state) => {
+		expect(claimsLine(input)).toEqual(state);
 	});
 });
 

@@ -1,0 +1,69 @@
+package claim_test
+
+import (
+	"net/http"
+	"testing"
+
+	"doula-cloud/api/internal/claim"
+	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/reqtest"
+)
+
+func (e *env) visitOptions() []claim.VisitOption {
+	e.T.Helper()
+	return reqtest.Expect[claim.VisitsResponse](e.T, http.MethodGet, e.base()+"/visits", http.StatusOK, e.SignedIn).Items
+}
+
+func TestVisits_SaysWhichVisitsCanBePickedAndWhyNot(t *testing.T) {
+	e := newEnv(t)
+	free := e.visit("2027-03-05", 45)
+	onClaim := e.visit("2027-03-01", 45)
+	e.draft(onClaim)
+	onSuperbill := e.visit("2027-03-02", 45)
+	e.Exec(`INSERT INTO visit_billing_claims (practice_id, visit_id, kind, record_id, line_id) VALUES ($1, $2, 'superbill', gen_random_uuid(), gen_random_uuid())`,
+		e.Practice.ID, onSuperbill)
+	beforePayer := e.visit("2026-12-20", 45)
+
+	items := e.visitOptions()
+	byID := map[string]claim.VisitOption{}
+	for _, o := range items {
+		byID[o.VisitID] = o
+	}
+	want := map[string]string{free: "", onClaim: claim.ReasonOnClaim, onSuperbill: claim.ReasonOnSuperbill, beforePayer: claim.ReasonNoPayer}
+	for id, reason := range want {
+		o := byID[id]
+		if o.ReasonCode != reason || o.Pickable != (reason == "") || (reason != "") != (o.Reason != nil) {
+			t.Errorf("visit %s = %+v, want reason %q", id, o, reason)
+		}
+	}
+	if o := byID[free]; o.ServiceDate != "2027-03-05" || o.PayerName == "" || o.RenderingName != doulaName || o.Minutes == nil || *o.Minutes != 45 {
+		t.Errorf("free visit = %+v", o)
+	}
+	if items[0].VisitID != free {
+		t.Errorf("newest first: got %s first", items[0].VisitID)
+	}
+}
+
+func TestVisits_ADoulaCannotPickAnotherDoulasVisitOrOneWithAPayerWeCannotSendTo(t *testing.T) {
+	e := newEnvAs(t, []fixture.StaffOption{fixture.Doula()}, fixture.Attached())
+	colleague := e.Colleague(fixture.Doula())
+	theirs := e.visitBy(e.Engagement.ID, colleague.ID, visitDay, 45)
+	items := e.visitOptions()
+	if len(items) != 1 || items[0].VisitID != theirs || items[0].ReasonCode != claim.ReasonNotYours {
+		t.Fatalf("items = %+v", items)
+	}
+
+	e.clearPayers()
+	e.payer("medicaid_managed_care", "no-such-plan", "2027-01-01", false)
+	mine := e.visit("2027-03-11", 45)
+	for _, o := range e.visitOptions() {
+		if o.VisitID == mine && o.ReasonCode != claim.ReasonPayerNotBillable {
+			t.Fatalf("mine = %+v", o)
+		}
+	}
+}
+
+func TestVisits_ANoRoleStaffMemberIsRefused(t *testing.T) {
+	e := newEnvAs(t, []fixture.StaffOption{fixture.NoRole()})
+	reqtest.ExpectStatus(t, http.MethodGet, e.base()+"/visits", http.StatusForbidden, e.SignedIn)
+}

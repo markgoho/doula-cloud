@@ -22,6 +22,7 @@ function base(overrides: Partial<SectionOrderInput>): SectionOrderInput {
 		isOffersVisible: true,
 		isDoulaFeesVisible: false,
 		isSuperbillsVisible: false,
+		isClaimsVisible: false,
 		...overrides
 	};
 }
@@ -127,6 +128,12 @@ describe('sectionOrder', () => {
 		const shown = sectionOrder(base({ isSuperbillsVisible: true }));
 		expect(shown[shown.indexOf('Invoices') + 1]).toBe('Superbills');
 		expect(sectionOrder(base({ isSuperbillsVisible: false }))).not.toContain('Superbills');
+	});
+
+	it('puts Claims after Superbills for whoever may draft one and leaves them out for anyone else', () => {
+		const shown = sectionOrder(base({ isSuperbillsVisible: true, isClaimsVisible: true }));
+		expect(shown[shown.indexOf('Superbills') + 1]).toBe('Claims');
+		expect(sectionOrder(base({ isClaimsVisible: false }))).not.toContain('Claims');
 	});
 
 	it('keeps Activity, then Details, last in every phase, and has no note section (the note is in Details)', () => {

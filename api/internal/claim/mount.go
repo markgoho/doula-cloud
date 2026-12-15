@@ -13,6 +13,7 @@ const engagementBase = "/api/practices/{practiceId}/engagements/{engagementId}/c
 // holds a granted Attachment for (ADR-0008).
 func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	g.Get(engagementBase, staffauth.AnyStaff, ListHandler())
+	g.Get(engagementBase+"/visits", staffauth.AnyStaff, VisitsHandler())
 	g.Get(engagementBase+"/{claimId}", staffauth.AnyStaff, GetHandler())
 	ir.Replayable("POST "+engagementBase, true, PostHandler())
 	ir.Exempt("PUT "+engagementBase+"/{claimId}/lines/{lineId}/practitioner-attestation",

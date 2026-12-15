@@ -2406,6 +2406,7 @@ describe('the order of the sections (#2146)', () => {
 			'Messages',
 			'Invoices',
 			'Superbills',
+			'Claims',
 			'Birth outcome',
 			'Contract',
 			'Payer',
