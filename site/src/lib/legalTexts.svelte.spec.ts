@@ -33,7 +33,9 @@ describe('the text of each version (#1816)', () => {
 	});
 
 	it('finds the version a page names, and no version without a text', () => {
-		expect(versionWithText(TERMS, '2026-10-03')).toBe(TERMS.versions.at(-1));
+		for (const date of ['2026-10-03', '2027-01-01']) {
+			expect(versionWithText(TERMS, date)).toBe(TERMS.versions.find(({ effective }) => effective === date));
+		}
 		expect(versionWithText(TERMS, '2026-09-29')).toBeUndefined();
 		expect(versionWithText(TERMS, 'not-a-date')).toBeUndefined();
 	});

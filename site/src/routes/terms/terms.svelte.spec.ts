@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { TERMS, creditPrice, versionInForce } from '#lib/legal.js';
+import { formatUpdated } from '#lib/practicePage.js';
 import PageInLayout from '../PageInLayout.svelte';
 import { expectTheSiteFooter } from '../siteFooter.expect.js';
 import Page from './+page.svelte';
@@ -27,7 +28,9 @@ describe('the Terms of Service at /terms (#1556)', () => {
 		await expect
 			.element(testPage.getByText('Elephantine LLC, a New York limited liability company', { exact: false }))
 			.toBeVisible();
-		await expect.element(testPage.getByText('Last updated October 3, 2026.')).toBeVisible();
+		// The version in force at the moment of the run, as at the build.
+		const updated = formatUpdated(versionInForce(TERMS, new Date()).effective).text;
+		await expect.element(testPage.getByText(`Last updated ${updated}.`)).toBeVisible();
 		await expect.element(testPage.getByText('This version takes effect on', { exact: false })).toBeVisible();
 	});
 
@@ -37,6 +40,7 @@ describe('the Terms of Service at /terms (#1556)', () => {
 		expect(
 			[...section('Version history').querySelectorAll('li')].map((item) => normalized(item.textContent ?? undefined))
 		).toEqual([
+			'January 1, 2027. A material change. Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients.',
 			'October 3, 2026. Not a material change. Writes the name of the product as one word, DoulaCloud.',
 			'September 29, 2026. Not a material change. First version.'
 		]);
@@ -81,13 +85,10 @@ describe('the Terms of Service at /terms (#1556)', () => {
 			.toHaveAttribute('href', 'https://stripe.com/privacy');
 	});
 
-	it('says the practice is the merchant, and that no business associate agreement is signed', async () => {
+	it('says the practice is the merchant', async () => {
 		await render(Page);
 		await expect
 			.element(testPage.getByText('your practice is the merchant: it holds its own agreement with Stripe', { exact: false }))
-			.toBeVisible();
-		await expect
-			.element(testPage.getByText('it signs no business associate agreement today', { exact: false }))
 			.toBeVisible();
 	});
 

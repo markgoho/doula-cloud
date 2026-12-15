@@ -53,6 +53,6 @@ test('A component rule beats the reset in the built app: a Link icon in a senten
 	expect(iconDisplays).toEqual(iconDisplays.map(() => 'inline'));
 
 	await expect(createPractice).toHaveAccessibleDescription(
-		'By creating your Practice, you agree to the Terms of Service (opens in new tab) and the Privacy Policy (opens in new tab).'
+		/^By creating your Practice, you agree to the Terms of Service \(opens in new tab\) and the Privacy Policy \(opens in new tab\)\./
 	);
 });
