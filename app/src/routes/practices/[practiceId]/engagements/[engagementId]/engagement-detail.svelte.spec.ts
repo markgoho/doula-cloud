@@ -2408,6 +2408,7 @@ describe('the order of the sections (#2146)', () => {
 			'Superbills',
 			'Birth outcome',
 			'Contract',
+			'Payer',
 			'Birth Plan',
 			'Offers',
 			'Doula fees',

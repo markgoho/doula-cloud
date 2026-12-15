@@ -224,6 +224,8 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionPayerRecorded,
 		activity.ActionPayerChanged,
 		activity.ActionPayerEnded,
+		// #3467: an Eligibility check is the Practice's own business.
+		activity.ActionEligibilityChecked,
 	})
 }
 

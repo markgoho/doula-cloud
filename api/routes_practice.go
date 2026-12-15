@@ -60,7 +60,9 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	consultationrequest.MountStaff(g, ir)
 	client.Mount(g, ir)
 	engagementrequest.Mount(g, ir, d.DB, d.NudgeEnqueuer)
-	engagement.Mount(g, ir)
+	// engagement.AssumeEnrollmentLive stands in for #3469's enrollment query
+	// until that ticket's merge replaces it.
+	engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(d.Clearinghouse, engagement.AssumeEnrollmentLive{})))
 	visit.Mount(g, ir, d.NudgeEnqueuer)
 	oncall.Mount(g, ir, d.NudgeEnqueuer)
 	message.Mount(g, ir, d.DB, d.Store, d.Pusher)

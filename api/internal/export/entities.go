@@ -333,6 +333,17 @@ func entities() []entity {
 			         ORDER BY engagement_id, effective_from`,
 		},
 		{
+			// The raw response is kept for the record and is not exported; the
+			// payer's spelling reads as empty cells once Erasure has emptied it.
+			file:        "eligibility_check.csv",
+			description: "Every Eligibility check made for a Payer: who asked, when, the date it was asked for, what the payer said and the plan it named, with the payer's own spelling of the name and date of birth. An erased Client's spelling is empty.",
+			header:      []string{"id", colEngagementID, "payer_period_id", "requested_by_staff_id", "checked_at", "date_of_service", "outcome", "reason", "plan_name", "plan", "coverage_from", "coverage_through", "reported_first_name", "reported_last_name", "reported_date_of_birth"},
+			query: `SELECT id::text, engagement_id::text, payer_period_id::text, requested_by::text, checked_at::text, date_of_service::text, outcome, reason,
+			               plan_name, plan, coverage_from::text, coverage_through::text, reported_first_name, reported_last_name, reported_date_of_birth::text
+			          FROM eligibility_checks WHERE practice_id = $1
+			         ORDER BY engagement_id, checked_at`,
+		},
+		{
 			// attachment_object_path points at object-store content, out of
 			// scope for this ticket, and is deliberately not selected --
 			// attachment_filename/content_type/byte_size still say what it

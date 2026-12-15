@@ -308,6 +308,10 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
+	if _, err := redactEligibilityChecks(ctx, tx, clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
 
 	requestMessages, err := redactConsultationRequestMessages(ctx, tx, clientID)
 	if err != nil {
@@ -719,6 +723,16 @@ func redactPayerPeriods(ctx context.Context, tx *sql.Tx, clientID string) (int, 
 	return redactAll(ctx, tx, "payer periods", clientID,
 		`UPDATE payer_periods SET member_id = NULL, sex = NULL
 		 WHERE (member_id IS NOT NULL OR sex IS NOT NULL)
+		   AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`)
+}
+
+// redactEligibilityChecks empties the payer's spelling of the Client's name
+// and date of birth and the raw response on every Eligibility check of the
+// Client's Engagements (#3467). A check keeps its outcome and dates.
+func redactEligibilityChecks(ctx context.Context, tx *sql.Tx, clientID string) (int, error) {
+	return redactAll(ctx, tx, "eligibility checks", clientID,
+		`UPDATE eligibility_checks SET reported_first_name = NULL, reported_last_name = NULL, reported_date_of_birth = NULL, raw = NULL
+		 WHERE (reported_first_name IS NOT NULL OR reported_last_name IS NOT NULL OR reported_date_of_birth IS NOT NULL OR raw IS NOT NULL)
 		   AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`)
 }
 

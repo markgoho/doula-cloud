@@ -133,6 +133,7 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	payer_recorded: (name) => `Payer recorded for ${client(name)}`,
 	payer_changed: (name) => `Payer changed for ${client(name)}`,
 	payer_ended: (name) => `Payer ended for ${client(name)}`,
+	eligibility_checked: (name) => `Eligibility checked for ${client(name)}`,
 	// #2271: the row's Detail names the Doula; neither names the fee.
 	contractor_fee_paid: (name) => `Doula paid for ${clients(name)} care`,
 	contractor_fee_payment_reversed: (name) => `Doula payment for ${clients(name)} care removed`,
@@ -288,6 +289,7 @@ const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> 
 	payer_recorded: fixedOwn('Payer recorded'),
 	payer_changed: fixedOwn('Payer changed'),
 	payer_ended: fixedOwn('Payer ended'),
+	eligibility_checked: fixedOwn('Eligibility checked'),
 	contractor_fee_paid: fixedOwn('Doula paid'),
 	contractor_fee_payment_reversed: fixedOwn('Doula payment removed'),
 

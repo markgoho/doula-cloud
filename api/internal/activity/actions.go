@@ -587,6 +587,12 @@ const (
 	ActionPayerRecorded EngagementAction = "payer_recorded"
 	ActionPayerChanged  EngagementAction = "payer_changed"
 	ActionPayerEnded    EngagementAction = "payer_ended"
+	// ActionEligibilityChecked records an Eligibility check a Staff member
+	// asked for on a Payer (#3467): the outcome, the plan the payer named and
+	// the dates it reports, sealed under the Client's key like the Payer
+	// actions. The plan a check sets is recorded beside it as a payer_changed
+	// entry with DoulaCloud as the actor. In staffingActions.
+	ActionEligibilityChecked EngagementAction = "eligibility_checked"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -871,6 +877,8 @@ var staffingActions = map[EngagementAction]bool{
 	ActionPayerRecorded: true,
 	ActionPayerChanged:  true,
 	ActionPayerEnded:    true,
+	// #3467: an Eligibility check is the Practice's own business.
+	ActionEligibilityChecked: true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps

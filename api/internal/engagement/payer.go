@@ -66,6 +66,11 @@ type PayerPeriod struct {
 	EffectiveFrom string `json:"effectiveFrom"`
 	EffectiveTo   string `json:"effectiveTo,omitempty"`
 	Confirmed     bool   `json:"confirmed"`
+	// ConfirmedAt is when the check that confirmed it ran, RFC 3339.
+	ConfirmedAt string `json:"confirmedAt,omitempty"`
+	// LastCheck is the newest Eligibility check's outcome, or the reason one
+	// was not made on the write that answered.
+	LastCheck *EligibilityOutcome `json:"lastCheck,omitempty"`
 }
 
 // PayerRequest records a Payer from EffectiveFrom. Where the Engagement
@@ -110,17 +115,19 @@ type PayerOffer struct {
 }
 
 const payerColumns = `p.id, p.kind, p.jurisdiction, p.plan, p.member_id, p.sex,
-	p.effective_from::text, p.effective_to::text, p.confirmed_by_check_id IS NOT NULL`
+	p.effective_from::text, p.effective_to::text, p.confirmed_by_check_id IS NOT NULL,
+	(SELECT to_char(c.checked_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM eligibility_checks c WHERE c.id = p.confirmed_by_check_id)`
 
 type payerScanner interface{ Scan(dest ...any) error }
 
 func scanPayerPeriod(row payerScanner) (PayerPeriod, error) {
 	var p PayerPeriod
-	var jurisdiction, plan, memberID, sex, to sql.NullString
-	if err := row.Scan(&p.ID, &p.Kind, &jurisdiction, &plan, &memberID, &sex, &p.EffectiveFrom, &to, &p.Confirmed); err != nil {
+	var jurisdiction, plan, memberID, sex, to, confirmedAt sql.NullString
+	if err := row.Scan(&p.ID, &p.Kind, &jurisdiction, &plan, &memberID, &sex, &p.EffectiveFrom, &to, &p.Confirmed, &confirmedAt); err != nil {
 		return PayerPeriod{}, fmt.Errorf("engagement: scan payer period: %w", err)
 	}
 	p.Jurisdiction, p.Plan, p.MemberID, p.Sex, p.EffectiveTo = jurisdiction.String, plan.String, memberID.String, sex.String, to.String
+	p.ConfirmedAt = confirmedAt.String
 	p.PlanName = payerPlanName(p.Plan)
 	return p, nil
 }
@@ -189,7 +196,19 @@ func listPayerPeriods(ctx context.Context, tx *sql.Tx, engagementID string) ([]P
 		items = append(items, p)
 	}
 	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
 		return nil, fmt.Errorf("engagement: list payer periods: %w", err)
+	}
+	_ = rows.Close()
+	for i := range items {
+		o, ok, err := lastCheck(ctx, tx, items[i])
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, err
+		}
+		if ok {
+			items[i].LastCheck = &o
+		}
 	}
 	return items, nil
 }
@@ -204,7 +223,7 @@ func listPayerPeriods(ctx context.Context, tx *sql.Tx, engagementID string) ([]P
 // payer_recorded or payer_changed is sealed under the Client's key. After a
 // Medicaid, Managed Care or TRICARE Payer is written the Eligibility check
 // is asked for (requestEligibilityCheck, #3467).
-func RecordPayerHandler() http.Handler {
+func RecordPayerHandler(e *Eligibility) http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot record who pays for this work") {
 			return
@@ -223,6 +242,7 @@ func RecordPayerHandler() http.Handler {
 		}
 		clientID, ok := lockEngagementClient(w, r, c)
 		if !ok {
+			// coverage:ignore reason: lockEngagementClient has already written the 500; only a DB failure reaches it
 			return
 		}
 
@@ -259,7 +279,7 @@ func RecordPayerHandler() http.Handler {
 		period.PlanName = payerPlanName(period.Plan)
 
 		action := activity.ActionPayerRecorded
-		diff := map[string]any{"after": payerDiff(period)}
+		diff := map[string]any{diffAfter: payerDiff(period)}
 		if hadBefore {
 			action = activity.ActionPayerChanged
 			diff["before"] = payerDiff(before)
@@ -269,8 +289,9 @@ func RecordPayerHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if err := afterPayerWrite(r.Context(), c, period); err != nil {
-			// coverage:ignore reason: the seam is a no-op until #3467 fills it
+		period, err = afterPayerWrite(r.Context(), e, c, clientID, period)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
@@ -294,23 +315,8 @@ func EndPayerHandler() http.Handler {
 			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldPayerEffectiveTo, MsgPayerDateNeeded)
 			return
 		}
-		if !clientstanding.ActRecordPayer.RequireForEngagement(w, r, c.Tx, c.EngagementID) {
-			return
-		}
-		clientID, ok := lockEngagementClient(w, r, c)
+		clientID, period, ok := lockPayerPeriod(w, r, c)
 		if !ok {
-			return
-		}
-		period, err := scanPayerPeriod(c.Tx.QueryRowContext(r.Context(),
-			`SELECT `+payerColumns+` FROM payer_periods p WHERE p.id = $1 AND p.engagement_id = $2 FOR UPDATE`,
-			c.ID("periodId"), c.EngagementID))
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, MsgPayerNotFound, http.StatusNotFound)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 		if period.EffectiveTo != "" {
@@ -328,7 +334,7 @@ func EndPayerHandler() http.Handler {
 			return
 		}
 		if err := recordSealedFact(r.Context(), c.Tx, c.PracticeID, c.EngagementID, clientID, c.StaffID, activity.ActionPayerEnded,
-			map[string]any{"after": payerDiff(period)}); err != nil {
+			map[string]any{diffAfter: payerDiff(period)}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -369,6 +375,32 @@ func PayerOfferHandler() http.Handler {
 		offer.PlanName = payerPlanName(offer.Plan)
 		apierr.WriteJSON(w, http.StatusOK, PayerOfferResponse{Offer: &offer})
 	}, staffauth.Engagement())
+}
+
+// lockPayerPeriod is what a write on one existing Payer period starts with:
+// the Client's standing, the Engagement lock and the period itself locked.
+func lockPayerPeriod(w http.ResponseWriter, r *http.Request, c staffauth.Call) (string, PayerPeriod, bool) {
+	if !clientstanding.ActRecordPayer.RequireForEngagement(w, r, c.Tx, c.EngagementID) {
+		return "", PayerPeriod{}, false
+	}
+	clientID, ok := lockEngagementClient(w, r, c)
+	if !ok {
+		// coverage:ignore reason: lockEngagementClient has already written the 500; only a DB failure reaches it
+		return "", PayerPeriod{}, false
+	}
+	period, err := scanPayerPeriod(c.Tx.QueryRowContext(r.Context(),
+		`SELECT `+payerColumns+` FROM payer_periods p WHERE p.id = $1 AND p.engagement_id = $2 FOR UPDATE`,
+		c.ID("periodId"), c.EngagementID))
+	if errors.Is(err, sql.ErrNoRows) {
+		apierr.WriteError(w, MsgPayerNotFound, http.StatusNotFound)
+		return "", PayerPeriod{}, false
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return "", PayerPeriod{}, false
+	}
+	return clientID, period, true
 }
 
 // lockEngagementClient locks the Engagement row, which serializes two

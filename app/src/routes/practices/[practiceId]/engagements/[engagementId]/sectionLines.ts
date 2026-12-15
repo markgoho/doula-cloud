@@ -27,6 +27,7 @@ export const SECTION_ICONS: Record<SectionHeading, IconName> = {
 	Messages: 'chat-circle',
 	'Care Plan': 'notebook',
 	Contract: 'signature',
+	Payer: 'credit-card',
 	Invoices: 'receipt',
 	Superbills: 'file-text',
 	Offers: 'handshake',
@@ -191,6 +192,24 @@ export function contractLine(input: ContractInput): LineState {
 			return { words: input.status };
 		}
 	}
+}
+
+export interface PayerInput {
+	read: ReadStatus;
+	/**
+	The Payer in force today, in words, whether an Eligibility check applies to it, and whether one has confirmed it.
+	*/
+	current?: { words: string; isChecked: boolean; isConfirmed: boolean };
+}
+
+export function payerLine(input: PayerInput): LineState {
+	const waiting = unready(input.read);
+	if (waiting) return waiting;
+	if (!input.current) return { words: 'Private pay' };
+	const { words, isChecked, isConfirmed } = input.current;
+	if (!isChecked) return { words };
+	if (isConfirmed) return { words: `${words}, confirmed` };
+	return { words: `${words}, not confirmed`, tone: 'warning' };
 }
 
 export interface InvoicesInput {

@@ -176,6 +176,21 @@ func TestTimingHandler_Refusals(t *testing.T) {
 	}
 }
 
+func TestTimingHandler_ClearingADurationRecordsOnceAndAJSONErrorIsRefused(t *testing.T) {
+	f := newTimingFixture(t, "doula-clearing-timing")
+	for _, body := range []string{`{"durationMinutes":30}`, `{"durationMinutes":null}`, `{"durationMinutes":null}`} {
+		resp := f.patch(t, f.visitID, body)
+		reqtest.RequireStatus(t, resp, http.StatusOK)
+		_ = resp.Body.Close()
+	}
+	if got := f.activityCount(t); got != 2 {
+		t.Fatalf("activity entries = %d, want 2", got)
+	}
+	resp := f.patch(t, f.visitID, `{`)
+	defer resp.Body.Close()
+	reqtest.RequireStatus(t, resp, http.StatusBadRequest)
+}
+
 func TestTimingHandler_UnknownVisitIsNotFound(t *testing.T) {
 	f := newTimingFixture(t, "doula-missing-visit-timing")
 	resp := f.patch(t, "00000000-0000-0000-0000-000000000000", `{"durationMinutes":30}`)

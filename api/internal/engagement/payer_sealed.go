@@ -6,6 +6,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
+	"strings"
 	"time"
 
 	"doula-cloud/api/internal/activity"
@@ -15,6 +16,9 @@ import (
 // erasedDiff is what an Engagement ledger row shows in place of a sealed
 // diff whose key is gone (Erasure, ADR-0027): the fact that it happened
 // stays, what it said does not.
+// diffAfter is the key a Payer diff holds the period as it stands after the act.
+const diffAfter = "after"
+
 const erasedDiff = `{"erased":true}`
 
 // recordSealedFact is recordFact for a fact whose diff carries PHI: the diff
@@ -24,6 +28,12 @@ const erasedDiff = `{"erased":true}`
 // clientkey.ErrNoKey back, which callers prevent by checking her standing
 // first, and a sealed fact is never written in the clear instead.
 func recordSealedFact(ctx context.Context, tx *sql.Tx, practiceID, engagementID, clientID, actorStaffID string, action activity.EngagementAction, diff map[string]any) error {
+	return recordSealedFactAs(ctx, tx, practiceID, engagementID, clientID, activity.StaffActor(actorStaffID), action, diff)
+}
+
+// recordSealedFactAs is recordSealedFact for an actor other than a Staff
+// member, such as DoulaCloud setting a plan from an Eligibility check.
+func recordSealedFactAs(ctx context.Context, tx *sql.Tx, practiceID, engagementID, clientID string, actor activity.Actor, action activity.EngagementAction, diff map[string]any) error {
 	raw, err := json.Marshal(diff)
 	if err != nil {
 		// coverage:ignore reason: every caller passes strings and nested maps of strings, which always marshal
@@ -44,7 +54,7 @@ func recordSealedFact(ctx context.Context, tx *sql.Tx, practiceID, engagementID,
 		SubjectID:   engagementID,
 		Action:      string(action),
 		Diff:        sealed,
-		Actor:       activity.StaffActor(actorStaffID),
+		Actor:       actor,
 	}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("engagement: record %s: %w", action, err)
@@ -84,7 +94,9 @@ func openSealedEntries(ctx context.Context, tx *sql.Tx, engagementID string, ite
 // to when, never the member ID.
 func payerDetail(action string, diff []byte) string {
 	var fields struct {
-		After struct {
+		Outcome string `json:"outcome"`
+		Reason  string `json:"reason"`
+		After   struct {
 			Kind          string `json:"kind"`
 			Plan          string `json:"plan"`
 			EffectiveFrom string `json:"effectiveFrom"`
@@ -100,6 +112,8 @@ func payerDetail(action string, diff []byte) string {
 		return "Payer recorded: " + who + ", from " + payerDay(fields.After.EffectiveFrom)
 	case string(activity.ActionPayerChanged):
 		return "Payer changed to " + who + ", from " + payerDay(fields.After.EffectiveFrom)
+	case string(activity.ActionEligibilityChecked):
+		return "Eligibility check for " + who + ": " + strings.ReplaceAll(fields.Outcome, "_", " ")
 	case string(activity.ActionPayerEnded):
 		return "Payer ended: " + who + ", last day " + payerDay(fields.After.EffectiveTo)
 	}

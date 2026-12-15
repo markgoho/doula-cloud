@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sectionId, sectionOfHash } from './sectionAddress.js';
 
-const IDS = ['on-call', 'birth-outcome', 'birth-plan', 'visits', 'messages', 'care-plan', 'contract', 'invoices', 'offers', 'doula-fees', 'activity', 'details'];
+const IDS = ['on-call', 'birth-outcome', 'birth-plan', 'visits', 'messages', 'care-plan', 'contract', 'payer', 'invoices', 'offers', 'doula-fees', 'activity', 'details'];
 
 describe('sectionId', () => {
 	it.each([
@@ -26,7 +26,8 @@ describe('sectionOfHash', () => {
 		['#add-visit', 'visits'],
 		['#invoice-9b1c', 'invoices'],
 		['#contract-earlier-77', 'contract'],
-		['#void-request-12', 'contract']
+		['#void-request-12', 'contract'],
+		['#payer-3f2a', 'payer']
 	])('opens the section that holds the row %s', (hash, section) => {
 		expect(sectionOfHash(hash, IDS)).toBe(section);
 	});

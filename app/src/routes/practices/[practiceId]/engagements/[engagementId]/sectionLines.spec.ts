@@ -11,6 +11,7 @@ import {
 	messagesLine,
 	offersLine,
 	onCallLine,
+	payerLine,
 	planLine,
 	planWords,
 	superbillsLine,
@@ -33,6 +34,7 @@ describe('the icons', () => {
 		'Messages',
 		'Care Plan',
 		'Contract',
+		'Payer',
 		'Invoices',
 		'Superbills',
 		'Offers',
@@ -43,6 +45,19 @@ describe('the icons', () => {
 
 	it('gives every section an icon', () => {
 		expect(Object.keys(SECTION_ICONS).toSorted(compare)).toEqual(headings.toSorted(compare));
+	});
+});
+
+describe('payerLine', () => {
+	it.each([
+		['no Payer in force', { read: 'ready' as const }, { words: 'Private pay' }],
+		['a confirmed Medicaid Payer', { read: 'ready' as const, current: { words: 'Medicaid', isChecked: true, isConfirmed: true } }, { words: 'Medicaid, confirmed' }],
+		['a Medicaid Payer no check has confirmed', { read: 'ready' as const, current: { words: 'Medicaid', isChecked: true, isConfirmed: false } }, { words: 'Medicaid, not confirmed', tone: 'warning' }],
+		['a commercial Payer, which no check applies to', { read: 'ready' as const, current: { words: 'Commercial insurance', isChecked: false, isConfirmed: false } }, { words: 'Commercial insurance' }],
+		['a read that failed', { read: 'failed' as const }, failed],
+		['a read in flight', { read: 'loading' as const }, { pending: true }]
+	])('says %s', (_name, input, state) => {
+		expect(payerLine(input)).toEqual(state);
 	});
 });
 

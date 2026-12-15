@@ -81,6 +81,7 @@
 		onCallLine,
 		planLine,
 		superbillsLine,
+		payerLine,
 		visitsLine,
 		type LineState,
 		type ReadStatus
@@ -137,6 +138,8 @@
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import SuperbillSection from './SuperbillSection.svelte';
+	import PayerSection from './PayerSection.svelte';
+	import { isCheckedKind, isInForce, payerLabel, type PayerPeriod } from '#lib/engagementPayer.js';
 	import type { SuperbillList } from './superbills/superbill.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import {
@@ -233,6 +236,7 @@
 	// which refuses a contractor on its own.
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(data.session));
 	const superbillRead = new PageRead<SuperbillList>();
+	const payerRead = new PageRead<PayerPeriod[]>();
 	// A Visit's day and time are the Practice's own (ADR-0036), here as on the Schedule.
 	const timeZone = $derived(data.session.timezone);
 	const canReadContractMoney = $derived(!isAmbientContractor(data.session));
@@ -1830,6 +1834,7 @@ if (contractBilling) {
 		'On call': () => (isOnCallLineOnly ? onCallEndedSection : onCallSection),
 		'Birth outcome': () => birthOutcomeSection,
 		Contract: () => contractSection,
+		Payer: () => payerSection,
 		Visits: () => visitsSection,
 		'Care Plan': () => carePlanSection,
 		'Birth Plan': () => birthPlanSection,
@@ -1865,6 +1870,8 @@ if (contractBilling) {
 			notNeeded: isNotNeeded ? (displayKind === 'birth' ? 'outcome' : 'postpartum') : undefined
 		});
 	}
+
+	const payerInForce = $derived(payerRead.value?.find((item) => isInForce(item, todayInZone)));
 
 	const lineStates = $derived.by((): Record<SectionHeading, LineState> => {
 		const tonight = onCall ? onCall.tonight : detail.tonight;
@@ -1925,6 +1932,14 @@ if (contractBilling) {
 				owed: canReadContractMoney ? owed : undefined,
 				open: canReadContractMoney ? undefined : contractorOpen,
 				formatDay
+			}),
+			Payer: payerLine({
+				read: payerRead.state.status === 'loaded' ? 'ready' : (payerRead.state.status === 'failed' ? 'failed' : 'loading'),
+				current: payerInForce && {
+					words: payerLabel(payerInForce),
+					isChecked: isCheckedKind(payerInForce.kind),
+					isConfirmed: payerInForce.confirmed
+				}
 			}),
 			Superbills: superbillsLine({
 				read: superbillRead.state.status === 'loaded' ? 'ready' : (superbillRead.state.status === 'failed' ? 'failed' : 'loading'),
@@ -2895,6 +2910,10 @@ if (contractBilling) {
 	{:else}
 		<Text text="Invoices start once {detail.clientName} signs the Contract." />
 	{/if}
+{/snippet}
+
+{#snippet payerSection()}
+	<PayerSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={payerRead} canWrite={canWriteFact} today={todayInZone} {timeZone} />
 {/snippet}
 
 {#snippet superbillsSection()}

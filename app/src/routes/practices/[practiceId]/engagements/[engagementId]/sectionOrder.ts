@@ -10,6 +10,7 @@ export type SectionHeading =
 	| 'On call'
 	| 'Birth outcome'
 	| 'Contract'
+	| 'Payer'
 	| 'Visits'
 	| 'Care Plan'
 	| 'Birth Plan'
@@ -77,12 +78,12 @@ export function carePhaseOf(input: SectionOrderInput): CarePhase {
 }
 
 const TABLE: Record<CarePhase, readonly SectionHeading[]> = {
-	intake: ['Contract', 'Messages', 'Visits', 'Invoices', 'Superbills', 'Birth Plan', 'Care Plan', 'On call', 'Offers', 'Doula fees', 'Birth outcome'],
-	'before-on-call': ['Visits', 'Birth Plan', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'Superbills', 'On call', 'Offers', 'Doula fees', 'Birth outcome'],
-	'on-call': ['On call', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Invoices', 'Superbills', 'Offers', 'Doula fees', 'Birth outcome'],
-	postpartum: ['Visits', 'Care Plan', 'Messages', 'Invoices', 'Superbills', 'Birth outcome', 'Contract', 'Birth Plan', 'Offers', 'Doula fees'],
-	completed: ['Invoices', 'Superbills', 'Birth outcome', 'Visits', 'Care Plan', 'Birth Plan', 'Contract', 'Messages', 'Offers', 'Doula fees'],
-	loss: ['Messages', 'Visits', 'Care Plan', 'Birth outcome', 'Invoices', 'Superbills', 'Contract', 'Offers', 'Doula fees', 'Birth Plan']
+	intake: ['Contract', 'Payer', 'Messages', 'Visits', 'Invoices', 'Superbills', 'Birth Plan', 'Care Plan', 'On call', 'Offers', 'Doula fees', 'Birth outcome'],
+	'before-on-call': ['Visits', 'Birth Plan', 'Messages', 'Care Plan', 'Contract', 'Payer', 'Invoices', 'Superbills', 'On call', 'Offers', 'Doula fees', 'Birth outcome'],
+	'on-call': ['On call', 'Birth Plan', 'Visits', 'Messages', 'Care Plan', 'Contract', 'Payer', 'Invoices', 'Superbills', 'Offers', 'Doula fees', 'Birth outcome'],
+	postpartum: ['Visits', 'Care Plan', 'Messages', 'Invoices', 'Superbills', 'Birth outcome', 'Contract', 'Payer', 'Birth Plan', 'Offers', 'Doula fees'],
+	completed: ['Invoices', 'Superbills', 'Birth outcome', 'Visits', 'Care Plan', 'Birth Plan', 'Contract', 'Payer', 'Messages', 'Offers', 'Doula fees'],
+	loss: ['Messages', 'Visits', 'Care Plan', 'Birth outcome', 'Invoices', 'Superbills', 'Contract', 'Payer', 'Offers', 'Doula fees', 'Birth Plan']
 };
 
 /**

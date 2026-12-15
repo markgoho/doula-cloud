@@ -23,7 +23,11 @@ import (
 // contractor Doula outright rather than asking what she is attached to.
 // ChangeKindHandler (#874) carries none and gates the same way too, for
 // the identical reason.
-func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
+func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, opts ...Option) {
+	var o mountOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}", staffauth.AnyStaff, DetailHandler())
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/activity", staffauth.AnyStaff, ListActivityHandler())
 	ir.Exempt("PATCH /api/practices/{practiceId}/engagements/{engagementId}/status",
@@ -46,7 +50,8 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	// rows, so each is replayable under an Idempotency-Key.
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/payer-periods", staffauth.AnyStaff, ListPayerHandler())
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/payer-offer", staffauth.AnyStaff, PayerOfferHandler())
-	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods", false, RecordPayerHandler())
+	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods", false, RecordPayerHandler(o.eligibility))
+	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/eligibility-check", false, CheckPayerHandler(o.eligibility))
 	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/end", false, EndPayerHandler())
 	// AttachSelfHandler (#1598) carries no staffauth.AttachingWrite: it
 	// mints a granted Attachment itself, which that seam must never do,
