@@ -15,6 +15,8 @@ const actionPracticeDataExported = string(activity.ActionPracticeDataExported)
 // two entities share a meaning beyond the name.
 const (
 	colCreatedAt          = "created_at"
+	colPayerID            = "payer_id"
+	colCreatedByStaff     = "created_by_staff_id"
 	colUpdatedAt          = "updated_at"
 	colEmploymentType     = "employment_type"
 	colStatus             = "status"
@@ -99,7 +101,7 @@ func entities() []entity {
 		{
 			file:        "program_enrollment.csv",
 			description: "Every Program enrollment a doula recorded at this Practice: the program or plan, her ID with it, its status and dates, and her New York group.",
-			header:      []string{colStaffID, "payer_id", "provider_id", colStatus, "effective_from", "revalidation_due", "group_npi", colCreatedAt, "updated_at"},
+			header:      []string{colStaffID, colPayerID, "provider_id", colStatus, "effective_from", "revalidation_due", "group_npi", colCreatedAt, "updated_at"},
 			query: `SELECT pm.staff_id::text, pe.payer_id, pe.provider_id, pe.status, pe.effective_from::text, pe.revalidation_due::text,
 			               pe.group_npi, pe.created_at::text, pe.updated_at::text
 			          FROM program_enrollments pe
@@ -295,7 +297,7 @@ func entities() []entity {
 			file:        "superbill.csv",
 			description: "Every Superbill this Practice has drafted, issued or voided, with the details frozen when it was issued. An erased Client's frozen name, date of birth and address are empty.",
 			header: []string{
-				"id", colEngagementID, colStatus, "reference", colCreatedAt, "created_by_staff_id", "issued_at", "issued_on", "issued_by_staff_id", "amount_paid_cents",
+				"id", colEngagementID, colStatus, "reference", colCreatedAt, colCreatedByStaff, "issued_at", "issued_on", "issued_by_staff_id", "amount_paid_cents",
 				"client_given_name", "client_family_name", "client_date_of_birth", "client_address_line1", "client_address_line2", "client_address_locality", "client_address_region", "client_address_postal_code",
 				"provider_billing_name", "provider_address_line1", "provider_address_line2", "provider_address_locality", "provider_address_region", "provider_address_postal_code", "provider_phone", "provider_ein", "provider_npi",
 				"voided_at", "voided_by_staff_id", "void_reason",
@@ -327,11 +329,33 @@ func entities() []entity {
 			// member_id and sex read as empty cells once Erasure has emptied them.
 			file:        "payer_period.csv",
 			description: "Who pays for each piece of work over each stretch of dates, with the member ID and sex as the payer records them. An erased Client's member ID and sex are empty.",
-			header:      []string{"id", colEngagementID, "kind", "jurisdiction", "plan", "member_id", "sex", "effective_from", "effective_to", "confirmed_by_check_id", colCreatedAt, "created_by_staff_id"},
+			header:      []string{"id", colEngagementID, "kind", "jurisdiction", "plan", "member_id", "sex", "effective_from", "effective_to", "confirmed_by_check_id", colCreatedAt, colCreatedByStaff},
 			query: `SELECT id::text, engagement_id::text, kind, jurisdiction, plan, member_id, sex, effective_from::text, effective_to::text,
 			               confirmed_by_check_id::text, created_at::text, created_by::text
 			          FROM payer_periods WHERE practice_id = $1
 			         ORDER BY engagement_id, effective_from`,
+		},
+		{
+			file:        "claim.csv",
+			description: "Each Claim to a payer, one row per Claim, with the version each is on, its status and its patient control number.",
+			header:      []string{"id", colEngagementID, "version", "frequency_code", "status", "patient_control_number", colCreatedAt, colCreatedByStaff},
+			query: `SELECT c.id::text, c.engagement_id::text, v.version::text, v.frequency_code, v.status, v.patient_control_number,
+			               c.created_at::text, c.created_by::text
+			          FROM claims c JOIN claim_versions v ON v.claim_id = c.id
+			         WHERE c.practice_id = $1
+			         ORDER BY c.engagement_id, c.created_at, v.version`,
+		},
+		{
+			file:        "claim_line.csv",
+			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula and her NPI, the rate it was priced from and the amount expected.",
+			header: []string{"id", "claim_id", "version", "visit_id", "service_date", "procedure_code", "modifiers", "units", "place_of_service", "diagnosis_code",
+				"rendering_staff_id", "rendering_npi", colPayerID, "region", "rate_cents", "expected_cents", "practitioner_attested_by", "practitioner_attested_at"},
+			query: `SELECT l.id::text, v.claim_id::text, v.version::text, l.visit_id::text, l.service_date::text, l.procedure_code, l.modifiers::text,
+			               l.units::text, l.place_of_service, l.diagnosis_code, l.rendering_staff_id::text, l.rendering_npi, l.payer_id, l.region,
+			               l.rate_cents::text, l.expected_cents::text, l.practitioner_attested_by::text, l.practitioner_attested_at::text
+			          FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id
+			         WHERE l.practice_id = $1
+			         ORDER BY v.claim_id, v.version, l.position`,
 		},
 		{
 			// The raw response is kept for the record and is not exported; the

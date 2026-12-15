@@ -3,6 +3,7 @@ package main
 import (
 	"doula-cloud/api/internal/activityfeed"
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientfieldtemplate"
@@ -55,6 +56,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	billing.Mount(g, ir, d.StripeClient, termsIn(d.legalHistory()))
 	payments.Mount(g, ir, d.PaymentsClient, d.NudgeEnqueuer, d.DB, d.StripePublishableKey)
 	superbill.Mount(g, ir)
+	claim.Mount(g, ir)
 	superbill.MountPortal(g, ir, d.DB)
 	website.Mount(g, ir, d.NudgeEnqueuer)
 	requestlink.Mount(g, ir, d.NudgeEnqueuer)

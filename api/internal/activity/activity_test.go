@@ -228,6 +228,10 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		// #3467: an Eligibility check is the Practice's own business.
 		activity.ActionEligibilityChecked,
 		activity.ActionInvoiceMedicaidOverride,
+		// #3473: a Claim is between the Practice and the payer.
+		activity.ActionClaimDrafted,
+		activity.ActionClaimDraftDeleted,
+		activity.ActionBirthAttestationRecorded,
 	})
 }
 

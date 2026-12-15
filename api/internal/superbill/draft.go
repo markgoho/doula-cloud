@@ -34,6 +34,11 @@ const MsgNotADraft = "This Superbill is no longer a draft, so its lines cannot b
 // already on another Superbill that is not void.
 const MsgVisitOnAnotherSuperbill = "A Visit on these lines is already on another Superbill."
 
+// MsgVisitOnAClaim is the refusal of a line for a Visit that is already on a
+// Claim that is not void (#3473): the same care is never billed to a payer
+// and asked of the Client's own insurer.
+const MsgVisitOnAClaim = "A Visit on these lines is already on a Claim."
+
 const maxLines = 200
 
 // Line is one line of a Superbill as a Staff member reads it.
@@ -290,7 +295,7 @@ func draftedLines(ctx context.Context, tx *sql.Tx, engagementID string, endedOn 
 		`SELECT v.id, v.staff_id, v.scheduled_at
 		   FROM visits v
 		  WHERE v.engagement_id = $1 AND v.scheduled_at < $2
-		    AND NOT EXISTS (SELECT 1 FROM superbill_lines l WHERE l.visit_id = v.id AND l.live)
+		    AND NOT EXISTS (SELECT 1 FROM visit_billing_claims b WHERE b.visit_id = v.id)
 		  ORDER BY v.scheduled_at, v.id`, engagementID, clock.Now(ctx))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -613,6 +618,19 @@ func checkReferences(w http.ResponseWriter, r *http.Request, c staffauth.Call, s
 			if elsewhere {
 				apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgVisitOnAnotherSuperbill,
 					map[string]string{lineKey(i, "visitId"): "This Visit is already on another Superbill"})
+				return false
+			}
+			var onClaim bool
+			if err := c.Tx.QueryRowContext(r.Context(),
+				`SELECT EXISTS (SELECT 1 FROM visit_billing_claims WHERE visit_id = $1 AND kind = 'claim')`, *l.VisitID,
+			).Scan(&onClaim); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				internalError(w)
+				return false
+			}
+			if onClaim {
+				apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgVisitOnAClaim,
+					map[string]string{lineKey(i, "visitId"): "This Visit is already on a Claim"})
 				return false
 			}
 		}

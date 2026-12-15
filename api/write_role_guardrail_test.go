@@ -9,6 +9,7 @@ const (
 	reasonReachNotRole = "ADR-0008's write table is a reach question, not a role one: open to any Staff member who reaches the Engagement, which attaching=true (staffauth.AttachingWrite) enforces at this mount in place of a role list"
 	reasonOwnOffer     = "the Doula's own decision on her own Offer (ADR-0008, #317): scoped to her staff_id in SQL, which is an identity rule rather than a role one"
 	reasonOwnBrowser   = "a Staff member registering or forgetting her own browser for push; there is no seat this could be reserved to"
+	reasonClaimWho     = "an Owner or an Admin for any Visit, a Doula for the Visits she rendered (claim.refuseRole and the per-line check in-handler), and a contractor only through a granted Attachment: a role-and-identity rule a flat mount role list cannot express"
 	reasonPerGap       = "attaching=true is the whole reach gate (oncall.Mount); who may name whom is decided per gap inside the handler rather than per route, so it cannot be a flat mount role list"
 )
 
@@ -41,6 +42,10 @@ var roleFreeWriteRoutes = map[string]string{
 	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule":        reasonReachNotRole,
 	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes":           reasonReachNotRole,
 	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing":          reasonReachNotRole,
+
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims":                                                  reasonClaimWho,
+	"DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}":                                      reasonClaimWho,
+	"PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation": "only the rendering Doula of a birth line may attest it (claim.AttestHandler): an identity rule, not a role one",
 
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/portal-invite": "open to any Staff member at the Practice: portalinvite.InviteHandler asserts no role of its own, and inviting the Client to the portal is one of #350's write surfaces exempt from AttachingWrite by name",
 
