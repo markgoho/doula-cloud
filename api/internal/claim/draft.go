@@ -12,7 +12,6 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
-	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicebilling"
 	"doula-cloud/api/internal/practicetimezone"
@@ -319,13 +318,4 @@ func insertClaim(ctx context.Context, c staffauth.Call, lines []Line) (string, e
 		}
 	}
 	return claimID, nil
-}
-
-func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
-	zone, err := practicetimezone.Load(ctx, tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", wrap(err)
-	}
-	return clock.Now(ctx).In(zone).Format(time.DateOnly), nil
 }

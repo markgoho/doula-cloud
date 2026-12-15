@@ -139,10 +139,13 @@ func (e *env) read(claimID string) claim.View {
 	return reqtest.Expect[claim.View](e.T, http.MethodGet, e.base()+"/"+claimID, http.StatusOK, e.SignedIn)
 }
 
+// jscpd:ignore-start -- the same one-line Activity count both screens' specs ask of their own env
 func (e *env) activityCount(action string) int {
 	e.T.Helper()
 	return testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM activity WHERE action = $1 AND subject_id = $2`, action, e.Engagement.ID)
 }
+
+// jscpd:ignore-end
 
 func codes(v claim.View) []string {
 	out := []string{}

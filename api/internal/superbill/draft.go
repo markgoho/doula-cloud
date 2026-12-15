@@ -200,7 +200,8 @@ func lockedDraft(w http.ResponseWriter, r *http.Request, c staffauth.Call, notDr
 	return true
 }
 
-func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
+// PracticeToday is the Practice's current date, which a Claim reads too.
+func PracticeToday(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
 	zone, err := practicetimezone.Load(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -536,7 +537,7 @@ func PutLinesHandler() http.Handler {
 			return
 		}
 		ctx, tx := r.Context(), c.Tx
-		today, err := practiceToday(ctx, tx, c.PracticeID)
+		today, err := PracticeToday(ctx, tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)

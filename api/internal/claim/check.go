@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/programenrollment"
+	"doula-cloud/api/internal/superbill"
 )
 
 // The codes a Problem carries. A Claim is sent only when it has none.
@@ -66,10 +67,10 @@ func Check(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (Result,
 
 func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, error) {
 	res := Result{Lines: v.Lines, Problems: []Problem{}, Warnings: []string{}}
-	today, err := practiceToday(ctx, tx, practiceID)
+	today, err := superbill.PracticeToday(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return res, err
+		return res, wrap(err)
 	}
 	if err := claimsagreement.RequireClaimsAgreement(ctx, tx, practiceID); err != nil {
 		if !errors.Is(err, claimsagreement.ErrClaimsAgreementRequired) {

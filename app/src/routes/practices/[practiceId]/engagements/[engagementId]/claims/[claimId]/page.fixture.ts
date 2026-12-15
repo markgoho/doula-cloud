@@ -67,6 +67,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 	component: Page,
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1', claimId: 'claim-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1/claims/claim-1',
+	// jscpd:ignore-start -- the Engagement summary every Engagement sub-route's fixture carries
 	props: {
 		data: {
 			engagementId: 'engagement-1',
@@ -79,6 +80,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 			statusMoves: ['completed']
 		}
 	},
+	// jscpd:ignore-end
 	respond: (path) => {
 		if (path.endsWith('/claims/claim-1')) return jsonResponse(draft);
 		throw new Error(`claim fixture: unmatched fetch path ${path}`);

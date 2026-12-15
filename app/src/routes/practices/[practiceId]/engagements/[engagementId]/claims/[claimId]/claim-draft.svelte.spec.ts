@@ -1,3 +1,4 @@
+// jscpd:ignore-start -- the route spec's imports, which a spec file must declare itself
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -8,6 +9,8 @@ import { draft, fixture, readyDraft } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { pageState } from '#testing/routePage.js';
+
+// jscpd:ignore-end
 
 // jscpd:ignore-start -- the route spec's own mocks of the page state and the API, which a spec file must declare itself
 vi.mock('$app/state', () => import('#testing/routePage.js'));
