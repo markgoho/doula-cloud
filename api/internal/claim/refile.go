@@ -1,0 +1,73 @@
+package claim
+
+import (
+	"net/http"
+
+	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagement"
+	"doula-cloud/api/internal/staffauth"
+)
+
+// MsgCannotRefile is the refusal for a Claim that is not waiting on a fix.
+const MsgCannotRefile = "Only a Claim the clearinghouse or the payer returned unprocessed can be filed again after a fix"
+
+const refileLines = `
+INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
+                         procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, minutes,
+                         region, region_place, rate_cents, expected_cents, rate_effective_from, limits, practitioner_attested_by, practitioner_attested_at)
+SELECT practice_id, $2, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
+       procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, minutes,
+       region, region_place, rate_cents, expected_cents, rate_effective_from, limits, practitioner_attested_by, practitioner_attested_at
+  FROM claim_lines WHERE version_id = $1`
+
+// RefileHandler makes a Claim the clearinghouse refused, or the payer returned
+// unprocessed, ready to file again after a fix: a new draft version with the
+// same lines and the same patient control number, because no payer ever
+// adjudicated the first. The person sends it the way she sends any draft, with
+// a new Idempotency-Key. A repeat finds the draft already made.
+func RefileHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		ctx := r.Context()
+		if refuseRole(w, c.Reader) {
+			return
+		}
+		if !lockClaim(ctx, w, c) {
+			// coverage:ignore reason: lockClaim has written the failure; a failed lock query is not exercised by unit tests
+			return
+		}
+		view, ok := loadForSend(ctx, w, c)
+		if !ok {
+			return
+		}
+		if view.Status == StatusDraft && view.Version > 1 {
+			writeView(w, r, c)
+			return
+		}
+		if view.ClaimStatus.Action == nil || view.ClaimStatus.Action.Code != ActionRefile {
+			refuse(w, MsgCannotRefile)
+			return
+		}
+		var versionID string
+		if err := c.Tx.QueryRowContext(ctx,
+			`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, created_by, created_at)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+			c.PracticeID, view.ClaimID, view.Version+1, FrequencyOriginal, view.PatientControlNumber, c.StaffID, clock.Now(ctx)).Scan(&versionID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if _, err := c.Tx.ExecContext(ctx, refileLines, view.VersionID, versionID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimRefiled,
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, "version": view.Version + 1, "from": view.VersionID}); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		writeView(w, r, c)
+	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+}

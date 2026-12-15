@@ -13,8 +13,8 @@ vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 vi.mock('$app/navigation', () => ({ goto }));
 // jscpd:ignore-end
 
-const draft: ClaimSummary = { claimId: 'claim-1', version: 1, status: 'draft', lineCount: 2, createdAt: '2027-03-20T16:00:00Z' };
-const sent: ClaimSummary = { claimId: 'claim-0', version: 1, status: 'frozen', lineCount: 1, createdAt: '2027-03-01T16:00:00Z' };
+const draft: ClaimSummary = { claimId: 'claim-1', version: 1, status: 'draft', lineCount: 2, createdAt: '2027-03-20T16:00:00Z', statusState: 'not_sent', statusLabel: 'Not sent' };
+const sent: ClaimSummary = { claimId: 'claim-0', version: 1, status: 'frozen', lineCount: 1, createdAt: '2027-03-01T16:00:00Z', statusState: 'with_payer', statusLabel: 'With New York Medicaid since Mar 1, 2027' };
 
 const open: ClaimVisitOption = {
 	visitId: 'visit-1',
@@ -66,8 +66,8 @@ describe('The Claims section of an Engagement (#3473)', () => {
 	it('lists each Claim with its state and a link to open it', async () => {
 		await setup({ claims: [draft, sent] });
 
-		await expect.element(page.getByText('Claim, Draft')).toBeVisible();
-		await expect.element(page.getByText('Claim, Sent')).toBeVisible();
+		await expect.element(page.getByText('Claim, Not sent')).toBeVisible();
+		await expect.element(page.getByText('Claim, With New York Medicaid since Mar 1, 2027')).toBeVisible();
 		await expect.element(page.getByText(/2 lines/)).toBeVisible();
 		await expect.element(page.getByText(/1 line$/)).toBeVisible();
 		const hrefs = page.getByRole('link').all().map((link) => link.element().getAttribute('href'));

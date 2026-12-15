@@ -638,6 +638,17 @@ const (
 	ActionEligibilityOverride EngagementAction = "eligibility_override"
 	ActionClaimNotSent        EngagementAction = "claim_not_sent"
 	ActionClaimSendFailed     EngagementAction = "claim_send_failed"
+	// ActionClaimFileReceived records a file the payer returned for a Claim
+	// (#3475), matched by its patient control number: DoulaCloud is the actor.
+	// ActionClaimStatusChecked records a Staff member asking the payer where
+	// the Claim stands. ActionClaimRefiled records a Claim the payer never
+	// adjudicated being made ready to file again after a fix, with the same
+	// patient control number. Each diff holds ids, amounts and the payer's
+	// words, so it is sealed under the Client's key, and each is in
+	// staffingActions.
+	ActionClaimFileReceived  EngagementAction = "claim_file_received"
+	ActionClaimStatusChecked EngagementAction = "claim_status_checked"
+	ActionClaimRefiled       EngagementAction = "claim_refiled"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -936,6 +947,10 @@ var staffingActions = map[EngagementAction]bool{
 	ActionEligibilityOverride: true,
 	ActionClaimNotSent:        true,
 	ActionClaimSendFailed:     true,
+	// #3475: what came back for a Claim, and asking for it, is the Practice's.
+	ActionClaimFileReceived:  true,
+	ActionClaimStatusChecked: true,
+	ActionClaimRefiled:       true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps

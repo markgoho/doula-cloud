@@ -170,7 +170,7 @@ func TestSend_ACheckOutageCanBeOverriddenByStatingCoverageWasConfirmed(t *testin
 	e := newEnv(t)
 	e.unconfirmed()
 	v := e.readyDraft()
-	e.fake.Fail(clearinghouse.MethodCheckEligibility, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: "down"})
+	e.fake.Fail(clearinghouse.MethodCheckEligibility, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: msgDown})
 
 	e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{})
 	if e.submissions("pending") != 0 {
@@ -180,7 +180,7 @@ func TestSend_ACheckOutageCanBeOverriddenByStatingCoverageWasConfirmed(t *testin
 		t.Fatalf("problems = %+v, want the one overridable Problem", p)
 	}
 
-	e.fake.Fail(clearinghouse.MethodCheckEligibility, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: "down"})
+	e.fake.Fail(clearinghouse.MethodCheckEligibility, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: msgDown})
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{CoverageConfirmedElsewhere: true})
 
 	if e.activityCount("eligibility_override") != 1 || e.activityCount("claim_submitted") != 1 {
@@ -195,7 +195,7 @@ func TestSend_ACheckOutageCanBeOverriddenByStatingCoverageWasConfirmed(t *testin
 func TestSend_AConfirmedPayerStillNeedsTheCheckForEachDate(t *testing.T) {
 	e := newEnv(t)
 	v := e.readyDraft()
-	e.fake.Fail(clearinghouse.MethodCheckEligibility, &clearinghouse.Error{Kind: clearinghouse.Timeout, Message: "slow"})
+	e.fake.Fail(clearinghouse.MethodCheckEligibility, &clearinghouse.Error{Kind: clearinghouse.Timeout, Message: msgSlow})
 
 	e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{})
 
@@ -209,7 +209,7 @@ func TestSend_FilingRefusedByTheClearinghouseShowsNotSentWithTheReason(t *testin
 	v := e.readyDraft()
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 	clearinghouse.Script(e.fake, clearinghouse.MethodSubmitClaim, clearinghouse.SubmissionReceipt{
-		Accepted: false, Problems: []string{"Billing provider address needs a ZIP+4"},
+		Accepted: false, Problems: []string{zipProblem},
 	}, nil)
 
 	e.drain()
@@ -217,7 +217,7 @@ func TestSend_FilingRefusedByTheClearinghouseShowsNotSentWithTheReason(t *testin
 	e.drain()
 
 	s := e.read(v.ClaimID).Submission
-	if s.Status != claim.SubmissionNotSent || !slices.Equal(s.NotSentReasons, []string{"Billing provider address needs a ZIP+4"}) || s.TimelyBy == nil || *s.TimelyBy != "2027-06-08" || s.CanSendAgain {
+	if s.Status != claim.SubmissionNotSent || !slices.Equal(s.NotSentReasons, []string{zipProblem}) || s.TimelyBy == nil || *s.TimelyBy != timelyDay || s.CanSendAgain {
 		t.Fatalf("submission = %+v", s)
 	}
 	if e.activityCount("claim_not_sent") != 1 || len(e.fake.Calls(clearinghouse.MethodSubmitClaim)) != 1 {
@@ -280,7 +280,7 @@ func TestWorker_GivesUpAfterTheBackoffSchedule(t *testing.T) {
 	v := e.readyDraft()
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 	for range len(outbox.BackoffSchedule) {
-		e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Timeout, Message: "slow"})
+		e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Timeout, Message: msgSlow})
 		e.drain()
 		e.makeDue()
 	}

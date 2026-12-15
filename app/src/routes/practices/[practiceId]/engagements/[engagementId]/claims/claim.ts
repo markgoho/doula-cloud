@@ -54,7 +54,28 @@ export interface ClaimSubmission {
 	eligibilityOverriddenAt?: string;
 }
 
+export type ClaimState =
+	| 'not_sent'
+	| 'not_accepted'
+	| 'with_payer'
+	| 'paid'
+	| 'paid_in_part'
+	| 'not_paid'
+	| 'cannot_send_again';
+
+export interface ClaimStanding {
+	state: ClaimState;
+	label: string;
+	reason: string;
+	action?: { code: 'send' | 'send_again' | 'refile' | 'check_status' | 'correct'; text: string };
+	deadline?: { label: string; date: string };
+	correctionsLeft?: number;
+	paidCents?: number;
+	expectedCents: number;
+}
+
 export interface ClaimDraft {
+	claimStatus: ClaimStanding;
 	claimId: string;
 	engagementId: string;
 	version: number;
@@ -73,6 +94,8 @@ export interface ClaimSummary {
 	status: 'draft' | 'frozen';
 	lineCount: number;
 	createdAt: string;
+	statusState: ClaimState;
+	statusLabel: string;
 }
 
 export type VisitReasonCode = 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable';
@@ -110,8 +133,6 @@ export async function loadClaimVisits(practiceId: string, engagementId: string):
 	if (!response.ok) throw await refusalError(response);
 	return ((await response.json()) as { items: ClaimVisitOption[] }).items;
 }
-
-export const CLAIM_STATUS_WORDS: Record<ClaimSummary['status'], string> = { draft: 'Draft', frozen: 'Sent' };
 
 /**
 The words a line's limits are shown as, from the rates file the API read them from.

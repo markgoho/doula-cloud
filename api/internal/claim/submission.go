@@ -25,6 +25,8 @@ const TaxonomyDoula = "374J00000X"
 // TableSubmissions is the outbox table the send queues into.
 const TableSubmissions = "claim_submissions"
 
+const outcomeAccepted = "accepted"
+
 // Submission states a Claim's screen reads.
 const (
 	SubmissionSending = "sending"
@@ -79,7 +81,7 @@ func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []L
 			// coverage:ignore reason: the column is written by this package as a JSON array
 			return s, false, wrap(err)
 		}
-	case outcome.String == "accepted":
+	case outcome.String == outcomeAccepted:
 		s.Status = SubmissionSent
 	default:
 		s.Status = SubmissionSending
@@ -158,7 +160,7 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 		}
 		return nil
 	}
-	outcome := "accepted"
+	outcome := outcomeAccepted
 	if !receipt.Accepted {
 		outcome = "not_sent"
 	}
@@ -206,10 +208,11 @@ var errNoClearinghousePayer = errors.New("claim: this Payer has no clearinghouse
 func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID string) (clearinghouse.ClaimSubmission, error) {
 	var req clearinghouse.ClaimSubmission
 	var clientID string
+	var version int
 	if err := tx.QueryRowContext(ctx,
-		`SELECT v.patient_control_number, e.client_id
+		`SELECT v.patient_control_number, v.version, e.client_id
 		   FROM claim_versions v JOIN claims c ON c.id = v.claim_id JOIN engagements e ON e.id = c.engagement_id
-		  WHERE v.id = $1`, versionID).Scan(&req.PatientControlNumber, &clientID); err != nil {
+		  WHERE v.id = $1`, versionID).Scan(&req.PatientControlNumber, &version, &clientID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return req, wrap(err)
 	}
@@ -226,7 +229,7 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 	if payer.Clearinghouse == nil {
 		return req, errNoClearinghousePayer
 	}
-	req.IdempotencyKey = req.PatientControlNumber
+	req.IdempotencyKey = idempotencyKey(req.PatientControlNumber, version)
 	req.PayerID, req.PayerName = payer.Clearinghouse.Claims, payer.Name
 	req.Taxonomy = TaxonomyDoula
 
@@ -240,38 +243,12 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 	req.BillingAddress = clearinghouse.Address{Line1: billing.AddressLine1, Line2: billing.AddressLine2, City: billing.AddressLocality,
 		State: billing.AddressRegion, PostalCode: billing.AddressPostalCode}
 
-	var memberID, sex sql.NullString
-	if err := tx.QueryRowContext(ctx, `SELECT member_id, sex FROM payer_periods WHERE id = $1`, lines[0].periodID).Scan(&memberID, &sex); err != nil {
+	sub, err := loadSubscriber(ctx, tx, clientID, lines[0].periodID)
+	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return req, wrap(err)
+		return req, err
 	}
-	req.MemberID, req.Gender = memberID.String, sex.String
-
-	var first, last, dob, line1, line2, city, region, postal sql.NullString
-	if err := tx.QueryRowContext(ctx,
-		`SELECT given_name, family_name, date_of_birth::text, address_line1, address_line2, address_locality, address_region, address_postal_code
-		   FROM clients WHERE id = $1`, clientID).Scan(&first, &last, &dob, &line1, &line2, &city, &region, &postal); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return req, wrap(err)
-	}
-	req.Subscriber = clearinghouse.Person{FirstName: first.String, LastName: last.String}
-	req.DateOfBirth = clearinghouse.Date(dob.String)
-	req.SubscriberAddress = clearinghouse.Address{Line1: line1.String, Line2: line2.String, City: city.String, State: region.String, PostalCode: postal.String}
-	var reportedFirst, reportedLast, reportedDOB sql.NullString
-	err = tx.QueryRowContext(ctx,
-		`SELECT reported_first_name, reported_last_name, reported_date_of_birth::text FROM eligibility_checks
-		  WHERE payer_period_id = $1 AND reported_last_name IS NOT NULL ORDER BY checked_at DESC LIMIT 1`, lines[0].periodID,
-	).Scan(&reportedFirst, &reportedLast, &reportedDOB)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return req, wrap(err)
-	}
-	if err == nil {
-		req.Subscriber = clearinghouse.Person{FirstName: reportedFirst.String, LastName: reportedLast.String}
-		if reportedDOB.Valid {
-			req.DateOfBirth = clearinghouse.Date(reportedDOB.String)
-		}
-	}
+	req.MemberID, req.Gender, req.Subscriber, req.DateOfBirth, req.SubscriberAddress = sub.memberID, sub.gender, sub.name, sub.dateOfBirth, sub.address
 
 	for i, l := range lines {
 		charge := 0

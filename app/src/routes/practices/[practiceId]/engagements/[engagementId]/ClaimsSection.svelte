@@ -14,7 +14,6 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
 	import {
-		CLAIM_STATUS_WORDS,
 		claimsPath,
 		loadClaimVisits,
 		loadClaims,
@@ -111,7 +110,7 @@
 			<ul class="claims">
 				{#each claims as item (item.claimId)}
 					<li>
-						<span class="what">Claim, {CLAIM_STATUS_WORDS[item.status]}</span>
+						<span class="what">Claim, {item.statusLabel}</span>
 						<span>Started {formatActivityDay(item.createdAt, timeZone)}, {item.lineCount} {item.lineCount === 1 ? 'line' : 'lines'}</span>
 						<Link href={claimHref(item.claimId)} label="Open the Claim started {formatActivityDay(item.createdAt, timeZone)}" />
 					</li>

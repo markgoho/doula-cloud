@@ -11,6 +11,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
+	import ClaimStanding from './ClaimStanding.svelte';
 	import SendClaim from './SendClaim.svelte';
 	import { claimsPath, daysLeftWords, limitWords, loadClaim, type ClaimDraft, type ClaimLine } from '../claim.js';
 	import type { PageProps as PageProperties } from './$types';
@@ -62,6 +63,7 @@
 			{@const claim = draft}
 			<stack-l space="var(--space-5)">
 				{#if claim.status === 'frozen'}
+					<ClaimStanding {claim} claimPath="{claimsPath(practiceId, engagementId)}/{claimId}" onChange={(next) => (draft = next)} />
 					<Notice variant="info" message="This Claim was sent, so it can no longer be changed." />
 				{:else if claim.problems.length === 0}
 					<Notice variant="info" message="Nothing stands in the way of sending this Claim." />

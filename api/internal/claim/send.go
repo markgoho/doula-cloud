@@ -47,21 +47,12 @@ func SendHandler(elig *engagement.Eligibility) http.Handler {
 			// coverage:ignore reason: DecodeJSONOptional has written the refusal; its own tests cover every bad body
 			return
 		}
-		if _, err := c.Tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "claim-send:"+c.ID("claimId")); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
+		if !lockClaim(ctx, w, c) {
+			// coverage:ignore reason: lockClaim has written the failure; a failed lock query is not exercised by unit tests
 			return
 		}
 		view, ok := loadForSend(ctx, w, c)
-		if !ok {
-			return
-		}
-		if err := claimsagreement.RequireClaimsAgreement(ctx, c.Tx, c.PracticeID); err != nil {
-			if claimsagreement.WriteRefusal(w, err) {
-				return
-			}
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
+		if !ok || !agreementHolds(ctx, w, c) {
 			return
 		}
 		if view.Status == StatusFrozen {
@@ -241,4 +232,25 @@ func pgDates(dates []string) any {
 		return nil
 	}
 	return "{" + strings.Join(dates, ",") + "}"
+}
+
+func lockClaim(ctx context.Context, w http.ResponseWriter, c staffauth.Call) bool {
+	if _, err := c.Tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "claim-send:"+c.ID("claimId")); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return false
+	}
+	return true
+}
+
+func agreementHolds(ctx context.Context, w http.ResponseWriter, c staffauth.Call) bool {
+	err := claimsagreement.RequireClaimsAgreement(ctx, c.Tx, c.PracticeID)
+	if err == nil {
+		return true
+	}
+	if !claimsagreement.WriteRefusal(w, err) {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+	}
+	return false
 }

@@ -33,8 +33,15 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['certification_statement_recorded', 'Certification Statement date recorded for Amara', 'Certification Statement date recorded for a Staff member'],
 	['claim_draft_deleted', 'Claim draft for Amara deleted', 'Claim draft for the Client deleted'],
 	['claim_drafted', 'Claim drafted for Amara', 'Claim drafted for the Client'],
+	[
+		'claim_file_received',
+		"Payer's answer received for the Claim for Amara",
+		"Payer's answer received for the Claim for the Client"
+	],
 	['claim_not_sent', 'Claim for Amara not sent', 'Claim for the Client not sent'],
+	['claim_refiled', 'Claim for Amara made ready to file again', 'Claim for the Client made ready to file again'],
 	['claim_send_failed', 'Claim for Amara could not be sent', 'Claim for the Client could not be sent'],
+	['claim_status_checked', 'Claim for Amara checked with the payer', 'Claim for the Client checked with the payer'],
 	['claim_submitted', 'Claim for Amara sent', 'Claim for the Client sent'],
 	['clients_exported', 'Clients downloaded', 'Clients downloaded'],
 	['consultation_request_added', 'Consultation request added as a Client', 'Consultation request added as a Client'],

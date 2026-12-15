@@ -1,0 +1,456 @@
+package claim
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/superbill"
+)
+
+// The states a Claim stands in, derived from its newest version and what came
+// back (spec #3461, user story 59).
+const (
+	StateNotSent     = "not_sent"
+	StateNotAccepted = "not_accepted"
+	StateWithPayer   = "with_payer"
+	StatePaid        = "paid"
+	StatePaidInPart  = "paid_in_part"
+	StateNotPaid     = "not_paid"
+	StateCannotSend  = "cannot_send_again"
+)
+
+// The one action a status offers. The screen turns a code it can act on into a
+// button and shows the rest as words.
+const (
+	ActionSend        = "send"
+	ActionSendAgain   = "send_again"
+	ActionRefile      = "refile"
+	ActionCheckStatus = "check_status"
+	ActionCorrect     = "correct"
+)
+
+const (
+	adjustmentContractual = "45"
+	msgNoReason           = "The payer did not say why. Call the payer to find out."
+)
+
+// StatusAction is the one next step.
+type StatusAction struct {
+	Code string `json:"code"`
+	Text string `json:"text"`
+}
+
+// StatusDeadline is the one date to act by, from the rates file.
+type StatusDeadline struct {
+	Label string `json:"label"`
+	Date  string `json:"date"`
+}
+
+// StatusCheck is the newest answer to "Check status".
+type StatusCheck struct {
+	CheckedAt time.Time `json:"checkedAt"`
+	Found     bool      `json:"found"`
+	Text      string    `json:"text"`
+}
+
+// Standing is where a Claim stands: one label, one reason in plain words,
+// one action and one deadline. Action and Deadline are absent where there is
+// nothing to do or the rates file states no date.
+type Standing struct {
+	State         string          `json:"state"`
+	Label         string          `json:"label"`
+	Reason        string          `json:"reason"`
+	Action        *StatusAction   `json:"action,omitempty"`
+	Deadline      *StatusDeadline `json:"deadline,omitempty"`
+	TriesLeft     *int            `json:"correctionsLeft,omitempty"`
+	PaidCents     *int64          `json:"paidCents,omitempty"`
+	ExpectedCents int64           `json:"expectedCents"`
+	LastCheck     *StatusCheck    `json:"lastCheck,omitempty"`
+}
+
+type statusInput struct {
+	practiceID, claimID, versionID, versionStatus string
+	lines                                         []Line
+	submission                                    *Submission
+}
+
+type returned struct {
+	ackFound     bool
+	ackAccepted  bool
+	ackMessages  []acknowledgmentMessage
+	paid         int64
+	paymentCount int
+	paidOn       string
+	adjustments  []adjustment
+	remarks      []string
+}
+
+func dollars(cents int64) string {
+	return fmt.Sprintf("$%d.%02d", cents/100, cents%100)
+}
+
+func prettyDate(date string) string {
+	t, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		// coverage:ignore reason: every date given here is a YYYY-MM-DD the database or the rates file wrote
+		return date
+	}
+	return t.Format("Jan 2, 2006")
+}
+
+func expectedTotal(lines []Line) int64 {
+	var total int64
+	for _, l := range lines {
+		if l.ExpectedCents != nil {
+			total += int64(*l.ExpectedCents)
+		}
+	}
+	return total
+}
+
+func earliestService(lines []Line) string {
+	first := ""
+	for _, l := range lines {
+		if first == "" || l.ServiceDate < first {
+			first = l.ServiceDate
+		}
+	}
+	return first
+}
+
+func loadReturned(ctx context.Context, tx *sql.Tx, versionID string) (returned, error) {
+	var r returned
+	var messages []byte
+	err := tx.QueryRowContext(ctx,
+		`SELECT accepted, messages FROM claim_acknowledgments WHERE version_id = $1 ORDER BY received_at DESC, id DESC LIMIT 1`, versionID,
+	).Scan(&r.ackAccepted, &messages)
+	switch {
+	case err == nil:
+		r.ackFound = true
+		if err := json.Unmarshal(messages, &r.ackMessages); err != nil {
+			// coverage:ignore reason: the column is written by this package as a JSON array
+			return r, wrap(err)
+		}
+	case !errors.Is(err, sql.ErrNoRows):
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return r, wrap(err)
+	}
+
+	rows, err := tx.QueryContext(ctx,
+		`SELECT p.paid_cents, p.adjustments, p.remark_codes, COALESCE(p.paid_on, p.received_at::date)::text
+		   FROM claim_payments p WHERE p.version_id = $1 ORDER BY p.received_at, p.id`, versionID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return r, wrap(err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var cents int64
+		var adjustments, remarks []byte
+		var paidOn string
+		if err := rows.Scan(&cents, &adjustments, &remarks, &paidOn); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return r, wrap(err)
+		}
+		r.paid += cents
+		r.paymentCount++
+		r.paidOn = paidOn
+		if err := appendCodes(&r, adjustments, remarks); err != nil {
+			// coverage:ignore reason: the columns are written by this package as JSON arrays
+			return r, err
+		}
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return r, wrap(err)
+	}
+	_ = rows.Close()
+
+	lineRows, err := tx.QueryContext(ctx,
+		`SELECT pl.adjustments, pl.remark_codes
+		   FROM claim_payment_lines pl
+		   JOIN claim_payments p ON p.id = pl.payment_id
+		   LEFT JOIN claim_lines cl ON cl.id = pl.line_id
+		  WHERE p.version_id = $1
+		  ORDER BY p.received_at, cl.position NULLS LAST, pl.control_number`, versionID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return r, wrap(err)
+	}
+	defer func() { _ = lineRows.Close() }()
+	for lineRows.Next() {
+		var adjustments, remarks []byte
+		if err := lineRows.Scan(&adjustments, &remarks); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return r, wrap(err)
+		}
+		if err := appendCodes(&r, adjustments, remarks); err != nil {
+			// coverage:ignore reason: the columns are written by this package as JSON arrays
+			return r, err
+		}
+	}
+	// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+	return r, wrap(lineRows.Err())
+}
+
+func appendCodes(r *returned, adjustments, remarks []byte) error {
+	var a []adjustment
+	var codes []string
+	if err := json.Unmarshal(adjustments, &a); err != nil {
+		// coverage:ignore reason: the column is written by this package as a JSON array
+		return wrap(err)
+	}
+	if err := json.Unmarshal(remarks, &codes); err != nil {
+		// coverage:ignore reason: the column is written by this package as a JSON array
+		return wrap(err)
+	}
+	r.adjustments = append(r.adjustments, a...)
+	r.remarks = append(r.remarks, codes...)
+	return nil
+}
+
+// reasonFor is the one reason a payer's codes give, in plain words: the first
+// adjustment that is not the ordinary cut to the payer's own rate, or that
+// cut when it is all there is. A code the rates file has no words for is
+// shown with the payer's own wording beside it, never alone.
+func reasonFor(file payerrates.File, r returned) string {
+	var chosen *adjustment
+	for i := range r.adjustments {
+		if r.adjustments[i].Code != adjustmentContractual {
+			chosen = &r.adjustments[i]
+			break
+		}
+	}
+	if chosen == nil && len(r.adjustments) > 0 {
+		chosen = &r.adjustments[0]
+	}
+	if chosen == nil {
+		return ""
+	}
+	var reason string
+	if known, ok := file.Adjustment(payerrates.CARC, chosen.Code); ok {
+		reason = known.Plain
+	} else {
+		reason = "The payer gave code " + chosen.Code + ", which DoulaCloud has no plain words for yet."
+		if chosen.Description != "" {
+			reason += " The payer says: " + chosen.Description
+		} else if words := payerWords(r.ackMessages); words != "" {
+			reason += " The payer says: " + words
+		}
+	}
+	for _, code := range r.remarks {
+		if known, ok := file.Adjustment(payerrates.RARC, code); ok {
+			return reason + " " + known.Plain
+		}
+	}
+	return reason
+}
+
+func payerWords(messages []acknowledgmentMessage) string {
+	var words []string
+	for _, m := range messages {
+		if m.Message != "" && !slices.Contains(words, m.Message) {
+			words = append(words, m.Message)
+		}
+	}
+	return strings.Join(words, "; ")
+}
+
+// deriveStatus is the Claim's standing, derived on every read from the newest
+// version, its send and what came back. Nothing is stored, so a corrected
+// rates file corrects what is shown.
+func deriveStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, error) {
+	st := Standing{ExpectedCents: expectedTotal(in.lines)}
+	file := payerrates.Must()
+	payerName := ""
+	var filing *payerrates.Filing
+	if len(in.lines) > 0 {
+		payer, _ := file.Payer(in.lines[0].PayerID)
+		payerName, filing = payer.Name, payer.Filing
+	}
+	today, err := superbill.PracticeToday(ctx, tx, in.practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, wrap(err)
+	}
+	deadline, lastDay := sendDeadline(filing, earliestService(in.lines), today)
+
+	notSent := func(reason string, action *StatusAction) (Standing, error) {
+		st.State, st.Label, st.Reason, st.Action = StateNotSent, "Not sent", reason, action
+		return applyDeadline(st, deadline, lastDay, today), nil
+	}
+	if in.versionStatus == StatusDraft {
+		return notSent("This Claim has not been sent.", &StatusAction{Code: ActionSend, Text: "Send the Claim"})
+	}
+	sub := in.submission
+	switch {
+	case sub == nil || sub.Status == SubmissionSending:
+		return notSent("The Claim is on its way to the clearinghouse. This takes a few minutes.", nil)
+	case sub.Status == SubmissionFailed:
+		return notSent("The Claim did not reach the clearinghouse. Nothing was filed.", &StatusAction{Code: ActionSendAgain, Text: "Send again"})
+	case sub.Status == SubmissionNotSent:
+		return notSent(
+			"The clearinghouse refused the Claim before the payer saw it: "+strings.Join(sub.NotSentReasons, "; ")+".",
+			&StatusAction{Code: ActionRefile, Text: "Fix what is listed, then file it again"})
+	}
+
+	got, err := loadReturned(ctx, tx, in.versionID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, err
+	}
+	var since *time.Time
+	if err := tx.QueryRowContext(ctx, `SELECT frozen_at FROM claim_versions WHERE id = $1`, in.versionID).Scan(&since); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, wrap(err)
+	}
+	last, asked, err := loadLastCheck(ctx, tx, in.versionID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, err
+	}
+	if asked {
+		st.LastCheck = &last
+	}
+
+	switch {
+	case got.paymentCount > 0:
+		return derivePaid(ctx, tx, in, st, got, file, filing)
+	case got.ackFound && !got.ackAccepted:
+		st.State, st.Label = StateNotAccepted, "Not accepted by "+payerName
+		st.Reason = payerWords(got.ackMessages)
+		if st.Reason == "" {
+			st.Reason = msgNoReason
+		}
+		st.Action = &StatusAction{Code: ActionRefile, Text: "Fix what is wrong, then file it again"}
+		return applyDeadline(st, deadline, lastDay, today), nil
+	}
+	st.State = StateWithPayer
+	st.Label = "With " + payerName
+	if since != nil {
+		st.Label += " since " + prettyDate(since.UTC().Format(time.DateOnly))
+	}
+	st.Reason = "The payer has the Claim and has not paid it yet."
+	if asked {
+		st.Reason = "Last checked " + prettyDate(last.CheckedAt.UTC().Format(time.DateOnly)) + ". " + last.Text
+	}
+	st.Action = &StatusAction{Code: ActionCheckStatus, Text: "Check status"}
+	return st, nil
+}
+
+func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, got returned, file payerrates.File, filing *payerrates.Filing) (Standing, error) {
+	paid := got.paid
+	st.PaidCents = &paid
+	reason := reasonFor(file, got)
+	switch {
+	case paid > 0 && paid >= st.ExpectedCents:
+		st.State, st.Label = StatePaid, "Paid"
+		st.Reason = "The payer paid " + dollars(paid) + " on " + prettyDate(got.paidOn) + "."
+		return st, nil
+	case paid > 0:
+		st.State, st.Label = StatePaidInPart, "Paid in part ("+dollars(paid)+" of "+dollars(st.ExpectedCents)+")"
+	default:
+		st.State, st.Label = StateNotPaid, "Not paid"
+	}
+	if reason == "" {
+		reason = msgNoReason
+	}
+	st.Reason = reason
+
+	var corrections int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*)::int FROM claim_versions WHERE claim_id = $1 AND frequency_code = $2`,
+		in.claimID, FrequencyCorrection).Scan(&corrections); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, wrap(err)
+	}
+	today, err := superbill.PracticeToday(ctx, tx, in.practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, wrap(err)
+	}
+	if filing != nil && filing.CorrectionTries > 0 {
+		left := max(filing.CorrectionTries-corrections, 0)
+		st.TriesLeft = &left
+	}
+	if by, ok := filing.CorrectBy(got.paidOn); ok {
+		st.Deadline = &StatusDeadline{Label: "Correct by", Date: by}
+		if by < today {
+			return cannotSend(st, "The time to correct this Claim ended on "+prettyDate(by)+"."), nil
+		}
+	}
+	if st.TriesLeft != nil && *st.TriesLeft == 0 {
+		return cannotSend(st, fmt.Sprintf("The payer accepts %d corrections of a Claim, and this one has used them.", filing.CorrectionTries)), nil
+	}
+	st.Action = &StatusAction{Code: ActionCorrect, Text: "Correct the Claim and send it again"}
+	return st, nil
+}
+
+func cannotSend(st Standing, why string) Standing {
+	st.State, st.Label, st.Reason = StateCannotSend, "Can't be sent again", why+" "+st.Reason
+	st.Action, st.Deadline = nil, nil
+	return st
+}
+
+// sendDeadline is the date to send by and whether the last day it could be
+// paid has passed, from the payer's filing windows. Both are empty where the
+// rates file states none.
+func sendDeadline(filing *payerrates.Filing, dateOfService, today string) (*StatusDeadline, string) {
+	timely, hasTimely := filing.TimelyBy(dateOfService)
+	final, hasFinal := filing.FinalBy(dateOfService)
+	switch {
+	case hasTimely && today <= timely:
+		return &StatusDeadline{Label: "Send by", Date: timely}, final
+	case hasFinal && today <= final:
+		return &StatusDeadline{Label: "Last day it can be paid", Date: final}, final
+	case hasTimely:
+		return &StatusDeadline{Label: "Send by", Date: timely}, final
+	}
+	return nil, final
+}
+
+func applyDeadline(st Standing, deadline *StatusDeadline, lastDay, today string) Standing {
+	if lastDay != "" && today > lastDay {
+		st.State, st.Label, st.Action, st.Deadline = StateCannotSend, "Can't be sent again", nil, nil
+		st.Reason = "The last day this care could be paid for was " + prettyDate(lastDay) + ". " + st.Reason
+		return st
+	}
+	st.Deadline = deadline
+	return st
+}
+
+func loadLastCheck(ctx context.Context, tx *sql.Tx, versionID string) (StatusCheck, bool, error) {
+	var c StatusCheck
+	var category, status sql.NullString
+	err := tx.QueryRowContext(ctx,
+		`SELECT checked_at, found, category, status FROM claim_status_checks WHERE version_id = $1 ORDER BY checked_at DESC, id DESC LIMIT 1`, versionID,
+	).Scan(&c.CheckedAt, &c.Found, &category, &status)
+	if errors.Is(err, sql.ErrNoRows) {
+		return c, false, nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return c, false, wrap(err)
+	}
+	c.Text = "The payer has no record of this Claim yet."
+	if words := strings.Join(nonEmpty(category.String, status.String), ": "); c.Found && words != "" {
+		c.Text = words + "."
+	}
+	return c, true, nil
+}
+
+func nonEmpty(items ...string) []string {
+	var out []string
+	for _, item := range items {
+		if item != "" {
+			out = append(out, item)
+		}
+	}
+	return out
+}

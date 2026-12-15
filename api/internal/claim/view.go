@@ -105,7 +105,35 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 			v.Submission = &sub
 		}
 	}
+	if v.ClaimStatus, err = deriveStatus(ctx, tx, statusInput{
+		practiceID: practiceID, claimID: claimID, versionID: v.VersionID, versionStatus: v.Status, lines: v.Lines, submission: v.Submission,
+	}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
 	return v, nil
+}
+
+// summaryStatus is a Claim's standing for a list row, without the Check a full
+// read runs.
+func summaryStatus(ctx context.Context, tx *sql.Tx, practiceID, claimID, versionID, versionStatus string) (Standing, error) {
+	lines, err := loadLines(ctx, tx, versionID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Standing{}, err
+	}
+	in := statusInput{practiceID: practiceID, claimID: claimID, versionID: versionID, versionStatus: versionStatus, lines: lines}
+	if versionStatus == StatusFrozen {
+		sub, found, err := loadSubmission(ctx, tx, versionID, lines)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return Standing{}, err
+		}
+		if found {
+			in.submission = &sub
+		}
+	}
+	return deriveStatus(ctx, tx, in)
 }
 
 func writeView(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
@@ -144,7 +172,7 @@ func ListHandler() http.Handler {
 			return
 		}
 		rows, err := c.Tx.QueryContext(r.Context(),
-			`SELECT c.id, v.version, v.status, c.created_at,
+			`SELECT c.id, v.version, v.status, c.created_at, v.id,
 			        (SELECT count(*) FROM claim_lines l WHERE l.version_id = v.id)::int
 			   FROM claims c JOIN claim_versions v ON v.claim_id = c.id
 			  WHERE c.engagement_id = $1 AND c.practice_id = $2
@@ -157,19 +185,32 @@ func ListHandler() http.Handler {
 		}
 		defer func() { _ = rows.Close() }()
 		items := []Summary{}
+		var versionIDs []string
 		for rows.Next() {
 			var s Summary
-			if err := rows.Scan(&s.ClaimID, &s.Version, &s.Status, &s.CreatedAt, &s.LineCount); err != nil {
+			var versionID string
+			if err := rows.Scan(&s.ClaimID, &s.Version, &s.Status, &s.CreatedAt, &versionID, &s.LineCount); err != nil {
 				// coverage:ignore reason: DB scan failure, not exercised by unit tests
 				internalError(w)
 				return
 			}
 			items = append(items, s)
+			versionIDs = append(versionIDs, versionID)
 		}
 		if err := rows.Err(); err != nil {
 			// coverage:ignore reason: DB iteration failure, not exercised by unit tests
 			internalError(w)
 			return
+		}
+		_ = rows.Close()
+		for i := range items {
+			st, err := summaryStatus(r.Context(), c.Tx, c.PracticeID, items[i].ClaimID, versionIDs[i], items[i].Status)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				internalError(w)
+				return
+			}
+			items[i].StatusState, items[i].StatusLabel = st.State, st.Label
 		}
 		apierr.WriteJSON(w, http.StatusOK, ListResponse{Items: items})
 	}, staffauth.EngagementReach("engagement not found"))

@@ -33,6 +33,11 @@ const (
 	doulaName = "Maya Chen"
 
 	diagnosisPrenatal = "Z32.2"
+
+	timelyDay  = "2027-06-08"
+	zipProblem = "Billing provider address needs a ZIP+4"
+	msgDown    = "down"
+	msgSlow    = "slow"
 )
 
 // today is the instant every Scene here runs at: noon Eastern on 2027-03-20.
@@ -40,7 +45,8 @@ var today = time.Date(2027, 3, 20, 16, 0, 0, 0, time.UTC)
 
 type env struct {
 	*fixture.Scene
-	fake *clearinghouse.Fake
+	fake     *clearinghouse.Fake
+	registry *clearinghouse.Registry
 }
 
 // newEnv is an Owner who is also a Doula, at a Practice in Rochester ready to
@@ -57,15 +63,16 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOption) *env {
 	t.Helper()
 	fake := clearinghouse.NewFake()
+	registry := clearinghouse.NewRegistry()
 	mounts := fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
-		claim.Mount(g, ir, claim.WithEligibility(engagement.NewEligibility(fake, liveEnrollment{})))
+		claim.Mount(g, ir, claim.WithEligibility(engagement.NewEligibility(fake, liveEnrollment{})), claim.WithClearinghouse(fake, registry))
 	})
 	all := append([]fixture.SceneOption{
 		fixture.SignedInAs(staff...),
 		fixture.WithEngagement(fixture.DueDate("2027-06-01")), fixture.At(today),
 		fixture.AlsoMounting(fixture.Routes(claimsagreement.Mount)),
 	}, opts...)
-	e := &env{Scene: fixture.NewScene(t, mounts, all...), fake: fake}
+	e := &env{Scene: fixture.NewScene(t, mounts, all...), fake: fake, registry: registry}
 	e.Exec(`UPDATE practices SET billing_npi = $1, billing_address_locality = 'Rochester' WHERE id = $2`, groupNPI, e.Practice.ID)
 	e.Exec(`UPDATE staff SET npi = $1 WHERE id = $2`, doulaNPI, e.Staff.ID)
 	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01' WHERE id = $1`, e.Engagement.Client.ID)
@@ -196,7 +203,7 @@ func TestDraft_FillsALineFromTheRatesFileAndIsReadyToSend(t *testing.T) {
 	if l.RateEffectiveFrom == nil || *l.RateEffectiveFrom != "2024-03-01" || len(l.Limits) != 2 || l.PayerID != "medicaid-ny" {
 		t.Fatalf("checked against = %+v", l)
 	}
-	if l.TimelyBy == nil || *l.TimelyBy != "2027-06-08" || l.DaysLeft == nil || *l.DaysLeft != 80 {
+	if l.TimelyBy == nil || *l.TimelyBy != timelyDay || l.DaysLeft == nil || *l.DaysLeft != 80 {
 		t.Fatalf("deadline = %v days left %v", l.TimelyBy, l.DaysLeft)
 	}
 	if v.Version != 1 || v.FrequencyCode != "1" || v.Status != "draft" || v.EnrollmentPending {
@@ -566,6 +573,9 @@ func TestWho_Acts(t *testing.T) {
 		reqtest.ExpectStatus(t, http.MethodGet, e.base(), http.StatusForbidden, e.SignedIn)
 		reqtest.ExpectStatus(t, http.MethodGet, e.base()+"/00000000-0000-0000-0000-000000000000", http.StatusForbidden, e.SignedIn)
 		reqtest.ExpectStatus(t, http.MethodDelete, e.base()+"/00000000-0000-0000-0000-000000000000", http.StatusForbidden, e.SignedIn)
+		reqtest.ExpectStatus(t, http.MethodPost, e.base()+"/00000000-0000-0000-0000-000000000000/check-status", http.StatusForbidden, e.SignedIn)
+		reqtest.ExpectStatus(t, http.MethodPost, e.base()+"/00000000-0000-0000-0000-000000000000/refile", http.StatusForbidden, e.SignedIn,
+			reqtest.Header("Idempotency-Key", "no-role-refile"))
 		reqtest.ExpectStatus(t, http.MethodPut, e.base()+"/00000000-0000-0000-0000-000000000000/lines/00000000-0000-0000-0000-000000000000/practitioner-attestation", http.StatusForbidden, e.SignedIn)
 	})
 	t.Run("a contractor Doula only where she holds an Attachment", func(t *testing.T) {

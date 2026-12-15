@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -387,18 +388,40 @@ type ClaimAcknowledgment struct {
 	Raw              []byte
 }
 
+// Rejected reports whether the payer refused the claim before adjudicating
+// it: a status category the payer uses to return a claim unprocessed, for
+// missing or invalid information, or for an error. Everything else
+// (received, accepted, finalized, pending) is the payer holding the claim.
+func (a ClaimAcknowledgment) Rejected() bool {
+	for _, s := range a.Statuses {
+		switch s.CategoryCode {
+		case "A3", "A4", "A6", "A7", "A8":
+			return true
+		}
+		if strings.HasPrefix(s.CategoryCode, "E") {
+			return true
+		}
+	}
+	return false
+}
+
 // Adjustment is one reduction the payer made, in the payer's codes.
+// Description is the payer's own wording for it, when the response carries
+// any.
 type Adjustment struct {
 	GroupCode   string
 	ReasonCode  string
 	AmountCents int64
+	Description string
 }
 
-// RemittedLine is what the payer paid on one line.
+// RemittedLine is what the payer paid on one line. RemarkCodes are the
+// payer's remittance advice remark codes for the line.
 type RemittedLine struct {
 	ControlNumber string
 	PaidCents     int64
 	Adjustments   []Adjustment
+	RemarkCodes   []string
 }
 
 // RemittedClaim is what the payer paid on one claim.
@@ -408,6 +431,7 @@ type RemittedClaim struct {
 	StatusCode           string
 	PaidCents            int64
 	Adjustments          []Adjustment
+	RemarkCodes          []string
 	Lines                []RemittedLine
 }
 

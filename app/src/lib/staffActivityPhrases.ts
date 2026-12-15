@@ -142,6 +142,9 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	eligibility_override: (name) => `Coverage for ${client(name)} confirmed another way`,
 	claim_not_sent: (name) => `Claim for ${client(name)} not sent`,
 	claim_send_failed: (name) => `Claim for ${client(name)} could not be sent`,
+	claim_file_received: (name) => `Payer's answer received for the Claim for ${client(name)}`,
+	claim_status_checked: (name) => `Claim for ${client(name)} checked with the payer`,
+	claim_refiled: (name) => `Claim for ${client(name)} made ready to file again`,
 	// #2271: the row's Detail names the Doula; neither names the fee.
 	contractor_fee_paid: (name) => `Doula paid for ${clients(name)} care`,
 	contractor_fee_payment_reversed: (name) => `Doula payment for ${clients(name)} care removed`,
@@ -312,6 +315,9 @@ const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> 
 	eligibility_override: fixedOwn('Coverage confirmed another way'),
 	claim_not_sent: fixedOwn('Claim not sent'),
 	claim_send_failed: fixedOwn('Claim could not be sent'),
+	claim_file_received: fixedOwn("Payer's answer received for the Claim"),
+	claim_status_checked: fixedOwn('Claim checked with the payer'),
+	claim_refiled: fixedOwn('Claim made ready to file again'),
 	contractor_fee_paid: fixedOwn('Doula paid'),
 	contractor_fee_payment_reversed: fixedOwn('Doula payment removed'),
 

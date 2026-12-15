@@ -134,6 +134,9 @@ type View struct {
 	EnrollmentPending bool `json:"enrollmentPending"`
 	// Submission is what became of the send, absent for a draft.
 	Submission *Submission `json:"submission,omitempty"`
+	// ClaimStatus is where the Claim stands: one label, reason, action and
+	// deadline (#3475).
+	ClaimStatus Standing `json:"claimStatus"`
 }
 
 // Summary is one row of an Engagement's Claim list.
@@ -143,6 +146,9 @@ type Summary struct {
 	Status    string    `json:"status"`
 	LineCount int       `json:"lineCount"`
 	CreatedAt time.Time `json:"createdAt"`
+	// StatusState and StatusLabel are where the Claim stands (#3475).
+	StatusState string `json:"statusState"`
+	StatusLabel string `json:"statusLabel"`
 }
 
 // ListResponse is an Engagement's Claims, newest first.

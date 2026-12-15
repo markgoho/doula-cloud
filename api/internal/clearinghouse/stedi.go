@@ -684,6 +684,9 @@ func (s *Stedi) RetrieveRemittance(ctx context.Context, transactionID string) (R
 						ControlNumber string           `json:"lineItemControlNumber"`
 						Paid          cents            `json:"lineItemProviderPaymentAmount"`
 						Adjustments   []adjustmentJSON `json:"serviceAdjustments"`
+						Remarks       []struct {
+							Code string `json:"remarkCode"`
+						} `json:"healthCareCheckRemarkCodes"`
 					} `json:"serviceLines"`
 				} `json:"paymentInfo"`
 			} `json:"detailInfo"`
@@ -704,7 +707,11 @@ func (s *Stedi) RetrieveRemittance(ctx context.Context, transactionID string) (R
 					StatusCode: p.ClaimPaymentInfo.Status, PaidCents: int64(p.ClaimPaymentInfo.Paid), Adjustments: adjustments(p.ClaimAdjustments),
 				}
 				for _, l := range p.ServiceLines {
-					claim.Lines = append(claim.Lines, RemittedLine{ControlNumber: l.ControlNumber, PaidCents: int64(l.Paid), Adjustments: adjustments(l.Adjustments)})
+					line := RemittedLine{ControlNumber: l.ControlNumber, PaidCents: int64(l.Paid), Adjustments: adjustments(l.Adjustments)}
+					for _, r := range l.Remarks {
+						line.RemarkCodes = append(line.RemarkCodes, r.Code)
+					}
+					claim.Lines = append(claim.Lines, line)
 				}
 				out.Claims = append(out.Claims, claim)
 			}

@@ -57,7 +57,8 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	billing.Mount(g, ir, d.StripeClient, termsIn(d.legalHistory()))
 	payments.Mount(g, ir, d.PaymentsClient, d.NudgeEnqueuer, d.DB, d.StripePublishableKey)
 	superbill.Mount(g, ir)
-	claim.Mount(g, ir, claim.WithEligibility(engagement.NewEligibility(d.Clearinghouse, payerenrollment.Enrollment{})))
+	claim.Mount(g, ir, claim.WithEligibility(engagement.NewEligibility(d.Clearinghouse, payerenrollment.Enrollment{})),
+		claim.WithClearinghouse(d.Clearinghouse, d.ClearinghouseEvents))
 	superbill.MountPortal(g, ir, d.DB)
 	website.Mount(g, ir, d.NudgeEnqueuer)
 	requestlink.Mount(g, ir, d.NudgeEnqueuer)

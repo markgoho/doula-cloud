@@ -1,6 +1,7 @@
 package claim
 
 import (
+	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/staffauth"
@@ -28,12 +29,29 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, opts ...Option) {
 	ir.Exempt("DELETE "+engagementBase+"/{claimId}",
 		"deleting a draft that is already gone refuses with a 404 and changes nothing",
 		true, DeleteHandler())
+	if o.client != nil {
+		RegisterResponses(o.events, o.client)
+		ir.Exempt("POST "+engagementBase+"/{claimId}/check-status",
+			"a question to the payer: asking again asks again and records another check with who asked, which is what pressing it twice means",
+			true, CheckStatusHandler(o.client))
+		ir.Replayable("POST "+engagementBase+"/{claimId}/refile", true, RefileHandler())
+	}
 }
 
 // Option configures Mount.
 type Option func(*mountOptions)
 
-type mountOptions struct{ eligibility *engagement.Eligibility }
+type mountOptions struct {
+	eligibility *engagement.Eligibility
+	client      clearinghouse.Client
+	events      *clearinghouse.Registry
+}
+
+// WithClearinghouse gives the Claim what comes back from the payer: the
+// handlers for its acknowledgments and remittances, and "Check status".
+func WithClearinghouse(client clearinghouse.Client, events *clearinghouse.Registry) Option {
+	return func(o *mountOptions) { o.client, o.events = client, events }
+}
 
 // WithEligibility gives the send the checker it runs for each date of service.
 func WithEligibility(e *engagement.Eligibility) Option {

@@ -57,7 +57,15 @@ export const draft: ClaimDraft = {
 		{ code: 'birth_attestation_missing', text: `${longDoula} has not attested that a licensed practitioner attended the birth`, lineId: 'line-2' }
 	],
 	warnings: ['A visit that is not kept is not reimbursed.'],
-	enrollmentPending: true
+	enrollmentPending: true,
+	claimStatus: {
+		state: 'not_sent',
+		label: 'Not sent',
+		reason: 'This Claim has not been sent.',
+		action: { code: 'send', text: 'Send the Claim' },
+		deadline: { label: 'Send by', date: '2027-06-08' },
+		expectedCents: 8437
+	}
 };
 
 export const readyDraft: ClaimDraft = { ...draft, lines: [line(1)], problems: [], warnings: [], enrollmentPending: false };
@@ -85,6 +93,45 @@ export const notSent: ClaimDraft = {
 		timelyBy: '2027-06-08',
 		canSendAgain: false,
 		eligibilityOverriddenByName: longDoula
+	}
+};
+
+export const withPayer: ClaimDraft = {
+	...readyDraft,
+	status: 'frozen',
+	submission: { status: 'sent', requestedAt: '2027-03-20T16:00:00Z', canSendAgain: false },
+	claimStatus: {
+		state: 'with_payer',
+		label: 'With New York Medicaid since Mar 20, 2027',
+		reason: 'The payer has the Claim and has not paid it yet.',
+		action: { code: 'check_status', text: 'Check status' },
+		expectedCents: 8437
+	}
+};
+
+export const paidInPart: ClaimDraft = {
+	...withPayer,
+	claimStatus: {
+		state: 'paid_in_part',
+		label: 'Paid in part ($50.00 of $84.37)',
+		reason: 'The payer counts this service as part of another service it already paid.',
+		action: { code: 'correct', text: 'Correct the Claim and send it again' },
+		deadline: { label: 'Correct by', date: '2027-05-17' },
+		correctionsLeft: 2,
+		paidCents: 5000,
+		expectedCents: 8437
+	}
+};
+
+export const notAccepted: ClaimDraft = {
+	...withPayer,
+	claimStatus: {
+		state: 'not_accepted',
+		label: 'Not accepted by New York Medicaid',
+		reason: 'Subscriber ID is not on file',
+		action: { code: 'refile', text: 'Fix what is wrong, then file it again' },
+		deadline: { label: 'Send by', date: '2027-06-08' },
+		expectedCents: 8437
 	}
 };
 
@@ -118,6 +165,20 @@ export const fixture: RouteFixture<RouteParameters> = {
 	},
 	readyText: `Claim for ${clientDisplayName}`,
 	variants: [
+		{
+			name: 'The Claim draft screen, with the payer',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(withPayer);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, paid in part',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(paidInPart);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
 		{
 			name: 'The Claim draft screen, ready to send',
 			respond: (path) => {
