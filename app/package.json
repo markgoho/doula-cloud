@@ -3,6 +3,7 @@
 	"private": true,
 	"version": "0.0.1",
 	"type": "module",
+	"trustedDependencies": [],
 	"scripts": {
 		"dev": "vite dev",
 		"dev:full": "bun scripts/development-full.ts",
