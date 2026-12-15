@@ -626,6 +626,18 @@ const (
 	ActionClaimDrafted             EngagementAction = "claim_drafted"
 	ActionClaimDraftDeleted        EngagementAction = "claim_draft_deleted"
 	ActionBirthAttestationRecorded EngagementAction = "birth_attestation_recorded"
+	// ActionClaimSubmitted records a Staff member sending a Claim (#3474): the
+	// version frozen and queued for the clearinghouse. ActionEligibilityOverride
+	// records her stating that coverage was confirmed another way after a check
+	// outage, for the dates she names. ActionClaimNotSent and
+	// ActionClaimSendFailed are DoulaCloud's own: the clearinghouse's edits
+	// refused the Claim, or the send never got through. Each diff holds ids,
+	// dates and the clearinghouse's words about the Claim, so it is sealed
+	// under the Client's key, and each is in staffingActions.
+	ActionClaimSubmitted      EngagementAction = "claim_submitted"
+	ActionEligibilityOverride EngagementAction = "eligibility_override"
+	ActionClaimNotSent        EngagementAction = "claim_not_sent"
+	ActionClaimSendFailed     EngagementAction = "claim_send_failed"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -919,6 +931,11 @@ var staffingActions = map[EngagementAction]bool{
 	ActionClaimDrafted:             true,
 	ActionClaimDraftDeleted:        true,
 	ActionBirthAttestationRecorded: true,
+	// #3474: sending a Claim, and what became of it, is the Practice's.
+	ActionClaimSubmitted:      true,
+	ActionEligibilityOverride: true,
+	ActionClaimNotSent:        true,
+	ActionClaimSendFailed:     true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps

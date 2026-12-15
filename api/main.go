@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/authmail"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/consultationrequest"
@@ -153,6 +154,8 @@ func main() {
 		// coverage:ignore reason: main's wiring; clearinghouse's own tests cover every refusal
 		log.Fatalf("clearinghouse: %v", err)
 	}
+	// coverage:ignore reason: constructs the real clearinghouse client, not exercised by unit tests
+	clearinghouseClient := clearinghouse.NewClient(clearinghouseConfig, nil)
 
 	// coverage:ignore reason: requires a real DATABASE_URL and network access, not exercised by unit tests
 	db, err := dbpool.Open(os.Getenv("DATABASE_URL"))
@@ -404,7 +407,7 @@ func main() {
 		MailgunWebhookSigningKey: os.Getenv("MAILGUN_WEBHOOK_SIGNING_KEY"),
 
 		// coverage:ignore reason: constructs the real clearinghouse client, not exercised by unit tests
-		Clearinghouse:              clearinghouse.NewClient(clearinghouseConfig, nil),
+		Clearinghouse:              clearinghouseClient,
 		ClearinghouseWebhookSecret: clearinghouseConfig.WebhookSecret,
 		ClearinghouseMode:          clearinghouseConfig.Mode,
 		ClearinghouseEvents:        clearinghouse.NewRegistry(),
@@ -440,6 +443,7 @@ func main() {
 		WelcomeCreditsWorker:      welcomeCreditsOutboxWorker,
 		LegalNoticeWorker:         legalNoticeOutboxWorker,
 		FeedbackIssueWorker:       feedbackIssueWorker,
+		ClaimSubmissionWorker:     claim.Worker{Client: clearinghouseClient, Now: now},
 
 		LegalDocuments:  legalHistory,
 		ExpectedOrigins: resolveExpectedOrigins(),

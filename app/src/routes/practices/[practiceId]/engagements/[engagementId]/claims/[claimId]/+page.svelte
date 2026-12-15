@@ -11,6 +11,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
+	import SendClaim from './SendClaim.svelte';
 	import { claimsPath, daysLeftWords, limitWords, loadClaim, type ClaimDraft, type ClaimLine } from '../claim.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -37,6 +38,10 @@
 	const problemsOn = (line: ClaimLine) => draft?.problems.filter((problem) => problem.lineId === line.lineId) ?? [];
 	const wholeClaimProblems = $derived(draft?.problems.filter((problem) => !problem.lineId) ?? []);
 
+	async function reloadClaim() {
+		draft = await loadClaim(practiceId, engagementId, claimId);
+	}
+
 	async function attest(line: ClaimLine) {
 		attestError = '';
 		const response = await apiFetchWithSession(
@@ -56,7 +61,9 @@
 		{#if draft}
 			{@const claim = draft}
 			<stack-l space="var(--space-5)">
-				{#if claim.problems.length === 0}
+				{#if claim.status === 'frozen'}
+					<Notice variant="info" message="This Claim was sent, so it can no longer be changed." />
+				{:else if claim.problems.length === 0}
 					<Notice variant="info" message="Nothing stands in the way of sending this Claim." />
 				{:else}
 					<Notice variant="info" message="This Claim cannot be sent yet. Each reason is below, with the line it is about." />
@@ -114,6 +121,7 @@
 						{/if}
 					</section>
 				{/each}
+				<SendClaim {claim} sendPath="{claimsPath(practiceId, engagementId)}/{claimId}/send" onChange={(next) => (draft = next)} reload={reloadClaim} />
 				{#if attestError}
 					<Notice variant="error" message={attestError} />
 				{/if}

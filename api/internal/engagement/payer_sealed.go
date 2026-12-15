@@ -62,6 +62,18 @@ func recordSealedFactAs(ctx context.Context, tx *sql.Tx, practiceID, engagementI
 	return nil
 }
 
+// RecordSealedFact is recordSealedFactAs for a package that records a fact
+// about an Engagement from outside this one (#3474's Claim send): it finds
+// the Engagement's Client and seals the diff under her key.
+func RecordSealedFact(ctx context.Context, tx *sql.Tx, practiceID, engagementID string, actor activity.Actor, action activity.EngagementAction, diff map[string]any) error {
+	var clientID string
+	if err := tx.QueryRowContext(ctx, `SELECT client_id FROM engagements WHERE id = $1 AND practice_id = $2`, engagementID, practiceID).Scan(&clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("engagement: read client for %s: %w", action, err)
+	}
+	return recordSealedFactAs(ctx, tx, practiceID, engagementID, clientID, actor, action, diff)
+}
+
 // openSealedEntries opens every sealed diff on a page of the Engagement's
 // ledger with the Engagement's Client's key, and writes the sentence a Payer
 // action says from what it opened. A diff whose key is gone reads as

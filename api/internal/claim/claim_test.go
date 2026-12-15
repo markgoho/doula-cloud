@@ -11,9 +11,13 @@ import (
 
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/claimsagreement"
+	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/superbill"
 	"doula-cloud/api/internal/testdb"
 )
@@ -36,6 +40,7 @@ var today = time.Date(2027, 3, 20, 16, 0, 0, 0, time.UTC)
 
 type env struct {
 	*fixture.Scene
+	fake *clearinghouse.Fake
 }
 
 // newEnv is an Owner who is also a Doula, at a Practice in Rochester ready to
@@ -51,21 +56,25 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 // who is not her accepts the agreement.
 func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOption) *env {
 	t.Helper()
-	mounts := fixture.Routes(claim.Mount)
+	fake := clearinghouse.NewFake()
+	mounts := fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
+		claim.Mount(g, ir, claim.WithEligibility(engagement.NewEligibility(fake, liveEnrollment{})))
+	})
 	all := append([]fixture.SceneOption{
 		fixture.SignedInAs(staff...),
 		fixture.WithEngagement(fixture.DueDate("2027-06-01")), fixture.At(today),
 		fixture.AlsoMounting(fixture.Routes(claimsagreement.Mount)),
 	}, opts...)
-	e := &env{fixture.NewScene(t, mounts, all...)}
+	e := &env{Scene: fixture.NewScene(t, mounts, all...), fake: fake}
 	e.Exec(`UPDATE practices SET billing_npi = $1, billing_address_locality = 'Rochester' WHERE id = $2`, groupNPI, e.Practice.ID)
 	e.Exec(`UPDATE staff SET npi = $1 WHERE id = $2`, doulaNPI, e.Staff.ID)
+	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01' WHERE id = $1`, e.Engagement.Client.ID)
 	e.enrollDoula(e.Staff.ID, "medicaid-ny")
 	e.Exec(`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at, live_from)
 	        VALUES ($1, 'medicaid-ny', 'claims', 'live', now(), now(), '2027-01-02')`, e.Practice.ID)
 	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/billing-setup/agreement"), http.StatusOK, e.As(e.Colleague(fixture.Owner())),
 		reqtest.JSON(claimsagreement.AcceptRequest{BAAVersion: claimsagreement.BAAVersion, ConsentVersion: claimsagreement.ConsentVersion}))
-	e.payer("medicaid_ffs", "", "2027-01-01", true)
+	e.payer("medicaid_ffs", "medicaid-ny", "2027-01-01", true)
 	return e
 }
 

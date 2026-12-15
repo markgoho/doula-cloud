@@ -232,6 +232,11 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionClaimDrafted,
 		activity.ActionClaimDraftDeleted,
 		activity.ActionBirthAttestationRecorded,
+		// #3474: sending a Claim, and what became of it, is the Practice's.
+		activity.ActionClaimSubmitted,
+		activity.ActionEligibilityOverride,
+		activity.ActionClaimNotSent,
+		activity.ActionClaimSendFailed,
 	})
 }
 

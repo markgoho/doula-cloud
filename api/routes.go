@@ -7,6 +7,7 @@ import (
 	"doula-cloud/api/internal/authmail"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clock"
@@ -159,6 +160,9 @@ type Deps struct {
 	// FeedbackIssueWorker is #1524's second worker that mails nobody: it
 	// opens a private GitHub issue for a piece of Feedback.
 	FeedbackIssueWorker feedback.IssueWorker
+	// ClaimSubmissionWorker files a sent Claim version with the
+	// clearinghouse (#3474).
+	ClaimSubmissionWorker claim.Worker
 
 	NudgeEnqueuer   tasknudge.Enqueuer
 	ExpectedOrigins []string

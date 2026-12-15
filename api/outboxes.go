@@ -43,6 +43,8 @@ const (
 	// rather than /notifications because it notifies nobody -- it opens
 	// an issue in a private GitHub repo.
 	feedbackIssueOutboxPath = "/api/internal/feedback/process-issue-outbox"
+	// #3474's filing of a sent Claim version with the clearinghouse.
+	claimSubmissionOutboxPath = "/api/internal/claims/process-submission-outbox"
 	// #1987's sweep of expired idempotency keys, not nudged: a row is
 	// due for deletion 48 hours after it was written, and nobody waits
 	// on that.
@@ -275,6 +277,16 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Door:   outbox.NotificationDoor,
 			Nudge:  tasknudge.FeedbackIssue,
 			Worker: d.FeedbackIssueWorker,
+		},
+		{
+			// #3474's Claim submission, whose write site is claim.SendHandler.
+			// No Door: the worker scopes each row's transaction to its own
+			// Practice, and the table is platform-level like every outbox. No
+			// Nudge: the Claim says Sending until the next tick, and a retry
+			// waits minutes anyway.
+			Path:   claimSubmissionOutboxPath,
+			Door:   outbox.NotificationDoor,
+			Worker: d.ClaimSubmissionWorker,
 		},
 		{
 			// #1987's sweep: deletes every idempotency_keys row past

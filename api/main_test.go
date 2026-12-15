@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
@@ -186,6 +187,7 @@ func testDeps() Deps {
 		SuperbillNoticeWorker:     testSuperbillNoticeOutboxWorker,
 		InvoiceNoticeWorker:       testInvoiceNoticeOutboxWorker,
 		ConsultationRequestWorker: testConsultationRequestOutboxWorker,
+		ClaimSubmissionWorker:     claim.Worker{Client: clearinghouse.NewFake(), Now: time.Now},
 		EngagementRequestWorker:   testEngagementRequestOutboxWorker,
 
 		NudgeEnqueuer:   testNudgeEnqueuer,

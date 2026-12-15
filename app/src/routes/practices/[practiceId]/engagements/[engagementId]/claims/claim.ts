@@ -42,6 +42,18 @@ export interface ClaimProblem {
 	overridable?: boolean;
 }
 
+export interface ClaimSubmission {
+	status: 'sending' | 'sent' | 'not_sent' | 'failed';
+	requestedAt: string;
+	requestedByName?: string;
+	answeredAt?: string;
+	notSentReasons?: string[];
+	timelyBy?: string;
+	canSendAgain: boolean;
+	eligibilityOverriddenByName?: string;
+	eligibilityOverriddenAt?: string;
+}
+
 export interface ClaimDraft {
 	claimId: string;
 	engagementId: string;
@@ -52,6 +64,7 @@ export interface ClaimDraft {
 	problems: ClaimProblem[];
 	warnings: string[];
 	enrollmentPending: boolean;
+	submission?: ClaimSubmission;
 }
 
 export interface ClaimSummary {

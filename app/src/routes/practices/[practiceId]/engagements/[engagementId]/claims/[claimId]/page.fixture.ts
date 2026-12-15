@@ -62,6 +62,37 @@ export const draft: ClaimDraft = {
 
 export const readyDraft: ClaimDraft = { ...draft, lines: [line(1)], problems: [], warnings: [], enrollmentPending: false };
 
+export const unanswered: ClaimDraft = {
+	...readyDraft,
+	problems: [
+		{
+			code: 'payer_not_confirmed',
+			text: 'Coverage on 2027-03-01 could not be confirmed because the eligibility check did not answer',
+			lineId: 'line-1',
+			overridable: true
+		}
+	]
+};
+
+export const notSent: ClaimDraft = {
+	...readyDraft,
+	status: 'frozen',
+	submission: {
+		status: 'not_sent',
+		requestedAt: '2027-03-20T16:00:00Z',
+		requestedByName: longDoula,
+		notSentReasons: ['The billing provider address needs a nine-digit ZIP code', 'The rendering provider NPI is not valid for this payer'],
+		timelyBy: '2027-06-08',
+		canSendAgain: false,
+		eligibilityOverriddenByName: longDoula
+	}
+};
+
+export const sendFailed: ClaimDraft = {
+	...notSent,
+	submission: { status: 'failed', requestedAt: '2027-03-20T16:00:00Z', canSendAgain: true }
+};
+
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Claim draft screen',
 	component: Page,
@@ -91,6 +122,13 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, ready to send',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(readyDraft);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, a Claim the clearinghouse did not take',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(notSent);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		}

@@ -37,7 +37,7 @@ const (
 func stripeNamesNoClient(calls []payments.FakeCall, secrets ...string) []string {
 	var problems []string
 	for _, call := range calls {
-		for _, forbidden := range []string{"Customer", "Invoice", "CreditNote", "Redaction", "OutOfBand"} {
+		for _, forbidden := range []string{"Customer", "Invoice", "CreditNote", "Redaction", "OutOfBand", "Claim", "Payer", "Remittance", "Eligibility"} {
 			if strings.Contains(call.Method, forbidden) {
 				problems = append(problems, fmt.Sprintf("%s: a %s call", call.Method, strings.ToLower(forbidden)))
 			}

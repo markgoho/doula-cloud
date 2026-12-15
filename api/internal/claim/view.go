@@ -94,10 +94,21 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 	}
 	v.Problems, v.Warnings, v.EnrollmentPending = result.Problems, result.Warnings, result.EnrollmentPending
 	v.Lines = result.Lines
+	if v.Status == StatusFrozen {
+		v.Problems = []Problem{}
+		sub, found, err := loadSubmission(ctx, tx, v.VersionID, v.Lines)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
+		if found {
+			v.Submission = &sub
+		}
+	}
 	return v, nil
 }
 
-func writeView(w http.ResponseWriter, r *http.Request, c staffauth.Call, status int) {
+func writeView(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 	view, err := loadView(r.Context(), c.Tx, c.PracticeID, c.ID("claimId"))
 	if errors.Is(err, errNoClaim) {
 		apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
@@ -112,7 +123,7 @@ func writeView(w http.ResponseWriter, r *http.Request, c staffauth.Call, status 
 		apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
 		return
 	}
-	apierr.WriteJSON(w, status, view)
+	apierr.WriteJSON(w, http.StatusOK, view)
 }
 
 // GetHandler reads one Claim with its newest version and what stands between
@@ -122,7 +133,7 @@ func GetHandler() http.Handler {
 		if refuseRole(w, c.Reader) {
 			return
 		}
-		writeView(w, r, c, http.StatusOK)
+		writeView(w, r, c)
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
 }
 
@@ -250,7 +261,7 @@ func AttestHandler() http.Handler {
 			return
 		}
 		if attested {
-			writeView(w, r, c, http.StatusOK)
+			writeView(w, r, c)
 			return
 		}
 		if _, err := c.Tx.ExecContext(r.Context(),
@@ -265,6 +276,6 @@ func AttestHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		writeView(w, r, c, http.StatusOK)
+		writeView(w, r, c)
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"), staffauth.PathID("line", "lineId"))
 }

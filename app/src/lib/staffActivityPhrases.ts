@@ -138,6 +138,10 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	claim_drafted: (name) => `Claim drafted for ${client(name)}`,
 	claim_draft_deleted: (name) => `Claim draft for ${client(name)} deleted`,
 	birth_attestation_recorded: (name) => `Birth attestation recorded for ${client(name)}`,
+	claim_submitted: (name) => `Claim for ${client(name)} sent`,
+	eligibility_override: (name) => `Coverage for ${client(name)} confirmed another way`,
+	claim_not_sent: (name) => `Claim for ${client(name)} not sent`,
+	claim_send_failed: (name) => `Claim for ${client(name)} could not be sent`,
 	// #2271: the row's Detail names the Doula; neither names the fee.
 	contractor_fee_paid: (name) => `Doula paid for ${clients(name)} care`,
 	contractor_fee_payment_reversed: (name) => `Doula payment for ${clients(name)} care removed`,
@@ -303,6 +307,10 @@ const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> 
 	claim_drafted: fixedOwn('Claim drafted'),
 	claim_draft_deleted: fixedOwn('Claim draft deleted'),
 	birth_attestation_recorded: fixedOwn('Birth attestation recorded'),
+	claim_submitted: fixedOwn('Claim sent'),
+	eligibility_override: fixedOwn('Coverage confirmed another way'),
+	claim_not_sent: fixedOwn('Claim not sent'),
+	claim_send_failed: fixedOwn('Claim could not be sent'),
 	contractor_fee_paid: fixedOwn('Doula paid'),
 	contractor_fee_payment_reversed: fixedOwn('Doula payment removed'),
 

@@ -132,6 +132,8 @@ type View struct {
 	// enrollment with the Payer yet: the draft stands and the lines'
 	// DaysLeft says how long it has.
 	EnrollmentPending bool `json:"enrollmentPending"`
+	// Submission is what became of the send, absent for a draft.
+	Submission *Submission `json:"submission,omitempty"`
 }
 
 // Summary is one row of an Engagement's Claim list.

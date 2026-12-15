@@ -16,6 +16,7 @@ import (
 // (ADR-0037), so adding one should cost a line in this list.
 var wantInternalRoutes = []string{
 	"POST /api/internal/billing/queue-date-reminders",
+	"POST /api/internal/claims/process-submission-outbox",
 	"POST /api/internal/feedback/process-issue-outbox",
 	"POST /api/internal/consultation-requests/expire-waiting",
 	"POST /api/internal/consultation-requests/sweep-rate-limits",
