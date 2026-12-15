@@ -1,0 +1,81 @@
+import { apiErrorMessage } from './apiErrorMessage.js';
+import type { Fetcher } from './fetcher.js';
+import { formatMoney } from './money.js';
+import type { CursorPage } from './paginatedList.svelte.js';
+
+/**
+What a deposit's payment did to its Claim, as the BFF names it.
+*/
+export type DepositClaimState = 'paid' | 'paid_in_part' | 'reversed';
+
+export interface DepositClaim {
+	claimId: string;
+	engagementId: string;
+	clientName: string;
+	serviceOn: string;
+	paidCents: number;
+	expectedCents: number;
+	state: DepositClaimState;
+}
+
+/**
+One remittance's deposit: what a bank statement shows under one trace number.
+*/
+export interface Deposit {
+	traceNumber: string;
+	payerName: string;
+	paidOn: string;
+	totalCents: number;
+	claims: DepositClaim[];
+}
+
+export interface PayerTotal {
+	payerName: string;
+	totalCents: number;
+	claimCount: number;
+}
+
+export interface ClaimPaymentsPage extends CursorPage<Deposit> {
+	totalCents: number;
+	depositCount: number;
+	payers: PayerTotal[];
+}
+
+export function claimPaymentsPath(practiceId: string, cursor?: string): string {
+	const path = `/api/practices/${practiceId}/claim-payments`;
+	return cursor ? `${path}?${new URLSearchParams({ cursor }).toString()}` : path;
+}
+
+export async function loadClaimPayments(fetcher: Fetcher, practiceId: string, cursor?: string): Promise<ClaimPaymentsPage> {
+	const response = await fetcher(claimPaymentsPath(practiceId, cursor));
+	if (!response.ok) {
+		throw new Error(await apiErrorMessage(response));
+	}
+	return response.json();
+}
+
+const STATE_WORDS: Record<DepositClaimState, string> = {
+	paid: 'Paid',
+	paid_in_part: 'Paid in part',
+	reversed: 'Taken back'
+};
+
+export function claimStateWords(state: DepositClaimState): string {
+	return STATE_WORDS[state];
+}
+
+/**
+A claim payment's amount: a reversal reads with its minus sign.
+*/
+export function formatPayment(cents: number): string {
+	return cents < 0 ? `−${formatMoney(-cents, 'USD')}` : formatMoney(cents, 'USD');
+}
+
+/**
+The count line under the page title: "3 deposits from 2 payers".
+*/
+export function depositsSummary(depositCount: number, payerCount: number): string {
+	const deposits = depositCount === 1 ? '1 deposit' : `${depositCount} deposits`;
+	const payers = payerCount === 1 ? '1 payer' : `${payerCount} payers`;
+	return `${deposits} from ${payers}`;
+}

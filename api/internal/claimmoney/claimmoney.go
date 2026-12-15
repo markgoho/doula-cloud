@@ -1,0 +1,312 @@
+// Package claimmoney is what payers paid the Practice, read for its money
+// views (#3477, spec #3461): each remittance's deposit with the Claims it
+// paid, labeled by the payer that sent it. It only reads. A payer's money is
+// never an Invoice's payment and never passes through Stripe, so a partial
+// payment of a Claim changes no Invoice.
+package claimmoney
+
+import (
+	"context"
+	"database/sql"
+	"encoding/base64"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/personname"
+	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/staffauth"
+)
+
+const (
+	pageSize     = 25
+	dayLayout    = "2006-01-02"
+	unnamedPayer = "Payer not named"
+
+	// StatePaid is a Claim whose payments so far cover what was expected.
+	StatePaid = "paid"
+	// StatePaidInPart is a Claim whose payments so far fall short of it.
+	StatePaidInPart = "paid_in_part"
+	// StateReversed is a payment that took money back.
+	StateReversed = "reversed"
+
+	msgPeriod = "Send both paidFrom and paidTo as dates like 2027-03-31, with paidTo not before paidFrom, or neither."
+	msgCursor = "The cursor is not one this list gave."
+)
+
+// DepositClaim is one Claim a deposit paid.
+type DepositClaim struct {
+	ClaimID       string `json:"claimId"`
+	EngagementID  string `json:"engagementId"`
+	ClientName    string `json:"clientName"`
+	ServiceOn     string `json:"serviceOn"`
+	PaidCents     int64  `json:"paidCents"`
+	ExpectedCents int64  `json:"expectedCents"`
+	State         string `json:"state"`
+}
+
+// Deposit is one remittance's payment: the trace number a bank statement
+// shows, the payer, the day, the total and the Claims it paid.
+type Deposit struct {
+	TraceNumber string         `json:"traceNumber"`
+	PayerName   string         `json:"payerName"`
+	PaidOn      string         `json:"paidOn"`
+	TotalCents  int64          `json:"totalCents"`
+	Claims      []DepositClaim `json:"claims"`
+}
+
+// PayerTotal is what one payer paid in the period.
+type PayerTotal struct {
+	PayerName  string `json:"payerName"`
+	TotalCents int64  `json:"totalCents"`
+	ClaimCount int    `json:"claimCount"`
+}
+
+// Response is a page of deposits, newest first, with the whole period's
+// totals: a figure that shrank as the reader paged would misreport the book.
+type Response struct {
+	Deposits     []Deposit    `json:"items"`
+	NextCursor   *string      `json:"nextCursor,omitempty"`
+	HasMore      bool         `json:"hasMore"`
+	TotalCents   int64        `json:"totalCents"`
+	DepositCount int          `json:"depositCount"`
+	Payers       []PayerTotal `json:"payers"`
+}
+
+type period struct {
+	from, to sql.NullString
+}
+
+func parsePeriod(from, to string) (period, bool) {
+	if from == "" && to == "" {
+		return period{}, true
+	}
+	f, errFrom := time.Parse(dayLayout, from)
+	t, errTo := time.Parse(dayLayout, to)
+	if errFrom != nil || errTo != nil || t.Before(f) {
+		return period{}, false
+	}
+	return period{from: sql.NullString{String: from, Valid: true}, to: sql.NullString{String: to, Valid: true}}, true
+}
+
+type cursor struct{ day, trace string }
+
+func encodeCursor(c cursor) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(c.day + "|" + c.trace))
+}
+
+func decodeCursor(raw string) (cursor, bool) {
+	b, err := base64.RawURLEncoding.DecodeString(raw)
+	if err != nil {
+		return cursor{}, false
+	}
+	day, trace, ok := strings.Cut(string(b), "|")
+	if _, perr := time.Parse(dayLayout, day); !ok || perr != nil || trace == "" {
+		return cursor{}, false
+	}
+	return cursor{day: day, trace: trace}, true
+}
+
+// paymentDay is the calendar day a payment is dated: the day the payer paid,
+// or, when the remittance named none, the day it arrived in the Practice's
+// zone ($2).
+const paymentDay = `COALESCE(p.paid_on, (p.received_at AT TIME ZONE $2)::date)`
+
+// payerLabel is the payer a payment is labeled by, as the remittance spelled it.
+const payerLabel = `COALESCE(NULLIF(p.payer_name, ''), '` + unnamedPayer + `')`
+
+// inPeriod is the period's test on a payment's day, with its bounds as $3, $4.
+const inPeriod = `($3::date IS NULL OR (` + paymentDay + ` >= $3::date AND ` + paymentDay + ` <= $4::date))`
+
+// moves is the money in a payment. A zero payment is a denial, which is the
+// Claim's own screen's to show; it is not a deposit.
+const moves = `p.practice_id = $1 AND p.paid_cents <> 0 AND ` + inPeriod
+
+// Handler reads the Practice's claim payments: GET with ?paidFrom=, ?paidTo=
+// (both or neither, YYYY-MM-DD, both included, in the Practice's zone) and
+// ?cursor=. Owner and Admin only, declared at the mount. Must be mounted
+// behind staffauth.Middleware.
+func Handler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		query := r.URL.Query()
+		per, ok := parsePeriod(query.Get("paidFrom"), query.Get("paidTo"))
+		if !ok {
+			apierr.WriteError(w, msgPeriod, http.StatusBadRequest)
+			return
+		}
+		var after *cursor
+		if raw := query.Get("cursor"); raw != "" {
+			cur, valid := decodeCursor(raw)
+			if !valid {
+				apierr.WriteError(w, msgCursor, http.StatusBadRequest)
+				return
+			}
+			after = &cur
+		}
+		zone, err := practicetimezone.Load(r.Context(), c.Tx, c.PracticeID)
+		if err != nil {
+			// coverage:ignore reason: a Practice always holds a valid zone, written by signup and validated on change
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		resp, err := read(r.Context(), c.Tx, c.PracticeID, zone.String(), per, after)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		apierr.WriteJSON(w, http.StatusOK, resp)
+	})
+}
+
+const depositsQuery = `
+SELECT p.trace_number, MIN(` + paymentDay + `)::text, MIN(` + payerLabel + `), SUM(p.paid_cents)
+  FROM claim_payments p
+ WHERE ` + moves + `
+ GROUP BY p.trace_number
+HAVING $5::date IS NULL OR (MIN(` + paymentDay + `), p.trace_number) < ($5::date, $6::text)
+ ORDER BY MIN(` + paymentDay + `) DESC, p.trace_number DESC
+ LIMIT $7`
+
+const totalsQuery = `
+SELECT COALESCE(SUM(p.paid_cents), 0), COUNT(DISTINCT p.trace_number) FROM claim_payments p WHERE ` + moves
+
+const payersQuery = `
+SELECT ` + payerLabel + `, SUM(p.paid_cents), COUNT(DISTINCT p.claim_id)
+  FROM claim_payments p
+ WHERE ` + moves + `
+ GROUP BY 1 ORDER BY 2 DESC, 1`
+
+const claimsQuery = `
+SELECT p.trace_number, p.claim_id, c.engagement_id, cl.given_name, cl.preferred_name, cl.family_name,
+       COALESCE((SELECT MIN(l.service_date)::text FROM claim_lines l WHERE l.version_id = p.version_id), ''),
+       p.paid_cents,
+       COALESCE((SELECT SUM(l.expected_cents) FROM claim_lines l WHERE l.version_id = p.version_id), 0),
+       (SELECT SUM(q.paid_cents) FROM claim_payments q WHERE q.version_id = p.version_id AND (q.received_at, q.id) <= (p.received_at, p.id))
+  FROM claim_payments p
+  JOIN claims c ON c.id = p.claim_id
+  JOIN engagements e ON e.id = c.engagement_id
+  JOIN clients cl ON cl.id = e.client_id
+ WHERE p.practice_id = $1 AND p.paid_cents <> 0 AND p.trace_number = ANY($2)
+ ORDER BY p.trace_number, cl.family_name, cl.given_name, p.claim_id`
+
+func read(ctx context.Context, tx *sql.Tx, practiceID, zone string, per period, after *cursor) (Response, error) {
+	var cutDay, cutTrace sql.NullString
+	if after != nil {
+		cutDay = sql.NullString{String: after.day, Valid: true}
+		cutTrace = sql.NullString{String: after.trace, Valid: true}
+	}
+	resp := Response{Deposits: []Deposit{}, Payers: []PayerTotal{}}
+	rows, err := tx.QueryContext(ctx, depositsQuery, practiceID, zone, per.from, per.to, cutDay, cutTrace, pageSize+1)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return resp, fmt.Errorf("claimmoney: deposits: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	traces := []string{}
+	for rows.Next() {
+		var d Deposit
+		if err := rows.Scan(&d.TraceNumber, &d.PaidOn, &d.PayerName, &d.TotalCents); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return resp, fmt.Errorf("claimmoney: scan deposit: %w", err)
+		}
+		d.Claims = []DepositClaim{}
+		resp.Deposits = append(resp.Deposits, d)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return resp, fmt.Errorf("claimmoney: deposits: %w", err)
+	}
+	if len(resp.Deposits) > pageSize {
+		resp.Deposits, resp.HasMore = resp.Deposits[:pageSize], true
+		last := resp.Deposits[pageSize-1]
+		next := encodeCursor(cursor{day: last.PaidOn, trace: last.TraceNumber})
+		resp.NextCursor = &next
+	}
+	for _, d := range resp.Deposits {
+		traces = append(traces, d.TraceNumber)
+	}
+	if err := attachClaims(ctx, tx, practiceID, traces, resp.Deposits); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return resp, err
+	}
+	if err := tx.QueryRowContext(ctx, totalsQuery, practiceID, zone, per.from, per.to).Scan(&resp.TotalCents, &resp.DepositCount); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return resp, fmt.Errorf("claimmoney: totals: %w", err)
+	}
+	return resp, readPayers(ctx, tx, practiceID, zone, per, &resp)
+}
+
+func readPayers(ctx context.Context, tx *sql.Tx, practiceID, zone string, per period, resp *Response) error {
+	rows, err := tx.QueryContext(ctx, payersQuery, practiceID, zone, per.from, per.to)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("claimmoney: payers: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var p PayerTotal
+		if err := rows.Scan(&p.PayerName, &p.TotalCents, &p.ClaimCount); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return fmt.Errorf("claimmoney: scan payer: %w", err)
+		}
+		resp.Payers = append(resp.Payers, p)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return fmt.Errorf("claimmoney: payers: %w", err)
+	}
+	return nil
+}
+
+func attachClaims(ctx context.Context, tx *sql.Tx, practiceID string, traces []string, deposits []Deposit) error {
+	if len(traces) == 0 {
+		return nil
+	}
+	byTrace := map[string]*Deposit{}
+	for i := range deposits {
+		byTrace[deposits[i].TraceNumber] = &deposits[i]
+	}
+	rows, err := tx.QueryContext(ctx, claimsQuery, practiceID, traces)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("claimmoney: claims: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var trace, given string
+		var preferred, family sql.NullString
+		var c DepositClaim
+		var versionPaid int64
+		if err := rows.Scan(&trace, &c.ClaimID, &c.EngagementID, &given, &preferred, &family, &c.ServiceOn, &c.PaidCents, &c.ExpectedCents, &versionPaid); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return fmt.Errorf("claimmoney: scan claim: %w", err)
+		}
+		c.ClientName = personname.Full(given, preferred.String, family.String)
+		c.State = stateOf(c.PaidCents, versionPaid, c.ExpectedCents)
+		d := byTrace[trace]
+		d.Claims = append(d.Claims, c)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return fmt.Errorf("claimmoney: claims: %w", err)
+	}
+	return nil
+}
+
+// stateOf names what a payment did to its Claim: a negative one took money
+// back, and otherwise the Claim is paid once everything paid on its version
+// up to and including this payment covers what was expected, and paid in part
+// until then.
+func stateOf(paid, versionPaid, expected int64) string {
+	switch {
+	case paid < 0:
+		return StateReversed
+	case versionPaid >= expected:
+		return StatePaid
+	default:
+		return StatePaidInPart
+	}
+}

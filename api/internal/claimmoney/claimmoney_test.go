@@ -1,0 +1,242 @@
+package claimmoney_test
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"os"
+	"testing"
+	"time"
+
+	"doula-cloud/api/internal/claimmoney"
+	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/testdb"
+)
+
+func TestMain(m *testing.M) {
+	os.Exit(testdb.Main(m))
+}
+
+var today = time.Date(2027, 3, 20, 16, 0, 0, 0, time.UTC)
+
+const (
+	listPath = "/claim-payments"
+	nyMedic  = "NEW YORK STATE MEDICAID"
+	mcPlan   = "FIDELIS CARE"
+)
+
+type env struct {
+	*fixture.Scene
+	counter int
+}
+
+func newEnv(t *testing.T, staff ...fixture.StaffOption) *env {
+	t.Helper()
+	if len(staff) == 0 {
+		staff = []fixture.StaffOption{fixture.Owner()}
+	}
+	scene := fixture.NewScene(t, fixture.Routes(func(g *staffauth.GatedRouter, _ *idempotency.Router) { claimmoney.Mount(g) }),
+		fixture.SignedInAs(staff...), fixture.WithEngagement(), fixture.At(today))
+	return &env{Scene: scene}
+}
+
+func (e *env) list(query string, want int) claimmoney.Response {
+	e.T.Helper()
+	return reqtest.Expect[claimmoney.Response](e.T, http.MethodGet, e.PracticeURL(listPath+query), want, e.SignedIn)
+}
+
+// claimOf seeds a Claim on the Engagement with one frozen version of one line
+// expected at expected cents, and returns its id and version id.
+func (e *env) claimOf(practiceID, engagementID, staffID string, expected int) (claimID, versionID string) {
+	e.T.Helper()
+	e.counter++
+	db := e.DB.Admin
+	if testdb.Scalar[int](e.T, db, `SELECT count(*) FROM payer_periods WHERE engagement_id = $1`, engagementID) == 0 {
+		e.Exec(`INSERT INTO payer_periods (practice_id, engagement_id, kind, jurisdiction, plan, member_id, sex, effective_from)
+		        VALUES ($1, $2, 'medicaid_ffs', 'NY', 'medicaid-ny', 'AB12345C', 'F', '2027-01-01')`, practiceID, engagementID)
+	}
+	period := testdb.Scalar[string](e.T, db, `SELECT id FROM payer_periods WHERE engagement_id = $1`, engagementID)
+	claimID = testdb.Scalar[string](e.T, db, `INSERT INTO claims (practice_id, engagement_id) VALUES ($1, $2) RETURNING id`, practiceID, engagementID)
+	versionID = testdb.Scalar[string](e.T, db,
+		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, status, frozen_at)
+		 VALUES ($1, $2, 1, '1', $3, 'frozen', now()) RETURNING id`, practiceID, claimID, fmt.Sprintf("PCN%d", e.counter))
+	visit := testdb.Scalar[string](e.T, db,
+		`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, '2027-03-10T15:00:00Z') RETURNING id`, engagementID, staffID)
+	e.Exec(`INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
+	                                 procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents)
+	        VALUES ($1, $2, 1, $3, '2027-03-10', 'medicaid-ny', 'medicaid-ny', $4, 'perinatal', 'T1032', 1, '12', 'Z32.2', $5, 'rest-of-state', $6)`,
+		practiceID, versionID, visit, period, staffID, expected)
+	return claimID, versionID
+}
+
+// pay records what a remittance paid on a version.
+func (e *env) pay(practiceID, claimID, versionID, trace, payer, paidOn string, cents int) {
+	e.T.Helper()
+	e.counter++
+	file := testdb.Scalar[string](e.T, e.DB.Admin,
+		`INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents)
+		 VALUES ($1, 'remittance', $2, now(), '{}') RETURNING id`, practiceID, fmt.Sprintf("835-%d", e.counter))
+	e.Exec(`INSERT INTO claim_payments (practice_id, claim_id, version_id, file_id, trace_number, payer_name, paid_on, paid_cents, received_at)
+	        VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::date, $8, $9)`,
+		practiceID, claimID, versionID, file, trace, payer, paidOn, cents, received(paidOn))
+}
+
+// received is when the remittance arrived: the day it paid, so a Claim's
+// payments are read in the order they were paid, or today when it named none.
+func received(paidOn string) time.Time {
+	if paidOn == "" {
+		return today
+	}
+	day, err := time.Parse(time.DateOnly, paidOn)
+	if err != nil {
+		panic(err)
+	}
+	return day.Add(12 * time.Hour)
+}
+
+func (e *env) seed(trace, payer, paidOn string, cents int) string {
+	claimID, versionID := e.claimOf(e.Practice.ID, e.Engagement.ID, e.Staff.ID, 9375)
+	e.pay(e.Practice.ID, claimID, versionID, trace, payer, paidOn, cents)
+	return claimID
+}
+
+func TestList_APaidAndAPartlyPaidClaimShowByPayerAndDayAndTouchNoInvoice(t *testing.T) {
+	e := newEnv(t)
+	paid := e.seed("TRN-1", nyMedic, "2027-03-18", 9375)
+	part := e.seed("TRN-1", nyMedic, "2027-03-18", 5000)
+	e.seed("TRN-2", mcPlan, "2027-03-12", 9375)
+	invoices := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM invoices`)
+
+	got := e.list("", http.StatusOK)
+
+	if len(got.Deposits) != 2 || got.DepositCount != 2 || got.TotalCents != 9375+5000+9375 || got.HasMore {
+		t.Fatalf("response = %+v", got)
+	}
+	first := got.Deposits[0]
+	if first.TraceNumber != "TRN-1" || first.PayerName != nyMedic || first.PaidOn != "2027-03-18" || first.TotalCents != 14375 || len(first.Claims) != 2 {
+		t.Fatalf("newest deposit = %+v", first)
+	}
+	states := map[string]string{}
+	for _, c := range first.Claims {
+		states[c.ClaimID] = c.State
+		if c.ServiceOn != "2027-03-10" || c.ExpectedCents != 9375 || c.ClientName == "" || c.EngagementID != e.Engagement.ID {
+			t.Errorf("claim = %+v", c)
+		}
+	}
+	if states[paid] != claimmoney.StatePaid || states[part] != claimmoney.StatePaidInPart {
+		t.Errorf("states = %v", states)
+	}
+	if len(got.Payers) != 2 || got.Payers[0].PayerName != nyMedic || got.Payers[0].TotalCents != 14375 || got.Payers[0].ClaimCount != 2 || got.Payers[1].PayerName != mcPlan {
+		t.Errorf("payers = %+v", got.Payers)
+	}
+	if after := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM invoices`); after != invoices {
+		t.Errorf("invoices changed: %d to %d", invoices, after)
+	}
+}
+
+func TestList_APartPaymentCompletedByALaterOneIsPaidAndAReversalIsNamed(t *testing.T) {
+	e := newEnv(t)
+	claimID, versionID := e.claimOf(e.Practice.ID, e.Engagement.ID, e.Staff.ID, 9375)
+	e.pay(e.Practice.ID, claimID, versionID, "TRN-A", nyMedic, "2027-03-01", 5000)
+	e.pay(e.Practice.ID, claimID, versionID, "TRN-B", nyMedic, "2027-03-08", 4375)
+	e.pay(e.Practice.ID, claimID, versionID, "TRN-C", nyMedic, "2027-03-15", -4375)
+
+	got := e.list("", http.StatusOK)
+
+	want := map[string]string{"TRN-A": claimmoney.StatePaidInPart, "TRN-B": claimmoney.StatePaid, "TRN-C": claimmoney.StateReversed}
+	for _, d := range got.Deposits {
+		if len(d.Claims) != 1 || d.Claims[0].State != want[d.TraceNumber] {
+			t.Errorf("deposit %s = %+v", d.TraceNumber, d)
+		}
+	}
+	if got.TotalCents != 5000 {
+		t.Errorf("total = %d, want the reversal taken off", got.TotalCents)
+	}
+}
+
+func TestList_ADenialIsNotADepositAndAMissingPayerNameIsSaid(t *testing.T) {
+	e := newEnv(t)
+	e.seed("TRN-0", nyMedic, "2027-03-18", 0)
+	e.seed("TRN-N", "", "", 1000)
+
+	got := e.list("", http.StatusOK)
+
+	if len(got.Deposits) != 1 || got.Deposits[0].PayerName != "Payer not named" || got.Deposits[0].PaidOn != "2027-03-20" {
+		t.Fatalf("deposits = %+v", got.Deposits)
+	}
+}
+
+func TestList_APeriodNarrowsDepositsAndTotals(t *testing.T) {
+	e := newEnv(t)
+	e.seed("TRN-1", nyMedic, "2027-03-18", 9375)
+	e.seed("TRN-2", mcPlan, "2027-03-12", 9375)
+
+	got := e.list("?paidFrom=2027-03-10&paidTo=2027-03-14", http.StatusOK)
+
+	if len(got.Deposits) != 1 || got.Deposits[0].TraceNumber != "TRN-2" || got.TotalCents != 9375 || len(got.Payers) != 1 {
+		t.Fatalf("response = %+v", got)
+	}
+	for _, q := range []string{"?paidFrom=2027-03-10", "?paidTo=2027-03-10", "?paidFrom=x&paidTo=2027-03-10", "?paidFrom=2027-03-11&paidTo=2027-03-10", "?cursor=not-a-cursor", "?cursor=!!!", "?cursor=" + url.QueryEscape("bm9wZQ")} {
+		e.list(q, http.StatusBadRequest)
+	}
+}
+
+func TestList_PagesByDepositWithAWholePeriodTotal(t *testing.T) {
+	e := newEnv(t)
+	claimID, versionID := e.claimOf(e.Practice.ID, e.Engagement.ID, e.Staff.ID, 100)
+	for i := range 27 {
+		e.pay(e.Practice.ID, claimID, versionID, fmt.Sprintf("T%02d", i), nyMedic, "2027-03-01", 100)
+	}
+
+	first := e.list("", http.StatusOK)
+	if len(first.Deposits) != 25 || !first.HasMore || first.NextCursor == nil || first.TotalCents != 2700 || first.DepositCount != 27 {
+		t.Fatalf("first page: %d deposits, more %v, total %d", len(first.Deposits), first.HasMore, first.TotalCents)
+	}
+	second := e.list("?cursor="+url.QueryEscape(*first.NextCursor), http.StatusOK)
+	if len(second.Deposits) != 2 || second.HasMore || second.NextCursor != nil || second.TotalCents != 2700 {
+		t.Fatalf("second page: %d deposits, more %v", len(second.Deposits), second.HasMore)
+	}
+	if first.Deposits[24].TraceNumber == second.Deposits[0].TraceNumber {
+		t.Error("a deposit is on both pages")
+	}
+}
+
+func TestList_AnEmptyBookIsAnEmptyList(t *testing.T) {
+	e := newEnv(t)
+
+	got := e.list("", http.StatusOK)
+
+	if got.Deposits == nil || got.Payers == nil || len(got.Deposits) != 0 || got.TotalCents != 0 {
+		t.Fatalf("response = %+v", got)
+	}
+}
+
+func TestList_OnlyAnOwnerOrAdminReadsItAndNeverAnotherPracticesMoney(t *testing.T) {
+	for name, tc := range map[string]struct {
+		staff []fixture.StaffOption
+		want  int
+	}{
+		"owner":      {[]fixture.StaffOption{fixture.Owner()}, http.StatusOK},
+		"admin":      {[]fixture.StaffOption{fixture.Admin()}, http.StatusOK},
+		"doula":      {[]fixture.StaffOption{fixture.Doula()}, http.StatusForbidden},
+		"contractor": {[]fixture.StaffOption{fixture.Doula(), fixture.Contractor()}, http.StatusForbidden},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t, tc.staff...)
+			other := fixture.Practice(t, e.DB)
+			otherStaff := fixture.Staff(t, e.DB, other, fixture.Owner())
+			otherEngagement := fixture.Engagement(t, e.DB, other)
+			claimID, versionID := e.claimOf(other.ID, otherEngagement.ID, otherStaff.ID, 100)
+			e.pay(other.ID, claimID, versionID, "THEIRS", nyMedic, "2027-03-18", 100)
+
+			got := e.list("", tc.want)
+
+			if tc.want == http.StatusOK && (len(got.Deposits) != 0 || got.TotalCents != 0) {
+				t.Errorf("read another Practice's money: %+v", got)
+			}
+		})
+	}
+}

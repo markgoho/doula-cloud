@@ -1,0 +1,179 @@
+<script lang="ts">
+	/*
+	 * What payers have paid the Practice (#3477, spec #3461): each deposit a
+	 * payer's remittance made, under the trace number a bank statement shows,
+	 * with the Claims it paid. It sits beside the Invoices screen, which
+	 * holds what Clients paid: a payer's money is never an Invoice's payment,
+	 * so nothing here changes an Invoice.
+	 */
+	import { page } from '#lib/appState.svelte.js';
+	import { resolve } from '$app/paths';
+	import { apiFetchWithSession } from '#lib/api.js';
+	import Button from '#lib/components/atoms/Button.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
+	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
+	import ListPage from '#lib/components/templates/ListPage.svelte';
+	import {
+		claimStateWords,
+		depositsSummary,
+		formatPayment,
+		loadClaimPayments,
+		type ClaimPaymentsPage,
+		type Deposit
+	} from '#lib/claimPayments.js';
+	import { formatCalendarDay } from '#lib/dates.js';
+	import { PaginatedList } from '#lib/paginatedList.svelte.js';
+
+	let {
+		data,
+		isReading = false,
+		hasReadFailed = false,
+		onRetry = async () => {}
+	}: {
+		data?: ClaimPaymentsPage;
+		// The page's read is running, so `data` is still the one before it.
+		isReading?: boolean;
+		// The page's read failed in a way that may work a second time.
+		hasReadFailed?: boolean;
+		onRetry?: () => Promise<void>;
+	} = $props();
+
+	const LOAD_FAILED = 'Your insurance payments did not load.';
+	const LOAD_MORE_FAILED = 'More deposits did not load. Try again.';
+
+	const deposits = new PaginatedList<Deposit>({
+		first: { items: [], hasMore: false },
+		loadPage: async (cursor) => {
+			try {
+				return await loadClaimPayments(apiFetchWithSession, page.params.practiceId!, cursor);
+			} catch {
+				throw new Error(LOAD_MORE_FAILED);
+			}
+		},
+		failureMessage: LOAD_MORE_FAILED
+	});
+
+	$effect(() => {
+		if (data) deposits.reset(data);
+	});
+
+	const isBusy = $derived(isReading && data === undefined);
+	const isEmpty = $derived(data !== undefined && data.depositCount === 0);
+
+	const claimHref = (engagementId: string, claimId: string) =>
+		resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', {
+			practiceId: page.params.practiceId!,
+			engagementId,
+			claimId
+		});
+</script>
+
+{#snippet content()}
+	{#if hasReadFailed && data === undefined}
+		<ReadFailure message={LOAD_FAILED} onRetry={onRetry} />
+	{:else if isBusy || data === undefined}
+		<Skeleton variant="row" lines={4} label="Loading your insurance payments" />
+	{:else if isEmpty}
+		<p>No payer has paid a Claim yet. A payment shows here when the payer's remittance arrives.</p>
+	{:else}
+		<p class="note">{depositsSummary(data.depositCount, data.payers.length)}</p>
+		<ul class="claims totals">
+			<li><strong>Paid by payers</strong> <span class="figure">{formatPayment(data.totalCents)}</span></li>
+			{#each data.payers as total (total.payerName)}
+				<li>
+					<span>{total.payerName}</span>
+					<span class="figure">{formatPayment(total.totalCents)}</span>
+					<span class="state">{total.claimCount === 1 ? '1 Claim' : `${total.claimCount} Claims`}</span>
+				</li>
+			{/each}
+		</ul>
+
+		<stack-l space="var(--space-section)">
+			{#each deposits.items as deposit (deposit.traceNumber)}
+				<section aria-labelledby={`deposit-${deposit.traceNumber}`}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+					<stack-l space="var(--space-related)">
+						<Heading
+							level={2}
+							variant="section"
+							id={`deposit-${deposit.traceNumber}`}
+							text={`${formatCalendarDay(deposit.paidOn)}, ${deposit.payerName}`}
+						/>
+						<p class="deposit">
+							<span class="figure">{formatPayment(deposit.totalCents)}</span>
+							<span class="note">Trace number {deposit.traceNumber}</span>
+						</p>
+						<ul class="claims">
+							{#each deposit.claims as paid (paid.claimId + paid.paidCents)}
+								<li>
+									<Link href={claimHref(paid.engagementId, paid.claimId)} label={`${paid.clientName}, ${formatCalendarDay(paid.serviceOn)}`} />
+									<span class="state">{claimStateWords(paid.state)}</span>
+									<span class="figure">{formatPayment(paid.paidCents)}</span>
+								</li>
+							{/each}
+						</ul>
+					</stack-l>
+				</section>
+			{/each}
+		</stack-l>
+
+		{#if deposits.loadMoreError}
+			<Notice variant="error" message={deposits.loadMoreError} />
+		{/if}
+		{#if deposits.hasMore}
+			<div>
+				<Button label="Show more deposits" variant="secondary" onClick={() => deposits.loadMore()} loading={deposits.inFlight !== undefined} />
+			</div>
+		{/if}
+	{/if}
+{/snippet}
+
+<ListPage title="Insurance payments" {content} />
+
+<style>
+	@layer components {
+		section,
+		.totals,
+		.note {
+			overflow-wrap: anywhere;
+		}
+
+		.note {
+			color: var(--color-on-surface-variant);
+			font-size: var(--text-meta-size);
+		}
+
+		.deposit {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: var(--space-2) var(--space-5);
+		}
+
+		.figure {
+			font-variant-numeric: tabular-nums;
+		}
+
+		.claims {
+			display: grid;
+			gap: var(--space-3);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.claims li {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: var(--space-2) var(--space-5);
+			overflow-wrap: anywhere;
+		}
+
+		.state {
+			color: var(--color-on-surface-variant);
+		}
+	}
+</style>

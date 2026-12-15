@@ -358,6 +358,24 @@ func entities() []entity {
 			         ORDER BY v.claim_id, v.version, l.position`,
 		},
 		{
+			file:        "claim_payment.csv",
+			description: "What a payer paid on each Claim version, one row per remittance and Claim: the trace number that groups a deposit, the payer's name, the day it paid, the amount, and the adjustment and remark codes as the payer sent them. A reversal is a negative amount.",
+			header: []string{"id", "claim_id", "version_id", "trace_number", "payer_name", "paid_on", "payer_claim_number", "status_code", "paid_cents",
+				"adjustments", "remark_codes", "received_at"},
+			query: `SELECT id::text, claim_id::text, version_id::text, trace_number, payer_name, paid_on::text, payer_claim_number, status_code,
+			               paid_cents::text, adjustments::text, remark_codes::text, received_at::text
+			          FROM claim_payments WHERE practice_id = $1
+			         ORDER BY claim_id, received_at, id`,
+		},
+		{
+			file:        "claim_payment_line.csv",
+			description: "What a payer paid on each line of a Claim in a remittance: the Claim line it matched (empty when the payer returned a line DoulaCloud did not send), the amount, and the adjustment and remark codes as the payer sent them.",
+			header:      []string{"id", "payment_id", "claim_line_id", "control_number", "paid_cents", "adjustments", "remark_codes"},
+			query: `SELECT id::text, payment_id::text, line_id::text, control_number, paid_cents::text, adjustments::text, remark_codes::text
+			          FROM claim_payment_lines WHERE practice_id = $1
+			         ORDER BY payment_id, id`,
+		},
+		{
 			// The raw response is kept for the record and is not exported; the
 			// payer's spelling reads as empty cells once Erasure has emptied it.
 			file:        "eligibility_check.csv",
