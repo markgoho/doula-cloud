@@ -54,3 +54,8 @@ regexes = ['''^Vb9fJN9OddK_iRPHqg4We5I2KIcppbZS9_-aoAELXI4$''']
 description = "Clearinghouse webhook test signing secret: whsec_ plus the base64 of the words 'test-clearinghouse-secret-key'"
 targetRules = ["generic-api-key"]
 regexes = ['''^whsec_dGVzdC1jbGVhcmluZ2hvdXNlLXNlY3JldC1rZXk=?$''']
+
+[[allowlists]]
+description = "Clearinghouse webhook signing secret for the e2e stack: whsec_ plus the base64 of the words 'e2e-clearinghouse-secret'"
+targetRules = ["generic-api-key"]
+regexes = ['''^whsec_ZTJlLWNsZWFyaW5naG91c2Utc2VjcmV0$''']
