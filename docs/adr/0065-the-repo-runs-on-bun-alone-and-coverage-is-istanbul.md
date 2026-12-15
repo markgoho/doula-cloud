@@ -34,7 +34,7 @@ Nothing we ship runs on Node: `app/`, `site/` and `ops/` are static files on Fir
 ## Firebase deploys
 
 - **`scripts/firebase-tools.sh` puts a `node` that is Bun first on PATH**, so firebase-tools and anything it spawns run on Bun, and the deploy jobs use `forbid-node`.
-- **The root `package.json` trusts no dependency's install scripts** (`"trustedDependencies": []`). firebase-tools reaches `re2` through superstatic, a native addon built against V8's C++ API. superstatic treats it as optional and falls back when the `require` throws, but under Bun the load kills the process instead. Left unbuilt, it throws and the fallback runs. The one other script this blocks is protobufjs's postinstall, a version-mismatch warning that itself ran `node`.
+- **The root and `app/` `package.json` trust no dependency's install scripts** (`"trustedDependencies": []`; `app/` installs firebase-tools too, for the e2e and dev emulator, and Bun's default trusted list includes `re2`, so an `app/` install without the empty list builds it, #3487). firebase-tools reaches `re2` through superstatic, a native addon built against V8's C++ API. superstatic treats it as optional and falls back when the `require` throws, but under Bun the load kills the process instead. Left unbuilt, it throws and the fallback runs. The one other script this blocks is protobufjs's postinstall, a version-mismatch warning that itself ran `node`.
 
 ## What stays open
 

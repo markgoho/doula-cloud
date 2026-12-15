@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createConnection } from 'node:net';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { APIRequestContext } from '@playwright/test';
@@ -1828,13 +1828,27 @@ async function startEmulator() {
 	const arguments_ = ['firebase-tools', 'emulators:start', '--only', 'auth', '--project', 'doula-cloud'];
 	if (configPath) arguments_.push('--config', configPath);
 
-	const child = spawn('bunx', ['--bun', ...arguments_], { stdio: 'ignore', detached: true, cwd: APP_DIR });
+	const logPath = `${EMULATOR_PIDFILE}.log`;
+	const log = openSync(logPath, 'w');
+	const child = spawn('bunx', ['--bun', ...arguments_], { stdio: ['ignore', log, log], detached: true, cwd: APP_DIR });
+	closeSync(log);
 	child.unref();
 	if (child.pid) {
 		writeFileSync(EMULATOR_PIDFILE, String(child.pid));
 	}
+	const exited = new Promise<never>((_resolve, reject) => {
+		child.once('exit', (code, signal) => {
+			rmSync(EMULATOR_PIDFILE, { force: true });
+			const output = readFileSync(logPath, 'utf8').trim();
+			reject(
+				new Error(
+					`the Auth emulator exited (${signal ?? `code ${code}`}) before ${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT} answered:\n${output || '(no output)'}`
+				)
+			);
+		});
+	});
 
-	await waitForPort(E2E_EMULATOR_HOST, E2E_EMULATOR_PORT, READY_TIMEOUT_MS);
+	await Promise.race([waitForPort(E2E_EMULATOR_HOST, E2E_EMULATOR_PORT, READY_TIMEOUT_MS), exited]);
 }
 
 // Builds the BFF once, then runs it as a host process -- `go build` up
