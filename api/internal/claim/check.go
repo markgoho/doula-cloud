@@ -135,7 +135,7 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		}
 	}
 	if l.RenderingNPI == nil {
-		res.add(CodeRenderingNPIMissing, l.RenderingName+" has no NPI on file. Add it on her account", l.LineID)
+		res.add(CodeRenderingNPIMissing, l.RenderingName+" has no NPI on file. Add it on the Staff account", l.LineID)
 	}
 	checkPrice(res, l, payer)
 	if err := checkLimits(ctx, tx, practiceID, v, res, l, payer); err != nil {

@@ -53,7 +53,7 @@ const (
 // The refusals a write gives.
 const (
 	MsgNotAllowed       = "Only a Practice Owner, Admin or Doula can work with a Claim"
-	MsgOwnVisitsOnly    = "A Doula claims only the Visits she rendered"
+	MsgOwnVisitsOnly    = "You can claim only the Visits you rendered"
 	MsgVisitNotHere     = "Choose Visits on this Engagement"
 	MsgPickVisits       = "Choose at least one Visit to claim"
 	MsgTooManyVisits    = "Choose 50 Visits or fewer for one Claim"
