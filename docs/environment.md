@@ -50,6 +50,9 @@ The account now holds, and holds nothing beyond: `roles/cloudsql.client` and a t
 | `INTERNAL_OIDC_CALLERS` | unset | unset | `internal-caller@`, `doula-api-runtime@` and `github-action-733741680@` — comma-separated service account emails whose ID tokens `/api/internal/**` accepts (#1183): the Scheduler jobs' caller, `doula-api`'s own runtime account, which is what its Cloud Tasks nudges arrive as, and the deploy identity, which `firebase-hosting-merge.yml` presents a token for at `verify-pages`. Plain env var; an empty list accepts nobody |
 | `INTERNAL_OIDC_SERVICE_ACCOUNT` | unset (nothing local enqueues a real task) | unset | `doula-api-runtime@doula-cloud.iam.gserviceaccount.com` (#1183) — the account Cloud Tasks mints each nudge's OIDC token for, which is the account the service itself runs as. Unset falls back to sending `X-Internal-Secret`, which is what the local stack does |
 | `MAILGUN_WEBHOOK_SIGNING_KEY` | `e2e-mailgun-signing-key`, set by `stack.ts` on both the BFF and the mailbox, which signs its bounce and complaint webhooks with it | same | Secret Manager `doula-cloud-mailgun-webhook-signing-key`, set (#743) -- Mailgun's `permanent_fail` and `complained` webhooks point at the deployed endpoint |
+| `STEDI_API_KEY` | unset: the BFF wires `clearinghouse.Fake`, which answers every call from what a test scripted or a plain default and calls nothing real | unset (same fake) | Secret Manager, bound to `doula-api` by a human ([#3464](https://github.com/markgoho/doula-cloud/issues/3464); no `terraform/` change). While unset on Cloud Run (`K_SERVICE` is set) every clearinghouse call fails as `not_configured` and the webhook refuses every delivery: the service boots, and never wires a fake that accepts anything. See [The clearinghouse](#the-clearinghouse-stedi) |
+| `STEDI_MODE` | unset, or `test`. Required whenever `STEDI_API_KEY` is set; the BFF refuses to start without it, on any other value, and on `production` anywhere but Cloud Run | unset | `test` until DoulaCloud's agreement with the clearinghouse is signed and a production key exists, then `production` in the same change that swaps the key. Plain env var. A webhook event stamped for the other account is answered `400` |
+| `STEDI_WEBHOOK_SECRET` | unset locally; a test posts a delivery signed with its own secret | unset | Secret Manager, the `whsec_…` signing secret of the event destination. Empty refuses every delivery, never accepts one |
 | `NOTIFICATION_TASKS_QUEUE` | unset (no real `tasknudge.CloudTasksEnqueuer` is constructed in `routes()` tests, which inject `tasknudge.FakeEnqueuer` instead) | unset | the Cloud Tasks queue's full resource name, `projects/doula-cloud/locations/us-central1/queues/doula-cloud-notification-nudge`, plain env var |
 | `NOTIFICATION_TASKS_TARGET_BASE_URL` | unset | unset | the same raw Cloud Run URL `gcloud run services describe` reports (see [Deployed webhook endpoints](#deployed-webhook-endpoints)), plain env var |
 | `GITHUB_DISPATCH_TOKEN` | unset (nothing local fires a real deploy) | unset | Secret Manager `doula-cloud-github-dispatch-token`, a fine-grained personal access token scoped to `markgoho/doula-cloud` with **Contents: write** |
@@ -556,6 +559,16 @@ gcloud run services update doula-api --region us-central1 \
   --update-env-vars APP_BASE_URL=…,STRIPE_CREDIT_PRICE_ID=… \
   --update-secrets STRIPE_API_KEY=…,STRIPE_WEBHOOK_SECRET=…
 ```
+
+## The clearinghouse (Stedi)
+
+Claims, eligibility checks and Payer enrollments go through one port, `api/internal/clearinghouse` (spec [#3461](https://github.com/markgoho/doula-cloud/issues/3461)). Production credentials are configuration only: nothing real is called from CI, a laptop or the local stack.
+
+- **One endpoint.** `POST /api/clearinghouse/webhook`, the clearinghouse's event destination. Outside every session middleware; the Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`, HMAC-SHA256 with `STEDI_WEBHOOK_SECRET`) is the credential. A timestamp more than five minutes from now is refused; the clearinghouse documents no tolerance, so refusals show by outcome on the operator's System screen (route `stedi`) and the tolerance is `clearinghouse.WebhookTolerance`.
+- **Where its destination is made.** In the clearinghouse's dashboard or API, pointing at the deployed `https://<doula-api>/api/clearinghouse/webhook`. A test-mode key's destination receives test events only; an event stamped for the other account is refused.
+- **Thin events.** An event names a resource and the handler fetches it through the port, so a Practice's data never rides the webhook. A later ticket registers a handler for each kind in `Deps.ClearinghouseEvents` and touches no endpoint code.
+- **Local stack and e2e.** No key, so `clearinghouse.Fake`. To drive the endpoint, post a body signed with `clearinghouse.SignWebhook` and the secret the stack set.
+- **Sandbox is synthetic only.** The clearinghouse's test key answers mock eligibility checks and supports neither enrollment nor test claims. Real data waits for DoulaCloud's signed agreement with the clearinghouse and its production key.
 
 ## CI stays on the fakes
 

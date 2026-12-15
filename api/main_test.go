@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
 	"doula-cloud/api/internal/engagementrequest"
@@ -126,6 +127,10 @@ var testNudgeEnqueuer = &tasknudge.FakeEnqueuer{}
 
 const testWorkerSecret = "worker-secret-test"
 
+// testClearinghouseSecret is a Standard Webhooks signing secret: "whsec_"
+// and the base64 of "test-clearinghouse-secret-key".
+const testClearinghouseSecret = "whsec_dGVzdC1jbGVhcmluZ2hvdXNlLXNlY3JldC1rZXk=" //nolint:gosec // a test signing secret, not a credential
+
 // testExpectedOrigin is the routes() tests' stand-in for whichever origin
 // EXPECTED_ORIGINS would resolve to in a real environment (see
 // resolveExpectedOrigins). None of the pre-existing tests below set an
@@ -160,8 +165,12 @@ func testDeps() Deps {
 		PaymentsAccountWebhookSecret: "whsec_account_test",
 
 		MailgunWebhookSigningKey: "mailgun_webhook_test_key",
-		BounceClearer:            &mail.FakeSender{},
-		InternalAuth:             internalauth.FromSecret(testWorkerSecret),
+
+		Clearinghouse:              clearinghouse.NewFake(),
+		ClearinghouseWebhookSecret: testClearinghouseSecret,
+		ClearinghouseEvents:        clearinghouse.NewRegistry(),
+		BounceClearer:              &mail.FakeSender{},
+		InternalAuth:               internalauth.FromSecret(testWorkerSecret),
 
 		PortalInviteWorker:        testWorker,
 		LowCreditWorker:           testLowCreditWorker,

@@ -42,7 +42,7 @@ func TestSystem_ListsTheFourWebhookRoutesInOrderEvenBeforeAnythingArrives(t *tes
 			t.Errorf("%s = %+v, want no arrival and no refusals", r.Route, r)
 		}
 	}
-	if want := []string{"stripe_platform", "stripe_connect", "stripe_account", "mailgun"}; !slices.Equal(got, want) {
+	if want := []string{"stripe_platform", "stripe_connect", "stripe_account", "mailgun", "stedi"}; !slices.Equal(got, want) {
 		t.Errorf("routes = %v, want %v", got, want)
 	}
 }

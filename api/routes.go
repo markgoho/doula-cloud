@@ -7,6 +7,7 @@ import (
 	"doula-cloud/api/internal/authmail"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/consultationrequest"
@@ -92,6 +93,16 @@ type Deps struct {
 	PaymentsAccountWebhookSecret string
 
 	MailgunWebhookSigningKey string
+
+	// Clearinghouse is the port to the claims clearinghouse (#3464):
+	// clearinghouse.Stedi when a key is configured, the Fake locally with
+	// none, and a client that fails every call as not configured on Cloud Run
+	// with none. ClearinghouseEvents holds the handler for each kind of event
+	// the webhook acts on; later tickets register theirs.
+	Clearinghouse              clearinghouse.Client
+	ClearinghouseWebhookSecret string
+	ClearinghouseMode          clearinghouse.Mode
+	ClearinghouseEvents        *clearinghouse.Registry
 
 	// BounceClearer is the vendor half of #744's suppression clear --
 	// mail.MailgunSender in production, mail.FakeSender in tests.

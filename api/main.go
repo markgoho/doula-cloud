@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/authmail"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
@@ -144,6 +145,13 @@ func main() {
 	if err != nil {
 		// coverage:ignore reason: main's wiring; stripemode's own tests cover every refusal
 		log.Fatalf("stripe mode: %v", err)
+	}
+
+	// coverage:ignore reason: main's wiring; clearinghouse's own tests cover every refusal
+	clearinghouseConfig, err := clearinghouse.Load(os.Getenv)
+	if err != nil {
+		// coverage:ignore reason: main's wiring; clearinghouse's own tests cover every refusal
+		log.Fatalf("clearinghouse: %v", err)
 	}
 
 	// coverage:ignore reason: requires a real DATABASE_URL and network access, not exercised by unit tests
@@ -394,6 +402,12 @@ func main() {
 		PaymentsAccountWebhookSecret: os.Getenv("STRIPE_ACCOUNT_WEBHOOK_SECRET"),
 
 		MailgunWebhookSigningKey: os.Getenv("MAILGUN_WEBHOOK_SIGNING_KEY"),
+
+		// coverage:ignore reason: constructs the real clearinghouse client, not exercised by unit tests
+		Clearinghouse:              clearinghouse.NewClient(clearinghouseConfig, nil),
+		ClearinghouseWebhookSecret: clearinghouseConfig.WebhookSecret,
+		ClearinghouseMode:          clearinghouseConfig.Mode,
+		ClearinghouseEvents:        clearinghouse.NewRegistry(),
 		// The raw Mailgun client, not mailgunSender: clearing a bounce is
 		// the one call that must reach past ADR-0029's own guard.
 		BounceClearer: mailgunAPI,

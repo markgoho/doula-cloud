@@ -39,7 +39,8 @@ const ROUTE_LABELS: Record<string, string> = {
 	stripe_platform: 'Stripe platform',
 	stripe_connect: 'Stripe Connect',
 	stripe_account: 'Stripe account',
-	mailgun: 'Mailgun bounces and complaints'
+	mailgun: 'Mailgun bounces and complaints',
+	stedi: 'Stedi clearinghouse'
 };
 
 export function routeLabel(route: string): string {

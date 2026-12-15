@@ -179,7 +179,7 @@ func readSystemDatabase(ctx context.Context, tx *sql.Tx, now, since time.Time, v
 		return []any{&r.Route, &r.LastArrivalAt, &r.Refusals.Signature, &r.Refusals.Livemode, &r.Refusals.Body, &r.Refusals.Payload, &r.Refusals.Other, &r.Refusals.Failed}
 	}, `SELECT route, last_arrival_at, signature_refused, livemode_refused, body_refused, payload_refused, refused, failed
 	      FROM ops_webhook_routes($1)
-	     ORDER BY array_position(ARRAY['stripe_platform', 'stripe_connect', 'stripe_account', 'mailgun'], route)`, since)
+	     ORDER BY array_position(ARRAY['stripe_platform', 'stripe_connect', 'stripe_account', 'mailgun', 'stedi'], route)`, since)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return err
