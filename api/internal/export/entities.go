@@ -14,23 +14,24 @@ const actionPracticeDataExported = string(activity.ActionPracticeDataExported)
 // named once for golangci-lint's goconst check rather than because any
 // two entities share a meaning beyond the name.
 const (
-	colCreatedAt      = "created_at"
-	colUpdatedAt      = "updated_at"
-	colEmploymentType = "employment_type"
-	colStatus         = "status"
-	colFields         = "fields"
-	colDueDate        = "due_date"
-	colEngagementID   = "engagement_id"
-	colAmountCents    = "amount_cents"
-	colStaffID        = "staff_id"
-	colKind           = "kind"
-	colNote           = "note"
-	colReason         = "reason"
-	colEmail          = "email"
-	colClientID       = "client_id"
-	colDecidedAt      = "decided_at"
-	colDecidedBy      = "decided_by_staff_id"
-	colState          = "state"
+	colCreatedAt          = "created_at"
+	colUpdatedAt          = "updated_at"
+	colEmploymentType     = "employment_type"
+	colStatus             = "status"
+	colFields             = "fields"
+	colDueDate            = "due_date"
+	colEngagementID       = "engagement_id"
+	colRequestedByStaffID = "requested_by_staff_id"
+	colAmountCents        = "amount_cents"
+	colStaffID            = "staff_id"
+	colKind               = "kind"
+	colNote               = "note"
+	colReason             = "reason"
+	colEmail              = "email"
+	colClientID           = "client_id"
+	colDecidedAt          = "decided_at"
+	colDecidedBy          = "decided_by_staff_id"
+	colState              = "state"
 )
 
 // entity is one file in the archive: a name, a one-line description of
@@ -147,7 +148,7 @@ func entities() []entity {
 		{
 			file:        "engagement_request.csv",
 			description: "Every Client's request to start work, decided or still pending.",
-			header:      []string{"id", colClientID, colKind, colDueDate, colNote, colState, "requested_by_staff_id", "requested_at", colDecidedBy, colDecidedAt, colReason, colEngagementID},
+			header:      []string{"id", colClientID, colKind, colDueDate, colNote, colState, colRequestedByStaffID, "requested_at", colDecidedBy, colDecidedAt, colReason, colEngagementID},
 			query: `SELECT id::text, client_id::text, kind::text, due_date::text, note, state::text,
 			               requested_by::text, requested_at::text, decided_by::text, decided_at::text,
 			               reason, engagement_id::text
@@ -337,7 +338,7 @@ func entities() []entity {
 			// payer's spelling reads as empty cells once Erasure has emptied it.
 			file:        "eligibility_check.csv",
 			description: "Every Eligibility check made for a Payer: who asked, when, the date it was asked for, what the payer said and the plan it named, with the payer's own spelling of the name and date of birth. An erased Client's spelling is empty.",
-			header:      []string{"id", colEngagementID, "payer_period_id", "requested_by_staff_id", "checked_at", "date_of_service", "outcome", "reason", "plan_name", "plan", "coverage_from", "coverage_through", "reported_first_name", "reported_last_name", "reported_date_of_birth"},
+			header:      []string{"id", colEngagementID, "payer_period_id", colRequestedByStaffID, "checked_at", "date_of_service", "outcome", "reason", "plan_name", "plan", "coverage_from", "coverage_through", "reported_first_name", "reported_last_name", "reported_date_of_birth"},
 			query: `SELECT id::text, engagement_id::text, payer_period_id::text, requested_by::text, checked_at::text, date_of_service::text, outcome, reason,
 			               plan_name, plan, coverage_from::text, coverage_through::text, reported_first_name, reported_last_name, reported_date_of_birth::text
 			          FROM eligibility_checks WHERE practice_id = $1
@@ -347,7 +348,7 @@ func entities() []entity {
 			file:        "payer_enrollment.csv",
 			description: "Every Payer enrollment this Practice asked for, one row per payer and transaction type, with where it stands, since when and the clearinghouse's note. A rejected one stays as history.",
 			header: []string{
-				"id", "payer_id", "transaction_type", "clearinghouse_enrollment_id", colStatus, "status_since", "note", "live_from", "ended_on", "requested_by_staff_id", "requested_at",
+				"id", "payer_id", "transaction_type", "clearinghouse_enrollment_id", colStatus, "status_since", "note", "live_from", "ended_on", colRequestedByStaffID, "requested_at",
 			},
 			query: `SELECT id::text, payer_id, transaction_type, enrollment_id, status, status_since::text, note, live_from::text, ended_on::text,
 			               requested_by::text, requested_at::text
