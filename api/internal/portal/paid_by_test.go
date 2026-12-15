@@ -35,13 +35,16 @@ func TestDetailHandler_PaidBy(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newEnv(t, fixture.At(time.Date(2027, 2, 15, 17, 0, 0, 0, time.UTC)))
-			var check any
+			e.Exec(`INSERT INTO payer_periods (practice_id, engagement_id, kind, plan, member_id, sex, effective_from, effective_to)
+			        VALUES ($1, $2, $3, NULLIF($4, ''), 'AB12345C', 'F', $5, NULLIF($6, '')::date)`,
+				e.Practice.ID, e.Engagement.ID, tc.kind, tc.plan, tc.from, tc.to)
 			if tc.confirmed {
-				check = "00000000-0000-4000-8000-000000000001"
+				e.Exec(`WITH check_row AS (
+				            INSERT INTO eligibility_checks (practice_id, engagement_id, payer_period_id, checked_at, date_of_service, clearinghouse_payer_id, outcome)
+				            SELECT practice_id, engagement_id, id, now(), effective_from, 'MCDNY', 'covered' FROM payer_periods WHERE engagement_id = $1
+				            RETURNING id, payer_period_id)
+				        UPDATE payer_periods SET confirmed_by_check_id = check_row.id FROM check_row WHERE payer_periods.id = check_row.payer_period_id`, e.Engagement.ID)
 			}
-			e.Exec(`INSERT INTO payer_periods (practice_id, engagement_id, kind, plan, member_id, sex, effective_from, effective_to, confirmed_by_check_id)
-			        VALUES ($1, $2, $3, NULLIF($4, ''), 'AB12345C', 'F', $5, NULLIF($6, '')::date, $7)`,
-				e.Practice.ID, e.Engagement.ID, tc.kind, tc.plan, tc.from, tc.to, check)
 
 			if got := e.detail().PaidBy; got != tc.want {
 				t.Fatalf("paidBy = %q, want %q", got, tc.want)
