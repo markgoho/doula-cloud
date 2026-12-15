@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/engagement"
@@ -322,5 +323,30 @@ func TestPayerPeriodsHoldNoPrivatePayDetail(t *testing.T) {
 		e.Practice.ID, e.Engagement.ID)
 	if err == nil {
 		t.Fatal("private pay with a member ID was stored")
+	}
+}
+
+func TestRecordSealedFact_SealsAFactFromAnotherPackageUnderTheClientsKey(t *testing.T) {
+	e := newEnv(t)
+	tx, err := e.DB.Admin.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := engagement.RecordSealedFact(t.Context(), tx, e.Practice.ID, e.Engagement.ID, activity.StaffActor(e.Staff.ID),
+		activity.ActionClaimSubmitted, map[string]any{fieldMember: memberID}); err != nil {
+		_ = tx.Rollback()
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+
+	var stored []byte
+	if err := e.DB.Admin.QueryRowContext(t.Context(),
+		`SELECT diff FROM activity WHERE subject_id = $1 AND action = 'claim_submitted'`, e.Engagement.ID).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if !clientkey.IsSealed(stored) || strings.Contains(string(stored), memberID) {
+		t.Fatalf("stored diff = %s, want a sealed envelope", stored)
 	}
 }

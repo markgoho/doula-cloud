@@ -512,3 +512,19 @@ func TestADraftReadsTheDoulasNPIAndCertificationLive(t *testing.T) {
 		t.Fatalf("line doula details = %v and %v, want the NPI and certification just entered", l.StaffNPI, l.StaffCertification)
 	}
 }
+
+func TestReplacingLines_RefusesAVisitAlreadyOnAClaim(t *testing.T) {
+	e := newEnv(t)
+	visit := e.visitAt(time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
+	e.Exec(`INSERT INTO visit_billing_claims (practice_id, visit_id, kind, record_id, line_id)
+		VALUES ($1, $2, 'claim', gen_random_uuid(), gen_random_uuid())`, e.Practice.ID, visit)
+	draft := e.startDraft()
+	line := goodLine()
+	line.VisitID = &visit
+
+	body := reqtest.ExpectBody(t, http.MethodPut, e.linesURL(draft.SuperbillID), http.StatusConflict, e.SignedIn,
+		reqtest.JSON(superbill.ReplaceLinesRequest{Lines: []superbill.LineRequest{line}}))
+	if !strings.Contains(string(body), superbill.MsgVisitOnAClaim) {
+		t.Fatalf("body %s, want it to name the Claim", body)
+	}
+}
