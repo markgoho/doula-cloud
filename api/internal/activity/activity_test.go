@@ -149,6 +149,7 @@ func TestMoneyActions_ContainsExactlyTheADR0008MoneySet(t *testing.T) {
 		activity.ActionPaymentRefunded,
 		activity.ActionContractorFeePaid,
 		activity.ActionContractorFeePaymentReversed,
+		activity.ActionInvoiceMedicaidOverride,
 	})
 }
 
@@ -226,6 +227,7 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionPayerEnded,
 		// #3467: an Eligibility check is the Practice's own business.
 		activity.ActionEligibilityChecked,
+		activity.ActionInvoiceMedicaidOverride,
 	})
 }
 

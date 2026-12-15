@@ -248,6 +248,8 @@ func entryDetail(action string, diff []byte, before, after sql.NullString) strin
 		return voidedDetail(diff)
 	case string(activity.ActionInvoiceNoticeSent):
 		return invoiceNoticeDetail(diff)
+	case string(activity.ActionInvoiceMedicaidOverride):
+		return medicaidOverrideDetail(diff)
 	}
 	return reassignmentDetail(action, before, after)
 }
@@ -366,6 +368,16 @@ func invoiceNoticeDetail(diff []byte) string {
 		return "Payment received"
 	}
 	return ""
+}
+
+// medicaidOverrideDetail names the service an Owner stated Medicaid does not
+// cover when she let an Invoice onto a Medicaid Engagement (#3478).
+func medicaidOverrideDetail(diff []byte) string {
+	var fields map[string]string
+	if err := json.Unmarshal(diff, &fields); err != nil || fields["service"] == "" {
+		return ""
+	}
+	return "Not covered by Medicaid: " + fields["service"]
 }
 
 // writtenOffDetail says an Invoice was marked uncollectible in the

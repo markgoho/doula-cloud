@@ -112,6 +112,7 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 
 	// Money.
 	invoice_raised: (name) => `Invoice created for ${client(name)}`,
+	invoice_medicaid_override: (name) => `Invoice for ${client(name)} allowed as a service Medicaid does not cover`,
 	invoice_notice_sent: (name) => `Email to ${client(name)} about an Invoice`,
 	invoice_paid: (name) => `Invoice for ${client(name)} paid`,
 	invoice_payment_failed: (name) => `Payment from ${client(name)} did not go through`,
@@ -274,6 +275,7 @@ const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> 
 	offer_withdrawn: fixedOwn('Offer withdrawn'),
 
 	invoice_raised: fixedOwn('Invoice created'),
+	invoice_medicaid_override: fixedOwn('Invoice allowed as a service Medicaid does not cover'),
 	invoice_notice_sent: fixedOwn('Email sent about an Invoice'),
 	invoice_paid: fixedOwn('Invoice paid'),
 	invoice_payment_failed: fixedOwn('Payment did not go through'),

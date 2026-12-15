@@ -147,6 +147,8 @@
 		loadContractorInvoices,
 		createInvoice,
 		loadBillingMode,
+		loadMedicaidBlock,
+		type MedicaidBlock,
 		recordPayment,
 		reversePayment,
 		refundPayment,
@@ -901,6 +903,9 @@
 	// InvoiceSection itself decides what to render for that, from the
 	// same standing fact clientsCanPay/hasClientEmail already are.
 	const billingModeState = new SectionState<BillingMode | undefined>(undefined);
+	// #3478: whether a Medicaid Payer refuses Invoices here. A read that
+	// fails leaves it unset; the BFF refuses the Invoice all the same.
+	let medicaidBlock = $state<MedicaidBlock>();
 	const billingMode = $derived(billingModeState.value);
 	// An empty list that has not been read is not "No Invoices yet.", and a
 	// billing mode that has not been read is not "Create Invoice".
@@ -1645,6 +1650,11 @@
 			() => loadBillingMode(apiFetchWithSession, page.params.practiceId!),
 			'We could not load how this Practice bills.'
 		);
+		try {
+			medicaidBlock = await loadMedicaidBlock(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
+		} catch {
+			medicaidBlock = undefined;
+		}
 	}
 
 	// A new Invoice splices into the list, but what is owed is the BFF's sum
@@ -1674,14 +1684,20 @@
 	// front, so a create attempt reaching this function is always the
 	// happy path or a genuine error. #2829: amountCents is what the form
 	// asked, and absent for a contractor, whose Invoice bills what is left.
-	async function handleCreateInvoice(chosenBillingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number) {
+	async function handleCreateInvoice(
+		chosenBillingMode?: BillingMode,
+		due?: InvoiceDueChoice,
+		amountCents?: number,
+		notCoveredService?: string
+	) {
 		const invoice = await createInvoice(
 			apiFetchWithSession,
 			page.params.practiceId!,
 			page.params.engagementId!,
 			chosenBillingMode,
 			due,
-			amountCents
+			amountCents,
+			notCoveredService
 		);
 		// #2002: a contractor's 201 names no amount (RaisedInvoice), so her
 		// new row is read back in her own shape (#2094) rather than spliced.
@@ -2967,6 +2983,8 @@ if (contractBilling) {
 			{paymentsSettingsHref}
 			{landOnInvoiceId}
 			onCreate={handleCreateInvoice}
+			{medicaidBlock}
+			onCreateNotCovered={(service) => handleCreateInvoice(undefined, undefined, undefined, service)}
 			onRecordPayment={handleRecordPayment}
 			onReversePayment={handleReversePayment}
 			onRefundPayment={handleRefundPayment}

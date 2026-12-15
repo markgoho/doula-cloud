@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import InvoiceSection from './InvoiceSection.svelte';
 import {
+	MEDICAID_REFUSAL,
 	paymentOnItsWayLine,
+	type MedicaidBlock,
 	type BillingMode,
 	type ContractBilling,
 	type ContractorInvoice,
@@ -16,6 +18,8 @@ import {
 import { RefusalError } from '#lib/formErrors.js';
 
 interface SetupOptions {
+	medicaidBlock?: MedicaidBlock;
+	onCreateNotCovered?: (service: string) => Promise<void>;
 	invoices?: Invoice[];
 	contractStatus?: string;
 	// 'unset' rather than leaving this undefined: a destructuring default
@@ -154,6 +158,8 @@ async function setup({
 	clientName,
 	landOnInvoiceId,
 	owed,
+	medicaidBlock,
+	onCreateNotCovered = vi.fn().mockResolvedValue(undefined),
 	onCreate = vi.fn().mockResolvedValue(undefined),
 	onRecordPayment = vi.fn().mockResolvedValue(undefined),
 	onVoidInvoice = vi.fn().mockResolvedValue(undefined),
@@ -184,6 +190,8 @@ async function setup({
 		paymentsSettingsHref,
 		landOnInvoiceId,
 		owed,
+		medicaidBlock,
+		onCreateNotCovered,
 		onCreate,
 		onRecordPayment,
 		onVoidInvoice,
@@ -455,6 +463,19 @@ describe('InvoiceSection.svelte', () => {
 		const notice = page.getByText(/This Contract is voided/);
 		await expect.element(notice).toBeVisible();
 		await expect.element(page.getByRole('definition').filter({ hasText: /This Contract is voided/ })).not.toBeInTheDocument();
+	});
+
+	it("puts the Medicaid refusal in Create Invoice's place (#3478)", async () => {
+		const onCreateNotCovered = vi.fn().mockResolvedValue(undefined);
+		await setup({ isOwner: true, medicaidBlock: { blocked: true, canOverride: true, notCovered: ['Childcare'] }, onCreateNotCovered });
+
+		await expect.element(page.getByText(MEDICAID_REFUSAL)).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Create Invoice', exact: true })).not.toBeInTheDocument();
+
+		await page.getByLabelText('Service').selectOptions('Childcare');
+		await page.getByRole('button', { name: 'Create Invoice for this service' }).click();
+
+		expect(onCreateNotCovered).toHaveBeenCalledWith('Childcare');
 	});
 
 	it('takes priority over the cannot-pay Notice on an unbillable Contract', async () => {

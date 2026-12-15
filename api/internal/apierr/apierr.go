@@ -174,6 +174,12 @@ const (
 	// role refusal: any Staff member who meets it is told to ask an
 	// Owner to open Billing setup, and an Owner is sent there.
 	CodeClaimsAgreementRequired Code = "CLAIMS_AGREEMENT_REQUIRED"
+	// CodeMedicaidInvoiceRefused is #3478's refusal of an Invoice on an
+	// Engagement with a Medicaid Payer: a Client may be charged only the
+	// patient responsibility the payer states, nothing under Medicaid
+	// (42 CFR 447.15). A 409, a state of the Engagement; an Owner can
+	// answer it by naming a service the program does not cover.
+	CodeMedicaidInvoiceRefused Code = "MEDICAID_INVOICE_REFUSED"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry

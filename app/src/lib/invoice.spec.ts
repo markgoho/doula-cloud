@@ -16,6 +16,7 @@ import {
 	invoiceStatusLabel,
 	invoiceStatusVariant,
 	loadBillingMode,
+	loadMedicaidBlock,
 	loadContractorInvoices,
 	loadInvoices,
 	loadPracticeInvoices,
@@ -425,6 +426,24 @@ describe('loadBillingMode', () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('internal error', 500));
 
 		await expect(loadBillingMode(fetcher, 'practice-1')).rejects.toThrow('internal error');
+	});
+});
+
+describe('loadMedicaidBlock', () => {
+	it('reads the block for the Engagement', async () => {
+		const block = { blocked: true, canOverride: false, notCovered: ['Childcare'] };
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse(block));
+
+		const result = await loadMedicaidBlock(fetcher, 'practice-1', 'eng-1');
+
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/engagements/eng-1/contract/invoices/medicaid-block');
+		expect(result).toEqual(block);
+	});
+
+	it('throws with the response body text on a non-ok response', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse('internal error', 500));
+
+		await expect(loadMedicaidBlock(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('internal error');
 	});
 });
 

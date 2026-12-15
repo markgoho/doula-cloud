@@ -601,6 +601,13 @@ const (
 	// actions. The plan a check sets is recorded beside it as a payer_changed
 	// entry with DoulaCloud as the actor. In staffingActions.
 	ActionEligibilityChecked EngagementAction = "eligibility_checked"
+	// ActionInvoiceMedicaidOverride records an Owner stating that an Invoice
+	// on an Engagement with a Medicaid Payer is for a service the program
+	// does not cover (#3478): the service, chosen from the program's list or
+	// written in. The Invoice raised under it carries this entry's id. In
+	// moneyActions, and in staffingActions: the Client reads the Invoice, not
+	// the Practice's reasoning for raising it.
+	ActionInvoiceMedicaidOverride EngagementAction = "invoice_medicaid_override"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -762,6 +769,7 @@ var moneyActions = map[EngagementAction]bool{
 	ActionContractAmountOverridden: true,
 	ActionContractAmountRepriced:   true,
 	ActionInvoiceRaised:            true,
+	ActionInvoiceMedicaidOverride:  true,
 	ActionInvoicePaid:              true,
 	ActionInvoicePaymentFailed:     true,
 	ActionInvoicePaymentProcessing: true,
@@ -887,6 +895,8 @@ var staffingActions = map[EngagementAction]bool{
 	ActionPayerEnded:    true,
 	// #3467: an Eligibility check is the Practice's own business.
 	ActionEligibilityChecked: true,
+	// #3478: the Owner's statement behind an Invoice is the Practice's own.
+	ActionInvoiceMedicaidOverride: true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps

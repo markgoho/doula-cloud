@@ -524,18 +524,54 @@ export async function createInvoice(
 	engagementId: string,
 	billingMode?: BillingMode,
 	due?: InvoiceDueChoice,
-	amountCents?: number
+	amountCents?: number,
+	notCoveredService?: string
 ): Promise<Invoice> {
 	const response = await fetcher(invoicesPath(practiceId, engagementId), {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ billingMode, amountCents, ...due })
+		body: JSON.stringify({ billingMode, amountCents, notCoveredService, ...due })
 	});
 	// refusalError, matching recordPayment below: InvoiceSection reads
 	// PostInvoiceHandler's `details.billingMode` (#1775) onto the
 	// billing-mode question, and apiErrorMessage would discard it.
 	if (!response.ok) {
 		throw await refusalError(response);
+	}
+	return response.json();
+}
+
+/**
+What a Medicaid Payer does to raising an Invoice here (#3478).
+*/
+export interface MedicaidBlock {
+	blocked: boolean;
+	program?: string;
+	/** Whether the reader may state that an Invoice is for a service the
+	 * program does not cover: an Owner only. */
+	canOverride: boolean;
+	/**
+	The program's list of services it does not cover.
+	*/
+	notCovered: string[];
+}
+
+export const MEDICAID_REFUSAL =
+	"Medicaid pays for this Client's care, so no Invoice can be raised for it. Medicaid-covered care costs the Client nothing.";
+export const MEDICAID_OWNER_ONLY =
+	'Only an Owner can say an Invoice is for a service Medicaid does not cover. Ask an Owner to raise it.';
+
+/**
+Reads whether a Medicaid Payer refuses Invoices on the Engagement.
+*/
+export async function loadMedicaidBlock(
+	fetcher: Fetcher,
+	practiceId: string,
+	engagementId: string
+): Promise<MedicaidBlock> {
+	const response = await fetcher(`${invoicesPath(practiceId, engagementId)}/medicaid-block`);
+	if (!response.ok) {
+		throw new Error(await apiErrorMessage(response));
 	}
 	return response.json();
 }

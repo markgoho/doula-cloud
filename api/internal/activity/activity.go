@@ -132,6 +132,14 @@ func RecordPracticeChange(ctx context.Context, tx *sql.Tx, practiceID, staffID, 
 // app.current_practice_id already set (see ScopedTo's own doc comment);
 // every other caller passes no options.
 func Record(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) error {
+	_, err := RecordID(ctx, tx, e, opts...)
+	return err
+}
+
+// RecordID is Record that also returns the new row's id, for a caller that
+// has to point at the entry from another row (#3478: an Invoice names the
+// Owner's statement that allowed it). An operator act returns no id.
+func RecordID(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) (string, error) {
 	var cfg recordConfig
 	for _, opt := range opts {
 		opt(&cfg)
@@ -161,27 +169,29 @@ func Record(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) erro
 			`SELECT record_operator_activity($1, $2, $3, $4, $5, $6, $7)`,
 			e.PracticeID, e.SubjectKind, e.SubjectID, e.Action, []byte(diff), e.Actor.OperatorActID, createdAt,
 		); err != nil {
-			return fmt.Errorf("activity: record operator act: %w", err)
+			return "", fmt.Errorf("activity: record operator act: %w", err)
 		}
-		return nil
+		return "", nil
 	}
 
 	if cfg.widenToPractice != "" {
 		if _, err := tx.ExecContext(ctx, `SELECT set_config('app.current_practice_id', $1, true)`, cfg.widenToPractice); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return fmt.Errorf("activity: scope to practice: %w", err)
+			return "", fmt.Errorf("activity: scope to practice: %w", err)
 		}
 	}
 
-	_, err := tx.ExecContext(ctx,
+	var id string
+	err := tx.QueryRowContext(ctx,
 		`INSERT INTO activity
 		     (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id, actor_client_id, created_at)
-		 VALUES ($1, $2, $3, $4, $5, $6::activity_actor_kind, $7, $8, coalesce($9, now()))`,
+		 VALUES ($1, $2, $3, $4, $5, $6::activity_actor_kind, $7, $8, coalesce($9, now()))
+		 RETURNING id`,
 		e.PracticeID, e.SubjectKind, e.SubjectID, e.Action, []byte(diff), string(e.Actor.Kind), staffID, clientID, createdAt,
-	)
+	).Scan(&id)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
-		return fmt.Errorf("activity: record: %w", err)
+		return "", fmt.Errorf("activity: record: %w", err)
 	}
-	return nil
+	return id, nil
 }

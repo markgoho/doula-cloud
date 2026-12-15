@@ -131,6 +131,21 @@ func TestEntryDetail_VoidedSaysWhereItWasDone(t *testing.T) {
 	}
 }
 
+// TestEntryDetail_MedicaidOverrideNamesTheService pins #3478's sentence: the
+// service the Owner stated, and nothing where the diff holds none.
+func TestEntryDetail_MedicaidOverrideNamesTheService(t *testing.T) {
+	none := sql.NullString{}
+	for diff, want := range map[string]string{
+		`{"service":"Childcare","from":"list"}`: "Not covered by Medicaid: Childcare",
+		`{"from":"list"}`:                       "",
+		notJSON:                                 "",
+	} {
+		if got := entryDetail("invoice_medicaid_override", []byte(diff), none, none); got != want {
+			t.Fatalf("detail for %s = %q, want %q", diff, got, want)
+		}
+	}
+}
+
 // TestEntryDetail_InvoiceNoticeNamesWhichMail pins #3427's sentence: the
 // entry says which of the two mails DoulaCloud sent, and nothing where the
 // diff names neither.
