@@ -1,0 +1,70 @@
+/*
+ * Billing setup, as the continuum check sees it (#3465).
+ *
+ * The base is an Owner whose agreement stands and whose consent is given,
+ * with the longest names a Staff member holds. The screen draws four other
+ * trees: an Owner with nothing accepted (the consent and its button), an
+ * Owner after a withdrawal (the same button, worded as giving consent
+ * again, with both rows), an Admin (the state and a notice, no button) and
+ * a Doula (a notice and no read, so nothing answers for her).
+ */
+import { jsonResponse } from '#lib/testResponse.js';
+import type { ClaimsAgreement } from '#lib/billingSetup.js';
+import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
+import Page from './+page.svelte';
+
+export const agreement: ClaimsAgreement = {
+	accepted: true,
+	consentWithdrawn: false,
+	baaVersion: '2027-01-01',
+	consentVersion: '2026-12-15',
+	consentText:
+		'You consent to Stedi, the clearinghouse DoulaCloud uses, signing enrollment forms for this Practice with the Payers you ask to enroll with. DoulaCloud files a form only for a Payer you ask for. You can withdraw this consent on this page at any time, and DoulaCloud then files no new enrollment form.',
+	acceptedBy: 'Anne-Marie Ochieng-Whitfield',
+	acceptedAt: '2027-01-04T15:04:00Z',
+	withdrawnBy: '',
+	withdrawnAt: ''
+};
+
+export const notAccepted: ClaimsAgreement = { ...agreement, accepted: false, acceptedBy: '', acceptedAt: '' };
+
+export const withdrawn: ClaimsAgreement = {
+	...agreement,
+	consentWithdrawn: true,
+	withdrawnBy: 'Anne-Marie Ochieng-Whitfield',
+	withdrawnAt: '2027-02-10T18:30:00Z'
+};
+
+const answer = (body: ClaimsAgreement) => () => jsonResponse(body);
+
+export const asOwnerWithNothingAccepted: RouteVariant = {
+	name: 'Billing setup, as an Owner with nothing accepted',
+	respond: answer(notAccepted)
+};
+
+export const asOwnerAfterWithdrawal: RouteVariant = {
+	name: 'Billing setup, as an Owner after withdrawing consent',
+	respond: answer(withdrawn)
+};
+
+export const asAdmin: RouteVariant = {
+	name: 'Billing setup, as an Admin',
+	pageData: practiceSession(['admin']),
+	respond: answer(notAccepted)
+};
+
+export const asDoula: RouteVariant = {
+	name: 'Billing setup, as a Doula',
+	pageData: practiceSession(['doula'])
+};
+
+export const fixture: RouteFixture = {
+	name: 'Billing setup, as an Owner',
+	component: Page,
+	params: { practiceId: 'practice-1' },
+	url: 'https://example.test/practices/practice-1/settings/billing-setup',
+	pageData: practiceSession(['owner']),
+	respond: answer(agreement),
+	readyText: 'Billing setup',
+	variants: [asOwnerWithNothingAccepted, asOwnerAfterWithdrawal, asAdmin, asDoula]
+};

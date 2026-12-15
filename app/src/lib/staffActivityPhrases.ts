@@ -206,7 +206,9 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	staff_invitation_resent: fixed('Invitation to join the Practice sent again'),
 	staff_invitation_revoked: fixed('Invitation to join the Practice revoked'),
 	request_link_turned_on: fixed('Request link switched on'),
-	request_link_turned_off: fixed('Request link switched off')
+	request_link_turned_off: fixed('Request link switched off'),
+	baa_accepted: fixed('Business associate agreement accepted and clearinghouse signing consent given'),
+	signing_consent_withdrawn: fixed('Clearinghouse signing consent withdrawn')
 };
 
 /**

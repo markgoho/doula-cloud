@@ -166,6 +166,14 @@ const (
 	// common password) -- the app tells them apart by this code, never by
 	// the status or the message.
 	CodeLinkUnusable Code = "LINK_UNUSABLE"
+	// CodeClaimsAgreementRequired is #3465's refusal of an eligibility
+	// check, a Payer enrollment request or a claim submission before an
+	// Owner has accepted the business associate agreement, and of a
+	// Payer enrollment request after the Owner withdrew the consent for
+	// the clearinghouse to sign. A 409, a missing setup rather than a
+	// role refusal: any Staff member who meets it is told to ask an
+	// Owner to open Billing setup, and an Owner is sent there.
+	CodeClaimsAgreementRequired Code = "CLAIMS_AGREEMENT_REQUIRED"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry

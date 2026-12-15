@@ -16,6 +16,11 @@ import {
  */
 const WORDING: readonly (readonly [action: string, named: string, unnamed: string])[] = [
 	['absorbed', 'Duplicate record for Amara closed when two records were joined', 'Duplicate record for the Client closed when two records were joined'],
+	[
+		'baa_accepted',
+		'Business associate agreement accepted and clearinghouse signing consent given',
+		'Business associate agreement accepted and clearinghouse signing consent given'
+	],
 	['billing_mode_changed', 'How the Practice takes payment changed', 'How the Practice takes payment changed'],
 	['birth_outcome_recorded', 'Birth outcome recorded for Amara', 'Birth outcome recorded for the Client'],
 	['birth_plan_acknowledged', 'Birth Plan marked as read by Amara', 'Birth Plan marked as read by the Client'],
@@ -130,6 +135,7 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	],
 	['second_factor_refused', 'Stopped until two-factor authentication is set up', 'Stopped until two-factor authentication is set up'],
 	['sessions_ended', 'Amara signed out of every device', 'A Staff member signed out of every device'],
+	['signing_consent_withdrawn', 'Clearinghouse signing consent withdrawn', 'Clearinghouse signing consent withdrawn'],
 	['staff_invitation_resent', 'Invitation to join the Practice sent again', 'Invitation to join the Practice sent again'],
 	['staff_invitation_revoked', 'Invitation to join the Practice revoked', 'Invitation to join the Practice revoked'],
 	['staff_invited', 'Invitation to join the Practice sent', 'Invitation to join the Practice sent'],

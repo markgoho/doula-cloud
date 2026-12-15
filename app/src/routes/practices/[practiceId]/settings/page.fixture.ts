@@ -26,6 +26,7 @@ import type { RequestLink } from '#lib/requestLink.js';
 import type { PracticeWebsite } from '#lib/website.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { billing as billingDetails } from './billing-details/page.fixture.js';
+import { agreement as claimsAgreement } from './billing-setup/page.fixture.js';
 import Page from './+page.svelte';
 
 export const pageUrl =
@@ -84,6 +85,7 @@ export function respond(path: string): Response {
 			]
 		},
 		'billing-details': { ...billingDetails },
+		'billing-setup/agreement': { ...claimsAgreement },
 		billing: {
 			balance: 128,
 			ledger: { items: [], hasMore: false },

@@ -119,6 +119,13 @@ const (
 	// empty diff, the Staff actor and the instant are the record.
 	ActionRequestLinkTurnedOn  PracticeAction = "request_link_turned_on"
 	ActionRequestLinkTurnedOff PracticeAction = "request_link_turned_off"
+	// ActionBAAAccepted is an Owner accepting the Practice's business
+	// associate agreement and consenting, in the same act, to the
+	// clearinghouse signing enrollment forms for it (#3465) -- diff
+	// baaVersion, consentVersion, ipAddress. ActionSigningConsentWithdrawn
+	// is the Owner taking that consent back -- diff consentVersion.
+	ActionBAAAccepted             PracticeAction = "baa_accepted"
+	ActionSigningConsentWithdrawn PracticeAction = "signing_consent_withdrawn"
 )
 
 // SubjectMembership is the subject_kind every write site that touches

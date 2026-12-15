@@ -105,6 +105,7 @@
 					{ key: 'gettingPaid', label: 'Getting paid', value: '', changes: 'how this Practice gets paid', href: resolve('/practices/[practiceId]/settings/payments', { practiceId }) },
 					{ key: 'rates', label: 'Rates', value: '', changes: 'the rates', href: resolve('/practices/[practiceId]/settings/rates', { practiceId }) },
 					{ key: 'billingDetails', label: 'Billing details', value: '', changes: 'the billing details', href: resolve('/practices/[practiceId]/settings/billing-details', { practiceId }) },
+					{ key: 'billingSetup', label: 'Billing setup', value: '', changes: 'billing setup', href: resolve('/practices/[practiceId]/settings/billing-setup', { practiceId }) },
 					{ key: 'credits', label: 'Credits', value: '', changes: 'credits', act: 'Buy', href: resolve('/practices/[practiceId]/billing', { practiceId }) }
 				]
 			},

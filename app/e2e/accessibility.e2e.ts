@@ -1117,6 +1117,12 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: 'Billing details'
 	},
 	{
+		key: 'practices/[practiceId]/settings/billing-setup',
+		archetype: 'F',
+		url: (s) => `/practices/${s.practiceId}/settings/billing-setup`,
+		h1: 'Billing setup'
+	},
+	{
 		key: 'practices/[practiceId]/clients/[clientId]/details/email',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/clients/${s.clientId}/details/email`,

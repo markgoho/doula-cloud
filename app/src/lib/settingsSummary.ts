@@ -14,6 +14,7 @@
  */
 import type { Fetcher } from './fetcher.js';
 import { creditCount, loadBalance } from './billing.js';
+import { billingSetupValue, loadClaimsAgreement } from './billingSetup.js';
 import { loadTemplate as loadClientFieldTemplate } from './clientFieldTemplate.js';
 import { loadContractTemplate } from './contractTemplate.js';
 import { loadEmailSuppressions } from './emailSuppression.js';
@@ -42,6 +43,7 @@ export type SettingKey =
 	| 'gettingPaid'
 	| 'rates'
 	| 'billingDetails'
+	| 'billingSetup'
 	| 'credits'
 	| 'mfa'
 	| 'blockedAddresses'
@@ -79,6 +81,8 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 	rates: isOwnerOrAdmin,
 	// practicebilling/mount.go: OwnerAndAdmin, read and write.
 	billingDetails: isOwnerOrAdmin,
+	// claimsagreement/mount.go: read is OwnerAndAdmin; accepting and withdrawing are OwnerOnly.
+	billingSetup: isOwnerOrAdmin,
 	// billing/mount.go: purchases are OwnerAndAdmin.
 	credits: isOwnerOrAdmin,
 	// staffauth/mount.go: OwnerOnly.
@@ -209,6 +213,7 @@ export async function loadSettingsSummary(
 			const { billingName, ein, npi } = await loadPracticeBilling(fetcher, practiceId);
 			return billingName === '' && ein === '' && npi === '' ? 'Not set' : 'Entered';
 		},
+		billingSetup: async () => billingSetupValue(await loadClaimsAgreement(fetcher, practiceId)),
 		credits: async () => creditCount(await loadBalance(fetcher, practiceId)),
 		mfa: async () => {
 			const { required } = await loadMfaRequirementImpact(fetcher, practiceId);
