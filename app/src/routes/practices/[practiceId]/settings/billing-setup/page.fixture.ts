@@ -10,6 +10,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClaimsAgreement } from '#lib/billingSetup.js';
+import type { Grid } from '#lib/programEnrollment.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
@@ -35,7 +36,61 @@ export const withdrawn: ClaimsAgreement = {
 	withdrawnAt: '2027-02-10T18:30:00Z'
 };
 
-const answer = (body: ClaimsAgreement) => () => jsonResponse(body);
+export const gridPath = '/api/practices/practice-1/billing-setup/program-enrollments';
+
+/*
+ * The doulas-by-programs grid (#3468): the longest names a doula and a plan
+ * hold, one doula ready and one held back by a Certification Statement and
+ * a group, so the grid draws a cell of each kind.
+ */
+export const grid: Grid = {
+	today: '2027-03-10',
+	columns: [
+		{ payerId: 'medicaid-ny', name: 'New York Medicaid fee-for-service', plan: false, needsGroup: true },
+		{ payerId: 'mmc-ny-highmark-wny', name: 'Highmark Blue Cross Blue Shield of Western New York', plan: true, needsGroup: true }
+	],
+	rows: [
+		{
+			staffId: 'staff-1',
+			name: 'Anne-Marie Ochieng-Whitfield',
+			certification: { signedOn: '2027-01-15', dueOn: '2028-01-15' },
+			cells: [
+				{ payerId: 'medicaid-ny', status: 'active', ready: true, reasons: [] },
+				{
+					payerId: 'mmc-ny-highmark-wny',
+					status: 'applied',
+					ready: false,
+					reasons: [{ code: 'applied', text: 'Enrollment applied for, not active yet' }]
+				}
+			]
+		},
+		{
+			staffId: 'staff-2',
+			name: 'Bartholomew Featherstonehaugh-Cholmondeley',
+			certification: { signedOn: '', dueOn: '' },
+			cells: [
+				{
+					payerId: 'medicaid-ny',
+					status: 'active',
+					ready: false,
+					reasons: [
+						{ code: 'no_group_affiliation', text: "Not affiliated with this Practice's group" },
+						{ code: 'no_certification_statement', text: 'No Certification Statement on file' }
+					]
+				},
+				{
+					payerId: 'mmc-ny-highmark-wny',
+					status: 'none',
+					ready: false,
+					reasons: [{ code: 'not_enrolled', text: 'No enrollment recorded' }]
+				}
+			]
+		}
+	]
+};
+
+const answer = (body: ClaimsAgreement) => (path: string) =>
+	jsonResponse(path === gridPath ? grid : body);
 
 export const asOwnerWithNothingAccepted: RouteVariant = {
 	name: 'Billing setup, as an Owner with nothing accepted',

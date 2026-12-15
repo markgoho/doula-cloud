@@ -25,6 +25,7 @@ import (
 	"doula-cloud/api/internal/practicename"
 	"doula-cloud/api/internal/practicerate"
 	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/programenrollment"
 	"doula-cloud/api/internal/pushsub"
 	"doula-cloud/api/internal/requestlink"
 	"doula-cloud/api/internal/staffauth"
@@ -71,6 +72,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	practicename.Mount(ir)
 	practicebilling.Mount(g, ir)
 	claimsagreement.Mount(g, ir)
+	programenrollment.Mount(g, ir)
 	offer.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 	feepayment.Mount(g, ir)
 	pushsub.Mount(g, ir, d.DB)

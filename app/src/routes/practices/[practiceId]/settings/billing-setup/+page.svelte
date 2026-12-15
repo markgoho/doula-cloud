@@ -38,6 +38,7 @@
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../+layout.js';
+	import DoulasByPrograms from './DoulasByPrograms.svelte';
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const canSee = $derived(isOwnerOrAdmin(session));
@@ -143,6 +144,10 @@
 	</stack-l>
 {/snippet}
 
+{#snippet doulasByPrograms()}
+	<DoulasByPrograms />
+{/snippet}
+
 <!--
 	Billing setup's later sections (Payer enrollments, #3469; the doulas-by-
 	programs grid, #3471) are further entries in this array, below the
@@ -153,6 +158,8 @@
 	backHref={resolve('/practices/[practiceId]/settings', { practiceId: page.params.practiceId! })}
 	backLabel="Settings"
 	{intro}
-	fieldsets={canSee ? [{ content: notices }, { content: agreementSection }] : [{ content: notAllowed }]}
+	fieldsets={canSee
+		? [{ content: notices }, { content: agreementSection }, { content: doulasByPrograms }]
+		: [{ content: notAllowed }]}
 	read={canSee ? agreementRead.frame('Loading Billing setup') : undefined}
 />

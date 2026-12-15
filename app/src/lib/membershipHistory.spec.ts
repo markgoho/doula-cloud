@@ -76,6 +76,13 @@ describe('membershipChangeSentence', () => {
 		);
 	});
 
+	it('says that a Program enrollment or a Certification Statement date was recorded', () => {
+		expect(membershipChangeSentence(change({ action: 'program_enrollment_recorded' }))).toBe('Program enrollment recorded');
+		expect(membershipChangeSentence(change({ action: 'certification_statement_recorded' }))).toBe(
+			'Certification Statement date recorded'
+		);
+	});
+
 	it('says what a two-factor reset did', () => {
 		expect(membershipChangeSentence(change({ action: 'second_factor_cleared' }))).toBe(
 			'Two-factor authentication reset, and signed out of every device'

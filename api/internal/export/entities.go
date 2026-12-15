@@ -86,14 +86,25 @@ func entities() []entity {
 			// last_practice_id (which Practice she last visited, not
 			// specific to this one) are deliberately not selected.
 			file:        "staff.csv",
-			description: "Every Staff member's Membership at this Practice: her roles, employment type, and work state.",
-			header:      []string{colStaffID, "first_name", "last_name", colEmail, "roles", colEmploymentType, "work_state", "last_active_at", "membership_created_at"},
+			description: "Every Staff member's Membership at this Practice: her roles, employment type, work state, and the date she signed New York's Certification Statement.",
+			header:      []string{colStaffID, "first_name", "last_name", colEmail, "roles", colEmploymentType, "work_state", "last_active_at", "membership_created_at", "certification_statement_signed_on"},
 			query: `SELECT s.id::text, s.first_name, s.last_name, s.email, array_to_string(pm.roles, ','), pm.employment_type::text,
-			               s.work_state, s.last_active_at::text, pm.created_at::text
+			               s.work_state, s.last_active_at::text, pm.created_at::text, pm.certification_statement_signed_on::text
 			          FROM practice_memberships pm
 			          JOIN staff s ON s.id = pm.staff_id
 			         WHERE pm.practice_id = $1
 			         ORDER BY pm.created_at`,
+		},
+		{
+			file:        "program_enrollment.csv",
+			description: "Every Program enrollment a doula recorded at this Practice: the program or plan, her ID with it, its status and dates, and her New York group.",
+			header:      []string{colStaffID, "payer_id", "provider_id", colStatus, "effective_from", "revalidation_due", "group_npi", colCreatedAt, "updated_at"},
+			query: `SELECT pm.staff_id::text, pe.payer_id, pe.provider_id, pe.status, pe.effective_from::text, pe.revalidation_due::text,
+			               pe.group_npi, pe.created_at::text, pe.updated_at::text
+			          FROM program_enrollments pe
+			          JOIN practice_memberships pm ON pm.id = pe.membership_id
+			         WHERE pe.practice_id = $1
+			         ORDER BY pm.staff_id, pe.payer_id`,
 		},
 		{
 			file:        "staff_invitation.csv",

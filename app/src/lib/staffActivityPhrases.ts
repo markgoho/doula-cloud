@@ -177,6 +177,8 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	sessions_ended: (name) => `${member(name)} signed out of every device`,
 	second_factor_cleared: (name) => `Two-factor authentication reset for ${member(name)}`,
 	credentials_changed: (name) => `NPI or certification changed for ${member(name)}`,
+	program_enrollment_recorded: (name) => `Program enrollment recorded for ${member(name)}`,
+	certification_statement_recorded: (name) => `Certification Statement date recorded for ${member(name)}`,
 
 	// The Practice's own settings.
 	stripe_connect_form_returned: fixed('Came back from the Stripe setup form'),

@@ -228,6 +228,16 @@ const (
 	// they belong to. Diff names the fields that moved, never their
 	// values.
 	ActionCredentialsChanged MembershipAction = "credentials_changed"
+
+	// ActionProgramEnrollmentRecorded records a doula's Program enrollment
+	// being recorded or changed (#3468), by her or by an Owner or Admin.
+	// Diff names the program (payerId), the status it now has and the
+	// fields that moved, never her ID or the group's NPI.
+	// ActionCertificationStatementRecorded records the date she signed New
+	// York's Certification Statement (#3468) -- diff signedOn, empty when
+	// the date was cleared.
+	ActionProgramEnrollmentRecorded      MembershipAction = "program_enrollment_recorded"
+	ActionCertificationStatementRecorded MembershipAction = "certification_statement_recorded"
 )
 
 // MembershipActions returns every action a write site records against
@@ -244,6 +254,8 @@ func MembershipActions() []MembershipAction {
 		ActionSessionsEnded,
 		ActionSecondFactorCleared,
 		ActionCredentialsChanged,
+		ActionProgramEnrollmentRecorded,
+		ActionCertificationStatementRecorded,
 	}
 	slices.Sort(out)
 	return out
