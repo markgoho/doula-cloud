@@ -312,6 +312,16 @@ func entities() []entity {
 			         ORDER BY superbill_id, position`,
 		},
 		{
+			// member_id and sex read as empty cells once Erasure has emptied them.
+			file:        "payer_period.csv",
+			description: "Who pays for each piece of work over each stretch of dates, with the member ID and sex as the payer records them. An erased Client's member ID and sex are empty.",
+			header:      []string{"id", colEngagementID, "kind", "jurisdiction", "plan", "member_id", "sex", "effective_from", "effective_to", "confirmed_by_check_id", colCreatedAt, "created_by_staff_id"},
+			query: `SELECT id::text, engagement_id::text, kind, jurisdiction, plan, member_id, sex, effective_from::text, effective_to::text,
+			               confirmed_by_check_id::text, created_at::text, created_by::text
+			          FROM payer_periods WHERE practice_id = $1
+			         ORDER BY engagement_id, effective_from`,
+		},
+		{
 			// attachment_object_path points at object-store content, out of
 			// scope for this ticket, and is deliberately not selected --
 			// attachment_filename/content_type/byte_size still say what it
@@ -371,7 +381,7 @@ func entities() []entity {
 			// client_data_keys, so it has no way to. A plaintext diff reads
 			// back as whatever JSON its own write site shaped.
 			file:        "activity.csv",
-			description: "This Practice's whole audit history. A diff reading {\"v\":1,\"enc\":\"...\"} is sealed under an erased Client's shredded key and cannot be read, here or anywhere.",
+			description: "This Practice's whole audit history. A diff reading {\"v\":1,\"enc\":\"...\"} is sealed under a Client's own key: it is not decrypted here, and once she is erased her key is shredded and it cannot be read anywhere.",
 			header:      []string{"id", "subject_kind", "subject_id", "action", "diff", "actor_kind", "actor_staff_id", "actor_client_id", colCreatedAt},
 			query: `SELECT id::text, subject_kind, subject_id::text, action, diff::text, actor_kind::text,
 			               actor_staff_id::text, actor_client_id::text, created_at::text

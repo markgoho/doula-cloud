@@ -210,6 +210,10 @@ func listEngagementActivity(ctx context.Context, tx *sql.Tx, practiceID, engagem
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return activitypage.Page[ActivityEntry]{}, fmt.Errorf("engagement: list activity: %w", err)
 	}
+	if err := openSealedEntries(ctx, tx, engagementID, page.Items); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return activitypage.Page[ActivityEntry]{}, err
+	}
 	return page, nil
 }
 

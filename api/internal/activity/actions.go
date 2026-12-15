@@ -564,6 +564,17 @@ const (
 	// moneyActions, and in staffingActions: a correction is the Practice's
 	// own business, and her portal list already dropped the Superbill.
 	ActionSuperbillVoided EngagementAction = "superbill_voided"
+
+	// ActionPayerRecorded, ActionPayerChanged and ActionPayerEnded record who
+	// pays for an Engagement's care (#3466, #3381): a Payer recorded, replaced
+	// from a date, or given its last day. The first sealed Engagement actions:
+	// the diff carries a member ID, so it is sealed under the Client's key and
+	// the Engagement ledger opens it for Staff. Each is in staffingActions: the
+	// Client reads one line about who pays, never the record of how it came to
+	// be.
+	ActionPayerRecorded EngagementAction = "payer_recorded"
+	ActionPayerChanged  EngagementAction = "payer_changed"
+	ActionPayerEnded    EngagementAction = "payer_ended"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -844,6 +855,10 @@ var staffingActions = map[EngagementAction]bool{
 	ActionSuperbillDraftDeleted: true,
 	// #3397: a void is a correction the Practice makes to its own record.
 	ActionSuperbillVoided: true,
+	// #3466: who pays, with the member ID sealed in its diff, is the Practice's.
+	ActionPayerRecorded: true,
+	ActionPayerChanged:  true,
+	ActionPayerEnded:    true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps

@@ -141,6 +141,17 @@ describe('Client portal Engagement hub', () => {
 		await expect.element(page.getByText('Ongoing')).not.toBeInTheDocument();
 	});
 
+	// #3466: one line about who pays, only once a check confirmed it.
+	it('says who pays only when the read carries a confirmed Payer (#3466)', async () => {
+		await setupHub({ record: { ...detail, paidBy: 'New York Medicaid' } });
+		await expect.element(page.getByText('Paid by New York Medicaid', { exact: true })).toBeVisible();
+	});
+
+	it('says nothing about who pays when the read carries none (#3466)', async () => {
+		await setupHub();
+		await expect.element(page.getByText('Paid by', { exact: false })).not.toBeInTheDocument();
+	});
+
 	// #2276: two Engagements at one Practice each name which one they are,
 	// in the root list's words; one Engagement keeps the Practice's name.
 	it('names which Engagement this is when she holds two at the Practice (#2276)', async () => {

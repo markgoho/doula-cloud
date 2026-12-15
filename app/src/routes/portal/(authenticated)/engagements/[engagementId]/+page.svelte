@@ -68,6 +68,9 @@
 		engagementId: string;
 		practiceName: string;
 		clientName: string;
+		/** Who pays for her care today, present only for a Payer an Eligibility
+		 * check has confirmed (#3466); nothing else about it crosses. */
+		paidBy?: string;
 		/** Absent after a loss (#2003, as #293 decided), and on a
 		 * postpartum-only Engagement, which never had one (#505). */
 		dueDate?: string;
@@ -200,6 +203,9 @@
 {#snippet summary()}
 	<div class="summary">
 		<div class="practice"><Text text={practiceLine} tone="variant" /></div>
+		{#if detail?.paidBy}
+			<Text text="Paid by {detail.paidBy}" tone="variant" />
+		{/if}
 		<section class="next" aria-labelledby="what-happens-next"><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 			<Heading level={2} variant="card" text={NEXT_HEADING} id="what-happens-next" />
 			<!-- #2697: money she owes comes before anything else, one link either way. -->

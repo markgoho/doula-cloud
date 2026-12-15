@@ -126,6 +126,10 @@ var (
 	// ActChangeNote is client.NoteChangeHandler. Removing a note is an
 	// ending and not an Act.
 	ActChangeNote = Act{Does: "change a note"}
+	// ActRecordPayer is engagement.RecordPayerHandler (#3466): its Activity
+	// entry is sealed under the record's own key, which an erased record no
+	// longer has.
+	ActRecordPayer = Act{Does: "record who pays"}
 )
 
 // Acts is every declared Act, walked by standing_test.go.
@@ -135,7 +139,7 @@ var Acts = []Act{
 	ActAddVisit, ActSendMessage,
 	ActCreateContract, ActSendContract, ActRemindContract,
 	ActStartPlan, ActInviteToPortal, ActOfferWork, ActCreateInvoice,
-	ActAttachDoula, ActAddNote, ActChangeNote,
+	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordPayer,
 }
 
 // Check reports whether a record in standing s may take a, or, if not,

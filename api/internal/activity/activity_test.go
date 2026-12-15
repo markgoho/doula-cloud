@@ -220,6 +220,10 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionSuperbillDraftDeleted,
 		// #3397: a void is a correction the Practice makes to its own record.
 		activity.ActionSuperbillVoided,
+		// #3466: who pays is the Practice's record.
+		activity.ActionPayerRecorded,
+		activity.ActionPayerChanged,
+		activity.ActionPayerEnded,
 	})
 }
 

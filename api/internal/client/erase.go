@@ -304,6 +304,10 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
+	if _, err := redactPayerPeriods(ctx, tx, clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
 
 	requestMessages, err := redactConsultationRequestMessages(ctx, tx, clientID)
 	if err != nil {
@@ -704,6 +708,17 @@ func redactSuperbills(ctx context.Context, tx *sql.Tx, clientID string) (int, er
 		        OR client_address_line2 IS NOT NULL OR client_address_locality IS NOT NULL
 		        OR client_address_region IS NOT NULL OR client_address_postal_code IS NOT NULL
 		        OR void_reason IS NOT NULL)
+		   AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`)
+}
+
+// redactPayerPeriods empties the member ID and the sex the payer records on
+// every Payer period of the Client's Engagements (#3466). A period keeps its
+// dates, kind and plan. A claim's own retention hold (ADR-0031's amendment)
+// is a later ticket's, and keeps what a submitted claim carried.
+func redactPayerPeriods(ctx context.Context, tx *sql.Tx, clientID string) (int, error) {
+	return redactAll(ctx, tx, "payer periods", clientID,
+		`UPDATE payer_periods SET member_id = NULL, sex = NULL
+		 WHERE (member_id IS NOT NULL OR sex IS NOT NULL)
 		   AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`)
 }
 
