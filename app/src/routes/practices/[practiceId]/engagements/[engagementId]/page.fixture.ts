@@ -1083,6 +1083,8 @@ export const fixture: RouteFixture<RouteParameters> = {
 						staffName: 'Anne-Marie Ochieng-Whitfield',
 						createdAt: '2026-08-05T00:00:00Z',
 						scheduledAt: '2027-03-15T14:30:00Z',
+						startedAt: '2027-03-15T14:42:00Z',
+						durationMinutes: 95,
 						notes:
 							'She asked a lot of questions about pain management options and wants to keep her options open rather than commit to an unmedicated birth ahead of time. Her partner is nervous about the hospital transfer distance and would like a practice run of the drive before the due date. Follow up next visit on the birth plan draft she is writing.',
 						// #281: this fixture's two rows carry the two Visit types the

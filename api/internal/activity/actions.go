@@ -489,6 +489,13 @@ const (
 	// see what they say, since Diff never carries the text (see notes.go).
 	ActionVisitNotesEdited EngagementAction = "visit_notes_edited"
 
+	// ActionVisitTimingRecorded records a Visit's start time or duration
+	// being set, changed or cleared (#3472). Not a staffing action: when
+	// and how long a Visit ran is a fact about the Client's own care, the
+	// footing ActionVisitScheduled stands on. Its Diff carries a before and
+	// an after for each field.
+	ActionVisitTimingRecorded EngagementAction = "visit_timing_recorded"
+
 	// ActionBirthPlanAcknowledged records a Client confirming she has
 	// read her Birth Plan (#301, v1: acknowledgment only -- she cannot
 	// edit a field or suggest a change). Always a ClientActor: it is her

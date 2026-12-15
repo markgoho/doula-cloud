@@ -51,6 +51,7 @@ var activityKinds = map[string][]activity.EngagementAction{
 		activity.ActionVisitReassigned,
 		activity.ActionVisitScheduled,
 		activity.ActionVisitNotesEdited,
+		activity.ActionVisitTimingRecorded,
 		activity.ActionCarePlanStarted,
 		activity.ActionCarePlanEdited,
 		activity.ActionBirthPlanStarted,

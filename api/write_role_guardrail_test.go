@@ -40,6 +40,7 @@ var roleFreeWriteRoutes = map[string]string{
 	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}":                 reasonReachNotRole,
 	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule":        reasonReachNotRole,
 	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes":           reasonReachNotRole,
+	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing":          reasonReachNotRole,
 
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/portal-invite": "open to any Staff member at the Practice: portalinvite.InviteHandler asserts no role of its own, and inviting the Client to the portal is one of #350's write surfaces exempt from AttachingWrite by name",
 

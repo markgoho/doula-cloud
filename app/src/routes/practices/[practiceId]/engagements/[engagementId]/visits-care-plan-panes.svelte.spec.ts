@@ -300,6 +300,49 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		expect(testPage.getByText('Only the Owner can add a Visit for someone else.').elements()).toHaveLength(0);
 	});
 
+	it('records a Visit start time and duration, sending only what changed', async () => {
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
+		const { loadVisits } = await renderVisits({ upcoming: [coming], items: [] });
+
+		await testPage.getByRole('button', { name: 'Change' }).click();
+		await testPage.getByLabelText('Started at').fill('2027-03-15T10:30');
+		await testPage.getByLabelText('How long it lasted').fill('45');
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+
+		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
+		const [url, init] = apiFetchWithSession.mock.calls[0]!;
+		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/timing');
+		expect(JSON.parse(init.body)).toEqual({ startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 45 });
+	});
+
+	it('shows a recorded start and duration, and clears the duration when emptied', async () => {
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
+		await renderVisits({ upcoming: [{ ...coming, startedAt: '2027-03-15T14:30:00Z', durationMinutes: 1 }], items: [] });
+		await expect.element(testPage.getByText(/^Started .*, 1 minute$/)).toBeVisible();
+
+		await testPage.getByRole('button', { name: 'Change' }).click();
+		await testPage.getByLabelText('How long it lasted').fill('');
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(1));
+		expect(apiFetchWithSession.mock.calls[0]![1].body).toBe('{"durationMinutes":null}');
+	});
+
+	it('refuses a duration that is not whole minutes from 1 to 1440 without sending it', async () => {
+		await renderVisits({ upcoming: [coming], items: [] });
+
+		await testPage.getByRole('button', { name: 'Change' }).click();
+		await testPage.getByLabelText('How long it lasted').fill('half an hour');
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Enter the minutes as a whole number from 1 to 1440' }))
+			.toHaveAttribute('href', '#change-visit-duration-coming');
+		await expect.element(testPage.getByLabelText('How long it lasted')).toHaveValue('half an hour');
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+
 	it('names a notes field the BFF refused on a change, and keeps the typed note', async () => {
 		apiFetchWithSession.mockImplementation(() => refuse(400, 'Check what you entered.', { notes: 'Notes are too long' }));
 		await renderVisits({ upcoming: [coming], items: [] });

@@ -197,9 +197,9 @@ func entities() []entity {
 		{
 			file:        "visit.csv",
 			description: "Every recorded Visit a Staff member paid against a piece of work.",
-			header:      []string{"id", colEngagementID, colStaffID, colCreatedAt, "scheduled_at", "notes"},
+			header:      []string{"id", colEngagementID, colStaffID, colCreatedAt, "scheduled_at", "notes", "started_at", "duration_minutes"},
 			query: `SELECT v.id::text, v.engagement_id::text, v.staff_id::text, v.created_at::text,
-			               v.scheduled_at::text, v.notes
+			               v.scheduled_at::text, v.notes, v.started_at::text, v.duration_minutes::text
 			          FROM visits v
 			          JOIN engagements e ON e.id = v.engagement_id
 			         WHERE e.practice_id = $1

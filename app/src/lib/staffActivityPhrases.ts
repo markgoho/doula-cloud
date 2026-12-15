@@ -95,6 +95,7 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 			: `${visit ?? 'Visit'} for ${client(name)} given to another doula`,
 	visit_scheduled: (name) => `Visit time for ${client(name)} updated`,
 	visit_notes_edited: (name) => `Visit notes for ${client(name)} updated`,
+	visit_timing_recorded: (name) => `Start time and length of a Visit for ${client(name)} recorded`,
 	// One action per plan (#2066), so every reader names the plan.
 	care_plan_started: (name) => `Care Plan for ${client(name)} started`,
 	birth_plan_started: (name) => `Birth Plan for ${client(name)} started`,
@@ -249,6 +250,7 @@ const OWN_RECORD_PHRASES: Record<string, (context: OwnRecordContext) => string> 
 		move ? `${visit ?? 'Visit'} reassigned from ${move.from} to ${move.to}` : `${visit ?? 'Visit'} given to another Doula`,
 	visit_scheduled: fixedOwn('Visit time updated'),
 	visit_notes_edited: fixedOwn('Visit notes updated'),
+	visit_timing_recorded: fixedOwn('Start time and length of a Visit recorded'),
 	care_plan_started: fixedOwn('Care Plan started'),
 	birth_plan_started: fixedOwn('Birth Plan started'),
 	care_plan_edited: fixedOwn('Care Plan changed'),
