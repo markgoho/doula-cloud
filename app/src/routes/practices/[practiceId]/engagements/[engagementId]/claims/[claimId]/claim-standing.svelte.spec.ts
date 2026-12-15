@@ -167,7 +167,7 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 	it('offers nothing more for a withdrawn Claim', async () => {
 		await setup(withdrawn);
 
-		await expect.element(page.getByText('You withdrew this Claim on Mar 21, 2027, and the payer has been told.')).toBeVisible();
+		await expect.element(page.getByText('You withdrew this Claim on Mar 21, 2027, and the payer accepted the withdrawal.')).toBeVisible();
 		await expect.element(page.getByText('Withdraw this Claim')).not.toBeInTheDocument();
 	});
 

@@ -189,6 +189,33 @@ func TestStart_RequestsEachTransactionTypeOnceAndRegistersTheProviderOnce(t *tes
 	}
 }
 
+func TestStart_AFailureAfterTheClearinghouseTookARequestKeepsItsIdAndFailsTheRequest(t *testing.T) {
+	e := newEnv(t)
+	e.ready()
+	e.Exec(`CREATE FUNCTION refuse_provider() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'disk full'; END $$`)
+	e.Exec(`CREATE TRIGGER refuse_provider BEFORE INSERT ON clearinghouse_providers FOR EACH ROW EXECUTE FUNCTION refuse_provider()`)
+
+	reqtest.ExpectStatus(t, http.MethodPost, e.url("payer-enrollments"), http.StatusInternalServerError, e.SignedIn,
+		reqtest.JSON(payerenrollment.StartRequest{PayerID: payer}))
+
+	if got := e.count(`SELECT count(*) FROM payer_enrollments WHERE enrollment_id IS NOT NULL`); got != 1 {
+		t.Fatalf("rows holding the clearinghouse's id = %d, want the one it took", got)
+	}
+	if got := e.count(`SELECT count(*) FROM payer_enrollments WHERE enrollment_id IS NULL`); got != 0 {
+		t.Fatalf("unsent reservations = %d, want none left to block a retry", got)
+	}
+	e.Exec(`DROP TRIGGER refuse_provider ON clearinghouse_providers`)
+
+	e.start()
+
+	if got := len(e.fake.Calls(clearinghouse.MethodCreateEnrollment)); got != 4 {
+		t.Fatalf("CreateEnrollment calls = %d, want 4 in all: the retry asked only for the three not yet filed", got)
+	}
+	if got := e.count(`SELECT count(*) FROM payer_enrollments WHERE enrollment_id IS NOT NULL`); got != 4 {
+		t.Fatalf("filed rows = %d, want 4", got)
+	}
+}
+
 func TestStart_PressedAgainAsksForNothing(t *testing.T) {
 	e := newEnv(t)
 	e.ready()

@@ -109,7 +109,7 @@ export interface ClaimSummary {
 	statusLabel: string;
 }
 
-export type VisitReasonCode = 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable';
+export type VisitReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable';
 
 export interface ClaimVisitOption {
 	visitId: string;

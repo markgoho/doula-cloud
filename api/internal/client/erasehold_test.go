@@ -93,19 +93,113 @@ func TestErase_ANotSentClaimHoldsNothing(t *testing.T) {
 	}
 }
 
+// withdraw adds the withdrawal (frequency code 8) of the seeded Claim, taken
+// by the clearinghouse.
+func (e *eraseEnv) withdraw() {
+	e.T.Helper()
+	mustExec(e.T, e.DB.Admin,
+		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, corrects_version_id, payer_claim_number)
+		 SELECT practice_id, claim_id, 2, '8', 'VOID3476', id, 'ICN-1' FROM claim_versions WHERE patient_control_number = 'PCN3479'`)
+	mustExec(e.T, e.DB.Admin,
+		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, sent_at, outcome, answered_at)
+		 SELECT practice_id, claim_id, id, 'sent', now(), now(), 'accepted', now() FROM claim_versions WHERE patient_control_number = 'VOID3476'`)
+	mustExec(e.T, e.DB.Admin, `UPDATE claim_versions SET status = 'frozen', frozen_at = now() WHERE patient_control_number = 'VOID3476'`)
+}
+
+// answer is the payer's 277CA for the version with the number.
+func (e *eraseEnv) answer(pcn string, accepted bool) {
+	e.T.Helper()
+	fileID := testdb.Scalar[string](e.T, e.DB.Admin,
+		`INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents)
+		 VALUES ($1, 'acknowledgment', $2, now(), '{}') RETURNING id`, e.Practice.ID, "277-"+pcn)
+	mustExec(e.T, e.DB.Admin,
+		`INSERT INTO claim_acknowledgments (practice_id, claim_id, version_id, file_id, accepted, received_at)
+		 SELECT practice_id, claim_id, id, $2, $3, now() FROM claim_versions WHERE patient_control_number = $1`, pcn, fileID, accepted)
+}
+
+// remitted is an 835 for the version with the number.
+func (e *eraseEnv) remitted(pcn, status, paidOn string, paidCents int) {
+	e.T.Helper()
+	fileID := testdb.Scalar[string](e.T, e.DB.Admin,
+		`INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents)
+		 VALUES ($1, 'remittance', $2, now(), '{}') RETURNING id`, e.Practice.ID, "835-"+pcn+status)
+	mustExec(e.T, e.DB.Admin,
+		`INSERT INTO claim_payments (practice_id, claim_id, version_id, file_id, trace_number, paid_on, status_code, paid_cents, received_at)
+		 SELECT practice_id, claim_id, id, $2, $3, NULLIF($4, '')::date, $5, $6, now() FROM claim_versions WHERE patient_control_number = $1`,
+		pcn, fileID, "TRN"+pcn+status, paidOn, status, paidCents)
+}
+
+func TestErase_AClaimWithdrawnButNotYetAcceptedByThePayerStillHolds(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.withdraw()
+
+	if got := e.erasureResponse(); got.Held == nil {
+		t.Error("a withdrawal only the clearinghouse took freed the hold")
+	}
+}
+
+func TestErase_AClaimWhosePayerRejectedTheWithdrawalStillHolds(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.withdraw()
+	e.answer("VOID3476", false)
+
+	if got := e.erasureResponse(); got.Held == nil {
+		t.Error("a withdrawal the payer rejected freed the hold")
+	}
+}
+
 func TestErase_AVoidedClaimHoldsNothing(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("", "accepted")
-	mustExec(t, e.DB.Admin,
-		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, corrects_version_id, payer_claim_number)
-		 SELECT practice_id, claim_id, 2, '8', 'VOID3476', id, 'ICN-1' FROM claim_versions WHERE patient_control_number = 'PCN3479'`)
-	mustExec(t, e.DB.Admin,
-		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, sent_at, outcome, answered_at)
-		 SELECT practice_id, claim_id, id, 'sent', now(), now(), 'accepted', now() FROM claim_versions WHERE patient_control_number = 'VOID3476'`)
-	mustExec(t, e.DB.Admin, `UPDATE claim_versions SET status = 'frozen', frozen_at = now() WHERE patient_control_number = 'VOID3476'`)
+	e.withdraw()
+	e.answer("VOID3476", true)
 
 	if got := e.erasureResponse(); got.Held != nil {
-		t.Errorf("Held = %+v, want nothing held for a Claim the Practice withdrew", got.Held)
+		t.Errorf("Held = %+v, want nothing held for a Claim whose withdrawal the payer accepted", got.Held)
+	}
+}
+
+func TestErase_AClaimThePayerReversedHoldsNothing(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.remitted("PCN3479", "22", "2026-12-20", 0)
+
+	if got := e.erasureResponse(); got.Held != nil {
+		t.Errorf("Held = %+v, want nothing held for a reversed Claim", got.Held)
+	}
+}
+
+func TestErase_AClaimNeverPaidCountsFromItsFinalRemittance(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.remitted("PCN3479", "4", "2026-12-20", 0)
+
+	got := e.erasureResponse()
+	if got.Held == nil || got.Held.Until == nil || *got.Held.Until != "2032-12-20" || got.Held.AwaitingPayment {
+		t.Fatalf("Held = %+v, want it to end on 2032-12-20, six years from the final remittance", got.Held)
+	}
+}
+
+func TestErase_AClaimThePayerNeverAcceptedCountsFromTheLastDateOfService(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.answer("PCN3479", false)
+
+	got := e.erasureResponse()
+	if got.Held == nil || got.Held.Until == nil || *got.Held.Until != "2032-12-01" || got.Held.AwaitingPayment {
+		t.Fatalf("Held = %+v, want it to end on 2032-12-01, six years from the last date of service", got.Held)
+	}
+}
+
+func TestErase_AClaimStillWithThePayerHoldsOpenEnded(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.answer("PCN3479", true)
+
+	if got := e.erasureResponse(); got.Held == nil || got.Held.Until != nil || !got.Held.AwaitingPayment {
+		t.Fatalf("Held = %+v, want open-ended while the payer has the Claim", got.Held)
 	}
 }
 

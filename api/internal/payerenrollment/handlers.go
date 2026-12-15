@@ -176,6 +176,7 @@ func request(w http.ResponseWriter, r *http.Request, c staffauth.Call, client cl
 
 	var created []string
 	var callErr error
+	var keepErr error
 	for _, t := range todo {
 		e, err := client.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{
 			Provider:           provider.provider,
@@ -189,32 +190,22 @@ func request(w http.ResponseWriter, r *http.Request, c staffauth.Call, client cl
 			callErr = err
 			break
 		}
-		if providerID == "" && e.ProviderID != "" {
-			providerID = e.ProviderID
-			if _, err := c.Tx.ExecContext(ctx,
-				`INSERT INTO clearinghouse_providers (practice_id, provider_id) VALUES ($1, $2)
-				 ON CONFLICT (practice_id) DO UPDATE SET provider_id = EXCLUDED.provider_id`,
-				c.PracticeID, providerID); err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				log.Printf("payerenrollment: keeping provider id: %v", err)
-			}
-		}
-		status := string(e.Status)
-		if status == "" {
-			// coverage:ignore reason: the port always names a status
-			status = string(clearinghouse.EnrollmentDraft)
-		}
+		// The id the clearinghouse answered with is written first and on its
+		// own: it cannot be asked for again, so it is the one write that must
+		// not be lost to a failure in any later one.
 		if _, err := c.Tx.ExecContext(ctx,
 			`UPDATE payer_enrollments SET enrollment_id = $2, status = $3, note = $4, status_since = $5 WHERE id = $1`,
-			t.id, e.ID, status, e.Note, now); err != nil {
+			t.id, e.ID, string(e.Status), e.Note, now); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			log.Printf("payerenrollment: keeping enrollment %s: %v", e.ID, err)
-		}
-		if err := syncTasks(ctx, c.Tx, c.PracticeID, e, now); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			log.Printf("payerenrollment: keeping tasks of %s: %v", e.ID, err)
+			log.Printf("payerenrollment: the clearinghouse took enrollment %s for %s and it could not be recorded: %v", e.ID, payer.ID, err)
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
 		}
 		created = append(created, t.kind)
+		if keepErr = keepRest(ctx, c, e, &providerID, now); keepErr != nil {
+			log.Printf("payerenrollment: keeping the rest of enrollment %s: %v", e.ID, keepErr)
+			break
+		}
 	}
 
 	// Rows with no enrollment id never reached the clearinghouse: clear them
@@ -224,6 +215,8 @@ func request(w http.ResponseWriter, r *http.Request, c staffauth.Call, client cl
 		c.PracticeID, payer.ID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		log.Printf("payerenrollment: clearing unsent rows: %v", err)
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
 	}
 	if len(created) > 0 {
 		body, _ := json.Marshal(requestedDiff{PayerID: payer.ID, TransactionTypes: created})
@@ -236,6 +229,10 @@ func request(w http.ResponseWriter, r *http.Request, c staffauth.Call, client cl
 			return
 		}
 	}
+	if keepErr != nil {
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
 	if callErr != nil {
 		log.Printf("payerenrollment: creating enrollment with %s: %v", payer.ID, callErr)
 		msg := msgNotReachable
@@ -247,6 +244,41 @@ func request(w http.ResponseWriter, r *http.Request, c staffauth.Call, client cl
 		return
 	}
 	answer(w, r, c)
+}
+
+// keepRest writes what follows the enrollment id: the provider id and the
+// tasks. They run under a savepoint, so one that fails is undone alone and the
+// id already written stays with the request, which answers 500. The tasks come
+// back by webhook, and the next press finds the enrollment open.
+func keepRest(ctx context.Context, c staffauth.Call, e clearinghouse.Enrollment, providerID *string, now time.Time) error {
+	if _, err := c.Tx.ExecContext(ctx, `SAVEPOINT keep_rest`); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("savepoint: %w", err)
+	}
+	keep := func() error {
+		if *providerID == "" && e.ProviderID != "" {
+			if _, err := c.Tx.ExecContext(ctx,
+				`INSERT INTO clearinghouse_providers (practice_id, provider_id) VALUES ($1, $2)
+				 ON CONFLICT (practice_id) DO UPDATE SET provider_id = EXCLUDED.provider_id`,
+				c.PracticeID, e.ProviderID); err != nil {
+				return fmt.Errorf("provider id: %w", err)
+			}
+			*providerID = e.ProviderID
+		}
+		return syncTasks(ctx, c.Tx, c.PracticeID, e, now)
+	}
+	if err := keep(); err != nil {
+		if _, rollbackErr := c.Tx.ExecContext(ctx, `ROLLBACK TO SAVEPOINT keep_rest`); rollbackErr != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return errors.Join(err, rollbackErr)
+		}
+		return err
+	}
+	if _, err := c.Tx.ExecContext(ctx, `RELEASE SAVEPOINT keep_rest`); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("release savepoint: %w", err)
+	}
+	return nil
 }
 
 type reservation struct{ id, kind string }

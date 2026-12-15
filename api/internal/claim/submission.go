@@ -137,10 +137,8 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	var engagementID, frequency string
-	if err := tx.QueryRowContext(ctx,
-		`SELECT c.engagement_id, v.frequency_code FROM claims c, claim_versions v WHERE c.id = $1 AND v.id = $2`,
-		p.claimID, p.versionID).Scan(&engagementID, &frequency); err != nil {
+	var engagementID string
+	if err := tx.QueryRowContext(ctx, `SELECT engagement_id FROM claims WHERE id = $1`, p.claimID).Scan(&engagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
@@ -183,11 +181,7 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 		return wrap(err)
 	}
 	if receipt.Accepted {
-		if frequency != FrequencyVoid {
-			return nil
-		}
-		_, err := tx.ExecContext(ctx, `UPDATE claim_visits SET live = false WHERE claim_id = $1`, p.claimID)
-		return wrap(err)
+		return nil
 	}
 	return wrap(engagement.RecordSealedFact(ctx, tx, p.practiceID, engagementID, activity.SystemActor(), activity.ActionClaimNotSent,
 		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID, "problems": receipt.Problems}))

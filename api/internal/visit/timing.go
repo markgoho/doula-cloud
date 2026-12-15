@@ -106,16 +106,16 @@ func TimingHandler() http.Handler {
 		}
 		startedAt, ok := parseTimingField(req.StartedAt, parseStartedAt)
 		if !ok {
-			apierr.WriteError(w, "Enter startedAt as an RFC3339 timestamp", http.StatusBadRequest)
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "startedAt", "Enter the date and time the Visit started")
 			return
 		}
 		duration, ok := parseTimingField(req.DurationMinutes, parseDuration)
 		if !ok {
-			apierr.WriteError(w, "Enter durationMinutes as a whole number of minutes from 1 to 1440", http.StatusBadRequest)
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "durationMinutes", "Enter how long the Visit lasted as a whole number of minutes, from 1 to 1440")
 			return
 		}
 		if !startedAt.present && !duration.present {
-			apierr.WriteError(w, "Send startedAt, durationMinutes or both", http.StatusBadRequest)
+			apierr.WriteError(w, "Enter when the Visit started, how long it lasted, or both", http.StatusBadRequest)
 			return
 		}
 

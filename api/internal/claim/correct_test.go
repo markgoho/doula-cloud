@@ -319,7 +319,7 @@ func TestCorrect_ARejectedCorrectionIsFiledAgainAsACorrectionWithTheSameNumber(t
 	}
 }
 
-func TestVoid_WithdrawsAClaimThePayerHoldsAndFreesItsVisitsWhenTheClearinghouseTakesIt(t *testing.T) {
+func TestVoid_WithdrawsAClaimThePayerHoldsAndFreesItsVisitsOnceThePayerAcceptsIt(t *testing.T) {
 	e := newEnv(t)
 	v := e.sent()
 	e.acknowledge(v.PatientControlNumber, accepted())
@@ -344,8 +344,15 @@ func TestVoid_WithdrawsAClaimThePayerHoldsAndFreesItsVisitsWhenTheClearinghouseT
 	if got.Resubmission == nil || !got.Resubmission.Void || got.Resubmission.PayerClaimNumber != payerNumber || len(got.Lines) != 1 {
 		t.Fatalf("submission = %+v", got)
 	}
+	if e.heldVisits(visitID) != 1 {
+		t.Fatal("the Visit was freed when the clearinghouse took the withdrawal, before the payer accepted it")
+	}
+	if st := e.read(v.ClaimID).ClaimStatus; st.State != claim.StateWithPayer || st.Label != "Withdrawal sent to "+payerName || st.CanVoid {
+		t.Fatalf("status before the payer answers = %+v", st)
+	}
+	e.acknowledge(withdrawn.PatientControlNumber, accepted())
 	if e.heldVisits(visitID) != 0 {
-		t.Fatal("a void did not free its Visit")
+		t.Fatal("a withdrawal the payer accepted did not free its Visit")
 	}
 	if st := e.read(v.ClaimID).ClaimStatus; st.State != claim.StateVoided || st.Label != "Withdrawn" || st.Action != nil || st.CanVoid {
 		t.Fatalf("status = %+v", st)
@@ -381,8 +388,51 @@ func TestVoid_RefusedByTheClearinghouseKeepsTheVisitsHeld(t *testing.T) {
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 	e.drain()
 	got := e.lastSubmission()
-	if got.Resubmission == nil || !got.Resubmission.Void || e.heldVisits(v.Lines[0].VisitID) != 0 {
-		t.Fatalf("a withdrawal filed again lost its marker or left the Visit held: %+v", got.Resubmission)
+	if got.Resubmission == nil || !got.Resubmission.Void || e.heldVisits(v.Lines[0].VisitID) != 1 {
+		t.Fatalf("a withdrawal filed again lost its marker or freed the Visit before the payer answered: %+v", got.Resubmission)
+	}
+	e.acknowledge(got.PatientControlNumber, accepted())
+	if e.heldVisits(v.Lines[0].VisitID) != 0 {
+		t.Fatal("the payer accepting the refiled withdrawal did not free the Visit")
+	}
+}
+
+// withdrawn is a Claim the payer holds, withdrawn and filed with the
+// clearinghouse; v is the Claim as first sent, w its withdrawal.
+func (e *env) withdrawn() (v, w claim.View) {
+	e.T.Helper()
+	v = e.sent()
+	e.acknowledge(v.PatientControlNumber, accepted())
+	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
+	e.drain()
+	return v, e.read(v.ClaimID)
+}
+
+func TestVoid_RejectedByThePayerKeepsTheVisitsHeldAndTheClaimAsItWas(t *testing.T) {
+	e := newEnv(t)
+	v, withdrawn := e.withdrawn()
+
+	e.acknowledge(withdrawn.PatientControlNumber, rejected("Claim not on file"))
+
+	if e.heldVisits(v.Lines[0].VisitID) != 1 {
+		t.Fatal("a withdrawal the payer rejected freed the Visit")
+	}
+	st := e.read(v.ClaimID).ClaimStatus
+	if st.State != claim.StateWithPayer || !strings.Contains(st.Reason, "did not accept the withdrawal: Claim not on file") {
+		t.Fatalf("status = %+v", st)
+	}
+}
+
+func TestVoid_AReversingRemittanceFreesTheVisits(t *testing.T) {
+	e := newEnv(t)
+	v, _ := e.withdrawn()
+	reversal := paying(v.PatientControlNumber, 0)
+	reversal.StatusCode = "22"
+
+	e.remit("TRN-REV", reversal)
+
+	if e.heldVisits(v.Lines[0].VisitID) != 0 {
+		t.Fatal("a reversing 835 did not free the Visit")
 	}
 }
 

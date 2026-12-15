@@ -1,5 +1,5 @@
 /*
- * The insurance payments screen, as the continuum check sees it (#3477).
+ * The payer payments screen, as the continuum check sees it (#3477).
  * The deposits are hostile on purpose: a payer name and a Client name too
  * wide for a narrow screen, a plan's long trace number, and a reversal.
  */
@@ -41,7 +41,7 @@ export const data: ClaimPaymentsPage = {
 };
 
 export const fixture: RouteFixture<RouteParameters> = {
-	name: 'The insurance payments screen',
+	name: 'The payer payments screen',
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/claim-payments',
@@ -54,5 +54,5 @@ export const fixture: RouteFixture<RouteParameters> = {
 			isContractor: false
 		}
 	},
-	readyText: 'Insurance payments'
+	readyText: 'Payer payments'
 };

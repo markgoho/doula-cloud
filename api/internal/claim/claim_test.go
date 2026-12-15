@@ -6,6 +6,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -45,8 +46,9 @@ var today = time.Date(2027, 3, 20, 16, 0, 0, 0, time.UTC)
 
 type env struct {
 	*fixture.Scene
-	fake     *clearinghouse.Fake
-	registry *clearinghouse.Registry
+	fake           *clearinghouse.Fake
+	registry       *clearinghouse.Registry
+	eligibilityOff *atomic.Bool
 }
 
 // newEnv is an Owner who is also a Doula, at a Practice in Rochester ready to
@@ -64,15 +66,16 @@ func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOp
 	t.Helper()
 	fake := clearinghouse.NewFake()
 	registry := clearinghouse.NewRegistry()
+	off := &atomic.Bool{}
 	mounts := fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
-		claim.Mount(g, ir, claim.WithEligibility(engagement.NewEligibility(fake, liveEnrollment{})), claim.WithClearinghouse(fake, registry))
+		claim.Mount(g, ir, claim.WithEligibility(engagement.NewEligibility(fake, liveEnrollment{off: off})), claim.WithClearinghouse(fake, registry))
 	})
 	all := append([]fixture.SceneOption{
 		fixture.SignedInAs(staff...),
 		fixture.WithEngagement(fixture.DueDate("2027-06-01")), fixture.At(today),
 		fixture.AlsoMounting(fixture.Routes(claimsagreement.Mount)),
 	}, opts...)
-	e := &env{Scene: fixture.NewScene(t, mounts, all...), fake: fake, registry: registry}
+	e := &env{Scene: fixture.NewScene(t, mounts, all...), fake: fake, registry: registry, eligibilityOff: off}
 	e.Exec(`UPDATE practices SET billing_npi = $1, billing_address_locality = 'Rochester' WHERE id = $2`, groupNPI, e.Practice.ID)
 	e.Exec(`UPDATE staff SET npi = $1 WHERE id = $2`, doulaNPI, e.Staff.ID)
 	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01' WHERE id = $1`, e.Engagement.Client.ID)
@@ -297,13 +300,12 @@ func TestDraft_ARemovedAndStaleFactIsNamedNotSent(t *testing.T) {
 	e := newEnv(t)
 	short := e.visit("2027-03-01", 20)
 	none := e.visit("2027-03-02", 0)
-	future := e.visit("2027-04-01", 45)
 
-	v := e.draft(short, none, future)
-	e.wantCodes(v, claim.CodeUnderMinimum, claim.CodeNoDuration, claim.CodeVisitInFuture)
+	v := e.draft(short, none)
+	e.wantCodes(v, claim.CodeUnderMinimum, claim.CodeNoDuration)
 
 	e.Exec(`UPDATE visits SET duration_minutes = 40 WHERE id = $1`, short)
-	e.wantCodes(e.read(v.ClaimID), claim.CodeNoDuration, claim.CodeVisitInFuture)
+	e.wantCodes(e.read(v.ClaimID), claim.CodeNoDuration)
 }
 
 func TestDraft_ANinthPerinatalVisitExceedsTheLimit(t *testing.T) {

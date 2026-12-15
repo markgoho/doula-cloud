@@ -58,6 +58,7 @@ const (
 	MsgPickVisits       = "Choose at least one Visit to claim"
 	MsgTooManyVisits    = "Choose 50 Visits or fewer for one Claim"
 	MsgAlreadyBilled    = "A Visit you chose is already on a Claim or a Superbill that is not void"
+	MsgVisitNotYet      = "A Visit you chose has not happened yet. A Claim can only bill care already given"
 	MsgNoPayer          = "No Payer covers the date of a Visit you chose. Record who pays on the Engagement first"
 	MsgPayerNotBillable = "DoulaCloud cannot send Claims to this Payer yet"
 	MsgTwoPayers        = "The Visits you chose were paid for by different Payers. Draft a Claim for each"

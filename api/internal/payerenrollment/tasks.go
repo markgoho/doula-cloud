@@ -10,6 +10,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"doula-cloud/api/internal/activity"
@@ -17,6 +18,7 @@ import (
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffnotice"
@@ -188,16 +190,99 @@ func MyTasksHandler() http.Handler {
 	}, staffauth.PathID("staff", "staffId"))
 }
 
-// AllTasksHandler answers every task the Practice has, for Billing setup.
+const (
+	tasksPageSize   = 50
+	tasksOrder      = "open-first"
+	msgTasksCursor  = "That page of tasks is not one this list gave."
+	taskKeyOpen     = "0"
+	taskKeyComplete = "1"
+)
+
+// TasksPage is one page of the Practice's tasks, open ones first, oldest
+// first within each.
+type TasksPage struct {
+	Items      []Task  `json:"items"`
+	NextCursor *string `json:"nextCursor,omitempty"`
+	HasMore    bool    `json:"hasMore"`
+}
+
+type taskRow struct {
+	task      Task
+	firstSeen time.Time
+}
+
+type taskCursor struct {
+	complete  bool
+	firstSeen time.Time
+	id        string
+}
+
+func decodeTaskCursor(raw string) (taskCursor, error) {
+	k, err := pagecursor.DecodeKeyed(raw, tasksOrder)
+	if err != nil || len(k.Keys) != 2 || (k.Keys[0] != taskKeyOpen && k.Keys[0] != taskKeyComplete) {
+		return taskCursor{}, errors.New("payerenrollment: not a tasks cursor")
+	}
+	at, err := pagecursor.ParseTimeKey(k.Keys[1])
+	if err != nil {
+		return taskCursor{}, fmt.Errorf("payerenrollment: tasks cursor: %w", err)
+	}
+	return taskCursor{complete: k.Keys[0] == taskKeyComplete, firstSeen: at, id: k.ID}, nil
+}
+
+func readTasksAfter(ctx context.Context, tx *sql.Tx, practiceID string, after *taskCursor) ([]taskRow, error) {
+	query := strings.Replace(selectTasks, "t.completed_at\n  FROM", "t.completed_at, t.first_seen_at\n  FROM", 1)
+	args := []any{practiceID, tasksPageSize + 1}
+	if after != nil {
+		query += ` AND (t.complete, t.first_seen_at, t.id) > ($3::boolean, $4::timestamptz, $5::uuid)`
+		args = append(args, after.complete, after.firstSeen, after.id)
+	}
+	rows, err := tx.QueryContext(ctx, query+` ORDER BY t.complete, t.first_seen_at, t.id LIMIT $2`, args...)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("payerenrollment: read tasks: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []taskRow
+	for rows.Next() {
+		var row taskRow
+		t, err := scanTask(func(dest ...any) error { return rows.Scan(append(dest, &row.firstSeen)...) })
+		if err != nil {
+			// coverage:ignore reason: plain columns always scan
+			return nil, fmt.Errorf("payerenrollment: scan task: %w", err)
+		}
+		row.task = t
+		out = append(out, row)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("payerenrollment: iterate tasks: %w", err)
+	}
+	return out, nil
+}
+
+// AllTasksHandler answers the Practice's tasks a page at a time, for Billing
+// setup: open ones first, then oldest first.
 func AllTasksHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
-		tasks, err := readTasks(r.Context(), c.Tx, c.PracticeID, "")
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			fail(w)
+		page, ok := pagecursor.FetchKeyed(w, r, msgTasksCursor, tasksOrder, tasksPageSize, decodeTaskCursor,
+			func(after *taskCursor) ([]taskRow, error) {
+				return readTasksAfter(r.Context(), c.Tx, c.PracticeID, after)
+			},
+			func(row taskRow) ([]string, string) {
+				done := taskKeyOpen
+				if row.task.IsComplete {
+					done = taskKeyComplete
+				}
+				return []string{done, pagecursor.TimeKey(row.firstSeen)}, row.task.ID
+			})
+		if !ok {
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, tasks)
+		out := TasksPage{Items: make([]Task, 0, len(page.Items)), NextCursor: page.Next, HasMore: page.HasMore}
+		for _, row := range page.Items {
+			out.Items = append(out.Items, row.task)
+		}
+		apierr.WriteJSON(w, http.StatusOK, out)
 	})
 }
 

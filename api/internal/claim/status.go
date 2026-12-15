@@ -345,11 +345,19 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, 
 	}
 
 	switch {
-	case in.frequency == FrequencyVoid && (!got.ackFound || got.ackAccepted):
+	case in.frequency == FrequencyVoid && !got.ackFound && got.paymentCount == 0:
+		st.State, st.Label = StateWithPayer, "Withdrawal sent to "+payerName
+		st.Reason = "The payer has the withdrawal and has not answered it yet. Until it does, the Visits stay on this Claim."
+		return st, nil
+	case in.frequency == FrequencyVoid && got.ackFound && !got.ackAccepted && got.paymentCount == 0:
+		st.State, st.Label = StateWithPayer, "With "+payerName
+		st.Reason = "The payer did not accept the withdrawal: " + payerWords(got.ackMessages) + ". The Claim stands as it was."
+		return st, nil
+	case in.frequency == FrequencyVoid:
 		st.State, st.Label = StateVoided, "Withdrawn"
-		st.Reason = "You withdrew this Claim, and the payer has been told."
+		st.Reason = "You withdrew this Claim, and the payer accepted the withdrawal."
 		if since != nil {
-			st.Reason = "You withdrew this Claim on " + prettyDate(since.UTC().Format(time.DateOnly)) + ", and the payer has been told."
+			st.Reason = "You withdrew this Claim on " + prettyDate(since.UTC().Format(time.DateOnly)) + ", and the payer accepted the withdrawal."
 		}
 		return st, nil
 	case got.paymentCount > 0:

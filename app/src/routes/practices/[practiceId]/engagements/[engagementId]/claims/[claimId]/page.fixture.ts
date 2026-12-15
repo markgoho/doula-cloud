@@ -148,7 +148,7 @@ export const withdrawn: ClaimDraft = {
 	claimStatus: {
 		state: 'voided',
 		label: 'Withdrawn',
-		reason: 'You withdrew this Claim on Mar 21, 2027, and the payer has been told.',
+		reason: 'You withdrew this Claim on Mar 21, 2027, and the payer accepted the withdrawal.',
 		expectedCents: 8437,
 		canVoid: false
 	}

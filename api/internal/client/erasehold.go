@@ -35,7 +35,8 @@ const (
 // clearinghouse took (or still has queued) on an Engagement of the Client in
 // $1. A version the clearinghouse's own edits refused, or whose send gave up,
 // never reached a payer and holds nothing, and neither does a Claim whose
-// withdrawal (frequency code 8) the clearinghouse took.
+// withdrawal (frequency code 8) the payer accepted: a 277CA accepting it, or
+// an 835 for it or reversing the Claim.
 const submittedClaimLines = `
 	FROM claim_lines l
 	JOIN claim_versions v ON v.id = l.version_id AND v.status = 'frozen'
@@ -44,8 +45,25 @@ const submittedClaimLines = `
 	WHERE e.client_id = $1
 	  AND EXISTS (SELECT 1 FROM claim_submissions s
 	               WHERE s.version_id = v.id AND s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FROM 'not_sent')
-	  AND NOT EXISTS (SELECT 1 FROM claim_versions w JOIN claim_submissions ws ON ws.version_id = w.id
-	                   WHERE w.claim_id = c.id AND w.frequency_code = '8' AND ws.outcome = 'accepted')`
+	  AND NOT EXISTS (SELECT 1 FROM claim_versions w
+	                   WHERE w.claim_id = c.id AND w.frequency_code = '8' AND w.status = 'frozen'
+	                     AND (EXISTS (SELECT 1 FROM claim_acknowledgments a WHERE a.version_id = w.id AND a.accepted)
+	                          OR EXISTS (SELECT 1 FROM claim_payments p WHERE p.version_id = w.id)))
+	  AND NOT EXISTS (SELECT 1 FROM claim_payments p WHERE p.claim_id = c.id AND p.status_code = '22')`
+
+// outcomeDate is the day a Claim's retention period counts from when no
+// payment was made: the date of a final remittance that paid nothing, else,
+// where the payer never accepted the Claim and nothing came after, the last
+// date of service. An empty result is a Claim still with the payer.
+const outcomeDate = `COALESCE(c.paid_on::text,
+	(SELECT max(COALESCE(p.paid_on, p.received_at::date))::text FROM claim_payments p
+	  WHERE p.claim_id = c.id AND p.paid_cents = 0 AND p.status_code IN ('1', '2', '3', '4')),
+	CASE WHEN NOT EXISTS (SELECT 1 FROM claim_payments p WHERE p.claim_id = c.id)
+	      AND EXISTS (SELECT 1 FROM claim_acknowledgments a
+	                   WHERE a.claim_id = c.id AND NOT a.accepted
+	                     AND a.version_id = (SELECT n.id FROM claim_versions n WHERE n.claim_id = c.id AND n.status = 'frozen'
+	                                          ORDER BY n.version DESC LIMIT 1))
+	     THEN max(l.service_date)::text END, '')`
 
 type submittedClaim struct {
 	payerID     string
@@ -55,7 +73,7 @@ type submittedClaim struct {
 
 func submittedClaims(ctx context.Context, tx *sql.Tx, clientID string) ([]submittedClaim, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT c.id, l.payer_id, COALESCE(c.paid_on::text, ''), max(l.service_date)::text`+submittedClaimLines+`
+		`SELECT c.id, l.payer_id, `+outcomeDate+`, max(l.service_date)::text`+submittedClaimLines+`
 		 GROUP BY c.id, l.payer_id, c.paid_on ORDER BY c.id`, clientID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

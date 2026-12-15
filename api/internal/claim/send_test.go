@@ -20,10 +20,10 @@ import (
 
 var sends atomic.Int64
 
-type liveEnrollment struct{}
+type liveEnrollment struct{ off *atomic.Bool }
 
-func (liveEnrollment) Live(context.Context, *sql.Tx, string, string, string) (bool, error) {
-	return true, nil
+func (l liveEnrollment) Live(context.Context, *sql.Tx, string, string, string) (bool, error) {
+	return !l.off.Load(), nil
 }
 
 func (e *env) sendURL(claimID string) string { return e.base() + "/" + claimID + "/send" }
@@ -129,6 +129,9 @@ func TestSend_RefusesWhileTheClaimHasAProblem(t *testing.T) {
 	if e.submissions("pending") != 0 {
 		t.Fatal("a refused send queued a submission")
 	}
+	if n := len(e.fake.Calls(clearinghouse.MethodCheckEligibility)); n != 0 {
+		t.Fatalf("a Claim with a problem of its own cost %d eligibility calls", n)
+	}
 }
 
 func TestSend_RefusesWithoutTheAgreement(t *testing.T) {
@@ -146,9 +149,13 @@ func TestSend_RefusesWithoutTheAgreement(t *testing.T) {
 func TestSend_RefusesWhenNoCheckCanBeMade(t *testing.T) {
 	e := newEnv(t)
 	v := e.readyDraft()
-	e.Exec(`UPDATE practices SET billing_npi = NULL WHERE id = $1`, e.Practice.ID)
+	e.eligibilityOff.Store(true)
 
 	e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{CoverageConfirmedElsewhere: true})
+
+	if e.submissions("pending") != 0 || len(e.fake.Calls(clearinghouse.MethodCheckEligibility)) != 0 {
+		t.Fatal("a Claim went on when the Practice is not enrolled for the check")
+	}
 }
 
 func TestSend_NotCoveredCanNeverBeOverridden(t *testing.T) {

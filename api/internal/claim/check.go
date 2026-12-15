@@ -25,7 +25,6 @@ const (
 	CodePayerNotConfirmed      = "payer_not_confirmed"
 	CodePayerNotCovered        = "payer_not_covered"
 	CodePayerUnsupported       = "payer_unsupported"
-	CodeVisitInFuture          = "visit_in_future"
 	CodeRenderingNPIMissing    = "rendering_npi_missing"
 	CodeBillingAddressMissing  = "billing_address_missing"
 	CodeNoRate                 = "no_rate"
@@ -115,9 +114,6 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 	file := payerrates.Must()
 	payer, _ := file.Payer(l.PayerID)
 	date := friendlyDay(l.ServiceDate)
-	if l.ServiceDate > today {
-		res.add(CodeVisitInFuture, "The Visit on "+date+" has not happened yet", l.LineID)
-	}
 	if err := checkPayer(ctx, tx, res, v.EngagementID, l, payer); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err

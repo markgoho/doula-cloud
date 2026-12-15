@@ -11,6 +11,7 @@ import (
 
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
@@ -130,7 +131,7 @@ func TestTask_ATaskForTheClearinghouseIsNotAssignedOrListed(t *testing.T) {
 		clearinghouse.Enrollment{ID: id, Status: clearinghouse.EnrollmentClearinghouseAction, Tasks: []clearinghouse.EnrollmentTask{own}}, nil)
 	e.webhook("msg_1", "enrollment.task.assigned", id)
 
-	list := reqtest.Expect[[]payerenrollment.Task](t, http.MethodGet, e.url("enrollment-tasks"), http.StatusOK, e.SignedIn)
+	list := reqtest.Expect[payerenrollment.TasksPage](t, http.MethodGet, e.url("enrollment-tasks"), http.StatusOK, e.SignedIn).Items
 	if len(list) != 0 || e.count(`SELECT count(*) FROM staff_notice_outbox`) != 0 {
 		t.Fatalf("list = %+v, want none and no notice", list)
 	}
@@ -156,7 +157,7 @@ func TestTask_ADoulaSeesOnlyHerOwnAndAnOwnerSeesAll(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, ""), http.StatusNotFound, e.As(amy))
 	reqtest.ExpectStatus(t, http.MethodGet, e.PracticeURL("/staff/"+kimiko.ID+"/enrollment-tasks"), http.StatusForbidden, e.As(amy))
 	reqtest.ExpectStatus(t, http.MethodGet, e.url("enrollment-tasks"), http.StatusForbidden, e.As(kimiko))
-	if all := reqtest.Expect[[]payerenrollment.Task](t, http.MethodGet, e.url("enrollment-tasks"), http.StatusOK, e.SignedIn); len(all) != 1 {
+	if all := reqtest.Expect[payerenrollment.TasksPage](t, http.MethodGet, e.url("enrollment-tasks"), http.StatusOK, e.SignedIn).Items; len(all) != 1 {
 		t.Fatalf("Billing setup tasks = %+v, want the one", all)
 	}
 	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL("00000000-0000-0000-0000-000000000000", ""), http.StatusNotFound, e.SignedIn)
@@ -327,7 +328,33 @@ func TestTask_APracticeSeesOnlyItsOwnTasks(t *testing.T) {
 	other := newEnv(t)
 
 	reqtest.ExpectStatus(t, http.MethodGet, other.taskURL(taskID, ""), http.StatusNotFound, other.SignedIn)
-	if got := reqtest.Expect[[]payerenrollment.Task](t, http.MethodGet, other.url("enrollment-tasks"), http.StatusOK, other.SignedIn); len(got) != 0 {
+	if got := reqtest.Expect[payerenrollment.TasksPage](t, http.MethodGet, other.url("enrollment-tasks"), http.StatusOK, other.SignedIn).Items; len(got) != 0 {
 		t.Fatalf("another Practice's tasks = %+v, want none", got)
 	}
+}
+
+func TestTask_BillingSetupListsTasksAPageAtATime(t *testing.T) {
+	e, fake := filedEnv(t)
+	e.taskArrives(fake)
+	e.Exec(`INSERT INTO payer_enrollment_tasks (practice_id, enrollment_id, task_id, responsible_party, first_seen_at, complete, completed_at)
+	        SELECT $1, 'e-' || n, 't-' || n, 'provider', now() + n * interval '1 second', true, now() FROM generate_series(1, 54) n`, e.Practice.ID)
+
+	first := reqtest.Expect[payerenrollment.TasksPage](t, http.MethodGet, e.url("enrollment-tasks"), http.StatusOK, e.SignedIn)
+	if len(first.Items) != 50 || !first.HasMore || first.NextCursor == nil {
+		t.Fatalf("first page = %d items, hasMore %v, cursor %v", len(first.Items), first.HasMore, first.NextCursor)
+	}
+	second := reqtest.Expect[payerenrollment.TasksPage](t, http.MethodGet, e.url("enrollment-tasks")+"?cursor="+*first.NextCursor, http.StatusOK, e.SignedIn)
+	if len(second.Items) != 5 || second.HasMore || second.NextCursor != nil {
+		t.Fatalf("second page = %d items, hasMore %v", len(second.Items), second.HasMore)
+	}
+	seen := map[string]bool{}
+	for _, task := range append(first.Items, second.Items...) {
+		if seen[task.ID] {
+			t.Fatalf("task %s listed twice across pages", task.ID)
+		}
+		seen[task.ID] = true
+	}
+	reqtest.ExpectStatus(t, http.MethodGet, e.url("enrollment-tasks")+"?cursor=nonsense", http.StatusBadRequest, e.SignedIn)
+	badTime := pagecursor.EncodeKeyed("open-first", []string{"0", "yesterday"}, first.Items[0].ID)
+	reqtest.ExpectStatus(t, http.MethodGet, e.url("enrollment-tasks")+"?cursor="+badTime, http.StatusBadRequest, e.SignedIn)
 }

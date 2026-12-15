@@ -34,10 +34,22 @@ func RegisterResponses(events *clearinghouse.Registry, client clearinghouse.Clie
 }
 
 type match struct {
-	practiceID, claimID, versionID, engagementID string
+	practiceID, claimID, versionID, engagementID, frequency string
 }
 
-// matchVersion finds the newest version a patient control number names. The
+// freeVisits releases a Claim's Visits for another record once the payer has
+// accepted its withdrawal.
+func freeVisits(ctx context.Context, tx *sql.Tx, claimID string) error {
+	_, err := tx.ExecContext(ctx, `UPDATE claim_visits SET live = false WHERE claim_id = $1`, claimID)
+	// coverage:ignore reason: DB query failure, not exercised by unit tests
+	return wrap(err)
+}
+
+// reversalStatus is the 835 claim status code for a claim the payer reversed.
+const reversalStatus = "22"
+
+// matchVersion finds the version a patient control number names: the newest
+// frozen version that was actually sent, never a draft made since. The
 // webhook has no session, so it opens the trusted door for that one read and
 // scopes the transaction to the Practice the version belongs to.
 func matchVersion(ctx context.Context, tx *sql.Tx, pcn string) (match, bool, error) {
@@ -47,8 +59,11 @@ func matchVersion(ctx context.Context, tx *sql.Tx, pcn string) (match, bool, err
 		return m, false, wrap(err)
 	}
 	err := tx.QueryRowContext(ctx,
-		`SELECT practice_id, claim_id, id FROM claim_versions WHERE patient_control_number = $1 ORDER BY version DESC LIMIT 1`,
-		strings.ToUpper(strings.TrimSpace(pcn))).Scan(&m.practiceID, &m.claimID, &m.versionID)
+		`SELECT v.practice_id, v.claim_id, v.id, v.frequency_code FROM claim_versions v
+		  WHERE v.patient_control_number = $1 AND v.status = 'frozen'
+		    AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND s.status = 'sent' AND s.outcome IS DISTINCT FROM 'not_sent')
+		  ORDER BY v.version DESC LIMIT 1`,
+		strings.ToUpper(strings.TrimSpace(pcn))).Scan(&m.practiceID, &m.claimID, &m.versionID, &m.frequency)
 	if _, closeErr := tx.ExecContext(ctx, `SELECT set_config('app.clearinghouse_webhook_trusted', 'false', true)`); closeErr != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return m, false, wrap(closeErr)
@@ -161,6 +176,12 @@ func applyAcknowledgment(ctx context.Context, tx *sql.Tx, transactionID string, 
 		m.practiceID, m.claimID, m.versionID, fileID, accepted, ack.PayerClaimNumber, string(encoded), clock.Now(ctx)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
+	}
+	if accepted && m.frequency == FrequencyVoid {
+		if err := freeVisits(ctx, tx, m.claimID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
 	}
 	return recordReceived(ctx, tx, m, map[string]any{diffFile: fileAcknowledgment, diffFileID: fileID, "transactionId": transactionID, outcomeAccepted: accepted})
 }
@@ -279,6 +300,12 @@ func applyPayment(ctx context.Context, tx *sql.Tx, item remitted, fileID string,
 	if !duplicate {
 		for _, l := range c.Lines {
 			if err := insertPaymentLine(ctx, tx, m, paymentID, l); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return err
+			}
+		}
+		if m.frequency == FrequencyVoid || c.StatusCode == reversalStatus {
+			if err := freeVisits(ctx, tx, m.claimID); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return err
 			}

@@ -24,11 +24,11 @@ beforeEach(() => {
 
 // jscpd:ignore-end
 
-describe('the insurance payments screen', () => {
+describe('the payer payments screen', () => {
 	it('shows each deposit under its payer, day and trace number with the Claims it paid', async () => {
 		render(Page, { data });
 
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Insurance payments' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Payer payments' })).toBeVisible();
 		await expect.element(testPage.getByText('2 deposits from 2 payers')).toBeVisible();
 		await expect.element(testPage.getByText('Trace number TRN-2', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Paid in part')).toBeVisible();
@@ -47,14 +47,14 @@ describe('the insurance payments screen', () => {
 	it('waits with a labeled placeholder while the read runs', async () => {
 		render(Page, { isReading: true });
 
-		await expect.element(testPage.getByLabelText('Loading your insurance payments')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Loading your payer payments')).toBeVisible();
 	});
 
 	it('offers to try a failed read again', async () => {
 		const onRetry = vi.fn(async () => {});
 		render(Page, { hasReadFailed: true, onRetry });
 
-		await expect.element(testPage.getByText('Your insurance payments did not load.')).toBeVisible();
+		await expect.element(testPage.getByText('Your payer payments did not load.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 		expect(onRetry).toHaveBeenCalledOnce();
 	});

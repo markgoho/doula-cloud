@@ -41,7 +41,7 @@
 		onRetry?: () => Promise<void>;
 	} = $props();
 
-	const LOAD_FAILED = 'Your insurance payments did not load.';
+	const LOAD_FAILED = 'Your payer payments did not load.';
 	const LOAD_MORE_FAILED = 'More deposits did not load. Try again.';
 
 	const deposits = new PaginatedList<Deposit>({
@@ -75,7 +75,7 @@
 	{#if hasReadFailed && data === undefined}
 		<ReadFailure message={LOAD_FAILED} onRetry={onRetry} />
 	{:else if isBusy || data === undefined}
-		<Skeleton variant="row" lines={4} label="Loading your insurance payments" />
+		<Skeleton variant="row" lines={4} label="Loading your payer payments" />
 	{:else if isEmpty}
 		<p>No payer has paid a Claim yet. A payment shows here when the payer's remittance arrives.</p>
 	{:else}
@@ -130,7 +130,7 @@
 	{/if}
 {/snippet}
 
-<ListPage title="Insurance payments" {content} />
+<ListPage title="Payer payments" {content} />
 
 <style>
 	@layer components {

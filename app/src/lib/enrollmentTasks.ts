@@ -54,6 +54,8 @@ export function pdfRefusal(file: File | undefined): string {
 	return isPdf ? '' : PDF_WRONG_TYPE;
 }
 
+type TasksPage = { items: EnrollmentTask[]; nextCursor?: string; hasMore: boolean };
+
 async function read<T>(response: Response): Promise<T> {
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
@@ -67,7 +69,15 @@ const practicePath = (practiceId: string) => `/api/practices/${practiceId}`;
 Every task the Practice has. Owner and Admin only.
 */
 export async function loadAllTasks(fetcher: Fetcher, practiceId: string): Promise<EnrollmentTask[]> {
-	return read(await fetcher(`${practicePath(practiceId)}/billing-setup/enrollment-tasks`));
+	const url = `${practicePath(practiceId)}/billing-setup/enrollment-tasks`;
+	const tasks: EnrollmentTask[] = [];
+	let cursor: string | undefined;
+	do {
+		const page = await read<TasksPage>(await fetcher(cursor ? `${url}?cursor=${encodeURIComponent(cursor)}` : url));
+		tasks.push(...page.items);
+		cursor = page.hasMore ? page.nextCursor : undefined;
+	} while (cursor);
+	return tasks;
 }
 
 /**

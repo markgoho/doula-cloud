@@ -23,13 +23,14 @@ func TestVisits_SaysWhichVisitsCanBePickedAndWhyNot(t *testing.T) {
 	e.Exec(`INSERT INTO visit_billing_claims (practice_id, visit_id, kind, record_id, line_id) VALUES ($1, $2, 'superbill', gen_random_uuid(), gen_random_uuid())`,
 		e.Practice.ID, onSuperbill)
 	beforePayer := e.visit("2026-12-20", 45)
+	notYet := e.visit("2027-04-30", 45)
 
 	items := e.visitOptions()
 	byID := map[string]claim.VisitOption{}
 	for _, o := range items {
 		byID[o.VisitID] = o
 	}
-	want := map[string]string{free: "", onClaim: claim.ReasonOnClaim, onSuperbill: claim.ReasonOnSuperbill, beforePayer: claim.ReasonNoPayer}
+	want := map[string]string{free: "", onClaim: claim.ReasonOnClaim, onSuperbill: claim.ReasonOnSuperbill, beforePayer: claim.ReasonNoPayer, notYet: claim.ReasonNotYet}
 	for id, reason := range want {
 		o := byID[id]
 		if o.ReasonCode != reason || o.Pickable != (reason == "") || (reason != "") != (o.Reason != nil) {
@@ -39,8 +40,8 @@ func TestVisits_SaysWhichVisitsCanBePickedAndWhyNot(t *testing.T) {
 	if o := byID[free]; o.ServiceDate != "2027-03-05" || o.PayerName == "" || o.RenderingName != doulaName || o.Minutes == nil || *o.Minutes != 45 {
 		t.Errorf("free visit = %+v", o)
 	}
-	if items[0].VisitID != free {
-		t.Errorf("newest first: got %s first", items[0].VisitID)
+	if items[0].VisitID != notYet || items[1].VisitID != free {
+		t.Errorf("newest first: got %s then %s", items[0].VisitID, items[1].VisitID)
 	}
 }
 
@@ -66,4 +67,9 @@ func TestVisits_ADoulaCannotPickAnotherDoulasVisitOrOneWithAPayerWeCannotSendTo(
 func TestVisits_ANoRoleStaffMemberIsRefused(t *testing.T) {
 	e := newEnvAs(t, []fixture.StaffOption{fixture.NoRole()})
 	reqtest.ExpectStatus(t, http.MethodGet, e.base()+"/visits", http.StatusForbidden, e.SignedIn)
+}
+
+func TestDraft_RefusesAVisitThatHasNotHappenedYet(t *testing.T) {
+	e := newEnv(t)
+	e.draftRefused(http.StatusConflict, e.visit("2027-04-30", 45))
 }

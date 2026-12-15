@@ -103,6 +103,26 @@ func TestEveryResponseTableIsHiddenFromAnotherPractice(t *testing.T) {
 
 // jscpd:ignore-end
 
+func TestResponses_ALateAnswerForASentVersionNeverLandsOnARefileDraftThatSharesItsNumber(t *testing.T) {
+	e := newEnv(t)
+	v := e.sent()
+	e.acknowledge(v.PatientControlNumber, rejected("Subscriber not found"))
+	e.act(v.ClaimID, "refile", http.StatusOK)
+	if e.versions(v.ClaimID) != 2 {
+		t.Fatal("refile made no draft")
+	}
+
+	e.acknowledge(v.PatientControlNumber, rejected("Subscriber not found, again"))
+
+	onSent := testdb.Scalar[int](t, e.DB.Admin,
+		`SELECT count(*) FROM claim_acknowledgments a JOIN claim_versions v ON v.id = a.version_id WHERE v.claim_id = $1 AND v.version = 1`, v.ClaimID)
+	onDraft := testdb.Scalar[int](t, e.DB.Admin,
+		`SELECT count(*) FROM claim_acknowledgments a JOIN claim_versions v ON v.id = a.version_id WHERE v.claim_id = $1 AND v.status = 'draft'`, v.ClaimID)
+	if onSent != 2 || onDraft != 0 {
+		t.Fatalf("acknowledgments on the sent version = %d, on the draft = %d, want 2 and 0", onSent, onDraft)
+	}
+}
+
 func TestCheckStatusAndRefile_NeedAClaimOnThisEngagement(t *testing.T) {
 	e := newEnv(t)
 	none := "00000000-0000-0000-0000-000000000000"

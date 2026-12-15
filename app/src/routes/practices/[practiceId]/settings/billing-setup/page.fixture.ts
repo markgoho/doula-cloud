@@ -159,7 +159,7 @@ export const enrollmentTasks: EnrollmentTask[] = [
 
 const answer = (body: ClaimsAgreement) => (path: string) => {
 	if (path === gridPath) return jsonResponse(grid);
-	if (path.endsWith('/enrollment-tasks')) return jsonResponse(enrollmentTasks);
+	if (path.endsWith('/enrollment-tasks')) return jsonResponse({ items: enrollmentTasks, hasMore: false });
 	return jsonResponse(path.endsWith('/payer-enrollments') ? payerEnrollments : body);
 };
 

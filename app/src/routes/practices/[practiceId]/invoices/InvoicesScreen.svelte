@@ -794,7 +794,7 @@
 
 {#snippet actions()}
 	{#if session && isOwnerOrAdmin(session)}
-		<Link href={resolve('/practices/[practiceId]/claim-payments', { practiceId: page.params.practiceId! })} label="Insurance payments" />
+		<Link href={resolve('/practices/[practiceId]/claim-payments', { practiceId: page.params.practiceId! })} label="Payer payments" />
 	{/if}
 	{#if isExportDrawn}
 		<DownloadCsvButton isExporting={csv.isExporting} hasRows={hasExportRows} description={exportDescription} onDownload={downloadCsv} />

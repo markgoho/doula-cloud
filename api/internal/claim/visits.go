@@ -7,12 +7,14 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 )
 
 // The reasons a Visit cannot be put on a new Claim, as the picker names them.
 const (
+	ReasonNotYet           = "not_yet"
 	ReasonNotYours         = "not_yours"
 	ReasonOnClaim          = "on_claim"
 	ReasonOnSuperbill      = "on_superbill"
@@ -21,6 +23,7 @@ const (
 )
 
 var reasonWords = map[string]string{
+	ReasonNotYet:           "This Visit has not happened yet",
 	ReasonNotYours:         "Another Doula rendered this Visit",
 	ReasonOnClaim:          "Already on a Claim",
 	ReasonOnSuperbill:      "Already on a Superbill",
@@ -99,13 +102,15 @@ func VisitsHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		file := payerrates.Must()
+		file, now := payerrates.Must(), clock.Now(ctx)
 		items := make([]VisitOption, 0, len(visits))
 		for _, f := range visits {
 			opt := f.opt
 			opt.ServiceDate = f.at.In(facts.zone).Format(time.DateOnly)
 			code := ""
 			switch {
+			case f.at.After(now):
+				code = ReasonNotYet
 			case f.billed != nil && *f.billed == "claim":
 				code = ReasonOnClaim
 			case f.billed != nil:

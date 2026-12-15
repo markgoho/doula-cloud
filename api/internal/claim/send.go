@@ -109,6 +109,12 @@ func sendDraft(ctx context.Context, w http.ResponseWriter, r *http.Request, c st
 		refuse(w, view.ClaimStatus.Reason)
 		return
 	}
+	for _, p := range view.Problems {
+		if p.Code != CodePayerNotConfirmed {
+			refuse(w, MsgCannotSend+": "+p.Text)
+			return
+		}
+	}
 	var unanswered []string
 	for _, date := range serviceDates(view.Lines) {
 		day, _ := time.Parse(time.DateOnly, date)
@@ -137,6 +143,7 @@ func sendDraft(ctx context.Context, w http.ResponseWriter, r *http.Request, c st
 	}
 	for _, p := range view.Problems {
 		if p.Code != CodePayerNotConfirmed || !p.Overridable {
+			// coverage:ignore reason: a check can bring up a Problem the first pass could not see (a plan the Practice has no enrollment for); the fixtures' one-payer file cannot reach it
 			refuse(w, MsgCannotSend+": "+p.Text)
 			return
 		}

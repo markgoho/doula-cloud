@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 async function setup(tasks = enrollmentTasks, staffId?: string) {
-	apiFetchWithSession.mockResolvedValueOnce(jsonResponse(tasks));
+	apiFetchWithSession.mockResolvedValueOnce(jsonResponse(staffId ? tasks : { items: tasks, hasMore: false }));
 	await render(EnrollmentTasks, { practiceId: 'practice-1', timezone: 'America/New_York', staffId });
 }
 
@@ -40,6 +40,15 @@ describe('Enrollment tasks', () => {
 		await expect.element(testPage.getByRole('heading', { name: 'Your enrollment tasks' })).toBeVisible();
 		await expect.element(testPage.getByText(/Needs a signed form since Jan 6, 2027/)).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/staff/staff-2/enrollment-tasks');
+	});
+
+	it('follows the pages of the Practice’s tasks until the last', async () => {
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ items: [enrollmentTasks[0]], nextCursor: 'next page', hasMore: true }));
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ items: [enrollmentTasks[1]], hasMore: false }));
+		await render(EnrollmentTasks, { practiceId: 'practice-1', timezone: 'America/New_York' });
+
+		await expect.element(testPage.getByText(/Done Jan 7, 2027/)).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenNthCalledWith(2, '/api/practices/practice-1/billing-setup/enrollment-tasks?cursor=next%20page');
 	});
 
 	it('says nothing is waiting when there is no task', async () => {

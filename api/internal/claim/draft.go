@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicebilling"
 	"doula-cloud/api/internal/practicetimezone"
@@ -233,6 +234,10 @@ func draftLines(w http.ResponseWriter, r *http.Request, c staffauth.Call, ids []
 		}
 		if !c.Reader.IsOwnerOrAdmin() && v.staffID != c.StaffID {
 			apierr.WriteError(w, MsgOwnVisitsOnly, http.StatusForbidden)
+			return nil, false
+		}
+		if v.at.After(clock.Now(ctx)) {
+			refuse(w, MsgVisitNotYet)
 			return nil, false
 		}
 		var billed bool

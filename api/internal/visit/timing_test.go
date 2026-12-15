@@ -4,9 +4,11 @@ import (
 	"database/sql"
 	"encoding/json/v2"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 	"doula-cloud/api/internal/visit"
@@ -154,21 +156,39 @@ func TestTimingHandler_ASendThatChangesNothingRecordsNothing(t *testing.T) {
 	}
 }
 
+const fieldDuration = "durationMinutes"
+
 func TestTimingHandler_Refusals(t *testing.T) {
 	f := newTimingFixture(t, "doula-refused-timing")
-	for name, body := range map[string]string{
-		"empty object":      `{}`,
-		"bad startedAt":     `{"startedAt":"yesterday"}`,
-		"numeric startedAt": `{"startedAt":5}`,
-		"zero duration":     `{"durationMinutes":0}`,
-		"over a day":        `{"durationMinutes":1441}`,
-		"fractional":        `{"durationMinutes":30.5}`,
-		"string duration":   `{"durationMinutes":"30"}`,
+	for name, c := range map[string]struct{ body, field string }{
+		"empty object":      {`{}`, ""},
+		"bad startedAt":     {`{"startedAt":"yesterday"}`, "startedAt"},
+		"numeric startedAt": {`{"startedAt":5}`, "startedAt"},
+		"zero duration":     {`{"durationMinutes":0}`, fieldDuration},
+		"over a day":        {`{"durationMinutes":1441}`, fieldDuration},
+		"fractional":        {`{"durationMinutes":30.5}`, fieldDuration},
+		"string duration":   {`{"durationMinutes":"30"}`, fieldDuration},
 	} {
 		t.Run(name, func(t *testing.T) {
-			resp := f.patch(t, f.visitID, body)
+			resp := f.patch(t, f.visitID, c.body)
 			defer resp.Body.Close()
 			reqtest.RequireStatus(t, resp, http.StatusBadRequest)
+			var got apierr.APIError
+			if err := json.UnmarshalRead(resp.Body, &got); err != nil {
+				t.Fatal(err)
+			}
+			if c.field == "" {
+				if got.Details != nil {
+					t.Errorf("details = %v, want none", got.Details)
+				}
+				return
+			}
+			if got.Details[c.field] == "" || got.Details[c.field] != got.Message {
+				t.Errorf("details = %v, want %q keyed to the message %q", got.Details, c.field, got.Message)
+			}
+			if strings.Contains(got.Message, "RFC3339") {
+				t.Errorf("message = %q, want words for a person", got.Message)
+			}
 		})
 	}
 	if got := f.activityCount(t); got != 0 {
