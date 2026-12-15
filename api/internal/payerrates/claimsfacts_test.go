@@ -1,0 +1,321 @@
+package payerrates_test
+
+import (
+	"strings"
+	"testing"
+
+	"doula-cloud/api/internal/payerrates"
+)
+
+func newYork(t *testing.T) payerrates.Payer {
+	t.Helper()
+	payer, ok := payerrates.Must().Medicaid("NY")
+	if !ok {
+		t.Fatal("no New York payer")
+	}
+	return payer
+}
+
+func TestNewYorkNamesItsClearinghouseIdsForEligibilityAndClaims(t *testing.T) {
+	ids := newYork(t).Clearinghouse
+
+	if ids == nil || ids.Eligibility != "MCDNY" || ids.Claims != "MCDNY" {
+		t.Errorf("Clearinghouse = %+v, want MCDNY for eligibility and claims", ids)
+	}
+}
+
+func TestEachNewYorkManagedCarePlanFollowsTheProgramAndPublishesNoRate(t *testing.T) {
+	file := payerrates.Must()
+	program := newYork(t)
+
+	var plans []payerrates.Payer
+	for _, payer := range file.Payers {
+		if payer.Kind == payerrates.KindManagedCare && payer.Jurisdiction == "NY" {
+			plans = append(plans, payer)
+		}
+	}
+
+	if len(plans) != 12 {
+		t.Fatalf("%d New York Managed Care plans, want the twelve the research lists", len(plans))
+	}
+	for _, plan := range plans {
+		if plan.Program != program.ID || file.ProgramOf(plan).ID != program.ID {
+			t.Errorf("%s follows %q, want %s", plan.ID, plan.Program, program.ID)
+		}
+		if plan.Status != payerrates.StatusRateNotPublished {
+			t.Errorf("%s status = %q", plan.ID, plan.Status)
+		}
+		if plan.Clearinghouse == nil || plan.Clearinghouse.Eligibility == "" || plan.Clearinghouse.Claims == "" {
+			t.Errorf("%s names no Stedi payer ids: %+v", plan.ID, plan.Clearinghouse)
+		}
+		perinatal, ok := plan.Service("perinatal")
+		if !ok {
+			t.Fatalf("%s has no perinatal service", plan.ID)
+		}
+		if _, found := perinatal.RateOn("nyc", "2026-12-15"); found {
+			t.Errorf("%s has a rate it does not publish", plan.ID)
+		}
+		if minutes, ok := perinatal.MinimumMinutes(); !ok || minutes != 30 {
+			t.Errorf("%s perinatal minimum = %d, %v", plan.ID, minutes, ok)
+		}
+		if plan.Retention == nil || plan.Retention.Years != 10 || plan.Retention.From != payerrates.FromService {
+			t.Errorf("%s retention = %+v, want ten years from the date of service", plan.ID, plan.Retention)
+		}
+	}
+	if file.ProgramOf(program).ID != program.ID {
+		t.Error("a payer that follows no program is not its own program")
+	}
+	if medicaid, _ := file.Medicaid("NY"); medicaid.Kind != payerrates.KindMedicaid {
+		t.Error("Medicaid(NY) returned a Managed Care plan")
+	}
+}
+
+func TestAManagedCarePlanAnswersEveryLookupTheProgramDoesExceptItsDeadlines(t *testing.T) {
+	plan := mustPayer(t, "mmc-ny-fidelis")
+	program := newYork(t)
+
+	if !plan.StandingOrderOn("2026-12-15") || plan.StandingOrderOn("2024-06-09") {
+		t.Error("a plan does not follow the program's standing order")
+	}
+	if plan.RegionFor("Kings") != "nyc" || plan.RegionFor("Monroe") != "rest-of-state" {
+		t.Error("a plan does not follow the program's region rule")
+	}
+	if len(plan.NotCovered) != len(program.NotCovered) || len(plan.Unmodeled) != len(program.Unmodeled) {
+		t.Error("a plan does not follow the program's not-covered list and unmodeled limits")
+	}
+	if plan.Filing != nil {
+		t.Errorf("a plan has deadlines the file does not state: %+v", plan.Filing)
+	}
+}
+
+func TestNewYorkRegionRuleSeparatesTheCityFromTheRestOfTheState(t *testing.T) {
+	payer := newYork(t)
+	cases := map[string][]string{
+		"nyc":           {"Kings", "Kings County", "new york county", "brooklyn", " New York ", "Queens", "Bronx", "Richmond", "Staten Island"},
+		"rest-of-state": {"Monroe", "Nassau", ""},
+	}
+
+	for want, places := range cases {
+		for _, place := range places {
+			if got := payer.RegionFor(place); got != want {
+				t.Errorf("RegionFor(%q) = %q, want %q", place, got, want)
+			}
+		}
+	}
+	if got := mustPayer(t, "medicaid-az").RegionFor("Maricopa"); got != "all" {
+		t.Errorf("a payer with one region and no rule: RegionFor = %q, want all", got)
+	}
+	if got := (payerrates.Payer{}).RegionFor("x"); got != "" {
+		t.Errorf("a payer with no regions: RegionFor = %q, want empty", got)
+	}
+}
+
+func mustPayer(t *testing.T, id string) payerrates.Payer {
+	t.Helper()
+	payer, ok := payerrates.Must().Payer(id)
+	if !ok {
+		t.Fatalf("no payer %s", id)
+	}
+	return payer
+}
+
+func TestNewYorkFilingDeadlinesCountFromTheDateOfServiceAndTheNotice(t *testing.T) {
+	filing := newYork(t).Filing
+	if filing == nil || filing.TimelyDays != 90 || filing.CorrectionDays != 60 || filing.CorrectionTries != 2 || filing.FinalMonths != 24 {
+		t.Fatalf("Filing = %+v", filing)
+	}
+
+	if got, ok := filing.TimelyBy("2026-12-01"); !ok || got != "2027-03-01" {
+		t.Errorf("TimelyBy = %q, %v", got, ok)
+	}
+	if got, ok := filing.FinalBy("2026-12-01"); !ok || got != "2028-12-01" {
+		t.Errorf("FinalBy = %q, %v", got, ok)
+	}
+	if got, ok := filing.CorrectBy("2027-01-10"); !ok || got != "2027-03-11" {
+		t.Errorf("CorrectBy = %q, %v", got, ok)
+	}
+	if _, ok := filing.TimelyBy("soon"); ok {
+		t.Error("TimelyBy accepted a date that is not a date")
+	}
+	if _, ok := filing.FinalBy("soon"); ok {
+		t.Error("FinalBy accepted a date that is not a date")
+	}
+	if _, ok := filing.CorrectBy("soon"); ok {
+		t.Error("CorrectBy accepted a date that is not a date")
+	}
+	if _, ok := (&payerrates.Filing{}).TimelyBy("2026-12-01"); ok {
+		t.Error("a Filing that names no window still gave a deadline")
+	}
+	var silent *payerrates.Filing
+	if _, ok := silent.TimelyBy("2026-12-01"); ok {
+		t.Error("no Filing still gave a deadline")
+	}
+	if _, ok := silent.CorrectBy("2026-12-01"); ok {
+		t.Error("no Filing still gave a correction deadline")
+	}
+	if _, ok := silent.FinalBy("2026-12-01"); ok {
+		t.Error("no Filing still gave a final deadline")
+	}
+}
+
+func TestRetentionCountsFromPaymentForFeeForServiceAndFromServiceForManagedCare(t *testing.T) {
+	ffs := newYork(t).Retention
+	plan := mustPayer(t, "mmc-ny-fidelis").Retention
+
+	if got, ok := ffs.Until("2027-02-01", "2027-01-05"); !ok || got != "2033-02-01" {
+		t.Errorf("FFS Until = %q, %v, want six years from payment", got, ok)
+	}
+	if got, ok := plan.Until("2027-02-01", "2027-01-05"); !ok || got != "2037-01-05" {
+		t.Errorf("MMC Until = %q, %v, want ten years from service", got, ok)
+	}
+	if _, ok := ffs.Until("", "2027-01-05"); ok {
+		t.Error("a retention counted from a payment that has not happened gave a date")
+	}
+	if _, ok := ffs.Until("not a date", ""); ok {
+		t.Error("Until accepted a date that is not a date")
+	}
+	var silent *payerrates.Retention
+	if _, ok := silent.Until("2027-02-01", "2027-01-05"); ok {
+		t.Error("no Retention still gave a date")
+	}
+}
+
+func TestPerinatalMinimumIsALimitAndAnUnmodeledOneOnlyWarns(t *testing.T) {
+	payer := newYork(t)
+	perinatal, _ := payer.Service("perinatal")
+	birth, _ := payer.Service("birth")
+
+	if minutes, ok := perinatal.MinimumMinutes(); !ok || minutes != 30 {
+		t.Errorf("perinatal MinimumMinutes = %d, %v, want 30", minutes, ok)
+	}
+	if _, ok := birth.MinimumMinutes(); ok {
+		t.Error("the birth has a minimum the manual does not set")
+	}
+	if len(payer.Unmodeled) == 0 {
+		t.Fatal("no unmodeled limit recorded")
+	}
+	for _, limit := range payer.Unmodeled {
+		if limit.Text == "" || limit.Source == "" {
+			t.Errorf("an unmodeled limit with no text or source: %+v", limit)
+		}
+	}
+}
+
+func TestStandingOrderCoversTheRecommendationFromItsDate(t *testing.T) {
+	payer := newYork(t)
+
+	cases := map[string]bool{"2024-06-09": false, "2024-06-10": true, "2026-12-15": true}
+	for date, want := range cases {
+		if got := payer.StandingOrderOn(date); got != want {
+			t.Errorf("StandingOrderOn(%s) = %v, want %v", date, got, want)
+		}
+	}
+	if mustPayer(t, "medicaid-az").StandingOrderOn("2026-12-15") {
+		t.Error("a payer that records no standing order has one")
+	}
+}
+
+func TestNewYorkListsTheServicesItDoesNotCover(t *testing.T) {
+	covered := strings.Join(newYork(t).NotCovered, "|")
+
+	for _, want := range []string{"Group doula services or group classes", "Childcare", "Placenta encapsulation", "Birthing ceremonies"} {
+		if !strings.Contains(covered, want) {
+			t.Errorf("NotCovered lacks %q", want)
+		}
+	}
+}
+
+func TestAdjustmentTableExplainsTheCommonT1032AndT1033Codes(t *testing.T) {
+	file := payerrates.Must()
+
+	for _, code := range []string{"29", "16", "18", "24", "119", "151", "B7", "4", "11"} {
+		adjustment, ok := file.Adjustment(payerrates.CARC, code)
+		if !ok || adjustment.Plain == "" {
+			t.Errorf("no plain words for CARC %s", code)
+		}
+	}
+	for _, code := range []string{"MA130", "N290", "N362"} {
+		if _, ok := file.Adjustment(payerrates.RARC, code); !ok {
+			t.Errorf("no plain words for RARC %s", code)
+		}
+	}
+	if _, ok := file.Adjustment(payerrates.RARC, "29"); ok {
+		t.Error("a CARC code answered as a RARC")
+	}
+	if _, ok := file.Adjustment(payerrates.CARC, "99999"); ok {
+		t.Error("an unknown code was found")
+	}
+}
+
+func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
+	cases := map[string]string{
+		"a Managed Care plan following no program":            plan(`"program":"prog"`, `"program":""`),
+		"a Managed Care plan following a missing payer":       plan(`"program":"prog"`, `"program":"nope"`),
+		"a Managed Care plan following a plan":                `{"payers":[` + program() + `,` + planPayer("q", "prog") + `,` + planPayer("r", "q") + `]}`,
+		"a Managed Care plan with a status that names a rate": plan(`"status":"rate-not-published"`, `"status":"fee-schedule"`),
+		"a Managed Care plan with no jurisdiction":            plan(`"jurisdiction":"NY"`, `"jurisdiction":""`),
+		"a plan service the program lacks":                    plan(`"id":"s"`, `"id":"x"`),
+		"a plan service with other codes":                     plan(`"codes":["T1"]`, `"codes":["T9"]`),
+		"a plan service with other limits":                    plan(`"limits":[]`, `"limits":[{"kind":"count","max":3,"per":"year"}]`),
+		"a Medicaid payer that follows a program":             withFact(`"program":"prog"`),
+		"a plan that states what it takes from its program":   plan(`"pools":[]`, `"pools":[],"notCovered":["x"]`),
+		"a limit of an unknown kind":                          withLimit(`{"kind":"vibes","max":1,"per":"year"}`),
+		"a count limit with no max":                           withLimit(`{"kind":"count","per":"year"}`),
+		"a minimum with no minutes":                           withLimit(`{"kind":"minimum-minutes"}`),
+		"a fact sourced from a page the payer does not list":  withFact(`"standingOrder":{"from":"2024-06-10","source":"https://elsewhere.example"}`),
+		"a standing order dated badly":                        withFact(`"standingOrder":{"from":"June","source":"https://s.example"}`),
+		"a retention counted from nothing":                    withFact(`"retention":{"years":6,"from":"whenever","source":"https://s.example"}`),
+		"a retention of no years":                             withFact(`"retention":{"years":0,"from":"payment","source":"https://s.example"}`),
+		"a filing window of no days":                          withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
+		"a clearinghouse with no claims id":                   withFact(`"clearinghouse":{"eligibility":"X","claims":"","source":"https://s.example"}`),
+		"a region rule naming a region the payer lacks":       withFact(`"regionRule":{"default":"all","areas":[{"region":"mars","places":["x"]}],"source":"https://s.example"}`),
+		"a region rule with a default the payer lacks":        withFact(`"regionRule":{"default":"mars","areas":[],"source":"https://s.example"}`),
+		"an unmodeled limit with no source":                   withFact(`"unmodeled":[{"text":"t","source":""}]`),
+		"an adjustment twice":                                 `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":"a"},{"kind":"carc","code":"1","plain":"b"}]}`,
+		"an adjustment with no words":                         `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":""}]}`,
+		"an adjustment of an unknown kind":                    `{"payers":[],"adjustments":[{"kind":"xyz","code":"1","plain":"a"}]}`,
+		"an adjustment source read on no date":                `{"payers":[],"adjustmentSources":[{"url":"u","title":"t","checked":"never"}]}`,
+	}
+	for name, data := range cases {
+		if _, err := payerrates.Parse([]byte(data)); err == nil {
+			t.Errorf("%s: Parse accepted it", name)
+		}
+	}
+}
+
+func TestParseAcceptsAFactThatNamesASourceTheFileLists(t *testing.T) {
+	data := withFact(`"standingOrder":{"from":"2024-06-10","source":"https://s.example"}`)
+
+	if _, err := payerrates.Parse([]byte(data)); err != nil {
+		t.Errorf("Parse = %v", err)
+	}
+	if _, err := payerrates.Parse([]byte(plan(`"id":"p"`, `"id":"p"`))); err != nil {
+		t.Errorf("Parse of a sound plan = %v", err)
+	}
+}
+
+const sourceList = `"claimSources":[{"url":"https://s.example","title":"t","checked":"2026-12-15"}]`
+
+func program() string {
+	return `{"id":"prog","name":"n","kind":"medicaid","jurisdiction":"NY","status":"fee-schedule","regions":["all"],"services":[` +
+		`{"id":"s","codes":["T1"],"modifiers":[],"unit":"visit","limits":[],"rates":[{"region":"all","cents":1,"effectiveFrom":"2026-01-01"}]}],` +
+		`"pools":[],` + sourceList + `,"checkedOn":"2026-12-15","recheckBy":"2027-12-15"}`
+}
+
+func planPayer(id, follows string) string {
+	return `{"id":"` + id + `","name":"n","kind":"managed-care","jurisdiction":"NY","program":"` + follows + `","status":"rate-not-published","regions":["all"],` +
+		`"services":[{"id":"s","codes":["T1"],"modifiers":[],"unit":"visit","limits":[],"rates":[]}],"pools":[],"sources":[],"checkedOn":"2026-12-15","recheckBy":"2027-12-15"}`
+}
+
+func plan(old, replacement string) string {
+	return `{"payers":[` + program() + `,` + strings.Replace(planPayer("p", "prog"), old, replacement, 1) + `]}`
+}
+
+func withFact(fact string) string {
+	return `{"payers":[{"id":"a","name":"n","kind":"medicaid","jurisdiction":"NY","status":"fee-schedule","regions":["all"],"services":[],"pools":[],` +
+		sourceList + `,` + fact + `,"checkedOn":"2026-12-15","recheckBy":"2027-12-15"}]}`
+}
+
+func withLimit(limit string) string {
+	return `{"payers":[` + payer(`{"id":"s","codes":["T1"],"modifiers":[],"unit":"visit","limits":[`+limit+`],"rates":[]}`) + `]}`
+}

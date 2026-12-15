@@ -24,19 +24,30 @@ var ratesFile []byte
 // Kind is what sort of payer a record is.
 type Kind string
 
-// The payer kinds. A commercial payer carries codes and no rates.
+// The payer kinds. A commercial payer carries codes and no rates. A Managed
+// Care plan follows a Medicaid program (Payer.Program) and names the rate it
+// pays when it publishes one.
 const (
-	KindMedicaid   Kind = "medicaid"
-	KindCommercial Kind = "commercial"
+	KindMedicaid    Kind = "medicaid"
+	KindCommercial  Kind = "commercial"
+	KindManagedCare Kind = "managed-care"
 )
+
+// StatusRateNotPublished is a Managed Care plan whose rate is a contract
+// between the plan and the doula: the file holds no rate for it.
+const StatusRateNotPublished = "rate-not-published"
 
 // LimitKind names how a Limit counts. A limit the model cannot express yet
 // is not a Limit: it is recorded as unmodeled, with its source, and the
 // check warns and never refuses on it.
 type LimitKind string
 
-// KindCount caps how many of a service's unit a Period allows.
-const KindCount LimitKind = "count"
+// The limit kinds. KindCount caps how many of a service's unit a Period
+// allows. KindMinimumMinutes is the least a visit may last to be billed.
+const (
+	KindCount          LimitKind = "count"
+	KindMinimumMinutes LimitKind = "minimum-minutes"
+)
 
 // Period is the span a Limit or a Pool counts over.
 type Period string
@@ -49,24 +60,40 @@ const (
 
 // File is the whole rates file.
 type File struct {
-	Version int     `json:"version"`
-	Payers  []Payer `json:"payers"`
+	Version           int          `json:"version"`
+	Payers            []Payer      `json:"payers"`
+	Adjustments       []Adjustment `json:"adjustments,omitempty"`
+	AdjustmentSources []Source     `json:"adjustmentSources,omitempty"`
 }
 
 // Payer is one payer's record. A Medicaid payer names its jurisdiction, a
-// state's two letters or DC.
+// state's two letters or DC. The facts a claim needs (claimsfacts.go) are
+// optional: a payer whose file is silent on one has none, and nothing shows
+// a deadline or a rule the file does not state. Sources are the pages its
+// rates were read from, which the public fees page lists; ClaimSources are
+// the pages the claims facts were read from.
 type Payer struct {
-	ID           string    `json:"id"`
-	Name         string    `json:"name"`
-	Kind         Kind      `json:"kind"`
-	Jurisdiction string    `json:"jurisdiction,omitempty"`
-	Status       string    `json:"status"`
-	Regions      []string  `json:"regions"`
-	Services     []Service `json:"services"`
-	Pools        []Pool    `json:"pools"`
-	Sources      []Source  `json:"sources"`
-	CheckedOn    string    `json:"checkedOn"`
-	RecheckBy    string    `json:"recheckBy"`
+	ID            string         `json:"id"`
+	Name          string         `json:"name"`
+	Kind          Kind           `json:"kind"`
+	Jurisdiction  string         `json:"jurisdiction,omitempty"`
+	Program       string         `json:"program,omitempty"`
+	Status        string         `json:"status"`
+	Regions       []string       `json:"regions"`
+	Services      []Service      `json:"services"`
+	Pools         []Pool         `json:"pools"`
+	Clearinghouse *Clearinghouse `json:"clearinghouse,omitempty"`
+	RegionRule    *RegionRule    `json:"regionRule,omitempty"`
+	Filing        *Filing        `json:"filing,omitempty"`
+	Retention     *Retention     `json:"retention,omitempty"`
+	StandingOrder *StandingOrder `json:"standingOrder,omitempty"`
+	NotCovered    []string       `json:"notCovered,omitempty"`
+	Unmodeled     []Unmodeled    `json:"unmodeled,omitempty"`
+	Notes         []string       `json:"notes,omitempty"`
+	Sources       []Source       `json:"sources"`
+	ClaimSources  []Source       `json:"claimSources,omitempty"`
+	CheckedOn     string         `json:"checkedOn"`
+	RecheckBy     string         `json:"recheckBy"`
 }
 
 // Service is one billable service. Codes holds more than one when the payer
@@ -90,11 +117,12 @@ type Rate struct {
 	EffectiveTo   string `json:"effectiveTo,omitempty"`
 }
 
-// Limit caps a service.
+// Limit caps a service: a count of Max per Per, or at least Min minutes.
 type Limit struct {
 	Kind LimitKind `json:"kind"`
-	Max  int       `json:"max"`
-	Per  Period    `json:"per"`
+	Max  int       `json:"max,omitempty"`
+	Per  Period    `json:"per,omitempty"`
+	Min  int       `json:"min,omitempty"`
 }
 
 // Pool is a cap shared by several of a payer's services.
@@ -123,6 +151,7 @@ func Parse(data []byte) (File, error) {
 	if err := file.validate(); err != nil {
 		return File{}, err
 	}
+	file.inherit()
 	return file, nil
 }
 
@@ -154,12 +183,20 @@ func (f File) validate() error {
 			return err
 		}
 	}
-	return nil
+	for _, payer := range f.Payers {
+		if err := f.validateProgram(payer); err != nil {
+			return err
+		}
+	}
+	return f.validateAdjustments()
 }
 
 func (p Payer) validate() error {
-	if p.Kind == KindMedicaid && p.Jurisdiction == "" {
+	if (p.Kind == KindMedicaid || p.Kind == KindManagedCare) && p.Jurisdiction == "" {
 		return fmt.Errorf("payer rates: %s is Medicaid and names no jurisdiction", p.ID)
+	}
+	if err := p.validateClaimsFacts(); err != nil {
+		return err
 	}
 	for _, date := range []string{p.CheckedOn, p.RecheckBy} {
 		if !isoDate.MatchString(date) {
@@ -183,7 +220,7 @@ func (p Payer) validate() error {
 			}
 		}
 	}
-	for _, source := range p.Sources {
+	for _, source := range slices.Concat(p.Sources, p.ClaimSources) {
 		if !isoDate.MatchString(source.Checked) {
 			return fmt.Errorf("payer rates: %s has a source read on %q, not an ISO date", p.ID, source.Checked)
 		}
@@ -192,6 +229,11 @@ func (p Payer) validate() error {
 }
 
 func (s Service) validate(p Payer) error {
+	for _, limit := range s.Limits {
+		if err := limit.validate(); err != nil {
+			return fmt.Errorf("payer rates: %s %s: %w", p.ID, s.ID, err)
+		}
+	}
 	for index, rate := range s.Rates {
 		if !slices.Contains(p.Regions, rate.Region) {
 			return fmt.Errorf("payer rates: %s %s has a rate for %s, which the payer does not price by", p.ID, s.ID, rate.Region)

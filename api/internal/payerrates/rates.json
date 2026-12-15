@@ -883,7 +883,7 @@
       "regions": ["nyc", "rest-of-state"],
       "services": [
         {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": [
             {"region": "nyc", "cents": 9375, "effectiveFrom": "2024-03-01"},
             {"region": "rest-of-state", "cents": 8437, "effectiveFrom": "2024-03-01"}
@@ -896,6 +896,32 @@
           ]}
       ],
       "pools": [],
+      "clearinghouse": {"eligibility": "MCDNY", "claims": "MCDNY", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "regionRule": {"default": "rest-of-state", "source": "https://nyc-laws.readthedocs.io/en/latest/nycadmincode/t02/c02/", "areas": [
+        {"region": "nyc", "places": ["bronx", "kings", "brooklyn", "new york", "manhattan", "queens", "richmond", "staten island"]}
+      ]},
+      "filing": {"timelyDays": 90, "finalMonths": 24, "correctionDays": 60, "correctionTries": 2, "source": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf"},
+      "retention": {"years": 6, "from": "payment", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "standingOrder": {"from": "2024-06-10", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
+      "notCovered": [
+        "Medical and healthcare-related services, including case management, that require a license",
+        "Services outside the level of training and certification the doula has attained",
+        "Services that duplicate another covered Medicaid service or that are otherwise billed",
+        "Advocacy for issues not directly related to the Medicaid member's health or social care needs",
+        "Services that do not include direct engagement with the Medicaid member",
+        "Group doula services or group classes",
+        "Childcare",
+        "Shopping",
+        "Placenta encapsulation",
+        "Vaginal steams",
+        "Still and video photography",
+        "Birthing ceremonies"
+      ],
+      "unmodeled": [
+        {"text": "A visit that is not kept is not reimbursed.", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
+        {"text": "Two visits in one day are paid only when one is a perinatal visit and the other is the labor and delivery encounter.", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
+        {"text": "The labor and delivery encounter is in person, except for illness or a precipitous birth.", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"}
+      ],
       "sources": [
         {"url": "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Fee_Schedule.xlsx", "title": "Doula fee schedule", "checked": "2026-12-10"},
         {"url": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf", "title": "Doula Services Policy Manual", "checked": "2026-12-10"},
@@ -903,8 +929,341 @@
         {"url": "https://nyc-laws.readthedocs.io/en/latest/nycadmincode/t02/c02/", "title": "New York City Administrative Code, section 2-202, Division into boroughs", "checked": "2026-12-10"},
         {"url": "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Billing_Guidelines.pdf", "title": "Doula Services Professional Billing Guidelines", "checked": "2026-12-10"}
       ],
-      "checkedOn": "2026-12-10",
-      "recheckBy": "2027-12-10"
+      "claimSources": [
+        {"url": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf", "title": "Doula Services Policy Manual", "checked": "2026-12-15"},
+        {"url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf", "title": "Information for All Providers, General Billing", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"},
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://nyc-laws.readthedocs.io/en/latest/nycadmincode/t02/c02/", "title": "New York City Administrative Code, section 2-202, Division into boroughs", "checked": "2026-12-10"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-cdphp",
+      "name": "Capital District Physicians' Health Plan",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "141641028", "claims": "141641028", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-excellus",
+      "name": "Excellus BlueCross BlueShield",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "10323", "claims": "10323", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-fidelis",
+      "name": "Fidelis Care",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "11315", "claims": "11315", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-healthfirst",
+      "name": "Healthfirst",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "80141", "claims": "80141", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-healthplus",
+      "name": "HealthPlus (Anthem)",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "803", "claims": "803", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "notes": ["Stedi lists 803 as Anthem Blue Cross Blue Shield of New York. Whether that id carries the HealthPlus Medicaid plan is not confirmed."],
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-highmark-wny",
+      "name": "Highmark Western and Northeastern New York",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "246", "claims": "246", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "notes": ["Stedi lists 246 as Highmark Blue Cross Blue Shield (NY), Medicaid and CHP, and 55204 for the plan's other lines. Confirm which carries a Medicaid member on the first production eligibility response."],
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-hip",
+      "name": "HIP / EmblemHealth",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "55247", "claims": "55247", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-independent-health",
+      "name": "Independent Health",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "95308", "claims": "95308", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-metroplus",
+      "name": "MetroPlus",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "13265", "claims": "13265", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-molina",
+      "name": "Molina Healthcare of New York",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "16146", "claims": "16146", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-mvp",
+      "name": "MVP Health Care",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "14165", "claims": "14165", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
+    },
+    {
+      "id": "mmc-ny-uhc-community",
+      "name": "UnitedHealthcare Community Plan of New York",
+      "kind": "managed-care",
+      "jurisdiction": "NY",
+      "program": "medicaid-ny",
+      "status": "rate-not-published",
+      "regions": ["nyc", "rest-of-state"],
+      "services": [
+        {"id": "perinatal", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
+          "rates": []},
+        {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "rates": []}
+      ],
+      "pools": [],
+      "clearinghouse": {"eligibility": "87726", "claims": "87726", "source": "https://payers.us.stedi.com/2024-04-01/public/payers"},
+      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "sources": [],
+      "claimSources": [
+        {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-15"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-12-15"
     },
     {
       "id": "medicaid-nc",
@@ -1383,5 +1742,48 @@
       "checkedOn": "2026-12-15",
       "recheckBy": "2027-12-15"
     }
+  ],
+  "adjustmentSources": [
+    {"url": "https://x12.org/codes/claim-adjustment-reason-codes", "title": "X12 claim adjustment reason codes", "checked": "2026-12-15"},
+    {"url": "https://x12.org/codes/remittance-advice-remark-codes", "title": "X12 remittance advice remark codes", "checked": "2026-12-15"}
+  ],
+  "adjustments": [
+    {"kind": "carc", "code": "4", "plain": "The code and its modifier do not go together, or a modifier the payer needs is missing."},
+    {"kind": "carc", "code": "5", "plain": "The code does not fit the place of service on the line."},
+    {"kind": "carc", "code": "11", "plain": "The diagnosis does not fit the code."},
+    {"kind": "carc", "code": "16", "plain": "The claim is missing information or has an error. A remark code says which."},
+    {"kind": "carc", "code": "18", "plain": "The payer already has this exact claim."},
+    {"kind": "carc", "code": "22", "plain": "Another payer may owe this care first."},
+    {"kind": "carc", "code": "24", "plain": "The member's managed care plan pays for this care, not this payer. Send the claim to the plan."},
+    {"kind": "carc", "code": "26", "plain": "The date of service is before the member's coverage began."},
+    {"kind": "carc", "code": "27", "plain": "The date of service is after the member's coverage ended."},
+    {"kind": "carc", "code": "29", "plain": "The time limit for filing has passed."},
+    {"kind": "carc", "code": "31", "plain": "The payer cannot match the member to a person it covers."},
+    {"kind": "carc", "code": "45", "plain": "The charge is more than the payer's rate. The payer pays its own rate."},
+    {"kind": "carc", "code": "50", "plain": "The payer decided the service was not medically necessary."},
+    {"kind": "carc", "code": "96", "plain": "The service is not covered."},
+    {"kind": "carc", "code": "97", "plain": "The payer counts this service as part of another service it already paid."},
+    {"kind": "carc", "code": "109", "plain": "This payer does not cover the claim. Send it to the right payer."},
+    {"kind": "carc", "code": "119", "plain": "The most this program pays for this service has been reached."},
+    {"kind": "carc", "code": "140", "plain": "The member's ID and name do not match."},
+    {"kind": "carc", "code": "151", "plain": "The payer does not think the information sent supports this many of the service, or this often."},
+    {"kind": "carc", "code": "170", "plain": "The payer does not pay this type of provider for this service."},
+    {"kind": "carc", "code": "177", "plain": "The member did not meet the coverage requirements on the date of service."},
+    {"kind": "carc", "code": "185", "plain": "The doula who gave the service is not eligible to give it."},
+    {"kind": "carc", "code": "204", "plain": "The member's plan does not cover this service."},
+    {"kind": "carc", "code": "252", "plain": "The payer needs a document sent with the claim."},
+    {"kind": "carc", "code": "B7", "plain": "The doula was not enrolled or certified to be paid for this service on the date of service."},
+    {"kind": "rarc", "code": "M51", "plain": "The procedure code is missing or wrong."},
+    {"kind": "rarc", "code": "M76", "plain": "The diagnosis is missing or wrong."},
+    {"kind": "rarc", "code": "M77", "plain": "The place of service is missing or wrong."},
+    {"kind": "rarc", "code": "MA130", "plain": "The claim could not be processed because information is missing or wrong. Send a new claim with it corrected. This decision cannot be appealed."},
+    {"kind": "rarc", "code": "N20", "plain": "The service cannot be paid along with another service on the same date."},
+    {"kind": "rarc", "code": "N30", "plain": "The member is not eligible for this service."},
+    {"kind": "rarc", "code": "N211", "plain": "You may not appeal this decision."},
+    {"kind": "rarc", "code": "N216", "plain": "The payer does not cover this type of service, or the member is not enrolled in this part of the benefit package."},
+    {"kind": "rarc", "code": "N257", "plain": "The billing provider's ID is missing or wrong."},
+    {"kind": "rarc", "code": "N290", "plain": "The ID of the doula who gave the service is missing or wrong."},
+    {"kind": "rarc", "code": "N362", "plain": "The number of units is more than the payer allows."},
+    {"kind": "rarc", "code": "N382", "plain": "The member's ID is missing or wrong."}
   ]
 }

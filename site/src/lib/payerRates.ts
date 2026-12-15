@@ -14,11 +14,9 @@ export interface RateRow {
 	effectiveTo?: string;
 }
 
-export interface RateLimit {
-	kind: 'count';
-	max: number;
-	per: 'pregnancy' | 'year';
-}
+export type RateLimit =
+	| { kind: 'count'; max: number; per: 'pregnancy' | 'year' }
+	| { kind: 'minimum-minutes'; min: number };
 
 export interface RateService {
 	id: string;
@@ -45,7 +43,7 @@ export interface RateSource {
 export interface Payer {
 	id: string;
 	name: string;
-	kind: 'medicaid' | 'commercial';
+	kind: 'medicaid' | 'commercial' | 'managed-care';
 	jurisdiction?: string;
 	status: string;
 	regions: string[];
@@ -81,7 +79,8 @@ export function codeOf(service: Pick<RateService, 'codes' | 'modifiers'>): strin
 
 // The most a service pays in one pregnancy or year, when the file names a count limit.
 export function countLimit(service: Pick<RateService, 'limits'>): number | undefined {
-	return service.limits.find((limit) => limit.kind === 'count')?.max;
+	for (const limit of service.limits) if (limit.kind === 'count') return limit.max;
+	return undefined;
 }
 
 export function pastRecheck(date: string): string[] {
