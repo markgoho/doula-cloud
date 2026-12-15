@@ -49,3 +49,8 @@ regexes = ['''-u\s+"\$[A-Z_]+:"''']
 description = "Throwaway VAPID private key for the e2e stack (docs/environment.md); production's pair lives in Secret Manager"
 targetRules = ["generic-api-key"]
 regexes = ['''^Vb9fJN9OddK_iRPHqg4We5I2KIcppbZS9_-aoAELXI4$''']
+
+[[allowlists]]
+description = "Clearinghouse webhook test signing secret: whsec_ plus the base64 of the words 'test-clearinghouse-secret-key'"
+targetRules = ["generic-api-key"]
+regexes = ['''^whsec_dGVzdC1jbGVhcmluZ2hvdXNlLXNlY3JldC1rZXk=?$''']
