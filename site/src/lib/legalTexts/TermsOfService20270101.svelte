@@ -31,8 +31,8 @@ site/src/lib/legalTexts.ts, all in one commit.
 		“you” means your practice.
 	</p>
 	<p>
-		Your practice agrees to these terms when its Owner creates it, by pressing Create Practice under
-		the sentence that links them. The Owner agrees for the practice, and must have the authority to
+		Your practice agrees to these terms when its Owner creates it, by pressing Create your Practice
+		under the sentence that links them. The Owner agrees for the practice, and must have the authority to
 		do so.
 	</p>
 	<p>
@@ -69,9 +69,8 @@ site/src/lib/legalTexts.ts, all in one commit.
 	<p>When you buy Credits, Stripe takes the payment for us. We never see or store your card number.</p>
 </PageSection>
 
-<!-- Word for word the Refunds section of /pilot-terms. The spec beside
-     this file holds the two together; a change to one is a change to
-     both and to the /support copy (ADR-0054). -->
+<!-- The /support copy's refund rule in substance: a change to one is a
+     change to both (ADR-0054). -->
 <PageSection heading="Refunds">
 	<p>Credits given free of charge are not refundable.</p>
 	<p>
@@ -205,7 +204,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 	<p>
 		Stripe's terms bar these Stripe services in connection with protected health information, and we
 		have promised Stripe that the practices connected through {PRODUCT_NAME} honor that bar (Stripe
-		Service Terms, Stripe Invoicing section 3).
+		Service Terms, Stripe Invoicing section 3, as last modified on November 18, 2025).
 	</p>
 </PageSection>
 
@@ -255,7 +254,8 @@ site/src/lib/legalTexts.ts, all in one commit.
 		<strong>Stripe.</strong> We may disclose protected health information to Stripe as a payment
 		processor, only to the extent needed to process a client's payment to your practice, and only the
 		minimum necessary (45 CFR 164.502(b)). Stripe does not act as our subcontractor when it processes
-		a payment, an activity that 42 U.S.C. 1320d-8 excepts from HIPAA's business associate rules.
+		a payment, an activity that 42 U.S.C. 1320d-8 excepts from HIPAA's business associate rules (78 FR
+		5575).
 	</p>
 	<p>
 		<strong>A client's access, corrections and accounting.</strong> Your practice can see and correct

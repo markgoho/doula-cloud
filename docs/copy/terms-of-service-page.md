@@ -31,7 +31,7 @@ Do not reword a clause without reading its row under [Why each clause says what 
 
 These terms are the agreement between your practice and Elephantine LLC, a New York limited liability company that operates DoulaCloud. In them, “we” and “us” mean Elephantine LLC, and “you” means your practice.
 
-Your practice agrees to these terms when its Owner creates it, by pressing Create Practice under the sentence that links them. The Owner agrees for the practice, and must have the authority to do so.
+Your practice agrees to these terms when its Owner creates it, by pressing Create your Practice under the sentence that links them. The Owner agrees for the practice, and must have the authority to do so.
 
 This version takes effect on January 1, 2027. The history of every version is at the end of this page.
 
@@ -115,7 +115,7 @@ An Owner agrees to the business associate agreement in DoulaCloud before your fi
 
 A practice that is a covered entity under HIPAA must not use Stripe Invoicing, Stripe Billing or Stripe Tax for its clients, or raise an invoice to a client from its own Stripe Dashboard. Invoices to clients are raised in DoulaCloud, and Stripe takes only the payment.
 
-Stripe's terms bar these Stripe services in connection with protected health information, and we have promised Stripe that the practices connected through DoulaCloud honor that bar (Stripe Service Terms, Stripe Invoicing section 3).
+Stripe's terms bar these Stripe services in connection with protected health information, and we have promised Stripe that the practices connected through DoulaCloud honor that bar (Stripe Service Terms, Stripe Invoicing section 3, as last modified on November 18, 2025).
 
 ## Business associate agreement
 
@@ -129,7 +129,7 @@ This agreement is between your practice, as a covered entity, and Elephantine LL
 
 **Our subcontractors.** Before a subcontractor creates, receives, keeps or sends protected health information for us, it agrees in writing to the same restrictions and conditions that bind us here. Google Cloud, where DoulaCloud runs and keeps its data, has signed that agreement. The clearinghouse that carries eligibility checks and claims to payers signs it before it carries any.
 
-**Stripe.** We may disclose protected health information to Stripe as a payment processor, only to the extent needed to process a client's payment to your practice, and only the minimum necessary (45 CFR 164.502(b)). Stripe does not act as our subcontractor when it processes a payment, an activity that 42 U.S.C. 1320d-8 excepts from HIPAA's business associate rules.
+**Stripe.** We may disclose protected health information to Stripe as a payment processor, only to the extent needed to process a client's payment to your practice, and only the minimum necessary (45 CFR 164.502(b)). Stripe does not act as our subcontractor when it processes a payment, an activity that 42 U.S.C. 1320d-8 excepts from HIPAA's business associate rules (78 FR 5575).
 
 **A client's access, corrections and accounting.** Your practice can see and correct its clients' records in DoulaCloud, and download them, at any time. Where your practice needs something from us to answer a client under 45 CFR 164.524, 164.526 or 164.528, we give it to your practice, make the correction it asks for, or give it what it needs to account for our disclosures, within 5 business days of its asking. When your practice directs us to, we send a copy straight to the client or to the person the client names.
 
