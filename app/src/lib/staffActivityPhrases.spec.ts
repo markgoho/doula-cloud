@@ -22,6 +22,7 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 		'Business associate agreement accepted and clearinghouse signing consent given'
 	],
 	['billing_mode_changed', 'How the Practice takes payment changed', 'How the Practice takes payment changed'],
+	['birth_attestation_recorded', 'Birth attestation recorded for Amara', 'Birth attestation recorded for the Client'],
 	['birth_outcome_recorded', 'Birth outcome recorded for Amara', 'Birth outcome recorded for the Client'],
 	['birth_plan_acknowledged', 'Birth Plan marked as read by Amara', 'Birth Plan marked as read by the Client'],
 	['birth_plan_edited', 'Birth Plan for Amara changed', 'Birth Plan for the Client changed'],
@@ -30,6 +31,8 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['care_plan_edited', 'Care Plan for Amara changed', 'Care Plan for the Client changed'],
 	['care_plan_started', 'Care Plan for Amara started', 'Care Plan for the Client started'],
 	['certification_statement_recorded', 'Certification Statement date recorded for Amara', 'Certification Statement date recorded for a Staff member'],
+	['claim_draft_deleted', 'Claim draft for Amara deleted', 'Claim draft for the Client deleted'],
+	['claim_drafted', 'Claim drafted for Amara', 'Claim drafted for the Client'],
 	['clients_exported', 'Clients downloaded', 'Clients downloaded'],
 	['consultation_request_added', 'Consultation request added as a Client', 'Consultation request added as a Client'],
 	['consultation_request_dismissed', 'Consultation request dismissed and its details deleted', 'Consultation request dismissed and its details deleted'],

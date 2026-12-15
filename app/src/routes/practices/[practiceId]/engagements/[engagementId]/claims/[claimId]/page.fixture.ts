@@ -1,0 +1,98 @@
+/*
+ * The lines are hostile on purpose: a long doula name, a long Client name,
+ * and a payer name too wide for a narrow screen.
+ */
+import { jsonResponse } from '#lib/testResponse.js';
+import type { RouteFixture } from '../../../../../../routeFixture.js';
+import type { ClaimDraft, ClaimLine } from '../claim.js';
+import type { RouteParams as RouteParameters } from './$types';
+import Page from './+page.svelte';
+
+const clientDisplayName = 'Anne-Marie Ochieng-Whitfield';
+
+const longDoula = 'Persephone Abernathy-Castellanos of the Finger Lakes';
+
+const line = (index: number, overrides: Partial<ClaimLine> = {}): ClaimLine => ({
+	lineId: `line-${index}`,
+	visitId: `visit-${index}`,
+	serviceDate: `2027-03-0${index}`,
+	serviceId: 'perinatal',
+	procedureCode: 'T1032',
+	modifiers: [],
+	units: 1,
+	placeOfService: '12',
+	diagnosisCode: 'Z32.2',
+	renderingStaffId: 'staff-1',
+	renderingName: longDoula,
+	renderingNpi: '1245319599',
+	minutes: 45,
+	payerName: 'New York Medicaid',
+	region: 'rest-of-state',
+	regionPlace: 'Rochester',
+	rateCents: 8437,
+	expectedCents: 8437,
+	rateEffectiveFrom: '2024-03-01',
+	limits: [
+		{ kind: 'count', max: 8, per: 'pregnancy' },
+		{ kind: 'minimum-minutes', min: 30 }
+	],
+	timelyBy: '2027-06-08',
+	daysLeft: 80,
+	...overrides
+});
+
+export const draft: ClaimDraft = {
+	claimId: 'claim-1',
+	engagementId: 'engagement-1',
+	version: 1,
+	frequencyCode: '1',
+	status: 'draft',
+	lines: [
+		line(1),
+		line(2, { serviceId: 'birth', procedureCode: 'T1033', placeOfService: '21', rateCents: 67_500, expectedCents: 67_500, minutes: undefined }),
+		line(3, { expectedCents: undefined, rateCents: undefined, daysLeft: undefined, timelyBy: undefined })
+	],
+	problems: [
+		{ code: 'enrollment_not_live', text: 'Your Practice has no live claims enrollment with New York Medicaid yet' },
+		{ code: 'birth_attestation_missing', text: `${longDoula} has not attested that a licensed practitioner attended the birth`, lineId: 'line-2' }
+	],
+	warnings: ['A visit that is not kept is not reimbursed.'],
+	enrollmentPending: true
+};
+
+export const readyDraft: ClaimDraft = { ...draft, lines: [line(1)], problems: [], warnings: [], enrollmentPending: false };
+
+export const fixture: RouteFixture<RouteParameters> = {
+	name: 'The Claim draft screen',
+	component: Page,
+	params: { practiceId: 'practice-1', engagementId: 'engagement-1', claimId: 'claim-1' },
+	url: 'https://example.test/practices/practice-1/engagements/engagement-1/claims/claim-1',
+	// jscpd:ignore-start -- the Engagement summary every Engagement sub-route's fixture carries
+	props: {
+		data: {
+			engagementId: 'engagement-1',
+			clientId: 'client-1',
+			clientName: 'Anne-Marie',
+			clientDisplayName,
+			status: 'active',
+			createdAt: '2026-08-01T00:00:00Z',
+			dueDate: '2027-03-01',
+			statusMoves: ['completed']
+		}
+	},
+	// jscpd:ignore-end
+	respond: (path) => {
+		if (path.endsWith('/claims/claim-1')) return jsonResponse(draft);
+		throw new Error(`claim fixture: unmatched fetch path ${path}`);
+	},
+	readyText: `Claim for ${clientDisplayName}`,
+	variants: [
+		{
+			name: 'The Claim draft screen, ready to send',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(readyDraft);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		}
+	]
+};

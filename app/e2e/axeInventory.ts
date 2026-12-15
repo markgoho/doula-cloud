@@ -45,6 +45,11 @@ export const NOT_SCANNED: ListedRoute[] = [
 			"Reached only through a details run: opened with no run in progress it sends the reader back to the record's Details. Swept at 320px by the route continuum check and specified in client-details.svelte.spec.ts."
 	},
 	{
+		route: 'practices/[practiceId]/engagements/[engagementId]/claims/[claimId]',
+		reason:
+			'A Claim draft exists only on an Engagement with a confirmed New York Medicaid Payer, a live enrollment and a Visit with a duration, none of which the e2e Practice seeds, and nothing links to it until the Engagement page lists Claims. Swept at 320px by the route continuum check on hostile content and specified in claim-draft.svelte.spec.ts.'
+	},
+	{
 		route: 'practices/[practiceId]/enrollment-tasks/[taskId]',
 		reason:
 			'Reached only with a task the clearinghouse reported, which arrives by a Stedi webhook the e2e stack does not send (#3470). Swept at 320px, in three trees, by the route continuum check and specified in enrollment-task.svelte.spec.ts.'

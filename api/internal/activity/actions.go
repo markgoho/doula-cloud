@@ -617,6 +617,15 @@ const (
 	// moneyActions, and in staffingActions: the Client reads the Invoice, not
 	// the Practice's reasoning for raising it.
 	ActionInvoiceMedicaidOverride EngagementAction = "invoice_medicaid_override"
+	// ActionClaimDrafted, ActionClaimDraftDeleted and
+	// ActionBirthAttestationRecorded record a Claim draft started from Visits,
+	// thrown away, and the rendering Doula attesting that a licensed
+	// practitioner attended the birth (#3473). Each diff holds ids and counts
+	// and no member ID or amount, so it stays plaintext. All three are in
+	// staffingActions: the Client never reads about a claim.
+	ActionClaimDrafted             EngagementAction = "claim_drafted"
+	ActionClaimDraftDeleted        EngagementAction = "claim_draft_deleted"
+	ActionBirthAttestationRecorded EngagementAction = "birth_attestation_recorded"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -906,6 +915,10 @@ var staffingActions = map[EngagementAction]bool{
 	ActionEligibilityChecked: true,
 	// #3478: the Owner's statement behind an Invoice is the Practice's own.
 	ActionInvoiceMedicaidOverride: true,
+	// #3473: a Claim is between the Practice and the payer.
+	ActionClaimDrafted:             true,
+	ActionClaimDraftDeleted:        true,
+	ActionBirthAttestationRecorded: true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps
