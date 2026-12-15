@@ -126,6 +126,14 @@ const (
 	// is the Owner taking that consent back -- diff consentVersion.
 	ActionBAAAccepted             PracticeAction = "baa_accepted"
 	ActionSigningConsentWithdrawn PracticeAction = "signing_consent_withdrawn"
+	// ActionPayerEnrollmentRequested is an Owner or Admin starting a Payer
+	// enrollment (#3469) -- diff payerId, transactionTypes. An enrollment
+	// sent again after a rejection records the same action.
+	// ActionPayerEnrollmentStatusChanged is the clearinghouse moving one,
+	// recorded with DoulaCloud as actor -- diff payerId, transactionTypes,
+	// from, to.
+	ActionPayerEnrollmentRequested     PracticeAction = "payer_enrollment_requested"
+	ActionPayerEnrollmentStatusChanged PracticeAction = "payer_enrollment_status_changed"
 )
 
 // SubjectMembership is the subject_kind every write site that touches

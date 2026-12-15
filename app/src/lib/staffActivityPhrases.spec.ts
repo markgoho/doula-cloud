@@ -107,6 +107,8 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['on_call_rule_changed', 'On-call rule for Amara changed', 'On-call rule for the Client changed'],
 	['payer_changed', 'Payer changed for Amara', 'Payer changed for the Client'],
 	['payer_ended', 'Payer ended for Amara', 'Payer ended for the Client'],
+	['payer_enrollment_requested', 'Enrollment with a payer requested', 'Enrollment with a payer requested'],
+	['payer_enrollment_status_changed', 'Enrollment with a payer moved to a new status', 'Enrollment with a payer moved to a new status'],
 	['payer_recorded', 'Payer recorded for Amara', 'Payer recorded for the Client'],
 	['payment_recorded', 'Payment from Amara recorded', 'Payment from the Client recorded'],
 	['payment_refunded', 'Refund to Amara recorded', 'Refund to the Client recorded'],

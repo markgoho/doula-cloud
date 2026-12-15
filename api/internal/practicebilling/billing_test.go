@@ -251,4 +251,15 @@ func TestBilling_AnotherPracticesDetailsAreOutOfReach(t *testing.T) {
 	}
 }
 
+func TestRead_ReturnsWhatWasStated(t *testing.T) {
+	e := newEnv(t)
+	reqtest.Expect[practicebilling.Details](t, http.MethodPut, e.url(), http.StatusOK, e.SignedIn, put(details()))
+
+	got, err := practicebilling.Read(t.Context(), e.DB.BeginAdmin(t), e.Practice.ID)
+
+	if err != nil || got != details() {
+		t.Fatalf("Read = %+v, %v, want the stated details", got, err)
+	}
+}
+
 // jscpd:ignore-end

@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/message"
 	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/oncall"
+	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/plans"
 	"doula-cloud/api/internal/portalinvite"
@@ -60,9 +61,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	consultationrequest.MountStaff(g, ir)
 	client.Mount(g, ir)
 	engagementrequest.Mount(g, ir, d.DB, d.NudgeEnqueuer)
-	// engagement.AssumeEnrollmentLive stands in for #3469's enrollment query
-	// until that ticket's merge replaces it.
-	engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(d.Clearinghouse, engagement.AssumeEnrollmentLive{})))
+	engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(d.Clearinghouse, payerenrollment.Enrollment{})))
 	visit.Mount(g, ir, d.NudgeEnqueuer)
 	oncall.Mount(g, ir, d.NudgeEnqueuer)
 	message.Mount(g, ir, d.DB, d.Store, d.Pusher)
@@ -75,6 +74,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	practicebilling.Mount(g, ir)
 	claimsagreement.Mount(g, ir)
 	programenrollment.Mount(g, ir)
+	payerenrollment.Mount(g, ir, d.Clearinghouse, d.ClearinghouseEvents)
 	offer.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 	feepayment.Mount(g, ir)
 	pushsub.Mount(g, ir, d.DB)

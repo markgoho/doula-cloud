@@ -129,6 +129,12 @@ func read(ctx context.Context, tx *sql.Tx, practiceID string) (Details, error) {
 	return d, nil
 }
 
+// Read returns the Practice's billing details as stored, for a caller that
+// fills a request from them (#3469).
+func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Details, error) {
+	return read(ctx, tx, practiceID)
+}
+
 // GetHandler reads the Practice's billing details. Owner and Admin only,
 // declared at the mount.
 //

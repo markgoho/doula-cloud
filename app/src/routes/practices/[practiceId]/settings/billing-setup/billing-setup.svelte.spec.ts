@@ -19,6 +19,9 @@ Object.assign(pageState, toPageState(fixture));
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
+// The Payer enrollments section reads its own endpoint and has its own spec (PayerEnrollments.svelte.spec.ts).
+vi.mock('./PayerEnrollments.svelte', () => ({ default: () => {} }));
+
 const path = '/api/practices/practice-1/billing-setup';
 // jscpd:ignore-end
 

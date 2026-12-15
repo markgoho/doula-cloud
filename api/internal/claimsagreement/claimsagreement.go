@@ -245,5 +245,17 @@ func accept(ctx context.Context, tx *sql.Tx, r *http.Request, practiceID, staffI
 }
 
 func withdraw(ctx context.Context, tx *sql.Tx, practiceID, staffID string) error {
-	return record(ctx, tx, practiceID, staffID, actionWithdrawn, withdrawnDiff{ConsentVersion: ConsentVersion})
+	if err := record(ctx, tx, practiceID, staffID, actionWithdrawn, withdrawnDiff{ConsentVersion: ConsentVersion}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	// The clearinghouse has no call to be told, so the operator is: Customer
+	// Agreement section 11.
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO clearinghouse_consent_withdrawals (practice_id, withdrawn_by, withdrawn_at) VALUES ($1, $2, $3)`,
+		practiceID, staffID, clock.Now(ctx)); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("claimsagreement: record withdrawal notice: %w", err)
+	}
+	return nil
 }

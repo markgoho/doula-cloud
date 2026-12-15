@@ -44,20 +44,9 @@ const (
 
 // EligibilityEnrollment says whether a Practice's enrollment with a payer is
 // live for one transaction kind (clearinghouse.Transaction*). #3469 builds
-// the enrollment record and replaces AssumeEnrollmentLive with a query on it.
+// the enrollment record and payerenrollment.Enrollment answers from it.
 type EligibilityEnrollment interface {
 	Live(ctx context.Context, tx *sql.Tx, practiceID, clearinghousePayerID, transaction string) (bool, error)
-}
-
-// AssumeEnrollmentLive is the stand-in for #3469's enrollment query: it
-// answers that every enrollment is live, so the clearinghouse itself is what
-// refuses a Practice that is not enrolled, as a failed check. #3469 replaces
-// it where Eligibility is built (api/routes_practice.go).
-type AssumeEnrollmentLive struct{}
-
-// Live always answers true.
-func (AssumeEnrollmentLive) Live(context.Context, *sql.Tx, string, string, string) (bool, error) {
-	return true, nil
 }
 
 // Eligibility runs Eligibility checks through the clearinghouse. A nil

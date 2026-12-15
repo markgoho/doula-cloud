@@ -11,6 +11,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClaimsAgreement } from '#lib/billingSetup.js';
 import type { Grid } from '#lib/programEnrollment.js';
+import type { PayerEnrollments } from '#lib/payerEnrollments.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
@@ -89,8 +90,38 @@ export const grid: Grid = {
 	]
 };
 
+/*
+ * The Payer enrollments section (#3469): one payer in every state a row
+ * renders differently, with a rejection's full reason, and a second payer
+ * with nothing asked yet, so the picker has an option.
+ */
+export const payerEnrollments: PayerEnrollments = {
+	missing: [],
+	payers: [
+		{
+			id: 'medicaid-ny',
+			name: 'New York Medicaid fee-for-service (eMedNY)',
+			enrollments: [
+				{ id: 'enr-1', transactionType: 'eligibility', status: 'live', waitingOn: '', since: '2027-01-12T15:00:00Z', note: '', canSendAgain: false },
+				{ id: 'enr-2', transactionType: 'claim_status', status: 'provisioning', waitingOn: 'payer', since: '2027-01-05T15:00:00Z', note: '', canSendAgain: false },
+				{
+					id: 'enr-3',
+					transactionType: 'claims',
+					status: 'rejected',
+					waitingOn: '',
+					since: '2027-01-08T15:00:00Z',
+					note: 'The NPI on the request does not match the tax ID the state has on file for this provider. Correct the NPI or the EIN in Billing details, then send it again.',
+					canSendAgain: true
+				},
+				{ id: 'enr-4', transactionType: 'remittance', status: 'provider_action_required', waitingOn: 'you', since: '2027-01-06T15:00:00Z', note: '', canSendAgain: false }
+			]
+		},
+		{ id: 'mmc-ny-fidelis', name: 'Fidelis Care (New York Medicaid Managed Care)', enrollments: [] }
+	]
+};
+
 const answer = (body: ClaimsAgreement) => (path: string) =>
-	jsonResponse(path === gridPath ? grid : body);
+	jsonResponse(path === gridPath ? grid : (path.endsWith('/payer-enrollments') ? payerEnrollments : body));
 
 export const asOwnerWithNothingAccepted: RouteVariant = {
 	name: 'Billing setup, as an Owner with nothing accepted',

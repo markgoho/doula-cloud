@@ -306,13 +306,6 @@ func TestCheckOnDate_WithoutAClearinghouseRefusesAsNotSetUp(t *testing.T) {
 	}
 }
 
-func TestAssumeEnrollmentLive(t *testing.T) {
-	ok, err := engagement.AssumeEnrollmentLive{}.Live(t.Context(), nil, "", "", "")
-	if !ok || err != nil {
-		t.Fatalf("ok = %v, err = %v", ok, err)
-	}
-}
-
 func TestEligibilityActivityReadsAsASentence(t *testing.T) {
 	e := newEnv(t)
 	e.ready()

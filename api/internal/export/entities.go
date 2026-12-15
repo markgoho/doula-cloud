@@ -344,6 +344,17 @@ func entities() []entity {
 			         ORDER BY engagement_id, checked_at`,
 		},
 		{
+			file:        "payer_enrollment.csv",
+			description: "Every Payer enrollment this Practice asked for, one row per payer and transaction type, with where it stands, since when and the clearinghouse's note. A rejected one stays as history.",
+			header: []string{
+				"id", "payer_id", "transaction_type", "clearinghouse_enrollment_id", colStatus, "status_since", "note", "live_from", "ended_on", "requested_by_staff_id", "requested_at",
+			},
+			query: `SELECT id::text, payer_id, transaction_type, enrollment_id, status, status_since::text, note, live_from::text, ended_on::text,
+			               requested_by::text, requested_at::text
+			          FROM payer_enrollments WHERE practice_id = $1
+			         ORDER BY requested_at, transaction_type, id`,
+		},
+		{
 			// attachment_object_path points at object-store content, out of
 			// scope for this ticket, and is deliberately not selected --
 			// attachment_filename/content_type/byte_size still say what it

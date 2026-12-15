@@ -39,6 +39,7 @@
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../+layout.js';
 	import DoulasByPrograms from './DoulasByPrograms.svelte';
+	import PayerEnrollments from './PayerEnrollments.svelte';
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const canSee = $derived(isOwnerOrAdmin(session));
@@ -128,6 +129,10 @@
 	</stack-l>
 {/snippet}
 
+{#snippet payerEnrollmentsSection()}
+	<PayerEnrollments practiceId={page.params.practiceId!} timezone={session.timezone} />
+{/snippet}
+
 {#snippet consent(read: ClaimsAgreement)}
 	<stack-l space="var(--space-related)">
 		<Heading level={3} variant="card" text="Clearinghouse signing consent" />
@@ -159,7 +164,7 @@
 	backLabel="Settings"
 	{intro}
 	fieldsets={canSee
-		? [{ content: notices }, { content: agreementSection }, { content: doulasByPrograms }]
+		? [{ content: notices }, { content: agreementSection }, { content: payerEnrollmentsSection }, { content: doulasByPrograms }]
 		: [{ content: notAllowed }]}
 	read={canSee ? agreementRead.frame('Loading Billing setup') : undefined}
 />
