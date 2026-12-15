@@ -24,6 +24,7 @@ const (
 	StatePaidInPart  = "paid_in_part"
 	StateNotPaid     = "not_paid"
 	StateCannotSend  = "cannot_send_again"
+	StateVoided      = "voided"
 )
 
 // The one action a status offers. The screen turns a code it can act on into a
@@ -73,12 +74,15 @@ type Standing struct {
 	PaidCents     *int64          `json:"paidCents,omitempty"`
 	ExpectedCents int64           `json:"expectedCents"`
 	LastCheck     *StatusCheck    `json:"lastCheck,omitempty"`
+	// CanVoid is true when the Claim is with the payer, which has given it a
+	// number, so a person may withdraw it (#3476).
+	CanVoid bool `json:"canVoid"`
 }
 
 type statusInput struct {
-	practiceID, claimID, versionID, versionStatus string
-	lines                                         []Line
-	submission                                    *Submission
+	practiceID, claimID, versionID, versionStatus, frequency string
+	lines                                                    []Line
+	submission                                               *Submission
 }
 
 type returned struct {
@@ -267,6 +271,21 @@ func payerWords(messages []acknowledgmentMessage) string {
 // version, its send and what came back. Nothing is stored, so a corrected
 // rates file corrects what is shown.
 func deriveStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, error) {
+	st, err := deriveStanding(ctx, tx, in)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, err
+	}
+	switch st.State {
+	case StateWithPayer, StatePaid, StatePaidInPart, StateNotPaid, StateCannotSend:
+		if in.frequency != FrequencyVoid {
+			_, st.CanVoid, err = payerClaimNumber(ctx, tx, in.claimID)
+		}
+	}
+	return st, err
+}
+
+func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, error) {
 	st := Standing{ExpectedCents: expectedTotal(in.lines)}
 	file := payerrates.Must()
 	payerName := ""
@@ -286,7 +305,12 @@ func deriveStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, er
 		st.State, st.Label, st.Reason, st.Action = StateNotSent, "Not sent", reason, action
 		return applyDeadline(st, deadline, lastDay, today), nil
 	}
-	if in.versionStatus == StatusDraft {
+	switch {
+	case in.versionStatus == StatusDraft && in.frequency == FrequencyCorrection:
+		return deriveCorrectionDraft(ctx, tx, in, st, filing, today)
+	case in.versionStatus == StatusDraft && in.frequency == FrequencyVoid:
+		return notSent("This withdrawal has not been sent.", &StatusAction{Code: ActionSend, Text: "Send the withdrawal"})
+	case in.versionStatus == StatusDraft:
 		return notSent("This Claim has not been sent.", &StatusAction{Code: ActionSend, Text: "Send the Claim"})
 	}
 	sub := in.submission
@@ -321,6 +345,13 @@ func deriveStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, er
 	}
 
 	switch {
+	case in.frequency == FrequencyVoid && (!got.ackFound || got.ackAccepted):
+		st.State, st.Label = StateVoided, "Withdrawn"
+		st.Reason = "You withdrew this Claim, and the payer has been told."
+		if since != nil {
+			st.Reason = "You withdrew this Claim on " + prettyDate(since.UTC().Format(time.DateOnly)) + ", and the payer has been told."
+		}
+		return st, nil
 	case got.paymentCount > 0:
 		return derivePaid(ctx, tx, in, st, got, file, filing)
 	case got.ackFound && !got.ackAccepted:
@@ -364,11 +395,10 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	}
 	st.Reason = reason
 
-	var corrections int
-	if err := tx.QueryRowContext(ctx, `SELECT count(*)::int FROM claim_versions WHERE claim_id = $1 AND frequency_code = $2`,
-		in.claimID, FrequencyCorrection).Scan(&corrections); err != nil {
+	corrections, err := correctionsSpent(ctx, tx, in.claimID)
+	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return st, wrap(err)
+		return st, err
 	}
 	today, err := superbill.PracticeToday(ctx, tx, in.practiceID)
 	if err != nil {
@@ -382,18 +412,18 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	if by, ok := filing.CorrectBy(got.paidOn); ok {
 		st.Deadline = &StatusDeadline{Label: "Correct by", Date: by}
 		if by < today {
-			return cannotSend(st, "The time to correct this Claim ended on "+prettyDate(by)+"."), nil
+			return cannotSend(st, "The time to correct this Claim ended on "+prettyDate(by)+".", filing), nil
 		}
 	}
 	if st.TriesLeft != nil && *st.TriesLeft == 0 {
-		return cannotSend(st, fmt.Sprintf("The payer accepts %d corrections of a Claim, and this one has used them.", filing.CorrectionTries)), nil
+		return cannotSend(st, fmt.Sprintf("The payer accepts %d corrections of a Claim, and this one has used them.", filing.CorrectionTries), filing), nil
 	}
 	st.Action = &StatusAction{Code: ActionCorrect, Text: "Correct the Claim and send it again"}
 	return st, nil
 }
 
-func cannotSend(st Standing, why string) Standing {
-	st.State, st.Label, st.Reason = StateCannotSend, "Can't be sent again", why+" "+st.Reason
+func cannotSend(st Standing, why string, filing *payerrates.Filing) Standing {
+	st.State, st.Label, st.Reason = StateCannotSend, labelCannotSend, why+" "+st.Reason+reviewRoute(filing)
 	st.Action, st.Deadline = nil, nil
 	return st
 }

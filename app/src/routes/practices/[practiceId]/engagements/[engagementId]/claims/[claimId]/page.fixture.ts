@@ -123,6 +123,37 @@ export const paidInPart: ClaimDraft = {
 	}
 };
 
+export const correctionDraft: ClaimDraft = {
+	...readyDraft,
+	version: 2,
+	frequencyCode: '7',
+	correction: { ofVersion: 1, namedField: 'units', namedBecause: 'The payer counts this service as part of another service it already paid.' },
+	claimStatus: {
+		state: 'not_sent',
+		label: 'Not sent',
+		reason: 'This is a correction of the Claim you sent. It has not been sent.',
+		action: { code: 'send', text: 'Send the correction' },
+		deadline: { label: 'Correct by', date: '2027-05-17' },
+		correctionsLeft: 2,
+		expectedCents: 8437
+	}
+};
+
+export const voidable: ClaimDraft = { ...withPayer, claimStatus: { ...withPayer.claimStatus, canVoid: true } };
+
+export const withdrawn: ClaimDraft = {
+	...withPayer,
+	version: 2,
+	frequencyCode: '8',
+	claimStatus: {
+		state: 'voided',
+		label: 'Withdrawn',
+		reason: 'You withdrew this Claim on Mar 21, 2027, and the payer has been told.',
+		expectedCents: 8437,
+		canVoid: false
+	}
+};
+
 export const notAccepted: ClaimDraft = {
 	...withPayer,
 	claimStatus: {

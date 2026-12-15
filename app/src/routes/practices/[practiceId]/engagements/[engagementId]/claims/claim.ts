@@ -61,7 +61,8 @@ export type ClaimState =
 	| 'paid'
 	| 'paid_in_part'
 	| 'not_paid'
-	| 'cannot_send_again';
+	| 'cannot_send_again'
+	| 'voided';
 
 export interface ClaimStanding {
 	state: ClaimState;
@@ -70,8 +71,17 @@ export interface ClaimStanding {
 	action?: { code: 'send' | 'send_again' | 'refile' | 'check_status' | 'correct'; text: string };
 	deadline?: { label: string; date: string };
 	correctionsLeft?: number;
+	canVoid?: boolean;
 	paidCents?: number;
 	expectedCents: number;
+}
+
+export type NamedField = 'code' | 'units' | 'placeOfService' | 'diagnosis' | 'rendering' | 'serviceDate' | 'client';
+
+export interface ClaimCorrection {
+	ofVersion: number;
+	namedField?: NamedField;
+	namedBecause?: string;
 }
 
 export interface ClaimDraft {
@@ -86,6 +96,7 @@ export interface ClaimDraft {
 	warnings: string[];
 	enrollmentPending: boolean;
 	submission?: ClaimSubmission;
+	correction?: ClaimCorrection;
 }
 
 export interface ClaimSummary {
@@ -111,6 +122,26 @@ export interface ClaimVisitOption {
 	reasonCode?: VisitReasonCode;
 	reason?: string;
 }
+
+/**
+Where a field the payer named is fixed when it is not one a line holds: the send reads each from where it lives.
+*/
+export const namedFieldHelp: Partial<Record<NamedField, string>> = {
+	code: 'The code comes from the rates file for this service, so it changes there, not on the line.',
+	rendering: "Add or correct the Doula's NPI on the Doula's Staff account. The send uses what it holds then.",
+	serviceDate: "The date comes from the Visit. Correct the Visit's date, then send.",
+	client: "Correct the Client's details on the Payer, then send."
+};
+
+export const placesOfService = [
+	{ value: '11', label: '11, office' },
+	{ value: '12', label: '12, home' },
+	{ value: '21', label: '21, inpatient hospital' },
+	{ value: '22', label: '22, outpatient hospital' },
+	{ value: '25', label: '25, birthing center' }
+];
+
+export const diagnoses = ['Z32.2', 'Z32.3'];
 
 export function claimsPath(practiceId: string, engagementId: string): string {
 	return `/api/practices/${practiceId}/engagements/${engagementId}/claims`;

@@ -5,6 +5,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import VoidClaim from './VoidClaim.svelte';
 	import type { ClaimDraft } from '../claim.js';
 
 	interface Properties {
@@ -20,9 +21,14 @@
 
 	const standing = $derived(claim.claimStatus);
 	const action = $derived(standing.action);
-	const isButton = $derived(action?.code === 'check_status' || action?.code === 'refile');
+	const isButton = $derived(action?.code === 'check_status' || action?.code === 'refile' || action?.code === 'correct');
 
-	async function act(step: 'check-status' | 'refile') {
+	function stepFor(code: string): 'check-status' | 'refile' | 'correct' {
+		if (code === 'refile') return 'refile';
+		return code === 'correct' ? 'correct' : 'check-status';
+	}
+
+	async function act(step: 'check-status' | 'refile' | 'correct') {
 		refusal = '';
 		isWorking = true;
 		const response = await apiFetchWithSession(`${claimPath}/${step}`, { method: 'POST' });
@@ -51,12 +57,15 @@
 					label={action.text}
 					variant={action.code === 'refile' ? 'secondary' : 'primary'}
 					loading={isWorking}
-					onClick={() => act(action.code === 'refile' ? 'refile' : 'check-status')}
+					onClick={() => act(stepFor(action.code))}
 				/>
 			</div>
 		{:else}
 			<Text text={action.text} />
 		{/if}
+	{/if}
+	{#if standing.canVoid}
+		<VoidClaim {claimPath} {onChange} />
 	{/if}
 	{#if refusal}
 		<Notice variant="error" message={refusal} />

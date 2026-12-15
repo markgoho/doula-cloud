@@ -34,7 +34,8 @@ const (
 // submittedClaimLines picks the lines of every frozen Claim version the
 // clearinghouse took (or still has queued) on an Engagement of the Client in
 // $1. A version the clearinghouse's own edits refused, or whose send gave up,
-// never reached a payer and holds nothing.
+// never reached a payer and holds nothing, and neither does a Claim whose
+// withdrawal (frequency code 8) the clearinghouse took.
 const submittedClaimLines = `
 	FROM claim_lines l
 	JOIN claim_versions v ON v.id = l.version_id AND v.status = 'frozen'
@@ -42,7 +43,9 @@ const submittedClaimLines = `
 	JOIN engagements e ON e.id = c.engagement_id
 	WHERE e.client_id = $1
 	  AND EXISTS (SELECT 1 FROM claim_submissions s
-	               WHERE s.version_id = v.id AND s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FROM 'not_sent')`
+	               WHERE s.version_id = v.id AND s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FROM 'not_sent')
+	  AND NOT EXISTS (SELECT 1 FROM claim_versions w JOIN claim_submissions ws ON ws.version_id = w.id
+	                   WHERE w.claim_id = c.id AND w.frequency_code = '8' AND ws.outcome = 'accepted')`
 
 type submittedClaim struct {
 	payerID     string

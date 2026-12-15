@@ -137,6 +137,9 @@ type View struct {
 	// ClaimStatus is where the Claim stands: one label, reason, action and
 	// deadline (#3475).
 	ClaimStatus Standing `json:"claimStatus"`
+	// Correction is what the person opening a sent Claim as a correction needs:
+	// the version it replaces and the field the payer named (#3476).
+	Correction *Correction `json:"correction,omitempty"`
 }
 
 // Summary is one row of an Engagement's Claim list.

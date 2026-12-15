@@ -649,6 +649,18 @@ const (
 	ActionClaimFileReceived  EngagementAction = "claim_file_received"
 	ActionClaimStatusChecked EngagementAction = "claim_status_checked"
 	ActionClaimRefiled       EngagementAction = "claim_refiled"
+	// ActionClaimCorrected records a person opening a sent Claim as a
+	// correction (frequency code 7), with the version it replaces.
+	// ActionClaimLineChanged records her changing a field on a line of that
+	// draft, with what it was and what it became. ActionClaimCorrectionDiscarded
+	// records her dropping the draft unsent. ActionClaimVoided records her
+	// withdrawing a sent Claim (frequency code 8), with the reason she gave.
+	// Each diff holds ids and her words, so it is sealed under the Client's
+	// key, and each is in staffingActions (#3476).
+	ActionClaimCorrected           EngagementAction = "claim_corrected"
+	ActionClaimLineChanged         EngagementAction = "claim_line_changed"
+	ActionClaimCorrectionDiscarded EngagementAction = "claim_correction_discarded"
+	ActionClaimVoided              EngagementAction = "claim_voided"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -951,6 +963,11 @@ var staffingActions = map[EngagementAction]bool{
 	ActionClaimFileReceived:  true,
 	ActionClaimStatusChecked: true,
 	ActionClaimRefiled:       true,
+	// #3476: correcting and voiding a Claim is the Practice's.
+	ActionClaimCorrected:           true,
+	ActionClaimLineChanged:         true,
+	ActionClaimCorrectionDiscarded: true,
+	ActionClaimVoided:              true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps

@@ -12,8 +12,9 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import ClaimStanding from './ClaimStanding.svelte';
+	import CorrectionLine from './CorrectionLine.svelte';
 	import SendClaim from './SendClaim.svelte';
-	import { claimsPath, daysLeftWords, limitWords, loadClaim, type ClaimDraft, type ClaimLine } from '../claim.js';
+	import { claimsPath, daysLeftWords, limitWords, loadClaim, namedFieldHelp, type ClaimDraft, type ClaimLine, type NamedField } from '../claim.js';
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
@@ -39,6 +40,24 @@
 	const problemsOn = (line: ClaimLine) => draft?.problems.filter((problem) => problem.lineId === line.lineId) ?? [];
 	const wholeClaimProblems = $derived(draft?.problems.filter((problem) => !problem.lineId) ?? []);
 
+	const isCorrection = $derived(draft?.status === 'draft' && draft.frequencyCode === '7');
+	const isClosed = $derived(draft?.claimStatus.state === 'cannot_send_again');
+	const named = $derived(draft?.correction?.namedField);
+	const namedHelp = $derived(named ? namedFieldHelp[named] : undefined);
+	let dropError = $state('');
+
+	const isNamed = (field: NamedField) => named === field;
+
+	async function dropCorrection() {
+		dropError = '';
+		const response = await apiFetchWithSession(`${claimsPath(practiceId, engagementId)}/${claimId}`, { method: 'DELETE' });
+		if (!response.ok) {
+			dropError = await apiErrorMessage(response);
+			return;
+		}
+		await reloadClaim();
+	}
+
 	async function reloadClaim() {
 		draft = await loadClaim(practiceId, engagementId, claimId);
 	}
@@ -57,6 +76,12 @@
 	}
 </script>
 
+{#snippet flag(field: NamedField)}
+	{#if isCorrection && isNamed(field)}
+		<span class="flag">The payer named this.</span>
+	{/if}
+{/snippet}
+
 <DocumentPage title={heading} backHref={engagementHref} backLabel={data.clientName} read={read.frame('Loading the Claim')}>
 	{#snippet content()}
 		{#if draft}
@@ -65,6 +90,15 @@
 				{#if claim.status === 'frozen'}
 					<ClaimStanding {claim} claimPath="{claimsPath(practiceId, engagementId)}/{claimId}" onChange={(next) => (draft = next)} />
 					<Notice variant="info" message="This Claim was sent, so it can no longer be changed." />
+				{:else if isCorrection}
+					<Notice variant="info" message="You are correcting the Claim you sent. Change what the payer named, then send it. Nothing goes until you do." />
+					<ClaimStanding {claim} claimPath="{claimsPath(practiceId, engagementId)}/{claimId}" onChange={(next) => (draft = next)} />
+					{#if claim.correction?.namedBecause}
+						<Text text="The payer said: {claim.correction.namedBecause}" />
+					{/if}
+					{#if namedHelp}
+						<Text text={namedHelp} />
+					{/if}
 				{:else if claim.problems.length === 0}
 					<Notice variant="info" message="Nothing stands in the way of sending this Claim." />
 				{:else}
@@ -84,11 +118,21 @@
 					<section class="line" aria-labelledby="line-{line.lineId}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 						<Heading level={2} variant="section" id="line-{line.lineId}" text="Line {index + 1}, {line.serviceDate}" />
 						<dl class="facts">
-							<div><dt>Code</dt><dd>{[line.procedureCode, ...line.modifiers].join(' ')}</dd></div>
-							<div><dt>Units</dt><dd>{line.units}</dd></div>
-							<div><dt>Place of service</dt><dd>{line.placeOfService}</dd></div>
-							<div><dt>Diagnosis</dt><dd>{line.diagnosisCode}</dd></div>
-							<div><dt>Rendering Doula</dt><dd>{line.renderingName}{line.renderingNpi ? `, NPI ${line.renderingNpi}` : ''}</dd></div>
+							<div class:named={isCorrection && isNamed('code')}>
+								<dt>Code</dt><dd>{[line.procedureCode, ...line.modifiers].join(' ')}{@render flag('code')}</dd>
+							</div>
+							<div class:named={isCorrection && isNamed('units')}>
+								<dt>Units</dt><dd>{line.units}{@render flag('units')}</dd>
+							</div>
+							<div class:named={isCorrection && isNamed('placeOfService')}>
+								<dt>Place of service</dt><dd>{line.placeOfService}{@render flag('placeOfService')}</dd>
+							</div>
+							<div class:named={isCorrection && isNamed('diagnosis')}>
+								<dt>Diagnosis</dt><dd>{line.diagnosisCode}{@render flag('diagnosis')}</dd>
+							</div>
+							<div class:named={isCorrection && isNamed('rendering')}>
+								<dt>Rendering Doula</dt><dd>{line.renderingName}{line.renderingNpi ? `, NPI ${line.renderingNpi}` : ''}{@render flag('rendering')}</dd>
+							</div>
 							<div>
 								<dt>Expected amount</dt>
 								<dd>{line.expectedCents === undefined ? 'Not known' : formatMoney(line.expectedCents, 'usd')}</dd>
@@ -105,6 +149,14 @@
 								<div><dt>Deadline</dt><dd>{daysLeftWords(line.daysLeft)}</dd></div>
 							{/if}
 						</dl>
+						{#if isCorrection && !isClosed}
+							<CorrectionLine
+								{line}
+								position={index + 1}
+								linePath="{claimsPath(practiceId, engagementId)}/{claimId}/lines/{line.lineId}"
+								onChange={(next) => (draft = next)}
+							/>
+						{/if}
 						{#if line.serviceId === 'birth'}
 							{#if line.practitionerAttestedAt}
 								<Text text="{line.practitionerAttestedByName} attested that a licensed practitioner attended the birth." />
@@ -123,7 +175,17 @@
 						{/if}
 					</section>
 				{/each}
-				<SendClaim {claim} sendPath="{claimsPath(practiceId, engagementId)}/{claimId}/send" onChange={(next) => (draft = next)} reload={reloadClaim} />
+				{#if isCorrection}
+					<div>
+						<Button label="Drop this correction" variant="secondary" onClick={dropCorrection} />
+					</div>
+					{#if dropError}
+						<Notice variant="error" message={dropError} />
+					{/if}
+				{/if}
+				{#if !isClosed}
+					<SendClaim {claim} sendPath="{claimsPath(practiceId, engagementId)}/{claimId}/send" onChange={(next) => (draft = next)} reload={reloadClaim} />
+				{/if}
 				{#if attestError}
 					<Notice variant="error" message={attestError} />
 				{/if}
@@ -152,12 +214,22 @@
 			gap: var(--space-1);
 		}
 
+		.facts div.named {
+			border-inline-start: var(--border-active) solid var(--color-warning);
+			padding-inline-start: var(--space-3);
+		}
+
 		.facts dt {
 			font-weight: var(--font-weight-semibold);
 		}
 
 		.facts dd {
 			margin: 0;
+		}
+
+		.flag {
+			display: block;
+			font-weight: var(--font-weight-semibold);
 		}
 
 		.limit {

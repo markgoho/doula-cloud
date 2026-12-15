@@ -241,6 +241,10 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionClaimFileReceived,
 		activity.ActionClaimStatusChecked,
 		activity.ActionClaimRefiled,
+		activity.ActionClaimCorrected,
+		activity.ActionClaimLineChanged,
+		activity.ActionClaimCorrectionDiscarded,
+		activity.ActionClaimVoided,
 	})
 }
 

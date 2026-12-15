@@ -59,6 +59,10 @@ func SendHandler(elig *engagement.Eligibility) http.Handler {
 			sendAgain(ctx, w, r, c, view)
 			return
 		}
+		if view.FrequencyCode == FrequencyVoid {
+			sendWithdrawal(ctx, w, r, c, view)
+			return
+		}
 		sendDraft(ctx, w, r, c, elig, view, req)
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
 }
@@ -101,6 +105,10 @@ func sendAgain(ctx context.Context, w http.ResponseWriter, r *http.Request, c st
 }
 
 func sendDraft(ctx context.Context, w http.ResponseWriter, r *http.Request, c staffauth.Call, elig *engagement.Eligibility, view View, req SendRequest) {
+	if view.FrequencyCode == FrequencyCorrection && view.ClaimStatus.State == StateCannotSend {
+		refuse(w, view.ClaimStatus.Reason)
+		return
+	}
 	var unanswered []string
 	for _, date := range serviceDates(view.Lines) {
 		day, _ := time.Parse(time.DateOnly, date)
@@ -172,12 +180,14 @@ func serviceDates(lines []Line) []string {
 // freeze copies what a draft reads live (the Visit's minutes and the Doula's
 // NPI) onto each line, then freezes the version with who and when.
 func freeze(ctx context.Context, c staffauth.Call, view View) error {
-	if _, err := c.Tx.ExecContext(ctx,
-		`UPDATE claim_lines l SET minutes = vis.duration_minutes, rendering_npi = s.npi
-		   FROM visits vis, staff s
-		  WHERE l.version_id = $1 AND vis.id = l.visit_id AND s.id = l.rendering_staff_id`, view.VersionID); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return wrap(err)
+	if view.FrequencyCode != FrequencyVoid {
+		if _, err := c.Tx.ExecContext(ctx,
+			`UPDATE claim_lines l SET minutes = vis.duration_minutes, rendering_npi = s.npi
+			   FROM visits vis, staff s
+			  WHERE l.version_id = $1 AND vis.id = l.visit_id AND s.id = l.rendering_staff_id`, view.VersionID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return wrap(err)
+		}
 	}
 	basis, source := recommendationRelied(view.Lines[0].PayerID, serviceDates(view.Lines)[0])
 	_, err := c.Tx.ExecContext(ctx,
@@ -223,7 +233,7 @@ func queueSubmission(ctx context.Context, c staffauth.Call, view View, override 
 		}
 	}
 	return wrap(engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimSubmitted,
-		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, "version": view.Version, diffLineCount: len(view.Lines)}))
+		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffLineCount: len(view.Lines), "frequencyCode": view.FrequencyCode}))
 }
 
 // pgDates writes a date list as a Postgres array literal, or null for none.

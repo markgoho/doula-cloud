@@ -40,11 +40,14 @@ type RegionArea struct {
 // was told, and CorrectionTries is how many corrections the payer accepts
 // before the claim cannot be sent again.
 type Filing struct {
-	TimelyDays      int    `json:"timelyDays,omitempty"`
-	FinalMonths     int    `json:"finalMonths,omitempty"`
-	CorrectionDays  int    `json:"correctionDays,omitempty"`
-	CorrectionTries int    `json:"correctionTries,omitempty"`
-	Source          string `json:"source"`
+	TimelyDays      int `json:"timelyDays,omitempty"`
+	FinalMonths     int `json:"finalMonths,omitempty"`
+	CorrectionDays  int `json:"correctionDays,omitempty"`
+	CorrectionTries int `json:"correctionTries,omitempty"`
+	// ReviewRoute is what a person does when the claim can no longer be sent
+	// again, in plain words, absent where the file names none.
+	ReviewRoute string `json:"reviewRoute,omitempty"`
+	Source      string `json:"source"`
 }
 
 // Counted names the date a retention period counts from.

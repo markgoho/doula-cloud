@@ -93,6 +93,22 @@ func TestErase_ANotSentClaimHoldsNothing(t *testing.T) {
 	}
 }
 
+func TestErase_AVoidedClaimHoldsNothing(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	mustExec(t, e.DB.Admin,
+		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, corrects_version_id, payer_claim_number)
+		 SELECT practice_id, claim_id, 2, '8', 'VOID3476', id, 'ICN-1' FROM claim_versions WHERE patient_control_number = 'PCN3479'`)
+	mustExec(t, e.DB.Admin,
+		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, sent_at, outcome, answered_at)
+		 SELECT practice_id, claim_id, id, 'sent', now(), now(), 'accepted', now() FROM claim_versions WHERE patient_control_number = 'VOID3476'`)
+	mustExec(t, e.DB.Admin, `UPDATE claim_versions SET status = 'frozen', frozen_at = now() WHERE patient_control_number = 'VOID3476'`)
+
+	if got := e.erasureResponse(); got.Held != nil {
+		t.Errorf("Held = %+v, want nothing held for a Claim the Practice withdrew", got.Held)
+	}
+}
+
 func TestErase_HoldsTheFieldsASubmittedClaimCarried(t *testing.T) {
 	e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)))
 	e.editOnce()

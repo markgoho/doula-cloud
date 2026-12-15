@@ -31,6 +31,8 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 	['care_plan_edited', 'Care Plan for Amara changed', 'Care Plan for the Client changed'],
 	['care_plan_started', 'Care Plan for Amara started', 'Care Plan for the Client started'],
 	['certification_statement_recorded', 'Certification Statement date recorded for Amara', 'Certification Statement date recorded for a Staff member'],
+	['claim_corrected', 'Claim for Amara opened to correct', 'Claim for the Client opened to correct'],
+	['claim_correction_discarded', 'Correction of the Claim for Amara dropped', 'Correction of the Claim for the Client dropped'],
 	['claim_draft_deleted', 'Claim draft for Amara deleted', 'Claim draft for the Client deleted'],
 	['claim_drafted', 'Claim drafted for Amara', 'Claim drafted for the Client'],
 	[
@@ -38,11 +40,13 @@ const WORDING: readonly (readonly [action: string, named: string, unnamed: strin
 		"Payer's answer received for the Claim for Amara",
 		"Payer's answer received for the Claim for the Client"
 	],
+	['claim_line_changed', 'A line of the Claim for Amara changed', 'A line of the Claim for the Client changed'],
 	['claim_not_sent', 'Claim for Amara not sent', 'Claim for the Client not sent'],
 	['claim_refiled', 'Claim for Amara made ready to file again', 'Claim for the Client made ready to file again'],
 	['claim_send_failed', 'Claim for Amara could not be sent', 'Claim for the Client could not be sent'],
 	['claim_status_checked', 'Claim for Amara checked with the payer', 'Claim for the Client checked with the payer'],
 	['claim_submitted', 'Claim for Amara sent', 'Claim for the Client sent'],
+	['claim_voided', 'Claim for Amara withdrawn', 'Claim for the Client withdrawn'],
 	['clients_exported', 'Clients downloaded', 'Clients downloaded'],
 	['consultation_request_added', 'Consultation request added as a Client', 'Consultation request added as a Client'],
 	['consultation_request_dismissed', 'Consultation request dismissed and its details deleted', 'Consultation request dismissed and its details deleted'],

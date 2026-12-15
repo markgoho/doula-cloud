@@ -348,7 +348,7 @@ func TestStatus_APaymentPastTheCorrectionWindowCannotBeSentAgain(t *testing.T) {
 
 	st := e.read(v.ClaimID).ClaimStatus
 	if st.State != claim.StateCannotSend || st.Label != "Can't be sent again" || st.Action != nil || st.Deadline != nil ||
-		!strings.HasPrefix(st.Reason, "The time to correct this Claim ended on Mar 2, 2027.") || !strings.Contains(st.Reason, "time limit for filing has passed") {
+		!strings.Contains(st.Reason, "Two Year Claim Review") || !strings.HasPrefix(st.Reason, "The time to correct this Claim ended on Mar 2, 2027.") || !strings.Contains(st.Reason, "time limit for filing has passed") {
 		t.Fatalf("status = %+v", st)
 	}
 }
@@ -357,8 +357,9 @@ func TestStatus_ACorrectedClaimThatUsedEveryTryCannotBeSentAgain(t *testing.T) {
 	e := newEnv(t)
 	v := e.sent()
 	for n := 2; n <= 3; n++ {
-		e.Exec(`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, status, frozen_at)
-		        VALUES ($1, $2, $3, '7', $4, 'frozen', now())`, e.Practice.ID, v.ClaimID, n, fmt.Sprintf("CORRECTION%06d", n))
+		e.Exec(`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, status, frozen_at,
+		                                    corrects_version_id, payer_claim_number)
+		        VALUES ($1, $2, $3, '7', $4, 'frozen', now(), $5, 'ICN-1')`, e.Practice.ID, v.ClaimID, n, fmt.Sprintf("CORRECTION%06d", n), v.VersionID)
 	}
 	e.Exec(`INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
 	                                 procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents)
@@ -366,7 +367,7 @@ func TestStatus_ACorrectedClaimThatUsedEveryTryCannotBeSentAgain(t *testing.T) {
 	               payer_period_id, service_id, procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents
 	          FROM claim_lines WHERE version_id = $1`, v.VersionID)
 	e.Exec(`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, sent_at, created_at, outcome, answered_at)
-	        SELECT practice_id, claim_id, id, 'sent', now(), now(), 'accepted', now() FROM claim_versions WHERE patient_control_number = 'CORRECTION000003'`)
+	        SELECT practice_id, claim_id, id, 'sent', now(), now(), 'accepted', now() FROM claim_versions WHERE frequency_code = '7'`)
 
 	e.remit("TRN-6", paying("CORRECTION000003", 0))
 

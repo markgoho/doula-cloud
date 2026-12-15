@@ -137,8 +137,10 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	var engagementID string
-	if err := tx.QueryRowContext(ctx, `SELECT engagement_id FROM claims WHERE id = $1`, p.claimID).Scan(&engagementID); err != nil {
+	var engagementID, frequency string
+	if err := tx.QueryRowContext(ctx,
+		`SELECT c.engagement_id, v.frequency_code FROM claims c, claim_versions v WHERE c.id = $1 AND v.id = $2`,
+		p.claimID, p.versionID).Scan(&engagementID, &frequency); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
@@ -181,7 +183,11 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 		return wrap(err)
 	}
 	if receipt.Accepted {
-		return nil
+		if frequency != FrequencyVoid {
+			return nil
+		}
+		_, err := tx.ExecContext(ctx, `UPDATE claim_visits SET live = false WHERE claim_id = $1`, p.claimID)
+		return wrap(err)
 	}
 	return wrap(engagement.RecordSealedFact(ctx, tx, p.practiceID, engagementID, activity.SystemActor(), activity.ActionClaimNotSent,
 		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID, "problems": receipt.Problems}))
@@ -207,12 +213,12 @@ var errNoClearinghousePayer = errors.New("claim: this Payer has no clearinghouse
 // subscriber, spelled as the payer last spelled her when a check said.
 func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID string) (clearinghouse.ClaimSubmission, error) {
 	var req clearinghouse.ClaimSubmission
-	var clientID string
+	var clientID, frequency, payerNumber string
 	var version int
 	if err := tx.QueryRowContext(ctx,
-		`SELECT v.patient_control_number, v.version, e.client_id
+		`SELECT v.patient_control_number, v.version, e.client_id, v.frequency_code, COALESCE(v.payer_claim_number, '')
 		   FROM claim_versions v JOIN claims c ON c.id = v.claim_id JOIN engagements e ON e.id = c.engagement_id
-		  WHERE v.id = $1`, versionID).Scan(&req.PatientControlNumber, &version, &clientID); err != nil {
+		  WHERE v.id = $1`, versionID).Scan(&req.PatientControlNumber, &version, &clientID, &frequency, &payerNumber); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return req, wrap(err)
 	}
@@ -230,6 +236,9 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 		return req, errNoClearinghousePayer
 	}
 	req.IdempotencyKey = idempotencyKey(req.PatientControlNumber, version)
+	if frequency != FrequencyOriginal {
+		req.Resubmission = &clearinghouse.Resubmission{Void: frequency == FrequencyVoid, PayerClaimNumber: payerNumber}
+	}
 	req.PayerID, req.PayerName = payer.Clearinghouse.Claims, payer.Name
 	req.Taxonomy = TaxonomyDoula
 
