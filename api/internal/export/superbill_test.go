@@ -29,7 +29,7 @@ func TestHandler_ExportCarriesSuperbillsWithTheirFrozenColumns(t *testing.T) {
 	line := onlyRow(t, "superbill_line.csv", e.csvFile("superbill_line.csv"))
 
 	for column, want := range map[string]string{
-		"reference": "SB-0001", "status": "issued", "issued_on": "2027-03-20", "amount_paid_cents": "10000",
+		"reference": "SB-0001", statusColumn: "issued", "issued_on": "2027-03-20", "amount_paid_cents": "10000",
 		"client_given_name": "Nadia", "provider_billing_name": "Okonkwo Birth Support LLC", "provider_ein": "123456789",
 	} {
 		if got := superbill.get(column); got != want {
@@ -57,7 +57,7 @@ func TestHandler_ExportCarriesADraftSuperbillWithNothingFrozen(t *testing.T) {
 
 	draft := onlyRow(t, "superbill.csv", e.csvFile("superbill.csv"))
 
-	if draft.get("status") != "draft" || draft.get("reference") != "" || draft.get("issued_on") != "" {
-		t.Fatalf("draft row = status %q reference %q issued_on %q, want a draft with nothing frozen", draft.get("status"), draft.get("reference"), draft.get("issued_on"))
+	if draft.get(statusColumn) != "draft" || draft.get("reference") != "" || draft.get("issued_on") != "" {
+		t.Fatalf("draft row = status %q reference %q issued_on %q, want a draft with nothing frozen", draft.get(statusColumn), draft.get("reference"), draft.get("issued_on"))
 	}
 }

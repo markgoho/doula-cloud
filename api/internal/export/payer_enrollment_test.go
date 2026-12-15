@@ -15,7 +15,7 @@ func TestHandler_ExportCarriesPayerEnrollmentsAndNamesThemInTheReadme(t *testing
 
 	for column, want := range map[string]string{
 		"payer_id": "MCDNY", "transaction_type": "remittance", "clearinghouse_enrollment_id": "enr_123",
-		"status": "live", "note": "Approved", "live_from": "2027-01-12", "requested_by_staff_id": e.Staff.ID,
+		statusColumn: "live", "note": "Approved", "live_from": "2027-01-12", "requested_by_staff_id": e.Staff.ID,
 	} {
 		if got := row.get(column); got != want {
 			t.Errorf("payer enrollment %s = %q, want %q", column, got, want)
@@ -27,3 +27,6 @@ func TestHandler_ExportCarriesPayerEnrollmentsAndNamesThemInTheReadme(t *testing
 		}
 	}
 }
+
+// statusColumn is the status header the export tests read rows by.
+const statusColumn = "status"

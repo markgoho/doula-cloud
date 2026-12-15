@@ -13,7 +13,7 @@ func TestHandler_ExportCarriesProgramEnrollmentsAndTheCertificationDate(t *testi
 	staff := onlyRow(t, "staff.csv", e.csvFile("staff.csv"))
 
 	for column, want := range map[string]string{
-		"staff_id": e.Staff.ID, "payer_id": "medicaid-ny", "provider_id": "NY-12345", "status": "active",
+		"staff_id": e.Staff.ID, "payer_id": "medicaid-ny", "provider_id": "NY-12345", statusColumn: "active",
 		"effective_from": "2027-01-02", "revalidation_due": "2031-12-31", "group_npi": "1234567893",
 	} {
 		if got := enrollment.get(column); got != want {
