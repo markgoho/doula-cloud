@@ -704,6 +704,34 @@ export function enrollmentTaskIdOf(practiceId: string): string {
 }
 
 /**
+A signed Contract on the Engagement, so Create Invoice has something to bill against.
+*/
+export function seedSignedContract(engagementId: string, amountCents = 335_000): void {
+	execSQL(
+		`INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at)
+		 VALUES (${sqlLiteral(engagementId)}, 'signed', 'Test prose', ${amountCents}, now(), now())`
+	);
+}
+
+/**
+The Visits kept on an Engagement, newest first.
+*/
+export function keptVisitIdsOf(engagementId: string): string[] {
+	return querySQLValue(
+		`SELECT id FROM visits WHERE engagement_id = ${sqlLiteral(engagementId)} AND started_at IS NOT NULL ORDER BY started_at DESC`
+	)
+		.split('\n')
+		.filter(Boolean);
+}
+
+/**
+Moves the day the payer paid every Claim on the Engagement back, so the period its records are held for has ended.
+*/
+export function backdateClaimPayments(engagementId: string, paidOn: string): void {
+	execSQL(`UPDATE claims SET paid_on = ${sqlLiteral(paidOn)}::date WHERE engagement_id = ${sqlLiteral(engagementId)}`);
+}
+
+/**
 The simulated instant, in whole seconds since the epoch: what a signed webhook is stamped with.
 */
 export function simulatedEpochSeconds(): number {

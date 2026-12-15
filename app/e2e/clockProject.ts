@@ -18,7 +18,7 @@ export const PARALLEL_PROJECT = 'parallel';
 
 // File names under app/e2e. A file is listed whole: a describe block in
 // it that does not jump runs alone too, which costs a few seconds.
-export const CLOCK_SPECS = ['claims-owner-path.e2e.ts', 'simulation-harness.e2e.ts', 'simulation-orchestrator.e2e.ts', 'terms-agreement.e2e.ts'];
+export const CLOCK_SPECS = ['claims-owner-path.e2e.ts', 'claims-remaining-screens.e2e.ts', 'simulation-harness.e2e.ts', 'simulation-orchestrator.e2e.ts', 'terms-agreement.e2e.ts'];
 
 // Throws unless the running test belongs to the clock project.
 export function requireClockProject(act: string): void {

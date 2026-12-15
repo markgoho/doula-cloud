@@ -20,6 +20,18 @@ export async function scriptClearinghouse(request: APIRequestContext, method: st
 	expect(response.status(), `scripting ${method}: ${await response.text()}`).toBe(204);
 }
 
+/**
+Makes the next call of a method fail, as the clearinghouse failing would.
+*/
+export async function failClearinghouse(
+	request: APIRequestContext,
+	method: string,
+	error: { Kind: 'unavailable' | 'timeout' | 'refused'; Status: number; Message: string }
+): Promise<void> {
+	const response = await request.post(`${SEAM}/script`, { data: { Method: method, Error: error } });
+	expect(response.status(), `failing ${method}: ${await response.text()}`).toBe(204);
+}
+
 export async function clearinghouseCalls<T>(request: APIRequestContext, method: string): Promise<T[]> {
 	const response = await request.get(`${SEAM}/calls`, { params: { method } });
 	expect(response.ok(), `reading the ${method} calls`).toBe(true);

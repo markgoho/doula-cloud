@@ -112,7 +112,10 @@ describe('the axe route inventory', () => {
 	it('points each route scanned elsewhere at a spec that runs axe', () => {
 		const absent = SCANNED_ELSEWHERE.filter((entry) => {
 			const spec = `${e2eRoot}${entry.spec}`;
-			return !existsSync(spec) || !readFileSync(spec, 'utf8').includes('AxeBuilder');
+			if (!existsSync(spec)) return true;
+			const source = readFileSync(spec, 'utf8');
+			const walk = readFileSync(`${e2eRoot}keyboardWalk.ts`, 'utf8');
+			return !(source.includes('AxeBuilder') || (source.includes("'./keyboardWalk'") && walk.includes('AxeBuilder')));
 		});
 
 		expect(absent).toEqual([]);
