@@ -19,6 +19,9 @@ Object.assign(pageState, toPageState(fixture));
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
+// The doula's tasks read their own endpoint and have their own spec (EnrollmentTasks.svelte.spec.ts).
+vi.mock('../../../enrollment-tasks/EnrollmentTasks.svelte', () => ({ default: () => {} }));
+
 const path = '/api/practices/practice-1/staff/staff-1';
 // jscpd:ignore-end
 

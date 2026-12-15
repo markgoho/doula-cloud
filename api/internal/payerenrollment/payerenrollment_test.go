@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
@@ -40,6 +41,7 @@ type env struct {
 	*fixture.Scene
 	fake     *clearinghouse.Fake
 	registry *clearinghouse.Registry
+	store    *objectstore.MemoryStore
 }
 
 func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
@@ -208,7 +210,7 @@ func TestStart_StopsAtAFailureAndKeepsWhatWasFiled(t *testing.T) {
 		clearinghouse.Enrollment{ID: "enr-1", ProviderID: "prv-1", Status: clearinghouse.EnrollmentClearinghouseAction}, nil)
 	clearinghouse.Script(fake, clearinghouse.MethodCreateEnrollment,
 		clearinghouse.Enrollment{ID: "enr-2", ProviderID: "prv-1", Status: clearinghouse.EnrollmentClearinghouseAction}, nil)
-	fake.Fail(clearinghouse.MethodCreateEnrollment, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: "down"})
+	fake.Fail(clearinghouse.MethodCreateEnrollment, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: errDown})
 	e := newEnvWith(t, fake)
 
 	if body := e.startRefusedAtTheClearinghouse(); !strings.Contains(body, "Nothing was sent for the rest") {
@@ -249,10 +251,10 @@ func (e *env) startRefusedAtTheClearinghouse() string {
 
 func newEnvWith(t *testing.T, fake *clearinghouse.Fake, opts ...fixture.SceneOption) *env {
 	t.Helper()
-	e := &env{fake: fake, registry: clearinghouse.NewRegistry()}
+	e := &env{fake: fake, registry: clearinghouse.NewRegistry(), store: objectstore.NewMemoryStore()}
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, _ *sql.DB) {
 		claimsagreement.Mount(g, ir)
-		payerenrollment.Mount(g, ir, e.fake, e.registry)
+		payerenrollment.Mount(g, ir, e.fake, e.registry, e.store)
 		engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(e.fake, payerenrollment.Enrollment{})))
 	}
 	defaults := []fixture.SceneOption{fixture.At(now)}
@@ -398,7 +400,7 @@ func TestWebhook_ARedeliveryAndAnUnknownEnrollmentChangeNothing(t *testing.T) {
 
 func TestWebhook_AnUnreachableClearinghouseAsksForTheEventAgain(t *testing.T) {
 	e, fake := filedEnv(t)
-	fake.Fail(clearinghouse.MethodRetrieveEnrollment, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: "down"})
+	fake.Fail(clearinghouse.MethodRetrieveEnrollment, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: errDown})
 
 	if got := e.webhook("msg_1", "enrollment.updated", e.enrollmentOf(clearinghouse.TransactionClaims)); got != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want 500 so the event comes again", got)
@@ -460,7 +462,7 @@ func TestWebhook_TasksTheClearinghouseReportsAreKeptForTheTaskScreen(t *testing.
 	e, fake := filedEnv(t)
 	id := e.enrollmentOf(clearinghouse.TransactionClaims)
 	task := clearinghouse.EnrollmentTask{ID: "tsk-1", ResponsibleParty: clearinghouse.TaskForProvider, Instructions: "Sign the form",
-		Fields: []clearinghouse.TaskField{{Key: "form", Type: clearinghouse.FieldDocument}}, FormDownloadURL: "https://example.test/form.pdf"}
+		Fields: []clearinghouse.TaskField{{Key: "form", Type: clearinghouse.FieldDocument}}, FormDownloadURL: formURL}
 	clearinghouse.Script(fake, clearinghouse.MethodRetrieveEnrollment,
 		clearinghouse.Enrollment{ID: id, Status: clearinghouse.EnrollmentProviderAction, Tasks: []clearinghouse.EnrollmentTask{task}}, nil)
 	task.Complete = true

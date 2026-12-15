@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicebilling"
 	"doula-cloud/api/internal/staffauth"
@@ -413,6 +414,15 @@ func syncTasks(ctx context.Context, tx *sql.Tx, practiceID string, e clearinghou
 			// coverage:ignore reason: a slice of two strings always marshals
 			return fmt.Errorf("payerenrollment: marshal task fields: %w", err)
 		}
+		var wasComplete bool
+		known := true
+		if err := tx.QueryRowContext(ctx,
+			`SELECT complete FROM payer_enrollment_tasks WHERE practice_id = $1 AND task_id = $2`, practiceID, t.ID).Scan(&wasComplete); errors.Is(err, sql.ErrNoRows) {
+			known = false
+		} else if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return fmt.Errorf("payerenrollment: read task %s: %w", t.ID, err)
+		}
 		if _, err := tx.ExecContext(ctx,
 			`INSERT INTO payer_enrollment_tasks
 			   (practice_id, enrollment_id, task_id, responsible_party, instructions, fields, form_download_url, requested_document, complete, first_seen_at, completed_at)
@@ -426,13 +436,17 @@ func syncTasks(ctx context.Context, tx *sql.Tx, practiceID string, e clearinghou
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return fmt.Errorf("payerenrollment: keep task %s: %w", t.ID, err)
 		}
+		if err := noteTask(ctx, tx, practiceID, e, t, known, wasComplete, now); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
 	}
 	return nil
 }
 
 // Mount registers the Payer enrollments routes and the webhook handlers that
 // keep them true. Owner and Admin read and start.
-func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client clearinghouse.Client, events *clearinghouse.Registry) {
+func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client clearinghouse.Client, events *clearinghouse.Registry, store objectstore.ObjectStore) {
 	events.Register(clearinghouse.KindEnrollmentChanged, SyncHandler(client))
 	events.Register(clearinghouse.KindEnrollmentTask, SyncHandler(client))
 	g.Get("/api/practices/{practiceId}/billing-setup/payer-enrollments", staffauth.OwnerAndAdmin, GetHandler())
@@ -442,4 +456,13 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client clearinghous
 	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again",
 		"state-guarded: only a rejected or canceled enrollment with no open request sends again, so a repeat asks for nothing",
 		false, staffauth.OwnerAndAdmin, SendAgainHandler(client))
+	g.Get("/api/practices/{practiceId}/billing-setup/enrollment-tasks", staffauth.OwnerAndAdmin, AllTasksHandler())
+	g.Get("/api/practices/{practiceId}/staff/{staffId}/enrollment-tasks", staffauth.AnyStaff, MyTasksHandler())
+	g.Get("/api/practices/{practiceId}/enrollment-tasks/{taskId}", staffauth.AnyStaff, TaskHandler())
+	ir.ExemptGated("POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/document",
+		"state-guarded: a task already done refuses a second file, and a repeat before the first finished waits on the task row's lock",
+		false, staffauth.AnyStaff, UploadHandler(client, store))
+	ir.ExemptGated("PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee",
+		"full-replace of one assignee; re-sending the same person changes and records nothing",
+		false, staffauth.OwnerAndAdmin, ReassignHandler())
 }

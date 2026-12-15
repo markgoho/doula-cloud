@@ -21,6 +21,8 @@ vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 // The Payer enrollments section reads its own endpoint and has its own spec (PayerEnrollments.svelte.spec.ts).
 vi.mock('./PayerEnrollments.svelte', () => ({ default: () => {} }));
+// The enrollment tasks list reads its own endpoint and has its own spec (EnrollmentTasks.svelte.spec.ts).
+vi.mock('../../enrollment-tasks/EnrollmentTasks.svelte', () => ({ default: () => {} }));
 
 const path = '/api/practices/practice-1/billing-setup';
 // jscpd:ignore-end

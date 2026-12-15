@@ -52,6 +52,11 @@ const (
 // (#3396). Its subject is the superbills row.
 const KindSuperbillIssued Kind = "superbill_issued"
 
+// KindEnrollmentTaskAssigned is a clearinghouse enrollment task landing on
+// her (#3470): a form to sign and upload. Its subject is the
+// payer_enrollment_tasks row.
+const KindEnrollmentTaskAssigned Kind = "enrollment_task_assigned"
+
 // Notice is one person to tell about one record.
 type Notice struct {
 	PracticeID       string
@@ -231,6 +236,17 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 				return "", "", "", err
 			}
 			subject, text = superbillIssuedSubject, superbillIssuedText(link)
+		case KindEnrollmentTaskAssigned:
+			open, err := enrollmentTaskStillHers(ctx, tx, p.subjectID, p.recipientID)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return "", "", "", err
+			}
+			if !open {
+				return "", "", "", outbox.ErrAlreadyDone
+			}
+			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/enrollment-tasks/" + p.subjectID
+			subject, text = enrollmentTaskAssignedSubject, enrollmentTaskAssignedText(link)
 		default:
 			// coverage:ignore reason: staff_notice_kind admits no value without a case here
 			return "", "", "", &outbox.DeadLetterError{Reason: "unknown staff notice kind " + string(p.kind)}
@@ -362,6 +378,21 @@ func issuedSuperbillEngagement(ctx context.Context, tx *sql.Tx, superbillID stri
 		return "", fmt.Errorf("staffnotice: read superbill: %w", err)
 	}
 	return engagementID, nil
+}
+
+// enrollmentTaskStillHers reports whether the task is still open and still
+// assigned to staffID. Read through payer_enrollment_tasks'
+// notification-worker policy (00237).
+func enrollmentTaskStillHers(ctx context.Context, tx *sql.Tx, taskID, staffID string) (bool, error) {
+	var open bool
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM payer_enrollment_tasks WHERE id = $1 AND assigned_to = $2 AND NOT complete)`,
+		taskID, staffID,
+	).Scan(&open); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("staffnotice: read enrollment task: %w", err)
+	}
+	return open, nil
 }
 
 // inZone is t in the Practice's own zone (ADR-0036), or UTC for a zone

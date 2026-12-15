@@ -40,6 +40,7 @@
 	import type { PracticeSession } from '../../+layout.js';
 	import DoulasByPrograms from './DoulasByPrograms.svelte';
 	import PayerEnrollments from './PayerEnrollments.svelte';
+	import EnrollmentTasks from '../../enrollment-tasks/EnrollmentTasks.svelte';
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const canSee = $derived(isOwnerOrAdmin(session));
@@ -149,6 +150,10 @@
 	</stack-l>
 {/snippet}
 
+{#snippet enrollmentTasks()}
+	<EnrollmentTasks practiceId={page.params.practiceId!} timezone={session.timezone} />
+{/snippet}
+
 {#snippet doulasByPrograms()}
 	<DoulasByPrograms />
 {/snippet}
@@ -164,7 +169,7 @@
 	backLabel="Settings"
 	{intro}
 	fieldsets={canSee
-		? [{ content: notices }, { content: agreementSection }, { content: payerEnrollmentsSection }, { content: doulasByPrograms }]
+		? [{ content: notices }, { content: agreementSection }, { content: payerEnrollmentsSection }, { content: enrollmentTasks }, { content: doulasByPrograms }]
 		: [{ content: notAllowed }]}
 	read={canSee ? agreementRead.frame('Loading Billing setup') : undefined}
 />

@@ -134,6 +134,15 @@ const (
 	// from, to.
 	ActionPayerEnrollmentRequested     PracticeAction = "payer_enrollment_requested"
 	ActionPayerEnrollmentStatusChanged PracticeAction = "payer_enrollment_status_changed"
+	// ActionEnrollmentTaskAssigned is a clearinghouse task landing on a
+	// person (#3470), by the clearinghouse's event or an Owner or Admin
+	// moving it -- diff taskId, assignedTo. ActionEnrollmentTaskUploaded is
+	// the signed PDF sent on to the clearinghouse -- diff taskId, fileName.
+	// ActionEnrollmentTaskClosed is the task done at the clearinghouse --
+	// diff taskId.
+	ActionEnrollmentTaskAssigned PracticeAction = "enrollment_task_assigned"
+	ActionEnrollmentTaskUploaded PracticeAction = "enrollment_task_uploaded"
+	ActionEnrollmentTaskClosed   PracticeAction = "enrollment_task_closed"
 )
 
 // SubjectMembership is the subject_kind every write site that touches

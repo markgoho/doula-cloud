@@ -39,6 +39,7 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../../+layout.js';
+	import EnrollmentTasks from '../../../enrollment-tasks/EnrollmentTasks.svelte';
 
 	const ids = {
 		program: 'enrollment-program',
@@ -136,6 +137,10 @@
 
 {#snippet errorSummary()}
 	<ErrorSummary errors={[...submission.errors, ...certificationSubmission.errors]} />
+{/snippet}
+
+{#snippet enrollmentTasks()}
+	<EnrollmentTasks {practiceId} timezone={session.timezone} {staffId} />
 {/snippet}
 
 {#snippet recorded()}
@@ -251,6 +256,7 @@
 		{backHref}
 		backLabel={isOwn ? 'Your account' : 'Billing setup'}
 		fieldsets={[
+			{ content: enrollmentTasks },
 			{ content: recorded },
 			{ legend: 'Record or change an enrollment', content: enrollmentForm },
 			...(record?.certificationRequired ? [{ content: certification }] : [])

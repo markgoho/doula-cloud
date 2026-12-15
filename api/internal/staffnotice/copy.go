@@ -126,6 +126,19 @@ func superbillIssuedText(link string) string {
 		"If you have questions, reply to this email.\n"
 }
 
+// enrollmentTaskAssignedSubject and enrollmentTaskAssignedText are the mail
+// to the person an enrollment task lands on (#3470). ADR-0009 as the others
+// keep it, and no Client, payer or form either: the task page, one sign-in
+// away, holds the instructions.
+const enrollmentTaskAssignedSubject = "Something needs you on DoulaCloud"
+
+func enrollmentTaskAssignedText(link string) string {
+	return "Hello,\n\n" +
+		"A task is waiting for you at your practice on DoulaCloud. This link opens it:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
 func visitReassignedFromText(link string, isEndedContractor bool) string {
 	if isEndedContractor {
 		return "Hello,\n\n" +

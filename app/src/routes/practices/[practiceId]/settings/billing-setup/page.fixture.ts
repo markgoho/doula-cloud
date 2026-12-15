@@ -12,6 +12,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { ClaimsAgreement } from '#lib/billingSetup.js';
 import type { Grid } from '#lib/programEnrollment.js';
 import type { PayerEnrollments } from '#lib/payerEnrollments.js';
+import type { EnrollmentTask } from '#lib/enrollmentTasks.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
@@ -120,8 +121,47 @@ export const payerEnrollments: PayerEnrollments = {
 	]
 };
 
-const answer = (body: ClaimsAgreement) => (path: string) =>
-	jsonResponse(path === gridPath ? grid : (path.endsWith('/payer-enrollments') ? payerEnrollments : body));
+/*
+ * The enrollment tasks section (#3470): one task open on a doula and one
+ * done, with the longest payer and person a task names.
+ */
+export const enrollmentTasks: EnrollmentTask[] = [
+	{
+		id: 'task-1',
+		payerName: 'Highmark Blue Cross Blue Shield of Western New York',
+		transactionType: 'remittance',
+		instructions: 'Sign and date the enrollment agreement.',
+		formUrl: 'https://forms.example.test/enrollment-agreement.pdf',
+		asksForDocument: true,
+		isComplete: false,
+		assignedTo: { staffId: 'staff-2', name: 'Bartholomew Featherstonehaugh-Cholmondeley' },
+		assignedAt: '2027-01-06T15:00:00Z',
+		uploadedAt: '',
+		fileName: '',
+		completedAt: ''
+	},
+	{
+		id: 'task-2',
+		payerName: 'New York Medicaid fee-for-service (eMedNY)',
+		transactionType: 'claims',
+		instructions: 'Sign the electronic funds transfer form.',
+		formUrl: '',
+		asksForDocument: true,
+		isComplete: true,
+		assignedTo: { staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield' },
+		assignedAt: '2027-01-05T15:00:00Z',
+		uploadedBy: { staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield' },
+		uploadedAt: '2027-01-07T16:30:00Z',
+		fileName: 'eft.pdf',
+		completedAt: '2027-01-07T16:30:00Z'
+	}
+];
+
+const answer = (body: ClaimsAgreement) => (path: string) => {
+	if (path === gridPath) return jsonResponse(grid);
+	if (path.endsWith('/enrollment-tasks')) return jsonResponse(enrollmentTasks);
+	return jsonResponse(path.endsWith('/payer-enrollments') ? payerEnrollments : body);
+};
 
 export const asOwnerWithNothingAccepted: RouteVariant = {
 	name: 'Billing setup, as an Owner with nothing accepted',

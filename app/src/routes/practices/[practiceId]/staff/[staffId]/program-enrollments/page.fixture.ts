@@ -9,6 +9,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { EnrollmentRecord } from '#lib/programEnrollment.js';
+import type { EnrollmentTask } from '#lib/enrollmentTasks.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
 import Page from './+page.svelte';
 
@@ -43,6 +44,27 @@ export const record: EnrollmentRecord = {
 	certificationRequired: true
 };
 
+/*
+ * Her own enrollment tasks (#3470): one open, with the longest payer a task
+ * names. The Owner's tree has none, which draws the empty line.
+ */
+const tasks: EnrollmentTask[] = [
+	{
+		id: 'task-1',
+		payerName: 'Highmark Blue Cross Blue Shield of Western New York',
+		transactionType: 'remittance',
+		instructions: 'Sign and date the enrollment agreement.',
+		formUrl: 'https://forms.example.test/enrollment-agreement.pdf',
+		asksForDocument: true,
+		isComplete: false,
+		assignedTo: { staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield' },
+		assignedAt: '2027-01-06T15:00:00Z',
+		uploadedAt: '',
+		fileName: '',
+		completedAt: ''
+	}
+];
+
 export const empty: EnrollmentRecord = {
 	...record,
 	enrollments: [],
@@ -52,7 +74,7 @@ export const empty: EnrollmentRecord = {
 export const asOwnerWithNothingRecorded: RouteVariant = {
 	name: 'Program enrollments, as an Owner with nothing recorded',
 	pageData: practiceSession(['owner'], { staffId: 'owner-1' }),
-	respond: () => jsonResponse(empty)
+	respond: (path: string) => jsonResponse(path.endsWith('/enrollment-tasks') ? [] : empty)
 };
 
 export const fixture: RouteFixture = {
@@ -61,7 +83,7 @@ export const fixture: RouteFixture = {
 	params: { practiceId: 'practice-1', staffId: 'staff-1' },
 	url: 'https://example.test/practices/practice-1/staff/staff-1/program-enrollments',
 	pageData: practiceSession(['doula'], { staffId: 'staff-1' }),
-	respond: () => jsonResponse(record),
+	respond: (path: string) => jsonResponse(path.endsWith('/enrollment-tasks') ? tasks : record),
 	readyText: 'Program enrollments',
 	variants: [asOwnerWithNothingRecorded]
 };

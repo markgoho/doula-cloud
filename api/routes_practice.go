@@ -74,7 +74,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	practicebilling.Mount(g, ir)
 	claimsagreement.Mount(g, ir)
 	programenrollment.Mount(g, ir)
-	payerenrollment.Mount(g, ir, d.Clearinghouse, d.ClearinghouseEvents)
+	payerenrollment.Mount(g, ir, d.Clearinghouse, d.ClearinghouseEvents, d.Store)
 	offer.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 	feepayment.Mount(g, ir)
 	pushsub.Mount(g, ir, d.DB)

@@ -217,7 +217,10 @@ const STAFF_ACTIVITY_PHRASES: Record<string, Phrase> = {
 	baa_accepted: fixed('Business associate agreement accepted and clearinghouse signing consent given'),
 	signing_consent_withdrawn: fixed('Clearinghouse signing consent withdrawn'),
 	payer_enrollment_requested: fixed('Enrollment with a payer requested'),
-	payer_enrollment_status_changed: fixed('Enrollment with a payer moved to a new status')
+	payer_enrollment_status_changed: fixed('Enrollment with a payer moved to a new status'),
+	enrollment_task_assigned: fixed('Task from the clearinghouse assigned'),
+	enrollment_task_uploaded: fixed('Signed form for an enrollment task uploaded'),
+	enrollment_task_closed: fixed('Task from the clearinghouse closed')
 };
 
 /**
