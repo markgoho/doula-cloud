@@ -2,7 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { SvelteURL } from 'svelte/reactivity';
-import { FROM_BEFORE_TODAY, TOO_MANY_DAYS } from '#lib/onCall.js';
+import { FROM_BEFORE_TODAY, ON_CALL_READ, TOO_MANY_DAYS } from '#lib/onCall.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 // DataTable's frame needs stack-l's display:block default (primitives.css)
 // to work as a container-query context, and ListPage's <center-l max="none">
@@ -13,7 +13,8 @@ import Page from './OnCallScreen.svelte';
 import { inReaderZone } from '#lib/testZone.js';
 import { practiceSession, toPageState } from '../../../routeFixture.js';
 import { pageState } from '#testing/routePage.js';
-import { afterNavigate, goto } from '$app/navigation';
+import { afterNavigate, goto, invalidate } from '$app/navigation';
+import { apiFetchWithSession } from '#lib/api.js';
 import { asContractor, asDoula, data, fixture, roster } from './page.fixture.js';
 import type { OnCallPageData } from './+page.js';
 
@@ -24,11 +25,13 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 const takeOutcome = vi.hoisted(() => vi.fn());
 vi.mock('#lib/outcome.js', () => ({ takeOutcome, gotoWithOutcome: vi.fn() }));
+vi.mock('#lib/api.js', () => ({ apiFetchWithSession: vi.fn() }));
 
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
 	afterNavigate: vi.fn(),
 	beforeNavigate: vi.fn(),
+	invalidate: vi.fn(),
 	snapshot: vi.fn()
 }));
 
@@ -46,7 +49,6 @@ const asVariant = (variant: { pageData?: unknown }) => {
 	pageState.data = variant.pageData as Record<string, unknown>;
 };
 
-const idle = (staffId: string, name: string) => ({ staffId, name, births: [], unreachable: [], isOnCallTonight: false });
 
 const arrived =() => (vi.mocked(afterNavigate).mock.calls.at(-1)![0] as () => void)();
 
@@ -81,285 +83,126 @@ const emptyData = (overrides: Partial<OnCallPageData> = {}): OnCallPageData => (
 	...overrides
 });
 
+const soloDoula = roster.doulas[0]!;
+const soloData: OnCallPageData = {
+	...data,
+	roster: {
+		...roster,
+		windows: [
+			{
+				...roster.windows[1]!,
+				onCall: [{ staffId: soloDoula.staffId, name: soloDoula.name, from: '2026-11-01', to: '2026-12-04', narrowed: false }],
+				gaps: [
+					{
+						id: 'away-1',
+						engagementId: 'eng-2',
+						staffId: soloDoula.staffId,
+						staffName: soloDoula.name,
+						startsAt: '2026-11-24T05:00:00Z',
+						endsAt: '2026-11-26T05:00:00Z'
+					}
+				],
+				tonight: { holders: [{ staffId: soloDoula.staffId, name: soloDoula.name }], isNobody: false }
+			}
+		],
+		noWindow: [],
+		doulas: [soloDoula]
+	}
+};
+
 describe('the on-call roster', () => {
-	it('says how many births are on call, how many need cover and who is on two at once, as the bar’s status', async () => {
+	it('counts what needs a Doula, then the births', async () => {
 		await setup();
 
-		await expect
-			.element(testPage.getByRole('status'))
-			.toHaveTextContent(
-				/Showing 6 births on call from Sat\sNov\s14 to Sun\sDec\s13, nobody tonight first\. 3 need cover, 2 tonight\. 1 Doula on two births at once\./
-			);
+		const chips = testPage.getByRole('list').filter({ hasText: 'uncovered tonight' });
+		await expect.element(chips).toHaveTextContent(/2 uncovered tonight/);
+		await expect.element(chips).toHaveTextContent(/\d+ gaps? ahead/);
+		await expect.element(chips).toHaveTextContent(/6 births/);
 	});
 
-	it('lists the births as a table of Client, who is on call, the days, the due date and the cover', async () => {
+	it('says the days it shows, in short, as the bar’s status', async () => {
 		await setup();
 
-		const births = testPage.getByRole('table', { name: 'Births on call' });
+		await expect.element(testPage.getByRole('status')).toHaveTextContent(/Sat Nov 14 to Sun Dec 13/);
+	});
+
+	it('draws each birth as one bar on the same days, named for the Client and the due date', async () => {
+		await setup();
+
+		const births = testPage.getByRole('list', { name: 'Births on call (6)' });
 		await expect.element(births).toBeVisible();
-		for (const name of ['Client', 'On call', 'Days on call', 'Due', 'Cover'])
-			await expect.element(births.getByRole('columnheader', { name, exact: true })).toBeVisible();
-		await expect.element(births.getByRole('columnheader', { name: 'Due' })).toHaveAttribute('aria-sort', 'ascending');
+		await expect.element(births.getByRole('group', { name: 'Bea Okafor, Due Nov 20' })).toBeVisible();
+		await expect.element(births.getByRole('group', { name: 'Casey Estrada, Due Dec 12' })).toBeVisible();
 	});
 
-	it('asks for the cover order by the Cover heading; the sorted Due heading is unavailable (#2955)', async () => {
-		await setup();
-
-		const births = testPage.getByRole('table', { name: 'Births on call' });
-		await expect.element(births.getByRole('columnheader', { name: 'Due' }).getByRole('button')).toHaveAttribute('aria-disabled', 'true');
-		await births.getByRole('columnheader', { name: 'Cover' }).getByRole('button').click();
-
-		expect(vi.mocked(goto).mock.lastCall![0]).toContain('order=cover');
-	});
-
-	it('opens each birth at its On call section', async () => {
+	it('opens each birth at its On call section, with the weeks along under the name', async () => {
 		await setup();
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Bea Okafor' }).first())
 			.toHaveAttribute('href', `/practices/${practiceId}/engagements/eng-2#on-call`);
+		await expect.element(testPage.getByText('38 weeks').first()).toBeVisible();
 	});
 
-	it('draws the births on call tonight under their own heading, then the rest', async () => {
+	it('says in words who is on call for each stretch, and where nobody is', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Tonight, Sat Nov 14').first()).toBeVisible();
-		await expect.element(testPage.getByText('Starting later').first()).toBeVisible();
-		// A rowgroup header has no accessible role the locators reach: the table's own markup is read.
-		const headings = [...document.querySelectorAll('th[scope="rowgroup"]')].map((heading) => heading.textContent?.trim());
-		expect(headings).toEqual(['Tonight, Sat Nov 14', 'Starting later']);
+		await expect.element(testPage.getByText('Nobody on call, Nov 14 to Dec 13').first()).toBeInTheDocument();
+		await expect.element(testPage.getByText(/Jo Park on call, covering/).first()).toBeInTheDocument();
 	});
 
-	it('says who holds tonight, and that nobody does', async () => {
+	it('says the rule in force and, to an Owner, the way to change it', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Tonight: Jo Park, covering for Ana Ruiz').first()).toBeVisible();
-		await expect.element(testPage.getByText('Tonight: nobody').first()).toBeVisible();
-		await expect.element(testPage.getByText('Tonight: you').first()).toBeVisible();
-	});
-
-	it('flags a Doula on two births at once beside her name, with the other birth and the days they share', async () => {
-		await setup();
-
-		await expect.element(testPage.getByText('On 2 births at once').first()).toBeVisible();
-		await expect.element(testPage.getByText('Also Bea Okafor, today to Sun Nov 22').first()).toBeVisible();
-	});
-
-	it('says a birth needs cover with a badge, and says everything that is missing', async () => {
-		await setup();
-
-		await expect.element(testPage.getByText('Needs cover').first()).toBeVisible();
-		await expect.element(testPage.getByText(/cannot be reached\s+Sat Nov 14, 6:00pm to Sun Nov 15, 9:00am, nobody covering/).first()).toBeVisible();
-		await expect.element(testPage.getByText(/Nobody on call\s+Sun Nov 29 to Thu Dec 3/).first()).toBeVisible();
-		await expect.element(testPage.getByText('Covered', { exact: true }).first()).toBeVisible();
-	});
-
-	it('names the colleague covering a gap, even on a covered birth', async () => {
-		await setup();
-
-		await expect.element(testPage.getByText(/Marguerite Okonkwo-Fitzgerald covering/).first()).toBeVisible();
-	});
-
-	it('says a birth with no Doula yet, and one with its own start', async () => {
-		await setup();
-
-		await expect.element(testPage.getByText('No Doula yet').first()).toBeVisible();
-		await expect.element(testPage.getByText('On call from week 38 for this birth, not week 37.').first()).toBeVisible();
-		await expect.element(testPage.getByText('On call from the day a Doula took this birth, not from week 37.').first()).toBeVisible();
-	});
-
-	it('says every birth on call tonight has a Doula holding it, on her own line when she is the only one', async () => {
-		await setup();
-
-		await expect.element(testPage.getByText('Tonight: Henrietta Oyelaran-Whitcombe').first()).toBeVisible();
-	});
-
-	it('names the Order’s first option as the result line does, by whether today is in the days shown', async () => {
-		await setup();
-		await expect.element(testPage.getByLabelText('Order').getByRole('option').first()).toHaveTextContent('Tonight first');
-	});
-
-	it('names it "Soonest due first" once the days shown do not include today', async () => {
-		setAddress('?from=2026-11-21&to=2026-11-28');
-		await setup({ data: { ...data, view: { preset: 30, chosen: { from: '2026-11-21', to: '2026-11-28' }, isMine: false, doula: '', needsCover: false, order: '' }, filters: { from: '2026-11-21', to: '2026-11-28' } } });
-
-		await expect.element(testPage.getByLabelText('Order').getByRole('option').first()).toHaveTextContent('Soonest due first');
-		await expect.element(testPage.getByRole('status')).toHaveTextContent(/, soonest due first\./);
-	});
-
-	it('says "You" where the Doula who cannot be reached is the reader, and her name to anyone else', async () => {
-		await setup();
-
-		await expect.element(testPage.getByText(/You cannot be reached\s+Sat Nov 14, 6:00pm to Sun Nov 15, 9:00am, nobody covering/).first()).toBeVisible();
-		const doulas = testPage.getByRole('table', { name: 'Doulas (2)' });
-		await expect.element(doulas.getByText('You', { exact: true }).first()).toBeVisible();
-	});
-
-	it('says her name to a reader who is not her', async () => {
-		const session = (pageState.data as { session: object }).session;
-		pageState.data = { session: { ...session, staffId: 'staff-9' } };
-
-		await setup();
-
-		await expect
-			.element(testPage.getByText(/Persephone Vandermeulen-Achterberg, CD\(DONA\) cannot be reached\s+Sat Nov 14/).first())
-			.toBeVisible();
-		expect(testPage.getByText(/^You cannot be reached/).elements()).toHaveLength(0);
-	});
-
-	it('says the days on call and the due date as days, each carrying its exact day', async () => {
-		await setup();
-
-		await expect.element(testPage.getByText('Until Wed Dec 9').first()).toBeVisible();
-		// An attribute has no accessible query of its own: the exact day under the words (ADR-0022).
-		const due = testPage.getByRole('table', { name: 'Births on call' }).element().querySelector('time[datetime="2026-11-25"]');
-		expect(due?.textContent).toBe('Wed Nov 25');
-	});
-
-	it('folds the Days row under "Days and filters" at a phone width and keeps Apply and the result line in view', async () => {
-		await testPage.viewport(375, 740);
-		await setup();
-
-		const summary = testPage.getByText('Days and filters');
-		await expect.element(summary).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Apply' })).toBeVisible();
-		await expect.element(testPage.getByRole('status')).toBeVisible();
-		const tonight = document.querySelector('input[name="days"][value="tonight"]')!;
-		expect(tonight.closest('details')!.open).toBe(false);
-
-		await summary.click();
-
-		expect(tonight.closest('details')!.open).toBe(true);
-		await expect.element(testPage.getByRole('radio', { name: 'Tonight' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: /^Later,/ })).toBeVisible();
-	});
-
-	it('names the fold for the controls it holds: "Days and order" for a contractor, "Days and filters" for a Doula offered Mine', async () => {
-		await testPage.viewport(375, 740);
-		asVariant(asContractor);
-		const { unmount } = await setup({ data: asContractor.props!.data as OnCallPageData });
-		await expect.element(testPage.getByText('Days and order')).toBeVisible();
-		unmount();
-
-		asVariant(asDoula);
-		await setup();
-		await expect.element(testPage.getByText('Days and filters')).toBeVisible();
-	});
-
-	it('says on a phone’s card what each date is, once, with no label read twice and no line ending on a dot', async () => {
-		await testPage.viewport(375, 740);
-		await setup();
-
-		const card = testPage.getByRole('group', { name: 'Births on call' }).element().querySelector<HTMLElement>('.record')!;
-		const value = (text: string) => [...card.querySelectorAll<HTMLElement>('.compact-value')].find((v) => v.textContent!.startsWith(text));
-		expect(value('On call')?.textContent?.trim()).toBe('On call until Wed Dec 9');
-		expect(value('Due')?.textContent?.trim()).toBe('Due Wed Nov 25');
-		const hidden = [...card.querySelectorAll('.visually-hidden')].map((label) => label.textContent);
-		expect(hidden).toContain('On call: ');
-		expect(hidden).toContain('Cover: ');
-		expect(hidden).not.toContain('Days on call: ');
-		expect(hidden).not.toContain('Due: ');
-		const cover = card.querySelector<HTMLElement>(':scope .compact-meta > :last-child')!;
-		expect(cover.querySelector('.compact-separator')!.getBoundingClientRect().top).toBeLessThan(
-			cover.querySelector('.compact-value')!.getBoundingClientRect().top + 6
-		);
-	});
-
-	it('states the rule in force and, to an Owner, the way to change it', async () => {
-		await setup();
-
-		await expect
-			.element(testPage.getByText('On call opens at week 37 of pregnancy and runs 14 days past the due date.'))
-			.toBeVisible();
+		await expect.element(testPage.getByText(/On call opens at week 37 of pregnancy and runs 14 days past the due date\./)).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Change the on-call rule' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/settings/on-call`);
 	});
 
+	it('says a birth’s own start under its bar', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText(/not from week 38|from week 38/).first()).toBeVisible();
+	});
+
 	it('lists the births with no due date under their own heading, with the Doula on each', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { name: 'No days on call yet' })).toBeVisible();
-		await expect
-			.element(testPage.getByText("These births have no due date, so they have no on-call days. Add the due date on the birth's page."))
-			.toBeVisible();
-		await expect.element(testPage.getByRole('table', { name: 'Births with no days on call yet (2)' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'No due date yet' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Wilhelmina Featherstonehaugh-Pemberton' })).toBeVisible();
+		await expect.element(testPage.getByText('No Doula yet')).toBeVisible();
 	});
 
-	it('lists the Doulas as a table of who is on call for what and who cannot be reached', async () => {
+	it('lists the Doulas with what each is on, who is on call tonight, who is on two at once and who is free', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('table', { name: 'Doulas (2)' })).toBeVisible();
-		for (const name of ['Doula', 'On call for', 'Cannot be reached'])
-			await expect.element(testPage.getByRole('columnheader', { name, exact: true }).last()).toBeVisible();
-		await expect.element(testPage.getByText('Bea Okafor, covering').first()).toBeVisible();
-		await expect.element(testPage.getByText('Anne-Marie Ochieng-Whitfield and Bea Okafor, today to Sun Nov 22').first()).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Doulas' })).toBeVisible();
+		await expect.element(testPage.getByText('On call tonight').first()).toBeVisible();
+		await expect.element(testPage.getByText('On 2 births at once').first()).toBeVisible();
+		await expect.element(testPage.getByText('Free').first()).toBeVisible();
+		await expect.element(testPage.getByText(/Away .*, Anne-Marie Ochieng-Whitfield, nobody covering/)).toBeVisible();
 	});
 
-	it('says in the Doulas table whether a gap is covered, and by whom', async () => {
-		await setup();
-		const doulasTable = testPage.getByRole('table', { name: 'Doulas (2)' });
-		await expect.element(doulasTable.getByText(/Anne-Marie Ochieng-Whitfield, nobody covering/).first()).toBeVisible();
+	it('draws no list of Doulas under Mine or a Doula, which narrow the births it would count', async () => {
+		await setup({ data: { ...data, view: { ...data.view, isMine: true } } });
 
-		const covered = {
-			...data,
-			roster: {
-				...roster,
-				windows: roster.windows.map((row) => ({
-					...row,
-					gaps: row.gaps.map((gap) => (gap.id === 'gap-1' ? { ...gap, coveringStaffId: 'staff-2', coveringStaffName: 'Bo Ng' } : gap))
-				})),
-				doulas: roster.doulas.map((doula, index) =>
-					index === 0 ? { ...doula, unreachable: doula.unreachable.map((gap) => ({ ...gap, isCovered: true })) } : doula
-				)
-			}
-		};
-		await setup({ data: covered });
-
-		await expect.element(testPage.getByRole('table', { name: 'Doulas (2)' }).last().getByText(/Anne-Marie Ochieng-Whitfield, Bo Ng covering/).first()).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Doulas' }).elements()).toHaveLength(0);
 	});
 
-	it('draws no table of one Doula and no flag that cannot fire', async () => {
+	it('draws no list of Doulas for one Doula', async () => {
 		await setup({ data: { ...data, roster: { ...roster, doulas: roster.doulas.slice(0, 1) } } });
 
 		expect(testPage.getByRole('heading', { name: 'Doulas' }).elements()).toHaveLength(0);
 	});
 
-	it('draws no Doulas table under Mine or a Doula', async () => {
-		await setup({ data: { ...data, view: { ...data.view, doula: 'staff-1' } } });
-
-		expect(testPage.getByRole('heading', { name: 'Doulas' }).elements()).toHaveLength(0);
-	});
-
-	it('draws no Doulas table under Needing cover, which hides births the table would still list', async () => {
+	it('draws no list of Doulas under Needing cover, which hides births it would still list', async () => {
 		await setup({ data: { ...data, view: { ...data.view, needsCover: true } } });
 
 		expect(testPage.getByRole('heading', { name: 'Doulas' }).elements()).toHaveLength(0);
 	});
 
-	it('names the reader as "you" in the line of Doulas on call for no birth', async () => {
-		const session = (pageState.data as { session: object }).session;
-		pageState.data = { session: { ...session, staffId: 'staff-99' } };
-
-		await setup({ data: { ...data, roster: { ...roster, doulas: [...roster.doulas, idle('staff-99', 'Rue Idle'), idle('staff-98', 'Cy Idle')] } } });
-
-		await expect.element(testPage.getByText(/^On call for no birth in these days: .*Cy Idle.* and you\.$/)).toBeVisible();
-	});
-
-	it('says "Nobody" in the On call column and "No Doula yet" beside the badge in the Cover column', async () => {
-		await setup({
-			data: {
-				...data,
-				roster: { ...roster, windows: roster.windows.map((row) => (row.noDoula ? { ...row, tonight: undefined } : row)) }
-			}
-		});
-
-		const row = testPage.getByRole('table', { name: 'Births on call' }).getByRole('row').filter({ hasText: 'No Doula yet' }).first();
-		await expect.element(row.getByRole('cell').nth(0)).toHaveTextContent('Nobody');
-		await expect.element(row.getByRole('cell').nth(3)).toHaveTextContent(/Needs cover\s*No Doula yet/);
-	});
-
-	it('says once, under the result line, which zone the clock times are in when the Practice’s is another', async () => {
+	it('says once, under the days, which zone the clock times are in when the Practice’s is another', async () => {
 		const session = (pageState.data as { session: object }).session;
 		pageState.data = { session: { ...session, timezone: 'Asia/Tokyo' } };
 
@@ -378,14 +221,80 @@ describe('the on-call roster', () => {
 		const session = (pageState.data as { session: object }).session;
 		pageState.data = { session: { ...session, timezone: 'Asia/Tokyo' } };
 
-		await setup({
-			data: {
-				...data,
-				roster: { ...roster, windows: roster.windows.map((row) => ({ ...row, gaps: [] })), doulas: roster.doulas.map((doula) => ({ ...doula, unreachable: [] })) }
-			}
-		});
+		await setup({ data: { ...data, roster: { ...roster, doulas: roster.doulas.map((doula) => ({ ...doula, unreachable: [] })) } } });
 
 		expect(testPage.getByText(/Times are in this Practice/).elements()).toHaveLength(0);
+	});
+});
+
+describe('filling a gap', () => {
+	it('offers an Owner “Add a Doula” on each birth with a gap, and opens the drawer of available Doulas on the birth', async () => {
+		vi.mocked(apiFetchWithSession).mockRejectedValue(new Error('offline'));
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Add a Doula, Anne-Marie Ochieng-Whitfield' }).first().click();
+
+		await expect.element(testPage.getByRole('dialog', { name: 'Anne-Marie Ochieng-Whitfield' })).toBeVisible();
+	});
+
+	it('reads the roster again once a Doula is put on call', async () => {
+		vi.mocked(apiFetchWithSession).mockImplementation(async (path: string, init?: RequestInit) => {
+			if (init?.method === 'PUT' || init?.method === 'POST') return Response.json({});
+			if (path.includes('/engagements/')) return Response.json({ gaps: [], doulas: [] });
+			if (path.includes('/staff')) {
+				return Response.json({
+					members: [{ staffId: 'bethany', name: 'Bethany Kroll', email: '', roles: ['doula'], employmentType: 'employee', workState: '', workStateReportedAt: '', hasNpi: false }],
+					invitations: { items: [], hasMore: false }
+				});
+			}
+			return Response.json({ from: '2026-11-14', to: '2026-12-13', today: '2026-11-14', windows: [], noWindow: [], doulas: [] });
+		});
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Add a Doula, Anne-Marie Ochieng-Whitfield' }).first().click();
+		await testPage.getByRole('button', { name: 'Put on call, Bethany Kroll' }).click();
+
+		await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith(ON_CALL_READ));
+	});
+
+	it('opens the same drawer on a press of the gap itself', async () => {
+		vi.mocked(apiFetchWithSession).mockRejectedValue(new Error('offline'));
+		await setup();
+
+		await testPage.getByRole('button', { name: /Nobody on call, Nov 14 to Dec 13/ }).first().click();
+
+		await expect.element(testPage.getByRole('dialog')).toBeVisible();
+	});
+
+	it('offers a Doula, who cannot fill a gap, no button and no press', async () => {
+		asVariant(asDoula);
+		await setup();
+
+		expect(testPage.getByRole('button', { name: /Add a Doula/ }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: /Nobody on call/ }).elements()).toHaveLength(0);
+	});
+});
+
+describe('a Practice of one Doula, away with no backup', () => {
+	it('offers “Find a backup” on a birth with a day away, and opens a form for the Offer with the births it touches', async () => {
+		pageState.data = { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false } };
+		await setup({ data: soloData });
+
+		await testPage.getByRole('button', { name: 'Find a backup, Bea Okafor' }).click();
+
+		const drawer = testPage.getByRole('dialog', { name: 'Find a backup' });
+		await expect.element(drawer.getByLabelText('Email address')).toBeVisible();
+		await expect.element(drawer.getByRole('checkbox', { name: /Bea Okafor, due Nov 20/ })).toBeChecked();
+		await expect.element(drawer.getByLabelText('Fee for each birth')).toBeVisible();
+		await expect.element(drawer.getByRole('button', { name: 'Send the Offer' })).toBeVisible();
+	});
+
+	it('counts the days away with no backup, and not Doulas, in the chips', async () => {
+		pageState.data = { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false } };
+		await setup({ data: soloData });
+
+		await expect.element(testPage.getByText(/days? away, no backup/).first()).toBeVisible();
+		expect(testPage.getByText('uncovered tonight').elements()).toHaveLength(0);
 	});
 });
 
@@ -471,8 +380,8 @@ describe('the roster’s filter bar', () => {
 
 		expect(testPage.getByRole('checkbox').elements()).toHaveLength(0);
 		await expect.element(testPage.getByLabelText('Order')).toBeVisible();
-		await expect.element(testPage.getByRole('table', { name: 'Doulas (1)' })).toBeVisible();
-		expect(testPage.getByText(/On call for no birth in these days/).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('heading', { name: 'Doulas' })).toBeVisible();
+		expect(testPage.getByText('Free').elements()).toHaveLength(0);
 		expect(testPage.getByText('On 2 births at once').elements()).toHaveLength(0);
 	});
 
@@ -538,12 +447,12 @@ describe('the roster’s filter bar', () => {
 
 	it('draws neither the result line nor the births while the days typed are refused', async () => {
 		await setup();
-		await expect.element(testPage.getByRole('status').first()).toHaveTextContent(/Showing \d+ births/);
+		await expect.element(testPage.getByRole('status').first()).toHaveTextContent(/Sat Nov 14 to Sun Dec 13/);
 
 		await applyToBeforeFrom();
 
-		expect(testPage.getByText(/Showing \d+ births/).elements()).toHaveLength(0);
-		expect(testPage.getByRole('table', { name: /^Births on call/ }).elements()).toHaveLength(0);
+		expect(testPage.getByText(/Sat Nov 14 to Sun Dec 13/).elements()).toHaveLength(0);
+		expect(testPage.getByRole('list', { name: /^Births on call/ }).elements()).toHaveLength(0);
 	});
 
 	it('keeps From and To shut when Later lands on days no preset names, and opens them from Choose days', async () => {
@@ -571,24 +480,11 @@ describe('the roster’s filter bar', () => {
 		await expect.element(testPage.getByLabelText('From', { exact: true })).toHaveValue('2026-11-21');
 	});
 
-	it('names a birth’s only Doula once, on the line that says who holds tonight', async () => {
-		await setup();
-
-		const casey = roster.windows.find((row) => row.clientName === 'Casey Estrada')!;
-		const doulaName = casey.onCall[0]!.name;
-		const row = testPage.getByRole('row', { name: /Casey Estrada/ });
-		await expect.element(row).toBeVisible();
-
-		const text = row.element().textContent ?? '';
-		expect(text).toContain(`Tonight: ${doulaName}`);
-		expect(text.split(doulaName)).toHaveLength(2);
-	});
-
 	it('counts the births in the table’s caption', async () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('table', { name: `Births on call (${roster.windows.length})` }))
+			.element(testPage.getByRole('list', { name: `Births on call (${roster.windows.length})` }))
 			.toBeVisible();
 	});
 
@@ -689,7 +585,7 @@ describe('how a Doula reads it', () => {
 		await setup({ data: { ...data, view: { ...data.view, isMine: true }, filters: { from: '2026-11-14', to: '2026-12-13', staffId: 'staff-1' } } });
 
 		await expect.element(testPage.getByRole('link', { name: 'Remove filter: Mine' })).toBeVisible();
-		await expect.element(testPage.getByRole('status')).toHaveTextContent(/Showing your 6 births on call/);
+		await expect.element(testPage.getByRole('status')).toHaveTextContent(/Sat Nov 14 to Sun Dec 13/);
 	});
 });
 
@@ -700,19 +596,19 @@ describe('recording a time you cannot be reached (#2934)', () => {
 		await setup({ data: { ...data, view: { ...data.view, preset: 7, doula: 'staff-2' } } });
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Record a time a Doula cannot be reached' }))
+			.element(testPage.getByRole('link', { name: 'Add time away' }))
 			.toHaveAttribute('href', `${onCallPath}/cannot-be-reached?back=days%3D7%26doula%3Dstaff-2&doula=staff-2`);
 	});
 
 	it('offers a Doula the act for herself, and a contractor too', async () => {
 		asVariant(asDoula);
 		const { unmount } = await setup();
-		await expect.element(testPage.getByRole('link', { name: 'Record a time you cannot be reached' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add time away' })).toBeVisible();
 		unmount();
 
 		asVariant(asContractor);
 		await setup({ data: asContractor.props!.data as OnCallPageData });
-		await expect.element(testPage.getByRole('link', { name: 'Record a time you cannot be reached' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add time away' })).toBeVisible();
 	});
 
 	it('offers nobody the act who is neither a Doula nor an Owner or Admin', async () => {
@@ -720,7 +616,7 @@ describe('recording a time you cannot be reached (#2934)', () => {
 
 		await setup();
 
-		await expect.element(testPage.getByRole('link', { name: /cannot be reached/ })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Add time away' })).not.toBeInTheDocument();
 	});
 
 	it('says what the act did above the title', async () => {
@@ -747,7 +643,7 @@ describe('a Practice of one Doula (#3125)', () => {
 		asOnlyDoula(false);
 		await setup({ data: withoutGaps() });
 
-		await expect.element(testPage.getByRole('table', { name: /Births on call/ })).toBeVisible();
+		await expect.element(testPage.getByRole('list', { name: /Births on call/ })).toBeVisible();
 		expect(doulaFilter()).toHaveLength(0);
 		expect(needingCover()).toHaveLength(0);
 		await expect.element(testPage.getByRole('radio', { name: 'Tonight' })).toBeVisible();
@@ -805,23 +701,10 @@ describe('a Practice of one Doula (#3125)', () => {
 		await expect.element(testPage.getByRole('option', { name: 'Needing cover first' })).toBeInTheDocument();
 	});
 
-	it('says the act in the second person to the Practice’s only Doula, and about a Doula where there are two', async () => {
+	it('offers the act as “Add time away” whether there is one Doula or two', async () => {
 		asOnlyDoula(false);
-		const { unmount } = await setup({ data: withoutGaps() });
-		await expect.element(testPage.getByRole('link', { name: 'Record a time you cannot be reached' })).toBeVisible();
-		unmount();
-
-		asOnlyDoula(true);
 		await setup({ data: withoutGaps() });
-		await expect.element(testPage.getByRole('link', { name: 'Record a time a Doula cannot be reached' })).toBeVisible();
-	});
 
-	it('draws no line of Doulas on call for no birth when it could only name the reader', async () => {
-		asOnlyDoula(false);
-		const [first] = roster.doulas;
-		await setup({ data: { ...data, roster: { ...roster, doulas: [first!, idle('staff-1', 'Me Idle')] } } });
-
-		await expect.element(testPage.getByRole('heading', { name: 'Doulas' })).toBeVisible();
-		expect(testPage.getByText(/On call for no birth/).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('link', { name: 'Add time away' })).toBeVisible();
 	});
 });

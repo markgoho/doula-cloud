@@ -7,7 +7,6 @@ import {
 	coverFor,
 	coverRequired,
 	coverageGapPreviewPath,
-	entryLabel,
 	firstName,
 	isAsked,
 	isWritable,
@@ -61,8 +60,6 @@ describe('the words', () => {
 		expect(whenQuestion(true, '')).toBe('When can you not be reached?');
 		expect(whenQuestion(false, 'Rowan Petrosyan')).toBe('When can you not be reached?');
 		expect(firstName('  Rowan  Petrosyan ')).toBe('Rowan');
-		expect(entryLabel(true)).toBe('Record a time a Doula cannot be reached');
-		expect(entryLabel(false)).toBe('Record a time you cannot be reached');
 	});
 
 	it('says each birth and its cover', () => {

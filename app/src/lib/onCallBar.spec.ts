@@ -138,6 +138,11 @@ describe('where a segment sits', () => {
 		expect(labels.map((label) => label.label)).toEqual(['Today', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
 		expect(labels[1]!.left).toBeCloseTo(20);
 	});
+
+	it('labels every second week past five weeks, and every fourth past ten', () => {
+		expect(axisLabels('2026-12-15', '2027-02-10', '2026-12-15').map((label) => label.label)).toEqual(['Today', 'Dec 29', 'Jan 12', 'Jan 26', 'Feb 9']);
+		expect(axisLabels('2026-12-15', '2027-03-15', '2026-12-15').map((label) => label.label)).toEqual(['Today', 'Jan 12', 'Feb 9', 'Mar 9']);
+	});
 });
 
 describe('the words of a segment', () => {
