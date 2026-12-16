@@ -631,9 +631,11 @@ describe('the Practice landing page', () => {
 			await choose('Anne-Marie Ochieng-Whitfield', '339 days overdue');
 			await testPage.getByRole('button', { name: 'Record a payment' }).click();
 
+			// jscpd:ignore-start -- the record-payment form's own three acts, as its spec drives them
 			await testPage.getByRole('radio', { name: 'Check' }).click();
 			await testPage.getByRole('button', { name: 'Continue' }).click();
 			await testPage.getByRole('button', { name: 'Confirm and record' }).click();
+			// jscpd:ignore-end
 
 			await expect.element(testPage.getByText('Payment of $15,000.00 recorded', { exact: false })).toBeVisible();
 			expect(needsYou().getByRole('link', { name: /Anne-Marie/ }).elements()).toHaveLength(0);
@@ -728,16 +730,6 @@ describe('the Practice landing page', () => {
 				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-9#messages`);
 		});
 
-		it('removes the row once she has replied', async () => {
-			await chooseMessages();
-
-			await testPage.getByRole('textbox').fill('Thanks, see you soon');
-			await testPage.getByRole('button', { name: /Send/ }).click();
-
-			await expect.element(testPage.getByText('Reply sent')).toBeVisible();
-			expect(needsYou().getByRole('link', { name: /Priya Natarajan/ }).elements()).toHaveLength(0);
-		});
-
 		it('chooses the next row and puts focus on it once she has replied', async () => {
 			await chooseMessages();
 
@@ -745,6 +737,7 @@ describe('the Practice landing page', () => {
 			await testPage.getByRole('button', { name: /Send/ }).click();
 
 			await expect.element(testPage.getByText('Reply sent')).toBeVisible();
+			expect(needsYou().getByRole('link', { name: /Priya Natarajan/ }).elements()).toHaveLength(0);
 			await vi.waitFor(() => expect(document.activeElement?.tagName).toBe('H2'));
 			expect(document.activeElement?.textContent).not.toBe('Priya Natarajan');
 			expect(document.activeElement?.closest('[aria-label="Needs you"]')).toBeNull();
