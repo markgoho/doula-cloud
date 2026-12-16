@@ -1,6 +1,8 @@
+import type { RecordFact } from '$ui/molecules/RecordFacts.svelte';
 import { refusal, type Outcome } from './act.ts';
 import { credits } from './foundingGrant.ts';
 import { newYorkDay } from './dates.ts';
+import { dormantFacts, readDormantPractices, type DormantPractice } from './dormantPractices.ts';
 
 type Instant = string;
 
@@ -49,14 +51,17 @@ export type PracticeList = 'live' | 'deleted';
 
 type Fetch = typeof fetch;
 
-function owners(row: PracticeRow): { label: string; value: string } {
-	const named = row.owners.map((owner) => `${owner.name}, ${owner.email}`);
-	if (named.length === 0) return { label: 'Owner', value: 'No Owner' };
-	return { label: named.length === 1 ? 'Owner' : 'Owners', value: named.join('; ') };
+function owners(row: PracticeRow): RecordFact[] {
+	if (row.owners.length === 0) return [{ label: 'Owner', value: 'No Owner' }];
+	return row.owners.map((owner) => ({
+		label: 'Owner',
+		avatar: { name: owner.name },
+		value: `${owner.name}, ${owner.email}`
+	}));
 }
 
 function stripeConnect({ stripeConnect: connect }: PracticeRow): string {
-	if (!connect.connected) return 'Not connected';
+	if (!connect.connected) return 'Not connected to Stripe';
 	const parts = [`Card payments ${connect.cardPayments}, payouts ${connect.payouts}`];
 	if (connect.requirementsDue.length > 0) parts.push(`Still due: ${connect.requirementsDue.join(', ')}`);
 	if (connect.updatedAt) parts.push(`Updated ${newYorkDay(connect.updatedAt)}`);
@@ -69,8 +74,7 @@ function foundingGrant({ foundingGrant: grant }: PracticeRow): string {
 	return `${credits(grant.credits)}, given by ${grant.givenBy} on ${newYorkDay(grant.givenAt)}`;
 }
 
-function deletion({ deletion: d }: PracticeRow): string {
-	if (!d) return 'Not asked for';
+function deletion(d: Deletion): string {
 	switch (d.standing) {
 		case 'deleted': {
 			return `Deleted ${newYorkDay(d.deletedAt)}`;
@@ -107,19 +111,65 @@ export function practiceOwnerLine(row: PracticeRow): string {
 	return others.length === 0 ? first.name : `${first.name} and ${others.length} more`;
 }
 
-export function practiceFacts(row: PracticeRow): { label: string; value: string }[] {
-	return [
+export function staffLabel(count: number): string {
+	return count === 1 ? '1 Staff member' : `${count} Staff`;
+}
+
+function engagementsLabel(count: number): string {
+	if (count === 0) return 'No Engagements started';
+	return count === 1 ? '1 Engagement started' : `${count} Engagements started`;
+}
+
+function feedbackLabel(count: number): string {
+	return count === 0 ? 'No open Feedback' : `${count} open Feedback`;
+}
+
+// What a row says under the name: who to call, how many are in it, and, quietly and the same way on every row, that it is for testing.
+export function practiceRowStatus(row: PracticeRow): string {
+	const parts = [practiceOwnerLine(row), staffLabel(row.staffCount)];
+	if (row.forTesting) parts.push('For testing');
+	return parts.join(', ');
+}
+
+export function practiceBadge(row: PracticeRow): { label: string; variant: PracticeNeed['variant'] } | undefined {
+	return practiceNeeds(row)[0];
+}
+
+export type PracticeFact = RecordFact;
+
+const DELETION_TONES: Record<DeletionStanding, 'attention' | 'overdue' | undefined> = {
+	pending_deletion: 'attention',
+	finalize_overdue: 'overdue',
+	deleted: undefined
+};
+
+// What a Practice's panel states. A fact that says nothing (no Deletion asked for, no Source recorded) is not drawn.
+export function practiceFacts(row: PracticeRow): PracticeFact[] {
+	const facts: PracticeFact[] = [
 		{ label: 'Signed up', value: newYorkDay(row.signedUpAt) },
-		owners(row),
-		{ label: 'Staff', value: String(row.staffCount) },
-		{ label: 'Stripe Connect', value: stripeConnect(row) },
-		{ label: 'Credits held', value: credits(row.creditsHeld) },
-		{ label: 'Engagements started', value: String(row.engagementsStarted) },
+		...owners(row),
+		{ label: 'Staff', icon: 'users', value: staffLabel(row.staffCount) },
+		{
+			label: 'Stripe Connect',
+			icon: 'credit-card',
+			value: stripeConnect(row),
+			tone: row.stripeConnect.requirementsDue.length > 0 ? 'attention' : undefined
+		},
+		{ label: 'Credits held', icon: 'coins', value: credits(row.creditsHeld) },
+		{ label: 'Engagements started', icon: 'handshake', value: engagementsLabel(row.engagementsStarted) },
 		{ label: 'Founding grant', value: foundingGrant(row) },
-		{ label: 'Deletion', value: deletion(row) },
-		{ label: 'Source', value: row.source ?? 'Not recorded yet' },
-		{ label: 'Open Feedback', value: String(row.openFeedback) }
+		...(row.deletion
+			? [{ label: 'Deletion', icon: 'calendar-x' as const, value: deletion(row.deletion), tone: DELETION_TONES[row.deletion.standing] }]
+			: []),
+		...(row.source ? [{ label: 'Source', value: row.source }] : []),
+		{
+			label: 'Open Feedback',
+			icon: 'chat-circle',
+			value: feedbackLabel(row.openFeedback),
+			tone: row.openFeedback > 0 ? 'attention' : undefined
+		}
 	];
+	return facts;
 }
 
 export async function readPractices(
@@ -132,4 +182,54 @@ export async function readPractices(
 	const response = await fetcher(path + query, { credentials: 'include' });
 	if (response.ok) return { kind: 'ok', value: await response.json() };
 	return refusal(response);
+}
+
+export type PracticeListKind = PracticeList | 'dormant';
+
+export type PracticeListing = {
+	id: string;
+	name: string;
+	status: string;
+	badge?: { label: string; variant: PracticeNeed['variant'] };
+	facts: PracticeFact[];
+	/**
+	The live Practice, whose acts the panel draws. A deleted or dormant one has none here.
+	*/
+	live?: PracticeRow;
+};
+
+function mapPage<From, To>(outcome: Outcome<PracticePageOf<From>>, toListing: (row: From) => To): Outcome<PracticePageOf<To>> {
+	if (outcome.kind !== 'ok') return outcome;
+	return { kind: 'ok', value: { ...outcome.value, items: outcome.value.items.map((row) => toListing(row)) } };
+}
+
+type PracticePageOf<Item> = { items: Item[]; nextCursor?: string; hasMore: boolean };
+
+function practiceListing(row: PracticeRow, kind: PracticeList): PracticeListing {
+	return {
+		id: row.id,
+		name: row.name,
+		status: practiceRowStatus(row),
+		badge: practiceBadge(row),
+		facts: practiceFacts(row),
+		live: kind === 'live' ? row : undefined
+	};
+}
+
+function dormantListing(row: DormantPractice): PracticeListing {
+	return {
+		id: row.id,
+		name: row.name,
+		status: row.forTesting ? `${credits(row.balance)}, For testing` : credits(row.balance),
+		facts: dormantFacts(row)
+	};
+}
+
+export async function readPracticeListings(
+	kind: PracticeListKind,
+	cursor: string | undefined,
+	fetcher: Fetch
+): Promise<Outcome<PracticePageOf<PracticeListing>>> {
+	if (kind === 'dormant') return mapPage(await readDormantPractices(cursor, fetcher), dormantListing);
+	return mapPage(await readPractices(kind, cursor, fetcher), (row) => practiceListing(row, kind));
 }

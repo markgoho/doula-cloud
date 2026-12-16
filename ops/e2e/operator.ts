@@ -36,6 +36,13 @@ export async function signedInOperator(
 	return email;
 }
 
+export async function pressSignOut(page: Page): Promise<void> {
+	const menu = page.getByRole('button', { name: 'Menu' });
+	if (await menu.isVisible()) await menu.click();
+	else await page.getByRole('button', { name: /^Your account/ }).click();
+	await page.getByRole('button', { name: 'Sign out' }).click();
+}
+
 export async function openSection(page: Page, name: string): Promise<void> {
 	const menu = page.getByRole('button', { name: 'Menu' });
 	if (await menu.isVisible()) await menu.click();

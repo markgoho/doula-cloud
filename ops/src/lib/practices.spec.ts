@@ -1,6 +1,16 @@
 /* eslint-disable unicorn/no-null -- doula-ops answers null for a field with nothing in it */
 import { describe, expect, it, vi } from 'vitest';
-import { practiceFacts, practiceLabel, practiceNeeds, practiceOwnerLine, readPractices, type PracticeRow } from './practices.ts';
+import {
+	practiceBadge,
+	practiceFacts,
+	practiceLabel,
+	practiceNeeds,
+	practiceOwnerLine,
+	practiceRowStatus,
+	readPracticeListings,
+	readPractices,
+	type PracticeRow
+} from './practices.ts';
 
 function answering(status: number, body?: unknown) {
 	return vi.fn<typeof fetch>(
@@ -84,67 +94,115 @@ describe('practiceOwnerLine', () => {
 });
 
 describe('practiceFacts', () => {
-	it('states every field the list shows, with the source marked as not yet recorded', () => {
+	it('states a Practice by the facts a value alone does not say, and leaves out what says nothing', () => {
 		expect(practiceFacts(rooted)).toEqual([
 			{ label: 'Signed up', value: 'September 14, 2026' },
-			{ label: 'Owners', value: 'Renata Alvarez, renata@example.com; Ada Bell, ada@example.com' },
-			{ label: 'Staff', value: '3' },
+			{ label: 'Owner', avatar: { name: 'Renata Alvarez' }, value: 'Renata Alvarez, renata@example.com' },
+			{ label: 'Owner', avatar: { name: 'Ada Bell' }, value: 'Ada Bell, ada@example.com' },
+			{ label: 'Staff', icon: 'users', value: '3 Staff' },
 			{
 				label: 'Stripe Connect',
-				value: 'Card payments active, payouts pending. Still due: external_account, business_profile.url. Updated September 15, 2026'
+				icon: 'credit-card',
+				value: 'Card payments active, payouts pending. Still due: external_account, business_profile.url. Updated September 15, 2026',
+				tone: 'attention'
 			},
-			{ label: 'Credits held', value: '12 Credits' },
-			{ label: 'Engagements started', value: '2' },
+			{ label: 'Credits held', icon: 'coins', value: '12 Credits' },
+			{ label: 'Engagements started', icon: 'handshake', value: '2 Engagements started' },
 			{ label: 'Founding grant', value: '9 Credits, given by Mark Goho on September 15, 2026' },
-			{ label: 'Deletion', value: 'Not asked for' },
-			{ label: 'Source', value: 'Not recorded yet' },
-			{ label: 'Open Feedback', value: '2' }
+			{ label: 'Open Feedback', icon: 'chat-circle', value: '2 open Feedback', tone: 'attention' }
 		]);
 	});
 
 	it('dates a sign-up by the day it was in New York, not in UTC', () => {
 		const lateEvening = { ...brandNew, signedUpAt: '2026-09-15T02:00:00Z' };
-		const facts = Object.fromEntries(practiceFacts(lateEvening).map((fact) => [fact.label, fact.value]));
 
-		expect(facts['Signed up']).toBe('September 14, 2026');
+		expect(practiceFacts(lateEvening)[0]).toEqual({ label: 'Signed up', value: 'September 14, 2026' });
 	});
 
 	it('says what a new Practice does not have yet', () => {
 		const facts = Object.fromEntries(practiceFacts(brandNew).map((fact) => [fact.label, fact.value]));
 
 		expect(facts['Owner']).toBe('No Owner');
-		expect(facts['Stripe Connect']).toBe('Not connected');
+		expect(facts['Staff']).toBe('0 Staff');
+		expect(facts['Stripe Connect']).toBe('Not connected to Stripe');
 		expect(facts['Credits held']).toBe('1 Credit');
+		expect(facts['Engagements started']).toBe('No Engagements started');
 		expect(facts['Founding grant']).toBe('Not given');
+		expect(facts['Open Feedback']).toBe('No open Feedback');
+		expect(facts['Deletion']).toBeUndefined();
 	});
 
-	it('names one Owner, a connected account with nothing due, and a grant given before ops', () => {
+	it('names one Engagement, one Staff member, a connected account with nothing due, and a grant given before ops', () => {
 		const facts = Object.fromEntries(
 			practiceFacts({
 				...rooted,
 				owners: [rooted.owners[0]],
+				staffCount: 1,
+				engagementsStarted: 1,
+				source: 'a referral',
 				stripeConnect: { ...rooted.stripeConnect, requirementsDue: [], updatedAt: null },
 				foundingGrant: { credits: 6, givenBy: null, givenAt: '2026-09-15T10:00:00Z' }
 			}).map((fact) => [fact.label, fact.value])
 		);
 
 		expect(facts['Owner']).toBe('Renata Alvarez, renata@example.com');
+		expect(facts['Staff']).toBe('1 Staff member');
+		expect(facts['Engagements started']).toBe('1 Engagement started');
+		expect(facts['Source']).toBe('a referral');
 		expect(facts['Stripe Connect']).toBe('Card payments active, payouts pending');
 		expect(facts['Founding grant']).toBe('6 Credits, given on September 15, 2026, before ops recorded who gave it');
 	});
 
-	it('states a Deletion in its window, one past its date, and a finalized one', () => {
+	it('states a Deletion in its window, one past its date, and a finalized one, toned by what it asks', () => {
 		const asked = { requestedAt: '2026-09-15T10:00:00Z', finalizesAt: '2026-10-15T10:00:00Z' };
 		const pending = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'pending_deletion', deletedAt: null } });
 		const overdue = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'finalize_overdue', deletedAt: null } });
 		const deleted = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'deleted', deletedAt: '2026-10-15T10:05:00Z' } });
 
-		expect(pending).toContainEqual({ label: 'Deletion', value: 'Asked for September 15, 2026. Finalizes October 15, 2026' });
+		expect(pending).toContainEqual({
+			label: 'Deletion',
+			icon: 'calendar-x',
+			value: 'Asked for September 15, 2026. Finalizes October 15, 2026',
+			tone: 'attention'
+		});
 		expect(overdue).toContainEqual({
 			label: 'Deletion',
-			value: 'Asked for September 15, 2026. Overdue: was due to finalize October 15, 2026'
+			icon: 'calendar-x',
+			value: 'Asked for September 15, 2026. Overdue: was due to finalize October 15, 2026',
+			tone: 'overdue'
 		});
-		expect(deleted).toContainEqual({ label: 'Deletion', value: 'Deleted October 15, 2026' });
+		expect(deleted).toContainEqual({ label: 'Deletion', icon: 'calendar-x', value: 'Deleted October 15, 2026', tone: undefined });
+	});
+});
+
+describe('practiceRowStatus and practiceBadge', () => {
+	it('says the Owner and the Staff, and for testing last', () => {
+		expect(practiceRowStatus(rooted)).toBe('Renata Alvarez and 1 more, 3 Staff');
+		expect(practiceRowStatus({ ...rooted, forTesting: true, staffCount: 1 })).toBe('Renata Alvarez and 1 more, 1 Staff member, For testing');
+	});
+
+	it('badges the most urgent need only', () => {
+		expect(practiceBadge({ ...rooted, openFeedback: 0 })).toBeUndefined();
+		expect(practiceBadge(rooted)).toEqual({ label: '2 open Feedback', variant: 'accent' });
+	});
+});
+
+describe('readPracticeListings', () => {
+	it('draws a live Practice with its acts, a deleted one without, and a dormant one from its own read', async () => {
+		const page = { items: [rooted], hasMore: false };
+		const dormant = { id: 'q-1', name: 'Quiet', signedUpAt: '2023-05-01T14:00:00Z', balance: 1, lastContactAt: null, forTesting: false };
+
+		const liveRead = await readPracticeListings('live', undefined, answering(200, page));
+		const deletedRead = await readPracticeListings('deleted', undefined, answering(200, page));
+		const dormantRead = await readPracticeListings('dormant', undefined, answering(200, { items: [dormant], hasMore: false }));
+
+		expect(liveRead).toMatchObject({ kind: 'ok', value: { items: [{ id: 'p-1', live: rooted }] } });
+		expect(deletedRead).toMatchObject({ kind: 'ok', value: { items: [{ id: 'p-1', live: undefined }] } });
+		expect(dormantRead).toMatchObject({ kind: 'ok', value: { items: [{ id: 'q-1', status: '1 Credit' }] } });
+	});
+
+	it('passes a refusal on', async () => {
+		expect(await readPracticeListings('live', undefined, answering(401, { message: 'ended' }))).toEqual({ kind: 'signed-out' });
 	});
 });
 

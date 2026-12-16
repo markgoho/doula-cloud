@@ -40,6 +40,7 @@
 			<li><ListRow href="#c" name="Millie Boyd" status="Due Dec 29" amount="$750" lead={millie} onClick={stay} /></li>
 			<li><ListRow href="#d" name="Grace Whitfield" status="Contract unsigned" lead={sign} onClick={stay} /></li>
 			<li><ListRow href="#e" name="Quinn Dunmore" lead={money} onClick={stay} /></li>
+			<li><ListRow href="#f" name="Lakeside Birth Collective" status="Mark Goho, 3 Staff" amount="2 Credits" badge={{ label: 'Deletion asked for', variant: 'warning' }} lead={millie} onClick={stay} /></li>
 		</ul>
 	</section>
 </stack-l>

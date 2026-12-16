@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import type { SignOutOutcome } from '#lib/signOut.js';
+	import type { SignOutOutcome } from '#lib/signOutOutcome.js';
 
 	interface Properties {
 		/**

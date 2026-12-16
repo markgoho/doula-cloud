@@ -18,20 +18,23 @@ test('An operator finds a dead-lettered piece of Feedback and opens it', async (
 	await openSection(page, 'Feedback');
 
 	await expect(page.getByRole('heading', { name: 'Feedback', level: 1 })).toBeVisible();
-	const row = page.getByRole('listitem').filter({ has: page.locator(`a[href="/feedback/${feedbackId}"]`) }).first();
-	await expect(row.getByText('Not opened: all 8 attempts failed, and nothing will try again')).toBeVisible();
-	await expect(row.getByText('401 Bad credentials')).toBeVisible();
+	const row = page.locator(`a[href="/feedback/${feedbackId}"]`);
+	await expect(row).toContainText('Not opened');
 	expect(countFeedbackReads(feedbackId)).toBe(0);
 
-	await row.locator(`a[href="/feedback/${feedbackId}"]`).click();
+	await row.click();
 
-	await expect(page.getByRole('heading', { name: /^Feedback sent/, level: 1 })).toBeVisible();
+	await expect(page).toHaveURL(`/feedback/${feedbackId}`);
+	await expect(page.getByRole('heading', { name: 'Something is not working', level: 2 })).toBeVisible();
 	await expect(page.getByText(text)).toBeVisible();
 	await expect(page.getByText(`Nadia Haddad ${suffix}, a Client`)).toBeVisible();
 	await expect(page.getByText(/^portal_.+@doula-cloud\.invalid$/)).toBeVisible();
 	await expect(page.getByText(`Riverside Doulas ${suffix}`)).toBeVisible();
+	await expect(page.getByText('Not opened: all 8 attempts failed, and nothing will try again')).toBeVisible();
+	await expect(page.getByText('401 Bad credentials')).toBeVisible();
 	expect(countFeedbackReads(feedbackId)).toBe(1);
 
 	await openSection(page, 'Feedback');
 	await expect(page.getByRole('heading', { name: 'Feedback', level: 1 })).toBeVisible();
+	expect(countFeedbackReads(feedbackId)).toBe(1);
 });

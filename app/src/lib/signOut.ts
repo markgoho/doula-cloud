@@ -2,6 +2,7 @@ import type { Fetcher } from './fetcher.js';
 import { forgetSessionHeld } from './sessionEnded.js';
 import { forgetSessionRead } from './practiceSession.js';
 import { forgetRecordNames } from './recordNames.svelte.js';
+import type { SignOutOutcome } from './signOutOutcome.js';
 
 /**
  * What a person sees when sign-out did not go through. Deliberately says
@@ -11,12 +12,7 @@ import { forgetRecordNames } from './recordNames.svelte.js';
  */
 export const SIGN_OUT_FAILED_MESSAGE = 'Sign-out failed. You are still signed in on this device.';
 
-/**
- * The result of a sign-out attempt -- success, or a message to show the
- * person. Not a thrown error: a failed sign-out is an ordinary outcome
- * the screen renders, not an exception.
- */
-export type SignOutOutcome = { ok: true } | { ok: false; message: string };
+export type { SignOutOutcome } from './signOutOutcome.js';
 
 /**
  * How long the push unregister gets before sign-out goes ahead without

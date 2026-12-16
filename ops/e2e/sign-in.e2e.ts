@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '../../app/e2e/p
 import { EMULATOR_URL } from '../../app/e2e/mfa';
 import { OPS_TENANT_ID, seedOperatorRow } from '../../app/e2e/stack';
 import { STUB_TOTP_CODE, stubTotpFactor } from '../../app/e2e/totpStub';
+import { pressSignOut } from './operator';
 
 /*
  * The operator's sign-in walked in a browser against the local stack.
@@ -36,7 +37,7 @@ async function signInWithPassword(page: Page, email: string) {
 }
 
 async function signOut(page: Page) {
-	await page.getByRole('button', { name: 'Sign out' }).click();
+	await pressSignOut(page);
 	await expect(page.getByRole('heading', { name: 'You have signed out' })).toBeVisible();
 	await page.goto('/');
 	await expect(page).toHaveURL(/\/sign-in$/);
