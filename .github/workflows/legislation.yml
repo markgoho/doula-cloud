@@ -133,6 +133,7 @@ jobs:
         env:
           SNAPSHOT: ${{ steps.previous.outputs.snapshot }}
         run: |
+          bun install --cwd app --frozen-lockfile
           bun install --cwd site --frozen-lockfile
           cp "${SNAPSHOT}" site/src/lib/data/legislation.json
           cd site
