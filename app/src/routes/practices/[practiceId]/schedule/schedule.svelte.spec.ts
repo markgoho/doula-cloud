@@ -12,6 +12,7 @@ import { pageState } from '#testing/routePage.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { goto } from '$app/navigation';
 
+// jscpd:ignore-start -- the route spec header every route spec repeats over its own fixture
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
@@ -20,6 +21,7 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), beforeNavigate: vi.fn(), afterNavigate: vi.fn() }));
+// jscpd:ignore-end
 
 const { practiceId } = fixture.params;
 const schedulePath = `/practices/${practiceId}/schedule`;
