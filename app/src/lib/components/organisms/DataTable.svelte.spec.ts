@@ -2103,6 +2103,24 @@ describe('a row that opens on a press (#3034)', () => {
 		expect(container.querySelector('td.actions.at-end')).not.toBeNull();
 	});
 
+	it('draws a content-made action at the head of a compact card', async () => {
+		const { container } = await render(DataTable<Row>, {
+			columns,
+			rows,
+			emptyMessage: 'No records yet.',
+			rowActions: {
+				label: 'Details',
+				isAtEnd: true,
+				content: createRawSnippet<[Row, DataTableView]>((row, view) => ({ render: () => `<button type="button" data-view="${view()}">${row().name}</button>` }))
+			},
+			recordLayout: 'compact'
+		});
+		await page.viewport(...NARROW);
+
+		const head = container.querySelector<HTMLElement>(':scope .record-view .record .record-head')!;
+		expect(head.querySelector<HTMLElement>(':scope .record-head-end button')!.dataset.view).toBe('record');
+	});
+
 	it('takes the frame’s whole width when asked to fill it', async () => {
 		await page.viewport(...WIDE);
 		const { container } = await render(DataTable<Row>, { columns, rows, emptyMessage: 'No records yet.', isFilling: true });

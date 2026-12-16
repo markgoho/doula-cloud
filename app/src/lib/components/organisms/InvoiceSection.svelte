@@ -746,16 +746,8 @@
 	employee Doula's Invoice and a contractor's read the same status,
 	Overdue included, from the BFF's one count.
 -->
-{#snippet invoiceStatus(invoice: InvoiceStanding & { refundedCents?: number })}
-	{@const refunded = invoiceRefundedLine(invoice)}
-	{#if refunded}
-		<stack-l space="var(--space-1)">
-			<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
-			<span class="under">{refunded}</span>
-		</stack-l>
-	{:else}
-		<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
-	{/if}
+{#snippet invoiceStatus(invoice: InvoiceStanding)}
+	<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
 {/snippet}
 
 <!--
