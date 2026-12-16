@@ -33,4 +33,7 @@ const (
 	givenDana        = "Dana"
 	preferredMillie  = "Millie"
 	eventUpdated     = "updated"
+	factEmail        = "email"
+	givenAda         = "Ada"
+	givenEdie        = "Edie"
 )

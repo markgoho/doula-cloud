@@ -44,8 +44,8 @@ func TestPhone_IsStoredInOneShapeOnCreateAndEdit(t *testing.T) {
 		}
 	}
 
-	id := c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: "Edie"})
-	resp := authedJSON(t, session, http.MethodPut, srv.URL+"/api/practices/"+c.PracticeID+"/clients/"+id, client.EditRequest{GivenName: "Edie", Phone: "(716) 555-0100"})
+	id := c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: givenEdie})
+	resp := authedJSON(t, session, http.MethodPut, srv.URL+"/api/practices/"+c.PracticeID+"/clients/"+id, client.EditRequest{GivenName: givenEdie, Phone: "(716) 555-0100"})
 	defer resp.Body.Close()
 	reqtest.RequireStatus(t, resp, http.StatusOK)
 	var stored string
@@ -62,18 +62,18 @@ func TestContact_AnUnreadableEmailOrPhoneIsRefusedOnCreateAndEditWithTheFieldNam
 	srv, session := c.serve(t, c.OwnerUID)
 	defer srv.Close()
 	clients := srv.URL + "/api/practices/" + c.PracticeID + "/clients"
-	edie := c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: "Edie"})
+	edie := c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: givenEdie})
 
 	cases := map[string]struct {
 		rec   client.Record
 		field string
 		want  string
 	}{
-		"phone too short":  {client.Record{GivenName: "Ada", Phone: phoneTail0100}, "phone", client.MsgPhoneMalformed},
-		"phone with words": {client.Record{GivenName: "Ada", Phone: "585-555-0142 x12"}, "phone", client.MsgPhoneMalformed},
-		"phone plus short": {client.Record{GivenName: "Ada", Phone: "+123"}, "phone", client.MsgPhoneMalformed},
-		"email no domain":  {client.Record{GivenName: "Ada", Email: "sarah@"}, "email", client.MsgEmailMalformed},
-		"email no dot":     {client.Record{GivenName: "Ada", Email: "sarah@example"}, "email", client.MsgEmailMalformed},
+		"phone too short":  {client.Record{GivenName: givenAda, Phone: phoneTail0100}, factPhone, client.MsgPhoneMalformed},
+		"phone with words": {client.Record{GivenName: givenAda, Phone: "585-555-0142 x12"}, factPhone, client.MsgPhoneMalformed},
+		"phone plus short": {client.Record{GivenName: givenAda, Phone: "+123"}, factPhone, client.MsgPhoneMalformed},
+		"email no domain":  {client.Record{GivenName: givenAda, Email: "sarah@"}, factEmail, client.MsgEmailMalformed},
+		"email no dot":     {client.Record{GivenName: givenAda, Email: "sarah@example"}, factEmail, client.MsgEmailMalformed},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -83,7 +83,7 @@ func TestContact_AnUnreadableEmailOrPhoneIsRefusedOnCreateAndEditWithTheFieldNam
 				t.Errorf("create details = %v, want %s: %q", created.Details, tc.field, tc.want)
 			}
 			edited := tc.rec
-			edited.GivenName = "Edie"
+			edited.GivenName = givenEdie
 			saved := apierrtest.Expect(t, http.MethodPut, clients+"/"+edie, http.StatusBadRequest,
 				reqtest.Session(session), reqtest.JSON(client.EditRequest{Record: edited}))
 			if saved.Details[tc.field] != tc.want {
@@ -93,7 +93,7 @@ func TestContact_AnUnreadableEmailOrPhoneIsRefusedOnCreateAndEditWithTheFieldNam
 	}
 
 	both := apierrtest.Expect(t, http.MethodPost, clients, http.StatusBadRequest, reqtest.Session(session),
-		reqtest.JSON(client.CreateRequest{Record: client.Record{Email: "sarah@", Phone: "call me"}}))
+		reqtest.JSON(client.CreateRequest{Email: "sarah@", Phone: "call me"}))
 	if len(both.Details) != 3 {
 		t.Errorf("details = %v, want givenName, email and phone named together", both.Details)
 	}
