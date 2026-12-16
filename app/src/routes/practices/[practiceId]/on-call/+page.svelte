@@ -7,7 +7,7 @@
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
-	const roster = new Streamed(() => data.read);
+	const roster = new Streamed(() => data.read, { hold: 'on-call' });
 
 	// A read that may work a second time is said inside the screen, beside
 	// "Try again", so the bar keeps its narrowing. A refusal, a missing

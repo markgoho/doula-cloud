@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { recordOrigin } from '#lib/recordOrigin.svelte.js';
+import { heldReadState } from '#lib/heldReads.svelte.js';
 import Layout from './+layout.svelte';
 import '#lib/styles/app.css';
 
@@ -63,6 +64,7 @@ interface SetupOptions {
 	hasOtherStaff?: boolean;
 	staffSessionRefuses?: boolean;
 	isSessionRefused?: boolean;
+	pendingDeletion?: boolean;
 	memberships?: { practiceId: string; practiceName: string; roles: string[]; employmentType?: string }[];
 }
 
@@ -78,6 +80,7 @@ async function setup({
 	hasOtherStaff,
 	staffSessionRefuses = false,
 	isSessionRefused = false,
+	pendingDeletion,
 	memberships = ONE_MEMBERSHIP
 }: SetupOptions = {}) {
 	// Pinned wide: the shell keeps both navs in the document with one
@@ -95,7 +98,8 @@ async function setup({
 					isContractor,
 					...(hasClients !== undefined && { hasClients }),
 					...(hasOtherDoulas !== undefined && { hasOtherDoulas }),
-					...(hasOtherStaff !== undefined && { hasOtherStaff })
+					...(hasOtherStaff !== undefined && { hasOtherStaff }),
+					...(pendingDeletion !== undefined && { pendingDeletion })
 				},
 				...(isSessionRefused && { sessionRefused: true })
 			}
@@ -190,6 +194,39 @@ describe('Staff authenticated layout', () => {
 		await signOutButton.click();
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('Sign-out failed.');
+		expect(goto).not.toHaveBeenCalled();
+	});
+});
+
+// #3603: what was held, and the Practice session read once per Practice.
+describe('a page drawn from what was held', () => {
+	it('says the page may be out of date after a refresh failed, until the next move', async () => {
+		heldReadState.isOutOfDate = true;
+		await setup();
+
+		await expect.element(page.getByRole('status')).toHaveTextContent('This page may be out of date. It could not be refreshed.');
+		afterNavigateCallbacks.at(-1)!({ to: { url: new URL('http://localhost/practices/practice-1/clients') } });
+		await expect.element(page.getByText('This page may be out of date.')).not.toBeInTheDocument();
+	});
+
+	it('reads the Practice session again after a write', async () => {
+		await setup();
+		invalidate.mockReset();
+
+		heldReadState.writes += 1;
+
+		await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith('practice:session'));
+	});
+
+	it('sends a move inside a Practice mid-deletion to its deletion screen', async () => {
+		await setup({ pendingDeletion: true, pathname: '/practices/practice-1/clients' });
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/practices/practice-1/settings/delete', { replaceState: true }));
+	});
+
+	it('leaves a move inside a Practice where it is otherwise', async () => {
+		await setup({ pathname: '/practices/practice-1/clients' });
+
 		expect(goto).not.toHaveBeenCalled();
 	});
 });

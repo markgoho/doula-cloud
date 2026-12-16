@@ -2,6 +2,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { signOut } from 'firebase/auth';
 import { getFirebaseAuth } from './firebase.js';
+import { forgetHeldReads, noteWrite } from './heldReads.svelte.js';
 import { CONNECTION_PROBLEM } from './formErrors.js';
 import { keyRequest } from './idempotencyKey.js';
 import { noteSessionHeld, portalLoginAfterRefusal, staffLoginAfterRefusal } from './sessionEnded.js';
@@ -174,10 +175,12 @@ export async function apiFetch(
 	}
 	keyed.settle(response);
 	if (response.ok) noteSessionHeld();
+	if (response.ok && !['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase())) noteWrite(path);
 	return response;
 }
 
 async function handleExpiredSession(): Promise<void> {
+	forgetHeldReads();
 	await signOut(getFirebaseAuth());
 	// Which population's login screen, decided here; what the address says
 	// about the session that ended, decided by `#lib/sessionEnded.js`

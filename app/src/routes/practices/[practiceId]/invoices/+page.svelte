@@ -7,7 +7,7 @@
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
-	const invoices = new Streamed(() => data.read);
+	const invoices = new Streamed(() => data.read, { hold: 'invoices', holdSearch: [] });
 
 	// #2746 (T8): a read that may work a second time is said inside the
 	// screen, beside "Try again", so the view and the typed search stay. A

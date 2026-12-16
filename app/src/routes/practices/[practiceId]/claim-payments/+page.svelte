@@ -7,7 +7,7 @@
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
-	const payments = new Streamed(() => data.read);
+	const payments = new Streamed(() => data.read, { hold: 'claim-payments' });
 
 	// A read that may work a second time is said inside the screen, beside
 	// "Try again"; a refusal, a missing Practice or a locked one would only

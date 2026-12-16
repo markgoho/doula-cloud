@@ -23,6 +23,8 @@
 			<Skeleton variant="row" lines={3} label="Loading the Client list" />
 			<Skeleton variant="text" lines={3} label="Loading the birth plan" />
 			<Skeleton variant="heading" lines={1} label="Loading the Client's name" />
+			<Skeleton variant="section" lines={1} label="Loading a section's heading" />
+			<Skeleton variant="entry" lines={3} label="Loading what needs you" />
 		</stack-l>
 	</section>
 

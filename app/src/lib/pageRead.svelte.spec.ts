@@ -1,6 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { bothReads, PageRead, pageReadState, readFailure } from './pageRead.svelte.js';
+const page = vi.hoisted(() => ({ url: new URL('http://localhost/practices/p-1') }));
+vi.mock('./appState.svelte.js', () => ({ page }));
+
+const { bothReads, PageRead, pageReadState, readFailure } = await import('./pageRead.svelte.js');
+const { heldRead, heldReadState, holdKey, noteWrite } = await import('./heldReads.svelte.js');
+
+const refused = (status: number) => Object.assign(new Error('Not allowed'), { status });
+
+async function heldOnce(value: string) {
+	const first = new PageRead<string>({ hold: 'record' });
+	await first.load(async () => value, 'Failed');
+	return new PageRead<string>({ hold: 'record' });
+}
 
 function deferred<Value>() {
 	return Promise.withResolvers<Value>();
@@ -222,6 +234,131 @@ describe('PageRead', () => {
 
 			expect(await loading).toBe(false);
 			expect(read.state).toEqual({ status: 'loading' });
+		});
+	});
+
+	describe('held (#3603)', () => {
+		it('holds what a first read returned, under its name and address', async () => {
+			const read = new PageRead<string>({ hold: 'record' });
+
+			expect(read.state).toEqual({ status: 'loading' });
+			await read.load(async () => 'first', 'Failed');
+
+			expect(heldRead(holdKey('record'))).toEqual({ value: 'first' });
+		});
+
+		it('draws what was held at once, then what the read behind it returns', async () => {
+			const read = await heldOnce('held');
+			const behind = deferred<string>();
+
+			const loading = read.load(() => behind.promise, 'Failed');
+
+			expect(read.value).toBe('held');
+			expect(heldReadState.refreshing).toBe(1);
+			behind.resolve('fresh');
+			expect(await loading).toBe(true);
+			expect(read.value).toBe('fresh');
+			expect(heldReadState.refreshing).toBe(0);
+			expect(heldRead(holdKey('record'))).toEqual({ value: 'fresh' });
+		});
+
+		it('keeps what was held when the read behind it fails, and says it may be out of date', async () => {
+			const read = await heldOnce('held');
+
+			expect(await read.load(async () => {
+				throw new TypeError('offline');
+			}, 'Failed')).toBe(false);
+
+			expect(read.value).toBe('held');
+			expect(heldReadState.isOutOfDate).toBe(true);
+		});
+
+		it.each([401, 403, 404])('drops what was held when the read behind it is refused with a %i', async (status) => {
+			const read = await heldOnce('held');
+
+			await read.load(async () => {
+				throw refused(status);
+			}, 'Failed');
+
+			expect(read.state).toEqual({ status: 'failed', message: 'Not allowed' });
+			expect(heldRead(holdKey('record'))).toBeUndefined();
+		});
+
+		it('drops a held read that a first read is refused, too', async () => {
+			const read = new PageRead<string>({ hold: 'record' });
+
+			await read.load(async () => {
+				throw refused(403);
+			}, 'Failed');
+
+			expect(read.state).toEqual({ status: 'failed', message: 'Not allowed' });
+		});
+
+		it('draws nothing held after a write', async () => {
+			const read = await heldOnce('held');
+			noteWrite('/api/practices/p-1/clients/c-1');
+
+			void read.load(() => deferred<string>().promise, 'Failed');
+
+			expect(read.state).toEqual({ status: 'loading' });
+		});
+
+		it("holds a save's own answer", async () => {
+			const read = new PageRead<string>({ hold: 'record' });
+			await read.load(async () => 'first', 'Failed');
+
+			read.set('saved');
+
+			expect(heldRead(holdKey('record'))).toEqual({ value: 'saved' });
+		});
+
+		it('drops the answer behind it when a save landed first', async () => {
+			const read = await heldOnce('held');
+			const behind = deferred<string>();
+			const loading = read.load(() => behind.promise, 'Failed');
+
+			read.set('saved');
+			behind.resolve('fresh');
+
+			expect(await loading).toBe(false);
+			expect(read.value).toBe('saved');
+		});
+
+		it('draws the answer behind it once the person leaves the field, unless a save landed meanwhile', async () => {
+			const read = await heldOnce('held');
+			const field = document.createElement('textarea');
+			document.body.append(field);
+			field.focus();
+
+			expect(await read.load(async () => 'fresh', 'Failed')).toBe(true);
+			expect(read.value).toBe('held');
+			read.set('saved');
+			field.blur();
+			await new Promise((settled) => setTimeout(settled, 20));
+
+			expect(read.value).toBe('saved');
+			field.remove();
+		});
+
+		it('drops a failure behind it once a save landed first', async () => {
+			const read = await heldOnce('held');
+			const behind = deferred<string>();
+			const loading = read.load(() => behind.promise, 'Failed');
+
+			read.set('saved');
+			behind.reject(refused(403));
+
+			expect(await loading).toBe(false);
+			expect(read.value).toBe('saved');
+		});
+
+		it('holds what a refresh after a save returns', async () => {
+			const read = new PageRead<string>({ hold: 'record' });
+			await read.load(async () => 'first', 'Failed');
+
+			await read.refresh(async () => 'refreshed', 'Failed');
+
+			expect(heldRead(holdKey('record'))).toEqual({ value: 'refreshed' });
 		});
 	});
 });

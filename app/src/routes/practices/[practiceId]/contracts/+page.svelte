@@ -8,9 +8,10 @@
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
-	const contracts = new Streamed(() => data.read);
+	const contracts = new Streamed(() => data.read, { hold: 'contracts' });
 	const queue = new Streamed<VoidRequestsPage | undefined>(
-		() => data.voidRequests ?? Promise.resolve({ isLoaded: true, value: undefined })
+		() => data.voidRequests ?? Promise.resolve({ isLoaded: true, value: undefined }),
+		{ hold: 'contracts-queue' }
 	);
 
 	const isRetryable = $derived(contracts.failure === 'problem' || contracts.failure === 'unavailable');

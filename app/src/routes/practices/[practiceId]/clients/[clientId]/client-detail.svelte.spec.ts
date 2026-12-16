@@ -1,6 +1,6 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClientDetail, RecordActivityPage } from '#lib/clientDetail.js';
 import type { EraseEligibility } from '#lib/clientErasure.js';
@@ -990,4 +990,28 @@ describe('states and outcomes', () => {
 			});
 		}
 	);
+});
+
+// #3603: a return to a Client's record draws what it held at once, and a refusal behind it clears it.
+describe('the record opened again', () => {
+	it('draws the record it last read in its first frame', async () => {
+		await setup();
+		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
+		cleanup();
+
+		await setup({ detailStatus: 503 });
+
+		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
+	});
+
+	it('draws the not-found page when the record is gone behind it', async () => {
+		await setup();
+		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
+		cleanup();
+
+		await setup({ detailStatus: 404 });
+
+		await expect.element(heading('Persephone Ochieng-Whitfield')).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+	});
 });

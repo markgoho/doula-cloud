@@ -14,7 +14,7 @@
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
-	const engagement = new Streamed(() => data.read);
+	const engagement = new Streamed(() => data.read, { hold: 'engagement', holdSearch: [] });
 
 	// What the save that led here did, if one did (#1710). Taken while the
 	// navigation runs, which ends before the read lands.

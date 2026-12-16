@@ -2,7 +2,7 @@ import { page as testPage, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import { SvelteURL } from 'svelte/reactivity';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
@@ -748,6 +748,41 @@ describe('a read that fails', () => {
 
 		await expect.element(cardLink(clients[0].name)).toBeVisible();
 		expect(invalidate).toHaveBeenCalledWith('app:clients');
+	});
+});
+
+// #3603: a return to Clients draws the cards it held at once, and reads again behind them.
+describe('Clients opened again', () => {
+	it('draws the cards it last read in its first frame, while it reads again', async () => {
+		await setup();
+		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		cleanup();
+
+		await setup(undefined, { responder: () => new Promise(() => {}) });
+
+		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		expect(testPage.getByRole('status', { name: 'Loading Clients' }).elements()).toHaveLength(0);
+	});
+
+	it('keeps the cards when the read behind them fails', async () => {
+		await setup();
+		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		cleanup();
+
+		await setup(jsonResponse({ title: 'Unavailable' }, 503));
+
+		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		expect(testPage.getByText('Your Clients did not load.').elements()).toHaveLength(0);
+	});
+
+	it('drops the cards when the read behind them is refused', async () => {
+		await setup();
+		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		cleanup();
+
+		await setup(jsonResponse({ title: 'Forbidden' }, 403));
+
+		await expect.element(cardLink(clients[0].name)).not.toBeInTheDocument();
 	});
 });
 

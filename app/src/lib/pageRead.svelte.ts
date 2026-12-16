@@ -1,3 +1,16 @@
+import {
+	beginRefresh,
+	dropHeld,
+	heldRead,
+	hold,
+	holdKey,
+	isRefusedRead,
+	sharedRead,
+	whenAtRest,
+	writesSoFar,
+	type HoldOptions
+} from './heldReads.svelte.js';
+
 /**
  * A whole page's own read, as one value: still loading, loaded with what
  * it read, or failed with why.
@@ -112,6 +125,8 @@ export function bothReads<First, Second>(
 
 export class PageRead<Value = void> {
 	#generation = 0;
+	readonly #hold: HoldOptions;
+	#key: string | undefined;
 	/**
 	 * Deep, not raw, as each route's own `$state` was: a loaded record a
 	 * route edits in place stays reactive, and a re-read that answers with
@@ -124,19 +139,42 @@ export class PageRead<Value = void> {
 	*/
 	refreshError = $state('');
 
-	async #settle(read: () => Promise<Value>, failureMessage: ReadFailure, isRefresh: boolean): Promise<boolean> {
+	constructor(options: HoldOptions = {}) {
+		this.#hold = options;
+	}
+
+	async #settle(
+		read: () => Promise<Value>,
+		failureMessage: ReadFailure,
+		mode: 'load' | 'refresh' | 'behind'
+	): Promise<boolean> {
 		this.#generation += 1;
 		const generation = this.#generation;
+		const key = this.#key;
+		const endRefresh = mode === 'behind' ? beginRefresh() : undefined;
 		try {
-			const value = await read();
+			const value = await (key === undefined ? read() : sharedRead(key, read));
+			endRefresh?.('fresh');
 			if (generation !== this.#generation) return false;
-			this.state = { status: 'loaded', value };
+			if (mode === 'behind') {
+				whenAtRest(() => {
+					if (generation === this.#generation) this.state = { status: 'loaded', value };
+				});
+			} else {
+				this.state = { status: 'loaded', value };
+			}
 			return true;
 		} catch (error) {
+			if (mode === 'behind' && !isRefusedRead(error)) {
+				endRefresh?.('failed');
+				return false;
+			}
+			endRefresh?.('gone');
+			if (key !== undefined && isRefusedRead(error)) dropHeld(key);
 			if (generation !== this.#generation) return false;
 			const message =
 				typeof failureMessage === 'string' ? readFailure(error, failureMessage) : failureMessage(error);
-			if (isRefresh && this.state.status === 'loaded') {
+			if (mode === 'refresh' && this.state.status === 'loaded') {
 				this.refreshError = message;
 			} else {
 				this.state = { status: 'failed', message };
@@ -161,11 +199,21 @@ export class PageRead<Value = void> {
 	 * failed. Resolves `true` only when this read's value was the one
 	 * written, so a caller's next step (opening a draft from the record)
 	 * never runs on a read that a later one replaced.
+	 *
+	 * A held page is drawn loaded with what it held, and the read runs
+	 * behind it: it is drawn once the person is at rest, a refusal takes
+	 * the page to its failure, and any other failure leaves it as it is.
 	 */
 	async load(read: () => Promise<Value>, failureMessage: ReadFailure): Promise<boolean> {
-		this.state = LOADING;
 		this.refreshError = '';
-		return this.#settle(read, failureMessage, false);
+		this.#key = this.#hold.hold === undefined ? undefined : holdKey(this.#hold.hold, this.#hold.holdSearch);
+		const held = this.#key === undefined ? undefined : heldRead<Value>(this.#key);
+		if (held !== undefined) {
+			this.state = { status: 'loaded', value: held.value };
+			return this.#settle(read, failureMessage, 'behind');
+		}
+		this.state = LOADING;
+		return this.#settle(read, failureMessage, 'load');
 	}
 
 	/**
@@ -175,7 +223,7 @@ export class PageRead<Value = void> {
 	 */
 	async refresh(read: () => Promise<Value>, failureMessage: ReadFailure): Promise<boolean> {
 		this.refreshError = '';
-		return this.#settle(read, failureMessage, true);
+		return this.#settle(read, failureMessage, 'refresh');
 	}
 
 	/**
@@ -185,6 +233,7 @@ export class PageRead<Value = void> {
 		this.#generation += 1;
 		this.state = { status: 'loaded', value };
 		this.refreshError = '';
+		if (this.#key !== undefined) hold(this.#key, value, writesSoFar());
 	}
 
 	/**

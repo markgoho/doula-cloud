@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
@@ -28,7 +28,7 @@
 		isOwner,
 		isOwnerOrAdmin
 	} from '#lib/roles.js';
-	import { PaginatedList } from '#lib/paginatedList.svelte.js';
+	import { PaginatedList, type CursorPage } from '#lib/paginatedList.svelte.js';
 	import {
 		loadMyRequests,
 		markMyRequestsSeen,
@@ -64,70 +64,104 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import NeedPanel from './NeedPanel.svelte';
 
-	const landingRead = new PageRead<PracticeLanding>();
-	const landing = $derived(landingRead.value);
+	interface OverviewRead {
+		landing: PracticeLanding;
+		activity: ActivityEntry[];
+		activityError: string;
+		waitingOnReply?: CursorPage<WaitingOnReply>;
+		waitingOnReplyError: string;
+		myRequests: MyRequest[];
+		myRequestsError: string;
+	}
+
+	const overviewRead = new PageRead<OverviewRead>({ hold: 'overview', holdSearch: [] });
+	const landing = $derived(overviewRead.value?.landing);
 
 	const outcome = takeOutcome(page.url);
 
-	let recentActivity = $state<ActivityEntry[]>([]);
-	let activityError = $state('');
+	const recentActivity = $derived(overviewRead.value?.activity ?? []);
+	const activityError = $derived(overviewRead.value?.activityError ?? '');
 
 	const waitingOnReply = new PaginatedList<WaitingOnReply>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadWaitingOnReplyPage(apiFetchWithSession, page.params.practiceId!, cursor),
 		failureMessage: 'Failed to load more Clients waiting on a reply'
 	});
-	let waitingOnReplyError = $state('');
+	const waitingOnReplyError = $derived(overviewRead.value?.waitingOnReplyError ?? '');
+	$effect.pre(() => {
+		const first = overviewRead.value?.waitingOnReply;
+		if (first) untrack(() => waitingOnReply.reset(first));
+	});
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
 
-	let myRequests = $state<MyRequest[]>([]);
-	let myRequestsError = $state('');
+	const myRequests = $derived(overviewRead.value?.myRequests ?? []);
+	const myRequestsError = $derived(overviewRead.value?.myRequestsError ?? '');
 	const isMyRequestsRead = $derived(!isOwnerOrAdmin(session) && !isAmbientContractor(session));
 
-	async function loadMyRequestsBlock() {
-		if (!isMyRequestsRead) return;
+	const failureOf = (error_: unknown, fallback: string) => (error_ instanceof Error ? error_.message : fallback);
+
+	async function readMyRequests(): Promise<Pick<OverviewRead, 'myRequests' | 'myRequestsError'>> {
+		if (!isMyRequestsRead) return { myRequests: [], myRequestsError: '' };
 		try {
 			const read = await loadMyRequests(apiFetchWithSession, page.params.practiceId!);
-			myRequests = read.items;
 			void markMyRequestsSeen(apiFetch, page.params.practiceId!, read.items).catch(() => {});
+			return { myRequests: read.items, myRequestsError: '' };
 		} catch (error_) {
-			myRequestsError = error_ instanceof Error ? error_.message : 'Failed to load your requests';
+			return { myRequests: [], myRequestsError: failureOf(error_, 'Failed to load your requests') };
 		}
 	}
 
-	async function readLanding(): Promise<PracticeLanding> {
-		const [loaded] = await Promise.all([
-			loadPracticeLanding(apiFetchWithSession, page.params.practiceId!, session),
-			loadActivity(),
-			loadWaitingOnReply(),
-			loadMyRequestsBlock()
-		]);
-		return loaded;
-	}
-
-	async function loadActivity() {
+	async function readActivity(): Promise<Pick<OverviewRead, 'activity' | 'activityError'>> {
 		try {
 			const first = await loadPracticeActivityPage(apiFetchWithSession, page.params.practiceId!, '');
-			recentActivity = first.items.slice(0, RECENT_ACTIVITY_ROWS);
+			return { activity: first.items.slice(0, RECENT_ACTIVITY_ROWS), activityError: '' };
 		} catch (error_) {
-			activityError = error_ instanceof Error ? error_.message : 'Failed to load activity';
+			return { activity: [], activityError: failureOf(error_, 'Failed to load activity') };
 		}
 	}
 
-	async function loadWaitingOnReply() {
+	async function readWaitingOnReply(): Promise<Pick<OverviewRead, 'waitingOnReply' | 'waitingOnReplyError'>> {
 		try {
-			waitingOnReply.reset(await loadWaitingOnReplyPage(apiFetchWithSession, page.params.practiceId!, ''));
+			return {
+				waitingOnReply: await loadWaitingOnReplyPage(apiFetchWithSession, page.params.practiceId!, ''),
+				waitingOnReplyError: ''
+			};
 		} catch (error_) {
-			waitingOnReplyError = error_ instanceof Error ? error_.message : 'Failed to load Clients waiting on a reply';
+			return { waitingOnReplyError: failureOf(error_, 'Failed to load Clients waiting on a reply') };
 		}
+	}
+
+	/*
+	 * A read behind a held Overview (#3603) that loses a part the held one
+	 * had is a failed refresh: the held page stays, said to be out of date,
+	 * rather than a row turning into "Could not load".
+	 */
+	function hasLostSince(fresh: OverviewRead, held: OverviewRead): boolean {
+		const blocks = Object.keys(fresh.landing) as (keyof PracticeLanding)[];
+		const isBlockLost = blocks.some((key) => fresh.landing[key] === 'unavailable' && held.landing[key] !== 'unavailable');
+		const errors = ['activityError', 'waitingOnReplyError', 'myRequestsError'] as const;
+		return isBlockLost || errors.some((key) => fresh[key] !== '' && held[key] === '');
+	}
+
+	async function readOverview(): Promise<OverviewRead> {
+		const held = untrack(() => overviewRead.value);
+		const [loaded, activity, waiting, requests] = await Promise.all([
+			loadPracticeLanding(apiFetchWithSession, page.params.practiceId!, session),
+			readActivity(),
+			readWaitingOnReply(),
+			readMyRequests()
+		]);
+		const read = { landing: loaded, ...activity, ...waiting, ...requests };
+		if (held !== undefined && hasLostSince(read, held)) throw new Error('Failed to load your Practice');
+		return read;
 	}
 
 	let isHomeScreenRequired = $state(false);
 
 	onMount(async () => {
 		isHomeScreenRequired = isHomeScreenRequiredForPush();
-		await landingRead.load(readLanding, 'Failed to load your Practice');
+		await overviewRead.load(readOverview, 'Failed to load your Practice');
 		void registerPushSubscription(practicePushSubscriptionsPath(page.params.practiceId!), apiFetch);
 	});
 
@@ -138,10 +172,11 @@
 	}
 
 	async function refreshLanding() {
-		await landingRead.refresh(
-			() => loadPracticeLanding(apiFetchWithSession, page.params.practiceId!, session),
-			'Failed to load your Practice'
-		);
+		const held = $state.snapshot(overviewRead.value);
+		await overviewRead.refresh(async () => {
+			if (held === undefined) return readOverview();
+			return { ...held, landing: await loadPracticeLanding(apiFetchWithSession, page.params.practiceId!, session) };
+		}, 'Failed to load your Practice');
 	}
 
 	let offerOutcome = $state<DecisionOutcome>();
@@ -360,6 +395,10 @@
 	{/key}
 {/snippet}
 
+{#snippet pendingIntro()}
+	<Text text={dateLine} tone="muted" />
+{/snippet}
+
 {#snippet intro()}
 	<stack-l space="var(--space-3)">
 		<Text text={dateLine} tone="muted" />
@@ -371,7 +410,7 @@
 			/>
 		{/if}
 		{#if resolvedNote}<Notice variant="status" message={resolvedNote} />{/if}
-		{#if landingRead.refreshError}<Notice variant="error" message={landingRead.refreshError} />{/if}
+		{#if overviewRead.refreshError}<Notice variant="error" message={overviewRead.refreshError} />{/if}
 	</stack-l>
 {/snippet}
 
@@ -631,20 +670,21 @@
 		primary={firstRun}
 		actions={isAmbientContractor(session) ? undefined : startAction}
 		empty={firstRun}
-		read={landingRead.frame('Loading your Practice')}
+		read={overviewRead.frame('Loading your Practice')}
 		{outcome}
 	/>
 {:else}
 	<TwoLayer
 		title="Overview"
 		{intro}
+		{pendingIntro}
 		{list}
 		{detail}
 		{nothingChosen}
 		hasSelection={chosen !== undefined}
 		listHref={resolve('/practices/[practiceId]', { practiceId })}
 		listLabel="Needs you"
-		read={landingRead.frame('Loading your Practice')}
+		read={overviewRead.frame('Loading your Practice')}
 	/>
 {/if}
 

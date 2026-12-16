@@ -75,7 +75,7 @@
 	const savedDetails = saved && !saved.slug.startsWith('sections') ? saved : undefined;
 	const savedQuestions = saved && !savedDetails ? saved : undefined;
 
-	const detailRead = new PageRead<ClientDetail>();
+	const detailRead = new PageRead<ClientDetail>({ hold: 'client', holdSearch: [] });
 	const detail = $derived(detailRead.value);
 	let isMissing = $state(false);
 	let staffId = $state('');

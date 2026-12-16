@@ -3,8 +3,9 @@ import { resolve } from '$app/paths';
 import { apiFetch, isMFARequired, isTermsAgreementRequired } from '#lib/api.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 import { decideLanding, type Membership, type SessionInfo } from '#lib/landing.js';
-import { PRACTICE_SESSION_DEPENDENCY, noteSessionRead, sessionHeldFor } from '#lib/practiceSession.js';
+import { PRACTICE_SESSION_DEPENDENCY, noteSessionRead, practiceDetour, sessionHeldFor } from '#lib/practiceSession.js';
 import { staffLoginAfterRefusal } from '#lib/sessionEnded.js';
+import { forgetHeldReads, holdScope } from '#lib/heldReads.svelte.js';
 import type { BillingMode } from '#lib/invoice.js';
 import type { LayoutLoad } from './$types';
 
@@ -92,15 +93,6 @@ export interface DueVersion {
 
 const agreementPath = (practiceId: string) => resolve('/practices/[practiceId]/agreement', { practiceId });
 
-// The one route the deletion lockout leaves open regardless of role
-// (staffauth.Middleware's isPracticeSessionRoute) -- this load redirects
-// straight there once pendingDeletion comes back true, so an Owner lands
-// on the restore screen and every other role lands on that same screen's
-// own "Only a Practice Owner..." notice, instead of every other route
-// under this Practice refusing one 403 at a time.
-const deleteSettingsPath = (practiceId: string) =>
-	resolve('/practices/[practiceId]/settings/delete', { practiceId });
-
 /**
  * Loads through SvelteKit's `load`, not the app's usual onMount-fetch,
  * for the same reason `engagements/[engagementId]/+layout.ts` does: every
@@ -140,14 +132,24 @@ const deleteSettingsPath = (practiceId: string) =>
  * as a read with no connection does, or else builds one from her
  * Membership on `/api/staff/session`, and says so through
  * `sessionRefused`, so the page still draws what its own reads gave it.
+ *
+ * #3603 (ADR-0078): the address is read untracked, so the session is read
+ * when the Practice is entered and when `PRACTICE_SESSION_DEPENDENCY` is
+ * invalidated, not on every move inside the Practice, which would hold each
+ * click for a round trip before a held page could draw. A move inside the
+ * Practice is checked against the session already read by
+ * `practices/+layout.svelte` (`practiceDetour`), and every read stays
+ * refused by the service.
  */
 export const load: LayoutLoad = async ({
 	params,
 	url,
 	depends,
-	fetch
+	fetch,
+	untrack
 }): Promise<{ session: PracticeSession; sessionRefused?: true }> => {
 	depends(PRACTICE_SESSION_DEPENDENCY);
+	const { pathname, search } = untrack(() => ({ pathname: url.pathname, search: url.search }));
 	let response: Response;
 	try {
 		response = await apiFetch(`/api/practices/${params.practiceId}/session`, {}, fetch);
@@ -157,17 +159,19 @@ export const load: LayoutLoad = async ({
 		return { session: held };
 	}
 
-	const returnTo = `${url.pathname}${url.search}`;
+	const returnTo = `${pathname}${search}`;
 	if (response.status === 401) {
+		forgetHeldReads();
 		redirect(303, staffLoginAfterRefusal(returnTo));
 	} else if (await isMFARequired(response)) {
-		redirect(303, `${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(url.pathname)}`);
+		redirect(303, `${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(pathname)}`);
 	} else if (await isTermsAgreementRequired(response)) {
 		// The session read is left open while an agreement is due, so this
 		// is not reached today; were it ever refused, it is still not a
 		// stale Membership.
 		redirect(303, agreementPath(params.practiceId));
 	} else if (response.status === 403 || response.status === 404) {
+		forgetHeldReads();
 		await redirectAwayFromStalePractice(returnTo, fetch);
 	} else if (!response.ok) {
 		const kept =
@@ -194,20 +198,8 @@ export const load: LayoutLoad = async ({
 		timezone: string;
 	} = await response.json();
 
-	if (body.pendingDeletion && url.pathname !== deleteSettingsPath(params.practiceId)) {
-		redirect(303, deleteSettingsPath(params.practiceId));
-	}
-
-	// #1549: an Owner whose Practice waits on her agreement sees the one
-	// screen that asks, before anything else here. Deletion stays one
-	// press away from it (ADR-0048), so its screen is let through too.
-	if (
-		(body.agreementDue?.length ?? 0) > 0 &&
-		url.pathname !== agreementPath(params.practiceId) &&
-		url.pathname !== deleteSettingsPath(params.practiceId)
-	) {
-		redirect(303, agreementPath(params.practiceId));
-	}
+	const detour = practiceDetour(params.practiceId, pathname, body);
+	if (detour !== undefined) redirect(303, detour);
 
 	const session: PracticeSession = {
 		practiceId: params.practiceId,
@@ -228,6 +220,7 @@ export const load: LayoutLoad = async ({
 		timezone: body.timezone
 	};
 	noteSessionRead(session);
+	holdScope(`staff ${body.staffId} ${params.practiceId}`);
 	return { session };
 };
 

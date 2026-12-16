@@ -1,6 +1,17 @@
+import { untrack } from 'svelte';
 import { apiFetch, didFollowSessionRefusal } from './api.js';
 import { errorKindForStatus, type ErrorKind } from './errorPage.js';
 import { parseRefusal } from './formErrors.js';
+import {
+	beginRefresh,
+	dropHeld,
+	heldRead,
+	hold,
+	holdKey,
+	whenAtRest,
+	writesSoFar,
+	type HoldOptions
+} from './heldReads.svelte.js';
 
 /**
 What a route's `load` hands its screen in place of the data itself
@@ -83,35 +94,70 @@ export class Streamed<Value> {
 	 */
 	isPending = $state(false);
 
-	constructor(read: () => Promise<StreamedRead<Value>>) {
+	/**
+	 * `hold` holds what the read returns, in memory, under that name and the
+	 * page's address (#3603, ADR-0078): the screen draws it at once when
+	 * opened again, and the read runs behind it.
+	 */
+	constructor(read: () => Promise<StreamedRead<Value>>, { hold: name, holdSearch }: HoldOptions = {}) {
+		const held = name === undefined ? undefined : heldRead<Value>(holdKey(name, holdSearch));
+		if (held !== undefined) this.value = held.value;
 		$effect(() => {
 			const pending = read();
 			let isCurrent = true;
 			this.isPending = true;
-			void this.#settle(pending, () => isCurrent);
+			const key = name === undefined ? undefined : holdKey(name, holdSearch);
+			const writes = writesSoFar();
+			const endRefresh = held !== undefined && untrack(() => this.value) === held.value ? beginRefresh() : undefined;
+			void this.#settle(pending, () => isCurrent, { key, writes, endRefresh });
 			return () => {
 				isCurrent = false;
+				endRefresh?.('gone');
 			};
 		});
 	}
 
-	async #settle(pending: Promise<StreamedRead<Value>>, isCurrent: () => boolean): Promise<void> {
+	async #settle(
+		pending: Promise<StreamedRead<Value>>,
+		isCurrent: () => boolean,
+		{ key, writes, endRefresh }: { key?: string; writes: number; endRefresh?: (outcome: 'fresh' | 'failed' | 'gone') => void }
+	): Promise<void> {
 		const read = await pending;
 		if (!isCurrent()) return;
-		this.isPending = false;
+		if (endRefresh === undefined) this.isPending = false;
 		if (read.isLoaded) {
-			this.failure = undefined;
-			this.refusal = undefined;
-			this.value = read.value;
+			if (key !== undefined) hold(key, read.value, writes);
+			endRefresh?.('fresh');
+			const draw = () => {
+				if (!isCurrent()) return;
+				this.isPending = false;
+				this.failure = undefined;
+				this.refusal = undefined;
+				this.value = read.value;
+			};
+			if (endRefresh === undefined) draw();
+			else whenAtRest(draw);
 			return;
 		}
 		const failure = await failureOf(read.response);
-		if (failure === undefined || !isCurrent()) return;
+		if (failure === undefined || !isCurrent()) {
+			endRefresh?.('gone');
+			return;
+		}
+		this.isPending = false;
+		if (endRefresh !== undefined && NOT_REFUSALS.has(failure.kind)) {
+			endRefresh('failed');
+			return;
+		}
+		endRefresh?.('gone');
+		if (key !== undefined) dropHeld(key);
 		this.value = undefined;
 		this.refusal = failure.refusal;
 		this.failure = failure.kind;
 	}
 }
+
+const NOT_REFUSALS = new Set<ErrorKind>(['unavailable', 'unreachable', 'problem']);
 
 async function failureOf(
 	response: Response | undefined

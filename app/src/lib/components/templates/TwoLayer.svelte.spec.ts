@@ -22,13 +22,15 @@ async function setup({
 	hasSelection = true,
 	withNothingChosen = false,
 	isPanelAlwaysShown = false,
-	read
+	read,
+	pendingIntro
 }: {
 	viewport?: readonly [number, number];
 	hasSelection?: boolean;
 	withNothingChosen?: boolean;
 	isPanelAlwaysShown?: boolean;
 	read?: { status: 'loading'; label: string } | { status: 'failed'; message: string };
+	pendingIntro?: typeof intro;
 } = {}) {
 	await page.viewport(...viewport);
 	return render(TwoLayer, { props: {
@@ -43,6 +45,7 @@ async function setup({
 		listHref: '/invoices',
 		listLabel: 'All invoices',
 		read,
+		pendingIntro,
 		serviceName: 'DoulaCloud'
 	} });
 }
@@ -134,6 +137,21 @@ describe('TwoLayer, while the read is not done', () => {
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
 		await expect.element(page.getByRole('status', { name: 'Loading invoices' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Millie Boyd' })).not.toBeInTheDocument();
+	});
+
+	// The Overview's first visit (#3603): the shape of the page, the day under the title, and the panel beside the list.
+	it('draws the list and the panel in their places, with what the head knows without the read', async () => {
+		const dateLine = createRawSnippet(() => ({ render: () => '<p>Wednesday, December 16</p>' }));
+		await setup({ read: { status: 'loading', label: 'Loading invoices' }, pendingIntro: dateLine });
+
+		await expect.element(page.getByText('Wednesday, December 16')).toBeVisible();
+		await expect.element(page.getByText('December 15 to January 18')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: 'New invoice' })).not.toBeInTheDocument();
+		const placeholder = page.getByRole('status', { name: 'Loading invoices' }).element().getBoundingClientRect();
+		// The panel's placeholder has no role: only the list's status is announced (case 2 of the query rule).
+		const panel = document.querySelector('.panel')!.getBoundingClientRect();
+		expect(panel.left).toBeGreaterThan(placeholder.right - 1);
+		expect(panel.height).toBeGreaterThan(0);
 	});
 
 	it('says what could not be loaded when the read failed', async () => {
