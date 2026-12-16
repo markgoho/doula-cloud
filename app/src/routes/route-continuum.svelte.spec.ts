@@ -538,7 +538,6 @@ const ROUTE_FLOORS: Readonly<Record<string, string>> = {
 	'practices/[practiceId]#waiting-table': 'Clients waiting on a reply',
 	'practices/[practiceId]/invoices#invoices-table': 'The invoice list',
 	'practices/[practiceId]/contracts#contracts-table': 'The Contracts list',
-	'practices/[practiceId]/clients#clients-table': 'The Clients list',
 	// The Engagement's tables sit in the open section's pane, about 57rem at a
 	// 1280px window (#3022; the list is 13rem since #3042, the founder's choice
 	// on #3026). Since #3034 cut the Invoices table to Invoice, Due, Amount,

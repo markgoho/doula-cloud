@@ -64,7 +64,7 @@ func flatten(pages [][]client.ListItem) []client.ListItem {
 	return all
 }
 
-func TestListHandler_OrdersBySoonestOpenDueDateWithUndatedLastAndPastFirst(t *testing.T) {
+func TestListHandler_OrdersBySoonestOpenBirthWithUndatedAfterAndPastFirst(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Due Order Practice")
 	const ownerUID = "staff-due-order-owner"
@@ -82,7 +82,7 @@ func TestListHandler_OrdersBySoonestOpenDueDateWithUndatedLastAndPastFirst(t *te
 	past, pastEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Past", "past@example.com", "active")
 	setDueDate(t, db, pastEngagement, "2020-01-01")
 
-	// Two open Engagements: the sooner date places her, whichever kind holds it.
+	// Two open Engagements: the birth places her, since a postpartum line holds no birth to wait for.
 	two, birthEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Two Open", "two@example.com", "active")
 	setDueDate(t, db, birthEngagement, "2027-02-01")
 	setDueDate(t, db, seedEngagementForClient(t, db, two, practiceID, "active", "postpartum"), "2026-12-01")
@@ -92,7 +92,7 @@ func TestListHandler_OrdersBySoonestOpenDueDateWithUndatedLastAndPastFirst(t *te
 	setDueDate(t, db, openEngagement, "2027-04-01")
 	setDueDate(t, db, seedEngagementForClient(t, db, doneEarlier, practiceID, "completed", "birth"), "2019-01-01")
 
-	// No open Engagement at all: undated, however old her completed one is.
+	// No open Engagement at all: last, however old her completed one is.
 	onlyDone, onlyDoneEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Only Done", "only-done@example.com", "completed")
 	setDueDate(t, db, onlyDoneEngagement, "2018-01-01")
 
@@ -101,14 +101,13 @@ func TestListHandler_OrdersBySoonestOpenDueDateWithUndatedLastAndPastFirst(t *te
 
 	got := listWith(t, srv.URL, session, practiceID, "?all=true")
 	dated := idsInOrder(got[:5])
-	want := []string{past, two, soon, later, doneEarlier}
+	want := []string{past, soon, two, later, doneEarlier}
 	if !slices.Equal(dated, want) {
 		t.Fatalf("dated order = %v, want %v", dated, want)
 	}
 	tail := []string{undated, onlyDone}
-	slices.Sort(tail)
 	if !slices.Equal(idsInOrder(got[5:]), tail) {
-		t.Fatalf("undated tail = %v, want %v (by id)", idsInOrder(got[5:]), tail)
+		t.Fatalf("undated tail = %v, want %v", idsInOrder(got[5:]), tail)
 	}
 
 	// Each line carries its own date, and a line without one carries none.

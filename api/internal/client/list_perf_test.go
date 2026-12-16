@@ -141,19 +141,22 @@ func TestListQueryPlanAtScale(t *testing.T) {
 		order   string
 		after   *listAfter
 	}{
-		"first page, default filter":     {listFilters{withWorkOnly: true}, orderDue, nil},
-		"later page":                     {listFilters{withWorkOnly: true}, orderDue, &middle},
-		"doula":                          {listFilters{withWorkOnly: true, doula: doulaID}, orderDue, nil},
-		"name":                           {listFilters{withWorkOnly: true, name: "client 49"}, orderDue, nil},
-		"doula, name, owes, no contract": {listFilters{withWorkOnly: true, doula: doulaID, name: "client 4", owes: true, noContract: true}, orderDue, nil},
-		"order by name, first page":      {listFilters{withWorkOnly: true}, orderName, nil},
-		"order by name, later page":      {listFilters{withWorkOnly: true}, orderNameDesc, &middleName},
-		"order by owed, first page":      {listFilters{withWorkOnly: true}, orderOwed, nil},
-		"order by owed, later page":      {listFilters{withWorkOnly: true}, orderOwed, &middleOwed},
-		"order by owed, doula":           {listFilters{withWorkOnly: true, doula: doulaID}, orderOwed, nil},
-		"order by overdue, first page":   {listFilters{withWorkOnly: true, overdueFrom: cutoff}, orderOverdue, nil},
-		"order by overdue, later page":   {listFilters{withWorkOnly: true, overdueFrom: cutoff}, orderOverdue, &middleLate},
-		"order by overdue, doula":        {listFilters{withWorkOnly: true, overdueFrom: cutoff, doula: doulaID}, orderOverdue, nil},
+		"first page, default filter":     {listFilters{scope: scopeCurrent, now: time.Now()}, orderDue, nil},
+		"later page":                     {listFilters{scope: scopeCurrent, now: time.Now()}, orderDue, &middle},
+		"doula":                          {listFilters{scope: scopeCurrent, now: time.Now(), doula: doulaID}, orderDue, nil},
+		"name":                           {listFilters{scope: scopeCurrent, now: time.Now(), name: "client 49"}, orderDue, nil},
+		"doula, name, owes, no contract": {listFilters{scope: scopeCurrent, now: time.Now(), doula: doulaID, name: "client 4", owes: true, noContract: true}, orderDue, nil},
+		"needs you, first page":          {listFilters{scope: scopeCurrent, now: time.Now(), needs: true, overdueFrom: cutoff}, orderDue, nil},
+		"needs you, doula":               {listFilters{scope: scopeCurrent, now: time.Now(), needs: true, overdueFrom: cutoff, doula: doulaID}, orderDue, nil},
+		"past, by name":                  {listFilters{scope: scopePast, now: time.Now()}, orderName, nil},
+		"order by name, first page":      {listFilters{scope: scopeCurrent, now: time.Now()}, orderName, nil},
+		"order by name, later page":      {listFilters{scope: scopeCurrent, now: time.Now()}, orderNameDesc, &middleName},
+		"order by owed, first page":      {listFilters{scope: scopeCurrent, now: time.Now()}, orderOwed, nil},
+		"order by owed, later page":      {listFilters{scope: scopeCurrent, now: time.Now()}, orderOwed, &middleOwed},
+		"order by owed, doula":           {listFilters{scope: scopeCurrent, now: time.Now(), doula: doulaID}, orderOwed, nil},
+		"order by overdue, first page":   {listFilters{scope: scopeCurrent, now: time.Now(), overdueFrom: cutoff}, orderOverdue, nil},
+		"order by overdue, later page":   {listFilters{scope: scopeCurrent, now: time.Now(), overdueFrom: cutoff}, orderOverdue, &middleLate},
+		"order by overdue, doula":        {listFilters{scope: scopeCurrent, now: time.Now(), overdueFrom: cutoff, doula: doulaID}, orderOverdue, nil},
 	} {
 		query, args := listClientsQuery(practiceID, c.filters, c.order, c.after)
 		explainWithinCeiling(t, tx, name, query, args)

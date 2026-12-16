@@ -31,6 +31,7 @@ test('A refused Practice session read leaves the Clients list and a Client recor
 		await page.getByRole('navigation').getByRole('link', { name: 'Clients' }).first().click();
 		await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/clients`));
 		await expect(refused).toBeVisible();
+		await page.getByText('More filters').click();
 		await page.getByRole('checkbox', { name: 'Also show anyone not yet in care' }).check();
 		await page.getByRole('button', { name: 'Apply' }).click();
 		await expect(page.getByRole('link', { name: 'Millie Refused' })).toBeVisible();

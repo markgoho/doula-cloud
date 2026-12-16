@@ -95,9 +95,9 @@ func TestListHandler_PagesCrossFromUpcomingBirthsIntoEndedPregnancies(t *testing
 	const ownerUID = "staff-group-boundary-owner"
 	testdb.SeedStaffAtPractice(t, db, practiceID, ownerUID, []string{ownerRole}, "employee")
 
-	// 28 upcoming births, then 5 ended pregnancies and 2 undated Clients, so
-	// the first page ends inside the ended run (position 30) and the second
-	// holds the rest, the boundary between groups 1 and 2 on the first page.
+	// 28 upcoming births, then 2 births with no due date and 5 ended pregnancies, so
+	// the first page ends inside the undated run (position 30) and the second
+	// holds the rest, the boundary between groups on the first page.
 	const upcoming, ended, undatedCount = 28, 5, 2
 	want := make([]string, upcoming)
 	for i := range upcoming {
@@ -113,7 +113,6 @@ func TestListHandler_PagesCrossFromUpcomingBirthsIntoEndedPregnancies(t *testing
 		setPregnancyEnded(t, db, engagementID, "live_birth", day.Format(time.DateOnly))
 		endedIDs[ended-1-i] = id
 	}
-	want = append(want, endedIDs...)
 	var undated []string
 	for i := range undatedCount {
 		id, _ := testdb.SeedEngagementInStatus(t, db, practiceID, "Undated", fmt.Sprintf("undated-%d@example.com", i), "active")
@@ -121,6 +120,7 @@ func TestListHandler_PagesCrossFromUpcomingBirthsIntoEndedPregnancies(t *testing
 	}
 	slices.Sort(undated)
 	want = append(want, undated...)
+	want = append(want, endedIDs...)
 
 	srv, session := newServer(t, db, ownerUID)
 	defer srv.Close()

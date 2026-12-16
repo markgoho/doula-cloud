@@ -23,9 +23,17 @@ function daysAgo(days: number): string {
 	return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 }
 
+// An instant this many days from now, a Visit still to come.
+function inDays(days: number): string {
+	return new Date(Date.now() + days * 86_400_000).toISOString();
+}
+
 export const clients: ClientListItem[] = [
 	{
 		clientId: 'client-1',
+		careGroup: 'onCall',
+		attention: 'overdue',
+		nextVisitAt: inDays(1),
 		name: 'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake',
 		email: 'anne-marie.ochieng-whitfield@example.test',
 		hasWork: true,
@@ -108,6 +116,7 @@ export const clients: ClientListItem[] = [
 	 */
 	{
 		clientId: 'client-2',
+		careGroup: 'notYet',
 		name: 'Anne-Marie Ochieng-Whitfield',
 		email: 'persephone@example.test',
 		hasWork: false,
@@ -123,6 +132,8 @@ export const clients: ClientListItem[] = [
 	 */
 	{
 		clientId: 'client-3',
+		careGroup: 'notYet',
+		attention: 'request',
 		name: 'Persephone Adebayo-Lindqvist',
 		email: 'persephone.adebayo-lindqvist@example.test',
 		hasWork: true,
@@ -143,6 +154,9 @@ export const clients: ClientListItem[] = [
 	 */
 	{
 		clientId: 'client-4',
+		careGroup: 'ongoing',
+		attention: 'reply',
+		nextVisitAt: inDays(9),
 		name: 'Wilhelmina Featherstonehaugh-Abernathy-Villiers',
 		email: 'wilhelmina.featherstonehaugh-abernathy@example.test',
 		hasWork: true,
@@ -214,12 +228,24 @@ export const asContractorWithNoClients: RouteVariant = {
  * invite, a Request of each kind, two open Engagements -- stay on the
  * hostile rows above, where the sweep still holds them inside the frame.
  */
+// Where each typical Client's care stands: a Client with nothing yet, a postpartum one, the soonest birth, the rest.
+function typicalGroup(isNotYet: boolean, kind: string, index: number): ClientListItem['careGroup'] {
+	if (isNotYet) return 'notYet';
+	if (kind === 'postpartum') return 'ongoing';
+	return index === 0 ? 'onCall' : 'dueLater';
+}
+
 const typicalClients: ClientListItem[] = TYPICAL_CLIENTS.slice(0, 8).map((person, index) => {
 	const doula = nth(TYPICAL_DOULAS, index + 2);
 	const isNew = index === 3;
 	const kind = index % 3 === 2 ? 'postpartum' : 'birth';
 	return {
 		clientId: person.clientId,
+		careGroup: typicalGroup(isNew || index === 5, kind, index),
+		...(index === 5 && { attention: 'request' as const }),
+		...(index === 1 && { attention: 'overdue' as const }),
+		...(index === 2 && { attention: 'no-doula' as const }),
+		...(!isNew && index !== 5 && { nextVisitAt: inDays(index + 1) }),
 		name: person.name,
 		email: person.email,
 		hasWork: !isNew,

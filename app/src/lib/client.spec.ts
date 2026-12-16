@@ -185,6 +185,8 @@ describe('loadClients', () => {
 			dueFrom: '2027-03-01',
 			dueTo: '2027-03-15',
 			order: 'name',
+			needs: false,
+			care: '',
 			cursor: 'next-page'
 		});
 	});
@@ -217,6 +219,8 @@ describe('loadClients', () => {
 			dueFrom: '',
 			dueTo: '',
 			order: '',
+			needs: false,
+			care: '',
 			cursor: ''
 		});
 	});

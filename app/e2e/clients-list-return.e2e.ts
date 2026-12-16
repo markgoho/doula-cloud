@@ -32,7 +32,7 @@ test('Back from a Client on the second page restores the rows, the scroll and fo
 	});
 
 	const list = `/practices/${practiceId}/clients?all=true`;
-	const rows = page.locator('tbody tr');
+	const rows = page.locator('ul.cards > li');
 
 	async function loadSecondPageAndLeave() {
 		await expect(rows).toHaveCount(30);
@@ -41,7 +41,7 @@ test('Back from a Client on the second page restores the rows, the scroll and fo
 		const row = rows.nth(BOOK - 2);
 		await row.scrollIntoViewIfNeeded();
 		await page.evaluate(() => window.scrollBy(0, 60));
-		const link = row.getByRole('link');
+		const link = row.getByRole('link').first();
 		const label = (await link.textContent())!.trim();
 		const scrollY = await page.evaluate(() => Math.round(window.scrollY));
 		expect(scrollY).toBeGreaterThan(500);
@@ -71,6 +71,10 @@ test('Back from a Client on the second page restores the rows, the scroll and fo
 
 async function enterName(page: Page) {
 	await page.getByRole('searchbox', { name: 'Name' }).fill(NAME);
-	await page.getByRole('button', { name: 'Apply' }).click();
+	// The unfiltered list is on screen with its own "Load more" while the name's first page is read,
+	// so wait for that read, not the button.
+	const named = page.waitForResponse((response) => response.url().endsWith('/clients/list') && response.request().method() === 'POST');
+	await page.getByRole('button', { name: 'Search' }).click();
+	await named;
 	await expect(page.getByRole('button', { name: 'Load more' })).toBeVisible();
 }

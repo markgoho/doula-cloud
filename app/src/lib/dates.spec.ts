@@ -4,6 +4,7 @@ import {
 	formatClockRange,
 	formatActivityDay,
 	formatActivityTimestamp,
+	formatNextVisit,
 	formatCalendarDay,
 	formatCalendarDayThisYear,
 	formatInstantThisYear,
@@ -132,6 +133,20 @@ describe('formatClockRange', () => {
 
 	it('keeps both when the run crosses noon', () => {
 		expect(formatClockRange('2026-08-13T15:58:00Z', '2026-08-13T16:03:00Z', ZONE)).toBe('11:58am to 12:03pm');
+	});
+});
+
+describe('formatNextVisit', () => {
+	const now = new Date('2026-12-15T15:00:00Z');
+
+	it.each([
+		['later today', '2026-12-15T22:30:00Z', 'Today, 5:30pm'],
+		['tomorrow', '2026-12-16T14:00:00Z', 'Tomorrow, 9:00am'],
+		['past tomorrow', '2026-12-18T15:00:00Z', 'Dec 18, 10:00am'],
+		['next year', '2027-01-04T15:00:00Z', 'Jan 4, 2027, 10:00am'],
+		['a Practice day that is not the runner day', '2026-12-16T03:30:00Z', 'Today, 10:30pm']
+	])('%s', (_name, value, want) => {
+		expect(formatNextVisit(value, 'America/New_York', now)).toBe(want);
 	});
 });
 

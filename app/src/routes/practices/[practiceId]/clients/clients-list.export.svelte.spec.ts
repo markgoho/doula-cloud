@@ -99,7 +99,7 @@ describe('the Download CSV button (#2891)', () => {
 	});
 
 	it('posts the applied narrowing, the Name from history state included, never in the address', async () => {
-		pageState.url = new URL(`${fixture.url}?owes=true&mine=true&doula=staff-2&dueFrom=2027-03-01&dueTo=2027-03-15&all=true&order=overdue`);
+		pageState.url = new URL(`${fixture.url}?owes=true&mine=true&doula=staff-2&dueFrom=2027-03-01&dueTo=2027-03-15&all=true&needs=true`);
 		pageState.state = { clientsName: 'Anne' };
 		await setup({ list: { clientCount: 16 } });
 
@@ -118,7 +118,9 @@ describe('the Download CSV button (#2891)', () => {
 			due: '',
 			dueFrom: '2027-03-01',
 			dueTo: '2027-03-15',
-			order: 'overdue'
+			order: '',
+			needs: true,
+			care: ''
 		});
 		expect(String(path)).not.toContain('Anne');
 	});

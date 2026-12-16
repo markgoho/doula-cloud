@@ -75,7 +75,7 @@ func TestListHandler_EachRowCarriesWhatTheClientOwesInAll(t *testing.T) {
 }
 
 // #3155: a Client whose only care has ended and who still owes is on the
-// default view, in "Who owe money", and in the owed order, and her Money cell
+// whole book, in "Who owe money", and in the owed order, and her Money cell
 // says what she owes.
 func TestListHandler_AClientOwingOnlyOnEndedCareIsCountedListedAndOrdered(t *testing.T) {
 	db := testdb.New(t)
@@ -90,12 +90,12 @@ func TestListHandler_AClientOwingOnlyOnEndedCareIsCountedListedAndOrdered(t *tes
 	srv, session := newServer(t, db, "staff-owner-owed-ended")
 	defer srv.Close()
 
-	for _, query := range []string{"", "?order=owed", "?owes=true"} {
+	for _, query := range []string{"?all=true", "?all=true&order=owed", "?owes=true"} {
 		wantOwed(t, owedByName(t, readClients(t, srv.URL, session, practiceID, query))["Ended Only"], 25000, 1)
 	}
 	wantExactly(t, "owes", listWith(t, srv.URL, session, practiceID, "?owes=true"), endedID, smallerID)
 
-	got := idsInOrder(readClients(t, srv.URL, session, practiceID, "?order=owed").Items)
+	got := idsInOrder(readClients(t, srv.URL, session, practiceID, "?all=true&order=owed").Items)
 	if want := []string{endedID, smallerID}; !slices.Equal(got, want) {
 		t.Fatalf("most owed first = %v, want %v", got, want)
 	}
@@ -121,7 +121,7 @@ func TestListHandler_MostOwedFirstOrdersBySumNotBySingleInvoice(t *testing.T) {
 	srv, session := newServer(t, db, "staff-owner-owed-sum")
 	defer srv.Close()
 
-	got := idsInOrder(readClients(t, srv.URL, session, practiceID, "?all=true&order=owed").Items)
+	got := idsInOrder(readClients(t, srv.URL, session, practiceID, "?order=owed").Items)
 	if want := []string{pair, single, smallPair}; !slices.Equal(got, want) {
 		t.Fatalf("most owed first = %v, want %v", got, want)
 	}
