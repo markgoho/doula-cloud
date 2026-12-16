@@ -55,6 +55,10 @@
 		 * The one action that makes the document, shown with `empty`.
 		 */
 		emptyAction?: EmptyStateAction;
+		/**
+		Takes the width the page is given, for a page that draws a side beside its main column. Otherwise the document holds the reading measure.
+		*/
+		isWide?: boolean;
 	}
 
 	let {
@@ -65,14 +69,15 @@
 		content,
 		read = LOADED_PAGE,
 		empty,
-		emptyAction
+		emptyAction,
+		isWide = false
 	}: Properties = $props();
 </script>
 
 <PageTitle page={title} {serviceName} isPending={read.status === 'loading'} />
 
 <container-l>
-	<center-l max="var(--measure)" gutters="var(--page-gutter)">
+	<center-l max={isWide ? 'none' : 'var(--measure)'} gutters="var(--page-gutter)">
 		<stack-l space="var(--space-5)">
 			{#if backHref}
 				<div class="no-print"><BackLink href={backHref} label={backLabel} /></div>

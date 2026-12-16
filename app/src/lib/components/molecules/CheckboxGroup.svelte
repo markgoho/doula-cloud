@@ -119,8 +119,12 @@
 			cursor: pointer;
 		}
 
+		.option :global(input) {
+			margin-block: calc((var(--hit-target-min) - var(--choice-size)) / 2);
+		}
+
 		.text {
-			padding-block: calc((var(--choice-size) - 1lh) / 2);
+			padding-block: calc((var(--hit-target-min) - 1lh) / 2);
 			overflow-wrap: anywhere;
 		}
 

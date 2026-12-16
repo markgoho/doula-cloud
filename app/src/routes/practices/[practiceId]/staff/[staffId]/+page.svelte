@@ -321,7 +321,7 @@
 					variant="error"
 				/>
 			{:else}
-				<Button label="Remove from this Practice" variant="destructive" onClick={() => (isRemoveOpen = true)} />
+				<div class="flush"><Button label="Remove from this Practice" variant="quiet-destructive" onClick={() => (isRemoveOpen = true)} /></div>
 			{/if}
 		</div>
 		{#if route.isOwnRecord && isOnlyOwner}

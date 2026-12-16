@@ -67,7 +67,7 @@ describe('PracticeBrowser', () => {
 		await render(PracticeBrowser, { fetcher: onePage(needy, row('p-2', 'Fine'), overdue), onsignedout: vi.fn() });
 
 		const link = page.getByRole('link', { name: /^Needy/ });
-		await expect.element(link).toHaveTextContent('Stripe not connected');
+		await expect.element(link).not.toHaveTextContent('Stripe not connected');
 		await expect.element(link).toHaveTextContent('Deletion asked for');
 		await expect.element(link).toHaveTextContent('2 open Feedback');
 		await expect.element(page.getByRole('link', { name: /^Fine/ })).not.toHaveTextContent(/Stripe|Deletion|Feedback/);

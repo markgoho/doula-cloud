@@ -33,6 +33,7 @@
 			<Button label="Back to the request you were deciding" variant="secondary" onClick={noop} />
 			<Button label="Cancel" variant="text" onClick={noop} />
 			<Button label="Remove this Doula from the Practice" variant="destructive" onClick={noop} />
+			<Button label="Remove from this Practice" variant="quiet-destructive" onClick={noop} />
 		</cluster-l>
 	</section>
 

@@ -59,11 +59,10 @@ describe('practiceNeeds', () => {
 		expect(practiceNeeds({ ...rooted, openFeedback: 0 })).toEqual([]);
 	});
 
-	it('names Stripe not connected, a deletion asked for and open Feedback', () => {
+	it('names a deletion asked for and open Feedback', () => {
 		const needy = { ...brandNew, openFeedback: 3, deletion: { standing: 'pending_deletion', ...asked } } as const;
 
 		expect(practiceNeeds(needy)).toEqual([
-			{ label: 'Stripe not connected', variant: 'warning' },
 			{ label: 'Deletion asked for', variant: 'warning' },
 			{ label: '3 open Feedback', variant: 'accent' }
 		]);

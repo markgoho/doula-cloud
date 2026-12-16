@@ -53,11 +53,6 @@ export const NEXT_VISIT_HEADING = 'Next visit';
 export const MESSAGES_HEADING = 'Messages';
 export const VISITS_HEADING = 'Visits';
 
-/** What the next-visit card says with no Visit to come. Not the Visits
- * list's own empty line; like it, this reports her list and promises
- * nobody (CB-G5). */
-export const NO_NEXT_VISIT_MESSAGE = 'No visit is booked yet.';
-
 /**
 The soonest Visit still to come, the one "Next visit" names.
 */
@@ -98,7 +93,7 @@ export interface Need {
 	kind: 'contract' | 'invoice';
 	icon: IconName;
 	status: string;
-	title: string;
+	title?: string;
 	figure?: string;
 	figureNote?: string;
 	actionLabel: string;
@@ -130,12 +125,11 @@ export function whatNeedsYou(
 		const amount = formatMoney(totalToPayCents, currency);
 		needs.push(
 			openInvoiceCount === 1
-				? { kind: 'invoice', icon: 'receipt', status: 'To pay', title: 'Invoice', figure: amount, actionLabel: 'Pay this invoice' }
+				? { kind: 'invoice', icon: 'receipt', status: 'To pay', figure: amount, actionLabel: 'Pay this invoice' }
 				: {
 						kind: 'invoice',
 						icon: 'receipt',
 						status: 'To pay',
-						title: 'Invoices',
 						figure: amount,
 						figureNote: `${openInvoiceCount} invoices`,
 						actionLabel: 'See your invoices'

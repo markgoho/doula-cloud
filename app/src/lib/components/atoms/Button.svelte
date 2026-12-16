@@ -16,7 +16,7 @@
 		 * (#2141). The full width of the panel and the same weight as the
 		 * `Link` rows beside it, which is why it takes no size scale either.
 		 */
-		variant?: 'primary' | 'secondary' | 'text' | 'destructive' | 'bare' | 'link' | 'menu';
+		variant?: 'primary' | 'secondary' | 'text' | 'destructive' | 'quiet-destructive' | 'bare' | 'link' | 'menu';
 		size?: 'sm' | 'md' | 'lg';
 		type?: 'button' | 'submit' | 'reset';
 		disabled?: boolean;
@@ -167,7 +167,7 @@
 	 * and a glyph-only button has no words to center in one.
 	 */
 	const canFillNarrow = $derived(
-		['primary', 'secondary', 'text', 'destructive'].includes(variant) && size !== 'sm' && !iconOnly
+		['primary', 'secondary', 'text', 'destructive', 'quiet-destructive'].includes(variant) && size !== 'sm' && !iconOnly
 	);
 </script>
 
@@ -259,7 +259,7 @@
 		 * looks pressed (the spinner's comment below). `bare` and `link`
 		 * have no box to outline, so they keep the faded rule above.
 		 */
-		button:is(.primary, .secondary, .destructive, .text):is(:disabled, [aria-disabled='true']):not(
+		button:is(.primary, .secondary, .destructive, .quiet-destructive, .text):is(:disabled, [aria-disabled='true']):not(
 				[aria-busy='true']
 			) {
 			opacity: 1;
@@ -360,6 +360,16 @@
 		button.destructive {
 			color: var(--color-on-primary);
 			background-color: var(--color-error);
+		}
+
+		/* An act that cannot be undone, at rest as words only: red text, a tint when hovered. The fill is for the confirm. */
+		button.quiet-destructive {
+			color: var(--color-error);
+			background-color: transparent;
+		}
+
+		button.quiet-destructive:not(:disabled, [aria-disabled='true']):hover {
+			background-color: var(--color-error-container);
 		}
 
 		button.destructive:not(:disabled, [aria-disabled='true']):hover {

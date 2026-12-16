@@ -28,6 +28,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import NavLink from '#lib/components/atoms/NavLink.svelte';
+	import AvatarMenu from '#lib/components/molecules/AvatarMenu.svelte';
 	import SignOutButton from '#lib/components/molecules/SignOutButton.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import PortalFooter from '#lib/components/organisms/PortalFooter.svelte';
@@ -95,29 +96,42 @@
 {/snippet}
 
 {#snippet account(isInDrawer: boolean)}
-	{#if name}
-		<div class="who">
-			<Avatar firstName={person.first} lastName={person.last} size="sm" />
-			<span class="who-name">{name}</span>
+	{#if isInDrawer}
+		{#if name}
+			<div class="who">
+				<Avatar firstName={person.first} lastName={person.last} size="sm" />
+				<span class="who-name">{name}</span>
+			</div>
+		{/if}
+		<div class="rows">
+			{#if accountHref}
+				<Link href={accountHref} label="Account" variant="menu" />
+			{/if}
+			{#if onOpenFeedback}
+				{@const open = onOpenFeedback}
+				<Button
+					label="Tell us what you think"
+					variant="menu"
+					onClick={() => {
+						isMoreOpen = false;
+						open();
+					}}
+				/>
+			{/if}
+			<SignOutButton {signOut} variant="menu" />
 		</div>
+	{:else}
+		<AvatarMenu
+			firstName={person.first}
+			lastName={person.last}
+			{accountHref}
+			{onOpenFeedback}
+			{signOut}
+			named
+			direction="up"
+			align="start"
+		/>
 	{/if}
-	<div class="rows">
-		{#if accountHref}
-			<Link href={accountHref} label="Account" variant="menu" />
-		{/if}
-		{#if onOpenFeedback}
-			{@const open = onOpenFeedback}
-			<Button
-				label="Tell us what you think"
-				variant="menu"
-				onClick={() => {
-					if (isInDrawer) isMoreOpen = false;
-					open();
-				}}
-			/>
-		{/if}
-		<SignOutButton {signOut} variant="menu" />
-	</div>
 {/snippet}
 
 <div class="shell">
@@ -362,9 +376,7 @@
 
 			.side .foot {
 				margin-block-start: auto;
-				padding-block: var(--space-3);
-				border-radius: var(--radius-card);
-				background-color: var(--color-surface-bright);
+				padding-inline: var(--space-3);
 			}
 
 			.topbar,

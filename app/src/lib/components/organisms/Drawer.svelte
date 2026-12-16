@@ -319,7 +319,7 @@
 		}
 
 		dialog::backdrop {
-			background-color: color-mix(in oklch, var(--color-on-surface) 50%, transparent);
+			background-color: color-mix(in oklch, var(--color-scrim) 60%, transparent);
 		}
 
 		.head {

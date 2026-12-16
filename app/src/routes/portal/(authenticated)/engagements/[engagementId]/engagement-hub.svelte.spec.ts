@@ -7,7 +7,6 @@ import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
 import { createdAt, detail, fixture, practiceName, visits } from './page.fixture.js';
 import { engagementLabel } from '#lib/clientRegister.js';
-import { NO_NEXT_VISIT_MESSAGE } from '#lib/yourCare.js';
 import { pageState } from '#testing/routePage.js';
 import { inReaderZone } from '#lib/testZone.js';
 if (!customElements.get('center-l')) registerLayoutPrimitives();
@@ -133,11 +132,11 @@ describe('Client portal Engagement hub', () => {
 		await expect.element(page.getByText(visits[0]!.doulaName, { exact: true }).first()).toBeVisible();
 	});
 
-	it('promises nothing under next visit when nothing is booked (CB-G5)', async () => {
+	it('draws no Next visit when nothing is booked (CB-G5)', async () => {
 		mockFetch(detail, [], []);
 		await render(Hub);
 
-		await expect.element(page.getByText(NO_NEXT_VISIT_MESSAGE)).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Next visit' })).not.toBeInTheDocument();
 	});
 
 	// A Contract waiting for her signature is a need, linked to its page.
@@ -197,7 +196,6 @@ describe('Client portal Engagement hub', () => {
 		await render(Hub);
 
 		await expect.element(page.getByText('Care ended', { exact: true })).toBeVisible();
-		await expect.element(page.getByText(NO_NEXT_VISIT_MESSAGE)).not.toBeInTheDocument();
 	});
 
 	it('carries a place for her birth plan, her contract and her invoices', async () => {
@@ -397,7 +395,7 @@ describe('Visits (#478)', () => {
 	it('draws no Visits list when nothing else is booked', async () => {
 		await setupVisits({ items: [] });
 
-		await expect.element(page.getByText(NO_NEXT_VISIT_MESSAGE)).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Next visit' })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('heading', { name: 'Visits' })).not.toBeInTheDocument();
 		await expect.element(page.getByText(/will be|soon|shortly|coming up/i)).not.toBeInTheDocument();
 	});
@@ -406,7 +404,6 @@ describe('Visits (#478)', () => {
 		await setupVisits({ refusal: 'no visits for you' });
 
 		await expect.element(page.getByText('no visits for you')).toBeVisible();
-		await expect.element(page.getByText(NO_NEXT_VISIT_MESSAGE)).not.toBeInTheDocument();
 	});
 
 	// The next Visit is the answer both journeys came for, so the soonest
@@ -473,12 +470,10 @@ describe('the hub while her Visits are loading (#2218)', () => {
 		const { release } = await setupHeldVisits();
 
 		await expect.element(page.getByRole('status', { name: 'Loading your care' })).toBeVisible();
-		await expect.element(page.getByText(NO_NEXT_VISIT_MESSAGE)).not.toBeInTheDocument();
 
 		release();
 
 		await expect.element(page.getByText('Thu Feb 18, 2:00pm')).toBeVisible();
-		await expect.element(page.getByText(NO_NEXT_VISIT_MESSAGE)).not.toBeInTheDocument();
 	});
 });
 

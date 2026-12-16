@@ -43,6 +43,16 @@ describe('Button.svelte', () => {
 		expect(onClick).toHaveBeenCalledOnce();
 	});
 
+	it('presses as a quiet destructive button, which has no fill at rest', async () => {
+		const { onClick } = await setup({ label: 'Remove', variant: 'quiet-destructive' });
+
+		const remove = page.getByRole('button', { name: 'Remove' });
+		expect(getComputedStyle(remove.element()).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+		await remove.click();
+
+		expect(onClick).toHaveBeenCalledOnce();
+	});
+
 	it('renders the label as visible, accessible text by default', async () => {
 		await setup({ label: 'Save' });
 
