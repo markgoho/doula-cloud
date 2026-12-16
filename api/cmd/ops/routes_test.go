@@ -29,6 +29,8 @@ var wantRoutes = []string{
 	"GET /api/practices/deleted",
 	"GET /api/practices/dormant",
 	"GET /api/credits/monthly",
+	"GET /api/costs/unit",
+	"POST /api/costs/lines",
 	"GET /api/system",
 	"GET /api/operator-log",
 	"GET /api/feedback",

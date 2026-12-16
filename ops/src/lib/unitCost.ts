@@ -1,0 +1,113 @@
+import { postAct, refusal, stepUpRefusal, type Outcome, type StepUpOutcome } from './act.ts';
+import type { FormError } from './authRefusal.ts';
+import { money } from './money.ts';
+
+export const COST_VENDOR_FIELD = 'cost-vendor';
+export const COST_KIND_FIELD = 'cost-kind';
+export const COST_KIND_TARGET = `${COST_KIND_FIELD}-platform`;
+export const COST_AMOUNT_FIELD = 'cost-amount';
+export const COST_NOTE_FIELD = 'cost-note';
+
+export type CostKind = 'platform' | 'overhead';
+export type CostSource = 'measured' | 'estimated' | 'entered';
+
+export type CostLine = {
+	vendor: string;
+	kind: CostKind;
+	source: CostSource;
+	amountCents: number | null;
+	note: string;
+	enteredBy: string | null;
+	enteredAt: string | null;
+};
+
+export type EnteredCostLine = CostLine & { month: string; amountCents: number };
+
+export type UnitCost = {
+	month: string;
+	months: string[];
+	engagements: { creditsSpent: number; granted: number };
+	revenueCents: number;
+	lines: CostLine[];
+	totals: { platformCents: number; overheadCents: number; platformComplete: boolean };
+	perEngagement: { revenueCents: number | null; platformCents: number | null; overheadCents: number | null };
+};
+
+export type CostLineAnswers = { month: string; vendor: string; kind: CostKind | undefined; amount: string; note: string };
+
+const KIND_LABELS: Record<CostKind, string> = { platform: 'Platform', overhead: 'Overhead' };
+const SOURCE_LABELS: Record<CostSource, string> = { measured: 'Measured', estimated: 'Estimated', entered: 'Entered' };
+
+export const kindLabel = (kind: CostKind): string => KIND_LABELS[kind];
+
+/**
+ * How a figure made of several lines was come by: "Measured", or "Measured and entered".
+ */
+export function sourceLabel(sources: Iterable<CostSource>): string {
+	const [first, ...rest] = [...new Set(sources)].map((source) => SOURCE_LABELS[source]);
+	return [first, ...rest.map((label) => label.toLowerCase())].join(' and ');
+}
+
+export function engagements(count: number): string {
+	return `${count} ${count === 1 ? 'Engagement' : 'Engagements'}`;
+}
+
+export const DASH = '—';
+
+export function perEngagement(cents: number | null): string {
+	return cents === null ? DASH : money(cents);
+}
+
+export async function readUnitCost(month: string | undefined, fetcher: typeof fetch = fetch): Promise<Outcome<UnitCost>> {
+	const query = month ? `?month=${encodeURIComponent(month)}` : '';
+	const response = await fetcher(`/api/costs/unit${query}`, { credentials: 'include' });
+	if (response.ok) return { kind: 'ok', value: await response.json() };
+	return refusal(response);
+}
+
+const AMOUNT = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/;
+
+/**
+ * Dollars as typed to whole cents, or undefined when it is not an amount.
+ */
+export function amountCents(input: string): number | undefined {
+	const match = AMOUNT.exec(input.trim());
+	if (!match) return undefined;
+	const dollars = Number(match[1].replaceAll(',', ''));
+	const cents = Number((match[2] ?? '').padEnd(2, '0'));
+	return dollars * 100 + cents;
+}
+
+export function costLineErrors(answers: CostLineAnswers): FormError[] {
+	const errors: FormError[] = [];
+	const vendor = answers.vendor.trim();
+	if (vendor === '') errors.push({ message: 'Enter the vendor', targetId: COST_VENDOR_FIELD });
+	else if (vendor.length > 80) errors.push({ message: 'Enter a vendor of 80 characters or fewer', targetId: COST_VENDOR_FIELD });
+	if (answers.kind === undefined) errors.push({ message: 'Select Platform or Overhead', targetId: COST_KIND_TARGET });
+	if (answers.amount.trim() === '') errors.push({ message: 'Enter the amount', targetId: COST_AMOUNT_FIELD });
+	else if (amountCents(answers.amount) === undefined) {
+		errors.push({ message: 'Enter the amount in dollars, like 1,234.56', targetId: COST_AMOUNT_FIELD });
+	}
+	if (answers.note.length > 500) errors.push({ message: 'Enter a note of 500 characters or fewer', targetId: COST_NOTE_FIELD });
+	return errors;
+}
+
+export async function sendCostLine(
+	answers: CostLineAnswers,
+	key: string,
+	fetcher: typeof fetch = fetch
+): Promise<StepUpOutcome<EnteredCostLine>> {
+	const response = await postAct(
+		'/api/costs/lines',
+		key,
+		{ month: answers.month, vendor: answers.vendor, kind: answers.kind, amountCents: amountCents(answers.amount), note: answers.note },
+		fetcher
+	);
+	if (response.ok) return { kind: 'ok', value: await response.json() };
+	return stepUpRefusal(response, {
+		vendor: COST_VENDOR_FIELD,
+		kind: COST_KIND_TARGET,
+		amountCents: COST_AMOUNT_FIELD,
+		note: COST_NOTE_FIELD
+	});
+}

@@ -20,6 +20,7 @@
 	const sections = [
 		{ label: 'Practices', href: resolve('/practices') },
 		{ label: 'Monthly Credits', href: resolve('/credits') },
+		{ label: 'Unit cost', href: resolve('/costs') },
 		{ label: 'Feedback', href: resolve('/feedback') },
 		{ label: 'Reset two-factor authentication', href: resolve('/staff') },
 		{ label: 'Signup allowlist', href: resolve('/signup-allowlist') },

@@ -41,6 +41,7 @@ const (
 	actMarkedForTesting      = "practice_marked_for_testing"
 	actUnmarkedForTesting    = "practice_unmarked_for_testing"
 	actDeletionRequested     = "practice_deletion_requested"
+	actCostLineRecorded      = "cost_line_recorded"
 )
 
 var errNoPractice = errors.New("no such practice")

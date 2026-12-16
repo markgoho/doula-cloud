@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"net/http"
@@ -45,18 +46,44 @@ func monthOf(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, businessZone)
 }
 
-// The current month is refused: no figure for it is shown anywhere.
+// The month asked for, or the last one that has ended; the current month is refused: no figure for it is shown anywhere.
+func closedMonth(w http.ResponseWriter, r *http.Request) (month, lastClosed time.Time, ok bool) {
+	lastClosed = monthOf(clock.Now(r.Context())).AddDate(0, -1, 0)
+	month = lastClosed
+	if raw := r.URL.Query().Get("month"); raw != "" {
+		parsed, err := time.ParseInLocation(monthLayout, raw, businessZone)
+		if err != nil || parsed.After(lastClosed) {
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgMonthNotClosed, map[string]string{"month": msgMonthNotClosed})
+			return month, lastClosed, false
+		}
+		month = parsed
+	}
+	return month, lastClosed, true
+}
+
+// The months that have ended, newest first, back to the one the first Practice signed up in.
+func closedMonths(ctx context.Context, tx *sql.Tx, lastClosed time.Time) ([]string, error) {
+	var firstSignup sql.NullTime
+	if err := tx.QueryRowContext(ctx, `SELECT ops_first_signup_at()`).Scan(&firstSignup); err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		return nil, fmt.Errorf("read first signup: %w", err)
+	}
+	oldest := lastClosed
+	if firstSignup.Valid && monthOf(firstSignup.Time).Before(lastClosed) {
+		oldest = monthOf(firstSignup.Time)
+	}
+	var months []string
+	for m := lastClosed; !m.Before(oldest); m = m.AddDate(0, -1, 0) {
+		months = append(months, m.Format(monthLayout))
+	}
+	return months, nil
+}
+
 func monthlyCredits(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		lastClosed := monthOf(clock.Now(r.Context())).AddDate(0, -1, 0)
-		month := lastClosed
-		if raw := r.URL.Query().Get("month"); raw != "" {
-			parsed, err := time.ParseInLocation(monthLayout, raw, businessZone)
-			if err != nil || parsed.After(lastClosed) {
-				apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgMonthNotClosed, map[string]string{"month": msgMonthNotClosed})
-				return
-			}
-			month = parsed
+		month, lastClosed, ok := closedMonth(w, r)
+		if !ok {
+			return
 		}
 
 		tx, ok := dbtx.BeginReadOnly(w, r, db)
@@ -79,18 +106,12 @@ func monthlyCredits(db *sql.DB) http.HandlerFunc {
 func readMonthlyCredits(r *http.Request, tx *sql.Tx, month, lastClosed time.Time) (monthlyCreditsRead, error) {
 	read := monthlyCreditsRead{Month: month.Format(monthLayout), Practices: []practiceMonth{}}
 
-	var firstSignup sql.NullTime
-	if err := tx.QueryRowContext(r.Context(), `SELECT ops_first_signup_at()`).Scan(&firstSignup); err != nil {
+	months, err := closedMonths(r.Context(), tx, lastClosed)
+	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return read, fmt.Errorf("read first signup: %w", err)
+		return read, err
 	}
-	oldest := lastClosed
-	if firstSignup.Valid && monthOf(firstSignup.Time).Before(lastClosed) {
-		oldest = monthOf(firstSignup.Time)
-	}
-	for m := lastClosed; !m.Before(oldest); m = m.AddDate(0, -1, 0) {
-		read.Months = append(read.Months, m.Format(monthLayout))
-	}
+	read.Months = months
 
 	rows, err := tx.QueryContext(r.Context(),
 		`SELECT id, name, credits_bought, credits_spent, bought_before, for_testing FROM ops_monthly_credits($1, $2)`,
