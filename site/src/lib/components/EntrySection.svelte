@@ -27,6 +27,9 @@ two tracks stack where the column cannot hold both.
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-3) var(--space-12);
+		padding: var(--space-6) clamp(var(--space-4), 4cqi, var(--space-10));
+		border-radius: var(--radius-card);
+		background-color: var(--color-surface-bright);
 	}
 
 	h2 {

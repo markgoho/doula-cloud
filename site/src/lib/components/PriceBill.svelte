@@ -52,7 +52,7 @@ the receipt's head, with the mark beside it.
 	   twice its own height. */
 	.bill {
 		--tooth: var(--space-3);
-		padding: var(--space-6) var(--space-6) calc(var(--space-6) + var(--tooth) * 2);
+		padding: var(--space-4) clamp(var(--space-4), 5cqi, var(--space-6)) calc(var(--space-4) + var(--tooth) * 2);
 		border-radius: var(--radius-field) var(--radius-field) 0 0;
 		background: var(--color-surface-bright);
 		mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--tooth)) 100%; /* tokens:ignore -- a mask's own transparent and opaque stops, not a color */
@@ -119,7 +119,7 @@ the receipt's head, with the mark beside it.
 	.paid td {
 		/* tokens:ignore -- the figure the receipt exists to show, past the
 		   display step, for this one receipt alone. */
-		font-size: clamp(3.25rem, 2rem + 5cqi, 4.75rem);
+		font-size: clamp(2.5rem, 1.5rem + 5cqi, 4.75rem);
 		font-weight: 700;
 		letter-spacing: -0.05em;
 		color: var(--color-primary);

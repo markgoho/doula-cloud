@@ -43,6 +43,28 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		);
 	});
 
+	it("shows a client's record as a picture with its size set, a modern format first, and a PNG to fall back on", async () => {
+		const { container } = await setup();
+		const picture = container.querySelector('picture');
+		expect(picture).not.toBeNull();
+		const image = picture?.querySelector('img');
+		expect(image?.getAttribute('alt')).toBe(
+			"A client's record in DoulaCloud: Millie Boyd, 37 weeks, due Jan 4, with the phone number, next visit, invoice, contract and birth plan together."
+		);
+		expect(image?.getAttribute('src')).toMatch(/^\/record\/.*\.png$/);
+		expect(image?.getAttribute('width')).toMatch(/^\d+$/);
+		expect(image?.getAttribute('height')).toMatch(/^\d+$/);
+		const sources = [...(picture?.querySelectorAll('source') ?? [])];
+		for (const source of sources) {
+			expect(source.getAttribute('width')).toMatch(/^\d+$/);
+			expect(source.getAttribute('height')).toMatch(/^\d+$/);
+		}
+		const types = sources.map((source) => source.getAttribute('type'));
+		expect(types).toContain('image/avif');
+		expect(types).toContain('image/webp');
+		expect(sources.some((source) => source.getAttribute('media')?.includes('prefers-color-scheme: dark'))).toBe(true);
+	});
+
 	it('leads nowhere near signup', async () => {
 		const { container } = await setup();
 		const hrefs = [...container.querySelectorAll('a')].map((link) => link.getAttribute('href') ?? '');
@@ -118,9 +140,10 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		expect(document.body.textContent).not.toMatch(/opened in January/);
 	});
 
-	it('shows no screenshot of the product', async () => {
+	it('shows exactly one picture of the product, and the picture needs no script', async () => {
 		const { container } = await setup();
-		expect(container.querySelector('img')).toBeNull();
+		expect(container.querySelectorAll('img')).toHaveLength(1);
+		expect(container.querySelectorAll(':scope picture script, :scope picture [onload]')).toHaveLength(0);
 	});
 
 	it('is found and shared: a title, a description, a canonical and the social card (#368, #3066)', async () => {

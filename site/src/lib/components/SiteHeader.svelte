@@ -67,15 +67,14 @@ needs a media query (ADR-0024).
 	nav {
 		display: flex;
 		flex-wrap: wrap;
-		column-gap: var(--space-2);
-		margin-inline-start: calc(-1 * var(--space-3));
+		margin-inline-start: calc(-1 * var(--space-2));
 	}
 
 	nav a {
 		display: inline-flex;
 		align-items: center;
 		min-block-size: var(--hit-target-min);
-		padding-inline: var(--space-3);
+		padding-inline: var(--space-2);
 		border-radius: var(--radius-pill);
 		color: var(--color-on-surface-variant);
 		font-weight: var(--font-weight-medium);

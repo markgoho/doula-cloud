@@ -42,7 +42,7 @@ the measure inside the wide column (ADR-0072).
 		flex-wrap: wrap;
 		gap: var(--space-10) var(--space-12);
 		align-items: center;
-		padding: var(--space-12) clamp(var(--space-5), 4cqi, var(--space-12));
+		padding: var(--space-12) clamp(var(--space-3), 4cqi, var(--space-12));
 		border-radius: var(--radius-panel);
 		background-color: var(--color-primary-container);
 	}
