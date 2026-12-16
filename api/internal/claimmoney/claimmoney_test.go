@@ -29,6 +29,7 @@ const (
 	nyOurs   = "New York Medicaid"
 	mcPlan   = "FIDELIS CARE"
 	unlisted = "not-in-the-rates-file"
+	noName   = "Payer not named"
 )
 
 type env struct {
@@ -155,7 +156,7 @@ func TestList_TwoSpellingsOfOnePayerAreOnePayerWithOneTotalAndTheStoredSpellingI
 	want := []claimmoney.PayerTotal{
 		{PayerName: nyOurs, TotalCents: 14375, ClaimCount: 2},
 		{PayerName: mcPlan, TotalCents: 700, ClaimCount: 1},
-		{PayerName: "Payer not named", TotalCents: 300, ClaimCount: 1},
+		{PayerName: noName, TotalCents: 300, ClaimCount: 1},
 	}
 	if fmt.Sprint(got.Payers) != fmt.Sprint(want) {
 		t.Errorf("payers = %+v, want %+v", got.Payers, want)
@@ -171,7 +172,7 @@ func TestList_TwoSpellingsOfOnePayerAreOnePayerWithOneTotalAndTheStoredSpellingI
 	for _, d := range got.Deposits {
 		names[d.TraceNumber] = d.PayerName
 	}
-	if names["TRN-1"] != nyOurs || names["TRN-2"] != nyOurs || names["TRN-3"] != mcPlan || names["TRN-4"] != "Payer not named" {
+	if names["TRN-1"] != nyOurs || names["TRN-2"] != nyOurs || names["TRN-3"] != mcPlan || names["TRN-4"] != noName {
 		t.Errorf("deposit payers = %v", names)
 	}
 	if stored := testdb.Scalar[string](t, e.DB.Admin, `SELECT payer_name FROM claim_payments WHERE trace_number = 'TRN-2'`); stored != nyAlt {
@@ -235,7 +236,7 @@ func TestList_ADenialIsNotADepositAndAMissingPayerNameIsSaid(t *testing.T) {
 
 	got := e.list("", http.StatusOK)
 
-	if len(got.Deposits) != 1 || got.Deposits[0].PayerName != "Payer not named" || got.Deposits[0].PaidOn != "2027-03-20" {
+	if len(got.Deposits) != 1 || got.Deposits[0].PayerName != noName || got.Deposits[0].PaidOn != "2027-03-20" {
 		t.Fatalf("deposits = %+v", got.Deposits)
 	}
 }
