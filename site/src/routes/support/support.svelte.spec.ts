@@ -53,12 +53,9 @@ describe('/support', () => {
 		await expect.element(testPage.getByText('hello@doula.cloud')).toBeVisible();
 	});
 
-	it('says it opens in January 2027 as a beta, with a mailto link to the founder (#3136)', async () => {
+	it('says DoulaCloud opened in January 2027, as the home page does (#284)', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText('opens in January 2027 as a beta.', { exact: false })).toBeVisible();
-		await expect
-			.element(testPage.getByRole('link', { name: 'email me' }))
-			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
+		await expect.element(testPage.getByText('DoulaCloud opened in January 2027.')).toBeVisible();
 	});
 
 	it('carries the site footer, and one contentinfo landmark', async () => {
