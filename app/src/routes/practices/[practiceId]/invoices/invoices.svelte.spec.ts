@@ -271,3 +271,30 @@ describe('a Practice Clients cannot pay by card', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Connect Stripe on Getting paid' })).toBeVisible();
 	});
 });
+
+describe('what is owed, and who it is for (#3556)', () => {
+	it('says what is owed and what is overdue as two short facts', async () => {
+		await setup();
+
+		await expect.element(testPage.getByRole('term').filter({ hasText: 'Owed' }).first()).toBeVisible();
+		await expect.element(testPage.getByText('$6,300.00')).toBeVisible();
+		await expect.element(testPage.getByRole('term').filter({ hasText: 'Overdue' })).toBeVisible();
+	});
+
+	it('leaves Overdue out when none is late', async () => {
+		const page = pageOf([owed]);
+		await setup({ groups: { ...groupsOf({ owed: [owed] }).groups, overdue: { ...page, items: [], overdueCents: 0 } } });
+
+		await expect.element(testPage.getByRole('term').filter({ hasText: 'Overdue' })).not.toBeInTheDocument();
+	});
+
+	it('pages until it finds an Invoice on a later page, and opens it', async () => {
+		const later = { ...late, id: 'inv-later', clientName: 'Later Person' };
+		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([later])));
+		at('?invoice=inv-later');
+
+		await setup({ groups: { ...data.groups, closed: pageOf([closed], true) } });
+
+		await expect.element(testPage.getByRole('link', { name: /Later Person/ })).toHaveAttribute('aria-current', 'true');
+	});
+});

@@ -11,7 +11,6 @@ import {
 	invoiceRowStatusVariant,
 	invoiceRowStatusIcon,
 	invoiceMoneyState,
-	invoicesResultSummary,
 	invoiceStateBadge,
 	invoiceStatusLabel,
 	invoiceStatusVariant,
@@ -161,23 +160,6 @@ describe('invoiceStateBadge (DESIGN.md, "Money is said once")', () => {
 			expect(invoiceStateBadge({ status, daysOverdue: 0 })).toBeUndefined();
 		}
 		expect(invoiceStateBadge({ status: 'open', daysOverdue: 4, paymentProcessing: true })).toBeUndefined();
-	});
-});
-
-describe('invoicesResultSummary with a search (#2746)', () => {
-	const counts = { invoiceCount: 35, outstandingCount: 17, overdueCount: 7 };
-
-	it('says the words looked for, and no "of how many", since the counts are the book', () => {
-		expect(invoicesResultSummary('all', 30, true, counts, '0012')).toBe('Showing the first 30 Invoices matching "0012", newest first.');
-		expect(invoicesResultSummary('unpaid', 2, false, counts, 'Quinn')).toBe(
-			'Showing 2 unpaid Invoices matching "Quinn", earliest payment due first.'
-		);
-		expect(invoicesResultSummary('overdue', 1, false, counts, 'Quinn')).toBe('Showing 1 overdue Invoice matching "Quinn", longest overdue first.');
-	});
-
-	it('says when nothing matched', () => {
-		expect(invoicesResultSummary('all', 0, false, counts, 'Zelda')).toBe('No Invoice matches "Zelda".');
-		expect(invoicesResultSummary('overdue', 0, false, counts, 'Zelda')).toBe('No overdue Invoice matches "Zelda".');
 	});
 });
 

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { jsonResponse } from './testResponse.js';
 import {
 	INVOICE_GROUPS,
-	invoiceGroupOf,
 	invoiceRowLine,
 	loadInvoiceGroups,
 	practiceInvoicesPath,
@@ -36,18 +35,6 @@ function recordingFetcher() {
 	};
 	return { calls, fetcher };
 }
-
-describe('the group an Invoice is drawn in', () => {
-	it.each([
-		['open and late', { status: 'open', daysOverdue: 3 }, 'overdue'],
-		['open and not late', { status: 'open', daysOverdue: 0 }, 'owed'],
-		['paid', { status: 'paid', daysOverdue: 0 }, 'paid'],
-		['void', { status: 'void', daysOverdue: 0 }, 'closed'],
-		['written off', { status: 'uncollectible', daysOverdue: 0 }, 'closed']
-	] as const)('puts an Invoice that is %s in %s', (_name, standing, group) => {
-		expect(invoiceGroupOf(standing)).toBe(group);
-	});
-});
 
 describe('the line under a name', () => {
 	it('says how late, when payment is due, when it was paid, or the state', () => {

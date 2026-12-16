@@ -9,14 +9,12 @@
 
 import type { ClaimPaymentsPage } from './claimPayments.js';
 import type { Fetcher } from './fetcher.js';
-import type { ColumnOrder } from './headingOrder.js';
 import type { IconName } from './components/atoms/Icon/manifest.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { formatCalendarDay, formatCalendarDayThisYear } from './dates.js';
+import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { formatMoney } from './money.js';
-import { sentPeriodQuery, sentPeriodWords, SENT_PERIOD_RULER, type SentDays, type SentPeriod } from './sentPeriod.js';
 
 export interface Invoice {
 	id: string;
@@ -215,33 +213,15 @@ export interface PracticeInvoiceGroupsData {
 }
 
 /**
- * The group an Invoice is drawn in, by the rule the BFF splits the book by.
- */
-export function invoiceGroupOf(invoice: Pick<PracticeInvoice, 'status' | 'daysOverdue'>): InvoiceGroup {
-	if (invoice.status === 'paid') return 'paid';
-	if (invoice.status !== 'open') return 'closed';
-	return invoice.daysOverdue > 0 ? 'overdue' : 'owed';
-}
-
-/**
  * The short line under a name in the list: how late, when payment is due,
  * or when it was paid. A closed Invoice says its state.
  */
 export function invoiceRowLine(invoice: PracticeInvoice, group: InvoiceGroup, timeZone: string): string {
 	if (invoice.paymentProcessing) return PAYMENT_ON_ITS_WAY_STATUS;
 	if (group === 'overdue') return `${invoice.daysOverdue} ${invoice.daysOverdue === 1 ? 'day' : 'days'}`;
-	if (group === 'paid' && invoice.paidOn) return `Paid ${formatCalendarDayThisYear(invoice.paidOn, timeZone)}`;
-	if (group === 'owed') return `Due ${formatCalendarDayThisYear(invoice.dueOn, timeZone)}`;
+	if (group === 'paid' && invoice.paidOn) return `Paid ${formatCalendarDayNear(invoice.paidOn, timeZone)}`;
+	if (group === 'owed') return `Due ${formatCalendarDayNear(invoice.dueOn, timeZone)}`;
 	return invoiceStatusLabel(invoice.status);
-}
-
-/**
- * The view an address names: `?show=unpaid` or `?show=overdue`, which is
- * also what the filter bar's radios submit with no script running.
- */
-export function invoicesViewOf(search: Pick<URLSearchParams, 'get'>): InvoicesView {
-	const shown = search.get('show');
-	return shown === 'unpaid' || shown === 'overdue' ? shown : 'all';
 }
 
 /**
@@ -270,98 +250,6 @@ const INVOICE_ORDERS: Record<NamedInvoiceOrder, { label: string; words: string; 
 };
 
 const INVOICE_ORDER_NAMES = Object.keys(INVOICE_ORDERS) as NamedInvoiceOrder[];
-
-/**
- * The order the BFF reads a view in when no order is named.
- */
-export function invoiceViewOrder(view: InvoicesView): NamedInvoiceOrder {
-	return view === 'all' ? 'sent-newest' : 'due-earliest';
-}
-
-/**
- * The order an address names for a view: an unknown name, and the name of
- * the view's own order, are the empty order, so a link never carries what
- * the view does anyway.
- */
-export function invoiceOrderOf(search: Pick<URLSearchParams, 'get'>, view: InvoicesView): InvoiceOrder {
-	const named = search.get('order');
-	const order = INVOICE_ORDER_NAMES.find((name) => name === named);
-	return order ? orderForView(order, view) : '';
-}
-
-/**
- * An order as the view carries it: the view's own order is the empty one.
- */
-export function orderForView(order: InvoiceOrder, view: InvoicesView): InvoiceOrder {
-	return order === invoiceViewOrder(view) ? '' : order;
-}
-
-/**
- * The Order select's options for a view: the empty one says the view's own
- * order in words, and the other five follow; the view's own is not offered
- * twice.
- */
-export function invoiceOrderOptions(view: InvoicesView): { value: InvoiceOrder; label: string }[] {
-	const own = invoiceViewOrder(view);
-	return [
-		{ value: '', label: INVOICE_ORDERS[own].label },
-		...INVOICE_ORDER_NAMES
-			.filter((order) => order !== own)
-			.map((order) => ({ value: order, label: INVOICE_ORDERS[order].label }))
-	];
-}
-
-/**
- * The column an order sorts on, for the table's header.
- */
-export function invoiceOrderedBy(order: InvoiceOrder, view: InvoicesView): { column: string; direction: 'ascending' | 'descending' } {
-	const { column, direction } = INVOICE_ORDERS[order || invoiceViewOrder(view)];
-	return { column, direction };
-}
-
-/**
- * The orders each column's heading asks for (#2955); the first for a column is what a press asks for.
- */
-export const INVOICE_COLUMN_ORDERS: readonly ColumnOrder[] = INVOICE_ORDER_NAMES.map((order) => ({
-	order,
-	column: INVOICE_ORDERS[order].column,
-	direction: INVOICE_ORDERS[order].direction
-}));
-
-/**
- * The query string that names a view and an order, empty for the whole
- * book in its own order.
- */
-export function invoicesViewQuery(view: InvoicesView, order: InvoiceOrder = '', period?: SentPeriod): string {
-	const query = new URLSearchParams();
-	if (view !== 'all') query.set('show', view);
-	if (order) query.set('order', order);
-	for (const [name, value] of sentPeriodQuery(period)) query.set(name, value);
-	const text = query.toString();
-	return text ? `?${text}` : '';
-}
-
-/** What the Practice-wide Invoice route's `load` hands its page: one page
- * of the book, plus which view it was read under (#768, #2746). The view
- * lives in the URL rather than in the page's memory, and every later page
- * has to ask for the same one. */
-export interface PracticeInvoiceListData extends PracticeInvoicePage {
-	view: InvoicesView;
-	order: InvoiceOrder;
-	/**
-	 * The period the address named, and the two days it was read as in the
-	 * Practice's zone (#2871), which every later page asks for again.
-	 */
-	period?: SentPeriod;
-	days?: SentDays;
-	now?: Date;
-	/**
-	 * What payers paid in the same days (#3477), read beside the list for an
-	 * Owner or an Admin; it resolves to nothing when the read fails, so the
-	 * Client totals never wait on it or fail with it.
-	 */
-	payerPayments?: Promise<ClaimPaymentsPage | undefined>;
-}
 
 /** The Practice-wide Invoice list's path -- exported so the route's
  * `load` can call `apiFetch` on it directly and handle 401/403 the way
@@ -886,24 +774,6 @@ export function invoiceStatusLabel(status: string): string {
 	return invoiceStatusLabels[status] ?? status;
 }
 
-/** Which Badge variant each status wears (#2059), kept beside the labels
- * so a status and its color are decided in one place. Owed (the stored
- * 'open') is money not yet due, which asks nothing of the reader, so it is
- * neutral (#2891); it turns red as Overdue when it is late. Written off (the
- * stored 'uncollectible') is a collection that failed, so it is the error
- * (red means late or failed, and nothing else); Void is settled with no
- * money moving, so it is neutral. An unknown status is neutral
- * too. */
-const invoiceStatusVariants: Record<string, 'success' | 'error' | 'neutral'> = {
-	open: 'neutral',
-	paid: 'success',
-	uncollectible: 'error'
-};
-
-export function invoiceStatusVariant(status: string): 'accent' | 'warning' | 'success' | 'error' | 'neutral' {
-	return invoiceStatusVariants[status] ?? 'neutral';
-}
-
 /** The one Contract status an Invoice may be raised against -- mirrors
  * the Go BFF's one declaration of the precondition
  * (contracts.TransitionBill, api/internal/contracts/lifecycle.go, #275).
@@ -983,6 +853,20 @@ export function invoiceRefundedLine(invoice: InvoiceStanding & { refundedCents?:
 	const refunded = invoice.refundedCents ?? 0;
 	if (invoice.status !== 'paid' || invoice.paymentProcessing || refunded <= 0) return undefined;
 	return `${formatAmount(refunded)} refunded`;
+}
+
+/** Which Badge variant each status wears (#2059), kept beside the labels
+ * so a status and its color are decided in one place. Owed (the stored
+ * 'open') is neutral (#2891); Written off (the stored 'uncollectible') is
+ * the error; Void is neutral, and so is an unknown status. */
+const invoiceStatusVariants: Record<string, 'success' | 'error' | 'neutral'> = {
+	open: 'neutral',
+	paid: 'success',
+	uncollectible: 'error'
+};
+
+export function invoiceStatusVariant(status: string): 'accent' | 'warning' | 'success' | 'error' | 'neutral' {
+	return invoiceStatusVariants[status] ?? 'neutral';
 }
 
 /** The Badge variant beside invoiceRowStatusLabel: Overdue is the error,
@@ -1091,28 +975,6 @@ export function invoiceMoneyState(
 	return { word: invoiceStateWord(invoice), variant: invoiceStateBadge(invoice) };
 }
 
-/** The one day the Invoices list's Date cell says for a row (#768, #2746):
- * the day payment is due while it can still be paid, and the day it was
- * paid once it is. A void or written-off Invoice has neither.
- *
- * "Payment due", never a bare "due": in this domain a due date is the
- * pregnancy's (ADR-0015), and the two must not share a word. */
-export function invoiceDateLine(
-	invoice: Pick<PracticeInvoice, 'status' | 'dueOn' | 'paidOn'>
-): { lead: 'Paid' | 'Payment due'; day: string; on: string } | undefined {
-	if (invoice.paidOn) return { lead: 'Paid', day: formatCalendarDay(invoice.paidOn), on: invoice.paidOn };
-	if (invoice.status === 'open') {
-		return { lead: 'Payment due', day: formatCalendarDay(invoice.dueOn), on: invoice.dueOn };
-	}
-	return undefined;
-}
-
-const VIEW_ORDER: Record<InvoicesView, string> = {
-	all: 'newest first',
-	unpaid: 'earliest payment due first',
-	overdue: 'longest overdue first'
-};
-
 /**
  * An order the reader chose, in the words the result line ends on.
  */
@@ -1120,68 +982,6 @@ export function invoiceOrderPhrase(name: string): string | undefined {
 	const named = INVOICE_ORDER_NAMES.find((order) => order === name);
 	return named && INVOICE_ORDERS[named].words;
 }
-
-// The words the line ends on: the view's own, or the order the reader chose.
-function orderWords(view: InvoicesView, order: InvoiceOrder): string {
-	return order === '' ? VIEW_ORDER[view] : INVOICE_ORDERS[order].words;
-}
-
-/**
- * The Invoices list's result line, the status of its filter bar (#2746):
- * how many rows are on screen, of how many the view holds, which view, and
- * in what order. `shown` grows with each "Load more", so the line says how
- * far through the list the reader is.
- *
- * A search (a reference, or a Client's name) is said in the line, in the
- * words typed. The book's counts are not counts of what matched, so a
- * searched line says no "of how many".
- */
-export function invoicesResultSummary(
-	view: InvoicesView,
-	shown: number,
-	hasMore: boolean,
-	counts: Pick<PracticeInvoicePage, 'invoiceCount' | 'outstandingCount' | 'overdueCount'>,
-	search = '',
-	order: InvoiceOrder = '',
-	days?: SentDays
-): string {
-	const words = orderWords(view, order);
-	const kind = view === 'all' ? '' : `${view} `;
-	const sent = days ? ` sent ${sentPeriodWords(days)}` : '';
-	if (search) {
-		if (shown === 0) return `No ${kind}Invoice${sent} matches "${search}".`;
-		const matching = `matching "${search}"`;
-		if (hasMore) return `Showing the first ${shown} ${kind}Invoices${sent} ${matching}, ${words}.`;
-		if (shown === 1) return `Showing 1 ${kind}Invoice${sent} ${matching}, ${words}.`;
-		return `Showing ${shown} ${kind}Invoices${sent} ${matching}, ${words}.`;
-	}
-	if (shown === 0) {
-		if (days) return `No ${kind}Invoices${sent}.`;
-		return view === 'all' ? 'No Invoices yet.' : `No Invoice is ${view}.`;
-	}
-	const total = { all: counts.invoiceCount, unpaid: counts.outstandingCount, overdue: counts.overdueCount }[view];
-	if (hasMore) return `Showing the first ${shown} of ${Math.max(total, shown)} ${kind}Invoices${sent}, ${words}.`;
-	if (shown === 1) return `Showing 1 ${kind}Invoice${sent}, ${words}.`;
-	return `Showing ${shown} ${kind}Invoices${sent}, ${words}.`;
-}
-
-/**
- * The one line over the totals while a period is applied (#2871): whose
- * figures they are, since they count only what was sent in it.
- */
-export function invoiceTotalsNote(days: SentDays): string {
-	return `Totals for Invoices sent ${sentPeriodWords(days)}.`;
-}
-
-/** The longest wording the result line can say, which the filter bar
- * reserves room for so the list does not move when the line changes. */
-export const INVOICES_RESULT_RULER = (['all', 'unpaid', 'overdue'] as const)
-	.flatMap((view) =>
-		(['', ...Object.keys(INVOICE_ORDERS)] as InvoiceOrder[]).map((order) =>
-			invoicesResultSummary(view, 999, true, { invoiceCount: 9999, outstandingCount: 9999, overdueCount: 9999 }, '', order, SENT_PERIOD_RULER)
-		)
-	)
-	.toSorted((a, b) => b.length - a.length)[0];
 
 /** A Practice's payment terms (#768): how many days after an Invoice is
  * raised it falls due. `isDefault` is true when the Practice has never

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import { closeOnLinkPress } from '#lib/closeOnLinkPress.js';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
@@ -43,6 +44,11 @@
 		 * has no room below it, so it opens above.
 		 */
 		direction?: 'down' | 'up';
+		/*
+		 * A button pressed in the panel shuts it, as a link does, for a menu
+		 * of acts that each do their work where the page is.
+		 */
+		closesOnButtonPress?: boolean;
 		children: Snippet;
 	}
 
@@ -54,6 +60,7 @@
 		visual,
 		align = 'end',
 		direction = 'down',
+		closesOnButtonPress = false,
 		children
 	}: Properties = $props();
 
@@ -105,6 +112,15 @@
 	 * out) is left to its own handler.
 	 */
 	const hideOnLinkPress = closeOnLinkPress<HTMLDivElement>((panel) => panel.hidePopover());
+
+	const hideOnButtonPress: Attachment<HTMLDivElement> = (panel) => {
+		if (!closesOnButtonPress) return;
+		function handleClick(event: MouseEvent) {
+			if (event.target instanceof Element && event.target.closest('button')) panel.hidePopover();
+		}
+		panel.addEventListener('click', handleClick);
+		return () => panel.removeEventListener('click', handleClick);
+	};
 </script>
 
 <div class="menu" bind:this={menu} style:anchor-name={anchorName}>
@@ -127,6 +143,7 @@
 		onbeforetoggle={handleBeforeToggle}
 		ontoggle={handleToggle}
 		{@attach hideOnLinkPress}
+		{@attach hideOnButtonPress}
 	>
 		{@render children()}
 	</div>
