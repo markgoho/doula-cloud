@@ -102,7 +102,7 @@
 	-->
 	<div class="summary" bind:this={summary} tabindex="-1">
 		<div role="alert">
-			<stack-l space="var(--space-3)">
+			<div class="stack-l summary-stack">
 				<!--
 					The heading is fixed. It is not the server's text and not a
 					variant: a reader who has seen it once knows what the box
@@ -130,7 +130,7 @@
 						</li>
 					{/each}
 				</ul>
-			</stack-l>
+			</div>
 		</div>
 	</div>
 {/if}
@@ -157,6 +157,10 @@
 		.summary:focus {
 			outline: var(--focus-ring-width) solid var(--color-error);
 			outline-offset: var(--focus-ring-offset);
+		}
+
+		.summary-stack {
+			gap: var(--space-3);
 		}
 
 		ul {
