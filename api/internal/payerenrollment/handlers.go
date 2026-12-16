@@ -418,6 +418,7 @@ func apply(ctx context.Context, tx *sql.Tx, e clearinghouse.Enrollment) error {
 	}
 	day, err := practiceToday(ctx, tx, practiceID)
 	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
 	if _, err := tx.ExecContext(ctx,
