@@ -1,7 +1,7 @@
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { loadPracticeContracts, type ContractListItem } from './contract.js';
-import { formatCalendarWeekdayDay, formatScheduledVisit } from './dates.js';
+import { formatCalendarDayThisYear, formatCalendarWeekdayDay, formatScheduledVisit, weeksAlong } from './dates.js';
 import type { NoDoulaItem } from './practiceLanding.js';
 import type { PendingRequestItem } from './engagementRequest.js';
 import type { ConsultationRequestItem } from './consultationRequest.js';
@@ -10,6 +10,7 @@ import { formatAmount, loadPracticeInvoices, type PracticeInvoice } from './invo
 import { type Roster, type RosterWindow, type UnreachableGap } from './onCall.js';
 import { dayIn } from './zonedTime.js';
 import type { Offer } from './offer.js';
+import type { BackupBirth } from './findBackup.js';
 import type { BillingNeeds } from './billingNeeds.js';
 import { dateLine, rejectionLine, taskLine } from './billingNeeds.js';
 import { addDays } from './dayRange.js';
@@ -27,12 +28,20 @@ interface NeedBase {
 	*/
 	lead: { person: { name: string; id: string } } | { icon: IconName };
 	amount?: string;
+	/**
+	The due day of the birth behind the name, so a panel can say the weeks along.
+	*/
+	dueDate?: string;
 }
 
 export type Need = NeedBase &
 	(
-		| { kind: 'cover'; engagementId: string; clientId?: string; window: RosterWindow }
-		| { kind: 'away'; days: { from: string; to: string }; gaps: UnreachableGap[] }
+		| {
+				kind: 'cover';
+				engagementId: string;
+				window: RosterWindow;
+		  }
+		| { kind: 'away'; days: { from: string; to: string }; gaps: UnreachableGap[]; births: BackupBirth[] }
 		| { kind: 'noDoula'; item: NoDoulaItem }
 		| { kind: 'messages'; engagementId: string; clientId: string; newCount: number; lastMessageAt: string }
 		| { kind: 'invoice'; invoice: PracticeInvoice }
@@ -51,6 +60,7 @@ export interface WaitingMessage {
 	clientName: string;
 	lastMessageAt: string;
 	newCount: number;
+	dueDate?: string;
 }
 
 export interface NeedInputs {
@@ -111,6 +121,18 @@ export function awayWords(startsAt: string, endsAt: string, timeZone: string): s
 	return `${month(from)} ${number(from)} to ${month(to)} ${number(to)}`;
 }
 
+const LAST_PREGNANCY_WEEK = 42;
+
+/**
+The weeks along and the due day, as one short line under a Client's name: "37 weeks, due Jan 4".
+*/
+export function dueLine(dueDate: string | null | undefined, timeZone: string, now: Date): string | undefined {
+	if (!dueDate) return undefined;
+	const weeks = weeksAlong(dueDate, timeZone, now);
+	const due = formatCalendarDayThisYear(dueDate, timeZone, now);
+	return weeks === undefined || weeks > LAST_PREGNANCY_WEEK ? `Due ${due}` : `${plural(weeks, 'week', 'weeks')}, due ${due}`;
+}
+
 function coverStatus(window: RosterWindow, timeZone: string, now: Date): string {
 	if (window.noDoula) return 'No Doula';
 	if (window.tonight?.isNobody) return 'Nobody on call tonight';
@@ -156,7 +178,20 @@ export function needsFrom(input: NeedInputs): Need[] {
 			tone: 'attention',
 			lead: { icon: 'calendar-x' },
 			days: { from: dayIn(new Date(first.startsAt), timeZone), to: dayIn(new Date(first.endsAt), timeZone) },
-			gaps
+			gaps,
+			births: gaps.flatMap((gap) => {
+				const dueDate = input.roster?.windows.find((window) => window.engagementId === gap.engagementId)?.dueDate;
+				if (!dueDate) return [];
+				return [
+					{
+						engagementId: gap.engagementId,
+						clientName: gap.clientName,
+						dueDate,
+						start: dayIn(new Date(gap.startsAt), timeZone),
+						end: dayIn(new Date(gap.endsAt), timeZone)
+					}
+				];
+			})
 		});
 	}
 
@@ -171,6 +206,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 			status: coverStatus(window, timeZone, now),
 			tone: 'attention',
 			lead: { icon: window.noDoula ? 'user-plus' : 'phone-x' },
+			dueDate: window.dueDate ?? undefined,
 			engagementId: window.engagementId,
 			window
 		});
@@ -198,6 +234,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 			status: MESSAGE_STATUS(message.newCount),
 			tone: 'attention',
 			lead: { person: { name: message.clientName, id: message.clientId } },
+			dueDate: message.dueDate,
 			engagementId: message.engagementId,
 			clientId: message.clientId,
 			newCount: message.newCount,
@@ -215,6 +252,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 			tone: 'overdue',
 			lead: { person: { name: invoice.clientName, id: invoice.clientId } },
 			amount: formatAmount(invoice.amountCents),
+			dueDate: invoice.engagementDueDate,
 			invoice
 		});
 	}
@@ -268,6 +306,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 			status: 'Contract unsigned',
 			tone: 'neutral',
 			lead: { person: { name: contract.clientName, id: contract.clientId } },
+			dueDate: contract.engagementKind === 'birth' && !contract.pregnancyEndedOn ? contract.dueDate : undefined,
 			contract
 		});
 	}
@@ -308,7 +347,36 @@ export function needsFrom(input: NeedInputs): Need[] {
 		});
 	}
 
-	return needs;
+	return leadWithEveryKind(needs);
+}
+
+/**
+How many rows the list shows before "Show more".
+*/
+export const NEEDS_SHOWN = 8;
+
+const GAP_KINDS = new Set<Need['kind']>(['away', 'cover', 'noDoula']);
+const GAPS_LEADING = 3;
+
+const kindGroup = (need: Need): string => (GAP_KINDS.has(need.kind) ? 'gap' : need.kind);
+
+/**
+Most pressing first still, but a kind that has many rows, fourteen overdue Invoices say, does not fill
+the rows the list shows and bury an unsigned Contract or a request under "Show more". The shown rows
+take up to three gaps, then one of each other kind in order of how pressing it is, then a second of
+each, and so on; the rest follow in their own order.
+*/
+export function leadWithEveryKind(needs: readonly Need[]): Need[] {
+	const seen = new Map<string, number>();
+	const ranked = needs.map((need, index) => {
+		const group = kindGroup(need);
+		const place = seen.get(group) ?? 0;
+		seen.set(group, place + 1);
+		return { index, round: group === 'gap' ? Math.floor(place / GAPS_LEADING) : place };
+	});
+	const leading = ranked.toSorted((a, b) => a.round - b.round || a.index - b.index).slice(0, NEEDS_SHOWN);
+	const taken = new Set(leading.map((each) => each.index));
+	return [...needs.filter((_, index) => taken.has(index)), ...needs.filter((_, index) => !taken.has(index))];
 }
 
 export interface OverviewVisit {

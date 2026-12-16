@@ -3,9 +3,9 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatCalendarDay, formatCalendarDayThisYear, formatInstant } from '#lib/dates.js';
 	import { remindContract } from '#lib/contract.js';
-	import { formatAmount } from '#lib/invoice.js';
+	import { formatAmount, paymentRecordedMessage, recordPayment, type RecordPaymentInput } from '#lib/invoice.js';
 	import { kindLabel } from '#lib/engagementRequest.js';
-	import { nameOnly, type Need } from '#lib/overview.js';
+	import { dueLine, nameOnly, type Need } from '#lib/overview.js';
 	import { CONNECT_STATUS_BADGES } from '#lib/payments.js';
 	import type { ConnectHealth } from '#lib/practiceLanding.js';
 	import { decideOffer, type DecisionOutcome } from '#lib/offer.js';
@@ -14,10 +14,14 @@
 	import IconCircle from '#lib/components/atoms/IconCircle.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Text from '#lib/components/atoms/Text.svelte';
+	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import OfferInbox from '#lib/components/organisms/OfferInbox.svelte';
+	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
 	import PanelHeader from '#lib/components/molecules/PanelHeader.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+	import FindBackupDrawer from './on-call/FindBackupDrawer.svelte';
+	import CoverGap from './CoverGap.svelte';
+	import type { PracticeSession } from './+layout.js';
 	import MessagesPanel from './MessagesPanel.svelte';
 
 	interface Properties {
@@ -26,6 +30,11 @@
 		practiceName: string;
 		timeZone: string;
 		isOneDoula: boolean;
+		/**
+		An Owner or an Admin: the only readers who can put a Doula on call, find a backup or record a payment.
+		*/
+		canAct: boolean;
+		session: PracticeSession;
 		connect?: ConnectHealth;
 		isFocusedOnAppear: boolean;
 		onResolved: (id: string, message: string) => void;
@@ -40,6 +49,8 @@
 		practiceName,
 		timeZone,
 		isOneDoula,
+		canAct,
+		session,
 		connect,
 		isFocusedOnAppear,
 		onResolved,
@@ -89,10 +100,16 @@
 		return resolve('/practices/[practiceId]/staff/[staffId]/program-enrollments', { ...base, staffId: current.staffId! });
 	}
 
-	function ownerAsk(isOwner: boolean): string {
-		return isOwner
-			? 'Clients cannot pay you by card yet. To take card payments, connect Stripe. It takes about fifteen minutes, and then Stripe reviews your details.'
-			: 'Clients cannot pay this Practice by card yet. A Practice Owner has to connect Stripe.';
+	const now = new Date();
+	const weeksLine = $derived(dueLine(need.dueDate, timeZone, now));
+
+	let isRecording = $state(false);
+	let isBackupOpen = $state(false);
+
+	async function confirmPayment(invoice: Extract<Need, { kind: 'invoice' }>['invoice'], input: RecordPaymentInput) {
+		await recordPayment(apiFetchWithSession, practiceId, invoice.id, input);
+		isRecording = false;
+		onResolved(need.id, paymentRecordedMessage(invoice.amountCents, input.method, input.paidOn));
 	}
 </script>
 
@@ -118,7 +135,7 @@
 <stack-l space="var(--space-6)">
 	{#if need.kind === 'messages'}
 		{#snippet open()}{@render recordLink(clientHref(need.clientId))}{/snippet}
-		<PanelHeader name={need.name} line={need.status} {lead} actions={open} {isFocusedOnAppear} />
+		<PanelHeader name={need.name} line={weeksLine ?? need.status} {lead} actions={open} {isFocusedOnAppear} />
 		<MessagesPanel
 			{practiceId}
 			engagementId={need.engagementId}
@@ -129,10 +146,10 @@
 		/>
 	{:else if need.kind === 'invoice'}
 		{@const invoice = need.invoice}
-		{#snippet open()}{@render recordLink(`${engagementHref(invoice.engagementId)}#invoices`, 'Open invoice')}{/snippet}
+		{#snippet open()}{@render recordLink(`${engagementHref(invoice.engagementId)}#invoice-${invoice.id}`, 'Open record')}{/snippet}
 		<PanelHeader
 			name={need.name}
-			line={`Invoice ${invoice.reference}`}
+			line={weeksLine ?? `Invoice ${invoice.reference}`}
 			badge={{ label: need.status, variant: 'error', icon: 'receipt' }}
 			{lead}
 			{isFocusedOnAppear}
@@ -142,12 +159,35 @@
 			{ label: 'Sent', icon: 'paper-plane-tilt', value: `Sent ${day(invoice.raisedOn)}` },
 			{ label: 'Due', icon: 'calendar-blank', value: `Due ${day(invoice.dueOn)}`, tone: 'overdue' }
 		])}
-		<div class="acts">{@render open()}</div>
+		<div class="acts">
+			{#if canAct && invoice.status === 'open' && !invoice.paymentProcessing}
+				<Button label="Record a payment" onClick={() => (isRecording = true)} />
+			{/if}
+			{@render open()}
+		</div>
+		<Drawer
+			bind:open={() => isRecording, (value) => (isRecording = value)}
+			heading="Record a payment"
+			description="{need.name}, {formatAmount(invoice.amountCents)}"
+			initialFocus="first-field"
+		>
+			{#if isRecording}
+				<RecordPaymentForm
+					label="Record a payment"
+					amountCents={invoice.amountCents}
+					dateLabel="Date received"
+					dateMissingMessage="Enter the date the payment was received"
+					practiceTimezone={timeZone}
+					onConfirm={(input) => confirmPayment(invoice, input)}
+					onCancel={() => (isRecording = false)}
+				/>
+			{/if}
+		</Drawer>
 	{:else if need.kind === 'contract'}
 		{@const contract = need.contract}
 		<PanelHeader
 			name={need.name}
-			line={`${kindLabel(contract.engagementKind)} Contract`}
+			line={weeksLine ?? `${kindLabel(contract.engagementKind)} Contract`}
 			badge={{ label: 'Unsigned', variant: 'warning', icon: 'signature' }}
 			{lead}
 			{isFocusedOnAppear}
@@ -208,25 +248,24 @@
 		</div>
 	{:else if need.kind === 'cover'}
 		{@const window = need.window}
+		{#snippet openBirth()}{@render recordLink(engagementHref(need.engagementId), 'Open record')}{/snippet}
 		<PanelHeader
 			name={need.name}
-			line={window.dueDate ? `Due ${day(window.dueDate)}` : undefined}
+			line={weeksLine}
 			badge={{ label: window.noDoula ? 'No Doula' : 'Nobody on call', variant: 'warning', icon: 'warning' }}
 			{lead}
+			actions={openBirth}
 			{isFocusedOnAppear}
 		/>
-		{@render facts([
-			{ label: 'Cover', icon: 'phone-x', value: need.status, tone: 'attention' },
-			...window.onCall.map((doula) => ({
-				label: `On call: ${doula.name}`,
-				icon: 'phone-call' as const,
-				value: `${doula.name}, ${day(doula.from)} to ${day(doula.to)}`
-			}))
-		])}
-		<div class="acts">
-			{@render recordLink(onCallHref, 'Open on call')}
-			{@render recordLink(engagementHref(need.engagementId), 'Open record')}
-		</div>
+		<CoverGap
+			{session}
+			{practiceId}
+			engagementId={need.engagementId}
+			clientName={need.name}
+			dueDate={window.dueDate}
+			description={weeksLine}
+			onDone={(message) => onResolved(need.id, message)}
+		/>
 	{:else if need.kind === 'away'}
 		<PanelHeader
 			name={need.name}
@@ -242,7 +281,24 @@
 				href: engagementHref(gap.engagementId)
 			}))
 		)}
-		<div class="acts">{@render recordLink(onCallHref, 'Find a backup')}</div>
+		<div class="acts">
+			{#if isOneDoula && canAct && need.births.length > 0}
+				<Button label="Find a backup" onClick={() => (isBackupOpen = true)} />
+			{:else}
+				{@render recordLink(onCallHref, 'Find a backup')}
+			{/if}
+		</div>
+		{#if isOneDoula && canAct && need.births.length > 0}
+			<FindBackupDrawer
+				bind:open={isBackupOpen}
+				{practiceId}
+				start={need.days.from}
+				end={need.days.to}
+				births={need.births}
+				fetcher={apiFetchWithSession}
+				onDone={() => onResolved(need.id, 'Offer sent')}
+			/>
+		{/if}
 	{:else if need.kind === 'noDoula'}
 		{@const item = need.item}
 		<PanelHeader name={need.name} line={kindLabel(item.kind)} badge={{ label: 'No Doula', variant: 'warning', icon: 'warning' }} {lead} {isFocusedOnAppear} />
@@ -274,17 +330,21 @@
 	{:else if need.kind === 'connect'}
 		<PanelHeader
 			name={need.name}
+			line={need.status}
 			badge={connectStatus ? { label: connectStatus.label, variant: connectStatus.variant } : undefined}
 			{lead}
 			{isFocusedOnAppear}
 		/>
 		{#if connect?.status === 'not_connected'}
-			<Text text={ownerAsk(need.isOwner)} />
+			{@render facts([
+				need.isOwner
+					? { label: 'Takes', icon: 'clock', value: 'About 15 minutes' }
+					: { label: 'Who', icon: 'identification-card', value: 'A Practice Owner connects Stripe' }
+			])}
 			{#if need.isOwner}
 				<div class="acts"><Link href={paymentsHref} label="Set up card payments" variant="start" /></div>
 			{/if}
 		{:else if connect}
-			<Text text={`Stripe is waiting on ${connect.requirementsDue.length} more ${connect.requirementsDue.length === 1 ? 'detail' : 'details'}.`} tone="variant" />
 			<div class="acts">{@render recordLink(paymentsHref, 'Getting paid')}</div>
 		{/if}
 	{:else if need.kind === 'invitations'}

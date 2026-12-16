@@ -134,6 +134,10 @@ export interface PracticeInvoice extends Omit<Invoice, 'refundableCents' | 'reve
 	clientName: string;
 	engagementKind: 'birth' | 'postpartum';
 	clientId: string;
+	/**
+	The due day of a birth under way; a postpartum Engagement has none.
+	*/
+	engagementDueDate?: string;
 }
 
 /** A page of the Practice-wide Invoice list, with the whole book's

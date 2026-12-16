@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
 	awayWords,
+	dueLine,
+	NEEDS_SHOWN,
 	loadNextVisits,
 	loadOverdueInvoices,
 	loadUnsignedContracts,
@@ -126,7 +128,7 @@ describe('needsFrom', () => {
 		expect(needs[0]).toMatchObject({ kind: 'cover', status: 'No Doula', lead: { icon: 'user-plus' } });
 	});
 
-	it('orders Messages, overdue Invoices, Offers, Requests and Contracts after the births', () => {
+	it('orders Messages, overdue Invoices, Offers, Requests and Contracts after the births, one of each kind before a second', () => {
 		const needs = needsFrom(
 			inputs({
 				noDoula: [{ id: 'n2', engagementId: 'e', clientName: 'Postpartum Client', kind: 'postpartum' } as never],
@@ -156,13 +158,13 @@ describe('needsFrom', () => {
 			'messages:Older Writer',
 			'messages:Newer Writer',
 			'invoice:Big Debt',
-			'invoice:Small Debt',
 			'offer:K., Brighton',
-			'offer:L., Pittsford',
 			'request:Birth Req',
-			'request:Pp Req',
 			'consultation:Dana Lead',
-			'contract:Unsigned Client'
+			'contract:Unsigned Client',
+			'invoice:Small Debt',
+			'offer:L., Pittsford',
+			'request:Pp Req'
 		]);
 		const byName = (name: string) => needs.find((need) => need.name === name)!;
 		expect(byName('Postpartum Client').status).toBe('No Doula, postpartum');
@@ -256,5 +258,44 @@ describe('loaders', () => {
 	it('throws what the API said when a read is refused', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ error: 'No' }, 500));
 		await expect(loadNextVisits(fetcher, 'p1', ZONE, NOW, undefined)).rejects.toThrow();
+	});
+});
+
+describe('dueLine', () => {
+	it('says the weeks along and the due day', () => {
+		expect(dueLine('2027-01-04', ZONE, NOW)).toBe('37 weeks, due Jan 4, 2027');
+	});
+
+	it('says only the due day before week 0, and nothing with no due day', () => {
+		expect(dueLine('2027-10-30', ZONE, NOW)).toBe('Due Oct 30, 2027');
+		expect(dueLine(undefined, ZONE, NOW)).toBeUndefined();
+		expect(dueLine('2026-03-01', ZONE, NOW)).toBe('Due Mar 1');
+		expect(dueLine('2026-12-30', ZONE, NOW)).toBe('38 weeks, due Dec 30');
+	});
+});
+
+const invoice = (index: number) => ({ id: `i${index}`, clientId: `c${index}`, clientName: `Debt ${index}`, daysOverdue: 30 - index, amountCents: 100 });
+
+describe('leadWithEveryKind', () => {
+	it('keeps a run of overdue Invoices from burying a Contract or a request', () => {
+		const invoices = Array.from({ length: 14 }, (_, index) => invoice(index));
+		const needs = needsFrom(
+			inputs({
+				invoices: invoices as never,
+				requests: [{ requestId: 'r1', clientName: 'Birth Req', kind: 'birth' }] as never,
+				contracts: [{ contractId: 'k1', clientId: 'c9', clientName: 'Unsigned Client' }] as never
+			})
+		);
+		const shown = needs.slice(0, NEEDS_SHOWN).map((need) => need.kind);
+		expect(shown).toContain('request');
+		expect(shown).toContain('contract');
+		expect(shown.filter((kind) => kind === 'invoice')).toHaveLength(6);
+		expect(needs).toHaveLength(16);
+	});
+
+	it('leads with up to three gaps and goes on in its own order', () => {
+		const windows = ['a', 'b', 'c', 'd'].map((id) => window({ engagementId: id, clientName: id }));
+		const needs = needsFrom(inputs({ roster: roster(windows), invoices: [invoice(1)] as never }));
+		expect(needs.map((need) => need.kind)).toEqual(['cover', 'cover', 'cover', 'cover', 'invoice']);
 	});
 });

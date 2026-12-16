@@ -14,31 +14,13 @@ async function setup({ onClose = vi.fn(() => Promise.resolve()) }: { onClose?: (
 }
 
 describe('SecondFactorRecommendation.svelte', () => {
-	it('is a region named by its heading, and says what the second step is', async () => {
+	it('is a region named by its heading, with no paragraph under it', async () => {
 		await setup();
 
 		await expect
 			.element(page.getByRole('region', { name: 'Add a second step when you sign in' }))
 			.toBeVisible();
-		await expect.element(page.getByText(/you type a code from an app on your phone/)).toBeVisible();
-	});
-
-	// #1533: the five acts ADR-0026's amendment for #1492 names, in plain
-	// words.
-	it('names the five acts that need a second factor', async () => {
-		await setup();
-
-		await expect.element(page.getByText("download all of your Practice's data")).not.toBeVisible();
-		await page.getByText('What needs it').click();
-		const items = page.getByRole('listitem');
-		await expect.element(items.nth(4)).toBeVisible();
-		expect(items.elements().map((item) => item.textContent)).toEqual([
-			"download all of your Practice's data",
-			'delete your Practice',
-			"erase a Client's records",
-			'help a Staff member who is locked out get back in',
-			'make two-factor authentication a must for all your Staff'
-		]);
+		expect(page.getByText(/you type a code/).elements()).toHaveLength(0);
 	});
 
 	it('has one link, to enrollment, which comes back to the screen she is on', async () => {

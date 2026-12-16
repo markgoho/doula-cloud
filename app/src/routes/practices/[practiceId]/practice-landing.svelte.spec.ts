@@ -19,6 +19,7 @@ import {
 } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { inReaderZone } from '#lib/testZone.js';
+import { onCallPanel } from './engagements/[engagementId]/page.fixture.js';
 
 // Rendering `+page.svelte` directly bypasses `+layout.svelte`, which is the
 // only place that calls this in the real app -- without it every layout
@@ -84,6 +85,7 @@ interface SetupOptions {
 	overrides?: Record<string, Response | Promise<Response>>;
 	secondFactor?: boolean;
 	isContractor?: boolean;
+	hasMultipleDoulas?: boolean;
 	hasOtherStaff?: boolean;
 	timezone?: string;
 }
@@ -96,12 +98,13 @@ async function setup({
 	overrides = {},
 	secondFactor,
 	isContractor = false,
+	hasMultipleDoulas,
 	hasOtherStaff,
 	timezone = 'America/New_York'
 }: SetupOptions = {}) {
 	// The Membership (roles, practiceName) comes off page.data.session
 	// (#835), not a fetch this mock has to answer.
-	pageState.data = { session: { practiceId, practiceName, roles, isContractor, secondFactor, timezone, hasOtherStaff, staffId: 'staff-1' } };
+	pageState.data = { session: { practiceId, practiceName, roles, isContractor, hasMultipleDoulas, secondFactor, timezone, hasOtherStaff, staffId: 'staff-1' } };
 	const answers: Record<string, Response | Promise<Response>> = {
 		// Before `offers`: its path holds `/offers` (#2508).
 		'no-doula-yet': jsonResponse({ items: [], hasMore: false }),
@@ -147,6 +150,7 @@ async function setup({
 	};
 
 	apiFetchWithSession.mockImplementation((path: string) => {
+		if (/\/engagements\/[^/]+\/on-call/.test(path)) return Promise.resolve(jsonResponse(onCallPanel));
 		const key = Object.keys(answers).find((name) =>
 			name === 'connect' ? path.includes('/payments/connect') : path.includes(`/${name}`)
 		);
@@ -245,7 +249,7 @@ describe('the Practice landing page', () => {
 
 		await row('Anne-Marie Ochieng-Whitfield', '339 days overdue').click();
 
-		await expect.element(testPage.getByRole('link', { name: 'Open invoice' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
 		await expect.element(testPage.getByText('$15,000.00', { exact: false }).first()).toBeVisible();
 	});
 
@@ -367,6 +371,8 @@ describe('the Practice landing page', () => {
 		await testPage.viewport(1440, 900);
 
 		await testPage.getByRole('button', { name: 'Show more' }).click();
+		const hidden = testPage.getByRole('button', { name: /^Show \d+ more$/ });
+		if (hidden.elements().length > 0) await hidden.click();
 
 		await expect.element(row('Second Waiter', '4 new messages')).toBeVisible();
 		expect(page).toBe(1);
@@ -552,10 +558,11 @@ describe('the Practice landing page', () => {
 				.toHaveAttribute('href', `/practices/${practiceId}/consultation-requests/consultation-1`);
 		});
 
-		it('names the Doulas on call for a birth nobody covers tonight', async () => {
+		it('names the birth nobody covers tonight, with the weeks along and the way to its record', async () => {
 			await choose('Morgan Grier', 'Nobody on call tonight');
 
-			await expect.element(testPage.getByRole('link', { name: 'Open on call' })).toBeVisible();
+			await expect.element(testPage.getByText('Nobody on call', { exact: true })).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
 		});
 
 		it('names a birth with no Doula and links to its offers', async () => {
@@ -587,6 +594,60 @@ describe('the Practice landing page', () => {
 			await expect.element(testPage.getByRole('link', { name: 'Find a backup' })).toBeVisible();
 		});
 
+		it('opens a drawer to find a backup when she is the only Doula', async () => {
+			const withDueDate = {
+				...tonightRoster,
+				windows: [
+					...tonightRoster.windows,
+					{
+						engagementId: 'engagement-6',
+						clientName: 'Pat Lee',
+						dueDate: '2027-01-20',
+						window: { start: '2027-01-01', end: '2027-02-01' },
+						onCall: [],
+						gaps: [],
+						unstaffedDays: [],
+						uncovered: false
+					}
+				]
+			};
+			await choose('January 10 and 11', 'Away, no backup', { 'on-call': jsonResponse(withDueDate) }, { hasMultipleDoulas: false });
+
+			await testPage.getByRole('button', { name: 'Find a backup' }).click();
+
+			await expect.element(testPage.getByRole('heading', { name: 'Find a backup' })).toBeVisible();
+			await expect.element(testPage.getByRole('checkbox', { name: /Pat Lee/ })).toBeVisible();
+		});
+
+		it('records a payment on an overdue Invoice in a drawer', async () => {
+			await choose('Anne-Marie Ochieng-Whitfield', '339 days overdue');
+
+			await testPage.getByRole('button', { name: 'Record a payment' }).click();
+
+			await expect.element(testPage.getByRole('heading', { name: 'Record a payment' })).toBeVisible();
+		});
+
+		it('takes the Invoice off the list once its payment is recorded', async () => {
+			await choose('Anne-Marie Ochieng-Whitfield', '339 days overdue');
+			await testPage.getByRole('button', { name: 'Record a payment' }).click();
+
+			// jscpd:ignore-start -- the record-payment form's own three acts, as its spec drives them
+			await testPage.getByRole('radio', { name: 'Check' }).click();
+			await testPage.getByRole('button', { name: 'Continue' }).click();
+			await testPage.getByRole('button', { name: 'Confirm and record' }).click();
+			// jscpd:ignore-end
+
+			await expect.element(testPage.getByText('Payment of $15,000.00 recorded', { exact: false })).toBeVisible();
+			expect(needsYou().getByRole('link', { name: /Anne-Marie/ }).elements()).toHaveLength(0);
+		});
+
+		it('does not offer to record a payment to a Doula who is not an Owner or an Admin', async () => {
+			await choose('Anne-Marie Ochieng-Whitfield', '339 days overdue', {}, { roles: ['doula'] });
+
+			await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
+			expect(testPage.getByRole('button', { name: 'Record a payment' }).elements()).toHaveLength(0);
+		});
+
 		it('says what Stripe still wants, and links to Getting paid', async () => {
 			await choose('Card payments', '1 detail for Stripe');
 
@@ -609,7 +670,7 @@ describe('the Practice landing page', () => {
 				{ roles: ['admin'] }
 			);
 
-			await expect.element(testPage.getByText('A Practice Owner has to connect Stripe.', { exact: false })).toBeVisible();
+			await expect.element(testPage.getByText('A Practice Owner connects Stripe', { exact: false })).toBeVisible();
 			expect(testPage.getByRole('link', { name: 'Set up card payments' }).elements()).toHaveLength(0);
 		});
 
@@ -669,7 +730,7 @@ describe('the Practice landing page', () => {
 				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-9#messages`);
 		});
 
-		it('removes the row once she has replied', async () => {
+		it('chooses the next row and puts focus on it once she has replied', async () => {
 			await chooseMessages();
 
 			await testPage.getByRole('textbox').fill('Thanks, see you soon');
@@ -677,6 +738,9 @@ describe('the Practice landing page', () => {
 
 			await expect.element(testPage.getByText('Reply sent')).toBeVisible();
 			expect(needsYou().getByRole('link', { name: /Priya Natarajan/ }).elements()).toHaveLength(0);
+			await vi.waitFor(() => expect(document.activeElement?.tagName).toBe('H2'));
+			expect(document.activeElement?.textContent).not.toBe('Priya Natarajan');
+			expect(document.activeElement?.closest('[aria-label="Needs you"]')).toBeNull();
 		});
 	});
 
@@ -764,6 +828,6 @@ describe('the Practice landing page', () => {
 		await testPage.viewport(1440, 900);
 		await setup();
 
-		await expect.element(testPage.getByRole('link', { name: 'Open invoice' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
 	});
 });

@@ -205,6 +205,10 @@ export interface WaitingOnReply {
 	The Client's Messages since the last Staff reply.
 	*/
 	newCount: number;
+	/**
+	The due day of a birth under way; a postpartum Engagement has none.
+	*/
+	dueDate?: string;
 }
 
 /** One page of #455's roll-up, cursor-paginated on its own -- like

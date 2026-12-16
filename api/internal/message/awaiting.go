@@ -31,7 +31,13 @@ type AwaitingReplyItem struct {
 	LastMessageAt time.Time `json:"lastMessageAt"`
 	// NewCount is the Client's Messages since the last Staff reply, at least 1.
 	NewCount int `json:"newCount"`
+	// DueDate is the due day of a birth still under way, for the weeks along
+	// the Overview says under the name; a postpartum or an ended pregnancy
+	// has none.
+	DueDate *string `json:"dueDate,omitempty"`
 }
+
+const awaitingDueDate = `CASE WHEN e.kind = 'birth' AND e.pregnancy_ended_on IS NULL THEN to_char(e.due_date, 'YYYY-MM-DD') END`
 
 // newSinceReplyCount counts, for the Engagement e of the row, the Client's
 // Messages after the last Staff Message on its thread.
@@ -106,7 +112,7 @@ const awaitingReplyLateral = `JOIN LATERAL (
 // Doula -- filtered by practiceID explicitly, on top of the RLS scoping
 // staffauth.Middleware already set up on tx.
 func listAwaitingReply(ctx context.Context, tx *sql.Tx, practiceID string, after *pagecursor.Cursor) ([]AwaitingReplyItem, error) {
-	query := `SELECT e.id, e.client_id, c.given_name, c.preferred_name, c.family_name, m.created_at, ` + newSinceReplyCount + `
+	query := `SELECT e.id, e.client_id, c.given_name, c.preferred_name, c.family_name, m.created_at, ` + newSinceReplyCount + `, ` + awaitingDueDate + `
 		FROM engagements e
 		JOIN clients c ON c.id = e.client_id
 		` + awaitingReplyLateral + `
@@ -136,7 +142,7 @@ func listAwaitingReply(ctx context.Context, tx *sql.Tx, practiceID string, after
 // rather than a per-row round trip since this list is already homogeneous
 // (Engagement only, unlike #486's cross-subject-kind feed).
 func listAttachedAwaitingReply(ctx context.Context, tx *sql.Tx, practiceID, staffID string, after *pagecursor.Cursor) ([]AwaitingReplyItem, error) {
-	query := `SELECT e.id, e.client_id, c.given_name, c.preferred_name, c.family_name, m.created_at, ` + newSinceReplyCount + `
+	query := `SELECT e.id, e.client_id, c.given_name, c.preferred_name, c.family_name, m.created_at, ` + newSinceReplyCount + `, ` + awaitingDueDate + `
 		FROM engagements e
 		JOIN clients c ON c.id = e.client_id
 		` + awaitingReplyLateral + `
@@ -169,12 +175,15 @@ func scanAwaitingReplyItems(rows *sql.Rows) ([]AwaitingReplyItem, error) {
 	for rows.Next() {
 		var item AwaitingReplyItem
 		var givenName string
-		var preferredName, familyName sql.NullString
-		if err := rows.Scan(&item.EngagementID, &item.ClientID, &givenName, &preferredName, &familyName, &item.LastMessageAt, &item.NewCount); err != nil {
+		var preferredName, familyName, dueDate sql.NullString
+		if err := rows.Scan(&item.EngagementID, &item.ClientID, &givenName, &preferredName, &familyName, &item.LastMessageAt, &item.NewCount, &dueDate); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("message: scan awaiting reply item: %w", err)
 		}
 		item.ClientName = personname.Full(givenName, preferredName.String, familyName.String)
+		if dueDate.Valid {
+			item.DueDate = &dueDate.String
+		}
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {

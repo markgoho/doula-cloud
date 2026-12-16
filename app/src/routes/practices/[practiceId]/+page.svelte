@@ -44,7 +44,7 @@
 		type ActivityEntry
 	} from '#lib/activityLedger.js';
 	import { formatCalendarDayThisYear, hasClockTime } from '#lib/dates.js';
-	import { needsFrom, nameOnly, visitRows, type Need } from '#lib/overview.js';
+	import { needsFrom, nameOnly, visitRows, NEEDS_SHOWN, type Need } from '#lib/overview.js';
 	import { practiceZoneNote } from '#lib/practiceZone.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import type { PracticeSession } from './+layout.js';
@@ -199,7 +199,6 @@
 		return list.filter((need) => !resolvedIds.includes(need.id));
 	});
 
-	const NEEDS_SHOWN = 8;
 	let isShowingAllNeeds = $state(false);
 	let chosenId = $derived(page.url.searchParams.get('item'));
 	const chosenIndex = $derived(needs.findIndex((need) => need.id === chosenId));
@@ -211,9 +210,9 @@
 	const chosen = $derived(needs.find((need) => need.id === chosenId));
 	const active = $derived(chosen ?? needs[0]);
 
+	let noteFor = $state('');
 	$effect(() => {
-		void chosenId;
-		resolvedNote = '';
+		if ((chosenId ?? '') !== noteFor) resolvedNote = '';
 	});
 
 	function itemHref(need: Need): string {
@@ -228,8 +227,14 @@
 	}
 
 	function resolveNeed(id: string, message: string) {
+		const at = needs.findIndex((need) => need.id === id);
+		const next = needs.filter((need) => need.id !== id)[Math.max(at, 0)];
 		resolvedIds = [...resolvedIds, id];
+		chosenId = next?.id ?? '';
+		noteFor = chosenId;
 		resolvedNote = message;
+		void goto(next ? itemHref(next) : resolve('/practices/[practiceId]', { practiceId }), { reset: false });
+		if (!next) document.querySelector<HTMLElement>('#main')?.focus();
 	}
 
 	function reminded(contractId: string) {
@@ -334,6 +339,8 @@
 			practiceName={session.practiceName}
 			{timeZone}
 			{isOneDoula}
+			canAct={isOwnerOrAdmin(session)}
+			{session}
 			connect={connectHealth}
 			isFocusedOnAppear={chosenId === need.id}
 			onResolved={resolveNeed}

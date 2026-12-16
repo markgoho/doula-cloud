@@ -47,11 +47,15 @@ type PracticeInvoiceView struct {
 	// EngagementKind (#2746) is the care the Invoice bills for, birth or
 	// postpartum, so the list reads as a doula Practice's book and two
 	// Invoices of one Client for different Engagements read apart.
-	EngagementKind string    `json:"engagementKind"`
-	Status         string    `json:"status"`
-	AmountCents    int64     `json:"amountCents"`
-	Currency       string    `json:"currency"`
-	CreatedAt      time.Time `json:"createdAt"`
+	EngagementKind string `json:"engagementKind"`
+	// EngagementDueDate is the due day of a birth still under way, for the
+	// weeks along the Overview says under the Client's name; a postpartum
+	// Engagement or an ended pregnancy has none.
+	EngagementDueDate *string   `json:"engagementDueDate,omitempty"`
+	Status            string    `json:"status"`
+	AmountCents       int64     `json:"amountCents"`
+	Currency          string    `json:"currency"`
+	CreatedAt         time.Time `json:"createdAt"`
 	// PaidOn and DueOn (#1965) are the same two calendar days InvoiceView
 	// carries, in the Practice's zone, for the same reasons.
 	PaidOn *string `json:"paidOn,omitempty"`
@@ -368,6 +372,7 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 // covering Payment's kind is what says whether paid_at holds a typed day
 // or Stripe's instant (#1965, invoicePaidOn).
 const practiceInvoiceColumns = `SELECT i.id, e.id, cl.id, i.contract_id, cl.given_name, cl.preferred_name, cl.family_name, e.kind,
+		CASE WHEN e.kind = 'birth' AND e.pregnancy_ended_on IS NULL THEN to_char(e.due_date, 'YYYY-MM-DD') END,
 		i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.kind, ` + refundedCentsColumn + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
@@ -589,13 +594,16 @@ func readPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 		var preferredName, familyName sql.NullString
 		var paidAt sql.NullTime
 		var dueAt time.Time
-		var activePaymentKind sql.NullString
-		if err := rows.Scan(&it.ID, &it.EngagementID, &it.ClientID, &it.ContractID, &givenName, &preferredName, &familyName, &it.EngagementKind,
+		var activePaymentKind, dueDate sql.NullString
+		if err := rows.Scan(&it.ID, &it.EngagementID, &it.ClientID, &it.ContractID, &givenName, &preferredName, &familyName, &it.EngagementKind, &dueDate,
 			&it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentKind, &it.RefundedCents, &it.PaymentProcessing); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("payments: scan practice invoice row: %w", err)
 		}
 		it.ClientName = personname.Full(givenName, preferredName.String, familyName.String)
+		if dueDate.Valid {
+			it.EngagementDueDate = &dueDate.String
+		}
 		it.PaidOn = invoicePaidOn(paidAt, activePaymentKind.String == paymentKindManual, days.zone)
 		it.dueAt = dueAt
 		it.DueOn = practiceDay(dueAt, days.zone)

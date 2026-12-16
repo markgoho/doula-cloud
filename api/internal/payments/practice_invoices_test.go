@@ -41,7 +41,7 @@ func (e *env) practiceInvoices(query ...string) payments.PracticeInvoicesRespons
 // so the list is a way in rather than a wall of amounts.
 func TestGetPracticeInvoicesHandler_ListsEveryEngagementNewestFirst(t *testing.T) {
 	e := newEnv(t)
-	engagementA, contractA := e.contractWithStatus("draft", fixture.NewClient(fixture.ClientName("Ada Client")))
+	engagementA, contractA := e.contractWithStatus("draft", fixture.NewClient(fixture.ClientName("Ada Client")), fixture.DueDate("2027-01-04"))
 	bea := fixture.Engagement(t, e.DB, e.Practice, fixture.NewClient(fixture.ClientName("Bea Client")), fixture.Kind(fixture.KindPostpartum))
 	// #2114: a list of Clients names each in full, so the preferred name
 	// is followed by the family name.
@@ -67,6 +67,9 @@ func TestGetPracticeInvoicesHandler_ListsEveryEngagementNewestFirst(t *testing.T
 	}
 	if out.Items[0].ClientID != bea.Client.ID {
 		t.Fatalf("client id = %q, want %q", out.Items[0].ClientID, bea.Client.ID)
+	}
+	if out.Items[1].EngagementDueDate == nil || *out.Items[1].EngagementDueDate != "2027-01-04" || out.Items[0].EngagementDueDate != nil {
+		t.Fatalf("due dates = [%v %v], want [none 2027-01-04]: a birth carries its due day, a postpartum Engagement does not", out.Items[0].EngagementDueDate, out.Items[1].EngagementDueDate)
 	}
 	// #2746: each row says the care it bills for, read in the same join.
 	if out.Items[0].EngagementKind != fixture.KindPostpartum || out.Items[1].EngagementKind != fixture.KindBirth {
