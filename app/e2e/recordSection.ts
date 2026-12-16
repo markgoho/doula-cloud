@@ -13,8 +13,10 @@ export async function openSection(page: Page, name: string) {
 	await expect(card.getByRole('link').first()).toBeVisible();
 	const row = card.locator(`a[href="#${id}"]`);
 	if ((await row.count()) > 0) {
-		if (!(await row.isVisible())) await card.locator('summary').click();
-		await row.click();
+		await expect(async () => {
+			if (!(await row.isVisible())) await card.locator('details:not([open]) > summary').click({ timeout: 2000 });
+			await row.click({ timeout: 2000 });
+		}).toPass();
 	} else await page.evaluate((hash) => (location.hash = hash), id);
 	await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeFocused();
 }
