@@ -51,8 +51,8 @@ html {
  * box it is given.
  *
  * The skip link is absolutely positioned and so is not a flex item. The
- * mount point is `display: contents`, so the bar, the feedback drawer and
- * `main` are `body`'s own items.
+ * mount point is `display: contents`, so the feedback drawer and
+ * the Staff shell (which holds `main`) are `body`'s own items.
  */
 body {
 	display: flex;

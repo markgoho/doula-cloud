@@ -6,6 +6,7 @@ import type { SignOutOutcome } from '#lib/signOut.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { recordOrigin } from '#lib/recordOrigin.svelte.js';
 import Layout from './+layout.svelte';
+import '#lib/styles/app.css';
 
 // Mutable rather than a fixed literal: the layout skips the push
 // unregister on a screen with no Practice in its route, and the nav marks
@@ -79,9 +80,9 @@ async function setup({
 	isSessionRefused = false,
 	memberships = ONE_MEMBERSHIP
 }: SetupOptions = {}) {
-	// Pinned wide: the bar keeps both trees in the document with one
+	// Pinned wide: the shell keeps both navs in the document with one
 	// display:none, so which nav is reachable is a fact about the viewport.
-	// The narrow sheet is StaffTopBar's own spec's business.
+	// The narrow bar and its More drawer are StaffShell's own spec's business.
 	await page.viewport(1440, 900);
 	pageState.params = routeParameters;
 	pageState.url = new URL(`http://localhost${pathname}`);

@@ -191,13 +191,6 @@ const CRITERIA: Readonly<Record<string, Criterion>> = {
 			'differently -- no intrinsic CSS mechanism swaps markup (ADR-0024), so a query is the only way ' +
 			'to pick between the two trees a route renders.'
 	},
-	'organisms/StaffTopBar.svelte#1': {
-		kind: 'overflow',
-		justification:
-			'A wide nav row versus a menu-button sheet is a different DOM tree -- two landmarks, one always ' +
-			'display:none -- for the same reason DataTable keeps its own query: no intrinsic mechanism ' +
-			'swaps markup, only a query can pick which tree renders.'
-	},
 	/*
 	 * `no-wrap` on the Practice's name since #1945, the one value this
 	 * criterion reads: the bar holds one line, so the floor is where the
@@ -306,6 +299,18 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 		'ruled row with its extra words hidden, from it the cells carry them in a row. A placeholder has no words of ' +
 		'its own to overflow, wrap or lose a cap, and the same bars sit in both layouts, so no criterion kind has a ' +
 		'failure to find just under it. Permanent, for as long as RecordFacts holds that floor.'
+	),
+	'organisms/StaffShell.svelte#1': (
+		"48rem is a decided floor (#3505), the left nav's 15rem and a panel of 33rem. The query swaps which of two " +
+		'navigations is drawn, the left nav or the phone\'s bottom bar with its More drawer, two trees with one always ' +
+		'display:none, which no intrinsic mechanism does. The panel is a flexible track, so nothing overflows, wraps ' +
+		'or loses a cap just under it, and no criterion kind has a failure to find there. Permanent.'
+	),
+	'templates/TwoLayer.svelte#1': (
+		'52rem is a decided floor (#3505), the list column\'s 24rem and a panel of 28rem, which holds a Visit or an ' +
+		'Invoice\'s facts on one line. The query swaps list beside panel for one layer at a time, three regions ' +
+		'shown two ways, which no intrinsic mechanism does. The panel is a flexible track, so nothing overflows, ' +
+		'wraps or loses a cap just under it. Permanent.'
 	),
 	'organisms/Drawer.svelte#1': (
 		'28rem is a decided panel width (#1502), not a content-derived floor: the drawer renders the ' +

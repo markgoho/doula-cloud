@@ -188,7 +188,7 @@
 				grid-template-columns: minmax(var(--list-column-min), var(--list-column-max)) minmax(0, 1fr);
 				grid-template-rows: auto minmax(0, 1fr);
 				column-gap: 0;
-				block-size: calc(100dvh - 2 * var(--shell-ground));
+				block-size: var(--stage-block-size, 100dvh);
 				padding: 0;
 				background-color: transparent;
 			}

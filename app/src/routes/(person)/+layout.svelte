@@ -20,8 +20,8 @@
 	 * touch. Reading `loadAccountSession()`'s existing session for the
 	 * bar keeps /account's one fetch its own.
 	 *
-	 * The bar's own content, with no Practice in this route: `navItems`
-	 * is empty, because every nav item StaffTopBar offers is a
+	 * The shell's own content, with no Practice in this route: `navItems`
+	 * is empty, because every nav item StaffShell offers is a
 	 * Practice-scoped section (Clients, Invoices, ...) and /account is
 	 * scoped to the person, not a Practice (#437) -- there is no
 	 * Practice-scoped destination to offer here. `practices` is empty
@@ -35,10 +35,8 @@
 	 * push-unregister scope here, the same no-Practice case
 	 * practices-layout.svelte.spec.ts already covers for that layout.
 	 *
-	 * Under the bar's 57.5rem floor, where the nav and the switcher move
-	 * into a sheet, the sheet drops its whole Practice block rather than
-	 * printing a heading over the empty switcher slot (#673) -- so an empty
-	 * `practices` here costs nothing on a narrow screen either.
+	 * With no section, a narrow screen draws a slim bar at the top holding
+	 * the lockup and the avatar, in place of the bottom bar.
 	 *
 	 * loadAccountSession() memoizes the fetch this layout and +page.svelte
 	 * both need, so mounting together on every visit to /account costs one

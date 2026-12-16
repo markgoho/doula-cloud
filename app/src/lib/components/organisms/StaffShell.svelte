@@ -100,6 +100,11 @@
 
 	let isMoreOpen = $state(false);
 
+	function openFeedbackFromMore() {
+		isMoreOpen = false;
+		onOpenFeedback?.();
+	}
+
 	const shutOnLinkPress = closeOnLinkPress<HTMLElement>(() => {
 		isMoreOpen = false;
 	});
@@ -238,7 +243,7 @@
 						{lastName}
 						{email}
 						{accountHref}
-						{onOpenFeedback}
+						onOpenFeedback={onOpenFeedback && openFeedbackFromMore}
 						{signOut}
 						named
 						direction="up"
@@ -270,6 +275,12 @@
 		.shell > *,
 		main > :global(*) {
 			font-size: var(--text-body-size);
+		}
+
+		/* The phone's bar sits over the end of the window, so a field the
+		   browser scrolls into view stops above it. */
+		:global(html) {
+			scroll-padding-block-end: 5rem;
 		}
 
 		.frame {
@@ -329,6 +340,7 @@
 		.topbar {
 			display: flex;
 			align-items: center;
+			flex-wrap: wrap;
 			gap: var(--space-1);
 			min-block-size: var(--top-bar-height);
 			padding-inline: var(--page-gutter);
@@ -423,6 +435,7 @@
 				margin: var(--shell-ground) var(--shell-ground) var(--shell-ground) 0;
 				border-radius: var(--radius-panel);
 				--panel-radius: var(--radius-panel);
+				--stage-block-size: calc(100dvh - 2 * var(--shell-ground));
 			}
 
 			main:has(> :global([data-two-layer])) {

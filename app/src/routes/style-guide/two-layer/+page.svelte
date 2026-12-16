@@ -101,7 +101,7 @@
 {#snippet list()}
 	<stack-l space="var(--space-group)">
 		{#each groups as group (group)}
-			<section aria-labelledby="group-{group}">
+			<section aria-labelledby="group-{group}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 				<h2 id="group-{group}">{group}</h2>
 				<ul>
 					{#each invoices.filter((entry) => entry.group === group) as entry (entry.id)}
@@ -137,7 +137,7 @@
 {/snippet}
 
 {#snippet nothingChosen()}
-	<p class="nothing">Pick an invoice.</p>
+	<p class="nothing">Pick an Invoice.</p>
 {/snippet}
 
 {#if shown === 'loading'}

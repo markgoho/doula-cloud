@@ -1,0 +1,141 @@
+import { createRawSnippet } from 'svelte';
+import { page } from 'vitest/browser';
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import '#lib/styles/app.css';
+import TwoLayer from './TwoLayer.svelte';
+
+const WIDE = [1440, 900] as const;
+const NARROW = [390, 844] as const;
+
+const list = createRawSnippet(() => ({
+	render: () =>
+		'<ul><li><a href="/invoices/1" aria-current="true">Persephone Adeyemi-Wollstonecraft</a></li><li><a href="/invoices/2">Millie Boyd</a></li></ul>'
+}));
+const detail = createRawSnippet(() => ({ render: () => '<h2>Invoice 1042</h2>' }));
+const nothingChosen = createRawSnippet(() => ({ render: () => '<p>Pick an Invoice.</p>' }));
+const actions = createRawSnippet(() => ({ render: () => '<a href="/new">New invoice</a>' }));
+const intro = createRawSnippet(() => ({ render: () => '<p>December 15 to January 18</p>' }));
+
+async function setup({
+	viewport = WIDE,
+	hasSelection = true,
+	withNothingChosen = false,
+	read
+}: {
+	viewport?: readonly [number, number];
+	hasSelection?: boolean;
+	withNothingChosen?: boolean;
+	read?: { status: 'loading'; label: string } | { status: 'failed'; message: string };
+} = {}) {
+	await page.viewport(...viewport);
+	return render(TwoLayer, { props: {
+		title: 'Invoices',
+		actions,
+		intro,
+		list,
+		detail,
+		nothingChosen: withNothingChosen ? nothingChosen : undefined,
+		hasSelection,
+		listHref: '/invoices',
+		listLabel: 'All invoices',
+		read,
+		serviceName: 'DoulaCloud'
+	} });
+}
+
+
+describe('TwoLayer, wide', () => {
+	it('heads the list with the page heading, its action and its line', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'New invoice' })).toBeVisible();
+		await expect.element(page.getByText('December 15 to January 18')).toBeVisible();
+	});
+
+	it('draws the list beside the panel', async () => {
+		await setup();
+
+		const listEntry = page.getByRole('link', { name: 'Millie Boyd' }).element().getBoundingClientRect();
+		const chosen = page.getByRole('heading', { level: 2, name: 'Invoice 1042' }).element().getBoundingClientRect();
+
+		expect(chosen.left).toBeGreaterThan(listEntry.right);
+	});
+
+	it('holds the list column between 20 and 24rem', async () => {
+		await setup();
+
+		const entry = page.getByRole('link', { name: 'Millie Boyd' }).element().getBoundingClientRect();
+		const panel = page.getByRole('heading', { level: 2 }).element().closest('.panel')!.getBoundingClientRect();
+
+		expect(panel.left).toBeGreaterThanOrEqual(320);
+		expect(panel.left).toBeLessThanOrEqual(384 + entry.left);
+	});
+
+	it('draws no way back, since the list is already beside the panel', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('link', { name: 'All invoices' })).not.toBeInTheDocument();
+	});
+
+	it('shows what to do in the panel when nothing is chosen', async () => {
+		await setup({ hasSelection: false, withNothingChosen: true });
+
+		await expect.element(page.getByText('Pick an Invoice.')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Millie Boyd' })).toBeVisible();
+	});
+
+	it('leaves the panel empty when nothing is chosen and nothing is said', async () => {
+		await setup({ hasSelection: false });
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1042' })).not.toBeInTheDocument();
+	});
+
+	it('scrolls the list by itself', async () => {
+		await setup({ viewport: [1440, 300] });
+		const scroller = page.getByRole('link', { name: 'Millie Boyd' }).element().closest('.list')!;
+
+		expect(getComputedStyle(scroller).overflowY).toBe('auto');
+	});
+});
+
+describe('TwoLayer, narrow', () => {
+	it('is the list alone when nothing is chosen', async () => {
+		await setup({ viewport: NARROW, hasSelection: false, withNothingChosen: true });
+
+		await expect.element(page.getByRole('link', { name: 'Millie Boyd' })).toBeVisible();
+		await expect.element(page.getByText('Pick an Invoice.')).not.toBeVisible();
+	});
+
+	it('opens the chosen entry as the page, under the same heading, with a way back to the list', async () => {
+		await setup({ viewport: NARROW });
+
+		await expect.element(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1042' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Millie Boyd' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: 'All invoices' })).toHaveAttribute('href', '/invoices');
+	});
+
+	it('starts its heading where the wide page does', async () => {
+		await setup({ viewport: NARROW });
+
+		expect(page.getByRole('heading', { level: 1 }).element().getBoundingClientRect().left).toBeGreaterThan(0);
+	});
+});
+
+describe('TwoLayer, while the read is not done', () => {
+	it('keeps the heading and a placeholder while loading', async () => {
+		await setup({ read: { status: 'loading', label: 'Loading invoices' } });
+
+		await expect.element(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
+		await expect.element(page.getByRole('status', { name: 'Loading invoices' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Millie Boyd' })).not.toBeInTheDocument();
+	});
+
+	it('says what could not be loaded when the read failed', async () => {
+		await setup({ read: { status: 'failed', message: 'Failed to load invoices' } });
+
+		await expect.element(page.getByRole('alert').first()).toHaveTextContent('Failed to load invoices');
+	});
+});
