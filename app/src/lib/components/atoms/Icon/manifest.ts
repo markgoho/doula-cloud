@@ -41,7 +41,11 @@ export const iconManifest = [
 	'list-checks',
 	'eraser',
 	'plus',
-	'check-circle'
+	'check-circle',
+	'house',
+	'gear',
+	'dots-three',
+	'coins'
 ] as const;
 
 export type IconName = (typeof iconManifest)[number];

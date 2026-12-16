@@ -53,7 +53,7 @@
 	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import StaffFeedback from '#lib/components/organisms/StaffFeedback.svelte';
-	import StaffTopBar from '#lib/components/organisms/StaffTopBar.svelte';
+	import StaffShell from '#lib/components/organisms/StaffShell.svelte';
 	import { loadAccountSession } from './session.svelte.js';
 
 	let { children } = $props();
@@ -96,11 +96,10 @@
 <Link href="#main" label="Skip to main content" variant="skip" />
 <!--
 	Rendered before the session lands, same as practices/+layout.svelte's
-	own bar: it is 60px whatever it holds until a long Practice name wraps
-	(#1573), and this bar names no Practice, so painting it immediately
-	means the page below never moves.
+	own shell: this one names no Practice and offers no section, so painting
+	it immediately means the page beside it never moves.
 -->
-<StaffTopBar
+<StaffShell
 	navItems={[]}
 	practices={[]}
 	currentPracticeId=""
@@ -110,7 +109,9 @@
 	accountHref={resolve('/(person)/account')}
 	onOpenFeedback={() => feedback?.open()}
 	signOut={handleSignOut}
-/>
+>
+	{@render children()}
+</StaffShell>
 <!-- Keyed on the path, matching practices/+layout.svelte's own reason
      (#1527): /account has no child route today, but this stays correct
      if one is ever added under it. -->
@@ -121,6 +122,3 @@
 		onSend={(input) => sendStaffFeedback(apiFetchWithSession, input)}
 	/>
 {/key}
-<main id="main" tabindex="-1">
-	{@render children()}
-</main>

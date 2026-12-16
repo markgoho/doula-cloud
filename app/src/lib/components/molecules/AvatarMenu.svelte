@@ -31,9 +31,26 @@
 		*/
 		onOpenFeedback?: () => void;
 		signOut: () => Promise<SignOutOutcome>;
+		/**
+		Draws the person's name beside the avatar, as the foot of the Staff
+		nav does. The accessible name is the same either way.
+		*/
+		named?: boolean;
+		direction?: 'down' | 'up';
+		align?: 'start' | 'end';
 	}
 
-	let { firstName, lastName = '', email, accountHref, onOpenFeedback, signOut }: Properties = $props();
+	let {
+		firstName,
+		lastName = '',
+		email,
+		accountHref,
+		onOpenFeedback,
+		signOut,
+		named = false,
+		direction = 'down',
+		align = 'end'
+	}: Properties = $props();
 
 	// The panel shuts first, which hands focus back to the avatar, so the
 	// drawer that opens next remembers the avatar and returns focus to it.
@@ -58,6 +75,7 @@
 
 {#snippet face()}
 	<Avatar {firstName} {lastName} />
+	{#if named}<span class="shown-name" aria-hidden="true">{fullName()}</span>{/if}
 {/snippet}
 
 <!--
@@ -70,7 +88,7 @@
 {#if firstName === ''}
 	<span class="placeholder" aria-hidden="true"></span>
 {:else}
-	<MenuButton label="Your account, {fullName()}" iconOnly visual={face} align="end">
+	<MenuButton label="Your account, {fullName()}" iconOnly visual={face} {align} {direction}>
 		<div class="identity">
 			<p class="name">{fullName()}</p>
 			{#if email}
@@ -109,6 +127,13 @@
 			display: inline-block;
 			inline-size: var(--hit-target-min);
 			block-size: var(--hit-target-min);
+		}
+
+		.shown-name {
+			min-inline-size: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 		}
 
 		.identity {

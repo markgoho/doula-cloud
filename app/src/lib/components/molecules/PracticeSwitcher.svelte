@@ -47,9 +47,15 @@
 	interface Properties {
 		practices: PracticeOption[];
 		currentPracticeId: string;
+		/**
+		`heading` is the Practice's name as the quiet heading of the Staff
+		nav's second group, which a person in several Practices presses to
+		switch (ADR-0077).
+		*/
+		variant?: 'bar' | 'heading';
 	}
 
-	let { practices, currentPracticeId }: Properties = $props();
+	let { practices, currentPracticeId, variant = 'bar' }: Properties = $props();
 
 	const current = $derived(currentPracticeOf(practices, currentPracticeId));
 	// One Membership is still worth naming -- a person should be able to see
@@ -68,7 +74,13 @@
 
 {#if current}
 	{#if isSwitchable}
-		<MenuButton label={current.practiceName} icon="caret-down" iconPosition="end" align="end">
+		<div class={variant === 'heading' ? 'group' : 'bar'}>
+		<MenuButton
+			label={current.practiceName}
+			icon="caret-down"
+			iconPosition="end"
+			align={variant === 'heading' ? 'start' : 'end'}
+		>
 			<p class="heading">Your Practices</p>
 			<!-- No preload (#2070): a hover would load that Practice's session,
 			     which the BFF records as her last-used Practice. -->
@@ -86,8 +98,9 @@
 				{/each}
 			</ul>
 		</MenuButton>
+		</div>
 	{:else}
-		<span class="single">{current.practiceName}</span>
+		<span class={variant === 'heading' ? 'single group-name' : 'single'}>{current.practiceName}</span>
 	{/if}
 {/if}
 
@@ -123,6 +136,25 @@
 			color: var(--color-on-surface);
 			font-family: var(--font-family-base);
 			font-size: var(--text-body-sm-size);
+		}
+
+		/* The nav's group heading: the Practice's name, quiet, beginning
+		   where the icons of the rows under it begin. */
+		.group-name {
+			display: block;
+			min-block-size: 0;
+			padding-inline: var(--space-3);
+			font-weight: var(--font-weight-semibold);
+			overflow-wrap: anywhere;
+		}
+
+		.group {
+			margin-inline-start: calc(var(--space-2) - var(--space-3));
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.group :global(button) {
+			font-weight: var(--font-weight-semibold);
 		}
 	}
 </style>

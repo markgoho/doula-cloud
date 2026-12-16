@@ -213,7 +213,7 @@
 <style>
 	@layer components {
 		container-l {
-			padding-block: var(--space-8);
+			padding-block: var(--page-top, var(--space-8)) var(--space-8);
 		}
 
 		.back {
