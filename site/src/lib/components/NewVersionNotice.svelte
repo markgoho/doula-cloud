@@ -43,8 +43,7 @@ live region and no focus. Nothing when there is no later version.
 <style>
 	section {
 		padding: var(--space-4);
-		border: var(--border-thin) solid var(--color-info);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background-color: color-mix(in oklab, var(--color-info) 12%, var(--color-surface));
 	}
 

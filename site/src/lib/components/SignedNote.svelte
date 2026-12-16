@@ -12,7 +12,6 @@ it fit a 320px one, with no media query (ADR-0024).
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { PRODUCT_NAME } from '#lib/product.js';
-	import SiteMark from './SiteMark.svelte';
 
 	interface Properties {
 		// The page's one `h1`.
@@ -24,7 +23,6 @@ it fit a 320px one, with no media query (ADR-0024).
 </script>
 
 <main class="page stack-l">
-	<SiteMark />
 	<h1>{title}</h1>
 	{@render children()}
 	<p class="signature">Mark<br /><span>{`Building ${PRODUCT_NAME}`}</span></p>

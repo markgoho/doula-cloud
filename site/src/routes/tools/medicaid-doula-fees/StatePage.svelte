@@ -166,8 +166,7 @@ which is the only part that needs a script, and [state] passes nothing.
 	.note {
 		margin-block: 0;
 		padding: var(--space-4);
-		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background-color: var(--color-surface-bright);
 	}
 

@@ -14,6 +14,6 @@ request's build: it says so and is noindexed.
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<ReadingPage {title} markLinksHome>
+<ReadingPage {title}>
 	<p>The first weekly check hasn't run yet, so there are no bills to show.</p>
 </ReadingPage>

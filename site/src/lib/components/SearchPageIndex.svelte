@@ -47,7 +47,7 @@ and linked.
 	<meta name="robots" content={pages.length === 0 ? 'noindex, nofollow' : 'index, follow'} />
 </svelte:head>
 
-<ReadingPage {title} {updated} markLinksHome>
+<ReadingPage {title} {updated}>
 	{#if isGrouped}
 		{#each groups as group (group.section.path)}
 			<section class="stack-l">

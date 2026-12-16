@@ -181,8 +181,8 @@ changes a field, and nothing leaves the page.
 		max-inline-size: 100%;
 		padding: var(--space-3);
 		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius);
-		background-color: var(--color-surface);
+		border-radius: var(--radius-field);
+		background-color: var(--color-surface-bright);
 		color: var(--color-on-surface);
 		font: inherit;
 	}
@@ -215,8 +215,7 @@ changes a field, and nothing leaves the page.
 
 	.result {
 		padding: var(--space-4);
-		border: var(--border-thin) solid var(--color-outline-variant);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background-color: var(--color-surface-bright);
 		overflow-wrap: anywhere;
 	}

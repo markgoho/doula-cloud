@@ -113,8 +113,7 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 		margin-inline: auto;
 		gap: var(--space-2);
 		padding: var(--space-4) var(--space-5);
-		border: var(--border-thin) solid var(--color-outline-variant);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background: var(--color-surface-bright);
 	}
 

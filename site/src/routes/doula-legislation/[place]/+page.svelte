@@ -117,8 +117,7 @@ budget, are folded under them. Copy: docs/copy/doula-legislation.md.
 		padding: 0;
 		list-style: none;
 		gap: var(--border-thin);
-		border: var(--border-thin) solid var(--color-outline-variant);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background: var(--color-outline-variant);
 		overflow: clip;
 	}

@@ -23,9 +23,7 @@ make each of them ambiguous to a screen reader.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import SiteMark from '#lib/components/SiteMark.svelte';
 	import { formatUpdated } from '#lib/practicePage.js';
-	import { PRODUCT_NAME } from '#lib/product.js';
 
 	interface Properties {
 		// The page's one `h1`.
@@ -37,8 +35,6 @@ make each of them ambiguous to a screen reader.
 		// When the page last changed, RFC 3339 or a bare date. Without it
 		// there is no closing line (an index with nothing to list yet).
 		updated?: string;
-		// The site mark above the title, linking home (#3082).
-		markLinksHome?: boolean;
 		// Printed after the date, inside the same closing line.
 		footnote?: Snippet;
 		// Extra attributes on `<main>`, such as the #443 probe marker.
@@ -46,7 +42,7 @@ make each of them ambiguous to a screen reader.
 		children: Snippet;
 	}
 
-	let { title, titleLead, updated, markLinksHome = false, footnote, mainAttributes = {}, children }: Properties = $props();
+	let { title, titleLead, updated, footnote, mainAttributes = {}, children }: Properties = $props();
 
 	const titleRest = $derived(
 		titleLead !== undefined && title.startsWith(`${titleLead}: `) ? title.slice(titleLead.length + 2) : undefined
@@ -67,14 +63,7 @@ make each of them ambiguous to a screen reader.
 {/snippet}
 
 <main class="page reading-page stack-l sections" {...mainAttributes}>
-	{#if markLinksHome}
-		<stack-l class="masthead">
-			<a class="home" href="/" aria-label={PRODUCT_NAME}><SiteMark /></a>
-			{@render heading()}
-		</stack-l>
-	{:else}
-		{@render heading()}
-	{/if}
+	{@render heading()}
 	{@render children()}
 
 {#if date}
@@ -99,7 +88,7 @@ make each of them ambiguous to a screen reader.
 
 	.page {
 		--page-measure: var(--measure);
-		padding-block: var(--space-8) var(--space-12);
+		padding-block: var(--space-10) var(--space-12);
 		padding-inline: max(var(--page-gutter), (100% - var(--page-wide)) / 2);
 	}
 
@@ -133,25 +122,18 @@ make each of them ambiguous to a screen reader.
 	/* Between the page's sections: wider than the default stack gap, which
 	   stays between the paragraphs inside one section. */
 	.sections {
-		gap: var(--space-8);
-	}
-
-	.masthead {
-		inline-size: 100%;
-		max-inline-size: var(--page-measure);
-		margin-inline: auto;
-	}
-
-	.home {
-		align-self: start;
+		gap: var(--space-10);
 	}
 
 	h1 {
 		overflow-wrap: anywhere;
-		font-size: var(--text-display-size);
+		/* tokens:ignore -- a page title's own size, one step past the
+		   display step, for the site's pages alone: the app keeps its
+		   display step, and a title here has the room to lead. */
+		font-size: clamp(2.44140625rem, 1.9rem + 2.2cqi, 3.5rem);
 		font-weight: var(--text-display-weight);
-		line-height: var(--text-display-leading);
-		letter-spacing: var(--text-display-tracking);
+		line-height: 1.1;
+		letter-spacing: -0.035em;
 	}
 
 	.title-lead,
@@ -177,7 +159,6 @@ make each of them ambiguous to a screen reader.
 		max-inline-size: var(--page-measure);
 		margin-inline: auto;
 		padding-block-start: var(--space-4);
-		border-block-start: var(--border-thin) solid var(--color-outline-variant);
 		color: var(--color-on-surface-muted);
 		font-size: var(--text-meta-size);
 		line-height: var(--text-meta-leading);
