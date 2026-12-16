@@ -1,8 +1,9 @@
 <script lang="ts">
+	import Heading from '$ui/atoms/Heading.svelte';
 	import { page } from '$app/state';
 	import { newYorkDay } from '#lib/dates.js';
 	import Button from '$ui/atoms/Button.svelte';
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { CheckAct } from '#lib/checkAct.svelte.js';
@@ -27,9 +28,7 @@
 
 	async function open(event: SubmitEvent) {
 		event.preventDefault();
-		if (!(await act.run((key) => sendSignupGateOpening(key)))) return;
-		await tick();
-		document.querySelector('h1')?.focus();
+		await act.run((key) => sendSignupGateOpening(key));
 	}
 </script>
 
@@ -39,23 +38,23 @@
 
 {#if act.state.status === 'done'}
 	<stack-l role="status">
-		<h1 tabindex="-1">Signup gate open</h1>
+		<Heading level={1} text="Signup gate open" focusOnAppearing />
 		<p>Anyone who signs up can now create a Practice. The Operator log shows the opening under your name.</p>
 	</stack-l>
 {:else if read.state.status === 'failed'}
-	<h1 tabindex="-1">Signup gate</h1>
+	<Heading level={1} text="Signup gate" focusOnAppearing />
 {:else if read.state.status === 'loaded'}
 	{@const gate = read.state.value}
 	{#if gate.openedAt}
 		<stack-l>
-			<h1 tabindex="-1">The signup gate is open</h1>
+			<Heading level={1} text="The signup gate is open" focusOnAppearing />
 			<p>
 				It was opened on {newYorkDay(gate.openedAt)}. Anyone who signs up can create a Practice, and the gate cannot be
 				closed.
 			</p>
 		</stack-l>
 	{:else}
-		<h1 tabindex="-1">Check before you open the signup gate</h1>
+		<Heading level={1} text="Check before you open the signup gate" focusOnAppearing />
 		<stack-l>
 			<p>
 				Anyone who signs up can create a Practice, not only an address on the signup allowlist. Do this when DoulaCloud
@@ -71,9 +70,3 @@
 		</form>
 	{/if}
 {/if}
-
-<style>
-	h1:focus {
-		outline: none;
-	}
-</style>

@@ -24,6 +24,7 @@
 			{#each practices.state.items as practice (practice.id)}
 				<li>
 					<stack-l>
+						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- replaced in the ops two-layer work -->
 						<h2>{practiceLabel(practice)}</h2>
 						<SummaryList isCompact rows={dormantFacts(practice)} />
 					</stack-l>

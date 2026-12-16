@@ -1,6 +1,8 @@
 <script lang="ts">
+	import Link from '$ui/atoms/Link.svelte';
+	import Heading from '$ui/atoms/Heading.svelte';
 	import Button from '$ui/atoms/Button.svelte';
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -24,9 +26,7 @@
 
 	async function start(event: SubmitEvent) {
 		event.preventDefault();
-		if (!(await act.run((key) => sendDeletion(practiceId, key)))) return;
-		await tick();
-		document.querySelector('h1')?.focus();
+		await act.run((key) => sendDeletion(practiceId, key));
 	}
 </script>
 
@@ -37,23 +37,23 @@
 {#if act.state.status === 'done'}
 	{@const result = act.state.value}
 	<stack-l role="status">
-		<h1 tabindex="-1">Practice set to be deleted</h1>
+		<Heading level={1} text="Practice set to be deleted" focusOnAppearing />
 		<p>
 			{result.practiceName} is set to be deleted on {newYorkDay(result.finalizeAt)}. Until then an Owner can restore it. On
 			that day it moves to the Deleted list. The Operator log shows the change under your name.
 		</p>
 	</stack-l>
 {:else if read.state.status === 'failed'}
-	<h1 tabindex="-1">Delete a test Practice</h1>
+	<Heading level={1} text="Delete a test Practice" focusOnAppearing />
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
-	<h1 tabindex="-1">Delete this test Practice</h1>
+	<Heading level={1} text="Delete this test Practice" focusOnAppearing />
 	<p class="sub">{check.practiceName}</p>
 	{#if !check.forTesting}
 		<stack-l>
 			<p>This Practice is not for testing, so it cannot be deleted from here. Only a test Practice can.</p>
 			<p>
-				<a href={resolve('/practices/[practiceId]/for-testing', { practiceId })}>Mark it for testing</a> first if it is a
+				<Link href={resolve('/practices/[practiceId]/for-testing', { practiceId })} label="Mark it for testing" /> first if it is a
 				test Practice.
 			</p>
 		</stack-l>
@@ -74,9 +74,3 @@
 		</form>
 	{/if}
 {/if}
-
-<style>
-	h1:focus {
-		outline: none;
-	}
-</style>

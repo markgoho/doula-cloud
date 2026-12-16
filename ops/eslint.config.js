@@ -5,6 +5,7 @@ import unicorn from 'eslint-plugin-unicorn';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import { everyRestriction } from '../app/eslint.restrictions.js';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -58,5 +59,10 @@ export default defineConfig(
 		rules: {
 			'unicorn/filename-case': 'off'
 		}
+	},
+	{
+		// Matches app/eslint.config.js (#3578): ops owns no atom, so every raw control, field, heading and table is reached through app/'s shared pieces ($ui).
+		files: ['**/*.svelte'],
+		rules: { 'svelte/no-restricted-html-elements': ['error', ...everyRestriction] }
 	}
 );

@@ -28,6 +28,7 @@
 			{#each pieces.state.items as piece (piece.id)}
 				<li>
 					<stack-l>
+						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- replaced in the ops two-layer work -->
 						<h3><a href={resolve('/feedback/[feedbackId]', { feedbackId: piece.id })}>{sentAt(piece.sentAt)}</a></h3>
 						<SummaryList isCompact rows={summaryFacts(piece)} />
 					</stack-l>

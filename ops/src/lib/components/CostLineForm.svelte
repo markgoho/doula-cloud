@@ -5,7 +5,8 @@
 	import Textarea from '$ui/atoms/Textarea.svelte';
 	import RadioGroup from '$ui/molecules/RadioGroup.svelte';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
-	import { tick } from 'svelte';
+	import Heading from '$ui/atoms/Heading.svelte';
+	import Link from '$ui/atoms/Link.svelte';
 	import { resolve } from '$app/paths';
 	import { CheckAct } from '../checkAct.svelte.ts';
 	import type { StepUpDependencies } from '../stepUp.ts';
@@ -64,10 +65,7 @@
 		const answers = { month: chosen, vendor, kind, amount, note };
 		const errors = costLineErrors(answers);
 		if (errors.length > 0) return act.refuse(errors);
-		if (await act.run((key) => sendCostLine(answers, key, fetcher))) {
-			await tick();
-			document.querySelector('h1')?.focus();
-		}
+		await act.run((key) => sendCostLine(answers, key, fetcher));
 	}
 
 	function enterAnother(event: MouseEvent) {
@@ -85,7 +83,7 @@
 {#if act.value}
 	{@const line = act.value}
 	<stack-l role="status">
-		<h1 tabindex="-1">Cost line entered</h1>
+		<Heading level={1} text="Cost line entered" focusOnAppearing />
 		<dl>
 			<dt>Month</dt>
 			<dd>{monthName(line.month)}</dd>
@@ -97,13 +95,19 @@
 			<dd>{money(line.amountCents)}</dd>
 		</dl>
 	</stack-l>
-	<p><a href="{resolve('/costs/lines')}?month={encodeURIComponent(line.month)}" onclick={enterAnother}>Enter another line</a></p>
-	<p><a href="{resolve('/costs')}?month={encodeURIComponent(line.month)}">Back to Unit cost</a></p>
+	<p>
+		<Link
+			href="{resolve('/costs/lines')}?month={encodeURIComponent(line.month)}"
+			label="Enter another line"
+			onClick={enterAnother}
+		/>
+	</p>
+	<p><Link href="{resolve('/costs')}?month={encodeURIComponent(line.month)}" label="Back to Unit cost" /></p>
 {:else if validMonth === undefined}
-	<h1 tabindex="-1">Enter a cost line</h1>
-	<p><a href={resolve('/costs')}>Choose a month on Unit cost</a></p>
+	<Heading level={1} text="Enter a cost line" />
+	<p><Link href={resolve('/costs')} label="Choose a month on Unit cost" /></p>
 {:else}
-	<h1 tabindex="-1">Enter a cost line for {monthName(validMonth)}</h1>
+	<Heading level={1} text="Enter a cost line for {monthName(validMonth)}" />
 	<form novalidate onsubmit={(event) => enter(event, validMonth)}>
 		<stack-l>
 			<LabeledField id={COST_VENDOR_FIELD} label="Vendor" error={errorFor(COST_VENDOR_FIELD)} width={30}>
@@ -149,10 +153,6 @@
 {/if}
 
 <style>
-	h1:focus {
-		outline: none;
-	}
-
 	dl {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));

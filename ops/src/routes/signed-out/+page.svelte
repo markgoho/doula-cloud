@@ -1,8 +1,10 @@
 <script lang="ts">
+	import Link from '$ui/atoms/Link.svelte';
+	import Heading from '$ui/atoms/Heading.svelte';
 	import { resolve } from '$app/paths';
 </script>
 
 <svelte:head><title>You have signed out – DoulaCloud operations</title></svelte:head>
 
-<h1>You have signed out</h1>
-<p><a href={resolve('/sign-in')}>Sign in again</a></p>
+<Heading level={1} text="You have signed out" />
+<p><Link href={resolve('/sign-in')} label="Sign in again" /></p>

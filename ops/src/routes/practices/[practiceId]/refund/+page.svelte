@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Heading from '$ui/atoms/Heading.svelte';
 	import { longDate } from '#lib/dates.js';
 	import { money } from '#lib/money.js';
 	import LabeledField from '$ui/molecules/LabeledField.svelte';
@@ -75,7 +76,6 @@
 		screen = next;
 		await tick();
 		if (focus) document.querySelector<HTMLElement>(`#${focus}`)?.focus();
-		else document.querySelector('h1')?.focus();
 	}
 
 	async function continueToCheck(event: SubmitEvent) {
@@ -107,7 +107,7 @@
 {#if screen.step === 'done'}
 	{@const result = screen.result}
 	<stack-l role="status">
-		<h1 tabindex="-1">Refund made</h1>
+		<Heading level={1} text="Refund made" focusOnAppearing />
 		<p>
 			{result.credits === 1 ? '1 Credit' : `${result.credits} Credits`} refunded to {result.practiceName}.
 			{money(result.amountCents)} goes back to the card it was paid with, including {money(result.taxCents)} sales tax.
@@ -118,12 +118,12 @@
 		</p>
 	</stack-l>
 {:else if read.state.status === 'failed'}
-	<h1 tabindex="-1">Refund Credits</h1>
+	<Heading level={1} text="Refund Credits" focusOnAppearing />
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
 	{#if screen.step === 'check'}
 		{@const quote = screen.quote}
-		<h1 tabindex="-1">Check the refund before you make it</h1>
+		<Heading level={1} text="Check the refund before you make it" focusOnAppearing />
 		<p class="sub">{check.practiceName}</p>
 		<SummaryList
 			rows={[
@@ -152,7 +152,7 @@
 			</stack-l>
 		</form>
 	{:else}
-		<h1 tabindex="-1">Refund Credits</h1>
+		<Heading level={1} text="Refund Credits" focusOnAppearing />
 		<p class="sub">{check.practiceName}</p>
 		{#if !check.quote}
 			<p>
@@ -200,9 +200,3 @@
 		{/if}
 	{/if}
 {/if}
-
-<style>
-	h1:focus {
-		outline: none;
-	}
-</style>

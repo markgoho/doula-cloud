@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChoiceGroup from '$ui/molecules/ChoiceGroup.svelte';
 	import LabeledField from '$ui/molecules/LabeledField.svelte';
 	import TotpCodeField from '$ui/molecules/TotpCodeField.svelte';
 	import TextInput from '$ui/atoms/TextInput.svelte';
@@ -14,10 +15,12 @@
 	const errorFor = (field: string) => errors.find((error) => error.targetId === field)?.message;
 </script>
 
-<fieldset>
-	<legend>Confirm it is you</legend>
+<ChoiceGroup
+	name="step-up"
+	legend="Confirm it is you"
+	hint="This act needs a new code, even though you are signed in."
+>
 	<stack-l>
-		<p>This act needs a new code, even though you are signed in.</p>
 		<LabeledField id={STEP_UP_PASSWORD_FIELD} label="Password" error={errorFor(STEP_UP_PASSWORD_FIELD)}>
 			{#snippet children({ id, describedBy, invalid })}
 				<TextInput
@@ -38,29 +41,4 @@
 			error={errorFor(STEP_UP_CODE_FIELD)}
 		/>
 	</stack-l>
-</fieldset>
-
-<style>
-	fieldset {
-		min-inline-size: 0;
-		margin: 0;
-		padding: var(--space-5);
-		border: 0;
-		border-radius: var(--radius-card);
-		background-color: var(--color-surface-container);
-	}
-
-	legend {
-		float: inline-start;
-		inline-size: 100%;
-		margin-block-end: var(--space-3);
-		padding: 0;
-		font-size: var(--text-subheading-size);
-		font-weight: var(--text-subheading-weight);
-		line-height: var(--text-subheading-leading);
-	}
-
-	legend + :global(*) {
-		clear: both;
-	}
-</style>
+</ChoiceGroup>

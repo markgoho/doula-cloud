@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Link from '$ui/atoms/Link.svelte';
+	import Heading from '$ui/atoms/Heading.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -18,7 +20,7 @@
 
 <ErrorSummary errors={read.errors} />
 
-<h1>Legal versions</h1>
+<Heading level={1} text="Legal versions" />
 <p class="sub">
 	Each version of the Terms of Service and the Privacy Policy in the history, newest first. A version is written into
 	the history and onto the site first, then published here.
@@ -29,17 +31,17 @@
 		{#each versions as version (`${version.document} ${version.version}`)}
 			<li>
 				<stack-l>
-					<h2>{version.documentName}, takes effect {longDate(version.version)}</h2>
+					<Heading level={2} variant="card" text="{version.documentName}, takes effect {longDate(version.version)}" />
 					<p>{version.change}</p>
 					{#if version.publishedAt}
 						<p>Published on {newYorkDay(version.publishedAt)}.</p>
 					{:else}
 						<p>
-							<a href={resolve('/legal-versions/[document]/[version]', { document: version.document, version: version.version })}
-								>Check and publish<span class="visually-hidden">
-									the {version.documentName} that takes effect {longDate(version.version)}</span
-								></a
-							>
+							<Link
+								href={resolve('/legal-versions/[document]/[version]', { document: version.document, version: version.version })}
+								label="Check and publish"
+								ariaLabel="Check and publish the {version.documentName} that takes effect {longDate(version.version)}"
+							/>
 						</p>
 					{/if}
 				</stack-l>
@@ -47,9 +49,3 @@
 		{/each}
 	</ul>
 {/if}
-
-<style>
-	h2 {
-		font-size: inherit;
-	}
-</style>

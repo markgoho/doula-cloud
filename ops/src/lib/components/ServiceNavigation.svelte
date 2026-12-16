@@ -55,6 +55,7 @@
 <header>
 	<div class="top">
 		{#if operator}
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- replaced in the ops two-layer work -->
 			<a class="service" href={resolve('/')}>DoulaCloud <span class="kind">operations</span></a>
 			<Button label="Menu" variant="secondary" size="sm" popoverTarget="operations-menu" />
 		{:else}
@@ -67,6 +68,7 @@
 				<ul role="list">
 					{#each sections as section (section.href)}
 						<li>
+							<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- replaced in the ops two-layer work -->
 							<a href={section.href} aria-current={isCurrent(section.href) ? 'page' : undefined}>{section.label}</a>
 						</li>
 					{/each}

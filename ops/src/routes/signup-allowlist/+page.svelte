@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Link from '$ui/atoms/Link.svelte';
+	import Heading from '$ui/atoms/Heading.svelte';
 	import { page } from '$app/state';
 	import LabeledField from '$ui/molecules/LabeledField.svelte';
 	import TextInput from '$ui/atoms/TextInput.svelte';
@@ -40,7 +42,6 @@
 		screen = next;
 		await tick();
 		if (focus) document.querySelector<HTMLElement>(`#${focus}`)?.focus();
-		else document.querySelector('h1')?.focus();
 	}
 
 	async function continueToCheck(event: SubmitEvent) {
@@ -73,7 +74,7 @@
 
 {#if screen.step === 'done'}
 	<stack-l role="status">
-		<h1 tabindex="-1">Address added</h1>
+		<Heading level={1} text="Address added" focusOnAppearing />
 		<p>
 			{#if screen.result.forTesting}
 				{screen.result.address} is on the signup allowlist for testing. A Practice that signs up with this address is for
@@ -84,9 +85,9 @@
 			{/if}
 		</p>
 	</stack-l>
-	<p><a href={resolve('/signup-allowlist')} onclick={addAnother}>Add another address</a></p>
+	<p><Link href={resolve('/signup-allowlist')} label="Add another address" onClick={addAnother} /></p>
 {:else if screen.step === 'check'}
-	<h1 tabindex="-1">Check the address before you add it</h1>
+	<Heading level={1} text="Check the address before you add it" focusOnAppearing />
 	<SummaryList
 		rows={[
 			{ label: 'Email address', value: stored, changes: 'email address', onchange: () => show({ step: 'answers' }, ADDRESS_FIELD) },
@@ -112,7 +113,7 @@
 		</stack-l>
 	</form>
 {:else if page.data.operator}
-	<h1 tabindex="-1">Add an address to the signup allowlist</h1>
+	<Heading level={1} text="Add an address to the signup allowlist" focusOnAppearing />
 	<form novalidate onsubmit={continueToCheck}>
 		<stack-l>
 			<LabeledField id={ADDRESS_FIELD} label="Email address" hint="The address the doula will sign up with. Add it once you have spoken with the doula." error={errorFor(ADDRESS_FIELD)}>
@@ -144,9 +145,3 @@
 		</stack-l>
 	</form>
 {/if}
-
-<style>
-	h1:focus {
-		outline: none;
-	}
-</style>

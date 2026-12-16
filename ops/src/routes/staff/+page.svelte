@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Link from '$ui/atoms/Link.svelte';
+	import Heading from '$ui/atoms/Heading.svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -32,7 +34,7 @@
 
 {#if page.data.operator}
 	<ErrorSummary {errors} />
-	<h1>Reset two-factor authentication</h1>
+	<Heading level={1} text="Reset two-factor authentication" />
 	<p class="sub">Ask the person on the call for the email address they sign in with.</p>
 	<form novalidate onsubmit={lookUp}>
 		<stack-l>
@@ -56,14 +58,14 @@
 		<section role="status">
 			<stack-l>
 				{#if found.length === 0}
-					<h2>No one signs in with that email address</h2>
+					<Heading level={2} text="No one signs in with that email address" />
 					<p>Check the spelling with the person. A Staff member who was deleted is not found.</p>
 				{:else}
-					<h2>Who signs in with {email.trim()}</h2>
+					<Heading level={2} text="Who signs in with {email.trim()}" />
 					<ul class="found">
 						{#each found as staff (staff.staffId)}
 							<li>
-								<a href={resolve('/staff/[staffId]/two-factor', { staffId: staff.staffId })}>{staff.name}</a>,
+								<Link href={resolve('/staff/[staffId]/two-factor', { staffId: staff.staffId })} label={staff.name} />,
 								{staff.email}.
 								{staff.practiceNames.length === 0 ? 'At no Practice.' : `At ${staff.practiceNames.join(', ')}.`}
 							</li>

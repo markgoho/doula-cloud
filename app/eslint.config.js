@@ -6,6 +6,13 @@ import unicorn from 'eslint-plugin-unicorn';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import {
+	controlRestrictions,
+	everyRestriction,
+	fieldRestrictions,
+	headingRestrictions,
+	tableRestrictions
+} from './eslint.restrictions.js';
 
 /*
  * The atoms and molecules that own a raw control element, and the
@@ -27,30 +34,6 @@ const controlOwners = [
 	'src/lib/components/molecules/RadioGroup.svelte'
 ];
 
-const controlRestrictions = [
-	{
-		elements: ['button'],
-		message: 'Use the Button atom (#lib/components/atoms/Button.svelte) instead of a raw <button> element.'
-	},
-	{
-		elements: ['a'],
-		message: 'Use the Link atom (#lib/components/atoms/Link.svelte) instead of a raw <a> element.'
-	},
-	{
-		elements: ['select'],
-		message: 'Use the Select atom (#lib/components/atoms/Select.svelte) instead of a raw <select> element.'
-	},
-	{
-		elements: ['textarea'],
-		message: 'Use the Textarea atom (#lib/components/atoms/Textarea.svelte) instead of a raw <textarea> element.'
-	},
-	{
-		elements: ['input'],
-		message:
-			'Use the TextInput atom (#lib/components/atoms/TextInput.svelte), the Checkbox atom, or the RadioGroup molecule instead of a raw <input> element. A file input has no atom -- disable this rule on that one line with a comment saying so (#492).'
-	}
-];
-
 // The molecules and Templates that own a raw <label> or <fieldset> (#2017).
 const fieldOwners = [
 	'src/lib/components/molecules/LabeledField.svelte',
@@ -63,18 +46,8 @@ const fieldOwners = [
 	'src/lib/components/templates/FormPage.svelte'
 ];
 
-const fieldRestrictions = [
-	{
-		elements: ['label'],
-		message:
-			'Use LabeledField (#lib/components/molecules/LabeledField.svelte) instead of a raw <label>: it joins the label, hint and error to the control. A new molecule that must own a raw <label> goes in `fieldOwners` in app/eslint.config.js.'
-	},
-	{
-		elements: ['fieldset'],
-		message:
-			'Use a group molecule -- ChoiceGroup, CheckboxGroup, RadioGroup, DateFields, FilterBar -- or a Template (FormPage, QuestionPage) instead of a raw <fieldset>. A new group component that must own a raw <fieldset> goes in `fieldOwners` in app/eslint.config.js.'
-	}
-];
+// The organism that owns a raw <table> (#3578).
+const tableOwners = ['src/lib/components/organisms/DataTable.svelte'];
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -98,14 +71,6 @@ const headingOwners = [
 	'src/lib/vitest-examples/**'
 ];
 
-const headingRestrictions = [
-	{
-		elements: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
-		message:
-			'Use the Heading atom (#lib/components/atoms/Heading.svelte) instead of a raw heading, so it is on the type scale (#2018). A heading that must take focus when it appears passes `focusOnAppearing`.'
-	}
-];
-
 /*
  * `svelte/no-restricted-html-elements` is one rule, and a later flat-config
  * block that matches a file replaces an earlier block's options for it
@@ -121,10 +86,9 @@ const headingRestrictions = [
 const restrictionGroups = [
 	{ owners: controlOwners, restrictions: controlRestrictions },
 	{ owners: fieldOwners, restrictions: fieldRestrictions },
-	{ owners: headingOwners, restrictions: headingRestrictions }
+	{ owners: headingOwners, restrictions: headingRestrictions },
+	{ owners: tableOwners, restrictions: tableRestrictions }
 ];
-
-const everyRestriction = restrictionGroups.flatMap((group) => group.restrictions);
 
 const ownerRestrictionBlocks = [...new Set(restrictionGroups.flatMap((group) => group.owners))].map(
 	(pattern) => ({

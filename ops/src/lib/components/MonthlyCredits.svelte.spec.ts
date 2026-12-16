@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
+import '../../../../app/src/lib/styles/app.css';
 import MonthlyCredits from './MonthlyCredits.svelte';
 
 function answering(status: number, body: unknown) {
@@ -16,6 +17,10 @@ const september = {
 	],
 	totals: { creditsBought: 13, creditsSpent: 2, practicesBoughtAgain: 1 }
 };
+
+beforeEach(async () => {
+	await page.viewport(1440, 900);
+});
 
 describe('MonthlyCredits', () => {
 	it('shows each Practice’s Credits bought and spent in the month, with totals', async () => {
