@@ -14,6 +14,7 @@ interface SetupOptions {
 	hasAccountScreen?: boolean;
 	outcome?: SignOutOutcome;
 	onOpenFeedback?: () => void;
+	isInline?: boolean;
 }
 
 async function setup({
@@ -22,12 +23,13 @@ async function setup({
 	hasEmail = true,
 	hasAccountScreen = true,
 	outcome = { ok: true },
-	onOpenFeedback
+	onOpenFeedback,
+	isInline = false
 }: SetupOptions = {}) {
 	const email = hasEmail ? 'mark@example.test' : undefined;
 	const accountHref = hasAccountScreen ? '/account' : undefined;
 	const signOut = vi.fn<() => Promise<SignOutOutcome>>().mockResolvedValue(outcome);
-	await render(AvatarMenu, { firstName, lastName, email, accountHref, onOpenFeedback, signOut });
+	await render(AvatarMenu, { firstName, lastName, email, accountHref, onOpenFeedback, signOut, inline: isInline });
 	const name = [firstName, lastName].filter(Boolean).join(' ');
 	return { signOut, trigger: page.getByRole('button', { name: `Your account, ${name}` }) };
 }
@@ -122,17 +124,8 @@ describe('AvatarMenu', () => {
 	});
 
 	it('lays the person and the acts out as rows when inline, with no trigger', async () => {
-		const signOut = vi.fn<() => Promise<SignOutOutcome>>().mockResolvedValue({ ok: true });
 		const onOpenFeedback = vi.fn();
-		await render(AvatarMenu, {
-			firstName: 'Mark',
-			lastName: 'Goho',
-			email: 'mark@example.test',
-			accountHref: '/account',
-			onOpenFeedback,
-			signOut,
-			inline: true
-		});
+		const { signOut } = await setup({ isInline: true, onOpenFeedback });
 
 		await expect.element(page.getByRole('button', { name: /^Your account/ })).not.toBeInTheDocument();
 		await expect.element(page.getByText('Mark Goho')).toBeVisible();
@@ -144,11 +137,10 @@ describe('AvatarMenu', () => {
 		expect(signOut).toHaveBeenCalled();
 	});
 
-	it('draws a first-name-only person inline without an address or Account', async () => {
-		const signOut = vi.fn<() => Promise<SignOutOutcome>>().mockResolvedValue({ ok: true });
-		await render(AvatarMenu, { firstName: 'Renata', signOut, inline: true });
+	it('draws a person with no address or Account screen inline as a name and Sign out', async () => {
+		await setup({ isInline: true, lastName: '', hasEmail: false, hasAccountScreen: false });
 
-		await expect.element(page.getByText('Renata')).toBeVisible();
+		await expect.element(page.getByText('Mark', { exact: true })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Account' })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 	});
