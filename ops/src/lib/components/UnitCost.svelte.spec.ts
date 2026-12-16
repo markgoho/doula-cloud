@@ -21,7 +21,7 @@ const mail = {
 const registrar = { ...mail, vendor: 'Example Registrar', kind: 'overhead', amountCents: 600, note: '' };
 
 const stripe = { ...gcp, vendor: 'Stripe', amountCents: 250 };
-const stedi = { ...gcp, vendor: 'Stedi', source: 'estimated', amountCents: 150, note: '3 checks, 2 claims' };
+const stedi = { ...gcp, vendor: 'Stedi', source: 'estimated', amountCents: 150, note: '3 checks, 2 claims, 1 ERAs' };
 const rooted = {
 	id: 'p1',
 	name: 'Rooted Birth Collective',
@@ -29,6 +29,7 @@ const rooted = {
 	creditsSpent: 3,
 	eligibilityChecks: 3,
 	claimSubmissions: 2,
+	eras: 1,
 	emailsSent: 4,
 	marginalCents: 150,
 	marginalPerEngagementCents: 50
@@ -89,7 +90,7 @@ describe('UnitCost', () => {
 
 		const lines = page.getByRole('table', { name: 'Cost lines in October 2026' });
 		await expect.element(lines.getByRole('row', { name: 'Stripe Platform $2.50 Measured' })).toBeVisible();
-		await expect.element(lines.getByRole('row', { name: 'Stedi 3 checks, 2 claims Platform $1.50 Estimated' })).toBeVisible();
+		await expect.element(lines.getByRole('row', { name: 'Stedi 3 checks, 2 claims, 1 ERAs Platform $1.50 Estimated' })).toBeVisible();
 		const figures = page.getByRole('table', { name: 'Per Engagement in October 2026' });
 		await expect.element(figures.getByRole('row', { name: /^Fully loaded .* Measured, estimated and entered$/ })).toBeVisible();
 		await expect.element(figures.getByRole('row', { name: 'Marginal $0.50 3 Engagements Estimated' })).toBeVisible();
@@ -99,9 +100,19 @@ describe('UnitCost', () => {
 		await render(UnitCost, { month: undefined, fetcher: answering(200, october), onsignedout: vi.fn() });
 
 		const practices = page.getByRole('table', { name: 'Practices in October 2026' });
-		await expect.element(practices.getByRole('row', { name: 'Rooted Birth Collective 3 3 2 4 $1.50 $0.50' })).toBeVisible();
-		await expect.element(practices.getByRole('row', { name: 'Proof Practice For testing 0 3 2 4 $0.40 —' })).toBeVisible();
-		await expect.element(practices.getByRole('row', { name: 'Total Not for testing 3 3 2 4 $1.50 $0.50' })).toBeVisible();
+		await expect.element(practices.getByRole('row', { name: 'Rooted Birth Collective 3 3 2 1 4 $1.50 $0.50' })).toBeVisible();
+		await expect.element(practices.getByRole('row', { name: 'Proof Practice For testing 0 3 2 1 4 $0.40 —' })).toBeVisible();
+		await expect.element(practices.getByRole('row', { name: 'Total Not for testing 3 3 2 1 4 $1.50 $0.50' })).toBeVisible();
+	});
+
+	it('shows what Stedi charged as Entered, with the estimate beside it', async () => {
+		const charged = { ...stedi, source: 'entered', amountCents: 500, estimateCents: 150, enteredBy: 'Mark Goho', enteredAt: '2026-11-02T14:00:00Z', note: '' };
+		const full = { ...october, lines: [gcp, charged] };
+
+		await render(UnitCost, { month: undefined, fetcher: answering(200, full), onsignedout: vi.fn() });
+
+		const lines = page.getByRole('table', { name: 'Cost lines in October 2026' });
+		await expect.element(lines.getByRole('row', { name: 'Stedi Mark Goho, November 2, 2026 Platform $5.00 Estimated $1.50 Entered' })).toBeVisible();
 	});
 
 	it('reads one Engagement in the singular', async () => {

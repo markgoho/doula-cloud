@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -53,6 +54,22 @@ type costLine struct {
 	Note        string     `json:"note"`
 	EnteredBy   *string    `json:"enteredBy"`
 	EnteredAt   *time.Time `json:"enteredAt"`
+	// On an entered line that replaced an estimated one, what the estimate was, so the gap shows.
+	EstimateCents *int64 `json:"estimateCents,omitempty"`
+}
+
+// What Stedi charged, once entered, takes the place of the estimated Stedi line, which stays beside it as the estimate.
+func enteredOverEstimate(lines []costLine) []costLine {
+	estimate := slices.IndexFunc(lines, func(l costLine) bool { return l.Vendor == stediVendor && l.Source == costSourceEstimated })
+	entered := slices.IndexFunc(lines, func(l costLine) bool {
+		return strings.EqualFold(l.Vendor, stediVendor) && l.Source == costSourceEntered
+	})
+	if estimate < 0 || entered < 0 {
+		return lines
+	}
+	lines[entered].Vendor = stediVendor
+	lines[entered].EstimateCents = lines[estimate].AmountCents
+	return slices.Delete(lines, estimate, estimate+1)
 }
 
 type engagementsView struct {
@@ -174,7 +191,7 @@ func readUnitCost(ctx context.Context, tx *sql.Tx, month, lastClosed time.Time, 
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return read, err
 	}
-	read.Lines = append(read.Lines, entered...)
+	read.Lines = enteredOverEstimate(append(read.Lines, entered...))
 
 	for _, line := range read.Lines {
 		if line.Kind == costKindPlatform && line.AmountCents == nil {

@@ -111,7 +111,10 @@
 							{/if}
 						</th>
 						<td>{kindLabel(line.kind)}</td>
-						<td class="number">{line.amountCents === null ? 'Not connected' : money(line.amountCents)}</td>
+						<td class="number">
+								{line.amountCents === null ? 'Not connected' : money(line.amountCents)}
+								{#if line.estimateCents !== undefined}<small>Estimated {money(line.estimateCents)}</small>{/if}
+							</td>
 						<td>{line.amountCents === null ? '' : sourceLabel([line.source])}</td>
 					</tr>
 				{/each}
@@ -186,6 +189,7 @@
 						<th scope="col" class="number">Engagements</th>
 						<th scope="col" class="number">Checks</th>
 						<th scope="col" class="number">Claims</th>
+						<th scope="col" class="number">ERAs</th>
 						<th scope="col" class="number">Emails</th>
 						<th scope="col" class="number">Marginal <small>Estimated</small></th>
 						<th scope="col" class="number">Per Engagement <small>Estimated</small></th>
@@ -201,6 +205,7 @@
 							<td class="number">{practice.creditsSpent}</td>
 							<td class="number">{practice.eligibilityChecks}</td>
 							<td class="number">{practice.claimSubmissions}</td>
+								<td class="number">{practice.eras}</td>
 							<td class="number">{practice.emailsSent}</td>
 							<td class="number">{money(practice.marginalCents)}</td>
 							<td class="number">{perEngagement(practice.marginalPerEngagementCents)}</td>
@@ -213,6 +218,7 @@
 						<td class="number">{spent}</td>
 						<td class="number">{used.eligibilityChecks}</td>
 						<td class="number">{used.claimSubmissions}</td>
+							<td class="number">{used.eras}</td>
 						<td class="number">{used.emailsSent}</td>
 						<td class="number">{money(read.totals.marginalCents)}</td>
 						<td class="number">{perEngagement(read.perEngagement.marginalCents)}</td>

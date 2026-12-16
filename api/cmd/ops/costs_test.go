@@ -424,7 +424,7 @@ func TestCostLine_RefusesWhatItCannotRecordAndNamesTheField(t *testing.T) {
 		"no vendor":          {lineBody(october, "  ", "platform", 1), fieldVendor},
 		"a vendor too long":  {lineBody(october, long, "platform", 1), fieldVendor},
 		"GCP":                {lineBody(october, "gcp", "platform", 1), fieldVendor},
-		"Stedi":              {lineBody(october, "Stedi", "platform", 1), fieldVendor},
+		"Stripe":             {lineBody(october, "Stripe", "platform", 1), fieldVendor},
 		"the current month":  {lineBody("2026-11", exampleMail, "platform", 1), "month"},
 		"a malformed month":  {lineBody("Oct", exampleMail, "platform", 1), "month"},
 		"another kind":       {lineBody(october, exampleMail, "marginal", 1), fieldKind},
