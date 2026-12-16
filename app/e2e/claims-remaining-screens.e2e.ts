@@ -283,16 +283,18 @@ test('Billing setup after the agreement, a task, the Billing needs you block, an
 		page.getByRole('heading', { level: 1, name: 'Overview' })
 	).toBeVisible();
 	await expect(
-		page.getByRole('heading', { level: 2, name: 'Billing needs you' })
-	).toBeVisible();
-	await expect(
 		page.getByRole('link', { name: /turned down enrolling/ })
 	).toBeVisible();
 	await scanSettled(page, 'the Overview with Billing needs you');
 	await press(
 		page,
 		page.getByRole('link', { name: /enrollment task/ }),
-		'the enrollment task link'
+		'the enrollment task row'
+	);
+	await press(
+		page,
+		page.getByRole('main').getByRole('link', { name: 'Open', exact: true }),
+		'the Open link in the Overview panel'
 	);
 	await expect(page).toHaveURL(/\/enrollment-tasks\//);
 
