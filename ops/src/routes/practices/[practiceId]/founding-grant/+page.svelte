@@ -49,23 +49,23 @@
 			Activity shows the grant under your name.
 		</p>
 	</stack-l>
-	<p><a href={resolve('/')}>Back to DoulaCloud operations</a></p>
 {:else if read.state.status === 'failed'}
 	<h1 tabindex="-1">Founding grant</h1>
-	<p><a href={resolve('/')}>Back to DoulaCloud operations</a></p>
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
-	<p class="caption">{check.practiceName}</p>
 	{#if check.grantedCredits !== null}
 		<h1 tabindex="-1">Founding grant</h1>
+		<p class="sub">{check.practiceName}</p>
 		<p>
 			This Practice already holds its founding grant of {credits(check.grantedCredits)}. A founding grant is given once.
 		</p>
 	{:else if check.staffCount === 0}
 		<h1 tabindex="-1">Founding grant</h1>
+		<p class="sub">{check.practiceName}</p>
 		<p>This Practice has no Staff, so there is nothing to size a founding grant from.</p>
 	{:else}
 		<h1 tabindex="-1">Check the founding grant before you give it</h1>
+		<p class="sub">{check.practiceName}</p>
 		<SummaryList
 			rows={[
 				{ label: 'Practice', value: check.practiceName },
@@ -86,10 +86,6 @@
 {/if}
 
 <style>
-	.caption {
-		color: var(--color-on-surface-variant);
-	}
-
 	h1:focus {
 		outline: none;
 	}

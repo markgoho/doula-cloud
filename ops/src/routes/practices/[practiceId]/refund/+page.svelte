@@ -117,16 +117,14 @@
 			under your name.
 		</p>
 	</stack-l>
-	<p><a href={resolve('/')}>Back to DoulaCloud operations</a></p>
 {:else if read.state.status === 'failed'}
 	<h1 tabindex="-1">Refund Credits</h1>
-	<p><a href={resolve('/')}>Back to DoulaCloud operations</a></p>
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
-	<p class="caption">{check.practiceName}</p>
 	{#if screen.step === 'check'}
 		{@const quote = screen.quote}
 		<h1 tabindex="-1">Check the refund before you make it</h1>
+		<p class="sub">{check.practiceName}</p>
 		<SummaryList
 			rows={[
 				{ label: 'Practice', value: check.practiceName },
@@ -155,6 +153,7 @@
 		</form>
 	{:else}
 		<h1 tabindex="-1">Refund Credits</h1>
+		<p class="sub">{check.practiceName}</p>
 		{#if !check.quote}
 			<p>
 				This Practice holds no purchased Credits that can be refunded. Credits given free, already spent or bought more
@@ -203,10 +202,6 @@
 {/if}
 
 <style>
-	.caption {
-		color: var(--color-on-surface-variant);
-	}
-
 	h1:focus {
 		outline: none;
 	}

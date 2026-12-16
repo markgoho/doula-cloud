@@ -44,14 +44,23 @@
 	fieldset {
 		min-inline-size: 0;
 		margin: 0;
-		padding: 0;
+		padding: var(--space-5);
 		border: 0;
+		border-radius: var(--radius-card);
+		background-color: var(--color-surface-container);
 	}
 
 	legend {
+		float: inline-start;
+		inline-size: 100%;
 		margin-block-end: var(--space-3);
-		font-size: var(--text-heading-size);
-		font-weight: var(--text-heading-weight);
-		line-height: var(--text-heading-leading);
+		padding: 0;
+		font-size: var(--text-subheading-size);
+		font-weight: var(--text-subheading-weight);
+		line-height: var(--text-subheading-leading);
+	}
+
+	legend + :global(*) {
+		clear: both;
 	}
 </style>

@@ -56,14 +56,12 @@
 			<p>The Activity at {practiceList(result.practiceNames)} shows the reset under your name.</p>
 		{/if}
 	</stack-l>
-	<p><a href={resolve('/')}>Back to DoulaCloud operations</a></p>
 {:else if read.state.status === 'failed'}
 	<h1 tabindex="-1">Reset two-factor authentication</h1>
-	<p><a href={resolve('/')}>Back to DoulaCloud operations</a></p>
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
-	<p class="caption">{check.staffName}</p>
 	<h1 tabindex="-1">Check before you reset two-factor authentication</h1>
+	<p class="sub">{check.staffName}</p>
 	<SummaryList
 		rows={[
 			{ label: 'Staff member', value: check.staffName },
@@ -97,10 +95,6 @@
 {/if}
 
 <style>
-	.caption {
-		color: var(--color-on-surface-variant);
-	}
-
 	h1:focus {
 		outline: none;
 	}

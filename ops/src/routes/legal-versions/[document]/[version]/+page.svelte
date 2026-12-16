@@ -63,10 +63,8 @@
 			The Operator log shows the publication under your name.
 		</p>
 	</stack-l>
-	<p><a href={resolve('/legal-versions')}>Back to legal versions</a></p>
 {:else if read.state.status === 'failed'}
 	<h1 tabindex="-1">Publish a legal version</h1>
-	<p><a href={resolve('/legal-versions')}>Back to legal versions</a></p>
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
 	{#if check.publishedAt}
@@ -78,7 +76,6 @@
 				)}. A version is published once.
 			</p>
 		</stack-l>
-		<p><a href={resolve('/legal-versions')}>Back to legal versions</a></p>
 	{:else}
 		<h1 tabindex="-1">Check the version before you publish it</h1>
 		<SummaryList

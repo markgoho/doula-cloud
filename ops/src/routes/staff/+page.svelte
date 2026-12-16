@@ -33,7 +33,7 @@
 {#if page.data.operator}
 	<ErrorSummary {errors} />
 	<h1>Reset two-factor authentication</h1>
-	<p>Ask the person on the call for the email address they sign in with.</p>
+	<p class="sub">Ask the person on the call for the email address they sign in with.</p>
 	<form novalidate onsubmit={lookUp}>
 		<stack-l>
 			<LabeledField id={LOOKUP_EMAIL_FIELD} label="Sign-in email address" error={errorFor(LOOKUP_EMAIL_FIELD)}>

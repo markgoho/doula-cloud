@@ -79,6 +79,7 @@
 			{columns}
 			rows={practices.state.items}
 			rowActions={list === 'live' ? { label: 'Acts', content: acts } : undefined}
+			recordColumns="fill"
 			hasMore={practices.state.nextCursor !== undefined}
 			onLoadMore={() => practices.more()}
 			isLoadingMore={practices.isLoadingMore}
@@ -95,7 +96,7 @@
 
 		.practice-table > :global(*) {
 			--data-table-table-display: none;
-			--data-table-records-display: block;
+			--data-table-records-display: grid;
 		}
 
 		@container practice-table (min-width: 82rem) {

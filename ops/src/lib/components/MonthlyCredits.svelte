@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '$ui/atoms/Button.svelte';
+	import Select from '$ui/atoms/Select.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { CheckRead } from '../checkRead.svelte.ts';
@@ -28,19 +29,20 @@
 {#if read}
 	<form method="get" action={resolve('/credits')} class="picker">
 		<label for="month">Month</label>
-		<select id="month" name="month" value={read.month}>
-			{#each read.months as option (option)}
-				<option value={option}>{monthName(option)}</option>
-			{/each}
-		</select>
-		<Button label="Show month" type="submit" />
+		<Select
+			id="month"
+			name="month"
+			options={read.months.map((option) => ({ value: option, label: monthName(option) }))}
+			value={read.month}
+		/>
+		<Button label="Show month" type="submit" variant="secondary" />
 	</form>
 
 	{#if read.practices.length === 0}
 		<p>No Practice had signed up by the end of {monthName(read.month)}.</p>
 	{:else}
-		<div class="scroll">
-			<table>
+		<div class="table-scroll">
+			<table class="quiet">
 				<caption>Credits in {monthName(read.month)}</caption>
 				<thead>
 					<tr>
@@ -78,73 +80,12 @@
 	.picker {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-4);
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
 	}
 
 	label {
 		flex-basis: 100%;
-		font-weight: bold;
-	}
-
-	select {
-		min-block-size: var(--control-height);
-		padding-inline: var(--space-2);
-		color: var(--color-on-surface);
-		background-color: var(--color-surface);
-		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius);
-	}
-
-	select:focus-visible {
-		outline: var(--focus-ring-width) solid var(--color-primary);
-		outline-offset: var(--focus-ring-offset);
-	}
-
-	.scroll {
-		max-inline-size: 100%;
-		overflow-x: auto;
-	}
-
-	table {
-		inline-size: 100%;
-		border-collapse: collapse;
-	}
-
-	caption {
-		padding-block-end: var(--space-2);
-		font-weight: bold;
-		text-align: start;
-	}
-
-	th,
-	td {
-		padding: var(--space-2);
-		text-align: start;
-		border-block-end: var(--border-thin) solid var(--color-outline-variant);
-	}
-
-	tbody th {
-		font-weight: normal;
-		overflow-wrap: anywhere;
-	}
-
-	.number {
-		text-align: end;
-		font-variant-numeric: tabular-nums;
-	}
-
-	tfoot th,
-	tfoot td {
-		font-weight: bold;
-		border-block-end: none;
-	}
-
-	a {
-		color: var(--color-primary);
-	}
-
-	a:focus-visible {
-		outline: var(--focus-ring-width) solid var(--color-primary);
-		outline-offset: var(--focus-ring-offset);
+		font-weight: var(--font-weight-semibold);
 	}
 </style>

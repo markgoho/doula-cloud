@@ -52,94 +52,178 @@
 </script>
 
 <header>
+	<div class="top">
+		{#if operator}
+			<a class="service" href={resolve('/')}>DoulaCloud <span class="kind">operations</span></a>
+			<Button label="Menu" variant="secondary" size="sm" popoverTarget="operations-menu" />
+		{:else}
+			<p class="service">DoulaCloud <span class="kind">operations</span></p>
+		{/if}
+	</div>
 	{#if operator}
-		<a class="service" href={resolve('/')}>DoulaCloud operations</a>
-	{:else}
-		<p class="service">DoulaCloud operations</p>
+		<div id="operations-menu" class="menu" popover="auto">
+			<nav aria-label="Operations">
+				<ul role="list">
+					{#each sections as section (section.href)}
+						<li>
+							<a href={section.href} aria-current={isCurrent(section.href) ? 'page' : undefined}>{section.label}</a>
+						</li>
+					{/each}
+				</ul>
+			</nav>
+			<form class="account" onsubmit={submit}>
+				<p class="who">{operator.name}</p>
+				<Button label="Sign out" type="submit" variant="secondary" size="sm" loading={isSigningOut} />
+			</form>
+		</div>
+		{#if errors.length > 0}
+			<div class="errors"><ErrorSummary {errors} /></div>
+		{/if}
 	{/if}
 </header>
-{#if operator}
-	<div class="bar">
-		<nav aria-label="Operations">
-			<ul role="list">
-				{#each sections as section (section.href)}
-					<li>
-						<a href={section.href} aria-current={isCurrent(section.href) ? 'page' : undefined}>{section.label}</a>
-					</li>
-				{/each}
-			</ul>
-		</nav>
-		<form onsubmit={submit}>
-			<Button label="Sign out" type="submit" variant="secondary" size="sm" loading={isSigningOut} />
-		</form>
-	</div>
-	{#if errors.length > 0}
-		<div class="errors"><ErrorSummary {errors} /></div>
-	{/if}
-{/if}
 
 <style>
-	header {
-		padding: var(--space-3) var(--space-4);
-		color: var(--color-on-primary);
-		background-color: var(--color-primary);
-	}
+	@layer components {
+		header {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-6);
+			min-inline-size: 0;
+			padding: var(--space-6) var(--space-3) var(--space-4);
+		}
 
-	.service {
-		margin: 0;
-		font-weight: bold;
-		color: var(--color-on-primary);
-	}
+		.top {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--space-3);
+			padding-inline: var(--space-3);
+		}
 
-	a.service:hover {
-		color: var(--color-on-primary);
-	}
+		.service {
+			margin: 0;
+			font-size: var(--text-subheading-size);
+			font-weight: var(--text-subheading-weight);
+			letter-spacing: var(--text-subheading-tracking);
+			line-height: var(--text-subheading-leading);
+			color: var(--color-on-surface);
+			text-decoration: none;
+		}
 
-	.bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2) var(--space-4);
-		padding: var(--space-2) var(--space-4);
-		background-color: var(--color-surface-container);
-		border-block-end: var(--border-thin) solid var(--color-outline-variant);
-	}
+		a.service:hover {
+			color: var(--color-on-surface);
+		}
 
-	nav {
-		flex: 1 1 auto;
-	}
+		.kind {
+			display: block;
+			font-size: var(--text-body-size);
+			font-weight: var(--font-weight-normal);
+			letter-spacing: 0;
+			color: var(--color-on-surface-muted);
+		}
 
-	ul {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1) var(--space-4);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
+		.top :global(button) {
+			display: none;
+		}
 
-	nav a {
-		display: inline-block;
-		padding-block: var(--space-2);
-		border-block-end: var(--border-active) solid transparent;
-	}
+		.menu {
+			position: static;
+			inset: auto;
+			display: flex;
+			flex-direction: column;
+			flex: 1;
+			gap: var(--space-6);
+			inline-size: auto;
+			block-size: auto;
+			margin: 0;
+			padding: 0;
+			border: 0;
+			color: inherit;
+			background: none;
+			overflow: visible;
+		}
 
-	nav a[aria-current='page'] {
-		border-block-end-color: currentcolor;
-		font-weight: bold;
-	}
+		ul {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-1);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
 
-	.errors {
-		padding: var(--space-4);
-	}
+		nav a {
+			display: flex;
+			align-items: center;
+			min-block-size: var(--hit-target-min);
+			padding: var(--space-1) var(--space-4);
+			border-radius: var(--radius-pill);
+			color: var(--color-on-surface-muted);
+			font-weight: var(--font-weight-medium);
+			line-height: var(--text-label-leading);
+			text-decoration: none;
+		}
 
-	a:focus-visible {
-		outline: var(--focus-ring-width) solid var(--color-primary);
-		outline-offset: var(--focus-ring-offset);
-	}
+		nav a:hover {
+			color: var(--color-on-surface);
+			background-color: var(--color-surface-container-high);
+		}
 
-	a.service:focus-visible {
-		outline-color: var(--color-on-primary);
+		nav a[aria-current='page'] {
+			color: var(--color-on-primary-container);
+			background-color: var(--color-primary-container);
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.account {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: var(--space-2);
+			margin-block-start: auto;
+			padding-inline: var(--space-3);
+		}
+
+		.who {
+			margin: 0;
+			font-weight: var(--font-weight-semibold);
+			overflow-wrap: anywhere;
+		}
+
+		.errors {
+			padding-inline: var(--space-3);
+		}
+
+		a:focus-visible {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
+		@container shell (width < 48rem) {
+			header {
+				gap: 0;
+				padding-block: var(--space-3);
+			}
+
+			.top :global(button) {
+				display: inline-flex;
+			}
+
+			.menu {
+				position: fixed;
+				inset: var(--space-3) var(--space-3) auto;
+				gap: var(--space-4);
+				max-block-size: calc(100dvh - 2 * var(--space-3));
+				padding: var(--space-4);
+				border-radius: var(--radius-card);
+				background-color: var(--color-surface-bright);
+				box-shadow: 0 var(--space-2) var(--space-8) color-mix(in oklch, var(--color-on-surface) 20%, transparent);
+				overflow-y: auto;
+			}
+
+			.menu:not(:popover-open) {
+				display: none;
+			}
+		}
 	}
 </style>

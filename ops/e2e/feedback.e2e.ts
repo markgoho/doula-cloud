@@ -32,6 +32,6 @@ test('An operator finds a dead-lettered piece of Feedback and opens it', async (
 	await expect(page.getByText(`Riverside Doulas ${suffix}`)).toBeVisible();
 	expect(countFeedbackReads(feedbackId)).toBe(1);
 
-	await page.getByRole('link', { name: 'Back to Feedback' }).click();
+	await page.getByRole('navigation', { name: 'Operations' }).getByRole('link', { name: 'Feedback' }).click();
 	await expect(page.getByRole('heading', { name: 'Feedback', level: 1 })).toBeVisible();
 });

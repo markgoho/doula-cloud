@@ -11,6 +11,5 @@
 <svelte:head><title>Deleted Practices – DoulaCloud operations</title></svelte:head>
 
 <h1>Deleted Practices</h1>
-<p>Each Practice whose Deletion finalized, newest signup first. Its Credit ledger and Stripe Connect records are kept.</p>
-<p><a href={resolve('/practices')}>Practices</a></p>
+<p class="sub">Newest signup first. Each Credit ledger and Stripe Connect record is kept.</p>
 <PracticeList list="deleted" onsignedout={signedOut} />

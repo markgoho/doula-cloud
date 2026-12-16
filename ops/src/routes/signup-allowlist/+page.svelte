@@ -85,7 +85,6 @@
 		</p>
 	</stack-l>
 	<p><a href={resolve('/signup-allowlist')} onclick={addAnother}>Add another address</a></p>
-	<p><a href={resolve('/')}>Back to DoulaCloud operations</a></p>
 {:else if screen.step === 'check'}
 	<h1 tabindex="-1">Check the address before you add it</h1>
 	<SummaryList

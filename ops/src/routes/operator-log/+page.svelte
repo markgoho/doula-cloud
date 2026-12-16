@@ -11,5 +11,5 @@
 <svelte:head><title>Operator log – DoulaCloud operations</title></svelte:head>
 
 <h1>Operator log</h1>
-<p>Every act, sign-in, sign-out, refused code and recorded read, newest first.</p>
+<p class="sub">Every act, sign-in, sign-out, refused code and recorded read, newest first.</p>
 <OperatorLog onsignedout={signedOut} />

@@ -43,14 +43,12 @@
 			that day it moves to the Deleted list. The Operator log shows the change under your name.
 		</p>
 	</stack-l>
-	<p><a href={resolve('/practices')}>Back to Practices</a></p>
 {:else if read.state.status === 'failed'}
 	<h1 tabindex="-1">Delete a test Practice</h1>
-	<p><a href={resolve('/practices')}>Back to Practices</a></p>
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
-	<p class="caption">{check.practiceName}</p>
 	<h1 tabindex="-1">Delete this test Practice</h1>
+	<p class="sub">{check.practiceName}</p>
 	{#if !check.forTesting}
 		<stack-l>
 			<p>This Practice is not for testing, so it cannot be deleted from here. Only a test Practice can.</p>
@@ -75,14 +73,9 @@
 			</stack-l>
 		</form>
 	{/if}
-	<p><a href={resolve('/practices')}>Back to Practices</a></p>
 {/if}
 
 <style>
-	.caption {
-		color: var(--color-on-surface-variant);
-	}
-
 	h1:focus {
 		outline: none;
 	}
