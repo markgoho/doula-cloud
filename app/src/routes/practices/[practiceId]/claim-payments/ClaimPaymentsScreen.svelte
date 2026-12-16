@@ -234,6 +234,7 @@
 
 		.quiet {
 			inline-size: 100%;
+			font-size: var(--text-body-size);
 			border-collapse: separate;
 			border-spacing: 0 var(--space-1);
 		}
@@ -285,8 +286,8 @@
 		@container (max-inline-size: 30rem) {
 			.quiet:not(.totals) thead {
 				position: absolute;
-				inline-size: 1px;
-				block-size: 1px;
+				inline-size: 0;
+				block-size: 0;
 				overflow: hidden;
 				clip-path: inset(50%);
 			}
