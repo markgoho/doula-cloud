@@ -261,6 +261,7 @@
 	}
 
 	.card .led dd :global(button.link) {
+		flex: none;
 		margin-block: 0;
 	}
 
