@@ -150,7 +150,7 @@ func TestEveryFieldIsHeldToItsLengthByCharactersAndTheDatabaseHoldsTheSame(t *te
 	}{
 		"a name":    {fName, strings.Repeat("é", 100), strings.Repeat("é", 101)},
 		"an email":  {fEmail, addr(254), addr(255)},
-		"a phone":   {fPhone, strings.Repeat("5", 30), strings.Repeat("5", 31)},
+		"a phone":   {fPhone, "+1 2 3 4 5 6 7 8 9 0 1 2 3 4 5", "+1  2 3 4 5 6 7 8 9 0 1 2 3 4 5"},
 		"a message": {fMessage, strings.Repeat("ü", 1000), strings.Repeat("ü", 1001)},
 	}
 	for name, c := range cases {
@@ -205,6 +205,8 @@ func TestAMissingOrMalformedFieldIsRefusedWithAMessageForEachAndTheFormGoesToThe
 		"email no dot":      {func(v url.Values) { v.Set(fEmail, "dana@localhost") }, fEmail},
 		"name line break":   {func(v url.Values) { v.Set(fName, "Dana\nWhitfield") }, fName},
 		"phone nul":         {func(v url.Values) { v.Set(fPhone, "585\x00555") }, fPhone},
+		"phone too short":   {func(v url.Values) { v.Set(fPhone, "555-0199") }, fPhone},
+		"phone with words":  {func(v url.Values) { v.Set(fPhone, "585 555 0199 ext 3") }, fPhone},
 		"message control":   {func(v url.Values) { v.Set(fMessage, "hello\x07") }, fMessage},
 		"message bad UTF-8": {func(v url.Values) { v.Set(fMessage, "hello\xff") }, fMessage},
 	}
@@ -644,7 +646,7 @@ func TestNothingATypedValueIsEverLogged(t *testing.T) {
 	v := url.Values{
 		"name":    {typedValue},
 		fEmail:    {"sentinelemail@example.com"},
-		"phone":   {"SENTINELPHONE"},
+		"phone":   {"+1 585 555 0198"},
 		"message": {"SENTINELMESSAGE"},
 	}
 	e.postForm(slug, v)
@@ -659,7 +661,7 @@ func TestNothingATypedValueIsEverLogged(t *testing.T) {
 		e.postForm(slug, v, from("10.50.0.6"))
 	}
 
-	if out := logged(); strings.Contains(strings.ToUpper(out), "SENTINEL") {
+	if out := logged(); strings.Contains(strings.ToUpper(out), "SENTINEL") || strings.Contains(out, "555 0198") || strings.Contains(out, "5855550198") {
 		t.Errorf("the log holds a typed value:\n%s", out)
 	}
 }

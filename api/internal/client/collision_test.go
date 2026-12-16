@@ -69,7 +69,7 @@ func TestEditHandler_CollisionPredicate_SharedDateOfBirthNoNameWordSavesFreely(t
 	defer srv.Close()
 
 	resp := authedJSON(t, session, http.MethodPut, srv.URL+"/api/practices/"+practiceID+"/clients/"+editingID,
-		client.EditRequest{GivenName: "Wren", FamilyName: testFletcher, DateOfBirth: "1990-05-01", Phone: "555-0199"})
+		client.EditRequest{GivenName: "Wren", FamilyName: testFletcher, DateOfBirth: "1990-05-01", Phone: "585-555-0199"})
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d (shared DOB with no shared name word must not prompt)", resp.StatusCode, http.StatusOK)

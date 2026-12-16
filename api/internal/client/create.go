@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/consultationrequest"
+	"doula-cloud/api/internal/contact"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -60,6 +61,11 @@ func CreateHandler() http.Handler {
 		var req CreateRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
+		}
+		if req.ConsultationRequestID != "" {
+			// takeRequestContact replaces both with the request's own, so
+			// what the body sent is not checked for a format it never keeps.
+			req.Email, req.Phone = "", ""
 		}
 		if !normalizeAndValidate(w, &req.Record) {
 			return
@@ -163,6 +169,16 @@ const (
 	// MsgDateOfBirthMalformed is the dateOfBirth field, which may be left
 	// empty but has to be a real date when it is given at all.
 	MsgDateOfBirthMalformed = "Enter a date of birth as a real date, like 1990-04-23"
+	// MsgEmailMalformed and MsgPhoneMalformed are the email and phone
+	// fields, which may be left empty but must be readable when given
+	// (#3618): an invitation or a text sent to a misread one goes nowhere.
+	MsgEmailMalformed = "Enter an email address in the correct format, like name@example.com"
+	MsgPhoneMalformed = "Enter a phone number in the correct format, like 585 555 0101"
+)
+
+const (
+	factEmail = "email"
+	factPhone = "phone"
 )
 
 func normalizeAndValidate(w http.ResponseWriter, rec *Record) bool {
@@ -170,7 +186,7 @@ func normalizeAndValidate(w http.ResponseWriter, rec *Record) bool {
 	rec.FamilyName = strings.TrimSpace(rec.FamilyName)
 	rec.PreferredName = strings.TrimSpace(rec.PreferredName)
 	rec.Email = strings.TrimSpace(rec.Email)
-	rec.Phone = normalizePhone(rec.Phone)
+	rec.Phone = strings.TrimSpace(rec.Phone)
 	rec.AddressLine1 = strings.TrimSpace(rec.AddressLine1)
 	rec.AddressLine2 = strings.TrimSpace(rec.AddressLine2)
 	rec.AddressLocality = strings.TrimSpace(rec.AddressLocality)
@@ -185,17 +201,25 @@ func normalizeAndValidate(w http.ResponseWriter, rec *Record) bool {
 	// (docs/api-design.md section 7, #488): the Client form and the Client
 	// edit form both reach here, and each has a control the summary entry
 	// has to be able to send the reader back to.
+	problems := map[string]string{}
 	if rec.GivenName == "" {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "givenName is required",
-			map[string]string{factGivenName: MsgGivenNameNeeded})
-		return false
+		problems[factGivenName] = MsgGivenNameNeeded
 	}
 	if rec.DateOfBirth != "" {
 		if _, err := time.Parse(time.DateOnly, rec.DateOfBirth); err != nil {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "dateOfBirth must be YYYY-MM-DD",
-				map[string]string{factDateOfBirth: MsgDateOfBirthMalformed})
-			return false
+			problems[factDateOfBirth] = MsgDateOfBirthMalformed
 		}
+	}
+	if rec.Email != "" && !contact.Email(rec.Email) {
+		problems[factEmail] = MsgEmailMalformed
+	}
+	if rec.Phone != "" && !contact.Phone(rec.Phone) {
+		problems[factPhone] = MsgPhoneMalformed
+	}
+	rec.Phone = contact.NormalizePhone(rec.Phone)
+	if len(problems) > 0 {
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "the Client record has fields that cannot be saved", problems)
+		return false
 	}
 	return true
 }
