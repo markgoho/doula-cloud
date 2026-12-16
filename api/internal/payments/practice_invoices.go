@@ -433,26 +433,26 @@ func (n invoiceNarrowing) needsCutoff() bool {
 // one that decides. Nothing is stored, nothing is swept, and no webhook
 // is involved -- Stripe emits no event when a due date passes, so this
 // comparison is still the only thing that can be true at every instant.
-func isSet(query url.Values, name string) bool {
-	return query.Get(name) == "true"
-}
-
 func narrowingFor(r *http.Request) invoiceNarrowing {
 	query := r.URL.Query()
 	switch {
-	case query.Get("overdue") == "true":
+	case isSet(query, "overdue"):
 		return narrowOverdue
-	case query.Get("owed") == "true":
+	case isSet(query, "owed"):
 		return narrowOwed
-	case query.Get("unpaid") == "true":
+	case isSet(query, "unpaid"):
 		return narrowUnpaid
-	case query.Get("paid") == "true":
+	case isSet(query, "paid"):
 		return narrowPaid
-	case query.Get("closed") == "true":
+	case isSet(query, "closed"):
 		return narrowClosed
 	default:
 		return narrowAll
 	}
+}
+
+func isSet(query url.Values, name string) bool {
+	return query.Get(name) == "true"
 }
 
 // narrowingNamed reads the view a POST body names, by the names its cursor
