@@ -1,0 +1,117 @@
+<script module lang="ts">
+	import type { DemoVariant } from '../drag-surface/dragSurface.js';
+
+	type Shown = 'one-doula' | 'many-doulas';
+
+	interface Properties {
+		shown?: Shown;
+	}
+
+	export const variants: readonly DemoVariant<Properties>[] = [
+		{ name: 'On call bar, one Doula', props: { shown: 'one-doula' } },
+		{ name: 'On call bar, many Doulas', props: { shown: 'many-doulas' } }
+	];
+</script>
+
+<script lang="ts">
+	import { barSegments, type BarSegment, type BarSource } from '#lib/onCallBar.js';
+	import OnCallBar from '#lib/components/organisms/OnCallBar.svelte';
+
+	let { shown = 'many-doulas' }: Properties = $props();
+
+	const today = '2026-12-15';
+	const to = '2027-01-18';
+	const timeZone = 'America/New_York';
+
+	const whole = { start: '2026-12-01', end: '2027-02-01' };
+	const doula = (staffId: string, name: string, from: string, toDay: string) => ({ staffId, name, from, to: toDay });
+	const away = (id: string, staffId: string, startsAt: string, endsAt: string) => ({ id, staffId, startsAt, endsAt });
+
+	const solo: { name: string; source: BarSource; due: { day: string; label: string }; clientId: string }[] = [
+		{
+			name: 'Millie Boyd',
+			clientId: 'millie',
+			due: { day: '2027-01-04', label: 'Due Jan 4' },
+			source: {
+				window: whole,
+				doulas: [doula('maya', 'Maya Okonkwo', today, '2027-02-01')],
+				gaps: [away('g1', 'maya', '2027-01-10T05:00:00Z', '2027-01-12T05:00:00Z')]
+			}
+		},
+		{
+			name: 'Casey Estrada-Hollingsworth',
+			clientId: 'casey',
+			due: { day: '2026-12-16', label: 'Due tomorrow' },
+			source: { window: { start: '2026-12-01', end: '2026-12-30' }, doulas: [doula('maya', 'Maya Okonkwo', today, '2026-12-30')], gaps: [] }
+		},
+		{
+			name: 'Tessa Moreau',
+			clientId: 'tessa',
+			due: { day: '2027-01-29', label: 'Due Jan 29' },
+			source: {
+				window: { start: '2026-12-29', end: '2027-02-12' },
+				doulas: [doula('maya', 'Maya Okonkwo', '2026-12-29', '2027-02-12')],
+				gaps: [away('g2', 'maya', '2027-01-10T05:00:00Z', '2027-01-11T05:00:00Z')]
+			}
+		}
+	];
+
+	const many: { name: string; source: BarSource; due: { day: string; label: string } }[] = [
+		{
+			name: 'Millie Boyd',
+			due: { day: '2027-01-04', label: 'Due Jan 4' },
+			source: {
+				window: whole,
+				doulas: [doula('priya', 'Priya Raman', '2026-12-16', '2027-01-03'), doula('bethany', 'Bethany Kroll', '2027-01-04', '2027-02-01')],
+				gaps: []
+			}
+		},
+		{
+			name: 'Casey Estrada',
+			due: { day: '2026-12-16', label: 'Due tomorrow' },
+			source: { window: { start: '2026-12-01', end: '2027-01-14' }, doulas: [doula('rowan', 'Rowan Petrosyan', today, '2026-12-23')], gaps: [] }
+		},
+		{
+			name: 'Tamsin Reyes-Montgomery',
+			due: { day: '2027-01-09', label: 'Due Jan 9' },
+			source: { window: { start: '2026-12-19', end: '2027-02-01' }, doulas: [], gaps: [] }
+		}
+	];
+
+	const rows = $derived(
+		shown === 'one-doula'
+			? solo.map((row) => ({ ...row, hue: row.clientId }))
+			: many.map((row) => ({ ...row, hue: undefined }))
+	);
+	const segmentsOf = (row: { source: BarSource; hue?: string }): BarSegment[] =>
+		barSegments(row.source, { today, to, timeZone, clientHueId: row.hue });
+</script>
+
+<stack-l space="var(--space-6)">
+	<h1>On call bar</h1>
+
+	<section>
+		<h2>{shown === 'one-doula' ? 'One Doula, in the Client’s hue' : 'Many Doulas, one hue each'}</h2>
+		<p>
+			Each birth over the coming weeks: who is on call when, the due date as a pin, and any days
+			nobody is on call as a dashed orange gap. A gap is a button where a way to fill it is passed,
+			and its hit area is 44px even when the drawing is a day wide. The drawing is also its own text:
+			a list of the same segments, in words.
+		</p>
+		<stack-l space="var(--space-3)">
+			{#each rows as row, index (row.name)}
+				<OnCallBar
+					name={row.name}
+					segments={segmentsOf(row)}
+					from={today}
+					{to}
+					{today}
+					isSolo={shown === 'one-doula'}
+					due={row.due}
+					axis={index === 0}
+					onFill={() => {}}
+				/>
+			{/each}
+		</stack-l>
+	</section>
+</stack-l>

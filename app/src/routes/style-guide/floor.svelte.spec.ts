@@ -303,6 +303,12 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 		'display:none, which no intrinsic mechanism does. The panel is a flexible track, so nothing overflows, wraps ' +
 		'or loses a cap just under it, and no criterion kind has a failure to find there. Permanent.'
 	),
+	'organisms/OnCallBar.svelte#1': (
+		'32rem is where the axis has room for a label every week, not a content-derived floor: below it the ' +
+		'labels of every second week are hidden (visibility, not display, so nothing reflows) and a label never ' +
+		'wraps (white-space: nowrap) or overflows, since each is placed by percent inside its own overflow-clipped ' +
+		'lane. The bars themselves are percent-placed and have no layout to change at it. Permanent.'
+	),
 	'organisms/Drawer.svelte#1': (
 		'28rem is a decided panel width (#1502), not a content-derived floor: the drawer renders the ' +
 		'same markup and the same content on both sides of it, and what changes is which browser API ' +

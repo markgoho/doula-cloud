@@ -313,6 +313,11 @@
 		   there it sits behind a panel already covering the whole screen,
 		   so this is for the sliver a sub-pixel rounding might leave
 		   rather than something a person is expected to see. */
+		/* The panel takes focus so its name is announced; it is not a control, so it draws no ring around the whole panel. */
+		dialog:focus-visible {
+			outline: none;
+		}
+
 		dialog::backdrop {
 			background-color: color-mix(in oklch, var(--color-on-surface) 50%, transparent);
 		}

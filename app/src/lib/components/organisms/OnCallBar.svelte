@@ -1,0 +1,300 @@
+<script lang="ts">
+	import { hueOfPerson } from '#lib/personHue.js';
+	import {
+		axisLabels,
+		dayShare,
+		isHole,
+		segmentSpan,
+		segmentWords,
+		type BarSegment
+	} from '#lib/onCallBar.js';
+
+	/*
+	 * One birth over the coming weeks: who is on call when, each Doula in
+	 * her own hue, the due date as a pin, and a hole drawn dashed in orange.
+	 * With one Doula the Client's hue colors it (`hueId` on each segment, set
+	 * by the builder), so the bar is the Client's and not the Doula's.
+	 *
+	 * The drawing is its own text equivalent: an ordered list of the same
+	 * segments, each with its words in full, so a screen reader hears what a
+	 * sighted reader sees. A hole is a button only when a way to fill it is
+	 * passed; a hole of a day or two is drawn at 44px, centered on its days,
+	 * so the drawing is the target.
+	 */
+	interface Properties {
+		name: string;
+		segments: readonly BarSegment[];
+		from: string;
+		to: string;
+		today: string;
+		isSolo?: boolean;
+		due?: { day: string; label: string };
+		axis?: boolean;
+		onFill?: (segment: BarSegment) => void;
+	}
+
+	let { name, segments, from, to, today, isSolo = false, due, axis = false, onFill }: Properties = $props();
+
+	const LABEL_FROM = 22;
+	const words = $derived({ isSolo, to });
+	const labels = $derived(axisLabels(from, to, today));
+	const days = $derived(Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1);
+	const pin = $derived(
+		due && due.day >= from && due.day <= to ? (dayShare(due.day, from, to) + 0.5 / days) * 100 : undefined
+	);
+	const isLate = $derived(pin !== undefined && pin > 60);
+	const summary = $derived(due ? `${name}, ${due.label}` : name);
+
+	function spanOf(segment: BarSegment) {
+		const { left, width } = segmentSpan(segment, from, to);
+		const isPinned = pin !== undefined && pin > left && pin < left + width && pin - left < 14;
+		return { left, width, pad: isPinned ? pin! - left : undefined };
+	}
+</script>
+
+<div class="scope"><div class="lane" role="group" aria-label={summary}>
+	{#if axis}
+		<div class="axis" aria-hidden="true">
+			{#each labels as label (label.day)}
+				<span style:inset-inline-start="{label.left}%">{label.label}</span>
+			{/each}
+		</div>
+	{/if}
+	<div class="row">
+	<ol class="bed">
+		{#each segments as segment (segment.start)}
+			{@const span = spanOf(segment)}
+			{@const said = segmentWords(segment, words)}
+			{@const hue = segment.hueId === undefined ? '' : hueOfPerson(segment.hueId)}
+			<li
+				class="segment {hue}"
+				class:hole={isHole(segment)}
+				class:narrow={span.width < 9}
+				style:--left="{span.left}%"
+				style:--width="{span.width}%"
+				style:--pad-start={span.pad === undefined ? undefined : `calc(${span.pad}% + var(--space-3))`}
+			>
+				{#if isHole(segment) && onFill}
+					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a hole is a stretch of the drawing that is itself the target, which the Button atom's own padding, minimum size and label cannot draw -->
+					<button type="button" onclick={() => onFill(segment)}>
+						{#if span.width >= LABEL_FROM}<span class="label" aria-hidden="true">{said.label}</span>{/if}
+						<span class="visually-hidden">{said.text}</span>
+					</button>
+				{:else}
+					<span class="label" aria-hidden="true">{said.label}</span>
+					<span class="visually-hidden">{said.text}</span>
+				{/if}
+			</li>
+		{/each}
+	</ol>
+	{#if due}
+		{#if pin === undefined}
+			<span class="due off"><span class="text">{due.label}</span></span>
+		{:else}
+			<span class="due" class:late={isLate} style:inset-inline-start="{pin}%"><span class="text">{due.label}</span></span>
+		{/if}
+	{/if}
+	</div>
+</div>
+</div>
+
+<style>
+	@layer components {
+		.scope {
+			container: on-call-bar / inline-size;
+			inline-size: 100%;
+		}
+
+		.lane {
+			font-size: var(--text-body-size);
+			min-inline-size: 0;
+		}
+
+		.row {
+			position: relative;
+			padding-block-start: var(--space-7);
+		}
+
+		.axis {
+			position: relative;
+			block-size: var(--space-6);
+			color: var(--color-on-surface-muted);
+		}
+
+		.axis span {
+			position: absolute;
+			white-space: nowrap;
+		}
+
+		.axis span:nth-child(even) {
+			visibility: hidden;
+		}
+
+		@container on-call-bar (min-width: 32rem) {
+			.axis span:nth-child(even) {
+				visibility: visible;
+			}
+		}
+
+		.bed {
+			position: relative;
+			block-size: var(--hit-target-min);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+			border-radius: var(--radius-chart);
+			background-color: var(--color-surface-container);
+		}
+
+		.segment {
+			inset-inline-start: var(--left);
+			inline-size: var(--width);
+			--segment-bg: var(--color-surface-container-highest);
+			--segment-fg: var(--color-on-surface);
+			position: absolute;
+			inset-block: 0;
+			display: flex;
+			align-items: center;
+			box-sizing: border-box;
+			padding-inline: var(--space-3);
+			padding-inline-start: var(--pad-start, var(--space-3));
+			border-radius: var(--radius-chart);
+			border-inline: var(--border-active) solid transparent;
+			background-clip: padding-box;
+			background-color: var(--segment-bg);
+			color: var(--segment-fg);
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.segment.narrow {
+			padding-inline: 0;
+			border-radius: var(--radius-field);
+		}
+
+		.label {
+			overflow: hidden;
+			white-space: nowrap;
+		}
+
+		.teal {
+			--segment-bg: var(--color-person-teal);
+			--segment-fg: var(--color-on-person-teal);
+		}
+
+		.blue {
+			--segment-bg: var(--color-person-blue);
+			--segment-fg: var(--color-on-person-blue);
+		}
+
+		.green {
+			--segment-bg: var(--color-person-green);
+			--segment-fg: var(--color-on-person-green);
+		}
+
+		.violet {
+			--segment-bg: var(--color-person-violet);
+			--segment-fg: var(--color-on-person-violet);
+		}
+
+		.olive {
+			--segment-bg: var(--color-person-olive);
+			--segment-fg: var(--color-on-person-olive);
+		}
+
+		/* A day or two of a hole is drawn at the width of a finger, centered on its days: the drawing is the target. */
+		.hole {
+			inline-size: max(var(--width), var(--hit-target-min));
+			inset-inline-start: calc(var(--left) + (var(--width) - max(var(--width), var(--hit-target-min))) / 2);
+			z-index: 1;
+			border-inline: 0;
+			--segment-bg: var(--color-warning-container);
+			--segment-fg: var(--color-warning);
+			outline: var(--border-active) dashed var(--color-warning);
+			outline-offset: calc(-1 * var(--border-active));
+		}
+
+		.hole button {
+			position: relative;
+			display: flex;
+			align-items: center;
+			inline-size: 100%;
+			block-size: 100%;
+			margin: 0;
+			padding: 0;
+			border: 0;
+			border-radius: inherit;
+			background: none;
+			color: inherit;
+			font: inherit;
+			text-align: start;
+			cursor: pointer;
+		}
+
+		.hole.narrow button {
+			justify-content: center;
+		}
+
+		.hole button:focus-visible {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
+		.due {
+			position: absolute;
+			inset-block: 0;
+			inline-size: 0;
+			pointer-events: none;
+		}
+
+		.due::before {
+			content: '';
+			position: absolute;
+			inset-block: var(--space-4) 0;
+			inset-inline-start: calc(-1 * var(--border-active) / 2);
+			inline-size: var(--border-active);
+			background-color: var(--color-on-surface);
+		}
+
+		.due::after {
+			content: '';
+			position: absolute;
+			inset-block-start: var(--space-2);
+			inset-inline-start: calc(-1 * var(--space-1));
+			inline-size: calc(2 * var(--space-1));
+			block-size: calc(2 * var(--space-1));
+			border-radius: 50%;
+			background-color: var(--color-on-surface);
+		}
+
+		.due .text {
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-start: var(--space-3);
+			line-height: var(--space-6);
+			font-weight: var(--font-weight-semibold);
+			white-space: nowrap;
+		}
+
+		.due.late .text {
+			inset-inline-start: auto;
+			inset-inline-end: var(--space-3);
+		}
+
+		.due.off {
+			inset-inline-end: 0;
+			inset-inline-start: auto;
+		}
+
+		.due.off .text {
+			inset-inline-start: auto;
+			inset-inline-end: 0;
+			font-weight: var(--font-weight-normal);
+			color: var(--color-on-surface-muted);
+		}
+
+		.due.off::before,
+		.due.off::after {
+			display: none;
+		}
+	}
+</style>
