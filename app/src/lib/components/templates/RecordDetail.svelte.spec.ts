@@ -937,9 +937,12 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3540)', () => {
 		const quietCard = createRawSnippet(() => ({
 			render: () => '<ul><li><details><summary>More</summary><a href="#contract">Contract, signed</a></details></li></ul>'
 		}));
+		const quietPage = (picked?: string) => ({
+			recordPage: { card: quietCard, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'], picked }
+		});
 		const screen = await pageSetup({ card: quietCard });
-		await screen.rerender({ recordPage: { card: quietCard, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'], picked: 'contract' } });
-		await screen.rerender({ recordPage: { card: quietCard, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'] } });
+		await screen.rerender(quietPage('contract'));
+		await screen.rerender(quietPage());
 
 		await expect.element(page.getByRole('link', { name: 'Contract, signed' })).toHaveFocus();
 	});

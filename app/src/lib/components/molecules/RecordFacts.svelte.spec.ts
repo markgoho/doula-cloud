@@ -178,11 +178,13 @@ describe('RecordFacts, with no visible label (ADR-0077)', () => {
 });
 
 describe('RecordFacts, a card with quiet facts', () => {
+	// jscpd:ignore-start -- the style-guide page shows the same facts
 	const facts: RecordFact[] = [
 		{ label: 'Visit', icon: 'calendar-blank', value: 'Dec 18, 10:00am', href: '#visits' },
 		{ label: 'Offers', icon: 'handshake', value: 'Offers, none open', href: '#offers', isQuiet: true },
 		{ label: 'Payer', icon: 'credit-card', value: 'Payer, private pay', href: '#payer', isQuiet: true }
 	];
+	// jscpd:ignore-end
 
 	it('holds the quiet facts behind one More, closed, and still links them', async () => {
 		const { container } = await render(RecordFacts, { facts, arrangement: 'card' });
