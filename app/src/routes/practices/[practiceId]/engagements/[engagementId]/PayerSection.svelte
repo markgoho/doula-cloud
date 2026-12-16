@@ -48,9 +48,13 @@
 		*/
 		today: string;
 		timeZone: string;
+		/**
+		Called once a Payer is recorded and the list has been read again.
+		*/
+		onRecorded?: () => void | Promise<void>;
 	}
 
-	let { practiceId, engagementId, read = new PageRead<PayerPeriod[]>(), canWrite, today, timeZone }: Properties = $props();
+	let { practiceId, engagementId, read = new PageRead<PayerPeriod[]>(), canWrite, today, timeZone, onRecorded }: Properties = $props();
 
 	const KIND_NAME = 'payer-kind';
 	const SEX_NAME = 'payer-sex';
@@ -144,6 +148,7 @@
 			mode = 'idle';
 			offer = undefined;
 			await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
+			await onRecorded?.();
 		}, mapRefusal);
 	}
 

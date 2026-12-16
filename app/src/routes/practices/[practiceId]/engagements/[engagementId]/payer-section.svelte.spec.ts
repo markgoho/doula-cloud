@@ -20,9 +20,10 @@ interface Setup {
 	offer?: PayerOffer;
 	canWrite?: boolean;
 	respond?: (path: string, init?: RequestInit) => Response | undefined;
+	onRecorded?: () => void;
 }
 
-async function setup({ items = [], offer: offered, canWrite = true, respond }: Setup = {}) {
+async function setup({ items = [], offer: offered, canWrite = true, respond, onRecorded }: Setup = {}) {
 	apiFetchWithSession.mockReset();
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		const custom = respond?.(path, init);
@@ -30,7 +31,7 @@ async function setup({ items = [], offer: offered, canWrite = true, respond }: S
 		if (path.endsWith('/payer-offer')) return jsonResponse(offered ? { offer: offered } : {});
 		return jsonResponse({ items });
 	});
-	await render(PayerSection, { practiceId: 'practice-1', engagementId: 'engagement-1', canWrite, today: '2027-04-01', timeZone: 'America/New_York' });
+	await render(PayerSection, { practiceId: 'practice-1', engagementId: 'engagement-1', canWrite, today: '2027-04-01', timeZone: 'America/New_York', onRecorded });
 }
 
 const writes = () => apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST');
@@ -79,6 +80,26 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		await setup({ respond: () => jsonResponse({ code: 'INTERNAL', message: 'Something broke' }, 500) });
 
 		await expect.element(page.getByRole('alert')).toBeVisible();
+	});
+
+	it('tells the screen once a Payer is recorded, so what depends on it reads again (#3579)', async () => {
+		const onRecorded = vi.fn();
+		await setup({
+			onRecorded,
+			respond: (path, init) => (init?.method === 'POST' ? jsonResponse({ ...open, effectiveFrom: '2027-04-23' }, 201) : undefined)
+		});
+
+		expect(onRecorded).not.toHaveBeenCalled();
+		await page.getByRole('button', { name: 'Record who pays' }).click();
+		await page.getByRole('radio', { name: 'Medicaid', exact: true }).click();
+		await page.getByLabelText('State').selectOptions('NY');
+		await page.getByLabelText('Member ID').fill('AB12345C');
+		await page.getByRole('radio', { name: 'Female' }).click();
+		await enterDate('4', '23', '2027');
+		await page.getByRole('button', { name: 'Record who pays' }).click();
+
+		await expect.element(page.getByText('New York Medicaid recorded from Apr 23, 2027.')).toBeVisible();
+		expect(onRecorded).toHaveBeenCalledTimes(1);
 	});
 
 	it('records a Payer from a date', async () => {
