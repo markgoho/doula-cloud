@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
 import { settledRead } from '#lib/testStreamedRead.js';
-import { pageOf } from './page.fixture.js';
 import { load } from './+page.js';
+
+const emptyPage = { items: [], hasMore: false, invoiceCount: 0 };
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -16,7 +17,7 @@ const run = (parent = owner) =>
 	}>;
 
 const payments = { items: [], hasMore: false, totalCents: 100, depositCount: 1, payers: [] };
-const answer = async (path: string) => jsonResponse(path.includes('claim-payments') ? payments : pageOf([]));
+const answer = async (path: string) => jsonResponse(path.includes('claim-payments') ? payments : emptyPage);
 
 describe('invoices/+page.ts load', () => {
 	it('reads the first page of every group, each under its own view', async () => {
@@ -58,7 +59,7 @@ describe('invoices/+page.ts payer payments (#3477)', () => {
 	});
 
 	it('resolves to nothing when that read fails, so the groups never fail with it', async () => {
-		vi.stubGlobal('fetch', vi.fn(async (path: string) => (path.includes('claim-payments') ? jsonResponse({ error: 'No.' }, 500) : jsonResponse(pageOf([])))));
+		vi.stubGlobal('fetch', vi.fn(async (path: string) => (path.includes('claim-payments') ? jsonResponse({ error: 'No.' }, 500) : jsonResponse(emptyPage))));
 
 		const failedRun = await run();
 		const read = (await failedRun.read) as { value: { payerPayments?: Promise<unknown> } };
