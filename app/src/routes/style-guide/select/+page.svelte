@@ -13,7 +13,15 @@
 		'Highland Midwifery & Birth Support Collective'
 	];
 
+	const doulas = [
+		{ value: '', label: 'Any Doula' },
+		{ value: 'priya', label: 'Priya Raman' },
+		{ value: 'bethany', label: 'Bethany Kroll' },
+		{ value: 'rowan', label: 'Rowan Petrosyan' }
+	];
+
 	let value = $state('');
+	let doula = $state('');
 </script>
 
 <stack-l space="var(--space-6)">
@@ -31,6 +39,11 @@
 	<section>
 		<h2>With a width</h2>
 		<Select options={['New York', 'District of Columbia']} value="District of Columbia" width={20} />
+	</section>
+
+	<section>
+		<h2>A filter</h2>
+		<Select options={doulas} bind:value={doula} width={20} ariaLabel="Doula" pill />
 	</section>
 
 	<section>

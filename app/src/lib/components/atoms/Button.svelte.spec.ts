@@ -35,6 +35,14 @@ function labelSpan(container: HTMLElement) {
 }
 
 describe('Button.svelte', () => {
+	it('presses as a text button the way any other weight does', async () => {
+		const { onClick } = await setup({ label: 'Cancel', variant: 'text' });
+
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		expect(onClick).toHaveBeenCalledOnce();
+	});
+
 	it('renders the label as visible, accessible text by default', async () => {
 		await setup({ label: 'Save' });
 

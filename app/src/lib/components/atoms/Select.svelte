@@ -58,6 +58,13 @@
 		 * longest label's, not a typical one's; unset is the whole column.
 		 */
 		width?: InputWidth;
+		/*
+		 * A filter's select, drawn as the chips beside it: a quiet tint and a
+		 * round end, as wide as its own text. A form field keeps the box.
+		 * The Clients list's and the Schedule's Doula filters are its two
+		 * consumers.
+		 */
+		pill?: boolean;
 	}
 
 	const uid = $props.id();
@@ -75,7 +82,8 @@
 		ariaLabel,
 		onChange,
 		autocomplete,
-		width
+		width,
+		pill = false
 	}: Properties = $props();
 
 	/* One shape for the markup below, so the `{#each}` has no branch of its
@@ -97,6 +105,7 @@
 	aria-describedby={describedBy}
 	aria-label={ariaLabel}
 	class:sized={width !== undefined}
+	class:pill
 	style:--input-chars={width}
 >
 	{#if placeholder}
@@ -109,23 +118,23 @@
 
 <style>
 	@layer components {
-		/* Customizable <select> (appearance: base-select) is Chrome/Edge 135+
-		   only. Safari drops the unrecognized value/pseudo-elements below and
-		   falls back to its native OS picker for the dropdown -- the closed
-		   control (this rule) stays fully themed everywhere either way. */
+		/* The closed control is the same field every browser draws: white,
+		   outlined, soft corners. The styled list below is added only where
+		   it is supported and the main pointer is fine; a phone keeps its own
+		   picker, and a browser without `base-select` keeps its own list. */
 		select {
-			appearance: base-select;
 			/* Up to a reading measure, as `TextInput` and `Textarea`
 			   are (#2158). */
 			width: 100%;
 			max-inline-size: var(--measure);
+			min-block-size: var(--hit-target-min);
 			padding: var(--space-2) var(--space-3);
 			font-family: var(--font-family-base);
 			font-size: var(--text-body-size);
 			color: var(--color-on-surface);
-			background-color: var(--color-surface);
+			background-color: var(--color-surface-bright);
 			border: var(--border-thin) solid var(--color-outline);
-			border-radius: var(--radius);
+			border-radius: var(--radius-field);
 		}
 
 		/* `TextInput`'s formula, plus room for the picker icon beside the
@@ -136,31 +145,19 @@
 			);
 		}
 
-		select::picker(select) {
-			appearance: base-select;
-			margin-top: var(--space-1);
-			padding: var(--space-1);
-			color: var(--color-on-surface);
-			background-color: var(--color-surface);
-			border: var(--border-thin) solid var(--color-outline);
-			border-radius: var(--radius);
-		}
-
-		select::picker-icon {
+		/* A filter's select: the quiet tint of the chips beside it. */
+		select.pill {
+			inline-size: auto;
+			padding-inline: var(--space-4);
+			font-weight: var(--font-weight-medium);
 			color: var(--color-on-surface-variant);
+			background-color: var(--color-surface-container-high);
+			border-color: transparent;
+			border-radius: var(--radius-pill);
 		}
 
-		select option {
-			padding: var(--space-2) var(--space-3);
-			border-radius: var(--radius);
-		}
-
-		select option:hover {
-			background-color: var(--color-outline-variant);
-		}
-
-		select option::checkmark {
-			color: var(--color-primary);
+		select.pill:hover {
+			background-color: var(--color-surface-container-highest);
 		}
 
 		select:focus-visible {
@@ -170,11 +167,110 @@
 
 		select[aria-invalid='true'] {
 			border-color: var(--color-error);
+			box-shadow: inset 0 0 0 var(--border-thin) var(--color-error);
 		}
 
 		select:disabled {
 			opacity: var(--opacity-disabled);
 			cursor: not-allowed;
+		}
+
+		/* Customizable <select> (`appearance: base-select`) is Chrome and Edge
+		   135+ and Safari 27+. Where the main pointer is a finger the phone's
+		   own picker is better than any list drawn here, so the opt-in waits
+		   for `pointer: fine`. The control then takes the width of its box
+		   rather than of its longest option, which is why `width` states one. */
+		@media (pointer: fine) {
+			@supports (appearance: base-select) {
+				select,
+				select::picker(select) {
+					appearance: base-select;
+				}
+
+				select {
+					display: flex;
+					align-items: center;
+					justify-content: space-between;
+					gap: var(--space-3);
+				}
+
+				select.pill {
+					display: inline-flex;
+				}
+
+				select::picker-icon {
+					content: '';
+					flex: none;
+					/* tokens:ignore -- the drawn chevron: its box, stroke and
+					   nudge are one shape and move with nothing else. */
+					inline-size: 0.5rem;
+					block-size: 0.5rem;
+					border: solid currentColor;
+					border-width: 0 var(--border-active) var(--border-active) 0;
+					rotate: 45deg;
+					translate: 0 -0.15rem;
+				}
+
+				select:open::picker-icon {
+					rotate: 225deg;
+					/* tokens:ignore -- the chevron's nudge, as above. */
+					translate: 0 0.15rem;
+				}
+
+				select::picker(select) {
+					margin-block-start: var(--space-1);
+					padding: var(--space-2);
+					min-inline-size: anchor-size(width);
+					color: var(--color-on-surface);
+					background-color: var(--color-surface-bright);
+					border: 0;
+					border-radius: var(--radius-card);
+					box-shadow:
+						0 0 0 var(--border-thin) var(--color-outline-variant),
+						0 var(--space-4) var(--space-8) calc(-1 * var(--space-3))
+							color-mix(in oklch, var(--color-on-surface) 45%, transparent);
+				}
+
+				select option {
+					display: flex;
+					align-items: center;
+					justify-content: space-between;
+					gap: var(--space-4);
+					min-block-size: var(--hit-target-min);
+					padding: var(--space-2) var(--space-3);
+					border-radius: var(--radius-field);
+					color: var(--color-on-surface);
+					font-weight: var(--font-weight-medium);
+				}
+
+				select option:is(:hover, :focus-visible) {
+					background-color: var(--color-surface-container-high);
+					outline: none;
+				}
+
+				select option:checked {
+					background-color: var(--color-primary-container);
+					color: var(--color-on-primary-container);
+					font-weight: var(--font-weight-semibold);
+				}
+
+				select option::checkmark {
+					order: 1;
+					content: '';
+					flex: none;
+					/* tokens:ignore -- the drawn check: its box, stroke and
+					   tilt are one shape and move with nothing else. */
+					inline-size: 0.375rem;
+					block-size: 0.7rem;
+					border: solid currentColor;
+					border-width: 0 var(--border-active) var(--border-active) 0;
+					rotate: 45deg;
+				}
+
+				select option:disabled {
+					opacity: var(--opacity-disabled);
+				}
+			}
 		}
 	}
 </style>

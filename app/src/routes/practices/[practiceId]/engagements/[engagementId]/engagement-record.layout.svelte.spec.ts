@@ -188,7 +188,12 @@ describe.each(WIDTHS.filter((width) => width > 320))('the record while it loads,
 
 	it('holds the height of the header it becomes', async () => {
 		await testPage.viewport(width, 900);
-		answer((path) => (/\/engagements\/engagement-1$/.test(path) ? jsonResponse(header) : undefined));
+		apiFetchWithSession.mockImplementation(async (path: string) => {
+			if (/\/engagements\/engagement-1$/.test(path)) return jsonResponse(header);
+			const response = typical.respond!(path) ?? jsonResponse({ message: 'Not available.' }, 403);
+			if (!/\/clients\/[^/]+$/.test(path)) return response;
+			return jsonResponse({ ...((await response.json()) as object), phone: '5855550142' });
+		});
 		rememberRecordNames([{ engagementId: pageState.params.engagementId, name: header.clientDisplayName }]);
 		const listStart = () => document.querySelector('nav')!.getBoundingClientRect().top;
 
