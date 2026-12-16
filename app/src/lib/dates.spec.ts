@@ -150,6 +150,14 @@ describe('formatNextVisit', () => {
 	});
 });
 
+describe('formatNextVisit on the real clock', () => {
+	it('reads a Visit a few minutes away as a clock time on today or tomorrow', () => {
+		const soon = new Date(Date.now() + 60_000).toISOString();
+
+		expect(formatNextVisit(soon, 'America/New_York')).toMatch(/^(Today|Tomorrow), \d{1,2}:\d{2}[ap]m$/);
+	});
+});
+
 describe('hasClockTime', () => {
 	const now = new Date('2026-08-14T20:12:00Z');
 
