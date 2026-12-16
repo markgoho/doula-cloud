@@ -75,6 +75,8 @@ jobs:
   # steps are app/'s, cut down, for the browser-mode component specs; see
   # the `app` job below for why each one is shaped the way it is.
   site:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.site == 'true') }}
     runs-on: ubuntu-26.04
     # 20 minutes holds the Playwright install steps' worst case, 16 minutes;
     # the arithmetic is on the `app` job's step (#1661).
@@ -258,7 +260,7 @@ jobs:
           GITLEAKS_VERSION: 8.30.1
           GITLEAKS_ENABLE_COMMENTS: false
 
-  # Says which of `api`, `app`, `ops` and `seed` a run can affect (#3355,
+  # Says which of `api`, `app`, `ops`, `seed` and `site` a run can affect (#3355,
   # #3342), so each runs only when the change touches a file it builds,
   # tests or reads (`api-image` follows `api`). `scripts/ci-affected.ts`
   # holds the rules: each job owns its own tree, a read from one tree into
@@ -295,6 +297,7 @@ jobs:
       app: ${{ steps.classify.outputs.app }}
       ops: ${{ steps.classify.outputs.ops }}
       seed: ${{ steps.classify.outputs.seed }}
+      site: ${{ steps.classify.outputs.site }}
     steps:
       - uses: actions/checkout@v7
 
@@ -392,7 +395,7 @@ jobs:
           src/lib/styles/layout.usage.spec.ts
           src/lib/styles/tokens.usage.spec.ts
 
-  # `api`, `app`, `ops`, `seed` and `api-image` each skip when `changes`
+  # `api`, `app`, `ops`, `seed`, `site` and `api-image` each skip when `changes`
   # says the PR cannot affect them (#1466, #3266, #3355). GitHub reads a skipped
   # required check as passed, which is why this is a job-level `if:` and not
   # a workflow-level `paths:` filter: a required check that never reports

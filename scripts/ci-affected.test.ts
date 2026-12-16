@@ -31,13 +31,13 @@ describe('ownJobs', () => {
       '.github/actions/setup-bun/action.yml',
       'scripts/ci-affected.ts',
     ]) {
-      expect(ownJobs(file)).toEqual(['api', 'app', 'ops', 'seed']);
+      expect(ownJobs(file)).toEqual(['api', 'app', 'ops', 'seed', 'site']);
     }
   });
 
   test('a root file runs everything unless it is Markdown', () => {
-    expect(ownJobs('bun.lock')).toHaveLength(4);
-    expect(ownJobs('.bun-version')).toHaveLength(4);
+    expect(ownJobs('bun.lock')).toHaveLength(5);
+    expect(ownJobs('.bun-version')).toHaveLength(5);
     expect(ownJobs('README.md')).toEqual([]);
   });
 
@@ -47,8 +47,8 @@ describe('ownJobs', () => {
 
   test('app/ runs app, plus ops for its dependencies and seed for the seed paths', () => {
     expect(ownJobs('app/src/routes/+page.svelte')).toEqual(['app']);
-    expect(ownJobs('app/bun.lock')).toEqual(['app', 'ops']);
-    expect(ownJobs('app/package.json')).toEqual(['app', 'ops']);
+    expect(ownJobs('app/bun.lock')).toEqual(['app', 'ops', 'site']);
+    expect(ownJobs('app/package.json')).toEqual(['app', 'ops', 'site']);
     expect(ownJobs('app/e2e/stack.ts')).toEqual(['app', 'seed']);
     expect(ownJobs('app/src/routes/typicalPilot.ts')).toEqual(['app', 'seed']);
   });
@@ -57,10 +57,14 @@ describe('ownJobs', () => {
     expect(ownJobs('ops/src/routes/+page.svelte')).toEqual(['ops']);
   });
 
+  test('site/ runs site alone', () => {
+    expect(ownJobs('site/src/routes/+page.svelte')).toEqual(['site']);
+    expect(ownJobs('site/static/indexnow.txt')).toEqual(['site']);
+  });
+
   test('a tree no gated job builds runs nothing by itself', () => {
     for (const file of [
       'docs/adr/0001.md',
-      'site/static/indexnow.txt',
       'scripts/indexnow.ts',
       '.claude/hooks/gate.ts',
       '.impeccable/notes.md',
@@ -73,7 +77,7 @@ describe('ownJobs', () => {
   });
 
   test('a tree it does not know runs everything', () => {
-    expect(ownJobs('mobile/src/x.ts')).toHaveLength(4);
+    expect(ownJobs('mobile/src/x.ts')).toHaveLength(5);
   });
 });
 
@@ -139,7 +143,7 @@ describe('findEdges', () => {
       '      run: bash "$GITHUB_WORKSPACE/scripts/install-bun.sh"',
     '.github/workflows/ci.yml': [
       'jobs:',
-      '  site:',
+      '  scripts:',
       '    steps:',
       '      - run: bash scripts/stripe-listen.sh',
       '  app:',
@@ -294,7 +298,7 @@ describe('classify', () => {
   });
 
   test('an all edge runs everything', () => {
-    expect(ran(['scripts/install-bun.sh'], edges)).toHaveLength(4);
+    expect(ran(['scripts/install-bun.sh'], edges)).toHaveLength(5);
   });
 
   test('a rename is judged on both of its paths', () => {
@@ -382,18 +386,24 @@ describe('the command', () => {
     const { written, stdout } = run('', '', {
       RUN_EVERYTHING: 'a scheduled run',
     });
-    expect(written).toBe('api=true\napp=true\nops=true\nseed=true\n');
+    expect(written).toBe(
+      'api=true\napp=true\nops=true\nseed=true\nsite=true\n'
+    );
     expect(stdout).toContain('a scheduled run; running everything');
   });
 
   test('runs nothing for an empty range', () => {
     const { written } = run('', '0');
-    expect(written).toBe('api=false\napp=false\nops=false\nseed=false\n');
+    expect(written).toBe(
+      'api=false\napp=false\nops=false\nseed=false\nsite=false\n'
+    );
   });
 
   test('runs everything when the list does not hold every changed file', () => {
     const { written, stdout } = run('docs/a.md\t\n', '2');
-    expect(written).toBe('api=true\napp=true\nops=true\nseed=true\n');
+    expect(written).toBe(
+      'api=true\napp=true\nops=true\nseed=true\nsite=true\n'
+    );
     expect(stdout).toContain('listed 1 of 2 changed files');
   });
 
@@ -402,10 +412,11 @@ describe('the command', () => {
       '.github/workflows/firebase-hosting-merge.yml',
       'scripts/indexnow.test.ts',
       'scripts/indexnow.ts',
-      'site/static/indexnow.txt',
     ];
-    const { written } = run(changed.join('\t\n') + '\t\n', '4');
-    expect(written).toBe('api=false\napp=false\nops=false\nseed=false\n');
+    const { written } = run(changed.join('\t\n') + '\t\n', '3');
+    expect(written).toBe(
+      'api=false\napp=false\nops=false\nseed=false\nsite=false\n'
+    );
   });
 });
 
@@ -435,9 +446,79 @@ describe('this repository', () => {
       'app <- ops/src/',
       'app <- scripts/install-playwright-deps.sh',
       'all <- scripts/install-bun.sh',
+      'site <- app/src/lib/components/',
+      'site <- app/src/lib/',
+      'site <- api/internal/legal/legal.go',
+      'site <- api/internal/payerrates/rates.json',
     ]) {
       expect(pairs).toContain(pair);
     }
+  });
+
+  describe('what runs site', () => {
+    const jobsFor = (...changed: string[]) =>
+      Object.entries(
+        classify(
+          changed.map((file) => ({ file })),
+          edges
+        ).affected
+      )
+        .filter(([, on]) => on)
+        .map(([job]) => job);
+
+    test('a change under site/ runs site alone', () => {
+      expect(jobsFor('site/src/routes/+page.svelte')).toEqual(['site']);
+    });
+
+    test('an app component, primitive or stylesheet the site imports runs site', () => {
+      for (const file of [
+        'app/src/lib/components/TextInput.svelte',
+        'app/src/lib/primitives/primitives.ts',
+        'app/src/lib/styles/app.css',
+        'app/eslint.restrictions.js',
+        'app/package.json',
+        'app/bun.lock',
+      ]) {
+        expect(jobsFor(file)).toContain('site');
+      }
+    });
+
+    test('a file the site specs read runs site', () => {
+      for (const file of [
+        'api/internal/legal/legal.go',
+        'api/internal/payerrates/rates.json',
+        'docs/environment.md',
+        'docs/copy/pricing-page.md',
+        'scripts/install-playwright-deps.sh',
+      ]) {
+        expect(jobsFor(file)).toContain('site');
+      }
+    });
+
+    test('a change to the workflow, the classifier or a root file runs site', () => {
+      for (const file of [
+        '.github/workflows/ci.yml',
+        '.github/actions/setup-bun/action.yml',
+        'scripts/ci-affected.ts',
+        'package.json',
+      ]) {
+        expect(jobsFor(file)).toContain('site');
+      }
+    });
+
+    test('a change nothing in the site reads leaves site off', () => {
+      for (const file of [
+        'api/internal/clients/service.go',
+        'terraform/cloud_run.tf',
+        'docs/adr/0001.md',
+        'ops/src/routes/+page.svelte',
+        'app/src/routes/staff/+page.svelte',
+        'app/e2e/stack.ts',
+        'scripts/indexnow.ts',
+      ]) {
+        expect(jobsFor(file)).not.toContain('site');
+      }
+    });
   });
 
   test('the docs job lists specs that exist', () => {
@@ -448,7 +529,7 @@ describe('this repository', () => {
 
   test('every gated job in ci.yml is classified', () => {
     const ci = read('.github/workflows/ci.yml');
-    for (const job of ['api', 'api-image', 'app', 'ops', 'seed']) {
+    for (const job of ['api', 'api-image', 'app', 'ops', 'seed', 'site']) {
       expect(ciJobBlocks(ci).get(job)).toContain(
         `needs.changes.outputs.${job === 'api-image' ? 'api' : job} == 'true'`
       );

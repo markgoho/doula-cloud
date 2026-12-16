@@ -16,7 +16,7 @@ import { TERMS, creditPrice } from './legal.js';
  * so during the notice they already state the coming price. Comparing
  * them with the version in force would fail for the whole notice.
  *
- * The site job runs on every PR, a docs-only one included, so a document
+ * The site job runs for a change to any of these documents, so a document
  * edited alone is held to this too.
  */
 const repoRoot = new URL('../../../', import.meta.url);
