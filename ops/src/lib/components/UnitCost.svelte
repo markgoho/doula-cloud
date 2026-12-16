@@ -11,8 +11,10 @@
 		engagements,
 		kindLabel,
 		perEngagement,
+		practiceTotal,
 		readUnitCost,
 		sourceLabel,
+		withoutLabel,
 		type CostLine,
 		type CostSource,
 		type UnitCost
@@ -31,6 +33,7 @@
 
 	const platform = (lines: CostLine[]) => lines.filter((line) => line.kind === 'platform');
 	const overhead = (lines: CostLine[]) => lines.filter((line) => line.kind === 'overhead');
+	const estimated = (lines: CostLine[]) => lines.filter((line) => line.source === 'estimated');
 	const sourcesOf = (lines: CostLine[]): CostSource[] => lines.filter((line) => line.amountCents !== null).map((line) => line.source);
 </script>
 
@@ -42,6 +45,8 @@
 
 {#if read}
 	{@const spent = read.engagements.creditsSpent}
+	{@const without = withoutLabel(read.lines)}
+	{@const used = practiceTotal(read.practices)}
 	<form method="get" action={resolve('/costs')} class="picker">
 		<label for="month">Month</label>
 		<select id="month" name="month" value={read.month}>
@@ -116,7 +121,7 @@
 					<th scope="row">Platform total</th>
 					<td></td>
 					<td class="number">{money(read.totals.platformCents)}</td>
-					<td>{read.totals.platformComplete ? '' : 'Without GCP'}</td>
+					<td>{without}</td>
 				</tr>
 				<tr>
 					<th scope="row">Overhead total</th>
@@ -151,10 +156,16 @@
 					<th scope="row">Fully loaded</th>
 					<td class="number">
 						{perEngagement(read.perEngagement.platformCents)}
-						{#if !read.totals.platformComplete}<small>Without GCP</small>{/if}
+						{#if without}<small>{without}</small>{/if}
 					</td>
 					<td>{engagements(spent)}</td>
 					<td>{sourceLabel(sourcesOf(platform(read.lines)))}</td>
+				</tr>
+				<tr>
+					<th scope="row">Marginal</th>
+					<td class="number">{perEngagement(read.perEngagement.marginalCents)}</td>
+					<td>{engagements(spent)}</td>
+					<td>{sourceLabel(sourcesOf(estimated(read.lines)))}</td>
 				</tr>
 				<tr>
 					<th scope="row">Overhead</th>
@@ -165,6 +176,50 @@
 			</tbody>
 		</table>
 	</div>
+
+		<div class="scroll">
+			<table>
+				<caption>Practices in {monthName(read.month)}</caption>
+				<thead>
+					<tr>
+						<th scope="col">Practice</th>
+						<th scope="col" class="number">Engagements</th>
+						<th scope="col" class="number">Checks</th>
+						<th scope="col" class="number">Claims</th>
+						<th scope="col" class="number">Emails</th>
+						<th scope="col" class="number">Marginal <small>Estimated</small></th>
+						<th scope="col" class="number">Per Engagement <small>Estimated</small></th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each read.practices as practice (practice.id)}
+						<tr>
+							<th scope="row">
+								{practice.name}
+								{#if practice.forTesting}<small>For testing</small>{/if}
+							</th>
+							<td class="number">{practice.creditsSpent}</td>
+							<td class="number">{practice.eligibilityChecks}</td>
+							<td class="number">{practice.claimSubmissions}</td>
+							<td class="number">{practice.emailsSent}</td>
+							<td class="number">{money(practice.marginalCents)}</td>
+							<td class="number">{perEngagement(practice.marginalPerEngagementCents)}</td>
+						</tr>
+					{/each}
+				</tbody>
+				<tfoot>
+					<tr>
+						<th scope="row">Total <small>Not for testing</small></th>
+						<td class="number">{spent}</td>
+						<td class="number">{used.eligibilityChecks}</td>
+						<td class="number">{used.claimSubmissions}</td>
+						<td class="number">{used.emailsSent}</td>
+						<td class="number">{money(read.totals.marginalCents)}</td>
+						<td class="number">{perEngagement(read.perEngagement.marginalCents)}</td>
+					</tr>
+				</tfoot>
+			</table>
+		</div>
 {/if}
 
 <style>

@@ -78,6 +78,7 @@ var wantDefinerFunctions = map[string][]string{
 		"ops_second_factor_staff(uuid)",
 		"ops_set_practice_for_testing(uuid,boolean)",
 		"ops_unit_cost_credits(timestamp with time zone,timestamp with time zone)",
+		"ops_unit_cost_practices(timestamp with time zone,timestamp with time zone)",
 		"ops_start_practice_deletion(uuid,uuid,timestamp with time zone,timestamp with time zone,timestamp with time zone)",
 		"ops_webhook_event_types()",
 		"ops_webhook_routes(timestamp with time zone)",

@@ -13,13 +13,30 @@ import {
 	perEngagement,
 	readUnitCost,
 	sendCostLine,
+	practiceTotal,
 	sourceLabel,
+	withoutLabel,
 	type CostLineAnswers
 } from './unitCost.ts';
 
 function answering(status: number, body?: unknown) {
 	return vi.fn<typeof fetch>(async () => new Response(body === undefined ? undefined : JSON.stringify(body), { status }));
 }
+
+const line = (vendor: string, kind: 'platform' | 'overhead', amountCents: number | null) =>
+	({ vendor, kind, source: 'measured', amountCents, note: '', enteredBy: null, enteredAt: null }) as const;
+
+const practice = (isTesting: boolean) => ({
+	id: 'p',
+	name: 'P',
+	forTesting: isTesting,
+	creditsSpent: 1,
+	eligibilityChecks: 2,
+	claimSubmissions: 3,
+	emailsSent: 4,
+	marginalCents: 5,
+	marginalPerEngagementCents: 5
+});
 
 const answers: CostLineAnswers = { month: '2026-10', vendor: 'Example Mail', kind: 'platform', amount: '1,234.50', note: 'Invoice 41' };
 
@@ -67,6 +84,23 @@ describe('how a figure is worded', () => {
 	it('names a source, or two', () => {
 		expect(sourceLabel(['measured'])).toBe('Measured');
 		expect(sourceLabel(['measured', 'entered', 'measured'])).toBe('Measured and entered');
+		expect(sourceLabel(['measured', 'estimated', 'entered'])).toBe('Measured, estimated and entered');
+	});
+
+	it('names the Platform lines a total is without', () => {
+		expect(withoutLabel([line('GCP', 'platform', 1), line('Stripe', 'platform', 2)])).toBe('');
+		expect(withoutLabel([line('GCP', 'platform', null), line('Stripe', 'platform', 2)])).toBe('Without GCP');
+		expect(withoutLabel([line('GCP', 'platform', null), line('Stripe', 'platform', null), line('Rent', 'overhead', null)])).toBe(
+			'Without GCP and Stripe'
+		);
+	});
+
+	it('adds up the Practices not for testing', () => {
+		expect(practiceTotal([practice(false), practice(false), practice(true)])).toEqual({
+			eligibilityChecks: 4,
+			claimSubmissions: 6,
+			emailsSent: 8
+		});
 	});
 
 	it('counts Engagements and labels a kind', () => {

@@ -20,14 +20,38 @@ const mail = {
 };
 const registrar = { ...mail, vendor: 'Example Registrar', kind: 'overhead', amountCents: 600, note: '' };
 
+const stripe = { ...gcp, vendor: 'Stripe', amountCents: 250 };
+const stedi = { ...gcp, vendor: 'Stedi', source: 'estimated', amountCents: 150, note: '3 checks, 2 claims' };
+const rooted = {
+	id: 'p1',
+	name: 'Rooted Birth Collective',
+	forTesting: false,
+	creditsSpent: 3,
+	eligibilityChecks: 3,
+	claimSubmissions: 2,
+	emailsSent: 4,
+	marginalCents: 150,
+	marginalPerEngagementCents: 50
+};
+const proof = {
+	...rooted,
+	id: 'p2',
+	name: 'Proof Practice',
+	forTesting: true,
+	creditsSpent: 0,
+	marginalCents: 40,
+	marginalPerEngagementCents: null
+};
+
 const october = {
 	month: '2026-10',
 	months: ['2026-10', '2026-09'],
 	engagements: { creditsSpent: 3, granted: 1 },
 	revenueCents: 4000,
 	lines: [gcp, mail, registrar],
-	totals: { platformCents: 4500, overheadCents: 600, platformComplete: true },
-	perEngagement: { revenueCents: 1333, platformCents: 1500, overheadCents: 200 }
+	totals: { platformCents: 4500, overheadCents: 600, platformComplete: true, marginalCents: 150 },
+	perEngagement: { revenueCents: 1333, platformCents: 1500, overheadCents: 200, marginalCents: 50 },
+	practices: [rooted, proof]
 };
 
 describe('UnitCost', () => {
@@ -58,6 +82,28 @@ describe('UnitCost', () => {
 		await expect.element(figures.getByRole('row', { name: 'Overhead $2.00 3 Engagements Entered' })).toBeVisible();
 	});
 
+	it('marks Stripe’s own fees measured and Stedi estimated, and says what each Platform figure is made of', async () => {
+		const full = { ...october, lines: [gcp, stripe, stedi, mail, registrar] };
+
+		await render(UnitCost, { month: undefined, fetcher: answering(200, full), onsignedout: vi.fn() });
+
+		const lines = page.getByRole('table', { name: 'Cost lines in October 2026' });
+		await expect.element(lines.getByRole('row', { name: 'Stripe Platform $2.50 Measured' })).toBeVisible();
+		await expect.element(lines.getByRole('row', { name: 'Stedi 3 checks, 2 claims Platform $1.50 Estimated' })).toBeVisible();
+		const figures = page.getByRole('table', { name: 'Per Engagement in October 2026' });
+		await expect.element(figures.getByRole('row', { name: /^Fully loaded .* Measured, estimated and entered$/ })).toBeVisible();
+		await expect.element(figures.getByRole('row', { name: 'Marginal $0.50 3 Engagements Estimated' })).toBeVisible();
+	});
+
+	it('lists each Practice with its counts, marks one for testing, and totals the rest', async () => {
+		await render(UnitCost, { month: undefined, fetcher: answering(200, october), onsignedout: vi.fn() });
+
+		const practices = page.getByRole('table', { name: 'Practices in October 2026' });
+		await expect.element(practices.getByRole('row', { name: 'Rooted Birth Collective 3 3 2 4 $1.50 $0.50' })).toBeVisible();
+		await expect.element(practices.getByRole('row', { name: 'Proof Practice For testing 0 3 2 4 $0.40 —' })).toBeVisible();
+		await expect.element(practices.getByRole('row', { name: 'Total Not for testing 3 3 2 4 $1.50 $0.50' })).toBeVisible();
+	});
+
 	it('reads one Engagement in the singular', async () => {
 		const one = { ...october, engagements: { creditsSpent: 1, granted: 0 } };
 
@@ -71,7 +117,7 @@ describe('UnitCost', () => {
 			...october,
 			engagements: { creditsSpent: 0, granted: 0 },
 			revenueCents: 0,
-			perEngagement: { revenueCents: null, platformCents: null, overheadCents: null }
+			perEngagement: { revenueCents: null, platformCents: null, overheadCents: null, marginalCents: null }
 		};
 
 		await render(UnitCost, { month: undefined, fetcher: answering(200, none), onsignedout: vi.fn() });
@@ -88,8 +134,8 @@ describe('UnitCost', () => {
 		const down = {
 			...october,
 			lines: [{ ...gcp, amountCents: null }, mail, registrar],
-			totals: { platformCents: 1500, overheadCents: 600, platformComplete: false },
-			perEngagement: { revenueCents: 1333, platformCents: 500, overheadCents: 200 }
+			totals: { platformCents: 1500, overheadCents: 600, platformComplete: false, marginalCents: 150 },
+			perEngagement: { revenueCents: 1333, platformCents: 500, overheadCents: 200, marginalCents: 50 }
 		};
 
 		await render(UnitCost, { month: undefined, fetcher: answering(200, down), onsignedout: vi.fn() });

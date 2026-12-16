@@ -34,7 +34,7 @@ const (
 const (
 	msgCostLineOtherField = "Send only the month, vendor, kind, amount and note. Who enters the line comes from your sign-in."
 	msgCostVendor         = "Enter the vendor's name, up to 80 characters."
-	msgCostVendorGCP      = "GCP's cost comes from the billing export, so it is not entered."
+	msgCostVendorReserved = "That line is read or estimated, so it is not entered."
 	msgCostKind           = "Choose Platform or Overhead."
 	msgCostAmount         = "Enter the amount in cents, from 0 up to 100000000."
 	msgCostNote           = "Keep the note to 500 characters."
@@ -65,6 +65,8 @@ type costTotals struct {
 	OverheadCents int64 `json:"overheadCents"`
 	// False while a Platform line could not be read, so the total leaves it out.
 	PlatformComplete bool `json:"platformComplete"`
+	// The estimated lines that carry a cost per use, over Practices not for testing.
+	MarginalCents int64 `json:"marginalCents"`
 }
 
 // Each is null when no Credit was spent.
@@ -72,6 +74,7 @@ type perEngagement struct {
 	RevenueCents  *int64 `json:"revenueCents"`
 	PlatformCents *int64 `json:"platformCents"`
 	OverheadCents *int64 `json:"overheadCents"`
+	MarginalCents *int64 `json:"marginalCents"`
 }
 
 type unitCostRead struct {
@@ -82,6 +85,7 @@ type unitCostRead struct {
 	Lines         []costLine      `json:"lines"`
 	Totals        costTotals      `json:"totals"`
 	PerEngagement perEngagement   `json:"perEngagement"`
+	Practices     []practiceCost  `json:"practices"`
 }
 
 // The average to the nearest cent, half up.
@@ -97,14 +101,14 @@ func perCredit(totalCents int64, credits int) *int64 {
 	return &share
 }
 
-// GCP is asked first, with no database connection held, so the one connection this takes is for the reads.
+// GCP and Stripe are asked first, with no database connection held, so the one connection this takes is for the reads.
 func unitCost(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		month, lastClosed, ok := closedMonth(w, r)
 		if !ok {
 			return
 		}
-		gcp := readGCPLine(r.Context(), d.GCPSpend, month)
+		measured := []costLine{readGCPLine(r.Context(), d.GCPSpend, month), readStripeFeeLine(r.Context(), d.StripeFees, month)}
 
 		tx, ok := dbtx.BeginReadOnly(w, r, d.DB)
 		if !ok {
@@ -112,7 +116,7 @@ func unitCost(d Deps) http.HandlerFunc {
 			return
 		}
 		defer dbtx.Rollback(tx)
-		read, err := readUnitCost(r.Context(), tx, month, lastClosed, gcp)
+		read, err := readUnitCost(r.Context(), tx, month, lastClosed, measured)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)
@@ -136,8 +140,8 @@ func readGCPLine(ctx context.Context, source spendSource, month time.Time) costL
 	return line
 }
 
-func readUnitCost(ctx context.Context, tx *sql.Tx, month, lastClosed time.Time, gcp costLine) (unitCostRead, error) {
-	read := unitCostRead{Month: month.Format(monthLayout), Lines: []costLine{gcp}, Totals: costTotals{PlatformComplete: true}}
+func readUnitCost(ctx context.Context, tx *sql.Tx, month, lastClosed time.Time, measured []costLine) (unitCostRead, error) {
+	read := unitCostRead{Month: month.Format(monthLayout), Lines: measured, Totals: costTotals{PlatformComplete: true}}
 
 	months, err := closedMonths(ctx, tx, lastClosed)
 	if err != nil {
@@ -151,6 +155,14 @@ func readUnitCost(ctx context.Context, tx *sql.Tx, month, lastClosed time.Time, 
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return read, fmt.Errorf("read unit cost credits: %w", err)
 	}
+
+	if read.Practices, err = readPracticeCosts(ctx, tx, month); err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		return read, err
+	}
+	estimated, marginal := estimatedLines(read.Practices)
+	read.Lines = append(read.Lines, estimated...)
+	read.Totals.MarginalCents = marginal
 
 	entered, err := enteredLines(ctx, tx, month)
 	if err != nil {
@@ -177,6 +189,7 @@ func readUnitCost(ctx context.Context, tx *sql.Tx, month, lastClosed time.Time, 
 		RevenueCents:  perCredit(read.RevenueCents, spent),
 		PlatformCents: perCredit(read.Totals.PlatformCents, spent),
 		OverheadCents: perCredit(read.Totals.OverheadCents, spent),
+		MarginalCents: perCredit(marginal, spent),
 	}
 	return read, nil
 }
@@ -239,8 +252,8 @@ func (req *costLineRequest) refusals(lastClosed time.Time) map[string]string {
 	req.Vendor = strings.TrimSpace(req.Vendor)
 	if n := utf8.RuneCountInString(req.Vendor); n == 0 || n > maxVendorLength {
 		refused["vendor"] = msgCostVendor
-	} else if strings.EqualFold(req.Vendor, gcpVendor) {
-		refused["vendor"] = msgCostVendorGCP
+	} else if reservedVendor(req.Vendor) {
+		refused["vendor"] = msgCostVendorReserved
 	}
 	if parsed, err := time.ParseInLocation(monthLayout, req.Month, businessZone); err != nil || parsed.After(lastClosed) {
 		refused["month"] = msgMonthNotClosed
