@@ -5,8 +5,7 @@
  */
 import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { DEFAULT_SCHEDULE_DAYS, addDays, scheduleHref } from './visitSchedule.js';
-import { dayIn } from './zonedTime.js';
+import { scheduleHref } from './visitSchedule.js';
 
 /**
 An Engagement holding Visits with no date that wait for a new Doula.
@@ -60,11 +59,9 @@ export function waitingEngagementLabel(item: WaitingEngagement): string {
 	return item.undatedCount === 1 ? item.clientName : `${item.clientName}, ${visitCount(item.undatedCount)}`;
 }
 
-/** The Schedule narrowed to the Visits waiting for a new Doula, over days that
- * hold every one of them: today through the day of the last. */
-export function datedWaitingHref(basePath: string, waiting: WaitingVisits, now: Date, timeZone: string): string {
-	const today = dayIn(now, timeZone);
-	const last = waiting.latestScheduledAt ? dayIn(new Date(waiting.latestScheduledAt), timeZone) : today;
-	const chosen = last > addDays(today, DEFAULT_SCHEDULE_DAYS - 1) ? { from: today, to: last } : undefined;
-	return scheduleHref(basePath, { preset: DEFAULT_SCHEDULE_DAYS, chosen, isMine: false, doula: '', needsDoula: true, type: '', order: '' });
+/**
+The Schedule on this month, narrowed to the Visits waiting for a new Doula.
+*/
+export function datedWaitingHref(basePath: string): string {
+	return scheduleHref(basePath, { isMine: false, doula: '', needsDoula: true, type: '' });
 }

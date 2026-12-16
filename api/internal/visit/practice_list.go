@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -24,6 +25,12 @@ import (
 // parameter surface small, and the date window below is what actually
 // bounds the read.
 const schedulePageSize = 30
+
+// maxSchedulePageSize is the most a caller may ask a page to hold with
+// `limit` (#3510). The month calendar reads a whole month, so a page of a
+// hundred keeps a large Practice's month to a few requests; the date window
+// still bounds the read and the cursor still pages it.
+const maxSchedulePageSize = 100
 
 // defaultScheduleWindow is how far ahead the schedule reaches when the
 // caller names no range of her own (#263). "Every Visit ever" is not a
@@ -49,6 +56,8 @@ const (
 	// MsgSearchInBody refuses a search in the address: it can be a Client's
 	// name, and a URL is logged (#1829).
 	MsgSearchInBody = "Send the search in a POST to /visits/list, not in the address."
+	// MsgInvalidLimit refuses a limit that is not a whole number from 1 to the page maximum (#3510).
+	MsgInvalidLimit = "The limit must be a whole number from 1 to 100."
 	MsgSearchLength = "Use 100 characters or fewer for the search."
 )
 
@@ -129,6 +138,8 @@ type scheduleFilter struct {
 	// visitType narrows to one of the three types DeriveType returns, "" for
 	// any (#2888).
 	visitType string
+	// pageSize is how many Visits a page holds: the default, or the caller's limit.
+	pageSize int
 	// zone is the Practice's own, which the type is read in; the handler sets
 	// it once it has loaded it.
 	zone *time.Location
@@ -149,6 +160,8 @@ type ScheduleListRequest struct {
 	OffEngagement bool `json:"offEngagement"`
 	// Type narrows to prenatal, birth or postpartum Visits (#2888).
 	Type string `json:"type"`
+	// Limit is how many Visits a page holds, 1 to 100; zero is the default of 30 (#3510).
+	Limit int `json:"limit"`
 }
 
 // scheduleAfter is the position a keyed cursor decodes to: the scheduled
@@ -211,9 +224,18 @@ func PracticeScheduleHandler() http.Handler {
 			apierr.WriteError(w, MsgInvalidOffEngagement, http.StatusBadRequest)
 			return
 		}
+		limit := 0
+		if raw := query.Get("limit"); query.Has("limit") {
+			parsed, err := strconv.Atoi(raw)
+			if err != nil || parsed < 1 {
+				apierr.WriteError(w, MsgInvalidLimit, http.StatusBadRequest)
+				return
+			}
+			limit = parsed
+		}
 		filter, ok := parseScheduleFilter(w, r, c, ScheduleListRequest{
 			From: query.Get("from"), To: query.Get("to"), StaffID: query.Get("staffId"), Order: query.Get("order"),
-			OffEngagement: query.Has("offEngagement"), Type: query.Get("type"),
+			OffEngagement: query.Has("offEngagement"), Type: query.Get("type"), Limit: limit,
 		})
 		if !ok {
 			return
@@ -246,7 +268,7 @@ func ScheduleListHandler() http.Handler {
 // already read and checked.
 func serveSchedule(w http.ResponseWriter, r *http.Request, c staffauth.Call, filter scheduleFilter, cursor string) {
 	ctx := r.Context()
-	page, ok := pagecursor.FetchKeyedFrom(w, cursor, MsgInvalidCursor, filter.order, schedulePageSize,
+	page, ok := pagecursor.FetchKeyedFrom(w, cursor, MsgInvalidCursor, filter.order, filter.pageSize,
 		decodeScheduleCursor(filter.order),
 		func(after *scheduleAfter) ([]ScheduledVisit, error) {
 			zone, err := practicetimezone.Load(ctx, c.Tx, c.PracticeID)
@@ -318,6 +340,15 @@ func parseScheduleFilter(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 	if !filter.to.After(filter.from) {
 		apierr.WriteError(w, MsgEmptyRange, http.StatusBadRequest)
 		return scheduleFilter{}, false
+	}
+
+	filter.pageSize = schedulePageSize
+	if req.Limit != 0 {
+		if req.Limit < 1 || req.Limit > maxSchedulePageSize {
+			apierr.WriteError(w, MsgInvalidLimit, http.StatusBadRequest)
+			return scheduleFilter{}, false
+		}
+		filter.pageSize = req.Limit
 	}
 
 	filter.order = req.Order
@@ -446,7 +477,7 @@ func countScheduledVisits(ctx context.Context, tx *sql.Tx, practiceID string, fi
 // withSchedulePage closes the query with the cursor comparison, the order
 // and the page limit. The four shapes stay string literals: `>` ascends and
 // `<` descends, and each seeks along 00091's index in its own direction.
-func withSchedulePage(query string, args []any, order string, after *scheduleAfter) (string, []any) {
+func withSchedulePage(query string, args []any, order string, pageSize int, after *scheduleAfter) (string, []any) {
 	latest := order == orderLatest
 	switch {
 	case after != nil && latest:
@@ -461,7 +492,7 @@ func withSchedulePage(query string, args []any, order string, after *scheduleAft
 	if after != nil {
 		args = append(args, after.at, after.id)
 	}
-	return query, append(args, schedulePageSize+1)
+	return query, append(args, pageSize+1)
 }
 
 func listScheduledVisits(
@@ -485,7 +516,7 @@ func listScheduledVisits(
 		nullableID(filter.staffID), nullableID(filter.contractorStaffID), filter.namePattern, clock.Now(ctx), filter.offEngagement,
 		filter.visitType, filter.zone.String(),
 	}
-	query, args = withSchedulePage(query, args, filter.order, after)
+	query, args = withSchedulePage(query, args, filter.order, filter.pageSize, after)
 
 	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {

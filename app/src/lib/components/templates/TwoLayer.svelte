@@ -61,6 +61,12 @@
 		*/
 		hasSelection: boolean;
 		/**
+		The panel is the same whatever the list holds (the Schedule's month), so
+		a narrow screen draws it above the list, both under the title, with no
+		way back to draw. `hasSelection` and `listHref` then do nothing.
+		*/
+		isPanelAlwaysShown?: boolean;
+		/**
 		Where the list alone is. The way back from a chosen entry follows it
 		on a narrow screen.
 		*/
@@ -82,6 +88,7 @@
 		detail,
 		nothingChosen,
 		hasSelection,
+		isPanelAlwaysShown = false,
 		listHref,
 		listLabel,
 		read = LOADED_PAGE
@@ -91,7 +98,7 @@
 <PageTitle page={title} {serviceName} isPending={read.status === 'loading'} />
 
 <div class="two-layer" data-two-layer>
-	<div class="layers" class:has-selection={hasSelection}>
+	<div class="layers" class:has-selection={hasSelection} class:always-both={isPanelAlwaysShown}>
 		<div class="head">
 			{#if read.status === 'loaded'}
 				<PageHeader {title} {actions} />
@@ -104,15 +111,20 @@
 		</div>
 
 		{#if read.status === 'loaded'}
-			<div class="list">{@render list()}</div>
-			<div class="panel">
-				<div class="back"><BackLink href={listHref} label={listLabel} /></div>
-				{#if hasSelection}
-					{@render detail()}
-				{:else if nothingChosen}
-					{@render nothingChosen()}
-				{/if}
-			</div>
+			{#if isPanelAlwaysShown}
+				<div class="panel">{@render detail()}</div>
+				<div class="list">{@render list()}</div>
+			{:else}
+				<div class="list">{@render list()}</div>
+				<div class="panel">
+					<div class="back"><BackLink href={listHref} label={listLabel} /></div>
+					{#if hasSelection}
+						{@render detail()}
+					{:else if nothingChosen}
+						{@render nothingChosen()}
+					{/if}
+				</div>
+			{/if}
 		{:else if read.status === 'failed'}
 			<div class="list"><Notice variant="error" message={read.message} /></div>
 		{/if}
@@ -171,6 +183,11 @@
 		}
 
 		.has-selection .panel {
+			display: block;
+		}
+
+		.always-both .list,
+		.always-both .panel {
 			display: block;
 		}
 

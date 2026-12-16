@@ -486,12 +486,7 @@
 			{:else}
 				{#if waiting.datedCount > 0}
 					<Link
-						href={datedWaitingHref(
-							resolve('/practices/[practiceId]/schedule', { practiceId: page.params.practiceId! }),
-							waiting,
-							new Date(),
-							session.timezone
-						)}
+						href={datedWaitingHref(resolve('/practices/[practiceId]/schedule', { practiceId: page.params.practiceId! }))}
 						label={datedWaitingLabel(waiting)}
 						variant="secondary"
 					/>

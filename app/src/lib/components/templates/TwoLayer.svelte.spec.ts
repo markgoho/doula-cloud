@@ -21,11 +21,13 @@ async function setup({
 	viewport = WIDE,
 	hasSelection = true,
 	withNothingChosen = false,
+	isPanelAlwaysShown = false,
 	read
 }: {
 	viewport?: readonly [number, number];
 	hasSelection?: boolean;
 	withNothingChosen?: boolean;
+	isPanelAlwaysShown?: boolean;
 	read?: { status: 'loading'; label: string } | { status: 'failed'; message: string };
 } = {}) {
 	await page.viewport(...viewport);
@@ -37,6 +39,7 @@ async function setup({
 		detail,
 		nothingChosen: withNothingChosen ? nothingChosen : undefined,
 		hasSelection,
+		isPanelAlwaysShown,
 		listHref: '/invoices',
 		listLabel: 'All invoices',
 		read,
@@ -137,5 +140,26 @@ describe('TwoLayer, while the read is not done', () => {
 		await setup({ read: { status: 'failed', message: 'Failed to load invoices' } });
 
 		await expect.element(page.getByRole('alert').first()).toHaveTextContent('Failed to load invoices');
+	});
+});
+
+describe('TwoLayer, with its panel always shown', () => {
+	it('draws the panel and the list together on a phone, the panel first, with no way back', async () => {
+		await setup({ viewport: NARROW, hasSelection: false, isPanelAlwaysShown: true });
+
+		const panel = page.getByRole('heading', { level: 2, name: 'Invoice 1042' }).element().getBoundingClientRect();
+		const entry = page.getByRole('link', { name: 'Millie Boyd' }).element().getBoundingClientRect();
+
+		expect(panel.bottom).toBeLessThanOrEqual(entry.top);
+		await expect.element(page.getByRole('link', { name: 'All invoices' })).not.toBeInTheDocument();
+	});
+
+	it('draws them side by side when wide', async () => {
+		await setup({ hasSelection: false, isPanelAlwaysShown: true });
+
+		const entry = page.getByRole('link', { name: 'Millie Boyd' }).element().getBoundingClientRect();
+		const panel = page.getByRole('heading', { level: 2, name: 'Invoice 1042' }).element().getBoundingClientRect();
+
+		expect(panel.left).toBeGreaterThan(entry.right);
 	});
 });

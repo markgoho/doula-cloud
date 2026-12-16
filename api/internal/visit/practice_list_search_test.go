@@ -22,9 +22,9 @@ func (e *env) searchSchedule(req visit.ScheduleListRequest) visit.PracticeSchedu
 		http.StatusOK, e.SignedIn, reqtest.JSON(req))
 }
 
-func (e *env) expectSearchRefused(req visit.ScheduleListRequest, status int) string {
+func (e *env) expectSearchRefused(req visit.ScheduleListRequest) string {
 	e.T.Helper()
-	body := reqtest.ExpectBody(e.T, http.MethodPost, e.PracticeURL("/visits/list"), status, e.SignedIn, reqtest.JSON(req))
+	body := reqtest.ExpectBody(e.T, http.MethodPost, e.PracticeURL("/visits/list"), http.StatusBadRequest, e.SignedIn, reqtest.JSON(req))
 	return string(body)
 }
 
@@ -170,7 +170,7 @@ func TestScheduleList_RefusesWhatTheGetRefuses(t *testing.T) {
 		"a cursor that is no cursor": {Cursor: "garbage"},
 	} {
 		t.Run(name, func(_ *testing.T) {
-			f.expectSearchRefused(req, http.StatusBadRequest)
+			f.expectSearchRefused(req)
 		})
 	}
 }
@@ -179,7 +179,7 @@ func TestScheduleList_RefusesASearchOverOneHundredCharacters(t *testing.T) {
 	f := newScheduleEnv(t, fixture.Owner())
 
 	f.searchSchedule(visit.ScheduleListRequest{Search: strings.Repeat("é", 100)})
-	body := f.expectSearchRefused(visit.ScheduleListRequest{Search: strings.Repeat("é", 101)}, http.StatusBadRequest)
+	body := f.expectSearchRefused(visit.ScheduleListRequest{Search: strings.Repeat("é", 101)})
 	if !strings.Contains(body, visit.MsgSearchLength) {
 		t.Fatalf("body = %s, want %q", body, visit.MsgSearchLength)
 	}

@@ -152,7 +152,7 @@ func TestPracticeSchedule_AnUnknownTypeIsA400(t *testing.T) {
 			}
 		})
 	}
-	if body := f.expectSearchRefused(visit.ScheduleListRequest{Type: "antenatal"}, http.StatusBadRequest); !strings.Contains(body, visit.MsgInvalidType) {
+	if body := f.expectSearchRefused(visit.ScheduleListRequest{Type: "antenatal"}); !strings.Contains(body, visit.MsgInvalidType) {
 		t.Fatalf("body = %s, want %q", body, visit.MsgInvalidType)
 	}
 }
