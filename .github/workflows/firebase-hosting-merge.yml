@@ -61,10 +61,12 @@ jobs:
 
       - uses: ./.github/actions/forbid-node
 
-      # site/ only: the unpack step needs nothing beyond Bun itself, so the
+      # site/ and the app components it imports: the unpack step needs nothing beyond Bun itself, so the
       # root install would be time spent on nothing.
       - name: Install dependencies
-        run: bun install --cwd site --frozen-lockfile
+        run: |
+          bun install --cwd app --frozen-lockfile
+          bun install --cwd site --frozen-lockfile
 
       - name: Authenticate to Google Cloud
         uses: ./.github/actions/gcp-auth
