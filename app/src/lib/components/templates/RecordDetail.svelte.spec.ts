@@ -929,7 +929,7 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3540)', () => {
 		const { container } = await pageSetup({ picked: 'messages' });
 
 		const home = container.querySelector(':scope section[data-home] > stack-l')!;
-		const child = home.firstElementChild!.getBoundingClientRect().width;
+		const child = home.lastElementChild!.getBoundingClientRect().width;
 		expect(child).toBeCloseTo(home.getBoundingClientRect().width, 0);
 	});
 

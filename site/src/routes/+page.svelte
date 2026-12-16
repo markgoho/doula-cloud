@@ -85,57 +85,57 @@ agree, and the canonical folds UTM-tagged links into one URL.
 					srcset="/record/record-wide-dark.avif"
 					type="image/avif"
 					width="1000"
-					height="690"
+					height="725"
 				/>
 				<source
 					media="(min-width: 40rem) and (prefers-color-scheme: dark)"
 					srcset="/record/record-wide-dark.webp"
 					type="image/webp"
 					width="1000"
-					height="690"
+					height="725"
 				/>
 				<source
 					media="(min-width: 40rem) and (prefers-color-scheme: dark)"
 					srcset="/record/record-wide-dark.png"
 					width="1000"
-					height="690"
+					height="725"
 				/>
 				<source
 					media="(min-width: 40rem)"
 					srcset="/record/record-wide-light.avif"
 					type="image/avif"
 					width="1000"
-					height="690"
+					height="725"
 				/>
 				<source
 					media="(min-width: 40rem)"
 					srcset="/record/record-wide-light.webp"
 					type="image/webp"
 					width="1000"
-					height="690"
+					height="725"
 				/>
-				<source media="(min-width: 40rem)" srcset="/record/record-wide-light.png" width="1000" height="690" />
+				<source media="(min-width: 40rem)" srcset="/record/record-wide-light.png" width="1000" height="725" />
 				<source
 					media="(prefers-color-scheme: dark)"
 					srcset="/record/record-phone-dark.avif"
 					type="image/avif"
 					width="310"
-					height="760"
+					height="720"
 				/>
 				<source
 					media="(prefers-color-scheme: dark)"
 					srcset="/record/record-phone-dark.webp"
 					type="image/webp"
 					width="310"
-					height="760"
+					height="720"
 				/>
-				<source media="(prefers-color-scheme: dark)" srcset="/record/record-phone-dark.png" width="310" height="760" />
-				<source srcset="/record/record-phone-light.avif" type="image/avif" width="310" height="760" />
-				<source srcset="/record/record-phone-light.webp" type="image/webp" width="310" height="760" />
+				<source media="(prefers-color-scheme: dark)" srcset="/record/record-phone-dark.png" width="310" height="720" />
+				<source srcset="/record/record-phone-light.avif" type="image/avif" width="310" height="720" />
+				<source srcset="/record/record-phone-light.webp" type="image/webp" width="310" height="720" />
 				<img
 					src="/record/record-phone-light.png"
 					width="310"
-					height="760"
+					height="720"
 					alt="A client's record in DoulaCloud: Millie Boyd, 37 weeks, due Jan 4, with the phone number, next visit, invoice, contract and birth plan together."
 				/>
 			</picture>

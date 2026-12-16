@@ -127,7 +127,7 @@
 			class:led={isLed}
 		>
 			<dt id={fact.labelId} class:visually-hidden={isLed}>{fact.label}</dt>
-			<dd class:with-acts={fact.acts || isLed}>
+			<dd class:with-acts={fact.acts || isLed} class:has-acts={fact.acts}>
 				{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'light'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{:else if fact.avatar}<span class="lead"><Avatar firstName={fact.avatar.name.split(' ', 1).join('')} lastName={fact.avatar.name.split(' ').slice(1).join(' ')} personId={fact.avatar.personId} /></span>{/if}{#if fact.rich}
 					{@render fact.rich()}
 				{:else if fact.names}
@@ -307,6 +307,10 @@
 		align-items: center;
 		gap: var(--space-2);
 		font-weight: var(--font-weight-normal);
+	}
+
+	.led dd.has-acts {
+		flex-wrap: wrap;
 	}
 
 	.lead {

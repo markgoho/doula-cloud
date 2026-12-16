@@ -14,6 +14,8 @@ export interface CardRowWords {
 
 const lowerFirst = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
 
+const inRow = (heading: SectionHeading, words: string) => (heading === 'Payer' && words !== 'Private pay' ? words : lowerFirst(words));
+
 /**
 The states that say nothing yet, by the pane they belong to.
 */
@@ -50,5 +52,5 @@ export function cardRowWords(heading: SectionHeading, state: LineState): CardRow
 		return { value: BARE_STATES.has(state.words) ? heading : `${heading}, ${lowerFirst(words)}`, isQuiet };
 	}
 	if (!isQuiet && WORDS_ALONE.has(heading)) return { value: words, isQuiet };
-	return { value: `${heading}, ${lowerFirst(words)}`, isQuiet };
+	return { value: `${heading}, ${inRow(heading, words)}`, isQuiet };
 }

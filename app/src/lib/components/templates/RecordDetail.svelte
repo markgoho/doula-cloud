@@ -1208,6 +1208,19 @@
 			margin-block-start: var(--space-section);
 		}
 
+		.rp-main :global(h2[id$='-heading']) {
+			inline-size: fit-content;
+		}
+
+		.rp-main :global(h2[id$='-heading']:focus-visible) {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
+		.rp-main :global(h2[id$='-heading']:focus:not(:focus-visible)) {
+			outline: none;
+		}
+
 		.rp-main section > stack-l > :global(:has(> dialog)) {
 			margin-block-end: calc(-1 * var(--space-4));
 		}
