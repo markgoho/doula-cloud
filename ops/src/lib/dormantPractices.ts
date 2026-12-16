@@ -1,3 +1,4 @@
+import type { RecordFact } from '$ui/molecules/RecordFacts.svelte';
 import { refusal, type Outcome } from './act.ts';
 import { credits } from './foundingGrant.ts';
 import { newYorkDay } from './dates.ts';
@@ -15,10 +16,10 @@ export type DormantPractice = {
 
 export type DormantPage = { items: DormantPractice[]; nextCursor?: string; hasMore: boolean };
 
-export function dormantFacts(row: DormantPractice): { label: string; value: string }[] {
+export function dormantFacts(row: DormantPractice): RecordFact[] {
 	return [
 		{ label: 'Signed up', value: newYorkDay(row.signedUpAt) },
-		{ label: 'Credits held', value: credits(row.balance) },
+		{ label: 'Credits held', icon: 'coins', value: credits(row.balance) },
 		{ label: 'Last contact', value: row.lastContactAt ? newYorkDay(row.lastContactAt) : 'Never' }
 	];
 }

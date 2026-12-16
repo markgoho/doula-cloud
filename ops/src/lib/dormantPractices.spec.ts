@@ -21,7 +21,7 @@ describe('dormantFacts', () => {
 	it('states when the Practice signed up, the Credits it holds and its last contact', () => {
 		expect(dormantFacts(quiet)).toEqual([
 			{ label: 'Signed up', value: 'May 1, 2023' },
-			{ label: 'Credits held', value: '4 Credits' },
+			{ label: 'Credits held', icon: 'coins', value: '4 Credits' },
 			{ label: 'Last contact', value: 'October 1, 2024' }
 		]);
 	});
@@ -29,7 +29,7 @@ describe('dormantFacts', () => {
 	it('says nobody has ever been seen at a Practice with no contact on record', () => {
 		expect(dormantFacts({ ...quiet, balance: 1, lastContactAt: null })).toEqual([
 			{ label: 'Signed up', value: 'May 1, 2023' },
-			{ label: 'Credits held', value: '1 Credit' },
+			{ label: 'Credits held', icon: 'coins', value: '1 Credit' },
 			{ label: 'Last contact', value: 'Never' }
 		]);
 	});

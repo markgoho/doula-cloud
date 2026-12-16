@@ -21,7 +21,7 @@
 	<div class="chrome">
 		<ServiceNavigation {operator} pathname={page.url.pathname} onsignedout={() => goto(resolve('/signed-out'))} />
 	</div>
-	<main id="main">
+	<main id="main" tabindex="-1">
 		<div class="panel">
 			<stack-l>
 				{@render children()}
@@ -47,7 +47,7 @@
 
 	.frame {
 		display: grid;
-		grid-template-columns: 16rem minmax(0, 1fr);
+		grid-template-columns: var(--shell-nav-width) minmax(0, 1fr);
 		min-block-size: 100dvh;
 		background-color: var(--color-surface);
 	}
@@ -81,15 +81,28 @@
 
 	main {
 		min-inline-size: 0;
-		padding: var(--space-3) var(--space-3) var(--space-3) 0;
+		padding: var(--shell-ground) var(--shell-ground) var(--shell-ground) 0;
+		--page-gutter: var(--panel-inset);
+		--page-top: var(--panel-top);
+		--stage-block-size: calc(100dvh - 2 * var(--shell-ground));
+	}
+
+	main:focus-visible {
+		outline-offset: calc(-1 * var(--focus-ring-width));
 	}
 
 	.panel {
 		min-block-size: 100%;
 		box-sizing: border-box;
-		padding: var(--space-8) var(--space-8) var(--space-12);
+		padding: var(--page-top) var(--page-gutter) var(--space-12);
 		border-radius: var(--radius-panel);
 		background-color: var(--color-surface-bright);
+	}
+
+	main:has(:global([data-two-layer])) .panel {
+		padding: 0;
+		border-radius: 0;
+		background-color: transparent;
 	}
 
 	.signed-out main {
@@ -244,10 +257,11 @@
 
 		main {
 			padding: 0 var(--space-2) var(--space-2);
+			--page-gutter: var(--space-4);
 		}
 
 		.panel {
-			padding: var(--space-6) var(--space-4) var(--space-10);
+			padding-block-end: var(--space-10);
 		}
 	}
 </style>

@@ -1,3 +1,4 @@
+import type { RecordFact } from '$ui/molecules/RecordFacts.svelte';
 import { refusal, type Outcome } from './act.ts';
 
 type Instant = string;
@@ -39,8 +40,6 @@ export type FeedbackPage = { items: FeedbackSummary[]; nextCursor?: string; hasM
 
 export type FeedbackList = 'all' | 'unopened';
 
-type Fact = { label: string; value: string };
-
 const KIND_LABELS: Record<string, string> = {
 	not_working: 'Something is not working',
 	idea_or_request: 'An idea or a request',
@@ -76,19 +75,26 @@ export function issueLabel(issue: IssueStatus): string {
 	}
 }
 
-function kindLabel(kind: string): string {
+export function kindLabel(kind: string): string {
 	return KIND_LABELS[kind] ?? kind;
 }
 
-// Never the words, and nobody's name.
-export function summaryFacts(summary: FeedbackSummary): Fact[] {
-	const facts = [
-		{ label: 'Kind', value: kindLabel(summary.kind) },
-		{ label: 'Route', value: summary.routeId },
-		{ label: 'Issue', value: issueLabel(summary.issue) }
-	];
-	if (summary.issue.lastError) facts.push({ label: 'Last error', value: summary.issue.lastError });
-	return facts;
+// What a list row or a panel's header says about the issue, where it asks the operator to look: an issue that opened needs nothing.
+export function issueBadge(issue: IssueStatus): { label: string; variant: 'neutral' | 'warning' | 'error' } | undefined {
+	switch (issue.state) {
+		case 'opened': {
+			return undefined;
+		}
+		case 'pending': {
+			return { label: 'Waiting to open', variant: 'neutral' };
+		}
+		case 'retrying': {
+			return { label: 'Not opened yet', variant: 'warning' };
+		}
+		case 'dead_lettered': {
+			return { label: 'Not opened', variant: 'error' };
+		}
+	}
 }
 
 function sender({ sender: from }: FeedbackPiece): string {
@@ -104,20 +110,36 @@ function role(piece: FeedbackPiece): string {
 		.join(', ');
 }
 
-export function pieceFacts(piece: FeedbackPiece): Fact[] {
-	return [
-		{ label: 'Kind', value: kindLabel(piece.kind) },
-		{ label: 'Sent', value: sentAt(piece.sentAt) },
-		{ label: 'Sender', value: sender(piece) },
-		{ label: 'Email address', value: piece.sender.email || 'No address on record' },
+export const ISSUE_TONES: Record<IssueStatus['state'], 'attention' | 'overdue' | undefined> = {
+	opened: undefined,
+	pending: undefined,
+	retrying: 'attention',
+	dead_lettered: 'overdue'
+};
+
+// The kind and the sent time head the panel, so the facts hold the rest.
+export function pieceFacts(piece: FeedbackPiece): RecordFact[] {
+	const facts: RecordFact[] = [
+		{ label: 'Sender', avatar: piece.sender.name ? { name: piece.sender.name } : undefined, value: sender(piece) },
+		{ label: 'Email address', icon: 'envelope-simple', value: piece.sender.email || 'No address on record' },
 		{ label: 'Role', value: role(piece) },
 		{ label: 'Practice', value: piece.practiceName ?? 'None: sent from a screen outside any Practice' },
+		{
+			label: 'GitHub issue',
+			value: issueLabel(piece.issue),
+			href: piece.issue.url,
+			tone: ISSUE_TONES[piece.issue.state]
+		}
+	];
+	if (piece.issue.lastError) facts.push({ label: 'Last error', value: piece.issue.lastError });
+	facts.push(
 		{ label: 'Page', value: piece.pageUrl },
 		{ label: 'Route', value: piece.routeId },
 		{ label: 'App build', value: piece.appBuild },
 		{ label: 'Screen width', value: `${piece.screenWidth}px` },
 		{ label: 'Browser', value: piece.browser }
-	];
+	);
+	return facts;
 }
 
 export async function readFeedback(

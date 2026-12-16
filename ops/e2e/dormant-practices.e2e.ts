@@ -17,16 +17,20 @@ test('An operator reads the dormant-Practices list', async ({ page, request }) =
 	await signedInOperator(page, request, 'operator-dormant-password', 'Dormant Operator');
 
 	await openSection(page, 'Practices');
-	await page.getByRole('link', { name: 'Dormant Practices' }).click();
+	await page.getByRole('link', { name: 'Dormant', exact: true }).click();
 
 	await expect(page.getByRole('heading', { name: 'Dormant Practices', level: 1 })).toBeVisible();
-	const practice = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: dormant }) });
-	await expect(practice.getByText('3 Credits')).toBeVisible();
-	await expect(practice.getByText(/^Last contact/)).toBeVisible();
-	await expect(page.getByRole('heading', { name: empty })).toHaveCount(0);
+	const practice = page.getByRole('link', { name: new RegExp(`^${dormant}`) });
+	await expect(practice).toContainText('3 Credits');
+	await expect(page.getByRole('link', { name: new RegExp(`^${empty}`) })).toHaveCount(0);
+
+	await practice.click();
+
+	await expect(page.getByRole('heading', { name: dormant, level: 2 })).toBeVisible();
+	await expect(page.getByText('Last contact')).toBeVisible();
 
 	await page.setViewportSize({ width: 320, height: 640 });
 
-	await expect(practice.getByRole('heading', { name: dormant })).toBeVisible();
+	await expect(page.getByRole('heading', { name: dormant, level: 2 })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

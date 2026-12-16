@@ -28,7 +28,8 @@ describe('FeedbackPiece', () => {
 		await expect.element(page.getByText('I had to reload it.')).toBeVisible();
 		await expect.element(page.getByText('Nadia Haddad, a Client')).toBeVisible();
 		await expect.element(page.getByText('nadia@example.com')).toBeVisible();
-		const link = page.getByRole('link', { name: 'Issue #17 in the feedback repository' });
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Something is not working' })).toBeVisible();
+		const link = page.getByRole('link', { name: 'GitHub issue: Issue #17' });
 		await expect.element(link).toBeVisible();
 		expect(link.element()).toHaveAttribute('href', 'https://github.com/acme/feedback/issues/17');
 	});
@@ -42,9 +43,9 @@ describe('FeedbackPiece', () => {
 			}
 		});
 
-		await expect.element(page.getByText('Nothing was written. This piece is its kind and its context only.')).toBeVisible();
+		await expect.element(page.getByText('Nothing was written.')).toBeVisible();
 		await expect.element(page.getByText('Not opened: all 8 attempts failed, and nothing will try again')).toBeVisible();
-		await expect.element(page.getByText('The last attempt said: 401 Bad credentials')).toBeVisible();
+		await expect.element(page.getByText('401 Bad credentials')).toBeVisible();
 		await expect.element(page.getByRole('link')).not.toBeInTheDocument();
 	});
 });

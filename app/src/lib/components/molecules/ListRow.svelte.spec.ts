@@ -24,6 +24,12 @@ describe('ListRow.svelte', () => {
 			.toHaveAttribute('href', '/invoices/1');
 	});
 
+	it('draws a badge under the status, inside the one link', async () => {
+		await setup({ status: 'Mark Goho', badge: { label: 'Deletion asked for', variant: 'warning' } });
+
+		await expect.element(page.getByRole('link', { name: 'Millie Boyd Mark Goho Deletion asked for' })).toBeVisible();
+	});
+
 	it('says which row is chosen with aria-current', async () => {
 		await setup({ isCurrent: true });
 

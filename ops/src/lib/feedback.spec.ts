@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+	issueBadge,
 	issueLabel,
+	kindLabel,
 	pieceFacts,
 	readFeedback,
 	readFeedbackPiece,
 	sentAt,
-	summaryFacts,
 	type FeedbackPiece,
 	type FeedbackSummary
 } from './feedback.ts';
@@ -59,35 +60,30 @@ describe('issueLabel', () => {
 	});
 });
 
-describe('summaryFacts', () => {
-	it('states the kind, route and issue, and the last error where an attempt failed', () => {
-		expect(summaryFacts(deadLettered)).toEqual([
-			{ label: 'Kind', value: 'Something is not working' },
-			{ label: 'Route', value: '/portal/[clientId]' },
-			{ label: 'Issue', value: 'Not opened: all 8 attempts failed, and nothing will try again' },
-			{ label: 'Last error', value: '401 Bad credentials' }
-		]);
-		expect(summaryFacts({ ...deadLettered, kind: 'something_else', issue: { state: 'pending', attempts: 0 } })).toEqual([
-			{ label: 'Kind', value: 'Something else' },
-			{ label: 'Route', value: '/portal/[clientId]' },
-			{ label: 'Issue', value: 'Waiting to open' }
-		]);
+describe('issueBadge', () => {
+	it('says nothing of an issue that opened and flags one that has not', () => {
+		expect(issueBadge({ state: 'opened', number: 17, attempts: 0 })).toBeUndefined();
+		expect(issueBadge({ state: 'pending', attempts: 0 })).toEqual({ label: 'Waiting to open', variant: 'neutral' });
+		expect(issueBadge({ state: 'retrying', attempts: 2 })).toEqual({ label: 'Not opened yet', variant: 'warning' });
+		expect(issueBadge(deadLettered.issue)).toEqual({ label: 'Not opened', variant: 'error' });
 	});
+});
 
-	it('prints a kind it does not know as its own value', () => {
-		expect(summaryFacts({ ...deadLettered, kind: 'praise' })[0]).toEqual({ label: 'Kind', value: 'praise' });
+describe('kindLabel', () => {
+	it('names a kind, and prints one it does not know as its own value', () => {
+		expect(kindLabel('something_else')).toBe('Something else');
+		expect(kindLabel('praise')).toBe('praise');
 	});
 });
 
 describe('pieceFacts', () => {
-	it('states every stored field but the words, with the sender named', () => {
+	it('states the sender, the issue and every stored field but the words and the kind', () => {
 		expect(pieceFacts(piece)).toEqual([
-			{ label: 'Kind', value: 'An idea or a request' },
-			{ label: 'Sent', value: 'September 20, 2026 at 10:30 AM EDT' },
-			{ label: 'Sender', value: 'Renata Alvarez' },
-			{ label: 'Email address', value: 'renata@example.com' },
+			{ label: 'Sender', avatar: { name: 'Renata Alvarez' }, value: 'Renata Alvarez' },
+			{ label: 'Email address', icon: 'envelope-simple', value: 'renata@example.com' },
 			{ label: 'Role', value: 'Owner, Doula' },
 			{ label: 'Practice', value: 'Rooted Birth Collective' },
+			{ label: 'GitHub issue', value: 'Issue #17', href: 'https://github.com/acme/feedback/issues/17', tone: undefined },
 			{ label: 'Page', value: '/practices/x/invoices' },
 			{ label: 'Route', value: '/practices/[practiceId]/invoices' },
 			{ label: 'App build', value: 'abc1234' },
@@ -103,9 +99,9 @@ describe('pieceFacts', () => {
 			practiceName: undefined,
 			sender: { kind: 'client', name: '', email: '' }
 		});
-		expect(facts.slice(2, 6)).toEqual([
-			{ label: 'Sender', value: 'A Client with no name on record' },
-			{ label: 'Email address', value: 'No address on record' },
+		expect(facts.slice(0, 4)).toEqual([
+			{ label: 'Sender', avatar: undefined, value: 'A Client with no name on record' },
+			{ label: 'Email address', icon: 'envelope-simple', value: 'No address on record' },
 			{ label: 'Role', value: 'No role' },
 			{ label: 'Practice', value: 'None: sent from a screen outside any Practice' }
 		]);
@@ -113,15 +109,24 @@ describe('pieceFacts', () => {
 
 	it('names a Client sender by her name, and her role as Client', () => {
 		const facts = pieceFacts({ ...piece, role: 'Client', sender: { kind: 'client', name: 'Nadia Haddad', email: 'n@example.com' } });
-		expect(facts[2]).toEqual({ label: 'Sender', value: 'Nadia Haddad, a Client' });
-		expect(facts[4]).toEqual({ label: 'Role', value: 'Client' });
+		expect(facts[0]).toMatchObject({ label: 'Sender', value: 'Nadia Haddad, a Client' });
+		expect(facts[2]).toEqual({ label: 'Role', value: 'Client' });
 	});
 
 	it('names a Staff sender with no name on record', () => {
-		expect(pieceFacts({ ...piece, sender: { kind: 'staff', name: '', email: 'x@example.com' } })[2]).toEqual({
+		expect(pieceFacts({ ...piece, sender: { kind: 'staff', name: '', email: 'x@example.com' } })[0]).toMatchObject({
 			label: 'Sender',
 			value: 'No name on record'
 		});
+	});
+
+	it('tones a failed issue and states its last error', () => {
+		const dead = pieceFacts({ ...piece, issue: deadLettered.issue });
+		const retrying = pieceFacts({ ...piece, issue: { state: 'retrying', attempts: 1 } });
+
+		expect(dead).toContainEqual({ label: 'Last error', value: '401 Bad credentials' });
+		expect(dead[4]).toMatchObject({ tone: 'overdue', href: undefined });
+		expect(retrying[4]).toMatchObject({ tone: 'attention' });
 	});
 });
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Badge from '#lib/components/atoms/Badge.svelte';
 
 	/*
 	 * One entry of a two-layer page's list (ADR-0077): a person's Avatar or a
@@ -23,15 +24,21 @@
 		*/
 		lead: Snippet;
 		onClick?: (event: MouseEvent) => void;
+		/**
+		A state that asks someone to act, under the status. Orange or red, as
+		Badge means them.
+		*/
+		badge?: { label: string; variant: 'success' | 'warning' | 'error' | 'neutral' | 'accent' };
 	}
 
-	let { href, name, status, amount, isAmountOverdue = false, isCurrent = false, lead, onClick }: Properties = $props();
+	let { href, name, status, amount, isAmountOverdue = false, isCurrent = false, lead, onClick, badge }: Properties = $props();
 </script>
 
-<a {href} aria-current={isCurrent ? 'true' : undefined} onclick={onClick}>
+<a {href} aria-current={isCurrent ? 'true' : undefined} onclick={onClick} class:with-badge={badge !== undefined}>
 	<span class="lead">{@render lead()}</span>
 	<span class="name">{name}</span>
 	{#if status}<span class="status">{status}</span>{/if}
+	{#if badge}<span class="badge"><Badge label={badge.label} variant={badge.variant} /></span>{/if}
 	{#if amount}<span class="amount" class:overdue={isAmountOverdue}>{amount}</span>{/if}
 </a>
 
@@ -90,8 +97,27 @@
 			color: var(--color-error);
 		}
 
-		a:not(:has(.status)) {
+		.badge {
+			grid-area: badge;
+			justify-self: start;
+			padding-block-start: var(--space-1);
+		}
+
+		a.with-badge {
+			grid-template-areas:
+				'lead name amount'
+				'lead status status'
+				'lead badge badge';
+		}
+
+		a:not(:has(.status)):not(.with-badge) {
 			grid-template-areas: 'lead name amount';
+		}
+
+		a.with-badge:not(:has(.status)) {
+			grid-template-areas:
+				'lead name amount'
+				'lead badge badge';
 		}
 	}
 </style>

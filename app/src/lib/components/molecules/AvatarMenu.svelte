@@ -4,7 +4,7 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import MenuButton from './MenuButton.svelte';
 	import SignOutButton from './SignOutButton.svelte';
-	import type { SignOutOutcome } from '#lib/signOut.js';
+	import type { SignOutOutcome } from '#lib/signOutOutcome.js';
 
 	/*
 	 * The person, never the Practice (#431). Practice-scoped settings are a

@@ -3,25 +3,22 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import PracticeBrowser from '#lib/components/PracticeBrowser.svelte';
+	import type { PracticeListKind } from '#lib/practices.js';
 
 	let { children } = $props();
+
+	const kind = $derived.by((): PracticeListKind => {
+		if (page.route.id?.includes('/dormant')) return 'dormant';
+		if (page.route.id?.includes('/deleted')) return 'deleted';
+		return 'live';
+	});
 
 	async function signedOut() {
 		await goto(resolve('/sign-in'));
 	}
 </script>
 
-<svelte:head><title>Practices – DoulaCloud operations</title></svelte:head>
-
-<div class="page-head">
-	<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- replaced in the ops two-layer work -->
-	<h1>Practices</h1>
-	<div class="actions">
-		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- replaced in the ops two-layer work -->
-		<a class="pill" href={resolve('/practices/dormant')}>Dormant Practices</a>
-		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- replaced in the ops two-layer work -->
-		<a class="pill" href={resolve('/practices/deleted')}>Deleted Practices</a>
-	</div>
-</div>
-<PracticeBrowser selectedId={page.params.practiceId} onsignedout={signedOut} />
+{#key kind}
+	<PracticeBrowser list={kind} selectedId={page.params.practiceId} onsignedout={signedOut} />
+{/key}
 {@render children()}
