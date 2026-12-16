@@ -84,4 +84,12 @@ describe('tallyListReturns', () => {
 
 		expect(link.focus).not.toHaveBeenCalled();
 	});
+
+	it('only scrolls when the reader left from no row', async () => {
+		const { returns, rowLink } = setup(0);
+
+		await returns.restore({ pages: 1, scrollY: 40 });
+
+		expect(rowLink).not.toHaveBeenCalled();
+	});
 });
