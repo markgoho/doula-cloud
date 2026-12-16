@@ -60,7 +60,9 @@
 
 <section class="standing" aria-labelledby="claim-standing"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 	<Heading level={2} variant="section" id="claim-standing" text={standing.label} />
-	<Text text={standing.reason} />
+	{#if standing.reason}
+		<Text text={standing.reason} />
+	{/if}
 	{#if standingFacts.length > 0}
 		<RecordFacts facts={standingFacts} isPacked />
 	{/if}
@@ -74,7 +76,7 @@
 					onClick={() => act(stepFor(action.code))}
 				/>
 			</div>
-		{:else}
+		{:else if action.code !== 'send'}
 			<Text text={action.text} />
 		{/if}
 	{/if}

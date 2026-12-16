@@ -309,9 +309,9 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, 
 	case in.versionStatus == StatusDraft && in.frequency == FrequencyCorrection:
 		return deriveCorrectionDraft(ctx, tx, in, st, filing, today)
 	case in.versionStatus == StatusDraft && in.frequency == FrequencyVoid:
-		return notSent("This withdrawal has not been sent.", &StatusAction{Code: ActionSend, Text: "Send the withdrawal"})
+		return notSent("", &StatusAction{Code: ActionSend, Text: "Send the withdrawal"})
 	case in.versionStatus == StatusDraft:
-		return notSent("This Claim has not been sent.", &StatusAction{Code: ActionSend, Text: "Send the Claim"})
+		return notSent("", &StatusAction{Code: ActionSend, Text: "Send the Claim"})
 	}
 	sub := in.submission
 	switch {

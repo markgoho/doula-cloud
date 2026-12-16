@@ -115,7 +115,7 @@ func TestStatus_ADraftIsNotSentAndOffersSendWithTheTimelyDate(t *testing.T) {
 
 	st := v.ClaimStatus
 	if st.State != claim.StateNotSent || st.Label != "Not sent" || st.Action == nil || st.Action.Code != claim.ActionSend ||
-		st.Deadline == nil || st.Deadline.Date != timelyDay || st.Reason == "" {
+		st.Deadline == nil || st.Deadline.Date != timelyDay || st.Reason != "" {
 		t.Fatalf("status = %+v", st)
 	}
 }

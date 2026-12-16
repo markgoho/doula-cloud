@@ -49,10 +49,10 @@ describe('The Claim draft screen (#3473)', () => {
 		await expect.element(page.getByText('A visit that is not kept is not reimbursed.')).toBeVisible();
 	});
 
-	it('says nothing stands in the way when there is no reason', async () => {
+	it('shows no notice above the lines when nothing stands in the way', async () => {
 		await setup(() => jsonResponse(readyDraft));
 
-		await expect.element(page.getByText('Nothing stands in the way of sending this Claim.')).toBeVisible();
+		await expect.element(page.getByRole('list', { name: /cannot be sent/ })).not.toBeInTheDocument();
 	});
 
 	it('records the birth attestation and shows who gave it', async () => {

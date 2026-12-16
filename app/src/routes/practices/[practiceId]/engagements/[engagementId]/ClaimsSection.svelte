@@ -5,11 +5,11 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { formatActivityDay, formatCalendarDay } from '#lib/dates.js';
+	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -49,7 +49,12 @@
 	const claimHref = (claimId: string) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', { practiceId, engagementId, claimId });
 
-	const visitWords = (visit: ClaimVisitOption) =>
+	const serviceDays = (item: ClaimSummary) =>
+		item.firstServiceDate === item.lastServiceDate
+			? formatCalendarDay(item.firstServiceDate)
+			: `${formatCalendarDay(item.firstServiceDate)} to ${formatCalendarDay(item.lastServiceDate)}`;
+
+	const visitWords =(visit: ClaimVisitOption) =>
 		[formatCalendarDay(visit.serviceDate), visit.renderingName, visit.minutes ? `${visit.minutes} minutes` : 'no duration'].join(', ');
 
 	async function open() {
@@ -113,11 +118,14 @@
 				{#each claims as item (item.claimId)}
 					<li>
 						<div class="top">
-							<span class="what">Claim</span>
+							<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the row stretches its one link over itself with the anchor's own ::after, which the Link atom does not draw -->
+							<a href={claimHref(item.claimId)} class="what">{serviceDays(item)}</a>
 							<Badge label={item.statusLabel} variant={claimBadgeVariant(item.statusState)} />
+							{#if item.expectedCents !== undefined}
+								<span class="figure">{formatMoney(item.expectedCents, 'usd')}</span>
+							{/if}
 						</div>
-						<span class="muted">Started {formatActivityDay(item.createdAt, timeZone)}, {item.lineCount} {item.lineCount === 1 ? 'line' : 'lines'}</span>
-						<Link href={claimHref(item.claimId)} label="Open the Claim started {formatActivityDay(item.createdAt, timeZone)}" />
+						<span class="muted">{item.lineCount} {item.lineCount === 1 ? 'Visit' : 'Visits'}, started {formatActivityDay(item.createdAt, timeZone)}</span>
 					</li>
 				{/each}
 			</ul>
@@ -199,6 +207,41 @@
 		}
 
 		.what {
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.claims li {
+			position: relative;
+		}
+
+		a.what {
+			color: inherit;
+			text-decoration: none;
+		}
+
+		a.what::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+		}
+
+		a.what:focus-visible {
+			outline: none;
+		}
+
+		.claims li:has(a.what:focus-visible) {
+			outline: var(--border-active) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
+		.claims li:has(a.what:hover) {
+			background-color: var(--color-surface-container-high);
+		}
+
+		.figure {
+			margin-inline-start: auto;
+			font-variant-numeric: tabular-nums;
 			font-weight: var(--font-weight-semibold);
 		}
 

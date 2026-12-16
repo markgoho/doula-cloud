@@ -1810,7 +1810,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await expect.element(terms.filter({ hasText: 'Owed' })).toBeVisible();
 		await expect.element(terms.filter({ hasText: /^Billed$/ })).toBeVisible();
 		await expect.element(terms.filter({ hasText: 'Left to bill' })).toBeVisible();
-		expect(page.getByText('of the $4,500.00 fee').elements()).toHaveLength(2);
+		expect(page.getByText('of the $4,500.00 fee').elements()).toHaveLength(1);
 		await expect.element(page.getByText('$1,500.00', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('$3,000.00', { exact: true })).toBeVisible();
 		await expect.element(page.getByText(/^Due Jan 31$/).first()).toBeVisible();

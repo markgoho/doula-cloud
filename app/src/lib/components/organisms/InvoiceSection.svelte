@@ -1129,7 +1129,6 @@
 
 {#snippet unbilledFigure()}
 	<span class="figure">{formatAmount(billing!.unbilledCents)}</span>
-	<span class="under">of the {formatAmount(billing!.priceCents)} fee</span>
 {/snippet}
 
 <style>
@@ -1166,7 +1165,7 @@
 		}
 
 		.figures {
-			flex: 1 1 24rem;
+			flex: 1 1 34rem;
 			min-inline-size: 0;
 		}
 

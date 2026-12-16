@@ -82,7 +82,7 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 		await page.getByRole('button', { name: 'Correct the Claim and send it again' }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(expect.stringMatching(/\/claims\/claim-1\/correct$/), { method: 'POST' });
-		await expect.element(page.getByText('You are correcting the Claim you sent.')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Drop this correction' })).toBeVisible();
 		await expect.element(page.getByText('The payer said: The payer counts this service as part of another service it already paid.')).toBeVisible();
 		await expect.element(page.getByText('The payer named this.')).toBeVisible();
 		await expect.element(page.getByText('2 corrections left')).toBeVisible();

@@ -113,6 +113,9 @@ export interface ClaimSummary {
 	status: 'draft' | 'frozen';
 	lineCount: number;
 	createdAt: string;
+	firstServiceDate: string;
+	lastServiceDate: string;
+	expectedCents?: number;
 	statusState: ClaimState;
 	statusLabel: string;
 }
