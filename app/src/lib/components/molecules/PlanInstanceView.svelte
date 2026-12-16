@@ -185,18 +185,21 @@
 		}
 
 		/*
-		 * Each part is one ruled row, the caret first so the row starts at
+		 * Each part is one tinted row, the caret first so the row starts at
 		 * the column's edge (StepRail's reasoning, #1633), then the name and
 		 * its count, which drops under the name where they do not fit. The
 		 * browser's marker is off, in both forms, because the row draws its
 		 * own; the summary still announces open or closed.
 		 */
 		.folds {
-			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+			display: grid;
+			gap: var(--space-2);
 		}
 
 		details {
-			border-block-end: var(--border-thin) solid var(--color-outline-variant);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+			padding-inline: var(--space-4);
 			scroll-margin-block-start: var(--space-4);
 		}
 
