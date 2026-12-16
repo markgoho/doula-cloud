@@ -51,7 +51,7 @@
 {#snippet one(entry: ActivityEntryView)}
 	<li class="entry" data-small={size === 'moments' && entry.isSmall ? '' : undefined} data-opens={entry.href ? '' : undefined}>
 		<span class="mark" data-alarm={entry.isAlarm ? '' : undefined}>
-			<Icon name={entry.icon} size={size === 'moments' && !entry.isSmall ? 24 : 20} weight={entry.isAlarm ? 'fill' : 'light'} />
+			<Icon name={entry.icon} size={size === 'moments' && !entry.isSmall ? 24 : 20} weight={entry.isAlarm ? 'fill' : 'regular'} />
 		</span>
 		<div class="body">
 			<p class="title">
@@ -63,7 +63,7 @@
 						{entry.value.fact}
 					{:else}
 						<span class="was"><span class="visually-hidden">From </span>{entry.value.was}</span>
-						<span class="now"><span class="arrow" aria-hidden="true"><Icon name="arrow-right" size={16} weight="light" /></span><span class="visually-hidden"> to </span>{entry.value.now}</span>
+						<span class="now"><span class="arrow" aria-hidden="true"><Icon name="arrow-right" size={16} /></span><span class="visually-hidden"> to </span>{entry.value.now}</span>
 					{/if}
 				</p>
 			{/if}
@@ -80,7 +80,7 @@
 			<li class="fold">
 				<details>
 					<summary>
-						<span class="caret" aria-hidden="true"><Icon name="caret-right" size={16} weight="light" /></span>
+						<span class="caret" aria-hidden="true"><Icon name="caret-right" size={16} /></span>
 						{group.entries.length} small changes
 					</summary>
 					<ul class="entries" data-size={size}>

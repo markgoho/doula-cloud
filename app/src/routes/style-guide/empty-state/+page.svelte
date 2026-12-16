@@ -7,7 +7,7 @@
 <stack-l space="var(--space-6)">
 	<Heading level={2} variant="section" text="Empty state" />
 	<Text
-		text="What an empty list or section shows: the duotone icon, one line that says what is not here yet, and the one action that makes the first thing where there is one. A destination is a link; a change on the same screen is a button."
+		text="What an empty list or section shows: the icon, one line that says what is not here yet, and the one action that makes the first thing where there is one. A destination is a link; a change on the same screen is a button."
 		tone="variant"
 	/>
 

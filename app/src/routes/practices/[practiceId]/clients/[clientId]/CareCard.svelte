@@ -36,7 +36,7 @@
 				<span class="number">{due.day}</span>
 			</time>
 		{:else}
-			<span class="tile" aria-hidden="true"><Icon name={icon} size={28} weight="light" /></span>
+			<span class="tile" aria-hidden="true"><Icon name={icon} size={28} /></span>
 		{/if}
 		<div class="name">
 			<div class="title-line">
@@ -58,7 +58,7 @@
 		<ul class="facts">
 			{#each facts as fact (fact.label)}
 				<li class:attention={fact.tone === 'attention'} class:overdue={fact.tone === 'overdue'}>
-					<Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'light'} />
+					<Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'regular'} />
 					<span><span class="visually-hidden">{fact.label}: </span>{fact.value}</span>
 				</li>
 			{/each}

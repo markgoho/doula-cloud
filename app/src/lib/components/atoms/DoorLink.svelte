@@ -59,7 +59,7 @@
 		<span id={descriptionId} class="description">{description}</span>
 	</span>
 	{#if variant === 'primary'}
-		<Icon name="arrow-right" size={24} weight="light" />
+		<Icon name="arrow-right" size={24} />
 	{:else if variant === 'secondary'}
 		<span class="arrow"><Icon name="arrow-right" size={24} /></span>
 	{:else if current}

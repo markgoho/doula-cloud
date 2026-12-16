@@ -61,7 +61,7 @@
 		heading: string;
 		content: Snippet;
 		/**
-		With `sectionList`: the line's icon, drawn at 20px in the `light` weight.
+		With `sectionList`: the line's icon, drawn at 20px.
 		*/
 		icon?: IconName;
 		/**
@@ -713,7 +713,7 @@
 											aria-current={currentLine(id)}
 											aria-label={flag ? `${section.heading}, ${flag.label ?? flag.words}` : undefined}
 										>
-											{#if section.icon}<Icon name={section.icon} size={20} weight="light" />{/if}
+											{#if section.icon}<Icon name={section.icon} size={20} />{/if}
 											<span class="line-name">{section.heading}</span>
 											{#if flag}
 												{@render lineMark(flag.tone)}
@@ -737,7 +737,7 @@
 								<section {id} aria-labelledby="{id}-heading" data-open={id === openId ? '' : undefined} data-width={section.width ?? 'measure'} data-caps-cards={section.capsCards ? '' : undefined} hidden={id === openId ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 									<stack-l space="var(--space-4)">
 										<div class="pane-heading">
-											{#if section.icon}<Icon name={section.icon} size={20} weight="light" />{/if}
+											{#if section.icon}<Icon name={section.icon} size={20} />{/if}
 											<Heading level={2} variant="section" text={section.heading} id="{id}-heading" />
 										</div>
 										{@render section.content()}

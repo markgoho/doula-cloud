@@ -16,8 +16,8 @@
 	 * What an empty list or section shows (#2015, the #2001 audit's root
 	 * cause 3). Before it, an empty list took one of four shapes: a table
 	 * header over a one-cell row, a bare sentence, the same fact said twice,
-	 * or a column of zeros. This is the one shape: the duotone icon the
-	 * brief reserves for empty states, one plain line that says what is not
+	 * or a column of zeros. This is the one shape: one icon for
+	 * every empty state, one plain line that says what is not
 	 * here yet (Voice rule 5), and, where there is one, the one action that
 	 * makes the first thing.
 	 *
@@ -51,7 +51,7 @@
 </script>
 
 <div class="empty-state">
-	<span class="icon"><Icon name="tray" size={32} weight="duotone" /></span>
+	<span class="icon"><Icon name="tray" size={32} /></span>
 	<stack-l space="var(--space-3)">
 		<div aria-hidden={isMessageSpoken ? undefined : 'true'}><Text text={message} /></div>
 		{#if action && 'href' in action}
@@ -86,8 +86,7 @@
 		}
 
 		/* The subject of the screen, in a neutral so the accent keeps
-		   meaning a link or the primary action (brief: Iconography); the
-		   duotone's own 20% layer is the quiet half. */
+		   meaning a link or the primary action (brief: Iconography). */
 		.icon {
 			display: inline-flex;
 			flex: none;

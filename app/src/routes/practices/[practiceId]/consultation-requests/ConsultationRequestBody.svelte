@@ -41,7 +41,7 @@
 	{/if}
 	{#if kept}
 		<p class="kept" class:near={kept.isNear}>
-			<Icon name="clock" size={20} weight={kept.isNear ? 'fill' : 'light'} />{kept.words}
+			<Icon name="clock" size={20} weight={kept.isNear ? 'fill' : 'regular'} />{kept.words}
 		</p>
 	{/if}
 </stack-l>

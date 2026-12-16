@@ -78,7 +78,7 @@
 
 	const iconSize = $derived(variant === 'tab' ? 24 : 20);
 	const classes = $derived(`nav-link ${variant}`);
-	const weight = $derived(current ? 'fill' : 'light');
+	const weight = $derived(current ? 'fill' : 'regular');
 </script>
 
 {#snippet inner()}

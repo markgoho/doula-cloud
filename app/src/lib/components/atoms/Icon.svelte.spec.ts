@@ -2,12 +2,22 @@ import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import Icon, { SIZE_THRESHOLD_FOR_DUOTONE } from './Icon.svelte';
+import Icon from './Icon.svelte';
+import { fill, regular } from './Icon/generated/house.js';
 
 type SetupOptions = Partial<ComponentProps<typeof Icon>>;
 
 async function setup({ name = 'check', ...rest }: SetupOptions = {}) {
 	return await render(Icon, { name, ...rest });
+}
+
+// Which drawing is on screen has no accessible signal, so it is read from the path.
+function drawn(container: Element): string | null | undefined {
+	return container.querySelector(':scope svg path')?.getAttribute('d');
+}
+
+function drawnFrom(markup: string): string | undefined {
+	return / d="([^"]+)"/.exec(markup)?.[1];
 }
 
 describe('Icon.svelte', () => {
@@ -32,31 +42,16 @@ describe('Icon.svelte', () => {
 		expect(container.querySelector('svg')).not.toHaveAttribute('aria-hidden');
 	});
 
-	it('renders the duotone weight (a distinct icon-fg and icon-bg path) at or above the threshold', async () => {
-		const { container } = await setup({ size: SIZE_THRESHOLD_FOR_DUOTONE });
+	it.each([16, 20, 32])('draws the regular weight at %ipx unless asked for another', async (size) => {
+		const { container } = await setup({ name: 'house', size });
 
-		expect(container.querySelectorAll(':scope svg path')).toHaveLength(2);
-		expect(container.querySelector(':scope svg path.icon-fg')).toBeInTheDocument();
-		expect(container.querySelector(':scope svg path.icon-bg')).toBeInTheDocument();
+		expect(drawn(container)).toBe(drawnFrom(regular));
 	});
 
-	it('renders the light weight (a single icon-fg path) below the threshold', async () => {
-		const { container } = await setup({ size: SIZE_THRESHOLD_FOR_DUOTONE - 1 });
+	it('draws the filled weight when asked', async () => {
+		const { container } = await setup({ name: 'house', weight: 'fill' });
 
-		expect(container.querySelectorAll(':scope svg path')).toHaveLength(1);
-		expect(container.querySelector(':scope svg path.icon-fg')).toBeInTheDocument();
-	});
-
-	it('honors an explicit weight override above the threshold', async () => {
-		const { container } = await setup({ size: SIZE_THRESHOLD_FOR_DUOTONE, weight: 'light' });
-
-		expect(container.querySelectorAll(':scope svg path')).toHaveLength(1);
-	});
-
-	it('honors an explicit weight override below the threshold', async () => {
-		const { container } = await setup({ size: SIZE_THRESHOLD_FOR_DUOTONE - 1, weight: 'duotone' });
-
-		expect(container.querySelectorAll(':scope svg path')).toHaveLength(2);
+		expect(drawn(container)).toBe(drawnFrom(fill));
 	});
 
 	it('marks the svg non-focusable', async () => {
@@ -73,11 +68,9 @@ describe('Icon.svelte', () => {
 		expect(svg).toHaveAttribute('height', '32');
 	});
 
-	it('defaults to a 24px, duotone icon', async () => {
+	it('defaults to 24px', async () => {
 		const { container } = await setup();
 
-		const svg = container.querySelector('svg');
-		expect(svg).toHaveAttribute('width', '24');
-		expect(container.querySelectorAll(':scope svg path')).toHaveLength(2);
+		expect(container.querySelector('svg')).toHaveAttribute('width', '24');
 	});
 });

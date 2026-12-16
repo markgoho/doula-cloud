@@ -193,11 +193,11 @@
 	{:else if visual}
 		{@render visual()}
 	{:else if icon && iconPosition === 'start'}
-		<Icon name={icon} size={iconSize} weight="light" />
+		<Icon name={icon} size={iconSize} />
 	{/if}
 	<span class="label" class:visually-hidden={iconOnly}>{label}</span>
 	{#if !loading && !visual && icon && iconPosition === 'end'}
-		<Icon name={icon} size={iconSize} weight="light" />
+		<Icon name={icon} size={iconSize} />
 	{/if}
 </button>
 
