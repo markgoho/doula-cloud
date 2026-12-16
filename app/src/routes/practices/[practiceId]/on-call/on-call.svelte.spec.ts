@@ -74,6 +74,12 @@ async function openMore() {
 	await testPage.getByText(/^More filters/).click();
 }
 
+async function setupSevenDays() {
+	setAddress('?days=7');
+	await setup({ data: { ...data, view: { ...data.view, preset: 7 } } });
+	await openMore();
+}
+
 async function applyToBeforeFrom() {
 	await testPage.getByRole('combobox', { name: 'Days' }).selectOptions('choose');
 	await testPage.getByLabelText('From', { exact: true }).fill('2026-11-25');
@@ -409,10 +415,8 @@ describe('the roster’s filter bar', () => {
 	});
 
 	it('clears the filters in one action', async () => {
-		setAddress('?days=7');
-		await setup({ data: { ...data, view: { ...data.view, preset: 7 } } });
+		await setupSevenDays();
 
-		await openMore();
 		await testPage.getByRole('link', { name: 'Clear filters' }).click();
 
 		expect(goto).toHaveBeenCalledWith(onCallPath, undefined);
@@ -463,9 +467,7 @@ describe('the roster’s filter bar', () => {
 	});
 
 	it('keeps From and To shut when Later lands on days no preset names, and opens them from Choose days', async () => {
-		setAddress('?days=7');
-		await setup({ data: { ...data, view: { ...data.view, preset: 7 } } });
-		await openMore();
+		await setupSevenDays();
 
 		await testPage.getByRole('link', { name: /^Later, / }).click();
 		pageState.url.searchParams.delete('days');
