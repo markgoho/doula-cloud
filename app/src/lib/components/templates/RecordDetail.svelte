@@ -343,15 +343,16 @@
 		};
 	}
 
+	function followCardLink(event: MouseEvent) {
+		const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+		if (!link || event.metaKey || event.ctrlKey) return;
+		event.preventDefault();
+		pick(link.getAttribute('href')!.slice(1));
+	}
+
 	function pickFromCard(card: HTMLElement) {
-		const follow = (event: MouseEvent) => {
-			const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
-			if (!link || event.metaKey || event.ctrlKey) return;
-			event.preventDefault();
-			pick(link.getAttribute('href')!.slice(1));
-		};
-		card.addEventListener('click', follow);
-		return () => card.removeEventListener('click', follow);
+		card.addEventListener('click', followCardLink);
+		return () => card.removeEventListener('click', followCardLink);
 	}
 
 	function goBackToList(event: MouseEvent) {
