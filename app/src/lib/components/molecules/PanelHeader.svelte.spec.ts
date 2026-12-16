@@ -1,0 +1,60 @@
+import '#lib/styles/app.css';
+import { createRawSnippet, type ComponentProps } from 'svelte';
+import { page } from 'vitest/browser';
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import PanelHeader from './PanelHeader.svelte';
+
+const lead = createRawSnippet(() => ({ render: () => '<span>QD</span>' }));
+const actions = createRawSnippet(() => ({ render: () => '<a href="/record">Open record</a>' }));
+
+type SetupOptions = Partial<ComponentProps<typeof PanelHeader>>;
+
+async function setup(overrides: SetupOptions = {}) {
+	await render(PanelHeader, { name: 'Quinn Dunmore', lead, ...overrides });
+}
+
+describe('PanelHeader.svelte', () => {
+	it('names the panel with a level 2 heading', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Quinn Dunmore' })).toBeVisible();
+	});
+
+	it('shows the line, the badge and the actions when given', async () => {
+		await setup({
+			line: '30 weeks, due Feb 20',
+			badge: { label: '62 days overdue', variant: 'error' },
+			actions
+		});
+
+		await expect.element(page.getByText('30 weeks, due Feb 20')).toBeVisible();
+		await expect.element(page.getByText('62 days overdue')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Open record' })).toBeVisible();
+	});
+
+	it('draws only the name and the lead when nothing else is given', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('link')).not.toBeInTheDocument();
+		await expect.element(page.getByText('QD')).toBeVisible();
+	});
+
+	it('takes focus when asked, so the change of choice is announced', async () => {
+		await setup({ isFocusedOnAppear: true });
+
+		await expect.element(page.getByRole('heading', { name: 'Quinn Dunmore' })).toHaveFocus();
+	});
+
+	it('keeps a long name inside 320px', async () => {
+		await page.viewport(320, 640);
+		await setup({
+			name: 'Persephone Adeyemi-Wollstonecraft-Featherstonehaugh',
+			badge: { label: '62 days overdue', variant: 'error' },
+			actions
+		});
+		const heading = page.getByRole('heading').element();
+
+		expect(heading.getBoundingClientRect().right).toBeLessThanOrEqual(320);
+	});
+});

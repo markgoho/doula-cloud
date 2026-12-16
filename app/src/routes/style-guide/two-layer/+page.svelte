@@ -20,6 +20,9 @@
 <script lang="ts">
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import ListRow from '#lib/components/molecules/ListRow.svelte';
+	import PanelHeader from '#lib/components/molecules/PanelHeader.svelte';
 
 	interface InvoiceEntry {
 		id: string;
@@ -106,16 +109,19 @@
 				<ul>
 					{#each invoices.filter((entry) => entry.group === group) as entry (entry.id)}
 						<li>
-							<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a list entry is a whole-row link with its own two-line shape, which Link does not draw -->
-							<a
+							<ListRow
 								href="#{entry.id}"
-								aria-current={entry.id === chosenId ? 'true' : undefined}
-								onclick={(event) => choose(event, entry.id)}
+								name={entry.client}
+								status={entry.note}
+								amount={entry.amount}
+								isAmountOverdue={entry.group === 'Overdue'}
+								isCurrent={entry.id === chosenId}
+								onClick={(event) => choose(event, entry.id)}
 							>
-								<span class="name">{entry.client}</span>
-								<span class="amount">{entry.amount}</span>
-								<span class="note">{entry.note}</span>
-							</a>
+								{#snippet lead()}
+									<Avatar firstName={entry.client} lastName={entry.client.split(' ').at(-1)} size="md" personId={entry.id} />
+								{/snippet}
+							</ListRow>
 						</li>
 					{/each}
 				</ul>
@@ -127,7 +133,15 @@
 {#snippet detail()}
 	{#if chosen}
 		<stack-l space="var(--space-group)">
-			<h2 class="chosen-name">{chosen.client}</h2>
+			<PanelHeader
+				name={chosen.client}
+				line={chosen.reference}
+				badge={chosen.group === 'Overdue' ? { label: chosen.note, variant: 'error', icon: 'receipt' } : undefined}
+			>
+				{#snippet lead()}
+					<Avatar firstName={chosen.client} lastName={chosen.client.split(' ').at(-1)} size="lg" personId={chosen.id} />
+				{/snippet}
+			</PanelHeader>
 			<dl>
 				<div><dt>Invoice</dt><dd>{chosen.reference}</dd></div>
 				<div><dt>Sent</dt><dd>{chosen.sent}</dd></div>
@@ -188,38 +202,6 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-
-	a {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		column-gap: var(--space-3);
-		padding: var(--space-2) var(--space-3);
-		border-radius: var(--radius-field);
-		color: var(--color-on-surface);
-		text-decoration: none;
-	}
-
-	a[aria-current='true'] {
-		background-color: var(--color-surface-container-high);
-	}
-
-	.name {
-		overflow-wrap: anywhere;
-		font-weight: var(--font-weight-semibold);
-	}
-
-	.amount {
-		font-variant-numeric: tabular-nums;
-	}
-
-	.note {
-		grid-column: 1 / -1;
-		color: var(--color-on-surface-muted);
-	}
-
-	.chosen-name {
-		overflow-wrap: anywhere;
 	}
 
 	dl {

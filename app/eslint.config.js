@@ -18,6 +18,8 @@ const controlOwners = [
 	// name alone as its accessible name -- a shape `Link`'s one label
 	// cannot draw. It is the second atom that owns a raw <a>.
 	'src/lib/components/atoms/DoorLink.svelte',
+	// A list row (ADR-0077) is one anchor holding a lead, a name, a status and an amount.
+	'src/lib/components/molecules/ListRow.svelte',
 	'src/lib/components/atoms/Select.svelte',
 	'src/lib/components/atoms/Textarea.svelte',
 	'src/lib/components/atoms/TextInput.svelte',
