@@ -7,7 +7,6 @@ import {
 	scheduleViewFromParameters,
 	type ResolvedScheduleFilters,
 	type SchedulePage,
-	type ScheduleRangeErrors,
 	type ScheduleView
 } from '#lib/visitSchedule.js';
 import type { PageLoad } from './$types';
@@ -21,19 +20,14 @@ export interface SchedulePageData {
 	*/
 	view: ScheduleView;
 	/**
-	 * The days and Doula the rows were read under, which "Load more"
-	 * continues. The days are empty when the address named days that are not
-	 * a range, and nothing was read.
+	 * The month and Doula the rows were read under, which the cursor
+	 * continues.
 	 */
 	filters: ResolvedScheduleFilters;
 	/**
-	The instant the days were worked out from, so a heading's "Today" and the days cannot disagree.
+	The instant the month was worked out from, so a heading's "Today" and the month cannot disagree.
 	*/
 	now: Date;
-	/**
-	Why the address's days are not a range, per field.
-	*/
-	rangeErrors?: ScheduleRangeErrors;
 	/**
 	 * The Doulas the filter offers, empty when this Staff member cannot be
 	 * offered one at all. `GET .../staff` is Owner/Admin on the BFF, which
@@ -48,8 +42,6 @@ export interface SchedulePageData {
 	*/
 	isRosterUnavailable: boolean;
 }
-
-const NOTHING: SchedulePage = { items: [], hasMore: false };
 
 type RosterRead = { doulas: LabeledValue[]; isRosterUnavailable: boolean };
 
@@ -107,17 +99,15 @@ export const load: PageLoad = async ({
 		isOwnerOrAdmin(session) ? undefined : { staffId: session.staffId }
 	);
 	const now = new Date();
-	const { filters, errors, isReadable } = resolveScheduleRead(view, session.timezone, session.staffId, now);
-	const schedule: Promise<StreamedRead<SchedulePage>> = isReadable
-		? streamRead<SchedulePage>(practiceSchedulePath(params.practiceId, filters), fetch)
-		: Promise.resolve({ isLoaded: true, value: NOTHING });
+	const filters = resolveScheduleRead(view, session.timezone, session.staffId, now);
+	const schedule = streamRead<SchedulePage>(practiceSchedulePath(params.practiceId, filters), fetch);
 	const doulaRead = isOwnerOrAdmin(session)
 		? rosterOf(params.practiceId, fetch)
 		: Promise.resolve({ doulas: [], isRosterUnavailable: false });
 	const joined = async (): Promise<StreamedRead<SchedulePageData>> => {
 		const [landed, doulas] = await Promise.all([schedule, doulaRead]);
 		if (!landed.isLoaded) return landed;
-		return { isLoaded: true, value: { page: landed.value, view, filters, now, rangeErrors: errors, ...doulas } };
+		return { isLoaded: true, value: { page: landed.value, view, filters, now, ...doulas } };
 	};
 	return { read: joined() };
 };

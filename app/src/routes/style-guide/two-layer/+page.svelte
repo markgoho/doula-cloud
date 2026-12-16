@@ -2,7 +2,7 @@
 	import type { DemoVariant } from '../drag-surface/dragSurface.js';
 
 	interface Properties {
-		shown?: 'chosen' | 'nothingChosen' | 'loading' | 'loadError';
+		shown?: 'chosen' | 'nothingChosen' | 'loading' | 'loadError' | 'alwaysBoth';
 	}
 
 	/*
@@ -12,6 +12,7 @@
 	 */
 	export const variants: readonly DemoVariant<Properties>[] = [
 		{ name: 'Two-layer page, nothing chosen', props: { shown: 'nothingChosen' } },
+		{ name: 'Two-layer page, panel always shown', props: { shown: 'alwaysBoth' } },
 		{ name: 'Two-layer page, loading', props: { shown: 'loading' } },
 		{ name: 'Two-layer page, with a load error', props: { shown: 'loadError' } }
 	];
@@ -176,6 +177,17 @@
 		listHref="#list"
 		listLabel="All invoices"
 		read={{ status: 'failed', message: 'Failed to load invoices' }}
+	/>
+{:else if shown === 'alwaysBoth'}
+	<TwoLayer
+		title="Invoices"
+		{actions}
+		{list}
+		{detail}
+		hasSelection={false}
+		isPanelAlwaysShown
+		listHref="#list"
+		listLabel="All invoices"
 	/>
 {:else}
 	<TwoLayer

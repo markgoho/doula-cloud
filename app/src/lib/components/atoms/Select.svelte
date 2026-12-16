@@ -148,6 +148,8 @@
 		/* A filter's select: the quiet tint of the chips beside it. */
 		select.pill {
 			inline-size: auto;
+			min-inline-size: 0;
+			max-inline-size: 100%;
 			padding-inline: var(--space-4);
 			font-weight: var(--font-weight-medium);
 			color: var(--color-on-surface-variant);

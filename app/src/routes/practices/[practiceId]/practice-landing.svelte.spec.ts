@@ -436,16 +436,13 @@ describe('the Practice landing page', () => {
 			hasMore: false
 		};
 
-		it('links the dated Visits to the Schedule narrowed to them, over days that hold the last, and names each Engagement holding an undated one', async () => {
+		it('links the dated Visits to this month of the Schedule narrowed to them, and names each Engagement holding an undated one', async () => {
 			await setup({ overrides: { waiting: jsonResponse(waiting) } });
 
 			await expect.element(heading()).toBeVisible();
 			const dated = testPage.getByRole('link', { name: '2 Visits on the Schedule' });
 			await expect.element(dated).toBeVisible();
-			const href = dated.element().getAttribute('href')!;
-			expect(href).toContain(`/practices/${practiceId}/schedule?`);
-			expect(href).toContain('needsDoula=true');
-			expect(href).toMatch(/to=2099-(02-28|03-01)/);
+			expect(dated.element().getAttribute('href')).toBe(`/practices/${practiceId}/schedule?needsDoula=true`);
 			await expect.element(testPage.getByText('1 Visit with no date yet:')).toBeVisible();
 			const engagement = testPage.getByRole('link', { name: 'Anne-Marie Ochieng-Whitfield' });
 			await expect.element(engagement).toBeVisible();
@@ -454,7 +451,7 @@ describe('the Practice landing page', () => {
 			);
 		});
 
-		it('keeps to the default days when the last Visit is within them, and says how many each Engagement holds', async () => {
+		it('says how many each Engagement holds', async () => {
 			const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
 			const pat = { engagementId: 'engagement-4', clientName: 'Pat Lee', undatedCount: 3 };
 			await setup({
