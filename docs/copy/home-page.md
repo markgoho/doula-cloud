@@ -4,23 +4,6 @@
 
 The pricing page is [`pricing-page.md`](pricing-page.md).
 
-## Before DoulaCloud opens
-
-This document is the copy for the day DoulaCloud opens. Until then the live pages print it with the lines below changed, so nothing on the site says DoulaCloud has opened and no button leads to signup, which is behind an allowlist. Every replacement is a sentence already live on the site, or a button's own words from the waitlist form. Each is put back on opening day on the draft pull request [#3140](https://github.com/markgoho/doula-cloud/pull/3140).
-
-| Here | Before DoulaCloud opens |
-|---|---|
-| Header: Pricing · Sign in · Start | The mark and the name, then Pricing and the site's sections. No Sign in, no Start |
-| Footer | Adds the site's sections and keeps Pricing · Support · Terms of Service · Privacy Policy · hello@doula.cloud |
-| The first screen | Adds "Coming January 2027" above the headline, as the waitlist page has it |
-| **Start** (four places on `/`, one on `/pricing`) | **Join the waitlist**, going to the one waitlist form on `/` (the form's own heading) |
-| Beta: "DoulaCloud is in Beta. I'm still changing it, so if something breaks, email me." | "DoulaCloud opens in January 2027 as a beta. Things will change as I hear from doulas, so if something doesn't work the way you'd expect, email me." (the support page's sentence) |
-| Who built DoulaCloud: "It opened in January 2027." | "It opens in January 2027." |
-| Set up your practice, on `/`: the heading | No heading. The paragraph and the button stay |
-| Set up your practice, on `/pricing`: the heading | Join the waitlist |
-| `/support`: "DoulaCloud opened in January 2027." | Unchanged: it keeps "in a private pilot ... ahead of a public launch in January 2027" |
-| The picture of a client's record | Left out until it is retaken in the chosen look |
-
 ## The site's pages
 
 | Page | What it is for | Indexed | Linked from |

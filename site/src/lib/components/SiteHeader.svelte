@@ -12,7 +12,7 @@ needs a media query (ADR-0024).
 -->
 <script lang="ts">
 	import SiteMark from '#lib/components/SiteMark.svelte';
-	import { PRODUCT_NAME } from '#lib/product.js';
+	import { APP_ORIGIN, PRODUCT_NAME } from '#lib/product.js';
 	import { sectionsWithPages, type SearchPage } from '#lib/searchPage.js';
 	import { searchPages } from '#lib/searchPages.js';
 
@@ -24,6 +24,8 @@ needs a media query (ADR-0024).
 
 	let { pages = searchPages, hasSections = true }: Properties = $props();
 
+	const signIn = `${APP_ORIGIN}/login`;
+	const signUp = `${APP_ORIGIN}/signup`;
 	const links = $derived(hasSections ? [{ name: 'Pricing', path: '/pricing' }, ...sectionsWithPages(pages)] : []);
 </script>
 
@@ -37,6 +39,8 @@ needs a media query (ADR-0024).
 			{#each links as link (link.path)}
 				<a href={link.path}>{link.name}</a>
 			{/each}
+			<a href={signIn}>Sign in</a>
+			<a class="start" href={signUp}>Start</a>
 		</nav>
 	{/if}
 </header>
@@ -85,6 +89,17 @@ needs a media query (ADR-0024).
 	nav a:hover {
 		background-color: var(--color-primary-container);
 		color: var(--color-on-primary-container);
+	}
+
+	nav a.start {
+		margin-inline-start: var(--space-2);
+		background-color: var(--color-primary);
+		color: var(--color-on-primary);
+	}
+
+	nav a.start:hover {
+		background-color: var(--color-primary-hover);
+		color: var(--color-on-primary);
 	}
 
 	a:focus-visible {
