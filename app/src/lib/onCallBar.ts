@@ -1,0 +1,216 @@
+import { addDays } from '#lib/dayRange.js';
+import { dayIn } from '#lib/zonedTime.js';
+import type { CoverageGap, DayRange } from '#lib/onCall.js';
+
+export interface BarDoula {
+	staffId: string;
+	name: string;
+	from: string;
+	to: string;
+}
+
+export type BarGap = Pick<CoverageGap, 'id' | 'staffId' | 'startsAt' | 'endsAt' | 'coveringStaffId' | 'coveringStaffName'>;
+
+/**
+ * What one birth's bar is drawn from: the days it is on call (`window`),
+ * who is on call within them, and the times a Doula cannot be reached.
+ * The roster's `RosterWindow` and the Engagement panel's `EngagementOnCall`
+ * both reduce to it.
+ */
+export interface BarSource {
+	window: DayRange;
+	doulas: readonly BarDoula[];
+	gaps: readonly BarGap[];
+}
+
+export type BarSegmentKind = 'doula' | 'nobody' | 'away';
+
+export interface BarSegment {
+	kind: BarSegmentKind;
+	start: string;
+	end: string;
+	staffIds: string[];
+	names: string[];
+	/**
+	The id whose hue colors the segment: the Doula's, or the Client's when one Doula holds every birth.
+	*/
+	hueId?: string;
+	/**
+	The gap rows an "away" segment is made of, so filling it can name each.
+	*/
+	gapIds: string[];
+	coveringFor?: string;
+}
+
+export interface BarOptions {
+	today: string;
+	from?: string;
+	to: string;
+	timeZone: string;
+	clientHueId?: string;
+}
+
+/**
+A day as "Dec 30": the bar spans weeks, so the year never says anything.
+*/
+export function shortDay(day: string): string {
+	return new Date(Date.parse(day) + 12 * 3_600_000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); // dates:ignore: an axis day with no year, which no dates.ts formatter prints
+}
+
+const dayKey = (staffIds: string[]) => staffIds.toSorted((a, b) => a.localeCompare(b)).join(',');
+
+function gapDays(gap: BarGap, timeZone: string): DayRange {
+	const start = dayIn(new Date(gap.startsAt), timeZone);
+	const lastInstant = new Date(new Date(gap.endsAt).getTime() - 1);
+	const end = dayIn(lastInstant, timeZone);
+	return { start, end: end.localeCompare(start) < 0 ? start : end };
+}
+
+interface DatedGap {
+	gap: BarGap;
+	days: DayRange;
+}
+
+interface Holders {
+	holders: Map<string, string>;
+	awayGapIds: string[];
+	coveringFor: Map<string, string>;
+}
+
+function holdersOn(day: string, doulas: readonly BarDoula[], gaps: readonly DatedGap[]): Holders {
+	const found: Holders = { holders: new Map(), awayGapIds: [], coveringFor: new Map() };
+	const onCall = doulas.filter((each) => each.from <= day && day <= each.to);
+	for (const doula of onCall) {
+		const own = gaps.find((each) => each.gap.staffId === doula.staffId && each.days.start <= day && day <= each.days.end);
+		if (!own) {
+			found.holders.set(doula.staffId, doula.name);
+		} else if (own.gap.coveringStaffId) {
+			found.holders.set(own.gap.coveringStaffId, own.gap.coveringStaffName ?? '');
+			found.coveringFor.set(own.gap.coveringStaffId, doula.staffId);
+		} else {
+			found.awayGapIds.push(own.gap.id);
+		}
+	}
+	return found;
+}
+
+export function barSegments(source: BarSource, options: BarOptions): BarSegment[] {
+	const first = options.from ?? options.today;
+	const gaps = source.gaps.map((gap) => ({ gap, days: gapDays(gap, options.timeZone) }));
+	const segments: BarSegment[] = [];
+	let open: { segment: BarSegment; key: string } | undefined;
+	for (let day = first; day <= options.to; day = addDays(day, 1)) {
+		if (day < source.window.start || day > source.window.end) {
+			open = undefined;
+		} else {
+			const { holders, awayGapIds, coveringFor } = holdersOn(day, source.doulas, gaps);
+			const staffIds = holders.keys().toArray();
+			let kind: BarSegmentKind = 'nobody';
+			if (staffIds.length > 0) kind = 'doula';
+			else if (awayGapIds.length > 0) kind = 'away';
+			const key = `${kind}:${dayKey(staffIds)}:${dayKey(awayGapIds)}`;
+			if (open?.key === key) {
+				open.segment.end = day;
+			} else {
+				const segment: BarSegment = {
+					kind,
+					start: day,
+					end: day,
+					staffIds,
+					names: holders.values().toArray(),
+					hueId: kind === 'doula' ? (options.clientHueId ?? staffIds[0]) : undefined,
+					gapIds: awayGapIds,
+					coveringFor: staffIds.length === 1 ? coveringFor.get(staffIds[0]!) : undefined
+				};
+				segments.push(segment);
+				open = { segment, key };
+			}
+		}
+	}
+	return segments;
+}
+
+export const isHole = (segment: BarSegment) => segment.kind !== 'doula';
+
+const DAY_MS = 86_400_000;
+
+function offsetOf(from: string, day: string): number {
+	return Math.round((Date.parse(day) - Date.parse(from)) / DAY_MS);
+}
+
+/**
+Where a day sits along the axis, as a share of its whole width.
+*/
+export function dayShare(day: string, from: string, to: string): number {
+	return offsetOf(from, day) / (offsetOf(from, to) + 1);
+}
+
+export function segmentSpan(segment: Pick<BarSegment, 'start' | 'end'>, from: string, to: string): { left: number; width: number } {
+	const total = offsetOf(from, to) + 1;
+	return {
+		left: (offsetOf(from, segment.start) / total) * 100,
+		width: ((offsetOf(segment.start, segment.end) + 1) / total) * 100
+	};
+}
+
+export interface AxisLabel {
+	day: string;
+	label: string;
+	left: number;
+}
+
+/**
+A label for every week from the first day, "Today" for today itself.
+*/
+export function axisLabels(from: string, to: string, today: string): AxisLabel[] {
+	const total = offsetOf(from, to) + 1;
+	const labels: AxisLabel[] = [];
+	for (let index = 0; index < total; index += 7) {
+		const day = addDays(from, index);
+		labels.push({
+			day,
+			label: day === today ? 'Today' : shortDay(day),
+			left: (index / total) * 100
+		});
+	}
+	return labels;
+}
+
+const firstName = (name: string) => name.split(' ', 1)[0]!;
+
+export interface SegmentWords {
+	/**
+	What the drawing writes on the segment, or nothing where it has no room for it.
+	*/
+	label: string;
+	/**
+	The same fact in full, for a person who cannot see the drawing.
+	*/
+	text: string;
+}
+
+export interface WordsOptions {
+	isSolo: boolean;
+	to: string;
+}
+
+export function spanWords(start: string, end: string): string {
+	return start === end ? shortDay(start) : `${shortDay(start)} to ${shortDay(end)}`;
+}
+
+export function segmentWords(segment: BarSegment, options: WordsOptions): SegmentWords {
+	const days = spanWords(segment.start, segment.end);
+	if (segment.kind === 'nobody') return { label: 'Nobody', text: `Nobody on call, ${days}` };
+	if (segment.kind === 'away') {
+		return options.isSolo
+			? { label: 'Away', text: `Away, no backup, ${days}` }
+			: { label: 'Nobody', text: `Nobody on call, ${days}` };
+	}
+	const who = segment.names.join(' and ');
+	const covering = segment.coveringFor ? ', covering' : '';
+	if (options.isSolo) {
+		const ends = segment.end < options.to ? ` to ${shortDay(segment.end)}` : '';
+		return { label: `On call${ends}`, text: `On call${covering}, ${days}` };
+	}
+	return { label: firstName(segment.names[0]!), text: `${who} on call${covering}, ${days}` };
+}

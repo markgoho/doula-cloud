@@ -1,0 +1,210 @@
+import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+import { daysIn } from '#lib/dayRange.js';
+import { attachDoula } from '#lib/engagementDetail.js';
+import type { Fetcher } from '#lib/fetcher.js';
+import { createOffer, type NewOffer } from '#lib/offer.js';
+import {
+	loadEngagementOnCall,
+	narrowingPath,
+	rosterPath,
+	saveGap,
+	type Roster
+} from '#lib/onCall.js';
+import type { BarSegment } from '#lib/onCallBar.js';
+import { dayIn } from '#lib/zonedTime.js';
+import { loadStaff, type StaffSummary } from '#lib/staff.js';
+
+/**
+ * The days of one birth that nobody is on call for, and the birth they
+ * belong to: what a drawer of available Doulas is opened for.
+ */
+export interface HoleTarget {
+	practiceId: string;
+	timeZone: string;
+	engagementId: string;
+	clientName: string;
+	dueDate?: string | null;
+	start: string;
+	end: string;
+	kind: 'nobody' | 'away';
+	gapIds: string[];
+}
+
+export function holeTarget(
+	practiceId: string,
+	timeZone: string,
+	birth: { engagementId: string; clientName: string; dueDate?: string | null },
+	segment: Pick<BarSegment, 'kind' | 'start' | 'end' | 'gapIds'>
+): HoleTarget {
+	return {
+		practiceId,
+		timeZone,
+		engagementId: birth.engagementId,
+		clientName: birth.clientName,
+		dueDate: birth.dueDate,
+		start: segment.start,
+		end: segment.end,
+		kind: segment.kind === 'away' ? 'away' : 'nobody',
+		gapIds: segment.gapIds
+	};
+}
+
+export interface AvailableDoula {
+	staffId: string;
+	name: string;
+	/**
+	What is true of her over these days, as a short fact: free, or how many other births.
+	*/
+	why: string;
+	/**
+	A contractor is offered the work and decides; an employee is put on call.
+	*/
+	isContractor: boolean;
+}
+
+const isOverlapping = (from: string, to: string, start: string, end: string) => from <= end && to >= start;
+
+/**
+ * Who could take these days, from facts the reads already hold: the Practice's
+ * Doulas, and an unfiltered roster over the same days, which says which births
+ * each is on call for in them. A Doula already on this birth is not offered it
+ * again, and one away without a backup in those days is not offered at all.
+ */
+export function availableDoulas(staff: readonly StaffSummary[], roster: Roster, target: HoleTarget): AvailableDoula[] {
+	const onThisBirth = new Set(
+		roster.windows.find((row) => row.engagementId === target.engagementId)?.onCall.map((doula) => doula.staffId)
+	);
+	const away = new Set(
+		roster.doulas
+			.filter((doula) =>
+				doula.unreachable.some(
+					(gap) => !gap.isCovered && isOverlapping(target.start, target.end, dayIn(new Date(gap.startsAt), target.timeZone), dayIn(new Date(gap.endsAt), target.timeZone))
+				)
+			)
+			.map((doula) => doula.staffId)
+	);
+	const days = daysIn({ from: target.start, to: target.end });
+	const others = (staffId: string) =>
+		roster.windows.filter(
+			(row) =>
+				row.engagementId !== target.engagementId &&
+				row.onCall.some((doula) => doula.staffId === staffId && isOverlapping(target.start, target.end, doula.from, doula.to))
+		).length;
+	return staff
+		.filter((member) => member.roles.includes('doula') && !onThisBirth.has(member.staffId) && !away.has(member.staffId))
+		.map((member) => {
+			const isContractor = member.employmentType === 'contractor';
+			const count = others(member.staffId);
+			let why = 'Contractor';
+			if (!isContractor) {
+				if (count > 0) why = `${count} other ${count === 1 ? 'birth' : 'births'}`;
+				else why = days === 1 ? 'Free that day' : `Free all ${days} days`;
+			}
+			return { staffId: member.staffId, name: member.name, why, isContractor, count };
+		})
+		.toSorted((a, b) => Number(a.isContractor) - Number(b.isContractor) || a.count - b.count || a.name.localeCompare(b.name))
+		.map(({ staffId, name, why, isContractor }) => ({ staffId, name, why, isContractor }));
+}
+
+/**
+The reads a drawer opens on: the Practice's Staff and a roster over the target's days, no narrowing.
+*/
+export async function loadAvailableDoulas(fetcher: Fetcher, target: HoleTarget): Promise<AvailableDoula[]> {
+	const [staff, rosterResponse] = await Promise.all([
+		loadStaff(fetcher, target.practiceId),
+		fetcher(rosterPath(target.practiceId, { from: target.start, to: target.end }))
+	]);
+	if (!rosterResponse.ok) throw new Error(await apiErrorMessage(rosterResponse));
+	return availableDoulas(staff.members, (await rosterResponse.json()) as Roster, target);
+}
+
+async function putJson(fetcher: Fetcher, path: string, body: unknown): Promise<void> {
+	const response = await fetcher(path, {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(body)
+	});
+	if (!response.ok) throw new Error(await apiErrorMessage(response));
+}
+
+/**
+ * Puts a Doula on call for the target's days: on the birth if she is not
+ * yet, on call only for those days, and, where she covers a time away, named
+ * as the cover on it. Each write is the same one the Engagement page makes,
+ * and each is safe to send again, so a press after a refusal finishes the
+ * work rather than repeating it.
+ */
+export async function putOnCall(fetcher: Fetcher, target: HoleTarget, staffId: string): Promise<void> {
+	const { practiceId, engagementId } = target;
+	await attachDoula(fetcher, { practiceId, engagementId }, staffId);
+	await putJson(fetcher, narrowingPath(practiceId, engagementId, staffId), { from: target.start, to: target.end });
+	if (target.gapIds.length === 0) return;
+	const panel = await loadEngagementOnCall(fetcher, practiceId, engagementId);
+	const named = panel.gaps.filter((each) => target.gapIds.includes(each.id));
+	for (const gap of named) {
+		await saveGap(
+			fetcher,
+			practiceId,
+			engagementId,
+			{
+				staffId: gap.staffId,
+				startsAt: gap.startsAt,
+				endsAt: gap.endsAt,
+				reason: gap.reason,
+				coveringStaffId: staffId
+			},
+			gap.id
+		);
+	}
+}
+
+export interface OfferDetails {
+	feeCents: number;
+	area?: string;
+	words?: string;
+}
+
+/**
+The facts an Offer copies from a birth, which are the Client's initial and the due date.
+*/
+export function offerFacts(
+	birth: { clientName: string; dueDate?: string | null },
+	details: OfferDetails
+): Omit<NewOffer, 'staffId' | 'email'> | undefined {
+	if (!birth.dueDate) return undefined;
+	return {
+		amountCents: details.feeCents,
+		terms: details.words,
+		clientFirstInitial: birth.clientName.trim().slice(0, 1).toUpperCase(),
+		clientArea: details.area?.trim() ?? '',
+		dueDate: birth.dueDate
+	};
+}
+
+/**
+Offers the work to a contractor already at the Practice, or to an address.
+*/
+export async function sendOffer(
+	fetcher: Fetcher,
+	target: Pick<HoleTarget, 'practiceId' | 'engagementId' | 'clientName' | 'dueDate'>,
+	to: { staffId: string } | { email: string },
+	details: OfferDetails
+): Promise<void> {
+	const facts = offerFacts(target, details);
+	if (!facts) throw new Error('This birth has no due date, so an Offer cannot be made for it.');
+	await createOffer(fetcher, target.practiceId, target.engagementId, { ...to, ...facts });
+}
+
+/**
+A fee typed in dollars, as cents, or nothing where it is blank, not a number or not above zero.
+*/
+export function feeCentsOf(typed: string): number | undefined {
+	if (typed.trim() === '') return undefined;
+	const dollars = Number(typed);
+	return Number.isFinite(dollars) && dollars > 0 ? Math.round(dollars * 100) : undefined;
+}
+
+/**
+What an Offer says of the days it asks for.
+*/
+export const coverWords = (span: string) => `Cover ${span}`;

@@ -1,0 +1,206 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+	availableDoulas,
+	coverWords,
+	feeCentsOf,
+	holeTarget,
+	loadAvailableDoulas,
+	offerFacts,
+	putOnCall,
+	sendOffer,
+	type HoleTarget
+} from './availableDoulas.js';
+import type { Fetcher } from './fetcher.js';
+import type { Roster } from './onCall.js';
+import type { StaffSummary } from './staff.js';
+
+const target: HoleTarget = {
+	practiceId: 'p',
+	timeZone: 'America/New_York',
+	engagementId: 'casey',
+	clientName: 'Casey Estrada',
+	dueDate: '2026-12-16',
+	start: '2026-12-24',
+	end: '2026-12-30',
+	kind: 'nobody',
+	gapIds: []
+};
+
+const member = (staffId: string, name: string, employmentType: 'employee' | 'contractor' = 'employee', roles = ['doula']): StaffSummary => ({
+	staffId,
+	name,
+	email: '',
+	roles,
+	employmentType,
+	workState: '',
+	workStateReportedAt: '',
+	hasNpi: false
+});
+
+const birth = (engagementId: string, staffId: string, from: string, to: string) => ({
+	engagementId,
+	clientName: engagementId,
+	window: { start: '2026-12-01', end: '2027-02-01' },
+	onCall: [{ staffId, name: staffId, from, to, narrowed: false }],
+	gaps: [],
+	unstaffedDays: [],
+	uncovered: false
+});
+
+const ok = (body: unknown) => Response.json(body, { status: 200 });
+
+const roster = (windows: Roster['windows'], doulas: Roster['doulas'] = []): Roster => ({
+	from: target.start,
+	to: target.end,
+	today: '2026-12-15',
+	rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 0 },
+	windows,
+	noWindow: [],
+	doulas
+});
+
+const awayDoula = (staffId: string, isCovered: boolean): Roster['doulas'][number] => ({
+	staffId,
+	name: staffId,
+	births: [],
+	isOnCallTonight: false,
+	unreachable: [{ gapId: staffId, engagementId: 'x', clientName: 'x', isCovered, startsAt: '2026-12-25T05:00:00Z', endsAt: '2026-12-26T05:00:00Z' }]
+});
+
+describe('holeTarget', () => {
+	it('carries the birth and the days of the segment, and reads a away as away', () => {
+		expect(
+			holeTarget('p', 'UTC', { engagementId: 'e', clientName: 'C', dueDate: undefined }, { kind: 'away', start: 'a', end: 'b', gapIds: ['g'] })
+		).toEqual({ practiceId: 'p', timeZone: 'UTC', engagementId: 'e', clientName: 'C', dueDate: undefined, start: 'a', end: 'b', kind: 'away', gapIds: ['g'] });
+		expect(holeTarget('p', 'UTC', { engagementId: 'e', clientName: 'C' }, { kind: 'nobody', start: 'a', end: 'b', gapIds: [] }).kind).toBe('nobody');
+	});
+});
+
+describe('availableDoulas', () => {
+	const staff = [
+		member('bethany', 'Bethany Kroll'),
+		member('marisol', 'Marisol Terrazas'),
+		member('priya', 'Priya Raman'),
+		member('lena', 'Lena Vasquez', 'contractor'),
+		member('dee', 'Dee Whitlock', 'employee', ['admin']),
+		member('casey-doula', 'On Birth'),
+		member('away', 'Aditi Away')
+	];
+	const windows = [
+		birth('casey', 'casey-doula', '2026-12-15', '2027-02-01'),
+		birth('b1', 'marisol', '2026-12-26', '2027-01-05'),
+		birth('b2', 'priya', '2026-12-20', '2026-12-25'),
+		birth('b3', 'priya', '2026-12-24', '2026-12-30')
+	];
+	const doulas = [awayDoula('away', false), awayDoula('bethany', true)];
+	it('says free or how many other births, leaves out who is on the birth, away or not a Doula, and puts a contractor last', () => {
+		expect(availableDoulas(staff, roster(windows, doulas), target)).toEqual([
+			{ staffId: 'bethany', name: 'Bethany Kroll', why: 'Free all 7 days', isContractor: false },
+			{ staffId: 'marisol', name: 'Marisol Terrazas', why: '1 other birth', isContractor: false },
+			{ staffId: 'priya', name: 'Priya Raman', why: '2 other births', isContractor: false },
+			{ staffId: 'lena', name: 'Lena Vasquez', why: 'Contractor', isContractor: true }
+		]);
+	});
+
+	it('puts Doulas with the same number of births in name order', () => {
+		const names = availableDoulas([member('b', 'Beta'), member('a', 'Alpha')], roster([]), target).map((doula) => doula.name);
+		expect(names).toEqual(['Alpha', 'Beta']);
+	});
+
+	it('says a single day', () => {
+		expect(availableDoulas([member('b', 'B')], roster([]), { ...target, end: target.start })[0]!.why).toBe('Free that day');
+	});
+
+	it('lists nobody when the birth is not on the roster and nobody is a Doula', () => {
+		expect(availableDoulas([member('d', 'D', 'employee', ['admin'])], roster([]), target)).toEqual([]);
+	});
+});
+
+describe('the reads and writes', () => {
+	it('reads Staff and an unfiltered roster for the days', async () => {
+		const fetcher = vi.fn<Fetcher>(async (path) =>
+			ok(path.includes('/staff') ? { members: [member('b', 'Bethany Kroll')], invitations: { items: [], hasMore: false } } : roster([]))
+		);
+		const read = await loadAvailableDoulas(fetcher, target);
+		expect(read.map((doula) => doula.name)).toEqual(['Bethany Kroll']);
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/p/on-call?from=2026-12-24&to=2026-12-30');
+	});
+
+	it('refuses when the roster does not read', async () => {
+		const fetcher = vi.fn<Fetcher>(async (path) =>
+			path.includes('/staff') ? ok({ members: [], invitations: { items: [], hasMore: false } }) : new Response('{"message":"no"}', { status: 500 })
+		);
+		await expect(loadAvailableDoulas(fetcher, target)).rejects.toThrow();
+	});
+
+	it('puts a Doula on the birth, then on call for the days', async () => {
+		const fetcher = vi.fn<Fetcher>(async (path) => ok(path.endsWith('/attachments/bethany') ? { doulas: [] } : {}));
+		await putOnCall(fetcher, target, 'bethany');
+		expect(fetcher.mock.calls.map(([path, init]) => `${init?.method} ${path}`)).toEqual([
+			'PUT /api/practices/p/engagements/casey/attachments/bethany',
+			'PUT /api/practices/p/engagements/casey/attachments/bethany/on-call'
+		]);
+		expect(JSON.parse(fetcher.mock.calls[1]![1]!.body as string)).toEqual({ from: '2026-12-24', to: '2026-12-30' });
+	});
+
+	it('names her as the cover on each time away the days are made of, keeping its reason', async () => {
+		const gap = { id: 'g1', engagementId: 'casey', staffId: 'maya', staffName: 'Maya', startsAt: 'S', endsAt: 'E', reason: 'Wedding' };
+		const fetcher = vi.fn<Fetcher>(async (path, init) => {
+			if (path.endsWith('/on-call') && init?.method === undefined) return ok({ gaps: [gap, { ...gap, id: 'other' }], doulas: [], rule: {} });
+			return ok({});
+		});
+		await putOnCall(fetcher, { ...target, kind: 'away', gapIds: ['g1'] }, 'bethany');
+		const last = fetcher.mock.calls.at(-1)!;
+		expect(`${last[1]?.method} ${last[0]}`).toBe('PUT /api/practices/p/engagements/casey/coverage-gaps/g1');
+		expect(JSON.parse(last[1]!.body as string)).toEqual({
+			staffId: 'maya',
+			startsAt: 'S',
+			endsAt: 'E',
+			reason: 'Wedding',
+			coveringStaffId: 'bethany'
+		});
+	});
+
+	it('says why a write was refused', async () => {
+		const fetcher = vi.fn<Fetcher>(async (path) =>
+			path.endsWith('/attachments/bethany') ? ok({}) : new Response('{"message":"Not attached"}', { status: 404 })
+		);
+		await expect(putOnCall(fetcher, target, 'bethany')).rejects.toThrow();
+	});
+
+	it('copies the Client initial and the due date into an Offer', () => {
+		expect(offerFacts({ clientName: 'casey Estrada', dueDate: '2026-12-16' }, { feeCents: 5000, area: ' Irondequoit ', words: 'Cover Dec 24' })).toEqual({
+			amountCents: 5000,
+			terms: 'Cover Dec 24',
+			clientFirstInitial: 'C',
+			clientArea: 'Irondequoit',
+			dueDate: '2026-12-16'
+		});
+		expect(offerFacts({ clientName: 'Casey', dueDate: undefined }, { feeCents: 1 })).toBeUndefined();
+		expect(offerFacts({ clientName: 'Casey', dueDate: '2026-12-16' }, { feeCents: 1 })!.clientArea).toBe('');
+	});
+
+	it('sends an Offer to a Doula by id, or to an address', async () => {
+		const fetcher = vi.fn<Fetcher>(async () => ok({ offerId: 'o', expiresAt: 'x' }));
+		await sendOffer(fetcher, target, { staffId: 'lena' }, { feeCents: 5000, words: coverWords('Dec 24') });
+		await sendOffer(fetcher, target, { email: 'a@b.co' }, { feeCents: 5000 });
+		expect(fetcher.mock.calls.map(([path]) => path)).toEqual(['/api/practices/p/engagements/casey/offers', '/api/practices/p/engagements/casey/offers']);
+		expect(JSON.parse(fetcher.mock.calls[0]![1]!.body as string)).toMatchObject({ staffId: 'lena', terms: 'Cover Dec 24' });
+		expect(JSON.parse(fetcher.mock.calls[1]![1]!.body as string)).toMatchObject({ email: 'a@b.co' });
+	});
+
+	it('will not send an Offer for a birth with no due date', async () => {
+		await expect(sendOffer(vi.fn(), { ...target, dueDate: undefined }, { staffId: 'l' }, { feeCents: 1 })).rejects.toThrow('no due date');
+	});
+
+	it('reads a fee in dollars as cents', () => {
+		expect([feeCentsOf(''), feeCentsOf('abc'), feeCentsOf('0'), feeCentsOf('-5'), feeCentsOf('50'), feeCentsOf('12.345')]).toEqual([
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			5000,
+			1235
+		]);
+	});
+});

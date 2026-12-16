@@ -294,6 +294,11 @@
 			min-inline-size: var(--hit-target-min);
 		}
 
+		/* A glyph-only button is a circle: no inline padding to widen it past its own height. */
+		button.icon-only:is(.size-sm, .size-md, .size-lg) {
+			padding-inline: 0;
+		}
+
 		/* `sm` is the in-row size: a table row's own height, 40px (45px when
 		   any input can tap), where `md` holds the 44px floor. */
 		button.size-sm {
