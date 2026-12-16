@@ -528,7 +528,8 @@ export const asOwnerWithNoClient: RouteVariant = {
 	pageData: practiceSession(['owner'], { practiceName }),
 	respond: (path) => {
 		if (path.includes('/clients/count')) return jsonResponse({ records: 0 });
-		if (path.includes('/billing')) {
+		if (path.includes('/consultation-requests')) return jsonResponse({ items: [], hasMore: false });
+		if (path.includes('/billing') && !path.includes('/billing-needs-you') && !path.includes('/billing-mode')) {
 			return jsonResponse({
 				balance: 3,
 				ledger: {
@@ -563,6 +564,7 @@ export const asContractorWithNoClient: RouteVariant = {
 	},
 	respond: (path) => {
 		if (path.includes('/clients/count')) return jsonResponse({ records: 0 });
+		if (path.includes('/consultation-requests')) return jsonResponse({ items: [], hasMore: false });
 		return respondForPopulatedPractice(path);
 	}
 };
