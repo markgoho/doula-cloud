@@ -56,6 +56,7 @@
 		note: string[];
 		kind: string;
 		amount: string;
+		estimate?: string;
 		source: string;
 	}
 
@@ -65,6 +66,7 @@
 		engagements: number;
 		checks: number;
 		claims: number;
+		eras: number;
 		emails: number;
 		marginal: string;
 		perEngagement: string;
@@ -85,6 +87,7 @@
 			],
 			kind: kindLabel(line.kind),
 			amount: line.amountCents === null ? 'Not connected' : money(line.amountCents),
+			estimate: line.estimateCents === undefined ? undefined : `Estimated ${money(line.estimateCents)}`,
 			source: line.amountCents === null ? '' : sourceLabel([line.source])
 		})),
 		{
@@ -133,6 +136,7 @@
 				engagements: practice.creditsSpent,
 				checks: practice.eligibilityChecks,
 				claims: practice.claimSubmissions,
+				eras: practice.eras,
 				emails: practice.emailsSent,
 				marginal: money(practice.marginalCents),
 				perEngagement: perEngagement(practice.marginalPerEngagementCents)
@@ -143,6 +147,7 @@
 				engagements: unit.engagements.creditsSpent,
 				checks: used.eligibilityChecks,
 				claims: used.claimSubmissions,
+				eras: used.eras,
 				emails: used.emailsSent,
 				marginal: money(unit.totals.marginalCents),
 				perEngagement: perEngagement(unit.perEngagement.marginalCents)
@@ -184,7 +189,7 @@
 					content: vendorCell
 				},
 				{ label: 'Kind', accessor: (row) => row.kind },
-				{ label: 'Amount', accessor: (row) => row.amount, numeric: true },
+				{ label: 'Amount', accessor: (row) => row.amount, numeric: true, content: amountCell },
 				{ label: 'Source', accessor: (row) => row.source }
 			]}
 			rows={entries(read)}
@@ -213,6 +218,7 @@
 				{ label: 'Engagements', accessor: (row) => String(row.engagements), numeric: true },
 				{ label: 'Checks', accessor: (row) => String(row.checks), numeric: true },
 				{ label: 'Claims', accessor: (row) => String(row.claims), numeric: true },
+				{ label: 'ERAs', accessor: (row) => String(row.eras), numeric: true },
 				{ label: 'Emails', accessor: (row) => String(row.emails), numeric: true },
 				{ label: 'Marginal, estimated', accessor: (row) => row.marginal, numeric: true },
 				{ label: 'Per Engagement, estimated', accessor: (row) => row.perEngagement, numeric: true }
@@ -225,6 +231,11 @@
 {#snippet vendorCell(row: Entry)}
 	{row.vendor}
 	{#each row.note as line (line)}<small>{line}</small>{/each}
+{/snippet}
+
+{#snippet amountCell(row: Entry)}
+	{row.amount}
+	{#if row.estimate}<small>{row.estimate}</small>{/if}
 {/snippet}
 
 {#snippet valueCell(row: PerFigure)}
