@@ -166,17 +166,22 @@
 		}
 
 		.inline-row > :first-child {
+			margin-block: calc((var(--hit-target-min) - var(--choice-size)) / 2);
 			grid-area: control;
 		}
 
-		/* Level with the control's middle on its first line, and wrapping
-		   downward from there, as RadioGroup's text is (#1518): a checkbox
-		   and a text input are both `--choice-size` tall, so the text is
-		   pushed down by half of what they are taller than one line. A
+		/* Level with the control's middle in a 44px first line, and wrapping
+		   downward from there, as RadioGroup's text is (#1518): the box is
+		   centered in that line by its own margin and the text is
+		   pushed down by half of what the line is taller than the text. A
 		   switch is drawn shorter than that, so its label keeps the top. */
 		.inline-row > label {
 			grid-area: label;
-			padding-block: calc((var(--choice-size) - 1lh) / 2);
+			padding-block: calc((var(--hit-target-min) - 1lh) / 2);
+		}
+
+		.inline-row > :global([role='switch']) {
+			margin-block: 0;
 		}
 
 		.inline-row:has(> :global([role='switch'])) > label {

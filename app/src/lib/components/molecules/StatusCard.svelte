@@ -18,7 +18,7 @@
 		icon: IconName;
 		status: string;
 		day?: string;
-		title: string;
+		title?: string;
 		href?: string;
 		figure?: string;
 		figureNote?: string;
@@ -34,9 +34,9 @@
 		<Icon name={icon} size={20} weight="fill" />
 		<span><strong>{status}</strong>{day ? ` ${day}` : ''}</span>
 	</p>
-	{#if href}
+	{#if title && href}
 		<strong class="name"><Link {href} label={title} /></strong>
-	{:else}
+	{:else if title}
 		<strong class="name">{title}</strong>
 	{/if}
 	{#if figure}

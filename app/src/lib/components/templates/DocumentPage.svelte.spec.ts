@@ -80,6 +80,12 @@ describe('DocumentPage.svelte', () => {
 		await expect.element(page.getByRole('link', { name: 'Back to Invoices' })).toBeVisible();
 	});
 
+	it('takes the width it is given when it draws a side beside its column', async () => {
+		const { container } = await setup({ isWide: true });
+
+		expect(container.querySelector('center-l')).toHaveAttribute('max', 'none');
+	});
+
 	it('caps the page at the measure, inside the page gutters, and renders no chrome', async () => {
 		const { container } = await setup();
 

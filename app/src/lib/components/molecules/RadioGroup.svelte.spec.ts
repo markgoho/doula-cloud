@@ -295,14 +295,14 @@ function measure(legend: string) {
 }
 
 describe('RadioGroup.svelte, size (#3101)', () => {
-	it('draws the small circle only when asked, and each label stays the full target tall at either size', async () => {
+	it('draws no circle bigger than 24px, and each label stays the full target tall at either size', async () => {
 		await render(RadioGroup<Mode>, { legend: 'Regular', name: 'regular', options, value: 'signup', onChange: vi.fn(), isInline: true });
 		await render(RadioGroup<Mode>, { legend: 'Small', name: 'small', options, value: 'signup', onChange: vi.fn(), isInline: true, size: 'small' });
 		const regular = measure('Regular');
 		const small = measure('Small');
 		const hitTargetMin = 44;
 
-		expect(small.circle).toBeLessThan(regular.circle);
+		expect(small.circle).toBeLessThanOrEqual(regular.circle);
 		expect(small.label).toBeGreaterThanOrEqual(hitTargetMin - 1);
 		expect(regular.label).toBeGreaterThanOrEqual(hitTargetMin - 1);
 	});

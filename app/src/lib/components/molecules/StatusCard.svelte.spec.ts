@@ -52,6 +52,14 @@ describe('StatusCard', () => {
 		expect(getComputedStyle(element).textOverflow).not.toBe('ellipsis');
 	});
 
+	it('draws no name line where the status and figure say what it is', async () => {
+		await render(StatusCard, { hue: 'warning', icon: 'receipt', status: 'To pay', figure: '$750.00' });
+
+		await expect.element(page.getByText('To pay')).toBeVisible();
+		await expect.element(page.getByText('$750.00')).toBeVisible();
+		expect(page.getByText('Invoice').all()).toHaveLength(0);
+	});
+
 	it('lets a name with spaces wrap and gives it no title', async () => {
 		await render(StatusCard, { hue: 'accent', icon: 'x', status: 'Declined', title: 'Lena Vasquez' });
 

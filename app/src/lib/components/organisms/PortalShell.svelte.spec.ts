@@ -68,15 +68,16 @@ describe('PortalShell, wide', () => {
 		await expect.element(page.getByRole('link', { name: 'Your care', exact: true })).toHaveAttribute('aria-current', 'page');
 	});
 
-	it('shows her account at the foot of the nav, with no menu to open', async () => {
+	it('opens her account from the foot of the nav', async () => {
 		const { signOut, onOpenFeedback } = await setupShell();
 
 		await expect.element(page.getByText('Tasha Bell').first()).toBeVisible();
+		await page.getByRole('button', { name: 'Your account, Tasha Bell' }).click();
 		await expect.element(page.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
-
 		await page.getByRole('button', { name: 'Tell us what you think' }).click();
 		expect(onOpenFeedback).toHaveBeenCalled();
 
+		await page.getByRole('button', { name: 'Your account, Tasha Bell' }).click();
 		await page.getByRole('button', { name: 'Sign out' }).click();
 		expect(signOut).toHaveBeenCalled();
 	});
@@ -132,7 +133,7 @@ describe(`PortalShell, narrow (${CONFORMANCE_COMMITMENT}px)`, () => {
 		for (const label of ['Birth plan', 'Contract', 'Notifications']) {
 			await expect.element(page.getByRole('link', { name: label, exact: true })).toBeVisible();
 		}
-		await expect.element(page.getByRole('link', { name: 'Account' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
 		await page.getByRole('button', { name: 'Tell us what you think' }).click();
 		expect(onOpenFeedback).toHaveBeenCalled();
 

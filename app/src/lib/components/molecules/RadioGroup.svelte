@@ -239,7 +239,7 @@
 		 * its first line level with the circle and grows downward.
 		 */
 		.text {
-			padding-block: calc((var(--choice-size) - 1lh) / 2);
+			padding-block: calc((var(--hit-target-min) - 1lh) / 2);
 			overflow-wrap: anywhere;
 		}
 
@@ -264,7 +264,7 @@
 			   text's own size, a floor and not a design value. */
 			min-inline-size: 1em;
 			min-block-size: 1em;
-			margin: 0;
+			margin: calc((var(--hit-target-min) - var(--choice-size)) / 2) 0;
 			padding: calc(var(--choice-size) / 4 - var(--border-active));
 			border: var(--border-active) solid var(--color-outline);
 			border-radius: var(--radius-pill);

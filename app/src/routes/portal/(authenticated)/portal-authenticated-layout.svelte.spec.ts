@@ -104,6 +104,10 @@ async function setup({
 	});
 }
 
+async function openAccountMenu() {
+	await page.getByRole('button', { name: /^Your account/ }).first().click();
+}
+
 function signOutButtonOf() {
 	return page.getByRole('button', { name: 'Sign out' }).first();
 }
@@ -196,6 +200,7 @@ describe('Client portal authenticated layout', () => {
 		await setup();
 
 		await expect.element(page.getByText('Tasha Bell').first()).toBeVisible();
+		await openAccountMenu();
 		const account = page.getByRole('link', { name: 'Account' }).first();
 		await expect.element(account).toBeVisible();
 		await expect
@@ -216,6 +221,7 @@ describe('Client portal authenticated layout', () => {
 	it('signs out of the current Engagement and lands on the portal login screen', async () => {
 		await setup();
 
+		await openAccountMenu();
 		const signOutButton = signOutButtonOf();
 		await signOutButton.click();
 
@@ -236,6 +242,7 @@ describe('Client portal authenticated layout', () => {
 	it('stays put and reports a sign-out that failed', async () => {
 		await setup({ outcome: { ok: false, message: 'Sign-out failed.' } });
 
+		await openAccountMenu();
 		const signOutButton = signOutButtonOf();
 		await signOutButton.click();
 
@@ -269,6 +276,7 @@ describe('the Privacy Policy link (#1558)', () => {
 });
 
 async function openFeedbackFromMenu() {
+	await openAccountMenu();
 	await page.getByRole('button', { name: 'Tell us what you think' }).first().click();
 }
 
@@ -288,7 +296,7 @@ describe('the Feedback drawer (#1528, #3441)', () => {
 		await openFeedbackFromMenu();
 		await page.getByRole('button', { name: 'Close' }).click();
 
-		await expect.element(page.getByRole('button', { name: 'Tell us what you think' }).first()).toHaveFocus();
+		await expect.element(page.getByRole('button', { name: /^Your account/ }).first()).toHaveFocus();
 	});
 
 	it('names the Practice in the drawer intro once the identity is known', async () => {

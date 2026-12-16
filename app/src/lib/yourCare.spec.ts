@@ -81,13 +81,13 @@ describe('whatNeedsYou', () => {
 
 		expect(needs.map((need) => need.kind)).toEqual(['contract', 'invoice']);
 		expect(needs[0]?.actionLabel).toBe('Read and sign your contract');
-		expect(needs[1]).toMatchObject({ title: 'Invoice', figure: '$750.00', actionLabel: 'Pay this invoice' });
+		expect(needs[1]).toMatchObject({ figure: '$750.00', actionLabel: 'Pay this invoice' });
 	});
 
 	it('counts several open invoices', () => {
 		const [need] = whatNeedsYou(undefined, 2, 150_000);
 
-		expect(need).toMatchObject({ title: 'Invoices', figure: '$1,500.00', figureNote: '2 invoices', actionLabel: 'See your invoices' });
+		expect(need).toMatchObject({ figure: '$1,500.00', figureNote: '2 invoices', actionLabel: 'See your invoices' });
 	});
 });
 

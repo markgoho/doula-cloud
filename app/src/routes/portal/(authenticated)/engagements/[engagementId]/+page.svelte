@@ -34,7 +34,6 @@
 		MESSAGES_HEADING,
 		NEEDS_HEADING,
 		NEXT_VISIT_HEADING,
-		NO_NEXT_VISIT_MESSAGE,
 		VISITS_HEADING,
 		careEndedLabel,
 		careFacts,
@@ -128,8 +127,8 @@
 	 * All three reads at once: none depends on another's answer, and each
 	 * list keeps its own failure. The sections paint only once all three
 	 * have answered (#2218). Until her Visits have, the page cannot know
-	 * whether anybody is coming, and painting first would say "No visit is
-	 * booked yet." and then swap in the next Visit and the rows under her.
+	 * whether anybody is coming, and painting first would leave out the next Visit and
+	 * then swap it in with the rows under her.
 	 * The list reads catch their own failure, so neither can reject past here.
 	 */
 	onMount(async () => {
@@ -244,6 +243,8 @@
 				<Badge label={ended} variant="neutral" />
 			{/if}
 
+			<div class="grid">
+			<div class="main">
 			{#if needs.length > 0}
 				<section>
 					<Heading level={2} text={NEEDS_HEADING} />
@@ -272,11 +273,6 @@
 						<Text text={zoneNote} tone="muted" />
 					{/if}
 				</section>
-			{:else if !ended}
-				<section>
-					<Heading level={2} text={NEXT_VISIT_HEADING} />
-					<EmptyState message={NO_NEXT_VISIT_MESSAGE} />
-				</section>
 			{/if}
 
 			<section>
@@ -294,6 +290,9 @@
 				</div>
 			</section>
 
+			</div>
+
+			<div class="side">
 			<section aria-label="Your care">
 				<RecordFacts arrangement="card" {facts} />
 			</section>
@@ -324,6 +323,8 @@
 					{/if}
 				</section>
 			{/if}
+			</div>
+			</div>
 
 			{#if activityError}
 				<Notice variant="error" message={activityError} />
@@ -364,7 +365,7 @@
 	The Birth plan line follows `offersBirthPlan`, the same one answer the nav
 	item reads (#311, #294): where none is offered she meets no mention of it.
 -->
-<DocumentPage title="Your care" serviceName={label} read={care.frame('Loading your care')} {content} />
+<DocumentPage isWide title="Your care" serviceName={label} read={care.frame('Loading your care')} {content} />
 
 <style>
 	@layer components {
@@ -378,6 +379,36 @@
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-3);
+		}
+
+		/* Two columns where the width holds both, one where it does not: the main column wants 24rem and holds the measure at most, the side wants 16rem and holds 22rem, and the row wraps by itself (ADR-0024). */
+		.grid {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-start;
+			gap: var(--space-8);
+		}
+
+		.main,
+		.side {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-8);
+			min-inline-size: 0;
+		}
+
+		.main {
+			/* tokens:ignore -- the main column's own floor before the side wraps under it. */
+			flex: 1 1 24rem;
+			/* tokens:ignore -- the main column's reading width inside a page the shell already framed. */
+			max-inline-size: 34rem;
+		}
+
+		.side {
+			/* tokens:ignore -- the side's floor, as wide as its longest fact. */
+			flex: 1 1 16rem;
+			/* tokens:ignore -- the side's cap before it reads as a column. */
+			max-inline-size: 22rem;
 		}
 
 		.contact {

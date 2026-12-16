@@ -94,7 +94,6 @@ export type PracticeNeed = { label: string; variant: 'warning' | 'error' | 'acce
 // What asks the operator to look: a Practice with none of these is not shown a pill.
 export function practiceNeeds(row: PracticeRow): PracticeNeed[] {
 	const needs: PracticeNeed[] = [];
-	if (!row.stripeConnect.connected) needs.push({ label: 'Stripe not connected', variant: 'warning' });
 	if (row.deletion) {
 		needs.push({ label: 'Deletion asked for', variant: row.deletion.standing === 'finalize_overdue' ? 'error' : 'warning' });
 	}

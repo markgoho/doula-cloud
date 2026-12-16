@@ -417,6 +417,10 @@
 				padding: 0 var(--space-3) var(--space-5);
 			}
 
+			.side .foot {
+				padding-inline: var(--space-3);
+			}
+
 			/* The list scrolls when the window is short, and the account at
 			   the foot stays in view. */
 			.places {

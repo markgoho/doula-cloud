@@ -44,6 +44,9 @@
 	--color-on-surface-variant: light-dark(oklch(36% 0.03 310), oklch(85% 0.018 315));
 	--color-on-surface-muted: light-dark(oklch(47.7% 0.031 310), oklch(75.5% 0.025 313));
 
+	/* Behind a dialog or drawer: dark in both themes, where on-surface turns near-white in dark. */
+	--color-scrim: light-dark(oklch(12% 0.02 311), oklch(6% 0.01 311));
+
 	/* Borders. `outline` is a control boundary and must clear 3:1 (WCAG SC
 	   1.4.11); `outline-variant` is a decorative hairline and is exempt.
 	   This is #99's --color-input-border / --color-border distinction,
@@ -229,11 +232,10 @@
 	/* The large Button's floor (#2017), which was a 3rem literal in the
 	   atom: the one control a screen makes its main act. */
 	--control-height-lg: 3rem;
-	/* The checkbox's box and the radio's circle (#2014): one size, so a
-	   form that asks both reads as one product. GOV.UK's 40px, the height
-	   of a text input, which was the radio's size already (#1518) and was
-	   24px on the box beside it. */
-	--choice-size-regular: var(--control-height);
+	/* The checkbox's box and the radio's circle: one size, 24px, smaller than
+	   a text input. Each stands in a row 44px tall (--hit-target-min), so the
+	   target is not the drawn box (#3562). */
+	--choice-size-regular: 1.5rem;
 	--choice-size: var(--choice-size-regular);
 	/* GOV.UK's small box and circle, for a filter bar's dense row of
 	   controls only (#3101): `RadioGroup`'s `size="small"`, and the bar's
