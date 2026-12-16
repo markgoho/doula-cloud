@@ -40,6 +40,89 @@ func TestRegisterHandler_ReregisterSameEndpointUpserts(t *testing.T) {
 	}
 }
 
+// A browser belongs to whoever registered it last (#3600): the same
+// endpoint and keys, presented by a different person, move the row to her
+// instead of failing on row security, and the person who had it stops
+// getting notifications on it.
+func TestRegister_ABrowserBelongsToWhoeverRegisteredItLast(t *testing.T) {
+	e := newClientEnv(t)
+	for _, b := range e.browsers() {
+		t.Run(b.name, func(t *testing.T) {
+			endpoint := "https://push.example.com/shared-" + b.name
+			b.before.register(t, endpoint)
+			b.now.register(t, endpoint)
+
+			ownerType, ownerID, _, _ := ownerOf(t, e.DB, endpoint)
+			if ownerType != b.now.name || ownerID != b.now.ownerID {
+				t.Fatalf("browser belongs to %s %s, want %s %s", ownerType, ownerID, b.now.name, b.now.ownerID)
+			}
+			if got := countSubscriptions(t, e.DB, endpoint); got != 1 {
+				t.Fatalf("push_subscriptions rows for endpoint = %d, want 1", got)
+			}
+			if b.before.name == clientOwner || b.now.name == clientOwner {
+				if notifiedAt(t, e, b.before.name, endpoint) {
+					t.Fatalf("a message notification for the %s who had the browser still reaches it", b.before.name)
+				}
+			}
+		})
+	}
+}
+
+// Presenting an endpoint without the browser's own keys takes nothing: the
+// row stays with its owner, whoever asks.
+func TestRegister_AnEndpointWithoutItsKeysTakesNothing(t *testing.T) {
+	e := newClientEnv(t)
+	for _, b := range e.browsers() {
+		t.Run(b.name, func(t *testing.T) {
+			endpoint := "https://push.example.com/not-yours-" + b.name
+			b.before.registerKeyed(t, endpoint, "owner-p256dh", "owner-auth", http.StatusNoContent)
+
+			b.now.registerKeyed(t, endpoint, "other-p256dh", "other-auth", http.StatusConflict)
+			b.now.registerKeyed(t, endpoint, "owner-p256dh", "other-auth", http.StatusConflict)
+			b.now.registerKeyed(t, endpoint, "other-p256dh", "owner-auth", http.StatusConflict)
+
+			ownerType, ownerID, p256dh, auth := ownerOf(t, e.DB, endpoint)
+			if ownerType != b.before.name || ownerID != b.before.ownerID || p256dh != "owner-p256dh" || auth != "owner-auth" {
+				t.Fatalf("row = %s %s %s %s, want it untouched for %s %s", ownerType, ownerID, p256dh, auth, b.before.name, b.before.ownerID)
+			}
+		})
+	}
+}
+
+// The same person registering again keeps the row and takes the new keys,
+// as a browser that rotated its keys does.
+func TestRegister_TheSamePersonAgainTakesTheNewKeys(t *testing.T) {
+	e := newClientEnv(t)
+	for _, s := range e.bothSubscriptions() {
+		t.Run(s.name, func(t *testing.T) {
+			endpoint := "https://push.example.com/rotated-" + s.name
+			s.registerKeyed(t, endpoint, "old-p256dh", "old-auth", http.StatusNoContent)
+			s.registerKeyed(t, endpoint, "new-p256dh", "new-auth", http.StatusNoContent)
+
+			ownerType, ownerID, p256dh, auth := ownerOf(t, e.DB, endpoint)
+			if ownerType != s.name || ownerID != s.ownerID || p256dh != "new-p256dh" || auth != "new-auth" {
+				t.Fatalf("row = %s %s %s %s, want %s %s with the new keys", ownerType, ownerID, p256dh, auth, s.name, s.ownerID)
+			}
+		})
+	}
+}
+
+// The function reads who is registering from the session, so a call with
+// no one signed in, or with a caller of the other kind, cannot name an owner.
+func TestUpsertPushSubscription_NeedsACallerOfItsOwnKind(t *testing.T) {
+	e := newClientEnv(t)
+	for _, ownerType := range []string{staffOwner, clientOwner} {
+		_, err := e.DB.App.ExecContext(t.Context(),
+			`SELECT upsert_push_subscription($1::actor_type, 'https://push.example.com/nobody', 'k', 'a')`, ownerType)
+		if err == nil {
+			t.Fatalf("a %s registration with no session succeeded, want an error", ownerType)
+		}
+	}
+	if got := countSubscriptions(t, e.DB, "https://push.example.com/nobody"); got != 0 {
+		t.Fatalf("push_subscriptions rows = %d, want 0", got)
+	}
+}
+
 func TestRegister_RefusesWhatItCannotRead(t *testing.T) {
 	e := newClientEnv(t)
 	for _, s := range e.bothSubscriptions() {

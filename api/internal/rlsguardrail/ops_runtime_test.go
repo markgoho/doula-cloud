@@ -44,6 +44,7 @@ var wantDefinerFunctions = map[string][]string{
 		"push_subscriptions_for_message_recipient(uuid,actor_type)",
 		"redact_absorbed_client(uuid)",
 		"staff_is_sole_owner(uuid)",
+		"upsert_push_subscription(actor_type,text,text,text)",
 		"staff_was_ever_a_member_at_practice(uuid,uuid)",
 		"sweep_consultation_request_rate_limits(timestamp with time zone)",
 		"sweep_expired_idempotency_keys(timestamp with time zone)",
