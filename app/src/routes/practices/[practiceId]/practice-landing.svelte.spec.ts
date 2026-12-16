@@ -165,6 +165,11 @@ function row(name: string, status: string) {
 	return needsYou().getByRole('link', { name: `${name} ${status}`, exact: false });
 }
 
+const firstRun = {
+	clients: jsonResponse({ records: 0 }),
+	'consultation-requests': jsonResponse({ items: [], hasMore: false })
+};
+
 async function choose(name: string, status: string, overrides: Record<string, Response> = {}, options: SetupOptions = {}) {
 	await testPage.viewport(1440, 900);
 	await setup({ ...options, overrides });
@@ -677,7 +682,7 @@ describe('the Practice landing page', () => {
 
 	describe('for an Owner with no Client yet', () => {
 		it('leads with the first act and the setup steps', async () => {
-			await setup({ clients: [], overrides: { clients: jsonResponse({ records: 0 }), billing: jsonResponse({ balance: 3, ledger: { items: [], hasMore: false } }) } });
+			await setup({ clients: [], overrides: { ...firstRun, billing: jsonResponse({ balance: 3, ledger: { items: [], hasMore: false } }) } });
 
 			await expect
 				.element(testPage.getByRole('link', { name: 'Add your first Client' }))
@@ -686,21 +691,28 @@ describe('the Practice landing page', () => {
 		});
 
 		it('draws the Credit sentence without a number when the balance cannot be read', async () => {
-			await setup({ clients: [], overrides: { clients: jsonResponse({ records: 0 }), billing: refusal('No balance.') } });
+			await setup({ clients: [], overrides: { ...firstRun, billing: refusal('No balance.') } });
 
 			await expect.element(testPage.getByText("1 of the Practice's Credits", { exact: false })).toBeVisible();
 		});
 
 		it('says every role she holds when she holds all of them', async () => {
-			await setup({ roles: ['owner', 'admin', 'doula'], clients: [], overrides: { clients: jsonResponse({ records: 0 }) } });
+			await setup({ roles: ['owner', 'admin', 'doula'], clients: [], overrides: { ...firstRun } });
 
 			await expect.element(testPage.getByText(EVERY_ROLE_SENTENCE)).toBeVisible();
 		});
 
 		it('draws the Offers that wait on a contractor who has no Client of her own', async () => {
-			await setup({ roles: ['doula'], isContractor: true, clients: [], overrides: { clients: jsonResponse({ records: 0 }) } });
+			await setup({ roles: ['doula'], isContractor: true, clients: [], overrides: { ...firstRun } });
 
 			await expect.element(testPage.getByText('Work at this Practice reaches you as an Offer', { exact: false })).toBeVisible();
+			expect(testPage.getByRole('link', { name: 'Add your first Client' }).elements()).toHaveLength(0);
+		});
+
+		it('lists a consultation request instead of the first-run steps', async () => {
+			await setup({ clients: [], overrides: { clients: jsonResponse({ records: 0 }) } });
+
+			await expect.element(testPage.getByRole('link', { name: /Consultation request/ }).first()).toBeVisible();
 			expect(testPage.getByRole('link', { name: 'Add your first Client' }).elements()).toHaveLength(0);
 		});
 
@@ -708,7 +720,7 @@ describe('the Practice landing page', () => {
 			await setup({
 				clients: [],
 				overrides: {
-					clients: jsonResponse({ records: 0 }),
+					...firstRun,
 					'awaiting-reply': awaitingOne
 				}
 			});

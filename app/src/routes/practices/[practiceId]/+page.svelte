@@ -243,7 +243,7 @@
 	}
 
 	const isEmpty = $derived(landing ? !landing.hasClients : false);
-	const isFirstRun = $derived(isEmpty);
+	const isFirstRun = $derived(isEmpty && needs.every((need) => need.kind !== 'consultation'));
 
 	const zoneNote = $derived(
 		practiceZoneNote(
