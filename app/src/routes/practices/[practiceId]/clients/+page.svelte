@@ -363,6 +363,7 @@
 		);
 	}
 
+	// jscpd:ignore-start -- the range check the Schedule runs before it applies; two screens, one rule (scheduleRangeErrors)
 	async function applyFilters(event: SubmitEvent) {
 		event.preventDefault();
 		if (isChoosingDays) {
@@ -377,6 +378,7 @@
 		rangeErrors = {};
 		return applyDrawn();
 	}
+	// jscpd:ignore-end
 
 	function chooseDoula(doula: string) {
 		return applyDrawn(doula, { replace: false });

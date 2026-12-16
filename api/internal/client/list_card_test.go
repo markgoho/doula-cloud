@@ -127,10 +127,7 @@ func TestListHandler_NamesWhatNeedsSomeoneOnACardAndFiltersByIt(t *testing.T) {
 	signed, signedEngagement := covered("Signed")
 	seedClientContract(t, db, signedEngagement, contractSigned)
 	overdue, overdueEngagement := covered("Overdue")
-	invoice := seedClientInvoice(t, db, practiceID, seedClientContract(t, db, overdueEngagement, contractSigned), "open", 5000)
-	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE invoices SET due_at = now() - interval '5 days' WHERE id = $1`, invoice); err != nil {
-		t.Fatalf("make invoice late: %v", err)
-	}
+	seedLateInvoice(t, db, practiceID, overdueEngagement)
 	request := testdb.SeedNamedClient(t, db, practiceID, "Request", "")
 	seedPendingRequest(t, db, practiceID, request, ownerID, "birth")
 	visit, visitEngagement := covered("Visit")
@@ -180,10 +177,7 @@ func TestListHandler_NeedsYouHoldsNoMoneyForAContractorAndOnlyHerOwnEngagements(
 
 	overdue, overdueEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Overdue", "", "active")
 	testdb.SeedGrantedAttachment(t, db, overdueEngagement, contractorID)
-	invoice := seedClientInvoice(t, db, practiceID, seedClientContract(t, db, overdueEngagement, contractSigned), "open", 5000)
-	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE invoices SET due_at = now() - interval '5 days' WHERE id = $1`, invoice); err != nil {
-		t.Fatalf("make invoice late: %v", err)
-	}
+	seedLateInvoice(t, db, practiceID, overdueEngagement)
 
 	// Hers on one Engagement; a Message waits on another she cannot open.
 	mixed, hers := testdb.SeedEngagementInStatus(t, db, practiceID, "Mixed", "", "active")
@@ -206,4 +200,12 @@ func TestListHandler_NeedsYouHoldsNoMoneyForAContractorAndOnlyHerOwnEngagements(
 	}
 	wantExactly(t, "needs you", listWith(t, srv.URL, session, practiceID, "?needs=true"))
 	_ = overdue
+}
+
+func seedLateInvoice(t *testing.T, db *testdb.DB, practiceID, engagementID string) {
+	t.Helper()
+	invoice := seedClientInvoice(t, db, practiceID, seedClientContract(t, db, engagementID, contractSigned), "open", 5000)
+	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE invoices SET due_at = now() - interval '5 days' WHERE id = $1`, invoice); err != nil {
+		t.Fatalf("make invoice late: %v", err)
+	}
 }

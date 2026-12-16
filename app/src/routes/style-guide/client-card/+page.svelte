@@ -61,6 +61,7 @@
 </stack-l>
 
 <style>
+	/* jscpd:ignore-start -- the Clients page's own grid, shown as it is drawn there */
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(32 * var(--digit-width))), 1fr));
@@ -69,4 +70,5 @@
 		padding: 0;
 		list-style: none;
 	}
+	/* jscpd:ignore-end */
 </style>

@@ -1,3 +1,4 @@
+// jscpd:ignore-start -- the Clients list specs' shared import list and mocks
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -36,6 +37,7 @@ vi.mock('$app/navigation', () => ({
 }));
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
+// jscpd:ignore-end
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const { practiceId } = fixture.params;

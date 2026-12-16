@@ -114,6 +114,7 @@ func TestListHandler_PagesCrossFromUpcomingBirthsIntoEndedPregnancies(t *testing
 		endedIDs[ended-1-i] = id
 	}
 	var undated []string
+	// jscpd:ignore-start -- the sibling due-order test seeds and walks its pages the same way
 	for i := range undatedCount {
 		id, _ := testdb.SeedEngagementInStatus(t, db, practiceID, "Undated", fmt.Sprintf("undated-%d@example.com", i), "active")
 		undated = append(undated, id)
@@ -129,6 +130,7 @@ func TestListHandler_PagesCrossFromUpcomingBirthsIntoEndedPregnancies(t *testing
 	if len(pages) != 2 || len(pages[0]) != 30 || len(pages[1]) != 5 {
 		t.Fatalf("pages = %d, want 2 pages of 30 and 5", len(pages))
 	}
+	// jscpd:ignore-end
 	if got := idsInOrder(flatten(pages)); !slices.Equal(got, want) {
 		t.Fatalf("order across pages = %v, want %v", got, want)
 	}
