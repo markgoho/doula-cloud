@@ -50,12 +50,14 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
+// jscpd:ignore-start -- the module mocks every route spec installs for #lib/api.js
 const apiFetch = vi.hoisted(() => vi.fn());
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({
 	apiFetch,
 	apiFetchWithSession
 }));
+// jscpd:ignore-end
 
 const registerPushSubscription = vi.hoisted(() => vi.fn());
 const isHomeScreenRequiredForPush = vi.hoisted(() => vi.fn(() => false));
@@ -126,11 +128,13 @@ async function setup({
 			payoutsStatus: 'restricted',
 			requirementsDue: ['individual.dob']
 		}),
+		// jscpd:ignore-start -- the same two Request inboxes the loader's own spec answers
 		'consultation-requests': jsonResponse({ items: [{ requestId: 'consultation-1' }], hasMore: false }),
 		'engagement-requests': jsonResponse({
 			items: [{ requestId: 'request-1' }, { requestId: 'request-2' }],
 			hasMore: false
 		}),
+		// jscpd:ignore-end
 		'awaiting-reply': jsonResponse({ items: [], hasMore: false }),
 		invoices: fixture.respond!('/api/practices/practice-1/invoices'),
 		contracts: fixture.respond!('/api/practices/practice-1/contracts'),
