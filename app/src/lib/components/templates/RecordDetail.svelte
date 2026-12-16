@@ -1208,20 +1208,8 @@
 			margin-block-start: var(--space-section);
 		}
 
-		.rp-main section > stack-l {
-			--pane-measure: var(--measure);
-		}
-
-		.rp-main section[data-width='entries'] > stack-l {
-			--pane-measure: var(--entry-measure);
-		}
-
-		.rp-main section > stack-l > :global(*:not(.frame, .cards, dialog)) {
-			max-inline-size: var(--pane-measure);
-		}
-
-		.rp-main section[data-home] > stack-l {
-			--pane-measure: 100rem; /* tokens:ignore -- no cap: a reading measure is for a pane of forms and prose, not the page the record leads with. */
+		.rp-main section > stack-l > :global(:has(> dialog)) {
+			margin-block-end: calc(-1 * var(--space-4));
 		}
 
 		.heading-line {

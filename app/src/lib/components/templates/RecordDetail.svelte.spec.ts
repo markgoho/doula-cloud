@@ -413,7 +413,7 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 			heading: 'Visits',
 			content: textSnippet('Three visits booked'),
 			icon: 'calendar-blank' as const,
-			state: { words: 'Next Fri Dec 11' }
+			state: { words: 'Visit Fri Dec 11' }
 		},
 		{
 			heading: 'Contract',

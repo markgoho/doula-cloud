@@ -45,7 +45,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 	it('says private pay when no Payer is recorded', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Private pay. No Payer is recorded.')).toBeVisible();
+		await expect.element(page.getByText('Private pay', { exact: true })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Record who pays' })).toBeVisible();
 	});
 

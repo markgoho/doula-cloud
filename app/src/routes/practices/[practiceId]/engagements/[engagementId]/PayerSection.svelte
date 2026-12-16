@@ -203,7 +203,7 @@
 		<Notice variant="error" message={read.state.message} />
 	{:else}
 		{#if periods.length === 0}
-			<Text text="Private pay. No Payer is recorded." />
+			<Text text="Private pay" />
 		{:else}
 			<ul class="payers">
 				{#each periods.map((entry) => latest(entry)) as item (item.id)}
@@ -374,8 +374,24 @@
 
 		.payers li {
 			display: grid;
+			justify-items: start;
 			gap: var(--space-1);
+			padding: var(--space-4);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
 			overflow-wrap: anywhere;
+		}
+
+		.payers li > span:not(.what) {
+			color: var(--color-on-surface-variant);
+		}
+
+		.check {
+			margin-block: var(--space-2);
+		}
+
+		.check p {
+			margin: 0;
 		}
 
 		.what {

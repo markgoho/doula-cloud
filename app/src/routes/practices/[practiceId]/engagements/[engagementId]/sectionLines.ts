@@ -138,8 +138,8 @@ export function visitsLine(input: VisitsInput): LineState {
 	if (input.read === 'loading' && !input.hasVisits) return { words: 'None yet' };
 	const waiting = unready(input.read);
 	if (waiting) return waiting;
-	if (input.next) return { words: `Next ${input.next.day}`, label: `Next ${input.next.day}, ${input.next.clock}` };
-	if (input.last) return { words: `Last ${input.last}` };
+	if (input.next) return { words: `Visit ${input.next.day}`, label: `Visit ${input.next.day}, ${input.next.clock}` };
+	if (input.last) return { words: `Last Visit ${input.last}` };
 	return { words: input.hasVisits ? 'None scheduled' : 'None yet' };
 }
 

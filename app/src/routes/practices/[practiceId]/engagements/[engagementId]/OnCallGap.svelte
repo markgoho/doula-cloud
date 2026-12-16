@@ -133,7 +133,7 @@
 	{:else if rows.length > 0}
 		<AvailableDoulaRows doulas={rows.slice(0, SHOWN_ROWS)} isTinted {busyId} onPut={put} onOffer={offer} />
 		{#if rows.length > SHOWN_ROWS}
-			<div><Button label="More Doulas" variant="text" onClick={() => offer()} /></div>
+			<div class="flush"><Button label="More Doulas" variant="text" onClick={() => offer()} /></div>
 		{/if}
 	{:else if reading.state === 'failed'}
 		<Notice variant="error" message="Who is available did not load." />
@@ -155,3 +155,9 @@
 {:else if cover.gaps.length > 0}
 	<Text text="Every Owner and Admin has been told." tone="muted" />
 {/if}
+
+<style>
+	.flush {
+		margin-inline-start: calc(-1 * var(--space-4));
+	}
+</style>
