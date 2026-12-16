@@ -23,6 +23,14 @@ describe('RecordFacts', () => {
 		await expect.element(page.getByText('Priya Raman, Bo Ng')).toBeVisible();
 	});
 
+	it('starts a value with its own words, so a match on its start still finds it', async () => {
+		await setup([{ label: 'Doulas', names: ['No Doula yet'] }]);
+
+		const value = page.getByRole('definition').element();
+
+		expect(value.textContent).toMatch(/^No Doula yet/);
+	});
+
 	it('draws a day as a time, with its lighter words after it', async () => {
 		await setup([{ label: 'Born', value: 'Aug 14, 2026', datetime: '2026-08-14', more: '3 weeks postpartum' }]);
 

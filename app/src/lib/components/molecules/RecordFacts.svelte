@@ -116,12 +116,7 @@
 			>
 				<dt id={fact.labelId} class:visually-hidden={isLed}>{fact.label}</dt>
 				<dd class:with-acts={fact.acts || isLed}>
-					{#if fact.icon}
-						<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'light'} /></span>
-					{:else if fact.lead}
-						<span class="lead">{@render fact.lead()}</span>
-					{/if}
-					{#if fact.rich}
+					{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'light'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{/if}{#if fact.rich}
 						{@render fact.rich()}
 					{:else if fact.names}
 						<span>{#each fact.names as name, index (index)}<span class="name">{name}</span>{#if index < fact.names.length - 1}<span>,&#32;</span>{/if}{/each}</span>
