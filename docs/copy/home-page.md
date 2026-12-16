@@ -19,7 +19,6 @@ This document is the copy for the day DoulaCloud opens. Until then the live page
 | Set up your practice, on `/`: the heading | No heading. The paragraph and the button stay |
 | Set up your practice, on `/pricing`: the heading | Join the waitlist |
 | `/support`: "DoulaCloud opened in January 2027." | Unchanged: it keeps "in a private pilot ... ahead of a public launch in January 2027" |
-| The picture of a client's record | Left out until it is retaken in the chosen look |
 
 ## The site's pages
 
@@ -195,5 +194,5 @@ Or write to me at hello@doula.cloud.
 - **No testimonial, no count, no logos** (ADR-0044).
 - **No HIPAA claim.** DoulaCloud signs no business associate agreement today (the Terms; ADR-0047's note of 2026-12-06).
 - **Nothing about working with no signal,** and nothing about free Credits for each further doula. Neither is built (`message.md`).
-- **No picture of the product** is named here. Whether the page shows a screen is #284's, and a screen it shows is the product on trunk with made-up names.
+- **The picture of a client's record** sits under the receipt: the product on trunk with made-up names, one doula's Practice, retaken in the chosen look (#3515). Its one line of copy is the alt text: "A client's record in DoulaCloud: Millie Boyd, 37 weeks, due Jan 4, with the phone number, next visit, invoice, contract and birth plan together." It carries no caption.
 - **The Practice Page** (`/p/<slug>/`) and the Care Plan are built and are left off. The list is the work every Practice does with every Client.

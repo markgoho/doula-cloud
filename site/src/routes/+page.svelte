@@ -78,6 +78,68 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		<div class="bill">
 			<PriceBill {price} {nothing} />
 		</div>
+		<div class="record">
+			<picture>
+				<source
+					media="(min-width: 40rem) and (prefers-color-scheme: dark)"
+					srcset="/record/record-wide-dark.avif"
+					type="image/avif"
+					width="1000"
+					height="690"
+				/>
+				<source
+					media="(min-width: 40rem) and (prefers-color-scheme: dark)"
+					srcset="/record/record-wide-dark.webp"
+					type="image/webp"
+					width="1000"
+					height="690"
+				/>
+				<source
+					media="(min-width: 40rem) and (prefers-color-scheme: dark)"
+					srcset="/record/record-wide-dark.png"
+					width="1000"
+					height="690"
+				/>
+				<source
+					media="(min-width: 40rem)"
+					srcset="/record/record-wide-light.avif"
+					type="image/avif"
+					width="1000"
+					height="690"
+				/>
+				<source
+					media="(min-width: 40rem)"
+					srcset="/record/record-wide-light.webp"
+					type="image/webp"
+					width="1000"
+					height="690"
+				/>
+				<source media="(min-width: 40rem)" srcset="/record/record-wide-light.png" width="1000" height="690" />
+				<source
+					media="(prefers-color-scheme: dark)"
+					srcset="/record/record-phone-dark.avif"
+					type="image/avif"
+					width="310"
+					height="760"
+				/>
+				<source
+					media="(prefers-color-scheme: dark)"
+					srcset="/record/record-phone-dark.webp"
+					type="image/webp"
+					width="310"
+					height="760"
+				/>
+				<source media="(prefers-color-scheme: dark)" srcset="/record/record-phone-dark.png" width="310" height="760" />
+				<source srcset="/record/record-phone-light.avif" type="image/avif" width="310" height="760" />
+				<source srcset="/record/record-phone-light.webp" type="image/webp" width="310" height="760" />
+				<img
+					src="/record/record-phone-light.png"
+					width="310"
+					height="760"
+					alt="A client's record in DoulaCloud: Millie Boyd, 37 weeks, due Jan 4, with the phone number, next visit, invoice, contract and birth plan together."
+				/>
+			</picture>
+		</div>
 	</section>
 
 	<div id="waitlist">
@@ -173,6 +235,23 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	.eyebrow {
 		color: var(--color-on-primary-container);
 		font-weight: var(--font-weight-semibold);
+	}
+
+	.record {
+		flex: 1 1 100%;
+		display: flex;
+		justify-content: center;
+		padding: clamp(var(--space-2), 3cqi, var(--space-5));
+		border-radius: var(--radius-card);
+		background-color: var(--color-surface-bright);
+	}
+
+	.record img {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+		/* tokens:ignore -- the wide picture's own width at 2x, 1000px */
+		max-inline-size: 62.5rem;
 	}
 
 	.does {
