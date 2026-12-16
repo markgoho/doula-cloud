@@ -4,7 +4,6 @@ import {
 	daysIn,
 	daysOf,
 	daysSpan,
-	daysTag,
 	daysWords,
 	ENTER_FROM_DAY,
 	ENTER_TO_DAY,
@@ -241,10 +240,6 @@ describe('the days in words', () => {
 		expect(daysWords({ from: '2026-12-28', to: '2027-01-03' }, EASTERN, NOW)).toBe('Mon Dec 28 to Sun Jan 3, 2027');
 	});
 
-	it('tags chosen days', () => {
-		expect(daysTag(days, EASTERN, NOW)).toBe('Days: Fri Nov 13 to Sat Dec 12');
-	});
-
 	it('says where a sentence puts the days, never breaking inside a day', () => {
 		expect(daysSpan(days, EASTERN, NOW)).toBe('from Fri\u{A0}Nov\u{A0}13 to Sat\u{A0}Dec\u{A0}12');
 		expect(daysSpan({ from: '2026-11-16', to: '2026-11-16' }, EASTERN, NOW)).toBe('on Mon\u{A0}Nov\u{A0}16');
@@ -269,10 +264,6 @@ describe('the current instant is the default when no instant is passed', () => {
 
 	it('says days from now', () => {
 		expect(daysWords(days, EASTERN)).toBe(daysWords(days, EASTERN, NOW));
-	});
-
-	it('tags days from now', () => {
-		expect(daysTag(days, EASTERN)).toBe(daysTag(days, EASTERN, NOW));
 	});
 
 	it('spans days from now', () => {

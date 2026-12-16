@@ -2,7 +2,8 @@
 	/*
 	 * One Client on the Clients page (ADR-0077): her avatar, her name, where
 	 * her care stands, the next Visit, the Doulas where there are several, and
-	 * at most one status pill saying what needs doing. The whole card opens
+	 * at most one status pill saying what needs doing, always on the line
+	 * under the name. The whole card opens
 	 * her record through the one link, her name, stretched over the card, so
 	 * the link's name stays hers and nothing else on the card is a control.
 	 * The other facts describe the link, so a screen reader hears them after
@@ -20,9 +21,9 @@
 		line?: string;
 		visit?: string;
 		/**
-		 * One more quiet line, such as what a search matched on.
+		 * Labeled facts, one to a line, such as what a search matched on.
 		 */
-		note?: string;
+		facts?: readonly { label: string; value: string }[];
 		onOpen?: () => void;
 		doulas?: readonly CardDoula[];
 		status?: Status;
@@ -33,10 +34,10 @@
 		linkId?: string;
 	}
 
-	let { href, name, line, visit, note, onOpen, doulas = [], status, clientId, linkId }: Properties = $props();
+	let { href, name, line, visit, facts = [], onOpen, doulas = [], status, clientId, linkId }: Properties = $props();
 
 	const uid = $props.id();
-	const hasFacts = $derived(Boolean(line || visit || note) || doulas.length > 0);
+	const hasFacts = $derived(Boolean(line || visit || facts.length > 0) || doulas.length > 0);
 	const parts = $derived(name.trim().split(/\s+/));
 	const firstName = $derived(parts[0]!);
 	const lastName = $derived(parts.length > 1 ? parts.at(-1)! : '');
@@ -55,7 +56,9 @@
 		{#if hasFacts}
 			<div id="{uid}-facts" class="facts">
 				{#if line}<span class="line">{line}</span>{/if}
-				{#if note}<span class="note">{note}</span>{/if}
+				{#each facts as fact (fact.label)}
+					<span class="fact"><span class="label">{fact.label}</span> {fact.value}</span>
+				{/each}
 				{#if visit}
 					<span class="visit"><Icon name="calendar-blank" size={16} /><span>{visit}</span></span>
 				{/if}
@@ -104,11 +107,9 @@
 		}
 
 		.head {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			justify-content: space-between;
-			gap: var(--space-1) var(--space-3);
+			display: grid;
+			justify-items: start;
+			gap: var(--space-1);
 		}
 
 		.name {
@@ -135,6 +136,15 @@
 			gap: var(--space-1);
 			color: var(--color-on-surface-variant);
 			min-inline-size: 0;
+		}
+
+		.label {
+			color: var(--color-on-surface-variant);
+		}
+
+		.fact {
+			color: var(--color-on-surface);
+			overflow-wrap: anywhere;
 		}
 
 		.visit,

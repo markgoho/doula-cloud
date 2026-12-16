@@ -52,7 +52,7 @@
 	import type { PageProps as PageProperties } from './$types';
 	import { forgetSearch, recallSearch, rememberSearch } from './searchMemory.js';
 	import { searchPage } from './searchPage.js';
-	import { addedMoreLine, careLine, matchedLine, moreLine } from './searchResult.js';
+	import { addedMoreLine, matchFacts, moreLine } from './searchResult.js';
 
 	// #501 (ADR-0017): +page.ts's load already decided, before this
 	// component mounted, whether the caller is a contractor Doula with
@@ -401,8 +401,7 @@
 								<ClientCard
 									href={resultHref(match.id)}
 									name={fullName(match)}
-									line={match.erasedAt ? undefined : matchedLine(match)}
-									note={careLine(match, practiceTimeZone())}
+									facts={matchFacts(match, practiceTimeZone())}
 									clientId={match.id}
 									onOpen={() => openedResult(match.id)}
 								/>

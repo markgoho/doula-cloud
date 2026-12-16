@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientSearchMatch } from '#lib/client.js';
-import { addedMoreLine, careLine, matchedLine, moreLine } from './searchResult.js';
+import { addedMoreLine, matchFacts, moreLine } from './searchResult.js';
 
 const eastern = 'America/New_York';
 
@@ -22,131 +22,70 @@ const two = [
 	{ engagementId: 'e2', kind: 'postpartum', status: 'completed', createdAt: '2024-10-12T15:00:00Z' }
 ];
 
-function completedPostpartum(doulaNames: string[]) {
-	return { kind: 'postpartum', state: 'completed', endedAt: '2025-08-20T15:00:00Z', doulaNames };
-}
+const valueOf = (facts: { label: string; value: string }[], label: string) => facts.find((fact) => fact.label === label)?.value;
+const careOf = (overrides: Partial<ClientSearchMatch>) => valueOf(matchFacts(match(overrides), eastern), 'Care');
 
-describe('matchedLine', () => {
-	it.each([
-		[{ matched: ['name'] }, 'Matched the name Millie Boyd'],
-		[{ matched: ['phone'] }, 'Matched the phone number'],
-		[{ matched: ['name', 'dateOfBirth'] }, 'Matched the name Millie Boyd and date of birth'],
-		[
-			{ matched: ['name', 'email', 'phone'] },
-			'Matched the name Millie Boyd, email address and phone number'
-		],
-		[{ matched: ['name'], matchedLegalName: true }, 'Matched the name Camille Boyd'],
-		[{ matched: [], partialName: true }, 'Matched part of the name'],
-		[{ matched: ['phone'], partialName: true }, 'Matched part of the name and phone number'],
-		[{ matched: [] }, 'Matched what was typed']
-	] as [Partial<ClientSearchMatch>, string][])('says %j in words', (overrides, words) => {
-		expect(matchedLine(match(overrides))).toBe(words);
-	});
-
-	it('names the name even when the title already is it', () => {
-		expect(matchedLine(match({ preferredName: '', matchedLegalName: true }))).toBe('Matched the name Camille Boyd');
-	});
-
-	it('names an ended care line\'s Doula beside its Clients of one name', () => {
-		const ended = { kind: 'postpartum', state: 'completed', endedAt: '2025-09-20T15:00:00Z', doulaNames: ['Rowan Petrosyan'] };
-		const two = [
-			{ engagementId: 'e1', kind: 'birth', status: 'completed', createdAt: '2025-05-12T15:00:00Z' },
-			{ engagementId: 'e2', kind: 'postpartum', status: 'completed', createdAt: '2025-07-12T15:00:00Z' }
-		];
-		expect(careLine(match({ createdAt: '2025-05-12T15:00:00Z', engagements: two, latestCare: ended }), eastern)).toBe(
-			'Client since May 2025 · 2 pieces of care, last: postpartum with Rowan Petrosyan, ended Sep 2025'
-		);
-	});
-});
-
-describe('careLine', () => {
+describe('matchFacts', () => {
 	const birth = { kind: 'birth', state: 'active', doulaNames: ['Priya Raman'] };
 
-	it('says no care yet when there is none', () => {
-		expect(careLine(match(), eastern)).toBe('Client since Sep 2024 · No care yet');
+	it.each([
+		[{ matched: ['name'] }, 'name'],
+		[{ matched: ['phone'] }, 'phone number'],
+		[{ matched: ['name', 'dateOfBirth'] }, 'name and date of birth'],
+		[{ matched: ['name', 'email', 'phone'] }, 'name, email address and phone number'],
+		[{ matched: ['name'], matchedLegalName: true }, 'legal name Camille Boyd'],
+		[{ matched: [], partialName: true }, 'part of the name'],
+		[{ matched: ['phone'], partialName: true }, 'part of the name and phone number'],
+		[{ matched: [] }, 'what was typed']
+	] as [Partial<ClientSearchMatch>, string][])('says what %j matched', (overrides, words) => {
+		const facts = matchFacts(match(overrides), eastern);
+		expect(valueOf(facts, 'Matched')).toBe(words);
 	});
 
-	it('says care that is active with its Doula', () => {
+	it('says since, and that there is no care yet', () => {
+		const facts = matchFacts(match(), eastern);
+		expect(valueOf(facts, 'Client since')).toBe('Sep 2024');
+		expect(valueOf(facts, 'Care')).toBe('None yet');
+	});
+
+	it('says active care with its Doula', () => {
 		const one = [{ engagementId: 'e1', kind: 'birth', status: 'active', createdAt: '2024-09-12T15:00:00Z' }];
-		expect(careLine(match({ engagements: one, latestCare: birth }), eastern)).toBe(
-			'Client since Sep 2024 · Birth care is active with Priya Raman'
-		);
+		const facts = matchFacts(match({ engagements: one, latestCare: birth }), eastern);
+		expect(valueOf(facts, 'Care')).toBe('Birth, active');
+		expect(valueOf(facts, 'Doula')).toBe('Priya Raman');
 	});
 
-	it('names no Doula when nobody is on it', () => {
-		expect(careLine(match({ latestCare: { ...birth, doulaNames: [] } }), eastern)).toBe(
-			'Client since Sep 2024 · Birth care is active'
-		);
+	it('says the phase the care is in', () => {
+		expect(careOf({ latestCare: { ...birth, state: 'intake' } })).toBe('Birth, in intake');
 	});
 
-	it('says the last care and when it ended', () => {
+	it('says ended care and when', () => {
 		const ended = { kind: 'postpartum', state: 'completed', endedAt: '2025-08-20T15:00:00Z', doulaNames: ['Bethany Kroll', 'Dee Lane'] };
-		expect(careLine(match({ latestCare: ended }), eastern)).toBe(
-			'Client since Sep 2024 · Last care: postpartum with Bethany Kroll and Dee Lane, ended Aug 2025'
-		);
+		const facts = matchFacts(match({ latestCare: ended }), eastern);
+		expect(valueOf(facts, 'Care')).toBe('Postpartum, ended Aug 2025');
+		expect(valueOf(facts, 'Doulas')).toBe('Bethany Kroll, Dee Lane');
 	});
 
 	it('says ended with no month when the ledger holds no day', () => {
-		const ended = { kind: 'birth', state: 'completed', doulaNames: ['Priya Raman'] };
-		expect(careLine(match({ latestCare: ended }), eastern)).toBe(
-			'Client since Sep 2024 · Last care: birth with Priya Raman, ended'
-		);
+		expect(careOf({ latestCare: { kind: 'birth', state: 'completed', doulaNames: [] } })).toBe('Birth, ended');
 	});
 
-	it('counts the pieces of care where there are two or more', () => {
-		const ended = completedPostpartum(['Bethany Kroll']);
-		expect(careLine(match({ engagements: two, latestCare: ended }), eastern)).toBe(
-			'Client since Sep 2024 · 2 pieces of care, last: postpartum with Bethany Kroll, ended Aug 2025'
-		);
-		expect(careLine(match({ engagements: two, latestCare: birth }), eastern)).toBe(
-			'Client since Sep 2024 · 2 pieces of care, birth care is active with Priya Raman'
-		);
+	it('counts the pieces of care and names every Doula of them, three and a count', () => {
+		const facts = matchFacts(match({ engagements: two, latestCare: birth, careDoulaNames: ['A', 'B', 'C', 'D', 'E'] }), eastern);
+		expect(valueOf(facts, 'Care')).toBe('2 pieces, last birth, active');
+		expect(valueOf(facts, 'Doulas')).toBe('A, B, C and 2 more');
 	});
 
-	it('says work asked for and waiting, where the Client has no care yet', () => {
-		expect(careLine(match({ waitingRequestKinds: ['birth', 'postpartum'] }), eastern)).toBe(
-			'Client since Sep 2024 · Birth and postpartum asked for, waiting for approval'
-		);
-	});
-
-	it('lists the kinds asked for birth first, whatever order they came in', () => {
-		expect(careLine(match({ waitingRequestKinds: ['postpartum', 'birth'] }), eastern)).toBe(
-			'Client since Sep 2024 · Birth and postpartum asked for, waiting for approval'
-		);
-	});
-
-	it('names the phase the care is in with the words the record header uses', () => {
-		const one = [{ engagementId: 'e1', kind: 'birth', status: 'intake', createdAt: '2024-09-12T15:00:00Z' }];
-		expect(careLine(match({ engagements: one, latestCare: { ...birth, state: 'intake' } }), eastern)).toBe(
-			'Client since Sep 2024 · Birth care is in intake with Priya Raman'
-		);
-	});
-
-	it('says work asked for after the care she has', () => {
-		const one = [{ engagementId: 'e1', kind: 'birth', status: 'active', createdAt: '2024-09-12T15:00:00Z' }];
-		expect(careLine(match({ engagements: one, latestCare: birth, waitingRequestKinds: ['postpartum'] }), eastern)).toBe(
-			'Client since Sep 2024 · Birth care is active with Priya Raman · Postpartum asked for, waiting for approval'
-		);
-	});
-
-	it('names every Doula of every piece of care, once, when there are two or more', () => {
-		const ended = completedPostpartum(['Kimiko Nakashima']);
-		expect(
-			careLine(
-				match({ engagements: two, latestCare: ended, careDoulaNames: ['Kimiko Nakashima', 'Rowan Petrosyan'] }),
-				eastern
-			)
-		).toBe('Client since Sep 2024 · 2 pieces of care, last: postpartum, ended Aug 2025 · Doulas: Kimiko Nakashima, Rowan Petrosyan');
-		expect(
-			careLine(match({ engagements: two, latestCare: birth, careDoulaNames: ['A', 'B', 'C', 'D', 'E'] }), eastern)
-		).toBe('Client since Sep 2024 · 2 pieces of care, birth care is active · Doulas: A, B, C and 2 more');
-		expect(careLine(match({ engagements: two, latestCare: birth, careDoulaNames: ['A'] }), eastern)).toBe(
-			'Client since Sep 2024 · 2 pieces of care, birth care is active · Doula: A'
-		);
+	it('says work waiting for approval, birth first, with no care yet', () => {
+		const facts = matchFacts(match({ waitingRequestKinds: ['postpartum', 'birth'] }), eastern);
+		expect(valueOf(facts, 'Waiting for approval')).toBe('Birth and Postpartum');
+		expect(valueOf(facts, 'Care')).toBeUndefined();
 	});
 
 	it('says an erased record was erased, and nothing else of it', () => {
-		expect(careLine(match({ erasedAt: '2026-12-02T15:00:00Z', latestCare: birth }), eastern)).toBe('Erased Dec 2, 2026');
+		expect(matchFacts(match({ erasedAt: '2026-12-02T15:00:00Z', latestCare: birth }), eastern)).toEqual([
+			{ label: 'Erased', value: 'Dec 2, 2026' }
+		]);
 	});
 });
 
