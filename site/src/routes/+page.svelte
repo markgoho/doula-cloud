@@ -12,7 +12,6 @@ The root is indexable (#368) and names itself canonical (#3066): the two
 agree, and the canonical folds UTM-tagged links into one URL.
 -->
 <script lang="ts">
-	import SiteMark from '#lib/components/SiteMark.svelte';
 	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
 	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 	import { homeStructuredDataTag } from '#lib/structuredData.js';
@@ -46,9 +45,9 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="MbvnhdqLauluFOdAKiUtNuHisLThCYam"></script>
 </svelte:head>
 
-<main class="teaser">
+<main>
+	<div class="hero">
 		<article class="letter stack-l">
-			<SiteMark />
 			<p class="eyebrow">Coming January 2027</p>
 			<h1>{headline}</h1>
 			<p>
@@ -63,51 +62,61 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			<p class="signature">Mark<br /><span>Building {PRODUCT_NAME}</span></p>
 		</article>
 
-	<WaitlistCard action={WAITLIST_FORM_ACTION} />
+		<WaitlistCard action={WAITLIST_FORM_ACTION} />
+	</div>
 </main>
 
 <style>
+	main {
+		padding-block: var(--space-4) var(--space-8);
+		padding-inline: max(var(--page-gutter), (100% - var(--page-wide)) / 2);
+	}
 
 	/* The sidebar pattern with the sidebar second in the source: the card
 	   takes a basis of its own and the letter takes the rest, until the
 	   letter would fall under half the row, and then the card wraps under
 	   it. */
-	.teaser {
-		padding-block: var(--space-10) var(--space-12);
-		/* tokens:ignore -- the card's own share of the row beside the
-		   letter's measure, which belongs to this one teaser and is no
-		   length the system reuses. */
-		padding-inline: max(var(--page-gutter), (100% - var(--measure) - 24rem) / 2);
+	.hero {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-10);
-		align-items: flex-start;
+		gap: var(--space-10) var(--space-12);
+		align-items: center;
+		padding: var(--space-12) clamp(var(--space-5), 4cqi, var(--space-12));
+		border-radius: var(--radius-panel);
+		background-color: var(--color-primary-container);
 	}
 
 	.letter {
 		flex-basis: 0;
 		flex-grow: 999;
-		min-inline-size: 55%;
+		min-inline-size: min(100%, 55%);
 		max-inline-size: var(--measure);
 	}
 
-	.teaser > :global(.card) {
-		flex-basis: 20rem;
+	.hero > :global(.card) {
+		/* tokens:ignore -- the card's own share of the row beside the
+		   letter's measure, which belongs to this one hero and is no
+		   length the system reuses. */
+		flex-basis: 22rem;
 		flex-grow: 1;
 	}
 
 	.eyebrow {
-		color: var(--color-primary);
+		color: var(--color-on-primary-container);
 		font-size: var(--text-label-size);
-		font-weight: var(--text-label-weight);
+		font-weight: var(--font-weight-semibold);
 		letter-spacing: var(--text-meta-tracking);
 	}
 
 	h1 {
-		font-size: var(--text-display-size);
+		/* tokens:ignore -- the hero headline's own size, past the display
+		   step, which belongs to this one page and is no step the system
+		   reuses. */
+		font-size: clamp(2.44140625rem, 1.5rem + 3.6cqi, 4rem);
 		font-weight: var(--text-display-weight);
-		line-height: var(--text-display-leading);
-		letter-spacing: var(--text-display-tracking);
+		line-height: 1.08;
+		letter-spacing: -0.035em;
+		overflow-wrap: anywhere;
 	}
 
 	.signature {
@@ -117,5 +126,9 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	.signature span {
 		color: var(--color-on-surface-variant);
 		font-weight: normal;
+	}
+
+	.hero :global(a) {
+		color: var(--color-on-primary-container);
 	}
 </style>

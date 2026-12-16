@@ -217,8 +217,8 @@ to leave it empty.
 		inline-size: 100%;
 		padding: var(--space-3);
 		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius);
-		background-color: var(--color-surface);
+		border-radius: var(--radius-field);
+		background-color: var(--color-surface-bright);
 		color: var(--color-on-surface);
 		font: inherit;
 	}
@@ -240,7 +240,8 @@ to leave it empty.
 		justify-self: start;
 		padding: var(--space-3) var(--space-5);
 		border: 0;
-		border-radius: var(--radius);
+		min-block-size: var(--hit-target-min);
+		border-radius: var(--radius-pill);
 		background-color: var(--color-primary);
 		color: var(--color-on-primary);
 		font: inherit;

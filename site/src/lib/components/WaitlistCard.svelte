@@ -86,8 +86,7 @@ not open yet. #366 records the address; `WAITLIST_FORM_ACTION` carries it.
 		max-inline-size: var(--page-measure, var(--measure));
 		margin-inline: auto;
 		padding: var(--space-6);
-		border: var(--border-thin) solid var(--color-outline-variant);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background-color: var(--color-surface-bright);
 	}
 
@@ -122,8 +121,8 @@ not open yet. #366 records the address; `WAITLIST_FORM_ACTION` carries it.
 	input {
 		padding: var(--space-3);
 		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius);
-		background-color: var(--color-surface);
+		border-radius: var(--radius-field);
+		background-color: var(--color-surface-bright);
 		color: var(--color-on-surface);
 		font: inherit;
 	}
@@ -131,7 +130,8 @@ not open yet. #366 records the address; `WAITLIST_FORM_ACTION` carries it.
 	button {
 		padding: var(--space-3) var(--space-5);
 		border: 0;
-		border-radius: var(--radius);
+		min-block-size: var(--hit-target-min);
+		border-radius: var(--radius-pill);
 		background-color: var(--color-primary);
 		color: var(--color-on-primary);
 		font: inherit;

@@ -42,11 +42,10 @@ describe('SearchPageFrame (#3082)', () => {
 		expect(document.querySelector('script[src*="pirsch"]')).toBeNull();
 	});
 
-	it('has the one h1, the body, a mark linking home, and the last-updated line', async () => {
+	it('has the one h1, the body, and the last-updated line', async () => {
 		await render(SearchPageFrame, { page: fixture, children: body });
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Fee fixture' })).toBeVisible();
 		await expect.element(testPage.getByText('The body.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'DoulaCloud' })).toHaveAttribute('href', '/');
 		await expect.element(testPage.getByText('Last updated')).toBeVisible();
 	});
 

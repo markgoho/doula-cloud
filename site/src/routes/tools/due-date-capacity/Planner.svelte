@@ -215,8 +215,8 @@ the visitor changes a field, and nothing leaves the page.
 		min-block-size: var(--space-12);
 		padding: var(--space-3);
 		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius);
-		background-color: var(--color-surface);
+		border-radius: var(--radius-field);
+		background-color: var(--color-surface-bright);
 		color: var(--color-on-surface);
 		font: inherit;
 	}
@@ -232,7 +232,8 @@ the visitor changes a field, and nothing leaves the page.
 	button {
 		padding: var(--space-3) var(--space-5);
 		border: 0;
-		border-radius: var(--radius);
+		min-block-size: var(--hit-target-min);
+		border-radius: var(--radius-pill);
 		background-color: var(--color-primary);
 		color: var(--color-on-primary);
 		font: inherit;
@@ -261,8 +262,7 @@ the visitor changes a field, and nothing leaves the page.
 	.result {
 		display: block;
 		padding: var(--space-4);
-		border: var(--border-thin) solid var(--color-outline-variant);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background-color: var(--color-surface-bright);
 	}
 

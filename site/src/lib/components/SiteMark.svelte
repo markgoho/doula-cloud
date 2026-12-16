@@ -10,10 +10,20 @@ The app's CloudMark draws the same two strokes (#1486), at 19px, 28px and
 is drawn here and not with CloudMark. Decorative, since the name is in the
 letter below it.
 -->
+<script lang="ts">
+	interface Properties {
+		// The mark's height in px; its width follows the viewBox's ratio.
+		height?: number;
+	}
+
+	let { height = 40 }: Properties = $props();
+	const width = $derived(Math.round((height * 86) / 40));
+</script>
+
 <svg
 	viewBox="48 76 202 94"
-	width="86"
-	height="40"
+	{width}
+	{height}
 	fill="none"
 	stroke-width="14"
 	stroke-linecap="round"

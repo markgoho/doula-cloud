@@ -16,7 +16,7 @@ is also a real route at /404, which is why it is noindexed and why
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<ReadingPage {title} markLinksHome>
+<ReadingPage {title}>
 	<p>You can go to the <a href="/">home page</a> or to <a href="/resources">resources</a>.</p>
 	<p>Or email me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
 </ReadingPage>

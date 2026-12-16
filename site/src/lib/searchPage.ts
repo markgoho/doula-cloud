@@ -55,6 +55,13 @@ export type SearchPageSectionKey = keyof typeof SEARCH_PAGE_SECTIONS;
 
 export const SEARCH_PAGE_SECTION_KEYS = Object.keys(SEARCH_PAGE_SECTIONS) as SearchPageSectionKey[];
 
+// The sections the header and the footer name: each once it has a page.
+export function sectionsWithPages(list: SearchPage[]): (typeof SEARCH_PAGE_SECTIONS)[SearchPageSectionKey][] {
+	return SEARCH_PAGE_SECTION_KEYS.filter((key) => pagesIn(key, list).length > 0).map(
+		(key) => SEARCH_PAGE_SECTIONS[key]
+	);
+}
+
 // A page's section follows from its path, so no page sits in two or none.
 export function sectionOf(path: string): SearchPageSectionKey {
 	const prefixed = SEARCH_PAGE_SECTION_KEYS.find((key) => {

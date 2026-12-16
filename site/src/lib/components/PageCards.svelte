@@ -53,11 +53,14 @@ columns as fit at a card's minimum, so it needs no media query (ADR-0024).
 		block-size: 100%;
 		box-sizing: border-box;
 		padding: var(--space-5);
-		border: var(--border-thin) solid var(--color-outline-variant);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background: var(--color-surface-bright);
 		color: var(--color-on-surface-variant);
 		text-decoration: none;
+	}
+
+	a:hover {
+		background-color: var(--color-primary-container);
 	}
 
 	a:hover .title {
@@ -65,6 +68,7 @@ columns as fit at a card's minimum, so it needs no media query (ADR-0024).
 	}
 
 	.kind {
+		color: var(--color-on-surface-muted);
 		font-size: var(--text-meta-size);
 		line-height: var(--text-meta-leading);
 	}
@@ -78,6 +82,7 @@ columns as fit at a card's minimum, so it needs no media query (ADR-0024).
 	}
 
 	.description {
+		color: var(--color-on-surface-variant);
 		font-size: var(--text-meta-size);
 		line-height: var(--text-meta-leading);
 	}

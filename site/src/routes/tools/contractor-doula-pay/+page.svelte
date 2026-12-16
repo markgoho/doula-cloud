@@ -80,8 +80,7 @@ calculator under it is added by script and reads the same pay.ts.
 <style>
 	.notice {
 		padding: var(--space-4);
-		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background-color: var(--color-surface-bright);
 	}
 

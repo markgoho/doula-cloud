@@ -4,10 +4,18 @@
 	// of the palette that has to be kept in step by hand -- which is what
 	// the Hugo layouts carried, because Hugo had no asset pipeline.
 	import '../../../app/src/lib/styles/app.css';
+	import { page } from '$app/state';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import SiteHeader from '#lib/components/SiteHeader.svelte';
 
 	let { children } = $props();
+
+	// A Practice's own page, /p/<slug>, is that Practice's and not a place
+	// to browse the site from.
+	const isPracticePage = $derived(page.url.pathname.startsWith('/p/'));
 </script>
+
+<SiteHeader hasSections={!isPracticePage} />
 
 {@render children()}
 
