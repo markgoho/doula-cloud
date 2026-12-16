@@ -31,7 +31,17 @@
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { startHref } from './new/intake.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
-	import { PaginatedList } from '#lib/paginatedList.svelte.js';
+	import { PaginatedList, type CursorPage } from '#lib/paginatedList.svelte.js';
+	import {
+		beginRefresh,
+		dropHeld,
+		heldRead,
+		hold,
+		holdKey,
+		isRefusedRead,
+		whenAtRest,
+		writesSoFar
+	} from '#lib/heldReads.svelte.js';
 	import type { LabeledValue } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
@@ -57,12 +67,26 @@
 	const isContractor = $derived(data?.isContractor ?? false);
 	// "Mine" is offered to a Doula who is not a contractor where another Doula holds the role (#2675),
 	// and only once she holds a live Client, or it could never match.
-	let hasMine = $state(false);
+	interface ClientsGates {
+		hasMine?: boolean;
+		hasAnyClient?: boolean;
+		doulas?: LabeledValue[];
+		everyDoula?: LabeledValue[];
+	}
+	const gatesKey = holdKey('clients-gates', []);
+	const heldGates = heldRead<ClientsGates>(gatesKey)?.value ?? {};
+	const gatesWrites = writesSoFar();
+	function holdGates(part: ClientsGates) {
+		hold(gatesKey, { ...heldRead<ClientsGates>(gatesKey)?.value, ...part }, gatesWrites);
+	}
+	let hasMine = $state(heldGates.hasMine ?? false);
 	$effect(() => {
 		const gate = data?.hasMine ?? Promise.resolve(true);
 		let isCurrent = true;
 		void gate.then((answer) => {
-			if (isCurrent) hasMine = answer;
+			if (!isCurrent) return;
+			hasMine = answer;
+			holdGates({ hasMine: answer });
 		});
 		return () => {
 			isCurrent = false;
@@ -71,12 +95,14 @@
 	const isOnMineByDefault = $derived(data?.opensOnMine ?? false);
 	const canNarrowToMine = $derived(!isContractor && (data?.isDoula ?? false) && (data?.hasOtherDoulas ?? true));
 	// Whether the Practice holds any Client record, which decides where "Add a Client" goes (#1609).
-	let hasAnyClient = $state<boolean>();
+	let hasAnyClient = $state<boolean | undefined>(heldGates.hasAnyClient);
 	$effect(() => {
 		const gate = data?.hasAnyClient ?? Promise.resolve(true);
 		let isCurrent = true;
 		void gate.then((answer) => {
-			if (isCurrent) hasAnyClient = answer;
+			if (!isCurrent) return;
+			hasAnyClient = answer;
+			holdGates({ hasAnyClient: answer });
 		});
 		return () => {
 			isCurrent = false;
@@ -84,9 +110,9 @@
 	});
 
 	// The Practice's Doulas for the Doula pill, read by +page.ts for an Owner or an Admin.
-	let doulas = $state.raw<LabeledValue[]>([]);
-	let everyDoula = $state.raw<LabeledValue[]>([]);
-	let isRosterLanded = $state(false);
+	let doulas = $state.raw<LabeledValue[]>(heldGates.doulas ?? []);
+	let everyDoula = $state.raw<LabeledValue[]>(heldGates.everyDoula ?? []);
+	let isRosterLanded = $state(heldGates.doulas !== undefined);
 	const canChooseDoula = $derived(data?.canChooseDoula ?? false);
 	$effect(() => {
 		const gate = Promise.all([data?.doulas ?? Promise.resolve([]), data?.everyDoula ?? data?.doulas ?? Promise.resolve([])]);
@@ -96,6 +122,7 @@
 			doulas = options;
 			everyDoula = roster;
 			isRosterLanded = true;
+			holdGates({ doulas: options, everyDoula: roster });
 		});
 		return () => {
 			isCurrent = false;
@@ -491,33 +518,72 @@
 		await loadFirstPage(appliedView());
 	}
 
+	interface HeldClients {
+		first: CursorPage<ClientListItem>;
+		pages: number;
+		total?: number;
+	}
+
+	// The writes count the rows on screen were read at; a page more is held only with rows no write has overtaken.
+	let shownAtWrites = 0;
+	function drawClients(view: ReturnType<typeof appliedView>, read: HeldClients, writes: number) {
+		shownAtWrites = writes;
+		shown = view;
+		clients.reset(read.first);
+		pagesLoaded = read.pages;
+		loadedKey = JSON.stringify(view);
+		shownTotal = read.total;
+		isDoulaUnknown = false;
+		isLoaded = true;
+		isRefreshing = false;
+		if (heldReturn) void restorePlace();
+	}
+
 	async function loadFirstPage(view: ReturnType<typeof appliedView>) {
 		const thisLoad = ++latestLoad;
-		isRefreshing = untrack(() => isLoaded);
+		const key = holdKey(`clients ${JSON.stringify(view)}`);
+		const writes = writesSoFar();
+		const held = untrack(() => isLoaded) ? undefined : heldRead<HeldClients>(key);
+		if (held) drawClients(view, held.value, writes);
+		const endRefresh = held ? beginRefresh() : undefined;
+		isRefreshing = !held && untrack(() => isLoaded);
 		error = '';
 		try {
-			const wanted = pagesToRestore(untrack(() => page.state.clientsPages));
+			const wanted = held ? held.value.pages : pagesToRestore(untrack(() => page.state.clientsPages));
 			let first = await loadClients(apiFetchWithSession, page.params.practiceId!, view);
 			const total = first.clientCount;
 			let pages = 1;
 			while (pages < wanted && first.hasMore && first.nextCursor) {
 				const next = await loadClients(apiFetchWithSession, page.params.practiceId!, { ...view, cursor: first.nextCursor });
-				if (thisLoad !== latestLoad) return;
+				if (thisLoad !== latestLoad) break;
 				first = { items: [...first.items, ...next.items], nextCursor: next.nextCursor, hasMore: next.hasMore };
 				pages += 1;
 			}
-			if (thisLoad !== latestLoad) return;
-			shown = view;
-			clients.reset(first);
-			pagesLoaded = pages;
-			loadedKey = JSON.stringify(view);
-			shownTotal = total;
-			isDoulaUnknown = false;
-			isLoaded = true;
-			isRefreshing = false;
-			if (heldReturn) void restorePlace();
+			if (thisLoad !== latestLoad) {
+				endRefresh?.('gone');
+				return;
+			}
+			const read: HeldClients = { first, pages, total };
+			hold(key, read, writes);
+			endRefresh?.('fresh');
+			if (held) {
+				whenAtRest(() => {
+					if (thisLoad === latestLoad) drawClients(view, read, writes);
+				});
+			} else {
+				drawClients(view, read, writes);
+			}
 		} catch (error_) {
-			if (thisLoad !== latestLoad) return;
+			if (thisLoad !== latestLoad) {
+				endRefresh?.('gone');
+				return;
+			}
+			if (held && !isRefusedRead(error_)) {
+				endRefresh?.('failed');
+				return;
+			}
+			endRefresh?.('gone');
+			dropHeld(key);
 			heldReturn = undefined;
 			// A Doula id the BFF refuses as malformed can never load: say what is wrong and offer the way out.
 			if (view.doula && error_ instanceof RefusalError && error_.status === 400) {
@@ -543,6 +609,7 @@
 		await clients.loadMore();
 		if (clients.items.length === before) return;
 		pagesLoaded += 1;
+		hold(holdKey(`clients ${JSON.stringify(shown)}`), { first: clients.page, pages: pagesLoaded, total: shownTotal } satisfies HeldClients, shownAtWrites);
 		if (!isLeaving) replaceState('', { clientsName: page.state.clientsName, clientsPages: pagesLoaded });
 	}
 

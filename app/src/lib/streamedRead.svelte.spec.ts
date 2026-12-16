@@ -5,9 +5,12 @@ import { jsonResponse } from './testResponse.js';
 const apiFetch = vi.hoisted(() => vi.fn());
 const didFollowSessionRefusal = vi.hoisted(() => vi.fn(async () => false));
 vi.mock('./api.js', () => ({ apiFetch, didFollowSessionRefusal }));
+const page = vi.hoisted(() => ({ url: new URL('http://localhost/practices/p-1/invoices') }));
+vi.mock('./appState.svelte.js', () => ({ page }));
 
 const { Streamed, bothRead, mapRead, streamRead } = await import('./streamedRead.svelte.js');
 type StreamedRead<Value> = import('./streamedRead.svelte.js').StreamedRead<Value>;
+const { heldRead, heldReadState, hold, holdKey, writesSoFar } = await import('./heldReads.svelte.js');
 
 afterEach(() => {
 	apiFetch.mockReset();
@@ -254,5 +257,95 @@ describe('Streamed', () => {
 		expect(streamed.failure).toBeUndefined();
 		expect(streamed.value).toBe(4);
 		stop();
+	});
+});
+
+/**
+A held `Streamed` (#3603), as a screen opened again would build one.
+*/
+function followHeld<Value>(read: Promise<StreamedRead<Value>>) {
+	let streamed!: InstanceType<typeof Streamed<Value>>;
+	const stop = $effect.root(() => {
+		streamed = new Streamed(() => read, { hold: 'list', holdSearch: [] });
+	});
+	flushSync();
+	return { streamed, stop };
+}
+
+describe('a held Streamed (#3603)', () => {
+	it('holds what its read lands', async () => {
+		const { streamed, stop } = followHeld(landed(1));
+		await vi.waitFor(() => expect(streamed.value).toBe(1));
+
+		expect(heldRead(holdKey('list', []))).toEqual({ value: 1 });
+		stop();
+	});
+
+	it('draws what was held at once, then the read behind it', async () => {
+		hold(holdKey('list', []), 1, writesSoFar());
+		const behind = Promise.withResolvers<StreamedRead<number>>();
+
+		const { streamed, stop } = followHeld(behind.promise);
+
+		expect(streamed.value).toBe(1);
+		expect(heldReadState.refreshing).toBe(1);
+		behind.resolve({ isLoaded: true, value: 2 });
+		await vi.waitFor(() => expect(streamed.value).toBe(2));
+		expect(streamed.isPending).toBe(false);
+		expect(heldReadState.refreshing).toBe(0);
+		stop();
+	});
+
+	it('draws nothing behind a person typing once the screen has closed', async () => {
+		hold(holdKey('list', []), 1, writesSoFar());
+		const field = document.createElement('textarea');
+		document.body.append(field);
+		field.focus();
+		const { streamed, stop } = followHeld(landed(2));
+		await vi.waitFor(() => expect(heldRead(holdKey('list', []))).toEqual({ value: 2 }));
+
+		stop();
+		field.blur();
+		await new Promise((settled) => setTimeout(settled, 20));
+
+		expect(streamed.value).toBe(1);
+		field.remove();
+	});
+
+	it('keeps what was held when the read behind it fails, and says it may be out of date', async () => {
+		hold(holdKey('list', []), 1, writesSoFar());
+
+		const { streamed, stop } = followHeld<number>(Promise.resolve({ isLoaded: false }));
+
+		await vi.waitFor(() => expect(heldReadState.isOutOfDate).toBe(true));
+		expect(streamed.value).toBe(1);
+		expect(streamed.failure).toBeUndefined();
+		stop();
+	});
+
+	it('drops what was held when the read behind it is refused', async () => {
+		hold(holdKey('list', []), 1, writesSoFar());
+
+		const { streamed, stop } = followHeld<number>(refused(403));
+
+		await vi.waitFor(() => expect(streamed.failure).toBe('refused'));
+		expect(streamed.value).toBeUndefined();
+		expect(heldRead(holdKey('list', []))).toBeUndefined();
+		stop();
+	});
+
+	it('ends its refresh when the screen closes first, and while the browser is sent elsewhere', async () => {
+		hold(holdKey('list', []), 1, writesSoFar());
+		didFollowSessionRefusal.mockImplementation(async () => true);
+
+		const { stop } = followHeld<number>(Promise.resolve({ isLoaded: false, response: new Response('', { status: 401 }) }));
+		await vi.waitFor(() => expect(didFollowSessionRefusal).toHaveBeenCalled());
+		await vi.waitFor(() => expect(heldReadState.refreshing).toBe(0));
+		stop();
+
+		const { stop: close } = followHeld<number>(new Promise(() => {}));
+		expect(heldReadState.refreshing).toBe(1);
+		close();
+		expect(heldReadState.refreshing).toBe(0);
 	});
 });

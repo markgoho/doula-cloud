@@ -8,7 +8,7 @@ import Skeleton from './Skeleton.svelte';
 
 interface SetupOptions {
 	lines?: number;
-	variant?: 'row' | 'text' | 'heading';
+	variant?: 'row' | 'text' | 'heading' | 'section' | 'entry';
 	label?: string;
 }
 
@@ -30,6 +30,26 @@ async function setup({ lines, variant, label = 'Loading Clients' }: SetupOptions
 }
 
 describe('Skeleton', () => {
+	// The Overview's rows (#3603): a ListRow is a circle beside a name and a status, at least a hit target tall.
+	it('reserves a ListRow per line in the entry variant, each with its circle and two lines', async () => {
+		const { bars, barHeight } = await setup({ lines: 2, variant: 'entry' });
+		const drawn = await bars();
+
+		expect(drawn).toHaveLength(2);
+		expect(drawn[0].querySelectorAll('i')).toHaveLength(3);
+		expect(await barHeight()).toBeGreaterThanOrEqual(44);
+	});
+
+	it("reserves a section heading's line in the section variant, shorter than a page title's", async () => {
+		const { barHeight: sectionHeight } = await setup({ lines: 1, variant: 'section' });
+		const section = await sectionHeight();
+		cleanup();
+		const { barHeight } = await setup({ lines: 1, variant: 'heading' });
+
+		expect(section).toBeGreaterThan(20);
+		expect(await barHeight()).toBeGreaterThan(section);
+	});
+
 	it('announces what is loading, rather than only that something is', async () => {
 		const { placeholder } = await setup({ label: 'Loading the Client list' });
 		await expect.element(placeholder).toBeVisible();

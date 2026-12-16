@@ -68,8 +68,8 @@
 				failure = await apiErrorMessage(response);
 				return;
 			}
-			// The Practice's layout load reads the session on every
-			// navigation, so it finds nothing due and lets her in. The
+			// The Practice's layout load reads the session again after any
+			// write (#3603), so it finds nothing due and lets her in. The
 			// landing page says what she did (#1710): she agreed for the
 			// whole Practice, and nobody else there is asked again.
 			await gotoWithOutcome(

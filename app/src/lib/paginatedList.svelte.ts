@@ -237,6 +237,13 @@ export class PaginatedList<Item> {
 	}
 
 	/**
+	 * The rows so far as one page, to be held and drawn again (#3603).
+	 */
+	get page(): CursorPage<Item> {
+		return { items: $state.snapshot(this.items) as Item[], nextCursor: this.#cursor, hasMore: this.hasMore };
+	}
+
+	/**
 	 * The rows, or `undefined` while none has landed. See
 	 * `DeferredPaginatedList`, which is the only view that exposes it.
 	 */

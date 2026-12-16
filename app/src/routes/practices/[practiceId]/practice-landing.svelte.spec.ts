@@ -1,8 +1,9 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { jsonResponse } from '#lib/testResponse.js';
+import { heldReadState } from '#lib/heldReads.svelte.js';
 import { EVERY_ROLE_SENTENCE } from '#lib/roles.js';
 import Page from './+page.svelte';
 // The Skeleton reserves a line of body copy with `var(--text-body-size)`,
@@ -880,5 +881,42 @@ describe('the Practice landing page', () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
+	});
+});
+
+// #3603: a return to the Overview draws what it held at once, and reads again behind it.
+describe('the Overview opened again', () => {
+	it('draws what it last read in its first frame, while it reads again', async () => {
+		await setup({ overrides: { 'awaiting-reply': awaitingOne } });
+		await expect.element(row('Priya Natarajan', '2 new messages')).toBeVisible();
+		cleanup();
+		apiFetchWithSession.mockImplementation(() => new Promise(() => {}));
+
+		await render(Page, {});
+
+		await expect.element(row('Priya Natarajan', '2 new messages')).toBeVisible();
+		expect(testPage.getByRole('status', { name: 'Loading your Practice' }).elements()).toHaveLength(0);
+	});
+
+	it('keeps what it held, said to be out of date, when the read behind it fails', async () => {
+		await setup({ overrides: { 'awaiting-reply': awaitingOne } });
+		await expect.element(row('Priya Natarajan', '2 new messages')).toBeVisible();
+		cleanup();
+
+		await setup({ overrides: { 'awaiting-reply': jsonResponse({ title: 'Unavailable' }, 503), invoices: jsonResponse({ title: 'Unavailable' }, 503) } });
+
+		await vi.waitFor(() => expect(heldReadState.isOutOfDate).toBe(true));
+		await expect.element(row('Priya Natarajan', '2 new messages')).toBeVisible();
+		expect(testPage.getByText(/Could not load/).elements()).toHaveLength(0);
+	});
+
+	it('draws the shape of the Overview on a first visit: the day, the sections, the panel', async () => {
+		apiFetchWithSession.mockImplementation(() => new Promise(() => {}));
+		pageState.data = { session: { practiceId: 'practice-1', practiceName: 'Riverside', roles: ['owner'], timezone: 'America/New_York', staffId: 's-1' } };
+
+		await render(Page, {});
+
+		await expect.element(testPage.getByRole('status', { name: 'Loading your Practice' })).toBeInTheDocument();
+		await expect.element(testPage.getByText(/^[A-Z][a-z]+day, [A-Z][a-z]+ \d+$/)).toBeVisible();
 	});
 });

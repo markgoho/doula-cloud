@@ -7,7 +7,7 @@
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
-	const schedule = new Streamed(() => data.read);
+	const schedule = new Streamed(() => data.read, { hold: 'schedule' });
 	$effect(() => _forgetRoster);
 
 	// A read that may work a second time is said inside the screen, beside

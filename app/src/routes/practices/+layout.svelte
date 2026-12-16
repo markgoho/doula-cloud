@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { afterNavigate, goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -12,7 +12,8 @@
 	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
-	import { PRACTICE_SESSION_DEPENDENCY } from '#lib/practiceSession.js';
+	import { PRACTICE_SESSION_DEPENDENCY, practiceDetour } from '#lib/practiceSession.js';
+	import { heldReadState } from '#lib/heldReads.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -40,7 +41,23 @@
 
 	// The list a record was reached from is forgotten once the reader leaves
 	// the record, so a later record reached another way marks Clients.
+	// The Practice session is read once per Practice (#3603): again after any write, which may change it,
+	// and a move inside it is checked here.
+	let writesSeen = untrack(() => heldReadState.writes);
+	$effect(() => {
+		const writes = heldReadState.writes;
+		if (writes === writesSeen) return;
+		writesSeen = writes;
+		void untrack(() => invalidate(PRACTICE_SESSION_DEPENDENCY));
+	});
+	$effect(() => {
+		if (practiceSession === undefined || practiceId === undefined) return;
+		const detour = practiceDetour(practiceId, page.url.pathname, practiceSession);
+		if (detour !== undefined) void goto(detour, { replaceState: true });
+	});
+
 	afterNavigate(({ to }) => {
+		heldReadState.isOutOfDate = false;
 		if (!to?.url.pathname.includes('/engagements/')) recordOrigin.list = undefined;
 	});
 
@@ -222,6 +239,7 @@
 	accountHref={resolve('/(person)/account')}
 	onOpenFeedback={() => feedback?.open()}
 	signOut={handleSignOut}
+	isRefreshing={heldReadState.refreshing > 0}
 >
 	<!--
 		Keyed on the Practice (#2272): a move from one Practice's screen to
@@ -230,6 +248,11 @@
 		kept the first Practice's Clients and activity under the second's
 		name. A new Practice is a new page, mounted from nothing.
 	-->
+	{#if heldReadState.isOutOfDate}
+		<div class="out-of-date">
+			<Notice variant="status" message="This page may be out of date. It could not be refreshed." />
+		</div>
+	{/if}
 	{#if isSessionRefused}
 		<stack-l class="session-refused" space="var(--space-related)">
 			<Notice variant="error" message="We could not load this Practice's details." />
@@ -262,7 +285,8 @@
 
 <style>
 	@layer components {
-		.session-refused {
+		.session-refused,
+		.out-of-date {
 			padding-block-start: var(--space-section);
 			padding-inline: var(--page-gutter);
 		}

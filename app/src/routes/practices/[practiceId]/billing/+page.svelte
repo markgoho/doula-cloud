@@ -6,7 +6,7 @@
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
-	const balance = new Streamed(() => data.read);
+	const balance = new Streamed(() => data.read, { hold: 'credits' });
 </script>
 
 {#snippet nothing()}{/snippet}

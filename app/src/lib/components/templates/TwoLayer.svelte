@@ -30,6 +30,7 @@
 	import PageReadPending from '#lib/components/molecules/PageReadPending.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import { LOADED_PAGE, type PageReadState, type PageTitling } from '#lib/pageRead.svelte.js';
 
 	interface Properties extends PageTitling {
@@ -77,6 +78,11 @@
 		*/
 		listLabel: string;
 		read?: PageReadState;
+		/**
+		What the head draws under the title while the read loads: only what is
+		known without it, such as the day.
+		*/
+		pendingIntro?: Snippet;
 	}
 
 	let {
@@ -91,7 +97,8 @@
 		isPanelAlwaysShown = false,
 		listHref,
 		listLabel,
-		read = LOADED_PAGE
+		read = LOADED_PAGE,
+		pendingIntro
 	}: Properties = $props();
 </script>
 
@@ -104,6 +111,11 @@
 				<PageHeader {title} {actions} />
 				{#if intro}
 					<div class="intro">{@render intro()}</div>
+				{/if}
+			{:else if read.status === 'loading'}
+				<PageHeader {title} />
+				{#if pendingIntro}
+					<div class="intro">{@render pendingIntro()}</div>
 				{/if}
 			{:else}
 				<PageReadPending {title} {read} skeleton="row" inHeaderRow />
@@ -127,6 +139,23 @@
 			{/if}
 		{:else if read.status === 'failed'}
 			<div class="list"><Notice variant="error" message={read.message} /></div>
+		{:else}
+			<div class="list" role="status" aria-busy="true" aria-label={read.label}>
+				<stack-l space="var(--space-group)">
+					{#each [4, 2] as rows, section (section)}
+						<stack-l space="var(--space-1)">
+							<Skeleton variant="section" lines={1} />
+							<Skeleton variant="entry" lines={rows} />
+						</stack-l>
+					{/each}
+				</stack-l>
+			</div>
+			<div class="panel">
+				<stack-l space="var(--space-group)">
+					<Skeleton variant="entry" lines={1} />
+					<Skeleton variant="text" lines={3} />
+				</stack-l>
+			</div>
 		{/if}
 	</div>
 </div>

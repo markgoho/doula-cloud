@@ -1,7 +1,8 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
+import { noteWrite } from '#lib/heldReads.svelte.js';
 import { findDuplicateIds } from '#lib/duplicateIds.js';
 import { gotoWithOutcome } from '#lib/outcome.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
@@ -261,5 +262,51 @@ describe('staff screen', () => {
 
 		expect(document.querySelectorAll('[id]').length).toBeGreaterThan(0);
 		expect(findDuplicateIds(document)).toEqual([]);
+	});
+});
+
+// #3603: a return to Staff draws the roster it held at once, and reads again behind it.
+describe('Staff opened again', () => {
+	it('draws the roster it last read in its first frame, while it reads again', async () => {
+		await setup();
+		cleanup();
+		apiFetchWithSession.mockImplementation(() => new Promise(() => {}));
+
+		await render(Page, {});
+
+		await expect.element(testPage.getByRole('link', { name: ownerMember.name })).toBeVisible();
+	});
+
+	it('draws no answer behind it that a write has overtaken', async () => {
+		await setup();
+		cleanup();
+		const behind = Promise.withResolvers<Response>();
+		apiFetchWithSession.mockImplementation(() => behind.promise);
+		await render(Page, {});
+		await expect.element(testPage.getByText(liveInvitation!.address, { exact: true })).toBeVisible();
+
+		noteWrite('/api/practices/practice-1/staff/invitations');
+		behind.resolve(jsonResponse({ members, invitations: { items: [lapsedInvitation], hasMore: false } }));
+		await new Promise((settled) => setTimeout(settled, 20));
+
+		await expect.element(testPage.getByText(liveInvitation!.address, { exact: true })).toBeVisible();
+	});
+
+	it('keeps the roster when the read behind it fails', async () => {
+		await setup();
+		cleanup();
+
+		await setup({ listOk: false, listResponse: jsonResponse({ title: 'Unavailable' }, 503) });
+
+		await expect.element(testPage.getByRole('link', { name: ownerMember.name })).toBeVisible();
+	});
+
+	it('drops the roster when the read behind it is refused', async () => {
+		await setup();
+		cleanup();
+
+		await setup({ listOk: false, listResponse: jsonResponse({ title: 'Forbidden' }, 403) });
+
+		await expect.element(testPage.getByRole('link', { name: ownerMember.name })).not.toBeInTheDocument();
 	});
 });

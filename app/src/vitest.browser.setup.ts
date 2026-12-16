@@ -6,3 +6,8 @@
  * rules: a spec that wants the real cascade imports `app.css` itself.
  */
 import '#lib/styles/layers.css';
+import { afterEach } from 'vitest';
+import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
+
+// What one spec's pages read is never drawn by the next (#3603).
+afterEach(forgetHeldReads);

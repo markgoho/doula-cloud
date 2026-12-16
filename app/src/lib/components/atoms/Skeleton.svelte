@@ -5,9 +5,10 @@
 		*/
 		lines?: number;
 		/**
-		`row` reserves a table row's height, `text` a line of body copy, `heading` a page title's line.
+		`row` reserves a table row's height, `text` a line of body copy, `heading` a page title's line,
+		`section` a section heading's line, and `entry` a `ListRow`: a circle beside a name and a status.
 		*/
-		variant?: 'row' | 'text' | 'heading';
+		variant?: 'row' | 'text' | 'heading' | 'section' | 'entry';
 		/**
 		What is loading, announced politely. "Loading" alone tells a screen-reader user nothing.
 		Left out only for a second region of one load whose first Skeleton already announces it,
@@ -46,7 +47,9 @@
 	class={variant}
 >
 	{#each { length: lines }, line (line)}
-		<span aria-hidden="true"></span>
+		<span aria-hidden="true">
+			{#if variant === 'entry'}<i></i><i></i><i></i>{/if}
+		</span>
 	{/each}
 </div>
 
@@ -154,6 +157,49 @@
 		.heading span {
 			block-size: calc(var(--text-heading-lg-size) * var(--text-heading-lg-leading));
 			inline-size: 40%;
+		}
+
+		/* One line of `Heading`'s `section` variant. */
+		.section span {
+			block-size: calc(var(--text-subheading-size) * var(--text-subheading-leading));
+			inline-size: 30%;
+		}
+
+		/* A `ListRow` as it stands: its padding, its circle, and a name and a
+		   status, each a line box of a label's leading with a bar the height
+		   of the type, so the rows that land take the same space. */
+		.entry {
+			gap: 0;
+		}
+
+		.entry span {
+			display: grid;
+			grid-template-columns: var(--avatar-size-md) minmax(0, 1fr);
+			align-items: center;
+			column-gap: var(--space-3);
+			min-block-size: var(--hit-target-min);
+			padding: var(--space-2) var(--space-3);
+			font-size: var(--text-label-size);
+			line-height: var(--text-label-leading);
+			background-color: transparent;
+		}
+
+		.entry i {
+			display: block;
+			block-size: 1lh;
+			background: linear-gradient(var(--color-surface-container-high), var(--color-surface-container-high)) no-repeat
+				0 50% / 60% var(--text-label-size);
+		}
+
+		.entry i:first-child {
+			grid-row: span 2;
+			block-size: var(--avatar-size-md);
+			background: var(--color-surface-container-high);
+			border-radius: var(--radius-pill);
+		}
+
+		.entry i:last-child {
+			background-size: 40% var(--text-label-size);
 		}
 	}
 </style>

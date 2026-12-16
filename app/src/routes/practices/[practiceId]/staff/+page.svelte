@@ -3,6 +3,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { beginRefresh, dropHeld, heldRead, hold, holdKey, whenAtRest, writesSoFar } from '#lib/heldReads.svelte.js';
 	import { loadStaff, revokeInvitation, type InvitationSummary, type StaffSummary } from '#lib/staff.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
@@ -44,7 +45,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	// as its Error's cause; a read that never reached the server carries
 	// none and is ours. The refusal codes with a page of their own (a
 	// second factor, a Practice being deleted) are caught by the Practice
-	// layout's own read before this one runs (`errorPage.ts`).
+	// layout's own read when the Practice opens, and by `api.ts` after.
 	let failure = $state<ErrorKind>();
 	let isLoaded = $state(false);
 
@@ -66,14 +67,41 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 		return [first, rest.at(-1) ?? ''];
 	}
 
+	type Roster = Awaited<ReturnType<typeof loadStaff>>;
+
+	function drawRoster(roster: Roster) {
+		members = roster.members;
+		invitations.reset(roster.invitations);
+		isLoaded = true;
+	}
+
+	// Held for a return visit (#3603, ADR-0078): drawn at once, read again behind it.
 	async function loadRoster() {
+		const key = holdKey('staff', []);
+		const writes = writesSoFar();
+		const held = isLoaded ? undefined : heldRead<Roster>(key);
+		if (held) drawRoster(held.value);
+		const endRefresh = held ? beginRefresh() : undefined;
 		try {
 			const roster = await loadStaff(apiFetchWithSession, page.params.practiceId!);
-			members = roster.members;
-			invitations.reset(roster.invitations);
-			isLoaded = true;
+			hold(key, roster, writes);
+			endRefresh?.('fresh');
+			if (held) {
+				whenAtRest(() => {
+					if (writes === writesSoFar()) drawRoster(roster);
+				});
+			} else {
+				drawRoster(roster);
+			}
 		} catch (error_) {
 			const status = error_ instanceof Error ? error_.cause : undefined;
+			if (held && (typeof status !== 'number' || ![401, 403, 404].includes(status))) {
+				endRefresh?.('failed');
+				return;
+			}
+			endRefresh?.('gone');
+			dropHeld(key);
+			isLoaded = false;
 			failure = typeof status === 'number' ? errorKindForStatus(status) : 'problem';
 		}
 	}

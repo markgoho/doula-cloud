@@ -1,3 +1,5 @@
+import { resolve } from '$app/paths';
+
 /**
  * The name `practices/[practiceId]/+layout.ts`'s `load` declares with
  * `depends`, so an act that changes what the Practice session says can
@@ -29,4 +31,29 @@ export function sessionHeldFor<Session extends { practiceId: string }>(practiceI
 
 export function forgetSessionRead(): void {
 	lastRead.session = undefined;
+}
+
+/**
+ * Where a Practice session sends a person instead of `pathname`, or nothing.
+ *
+ * A Practice mid-deletion sends everyone to its deletion screen, the one
+ * route the lockout leaves open regardless of role (staffauth.Middleware's
+ * isPracticeSessionRoute): an Owner lands on the restore screen and every
+ * other role on that screen's own "Only a Practice Owner..." notice,
+ * instead of every other route refusing one 403 at a time (#871).
+ *
+ * #1549: an Owner whose Practice waits on her agreement sees the one screen
+ * that asks, before anything else here. Deletion stays one press away from
+ * it (ADR-0048), so its screen is let through too.
+ */
+export function practiceDetour(
+	practiceId: string,
+	pathname: string,
+	session: { pendingDeletion?: boolean; agreementDue?: readonly unknown[] }
+): string | undefined {
+	const deletion = resolve('/practices/[practiceId]/settings/delete', { practiceId });
+	if (pathname !== deletion && session.pendingDeletion) return deletion;
+	const agreement = resolve('/practices/[practiceId]/agreement', { practiceId });
+	if (pathname !== agreement && pathname !== deletion && (session.agreementDue?.length ?? 0) > 0) return agreement;
+	return undefined;
 }
