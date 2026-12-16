@@ -11,6 +11,9 @@ changes a field, and nothing leaves the page.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import TextInput from '$ui/atoms/TextInput.svelte';
+	import LabeledField from '$ui/molecules/LabeledField.svelte';
+	import RadioGroup from '$ui/molecules/RadioGroup.svelte';
 	import {
 		clampClients,
 		dollarsToCents,
@@ -24,24 +27,29 @@ changes a field, and nothing leaves the page.
 	} from './pay.js';
 
 	let isReady = $state(false);
-	let typedFee = $state(0);
+	let typedFee = $state('0');
 	let splitKind = $state<SplitKind>('percent');
-	let typedPercent = $state(0);
-	let typedFlat = $state(0);
-	let typedClients = $state(1);
+	let typedPercent = $state('0');
+	let typedFlat = $state('0');
+	let typedClients = $state('1');
 
 	onMount(() => {
 		isReady = true;
 	});
 
-	const feeCents = $derived(dollarsToCents(typedFee));
+	// An empty box is not a zero: `valueAsNumber` read it as NaN, and the
+	// arithmetic in pay.ts already answers NaN.
+	const numberOf = (text: string) => (text.trim() === '' ? NaN : Number(text));
+
+	const clients = $derived(numberOf(typedClients));
+	const feeCents = $derived(dollarsToCents(numberOf(typedFee)));
 	const split = $derived<Split>(
 		splitKind === 'percent'
-			? { kind: 'percent', value: percentToBasisPoints(typedPercent) }
-			: { kind: 'flat', value: dollarsToCents(typedFlat) }
+			? { kind: 'percent', value: percentToBasisPoints(numberOf(typedPercent)) }
+			: { kind: 'flat', value: dollarsToCents(numberOf(typedFlat)) }
 	);
-	const pay = $derived(payPerMonth(feeCents, split, typedClients));
-	const isOverLimit = $derived(Math.trunc(typedClients) > MAX_CLIENTS);
+	const pay = $derived(payPerMonth(feeCents, split, clients));
+	const isOverLimit = $derived(Math.trunc(clients) > MAX_CLIENTS);
 	const isFlatOver = $derived(isFlatOverFee(feeCents, split));
 </script>
 
@@ -49,94 +57,86 @@ changes a field, and nothing leaves the page.
 	<p>The calculator needs JavaScript turned on. The example above shows the arithmetic.</p>
 {:else}
 	<stack-l>
-		<div class="field">
-			<label for="fee">Package fee for one client</label>
-			<p id="fee-hint" class="hint">In dollars</p>
-			<input
-				id="fee"
-				type="number"
-				inputmode="decimal"
-				min="0"
-				step="0.01"
-				value={typedFee}
-				aria-describedby="fee-hint"
-				oninput={(event) => {
-					typedFee = event.currentTarget.valueAsNumber;
-				}}
-			/>
-		</div>
+		<LabeledField id="fee" label="Package fee for one client" hint="In dollars" width={10}>
+			{#snippet children({ id, describedBy, width })}
+				<TextInput
+					{id}
+					{describedBy}
+					{width}
+					type="number"
+					inputmode="decimal"
+					min={0}
+					step={0.01}
+					value={typedFee}
+					onInput={(next) => (typedFee = next)}
+				/>
+			{/snippet}
+		</LabeledField>
 
-		<fieldset>
-			<legend>How the contractor is paid</legend>
-			<stack-l>
-				<div class="choice">
-					<input id="split-percent" type="radio" name="split" value="percent" bind:group={splitKind} />
-					<label for="split-percent">A percentage of the fee</label>
-				</div>
-				<div class="choice">
-					<input id="split-flat" type="radio" name="split" value="flat" bind:group={splitKind} />
-					<label for="split-flat">A flat amount for each client</label>
-				</div>
-			</stack-l>
-		</fieldset>
+		<RadioGroup
+			name="split"
+			legend="How the contractor is paid"
+			options={[
+				{ value: 'percent', label: 'A percentage of the fee' },
+				{ value: 'flat', label: 'A flat amount for each client' }
+			]}
+			value={splitKind}
+			onChange={(next) => (splitKind = next)}
+		/>
 
 		{#if splitKind === 'percent'}
-			<div class="field">
-				<label for="percent">Percentage to the contractor</label>
-				<p id="percent-hint" class="hint">From 0 to 100</p>
-				<input
-					id="percent"
-					type="number"
-					inputmode="decimal"
-					min="0"
-					max="100"
-					step="any"
-					value={typedPercent}
-					aria-describedby="percent-hint"
-					oninput={(event) => {
-						typedPercent = event.currentTarget.valueAsNumber;
-					}}
-				/>
-			</div>
+			<LabeledField id="percent" label="Percentage to the contractor" hint="From 0 to 100" width={10}>
+				{#snippet children({ id, describedBy, width })}
+					<TextInput
+						{id}
+						{describedBy}
+						{width}
+						type="number"
+						inputmode="decimal"
+						min={0}
+						max={100}
+						value={typedPercent}
+						onInput={(next) => (typedPercent = next)}
+					/>
+				{/snippet}
+			</LabeledField>
 		{:else}
-			<div class="field">
-				<label for="flat">Flat amount to the contractor</label>
-				<p id="flat-hint" class="hint">In dollars, for each client</p>
-				<input
-					id="flat"
-					type="number"
-					inputmode="decimal"
-					min="0"
-					step="0.01"
-					value={typedFlat}
-					aria-describedby="flat-hint"
-					oninput={(event) => {
-						typedFlat = event.currentTarget.valueAsNumber;
-					}}
-				/>
-			</div>
+			<LabeledField id="flat" label="Flat amount to the contractor" hint="In dollars, for each client" width={10}>
+				{#snippet children({ id, describedBy, width })}
+					<TextInput
+						{id}
+						{describedBy}
+						{width}
+						type="number"
+						inputmode="decimal"
+						min={0}
+						step={0.01}
+						value={typedFlat}
+						onInput={(next) => (typedFlat = next)}
+					/>
+				{/snippet}
+			</LabeledField>
 		{/if}
 
-		<div class="field">
-			<label for="clients">Clients in a month</label>
-			<p id="clients-hint" class="hint">A whole number</p>
-			<input
-				id="clients"
-				type="number"
-				inputmode="numeric"
-				min="0"
-				max={MAX_CLIENTS}
-				step="1"
-				value={typedClients}
-				aria-describedby="clients-hint"
-				oninput={(event) => {
-					typedClients = event.currentTarget.valueAsNumber;
-				}}
-			/>
-			{#if isOverLimit}
-				<p class="hint">The most you can enter is {MAX_CLIENTS.toLocaleString('en-US')}.</p>
-			{/if}
-		</div>
+		<LabeledField id="clients" label="Clients in a month" hint="A whole number" width={10}>
+			{#snippet children({ id, describedBy, width })}
+				<TextInput
+					{id}
+					{describedBy}
+					{width}
+					type="number"
+					inputmode="numeric"
+					min={0}
+					max={MAX_CLIENTS}
+					step={1}
+					value={typedClients}
+					onInput={(next) => (typedClients = next)}
+				/>
+			{/snippet}
+		</LabeledField>
+		{#if isOverLimit}
+			<p class="hint">The most you can enter is {MAX_CLIENTS.toLocaleString('en-US')}.</p>
+		{/if}
 
 		<output class="result stack-l" for="fee split-percent split-flat percent flat clients">
 			{#if feeCents === 0}
@@ -146,8 +146,8 @@ changes a field, and nothing leaves the page.
 				<p>You pay the contractor {formatCents(pay.perClient.contractorCents)}</p>
 				<p>You keep {formatCents(pay.perClient.agencyCents)}</p>
 				<p class="heading">
-					For {clampClients(typedClients)}
-					{clampClients(typedClients) === 1 ? 'client' : 'clients'} in a month
+					For {clampClients(clients)}
+					{clampClients(clients) === 1 ? 'client' : 'clients'} in a month
 				</p>
 				<p class="total">You pay the contractor {formatCents(pay.contractorCents)}</p>
 				<p class="total">You keep {formatCents(pay.agencyCents)}</p>
@@ -160,57 +160,12 @@ changes a field, and nothing leaves the page.
 {/if}
 
 <style>
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	label,
-	legend,
-	.heading {
-		font-weight: var(--text-label-weight);
-	}
-
 	.hint {
 		color: var(--color-on-surface-variant);
 	}
 
-	input[type='number'] {
-		inline-size: calc(var(--space-12) * 2);
-		max-inline-size: 100%;
-		padding: var(--space-3);
-		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius-field);
-		background-color: var(--color-surface-bright);
-		color: var(--color-on-surface);
-		font: inherit;
-	}
-
-	.choice {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-	}
-
-	.choice input {
-		flex: none;
-		inline-size: var(--space-5);
-		block-size: var(--space-5);
-		margin: 0;
-		accent-color: var(--color-primary);
-	}
-
-	fieldset {
-		min-inline-size: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	legend {
-		padding: 0;
-		margin-block-end: var(--space-2);
+	.heading {
+		font-weight: var(--text-label-weight);
 	}
 
 	.result {
@@ -222,10 +177,5 @@ changes a field, and nothing leaves the page.
 
 	.total {
 		font-variant-numeric: tabular-nums;
-	}
-
-	input:focus-visible {
-		outline: var(--focus-ring-width) solid var(--color-primary);
-		outline-offset: var(--focus-ring-offset);
 	}
 </style>

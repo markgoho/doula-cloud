@@ -29,6 +29,8 @@ export default defineConfig({
 			// goes unbuilt.
 			adapter: adapter({ strict: false }),
 
+			alias: { '$ui': '../app/src/lib/components' },
+
 			prerender: {
 				// '*' is every route without a parameter, plus whatever each
 				// dynamic route's entries() names. sitemap.xml is added by
@@ -58,11 +60,12 @@ export default defineConfig({
 	],
 	server: {
 		fs: {
-			// The site's stylesheet is app/'s own (src/routes/+layout.svelte
-			// imports app/src/lib/styles/app.css), so dev has to be allowed
-			// to serve the sibling tree it lives in. A build reads it
+			// The site's stylesheet and its atoms and molecules ($ui) are
+			// app/'s own (src/routes/+layout.svelte imports
+			// app/src/lib/styles/app.css), so dev has to be allowed to serve
+			// the sibling tree they live in. A build reads it
 			// through Vite's module graph and needs no permission.
-			allow: [fileURLToPath(new URL('../app/src/lib/styles', import.meta.url))]
+			allow: [fileURLToPath(new URL('../app/src/lib', import.meta.url))]
 		}
 	},
 	test: {

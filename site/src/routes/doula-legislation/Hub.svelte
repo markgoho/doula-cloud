@@ -62,6 +62,7 @@ says so and is noindexed.
 		</stack-l>
 
 		<PageSection heading="Congress and the states">
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- static page and a plain table that reads with the script off; DataTable draws a second, hidden record tree of the same words at every width, which a crawler and a text search would read twice (#3578) -->
 			<table class="places">
 				<thead>
 					<tr>

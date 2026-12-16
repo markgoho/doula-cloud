@@ -5,6 +5,7 @@ import unicorn from 'eslint-plugin-unicorn';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import { controlRestrictions, fieldRestrictions, tableRestrictions } from '../app/eslint.restrictions.js';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -57,6 +58,27 @@ export default defineConfig(
 		files: ['src/routes/**'],
 		rules: {
 			'unicorn/filename-case': 'off'
+		}
+	},
+	{
+		/*
+		 * Matches app/eslint.config.js (#3578): site owns no atom, so a
+		 * control, field or table is reached through app/'s shared pieces
+		 * ($ui). Two groups stay out, each for a reason of the site's own:
+		 * the Link atom adds "(opens in new tab)" to an outside link and a
+		 * link in prose is a run of words, so using it would change words
+		 * the site must not change; and every page's headings are set by the
+		 * page's own prose and the Heading atom would move them onto the
+		 * app's type scale.
+		 */
+		files: ['**/*.svelte'],
+		rules: {
+			'svelte/no-restricted-html-elements': [
+				'error',
+				...controlRestrictions.filter((restriction) => !restriction.elements.includes('a')),
+				...fieldRestrictions,
+				...tableRestrictions
+			]
 		}
 	}
 );

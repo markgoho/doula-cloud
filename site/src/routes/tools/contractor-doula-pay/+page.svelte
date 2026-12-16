@@ -8,6 +8,7 @@ The worked example is plain HTML and reads with the script off. The
 calculator under it is added by script and reads the same pay.ts.
 -->
 <script lang="ts">
+	import Notice from '$ui/atoms/Notice.svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
@@ -27,13 +28,17 @@ calculator under it is added by script and reads the same pay.ts.
 		your agency keeps, for one client and for a month of clients.
 	</p>
 
-	<p class="notice">This only does the arithmetic and doesn't cover taxes or whether a doula is a contractor or an employee.</p>
+	<Notice
+		variant="info"
+		message="This only does the arithmetic and doesn't cover taxes or whether a doula is a contractor or an employee."
+	/>
 
 	<PageSection heading="An example">
 		<p>
 			A client's package is {formatCents(EXAMPLE.feeCents)}. You pay the contractor {percent}% of it.
 			In a month, {EXAMPLE.clients} clients book that package.
 		</p>
+		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- static page and a plain table that reads with the script off; DataTable draws a second, hidden record tree of the same words at every width, which a crawler and a text search would read twice (#3578) -->
 		<table>
 			<caption>{formatCents(EXAMPLE.feeCents)} package, {percent}% to the contractor</caption>
 			<thead>
@@ -78,12 +83,6 @@ calculator under it is added by script and reads the same pay.ts.
 </SearchPageFrame>
 
 <style>
-	.notice {
-		padding: var(--space-4);
-		border-radius: var(--radius-card);
-		background-color: var(--color-surface-bright);
-	}
-
 	table {
 		min-inline-size: min(100%, var(--page-measure, var(--measure)));
 		border-collapse: collapse;

@@ -14,6 +14,10 @@ would take a person's name and lose it. The card then says the list is
 not open yet. #366 records the address; `WAITLIST_FORM_ACTION` carries it.
 -->
 <script lang="ts">
+	import Button from '$ui/atoms/Button.svelte';
+	import Heading from '$ui/atoms/Heading.svelte';
+	import TextInput from '$ui/atoms/TextInput.svelte';
+	import LabeledField from '$ui/molecules/LabeledField.svelte';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import { UTM_PARAMETERS, utmScriptElement } from '#lib/waitlist.js';
 
@@ -28,40 +32,44 @@ not open yet. #366 records the address; `WAITLIST_FORM_ACTION` carries it.
 	// same in the attribute. Svelte compiles a bare expression with a `??
 	// ''` fallback that no value here can reach, which the coverage gate
 	// reads as an untested branch; a template string is already a string.
+
+	// The page ships no script, so nothing here is read back: the atoms are
+	// markup the browser posts.
+	const noop = () => {};
 </script>
 
 <section class="card stack-l" aria-labelledby="waitlist-heading"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-	<h2 id="waitlist-heading">Join the waitlist</h2>
+	<Heading level={2} id="waitlist-heading" text="Join the waitlist" />
 
 	{#if action}
 		<form class="stack-l" method="post" {action}>
-			<div class="field">
-				<label for="waitlist-first-name">First name</label>
-				<input
-					id="waitlist-first-name"
-					name="metadata__first_name"
-					type="text"
-					autocomplete="given-name"
-				/>
-			</div>
-			<div class="field">
-				<label for="waitlist-email">Email address</label>
-				<input
-					id="waitlist-email"
-					name="email"
-					type="email"
-					autocomplete="email"
-					inputmode="email"
-					required
-				/>
-			</div>
+			<LabeledField id="waitlist-first-name" label="First name">
+				{#snippet children({ id })}
+					<TextInput {id} name="metadata__first_name" autocomplete="given-name" value="" onInput={noop} />
+				{/snippet}
+			</LabeledField>
+			<LabeledField id="waitlist-email" label="Email address">
+				{#snippet children({ id })}
+					<TextInput
+						{id}
+						name="email"
+						type="email"
+						autocomplete="email"
+						inputmode="email"
+						required
+						value=""
+						onInput={noop}
+					/>
+				{/snippet}
+			</LabeledField>
 			<!-- Off until the script below fills one: Buttondown clears a
 			     tag an empty value posts over, so an unfilled input stays
 			     out of the submission (#1771). -->
 			{#each UTM_PARAMETERS as parameter (parameter)}
+				<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a hidden input carries a campaign value when the form posts; it is not a field and no atom draws one -->
 				<input type="hidden" name={`metadata__${parameter}`} value="" disabled />
 			{/each}
-			<button type="submit">Add me to the list</button>
+			<Button label="Add me to the list" type="submit" />
 		</form>
 		<!-- ADR-0016's first-party script: it copies the address bar's
 		     utm_* values into the hidden inputs above, and leaves a blank
@@ -90,13 +98,6 @@ not open yet. #366 records the address; `WAITLIST_FORM_ACTION` carries it.
 		background-color: var(--color-surface-bright);
 	}
 
-	h2 {
-		font-size: var(--text-heading-size);
-		font-weight: var(--text-heading-weight);
-		line-height: var(--text-heading-leading);
-		letter-spacing: var(--text-heading-tracking);
-	}
-
 	.fine,
 	.closed {
 		color: var(--color-on-surface-variant);
@@ -108,43 +109,6 @@ not open yet. #366 records the address; `WAITLIST_FORM_ACTION` carries it.
 		letter-spacing: var(--text-meta-tracking);
 	}
 
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	label {
-		font-weight: var(--text-label-weight);
-	}
-
-	input {
-		padding: var(--space-3);
-		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius-field);
-		background-color: var(--color-surface-bright);
-		color: var(--color-on-surface);
-		font: inherit;
-	}
-
-	button {
-		padding: var(--space-3) var(--space-5);
-		border: 0;
-		min-block-size: var(--hit-target-min);
-		border-radius: var(--radius-pill);
-		background-color: var(--color-primary);
-		color: var(--color-on-primary);
-		font: inherit;
-		font-weight: var(--text-label-weight);
-		cursor: pointer;
-	}
-
-	button:hover {
-		background-color: var(--color-primary-hover);
-	}
-
-	input:focus-visible,
-	button:focus-visible,
 	a:focus-visible {
 		outline: var(--focus-ring-width) solid var(--color-primary);
 		outline-offset: var(--focus-ring-offset);

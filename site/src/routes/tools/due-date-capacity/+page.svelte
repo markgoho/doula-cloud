@@ -7,6 +7,7 @@ The worked example is plain HTML and reads with the script off. The planner
 under it is added by script and reads the same capacity.ts.
 -->
 <script lang="ts">
+	import Notice from '$ui/atoms/Notice.svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
@@ -35,7 +36,7 @@ under it is added by script and reads the same capacity.ts.
 		full. The planner can't say when any one baby will come.
 	</p>
 
-	<p class="notice">Nothing you type in the planner leaves your browser.</p>
+	<Notice variant="info" message="Nothing you type in the planner leaves your browser." />
 
 	<PageSection heading="An example">
 		<p>
@@ -99,11 +100,3 @@ under it is added by script and reads the same capacity.ts.
 
 	<WaitlistCard action={WAITLIST_FORM_ACTION} />
 </SearchPageFrame>
-
-<style>
-	.notice {
-		padding: var(--space-4);
-		border-radius: var(--radius-card);
-		background-color: var(--color-surface-bright);
-	}
-</style>
