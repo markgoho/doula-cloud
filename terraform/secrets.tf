@@ -518,6 +518,31 @@ resource "google_secret_manager_secret_iam_member" "stripe_api_key_ops_runtime_a
   secret_id = google_secret_manager_secret.stripe_api_key.id
 }
 
+# #3534: a restricted Stripe key with read access to balance transactions
+# alone, for `doula-ops`'s Unit cost screen (Stripe's own fees). Only
+# `doula-ops-runtime@` can read it. The shell only: the key is created in the
+# Stripe Dashboard and its value added by hand, before the `doula-ops` service
+# is applied with `OPS_STRIPE_READ_KEY` (docs/environment.md, "doula-ops").
+resource "google_secret_manager_secret" "ops_stripe_read_key" {
+  project   = "doula-cloud"
+  secret_id = "doula-cloud-ops-stripe-read-key"
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_secret_manager_secret_iam_member" "ops_stripe_read_key_ops_runtime_accessor" {
+  member    = google_service_account.doula_ops_runtime.member
+  project   = "doula-cloud"
+  role      = "roles/secretmanager.secretAccessor"
+  secret_id = google_secret_manager_secret.ops_stripe_read_key.id
+}
+
 resource "google_secret_manager_secret" "stripe_connect_webhook_secret" {
   annotations         = {}
   deletion_policy     = "DELETE"

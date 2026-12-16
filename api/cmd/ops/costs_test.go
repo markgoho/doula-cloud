@@ -36,17 +36,37 @@ func (f *fakeSpend) SpendCents(_ context.Context, start, end time.Time) (int64, 
 	return f.cents, f.err
 }
 
+type fakeFees struct {
+	cents      int64
+	err        error
+	start, end time.Time
+}
+
+func (f *fakeFees) FeeCents(_ context.Context, start, end time.Time) (int64, error) {
+	f.start, f.end = start, end
+	return f.cents, f.err
+}
+
 type costsStack struct {
 	*opsStack
 	spend *fakeSpend
+	fees  *fakeFees
 }
 
 func newCostsStack(t *testing.T, spend *fakeSpend) *costsStack {
 	t.Helper()
-	s := &costsStack{spend: spend}
+	return newCostsStackWith(t, spend, &fakeFees{})
+}
+
+func newCostsStackWith(t *testing.T, spend *fakeSpend, fees *fakeFees) *costsStack {
+	t.Helper()
+	s := &costsStack{spend: spend, fees: fees}
 	deps := Deps{FeedbackRepo: "acme/feedback"}
 	if spend != nil {
 		deps.GCPSpend = spend
+	}
+	if fees != nil {
+		deps.StripeFees = fees
 	}
 	s.opsStack = stackWith(t, deps)
 	return s
@@ -172,11 +192,11 @@ func TestUnitCost_DividesTheMonthsPlatformAndOverheadLinesByTheCreditsSpent(t *t
 	if read.RevenueCents != 4000 {
 		t.Errorf("revenue = %d, want 4000, the two purchased Credits and a bonus at $0", read.RevenueCents)
 	}
-	if read.Totals.PlatformCents != 4500 || read.Totals.OverheadCents != 600 || !read.Totals.PlatformComplete {
-		t.Errorf("totals = %+v, want 4500 Platform, 600 Overhead, complete", read.Totals)
+	if read.Totals.PlatformCents != 4628 || read.Totals.OverheadCents != 600 || !read.Totals.PlatformComplete {
+		t.Errorf("totals = %+v, want 4628 Platform (4500 and 128 of Stripe fee on two purchased Credits), 600 Overhead, complete", read.Totals)
 	}
 	want64(t, "revenue per Engagement", read.PerEngagement.RevenueCents, 1333)
-	want64(t, "Platform per Engagement", read.PerEngagement.PlatformCents, 1500)
+	want64(t, "Platform per Engagement", read.PerEngagement.PlatformCents, 1543)
 	want64(t, "Overhead per Engagement", read.PerEngagement.OverheadCents, 200)
 
 	gcp := lineOf(t, read, "GCP")
@@ -404,6 +424,7 @@ func TestCostLine_RefusesWhatItCannotRecordAndNamesTheField(t *testing.T) {
 		"no vendor":          {lineBody(october, "  ", "platform", 1), fieldVendor},
 		"a vendor too long":  {lineBody(october, long, "platform", 1), fieldVendor},
 		"GCP":                {lineBody(october, "gcp", "platform", 1), fieldVendor},
+		"Stedi":              {lineBody(october, "Stedi", "platform", 1), fieldVendor},
 		"the current month":  {lineBody("2026-11", exampleMail, "platform", 1), "month"},
 		"a malformed month":  {lineBody("Oct", exampleMail, "platform", 1), "month"},
 		"another kind":       {lineBody(october, exampleMail, "marginal", 1), fieldKind},

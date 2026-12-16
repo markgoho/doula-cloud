@@ -29,6 +29,8 @@ type Deps struct {
 	Legal        []legal.Document
 	// Nil reads as not connected: the Unit cost screen's GCP line has no source.
 	GCPSpend spendSource
+	// Nil reads as not connected: there is no read key for Stripe's own fees.
+	StripeFees stripeFeeSource
 }
 
 func (d Deps) legalHistory() []legal.Document {

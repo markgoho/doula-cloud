@@ -23,15 +23,35 @@ export type CostLine = {
 
 export type EnteredCostLine = CostLine & { month: string; amountCents: number };
 
+export type PracticeCost = {
+	id: string;
+	name: string;
+	forTesting: boolean;
+	creditsSpent: number;
+	eligibilityChecks: number;
+	claimSubmissions: number;
+	emailsSent: number;
+	marginalCents: number;
+	marginalPerEngagementCents: number | null;
+};
+
 export type UnitCost = {
 	month: string;
 	months: string[];
 	engagements: { creditsSpent: number; granted: number };
 	revenueCents: number;
 	lines: CostLine[];
-	totals: { platformCents: number; overheadCents: number; platformComplete: boolean };
-	perEngagement: { revenueCents: number | null; platformCents: number | null; overheadCents: number | null };
+	totals: { platformCents: number; overheadCents: number; platformComplete: boolean; marginalCents: number };
+	perEngagement: {
+		revenueCents: number | null;
+		platformCents: number | null;
+		overheadCents: number | null;
+		marginalCents: number | null;
+	};
+	practices: PracticeCost[];
 };
+
+export type PracticeTotal = Pick<PracticeCost, 'eligibilityChecks' | 'claimSubmissions' | 'emailsSent'>;
 
 export type CostLineAnswers = { month: string; vendor: string; kind: CostKind | undefined; amount: string; note: string };
 
@@ -40,12 +60,39 @@ const SOURCE_LABELS: Record<CostSource, string> = { measured: 'Measured', estima
 
 export const kindLabel = (kind: CostKind): string => KIND_LABELS[kind];
 
+function listed(words: string[]): string {
+	const last = words.pop();
+	return words.length === 0 ? (last ?? '') : `${words.join(', ')} and ${last}`;
+}
+
 /**
- * How a figure made of several lines was come by: "Measured", or "Measured and entered".
+ * How a figure made of several lines was come by: "Measured", "Measured and entered", or "Measured, estimated and entered".
  */
 export function sourceLabel(sources: Iterable<CostSource>): string {
 	const [first, ...rest] = [...new Set(sources)].map((source) => SOURCE_LABELS[source]);
-	return [first, ...rest.map((label) => label.toLowerCase())].join(' and ');
+	return listed([first, ...rest.map((label) => label.toLowerCase())]);
+}
+
+/**
+ * What a Platform total leaves out: "Without GCP", "Without GCP and Stripe", or nothing.
+ */
+export function withoutLabel(lines: CostLine[]): string {
+	const missing = lines.filter((line) => line.kind === 'platform' && line.amountCents === null).map((line) => line.vendor);
+	return missing.length === 0 ? '' : `Without ${listed(missing)}`;
+}
+
+/**
+ * What the Practices not for testing add up to.
+ */
+export function practiceTotal(practices: PracticeCost[]): PracticeTotal {
+	const total = { eligibilityChecks: 0, claimSubmissions: 0, emailsSent: 0 };
+	for (const practice of practices) {
+		if (practice.forTesting) continue;
+		total.eligibilityChecks += practice.eligibilityChecks;
+		total.claimSubmissions += practice.claimSubmissions;
+		total.emailsSent += practice.emailsSent;
+	}
+	return total;
 }
 
 export function engagements(count: number): string {

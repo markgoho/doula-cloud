@@ -124,6 +124,7 @@ func newServer(ctx context.Context, getenv func(string) string, newVerifier veri
 		FeedbackRepo:         strings.TrimSpace(getenv(feedbackRepoVar)),
 		Legal:                history,
 		GCPSpend:             spend,
+		StripeFees:           stripeFeeReader(getenv),
 	})
 	return &http.Server{
 		Addr:              ":" + port,

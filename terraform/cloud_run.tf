@@ -510,8 +510,10 @@ resource "google_cloud_run_v2_service" "doula_ops" {
         name  = "GITHUB_FEEDBACK_REPO"
         value = "markgoho/doula-cloud-feedback"
       }
-      # #3533: the Unit cost screen's GCP line. The wildcard matches the
-      # export's one table, whose name carries the billing account id.
+      # #3533: the Unit cost screen's GCP line. The dataset holds the export
+      # tables of three billing accounts, and the wildcard matches all of
+      # them; it is safe only because the query filters on project
+      # doula-cloud. The table names carry the billing account ids.
       env {
         name  = "OPS_BILLING_EXPORT_LOCATION"
         value = "us-central1"
@@ -519,6 +521,17 @@ resource "google_cloud_run_v2_service" "doula_ops" {
       env {
         name  = "OPS_BILLING_EXPORT_TABLE"
         value = "doula-cloud.billing_export.gcp_billing_export_v1_*"
+      }
+      # #3534: a restricted key that reads Stripe's own fees for the Unit
+      # cost screen. Needs a secret version before this applies.
+      env {
+        name = "OPS_STRIPE_READ_KEY"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.ops_stripe_read_key.secret_id
+            version = "latest"
+          }
+        }
       }
       env {
         name  = "OPS_TENANT_ID"
@@ -572,6 +585,7 @@ resource "google_cloud_run_v2_service" "doula_ops" {
   depends_on = [
     google_secret_manager_secret_iam_member.pg_ops_runtime_dsn_runtime_accessor,
     google_secret_manager_secret_iam_member.stripe_api_key_ops_runtime_accessor,
+    google_secret_manager_secret_iam_member.ops_stripe_read_key_ops_runtime_accessor,
   ]
 
   lifecycle {
