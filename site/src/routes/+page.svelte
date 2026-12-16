@@ -250,6 +250,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		display: block;
 		inline-size: 100%;
 		block-size: auto;
+		/* tokens:ignore -- the wide picture's own width at 2x, 1000px */
 		max-inline-size: 62.5rem;
 	}
 
