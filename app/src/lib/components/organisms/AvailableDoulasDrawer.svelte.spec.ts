@@ -86,6 +86,8 @@ describe('AvailableDoulasDrawer', () => {
 		await page.getByRole('button', { name: 'Send the Offer' }).click();
 		await expect.element(page.getByText('Enter a fee greater than zero')).toBeVisible();
 		await page.getByLabelText('Fee for the days').fill('350');
+		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await expect.element(page.getByText('Enter an area')).toBeVisible();
 		await page.getByLabelText('Area').fill('Irondequoit');
 		await page.getByRole('button', { name: 'Send the Offer' }).click();
 		await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
