@@ -23,6 +23,10 @@
 	import CoverGap from './CoverGap.svelte';
 	import type { PracticeSession } from './+layout.js';
 	import MessagesPanel from './MessagesPanel.svelte';
+	import { waitingDetail } from '#lib/consultationRequest.js';
+	import ConsultationRequestActs from './consultation-requests/ConsultationRequestActs.svelte';
+	import ConsultationRequestBody from './consultation-requests/ConsultationRequestBody.svelte';
+	import { requestHeading, requestLine } from './consultation-requests/requestView.js';
 
 	interface Properties {
 		need: Need;
@@ -232,20 +236,12 @@
 			/>
 		</div>
 	{:else if need.kind === 'consultation'}
-		{@const request = need.request}
-		<PanelHeader name={need.name} line="Consultation request" {lead} {isFocusedOnAppear} />
-		{@render facts([
-			{ label: 'Email', icon: 'paper-plane-tilt', value: request.email },
-			{ label: 'Received', icon: 'calendar-blank', value: `Received ${formatInstant(request.receivedAt, timeZone)}` },
-			{ label: 'Deleted', icon: 'clock', value: `Deleted ${formatInstant(request.deleteOn, timeZone)}` }
-		])}
-		<div class="acts">
-			<Link
-				href={resolve('/practices/[practiceId]/consultation-requests/[requestId]', { ...base, requestId: request.requestId })}
-				label="Open request"
-				variant="outline"
-			/>
-		</div>
+		{@const request = waitingDetail(need.request)}
+		{#snippet requestActs()}
+			<ConsultationRequestActs {practiceId} {request} onDismissed={() => onResolved(need.id, 'Request dismissed')} />
+		{/snippet}
+		<PanelHeader name={requestHeading(request)} line={requestLine(request, timeZone, now)} {lead} actions={requestActs} {isFocusedOnAppear} />
+		<ConsultationRequestBody {practiceId} {request} {timeZone} {now} />
 	{:else if need.kind === 'cover'}
 		{@const window = need.window}
 		{#snippet openBirth()}{@render recordLink(engagementHref(need.engagementId), 'Open record')}{/snippet}

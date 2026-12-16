@@ -37,14 +37,19 @@ async function setup(detail: ConsultationRequestDetail = base, status = 200) {
 	if (status === 200) await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
+async function openDismiss() {
+	await testPage.getByRole('button', { name: 'Dismiss', exact: true }).click();
+	await expect.element(testPage.getByRole('dialog', { name: 'Dismiss request' })).toBeVisible();
+}
+
 describe('a waiting Consultation Request', () => {
-	it('shows who wrote, how to reach them, and when it will be deleted', async () => {
+	it('names the person, and gives the email and phone to press', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText(base.email!)).toBeVisible();
-		await expect.element(testPage.getByText('(585) 555-0147')).toBeVisible();
-		await expect.element(testPage.getByText('Dec 1, 2026', { exact: false }).first()).toBeVisible();
-		await expect.element(testPage.getByText('Deleted on')).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: base.name })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: base.email })).toHaveAttribute('href', `mailto:${base.email}`);
+		await expect.element(testPage.getByRole('link', { name: 'Phone: (585) 555-0147' })).toHaveAttribute('href', 'tel:+15855550147');
+		await expect.element(testPage.getByText(/^Kept until Mar 1/)).toBeVisible();
 	});
 
 	it('prints the message as plain text, never as a link or markup', async () => {
@@ -57,12 +62,11 @@ describe('a waiting Consultation Request', () => {
 		expect(getComputedStyle(message.element()).whiteSpace).toBe('pre-wrap');
 	});
 
-	it('says before the press that dismissing deletes the details at once', async () => {
-		await setup();
+	it('says so when the person left no phone and no message', async () => {
+		await setup({ ...base, phone: undefined, message: undefined });
 
-		await expect
-			.element(testPage.getByText('Dismissing deletes the name, email, phone and message now.', { exact: false }))
-			.toBeVisible();
+		await expect.element(testPage.getByText('No message')).toBeVisible();
+		expect(testPage.getByRole('link', { name: /Phone/ }).elements()).toHaveLength(0);
 	});
 
 	it('hands the name over whole, with the request, to intake', async () => {
@@ -82,8 +86,37 @@ describe('a waiting Consultation Request', () => {
 		expect(takeIntakeRequest(practiceId)).toBe(requestId);
 	});
 
+	it('hands no phone to intake when the person left none', async () => {
+		await setup({ ...base, phone: undefined });
+
+		const add = testPage.getByRole('link', { name: 'Add as a Client' });
+		add.element().addEventListener('click', (event) => event.preventDefault(), { once: true });
+		await add.click();
+
+		expect(takeIntakeHandoff(practiceId)?.phone).toBe('');
+		takeIntakeRequest(practiceId);
+	});
+
+	it('says in its own step what dismissing deletes, before the press', async () => {
+		await setup();
+		await openDismiss();
+
+		await expect
+			.element(testPage.getByText('The name, email, phone and message are deleted. This cannot be undone.'))
+			.toBeVisible();
+		expect(apiFetchWithSession).not.toHaveBeenCalledWith(`${path}/dismiss`, expect.anything());
+	});
+
+	it('names only what a request without a phone or message holds', async () => {
+		await setup({ ...base, phone: undefined, message: undefined });
+		await openDismiss();
+
+		await expect.element(testPage.getByText('The name and email are deleted. This cannot be undone.')).toBeVisible();
+	});
+
 	it('asks for a reason before dismissing, in an error summary', async () => {
 		await setup();
+		await openDismiss();
 
 		await testPage.getByRole('button', { name: 'Dismiss request' }).click();
 
@@ -91,8 +124,19 @@ describe('a waiting Consultation Request', () => {
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith(`${path}/dismiss`, expect.anything());
 	});
 
+	it('closes the step on Cancel and sends nothing', async () => {
+		await setup();
+		await openDismiss();
+
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(testPage.getByRole('dialog', { name: 'Dismiss request' })).not.toBeInTheDocument();
+		expect(apiFetchWithSession).not.toHaveBeenCalledWith(`${path}/dismiss`, expect.anything());
+	});
+
 	it('dismisses with the chosen reason and returns to the inbox', async () => {
 		await setup();
+		await openDismiss();
 
 		await testPage.getByRole('radio', { name: 'Not going ahead' }).click();
 		await testPage.getByRole('button', { name: 'Dismiss request' }).click();
@@ -102,13 +146,10 @@ describe('a waiting Consultation Request', () => {
 			`${path}/dismiss`,
 			expect.objectContaining({ method: 'POST', body: JSON.stringify({ reason: 'not_going_ahead' }) })
 		);
-		expect(gotoWithOutcome).toHaveBeenCalledWith(
-			`/practices/${practiceId}/consultation-requests`,
-			'Request dismissed. Its details are deleted.'
-		);
+		expect(gotoWithOutcome).toHaveBeenCalledWith(`/practices/${practiceId}/consultation-requests`, 'Request dismissed');
 	});
 
-	it('shows a refusal from the BFF in the error summary', async () => {
+	it('shows a refusal from the BFF in its step', async () => {
 		apiFetchWithSession.mockImplementation((url: string) =>
 			Promise.resolve(
 				url === path
@@ -118,11 +159,13 @@ describe('a waiting Consultation Request', () => {
 		);
 		await render(Page, {});
 		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
+		await openDismiss();
 
 		await testPage.getByRole('radio', { name: 'Duplicate', exact: false }).click();
 		await testPage.getByRole('button', { name: 'Dismiss request' }).click();
 
-		await expect.element(testPage.getByText('already been decided', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog').getByText('already been decided', { exact: false })).toBeVisible();
+		expect(gotoWithOutcome).not.toHaveBeenCalled();
 	});
 });
 
@@ -132,20 +175,25 @@ describe('a decided Consultation Request', () => {
 	it('says who added it and when, keeps the message, and links the Client', async () => {
 		await setup({ ...decided, state: 'added', message: 'Due in March', clientId: 'client-9', clientName: 'Dana Whitfield' });
 
-		await expect.element(testPage.getByText('Added as a Client by Renata Alvarez on Dec 3, 2026', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Dana Whitfield' })).toBeVisible();
+		await expect.element(testPage.getByText('Added as a Client', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Added by Renata Alvarez', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('Due in March')).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: "Open the Client's record" }))
+			.element(testPage.getByRole('link', { name: 'Client: Dana Whitfield' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/clients/client-9`);
-		expect(testPage.getByRole('button', { name: 'Dismiss request' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: 'Dismiss' }).elements()).toHaveLength(0);
+		expect(testPage.getByText(/^Kept until/).elements()).toHaveLength(0);
 	});
 
 	it('says who dismissed it, when and why, and holds no details', async () => {
 		await setup({ ...decided, state: 'dismissed', dismissalReason: 'duplicate' });
 
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Consultation request' })).toBeVisible();
 		await expect.element(testPage.getByText('Dismissed by Renata Alvarez', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('Already asked, or a duplicate')).toBeVisible();
 		expect(testPage.getByRole('link', { name: 'Add as a Client' }).elements()).toHaveLength(0);
+		expect(testPage.getByText('No message').elements()).toHaveLength(0);
 	});
 
 	it('says DoulaCloud deleted an expired one', async () => {

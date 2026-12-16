@@ -166,6 +166,24 @@ func TestList_ShowsWaitingRequestsOldestFirstWithTheDayEachIsDeleted(t *testing.
 	if first.Name != "Older Request" || first.Email != "older.request@example.com" {
 		t.Fatalf("item = %+v, want the name and email the request holds", first)
 	}
+	if first.Phone == nil || *first.Phone != danaPhone || first.Message == nil || !strings.HasPrefix(*first.Message, "We are due in March.") {
+		t.Fatalf("item = %+v, want the phone and message the request holds, for the Overview's panel", first)
+	}
+}
+
+func TestList_LeavesOutAPhoneAndMessageNobodyGave(t *testing.T) {
+	e := newStaffEnv(t)
+	id := e.seedWaiting(danaName, opened)
+	if _, err := e.DB.Admin.ExecContext(e.T.Context(),
+		`UPDATE consultation_requests SET phone = NULL, message = NULL WHERE id = $1`, id); err != nil {
+		t.Fatalf("blank the phone and message: %v", err)
+	}
+
+	got := reqtest.Expect[consultationrequest.ListResponse](t, http.MethodGet, e.url(""), http.StatusOK, e.SignedIn)
+
+	if len(got.Items) != 1 || got.Items[0].Phone != nil || got.Items[0].Message != nil {
+		t.Fatalf("list = %+v, want one request with no phone and no message", got.Items)
+	}
 }
 
 func TestList_PagesWhenMoreThanAPageWaits(t *testing.T) {

@@ -1651,15 +1651,17 @@ export function seedEngagementRequest(
 // A waiting Consultation Request (#3177). The runtime role has no INSERT
 // on the table -- a request arrives through the public receive door -- so
 // the seed writes it as the database owner, with a digest of its own.
+// `daysAgo` backdates its arrival, for a request near its 90-day deletion.
 export function seedConsultationRequest(
 	practiceId: string,
-	fields: { name: string; email: string; phone?: string; message?: string }
+	fields: { name: string; email: string; phone?: string; message?: string; daysAgo?: number }
 ): string {
 	const requestId = randomUUID();
 	const digest = createHash('sha256').update(requestId).digest('hex');
 	const nullable = (value: string | undefined) => (value === undefined ? 'NULL' : sqlLiteral(value));
+	const receivedAt = `now() - interval '${Math.trunc(fields.daysAgo ?? 0)} days'`;
 	execSQL(
-		`INSERT INTO consultation_requests (id, practice_id, name, email, phone, message, dedupe_digest, received_at) VALUES (${sqlLiteral(requestId)}, ${sqlLiteral(practiceId)}, ${sqlLiteral(fields.name)}, ${sqlLiteral(fields.email)}, ${nullable(fields.phone)}, ${nullable(fields.message)}, ${sqlLiteral(digest)}, now())`
+		`INSERT INTO consultation_requests (id, practice_id, name, email, phone, message, dedupe_digest, received_at) VALUES (${sqlLiteral(requestId)}, ${sqlLiteral(practiceId)}, ${sqlLiteral(fields.name)}, ${sqlLiteral(fields.email)}, ${nullable(fields.phone)}, ${nullable(fields.message)}, ${sqlLiteral(digest)}, ${receivedAt})`
 	);
 	return requestId;
 }

@@ -63,7 +63,7 @@ func TestAFormPostStoresOneWaitingRequestAndQueuesAnEmailForEachOwnerAndAdmin(t 
 	).Scan(&name, &email, &phone, &message, &state, &receivedAt, &digest, &decided); err != nil {
 		t.Fatalf("read the request: %v", err)
 	}
-	if name != danaName || email != danaEmail || phone != "585-555-0147" ||
+	if name != danaName || email != danaEmail || phone != danaPhone ||
 		message != "We are due in March and want a birth doula." || state != "waiting" {
 		t.Errorf("stored = %q %q %q %q %q", name, email, phone, message, state)
 	}

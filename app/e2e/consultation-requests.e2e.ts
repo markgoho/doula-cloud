@@ -30,13 +30,13 @@ test('An Owner adds one request as a Client and dismisses another', async ({ pag
 	await expect(page.getByRole('link', { name: /Dana Whitfield/ })).toBeVisible();
 	await expect(page.getByRole('link', { name: /Consultation request/ })).toHaveCount(2);
 
+	// The Overview's panel holds the whole request and both acts (#3604).
 	await page.getByRole('link', { name: /Dana Whitfield/ }).click();
-	await page.getByRole('link', { name: 'Open request' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Consultation request from Dana Whitfield' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 2, name: 'Dana Whitfield' })).toBeVisible();
 	await expect(page.getByText('We are due in March.')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'dana.whitfield@example.com' })).toHaveAttribute('href', 'mailto:dana.whitfield@example.com');
 
-	// Add as a Client: the name arrives whole in the request's own words,
-	// and Back returns to the request.
+	// Add as a Client: the name arrives whole in the request's own words.
 	await page.getByRole('link', { name: 'Add as a Client' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: "What is the Client's name?" })).toBeVisible();
 	await expect(page.getByText('The request is from "Dana Whitfield".', { exact: false })).toBeVisible();
@@ -48,10 +48,11 @@ test('An Owner adds one request as a Client and dismisses another', async ({ pag
 
 	// The request now says who added it, and keeps only the message.
 	await page.goto(`/practices/${practiceId}/consultation-requests/${addedId}`);
-	await expect(page.getByText('Added as a Client by', { exact: false })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Dana Whitfield' })).toBeVisible();
+	await expect(page.getByText('Added by', { exact: false })).toBeVisible();
 	await expect(page.getByText('We are due in March.')).toBeVisible();
 	await expect(page.getByText('dana.whitfield@example.com')).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Dismiss request' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Dismiss', exact: true })).toHaveCount(0);
 
 	// The other request: at 320px with the longest name, address and
 	// message a stranger can send, then dismissed with a reason.
@@ -65,11 +66,13 @@ test('An Owner adds one request as a Client and dismisses another', async ({ pag
 	}));
 	expect(scrollWidth, 'the request page scrolls sideways at 320px').toBeLessThanOrEqual(clientWidth);
 
+	await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
+	await expect(page.getByText('This cannot be undone.', { exact: false })).toBeVisible();
 	await page.getByRole('button', { name: 'Dismiss request' }).click();
 	await expect(page.getByRole('link', { name: 'Choose why you are dismissing this request' })).toBeVisible();
 	await page.getByRole('radio', { name: 'Not a real request' }).check();
 	await page.getByRole('button', { name: 'Dismiss request' }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/consultation-requests$`));
-	await expect(page.getByText('Request dismissed. Its details are deleted.')).toBeVisible();
-	await expect(page.getByText('No consultation requests are waiting.')).toBeVisible();
+	await expect(page.getByText('Request dismissed')).toBeVisible();
+	await expect(page.getByText('No requests waiting')).toBeVisible();
 });

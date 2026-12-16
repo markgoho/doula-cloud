@@ -35,7 +35,7 @@ async function setup(...pages: object[]) {
 }
 
 describe('the Consultation Requests inbox', () => {
-	it('names each waiting request and links it to its own page', async () => {
+	it('names each waiting request, with the day it arrived, and links it to its own page', async () => {
 		await setup({ items: requests, hasMore: false });
 
 		const row = testPage.getByRole('link', { name: second!.name });
@@ -43,34 +43,28 @@ describe('the Consultation Requests inbox', () => {
 		await expect
 			.element(row)
 			.toHaveAttribute('href', `/practices/${practiceId}/consultation-requests/${second!.requestId}`);
-		await expect.element(testPage.getByRole('cell', { name: second!.email })).toBeVisible();
+		await expect.element(row).toHaveTextContent(/Dec 2/);
+		expect(testPage.getByRole('table').elements()).toHaveLength(0);
 		expect(apiFetchWithSession).toHaveBeenCalledWith(`/api/practices/${practiceId}/consultation-requests`);
 	});
 
-	it('shows the day each request will be deleted', async () => {
-		await setup({ items: [first], hasMore: false });
-
-		await expect.element(testPage.getByRole('columnheader', { name: 'Deleted on' })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: /Mar 1, 2027/ })).toBeVisible();
-	});
-
 	it('says what the act that sent the reader here did', async () => {
-		takeOutcome.mockReturnValueOnce('Request dismissed. Its details are deleted.');
+		takeOutcome.mockReturnValueOnce('Request dismissed');
 		await setup({ items: [], hasMore: false });
 
-		await expect.element(testPage.getByText('Request dismissed. Its details are deleted.')).toBeVisible();
+		await expect.element(testPage.getByText('Request dismissed')).toBeVisible();
 	});
 
 	it('says so when nobody is waiting', async () => {
 		await setup({ items: [], hasMore: false });
 
-		await expect.element(testPage.getByText('No consultation requests are waiting.')).toBeVisible();
+		await expect.element(testPage.getByText('No requests waiting')).toBeVisible();
 	});
 
 	it('loads the next page on request', async () => {
 		await setup({ items: [first], hasMore: true, nextCursor: 'next' }, { items: [second], hasMore: false });
 
-		await testPage.getByRole('button', { name: /load more/i }).click();
+		await testPage.getByRole('button', { name: 'Show more' }).click();
 
 		await expect.element(testPage.getByRole('link', { name: second!.name })).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenLastCalledWith(

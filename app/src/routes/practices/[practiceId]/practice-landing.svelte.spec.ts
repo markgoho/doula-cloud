@@ -133,7 +133,7 @@ async function setup({
 			requirementsDue: ['individual.dob']
 		}),
 		// jscpd:ignore-start -- the same two Request inboxes the loader's own spec answers
-		'consultation-requests': jsonResponse({ items: [{ requestId: 'consultation-1' }], hasMore: false }),
+		'consultation-requests': jsonResponse({ items: [consultation], hasMore: false }),
 		'engagement-requests': jsonResponse({
 			items: [{ requestId: 'request-1' }, { requestId: 'request-2' }],
 			hasMore: false
@@ -186,6 +186,21 @@ async function choose(name: string, status: string, overrides: Record<string, Re
 }
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+
+const consultation = {
+	requestId: 'consultation-1',
+	name: 'Wren Castellano',
+	email: 'wren@example.org',
+	receivedAt: '2026-12-01T10:00:00Z',
+	deleteOn: '2027-03-01T10:00:00Z'
+};
+
+const lead = {
+	'consultation-requests': jsonResponse({
+		items: [{ requestId: 'consultation-2', name: 'Dana Lead', email: 'dana@example.org', phone: '585-555-0147', message: 'Due in March, first baby.', receivedAt: hoursAgo(4), deleteOn: '2027-03-01T00:00:00Z' }],
+		hasMore: false
+	})
+};
 
 const quiet = {
 	invoices: jsonResponse({ items: [], hasMore: false }),
@@ -547,17 +562,29 @@ describe('the Practice landing page', () => {
 				.toHaveAttribute('href', `/practices/${practiceId}/engagement-requests/request-1`);
 		});
 
-		it('opens the consultation request', async () => {
-			await choose('Dana Lead', 'Consultation request', {
-				'consultation-requests': jsonResponse({
-					items: [{ requestId: 'consultation-1', name: 'Dana Lead', email: 'dana@example.org', receivedAt: hoursAgo(4), deleteOn: '2027-03-01T00:00:00Z' }],
-					hasMore: false
-				})
-			});
+		it('shows the whole consultation request, with both acts, in the panel', async () => {
+			await choose('Dana Lead', 'Consultation request', lead);
 
-			await expect
-				.element(testPage.getByRole('link', { name: 'Open request' }))
-				.toHaveAttribute('href', `/practices/${practiceId}/consultation-requests/consultation-1`);
+			await expect.element(testPage.getByRole('heading', { level: 2, name: 'Dana Lead' })).toBeVisible();
+			await expect.element(testPage.getByText('Due in March, first baby.')).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: 'dana@example.org' })).toHaveAttribute('href', 'mailto:dana@example.org');
+			await expect.element(testPage.getByRole('link', { name: 'Phone: (585) 555-0147' })).toHaveAttribute('href', 'tel:+15855550147');
+			await expect.element(testPage.getByRole('link', { name: 'Add as a Client' })).toHaveAttribute('href', `/practices/${practiceId}/clients/new`);
+			expect(testPage.getByRole('link', { name: 'Open request' }).elements()).toHaveLength(0);
+		});
+
+		it('takes a dismissed consultation request off the list and moves to the next need', async () => {
+			await choose('Dana Lead', 'Consultation request', lead);
+			await testPage.getByRole('button', { name: 'Dismiss', exact: true }).click();
+			await testPage.getByRole('radio', { name: 'Not a real request' }).click();
+			await testPage.getByRole('button', { name: 'Dismiss request' }).click();
+
+			await expect.element(testPage.getByText('Request dismissed')).toBeVisible();
+			expect(needsYou().getByRole('link', { name: /Dana Lead/ }).elements()).toHaveLength(0);
+			expect(apiFetchWithSession).toHaveBeenCalledWith(
+				`/api/practices/${practiceId}/consultation-requests/consultation-2/dismiss`,
+				expect.objectContaining({ method: 'POST' })
+			);
 		});
 
 		it('names the birth nobody covers tonight, with the weeks along and the way to its record', async () => {
