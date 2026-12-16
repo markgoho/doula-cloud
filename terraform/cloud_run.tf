@@ -523,13 +523,15 @@ resource "google_cloud_run_v2_service" "doula_ops" {
         value = "doula-cloud.billing_export.gcp_billing_export_v1_*"
       }
       # #3534: a restricted key that reads Stripe's own fees for the Unit
-      # cost screen. Needs a secret version before this applies.
+      # cost screen. Needs a secret version before this applies. Pinned like
+      # the other Stripe secrets (#2406): the live key replaces it only in
+      # the cutover PR (#2384).
       env {
         name = "OPS_STRIPE_READ_KEY"
         value_source {
           secret_key_ref {
             secret  = google_secret_manager_secret.ops_stripe_read_key.secret_id
-            version = "latest"
+            version = "1"
           }
         }
       }
