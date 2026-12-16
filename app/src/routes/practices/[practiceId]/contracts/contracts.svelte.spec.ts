@@ -33,6 +33,13 @@ const sessionOf = (roles: string[], extra: Record<string, unknown> = {}) => ({
 
 type Properties = Record<string, unknown>;
 const ownerProperties = { data, isQueueExpected: true, queue, doulas, isRosterLanded: true };
+async function setupAnswered() {
+	apiFetchWithSession.mockResolvedValue(jsonResponse({}));
+	const onRetry = vi.fn().mockResolvedValue(undefined);
+	await setup({ props: { ...ownerProperties, onRetry } });
+	return onRetry;
+}
+const withoutRequests ={ ...ownerProperties, queue: { items: [], hasMore: false, total: 0 } };
 
 async function setup({
 	query = '',
@@ -139,7 +146,7 @@ describe('the groups', () => {
 
 describe('the chosen Contract', () => {
 	it('opens on the first Contract, with its facts', async () => {
-		await setup();
+		await setup({ props: withoutRequests });
 
 		await expect.element(row(/Anne-Marie Ochieng-Whitfield/)).toHaveAttribute('aria-current', 'true');
 		await expect.element(testPage.getByText('Made Nov 8')).toBeVisible();
@@ -173,7 +180,7 @@ describe('the chosen Contract', () => {
 	});
 
 	it('opens on the first Contract there is when the address names one that is gone', async () => {
-		await setup({ query: '?contract=gone' });
+		await setup({ query: '?contract=gone', props: withoutRequests });
 
 		await expect.element(row(/Anne-Marie Ochieng-Whitfield/)).toHaveAttribute('aria-current', 'true');
 	});
@@ -293,7 +300,7 @@ describe('the reminder (#2951)', () => {
 		await expect.element(testPage.getByText('The reminder did not send.')).toBeVisible();
 	});
 
-	it('says in words when the Client was emailed today and when to remind again', async () => {
+	it('says when to remind again on the button, with no sentence', async () => {
 		await setup({
 			query: '?contract=c',
 			props: {
@@ -302,7 +309,8 @@ describe('the reminder (#2951)', () => {
 			}
 		});
 
-		await expect.element(testPage.getByText('You can remind again Nov 15.', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Remind again Nov 15' })).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(testPage.getByText('The Client was emailed a reminder today.')).not.toBeInTheDocument();
 	});
 
 	it.each(withheldItems.map((item) => [item.remindWithheld!, item.contractId]))('says in words why it is withheld: %s', async (_reason, contractId) => {
@@ -317,21 +325,101 @@ describe('the reminder (#2951)', () => {
 });
 
 describe('the void request queue', () => {
-	it('counts the requests, then names the Client, who asked, and why', async () => {
+	it('is the first group, a row for each request with who asked', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { level: 2, name: '2 void requests to decide' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Jamie Dunmore, void request' })).toHaveAttribute(
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'To decide' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: /Jamie Doula asked 11 days ago/ })).toHaveAttribute(
 			'href',
-			'/practices/practice-1/engagements/eng-2#void-request-request-2'
+			'/practices/practice-1/contracts?request=request-1'
 		);
+		await expect.element(testPage.getByRole('link', { name: /Joss Adeyemi asked today/ })).toBeVisible();
+	});
+
+	it('opens the first request in the panel, with why it was asked and the two answers', async () => {
+		await setup();
+
+		await expect.element(testPage.getByRole('link', { name: /Jamie Doula asked 11 days ago/ })).toHaveAttribute('aria-current', 'true');
+		await expect.element(testPage.getByText(queue.items[0]!.reason)).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Void this Contract' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Decline' })).toBeVisible();
+	});
+
+	it('opens the request the address names', async () => {
+		await setup({ query: '?request=request-2' });
+
+		await expect.element(testPage.getByRole('link', { name: /Joss Adeyemi asked today/ })).toHaveAttribute('aria-current', 'true');
 		await expect.element(testPage.getByText('Jamie changed from birth to postpartum-only care.')).toBeVisible();
 	});
 
-	it('is not drawn when none is waiting, or for a reader who cannot decide one', async () => {
-		await setup({ props: { ...ownerProperties, queue: { items: [], hasMore: false, total: 0 } } });
+	it('gives the Contract under a request the same two answers', async () => {
+		await setup({ query: '?contract=contract-2' });
 
-		await expect.element(testPage.getByRole('heading', { name: /void request/ })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Jamie changed from birth to postpartum-only care.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Decline' })).toBeVisible();
+	});
+
+	it('voids the Contract after asking, and reads the lists again', async () => {
+		const onRetry = await setupAnswered();
+
+		await testPage.getByRole('button', { name: 'Void this Contract' }).click();
+		await expect.element(testPage.getByRole('heading', { name: 'Void this Contract for good?' })).toBeVisible();
+		await testPage.getByRole('button', { name: 'Void this Contract' }).last().click();
+
+		await vi.waitFor(() => expect(onRetry).toHaveBeenCalled());
+		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/engagements/eng-3/contract/void', { method: 'POST' });
+		await expect.element(testPage.getByText(/’s Contract is void\./)).toBeVisible();
+	});
+
+	it('says when a void is refused, and leaves the request', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse('Not allowed', 403));
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Void this Contract' }).click();
+		await testPage.getByRole('button', { name: 'Void this Contract' }).last().click();
+
+		await expect.element(testPage.getByRole('alert')).toBeVisible();
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(testPage.getByRole('button', { name: 'Decline' })).toBeVisible();
+	});
+
+	it('declines with a reason, and asks for one first', async () => {
+		const onRetry = await setupAnswered();
+
+		await testPage.getByRole('button', { name: 'Decline' }).click();
+		await testPage.getByRole('button', { name: 'Decline' }).last().click();
+		await expect.element(testPage.getByText('Enter why this request is being declined')).toBeVisible();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+
+		await testPage.getByLabelText('Reason for declining').fill('The Contract is right.');
+		await testPage.getByRole('button', { name: 'Decline' }).last().click();
+
+		await vi.waitFor(() => expect(onRetry).toHaveBeenCalled());
+		expect(apiFetchWithSession).toHaveBeenCalledWith(
+			'/api/practices/practice-1/engagements/eng-3/contract/void-request/request-1/decline',
+			expect.objectContaining({ method: 'POST' })
+		);
+		await expect.element(testPage.getByText('Void request declined.')).toBeVisible();
+	});
+
+	it('refuses a reason that is too long, and shows what the server refused', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse('Already decided', 409));
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Decline' }).click();
+		await testPage.getByLabelText('Reason for declining').fill('x'.repeat(121));
+		await testPage.getByRole('button', { name: 'Decline' }).last().click();
+		await expect.element(testPage.getByText('Use 120 characters or fewer for the reason')).toBeVisible();
+
+		await testPage.getByLabelText('Reason for declining').fill('Fine');
+		await testPage.getByRole('button', { name: 'Decline' }).last().click();
+		await expect.element(testPage.getByRole('alert')).toBeVisible();
+	});
+
+	it('is not drawn when none is waiting, or for a reader who cannot decide one', async () => {
+		await setup({ props: withoutRequests });
+
+		await expect.element(testPage.getByRole('heading', { name: 'To decide' })).not.toBeInTheDocument();
 	});
 
 	it('says in place when it did not load, and tries only itself again', async () => {
@@ -342,7 +430,7 @@ describe('the void request queue', () => {
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/contracts/void-requests');
-		await expect.element(testPage.getByRole('heading', { level: 2, name: '2 void requests to decide' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'To decide' })).toBeVisible();
 	});
 
 	it('stays failed when trying again fails', async () => {
@@ -364,7 +452,7 @@ describe('the void request queue', () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('no', 500));
 		await setup({ props: { ...ownerProperties, queue: { ...queue, hasMore: true, nextCursor: 'next' } } });
 
-		await testPage.getByRole('button', { name: 'Load more void requests' }).click();
+		await testPage.getByRole('button', { name: 'Load more' }).first().click();
 
 		await expect.element(testPage.getByText('More void requests did not load. Try again.')).toBeVisible();
 	});

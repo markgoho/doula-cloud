@@ -1518,12 +1518,20 @@ describe('InvoiceSection.svelte for a contractor Doula (#2002, #2094)', () => {
 		await expect.element(invoiceFact('Paid Jul 20')).toBeVisible();
 	});
 
-	it('names a day outside this year with its year', async () => {
+	it('names a day far from today with its year', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2027-06-05T15:00:00Z'));
+		await setup({ canReadInvoiceMoney: false, contractorInvoices: [contractorLate] });
+
+		await expect.element(invoiceTitle('Sent Aug 1, 2026')).toBeVisible();
+	});
+
+	it('drops the year from a day that is near', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date('2027-01-05T15:00:00Z'));
 		await setup({ canReadInvoiceMoney: false, contractorInvoices: [contractorLate] });
 
-		await expect.element(invoiceTitle('Sent Aug 1, 2026')).toBeVisible();
+		await expect.element(invoiceTitle('Sent Aug 1')).toBeVisible();
 	});
 
 	it('draws no money and no Invoice action, even when money-bearing Invoices are passed', async () => {
@@ -1826,11 +1834,11 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await expect.element(overdue).not.toHaveTextContent('since');
 	});
 
-	it('puts Create Invoice in the Left to bill cell', async () => {
+	it('puts Create Invoice in the summary row, beside the figures', async () => {
 		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
 
-		const notBilled = page.getByRole('definition').filter({ hasText: '$3,000.00' });
-		await expect.element(notBilled.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
+		await expect.element(page.getByRole('definition').filter({ hasText: '$3,000.00' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
 	});
 
 	it('names its opener for what it changes, puts focus on the form heading and Cancel returns focus to the opener', async () => {
@@ -2132,6 +2140,8 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 	});
 
 	it('names how a paid Invoice was paid: Card for Stripe, the method by hand', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-02-01T15:00:00Z'));
 		await setup({
 			...closed,
 			invoices: [invoicePaidByCard, { ...invoicePaidByHand, activePaymentMethod: 'check' }]

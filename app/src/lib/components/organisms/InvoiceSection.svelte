@@ -77,7 +77,7 @@
 		type RefundPaymentInput
 	} from '#lib/invoice.js';
 	import { tick } from 'svelte';
-	import { formatCalendarDay, formatCalendarDayThisYear } from '#lib/dates.js';
+	import { formatCalendarDay, formatCalendarDayNear } from '#lib/dates.js';
 	import { centsToDollars, dollarsToCents } from '#lib/rates.js';
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
 	import RefundPaymentForm from '#lib/components/organisms/RefundPaymentForm.svelte';
@@ -580,7 +580,7 @@
 			{
 				label: 'Sent',
 				icon: 'file-text',
-				value: `Sent ${formatCalendarDayThisYear(invoice.raisedOn, practiceTimezone)}`,
+				value: `Sent ${formatCalendarDayNear(invoice.raisedOn, practiceTimezone)}`,
 				datetime: invoice.raisedOn
 			},
 			...(invoice.status === 'open'
@@ -588,7 +588,7 @@
 						{
 							label: 'Payment due',
 							icon: 'calendar-blank' as const,
-							value: `Due ${formatCalendarDayThisYear(invoice.dueOn, practiceTimezone)}`,
+							value: `Due ${formatCalendarDayNear(invoice.dueOn, practiceTimezone)}`,
 							datetime: invoice.dueOn,
 							tone: invoice.daysOverdue > 0 ? ('overdue' as const) : undefined
 						}
@@ -599,7 +599,7 @@
 						{
 							label: 'Paid',
 							icon: 'check-circle' as const,
-							value: `Paid ${formatCalendarDayThisYear(invoice.paidOn, practiceTimezone)}${how ? `, ${how}` : ''}`,
+							value: `Paid ${formatCalendarDayNear(invoice.paidOn, practiceTimezone)}${how ? `, ${how}` : ''}`,
 							datetime: invoice.paidOn
 						}
 					]
@@ -638,7 +638,7 @@
 	const figures = $derived<RecordFact[]>([
 		{ label: 'Owed', rich: owedFigure },
 		{ label: 'Billed', rich: billedFigure },
-		{ label: 'Left to bill', rich: unbilledFigure, isGrowing: true }
+		{ label: 'Left to bill', rich: unbilledFigure }
 	]);
 
 	const createFormId = 'invoice-create-form';
@@ -671,12 +671,12 @@
 	const contractorInvoiceColumns = $derived([
 		{
 			label: 'Sent',
-			accessor: (invoice: ContractorInvoice) => formatCalendarDayThisYear(invoice.raisedOn, practiceTimezone),
+			accessor: (invoice: ContractorInvoice) => formatCalendarDayNear(invoice.raisedOn, practiceTimezone),
 			content: contractorSent
 		},
 		{
 			label: 'Due',
-			accessor: (invoice: ContractorInvoice) => formatCalendarDayThisYear(invoice.dueOn, practiceTimezone),
+			accessor: (invoice: ContractorInvoice) => formatCalendarDayNear(invoice.dueOn, practiceTimezone),
 			recordLabel: 'Due'
 		},
 		{
@@ -688,7 +688,7 @@
 		{
 			label: 'Paid',
 			accessor: (invoice: ContractorInvoice) =>
-				invoice.paidOn ? formatCalendarDayThisYear(invoice.paidOn, practiceTimezone) : '',
+				invoice.paidOn ? formatCalendarDayNear(invoice.paidOn, practiceTimezone) : '',
 			recordLabel: 'Paid'
 		}
 	]);
@@ -755,7 +755,7 @@
 	none), so the day it was sent does, and says so on a card.
 -->
 {#snippet contractorSent(invoice: ContractorInvoice, view: DataTableView)}
-	{view === 'record' ? 'Sent ' : ''}{formatCalendarDayThisYear(invoice.raisedOn, practiceTimezone)}
+	{view === 'record' ? 'Sent ' : ''}{formatCalendarDayNear(invoice.raisedOn, practiceTimezone)}
 {/snippet}
 
 <!--
@@ -776,11 +776,13 @@
 	<article class="invoice" aria-label="Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}" id={invoiceRowId(invoice, 'record')} tabindex="-1">
 		<div class="top">
 			<span class="visually-hidden" id={nameId}>Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}</span>
-			<span class="reference" aria-hidden="true">{invoice.reference}</span>
-			<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
+			<div class="id">
+				<span class="reference" aria-hidden="true">{invoice.reference}</span>
+				<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
+			</div>
 			<span class="amount" aria-hidden="true">{formatAmount(invoice.amountCents)}</span>
 			{#if hasMenu}
-				<MenuButton label="More acts, {invoice.reference}" icon="dots-three" iconOnly align="end" closesOnButtonPress>
+				<MenuButton label="More acts, {invoice.reference}" {visual} iconOnly align="end" closesOnButtonPress>
 					{#if isSettleOffered}
 						<Button label="Void" variant="menu" describedBy={nameId} onClick={() => startSettling('void', invoice.id)} />
 						<Button label="Write off" variant="menu" describedBy={nameId} onClick={() => startSettling('writeOff', invoice.id)} />
@@ -828,6 +830,10 @@
 	</article>
 {/snippet}
 
+{#snippet visual()}
+	<Icon name="dots-three" size={24} weight="fill" />
+{/snippet}
+
 {#if hasCreated}
 	<Notice variant="status" message={invoiceCreatedMessage} isFocusedOnAppear />
 {/if}
@@ -860,7 +866,10 @@
 	-->
 	<stack-l class="money" space="var(--space-4)">
 		{#if hasFigures}
-			<RecordFacts facts={figures} />
+			<div class="summary">
+				<div class="figures"><RecordFacts facts={figures} /></div>
+				<div class="make">{@render createAction()}</div>
+			</div>
 			{@render createNotice()}
 			{@render createForm()}
 		{/if}
@@ -1033,7 +1042,7 @@
 	{:else if createStanding === 'form'}
 		<cluster-l space="var(--space-related)" align="center">
 			<Button label="Create Invoice" type="submit" form={createFormId} variant={createVariant} loading={isCreating} />
-			<span>due {formatCalendarDayThisYear(termsDay, practiceTimezone)}</span>
+			<span>due {formatCalendarDayNear(termsDay, practiceTimezone)}</span>
 			<Button
 				label="Change"
 				ariaLabel={changeLabel}
@@ -1106,10 +1115,10 @@
 	{#if owed!.overdueCents > 0}
 		<span class="under overdue">
 			<Icon name="warning-circle" size={16} />
-			{formatAmount(owed!.overdueCents)} overdue{owed!.oldestOverdueOn ? ' ' : ''}{#if owed!.oldestOverdueOn}<span class="day">since {formatCalendarDayThisYear(owed!.oldestOverdueOn, practiceTimezone)}</span>{/if}
+			{formatAmount(owed!.overdueCents)} overdue{owed!.oldestOverdueOn ? ' ' : ''}{#if owed!.oldestOverdueOn}<span class="day">since {formatCalendarDayNear(owed!.oldestOverdueOn, practiceTimezone)}</span>{/if}
 		</span>
 	{:else if owed!.owedCents > 0 && owed!.nextDueOn}
-		<span class="under">Due <span class="day">{formatCalendarDayThisYear(owed!.nextDueOn, practiceTimezone)}</span></span>
+		<span class="under">Due <span class="day">{formatCalendarDayNear(owed!.nextDueOn, practiceTimezone)}</span></span>
 	{/if}
 {/snippet}
 
@@ -1121,7 +1130,6 @@
 {#snippet unbilledFigure()}
 	<span class="figure">{formatAmount(billing!.unbilledCents)}</span>
 	<span class="under">of the {formatAmount(billing!.priceCents)} fee</span>
-	<div class="make">{@render createAction()}</div>
 {/snippet}
 
 <style>
@@ -1149,19 +1157,45 @@
 			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
 		}
 
+		.summary {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-end;
+			justify-content: space-between;
+			gap: var(--space-3) var(--space-5);
+		}
+
+		.figures {
+			flex: 1 1 24rem;
+			min-inline-size: 0;
+		}
+
 		.top {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto var(--hit-target-min);
+			align-items: center;
+			column-gap: var(--space-3);
+		}
+
+		.id {
 			display: flex;
 			flex-wrap: wrap;
 			align-items: center;
 			gap: var(--space-1) var(--space-3);
+			min-inline-size: 0;
 		}
 
 		.reference {
 			font-weight: var(--font-weight-semibold);
 		}
 
+		.top :global(.menu) {
+			grid-column: 3;
+			justify-content: center;
+		}
+
 		.amount {
-			margin-inline-start: auto;
+			grid-column: 2;
 			font-variant-numeric: tabular-nums;
 			font-weight: var(--font-weight-semibold);
 			white-space: nowrap;
@@ -1189,8 +1223,7 @@
 		}
 
 		.make {
-			display: block;
-			margin-block-start: var(--space-2);
+			margin-inline-start: auto;
 			font-weight: var(--font-weight-normal);
 		}
 

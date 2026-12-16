@@ -6,6 +6,7 @@
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { formatActivityDay, formatCalendarDay } from '#lib/dates.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -14,6 +15,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
 	import {
+		claimBadgeVariant,
 		claimsPath,
 		loadClaimVisits,
 		loadClaims,
@@ -110,8 +112,11 @@
 			<ul class="claims">
 				{#each claims as item (item.claimId)}
 					<li>
-						<span class="what">Claim, {item.statusLabel}</span>
-						<span>Started {formatActivityDay(item.createdAt, timeZone)}, {item.lineCount} {item.lineCount === 1 ? 'line' : 'lines'}</span>
+						<div class="top">
+							<span class="what">Claim</span>
+							<Badge label={item.statusLabel} variant={claimBadgeVariant(item.statusState)} />
+						</div>
+						<span class="muted">Started {formatActivityDay(item.createdAt, timeZone)}, {item.lineCount} {item.lineCount === 1 ? 'line' : 'lines'}</span>
 						<Link href={claimHref(item.claimId)} label="Open the Claim started {formatActivityDay(item.createdAt, timeZone)}" />
 					</li>
 				{/each}
@@ -186,8 +191,19 @@
 			overflow-wrap: anywhere;
 		}
 
+		.top {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-1) var(--space-3);
+		}
+
 		.what {
 			font-weight: var(--font-weight-semibold);
+		}
+
+		.muted {
+			color: var(--color-on-surface-variant);
 		}
 		/* jscpd:ignore-end */
 	}

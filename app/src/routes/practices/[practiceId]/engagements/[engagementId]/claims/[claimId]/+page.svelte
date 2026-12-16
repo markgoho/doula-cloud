@@ -10,6 +10,8 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+	import { formatCalendarDay } from '#lib/dates.js';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import ClaimStanding from './ClaimStanding.svelte';
 	import CorrectionLine from './CorrectionLine.svelte';
@@ -48,6 +50,36 @@
 
 	const isNamed = (field: NamedField) => named === field;
 
+	function fact(field: NamedField, value: RecordFact): RecordFact {
+		return isCorrection && isNamed(field) ? { ...value, tone: 'attention', more: 'The payer named this.' } : value;
+	}
+
+	function lineFacts(line: ClaimLine): RecordFact[] {
+		const facts: RecordFact[] = [
+			fact('code', { label: 'Code', icon: 'tag', value: [line.procedureCode, ...line.modifiers].join(' ') }),
+			fact('units', { label: 'Units', icon: 'list-checks', value: `${line.units} ${line.units === 1 ? 'unit' : 'units'}` }),
+			fact('placeOfService', { label: 'Place of service', icon: 'map-pin', value: `Place ${line.placeOfService}` }),
+			fact('diagnosis', { label: 'Diagnosis', icon: 'clipboard-text', value: line.diagnosisCode }),
+			fact('rendering', {
+				label: 'Rendering Doula',
+				avatar: { name: line.renderingName },
+				value: line.renderingNpi ? `${line.renderingName}, NPI ${line.renderingNpi}` : line.renderingName
+			}),
+			{
+				label: 'Expected amount',
+				icon: 'coins',
+				value: line.expectedCents === undefined ? 'Amount not known' : formatMoney(line.expectedCents, 'usd')
+			}
+		];
+		if (line.daysLeft !== undefined) facts.push({ label: 'Deadline', icon: 'clock', value: daysLeftWords(line.daysLeft) });
+		return facts;
+	}
+
+	function checkedAgainst(line: ClaimLine): string {
+		const rate = line.rateEffectiveFrom ? `, rate in force from ${formatCalendarDay(line.rateEffectiveFrom)}` : '';
+		return [`${line.payerName}, ${line.region ? line.region.replaceAll('-', ' ') : 'no region'}${rate}`, ...line.limits.map((limit) => limitWords(limit))].join('. ');
+	}
+
 	async function dropCorrection() {
 		dropError = '';
 		const response = await apiFetchWithSession(`${claimsPath(practiceId, engagementId)}/${claimId}`, { method: 'DELETE' });
@@ -75,12 +107,6 @@
 		draft = (await response.json()) as ClaimDraft;
 	}
 </script>
-
-{#snippet flag(field: NamedField)}
-	{#if isCorrection && isNamed(field)}
-		<span class="flag">The payer named this.</span>
-	{/if}
-{/snippet}
 
 <DocumentPage title={heading} backHref={engagementHref} backLabel={data.clientName} read={read.frame('Loading the Claim')}>
 	{#snippet content()}
@@ -116,39 +142,9 @@
 				{/each}
 				{#each claim.lines as line, index (line.lineId)}
 					<section class="line" aria-labelledby="line-{line.lineId}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-						<Heading level={2} variant="section" id="line-{line.lineId}" text="Line {index + 1}, {line.serviceDate}" />
-						<dl class="facts">
-							<div class:named={isCorrection && isNamed('code')}>
-								<dt>Code</dt><dd>{[line.procedureCode, ...line.modifiers].join(' ')}{@render flag('code')}</dd>
-							</div>
-							<div class:named={isCorrection && isNamed('units')}>
-								<dt>Units</dt><dd>{line.units}{@render flag('units')}</dd>
-							</div>
-							<div class:named={isCorrection && isNamed('placeOfService')}>
-								<dt>Place of service</dt><dd>{line.placeOfService}{@render flag('placeOfService')}</dd>
-							</div>
-							<div class:named={isCorrection && isNamed('diagnosis')}>
-								<dt>Diagnosis</dt><dd>{line.diagnosisCode}{@render flag('diagnosis')}</dd>
-							</div>
-							<div class:named={isCorrection && isNamed('rendering')}>
-								<dt>Rendering Doula</dt><dd>{line.renderingName}{line.renderingNpi ? `, NPI ${line.renderingNpi}` : ''}{@render flag('rendering')}</dd>
-							</div>
-							<div>
-								<dt>Expected amount</dt>
-								<dd>{line.expectedCents === undefined ? 'Not known' : formatMoney(line.expectedCents, 'usd')}</dd>
-							</div>
-							<div>
-								<dt>Checked against</dt>
-								<dd>
-									{line.payerName}, {line.region ? line.region.replaceAll('-', ' ') : 'no region'}
-									{line.rateEffectiveFrom ? `, rate in force from ${line.rateEffectiveFrom}` : ''}
-									{#each line.limits as limit, position (position)}<span class="limit">{limitWords(limit)}</span>{/each}
-								</dd>
-							</div>
-							{#if line.daysLeft !== undefined}
-								<div><dt>Deadline</dt><dd>{daysLeftWords(line.daysLeft)}</dd></div>
-							{/if}
-						</dl>
+						<Heading level={2} variant="section" id="line-{line.lineId}" text="Line {index + 1}, {formatCalendarDay(line.serviceDate)}" />
+						<RecordFacts facts={lineFacts(line)} isPacked />
+						<p class="muted">{checkedAgainst(line)}</p>
 						{#if isCorrection && !isClosed}
 							<CorrectionLine
 								{line}
@@ -203,37 +199,9 @@
 			overflow-wrap: anywhere;
 		}
 
-		.facts {
-			display: grid;
-			gap: var(--space-2);
+		.muted {
 			margin: 0;
-		}
-
-		.facts div {
-			display: grid;
-			gap: var(--space-1);
-		}
-
-		.facts div.named {
-			border-inline-start: var(--border-active) solid var(--color-warning);
-			padding-inline-start: var(--space-3);
-		}
-
-		.facts dt {
-			font-weight: var(--font-weight-semibold);
-		}
-
-		.facts dd {
-			margin: 0;
-		}
-
-		.flag {
-			display: block;
-			font-weight: var(--font-weight-semibold);
-		}
-
-		.limit {
-			display: block;
+			color: var(--color-on-surface-variant);
 		}
 
 		.reasons {

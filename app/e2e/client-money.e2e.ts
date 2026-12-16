@@ -87,7 +87,7 @@ test('a Refund marks an issued Superbill out of date for Staff and the Client', 
 	await expect(
 		page.getByText('A Refund or a reversed Payment left $400.00 paid, below the $500.00 these Superbills charge.')
 	).toBeVisible();
-	await expect(page.getByText('SB-0001, Issued')).toBeVisible();
+	await expect(page.getByRole('listitem').filter({ hasText: 'SB-0001' }).getByText('Issued', { exact: true })).toBeVisible();
 
 	await page.context().clearCookies();
 	await signInPortalClient(page, request, clientEmail);

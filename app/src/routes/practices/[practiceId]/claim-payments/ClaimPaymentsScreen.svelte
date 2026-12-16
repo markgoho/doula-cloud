@@ -129,16 +129,23 @@
 
 {#snippet deposited(data: ClaimPaymentsPage)}
 	<p class="note">{depositsSummary(data.depositCount, data.payers.length)}</p>
-		<ul class="claims totals">
-			<li><strong>Paid by payers</strong> <span class="figure">{formatPayment(data.totalCents)}</span></li>
-			{#each data.payers as total (total.payerName)}
-				<li>
-					<span>{total.payerName}</span>
-					<span class="figure">{formatPayment(total.totalCents)}</span>
-					<span class="state">{total.claimCount === 1 ? '1 Claim' : `${total.claimCount} Claims`}</span>
-				</li>
-			{/each}
-		</ul>
+		<table class="quiet totals" aria-label="Paid by payer">
+			<thead>
+				<tr><th scope="col">Payer</th><th scope="col">Claims</th><th scope="col" class="figure">Paid</th></tr>
+			</thead>
+			<tbody>
+				{#each data.payers as total (total.payerName)}
+					<tr>
+						<th scope="row">{total.payerName}</th>
+						<td>{total.claimCount}</td>
+						<td class="figure">{formatPayment(total.totalCents)}</td>
+					</tr>
+				{/each}
+			</tbody>
+			<tfoot>
+				<tr><th scope="row">Paid by payers</th><td></td><td class="figure">{formatPayment(data.totalCents)}</td></tr>
+			</tfoot>
+		</table>
 
 		<stack-l space="var(--space-section)">
 			{#each deposits.items as deposit (deposit.traceNumber)}
@@ -154,15 +161,22 @@
 							<span class="figure">{formatPayment(deposit.totalCents)}</span>
 							<span class="note">Trace number {deposit.traceNumber}</span>
 						</p>
-						<ul class="claims">
-							{#each deposit.claims as paid (paid.claimId + paid.paidCents)}
-								<li>
-									<Link href={claimHref(paid.engagementId, paid.claimId)} label={`${paid.clientName}, ${formatCalendarDay(paid.serviceOn)}`} />
-									<Badge label={claimStateWords(paid.state)} variant={stateVariants[paid.state]} />
-									<span class="figure">{formatPayment(paid.paidCents)}</span>
-								</li>
-							{/each}
-						</ul>
+						<table class="quiet" aria-label="Claims paid on {deposit.traceNumber}">
+							<thead>
+								<tr><th scope="col">Client</th><th scope="col">Status</th><th scope="col" class="figure">Paid</th></tr>
+							</thead>
+							<tbody>
+								{#each deposit.claims as paid (paid.claimId + paid.paidCents)}
+									<tr>
+										<th scope="row">
+											<Link href={claimHref(paid.engagementId, paid.claimId)} label={`${paid.clientName}, ${formatCalendarDay(paid.serviceOn)}`} />
+										</th>
+										<td><Badge label={claimStateWords(paid.state)} variant={stateVariants[paid.state]} /></td>
+										<td class="figure">{formatPayment(paid.paidCents)}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
 					</stack-l>
 				</section>
 			{/each}
@@ -218,37 +232,92 @@
 			font-variant-numeric: tabular-nums;
 		}
 
-		.claims {
-			display: grid;
-			gap: var(--space-1);
-			margin: 0;
-			padding: 0;
-			list-style: none;
+		.quiet {
+			inline-size: 100%;
+			border-collapse: separate;
+			border-spacing: 0 var(--space-1);
 		}
 
-		.claims li {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-2) var(--space-4);
-			padding: var(--space-3) var(--space-4);
-			border-radius: var(--radius-field);
-			background-color: var(--color-surface-container);
-			overflow-wrap: anywhere;
+		.quiet th,
+		.quiet td {
+			padding: var(--space-3);
+			text-align: start;
+			vertical-align: middle;
+			font-weight: var(--font-weight-normal);
+			overflow-wrap: break-word;
 		}
 
-		.claims li > :first-child {
-			flex: 1 1 14rem;
-		}
-
-		.claims .figure {
-			margin-inline-start: auto;
-			font-weight: var(--font-weight-semibold);
-			text-align: end;
-		}
-
-		.state {
+		.quiet thead th {
 			color: var(--color-on-surface-variant);
+			font-size: var(--text-meta-size);
+		}
+
+		.quiet tbody :is(th, td),
+		.quiet tfoot :is(th, td) {
+			background-color: var(--color-surface-container);
+		}
+
+		.quiet tbody :is(th, td):first-child,
+		.quiet tfoot :is(th, td):first-child {
+			border-start-start-radius: var(--radius-field);
+			border-end-start-radius: var(--radius-field);
+		}
+
+		.quiet tbody :is(th, td):last-child,
+		.quiet tfoot :is(th, td):last-child {
+			border-start-end-radius: var(--radius-field);
+			border-end-end-radius: var(--radius-field);
+		}
+
+		.quiet tfoot th,
+		.quiet tfoot td {
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.quiet td:nth-child(2) {
+			white-space: nowrap;
+		}
+
+		section {
+			container-type: inline-size;
+		}
+
+		@container (max-inline-size: 30rem) {
+			.quiet:not(.totals) thead {
+				position: absolute;
+				inline-size: 1px;
+				block-size: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+			}
+
+			.quiet:not(.totals),
+			.quiet:not(.totals) tbody {
+				display: block;
+			}
+
+			.quiet:not(.totals) tbody tr {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) auto;
+				align-items: center;
+				margin-block-end: var(--space-1);
+				border-radius: var(--radius-field);
+				background-color: var(--color-surface-container);
+			}
+
+			.quiet:not(.totals) tbody th {
+				grid-column: 1 / -1;
+			}
+
+			.quiet:not(.totals) tbody :is(th, td) {
+				background: none;
+			}
+		}
+
+		.quiet .figure {
+			text-align: end;
+			font-weight: var(--font-weight-semibold);
+			white-space: nowrap;
 		}
 	}
 </style>

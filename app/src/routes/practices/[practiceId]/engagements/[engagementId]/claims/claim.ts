@@ -64,6 +64,14 @@ export type ClaimState =
 	| 'cannot_send_again'
 	| 'voided';
 
+export function claimBadgeVariant(state: ClaimState): 'success' | 'warning' | 'error' | 'neutral' | 'accent' {
+	if (state === 'paid') return 'success';
+	if (state === 'paid_in_part' || state === 'not_sent') return 'warning';
+	if (['not_accepted', 'not_paid', 'cannot_send_again'].includes(state)) return 'error';
+	if (state === 'with_payer') return 'accent';
+	return 'neutral';
+}
+
 export interface ClaimStanding {
 	state: ClaimState;
 	label: string;

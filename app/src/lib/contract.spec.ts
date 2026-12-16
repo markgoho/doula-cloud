@@ -30,7 +30,6 @@ import {
 	signedPdfDownloadedWords,
 	voidContract,
 	voidRequestAsked,
-	voidRequestsHeading,
 	isVoidRequestReasonTooLong,
 	VOID_REQUEST_REASON_LIMIT
 } from './contract.js';
@@ -633,9 +632,7 @@ describe('the void requests read', () => {
 		await expect(loadPracticeVoidRequests(fetcher, 'practice-1')).rejects.toThrow('not permitted');
 	});
 
-	it('counts the requests and says when each was asked', () => {
-		expect(voidRequestsHeading(3)).toBe('3 void requests to decide');
-		expect(voidRequestsHeading(1)).toBe('1 void request to decide');
+	it('says when each was asked', () => {
 		expect(voidRequestAsked(11)).toBe('asked 11 days ago');
 		expect(voidRequestAsked(1)).toBe('asked 1 day ago');
 		expect(voidRequestAsked(0)).toBe('asked today');

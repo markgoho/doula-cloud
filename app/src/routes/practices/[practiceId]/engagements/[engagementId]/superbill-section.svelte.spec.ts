@@ -37,8 +37,8 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 	it('lists each Superbill with its state and the way into a draft', async () => {
 		await setup(() => jsonResponse(list));
 
-		await expect.element(page.getByText('SB-0001, Issued')).toBeVisible();
-		await expect.element(page.getByText('Superbill, Draft')).toBeVisible();
+		await expect.element(page.getByRole('listitem').filter({ hasText: 'SB-0001' }).getByText('Issued')).toBeVisible();
+		await expect.element(page.getByRole('listitem').filter({ hasText: 'Superbill' }).getByText('Draft', { exact: true })).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Prepare' }))
 			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/superbills/sb-1');
@@ -56,7 +56,7 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 	it('says nothing of it while the amount paid covers the issued charges', async () => {
 		await setup(() => jsonResponse(list));
 
-		await expect.element(page.getByText('SB-0001, Issued')).toBeVisible();
+		await expect.element(page.getByRole('listitem').filter({ hasText: 'SB-0001' }).getByText('Issued')).toBeVisible();
 		expect(page.getByText('A Refund or a reversed Payment', { exact: false }).elements()).toHaveLength(0);
 	});
 
@@ -89,7 +89,7 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 			})
 		);
 
-		await expect.element(page.getByText('SB-0002, Voided')).toBeVisible();
+		await expect.element(page.getByRole('listitem').filter({ hasText: 'SB-0002' }).getByText('Voided', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Voided: Wrong dates')).toBeVisible();
 		expect(page.getByRole('button', { name: 'Download PDF' }).elements()).toHaveLength(0);
 	});

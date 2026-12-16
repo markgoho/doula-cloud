@@ -5,6 +5,8 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+	import { formatCalendarDay } from '#lib/dates.js';
 	import VoidClaim from './VoidClaim.svelte';
 	import type { ClaimDraft } from '../claim.js';
 
@@ -22,6 +24,21 @@
 	const standing = $derived(claim.claimStatus);
 	const action = $derived(standing.action);
 	const isButton = $derived(action?.code === 'check_status' || action?.code === 'refile' || action?.code === 'correct');
+
+	const standingFacts = $derived.by<RecordFact[]>(() => {
+		const facts: RecordFact[] = [];
+		if (standing.deadline) {
+			facts.push({ label: standing.deadline.label, icon: 'clock', value: `${standing.deadline.label}: ${formatCalendarDay(standing.deadline.date)}` });
+		}
+		if (standing.correctionsLeft !== undefined) {
+			facts.push({
+				label: 'Corrections left',
+				icon: 'pencil-simple',
+				value: `${standing.correctionsLeft} ${standing.correctionsLeft === 1 ? 'correction' : 'corrections'} left`
+			});
+		}
+		return facts;
+	});
 
 	function stepFor(code: string): 'check-status' | 'refile' | 'correct' {
 		if (code === 'refile') return 'refile';
@@ -44,11 +61,8 @@
 <section class="standing" aria-labelledby="claim-standing"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 	<Heading level={2} variant="section" id="claim-standing" text={standing.label} />
 	<Text text={standing.reason} />
-	{#if standing.deadline}
-		<Text text="{standing.deadline.label}: {standing.deadline.date}" />
-	{/if}
-	{#if standing.correctionsLeft !== undefined}
-		<Text text="{standing.correctionsLeft} {standing.correctionsLeft === 1 ? 'correction' : 'corrections'} left" />
+	{#if standingFacts.length > 0}
+		<RecordFacts facts={standingFacts} isPacked />
 	{/if}
 	{#if action}
 		{#if isButton}
