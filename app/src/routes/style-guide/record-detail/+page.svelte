@@ -5,6 +5,7 @@
 		isLoading?: boolean;
 		isFailed?: boolean;
 		isSectionList?: boolean;
+		isRecordPage?: boolean;
 		pickedSection?: string;
 	}
 
@@ -21,14 +22,20 @@
 			name: 'Record detail, section list, one section picked',
 			props: { isSectionList: true, pickedSection: 'contract' }
 		},
-		{ name: 'Record detail, section list, loading', props: { isSectionList: true, isLoading: true } }
+		{ name: 'Record detail, section list, loading', props: { isSectionList: true, isLoading: true } },
+		{ name: 'Record detail, one page with its card', props: { isRecordPage: true } },
+		{ name: 'Record detail, one page, a pane picked', props: { isRecordPage: true, pickedSection: 'contract' } },
+		{ name: 'Record detail, one page, loading', props: { isRecordPage: true, isLoading: true } }
 	];
 </script>
 
 <script lang="ts">
 	import type { PageReadState } from '#lib/pageRead.svelte.js';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
+	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import { callHref } from '#lib/contactDetails.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
+	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import DataTable from '#lib/components/organisms/DataTable.svelte';
@@ -76,7 +83,7 @@
 
 	const noop = () => {};
 
-	let { isLoading = false, isFailed = false, isSectionList = false, pickedSection }: Properties = $props();
+	let { isLoading = false, isFailed = false, isSectionList = false, isRecordPage = false, pickedSection }: Properties = $props();
 
 	const read = $derived.by((): PageReadState | undefined => {
 		if (isFailed) return { status: 'failed', message: 'We could not load this Client\'s record.' };
@@ -90,6 +97,27 @@
 </script>
 
 <svelte:window onhashchange={() => (picked = idFromHash())} />
+
+{#snippet recordLead()}
+	<Avatar size="xl" firstName="Anne-Marie" lastName="Ochieng-Whitfield" personId="anne" />
+{/snippet}
+
+{#snippet recordUnderTitle()}
+	<span>37 weeks, due Mar 4</span>
+{/snippet}
+
+{#snippet recordCard()}
+	<RecordFacts
+		arrangement="card"
+		facts={[
+			{ label: 'Phone', icon: 'phone-call', value: '(585) 555-0142', href: callHref('(585) 555-0142') },
+			{ label: 'Doula', avatar: { name: 'Persephone Adeyemi-Wollstonecraft', personId: 'persephone' }, value: 'Persephone Adeyemi-Wollstonecraft' },
+			{ label: 'Visits', icon: 'calendar-blank', value: 'Visits, next Fri Mar 4', href: '#visits' },
+			{ label: 'Contract', icon: 'signature', value: 'Contract, draft, not sent', href: '#contract', tone: 'attention' },
+			{ label: 'Invoices', icon: 'receipt', value: 'Invoices, $4,250.00 overdue', href: '#invoices', tone: 'overdue' }
+		]}
+	/>
+{/snippet}
 
 {#snippet summary()}
 	<SummaryList rows={summaryItems} isBordered />
@@ -151,11 +179,12 @@
 	title={isLoading ? '' : 'Anne-Marie Ochieng-Whitfield'}
 	{read}
 	onRetry={isFailed ? noop : undefined}
-	{underTitle}
+	lead={isRecordPage ? recordLead : undefined}
+	underTitle={isRecordPage ? recordUnderTitle : underTitle}
 	pendingUnderTitle="Given's Client record"
 	{summary}
 	summaryRows={summaryItems}
-	{statusLine}
+	statusLine={isRecordPage ? undefined : statusLine}
 	pendingFacts={[
 		{ label: 'Care', words: 'Active' },
 		{ label: 'Pregnancy', words: '37 weeks    Due Dec 5', isWide: true, hasTrack: true },
@@ -170,9 +199,13 @@
 				pendingLines: 4
 			}
 		: undefined}
+	recordPage={isRecordPage
+		? { picked, card: recordCard, cardLabel: 'Facts', backLabel: 'Anne-Marie Ochieng-Whitfield', pendingFacts: 5, pendingHome: ['Visits', 'Invoices'] }
+		: undefined}
 	sections={[
 		{
 			heading: 'Visits',
+			isHome: true,
 			content: visitsSection,
 			icon: 'calendar-blank',
 			state: { words: 'Next Fri Mar 4, 11:00am' }
@@ -191,6 +224,7 @@
 		},
 		{
 			heading: 'Invoices',
+			isHome: true,
 			content: invoicesSection,
 			icon: 'receipt',
 			state: { words: '$4,250.00 overdue since Nov 1', tone: 'error' }

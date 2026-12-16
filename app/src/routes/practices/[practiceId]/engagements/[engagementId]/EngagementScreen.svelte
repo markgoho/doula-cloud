@@ -19,7 +19,6 @@
 		changeEngagementDueDate,
 		changeEngagementKind,
 		changeEngagementStatus,
-		doulaSummaryItem,
 		downloadAttachment,
 		endingReasons,
 		OUTCOME_BEFORE_COMPLETION,
@@ -42,7 +41,7 @@
 		type Visit,
 		type WhoIsOn
 	} from '#lib/engagementDetail.js';
-	import { isDoulaSelect, kindLabel } from '#lib/engagementRequest.js';
+	import { isDoulaSelect, kindLabel, NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
 	import {
 		attachableDoulaOptions,
 		loadVisitAssigneesOrNone,
@@ -135,7 +134,7 @@
 		editableValues,
 		type Contract
 	} from '#lib/contract.js';
-	import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import { hasDoulaChoice, isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import SuperbillSection from './SuperbillSection.svelte';
@@ -207,8 +206,6 @@
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
-	import PregnancyLine from './PregnancyLine.svelte';
-	import { careLine } from './careLine.js';
 	import { RefusalError } from '#lib/formErrors.js';
 	import { refusingFetcher } from '#lib/refusalView.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -1999,16 +1996,68 @@ if (contractBilling) {
 
 	const ENTRY_SECTIONS: ReadonlySet<SectionHeading> = new Set(['Visits', 'Care Plan', 'Activity']);
 	const CARD_SECTIONS: ReadonlySet<SectionHeading> = new Set(['Offers', 'Doula fees']);
+	const isMultiDoula = $derived(hasDoulaChoice(data.session));
+
+	// The record's page (ADR-0077): what needs an answer, then On call, then Activity. Every other section is a pane, reached from the card.
+	const homeHeadings = $derived.by((): SectionHeading[] => {
+		const onCallState = lineStates['On call'];
+		const isGap = !('pending' in onCallState) && onCallState.tone === 'warning';
+		const isOnCallShown = !isOnCallLineOnly && orderedHeadings.includes('On call');
+		const answers: SectionHeading[] = isGap && isOnCallShown ? ['On call', 'Messages'] : ['Messages', ...(isOnCallShown ? ['On call' as const] : [])];
+		return [...answers, 'Activity'];
+	});
 	const orderedSections = $derived(
-		orderedHeadings.map((heading) => ({
+		[...homeHeadings, ...orderedHeadings.filter((heading) => !homeHeadings.includes(heading))].map((heading) => ({
 			heading,
 			content: sectionContent[heading](),
 			icon: SECTION_ICONS[heading],
 			state: lineStates[heading],
+			isHome: homeHeadings.includes(heading),
 			...(ENTRY_SECTIONS.has(heading) && { width: 'entries' as const }),
 			...(CARD_SECTIONS.has(heading) && { capsCards: true })
 		}))
 	);
+
+	const CARD_ORDER: readonly SectionHeading[] = [
+		'Visits',
+		'Invoices',
+		'Contract',
+		'Birth Plan',
+		'Care Plan',
+		'Payer',
+		'Superbills',
+		'Claims',
+		'Offers',
+		'Doula fees',
+		'Birth outcome',
+		'On call',
+		'Details'
+	];
+	function lowerFirst(words: string): string {
+		return words.charAt(0).toLowerCase() + words.slice(1);
+	}
+	const cardRows = $derived.by((): RecordFact[] => {
+		const rows: RecordFact[] = [];
+		for (const heading of CARD_ORDER) {
+			if (!orderedHeadings.includes(heading) || homeHeadings.includes(heading)) continue;
+			if (heading === 'Birth outcome' && birthOutcome.birthOutcome === 'loss') continue;
+			if (heading === 'Birth Plan' && !detail.hasBirthPlan && !birthPlanOffer.offersBirthPlanToStart) continue;
+			const state = lineStates[heading];
+			const isPending = 'pending' in state;
+			const words = isPending ? undefined : (state.label ?? state.words);
+			if (words === 'None yet' && (heading === 'Superbills' || heading === 'Claims')) continue;
+			rows.push({
+				label: heading,
+				icon: SECTION_ICONS[heading],
+				value: words === undefined ? heading : `${heading}, ${lowerFirst(words)}`,
+				href: `#${sectionId(heading)}`,
+				...(!isPending && state.tone === 'warning' && { tone: 'attention' as const }),
+				...(!isPending && state.tone === 'error' && { tone: 'overdue' as const })
+			});
+		}
+		rows.push({ label: 'Client record', icon: 'identification-card', value: 'Client record', href: clientDetailHref() });
+		return rows;
+	});
 
 	// The section the address names, read from the URL so it is open on first paint (#3022).
 	const sectionIds = $derived(orderedHeadings.map((heading) => sectionId(heading)));
@@ -2531,56 +2580,75 @@ if (contractBilling) {
 {/snippet}
 {#snippet actions()}
 	<span hidden id={END_CARE_HINT_ID}>{endCareHint}</span>
-	<!--
-		#1998, #2755, #3040: the header holds two moves, links styled as secondary
-		buttons: "Message the Client" and, with a number on file, calling her. "Message the Client"
-		opens the compose in this page's own Messages section, which every
-		reader of the page has, and puts focus in the Message field; with no
-		compose to open (a Client who cannot read one) it goes to the section.
-		"Add a Visit" is the Visits section's own first control. Nothing here
-		is destructive.
-	-->
 	{#if !isClientErased}
-		<ul class="moves">
-			<li><Link href="#messages" label="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} /></li>
-			{#if callNumber && callAddress}
-				<li><Link href={callAddress} label={callNumber} ariaLabel={`Call ${clientFirstName}, ${callNumber}`} variant="outline" /></li>
-			{:else if !isClientRecordSettled}
-				<li class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" /></li>
-			{/if}
-		</ul>
+		<Link href="#messages" label="Message" ariaLabel="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} />
 	{/if}
 {/snippet}
 
-{#snippet clientRecordLine()}
-	<Link href={clientDetailHref()} label={isClientErased ? 'The Client record' : `${detail.clientName}'s Client record`} />
+{#snippet recordLead()}
+	<Avatar
+		size="xl"
+		firstName={clientInitials.first}
+		lastName={clientInitials.last}
+		personId={isMultiDoula ? undefined : detail.clientId}
+	/>
 {/snippet}
 
-{#snippet statusLine()}
+{#snippet underTitle()}
 	{@const dueDay = displayDueDate && birthOutcome.birthOutcome === undefined ? displayDueDate : undefined}
 	{@const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined}
-	{@const doulaItem = doulaSummaryItem(attachedDoulas, displayStatus, detail.pastDoulas)}
 	{@const bornOn = birthOutcome.birthOutcome === 'live_birth' ? birthOutcome.pregnancyEndedOn : undefined}
+	<span class="under-title">
+		<span id={FACT_DUE_ID}>
+			{#if dueDay && weeks !== undefined}
+				{weeks} weeks, due <time datetime={dueDay}>{formatCalendarDayThisYear(dueDay, timeZone)}</time>
+			{:else if dueDay}
+				Due <time datetime={dueDay}>{formatCalendarDayThisYear(dueDay, timeZone)}</time>
+			{:else if bornOn}
+				Born <time datetime={bornOn}>{formatCalendarDayThisYear(bornOn, timeZone)}</time>, {formatPostpartum(bornOn, timeZone)}
+			{:else if canChangeDue}
+				No due date
+			{:else if birthOutcome.birthOutcome !== 'loss'}
+				{engagementStatusText(displayStatus)}
+			{/if}
+		</span>
+		{#if canChangeDue}{@render dueActs()}{/if}
+	</span>
+{/snippet}
+
+{#snippet recordCard()}
 	{@const hasPhaseActs = headerStatusMoves.length > 0}
-	{@const isLine = dueDay !== undefined && weeks !== undefined}
 	{@const hasDoulaActs = !isRosterPending && (canTakeOff || isAttachQuestion || isPutOnByPress)}
-	{#snippet pregnancy()}
-		<PregnancyLine weeks={weeks!} dueDay={dueDay!} onCallFrom={detail?.onCallWindow?.from} line={careLine({ dueDay: dueDay!, onCallFrom: detail?.onCallWindow?.from, today: todayInZone })} {timeZone} act={canChangeDue ? dueActs : undefined} />
-	{/snippet}
+	{@const endedOn = birthOutcome.pregnancyEndedOn}
+	{@const doulaFacts = attachedDoulas.length > 0 ? attachedDoulas : (displayStatus === 'completed' ? (detail.pastDoulas ?? []).map((name) => ({ staffId: undefined, name })) : [])}
+	{@const doulaActs_ = (hasDoulaActs ? doulaActs : (displayStatus !== 'completed' && isRosterPending ? doulaActsReserved : undefined)) as Snippet | undefined}
 	<RecordFacts
+		arrangement="card"
 		facts={[
-			{ label: 'Care', labelId: FACT_PHASE_ID, value: engagementStatusText(displayStatus), ...(hasPhaseActs && { acts: phaseActs }) },
-			...(isLine ? [{ label: 'Pregnancy', labelId: FACT_DUE_ID, rich: pregnancy, isWide: true }] : []),
-			...(!isLine && dueDay
-				? [{ label: 'Due', labelId: FACT_DUE_ID, value: formatCalendarDay(dueDay), datetime: dueDay, ...(canChangeDue && { acts: dueActs }) }]
+			...(endedOn && birthOutcome.birthOutcome === 'loss'
+				? [{ label: 'Pregnancy ended', icon: 'bookmark-simple' as const, value: `Pregnancy ended ${formatCalendarDayThisYear(endedOn, timeZone)}`, href: '#birth-outcome' }]
 				: []),
-			...(!dueDay && canChangeDue ? [{ label: 'Due', labelId: FACT_DUE_ID, value: 'No due date', acts: dueActs }] : []),
-			...(bornOn ? [{ label: 'Born', value: formatCalendarDay(bornOn), datetime: bornOn, more: formatPostpartum(bornOn, timeZone) }] : []),
-			...(doulaItem ? [{ label: doulaItem.label, labelId: FACT_DOULAS_ID, names: doulaItem.names, isGrowing: true, ...(hasDoulaActs && { acts: doulaActs }), ...(isRosterPending && displayStatus !== 'completed' && { acts: doulaActsReserved }) }] : [])
+			...(callNumber && callAddress ? [{ label: 'Phone', icon: 'phone-call' as const, value: callNumber, href: callAddress }] : []),
+			...(hasPhaseActs || (displayStatus !== 'active' && displayStatus !== '')
+				? [{ label: 'Care', labelId: FACT_PHASE_ID, icon: 'hand-heart' as const, value: engagementStatusText(displayStatus), ...(hasPhaseActs && { acts: phaseActs as Snippet }) }]
+				: []),
+			...(doulaFacts.length > 0
+				? doulaFacts.map((doula, index) => ({
+						label: `Doula ${doula.name}`,
+						...(index === doulaFacts.length - 1 && { labelId: FACT_DOULAS_ID }),
+						avatar: { name: doula.name, personId: isMultiDoula ? doula.staffId : undefined },
+						value: doula.name,
+						...(index === doulaFacts.length - 1 && doulaActs_ && { acts: doulaActs_ })
+					}))
+				: (displayStatus === 'completed'
+					? []
+					: [{ label: 'Doula', labelId: FACT_DOULAS_ID, icon: 'users' as const, value: NO_DOULA_YET_LABEL, tone: 'attention' as const, ...(doulaActs_ && { acts: doulaActs_ }) }])),
+			...cardRows
 		]}
-		isPacked
-		minLines={2}
 	/>
+{/snippet}
+
+{#snippet recordNotices()}
 	<!--
 		What an act did, and what a press-only act refused. Each takes focus: the
 		control she pressed went with the dialog it was in, and focus would
@@ -3237,34 +3305,30 @@ if (contractBilling) {
 <RecordDetail
 	title={detail.clientDisplayName}
 	{outcome}
-	underTitle={clientRecordLine}
-	{statusLine}
+	lead={recordLead}
+	{underTitle}
+	statusLine={recordNotices}
 	{actions}
 	sections={orderedSections}
-	sectionList={{
+	recordPage={{
 		picked: pickedSection,
-		first: sectionIds[0]!,
+		card: recordCard,
+		cardLabel: 'Facts',
 		backLabel: detail.clientDisplayName,
+		pendingFacts: 9,
+		pendingHome: ['Messages', 'On call', 'Activity'],
 		onPick: (id) => void openSection(id)
 	}}
 />
 
 <style>
-	.moves {
-		display: flex;
+	.under-title {
+		display: inline-flex;
 		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-1);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	/* The two moves share a row wherever their words fit; the narrower inset is what lets them at a phone's width. */
-	@container (max-inline-size: 30rem) {
-		.moves :global(a.outline) {
-			--link-inset-start: var(--space-3);
-			--link-inset-end: var(--space-3);
-		}
+		align-items: baseline;
+		gap: 0 var(--space-3);
+		color: var(--color-on-surface-variant);
+		font-weight: var(--font-weight-normal);
 	}
 
 	.fee-note {

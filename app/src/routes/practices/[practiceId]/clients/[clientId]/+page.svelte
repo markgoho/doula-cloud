@@ -1,14 +1,12 @@
 <script lang="ts">
-	import { onMount, tick, untrack } from 'svelte';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { onMount, tick } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { takeChangeFocus } from '#lib/changeFocus.js';
 	import { firstName, fullName } from '#lib/personName.js';
-	import { heldClientsName } from '#lib/clientsReturn.js';
-	import { forgetOpenedFromSearch, wasOpenedFromSearch } from '#lib/clientSearchStore.js';
-	import { hasDoulaChoice, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
+	import { hasDoulaChoice, isOwnerOrAdmin } from '#lib/roles.js';
 	import {
 		ClientReadError,
 		loadClientActivityPage,
@@ -27,6 +25,7 @@
 		type ErasureHold
 	} from '#lib/clientErasure.js';
 	import { formatInstant, hasClockTime } from '#lib/dates.js';
+	import { formatAmount } from '#lib/invoice.js';
 	import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 	import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 	import { portalInviteURL } from '#lib/engagementDetail.js';
@@ -38,9 +37,9 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
-	import Badge from '#lib/components/atoms/Badge.svelte';
+	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
-	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
+	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import FailedRead from '../../FailedRead.svelte';
 	import ActivitySection from './ActivitySection.svelte';
@@ -56,16 +55,12 @@
 		hasOverdue,
 		hasUnsentContract,
 		headerFacts,
-		isUnderWay,
-		type FactCell
+		isUnderWay
 	} from './clientSections.js';
 	import type { PageProps as PageProperties } from './$types';
 
-	const FACT_LINES = 2;
-
 	let { data }: { data?: PageProperties['data'] } = $props();
 	const session = $derived(data?.session);
-	const isContractor = $derived(data?.isContractor ?? false);
 	const isOwner = $derived(data?.isOwner ?? false);
 	const hasSecondFactor = $derived(data?.hasSecondFactor ?? true);
 	const isAdminish = $derived(session ? isOwnerOrAdmin(session) : isOwner);
@@ -73,31 +68,6 @@
 	const practiceName = $derived(session?.practiceName || 'the Practice');
 	const practiceId = $derived(page.params.practiceId!);
 	const clientId = $derived(page.params.clientId!);
-
-	const clientsListPath = $derived(resolve('/practices/[practiceId]/clients', { practiceId }));
-	const searchPath = $derived(resolve('/practices/[practiceId]/clients/search', { practiceId }));
-	let listAddress = $state('');
-	let isFromSearch = $state(untrack(() => wasOpenedFromSearch(page.params.practiceId!, page.params.clientId!)));
-	afterNavigate(({ from }) => {
-		if (from?.url?.pathname !== clientsListPath) {
-			listAddress = '';
-			return;
-		}
-		isFromSearch = false;
-		forgetOpenedFromSearch(practiceId);
-		const kept = [...from.url.searchParams]
-			.filter(([key]) => key !== 'q')
-			.map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
-		listAddress = kept.length > 0 ? `${clientsListPath}?${kept.join('&')}` : clientsListPath;
-	});
-	const clientsHref = $derived(listAddress || (session ? listEntryHref(clientsListPath, session) : clientsListPath));
-	const backHref = $derived(isFromSearch ? searchPath : clientsHref);
-
-	function backToList(event: MouseEvent) {
-		if (isFromSearch || !listAddress || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-		event.preventDefault();
-		void goto(clientsHref, { state: { clientsName: heldClientsName() } });
-	}
 
 	const outcome = takeOutcome(page.url);
 	const focusSlug = takeChangeFocus();
@@ -274,10 +244,6 @@
 		}
 	});
 
-	const hasCareOrRequests = $derived(
-		detail !== undefined &&
-			(detail.engagements.length > 0 || (detail.requests?.waiting.length ?? 0) > 0 || (detail.requests?.refused.length ?? 0) > 0)
-	);
 	const isEraseShown = $derived(isOwner && isLiveRecord);
 	const isHeldShown = $derived(isOwner && hold?.held === true);
 	const hasConsultationRequests = $derived((detail?.consultationRequests?.length ?? 0) > 0);
@@ -292,8 +258,52 @@
 		...(isHeldShown ? ['held-records'] : [])
 	]);
 	const picked = $derived(sectionOfHash(page.url.hash, sectionIds));
-	const first = $derived(hasCareOrRequests || detail?.erasedAt ? 'care' : 'details');
-	const pendingLines = $derived(isOwner ? 6 : 5);
+
+	const cardFacts = $derived.by((): RecordFact[] => {
+		if (!detail) return [];
+		const rows: RecordFact[] = [];
+		if (call && !detail.erasedAt) rows.push({ label: 'Phone', icon: 'phone-call', value: phoneWords, href: call });
+		if (detail.owed && detail.engagements.length > 0 && detail.owed.cents > 0) {
+			rows.push({
+				label: 'Owed',
+				icon: 'receipt',
+				value: `${formatAmount(detail.owed.cents)} owed${detail.owed.oldestOverdueDays > 0 ? `, ${detail.owed.oldestOverdueDays} ${detail.owed.oldestOverdueDays === 1 ? 'day' : 'days'} overdue` : ''}`,
+				href: '#care',
+				...(detail.owed.oldestOverdueDays > 0 && { tone: 'overdue' as const })
+			});
+		}
+		if (careState) {
+			rows.push({
+				label: 'Care',
+				icon: 'hand-heart',
+				value: `Care, ${careState.words}`,
+				href: '#care',
+				tone: careState.tone === 'error' ? 'overdue' : 'attention'
+			});
+		}
+		if (activityState) {
+			rows.push({ label: 'Activity', icon: 'clock-counter-clockwise', value: `Activity, ${activityState.words}`, href: '#activity', tone: 'overdue' });
+		}
+		const panes: [string, string, RecordFact['icon']][] = [
+			['details', 'Details', 'identification-card'],
+			['practice-questions', 'Practice questions', 'list-checks'],
+			['notes', 'Notes', 'notebook'],
+			...(hasConsultationRequests ? [['consultation-requests', 'Consultation requests', 'tray'] as [string, string, RecordFact['icon']]] : []),
+			...(isEraseShown ? [['erase-data', 'Erase data', 'eraser'] as [string, string, RecordFact['icon']]] : []),
+			...(isHeldShown ? [['held-records', 'Held records', 'identification-card'] as [string, string, RecordFact['icon']]] : [])
+		];
+		for (const [id, label, icon] of panes) {
+			const state = id === 'details' ? detailsState : (id === 'erase-data' ? eraseState : undefined);
+			rows.push({
+				label,
+				icon,
+				value: state ? `${label}, ${state.words}` : label,
+				href: `#${id}`,
+				...(state && { tone: state.tone === 'error' ? ('overdue' as const) : ('attention' as const) })
+			});
+		}
+		return rows;
+	});
 
 	const careState = $derived.by(() => {
 		if (!detail) return;
@@ -313,28 +323,16 @@
 	const zoneNote = $derived(practiceZoneNote(activity.items.some((entry) => hasClockTime(entry.at))));
 </script>
 
-{#snippet lines(cell: FactCell)}
-	{#each cell.lines as line, index (line)}
-		<div class="line">{line}{#if cell.badge && index === cell.lines.length - 1}<Badge label={cell.badge} variant="error" />{/if}</div>
-	{/each}
-	{#if cell.note}<div class="note">{cell.note}</div>{/if}
+{#snippet recordLead()}
+	<Avatar size="xl" firstName={name} lastName={detail?.familyName ?? ''} personId={hasDoulaColumn ? undefined : clientId} />
 {/snippet}
 
-{#snippet careCell()}{@render lines(facts!.care)}{/snippet}
-{#snippet doulaCell()}{@render lines(facts!.doula!)}{/snippet}
-{#snippet owedCell()}{@render lines(facts!.owed!)}{/snippet}
+{#snippet underTitle()}
+	<span class="under-title">{facts!.care.lines[0]}</span>
+{/snippet}
 
-{#snippet statusLine()}
-	<RecordFacts
-		facts={[
-			{ label: facts!.care.label, rich: careCell, isGrowing: facts!.care.lines.length > 1 },
-			...(facts!.doula ? [{ label: 'Doula', rich: doulaCell, isGrowing: true }] : []),
-			...(facts!.owed ? [{ label: 'Owed', rich: owedCell }] : []),
-			...(facts!.since ? [{ label: 'Client since', value: facts!.since }] : [])
-		]}
-		minLines={FACT_LINES}
-		isPacked
-	/>
+{#snippet recordCard()}
+	<RecordFacts arrangement="card" facts={cardFacts} />
 {/snippet}
 
 {#snippet startWork()}
@@ -342,13 +340,8 @@
 {/snippet}
 
 {#snippet actions()}
-	{#if detail && !detail.erasedAt}
-		{#if call}
-			<Link href={call} label={phoneWords} ariaLabel="Call {name}, {phoneWords}" variant="outline" />
-		{/if}
-		{#if canStartWork}
-			{@render startWork()}
-		{/if}
+	{#if detail && !detail.erasedAt && canStartWork}
+		{@render startWork()}
 	{/if}
 {/snippet}
 
@@ -470,41 +463,35 @@
 	<RecordDetail
 		{title}
 		tabTitle="Client record"
-		{backHref}
-		backLabel={isFromSearch ? 'Find or add a Client' : 'Clients'}
-		onBack={backToList}
 		outcome={saved ? undefined : outcome}
-		statusLine={detail ? statusLine : undefined}
-		pendingFacts={[
-			{ label: 'Care', words: 'Kind, Status' },
-			...(hasDoulaColumn ? [{ label: 'Doula', words: 'Given Family' }] : []),
-			...(isContractor ? [] : [{ label: 'Owed', words: '$750.00' }]),
-			{ label: 'Client since', words: 'Sep 2024' }
-		]}
-		pendingFactLines={FACT_LINES}
+		lead={recordLead}
+		{underTitle}
 		{actions}
 		{loadingActions}
+		pendingUnderTitle="Birth, Active"
 		sections={detail
 			? [
-					{ heading: 'Care', content: careSection, icon: 'hand-heart', state: careState },
+					{ heading: 'Care', content: careSection, icon: 'hand-heart', state: careState, isHome: true },
 					{ heading: 'Details', content: detailsSection, icon: 'identification-card', state: detailsState },
 					{ heading: 'Practice questions', content: questionsSection, icon: 'list-checks' },
 					{ heading: 'Notes', content: notesSection, icon: 'notebook', width: 'entries' as const },
 					...(hasConsultationRequests
 						? [{ heading: 'Consultation requests', content: consultationSection, icon: 'tray' as const }]
 						: []),
-					{ heading: 'Activity', content: activitySection, icon: 'clock-counter-clockwise', state: activityState, width: 'entries' as const },
+					{ heading: 'Activity', content: activitySection, icon: 'clock-counter-clockwise', state: activityState, width: 'entries' as const, isHome: true },
 					...(isEraseShown ? [{ heading: 'Erase data', content: eraseSection, icon: 'eraser' as const, state: eraseState }] : []),
 					...(isHeldShown ? [{ heading: 'Held records', content: heldSection, icon: 'identification-card' as const }] : [])
 				]
 			: []}
 		read={detailRead.frame('Loading the Client')}
 		onRetry={loadRecord}
-		sectionList={{
+		recordPage={{
 			picked,
-			first,
+			card: recordCard,
+			cardLabel: 'Facts',
 			backLabel: title,
-			pendingLines,
+			pendingFacts: 8,
+			pendingHome: ['Care', 'Activity'],
 			onPick: (id) => void goto(id ? `#${id}` : page.url.pathname + page.url.search, { reset: false })
 		}}
 	/>
@@ -512,22 +499,10 @@
 
 <style>
 	@layer components {
-		.line {
-			display: flex;
-			flex-wrap: wrap;
+		.under-title {
+			display: inline-flex;
 			align-items: center;
-			gap: var(--space-1) var(--space-2);
-		}
-
-		.line :global(span) {
-			line-height: 1;
-		}
-
-		.line:has(> :global(span)) {
-			padding-block-end: calc(var(--space-1) / 2);
-		}
-
-		.note {
+			min-block-size: var(--hit-target-min);
 			color: var(--color-on-surface-variant);
 			font-weight: var(--font-weight-normal);
 		}

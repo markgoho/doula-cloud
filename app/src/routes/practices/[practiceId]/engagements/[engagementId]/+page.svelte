@@ -6,7 +6,6 @@
 	import { Streamed } from '#lib/streamedRead.svelte.js';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
-	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { knownName } from '#lib/recordNames.svelte.js';
 	import { sectionOfHash } from './sectionAddress.js';
 	import FailedRead from '../../FailedRead.svelte';
@@ -32,24 +31,16 @@
 		() => page.url.pathname
 	);
 
-	// The section list while the Engagement loads (#3022). Its real order follows
-	// the care phase and waits on that read, so the frame holds one bar for each
-	// line the reader will have, with no name guessed: ten lines, and Offers is
-	// an Owner's or an Admin's (#2258). Doula fees stands once the Engagement read
-	// says there is a fee (#2492), which this frame drawn before it cannot know.
+	// The page while the Engagement loads: its card holds nine bars, and its main column the headings every record has.
 	const sectionIds = ['on-call', 'birth-outcome', 'birth-plan', 'visits', 'messages', 'care-plan', 'contract', 'invoices', 'offers', 'doula-fees', 'activity', 'details'];
-	const pendingLines = $derived(isOwnerOrAdmin(data.session) ? 11 : 10);
 	const picked = $derived(sectionOfHash(page.url.hash, sectionIds));
 </script>
 
-<!-- The header's moves while the record loads (#2258, #2755): the link that
-     waits on nothing, and the call link's box held, unseen, until the Client read. -->
-{#snippet moves()}
-	<ul class="moves">
-		<li><Link href="#messages" label="Message the Client" variant="outline" icon="chat-circle" /></li>
-		<li class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" /></li>
-	</ul>
+{#snippet message()}
+	<Link href="#messages" label="Message" ariaLabel="Message the Client" variant="outline" icon="chat-circle" />
 {/snippet}
+
+{#snippet loadingCard()}{/snippet}
 
 {#if engagement.refusal?.code === 'ATTACHMENT_ENDED' && engagement.refusal.message}
 	<WorkEnded message={engagement.refusal.message} />
@@ -60,38 +51,12 @@
 {:else}
 	<RecordDetail
 		title={knownName(page.params.engagementId!) ?? ''}
-		pendingUnderTitle="Given's Client record"
-		pendingFactLines={2}
-		pendingFacts={[
-			{ label: 'Care', words: 'Active', act: 'End care' },
-			{ label: 'Pregnancy', before: ['37 weeks', 'On call since Dec 11'], words: 'Due Jan 1, 2027', act: 'Change', isWide: true, hasTrack: true },
-			{ label: 'Doulas', words: 'Given Family, Given Family', act: 'Change' }
-		]}
-		loadingActions={moves}
+		pendingUnderTitle="37 weeks, due Jan 1, 2027"
+		pendingUnderTitleAct="Change"
+		statusLine={loadingCard}
+		loadingActions={message}
 		sections={[]}
-		sectionList={{ picked, first: 'on-call', backLabel: '', pendingLines }}
+		recordPage={{ picked, card: loadingCard, cardLabel: 'Facts', backLabel: '', pendingFacts: 9, pendingHome: ['Messages', 'On call', 'Activity'] }}
 		read={{ status: 'loading', label: 'Loading the work' }}
 	/>
 {/if}
-
-<style>
-	.moves {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-1);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	@container (max-inline-size: 30rem) {
-		.moves :global(a.outline) {
-			--link-inset-start: var(--space-3);
-			--link-inset-end: var(--space-3);
-		}
-	}
-
-	.reserved {
-		visibility: hidden;
-	}
-</style>

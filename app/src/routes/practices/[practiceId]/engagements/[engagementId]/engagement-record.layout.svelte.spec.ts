@@ -195,7 +195,7 @@ describe.each(WIDTHS.filter((width) => width > 320))('the record while it loads,
 			return jsonResponse({ ...((await response.json()) as object), phone: '5855550142' });
 		});
 		rememberRecordNames([{ engagementId: pageState.params.engagementId, name: header.clientDisplayName }]);
-		const listStart = () => document.querySelector('nav')!.getBoundingClientRect().top;
+		const listStart = () => document.querySelector('aside')!.getBoundingClientRect().top;
 
 		const loading = await render(Route, { data: { read: new Promise(() => {}), session } } as never);
 		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
@@ -204,7 +204,7 @@ describe.each(WIDTHS.filter((width) => width > 320))('the record while it loads,
 		await loading.unmount();
 
 		await render(Route, { data: { read: Promise.resolve({ isLoaded: true, value: header }), session } } as never);
-		await expect.element(testPage.getByRole('navigation', { name: header.clientDisplayName })).toBeVisible();
+		await expect.element(testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link').first()).toBeVisible();
 		await vi.waitFor(() => expect(testPage.getByRole('status').filter({ hasText: /^Loading/ }).elements()).toHaveLength(0));
 
 		await document.fonts.ready;

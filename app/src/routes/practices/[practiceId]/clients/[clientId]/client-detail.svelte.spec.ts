@@ -6,7 +6,6 @@ import type { ClientDetail, RecordActivityPage } from '#lib/clientDetail.js';
 import type { EraseEligibility } from '#lib/clientErasure.js';
 import { gotoWithOutcome } from '#lib/outcome.js';
 import { holdChangeFocus } from '#lib/changeFocus.js';
-import { rememberOpenedFromSearch } from '#lib/clientSearchStore.js';
 import Page from './+page.svelte';
 import { installRecordPage } from './clientRecord.testing.js';
 import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
@@ -121,72 +120,33 @@ const heading = (name: string) => testPage.getByRole('heading', { level: 1, name
 const section = (name: string) => testPage.getByRole('link', { name, exact: false });
 
 describe('the record header', () => {
-	it('names her by her preferred name in the heading, the section list and the sections alike, for a contractor too', async () => {
+	it('names her by her preferred name in the heading and the sections alike, for a contractor too', async () => {
 		atSection('details');
 		await setup({ overrides: { preferredName: 'Mo' }, isContractor: true });
 
 		await expect.element(heading('Mo Ochieng-Whitfield')).toBeVisible();
-		await expect.element(testPage.getByRole('navigation', { name: 'Mo Ochieng-Whitfield' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { name: 'Who Mo is' })).toBeVisible();
 		expect(document.title).toMatch(/^Mo Ochieng-Whitfield/);
 	});
 
-	it('names the person in full and draws the four facts', async () => {
+	it('names the person in full, with the care under the name and the money in the card', async () => {
 		await setup();
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
 		expect(testPage.getByRole('link', { name: /Client record$/ }).elements()).toHaveLength(0);
-		await expect.element(testPage.getByText('Birth, Active')).toBeVisible();
 		await expect.element(testPage.getByText('Postpartum, Intake')).toBeVisible();
-		await expect.element(testPage.getByText('Client since')).toBeVisible();
-		await expect.element(testPage.getByText('Jul 2026')).toBeVisible();
-		await expect.element(testPage.getByText('12 days overdue').first()).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: /12 days overdue/ }).first()).toBeVisible();
 	});
 
-	it('gives the call link and Start new work, and a back link named Clients', async () => {
+	it('gives the call link in the card and Start new work beside the name', async () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Call Persephone, (585) 555-0101' }))
+			.element(testPage.getByRole('link', { name: 'Phone: (585) 555-0101' }))
 			.toHaveAttribute('href', 'tel:+15855550101');
 		await expect
 			.element(testPage.getByRole('link', { name: 'Start new work' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/clients/${clientId}/engagement-requests/new`);
-		await expect.element(testPage.getByRole('link', { name: 'Clients' })).toBeVisible();
-	});
-
-	it('names Find or add a Client as the way back when the record was opened from a search', async () => {
-		rememberOpenedFromSearch(practiceId, clientId);
-		await setup();
-
-		await expect
-			.element(testPage.getByRole('link', { name: 'Find or add a Client' }))
-			.toHaveAttribute('href', `/practices/${practiceId}/clients/search`);
-	});
-
-	it('forgets the search origin once the reader came from the list', async () => {
-		rememberOpenedFromSearch(practiceId, clientId);
-		await setup();
-		navigation.afterNavigate?.({ from: { url: new URL(`https://example.test/practices/${practiceId}/clients?filter=mine&q=pat`) } });
-
-		await expect.element(testPage.getByRole('link', { name: 'Clients' })).toHaveAttribute('href', `/practices/${practiceId}/clients?filter=mine`);
-		navigation.afterNavigate?.({ from: undefined });
-	});
-
-	it('keeps the plain list link when the page before has no address', async () => {
-		await setup();
-		navigation.afterNavigate?.({ from: { url: undefined } });
-
-		await expect.element(testPage.getByRole('link', { name: 'Clients' })).toHaveAttribute('href', `/practices/${practiceId}/clients?mine=true`);
-	});
-
-	it('hands the held Name back when the list link is followed', async () => {
-		await setup();
-		navigation.afterNavigate?.({ from: { url: new URL(`https://example.test/practices/${practiceId}/clients?filter=mine`) } });
-
-		await testPage.getByRole('link', { name: 'Clients' }).click();
-
-		expect(goto).toHaveBeenCalledWith(`/practices/${practiceId}/clients?filter=mine`, expect.anything());
 	});
 
 	it('draws no Start new work for a contractor, and no money', async () => {
@@ -216,44 +176,51 @@ describe('the record header', () => {
 
 		await expect.element(testPage.getByText('Erased Dec 2, 2026')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
-		await expect.element(testPage.getByRole('link', { name: /^Call / })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: /^Phone/ })).not.toBeInTheDocument();
 	});
 });
 
+const cardLabels = () =>
+	testPage
+		.getByRole('complementary', { name: 'Facts' })
+		.getByRole('link')
+		.elements()
+		.map((link) => link.textContent.trim());
+
 describe('the sections', () => {
-	it('lists six sections for an Owner and five for anyone else, by addresses without the name', async () => {
+	it('draws Care and Activity on the page and every other section as a card row an Owner reaches, by addresses without the name', async () => {
 		await setup({ isOwner: true, roles: ['owner'] });
 
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Activity' })).toBeVisible();
+		const card = testPage.getByRole('complementary', { name: 'Facts' });
 		for (const [label, id] of [
-			['Care', 'care'],
 			['Details', 'details'],
 			['Practice questions', 'practice-questions'],
 			['Notes', 'notes'],
-			['Activity', 'activity'],
 			['Erase data', 'erase-data']
 		]) {
-			await expect.element(testPage.getByRole('navigation').getByRole('link', { name: label })).toHaveAttribute('href', `#${id}`);
+			await expect.element(card.getByRole('link', { name: new RegExp(`^${label}`) })).toHaveAttribute('href', `#${id}`);
 		}
 	});
 
-	it('lists Notes between Practice questions and Activity for a contractor too', async () => {
+	it('lists Notes after Practice questions for a contractor too', async () => {
 		await setup({ isContractor: true });
+		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
 
-		const names = testPage.getByRole('navigation').getByRole('link');
-		await expect.element(names.nth(2)).toHaveTextContent('Practice questions');
-		await expect.element(names.nth(3)).toHaveTextContent('Notes');
-		await expect.element(names.nth(4)).toHaveTextContent('Activity');
+		const labels = cardLabels();
+		expect(labels.indexOf('Practice questions')).toBeGreaterThan(-1);
+		expect(labels.indexOf('Notes')).toBe(labels.indexOf('Practice questions') + 1);
 	});
 
 	it('lists Consultation requests after Notes when the Client was added from one', async () => {
 		await setup({
 			overrides: { consultationRequests: [{ requestId: 'request-1', receivedAt: '2026-11-03T15:00:00Z' }] }
 		});
+		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
 
-		const names = testPage.getByRole('navigation').getByRole('link');
-		await expect.element(names.nth(3)).toHaveTextContent('Notes');
-		await expect.element(names.nth(4)).toHaveTextContent('Consultation requests');
-		await expect.element(names.nth(5)).toHaveTextContent('Activity');
+		const labels = cardLabels();
+		expect(labels.indexOf('Consultation requests')).toBe(labels.indexOf('Notes') + 1);
 	});
 
 	it('draws no Consultation requests line when the Client was added from none', async () => {
@@ -270,11 +237,11 @@ describe('the sections', () => {
 		await expect.element(section('Erase data')).not.toBeInTheDocument();
 	});
 
-	it('opens Details on a bare address when there is no care', async () => {
+	it('says there is no care yet on the page when there is none, and keeps Details a card row away', async () => {
 		await setup({ overrides: { engagements: [], owed: undefined, requests: { waiting: [], refused: [] } } });
 
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Details' })).toBeVisible();
-		await expect.element(testPage.getByText('No care yet. Start new work with Persephone when the Practice takes it on.')).not.toBeVisible();
+		await expect.element(testPage.getByText('No care yet. Start new work with Persephone when the Practice takes it on.')).toBeVisible();
+		await expect.element(testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: /^Details/ })).toBeVisible();
 	});
 
 	it('maps an old address onto the section that holds what it named', async () => {
@@ -943,11 +910,10 @@ describe('Erase data', () => {
 });
 
 describe('states and outcomes', () => {
-	it('shows a failed read with the back link, in words, and reads again', async () => {
+	it('shows a failed read in words, and reads again', async () => {
 		await setup({ detailStatus: 500 });
 
 		await expect.element(testPage.getByText("We could not load this Client's record.")).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Clients' })).toBeVisible();
 		apiFetchWithSession.mockImplementation((path: string) =>
 			Promise.resolve(jsonResponse(path.includes('/activity') ? activityPage : baseDetail))
 		);

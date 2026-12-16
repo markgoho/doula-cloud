@@ -38,6 +38,12 @@ describe('RecordFacts', () => {
 		await expect.element(page.getByText('Aug 14, 2026')).toHaveAttribute('datetime', '2026-08-14');
 	});
 
+	it('draws a day as a time with nothing after it', async () => {
+		await setup([{ label: 'Born', value: 'Aug 14, 2026', datetime: '2026-08-14' }]);
+
+		await expect.element(page.getByText('Aug 14, 2026')).toHaveAttribute('datetime', '2026-08-14');
+	});
+
 	it('draws lighter words after a plain value', async () => {
 		await setup([{ label: 'Due', value: 'Mar 1, 2027', more: '37 weeks' }]);
 

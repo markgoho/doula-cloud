@@ -39,13 +39,16 @@ export function followTheRecordAddress(goto: (href: string | URL, options?: obje
 }
 
 /*
- * The record shows one section at a time: a test that asserts something in a
- * section other than the phase's first opens it by its line first, which also
- * moves focus to its heading.
+ * A section of the record that is not on its page is a pane its card row
+ * opens (ADR-0077): a test that asserts something in one opens it by its row
+ * first, which also moves focus to its heading. A section on the page itself
+ * has no row, so its address is followed.
  */
-export async function openSection(name: string, clientName: string) {
-	const nav = testPage.getByRole('navigation', { name: clientName });
+export async function openSection(name: string) {
+	const card = testPage.getByRole('complementary', { name: 'Facts' });
 	const escaped = name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-	await nav.getByRole('link', { name: new RegExp(`^${escaped}(,|$)`) }).click();
+	const row = card.getByRole('link', { name: new RegExp(`^${escaped}(,|$)`) });
+	if (row.elements().length > 0) await row.click();
+	else pageState.url = new SvelteURL('#' + name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-'), pageState.url);
 	await expect.element(testPage.getByRole('heading', { level: 2, name, exact: true })).toHaveFocus();
 }

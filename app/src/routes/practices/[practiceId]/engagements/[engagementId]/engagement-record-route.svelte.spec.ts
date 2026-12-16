@@ -36,7 +36,7 @@ async function renderWith(detail: Record<string, unknown>, respond: (path: strin
 describe('a record whose reads are refused (#2755)', () => {
 	it('says the Doula fees could not be loaded when the read is refused, not that no Doula has a fee', async () => {
 		await renderWith({ hasDoulaFees: true }, () => {});
-		await openSection('Doula fees', fixtureDetail.clientDisplayName);
+		await openSection('Doula fees');
 
 		await expect.element(testPage.getByText('We could not load the Doula fees.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
@@ -45,7 +45,7 @@ describe('a record whose reads are refused (#2755)', () => {
 
 	it("says the Client's details could not be loaded, and reads them again on Try again", async () => {
 		await renderWith({}, () => {});
-		await openSection('Details', fixtureDetail.clientDisplayName);
+		await openSection('Details');
 
 		await expect.element(testPage.getByText("We could not load the Client's details.")).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
@@ -60,7 +60,7 @@ describe('the header strip (#2755)', () => {
 			() => {}
 		);
 
-		await expect.element(testPage.getByText('Lena Vasquez')).toBeVisible();
+		await expect.element(testPage.getByText('Lena Vasquez', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Priya Raman', { exact: true })).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Change the Doulas' }).elements()).toHaveLength(0);
 	});
@@ -69,7 +69,7 @@ describe('the header strip (#2755)', () => {
 		await renderWith({ dueDate: '2027-01-01', birthOutcome: undefined, pregnancyEndedOn: undefined }, () => {});
 
 		await expect.element(testPage.getByRole('button', { name: 'Change the due date' })).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Change the due date' })).toHaveAccessibleDescription('Pregnancy');
+		await expect.element(testPage.getByRole('button', { name: 'Change the due date' })).toHaveAccessibleDescription(/Jan 1, 2027/);
 	});
 
 	it('says when to end care on the Button and in its dialog', async () => {

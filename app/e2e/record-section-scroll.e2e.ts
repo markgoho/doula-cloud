@@ -15,7 +15,7 @@ test('Picking a section beside the list keeps the record header on screen', asyn
 	const name = page.getByRole('heading', { level: 1 });
 	await expect(name).toBeInViewport();
 
-	await page.getByRole('navigation').locator('a[href="#details"]').click();
+	await page.getByRole('complementary', { name: 'Facts' }).locator('a[href="#details"]').click();
 
 	const details = page.getByRole('heading', { level: 2, name: 'Details', exact: true });
 	await expect(details).toBeFocused();
