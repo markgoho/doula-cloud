@@ -204,10 +204,10 @@ describe('SummaryList.svelte', () => {
 	});
 
 	/*
-	 * Where the key and the value cannot share a line, a list stacks by
-	 * itself -- read from its own width, not the window's (ADR-0024).
+	 * #3619: the key stands over its value at every width, read from the
+	 * list's own width, not the window's (ADR-0024).
 	 */
-	it('stacks by itself in a narrow space and sets key beside value in a wide one', async () => {
+	it('puts the key over its value in a narrow space and in a wide one', async () => {
 		const { frame, remove } = await mountInFrame(SummaryList, {
 			rows
 		});
@@ -223,7 +223,7 @@ describe('SummaryList.svelte', () => {
 			expect(placement()).toBe('stacked');
 			frame.style.inlineSize = '720px';
 			void frame.offsetWidth;
-			expect(placement()).toBe('beside');
+			expect(placement()).toBe('stacked');
 		} finally {
 			remove();
 		}
@@ -289,7 +289,7 @@ describe('SummaryList.svelte', () => {
 	 * list in a column ends at the column's edge and a Change stays on its
 	 * value's line.
 	 */
-	it('takes the whole column, caps a value at --measure, and keeps the action at the row end on the value’s line', async () => {
+	it('takes the whole column, caps a value at --measure, and keeps the action right after the value, not at the row end', async () => {
 		const { frame, remove } = await mountInFrame(SummaryList, {
 			rows: [{ label: 'Payment terms', value: 'Due 30 days after an Invoice is raised. This is the default.', changes: 'payment terms' }],
 			action: createRawSnippet<[SummaryListRow, string]>(() => ({ render: () => '<a href="#x">Change</a>' }))
@@ -304,7 +304,8 @@ describe('SummaryList.svelte', () => {
 			expect(list.width).toBe(2000);
 			expect(value.width).toBeLessThanOrEqual(probe.getBoundingClientRect().width + 1);
 			expect(action.top).toBeLessThan(value.bottom);
-			expect(Math.round(action.right)).toBe(Math.round(list.right));
+			expect(action.left - value.right).toBeLessThan(40);
+			expect(action.right).toBeLessThan(list.right - 200);
 		} finally {
 			remove();
 		}

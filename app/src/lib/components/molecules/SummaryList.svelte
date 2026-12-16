@@ -188,33 +188,15 @@
 		 * per row (#2021) this replaced (ADR-0077): the key's muted color and
 		 * the row gap are the grouping cue.
 		 *
-		 * Each row is a wrapping flex line whose key takes a share of the
-		 * list, not of its own words, so every key, value and Change sits
-		 * in the same column as the row above, and in every other list of
-		 * the same width: a Client hub's four lists and a check page's
-		 * sections line their values up down the page. `fit-content(40%)`,
-		 * the grid track this replaced, sized each list's key to its own
-		 * longest label, so four lists put their values at four lines.
-		 *
-		 * The key is 30% of the row, GOV.UK's own key column. It names no
-		 * width (ADR-0024); a key longer than its share wraps inside it, a
-		 * pasted URL included (#725). The value is as wide as its own text
-		 * but never asks for less than 12rem -- a date, a name, a short
-		 * address on one line -- and where the row cannot give it that much
-		 * beside the key, the value moves to its own line under the key:
-		 * GOV.UK's Summary list on a narrow screen, reached by the row's own
-		 * width, never the window's, and with no query at all (a 30% key at
-		 * 294px is where an ordinary label such as "Preferred name" starts
-		 * to wrap beside its value). A fixed 20rem basis reserved 320px for
-		 * an address 200px wide and pushed the Change to a line of its own
-		 * with room to spare (#3385).
-		 *
-		 * The Change follows the value and sits at the row's end: on the
-		 * value's line where key, value and Change all fit at their own
-		 * widths, on a line of its own under it where they do not.
-		 * `align-items: baseline` puts the label, the value and the Change
-		 * on one text line, though the Change is a 44px target and the
-		 * others are not.
+		 * Each row is a wrapping flex line. The key stands over its value at every width, and the Change sits
+		 * right after the value (#3619): a fact at the left and an act across
+		 * a gap at the right read as two things, and the eye had to carry the
+		 * one across to the other. The Change wraps under the value only when
+		 * the two cannot share the row's width. A key is as wide as the row
+		 * (a pasted URL wraps, #725), and a value as wide as its own text, to
+		 * the measure. `align-items: baseline` puts the value and the Change
+		 * on one text line, though the Change is a 44px target and the value
+		 * is not.
 		 *
 		 * (#564 dropped a grid of `repeat(auto-fit, minmax(min-content,
 		 * 1fr))` because Chromium drops it whole; this is a flex line with
@@ -228,16 +210,9 @@
 			padding-block: var(--space-3);
 		}
 
-		/*
-		 * The key grows only when it is alone on its line, stacked: the
-		 * value's grow factor is so much larger that, sharing a line, the
-		 * key keeps its 30% to well under a pixel.
-		 */
 		dt {
-			flex: 1 0 min(30%, 7.5em);
+			flex: 1 0 100%;
 			min-inline-size: 0;
-			/* tokens:ignore -- wider than any row that still stacks, so only a row with room beside its capped value stops the key short of the leftover */
-			max-inline-size: max(30%, 24rem);
 			margin: 0;
 			font-weight: var(--font-weight-medium);
 			color: var(--color-on-surface-variant);
@@ -252,16 +227,14 @@
 		/* `min-inline-size: 0` and `anywhere`, so an unbreakable value (a
 		   pasted URL, #530) shrinks rather than widening the page. */
 		.value {
-			flex: 100000 1 auto;
+			flex: 0 1 auto;
 			max-inline-size: var(--measure);
-			/* tokens:ignore -- the narrowest a value is worth setting beside its key, stated above */
-			min-inline-size: min(12rem, 100%);
+			min-inline-size: 0;
 			overflow-wrap: anywhere;
 		}
 
 		.action {
 			flex: none;
-			margin-inline-start: auto;
 		}
 
 		.row > .note {
