@@ -7,6 +7,7 @@
 	import { BlobDownload, fetchBlob } from '#lib/blobDownload.js';
 	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -36,6 +37,7 @@
 	let error = $state('');
 
 	const STATUS_WORDS: Record<SuperbillStatus, string> = { draft: 'Draft', issued: 'Issued', voided: 'Voided' };
+	const STATUS_VARIANTS: Record<SuperbillStatus, 'neutral' | 'success'> = { draft: 'neutral', issued: 'success', voided: 'neutral' };
 
 	onMount(() => read.load(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.'));
 
@@ -122,8 +124,12 @@
 			<ul class="superbills">
 				{#each list.items as item (item.superbillId)}
 					<li>
-						<span class="what">{item.reference ?? 'Superbill'}, {STATUS_WORDS[item.status]}</span>
-						<span>{item.lineCount} {item.lineCount === 1 ? 'line' : 'lines'}, {formatMoney(item.totalCents, 'usd')}</span>
+						<div class="top">
+							<span class="what">{item.reference ?? 'Superbill'}</span>
+							<Badge label={STATUS_WORDS[item.status]} variant={STATUS_VARIANTS[item.status]} />
+							<span class="figure">{formatMoney(item.totalCents, 'usd')}</span>
+						</div>
+						<span class="muted">{item.lineCount} {item.lineCount === 1 ? 'line' : 'lines'}</span>
 						{#if item.status === 'draft'}
 							<Link href={prepareHref(item.superbillId)} label="Prepare" />
 						{:else if item.status === 'issued'}
@@ -190,8 +196,25 @@
 			overflow-wrap: anywhere;
 		}
 
+		.top {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-1) var(--space-3);
+		}
+
 		.what {
 			font-weight: var(--font-weight-semibold);
+		}
+
+		.figure {
+			margin-inline-start: auto;
+			font-variant-numeric: tabular-nums;
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.muted {
+			color: var(--color-on-surface-variant);
 		}
 		/* jscpd:ignore-end */
 	}

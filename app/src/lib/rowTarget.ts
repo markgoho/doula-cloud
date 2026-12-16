@@ -40,8 +40,8 @@ function trackPress(row: HTMLElement) {
 /*
  * Makes a row or a record card a click target as a whole (#2888): a plain
  * primary click anywhere on it calls `click()` on its one `[data-row-link]`,
- * so the keyboard and a screen reader still meet one link. `DataTable` and
- * the Contracts void-request cards attach it.
+ * so the keyboard and a screen reader still meet one link. `DataTable`
+ * attaches it.
  */
 export function rowTarget(row: HTMLElement) {
 	const { onpointerdown, isOnControl, wasDragged } = trackPress(row);

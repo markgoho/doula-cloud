@@ -1568,7 +1568,7 @@ test.describe('Archetype D -- an out-of-date Superbill', () => {
 			h1: 'Pat',
 			reach: async (p) => {
 				await openSection(p, 'Superbills');
-				await expect(p.getByText('SB-0001, Issued')).toBeVisible();
+				await expect(p.getByRole('listitem').filter({ hasText: 'SB-0001' }).getByText('Issued', { exact: true })).toBeVisible();
 			}
 		});
 	});

@@ -19,6 +19,7 @@
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
+	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import {
@@ -219,11 +220,14 @@
 		{#if options}
 			{@const offered = options}
 			<stack-l space="var(--space-5)">
-				<dl class="figures">
-					<div><dt>Paid so far</dt><dd>{formatMoney(amountPaidCents, 'usd')}</dd></div>
-					<div><dt>On lines</dt><dd>{formatMoney(onLinesCents + onOtherCents, 'usd')}</dd></div>
-					<div><dt>Left</dt><dd>{formatMoney(leftCents, 'usd')}</dd></div>
-				</dl>
+				<RecordFacts
+					facts={[
+						{ label: 'Paid so far', value: formatMoney(amountPaidCents, 'usd') },
+						{ label: 'On lines', value: formatMoney(onLinesCents + onOtherCents, 'usd') },
+						{ label: 'Left', value: formatMoney(leftCents, 'usd'), tone: leftCents < 0 ? 'overdue' : undefined }
+					]}
+					isPacked
+				/>
 				{#if leftCents < 0}
 					<Notice variant="info" message="The lines come to more than has been paid. A Superbill cannot be issued until they come to no more." />
 				{/if}
@@ -336,32 +340,9 @@
 
 <style>
 	@layer components {
-		.figures {
-			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-3);
-			margin: 0;
-		}
-
-		.figures div {
-			display: grid;
-			flex: 1 1 12rem;
-			gap: var(--space-1);
-		}
-
-		.figures dt {
-			color: var(--color-on-surface-muted);
-		}
-
-		.figures dd {
-			margin: 0;
-			font-weight: var(--font-weight-semibold);
-			overflow-wrap: anywhere;
-		}
-
 		.line {
-			border: var(--border-thin) solid var(--color-outline-variant);
-			border-radius: var(--radius);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
 			padding: var(--space-4);
 		}
 	}

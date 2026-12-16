@@ -8,35 +8,52 @@
 		contractStatusWord,
 		contractStepper,
 		daysWaitingWords,
+		declineContractVoidRequest,
 		downloadSignedContractPdf,
-		EMAILED_TODAY_WORDS,
 		ERASURE_VOID_WORDS,
+		isVoidRequestReasonTooLong,
 		REMIND_WITHHELD_WORDS,
 		remindContract,
 		signedContractFilename,
 		signedPdfDownloadedWords,
+		VOID_REQUEST_REASON_LIMIT,
+		voidContract,
+		voidRequestAsked,
+		type AwaitingVoidRequest,
 		type ContractListItem
 	} from '#lib/contract.js';
 	import { formatCalendarDayNear } from '#lib/dates.js';
 	import { kindLabel, NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
-	import { formatAmount } from '#lib/invoice.js';
+	import { calendarDayIn, formatAmount } from '#lib/invoice.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import { VOID_CONSEQUENCE } from '#lib/components/molecules/ContractStatus.svelte';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import PanelHeader from '#lib/components/molecules/PanelHeader.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 
 	let {
 		contract,
+		request,
 		timeZone,
 		avatarId,
 		isFeeShown,
 		isWhoShown,
 		isDoulaShown,
-		onReminded
+		decided = '',
+		onReminded,
+		onDecided
 	}: {
-		contract: ContractListItem;
+		/**
+		 * Absent for a void request whose Contract is on a page of the list not yet read.
+		 */
+		contract?: ContractListItem;
+		/**
+		 * The open void request on this Contract, with the two answers an Owner or an Admin gives it.
+		 */
+		request?: AwaitingVoidRequest;
 		timeZone: string;
 		/**
 		 * The id that colors the Avatar; left out, the circle is neutral.
@@ -48,7 +65,12 @@
 		 */
 		isWhoShown: boolean;
 		isDoulaShown: boolean;
+		/**
+		 * What the last answer to a void request said, kept after the request leaves the list.
+		 */
+		decided?: string;
 		onReminded: (contract: ContractListItem, reminded: Awaited<ReturnType<typeof remindContract>>) => void;
+		onDecided: (message: string) => Promise<void>;
 	} = $props();
 
 	const REMIND_FAILED = 'The reminder did not send.';
@@ -58,29 +80,35 @@
 	let isDownloading = $state(false);
 	let refusal = $state('');
 	let done = $state('');
+	let answering = $state<'void' | 'decline' | undefined>();
+	let isOpenerRefocused = $state(false);
+	let answerError = $state('');
 
-	const nameParts = $derived(contract.clientName.trim().split(/\s+/));
+	const clientName = $derived(contract?.clientName ?? request?.clientName ?? '');
+	const engagementId = $derived(contract?.engagementId ?? request?.engagementId ?? '');
+	const nameParts = $derived(clientName.trim().split(/\s+/));
 	const firstName = $derived(nameParts[0] ?? '');
 	const lastName = $derived(nameParts.length > 1 ? nameParts.at(-1)! : '');
 	const formatDay = (day: string) => formatCalendarDayNear(day, timeZone);
 
-	const badge = $derived.by((): { label: string; variant: 'warning' | 'accent' | 'success' | 'neutral' } => {
-		if (contract.voidRequested) return { label: 'Void requested', variant: 'warning' };
-		const label = contractStatusWord(contract.status);
+	const badge = $derived.by((): { label: string; variant: 'warning' | 'accent' | 'success' | 'neutral' } | undefined => {
+		if (request || contract?.voidRequested) return { label: 'Void requested', variant: 'warning' };
+		if (!contract) return undefined;
 		const variants = { draft: 'warning', sent: 'accent', signed: 'success', voided: 'neutral' } as const;
-		return { label, variant: variants[contract.status] };
+		return { label: contractStatusWord(contract.status), variant: variants[contract.status] };
 	});
 
 	const engagementHref = $derived(
 		`${resolve('/practices/[practiceId]/engagements/[engagementId]', {
 			practiceId: page.params.practiceId!,
-			engagementId: contract.engagementId
-		})}#contract-${contract.contractId}`
+			engagementId
+		})}#${request ? `void-request-${request.requestId}` : `contract-${contract?.contractId}`}`
 	);
 
-	const canDownload = $derived(contract.status === 'signed' && contract.hasSignedPdf);
+	const canDownload = $derived(contract?.status === 'signed' && contract.hasSignedPdf);
 
 	const facts = $derived.by((): RecordFact[] => {
+		if (!contract) return [];
 		const step = contractStepper(contract);
 		const when = contract.status === 'draft' ? `Made ${formatDay(contract.steppedOn)}` : `${contractStatusWord(contract.status)} ${formatDay(contract.steppedOn)}`;
 		const by = contract.voidedByErasure ? `, ${ERASURE_VOID_WORDS.charAt(0).toLowerCase()}${ERASURE_VOID_WORDS.slice(1)}` : (isWhoShown && step ? `, by ${step.name}` : '');
@@ -102,8 +130,10 @@
 					datetime: contract.openedOn
 				}
 			);
-			if (contract.remindedOn) {
-				list.push({ label: 'Reminded', icon: 'chat-circle', value: `Reminded ${formatDay(contract.remindedOn)}`, datetime: contract.remindedOn });
+			const remindedOn = contract.remindedOn ?? (contract.remindWithheld === 'emailed_today' ? calendarDayIn(timeZone, new Date()) : undefined);
+			if (remindedOn) {
+				const isToday = remindedOn === calendarDayIn(timeZone, new Date());
+				list.push({ label: 'Reminded', icon: 'chat-circle', value: isToday ? 'Reminded today' : `Reminded ${formatDay(remindedOn)}`, datetime: remindedOn });
 			}
 		}
 		list.push({
@@ -124,11 +154,21 @@
 		return list;
 	});
 
+	const asked = $derived<RecordFact[]>(
+		request
+			? [
+					{
+						label: 'Asked by',
+						avatar: { name: request.requestedByName },
+						value: `${request.requestedByName} ${voidRequestAsked(request.daysAgo)}`
+					}
+				]
+			: []
+	);
+
+	const remindAgainOn = $derived(contract?.status === 'sent' && !contract.canRemind ? contract.canRemindOn : undefined);
 	const withheld = $derived.by((): { sentence: string; link?: string } | undefined => {
-		if (contract.status !== 'sent' || contract.canRemind) return;
-		if (contract.canRemindOn) {
-			return { sentence: `${EMAILED_TODAY_WORDS.sentence} You can remind again ${formatDay(contract.canRemindOn)}.` };
-		}
+		if (!contract || contract.status !== 'sent' || contract.canRemind || contract.canRemindOn) return;
 		if (contract.remindWithheld && contract.remindWithheld !== 'emailed_today') {
 			const words = REMIND_WITHHELD_WORDS[contract.remindWithheld];
 			return { sentence: words.sentence, ...('toEngagement' in words && { link: words.label }) };
@@ -136,6 +176,7 @@
 	});
 
 	async function remind() {
+		if (!contract) return;
 		isReminding = true;
 		refusal = '';
 		done = '';
@@ -151,6 +192,7 @@
 	}
 
 	async function download() {
+		if (!contract) return;
 		isDownloading = true;
 		refusal = '';
 		done = '';
@@ -166,15 +208,62 @@
 			isDownloading = false;
 		}
 	}
+
+	function startAnswering(kind: 'void' | 'decline') {
+		isOpenerRefocused = false;
+		answerError = '';
+		answering = kind;
+	}
+
+	function stopAnswering() {
+		isOpenerRefocused = true;
+		answerError = '';
+		answering = undefined;
+	}
+
+	async function confirmVoid() {
+		answerError = '';
+		try {
+			await voidContract(apiFetchWithSession, page.params.practiceId!, engagementId);
+		} catch (error_) {
+			answerError = error_ instanceof Error ? error_.message : 'We could not void the Contract.';
+			return;
+		}
+		answering = undefined;
+		await onDecided(`${clientName}’s Contract is void.`);
+	}
+
+	async function confirmDecline(reason: string) {
+		answerError = '';
+		if (!reason.trim()) {
+			answerError = 'Enter why this request is being declined';
+			return;
+		}
+		if (isVoidRequestReasonTooLong(reason)) {
+			answerError = `Use ${VOID_REQUEST_REASON_LIMIT} characters or fewer for the reason`;
+			return;
+		}
+		try {
+			await declineContractVoidRequest(apiFetchWithSession, page.params.practiceId!, engagementId, request!.requestId, reason);
+		} catch (error_) {
+			answerError = error_ instanceof Error ? error_.message : 'We could not decline the request.';
+			return;
+		}
+		answering = undefined;
+		await onDecided('Void request declined.');
+	}
 </script>
 
 <stack-l space="var(--space-group)">
-	<PanelHeader name={contract.clientName} line={kindLabel(contract.engagementKind)} {badge}>
+	<PanelHeader name={clientName} line={contract ? kindLabel(contract.engagementKind) : undefined} {badge}>
 		{#snippet lead()}
 			<Avatar {firstName} {lastName} size="xl" personId={avatarId} />
 		{/snippet}
 	</PanelHeader>
 
+	{#if decided}
+		<Notice variant="status" message={decided} />
+	{/if}
 	{#if refusal}
 		<Notice variant="error" message={refusal} />
 	{/if}
@@ -182,11 +271,48 @@
 		<Notice variant="status" message={done} isFocusedOnAppear />
 	{/if}
 
-	<RecordFacts {facts} isPacked />
+	{#if request}
+		<stack-l space="var(--space-related)">
+			<RecordFacts facts={asked} isPacked />
+			<p class="words">{request.reason}</p>
+			{#if answering === 'void'}
+				<InPlaceConfirm
+					heading="Void this Contract for good?"
+					consequence={VOID_CONSEQUENCE}
+					confirmLabel="Void this Contract"
+					onConfirm={confirmVoid}
+					onCancel={stopAnswering}
+					error={answerError}
+				/>
+			{:else if answering === 'decline'}
+				<InPlaceConfirm
+					heading="Decline this request?"
+					consequence="Say why. {request.requestedByName} reads it."
+					confirmLabel="Decline"
+					reason={{ label: 'Reason for declining', maxLength: VOID_REQUEST_REASON_LIMIT }}
+					isRequest
+					onConfirm={confirmDecline}
+					onCancel={stopAnswering}
+					error={answerError}
+				/>
+			{:else}
+				<cluster-l space="var(--space-related)">
+					<Button label="Void this Contract" variant="destructive" onClick={() => startAnswering('void')} focusOnAppearing={isOpenerRefocused} />
+					<Button label="Decline" variant="secondary" onClick={() => startAnswering('decline')} />
+				</cluster-l>
+			{/if}
+		</stack-l>
+	{/if}
+
+	{#if contract}
+		<RecordFacts {facts} isPacked />
+	{/if}
 
 	<cluster-l space="var(--space-related)">
-		{#if contract.canRemind}
+		{#if contract?.canRemind}
 			<Button label="Send a reminder" loading={isReminding} onClick={remind} />
+		{:else if remindAgainOn}
+			<Button label="Remind again {formatDay(remindAgainOn)}" ariaDisabled />
 		{/if}
 		{#if canDownload}
 			<Button label="Download signed Contract (PDF)" variant="secondary" loading={isDownloading} onClick={download} />
@@ -206,10 +332,18 @@
 
 <style>
 	@layer components {
-		.reason {
+		.reason,
+		.words {
 			margin: 0;
 			max-inline-size: var(--measure);
+		}
+
+		.reason {
 			color: var(--color-on-surface-muted);
+		}
+
+		.words {
+			overflow-wrap: anywhere;
 		}
 	}
 </style>

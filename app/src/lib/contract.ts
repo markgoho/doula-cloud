@@ -707,10 +707,6 @@ export function isVoidRequestReasonTooLong(reason: string): boolean {
 	return [...reason.trim()].length > VOID_REQUEST_REASON_LIMIT;
 }
 
-export function voidRequestsHeading(total: number): string {
-	return `${total} void ${total === 1 ? 'request' : 'requests'} to decide`;
-}
-
 export function voidRequestAsked(daysAgo: number): string {
 	if (daysAgo <= 0) return 'asked today';
 	return `asked ${daysAgo} ${daysAgo === 1 ? 'day' : 'days'} ago`;

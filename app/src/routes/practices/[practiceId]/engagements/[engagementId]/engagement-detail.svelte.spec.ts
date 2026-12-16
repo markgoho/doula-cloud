@@ -2278,7 +2278,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await openSection('Superbills');
 
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Superbills', exact: true })).toBeVisible();
-		await expect.element(testPage.getByRole('region', { name: 'Superbills', exact: true }).getByText('SB-9999, Issued')).toBeVisible();
+		await expect.element(testPage.getByRole('region', { name: 'Superbills', exact: true }).getByText('SB-9999').first()).toBeVisible();
 	});
 
 	it('says a never-invited Client signs in the portal, and offers the invite beside Create', async () => {

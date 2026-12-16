@@ -48,7 +48,7 @@ describe('Where a Claim stands (#3475)', () => {
 		await setup(paidInPart);
 
 		await expect.element(page.getByText('The payer counts this service as part of another service it already paid.')).toBeVisible();
-		await expect.element(page.getByText('Correct by: 2027-05-17')).toBeVisible();
+		await expect.element(page.getByText('Correct by: May 17, 2027')).toBeVisible();
 		await expect.element(page.getByText('2 corrections left')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).toBeVisible();
 	});

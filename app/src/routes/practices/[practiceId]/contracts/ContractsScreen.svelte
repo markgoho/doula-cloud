@@ -12,7 +12,7 @@
 		loadContractGroups,
 		loadPracticeContracts,
 		loadPracticeVoidRequests,
-		voidRequestsHeading,
+		voidRequestAsked,
 		type AwaitingVoidRequest,
 		type ContractGroup,
 		type ContractGroupPages,
@@ -44,7 +44,6 @@
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import type { PracticeSession } from '../+layout.js';
 	import ContractPanel from './ContractPanel.svelte';
-	import VoidRequestList from './VoidRequestList.svelte';
 
 	let {
 		data,
@@ -211,7 +210,21 @@
 	);
 	const chosenId = $derived(page.url.searchParams.get('contract') ?? undefined);
 	const chosen = $derived(entries.find((entry) => entry.contract.contractId === chosenId));
-	const shownEntry = $derived(chosen ?? entries[0]);
+	const chosenRequestId = $derived(page.url.searchParams.get('request') ?? undefined);
+	const chosenRequest = $derived(queueList.items.find((request) => request.requestId === chosenRequestId));
+	const contractOf = (contractId: string) => entries.find((entry) => entry.contract.contractId === contractId)?.contract;
+	const requestOf = (contractId: string) => queueList.items.find((request) => request.contractId === contractId);
+
+	type Shown = { kind: 'request' | 'contract'; contract?: ContractListItem; request?: AwaitingVoidRequest };
+	const shown = $derived.by((): Shown | undefined => {
+		if (chosenRequest) return { kind: 'request', request: chosenRequest, contract: contractOf(chosenRequest.contractId) };
+		if (chosen) return { kind: 'contract', contract: chosen.contract, request: requestOf(chosen.contract.contractId) };
+		if (isQueueExpected && !isQueueSettled) return undefined;
+		const first = queueList.items[0];
+		if (first) return { kind: 'request', request: first, contract: contractOf(first.contractId) };
+		const entry = entries[0];
+		return entry ? { kind: 'contract', contract: entry.contract, request: requestOf(entry.contract.contractId) } : undefined;
+	});
 
 	let isSeeking = false;
 	$effect(() => {
@@ -223,15 +236,17 @@
 		).finally(() => (isSeeking = false));
 	});
 
-	function addressOf(narrowing: { isMine: boolean; doula: string }, contractId?: string): string {
+	function addressOf(narrowing: { isMine: boolean; doula: string }, contractId?: string, requestId?: string): string {
 		const query = new SvelteURLSearchParams();
 		if (narrowing.isMine) query.set('mine', 'true');
 		if (narrowing.doula) query.set('doula', narrowing.doula);
 		if (contractId) query.set('contract', contractId);
+		if (requestId) query.set('request', requestId);
 		const text = query.toString();
 		return text ? `${basePath}?${text}` : basePath;
 	}
 	const contractHref = (contract: ContractListItem) => addressOf({ isMine, doula }, contract.contractId);
+	const requestHref = (request: AwaitingVoidRequest) => addressOf({ isMine, doula }, undefined, request.requestId);
 	const mineHref = $derived(addressOf({ isMine: !isMine, doula }));
 	const doulaChoices = $derived(
 		!isRosterLanded && doula !== '' ? [{ value: doula, label: '' }] : [{ value: '', label: ANY_DOULA }, ...doulas]
@@ -251,7 +266,7 @@
 	);
 
 	const formatDay = (day: string) => formatCalendarDayNear(day, timeZone);
-	const avatarId = (contract: ContractListItem) => (isAvatarNeutral ? undefined : contract.clientId);
+	const avatarId = (clientId: string) => (isAvatarNeutral ? undefined : clientId);
 
 	$effect(() => {
 		rememberRecordNames(entries.map(({ contract }) => ({ engagementId: contract.engagementId, name: contract.clientName })));
@@ -280,12 +295,12 @@
 		);
 	}
 
-	function requestHref(request: AwaitingVoidRequest): string {
-		const engagement = resolve('/practices/[practiceId]/engagements/[engagementId]', {
-			practiceId: page.params.practiceId!,
-			engagementId: request.engagementId
-		});
-		return `${engagement}#void-request-${request.requestId}`;
+	let decided = $state('');
+	async function didDecide(message: string) {
+		decided = message;
+		await goto(addressOf({ isMine, doula }), { replace: true, reset: false });
+		await onRetry();
+		if (searched !== '') await readSearch(searched);
 	}
 
 	const pageRead = $derived(
@@ -304,54 +319,47 @@
 	{/if}
 {/snippet}
 
-{#snippet row(contract: ContractListItem)}
-	{@const parts = contract.clientName.trim().split(/\s+/)}
+{#snippet entry(href: string, isCurrent: boolean, clientName: string, clientId: string, line: string, amountCents?: number)}
+	{@const parts = clientName.trim().split(/\s+/)}
 	<li>
 		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a list entry is a whole-row link with its own two-line shape, which Link does not draw -->
-		<a
-			href={contractHref(contract)}
-			class="row"
-			aria-current={contract.contractId === shownEntry?.contract.contractId ? 'true' : undefined}
-			data-sveltekit-noscroll
-			data-sveltekit-keepfocus
-		>
-			<Avatar firstName={parts[0] ?? ''} lastName={parts.length > 1 ? parts.at(-1)! : ''} size="md" personId={avatarId(contract)} />
+		<a {href} class="row" aria-current={isCurrent ? 'true' : undefined} data-sveltekit-noscroll data-sveltekit-keepfocus>
+			<Avatar firstName={parts[0] ?? ''} lastName={parts.length > 1 ? parts.at(-1)! : ''} size="md" personId={avatarId(clientId)} />
 			<span class="who">
-				<span class="name">{contract.clientName}</span>
-				<span class="line">{contractRowLine(contract, formatDay)}</span>
+				<span class="name">{clientName}</span>
+				<span class="line">{line}</span>
 			</span>
-			{#if !isContractor && contract.amountCents !== undefined}
-				<span class="amount">{formatAmount(contract.amountCents)}</span>
+			{#if amountCents !== undefined}
+				<span class="amount">{formatAmount(amountCents)}</span>
 			{/if}
 		</a>
 	</li>
 {/snippet}
 
+{#snippet row(contract: ContractListItem)}
+	{@render entry(
+		contractHref(contract),
+		shown?.kind === 'contract' && shown.contract?.contractId === contract.contractId,
+		contract.clientName,
+		contract.clientId,
+		contractRowLine(contract, formatDay),
+		isContractor ? undefined : contract.amountCents
+	)}
+{/snippet}
+
+{#snippet requestRow(request: AwaitingVoidRequest)}
+	{@render entry(
+		requestHref(request),
+		shown?.kind === 'request' && shown.request?.requestId === request.requestId,
+		request.clientName,
+		request.clientId,
+		`${request.requestedByName} ${voidRequestAsked(request.daysAgo)}`
+	)}
+{/snippet}
+
 {#snippet list()}
 	<stack-l space="var(--space-group)">
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={csvWords} />
-
-		{#if isQueueExpected && !isQueueSettled}
-			<p class="visually-hidden" role="status">Loading void requests</p>
-		{:else if isQueueFailed}
-			<ReadFailure message={QUEUE_FAILED} onRetry={retryQueue} />
-		{:else if queueTotal > 0}
-			<section aria-labelledby="void-requests-heading"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-				<Heading level={2} variant="section" id="void-requests-heading" text={voidRequestsHeading(queueTotal)} />
-				<VoidRequestList requests={queueList.items} hrefFor={requestHref} />
-				{#if queueList.hasMore}
-					<Button
-						variant="secondary"
-						label="Load more void requests"
-						loading={queueList.isLoadingMore}
-						onClick={() => queueList.loadMore()}
-					/>
-				{/if}
-				{#if queueList.loadMoreError}
-					<Notice message={queueList.loadMoreError} variant="error" />
-				{/if}
-			</section>
-		{/if}
 
 		{#if canMine || canPickDoula}
 			<div class="narrow" role="group" aria-label="Which Contracts">
@@ -393,6 +401,33 @@
 			</form>
 		{/if}
 		<!-- jscpd:ignore-end -->
+
+		{#if isQueueExpected && !isQueueSettled}
+			<p class="visually-hidden" role="status">Loading void requests</p>
+		{:else if isQueueFailed}
+			<ReadFailure message={QUEUE_FAILED} onRetry={retryQueue} />
+		{:else if queueTotal > 0}
+			<section aria-labelledby="void-requests-heading"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+				<Heading level={2} variant="section" id="void-requests-heading" text="To decide" />
+				<ul>
+					{#each queueList.items as request (request.requestId)}
+						{@render requestRow(request)}
+					{/each}
+				</ul>
+				{#if queueList.loadMoreError}
+					<Notice message={queueList.loadMoreError} variant="error" />
+				{/if}
+				{#if queueList.hasMore}
+					<Button
+						label="Load more"
+						variant="secondary"
+						describedBy="void-requests-heading"
+						loading={queueList.isLoadingMore}
+						onClick={() => queueList.loadMore()}
+					/>
+				{/if}
+			</section>
+		{/if}
 
 		{#if readFailure}
 			<ReadFailure message={readFailure} onRetry={tryAgain} />
@@ -439,16 +474,19 @@
 {/snippet}
 
 {#snippet detail()}
-	{#if shownEntry}
-		{#key shownEntry.contract.contractId}
+	{#if shown}
+		{#key shown.request?.requestId ?? shown.contract?.contractId}
 			<ContractPanel
-				contract={shownEntry.contract}
+				contract={shown.contract}
+				request={shown.request}
 				{timeZone}
-				avatarId={avatarId(shownEntry.contract)}
+				avatarId={avatarId(shown.contract?.clientId ?? shown.request?.clientId ?? '')}
 				isFeeShown={!isContractor}
 				{isWhoShown}
 				{isDoulaShown}
+				{decided}
 				onReminded={didRemind}
+				onDecided={didDecide}
 			/>
 		{/key}
 	{/if}
@@ -459,7 +497,7 @@
 	{list}
 	{detail}
 	nothingChosen={detail}
-	hasSelection={chosen !== undefined}
+	hasSelection={chosen !== undefined || chosenRequest !== undefined}
 	listHref={basePath}
 	listLabel="All Contracts"
 	read={pageRead}

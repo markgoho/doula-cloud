@@ -66,8 +66,8 @@ describe('The Claims section of an Engagement (#3473)', () => {
 	it('lists each Claim with its state and a link to open it', async () => {
 		await setup({ claims: [draft, sent] });
 
-		await expect.element(page.getByText('Claim, Not sent')).toBeVisible();
-		await expect.element(page.getByText('Claim, With New York Medicaid since Mar 1, 2027')).toBeVisible();
+		await expect.element(page.getByText('Not sent', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('With New York Medicaid since Mar 1, 2027', { exact: true })).toBeVisible();
 		await expect.element(page.getByText(/2 lines/)).toBeVisible();
 		await expect.element(page.getByText(/1 line$/)).toBeVisible();
 		const hrefs = page.getByRole('link').all().map((link) => link.element().getAttribute('href'));

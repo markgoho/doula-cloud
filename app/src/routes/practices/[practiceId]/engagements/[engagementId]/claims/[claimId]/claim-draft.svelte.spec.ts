@@ -34,7 +34,7 @@ describe('The Claim draft screen (#3473)', () => {
 		await setup();
 
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Claim for Anne-Marie Ochieng-Whitfield' })).toBeVisible();
-		await expect.element(page.getByRole('region', { name: 'Line 1, 2027-03-01' })).toBeVisible();
+		await expect.element(page.getByRole('region', { name: 'Line 1, Mar 1, 2027' })).toBeVisible();
 		await expect.element(page.getByText('T1032').first()).toBeVisible();
 		await expect.element(page.getByText('80 days left to send in time').first()).toBeVisible();
 		await expect.element(page.getByText('Up to 8 per pregnancy').first()).toBeVisible();
