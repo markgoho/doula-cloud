@@ -41,7 +41,7 @@
 
 		/* The name is drawn as one unit, like the mark beside it (#1747).
 		   Free to wrap, it broke onto two lines whenever the row holding
-		   the lockup was short of room, so StaffTopBar's floor was measured
+		   the lockup was short of room, so the nav's floor was once measured
 		   with a two-line name in the bar. Kept on one line, the lockup's
 		   whole width is its min-content width, and a row that cannot hold
 		   it overflows where the floor check can see it. */

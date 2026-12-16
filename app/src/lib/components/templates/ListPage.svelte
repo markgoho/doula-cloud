@@ -31,7 +31,7 @@
 	 * to a stretched cell.
 	 */
 	import type { Snippet } from 'svelte';
-	import Heading from '#lib/components/atoms/Heading.svelte';
+	import PageHeader from '#lib/components/molecules/PageHeader.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import PageReadPending from '#lib/components/molecules/PageReadPending.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
@@ -73,11 +73,11 @@
 			<!-- data-load-error: see FormPage.svelte's own comment on this
 			     attribute (#1258) -- the same fact, the same reason. -->
 			<stack-l space="var(--space-section)" data-load-error>
-				<PageReadPending {title} {read} skeleton="row" />
+				<PageReadPending {title} {read} skeleton="row" inHeaderRow />
 			</stack-l>
 		{:else if read.status === 'loading'}
 			<stack-l space="var(--space-section)">
-				<PageReadPending {title} {read} skeleton="row" />
+				<PageReadPending {title} {read} skeleton="row" inHeaderRow />
 			</stack-l>
 		{:else}
 			<stack-l space="var(--space-group)">
@@ -91,12 +91,7 @@
 				     The row holds one action's height with or without one, so
 				     the title sits at the same place on every list. -->
 				<stack-l space="var(--space-related)">
-					<cluster-l class="title-row" space="var(--space-group)" align="center">
-						<Heading level={1} variant="page" text={title} />
-						{#if actions}
-							<div class="actions">{@render actions()}</div>
-						{/if}
-					</cluster-l>
+					<PageHeader {title} {actions} />
 
 					{#if intro}
 						<!-- A stack, not a plain div (#2020): an intro of two
@@ -114,11 +109,7 @@
 <style>
 	@layer components {
 		container-l {
-			padding-block: var(--space-8);
-		}
-
-		.title-row {
-			min-block-size: var(--start-button-block-size);
+			padding-block: var(--page-top, var(--space-8)) var(--space-8);
 		}
 
 		/* The one place this Template caps a line length: the body itself is

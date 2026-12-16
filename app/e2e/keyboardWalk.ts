@@ -46,6 +46,9 @@ Scans the page as it stands, at the width of a desktop and at 320px.
 export async function scanHere(page: Page, where: string) {
 	for (const width of [1280, 320]) {
 		await page.setViewportSize({ width, height: 900 });
+		// The phone's bottom bar overlays whatever sits under it mid-scroll, so
+		// the scan reads the page at its end, where the bar is below the content.
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 		const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
 		expect(
 			violations.map((v) => `${v.id} (${v.impact}) on ${v.nodes.length}: ${v.nodes[0]?.target.join(' ')} -- ${v.help}`),

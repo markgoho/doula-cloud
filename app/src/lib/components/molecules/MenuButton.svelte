@@ -38,6 +38,11 @@
 		 * Which edge of the trigger the panel lines up with.
 		 */
 		align?: 'start' | 'end';
+		/*
+		 * Which way the panel opens. A menu at the foot of the Staff nav
+		 * has no room below it, so it opens above.
+		 */
+		direction?: 'down' | 'up';
 		children: Snippet;
 	}
 
@@ -48,6 +53,7 @@
 		iconOnly = false,
 		visual,
 		align = 'end',
+		direction = 'down',
 		children
 	}: Properties = $props();
 
@@ -59,7 +65,7 @@
 
 	// See BrandLockup: an interpolated class attribute compiles to a nullish
 	// check the gate can never satisfy for a prop that has a default.
-	const panelClasses = $derived(`panel align-${align}`);
+	const panelClasses = $derived(`panel align-${align} ${direction}`);
 
 	/*
 	 * The box the panel opens under (#1573). It is the wrapper rather than
@@ -170,6 +176,11 @@
 			border-radius: var(--radius-field);
 		}
 
+		.panel.up {
+			inset-block: auto var(--space-2);
+			inset-inline: var(--space-2) auto;
+		}
+
 		@supports (position-area: block-end span-inline-start) {
 			.panel {
 				/* Anchored to the wrapper named above rather than to the button
@@ -184,6 +195,10 @@
 				   it under the trigger inside the gutters, rather than let
 				   the browser shove it against the window's edge. */
 				position-try-fallbacks: flip-inline, --menu-panel-within-gutters;
+			}
+
+			.panel.up {
+				margin-block: 0 var(--space-1);
 			}
 
 			/* Each side spans from the trigger's edge to the page gutter, not
@@ -203,6 +218,14 @@
 				position-area: block-end span-inline-start;
 				inset-inline-start: var(--page-gutter);
 				justify-self: end;
+			}
+
+			.up.align-start {
+				position-area: block-start span-inline-end;
+			}
+
+			.up.align-end {
+				position-area: block-start span-inline-start;
 			}
 		}
 

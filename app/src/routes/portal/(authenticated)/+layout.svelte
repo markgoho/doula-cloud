@@ -18,7 +18,7 @@
 	import PortalFeedback from '#lib/components/organisms/PortalFeedback.svelte';
 	import PortalFooter from '#lib/components/organisms/PortalFooter.svelte';
 	import PortalTopBar from '#lib/components/organisms/PortalTopBar.svelte';
-	import type { NavItem } from '#lib/components/organisms/StaffTopBar.svelte';
+	import type { NavItem } from '#lib/navItem.js';
 
 	let { children } = $props();
 

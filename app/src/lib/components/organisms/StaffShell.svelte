@@ -1,0 +1,447 @@
+<script module lang="ts">
+	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
+
+	export interface StaffNavItem {
+		label: string;
+		href: string;
+		current: boolean;
+		icon: IconName;
+		/**
+		`daily` places come first, under the lockup. `practice` places sit
+		under the Practice's own name.
+		*/
+		group: 'daily' | 'practice';
+		/**
+		A number drawn at the right of the item. The layout passes one only
+		where it already holds the number.
+		*/
+		count?: number;
+	}
+
+	export const PLACES_IN_BAR = 4;
+
+	/*
+	 * The places the phone's bottom bar carries: the first four, daily
+	 * places before the Practice's own. Everything after them is behind
+	 * More.
+	 */
+	export function placesInBar(items: StaffNavItem[]): StaffNavItem[] {
+		return [...items.filter((item) => item.group === 'daily'), ...items.filter((item) => item.group === 'practice')].slice(
+			0,
+			PLACES_IN_BAR
+		);
+	}
+</script>
+
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import NavLink from '#lib/components/atoms/NavLink.svelte';
+	import AvatarMenu from '#lib/components/molecules/AvatarMenu.svelte';
+	import BrandLockup from '#lib/components/molecules/BrandLockup.svelte';
+	import PracticeSwitcher, {
+		currentPracticeOf,
+		type PracticeOption
+	} from '#lib/components/molecules/PracticeSwitcher.svelte';
+	import Drawer from '#lib/components/organisms/Drawer.svelte';
+	import type { SignOutOutcome } from '#lib/signOut.js';
+	import { closeOnLinkPress } from '#lib/closeOnLinkPress.js';
+
+	/*
+	 * The Staff shell (ADR-0077): the left nav on the page's ground, the work
+	 * in a white panel beside it, the account at the nav's foot. It replaces
+	 * the top bar (#3505).
+	 *
+	 * Narrow, the nav is a bar at the bottom of the screen with four places
+	 * and More. More opens the rest of the nav, the Practice and the
+	 * account in a drawer, which a native <dialog> traps focus in and
+	 * Escape shuts. A screen that offers no section (`/account`, the
+	 * agreement screen) has no bar to draw, so a slim bar at the top keeps
+	 * the lockup and the account in reach.
+	 *
+	 * `main` is the panel and a container, so a Template inside it reads the
+	 * room the panel has, not the window's. It draws the page; the shell
+	 * draws everything around it.
+	 */
+	interface Properties {
+		navItems: StaffNavItem[];
+		practices: PracticeOption[];
+		currentPracticeId: string;
+		firstName: string;
+		lastName: string;
+		email?: string;
+		accountHref?: string;
+		onOpenFeedback?: () => void;
+		signOut: () => Promise<SignOutOutcome>;
+		children: Snippet;
+	}
+
+	let {
+		navItems,
+		practices,
+		currentPracticeId,
+		firstName,
+		lastName,
+		email,
+		accountHref,
+		onOpenFeedback,
+		signOut,
+		children
+	}: Properties = $props();
+
+	const hasSections = $derived(navItems.length > 0);
+	const hasPractice = $derived(currentPracticeOf(practices, currentPracticeId) !== undefined);
+	const dailyItems = $derived(navItems.filter((item) => item.group === 'daily'));
+	const practiceItems = $derived(navItems.filter((item) => item.group === 'practice'));
+	const inBar = $derived(placesInBar(navItems));
+	const behindMore = $derived(navItems.filter((item) => !inBar.includes(item)));
+	const dailyBehindMore = $derived(behindMore.filter((item) => item.group === 'daily'));
+	const practiceBehindMore = $derived(behindMore.filter((item) => item.group === 'practice'));
+	const isCurrentBehindMore = $derived(behindMore.some((item) => item.current));
+
+	let isMoreOpen = $state(false);
+
+	function openFeedbackFromMore() {
+		isMoreOpen = false;
+		onOpenFeedback?.();
+	}
+
+	const shutOnLinkPress = closeOnLinkPress<HTMLElement>(() => {
+		isMoreOpen = false;
+	});
+</script>
+
+<div class="shell">
+	<div class="frame">
+		<header class="side">
+			<div class="brand">
+				<BrandLockup />
+			</div>
+			<div class="places">
+				{#if hasSections || hasPractice}
+					<nav aria-label="Practice">
+						{#if dailyItems.length > 0}
+							<ul>
+								{#each dailyItems as item (item.href)}
+									<li>
+										<NavLink
+											href={item.href}
+											label={item.label}
+											icon={item.icon}
+											current={item.current}
+											count={item.count}
+										/>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+						{#if hasPractice}
+							<div class="group-heading">
+								<PracticeSwitcher {practices} {currentPracticeId} variant="heading" />
+							</div>
+						{/if}
+						{#if practiceItems.length > 0}
+							<ul>
+								{#each practiceItems as item (item.href)}
+									<li>
+										<NavLink
+											href={item.href}
+											label={item.label}
+											icon={item.icon}
+											current={item.current}
+											count={item.count}
+										/>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					</nav>
+				{/if}
+			</div>
+			<div class="foot">
+				<AvatarMenu
+					{firstName}
+					{lastName}
+					{email}
+					{accountHref}
+					{onOpenFeedback}
+					{signOut}
+					named
+					direction="up"
+					align="start"
+				/>
+			</div>
+		</header>
+
+		{#if !hasSections}
+			<header class="topbar">
+				<BrandLockup />
+				<PracticeSwitcher {practices} {currentPracticeId} />
+				<div class="end">
+					<AvatarMenu {firstName} {lastName} {email} {accountHref} {onOpenFeedback} {signOut} />
+				</div>
+			</header>
+		{/if}
+
+		<main id="main" tabindex="-1">
+			{@render children()}
+		</main>
+
+		{#if hasSections}
+			<div class="tabs">
+				<nav aria-label="Practice">
+					<ul>
+						{#each inBar as item (item.href)}
+							<li>
+								<NavLink href={item.href} label={item.label} icon={item.icon} current={item.current} variant="tab" />
+							</li>
+						{/each}
+						<li>
+							<NavLink
+								label="More"
+								icon="dots-three"
+								variant="tab"
+								current={isMoreOpen || isCurrentBehindMore}
+								expanded={isMoreOpen}
+								onClick={() => (isMoreOpen = true)}
+							/>
+						</li>
+					</ul>
+				</nav>
+			</div>
+		{/if}
+	</div>
+
+	{#if hasSections}
+		<Drawer bind:open={isMoreOpen} heading="More">
+			<div class="more" {@attach shutOnLinkPress}>
+				{#if dailyBehindMore.length > 0}
+					<ul>
+						{#each dailyBehindMore as item (item.href)}
+							<li>
+								<NavLink href={item.href} label={item.label} icon={item.icon} current={item.current} variant="sheet" />
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if hasPractice}
+					<div class="group-heading">
+						<PracticeSwitcher {practices} {currentPracticeId} variant="heading" />
+					</div>
+				{/if}
+				{#if practiceBehindMore.length > 0}
+					<ul>
+						{#each practiceBehindMore as item (item.href)}
+							<li>
+								<NavLink href={item.href} label={item.label} icon={item.icon} current={item.current} variant="sheet" />
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<div class="foot">
+					<AvatarMenu
+						{firstName}
+						{lastName}
+						{email}
+						{accountHref}
+						onOpenFeedback={onOpenFeedback && openFeedbackFromMore}
+						{signOut}
+						named
+						direction="up"
+						align="start"
+					/>
+				</div>
+			</div>
+		</Drawer>
+	{/if}
+</div>
+
+<style>
+	@layer components {
+		/* The shell is a container, named because `body` is one too (#540):
+		   an unnamed query that failed to find this declaration would
+		   resolve against the page and be a viewport query again, and no
+		   test could tell. What picks the nav's form is the room the shell
+		   has, never the window. */
+		.shell {
+			container: staff-shell / inline-size;
+			display: flex;
+			flex: 1 0 auto;
+			flex-direction: column;
+		}
+
+		/* The base size re-resolved against the shell (#544): a `cqi`
+		   resolves against the nearest ANCESTOR container, so the shell
+		   cannot answer its own. */
+		.shell > *,
+		main > :global(*) {
+			font-size: var(--text-body-size);
+		}
+
+		/* The phone's bar sits over the end of the window, so a field the
+		   browser scrolls into view stops above it. */
+		:global(html) {
+			scroll-padding-block-end: calc(var(--shell-tab-height) + var(--space-4));
+		}
+
+		.frame {
+			display: flex;
+			flex: 1 0 auto;
+			flex-direction: column;
+			min-inline-size: 0;
+		}
+
+		@media print {
+			.side,
+			.topbar,
+			.tabs {
+				display: none;
+			}
+		}
+
+		.side {
+			display: none;
+		}
+
+		ul {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-1);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.group-heading {
+			padding-block: var(--space-6) var(--space-1);
+		}
+
+		/* The panel. `--page-gutter` and `--page-top` are the two lengths
+		   every Template starts its heading from, fixed here so the heading
+		   sits in one place on every page. */
+		main {
+			container-type: inline-size;
+			flex: 1 0 auto;
+			min-inline-size: 0;
+			--page-gutter: var(--panel-inset);
+			--page-top: var(--panel-top);
+			--panel-radius: 0;
+			background-color: var(--color-surface-bright);
+		}
+
+		main:has(> :global([data-two-layer])) {
+			display: grid;
+			background-color: transparent;
+		}
+
+		main:focus-visible {
+			outline-offset: calc(-1 * var(--focus-ring-width));
+		}
+
+		.topbar {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: var(--space-1);
+			min-block-size: var(--top-bar-height);
+			padding-inline: var(--page-gutter);
+			background-color: var(--color-surface-bright);
+		}
+
+		.topbar .end {
+			display: flex;
+			margin-inline-start: auto;
+		}
+
+		/* The phone's bar. Sticky at the foot of the shell rather than fixed:
+		   it takes its own room, so the end of a page is never under it, and
+		   the page ground shows nowhere behind it. */
+		.tabs {
+			position: sticky;
+			inset-block-end: 0;
+			z-index: 1;
+			padding-block: var(--space-1) var(--space-2);
+			background-color: var(--color-surface-bright);
+			box-shadow: 0 calc(-1 * var(--border-thin)) 0 var(--color-surface-container-high);
+		}
+
+		.tabs ul {
+			flex-direction: row;
+			justify-content: space-between;
+			gap: 0;
+		}
+
+		.tabs li {
+			display: flex;
+			flex: 1 1 auto;
+			justify-content: center;
+		}
+
+		.tabs li > :global(*) {
+			inline-size: 100%;
+			min-block-size: var(--shell-tab-height);
+		}
+
+		.more {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-1);
+		}
+
+		.foot {
+			display: flex;
+			padding-block-start: var(--space-2);
+		}
+
+		/* Unavoidable (ADR-0024): the left nav and the phone's bar are two
+		   different trees, one always display:none, because no intrinsic
+		   mechanism swaps one navigation for another. 48rem is a decided
+		   floor, the nav's 15rem and a panel of 33rem, which holds the
+		   narrowest Template at its own floor. */
+		@container staff-shell (min-width: 48rem) {
+			.frame {
+				display: grid;
+				grid-template-columns: var(--shell-nav-width) minmax(0, 1fr);
+			}
+
+			.side {
+				position: sticky;
+				inset-block-start: 0;
+				display: flex;
+				flex-direction: column;
+				align-self: start;
+				block-size: 100dvh;
+				padding: var(--space-5) var(--space-3) var(--space-2);
+			}
+
+			.brand {
+				padding: 0 var(--space-3) var(--space-5);
+			}
+
+			/* The list scrolls when the window is short, and the account at
+			   the foot stays in view. */
+			.places {
+				flex: 1 1 auto;
+				min-block-size: 0;
+				overflow-y: auto;
+				scrollbar-width: thin;
+			}
+
+			.topbar,
+			.tabs {
+				display: none;
+			}
+
+			main {
+				margin: var(--shell-ground) var(--shell-ground) var(--shell-ground) 0;
+				border-radius: var(--radius-panel);
+				--panel-radius: var(--radius-panel);
+				--stage-block-size: calc(100dvh - 2 * var(--shell-ground));
+			}
+
+			main:has(> :global([data-two-layer])) {
+				margin: 0;
+				padding: var(--shell-ground) var(--shell-ground) var(--shell-ground) 0;
+			}
+		}
+	}
+</style>

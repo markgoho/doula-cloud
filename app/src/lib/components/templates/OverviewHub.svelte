@@ -14,7 +14,7 @@
 	 * here once (#1632), which made the Overview's title alone larger.
 	 */
 	import type { Snippet } from 'svelte';
-	import Heading from '#lib/components/atoms/Heading.svelte';
+	import PageHeader from '#lib/components/molecules/PageHeader.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import PageReadPending from '#lib/components/molecules/PageReadPending.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
@@ -22,6 +22,10 @@
 
 	interface Properties extends PageTitling {
 		primary: Snippet;
+		/**
+		 * The one action the page is for, beside the title (ADR-0077).
+		 */
+		actions?: Snippet;
 		/**
 		 * #486's Recent-activity feed: low-prominence and low on the page,
 		 * per the design brief's own #433 amendment ("it sits low on every
@@ -58,6 +62,7 @@
 		title,
 		serviceName,
 		primary,
+		actions,
 		feed,
 		isEmpty,
 		empty,
@@ -77,14 +82,14 @@
 			<Notice variant="error" message={read.message} />
 		{:else if read.status === 'loading'}
 			<stack-l space="var(--space-section)">
-				<PageReadPending {title} {read} skeleton="text" />
+				<PageReadPending {title} {read} skeleton="text" inHeaderRow />
 			</stack-l>
 		{:else}
 			<stack-l space="var(--space-section)">
 				{#if outcome}
 					<Notice variant="status" message={outcome} isFocusedOnAppear />
 				{/if}
-				<Heading level={1} variant="page" text={title} />
+				<PageHeader {title} {actions} />
 				{#if isEmpty}
 					<div class="empty">{@render empty()}</div>
 				{:else}
@@ -104,7 +109,7 @@
 <style>
 	@layer components {
 		container-l {
-			padding-block: var(--space-8);
+			padding-block: var(--page-top, var(--space-8)) var(--space-8);
 		}
 	}
 </style>

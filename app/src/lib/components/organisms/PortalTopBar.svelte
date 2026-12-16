@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import AvatarMenu from '#lib/components/molecules/AvatarMenu.svelte';
-	import type { NavItem } from './StaffTopBar.svelte';
+	import type { NavItem } from '#lib/navItem.js';
 	import type { SignOutOutcome } from '#lib/signOut.js';
 
 	/*

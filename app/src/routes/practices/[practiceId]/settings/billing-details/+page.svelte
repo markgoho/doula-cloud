@@ -6,7 +6,6 @@
 	 * issued. The BFF is the authority on who may read and change it.
 	 */
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
@@ -171,8 +170,6 @@
 <form onsubmit={save} novalidate>
 	<FormPage
 		title="Billing details"
-		backHref={resolve('/practices/[practiceId]/settings', { practiceId: page.params.practiceId! })}
-		backLabel="Settings"
 		fieldsets={[{ content: canChange ? fields : readOnlyFields }]}
 		{actions}
 		read={billingRead.frame('Loading the billing details')}

@@ -125,7 +125,7 @@ test('An empty Practice name gives the new Practice her own name', async ({ page
 
 	await expect(page).toHaveURL(/\/practices\/[^/?]+$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
-	await expect(page.getByText('Jamie Owner', { exact: true }).locator('visible=true')).toBeVisible();
+	await expect(page.getByRole('navigation').getByText('Jamie Owner', { exact: true }).locator('visible=true')).toBeVisible();
 });
 
 // #3377: an account with no Practice that signs in is sent to /no-practice,

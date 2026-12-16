@@ -38,10 +38,9 @@ const session = {
 };
 
 /*
- * The two sides of StaffTopBar's 57.5rem content floor, named the way
- * StaffTopBar's own spec names them. Which one is pinned decides which of
- * the bar's two trees is the visible one, so it is never left to the
- * runner's default.
+ * The two sides of StaffShell's 48rem floor, named the way StaffShell's
+ * own spec names them. Which one is pinned decides which of the two navs is
+ * the visible one, so it is never left to the runner's default.
  */
 const WIDE = [1440, 900] as const;
 const NARROW = [390, 844] as const;
@@ -55,11 +54,11 @@ async function renderLayout({
 	sessionResponse = jsonResponse(session),
 	viewport = WIDE
 }: RenderOptions = {}) {
-	// Pinned wide by default, same as practices-layout.svelte.spec.ts:
+	// StaffShell keeps both its navs in the document with
 	// StaffTopBar keeps both its wide and narrow trees in the document with
 	// one display:none, so which one is visible -- and so which holds the
 	// accessible avatar button this spec queries by role -- is a fact about
-	// the viewport. One test below pins it narrow on purpose, to reach the
+	// narrow bar's own shape.
 	// sheet that only exists under the bar's content floor.
 	await testPage.viewport(...viewport);
 	apiFetchWithSession.mockReset();
@@ -110,17 +109,17 @@ describe('the account route layout', () => {
 
 	/*
 	 * #673, then #1837. /account is scoped to the person, so it hands the
-	 * bar no Practice and no section. Under the bar's content floor a Menu
-	 * button would open a sheet with nothing in it, so the bar draws none,
+	 * shell no Practice and no section. Under the floor a More button would
+	 * open a drawer with nothing in it, so the shell draws none,
 	 * and the avatar stays the way back to the account and to sign-out.
 	 */
-	it('draws no Menu button under the narrow floor', async () => {
+	it('draws no More button under the narrow floor', async () => {
 		await renderLayout({ viewport: NARROW });
 
 		await expect
 			.element(testPage.getByRole('button', { name: 'Your account, Priya Sharma' }))
 			.toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Menu' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'More' })).not.toBeInTheDocument();
 		// The lockup takes the room the Menu button left, as on every other
 		// Staff screen's bar. `.last()`: the wide tree's lockup comes first in
 		// the document and is display:none here.

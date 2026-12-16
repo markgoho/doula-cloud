@@ -13,7 +13,6 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 // center-l never runs it, leaving every DataTable narrower than its floor.
 import '#lib/styles/app.css';
 import Page from './+page.svelte';
-import StaffTopBar from '#lib/components/organisms/StaffTopBar.svelte';
 import { TYPICAL_CLIENTS } from '../../../typicalPilot.js';
 import { goto, invalidate, pageState } from '#testing/routePage.js';
 import { snapshot } from '$app/navigation';
@@ -2459,14 +2458,6 @@ async function renderListScreen({
 }: ListScreen) {
 	apiFetchWithSession.mockImplementation(toApiResponder({ ...fixture, respond }));
 	await testPage.viewport(width, height);
-	await render(StaffTopBar, {
-		navItems: [{ label: 'Clients', href: `/practices/${practiceId}/clients`, current: true }],
-		practices: [],
-		currentPracticeId: practiceId,
-		firstName: 'Kimiko',
-		lastName: 'Nakashima',
-		signOut: vi.fn()
-	});
 	await render(Page, {
 		data: {
 			isContractor: false,

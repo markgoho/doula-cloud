@@ -130,14 +130,16 @@ describe('ListPage.svelte', () => {
 		await expect.element(page.getByText('A table of Staff members')).not.toBeInTheDocument();
 	});
 
-	it('centers the title and the action on one another', async () => {
+	it('centers the title on the start button height, not on a taller action', async () => {
 		await setup({
 			actions: createRawSnippet(() => ({ render: () => '<a href="/x" style="display:block;block-size:3rem">Invite a Staff member</a>' }))
 		});
 
 		const title = page.getByRole('heading', { level: 1 }).element().getBoundingClientRect();
 		const action = page.getByText('Invite a Staff member').element().getBoundingClientRect();
-		expect(Math.abs(title.top + title.height / 2 - (action.top + action.height / 2))).toBeLessThanOrEqual(1);
+		const row = page.getByRole('heading', { level: 1 }).element().parentElement!.getBoundingClientRect();
+		expect(Math.abs(title.top + title.height / 2 - (row.top + row.height / 2))).toBeLessThanOrEqual(1);
+		expect(action.height).toBeGreaterThan(title.height);
 	});
 
 	it('holds the title at the same place on a list with an action and a list without one', async () => {

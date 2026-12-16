@@ -20,8 +20,8 @@
 	 * touch. Reading `loadAccountSession()`'s existing session for the
 	 * bar keeps /account's one fetch its own.
 	 *
-	 * The bar's own content, with no Practice in this route: `navItems`
-	 * is empty, because every nav item StaffTopBar offers is a
+	 * The shell's own content, with no Practice in this route: `navItems`
+	 * is empty, because every nav item StaffShell offers is a
 	 * Practice-scoped section (Clients, Invoices, ...) and /account is
 	 * scoped to the person, not a Practice (#437) -- there is no
 	 * Practice-scoped destination to offer here. `practices` is empty
@@ -35,10 +35,8 @@
 	 * push-unregister scope here, the same no-Practice case
 	 * practices-layout.svelte.spec.ts already covers for that layout.
 	 *
-	 * Under the bar's 57.5rem floor, where the nav and the switcher move
-	 * into a sheet, the sheet drops its whole Practice block rather than
-	 * printing a heading over the empty switcher slot (#673) -- so an empty
-	 * `practices` here costs nothing on a narrow screen either.
+	 * With no section, a narrow screen draws a slim bar at the top holding
+	 * the lockup and the avatar, in place of the bottom bar.
 	 *
 	 * loadAccountSession() memoizes the fetch this layout and +page.svelte
 	 * both need, so mounting together on every visit to /account costs one
@@ -53,7 +51,7 @@
 	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import StaffFeedback from '#lib/components/organisms/StaffFeedback.svelte';
-	import StaffTopBar from '#lib/components/organisms/StaffTopBar.svelte';
+	import StaffShell from '#lib/components/organisms/StaffShell.svelte';
 	import { loadAccountSession } from './session.svelte.js';
 
 	let { children } = $props();
@@ -96,11 +94,10 @@
 <Link href="#main" label="Skip to main content" variant="skip" />
 <!--
 	Rendered before the session lands, same as practices/+layout.svelte's
-	own bar: it is 60px whatever it holds until a long Practice name wraps
-	(#1573), and this bar names no Practice, so painting it immediately
-	means the page below never moves.
+	own shell: this one names no Practice and offers no section, so painting
+	it immediately means the page beside it never moves.
 -->
-<StaffTopBar
+<StaffShell
 	navItems={[]}
 	practices={[]}
 	currentPracticeId=""
@@ -110,7 +107,9 @@
 	accountHref={resolve('/(person)/account')}
 	onOpenFeedback={() => feedback?.open()}
 	signOut={handleSignOut}
-/>
+>
+	{@render children()}
+</StaffShell>
 <!-- Keyed on the path, matching practices/+layout.svelte's own reason
      (#1527): /account has no child route today, but this stays correct
      if one is ever added under it. -->
@@ -121,6 +120,3 @@
 		onSend={(input) => sendStaffFeedback(apiFetchWithSession, input)}
 	/>
 {/key}
-<main id="main" tabindex="-1">
-	{@render children()}
-</main>

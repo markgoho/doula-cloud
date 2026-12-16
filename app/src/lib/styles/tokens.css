@@ -432,6 +432,20 @@
 	   name on one line, narrow enough not to become a page. */
 	--menu-panel-min: 15rem;
 	--menu-panel-max: 20rem;
+	/* The Staff shell (ADR-0077): a left nav on the ground, the work in a
+	   white panel with `--shell-ground` of ground around it. Every page's
+	   heading starts `--panel-inset` from the panel's edge and
+	   `--panel-top` below its top, whatever the page is, so the heading
+	   does not move as a person goes from one nav item to the next. Fixed
+	   lengths, never a `cqi` step: a step answers the room its consumer is
+	   in, and the heading must not. */
+	--shell-nav-width: 15rem;
+	--shell-tab-height: 3.5rem;
+	--shell-ground: 0.625rem;
+	--panel-inset: 1.25rem;
+	--panel-top: 1.5rem;
+	--list-column-min: 20rem;
+	--list-column-max: 24rem;
 	/* An inline attachment preview in a message thread. Capped in both axes
 	   so a portrait photo and a landscape one occupy the same block of the
 	   conversation and the thread does not jump as images decode. */
@@ -489,7 +503,8 @@
  * themes: by day the walls stay dark mulberry over a pale work area, and at
  * night they sit a step deeper than the page. Components inside a bar read
  * the same tokens they read anywhere, so nothing in them names the shell.
- * It lasts until the left nav replaces the top bars (ADR-0077).
+ * It lasts until the Client portal's and the signed-out screens' bars are
+ * rebuilt (ADR-0077); the Staff shell's left nav has left it.
  *
  * It declares every color token the light theme does, and `tokens.spec.ts`
  * proves it against the same WCAG floors as the three theme blocks. The

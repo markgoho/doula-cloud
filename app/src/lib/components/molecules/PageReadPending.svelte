@@ -7,6 +7,7 @@
 	 */
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import PageHeader from './PageHeader.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import type { PageReadState } from '#lib/pageRead.svelte.js';
 
@@ -17,12 +18,21 @@
 		`row` for a page of tables, `text` for one of prose and facts.
 		*/
 		skeleton: 'row' | 'text';
+		/**
+		Draws the title in a Staff nav page's heading row, so it stands where
+		the landed page's heading will.
+		*/
+		inHeaderRow?: boolean;
 	}
 
-	let { title, read, skeleton }: Properties = $props();
+	let { title, read, skeleton, inHeaderRow = false }: Properties = $props();
 </script>
 
-<Heading level={1} variant="page" text={title} />
+{#if inHeaderRow}
+	<PageHeader {title} />
+{:else}
+	<Heading level={1} variant="page" text={title} />
+{/if}
 {#if read.status === 'failed'}
 	<Notice variant="error" message={read.message} />
 {:else}

@@ -358,8 +358,6 @@
 <RecordDetail
 	title={name}
 	{outcome}
-	backHref={rosterHref(route.practiceId)}
-	backLabel="Staff"
 	{summary}
 	summaryRows={[
 		{ label: 'Email address', value: 'given.family@example.com' },

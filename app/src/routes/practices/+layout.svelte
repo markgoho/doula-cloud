@@ -18,7 +18,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import type { PracticeOption } from '#lib/components/molecules/PracticeSwitcher.svelte';
 	import StaffFeedback from '#lib/components/organisms/StaffFeedback.svelte';
-	import StaffTopBar, { type NavItem } from '#lib/components/organisms/StaffTopBar.svelte';
+	import StaffShell, { type StaffNavItem } from '#lib/components/organisms/StaffShell.svelte';
 	import type { PracticeSession } from './[practiceId]/+layout.js';
 	import type { Membership } from '#lib/landing.js';
 
@@ -81,7 +81,7 @@
 			? path
 			: listEntryHref(path, { roles, isContractor, hasOtherDoulas: practiceSession?.hasOtherDoulas });
 
-	const navItems = $derived.by((): NavItem[] => {
+	const navItems = $derived.by((): StaffNavItem[] => {
 		if (practiceId === undefined) return [];
 		// #1549: while her Practice waits on her agreement, every section
 		// would only send her back to the agreement screen, so the bar
@@ -89,45 +89,56 @@
 		if ((practiceSession?.agreementDue?.length ?? 0) > 0) return [];
 		const path = page.url.pathname;
 		const overview = resolve('/practices/[practiceId]', { practiceId });
+		const daily = (label: string, href: string, icon: StaffNavItem['icon'], isCurrent?: boolean) => ({
+			label,
+			href,
+			icon,
+			current: isCurrent,
+			group: 'daily' as const
+		});
+		const practiceOwn = (label: string, href: string, icon: StaffNavItem['icon']) => ({
+			label,
+			href,
+			icon,
+			current: undefined,
+			group: 'practice' as const
+		});
 		const items = [
-			{ label: 'Overview', href: overview, current: path === overview },
-			{ label: 'Clients', href: listEntry(resolve('/practices/[practiceId]/clients', { practiceId })) },
-			// The Practice-wide schedule (#263). Outside the admin block on
-			// purpose: `GET .../visits` is `anyStaff`, ADR-0008's
-			// Engagements/Visits/Messages row, and a contractor Doula gets a
-			// shorter list rather than a refusal -- so offering it to every
-			// role is a promise the endpoint keeps.
-			{ label: 'Schedule', href: listEntry(resolve('/practices/[practiceId]/schedule', { practiceId })) },
-			// Who is on call (#1093). Outside the admin block for the same
-			// reason the schedule is: `GET .../on-call` is `anyStaff`, and a
-			// contractor Doula gets the births she is on rather than a
-			// refusal, so offering it to every role is a promise the
-			// endpoint keeps.
-			{ label: 'On call', href: listEntry(resolve('/practices/[practiceId]/on-call', { practiceId })) },
+			daily('Overview', overview, 'house', path === overview),
+			daily('Clients', listEntry(resolve('/practices/[practiceId]/clients', { practiceId })), 'users'),
+			// Who is on call (#1093). Outside the admin block: `GET
+			// .../on-call` is `anyStaff`, and a contractor Doula gets the
+			// births she is on rather than a refusal, so offering it to
+			// every role is a promise the endpoint keeps.
+			daily('On call', listEntry(resolve('/practices/[practiceId]/on-call', { practiceId })), 'phone-call'),
+			// The Practice-wide schedule (#263), outside the admin block for
+			// the same reason: `GET .../visits` is `anyStaff`, ADR-0008's
+			// Engagements/Visits/Messages row.
+			daily('Schedule', listEntry(resolve('/practices/[practiceId]/schedule', { practiceId })), 'calendar-blank'),
 			...(canReadInvoices
 				? [
 						// Every Staff member but a plain contractor Doula: `GET
 						// .../invoices` is `NotAmbientContractor`, and ADR-0008
 						// lets an employed Doula read Invoice history (#2846).
-						{ label: 'Invoices', href: resolve('/practices/[practiceId]/invoices', { practiceId }) }
+						daily('Invoices', resolve('/practices/[practiceId]/invoices', { practiceId }), 'receipt')
 					]
 				: []),
 			// `GET .../contracts` is `anyStaff`; only the void-requests queue is `ownerAndAdmin`.
-			{ label: 'Contracts', href: listEntry(resolve('/practices/[practiceId]/contracts', { practiceId })) },
+			practiceOwn('Contracts', listEntry(resolve('/practices/[practiceId]/contracts', { practiceId })), 'signature'),
+			...(hasOtherStaff(practiceSession ?? {})
+				? [practiceOwn('Offers', resolve('/practices/[practiceId]/offers', { practiceId }), 'handshake')]
+				: []),
 			...(isAdmin
 				? [
+						practiceOwn('Staff', resolve('/practices/[practiceId]/staff', { practiceId }), 'identification-card'),
 						// Labeled Credits, not Billing (#256): the route stays
 						// `/billing` on purpose (ADR-0032), and `GET .../billing`
 						// is `ownerAndAdmin` (the Credit balance is Owner and
 						// Admin only, ADR-0008).
-						{ label: 'Credits', href: resolve('/practices/[practiceId]/billing', { practiceId }) },
-						{ label: 'Staff', href: resolve('/practices/[practiceId]/staff', { practiceId }) }
+						practiceOwn('Credits', resolve('/practices/[practiceId]/billing', { practiceId }), 'coins')
 					]
 				: []),
-			...(hasOtherStaff(practiceSession ?? {})
-				? [{ label: 'Offers', href: resolve('/practices/[practiceId]/offers', { practiceId }) }]
-				: []),
-			{ label: 'Settings', href: resolve('/practices/[practiceId]/settings', { practiceId }) }
+			practiceOwn('Settings', resolve('/practices/[practiceId]/settings', { practiceId }), 'gear')
 		];
 		// Overview is an exact match and every other section is a prefix, so
 		// a Client's own screen still marks Clients as the current section.
@@ -195,15 +206,13 @@
 
 <Link href="#main" label="Skip to main content" variant="skip" />
 <!--
-	Rendered before the session lands, not after: the bar is 60px whatever
-	it holds, so painting it immediately means the page below barely moves.
-	The one exception is a Practice name long enough to wrap in the
-	switcher, which grows the bar when it arrives (#1573) -- a name drawn
-	over the page would be worse than the page moving down once. The parts that need an answer from the BFF -- the person's
-	avatar, the Practice switcher, and the admin-only nav items --
-	arrive into a bar that is already there.
+	Rendered before the session lands, not after: the nav is the same width
+	whatever it holds, so painting it immediately means the page beside it
+	barely moves. The parts that need an answer from the BFF -- the person's
+	name, the Practice's name, and the admin-only nav items -- arrive into a
+	nav that is already there.
 -->
-<StaffTopBar
+<StaffShell
 	{navItems}
 	{practices}
 	currentPracticeId={practiceId ?? ''}
@@ -213,25 +222,7 @@
 	accountHref={resolve('/(person)/account')}
 	onOpenFeedback={() => feedback?.open()}
 	signOut={handleSignOut}
-/>
-<!--
-	Keyed on the path (#1527): this layout persists across every
-	navigation inside practices/[practiceId] (Clients to Schedule never
-	remounts it), so without this a Feedback draft, an open drawer or a
-	just-sent Notice would silently follow a person from one screen to
-	the next. A navigation is "leaving the screen", and StaffFeedback's
-	own doc comment is why remounting is what that AC asks for.
--->
-{#key page.url.pathname}
-	<StaffFeedback
-		bind:this={feedback}
-		email={session?.email ?? ''}
-		practiceName={practiceSession?.practiceName}
-		roles={practiceSession?.roles}
-		onSend={(input) => sendStaffFeedback(apiFetchWithSession, { ...input, practiceId })}
-	/>
-{/key}
-<main id="main" tabindex="-1">
+>
 	<!--
 		Keyed on the Practice (#2272): a move from one Practice's screen to
 		the same screen at another (the switcher's Overview to Overview)
@@ -250,7 +241,24 @@
 	{#key practiceId}
 		{@render children()}
 	{/key}
-</main>
+</StaffShell>
+<!--
+	Keyed on the path (#1527): this layout persists across every
+	navigation inside practices/[practiceId] (Clients to Schedule never
+	remounts it), so without this a Feedback draft, an open drawer or a
+	just-sent Notice would silently follow a person from one screen to
+	the next. A navigation is "leaving the screen", and StaffFeedback's
+	own doc comment is why remounting is what that AC asks for.
+-->
+{#key page.url.pathname}
+	<StaffFeedback
+		bind:this={feedback}
+		email={session?.email ?? ''}
+		practiceName={practiceSession?.practiceName}
+		roles={practiceSession?.roles}
+		onSend={(input) => sendStaffFeedback(apiFetchWithSession, { ...input, practiceId })}
+	/>
+{/key}
 
 <style>
 	@layer components {

@@ -42,10 +42,10 @@ async function setup(loadResponse: Response) {
 }
 
 describe('the Timezone screen', () => {
-	it('links back to the settings hub', async () => {
+	it('draws no back link, since the nav leads to Settings', async () => {
 		await setup(jsonResponse({ timezone: 'America/Denver' }));
 
-		await expect.element(testPage.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/practices/practice-1/settings');
+		expect(testPage.getByRole('link', { name: 'Settings' }).query()).toBeNull();
 	});
 
 	it('opens on the zone the Practice holds', async () => {
