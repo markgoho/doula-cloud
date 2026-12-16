@@ -57,8 +57,7 @@ export const iconManifest = [
 	'calendar-x',
 	'user-plus',
 	'paper-plane-tilt',
-	'phone',
-	'clock'
+	'phone'
 ] as const;
 
 export type IconName = (typeof iconManifest)[number];
