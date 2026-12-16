@@ -322,6 +322,11 @@ func seedAcceptance(t *testing.T, e *env) {
 // app-role connection, as the clearinghouse would.
 func (e *env) webhook(eventID, name, enrollmentID string) int {
 	e.T.Helper()
+	return e.webhookAt(now, eventID, name, enrollmentID)
+}
+
+func (e *env) webhookAt(now time.Time, eventID, name, enrollmentID string) int {
+	e.T.Helper()
 	handler := webhookarrival.Record(e.DB.App, webhookarrival.Stedi,
 		clearinghouse.WebhookHandler(e.DB.App, e.fake, secret, clearinghouse.Test, e.registry))
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -404,6 +409,23 @@ func TestWebhook_GoingLiveIsMirroredWithWhoAndWhen(t *testing.T) {
 	}
 	if e.liveOn(clearinghouse.TransactionClaims, "2027-01-04") || e.liveOn(clearinghouse.TransactionEligibility, "2027-01-06") {
 		t.Fatal("live read for a day before it went live, or for a type that is not live")
+	}
+}
+
+func TestWebhook_GoingLiveInThePracticeEveningIsLiveOnThePracticeDay(t *testing.T) {
+	e, fake := filedEnv(t)
+	e.Exec(`UPDATE practices SET timezone = 'America/New_York' WHERE id = $1`, e.Practice.ID)
+	id := e.enrollmentOf(clearinghouse.TransactionClaims)
+	clearinghouse.Script(fake, clearinghouse.MethodRetrieveEnrollment,
+		clearinghouse.Enrollment{ID: id, Status: clearinghouse.EnrollmentLive}, nil)
+
+	evening := time.Date(2027, 1, 6, 2, 0, 0, 0, time.UTC)
+	if got := e.webhookAt(evening, "msg_1", "enrollment.activated", id); got != http.StatusOK {
+		t.Fatalf("status = %d, want 200", got)
+	}
+
+	if !e.liveOn(clearinghouse.TransactionClaims, "2027-01-05") {
+		t.Fatal("an enrollment that went live at 9 pm on Jan 5 in the Practice's zone is not live on Jan 5")
 	}
 }
 
