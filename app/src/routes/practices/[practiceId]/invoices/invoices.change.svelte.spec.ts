@@ -44,8 +44,11 @@ async function setupChange() {
 	pageState.url = new URL(fixture.url);
 	pageState.state = {};
 	await testPage.viewport(1440, 900);
-	return render(Page, { data });
+	return render(Page, { data: moreThanAPage });
 }
+
+// A book with a next page is long, so the search box is drawn (#3507).
+const moreThanAPage = { ...data, hasMore: true };
 
 const radio = (name: string) => testPage.getByRole('radio', { name });
 

@@ -2,6 +2,7 @@ import { createRawSnippet } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import '#lib/styles/tokens.css';
 import Dialog from './Dialog.svelte';
 
 const CONTENT = createRawSnippet(() => ({ render: () => '<p>dialog content</p>' }));
@@ -30,36 +31,29 @@ describe('Dialog', () => {
 		await expect.element(page.getByRole('dialog', { name: 'Example dialog' })).toBeVisible();
 	});
 
-	it('holds a wide dialog to one width whatever its content, so a form and its check step match (#3097)', async () => {
-		await page.viewport(1000, 800);
-		const short = createRawSnippet(() => ({ render: () => '<p>Check</p>' }));
-		const long = createRawSnippet(() => ({ render: () => '<p>A form with a good deal more to say in a single line of its own</p>' }));
-		const widthOf = async (children: typeof short) => {
-			const { unmount } = await render(Dialog, { open: true, label: 'Wide', isWide: true, children });
-			await expect.element(page.getByRole('dialog')).toBeVisible();
-			const width = page.getByRole('dialog').element().getBoundingClientRect().width;
-			unmount();
-			return width;
-		};
+	it('has no overflow of its own, so it cannot hide content that scrolls (ADR-0077)', async () => {
+		await setup({ open: true });
 
-		expect(await widthOf(short)).toBe(await widthOf(long));
+		const style = getComputedStyle(page.getByRole('dialog').element());
+
+		expect(style.overflowY).toBe('visible');
+		expect(style.maxHeight).toBe('none');
 	});
 
-	it('keeps a long form’s closing Buttons inside the dialog while the body scrolls', async () => {
-		const longForm = createRawSnippet(() => ({
+	it('is as tall as what it holds, and no taller than the window, at 320px', async () => {
+		await page.viewport(320, 568);
+		const quick = createRawSnippet(() => ({
 			render: () =>
-				'<form><label>First <input name="first" /></label><div style="block-size: 4000px"></div><cluster-l><button type="button">Send</button><button type="button">Cancel</button></cluster-l></form>'
+				'<div><h2>Take Anne-Marie Ochieng-Whitfield-Montgomery off this work</h2><p>Her Visits on this work stay on the schedule for someone else to take.</p><button type="button">Take her off</button><button type="button">Cancel</button></div>'
 		}));
-		render(Dialog, { open: true, label: 'Long form', children: longForm });
+		await render(Dialog, { open: true, label: 'Quick act', children: quick });
 		await expect.element(page.getByRole('dialog')).toBeVisible();
 
 		const dialog = page.getByRole('dialog').element();
-		expect(dialog.scrollHeight).toBeGreaterThan(dialog.clientHeight);
-		const row = page.getByRole('button', { name: 'Send' }).element().parentElement!.getBoundingClientRect();
-		const frame = dialog.getBoundingClientRect();
 
-		expect(row.bottom).toBeLessThanOrEqual(frame.bottom);
-		expect(row.top).toBeGreaterThanOrEqual(frame.top);
+		expect(dialog.scrollHeight).toBeLessThanOrEqual(dialog.clientHeight);
+		expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
+		expect(dialog.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight);
 	});
 
 	it('puts focus in the first field of a form it opens, not on a heading it holds', async () => {

@@ -82,6 +82,12 @@ vi.mock('$app/navigation', async () => ({
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+// This file is about the bar's behavior with its Name field drawn, so the gate is held open; the last describe lets it decide.
+const searchGate = vi.hoisted(() => ({ isHeldOpen: true }));
+vi.mock('#lib/listSearch.js', async (importOriginal) => {
+	const original = await importOriginal<typeof import('#lib/listSearch.js')>();
+	return { ...original, isSearchShown: (input: Parameters<typeof original.isSearchShown>[0]) => searchGate.isHeldOpen || original.isSearchShown(input) };
+});
 
 const { practiceId } = fixture.params;
 
@@ -4169,5 +4175,37 @@ describe('the "Due" select (#2871)', () => {
 
 			await expect.element(testPage.getByText('More filters and order', { exact: true })).toBeVisible();
 		});
+	});
+});
+
+describe('the Name field is drawn past ten Clients (ADR-0077)', () => {
+	beforeEach(() => {
+		searchGate.isHeldOpen = false;
+	});
+
+	afterEach(() => {
+		searchGate.isHeldOpen = true;
+	});
+
+	it('is not drawn for a short list with no next page', async () => {
+		await setup(jsonResponse({ items: clients, hasMore: false }));
+		await expect.element(testPage.getByRole('rowheader', { name: clients[0].name })).toBeVisible();
+
+		expect(nameField().elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('button', { name: 'Apply' })).toBeVisible();
+	});
+
+	it('is drawn for a short page with a next page, since the list is long', async () => {
+		await setup(jsonResponse({ items: [clients[0]], hasMore: true, nextCursor: 'cursor-1' }));
+
+		await expect.element(nameField()).toBeVisible();
+	});
+
+	it('stays while a Name is applied, though it found one Client', async () => {
+		historyState.clientsName = 'Zelda';
+		await setup(jsonResponse({ items: [clients[0]], hasMore: false }));
+
+		await expect.element(nameField()).toHaveValue('Zelda');
+		historyState.clientsName = undefined;
 	});
 });

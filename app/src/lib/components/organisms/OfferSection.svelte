@@ -39,7 +39,7 @@
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
-	import Dialog from '#lib/components/molecules/Dialog.svelte';
+	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
 	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -262,7 +262,7 @@
 	}
 
 	/*
-	 * #3035: the form is one act, so it opens in a Dialog (the dialog rule
+	 * #3035: the form is one act, so it opens in a Drawer (the dialog rule
 	 * in DESIGN.md), which hands focus back to the opener on Cancel and
 	 * Escape. A send says who was offered the work, in a status that takes
 	 * focus, because the button pressed went with the form.
@@ -437,19 +437,14 @@
 	<Notice variant="info" message={createRefusal} />
 {/if}
 
-<Dialog
-	bind:open={() => isFormOpen && !createRefusal, cancelForm}
-	label="Offer this work"
-	isWide
->
+<Drawer bind:open={() => isFormOpen && !createRefusal, cancelForm} heading="Offer this work" initialFocus="first-field">
 	{#if isFormOpen && !createRefusal}
-		<div class="in-dialog">{@render offerForm()}</div>
+		{@render offerForm()}
 	{/if}
-</Dialog>
+</Drawer>
 
 {#snippet offerForm()}
 	<StackedForm onSubmit={handleCreate}>
-		<Heading level={3} text="Offer this work" focusOnAppearing />
 		{#if offerSubmission.errors.length > 0}
 			<ErrorSummary errors={offerSubmission.errors} />
 		{/if}
@@ -618,11 +613,6 @@
 			gap: var(--space-3) var(--space-6);
 			align-items: center;
 			justify-content: space-between;
-		}
-
-		.in-dialog {
-			/* tokens:ignore -- wide enough for the initial and the area on one line. */
-			inline-size: min(36rem, calc(100dvw - var(--space-8) - 2 * var(--space-6)));
 		}
 
 		.earlier {

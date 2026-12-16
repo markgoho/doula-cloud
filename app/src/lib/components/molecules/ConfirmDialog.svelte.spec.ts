@@ -1,6 +1,7 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import '#lib/styles/tokens.css';
 import ConfirmDialog from './ConfirmDialog.svelte';
 
 interface SetupOptions {
@@ -33,6 +34,32 @@ describe('ConfirmDialog', () => {
 		await expect
 			.element(page.getByRole('button', { name: 'Remove from Practice' }))
 			.toBeVisible();
+	});
+
+	it.each([
+		[320, 568],
+		[1440, 700]
+	])('never scrolls, with the longest consequence the app has and an error, at %ipx', async (width, height) => {
+		await page.viewport(width, height);
+		await render(ConfirmDialog, {
+			open: true,
+			title: 'Delete your login',
+			consequence:
+				'Your login, and your membership of every Practice you work at, are deleted immediately. You cannot sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed.',
+			confirmLabel: 'Delete your login',
+			error: 'We could not delete your login. Check your connection and try again.',
+			onConfirm: vi.fn()
+		});
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+
+		const dialog = page.getByRole('dialog').element();
+		const frame = dialog.getBoundingClientRect();
+
+		expect(dialog.scrollHeight).toBeLessThanOrEqual(dialog.clientHeight);
+		expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
+		expect(frame.height).toBeLessThanOrEqual(height);
+		expect(frame.left).toBeGreaterThanOrEqual(0);
+		expect(frame.right).toBeLessThanOrEqual(width);
 	});
 
 	it('never uses a generic confirm label', async () => {

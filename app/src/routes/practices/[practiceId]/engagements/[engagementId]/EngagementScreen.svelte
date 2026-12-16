@@ -187,6 +187,7 @@
 	import PlanInstanceView from '#lib/components/molecules/PlanInstanceView.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import Dialog from '#lib/components/molecules/Dialog.svelte';
+	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import {
@@ -2350,7 +2351,7 @@ if (contractBilling) {
 {/snippet}
 
 {#snippet actDialogs()}
-	<Dialog bind:open={() => openChange === 'due', closeChangeDialog('due')} label={dueDialogTitle} isWide>
+	<Dialog bind:open={() => openChange === 'due', closeChangeDialog('due')} label={dueDialogTitle}>
 		{#if openChange === 'due'}
 			<stack-l space="var(--space-4)">
 				<Heading level={2} text={dueDialogTitle} />
@@ -2381,10 +2382,9 @@ if (contractBilling) {
 		{/if}
 	</Dialog>
 
-	<Dialog bind:open={() => openChange === 'carePhase', closeChangeDialog('carePhase')} label={endCareTitle} isWide>
+	<Drawer bind:open={() => openChange === 'carePhase', closeChangeDialog('carePhase')} heading={endCareTitle} initialFocus="first-field">
 		{#if openChange === 'carePhase'}
 			<stack-l space="var(--space-4)">
-				<Heading level={2} text={endCareTitle} />
 				<Text text={endCareHint} />
 				{#if birthOutcome.birthOutcome === undefined}
 					<!--
@@ -2426,14 +2426,11 @@ if (contractBilling) {
 				{/if}
 			</stack-l>
 		{/if}
-	</Dialog>
+	</Drawer>
 
-	<Dialog bind:open={() => openChange === 'doula', closeChangeDialog('doula')} label={doulaDialogTitle} isWide initialFocus="heading">
+	{#snippet doulaPanel()}
 		{#if openChange === 'doula'}
 			<stack-l space="var(--space-4)">
-				{#if !soleTakeOff}
-					<Heading level={2} text={doulaDialogTitle} />
-				{/if}
 				{#if attachedDoulas.length > 0}
 					<!--
 						#2596, #3039: "Take off" beside the name goes straight to a
@@ -2518,12 +2515,19 @@ if (contractBilling) {
 							<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('doula')} />
 						</cluster-l>
 					</StackedForm>
-				{:else if !soleTakeOff}
-					<div><Button label="Close" type="button" size="sm" variant="secondary" onClick={() => cancelChange('doula')} /></div>
 				{/if}
 			</stack-l>
 		{/if}
-	</Dialog>
+	{/snippet}
+	{#if soleTakeOff}
+		<Dialog bind:open={() => openChange === 'doula', closeChangeDialog('doula')} label={doulaDialogTitle} initialFocus="heading">
+			{@render doulaPanel()}
+		</Dialog>
+	{:else}
+		<Drawer bind:open={() => openChange === 'doula', closeChangeDialog('doula')} heading={doulaDialogTitle}>
+			{@render doulaPanel()}
+		</Drawer>
+	{/if}
 {/snippet}
 {#snippet actions()}
 	<span hidden id={END_CARE_HINT_ID}>{endCareHint}</span>

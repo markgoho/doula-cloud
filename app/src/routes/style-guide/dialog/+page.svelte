@@ -26,11 +26,12 @@
 	</section>
 
 	<section>
-		<h2>Wide, for a short form (#3034)</h2>
+		<h2>Never scrolls (ADR-0077)</h2>
 		<p>
-			<code>isWide</code> lifts the cap from 32rem to 46rem, still never more than the window less
-			a margin, for a form whose fields sit side by side: Record payment, Refund payment and Reverse
-			payment, which the Invoice section's Record payment opens. A confirmation keeps the default.
+			A dialog holds one quick act or one short fact, at 320px included, and has no overflow of
+			its own. Picking from a list, or a form of more than two fields, is a Drawer or a page:
+			Record payment, Refund payment, Reverse payment, Offer this work and the fee forms are
+			Drawers.
 		</p>
 	</section>
 </stack-l>

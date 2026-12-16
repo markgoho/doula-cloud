@@ -49,7 +49,7 @@ interface SetupOptions {
 	width?: number;
 }
 
-async function setupSearch({ search = '', url = fixture.url, read = data, width = 1440 }: SetupOptions = {}) {
+async function setupSearch({ search = '', url = fixture.url, read = { ...data, hasMore: true }, width = 1440 }: SetupOptions = {}) {
 	pageState.url = new URL(url);
 	pageState.state = search ? { invoicesSearch: search } : {};
 	await testPage.viewport(width, 900);
@@ -68,6 +68,19 @@ describe('finding an Invoice by its reference or its Client (#2746)', () => {
 		const field = testPage.getByRole('searchbox', { name: 'Reference or Client' });
 		await expect.element(field).toBeVisible();
 		await expect.element(field).not.toHaveAttribute('name');
+	});
+
+	it('draws no search box for a short book with no next page (ADR-0077)', async () => {
+		await setupSearch({ read: data });
+
+		await expect.element(testPage.getByRole('button', { name: 'Apply' })).toBeVisible();
+		expect(testPage.getByRole('searchbox', { name: 'Reference or Client' }).elements()).toHaveLength(0);
+	});
+
+	it('keeps the search box while a search is applied, though it found one Invoice', async () => {
+		await setupSearch({ read: data, search: 'INV-0042' });
+
+		await expect.element(testPage.getByRole('searchbox', { name: 'Reference or Client' })).toHaveValue('INV-0042');
 	});
 
 	it('applies the typed search with the view, in the history entry and not the address', async () => {

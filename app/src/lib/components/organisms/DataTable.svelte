@@ -1032,7 +1032,6 @@
 			   than inheriting `body`'s 1.55 from the frame (#1945). */
 			line-height: var(--text-body-sm-leading);
 			text-align: start;
-			border-block-end: var(--border-thin) solid var(--color-outline-variant);
 			/* The companion to shrink-to-fit above (#542): a cell above the
 			   floor never wraps to save room, so max-content is the sum of
 			   the longest unbroken value in each column, and one column
@@ -1056,12 +1055,15 @@
 			padding-inline-start: 0;
 		}
 
-		/* The header row: a quiet tint with a hairline under it, small
-		   semibold labels in the variant tone. */
+		/* The header row: the page's own ground, so no band is darker or
+		   lighter than what the table sits on, with the one hairline the table
+		   keeps under it, small semibold labels in the variant tone. A label
+		   is never broken inside a word. */
 		thead th {
-			background-color: var(--color-surface-container);
+			background-color: var(--color-surface);
 			color: var(--color-on-surface-variant);
 			font-weight: var(--font-weight-semibold);
+			overflow-wrap: normal;
 		}
 
 		/* #2955: a heading that is also a sort button draws as the heading does,
@@ -1128,7 +1130,7 @@
 			inset-block: 0 var(--border-thin);
 			inset-inline-start: calc(-1 * var(--border-thin));
 			inline-size: var(--border-thin);
-			background-color: var(--color-surface-container);
+			background-color: var(--color-surface);
 		}
 
 		/* Forced colors drop the shadow, so the rule under the stuck header is
@@ -1159,7 +1161,7 @@
 			scroll-margin-block-start: calc(2 * var(--row-height) + var(--border-thin));
 		}
 
-		/* A group's heading row: the row height and rule, no tint, so it is never mistaken for the header or a hover. */
+		/* A group's heading row: the row height, no tint and no rule, so it is never mistaken for the header or a hover. */
 		.group-heading th {
 			color: var(--color-on-surface);
 			font-weight: var(--font-weight-semibold);
@@ -1220,7 +1222,7 @@
 		}
 
 		.record.row-target:hover:not(:has(.record-actions:hover)) {
-			background-color: var(--color-surface-container);
+			background-color: var(--color-surface-container-high);
 		}
 
 		/* A row header is a body cell that happens to be a `<th>`: it
@@ -1412,10 +1414,9 @@
 		   #542, a pasted URL), and one rule per row.
 
 		   Each record is the brief's card (#2022, Law of Common Region: a
-		   record genuinely is a unit): `surface-bright` inside a one-pixel
-		   `outline-variant` edge, the Engagement summary card's own
-		   (`SummaryList`'s `isBordered`) drawn around the title and the
-		   actions too. The measure that capped the list caps the card, so
+		   record genuinely is a unit): a `surface-container` tint with
+		   `--radius-card` and no edge (ADR-0077), drawn around the title and
+		   the actions too. The measure that capped the list caps the card, so
 		   a card at 1440px is a reading width, not the window's (#1981).
 		   Before this, the gap between two records was the same step as
 		   the gap inside one, and on Schedule at 320px the eye could not
@@ -1426,9 +1427,8 @@
 			gap: var(--space-2);
 			max-inline-size: var(--measure);
 			padding: var(--space-4);
-			border: var(--border-thin) solid var(--color-outline-variant);
-			border-radius: var(--radius);
-			background-color: var(--color-surface-bright);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
 		}
 
 		/* Records are a group from the next, so the group step (#2020):

@@ -142,11 +142,12 @@
 			min-inline-size: var(--menu-panel-min);
 			max-inline-size: min(var(--menu-panel-max), calc(100dvw - var(--page-gutter) * 2));
 			margin: 0;
-			padding: var(--space-2) 0;
+			padding: var(--space-2);
 			overflow: hidden;
-			border: var(--border-thin) solid var(--color-surface-container-highest);
-			border-radius: var(--radius);
+			border: 0;
+			border-radius: var(--radius-card);
 			background-color: var(--color-surface-bright);
+			box-shadow: 0 var(--space-1) var(--space-4) color-mix(in oklch, var(--color-on-surface) 14%, transparent);
 			color: var(--color-on-surface);
 			font-family: var(--font-family-base);
 
@@ -161,6 +162,12 @@
 			inset: auto;
 			inset-block-start: var(--menu-fallback-top, var(--top-bar-height));
 			inset-inline-end: var(--page-gutter);
+		}
+
+		/* Rows are 44px and softly rounded inside the panel's own padding. */
+		.panel :global(:is(a, button)) {
+			min-block-size: var(--hit-target-min);
+			border-radius: var(--radius-field);
 		}
 
 		@supports (position-area: block-end span-inline-start) {

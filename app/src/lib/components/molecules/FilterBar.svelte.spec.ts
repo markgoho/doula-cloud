@@ -178,6 +178,47 @@ async function setup({
 	return { onSubmit, component, rerender };
 }
 
+function pills() {
+	return createRawSnippet(() => ({
+		render: () =>
+			'<div><div class="inline-row" id="off"><input type="checkbox" name="a" id="a"><label for="a">Who owe money</label></div>' +
+			'<div class="inline-row" id="on"><input type="checkbox" name="b" id="b" checked><label for="b">Mine</label></div></div>'
+	}));
+}
+
+const style = (id: string) => getComputedStyle(document.querySelector<HTMLElement>(`#${id}`)!);
+
+async function setupPills() {
+	await page.viewport(WIDE, 800);
+	await render(FilterBar, { action: '/list', legend: 'Narrow', status: 'Showing 2.', switches: pills() });
+}
+
+describe('FilterBar switches as pills (ADR-0077)', () => {
+	it('draws each as a round pill with its box unseen but still the control', async () => {
+		await setupPills();
+
+		expect(style('off').borderTopLeftRadius).toBe('999px');
+		await expect.element(page.getByRole('checkbox', { name: 'Who owe money' })).toBeInTheDocument();
+		expect(getComputedStyle(page.getByRole('checkbox', { name: 'Who owe money' }).element()).opacity).toBe('0');
+	});
+
+	it('tints the one that is on in the accent, and not the other', async () => {
+		await setupPills();
+
+		expect(style('on').backgroundColor).not.toBe(style('off').backgroundColor);
+		expect(style('on').fontWeight).not.toBe(style('off').fontWeight);
+	});
+
+	it('gives the pill the whole target, and toggles from a press on it', async () => {
+		await setupPills();
+
+		await page.getByRole('checkbox', { name: 'Who owe money' }).click({ force: true });
+
+		await expect.element(page.getByRole('checkbox', { name: 'Who owe money' })).toBeChecked();
+		expect(document.querySelector<HTMLElement>('#off')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+	});
+});
+
 describe('FilterBar foldsSwitches', () => {
 	const options = { order: ORDER, foldsFieldsOnly: true, foldsSwitches: true, withSwitches: true, withFolded: true };
 

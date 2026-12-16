@@ -10,7 +10,7 @@
 	 * birth, by when the Doula is no longer on the Engagement.
 	 *
 	 * Each fee is read on its own, so it is a StatusCard, not a table row
-	 * (#3037), unpaid ones first. The two acts open in a Dialog, since the
+	 * (#3037), unpaid ones first. The two acts open in a Drawer, since the
 	 * pane holds other things (DESIGN.md), and use the forms a Client's
 	 * Payment uses (RecordPaymentForm, ReversePaymentForm). onRecord and
 	 * onRemove own the API calls.
@@ -23,7 +23,7 @@
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import Dialog from '#lib/components/molecules/Dialog.svelte';
+	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
 	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
@@ -150,10 +150,10 @@
 	{/if}
 </stack-l>
 
-<Dialog
+<Drawer
 	bind:open={() => openForm !== undefined && openFee !== undefined, close}
-	label={openForm?.kind === 'remove' ? 'Remove this fee payment' : 'Record a fee paid'}
-	isWide
+	heading={openForm?.kind === 'remove' ? 'Remove this fee payment' : 'Record a fee paid'}
+	initialFocus="first-field"
 >
 	{#if openForm && openFee}
 		{@const fee = openFee}
@@ -183,7 +183,7 @@
 			{/if}
 		{/key}
 	{/if}
-</Dialog>
+</Drawer>
 
 <style>
 	@layer components {

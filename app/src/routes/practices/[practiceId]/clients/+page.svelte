@@ -30,6 +30,7 @@
 	import { scheduleRangeErrors, type ScheduleRangeErrors } from '#lib/visitSchedule.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import type { ColumnOrder } from '#lib/headingOrder.js';
+	import { isSearchShown } from '#lib/listSearch.js';
 	import { typedIn } from '#lib/typedIn.js';
 	import { clientsDownloadedWords, requestClientsExport } from '#lib/clientExport.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
@@ -433,7 +434,7 @@
 		adoptChecked('mine', isMineChecked, (value) => (isMineChecked = value));
 		adoptChecked('owes', isOwingChecked, (value) => (isOwingChecked = value));
 		adoptChecked('noContract', isNoContractChecked, (value) => (isNoContractChecked = value));
-		const typed = nameField!.querySelector('input')!.value;
+		const typed = nameField?.querySelector('input')?.value ?? draftName;
 		if (typed !== draftName) {
 			touched.push('name');
 			draftName = typed;
@@ -1443,24 +1444,26 @@
 				<!-- Name and Doula share a line in a narrow column, each taking half
 				     of it, and sit at their own widths where there is room. -->
 				<div class="field name" bind:this={nameField}>
-					<LabeledField label="Name" width={20}>
-						{#snippet children({ id, describedBy, invalid, width })}
-							<TextInput
-								{id}
-								{describedBy}
-								{invalid}
-								{width}
-								type="search"
-								maxlength={100}
-								autocomplete="off"
-								value={draftName}
-								onInput={(value) => {
-									touched.push('name');
-									draftName = value;
-								}}
-							/>
-						{/snippet}
-					</LabeledField>
+					{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' })}
+						<LabeledField label="Name" width={20}>
+							{#snippet children({ id, describedBy, invalid, width })}
+								<TextInput
+									{id}
+									{describedBy}
+									{invalid}
+									{width}
+									type="search"
+									maxlength={100}
+									autocomplete="off"
+									value={draftName}
+									onInput={(value) => {
+										touched.push('name');
+										draftName = value;
+									}}
+								/>
+							{/snippet}
+						</LabeledField>
+					{/if}
 				</div>
 				<!-- Folds with the Order select below 43rem. Where the bar is wide the fold is not drawn, and the box above sits on the switches row as it always has; this copy is the narrow bar's. Both are the one form field, `all`. -->
 				{#snippet folded()}

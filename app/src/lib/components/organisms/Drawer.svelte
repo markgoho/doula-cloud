@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import { syncDialogOpen } from '#lib/components/nativeDialog.js';
+	import { didFocusFirstField, syncDialogOpen } from '#lib/components/nativeDialog.js';
 
 	/*
 	 * A panel that slides in over the screen from the inline end (#1521),
@@ -39,6 +39,16 @@
 		 */
 		heading: string;
 		/**
+		 * One short line under the heading: what the panel is about, such as
+		 * the dates or the person it concerns.
+		 */
+		description?: string;
+		/**
+		 * Where focus lands on opening: the panel itself, which announces
+		 * its name (the default), or the first field, for a form.
+		 */
+		initialFocus?: 'panel' | 'first-field';
+		/**
 		 * The id a caller's own control names via `aria-controls`
 		 * (a caller's `controlsId`, #1522) -- optional,
 		 * since a Drawer with no such control has nothing to be named for.
@@ -47,14 +57,14 @@
 		children: Snippet;
 	}
 
-	let { open = $bindable(false), heading, id, children }: Properties = $props();
+	let { open = $bindable(false), heading, description, initialFocus = 'panel', id, children }: Properties = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 
 	/*
-	 * Whether the room this instance was given is under 28rem -- the same
+	 * Whether the room this instance was given is under 30rem -- the same
 	 * number the stylesheet below sizes the panel with
-	 * (`inline-size: min(28rem, 100%)`), so the CSS and this decision
+	 * (`inline-size: min(30rem, 100%)`), so the CSS and this decision
 	 * stay in step. A container query, per ADR-0024 rule 2 ("the only
 	 * sanctioned escape hatch" for a space decision) rather than a
 	 * viewport media query: `.scope` below (a plain wrapper in normal
@@ -86,7 +96,7 @@
 	// re-read on a later resize while it stays open. A native <dialog>
 	// cannot switch between showModal() and show() without closing and
 	// reopening, so there is nothing this could retoggle live anyway; a
-	// person who resizes past 28rem mid-conversation sees the drawer stay
+	// person who resizes past 30rem mid-conversation sees the drawer stay
 	// however it opened until they close and reopen it.
 	$effect(() => {
 		syncDialogOpen(dialog, open, (d) => {
@@ -108,6 +118,7 @@
 			 * and a keyboard user starts inside the panel rather than on
 			 * the trigger behind it.
 			 */
+			if (initialFocus === 'first-field' && didFocusFirstField(d)) return;
 			d.focus();
 		});
 	});
@@ -139,8 +150,15 @@
 <div class="scope">
 	<dialog {id} bind:this={dialog} aria-label={heading} tabindex="-1" onclose={handleClose}>
 		<div class="head">
-			<Heading level={2} text={heading} />
-			<Button label="Close" variant="secondary" size="sm" onClick={() => (open = false)} />
+			<div class="title">
+				<Heading level={2} text={heading} />
+				{#if description}
+					<p class="description">{description}</p>
+				{/if}
+			</div>
+			<span class="close">
+				<Button label="Close" icon="x" iconOnly variant="secondary" onClick={() => (open = false)} />
+			</span>
 		</div>
 		<div class="body">
 			{@render children()}
@@ -180,20 +198,22 @@
 			--drawer-full-width: 1;
 		}
 
-		/* The same 28rem the panel is sized with, below: at or past it,
-		   `min(28rem, 100%)` resolves to 28rem and the panel sits beside a
+		/* The same 30rem the panel is sized with, below: at or past it,
+		   `min(30rem, 100%)` resolves to 30rem and the panel sits beside a
 		   space that stays readable and scrollable, so that is exactly
 		   when it must stop behaving as a modal. */
-		@container drawer-scope (min-width: 28rem) {
+		@container drawer-scope (min-width: 30rem) {
 			dialog {
 				--drawer-full-width: 0;
+				border-start-start-radius: var(--radius-panel);
+				border-end-start-radius: var(--radius-panel);
 			}
 		}
 
 		/*
 		 * Over the screen, never beside it (AC1): fixed to the viewport
 		 * rather than sized by a layout parent, so the screen under it
-		 * keeps its own layout and never reflows. 28rem is the AC's own
+		 * keeps its own layout and never reflows. 30rem is the AC's own
 		 * number (AC2); the `@container drawer-scope` rule above reads the
 		 * same value so the two stay in step.
 		 *
@@ -222,25 +242,24 @@
 			   containment context, so this re-declares the base size on
 			   its child rather than letting the dialog's text inherit
 			   whatever `--text-body-size`'s own `cqi` resolved to outside
-			   it -- the viewport's width when the panel itself is 28rem,
+			   it -- the viewport's width when the panel itself is 30rem,
 			   which is not the same number. */
 			font-size: var(--text-body-size);
 			/* tokens:ignore -- the panel's width is this one organism's
 			   decision, as Dialog's is its own; no other surface shares it. */
-			inline-size: min(28rem, 100%);
+			inline-size: min(30rem, 100%);
 			block-size: 100%;
 			max-inline-size: none;
 			max-block-size: none;
-			padding: var(--space-5) var(--space-4) var(--space-8);
-			overflow-y: auto;
+			padding: 0;
+			overflow: hidden;
 			border: 0;
-			border-inline-start: var(--border-thin) solid var(--color-outline-variant);
-			background-color: var(--color-surface-container);
+			background-color: var(--color-surface-bright);
 			color: var(--color-on-surface);
 			/* Off-screen at rest, past its own inline-end edge: `translate`'s
 			   percentages resolve against the element's own box, not its
 			   container, so 100% clears the panel regardless of how wide it
-			   rendered (28rem, or the full screen). */
+			   rendered (30rem, or the full screen). */
 			translate: 100% 0;
 		}
 
@@ -256,7 +275,6 @@
 		dialog[open] {
 			display: flex;
 			flex-direction: column;
-			gap: var(--space-4);
 			translate: 0 0;
 		}
 
@@ -301,10 +319,43 @@
 
 		.head {
 			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
+			align-items: flex-start;
 			justify-content: space-between;
-			gap: var(--space-2);
+			gap: var(--space-3);
+			padding: var(--space-6) var(--space-6) var(--space-4);
+		}
+
+		.title {
+			display: grid;
+			gap: var(--space-1);
+			min-inline-size: 0;
+		}
+
+		.description {
+			margin: 0;
+			color: var(--color-on-surface-variant);
+			overflow-wrap: anywhere;
+		}
+
+		.head .close {
+			flex: none;
+		}
+
+		.head .close :global(button) {
+			border: 0;
+			border-radius: var(--radius-pill);
+			background-color: var(--color-surface-container-high);
+			color: var(--color-on-surface);
+		}
+
+		.body {
+			display: grid;
+			align-content: start;
+			gap: var(--space-4);
+			flex: 1 1 auto;
+			min-block-size: 0;
+			padding: 0 var(--space-6) var(--space-8);
+			overflow-y: auto;
 		}
 	}
 </style>

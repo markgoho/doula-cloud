@@ -126,6 +126,21 @@ describe('the details layout', () => {
 
 	// #2048: the save's name-substitution question, asked here for
 	// whichever page saved. What it does is `client-details.svelte.spec.ts`'s.
+	it('names at most three matches, so the dialog never scrolls (ADR-0077)', async () => {
+		await setup();
+		detailsSave.matches = ['client-2', 'client-3', 'client-4', 'client-5', 'client-6'].map((id) => ({
+			...record,
+			id,
+			createdAt: '2024-03-04T15:00:00Z',
+			engagements: [],
+			wouldSurvive: true
+		}));
+		detailsSave.isConflictOpen = true;
+
+		await expect.element(testPage.getByText(/and 2 more\. Saving keeps/)).toBeVisible();
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+	});
+
 	it('clears the substitution question when it is canceled', async () => {
 		await setup();
 		detailsSave.matches = [{ ...record, id: 'client-2', createdAt: '2024-03-04T15:00:00Z', engagements: [], wouldSurvive: true }];
