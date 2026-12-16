@@ -19,6 +19,7 @@ the receipt's head, with the mark beside it.
 </script>
 
 <div class="bill">
+	<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- static page and a plain table that reads with the script off; DataTable draws a second, hidden record tree of the same words at every width, which a crawler and a text search would read twice (#3578) -->
 	<table>
 		<caption><span class="head"><SiteMark height={28} />What you pay</span></caption>
 		<tbody>

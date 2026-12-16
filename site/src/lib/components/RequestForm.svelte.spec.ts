@@ -153,7 +153,7 @@ describe('the request form (#3178)', () => {
 		await expect.element(name).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(name).toHaveAttribute('aria-describedby', 'request-name-error');
 		await expect.element(testPage.getByText('Enter your name', { exact: true }).first()).toBeVisible();
-		await expect.element(testPage.getByLabelText('Phone number (optional)')).not.toHaveAttribute('aria-invalid');
+		await expect.element(testPage.getByLabelText('Phone number (optional)')).toHaveAttribute('aria-invalid', 'false');
 		expect(navigate).not.toHaveBeenCalled();
 	});
 

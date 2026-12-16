@@ -56,6 +56,7 @@ scripts/doula-registers.ts writes. The page never calls the API.
 	<PageSection heading="The whole country">
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="scroll" role="region" aria-label="Counts for the whole country" tabindex="0">
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- static page and a plain table that reads with the script off; DataTable draws a second, hidden record tree of the same words at every width, which a crawler and a text search would read twice (#3578) -->
 			<table>
 				<caption>Doulas and doula organizations in the NPI Registry on {ran}</caption>
 				<thead>
@@ -105,6 +106,7 @@ scripts/doula-registers.ts writes. The page never calls the API.
 		<div class="states-room">
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<div class="scroll" role="region" aria-label="Counts for each state and territory" tabindex="0">
+					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- static page and a plain table that reads with the script off; DataTable draws a second, hidden record tree of the same words at every width, which a crawler and a text search would read twice (#3578) -->
 					<table class="states">
 						<caption>
 							Doulas and doula organizations in the NPI Registry on {ran}, by state or territory

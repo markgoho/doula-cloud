@@ -13,6 +13,10 @@ the page.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Checkbox from '$ui/atoms/Checkbox.svelte';
+	import TextInput from '$ui/atoms/TextInput.svelte';
+	import LabeledField from '$ui/molecules/LabeledField.svelte';
+	import RadioGroup from '$ui/molecules/RadioGroup.svelte';
 	import {
 		clampCounts,
 		countedServices,
@@ -32,6 +36,7 @@ the page.
 
 	let isReady = $state(false);
 	let typed = $state<Record<string, number>>({});
+	let texts = $state<Record<string, string>>({});
 	let picked = $state<string | undefined>();
 
 	onMount(() => {
@@ -67,41 +72,48 @@ the page.
 	<stack-l>
 		{#each services as service (service.id)}
 			{#if isOnce(service)}
-				<div class="choice">
-					<input
-						id={`fee-${service.id}`}
-						type="checkbox"
-						checked={counts[service.id] === 1}
-						onchange={(event) => {
-							typed[service.id] = event.currentTarget.checked ? 1 : 0;
-						}}
-					/>
-					<label for={`fee-${service.id}`}>{service.countLabel ?? `Include the ${service.unit}`}</label>
-				</div>
+				<LabeledField
+					id={`fee-${service.id}`}
+					label={service.countLabel ?? `Include the ${service.unit}`}
+					orientation="inline"
+				>
+					{#snippet children({ id, describedBy })}
+						<Checkbox
+							{id}
+							{describedBy}
+							checked={counts[service.id] === 1}
+							onChange={(checked) => {
+								typed[service.id] = checked ? 1 : 0;
+							}}
+						/>
+					{/snippet}
+				</LabeledField>
 			{:else}
-				<div class="field">
-					<label for={`fee-${service.id}`}>{service.countLabel ?? service.label}</label>
-					<p id={`fee-${service.id}-hint`} class="hint">{hintOf(service)}</p>
-					<input
-						id={`fee-${service.id}`}
-						type="number"
-						inputmode="numeric"
-						min="0"
-						max={service.max}
-						step="1"
-						value={typed[service.id] ?? 0}
-						aria-describedby={`fee-${service.id}-hint`}
-						oninput={(event) => {
-							typed[service.id] = event.currentTarget.valueAsNumber;
-						}}
-					/>
-					{#if isOverLimit(service)}
-						<p class="hint">
-							The schedule pays for up to {service.max}
-							{service.units}, so I've counted {service.max}.
-						</p>
-					{/if}
-				</div>
+				<LabeledField id={`fee-${service.id}`} label={service.countLabel ?? service.label} hint={hintOf(service)} width={5}>
+					{#snippet children({ id, describedBy, width })}
+						<TextInput
+							{id}
+							{describedBy}
+							{width}
+							type="number"
+							inputmode="numeric"
+							min={0}
+							max={service.max}
+							step={1}
+							value={texts[service.id] ?? '0'}
+							onInput={(next) => {
+								texts[service.id] = next;
+								typed[service.id] = next.trim() === '' ? NaN : Number(next);
+							}}
+						/>
+					{/snippet}
+				</LabeledField>
+				{#if isOverLimit(service)}
+					<p class="hint">
+						The schedule pays for up to {service.max}
+						{service.units}, so I've counted {service.max}.
+					</p>
+				{/if}
 			{/if}
 		{/each}
 
@@ -110,17 +122,13 @@ the page.
 		{/if}
 
 		{#if hasRegions}
-			<fieldset>
-				<legend>Region</legend>
-				<stack-l>
-					{#each fees.regions as option (option.id)}
-						<div class="choice">
-							<input id={`region-${option.id}`} type="radio" name="region" value={option.id} bind:group={picked} />
-							<label for={`region-${option.id}`}>{option.label}</label>
-						</div>
-					{/each}
-				</stack-l>
-			</fieldset>
+			<RadioGroup
+				name="region"
+				legend="Region"
+				options={fees.regions.map((option) => ({ value: option.id, label: option.label }))}
+				value={picked}
+				onChange={(next) => (picked = next)}
+			/>
 		{/if}
 
 		<output class="result stack-l" for={fieldIds}>
@@ -148,55 +156,8 @@ the page.
 {/if}
 
 <style>
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	label,
-	legend {
-		font-weight: var(--text-label-weight);
-	}
-
 	.hint {
 		color: var(--color-on-surface-variant);
-	}
-
-	input[type='number'] {
-		inline-size: calc(var(--space-12) * 2);
-		padding: var(--space-3);
-		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius-field);
-		background-color: var(--color-surface-bright);
-		color: var(--color-on-surface);
-		font: inherit;
-	}
-
-	.choice {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-	}
-
-	.choice input {
-		flex: none;
-		inline-size: var(--space-5);
-		block-size: var(--space-5);
-		margin: 0;
-		accent-color: var(--color-primary);
-	}
-
-	fieldset {
-		min-inline-size: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	legend {
-		padding: 0;
-		margin-block-end: var(--space-2);
 	}
 
 	.result {
@@ -207,10 +168,5 @@ the page.
 
 	.total {
 		font-weight: var(--text-label-weight);
-	}
-
-	input:focus-visible {
-		outline: var(--focus-ring-width) solid var(--color-primary);
-		outline-offset: var(--focus-ring-offset);
 	}
 </style>

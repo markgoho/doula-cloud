@@ -12,6 +12,7 @@ Both state routes render this: [state=calculator] passes the calculator,
 which is the only part that needs a script, and [state] passes nothing.
 -->
 <script lang="ts">
+	import Notice from '$ui/atoms/Notice.svelte';
 	import type { Snippet } from 'svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
@@ -49,11 +50,12 @@ which is the only part that needs a script, and [state] passes nothing.
 	{/each}
 
 	{#if fees.notice !== undefined}
-		<p class="notice">{fees.notice}</p>
+		<Notice variant="info" message={fees.notice} />
 	{/if}
 
 	{#if fees.services.length > 0}
 		<PageSection heading="The rates">
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- static page and a plain table that reads with the script off; DataTable draws a second, hidden record tree of the same words at every width, which a crawler and a text search would read twice (#3578) -->
 			<table>
 				{#if fees.caption !== undefined}
 					<caption>{fees.caption}</caption>
@@ -162,7 +164,6 @@ which is the only part that needs a script, and [state] passes nothing.
 </SearchPageFrame>
 
 <style>
-	.notice,
 	.note {
 		margin-block: 0;
 		padding: var(--space-4);

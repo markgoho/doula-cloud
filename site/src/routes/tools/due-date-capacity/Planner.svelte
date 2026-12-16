@@ -11,6 +11,10 @@ the visitor changes a field, and nothing leaves the page.
 -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import Button from '$ui/atoms/Button.svelte';
+	import TextInput from '$ui/atoms/TextInput.svelte';
+	import ChoiceGroup from '$ui/molecules/ChoiceGroup.svelte';
+	import LabeledField from '$ui/molecules/LabeledField.svelte';
 	import {
 		clampWeeks,
 		DEFAULT_WINDOW,
@@ -31,18 +35,25 @@ the visitor changes a field, and nothing leaves the page.
 	let isReady = $state(false);
 	let nextId = 2;
 	let rows = $state<DueRow[]>([{ id: 1, value: '' }]);
-	let typedBirths = $state(3);
-	let typedBefore = $state(DEFAULT_WINDOW.weeksBefore);
-	let typedAfter = $state(DEFAULT_WINDOW.weeksAfter);
+	let typedBirths = $state('3');
+	let typedBefore = $state(String(DEFAULT_WINDOW.weeksBefore));
+	let typedAfter = $state(String(DEFAULT_WINDOW.weeksAfter));
 	let list: HTMLElement | undefined = $state();
-	let addButton: HTMLButtonElement | undefined = $state();
+	let addButton: HTMLElement | undefined = $state();
 
 	onMount(() => {
 		isReady = true;
 	});
 
-	const onCall = $derived({ weeksBefore: clampWeeks(typedBefore), weeksAfter: clampWeeks(typedAfter) });
-	const birthsPerMonth = $derived(Number.isFinite(typedBirths) ? Math.max(0, Math.trunc(typedBirths)) : 0);
+	// An empty box is not a zero: `valueAsNumber` read it as NaN.
+	const numberOf = (text: string) => (text.trim() === '' ? NaN : Number(text));
+
+	const onCall = $derived({
+		weeksBefore: clampWeeks(numberOf(typedBefore)),
+		weeksAfter: clampWeeks(numberOf(typedAfter))
+	});
+	const births = $derived(numberOf(typedBirths));
+	const birthsPerMonth = $derived(Number.isFinite(births) ? Math.max(0, Math.trunc(births)) : 0);
 	const parsed = $derived(rows.map((row) => parseDate(row.value)));
 	const dueDates = $derived(parsed.filter((date): date is CalendarDate => date !== undefined));
 	const months = $derived(planMonths(dueDates, onCall, birthsPerMonth));
@@ -58,7 +69,7 @@ the visitor changes a field, and nothing leaves the page.
 	async function removeRow(id: number) {
 		rows = rows.filter((row) => row.id !== id);
 		await tick();
-		addButton?.focus();
+		addButton?.querySelector('button')?.focus();
 	}
 
 	function windowWords(date: CalendarDate | undefined): string {
@@ -72,84 +83,95 @@ the visitor changes a field, and nothing leaves the page.
 	<p>The planner needs JavaScript. The example above shows how it works.</p>
 {:else}
 	<stack-l>
-		<fieldset>
-			<legend>Due dates</legend>
+		<ChoiceGroup name="due-dates" legend="Due dates">
 			<stack-l>
 				<div bind:this={list} class="rows">
 					{#each rows as row, index (row.id)}
-						<div class="field">
-							<label for={`due-${row.id}`}>Due date {index + 1}</label>
-							<div class="inline">
-								<input id={`due-${row.id}`} type="date" bind:value={row.value} aria-describedby={`window-${row.id}`} />
-								{#if rows.length > 1}
-									<button type="button" class="quiet" aria-label="Remove due date {index + 1}" onclick={() => removeRow(row.id)}>Remove</button>
-								{/if}
-							</div>
-							<p id={`window-${row.id}`} class="hint">
-								{#if parsed[index] === undefined}
-									&nbsp;
-								{:else}
-									Window: {windowWords(parsed[index])}
-								{/if}
-							</p>
+						<div class="row">
+							<LabeledField
+								id={`due-${row.id}`}
+								label="Due date {index + 1}"
+								hint={parsed[index] === undefined ? '\u{A0}' : `Window: ${windowWords(parsed[index])}`}
+							>
+								{#snippet children({ id, describedBy })}
+									<TextInput
+										{id}
+										{describedBy}
+										type="date"
+										value={row.value}
+										onInput={(next) => (row.value = next)}
+									/>
+								{/snippet}
+							</LabeledField>
+							{#if rows.length > 1}
+								<Button
+									label="Remove"
+									ariaLabel="Remove due date {index + 1}"
+									variant="text"
+									onClick={() => removeRow(row.id)}
+								/>
+							{/if}
 						</div>
 					{/each}
 				</div>
-				<button type="button" class="quiet add" bind:this={addButton} onclick={addRow}>Add another due date</button>
+				<div bind:this={addButton} class="add">
+					<Button label="Add another due date" variant="secondary" onClick={addRow} />
+				</div>
 			</stack-l>
-		</fieldset>
+		</ChoiceGroup>
 
-		<div class="field">
-			<label for="births">Births you take a month</label>
-			<input
-				id="births"
-				type="number"
-				inputmode="numeric"
-				min="0"
-				step="1"
-				value={typedBirths}
-				oninput={(event) => {
-					typedBirths = event.currentTarget.valueAsNumber;
-				}}
-			/>
-		</div>
+		<LabeledField id="births" label="Births you take a month" width={5}>
+			{#snippet children({ id, describedBy, width })}
+				<TextInput
+					{id}
+					{describedBy}
+					{width}
+					type="number"
+					inputmode="numeric"
+					min={0}
+					step={1}
+					value={typedBirths}
+					onInput={(next) => (typedBirths = next)}
+				/>
+			{/snippet}
+		</LabeledField>
 
-		<fieldset>
-			<legend>The window around each due date</legend>
+		<ChoiceGroup name="window" legend="The window around each due date" hint="From 0 to {MAX_WEEKS} weeks">
 			<div class="weeks">
-				<div class="field">
-					<label for="weeks-before">Weeks before</label>
-					<input
-						id="weeks-before"
-						type="number"
-						inputmode="numeric"
-						min="0"
-						max={MAX_WEEKS}
-						step="1"
-						value={typedBefore}
-						oninput={(event) => {
-							typedBefore = event.currentTarget.valueAsNumber;
-						}}
-					/>
-				</div>
-				<div class="field">
-					<label for="weeks-after">Weeks after</label>
-					<input
-						id="weeks-after"
-						type="number"
-						inputmode="numeric"
-						min="0"
-						max={MAX_WEEKS}
-						step="1"
-						value={typedAfter}
-						oninput={(event) => {
-							typedAfter = event.currentTarget.valueAsNumber;
-						}}
-					/>
-				</div>
+				<LabeledField id="weeks-before" label="Weeks before" width={5}>
+					{#snippet children({ id, describedBy, width })}
+						<TextInput
+							{id}
+							{describedBy}
+							{width}
+							type="number"
+							inputmode="numeric"
+							min={0}
+							max={MAX_WEEKS}
+							step={1}
+							value={typedBefore}
+							onInput={(next) => (typedBefore = next)}
+						/>
+					{/snippet}
+				</LabeledField>
+				<LabeledField id="weeks-after" label="Weeks after" width={5}>
+					{#snippet children({ id, describedBy, width })}
+						<TextInput
+							{id}
+							{describedBy}
+							{width}
+							type="number"
+							inputmode="numeric"
+							min={0}
+							max={MAX_WEEKS}
+							step={1}
+							value={typedAfter}
+							onInput={(next) => (typedAfter = next)}
+						/>
+					{/snippet}
+				</LabeledField>
 			</div>
-			<p class="hint">From 0 to {MAX_WEEKS} weeks</p>
-		</fieldset>
+		</ChoiceGroup>
 
 		<output class="result" aria-live="polite" for="births weeks-before weeks-after">
 			{#if months.length === 0}
@@ -168,17 +190,10 @@ the visitor changes a field, and nothing leaves the page.
 		gap: var(--space-4);
 	}
 
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-		min-inline-size: 0;
-	}
-
-	.inline {
+	.row {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
+		align-items: end;
 		gap: var(--space-3);
 	}
 
@@ -186,73 +201,6 @@ the visitor changes a field, and nothing leaves the page.
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-4);
-	}
-
-	label,
-	legend {
-		font-weight: var(--text-label-weight);
-	}
-
-	.hint {
-		margin: 0;
-		color: var(--color-on-surface-variant);
-	}
-
-	fieldset {
-		min-inline-size: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	legend {
-		padding: 0;
-		margin-block-end: var(--space-2);
-	}
-
-	input[type='number'],
-	input[type='date'] {
-		min-block-size: var(--space-12);
-		padding: var(--space-3);
-		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius-field);
-		background-color: var(--color-surface-bright);
-		color: var(--color-on-surface);
-		font: inherit;
-	}
-
-	input[type='number'] {
-		inline-size: calc(var(--space-12) * 2);
-	}
-
-	input[type='date'] {
-		max-inline-size: 100%;
-	}
-
-	button {
-		padding: var(--space-3) var(--space-5);
-		border: 0;
-		min-block-size: var(--hit-target-min);
-		border-radius: var(--radius-pill);
-		background-color: var(--color-primary);
-		color: var(--color-on-primary);
-		font: inherit;
-		font-weight: var(--text-label-weight);
-		cursor: pointer;
-	}
-
-	button:hover {
-		background-color: var(--color-primary-hover);
-	}
-
-	button.quiet {
-		border: var(--border-thin) solid var(--color-outline);
-		background-color: transparent;
-		color: var(--color-primary);
-	}
-
-	button.quiet:hover {
-		background-color: var(--color-surface-bright);
 	}
 
 	.add {
@@ -264,11 +212,5 @@ the visitor changes a field, and nothing leaves the page.
 		padding: var(--space-4);
 		border-radius: var(--radius-card);
 		background-color: var(--color-surface-bright);
-	}
-
-	input:focus-visible,
-	button:focus-visible {
-		outline: var(--focus-ring-width) solid var(--color-primary);
-		outline-offset: var(--focus-ring-offset);
 	}
 </style>
