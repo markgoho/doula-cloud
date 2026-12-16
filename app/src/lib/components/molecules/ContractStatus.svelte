@@ -573,8 +573,6 @@
 <style>
 	@layer components {
 		.pane {
-			/* tokens:ignore -- the pane's one measure: the step rules and the Button row end on the same edge, wide enough for the two acts of a signed Contract on one row */
-			--pane-measure: 38rem;
 			display: grid;
 			gap: var(--space-4);
 			justify-items: start;
@@ -620,7 +618,7 @@
 
 		.block {
 			display: grid;
-			inline-size: min(100%, var(--pane-measure));
+			inline-size: 100%;
 			padding: var(--space-4);
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container);
@@ -717,7 +715,7 @@
 			display: flex;
 			flex-wrap: wrap;
 			justify-content: space-between;
-			inline-size: min(100%, var(--pane-measure));
+			inline-size: 100%;
 			gap: var(--space-2) var(--space-3);
 		}
 

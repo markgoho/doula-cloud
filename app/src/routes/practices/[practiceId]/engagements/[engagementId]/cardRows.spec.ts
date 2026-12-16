@@ -35,7 +35,7 @@ describe('cardRowWords', () => {
 
 	it('says a visit or an invoice by its words alone, and the rest by their name first', () => {
 		expect(cardRowWords('Invoices', { words: '$750.00 owed', label: '$750.00 owed, due Dec 29' }).value).toBe('$750.00 owed, due Dec 29');
-		expect(cardRowWords('Visits', { words: 'Next Sat Dec 19', label: 'Next Sat Dec 19, 10:00am' }).value).toBe('Next Sat Dec 19, 10:00am');
+		expect(cardRowWords('Visits', { words: 'Visit Sat Dec 19', label: 'Visit Sat Dec 19, 10:00am' }).value).toBe('Visit Sat Dec 19, 10:00am');
 		expect(cardRowWords('Contract', { words: 'Signed Oct 20' }).value).toBe('Contract, signed Oct 20');
 	});
 

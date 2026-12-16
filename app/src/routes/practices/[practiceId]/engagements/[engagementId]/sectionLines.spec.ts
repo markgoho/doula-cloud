@@ -152,8 +152,8 @@ describe('planLine', () => {
 
 describe('visitsLine', () => {
 	it.each([
-		['the next Visit', { read: 'ready', hasVisits: true, next: { day: 'Fri Dec 11', clock: '11:00am' }, last: 'Mon Nov 23' }, { words: 'Next Fri Dec 11', label: 'Next Fri Dec 11, 11:00am' }],
-		['the last Visit when none is next', { read: 'ready', hasVisits: true, last: 'Mon Nov 23' }, { words: 'Last Mon Nov 23' }],
+		['the next Visit', { read: 'ready', hasVisits: true, next: { day: 'Fri Dec 11', clock: '11:00am' }, last: 'Mon Nov 23' }, { words: 'Visit Fri Dec 11', label: 'Visit Fri Dec 11, 11:00am' }],
+		['the last Visit when none is next', { read: 'ready', hasVisits: true, last: 'Mon Nov 23' }, { words: 'Last Visit Mon Nov 23' }],
 		['Visits with none scheduled', { read: 'ready', hasVisits: true }, { words: 'None scheduled' }],
 		['no Visits', { read: 'ready', hasVisits: false }, { words: 'None yet' }],
 		['no Visits, known before the read lands', { read: 'loading', hasVisits: false }, { words: 'None yet' }],

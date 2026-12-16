@@ -598,6 +598,10 @@
 
 <style>
 	@layer components {
+		.quiet {
+			margin-inline-start: calc(-1 * var(--space-4));
+		}
+
 		.rows {
 			display: grid;
 			gap: var(--space-2);

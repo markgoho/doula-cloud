@@ -208,7 +208,7 @@
 			isHome: true,
 			content: visitsSection,
 			icon: 'calendar-blank',
-			state: { words: 'Next Fri Mar 4, 11:00am' }
+			state: { words: 'Visit Fri Mar 4, 11:00am' }
 		},
 		{
 			heading: 'Birth plan',

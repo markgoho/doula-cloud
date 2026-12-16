@@ -121,7 +121,7 @@
 <div class="log" bind:this={log}>
 	{#if kinds}
 		<div class="kinds">
-			<span class="kinds-label" id={kindsLabelId}>Show:</span>
+			<span class="visually-hidden" id={kindsLabelId}>Show:</span>
 			<ul aria-labelledby={kindsLabelId}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 				{#each kinds.options as option (option.kind)}
 					<li>
@@ -193,10 +193,6 @@
 			flex-wrap: wrap;
 			gap: var(--space-2);
 			align-items: center;
-		}
-
-		.kinds-label {
-			color: var(--color-on-surface-variant);
 		}
 
 		.kinds ul {

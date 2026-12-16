@@ -1078,8 +1078,14 @@
 	// #2596, #3039: taking a Doula off is "Take off" beside that Doula's name
 	// in the Doulas dialog, apart from the add, and goes straight to a confirm
 	// that names the act. Offered only to an Owner or an Admin where somebody
-	// is on it; the endpoint refuses anyone else whatever is drawn.
-	const canTakeOff = $derived(isPracticeOwnerOrAdmin && attachedDoulas.length > 0 && displayStatus !== 'completed');
+	// is on it and somebody else could hold it, so a Practice of one Doula is
+	// never offered it; the endpoint refuses anyone else whatever is drawn.
+	const canTakeOff = $derived(
+		isPracticeOwnerOrAdmin &&
+			attachedDoulas.length > 0 &&
+			displayStatus !== 'completed' &&
+			(attachedDoulas.length > 1 || doulas === undefined || attachOptions.length > 0)
+	);
 	// Where the Doulas dialog would hold one Take off and no question, the
 	// header names that act and opens its confirm, not a plural list.
 	const soleTakeOff = $derived(canTakeOff && !isAttachQuestion && attachedDoulas.length === 1 ? attachedDoulas[0] : undefined);
@@ -3186,7 +3192,6 @@ if (contractBilling) {
 			action={{ label: inviteToSignInLabel, onClick: handleSendPortalInvite }}
 		/>
 	{:else if messagesLoad.hasSettled && !messagesLoad.error}
-	<div class="thread">
 	<MessageThread
 		{timeZone}
 		messages={shownMessages}
@@ -3202,9 +3207,9 @@ if (contractBilling) {
 		emptyMessage=""
 		{composeRequest}
 		landsOnNewest={false}
+		isDocked={false}
 		cannotSendReason={messageBlock}
 	/>
-	</div>
 	{/if}
 	<!-- The way out the block names, beside it (#2004). -->
 	{#if messageBlock && hasNeverInvitedClient && hasClientEmailOnFile && !isInviteLeadMerged}
@@ -3559,12 +3564,6 @@ if (contractBilling) {
 
 	.state-line.overdue {
 		color: var(--color-error);
-	}
-
-	/* The width rule (design call, section 1): the thread, prose and the
-	   record's plain blocks stop at the reading measure. */
-	.thread {
-		max-inline-size: var(--measure);
 	}
 
 	.state-line > :global(svg) {

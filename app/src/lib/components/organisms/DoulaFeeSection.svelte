@@ -103,14 +103,16 @@
 				{#snippet act()}
 					{#if paid}
 						<Button
-							label="Remove payment to {fee.doulaName}"
+							label="Remove payment"
+							ariaLabel="Remove payment to {fee.doulaName}"
 							variant="secondary"
 							size="sm"
 							onClick={() => open({ kind: 'remove', attachmentId: fee.attachmentId, paymentId: paid.id })}
 						/>
 					{:else}
 						<Button
-							label="Mark fee paid to {fee.doulaName}"
+							label="Mark fee paid"
+							ariaLabel="Mark fee paid to {fee.doulaName}"
 							variant="secondary"
 							size="sm"
 							onClick={() => open({ kind: 'record', attachmentId: fee.attachmentId })}
@@ -143,7 +145,7 @@
 		</StatusCardList>
 		{#if doulasWithoutFee.length > 0}
 			<Text
-				text="Only a fee agreed on an Offer is listed here. {noFeeNames} {doulasWithoutFee.length === 1 ? 'has' : 'have'} no agreed fee on this work."
+				text="No agreed fee: {noFeeNames}"
 				tone="variant"
 			/>
 		{/if}

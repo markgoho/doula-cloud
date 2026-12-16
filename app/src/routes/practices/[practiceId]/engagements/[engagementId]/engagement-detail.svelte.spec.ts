@@ -4713,7 +4713,7 @@ describe('the Doula fees section (#2271)', () => {
 		);
 		await openSection('Doula fees');
 
-		await expect.element(doulaFeesSection().getByText(/Lena Vasquez has no agreed fee on this work\./)).toBeVisible();
+		await expect.element(doulaFeesSection().getByText('No agreed fee: Lena Vasquez')).toBeVisible();
 	});
 
 	it('still lists a Doula on the work when the fee on file is owed to one who has left (#3296)', async () => {
@@ -4725,7 +4725,7 @@ describe('the Doula fees section (#2271)', () => {
 		);
 		await openSection('Doula fees');
 
-		await expect.element(doulaFeesSection().getByText(/Bo Ng has no agreed fee on this work\./)).toBeVisible();
+		await expect.element(doulaFeesSection().getByText('No agreed fee: Bo Ng')).toBeVisible();
 	});
 
 	it('reads each ended Attachment as a span once care is marked complete, without a reload (#2605)', async () => {
@@ -5218,10 +5218,11 @@ describe('a Practice that fell to one Doula (#3148)', () => {
 		await expect.element(visitsLog().getByText('Lena Vasquez', { exact: true })).toBeVisible();
 	});
 
-	it('names the header act Take off, with the Doula who left not in the way', async () => {
+	it('offers no Take off where nobody else could take the work over, the Doula who left not counting', async () => {
 		await setupFellToOne();
+		await expect.element(testPage.getByRole('link', { name: /^Anne-Marie Ochieng-Whitfield$/ })).toBeVisible();
 
-		expect(changeButton('Doula')?.textContent?.trim()).toBe('Take off');
+		expect(changeButton('Doula')).toBeUndefined();
 	});
 });
 

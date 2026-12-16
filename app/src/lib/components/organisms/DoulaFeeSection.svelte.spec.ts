@@ -119,11 +119,11 @@ describe('DoulaFeeSection', () => {
 		});
 
 		await expect
-			.element(page.getByText('Only a fee agreed on an Offer is listed here. Joss Okafor has no agreed fee on this work.'))
+			.element(page.getByText('No agreed fee: Joss Okafor'))
 			.toBeVisible();
 	});
 
-	it('names several Doulas without a fee in one sentence', async () => {
+	it('names several Doulas without a fee together', async () => {
 		await render(DoulaFeeSection, {
 			fees: [unpaid],
 			doulasWithoutFee: ['Joss Okafor', 'Bethany Kroll'],
@@ -132,13 +132,13 @@ describe('DoulaFeeSection', () => {
 			onRemove: vi.fn()
 		});
 
-		await expect.element(page.getByText(/Joss Okafor and Bethany Kroll have no agreed fee on this work\./)).toBeVisible();
+		await expect.element(page.getByText('No agreed fee: Joss Okafor and Bethany Kroll')).toBeVisible();
 	});
 
 	it('says nothing of Doulas without a fee when every Doula holds one', async () => {
 		await setup();
 
-		await expect.element(page.getByText('Only a fee agreed on an Offer')).not.toBeInTheDocument();
+		await expect.element(page.getByText('No agreed fee')).not.toBeInTheDocument();
 	});
 
 	it('opens Mark fee paid with focus in its first question', async () => {

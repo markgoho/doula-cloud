@@ -116,6 +116,11 @@
 		 * Off where several threads share one page, as the style guide has.
 		 */
 		landsOnNewest?: boolean;
+		/**
+		 * The reply field sticks to the bottom of the screen. Off where other
+		 * sections follow the thread on the page, so it sits under the last Message.
+		 */
+		isDocked?: boolean;
 	}
 
 	let {
@@ -136,7 +141,8 @@
 		sentConfirmation = 'Message sent.',
 		emptyMessage = 'No messages yet.',
 		composeRequest = 0,
-		landsOnNewest = true
+		landsOnNewest = true,
+		isDocked = true
 	}: Properties = $props();
 
 	function senderOf(message: Message): string {
@@ -374,7 +380,7 @@
 		<Text text={cannotSendReason} />
 	{:else}
 		<!-- stacked-form:ignore: a one-row reply field, not a stack of labeled fields -->
-		<form class="reply" class:is-empty={messages.length === 0} bind:this={form} {@attach observeDock} onsubmit={handleSubmit} novalidate>
+		<form class="reply" class:is-empty={messages.length === 0} class:is-docked={isDocked} bind:this={form} {@attach observeDock} onsubmit={handleSubmit} novalidate>
 			<!-- In the docked row, so what a send says and what it refused are never under it. -->
 			{#if sentMessage || connectionProblem || submission.errors.length > 0}
 				<div class="above">
@@ -548,9 +554,12 @@
 			border-radius: var(--radius);
 		}
 
-		.reply {
+		.reply.is-docked {
 			position: sticky;
 			inset-block-end: var(--dock-offset);
+		}
+
+		.reply {
 			display: grid;
 			grid-template-columns: auto minmax(0, 1fr) auto;
 			gap: var(--space-2);
