@@ -113,7 +113,7 @@
 						<td>{kindLabel(line.kind)}</td>
 						<td class="number">
 								{line.amountCents === null ? 'Not connected' : money(line.amountCents)}
-								{#if line.estimateCents != null}<small>Estimated {money(line.estimateCents)}</small>{/if}
+								{#if line.estimateCents !== undefined}<small>Estimated {money(line.estimateCents)}</small>{/if}
 							</td>
 						<td>{line.amountCents === null ? '' : sourceLabel([line.source])}</td>
 					</tr>

@@ -19,7 +19,7 @@ export type CostLine = {
 	note: string;
 	enteredBy: string | null;
 	enteredAt: string | null;
-	estimateCents?: number | null;
+	estimateCents?: number;
 };
 
 export type EnteredCostLine = CostLine & { month: string; amountCents: number };
