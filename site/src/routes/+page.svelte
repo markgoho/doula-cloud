@@ -1,43 +1,63 @@
 <!--
-The pre-launch teaser (#358): a signed letter beside a card. Copy word for
-word from the copy revision on #362; the look is the brand sheet's
-(docs/marketing/brand.md), not the #362 prototype's.
-
-The letter comes first in the source, so a screen reader meets the note
-before the form. The card sits beside it while there is room for both and
-drops under it when there is not; nothing here measures the viewport
-(ADR-0024).
+The home page (#284), from docs/copy/home-page.md, before DoulaCloud opens:
+the receipt first, then what it does and costs. The pre-launch lines that
+differ from that document are listed in its "Before DoulaCloud opens"
+section. Signup is not open, so each ask is the waitlist form (#358), which
+is the one section the page's buttons go to.
 
 The root is indexable (#368) and names itself canonical (#3066): the two
 agree, and the canonical folds UTM-tagged links into one URL.
 -->
 <script lang="ts">
+	import EntrySection from '#lib/components/EntrySection.svelte';
+	import MarketingPage from '#lib/components/MarketingPage.svelte';
+	import PriceBill from '#lib/components/PriceBill.svelte';
 	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 	import { homeStructuredDataTag } from '#lib/structuredData.js';
 	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 
-	const title = `${PRODUCT_NAME}: software for running a doula practice`;
+	const terms = versionInForce(TERMS, new Date());
+	const price = creditPriceForCopy(terms);
+	const nothing = creditPriceForCopy(terms, 0);
 	const structuredData = homeStructuredDataTag();
-	const headline = "I'm building the thing you keep rebuilding in a spreadsheet.";
-	const description = `${headline} ${PRODUCT_NAME} opens in January 2027.`;
+	const headline = 'I built software for running a doula practice. You pay for each client, not each month.';
+	const priceLine = `${price} for each client you take on. Your first three are free, and I don't ask for a card until you buy.`;
+
+	const does = [
+		['Contracts', 'You write your contract once, and each client signs it online.'],
+		['Birth plans', 'You write the birth plan, and your client downloads it as a PDF.'],
+		['Visits', 'You schedule each visit and keep notes on it.'],
+		['On call', "For each birth, you see who's on call and which days nobody is."],
+		['Messages', 'You and your client write to each other in one thread.'],
+		['Invoices', 'Your client pays your invoice by card, and the money goes to your Stripe account.'],
+		[
+			"Your client's side",
+			'Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.'
+		],
+		[
+			'Working with other doulas',
+			'You ask another doula in your practice to take a client, and that doula accepts or declines.'
+		]
+	];
 </script>
 
 <svelte:head>
-	<title>{title}</title>
+	<title>{PRODUCT_NAME}: software for running a doula practice</title>
 	<link rel="canonical" href="{SITE_ORIGIN}/" />
-	<meta name="description" content={description} />
+	<meta
+		name="description"
+		content="{PRODUCT_NAME} is software for running a doula practice. You pay {price} for each client you take on, and nothing in a month when you take on none."
+	/>
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="{SITE_ORIGIN}/" />
 	<meta property="og:title" content={headline} />
-	<meta property="og:description" content="{PRODUCT_NAME} opens in January 2027." />
+	<meta property="og:description" content={priceLine} />
 	<meta property="og:image" content="{SITE_ORIGIN}/social-card.png" />
 	<meta property="og:image:width" content="1200" />
 	<meta property="og:image:height" content="630" />
-	<meta
-		property="og:image:alt"
-		content="Doula. Scheduler. Bookkeeper. Contract writer. The last three are struck through: I'm building the other three."
-	/>
+	<meta property="og:image:alt" content="{PRODUCT_NAME}. {headline}" />
 	<meta name="twitter:card" content="summary_large_image" />
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- serializeForScript escapes every "<" -->
 	{@html structuredData}
@@ -45,90 +65,161 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="MbvnhdqLauluFOdAKiUtNuHisLThCYam"></script>
 </svelte:head>
 
-<main>
-	<div class="hero">
-		<article class="letter stack-l">
+<MarketingPage>
+	<section class="first">
+		<stack-l class="pitch">
 			<p class="eyebrow">Coming January 2027</p>
 			<h1>{headline}</h1>
-			<p>
-				If you do this work, you already know where the hours go. Chasing a signature. Remembering who
-				is due when. Working out what you're owed, in a spreadsheet only you understand.
-			</p>
-			<p>
-				{PRODUCT_NAME} is one place for all of it, whether it's just you or a dozen doulas. It opens in
-				January 2027. It's not ready yet, and I'd rather tell you that than show you a demo.
-			</p>
-			<p>Put your name down and I'll write to you when it opens.</p>
-			<p class="signature">Mark<br /><span>Building {PRODUCT_NAME}</span></p>
-		</article>
+			<p class="lead">{priceLine}</p>
+			<p>It keeps each client's contract, birth plan, visits, messages and invoices.</p>
+			<a class="start" href="#waitlist">Join the waitlist</a>
+			<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
+		</stack-l>
+		<div class="bill">
+			<PriceBill {price} {nothing} />
+		</div>
+	</section>
 
+	<div id="waitlist">
 		<WaitlistCard action={WAITLIST_FORM_ACTION} />
 	</div>
-</main>
+
+	<section class="does">
+		<h2>What {PRODUCT_NAME} does</h2>
+		<dl>
+			{#each does as [label, sentence] (label)}
+				<div>
+					<dt>{label}</dt>
+					<dd>{sentence}</dd>
+				</div>
+			{/each}
+		</dl>
+	</section>
+
+	<EntrySection heading="What {PRODUCT_NAME} costs">
+		<p>A Credit is {price}. One Credit covers your work with one client for one baby.</p>
+		<p>
+			You use a Credit when you start work with a client. There's no subscription, so in a month when you take on no
+			new client, you pay nothing.
+		</p>
+		<p>Sales tax is added where it applies.</p>
+		<p><a href="/pricing">Pricing</a></p>
+	</EntrySection>
+
+	<EntrySection heading="Refunds">
+		<p>
+			I'll refund any Credit you've bought and not used, for three years from the day you bought it. To ask, email
+			me. I don't need a reason.
+		</p>
+		<p>The three years is for the refund. Credits don't expire.</p>
+	</EntrySection>
+
+	<EntrySection heading="How you start">
+		<ol>
+			<li>Set up your practice. You don't need a card.</li>
+			<li>Add a client.</li>
+			<li>Start work with that client. Your first three are free.</li>
+		</ol>
+		<a class="start" href="#waitlist">Join the waitlist</a>
+	</EntrySection>
+
+	<EntrySection heading="What {PRODUCT_NAME} doesn't have">
+		<p>
+			{PRODUCT_NAME} has no page where a client books a visit, no intake form a client fills in, and no app in an app
+			store. It runs in the browser, on your phone or your computer.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="Beta">
+		<p>
+			{PRODUCT_NAME} opens in January 2027 as a beta. Things will change as I hear from doulas, so if something doesn't
+			work the way you'd expect, email me.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="Who built {PRODUCT_NAME}">
+		<p>
+			I'm Mark. I built {PRODUCT_NAME} in Rochester, New York. It opens in January 2027. If you email hello@doula.cloud,
+			you're emailing me.
+		</p>
+		<p>
+			I built this because I want you to be able to focus more on caring for your clients, and spend less time keeping
+			records, chasing down invoices, and doing clerical work.
+		</p>
+	</EntrySection>
+
+	<EntrySection heading="If you leave">
+		<p>You can download everything and delete your practice yourself, without a call.</p>
+	</EntrySection>
+
+	<section class="last stack-l">
+		<p class="lead">
+			You don't need a card, and your first three clients are free. {PRODUCT_NAME} is for practices in the United
+			States.
+		</p>
+		<a class="start" href="#waitlist">Join the waitlist</a>
+		<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
+	</section>
+</MarketingPage>
 
 <style>
-	main {
-		padding-block: var(--space-4) var(--space-8);
-		padding-inline: max(var(--page-gutter), (100% - var(--page-wide)) / 2);
-	}
-
-	/* The sidebar pattern with the sidebar second in the source: the card
-	   takes a basis of its own and the letter takes the rest, until the
-	   letter would fall under half the row, and then the card wraps under
-	   it. */
-	.hero {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-10) var(--space-12);
-		align-items: center;
-		padding: var(--space-12) clamp(var(--space-5), 4cqi, var(--space-12));
-		border-radius: var(--radius-panel);
-		background-color: var(--color-primary-container);
-	}
-
-	.letter {
-		flex-basis: 0;
-		flex-grow: 999;
-		min-inline-size: min(100%, 55%);
-		max-inline-size: var(--measure);
-	}
-
-	.hero > :global(.card) {
-		/* tokens:ignore -- the card's own share of the row beside the
-		   letter's measure, which belongs to this one hero and is no
-		   length the system reuses. */
-		flex-basis: 22rem;
-		flex-grow: 1;
+	h2 {
+		font-size: var(--text-heading-size);
+		font-weight: var(--text-heading-weight);
+		line-height: var(--text-heading-leading);
+		letter-spacing: var(--text-heading-tracking);
 	}
 
 	.eyebrow {
 		color: var(--color-on-primary-container);
-		font-size: var(--text-label-size);
 		font-weight: var(--font-weight-semibold);
-		letter-spacing: var(--text-meta-tracking);
 	}
 
-	h1 {
-		/* tokens:ignore -- the hero headline's own size, past the display
-		   step, which belongs to this one page and is no step the system
-		   reuses. */
-		font-size: clamp(2.44140625rem, 1.5rem + 3.6cqi, 4rem);
-		font-weight: var(--text-display-weight);
-		line-height: 1.08;
-		letter-spacing: -0.035em;
-		overflow-wrap: anywhere;
+	.does {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-6);
 	}
 
-	.signature {
-		font-weight: var(--text-label-weight);
+	dl {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+		gap: var(--space-4);
 	}
 
-	.signature span {
+	dl div {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		padding: var(--space-5);
+		border-radius: var(--radius-card);
+		background-color: var(--color-surface-bright);
+	}
+
+	dt {
+		font-size: var(--text-subheading-size);
+		font-weight: var(--text-subheading-weight);
+		line-height: var(--text-subheading-leading);
+		letter-spacing: var(--text-subheading-tracking);
+	}
+
+	dd {
+		margin-inline-start: 0;
 		color: var(--color-on-surface-variant);
-		font-weight: normal;
 	}
 
-	.hero :global(a) {
+	ol {
+		padding-inline-start: var(--space-5);
+		list-style: decimal;
+	}
+
+	.last {
+		padding: var(--space-10) clamp(var(--space-5), 4cqi, var(--space-12));
+		border-radius: var(--radius-panel);
+		background-color: var(--color-primary-container);
+	}
+
+	.last :global(a:not(.start)) {
 		color: var(--color-on-primary-container);
 	}
 </style>
