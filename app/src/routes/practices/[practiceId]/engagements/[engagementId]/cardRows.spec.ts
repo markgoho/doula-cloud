@@ -29,6 +29,12 @@ describe('cardRowWords', () => {
 		expect(cardRowWords('Payer', { words: 'Medicaid, not confirmed', tone: 'warning' }).isQuiet).toBe(false);
 	});
 
+	it('keeps the capitals of a Payer name and lowers the other words', () => {
+		expect(cardRowWords('Payer', { words: 'New York Medicaid, confirmed' }).value).toBe('Payer, New York Medicaid, confirmed');
+		expect(cardRowWords('Payer', { words: 'Private pay' }).value).toBe('Payer, private pay');
+		expect(cardRowWords('Contract', { words: 'Signed Oct 20' }).value).toBe('Contract, signed Oct 20');
+	});
+
 	it('does not move a row while its read is in flight', () => {
 		expect(cardRowWords('Offers', { pending: true })).toEqual({ value: 'Offers', isQuiet: false });
 	});
