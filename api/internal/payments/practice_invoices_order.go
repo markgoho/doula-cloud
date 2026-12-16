@@ -52,7 +52,7 @@ const (
 // unknown name reports false.
 func resolveInvoiceOrder(order string, n invoiceNarrowing) (invoiceSort, bool) {
 	if order == orderViewDefault {
-		if n == narrowAll {
+		if n == narrowAll || n == narrowPaid || n == narrowClosed {
 			order = orderSentNewest
 		} else {
 			order = orderDueEarliest
