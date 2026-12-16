@@ -92,12 +92,15 @@ jobs:
       - name: Cache node_modules
         uses: actions/cache@v6
         with:
-          path: site/node_modules
-          key: site-node-modules-${{ runner.os }}-${{ hashFiles('site/bun.lock') }}
+          path: |
+            app/node_modules
+            site/node_modules
+          key: site-node-modules-${{ runner.os }}-${{ hashFiles('app/bun.lock', 'site/bun.lock') }}
 
       - name: Install dependencies
-        working-directory: site
-        run: bun install --frozen-lockfile
+        run: |
+          bun install --cwd app --frozen-lockfile
+          bun install --cwd site --frozen-lockfile
 
       - name: Typecheck
         working-directory: site
