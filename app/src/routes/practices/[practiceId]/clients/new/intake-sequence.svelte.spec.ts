@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Component } from 'svelte';
+import { EMAIL_REFUSAL, PHONE_REFUSAL } from '#lib/contactDetails.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { intakeDraft, type IntakeAnswers } from '#lib/intakeDraft.svelte.js';
 import { clientSavedMessage, detailsSavedMessage, type ClientNames, type IntakeOrigin } from '#lib/intakeJourney.js';
@@ -76,6 +77,11 @@ beforeEach(() => {
 	apiFetchWithSession.mockReset();
 	seedIntake();
 });
+
+async function expectContactRefusalLinks() {
+	await expect.element(testPage.getByRole('link', { name: EMAIL_REFUSAL })).toHaveAttribute('href', '#intake-email');
+	await expect.element(testPage.getByRole('link', { name: PHONE_REFUSAL })).toHaveAttribute('href', '#intake-phone');
+}
 
 describe('the name question', () => {
 	const setup = setupFor(nameFixture, NamePage);
@@ -152,12 +158,7 @@ describe('the name question', () => {
 		await expect
 			.element(testPage.getByRole('link', { name: "Enter the Client's given name" }))
 			.toHaveAttribute('href', '#intake-given-name');
-		await expect
-			.element(testPage.getByRole('link', { name: 'Enter an email address in the correct format, like name@example.com' }))
-			.toHaveAttribute('href', '#intake-email');
-		await expect
-			.element(testPage.getByRole('link', { name: 'Enter a phone number in the correct format, like 585 555 0101' }))
-			.toHaveAttribute('href', '#intake-phone');
+		await expectContactRefusalLinks();
 		await expect.element(testPage.getByLabelText('Email address (optional)')).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(testPage.getByLabelText('Phone number (optional)')).toHaveAttribute('aria-invalid', 'true');
 		await expect
@@ -183,12 +184,7 @@ describe('the name question', () => {
 
 		await testPage.getByRole('button', { name: 'Save and continue' }).click();
 
-		await expect
-			.element(testPage.getByRole('link', { name: 'Enter an email address in the correct format, like name@example.com' }))
-			.toHaveAttribute('href', '#intake-email');
-		await expect
-			.element(testPage.getByRole('link', { name: 'Enter a phone number in the correct format, like 585 555 0101' }))
-			.toHaveAttribute('href', '#intake-phone');
+		await expectContactRefusalLinks();
 	});
 
 	// #3177: added from a Consultation Request, the email address and phone
