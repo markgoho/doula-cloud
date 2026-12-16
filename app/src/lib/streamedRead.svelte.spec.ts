@@ -288,11 +288,9 @@ describe('a held Streamed (#3603)', () => {
 		const { streamed, stop } = followHeld(behind.promise);
 
 		expect(streamed.value).toBe(1);
-		expect(heldReadState.refreshing).toBe(1);
 		behind.resolve({ isLoaded: true, value: 2 });
 		await vi.waitFor(() => expect(streamed.value).toBe(2));
 		expect(streamed.isPending).toBe(false);
-		expect(heldReadState.refreshing).toBe(0);
 		stop();
 	});
 
@@ -334,18 +332,17 @@ describe('a held Streamed (#3603)', () => {
 		stop();
 	});
 
-	it('ends its refresh when the screen closes first, and while the browser is sent elsewhere', async () => {
+	it('does not call the page out of date when the screen closes first, or while the browser is sent elsewhere', async () => {
 		hold(holdKey('list', []), 1, writesSoFar());
 		didFollowSessionRefusal.mockImplementation(async () => true);
 
 		const { stop } = followHeld<number>(Promise.resolve({ isLoaded: false, response: new Response('', { status: 401 }) }));
 		await vi.waitFor(() => expect(didFollowSessionRefusal).toHaveBeenCalled());
-		await vi.waitFor(() => expect(heldReadState.refreshing).toBe(0));
+		expect(heldReadState.isOutOfDate).toBe(false);
 		stop();
 
 		const { stop: close } = followHeld<number>(new Promise(() => {}));
-		expect(heldReadState.refreshing).toBe(1);
 		close();
-		expect(heldReadState.refreshing).toBe(0);
+		expect(heldReadState.isOutOfDate).toBe(false);
 	});
 });

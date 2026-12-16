@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { flushSync } from 'svelte';
 
 const page = vi.hoisted(() => ({ url: undefined as URL | undefined }));
 vi.mock('./appState.svelte.js', () => ({ page }));
@@ -129,15 +128,13 @@ describe('holdScope', () => {
 });
 
 describe('forgetHeldReads', () => {
-	it('drops everything and clears the sign', () => {
+	it('drops everything and the out-of-date line', () => {
 		hold('a', 1, writesSoFar());
 		beginRefresh()('failed');
-		beginRefresh();
 
 		forgetHeldReads();
 
 		expect(heldRead('a')).toBeUndefined();
-		expect(heldReadState.refreshing).toBe(0);
 		expect(heldReadState.isOutOfDate).toBe(false);
 	});
 });
@@ -198,18 +195,15 @@ describe('sharedRead', () => {
 });
 
 describe('beginRefresh', () => {
-	it('counts refreshes while they run, and says the page may be out of date after a failure until one lands', () => {
+	it('says the page may be out of date after a failure until one lands', () => {
 		const one = beginRefresh();
 		const two = beginRefresh();
-		expect(heldReadState.refreshing).toBe(2);
 
 		one('failed');
 		one('fresh');
-		expect(heldReadState.refreshing).toBe(1);
 		expect(heldReadState.isOutOfDate).toBe(true);
 
 		two('fresh');
-		expect(heldReadState.refreshing).toBe(0);
 		expect(heldReadState.isOutOfDate).toBe(false);
 	});
 
@@ -219,18 +213,6 @@ describe('beginRefresh', () => {
 		beginRefresh()('gone');
 
 		expect(heldReadState.isOutOfDate).toBe(true);
-	});
-
-	it('can begin inside an effect without the effect reading its own count', () => {
-		const stop = $effect.root(() => {
-			$effect(() => {
-				beginRefresh();
-			});
-		});
-		flushSync();
-
-		expect(heldReadState.refreshing).toBe(1);
-		stop();
 	});
 });
 

@@ -254,11 +254,9 @@ describe('PageRead', () => {
 			const loading = read.load(() => behind.promise, 'Failed');
 
 			expect(read.value).toBe('held');
-			expect(heldReadState.refreshing).toBe(1);
 			behind.resolve('fresh');
 			expect(await loading).toBe(true);
 			expect(read.value).toBe('fresh');
-			expect(heldReadState.refreshing).toBe(0);
 			expect(heldRead(holdKey('record'))).toEqual({ value: 'fresh' });
 		});
 

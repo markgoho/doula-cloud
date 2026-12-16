@@ -42,14 +42,12 @@ async function setup({
 	viewport = WIDE,
 	practices = PRACTICES,
 	navItems = NAV_ITEMS,
-	onOpenFeedback,
-	isRefreshing
+	onOpenFeedback
 }: {
 	viewport?: readonly [number, number];
 	practices?: PracticeOption[];
 	navItems?: StaffNavItem[];
 	onOpenFeedback?: () => void;
-	isRefreshing?: boolean;
 } = {}) {
 	await page.viewport(...viewport);
 	const signOut = vi.fn<() => Promise<SignOutOutcome>>().mockResolvedValue({ ok: true });
@@ -63,7 +61,6 @@ async function setup({
 		accountHref: '/account',
 		onOpenFeedback,
 		signOut,
-		isRefreshing,
 		children: pageContent
 	});
 	return { signOut };
@@ -82,24 +79,6 @@ describe('placesInBar', () => {
 });
 
 describe('StaffShell, wide', () => {
-	// The sign has no role on purpose: the page is drawn, so a refresh behind it is not announced (#3603; case 2 of the query rule).
-	it('draws the refresh sign along the top of the panel, over the page, while a held page reads again', async () => {
-		await setup({ isRefreshing: true });
-		const main = page.getByRole('main').element();
-		const sign = main.querySelector<HTMLElement>('[aria-hidden="true"].sign')!;
-
-		await expect.poll(() => getComputedStyle(sign).opacity).toBe('1');
-		expect(getComputedStyle(sign).position).toBe('absolute');
-		expect(Math.abs(sign.getBoundingClientRect().top - main.getBoundingClientRect().top)).toBeLessThan(1);
-	});
-
-	it('draws no refresh sign at rest', async () => {
-		await setup();
-		const sign = page.getByRole('main').element().querySelector<HTMLElement>('.sign')!;
-
-		expect(getComputedStyle(sign).opacity).toBe('0');
-	});
-
 	it('carries the lockup and the page', async () => {
 		await setup();
 
