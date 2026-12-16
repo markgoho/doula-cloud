@@ -1,7 +1,7 @@
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { loadPracticeContracts, type ContractListItem } from './contract.js';
-import { formatCalendarDayThisYear, formatCalendarWeekdayDay, formatScheduledVisit, scheduledVisitParts, weeksAlong } from './dates.js';
+import { formatCalendarDayThisYear, formatCalendarWeekdayDay, formatScheduledVisit, weeksAlong } from './dates.js';
 import type { NoDoulaItem } from './practiceLanding.js';
 import type { PendingRequestItem } from './engagementRequest.js';
 import type { ConsultationRequestItem } from './consultationRequest.js';
@@ -40,14 +40,6 @@ export type Need = NeedBase &
 				kind: 'cover';
 				engagementId: string;
 				window: RosterWindow;
-				/**
-				The days nobody is on call, as the panel says them; none where no Doula is on the birth.
-				*/
-				when?: string;
-				/**
-				The days a Doula could be put on call for: the first stretch nobody holds, or the whole window.
-				*/
-				hole: { start: string; end: string; gapIds: string[] };
 		  }
 		| { kind: 'away'; days: { from: string; to: string }; gaps: UnreachableGap[]; births: BackupBirth[] }
 		| { kind: 'noDoula'; item: NoDoulaItem }
@@ -141,34 +133,6 @@ export function dueLine(dueDate: string | null | undefined, timeZone: string, no
 	return weeks === undefined || weeks > LAST_PREGNANCY_WEEK ? `Due ${due}` : `${plural(weeks, 'week', 'weeks')}, due ${due}`;
 }
 
-/**
-The stretch a Doula could be put on call for, and how it reads: the recorded times nobody covers that
-are in force today or start today, else the first days nobody is on call, else the whole window.
-*/
-function coverHole(window: RosterWindow, timeZone: string, now: Date): { start: string; end: string; gapIds: string[]; when?: string } {
-	const today = dayIn(now, timeZone);
-	const out = window.gaps
-		.filter((gap) => !gap.coveringStaffName && now < new Date(gap.endsAt) && dayIn(new Date(gap.startsAt), timeZone) <= today)
-		.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
-	if (out.length > 0) {
-		const first = out[0]!;
-		const last = out.toSorted((a, b) => b.endsAt.localeCompare(a.endsAt))[0]!;
-		const endParts = scheduledVisitParts(last.endsAt, timeZone, now);
-		const ends = dayIn(new Date(last.endsAt), timeZone) === today ? endParts.clock : `${endParts.day.replace(/,$/, '')} ${endParts.clock}`;
-		const startParts = scheduledVisitParts(first.startsAt, timeZone, now);
-		const startDay = dayIn(new Date(first.startsAt), timeZone) === today ? 'Tonight' : startParts.day.replace(/,$/, '');
-		return {
-			start: dayIn(new Date(first.startsAt), timeZone),
-			end: dayIn(new Date(new Date(last.endsAt).getTime() - 1), timeZone),
-			gapIds: out.map((gap) => gap.id),
-			when: new Date(first.startsAt) <= now ? `Until ${ends}` : `${startDay}, ${startParts.clock} to ${ends}`
-		};
-	}
-	const first = window.noDoula ? undefined : window.unstaffedDays[0];
-	if (!first) return { ...window.window, gapIds: [] };
-	return { ...first, gapIds: [], when: span(first.start, first.end, timeZone, now) };
-}
-
 function coverStatus(window: RosterWindow, timeZone: string, now: Date): string {
 	if (window.noDoula) return 'No Doula';
 	if (window.tonight?.isNobody) return 'Nobody on call tonight';
@@ -235,7 +199,6 @@ export function needsFrom(input: NeedInputs): Need[] {
 		.filter((window) => window.uncovered && !noDoulaEngagements.has(window.engagementId) && !awayEngagements.has(window.engagementId))
 		.toSorted((a, b) => coverUrgency(a) - coverUrgency(b));
 	for (const window of windows) {
-		const hole = coverHole(window, timeZone, now);
 		needs.push({
 			kind: 'cover',
 			id: `cover-${window.engagementId}`,
@@ -245,9 +208,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 			lead: { icon: window.noDoula ? 'user-plus' : 'phone-x' },
 			dueDate: window.dueDate ?? undefined,
 			engagementId: window.engagementId,
-			window,
-			when: hole.when,
-			hole
+			window
 		});
 	}
 

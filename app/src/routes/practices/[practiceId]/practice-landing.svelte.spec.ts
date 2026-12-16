@@ -19,6 +19,7 @@ import {
 } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { inReaderZone } from '#lib/testZone.js';
+import { onCallPanel } from './engagements/[engagementId]/page.fixture.js';
 
 // Rendering `+page.svelte` directly bypasses `+layout.svelte`, which is the
 // only place that calls this in the real app -- without it every layout
@@ -149,6 +150,7 @@ async function setup({
 	};
 
 	apiFetchWithSession.mockImplementation((path: string) => {
+		if (/\/engagements\/[^/]+\/on-call/.test(path)) return Promise.resolve(jsonResponse(onCallPanel));
 		const key = Object.keys(answers).find((name) =>
 			name === 'connect' ? path.includes('/payments/connect') : path.includes(`/${name}`)
 		);

@@ -33,6 +33,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { Offer } from '#lib/offer.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_PRACTICE_NAME, TYPICAL_STAFF } from '../../typicalPilot.js';
+import { onCallPanel } from './engagements/[engagementId]/page.fixture.js';
 import Page from './+page.svelte';
 
 export const practiceName =
@@ -411,6 +412,9 @@ function respondForPopulatedPractice(path: string): Response {
 	 * would stay green, which is the failure this fixture is here to
 	 * stop.
 	 */
+	if (/\/engagements\/[^/]+\/on-call/.test(path)) {
+		return jsonResponse(onCallPanel);
+	}
 	if (path.includes('/on-call')) {
 		return jsonResponse(tonightRoster);
 	}

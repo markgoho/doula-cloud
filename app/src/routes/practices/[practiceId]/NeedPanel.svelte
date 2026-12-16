@@ -20,7 +20,8 @@
 	import PanelHeader from '#lib/components/molecules/PanelHeader.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import FindBackupDrawer from './on-call/FindBackupDrawer.svelte';
-	import CoverRows from './CoverRows.svelte';
+	import CoverGap from './CoverGap.svelte';
+	import type { PracticeSession } from './+layout.js';
 	import MessagesPanel from './MessagesPanel.svelte';
 
 	interface Properties {
@@ -33,6 +34,7 @@
 		An Owner or an Admin: the only readers who can put a Doula on call, find a backup or record a payment.
 		*/
 		canAct: boolean;
+		session: PracticeSession;
 		connect?: ConnectHealth;
 		isFocusedOnAppear: boolean;
 		onResolved: (id: string, message: string) => void;
@@ -48,6 +50,7 @@
 		timeZone,
 		isOneDoula,
 		canAct,
+		session,
 		connect,
 		isFocusedOnAppear,
 		onResolved,
@@ -254,30 +257,15 @@
 			actions={openBirth}
 			{isFocusedOnAppear}
 		/>
-		{@render facts([
-			need.when ? { label: 'When', icon: 'phone-x', value: need.when, tone: 'attention' } : false,
-			...window.onCall.map((doula) => ({
-				label: `On call: ${doula.name}`,
-				icon: 'phone-call' as const,
-				value: `${doula.name}, ${day(doula.from)} to ${day(doula.to)}`
-			}))
-		])}
-		{#if canAct}
-			<CoverRows
-				{practiceId}
-				{timeZone}
-				engagementId={need.engagementId}
-				clientName={need.name}
-				dueDate={window.dueDate}
-				start={need.hole.start}
-				end={need.hole.end}
-				gapIds={need.hole.gapIds}
-				gaps={window.gaps.filter((gap) => need.hole.gapIds.includes(gap.id))}
-				onBirth={window.onCall.filter((doula) => window.gaps.every((gap) => !need.hole.gapIds.includes(gap.id) || gap.staffId !== doula.staffId))}
-				description={weeksLine}
-				onDone={(message) => onResolved(need.id, message)}
-			/>
-		{/if}
+		<CoverGap
+			{session}
+			{practiceId}
+			engagementId={need.engagementId}
+			clientName={need.name}
+			dueDate={window.dueDate}
+			description={weeksLine}
+			onDone={(message) => onResolved(need.id, message)}
+		/>
 	{:else if need.kind === 'away'}
 		<PanelHeader
 			name={need.name}

@@ -274,47 +274,6 @@ describe('dueLine', () => {
 	});
 });
 
-describe('the cover gap a Doula could take', () => {
-	const tonightGap = {
-		id: 'g1',
-		engagementId: 'eng-1',
-		staffId: 'staff-9',
-		staffName: 'Priya Raman',
-		startsAt: '2026-12-16T05:00:00Z',
-		endsAt: '2026-12-16T16:00:00Z'
-	};
-
-	it('names the recorded time nobody covers, and the Doula who is out of it', () => {
-		const birth = window({ gaps: [tonightGap] });
-		const [need] = needsFrom(inputs({ roster: roster([birth]) }));
-		expect(need).toMatchObject({ kind: 'cover', hole: { start: '2026-12-16', end: '2026-12-16', gapIds: ['g1'] }, when: 'Until 11:00am' });
-	});
-
-	it('takes every uncovered time from the first start to the last end, and not a covered one', () => {
-		const second = { ...tonightGap, id: 'g2', startsAt: '2026-12-16T20:00:00Z', endsAt: '2026-12-17T12:00:00Z' };
-		const covered = { ...tonightGap, id: 'g3', coveringStaffName: 'Someone' };
-		const birth = window({ gaps: [second, covered, tonightGap] });
-		const [need] = needsFrom(inputs({ roster: roster([birth]) }));
-		expect(need).toMatchObject({ hole: { start: '2026-12-16', end: '2026-12-17', gapIds: ['g1', 'g2'] }, when: 'Until Thu Dec 17 7:00am' });
-	});
-
-	it('says a time that starts later in the day and an end on another day', () => {
-		const later = { ...tonightGap, startsAt: '2026-12-16T23:00:00Z', endsAt: '2026-12-17T15:00:00Z' };
-		const birth = window({ gaps: [later] });
-		const [need] = needsFrom(inputs({ roster: roster([birth]) }));
-		expect(need).toMatchObject({ when: expect.stringContaining('Tonight, 6:00pm to') });
-	});
-
-	it('falls back to the first days nobody is on call, then to the whole window', () => {
-		const later = window({ tonight: undefined, unstaffedDays: [{ start: '2026-12-20', end: '2026-12-22' }] });
-		const days = needsFrom(inputs({ roster: roster([later]) }));
-		expect(days[0]).toMatchObject({ hole: { start: '2026-12-20', end: '2026-12-22', gapIds: [] }, when: 'Sun Dec 20 to Tue Dec 22' });
-		const nobody = window({ noDoula: true });
-		const none = needsFrom(inputs({ roster: roster([nobody]) }));
-		expect(none[0]).toMatchObject({ hole: { start: '2026-12-10', end: '2027-01-20', gapIds: [] }, when: undefined });
-	});
-});
-
 const invoice = (index: number) => ({ id: `i${index}`, clientId: `c${index}`, clientName: `Debt ${index}`, daysOverdue: 30 - index, amountCents: 100 });
 
 describe('leadWithEveryKind', () => {

@@ -340,6 +340,7 @@
 			{timeZone}
 			{isOneDoula}
 			canAct={isOwnerOrAdmin(session)}
+			{session}
 			connect={connectHealth}
 			isFocusedOnAppear={chosenId === need.id}
 			onResolved={resolveNeed}
