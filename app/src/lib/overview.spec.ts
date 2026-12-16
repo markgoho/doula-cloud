@@ -187,14 +187,16 @@ describe('needsFrom', () => {
 					rejections: [{ id: 'j1', payerName: 'Medicaid', transactionType: '270', note: '' }],
 					dates: [
 						{ kind: 'revalidation', staffId: 's9', doulaName: 'Lena', payerName: 'Aetna', dueOn: '2026-12-01', daysLeft: -15 },
-						{ kind: 'certification_statement', staffId: 's8', doulaName: 'Joss', payerName: 'Aetna', dueOn: '2027-01-01', daysLeft: 16 }
+						{ kind: 'certification_statement', staffId: 's8', doulaName: 'Joss', payerName: 'Aetna', dueOn: '2027-01-01', daysLeft: 16 },
+						{ kind: 'revalidation', staffId: 's7', doulaName: 'Fern', payerName: 'Cigna', dueOn: '2026-12-16', daysLeft: 0 },
+						{ kind: 'revalidation', staffId: 's6', doulaName: 'Yolanda', payerName: 'Cigna', dueOn: '2026-12-17', daysLeft: 1 }
 					]
 				} as never
 			})
 		);
-		expect(needs).toHaveLength(5);
+		expect(needs).toHaveLength(7);
 		expect(needs.every((need) => need.kind === 'billing')).toBe(true);
-		expect(needs.map((need) => need.tone)).toEqual(['neutral', 'neutral', 'attention', 'overdue', 'attention']);
+		expect(needs.map((need) => need.tone)).toEqual(['neutral', 'neutral', 'attention', 'overdue', 'attention', 'attention', 'attention']);
 		expect(needs[0]!.status).toBe('enrollment task, waiting on Dee');
 		expect(needs[3]!.status).toContain('revalidation');
 	});
