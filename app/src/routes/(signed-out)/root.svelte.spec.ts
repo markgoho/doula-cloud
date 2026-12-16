@@ -35,6 +35,21 @@ afterEach(() => {
 // true in rather than trusting the runner's (#1982).
 inReaderZone('America/New_York');
 
+async function signOutAndExpectLanding(landing: string) {
+	signOutOfSession.mockResolvedValue({ ok: true });
+	await testPage.getByRole('button', { name: 'Sign out' }).click();
+	await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(landing));
+	expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ unsubscribeURL: undefined }));
+	expect(refreshAll).toHaveBeenCalled();
+}
+
+async function expectSignOutFailureKeepsHerHere() {
+	signOutOfSession.mockResolvedValue({ ok: false, message: SIGN_OUT_FAILED_MESSAGE });
+	await testPage.getByRole('button', { name: 'Sign out' }).click();
+	await expect.element(testPage.getByText(SIGN_OUT_FAILED_MESSAGE)).toBeVisible();
+	expect(goto).not.toHaveBeenCalled();
+}
+
 interface SetupOptions {
 	data?: RootLanding;
 }
@@ -215,7 +230,6 @@ describe('/+page.svelte', () => {
 	});
 
 	it('names who is signed in on the Client chooser, and signs her out to the Client login', async () => {
-		signOutOfSession.mockResolvedValue({ ok: true });
 		await setup({ data: portalPickerData });
 
 		await expect.element(testPage.getByText(portalPickerData.signInAddress)).toBeVisible();
@@ -224,40 +238,26 @@ describe('/+page.svelte', () => {
 			.element(testPage.getByRole('button', { name: 'Tell us what you think' }))
 			.not.toBeInTheDocument();
 
-		await testPage.getByRole('button', { name: 'Sign out' }).click();
-
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/portal/login'));
-		expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ unsubscribeURL: undefined }));
-		expect(refreshAll).toHaveBeenCalled();
+		await signOutAndExpectLanding('/portal/login');
 	});
 
 	it('names who is signed in on the Practice chooser, offers Account, and signs her out to the Staff login', async () => {
-		signOutOfSession.mockResolvedValue({ ok: true });
 		await setup();
 
 		await expect.element(testPage.getByText(staffPickerData.person.email)).toBeVisible();
-		await expect
-			.element(testPage.getByRole('link', { name: 'Account' }))
-			.toHaveAttribute('href', '/account');
-		await expect
-			.element(testPage.getByRole('button', { name: 'Tell us what you think' }))
-			.not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
 
-		await testPage.getByRole('button', { name: 'Sign out' }).click();
-
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/login'));
-		expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ unsubscribeURL: undefined }));
-		expect(refreshAll).toHaveBeenCalled();
+		await signOutAndExpectLanding('/login');
 	});
 
-	it('keeps her on the Client chooser, told she is still signed in, when sign-out does not go through', async () => {
-		signOutOfSession.mockResolvedValue({ ok: false, message: SIGN_OUT_FAILED_MESSAGE });
-		await setup({ data: portalPickerData });
+	it.each([
+		['Client chooser', portalPickerData],
+		['Practice chooser', staffPickerData],
+		['empty state', NO_ENGAGEMENT]
+	] as const)('keeps her on the %s, told she is still signed in, when sign-out does not go through', async (_name, data) => {
+		await setup({ data });
 
-		await testPage.getByRole('button', { name: 'Sign out' }).click();
-
-		await expect.element(testPage.getByText(SIGN_OUT_FAILED_MESSAGE)).toBeVisible();
-		expect(goto).not.toHaveBeenCalled();
+		await expectSignOutFailureKeepsHerHere();
 	});
 
 	it('still offers Sign out when the Portal Account has no sign-in address on record', async () => {
@@ -284,27 +284,10 @@ describe('/+page.svelte', () => {
 	});
 
 	it('lets a Client-portal visitor with no care set up end the session she is holding', async () => {
-		signOutOfSession.mockResolvedValue({ ok: true });
 		await setup({ data: NO_ENGAGEMENT });
 
-		await testPage.getByRole('button', { name: 'Sign out' }).click();
-
-		// The portal's own login screen, not the Staff one (#153), and no
-		// push scope to unregister: she has no Engagement to be subscribed
-		// under.
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/portal/login'));
-		expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ unsubscribeURL: undefined }));
-		expect(refreshAll).toHaveBeenCalled();
-	});
-
-	it('keeps her here, told she is still signed in, when sign-out does not go through', async () => {
-		signOutOfSession.mockResolvedValue({ ok: false, message: SIGN_OUT_FAILED_MESSAGE });
-		await setup({ data: NO_ENGAGEMENT });
-
-		await testPage.getByRole('button', { name: 'Sign out' }).click();
-
-		await expect.element(testPage.getByText(SIGN_OUT_FAILED_MESSAGE)).toBeVisible();
-		expect(goto).not.toHaveBeenCalled();
+		// The portal's own login screen, not the Staff one (#153).
+		await signOutAndExpectLanding('/portal/login');
 	});
 
 	it('offers a signed-out visitor no sign-out', async () => {

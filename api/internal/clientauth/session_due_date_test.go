@@ -10,6 +10,17 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
+func readSession(t *testing.T, db *testdb.DB, identityUID string) clientauth.SessionResponse {
+	t.Helper()
+	srv, session := newSessionServer(t, db, identityUID)
+	defer srv.Close()
+
+	resp := getSession(t, srv, session)
+	defer resp.Body.Close()
+	reqtest.RequireStatus(t, resp, http.StatusOK)
+	return reqtest.Decode[clientauth.SessionResponse](t, resp)
+}
+
 // #3586: the chooser tells two Engagements apart by the due date, and
 // never once a birth outcome is recorded. A loss must leave no due date,
 // and no field that could carry one, on the wire.
@@ -32,14 +43,7 @@ func TestSessionHandler_DueDateOnlyWhileABabyIsExpected(t *testing.T) {
 	}
 	db.ExecCorrectingOutcome(t, `UPDATE engagements SET birth_outcome = 'loss', pregnancy_ended_on = '2026-08-01'::date WHERE id = $1`, ended)
 
-	srv, session := newSessionServer(t, db, identityUID)
-	defer srv.Close()
-
-	resp := getSession(t, srv, session)
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusOK)
-
-	out := reqtest.Decode[clientauth.SessionResponse](t, resp)
+	out := readSession(t, db, identityUID)
 	if len(out.Engagements) != 2 {
 		t.Fatalf("engagements = %+v, want 2", out.Engagements)
 	}
