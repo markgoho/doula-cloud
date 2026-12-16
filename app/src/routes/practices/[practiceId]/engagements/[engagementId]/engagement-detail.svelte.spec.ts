@@ -799,7 +799,6 @@ describe('the status-move controls (#253)', () => {
 			requests.push(init.body);
 			return Promise.resolve(jsonResponse({ status: 'completed', statusMoves: ['active'] }));
 		});
-		await openSection('Details');
 
 		await openChange('care phase');
 		await testPage.getByRole('dialog').getByRole('button', { name: 'End care' }).click();
