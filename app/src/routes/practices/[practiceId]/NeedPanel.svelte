@@ -197,7 +197,7 @@
 		{@render facts([
 			{ label: 'Email', icon: 'paper-plane-tilt', value: request.email },
 			{ label: 'Received', icon: 'calendar-blank', value: `Received ${formatInstant(request.receivedAt, timeZone)}` },
-			{ label: 'Deleted', icon: 'clock', value: `Deleted ${day(request.deleteOn)}` }
+			{ label: 'Deleted', icon: 'clock', value: `Deleted ${formatInstant(request.deleteOn, timeZone)}` }
 		])}
 		<div class="acts">
 			<Link

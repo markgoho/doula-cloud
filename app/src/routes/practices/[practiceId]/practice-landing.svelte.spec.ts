@@ -542,7 +542,7 @@ describe('the Practice landing page', () => {
 		it('opens the consultation request', async () => {
 			await choose('Dana Lead', 'Consultation request', {
 				'consultation-requests': jsonResponse({
-					items: [{ requestId: 'consultation-1', name: 'Dana Lead', email: 'dana@example.org', receivedAt: hoursAgo(4), deleteOn: '2027-03-01' }],
+					items: [{ requestId: 'consultation-1', name: 'Dana Lead', email: 'dana@example.org', receivedAt: hoursAgo(4), deleteOn: '2027-03-01T00:00:00Z' }],
 					hasMore: false
 				})
 			});
