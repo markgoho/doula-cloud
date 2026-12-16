@@ -108,7 +108,7 @@ the receipt's head, with the mark beside it.
 
 	tbody td.word {
 		font-size: var(--text-subheading-size);
-		letter-spacing: 0;
+		letter-spacing: var(--text-body-tracking);
 	}
 
 	.paid th {

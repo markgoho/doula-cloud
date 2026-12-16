@@ -183,7 +183,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 
 	dl {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(30 * var(--digit-width))), 1fr));
 		gap: var(--space-4);
 	}
 
