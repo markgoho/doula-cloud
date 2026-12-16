@@ -82,7 +82,7 @@ the visitor changes a field, and nothing leaves the page.
 {#if !isReady}
 	<p>The planner needs JavaScript. The example above shows how it works.</p>
 {:else}
-	<stack-l>
+	<stack-l class="planner">
 		<ChoiceGroup name="due-dates" legend="Due dates">
 			<stack-l>
 				<div bind:this={list} class="rows">
@@ -184,6 +184,15 @@ the visitor changes a field, and nothing leaves the page.
 {/if}
 
 <style>
+	/* ReadingPage leaves a block holding a table uncapped, and this one
+	   holds a table only once a date is typed. */
+	.planner {
+		box-sizing: border-box;
+		inline-size: 100%;
+		max-inline-size: var(--page-measure);
+		margin-inline: auto;
+	}
+
 	.rows {
 		display: flex;
 		flex-direction: column;

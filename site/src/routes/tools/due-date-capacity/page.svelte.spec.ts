@@ -79,6 +79,17 @@ describe('the planner (#3092)', () => {
 		await expect.element(table.getByRole('row', { name: /September 2027 1 Room left/ })).toBeVisible();
 	});
 
+	it('keeps the fields where they are when the first result appears', async () => {
+		await testPage.viewport(1440, 900);
+		await render(PageInLayout, { page: Page });
+		const field = testPage.getByLabelText('Due date 1', { exact: true });
+		await expect.element(field).toBeVisible();
+		const before = field.element().getBoundingClientRect().left;
+		await field.fill('2027-09-10');
+		await expect.element(testPage.getByRole('table').nth(1)).toBeVisible();
+		expect(field.element().getBoundingClientRect().left).toBeCloseTo(before, 0);
+	});
+
 	it('adds a row, labels it, and marks a month full at the limit', async () => {
 		await render(PageInLayout, { page: Page });
 		await testPage.getByLabelText('Due date 1', { exact: true }).fill('2027-09-10');
