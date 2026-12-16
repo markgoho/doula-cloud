@@ -5,120 +5,154 @@
 		resolvedFieldGroups,
 		resolvedFieldValueText,
 		type ClientDetail,
-		type ResolvedField
+		type ResolvedField,
+		type ResolvedFieldGroup
 	} from '#lib/clientDetail.js';
-	import { fieldSectionIndexes, hasEveryDetail } from '#lib/clientDetailsJourney.js';
+	import { fieldSectionIndexes } from '#lib/clientDetailsJourney.js';
 	import { sectionSlug } from '#lib/intakeJourney.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Text from '#lib/components/atoms/Text.svelte';
-	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
-	import { detailsChangeHref, detailsHref } from './details/details.js';
-	import { questionsGiven } from './clientSections.js';
-
-	interface QuestionRow extends SummaryListRow {
-		href?: string;
-		slug?: string;
-		blankLabel?: string;
-	}
+	import { detailsChangeHref } from './details/details.js';
 
 	interface Properties {
 		detail: ClientDetail;
-		name: string;
-		practiceName: string;
 		practiceId: string;
 		clientId: string;
 		isEditable: boolean;
 		canAddQuestion: boolean;
-		runLabel: string;
 		saved?: { slug: string; message: string };
 	}
 
-	let { detail, name, practiceName, practiceId, clientId, isEditable, canAddQuestion, runLabel, saved }: Properties = $props();
+	let { detail, practiceId, clientId, isEditable, canAddQuestion, saved }: Properties = $props();
 
 	const groups = $derived(resolvedFieldGroups(detail.resolvedFields));
 	const sections = $derived(fieldSectionIndexes(detail.resolvedFields));
-	const isRunShown = $derived(isEditable && !hasEveryDetail(detail));
-	const counts = $derived(questionsGiven(detail));
 
-	function row(field: ResolvedField): QuestionRow {
-		if (detail.erasedAt) return { label: field.label, value: 'Erased' };
-		const text = resolvedFieldValueText(field);
-		if (field.note) return { label: field.label, value: text || 'Not given', tag: 'No longer asked' };
-		const section = sections.get(field.fieldId);
-		if (!isEditable || section === undefined) return { label: field.label, value: text || 'Not given' };
-		const slug = sectionSlug(section);
-		const href = detailsChangeHref(practiceId, clientId, slug);
-		return text
-			? { label: field.label, value: text, changes: field.label, href, slug }
-			: { label: field.label, value: '', href, slug, blankLabel: field.label };
+	function slugOf(group: ResolvedFieldGroup): string | undefined {
+		if (!isEditable || detail.erasedAt) return undefined;
+		const asked = group.fields.find((field) => !field.note && sections.has(field.fieldId));
+		return asked ? sectionSlug(sections.get(asked.fieldId)!) : undefined;
 	}
 
-	function rowsOf(fields: ResolvedField[]): QuestionRow[] {
-		return [...fields.filter((field) => !field.note), ...fields.filter((field) => field.note)].map((field) => row(field));
+	function valueOf(field: ResolvedField): string {
+		return detail.erasedAt ? 'Erased' : resolvedFieldValueText(field);
 	}
 
-	function archivedCount(fields: ResolvedField[]): number {
-		return fields.filter((field) => field.note).length;
+	function ordered(fields: ResolvedField[]): ResolvedField[] {
+		return [...fields.filter((field) => !field.note), ...fields.filter((field) => field.note)];
 	}
+
+	const isUnanswered = (group: ResolvedFieldGroup) => group.fields.every((field) => field.note || !resolvedFieldValueText(field));
 </script>
 
-{#snippet changeAction(row: QuestionRow)}
-	<Link
-		href={row.href!}
-		label="Change"
-		ariaLabel="Change {row.changes}"
-		variant="secondary"
-		onClick={() => holdChangeFocus(row.slug!)}
-	/>
+{#snippet edit(group: ResolvedFieldGroup, name: string)}
+	{@const slug = slugOf(group)}
+	{#if slug}
+		{@const verb = isUnanswered(group) ? 'Answer' : 'Edit'}
+		<Link
+			href={detailsChangeHref(practiceId, clientId, slug)}
+			label={verb}
+			ariaLabel="{verb} {name}"
+			onClick={() => holdChangeFocus(slug)}
+		/>
+	{/if}
 {/snippet}
 
-{#if groups.length === 0}
-	<EmptyState
-		message="Your Practice asks no questions of its own yet."
-		action={canAddQuestion
-			? { label: 'Add a question', href: resolve('/practices/[practiceId]/settings/client-fields', { practiceId }) }
-			: undefined}
-	/>
-{:else}
-	<Text text="The questions {practiceName} asks about every Client." />
-	{#if isEditable && counts.given < counts.total}
-		<Text text="{counts.given} of {counts.total} questions answered." />
-	{/if}
-	{#if isRunShown}
-		<div><Link href={detailsHref(practiceId, clientId)} label={runLabel} variant="outline" /></div>
+<section class="questions" id="practice-questions" aria-labelledby="practice-questions-heading"><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+	<div class="head">
+		<Heading level={3} variant="card" text="Practice questions" id="practice-questions-heading" />
+		{#if groups.length === 0}
+			{#if canAddQuestion}
+				<Link href={resolve('/practices/[practiceId]/settings/client-fields', { practiceId })} label="Add a question" />
+			{/if}
+		{:else if !groups[0]!.heading}
+			{@render edit(groups[0]!, 'Practice questions')}
+		{/if}
+	</div>
+	{#if groups.length === 0}
+		<p class="quiet">No questions yet</p>
 	{/if}
 	{#each groups as group, index (index)}
+		{@const slug = slugOf(group)}
 		{#if group.heading}
-			<Heading level={3} variant="card" text={group.heading} />
+			<div class="head">
+				<Heading level={4} variant="card" text={group.heading} />
+				{@render edit(group, group.heading)}
+			</div>
 		{/if}
-		{@const rows = rowsOf(group.fields)}
-		{#if saved && rows.some((row) => row.slug === saved.slug)}
+		{#if saved && slug === saved.slug}
 			<Notice variant="status" message={saved.message} isFocusedOnAppear />
 		{/if}
-		<SummaryList {rows} action={changeAction}>
-			{#snippet value(row)}
-				{#if row.blankLabel}
-					<Link
-						href={row.href!}
-						label="Add an answer"
-						ariaLabel="Add an answer: {row.blankLabel}"
-						onClick={() => holdChangeFocus(row.slug!)}
-					/>
-				{:else}
-					{row.value}
-				{/if}
-			{/snippet}
-		</SummaryList>
-		{#if archivedCount(group.fields) > 0}
-			<Text
-				tone="variant"
-				text={archivedCount(group.fields) === 1
-					? `Your Practice no longer asks this. ${name}'s answer is kept.`
-					: `Your Practice no longer asks these. ${name}'s answers are kept.`}
-			/>
+		{@const answered = ordered(group.fields).filter((field) => field.note || valueOf(field))}
+		{@const open = group.fields.filter((field) => !field.note && !valueOf(field))}
+		{#if answered.length > 0}
+			<dl>
+				{#each answered as field (field.fieldId)}
+					{@const value = valueOf(field)}
+					<div>
+						<dt>{field.label}</dt>
+						<dd class:quiet={!value}>
+							{value || 'Not answered'}
+							{#if field.note}<span class="note">No longer asked</span>{/if}
+						</dd>
+					</div>
+				{/each}
+			</dl>
+		{/if}
+		{#if open.length > 0}
+			<p class="quiet">Not answered: {open.map((field) => field.label).join(', ')}</p>
 		{/if}
 	{/each}
-{/if}
+</section>
+
+<style>
+	@layer components {
+		.questions {
+			display: grid;
+			gap: var(--space-4);
+			align-content: start;
+			min-inline-size: 0;
+		}
+
+		.head {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-1) var(--space-4);
+			min-block-size: var(--hit-target-min);
+			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
+		}
+
+		dl {
+			display: grid;
+			gap: var(--space-4);
+			margin: 0;
+		}
+
+		dt {
+			color: var(--color-on-surface-variant);
+			overflow-wrap: anywhere;
+		}
+
+		dd {
+			margin: 0;
+			font-weight: var(--font-weight-medium);
+			overflow-wrap: anywhere;
+		}
+
+		.quiet,
+		.note {
+			color: var(--color-on-surface-variant);
+			font-weight: var(--font-weight-normal);
+		}
+
+		p {
+			margin: 0;
+		}
+
+		.note {
+			display: block;
+		}
+	}
+</style>

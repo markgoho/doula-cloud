@@ -15,10 +15,10 @@
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import { detailsChangeHref, detailsHref } from './details/details.js';
 	import { FAMILY_NAME_ID, PREFERRED_NAME_ID } from '../questions/questionJourney.js';
-	import { detailsGiven, mailHref, mapsHref } from './clientSections.js';
+	import { detailsGiven, mapsHref } from './clientSections.js';
 
 	interface DetailRow extends SummaryListRow {
-		kind?: 'blank' | 'email' | 'phone' | 'address' | 'portal';
+		kind?: 'blank' | 'phone' | 'address' | 'portal';
 		slug?: string;
 		href?: string;
 		addLabel?: string;
@@ -92,7 +92,7 @@
 	]);
 
 	const reach = $derived([
-		{ ...row('Email address', detail.email, 'email', 'email address', 'Add an email address'), ...(detail.email && !detail.erasedAt && { kind: 'email' as const }) },
+		row('Email address', detail.email, 'email', 'email address', 'Add an email address'),
 		{ ...row('Phone number', formatPhoneNumber(detail.phone), 'phone', 'phone number', 'Add a phone number'), ...(textHref && { kind: 'phone' as const }) },
 		{ label: 'Client sign-in', value: '', kind: 'portal' as const }
 	] as DetailRow[]);
@@ -173,9 +173,6 @@
 		<Link href={row.href!} label={row.addLabel!} onClick={() => holdChangeFocus(row.slug!)} />
 	{:else if row.kind === 'portal'}
 		{@render portalWords()}
-	{:else if row.kind === 'email'}
-		{row.value}
-		<div><Link href={mailHref(detail.email)} label="Write an email" ariaLabel="Write an email to {name}" /></div>
 	{:else if row.kind === 'phone'}
 		{row.value}
 		<div><Link href={textHref!} label="Send a text" ariaLabel="Send a text to {name}" /></div>

@@ -5,6 +5,10 @@
 		isLoading?: boolean;
 		isFailed?: boolean;
 		isSectionList?: boolean;
+		/**
+		The open page's own skeleton, through `pendingSections` and `pendingSummary` (#3615).
+		*/
+		isShaped?: boolean;
 		isRecordPage?: boolean;
 		pickedSection?: string;
 	}
@@ -16,6 +20,7 @@
 	 */
 	export const variants: readonly DemoVariant<Properties>[] = [
 		{ name: 'Record detail, loading', props: { isLoading: true } },
+		{ name: 'Record detail, open page, loading in its own shape', props: { isLoading: true, isShaped: true } },
 		{ name: 'Record detail, failed, with a way to try again', props: { isFailed: true } },
 		{ name: 'Record detail, section list', props: { isSectionList: true } },
 		{
@@ -42,6 +47,7 @@
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 
 	interface Visit {
 		date: string;
@@ -83,7 +89,7 @@
 
 	const noop = () => {};
 
-	let { isLoading = false, isFailed = false, isSectionList = false, isRecordPage = false, pickedSection }: Properties = $props();
+	let { isLoading = false, isFailed = false, isSectionList = false, isRecordPage = false, isShaped = false, pickedSection }: Properties = $props();
 
 	const read = $derived.by((): PageReadState | undefined => {
 		if (isFailed) return { status: 'failed', message: 'We could not load this Client\'s record.' };
@@ -166,6 +172,18 @@
 	</stack-l>
 {/snippet}
 
+{#snippet invoicesAside()}
+	<Link href="#invoices" label="All Invoices" />
+{/snippet}
+
+{#snippet shapedSummary()}
+	<Skeleton variant="text" lines={1} />
+{/snippet}
+
+{#snippet shapedSections()}
+	<Skeleton variant="text" lines={4} />
+{/snippet}
+
 {#snippet invoicesSection()}
 	<!-- An empty section keeps its heading and places its own EmptyState
 	     (#2015). -->
@@ -191,6 +209,8 @@
 		{ label: 'Doulas', words: 'Given Family, Given Family', isGrowing: true }
 	]}
 	{actions}
+	pendingSummary={isShaped ? shapedSummary : undefined}
+	pendingSections={isShaped ? shapedSections : undefined}
 	sectionList={isSectionList
 		? {
 				picked,
@@ -226,6 +246,7 @@
 			heading: 'Invoices',
 			isHome: true,
 			content: invoicesSection,
+			aside: invoicesAside,
 			icon: 'receipt',
 			state: { words: '$4,250.00 overdue since Nov 1', tone: 'error' }
 		}

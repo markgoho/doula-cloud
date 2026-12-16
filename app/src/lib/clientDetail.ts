@@ -87,6 +87,14 @@ export interface RecordEngagement extends EngagementSummary {
 	pregnancyEndedOn?: string;
 	doulas?: EngagementDoula[];
 	contract?: EngagementContract;
+	/**
+	The soonest Visit to come, absent on ended care and with none booked.
+	*/
+	nextVisitAt?: string;
+	/**
+	The Client's Messages since the last Staff one on its thread.
+	*/
+	newMessages?: number;
 	owedCents?: number;
 	overdueCents?: number;
 	oldestOverdueDays?: number;

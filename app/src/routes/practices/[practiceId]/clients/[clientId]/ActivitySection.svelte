@@ -22,6 +22,10 @@
 		staffId: string;
 		mergedFrom: readonly MergedRecord[];
 		zoneNote: string | undefined;
+		/**
+		 * The newest few only, with no Load more: the record's own page, until All activity is asked for.
+		 */
+		limit?: number;
 		onRetry: () => void;
 		onLoadMore: () => void;
 	}
@@ -38,6 +42,7 @@
 		staffId,
 		mergedFrom,
 		zoneNote,
+		limit,
 		onRetry,
 		onLoadMore
 	}: Properties = $props();
@@ -67,13 +72,13 @@
 {:else}
 	<ActivityLog
 		timeZone={zone}
-		lines={entries.map((entry) => ({
+		lines={(limit === undefined ? entries : entries.slice(0, limit)).map((entry) => ({
 			at: entry.at,
 			icon: activityIconFor(entry),
 			text: activityWords(entry),
 			who: actorWords(entry.actorName, entry.actorStaffId, staffId),
 			lists: activityFactLists(entry)
 		}))}
-		more={{ hasMore, isLoading: isLoadingMore, error: loadMoreError, onLoadMore }}
+		more={limit === undefined ? { hasMore, isLoading: isLoadingMore, error: loadMoreError, onLoadMore } : undefined}
 	/>
 {/if}

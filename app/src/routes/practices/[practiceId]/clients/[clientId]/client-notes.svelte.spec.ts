@@ -39,6 +39,7 @@ interface SetupOptions {
 	staffId?: string;
 	width?: number;
 	write?: () => Promise<Response>;
+	isFormOpen?: boolean;
 }
 
 interface Calls {
@@ -57,7 +58,8 @@ async function setup({
 	canAdd,
 	staffId,
 	width = 1440,
-	write
+	write,
+	isFormOpen = true
 }: SetupOptions = {}) {
 	await testPage.viewport(width, 900);
 	const calls: Calls[] = [];
@@ -71,6 +73,7 @@ async function setup({
 		return Promise.resolve(jsonResponse(first, readStatus));
 	});
 	await render(NotesSection, { practiceId, clientId, zone: 'America/New_York', canAdd, staffId });
+	if (canAdd !== false && isFormOpen) await testPage.getByRole('button', { name: 'Add a note' }).click();
 	return { calls };
 }
 
@@ -135,21 +138,23 @@ describe('reading the notes', () => {
 		expect(testPage.getByRole('button', { name: 'Remove' }).elements()).toHaveLength(1);
 	});
 
-	it('leaves the empty pane to the Add box and its one hint, with no second line saying there is nothing', async () => {
-		await setup({ first: { items: [], hasMore: false } });
+	it('says No notes, with Add a note beside the heading that opens the box and its one hint', async () => {
+		await setup({ first: { items: [], hasMore: false }, isFormOpen: false });
 
-		await expect.element(testPage.getByRole('status', { name: 'Loading the notes' })).not.toBeInTheDocument();
-		await expect.element(field('Add a note')).toBeVisible();
+		await expect.element(testPage.getByText('No notes', { exact: true })).toBeVisible();
+		await expect.element(field('Add a note')).not.toBeInTheDocument();
+		await testPage.getByRole('button', { name: 'Add a note' }).click();
+		await expect.element(field('Add a note')).toHaveFocus();
 		await expect.element(testPage.getByText(WHO_READS)).toBeVisible();
-		await expect.element(testPage.getByText('No notes', { exact: false })).not.toBeInTheDocument();
-		await expect.element(testPage.getByText('Write down what the next Doula', { exact: false })).not.toBeInTheDocument();
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(testPage.getByRole('button', { name: 'Add a note' })).toHaveFocus();
 	});
 
 	it.each([375, 320])('takes a label and a short hint before the Add box at %ipx', async (width) => {
 		await setup({ first: { items: [], hasMore: false }, width });
 		await expect.element(field('Add a note')).toBeVisible();
 
-		const label = testPage.getByText('Add a note', { exact: true }).element();
+		const label = document.querySelector('label')!;
 		const hint = testPage.getByText(WHO_READS).element();
 		const box = field('Add a note').element();
 
@@ -343,7 +348,7 @@ describe('adding a note', () => {
 
 		await expect.element(testPage.getByText('Note added.')).toBeVisible();
 		await expect.element(testPage.getByText('Wants the doula to call before the birth.', { exact: true }).first()).toBeVisible();
-		await expect.element(field('Add a note')).toHaveValue('');
+		await expect.element(field('Add a note')).not.toBeInTheDocument();
 		expect(calls.at(-1)).toEqual({
 			method: 'POST',
 			path: base,
@@ -489,7 +494,7 @@ describe('changing a note', () => {
 	});
 
 	it('keeps the words and returns focus to Change on Cancel', async () => {
-		const { calls } = await setup();
+		const { calls } = await setup({ isFormOpen: false });
 		await button('Change').click();
 		await field('Change note').fill('Never saved.');
 		await button('Cancel').click();
@@ -577,7 +582,7 @@ describe('removing a note', () => {
 	});
 
 	it('keeps the note when the reader cancels', async () => {
-		const { calls } = await setup();
+		const { calls } = await setup({ isFormOpen: false });
 		await button('Remove').click();
 		await button('Cancel').click();
 

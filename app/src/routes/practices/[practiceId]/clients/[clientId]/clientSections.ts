@@ -11,231 +11,169 @@ import { joinList } from '#lib/clientOutcomes.js';
 import { callHref, formatAddress } from '#lib/contactDetails.js';
 import {
 	formatCalendarDay,
+	formatCalendarDayThisYear,
 	formatClientSince,
-	formatInstant,
 	formatInstantThisYear,
-	formatPostpartum,
+	formatNextVisit,
 	weeksAlong
 } from '#lib/dates.js';
-import { birthOutcomeLabel, carePhaseWords, engagementStatusText } from '#lib/engagementDetail.js';
-import { kindLabel, kindsBirthFirst } from '#lib/engagementRequest.js';
+import { birthOutcomeLabel, engagementStatusText } from '#lib/engagementDetail.js';
+import { kindLabel } from '#lib/engagementRequest.js';
 import { formatAmount } from '#lib/invoice.js';
 import { personWords } from '#lib/onCall.js';
-export interface FactCell {
-	lines: string[];
-	badge?: string;
-	note?: string;
-}
-
-export interface HeaderFacts {
-	care: FactCell & { label: 'Care' | 'Record' };
-	doula?: FactCell;
-	owed?: FactCell;
-	since?: string;
-}
+import { partsIn } from '#lib/zonedTime.js';
 
 export interface CardRow {
 	label: string;
 	value: string;
-	badge?: { label: string; variant: 'error' | 'warning' };
 }
 
-const lower = (kind: string) => kindLabel(kind).toLowerCase();
+export interface CareFact {
+	label: string;
+	icon: IconName;
+	value: string;
+	tone?: 'attention' | 'overdue';
+}
+
+export interface CareDoor {
+	label: string;
+	section: string;
+	icon: IconName;
+}
+
+export interface CareCardShape {
+	kind: string;
+	status: string;
+	line?: string;
+	due?: { month: string; day: number; datetime: string };
+	icon: IconName;
+	facts: CareFact[];
+	doors: CareDoor[];
+}
 
 export function isUnderWay(engagement: RecordEngagement): boolean {
 	return engagement.status !== 'completed';
 }
 
-export function orderedCare(engagements: readonly RecordEngagement[]): RecordEngagement[] {
-	const newestFirst = engagements.toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-	return [...newestFirst.filter((piece) => isUnderWay(piece)), ...newestFirst.filter((piece) => !isUnderWay(piece))];
+function newestFirst(engagements: readonly RecordEngagement[]): RecordEngagement[] {
+	return engagements.toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
+export function currentCare(engagements: readonly RecordEngagement[]): RecordEngagement[] {
+	return newestFirst(engagements).filter((piece) => isUnderWay(piece));
+}
+
+export function pastCare(engagements: readonly RecordEngagement[]): RecordEngagement[] {
+	return newestFirst(engagements).filter((piece) => !isUnderWay(piece));
 }
 
 function daysOverdue(days: number): string {
 	return `${days} ${days === 1 ? 'day' : 'days'} overdue`;
 }
 
-function careCell(detail: ClientDetail): FactCell {
-	const underWay = orderedCare(detail.engagements).filter((piece) => isUnderWay(piece));
-	if (underWay.length > 0) {
-		return { lines: underWay.map((piece) => `${kindLabel(piece.kind)}, ${engagementStatusText(piece.status)}`) };
-	}
-	const waiting = detail.requests?.waiting ?? [];
-	if (waiting.length > 0) {
-		const kinds = kindsBirthFirst(waiting.map((request) => request.kind)).map((kind, index) =>
-			index === 0 ? kindLabel(kind) : lower(kind)
-		);
-		return { lines: [`${joinList(kinds)} asked for`] };
-	}
-	return { lines: [detail.engagements.length === 0 ? 'No care yet' : 'No care under way'] };
-}
-
-function doulaNames(piece: RecordEngagement): string {
-	return joinList((piece.doulas ?? []).map((doula) => doula.name)) || 'No Doula yet';
-}
-
-function doulaCell(detail: ClientDetail): FactCell | undefined {
-	const underWay = orderedCare(detail.engagements).filter((piece) => isUnderWay(piece));
-	if (underWay.length === 0) return undefined;
-	return {
-		lines:
-			underWay.length === 1
-				? [doulaNames(underWay[0]!)]
-				: underWay.map((piece) => `${kindLabel(piece.kind)}: ${doulaNames(piece)}`)
-	};
-}
-
-function owedWhose(detail: ClientDetail, zone: string): string | undefined {
-	const owing = detail.engagements.filter((piece) => (piece.owedCents ?? 0) > 0);
-	if (owing.every((piece) => isUnderWay(piece))) return undefined;
-	if (owing.length > 1) return `across ${owing.length} pieces of care`;
-	const only = owing[0]!;
-	const endedOfKind = detail.engagements.filter((piece) => piece.kind === only.kind && !isUnderWay(piece));
-	const day = endedOfKind.length > 1 && only.endedAt ? ` ${formatInstant(only.endedAt, zone)}` : '';
-	return `on the ${lower(only.kind)} care that ended${day}`;
-}
-
-function owedCell(detail: ClientDetail, zone: string): FactCell | undefined {
-	if (!detail.owed || detail.engagements.length === 0) return undefined;
-	const { cents, oldestOverdueDays } = detail.owed;
-	if (cents === 0) return { lines: ['Nothing owed'] };
-	return {
-		lines: [formatAmount(cents)],
-		badge: oldestOverdueDays > 0 ? daysOverdue(oldestOverdueDays) : undefined,
-		note: owedWhose(detail, zone)
-	};
-}
-
-export function headerFacts(detail: ClientDetail, zone: string, options: { showDoula: boolean }): HeaderFacts {
-	const since = detail.createdAt ? formatClientSince(detail.createdAt, zone) : undefined;
-	if (detail.erasedAt) {
-		return { care: { label: 'Record', lines: [`Erased ${formatInstant(detail.erasedAt, zone)}`] }, since };
-	}
-	return {
-		care: { label: 'Care', ...careCell(detail) },
-		doula: options.showDoula ? doulaCell(detail) : undefined,
-		owed: owedCell(detail, zone),
-		since
-	};
-}
-
-function wholeMonths(from: string, to: string): number {
-	const start = new Date(from);
-	const end = new Date(to);
-	const months = (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth();
-	return end.getUTCDate() < start.getUTCDate() ? months - 1 : months;
-}
-
-function gapWords(months: number): string {
-	if (months >= 24) return `about ${Math.round(months / 12)} years`;
-	return `${months} ${months === 1 ? 'month' : 'months'}`;
-}
-
-const COUNT_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
-
-function lead(piece: RecordEngagement): string {
-	const kind = kindLabel(piece.kind);
-	return isUnderWay(piece) ? `${kind} care is ${carePhaseWords(piece.status)}` : `${kind} care has ended`;
-}
-
-function endedWords(piece: RecordEngagement, newest: RecordEngagement): string {
-	if (!piece.endedAt) return `${lower(piece.kind)} ended`;
-	const gap = wholeMonths(piece.endedAt, newest.createdAt);
-	return gap >= 1 ? `${lower(piece.kind)} ended ${gapWords(gap)} earlier` : `${lower(piece.kind)} ended just before`;
-}
-
-export function careStateLine(engagements: readonly RecordEngagement[]): string | undefined {
-	const pieces = orderedCare(engagements);
-	const [newest, previous] = pieces;
-	if (!newest) return undefined;
-	if (!previous) return undefined;
-	if (pieces.length > 2) {
-		const before = pieces.slice(1).map((piece) => endedWords(piece, newest));
-		const count = COUNT_WORDS[before.length] ?? String(before.length);
-		return `${lead(newest)}. ${count} pieces of care before it: ${before.join(', ')}.`;
-	}
-	const gap = previous.endedAt ? wholeMonths(previous.endedAt, newest.createdAt) : 0;
-	if (previous.endedAt && !isUnderWay(previous) && gap >= 1) {
-		return `${lead(newest)}. The ${lower(previous.kind)} care before it ended ${gapWords(gap)} earlier.`;
-	}
-	return `${lead(newest)}, following the ${lower(previous.kind)} care.`;
-}
-
-export function pieceStrip(piece: RecordEngagement, zone: string) {
-	if (isUnderWay(piece)) {
-		return {
-			hue: 'accent' as const,
-			icon: 'hand-heart' as IconName,
-			status: engagementStatusText(piece.status),
-			day: `since ${formatInstant(piece.createdAt, zone)}`
-		};
-	}
-	return {
-		hue: 'neutral' as const,
-		icon: (piece.birthOutcome === 'loss' ? 'bookmark-simple' : 'check') as IconName,
-		status: 'Ended',
-		day: piece.endedAt ? formatInstant(piece.endedAt, zone) : undefined
-	};
-}
-
-function contractRow(piece: RecordEngagement, zone: string): CardRow {
-	const contract = piece.contract;
-	if (!contract) return { label: 'Contract', value: 'No Contract yet' };
-	if (contract.state === 'signed') {
-		return { label: 'Contract', value: `Signed ${formatInstant(contract.signedAt, zone)}` };
-	}
-	if (contract.state === 'sent') {
-		return { label: 'Contract', value: `Sent ${formatInstantThisYear(contract.sentAt, zone)}, not signed` };
-	}
-	if (contract.state === 'voided') {
-		return { label: 'Contract', value: contract.voidedByErasure ? 'Voided by erasure' : 'Voided' };
-	}
-	return { label: 'Contract', value: 'Drafted, not sent', badge: { label: 'Needs sending', variant: 'warning' } };
-}
-
-function dueRow(piece: RecordEngagement, zone: string): CardRow | undefined {
+function careLine(piece: RecordEngagement, zone: string, now: Date): string {
 	if (piece.birthOutcome === 'live_birth' && piece.pregnancyEndedOn) {
-		const day = formatCalendarDay(piece.pregnancyEndedOn);
-		return { label: 'Born', value: isUnderWay(piece) ? `${day} (${formatPostpartum(piece.pregnancyEndedOn, zone)})` : day };
+		return `Born ${formatCalendarDayThisYear(piece.pregnancyEndedOn, zone, now)}`;
 	}
-	if (piece.birthOutcome || !piece.dueDate) return undefined;
-	return dueOn(piece.dueDate, zone);
+	if (piece.birthOutcome === 'loss') {
+		return piece.pregnancyEndedOn ? `Pregnancy ended ${formatCalendarDayThisYear(piece.pregnancyEndedOn, zone, now)}` : 'Pregnancy ended';
+	}
+	if (piece.birthOutcome) return birthOutcomeLabel(piece.birthOutcome);
+	if (piece.dueDate) {
+		const weeks = weeksAlong(piece.dueDate, zone, now);
+		const day = formatCalendarDayThisYear(piece.dueDate, zone, now);
+		return weeks === undefined ? `Due ${day}` : `${weeks} weeks, due ${day}`;
+	}
+	return `Since ${formatInstantThisYear(piece.createdAt, zone, now)}`;
+}
+
+function contractFact(piece: RecordEngagement, zone: string): CareFact {
+	const contract = piece.contract;
+	const fact = (value: string, tone?: CareFact['tone']): CareFact => ({ label: 'Contract', icon: 'signature', value, ...(tone && { tone }) });
+	if (!contract) return fact('No Contract yet');
+	switch (contract.state) {
+		case 'signed': {
+			return fact(`Contract signed ${formatInstantThisYear(contract.signedAt, zone)}`);
+		}
+		case 'sent': {
+			return fact(`Contract sent ${formatInstantThisYear(contract.sentAt, zone)}, not signed`);
+		}
+		case 'voided': {
+			return fact(contract.voidedByErasure ? 'Contract voided by erasure' : 'Contract voided');
+		}
+		default: {
+			return fact('Contract not sent', 'attention');
+		}
+	}
+}
+
+export function owedWords(piece: RecordEngagement, zone: string): { value: string; tone?: 'overdue' } | undefined {
+	if (piece.owedCents === undefined) return undefined;
+	if (piece.owedCents === 0) return { value: 'Nothing owed' };
+	if ((piece.overdueCents ?? 0) > 0 && piece.oldestOverdueDays) {
+		return { value: `${formatAmount(piece.owedCents)}, ${daysOverdue(piece.oldestOverdueDays)}`, tone: 'overdue' };
+	}
+	const due = piece.owedDueAt ? `, due ${formatInstantThisYear(piece.owedDueAt, zone)}` : ' owed';
+	return { value: `${formatAmount(piece.owedCents)}${due}` };
+}
+
+function visitWords(piece: RecordEngagement, zone: string, now: Date): string {
+	if (!piece.nextVisitAt) return 'No Visit booked';
+	const when = formatNextVisit(piece.nextVisitAt, zone, now);
+	return `Visit ${/^(Today|Tomorrow)/.test(when) ? when.charAt(0).toLowerCase() + when.slice(1) : when}`;
+}
+
+export function careCard(piece: RecordEngagement, zone: string, options: { isDoulaShown: boolean }, now: Date = new Date()): CareCardShape {
+	const isBirthAhead = piece.kind === 'birth' && !piece.birthOutcome && piece.dueDate !== undefined;
+	const facts: CareFact[] = [];
+	if (options.isDoulaShown) {
+		facts.push({ label: 'Doula', icon: 'hand-heart', value: joinList((piece.doulas ?? []).map((doula) => doula.name)) || 'No Doula yet' });
+	}
+	facts.push({ label: 'Next Visit', icon: 'calendar-blank', value: visitWords(piece, zone, now) }, contractFact(piece, zone));
+	const owed = owedWords(piece, zone);
+	if (owed) facts.push({ label: 'Owed', icon: 'receipt', ...owed });
+	const newMessages = piece.newMessages ?? 0;
+	const doors: CareDoor[] = [
+		{ label: newMessages > 0 ? `Messages, ${newMessages} new` : 'Messages', section: 'messages', icon: 'chat-circle' },
+		...(piece.kind === 'birth' ? [{ label: 'Birth Plan', section: 'birth-plan', icon: 'clipboard-text' as IconName }] : []),
+		{ label: 'Care Plan', section: 'care-plan', icon: 'notebook' }
+	];
+	let due: CareCardShape['due'];
+	if (isBirthAhead) {
+		const [year, month, day] = piece.dueDate!.split('-').map(Number);
+		due = { month: partsIn(new Date(Date.UTC(year!, month! - 1, day!, 12)), 'UTC').month, day: day!, datetime: piece.dueDate! };
+	}
+	return {
+		kind: kindLabel(piece.kind),
+		status: engagementStatusText(piece.status),
+		line: careLine(piece, zone, now),
+		due,
+		icon: piece.birthOutcome === 'loss' ? 'bookmark-simple' : 'hand-heart',
+		facts,
+		doors
+	};
+}
+
+function careSpan(piece: RecordEngagement, zone: string): string {
+	const start = formatClientSince(piece.createdAt, zone);
+	if (!piece.endedAt) return `From ${start}`;
+	const end = formatClientSince(piece.endedAt, zone);
+	if (start === end) return end;
+	const [startMonth, startYear] = start.split(' ', 2);
+	return startYear === end.split(' ', 2)[1] ? `${startMonth} to ${end}` : `${start} to ${end}`;
+}
+
+export function pastLine(piece: RecordEngagement, zone: string, options: { isDoulaShown: boolean }): { words: string; owed?: { value: string; tone?: 'overdue' } } {
+	const parts = [careSpan(piece, zone)];
+	if (piece.birthOutcome === 'loss') parts.push('pregnancy ended');
+	if (options.isDoulaShown && (piece.doulas?.length ?? 0) > 0) parts.push(joinList(piece.doulas!.map((doula) => doula.name)));
+	const owed = owedWords(piece, zone);
+	return { words: parts.join(', '), ...(owed && piece.owedCents! > 0 && { owed }) };
 }
 
 function dueOn(dueDate: string, zone: string): CardRow {
 	const weeks = weeksAlong(dueDate, zone);
 	return { label: 'Due', value: `${formatCalendarDay(dueDate)}${weeks === undefined ? '' : ` (${weeks} weeks)`}` };
-}
-
-function outcomeRow(piece: RecordEngagement): CardRow | undefined {
-	if (!piece.birthOutcome || piece.birthOutcome === 'live_birth') return undefined;
-	const day = piece.pregnancyEndedOn ? `, ${formatCalendarDay(piece.pregnancyEndedOn)}` : '';
-	return { label: 'Birth outcome', value: `${birthOutcomeLabel(piece.birthOutcome)}${day}` };
-}
-
-function owesRow(piece: RecordEngagement, zone: string): CardRow | undefined {
-	if (piece.owedCents === undefined) return undefined;
-	if (piece.owedCents === 0) return { label: 'Owed', value: 'Nothing owed' };
-	if ((piece.overdueCents ?? 0) > 0 && piece.oldestOverdueDays) {
-		return {
-			label: 'Owed',
-			value: formatAmount(piece.owedCents),
-			badge: { label: daysOverdue(piece.oldestOverdueDays), variant: 'error' }
-		};
-	}
-	const due = piece.owedDueAt ? `, due ${formatInstantThisYear(piece.owedDueAt, zone)}` : '';
-	return { label: 'Owed', value: `${formatAmount(piece.owedCents)}${due}` };
-}
-
-export function cardRows(piece: RecordEngagement, zone: string, options: { showDoula: boolean }): CardRow[] {
-	const doulas = joinList((piece.doulas ?? []).map((doula) => doula.name)) || 'No Doula yet';
-	return [
-		dueRow(piece, zone),
-		outcomeRow(piece),
-		options.showDoula ? { label: 'Doula', value: doulas } : undefined,
-		contractRow(piece, zone),
-		owesRow(piece, zone)
-	].filter((row): row is CardRow => row !== undefined);
 }
 
 export function requestRows(request: EngagementRequestSummary, zone: string, readerId: string): CardRow[] {
@@ -256,12 +194,8 @@ export function requestRows(request: EngagementRequestSummary, zone: string, rea
 	return rows;
 }
 
-export function hasOverdue(detail: ClientDetail): boolean {
-	return detail.engagements.some((piece) => (piece.overdueCents ?? 0) > 0);
-}
-
-export function hasUnsentContract(detail: ClientDetail): boolean {
-	return detail.engagements.some((piece) => piece.contract?.state === 'draft');
+export function isInviteUndelivered(detail: ClientDetail, isBlocked: boolean): boolean {
+	return detail.portalInviteStatus === 'invited' && (isBlocked || detail.portalInviteDelivery === 'bounced' || detail.portalInviteDelivery === 'dead_lettered');
 }
 
 const FACT_WORDS: readonly (readonly [keys: readonly string[], words: string])[] = [

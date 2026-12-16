@@ -837,7 +837,7 @@ test("an erased Client's held records are shown, and the Owner finishes deleting
 	// The Owner erases the Client; the Medicaid claim holds what it carried.
 	await page.goto(`/practices/${practiceId}/clients/${clientId}`);
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-	await openSection(page, 'Erase data');
+	await page.getByRole('button', { name: /^Edit .*'s details$/ }).click();
 	await press(
 		page,
 		page.getByRole('button', { name: /^Erase .*'s data$/ }),
@@ -845,15 +845,14 @@ test("an erased Client's held records are shown, and the Owner finishes deleting
 	);
 	await press(
 		page,
-		page.getByRole('dialog').getByRole('button', { name: /^Erase .*'s data$/ }),
+		page.getByRole('dialog', { name: /^Erase/ }).getByRole('button', { name: /^Erase .*'s data$/ }),
 		'Confirm the erasure'
 	);
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await page.reload();
 	await expect(
-		page.getByRole('complementary', { name: 'Facts' }).locator('a[href="#held-records"]')
+		page.getByRole('heading', { level: 2, name: 'Held records', exact: true })
 	).toBeVisible();
-	await openSection(page, 'Held records');
 	await expect(page.getByText(/are kept until/)).toBeVisible();
 	await expect(
 		page.getByRole('button', { name: /^Finish deleting/ })
