@@ -15,10 +15,10 @@
 	 *
 	 * Two looks. `primary` is the filled door, with the arrow, for the one
 	 * door most readers want; the accent is spent on it and nowhere else on
-	 * the page. `secondary` is a bordered card whose name looks like every
-	 * other link in the app -- underlined, in the link color -- because a
-	 * thing that is a link should look like one (the brief's Law of
-	 * Similarity).
+	 * the page. `secondary` is a tinted card with no edge, the name in
+	 * ink and a mulberry arrow at its end, the arrow being what says it is
+	 * a door (ADR-0077). Which door comes first is the caller's choice;
+	 * the component marks none.
 	 *
 	 * `menu` is a row in a menu button's panel (#2141): the Practice
 	 * switcher's Practices, each one's name with its roles under it. The
@@ -36,13 +36,6 @@
 		description: string;
 		variant?: 'primary' | 'secondary' | 'menu';
 		current?: boolean;
-		/*
-		 * The lamp (the surface brief for `/`): the door this device used
-		 * last. The accent's tint, its edge and a line of text, so the
-		 * state is never carried by color alone, and the line is heard
-		 * after the description.
-		 */
-		lastUsed?: boolean;
 		onClick?: (event: MouseEvent) => void;
 	}
 
@@ -52,26 +45,23 @@
 		description,
 		variant = 'secondary',
 		current = false,
-		lastUsed = false,
 		onClick
 	}: Properties = $props();
 
 	const id = $props.id();
 	const nameId = `${id}-name`;
 	const descriptionId = `${id}-description`;
-	const lastUsedId = `${id}-last-used`;
 </script>
 
-<a {href} class={variant} class:last-used={lastUsed} aria-current={current ? 'page' : undefined} aria-labelledby={nameId} aria-describedby={lastUsed ? `${descriptionId} ${lastUsedId}` : descriptionId} onclick={onClick}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+<a {href} class={variant} aria-current={current ? 'page' : undefined} aria-labelledby={nameId} aria-describedby={descriptionId} onclick={onClick}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 	<span class="text">
 		<span id={nameId} class="name">{label}</span>
 		<span id={descriptionId} class="description">{description}</span>
-		{#if lastUsed}
-			<span id={lastUsedId} class="lamp">Last used on this device</span>
-		{/if}
 	</span>
 	{#if variant === 'primary'}
 		<Icon name="arrow-right" size={24} weight="light" />
+	{:else if variant === 'secondary'}
+		<span class="arrow"><Icon name="arrow-right" size={24} /></span>
 	{:else if current}
 		<span class="tick"><Icon name="check" size={16} /></span>
 	{/if}
@@ -142,11 +132,18 @@
 		}
 
 		.secondary {
-			flex-direction: column;
-			align-items: flex-start;
-			justify-content: flex-start;
 			background-color: var(--color-surface-bright);
 			color: var(--color-on-surface-variant);
+		}
+
+		.secondary .text {
+			align-self: flex-start;
+		}
+
+		.arrow {
+			display: flex;
+			flex: none;
+			color: var(--color-primary);
 		}
 
 		.secondary:hover {
@@ -154,30 +151,11 @@
 		}
 
 		.secondary .name {
-			color: var(--color-primary);
+			color: var(--color-on-surface);
 			font-size: var(--text-subheading-size);
-			font-weight: var(--text-subheading-weight);
+			font-weight: var(--font-weight-semibold);
 			line-height: var(--text-subheading-leading);
 			letter-spacing: var(--text-subheading-tracking);
-			text-decoration: underline;
-		}
-
-		.secondary:hover .name {
-			color: var(--color-primary-hover);
-		}
-
-		/* The door last used: the accent's tint and edge, no glow. */
-		.last-used {
-			background-color: var(--color-primary-container);
-		}
-
-		.lamp {
-			margin-block-start: var(--space-2);
-			color: var(--color-on-primary-container);
-			font-size: var(--text-meta-size);
-			font-weight: var(--font-weight-semibold);
-			line-height: var(--text-meta-leading);
-			letter-spacing: var(--text-meta-tracking);
 		}
 
 		.menu {

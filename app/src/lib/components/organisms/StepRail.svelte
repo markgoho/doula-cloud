@@ -352,15 +352,15 @@
 		.track {
 			display: block;
 			block-size: var(--space-1);
-			border-radius: var(--radius);
-			background-color: var(--color-surface-container);
+			border-radius: var(--radius-pill);
+			background-color: var(--color-surface-container-high);
 		}
 
 		.track-fill {
 			display: block;
 			block-size: 100%;
-			border-radius: var(--radius);
-			background-color: var(--color-on-surface-variant);
+			border-radius: var(--radius-pill);
+			background-color: var(--color-primary);
 		}
 
 		/*

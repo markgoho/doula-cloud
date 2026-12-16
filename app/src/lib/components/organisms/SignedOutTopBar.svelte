@@ -3,10 +3,8 @@
 
 	/*
 	 * The reduced bar every signed-out screen carries (#431): the lockup
-	 * alone, at the same 60px height and behind the same hairline as the
-	 * real shell. That is the whole point of it -- signing in fills the bar
-	 * in rather than making one appear, so nothing below it reflows at the
-	 * moment a person's session starts.
+	 * alone, on the soft ground with no bar behind it, as the marketing
+	 * site's own header is (ADR-0077).
 	 *
 	 * It takes no props. The Client portal's signed-out screens use it too,
 	 * and say `DoulaCloud` rather than the Practice's name: /portal/login
@@ -15,7 +13,7 @@
 	 */
 </script>
 
-<header data-shell>
+<header>
 	<BrandLockup />
 </header>
 
@@ -26,8 +24,7 @@
 			align-items: center;
 			block-size: var(--top-bar-height);
 			padding-inline: var(--page-gutter);
-			border-block-end: var(--border-thin) solid var(--color-outline-variant);
-			background-color: var(--color-surface-bright);
+			margin-block-start: var(--space-2);
 		}
 	}
 </style>

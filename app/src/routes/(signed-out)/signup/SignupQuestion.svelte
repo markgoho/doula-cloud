@@ -88,6 +88,7 @@
 	<QuestionPage
 		journey={JOURNEY_LABEL}
 		{steps}
+		isPaneled
 		backHref={backHref(stepId, isFromCheck)}
 		caption={JOURNEY_CAPTION}
 		{question}

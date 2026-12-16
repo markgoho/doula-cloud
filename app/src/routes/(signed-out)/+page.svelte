@@ -99,9 +99,22 @@
 	const title = $derived(hasNoCare ? NO_CARE_HEADING : HEADINGS[data.type]);
 
 	const greeting = greetingFor();
-	// Read once, before the first paint, like the greeting: a door never
-	// lights up after the page has drawn.
+	// Read once, before the first paint, like the greeting: the doors never
+	// swap places after the page has drawn.
 	const lastDoor = readLastDoor();
+
+	const staffDoor = {
+		name: 'staff',
+		href: resolve('/(signed-out)/login'),
+		label: 'Staff sign in',
+		description: 'For doulas, practice owners, and office staff.'
+	} as const;
+	const clientDoor = {
+		name: 'client',
+		href: resolve('/portal/(signed-out)/login'),
+		label: 'Client sign in',
+		description: PORTAL_DOOR_LINE
+	} as const;
 
 	/*
 	 * The door out of a session that leads nowhere (#1116). Not extracted
@@ -148,20 +161,14 @@
 	-->
 	<stack-l space="var(--space-6)">
 		<grid-l min="var(--door-min)" space="var(--space-4)">
-			<DoorLink
-				href={resolve('/(signed-out)/login')}
-				label="Staff sign in"
-				description="For doulas, practice owners, and office staff."
-				lastUsed={lastDoor === 'staff'}
-				onClick={() => rememberDoor('staff')}
-			/>
-			<DoorLink
-				href={resolve('/portal/(signed-out)/login')}
-				label="Client sign in"
-				description={PORTAL_DOOR_LINE}
-				lastUsed={lastDoor === 'client'}
-				onClick={() => rememberDoor('client')}
-			/>
+			{#each lastDoor === 'client' ? [clientDoor, staffDoor] : [staffDoor, clientDoor] as door (door.name)}
+				<DoorLink
+					href={door.href}
+					label={door.label}
+					description={door.description}
+					onClick={() => rememberDoor(door.name)}
+				/>
+			{/each}
 		</grid-l>
 		<!-- ADR-0042: signup grants three Credits with no card, one per Engagement. -->
 		<p class="new-here">
@@ -231,7 +238,7 @@
 {/snippet}
 
 {#if data.type === 'signed-out'}
-	<LandingPage {title} {greeting} lede="Welcome to DoulaCloud." content={doors} />
+	<LandingPage {title} {greeting} content={doors} />
 {:else}
 	<EntryPage {title} {content} />
 {/if}

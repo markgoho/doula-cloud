@@ -89,6 +89,11 @@
 		 */
 		declaration?: Snippet;
 		actions: Snippet;
+		/**
+		 * Sets the page in a calm panel on the ground, for the screens a
+		 * person meets before there is a Practice around them (ADR-0077).
+		 */
+		isPaneled?: boolean;
 	}
 
 	let {
@@ -101,7 +106,8 @@
 		errorSummary,
 		sections,
 		declaration,
-		actions
+		actions,
+		isPaneled = false
 	}: Properties = $props();
 </script>
 
@@ -114,6 +120,8 @@
 				<stack-l space="var(--space-6)">
 					<BackLink href={backHref} />
 
+					<div class:panel={isPaneled}>
+					<stack-l space="var(--space-6)">
 					<!--
 						In the column, under Back and over the title: the same
 						place and the same shape as on every question page of
@@ -201,6 +209,8 @@
 					{/if}
 
 					<cluster-l space="var(--space-4)" align="center">{@render actions()}</cluster-l>
+					</stack-l>
+					</div>
 				</stack-l>
 		</div>
 	</center-l>
@@ -219,6 +229,12 @@
 		.column {
 			max-inline-size: var(--form-max);
 			margin-inline: 0;
+		}
+
+		.panel {
+			padding: var(--space-6);
+			border-radius: var(--radius-panel);
+			background-color: var(--color-surface-bright);
 		}
 
 		.group-heading {

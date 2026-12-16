@@ -31,7 +31,7 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
-	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
+	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import UnusableLink from '#lib/components/molecules/UnusableLink.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 	import { LINK_NOT_COMPLETE } from '#lib/formErrors.js';
@@ -55,22 +55,26 @@
 	let isDeclineDialogOpen = $state(false);
 
 	/*
-	 * The Offer's facts, through `SummaryList` (#2021). #230: she opens
+	 * The Offer's facts, through `RecordFacts` (ADR-0077): the due date and
+	 * the fee say what they are, so they carry an icon and no visible label;
+	 * the initial and the area are bare values, so they keep theirs. #230: she opens
 	 * the link in March and gets a closed offer, not the Client's due
 	 * date. The BFF stops serving these once the Offer is terminal; the
 	 * page stops asking for their row.
 	 */
-	function offerFacts(shown: PreAccountOffer): SummaryListRow[] {
-		const rows: SummaryListRow[] = [];
+	function offerFacts(shown: PreAccountOffer): RecordFact[] {
+		const facts: RecordFact[] = [];
 		if (shown.state === 'offered') {
-			rows.push(...clientFactRows(shown));
+			for (const row of clientFactRows(shown)) {
+				facts.push(row.label === 'Due date' ? { ...row, icon: 'calendar-blank' } : row);
+			}
 		}
-		rows.push({ label: 'Fee', value: formatFee(shown.amountCents) });
+		facts.push({ label: 'Fee', value: formatFee(shown.amountCents), icon: 'hand-coins' });
 		if (shown.terms) {
-			rows.push({ label: 'Terms', value: shown.terms });
+			facts.push({ label: 'Terms', value: shown.terms });
 		}
-		rows.push({ label: 'Status', value: offerStateLabels[shown.state] });
-		return rows;
+		facts.push({ label: 'Status', value: offerStateLabels[shown.state] });
+		return facts;
 	}
 	const submission = new FormSubmission();
 
@@ -176,12 +180,18 @@
 			<Button label="Open offer" type="submit" loading={submission.isSubmitting} />
 		</StackedForm>
 	{:else}
-		<SummaryList rows={offerFacts(offer)} />
+		<RecordFacts facts={offerFacts(offer)} arrangement="card" />
 
 		{#if offer.state === 'offered'}
 			<Text text="Accepting this work means joining the Practice, so that the Offer can be recorded in your name." tone="variant" />
-			<Link href={`${resolve('/(signed-out)/accept-invite')}?token=${encodeURIComponent(token)}`} label="Join and accept" />
-			<Button label="Decline" variant="destructive" onClick={() => (isDeclineDialogOpen = true)} />
+			<cluster-l space="var(--space-4)" align="center">
+				<Link
+					href={`${resolve('/(signed-out)/accept-invite')}?token=${encodeURIComponent(token)}`}
+					label="Join and accept"
+					variant="start"
+				/>
+				<Button label="Decline" variant="destructive" onClick={() => (isDeclineDialogOpen = true)} />
+			</cluster-l>
 			<ConfirmDialog
 				bind:open={isDeclineDialogOpen}
 				title="Decline this offer"

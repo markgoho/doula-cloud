@@ -363,6 +363,7 @@
 				alt="QR code for setting up two-factor authentication in an authenticator app"
 				width="200"
 				height="200"
+				class="qr"
 			/>
 			<Text text="Can't scan the code? Enter this key into your authenticator app instead:" />
 			<!--
@@ -370,7 +371,7 @@
 				same device she is reading the screen on cannot scan her own
 				screen, so this is the one alternative path -- #606's own AC.
 			-->
-			<p><code>{secretKey}</code></p>
+			<p><code class="key">{secretKey}</code></p>
 			<TotpCodeField id={codeId} value={code} onInput={(value) => (code = value)} error={submission.errorFor(codeId)} />
 			<Button type="submit" label="Confirm and turn on" loading={submission.isSubmitting} />
 		</StackedForm>
@@ -383,3 +384,26 @@
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	{content}
 />
+
+<style>
+	@layer components {
+		/* The code is drawn dark on its own white, so it scans in dark mode too. */
+		.qr {
+			display: block;
+			max-inline-size: 100%;
+			block-size: auto;
+			border-radius: var(--radius-field);
+		}
+
+		.key {
+			display: block;
+			padding: var(--space-3) var(--space-4);
+			border-radius: var(--radius-field);
+			background-color: var(--color-surface-container-high);
+			color: var(--color-on-surface);
+			font-size: var(--text-body-size);
+			overflow-wrap: anywhere;
+			user-select: all;
+		}
+	}
+</style>

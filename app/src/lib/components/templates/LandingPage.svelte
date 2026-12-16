@@ -28,7 +28,7 @@
 		/**
 		 * Follows the greeting on the line under the title.
 		 */
-		lede: string;
+		lede?: string;
 		/**
 		 * Everything under the title and its line.
 		 */
@@ -45,7 +45,7 @@
 		<stack-l space="var(--space-8)">
 			<stack-l space="var(--space-3)">
 				<Heading level={1} variant="page" text={title} />
-				<p class="lede"><span class="greeting">{greeting}</span> {lede}</p>
+				<p class="lede"><span class="greeting">{greeting}</span>{#if lede} {lede}{/if}</p>
 			</stack-l>
 			{@render content()}
 		</stack-l>

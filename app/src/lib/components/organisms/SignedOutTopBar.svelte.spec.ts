@@ -19,12 +19,8 @@ describe('SignedOutTopBar', () => {
 		await expect.element(page.getByRole('button')).not.toBeInTheDocument();
 	});
 
-	/*
-	 * The whole point of the reduced bar: it is the same height and behind
-	 * the same hairline as the real shell, so signing in fills the bar in
-	 * rather than making one appear and pushing the page down.
-	 */
-	it('is the shell height, so nothing reflows at sign-in', async () => {
+	// The bar keeps its 60px height, so the lockup sits where it always has.
+	it('is 60px tall', async () => {
 		await setup();
 
 		const banner = page.getByRole('banner');
