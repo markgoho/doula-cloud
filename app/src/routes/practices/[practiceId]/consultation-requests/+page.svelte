@@ -1,25 +1,23 @@
 <script lang="ts">
 	/*
-	 * The Consultation Requests inbox (#3177): the people who asked a
+	 * The Consultation Requests inbox (#3177, #3604): the people who asked a
 	 * Practice for a conversation through its request link and are not yet
-	 * Clients. The soonest to be deleted comes first, because that is the
-	 * request with the least time left to answer.
-	 *
-	 * The row names the person and links to the request's own page, where
-	 * the message is read and the two ways out are. The frame, the heading
-	 * and the loading and load-error states are `ListPage`'s.
+	 * Clients, the one deleted soonest first, because it has the least time
+	 * left to answer. A row is the person and when they wrote; it opens the
+	 * request, drawn as the Overview's panel draws it.
 	 */
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { formatInstant } from '#lib/dates.js';
+	import { receivedDay } from './requestView.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
-	import {
-		loadConsultationRequests,
-		type ConsultationRequestItem
-	} from '#lib/consultationRequest.js';
+	import { loadConsultationRequests, type ConsultationRequestItem } from '#lib/consultationRequest.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import Button from '#lib/components/atoms/Button.svelte';
+	import IconCircle from '#lib/components/atoms/IconCircle.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
+	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { takeOutcome } from '#lib/outcome.js';
@@ -31,19 +29,7 @@
 	});
 	const firstPage = new PageRead();
 	const outcome = takeOutcome(page.url);
-
-	const columns = [
-		{ label: 'Name', accessor: (request: ConsultationRequestItem) => request.name },
-		{ label: 'Email', accessor: (request: ConsultationRequestItem) => request.email },
-		{
-			label: 'Received',
-			accessor: (request: ConsultationRequestItem) => formatInstant(request.receivedAt, practiceTimeZone())
-		},
-		{
-			label: 'Deleted on',
-			accessor: (request: ConsultationRequestItem) => formatInstant(request.deleteOn, practiceTimeZone())
-		}
-	];
+	const now = new Date();
 
 	function requestHref(request: ConsultationRequestItem): string {
 		return resolve('/practices/[practiceId]/consultation-requests/[requestId]', {
@@ -66,16 +52,29 @@
 </script>
 
 {#snippet content()}
-	<DataTable
-		{columns}
-		rows={requests.items}
-		rowHref={requestHref}
-		hasMore={requests.hasMore}
-		onLoadMore={() => requests.loadMore()}
-		isLoadingMore={requests.isLoadingMore}
-		loadMoreError={requests.loadMoreError}
-		emptyMessage="No consultation requests are waiting."
-	/>
+	{#if requests.items.length === 0}
+		<EmptyState message="No requests waiting" />
+	{:else}
+		<stack-l space="var(--space-3)">
+			<ul>
+				{#each requests.items as request (request.requestId)}
+					<li>
+						<ListRow
+							href={requestHref(request)}
+							name={request.name}
+							status={receivedDay(request.receivedAt, practiceTimeZone(), now)}
+						>
+							{#snippet lead()}<IconCircle icon="tray" />{/snippet}
+						</ListRow>
+					</li>
+				{/each}
+			</ul>
+			{#if requests.loadMoreError}<Notice variant="error" message={requests.loadMoreError} />{/if}
+			{#if requests.hasMore}
+				<div><Button label="Show more" variant="text" loading={requests.isLoadingMore} onClick={() => requests.loadMore()} /></div>
+			{/if}
+		</stack-l>
+	{/if}
 {/snippet}
 
 <ListPage
@@ -84,3 +83,13 @@
 	read={firstPage.frame('Loading consultation requests')}
 	{content}
 />
+
+<style>
+	@layer components {
+		ul {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+	}
+</style>

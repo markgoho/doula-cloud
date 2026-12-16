@@ -31,6 +31,7 @@ const (
 	fMessage     = consultationrequest.FieldMessage
 	danaEmail    = "dana@example.com"
 	danaName     = "Dana Whitfield"
+	danaPhone    = "585-555-0147"
 	danaGiven    = "Dana"
 	typedValue   = "SENTINELNAME"
 	appOrigin    = "https://app.example"
@@ -121,7 +122,7 @@ func valid() url.Values {
 	return url.Values{
 		fName:    {danaName},
 		fEmail:   {danaEmail},
-		fPhone:   {"585-555-0147"},
+		fPhone:   {danaPhone},
 		fMessage: {"We are due in March and want a birth doula."},
 	}
 }

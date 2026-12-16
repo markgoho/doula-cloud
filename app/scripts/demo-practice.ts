@@ -32,7 +32,7 @@ import { drainOutbox, readMailbox } from '../e2e/outboxMail';
 import { API_URL, DEV_SERVER_ORIGIN } from '../e2e/ports';
 import { provisionTail, type DoulaSession, type ProvisionedClient } from '../e2e/simulation/provision';
 import { describeWorld, type SeededClient } from '../e2e/simulation/world';
-import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backdateContractNotices, backdateContracts, backdateDoulaAttached, backdateEngagementActivityToTheirCare, backdateEngagementEnd, backdateEngagementHistory, backdateEngagementRequests, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, eraseClientRecord, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readSimulatedNow, readStaffInviteToken, seedFoundingGrant, seedStartNotes, seedStripeRail, seedWorkStarted, setPortalInviteDelivery, simulatedPracticeDateAfter, suppressEmail, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
+import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backdateContractNotices, backdateContracts, backdateDoulaAttached, backdateEngagementActivityToTheirCare, backdateEngagementEnd, backdateEngagementHistory, backdateEngagementRequests, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, eraseClientRecord, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readSimulatedNow, readStaffInviteToken, seedConsultationRequest, seedFoundingGrant, seedStartNotes, seedStripeRail, seedWorkStarted, setPortalInviteDelivery, simulatedPracticeDateAfter, suppressEmail, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
 import { signInEnrolled } from '../e2e/mfa';
 import { acceptStaffInvite } from '../e2e/staffSignup';
 import type { ClientDetail } from '../src/lib/clientDetail';
@@ -1942,6 +1942,37 @@ async function findDemoPractice(request: APIRequestContext): Promise<DemoPractic
 }
 
 /**
+ * Consultation Requests waiting on the Practice (#3604), one for each way a
+ * stranger's request can stretch the screen that draws it: a long message
+ * with its own line breaks, one word, a link and markup that must print as
+ * typed, no phone, no message, and one in its last two weeks before
+ * deletion. A request arrives through the public door, which the seed
+ * cannot sign, so it is written as the database owner.
+ */
+function seedConsultationRequests(practiceId: string): void {
+	const requests = [
+		{
+			name: 'Harriet Okafor-Lindqvist',
+			email: 'harriet.okafor.lindqvist@example.com',
+			phone: '585-555-0182',
+			message:
+				"Hi! We're expecting our second in late April. Our first birth was long and I felt unheard, so this time we want someone with us from early labor.\n\nWe live in Brighton and both work days. Could we talk some evening next week?\n\nThank you,\nHarriet",
+			daysAgo: 1
+		},
+		{ name: 'Wren Castellano', email: 'wren.c@example.com', phone: '+44 20 7946 0958', message: 'Postpartum?' },
+		{
+			name: 'Sol Ibáñez',
+			email: 'sol.ibanez@example.com',
+			message: 'Saw you at https://example.com/<b>fair</b> 🌱 — are you taking March births? <script>hi</script>',
+			daysAgo: 3
+		},
+		{ name: 'Dorothea Featherstonehaugh-Whitlock', email: 'dorothea.featherstonehaugh.whitlock.family@example.com', daysAgo: 6 },
+		{ name: 'Mae Pruett', email: 'mae.pruett@example.com', phone: '(585) 555-0127', message: 'Due in May, first baby. Do you work with families on Medicaid?', daysAgo: 80 }
+	];
+	for (const fields of requests) seedConsultationRequest(practiceId, fields);
+}
+
+/**
  * Seeds the demo Practice, or finds it already there and changes nothing.
  * Safe to call against a stack in any state but a half-seeded one, which
  * it names and refuses.
@@ -1966,6 +1997,7 @@ export async function seedDemoPractice(request: APIRequestContext): Promise<Demo
 	await seedCamilleHistory(request, roster, today, camille);
 	await seedWalkStates(request, roster, today, tail, unsigned);
 	await seedClientRecordStates(request, roster, today, { camille, tessa, imani });
+	seedConsultationRequests(roster.practiceId);
 	backdateEngagementActivityToTheirCare(seedStartedAt);
 	backdateClientsToTheirCare(seedStartedAt);
 	return { practiceId: roster.practiceId, seeded: true, eraseOwner: await seedEraseOwner(request) };

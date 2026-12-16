@@ -287,6 +287,15 @@
 		overflow-wrap: anywhere;
 	}
 
+	/* A value that is a link, such as an email address of 254 characters with
+	   no space, breaks where it must rather than running past its cell, in the
+	   wide row as in the narrow one. */
+	dd,
+	dd > :global(a) {
+		min-inline-size: 0;
+		max-inline-size: 100%;
+	}
+
 	.card dd {
 		min-block-size: calc(var(--fact-lines, 1) * 1lh);
 	}

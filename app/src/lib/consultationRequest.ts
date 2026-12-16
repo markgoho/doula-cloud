@@ -9,10 +9,14 @@ import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 
+/** A waiting request, whole: the Overview deals with it in its panel. A phone
+ * or message the person left blank is absent. */
 export interface ConsultationRequestItem {
 	requestId: string;
 	name: string;
 	email: string;
+	phone?: string;
+	message?: string;
 	receivedAt: string;
 	deleteOn: string;
 }
@@ -38,6 +42,13 @@ export interface ConsultationRequestDetail {
 	dismissalReason?: DismissalReason;
 	clientId?: string;
 	clientName?: string;
+}
+
+/**
+A waiting request from the list, in the shape its own page reads.
+*/
+export function waitingDetail(item: ConsultationRequestItem): ConsultationRequestDetail {
+	return { ...item, state: 'waiting' };
 }
 
 export const DISMISSAL_REASONS = [

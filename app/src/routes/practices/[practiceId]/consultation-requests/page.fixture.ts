@@ -1,9 +1,9 @@
 /*
  * The Consultation Requests inbox, as the continuum check sees it (#3177).
  *
- * `name` and `email` are the table's two free-text columns, and a stranger
- * wrote both: the first row carries the longest a name and an address can
- * be (100 and 254 characters, unbroken), the second a short pair.
+ * A stranger wrote each name: the first row carries the longest a name and
+ * an address can be (100 and 254 characters, unbroken), the second a short
+ * pair.
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ConsultationRequestItem } from '#lib/consultationRequest.js';

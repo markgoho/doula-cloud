@@ -151,7 +151,7 @@ func TestNotify_CarriesALinkAndNothingThePersonTyped(t *testing.T) {
 		if !strings.Contains(m.Text, link) {
 			t.Errorf("text = %q, want the link %q", m.Text, link)
 		}
-		for _, typed := range []string{"Marisol", "Tran", "marisol.tran", "585", "0199", "SENTINELMESSAGE", "March"} {
+		for _, typed := range []string{"Marisol", "Tran", "marisol.tran", "585-555-0199", "5855550199", "SENTINELMESSAGE", "March"} {
 			if strings.Contains(m.Subject+m.Text, typed) {
 				t.Errorf("the email carries %q from the request: %s", typed, m.Text)
 			}

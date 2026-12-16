@@ -439,7 +439,13 @@ function respondForPopulatedPractice(path: string): Response {
 	}
 	if (path.includes('/consultation-requests')) {
 		return jsonResponse({
-			items: Array.from({ length: 30 }, (_, index) => ({ requestId: `consultation-${index}` })),
+			items: Array.from({ length: 30 }, (_, index) => ({
+				requestId: `consultation-${index}`,
+				name: `Person ${index}`,
+				email: `person${index}@example.com`,
+				receivedAt: '2026-12-01T10:00:00Z',
+				deleteOn: '2027-03-01T10:00:00Z'
+			})),
 			hasMore: true
 		});
 	}

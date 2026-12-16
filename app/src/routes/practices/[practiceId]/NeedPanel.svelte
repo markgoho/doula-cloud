@@ -23,6 +23,11 @@
 	import CoverGap from './CoverGap.svelte';
 	import type { PracticeSession } from './+layout.js';
 	import MessagesPanel from './MessagesPanel.svelte';
+	import { waitingDetail } from '#lib/consultationRequest.js';
+	import ConsultationRequestActs from './consultation-requests/ConsultationRequestActs.svelte';
+	import ConsultationRequestBody from './consultation-requests/ConsultationRequestBody.svelte';
+	import DismissRequestDrawer from './consultation-requests/DismissRequestDrawer.svelte';
+	import { requestHeading, requestLine } from './consultation-requests/requestView.js';
 
 	interface Properties {
 		need: Need;
@@ -105,6 +110,7 @@
 
 	let isRecording = $state(false);
 	let isBackupOpen = $state(false);
+	let isDismissingRequest = $state(false);
 
 	async function confirmPayment(invoice: Extract<Need, { kind: 'invoice' }>['invoice'], input: RecordPaymentInput) {
 		await recordPayment(apiFetchWithSession, practiceId, invoice.id, input);
@@ -232,20 +238,18 @@
 			/>
 		</div>
 	{:else if need.kind === 'consultation'}
-		{@const request = need.request}
-		<PanelHeader name={need.name} line="Consultation request" {lead} {isFocusedOnAppear} />
-		{@render facts([
-			{ label: 'Email', icon: 'paper-plane-tilt', value: request.email },
-			{ label: 'Received', icon: 'calendar-blank', value: `Received ${formatInstant(request.receivedAt, timeZone)}` },
-			{ label: 'Deleted', icon: 'clock', value: `Deleted ${formatInstant(request.deleteOn, timeZone)}` }
-		])}
-		<div class="acts">
-			<Link
-				href={resolve('/practices/[practiceId]/consultation-requests/[requestId]', { ...base, requestId: request.requestId })}
-				label="Open request"
-				variant="outline"
-			/>
-		</div>
+		{@const request = waitingDetail(need.request)}
+		{#snippet requestActs()}
+			<ConsultationRequestActs {practiceId} {request} onDismiss={() => (isDismissingRequest = true)} />
+		{/snippet}
+		<PanelHeader name={requestHeading(request)} line={requestLine(request, timeZone, now)} {lead} actions={requestActs} {isFocusedOnAppear} />
+		<ConsultationRequestBody {practiceId} {request} {timeZone} {now} />
+		<DismissRequestDrawer
+			bind:open={isDismissingRequest}
+			{practiceId}
+			{request}
+			onDismissed={() => onResolved(need.id, 'Request dismissed')}
+		/>
 	{:else if need.kind === 'cover'}
 		{@const window = need.window}
 		{#snippet openBirth()}{@render recordLink(engagementHref(need.engagementId), 'Open record')}{/snippet}

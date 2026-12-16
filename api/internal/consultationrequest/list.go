@@ -16,13 +16,17 @@ import (
 // engagementrequest's inbox has.
 const pageSize = 30
 
-// ListItem is one waiting request: who sent it, how to reach them, when it
-// arrived and the day it will be deleted. The message is read on the
-// request's own page.
+// ListItem is the whole of one waiting request: who sent it, how to reach
+// them, what they wrote, when it arrived and the day it will be deleted.
+// The Overview deals with a request in its panel, so the list carries all
+// the request's own page shows while it waits (#3604). Phone and message
+// are absent when the person left them blank.
 type ListItem struct {
 	RequestID  string    `json:"requestId"`
 	Name       string    `json:"name"`
 	Email      string    `json:"email"`
+	Phone      *string   `json:"phone,omitempty"`
+	Message    *string   `json:"message,omitempty"`
 	ReceivedAt time.Time `json:"receivedAt"`
 	DeleteOn   time.Time `json:"deleteOn"`
 }
@@ -53,7 +57,7 @@ func ListHandler() http.Handler {
 }
 
 func listWaiting(ctx context.Context, tx *sql.Tx, practiceID string, after *pagecursor.Cursor) ([]ListItem, error) {
-	query := `SELECT id, name, email, received_at
+	query := `SELECT id, name, email, phone, message, received_at
 	            FROM consultation_requests
 	           WHERE practice_id = $1 AND state = 'waiting'`
 	args := []any{practiceID}
@@ -74,11 +78,15 @@ func listWaiting(ctx context.Context, tx *sql.Tx, practiceID string, after *page
 
 	list := []ListItem{}
 	for rows.Next() {
-		var item ListItem
-		if err := rows.Scan(&item.RequestID, &item.Name, &item.Email, &item.ReceivedAt); err != nil {
+		var (
+			item           ListItem
+			phone, message sql.NullString
+		)
+		if err := rows.Scan(&item.RequestID, &item.Name, &item.Email, &phone, &message, &item.ReceivedAt); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("consultationrequest: scan waiting: %w", err)
 		}
+		item.Phone, item.Message = ptr(phone), ptr(message)
 		item.DeleteOn = item.ReceivedAt.Add(RetentionPeriod)
 		list = append(list, item)
 	}
