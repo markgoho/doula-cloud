@@ -32,7 +32,7 @@
 
 	const uid = $props.id();
 	const parts = $derived(name.trim().split(/\s+/));
-	const firstName = $derived(parts[0] ?? '');
+	const firstName = $derived(parts[0]!);
 	const lastName = $derived(parts.length > 1 ? parts.at(-1)! : '');
 </script>
 

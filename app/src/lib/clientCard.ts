@@ -100,6 +100,6 @@ export function cardDoulas(client: ClientListItem): CardDoula[] {
 	const once = new Map(named.map((doula) => [doula.id, doula])).values().toArray();
 	return once.map(({ id, name }) => {
 		const parts = name.trim().split(/\s+/);
-		return { id, name, firstName: parts[0] ?? '', lastName: parts.length > 1 ? parts.at(-1)! : '' };
+		return { id, name, firstName: parts[0]!, lastName: parts.length > 1 ? parts.at(-1)! : '' };
 	});
 }
