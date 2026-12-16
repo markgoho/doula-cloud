@@ -293,6 +293,9 @@ type ClaimLine struct {
 	ServiceDate    Date
 	PlaceOfService string
 	RenderingNPI   string
+	// RenderingName is the rendering provider's full name, first name first;
+	// the clearinghouse refuses a line that names an NPI and no person.
+	RenderingName string
 	// Diagnoses are ICD-10 codes as written, with the decimal point.
 	Diagnoses []string
 }
@@ -306,8 +309,16 @@ type Resubmission struct {
 	PayerClaimNumber string
 }
 
+// The kinds of coverage a claim is filed under.
+const (
+	InsuranceMedicaid = "medicaid"
+	InsuranceOther    = "other"
+)
+
 // ClaimSubmission is one professional claim.
 type ClaimSubmission struct {
+	// InsuranceType is an Insurance* kind; empty means InsuranceOther.
+	InsuranceType string
 	// PatientControlNumber is at most 17 characters and unique per claim
 	// version; responses come back keyed by it.
 	PatientControlNumber string

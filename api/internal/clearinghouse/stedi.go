@@ -44,6 +44,7 @@ const (
 	keyMemberID    = "memberId"
 	keyLastName    = "lastName"
 	keyGender      = "gender"
+	keyOrg         = "organization"
 )
 
 // Stedi is the Client adapter for Stedi's JSON APIs. It sends and reads JSON
@@ -212,25 +213,33 @@ func (s *Stedi) CheckEligibility(ctx context.Context, req EligibilityRequest) (E
 		return EligibilityResult{}, err
 	}
 	var resp struct {
+		Payer struct {
+			Name struct {
+				Organization string `json:"organization"`
+			} `json:"name"`
+		} `json:"payer"`
 		Plans []struct {
-			PlanInformation struct {
-				GroupDescription string `json:"groupDescription"`
-			} `json:"planInformation"`
-			PlanDateInformation struct {
-				PlanBegin string `json:"planBegin"`
-				PlanEnd   string `json:"planEnd"`
-			} `json:"planDateInformation"`
-			Payer struct {
-				Name string `json:"name"`
-			} `json:"payer"`
-			Benefits []struct {
-				Code string `json:"code"`
+			Benefits struct {
+				Statuses []struct {
+					Status      string `json:"status"`
+					Description string `json:"planCoverageDescription"`
+				} `json:"statuses"`
 			} `json:"benefits"`
 		} `json:"plans"`
 		Subscriber struct {
-			FirstName   string `json:"firstName"`
-			LastName    string `json:"lastName"`
+			Name struct {
+				Person struct {
+					FirstName string `json:"firstName"`
+					LastName  string `json:"lastName"`
+				} `json:"person"`
+			} `json:"name"`
 			DateOfBirth string `json:"dateOfBirth"`
+			Dates       struct {
+				Plan struct {
+					Start string `json:"start"`
+					End   string `json:"end"`
+				} `json:"plan"`
+			} `json:"dates"`
 		} `json:"subscriber"`
 		Errors []struct {
 			Code        string `json:"code"`
@@ -242,18 +251,21 @@ func (s *Stedi) CheckEligibility(ctx context.Context, req EligibilityRequest) (E
 		return EligibilityResult{}, &Error{Kind: Unavailable, Message: msgNotJSON}
 	}
 	result := EligibilityResult{
-		Name:        Person{FirstName: resp.Subscriber.FirstName, LastName: resp.Subscriber.LastName},
+		Name:        Person{FirstName: resp.Subscriber.Name.Person.FirstName, LastName: resp.Subscriber.Name.Person.LastName},
 		DateOfBirth: stediDate(resp.Subscriber.DateOfBirth),
 		Raw:         raw,
 	}
 	for _, p := range resp.Plans {
 		plan := Plan{
-			Name: p.PlanInformation.GroupDescription, PayerName: p.Payer.Name,
-			From: stediDate(p.PlanDateInformation.PlanBegin), Through: stediDate(p.PlanDateInformation.PlanEnd),
+			PayerName: resp.Payer.Name.Organization,
+			From:      stediDate(resp.Subscriber.Dates.Plan.Start), Through: stediDate(resp.Subscriber.Dates.Plan.End),
 		}
-		for _, b := range p.Benefits {
-			if b.Code == "1" {
+		for _, b := range p.Benefits.Statuses {
+			if b.Status == "ACTIVE_COVERAGE" {
 				plan.Active = true
+			}
+			if plan.Name == "" {
+				plan.Name = b.Description
 			}
 		}
 		result.Plans = append(result.Plans, plan)
@@ -457,7 +469,28 @@ func zip(s string) string {
 func icd(code string) string { return strings.ReplaceAll(code, ".", "") }
 
 func stediAddress(a Address) map[string]any {
-	return map[string]any{"address1": a.Line1, "address2": a.Line2, "city": a.City, "state": a.State, "postalCode": zip(a.PostalCode)}
+	out := map[string]any{"addressLine1": a.Line1, "city": a.City, "state": a.State, "postalCode": zip(a.PostalCode)}
+	if a.Line2 != "" {
+		out["addressLine2"] = a.Line2
+	}
+	return out
+}
+
+// stediPerson splits a full name, first name first, at its last space.
+func stediPerson(full string) map[string]any {
+	full = strings.TrimSpace(full)
+	first, last := "", full
+	if i := strings.LastIndex(full, " "); i >= 0 {
+		first, last = full[:i], full[i+1:]
+	}
+	return map[string]any{keyName: map[string]any{keyPerson: map[string]any{keyFirstName: first, keyLastName: last}}}
+}
+
+func stediInsuranceType(kind string) string {
+	if kind == InsuranceMedicaid {
+		return "MEDICAID"
+	}
+	return "OTHER"
 }
 
 // SubmitClaim posts one professional claim with its Idempotency-Key.
@@ -468,12 +501,18 @@ func (s *Stedi) SubmitClaim(ctx context.Context, req ClaimSubmission) (Submissio
 		for _, d := range l.Diagnoses {
 			diagnoses = append(diagnoses, icd(d))
 		}
+		procedure := map[string]any{"code": l.ProcedureCode}
+		if len(l.Modifiers) > 0 {
+			procedure["modifiers"] = l.Modifiers
+		}
+		rendering := stediPerson(l.RenderingName)
+		rendering["identifiers"] = map[string]any{keyNPI: l.RenderingNPI}
 		lines = append(lines, map[string]any{
-			"procedureCode":        map[string]any{"code": l.ProcedureCode, "modifiers": l.Modifiers},
-			"lineItemChargeAmount": dollars(l.ChargeCents), "units": l.Units, "diagnosisCodes": diagnoses,
+			"procedureCode":        procedure,
+			"lineItemChargeAmount": dollars(l.ChargeCents), "units": strconv.Itoa(l.Units), "diagnosisCodes": diagnoses,
 			"datesOfService":        map[string]any{"start": string(l.ServiceDate), "end": string(l.ServiceDate)},
 			"placeOfService":        l.PlaceOfService,
-			"renderingProvider":     map[string]any{"identifiers": map[string]any{keyNPI: l.RenderingNPI}},
+			"renderingProvider":     rendering,
 			"lineItemControlNumber": l.ControlNumber,
 		})
 	}
@@ -484,7 +523,9 @@ func (s *Stedi) SubmitClaim(ctx context.Context, req ClaimSubmission) (Submissio
 		for _, d := range req.Diagnoses[1:] {
 			more = append(more, icd(d))
 		}
-		encounter["additionalDiagnosisCodes"] = more
+		if len(more) > 0 {
+			encounter["additionalDiagnosisCodes"] = more
+		}
 	}
 	if rs := req.Resubmission; rs != nil {
 		code := "REPLACEMENT_OF_PRIOR_CLAIM"
@@ -496,20 +537,26 @@ func (s *Stedi) SubmitClaim(ctx context.Context, req ClaimSubmission) (Submissio
 	person := map[string]any{keyFirstName: req.Subscriber.FirstName, keyLastName: req.Subscriber.LastName}
 	body := map[string]any{
 		"purpose": "CHARGEABLE",
-		"payer":   map[string]any{"id": req.PayerID, keyName: map[string]any{"organization": req.PayerName}},
+		"payer":   map[string]any{"id": req.PayerID, keyName: map[string]any{keyOrg: req.PayerName}},
 		"insured": map[string]any{
 			keyMemberID: req.MemberID, keyName: map[string]any{keyPerson: person}, keyDateOfBirth: string(req.DateOfBirth),
 			keyGender: stediGender(req.Gender), keyAddress: stediAddress(req.SubscriberAddress),
-		},
-		"patient": map[string]any{
-			keyName: map[string]any{keyPerson: person}, keyDateOfBirth: string(req.DateOfBirth),
-			keyGender: stediGender(req.Gender), keyAddress: stediAddress(req.SubscriberAddress),
+			"insuranceType": stediInsuranceType(req.InsuranceType), "paymentResponsibilityLevelCode": "PRIMARY",
 		},
 		keyEncounter:   encounter,
 		"serviceLines": lines,
+		"authorization": map[string]any{
+			"providerSignature": "ON_FILE", "providerAcceptsAssignment": "ASSIGNED",
+			"insuredAuthorizesAssignment": "YES", "patientReleasesMedicalInfo": "YES",
+		},
+		"submitter": map[string]any{
+			keyName:   map[string]any{keyOrg: req.BillingProvider.Name},
+			"contact": map[string]any{"phoneNumber": zip(req.BillingProvider.Contact.Phone)},
+		},
 		"billing": map[string]any{
 			"patientControlNumber": req.PatientControlNumber, "totalCharge": dollars(req.TotalChargeCents),
 			"billingProvider": map[string]any{
+				keyName:       map[string]any{keyOrg: req.BillingProvider.Name},
 				"identifiers": map[string]any{keyNPI: req.BillingProvider.NPI, "taxonomyCode": req.Taxonomy},
 				keyAddress:    stediAddress(req.BillingAddress),
 			},
