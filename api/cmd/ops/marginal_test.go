@@ -11,23 +11,38 @@ import (
 
 const statusSent = "sent"
 
+// withoutForeignKeys answers functions that run a statement, and one that runs a statement returning an id,
+// on a connection that does not check foreign keys, closed when the test ends.
+func (s *opsStack) withoutForeignKeys() (run func(query string, args ...any), insertID func(query string, args ...any) string) {
+	s.t.Helper()
+	conn, err := s.db.Admin.Conn(s.t.Context())
+	if err != nil {
+		s.t.Fatalf("admin conn: %v", err)
+	}
+	s.t.Cleanup(func() { _ = conn.Close() })
+	run = func(query string, args ...any) {
+		if _, err := conn.ExecContext(s.t.Context(), query, args...); err != nil {
+			s.t.Fatalf("exec %q: %v", query, err)
+		}
+	}
+	insertID = func(query string, args ...any) string {
+		var id string
+		if err := conn.QueryRowContext(s.t.Context(), query, args...).Scan(&id); err != nil {
+			s.t.Fatalf("exec %q: %v", query, err)
+		}
+		return id
+	}
+	run(`SET session_replication_role = replica`)
+	return run, insertID
+}
+
 // seedUsage gives the first Practice in October three eligibility checks that
 // reached the clearinghouse (and two that did not, and one in September), two
 // claims sent (and one not yet), and three emails sent from two outboxes (and
 // one pending, one in September). The Practice for testing gets one of each.
 func (s *costsStack) seedUsage(practiceID, testingID string) {
 	s.t.Helper()
-	conn, err := s.db.Admin.Conn(s.t.Context())
-	if err != nil {
-		s.t.Fatalf("admin conn: %v", err)
-	}
-	defer func() { _ = conn.Close() }()
-	run := func(query string, args ...any) {
-		if _, err := conn.ExecContext(s.t.Context(), query, args...); err != nil {
-			s.t.Fatalf("exec %q: %v", query, err)
-		}
-	}
-	run(`SET session_replication_role = replica`)
+	run, _ := s.withoutForeignKeys()
 	check := func(practice, outcome, reason string, at time.Time) {
 		run(`INSERT INTO eligibility_checks (practice_id, engagement_id, payer_period_id, checked_at, date_of_service, clearinghouse_payer_id, outcome, reason)
 		     VALUES ($1, gen_random_uuid(), gen_random_uuid(), $2, '2026-10-20', 'MCDNY', $3, NULLIF($4, ''))`, practice, at, outcome, reason)
@@ -253,24 +268,7 @@ func TestUnitCost_EstimatesTheFeeOfAPurchaseWhoseFeeWasNotStored(t *testing.T) {
 // September, and a portal invite.
 func (s *costsStack) seedJoinedMail(practiceID, otherID string) {
 	s.t.Helper()
-	conn, err := s.db.Admin.Conn(s.t.Context())
-	if err != nil {
-		s.t.Fatalf("admin conn: %v", err)
-	}
-	defer func() { _ = conn.Close() }()
-	run := func(query string, args ...any) {
-		if _, err := conn.ExecContext(s.t.Context(), query, args...); err != nil {
-			s.t.Fatalf("exec %q: %v", query, err)
-		}
-	}
-	insertID := func(query string, args ...any) string {
-		var id string
-		if err := conn.QueryRowContext(s.t.Context(), query, args...).Scan(&id); err != nil {
-			s.t.Fatalf("exec %q: %v", query, err)
-		}
-		return id
-	}
-	run(`SET session_replication_role = replica`)
+	run, insertID := s.withoutForeignKeys()
 	oct := nyTime(time.October, 10)
 	outbox := func(table, parentColumn, parentID, status string, at time.Time) {
 		var sentAt *time.Time
@@ -328,17 +326,7 @@ func TestUnitCost_CountsEmailThatReachesAPracticeByAJoin(t *testing.T) {
 
 func TestUnitCost_CountsEmailWithNoPracticeIntoALineOfItsOwn(t *testing.T) {
 	s := newCostsStack(t, &fakeSpend{cents: 3000})
-	conn, err := s.db.Admin.Conn(t.Context())
-	if err != nil {
-		t.Fatalf("admin conn: %v", err)
-	}
-	defer func() { _ = conn.Close() }()
-	run := func(query string, args ...any) {
-		if _, err := conn.ExecContext(t.Context(), query, args...); err != nil {
-			t.Fatalf("exec %q: %v", query, err)
-		}
-	}
-	run(`SET session_replication_role = replica`)
+	run, _ := s.withoutForeignKeys()
 	oct := nyTime(time.October, 10)
 	run(`INSERT INTO portal_magic_link_outbox (identity_uid, status, sent_at) VALUES ('uid-a', 'sent', $1), ('uid-b', 'sent', $1), ('uid-c', 'pending', NULL), ('uid-d', 'sent', $2)`,
 		oct, nyTime(time.September, 30))
