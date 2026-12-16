@@ -172,6 +172,7 @@
 
 <style>
 	@layer components {
+		/* jscpd:ignore-start -- the tinted list rows the Claims and Superbills sections on the record share: two lists of one shape */
 		.superbills {
 			display: grid;
 			gap: var(--space-3);
@@ -192,5 +193,6 @@
 		.what {
 			font-weight: var(--font-weight-semibold);
 		}
+		/* jscpd:ignore-end */
 	}
 </style>

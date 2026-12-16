@@ -63,6 +63,10 @@ afterEach(() => {
 });
 
 const sentName = items[1]!.clientName;
+async function searchLongBookFor(text: string) {
+	await setup({ props: { ...ownerProperties, ...longBook.props } });
+	await testPage.getByRole('searchbox', { name: 'Client' }).fill(text);
+}
 const pdf = () => testPage.getByRole('button', { name: 'Download signed Contract (PDF)' });
 const remind = () => testPage.getByRole('button', { name: 'Send a reminder' });
 const row = (name: string | RegExp) => testPage.getByRole('link', { name });
@@ -416,9 +420,7 @@ describe('a typed name', () => {
 
 	it('is read by a POST per group, with the name in the body and in no address', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([items[2]!])));
-		await setup({ props: { ...ownerProperties, ...longBook.props } });
-
-		await testPage.getByRole('searchbox', { name: 'Client' }).fill('quinn');
+		await searchLongBookFor('quinn');
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
 		const views = apiFetchWithSession.mock.calls.map(([, init]) => JSON.parse(init.body as string).view as string).toSorted((a, b) => a.localeCompare(b));
@@ -429,9 +431,7 @@ describe('a typed name', () => {
 
 	it('says nothing matched and clears the search', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([])));
-		await setup({ props: { ...ownerProperties, ...longBook.props } });
-
-		await testPage.getByRole('searchbox', { name: 'Client' }).fill('zzz');
+		await searchLongBookFor('zzz');
 
 		await expect.element(testPage.getByText('No Contracts match.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Clear search' }).click();
@@ -441,9 +441,7 @@ describe('a typed name', () => {
 	it('says the search did not run, and runs it again', async () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('no', 500));
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([items[2]!])));
-		await setup({ props: { ...ownerProperties, ...longBook.props } });
-
-		await testPage.getByRole('searchbox', { name: 'Client' }).fill('quinn');
+		await searchLongBookFor('quinn');
 
 		await expect.element(testPage.getByText('Your search did not run.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
