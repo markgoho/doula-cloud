@@ -859,6 +859,27 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3540)', () => {
 		expect(onPick).toHaveBeenCalledExactlyOnceWith(undefined);
 	});
 
+	it('picks a card row through onPick without the browser scrolling to its address', async () => {
+		const onPick = vi.fn();
+		await pageSetup({ onPick });
+
+		await page.getByRole('link', { name: 'Contract, signed' }).click();
+
+		expect(onPick).toHaveBeenCalledExactlyOnceWith('contract');
+	});
+
+	it('leaves a click beside the card rows, and a modified click on one, to the browser', async () => {
+		const onPick = vi.fn();
+		const { container } = await pageSetup({ onPick });
+
+		container.querySelector(':scope aside')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		container
+			.querySelector(':scope aside a')!
+			.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+
+		expect(onPick).not.toHaveBeenCalled();
+	});
+
 	it('opens a section that find-in-page reveals', async () => {
 		const onPick = vi.fn();
 		const { container } = await pageSetup({ onPick });

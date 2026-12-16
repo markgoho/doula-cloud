@@ -343,6 +343,17 @@
 		};
 	}
 
+	function pickFromCard(card: HTMLElement) {
+		const follow = (event: MouseEvent) => {
+			const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+			if (!link || event.metaKey || event.ctrlKey) return;
+			event.preventDefault();
+			pick(link.getAttribute('href')!.slice(1));
+		};
+		card.addEventListener('click', follow);
+		return () => card.removeEventListener('click', follow);
+	}
+
 	function goBackToList(event: MouseEvent) {
 		event.preventDefault();
 		pick();
@@ -704,7 +715,7 @@
 			{@const isLoading = state.status === 'loading'}
 			<div class="rp" bind:this={splitElement}>
 				<div class="rp-grid" data-pane={isPaneOpen ? '' : undefined}>
-					<aside class="rp-card" aria-label={page.cardLabel}>
+					<aside class="rp-card" aria-label={page.cardLabel} {@attach pickFromCard}>
 						{#if isLoading}
 							<div class="card-placeholder" aria-hidden="true">
 								{#each Array.from({ length: page.pendingFacts }).keys() as index (index)}
