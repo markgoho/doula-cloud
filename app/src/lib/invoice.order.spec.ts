@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
 	invoiceOrderedBy,
 	invoiceOrderOf,
@@ -6,9 +6,7 @@ import {
 	invoicesResultSummary,
 	invoicesViewQuery,
 	invoiceViewOrder,
-	loadPracticeInvoices,
-	orderForView,
-	practiceInvoicesPath
+	orderForView
 } from './invoice.js';
 
 const counts = { invoiceCount: 40, outstandingCount: 20, overdueCount: 5 };
@@ -71,14 +69,5 @@ describe('the order of the Invoices list (#2869)', () => {
 		expect(invoicesResultSummary('all', 5, false, counts, 'Quinn', 'due-latest')).toBe(
 			'Showing 5 Invoices matching "Quinn", latest payment due first.'
 		);
-	});
-
-	it('asks the BFF for an order in the path and in a search’s body', async () => {
-		expect(practiceInvoicesPath('practice-1', 'c-1', 'unpaid', 'due-latest')).toBe(
-			'/api/practices/practice-1/invoices?unpaid=true&order=due-latest&cursor=c-1'
-		);
-		const fetcher = vi.fn().mockResolvedValue(new Response('{}'));
-		await loadPracticeInvoices(fetcher, 'practice-1', undefined, 'all', 'Quinn', 'amount-smallest');
-		expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ view: 'all', search: 'Quinn', cursor: '', order: 'amount-smallest' });
 	});
 });

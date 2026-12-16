@@ -66,6 +66,11 @@ func TestListPracticeInvoicesHandler_SearchFindsAReference(t *testing.T) {
 		"%":        {},
 		"INV_0012": {},
 	}
+	e.expectSearches(t, cases)
+}
+
+func (e *env) expectSearches(t *testing.T, cases map[string][]string) {
+	t.Helper()
 	for search, want := range cases {
 		t.Run(search, func(t *testing.T) {
 			out := e.searchInvoices(payments.PracticeInvoicesListRequest{Search: search})
@@ -76,7 +81,7 @@ func TestListPracticeInvoicesHandler_SearchFindsAReference(t *testing.T) {
 	}
 }
 
-// TestListPracticeInvoicesHandler_SearchFindsAClient is a bank transfer that
+// TestListPracticeInvoicesHandler_SearchFindsAClientis a bank transfer that
 // names a Client: part of her name, in any case, or her full name, finds
 // every Invoice of hers and no other Client's. The totals stay the whole
 // book's.
@@ -117,7 +122,7 @@ func TestListPracticeInvoicesHandler_SearchNarrowsAView(t *testing.T) {
 	if got := rowIDs(unpaid.Items); strings.Join(got, ",") != late+","+notYet {
 		t.Fatalf("unpaid = %v, want [%s %s] (payment due first)", got, late, notYet)
 	}
-	overdue := e.searchInvoices(payments.PracticeInvoicesListRequest{View: "overdue", Search: harper})
+	overdue := e.searchInvoices(payments.PracticeInvoicesListRequest{View: viewOverdue, Search: harper})
 	if got := rowIDs(overdue.Items); strings.Join(got, ",") != late {
 		t.Fatalf("overdue = %v, want [%s]", got, late)
 	}

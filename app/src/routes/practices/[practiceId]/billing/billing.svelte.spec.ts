@@ -91,18 +91,6 @@ describe('the way back to an approval an empty balance interrupted (#502)', () =
 });
 
 describe('what a Credit buys (#286)', () => {
-	it('states the settled sentence above the balance, matching GLOSSARY.md and pilot-terms.md', async () => {
-		await renderBilling();
-
-		await expect
-			.element(
-				testPage.getByText(
-					'One Credit covers one piece of work with a Client, birth or postpartum, from intake to the end of care.'
-				)
-			)
-			.toBeVisible();
-	});
-
 	it('defaults the purchase form Quantity to 5, not 1', async () => {
 		await renderBilling();
 
@@ -110,30 +98,18 @@ describe('what a Credit buys (#286)', () => {
 	});
 });
 
-describe('what Credits is, who it is between, and how it differs from Getting paid (#256)', () => {
+describe('what Credits is', () => {
+	it('says the balance as one figure under its label', async () => {
+		await renderBilling();
+
+		await expect.element(testPage.getByText('Credit balance')).toBeVisible();
+		await expect.element(testPage.getByText('42', { exact: true })).toBeVisible();
+	});
+
 	it('is titled Credits, not Billing', async () => {
 		await renderBilling();
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Credits' })).toBeVisible();
-	});
-
-	it('names DoulaCloud as the counterparty and states the fixed price', async () => {
-		await renderBilling();
-
-		await expect.element(testPage.getByText('Practices buy Credits from DoulaCloud.')).toBeVisible();
-		await expect.element(testPage.getByText('One Credit costs $20.00.')).toBeVisible();
-	});
-
-	it('names Getting paid as the other money screen, and what it is for', async () => {
-		await renderBilling();
-
-		await expect
-			.element(
-				testPage.getByText(
-					'Getting paid is a separate screen, where this Practice connects Stripe so its Clients can pay it directly.'
-				)
-			)
-			.toBeVisible();
 	});
 });
 
@@ -162,7 +138,8 @@ describe('what a Credit costs (#285)', () => {
 	it('states the price checkout charges today, not a fixed $20.00', async () => {
 		await renderBilling({ price: { unitAmountCents: 2500, currency: 'usd' } });
 
-		await expect.element(testPage.getByText('One Credit costs $25.00.')).toBeVisible();
+		await expect.element(testPage.getByText('Price per Credit')).toBeVisible();
+		await expect.element(testPage.getByText('$25.00', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('$125.00')).toBeVisible();
 	});
 

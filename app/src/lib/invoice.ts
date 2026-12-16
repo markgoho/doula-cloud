@@ -13,7 +13,7 @@ import type { ColumnOrder } from './headingOrder.js';
 import type { IconName } from './components/atoms/Icon/manifest.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { formatCalendarDay } from './dates.js';
+import { formatCalendarDay, formatCalendarDayThisYear } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { formatMoney } from './money.js';
 import { sentPeriodQuery, sentPeriodWords, SENT_PERIOD_RULER, type SentDays, type SentPeriod } from './sentPeriod.js';
@@ -184,6 +184,58 @@ export interface PracticeInvoicePage {
 export type InvoicesView = 'all' | 'unpaid' | 'overdue';
 
 /**
+ * The groups the Invoices screen draws, in the order it draws them. They
+ * split the book with no Invoice in two of them (an open Invoice with a
+ * payment on its way is Owed, never Overdue), and each is its own read, so
+ * a later page of one never lands inside another.
+ */
+export const INVOICE_GROUPS = ['overdue', 'owed', 'paid', 'closed'] as const;
+export type InvoiceGroup = (typeof INVOICE_GROUPS)[number];
+
+export const invoiceGroupLabels: Readonly<Record<InvoiceGroup, string>> = {
+	overdue: 'Overdue',
+	owed: 'Owed',
+	paid: 'Paid',
+	closed: 'Closed'
+};
+
+export type InvoiceGroupPages = Record<InvoiceGroup, PracticeInvoicePage>;
+
+/**
+ * The first page of every group, read together.
+ */
+export interface PracticeInvoiceGroupsData {
+	groups: InvoiceGroupPages;
+	/**
+	 * What payers paid (#3477), read beside the groups for an Owner or an
+	 * Admin; it resolves to nothing when the read fails, so the groups never
+	 * wait on it or fail with it.
+	 */
+	payerPayments?: Promise<ClaimPaymentsPage | undefined>;
+}
+
+/**
+ * The group an Invoice is drawn in, by the rule the BFF splits the book by.
+ */
+export function invoiceGroupOf(invoice: Pick<PracticeInvoice, 'status' | 'daysOverdue'>): InvoiceGroup {
+	if (invoice.status === 'paid') return 'paid';
+	if (invoice.status !== 'open') return 'closed';
+	return invoice.daysOverdue > 0 ? 'overdue' : 'owed';
+}
+
+/**
+ * The short line under a name in the list: how late, when payment is due,
+ * or when it was paid. A closed Invoice says its state.
+ */
+export function invoiceRowLine(invoice: PracticeInvoice, group: InvoiceGroup, timeZone: string): string {
+	if (invoice.paymentProcessing) return PAYMENT_ON_ITS_WAY_STATUS;
+	if (group === 'overdue') return `${invoice.daysOverdue} ${invoice.daysOverdue === 1 ? 'day' : 'days'}`;
+	if (group === 'paid' && invoice.paidOn) return `Paid ${formatCalendarDayThisYear(invoice.paidOn, timeZone)}`;
+	if (group === 'owed') return `Due ${formatCalendarDayThisYear(invoice.dueOn, timeZone)}`;
+	return invoiceStatusLabel(invoice.status);
+}
+
+/**
  * The view an address names: `?show=unpaid` or `?show=overdue`, which is
  * also what the filter bar's radios submit with no script running.
  */
@@ -318,21 +370,12 @@ export interface PracticeInvoiceListData extends PracticeInvoicePage {
 export function practiceInvoicesPath(
 	practiceId: string,
 	cursor?: string,
-	view: InvoicesView = 'all',
-	order: InvoiceOrder = '',
-	days?: SentDays
+	view: InvoicesView | InvoiceGroup = 'all'
 ): string {
 	const path = `/api/practices/${practiceId}/invoices`;
 	const query = new URLSearchParams();
 	if (view !== 'all') {
 		query.set(view, 'true');
-	}
-	if (order) {
-		query.set('order', order);
-	}
-	if (days) {
-		query.set('sentFrom', days.from);
-		query.set('sentTo', days.to);
 	}
 	if (cursor) {
 		query.set('cursor', cursor);
@@ -351,28 +394,31 @@ export async function loadPracticeInvoices(
 	fetcher: Fetcher,
 	practiceId: string,
 	cursor?: string,
-	view: InvoicesView = 'all',
-	search = '',
-	order: InvoiceOrder = '',
-	days?: SentDays
+	view: InvoicesView | InvoiceGroup = 'all',
+	search = ''
 ): Promise<PracticeInvoicePage> {
 	const response = search
 		? await fetcher(`/api/practices/${practiceId}/invoices/list`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					view,
-					search,
-					cursor: cursor ?? '',
-					...(order && { order }),
-					...(days && { sentFrom: days.from, sentTo: days.to })
-				})
+				body: JSON.stringify({ view, search, cursor: cursor ?? '' })
 			})
-		: await fetcher(practiceInvoicesPath(practiceId, cursor, view, order, days));
+		: await fetcher(practiceInvoicesPath(practiceId, cursor, view));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
 	return response.json();
+}
+
+/**
+ * The first page of every group, under one search, read together. Each
+ * group pages on its own afterward, through `loadPracticeInvoices`.
+ */
+export async function loadInvoiceGroups(fetcher: Fetcher, practiceId: string, search = ''): Promise<InvoiceGroupPages> {
+	const pages = await Promise.all(
+		INVOICE_GROUPS.map((group) => loadPracticeInvoices(fetcher, practiceId, undefined, group, search))
+	);
+	return Object.fromEntries(INVOICE_GROUPS.map((group, index) => [group, pages[index]!])) as InvoiceGroupPages;
 }
 
 function invoicesPath(practiceId: string, engagementId: string): string {

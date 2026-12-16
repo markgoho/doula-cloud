@@ -238,7 +238,7 @@ func TestExportPracticeInvoices_NoSearchNoPeriodRecordsTheBareView(t *testing.T)
 // the list would refuse is a 400 and is not recorded as a download.
 func TestExportPracticeInvoices_ARefusedRequestWritesNoRow(t *testing.T) {
 	cases := map[string]payments.PracticeInvoicesExportRequest{
-		"a view the list does not offer": {View: invoiceStatusPaid},
+		"a view the list does not offer": {View: "late"},
 		"a search over 100 characters":   {Search: strings.Repeat("a", 101)},
 		"an order the list does not":     {Order: "random"},
 		"a period with only a From":      {SentFrom: dayOct25},

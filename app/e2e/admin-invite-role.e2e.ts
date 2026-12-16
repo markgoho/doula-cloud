@@ -76,7 +76,8 @@ test('An Admin invited via the Staff invite route reaches the Credits and Staff 
 	// The Credits screen is OwnerAndAdmin too (#272): a Doula meets the
 	// refusal screen there, the Admin reads the Practice's balance.
 	await page.goto(`/practices/${practiceId}/billing`);
-	await expect(page.getByText('Credit balance: 3')).toBeVisible();
+	await expect(page.getByText('Credit balance')).toBeVisible();
+	await expect(page.locator('dl', { has: page.getByText('Credit balance') })).toContainText('3');
 	await expect(page.getByRole('cell', { name: 'Welcome credits' })).toBeVisible();
 
 	// The invite send is Owner-only: the same screen that just worked for

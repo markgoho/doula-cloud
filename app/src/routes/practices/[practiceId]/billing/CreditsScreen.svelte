@@ -114,29 +114,13 @@
 </script>
 
 {#snippet intro()}
-	<!--
-		#256: this screen used to say only "Credit balance: {n}", nothing
-		naming who a Credit is bought from or what one costs -- so an Owner
-		could not tell it apart from Getting paid (Stripe Connect, a
-		different counterparty entirely) without opening both. The three
-		sentences below state that in GLOSSARY.md's own words: Credit ("a
-		unit of DoulaCloud's own billing... one costs the price the Terms of
-		Service in force state") and
-		Connected account ("so Clients can pay that Practice directly").
-		"Stripe account" itself is on that entry's own _Avoid_ list, so the
-		cross-reference says "connects Stripe", matching the button and
-		status copy on that screen.
-	-->
-	<Text text="Practices buy Credits from DoulaCloud." />
-	<Text
-		text="One Credit covers one piece of work with a Client, birth or postpartum, from intake to the end of care."
-	/>
-	<Text text={`One Credit costs ${unitPrice}.`} />
+	<dl class="balance">
+		<dt>Credit balance</dt>
+		<dd>{data.balance}</dd>
+	</dl>
 	{#if comingPrice}
 		<Text text={comingPrice} />
 	{/if}
-	<Text text="Getting paid is a separate screen, where this Practice connects Stripe so its Clients can pay it directly." />
-	<Text text={`Credit balance: ${data.balance}`} />
 {/snippet}
 
 {#snippet content()}
@@ -214,3 +198,29 @@
 {/snippet}
 
 <ListPage title="Credits" {intro} {content} />
+
+<style>
+	@layer components {
+		.balance {
+			display: grid;
+			gap: var(--space-1);
+			margin: 0;
+			padding: var(--space-4) var(--space-5);
+			border-radius: var(--radius-field);
+			background-color: var(--color-surface-container);
+			inline-size: fit-content;
+		}
+
+		.balance dt {
+			color: var(--color-on-surface-muted);
+		}
+
+		.balance dd {
+			margin: 0;
+			font-size: var(--text-display-size);
+			font-variant-numeric: tabular-nums;
+			font-weight: var(--font-weight-semibold);
+			line-height: 1.1;
+		}
+	}
+</style>

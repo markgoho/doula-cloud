@@ -54,7 +54,8 @@ const TEMPLATES_WITH_PAGE_TITLE = [
 	'CheckAnswers',
 	'EntryPage',
 	'ListPage',
-	'DocumentPage'
+	'DocumentPage',
+	'TwoLayer'
 ];
 
 const appRoot = fileURLToPath(new URL('../../', import.meta.url));
