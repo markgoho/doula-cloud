@@ -209,6 +209,7 @@ describe('QuestionPage.svelte', () => {
 		await expect.element(page.getByText('Continue')).toBeVisible();
 	});
 
+	// jscpd:ignore-start -- CheckAnswers asserts the same frame, since the two Templates share it
 	// ADR-0018: a Template owns page-level arrangement and no chrome. The
 	// only landmark it renders is the journey rail, which is the amendment
 	// this ticket records -- never <main>, and never a <header>.
@@ -220,6 +221,19 @@ describe('QuestionPage.svelte', () => {
 		expect(container.querySelector('main')).toBeNull();
 		expect(container.querySelector('header')).toBeNull();
 		expect(container.querySelectorAll('nav')).toHaveLength(1);
+	});
+	// jscpd:ignore-end
+
+	it('in the Staff frame puts nothing above the heading and the Back link after the button', async () => {
+		const { container } = await setup({ isInFrame: true });
+
+		const back = page.getByRole('link', { name: 'Back' });
+		await expect.element(back).toBeVisible();
+		const heading = container.querySelector('h1')!;
+		const button = page.getByText('Continue').element();
+		expect(heading.compareDocumentPosition(back.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(button.compareDocumentPosition(back.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(heading.getBoundingClientRect().top).toBeLessThan(button.getBoundingClientRect().top);
 	});
 
 	it('requires the question, its content and its actions at the type level', () => {

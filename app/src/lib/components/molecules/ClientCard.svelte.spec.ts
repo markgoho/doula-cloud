@@ -27,9 +27,9 @@ describe('ClientCard', () => {
 	});
 
 	it('draws what it is given and nothing it is not', async () => {
-		await render(ClientCard, { href: '/clients/2', name: 'Prince', line: 'Not yet in care' });
+		await render(ClientCard, { href: '/clients/2', name: 'Prince', line: 'Birth request' });
 
-		await expect.element(page.getByText('Not yet in care')).toBeVisible();
+		await expect.element(page.getByText('Birth request')).toBeVisible();
 		await expect.element(page.getByText('Gap')).not.toBeInTheDocument();
 		await expect.element(page.getByText('Priya')).not.toBeInTheDocument();
 	});
@@ -45,6 +45,14 @@ describe('ClientCard', () => {
 		await render(ClientCard, { href: '/clients/4', name: 'Lena', line: 'In care', linkId: 'client-link-4', clientId: 'client-4' });
 
 		await expect.element(page.getByRole('link', { name: 'Lena' })).toHaveAttribute('id', 'client-link-4');
+	});
+
+	it('draws a name alone, with its status beside it, when there is nothing else to say', async () => {
+		await render(ClientCard, { href: '/clients/6', name: 'Prince', status: { label: 'Gap', variant: 'warning' } });
+
+		const link = page.getByRole('link', { name: 'Prince' });
+		expect(link.element().hasAttribute('aria-describedby')).toBe(false);
+		await expect.element(page.getByText('Gap')).toBeVisible();
 	});
 
 	it('says a one-word name has no last name to the circle', async () => {

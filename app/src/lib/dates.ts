@@ -269,6 +269,23 @@ export function formatCalendarDayThisYear(value: string, timeZone: string, now: 
 	return `${at.month} ${at.day}`;
 }
 
+const NEAR_DAYS_AHEAD = 300;
+const NEAR_DAYS_BEHIND = 180;
+
+/**
+ * A calendar day, `YYYY-MM-DD`, as "Jan 3" when it is within ten months ahead
+ * or half a year behind today in `timeZone`, whatever the calendar year (a
+ * pregnancy's due date is never further ahead than that), and "Jan 3, 2028"
+ * when it is further, where leaving the year out could mislead.
+ */
+export function formatCalendarDayNear(value: string, timeZone: string, now: Date = new Date()): string {
+	const away = (utcOfDay(value) - utcOfDay(dayIn(now, timeZone))) / DAY_MS;
+	if (away > NEAR_DAYS_AHEAD || away < -NEAR_DAYS_BEHIND) return formatCalendarDay(value);
+	const [year, month, day] = value.split('-').map(Number);
+	const at = partsIn(new Date(Date.UTC(year!, month! - 1, day!, 12)), 'UTC');
+	return `${at.month} ${at.day}`;
+}
+
 /**
  * An instant's day in `timeZone` as "Nov 3", and "Dec 30, 2025" when it is
  * not the year `now` is in.

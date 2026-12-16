@@ -1,6 +1,6 @@
 import type { Attention, CareGroup, ClientListItem, OpenEngagement } from './client.js';
 import { dueParts } from './client.js';
-import { formatNextVisit, weeksAlong } from './dates.js';
+import { formatCalendarDayNear, formatNextVisit, weeksAlong } from './dates.js';
 
 /**
  * The headings of the Clients page, one for each run of Clients who share a
@@ -56,27 +56,30 @@ function primaryLine(lines: readonly OpenEngagement[]): OpenEngagement | undefin
 /**
  * What the card says under the name: how far along a birth is and when it is
  * due, how long ago it was, or the kind of care. A loss or an outcome nobody
- * learned never reads as postpartum.
+ * learned never reads as postpartum. A Client with no Engagement and no
+ * Request has nothing to say: her group's heading already names where she
+ * stands.
  */
-export function careLine(client: ClientListItem, timeZone: string, now: Date = new Date()): string {
+export function careLine(client: ClientListItem, timeZone: string, now: Date = new Date()): string | undefined {
 	const line = primaryLine(client.openEngagements ?? []);
 	if (!line) {
 		if ((client.pendingRequestKinds ?? []).length > 0) {
 			return `${client.pendingRequestKinds!.map((kind) => (kind === 'birth' ? 'Birth' : 'Postpartum')).join(' and ')} request`;
 		}
-		return client.careGroup === 'past' ? 'Care ended' : 'Not yet in care';
+		return undefined;
 	}
+	const formatDay = (day: string) => formatCalendarDayNear(day, timeZone, now);
 	if (line.pregnancyEndedOn) {
-		const { lead, day, postpartum } = dueParts(line, timeZone);
+		const { lead, day, postpartum } = dueParts(line, timeZone, formatDay);
 		return postpartum || `${lead} ${day}`;
 	}
 	if (line.kind === 'postpartum') return 'Postpartum';
 	if (line.dueDate) {
-		const { day } = dueParts(line, timeZone);
+		const { day } = dueParts(line, timeZone, formatDay);
 		const weeks = weeksAlong(line.dueDate, timeZone, now);
 		return weeks === undefined ? `Due ${day}` : `${weeks} weeks, due ${day}`;
 	}
-	return 'In care';
+	return 'No due date';
 }
 
 export function nextVisitLine(client: ClientListItem, timeZone: string, now: Date = new Date()): string | undefined {

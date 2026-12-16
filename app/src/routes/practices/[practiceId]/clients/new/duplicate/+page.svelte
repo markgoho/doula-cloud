@@ -185,6 +185,7 @@
 		question={{ as: 'legend', text: `Save these changes to ${fullName(reviewing)}?` }}
 		hint="No new record is created. The record already on file is kept and updated."
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
+		isInFrame
 	>
 		{#snippet content()}
 			<SummaryList
@@ -213,6 +214,7 @@
 			question={{ as: 'legend', text: 'Is this the same person?' }}
 			hint="Nothing has been saved yet. What was typed matches a Client this Practice already has."
 			errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
+			isInFrame
 		>
 			{#snippet content()}
 				<RadioGroup

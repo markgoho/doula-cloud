@@ -51,14 +51,15 @@ const (
 // that. This is the Practice's start week alone: an Engagement's own start
 // week and the rule that starts on the day an attachment was granted
 // (oncall.DeriveWindow) decide when a Doula is on call, not where a Client
-// stands in this list. A pregnancy that ended, or any other open
-// Engagement, is "ongoing". With no open Engagement she is "notYet" while a
+// stands in this list. A pregnancy that ended, any other open Engagement,
+// and a birth with no due date are "ongoing": she is in care, and nothing
+// says she is due later. With no open Engagement she is "notYet" while a
 // Request waits or no work has begun, and "past" once her care has ended.
 func careGroupOf(sortAt time.Time, today time.Time, startWeek int) string {
 	year := sortAt.Year()
 	switch {
 	case year == keyBirthUndated:
-		return careLater
+		return careOngoing
 	case year < keyBirthUndated:
 		opens := sortAt.AddDate(0, 0, -7*(fullTermWeeks-startWeek))
 		if opens.After(today) {

@@ -66,6 +66,10 @@ async function setup({ list = {}, isContractor = false }: Caller = {}) {
 			session: { practiceId, staffId: 'staff-1', practiceName: 'Riverside Doula Collective', roles: [], isContractor, timezone: 'America/New_York' }
 		}
 	});
+	if (!isContractor) {
+		const more = testPage.getByText(/^More filters/);
+		if (!more.element().closest('details')!.open) await more.click();
+	}
 }
 
 const reply: { response?: Response } = {};
@@ -180,7 +184,7 @@ describe('the Download CSV button (#2891)', () => {
 		await expect.element(button()).not.toBeInTheDocument();
 	});
 
-	it('is drawn but unavailable while the list is empty, so the title row never moves', async () => {
+	it('is drawn, in More filters, but unavailable while the list is empty', async () => {
 		await setup({ list: { items: [] } });
 		await expect.element(button()).toHaveAttribute('aria-disabled', 'true');
 	});

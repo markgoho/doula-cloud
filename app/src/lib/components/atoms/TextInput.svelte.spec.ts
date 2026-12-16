@@ -121,6 +121,16 @@ describe('TextInput.svelte', () => {
 		expect(onInput).toHaveBeenCalledWith('Jordan');
 	});
 
+	it('as a pill is a search box named by its aria-label, and keeps typing and its value', async () => {
+		const { onInput } = await setup({ pill: true, type: 'search', ariaLabel: 'Find a Client', value: 'Mi' });
+		const box = page.getByRole('searchbox', { name: 'Find a Client' });
+
+		await expect.element(box).toHaveValue('Mi');
+		await box.fill('Millie');
+
+		expect(onInput).toHaveBeenCalledWith('Millie');
+	});
+
 	it('defaults to type=text', async () => {
 		await setup();
 

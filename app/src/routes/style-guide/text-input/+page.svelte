@@ -42,6 +42,12 @@
 	</section>
 
 	<section>
+		<h2>Pill, for a list's search</h2>
+		<p>A magnifying glass at its start, named by its aria-label.</p>
+		<TextInput pill type="search" ariaLabel="Find a Client" value={name} onInput={(value) => (name = value)} />
+	</section>
+
+	<section>
 		<h2>Date type</h2>
 		<p>Sized to its own segments, not to the column.</p>
 		<TextInput type="date" value={dueDate} onInput={(value) => (dueDate = value)} />

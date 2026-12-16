@@ -7,6 +7,7 @@ import {
 	formatNextVisit,
 	formatCalendarDay,
 	formatCalendarDayThisYear,
+	formatCalendarDayNear,
 	formatInstantThisYear,
 	formatCalendarMonth,
 	formatClientSince,
@@ -243,6 +244,27 @@ describe('formatCalendarDayThisYear', () => {
 		const newYear = new Date('2026-12-31T20:00:00Z');
 		expect(formatCalendarDayThisYear('2027-01-02', EASTERN, newYear)).toBe('Jan 2, 2027');
 		expect(formatCalendarDayThisYear('2027-01-02', 'Asia/Tokyo', newYear)).toBe('Jan 2');
+	});
+});
+
+describe('formatCalendarDayNear', () => {
+	it('leaves the year off a day within half a year of today, across New Year, either way', () => {
+		const december = new Date('2026-12-16T15:00:00Z');
+		expect(formatCalendarDayNear('2027-01-03', EASTERN, december)).toBe('Jan 3');
+		expect(formatCalendarDayNear('2026-11-30', EASTERN, december)).toBe('Nov 30');
+		expect(formatCalendarDayNear('2027-06-10', EASTERN, december)).toBe('Jun 10');
+	});
+
+	it('reads the real clock when none is given', () => {
+		expect(formatCalendarDayNear('1999-01-01', EASTERN)).toBe('Jan 1, 1999');
+	});
+
+	it('keeps the year on a day further off than that', () => {
+		expect(formatCalendarDayNear('2026-03-01', EASTERN, new Date('2026-12-16T15:00:00Z'))).toBe('Mar 1, 2026');
+		const december = new Date('2026-12-16T15:00:00Z');
+		expect(formatCalendarDayNear('2027-09-15', EASTERN, december)).toBe('Sep 15');
+		expect(formatCalendarDayNear('2027-10-20', EASTERN, december)).toBe('Oct 20, 2027');
+		expect(formatCalendarDayNear('2026-03-01', EASTERN, december)).toBe('Mar 1, 2026');
 	});
 });
 

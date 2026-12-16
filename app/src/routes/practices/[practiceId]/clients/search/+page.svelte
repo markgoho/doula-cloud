@@ -27,7 +27,8 @@
 	import { carriedGivenName, searchedName } from '#lib/intakeJourney.js';
 	import { handOffToIntake } from '#lib/intakeHandoff.js';
 	import { intakeDraft } from '#lib/intakeDraft.svelte.js';
-	import EntryPage from '#lib/components/templates/EntryPage.svelte';
+	import FormPage from '#lib/components/templates/FormPage.svelte';
+	import ClientCard from '#lib/components/molecules/ClientCard.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -320,11 +321,6 @@
 		<Notice variant="error" message={CONNECTION_PROBLEM} />
 	{/if}
 
-	<Text
-		tone="variant"
-		text="Use whatever you have. One box is enough, and a name can be typed in any order."
-	/>
-
 	<StackedForm onSubmit={handleSearch}>
 		<LabeledField id={nameId} label="Name" error={submission.errorFor(nameId)}>
 			{#snippet children({ id, describedBy, invalid })}
@@ -402,17 +398,14 @@
 					<ul class="matches">
 						{#each matches as match (match.id)}
 							<li {@attach focusWhenAdded(match.id)}>
-								<stack-l space="var(--space-1)">
-									<Link
-										href={resultHref(match.id)}
-										label={fullName(match)}
-										onClick={() => openedResult(match.id)}
-									/>
-									{#if !match.erasedAt}
-										<Text step="body-sm" tone="variant" text={matchedLine(match)} />
-									{/if}
-									<Text step="body-sm" tone="variant" text={careLine(match, practiceTimeZone())} />
-								</stack-l>
+								<ClientCard
+									href={resultHref(match.id)}
+									name={fullName(match)}
+									line={match.erasedAt ? undefined : matchedLine(match)}
+									note={careLine(match, practiceTimeZone())}
+									clientId={match.id}
+									onOpen={() => openedResult(match.id)}
+								/>
 							</li>
 						{/each}
 					</ul>
@@ -461,15 +454,24 @@
 	{/if}
 {/snippet}
 
+{#snippet intro()}
+	<stack-l space="var(--space-related)">
+		{#if pairedId && pairedName}
+			<Text text={`Find the record that is the same person as ${pairedName}.`} />
+		{/if}
+		<Text tone="variant" text="Use whatever you have. One box is enough, and a name can be typed in any order." />
+	</stack-l>
+{/snippet}
+
 {#if isContractorDoor}
 	<ContractorDoor />
 {:else}
-	<EntryPage
+	<FormPage
 		title="Find or add a Client"
-		lede={pairedId && pairedName ? `Find the record that is the same person as ${pairedName}.` : undefined}
+		{intro}
 		backHref={pairedId ? `${detailHref(pairedId)}#details` : undefined}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
-		{content}
+		fieldsets={[{ content }]}
 	/>
 {/if}
 
@@ -479,20 +481,19 @@
 			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
 		}
 
-		/* Hairline-separated rows, the way the drawing set them apart. */
+		/* jscpd:ignore-start -- the Clients page's own grid of cards */
 		.matches {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(32 * var(--digit-width))), 1fr));
+			gap: var(--space-related);
 			margin: 0;
 			padding: 0;
 			list-style: none;
 		}
 
 		.matches > li {
-			padding-block: var(--space-3);
-			border-block-end: var(--border-thin) solid var(--color-outline-variant);
+			min-inline-size: 0;
 		}
-
-		.matches > li:first-child {
-			border-block-start: var(--border-thin) solid var(--color-outline-variant);
-		}
+		/* jscpd:ignore-end */
 	}
 </style>

@@ -1,4 +1,4 @@
-import { page as testPage } from 'vitest/browser';
+import { page as testPage, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import { SvelteURL } from 'svelte/reactivity';
@@ -150,7 +150,7 @@ async function setup(
 
 const cardLink = (name: string) => testPage.getByRole('link', { name, exact: true });
 const pill = (name: string) => testPage.getByRole('link', { name, exact: true });
-const search = () => testPage.getByRole('searchbox', { name: 'Name' });
+const search = () => testPage.getByRole('searchbox', { name: 'Find a Client' });
 const doulaSelect = () => testPage.getByRole('combobox', { name: 'Doula' });
 const moreFilters = () => testPage.getByText(/^More filters/);
 const openMoreFilters = () => moreFilters().click();
@@ -209,7 +209,7 @@ describe('the Clients page as cards', () => {
 		await setup();
 
 		await expect.element(cardLink(clients[2].name)).toHaveAccessibleDescription(/Birth and Postpartum request/);
-		await expect.element(cardLink(clients[1].name)).toHaveAccessibleDescription(/Not yet in care/);
+		expect(cardLink(clients[1].name).element().hasAttribute('aria-describedby')).toBe(false);
 	});
 
 	it('never calls a loss postpartum', async () => {
@@ -227,8 +227,8 @@ describe('the Clients page as cards', () => {
 		const loss = { ...clients[1], clientId: 'client-8', name: 'Quiet Loss', openEngagements: [{ engagementId: 'e-8', kind: 'birth', engagementStatus: 'active', birthOutcome: 'loss', pregnancyEndedOn: '2026-11-30' }] };
 		await setup(jsonResponse({ items: [ended, open, loss], hasMore: false }));
 
-		await expect.element(cardLink(ended.name)).toHaveAccessibleDescription(/Care ended/);
-		await expect.element(cardLink('Open Ended')).toHaveAccessibleDescription(/In care/);
+		expect(cardLink(ended.name).element().hasAttribute('aria-describedby')).toBe(false);
+		await expect.element(cardLink('Open Ended')).toHaveAccessibleDescription(/No due date/);
 		await expect.element(cardLink('Quiet Loss')).toHaveAccessibleDescription(/Ended Nov 30/);
 	});
 
@@ -434,7 +434,7 @@ describe('the Name field', () => {
 		await setup();
 		await search().fill('Zelda Fitzgerald');
 
-		await testPage.getByRole('button', { name: 'Search' }).click();
+		await userEvent.keyboard('{Enter}');
 
 		expect(goto).toHaveBeenCalledWith(base, { state: { clientsName: 'Zelda Fitzgerald' } });
 		const addresses = [...goto.mock.calls.map((call) => String(call[0])), ...requestUrls()];
@@ -493,7 +493,8 @@ describe('the Name field', () => {
 		flushSync();
 
 		await expect.element(search()).toHaveValue('Early');
-		await testPage.getByRole('button', { name: 'Search' }).click();
+		(search().element() as HTMLInputElement).focus();
+		await userEvent.keyboard('{Enter}');
 
 		expect(goto).toHaveBeenCalledWith(base, { state: { clientsName: 'Early' } });
 		await unmount(app);

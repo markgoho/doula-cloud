@@ -29,7 +29,7 @@
 				/>
 			</li>
 			<li>
-				<ClientCard href="/style-guide/client-card" name="Wilhelmina Featherstonehaugh-Abernathy-Villiers" line="Not yet in care" clientId="client-2" />
+				<ClientCard href="/style-guide/client-card" name="Wilhelmina Featherstonehaugh-Abernathy-Villiers" line="Birth request" clientId="client-2" />
 			</li>
 		</ul>
 	</section>
@@ -54,6 +54,24 @@
 					line="Birth and Postpartum request"
 					{doulas}
 					status={{ label: 'Request', variant: 'accent' }}
+				/>
+			</li>
+		</ul>
+	</section>
+
+	<section>
+		<h2>Little to say, and a search result</h2>
+		<ul class="grid">
+			<li>
+				<ClientCard href="/style-guide/client-card" name="Wilhelmina Featherstonehaugh-Abernathy-Villiers" status={{ label: 'No Doula', variant: 'warning' }} clientId="client-3" />
+			</li>
+			<li>
+				<ClientCard
+					href="/style-guide/client-card"
+					name="Nadia Haddad"
+					line="Matched the name Nadia Haddad"
+					note="Client since Dec 2026 · Birth care is active with Maya Okonkwo"
+					clientId="client-4"
 				/>
 			</li>
 		</ul>
