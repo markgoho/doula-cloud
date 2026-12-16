@@ -27,9 +27,12 @@ test('An operator reads the Practice list and the Deleted list', async ({ page, 
 	await expect(practice).toContainText('3 Staff');
 	await expect(page.getByRole('link', { name: new RegExp(`^${gone}`) })).toHaveCount(0);
 
-	await practice.click();
+	await practice.focus();
+	await expect(practice).toBeFocused();
+	await page.keyboard.press('Enter');
 
 	await expect(page).toHaveURL(`/practices/${liveId}`);
+	await expect(practice).toHaveAttribute('aria-current', 'true');
 	await expect(page.getByRole('heading', { name: live, level: 2 })).toBeVisible();
 	await expect(page.getByText(/^Staff 1, staff-.+@doula-cloud\.invalid$/)).toBeVisible();
 	await expect(page.getByText('Not given', { exact: true })).toBeVisible();
