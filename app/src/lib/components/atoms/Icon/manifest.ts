@@ -46,7 +46,10 @@ export const iconManifest = [
 	'gear',
 	'dots-three',
 	'coins',
-	'magnifying-glass'
+	'magnifying-glass',
+	'envelope-simple',
+	'map-pin',
+	'briefcase'
 ] as const;
 
 export type IconName = (typeof iconManifest)[number];

@@ -89,6 +89,25 @@ export function practiceLabel(practice: { name: string; forTesting: boolean }): 
 	return practice.forTesting ? `${practice.name} (for testing)` : practice.name;
 }
 
+export type PracticeNeed = { label: string; variant: 'warning' | 'error' | 'accent' };
+
+// What asks the operator to look: a Practice with none of these is not shown a pill.
+export function practiceNeeds(row: PracticeRow): PracticeNeed[] {
+	const needs: PracticeNeed[] = [];
+	if (!row.stripeConnect.connected) needs.push({ label: 'Stripe not connected', variant: 'warning' });
+	if (row.deletion) {
+		needs.push({ label: 'Deletion asked for', variant: row.deletion.standing === 'finalize_overdue' ? 'error' : 'warning' });
+	}
+	if (row.openFeedback > 0) needs.push({ label: `${row.openFeedback} open Feedback`, variant: 'accent' });
+	return needs;
+}
+
+export function practiceOwnerLine(row: PracticeRow): string {
+	const [first, ...others] = row.owners;
+	if (!first) return 'No Owner';
+	return others.length === 0 ? first.name : `${first.name} and ${others.length} more`;
+}
+
 export function practiceFacts(row: PracticeRow): { label: string; value: string }[] {
 	return [
 		{ label: 'Signed up', value: newYorkDay(row.signedUpAt) },

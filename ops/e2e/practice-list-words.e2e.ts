@@ -42,7 +42,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			await signedInOperator(page, request, 'operator-words-password', 'Words Operator');
 			await openSection(page, 'Practices');
 			await expect(page.getByRole('heading', { name: 'Practices', level: 1 })).toBeVisible();
-			await expect(page.locator('a:visible', { hasText: 'Refund Credits' }).first()).toBeVisible();
+			await page.getByRole('link', { name: new RegExp(`^Lakeside Birth Collective ${suffix}`) }).click();
+			await expect(page.getByRole('link', { name: 'Refund Credits' })).toBeVisible();
 			if (process.env.PRACTICE_WALK_DIR) {
 				await page.screenshot({
 					path: `${process.env.PRACTICE_WALK_DIR}/practices-${width}-${colorScheme}.png`,

@@ -39,13 +39,14 @@
 	import { gotoWithOutcome, takeOutcome } from '#lib/outcome.js';
 	import { workStateName, workStateReportedOn } from '#lib/workStates.js';
 	import { employmentTypeLabel, rolesLabel } from '#lib/roles.js';
+	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
-	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
+	import ActivityLog, { type ActivityLogLine } from '#lib/components/molecules/ActivityLog.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
@@ -132,22 +133,65 @@
 	const facts = $derived<RecordFact[]>(
 		member
 			? [
-					{ label: 'Email address', value: member.email, isWide: true },
-					{ label: 'Roles', labelId: rolesId, value: rolesLabel(member.roles) || 'No roles yet', acts: route.isOwner ? changeRoles : undefined },
+					{ label: 'Email address', icon: 'envelope-simple', value: member.email },
+					{
+						label: 'Roles',
+						labelId: rolesId,
+						icon: 'identification-card',
+						value: rolesLabel(member.roles) || 'No roles yet',
+						acts: route.isOwner ? changeRoles : undefined
+					},
 					{
 						label: 'Employment type',
 						labelId: employmentId,
+						icon: 'briefcase',
 						value: employmentTypeLabel(member.employmentType),
 						acts: route.isOwner ? changeEmployment : undefined
 					},
-					...(member.roles.includes('doula') && !member.hasNpi ? [{ label: 'NPI', value: 'None on file' }] : []),
+					...(member.roles.includes('doula') && !member.hasNpi ? [{ label: 'NPI', icon: 'tag' as const, value: 'No NPI on file' }] : []),
 					{
 						label: 'Works from',
+						icon: 'map-pin',
 						value: `${workStateName(member.workState)}, self-reported ${workStateReportedOn(member.workStateReportedAt, practiceTimeZone())}`
 					}
 				]
 			: []
 	);
+
+	const activityLines = $derived.by<ActivityLogLine[]>(() => {
+		const lines = [
+			...(workStateHistory.entries ?? []).map((change) => ({
+				at: change.createdAt,
+				icon: 'clock-counter-clockwise' as const,
+				text: workStateWhat(change),
+				who: name
+			})),
+			...(membershipHistory.entries ?? []).map((change) => ({
+				at: change.createdAt,
+				icon: 'identification-card' as const,
+				text: membershipChangeSentence(change),
+				who: change.actorName
+			}))
+		];
+		const unfinished = [workStateHistory, membershipHistory].filter((history) => history.hasMore && history.entries?.length);
+		const horizon = Math.max(
+			...unfinished.map((history) => Math.min(...history.entries!.map((change) => Date.parse(change.createdAt)))),
+			-Infinity
+		);
+		return lines.filter((line) => Date.parse(line.at) >= horizon).toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
+	});
+
+	const hasMoreActivity = $derived(workStateHistory.hasMore || membershipHistory.hasMore);
+	const isLoadingMoreActivity = $derived(workStateHistory.isLoadingMore || membershipHistory.isLoadingMore);
+	const histories = $derived([workStateHistory, membershipHistory]);
+	const isActivityPending = $derived(histories.some((history) => !history.entries && !history.loadMoreError));
+	const failedHistories = $derived(histories.filter((history) => !history.entries).map((history) => history.loadMoreError));
+	const activityError = $derived(histories.find((history) => history.entries && history.loadMoreError)?.loadMoreError ?? '');
+
+	function loadMoreActivity() {
+		if (workStateHistory.hasMore) void workStateHistory.loadMore();
+		if (membershipHistory.hasMore) void membershipHistory.loadMore();
+	}
 
 	// What one work state entry says. A first assertion (no previous
 	// value, migration 00043 leaves it NULL) and a move are different
@@ -227,74 +271,49 @@
 {/snippet}
 
 {#snippet summary()}
-	<RecordFacts facts={facts} arrangement="card" />
+	<div class="facts-card"><RecordFacts facts={facts} arrangement="card" /></div>
 {/snippet}
 
-{#snippet workStateSection()}
-	{#if workStateHistory.entries}
-		{#if workStateHistory.entries.length === 0}
-			<EmptyState message="Nothing recorded." />
-		{:else}
-			<ActivityLog
-				dayLevel={3}
-				timeZone={practiceTimeZone()}
-				lines={workStateHistory.entries.map((change) => ({
-					at: change.createdAt,
-					icon: 'clock-counter-clockwise',
-					text: workStateWhat(change),
-					who: name
-				}))}
-				more={{
-					hasMore: workStateHistory.hasMore,
-					isLoading: workStateHistory.isLoadingMore,
-					error: workStateHistory.loadMoreError,
-					onLoadMore: () => workStateHistory.loadMore()
-				}}
-			/>
-		{/if}
-	{:else if workStateHistory.loadMoreError}
-		<Notice variant="error" message={workStateHistory.loadMoreError} />
-	{:else}
-		<Skeleton variant="row" lines={3} label="Loading work state history" />
-	{/if}
+{#snippet lead()}
+	<Avatar firstName={name.split(' ', 1).join('')} lastName={name.split(' ').slice(1).join(' ')} size="lg" personId={route.staffId} />
 {/snippet}
 
-{#snippet membershipSection()}
-	{#if membershipHistory.entries}
-		{#if zoneNote}
-			<Text text={zoneNote} tone="muted" />
-		{/if}
-		{#if membershipHistory.entries.length === 0}
-			<EmptyState message="Nothing recorded." />
-		{:else}
-			<ActivityLog
-				dayLevel={3}
-				timeZone={practiceTimeZone()}
-				lines={membershipHistory.entries.map((change) => ({
-					at: change.createdAt,
-					icon: 'identification-card',
-					text: membershipChangeSentence(change),
-					who: change.actorName
-				}))}
-				more={{
-					hasMore: membershipHistory.hasMore,
-					isLoading: membershipHistory.isLoadingMore,
-					error: membershipHistory.loadMoreError,
-					onLoadMore: () => membershipHistory.loadMore()
-				}}
-			/>
-		{/if}
-	{:else if membershipHistory.loadMoreError}
-		<Notice variant="error" message={membershipHistory.loadMoreError} />
+{#snippet activitySection()}
+	{#if isActivityPending}
+		<Skeleton variant="row" lines={3} label="Loading activity" />
 	{:else}
-		<Skeleton variant="row" lines={3} label="Loading membership history" />
+		{#each failedHistories as failed (failed)}
+			<Notice variant="error" message={failed} />
+		{/each}
+		{#if workStateHistory.entries || membershipHistory.entries}
+			{#if zoneNote}
+				<Text text={zoneNote} tone="muted" />
+			{/if}
+			{#if activityLines.length === 0 && !hasMoreActivity}
+				<EmptyState message="Nothing recorded." />
+			{:else}
+				<ActivityLog
+					dayLevel={3}
+					timeZone={practiceTimeZone()}
+					lines={activityLines}
+					more={{
+						hasMore: hasMoreActivity,
+						isLoading: isLoadingMoreActivity,
+						error: activityError,
+						onLoadMore: loadMoreActivity
+					}}
+				/>
+			{/if}
+		{/if}
 	{/if}
 {/snippet}
 
 {#snippet accessSection()}
 	<stack-l space="var(--space-related)">
-		<cluster-l space="var(--space-group)" align="center">
+		<div class="flush">
 			<Button label="End sessions everywhere" variant="text" onClick={() => (isEndSessionsOpen = true)} />
+		</div>
+		<div class="apart">
 			{#if route.isOwnRecord && isOnlyOwner}
 				<Link
 					href={resolve('/practices/[practiceId]/settings/delete', { practiceId: route.practiceId })}
@@ -302,9 +321,9 @@
 					variant="error"
 				/>
 			{:else}
-				<Button label="Remove from this Practice" variant="text" onClick={() => (isRemoveOpen = true)} />
+				<Button label="Remove from this Practice" variant="destructive" onClick={() => (isRemoveOpen = true)} />
 			{/if}
-		</cluster-l>
+		</div>
 		{#if route.isOwnRecord && isOnlyOwner}
 			<Text text="You are the only Owner, so you cannot remove yourself. To close this Practice, delete it in Settings." tone="variant" />
 		{/if}
@@ -333,6 +352,7 @@
 
 <RecordDetail
 	title={name}
+	lead={member ? lead : undefined}
 	{outcome}
 	{summary}
 	summaryRows={[
@@ -344,9 +364,24 @@
 	actions={route.isOwner && !route.isOwnRecord ? actions : undefined}
 	loadingActions={route.isOwner && !route.isOwnRecord ? actions : undefined}
 	sections={[
-		{ heading: 'Work state history', content: workStateSection },
-		{ heading: 'Membership history', content: membershipSection },
+		{ heading: 'Activity', content: activitySection },
 		...(route.isOwner ? [{ heading: 'Access', content: accessSection }] : [])
 	]}
 	read={memberRead.frame('Loading this Staff member')}
 />
+
+<style>
+	@layer components {
+		.facts-card {
+			max-inline-size: var(--form-max);
+		}
+
+		.flush {
+			margin-inline-start: calc(-1 * var(--space-4));
+		}
+
+		.apart {
+			margin-block-start: var(--space-8);
+		}
+	}
+</style>

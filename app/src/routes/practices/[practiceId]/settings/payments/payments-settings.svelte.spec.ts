@@ -594,7 +594,7 @@ describe('payments settings screen: what #442 refuses and what it warns about', 
 		await setup({ status: 'not_connected', roles: ['owner'] });
 
 		await expect.element(testPage.getByRole('heading', { name: 'What Stripe will ask you for' })).toBeVisible();
-		await expect.element(testPage.getByText('two-step authentication', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('two-factor authentication', { exact: false })).toBeVisible();
 		await expect
 			.element(testPage.getByText('last four digits of your Social Security number', { exact: false }))
 			.toBeVisible();

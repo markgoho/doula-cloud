@@ -65,6 +65,9 @@ function deleteOf(segment: string): (path: string, init?: RequestInit) => boolea
 const isEndSessions = deleteOf('/sessions');
 const isRemove = deleteOf('/membership');
 
+// Nothing older than the first pages the fixture holds.
+const noOlderEntries: Answer = (path) => (path.includes('?cursor=') ? jsonResponse({ items: [], hasMore: false }) : undefined);
+
 // No departure: the fixture answers every request.
 function fromFixture(): undefined {}
 
@@ -131,8 +134,8 @@ describe("a Staff member's page", () => {
 	it('offers an Admin the facts and the histories, and none of the Owner-only acts', async () => {
 		await setup({ asAdmin: true });
 
-		await expect.element(testPage.getByRole('heading', { name: 'Membership history' })).toBeVisible();
-		await expect.element(testPage.getByText('Changed from District of Columbia to New York').first()).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Activity' })).toBeVisible();
+		await expect.element(testPage.getByText('Joined as Owner, Admin, Doula (Employee)').first()).toBeVisible();
 		expect(testPage.getByRole('link', { name: 'Change' }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('link', { name: 'Send a recovery code' }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('heading', { name: 'Access' }).elements()).toHaveLength(0);
@@ -184,19 +187,35 @@ describe("a Staff member's page", () => {
  * <table>, which comes first.
  */
 describe("a Staff member's histories", () => {
-	it('reads both histories with the page, once each', async () => {
+	it('reads both histories with the page, once each, as one Activity', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Changed from District of Columbia to New York').first()).toBeVisible();
 		await expect.element(testPage.getByText('Employment type changed from Employee to Contractor').first()).toBeVisible();
 		expect(requests('/work-state-history')).toHaveLength(1);
 		expect(requests('/membership-history')).toHaveLength(1);
+		expect(testPage.getByRole('heading', { name: 'Membership history' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('heading', { name: 'Work state history' }).elements()).toHaveLength(0);
+	});
+
+	// A page of one history that ends later than the other's holds back the
+	// entries it has not yet reached, so loading more never inserts a line
+	// above one already read.
+	it('holds back entries older than where the other history has been read to', async () => {
+		await setup({ answer: noOlderEntries });
+
+		await expect.element(testPage.getByText('Joined as Owner, Admin, Doula (Employee)').first()).toBeVisible();
+		expect(testPage.getByText('Changed from District of Columbia to New York').elements()).toHaveLength(0);
+
+		await testPage.getByRole('button', { name: 'Load more' }).click();
+
+		await expect.element(testPage.getByText('Changed from District of Columbia to New York').first()).toBeVisible();
 	});
 
 	// A first assertion has no previous value (migration 00043 leaves it
 	// NULL), and printing it as a change would invent one never made.
 	it('prints a first assertion as a report, and marks one made before joining this practice', async () => {
-		await setup();
+		await setup({ answer: noOlderEntries });
+		await testPage.getByRole('button', { name: 'Load more' }).click();
 
 		await expect.element(testPage.getByText('Reported North Carolina (before joining this practice)').first()).toBeVisible();
 		await expect.element(testPage.getByText(/^Changed from North Carolina to District of Columbia$/).first()).toBeVisible();
@@ -229,9 +248,7 @@ describe("a Staff member's histories", () => {
 		});
 
 		await expect.element(testPage.getByText('Joined as Owner, Admin, Doula (Employee)').first()).toBeVisible();
-		// The work state history has more too, so the second Load more is
-		// the Membership history's.
-		await testPage.getByRole('button', { name: 'Load more' }).nth(1).click();
+		await testPage.getByRole('button', { name: 'Load more' }).click();
 
 		await vi.waitFor(() => expect(requests('/membership-history')).toHaveLength(2));
 		await expect.element(testPage.getByText('Joined as Owner, Admin, Doula (Employee)').first()).toBeVisible();
@@ -257,7 +274,7 @@ describe("a Staff member's histories", () => {
 	it('says when nothing is recorded', async () => {
 		await setup({
 			answer: (path) =>
-				path.includes('/membership-history') ? jsonResponse({ items: [], hasMore: false }) : undefined
+				path.includes('-history') ? jsonResponse({ items: [], hasMore: false }) : undefined
 		});
 
 		await expect.element(testPage.getByText('Nothing recorded.')).toBeVisible();

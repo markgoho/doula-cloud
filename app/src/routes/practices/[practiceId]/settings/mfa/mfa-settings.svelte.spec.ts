@@ -74,12 +74,12 @@ describe('MFA settings screen', () => {
 		await expect.element(testPage.getByText('Optional for every Staff member')).toBeVisible();
 		// #2046: a status is a summary row, key then value, and the count
 		// is a row of its own.
-		await expect.element(testPage.getByRole('term').filter({ hasText: 'Second factor' }).first()).toBeVisible();
+		await expect.element(testPage.getByRole('term').filter({ hasText: 'Status' }).first()).toBeVisible();
 		await expect
-			.element(testPage.getByRole('term').filter({ hasText: 'Staff without a second factor' }))
+			.element(testPage.getByRole('term').filter({ hasText: 'Staff without two-factor authentication' }))
 			.toBeVisible();
 		await expect.element(testPage.getByRole('definition').filter({ hasText: /^6$/ })).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Require MFA for all Staff' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Require two-factor authentication' })).toBeVisible();
 	});
 
 	it('hides the setting entirely from a non-Owner, and never asks the Owner-only endpoint for it', async () => {
@@ -88,40 +88,40 @@ describe('MFA settings screen', () => {
 		await expect
 			.element(testPage.getByText('Only a Practice Owner can view or change this setting.'))
 			.toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Require MFA for all Staff' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Require two-factor authentication' })).not.toBeInTheDocument();
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith(expect.stringContaining('/mfa-required/impact'));
 	});
 
 	it('shows the count in the confirmation before requiring MFA for all Staff, then confirms with X-Confirmed', async () => {
 		const { puts } = await setup();
 
-		await testPage.getByRole('button', { name: 'Require MFA for all Staff' }).click();
-		const dialog = testPage.getByRole('dialog', { name: 'Require a second factor for every Staff member' });
+		await testPage.getByRole('button', { name: 'Require two-factor authentication' }).click();
+		const dialog = testPage.getByRole('dialog', { name: 'Require two-factor authentication for every Staff member' });
 		await expect
 			.element(
 				dialog.getByText(
-					'6 Staff members have no second factor yet, and will not be able to sign in to this Practice without one.'
+					'6 Staff members have no two-factor authentication yet, and will not be able to sign in to this Practice without one.'
 				)
 			)
 			.toBeVisible();
 
-		await dialog.getByRole('button', { name: 'Require MFA for all Staff' }).click();
+		await dialog.getByRole('button', { name: 'Require two-factor authentication' }).click();
 
 		expect(puts).toEqual([
 			{ body: { required: true }, headers: { 'Content-Type': 'application/json', 'X-Confirmed': 'true' } }
 		]);
 		await expect
-			.element(testPage.getByText('Every Staff member must now sign in with a second factor.'))
+			.element(testPage.getByText('Every Staff member must now sign in with two-factor authentication.'))
 			.toBeVisible();
 	});
 
 	it('tells her nobody will be signed out when every Staff member already has a second factor', async () => {
 		await setup({ impact: { required: false, withoutSecondFactor: 0 } });
 
-		await testPage.getByRole('button', { name: 'Require MFA for all Staff' }).click();
-		const dialog = testPage.getByRole('dialog', { name: 'Require a second factor for every Staff member' });
+		await testPage.getByRole('button', { name: 'Require two-factor authentication' }).click();
+		const dialog = testPage.getByRole('dialog', { name: 'Require two-factor authentication for every Staff member' });
 		await expect
-			.element(dialog.getByText('Every Staff member already has a second factor set up, so nobody will be signed out.'))
+			.element(dialog.getByText('Every Staff member already has two-factor authentication set up, so nobody will be signed out.'))
 			.toBeVisible();
 	});
 
@@ -130,12 +130,12 @@ describe('MFA settings screen', () => {
 
 		await expect.element(testPage.getByRole('definition').filter({ hasText: /^1$/ })).toBeVisible();
 
-		await testPage.getByRole('button', { name: 'Require MFA for all Staff' }).click();
-		const dialog = testPage.getByRole('dialog', { name: 'Require a second factor for every Staff member' });
+		await testPage.getByRole('button', { name: 'Require two-factor authentication' }).click();
+		const dialog = testPage.getByRole('dialog', { name: 'Require two-factor authentication for every Staff member' });
 		await expect
 			.element(
 				dialog.getByText(
-					'1 Staff member has no second factor yet, and will not be able to sign in to this Practice without one.'
+					'1 Staff member has no two-factor authentication yet, and will not be able to sign in to this Practice without one.'
 				)
 			)
 			.toBeVisible();
@@ -146,9 +146,9 @@ describe('MFA settings screen', () => {
 			putResponse: () => jsonResponse({ message: 'this action requires confirmation' }, 400)
 		});
 
-		await testPage.getByRole('button', { name: 'Require MFA for all Staff' }).click();
-		const dialog = testPage.getByRole('dialog', { name: 'Require a second factor for every Staff member' });
-		await dialog.getByRole('button', { name: 'Require MFA for all Staff' }).click();
+		await testPage.getByRole('button', { name: 'Require two-factor authentication' }).click();
+		const dialog = testPage.getByRole('dialog', { name: 'Require two-factor authentication for every Staff member' });
+		await dialog.getByRole('button', { name: 'Require two-factor authentication' }).click();
 
 		expect(puts).toHaveLength(1);
 		// #804: ConfirmDialog stays open on the rejection and renders this
@@ -162,13 +162,13 @@ describe('MFA settings screen', () => {
 		const { puts } = await setup({ impact: { required: true, withoutSecondFactor: 2 } });
 
 		await expect.element(testPage.getByText('Mandatory for every Staff member')).toBeVisible();
-		await testPage.getByRole('button', { name: 'Stop requiring MFA for all Staff' }).click();
+		await testPage.getByRole('button', { name: 'Stop requiring two-factor authentication' }).click();
 
 		expect(puts).toEqual([
 			{ body: { required: false }, headers: { 'Content-Type': 'application/json', 'X-Confirmed': 'true' } }
 		]);
 		await expect
-			.element(testPage.getByText('Staff without a second factor can sign in without one again.'))
+			.element(testPage.getByText('Staff without two-factor authentication can sign in without it again.'))
 			.toBeVisible();
 	});
 
@@ -189,13 +189,13 @@ describe('MFA settings screen', () => {
 		};
 		await render(Page, {});
 
-		await testPage.getByRole('button', { name: 'Stop requiring MFA for all Staff' }).click();
+		await testPage.getByRole('button', { name: 'Stop requiring two-factor authentication' }).click();
 
 		await expect
-			.element(testPage.getByText('Staff without a second factor can sign in without one again.'))
+			.element(testPage.getByText('Staff without two-factor authentication can sign in without it again.'))
 			.toBeVisible();
 		await expect.element(testPage.getByRole('alert')).toBeVisible();
-		await expect.element(testPage.getByRole('term').filter({ hasText: 'Staff without a second factor' })).toBeVisible();
+		await expect.element(testPage.getByRole('term').filter({ hasText: 'Staff without two-factor authentication' })).toBeVisible();
 	});
 
 	it('shows a load error when the impact endpoint cannot be read', async () => {
@@ -217,9 +217,9 @@ describe('MFA settings screen', () => {
 				)
 			)
 			.toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Require two-factor authentication' })).not.toBeInTheDocument();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Set up two-factor authentication' }))
 			.toHaveAttribute('href', `/mfa/enroll?returnTo=${encodeURIComponent(pageState.url.pathname)}`);
-		await expect.element(testPage.getByRole('button', { name: 'Require MFA for all Staff' })).not.toBeInTheDocument();
 	});
 });

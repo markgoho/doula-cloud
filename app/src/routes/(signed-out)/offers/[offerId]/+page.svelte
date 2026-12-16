@@ -190,7 +190,7 @@
 					label="Join and accept"
 					variant="start"
 				/>
-				<Button label="Decline" variant="destructive" onClick={() => (isDeclineDialogOpen = true)} />
+				<Button label="Decline" variant="text" onClick={() => (isDeclineDialogOpen = true)} />
 			</cluster-l>
 			<ConfirmDialog
 				bind:open={isDeclineDialogOpen}

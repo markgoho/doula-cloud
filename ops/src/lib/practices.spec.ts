@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/no-null -- doula-ops answers null for a field with nothing in it */
 import { describe, expect, it, vi } from 'vitest';
-import { practiceFacts, practiceLabel, readPractices, type PracticeRow } from './practices.ts';
+import { practiceFacts, practiceLabel, practiceNeeds, practiceOwnerLine, readPractices, type PracticeRow } from './practices.ts';
 
 function answering(status: number, body?: unknown) {
 	return vi.fn<typeof fetch>(
@@ -49,6 +49,38 @@ describe('practiceLabel', () => {
 	it('marks a Practice for testing and leaves another unmarked', () => {
 		expect(practiceLabel({ name: 'Rooted', forTesting: true })).toBe('Rooted (for testing)');
 		expect(practiceLabel({ name: 'Rooted', forTesting: false })).toBe('Rooted');
+	});
+});
+
+describe('practiceNeeds', () => {
+	const asked = { requestedAt: '2026-12-01T10:00:00Z', finalizesAt: '2026-12-31T10:00:00Z', deletedAt: null } as const;
+
+	it('names nothing for a Practice that needs nobody', () => {
+		expect(practiceNeeds({ ...rooted, openFeedback: 0 })).toEqual([]);
+	});
+
+	it('names Stripe not connected, a deletion asked for and open Feedback', () => {
+		const needy = { ...brandNew, openFeedback: 3, deletion: { standing: 'pending_deletion', ...asked } } as const;
+
+		expect(practiceNeeds(needy)).toEqual([
+			{ label: 'Stripe not connected', variant: 'warning' },
+			{ label: 'Deletion asked for', variant: 'warning' },
+			{ label: '3 open Feedback', variant: 'accent' }
+		]);
+	});
+
+	it('marks a deletion past its finalize date as an error', () => {
+		const overdue = { ...rooted, openFeedback: 0, deletion: { standing: 'finalize_overdue', ...asked } } as const;
+
+		expect(practiceNeeds(overdue)).toEqual([{ label: 'Deletion asked for', variant: 'error' }]);
+	});
+});
+
+describe('practiceOwnerLine', () => {
+	it('names the one Owner, the first of several, or none', () => {
+		expect(practiceOwnerLine({ ...rooted, owners: [rooted.owners[0]!] })).toBe('Renata Alvarez');
+		expect(practiceOwnerLine(rooted)).toBe('Renata Alvarez and 1 more');
+		expect(practiceOwnerLine(brandNew)).toBe('No Owner');
 	});
 });
 

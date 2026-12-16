@@ -45,6 +45,6 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/practices/practice-1/settings/mfa',
 	pageData: practiceSession(['owner']),
 	respond: () => jsonResponse(impact),
-	readyText: 'Multi-factor authentication',
+	readyText: 'Two-factor authentication',
 	variants: [nonOwner, ownerWithoutSecondFactor]
 };
