@@ -66,6 +66,42 @@ func TestAwaitingReplyHandler_OnlyEngagementsAwaitingReplyAppear(t *testing.T) {
 	if got.Items[0].ClientName != "Priya Shah" {
 		t.Fatalf("ClientName = %q, want %q", got.Items[0].ClientName, "Priya Shah")
 	}
+	if got.Items[0].ClientID != waiting.Client.ID {
+		t.Fatalf("ClientID = %q, want %q", got.Items[0].ClientID, waiting.Client.ID)
+	}
+}
+
+// TestAwaitingReplyHandler_CountsTheClientsMessagesSinceTheLastReply proves
+// the Overview's "3 new messages": only the Client's Messages after the
+// last Staff Message count.
+func TestAwaitingReplyHandler_CountsTheClientsMessagesSinceTheLastReply(t *testing.T) {
+	e := newEnv(t)
+
+	waiting := e.AnotherEngagement(fixture.NewClient(fixture.ClientName("Priya"), fixture.ClientEmail("priya@example.com")))
+	seedMessage(t, e.DB, waiting.ID, "client", waiting.Client.ID, "Before the reply.")
+	seedMessage(t, e.DB, waiting.ID, "staff", e.Staff.ID, "Hello.")
+	seedMessage(t, e.DB, waiting.ID, "client", waiting.Client.ID, "One.")
+	seedMessage(t, e.DB, waiting.ID, "client", waiting.Client.ID, "Two.")
+	seedMessage(t, e.DB, waiting.ID, "client", waiting.Client.ID, "Three.")
+
+	got := e.awaiting("")
+	if len(got.Items) != 1 || got.Items[0].NewCount != 3 {
+		t.Fatalf("Items = %+v, want one item with NewCount 3", got.Items)
+	}
+}
+
+// TestAwaitingReplyHandler_CountsEveryMessageWhenStaffNeverReplied covers a
+// thread with no Staff Message at all.
+func TestAwaitingReplyHandler_CountsEveryMessageWhenStaffNeverReplied(t *testing.T) {
+	e := newEnv(t)
+
+	waiting := e.waitingEngagement("Hello?")
+	seedMessage(t, e.DB, waiting.ID, "client", waiting.Client.ID, "Anyone there?")
+
+	got := e.awaiting("")
+	if len(got.Items) != 1 || got.Items[0].NewCount != 2 {
+		t.Fatalf("Items = %+v, want one item with NewCount 2", got.Items)
+	}
 }
 
 // TestAwaitingReplyHandler_ContractorSeesOnlyHerAttachedEngagements is

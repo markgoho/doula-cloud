@@ -133,6 +133,7 @@ export interface PracticeInvoice extends Omit<Invoice, 'refundableCents' | 'reve
 	engagementId: string;
 	clientName: string;
 	engagementKind: 'birth' | 'postpartum';
+	clientId: string;
 }
 
 /** A page of the Practice-wide Invoice list, with the whole book's

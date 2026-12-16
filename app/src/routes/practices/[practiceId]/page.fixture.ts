@@ -158,7 +158,16 @@ export const tonightRoster = {
 				{ engagementId: 'engagement-1', clientName: 'Anne-Marie Ochieng-Whitfield', covering: false },
 				{ engagementId: 'engagement-2', clientName: 'Quinn Estrada', covering: false }
 			],
-			unreachable: [],
+			unreachable: [
+				{
+					gapId: 'gap-2',
+					engagementId: 'engagement-6',
+					clientName: 'Pat Lee',
+					startsAt: '2027-01-10T15:00:00Z',
+					endsAt: '2027-01-11T20:00:00Z',
+					isCovered: false
+				}
+			],
 			isOnCallTonight: true
 		},
 		{ staffId: 'staff-4', name: 'Joss Adeyemi', births: [], unreachable: [], isOnCallTonight: false }
@@ -268,11 +277,61 @@ function respondForPopulatedPractice(path: string): Response {
 			items: [
 				{
 					engagementId: 'engagement-1',
+					clientId: 'client-1',
 					clientName: 'Anne-Marie Ochieng-Whitfield',
-					lastMessageAt: '2026-08-01T00:00:00Z'
+					lastMessageAt: '2026-08-01T00:00:00Z',
+					newCount: 12
 				}
 			],
 			hasMore: false
+		});
+	}
+	if (path.includes('/invoices')) {
+		return jsonResponse({
+			items: [
+				{
+					id: 'invoice-1',
+					engagementId: 'engagement-1',
+					clientId: 'client-1',
+					clientName: 'Anne-Marie Ochieng-Whitfield',
+					reference: 'INV-0001',
+					amountCents: 1_500_000,
+					raisedOn: '2026-06-01',
+					dueOn: '2026-06-15',
+					daysOverdue: 339
+				}
+			],
+			hasMore: false
+		});
+	}
+	if (path.includes('/contracts')) {
+		return jsonResponse({
+			items: [
+				{
+					contractId: 'contract-1',
+					engagementId: 'engagement-1',
+					clientId: 'client-1',
+					clientName: 'Renata Chiamaka Okonkwo-Adeyemi',
+					engagementKind: 'birth',
+					steppedOn: '2026-10-01',
+					daysWaiting: 30,
+					canRemind: true
+				}
+			],
+			hasMore: false
+		});
+	}
+	if (path.includes('/visits?')) {
+		return jsonResponse({
+			items: [
+				{
+					visitId: 'visit-1',
+					engagementId: 'engagement-1',
+					clientName: 'Anne-Marie Ochieng-Whitfield',
+					staffName: 'Rowan Petrosyan-Abernathy',
+					scheduledAt: '2026-12-20T15:00:00Z'
+				}
+			]
 		});
 	}
 	// #2095: whether there is any Client at all.

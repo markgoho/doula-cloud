@@ -13,8 +13,8 @@
  */
 import { isOpen, loadInbox, type Offer } from './offer.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { loadPendingRequests } from './engagementRequest.js';
-import { countWaitingConsultationRequests } from './consultationRequest.js';
+import { loadPendingRequests, type PendingRequestItem } from './engagementRequest.js';
+import { loadConsultationRequests, type ConsultationRequestItem } from './consultationRequest.js';
 import { loadClientCount } from './client.js';
 import { loadWaitingVisits, type WaitingVisits } from './waitingVisits.js';
 import { loadBillingNeeds, type BillingNeeds } from './billingNeeds.js';
@@ -25,6 +25,11 @@ import { loadBillingMode, type BillingMode } from './invoice.js';
 import type { Fetcher } from './fetcher.js';
 import { hasSecondFactor, isDoula, isOwner } from './roles.js';
 import type { Roster } from './onCall.js';
+import type { PracticeInvoice } from './invoice.js';
+import type { ContractListItem } from './contract.js';
+import type { ScheduledVisit } from './visitSchedule.js';
+import { loadNextVisits, loadOverdueInvoices, loadUnsignedContracts } from './overview.js';
+import { opensOnMine } from './roles.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 
 /*
@@ -55,6 +60,14 @@ export interface CreditHealth {
 export interface RequestHealth {
 	count: number;
 	hasMore: boolean;
+}
+
+export interface PendingRequestsHealth extends RequestHealth {
+	items: PendingRequestItem[];
+}
+
+export interface ConsultationRequestsHealth extends RequestHealth {
+	items: ConsultationRequestItem[];
 }
 
 export interface ConnectHealth {
@@ -185,8 +198,13 @@ export function isTonightBlockShown(tonight: Block<TonightHealth>): tonight is T
  */
 export interface WaitingOnReply {
 	engagementId: string;
+	clientId: string;
 	clientName: string;
 	lastMessageAt: string;
+	/**
+	The Client's Messages since the last Staff reply.
+	*/
+	newCount: number;
 }
 
 /** One page of #455's roll-up, cursor-paginated on its own -- like
@@ -229,17 +247,30 @@ export interface PracticeLanding {
 	roster: Block<RosterHealth>;
 	credit: Block<CreditHealth>;
 	connect: Block<ConnectHealth>;
-	requests: Block<RequestHealth>;
+	requests: Block<PendingRequestsHealth>;
 	/**
 	The Consultation Requests waiting, counted as `requests` is (#3177).
 	*/
-	consultationRequests: Block<RequestHealth>;
+	consultationRequests: Block<ConsultationRequestsHealth>;
 	declined: Block<NoDoulaHealth>;
 	/*
 	 * What claims billing asks of an Owner or Admin (#3471).
 	 */
 	billingNeeds: Block<BillingNeeds>;
 	tonight: Block<TonightHealth>;
+	/**
+	The on-call roster the Overview's cover gaps and time away read; every Staff member may read it, and the BFF narrows it to what she may see.
+	*/
+	onCallRoster: Block<Roster>;
+	/**
+	The Invoices past due, for every Staff member but a contractor, whom the BFF refuses the Practice-wide book.
+	*/
+	overdueInvoices: Block<PracticeInvoice[]>;
+	/**
+	The Contracts sent and not yet signed, narrowed by the BFF to the ones she may read.
+	*/
+	unsignedContracts: Block<ContractListItem[]>;
+	nextVisits: Block<ScheduledVisit[]>;
 	waiting: Block<WaitingVisits>;
 	/** Whether the hub shows the notice that recommends a second factor
 	 * (#1533). The BFF decides it; see `isSecondFactorRecommended`. */
@@ -369,11 +400,22 @@ async function loadTonightRoster(fetcher: Fetcher, practiceId: string): Promise<
 export async function loadPracticeLanding(
 	fetcher: Fetcher,
 	practiceId: string,
-	session: { practiceName: string; roles: string[]; secondFactor?: boolean }
+	session: {
+		practiceName: string;
+		roles: string[];
+		secondFactor?: boolean;
+		staffId?: string;
+		timezone?: string;
+		isContractor?: boolean;
+		hasOtherDoulas?: boolean;
+	}
 ): Promise<PracticeLanding> {
 	const { roles } = session;
+	const roleSession = { roles, isContractor: session.isContractor ?? false, hasOtherDoulas: session.hasOtherDoulas };
+	const roster = block(() => loadTonightRoster(fetcher, practiceId));
+	const now = new Date();
 
-	const [offers, clientCount, roster, credit, connect, requests, consultationRequests, declined, tonight, waiting, billingNeeds, secondFactorRecommended] = await Promise.all([
+	const [offers, clientCount, staff, credit, connect, requests, consultationRequests, declined, tonight, waiting, billingNeeds, secondFactorRecommended, onCallRoster, overdueInvoices, unsignedContracts, nextVisits] = await Promise.all([
 		// An Offer goes to a Doula (#2141), so a caller without the role has
 		// none to answer and the hub draws no inbox for her: nothing to read.
 		isDoula(session) ? readOffers(fetcher, practiceId) : { open: [], any: false },
@@ -401,23 +443,32 @@ export async function loadPracticeLanding(
 		canReadRoster(roles)
 			? block(async () => {
 					const page = await loadPendingRequests(fetcher, practiceId);
-					return { count: page.items.length, hasMore: page.hasMore };
+					return { count: page.items.length, hasMore: page.hasMore, items: page.items };
 				})
 			: undefined,
 		// The inbox is Owner and Admin only (#3177), as the Requests above.
 		canReadRoster(roles)
-			? block(() => countWaitingConsultationRequests(fetcher, practiceId))
+			? block(async () => {
+					const page = await loadConsultationRequests(fetcher, practiceId);
+					return { count: page.items.length, hasMore: page.hasMore, items: page.items };
+				})
 			: undefined,
 		// The BFF's own Owner/Admin gate (#2508): only they put a Doula on.
 		canReadRoster(roles) ? block(() => loadNoDoula(fetcher, practiceId)) : undefined,
-		canReadRoster(roles)
-			? block(async () => tonightFrom(await loadTonightRoster(fetcher, practiceId)))
-			: undefined,
+		canReadRoster(roles) ? tonightOf(roster) : undefined,
 		canReadRoster(roles) ? block(() => loadWaitingVisits(fetcher, practiceId)) : undefined,
 		canReadRoster(roles) ? block(() => loadBillingNeeds(fetcher, practiceId)) : undefined,
 		canBeRecommendedASecondFactor(session)
 			? isSecondFactorRecommended(fetcher, practiceId)
-			: false
+			: false,
+		roster,
+		session.isContractor && !canReadRoster(roles) ? undefined : block(() => loadOverdueInvoices(fetcher, practiceId)),
+		block(() => loadUnsignedContracts(fetcher, practiceId)),
+		session.staffId && session.timezone
+			? block(() =>
+					loadNextVisits(fetcher, practiceId, session.timezone!, now, opensOnMine(roleSession) ? session.staffId : undefined)
+				)
+			: undefined
 	]);
 
 	return {
@@ -426,15 +477,24 @@ export async function loadPracticeLanding(
 		openOffers: offers.open,
 		hasOffers: offers.any,
 		hasClients: clientCount.records > 0,
-		roster,
+		roster: staff,
 		credit,
 		connect,
 		requests,
 		consultationRequests,
 		declined,
 		tonight,
+		onCallRoster,
+		overdueInvoices,
+		unsignedContracts,
+		nextVisits,
 		waiting,
 		billingNeeds,
 		secondFactorRecommended
 	};
+}
+
+async function tonightOf(roster: Promise<Block<Roster>>): Promise<Block<ReturnType<typeof tonightFrom>>> {
+	const read = await roster;
+	return read === 'unavailable' ? read : tonightFrom(read!);
 }

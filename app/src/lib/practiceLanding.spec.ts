@@ -127,6 +127,9 @@ function fetcherFor(overrides: Record<string, Response> = {}) {
 		billing: jsonResponse({ balance: 7, ledger: { items: [], hasMore: false } }),
 		connect: jsonResponse(connectStatus),
 		'on-call': jsonResponse(tonightRoster),
+		invoices: jsonResponse({ items: [{ id: 'invoice-1' }], hasMore: false }),
+		contracts: jsonResponse({ items: [{ contractId: 'contract-1' }], hasMore: false }),
+		visits: jsonResponse({ items: [{ visitId: 'visit-1' }] }),
 		'consultation-requests': jsonResponse({ items: [{ requestId: 'consultation-1' }], hasMore: false }),
 		'engagement-requests': jsonResponse({
 			items: [{ requestId: 'request-1' }, { requestId: 'request-2' }],
@@ -278,8 +281,8 @@ describe('loadPracticeLanding', () => {
 			requirementsDue: ['individual.dob'],
 			billingMode: 'stripe'
 		});
-		expect(landing.requests).toEqual({ count: 2, hasMore: false });
-		expect(landing.consultationRequests).toEqual({ count: 1, hasMore: false });
+		expect(landing.requests).toMatchObject({ count: 2, hasMore: false });
+		expect(landing.consultationRequests).toMatchObject({ count: 1, hasMore: false });
 	});
 
 	// #2234: no days named, so the BFF answers for today in the Practice's zone.
@@ -332,7 +335,7 @@ describe('loadPracticeLanding', () => {
 			session
 		);
 
-		expect(landing.requests).toEqual({ count: 1, hasMore: true });
+		expect(landing.requests).toMatchObject({ count: 1, hasMore: true });
 	});
 
 	it('reports a Practice with no Clients as empty', async () => {
@@ -358,9 +361,41 @@ describe('loadPracticeLanding', () => {
 			undefined
 		]);
 		expect(fetcher.mock.calls.map(([path]) => path)).toEqual([
+			'/api/practices/practice-1/on-call',
 			'/api/practices/practice-1/offers',
-			'/api/practices/practice-1/clients/count'
+			'/api/practices/practice-1/clients/count',
+			'/api/practices/practice-1/invoices?overdue=true',
+			'/api/practices/practice-1/contracts?view=sent'
 		]);
+	});
+
+	it("reads the Doula's own week of Visits when the session names her and her zone", async () => {
+		const fetcher = fetcherFor();
+
+		const landing = await loadPracticeLanding(fetcher, 'practice-1', {
+			...session,
+			roles: ['doula'],
+			staffId: 'staff-1',
+			timezone: 'America/New_York'
+		});
+
+		expect(landing.nextVisits).toEqual([{ visitId: 'visit-1' }]);
+		expect(landing.overdueInvoices).toEqual([{ id: 'invoice-1' }]);
+		expect(landing.unsignedContracts).toEqual([{ contractId: 'contract-1' }]);
+		expect(fetcher.mock.calls.map(([path]) => path).some((path) => path.includes('/visits?'))).toBe(true);
+	});
+
+	it('skips overdue Invoices for a contractor who is not an Admin', async () => {
+		const fetcher = fetcherFor();
+
+		const landing = await loadPracticeLanding(fetcher, 'practice-1', {
+			...session,
+			roles: ['doula'],
+			isContractor: true
+		});
+
+		expect(landing.overdueInvoices).toBeUndefined();
+		expect(fetcher.mock.calls.map(([path]) => path).some((path) => path.includes('invoices'))).toBe(false);
 	});
 
 	// #267 moved Connect onto ADR-0008's Owner-and-Admin row, beside the

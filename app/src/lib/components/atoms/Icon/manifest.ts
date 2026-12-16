@@ -52,7 +52,13 @@ export const iconManifest = [
 	'magnifying-glass',
 	'envelope-simple',
 	'map-pin',
-	'briefcase'
+	'briefcase',
+	'phone-x',
+	'calendar-x',
+	'user-plus',
+	'paper-plane-tilt',
+	'phone',
+	'clock'
 ] as const;
 
 export type IconName = (typeof iconManifest)[number];
