@@ -33,14 +33,7 @@ func TestListPracticeInvoicesHandler_SearchFindsAnAmount(t *testing.T) {
 		"1,00":                 {},
 		"99999999999999999999": {},
 	}
-	for search, want := range cases {
-		t.Run(search, func(t *testing.T) {
-			out := e.searchInvoices(payments.PracticeInvoicesListRequest{Search: search})
-			if got := rowIDs(out.Items); strings.Join(got, ",") != strings.Join(want, ",") {
-				t.Fatalf("search %q = %v, want %v", search, got, want)
-			}
-		})
-	}
+	e.expectSearches(t, cases)
 }
 
 // TestListPracticeInvoicesHandler_GroupsSplitTheBook proves Overdue, Owed,

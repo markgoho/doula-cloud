@@ -11,6 +11,7 @@ import { practiceSession } from '../../../routeFixture.js';
 import { closed, data, fixture, groupsOf, late, owed, pageOf, paid } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 
+// jscpd:ignore-start -- the route spec header every route spec repeats over its own fixture
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 Object.assign(pageState, toPageState(fixture));
@@ -19,6 +20,7 @@ const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const { practiceId } = fixture.params;
+// jscpd:ignore-end
 
 function at(search: string, roles: string[] = ['owner']) {
 	Object.assign(
@@ -203,11 +205,13 @@ describe('the search', () => {
 		apiFetchWithSession.mockImplementation(async () => jsonResponse(pageOf([late])));
 		await setup(longBook());
 
+		// jscpd:ignore-start -- the failed-search retry every list spec asserts the same way
 		await testPage.getByRole('searchbox').fill('Anne');
 
 		await expect.element(testPage.getByText('Your search did not run.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 		await expect.element(testPage.getByRole('link', { name: /Anne-Marie/ }).first()).toBeVisible();
+		// jscpd:ignore-end
 	});
 });
 

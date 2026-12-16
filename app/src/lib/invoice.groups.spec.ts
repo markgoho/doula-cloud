@@ -28,6 +28,15 @@ const invoice: PracticeInvoice = {
 	paymentProcessing: false
 };
 
+function recordingFetcher() {
+	const calls: [string, RequestInit | undefined][] = [];
+	const fetcher = async (path: string, init?: RequestInit) => {
+		calls.push([path, init]);
+		return jsonResponse({ items: [], hasMore: false });
+	};
+	return { calls, fetcher };
+}
+
 describe('the group an Invoice is drawn in', () => {
 	it.each([
 		['open and late', { status: 'open', daysOverdue: 3 }, 'overdue'],
@@ -66,12 +75,7 @@ describe('reading the groups', () => {
 	});
 
 	it('reads every group under the search, in a POST', async () => {
-		const calls: [string, RequestInit | undefined][] = [];
-		const fetcher = async (path: string, init?: RequestInit) => {
-			calls.push([path, init]);
-			return jsonResponse({ items: [], hasMore: false });
-		};
-
+		const { calls, fetcher } = recordingFetcher();
 		const pages = await loadInvoiceGroups(fetcher, 'p-1', '$750');
 
 		expect(Object.keys(pages)).toEqual([...INVOICE_GROUPS]);
@@ -79,12 +83,7 @@ describe('reading the groups', () => {
 	});
 
 	it('reads the whole book with no search', async () => {
-		const calls: [string, RequestInit | undefined][] = [];
-		const fetcher = async (path: string, init?: RequestInit) => {
-			calls.push([path, init]);
-			return jsonResponse({ items: [], hasMore: false });
-		};
-
+		const { calls, fetcher } = recordingFetcher();
 		await loadInvoiceGroups(fetcher, 'p-1');
 
 		expect(calls).toHaveLength(4);
