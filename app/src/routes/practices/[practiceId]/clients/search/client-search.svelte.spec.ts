@@ -192,8 +192,10 @@ describe('the search that fronts intake (#498)', () => {
 		await expect
 			.element(testPage.getByRole('link', { name: 'Ada Byron' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/clients/client-2`);
-		await expect.element(testPage.getByText('Matched the name Ada Byron')).toBeVisible();
-		await expect.element(testPage.getByText('Client since Mar 2024 · Birth care is active with Priya Raman')).toBeVisible();
+		await expect.element(testPage.getByText('Matched name')).toBeVisible();
+		await expect.element(testPage.getByText('Client since Mar 2024')).toBeVisible();
+		await expect.element(testPage.getByText('Care Birth, active')).toBeVisible();
+		await expect.element(testPage.getByText('Doula Priya Raman')).toBeVisible();
 		// The contact rows are gone, so a blank one draws no dash.
 		await expect.element(testPage.getByText('—', { exact: true })).not.toBeInTheDocument();
 		// A client-side result set moves no focus on its own -- the results
@@ -656,7 +658,7 @@ describe('a search with more than one page of results', () => {
 
 		arriveFrom('/practices/[practiceId]/clients/[clientId]');
 
-		await expect.element(testPage.getByText(/Postpartum asked for, waiting for approval/)).toBeVisible();
+		await expect.element(testPage.getByText(/Waiting for approval Postpartum/)).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Ida Lovelace' })).toBeVisible();
 	});
 
@@ -742,7 +744,7 @@ describe('a result and the way back to it (#2754)', () => {
 		await searchFor({ matches: [{ ...adaMatch, erasedAt: '2026-12-02T15:00:00Z', latestCare: undefined }], moreCount: 0 });
 
 		await expect.element(testPage.getByText('Erased Dec 2, 2026')).toBeVisible();
-		await expect.element(testPage.getByText('Matched the name')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Matched')).not.toBeInTheDocument();
 	});
 
 	it('remembers which Client was opened, so the record can link back here', async () => {
@@ -788,7 +790,7 @@ describe('a result and the way back to it (#2754)', () => {
 
 		arriveFrom('/practices/[practiceId]/clients/[clientId]');
 
-		await expect.element(testPage.getByText(/Postpartum asked for, waiting for approval/)).toBeVisible();
+		await expect.element(testPage.getByText(/Waiting for approval Postpartum/)).toBeVisible();
 		await expect.element(testPage.getByLabelText('Name')).toHaveValue('Ada');
 	});
 

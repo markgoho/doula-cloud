@@ -12,7 +12,6 @@
  * few drinks on Saturday night" -- so it alone carries instants.
  */
 import type { Fetcher } from './fetcher.js';
-import { formatCalendarWeekdayDay } from './dates.js';
 import {
 	THIS_WEEK,
 	daysOf,
@@ -455,64 +454,13 @@ export function describeNoWindow(reason: string): string {
 	}
 }
 
-/** What one birth's cover says out loud. The lines under it, what is
- * missing, are the screen's. */
-export function describeCoverage(window: Pick<RosterWindow, 'uncovered'>): string {
-	return window.uncovered ? 'Needs cover' : 'Covered';
-}
-
 /**
  * The rule in force, said where the days are read.
  */
-export function onCallRuleSentence(rule: OnCallSettings): string {
-	const opens =
-		rule.startRule === 'gestational_week'
-			? `On call opens at week ${rule.startWeek} of pregnancy`
-			: 'On call opens on the day a Doula takes the birth';
-	if (rule.graceDays === 0) return `${opens} and ends on the due date.`;
-	return `${opens} and runs ${rule.graceDays} ${rule.graceDays === 1 ? 'day' : 'days'} past the due date.`;
-}
-
-/**
- * How a birth's days are said: "Until Fri Dec 18" when they began on or
- * before today, else the two days.
- */
-export type DaysOnCall = { until: string } | { day: string } | { from: string; to: string };
-
-export function daysOnCall(range: DayRange, today: string): DaysOnCall {
-	if (range.start <= today) return { until: range.end };
-	return range.start === range.end ? { day: range.start } : { from: range.start, to: range.end };
-}
-
-/**
- * The same words as text: "Until Fri Dec 18", "Mon Nov 23 to Fri Dec 18".
- */
-export function daysOnCallText(range: DayRange, today: string, timeZone: string, now: Date): string {
-	const say = (day: string) => formatCalendarWeekdayDay(day, timeZone, now);
-	const days = daysOnCall(range, today);
-	if ('until' in days) return `Until ${say(days.until)}`;
-	if ('day' in days) return say(days.day);
-	return `${say(days.from)} to ${say(days.to)}`;
-}
-
-/**
- * Where the group headings go: only when the days include today. By default
- * the births on call tonight and then the ones starting later; under
- * "Needing cover first" the births that need cover and then the covered.
- */
-export function onCallGroup(
-	window: RosterWindow,
-	order: OnCallOrder,
-	today: string,
-	timeZone: string,
-	now: Date
-): { key: string; label: string } {
-	if (order === COVER_FIRST) {
-		return window.uncovered ? { key: 'cover', label: 'Needing cover' } : { key: 'covered', label: 'Covered' };
-	}
-	return window.tonight
-		? { key: 'tonight', label: `Tonight, ${formatCalendarWeekdayDay(today, timeZone, now)}` }
-		: { key: 'later', label: 'Starting later' };
+export function onCallRuleFact(rule: OnCallSettings): string {
+	const opens = rule.startRule === 'gestational_week' ? `On call from week ${rule.startWeek}` : 'On call from the day a Doula takes the birth';
+	if (rule.graceDays === 0) return `${opens} to the due date`;
+	return `${opens} to ${rule.graceDays} ${rule.graceDays === 1 ? 'day' : 'days'} after the due date`;
 }
 
 /**
@@ -521,21 +469,6 @@ export function onCallGroup(
 export function personWords(staffId: string, name: string, ownStaffId: string | undefined, isLead = false): string {
 	if (staffId !== ownStaffId) return name;
 	return isLead ? 'You' : 'you';
-}
-
-/**
- * A birth with one Doula, holding it tonight herself: the tonight line
- * already names her, so the row says her name once.
- */
-export function isTonightTheOnlyName(window: RosterWindow): boolean {
-	const holders = window.tonight?.holders ?? [];
-	const only = window.onCall[0];
-	return (
-		window.onCall.length === 1 &&
-		holders.length === 1 &&
-		holders[0]!.staffId === only?.staffId &&
-		holders[0]!.coveringFor === undefined
-	);
 }
 
 /**
@@ -585,30 +518,11 @@ export function coveringWords(
 	return `${personWords(covering.staffId, covering.name, ownStaffId)} covering`;
 }
 
-export type SharedDays = { from: 'today' | string; to: string } | { day: string } | { isToday: true };
-
 /**
- * The days two births share, said for an "Also" line: "today to Sun Nov 22"
- * when they began on or before today, else both days.
+ * A birth's own start, when it differs from the Practice's rule: "On call from week 38".
  */
-export function sharedDays(range: DayRange, today: string): SharedDays {
-	if (range.start === range.end) return range.start <= today ? { isToday: true } : { day: range.start };
-	return { from: range.start <= today ? 'today' : range.start, to: range.end };
-}
-
-/**
- * What a birth's own start says against the Practice's rule: "On call from
- * week 38 for this birth, not week 37."
- */
-export function ownStartWords(own: NonNullable<RosterWindow['ownStart']>, rule: OnCallSettings): string {
-	const isOwnWeek = own.startRule === 'gestational_week';
-	const instead =
-		rule.startRule === 'gestational_week'
-			? `${isOwnWeek ? '' : 'from '}week ${rule.startWeek}`
-			: 'from the day a Doula took it';
-	return isOwnWeek
-		? `On call from week ${own.startWeek} for this birth, not ${instead}.`
-		: `On call from the day a Doula took this birth, not ${instead}.`;
+export function ownStartWords(own: NonNullable<RosterWindow['ownStart']>): string {
+	return own.startRule === 'gestational_week' ? `On call from week ${own.startWeek}` : 'On call from the day taken';
 }
 
 /**
@@ -620,13 +534,6 @@ export function ownStartWords(own: NonNullable<RosterWindow['ownStart']>, rule: 
 export function onCallOrderOptions(isTonightShown: boolean, isCoverOffered = true): readonly { value: OnCallOrder; label: string }[] {
 	const first = { value: '' as const, label: isTonightShown ? 'Tonight first' : 'Soonest due first' };
 	return isCoverOffered ? [first, ON_CALL_ORDER_OPTIONS[1]!] : [first];
-}
-
-/**
- * The cover line's subject: "You" for the reader's own gap, else her name.
- */
-export function gapSubject(gap: Pick<CoverageGap, 'staffId' | 'staffName'>, ownStaffId: string | undefined): string {
-	return personWords(gap.staffId, gap.staffName, ownStaffId, true);
 }
 
 /**
@@ -724,22 +631,6 @@ export function onCallResultSummary(
 		daysSpan(days, timeZone, now),
 		who
 	);
-}
-
-/** The longest wording the result line can say, for the room the filter bar
- * holds for it so the list does not move between results. */
-export function onCallResultRuler(longestDoulaName: string): string {
-	const days = { from: '2000-09-29', to: '2000-12-29' };
-	const now = new Date(1999, 0, 1);
-	const span = daysSpan(days, 'UTC', now);
-	const many = { births: 999, needCover: 999, tonightNobody: 999, atOnce: 999, isTonightShown: true };
-	return [
-		summaryOf(many, span, { doulaName: longestDoulaName }),
-		summaryOf(many, span, { doulaName: longestDoulaName, order: COVER_FIRST }),
-		summaryOf(many, span, { isMine: true }),
-		summaryOf(many, span, {}),
-		summaryOf({ ...many, births: 0 }, span, { doulaName: longestDoulaName })
-	].toSorted((a, b) => b.length - a.length)[0]!;
 }
 
 /**

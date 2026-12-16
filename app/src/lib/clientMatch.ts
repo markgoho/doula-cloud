@@ -19,7 +19,7 @@ import { formatInstant } from './dates.js';
 import { kindLabel } from './engagementRequest.js';
 
 const COMPLETED = 'completed';
-const DOULAS_SHOWN = 3;
+export const DOULAS_SHOWN = 3;
 
 /** The Doulas who held a Client's care, as Find a Client's result line and
  * the join question both say it. */

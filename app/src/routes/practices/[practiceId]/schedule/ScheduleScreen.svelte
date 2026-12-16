@@ -43,7 +43,7 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
-	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
@@ -229,8 +229,14 @@
 	const waitingCount = $derived(data?.page.offEngagementCount ?? 0);
 </script>
 
+{#snippet searchField()}
+	{#if isSearchDrawn}
+		<TextInput pill ariaLabel="Client" type="search" maxlength={100} autocomplete="off" value={draftSearch} onInput={(value) => (draftSearch = value)} />
+	{/if}
+{/snippet}
+
 {#snippet filters()}
-	<div class="filters">
+	<FilterRow action={basePath} label="Which Visits" onSubmit={(event) => event.preventDefault()} search={searchField}>
 		{#if isDoulaFilterDrawn}
 			<Select
 				pill
@@ -276,7 +282,7 @@
 				}}
 			/>
 		{/if}
-	</div>
+	</FilterRow>
 {/snippet}
 
 {#snippet dayGroup(day: string)}
@@ -316,15 +322,6 @@
 	{:else if !data || !isMonthRead}
 		<Skeleton variant="row" lines={6} label="Loading your schedule" />
 	{:else}
-		{#if isSearchDrawn}
-			<div class="search">
-				<LabeledField label="Client" width={20}>
-					{#snippet children({ id, describedBy, invalid, width })}
-						<TextInput {id} {describedBy} {invalid} {width} type="search" maxlength={100} autocomplete="off" value={draftSearch} onInput={(value) => (draftSearch = value)} />
-					{/snippet}
-				</LabeledField>
-			</div>
-		{/if}
 		{#if earlierCount > 0}
 			<div class="earlier">
 				<Button
@@ -397,13 +394,6 @@
 
 <style>
 	@layer components {
-		.filters {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-related);
-		}
-
 		.day {
 			margin-block-end: var(--space-group);
 		}
@@ -414,7 +404,6 @@
 			list-style: none;
 		}
 
-		.search,
 		.earlier {
 			margin-block-end: var(--space-group);
 		}

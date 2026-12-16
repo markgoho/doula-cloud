@@ -78,6 +78,7 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import { ChangeApply, type OnChangeApply } from '#lib/changeApply.js';
 
 	interface Properties {
 		/**
@@ -98,7 +99,7 @@
 		 * fields that changed since the last send. Return `false` when nothing was
 		 * sent, so the next change still adds its entry.
 		 */
-		onChangeApply?: (how: { replace: boolean; changed: readonly string[] }) => boolean | void;
+		onChangeApply?: OnChangeApply;
 		/**
 		 * What the bar does, in a few words ("Narrow the schedule").
 		 */
@@ -140,13 +141,6 @@
 		 * move between results. Without it the line reserves two lines.
 		 */
 		statusRuler?: string;
-		/**
-		 * One more plain line of meta text directly under the result line, said only
-		 * when there is something to say (the Schedule's time zone, when it is not the
-		 * reader's). Not a control and not in the status region; when it is absent
-		 * nothing is drawn and nothing is held.
-		 */
-		statusNote?: string;
 		/**
 		 * The filters that are on, as GOV.UK's "selected filters": one `<li>` for
 		 * each, a removable tag, drawn after Apply on its row, in the room the row
@@ -258,7 +252,6 @@
 		activeLabels = [],
 		statusId = `filter-bar-status-${uid}`,
 		statusRuler,
-		statusNote,
 		applied,
 		appliedCount = 0,
 		hasUntaggedFilter = false,
@@ -296,92 +289,14 @@
 
 	let statusLine = $state<HTMLParagraphElement>();
 
-	const SETTLE_MS = 250;
-	const STEPPING_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
-	let settleTimer: ReturnType<typeof setTimeout> | undefined;
-	let changedNames: string[] = [];
-	let heldSelect: HTMLSelectElement | undefined;
-	let isStepping = false;
-	let focusedControl: unknown;
-	let hasPushed = false;
-
-	function changeControlOf(target: EventTarget | null) {
-		if (target instanceof HTMLSelectElement) return target;
-		if (target instanceof HTMLInputElement && (target.type === 'checkbox' || target.type === 'radio')) return target;
-		return;
-	}
-
-	// A radio group is one control: arrowing moves focus from one radio to the next.
-	function noteFocus(control: HTMLInputElement | HTMLSelectElement) {
-		const identity = control instanceof HTMLInputElement && control.type === 'radio' ? `radio:${control.name}` : control;
-		if (identity === focusedControl) return;
-		focusedControl = identity;
-		hasPushed = false;
-	}
-
-	function cancelSettle() {
-		clearTimeout(settleTimer);
-		settleTimer = undefined;
-	}
-
-	function send() {
-		cancelSettle();
-		heldSelect = undefined;
-		const how = { replace: hasPushed, changed: changedNames };
-		changedNames = [];
-		if (onChangeApply?.(how) !== false) hasPushed = true;
-	}
-
-	function settle() {
-		cancelSettle();
-		settleTimer = setTimeout(send, SETTLE_MS);
-	}
-
-	function handleChange(event: Event) {
-		const control = changeControlOf(event.target);
-		if (!onChangeApply || !control) return;
-		noteFocus(control);
-		if (control.name && !changedNames.includes(control.name)) changedNames.push(control.name);
-		const wasStepped = isStepping;
-		isStepping = false;
-		if (wasStepped && control instanceof HTMLSelectElement) {
-			heldSelect = control;
-			cancelSettle();
-			return;
-		}
-		settle();
-	}
-
-	function handleKeydown(event: KeyboardEvent) {
-		if (!(event.target instanceof HTMLSelectElement)) return;
-		if (event.key === 'Enter' && heldSelect === event.target) {
-			event.preventDefault();
-			send();
-			return;
-		}
-		const isModified = event.altKey || event.ctrlKey || event.metaKey;
-		if (!isModified && (STEPPING_KEYS.has(event.key) || event.key.length === 1)) isStepping = true;
-	}
-
-	function handleFocusin(event: FocusEvent) {
-		const control = changeControlOf(event.target);
-		if (control) noteFocus(control);
-	}
-
-	function handleFocusout(event: FocusEvent) {
-		if (event.target === heldSelect) settle();
-		const to = event.relatedTarget;
-		if (!(to instanceof Node) || !(event.currentTarget as HTMLElement).contains(to)) focusedControl = undefined;
-	}
+	const changes = new ChangeApply(() => onChangeApply);
 
 	function handleSubmit(event: SubmitEvent) {
-		cancelSettle();
-		heldSelect = undefined;
-		changedNames = [];
+		changes.handleSubmit();
 		onSubmit?.(event);
 	}
 
-	$effect(() => cancelSettle);
+	$effect(() => changes.cancel);
 
 	/**
 	 * Moves focus to the result line, so a keyboard user who has just applied
@@ -457,12 +372,9 @@
 			<span class="status ruler" aria-hidden="true" inert>{statusRuler}</span>
 		{/if}
 	</div>
-	{#if statusNote}
-		<p class="status note">{statusNote}</p>
-	{/if}
 {/snippet}
 
-<svelte:window onpopstate={() => (hasPushed = false)} />
+<svelte:window onpopstate={changes.handlePopstate} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <!-- stacked-form:ignore: #2026 -- the one GET narrowing form. Its fields sit side by side and wrap on their own, and `StackedForm` would both stack them and take away the GET submission this form is built on. -->
@@ -471,11 +383,11 @@
 	{action}
 	{novalidate}
 	onsubmit={handleSubmit}
-	onchange={handleChange}
-	onkeydown={handleKeydown}
-	onkeyup={() => (isStepping = false)}
-	onfocusin={handleFocusin}
-	onfocusout={handleFocusout}
+	onchange={changes.handleChange}
+	onkeydown={changes.handleKeydown}
+	onkeyup={changes.handleKeyup}
+	onfocusin={changes.handleFocusin}
+	onfocusout={changes.handleFocusout}
 	class:dense={foldsFieldsOnly}
 >
 	<!-- The first stop in the bar, drawn only while focused: a keyboard user

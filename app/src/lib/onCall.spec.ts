@@ -2,20 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	clearGap,
 	COVER_FIRST,
-	daysOnCall,
-	daysOnCallText,
-	describeCoverage,
 	describeNoWindow,
 	engagementOnCallPath,
 	FROM_BEFORE_TODAY,
 	isOnCallNarrowed,
 	loadEngagementOnCall,
 	onCallEmptyNextStep,
-	onCallGroup,
 	onCallHref,
-	onCallResultRuler,
 	onCallResultSummary,
-	onCallRuleSentence,
+	onCallRuleFact,
 	onCallStep,
 	onCallViewFromParameters,
 	resolveOnCallRead,
@@ -24,16 +19,13 @@ import {
 	saveGap,
 	saveNarrowing,
 	TOO_MANY_DAYS,
-	isTonightTheOnlyName,
 	tonightLine,
 	nobodyWhen,
 	coveringWords,
 	onCallDaysOf,
 	personWords,
-	sharedDays,
 	ownStartWords,
 	onCallOrderOptions,
-	gapSubject,
 	atOnceLabel,
 	withDefaultDays,
 	type OnCallView,
@@ -297,43 +289,19 @@ describe('the words a reader meets', () => {
 		expect(describeNoWindow('something_new')).toBe('There are no on-call days for this work.');
 	});
 
-	it('says a birth is covered, or needs cover', () => {
-		expect(describeCoverage(windowRow())).toBe('Covered');
-		expect(describeCoverage(windowRow({ uncovered: true }))).toBe('Needs cover');
-	});
-
-	it('states the rule in force', () => {
+	it('states the rule in force as a short fact', () => {
 		const rule = { startRule: 'gestational_week', startWeek: 37, graceDays: 14 } as const;
-		expect(onCallRuleSentence(rule)).toBe('On call opens at week 37 of pregnancy and runs 14 days past the due date.');
-		expect(onCallRuleSentence({ ...rule, startRule: 'attachment_granted' })).toBe(
-			'On call opens on the day a Doula takes the birth and runs 14 days past the due date.'
+		expect(onCallRuleFact(rule)).toBe('On call from week 37 to 14 days after the due date');
+		expect(onCallRuleFact({ ...rule, startRule: 'attachment_granted' })).toBe(
+			'On call from the day a Doula takes the birth to 14 days after the due date'
 		);
-		expect(onCallRuleSentence({ ...rule, graceDays: 0 })).toBe('On call opens at week 37 of pregnancy and ends on the due date.');
-		expect(onCallRuleSentence({ ...rule, graceDays: 1 })).toContain('runs 1 day past');
+		expect(onCallRuleFact({ ...rule, graceDays: 0 })).toBe('On call from week 37 to the due date');
+		expect(onCallRuleFact({ ...rule, graceDays: 1 })).toContain('to 1 day after');
 	});
 
 	it('says two-at-once on a badge by the births held', () => {
 		expect(atOnceLabel(1)).toBe('On 2 births at once');
 		expect(atOnceLabel(2)).toBe('On 3 births at once');
-	});
-});
-
-describe('a birth’s days', () => {
-	const range = { start: '2026-10-09', end: '2026-11-13' };
-
-	it('are "Until" the last day once they began on or before today', () => {
-		expect(daysOnCall(range, TODAY)).toEqual({ until: '2026-11-13' });
-		expect(daysOnCallText(range, TODAY, EASTERN, now)).toBe('Until Fri Nov 13');
-	});
-
-	it('are the two days when they start later, one day alone when they are one', () => {
-		expect(daysOnCallText({ start: '2026-10-23', end: '2026-11-13' }, TODAY, EASTERN, now)).toBe('Fri Oct 23 to Fri Nov 13');
-		expect(daysOnCall({ start: '2026-10-23', end: '2026-10-23' }, TODAY)).toEqual({ day: '2026-10-23' });
-		expect(daysOnCallText({ start: '2026-10-23', end: '2026-10-23' }, TODAY, EASTERN, now)).toBe('Fri Oct 23');
-	});
-
-	it('name a year only when it is not this one', () => {
-		expect(daysOnCallText({ start: '2026-12-30', end: '2027-01-05' }, TODAY, EASTERN, now)).toBe('Wed Dec 30 to Tue Jan 5, 2027');
 	});
 });
 
@@ -396,25 +364,6 @@ describe('who holds a birth tonight', () => {
 		expect(tonightLine(two)).toBe('Tonight: Maya Primary');
 	});
 
-	it('knows the tonight line is the only place a one-Doula birth names its Doula', () => {
-		const covering = { staffId: 'staff-2', name: 'Lena Vasquez', coveringFor: 'Maya Primary' };
-
-		expect(isTonightTheOnlyName(windowRow({ tonight: tonightHeld }))).toBe(true);
-		expect(isTonightTheOnlyName(windowRow())).toBe(false);
-		expect(isTonightTheOnlyName(windowRow({ tonight: nobodyTonight }))).toBe(false);
-		expect(isTonightTheOnlyName(windowRow({ tonight: { holders: [covering], isNobody: false } }))).toBe(false);
-		expect(
-			isTonightTheOnlyName(
-				windowRow({
-					tonight: tonightHeld,
-					onCall: [
-						{ staffId: 'staff-1', name: 'Maya Primary', from: '2026-10-09', to: '2026-10-20', narrowed: true },
-						{ staffId: 'staff-2', name: 'Bo Ng', from: '2026-10-21', to: '2026-11-13', narrowed: true }
-					]
-				})
-			)
-		).toBe(false);
-	});
 });
 
 describe('the reader and a gap’s cover in words', () => {
@@ -433,12 +382,6 @@ describe('the reader and a gap’s cover in words', () => {
 		expect(coveringWords(true, { staffId: 'staff-2' }, 'staff-1')).toBe('covered');
 	});
 
-	it('says the days two births share from today when they began on or before it', () => {
-		expect(sharedDays({ start: '2026-10-09', end: '2026-10-22' }, TODAY)).toEqual({ from: 'today', to: '2026-10-22' });
-		expect(sharedDays({ start: '2026-12-08', end: '2026-12-18' }, TODAY)).toEqual({ from: '2026-12-08', to: '2026-12-18' });
-		expect(sharedDays({ start: TODAY, end: TODAY }, TODAY)).toEqual({ isToday: true });
-		expect(sharedDays({ start: '2026-10-20', end: '2026-10-20' }, TODAY)).toEqual({ day: '2026-10-20' });
-	});
 });
 
 describe('this week on the roster', () => {
@@ -463,22 +406,6 @@ describe('this week on the roster', () => {
 	it('leaves chosen days and other presets as they are', () => {
 		expect(onCallDaysOf(view({ chosen: { from: '2026-10-20', to: '2026-10-22' } }), EASTERN, now).days).toEqual({ from: '2026-10-20', to: '2026-10-22' });
 		expect(onCallDaysOf(view({ preset: 7 }), EASTERN, now).days).toEqual({ from: '2026-10-17', to: '2026-10-23' });
-	});
-});
-
-describe('the headings over the births', () => {
-	it('puts tonight’s births under the day and the rest under "Starting later"', () => {
-		const tonight = windowRow({ tonight: nobodyTonight });
-
-		expect(onCallGroup(tonight, '', TODAY, EASTERN, now)).toEqual({ key: 'tonight', label: 'Tonight, Sat Oct 17' });
-		expect(onCallGroup(windowRow(), '', TODAY, EASTERN, now)).toEqual({ key: 'later', label: 'Starting later' });
-	});
-
-	it('puts the births that need cover first under "Needing cover first"', () => {
-		const needing = windowRow({ uncovered: true });
-
-		expect(onCallGroup(needing, COVER_FIRST, TODAY, EASTERN, now).label).toBe('Needing cover');
-		expect(onCallGroup(windowRow(), COVER_FIRST, TODAY, EASTERN, now).label).toBe('Covered');
 	});
 });
 
@@ -563,12 +490,6 @@ describe('the result line', () => {
 		expect(say(none, {}, { from: TODAY, to: TODAY })).toBe('No births on call on Sat Oct 17.');
 	});
 
-	it('keeps a room that fits the longest wording it can say', () => {
-		const name = 'Persephone Vandermeulen-Achterberg, CD(DONA)';
-		const typical = say(roster([needsTonight], [doula({ atOnce })]), { doulaName: name });
-
-		expect(onCallResultRuler(name).length).toBeGreaterThanOrEqual(typical.length);
-	});
 });
 
 describe('the calls the screens make', () => {
@@ -680,25 +601,13 @@ describe('the calls the screens make', () => {
 	});
 });
 
-describe('a birth’s own start against the Practice’s rule', () => {
-	const week37 = { startRule: 'gestational_week', startWeek: 37, graceDays: 14 } as const;
-	const grantDay = { startRule: 'attachment_granted', startWeek: 37, graceDays: 14 } as const;
-
-	it('says the grant-day start against a week rule', () => {
-		expect(ownStartWords({ startRule: 'attachment_granted' }, week37)).toBe('On call from the day a Doula took this birth, not from week 37.');
+describe('a birth’s own start', () => {
+	it('says the grant-day start', () => {
+		expect(ownStartWords({ startRule: 'attachment_granted' })).toBe('On call from the day taken');
 	});
 
-	it('says its own week against a week rule', () => {
-		expect(ownStartWords({ startRule: 'gestational_week', startWeek: 38 }, week37)).toBe('On call from week 38 for this birth, not week 37.');
-	});
-
-	it('says what the Practice’s rule is when that is the grant day', () => {
-		expect(ownStartWords({ startRule: 'gestational_week', startWeek: 38 }, grantDay)).toBe(
-			'On call from week 38 for this birth, not from the day a Doula took it.'
-		);
-		expect(ownStartWords({ startRule: 'attachment_granted' }, grantDay)).toBe(
-			'On call from the day a Doula took this birth, not from the day a Doula took it.'
-		);
+	it('says its own week', () => {
+		expect(ownStartWords({ startRule: 'gestational_week', startWeek: 38 })).toBe('On call from week 38');
 	});
 });
 
@@ -724,14 +633,5 @@ describe('the result summary with no narrowing and no instant passed', () => {
 		vi.setSystemTime(now);
 		const r = roster([windowRow({ tonight: tonightHeld })]);
 		expect(onCallResultSummary(r, days, EASTERN)).toBe(onCallResultSummary(r, days, EASTERN, {}, now));
-	});
-});
-
-describe('the subject of a gap line', () => {
-	it('is You for the reader’s own gap, and her name for anyone else’s', () => {
-		const gap = { staffId: 'staff-1', staffName: 'Priya Raman' };
-		expect(gapSubject(gap, 'staff-1')).toBe('You');
-		expect(gapSubject(gap, 'staff-2')).toBe('Priya Raman');
-		expect(gapSubject(gap, undefined)).toBe('Priya Raman');
 	});
 });

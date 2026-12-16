@@ -1,10 +1,9 @@
 import type { ClientLatestCare, ClientSearchMatch } from '#lib/client.js';
-import { doulasOfAllCare } from '#lib/clientMatch.js';
+import { DOULAS_SHOWN } from '#lib/clientMatch.js';
 import { joinList } from '#lib/clientOutcomes.js';
 import { formatClientSince, formatInstant } from '#lib/dates.js';
 import { carePhaseWords } from '#lib/engagementDetail.js';
 import { kindLabel, kindsBirthFirst } from '#lib/engagementRequest.js';
-import { fullName } from '#lib/personName.js';
 
 const MATCHED_WORDS = {
 	name: 'name',
@@ -13,53 +12,62 @@ const MATCHED_WORDS = {
 	phone: 'phone number'
 } as const;
 
+export interface MatchFact {
+	label: string;
+	value: string;
+}
+
 function legalName(match: ClientSearchMatch): string {
 	return [match.givenName, match.familyName].filter(Boolean).join(' ');
 }
 
-export function matchedLine(match: ClientSearchMatch): string {
+/**
+ * What a match matched on: "name, phone number". A name typed as the legal name says so.
+ */
+export function matchedValue(match: ClientSearchMatch): string {
 	const parts: string[] = match.matched.map((box) => {
-		if (box === 'name') return `name ${match.matchedLegalName ? legalName(match) : fullName(match)}`;
+		if (box === 'name') return match.matchedLegalName ? `legal name ${legalName(match)}` : 'name';
 		return MATCHED_WORDS[box];
 	});
-	const isPartial = match.partialName && !match.matched.includes('name');
-	if (isPartial) parts.unshift('part of the name');
-	if (parts.length === 0) return 'Matched what was typed';
-	return `Matched ${isPartial ? '' : 'the '}${joinList(parts)}`;
+	if (match.partialName && !match.matched.includes('name')) parts.unshift('part of the name');
+	return parts.length === 0 ? 'what was typed' : joinList(parts);
 }
 
-function withDoulas(names: readonly string[]): string {
-	return names.length > 0 ? ` with ${joinList(names)}` : '';
+function careValue(care: ClientLatestCare, timeZone: string): string {
+	const kind = kindLabel(care.kind);
+	if (care.state !== 'completed') return `${kind}, ${carePhaseWords(care.state)}`;
+	return care.endedAt ? `${kind}, ended ${formatClientSince(care.endedAt, timeZone)}` : `${kind}, ended`;
 }
 
-function careWords(care: ClientLatestCare, timeZone: string, doulas: string): string {
-	const kind = kindLabel(care.kind).toLowerCase();
-	if (care.state !== 'completed') return `${kind} care is ${carePhaseWords(care.state)}${doulas}`;
-	const ended = care.endedAt ? `, ended ${formatClientSince(care.endedAt, timeZone)}` : ', ended';
-	return `${kind}${doulas}${ended}`;
+function waitingValue(kinds: readonly string[]): string {
+	return joinList(kindsBirthFirst(kinds).map((kind) => kindLabel(kind)));
 }
 
-function waitingWords(kinds: readonly string[]): string {
-	const words = joinList(kindsBirthFirst(kinds).map((kind) => kindLabel(kind).toLowerCase()));
-	return `${words[0]!.toUpperCase()}${words.slice(1)} asked for, waiting for approval`;
-}
-
-export function careLine(match: ClientSearchMatch, timeZone: string): string {
-	if (match.erasedAt) return `Erased ${formatInstant(match.erasedAt, timeZone)}`;
-	const since = `Client since ${formatClientSince(match.createdAt, timeZone)}`;
-	const waiting = match.waitingRequestKinds?.length ? ` · ${waitingWords(match.waitingRequestKinds)}` : '';
+/**
+ * A match as short facts, each a label and its value, so the card says what
+ * the Client is and not a sentence about her.
+ */
+export function matchFacts(match: ClientSearchMatch, timeZone: string): MatchFact[] {
+	if (match.erasedAt) return [{ label: 'Erased', value: formatInstant(match.erasedAt, timeZone) }];
+	const facts: MatchFact[] = [
+		{ label: 'Matched', value: matchedValue(match) },
+		{ label: 'Client since', value: formatClientSince(match.createdAt, timeZone) }
+	];
 	const care = match.latestCare;
-	if (!care) return `${since}${waiting || ' · No care yet'}`;
 	const count = match.engagements.length;
-	if (count >= 2) {
-		const everyone = match.careDoulaNames ?? [];
-		const doulas = everyone.length > 0 ? doulasOfAllCare(everyone) : '';
-		const words = careWords(care, timeZone, everyone.length > 0 ? '' : withDoulas(care.doulaNames));
-		const lead = care.state === 'completed' ? 'last: ' : '';
-		return `${since} · ${count} pieces of care, ${lead}${words}${doulas}${waiting}`;
+	if (care) {
+		facts.push({ label: 'Care', value: count >= 2 ? `${count} pieces, last ${careValue(care, timeZone).toLowerCase()}` : careValue(care, timeZone) });
+		const doulas = count >= 2 && match.careDoulaNames?.length ? match.careDoulaNames : care.doulaNames;
+		if (doulas.length > 0) {
+			const shown = doulas.slice(0, DOULAS_SHOWN);
+			const more = doulas.length - shown.length;
+			facts.push({ label: doulas.length === 1 ? 'Doula' : 'Doulas', value: more > 0 ? `${shown.join(', ')} and ${more} more` : shown.join(', ') });
+		}
+	} else if (!match.waitingRequestKinds?.length) {
+		facts.push({ label: 'Care', value: 'None yet' });
 	}
-	const words = careWords(care, timeZone, withDoulas(care.doulaNames));
-	return `${since} · ${care.state === 'completed' ? `Last care: ${words}` : `${words[0]!.toUpperCase()}${words.slice(1)}`}${waiting}`;
+	if (match.waitingRequestKinds?.length) facts.push({ label: 'Waiting for approval', value: waitingValue(match.waitingRequestKinds) });
+	return facts;
 }
 
 export function moreLine(moreCount: number): string {

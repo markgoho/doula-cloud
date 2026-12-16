@@ -184,13 +184,6 @@ export function daysWords(days: Days, timeZone: string, now: Date = new Date()):
 }
 
 /**
-The applied tag for chosen days: "Days: Tue Nov 10 to Thu Nov 19".
-*/
-export function daysTag(days: Days, timeZone: string, now: Date = new Date()): string {
-	return `Days: ${daysWords(days, timeZone, now)}`;
-}
-
-/**
  * Where a sentence says the days are: "from Fri Nov 13 to Sat Dec 12", or
  * "on Mon Nov 16" when the first day is the last. A day's spaces do not
  * break, so a line wraps between days and never inside one.

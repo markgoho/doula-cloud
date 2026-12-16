@@ -35,7 +35,6 @@
 	import type { LabeledValue } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
-	import Details from '#lib/components/atoms/Details.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -46,6 +45,7 @@
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
+	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
@@ -390,6 +390,8 @@
 		return go(href, appliedName);
 	}
 
+	const clearPath = $derived(clientsPath({ needs: isShowingNeeds, care: isShowingPast ? 'past' : '' }));
+
 	const pills = $derived([
 		{ label: 'Current', isCurrent: !isShowingNeeds && !isShowingPast, href: appliedAsPath({ needs: false, care: '' }) },
 		{ label: 'Needs you', isCurrent: isShowingNeeds, href: appliedAsPath({ needs: true, care: '' }) },
@@ -600,95 +602,94 @@
 	</LabeledField>
 {/snippet}
 
-{#snippet content()}
+{#snippet searchField()}
+	<div bind:this={nameField}>
+		{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' })}
+			<TextInput
+				pill
+				ariaLabel="Find a Client"
+				type="search"
+				maxlength={100}
+				autocomplete="off"
+				value={draftName}
+				onInput={(value) => {
+					touched.push('name');
+					draftName = value;
+				}}
+			/>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet more()}
 	<stack-l space="var(--space-related)">
+		<div class="field due">
+			<LabeledField label="Due" width={20}>
+				{#snippet children({ id, describedBy, invalid, width })}
+					<Select {id} {describedBy} {invalid} {width} name="due" options={dueOptions} value={draftDue} onChange={chooseDue} />
+				{/snippet}
+			</LabeledField>
+		</div>
+		{#if isChoosingDays}
+			<DateRangeFields bind:from={draftFrom} bind:to={draftTo} fromError={rangeErrors.from} toError={rangeErrors.to} hint="Both days are included." />
+		{/if}
+		<LabeledField label="Who owe money" orientation="inline">
+			{#snippet children(control)}
+				<Checkbox name="owes" value="true" checked={isOwingChecked} onChange={toggle('owes', (value) => (isOwingChecked = value))} {...control} />
+			{/snippet}
+		</LabeledField>
+		<LabeledField label="Active, with no Contract" orientation="inline">
+			{#snippet children(control)}
+				<Checkbox name="noContract" value="true" checked={isNoContractChecked} onChange={toggle('noContract', (value) => (isNoContractChecked = value))} {...control} />
+			{/snippet}
+		</LabeledField>
+		{#if canNarrowToMine && (hasMine || isShowingMine)}
+			<LabeledField label="Mine" orientation="inline">
+				{#snippet children(control)}
+					<Checkbox name="mine" value="true" checked={isMineChecked} onChange={toggle('mine', (value) => (isMineChecked = value))} {...control} />
+				{/snippet}
+			</LabeledField>
+		{/if}
+		{#if !isImplyingCare}
+			{@render alsoShow()}
+		{/if}
+	</stack-l>
+{/snippet}
+
+{#snippet content()}
+	<stack-l space="var(--space-group)">
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={downloadedWords} />
-		<!-- stacked-form:ignore: the form holds pill links, a search field and a collapsed fold of filters, not a stack of questions, so StackedForm has nothing to stack -->
-		<form class="bar" action={clientsPath({})} onsubmit={applyFilters}>
+		<FilterRow
+			action={clientsPath({})}
+			onSubmit={applyFilters}
+			label="Which Clients"
+			moreCount={extrasApplied}
+			isBusy={isApplying}
+			clearHref={appliedName !== '' || appliedDoula !== '' || extrasApplied > 0 ? clearPath : undefined}
+			onClear={(event) => pickPill(event, clearPath)}
+			search={searchField}
+			more={isContractor ? undefined : more}
+			moreActions={isExportDrawn ? downloadControl : undefined}
+		>
 			<!-- eslint-disable svelte/no-restricted-html-elements -- hidden inputs carry the chosen pill when the form is submitted with no script; they are not a field -->
 			{#if isShowingNeeds}<input type="hidden" name="needs" value="true" />{/if}
 			{#if isShowingPast}<input type="hidden" name="care" value="past" />{/if}
 			<!-- eslint-enable svelte/no-restricted-html-elements -->
-			<div class="tools">
-				<div class="search" bind:this={nameField}>
-					{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' })}
-						<TextInput
-							pill
-							ariaLabel="Find a Client"
-							type="search"
-							maxlength={100}
-							autocomplete="off"
-							value={draftName}
-							onInput={(value) => {
-								touched.push('name');
-								draftName = value;
-							}}
-						/>
-					{/if}
-				</div>
-				<div class="pills" role="group" aria-label="Which Clients">
-					{#each pills as pill (pill.label)}
-						<Link href={pill.href} label={pill.label} variant="chip" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
-					{/each}
-					{#if isDoulaFilterDrawn}
-						<Select
-							pill
-							ariaLabel="Doula"
-							name="doula"
-							options={doulaOptions}
-							value={appliedDoula}
-							disabled={!isRosterLanded}
-							onChange={chooseDoula}
-						/>
-					{/if}
-				</div>
-			</div>
-			{#if !isContractor}
-				<Details summary={extrasApplied > 0 ? `More filters (${extrasApplied})` : 'More filters'} open={extrasApplied > 0}>
-					<stack-l space="var(--space-related)">
-						<div class="field due">
-							<LabeledField label="Due" width={20}>
-								{#snippet children({ id, describedBy, invalid, width })}
-									<Select {id} {describedBy} {invalid} {width} name="due" options={dueOptions} value={draftDue} onChange={chooseDue} />
-								{/snippet}
-							</LabeledField>
-						</div>
-						{#if isChoosingDays}
-							<DateRangeFields bind:from={draftFrom} bind:to={draftTo} fromError={rangeErrors.from} toError={rangeErrors.to} hint="Both days are included." />
-						{/if}
-						<LabeledField label="Who owe money" orientation="inline">
-							{#snippet children(control)}
-								<Checkbox name="owes" value="true" checked={isOwingChecked} onChange={toggle('owes', (value) => (isOwingChecked = value))} {...control} />
-							{/snippet}
-						</LabeledField>
-						<LabeledField label="Active, with no Contract" orientation="inline">
-							{#snippet children(control)}
-								<Checkbox name="noContract" value="true" checked={isNoContractChecked} onChange={toggle('noContract', (value) => (isNoContractChecked = value))} {...control} />
-							{/snippet}
-						</LabeledField>
-						{#if canNarrowToMine && (hasMine || isShowingMine)}
-							<LabeledField label="Mine" orientation="inline">
-								{#snippet children(control)}
-									<Checkbox name="mine" value="true" checked={isMineChecked} onChange={toggle('mine', (value) => (isMineChecked = value))} {...control} />
-								{/snippet}
-							</LabeledField>
-						{/if}
-						{#if !isImplyingCare}
-							{@render alsoShow()}
-						{/if}
-						<div class="apply">
-							<Button label="Apply" type="submit" loading={isApplying} />
-							{#if extrasApplied > 0 || appliedDoula !== '' || appliedName !== ''}
-								<Link href={clientsPath({ needs: isShowingNeeds, care: isShowingPast ? 'past' : '' })} label="Clear filters" onClick={(event) => pickPill(event, clientsPath({ needs: isShowingNeeds, care: isShowingPast ? 'past' : '' }))} />
-							{/if}
-							{#if isExportDrawn}
-								{@render downloadControl()}
-							{/if}
-						</div>
-					</stack-l>
-				</Details>
+			{#each pills as pill (pill.label)}
+				<Link href={pill.href} label={pill.label} variant="chip" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
+			{/each}
+			{#if isDoulaFilterDrawn}
+				<Select
+					pill
+					ariaLabel="Doula"
+					name="doula"
+					options={doulaOptions}
+					value={appliedDoula}
+					disabled={!isRosterLanded}
+					onChange={chooseDoula}
+				/>
 			{/if}
-		</form>
+		</FilterRow>
 
 		{#if error}
 			<stack-l space="var(--space-related)">
@@ -744,41 +745,6 @@
 		.reserve {
 			display: contents;
 			visibility: hidden;
-		}
-
-		.bar {
-			display: grid;
-			gap: var(--space-related);
-		}
-
-		.tools {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-2) var(--space-related);
-		}
-
-		.pills {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-2);
-		}
-
-		.search {
-			flex: 1 1 calc(16 * var(--digit-width));
-			max-inline-size: calc(26 * var(--digit-width));
-		}
-
-		.search:empty {
-			display: none;
-		}
-
-		.apply {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-group);
 		}
 
 		.groups {

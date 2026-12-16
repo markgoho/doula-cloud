@@ -60,4 +60,22 @@ describe('ClientCard', () => {
 
 		await expect.element(page.getByText('P', { exact: true })).toBeVisible();
 	});
+
+	it('draws facts as a label and its value, and puts the status on the line under the name', async () => {
+		await render(ClientCard, {
+			href: '/clients/6',
+			name: 'Millie Boyd',
+			facts: [
+				{ label: 'Matched', value: 'name' },
+				{ label: 'Care', value: 'Birth, active' }
+			],
+			status: { label: 'Gap', variant: 'warning' }
+		});
+
+		await expect.element(page.getByText('Matched')).toBeVisible();
+		await expect.element(page.getByText('Birth, active')).toBeVisible();
+		const name = page.getByText('Millie Boyd', { exact: true }).first().element().getBoundingClientRect();
+		const badge = page.getByText('Gap').element().getBoundingClientRect();
+		expect(badge.top).toBeGreaterThanOrEqual(name.bottom);
+	});
 });

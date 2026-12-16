@@ -69,8 +69,12 @@
 				<ClientCard
 					href="/style-guide/client-card"
 					name="Nadia Haddad"
-					line="Matched the name Nadia Haddad"
-					note="Client since Dec 2026 · Birth care is active with Maya Okonkwo"
+					facts={[
+						{ label: 'Matched', value: 'name' },
+						{ label: 'Client since', value: 'Dec 2026' },
+						{ label: 'Care', value: 'Birth, active' },
+						{ label: 'Doula', value: 'Maya Okonkwo' }
+					]}
 					clientId="client-4"
 				/>
 			</li>
