@@ -237,6 +237,33 @@ resource "google_cloud_run_v2_service" "doula_api" {
         name  = "OPS_BASE_URL"
         value = local.doula_ops_base_url
       }
+      # #3482: Stedi's sandbox (test) credentials; `latest` like the Mailgun
+      # keys. STEDI_MODE must be `test` or `production` once a key is set and
+      # moves with the key, in the same change that swaps it.
+      env {
+        name  = "STEDI_API_KEY"
+        value = null
+        value_source {
+          secret_key_ref {
+            secret  = "doula-cloud-stedi-api-key"
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name  = "STEDI_MODE"
+        value = "test"
+      }
+      env {
+        name  = "STEDI_WEBHOOK_SECRET"
+        value = null
+        value_source {
+          secret_key_ref {
+            secret  = "doula-cloud-stedi-webhook-secret"
+            version = "latest"
+          }
+        }
+      }
       # #2406: the Stripe secrets and VAPID_PRIVATE_KEY are pinned, not
       # `latest`: each must agree with a value in this file (STRIPE_MODE,
       # VAPID_PUBLIC_KEY), and Cloud Run resolves `latest` at every instance
@@ -360,11 +387,19 @@ resource "google_cloud_run_v2_service" "doula_api" {
     type     = "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST"
   }
 
+  # #3482: the secret names above are literals, so Terraform sees no edge to
+  # the grants. The new revision reads the Stedi secrets at start and fails
+  # without its accessor, so the grants must land first.
+  depends_on = [
+    google_secret_manager_secret_iam_member.stedi_api_key_runtime_accessor,
+    google_secret_manager_secret_iam_member.stedi_webhook_secret_runtime_accessor,
+  ]
+
   # `prevent_destroy` here is Terraform-side: it makes `terraform` refuse to
   # run any plan that would destroy this resource, before an apply is ever
   # attempted. See the comment on `deletion_protection` above for how this
   # differs from the provider-level argument. Never removed; the service holds
-  # identity (its URL, its Cloud SQL attachment, its 25 environment variables
+  # identity (its URL, its Cloud SQL attachment, its 29 environment variables
   # and secret references) that nothing here should ever destroy.
   #
   # `ignore_changes` is the split between what Terraform owns (the shape of

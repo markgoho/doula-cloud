@@ -378,6 +378,81 @@ resource "google_secret_manager_secret_iam_member" "pg_site_builder_dsn_deploy_a
   secret_id = google_secret_manager_secret.pg_site_builder_dsn.id
 }
 
+# Read by `doula-api` at container start as `STEDI_API_KEY`: the clearinghouse
+# client's credential (#3461). Today a Stedi test (sandbox) key; the version is
+# added by hand (docs/environment.md). Created by hand with `gcloud secrets
+# create` before this resource, and adopted by the import block below (#3482).
+import {
+  to = google_secret_manager_secret.stedi_api_key
+  id = "projects/doula-cloud/secrets/doula-cloud-stedi-api-key"
+}
+
+resource "google_secret_manager_secret" "stedi_api_key" {
+  annotations         = {}
+  deletion_policy     = "DELETE"
+  deletion_protection = false
+  labels              = {}
+  project             = "doula-cloud"
+  secret_id           = "doula-cloud-stedi-api-key"
+  tags                = null
+  ttl                 = null
+  version_aliases     = {}
+  version_destroy_ttl = null
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_secret_manager_secret_iam_member" "stedi_api_key_runtime_accessor" {
+  member    = google_service_account.doula_api_runtime.member
+  project   = "doula-cloud"
+  role      = "roles/secretmanager.secretAccessor"
+  secret_id = google_secret_manager_secret.stedi_api_key.id
+}
+
+# Read by `doula-api` at container start as `STEDI_WEBHOOK_SECRET`: the signing
+# secret of the Stedi event destination that posts to
+# `/api/clearinghouse/webhook` (#3461). The version is added by hand
+# (docs/environment.md). Created by hand before this resource and adopted by
+# the import block below (#3482).
+import {
+  to = google_secret_manager_secret.stedi_webhook_secret
+  id = "projects/doula-cloud/secrets/doula-cloud-stedi-webhook-secret"
+}
+
+resource "google_secret_manager_secret" "stedi_webhook_secret" {
+  annotations         = {}
+  deletion_policy     = "DELETE"
+  deletion_protection = false
+  labels              = {}
+  project             = "doula-cloud"
+  secret_id           = "doula-cloud-stedi-webhook-secret"
+  tags                = null
+  ttl                 = null
+  version_aliases     = {}
+  version_destroy_ttl = null
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_secret_manager_secret_iam_member" "stedi_webhook_secret_runtime_accessor" {
+  member    = google_service_account.doula_api_runtime.member
+  project   = "doula-cloud"
+  role      = "roles/secretmanager.secretAccessor"
+  secret_id = google_secret_manager_secret.stedi_webhook_secret.id
+}
+
 resource "google_secret_manager_secret" "stripe_account_webhook_secret" {
   annotations         = {}
   deletion_policy     = "DELETE"
