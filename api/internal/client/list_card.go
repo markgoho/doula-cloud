@@ -1,0 +1,259 @@
+package client
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"strings"
+	"time"
+)
+
+// The care groups a Client falls into, in the order the list runs
+// (dueSortJoin's keys). The page draws one heading for each run.
+const (
+	careOnCall  = "onCall"
+	careLater   = "dueLater"
+	careOngoing = "ongoing"
+	careNotYet  = "notYet"
+	carePast    = "past"
+)
+
+const msgInvalidCare = "The care must be empty or past."
+
+// The scopes a list request asks for (scopeFor), bound to scopeExpr.
+const (
+	scopeCurrent  = "current"
+	scopePast     = "past"
+	scopeEveryone = "everyone"
+	scopeWork     = "work"
+)
+
+// fullTermWeeks is the gestational age a due date names, 40w0d, which the
+// Practice's on-call start week is counted back from (oncall.WeekStart).
+const fullTermWeeks = 40
+
+// The keys dueSortJoin gives a Client with no dated birth, read back by
+// careGroupOf. They are years, so a due date, which is a real date, is
+// always before them.
+const (
+	keyBirthUndated  = 4000
+	keyEndedFrom     = 5000
+	keyOngoing       = 9000
+	keyRequestOnly   = 9997
+	keyNoWorkYet     = 9998
+	keyEndedCareOnly = 9999
+)
+
+// careGroupOf is where a Client's care stands, read back from the key
+// dueSortJoin gave her. A birth not yet ended is "onCall" once its due date
+// is within the weeks the Practice's on-call rule opens before it (start
+// week 37 is three weeks), a past-due birth included, and "dueLater" before
+// that. This is the Practice's start week alone: an Engagement's own start
+// week and the rule that starts on the day an attachment was granted
+// (oncall.DeriveWindow) decide when a Doula is on call, not where a Client
+// stands in this list. A pregnancy that ended, or any other open
+// Engagement, is "ongoing". With no open Engagement she is "notYet" while a
+// Request waits or no work has begun, and "past" once her care has ended.
+func careGroupOf(sortAt time.Time, today time.Time, startWeek int) string {
+	year := sortAt.Year()
+	switch {
+	case year == keyBirthUndated:
+		return careLater
+	case year < keyBirthUndated:
+		opens := sortAt.AddDate(0, 0, -7*(fullTermWeeks-startWeek))
+		if opens.After(today) {
+			return careLater
+		}
+		return careOnCall
+	case year < keyOngoing+1 && year >= keyEndedFrom:
+		return careOngoing
+	case year == keyRequestOnly || year == keyNoWorkYet:
+		return careNotYet
+	}
+	return carePast
+}
+
+// scopeFor is which Clients a list request asks for: the past ones, everyone,
+// the ones with any work (what owing or lacking a Contract is a question
+// about), or, by default, the ones in care or with a Request waiting.
+func scopeFor(req ListRequest) string {
+	switch {
+	case req.Care == carePast:
+		return scopePast
+	case req.All:
+		return scopeEveryone
+	case req.Owes || req.NoContract:
+		return scopeWork
+	}
+	return scopeCurrent
+}
+
+// scopeExpr is the list's scope at the placeholder n: current is an open
+// Engagement or a pending Request, past is work with neither.
+func scopeExpr(n int) string {
+	current := `(EXISTS (SELECT 1 FROM engagements ce WHERE ce.client_id = c.id AND ce.status <> 'completed') OR ` + pendingRequestExpr + `)`
+	return fmt.Sprintf(`($%[1]d::text = '%[4]s'
+			   OR ($%[1]d::text = '%[5]s' AND %[2]s)
+			   OR ($%[1]d::text = '%[6]s' AND %[3]s AND NOT %[2]s)
+			   OR ($%[1]d::text = '%[7]s' AND %[3]s))`, n, current, hasWorkExpr, scopeEveryone, scopeCurrent, scopePast, scopeWork)
+}
+
+// attentionExprs are the five things that need someone on a Client, each a
+// boolean over the Client alias c, bound at the placeholders now (the
+// request's instant), cutoff (overdue.From, NULL for a reader who sees no
+// money) and staff (the Staff id an ambient contractor is narrowed to, NULL
+// for everyone else). One definition: the "Needs you" filter ORs them and the
+// card names the first, so a Client is listed under it exactly when her card
+// says what is waiting. Each is a count over a correlated scalar subquery and
+// not an EXISTS: under the row-level security policy the planner estimates one
+// row for every engagements scan, hashes an EXISTS into one scan of the whole
+// table, and for the Doula test planned an anti join that read every
+// attachment once per Engagement (6.6 s at 5,000 Clients, 2026-12-16). A scalar
+// subquery is a SubPlan the planner cannot turn into a join, so it probes by
+// client_id and engagement_id once per Client.
+type attentionExprs struct {
+	reply, gap, noDoula, overdue, unsigned string
+}
+
+func attentionFor(now, cutoff, staff int) attentionExprs {
+	scoped := func(alias string) string {
+		return fmt.Sprintf(`($%[1]d::uuid IS NULL OR EXISTS (SELECT 1 FROM engagement_attachments sa
+			WHERE sa.engagement_id = %[2]s.id AND sa.staff_id = $%[1]d::uuid AND sa.state = 'granted'))`, staff, alias)
+	}
+	return attentionExprs{
+		reply: `(SELECT count(*) FROM engagements re
+			WHERE re.client_id = c.id AND re.status <> 'completed' AND ` + scoped("re") + `
+			  AND (SELECT m.sender_type::text FROM messages m WHERE m.engagement_id = re.id
+			       ORDER BY m.created_at DESC, m.id DESC LIMIT 1) = 'client') > 0`,
+		gap: fmt.Sprintf(`(SELECT count(*) FROM engagements ge2
+			JOIN engagement_coverage_gaps g ON g.engagement_id = ge2.id
+			WHERE ge2.client_id = c.id AND ge2.status <> 'completed' AND `+scoped("ge2")+`
+			  AND g.cleared_at IS NULL AND g.covering_staff_id IS NULL AND g.ends_at > $%d::timestamptz) > 0`, now),
+		noDoula: `(SELECT count(*) FROM engagements ne2
+			WHERE ne2.client_id = c.id AND ne2.status <> 'completed' AND ` + scoped("ne2") + `
+			  AND (SELECT count(*) FROM engagement_attachments na WHERE na.engagement_id = ne2.id AND na.state = 'granted') = 0) > 0`,
+		overdue: fmt.Sprintf(`(SELECT count(*) `+owedInvoicesFrom+`
+			WHERE ge.client_id = c.id AND `+owedInvoicesWhere+` AND gi.due_at < $%d::timestamptz) > 0`, cutoff),
+		unsigned: `(SELECT count(*) FROM engagements ue
+			JOIN contracts uc ON uc.engagement_id = ue.id
+			WHERE ue.client_id = c.id AND ue.status <> 'completed' AND ` + scoped("ue") + `
+			  AND uc.status IN ('draft', 'sent')) > 0`,
+	}
+}
+
+// needsClause is "Needs you" as a condition on c, whose bind arguments are
+// numbered from first: the flag, the instant, the overdue cutoff and the
+// contractor's Staff id.
+func (f listFilters) needsClause(first int) (string, []any) {
+	a := attentionFor(first+1, first+2, first+3)
+	clause := fmt.Sprintf(`(NOT $%d::boolean OR %s OR %s OR %s OR %s OR %s OR %s)`,
+		first, a.reply, a.gap, a.noDoula, a.overdue, a.unsigned, pendingRequestExpr)
+	return clause, f.attentionArgs(f.needs)
+}
+
+func (f listFilters) attentionArgs(needs bool) []any {
+	var cutoff, staff any
+	if !f.overdueFrom.IsZero() {
+		cutoff = f.overdueFrom
+	}
+	if f.attachedStaff != "" {
+		staff = f.attachedStaff
+	}
+	return []any{needs, f.now, cutoff, staff}
+}
+
+// cardFactsQuery reads, for one page of Clients, what the card says beyond
+// the row: the five attention flags and the soonest Visit to come. It is
+// keyed on the page's ids, so it costs 30 Clients however many the Practice
+// holds.
+func cardFactsQuery(idCount int) string {
+	placeholders := make([]string, idCount)
+	for i := range placeholders {
+		placeholders[i] = fmt.Sprintf("$%d", i+4)
+	}
+	a := attentionFor(1, 2, 3)
+	return `SELECT c.id::text, ` + strings.Join([]string{a.reply, a.gap, a.noDoula, a.overdue, a.unsigned, pendingRequestExpr}, ", ") + `,
+		       (SELECT min(v.scheduled_at) FROM visits v JOIN engagements ve ON ve.id = v.engagement_id
+		         WHERE ve.client_id = c.id AND ve.status <> 'completed'
+		           AND v.scheduled_at >= $1::timestamptz
+		           AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM engagement_attachments va
+		                WHERE va.engagement_id = ve.id AND va.staff_id = $3::uuid AND va.state = 'granted')))
+		FROM clients c WHERE c.id IN (` + strings.Join(placeholders, ", ") + `)`
+}
+
+// attentionOf is the one thing a card says needs someone, the first of these
+// in the order a Practice would act on them: cover for a birth, then a
+// Client nobody holds, then a Message to answer, then a Request to decide,
+// then money late, then a Contract unsigned.
+func attentionOf(reply, gap, noDoula, request, overdue, unsigned bool) string {
+	switch {
+	case gap:
+		return "gap"
+	case noDoula:
+		return "no-doula"
+	case reply:
+		return "reply"
+	case request:
+		return "request"
+	case overdue:
+		return "overdue"
+	case unsigned:
+		return "unsigned"
+	}
+	return ""
+}
+
+// attachCardFacts fills Attention and NextVisitAt for every row of list, in
+// one query keyed on the page's Client ids, and CareGroup from each row's key
+// and the Practice's on-call start week.
+func attachCardFacts(ctx context.Context, tx *sql.Tx, practiceID string, list []ListItem, filters listFilters, zone *time.Location) error {
+	if len(list) == 0 {
+		return nil
+	}
+	var startWeek int
+	if err := tx.QueryRowContext(ctx, `SELECT on_call_start_week FROM practices WHERE id = $1`, practiceID).Scan(&startWeek); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("client: read on-call start week: %w", err)
+	}
+	now := filters.now.In(zone)
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	args := filters.attentionArgs(false)[1:]
+	for i := range list {
+		list[i].CareGroup = careGroupOf(list[i].sortAt, today, startWeek)
+		args = append(args, list[i].ClientID)
+	}
+	rows, err := tx.QueryContext(ctx, cardFactsQuery(len(list)), args...) //nolint:gosec // the query is built from this file's own constants and numeric placeholders; every value rides args
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("client: read card facts: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	type facts struct {
+		attention string
+		nextVisit *time.Time
+	}
+	byClient := map[string]facts{}
+	for rows.Next() {
+		var id string
+		var reply, gap, noDoula, overdue, unsigned, request bool
+		var next sql.NullTime
+		if err := rows.Scan(&id, &reply, &gap, &noDoula, &overdue, &unsigned, &request, &next); err != nil {
+			// coverage:ignore reason: row scan failure, not exercised by unit tests
+			return fmt.Errorf("client: scan card facts: %w", err)
+		}
+		f := facts{attention: attentionOf(reply, gap, noDoula, request, overdue, unsigned)}
+		if next.Valid {
+			f.nextVisit = &next.Time
+		}
+		byClient[id] = f
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: row iteration failure, not exercised by unit tests
+		return fmt.Errorf("client: iterate card facts: %w", err)
+	}
+	for i := range list {
+		f := byClient[list[i].ClientID]
+		list[i].Attention, list[i].NextVisitAt = f.attention, f.nextVisit
+	}
+	return nil
+}

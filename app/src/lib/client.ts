@@ -53,7 +53,20 @@ export interface ClientListItem {
 	 * orders by that Invoice's due instant. Mirrors the Go BFF's
 	 * client.ListItem.OldestOverdueDays. */
 	oldestOverdueDays?: number;
+	/** Where her care stands, which the list is ordered by: one heading for
+	 * each run of rows that share it. Mirrors the Go BFF's client.ListItem.CareGroup. */
+	careGroup: CareGroup;
+	/** The one thing most needing someone on her, absent when nothing does.
+	 * `overdue` is money, so a contractor Doula is never given it. */
+	attention?: Attention;
+	/**
+	 * The soonest Visit still to come, an instant; absent when none is booked.
+	 */
+	nextVisitAt?: string;
 }
+
+export type CareGroup = 'onCall' | 'dueLater' | 'ongoing' | 'notYet' | 'past';
+export type Attention = 'gap' | 'no-doula' | 'reply' | 'request' | 'overdue' | 'unsigned';
 
 /** One rollup line of ClientListItem.openEngagements -- mirrors the Go
  * BFF's client.OpenEngagement. Which of the money-shaped fields
@@ -172,6 +185,15 @@ export interface LoadClientsOptions {
 	 * list's own, soonest due first.
 	 */
 	order?: ClientOrder;
+	/**
+	 * Only the Clients with something waiting on someone (`?needs=true`).
+	 */
+	needs?: boolean;
+	/**
+	 * `past` for the Clients whose care has ended (`?care=past`); empty for the
+	 * ones in care or with a Request waiting.
+	 */
+	care?: '' | 'past';
 }
 
 /**
@@ -195,9 +217,11 @@ export function clientOrderFrom(value: string | null): ClientOrder {
 	return CLIENT_ORDER_OPTIONS.find((option) => option.value === value)?.value ?? '';
 }
 
-function clientsQuery({ cursor, showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, order }: LoadClientsOptions): string {
+function clientsQuery({ cursor, showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, order, needs, care }: LoadClientsOptions): string {
 	const parts: string[] = [];
 	if (showAll) parts.push('all=true');
+	if (needs) parts.push('needs=true');
+	if (care) parts.push(`care=${care}`);
 	if (showMine) parts.push('mine=true');
 	if (showOwing) parts.push('owes=true');
 	if (showNoContract) parts.push('noContract=true');
@@ -234,6 +258,8 @@ export async function loadClients(
 					dueFrom: options.dueFrom ?? '',
 					dueTo: options.dueTo ?? '',
 					order: options.order ?? '',
+					needs: options.needs ?? false,
+					care: options.care ?? '',
 					cursor: options.cursor ?? ''
 				})
 			})

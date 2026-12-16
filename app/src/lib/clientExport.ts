@@ -19,6 +19,8 @@ export interface ClientsExportScope {
 	dueFrom: string;
 	dueTo: string;
 	order: ClientOrder;
+	needs?: boolean;
+	care?: '' | 'past';
 }
 
 const CLIENTS: CsvExportKind = {
@@ -55,10 +57,12 @@ function dueOf(month: unknown, from: unknown, to: unknown): ClientsDue | undefin
  * applied is said, never its text.
  */
 export function clientsExportedDetail(diff: Record<string, unknown>): string | undefined {
-	const { rows, all, mine, owes, noContract, doulaId, due, dueFrom, dueTo, order, searched } = diff;
+	const { rows, all, mine, owes, noContract, needs, care, doulaId, due, dueFrom, dueTo, order, searched } = diff;
 	if (typeof rows !== 'number') return undefined;
 	const days = dueOf(due, dueFrom, dueTo);
 	const parts = [
+		needs === true && 'who need you',
+		care === 'past' && 'past care',
 		owes === true && 'who owe money',
 		noContract === true && 'with no Contract',
 		mine === true && "the downloader's own",

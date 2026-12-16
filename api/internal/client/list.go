@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -92,6 +93,20 @@ type ListItem struct {
 	// contractor Doula. "Most overdue first" orders by the same Invoice's due
 	// instant, so the count says what the order ranked by.
 	OldestOverdueDays *int `json:"oldestOverdueDays,omitempty"`
+
+	// CareGroup is where this Client's care stands, which the list is ordered
+	// by (dueSortJoin): the page draws one heading for each run of rows that
+	// share it. See careGroupOf for the five values.
+	CareGroup string `json:"careGroup"`
+
+	// Attention is the one thing most needing someone on this Client, or empty
+	// (list_card.go): "gap", "no-doula", "reply", "request", "overdue" or
+	// "unsigned". "overdue" is money, so a contractor Doula is never given it.
+	Attention string `json:"attention,omitempty"`
+
+	// NextVisitAt is the soonest Visit still to come on any of her open
+	// Engagements the reader may open, absent when none is booked.
+	NextVisitAt *time.Time `json:"nextVisitAt,omitempty"`
 
 	// sortAt is this Client's place in the list's order, encoded as one time
 	// by dueSortJoin. It is the cursor's time.
@@ -239,6 +254,8 @@ func ListHandler() http.Handler {
 			Mine:       queryFlag(r, "mine"),
 			Owes:       queryFlag(r, "owes"),
 			NoContract: queryFlag(r, "noContract"),
+			Needs:      queryFlag(r, "needs"),
+			Care:       query.Get("care"),
 			Doula:      doula,
 			Due:        query.Get("due"),
 			DueFrom:    query.Get("dueFrom"),
@@ -253,17 +270,23 @@ func ListHandler() http.Handler {
 // the same filters and cursor ListHandler reads from its query string, plus
 // the one it refuses there, a name.
 type ListRequest struct {
-	All        bool   `json:"all"`
-	Mine       bool   `json:"mine"`
-	Owes       bool   `json:"owes"`
-	NoContract bool   `json:"noContract"`
-	Doula      string `json:"doula"`
-	Name       string `json:"name"`
-	Due        string `json:"due"`
-	DueFrom    string `json:"dueFrom"`
-	DueTo      string `json:"dueTo"`
-	Order      string `json:"order"`
-	Cursor     string `json:"cursor"`
+	All        bool `json:"all"`
+	Mine       bool `json:"mine"`
+	Owes       bool `json:"owes"`
+	NoContract bool `json:"noContract"`
+	// Needs is "Needs you": only the Clients with something waiting on someone
+	// (needsExpr).
+	Needs bool `json:"needs"`
+	// Care is "" for Clients in care or with a Request waiting, or "past" for
+	// the ones whose care has ended. `all` shows every Client, past included.
+	Care    string `json:"care"`
+	Doula   string `json:"doula"`
+	Name    string `json:"name"`
+	Due     string `json:"due"`
+	DueFrom string `json:"dueFrom"`
+	DueTo   string `json:"dueTo"`
+	Order   string `json:"order"`
+	Cursor  string `json:"cursor"`
 }
 
 // ListByNameHandler is ListHandler with its filters in a request body, so a
@@ -320,15 +343,18 @@ func filtersFor(w http.ResponseWriter, c staffauth.Call, req ListRequest) (listF
 	if !ok {
 		return listFilters{}, false
 	}
+	if req.Care != "" && req.Care != carePast {
+		apierr.WriteError(w, msgInvalidCare, http.StatusBadRequest)
+		return listFilters{}, false
+	}
 	return listFilters{
-		due:   due,
-		doula: req.Doula,
-		name:  req.Name,
-		// Narrowing to who owes or who lacks a Contract is a question about
-		// Clients with work, so all has nothing to add while either is on.
-		withWorkOnly: !req.All || req.Owes || req.NoContract,
-		owes:         req.Owes,
-		noContract:   req.NoContract,
+		due:        due,
+		doula:      req.Doula,
+		name:       req.Name,
+		scope:      scopeFor(req),
+		needs:      req.Needs,
+		owes:       req.Owes,
+		noContract: req.NoContract,
 	}, true
 }
 
@@ -336,7 +362,9 @@ func filtersFor(w http.ResponseWriter, c staffauth.Call, req ListRequest) (listF
 // a contractor Doula, and sets filters' overdue cutoff from it at the request's
 // instant: the one read both the list and its export count lateness by.
 func listZone(ctx context.Context, c staffauth.Call, filters *listFilters) (*time.Location, error) {
+	filters.now = clock.Now(ctx)
 	if c.Reader.IsAmbientContractor() {
+		filters.attachedStaff = c.StaffID
 		return time.UTC, nil
 	}
 	zone, err := practicetimezone.Load(ctx, c.Tx, c.PracticeID)
@@ -344,7 +372,7 @@ func listZone(ctx context.Context, c staffauth.Call, filters *listFilters) (*tim
 		// coverage:ignore reason: DB query failure or a stored zone that will not load, not exercised by unit tests
 		return nil, fmt.Errorf("client: load practice timezone: %w", err)
 	}
-	filters.overdueFrom = overdue.From(clock.Now(ctx), zone)
+	filters.overdueFrom = overdue.From(filters.now, zone)
 	return zone, nil
 }
 
@@ -405,6 +433,12 @@ func serveList(w http.ResponseWriter, r *http.Request, c staffauth.Call, req Lis
 		return
 	}
 
+	if err := attachCardFacts(r.Context(), c.Tx, c.PracticeID, list, filters, zone); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+
 	resp := ListResponse{Items: list, HasMore: hasMore, NextCursor: next}
 	if after == nil {
 		count, err := countListedClients(r.Context(), c.Tx, c.PracticeID, c.StaffID, attached, filters)
@@ -421,35 +455,49 @@ func serveList(w http.ResponseWriter, r *http.Request, c staffauth.Call, req Lis
 // dueSortJoin is shared by both list queries: due.sort_at is the Client's
 // place in the list as one UTC-midnight timestamp, the cursor's time, so the
 // composite order fits pagecursor.Cursor's (time, id). Each open Engagement
-// gets a key and the Client takes her smallest:
+// gets a key and the Client takes her smallest, so the keys run in the order
+// of careGroupOf's groups and a page boundary never splits one:
 //
-//  1. Birth not yet ended (a due_date, no pregnancy_ended_on): the due date
-//     itself, so a birth past its due date sorts first, then the soonest.
-//  2. Pregnancy ended (a pregnancy_ended_on, whatever the due date):
+//  1. Birth not yet ended, with a due date: the due date itself, so a birth
+//     past its due date sorts first, then the soonest.
+//  2. Birth not yet ended, no due date: 4000-01-01, after every dated birth.
+//  3. Pregnancy ended (a pregnancy_ended_on, whatever the due date):
 //     5000-01-01 plus the days from that day to the anchor 3000-01-01. A more
 //     recent end is fewer days from the anchor, so the newest birth sorts
-//     first, and every such key lands after every group 1 key.
-//  3. Neither date: no key. A Client with no keyed line gets 9999-12-31 and
-//     follows everyone, by id.
+//     first, and every such key lands after every key above.
+//  4. Any other open Engagement (postpartum care, an outcome with no day):
+//     9000-01-01.
+//  5. No open Engagement: 9997-01-01 for a pending Request, 9998-01-01 for a
+//     Client with no work yet, 9999-12-31 for ended care.
 //
-// min() skips a line with no key, and a Client with lines in both groups takes
-// group 1, being the smaller. The aggregate always yields one row, so the join
-// never drops a Client.
+// min() takes the smallest of a Client's open lines, so a Client with a birth
+// ahead and postpartum care sits among the births. The aggregate always yields
+// one row, so the join never drops a Client.
 const dueSortJoin = `
 	LEFT JOIN LATERAL (
 	    SELECT (COALESCE(min(CASE
 	        WHEN de.pregnancy_ended_on IS NOT NULL THEN DATE '5000-01-01' + (DATE '3000-01-01' - de.pregnancy_ended_on)
-	        ELSE de.due_date
-	    END), DATE '9999-12-31'))::timestamp AT TIME ZONE 'UTC' AS sort_at
+	        WHEN de.birth_outcome IS NOT NULL THEN DATE '9000-01-01'
+	        WHEN de.kind = 'birth' AND de.due_date IS NOT NULL THEN de.due_date
+	        WHEN de.kind = 'birth' THEN DATE '4000-01-01'
+	        ELSE DATE '9000-01-01'
+	    END), CASE
+	        WHEN ` + pendingRequestExpr + ` THEN DATE '9997-01-01'
+	        WHEN ` + hasWorkExpr + ` THEN DATE '9999-12-31'
+	        ELSE DATE '9998-01-01'
+	    END))::timestamp AT TIME ZONE 'UTC' AS sort_at
 	    FROM engagements de WHERE de.client_id = c.id AND de.status <> 'completed'
 	) due ON true`
+
+// pendingRequestExpr is whether a Client holds a pending Engagement Request.
+const pendingRequestExpr = `EXISTS (SELECT 1 FROM engagement_requests r WHERE r.client_id = c.id AND r.state = 'pending')`
 
 // hasWorkExpr is shared by both list queries below: a Client "has work"
 // when she has at least one Engagement (any status) or a pending
 // Engagement Request.
 const hasWorkExpr = `(
 	EXISTS (SELECT 1 FROM engagements e WHERE e.client_id = c.id)
-	OR EXISTS (SELECT 1 FROM engagement_requests r WHERE r.client_id = c.id AND r.state = 'pending')
+	OR ` + pendingRequestExpr + `
 )`
 
 // emailSuppressedExpr is shared by both list queries: whether this
@@ -503,9 +551,16 @@ const maxNameQueryRunes = 100
 
 // listFilters is what the Clients list's address narrows it by.
 type listFilters struct {
-	withWorkOnly bool
-	owes         bool
-	noContract   bool
+	// scope is which of the Clients the list holds (scopeFor, scopeExpr).
+	scope      string
+	needs      bool
+	owes       bool
+	noContract bool
+	// now is the request's one instant, and attachedStaff the Staff id an
+	// ambient contractor's reads are narrowed to, "" for everyone else:
+	// what needsExpr and the card's facts (list_card.go) are counted by.
+	now           time.Time
+	attachedStaff string
 	// doula is the Staff id from ?doula, "" for none: Clients with an open
 	// Engagement that Staff member holds an open, granted attachment on. It is
 	// not money, so every reader may use it; for an ambient contractor it
@@ -640,6 +695,12 @@ func disableJIT(ctx context.Context, tx *sql.Tx) error {
 // ?doula (re-run 2026-11-13 in WSL, 5,000 Clients each with a signed Contract
 // and an open Invoice, disableJIT on), all under the 500 ms ceiling, so no
 // index and no migration.
+// #3509 made the care group the order's key (dueSortJoin's two extra CASE
+// arms and a COALESCE over two EXISTS) and added the scope, "Needs you" and
+// "Past" (re-run 2026-12-16 in WSL, same 5,000 Clients): default first page
+// 60.8 ms, later page 54.4 ms, ?care=past by name 18.2 ms, ?needs=true 167.7 ms
+// and 45.7 ms with ?doula. The Needs you test is once per Client over
+// correlated scalar subqueries (attentionFor says why it is not an EXISTS).
 // Re-run 2026-11-14 (#2891): with the Contract a plain join the owed and
 // overdue first pages took 89.5 s and 106.5 s, the planner estimating one
 // Contract under the RLS check and scanning contracts_engagement_id_active_key
@@ -692,12 +753,13 @@ func joinFor(order string, filters listFilters, next int) (string, []any) {
 func clientsFromWhere(practiceID string, filters listFilters, order string) (string, []any) {
 	narrow, narrowArgs := filters.narrowing(5)
 	join, joinArgs := joinFor(order, filters, 5+len(narrowArgs))
+	needs, needsArgs := filters.needsClause(5 + len(narrowArgs) + len(joinArgs))
 	//nolint:gosec // narrow is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
 	from := `FROM clients c` + portalinvite.HerAccessJoin + dueSortJoin + join + `
-		 WHERE c.practice_id = $1 AND c.standing IN ('live', 'erased') AND (NOT $2 OR ` + hasWorkExpr + `)
+		 WHERE c.practice_id = $1 AND c.standing IN ('live', 'erased') AND ` + scopeExpr(2) + `
 		   AND (NOT $3 OR ` + owesExpr + `) AND (NOT $4 OR ` + noContractExpr + `)
-		   AND ` + narrow
-	return from, append(append([]any{practiceID, filters.withWorkOnly, filters.owes, filters.noContract}, narrowArgs...), joinArgs...)
+		   AND ` + narrow + ` AND ` + needs
+	return from, slices.Concat([]any{practiceID, filters.scope, filters.owes, filters.noContract}, narrowArgs, joinArgs, needsArgs)
 }
 
 // attachedClientsFromWhere is clientsFromWhere narrowed to Clients staffID
@@ -707,6 +769,7 @@ func clientsFromWhere(practiceID string, filters listFilters, order string) (str
 func attachedClientsFromWhere(practiceID, staffID string, filters listFilters, order string) (string, []any) {
 	narrow, narrowArgs := filters.narrowing(6)
 	join, joinArgs := joinFor(order, filters, 6+len(narrowArgs))
+	needs, needsArgs := filters.needsClause(6 + len(narrowArgs) + len(joinArgs))
 	//nolint:gosec // narrow is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
 	from := `FROM clients c
 		     ` + portalinvite.HerAccessJoin + dueSortJoin + join + `
@@ -716,10 +779,10 @@ func attachedClientsFromWhere(practiceID, staffID string, filters listFilters, o
 		                    WHERE e.client_id = c.id AND ea.staff_id = $2 AND ea.state = 'granted')
 		            OR EXISTS (SELECT 1 FROM engagement_requests wr
 		                       WHERE wr.client_id = c.id AND wr.requested_by = $2 AND wr.state = 'pending'))
-		       AND (NOT $3 OR ` + hasWorkExpr + `)
+		       AND ` + scopeExpr(3) + `
 		       AND (NOT $4 OR ` + owesExpr + `) AND (NOT $5 OR ` + noContractExpr + `)
-		       AND ` + narrow
-	return from, append(append([]any{practiceID, staffID, filters.withWorkOnly, filters.owes, filters.noContract}, narrowArgs...), joinArgs...)
+		       AND ` + narrow + ` AND ` + needs
+	return from, slices.Concat([]any{practiceID, staffID, filters.scope, filters.owes, filters.noContract}, narrowArgs, joinArgs, needsArgs)
 }
 
 // countListedClients is how many Clients the list holds under filters,
