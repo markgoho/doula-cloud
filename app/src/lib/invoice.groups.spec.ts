@@ -13,6 +13,7 @@ const invoice: PracticeInvoice = {
 	engagementId: 'eng-1',
 	contractId: 'contract-1',
 	clientName: 'Quinn Dunmore',
+	clientId: 'client-1',
 	engagementKind: 'birth',
 	amountCents: 100_000,
 	currency: 'usd',
