@@ -233,10 +233,8 @@
 							color-mix(in oklch, var(--color-scrim) 45%, transparent);
 				}
 
-				select:open::picker(select) {
-					display: flex;
-					flex-direction: column;
-					gap: var(--space-1);
+				select option + option {
+					margin-block-start: var(--space-1);
 				}
 
 				select option {
