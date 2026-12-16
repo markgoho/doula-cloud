@@ -44,8 +44,10 @@
 {/snippet}
 
 {#if href !== undefined}
+	<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the nav row is the Link atom's shape with a leading icon, a filled current state and a trailing count, none of which Link carries (#3505) -->
 	<a {href} class={classes} aria-current={current ? 'page' : undefined}>{@render inner()}</a>
 {:else}
+	<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- More is a nav row that opens a drawer; Button has no row variant (#3505) -->
 	<button type="button" class={classes} class:current aria-expanded={expanded} onclick={onClick}>
 		{@render inner()}
 	</button>

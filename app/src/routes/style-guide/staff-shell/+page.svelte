@@ -46,7 +46,7 @@
 		{ label: 'Settings', href: '#settings', icon: 'gear', group: 'practice', current: false }
 	];
 	const doulaItems = ownerItems.filter((item) => ['Overview', 'Clients', 'On call', 'Schedule', 'Contracts', 'Settings'].includes(item.label));
-	const navItems = $derived(role === 'owner' ? ownerItems : role === 'doula' ? doulaItems : []);
+	const navItems = $derived(role === 'owner' ? ownerItems : (role === 'doula' ? doulaItems : []));
 
 	/*
 	 * A Practice registers under its legal name and a Doula's address is on

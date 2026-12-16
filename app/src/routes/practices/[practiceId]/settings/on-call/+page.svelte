@@ -12,7 +12,6 @@
 	 * today's births it would move.
 	 */
 	import { onMount, type Snippet } from 'svelte';
-	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -62,7 +61,6 @@
 	const canChangeRule = $derived(isOwnerOrAdmin(session));
 	const rosterPath = $derived(resolve('/practices/[practiceId]/on-call', { practiceId }));
 	const activityPath = $derived(resolve('/practices/[practiceId]/activity', { practiceId }));
-	const settingsHubPath =$derived(resolve('/practices/[practiceId]/settings', { practiceId }));
 
 	let startRule = $state<OnCallSettings['startRule']>('gestational_week');
 	let startWeek = $state('37');
@@ -71,20 +69,11 @@
 	// now: a change typed after the save has not been saved.
 	let savedMessage = $state<string>();
 	let effectLines = $state<string[]>([]);
-	let rosterAddress = $state<string>();
 	// Until the read answers the rule is unknown, and a read that failed is
 	// not an answer: the page draws its failure with no Save, so the usual
 	// answers can never be written over the Practice's rule.
 	const ruleRead = new PageRead<OnCallSettingsRead>();
 	const submission = new FormSubmission();
-
-	const backHref = $derived(rosterAddress ?? settingsHubPath);
-	const backLabel = $derived(rosterAddress ? 'On call' : 'Settings');
-
-	afterNavigate(({ from }) => {
-		rosterAddress =
-			from?.url.pathname === rosterPath ? `${from.url.pathname}${from.url.search}` : undefined;
-	});
 
 	const startRuleOptions = $derived<
 		{ value: OnCallSettings['startRule']; label: string; conditional?: Snippet }[]
@@ -283,8 +272,6 @@
 
 <FormPage
 	title="On-call rule"
-	{backHref}
-	{backLabel}
 	intro={canChangeRule ? intro : undefined}
 	fieldsets={[{ content: canChangeRule ? fields : readerFields }]}
 	{actions}

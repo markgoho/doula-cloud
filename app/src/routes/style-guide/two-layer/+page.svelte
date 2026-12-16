@@ -106,6 +106,7 @@
 				<ul>
 					{#each invoices.filter((entry) => entry.group === group) as entry (entry.id)}
 						<li>
+							<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a list entry is a whole-row link with its own two-line shape, which Link does not draw -->
 							<a
 								href="#{entry.id}"
 								aria-current={entry.id === chosenId ? 'true' : undefined}

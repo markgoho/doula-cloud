@@ -41,6 +41,6 @@
 
 <style>
 	.column {
-		max-inline-size: 15rem;
+		max-inline-size: var(--shell-nav-width);
 	}
 </style>

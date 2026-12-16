@@ -92,7 +92,7 @@ describe("a Staff member's page", () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: owner!.name })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Staff' }).first()).toHaveAttribute('href', '/practices/practice-1/staff');
+		expect(testPage.getByRole('link', { name: 'Staff' }).query()).toBeNull();
 		await expect.element(testPage.getByText(owner!.email)).toBeVisible();
 		await expect.element(testPage.getByText('Owner, Admin', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Employee', { exact: true })).toBeVisible();

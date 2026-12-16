@@ -280,7 +280,7 @@
 		/* The phone's bar sits over the end of the window, so a field the
 		   browser scrolls into view stops above it. */
 		:global(html) {
-			scroll-padding-block-end: 5rem;
+			scroll-padding-block-end: calc(var(--shell-tab-height) + var(--space-4));
 		}
 
 		.frame {
@@ -378,7 +378,7 @@
 
 		.tabs li > :global(*) {
 			inline-size: 100%;
-			min-block-size: 3.5rem;
+			min-block-size: var(--shell-tab-height);
 		}
 
 		.more {

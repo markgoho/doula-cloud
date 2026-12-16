@@ -185,7 +185,7 @@ This file records the built system for design work ([ADR-0063](docs/adr/0063-imp
 
 **Creative North Star: "The Familiar Room, Finished"**
 
-The Staff app is the category standard for a working tool, executed at the craft level of Linear, Stripe Dashboard and GOV.UK services (PRODUCT.md, Brand Commitments, chosen 2026-11-08). A doula or an owner opening Clients should know where everything is before noticing the look: a top bar with the nav, a title with one start action beside it, a filter bar, a result line, a table. Nothing about the arrangement is novel. The character is that nothing is out of place: every row is the same height, a group's heading row too, every number lines up, every badge means one thing, and both themes are proved, not hoped for.
+The Staff app is the category standard for a working tool, executed at the craft level of Linear, Stripe Dashboard and GOV.UK services (PRODUCT.md, Brand Commitments, chosen 2026-11-08). A doula or an owner opening Clients should know where everything is before noticing the look: a left nav, a title with one start action beside it, a filter bar, a result line, a table. Nothing about the arrangement is novel. The character is that nothing is out of place: every row is the same height, a group's heading row too, every number lines up, every badge means one thing, and both themes are proved, not hoped for.
 
 The working ground is near-white in light and a deep blue-gray in dark (the 3am scene), with a near-black ink, neutral hairlines, and one blue spent on links, the primary action and the marker of where you are. Figtree runs at a small, strict scale whose floor is 16px everywhere. Density is a desk tool's: a 40px table row at a fine pointer, 44px wherever an input can tap. The two worlds this one refuses are the costume world (a themed skin that performs a mood) and the half-finished default (a gray screen, one accent, loose spacing).
 
@@ -237,7 +237,7 @@ Each keeps its own hue, deliberately not harmonized toward the palette.
 
 **The Derived Dark Rule.** The dark theme is derived, not invented: hues are held, only lightness moves, and the surface ladder inverts so the page ground is the darkest step. The system-preference block and the `[data-theme]` override are byte-identical, and `tokens.spec.ts` proves both, and the shell palette, against the WCAG floors. The dark primary carries real chroma (oklch(79% 0.095 250), hover oklch(86% 0.06 250)): at the earlier 0.045 it read as gray beside the secondary ink, so the one blue is held at a chroma that still reads as blue while its lightness stays high enough for 4.5:1 on every dark ground.
 
-**The Night Walls Rule.** The Staff top bar and its narrow menu sheet carry `data-shell`, inside which every color token resolves to one night palette in both themes: night-blue walls over a pale work area by day, a step deeper than the page at night. Components inside the bar read the same tokens they read anywhere.
+**The Night Walls Rule.** The Client portal's and the signed-out bars still carry `data-shell`, inside which every color token resolves to one night palette in both themes. The Staff shell has left it (#3505): its nav sits on the page ground, not on a wall. Components inside a `data-shell` bar read the same tokens they read anywhere.
 
 **The Themed Browser Rule.** The browser's own surfaces follow the theme: `color-scheme` is declared in every theme block, the root canvas is the page ground, the selection is a 28% primary tint with ink text, the caret is ink, the scrollbar is thin in the Control Edge color, and the favicon and manifest take their colors from the tokens (`tokens.usage.spec.ts` holds the favicon). Selection, caret and scrollbar are build-held in `base.css`, not yet spec-held.
 
@@ -245,7 +245,7 @@ The `lamp` tokens are retired (ADR-0077): the door last used takes `primary-cont
 
 ## Typography
 
-**Display Font:** none; the `display` step is set only by the brand lockup in the top bar, and no page content uses it
+**Display Font:** none; the `display` step is set only by the brand lockup in the nav, and no page content uses it
 **Body Font:** Figtree (with a metric-matched Arial fallback, `size-adjust: 96.42%`, so the swap does not move a line)
 
 **Character:** One geometric sans at every step, carried by size, weight and tracking alone. Quiet, legible at the end of a long shift, and specific without being decorative.
@@ -424,7 +424,10 @@ The signature component is the activity ledger, on records (see Overview). No li
 - **Menu panel (`MenuButton`):** `--radius-card`, no border, rows of 44px with soft corners.
 
 ### Navigation
-- **Style:** the Staff top bar is a night-blue wall in both themes (The Night Walls Rule), 60px tall, with Secondary Ink items and the current item's 2px Ink Blue rule on its bottom edge. Below a 61.75rem bar the items move into a narrow sheet, where the current item's rule turns onto the leading edge.
+- **Style (#3505, ADR-0077):** the Staff nav (`StaffShell`) is a left column on the page ground with no border, `--shell-nav-width` wide, kept in view with the account at its foot; the work sits in a white `surface-bright` panel with `--radius-panel` and `--shell-ground` of ground around it. The daily places (Overview, Clients, On call, Schedule, Invoices) come first, then the Practice's name as a quiet heading (the Practice switcher, when there are several) with Contracts, Offers, Staff, Credits and Settings under it. The current place is an accent-tint pill (`--radius-pill`) with a filled icon (`NavLink`). Under the shell's 48rem floor the nav is a bottom bar of four places and More; More opens a `Drawer` holding the rest, the Practice and the account. A screen that offers no section (the agreement screen, /account) draws a slim top bar with the lockup and the account instead.
+- **Page heading (#3505):** every nav page's heading starts at one place, `--page-gutter` in and `--page-top` down, with its one action beside it (`PageHeader`); `e2e/staff-heading-position.e2e.ts` measures it for every destination the nav offers.
+- **Two-layer pages (`TwoLayer`, #3505):** Overview, Schedule and Invoices put the list on the ground beside the panel that shows the chosen item. The list column is `--list-column-min` to `--list-column-max` and scrolls by itself, as does the panel. Under the Template's floor the list is the page and a chosen item opens as the page with a way back; the choice is the route's address, never Template state.
+- **Back links:** a Staff page carries no back link to a place the nav already leads to; flow steps and a Client record opened from the Clients list or from search keep theirs, since they return to the list as it was left.
 
 ### The ops app (#3516)
 - **Frame:** ops (the Platform operator's own app, ADR-0062) shares `tokens.css` and wears the chosen look (ADR-0077) in its own code. The shell is a fixed 16rem left nav on the ground (`--color-surface`) and the work in a white `--radius-panel` panel, with the operator's name and Sign out at the nav's foot. Below a 48rem shell (a container query on the shell, never the window) the nav becomes the service name and a Menu pill; the sections and the account open in a native popover sheet.

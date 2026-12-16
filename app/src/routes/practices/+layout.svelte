@@ -89,11 +89,11 @@
 		if ((practiceSession?.agreementDue?.length ?? 0) > 0) return [];
 		const path = page.url.pathname;
 		const overview = resolve('/practices/[practiceId]', { practiceId });
-		const daily = (label: string, href: string, icon: StaffNavItem['icon'], current?: boolean) => ({
+		const daily = (label: string, href: string, icon: StaffNavItem['icon'], isCurrent?: boolean) => ({
 			label,
 			href,
 			icon,
-			current,
+			current: isCurrent,
 			group: 'daily' as const
 		});
 		const practiceOwn = (label: string, href: string, icon: StaffNavItem['icon']) => ({

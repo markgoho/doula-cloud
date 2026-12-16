@@ -17,7 +17,6 @@
 	 * in the app mentions it until an Owner comes here.
 	 */
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
@@ -165,8 +164,6 @@
 -->
 <FormPage
 	title="Billing setup"
-	backHref={resolve('/practices/[practiceId]/settings', { practiceId: page.params.practiceId! })}
-	backLabel="Settings"
 	{intro}
 	fieldsets={canSee
 		? [{ content: notices }, { content: agreementSection }, { content: payerEnrollmentsSection }, { content: enrollmentTasks }, { content: doulasByPrograms }]

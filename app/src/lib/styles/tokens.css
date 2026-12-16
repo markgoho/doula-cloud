@@ -440,6 +440,7 @@
 	   lengths, never a `cqi` step: a step answers the room its consumer is
 	   in, and the heading must not. */
 	--shell-nav-width: 15rem;
+	--shell-tab-height: 3.5rem;
 	--shell-ground: 0.625rem;
 	--panel-inset: 1.25rem;
 	--panel-top: 1.5rem;

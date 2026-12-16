@@ -25,15 +25,6 @@ vi.mock('#lib/api.js', () => ({
 }));
 // jscpd:ignore-end
 
-const navigated = vi.hoisted(() => ({
-	callback: undefined as undefined | ((navigation: { from: { url: URL } | null }) => void)
-}));
-vi.mock('$app/navigation', () => ({
-	afterNavigate: (callback: (navigation: { from: { url: URL } | null }) => void) => {
-		navigated.callback = callback;
-	}
-}));
-
 const settingsPath = '/api/practices/practice-1/on-call-settings';
 
 const week = () => testPage.getByLabelText('Week of pregnancy', { exact: true });
@@ -44,7 +35,6 @@ const pathsFetched = () => apiFetchWithSession.mock.calls.map((call) => String(c
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
-	navigated.callback = undefined;
 	Object.assign(pageState, toPageState(fixture));
 });
 
@@ -401,36 +391,15 @@ describe('the preview before saving', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).toBeVisible();
 	});
 });
-
-describe('the back link', () => {
-	it('goes to Settings when the screen was not opened from the roster', async () => {
+describe('the page frame', () => {
+	it('draws no back link, since the nav already leads to Settings and On call', async () => {
 		await setup();
 
-		await expect
-			.element(testPage.getByRole('link', { name: 'Settings' }))
-			.toHaveAttribute('href', '/practices/practice-1/settings');
-	});
-
-	it('goes to the roster it came from, with its filters kept', async () => {
-		await setup();
-		navigated.callback?.({
-			from: { url: new URL('https://example.test/practices/practice-1/on-call?days=tonight&mine=true') }
-		});
-
-		await expect
-			.element(testPage.getByRole('link', { name: 'On call', exact: true }))
-			.toHaveAttribute('href', '/practices/practice-1/on-call?days=tonight&mine=true');
-	});
-
-	it('goes to Settings when it came from anywhere else', async () => {
-		await setup();
-		navigated.callback?.({ from: { url: new URL('https://example.test/practices/practice-1/settings') } });
-
-		await expect
-			.element(testPage.getByRole('link', { name: 'Settings' }))
-			.toHaveAttribute('href', '/practices/practice-1/settings');
+		expect(testPage.getByRole('link', { name: 'Settings' }).query()).toBeNull();
+		expect(testPage.getByRole('link', { name: 'On call', exact: true }).query()).toBeNull();
 	});
 });
+
 
 describe('a reader who is not an Owner or an Admin', () => {
 	it('is told who can change the rule, offered the roster, and never asked for the rule', async () => {
