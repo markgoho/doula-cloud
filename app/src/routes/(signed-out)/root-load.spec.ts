@@ -41,12 +41,26 @@ describe('/+page.ts load', () => {
 			{ practiceId: 'practice-2', practiceName: 'Hilltop Doulas', roles: ['doula'] }
 		];
 		setup({
-			'/api/staff/session': { status: 200, body: { memberships, lastPracticeId: undefined } }
+			'/api/staff/session': {
+				status: 200,
+				body: {
+					memberships,
+					lastPracticeId: undefined,
+					firstName: 'Priya',
+					lastName: 'Raman',
+					email: 'priya@example.test',
+					workState: 'NY'
+				}
+			}
 		});
 
 		const result = await load({} as Parameters<typeof load>[0]);
 
-		expect(result).toEqual({ type: 'staff-picker', memberships });
+		expect(result).toEqual({
+			type: 'staff-picker',
+			memberships,
+			person: { firstName: 'Priya', lastName: 'Raman', email: 'priya@example.test' }
+		});
 	});
 
 	// #745: a Staff member whose last Membership was removed holds a
@@ -101,12 +115,12 @@ describe('/+page.ts load', () => {
 		];
 		setup({
 			'/api/staff/session': { status: 401, body: 'no session' },
-			'/api/portal/session': { status: 200, body: { engagements } }
+			'/api/portal/session': { status: 200, body: { signInAddress: 'tasha.bell@example.test', engagements } }
 		});
 
 		const result = await load({} as Parameters<typeof load>[0]);
 
-		expect(result).toEqual({ type: 'portal-picker', engagements });
+		expect(result).toEqual({ type: 'portal-picker', engagements, signInAddress: 'tasha.bell@example.test' });
 	});
 
 	it('lands a visitor with neither session on the signed-out page, without treating either 401 as an expired session', async () => {

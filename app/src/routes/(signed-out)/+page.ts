@@ -5,9 +5,15 @@ import { decideLanding, type Membership, type SessionInfo } from '#lib/landing.j
 import { decidePortalLanding, type Engagement, type PortalSessionInfo } from '#lib/portalLanding.js';
 import type { PageLoad } from './$types';
 
+interface Person {
+	firstName: string;
+	lastName: string;
+	email: string;
+}
+
 export type RootLanding =
-	| { type: 'staff-picker'; memberships: Membership[] }
-	| { type: 'portal-picker'; engagements: Engagement[] }
+	| { type: 'staff-picker'; memberships: Membership[]; person: Person }
+	| { type: 'portal-picker'; engagements: Engagement[]; signInAddress: string }
 	| { type: 'signed-out' };
 
 /**
@@ -32,7 +38,8 @@ export const load: PageLoad = async ({ fetch }): Promise<RootLanding> => {
 	 */
 	const staffResponse = await readSession('/api/staff/session', fetch);
 	if (staffResponse?.ok) {
-		const landing = decideLanding((await staffResponse.json()) as SessionInfo);
+		const session = (await staffResponse.json()) as SessionInfo;
+		const landing = decideLanding(session);
 		if (landing.type === 'redirect') {
 			redirect(303, resolve('/practices/[practiceId]', { practiceId: landing.practiceId }));
 		}
@@ -41,7 +48,11 @@ export const load: PageLoad = async ({ fetch }): Promise<RootLanding> => {
 		else if (landing.type === 'no-practice') {
 			redirect(303, resolve('/(signed-out)/no-practice'));
 		}
-		return { type: 'staff-picker', memberships: landing.memberships };
+		return {
+			type: 'staff-picker',
+			memberships: landing.memberships,
+			person: { firstName: session.firstName, lastName: session.lastName, email: session.email }
+		};
 	}
 
 	const portalSession = await probeSession<PortalSessionInfo>('/api/portal/session', fetch);
@@ -55,7 +66,11 @@ export const load: PageLoad = async ({ fetch }): Promise<RootLanding> => {
 				})
 			);
 		}
-		return { type: 'portal-picker', engagements: landing.engagements };
+		return {
+			type: 'portal-picker',
+			engagements: landing.engagements,
+			signInAddress: portalSession.signInAddress
+		};
 	}
 
 	// A live credential that resolves to neither population: the 404 is

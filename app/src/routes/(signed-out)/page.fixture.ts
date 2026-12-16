@@ -23,6 +23,7 @@ import Page from './+page.svelte';
 // Membership always holds at least one (GLOSSARY.md).
 export const data: Extract<RootLanding, { type: 'staff-picker' }> = {
 	type: 'staff-picker',
+	person: { firstName: 'Margaretha', lastName: 'Vandenberghe', email: 'margaretha.vandenberghe@northshore-midwifery-collective.example' },
 	memberships: [
 		{
 			practiceId: 'practice-1',
@@ -42,13 +43,15 @@ export const data: Extract<RootLanding, { type: 'staff-picker' }> = {
  */
 export const portalPickerData: Extract<RootLanding, { type: 'portal-picker' }> = {
 	type: 'portal-picker',
+	signInAddress: 'margaretha.vandenberghe@northshore-midwifery-collective.example',
 	engagements: [
 		{
 			engagementId: 'engagement-1',
 			practiceName: 'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake',
 			status: 'active',
 			createdAt: '2026-01-15T20:00:00Z',
-			practiceTimezone: 'America/New_York'
+			practiceTimezone: 'America/New_York',
+			dueDate: '2027-03-04'
 		},
 		{
 			engagementId: 'engagement-2',
@@ -95,7 +98,7 @@ export const fixture: RouteFixture = {
 	variants: [
 		{
 			name: 'The root landing screen (a Portal Account with no care set up)',
-			props: { data: { type: 'portal-picker', engagements: [] } satisfies RootLanding },
+			props: { data: { type: 'portal-picker', engagements: [], signInAddress: 'tasha.bell@example.test' } satisfies RootLanding },
 			readyText: NO_CARE_HEADING
 		},
 		portalPicker,

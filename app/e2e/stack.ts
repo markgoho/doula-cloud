@@ -629,6 +629,21 @@ export function seedStaffAtPractices(identityUID: string, firstName: string, las
 	return staffId;
 }
 
+/**
+ * Gives an existing Staff member an Owner membership at one more new
+ * Practice, and forgets the Practice she last used, so `/` has to ask
+ * which one (#3586).
+ */
+export function seedSecondPractice(staffId: string, name: string): void {
+	const practiceId = randomUUID();
+	execSQL(
+		`INSERT INTO practices (id, name, timezone) VALUES (${sqlLiteral(practiceId)}, ${sqlLiteral(name)}, 'America/New_York');
+		 INSERT INTO practice_memberships (practice_id, staff_id, roles, employment_type)
+		 VALUES (${sqlLiteral(practiceId)}, ${sqlLiteral(staffId)}, ARRAY['owner']::practice_role[], 'employee');
+		 UPDATE staff SET last_practice_id = NULL WHERE id = ${sqlLiteral(staffId)};`
+	);
+}
+
 // Seeds an Engagement directly: #397 decoupled Client creation from
 // Engagement creation (ADR-0017 -- an Engagement now comes from a
 // separate Engagement Request, not built yet), so POST .../clients no
