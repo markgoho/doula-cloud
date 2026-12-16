@@ -32,7 +32,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { editClient, type ClientMatch } from '#lib/client.js';
 	import { fullName } from '#lib/personName.js';
-	import { matchHistory } from '#lib/clientMatch.js';
+	import { matchHistory, matchedOn } from '#lib/clientMatch.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -78,7 +78,7 @@
 	/*
 	 * A reader who reloads this page, or reaches it from a bookmark, has
 	 * no matches in the draft: they live in memory and the 409 that
-	 * produced them is not repeated by a page load. The name question is
+	 * produced them is not repeated by a page load. The add form is
 	 * where the save was asked for, so that is where they go.
 	 *
 	 * `onMount`, deliberately, not an `$effect`. Every way OFF this page
@@ -104,11 +104,17 @@
 	 * with something to change, the changes are shown before anything is
 	 * written; with nothing, the record opens as it is.
 	 */
+	function matchedLine(match: ClientMatch): string[] {
+		const words = matchedOn(intakeDraft.answers, match);
+		return words === '' ? [] : [`Matched: ${words}`];
+	}
+
 	const options = $derived([
 		...intakeDraft.matches.map((match) => ({
 			value: match.id,
 			label: fullName(match),
 			description: [
+				...matchedLine(match),
 				matchHistory(match, practiceTimeZone()),
 				'Keeps this record. You check any changes before they are saved.'
 			]
@@ -116,8 +122,7 @@
 		{
 			value: DIFFERENT_PERSON,
 			label: 'No, this is a different person',
-			description:
-				'A second record is created under the same name. This is the only way to make one.'
+			description: 'A second record is created. This is the only way to make one.'
 		}
 	]);
 

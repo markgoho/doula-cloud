@@ -126,24 +126,21 @@ export class IntakeDraft {
 	 */
 	matches = $state<ClientMatch[]>([]);
 	/**
-	 * The screen that opened the name question directly (#1609), which
-	 * is where its Back goes. Undefined when intake was reached from the
-	 * search, which is then where Back goes. Module state only, not
-	 * mirrored: the name question's own URL carries it, so a reload of
-	 * that page reads it again. It names a screen, never a Client, so it
+	 * The screen that opened the add form (#1609), which is where its
+	 * Back goes. Undefined when it is not known, which is then the Clients
+	 * list. Module state only, not mirrored: the form's own URL carries it,
+	 * so a reload of that page reads it again. It names a screen, never a Client, so it
 	 * may sit in the URL.
 	 */
 	origin = $state<IntakeOrigin | undefined>();
 	/**
-	 * The four values the search typed, as typed, when the search opened
-	 * intake. Outside `answers` on purpose: `answers` is what the save
-	 * sends and what the name question edits, and this is neither. Two
-	 * screens read it. The name question shows a name of two or more
-	 * words from it (`searchedName`), and the search fills its boxes
-	 * from it again when the name question's Back returns there (#1835),
-	 * so nothing has to be retyped. Mirrored under a key of its own
-	 * (#1829): the search hands it over in module memory, not the URL,
-	 * so the mirror is the only place a reload can read it back from.
+	 * The four values a Consultation Request handed over, as given, when
+	 * it opened intake. Outside `answers` on purpose: `answers` is what the
+	 * save sends and what the form edits, and this is neither. The form
+	 * shows a name of two or more words from it (`searchedName`).
+	 * Mirrored under a key of its own (#1829): the request hands it over
+	 * in module memory, not the URL, so the mirror is the only place a
+	 * reload can read it back from.
 	 */
 	searched = $state<ClientSearchFields | undefined>();
 
@@ -183,16 +180,16 @@ export class IntakeDraft {
 	}
 
 	/**
-	 * A name of two or more words the search typed, which carries into
-	 * neither name field (#1716) and which the name question shows
-	 * (#1758). It is never saved.
+	 * A name of two or more words a Consultation Request handed over,
+	 * which carries into neither name field (#1716) and which the form
+	 * shows (#1758). It is never saved.
 	 */
 	get searchedName(): string | undefined {
 		return searchedName(this.searched?.name);
 	}
 
 	/** Whether the one fact ADR-0017 requires is here. Read by `start`,
-	 * to decide whether the search's carried values are seeding an empty
+	 * to decide whether carried values are seeding an empty
 	 * draft or would overwrite a typed one, and by `givenNameRefusal`,
 	 * which is what every page's save asks before sending anything. */
 	get hasGivenName(): boolean {
@@ -223,13 +220,12 @@ export class IntakeDraft {
 	}
 
 	/**
-	 * Seeds the draft with what the search that fronts intake typed
-	 * (#498, ADR-0017), handed over in module memory (#1829,
-	 * `#lib/intakeHandoff.ts`). A one-word name fills Given name; a name of
+	 * Seeds the draft with what a Consultation Request handed over (#3177),
+	 * in module memory (#1829, `#lib/intakeHandoff.ts`). A one-word name fills Given name; a name of
 	 * two or more words fills no field and is shown from `searched`
-	 * (#1716, #1758). A key the search left blank is left off, since a
+	 * (#1716, #1758). A key left blank is left off, since a
 	 * blank would overwrite. Mirrored like any other answer, so a reload of
-	 * the name question keeps it.
+	 * the form keeps it.
 	 */
 	carry(fields: ClientSearchFields | undefined): void {
 		if (!fields) return;

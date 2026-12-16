@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { ClientSearchFields } from '#lib/client.js';
 import { intakeDraft } from '#lib/intakeDraft.svelte.js';
-import { handOffToIntake, takeIntakeHandoff } from '#lib/intakeHandoff.js';
+import { handOffRequestToIntake, handOffToIntake, takeIntakeHandoff } from '#lib/intakeHandoff.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import Layout from './+layout.svelte';
@@ -49,13 +49,13 @@ async function setup({ isContractor = false, search = '' }: SetupOptions = {}) {
 }
 
 /*
- * The way a reader arrives from the search (#1829), in the order a real
+ * The way a reader arrives from a Consultation Request (#1829, #3177), in the order a real
  * pointer gives it: SvelteKit preloads the link as the pointer rests on
  * it, so the door (`+page.ts`) clears the draft and redirects first; the
- * click then hands over what was typed; and the layout opens the name
+ * click then hands over what the request holds; and the layout opens the name
  * question, with no Client field in its URL, and takes it.
  */
-async function enterFromSearch(fields: Partial<ClientSearchFields>) {
+async function enterFromRequest(fields: Partial<ClientSearchFields>) {
 	expect(() =>
 		doorLoad(
 			loadEvent(doorLoad, {
@@ -65,6 +65,7 @@ async function enterFromSearch(fields: Partial<ClientSearchFields>) {
 		)
 	).toThrow();
 	handOffToIntake(practiceId, { name: '', dateOfBirth: '', email: '', phone: '', ...fields });
+	handOffRequestToIntake(practiceId, 'request-1');
 	await setup();
 }
 
@@ -96,10 +97,10 @@ describe('intake for everyone else', () => {
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 
-	// #1829: the search hands its fields to the door in module memory,
+	// #1829: a Consultation Request hands its fields to the door in module memory,
 	// and the URL the question opens at carries none of them.
-	it('keeps the draft the door seeded from the search', async () => {
-		await enterFromSearch({ name: 'Ana', email: 'ana@example.com', dateOfBirth: '1990-01-02' });
+	it('keeps the draft the door seeded from a request', async () => {
+		await enterFromRequest({ name: 'Ana', email: 'ana@example.com', dateOfBirth: '1990-01-02' });
 
 		await expect.element(testPage.getByText('the name question')).toBeVisible();
 		expect(pageState.url.search).toBe('');
@@ -117,55 +118,57 @@ describe('intake for everyone else', () => {
 	 * name; two or more carry into neither field. The name question is
 	 * mounted after the layout, so these read the fields she sees.
 	 */
-	// The draft still holds an earlier search's name: the door clears it,
+	// The draft still holds an earlier request's name: the door clears it,
 	// so no old line sits over "Yar".
 	it('carries a one-word name into Given name', async () => {
 		intakeDraft.searched = { name: 'Yar Pell', dateOfBirth: '', email: '', phone: '' };
 
-		await enterFromSearch({ name: 'Yar' });
+		await enterFromRequest({ name: 'Yar' });
 		await render(NamePage);
 
 		await expect.element(testPage.getByLabelText('Given name')).toHaveValue('Yar');
 		await expect.element(testPage.getByLabelText('Family name (optional)')).toHaveValue('');
-		await expect.element(testPage.getByText(/You searched for/u)).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(/The request is from/u)).not.toBeInTheDocument();
 	});
 
-	// #1758: what the search typed and did not carry is shown, so it does
+	// #1758: what the request holds and did not carry is shown, so it does
 	// not have to be remembered. It fills no field and is not saved, so
 	// it sits apart from the list of what is saved with the name.
-	it('shows a two-word name the search typed, and fills no field with it', async () => {
-		await enterFromSearch({ name: 'Yar Pell', email: 'yar@example.com' });
+	it('shows a two-word name the request holds, and fills no field with it', async () => {
+		await enterFromRequest({ name: 'Yar Pell', email: 'yar@example.com' });
 		await render(NamePage);
 
 		await expect
-			.element(testPage.getByText('You searched for "Yar Pell". Type the name into the fields below.'))
+			.element(testPage.getByText('The request is from "Yar Pell". Type the name into the fields below.'))
 			.toBeVisible();
 		await expect.element(testPage.getByLabelText('Given name')).toHaveValue('');
 		await expect.element(testPage.getByLabelText('Family name (optional)')).toHaveValue('');
 		await expect.element(testPage.getByLabelText('Preferred name (optional)')).toHaveValue('');
 		// Not in the list of what is saved with the name.
 		await expect.element(testPage.getByText('yar@example.com')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Email address (optional)')).not.toBeInTheDocument();
+		await expect.element(testPage.getByLabelText('Phone number (optional)')).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Yar Pell', { exact: true })).not.toBeInTheDocument();
 		expect(intakeDraft.answers).not.toHaveProperty('searchedName');
 	});
 
 	// The duplicate page's Back opens the name question without passing
 	// the door, so the name already read is kept, as the origin is.
-	it('keeps the searched name it already read when the URL carries none', async () => {
+	it('keeps the name it already read when the URL carries none', async () => {
 		intakeDraft.searched = { name: 'Yar Pell', dateOfBirth: '', email: '', phone: '' };
+		intakeDraft.carryRequest('request-1');
 
 		await setup();
 		await render(NamePage);
 
-		await expect.element(testPage.getByText(/You searched for "Yar Pell"/u)).toBeVisible();
+		await expect.element(testPage.getByText(/The request is from "Yar Pell"/u)).toBeVisible();
 	});
 
 	it('carries a two-word name into neither name field, and still carries the rest', async () => {
-		await enterFromSearch({
+		await enterFromRequest({
 			name: 'Yar Pell',
 			email: 'yar@example.com',
-			phone: '555-0100',
-			dateOfBirth: '1990-01-02'
+			phone: '555-0100'
 		});
 		await render(NamePage);
 
@@ -173,16 +176,15 @@ describe('intake for everyone else', () => {
 		await expect.element(testPage.getByLabelText('Family name (optional)')).toHaveValue('');
 		await expect.element(testPage.getByText('yar@example.com')).toBeVisible();
 		await expect.element(testPage.getByText('555-0100')).toBeVisible();
-		await expect.element(testPage.getByText('Jan 2, 1990')).toBeVisible();
 	});
 
-	// #1513: the whole path, from the search to the saved Client. She
+	// #1513: the whole path, from the request to the saved Client. She
 	// types the two parts into the fields herself, and the save sends
 	// them as she divided them, with nothing from the searched name.
-	it('saves a two-word name from the search as the parts typed into the fields', async () => {
-		await enterFromSearch({ name: 'Yar Pell', email: 'yar@example.com' });
+	it('saves a two-word name from a request as the parts typed into the fields', async () => {
+		await enterFromRequest({ name: 'Yar Pell', email: 'yar@example.com' });
 		await render(NamePage);
-		await expect.element(testPage.getByText(/You searched for "Yar Pell"/u)).toBeVisible();
+		await expect.element(testPage.getByText(/The request is from "Yar Pell"/u)).toBeVisible();
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ id: 'client-9' }, 201));
 
 		await testPage.getByLabelText('Given name').fill('Yar');
@@ -200,7 +202,7 @@ describe('intake for everyone else', () => {
 
 	// A click on "Add a new Client" whose navigation never arrived leaves
 	// a hand-off behind. A later visit from another screen does not take
-	// that old search's values into a new Client.
+	// that old request's values into a new Client.
 	it('carries nothing into a visit another screen opened', async () => {
 		intakeDraft.clear();
 		handOffToIntake(practiceId, { name: 'Ana', dateOfBirth: '', email: '', phone: '' });

@@ -97,7 +97,7 @@ const matches: ClientMatch[] = [
  * does not matter.
  */
 export function seedIntake(): void {
-	// The name, and every key the search can carry (#1611): intake asks
+	// The name, the email address and the phone number (#3618): intake asks
 	// nothing else, so an address or a Practice's own answer is never in
 	// its draft.
 	intakeDraft.scope = practiceId;
@@ -106,17 +106,11 @@ export function seedIntake(): void {
 		givenName: 'Anne-Marie',
 		familyName: 'Ochieng-Whitfield',
 		email: 'anne-marie.ochieng-whitfield@finger-lakes-midwifery.example.com',
-		phone: '+1 (585) 555-0142',
-		dateOfBirth: '1988-02-09'
+		phone: '+1 (585) 555-0142'
 	};
 	intakeDraft.visitedSteps = [];
 	intakeDraft.matches = matches;
-	// Reached from the search, which is the way in at a Practice that
-	// holds Clients -- as this one does (#1609).
 	intakeDraft.origin = undefined;
 	intakeDraft.requestId = undefined;
-	// The search typed the whole name, which carried into neither field
-	// (#1716), and the name question shows it above them (#1758). The
-	// fields hold it too: the state where both are on screen at once.
-	intakeDraft.searched = { name: 'Anne-Marie Ochieng-Whitfield', dateOfBirth: '', email: '', phone: '' };
+	intakeDraft.searched = undefined;
 }

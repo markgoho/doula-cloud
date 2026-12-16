@@ -15,6 +15,7 @@
  * formatter behind it, and a day is no harder to read than a month.
  */
 import type { ClientMatch } from './client.js';
+import { joinList } from './clientOutcomes.js';
 import { formatInstant } from './dates.js';
 import { kindLabel } from './engagementRequest.js';
 
@@ -28,6 +29,34 @@ export function doulasOfAllCare(names: readonly string[]): string {
 	const more = names.length - DOULAS_SHOWN;
 	const label = names.length === 1 ? 'Doula' : 'Doulas';
 	return ` · ${label}: ${more > 0 ? `${shown} and ${more} more` : shown}`;
+}
+
+type MatchKeys = Pick<ClientMatch, 'givenName' | 'familyName' | 'dateOfBirth' | 'email' | 'phone'>;
+
+function isSame(a: string | undefined, b: string | undefined): boolean {
+	const left = (a ?? '').trim().toLowerCase();
+	return left !== '' && left === (b ?? '').trim().toLowerCase();
+}
+
+function phoneKey(phone: string | undefined): string {
+	const digits = (phone ?? '').replaceAll(/\D/g, '');
+	return digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+}
+
+/**
+ * What the save's check matched a Client on (#3618), as "Is this the same
+ * person?" names it: "name and phone number". Empty when nothing typed is
+ * on her record as typed.
+ */
+export function matchedOn(typed: MatchKeys, match: MatchKeys): string {
+	const words: string[] = [];
+	const typedFamily = (typed.familyName ?? '').trim();
+	if (typedFamily !== '' && isSame(typed.givenName, match.givenName) && isSame(typedFamily, match.familyName)) words.push('name');
+	if (isSame(typed.dateOfBirth, match.dateOfBirth)) words.push('date of birth');
+	if (isSame(typed.email, match.email)) words.push('email address');
+	const key = phoneKey(typed.phone);
+	if (key !== '' && key === phoneKey(match.phone)) words.push('phone number');
+	return joinList(words);
 }
 
 type MatchHistoryFields = Pick<ClientMatch, 'createdAt' | 'engagements'> & { careDoulaNames?: readonly string[] };

@@ -1,8 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import type { EngagementSummary } from './clientDetail.js';
-import { matchHistory } from './clientMatch.js';
+import { matchHistory, matchedOn } from './clientMatch.js';
 
 const ADDED = '2024-03-04T15:00:00Z';
+
+const ON_FILE = {
+	givenName: 'Camille',
+	familyName: 'Boyd',
+	dateOfBirth: '1991-02-03',
+	email: 'camille@example.com',
+	phone: '+15855550144'
+};
+const NOTHING = { givenName: 'Rosa', familyName: '', dateOfBirth: '', email: '', phone: '' };
+
+describe('matchedOn', () => {
+	it('names every key typed as the record holds it', () => {
+		expect(matchedOn({ ...ON_FILE, email: ' Camille@Example.com ', phone: '(585) 555-0144' }, ON_FILE)).toBe(
+			'name, date of birth, email address and phone number'
+		);
+	});
+
+	it('names a phone number typed without its country code', () => {
+		expect(matchedOn({ ...NOTHING, phone: '585 555 0144' }, ON_FILE)).toBe('phone number');
+	});
+
+	it('does not call a given name alone a name match', () => {
+		expect(matchedOn({ ...NOTHING, givenName: 'Camille' }, ON_FILE)).toBe('');
+	});
+
+	it('names nothing when the record holds none of what was typed', () => {
+		expect(matchedOn({ ...NOTHING, familyName: 'Boyd' }, { ...NOTHING, givenName: 'Ada', familyName: 'Boyd' })).toBe('');
+	});
+});
 
 function engagement(status: string, endedAt?: string): EngagementSummary {
 	return {

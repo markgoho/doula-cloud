@@ -296,11 +296,11 @@ test('A contractor Doula reaches the explainer\'s "Set up a Practice" link, with
 	await signInByKeyboard(page, contractor.email, PORTAL_CLIENT_PASSWORD, practiceId);
 
 	// Entry point, same as the Client walk's own hubURL goto above: a
-	// contractor Doula does not see "Find or add a Client" on her Clients
+	// contractor Doula does not see "Add a Client" on her Clients
 	// list at all (#539, ADR-0017) -- her only link to this door is the
 	// empty-state explainer on that list, one control this walk does not
 	// re-prove.
-	await page.goto(`/practices/${practiceId}/clients/search`);
+	await page.goto(`/practices/${practiceId}/clients/new`);
 	await expect(page.getByRole('heading', { level: 1, name: 'Add a Client' })).toBeVisible();
 
 	await tabTo(

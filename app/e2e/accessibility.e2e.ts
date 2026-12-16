@@ -898,14 +898,14 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 	{
 		key: 'practices/[practiceId]/clients/search',
 		archetype: 'E',
-		url: (s) => `/practices/${s.practiceId}/clients/search`,
-		h1: 'Find or add a Client'
+		url: (s) => `/practices/${s.practiceId}/clients/search?for=${s.clientId}`,
+		h1: 'Find the same Client'
 	},
 	{
 		key: 'practices/[practiceId]/clients/new/name',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/clients/new/name`,
-		h1: "What is the Client's name?"
+		h1: 'Add a Client'
 	},
 	{
 		key: 'practices/[practiceId]/invite',
@@ -1164,7 +1164,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 			await expect(
 				page.getByRole('heading', {
 					level: 1,
-					name: "What is the Client's name?"
+					name: 'Add a Client'
 				})
 			).toBeVisible();
 			await expect(page.locator(LOADING_AFFORDANCE_SELECTOR)).toHaveCount(0);
@@ -1366,12 +1366,12 @@ test.describe('Archetypes B, C, D, E, F, G -- the Staff side', () => {
 });
 
 // Archetype E's contractor branch (#525, #539, ADR-0017): the explainer
-// door #501 built in place of the search screen for a Staff member who
+// door #501 built in place of the add form for a Staff member who
 // holds the `doula` role and a contractor employment type, with neither
 // `owner` nor `admin`. A separate test rather than a third route in the
 // loop above: that loop is scanned under the Owner's own session, and
 // this branch renders only under a session the Owner can never hold.
-test('Archetype E -- the contractor Doula door onto clients/search', async ({ page, request }) => {
+test('Archetype E -- the contractor Doula door onto clients/new', async ({ page, request }) => {
 	const seeded = await seedPortalClient(request, 'Riverside Doulas');
 	const { practiceId } = seeded;
 	const contractor = await seedContractorDoula(request, practiceId, seeded.staffHeaders);
@@ -1394,9 +1394,9 @@ test('Archetype E -- the contractor Doula door onto clients/search', async ({ pa
 	});
 
 	await scan(page, {
-		key: 'practices/[practiceId]/clients/search (contractor)',
+		key: 'practices/[practiceId]/clients/new/name (contractor)',
 		archetype: 'E',
-		url: `/practices/${practiceId}/clients/search`,
+		url: `/practices/${practiceId}/clients/new/name`,
 		h1: 'Add a Client'
 	});
 });

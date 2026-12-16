@@ -1,5 +1,5 @@
 /*
- * The first intake question, as the continuum check sees it (#466).
+ * The add form, as the continuum check sees it (#466, #3618).
  *
  * Seeded through `intakeFixture.ts` rather than through `respond()`:
  * the sequence's shape is read once by the layout the sweep does not
@@ -14,9 +14,9 @@ import Page from './+page.svelte';
 seedIntake();
 
 export const fixture: RouteFixture = {
-	name: 'Naming a Client',
+	name: 'Adding a Client',
 	component: Page,
 	params: { practiceId },
 	url: 'https://example.test/practices/practice-1/clients/new/name',
-	readyText: 'name?'
+	readyText: 'Add a Client'
 };
