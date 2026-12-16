@@ -850,16 +850,14 @@
 		already been billed before she raises another. No row actions: every
 		act on an Invoice is an Owner's or an Admin's.
 	-->
-	<div class="contractor-table">
-		<DataTable
-			columns={contractorInvoiceColumns}
-			columnWidths="one-line"
-			recordLayout="compact"
-			rows={contractorInvoices}
-			rowId={invoiceRowId}
-			emptyMessage="No Invoices yet."
-		/>
-	</div>
+	<DataTable
+		columns={contractorInvoiceColumns}
+		columnWidths="one-line"
+		recordLayout="compact"
+		rows={contractorInvoices}
+		rowId={invoiceRowId}
+		emptyMessage="No Invoices yet."
+	/>
 	<Text text={contractorInvoicesMessage} />
 {:else}
 	<!--
@@ -1140,23 +1138,6 @@
 			inline-size: fit-content;
 			min-inline-size: min(100%, var(--measure));
 			max-inline-size: 100%;
-		}
-
-		.contractor-table {
-			container: contractor-invoices / inline-size;
-			inline-size: 100%;
-		}
-
-		.contractor-table > :global(*) {
-			--data-table-table-display: none;
-			--data-table-records-display: grid;
-		}
-
-		@container contractor-invoices (min-width: 45.5rem) {
-			.contractor-table > :global(*) {
-				--data-table-table-display: table;
-				--data-table-records-display: none;
-			}
 		}
 
 		.invoices {

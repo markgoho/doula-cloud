@@ -3526,7 +3526,7 @@ if (contractBilling) {
 		max-inline-size: 45.5rem;
 	}
 
-	.invoices-table > :global(*:not(.frame, .column, .strip, .contractor-table, dialog)) {
+	.invoices-table > :global(*:not(.frame, .column, .strip, dialog)) {
 		max-inline-size: var(--measure);
 	}
 
