@@ -160,7 +160,12 @@ func readUnitCost(ctx context.Context, tx *sql.Tx, month, lastClosed time.Time, 
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return read, err
 	}
-	estimated, marginal := estimatedLines(read.Practices)
+	platformEmails, err := readPlatformEmails(ctx, tx, month)
+	if err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		return read, err
+	}
+	estimated, marginal := estimatedLines(read.Practices, platformEmails)
 	read.Lines = append(read.Lines, estimated...)
 	read.Totals.MarginalCents = marginal
 

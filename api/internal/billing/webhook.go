@@ -1,11 +1,14 @@
 package billing
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json/v2"
 	"log"
+	"math"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stripe/stripe-go/v86"
@@ -16,6 +19,24 @@ import (
 	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/webhookarrival"
 )
+
+const paymentFeeTimeout = 5 * time.Second
+
+// The fee Stripe charged for the payment, or nil when it cannot be read:
+// a purchase is never failed for want of it, and the estimate stands in.
+func paymentFee(ctx context.Context, stripeClient StripeClient, paymentIntentID string) *int64 {
+	if stripeClient == nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, paymentFeeTimeout)
+	defer cancel()
+	cents, err := stripeClient.PaymentFeeCents(ctx, paymentIntentID)
+	if err != nil || cents < 0 || cents > math.MaxInt32 {
+		log.Printf("billing: purchase webhook: no fee read for payment %s: %v", paymentIntentID, err)
+		return nil
+	}
+	return &cents
+}
 
 func refusePayload(w http.ResponseWriter, r *http.Request, event stripe.Event, field, message string) {
 	log.Printf("billing: purchase webhook: refusing event %s (%s): %s", event.ID, event.Type, field)
@@ -44,7 +65,7 @@ func HandledEventTypes() []string {
 // Stripe event id are recorded in stripe_webhook_events and skipped, so a
 // retried delivery never double-credits the ledger. db must be the same
 // low-privilege app_runtime connection staffauth.Middleware uses.
-func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemode.Mode) http.Handler {
+func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemode.Mode, stripeClient StripeClient) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		event, ok := webhookarrival.OpenStripe(w, r, "billing: purchase webhook", mode,
 			func(body []byte, sigHeader string) (stripe.Event, error) {
@@ -80,7 +101,7 @@ func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemod
 			return
 		}
 
-		practiceID := session.Metadata["practice_id"]
+		practiceID := session.Metadata[metadataPracticeID]
 		if _, err := uuid.Parse(practiceID); err != nil {
 			refusePayload(w, r, event, "metadata.practice_id", "invalid practice id")
 			return
@@ -120,6 +141,8 @@ func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemod
 			return
 		}
 
+		feeCents := paymentFee(r.Context(), stripeClient, session.PaymentIntent.ID)
+
 		tx, ok := dbtx.Begin(w, r, db)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure or a missing Middleware value, not exercised by unit tests
@@ -156,9 +179,9 @@ func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemod
 
 		if _, err := tx.ExecContext(r.Context(),
 			`INSERT INTO credit_ledger
-			     (practice_id, origin, quantity, unit_price_cents, tax_cents, stripe_payment_intent_id)
-			 VALUES ($1, 'purchase', $2, $3, $4, $5)`,
-			practiceID, quantity, unitPriceCents, taxCents, session.PaymentIntent.ID,
+			     (practice_id, origin, quantity, unit_price_cents, tax_cents, stripe_payment_intent_id, stripe_fee_cents)
+			 VALUES ($1, 'purchase', $2, $3, $4, $5, $6)`,
+			practiceID, quantity, unitPriceCents, taxCents, session.PaymentIntent.ID, feeCents,
 		); err != nil {
 			if pgerr.IsForeignKeyViolation(err) {
 				refusePayload(w, r, event, "metadata.practice_id: no such Practice", "no such practice")

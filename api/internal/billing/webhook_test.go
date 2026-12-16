@@ -3,6 +3,7 @@ package billing_test
 import (
 	"bytes"
 	"encoding/json/v2"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -50,9 +51,14 @@ type webhookEnv struct {
 
 func newWebhookEnv(t *testing.T) *webhookEnv {
 	t.Helper()
+	return newWebhookEnvWith(t, billing.NewFakeStripeClient())
+}
+
+func newWebhookEnvWith(t *testing.T, stripeClient billing.StripeClient) *webhookEnv {
+	t.Helper()
 	db := testdb.New(t)
 	mux := http.NewServeMux()
-	mux.Handle("POST /stripe/webhook", webhookarrival.Record(db.App, webhookarrival.StripePlatform, billing.PostPurchaseWebhookHandler(db.App, webhookTestSecret, stripemode.Test)))
+	mux.Handle("POST /stripe/webhook", webhookarrival.Record(db.App, webhookarrival.StripePlatform, billing.PostPurchaseWebhookHandler(db.App, webhookTestSecret, stripemode.Test, stripeClient)))
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return &webhookEnv{T: t, DB: db, Srv: srv, Practice: testdb.SeedPractice(t, db, "Webhook Practice")}
@@ -153,6 +159,54 @@ func TestPostPurchaseWebhookHandler_CreditsLedgerOnConfirmedCheckout(t *testing.
 	}
 	if origin != originPurchase || quantity != 5 || unitPrice != 2000 || tax != 686 || paymentIntent != "pi_recorded" {
 		t.Fatalf("ledger row = (%q, %d, %d, %d, %s), want (purchase, 5, 2000, 686, pi_recorded)", origin, quantity, unitPrice, tax, paymentIntent)
+	}
+}
+
+// storedFee is the fee on the Practice's purchase row, nil when none was stored.
+func (e *webhookEnv) storedFee() *int {
+	e.T.Helper()
+	var fee *int
+	if err := e.DB.Admin.QueryRowContext(e.T.Context(),
+		`SELECT stripe_fee_cents FROM credit_ledger WHERE practice_id = $1 AND origin = 'purchase'`, e.Practice,
+	).Scan(&fee); err != nil {
+		e.T.Fatalf("query stored fee: %v", err)
+	}
+	return fee
+}
+
+func TestPostPurchaseWebhookHandler_StoresTheFeeStripeChargedOnThePurchase(t *testing.T) {
+	stripeClient := billing.NewFakeStripeClient()
+	stripeClient.PaymentFee = 359
+	e := newWebhookEnvWith(t, stripeClient)
+
+	e.deliver(pricedCheckoutPayload(t, "evt_fee_stored", e.Practice, 5, 10000, 686, "pi_fee"), webhookTestSecret, http.StatusOK)
+
+	if fee := e.storedFee(); fee == nil || *fee != 359 {
+		t.Fatalf("stored fee = %v, want 359", fee)
+	}
+	if got := stripeClient.PaymentFeeFor; len(got) != 1 || got[0] != "pi_fee" {
+		t.Fatalf("fee asked for payments %v, want [pi_fee]", got)
+	}
+}
+
+func TestPostPurchaseWebhookHandler_StillCreditsWhenTheFeeCannotBeRead(t *testing.T) {
+	failing := billing.NewFakeStripeClient()
+	failing.PaymentFeeErr = errors.New("stripe: no balance transaction yet")
+	negative := billing.NewFakeStripeClient()
+	negative.PaymentFee = -1
+	for name, stripeClient := range map[string]billing.StripeClient{"a failed read": failing, "a negative fee": negative, "no Stripe client": nil} {
+		t.Run(name, func(t *testing.T) {
+			e := newWebhookEnvWith(t, stripeClient)
+
+			e.deliver(pricedCheckoutPayload(t, "evt_fee_missing", e.Practice, 5, 10000, 686, "pi_nofee"), webhookTestSecret, http.StatusOK)
+
+			if fee := e.storedFee(); fee != nil {
+				t.Errorf("stored fee = %d, want none", *fee)
+			}
+			if got := e.credited(); got != 5 {
+				t.Errorf("credited = %d, want 5: a fee that cannot be read never fails the purchase", got)
+			}
+		})
 	}
 }
 
