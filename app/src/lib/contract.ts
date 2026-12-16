@@ -7,7 +7,6 @@
  * unit-tested directly -- mirrors planInstance.ts.
  */
 import type { Fetcher } from './fetcher.js';
-import type { ColumnOrder } from './headingOrder.js';
 import type { Stamp } from './stamp.js';
 
 import { DATE_MERGE_FIELDS, MERGE_FIELDS } from './contractTemplate.js';
@@ -15,7 +14,7 @@ import { dueParts, type DueParts } from './client.js';
 import { formatCalendarDay } from './dates.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { fetchBlob } from './blobDownload.js';
-import { sentPeriodOf, sentPeriodQuery, sentPeriodWords, SENT_PERIOD_RULER, type SentDays, type SentPeriod } from './sentPeriod.js';
+import type { SentDays } from './sentPeriod.js';
 
 export type ReminderDelivery = 'queued' | 'sent' | 'not_delivered';
 
@@ -171,20 +170,6 @@ export function missingMergeFieldKeys(mergeFields: string[], values: Record<stri
 export function mergeFieldLabel(key: string): string {
 	const entry = MERGE_FIELDS.find((f) => f.token === `{{${key}}}`);
 	return entry?.label ?? key;
-}
-
-const STAFF_STATUS_TEXT: Record<string, string> = {
-	draft: 'Draft, not sent yet',
-	sent: 'Sent, waiting for the Client to sign',
-	signed: 'Signed',
-	voided: 'Voided, no longer active'
-};
-
-/** A Contract's status as the Staff Engagement page's Status row says it
- * (#2004). The Client reads `clientRegister.ts`'s own words, never these.
- * An unknown status reads as itself, so a new one is visible, not blank. */
-export function contractStatusText(status: string): string {
-	return STAFF_STATUS_TEXT[status] ?? status;
 }
 
 /** Matches a {{merge_field_key}} placeholder in Contract prose -- mirrors
@@ -492,7 +477,6 @@ export function setMergeFieldValue(
 
 export type ContractsView = 'not-signed' | 'draft' | 'sent' | 'signed' | 'voided' | 'all';
 export type ContractOrder = '' | 'oldest' | 'newest' | 'client';
-type NamedContractOrder = Exclude<ContractOrder, ''>;
 
 export interface ContractListItem {
 	contractId: string;
@@ -551,20 +535,6 @@ export interface ContractsPage {
 	total: number;
 }
 
-export interface ContractsListData extends ContractsPage {
-	view: ContractsView;
-	order: ContractOrder;
-	isMine: boolean;
-	doula: string;
-	/**
-	 * The period the address named, and the two days it was read as in the
-	 * Practice's zone (#2954), which every later page asks for again.
-	 */
-	period?: SentPeriod;
-	days?: SentDays;
-	now: Date;
-}
-
 export interface ContractsQuery {
 	view: ContractsView;
 	order: ContractOrder;
@@ -595,61 +565,57 @@ export interface VoidRequestsPage {
 
 export const CONTRACTS_READ = 'app:contracts';
 
-const VIEW_NAMES: readonly ContractsView[] = ['draft', 'sent', 'signed', 'voided', 'all'];
+/**
+ * The groups the Contracts screen draws, in the order it draws them: what
+ * still needs doing, then what is done, then what was undone. Each is its own
+ * read, so a later page of one never lands inside another.
+ */
+export const CONTRACT_GROUPS = ['not-signed', 'signed', 'voided'] as const;
+export type ContractGroup = (typeof CONTRACT_GROUPS)[number];
 
-export function contractsViewOf(search: Pick<URLSearchParams, 'get'>): ContractsView {
-	const shown = search.get('show');
-	return VIEW_NAMES.find((name) => name === shown) ?? 'not-signed';
-}
-
-const VIEW_ORDER: Record<ContractsView, 'oldest' | 'newest'> = {
-	'not-signed': 'oldest',
-	draft: 'oldest',
-	sent: 'oldest',
-	signed: 'newest',
-	voided: 'newest',
-	all: 'newest'
+export const contractGroupLabels: Readonly<Record<ContractGroup, string>> = {
+	'not-signed': 'Not signed',
+	signed: 'Signed',
+	voided: 'Voided'
 };
 
-export function contractViewOrder(view: ContractsView): 'oldest' | 'newest' {
-	return VIEW_ORDER[view];
+export type ContractGroupPages = Record<ContractGroup, ContractsPage>;
+
+/**
+ * The first page of every group, read together, with the narrowing the
+ * address named (Mine, one Doula), which every later page asks for again.
+ */
+export interface ContractGroupsData {
+	groups: ContractGroupPages;
+	isMine: boolean;
+	doula: string;
+}
+
+export interface ContractGroupsScope {
+	isMine: boolean;
+	doula: string;
+	search?: string;
+}
+
+export async function loadContractGroups(fetcher: Fetcher, practiceId: string, scope: ContractGroupsScope): Promise<ContractGroupPages> {
+	const pages = await Promise.all(
+		CONTRACT_GROUPS.map((view) => loadPracticeContracts(fetcher, practiceId, { view, order: '', ...scope }))
+	);
+	return Object.fromEntries(CONTRACT_GROUPS.map((group, index) => [group, pages[index]!])) as ContractGroupPages;
 }
 
 /**
-The period the address names (#2954), none in the Draft view: a Draft was never sent, so no period can hold one and the view is not offered one.
-*/
-export function contractPeriodOf(search: Pick<URLSearchParams, 'get'>, view: ContractsView): SentPeriod | undefined {
-	return view === 'draft' ? undefined : sentPeriodOf(search);
-}
-
-export function orderForView(order: ContractOrder, view: ContractsView): ContractOrder {
-	return order === VIEW_ORDER[view] ? '' : order;
-}
-
-const ORDER_NAMES = new Set(['oldest', 'newest', 'client']);
-
-export function contractOrderOf(search: Pick<URLSearchParams, 'get'>, view: ContractsView): ContractOrder {
-	const named = search.get('order');
-	return ORDER_NAMES.has(named ?? '') ? orderForView(named as ContractOrder, view) : '';
-}
-
-const ORDER_LABELS: Record<ContractsView, { oldest: string; newest: string }> = {
-	'not-signed': { oldest: 'Longest wait first', newest: 'Newest first' },
-	draft: { oldest: 'Made, oldest first', newest: 'Made, newest first' },
-	sent: { oldest: 'Longest wait first', newest: 'Shortest wait first' },
-	signed: { oldest: 'Signed, oldest first', newest: 'Signed, newest first' },
-	voided: { oldest: 'Voided, oldest first', newest: 'Voided, newest first' },
-	all: { oldest: 'Oldest first', newest: 'Newest first' }
-};
-
-export function contractOrderOptions(view: ContractsView): { value: ContractOrder; label: string }[] {
-	const own = VIEW_ORDER[view];
-	const other = own === 'oldest' ? 'newest' : 'oldest';
-	return [
-		{ value: '', label: ORDER_LABELS[view][own] },
-		{ value: other, label: ORDER_LABELS[view][other] },
-		{ value: 'client', label: 'Client, A to Z' }
-	];
+ * The short line under a name in the list: how long a Contract has waited,
+ * or the day it was signed or voided.
+ */
+export function contractRowLine(
+	contract: Pick<ContractListItem, 'status' | 'daysWaiting' | 'steppedOn' | 'voidRequested'>,
+	formatDay: (day: string) => string
+): string {
+	if (contract.status === 'draft') return 'Draft';
+	if (contract.status === 'sent') return contract.daysWaiting ? `Waiting ${daysWaitingWords(contract.daysWaiting)}` : 'Sent today';
+	if (contract.voidRequested) return 'Void requested';
+	return `${contractStatusWord(contract.status)} ${formatDay(contract.steppedOn)}`;
 }
 
 /**
@@ -667,70 +633,7 @@ export function contractStepper(
 	return name ? { verb, name } : undefined;
 }
 
-/**
-What the Who cell says of a Contract the Client's erasure voided (#2997): the cause in two words where the cell holds one line, and the sentence a screen reader and the CSV read.
-*/
-export const ERASURE_VOID_SHORT = 'Client erased';
 export const ERASURE_VOID_WORDS = 'Voided because the Client was erased';
-
-/**
-"Renata Alvarez" as "Renata A.", for a cell that holds one line.
-*/
-export function nameWithInitial(name: string): string {
-	const words = name.trim().split(/\s+/);
-	const last = words.at(-1)!;
-	return words.length > 1 ? `${words.slice(0, -1).join(' ')} ${last.charAt(0)}.` : name;
-}
-
-/**
-Every wording the Order select takes in any view, which sizes its cell once for all of them (#2958).
-*/
-export const EVERY_CONTRACT_ORDER_OPTION = (Object.keys(ORDER_LABELS) as ContractsView[]).flatMap((view) =>
-	contractOrderOptions(view)
-);
-
-/**
-The orders each column's heading asks for (#2955): Status in the view's own direction first, then the other, and Client A to Z.
-*/
-export function contractColumnOrders(view: ContractsView): readonly ColumnOrder[] {
-	const own = VIEW_ORDER[view];
-	const other = own === 'oldest' ? 'newest' : 'oldest';
-	const status = (order: 'oldest' | 'newest'): ColumnOrder => ({
-		order,
-		column: 'Status',
-		direction: order === 'oldest' ? 'ascending' : 'descending'
-	});
-	return [status(own), status(other), { order: 'client', column: 'Client', direction: 'ascending' }];
-}
-
-export function contractOrderedBy(
-	order: ContractOrder,
-	view: ContractsView
-): { column: string; direction: 'ascending' | 'descending' } {
-	const named: NamedContractOrder = order || VIEW_ORDER[view];
-	if (named === 'client') return { column: 'Client', direction: 'ascending' };
-	return { column: 'Status', direction: named === 'oldest' ? 'ascending' : 'descending' };
-}
-
-export interface ContractsAddress {
-	view: ContractsView;
-	order: ContractOrder;
-	isMine?: boolean;
-	doula?: string;
-	period?: SentPeriod | undefined;
-}
-
-export function contractsQueryString({ view, order, isMine = false, doula = '', period }: ContractsAddress): string {
-	const query = new URLSearchParams();
-	if (view !== 'not-signed') query.set('show', view);
-	if (isMine) query.set('mine', 'true');
-	if (doula) query.set('doula', doula);
-	const own = orderForView(order, view);
-	if (own) query.set('order', own);
-	if (view !== 'draft') for (const [name, value] of sentPeriodQuery(period)) query.set(name, value);
-	const text = query.toString();
-	return text ? `?${text}` : '';
-}
 
 function contractsBase(practiceId: string): string {
 	return `/api/practices/${practiceId}/contracts`;
@@ -841,86 +744,4 @@ export function careWhen(line: Parameters<typeof dueParts>[0], timeZone: string,
 export function daysWaitingWords(days: number): string {
 	return `${days} ${days === 1 ? 'day' : 'days'}`;
 }
-
-const NOUNS: Record<ContractsView, { plural: string; singular: string; none: string; predicate: string }> = {
-	'not-signed': { plural: 'Contracts not signed', singular: 'Contract not signed', none: 'Contract', predicate: 'is waiting to be signed' },
-	draft: { plural: 'Draft Contracts', singular: 'Draft Contract', none: 'Draft Contract', predicate: 'is waiting to be sent' },
-	sent: { plural: 'Sent Contracts', singular: 'Sent Contract', none: 'Sent Contract', predicate: 'is waiting on a Client' },
-	signed: { plural: 'Signed Contracts', singular: 'Signed Contract', none: 'Contract', predicate: 'is signed' },
-	voided: { plural: 'Voided Contracts', singular: 'Voided Contract', none: 'Contract', predicate: 'has been voided' },
-	all: { plural: 'Contracts', singular: 'Contract', none: 'Contract', predicate: '' }
-};
-
-export const CONTRACT_VIEW_TAGS: Partial<Record<ContractsView, string>> = {
-	draft: 'Draft Contracts',
-	sent: 'Sent Contracts',
-	signed: 'Signed Contracts',
-	voided: 'Voided Contracts'
-};
-
-export const NO_DOULA_FALLBACK = 'that Doula';
-
-function orderWords(view: ContractsView, order: ContractOrder, hasPeriod: boolean): string {
-	const named: NamedContractOrder = order || VIEW_ORDER[view];
-	if (named === 'client') return 'Client A to Z';
-	if (view === 'not-signed' && named === 'oldest') return hasPeriod ? 'longest wait first' : 'longest wait first, then Drafts';
-	if (view === 'sent') return named === 'oldest' ? 'longest wait first' : 'shortest wait first';
-	return `${named} first`;
-}
-
-export interface ContractsSummaryInput {
-	view: ContractsView;
-	order: ContractOrder;
-	shown: number;
-	hasMore: boolean;
-	total: number;
-	isMine: boolean;
-	doulaName: string;
-	search: string;
-	days?: SentDays;
-}
-
-export function contractsResultSummary(input: ContractsSummaryInput): string {
-	const { view, order, shown, hasMore, total, isMine, doulaName, search, days } = input;
-	const noun = NOUNS[view];
-	const doula = doulaName ? ` on ${doulaName}'s Engagements` : '';
-	const matching = search ? ` matching "${search}"` : '';
-	const sent = days ? ` sent ${sentPeriodWords(days)}` : '';
-	if (shown === 0) {
-		const scope = `${isMine ? ' of yours' : ''}${sent}${doula}${matching}`;
-		if (view === 'all') {
-			return scope ? `No Contract${scope}.` : 'No Contracts yet. One appears here when a Contract is made on an Engagement.';
-		}
-		return `No ${noun.none}${scope} ${noun.predicate}.`;
-	}
-	let count: string;
-	if (hasMore) count = `the first ${shown} of ${isMine ? 'your ' : ''}${Math.max(total, shown)} ${noun.plural}`;
-	else if (isMine) count = `${shown} of your ${noun.plural}`;
-	else count = shown === 1 ? `1 ${noun.singular}` : `${shown} ${noun.plural}`;
-	return `Showing ${count}${sent}${doula}${matching}, ${orderWords(view, order, Boolean(days))}.`;
-}
-
-const RULER_DOULA = 'D'.repeat(30);
-
-export const CONTRACTS_RESULT_RULER = (Object.keys(NOUNS) as ContractsView[])
-	.flatMap((view) =>
-		(['', 'oldest', 'newest', 'client'] as const).flatMap((order) =>
-			[true, false].flatMap((isMine) =>
-				[undefined, SENT_PERIOD_RULER].map((days) =>
-					contractsResultSummary({
-						view,
-						order,
-						shown: 99,
-						hasMore: true,
-						total: 9999,
-						isMine,
-						doulaName: RULER_DOULA,
-						search: '',
-						days
-					})
-				)
-			)
-		)
-	)
-	.toSorted((a, b) => b.length - a.length)[0];
 

@@ -42,7 +42,7 @@ async function run(session: object, query = ''): Promise<ContractsPageData> {
 const calledPaths = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.map(([path]) => path);
 
 describe('contracts/+page.ts load', () => {
-	it('reads the Contracts and the void requests for an Owner, and the roster', async () => {
+	it('reads the first page of every group, each under its own view, and the void requests and roster for an Owner', async () => {
 		const { fetchMock } = setup(200, emptyPage);
 
 		const data = await run(asOwner);
@@ -50,17 +50,16 @@ describe('contracts/+page.ts load', () => {
 		expect(calledPaths(fetchMock)).toEqual(
 			expect.arrayContaining([
 				'/api/practices/practice-1/contracts',
+				'/api/practices/practice-1/contracts?view=signed',
+				'/api/practices/practice-1/contracts?view=voided',
 				'/api/practices/practice-1/contracts/void-requests',
 				'/api/practices/practice-1/staff'
 			])
 		);
 		await expect(loadedValue(data)).resolves.toEqual({
-			...emptyPage,
-			view: 'not-signed',
-			order: '',
+			groups: { 'not-signed': emptyPage, signed: emptyPage, voided: emptyPage },
 			isMine: false,
-			doula: '',
-			now: expect.any(Date)
+			doula: ''
 		});
 		await expect(loadedValue({ read: data.voidRequests })).resolves.toEqual(emptyPage);
 		await expect(data.doulas).resolves.toEqual([{ value: 'staff-1', label: 'Marisol Terrazas' }]);
@@ -76,32 +75,26 @@ describe('contracts/+page.ts load', () => {
 
 		expect(data.voidRequests).toBeUndefined();
 		await expect(data.doulas).resolves.toEqual([]);
-		expect(calledPaths(fetchMock)).toEqual(['/api/practices/practice-1/contracts']);
+		expect(calledPaths(fetchMock)).toEqual([
+			'/api/practices/practice-1/contracts',
+			'/api/practices/practice-1/contracts?view=signed',
+			'/api/practices/practice-1/contracts?view=voided'
+		]);
 	});
 
-	it.each([
-		['show=sent', '?view=sent', 'sent', ''],
-		['show=signed&order=oldest', '?view=signed&order=oldest', 'signed', 'oldest'],
-		['show=signed&order=newest', '?view=signed', 'signed', ''],
-		['show=all&order=client', '?view=all&order=client', 'all', 'client'],
-		['show=bogus&order=bogus', '', 'not-signed', ''],
-		['show=not-signed', '', 'not-signed', '']
-	])('reads %s into the BFF read and the view and order the screen holds', async (query, path, view, order) => {
-		const { fetchMock } = setup(200, emptyPage);
-
-		const data = await run(asOwner, `?${query}`);
-
-		expect(calledPaths(fetchMock)).toContain(`/api/practices/practice-1/contracts${path}`);
-		await expect(loadedValue(data)).resolves.toMatchObject({ view, order });
-	});
-
-	it('carries Mine for a Doula who can narrow, and ignores it for one who cannot', async () => {
+	it('carries Mine and a Doula into every group read, for one who can narrow, and ignores Mine for one who cannot', async () => {
 		const { fetchMock } = setup(200, emptyPage);
 
 		const mine = await run(asDoula, '?mine=true&doula=staff-1');
 		const notMine = await run(asContractor, '?mine=true');
 
-		expect(calledPaths(fetchMock)).toContain('/api/practices/practice-1/contracts?mine=true&doula=staff-1');
+		expect(calledPaths(fetchMock)).toEqual(
+			expect.arrayContaining([
+				'/api/practices/practice-1/contracts?mine=true&doula=staff-1',
+				'/api/practices/practice-1/contracts?view=signed&mine=true&doula=staff-1',
+				'/api/practices/practice-1/contracts?view=voided&mine=true&doula=staff-1'
+			])
+		);
 		await expect(loadedValue(mine)).resolves.toMatchObject({ isMine: true, doula: 'staff-1' });
 		await expect(loadedValue(notMine)).resolves.toMatchObject({ isMine: false });
 	});

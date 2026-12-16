@@ -38,7 +38,10 @@
 		The section's accessible name.
 		*/
 		label: string;
-		heading: string;
+		/**
+		The form's own heading; left out where a Drawer's heading already names the act.
+		*/
+		heading?: string;
 		amountCents: number;
 		reasonMissingMessage: string;
 		confirmLabel: string;
@@ -87,7 +90,7 @@
 </script>
 
 <section aria-label={label}>
-	<Heading level={3} text={heading} />
+	{#if heading}<Heading level={3} text={heading} />{/if}
 	{#if hint}
 		<Text text={hint} tone="variant" />
 	{/if}

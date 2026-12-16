@@ -536,14 +536,8 @@ const ROUTE_FLOORS: Readonly<Record<string, string>> = {
 	// The hub's table floors LOWER than 55rem (#2063): it sits in the
 	// primary column, which is narrower than that at a laptop's window.
 	'practices/[practiceId]#waiting-table': 'Clients waiting on a reply',
-	'practices/[practiceId]/contracts#contracts-table': 'The Contracts list',
-	// The Engagement's tables sit in the open section's pane, about 57rem at a
-	// 1280px window (#3022; the list is 13rem since #3042, the founder's choice
-	// on #3026). Since #3034 cut the Invoices table to Invoice, Due, Amount,
-	// Status, Paid, Method and a caret, Invoices fit it (43rem); Doula fees
-	// are cards, not a table (#3037).
-	'practices/[practiceId]/engagements/[engagementId]#invoices-table':
-		"An Engagement's Invoices",
+	// The Engagement's Invoices are cards since #3556 and the Contracts list
+	// is a list beside a panel, so neither has a table to floor.
 };
 
 describe('the floor check, over routes (#1945)', () => {

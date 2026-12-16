@@ -51,15 +51,21 @@ interface SetupOptions {
 	onWriteOffInvoice?: (invoiceId: string) => Promise<void>;
 	onReversePayment?: (invoiceId: string, paymentId: string, reason: string) => Promise<void>;
 	onRefundPayment?: (invoiceId: string, paymentId: string, input: RefundPaymentInput) => Promise<void>;
-	isRowsOpened?: boolean;
+	isMenusOpened?: boolean;
 	owed?: OwedSummary;
 }
 
-async function openRows() {
-	const carets = page.getByRole('button', { name: 'Details' }).all();
-	for (const caret of carets) {
-		if (caret.element().getAttribute('aria-expanded') === 'false') await caret.click();
+/*
+ * Every Invoice's "More acts" menu opened at once. A popover that light-dismisses
+ * closes its sibling, so each is made manual first; the menu's own opening and
+ * closing are specified below with the real control.
+ */
+async function openMenus() {
+	for (const menu of document.querySelectorAll<HTMLElement>('[popover]')) {
+		menu.setAttribute('popover', 'manual');
+		if (!menu.matches(':popover-open')) menu.showPopover();
 	}
+	await Promise.resolve();
 }
 
 const paymentsSettingsHref = 'https://example.test/practices/practice-1/settings/payments';
@@ -166,9 +172,9 @@ async function setup({
 	onWriteOffInvoice = vi.fn().mockResolvedValue(undefined),
 	onReversePayment = vi.fn().mockResolvedValue(undefined),
 	onRefundPayment = vi.fn().mockResolvedValue(undefined),
-	// A row's acts sit in its opened detail (#3034); most specs here are
-	// about the acts, so they start with every row open.
-	isRowsOpened = true
+	// The quiet acts sit behind each row's menu; most specs here are
+	// about the acts, so they start with every menu open.
+	isMenusOpened = true
 }: SetupOptions = {}) {
 	const { rerender } = await render(InvoiceSection, {
 		invoices,
@@ -199,7 +205,7 @@ async function setup({
 		onReversePayment,
 		onRefundPayment
 	});
-	if (isRowsOpened) await openRows();
+	if (isMenusOpened) await openMenus();
 	return { rerender, onCreate, onRecordPayment, onVoidInvoice, onWriteOffInvoice, onReversePayment, onRefundPayment };
 }
 
@@ -255,7 +261,7 @@ describe('InvoiceSection.svelte', () => {
 
 		await expect.element(invoiceTitle('STRIPE-in_1')).toBeVisible();
 		await expect.element(invoiceFact(/Due Jan 31$/)).toBeVisible();
-		expect(document.querySelector('.record-view .record')!.textContent).not.toContain('Sent');
+		await expect.element(invoiceFact('Sent Jan 1')).toBeVisible();
 		await expect.element(invoiceFact('$150.00')).toBeVisible();
 		await expect.element(invoiceFact('Owed')).toBeVisible();
 	});
@@ -265,10 +271,8 @@ describe('InvoiceSection.svelte', () => {
 		await setup({ invoices: [invoiceOpen], billing: 'unset' });
 		await expect.element(invoiceTitle('STRIPE-in_1')).toBeVisible();
 
-		const record = document.querySelector('.record-view .record')!;
-		expect(record.querySelector('.record-head')!.textContent).toMatch(/STRIPE-in_1.*Status:\s*Owed/s);
-		expect(record.querySelector('.compact-meta')!.textContent).toMatch(/Due Jan 31.*\$150\.00/s);
-		expect(record.querySelector('dl')).toBeNull();
+		const card = document.querySelector('.invoice')!;
+		expect(card.textContent).toMatch(/STRIPE-in_1.*Owed.*\$150\.00.*Sent Jan 1.*Due Jan 31/s);
 	});
 
 	// #2122: the Owner's row reads Overdue from the BFF's count, the same
@@ -792,6 +796,7 @@ describe('InvoiceSection.svelte', () => {
 			await page.getByRole('button', { name: 'Confirm and record' }).click();
 			await expect.element(page.getByText(/recorded: check/)).toBeVisible();
 
+			await openMenus();
 			await page.getByRole('button', { name: 'Reverse payment' }).click();
 			await expect.element(page.getByText(/recorded: check/)).not.toBeInTheDocument();
 
@@ -800,6 +805,7 @@ describe('InvoiceSection.svelte', () => {
 			await page.getByLabelText('Check').click();
 			await page.getByRole('button', { name: 'Continue' }).click();
 			await page.getByRole('button', { name: 'Confirm and record' }).click();
+			await openMenus();
 			await page.getByRole('button', { name: 'Refund payment' }).click();
 			await expect.element(page.getByText(/recorded: check/)).not.toBeInTheDocument();
 
@@ -1121,29 +1127,6 @@ describe('InvoiceSection.svelte', () => {
 			expect(page.getByRole('button', { name: 'Write off' }).all()).toHaveLength(0);
 		});
 
-		it('says what Void and Write off each do, under the Buttons they explain', async () => {
-			await setup({ invoices: [openByHand], isOwnerOrAdmin: true, clientName: 'Camille Boyd' });
-
-			const voidLine = page.getByText('Void: it was a mistake. Camille Boyd owes nothing on it, and the amount goes back to Left to bill.');
-			const writeOffLine = page.getByText('Write off: you will not collect it. Camille Boyd owes nothing on it, and it stays billed.');
-			await expect.element(voidLine).toBeVisible();
-			await expect.element(writeOffLine).toBeVisible();
-			const voidButton = page.getByRole('button', { name: 'Void', exact: true }).element();
-			const writeOffButton = page.getByRole('button', { name: 'Write off', exact: true }).element();
-			expect(voidButton.compareDocumentPosition(voidLine.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-			expect(writeOffButton.compareDocumentPosition(writeOffLine.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		});
-
-		it('says how Refund and Reverse differ above the pair', async () => {
-			await setup({ invoices: [invoicePaidByHand], isOwnerOrAdmin: true });
-
-			const hint = page
-				.getByText('Refund if you are giving the money back. Reverse if it never arrived, like a check that bounced.')
-				.element();
-			const refund = page.getByRole('button', { name: 'Refund payment' }).element();
-			expect(hint.compareDocumentPosition(refund) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		});
-
 		it('asks first when Void is pressed, saying what it does, and sends nothing', async () => {
 			const { onVoidInvoice } = await setup({ invoices: [openByHand], isOwnerOrAdmin: true, clientName: 'Camille Boyd' });
 
@@ -1184,16 +1167,17 @@ describe('InvoiceSection.svelte', () => {
 			await expect.element(page.getByText(/The Client no longer owes this\./)).toBeVisible();
 		});
 
-		it('Cancel sends nothing and hands focus back to the button that asked', async () => {
+		it('Cancel sends nothing and hands focus back to the menu that asked', async () => {
 			const { onVoidInvoice, onWriteOffInvoice } = await setup({ invoices: [openByHand], isOwnerOrAdmin: true });
 
 			await page.getByRole('button', { name: 'Void', exact: true }).click();
 			await page.getByRole('button', { name: 'Cancel' }).click();
-			await expect.element(page.getByRole('button', { name: 'Void', exact: true })).toHaveFocus();
+			await expect.element(page.getByRole('button', { name: 'More acts, INV-0003' })).toHaveFocus();
 
+			await openMenus();
 			await page.getByRole('button', { name: 'Write off', exact: true }).click();
 			await page.getByRole('button', { name: 'Cancel' }).click();
-			await expect.element(page.getByRole('button', { name: 'Write off', exact: true })).toHaveFocus();
+			await expect.element(page.getByRole('button', { name: 'More acts, INV-0003' })).toHaveFocus();
 
 			expect(onVoidInvoice).not.toHaveBeenCalled();
 			expect(onWriteOffInvoice).not.toHaveBeenCalled();
@@ -1466,6 +1450,7 @@ describe('InvoiceSection.svelte', () => {
 			await page.getByRole('button', { name: 'Cancel' }).click();
 			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 
+			await openMenus();
 			await page.getByRole('button', { name: 'Reverse payment' }).click();
 			await expect.element(page.getByRole('dialog', { name: 'Reverse this payment' })).toBeVisible();
 			await page.getByRole('button', { name: 'Cancel' }).click();
@@ -1600,21 +1585,21 @@ describe('InvoiceSection.svelte when the Invoices are read again under an open f
 	it('closes the record-payment form when its Invoice is no longer listed', async () => {
 		const { rerender } = await setup({ invoices: [invoiceOpen], isOwnerOrAdmin: true });
 		await page.getByRole('button', { name: 'Record payment' }).click();
-		await expect.element(page.getByRole('heading', { name: /^Record a payment of/ })).toBeVisible();
+		await expect.element(page.getByRole('dialog', { name: 'Record a payment' })).toBeVisible();
 
 		await rerender({ invoices: [] });
 
-		expect(page.getByRole('heading', { name: /^Record a payment of/ }).all()).toHaveLength(0);
+		await expect.element(page.getByRole('dialog', { name: 'Record a payment' })).not.toBeInTheDocument();
 	});
 
 	it('closes the reverse-payment form when its Invoice is no longer listed', async () => {
 		const { rerender } = await setup({ invoices: [invoicePaidByHand], isOwnerOrAdmin: true });
 		await page.getByRole('button', { name: 'Reverse payment' }).click();
-		await expect.element(page.getByRole('heading', { name: /Reverse a payment/ })).toBeVisible();
+		await expect.element(page.getByRole('dialog', { name: 'Reverse this payment' })).toBeVisible();
 
 		await rerender({ invoices: [] });
 
-		expect(page.getByRole('heading', { name: /Reverse a payment/ }).all()).toHaveLength(0);
+		await expect.element(page.getByRole('dialog', { name: 'Reverse this payment' })).not.toBeInTheDocument();
 	});
 
 	it('closes the refund form when its Invoice is no longer listed', async () => {
@@ -1643,10 +1628,10 @@ describe('InvoiceSection.svelte landing on a linked Invoice (#2240)', () => {
 			isOwnerOrAdmin: true,
 			invoices: [invoicePaidByHand],
 			landOnInvoiceId: invoicePaidByHand.id,
-			isRowsOpened: false
+			isMenusOpened: false
 		});
 		await expect.poll(() => isFocusOn('INV-0003')).toBe(true);
-		await openRows();
+		await openMenus();
 
 		const returnMoney = page.getByRole('button', { name: 'Refund payment' });
 		(returnMoney.element() as HTMLElement).focus();
@@ -1656,7 +1641,7 @@ describe('InvoiceSection.svelte landing on a linked Invoice (#2240)', () => {
 	});
 
 	it('leaves focus where it is when the linked Invoice is not in this section', async () => {
-		await setup({ isOwnerOrAdmin: true, invoices: [invoiceOpen], landOnInvoiceId: 'inv-elsewhere', isRowsOpened: false });
+		await setup({ isOwnerOrAdmin: true, invoices: [invoiceOpen], landOnInvoiceId: 'inv-elsewhere', isMenusOpened: false });
 
 		await expect.element(invoiceTitle('STRIPE-in_1')).toBeVisible();
 		expect(document.activeElement).toBe(document.body);
@@ -1904,7 +1889,6 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await setup({
 			invoices: [invoiceOpen],
 			isOwnerOrAdmin: true,
-			isRowsOpened: true,
 			billing: partBilled,
 			owed: { owedCents: 15_000, overdueCents: 0, nextDueOn: '2026-01-31' }
 		});
@@ -2085,84 +2069,63 @@ describe('InvoiceSection.svelte stating the amount and the due day (#2832)', () 
 	});
 });
 
-describe('InvoiceSection.svelte rows that open (#3034)', () => {
-	const closed = { isRowsOpened: false, isOwnerOrAdmin: true } as const;
-	const detailFacts = page.getByRole('term').filter({ hasText: 'Sent' });
+const moreActs = (reference: string) => page.getByRole('button', { name: `More acts, ${reference}` });
 
-	it('keeps an open Invoice closed, its caret named Details and not expanded', async () => {
+describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
+	const closed = { isMenusOpened: false, isOwnerOrAdmin: true } as const;
+
+	it('draws each Invoice as a card with its facts showing, and Record payment beside the menu', async () => {
 		await setup({ ...closed, invoices: [invoiceOpen] });
 
-		const caret = page.getByRole('button', { name: 'Details' });
-		await expect.element(caret).toHaveAttribute('aria-expanded', 'false');
-		await expect.element(caret).toHaveAccessibleDescription('Invoice STRIPE-in_1, $150.00');
-		await expect.element(page.getByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
-	});
-
-	it('opens and closes on the caret, and says so with aria-expanded', async () => {
-		await setup({ ...closed, invoices: [invoiceOpen] });
-		const caret = page.getByRole('button', { name: 'Details' });
-
-		await caret.click();
-		await expect.element(caret).toHaveAttribute('aria-expanded', 'true');
-		await expect.element(detailFacts).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Record payment' })).toBeVisible();
-
-		await caret.click();
-		await expect.element(caret).toHaveAttribute('aria-expanded', 'false');
-		await expect.element(detailFacts).not.toBeInTheDocument();
+		await expect.element(page.getByRole('term').filter({ hasText: 'Sent' })).toBeVisible();
+		await expect.element(moreActs('STRIPE-in_1')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Details' })).not.toBeInTheDocument();
 	});
 
-	it('opens from the keyboard on the caret', async () => {
-		await setup({ ...closed, invoices: [invoiceOpen] });
+	it('keeps the quiet acts behind the menu, opens it on a press and closes it on an act', async () => {
+		const byHand: Invoice = { ...invoiceOpen, billingMode: 'by_hand' };
+		await setup({ ...closed, invoices: [byHand] });
+		const voidAct = page.getByRole('button', { name: 'Void', exact: true });
+		await expect.element(voidAct).not.toBeInTheDocument();
 
-		(page.getByRole('button', { name: 'Details' }).element() as HTMLElement).focus();
-		await userEvent.keyboard('{Enter}');
+		await moreActs('STRIPE-in_1').click();
+		await expect.element(voidAct).toBeVisible();
+		await voidAct.click();
 
-		await expect.element(detailFacts).toBeVisible();
+		await expect.element(voidAct).not.toBeInTheDocument();
+		await expect.element(voidIt()).toBeVisible();
 	});
 
-	it('opens on a press anywhere on the row', async () => {
-		await setup({ ...closed, invoices: [invoicePaid] });
+	it('returns focus to the menu when a confirmation is canceled', async () => {
+		const byHand: Invoice = { ...invoiceOpen, billingMode: 'by_hand' };
+		await setup({ ...closed, invoices: [byHand] });
 
-		await page.getByText('STRIPE-in_2', { exact: true }).last().click();
+		await moreActs('STRIPE-in_1').click();
+		await page.getByRole('button', { name: 'Write off', exact: true }).click();
+		await page.getByRole('button', { name: 'Cancel' }).click();
 
-		await expect.element(detailFacts).toBeVisible();
+		await expect.element(moreActs('STRIPE-in_1')).toHaveFocus();
 	});
 
-	it('arrives open when an Invoice is overdue, and a person can close it', async () => {
-		await setup({ ...closed, invoices: [{ ...invoiceOpen, daysOverdue: 12 }] });
-		const caret = page.getByRole('button', { name: 'Details' });
-
-		await expect.element(caret).toHaveAttribute('aria-expanded', 'true');
-		await expect.element(page.getByRole('button', { name: 'Record payment' })).toBeVisible();
-
-		await caret.click();
-		await expect.element(caret).toHaveAttribute('aria-expanded', 'false');
-		await caret.click();
-		await expect.element(caret).toHaveAttribute('aria-expanded', 'true');
-	});
-
-	it('says a payment is on its way, and offers a by-hand record only to who may make one', async () => {
+	it('says a payment is on its way, and offers a by-hand record to no one', async () => {
 		await setup({ ...closed, invoices: [{ ...invoiceOpen, paymentProcessing: true }] });
-		await page.getByRole('button', { name: 'Details' }).click();
 
 		await expect.element(page.getByText(`Payment on its way. ${paymentOnItsWayLine}`)).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
 	});
 
 	it('tells a Doula that a payment is on its way without the by-hand line', async () => {
-		await setup({ isRowsOpened: false, isOwnerOrAdmin: false, invoices: [{ ...invoiceOpen, paymentProcessing: true }] });
-		await page.getByRole('button', { name: 'Details' }).click();
+		await setup({ isMenusOpened: false, isOwnerOrAdmin: false, invoices: [{ ...invoiceOpen, paymentProcessing: true }] });
 
 		await expect.element(page.getByText('Payment on its way.', { exact: true })).toBeVisible();
 	});
 
-	it('reads the refunded sum and the Payment’s note in the opened row', async () => {
+	it('reads the refunded sum and the Payment’s note on the card', async () => {
 		await setup({
 			...closed,
 			invoices: [{ ...invoicePaidByHand, refundedCents: 5000, refundableCents: 20_000, activePaymentNote: 'Check 2041' }]
 		});
-		await page.getByRole('button', { name: 'Details' }).click();
 
 		await expect.element(page.getByRole('term').filter({ hasText: 'Refunded' })).toBeVisible();
 		await expect.element(page.getByText('Check 2041')).toBeVisible();
@@ -2174,38 +2137,40 @@ describe('InvoiceSection.svelte rows that open (#3034)', () => {
 			invoices: [invoicePaidByCard, { ...invoicePaidByHand, activePaymentMethod: 'check' }]
 		});
 
-		await expect.element(invoiceFact(/Method: Card$/)).toBeVisible();
-		await expect.element(invoiceFact(/Method: Check$/)).toBeVisible();
+		await expect.element(page.getByText('Paid Jan 5, card')).toBeVisible();
+		await expect.element(page.getByText('Paid Jan 6, check')).toBeVisible();
 	});
 
-	it('voids and writes off by hand from the opened row, asking first in place and not in a dialog', async () => {
+	it('voids and writes off by hand from the menu, asking first in place and not in a dialog', async () => {
 		const byHand: Invoice = { ...invoiceOpen, billingMode: 'by_hand' };
 		const { onVoidInvoice, onWriteOffInvoice } = await setup({ ...closed, invoices: [byHand] });
-		await page.getByRole('button', { name: 'Details' }).click();
 
+		await moreActs('STRIPE-in_1').click();
 		await page.getByRole('button', { name: 'Void', exact: true }).click();
-		await page.getByRole('button', { name: 'Void this Invoice' }).click();
+		await voidIt().click();
+		await moreActs('STRIPE-in_1').click();
 		await page.getByRole('button', { name: 'Write off', exact: true }).click();
-		await page.getByRole('button', { name: 'Write off $', exact: false }).click();
+		await writeOffIt().click();
 
 		expect(onVoidInvoice).toHaveBeenCalledWith('inv-1');
 		expect(onWriteOffInvoice).toHaveBeenCalledWith('inv-1');
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 	});
 
-	it('says what a refund means under the Refund dialog’s heading', async () => {
+	it('names a refund in the drawer without repeating its heading, and says what it means', async () => {
 		await setup({ ...closed, invoices: [invoicePaidByCard], clientName: 'Camille Boyd' });
-		await page.getByRole('button', { name: 'Details' }).click();
 
+		await moreActs('STRIPE-in_2').click();
 		await page.getByRole('button', { name: 'Refund payment' }).click();
 
 		await expect.element(page.getByText('The money goes back to Camille Boyd. The Invoice stays paid.')).toBeVisible();
+		expect(page.getByRole('heading', { name: /^Refund a payment of/ }).all()).toHaveLength(0);
 	});
 
-	it('says what a reversal means under the Reverse dialog’s heading', async () => {
+	it('says what a reversal means under the Reverse drawer’s heading', async () => {
 		await setup({ ...closed, invoices: [invoicePaidByHand] });
-		await page.getByRole('button', { name: 'Details' }).click();
 
+		await moreActs('INV-0003').click();
 		await page.getByRole('button', { name: 'Reverse payment' }).click();
 
 		await expect
@@ -2213,12 +2178,12 @@ describe('InvoiceSection.svelte rows that open (#3034)', () => {
 			.toBeVisible();
 	});
 
-	it('draws no acts for someone who may not make them, only the facts', async () => {
-		await setup({ isRowsOpened: false, isOwnerOrAdmin: false, invoices: [invoiceOpen] });
-		await page.getByRole('button', { name: 'Details' }).click();
+	it('draws no acts and no menu for someone who may not make them, only the facts', async () => {
+		await setup({ isMenusOpened: false, isOwnerOrAdmin: false, invoices: [invoiceOpen] });
 
-		await expect.element(detailFacts).toBeVisible();
+		await expect.element(page.getByRole('term').filter({ hasText: 'Sent' })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: /More acts/ })).not.toBeInTheDocument();
 	});
 });
 

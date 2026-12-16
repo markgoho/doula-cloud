@@ -1,4 +1,4 @@
-import type { AwaitingVoidRequest, ContractListItem, ContractsListData, VoidRequestsPage } from '#lib/contract.js';
+import type { AwaitingVoidRequest, ContractGroup, ContractGroupsData, ContractListItem, ContractsPage, VoidRequestsPage } from '#lib/contract.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalPilot.js';
 import type { RouteParams as RouteParameters } from './$types';
@@ -142,16 +142,30 @@ export const withheldItems: ContractListItem[] = withheldReasons.map((reason, in
 	voidRequested: false
 }));
 
-export const data: ContractsListData = {
-	items,
-	hasMore: false,
-	total: items.length,
-	view: 'all',
-	order: '',
-	isMine: false,
-	doula: '',
-	now: NOW
-};
+export function pageOf(contracts: ContractListItem[], hasMore = false): ContractsPage {
+	return { items: contracts, hasMore, ...(hasMore && { nextCursor: 'cursor-1' }), total: contracts.length };
+}
+
+export function groupsOf(
+	by: Partial<Record<ContractGroup, ContractListItem[]>>,
+	scope: { isMine?: boolean; doula?: string } = {}
+): ContractGroupsData {
+	return {
+		groups: {
+			'not-signed': pageOf(by['not-signed'] ?? []),
+			signed: pageOf(by.signed ?? []),
+			voided: pageOf(by.voided ?? [])
+		},
+		isMine: scope.isMine ?? false,
+		doula: scope.doula ?? ''
+	};
+}
+
+export const data: ContractGroupsData = groupsOf({
+	'not-signed': items.filter((contract) => contract.status === 'draft' || contract.status === 'sent'),
+	signed: items.filter((contract) => contract.status === 'signed'),
+	voided: items.filter((contract) => contract.status === 'voided')
+});
 
 export const doulas = [
 	{ value: 'staff-1', label: 'Marisol Terrazas' },
@@ -167,10 +181,8 @@ export const typical: RouteVariant<RouteParameters> = {
 	url: 'https://example.test/practices/practice-1/contracts',
 	props: {
 		...properties,
-		data: {
-			...data,
-			view: 'not-signed',
-			items: [4, 5, 6].map((index) => {
+		data: groupsOf({
+			'not-signed': [4, 5, 6].map((index) => {
 				const person = nth(TYPICAL_CLIENTS, index);
 				return {
 					contractId: `contract-${index}`,
@@ -180,7 +192,7 @@ export const typical: RouteVariant<RouteParameters> = {
 					engagementKind: 'birth' as const,
 					status: index === 4 ? ('draft' as const) : ('sent' as const),
 					steppedOn: `2026-10-0${index}`,
-					...(index !== 4 && { daysWaiting: 40 + index, sentByName: nth(TYPICAL_DOULAS, 2).name }),
+					...(index !== 4 && { daysWaiting: 40 + index, sentByName: nth(TYPICAL_DOULAS, 2).name, canRemind: true }),
 					dueDate: '2027-01-13',
 					doulaNames: [nth(TYPICAL_DOULAS, 1).name],
 					amountCents: 150_000,
@@ -188,8 +200,25 @@ export const typical: RouteVariant<RouteParameters> = {
 					voidRequested: false
 				};
 			}),
-			total: 3
-		},
+			signed: [1, 2, 3].map((index) => {
+				const person = nth(TYPICAL_CLIENTS, index);
+				return {
+					contractId: `contract-all-${index}`,
+					engagementId: `eng-all-${index}`,
+					clientId: person.clientId,
+					clientName: person.name,
+					engagementKind: 'birth' as const,
+					status: 'signed' as const,
+					steppedOn: `2026-09-1${index}`,
+					sentByName: nth(TYPICAL_DOULAS, 2).name,
+					dueDate: '2027-02-17',
+					doulaNames: [nth(TYPICAL_DOULAS, 1).name, nth(TYPICAL_DOULAS, 3).name],
+					amountCents: 150_000,
+					hasSignedPdf: true,
+					voidRequested: index === 1
+				};
+			})
+		}),
 		queue: {
 			items: [
 				{
@@ -210,34 +239,24 @@ export const typical: RouteVariant<RouteParameters> = {
 	}
 };
 
-export const typicalWholeBook: RouteVariant<RouteParameters> = {
-	name: 'The Practice-wide Contracts list, the whole book with typical pilot data',
-	typical: true,
-	url: 'https://example.test/practices/practice-1/contracts?show=all',
+/*
+ * A book past ten Contracts, so the search is there; the Signed group has
+ * another page behind it.
+ */
+export const longBook: RouteVariant<RouteParameters> = {
+	name: 'The Practice-wide Contracts list, past ten Contracts',
 	props: {
-		...typical.props,
+		...properties,
 		data: {
-			...data,
-			view: 'all',
-			items: [1, 2, 3, 4].map((index) => {
-				const person = nth(TYPICAL_CLIENTS, index);
-				return {
-					contractId: `contract-all-${index}`,
-					engagementId: `eng-all-${index}`,
-					clientId: person.clientId,
-					clientName: person.name,
-					engagementKind: 'birth' as const,
-					status: 'signed' as const,
-					steppedOn: `2026-09-1${index}`,
-					sentByName: nth(TYPICAL_DOULAS, 2).name,
-					dueDate: '2027-02-17',
-					doulaNames: [nth(TYPICAL_DOULAS, 1).name, nth(TYPICAL_DOULAS, 3).name],
-					amountCents: 150_000,
-					hasSignedPdf: true,
-					voidRequested: index === 1
-				};
-			}),
-			total: 4
+			...groupsOf({}),
+			groups: {
+				'not-signed': pageOf(items.slice(0, 2)),
+				signed: pageOf(
+					Array.from({ length: 11 }, (_, index) => ({ ...items[2]!, contractId: `signed-${index}`, clientName: `Client ${index + 1}` })),
+					true
+				),
+				voided: pageOf([])
+			}
 		}
 	}
 };
@@ -271,24 +290,24 @@ export const contractorItems = items.map((contract) => ({ ...contract, amountCen
 
 export const asContractor: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide Contracts list, as a contractor Doula',
-	props: { data: { ...data, items: contractorItems }, isQueueExpected: false, doulas: [], isRosterLanded: true },
+	props: { data: groupsOf({ 'not-signed': contractorItems.slice(0, 2), signed: contractorItems.slice(2, 3) }), isQueueExpected: false, doulas: [], isRosterLanded: true },
 	pageData: { session: { ...practiceSession(['doula']).session, isContractor: true } }
 };
 
 export const asDoula: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide Contracts list, as an employed Doula on Mine',
-	url: 'https://example.test/practices/practice-1/contracts?show=all&mine=true',
+	url: 'https://example.test/practices/practice-1/contracts?mine=true',
 	props: { data: { ...data, isMine: true }, isQueueExpected: false, doulas: [], isRosterLanded: true },
 	pageData: { session: { ...practiceSession(['doula']).session, hasOtherDoulas: true } }
 };
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Practice-wide Contracts list',
-	variants: [typical, typicalWholeBook, loading, queueLoading, queueFailed, noRequests, readFailed, asContractor, asDoula],
+	variants: [typical, longBook, loading, queueLoading, queueFailed, noRequests, readFailed, asContractor, asDoula],
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	pageData: owner,
-	url: 'https://example.test/practices/practice-1/contracts?show=all',
+	url: 'https://example.test/practices/practice-1/contracts',
 	props: properties,
 	readyText: 'Contracts'
 };

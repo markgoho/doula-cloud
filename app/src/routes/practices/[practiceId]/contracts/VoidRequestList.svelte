@@ -46,15 +46,14 @@
 			gap: var(--space-1);
 			min-inline-size: 0;
 			padding: var(--space-3) var(--space-4);
-			border: var(--border-thin) solid var(--color-outline-variant);
-			border-radius: var(--radius);
-			background-color: var(--color-surface-bright);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
 			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
 			cursor: pointer;
 		}
 
 		li:hover {
-			background-color: var(--color-surface-container);
+			background-color: var(--color-surface-container-high);
 		}
 
 		p {
@@ -78,6 +77,11 @@
 		}
 
 		.reason {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 1;
+			line-clamp: 1;
+			overflow: hidden;
 			font-size: var(--text-body-size);
 		}
 	}

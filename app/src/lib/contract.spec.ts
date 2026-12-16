@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
 	contractStepper,
-	nameWithInitial,
-	contractStatusText,
 	createContract,
 	declineContractVoidRequest,
 	downloadClientSignedContractPdf,
@@ -12,23 +10,12 @@ import {
 	fillProse,
 	loadClientContract,
 	loadContract,
-	CONTRACTS_RESULT_RULER,
-	CONTRACT_VIEW_TAGS,
-	contractOrderOf,
-	contractPeriodOf,
-	contractOrderOptions,
-	contractOrderedBy,
 	contractStatusWord,
-	contractViewOrder,
-	contractsQueryString,
-	contractsResultSummary,
-	contractsViewOf,
 	daysWaitingWords,
 	loadPracticeContracts,
 	loadPracticeVoidRequests,
 	mergeFieldLabel,
 	missingMergeFieldKeys,
-	orderForView,
 	practiceContractsPath,
 	practiceVoidRequestsPath,
 	requestContractVoid,
@@ -48,21 +35,6 @@ import {
 	VOID_REQUEST_REASON_LIMIT
 } from './contract.js';
 import { jsonResponse } from './testResponse.js';
-
-describe('contractStatusText', () => {
-	it('says each status in the words the Staff page reads (#2004)', () => {
-		expect(['draft', 'sent', 'signed', 'voided'].map((status) => contractStatusText(status))).toEqual([
-			'Draft, not sent yet',
-			'Sent, waiting for the Client to sign',
-			'Signed',
-			'Voided, no longer active'
-		]);
-	});
-
-	it('reads an unknown status as itself rather than blank', () => {
-		expect(contractStatusText('archived')).toBe('archived');
-	});
-});
 
 function blobResponse(): Response {
 	return new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { status: 200 });
@@ -587,97 +559,6 @@ describe('mergeFieldLabel', () => {
 	});
 });
 
-const parameters = (query: string) => new URLSearchParams(query);
-const summary = (overrides: Partial<Parameters<typeof contractsResultSummary>[0]> = {}) =>
-	contractsResultSummary({
-		view: 'not-signed',
-		order: '',
-		shown: 12,
-		hasMore: false,
-		total: 12,
-		isMine: false,
-		doulaName: '',
-		search: '',
-		...overrides
-	});
-
-describe('contractsViewOf', () => {
-	it.each([
-		['', 'not-signed'],
-		['show=not-signed', 'not-signed'],
-		['show=nonsense', 'not-signed'],
-		['show=draft', 'draft'],
-		['show=sent', 'sent'],
-		['show=signed', 'signed'],
-		['show=voided', 'voided'],
-		['show=all', 'all']
-	] as const)('reads %j as the %s view', (query, view) => {
-		expect(contractsViewOf(parameters(query))).toBe(view);
-	});
-});
-
-describe('the order a view reads in', () => {
-	it.each([
-		['not-signed', 'oldest'],
-		['draft', 'oldest'],
-		['sent', 'oldest'],
-		['signed', 'newest'],
-		['voided', 'newest'],
-		['all', 'newest']
-	] as const)("is %s's own: %s", (view, own) => {
-		expect(contractViewOrder(view)).toBe(own);
-		expect(orderForView(own, view)).toBe('');
-	});
-
-	it('keeps an order that is not the view own', () => {
-		expect(orderForView('newest', 'sent')).toBe('newest');
-		expect(orderForView('client', 'all')).toBe('client');
-		expect(orderForView('', 'all')).toBe('');
-	});
-
-	it('reads the address order, leaving out the view own and an unknown one', () => {
-		expect(contractOrderOf(parameters('order=newest'), 'sent')).toBe('newest');
-		expect(contractOrderOf(parameters('order=oldest'), 'sent')).toBe('');
-		expect(contractOrderOf(parameters('order=client'), 'signed')).toBe('client');
-		expect(contractOrderOf(parameters('order=sideways'), 'signed')).toBe('');
-		expect(contractOrderOf(parameters(''), 'signed')).toBe('');
-	});
-
-	it.each([
-		['not-signed', ['Longest wait first', 'Newest first']],
-		['draft', ['Made, oldest first', 'Made, newest first']],
-		['sent', ['Longest wait first', 'Shortest wait first']],
-		['signed', ['Signed, newest first', 'Signed, oldest first']],
-		['voided', ['Voided, newest first', 'Voided, oldest first']],
-		['all', ['Newest first', 'Oldest first']]
-	] as const)('offers the %s view its own order first, then the other and by Client', (view, [own, other]) => {
-		const options = contractOrderOptions(view);
-		expect(options.map((option) => option.label)).toEqual([own, other, 'Client, A to Z']);
-		expect(options[0]!.value).toBe('');
-		expect(options.map((option) => option.value)).toContain('client');
-	});
-
-	it('names the column an order sorts the table by', () => {
-		expect(contractOrderedBy('', 'not-signed')).toEqual({ column: 'Status', direction: 'ascending' });
-		expect(contractOrderedBy('', 'signed')).toEqual({ column: 'Status', direction: 'descending' });
-		expect(contractOrderedBy('oldest', 'signed')).toEqual({ column: 'Status', direction: 'ascending' });
-		expect(contractOrderedBy('client', 'sent')).toEqual({ column: 'Client', direction: 'ascending' });
-	});
-});
-
-describe('contractsQueryString', () => {
-	it('is empty for the default view in its own order', () => {
-		expect(contractsQueryString({ view: 'not-signed', order: '' })).toBe('');
-		expect(contractsQueryString({ view: 'not-signed', order: 'oldest' })).toBe('');
-	});
-
-	it('names each narrowing and leaves the Client search out', () => {
-		expect(
-			contractsQueryString({ view: 'sent', order: 'newest', isMine: true, doula: 'staff-1' })
-		).toBe('?show=sent&mine=true&doula=staff-1&order=newest');
-	});
-});
-
 describe('practiceContractsPath', () => {
 	it('is the bare list for the default view', () => {
 		expect(practiceContractsPath('practice-1', { view: 'not-signed', order: '', isMine: false, doula: '' })).toBe(
@@ -768,73 +649,6 @@ describe('contract words', () => {
 		expect(daysWaitingWords(12)).toBe('12 days');
 		expect(daysWaitingWords(1)).toBe('1 day');
 	});
-
-	it('tags the four states and not the default view or All', () => {
-		expect(CONTRACT_VIEW_TAGS).toEqual({
-			draft: 'Draft Contracts',
-			sent: 'Sent Contracts',
-			signed: 'Signed Contracts',
-			voided: 'Voided Contracts'
-		});
-	});
-});
-
-describe('contractsResultSummary', () => {
-	it('says a count, the view and the order', () => {
-		expect(summary()).toBe('Showing 12 Contracts not signed, longest wait first, then Drafts.');
-		expect(summary({ shown: 1, total: 1 })).toBe('Showing 1 Contract not signed, longest wait first, then Drafts.');
-		expect(summary({ view: 'signed', shown: 2, total: 2 })).toBe('Showing 2 Signed Contracts, newest first.');
-		expect(summary({ view: 'all', order: 'client' })).toBe('Showing 12 Contracts, Client A to Z.');
-	});
-
-	it('says how many of how many while more exist', () => {
-		expect(summary({ view: 'signed', shown: 30, hasMore: true, total: 41 })).toBe(
-			'Showing the first 30 of 41 Signed Contracts, newest first.'
-		);
-		expect(summary({ shown: 30, hasMore: true, total: 41, isMine: true })).toBe(
-			'Showing the first 30 of your 41 Contracts not signed, longest wait first, then Drafts.'
-		);
-		expect(summary({ shown: 30, hasMore: true, total: 3 })).toContain('the first 30 of 30');
-	});
-
-	it('says whose Contracts and which search', () => {
-		expect(summary({ shown: 4, total: 4, isMine: true })).toBe(
-			'Showing 4 of your Contracts not signed, longest wait first, then Drafts.'
-		);
-		expect(summary({ view: 'sent', shown: 2, total: 2, doulaName: 'Priya Raman', search: 'quinn' })).toBe(
-			`Showing 2 Sent Contracts on Priya Raman's Engagements matching "quinn", longest wait first.`
-		);
-	});
-
-	it('says the Sent view by its wait', () => {
-		expect(summary({ view: 'sent', order: 'newest' })).toContain('shortest wait first');
-		expect(summary({ view: 'sent', order: 'client' })).toContain('Client A to Z');
-	});
-
-	it.each([
-		['not-signed', 'No Contract is waiting to be signed.'],
-		['draft', 'No Draft Contract is waiting to be sent.'],
-		['sent', 'No Sent Contract is waiting on a Client.'],
-		['signed', 'No Contract is signed.'],
-		['voided', 'No Contract has been voided.']
-	] as const)('says nothing in the %s view', (view, words) => {
-		expect(summary({ view, shown: 0 })).toBe(words);
-	});
-
-	it('says nothing in the whole book, and in a narrowed one', () => {
-		expect(summary({ view: 'all', shown: 0 })).toBe(
-			'No Contracts yet. One appears here when a Contract is made on an Engagement.'
-		);
-		expect(summary({ view: 'all', shown: 0, isMine: true })).toBe('No Contract of yours.');
-		expect(summary({ view: 'sent', shown: 0, isMine: true, doulaName: 'Priya Raman', search: 'q' })).toBe(
-			`No Sent Contract of yours on Priya Raman's Engagements matching "q" is waiting on a Client.`
-		);
-	});
-
-	it('holds room for the longest line it can say', () => {
-		expect(CONTRACTS_RESULT_RULER.length).toBeGreaterThan(summary().length);
-		expect(CONTRACTS_RESULT_RULER).toContain('D'.repeat(30));
-	});
 });
 
 describe('who took a Contract\u{2019}s step', () => {
@@ -850,12 +664,6 @@ describe('who took a Contract\u{2019}s step', () => {
 	it('names no one where the row holds no name for its step', () => {
 		expect(contractStepper({ status: 'draft' })).toBeUndefined();
 	});
-
-	it('shortens a name to its first words and a last initial', () => {
-		expect(nameWithInitial('Anne-Marie Ochieng-Whitfield')).toBe('Anne-Marie O.');
-		expect(nameWithInitial('Mary Ann Smith')).toBe('Mary Ann S.');
-		expect(nameWithInitial('Cher')).toBe('Cher');
-	});
 });
 
 describe('isVoidRequestReasonTooLong', () => {
@@ -869,16 +677,6 @@ describe('isVoidRequestReasonTooLong', () => {
 describe('the Contracts list narrowed to a period (#2954)', () => {
 	const october = { from: '2026-10-01', to: '2026-10-31' };
 
-	it('reads the period from the address, and none in the Draft view', () => {
-		expect(contractPeriodOf(parameters('sent=last-month'), 'signed')).toEqual({ preset: 'last-month' });
-		expect(contractPeriodOf(parameters('sent=last-month'), 'draft')).toBeUndefined();
-	});
-
-	it('names the period in the address, and drops it in the Draft view', () => {
-		expect(contractsQueryString({ view: 'signed', order: '', period: { preset: 'last-month' } })).toBe('?show=signed&sent=last-month');
-		expect(contractsQueryString({ view: 'draft', order: '', period: { preset: 'last-month' } })).toBe('?show=draft');
-	});
-
 	it('asks the BFF for the two days, by GET and by POST', async () => {
 		expect(practiceContractsPath('p1', { view: 'sent', order: '', isMine: false, doula: '', days: october })).toBe(
 			'/api/practices/p1/contracts?view=sent&sentFrom=2026-10-01&sentTo=2026-10-31'
@@ -886,10 +684,5 @@ describe('the Contracts list narrowed to a period (#2954)', () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false, total: 0 }));
 		await loadPracticeContracts(fetcher, 'p1', { view: 'sent', order: '', isMine: false, doula: '', search: 'q', days: october });
 		expect(JSON.parse(fetcher.mock.calls[0]![1].body)).toMatchObject({ sentFrom: '2026-10-01', sentTo: '2026-10-31' });
-	});
-
-	it('says the period in the result line, and that Drafts no longer follow', () => {
-		expect(summary({ days: october })).toBe('Showing 12 Contracts not signed sent in October 2026, longest wait first.');
-		expect(summary({ shown: 0, total: 0, view: 'signed', days: october })).toBe('No Contract sent in October 2026 is signed.');
 	});
 });

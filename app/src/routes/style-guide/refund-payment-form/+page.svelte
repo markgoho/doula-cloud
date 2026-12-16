@@ -36,12 +36,12 @@
 	<section>
 		<h2>A Payment recorded by hand</h2>
 		<p>Asks how the money went back.</p>
-		<RefundPaymentForm invoice={byHand} onConfirm={async () => {}} onCancel={() => {}} />
+		<RefundPaymentForm heading="Refund a payment of $4,250.00" invoice={byHand} onConfirm={async () => {}} onCancel={() => {}} />
 	</section>
 
 	<section>
 		<h2>A card Payment Stripe collected</h2>
 		<p>Stripe returns it, so there is no method to ask. The review step warns that Stripe keeps its fee.</p>
-		<RefundPaymentForm invoice={byCard} onConfirm={async () => {}} onCancel={() => {}} />
+		<RefundPaymentForm heading="Refund a payment of $4,250.00" invoice={byCard} onConfirm={async () => {}} onCancel={() => {}} />
 	</section>
 </stack-l>

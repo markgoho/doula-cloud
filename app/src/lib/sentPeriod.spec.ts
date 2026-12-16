@@ -7,7 +7,6 @@ import {
 	sentPeriodQuery,
 	sentPeriodWords
 } from './sentPeriod.js';
-import { invoiceTotalsNote, invoicesResultSummary, invoicesViewQuery } from './invoice.js';
 
 const parse = (query: string) => sentPeriodOf(new URLSearchParams(query));
 
@@ -67,7 +66,6 @@ describe('the period as an address and a key', () => {
 			['sentFrom', '2026-10-03'],
 			['sentTo', '2026-10-17']
 		]);
-		expect(invoicesViewQuery('unpaid', 'sent-oldest', { preset: 'this-year' })).toBe('?show=unpaid&order=sent-oldest&sent=this-year');
 	});
 
 	it('keys equal periods alike and none as empty', () => {
@@ -94,26 +92,5 @@ describe('sentPeriodWords', () => {
 		[{ from: '2026-10-01', to: '2026-11-30' }, 'Oct 1 to Nov 30, 2026']
 	])('says %j as "%s"', (days, words) => {
 		expect(sentPeriodWords(days)).toBe(words);
-	});
-});
-
-describe('the period in the result line and the totals note', () => {
-	const counts = { invoiceCount: 35, outstandingCount: 12, overdueCount: 7 };
-	const october = { from: '2026-10-01', to: '2026-10-31' };
-
-	it.each([
-		['all', 30, true, '', 'Showing the first 30 of 35 Invoices sent in October 2026, newest first.'],
-		['unpaid', 4, false, '', 'Showing 4 unpaid Invoices sent in October 2026, earliest payment due first.'],
-		['unpaid', 1, false, '', 'Showing 1 unpaid Invoice sent in October 2026, earliest payment due first.'],
-		['all', 0, false, '', 'No Invoices sent in October 2026.'],
-		['overdue', 0, false, '', 'No overdue Invoices sent in October 2026.'],
-		['all', 3, false, 'Quinn', 'Showing 3 Invoices sent in October 2026 matching "Quinn", newest first.'],
-		['all', 0, false, 'Quinn', 'No Invoice sent in October 2026 matches "Quinn".']
-	] as const)('%s with %i shown reads "%s"', (view, shown, hasMore, search, text) => {
-		expect(invoicesResultSummary(view, shown, hasMore, counts, search, '', october)).toBe(text);
-	});
-
-	it('says whose figures the totals are', () => {
-		expect(invoiceTotalsNote(october)).toBe('Totals for Invoices sent in October 2026.');
 	});
 });

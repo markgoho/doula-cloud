@@ -56,6 +56,7 @@
 
 	let {
 		invoice,
+		heading,
 		hint,
 		onConfirm,
 		onCancel
@@ -64,6 +65,10 @@
 		One line under the heading that says what a refund means here.
 		*/
 		hint?: string;
+		/**
+		The form's own heading; left out where a Drawer's heading already names the act.
+		*/
+		heading?: string;
 		/**
 		The paid Invoice whose covering Payment is being returned.
 		*/
@@ -174,7 +179,7 @@
 </script>
 
 <section aria-label="Refund payment">
-	<Heading level={3} text="Refund a payment of {formatAmount(invoice.amountCents)}" />
+	{#if heading}<Heading level={3} text={heading} />{/if}
 	{#if hint}
 		<Text text={hint} tone="variant" />
 	{/if}

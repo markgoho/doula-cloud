@@ -9,6 +9,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -23,7 +24,8 @@
 		loadClaimPayments,
 		paidPeriodOf,
 		type ClaimPaymentsPage,
-		type Deposit
+		type Deposit,
+		type DepositClaimState
 	} from '#lib/claimPayments.js';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import { sentPeriodWords } from '#lib/sentPeriod.js';
@@ -75,6 +77,12 @@
 
 	const isBusy = $derived(isReading && data === undefined);
 	const isEmpty = $derived(data !== undefined && data.depositCount === 0);
+
+	const stateVariants: Record<DepositClaimState, 'success' | 'warning' | 'error'> = {
+		paid: 'success',
+		paid_in_part: 'warning',
+		reversed: 'error'
+	};
 
 	const claimHref = (engagementId: string, claimId: string) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', {
@@ -150,7 +158,7 @@
 							{#each deposit.claims as paid (paid.claimId + paid.paidCents)}
 								<li>
 									<Link href={claimHref(paid.engagementId, paid.claimId)} label={`${paid.clientName}, ${formatCalendarDay(paid.serviceOn)}`} />
-									<span class="state">{claimStateWords(paid.state)}</span>
+									<Badge label={claimStateWords(paid.state)} variant={stateVariants[paid.state]} />
 									<span class="figure">{formatPayment(paid.paidCents)}</span>
 								</li>
 							{/each}
@@ -212,7 +220,7 @@
 
 		.claims {
 			display: grid;
-			gap: var(--space-3);
+			gap: var(--space-1);
 			margin: 0;
 			padding: 0;
 			list-style: none;
@@ -221,9 +229,22 @@
 		.claims li {
 			display: flex;
 			flex-wrap: wrap;
-			align-items: baseline;
-			gap: var(--space-2) var(--space-5);
+			align-items: center;
+			gap: var(--space-2) var(--space-4);
+			padding: var(--space-3) var(--space-4);
+			border-radius: var(--radius-field);
+			background-color: var(--color-surface-container);
 			overflow-wrap: anywhere;
+		}
+
+		.claims li > :first-child {
+			flex: 1 1 14rem;
+		}
+
+		.claims .figure {
+			margin-inline-start: auto;
+			font-weight: var(--font-weight-semibold);
+			text-align: end;
 		}
 
 		.state {

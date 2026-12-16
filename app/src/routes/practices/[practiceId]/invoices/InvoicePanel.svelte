@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { formatCalendarDay, formatCalendarDayThisYear } from '#lib/dates.js';
+	import { formatCalendarDayNear } from '#lib/dates.js';
 	import { kindLabel } from '#lib/engagementRequest.js';
 	import {
 		formatAmount,
@@ -31,6 +31,7 @@
 		group,
 		timeZone,
 		canRecord,
+		avatarId,
 		recorded = '',
 		onRecorded
 	}: {
@@ -42,6 +43,10 @@
 		 * (ADR-0008's Contract-money write row).
 		 */
 		canRecord: boolean;
+		/**
+		 * The id that colors the Avatar; left out, the circle is neutral.
+		 */
+		avatarId?: string;
 		/**
 		 * What the last recorded payment said, kept after the Invoice moves to Paid.
 		 */
@@ -77,7 +82,7 @@
 		const sent: RecordFact = {
 			label: 'Sent',
 			icon: 'file-text',
-			value: `Sent ${formatCalendarDayThisYear(invoice.raisedOn, timeZone)}`,
+			value: `Sent ${formatCalendarDayNear(invoice.raisedOn, timeZone)}`,
 			datetime: invoice.raisedOn
 		};
 		const rail: RecordFact = {
@@ -91,7 +96,7 @@
 				{
 					label: 'Paid',
 					icon: 'check-circle',
-					value: `Paid ${formatCalendarDayThisYear(invoice.paidOn, timeZone)}${paidWith ? `, ${paidWith}` : ''}`,
+					value: `Paid ${formatCalendarDayNear(invoice.paidOn, timeZone)}${paidWith ? `, ${paidWith}` : ''}`,
 					datetime: invoice.paidOn
 				},
 				rail
@@ -103,7 +108,7 @@
 				{
 					label: 'Payment due',
 					icon: 'calendar-blank',
-					value: `Due ${formatCalendarDayThisYear(invoice.dueOn, timeZone)}`,
+					value: `Due ${formatCalendarDayNear(invoice.dueOn, timeZone)}`,
 					datetime: invoice.dueOn,
 					tone: group === 'overdue' ? 'overdue' : undefined
 				},
@@ -132,7 +137,7 @@
 
 <stack-l space="var(--space-group)">
 	<header class="who">
-		<Avatar firstName={firstName} {lastName} size="xl" personId={invoice.engagementId} />
+		<Avatar firstName={firstName} {lastName} size="xl" personId={avatarId} />
 		<div class="name">
 			<cluster-l space="var(--space-related)" align="center">
 				<Heading level={2} variant="section" text={invoice.clientName} />
@@ -158,7 +163,7 @@
 	<article class="document" aria-label="Invoice {invoice.reference}">
 		<header>
 			<Heading level={3} variant="card" text="Invoice {invoice.reference}" />
-			<time datetime={invoice.raisedOn}>{formatCalendarDayThisYear(invoice.raisedOn, timeZone)}</time>
+			<time datetime={invoice.raisedOn}>{formatCalendarDayNear(invoice.raisedOn, timeZone)}</time>
 		</header>
 		<p class="client">{invoice.clientName}</p>
 		<dl>
@@ -183,13 +188,12 @@
 <Drawer
 	bind:open={() => isRecording, (value) => (isRecording = value)}
 	heading="Record a payment"
-	description="{invoice.clientName}, {formatCalendarDay(invoice.raisedOn)}"
+	description="{invoice.clientName}, {formatAmount(invoice.amountCents)}"
 	initialFocus="first-field"
 >
 	{#if isRecording}
 		<RecordPaymentForm
 			label="Record a payment"
-			heading="Record a payment of {formatAmount(invoice.amountCents)}"
 			amountCents={invoice.amountCents}
 			dateLabel="Date received"
 			dateMissingMessage="Enter the date the payment was received"

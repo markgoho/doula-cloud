@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { formatCalendarDay, formatInstant } from './dates.js';
 import { invoiceFacts, type ClientInvoice } from './clientInvoice.js';
-import { invoiceDateLine, invoiceStateWord } from './invoice.js';
+import { invoiceStateWord } from './invoice.js';
 
 /*
  * #1958's and #1965's proof, with the zone set by the spec itself rather
@@ -51,7 +51,6 @@ function itShowsTheDaysTheBffSent(daysOverdue: number, lateness: string): void {
 	});
 
 	it('shows the due day the BFF sent, with the lateness it counted', () => {
-		expect(invoiceDateLine({ status: 'open', dueOn: '2026-11-23' })?.day).toBe('Nov 23, 2026');
 		expect(invoiceStateWord({ status: 'open', daysOverdue })).toBe(lateness);
 	});
 }

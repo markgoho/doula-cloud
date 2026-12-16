@@ -179,6 +179,9 @@
 		.claims li {
 			display: grid;
 			gap: var(--space-1);
+			padding: var(--space-3) var(--space-4);
+			border-radius: var(--radius-field);
+			background-color: var(--color-surface-container);
 			overflow-wrap: anywhere;
 		}
 

@@ -8,6 +8,7 @@ interface SetupOptions {
 	label?: string;
 	align?: 'start' | 'end';
 	iconOnly?: boolean;
+	closesOnButtonPress?: boolean;
 	children?: ComponentProps<typeof MenuButton>['children'];
 }
 
@@ -15,12 +16,14 @@ async function setup({
 	label = 'Open the menu',
 	align,
 	iconOnly,
+	closesOnButtonPress,
 	children = createRawSnippet(() => ({ render: () => '<p>panel content</p>' }))
 }: SetupOptions = {}) {
 	await render(MenuButton, {
 		label,
 		align,
 		iconOnly,
+		closesOnButtonPress,
 		icon: 'caret-down',
 		children
 	});
@@ -167,5 +170,27 @@ describe('MenuButton', () => {
 		// Still real DOM text, so the accessible name comes from the document
 		// rather than from aria-label.
 		await expect.element(page.getByRole('button', { name: 'Your account' })).toBeInTheDocument();
+	});
+
+	it('shuts on a button pressed in it when it was asked to, and not on a press beside the button', async () => {
+		const rows = createRawSnippet(() => ({ render: () => '<div><p>beside</p><button type="button">An act</button></div>' }));
+		const { trigger } = await setup({ children: rows, closesOnButtonPress: true });
+		await trigger.click();
+
+		await page.getByText('beside').click();
+		await expect.element(page.getByText('An act')).toBeVisible();
+		await page.getByRole('button', { name: 'An act' }).click();
+
+		await expect.element(page.getByText('An act')).not.toBeVisible();
+	});
+
+	it('stays open for a button pressed in it unless it was asked to shut', async () => {
+		const rows = createRawSnippet(() => ({ render: () => '<button type="button">An act</button>' }));
+		const { trigger } = await setup({ children: rows });
+		await trigger.click();
+
+		await page.getByRole('button', { name: 'An act' }).click();
+
+		await expect.element(page.getByRole('button', { name: 'An act' })).toBeVisible();
 	});
 });

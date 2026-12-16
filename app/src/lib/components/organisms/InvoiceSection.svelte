@@ -94,7 +94,9 @@
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
+	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
+	import MenuButton from '#lib/components/molecules/MenuButton.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
@@ -541,6 +543,9 @@
 	const actLabels = { record: 'Record a payment', refund: 'Refund payment', reverse: 'Reverse this payment' } as const;
 	let act = $state<Act | undefined>();
 	const actingInvoice = $derived(invoices.find((invoice) => invoice.id === act?.invoiceId));
+	$effect(() => {
+		if (act && !actingInvoice) act = undefined;
+	});
 
 	function startAct(kind: Act['kind'], invoice: Invoice) {
 		paymentRecorded = '';
@@ -569,71 +574,46 @@
 		act = undefined;
 	}
 
-	// A row opens on a press of the row or of its caret (#3034), and an
-	// overdue Invoice arrives open: the act it most needs is the first thing
-	// under it. What a person closed stays closed; the arrival is only a
-	// default, drawn as an opened row is, with nothing said about it.
-	let openedIds = $state<string[]>([]);
-	let closedIds = $state<string[]>([]);
-
-	function isRowOpen(invoice: Invoice): boolean {
-		if (openedIds.includes(invoice.id)) return true;
-		return invoice.status === 'open' && invoice.daysOverdue > 0 && !closedIds.includes(invoice.id);
-	}
-
-	function toggleRow(invoice: Invoice) {
-		if (isRowOpen(invoice)) {
-			openedIds = openedIds.filter((id) => id !== invoice.id);
-			closedIds = [...closedIds, invoice.id];
-		} else {
-			closedIds = closedIds.filter((id) => id !== invoice.id);
-			openedIds = [...openedIds, invoice.id];
-		}
+	function invoiceFacts(invoice: Invoice): RecordFact[] {
+		const how = paidWith(invoice).toLowerCase();
+		return [
+			{
+				label: 'Sent',
+				icon: 'file-text',
+				value: `Sent ${formatCalendarDayThisYear(invoice.raisedOn, practiceTimezone)}`,
+				datetime: invoice.raisedOn
+			},
+			...(invoice.status === 'open'
+				? [
+						{
+							label: 'Payment due',
+							icon: 'calendar-blank' as const,
+							value: `Due ${formatCalendarDayThisYear(invoice.dueOn, practiceTimezone)}`,
+							datetime: invoice.dueOn,
+							tone: invoice.daysOverdue > 0 ? ('overdue' as const) : undefined
+						}
+					]
+				: []),
+			...(invoice.paidOn
+				? [
+						{
+							label: 'Paid',
+							icon: 'check-circle' as const,
+							value: `Paid ${formatCalendarDayThisYear(invoice.paidOn, practiceTimezone)}${how ? `, ${how}` : ''}`,
+							datetime: invoice.paidOn
+						}
+					]
+				: []),
+			...(invoiceRefundedLine(invoice)
+				? [{ label: 'Refunded', icon: 'hand-coins' as const, value: invoiceRefundedLine(invoice)! }]
+				: []),
+			...(invoice.activePaymentNote ? [{ label: 'Note', icon: 'notebook' as const, value: invoice.activePaymentNote }] : [])
+		];
 	}
 
 	function paidWith(invoice: Invoice): string {
 		if (invoice.activePaymentKind === 'stripe') return 'Card';
 		return invoice.activePaymentMethod ? paymentMethodLabels[invoice.activePaymentMethod] : '';
-	}
-
-	/*
-	 * The Invoices as a table (#2059, #2146, #3034): the Invoice's own number
-	 * first, since it titles each Invoice's card at a narrow width and is what
-	 * a check "for invoice ___" is matched against, then when it falls due,
-	 * the amount, the status as a Badge alone, the day it was paid and how.
-	 * Nothing else is a column: when it was sent and the recorder's note are in
-	 * the opened row, so a cell never wraps. A Paid Invoice stays Paid after a
-	 * Refund, as Stripe's own does (#1009), and its status says how much went
-	 * back (#3443). A blank cell is left out of a card.
-	 */
-	const invoiceColumns = $derived([
-		{ label: 'Invoice', accessor: (invoice: Invoice) => invoice.reference },
-		{
-			label: 'Due',
-			accessor: (invoice: Invoice) => formatCalendarDayThisYear(invoice.dueOn, practiceTimezone),
-			recordLabel: 'Due'
-		},
-		{ label: 'Amount', accessor: (invoice: Invoice) => formatAmount(invoice.amountCents), numeric: true },
-		{
-			label: 'Status',
-			accessor: (invoice: Invoice) => [invoiceRowStatusLabel(invoice), invoiceRefundedLine(invoice)].filter(Boolean).join(', '),
-			content: invoiceStatus,
-			besideTitle: true
-		},
-		{
-			label: 'Paid',
-			accessor: (invoice: Invoice) => (invoice.paidOn ? formatCalendarDayThisYear(invoice.paidOn, practiceTimezone) : ''),
-			recordLabel: 'Paid'
-		},
-		{ label: 'Method', accessor: (invoice: Invoice) => paidWith(invoice) }
-	]);
-
-	function detailRows(invoice: Invoice) {
-		return [
-			{ label: 'Sent', value: formatCalendarDayThisYear(invoice.raisedOn, practiceTimezone) },
-			...(invoice.refundedCents > 0 ? [{ label: 'Refunded', value: formatAmount(invoice.refundedCents) }] : []),
-			...(invoice.activePaymentNote ? [{ label: 'Note', value: invoice.activePaymentNote }] : [])
-		];
 	}
 
 	// The three figures over the table (#3034): what is owed, what the
@@ -717,8 +697,6 @@
 	// (#2755, InPlaceConfirm); only one is open at a time.
 	type Settling = { kind: 'void' | 'writeOff'; invoiceId: string };
 	let settling = $state<Settling | undefined>();
-	// What was just canceled, so its opener takes focus back when it reappears.
-	let canceledSettling = $state<Settling | undefined>();
 	let settleError = $state('');
 
 	// Money needs a connection (ADR-0059): an act the request never reached says so in the connection's words.
@@ -729,16 +707,17 @@
 	const whoFirst = $derived(who.charAt(0).toUpperCase() + who.slice(1));
 
 	function startSettling(kind: Settling['kind'], invoiceId: string) {
-		canceledSettling = undefined;
 		settleError = '';
 		paymentRecorded = '';
 		settling = { kind, invoiceId };
 	}
 
-	function cancelSettling() {
-		canceledSettling = settling;
+	async function cancelSettling() {
+		const { invoiceId } = settling!;
 		settling = undefined;
 		settleError = '';
+		await tick();
+		document.querySelector<HTMLElement>(`#${CSS.escape(invoiceRowId({ id: invoiceId }, 'record'))} [popovertarget]`)?.focus();
 	}
 
 	async function confirmSettling(current: Settling) {
@@ -760,9 +739,6 @@
 			settleError = refusalWords(error_, current.kind === 'void' ? 'We could not void this Invoice.' : 'We could not write off this Invoice.');
 		}
 	}
-
-	const isCanceled = (kind: Settling['kind'], invoice: Invoice) =>
-		canceledSettling?.kind === kind && canceledSettling.invoiceId === invoice.id;
 </script>
 
 <!--
@@ -791,84 +767,49 @@
 {/snippet}
 
 <!--
-	The row's one control (#3034): a caret that says whether its row is open.
-	DataTable draws this into both of its trees, so the name span's id
-	carries the view (#666). It reads the same word on every row, so it is
-	described by the Invoice it opens.
+	One Invoice (#3034): everything about it in its card, and every act on it.
+	What may still be done with a Payment is the BFF's answer (refundableCents,
+	reversible), asked of the same declarations its refund and reverse routes
+	ask, so no act is offered that would only earn a refusal. Void and Write off
+	have no fields and so no dialog: each asks in place.
 -->
-{#snippet invoiceToggle(invoice: Invoice, view: DataTableView)}
-	{@const nameId = `invoice-${view}-${invoice.id}`}
-	<span class="visually-hidden" id={nameId}>Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}</span>
-	<Button
-		label="Details"
-		icon={isRowOpen(invoice) ? 'caret-up' : 'caret-down'}
-		iconOnly
-		variant="bare"
-		size="lg"
-		describedBy={nameId}
-		expanded={isRowOpen(invoice)}
-		onClick={() => toggleRow(invoice)}
-	/>
-{/snippet}
-
-<!--
-	What an opened row holds (#3034): what the table left out, then every act
-	on the Invoice. What may still be done with a Payment is the BFF's answer
-	(refundableCents, reversible), asked of the same declarations its refund
-	and reverse routes ask, so no button is offered that would only earn a
-	refusal. Void and Write off have no fields and so no dialog.
--->
-{#snippet invoiceDetail(invoice: Invoice, view: DataTableView)}
-	{@const nameId = `invoice-${view}-${invoice.id}`}
+{#snippet invoiceCard(invoice: Invoice)}
+	{@const nameId = `invoice-record-${invoice.id}`}
 	{@const isOpenToSettle = invoice.status === 'open'}
 	{@const canRefund = invoice.activePaymentId !== undefined && invoice.refundableCents > 0}
 	{@const canReverse = invoice.activePaymentId !== undefined && invoice.reversible}
-	{@const hasActs = isOwnerOrAdmin && (isOpenToSettle || canRefund || canReverse)}
 	{@const isSettleOffered = isOpenToSettle && !invoice.paymentProcessing}
+	{@const hasMenu = isOwnerOrAdmin && (isSettleOffered || canRefund || canReverse)}
 	{@const isSettling = settling?.invoiceId === invoice.id}
-	<stack-l space="var(--space-related)">
-		<SummaryList rows={detailRows(invoice)} />
+	<article class="invoice" aria-label="Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}" id={invoiceRowId(invoice, 'record')} tabindex="-1">
+		<div class="top">
+			<span class="visually-hidden" id={nameId}>Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}</span>
+			<span class="reference" aria-hidden="true">{invoice.reference}</span>
+			<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
+			<span class="amount" aria-hidden="true">{formatAmount(invoice.amountCents)}</span>
+			{#if hasMenu}
+				<MenuButton label="More acts, {invoice.reference}" icon="dots-three" iconOnly align="end" closesOnButtonPress>
+					{#if isSettleOffered}
+						<Button label="Void" variant="menu" describedBy={nameId} onClick={() => startSettling('void', invoice.id)} />
+						<Button label="Write off" variant="menu" describedBy={nameId} onClick={() => startSettling('writeOff', invoice.id)} />
+					{/if}
+					{#if canRefund}
+						<Button label="Refund payment" variant="menu" describedBy={nameId} onClick={() => startAct('refund', invoice)} />
+					{/if}
+					{#if canReverse}
+						<Button label="Reverse payment" variant="menu" describedBy={nameId} onClick={() => startAct('reverse', invoice)} />
+					{/if}
+				</MenuButton>
+			{/if}
+		</div>
+		<RecordFacts facts={invoiceFacts(invoice)} isPacked />
 		{#if invoice.paymentProcessing && isOpenToSettle}
 			<Text text={isOwnerOrAdmin ? `${PAYMENT_ON_ITS_WAY_STATUS}. ${paymentOnItsWayLine}` : `${PAYMENT_ON_ITS_WAY_STATUS}.`} />
 		{/if}
-		{#if hasActs}
-			{#if canRefund && canReverse}
-				<Text
-					text="Refund if you are giving the money back. Reverse if it never arrived, like a check that bounced."
-					tone="variant"
-				/>
-			{/if}
-			<cluster-l space="var(--space-related)">
-				{#if isOpenToSettle && !invoice.paymentProcessing}
-					<Button label="Record payment" describedBy={nameId} onClick={() => startAct('record', invoice)} />
-				{/if}
-				{#if isSettleOffered && !isSettling}
-					<Button
-						label="Void"
-						variant="secondary"
-						describedBy={nameId}
-						focusOnAppearing={isCanceled('void', invoice)}
-						onClick={() => startSettling('void', invoice.id)}
-					/>
-					<Button
-						label="Write off"
-						variant="secondary"
-						describedBy={nameId}
-						focusOnAppearing={isCanceled('writeOff', invoice)}
-						onClick={() => startSettling('writeOff', invoice.id)}
-					/>
-				{/if}
-				{#if canRefund}
-					<Button label="Refund payment" variant="secondary" describedBy={nameId} onClick={() => startAct('refund', invoice)} />
-				{/if}
-				{#if canReverse}
-					<Button label="Reverse payment" variant="secondary" describedBy={nameId} onClick={() => startAct('reverse', invoice)} />
-				{/if}
-			</cluster-l>
-			{#if isSettleOffered && !isSettling}
-				<Text text="Void: it was a mistake. {who} owes nothing on it, and the amount goes back to Left to bill." tone="variant" />
-				<Text text="Write off: you will not collect it. {who} owes nothing on it, and it stays billed." tone="variant" />
-			{/if}
+		{#if isOwnerOrAdmin && isSettleOffered}
+			<div><Button label="Record payment" describedBy={nameId} onClick={() => startAct('record', invoice)} /></div>
+		{/if}
+		{#if hasMenu}
 			{#if settling && isSettling}
 				{@const amount = formatAmount(invoice.amountCents)}
 				{#if settling.kind === 'void'}
@@ -892,7 +833,7 @@
 				{/if}
 			{/if}
 		{/if}
-	</stack-l>
+	</article>
 {/snippet}
 
 {#if hasCreated}
@@ -909,22 +850,23 @@
 		already been billed before she raises another. No row actions: every
 		act on an Invoice is an Owner's or an Admin's.
 	-->
-	<DataTable
-		columns={contractorInvoiceColumns}
-		columnWidths="one-line"
-		recordLayout="compact"
-		rows={contractorInvoices}
-		rowId={invoiceRowId}
-		emptyMessage="No Invoices yet."
-	/>
+	<div class="contractor-table">
+		<DataTable
+			columns={contractorInvoiceColumns}
+			columnWidths="one-line"
+			recordLayout="compact"
+			rows={contractorInvoices}
+			rowId={invoiceRowId}
+			emptyMessage="No Invoices yet."
+		/>
+	</div>
 	<Text text={contractorInvoicesMessage} />
 {:else}
 	<!--
-		#3034: the three figures, then one row per Invoice, its status a Badge
-		and the row's caret its one control. A press on the row, or on the
-		caret, opens it on a tinted ground with everything else about the
-		Invoice and every act on it. At a narrow width DataTable draws each
-		Invoice as a card with the caret at its foot.
+		The three figures, then each Invoice as a tinted card: its number, its
+		status, its amount and the days that matter, and the acts it has now.
+		Recording a payment is the one act in view; the rest wait behind one
+		menu, and a void or a write-off asks first, under the card.
 	-->
 	<stack-l class="money" space="var(--space-4)">
 		{#if hasFigures}
@@ -932,17 +874,15 @@
 			{@render createNotice()}
 			{@render createForm()}
 		{/if}
-		<DataTable
-			columns={invoiceColumns}
-			columnWidths="one-line"
-			recordLayout="compact"
-			isFilling
-			rows={invoices}
-			rowId={invoiceRowId}
-			rowActions={{ label: 'Details', content: invoiceToggle, isAtEnd: true }}
-			rowDetail={{ isOpen: isRowOpen, content: invoiceDetail, onToggle: toggleRow, isTinted: true }}
-			emptyMessage="No Invoices yet."
-		/>
+		{#if invoices.length === 0}
+			<EmptyState message="No Invoices yet." />
+		{:else}
+			<div class="invoices">
+				{#each invoices as invoice (invoice.id)}
+					{@render invoiceCard(invoice)}
+				{/each}
+			</div>
+		{/if}
 	</stack-l>
 {/if}
 
@@ -955,6 +895,7 @@
 <Drawer
 	bind:open={() => act !== undefined, () => (act = undefined)}
 	heading={act ? actLabels[act.kind] : ''}
+	description={act && actingInvoice ? `${actingInvoice.reference}, ${formatAmount(actingInvoice.amountCents)}` : undefined}
 	initialFocus="first-field"
 >
 	{#if act && actingInvoice}
@@ -962,7 +903,6 @@
 			{#if act.kind === 'record'}
 				<RecordPaymentForm
 					label="Record a payment"
-					heading="Record a payment of {formatAmount(actingInvoice.amountCents)}"
 					amountCents={actingInvoice.amountCents}
 					dateLabel="Date received"
 					dateMissingMessage="Enter the date the payment was received"
@@ -973,7 +913,6 @@
 			{:else if act.kind === 'reverse'}
 				<ReversePaymentForm
 					label="Reverse this payment"
-					heading="Reverse a payment of {formatAmount(actingInvoice.amountCents)}"
 					amountCents={actingInvoice.amountCents}
 					reasonMissingMessage="Enter a reason for reversing this payment"
 					hint="Use this when the money never arrived, like a check that bounced. {whoFirst} owes this Invoice again."
@@ -1201,6 +1140,58 @@
 			inline-size: fit-content;
 			min-inline-size: min(100%, var(--measure));
 			max-inline-size: 100%;
+		}
+
+		.contractor-table {
+			container: contractor-invoices / inline-size;
+			inline-size: 100%;
+		}
+
+		.contractor-table > :global(*) {
+			--data-table-table-display: none;
+			--data-table-records-display: grid;
+		}
+
+		@container contractor-invoices (min-width: 45.5rem) {
+			.contractor-table > :global(*) {
+				--data-table-table-display: table;
+				--data-table-records-display: none;
+			}
+		}
+
+		.invoices {
+			display: grid;
+			gap: var(--space-related);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.invoice {
+			display: grid;
+			gap: var(--space-3);
+			padding: var(--space-4) var(--space-5);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
+		}
+
+		.top {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-1) var(--space-3);
+		}
+
+		.reference {
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.amount {
+			margin-inline-start: auto;
+			font-variant-numeric: tabular-nums;
+			font-weight: var(--font-weight-semibold);
+			white-space: nowrap;
 		}
 
 		.figure {

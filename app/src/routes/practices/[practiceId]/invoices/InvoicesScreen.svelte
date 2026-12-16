@@ -10,7 +10,8 @@
 	import { refreshSessionIfClientsCanPayChanged } from '#lib/clientsCanPaySession.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { readerTimeZone } from '#lib/zonedTime.js';
-	import { isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import { hasDoulaChoice, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import { loadUntilFound } from '#lib/loadUntilFound.js';
 	import {
 		cardPaymentsWait,
 		formatAmount,
@@ -163,6 +164,21 @@
 	const chosen = $derived(entries.find((entry) => entry.invoice.id === chosenId));
 	const shownEntry = $derived(chosen ?? entries[0]);
 
+	const isAvatarNeutral = $derived(session !== undefined && hasDoulaChoice(session));
+	const avatarId = (invoice: PracticeInvoice) => (isAvatarNeutral ? undefined : invoice.engagementId);
+	const owedCents = $derived(firstPages?.overdue.outstandingCents ?? 0);
+	const overdueCents = $derived(firstPages?.overdue.overdueCents ?? 0);
+
+	let isSeeking = false;
+	$effect(() => {
+		if (!chosenId || chosen || isSeeking || !hasMore) return;
+		isSeeking = true;
+		void loadUntilFound(
+			INVOICE_GROUPS.map((group) => lists[group]),
+			() => entries.some((entry) => entry.invoice.id === chosenId)
+		).finally(() => (isSeeking = false));
+	});
+
 	const invoiceHref = (invoice: PracticeInvoice) => `${invoicesHref}?invoice=${encodeURIComponent(invoice.id)}`;
 
 	$effect(() => {
@@ -220,7 +236,7 @@
 			data-sveltekit-noscroll
 			data-sveltekit-keepfocus
 		>
-			<Avatar firstName={parts[0] ?? ''} lastName={parts.length > 1 ? parts.at(-1)! : ''} size="md" personId={invoice.engagementId} />
+			<Avatar firstName={parts[0] ?? ''} lastName={parts.length > 1 ? parts.at(-1)! : ''} size="md" personId={avatarId(invoice)} />
 			<span class="who">
 				<span class="name">{invoice.clientName}</span>
 				<span class="line">{invoiceRowLine(invoice, group, timeZone)}</span>
@@ -316,6 +332,7 @@
 				group={shownEntry.group}
 				{timeZone}
 				{canRecord}
+				avatarId={avatarId(shownEntry.invoice)}
 				{recorded}
 				onRecorded={didRecord}
 			/>
@@ -323,8 +340,26 @@
 	{/if}
 {/snippet}
 
+{#snippet intro()}
+	{#if owedCents > 0}
+		<dl class="totals">
+			<div>
+				<dt>Owed</dt>
+				<dd>{formatAmount(owedCents)}</dd>
+			</div>
+			{#if overdueCents > 0}
+				<div class="late">
+					<dt>Overdue</dt>
+					<dd>{formatAmount(overdueCents)}</dd>
+				</div>
+			{/if}
+		</dl>
+	{/if}
+{/snippet}
+
 <TwoLayer
 	title="Invoices"
+	{intro}
 	{list}
 	{detail}
 	nothingChosen={detail}
@@ -336,6 +371,28 @@
 
 <style>
 	@layer components {
+		.totals {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-1) var(--space-5);
+			margin: 0;
+		}
+
+		.totals div {
+			display: flex;
+			gap: var(--space-2);
+		}
+
+		.totals dt {
+			color: var(--color-on-surface-muted);
+		}
+
+		.totals dd {
+			margin: 0;
+			font-variant-numeric: tabular-nums;
+			font-weight: var(--font-weight-semibold);
+		}
+
 		ul {
 			margin: 0;
 			padding: 0;
@@ -383,7 +440,8 @@
 			white-space: nowrap;
 		}
 
-		.late {
+		.late,
+		.totals .late dd {
 			color: var(--color-error);
 		}
 	}

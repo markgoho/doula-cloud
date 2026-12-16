@@ -49,7 +49,10 @@
 		The section's accessible name.
 		*/
 		label: string;
-		heading: string;
+		/**
+		The form's own heading; left out where a Drawer's heading already names the act.
+		*/
+		heading?: string;
 		amountCents: number;
 		/**
 		"Date received" for a Client's Payment, "Date paid" for a fee.
@@ -158,7 +161,7 @@
 </script>
 
 <section aria-label={label}>
-	<Heading level={3} text={heading} focusOnAppearing />
+	{#if heading}<Heading level={3} text={heading} focusOnAppearing />{/if}
 	<!-- Above the step switch: an untargeted refusal leaves the review step
 	     up, and this is still where it shows (#1228). -->
 	{#if submission.errors.length > 0}
@@ -202,7 +205,7 @@
 			</FormActions>
 		</StackedForm>
 	{:else}
-		<Heading level={4} text="Check the payment" focusOnAppearing />
+		<Heading level={heading ? 4 : 3} text="Check the payment" focusOnAppearing />
 		<SummaryList
 			rows={[
 				{ label: 'Amount', value: formatAmount(amountCents) },
