@@ -73,7 +73,7 @@ One page, four questions. The heading is "Request a consultation with {Practice 
 
 **Who sees it.** Owner and Admin only (`staffauth.OwnerAndAdmin`), for reads and for acts. They already start work directly and they receive the email, and a request is the contact detail of a person who is not a Client.
 
-**Screens.** A list and a detail page at `app/src/routes/practices/[practiceId]/consultation-requests/`; a roll-up "Consultation requests waiting" on the Practice landing page; and a "Request link" section in Settings with the switch (Owner only), the state, the link and the snippet.
+**Screens.** A list and a detail page at `app/src/routes/practices/[practiceId]/consultation-requests/`; a roll-up "Consultation requests waiting" on the Practice landing page; and a "Request link" section in Settings with the switch (Owner only), the state, the link and the snippet. Amended 2026-12-16 on [#3604](https://github.com/markgoho/doula-cloud/issues/3604), the founder's call: a waiting request is dealt with in the Overview's panel too, whole, with both acts, so the list read carries the phone and the message as the detail read does, to the same Owners and Admins; the detail page stays for the notification email's link and for a decided request. Neither read is kept on the device.
 
 **Two acts.**
 

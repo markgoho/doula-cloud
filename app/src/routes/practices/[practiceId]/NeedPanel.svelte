@@ -26,6 +26,7 @@
 	import { waitingDetail } from '#lib/consultationRequest.js';
 	import ConsultationRequestActs from './consultation-requests/ConsultationRequestActs.svelte';
 	import ConsultationRequestBody from './consultation-requests/ConsultationRequestBody.svelte';
+	import DismissRequestDrawer from './consultation-requests/DismissRequestDrawer.svelte';
 	import { requestHeading, requestLine } from './consultation-requests/requestView.js';
 
 	interface Properties {
@@ -109,6 +110,7 @@
 
 	let isRecording = $state(false);
 	let isBackupOpen = $state(false);
+	let isDismissingRequest = $state(false);
 
 	async function confirmPayment(invoice: Extract<Need, { kind: 'invoice' }>['invoice'], input: RecordPaymentInput) {
 		await recordPayment(apiFetchWithSession, practiceId, invoice.id, input);
@@ -238,10 +240,16 @@
 	{:else if need.kind === 'consultation'}
 		{@const request = waitingDetail(need.request)}
 		{#snippet requestActs()}
-			<ConsultationRequestActs {practiceId} {request} onDismissed={() => onResolved(need.id, 'Request dismissed')} />
+			<ConsultationRequestActs {practiceId} {request} onDismiss={() => (isDismissingRequest = true)} />
 		{/snippet}
 		<PanelHeader name={requestHeading(request)} line={requestLine(request, timeZone, now)} {lead} actions={requestActs} {isFocusedOnAppear} />
 		<ConsultationRequestBody {practiceId} {request} {timeZone} {now} />
+		<DismissRequestDrawer
+			bind:open={isDismissingRequest}
+			{practiceId}
+			{request}
+			onDismissed={() => onResolved(need.id, 'Request dismissed')}
+		/>
 	{:else if need.kind === 'cover'}
 		{@const window = need.window}
 		{#snippet openBirth()}{@render recordLink(engagementHref(need.engagementId), 'Open record')}{/snippet}

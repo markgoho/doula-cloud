@@ -18,6 +18,7 @@
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import ConsultationRequestActs from '../ConsultationRequestActs.svelte';
 	import ConsultationRequestBody from '../ConsultationRequestBody.svelte';
+	import DismissRequestDrawer from '../DismissRequestDrawer.svelte';
 	import { requestBadge, requestHeading, requestLine } from '../requestView.js';
 
 	const detailRead = new PageRead<ConsultationRequestDetail>();
@@ -25,6 +26,7 @@
 	const practiceId = $derived(page.params.practiceId!);
 	const timeZone = $derived(practiceTimeZone());
 	const now = new Date();
+	let isDismissing = $state(false);
 	const badge = $derived(detail ? requestBadge(detail) : undefined);
 
 	onMount(async () => {
@@ -47,11 +49,14 @@
 {/snippet}
 
 {#snippet actions()}
-	<ConsultationRequestActs {practiceId} request={detail!} onDismissed={dismissed} />
+	<ConsultationRequestActs {practiceId} request={detail!} onDismiss={() => (isDismissing = true)} />
 {/snippet}
 
 {#snippet summary()}
 	<ConsultationRequestBody {practiceId} request={detail!} {timeZone} {now} />
+	{#if detail!.state === 'waiting'}
+		<DismissRequestDrawer bind:open={isDismissing} {practiceId} request={detail!} onDismissed={dismissed} />
+	{/if}
 {/snippet}
 
 <RecordDetail
