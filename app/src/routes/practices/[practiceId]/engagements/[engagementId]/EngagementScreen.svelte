@@ -3455,8 +3455,8 @@ if (contractBilling) {
 
 	.invoices-table {
 		container: invoices-table / inline-size;
-		/* tokens:ignore -- the table's own measured width (its columns' max-content, about 43rem), so the figures strip over it and the table end at one edge; the frame is a size container, so max-content cannot name it. */
-		max-inline-size: 44rem;
+		/* tokens:ignore -- the table's own measured width (its columns' max-content, about 45rem), so the figures strip over it and the table end at one edge; the frame is a size container, so max-content cannot name it. */
+		max-inline-size: 45.5rem;
 	}
 
 	.invoices-table > :global(*:not(.frame, .column, .strip, dialog)) {
@@ -3468,7 +3468,7 @@ if (contractBilling) {
 		--data-table-records-display: grid;
 	}
 
-	@container invoices-table (min-width: 43rem) {
+	@container invoices-table (min-width: 45.5rem) {
 		.invoices-table > :global(*) {
 			--data-table-table-display: table;
 			--data-table-records-display: none;

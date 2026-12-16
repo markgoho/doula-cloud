@@ -113,7 +113,7 @@ budget, are folded under them. Copy: docs/copy/doula-legislation.md.
 <style>
 	.counts {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 12ch), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(12 * var(--digit-width))), 1fr));
 		padding: 0;
 		list-style: none;
 		gap: var(--border-thin);

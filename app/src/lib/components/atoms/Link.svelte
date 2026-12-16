@@ -454,7 +454,7 @@
 		}
 
 		/* The start button fills a narrow container and keeps its own width
-		   in a wide one, at the same 37rem floor (the column holds a reading
+		   in a wide one, at the same 38rem floor (the column holds a reading
 		   measure) and for the reason `Button.svelte` records beside its own
 		   rule (#2145): it is drawn as the primary button, so it answers the
 		   space the way that button does. The floor check measures it on
@@ -463,7 +463,7 @@
 			inline-size: 100%;
 		}
 
-		@container (min-width: 37rem) {
+		@container (min-width: 38rem) {
 			a.start {
 				inline-size: auto;
 			}

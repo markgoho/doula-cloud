@@ -36,7 +36,7 @@
 			padding: 0;
 			list-style: none;
 			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(min(100%, 36ch), 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(36 * var(--digit-width))), 1fr));
 			gap: var(--space-related);
 		}
 

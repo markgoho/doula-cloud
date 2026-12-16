@@ -329,10 +329,11 @@
 
 		   Re-measured 2026-10-25 (#1943), when the type floors moved to
 		   16px (ADR-0060): in CI's Linux/Chromium the ten sections needed
-		   985px at 980px. 61.75rem (988px) is the next step of the sweep's
+		   985px at 980px. Re-measured 2026-12-15 with Figtree, the nav needed
+		   1019px at 1016px. 64rem (1024px) is the next step of the sweep's
 		   4px resolution, with no margin added beyond it. #1945 checks the
 		   nav at `label` 16px and measures again. */
-		@container staff-top-bar (min-width: 61.75rem) {
+		@container staff-top-bar (min-width: 64rem) {
 			.wide {
 				display: grid;
 			}

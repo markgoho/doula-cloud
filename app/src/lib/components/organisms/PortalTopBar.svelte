@@ -191,8 +191,8 @@
 			min-block-size: var(--nav-row-height);
 			/* The link's own inset, which its padding and its label's 44px
 			   floor both read (#1851), rather than the padding alone. */
-			--link-inset-start: var(--space-2);
-			--link-inset-end: var(--space-2);
+			--link-inset-start: var(--space-1);
+			--link-inset-end: var(--space-1);
 		}
 
 		/* Six items (Invoices joined, #2697): they need about 564px on one
@@ -250,13 +250,13 @@
 		   /style-guide/portal-top-bar's own demo, whose name is the
 		   fixture's longest, "Highland Midwifery & Birth Support
 		   Collective of Western New York": with the wide tree forced on,
-		   the name took two lines up to a 1530px bar and one line from
-		   1532px on macOS/Chromium. 95.75rem (1532px) is that fixed
+		   the name took two lines up to a 1576px bar and one line from
+		   1584px in Linux/Chromium with Figtree (2026-12-15). 99rem (1584px) is that fixed
 		   point, with no margin added beyond it. The nav needs 784px of
 		   it, so the name is what sets this floor now. A longer name
 		   still wraps above it, and the bar still grows to hold it
 		   (#1573). */
-		@container portal-top-bar (min-width: 95.75rem) {
+		@container portal-top-bar (min-width: 99rem) {
 			.wide {
 				display: flex;
 			}

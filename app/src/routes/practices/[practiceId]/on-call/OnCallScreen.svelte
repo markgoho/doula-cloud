@@ -492,10 +492,10 @@
 			.join(' and ');
 
 	const columns = $derived([
-		{ label: 'Client', accessor: (row: RosterWindow) => row.clientName, track: '15.2ch' },
+		{ label: 'Client', accessor: (row: RosterWindow) => row.clientName, track: 'calc(15.2 * var(--digit-width))' },
 		{
 			label: 'On call',
-			track: 'calc(26ch + 2 * var(--data-table-cell-inset))',
+			track: 'calc(calc(26 * var(--digit-width)) + 2 * var(--data-table-cell-inset))',
 			accessor: (row: RosterWindow) =>
 				row.onCall.map((doula) => personWords(doula.staffId, doula.name, session.staffId, true)).join(', ') || NOBODY,
 			content: onCallCell
@@ -503,21 +503,21 @@
 		{
 			label: 'Days on call',
 			recordLabel: 'On call',
-			track: 'calc(24ch + 2 * var(--data-table-cell-inset))',
+			track: 'calc(calc(24 * var(--digit-width)) + 2 * var(--data-table-cell-inset))',
 			accessor: (row: RosterWindow) => daysOnCallText(row.window, today, timeZone, now),
 			content: daysCell
 		},
 		{
 			label: 'Due',
 			recordLabel: 'Due',
-			track: 'calc(11ch + 2 * var(--data-table-cell-inset))',
+			track: 'calc(calc(11 * var(--digit-width)) + 2 * var(--data-table-cell-inset))',
 			accessor: (row: RosterWindow) => (row.dueDate ? say(row.dueDate) : ''),
 			content: dueCell
 		},
 		{
 			label: 'Cover',
 			grows: true,
-			track: 'calc(36ch + 2 * var(--data-table-cell-inset))',
+			track: 'calc(calc(36 * var(--digit-width)) + 2 * var(--data-table-cell-inset))',
 			accessor: describeCoverage,
 			content: coverCell
 		}
@@ -923,7 +923,7 @@
 	@layer components {
 		/* The Doula takes half of a narrow line and stands at its own width where there is room, as on the Schedule. */
 		.field {
-			--field-width: 34ch;
+			--field-width: calc(34 * var(--digit-width));
 			flex: 1 1 min(var(--field-width), calc(50% - var(--space-related) / 2));
 			max-inline-size: var(--field-width);
 		}
@@ -1007,7 +1007,7 @@
 		/* A sentence wraps inside the column's own width; only a day or a range of days holds one line. */
 		.wraps {
 			white-space: normal;
-			inline-size: 24ch;
+			inline-size: calc(24 * var(--digit-width));
 			max-inline-size: 100%;
 		}
 

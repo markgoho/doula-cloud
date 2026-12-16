@@ -539,18 +539,18 @@
 			schedule.items.some((visit) => visit.isOffEngagement || visit.staffId !== onlyDoulaId)
 	);
 	const columns = $derived([
-		{ label: 'Client', accessor: (visit: ScheduledVisit) => visit.clientName, grows: true, track: '15.2ch' },
+		{ label: 'Client', accessor: (visit: ScheduledVisit) => visit.clientName, grows: true, track: 'calc(15.2 * var(--digit-width))' },
 		{
 			label: 'When',
 			accessor: (visit: ScheduledVisit) => formatScheduledVisit(visit.scheduledAt, timeZone),
 			content: whenCell
 		},
-		{ label: 'Type', track: 'calc(10ch + 2 * var(--data-table-cell-inset))', accessor: (visit: ScheduledVisit) => visitTypeLabel(visit.type) },
+		{ label: 'Type', track: 'calc(calc(10 * var(--digit-width)) + 2 * var(--data-table-cell-inset))', accessor: (visit: ScheduledVisit) => visitTypeLabel(visit.type) },
 		...(isDoulaColumnDrawn
 			? [
 					{
 						label: 'Doula',
-						track: '42ch',
+						track: 'calc(42 * var(--digit-width))',
 						accessor: (visit: ScheduledVisit) => visitDoulaText(visit.staffName, visit.isOffEngagement),
 						content: doulaCell
 					}
@@ -652,7 +652,7 @@
 					{/snippet}
 				</RadioGroup>
 			{/snippet}
-			<!-- Folds with the Order select below 42rem; at that width and wider the fold is not drawn and these sit in the fields row. -->
+			<!-- Folds with the Order select below 43rem; at that width and wider the fold is not drawn and these sit in the fields row. -->
 			{#snippet folded()}
 				{#if canMine || isDoulaPickerOffered}
 					<ShowOnly>
@@ -783,17 +783,17 @@
 	@layer components {
 		/* The Doula takes half of a narrow line and stands at its own width where there is room, as on the Clients list. */
 		.field {
-			--field-width: 34ch;
+			--field-width: calc(34 * var(--digit-width));
 			flex: 1 1 min(var(--field-width), calc(50% - var(--space-related) / 2));
 			max-inline-size: var(--field-width);
 		}
 
 		.doula {
-			--field-width: 17ch;
+			--field-width: calc(17 * var(--digit-width));
 		}
 
 		.type {
-			--field-width: 13ch;
+			--field-width: calc(13 * var(--digit-width));
 		}
 
 		.steps {
@@ -803,7 +803,7 @@
 
 		/* The Client field starts narrow so it shares a line with the fold's summary on a phone, and takes what the line has left. */
 		.search {
-			flex-basis: 12ch;
+			flex-basis: calc(12 * var(--digit-width));
 		}
 	}
 </style>

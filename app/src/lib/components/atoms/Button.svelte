@@ -469,8 +469,8 @@
 		 * screen is answered by the page it sits on (seen 2026-10-27: the
 		 * confirm dialog's two buttons keep their own width at 1440).
 		 *
-		 * 37rem is a content floor, not a device: the width at which the
-		 * column holds a reading measure (`--measure`, 65ch, 585px at the
+		 * 38rem is a content floor, not a device: the width at which the
+		 * column holds a reading measure (`--measure`, 65ch, 602px at the
 		 * type the column is set in there). Prose is capped at a measure,
 		 * so in a narrower column every paragraph runs the column's full
 		 * width, and the action under it fills the same edge to edge; once
@@ -478,8 +478,8 @@
 		 * edge and a full-width button would run past the text it acts on.
 		 * The floor check measures it (`floor.svelte.spec.ts`, the measure
 		 * criterion on the Width demo of `/style-guide/button`): measured on
-		 * Linux, as CI is, where the fixed point is 585px (36.6rem)
-		 * and 37rem is the next whole rem, not a figure chosen first. GOV.UK's
+		 * Linux, as CI is, where the fixed point is 602px (37.6rem)
+		 * and 38rem is the next whole rem, not a figure chosen first. GOV.UK's
 		 * own breakpoint (40.0625em of window) is a device number and is
 		 * not used. `Link.svelte`'s start button holds the same floor.
 		 *
@@ -497,7 +497,7 @@
 			inline-size: 100%;
 		}
 
-		@container (min-width: 37rem) {
+		@container (min-width: 38rem) {
 			button.fills-narrow {
 				inline-size: auto;
 			}

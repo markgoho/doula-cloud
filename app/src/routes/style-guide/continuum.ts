@@ -608,7 +608,7 @@ export const EXERCISE_ROUTE = '/style-guide/layout-exercise';
 // The webfont this repo ships (`fonts.css`), named as a plain constant
 // rather than read out of that file, since this function verifies
 // against `document.fonts`, not against CSS source.
-const FONT_FAMILY = 'Hanken Grotesk';
+const FONT_FAMILY = 'Figtree';
 
 /*
  * #550's own fix was `await document.fonts.ready`, and it is not enough
@@ -616,7 +616,7 @@ const FONT_FAMILY = 'Hanken Grotesk';
  * settled, but `font-display: swap` (`fonts.css`) means nothing has
  * necessarily been requested yet the instant a render call returns --
  * `ready` can resolve with zero faces in flight, and a measurement taken
- * right after silently reads `Hanken Grotesk Fallback`, the
+ * right after silently reads `Figtree Fallback`, the
  * metric-compatible stand-in, instead of the real face. The fallback is
  * not uniformly narrower or wider -- it depends on the specific glyphs
  * and kerning pairs in play -- so this one bug can push one component's
@@ -632,10 +632,10 @@ const FONT_FAMILY = 'Hanken Grotesk';
  * `document.fonts` itself is iterable and yields the `FontFace` objects
  * `fonts.css`'s `@font-face` rules registered, each with its own
  * `status`, so this reads THAT instead: at least one registered face
- * named `Hanken Grotesk` (there are two, one per `unicode-range` chunk --
+ * named `Figtree` (there are two, one per `unicode-range` chunk --
  * `fonts.css` -- and only the one this repo's Latin-only content actually
  * needs is expected to load) must report `'loaded'`. `font-weight: 400
- * 600` on both is a single variable-weight range rather than one face
+ * 700` on both is a single variable-weight range rather than one face
  * per weight this repo's tokens set (`--font-weight-normal/medium/
  * semibold`), so one request at any weight in that range triggers the
  * same resource fetch every weight would.

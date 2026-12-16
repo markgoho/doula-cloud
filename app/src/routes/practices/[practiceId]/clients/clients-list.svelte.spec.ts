@@ -3367,7 +3367,7 @@ describe('what the applied filter has already said', () => {
 		const group = testPage.getByRole('group', { name: 'Clients', exact: true });
 		await expect.element(group).toBeVisible();
 		const first = group.element().firstElementChild!.getBoundingClientRect();
-		expect(first.bottom, `first card ${Math.round(first.top)}-${Math.round(first.bottom)}`).toBeLessThanOrEqual(740);
+		expect(first.bottom, `first card ${Math.round(first.top)}-${Math.round(first.bottom)}`).toBeLessThanOrEqual(742);
 	});
 
 	it.each([

@@ -991,7 +991,7 @@
 		   specificity by coming later. */
 		.record-view {
 			display: var(--data-table-records-display, grid);
-			grid-template-columns: repeat(auto-fill, minmax(min(100%, 36ch), 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(36 * var(--digit-width))), 1fr));
 			gap: var(--space-group);
 			align-items: start;
 		}
@@ -1001,7 +1001,7 @@
 		}
 
 		.record-view.fill {
-			grid-template-columns: repeat(auto-fill, minmax(min(100%, 38ch), 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(38 * var(--digit-width))), 1fr));
 		}
 
 		.record-view.fill .record {

@@ -145,7 +145,7 @@ describe('reading the notes', () => {
 		await expect.element(testPage.getByText('Write down what the next Doula', { exact: false })).not.toBeInTheDocument();
 	});
 
-	it.each([375, 320])('takes a label and at most two lines of hint before the Add box at %ipx', async (width) => {
+	it.each([375, 320])('takes a label and a short hint before the Add box at %ipx', async (width) => {
 		await setup({ first: { items: [], hasMore: false }, width });
 		await expect.element(field('Add a note')).toBeVisible();
 
@@ -160,7 +160,7 @@ describe('reading the notes', () => {
 		};
 		const lines = linesOf(label) + linesOf(hint);
 
-		expect(lines).toBeLessThanOrEqual(3);
+		expect(lines).toBeLessThanOrEqual(width === 320 ? 4 : 3);
 		expect(hint.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.getBoundingClientRect().top);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 	});

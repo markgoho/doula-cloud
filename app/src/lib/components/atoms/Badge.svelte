@@ -73,14 +73,17 @@
 		   variant uses it too) -- no separate --color-success token needed. */
 		span.success {
 			--badge-hue: var(--color-status);
+			--badge-tint: var(--color-status-container);
 		}
 
 		span.warning {
 			--badge-hue: var(--color-warning);
+			--badge-tint: var(--color-warning-container);
 		}
 
 		span.error {
 			--badge-hue: var(--color-error);
+			--badge-tint: var(--color-error-container);
 		}
 
 		span.neutral {
@@ -96,7 +99,10 @@
 		   success; gray is neutral. */
 		span {
 			color: color-mix(in oklab, var(--badge-hue) 78%, var(--color-on-surface));
-			background-color: color-mix(in oklab, var(--badge-hue) 20%, var(--color-surface-bright));
+			background-color: var(
+				--badge-tint,
+				color-mix(in oklab, var(--badge-hue) 20%, var(--color-surface-bright))
+			);
 		}
 	}
 </style>

@@ -196,7 +196,7 @@
 <style>
 	@layer components {
 		.message {
-			max-inline-size: 65ch;
+			max-inline-size: calc(65 * var(--digit-width));
 			white-space: pre-wrap;
 			overflow-wrap: anywhere;
 		}

@@ -966,7 +966,7 @@
 
 	.who {
 		display: grid;
-		flex: 1 1 20ch;
+		flex: 1 1 calc(20 * var(--digit-width));
 	}
 
 	.who .name {

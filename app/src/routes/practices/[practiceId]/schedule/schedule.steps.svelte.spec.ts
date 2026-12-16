@@ -1,6 +1,6 @@
 /*
  * #2870: Earlier and Later step the applied days, and the bar folds below
- * 42rem. Its own file because the days it steps from are today's, which the
+ * 43rem. Its own file because the days it steps from are today's, which the
  * sibling specs fix at the fixture's September 7.
  */
 import { page as testPage } from 'vitest/browser';
@@ -175,7 +175,7 @@ describe('Earlier and Later (#2870)', () => {
 	});
 });
 
-describe('the bar below 42rem (#2870)', () => {
+describe('the bar below 43rem (#2870)', () => {
 	it('folds Show only and the Doula with Order under one summary, and keeps Days, Earlier, Later, Client and Apply in view', async () => {
 		await setupAt('', { width: 375 });
 
@@ -206,7 +206,7 @@ describe('the bar below 42rem (#2870)', () => {
 		expect(testPage.getByLabelText('Type', { exact: true }).element().checkVisibility()).toBe(false);
 	});
 
-	it('draws everything in the row at 42rem and wider, with no summary', async () => {
+	it('draws everything in the row at 43rem and wider, with no summary', async () => {
 		await setupAt('', { width: 1440 });
 
 		expect(testPage.getByText('More filters and order').element().checkVisibility()).toBe(false);

@@ -546,11 +546,11 @@
 	 */
 	const INSET = 'var(--data-table-cell-inset)';
 	const columns = [
-		{ label: 'Client', accessor: (invoice: PracticeInvoice) => invoice.clientName, grows: true, track: '16ch' },
+		{ label: 'Client', accessor: (invoice: PracticeInvoice) => invoice.clientName, grows: true, track: 'calc(16 * var(--digit-width))' },
 		{
 			label: 'Money',
 			numeric: true,
-			track: `calc(8ch + var(--space-1) + var(--money-state-track) + 2 * ${INSET})`,
+			track: `calc(calc(8.5 * var(--digit-width)) + var(--space-1) + var(--money-state-track) + 2 * ${INSET})`,
 			accessor: (invoice: PracticeInvoice) => `${formatAmount(invoice.amountCents)}, ${invoiceMoneyState(invoice).word}`,
 			content: moneyCell
 		},
@@ -558,7 +558,7 @@
 			// #271: a by-hand Invoice's own per-Practice sequence, or Stripe's
 			// own `number` -- a check "for invoice ___" is matched against this.
 			label: 'Invoice',
-			track: `calc(27ch + 2 * ${INSET})`,
+			track: `calc(calc(27 * var(--digit-width)) + 2 * ${INSET})`,
 			accessor: (invoice: PracticeInvoice) =>
 				`${invoice.reference}, ${kindLabel(invoice.engagementKind)}${billedSpoken(invoice)}${billedLabel(invoice)}`,
 			content: referenceCell
@@ -567,12 +567,12 @@
 			// #2146: the day raised, in the Practice's zone -- the Sent day
 			// the Engagement's own Invoices section shows.
 			label: 'Sent',
-			track: `calc(11ch + 2 * ${INSET})`,
+			track: `calc(calc(11.5 * var(--digit-width)) + 2 * ${INSET})`,
 			accessor: (invoice: PracticeInvoice) => formatCalendarDay(invoice.raisedOn),
 			content: raisedCell
 		},
 		// H2 (ADR-0015): no bare "due", the pregnancy's word on the Clients list.
-		{ label: 'Payment', track: `calc(23ch + 2 * ${INSET})`, accessor: dateText, content: dateCell }
+		{ label: 'Payment', track: `calc(calc(23 * var(--digit-width)) + 2 * ${INSET})`, accessor: dateText, content: dateCell }
 	];
 
 	// #2240: to the Invoice itself in its Engagement's Invoices section,
@@ -817,7 +817,7 @@
 		   says, and the words after them start on one edge too. */
 		.figure {
 			display: inline-block;
-			min-inline-size: 9ch;
+			min-inline-size: calc(9 * var(--digit-width));
 			font-variant-numeric: tabular-nums;
 			text-align: end;
 			vertical-align: bottom;
@@ -847,7 +847,7 @@
 		}
 
 		.totals :global(dt) {
-			min-inline-size: 14ch;
+			min-inline-size: calc(14 * var(--digit-width));
 		}
 
 		.reserve {
@@ -909,7 +909,7 @@
 		   in the column starts at one place whichever word leads it. */
 		.date.tracked {
 			display: inline-grid;
-			grid-template-columns: 11ch auto;
+			grid-template-columns: calc(11 * var(--digit-width)) auto;
 			column-gap: var(--space-1);
 			/* A paid row's empty lead has no baseline, so the day sets the row's. */
 			align-items: baseline;

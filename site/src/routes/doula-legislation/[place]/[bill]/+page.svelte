@@ -127,7 +127,7 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 
 	.ladder {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14ch), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(14 * var(--digit-width))), 1fr));
 		gap: var(--space-4) var(--space-3);
 		padding: 0;
 		list-style: none;
@@ -167,7 +167,7 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 
 	.facts {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22ch), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(22 * var(--digit-width))), 1fr));
 		gap: var(--space-4) var(--space-5);
 	}
 

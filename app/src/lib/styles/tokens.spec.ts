@@ -128,7 +128,7 @@ const textGrounds = [
 	'--color-surface-container',
 	'--color-surface-container-high',
 	'--color-surface-container-highest',
-	'--color-lamp-surface'
+	'--color-primary-container'
 ];
 
 const bodyTextRoles = [
@@ -136,7 +136,6 @@ const bodyTextRoles = [
 	'--color-on-surface-variant',
 	'--color-on-surface-muted',
 	'--color-primary',
-	'--color-lamp',
 	'--color-error',
 	'--color-status',
 	'--color-info',
@@ -229,10 +228,17 @@ describe.each(themes)('%s', (_name, palette) => {
 		}
 	});
 
-	it.each([
+	it.each<[string, string]>([
 		['--color-on-primary', '--color-primary'],
 		['--color-on-primary', '--color-primary-hover'],
-		['--color-on-error', '--color-error']
+		['--color-on-error', '--color-error'],
+		['--color-on-primary-container', '--color-primary-container'],
+		['--color-warning', '--color-warning-container'],
+		['--color-error', '--color-error-container'],
+		['--color-status', '--color-status-container'],
+		...['teal', 'blue', 'green', 'violet', 'olive'].map(
+			(hue) => [`--color-on-person-${hue}`, `--color-person-${hue}`] as [string, string]
+		)
 	])('%s reads at 4.5:1 on %s', (text, fill) => {
 		expect(contrast(palette.get(text)!, palette.get(fill)!)).toBeGreaterThanOrEqual(4.5);
 	});
@@ -244,7 +250,7 @@ describe.each(themes)('%s', (_name, palette) => {
 	});
 });
 
-describe.each(themes.filter(([name]) => name !== 'light'))('%s: the one blue reads as blue', (_name, palette) => {
+describe.each(themes.filter(([name]) => name !== 'light'))('%s: the one mulberry reads as mulberry', (_name, palette) => {
 	it('keeps enough chroma that the primary is not read as the secondary gray', () => {
 		expect(parseOklch(palette.get('--color-primary')!).c).toBeGreaterThanOrEqual(0.09);
 		expect(parseOklch(palette.get('--color-primary-hover')!).c).toBeGreaterThanOrEqual(0.05);

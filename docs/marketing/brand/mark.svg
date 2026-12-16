@@ -8,12 +8,12 @@
 		.baby is `color-primary-hover` and .mother is `color-primary`, in both themes.
 	-->
 	<style>
-		.baby { stroke: oklch(49.9% 0.121 339); }
-		.mother { stroke: oklch(41.2% 0.119 339); }
+		.baby { stroke: oklch(50% 0.155 354); }
+		.mother { stroke: oklch(43.9% 0.144 354); }
 
 		@media (prefers-color-scheme: dark) {
-			.baby { stroke: oklch(90% 0.08 341); }
-			.mother { stroke: oklch(84% 0.116 341); }
+			.baby { stroke: oklch(85% 0.085 350); }
+			.mother { stroke: oklch(78.8% 0.111 350); }
 		}
 	</style>
 	<path class="baby" d="M100 160a32 32 0 0 1 64 0" />

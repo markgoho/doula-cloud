@@ -603,6 +603,7 @@
 
 		.decision p {
 			max-inline-size: var(--measure);
+			overflow-wrap: anywhere;
 		}
 
 		.decision-title {

@@ -53,7 +53,7 @@ column, so nothing here needs a media query (ADR-0024).
 <style>
 	.bill {
 		display: grid;
-		grid-template-columns: 8ch minmax(0, 1fr);
+		grid-template-columns: calc(8 * var(--digit-width)) minmax(0, 1fr);
 		gap: var(--space-1) var(--space-4);
 		padding-block: var(--space-4);
 		border-block-start: var(--border-thin) solid var(--color-outline-variant);
