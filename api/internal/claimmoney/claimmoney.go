@@ -12,9 +12,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
@@ -114,8 +116,27 @@ func decodeCursor(raw string) (cursor, bool) {
 // zone ($2).
 const paymentDay = `COALESCE(p.paid_on, (p.received_at AT TIME ZONE $2)::date)`
 
-// payerLabel is the payer a payment is labeled by, as the remittance spelled it.
+// payerLabel is the payer as the remittance spelled it. It is kept as it
+// arrived, and is shown only for a payment whose payer is not ours to name.
 const payerLabel = `COALESCE(NULLIF(p.payer_name, ''), '` + unnamedPayer + `')`
+
+// withPayer joins each payment to our name for the payer its Claim was filed
+// to (pid.ours): the one payer the version's lines name, found in the rates
+// file. It is null when the lines name two payers, or one the file does not
+// hold, and the remittance's own spelling stands then.
+var withPayer = sync.OnceValue(func() string {
+	var known []string
+	for _, payer := range payerrates.Must().Payers {
+		known = append(known, "('"+quote(payer.ID)+"', '"+quote(payer.Name)+"')")
+	}
+	return `
+  LEFT JOIN LATERAL (SELECT v.name AS ours
+                       FROM (SELECT CASE WHEN COUNT(DISTINCT l.payer_id) = 1 THEN MIN(l.payer_id) END AS id
+                               FROM claim_lines l WHERE l.version_id = p.version_id) one
+                       JOIN (VALUES ` + strings.Join(known, ", ") + `) v(id, name) ON v.id = one.id) pid ON true`
+})
+
+func quote(s string) string { return strings.ReplaceAll(s, "'", "''") }
 
 // inPeriod is the period's test on a payment's day, with its bounds as $3, $4.
 const inPeriod = `($3::date IS NULL OR (` + paymentDay + ` >= $3::date AND ` + paymentDay + ` <= $4::date))`
@@ -161,23 +182,29 @@ func Handler() http.Handler {
 	})
 }
 
-const depositsQuery = `
-SELECT p.trace_number, MIN(` + paymentDay + `)::text, MIN(` + payerLabel + `), SUM(p.paid_cents)
-  FROM claim_payments p
+func depositsQuery() string {
+	return `
+SELECT p.trace_number, MIN(` + paymentDay + `)::text,
+       CASE WHEN COUNT(*) = COUNT(pid.ours) AND COUNT(DISTINCT pid.ours) = 1 THEN MIN(pid.ours) ELSE MIN(` + payerLabel + `) END,
+       SUM(p.paid_cents)
+  FROM claim_payments p` + withPayer() + `
  WHERE ` + moves + `
  GROUP BY p.trace_number
 HAVING $5::date IS NULL OR (MIN(` + paymentDay + `), p.trace_number) < ($5::date, $6::text)
  ORDER BY MIN(` + paymentDay + `) DESC, p.trace_number DESC
  LIMIT $7`
+}
 
 const totalsQuery = `
 SELECT COALESCE(SUM(p.paid_cents), 0), COUNT(DISTINCT p.trace_number) FROM claim_payments p WHERE ` + moves
 
-const payersQuery = `
-SELECT ` + payerLabel + `, SUM(p.paid_cents), COUNT(DISTINCT p.claim_id)
-  FROM claim_payments p
+func payersQuery() string {
+	return `
+SELECT COALESCE(pid.ours, ` + payerLabel + `), SUM(p.paid_cents), COUNT(DISTINCT p.claim_id)
+  FROM claim_payments p` + withPayer() + `
  WHERE ` + moves + `
  GROUP BY 1 ORDER BY 2 DESC, 1`
+}
 
 const claimsQuery = `
 SELECT p.trace_number, p.claim_id, c.engagement_id, cl.given_name, cl.preferred_name, cl.family_name,
@@ -199,7 +226,7 @@ func read(ctx context.Context, tx *sql.Tx, practiceID, zone string, per period, 
 		cutTrace = sql.NullString{String: after.trace, Valid: true}
 	}
 	resp := Response{Deposits: []Deposit{}, Payers: []PayerTotal{}}
-	rows, err := tx.QueryContext(ctx, depositsQuery, practiceID, zone, per.from, per.to, cutDay, cutTrace, pageSize+1)
+	rows, err := tx.QueryContext(ctx, depositsQuery(), practiceID, zone, per.from, per.to, cutDay, cutTrace, pageSize+1)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return resp, fmt.Errorf("claimmoney: deposits: %w", err)
@@ -240,7 +267,7 @@ func read(ctx context.Context, tx *sql.Tx, practiceID, zone string, per period, 
 }
 
 func readPayers(ctx context.Context, tx *sql.Tx, practiceID, zone string, per period, resp *Response) error {
-	rows, err := tx.QueryContext(ctx, payersQuery, practiceID, zone, per.from, per.to)
+	rows, err := tx.QueryContext(ctx, payersQuery(), practiceID, zone, per.from, per.to)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("claimmoney: payers: %w", err)
