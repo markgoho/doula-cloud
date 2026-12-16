@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import type { HoleTarget } from '#lib/availableDoulas.js';
 import AvailableDoulasDrawer from './AvailableDoulasDrawer.svelte';
 
+// jscpd:ignore-start -- the style-guide page declares the same hole and Staff member, which a spec cannot import from a route
 const hole: HoleTarget = {
 	practiceId: 'p',
 	timeZone: 'America/New_York',
@@ -26,6 +27,7 @@ const member = (staffId: string, name: string, employmentType: string) => ({
 	workStateReportedAt: '',
 	hasNpi: false
 });
+// jscpd:ignore-end
 
 const ok = (body: unknown) => Response.json(body, { status: 200 });
 

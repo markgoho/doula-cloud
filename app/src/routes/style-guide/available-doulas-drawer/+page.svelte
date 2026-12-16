@@ -23,6 +23,7 @@
 
 	let isOpen = $state(true);
 
+	// jscpd:ignore-start -- the spec declares the same hole and Staff member
 	const hole: HoleTarget = {
 		practiceId: 'practice',
 		timeZone: 'America/New_York',
@@ -45,6 +46,7 @@
 		workStateReportedAt: '',
 		hasNpi: false
 	});
+	// jscpd:ignore-end
 
 	const busy = (staffId: string) => ({
 		engagementId: `birth-${staffId}`,

@@ -222,6 +222,7 @@
 			font-weight: var(--font-weight-semibold);
 		}
 
+		/* jscpd:ignore-start -- the drawer demo page draws the same pick list rows (ADR-0077) */
 		.people {
 			display: grid;
 			gap: var(--space-3);
@@ -246,6 +247,7 @@
 		.name {
 			font-weight: var(--font-weight-semibold);
 		}
+		/* jscpd:ignore-end */
 
 		.fact {
 			color: var(--color-on-surface-variant);
