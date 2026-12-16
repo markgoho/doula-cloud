@@ -104,6 +104,28 @@ func TestAwaitingReplyHandler_CountsEveryMessageWhenStaffNeverReplied(t *testing
 	}
 }
 
+// TestAwaitingReplyHandler_SaysTheDueDayOfABirthUnderWay proves the due day
+// the Overview turns into weeks along: a birth carries it, a postpartum
+// Engagement does not.
+func TestAwaitingReplyHandler_SaysTheDueDayOfABirthUnderWay(t *testing.T) {
+	e := newEnv(t)
+
+	birth := e.waitingEngagement("Hello?", fixture.DueDate("2027-01-04"))
+	postpartum := e.waitingEngagement("Hello?", fixture.Kind(fixture.KindPostpartum), fixture.DueDate("2027-01-04"))
+
+	got := e.awaiting("")
+	byID := map[string]*string{}
+	for _, item := range got.Items {
+		byID[item.EngagementID] = item.DueDate
+	}
+	if due := byID[birth.ID]; due == nil || *due != "2027-01-04" {
+		t.Fatalf("birth DueDate = %v, want 2027-01-04", due)
+	}
+	if due := byID[postpartum.ID]; due != nil {
+		t.Fatalf("postpartum DueDate = %v, want none", *due)
+	}
+}
+
 // TestAwaitingReplyHandler_ContractorSeesOnlyHerAttachedEngagements is
 // #455's own security boundary: "a contractor doula cannot see an entry
 // for an Engagement she is not attached to" -- the same

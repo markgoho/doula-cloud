@@ -30,7 +30,6 @@
 
 	const reference = $derived({ practiceId, engagementId });
 	let messages = $state<Message[]>([]);
-	let hasMore = $state(false);
 	let isLoaded = $state(false);
 	let error = $state('');
 	let attachmentPreviewURLs = $state<Record<string, string>>({});
@@ -51,7 +50,6 @@
 		try {
 			const loaded = await loadMessagesPage<Message>(apiFetchWithSession, reference, '');
 			messages = loaded.items;
-			hasMore = loaded.hasMore;
 			isLoaded = true;
 			await refreshPreviews(messages);
 		} catch {
@@ -94,7 +92,7 @@
 			{timeZone}
 			messages={sinceLastReply}
 			{error}
-			{hasMore}
+			hasMore={false}
 			isLoadingOlder={false}
 			onLoadOlder={() => {}}
 			onSend={send}

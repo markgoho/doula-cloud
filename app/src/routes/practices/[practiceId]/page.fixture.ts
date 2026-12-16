@@ -295,6 +295,7 @@ function respondForPopulatedPractice(path: string): Response {
 					clientId: 'client-1',
 					clientName: 'Anne-Marie Ochieng-Whitfield',
 					reference: 'INV-0001',
+					status: 'open',
 					amountCents: 1_500_000,
 					raisedOn: '2026-06-01',
 					dueOn: '2026-06-15',

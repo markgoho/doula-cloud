@@ -5,11 +5,10 @@
 	 * it after First Value, her first Staff Invitation, and Stripe
 	 * connected; the BFF decides when.
 	 *
-	 * It says what the second step is in two lines, and has one link, to
-	 * enrollment. Why an Owner has one, and the five acts that need it,
-	 * sit behind "What needs it" (#2571): on a phone the open explanation
-	 * filled the first screen and pushed Who is free tonight below it. It is no checklist and reads no use of hers
-	 * (ADR-0046 P5). She can close it (ADR-0043: a notice she cannot close
+	 * It is one quiet row: a name, one link to enrollment and a close
+	 * (ADR-0077: no paragraph in the app). The five acts that need a second
+	 * factor each say so on their own screens (`SecondFactorNeeded`). It is no
+	 * checklist and reads no use of hers (ADR-0046 P5). She can close it (ADR-0043: a notice she cannot close
 	 * is the product chasing her); the close is the caller's, because the
 	 * BFF keeps it.
 	 *
@@ -20,11 +19,9 @@
 	 */
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Details from '#lib/components/atoms/Details.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Text from '#lib/components/atoms/Text.svelte';
 
 	interface Properties {
 		/**
@@ -58,32 +55,15 @@
 </script>
 
 <section aria-labelledby={headingId}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-	<stack-l space="var(--space-3)">
+	<stack-l space="var(--space-2)">
 		<Heading level={2} variant="card" id={headingId} text="Add a second step when you sign in" />
-		<Text
-			text="After your password, you type a code from an app on your phone. Then a stolen password is not enough to get into your account."
-		/>
 		{#if error}
 			<Notice variant="error" message={error} />
 		{/if}
-		<cluster-l space="var(--space-3)" align="center">
+		<div class="acts">
 			<Link {href} label="Set up two-factor authentication" />
-			<Button variant="secondary" label="Close" loading={isClosing} onClick={handleClose} />
-		</cluster-l>
-		<Details summary="What needs it">
-			<stack-l space="var(--space-3)">
-				<Text
-					text="As a Practice Owner, you can see every Client's records and decide who gets in. You need two-factor authentication before you can:"
-				/>
-				<ul class="prose-list">
-					<li>download all of your Practice's data</li>
-					<li>delete your Practice</li>
-					<li>erase a Client's records</li>
-					<li>help a Staff member who is locked out get back in</li>
-					<li>make two-factor authentication a must for all your Staff</li>
-				</ul>
-			</stack-l>
-		</Details>
+			<Button variant="text" label="Close" loading={isClosing} onClick={handleClose} />
+		</div>
 	</stack-l>
 </section>
 
@@ -97,13 +77,17 @@
 			background-color: var(--color-surface-container);
 		}
 
-		ul {
-			margin: 0;
-			padding-inline-start: var(--space-6);
-			font-family: var(--font-family-base);
-			font-size: var(--text-body-size);
-			line-height: var(--text-body-leading);
-			color: var(--color-on-surface);
+		.acts {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--space-1) var(--space-3);
+		}
+
+		.acts :global(button) {
+			inline-size: auto;
+			margin-inline-start: auto;
 		}
 	}
 </style>
