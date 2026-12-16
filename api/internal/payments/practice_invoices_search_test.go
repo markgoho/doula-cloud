@@ -122,7 +122,7 @@ func TestListPracticeInvoicesHandler_SearchNarrowsAView(t *testing.T) {
 	if got := rowIDs(unpaid.Items); strings.Join(got, ",") != late+","+notYet {
 		t.Fatalf("unpaid = %v, want [%s %s] (payment due first)", got, late, notYet)
 	}
-	overdue := e.searchInvoices(payments.PracticeInvoicesListRequest{View: "overdue", Search: harper})
+	overdue := e.searchInvoices(payments.PracticeInvoicesListRequest{View: viewOverdue, Search: harper})
 	if got := rowIDs(overdue.Items); strings.Join(got, ",") != late {
 		t.Fatalf("overdue = %v, want [%s]", got, late)
 	}

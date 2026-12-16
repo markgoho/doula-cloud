@@ -52,10 +52,10 @@ func TestListPracticeInvoicesHandler_GroupsSplitTheBook(t *testing.T) {
 	off := seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_off", "uncollectible", 1000, now.Add(-4*time.Hour))
 
 	want := map[string][]string{
-		"overdue": {late, later},
-		"owed":    {soon},
-		"paid":    {paid},
-		"closed":  {void, off},
+		viewOverdue: {late, later},
+		"owed":      {soon},
+		"paid":      {paid},
+		"closed":    {void, off},
 	}
 	for view, ids := range want {
 		t.Run(view, func(t *testing.T) {

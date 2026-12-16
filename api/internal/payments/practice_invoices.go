@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -432,6 +433,10 @@ func (n invoiceNarrowing) needsCutoff() bool {
 // one that decides. Nothing is stored, nothing is swept, and no webhook
 // is involved -- Stripe emits no event when a due date passes, so this
 // comparison is still the only thing that can be true at every instant.
+func isSet(query url.Values, name string) bool {
+	return query.Get(name) == "true"
+}
+
 func narrowingFor(r *http.Request) invoiceNarrowing {
 	query := r.URL.Query()
 	switch {
