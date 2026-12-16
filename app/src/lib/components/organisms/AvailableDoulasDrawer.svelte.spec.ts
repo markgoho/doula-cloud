@@ -114,35 +114,27 @@ describe('AvailableDoulasDrawer', () => {
 		await expect.element(page.getByRole('button', { name: 'Put on call, Beta Doula' })).toBeVisible();
 	});
 
-	it('keeps the list of the days asked last when an earlier read lands late', async () => {
+	it.each([
+		['landed', (index: number) => ok(index === 0 ? { members: [member('stale', 'Stale Doula', 'employee')], invitations: { items: [], hasMore: false } } : roster())],
+		['failed', () => new Response('{}', { status: 500 })]
+	])('keeps the days asked last when an earlier read %s late', async (_how, early) => {
 		const answers: ((value: Response) => void)[] = [];
-		const fetcher = vi.fn(() => new Promise<Response>((resolve) => {
-			answers.push(resolve);
-		}));
+		const fetcher = vi.fn(
+			() =>
+				new Promise<Response>((resolve) => {
+					answers.push(resolve);
+				})
+		);
 		const { rerender } = await render(AvailableDoulasDrawer, { open: true, hole, fetcher });
 		await vi.waitFor(() => expect(answers.length).toBe(2));
 		await rerender({ hole: { ...hole, clientName: 'Dana Pruitt' } });
 		await vi.waitFor(() => expect(answers.length).toBe(4));
 		for (const [index, resolve] of answers.entries()) {
-			resolve(ok(index === 0 ? { members: [member('stale', 'Stale Doula', 'employee')], invitations: { items: [], hasMore: false } } : roster()));
-		}
-		await expect.element(page.getByRole('dialog', { name: 'Dana Pruitt' })).toBeVisible();
-		await expect.element(page.getByText('Stale Doula')).not.toBeInTheDocument();
-	});
-
-	it('ignores an earlier read that failed late', async () => {
-		const answers: ((value: Response) => void)[] = [];
-		const fetcher = vi.fn(() => new Promise<Response>((resolve) => {
-			answers.push(resolve);
-		}));
-		const { rerender } = await render(AvailableDoulasDrawer, { open: true, hole, fetcher });
-		await vi.waitFor(() => expect(answers.length).toBe(2));
-		await rerender({ hole: { ...hole, clientName: 'Dana Pruitt' } });
-		await vi.waitFor(() => expect(answers.length).toBe(4));
-		for (const [index, resolve] of answers.entries()) {
-			resolve(index < 2 ? new Response('{}', { status: 500 }) : ok(index === 2 ? { members: [], invitations: { items: [], hasMore: false } } : roster()));
+			if (index < 2) resolve(early(index));
+			else resolve(ok(index === 2 ? { members: [], invitations: { items: [], hasMore: false } } : roster()));
 		}
 		await expect.element(page.getByText('No Doula is available for these days.')).toBeVisible();
+		await expect.element(page.getByText('Stale Doula')).not.toBeInTheDocument();
 	});
 
 	it('says when nobody is free', async () => {
