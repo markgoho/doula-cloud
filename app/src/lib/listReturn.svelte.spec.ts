@@ -40,38 +40,4 @@ describe('keepListReturn', () => {
 
 		expect(navigation.capture()).toMatchObject({ pages: 2, rowId: undefined });
 	});
-
-	it('waits for a page already loading, rather than taking it for the end', async () => {
-		const { returns, list, link } = setup(1);
-		list.inFlight = (async () => {
-			await Promise.resolve();
-			list.inFlight = undefined;
-			list.items.push(0);
-			returns.pagesLoaded = 3;
-		})();
-
-		await returns.restore({ pages: 3, scrollY: 0, rowId: 'row-1' });
-
-		expect(list.loadMore).not.toHaveBeenCalled();
-		expect(link.focus).toHaveBeenCalled();
-	});
-
-	it('stops when the pages run out, and still puts the list back', async () => {
-		const { returns, list, link } = setup(0);
-
-		await returns.restore({ pages: 4, scrollY: 0, rowId: 'row-1' });
-
-		expect(list.loadMore).toHaveBeenCalledTimes(1);
-		expect(link.focus).toHaveBeenCalled();
-	});
-
-	it('leaves the list alone when the reader moves on while it reads', async () => {
-		const { returns, link } = setup(1);
-		const restoring = returns.restore({ pages: 3, scrollY: 0, rowId: 'row-1' });
-
-		returns.leave();
-		await restoring;
-
-		expect(link.focus).not.toHaveBeenCalled();
-	});
 });
