@@ -8,7 +8,7 @@ import { appendFileSync, readFileSync } from 'node:fs'; // node-import:ignore: a
 import path from 'node:path'; // node-import:ignore: path.posix.dirname/join/normalize; Bun has no path API
 import { runOrThrow } from '../.claude/hooks/run.ts';
 
-export const JOBS = ['api', 'app', 'ops', 'seed'] as const;
+export const JOBS = ['api', 'app', 'ops', 'seed', 'site'] as const;
 export type Job = (typeof JOBS)[number];
 export type Affected = Record<Job, boolean>;
 
@@ -18,7 +18,6 @@ const ALL: readonly Job[] = JOBS;
 // builds, so a change in them affects a gated job only through a reference.
 const UNGATED_TREES = [
   'docs/',
-  'site/',
   'scripts/',
   '.claude/',
   '.impeccable/',
@@ -46,6 +45,7 @@ const SCANNED_TREES: Record<string, Job> = {
   'api/': 'api',
   'app/': 'app',
   'ops/': 'ops',
+  'site/': 'site',
 };
 
 const SCANNED_EXTENSIONS = /\.(ts|js|mjs|cjs|svelte|go|json|yaml|yml|toml|sh)$/;
@@ -61,10 +61,11 @@ export function ownJobs(file: string): readonly Job[] {
   if (!file.includes('/')) return file.endsWith('.md') ? [] : ALL;
   if (file.startsWith('api/')) return ['api', 'app', 'ops', 'seed'];
   if (file.startsWith('ops/')) return ['ops'];
+  if (file.startsWith('site/')) return ['site'];
   if (file.startsWith('app/')) {
     const jobs: Job[] = ['app'];
     if (file === 'app/package.json' || file === 'app/bun.lock')
-      jobs.push('ops');
+      jobs.push('ops', 'site');
     if (startsWithAny(file, SEED)) jobs.push('seed');
     return jobs;
   }
@@ -161,6 +162,7 @@ function widen(target: string, from: string): string {
   }
   if (!/\.(ts|js|mjs|cjs|svelte|css)$/.test(target)) return target;
   const segments = target.split('/');
+  if (segments.length < 3) return target;
   return segments.length >= 4
     ? segments.slice(0, 3).join('/') + '/'
     : path.posix.dirname(target) + '/';
@@ -262,6 +264,7 @@ const CI_JOBS: Record<string, Job | undefined> = {
   app: 'app',
   ops: 'ops',
   seed: 'seed',
+  site: 'site',
 };
 
 export function ciJobBlocks(ciYml: string): Map<string, string> {
