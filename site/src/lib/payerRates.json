@@ -286,12 +286,22 @@
           ]}
       ],
       "pools": [],
-      "sources": [
-        {"url": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/publication/attachments/Transmittal%2025-36%20-%20Medicaid%20Doula%20Services%20Rate%20Change%20CY2026.pdf", "title": "Transmittal 25-36, CY 2026 Medicaid Doula Service Rates", "checked": "2026-12-12"},
-        {"url": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf", "title": "Medicaid Doula Provider Manual", "checked": "2026-12-12"}
+      "unmodeled": [
+        {"text": "Up to 12 visits in all across pregnancy, birth and the six months after, and one of them may be the doula consultation. Each visit is paid as one visit however long it lasts.", "source": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf"},
+        {"text": "A postpartum visit is at most 24 units, which is 6 hours.", "source": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf"},
+        {"text": "The incentive is billed only after the client has had her obstetric postpartum visit, 7 to 84 days after the birth, and the doula has done at least one postpartum visit.", "source": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2026-12-31"
+      "claimSources": [
+        {"url": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf", "title": "Medicaid Doula Provider Manual, reimbursement and billing", "checked": "2026-12-15"}
+      ],
+      "sources": [
+        {"url": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/publication/attachments/Transmittal%2025-36%20-%20Medicaid%20Doula%20Services%20Rate%20Change%20Effective%20January%201%2C%202026.pdf", "title": "Transmittal 25-36, CY 2026 Medicaid Doula Service Rates, dated 2025-12-29", "checked": "2026-12-15"},
+        {"url": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf", "title": "Medicaid Doula Provider Manual, last updated 2026-08-25, still prints CY 2026 rates", "checked": "2026-12-15"},
+        {"url": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Doula%20FAQ%20%5BPDF%20RESOURCE%5D.pdf", "title": "Doula FAQ, prints the 2026 rates and says they change every year", "checked": "2026-12-15"},
+        {"url": "https://dhcf.dc.gov/publications", "title": "DHCF publications, newest transmittal 26-29 of 2026-11-25, none for doula services", "checked": "2026-12-15"}
+      ],
+      "checkedOn": "2026-12-15",
+      "recheckBy": "2027-01-15"
     },
     {
       "id": "medicaid-fl",
