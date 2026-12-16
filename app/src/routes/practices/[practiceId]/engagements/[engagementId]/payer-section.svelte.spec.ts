@@ -82,7 +82,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		await expect.element(page.getByRole('alert')).toBeVisible();
 	});
 
-	it('tells the screen once a Payer is recorded, so what depends on it reads again (#3579)', async () => {
+	it('records a Payer from a date, and tells the screen so what depends on it reads again (#3579)', async () => {
 		const onRecorded = vi.fn();
 		await setup({
 			onRecorded,
@@ -99,26 +99,10 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		await page.getByRole('button', { name: 'Record who pays' }).click();
 
 		await expect.element(page.getByText('New York Medicaid recorded from Apr 23, 2027.')).toBeVisible();
-		expect(onRecorded).toHaveBeenCalledTimes(1);
-	});
-
-	it('records a Payer from a date', async () => {
-		await setup({
-			respond: (path, init) => (init?.method === 'POST' ? jsonResponse({ ...open, effectiveFrom: '2027-04-23' }, 201) : undefined)
-		});
-
-		await page.getByRole('button', { name: 'Record who pays' }).click();
-		await page.getByRole('radio', { name: 'Medicaid', exact: true }).click();
-		await page.getByLabelText('State').selectOptions('NY');
-		await page.getByLabelText('Member ID').fill('AB12345C');
-		await page.getByRole('radio', { name: 'Female' }).click();
-		await enterDate('4', '23', '2027');
-		await page.getByRole('button', { name: 'Record who pays' }).click();
-
-		await expect.element(page.getByText('New York Medicaid recorded from Apr 23, 2027.')).toBeVisible();
 		const [path, init] = writes()[0]!;
 		expect(path).toBe('/api/practices/practice-1/engagements/engagement-1/payer-periods');
 		expect(JSON.parse(init.body)).toEqual({ kind: 'medicaid_ffs', jurisdiction: 'NY', plan: '', memberId: 'AB12345C', sex: 'F', effectiveFrom: '2027-04-23' });
+		expect(onRecorded).toHaveBeenCalledTimes(1);
 	});
 
 	it('names a date that is not a date without asking the server', async () => {
