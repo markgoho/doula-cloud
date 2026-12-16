@@ -1,0 +1,90 @@
+<script lang="ts">
+	/*
+	 * The Doulas who could take some days, one row each: an avatar, a name,
+	 * the one fact that decides it, and the act. An employee is put on call;
+	 * a contractor is sent an Offer. The drawer lists them plain; a record
+	 * draws them as tinted rows under its gap in cover. One list, so the two
+	 * cannot say it differently.
+	 */
+	import type { AvailableDoula } from '#lib/availableDoulas.js';
+	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import Button from '#lib/components/atoms/Button.svelte';
+
+	interface Properties {
+		doulas: readonly AvailableDoula[];
+		onPut: (doula: AvailableDoula) => void;
+		onOffer: (doula: AvailableDoula) => void;
+		busyId?: string;
+		isTinted?: boolean;
+	}
+
+	let { doulas, onPut, onOffer, busyId = '', isTinted = false }: Properties = $props();
+</script>
+
+<ul class="people" class:tinted={isTinted}>
+	{#each doulas as doula, index (doula.staffId)}
+		<li>
+			<Avatar firstName={doula.name.split(' ', 1)[0]!} lastName={doula.name.split(' ').slice(1).join(' ')} personId={doula.staffId} size="md" />
+			<span class="who">
+				<span class="name">{doula.name}</span>
+				<span class="fact">{doula.why}</span>
+			</span>
+			{#if doula.isContractor}
+				<Button label="Send an Offer" variant="secondary" size="sm" ariaLabel="Send an Offer, {doula.name}" onClick={() => onOffer(doula)} />
+			{:else}
+				<Button
+					label="Put on call"
+					variant={index === 0 ? 'primary' : 'secondary'}
+					size="sm"
+					ariaLabel="Put on call, {doula.name}"
+					loading={busyId === doula.staffId}
+					disabled={busyId !== '' && busyId !== doula.staffId}
+					onClick={() => onPut(doula)}
+				/>
+			{/if}
+		</li>
+	{/each}
+</ul>
+
+<style>
+	@layer components {
+		.people {
+			display: grid;
+			gap: var(--space-3);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.people li {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			align-items: center;
+			gap: var(--space-3);
+		}
+
+		.tinted {
+			gap: var(--space-2);
+		}
+
+		.tinted li {
+			padding: var(--space-3) var(--space-4);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+		}
+
+		.who {
+			display: grid;
+			min-inline-size: 0;
+			overflow-wrap: anywhere;
+		}
+
+		.name {
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.fact {
+			color: var(--color-on-surface-variant);
+		}
+	}
+</style>

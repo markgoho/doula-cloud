@@ -84,6 +84,10 @@
 		order given, instead of being a pane its own address opens.
 		*/
 		isHome?: boolean;
+		/**
+		With `recordPage`: a fact or a link at the end of the heading's line, such as the time a gap in cover runs.
+		*/
+		aside?: Snippet;
 	}
 
 	/**
@@ -393,7 +397,10 @@
 					heading.scrollIntoView({ block: 'start' });
 				}
 			} else {
-				splitElement?.querySelector<HTMLElement>(`a[href="#${CSS.escape(String(previous))}"]`)?.focus();
+				const link = splitElement?.querySelector<HTMLElement>(`a[href="#${CSS.escape(String(previous))}"]`);
+				const more = link?.closest('details');
+				if (more) more.open = true;
+				link?.focus();
 			}
 		});
 	});
@@ -751,9 +758,16 @@
 								{#each sections as section (section.heading)}
 									{@const id = anchorId(section.heading)}
 									{@const isShown = section.isHome ? !isPaneOpen : id === pickedId}
-									<section {id} aria-labelledby="{id}-heading" data-width={section.width ?? 'measure'} data-caps-cards={section.capsCards ? '' : undefined} hidden={isShown ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+									<section {id} aria-labelledby="{id}-heading" data-width={section.width ?? 'measure'} data-home={section.isHome ? '' : undefined} data-caps-cards={section.capsCards ? '' : undefined} hidden={isShown ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 										<stack-l space="var(--space-4)">
-											<Heading level={2} variant="section" text={section.heading} id="{id}-heading" />
+											{#if section.aside}
+												<div class="heading-line">
+													<Heading level={2} variant="section" text={section.heading} id="{id}-heading" />
+													{@render section.aside()}
+												</div>
+											{:else}
+												<Heading level={2} variant="section" text={section.heading} id="{id}-heading" />
+											{/if}
 											{@render section.content()}
 										</stack-l>
 									</section>
@@ -1206,19 +1220,31 @@
 			max-inline-size: var(--pane-measure);
 		}
 
+		.rp-main section[data-home] > stack-l {
+			--pane-measure: 100rem; /* tokens:ignore -- no cap: a reading measure is for a pane of forms and prose, not the page the record leads with. */
+		}
+
+		.heading-line {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			justify-content: space-between;
+			gap: var(--space-1) var(--space-4);
+		}
+
 		.rp-main section[data-caps-cards] > stack-l > :global(.cards) {
 			max-inline-size: var(--measure);
 		}
 
 		/*
 		 * 60rem is the floor of two columns, not a device: the main column's
-		 * 34rem reading measure, the gap, and a card of 22rem. A container
+		 * 34rem reading measure, the gap, and a card of 20rem. A container
 		 * query, never the viewport (ADR-0024).
 		 */
 		@container record-page (min-width: 60rem) {
 			.rp-grid {
 				/* tokens:ignore -- the card is as wide as its longest row, a floor for the words and a cap before it reads as a column. */
-				grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+				grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
 				column-gap: var(--space-8);
 			}
 

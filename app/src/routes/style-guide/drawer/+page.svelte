@@ -114,6 +114,7 @@
 </stack-l>
 
 <style>
+	/* jscpd:ignore-start -- the drawer's own rows, drawn here as a plain list */
 	.people {
 		display: grid;
 		gap: var(--space-3);
@@ -138,4 +139,5 @@
 	.fact {
 		color: var(--color-on-surface-variant);
 	}
+	/* jscpd:ignore-end */
 </style>

@@ -46,8 +46,11 @@ export function followTheRecordAddress(goto: (href: string | URL, options?: obje
  */
 export async function openSection(name: string) {
 	const card = testPage.getByRole('complementary', { name: 'Facts' });
+	await expect.element(card.getByRole('link').first()).toBeVisible();
+	const more = card.getByText('More', { exact: true });
+	if (more.elements().length > 0 && !more.element().closest('details')?.open) await more.click();
 	const escaped = name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-	const row = card.getByRole('link', { name: new RegExp(`^${escaped}(,|$)`) });
+	const row = card.getByRole('link', { name: new RegExp(`^${escaped}(,|:|$)`) });
 	if (row.elements().length > 0) await row.click();
 	else pageState.url = new SvelteURL('#' + name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-'), pageState.url);
 	await expect.element(testPage.getByRole('heading', { level: 2, name, exact: true })).toHaveFocus();

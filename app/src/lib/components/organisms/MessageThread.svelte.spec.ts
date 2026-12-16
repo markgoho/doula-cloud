@@ -115,6 +115,13 @@ describe('MessageThread.svelte thread', () => {
 		await expect.element(page.getByRole('textbox')).toBeVisible();
 	});
 
+	it('draws just the reply row when the empty words are empty', async () => {
+		await setup({ messages: [], emptyMessage: '' });
+
+		await expect.element(page.getByRole('textbox')).toBeVisible();
+		expect(page.getByText('No messages yet.').elements()).toHaveLength(0);
+	});
+
 	it('draws no day separator and no rule above the reply row on an empty thread', async () => {
 		const { container } = await setup({ messages: [], emptyMessage: 'No Messages yet.' });
 

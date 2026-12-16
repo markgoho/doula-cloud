@@ -102,6 +102,7 @@
 		/**
 		 * What the thread says when it holds no Message. The Staff record passes
 		 * GLOSSARY's capital ('No Messages yet.'); the portal keeps its own.
+		 * Empty, a thread with no Message draws the reply field alone.
 		 */
 		emptyMessage?: string;
 		/**
@@ -312,7 +313,9 @@
 	{/if}
 
 	{#if messages.length === 0}
-		<EmptyState message={emptyMessage} />
+		{#if emptyMessage}
+			<EmptyState message={emptyMessage} />
+		{/if}
 	{:else}
 		<ul bind:this={list}>
 			{#each entries as { message, day, isRunStart, isRunEnd, when } (message.messageId)}

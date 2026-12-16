@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import type { EngagementOnCall } from '#lib/onCall.js';
+import { barSegmentsOf, barSourceOf, gapCover } from './onCallGap.js';
+
+const ZONE = 'America/New_York';
+const rule = { startRule: 'gestational_week' as const, startWeek: 37, graceDays: 14, overridden: false };
+
+const onCall = (overrides: Partial<EngagementOnCall> = {}): EngagementOnCall => ({
+	window: { start: '2026-12-01', end: '2027-01-30' },
+	rule,
+	doulas: [
+		{ staffId: 'priya', name: 'Priya Raman', onCallFrom: '2026-12-01', onCallTo: '2027-01-03', otherBirthsTonight: 0 },
+		{ staffId: 'bethany', name: 'Bethany Kroll', onCallFrom: '2027-01-04', onCallTo: '2027-01-30', otherBirthsTonight: 0 }
+	],
+	gaps: [],
+	...overrides
+});
+
+const away = {
+	id: 'gap-1',
+	engagementId: 'e',
+	staffId: 'priya',
+	staffName: 'Priya Raman',
+	startsAt: '2026-12-16T23:00:00Z',
+	endsAt: '2026-12-17T15:00:00Z'
+};
+
+describe('gapCover', () => {
+	const now = new Date('2026-12-16T20:00:00Z');
+
+	it('says tonight, from when to when, for a time that has not begun', () => {
+		const cover = gapCover(onCall({ gaps: [away] }), ZONE, '2026-12-16', now);
+
+		expect(cover).toMatchObject({ when: 'Tonight, 6:00pm to Thu Dec 17, 10:00am', start: '2026-12-16', end: '2026-12-17', gapIds: ['gap-1'] });
+	});
+
+	it('says until when for a time that is open now', () => {
+		const cover = gapCover(onCall({ gaps: [away] }), ZONE, '2026-12-16', new Date('2026-12-17T01:00:00Z'));
+
+		expect(cover?.when).toBe('Until Thu Dec 17, 10:00am');
+	});
+
+	it('names no cover for a time somebody covers', () => {
+		const cover = gapCover(onCall({ gaps: [{ ...away, coveringStaffId: 'bethany', coveringStaffName: 'Bethany Kroll' }] }), ZONE, '2026-12-16', now);
+
+		expect(cover).toBeUndefined();
+	});
+
+	it('falls back to the first hole in the bar when no recorded time is behind it', () => {
+		const cover = gapCover(onCall({ doulas: [{ staffId: 'priya', name: 'Priya Raman', onCallFrom: '2026-12-20', onCallTo: '2027-01-03', otherBirthsTonight: 0 }], window: { start: '2026-12-16', end: '2027-01-03' } }), ZONE, '2026-12-16', now);
+
+		expect(cover).toEqual({ when: 'Dec 16 to Dec 19', start: '2026-12-16', end: '2026-12-19', gapIds: [], gaps: [] });
+	});
+
+	it('finds no gap when every day is held', () => {
+		expect(gapCover(onCall(), ZONE, '2026-12-16', now)).toBeUndefined();
+	});
+});
+
+describe('the bar of one birth', () => {
+	it('has no source before the on-call days', () => {
+		expect(barSourceOf(onCall({ window: undefined }))).toBeUndefined();
+		expect(barSegmentsOf(onCall({ window: undefined }), ZONE, '2026-12-16')).toEqual([]);
+	});
+
+	it('skips a Doula with no days of her own', () => {
+		const source = barSourceOf(onCall({ doulas: [{ staffId: 'lena', name: 'Lena', otherBirthsTonight: 0 }] }));
+
+		expect(source?.doulas).toEqual([]);
+	});
+
+	it('draws a segment for each Doula, in the Client\'s hue where one hue is passed', () => {
+		const segments = barSegmentsOf(onCall(), ZONE, '2026-12-16', 'client-1');
+
+		expect(segments.map((segment) => segment.names)).toEqual([['Priya Raman'], ['Bethany Kroll']]);
+		expect(segments.every((segment) => segment.hueId === 'client-1')).toBe(true);
+	});
+});

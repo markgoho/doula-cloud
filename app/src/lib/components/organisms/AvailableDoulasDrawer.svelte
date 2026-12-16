@@ -12,7 +12,7 @@
 	import type { Fetcher } from '#lib/fetcher.js';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import { spanWords } from '#lib/onCallBar.js';
-	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import AvailableDoulaRows from '#lib/components/molecules/AvailableDoulaRows.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -40,10 +40,14 @@
 		One short line under the Client's name: the weeks along, and the due date.
 		*/
 		description?: string;
+		/**
+		Opens on this contractor's Offer form, where a record has already picked her.
+		*/
+		offerTo?: AvailableDoula;
 		onDone?: () => void | Promise<void>;
 	}
 
-	let { open = $bindable(false), hole, fetcher, description, onDone }: Properties = $props();
+	let { open = $bindable(false), hole, fetcher, description, offerTo, onDone }: Properties = $props();
 
 	type Reading = { state: 'reading' } | { state: 'failed' } | { state: 'landed'; doulas: AvailableDoula[] };
 	let reading = $state<Reading>({ state: 'reading' });
@@ -73,7 +77,7 @@
 		const key = ++readKey;
 		untrack(() => {
 			reading = { state: 'reading' };
-			offering = undefined;
+			offering = offerTo;
 			refusal = '';
 			busyId = '';
 		});
@@ -182,30 +186,7 @@
 			{:else if reading.doulas.length === 0}
 				<Text text="No Doula is available for these days." tone="muted" />
 			{:else}
-				<ul class="people">
-					{#each reading.doulas as doula, index (doula.staffId)}
-						<li>
-							<Avatar firstName={doula.name.split(' ', 1)[0]!} lastName={doula.name.split(' ').slice(1).join(' ')} personId={doula.staffId} size="md" />
-							<span class="who">
-								<span class="name">{doula.name}</span>
-								<span class="fact">{doula.why}</span>
-							</span>
-							{#if doula.isContractor}
-								<Button label="Send an Offer" variant="secondary" size="sm" ariaLabel="Send an Offer, {doula.name}" onClick={() => startOffer(doula)} />
-							{:else}
-								<Button
-									label="Put on call"
-									variant={index === 0 ? 'primary' : 'secondary'}
-									size="sm"
-									ariaLabel="Put on call, {doula.name}"
-									loading={busyId === doula.staffId}
-									disabled={busyId !== '' && busyId !== doula.staffId}
-									onClick={() => put(doula)}
-								/>
-							{/if}
-						</li>
-					{/each}
-				</ul>
+				<AvailableDoulaRows doulas={reading.doulas} {busyId} onPut={put} onOffer={startOffer} />
 				{#if refusal}
 					<Notice message={refusal} variant="error" />
 				{/if}
@@ -227,38 +208,6 @@
 		.days {
 			color: var(--color-warning);
 			font-weight: var(--font-weight-semibold);
-		}
-
-		/* jscpd:ignore-start -- the drawer demo page draws the same pick list rows (ADR-0077) */
-		.people {
-			display: grid;
-			gap: var(--space-3);
-			margin: 0;
-			padding: 0;
-			list-style: none;
-		}
-
-		.people li {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-3);
-		}
-
-		.who {
-			display: grid;
-			flex: 1 1 7rem;
-			min-inline-size: 0;
-			overflow-wrap: break-word;
-		}
-
-		.name {
-			font-weight: var(--font-weight-semibold);
-		}
-		/* jscpd:ignore-end */
-
-		.fact {
-			color: var(--color-on-surface-variant);
 		}
 
 		.actions {

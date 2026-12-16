@@ -51,7 +51,7 @@
 {:else}
 	<RecordDetail
 		title={knownName(page.params.engagementId!) ?? ''}
-		pendingUnderTitle="37 weeks, due Jan 1, 2027"
+		pendingUnderTitle="37 weeks, due Jan 1"
 		pendingUnderTitleAct="Change"
 		statusLine={loadingCard}
 		loadingActions={message}
