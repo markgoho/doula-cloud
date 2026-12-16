@@ -6,17 +6,15 @@ import DoorLink from './DoorLink.svelte';
 
 interface SetupOptions {
 	variant?: 'primary' | 'secondary';
-	lastUsed?: boolean;
 }
 
-async function setup({ variant, lastUsed }: SetupOptions = {}) {
+async function setup({ variant }: SetupOptions = {}) {
 	const onClick = vi.fn((event: MouseEvent) => event.preventDefault());
 	await render(DoorLink, {
 		href: '/login',
 		label: 'Staff sign in',
 		description: 'For doulas and practice owners.',
 		variant,
-		lastUsed,
 		onClick
 	});
 	return { link: page.getByRole('link'), onClick };
@@ -63,28 +61,11 @@ describe('DoorLink', () => {
 		expect(style.outlineWidth).toBe('2px');
 	});
 
-	// The arrow marks the one primary door; the bordered doors carry none.
-	it('draws the arrow on the primary door only', async () => {
-		const primary = await setup({ variant: 'primary' });
-		expect(primary.link.element().querySelector('svg')).not.toBeNull();
-	});
-
-	// The lamp (the surface brief for `/`): the state is a line of text
-	// heard after the description, never color alone.
-	it('says it was used last on this device, after its line', async () => {
-		const { link } = await setup({ lastUsed: true });
-
-		await expect.element(page.getByText('Last used on this device')).toBeVisible();
-		await expect.element(link).toHaveAccessibleName('Staff sign in');
-		await expect
-			.element(link)
-			.toHaveAccessibleDescription('For doulas and practice owners. Last used on this device');
-	});
-
-	it('says nothing about last use on a door this device has not used', async () => {
-		await setup();
-
-		await expect.element(page.getByText('Last used on this device')).not.toBeInTheDocument();
+	it.each(['primary', 'secondary'] as const)('draws the arrow on a %s door', async (variant) => {
+		const { link } = await setup({ variant });
+		// querySelector, case 2 of svelte-tests.md: the arrow is decorative,
+		// aria-hidden, and has no role or name for an accessible query.
+		expect(link.element().querySelector('svg')).not.toBeNull();
 	});
 
 	it('reports a press to its caller', async () => {
@@ -93,12 +74,5 @@ describe('DoorLink', () => {
 		await link.click();
 
 		expect(onClick).toHaveBeenCalledOnce();
-	});
-
-	it('draws no arrow on a bordered door', async () => {
-		const { link } = await setup({ variant: 'secondary' });
-		// querySelector, case 2 of svelte-tests.md: the arrow is decorative,
-		// aria-hidden, and has no role or name for an accessible query.
-		expect(link.element().querySelector('svg')).toBeNull();
 	});
 });

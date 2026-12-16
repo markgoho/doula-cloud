@@ -90,6 +90,11 @@
 		 * `Continue`, or the one button that saves (`Save and continue`).
 		 */
 		actions: Snippet;
+		/**
+		 * Sets the page in a calm panel on the ground, for the screens a
+		 * person meets before there is a Practice around them (ADR-0077).
+		 */
+		isPaneled?: boolean;
 	}
 
 	let {
@@ -103,7 +108,8 @@
 		hint,
 		error,
 		content,
-		actions
+		actions,
+		isPaneled = false
 	}: Properties = $props();
 
 	const pageId = $props.id();
@@ -151,6 +157,8 @@
 			<stack-l space="var(--space-field)">
 				<BackLink href={backHref} />
 
+				<div class:panel={isPaneled}>
+				<stack-l space="var(--space-field)">
 				<!-- After the back link and before the question: the back link
 				     is where the reader came from, the journey is where they
 				     are, and the question is what is being asked. Inside the
@@ -216,6 +224,8 @@
 
 					<cluster-l space="var(--space-4)" align="center">{@render actions()}</cluster-l>
 				</stack-l>
+				</div>
+				</stack-l>
 		</div>
 	</center-l>
 </container-l>
@@ -240,6 +250,12 @@
 		.column {
 			max-inline-size: var(--form-max);
 			margin-inline: 0;
+		}
+
+		.panel {
+			padding: var(--space-6);
+			border-radius: var(--radius-panel);
+			background-color: var(--color-surface-bright);
 		}
 
 		fieldset {

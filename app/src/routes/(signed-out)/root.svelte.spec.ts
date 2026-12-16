@@ -47,16 +47,23 @@ describe('/+page.svelte, the door this device used last', () => {
 		localStorage.removeItem('doulacloud.lastDoor');
 	});
 
-	it('lights the door this device used last, in the first paint', async () => {
+	it('puts the door this device used last first, in the first paint', async () => {
 		localStorage.setItem('doulacloud.lastDoor', 'client');
 		await setup({ data: SIGNED_OUT });
 
-		await expect
-			.element(testPage.getByRole('link', { name: 'Client sign in', exact: true }))
-			.toHaveAccessibleDescription(
-				'Messages with your doula, your visits, and what you still owe. Last used on this device'
-			);
-		expect(testPage.getByText('Last used on this device').all()).toHaveLength(1);
+		const doors = testPage.getByRole('link', { name: /sign in$/ }).all();
+		expect(doors.map((door) => door.element().textContent)).toEqual([
+			expect.stringContaining('Client sign in'),
+			expect.stringContaining('Staff sign in')
+		]);
+		expect(testPage.getByText('Last used on this device').all()).toHaveLength(0);
+	});
+
+	it('puts the Staff door first on a device that has used none', async () => {
+		await setup({ data: SIGNED_OUT });
+
+		const doors = testPage.getByRole('link', { name: /sign in$/ }).all();
+		expect(doors[0].element().textContent).toContain('Staff sign in');
 	});
 
 	it('remembers the door a visitor takes', async () => {
@@ -111,7 +118,7 @@ describe('/+page.svelte', () => {
 		await expect
 			.element(testPage.getByText('Your first three clients are free.', { exact: false }))
 			.toBeVisible();
-		await expect.element(testPage.getByText('Welcome to DoulaCloud.', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('Welcome to DoulaCloud.', { exact: false })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('your session ended', { exact: false })).not.toBeInTheDocument();
 	});
 

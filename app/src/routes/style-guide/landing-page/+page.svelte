@@ -52,7 +52,6 @@
 <LandingPage
 	title="Sign in"
 	{greeting}
-	lede="Welcome to DoulaCloud."
 	{content}
 />
 

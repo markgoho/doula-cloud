@@ -6,9 +6,7 @@
 	<h1>Signed-out top bar</h1>
 
 	<p>
-		The lockup alone, at the same 60px height and behind the same hairline as the real shell. That
-		is the whole point of it: signing in fills the bar in rather than making one appear, so nothing
-		below it reflows at the moment a person's session starts.
+		The lockup alone, on the soft ground with no bar behind it, as the marketing site's header is.
 	</p>
 
 	<!--

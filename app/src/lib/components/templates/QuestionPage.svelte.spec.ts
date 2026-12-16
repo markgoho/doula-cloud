@@ -131,12 +131,14 @@ describe('QuestionPage.svelte', () => {
 		// "how many things does the column hold" has no element for an
 		// accessible query to ask about.
 		//
-		// Back link, journey, the question-and-control stack, actions -- the
+		// The back link outside the panel, then the panel; inside it the
+		// journey, the question-and-control stack and the actions -- the
 		// journey joined the column on #585, where it used to sit beside it,
 		// and the question and its control moved into a nested stack of
 		// their own on #1105, which is what pairs them at --space-7 while
 		// the column keeps --space-6 (ADR-0039).
-		expect(container.querySelectorAll(':scope .column > stack-l > *')).toHaveLength(4);
+		expect(container.querySelectorAll(':scope .column > stack-l > *')).toHaveLength(2);
+		expect(container.querySelectorAll(':scope .column > stack-l > div > stack-l > *')).toHaveLength(3);
 	});
 
 	// The hint is announced from the <fieldset> for a group, because a group

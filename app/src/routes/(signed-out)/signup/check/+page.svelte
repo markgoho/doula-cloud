@@ -398,6 +398,7 @@
 		journey={JOURNEY_LABEL}
 		{steps}
 		backHref={SIGNUP_STEPS.at(-1)!.href}
+		isPaneled
 		caption={JOURNEY_CAPTION}
 		title="Check your answers"
 		{sections}

@@ -84,31 +84,35 @@
 
 <container-l>
 	<center-l max="var(--form-max)" gutters="var(--page-gutter)">
-		<stack-l space="var(--space-group)">
+		<stack-l space="var(--space-5)">
 			{#if backHref}
 				<BackLink href={backHref} />
 			{/if}
 
-			{#if errorSummary}
-				{@render errorSummary()}
-			{/if}
+			<div class="panel">
+				<stack-l space="var(--space-group)">
+					{#if errorSummary}
+						{@render errorSummary()}
+					{/if}
 
-			{#if lede}
-				<!--
-					The lede belongs to the title, so the two are one group at
-					`--space-related` (#2020's rule), not two at `--space-group`.
-					It can hold an address, which wraps at 320px rather than
-					pushing the page wide.
-				-->
-				<stack-l space="var(--space-related)">
-					<Heading level={1} variant="page" text={title} />
-					<div class="lede"><Text text={lede} /></div>
+					{#if lede}
+						<!--
+							The lede belongs to the title, so the two are one group at
+							`--space-related` (#2020's rule), not two at `--space-group`.
+							It can hold an address, which wraps at 320px rather than
+							pushing the page wide.
+						-->
+						<stack-l space="var(--space-related)">
+							<Heading level={1} variant="page" text={title} />
+							<div class="lede"><Text text={lede} /></div>
+						</stack-l>
+					{:else}
+						<Heading level={1} variant="page" text={title} />
+					{/if}
+
+					{@render content()}
 				</stack-l>
-			{:else}
-				<Heading level={1} variant="page" text={title} />
-			{/if}
-
-			{@render content()}
+			</div>
 		</stack-l>
 	</center-l>
 </container-l>
@@ -116,7 +120,13 @@
 <style>
 	@layer components {
 		container-l {
-			padding-block: var(--page-top, var(--space-8)) var(--space-8);
+			padding-block: var(--page-top, var(--space-4)) var(--space-8);
+		}
+
+		.panel {
+			padding: var(--space-6);
+			border-radius: var(--radius-panel);
+			background-color: var(--color-surface-bright);
 		}
 
 		/* Starts at the page gutter, never centered (#3440). */

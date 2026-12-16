@@ -122,6 +122,7 @@
 		journey="Adding a Client to Highland Midwifery"
 		{steps}
 		backHref="/style-guide/question-page"
+		isPaneled
 		errorSummary={hasError ? errorSummary : undefined}
 		caption="How to reach Anne-Marie Ochieng-Whitfield"
 		question={{
