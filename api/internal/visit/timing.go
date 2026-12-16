@@ -146,8 +146,7 @@ func TimingHandler() http.Handler {
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return
 			}
-			if !recordVisitActivity(w, r, c, engagementID, activity.ActionVisitTimingRecorded, map[string]any{
-				"visitId":               visitID,
+			if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitTimingRecorded, map[string]any{
 				"startedAtBefore":       beforeStarted,
 				"startedAtAfter":        afterStarted,
 				"durationMinutesBefore": beforeDuration,

@@ -77,9 +77,9 @@ func TestStartingADraft_RecordsWhoStartedItWithNoIdentity(t *testing.T) {
 	).Scan(&actorKind, &actorStaff, &diff); err != nil {
 		t.Fatal(err)
 	}
-	var keys map[string]int
-	if err := json.Unmarshal([]byte(diff), &keys); err != nil || len(keys) != 1 || keys["lineCount"] != 1 {
-		t.Fatalf("diff = %s, want only lineCount 1", diff)
+	var keys map[string]any
+	if err := json.Unmarshal([]byte(diff), &keys); err != nil || len(keys) != 2 || keys["lineCount"] != float64(1) || keys["superbillId"] == nil {
+		t.Fatalf("diff = %s, want only lineCount 1 and the Superbill id", diff)
 	}
 	if actorKind != staffActor || actorStaff != e.Staff.ID {
 		t.Fatalf("actor = %s %s, want the Staff member who started it", actorKind, actorStaff)

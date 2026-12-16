@@ -101,6 +101,54 @@ func TestRecord_SystemActor(t *testing.T) {
 	}
 }
 
+// TestRecord_AboutNamesTheRecordBesideTheDiff: About adds the record's id
+// to whatever the write site's diff already says, and to an empty one.
+func TestRecord_AboutNamesTheRecordBesideTheDiff(t *testing.T) {
+	for name, diff := range map[string]jsontext.Value{"a diff": jsontext.Value(`{"amountCents": 100}`), "no diff": nil} {
+		t.Run(name, func(t *testing.T) {
+			db := testdb.New(t)
+			p := fixture.Practice(t, db)
+			staff := fixture.Staff(t, db, p)
+			if err := record(t, db.Admin, activity.Entry{
+				PracticeID:  p.ID,
+				SubjectKind: activity.SubjectEngagement,
+				SubjectID:   staff.ID,
+				Action:      string(activity.ActionInvoiceRaised),
+				Diff:        diff,
+				Actor:       activity.StaffActor(staff.ID),
+			}, activity.About(activity.DiffKeyInvoiceID, "inv-1"), activity.About(activity.DiffKeyContractID, "con-1")); err != nil {
+				t.Fatalf("record: %v", err)
+			}
+			var fields map[string]any
+			if err := json.Unmarshal([]byte(readRow(t, db, p.ID).Diff), &fields); err != nil {
+				t.Fatalf("unmarshal diff: %v", err)
+			}
+			if fields["invoiceId"] != "inv-1" || fields["contractId"] != "con-1" || (diff != nil && fields["amountCents"] != 100.0) {
+				t.Fatalf("diff = %v, want the write site's fields and both ids", fields)
+			}
+		})
+	}
+}
+
+// TestRecord_AboutRefusesADiffThatIsNotAnObject: an id has nowhere to go in
+// an array, so the write fails rather than dropping it.
+func TestRecord_AboutRefusesADiffThatIsNotAnObject(t *testing.T) {
+	db := testdb.New(t)
+	p := fixture.Practice(t, db)
+	staff := fixture.Staff(t, db, p)
+	err := record(t, db.Admin, activity.Entry{
+		PracticeID:  p.ID,
+		SubjectKind: activity.SubjectEngagement,
+		SubjectID:   staff.ID,
+		Action:      string(activity.ActionInvoiceRaised),
+		Diff:        jsontext.Value(`[1]`),
+		Actor:       activity.StaffActor(staff.ID),
+	}, activity.About(activity.DiffKeyInvoiceID, "inv-1"))
+	if err == nil {
+		t.Fatal("record wrote an array diff with an id, want a refusal")
+	}
+}
+
 // TestRecord_CreatedAtIsTheCallersInstant: a write site that names the
 // instant (#1547's terms_accepted, read through clock.Now) gets that
 // instant in created_at, not the database's now().

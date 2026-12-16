@@ -52,7 +52,7 @@ func (f timingFixture) activityCount(t *testing.T) int {
 	t.Helper()
 	var n int
 	if err := f.db.Admin.QueryRowContext(t.Context(),
-		`SELECT count(*) FROM activity WHERE subject_kind = 'engagement' AND subject_id = $1 AND action = 'visit_timing_recorded'`,
+		`SELECT count(*) FROM activity WHERE subject_kind = 'engagement' AND subject_id = $1 AND action = 'visit_timing_recorded' AND diff ? 'visitId'`,
 		f.engagementID).Scan(&n); err != nil {
 		t.Fatalf("count activity: %v", err)
 	}
@@ -79,7 +79,7 @@ func TestTimingHandler_RecordsStartAndDurationWithItsActivityEntry(t *testing.T)
 	var actorStaffID string
 	var diffJSON []byte
 	if err := f.db.Admin.QueryRowContext(t.Context(),
-		`SELECT actor_staff_id::text, diff FROM activity WHERE subject_kind = 'engagement' AND subject_id = $1 AND action = 'visit_timing_recorded'`,
+		`SELECT actor_staff_id::text, diff FROM activity WHERE subject_kind = 'engagement' AND subject_id = $1 AND action = 'visit_timing_recorded' AND diff ? 'visitId'`,
 		f.engagementID).Scan(&actorStaffID, &diffJSON); err != nil {
 		t.Fatalf("read activity row: %v", err)
 	}

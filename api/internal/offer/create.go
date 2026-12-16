@@ -281,7 +281,7 @@ func create(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaf
 		Action:      string(activity.ActionOfferSent),
 		Diff:        offerSentDiff(target.staffID),
 		Actor:       activity.StaffActor(actorStaffID),
-	}); err != nil {
+	}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}

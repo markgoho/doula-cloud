@@ -90,7 +90,7 @@ func (e *env) cardInvoiceIn(paymentIntentID, accountID string) (engagementID, in
 
 func (e *env) activityCount(action, engagementID string) int {
 	e.T.Helper()
-	return testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM activity WHERE action = $1 AND subject_id = $2`, action, engagementID)
+	return testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM activity WHERE action = $1 AND subject_id = $2 AND diff ? 'invoiceId'`, action, engagementID)
 }
 
 // paymentRequest is the body recording a Payment sends.

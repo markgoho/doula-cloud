@@ -55,7 +55,7 @@ func WithdrawHandler() http.Handler {
 			SubjectID:   engagementID,
 			Action:      string(activity.ActionOfferWithdrawn),
 			Actor:       activity.StaffActor(actorStaffID),
-		}); err != nil {
+		}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return

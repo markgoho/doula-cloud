@@ -747,6 +747,9 @@ func activityRows(t *testing.T, db *testdb.DB, action, engagementID string) []ac
 		if err := json.Unmarshal(raw, &row.diff); err != nil {
 			t.Fatalf("unmarshal diff: %v", err)
 		}
+		if id, _ := row.diff["invoiceId"].(string); id == "" {
+			t.Errorf("%s entry names no Invoice: %v", action, row.diff)
+		}
 		out = append(out, row)
 	}
 	if err := rows.Err(); err != nil {

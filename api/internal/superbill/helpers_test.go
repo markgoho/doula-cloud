@@ -80,7 +80,7 @@ func (e *env) replace(id string, lines ...superbill.LineRequest) superbill.Draft
 
 func (e *env) activityCount(action string) int {
 	e.T.Helper()
-	return testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM activity WHERE action = $1 AND subject_id = $2`, action, e.Engagement.ID)
+	return testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM activity WHERE action = $1 AND subject_id = $2 AND diff ? 'superbillId'`, action, e.Engagement.ID)
 }
 
 // goodLine is a line that breaks no rule.

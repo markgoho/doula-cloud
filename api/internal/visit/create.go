@@ -102,7 +102,7 @@ func CreateHandler(enq tasknudge.Enqueuer) http.Handler {
 		// an entry that answers it only sometimes cannot be read back as an
 		// answer at all. The actor is the Entry's own Actor, so the two
 		// together say who did it and to whom.
-		if !recordVisitActivity(w, r, c, engagementID, activity.ActionVisitLogged, visitLoggedDiff(staffID, scheduledAt)) {
+		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitLogged, visitLoggedDiff(staffID, scheduledAt)) {
 			// coverage:ignore reason: recordVisitActivity only reports false on a DB write failure, not exercised by unit tests
 			return
 		}

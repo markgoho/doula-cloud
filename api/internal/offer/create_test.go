@@ -386,7 +386,7 @@ func TestCreateHandler_RefusesAnOfferToTheSender(t *testing.T) {
 			}
 			var entries int
 			if err := db.Admin.QueryRowContext(t.Context(),
-				`SELECT count(*) FROM activity WHERE subject_id = $1 AND action = 'offer_sent'`, engagementID,
+				`SELECT count(*) FROM activity WHERE subject_id = $1 AND action = 'offer_sent' AND diff ? 'offerId'`, engagementID,
 			).Scan(&entries); err != nil {
 				t.Fatalf("count offer_sent entries: %v", err)
 			}

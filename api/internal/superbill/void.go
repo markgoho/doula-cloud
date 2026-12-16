@@ -109,7 +109,7 @@ func VoidHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(ctx, c, activity.ActionSuperbillVoided, voidDiff(superbillID, reference, total, lineCount)); err != nil {
+		if err := recordActivity(ctx, c, superbillID, activity.ActionSuperbillVoided, voidDiff(superbillID, reference, total, lineCount)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

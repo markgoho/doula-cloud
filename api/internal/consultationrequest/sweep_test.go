@@ -108,7 +108,7 @@ func TestExpirer_WritesTheSystemsActivityRow(t *testing.T) {
 	var staff sql.NullString
 	if err := e.db.Admin.QueryRowContext(t.Context(),
 		`SELECT subject_kind, action, actor_kind::text, actor_staff_id, practice_id::text, created_at
-		   FROM activity WHERE subject_id = $1`, id,
+		   FROM activity WHERE subject_id = $1 AND action <> 'consultation_request_received'`, id,
 	).Scan(&kind, &action, &actor, &staff, &practice, &at); err != nil {
 		t.Fatalf("read the activity row (one, however many sweeps ran): %v", err)
 	}

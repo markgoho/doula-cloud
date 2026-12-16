@@ -57,7 +57,7 @@ func PDFHandler() http.Handler {
 		if WriteNotRendered(w, err) {
 			return
 		}
-		if err := recordActivity(ctx, c, activity.ActionSuperbillDownloaded, activityDiff(f.Reference, f.TotalCents(), len(f.Lines))); err != nil {
+		if err := recordActivity(ctx, c, c.ID("superbillId"), activity.ActionSuperbillDownloaded, activityDiff(f.Reference, f.TotalCents(), len(f.Lines))); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

@@ -91,7 +91,7 @@ func ReassignHandler(enq tasknudge.Enqueuer) http.Handler {
 		if scheduledAt.Valid {
 			visitScheduledAt = &scheduledAt.Time
 		}
-		if !recordVisitActivity(w, r, c, engagementID, activity.ActionVisitReassigned, map[string]any{
+		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitReassigned, map[string]any{
 			activity.DiffKeyAssignedStaffIDBefore: previousStaffID,
 			activity.DiffKeyAssignedStaffIDAfter:  staffID,
 			activity.DiffKeyVisitScheduledAt:      visitScheduledAt,

@@ -69,7 +69,7 @@ func PostRemindContractHandler(pusher push.Pusher) http.Handler {
 		}
 
 		ctx := r.Context()
-		if err := recordEngagementActivity(ctx, c, activity.ActionContractReminded, nil); err != nil {
+		if err := recordEngagementActivity(ctx, c, ct.ID, activity.ActionContractReminded, nil); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
