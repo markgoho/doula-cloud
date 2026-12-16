@@ -106,7 +106,7 @@
 			{#if slot.request}
 				{@const request = slot.request}
 				<StatusCard
-					hue="info"
+					hue="accent"
 					icon="hand-heart"
 					status="Waiting for approval"
 					title={kindLabel(request.kind)}

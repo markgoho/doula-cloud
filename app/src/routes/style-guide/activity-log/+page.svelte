@@ -37,7 +37,7 @@
 <stack-l space="var(--space-6)">
 	<Heading level={2} variant="section" text="Activity log" />
 	<Text
-		text="A record's history as ruled lines under a heading for each day, not a table. Each line is an icon, what happened, and at its end, quiet, who and the time; on a narrow screen who and the time wrap under the sentence. A line that counts what it did not name opens to name every one."
+		text="A record's history under a heading for each day, not a table. Each entry is an icon in a soft circle, what happened in semibold, and under it, quiet, who and the time. An entry that counts what it did not name opens to name every one."
 		tone="variant"
 	/>
 

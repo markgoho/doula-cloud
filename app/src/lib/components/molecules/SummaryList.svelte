@@ -174,25 +174,19 @@
 		}
 
 		/*
-		 * The card the Engagement's drawing puts around its summary. The
-		 * brief declares a container by an edge rather than a box; the
-		 * drawing asks for the box here, and the founder's priority for the
-		 * pilot is that the screen matches its drawing.
+		 * The tinted card some summaries sit in (ADR-0077): a surface is a tint,
+		 * not an outline. The prop keeps its name from when it was an outline.
 		 */
 		dl.bordered {
-			padding-inline: var(--space-4);
-			border: var(--border-thin) solid var(--color-outline-variant);
-			border-radius: var(--radius);
-			background-color: var(--color-surface-bright);
-		}
-
-		dl.bordered > .row:last-child {
-			border-block-end: none;
+			padding: var(--space-2) var(--space-5);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
 		}
 
 		/*
-		 * One hairline per row, across the key and the value (#2021), GOV.UK's
-		 * grouping cue and the brief's Law of Uniform Connectedness.
+		 * Rows are set apart by space and no rules, quieter than the hairline
+		 * per row (#2021) this replaced (ADR-0077): the key's muted color and
+		 * the row gap are the grouping cue.
 		 *
 		 * Each row is a wrapping flex line whose key takes a share of the
 		 * list, not of its own words, so every key, value and Change sits
@@ -232,7 +226,6 @@
 			align-items: baseline;
 			gap: var(--space-1) var(--space-3);
 			padding-block: var(--space-3);
-			border-block-end: var(--border-thin) solid var(--color-outline-variant);
 		}
 
 		/*
@@ -305,7 +298,6 @@
 			display: grid;
 			grid-template-columns: subgrid;
 			padding-block: calc(var(--space-1) / 2);
-			border-block-end: none;
 		}
 
 		/* The in-place form takes the row's whole width, on a line of its own. */

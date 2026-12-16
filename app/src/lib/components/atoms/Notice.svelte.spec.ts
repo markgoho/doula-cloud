@@ -83,19 +83,19 @@ describe('the three variants read as visibly different background tints (#434)',
  * boundary -- checked here against the actual mixed background each
  * variant renders, not the underlying token values.
  */
-describe('text and border keep their contrast floor on the tinted background (#434)', () => {
-	it.each(themes)('holds for every variant in the %s theme', async (theme) => {
-		await withTheme(theme, async () => {
-			for (const variant of variants) {
-				const { container } = await setup({ variant });
-				const style = getComputedStyle(container.querySelector(`p.${variant}`)!);
-				const background = pixelOf(style.backgroundColor);
-				const text = pixelOf(style.color);
-				const border = pixelOf(style.borderColor);
+function readTint(container: HTMLElement, variant: string) {
+	const style = getComputedStyle(container.querySelector(`p.${variant}`)!);
+	return { style, background: pixelOf(style.backgroundColor), text: pixelOf(style.color) };
+}
 
-				expect(contrast(text, background), `${variant} text on its tint`).toBeGreaterThanOrEqual(4.5);
-				expect(contrast(border, background), `${variant} border on its tint`).toBeGreaterThanOrEqual(3);
-			}
+describe.each(themes)('text keeps its contrast floor on a tint with no edge, in the %s theme (#434)', (theme) => {
+	it.each(variants)('holds for the %s variant', async (variant) => {
+		await withTheme(theme, async () => {
+			const { container } = await setup({ variant });
+			const { style, background, text } = readTint(container, variant);
+
+			expect(contrast(text, background), `${variant} text on its tint`).toBeGreaterThanOrEqual(4.5);
+			expect(style.borderTopWidth, `${variant} edge`).toBe('0px');
 		});
 	});
 });

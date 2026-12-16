@@ -20,44 +20,100 @@
 </script>
 
 <script lang="ts">
+	import { hueOfPerson } from '#lib/personHue.js';
+
 	interface Properties {
 		firstName: string;
 		lastName?: string;
+		size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+		/**
+		 * The person's id. Its presence is what colors the circle, by a stable
+		 * function of the id (`personHue.ts`), never by position and never for
+		 * status. The caller decides who is colored: the Clients of a one-doula
+		 * Practice, the Doulas of a larger one. Left out, the circle is neutral.
+		 */
+		personId?: string;
 	}
 
-	let { firstName, lastName = '' }: Properties = $props();
+	let { firstName, lastName = '', size = 'sm', personId }: Properties = $props();
 
 	const initials = $derived(initialsOf(firstName, lastName));
+	const hue = $derived(personId === undefined ? 'neutral' : hueOfPerson(personId));
 </script>
 
 <!--
 	aria-hidden, always. The avatar never carries the person's identity on
-	its own: it sits inside a control that names her in real text (the
-	avatar menu's trigger), so announcing two initials as well would only
-	repeat a worse version of the same fact.
+	its own: the name is always in real text beside it, so announcing two
+	initials as well would only repeat a worse version of the same fact.
 -->
-<span class="avatar" aria-hidden="true">{initials}</span>
+<span class="avatar {size} {hue}" aria-hidden="true">{initials}</span>
 
 <style>
 	@layer components {
 		.avatar {
+			--avatar-box: var(--avatar-size);
+			--avatar-font: var(--text-label-size);
+			--avatar-bg: var(--color-surface-container-highest);
+			--avatar-fg: var(--color-on-surface-variant);
 			display: inline-flex;
+			flex: none;
 			align-items: center;
 			justify-content: center;
-			inline-size: var(--avatar-size);
-			block-size: var(--avatar-size);
-			border: var(--border-thin) solid var(--color-outline-variant);
+			inline-size: var(--avatar-box);
+			block-size: var(--avatar-box);
 			border-radius: 50%;
-			background-color: var(--color-surface-container-high);
-			color: var(--color-on-surface);
+			background-color: var(--avatar-bg);
+			color: var(--avatar-fg);
 			font-family: var(--font-family-base);
-			font-size: var(--text-label-size);
+			font-size: var(--avatar-font);
 			font-weight: var(--font-weight-semibold);
-			letter-spacing: var(--text-label-tracking);
 			/* A circle of two letters is the one place in the app where a
 			   glyph must not reflow: `line-height: 1` keeps the pair on the
 			   optical center whatever the fallback font's metrics are. */
 			line-height: 1;
+		}
+
+		.xs {
+			--avatar-box: var(--avatar-size-xs);
+		}
+
+		.md {
+			--avatar-box: var(--avatar-size-md);
+		}
+
+		.lg {
+			--avatar-box: var(--avatar-size-lg);
+			--avatar-font: var(--text-subheading-size);
+		}
+
+		.xl {
+			--avatar-box: var(--avatar-size-xl);
+			--avatar-font: var(--text-subheading-size);
+		}
+
+		.teal {
+			--avatar-bg: var(--color-person-teal);
+			--avatar-fg: var(--color-on-person-teal);
+		}
+
+		.blue {
+			--avatar-bg: var(--color-person-blue);
+			--avatar-fg: var(--color-on-person-blue);
+		}
+
+		.green {
+			--avatar-bg: var(--color-person-green);
+			--avatar-fg: var(--color-on-person-green);
+		}
+
+		.violet {
+			--avatar-bg: var(--color-person-violet);
+			--avatar-fg: var(--color-on-person-violet);
+		}
+
+		.olive {
+			--avatar-bg: var(--color-person-olive);
+			--avatar-fg: var(--color-on-person-olive);
 		}
 	}
 </style>

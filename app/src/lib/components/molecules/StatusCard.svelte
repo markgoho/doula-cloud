@@ -6,15 +6,15 @@
 
 	/*
 	 * A record read on its own, headed by its answer (#3035, #3037; DESIGN.md,
-	 * "Status-headed card"): a strip with an icon, the answer in semibold and
-	 * its day, tinted from the hue a Badge uses so color is never the only
-	 * carrier; the name at subheading size; the figure at heading size with
-	 * what it is about beside it; the record's own facts as children; and,
-	 * only where the record is open to an act, a ruled footer. Place it in a
-	 * StatusCardList.
+	 * "Status-headed card"): a tinted card, no edge, whose first line is a
+	 * soft pill of an icon, the answer in semibold and its day, in the hue a
+	 * Badge uses so color is never the only carrier; the name at subheading
+	 * size; the figure at heading size with what it is about beside it; the
+	 * record's own facts as children; and, only where the record is open to an
+	 * act, a footer. Place it in a StatusCardList.
 	 */
 	interface Properties {
-		hue: 'neutral' | 'info' | 'success' | 'error';
+		hue: 'neutral' | 'accent' | 'success' | 'error';
 		icon: IconName;
 		status: string;
 		day?: string;
@@ -31,64 +31,67 @@
 
 <li class="card {hue}">
 	<p class="band">
-		<Icon name={icon} size={20} />
+		<Icon name={icon} size={20} weight="fill" />
 		<span><strong>{status}</strong>{day ? ` ${day}` : ''}</span>
 	</p>
-	<div class="body">
-		{#if href}
-			<strong class="name"><Link {href} label={title} /></strong>
-		{:else}
-			<strong class="name">{title}</strong>
-		{/if}
-		{#if figure}
-			<p class="figure-line">
-				<span class="figure">{figure}</span>
-				{#if figureNote}<span class="quiet">{figureNote}</span>{/if}
-			</p>
-		{/if}
-		{@render children?.()}
-		{#if foot}
-			<div class="foot">{@render foot()}</div>
-		{/if}
-	</div>
+	{#if href}
+		<strong class="name"><Link {href} label={title} /></strong>
+	{:else}
+		<strong class="name">{title}</strong>
+	{/if}
+	{#if figure}
+		<p class="figure-line">
+			<span class="figure">{figure}</span>
+			{#if figureNote}<span class="quiet">{figureNote}</span>{/if}
+		</p>
+	{/if}
+	{@render children?.()}
+	{#if foot}
+		<div class="foot">{@render foot()}</div>
+	{/if}
 </li>
 
 <style>
 	@layer components {
 		.card {
 			display: grid;
-			overflow: hidden;
-			border: var(--border-thin) solid var(--color-outline-variant);
-			border-radius: var(--radius);
-			--hue: var(--color-neutral);
+			gap: var(--space-3);
+			justify-items: start;
+			padding: var(--space-5);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+			--ink: var(--color-on-surface-variant);
+			--tint: var(--color-surface-container-high);
 		}
 
-		.card.info {
-			--hue: var(--color-info);
+		.card.accent {
+			--ink: var(--color-on-primary-container);
+			--tint: var(--color-primary-container);
 		}
 
 		.card.success {
-			--hue: var(--color-status);
+			--ink: var(--color-status);
+			--tint: var(--color-status-container);
 		}
 
 		.card.error {
-			--hue: var(--color-error);
+			--ink: var(--color-error);
+			--tint: var(--color-error-container);
+		}
+
+		.card > :global(*:not(.band)) {
+			justify-self: stretch;
 		}
 
 		.band {
 			display: flex;
 			gap: var(--space-2);
-			align-items: flex-start;
+			align-items: center;
 			margin: 0;
-			padding: var(--space-2) var(--space-4);
-			color: color-mix(in oklab, var(--hue) 78%, var(--color-on-surface));
-			background-color: color-mix(in oklab, var(--hue) 20%, var(--color-surface-bright));
-		}
-
-		.body {
-			display: grid;
-			gap: var(--space-3);
-			padding: var(--space-4);
+			padding: calc(var(--space-1) / 2) var(--space-3);
+			border-radius: var(--radius-pill);
+			color: var(--ink);
+			background-color: var(--tint);
 		}
 
 		.name {
@@ -118,8 +121,7 @@
 		}
 
 		.foot {
-			padding-block-start: var(--space-3);
-			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+			padding-block-start: var(--space-2);
 		}
 	}
 </style>

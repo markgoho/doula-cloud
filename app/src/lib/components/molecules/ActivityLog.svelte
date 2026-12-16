@@ -25,11 +25,12 @@
 
 <script lang="ts">
 	/*
-	 * A record's history as a log (#3038): one ruled line per event, grouped
-	 * under a heading for the day it happened. Nothing in it is compared down
-	 * a column, so it is not a table. The icon is decoration; the sentence
-	 * carries the meaning, then who and the clock time, quiet, at the line's
-	 * end, wrapping under the sentence where the line is narrow.
+	 * A record's history as a log (#3038): one entry per event, grouped under
+	 * a heading for the day it happened. Nothing in it is compared down a
+	 * column, so it is not a table. The icon in its soft circle is
+	 * decoration; the event is semibold and carries the meaning, with who and
+	 * the clock time under it, quiet, so a time is never across the screen
+	 * from its event.
 	 */
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Details from '#lib/components/atoms/Details.svelte';
@@ -142,9 +143,13 @@
 			<ul class="entries">
 				{#each group.lines as line, index (index)}
 					<li class="entry">
-						<Icon name={line.icon} size={20} />
+						<span class="mark"><Icon name={line.icon} size={20} /></span>
 						<div class="what">
-							<span>{holdDatesTogether(line.text)}</span>
+							<span class="event">{holdDatesTogether(line.text)}</span>
+							<span class="meta">
+								<span>{line.who}</span>
+								<time datetime={line.at}>{formatActivityClock(line.at, timeZone)}</time>
+							</span>
 							{#each line.lists ?? [] as list (list.summary)}
 								<Details summary={list.summary}>
 									<ul class="items">
@@ -155,10 +160,6 @@
 								</Details>
 							{/each}
 						</div>
-						<span class="meta">
-							<span>{line.who}</span>
-							<time datetime={line.at}>{formatActivityClock(line.at, timeZone)}</time>
-						</span>
 					</li>
 				{/each}
 			</ul>
@@ -217,25 +218,34 @@
 
 		.entry {
 			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-1) var(--space-3);
-			align-items: baseline;
+			gap: var(--space-3);
+			align-items: flex-start;
 			padding-block: var(--space-2);
 		}
 
-		section li {
-			border-block-start: var(--border-thin) solid var(--color-outline-variant);
-		}
-
-		.entry > :global(svg) {
-			align-self: start;
+		/* The event's icon in a soft circle (ADR-0077). */
+		.mark {
+			display: inline-flex;
 			flex: none;
+			align-items: center;
+			justify-content: center;
+			inline-size: var(--avatar-size-md);
+			block-size: var(--avatar-size-md);
+			border-radius: 50%;
+			background-color: var(--color-surface-container-high);
+			color: var(--color-on-surface-variant);
 		}
 
 		.what {
-			flex: 1 1 12rem;
+			display: flex;
+			flex: 1 1 0;
+			flex-direction: column;
 			min-inline-size: 0;
 			overflow-wrap: anywhere;
+		}
+
+		.event {
+			font-weight: var(--font-weight-semibold);
 		}
 
 		.items {
@@ -247,10 +257,6 @@
 			display: flex;
 			flex-wrap: wrap;
 			gap: var(--space-1) var(--space-3);
-			margin-inline-start: auto;
-			min-inline-size: 0;
-			max-inline-size: 100%;
-			overflow-wrap: anywhere;
 			color: var(--color-on-surface-variant);
 		}
 

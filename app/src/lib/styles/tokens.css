@@ -420,6 +420,10 @@
 	   circle inside 44px of target, so the chrome stays quiet without
 	   failing WCAG 2.5.5. */
 	--avatar-size: 2.125rem;
+	--avatar-size-xs: 1.625rem;
+	--avatar-size-md: 2.5rem;
+	--avatar-size-lg: 3.25rem;
+	--avatar-size-xl: 4rem;
 	/* A full-width nav row -- the narrow sheet's items, the portal's second
 	   row, and a Practice in the switcher. Taller than --row-height, which
 	   is a table's, because these are targets rather than reading. */

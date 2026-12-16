@@ -89,8 +89,8 @@ export interface NewOffer {
 
 /** Which Badge variant each state wears -- kept beside the labels so the
  * two never drift, and so neither screen owns a copy of the other's. */
-export const offerStateVariants: Record<OfferState, 'info' | 'success' | 'error' | 'neutral'> = {
-	offered: 'info',
+export const offerStateVariants: Record<OfferState, 'accent' | 'success' | 'error' | 'neutral'> = {
+	offered: 'accent',
 	accepted: 'success',
 	declined: 'neutral',
 	withdrawn: 'neutral',

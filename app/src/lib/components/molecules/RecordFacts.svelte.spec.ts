@@ -23,6 +23,14 @@ describe('RecordFacts', () => {
 		await expect.element(page.getByText('Priya Raman, Bo Ng')).toBeVisible();
 	});
 
+	it('starts a value with its own words, so a match on its start still finds it', async () => {
+		await setup([{ label: 'Doulas', names: ['No Doula yet'] }]);
+
+		const value = page.getByRole('definition').element();
+
+		expect(value.textContent).toMatch(/^No Doula yet/);
+	});
+
 	it('draws a day as a time, with its lighter words after it', async () => {
 		await setup([{ label: 'Born', value: 'Aug 14, 2026', datetime: '2026-08-14', more: '3 weeks postpartum' }]);
 
@@ -77,7 +85,85 @@ describe('RecordFacts', () => {
 	});
 });
 
-const headerFacts = (doulas: string): RecordFact[] => [
+describe('RecordFacts, with no visible label (ADR-0077)', () => {
+	it('draws an icon and the value, and still names the fact for a screen reader', async () => {
+		await setup([{ label: 'Visit', icon: 'calendar-blank', value: 'Today, 5:30pm' }]);
+
+		await expect.element(page.getByText('Today, 5:30pm')).toBeVisible();
+		await expect.element(page.getByText('Visit', { exact: true })).toBeInTheDocument();
+		expect(page.getByText('Visit', { exact: true }).element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
+	});
+
+	it('draws a label over the value where the fact has no icon', async () => {
+		await setup([{ label: 'Due', value: 'Jan 4' }]);
+
+		await expect.element(page.getByText('Due', { exact: true })).toBeVisible();
+	});
+
+	it('makes the value a link whose name says what it is', async () => {
+		await setup([{ label: 'Phone', icon: 'phone-call', value: '(585) 555-0142', href: 'tel:+15855550142' }]);
+
+		await expect
+			.element(page.getByRole('link', { name: 'Phone: (585) 555-0142' }))
+			.toHaveAttribute('href', 'tel:+15855550142');
+		await expect.element(page.getByText('(585) 555-0142')).toBeVisible();
+	});
+
+	it('draws a small avatar in front of a value in place of an icon', async () => {
+		const lead = createRawSnippet(() => ({ render: () => '<span data-testid="face">PR</span>' }));
+		await setup([{ label: 'Doula', lead, value: 'Priya' }]);
+
+		await expect.element(page.getByTestId('face')).toBeVisible();
+		await expect.element(page.getByText('Doula', { exact: true })).toBeInTheDocument();
+	});
+
+	it.each([
+		['attention', '--color-warning'],
+		['overdue', '--color-error']
+	] as const)('draws the %s tone in its own color and in semibold, not in color alone', async (tone, token) => {
+		await setup([{ label: 'Owed', icon: 'receipt', value: '$750.00', tone }, { label: 'Plain', value: 'Quiet' }]);
+
+		const value = page.getByText('$750.00').element();
+		const probe = document.createElement('span');
+		probe.style.color = `var(${token})`;
+		document.body.append(probe);
+		expect(getComputedStyle(value).color).toBe(getComputedStyle(probe).color);
+		probe.remove();
+		expect(Number(getComputedStyle(value).fontWeight)).toBeGreaterThanOrEqual(600);
+		expect(getComputedStyle(page.getByText('Quiet').element()).color).not.toBe(getComputedStyle(value).color);
+	});
+
+	it('stacks the facts in a tinted card with no edge', async () => {
+		const { container } = await render(RecordFacts, {
+			facts: [
+				{ label: 'Phone', icon: 'phone-call', value: '(585) 555-0142' },
+				{ label: 'Visit', icon: 'calendar-blank', value: 'Dec 18, 10:00am' }
+			],
+			arrangement: 'card'
+		});
+
+		const card = getComputedStyle(container.querySelector('.card')!);
+		expect(card.borderTopWidth).toBe('0px');
+		expect(card.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+		const first = page.getByText('(585) 555-0142').element().getBoundingClientRect();
+		const second = page.getByText('Dec 18, 10:00am').element().getBoundingClientRect();
+		expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+	});
+
+	it('keeps a long value inside its card at a phone width', async () => {
+		await page.viewport(320, 700);
+		const { container } = await render(RecordFacts, {
+			facts: [{ label: 'Address', icon: 'tag', value: '418-A Meigsmeigsmeigsmeigsmeigsmeigsmeigsmeigs Street, Rochester' }],
+			arrangement: 'card'
+		});
+
+		const card = container.querySelector('.card')!.getBoundingClientRect();
+		const value = page.getByText(/Meigs/).element().getBoundingClientRect();
+		expect(value.right).toBeLessThanOrEqual(card.right);
+	});
+});
+
+const headerFacts =(doulas: string): RecordFact[] => [
 	{ label: 'Care', value: 'Birth, Active' },
 	{ label: 'Doula', value: doulas, isGrowing: true },
 	{ label: 'Owed', value: '$750.00' },

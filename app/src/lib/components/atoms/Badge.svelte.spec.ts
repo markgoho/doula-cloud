@@ -14,7 +14,7 @@ async function setup({ label = 'Active', variant = 'success', ...rest }: SetupOp
 	return { container };
 }
 
-const variants = ['info', 'success', 'warning', 'error', 'neutral'] as const;
+const variants = ['accent', 'success', 'warning', 'error', 'neutral'] as const;
 
 describe('Badge.svelte', () => {
 	it('renders the label as visible text', async () => {
@@ -71,7 +71,7 @@ describe('text keeps its contrast floor on the tinted background, with no outlin
 
 				expect(contrast(text, background), `${variant} text on its tint`).toBeGreaterThanOrEqual(4.5);
 				// A quiet badge draws no outline: the text and the icon carry the meaning.
-				expect(style.borderTopColor, `${variant} outline`).toBe('rgba(0, 0, 0, 0)');
+				expect(style.borderTopWidth, `${variant} outline`).toBe('0px');
 			}
 		});
 	});
@@ -94,13 +94,13 @@ describe('the icon each variant draws (#2843)', () => {
 	});
 
 	it("is not the remove-filter tag's x on the error variant", async () => {
-		const { container: tag } = await render(Icon, { name: 'x', size: 16 });
+		const { container: tag } = await render(Icon, { name: 'x', size: 16, weight: 'fill' });
 
 		expect(await drawnIcon('error')).not.toBe(tag.querySelector('svg')!.getHTML());
 	});
 
 	it('is the one it is given when a badge names an icon (#2891)', async () => {
-		const { container: receipt } = await render(Icon, { name: 'receipt', size: 16 });
+		const { container: receipt } = await render(Icon, { name: 'receipt', size: 16, weight: 'fill' });
 		const { container } = await setup({ variant: 'neutral', icon: 'receipt' });
 
 		expect(container.querySelector('svg')!.getHTML()).toBe(receipt.querySelector('svg')!.getHTML());

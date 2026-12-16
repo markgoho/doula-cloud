@@ -1188,7 +1188,7 @@
 			{#if pending}
 				<!-- ADR-0017: a pending Request waits on the Practice. Blue means
 				     pending app-wide; amber is kept for what needs someone to act. -->
-				<li><Badge label={pending} variant="info" /></li>
+				<li><Badge label={pending} variant="accent" /></li>
 			{/if}
 		</ul>
 	{:else}

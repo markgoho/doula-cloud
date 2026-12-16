@@ -2413,10 +2413,10 @@ describe('an empty result', () => {
 });
 
 describe('a pending Request', () => {
-	it('is a blue badge, so amber stays for what a Client owes', async () => {
+	it('is an accent badge, so amber stays for what a Client owes', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Birth request pending').first()).toHaveClass('info');
+		await expect.element(testPage.getByText('Birth request pending').first()).toHaveClass('accent');
 	});
 });
 

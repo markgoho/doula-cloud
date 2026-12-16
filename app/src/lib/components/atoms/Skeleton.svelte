@@ -62,7 +62,7 @@
 			display: block;
 			inline-size: 100%;
 			background-color: var(--color-surface-container-high);
-			border-radius: var(--radius);
+			border-radius: var(--radius-pill);
 			/* motion:ignore -- a reveal held back by `--loading-delay`, not
 			   movement: nothing moves and the duration is zero, so none of
 			   the three motion tokens describes it, and it stays under
@@ -106,7 +106,7 @@
 			block-size: var(--text-body-size);
 			inline-size: 70%;
 			background-color: var(--color-surface-container-high);
-			border-radius: var(--radius);
+			border-radius: var(--radius-pill);
 		}
 
 		.row span:nth-child(3n + 2)::before {
@@ -142,7 +142,7 @@
 			block-size: var(--text-body-size);
 			inline-size: 100%;
 			background-color: var(--color-surface-container-high);
-			border-radius: var(--radius);
+			border-radius: var(--radius-pill);
 		}
 
 		.text span:last-child::before {

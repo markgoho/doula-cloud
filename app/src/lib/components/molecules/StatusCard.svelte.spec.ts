@@ -36,7 +36,7 @@ describe('StatusCard', () => {
 
 	it('wraps an email address in the card rather than clipping it, so the keyboard reads all of it (#3097)', async () => {
 		const address = 'avery.long-email-address-for-testing-overflow@example-agency.org';
-		await render(StatusCard, { hue: 'info', icon: 'x', status: 'Awaiting a decision', title: address });
+		await render(StatusCard, { hue: 'accent', icon: 'x', status: 'Awaiting a decision', title: address });
 
 		const name = page.getByText(address);
 		await expect.element(name).not.toHaveAttribute('title');
@@ -46,14 +46,14 @@ describe('StatusCard', () => {
 	});
 
 	it('lets a name with spaces wrap and gives it no title', async () => {
-		await render(StatusCard, { hue: 'info', icon: 'x', status: 'Declined', title: 'Lena Vasquez' });
+		await render(StatusCard, { hue: 'accent', icon: 'x', status: 'Declined', title: 'Lena Vasquez' });
 
 		await expect.element(page.getByText('Lena Vasquez')).not.toHaveAttribute('title');
 	});
 
 	it('holds the record\'s own facts and, when given one, a footer', async () => {
 		await render(StatusCard, {
-			hue: 'info',
+			hue: 'accent',
 			icon: 'clock-counter-clockwise',
 			status: 'Not paid yet',
 			title: 'Lena Vasquez',
@@ -66,13 +66,13 @@ describe('StatusCard', () => {
 	});
 
 	it('draws a plain title, with no link, when it is given no address', async () => {
-		await render(StatusCard, { hue: 'info', icon: 'x', status: 'Active', title: 'Birth' });
+		await render(StatusCard, { hue: 'accent', icon: 'x', status: 'Active', title: 'Birth' });
 
 		expect(page.getByRole('link').all()).toHaveLength(0);
 	});
 
 	it('makes the title its one link, named by its words, with a visible focus ring and a target of 24px or more', async () => {
-		await render(StatusCard, { hue: 'info', icon: 'hand-heart', status: 'Active', title: 'Birth', href: '/engagements/1' });
+		await render(StatusCard, { hue: 'accent', icon: 'hand-heart', status: 'Active', title: 'Birth', href: '/engagements/1' });
 
 		const link = page.getByRole('link', { name: 'Birth', exact: true });
 		await expect.element(link).toHaveAttribute('href', '/engagements/1');
@@ -90,7 +90,7 @@ describe('StatusCard', () => {
 
 	it('lets a linked title with no space in it wrap rather than clip', async () => {
 		const address = 'avery.long-email-address-for-testing-overflow@example-agency.org';
-		await render(StatusCard, { hue: 'info', icon: 'x', status: 'Active', title: address, href: '/engagements/1' });
+		await render(StatusCard, { hue: 'accent', icon: 'x', status: 'Active', title: address, href: '/engagements/1' });
 
 		await expect.element(page.getByRole('link', { name: address })).not.toHaveAttribute('title');
 	});

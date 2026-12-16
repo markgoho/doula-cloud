@@ -31,7 +31,7 @@ describe('Delete-this-Practice settings screen, once deletion has started', () =
 	it('draws "Deletion pending" as the information badge', async () => {
 		await setup({ ...fixture, respond: () => jsonResponse({ pending: true, hasUnsettledInvoices: false, finalizeAt: '2027-02-01T00:00:00Z' }) });
 
-		await expect.element(testPage.getByText('Deletion pending')).toHaveClass('info');
+		await expect.element(testPage.getByText('Deletion pending')).toHaveClass('accent');
 	});
 
 	// The restore went through; only the re-read after it failed, and that

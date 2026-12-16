@@ -60,25 +60,20 @@
 			gap: var(--space-2);
 			margin: 0;
 			padding: var(--space-3) var(--space-4);
-			border: var(--border-thin) solid;
-			border-radius: var(--radius);
+			border-radius: var(--radius-field);
 			font-family: var(--font-family-base);
 			font-size: var(--text-body-sm-size);
 		}
 
-		/* Mixed in oklab, not oklch -- #434. oklch interpolates hue along the
-		   shorter polar arc, so a 12% mix drags every variant toward
-		   --color-surface's own hue instead of its own. oklab has no hue
-		   angle to spiral on, so each variant's tint stays distinct. */
+		/* A tint and no edge (ADR-0077): the tint, the icon and the words
+		   carry the meaning, each at text contrast. */
 		p.error {
 			color: var(--color-error);
-			border-color: var(--color-error);
 			background-color: var(--color-error-container);
 		}
 
 		p.status {
 			color: var(--color-status);
-			border-color: var(--color-status);
 			background-color: var(--color-status-container);
 		}
 
@@ -91,10 +86,11 @@
 			outline-offset: var(--focus-ring-offset);
 		}
 
+		/* Something to know that asks nothing: neutral, never the accent,
+		   which is for what a person can press. */
 		p.info {
-			color: var(--color-info);
-			border-color: var(--color-info);
-			background-color: color-mix(in oklab, var(--color-info) 12%, var(--color-surface));
+			color: var(--color-on-surface-variant);
+			background-color: var(--color-surface-container-high);
 		}
 	}
 </style>

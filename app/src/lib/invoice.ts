@@ -854,7 +854,7 @@ const invoiceStatusVariants: Record<string, 'success' | 'error' | 'neutral'> = {
 	uncollectible: 'error'
 };
 
-export function invoiceStatusVariant(status: string): 'info' | 'warning' | 'success' | 'error' | 'neutral' {
+export function invoiceStatusVariant(status: string): 'accent' | 'warning' | 'success' | 'error' | 'neutral' {
 	return invoiceStatusVariants[status] ?? 'neutral';
 }
 
@@ -942,8 +942,8 @@ export function invoiceRefundedLine(invoice: InvoiceStanding & { refundedCents?:
 /** The Badge variant beside invoiceRowStatusLabel: Overdue is the error,
  * so late money never shares a color with money merely owed. A payment on
  * its way is information, as Open is. */
-export function invoiceRowStatusVariant(invoice: InvoiceStanding): 'info' | 'warning' | 'success' | 'error' | 'neutral' {
-	if (invoice.paymentProcessing) return 'info';
+export function invoiceRowStatusVariant(invoice: InvoiceStanding): 'accent' | 'warning' | 'success' | 'error' | 'neutral' {
+	if (invoice.paymentProcessing) return 'accent';
 	return invoice.daysOverdue > 0 ? 'error' : invoiceStatusVariant(invoice.status);
 }
 
