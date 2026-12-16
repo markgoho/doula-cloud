@@ -21,13 +21,25 @@ for (const width of [320, 1440]) {
 		}
 		await expect(page.getByText('Platform account')).toBeVisible();
 
-		const webhooks = page.getByRole('table', { name: /last arrival and its refusals/ });
-		await expect(webhooks.getByRole('row', { name: /^Stripe Connect .* (EST|EDT)/ }).first()).toBeVisible();
-		await expect(webhooks.getByRole('row', { name: /^Stripe platform .* \(\d+ signature\)/ })).toBeVisible();
-		const events = page.getByRole('table', { name: /each event type DoulaCloud handles/ });
-		await expect(events.getByRole('row', { name: /^payment_intent\.succeeded Stripe Connect .* (EST|EDT)$/ })).toBeVisible();
-		await expect(events.getByRole('row', { name: /^refund\.created Stripe Connect Not seen yet$/ })).toBeVisible();
-		await expect(page.getByRole('table', { name: /Rows waiting, sent, skipped/ }).getByRole('row', { name: /^Portal invite / })).toBeVisible();
+		// DataTable draws a table where the frame holds one and a group of records where it does not.
+		const isNarrow = width === 320;
+		const listed = (name: RegExp) => (isNarrow ? page.getByRole('group', { name }) : page.getByRole('table', { name }));
+		const webhooks = listed(/last arrival and its refusals/);
+		const events = listed(/each event type DoulaCloud handles/);
+		const outboxes = listed(/Rows waiting, sent, skipped/);
+		if (isNarrow) {
+			await expect(webhooks).toContainText(/Stripe Connect[\s\S]*(EST|EDT)/);
+			await expect(webhooks).toContainText(/Stripe platform[\s\S]*\(\d+ signature\)/);
+			await expect(events).toContainText(/payment_intent\.succeeded[\s\S]*(EST|EDT)/);
+			await expect(events).toContainText(/refund\.created[\s\S]*Not seen yet/);
+			await expect(outboxes).toContainText('Portal invite');
+		} else {
+			await expect(webhooks.getByRole('row', { name: /^Stripe Connect .* (EST|EDT)/ }).first()).toBeVisible();
+			await expect(webhooks.getByRole('row', { name: /^Stripe platform .* \(\d+ signature\)/ })).toBeVisible();
+			await expect(events.getByRole('row', { name: /^payment_intent\.succeeded Stripe Connect .* (EST|EDT)$/ })).toBeVisible();
+			await expect(events.getByRole('row', { name: /^refund\.created Stripe Connect Not seen yet$/ })).toBeVisible();
+			await expect(outboxes.getByRole('row', { name: /^Portal invite / })).toBeVisible();
+		}
 
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		await page.screenshot({ path: testInfo.outputPath(`system-${width}.png`), fullPage: true });
