@@ -19,11 +19,12 @@ interface SetupOptions {
 	source?: BarSource;
 	isSolo?: boolean;
 	due?: { day: string; label: string };
+	hasDue?: boolean;
 	axis?: boolean;
 	withFill?: boolean;
 }
 
-async function setup({ source: shown = source, isSolo = true, due = { day: '2027-01-04', label: 'Due Jan 4' }, axis = false, withFill = true }: SetupOptions = {}) {
+async function setup({ source: shown = source, isSolo = true, due = { day: '2027-01-04', label: 'Due Jan 4' }, hasDue = true, axis = false, withFill = true }: SetupOptions = {}) {
 	const onFill = vi.fn();
 	await render(OnCallBar, {
 		name: 'Millie Boyd',
@@ -32,7 +33,7 @@ async function setup({ source: shown = source, isSolo = true, due = { day: '2027
 		to,
 		today,
 		isSolo,
-		due,
+		due: hasDue ? due : undefined,
 		axis,
 		onFill: withFill ? onFill : undefined
 	});
@@ -51,6 +52,11 @@ describe('OnCallBar', () => {
 		await expect.element(list.getByText('On call, Dec 15 to Jan 9')).toBeInTheDocument();
 		await expect.element(list.getByText('On call, Jan 12 to Jan 18')).toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Away, no backup, Jan 10 to Jan 11' })).toBeVisible();
+	});
+
+	it('names the group by the birth alone when it has no due date', async () => {
+		await setup({ hasDue: false });
+		await expect.element(page.getByRole('group', { name: 'Millie Boyd' })).toBeVisible();
 	});
 
 	it('opens a gap when it is pressed', async () => {

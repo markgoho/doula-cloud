@@ -31,6 +31,8 @@ const member = (staffId: string, name: string, employmentType: string) => ({
 
 const ok = (body: unknown) => Response.json(body, { status: 200 });
 
+const roster = () => ({ from: hole.start, to: hole.end, today: '2026-12-15', windows: [], noWindow: [], doulas: [] });
+
 interface SetupOptions {
 	members?: unknown[];
 	failRead?: boolean;
@@ -84,10 +86,11 @@ describe('AvailableDoulasDrawer', () => {
 		await page.getByRole('button', { name: 'Send the Offer' }).click();
 		await expect.element(page.getByText('Enter a fee greater than zero')).toBeVisible();
 		await page.getByLabelText('Fee for the days').fill('350');
+		await page.getByLabelText('Area').fill('Irondequoit');
 		await page.getByRole('button', { name: 'Send the Offer' }).click();
 		await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
 		const post = fetcher.mock.calls.find(([, init]) => init?.method === 'POST')!;
-		expect(JSON.parse(post[1]!.body as string)).toMatchObject({ staffId: 'lena', amountCents: 35_000, clientFirstInitial: 'C' });
+		expect(JSON.parse(post[1]!.body as string)).toMatchObject({ staffId: 'lena', amountCents: 35_000, clientFirstInitial: 'C', clientArea: 'Irondequoit' });
 	});
 
 	it('shows a refused Offer and goes back to the list on Cancel', async () => {
@@ -98,6 +101,48 @@ describe('AvailableDoulasDrawer', () => {
 		await expect.element(page.getByRole('alert')).toBeVisible();
 		await page.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(page.getByRole('button', { name: 'Put on call, Bethany Kroll' })).toBeVisible();
+	});
+
+	it('draws nothing while there is no hole to fill', async () => {
+		await render(AvailableDoulasDrawer, { open: true, fetcher: vi.fn() });
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+	});
+
+	it('makes the first Doula the primary choice and the rest secondary', async () => {
+		await setup({ members: [member('a', 'Alpha Doula', 'employee'), member('b', 'Beta Doula', 'employee')] });
+		await expect.element(page.getByRole('button', { name: 'Put on call, Alpha Doula' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Put on call, Beta Doula' })).toBeVisible();
+	});
+
+	it('keeps the list of the days asked last when an earlier read lands late', async () => {
+		const answers: ((value: Response) => void)[] = [];
+		const fetcher = vi.fn(() => new Promise<Response>((resolve) => {
+			answers.push(resolve);
+		}));
+		const { rerender } = await render(AvailableDoulasDrawer, { open: true, hole, fetcher });
+		await vi.waitFor(() => expect(answers.length).toBe(2));
+		await rerender({ hole: { ...hole, clientName: 'Dana Pruitt' } });
+		await vi.waitFor(() => expect(answers.length).toBe(4));
+		for (const [index, resolve] of answers.entries()) {
+			resolve(ok(index === 0 ? { members: [member('stale', 'Stale Doula', 'employee')], invitations: { items: [], hasMore: false } } : roster()));
+		}
+		await expect.element(page.getByRole('dialog', { name: 'Dana Pruitt' })).toBeVisible();
+		await expect.element(page.getByText('Stale Doula')).not.toBeInTheDocument();
+	});
+
+	it('ignores an earlier read that failed late', async () => {
+		const answers: ((value: Response) => void)[] = [];
+		const fetcher = vi.fn(() => new Promise<Response>((resolve) => {
+			answers.push(resolve);
+		}));
+		const { rerender } = await render(AvailableDoulasDrawer, { open: true, hole, fetcher });
+		await vi.waitFor(() => expect(answers.length).toBe(2));
+		await rerender({ hole: { ...hole, clientName: 'Dana Pruitt' } });
+		await vi.waitFor(() => expect(answers.length).toBe(4));
+		for (const [index, resolve] of answers.entries()) {
+			resolve(index < 2 ? new Response('{}', { status: 500 }) : ok(index === 2 ? { members: [], invitations: { items: [], hasMore: false } } : roster()));
+		}
+		await expect.element(page.getByText('No Doula is available for these days.')).toBeVisible();
 	});
 
 	it('says when nobody is free', async () => {

@@ -77,6 +77,17 @@ describe('barSegments', () => {
 		expect(segments[1]).toMatchObject({ kind: 'doula', names: ['Joss Adeyemi'], coveringFor: 'maya', start: '2027-01-10', end: '2027-01-10' });
 	});
 
+	it('keeps a cover whose name did not arrive as a segment with no name', () => {
+		const segments = barSegments(
+			{
+				...base,
+				gaps: [{ id: 'g1', staffId: 'maya', startsAt: '2027-01-10T05:00:00Z', endsAt: '2027-01-11T05:00:00Z', coveringStaffId: 'joss' }]
+			},
+			options
+		);
+		expect(segments[1]).toMatchObject({ kind: 'doula', names: [''], coveringFor: 'maya' });
+	});
+
 	it('keeps two Doulas on the same days as one segment', () => {
 		const segments = barSegments({ ...base, doulas: [maya, { ...maya, staffId: 'rowan', name: 'Rowan Petrosyan' }] }, options);
 		expect(segments).toHaveLength(1);

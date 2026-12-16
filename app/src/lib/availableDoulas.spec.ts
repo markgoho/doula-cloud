@@ -102,6 +102,11 @@ describe('availableDoulas', () => {
 		]);
 	});
 
+	it('puts Doulas with the same number of births in name order', () => {
+		const names = availableDoulas([member('b', 'Beta'), member('a', 'Alpha')], roster([]), target).map((doula) => doula.name);
+		expect(names).toEqual(['Alpha', 'Beta']);
+	});
+
 	it('says a single day', () => {
 		expect(availableDoulas([member('b', 'B')], roster([]), { ...target, end: target.start })[0]!.why).toBe('Free that day');
 	});

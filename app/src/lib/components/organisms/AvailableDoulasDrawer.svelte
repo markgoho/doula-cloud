@@ -54,7 +54,7 @@
 	let area = $state('');
 	let feeError = $state('');
 
-	const span = $derived(hole ? spanWords(hole.start, hole.end) : '');
+	const span = $derived(spanWords(hole!.start, hole!.end));
 
 	async function readDoulas(asked: HoleTarget, key: number) {
 		try {
@@ -91,7 +91,7 @@
 			await putOnCall(fetcher, hole!, doula.staffId);
 			await finish();
 		} catch (error) {
-			refusal = error instanceof Error ? error.message : '';
+			refusal = (error as Error).message;
 		} finally {
 			busyId = '';
 		}
@@ -119,7 +119,7 @@
 			await sendOffer(fetcher, hole!, { staffId: offering!.staffId }, { feeCents, area, words: coverWords(span) });
 			await finish();
 		} catch (error) {
-			refusal = error instanceof Error ? error.message : '';
+			refusal = (error as Error).message;
 		} finally {
 			busyId = '';
 		}
@@ -178,7 +178,7 @@
 				<ul class="people">
 					{#each reading.doulas as doula, index (doula.staffId)}
 						<li>
-							<Avatar firstName={doula.name.split(' ', 1)[0] ?? ''} lastName={doula.name.split(' ').slice(1).join(' ')} personId={doula.staffId} size="md" />
+							<Avatar firstName={doula.name.split(' ', 1)[0]!} lastName={doula.name.split(' ').slice(1).join(' ')} personId={doula.staffId} size="md" />
 							<span class="who">
 								<span class="name">{doula.name}</span>
 								<span class="fact">{doula.why}</span>
