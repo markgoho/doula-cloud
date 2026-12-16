@@ -280,10 +280,12 @@
 		}
 
 		.quiet:not(.totals) :is(th, td):nth-child(2) {
+			/* tokens:ignore -- the Status column's width, the same in every deposit's table so the columns line up down the page. */
 			inline-size: 11rem;
 		}
 
 		.quiet:not(.totals) :is(th, td):nth-child(3) {
+			/* tokens:ignore -- the Paid column's width, the same in every deposit's table. */
 			inline-size: 8rem;
 		}
 
