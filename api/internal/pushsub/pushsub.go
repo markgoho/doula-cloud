@@ -45,26 +45,38 @@ func decodeSubscribeRequest(w http.ResponseWriter, r *http.Request) (SubscribeRe
 	return req, true
 }
 
-// upsertSubscription registers ownerType/ownerID's subscription, or
-// updates it in place if endpoint was already registered (e.g. the
-// browser re-subscribed the same device) -- endpoint is UNIQUE
-// (00008_messaging.sql), so ON CONFLICT keys off it directly.
-func upsertSubscription(r *http.Request, tx *sql.Tx, ownerType, ownerID string, req SubscribeRequest) error {
-	_, err := tx.ExecContext(r.Context(),
-		`INSERT INTO push_subscriptions (owner_type, owner_id, endpoint, p256dh_key, auth_key)
-		 VALUES ($1, $2, $3, $4, $5)
-		 ON CONFLICT (endpoint) DO UPDATE SET
-			owner_type = excluded.owner_type,
-			owner_id = excluded.owner_id,
-			p256dh_key = excluded.p256dh_key,
-			auth_key = excluded.auth_key`,
-		ownerType, ownerID, req.Endpoint, req.Keys.P256dh, req.Keys.Auth,
-	)
+// upsertSubscription registers the calling ownerType's subscription, or
+// moves it to her if endpoint was already registered by someone else on
+// the same browser, which only the browser's own keys allow
+// (00267_push_subscription_moves_to_whoever_registers_it.sql). Reports
+// false when the endpoint is held by another owner and the keys differ.
+func upsertSubscription(r *http.Request, tx *sql.Tx, ownerType string, req SubscribeRequest) (bool, error) {
+	var registered bool
+	err := tx.QueryRowContext(r.Context(),
+		`SELECT upsert_push_subscription($1::actor_type, $2, $3, $4)`,
+		ownerType, req.Endpoint, req.Keys.P256dh, req.Keys.Auth,
+	).Scan(&registered)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
-		return fmt.Errorf("pushsub: upsert subscription: %w", err)
+		return false, fmt.Errorf("pushsub: upsert subscription: %w", err)
 	}
-	return nil
+	return registered, nil
+}
+
+// writeRegistration answers a register request: 204 when the browser now
+// belongs to the caller, 409 when it is held by someone else and the keys
+// presented are not its own.
+func writeRegistration(w http.ResponseWriter, registered bool, err error) {
+	// coverage:ignore reason: DB query failure, not exercised by unit tests
+	if err != nil {
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+	if !registered {
+		apierr.WriteError(w, "This browser is registered to someone else", http.StatusConflict)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // deleteSubscription unregisters ownerType/ownerID's subscription at

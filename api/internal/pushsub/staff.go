@@ -24,13 +24,8 @@ func RegisterHandler() http.Handler {
 			return
 		}
 
-		if err := upsertSubscription(r, c.Tx, ownerTypeStaff, c.StaffID, req); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-
-		w.WriteHeader(http.StatusNoContent)
+		registered, err := upsertSubscription(r, c.Tx, ownerTypeStaff, req)
+		writeRegistration(w, registered, err)
 	})
 }
 
