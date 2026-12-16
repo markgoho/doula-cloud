@@ -1661,6 +1661,10 @@
 			() => loadBillingMode(apiFetchWithSession, page.params.practiceId!),
 			'We could not load how this Practice bills.'
 		);
+		await loadMedicaidBlockRead();
+	}
+
+	async function loadMedicaidBlockRead() {
 		try {
 			medicaidBlock = await loadMedicaidBlock(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
 		} catch {
@@ -3050,7 +3054,7 @@ if (contractBilling) {
 {/snippet}
 
 {#snippet payerSection()}
-	<PayerSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={payerRead} canWrite={canWriteFact} today={todayInZone} {timeZone} />
+	<PayerSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={payerRead} canWrite={canWriteFact} today={todayInZone} {timeZone} onRecorded={loadMedicaidBlockRead} />
 {/snippet}
 
 {#snippet superbillsSection()}
