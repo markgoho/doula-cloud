@@ -1,67 +1,59 @@
 import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 import PageInLayout from './PageInLayout.svelte';
 import Page from './+page.svelte';
 import { expectTheSiteFooter } from './siteFooter.expect.js';
 
-describe('the teaser at / (#358)', () => {
-	it('is the letter, word for word from #362, with January 2027 as a date', async () => {
-		await render(Page);
-		await expect.element(testPage.getByText('Coming January 2027')).toBeVisible();
+const price = creditPriceForCopy(versionInForce(TERMS, new Date()));
+const headline = 'I built software for running a doula practice. You pay for each client, not each month.';
+
+async function setup() {
+	return render(Page);
+}
+
+describe('the home page at / (#284), before DoulaCloud opens', () => {
+	it('opens on the headline and the price line, word for word from the copy document', async () => {
+		await setup();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: headline })).toBeVisible();
 		await expect
 			.element(
-				testPage.getByRole('heading', {
-					level: 1,
-					name: "I'm building the thing you keep rebuilding in a spreadsheet."
-				})
+				testPage.getByText(`${price} for each client you take on. Your first three are free, and I don't ask for a card until you buy.`)
 			)
 			.toBeVisible();
 		await expect
-			.element(testPage.getByText("It opens in January 2027. It's not ready yet", { exact: false }))
+			.element(testPage.getByText("It keeps each client's contract, birth plan, visits, messages and invoices."))
 			.toBeVisible();
-		await expect
-			.element(testPage.getByText("Put your name down and I'll write to you when it opens."))
-			.toBeVisible();
-		await expect.element(testPage.getByText('Building DoulaCloud')).toBeVisible();
+		await expect.element(testPage.getByText('Coming January 2027')).toBeVisible();
 	});
 
-	it('puts the letter before the card, so a screen reader meets the note first', async () => {
-		await render(Page);
-		const heading = testPage.getByRole('heading', { level: 1 }).element();
-		const card = testPage.getByRole('heading', { level: 2, name: 'Join the waitlist' }).element();
-		expect(heading.compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	it('asks for one thing, the waitlist, and every button goes to its one form', async () => {
+		await setup();
+		const joins = testPage.getByRole('link', { name: 'Join the waitlist', exact: true });
+		expect(joins.elements().length).toBeGreaterThanOrEqual(3);
+		for (const join of joins.elements()) {
+			expect(join.getAttribute('href')).toBe('#waitlist');
+		}
+		expect(document.querySelectorAll('form')).toHaveLength(1);
+		expect(document.querySelectorAll('#waitlist form')).toHaveLength(1);
+		await expect.element(testPage.getByRole('link', { name: 'hello@doula.cloud' }).first()).toHaveAttribute(
+			'href',
+			'mailto:hello@doula.cloud'
+		);
 	});
 
-	it('is found and shared: a title, a description, a canonical and the social card (#368, #3066)', async () => {
-		await render(Page);
-		expect(document.title).toBe('DoulaCloud: software for running a doula practice');
-		expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toContain(
-			'opens in January 2027'
-		);
-		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-			'https://doula.cloud/'
-		);
-		expect(document.head.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
-			'https://doula.cloud/social-card.png'
-		);
-		expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
-	});
-
-	it('carries Organization and WebSite JSON-LD (#3066)', async () => {
-		await render(Page);
-		const script = document.head.querySelector('script[type="application/ld+json"]');
-		const graph = JSON.parse(script?.textContent ?? '{}')['@graph'];
-		expect(graph.map((node: { '@type': string }) => node['@type'])).toEqual(['Organization', 'WebSite']);
+	it('leads nowhere near signup', async () => {
+		const { container } = await setup();
+		const hrefs = [...container.querySelectorAll('a')].map((link) => link.getAttribute('href') ?? '');
+		expect(hrefs.some((href) => /signup|login|web\.app/.test(href))).toBe(false);
 	});
 
 	it('posts the waitlist form to Buttondown with all six field names exactly (#358)', async () => {
-		const { container } = await render(Page);
+		const { container } = await setup();
 		const form = container.querySelector('form');
 		expect(form?.getAttribute('method')).toBe('post');
-		expect(form?.getAttribute('action')).toBe(
-			'https://buttondown.com/api/emails/embed-subscribe/doulacloud'
-		);
+		expect(form?.getAttribute('action')).toBe('https://buttondown.com/api/emails/embed-subscribe/doulacloud');
 		expect(
 			[...(form?.elements ?? [])].map((element) => (element as HTMLInputElement).name).filter(Boolean)
 		).toEqual([
@@ -74,8 +66,89 @@ describe('the teaser at / (#358)', () => {
 		]);
 	});
 
+	it('draws the price as a receipt, in the bill', async () => {
+		await setup();
+		await expect.element(testPage.getByRole('table', { name: 'What you pay' })).toBeVisible();
+		await expect.element(testPage.getByRole('row', { name: `Each client after that ${price}` })).toBeVisible();
+	});
+
+	it('lists what DoulaCloud does, each as a label and one sentence', async () => {
+		await setup();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'What DoulaCloud does', exact: true })).toBeVisible();
+		for (const label of [
+			'Contracts',
+			'Birth plans',
+			'Visits',
+			'On call',
+			'Messages',
+			'Invoices',
+			"Your client's side",
+			'Working with other doulas'
+		]) {
+			await expect.element(testPage.getByRole('term').getByText(label, { exact: true })).toBeVisible();
+		}
+	});
+
+	it('prints the price from the Terms in force, in the bill and in the cost section', async () => {
+		await setup();
+		await expect.element(testPage.getByText(`A Credit is ${price}. One Credit covers`, { exact: false })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Pricing', exact: true })).toHaveAttribute('href', '/pricing');
+	});
+
+	it('has each section the copy document names, in order, and the waitlist form after the first screen', async () => {
+		await setup();
+		const headings = testPage.getByRole('heading', { level: 2 }).elements().map((heading) => heading.textContent);
+		expect(headings).toEqual([
+			'Join the waitlist',
+			'What DoulaCloud does',
+			'What DoulaCloud costs',
+			'Refunds',
+			'How you start',
+			"What DoulaCloud doesn't have",
+			'Beta',
+			'Who built DoulaCloud',
+			'If you leave'
+		]);
+	});
+
+	it('says DoulaCloud opens in January 2027, and never that it has opened', async () => {
+		await setup();
+		expect(document.body.textContent).toContain('It opens in January 2027.');
+		expect(document.body.textContent).toContain('opens in January 2027 as a beta');
+		expect(document.body.textContent).not.toMatch(/opened in January/);
+	});
+
+	it('shows no screenshot of the product', async () => {
+		const { container } = await setup();
+		expect(container.querySelector('img')).toBeNull();
+	});
+
+	it('is found and shared: a title, a description, a canonical and the social card (#368, #3066)', async () => {
+		await setup();
+		expect(document.title).toBe('DoulaCloud: software for running a doula practice');
+		expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+			`DoulaCloud is software for running a doula practice. You pay ${price} for each client you take on, and nothing in a month when you take on none.`
+		);
+		expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(headline);
+		expect(document.head.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(
+			`${price} for each client you take on. Your first three are free, and I don't ask for a card until you buy.`
+		);
+		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://doula.cloud/');
+		expect(document.head.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
+			'https://doula.cloud/social-card.png'
+		);
+		expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+	});
+
+	it('carries Organization and WebSite JSON-LD (#3066)', async () => {
+		await setup();
+		const script = document.head.querySelector('script[type="application/ld+json"]');
+		const graph = JSON.parse(script?.textContent ?? '{}')['@graph'];
+		expect(graph.map((node: { '@type': string }) => node['@type'])).toEqual(['Organization', 'WebSite']);
+	});
+
 	it('loads Pirsch, verbatim from #392, outside the form (#358)', async () => {
-		await render(Page);
+		await setup();
 		const tag = document.head.querySelector('script#pianjs');
 		expect(tag?.getAttribute('src')).toBe('https://api.pirsch.io/pa.js');
 		expect((tag as HTMLElement | null)?.dataset.code).toBe('MbvnhdqLauluFOdAKiUtNuHisLThCYam');
@@ -86,5 +159,4 @@ describe('the teaser at / (#358)', () => {
 		await render(PageInLayout, { page: Page });
 		await expectTheSiteFooter();
 	});
-
 });

@@ -24,7 +24,7 @@ needs a media query (ADR-0024).
 
 	let { pages = searchPages, hasSections = true }: Properties = $props();
 
-	const sections = $derived(hasSections ? sectionsWithPages(pages) : []);
+	const links = $derived(hasSections ? [{ name: 'Pricing', path: '/pricing' }, ...sectionsWithPages(pages)] : []);
 </script>
 
 <header>
@@ -32,10 +32,10 @@ needs a media query (ADR-0024).
 		<SiteMark height={32} />
 		<span>{PRODUCT_NAME}</span>
 	</a>
-	{#if sections.length > 0}
+	{#if links.length > 0}
 		<nav aria-label="Main">
-			{#each sections as section (section.path)}
-				<a href={section.path}>{section.name}</a>
+			{#each links as link (link.path)}
+				<a href={link.path}>{link.name}</a>
 			{/each}
 		</nav>
 	{/if}

@@ -12,6 +12,7 @@ import { expect } from 'vitest';
 export async function expectTheSiteFooter(): Promise<void> {
 	const footer = testPage.getByRole('contentinfo');
 	expect(footer.elements()).toHaveLength(1);
+	await expect.element(footer.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
 	await expect
 		.element(footer.getByRole('link', { name: 'Terms of Service' }))
 		.toHaveAttribute('href', '/terms');

@@ -16,7 +16,7 @@ describe('the 404 page (#3070)', () => {
 			.element(testPage.getByRole('main').getByRole('link', { name: 'resources' }))
 			.toHaveAttribute('href', '/resources');
 		await expect
-			.element(testPage.getByRole('link', { name: 'hello@doula.cloud' }))
+			.element(testPage.getByRole('main').getByRole('link', { name: 'hello@doula.cloud' }))
 			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
 		expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();

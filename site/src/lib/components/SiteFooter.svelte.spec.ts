@@ -20,6 +20,14 @@ describe('SiteFooter and the site sections (#3255)', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Support' })).toBeVisible();
 	});
 
+	it('links Pricing and the founder\'s address with the legal pages', async () => {
+		await render(SiteFooter, { pages: [] });
+		await expect.element(testPage.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
+		await expect
+			.element(testPage.getByRole('link', { name: 'hello@doula.cloud' }))
+			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
+	});
+
 	it('defaults to the site as built, which has guides', async () => {
 		await render(SiteFooter);
 		await expect.element(testPage.getByRole('link', { name: 'Guides' })).toHaveAttribute('href', '/guides');

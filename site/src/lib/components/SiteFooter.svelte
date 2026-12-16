@@ -29,7 +29,13 @@ here needs a media query (ADR-0024).
 	let { pages = searchPages }: Properties = $props();
 
 	const sections = $derived(sectionsWithPages(pages));
-	const legal = [TERMS, PRIVACY, { name: 'Support', path: '/support' }];
+	const legal = [
+		{ name: 'Pricing', path: '/pricing' },
+		{ name: 'Support', path: '/support' },
+		TERMS,
+		PRIVACY,
+		{ name: 'hello@doula.cloud', path: 'mailto:hello@doula.cloud' }
+	];
 </script>
 
 <footer>
