@@ -123,6 +123,26 @@ func TestRLS_PaymentsClientReadsOwnPaymentsOnly(t *testing.T) {
 	}
 }
 
+// TestRLS_ClientReadsNothingBilledOnADraftContract proves the Contract
+// status test in 00266's two functions, which run past the contracts
+// policy that would otherwise apply it.
+func TestRLS_ClientReadsNothingBilledOnADraftContract(t *testing.T) {
+	db := testdb.New(t)
+	own := seedBilled(t, db, fixture.Practice(t, db), "in_on_draft", invoiceStatusPaid, 5000)
+	seedPayment(t, db, own.invoiceID, "pi_on_draft", 5000, time.Now())
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`UPDATE contracts SET status = 'draft', signed_at = NULL, sent_at = NULL WHERE id = $1`, own.contractID); err != nil {
+		t.Fatalf("return the Contract to draft: %v", err)
+	}
+
+	tx := clientTx(t, db, own.clientID)
+	for _, table := range []string{"invoices", "payments"} {
+		if got := visibleCount(t, tx, table); got != 0 {
+			t.Errorf("Client sees %d %s on a draft Contract, want 0", got, table)
+		}
+	}
+}
+
 // TestRLS_PaymentsClientCannotWrite proves the Client population gains no
 // INSERT on payments.
 func TestRLS_PaymentsClientCannotWrite(t *testing.T) {

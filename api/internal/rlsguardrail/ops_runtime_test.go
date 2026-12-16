@@ -21,6 +21,8 @@ var wantDefinerFunctions = map[string][]string{
 	"app_runtime": {
 		"acknowledge_birth_plan(uuid)",
 		"client_portal_holder_left_engagement(uuid,uuid)",
+		"client_portal_sees_contract(uuid)",
+		"client_portal_sees_invoice(uuid)",
 		"client_portal_sees_staff(uuid)",
 		"consultation_request_expire(timestamp with time zone,timestamp with time zone)",
 		"consultation_request_receive(text,text,text,text,text,timestamp with time zone)",
