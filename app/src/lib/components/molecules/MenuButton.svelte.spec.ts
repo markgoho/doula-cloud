@@ -42,6 +42,25 @@ describe('MenuButton', () => {
 		await expect.element(page.getByText('panel content')).toBeVisible();
 	});
 
+	it('draws the panel soft, with no border, and 44px rows', async () => {
+		document.documentElement.style.setProperty('--radius-card', '20px');
+		document.documentElement.style.setProperty('--hit-target-min', '2.75rem');
+		const rows = createRawSnippet(() => ({ render: () => '<div><a href="#a" style="display: block">First row</a><button type="button">Second row</button></div>' }));
+		const { trigger } = await setup({ children: rows });
+		await trigger.click();
+
+		const panel = page.getByText('First row').element().closest('[popover]')!;
+		const style = getComputedStyle(panel);
+
+		expect(style.borderTopWidth).toBe('0px');
+		expect(style.borderTopLeftRadius).toBe('20px');
+		for (const name of ['First row', 'Second row']) {
+			expect(page.getByText(name).element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+		}
+		document.documentElement.style.removeProperty('--radius-card');
+		document.documentElement.style.removeProperty('--hit-target-min');
+	});
+
 	it('closes it again on a second press', async () => {
 		const { trigger } = await setup();
 

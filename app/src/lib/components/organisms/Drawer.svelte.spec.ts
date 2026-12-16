@@ -8,18 +8,18 @@ const CONTENT = createRawSnippet(() => ({ render: () => '<p>drawer content</p>' 
 const HEADING = 'Send feedback to DoulaCloud';
 
 /*
- * Past 28rem (448px) the panel renders at its own fixed 28rem and opens
- * non-modal (`show()`); under it, `min(28rem, 100%)` resolves to 100% and
+ * Past 30rem (480px) the panel renders at its own fixed 30rem and opens
+ * non-modal (`show()`); under it, `min(30rem, 100%)` resolves to 100% and
  * it opens as a modal (`showModal()`) -- Drawer.svelte's own `isFullWidth()`,
  * driven by the `@container drawer-scope` rule its stylesheet declares. The
  * viewport is pinned in every test rather than left to the runner's default,
  * the same reason `StaffTopBar.svelte.spec.ts` pins one: a default under
- * 28rem would make every "wide" assertion below fail for a reason that has
+ * 30rem would make every "wide" assertion below fail for a reason that has
  * nothing to do with Drawer.
  */
 const WIDE = [800, 900] as const;
 const NARROW = [320, 700] as const;
-const PANEL_WIDTH_PX = 448; // 28rem at the browser's default 16px root font-size.
+const PANEL_WIDTH_PX = 480; // 30rem at the browser's default 16px root font-size.
 
 async function setup({ open = false, heading = HEADING } = {}) {
 	return render(Drawer, { open, heading, children: CONTENT });
@@ -48,6 +48,70 @@ describe('Drawer', () => {
 		await setup({ open: true });
 
 		await expect.element(page.getByRole('dialog', { name: HEADING })).toBeVisible();
+	});
+
+	it('says what it is about in one line under the heading', async () => {
+		await page.viewport(...WIDE);
+		await render(Drawer, { open: true, heading: HEADING, description: 'January 10 and 11', children: CONTENT });
+
+		await expect.element(page.getByText('January 10 and 11')).toBeVisible();
+	});
+
+	it.each([WIDE, NARROW])('puts focus in the first field of a form when told to, at %ipx', async (width, height) => {
+		await page.viewport(width, height);
+		const form = createRawSnippet(() => ({ render: () => '<form><label>First <input name="first" /></label></form>' }));
+		await render(Drawer, { open: true, heading: HEADING, initialFocus: 'first-field', children: form });
+
+		await expect.element(page.getByLabelText('First')).toHaveFocus();
+	});
+
+	it('falls back to the panel when it holds no field', async () => {
+		await page.viewport(...WIDE);
+		await render(Drawer, { open: true, heading: HEADING, initialFocus: 'first-field', children: CONTENT });
+
+		await expect.element(page.getByRole('dialog')).toHaveFocus();
+	});
+
+	it('rounds its inner corners with the panel radius once it sits beside the screen, and none at full width', async () => {
+		/*
+		 * The one token only, so the slide's own tokens stay undefined and the panel is measured at rest.
+		 */
+		document.documentElement.style.setProperty('--radius-panel', '26px');
+		await page.viewport(...WIDE);
+		await setup({ open: true });
+		const radiusOf = () => getComputedStyle(page.getByRole('dialog').element()).borderStartStartRadius;
+		expect(radiusOf()).toBe('26px');
+
+		await page.viewport(...NARROW);
+		await expect.poll(radiusOf).toBe('0px');
+		document.documentElement.style.removeProperty('--radius-panel');
+	});
+
+	it('scrolls its body while the heading and the close button stay in place', async () => {
+		await page.viewport(WIDE[0], 400);
+		const tall = createRawSnippet(() => ({ render: () => '<div style="block-size: 3000px">tall</div>' }));
+		await render(Drawer, { open: true, heading: HEADING, children: tall });
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		const heading = page.getByRole('heading', { level: 2, name: HEADING }).element();
+		const before = heading.getBoundingClientRect().top;
+		const body = page.getByText('tall').element().parentElement!;
+
+		body.scrollTop = 500;
+
+		expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+		expect(heading.getBoundingClientRect().top).toBe(before);
+		await expect.element(page.getByRole('button', { name: 'Close' })).toBeVisible();
+	});
+
+	it('draws its close button round', async () => {
+		document.documentElement.style.setProperty('--radius-pill', '999px');
+		await page.viewport(...WIDE);
+		await setup({ open: true });
+
+		const button = page.getByRole('button', { name: 'Close' }).element();
+
+		expect(getComputedStyle(button).borderTopLeftRadius).toBe('999px');
+		document.documentElement.style.removeProperty('--radius-pill');
 	});
 
 	// A caller's own control (#1522) names this
@@ -85,7 +149,7 @@ describe('Drawer', () => {
 
 	/*
 	 * AC1 ("slides in from the inline end... the screen under it does not
-	 * move or reflow") and AC2 ("its width is min(28rem, 100%)") caught the
+	 * move or reflow") and AC2 ("its width is min(30rem, 100%)") caught the
 	 * wrong-edge regression (ed0d5060) only because a person looked at the
 	 * rendered page -- neither was asserted here. `right` flush against the
 	 * viewport's own width is the inline-end edge in this app's LTR-only

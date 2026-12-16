@@ -1,3 +1,12 @@
+export function didFocusFirstField(dialog: HTMLElement): boolean {
+	const field = dialog.querySelector<HTMLElement>(
+		'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)'
+	);
+	if (!field) return false;
+	field.focus();
+	return true;
+}
+
 /*
  * The open-state effect `molecules/Dialog.svelte` (#473) and
  * `organisms/Drawer.svelte` (#1521) share: syncing a bindable `open`

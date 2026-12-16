@@ -27,6 +27,7 @@
 	import { readerTimeZone } from '#lib/zonedTime.js';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { keepListReturn, restoreList, type ListReturn } from '#lib/listReturn.js';
+	import { isSearchShown } from '#lib/listSearch.js';
 	import { typedIn } from '#lib/typedIn.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -645,6 +646,7 @@
 
 <!-- In view at every width, beside the view where the bar is wide (T4: a check is matched in two actions on a phone too). Unnamed, so a Client's name never reaches the address (#1829). -->
 {#snippet searchField()}
+	{#if isSearchShown({ count: invoices.items.length, hasNextPage: invoices.hasMore, isSearching: appliedSearch !== '' })}
 	<div class="search" bind:this={searchBox}>
 		<LabeledField label="Reference or Client" width={20}>
 			{#snippet children({ id, describedBy, invalid, width })}
@@ -665,6 +667,7 @@
 			{/snippet}
 		</LabeledField>
 	</div>
+	{/if}
 {/snippet}
 
 {#snippet content()}

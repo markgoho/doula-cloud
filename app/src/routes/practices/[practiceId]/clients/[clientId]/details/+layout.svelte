@@ -75,6 +75,14 @@
 		untrack(() => readAgain(ids));
 	});
 
+	// A dialog never scrolls (ADR-0077), so the names stop at three.
+	const MOST_NAMES_SAID = 3;
+	const matchNames = $derived.by(() => {
+		const names = detailsSave.matches.map((match) => fullName(match));
+		if (names.length <= MOST_NAMES_SAID) return names.join(', ');
+		return `${names.slice(0, MOST_NAMES_SAID).join(', ')} and ${names.length - MOST_NAMES_SAID} more`;
+	});
+
 	// A tombstoned row is redirected, never asked about (ADR-0017's
 	// amendment): its record is the one it was merged into.
 	$effect(() => {
@@ -123,7 +131,7 @@
 <ConfirmDialog
 	bind:open={detailsSave.isConflictOpen}
 	title="Possible duplicate Client"
-	consequence={`This name exactly matches an existing Client at this Practice: ${detailsSave.matches.map((match) => fullName(match)).join(', ')}. Saving keeps this as its own separate record. Nothing is joined.`}
+	consequence={`This name exactly matches an existing Client at this Practice: ${matchNames}. Saving keeps this as its own separate record. Nothing is joined.`}
 	confirmLabel="Yes, a different person"
 	error={detailsSave.overrideError}
 	onConfirm={() => detailsSave.confirmOverride()}

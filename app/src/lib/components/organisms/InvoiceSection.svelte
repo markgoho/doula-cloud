@@ -18,7 +18,7 @@
 	 * A reader of Contract money sees three figures first, Owed, Billed and
 	 * Left to bill, with Create Invoice in the third, then the table; each
 	 * row opens on a press or its caret, an overdue one arrives open, and
-	 * Record, Refund and Reverse payment open in one modal Dialog (#3034).
+	 * Record, Refund and Reverse payment open in one Drawer (#3034).
 	 *
 	 * Three preconditions gate the Create Invoice form (#270, following
 	 * #255's own three-separate-fields rule), each with its own fixer:
@@ -91,7 +91,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
-	import Dialog from '#lib/components/molecules/Dialog.svelte';
+	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
@@ -952,10 +952,10 @@
 	{@render createForm()}
 {/if}
 
-<Dialog
+<Drawer
 	bind:open={() => act !== undefined, () => (act = undefined)}
-	label={act ? actLabels[act.kind] : ''}
-	isWide
+	heading={act ? actLabels[act.kind] : ''}
+	initialFocus="first-field"
 >
 	{#if act && actingInvoice}
 		{#key `${act.kind}-${act.invoiceId}`}
@@ -991,7 +991,7 @@
 			{/if}
 		{/key}
 	{/if}
-</Dialog>
+</Drawer>
 
 {#snippet dueDateField()}
 	<LabeledField id={dueDateFieldId} label="Due on" error={dueDateError || undefined}>

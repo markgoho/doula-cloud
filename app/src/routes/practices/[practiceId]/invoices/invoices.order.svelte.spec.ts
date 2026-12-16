@@ -96,7 +96,7 @@ describe('the Order select (#2869)', () => {
 	});
 
 	it('goes to ?order= on Apply beside the view and the search, and leaves the view’s own order out', async () => {
-		await setupOrder();
+		await setupOrder('', { hasMore: true });
 
 		await testPage.getByRole('radio', { name: 'Overdue' }).click();
 		await orderSelect().selectOptions('Largest amount first');

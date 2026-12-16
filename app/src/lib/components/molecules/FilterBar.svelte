@@ -697,30 +697,53 @@
 			color: var(--color-on-surface-variant);
 		}
 
-		/* The switches are stacked at a phone's width; each keeps its own
-		   target, so the rows sit close. Every choice control in the row is
-		   GOV.UK's small size, its pattern for a filter beside results: a 24px
-		   box or circle and a tighter gap to its words. A radio group asks for it
-		   with `size="small"` (#3101); the bar's checkboxes take the named small
-		   tokens here, read by `Checkbox` and `LabeledField`. */
-		:is(.switches, .fold) {
-			--choice-size: var(--choice-size-small);
-			--choice-gap: var(--choice-gap-small);
-			row-gap: var(--space-1);
-		}
-
-		/* A small box keeps the full target: its row and its label stand the
-		   target tall, the box centered in it. */
-		:is(.switches, .fold) :global(.inline-row) {
-			grid-template-rows: minmax(var(--hit-target-min), auto);
-			align-items: center;
-		}
-
-		:is(.switches, .fold) :global(.inline-row > label) {
-			align-self: stretch;
+		/* A switch is a pill, tinted when it is on (ADR-0077): the real box or
+		   circle stays in the document, drawn over the whole pill and unseen, so
+		   it is still the control the keyboard, the form and a screen reader meet,
+		   and the pill is its target. The mulberry tint says it is on, with the
+		   weight as the signal that is not color; a focused one takes the ring. */
+		form :global(:is(.inline-row, .choice > label.option)) {
+			position: relative;
 			display: flex;
 			align-items: center;
-			padding-block: 0;
+			box-sizing: border-box;
+			min-block-size: var(--hit-target-min);
+			padding-inline: var(--space-4);
+			border-radius: var(--radius-pill);
+			background-color: var(--color-surface-container-high);
+			color: var(--color-on-surface);
+			font-size: var(--text-label-size);
+			cursor: pointer;
+		}
+
+		form :global(:is(.inline-row, .choice > label.option):has(> input:checked)) {
+			background-color: var(--color-primary-container);
+			color: var(--color-on-primary-container);
+			font-weight: var(--font-weight-semibold);
+		}
+
+		form :global(:is(.inline-row, .choice > label.option):has(> input:focus-visible)) {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
+		form :global(:is(.inline-row, .choice > label.option) > input) {
+			position: absolute;
+			inset: 0;
+			inline-size: 100%;
+			block-size: 100%;
+			margin: 0;
+			opacity: 0;
+			cursor: pointer;
+		}
+
+		form :global(.inline-row > label) {
+			padding: 0;
+			cursor: pointer;
+		}
+
+		:is(.switches, .fold) {
+			row-gap: var(--space-2);
 		}
 
 		/* Where the switches are stacked, a switch that is not drawn leaves no row. */
@@ -797,6 +820,10 @@
 		.applied :global(a.chip) {
 			min-block-size: var(--row-target-min);
 			padding-block: var(--space-1);
+			border: 0;
+			border-radius: var(--radius-pill);
+			background-color: var(--color-primary-container);
+			color: var(--color-on-primary-container);
 		}
 
 		/* The count and its ruler share one box, so it is as tall as the taller of the two. */
