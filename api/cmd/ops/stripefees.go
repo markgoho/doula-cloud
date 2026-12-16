@@ -104,7 +104,11 @@ func (s stripeFees) page(ctx context.Context, start, end time.Time, after string
 	if response.StatusCode != http.StatusOK {
 		return page, fmt.Errorf("stripe fees: status %d", response.StatusCode)
 	}
-	if err := json.UnmarshalRead(io.LimitReader(response.Body, stripeFeesBodyLimit), &page); err != nil {
+	raw, err := io.ReadAll(io.LimitReader(response.Body, stripeFeesBodyLimit))
+	if err == nil {
+		err = json.Unmarshal(raw, &page)
+	}
+	if err != nil {
 		return page, fmt.Errorf("stripe fees answer: %w", err)
 	}
 	return page, nil
