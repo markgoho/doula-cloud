@@ -86,11 +86,13 @@
 	);
 	const isDoulaFilterDrawn = $derived(isDoulaPickerOffered && (hasDoulaChoice(session) || view.doula !== ''));
 
+	// jscpd:ignore-start -- the refreshed "now" the On call screen keeps the same way
 	let now = $state(untrack(() => data?.now) ?? new Date());
 	function refreshNow() {
 		if (document.visibilityState === 'visible') now = new Date();
 	}
 	const today = $derived(dayIn(now, timeZone));
+	// jscpd:ignore-end
 	const currentMonth = $derived(monthAt(now, timeZone));
 	const wantedMonth = $derived(view.month ?? currentMonth);
 
