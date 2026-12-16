@@ -31,7 +31,7 @@ The second reading is design intent. It is the reason for each rule below, and i
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | [`brand/mark.svg`](brand/mark.svg)                     | The mark in two tones. For a mark that is 28px tall or more.                                  |
 | [`brand/mark-one-color.svg`](brand/mark-one-color.svg) | The mark in one color. For a mark that is less than 28px tall, and for one-color print.       |
-| [`brand/icon.svg`](brand/icon.svg)                     | The mark on a plum tile. For each square slot: a browser tab, a home screen, a social avatar. |
+| [`brand/icon.svg`](brand/icon.svg)                     | The mark on a mulberry tile. For each square slot: a browser tab, a home screen, a social avatar. |
 
 These files are the reference drawings. The app draws the mark in `CloudMark.svelte` and the lockup in `BrandLockup.svelte`. [#1486](https://github.com/markgoho/doula-cloud/issues/1486) brought the app, its icons, and the design canvas in step with this sheet. The icon that the app and the site serve is a byte-for-byte copy of `brand/icon.svg`, and `scripts/brand-mark.test.ts` fails when a copy is different or when a file holds the path data and does not name this sheet.
 
@@ -61,9 +61,9 @@ One change was tried and rejected. At small sizes the outer line can read as one
 
 ## Color
 
-The palette is Plum Dusk, as [the design brief](../design/brief.md) sets it and as `app/src/lib/styles/tokens.css` holds it. The token name is the brand's name for the color. Marketing spends the token. It does not copy the value, because the value is different in the dark theme.
+The palette is the soft mulberry of [ADR-0077](../adr/0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md), as `app/src/lib/styles/tokens.css` holds it. The token name is the brand's name for the color. Marketing spends the token. It does not copy the value, because the value is different in the dark theme.
 
-> **Amended 2026-11-08 ([ADR-0063](../adr/0063-impeccable-is-adopted-a-screen-is-improved-by-blind-rubric-rounds-and-the-staff-app-looks-like-its-category.md)).** `tokens.css` no longer holds Plum Dusk: `--color-primary` is a blue (`oklch(40% 0.11 258)` in light) since 2026-11-07. Marketing spends the token, so `site/` follows it already, and `brand/icon.svg` and the three icons served from it (the app's favicon and installed icon, the site's favicon) take the new tile, because `scripts/brand-mark.test.ts` holds them to one drawing and `tokens.usage.spec.ts` holds the favicon to the token. Read "plum" in the table below as "the primary". `brand/mark.svg`, `brand/mark-one-color.svg` and `brand/social-card.html` still draw in the plum; whether the brand's own drawings move with the Staff app's world is open ([#2741](https://github.com/markgoho/doula-cloud/issues/2741)).
+> **Decided 2026-12-15 ([ADR-0077](../adr/0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md)), answering [#2741](https://github.com/markgoho/doula-cloud/issues/2741).** The brand's color is the product's primary: there is one mulberry, on the app, the site, the mark and the icons. `brand/mark.svg`, `brand/mark-one-color.svg`, `brand/icon.svg` and `brand/social-card.html` take its values, and the three icons served from the tile follow, held by `scripts/brand-mark.test.ts` and `tokens.usage.spec.ts`. Read "plum" in the table below as "the mulberry" (an earlier plum, then a blue, stood here). The type is Figtree.
 
 | Token                        | Role in the brand                                                         |
 | ---------------------------- | ------------------------------------------------------------------------- |
@@ -80,7 +80,7 @@ The brief's rules hold on each marketing surface: one accent hue, no pure white,
 
 ## Type
 
-**Hanken Grotesk**, weights 400 to 600, self-hosted from `app/src/lib/styles/fonts/`. It is the only family, for the name, headlines, prose, and labels.
+**Figtree**, weights 400 to 700, self-hosted from `app/src/lib/styles/fonts/`. It is the only family, for the name, headlines, prose, and labels.
 
 The scale is the brief's scale, through the `--text-*` tokens. A marketing page can use the `display` step more freely than the app does, and more vertical space. It adds no second family.
 

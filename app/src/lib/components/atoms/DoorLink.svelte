@@ -38,7 +38,7 @@
 		current?: boolean;
 		/*
 		 * The lamp (the surface brief for `/`): the door this device used
-		 * last. A warmer surface, an amber edge and a line of text, so the
+		 * last. The accent's tint, its edge and a line of text, so the
 		 * state is never carried by color alone, and the line is heard
 		 * after the description.
 		 */
@@ -167,15 +167,15 @@
 			color: var(--color-primary-hover);
 		}
 
-		/* The lamp: a warmer ground and an amber edge, no glow. */
+		/* The door last used: the accent's tint and edge, no glow. */
 		.last-used {
-			border-color: var(--color-lamp);
-			background-color: var(--color-lamp-surface);
+			border-color: var(--color-primary);
+			background-color: var(--color-primary-container);
 		}
 
 		.lamp {
 			margin-block-start: var(--space-2);
-			color: var(--color-lamp);
+			color: var(--color-on-primary-container);
 			font-size: var(--text-meta-size);
 			font-weight: var(--font-weight-semibold);
 			line-height: var(--text-meta-leading);

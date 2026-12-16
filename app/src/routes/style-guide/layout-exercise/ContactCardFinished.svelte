@@ -47,7 +47,7 @@
 			 * what keeps the floor from becoming an overflow of its own when
 			 * the card is given less room than the floor asks for.
 			 */
-			grid-template-columns: repeat(auto-fit, minmax(min(24ch, 100%), 1fr));
+			grid-template-columns: repeat(auto-fit, minmax(min(calc(24 * var(--digit-width)), 100%), 1fr));
 			gap: var(--space-3) var(--space-4);
 			margin: 0;
 		}

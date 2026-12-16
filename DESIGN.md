@@ -2,70 +2,89 @@
 name: DoulaCloud Staff app
 description: The category standard for a doula Practice's working tool, held to the craft of Linear, Stripe Dashboard and GOV.UK services.
 colors:
-  surface-bright: "oklch(99.7% 0.002 255)"
-  surface: "oklch(99% 0.003 255)"
-  surface-container: "oklch(96.6% 0.007 255)"
-  surface-container-high: "oklch(94.6% 0.009 255)"
-  surface-container-highest: "oklch(92.2% 0.011 255)"
-  on-surface: "oklch(23% 0.025 260)"
-  on-surface-variant: "oklch(40% 0.03 258)"
-  on-surface-muted: "oklch(49.5% 0.03 258)"
-  outline: "oklch(57% 0.03 258)"
-  outline-variant: "oklch(90.5% 0.012 258)"
-  primary: "oklch(40% 0.11 258)"
-  primary-hover: "oklch(48% 0.12 258)"
-  on-primary: "oklch(98.5% 0.005 255)"
-  error: "oklch(50.6% 0.193 28)"
+  surface-bright: "oklch(99.8% 0.002 332)"
+  surface: "oklch(95.4% 0.008 332)"
+  surface-container: "oklch(97.3% 0.005 326)"
+  surface-container-high: "oklch(92.9% 0.011 330)"
+  surface-container-highest: "oklch(89.5% 0.014 330)"
+  on-surface: "oklch(24% 0.031 311)"
+  on-surface-variant: "oklch(36% 0.03 310)"
+  on-surface-muted: "oklch(47.7% 0.031 310)"
+  outline: "oklch(56% 0.031 313)"
+  outline-variant: "oklch(88.5% 0.014 330)"
+  primary: "oklch(43.9% 0.144 354)"
+  primary-hover: "oklch(50% 0.155 354)"
+  on-primary: "oklch(99.6% 0.004 354)"
+  primary-container: "oklch(92.2% 0.033 348)"
+  on-primary-container: "oklch(43.9% 0.144 354)"
+  warning: "oklch(47.1% 0.132 46)"
+  warning-container: "oklch(95% 0.03 58)"
+  error: "oklch(50% 0.182 30)"
   on-error: "oklch(99% 0.005 28)"
-  status: "oklch(45% 0.15 145)"
+  error-container: "oklch(94.9% 0.022 24)"
+  status: "oklch(46% 0.088 166)"
+  status-container: "oklch(93.3% 0.027 167)"
   info: "oklch(45% 0.15 215)"
-  warning: "oklch(45% 0.15 85)"
-  neutral: "oklch(45% 0.02 285)"
+  neutral: "oklch(45% 0.02 310)"
+  person-teal: "oklch(92.2% 0.03 194)"
+  on-person-teal: "oklch(40.8% 0.063 198)"
+  person-blue: "oklch(92% 0.033 257)"
+  on-person-blue: "oklch(41.2% 0.112 257)"
+  person-green: "oklch(92.8% 0.033 152)"
+  on-person-green: "oklch(43.4% 0.092 153)"
+  person-violet: "oklch(91% 0.039 300)"
+  on-person-violet: "oklch(41.4% 0.156 289)"
+  person-olive: "oklch(92.7% 0.059 114)"
+  on-person-olive: "oklch(42.3% 0.089 118)"
 typography:
   heading-lg:
-    fontFamily: "Hanken Grotesk, Hanken Grotesk Fallback, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, Figtree Fallback, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(1.953125rem, 1.875rem + 0.390625cqi, 2.34375rem)"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.018em"
   heading:
-    fontFamily: "Hanken Grotesk, Hanken Grotesk Fallback, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, Figtree Fallback, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(1.5625rem, 1.5rem + 0.3125cqi, 1.875rem)"
     fontWeight: 600
     lineHeight: 1.3
     letterSpacing: "-0.012em"
   subheading:
-    fontFamily: "Hanken Grotesk, Hanken Grotesk Fallback, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, Figtree Fallback, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(1.25rem, 1.2rem + 0.25cqi, 1.5rem)"
     fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "-0.006em"
   body:
-    fontFamily: "Hanken Grotesk, Hanken Grotesk Fallback, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, Figtree Fallback, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(1rem, 0.96rem + 0.2cqi, 1.2rem)"
     fontWeight: 400
     lineHeight: 1.55
     letterSpacing: "0"
   body-sm:
-    fontFamily: "Hanken Grotesk, Hanken Grotesk Fallback, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, Figtree Fallback, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(1rem, 0.96rem + 0.2cqi, 1.2rem)"
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: "0"
   label:
-    fontFamily: "Hanken Grotesk, Hanken Grotesk Fallback, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, Figtree Fallback, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(1rem, 0.96rem + 0.2cqi, 1.2rem)"
     fontWeight: 500
     lineHeight: 1.35
     letterSpacing: "0.005em"
   meta:
-    fontFamily: "Hanken Grotesk, Hanken Grotesk Fallback, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, Figtree Fallback, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(1rem, 0.96rem + 0.2cqi, 1.2rem)"
     fontWeight: 400
     lineHeight: 1.4
     letterSpacing: "0.01em"
 rounded:
   radius: "8px"
+  panel: "26px"
+  card: "20px"
+  field: "16px"
+  chart: "12px"
   pill: "999px"
 spacing:
   "1": "clamp(0.25rem, 0.225rem + 0.125cqi, 0.375rem)"
@@ -160,13 +179,15 @@ components:
 
 This file records the built system for design work ([ADR-0063](docs/adr/0063-impeccable-is-adopted-a-screen-is-improved-by-blind-rubric-rounds-and-the-staff-app-looks-like-its-category.md)). `app/src/lib/styles/tokens.css` and `app/src/lib/components/**` are the truth; where this file and they, or a canonical record (`GLOSSARY.md`, `docs/adr/`, `docs/design/brief.md`'s Voice section), disagree, they win and this file is corrected.
 
+> **Amended 2026-12-15 ([ADR-0077](docs/adr/0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md), [#3500](https://github.com/markgoho/doula-cloud/issues/3500)).** The look is now a soft mulberry world: the frontmatter colors above are the mulberry palette in `tokens.css` (light theme), Figtree is the typeface, and the dark shell is a dark mulberry. Orange (`warning`) is what needs attention and red (`error`) is money overdue, an error and an act that cannot be undone; neither is the accent. A hue per person (`person-*`) tells people apart and never marks status. The prose below still describes the earlier blue world, and the components and layout (the top bar, hairline borders, the single 8px radius, labels over values) still follow it, until each is rebuilt under [#3499](https://github.com/markgoho/doula-cloud/issues/3499). Where this note and that prose disagree, this note and `tokens.css` win for color and type.
+
 ## Overview
 
 **Creative North Star: "The Familiar Room, Finished"**
 
 The Staff app is the category standard for a working tool, executed at the craft level of Linear, Stripe Dashboard and GOV.UK services (PRODUCT.md, Brand Commitments, chosen 2026-11-08). A doula or an owner opening Clients should know where everything is before noticing the look: a top bar with the nav, a title with one start action beside it, a filter bar, a result line, a table. Nothing about the arrangement is novel. The character is that nothing is out of place: every row is the same height, a group's heading row too, every number lines up, every badge means one thing, and both themes are proved, not hoped for.
 
-The working ground is near-white in light and a deep blue-gray in dark (the 3am scene), with a near-black ink, neutral hairlines, and one blue spent on links, the primary action and the marker of where you are. Hanken Grotesk runs at a small, strict scale whose floor is 16px everywhere. Density is a desk tool's: a 40px table row at a fine pointer, 44px wherever an input can tap. The two worlds this one refuses are the costume world (a themed skin that performs a mood) and the half-finished default (a gray screen, one accent, loose spacing).
+The working ground is near-white in light and a deep blue-gray in dark (the 3am scene), with a near-black ink, neutral hairlines, and one blue spent on links, the primary action and the marker of where you are. Figtree runs at a small, strict scale whose floor is 16px everywhere. Density is a desk tool's: a 40px table row at a fine pointer, 44px wherever an input can tap. The two worlds this one refuses are the costume world (a themed skin that performs a mood) and the half-finished default (a gray screen, one accent, loose spacing).
 
 The Staff app's signature component is the activity ledger (PRODUCT.md, Positioning item 4): who did what and when. Wherever it is drawn (the Engagement record, the Client record, the Practice overview and Activity screen, and the Client portal's disclosure) it is a log by day: a day heading in the Practice's zone (Today, Yesterday, the weekday, "Nov 19", the year once it is not this year), then each entry's sentence, who did it and the clock time, every time a `<time datetime>` carrying the instant (#3038), narrowed by kind as the BFF serves it. A list is not a record, so the Clients list carries none by design. A list-level candidate was tried there and rejected: the due strip (each Client's care as a block on a time axis beside the date). All three round-7 graders judged it worse than the plain date text, so it was reverted. It took width, so an overdue row wrapped at 1440px; its amber clashed with Owes; its crowding was computed over the filtered page, not the Practice; its axis labels sat under the 16px type floor; and nothing in the Clients list's jobs used it. Distinctiveness comes from craft (PRODUCT.md).
 
@@ -174,7 +195,7 @@ The Staff app's signature component is the activity ledger (PRODUCT.md, Position
 - Near-white working ground, near-black ink, neutral hairlines; nothing pure white or pure black in either theme.
 - One blue, for links, the primary action, the current place and the focus ring.
 - Quiet filled badges, one meaning per hue app-wide.
-- Hanken Grotesk, one 1.25 ratio from a 16px floor, fluid on the container, never under 16px.
+- Figtree, one 1.25 ratio from a 16px floor, fluid on the container, never under 16px.
 - Tabular figures on every date, amount and count in a table.
 - Flat surfaces; depth is a tonal ladder and a hairline, never a shadow.
 - One corner radius (8px), plus the pill for badges.
@@ -220,14 +241,14 @@ Each keeps its own hue, deliberately not harmonized toward the palette.
 
 **The Themed Browser Rule.** The browser's own surfaces follow the theme: `color-scheme` is declared in every theme block, the root canvas is the page ground, the selection is a 28% primary tint with ink text, the caret is ink, the scrollbar is thin in the Control Edge color, and the favicon and manifest take their colors from the tokens (`tokens.usage.spec.ts` holds the favicon). Selection, caret and scrollbar are build-held in `base.css`, not yet spec-held.
 
-The `lamp` and `lamp-surface` tokens exist for the signed-out landing's doors and are not part of the Staff working ground.
+The `lamp` tokens are retired (ADR-0077): the door last used takes `primary-container` and `primary`.
 
 ## Typography
 
 **Display Font:** none; the `display` step is set only by the brand lockup in the top bar, and no page content uses it
-**Body Font:** Hanken Grotesk (with a metric-matched Arial fallback, `size-adjust: 95.07%`, so the swap does not move a line)
+**Body Font:** Figtree (with a metric-matched Arial fallback, `size-adjust: 96.42%`, so the swap does not move a line)
 
-**Character:** One humanist grotesk at every step, carried by size, weight and tracking alone. Quiet, legible at the end of a long shift, and specific without being decorative.
+**Character:** One geometric sans at every step, carried by size, weight and tracking alone. Quiet, legible at the end of a long shift, and specific without being decorative.
 
 ### Hierarchy
 Every step is a fluid `clamp()` on `cqi`: the floor is its size at a 320px column, the ceiling 1.2 times that at 1920px, and `tokens.spec.ts` re-derives every literal from the ramp. The floors are one 1.25 ratio from 16px.
@@ -278,10 +299,10 @@ The system is flat. Depth is a tonal ladder (Card White over Working Ground over
 
 ## Shapes
 
-One corner radius, 8px, on every Button, input, chip, card, start link and placeholder bar; there is deliberately no larger second step. The pill (999px) is a shape of its own, for a badge and a toggle track only. Strokes are fixed and never fluid: a 1px hairline everywhere, a 2px rule only as the current nav or step marker, and a 2px focus ring drawn 2px outside the box.
+Amended 2026-12-15 (ADR-0077): corners are soft and stepped by what the box is: `--radius-panel` 26px (the main panel, dialog, drawer), `--radius-card` 20px (a tinted card or list row), `--radius-field` 16px (a text input), `--radius-chart` 12px (a bar, a calendar day), and `--radius-pill` for a Button, pill and chip. `--radius` 8px stays on a component until its own PR (#3499) moves it. Strokes are fixed and never fluid: a 1px hairline everywhere, a 2px rule only as the current nav or step marker, and a 2px focus ring drawn 2px outside the box.
 
 ### Named Rules
-**The One Radius Rule.** 8px or a full pill. A card is never rounder than a Button.
+**The Soft Steps Rule.** A bigger box has a bigger radius: panel, card, field, chart, then the pill for what is pressed. The one 8px radius is retired (ADR-0077).
 
 ## Components
 

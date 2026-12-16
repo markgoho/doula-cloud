@@ -73,13 +73,13 @@
 		p.error {
 			color: var(--color-error);
 			border-color: var(--color-error);
-			background-color: color-mix(in oklab, var(--color-error) 12%, var(--color-surface));
+			background-color: var(--color-error-container);
 		}
 
 		p.status {
 			color: var(--color-status);
 			border-color: var(--color-status);
-			background-color: color-mix(in oklab, var(--color-status) 12%, var(--color-surface));
+			background-color: var(--color-status-container);
 		}
 
 		/* Focused from a script on appear (isFocusedOnAppear), not from the

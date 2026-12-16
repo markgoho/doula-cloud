@@ -1,8 +1,8 @@
 /*
  * DoulaCloud design tokens.
  *
- * Values come from `docs/design/brief.md` ("Plum Dusk, evolved", #409). The
- * token API -- which properties exist, what they are called, how a component
+ * Values come from ADR-0077 (the soft mulberry world) and
+ * `docs/design/brief.md`. The token API -- which properties exist, what they are called, how a component
  * consumes one -- is wayfinder ticket #417.
  *
  * OKLCH is authoritative. No hex, no rgb(), anywhere in this file or in any
@@ -32,51 +32,65 @@
 	   form-control chrome, spellcheck underlines. It tracks the same
 	   three-way resolution as the palette below, #438. */
 	color-scheme: light dark;
-	--color-surface-bright: light-dark(oklch(99.7% 0.002 255), oklch(25% 0.024 258));
-	--color-surface: light-dark(oklch(99% 0.003 255), oklch(21.5% 0.022 258));
-	--color-surface-container: light-dark(oklch(96.6% 0.007 255), oklch(28% 0.025 258));
-	--color-surface-container-high: light-dark(oklch(94.6% 0.009 255), oklch(31.5% 0.026 258));
-	--color-surface-container-highest: light-dark(oklch(92.2% 0.011 255), oklch(33.5% 0.027 258));
+	--color-surface-bright: light-dark(oklch(99.8% 0.002 332), oklch(22.6% 0.016 308));
+	--color-surface: light-dark(oklch(95.4% 0.008 332), oklch(17.9% 0.011 312));
+	--color-surface-container: light-dark(oklch(97.3% 0.005 326), oklch(26.6% 0.02 308));
+	--color-surface-container-high: light-dark(oklch(92.9% 0.011 330), oklch(32.2% 0.025 309));
+	--color-surface-container-highest: light-dark(oklch(89.5% 0.014 330), oklch(37% 0.027 309));
 
 	/* Text, three tones. `on-surface-muted` exists because `outline` cannot
 	   carry text at 4.5:1 -- see #417's Q1. */
-	--color-on-surface: light-dark(oklch(23% 0.025 260), oklch(90% 0.012 255));
-	--color-on-surface-variant: light-dark(oklch(40% 0.03 258), oklch(80% 0.018 255));
-	--color-on-surface-muted: light-dark(oklch(49.5% 0.03 258), oklch(73% 0.02 255));
+	--color-on-surface: light-dark(oklch(24% 0.031 311), oklch(95.2% 0.01 321));
+	--color-on-surface-variant: light-dark(oklch(36% 0.03 310), oklch(85% 0.018 315));
+	--color-on-surface-muted: light-dark(oklch(47.7% 0.031 310), oklch(75.5% 0.025 313));
 
 	/* Borders. `outline` is a control boundary and must clear 3:1 (WCAG SC
 	   1.4.11); `outline-variant` is a decorative hairline and is exempt.
 	   This is #99's --color-input-border / --color-border distinction,
 	   preserved under M3's names. */
-	--color-outline: light-dark(oklch(57% 0.03 258), oklch(61% 0.03 255));
-	--color-outline-variant: light-dark(oklch(90.5% 0.012 258), oklch(34% 0.025 258));
+	--color-outline: light-dark(oklch(56% 0.031 313), oklch(66% 0.03 312));
+	--color-outline-variant: light-dark(oklch(88.5% 0.014 330), oklch(35% 0.025 309));
 
-	/* Accent. Spent on primary actions and active state only. Note hover is
-	   LIGHTER than rest in both themes -- the brief's `primary-container`
-	   tone -- which is the reverse of the old --color-accent-strong. */
-	--color-primary: light-dark(oklch(40% 0.11 258), oklch(79% 0.095 250));
-	--color-primary-hover: light-dark(oklch(48% 0.12 258), oklch(86% 0.06 250));
-	--color-on-primary: light-dark(oklch(98.5% 0.005 255), oklch(20% 0.03 258));
+	/* Accent: the mulberry, ADR-0077. Spent on what a person can press and
+	   where they are: the primary action, a link, the current place, the focus
+	   ring. Hover is LIGHTER than rest in both themes. `primary-container` is
+	   the accent's tint, the ground of the current place, and
+	   `on-primary-container` is the text on it. */
+	--color-primary: light-dark(oklch(43.9% 0.144 354), oklch(78.8% 0.111 350));
+	--color-primary-hover: light-dark(oklch(50% 0.155 354), oklch(85% 0.085 350));
+	--color-on-primary: light-dark(oklch(99.6% 0.004 354), oklch(22.4% 0.071 354));
+	--color-primary-container: light-dark(oklch(92.2% 0.033 348), oklch(30.4% 0.064 338));
+	--color-on-primary-container: light-dark(oklch(43.9% 0.144 354), oklch(78.8% 0.111 350));
 
-	/* The lamp: the one warm light on what matters now (the surface brief
-	   for `/`). Its own role, never an action or a warning: amber on the
-	   primary would read as the warning hue. `lamp` is text and an edge,
-	   `lamp-surface` the warmer ground it sits on. Light is burnt amber so
-	   it still reads at 4.5:1 as text. */
-	--color-lamp: light-dark(oklch(48% 0.11 62), oklch(80% 0.13 75));
-	--color-lamp-surface: light-dark(oklch(95.5% 0.03 80), oklch(27% 0.03 70));
-
-	/* Status. Keeps its own hues; deliberately not harmonized toward the
-	   palette. */
-	--color-error: light-dark(oklch(50.6% 0.193 28), oklch(75% 0.19 28));
+	/* Alerts, on purpose two and never the accent. Orange (`warning`) is what
+	   needs attention; red (`error`) is money overdue, an error, an act that
+	   cannot be undone. Each has a tint to sit on, and the text color on that
+	   tint is the role itself. */
+	--color-warning: light-dark(oklch(47.1% 0.132 46), oklch(82.5% 0.115 56));
+	--color-warning-container: light-dark(oklch(95% 0.03 58), oklch(31.5% 0.048 51));
+	--color-error: light-dark(oklch(50% 0.182 30), oklch(80.1% 0.113 26));
 	--color-on-error: light-dark(oklch(99% 0.005 28), oklch(22% 0.03 28));
-	--color-status: light-dark(oklch(45% 0.15 145), oklch(72% 0.15 145));
+	--color-error-container: light-dark(oklch(94.9% 0.022 24), oklch(31.1% 0.061 26));
+	--color-status: light-dark(oklch(46% 0.088 166), oklch(80.4% 0.095 167));
+	--color-status-container: light-dark(oklch(93.3% 0.027 167), oklch(35.5% 0.049 168));
 	--color-info: light-dark(oklch(45% 0.15 215), oklch(72% 0.15 215));
-	--color-warning: light-dark(oklch(45% 0.15 85), oklch(72% 0.15 85));
 	/* A text-hierarchy token would be --color-on-surface-*; this one sits in
 	   the error/status/info/warning severity family for Badge's neutral
 	   variant, so the two can diverge independently. */
-	--color-neutral: light-dark(oklch(45% 0.02 285), oklch(72% 0.02 285));
+	--color-neutral: light-dark(oklch(45% 0.02 310), oklch(77% 0.02 310));
+
+	/* A hue per person, for telling people apart and never for status
+	   (ADR-0077). Each is a tint and the text that reads on it. */
+	--color-person-teal: light-dark(oklch(92.2% 0.03 194), oklch(36.2% 0.046 197));
+	--color-on-person-teal: light-dark(oklch(40.8% 0.063 198), oklch(87.9% 0.064 195));
+	--color-person-blue: light-dark(oklch(92% 0.033 257), oklch(36.5% 0.067 256));
+	--color-on-person-blue: light-dark(oklch(41.2% 0.112 257), oklch(87.1% 0.064 259));
+	--color-person-green: light-dark(oklch(92.8% 0.033 152), oklch(36.3% 0.059 153));
+	--color-on-person-green: light-dark(oklch(43.4% 0.092 153), oklch(88.2% 0.067 155));
+	--color-person-violet: light-dark(oklch(91% 0.039 300), oklch(35.3% 0.087 292));
+	--color-on-person-violet: light-dark(oklch(41.4% 0.156 289), oklch(86.4% 0.075 296));
+	--color-person-olive: light-dark(oklch(92.7% 0.059 114), oklch(38% 0.066 118));
+	--color-on-person-olive: light-dark(oklch(42.3% 0.089 118), oklch(89.7% 0.095 115));
 
 	/* ------------------------------------------------------------------
 	 * The ramp -- #531, #540.
@@ -127,7 +141,7 @@
 	 * src/lib/components/** and src/lib/styles/** -- a route names a
 	 * purpose (`<Heading variant="section">`), never a size.
 	 * ------------------------------------------------------------------ */
-	--font-family-base: 'Hanken Grotesk', 'Hanken Grotesk Fallback', ui-sans-serif, system-ui,
+	--font-family-base: 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui,
 		sans-serif;
 
 	--text-display-size: clamp(2.44140625rem, 2.34375rem + 0.48828125cqi, 2.9296875rem);
@@ -257,12 +271,14 @@
 		var(--text-body-size) * var(--text-body-leading) + 2 * var(--space-2) + 2 * var(--border-thin)
 	);
 
-	/* Shape. One corner radius only -- the brief forbids a second, larger
-	   one, so there is deliberately no --radius-md to reach for.
-	   --radius-pill is not that second step: it is "round this end
-	   completely", which is a shape a Badge and a toggle track have and a
-	   card does not. */
+	/* Shape (ADR-0077). --radius is the 8px of the components not yet moved to
+	   the steps below; each moves in its own PR (#3499). A Button, pill and
+	   chip take --radius-pill, which is "round this end completely". */
 	--radius: 8px;
+	--radius-panel: 26px;
+	--radius-card: 20px;
+	--radius-field: 16px;
+	--radius-chart: 12px;
 	--radius-pill: 999px;
 	/* Carved out of the ramp (#531): a drawn stroke is not a design value.
 	   A hairline that grew with available space would thicken every edge
@@ -302,8 +318,15 @@
 	   nothing moves. */
 	--loading-delay: 300ms;
 
+	/* One character's width for a length that counts characters. The `ch` unit
+	   is the width of a zero in whichever face is painting, so it moves when
+	   the real face replaces its fallback and between typefaces; this is the
+	   width the lengths below were drawn at, held still (0.56em, Figtree's
+	   figures averaging what the earlier face's did). */
+	--digit-width: 0.56em;
+
 	/* Layout -- #98, default line-length cap for the Center primitive. */
-	--measure: 65ch;
+	--measure: calc(65 * var(--digit-width));
 
 	/* The marketing site's page column (ADR-0072): a table or a grid of
 	   cards has the room, and the prose inside it still stops at --measure.
@@ -321,7 +344,7 @@
 	   by the same length. "paid, $N,NNN.NN refunded" runs up to 2px past it
 	   into its cell's inset (#2849): a wider track folds the Clients list's
 	   rows at a 1280px window. */
-	--money-state-track: 20ch;
+	--money-state-track: calc(20 * var(--digit-width));
 
 	/* The page frame every Template owns (ADR-0018). The brief fixes the
 	   desktop gutter at 40px and leaves the width caps to the Template
@@ -459,21 +482,21 @@
  *
  * The top bars and the narrow menu sheet carry `data-shell`, and inside
  * them every color token resolves to this one night palette, in both
- * themes: by day the walls stay night blue over a pale work area, and at
+ * themes: by day the walls stay dark mulberry over a pale work area, and at
  * night they sit a step deeper than the page. Components inside a bar read
  * the same tokens they read anywhere, so nothing in them names the shell.
+ * It lasts until the left nav replaces the top bars (ADR-0077).
  *
  * It declares every color token the light theme does, and `tokens.spec.ts`
  * proves it against the same WCAG floors as the three theme blocks. The
- * primary is a soft blue with some color in it, as in the dark theme: the brightest
- * pixels on a night screen carry no saturated blue.
+ * primary is a soft pink, as in the dark theme.
  */
 [data-shell] {
 	color-scheme: dark;
-	--color-surface-bright: oklch(19% 0.04 262);
-	--color-surface: oklch(16% 0.035 262);
-	--color-surface-container: oklch(23% 0.04 262);
-	--color-surface-container-high: oklch(26.5% 0.042 262);
-	--color-surface-container-highest: oklch(30% 0.044 262);
-	--color-outline-variant: oklch(30% 0.03 258);
+	--color-surface-bright: oklch(20% 0.016 308);
+	--color-surface: oklch(15.5% 0.012 310);
+	--color-surface-container: oklch(23.5% 0.02 308);
+	--color-surface-container-high: oklch(27% 0.022 308);
+	--color-surface-container-highest: oklch(30.5% 0.024 308);
+	--color-outline-variant: oklch(30% 0.022 309);
 }

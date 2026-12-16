@@ -536,9 +536,9 @@
 	}
 
 	const INSET = 'var(--data-table-cell-inset)';
-	const STATUS_STATE_TRACK = '9.5ch';
-	const STATUS_DAY_TRACK = '7ch';
-	const STATUS_OPENED_TRACK = '13ch';
+	const STATUS_STATE_TRACK = 'calc(9.5 * var(--digit-width))';
+	const STATUS_DAY_TRACK = 'calc(7 * var(--digit-width))';
+	const STATUS_OPENED_TRACK = 'calc(13 * var(--digit-width))';
 	const NO_ONE_ON_RECORD = 'No one on record';
 	const VOID_REQUESTED = 'void requested';
 	const formatDay = (day: string) => formatCalendarDayThisYear(day, timeZone, now);
@@ -599,7 +599,7 @@
 			)
 	);
 	const columns = $derived([
-		{ label: 'Client', accessor: (contract: ContractListItem) => contract.clientName, grows: true, track: '16ch' },
+		{ label: 'Client', accessor: (contract: ContractListItem) => contract.clientName, grows: true, track: 'calc(16 * var(--digit-width))' },
 		{
 			label: 'Status',
 			track: `calc(${STATUS_STATE_TRACK} + ${STATUS_DAY_TRACK} + ${STATUS_OPENED_TRACK} + 2 * var(--space-1) + 2 * ${INSET})`,
@@ -610,7 +610,7 @@
 			? [
 					{
 						label: 'Who',
-						track: `calc(8ch + 2 * ${INSET})`,
+						track: `calc(calc(8 * var(--digit-width)) + 2 * ${INSET})`,
 						accessor: whoText,
 						content: whoCell
 					}
@@ -621,14 +621,14 @@
 			: [
 					{
 						label: 'Doula',
-						track: `calc(16ch + 2 * ${INSET})`,
+						track: `calc(calc(16 * var(--digit-width)) + 2 * ${INSET})`,
 						accessor: doulaText,
 						content: doulaCell
 					}
 				]),
 		{
 			label: 'Care',
-			track: `calc(20ch + 2 * ${INSET})`,
+			track: `calc(calc(20 * var(--digit-width)) + 2 * ${INSET})`,
 			accessor: careText,
 			content: careCell
 		},
@@ -639,7 +639,7 @@
 						label: 'Fee',
 						recordLabel: 'Fee',
 						numeric: true,
-						track: `calc(8ch + 2 * ${INSET})`,
+						track: `calc(calc(8 * var(--digit-width)) + 2 * ${INSET})`,
 						accessor: (contract: ContractListItem) =>
 							contract.amountCents === undefined ? '' : formatAmount(contract.amountCents)
 					}
@@ -648,7 +648,7 @@
 			? [
 					{
 						label: 'Action',
-						track: `calc(8ch + 2 * ${INSET})`,
+						track: `calc(calc(8 * var(--digit-width)) + 2 * ${INSET})`,
 						accessor: (contract: ContractListItem) =>
 							canDownload(contract) ? 'Download' : (isRemindable(contract) ? reminderText(contract) : ''),
 						content: actionCell
@@ -659,7 +659,7 @@
 						? [
 								{
 									label: 'Reminder',
-									track: `calc(8ch + 2 * ${INSET})`,
+									track: `calc(calc(8 * var(--digit-width)) + 2 * ${INSET})`,
 									accessor: (contract: ContractListItem) => (isRemindable(contract) ? reminderText(contract) : ''),
 									content: reminderCell
 								}
@@ -670,7 +670,7 @@
 						: [
 								{
 									label: 'Signed PDF',
-									track: `calc(8ch + 2 * ${INSET})`,
+									track: `calc(calc(8 * var(--digit-width)) + 2 * ${INSET})`,
 									accessor: (contract: ContractListItem) => (canDownload(contract) ? 'Download' : ''),
 									content: downloadCell
 								}
@@ -1165,7 +1165,7 @@
 		}
 
 		.field {
-			--field-width: 34ch;
+			--field-width: calc(34 * var(--digit-width));
 			flex: 1 1 min(var(--field-width), calc(50% - var(--space-related) / 2));
 			max-inline-size: var(--field-width);
 		}

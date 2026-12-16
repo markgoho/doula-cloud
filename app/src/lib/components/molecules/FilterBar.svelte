@@ -181,7 +181,7 @@
 		/**
 		 * With `foldsFieldsOnly`: the switches fold too, in a narrow column, as the
 		 * first thing inside the fold, then `children`, then `folded`, then Order.
-		 * Apply, the tags and the result line stay in view. From 42rem the fold is
+		 * Apply, the tags and the result line stay in view. From 43rem the fold is
 		 * not drawn and the switches take a full row above the fields. Its consumer
 		 * is the On call roster.
 		 */
@@ -834,7 +834,7 @@
 			visibility: hidden;
 		}
 
-		@container filter-bar (min-width: 42rem) {
+		@container filter-bar (min-width: 43rem) {
 			/* A switch the route does not draw right now but marks
 			   `data-holds-space` keeps its box in the row, unseen and out of reach
 			   (the route also makes it `inert`), so the switches and everything

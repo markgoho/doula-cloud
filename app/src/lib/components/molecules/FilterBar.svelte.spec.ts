@@ -33,7 +33,7 @@ function heldSwitch() {
 // The selected filters: one li each, which the bar lists above its result line.
 function appliedTags() {
 	return createRawSnippet(() => ({
-		render: () => '<li><a href="/practices/practice-1/clients">Remove filter: Who owe money</a></li>'
+		render: () => '<li><a href="/practices/practice-1/clients">Remove filter: Owes money</a></li>'
 	}));
 }
 
@@ -730,7 +730,7 @@ describe('FilterBar that folds only its fields', () => {
 		await setup({ foldsFieldsOnly: true, withFields: false, withApplied: true, width });
 
 		const tags = page.getByRole('list', { name: 'Applied filters' });
-		await expect.element(tags.getByRole('link', { name: 'Remove filter: Who owe money' })).toBeVisible();
+		await expect.element(tags.getByRole('link', { name: 'Remove filter: Owes money' })).toBeVisible();
 		const tag = tags.getByRole('link').element().getBoundingClientRect();
 		expect(tag.left).toBeGreaterThan(applyBox().right);
 		expect(Math.abs((tag.top + tag.bottom) / 2 - (applyBox().top + applyBox().bottom) / 2)).toBeLessThanOrEqual(1);
@@ -746,7 +746,7 @@ describe('FilterBar that folds only its fields', () => {
 	it('draws no "Clear filters" beside exactly one tag, whose × does the same', async () => {
 		await setup({ foldsFieldsOnly: true, withApplied: true, appliedCount: 1, clearHref: '/practices/practice-1/schedule' });
 
-		await expect.element(page.getByRole('link', { name: 'Remove filter: Who owe money' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Remove filter: Owes money' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Clear filters' })).not.toBeInTheDocument();
 	});
 
@@ -780,7 +780,7 @@ describe('FilterBar that folds only its fields', () => {
 		cleanup();
 		await setup({ ...bar, withApplied: true });
 
-		await expect.element(page.getByRole('link', { name: 'Remove filter: Who owe money' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Remove filter: Owes money' })).toBeVisible();
 		expect(applyBox().top).toBe(apply.top);
 		expect(statusBox().top).toBe(line.top);
 	});

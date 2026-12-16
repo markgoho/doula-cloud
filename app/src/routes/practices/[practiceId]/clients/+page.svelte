@@ -911,8 +911,8 @@
 	// wraps only where the frame runs out (`columnWidths="one-line"`). A Client
 	// with two Engagements stacks hers by design.
 	const columnSet = {
-		name: { label: 'Name', accessor: (client: ClientListItem) => client.name, track: '15ch' },
-		status: { label: 'Status', accessor: statusText, content: statusCell, grows: true, track: '32ch' },
+		name: { label: 'Name', accessor: (client: ClientListItem) => client.name, track: 'calc(15.5 * var(--digit-width))' },
+		status: { label: 'Status', accessor: statusText, content: statusCell, grows: true, track: 'calc(32 * var(--digit-width))' },
 		money: {
 			label: 'Money',
 			numeric: true,
@@ -928,7 +928,7 @@
 			label: 'Date',
 			// "11 weeks postpartum", the longest a live birth reads, so the Doula
 			// starts at one place under every order.
-			track: 'calc(17.4ch + 2 * var(--data-table-cell-inset))',
+			track: 'calc(calc(17.4 * var(--digit-width)) + 2 * var(--data-table-cell-inset))',
 			accessor: (client: ClientListItem) =>
 				dueLines(client)
 					.map((line) => line.text)
@@ -1462,7 +1462,7 @@
 						{/snippet}
 					</LabeledField>
 				</div>
-				<!-- Folds with the Order select below 42rem. Where the bar is wide the fold is not drawn, and the box above sits on the switches row as it always has; this copy is the narrow bar's. Both are the one form field, `all`. -->
+				<!-- Folds with the Order select below 43rem. Where the bar is wide the fold is not drawn, and the box above sits on the switches row as it always has; this copy is the narrow bar's. Both are the one form field, `all`. -->
 				{#snippet folded()}
 					{#if isDoulaFilterDrawn}
 						<!-- Only an Owner or an Admin reads the roster this lists (ADR-0008). Drawn from the first paint and while "Only my Clients" is on too, so Apply never moves: the BFF ANDs the filters, so mine and a Doula is a narrower list. -->
@@ -1732,7 +1732,7 @@
 		   screen reader: the space between them is in the text. */
 		.date {
 			display: inline-grid;
-			grid-template-columns: 5.4ch auto;
+			grid-template-columns: calc(5.4 * var(--digit-width)) auto;
 			column-gap: var(--space-1);
 			white-space: nowrap;
 		}
@@ -1748,21 +1748,21 @@
 		   beside the fields at their full width. Apply wraps under them only when
 		   the line is full. */
 		.field {
-			--field-width: 22ch;
+			--field-width: calc(22 * var(--digit-width));
 			flex: 1 1 min(var(--field-width), calc(50% - var(--space-related) / 2));
 			max-inline-size: var(--field-width);
 		}
 
 		.name {
-			--field-width: 16ch;
+			--field-width: calc(16 * var(--digit-width));
 		}
 
 		.doula {
-			--field-width: 21ch;
+			--field-width: calc(21 * var(--digit-width));
 		}
 
 		.due {
-			--field-width: 18ch;
+			--field-width: calc(18 * var(--digit-width));
 		}
 
 		/* The "Also show" box is drawn twice, once for each bar: on the switches row where the bar is wide, in the fold where it is not. */
@@ -1775,7 +1775,7 @@
 		}
 
 		/* In the fold the fields are a column, so a field's flex basis would be a height. */
-		@container filter-bar (width < 42rem) {
+		@container filter-bar (width < 43rem) {
 			.also-wide {
 				display: none;
 			}

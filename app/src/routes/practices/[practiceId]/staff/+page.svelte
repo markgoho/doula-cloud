@@ -244,7 +244,7 @@
 		   width a 1440px window minus its gutters never reached, so the
 		   roster never showed as a table. Measured 2026-10-26: the typical
 		   screen's table needs 1094px on macOS/Chromium, and 68.5rem
-		   (1096px) was the floor; #3391's Roles cell needs 70.5rem (1128px).
+		   (1096px) was the floor; #3391's Roles cell needs 70.5rem (1128px), and with Figtree 72.25rem (1156px).
 		   `DataTable.svelte`'s floor
 		   comment says why the floor is the route's own. */
 		.members-table {
@@ -257,7 +257,7 @@
 			--data-table-records-display: grid;
 		}
 
-		@container members-table (min-width: 70.5rem) {
+		@container members-table (min-width: 72.25rem) {
 			.members-table > :global(*) {
 				--data-table-table-display: table;
 				--data-table-records-display: none;

@@ -871,7 +871,7 @@
 		   427px of a 456px column and fits from 27rem. Re-measured
 		   2026-11-08 on Linux/Chromium, once a table's first column starts
 		   at its edge (ADR-0063): it needs 404px of a 410px column and fits
-		   from 25.5rem. The activity table's
+		   from 25.5rem; with Figtree (2026-12-15) it needs 423px and fits from 26.5rem. The activity table's
 		   What column wraps since #2112, so its floor is When and Who beside
 		   a sentence's longest word: it needs 455px of a 448px column, its
 		   cells growing with the column's fluid type, and fits from 28.5rem
@@ -895,7 +895,7 @@
 			--data-table-records-display: grid;
 		}
 
-		@container waiting-table (min-width: 25.5rem) {
+		@container waiting-table (min-width: 26.5rem) {
 			.waiting-table > :global(*) {
 				--data-table-table-display: table;
 				--data-table-records-display: none;

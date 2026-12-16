@@ -1,0 +1,56 @@
+# The product's look is a soft mulberry world with a left nav, and an app screen shows facts without labels
+
+Status: accepted, 2026-12-15. Decided by the founder from a clickable prototype, over three dealt directions and two rounds of changes.
+
+The founder judged the Staff app and the marketing site to look amateurish. Three directions were drawn from scratch with every recorded visual rule suspended. The founder picked the layout of the first with the look of the second, reviewed the combined prototype twice, and chose its typeface and the home page. The prototype is sample data at [the chosen direction](https://claude.ai/artifact/7MkC3gQWc1AJX12DPKvyRi), private to the founder; what it decided is written here, and the code is the record from the moment it is built.
+
+**DoulaCloud has one look across the app, the site and ops: Figtree, a mulberry accent, tinted surfaces without borders, and generous round corners. The Staff app has a fixed left nav. A list that is picked from sits beside its panel; a Client has a page of their own. Each fact is shown without a label where the value says what it is. The interface adds a control only when there is enough data to need it. A dialog never scrolls.**
+
+## What it supersedes
+
+- **[ADR-0063](0063-impeccable-is-adopted-a-screen-is-improved-by-blind-rubric-rounds-and-the-staff-app-looks-like-its-category.md), "The visual world"**: the blue primary, the night-blue shell, the near-white ground with neutral hairlines, and the lamp. Its method, and everything else in it, stands.
+- **The design brief**: Hanken Grotesk; one corner radius; "containers are declared by an edge, never a fill or a shadow"; the 60px top bar as the Staff shell.
+- **[#2741](https://github.com/markgoho/doula-cloud/issues/2741)'s open question**: the brand's color is the product's primary. There is one mulberry, on the app, the site, the mark and the icons.
+
+ADR-0060's 16px floor and 1.25 scale, ADR-0024 and ADR-0025 on layout, ADR-0021 on service patterns, and the brief's Voice section all stand.
+
+## Color
+
+- **Mulberry is for what a person can press and where they are**: the primary action, a link, the current place, the focus ring.
+- **Orange is for what needs attention**: nobody on call, an unsigned contract, a message not answered. **Red is for money that is overdue, an error, and an act that cannot be undone.** Neither is the accent. With a mulberry alert, a gap in cover and the selected nav item look the same.
+- **A hue per person is for telling people apart**, never for status. With one doula the Clients carry the hues; with many, the Doulas do and the Clients are neutral.
+- **A surface is a tint, not an outline.** A border is kept for a control a person types into, for a gap in cover (dashed), and for a drawn document.
+
+## Type
+
+Figtree, self-hosted, at ADR-0060's sizes.
+
+## Layout
+
+- **The left nav is fixed**, with the account at its foot. On a phone it is a bar at the bottom. There is no back link: the nav says where the person is.
+- **Two layers where a person works through a list**: Overview, Schedule and Invoices show the list beside the panel. **One full page where a person goes to a thing**: Clients is a page of its own, and so is each Client's record.
+- **A page's heading starts at one place on every page**, full or two-layer, so nothing moves as a person goes from one nav item to the next. The main action sits beside the heading.
+
+## Facts without labels
+
+A value that says what it is gets no label: "Today, 5:30pm", "Prenatal visit", "418 Meigs Street, Rochester". An icon may separate one fact from the next. A label stays where the value alone is ambiguous: two dates, two amounts, a bare number, and every form field. The accessible name still says what a fact is where sight would rely on the icon.
+
+This narrows Voice rule 10's "a label and its value" to the facts that need one.
+
+## The interface answers the data
+
+A control appears when the data is large enough to need it. A list gains a search box past ten items, so a doula with three invoices never sees one, and a filter by Doula exists only in a Practice with more than one. Each threshold is a named constant beside the list that uses it.
+
+## Dialogs and drawers
+
+**A dialog holds one quick act or one short fact, and never scrolls, at 320px included.** Picking from a list, or a form of more than two fields, is a drawer from the side, or a page. The drawer may scroll.
+
+## A native select, styled
+
+A select stays a `<select>`. `appearance: base-select` styles its list where the browser supports it, and the browser's own list is the fallback. It is never rebuilt from script.
+
+## Consequences
+
+- `tokens.css`, `fonts.css` and `DESIGN.md` change first, and the components follow, then the screens.
+- Until a screen is rebuilt it carries the new color and type on its old layout. Nothing has launched, so a half-changed app is acceptable for that time.
+- The site's home page is the receipt version (PR [#3140](https://github.com/markgoho/doula-cloud/pull/3140)), in this look.

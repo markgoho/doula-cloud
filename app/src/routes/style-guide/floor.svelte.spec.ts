@@ -236,7 +236,7 @@ const CRITERIA: Readonly<Record<string, Criterion>> = {
 	 * show in full in a wide column, and collapse behind one "Filters"
 	 * summary in a narrow one (GOV.UK/MOJ's filter pattern on a phone). The
 	 * floor is where the busiest bar's field row (Name, Doula, Apply and
-	 * "Clear filters", about 662px measured, so 42rem) shares one line. Its switches wrap
+	 * "Clear filters", about 680px measured, so 43rem) shares one line. Its switches wrap
 	 * onto a second line by design, so they do not set it. Below it the
 	 * fields would stack into the first screen of a list.
 	 */

@@ -7,10 +7,10 @@
 		The value is `color-primary` from app/src/lib/styles/tokens.css, in both themes.
 	-->
 	<style>
-		path { stroke: oklch(41.2% 0.119 339); }
+		path { stroke: oklch(43.9% 0.144 354); }
 
 		@media (prefers-color-scheme: dark) {
-			path { stroke: oklch(84% 0.116 341); }
+			path { stroke: oklch(78.8% 0.111 350); }
 		}
 	</style>
 	<path d="M100 160a32 32 0 0 1 64 0" />

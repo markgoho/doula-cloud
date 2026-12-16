@@ -180,7 +180,7 @@
 		}
 
 		dl > .grows {
-			flex: 1 1 16ch;
+			flex: 1 1 calc(16 * var(--digit-width));
 		}
 
 		dl > .wide {

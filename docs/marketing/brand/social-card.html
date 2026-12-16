@@ -12,8 +12,8 @@
 	custom property. Each is a token from app/src/lib/styles/tokens.css:
 	the ground is `color-primary` and the type `color-on-primary`, from the
 	light theme. The strike is the dark theme's `color-primary`, the one
-	plum light enough to read on the plum ground, so the card spends one
-	hue (docs/marketing/brand.md). A plum ground, not a light one, because
+	mulberry light enough to read on the mulberry ground, so the card spends one
+	hue (docs/marketing/brand.md). A mulberry ground, not a light one, because
 	#362's feed test found that a light card dissolves into a white feed.
 -->
 <html lang="en">
@@ -21,15 +21,15 @@
 		<meta charset="utf-8" />
 		<style>
 			@font-face {
-				font-family: 'Hanken Grotesk';
-				src: url('../../../app/src/lib/styles/fonts/hanken-grotesk-latin.woff2') format('woff2');
-				font-weight: 400 600;
+				font-family: 'Figtree';
+				src: url('../../../app/src/lib/styles/fonts/figtree-latin.woff2') format('woff2');
+				font-weight: 400 700;
 			}
 
 			:root {
-				--plum: oklch(41.2% 0.119 339);
-				--on-plum: oklch(99% 0.005 339);
-				--strike: oklch(84% 0.116 341);
+				--mulberry: oklch(43.9% 0.144 354);
+				--on-mulberry: oklch(99.6% 0.004 354);
+				--strike: oklch(78.8% 0.111 350);
 			}
 
 			* {
@@ -44,9 +44,9 @@
 				display: flex;
 				flex-direction: column;
 				justify-content: space-between;
-				background: var(--plum);
-				color: var(--on-plum);
-				font-family: 'Hanken Grotesk', sans-serif;
+				background: var(--mulberry);
+				color: var(--on-mulberry);
+				font-family: 'Figtree', sans-serif;
 			}
 
 			ul {

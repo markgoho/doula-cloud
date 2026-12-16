@@ -38,7 +38,7 @@ docs/copy/medicaid-doula-fees.md.
 <style>
 	.states {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 20ch), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(20 * var(--digit-width))), 1fr));
 		gap: var(--space-2) var(--space-4);
 		padding: 0;
 		list-style: none;
