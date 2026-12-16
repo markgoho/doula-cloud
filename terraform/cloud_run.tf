@@ -252,7 +252,7 @@ resource "google_cloud_run_v2_service" "doula_api" {
       }
       env {
         name  = "STEDI_MODE"
-        value = "test"
+        value = "production"
       }
       env {
         name  = "STEDI_WEBHOOK_SECRET"
