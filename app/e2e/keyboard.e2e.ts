@@ -349,19 +349,16 @@ test('An Owner decides a pending Engagement Request, with no pointer at any step
 	// door onto the pending-Requests inbox.
 	await tabTo(
 		page,
-		page.getByRole('main').getByRole('link', { name: 'Review requests' }),
-		'the Review requests link on the Overview hub'
+		page.getByRole('main').getByRole('link', { name: /Robin Waiting/ }),
+		"Robin's row on the Overview's Needs you list"
 	);
 	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagement-requests$`));
 
-	// Stage 3 -- the inbox row's own link is the door onto the decision;
-	// the row links the Client's full name, as every list of Clients does
-	// (#2114).
+	// Stage 3 -- the panel's own link is the door onto the decision.
 	await tabTo(
 		page,
-		page.getByRole('main').getByRole('link', { name: 'Robin Waiting', exact: true }),
-		"Robin's row link on the pending-Requests inbox"
+		page.getByRole('main').getByRole('link', { name: 'Review request' }),
+		'the Review request link in the Overview panel'
 	);
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagement-requests/${requestId}$`));
