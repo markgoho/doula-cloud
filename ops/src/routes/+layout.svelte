@@ -1,8 +1,10 @@
 <script lang="ts">
 	import '../../../app/src/lib/styles/app.css';
+	import { onMount } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page, updated } from '$app/state';
+	import { registerLayoutPrimitives } from '../../../app/src/lib/primitives/index.js';
 	import { skewReloadHref } from '../../../app/src/lib/versionSkew.js';
 	import ServiceNavigation from '#lib/components/ServiceNavigation.svelte';
 	import type { Operator } from '#lib/session.js';
@@ -13,6 +15,8 @@
 		const href = skewReloadHref(updated.current, navigation);
 		if (href) location.assign(href);
 	});
+
+	onMount(registerLayoutPrimitives);
 
 	const operator = $derived(page.data.operator as Operator | undefined);
 </script>

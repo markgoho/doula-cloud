@@ -230,7 +230,7 @@
 					box-shadow:
 						0 0 0 var(--border-thin) var(--color-outline-variant),
 						0 var(--space-4) var(--space-8) calc(-1 * var(--space-3))
-							color-mix(in oklch, var(--color-on-surface) 45%, transparent);
+							color-mix(in oklch, var(--color-scrim) 45%, transparent);
 				}
 
 				select option {
