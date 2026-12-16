@@ -33,6 +33,7 @@
 	import type { PageReadState } from '#lib/pageRead.svelte.js';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import { callHref } from '#lib/contactDetails.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -109,7 +110,7 @@
 	<RecordFacts
 		arrangement="card"
 		facts={[
-			{ label: 'Phone', icon: 'phone-call', value: '(585) 555-0142', href: 'tel:+15855550142' },
+			{ label: 'Phone', icon: 'phone-call', value: '(585) 555-0142', href: callHref('(585) 555-0142') },
 			{ label: 'Doula', avatar: { name: 'Persephone Adeyemi-Wollstonecraft', personId: 'persephone' }, value: 'Persephone Adeyemi-Wollstonecraft' },
 			{ label: 'Visits', icon: 'calendar-blank', value: 'Visits, next Fri Mar 4', href: '#visits' },
 			{ label: 'Contract', icon: 'signature', value: 'Contract, draft, not sent', href: '#contract', tone: 'attention' },

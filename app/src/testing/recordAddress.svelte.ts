@@ -44,11 +44,11 @@ export function followTheRecordAddress(goto: (href: string | URL, options?: obje
  * first, which also moves focus to its heading. A section on the page itself
  * has no row, so its address is followed.
  */
-export async function openSection(name: string, _clientName?: string) {
+export async function openSection(name: string) {
 	const card = testPage.getByRole('complementary', { name: 'Facts' });
 	const escaped = name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 	const row = card.getByRole('link', { name: new RegExp(`^${escaped}(,|$)`) });
 	if (row.elements().length > 0) await row.click();
-	else location.hash = name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-');
+	else pageState.url = new SvelteURL('#' + name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-'), pageState.url);
 	await expect.element(testPage.getByRole('heading', { level: 2, name, exact: true })).toHaveFocus();
 }

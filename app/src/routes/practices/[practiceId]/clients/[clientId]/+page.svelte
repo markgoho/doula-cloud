@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick, untrack } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -38,7 +38,6 @@
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
-	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
@@ -56,16 +55,12 @@
 		hasOverdue,
 		hasUnsentContract,
 		headerFacts,
-		isUnderWay,
-		type FactCell
+		isUnderWay
 	} from './clientSections.js';
 	import type { PageProps as PageProperties } from './$types';
 
-	const FACT_LINES = 2;
-
 	let { data }: { data?: PageProperties['data'] } = $props();
 	const session = $derived(data?.session);
-	const isContractor = $derived(data?.isContractor ?? false);
 	const isOwner = $derived(data?.isOwner ?? false);
 	const hasSecondFactor = $derived(data?.hasSecondFactor ?? true);
 	const isAdminish = $derived(session ? isOwnerOrAdmin(session) : isOwner);
@@ -249,10 +244,6 @@
 		}
 	});
 
-	const hasCareOrRequests = $derived(
-		detail !== undefined &&
-			(detail.engagements.length > 0 || (detail.requests?.waiting.length ?? 0) > 0 || (detail.requests?.refused.length ?? 0) > 0)
-	);
 	const isEraseShown = $derived(isOwner && isLiveRecord);
 	const isHeldShown = $derived(isOwner && hold?.held === true);
 	const hasConsultationRequests = $derived((detail?.consultationRequests?.length ?? 0) > 0);
@@ -281,6 +272,18 @@
 				...(detail.owed.oldestOverdueDays > 0 && { tone: 'overdue' as const })
 			});
 		}
+		if (careState) {
+			rows.push({
+				label: 'Care',
+				icon: 'hand-heart',
+				value: `Care, ${careState.words}`,
+				href: '#care',
+				tone: careState.tone === 'error' ? 'overdue' : 'attention'
+			});
+		}
+		if (activityState) {
+			rows.push({ label: 'Activity', icon: 'clock-counter-clockwise', value: `Activity, ${activityState.words}`, href: '#activity', tone: 'overdue' });
+		}
 		const panes: [string, string, RecordFact['icon']][] = [
 			['details', 'Details', 'identification-card'],
 			['practice-questions', 'Practice questions', 'list-checks'],
@@ -290,7 +293,7 @@
 			...(isHeldShown ? [['held-records', 'Held records', 'identification-card'] as [string, string, RecordFact['icon']]] : [])
 		];
 		for (const [id, label, icon] of panes) {
-			const state = id === 'details' ? detailsState : id === 'erase-data' ? eraseState : undefined;
+			const state = id === 'details' ? detailsState : (id === 'erase-data' ? eraseState : undefined);
 			rows.push({
 				label,
 				icon,
@@ -465,6 +468,7 @@
 		{underTitle}
 		{actions}
 		{loadingActions}
+		pendingUnderTitle="Birth, Active"
 		sections={detail
 			? [
 					{ heading: 'Care', content: careSection, icon: 'hand-heart', state: careState, isHome: true },
@@ -496,6 +500,9 @@
 <style>
 	@layer components {
 		.under-title {
+			display: inline-flex;
+			align-items: center;
+			min-block-size: var(--hit-target-min);
 			color: var(--color-on-surface-variant);
 			font-weight: var(--font-weight-normal);
 		}

@@ -198,6 +198,10 @@
 		 * is loading so nothing below moves when it lands.
 		 */
 		pendingUnderTitle?: string;
+		/**
+		An act that sits beside the under-title once loaded, drawn as a hidden word so the line wraps as it will.
+		*/
+		pendingUnderTitleAct?: string;
 		summary?: Snippet;
 		/**
 		 * The shape of a `SummaryList` summary, known before its data
@@ -280,6 +284,7 @@
 		isBackPending = false,
 		underTitle,
 		pendingUnderTitle,
+		pendingUnderTitleAct,
 		summary,
 		summaryRows,
 		summaryLinks,
@@ -300,11 +305,11 @@
 	const pickedId = $derived(recordPage ? recordPage.picked : sectionList?.picked);
 	const openId = $derived(recordPage ? recordPage.picked : (sectionList?.picked ?? sectionList?.first));
 	const isPaneOpen = $derived(
-		recordPage !== undefined && pickedId !== undefined && !sections.some((section) => section.isHome && anchorId(section.heading) === pickedId)
+		recordPage !== undefined && pickedId !== undefined && sections.every((section) => !(section.isHome && anchorId(section.heading) === pickedId))
 	);
 	let splitElement = $state<HTMLElement>();
 	let isPaneShown = $state(false);
-	let lastPicked = untrack(() => sectionList?.picked);
+	let lastPicked = untrack(() => (recordPage ? recordPage.picked : sectionList?.picked));
 
 	function currentLine(id: string) {
 		if (id === pickedId) return 'location';
@@ -369,7 +374,7 @@
 				const nav = splitElement?.querySelector('nav');
 				if (recordPage) {
 					const top = heading.getBoundingClientRect().top;
-					if (top < 0 || top > window.innerHeight / 2) heading.scrollIntoView({ block: 'start' });
+					if (top < 0 || top > window.innerHeight - 96) heading.scrollIntoView({ block: 'start' });
 				} else if (nav && getComputedStyle(nav).display === 'none') {
 					splitElement?.querySelector<HTMLElement>('.split-back')?.scrollIntoView({ block: 'start' });
 				} else if (heading.getBoundingClientRect().top < 0) {
@@ -510,7 +515,11 @@
 						{#if pendingUnderTitle}
 							<div class="title-with-line">
 								{@render loadingName()}
-								<span class="action-placeholder">{pendingUnderTitle}</span>
+								{#if pendingUnderTitleAct}
+									<span class="under-placeholder"><span>{pendingUnderTitle}</span><span class="action-placeholder">{pendingUnderTitleAct}</span></span>
+								{:else}
+									<span class="action-placeholder">{pendingUnderTitle}</span>
+								{/if}
 							</div>
 						{:else}
 							{@render loadingName()}
@@ -532,6 +541,9 @@
 					</cluster-l>
 				{:else}
 					{@render loadingTitle()}
+				{/if}
+				{#if recordPage && statusLine}
+					<div class="status-line reserved" aria-hidden="true"></div>
 				{/if}
 				{#if pendingFacts?.length}
 					<div class="status-line pending-facts" aria-hidden="true">
@@ -917,6 +929,22 @@
 			margin-block-start: var(--space-2);
 		}
 
+		.status-line:not(:has(:not(dialog))) {
+			display: none;
+		}
+
+		.status-line.reserved {
+			display: flow-root;
+		}
+
+		.under-placeholder {
+			display: inline-flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0 var(--space-3);
+			visibility: hidden;
+		}
+
 		.pending-facts :global(dt) {
 			visibility: hidden;
 		}
@@ -1177,6 +1205,7 @@
 		 */
 		@container record-page (min-width: 60rem) {
 			.rp-grid {
+				/* tokens:ignore -- the card is as wide as its longest row, a floor for the words and a cap before it reads as a column. */
 				grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
 				column-gap: var(--space-8);
 			}

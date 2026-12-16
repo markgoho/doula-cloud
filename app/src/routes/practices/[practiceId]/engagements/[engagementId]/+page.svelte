@@ -52,6 +52,8 @@
 	<RecordDetail
 		title={knownName(page.params.engagementId!) ?? ''}
 		pendingUnderTitle="37 weeks, due Jan 1, 2027"
+		pendingUnderTitleAct="Change"
+		statusLine={loadingCard}
 		loadingActions={message}
 		sections={[]}
 		recordPage={{ picked, card: loadingCard, cardLabel: 'Facts', backLabel: '', pendingFacts: 9, pendingHome: ['Messages', 'On call', 'Activity'] }}

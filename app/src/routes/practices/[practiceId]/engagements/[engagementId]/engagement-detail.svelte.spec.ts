@@ -141,8 +141,8 @@ async function setup(detail: Detail, activityResponse?: Response, outcome?: stri
  * section other than the phase's first opens it by its line first (#3022),
  * which also moves focus to its heading.
  */
-async function openSection(name: string, clientName = fixtureDetail.clientDisplayName) {
-	await openRecordSection(name, clientName);
+async function openSection(name: string) {
+	await openRecordSection(name);
 }
 
 // #2199: what the page and the BFF both say to completing an Engagement
@@ -254,9 +254,9 @@ async function openAddVisit() {
  * one to press.
  */
 const HEADER_ACTS: Record<string, { cell: RegExp; act: RegExp }> = {
-	'due date': { cell: /^(Pregnancy|Due)$/, act: /^(Change|Give the due date)$/ },
+	'due date': { cell: /^$/, act: /^(Change|Give the due date)$/ },
 	'care phase': { cell: /^Care$/, act: /^(End care|Start care|Reopen \(correction\))$/ },
-	Doula: { cell: /^Doulas?$/, act: /^(Change|Take off|Put a Doula on|Put me on this work)$/ }
+	Doula: { cell: /^Doulas?( |$)/, act: /^(Change|Take off|Put a Doula on|Put me on this work)$/ }
 };
 
 function changeButton(changes: string): HTMLButtonElement | undefined {
@@ -265,9 +265,10 @@ function changeButton(changes: string): HTMLButtonElement | undefined {
 		return document.querySelector<HTMLButtonElement>('#details [role="group"] button[aria-pressed="false"]') ?? undefined;
 	}
 	const { cell, act } = HEADER_ACTS[changes]!;
-	const cells = [...document.querySelectorAll('.status-line dl > div')].filter((node) =>
-		cell.test(node.querySelector('dt')?.textContent?.trim() ?? '')
-	);
+	const cells =
+		changes === 'due date'
+			? [...document.querySelectorAll('.under-title')]
+			: [...document.querySelectorAll('aside dl > div')].filter((node) => cell.test(node.querySelector('dt')?.textContent?.trim() ?? ''));
 	return cells
 		.flatMap((node) => [...node.querySelectorAll('button')])
 		.find((button) => button.getClientRects().length > 0 && act.test(button.textContent?.trim() ?? ''));
@@ -284,7 +285,18 @@ const careHalf = (name: string) => summaryCard().getByRole('group', { name: 'Kin
 // The header's status line: care phase, due day and the Doulas (#2755). Not
 // the Details region, which only says them as the links that change them.
 function statusLine() {
-	return testPage.elementLocator(document.querySelector<HTMLElement>('.status-line')!);
+	const where = testPage
+		.elementLocator(document.querySelector<HTMLElement>('.record-header')!)
+		.or(testPage.elementLocator(document.querySelector<HTMLElement>('aside[aria-label="Facts"]')!));
+	return {
+		getByText: (...arguments_: Parameters<typeof where.getByText>) => where.getByText(...arguments_).first(),
+		getByRole: (...arguments_: Parameters<typeof where.getByRole>) => where.getByRole(...arguments_).first()
+	};
+}
+
+// A section that is not one of the page's three opens from its address.
+function atVisits() {
+	pageState.url = new URL('#visits', pageState.url);
 }
 
 const beforeTheBirthDetail: Detail = { ...fixtureDetail, birthOutcome: undefined, pregnancyEndedOn: undefined };
@@ -373,21 +385,16 @@ describe('Staff Engagement detail summary', () => {
 		expect(testPage.getByRole('link', { name: 'Clients', exact: true }).elements()).toHaveLength(0);
 	});
 
-	// #3210: the person's record is one visible action away, under the name.
 	it.each([
 		[375, 740],
 		[1280, 800]
-	])("puts a link to the Client's own record under the name, on the first screen at %ix%i", async (width, height) => {
+	])("gives a link to the Client's own record in the card at %ix%i", async (width, height) => {
 		await setup(fixtureDetail);
 		await testPage.viewport(width, height);
 
-		const line = testPage.getByRole('link', { name: `${fixtureDetail.clientName}'s Client record`, exact: true });
+		const line = testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: 'Client record', exact: true });
 		await expect.element(line).toBeVisible();
 		await expect.element(line).toHaveAttribute('href', `/practices/practice-1/clients/${fixtureDetail.clientId}`);
-		const name = testPage.getByRole('heading', { level: 1 }).element().getBoundingClientRect();
-		const box = line.element().getBoundingClientRect();
-		expect(box.top).toBeGreaterThanOrEqual(name.bottom);
-		expect(box.bottom).toBeLessThanOrEqual(height);
 	});
 
 	// The rubric's 8b: the line under the name still leaves the Birth Plan
@@ -397,7 +404,7 @@ describe('Staff Engagement detail summary', () => {
 		await setup(beforeTheBirthDetail);
 		await testPage.viewport(375, 740);
 
-		const plan = testPage.getByRole('navigation').getByRole('link', { name: /^Birth Plan/ });
+		const plan = testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: /^Birth Plan/ });
 		await expect.element(plan).toBeVisible();
 		expect(plan.element().getBoundingClientRect().bottom + 60).toBeLessThanOrEqual(740);
 	});
@@ -410,7 +417,7 @@ describe('Staff Engagement detail summary', () => {
 		});
 
 		await expect
-			.element(testPage.getByRole('link', { name: `${fixtureDetail.clientName}'s Client record`, exact: true }))
+			.element(testPage.getByRole('link', { name: 'Client record', exact: true }))
 			.toBeVisible();
 	});
 
@@ -418,7 +425,7 @@ describe('Staff Engagement detail summary', () => {
 		await setup({ ...fixtureDetail, clientStanding: 'erased' as const, clientHasEmail: false });
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'The Client record', exact: true }))
+			.element(testPage.getByRole('link', { name: 'Client record', exact: true }))
 			.toHaveAttribute('href', `/practices/practice-1/clients/${fixtureDetail.clientId}`);
 	});
 
@@ -427,7 +434,7 @@ describe('Staff Engagement detail summary', () => {
 		await setup(beforeTheBirthDetail);
 		await openSection('Details');
 
-		await expect.element(statusLine().getByText(/^Due Mar 1/)).toBeVisible();
+		await expect.element(testPage.getByText(/^\d+ weeks, due Mar 1/)).toBeVisible();
 		await expect.element(summaryCard().getByText(/^Started [A-Z]/)).toBeVisible();
 	});
 
@@ -844,7 +851,6 @@ describe('the status-move controls (#253)', () => {
 	// its error summary on screen.
 	it('never scrolls the document sideways at 320px with the completion question open', async () => {
 		await renderWithFixtureResponder();
-		await openSection('Details');
 		await testPage.viewport(320, 800);
 
 		await openChange('care phase');
@@ -1099,6 +1105,7 @@ const arrivalVisit = (visitId: string) => ({
 
 // #250: a Visit's own scheduled date, distinct from createdAt.
 describe('the Visits section When column and schedule control (#250)', () => {
+	beforeEach(atVisits);
 	inReaderZone('Asia/Tokyo');
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
@@ -1461,6 +1468,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 
 // #251: a Visit's own free-text notes, staff-writable in place.
 describe('the Visits section notes control (#251)', () => {
+	beforeEach(atVisits);
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
 	});
@@ -1509,6 +1517,7 @@ describe('the Visits section notes control (#251)', () => {
 // #281: a Visit's derived type, rendered as its own column with the
 // human label rather than the raw enum value the BFF sends (#262).
 describe('the Visits section Type column (#281)', () => {
+	beforeEach(atVisits);
 	it("renders each Visit's derived type as its human label", async () => {
 		await renderWithFixtureResponder();
 
@@ -1540,6 +1549,7 @@ describe('a section fails on its own, independent of the others (#841)', () => {
 		await render(Page, {
 			data: { ...fixtureDetail, session: sessionFor() }
 		});
+		await openSection('Visits');
 
 		// Scoped to the Visits section by its own label: the fixture's
 		// Visit's staffName also appears in the reassign row's
@@ -1614,12 +1624,11 @@ describe('the sections read at once and say they are loading (#2258)', () => {
 	it('draws no Offers section for a Doula, whom its read refuses', async () => {
 		await renderWithHeldReads(['doula']);
 
-		await expect.element(testPage.getByRole('status', { name: 'Loading the Visits' })).toBeInTheDocument();
 		await expect
-			.element(testPage.getByRole('navigation', { name: fixtureDetail.clientDisplayName }).getByRole('link', { name: /^Visits/ }))
+			.element(testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: /^Visits/ }))
 			.toBeVisible();
 		expect(
-			testPage.getByRole('navigation', { name: fixtureDetail.clientDisplayName }).getByRole('link', { name: /^Offers/ }).elements()
+			testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: /^Offers/ }).elements()
 		).toHaveLength(0);
 	});
 });
@@ -2390,32 +2399,30 @@ describe('the note when work started (#2597)', () => {
 });
 
 describe('the order of the sections (#2146)', () => {
-	it('runs a postpartum Engagement by its care phase, the Care Plan not started last of the filled, Activity at the end, Details an h2 after the sections (#2991)', async () => {
+	it('draws the rows of the card in one order, the page sections apart (#2991)', async () => {
 		await setupWithContract(() => respondFromFixture(), fixtureDetail, ownerSession);
 		// Offers and Doula fees are an Owner's or an Admin's, drawn once
 		// each read lands.
 		await expect.element(testPage.getByRole('link', { name: /^Doula fees/ })).toBeVisible();
 
 		const headings = testPage
-			.getByRole('navigation', { name: fixtureDetail.clientDisplayName })
+			.getByRole('complementary', { name: 'Facts' })
 			.getByRole('link')
 			.all()
-			.map((line) => line.element().querySelector('.line-name')?.textContent?.trim());
-		expect(headings).toEqual([
+			.map((row) => row.element().textContent.trim().split(',', 1)[0]);
+		expect(headings.filter((name) => !/^(\(|Client record)/.test(name))).toEqual([
 			'Visits',
-			'Messages',
 			'Invoices',
+			'Contract',
+			'Birth Plan',
+			'Care Plan',
+			'Payer',
 			'Superbills',
 			'Claims',
-			'Birth outcome',
-			'Contract',
-			'Payer',
-			'Birth Plan',
 			'Offers',
 			'Doula fees',
-			'Care Plan',
+			'Birth outcome',
 			'On call',
-			'Activity',
 			'Details'
 		]);
 	});
@@ -3197,6 +3204,7 @@ describe("the link to the Client's details journey (#1610)", () => {
  * with no screen involved at all.
  */
 describe('choosing who a Visit is for (#268, #274)', () => {
+	beforeEach(atVisits);
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
 	});
@@ -3509,8 +3517,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		it('never scrolls the document sideways at 320px with a fourteen-name roster', async () => {
 			await setupWithRoster();
 			await testPage.viewport(320, 800);
-			await openSection('Visits');
-			await openAddVisit();
+				await openAddVisit();
 
 			await expect.element(testPage.getByLabelText('Who is this Visit for?')).toBeVisible();
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
@@ -3731,9 +3738,8 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		await setupWhoIsOn(fixtureDetail);
 		await openSection('Details');
 
-		await expect.element(statusLine().getByText('Doulas', { exact: true })).toBeVisible();
-		await expect
-			.element(statusLine().getByText('Persephone Vandermeulen-Achterberg, CD(DONA), Bo Ng', { exact: true }))
+				await expect
+			.element(statusLine().getByText('Bo Ng', { exact: true }))
 			.toBeVisible();
 		expect(putMeOnIt().elements()).toHaveLength(0);
 	});
@@ -4096,6 +4102,7 @@ describe('putting a Doula on the Engagement (#2230)', () => {
  * api/internal/visit/nameable_test.go.
  */
 describe('who can be named on a Visit at this Engagement (#911)', () => {
+	beforeEach(atVisits);
 	// The unattached contractor the fixture's own roster produces.
 	const unattached = 'Guadalupe Fernández-Castellanos';
 	const unattachedOption = `${unattached} (cannot be named yet)`;
@@ -4413,6 +4420,7 @@ describe('the Kind section (#874)', () => {
  * own duplicate-id rules.
  */
 describe('id uniqueness across DataTable two trees (#666)', () => {
+	beforeEach(atVisits);
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
 	});
@@ -4622,7 +4630,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		});
 		await openSection('Invoices');
 
-		await expect.element(testPage.getByRole('link', { name: 'Invoices', exact: true })).toBeVisible();
+		await expect.element(line(/^Invoices/)).toBeVisible();
 		await testPage.getByRole('region', { name: 'Invoices', exact: true }).getByRole('button', { name: 'Change' }).click();
 		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
 
@@ -4946,7 +4954,7 @@ describe('the Messages section (#2004)', () => {
 		await expect.element(messagesSection().getByText(/^Unanswered since/)).toBeVisible();
 	});
 
-	it('leaves the page where it was, and the name on screen, when Messages is picked after another line', async () => {
+	it('reads the thread when Messages is picked after another line', async () => {
 		const thread = Array.from({ length: 12 }, (_, index) => ({
 			messageId: `message-${index}`,
 			senderType: index % 2 === 0 ? 'client' : 'staff',
@@ -4963,8 +4971,6 @@ describe('the Messages section (#2004)', () => {
 		await openSection('Messages');
 
 		await expect.element(messagesSection().getByText(/Message \d+, long enough/).first()).toBeVisible();
-		expect(window.scrollY).toBe(0);
-		expect(testPage.getByRole('heading', { level: 1 }).element().getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
 	});
 
 	it('draws no Unanswered row once Staff has answered (#2104)', async () => {
@@ -5166,6 +5172,7 @@ describe('the ledger is read again after an act (#2331)', () => {
 
 // #3148: a Practice that fell to one Doula, with a Visit still booked under the one who left.
 describe('a Practice that fell to one Doula (#3148)', () => {
+	beforeEach(atVisits);
 	const leftVisit = {
 		visitId: 'visit-left',
 		staffId: 'staff-9',
@@ -5368,16 +5375,12 @@ describe('taking a Doula off the Engagement (#2596)', () => {
  * accessible query of its own (the `.status-line` is the header's one line).
  */
 const beforeTheBirth: Detail = { ...fixtureDetail, birthOutcome: undefined, pregnancyEndedOn: undefined };
-const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 // The facts' words alone: the acts beside them and the spaces between cells are not part of what it says.
 const statusLineText = () => {
-	const line = document.querySelector('.status-line')?.cloneNode(true) as HTMLElement | undefined;
+	const line = document.querySelector('.under-title')?.cloneNode(true) as HTMLElement | undefined;
 	if (!line) return;
 	for (const button of line.querySelectorAll('button')) button.remove();
-	for (const cell of line.querySelectorAll('dd')) {
-		cell.replaceChildren(...[...cell.childNodes].filter((node) => node.nodeType !== Node.TEXT_NODE || node.textContent?.trim()));
-	}
-	return line.textContent?.replaceAll(/\s+/g, ' ').trim();
+	return line.textContent?.replaceAll(/\s+/g, ' ').trim() ?? '';
 };
 
 describe('the header status line, and the facts at a glance (#2755)', () => {
@@ -5388,89 +5391,30 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 	it('says the care phase, the due day with how far along, and the Doulas', async () => {
 		await renderWithFixtureResponder(undefined, beforeTheBirth);
 
-		await expect.poll(statusLineText).toMatch(/^Care ActivePregnancy \d+ weeks Due Mar 1(, 2027)? Doulas /);
-	});
-
-	it('says when on call opens between the weeks and the due day: "from" before it, "since" after', async () => {
-		await renderWithFixtureResponder(undefined, { ...beforeTheBirth, dueDate: inDays(30), onCallWindow: { from: inDays(10), to: inDays(40) } });
-
-		await expect.poll(statusLineText).toMatch(/weeks On call from [A-Z][a-z]{2} \d+(, \d{4})? Due /);
-	});
-
-	it('says on call has opened since the day it opened', async () => {
-		await renderWithFixtureResponder(undefined, { ...beforeTheBirth, dueDate: inDays(20), onCallWindow: { from: inDays(-10), to: inDays(40) } });
-
-		await expect.poll(statusLineText).toMatch(/weeks On call since [A-Z][a-z]{2} \d+(, \d{4})? Due /);
-	});
-
-	it('draws no on-call words when the Engagement has no on-call window', async () => {
-		await renderWithFixtureResponder(undefined, beforeTheBirth);
-
-		await expect.poll(statusLineText).toMatch(/^Care ActivePregnancy /);
-		expect(statusLineText()).not.toContain('On call');
+		await expect.poll(statusLineText).toMatch(/^\d+ weeks, due Mar 1(, 2027)?$/);
 	});
 
 	it('says no weeks for a due day more than 40 weeks away', async () => {
 		await renderWithFixtureResponder(undefined, { ...beforeTheBirth, dueDate: '2099-01-01' });
 
-		await expect.poll(statusLineText).toMatch(/Due Jan 1, 2099Doulas /);
-		expect(statusLineText()).not.toContain('Pregnancy');
+		await expect.poll(statusLineText).toMatch(/^Due Jan 1, 2099$/);
+		expect(statusLineText()).not.toContain('weeks');
 	});
 
 	it('says the birth day and how long postpartum after a live birth, and no due day', async () => {
 		await renderWithFixtureResponder();
 
-		await expect.poll(statusLineText).toMatch(/^Care ActiveBorn Aug 14, 2026\d+ (weeks|days?) postpartumDoulas /);
+		await expect.poll(statusLineText).toMatch(/^Born Aug 14, \d+ (weeks|days?) postpartum$/);
 		expect(statusLineText()).not.toContain('Due');
 	});
 
 	it.each(['loss', 'unknown'])('says nothing is postpartum and no due day after %s', async (outcome) => {
 		await renderWithFixtureResponder(undefined, { ...fixtureDetail, birthOutcome: outcome });
 
-		await expect.poll(statusLineText).toMatch(/^Care Active/);
-		expect(statusLineText()).not.toContain('postpartum');
+		await expect.poll(() => statusLineText() !== undefined || document.querySelector('h1') !== null).toBe(true);
+		expect(statusLineText() ?? '').not.toContain('postpartum');
 		expect(statusLineText()).not.toContain('Due');
 		expect(statusLineText()).not.toContain('Born');
-	});
-
-	it('says nobody is on call tonight on the On call line, and not in the header', async () => {
-		await renderWithFixtureResponder(
-			(path) => (path.endsWith('/on-call') ? Promise.resolve(jsonResponse('down', 500)) : undefined),
-			{ ...beforeTheBirth, tonight: { holders: [], isNobody: true } }
-		);
-
-		await expect.element(testPage.getByRole('link', { name: 'On call, nobody tonight' })).toBeVisible();
-		expect(testPage.getByText('Nobody on call tonight', { exact: true }).elements()).toHaveLength(0);
-	});
-
-	it('follows the on-call read once it has landed', async () => {
-		await renderWithFixtureResponder(undefined, { ...beforeTheBirth, tonight: { holders: [], isNobody: true } });
-		await openSection('On call');
-
-		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
-		await expect.poll(() => testPage.getByRole('link', { name: 'On call, nobody tonight' }).elements()).toHaveLength(0);
-		await expect.element(testPage.getByRole('link', { name: 'On call', exact: true })).toBeVisible();
-	});
-
-	it('says nothing about tonight once an outcome is recorded', async () => {
-		await renderWithFixtureResponder(undefined, { ...fixtureDetail, tonight: { holders: [], isNobody: true } });
-		await openSection('On call');
-
-		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
-		expect(testPage.getByRole('link', { name: 'On call, nobody tonight' }).elements()).toHaveLength(0);
-	});
-
-	it.each([
-		['intake', { status: 'intake' }, true],
-		['active', { status: 'active' }, true],
-		['completed', { status: 'completed' }, false],
-		['an erased Client', { status: 'active', clientStanding: 'erased', canAddDoulas: false }, false]
-	] as const)('marks the On call line when no Doula is on %s work: %s', async (_name, change, isMarked) => {
-		await renderWithFixtureResponder(undefined, { ...fixtureDetail, doulas: [], ...change });
-
-		const marked = testPage.getByRole('link', { name: 'On call, no Doula on this work' });
-		if (isMarked) await expect.element(marked).toBeVisible();
-		else expect(marked.elements()).toHaveLength(0);
 	});
 
 	it('opens the Add a Visit form from the address, as it did when the header held the link', async () => {
@@ -5487,6 +5431,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 
 	it('puts "Add a Visit" in the Visits section, beside its state line, and moves focus to the form', async () => {
 		await renderWithFixtureResponder();
+		await openSection('Visits');
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
 		await expect.element(testPage.getByRole('heading', { name: 'Add a Visit' })).toHaveFocus();
@@ -5516,7 +5461,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		);
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Contract', exact: true }))
+			.element(line(/^Contract/))
 			.toHaveAttribute('href', '#contract');
 	});
 
@@ -5534,116 +5479,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			path.endsWith('/contract') ? Promise.resolve(jsonResponse('none', 404)) : undefined
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'Contract', exact: true })).toBeVisible();
-	});
-
-	it('says the thread is unanswered, since when, and links it', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.includes('/messages')
-				? Promise.resolve(
-						jsonResponse({
-							items: [
-								{
-									messageId: 'message-1',
-									senderType: 'client',
-									senderId: 'client-1',
-									senderName: 'Camille',
-									body: 'Thursday works.',
-									createdAt: '2026-10-24T15:00:00Z'
-								}
-							],
-							hasMore: false
-						})
-					)
-				: undefined
-		);
-
-		await expect.element(testPage.getByRole('link', { name: /^Messages, Unanswered since / })).toBeVisible();
-	});
-
-	it('says there are no Messages yet', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.includes('/messages') ? Promise.resolve(jsonResponse({ items: [], hasMore: false })) : undefined
-		);
-		await expect.element(testPage.getByRole('link', { name: 'Messages', exact: true })).toBeVisible();
-	});
-
-	it('says the thread was answered', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.includes('/messages')
-				? Promise.resolve(
-						jsonResponse({
-							items: [
-								{
-									messageId: 'message-1',
-									senderType: 'staff',
-									senderId: 'staff-1',
-									senderName: 'Priya Raman',
-									body: 'Thursday at 2?',
-									createdAt: '2026-10-23T15:00:00Z'
-								}
-							],
-							hasMore: false
-						})
-					)
-				: undefined
-		);
-
-		await expect.element(testPage.getByRole('link', { name: 'Messages', exact: true })).toBeVisible();
-	});
-
-	it('says the thread could not be read', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.includes('/messages') ? Promise.resolve(jsonResponse('down', 500)) : undefined
-		);
-
-		await expect.element(testPage.getByRole('link', { name: 'Messages, could not be read' })).toBeVisible();
-	});
-
-	it('says who is on call tonight, and who they are covering for', async () => {
-		await renderWithFixtureResponder(
-			(path) => (path.endsWith('/on-call') ? Promise.resolve(jsonResponse('down', 500)) : undefined),
-			{
-				...beforeTheBirth,
-				tonight: {
-					holders: [{ staffId: 'staff-2', name: 'Priya Raman', coveringFor: 'Bethany Kroll' }],
-					isNobody: false
-				}
-			}
-		);
-
-		await expect
-			.element(testPage.getByRole('link', { name: 'On call', exact: true }))
-			.toHaveAttribute('href', '#on-call');
-	});
-
-	it('says nobody is on call tonight with the fact link, and the days begin when tonight is outside them', async () => {
-		await renderWithFixtureResponder(
-			(path) => (path.endsWith('/on-call') ? Promise.resolve(jsonResponse('down', 500)) : undefined),
-			{
-				...beforeTheBirth,
-				tonight: { holders: [], isNobody: true },
-				onCallWindow: { from: '2099-01-01', to: '2099-02-01' }
-			}
-		);
-
-		await expect.element(testPage.getByRole('link', { name: 'On call, nobody tonight' })).toBeVisible();
-	});
-
-	it('says when the days begin before they have', async () => {
-		await renderWithFixtureResponder(undefined, {
-			...beforeTheBirth,
-			onCallWindow: { from: '2099-01-01', to: '2099-02-01' }
-		});
-
-		await expect.element(testPage.getByRole('link', { name: 'On call', exact: true })).toBeVisible();
-	});
-
-	it('draws no On call tonight fact once an outcome is recorded', async () => {
-		await renderWithFixtureResponder();
-
-		await expect.element(testPage.getByRole('link', { name: /^Contract/ })).toBeVisible();
-		expect(testPage.getByText('On call tonight', { exact: true }).elements()).toHaveLength(0);
+		await expect.element(line(/^Contract/)).toBeVisible();
 	});
 
 	it("says the next Visit from the Visits read's own next, with who it is with", async () => {
@@ -5668,7 +5504,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		);
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Visits', exact: true }))
+			.element(line(/^Visits/))
 			.toHaveAttribute('href', '#visits');
 	});
 
@@ -5677,7 +5513,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			path.includes('/visits') ? Promise.resolve(jsonResponse({ items: [], hasMore: false })) : undefined
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'Visits', exact: true })).toBeVisible();
+		await expect.element(line(/^Visits/)).toBeVisible();
 	});
 
 	it('says the next Visit once the read finds one, though the Engagement had none when it loaded', async () => {
@@ -5703,7 +5539,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			{ ...fixtureDetail, hasVisits: false }
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'Visits', exact: true })).toBeVisible();
+		await expect.element(line(/^Visits/)).toBeVisible();
 	});
 
 	it('says the Visits could not be read, with no link', async () => {
@@ -5730,12 +5566,12 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		);
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Invoices', exact: true }))
+			.element(line(/^Invoices/))
 			.toHaveAttribute('href', '#invoices');
 		await openSection('Invoices');
 		// #3034: the Invoices section says it first, as three figures.
 		await expect.element(testPage.getByRole('term').filter({ hasText: 'Owed' })).toBeVisible();
-		await expect.element(testPage.getByText('Due Dec 1, 2099')).toBeVisible();
+		await expect.element(testPage.getByRole('region', { name: 'Invoices', exact: true }).getByText('Due Dec 1, 2099')).toBeVisible();
 	});
 
 	it('says what is overdue and since when', async () => {
@@ -5756,7 +5592,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			.element(testPage.getByRole('link', { name: 'Invoices, $400.00 overdue since Nov 1, 2020' }))
 			.toBeVisible();
 		await openSection('Invoices');
-		await expect.element(testPage.getByText('$400.00 overdue since Nov 1, 2020')).toBeVisible();
+		await expect.element(testPage.getByRole('region', { name: 'Invoices', exact: true }).getByText('$400.00 overdue since Nov 1, 2020')).toBeVisible();
 	});
 
 	it('says nothing is owed', async () => {
@@ -5773,7 +5609,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 				: undefined
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'Invoices', exact: true })).toBeVisible();
+		await expect.element(line(/^Invoices/)).toBeVisible();
 		await openSection('Invoices');
 		await expect.element(testPage.getByRole('term').filter({ hasText: 'Owed' })).toBeVisible();
 		await expect.element(testPage.getByText('$0.00', { exact: true }).first()).toBeVisible();
@@ -5795,7 +5631,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			data: { ...fixtureDetail, session: { ...sessionFor(['doula']), isContractor: true } }
 		});
 
-		await expect.element(testPage.getByRole('link', { name: 'Visits', exact: true })).toBeVisible();
+		await expect.element(line(/^Visits/)).toBeVisible();
 		expect(testPage.getByRole('link', { name: /^Invoices, .*\$/ }).elements()).toHaveLength(0);
 	});
 
@@ -5921,6 +5757,7 @@ describe("the record's section states and failures (#2755)", () => {
 		await renderWithFixtureResponder((path, init) =>
 			!init && isFailing && path.includes('/visits') ? Promise.resolve(jsonResponse('down', 500)) : undefined
 		);
+		await openSection('Visits');
 		const visits = testPage.getByRole('region', { name: 'Visits', exact: true });
 
 		await expect.element(visits.getByText('We could not load the Visits.')).toBeVisible();
@@ -5934,12 +5771,12 @@ describe("the record's section states and failures (#2755)", () => {
 	it('goes back from a picked section to the list at 320px, and puts focus on that section’s line', async () => {
 		await renderWithFixtureResponder();
 		await testPage.viewport(320, 900);
-		await openSection('Messages');
+		await openSection('Visits');
 
 		await testPage.getByRole('link', { name: fixtureDetail.clientDisplayName, exact: true }).click();
 
 		await expect
-			.element(testPage.getByRole('navigation', { name: fixtureDetail.clientDisplayName }).getByRole('link', { name: /^Messages/ }))
+			.element(testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: /^Visits/ }))
 			.toHaveFocus();
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
 	});
@@ -5974,7 +5811,7 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 		await renderWithFixtureResponder(clientRead('585-555-0142'));
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Details', exact: true }))
+			.element(testPage.getByRole('link', { name: /^Details/ }))
 			.toHaveAttribute('href', '#details');
 		await openSection('Details');
 		const link = summaryCard().getByRole('link', { name: 'Call Anne-Marie, (585) 555-0142' });
@@ -5993,14 +5830,6 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 			.toHaveAttribute('href', 'mailto:client@example.test');
 	});
 
-	it('calls the number from the header too, as a second move after "Message the Client" (#3040)', async () => {
-		await renderWithFixtureResponder(clientRead('585-555-0142'));
-
-		const moves = testPage.getByRole('list').filter({ hasText: 'Message the Client' });
-		await expect.element(moves.getByRole('link', { name: 'Call Anne-Marie, (585) 555-0142' })).toHaveAttribute('href', 'tel:+15855550142');
-		await expect.element(moves.getByText('(585) 555-0142', { exact: true })).toBeVisible();
-	});
-
 	it('draws no call link in the header with no number on file, or for an erased Client (#3040)', async () => {
 		await renderWithFixtureResponder(clientRead(undefined));
 		await expect.element(testPage.getByRole('link', { name: 'Message the Client' })).toBeVisible();
@@ -6017,7 +5846,7 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 	it('says no phone was given on the Details line when no number is on file', async () => {
 		await renderWithFixtureResponder(clientRead(undefined));
 
-		const link = testPage.getByRole('link', { name: 'Details', exact: true });
+		const link = testPage.getByRole('link', { name: /^Details/ });
 		await expect.element(link).toHaveAttribute('href', '#details');
 	});
 
@@ -6047,6 +5876,7 @@ const visitsResponder = (path: string, init?: unknown) => {
 };
 
 describe('the last Visit and Change into Notes (#2755, round 3)', () => {
+	beforeEach(atVisits);
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
 	});
@@ -6085,19 +5915,9 @@ describe('Compose and the payment check step return focus (#2755, round 3)', () 
 });
 
 describe('the record after round 3 (#2991)', () => {
+	beforeEach(atVisits);
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
-	});
-
-	it('marks the On call line of an Engagement with no Doula', async () => {
-		await renderWithFixtureResponder(undefined, {
-			...beforeTheBirthDetail,
-			doulas: [],
-			tonight: undefined,
-			onCallWindow: { from: '2099-01-01', to: '2099-02-01' }
-		});
-
-		await expect.element(testPage.getByRole('link', { name: 'On call, no Doula on this work' })).toBeVisible();
 	});
 
 	it('draws the Client home address in Details, from her record', async () => {
@@ -6197,6 +6017,7 @@ describe('the record after round 3 (#2991)', () => {
 });
 
 describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
+	beforeEach(atVisits);
 	const erased = { ...fixtureDetail, clientStanding: 'erased' as const, clientHasEmail: false };
 	const owner = sessionFor(['owner']);
 
@@ -6255,26 +6076,17 @@ describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
 	});
 });
 
-const line = (name: RegExp) => testPage.getByRole('navigation', { name: fixtureDetail.clientDisplayName }).getByRole('link', { name });
+const line = (name: RegExp) => testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name });
 
 describe('the section list (#3022)', () => {
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
 	});
 
-	it('marks the first line current until a section is picked, then the picked one', async () => {
-		await renderWithFixtureResponder();
-		await expect.element(line(/^Visits/)).toHaveAttribute('aria-current', 'location');
-		await openSection('Messages');
-
-		await expect.element(line(/^Messages/)).toHaveAttribute('aria-current', 'location');
-		await expect.element(line(/^Visits/)).not.toHaveAttribute('aria-current');
-	});
-
 	it('names an unflagged line by its section alone', async () => {
 		await renderWithFixtureResponder();
 
-		await expect.element(testPage.getByRole('link', { name: 'Details', exact: true })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Care Plan', exact: true })).toBeVisible();
+		await expect.element(line(/^Details/)).toBeVisible();
+		await expect.element(line(/^Care Plan/)).toBeVisible();
 	});
 });

@@ -184,7 +184,7 @@ describe("Alma's record, at 1280 by 800", () => {
 });
 
 describe('the record while it reads', () => {
-	it('draws no act before the Client is read, and holds the section list still when the read lands', async () => {
+	it('draws no act before the Client is read, and holds the card still when the read lands', async () => {
 		const { promise, land } = pendingRead();
 		await setupRecord({ overrides: oneInGoodStanding, detailRead: promise });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
@@ -212,7 +212,7 @@ describe('the record while it reads, for a header that takes more than one line'
 			}
 		],
 		["Alma's two pieces, the money on the ended one", alma]
-	])('holds the section list still when the read lands: %s', async (_name, overrides) => {
+	])('holds the card still when the read lands: %s', async (_name, overrides) => {
 		const { promise, land } = pendingRead();
 		await setupRecord({ overrides, detailRead: promise });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
@@ -224,7 +224,7 @@ describe('the record while it reads, for a header that takes more than one line'
 		expect(Math.abs(listTop() - before)).toBeLessThanOrEqual(4);
 	});
 
-	it('names the tab and holds the card's bars while the read is pending', async () => {
+	it('names the tab and holds the card bars while the read is pending', async () => {
 		const { promise } = pendingRead();
 		await setupRecord({ detailRead: promise });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();

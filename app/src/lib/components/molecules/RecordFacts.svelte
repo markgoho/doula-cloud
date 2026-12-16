@@ -110,7 +110,7 @@
 
 <div class="facts {arrangement}" class:packed={isPacked} style:--fact-lines={minLines}>
 	<dl class:compact={facts.every((fact) => fact.icon || fact.lead || fact.avatar)}>
-		{#each facts as fact (fact.label)}
+		{#each facts as fact, index (`${index}:${fact.label}`)}
 			{@const isLed = Boolean(fact.icon || fact.lead || fact.avatar)}
 			<div
 				class="fact"
@@ -123,7 +123,7 @@
 			>
 				<dt id={fact.labelId} class:visually-hidden={isLed}>{fact.label}</dt>
 				<dd class:with-acts={fact.acts || isLed}>
-					{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'light'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{:else if fact.avatar}<span class="lead"><Avatar firstName={fact.avatar.name.split(' ')[0] ?? ''} lastName={fact.avatar.name.split(' ').slice(1).join(' ')} personId={fact.avatar.personId} /></span>{/if}{#if fact.rich}
+					{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'light'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{:else if fact.avatar}<span class="lead"><Avatar firstName={fact.avatar.name.split(' ', 1)[0] ?? ''} lastName={fact.avatar.name.split(' ').slice(1).join(' ')} personId={fact.avatar.personId} /></span>{/if}{#if fact.rich}
 						{@render fact.rich()}
 					{:else if fact.names}
 						<span>{#each fact.names as name, index (index)}<span class="name">{name}</span>{#if index < fact.names.length - 1}<span>,&#32;</span>{/if}{/each}</span>
@@ -209,6 +209,14 @@
 
 	.card .fact.led {
 		min-block-size: var(--hit-target-min);
+	}
+
+	.card .led dd {
+		min-block-size: var(--hit-target-min);
+	}
+
+	.card .led dd :global(button.link) {
+		margin-block: 0;
 	}
 
 	.fact {

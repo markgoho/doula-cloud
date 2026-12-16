@@ -89,7 +89,7 @@ async function setupOnCall(
 	await render(Page, {
 		data: { ...(data ?? { ...fixtureDetail, session }), birthOutcome: undefined, pregnancyEndedOn: undefined }
 	});
-	await openSection('On call', fixtureDetail.clientDisplayName);
+	await openSection('On call');
 }
 
 // Details holds Changes of its own, so the section's are asked for inside
@@ -175,12 +175,12 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
 		expect(testPage.getByText('On call Sat Oct 31 to Fri Nov 13').elements()).toHaveLength(0);
 
-		await openSection('Visits', fixtureDetail.clientDisplayName);
+		await openSection('Visits');
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
 		await testPage.getByLabelText('Who is this Visit for?').selectOptions('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
-		await openSection('On call', fixtureDetail.clientDisplayName);
+		await openSection('On call');
 		await expect
 			.element(testPage.getByRole('region', { name: 'On call' }).getByText('On call Sat Oct 31 to Fri Nov 13'))
 			.toBeVisible();
@@ -198,12 +198,12 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 		});
 		await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
 
-		await openSection('Visits', fixtureDetail.clientDisplayName);
+		await openSection('Visits');
 		await testPage.getByRole('button', { name: 'Reassign' }).first().click();
 		await testPage.getByLabelText('Who takes this Visit instead?').selectOptions('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
-		await openSection('On call', fixtureDetail.clientDisplayName);
+		await openSection('On call');
 		await expect
 			.element(testPage.getByRole('region', { name: 'On call' }).getByText('On call Sat Oct 31 to Fri Nov 13'))
 			.toBeVisible();

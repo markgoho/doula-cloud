@@ -19,7 +19,6 @@
 		changeEngagementDueDate,
 		changeEngagementKind,
 		changeEngagementStatus,
-		doulaSummaryItem,
 		downloadAttachment,
 		endingReasons,
 		OUTCOME_BEFORE_COMPLETION,
@@ -2003,8 +2002,8 @@ if (contractBilling) {
 	const homeHeadings = $derived.by((): SectionHeading[] => {
 		const onCallState = lineStates['On call'];
 		const isGap = !('pending' in onCallState) && onCallState.tone === 'warning';
-		const showsOnCall = !isOnCallLineOnly && orderedHeadings.includes('On call');
-		const answers: SectionHeading[] = isGap && showsOnCall ? ['On call', 'Messages'] : ['Messages', ...(showsOnCall ? ['On call' as const] : [])];
+		const isOnCallShown = !isOnCallLineOnly && orderedHeadings.includes('On call');
+		const answers: SectionHeading[] = isGap && isOnCallShown ? ['On call', 'Messages'] : ['Messages', ...(isOnCallShown ? ['On call' as const] : [])];
 		return [...answers, 'Activity'];
 	});
 	const orderedSections = $derived(
@@ -2045,9 +2044,9 @@ if (contractBilling) {
 			if (heading === 'Birth Plan' && !detail.hasBirthPlan && !birthPlanOffer.offersBirthPlanToStart) continue;
 			const state = lineStates[heading];
 			const isPending = 'pending' in state;
-			const words = isPending ? undefined : state.words;
-			if ((heading === 'Superbills' || heading === 'Claims') && words === 'None yet') continue;
-						rows.push({
+			const words = isPending ? undefined : (state.label ?? state.words);
+			if (words === 'None yet' && (heading === 'Superbills' || heading === 'Claims')) continue;
+			rows.push({
 				label: heading,
 				icon: SECTION_ICONS[heading],
 				value: words === undefined ? heading : `${heading}, ${lowerFirst(words)}`,
@@ -2621,12 +2620,12 @@ if (contractBilling) {
 	{@const hasPhaseActs = headerStatusMoves.length > 0}
 	{@const hasDoulaActs = !isRosterPending && (canTakeOff || isAttachQuestion || isPutOnByPress)}
 	{@const endedOn = birthOutcome.pregnancyEndedOn}
-	{@const doulaFacts = attachedDoulas.length > 0 ? attachedDoulas : displayStatus === 'completed' ? (detail.pastDoulas ?? []).map((name) => ({ staffId: undefined, name })) : []}
-	{@const doulaActs_ = (hasDoulaActs ? doulaActs : isRosterPending && displayStatus !== 'completed' ? doulaActsReserved : undefined) as Snippet | undefined}
+	{@const doulaFacts = attachedDoulas.length > 0 ? attachedDoulas : (displayStatus === 'completed' ? (detail.pastDoulas ?? []).map((name) => ({ staffId: undefined, name })) : [])}
+	{@const doulaActs_ = (hasDoulaActs ? doulaActs : (displayStatus !== 'completed' && isRosterPending ? doulaActsReserved : undefined)) as Snippet | undefined}
 	<RecordFacts
 		arrangement="card"
 		facts={[
-			...(birthOutcome.birthOutcome === 'loss' && endedOn
+			...(endedOn && birthOutcome.birthOutcome === 'loss'
 				? [{ label: 'Pregnancy ended', icon: 'bookmark-simple' as const, value: `Pregnancy ended ${formatCalendarDayThisYear(endedOn, timeZone)}`, href: '#birth-outcome' }]
 				: []),
 			...(callNumber && callAddress ? [{ label: 'Phone', icon: 'phone-call' as const, value: callNumber, href: callAddress }] : []),
@@ -2641,9 +2640,9 @@ if (contractBilling) {
 						value: doula.name,
 						...(index === doulaFacts.length - 1 && doulaActs_ && { acts: doulaActs_ })
 					}))
-				: displayStatus === 'completed'
+				: (displayStatus === 'completed'
 					? []
-					: [{ label: 'Doula', labelId: FACT_DOULAS_ID, icon: 'users' as const, value: NO_DOULA_YET_LABEL, tone: 'attention' as const, ...(doulaActs_ && { acts: doulaActs_ }) }]),
+					: [{ label: 'Doula', labelId: FACT_DOULAS_ID, icon: 'users' as const, value: NO_DOULA_YET_LABEL, tone: 'attention' as const, ...(doulaActs_ && { acts: doulaActs_ }) }])),
 			...cardRows
 		]}
 	/>
