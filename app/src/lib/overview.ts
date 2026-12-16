@@ -1,0 +1,359 @@
+import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
+import { apiErrorMessage } from './apiErrorMessage.js';
+import { loadPracticeContracts, type ContractListItem } from './contract.js';
+import { formatCalendarWeekdayDay, formatScheduledVisit } from './dates.js';
+import type { NoDoulaItem } from './practiceLanding.js';
+import type { PendingRequestItem } from './engagementRequest.js';
+import type { ConsultationRequestItem } from './consultationRequest.js';
+import type { Fetcher } from './fetcher.js';
+import { formatAmount, loadPracticeInvoices, type PracticeInvoice } from './invoice.js';
+import { type Roster, type RosterWindow, type UnreachableGap } from './onCall.js';
+import { dayIn } from './zonedTime.js';
+import type { Offer } from './offer.js';
+import type { BillingNeeds } from './billingNeeds.js';
+import { dateLine, rejectionLine, taskLine } from './billingNeeds.js';
+import { addDays } from './dayRange.js';
+import { practiceSchedulePath, type ScheduledVisit, type SchedulePage } from './visitSchedule.js';
+
+export type NeedTone = 'neutral' | 'attention' | 'overdue';
+
+interface NeedBase {
+	id: string;
+	name: string;
+	status: string;
+	tone: NeedTone;
+	/**
+	What leads the row: a Client's or Doula's avatar, or a toned icon where no person is the subject.
+	*/
+	lead: { person: { name: string; id: string } } | { icon: IconName };
+	amount?: string;
+}
+
+export type Need = NeedBase &
+	(
+		| { kind: 'cover'; engagementId: string; clientId?: string; window: RosterWindow }
+		| { kind: 'away'; days: { from: string; to: string }; gaps: UnreachableGap[] }
+		| { kind: 'noDoula'; item: NoDoulaItem }
+		| { kind: 'messages'; engagementId: string; clientId: string; newCount: number; lastMessageAt: string }
+		| { kind: 'invoice'; invoice: PracticeInvoice }
+		| { kind: 'offer'; offer: Offer }
+		| { kind: 'request'; request: PendingRequestItem }
+		| { kind: 'consultation'; request: ConsultationRequestItem }
+		| { kind: 'contract'; contract: ContractListItem }
+		| { kind: 'billing'; source: 'task' | 'rejection' | 'date'; key: string; staffId?: string }
+		| { kind: 'connect'; isOwner: boolean }
+		| { kind: 'invitations'; expired: number }
+	);
+
+export interface WaitingMessage {
+	engagementId: string;
+	clientId: string;
+	clientName: string;
+	lastMessageAt: string;
+	newCount: number;
+}
+
+export interface NeedInputs {
+	staffId: string;
+	timeZone: string;
+	now: Date;
+	roster?: Roster;
+	noDoula?: readonly NoDoulaItem[];
+	messages?: readonly WaitingMessage[];
+	invoices?: readonly PracticeInvoice[];
+	offers?: readonly Offer[];
+	requests?: readonly PendingRequestItem[];
+	consultations?: readonly ConsultationRequestItem[];
+	contracts?: readonly ContractListItem[];
+	billing?: BillingNeeds;
+	connect?: { status: string; requirementsDue: readonly string[]; isOwner: boolean };
+	expiredInvitations?: number;
+}
+
+export function nameOnly(name: string): { firstName: string; lastName: string } {
+	const trimmed = name.trim();
+	const at = trimmed.lastIndexOf(' ');
+	return at === -1 ? { firstName: trimmed, lastName: '' } : { firstName: trimmed.slice(0, at), lastName: trimmed.slice(at + 1) };
+}
+
+function plural(count: number, one: string, many: string): string {
+	return `${count} ${count === 1 ? one : many}`;
+}
+
+function dayWords(day: string, timeZone: string, now: Date): string {
+	return formatCalendarWeekdayDay(day, timeZone, now);
+}
+
+function span(from: string, to: string, timeZone: string, now: Date): string {
+	return from === to ? dayWords(from, timeZone, now) : `${dayWords(from, timeZone, now)} to ${dayWords(to, timeZone, now)}`;
+}
+
+function monthName(day: string): string {
+	return new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
+}
+
+function dayNumber(day: string): number {
+	return Number(day.slice(8));
+}
+
+/**
+The days a time away covers, as a person says them: "January 10 and 11".
+*/
+export function awayWords(startsAt: string, endsAt: string, timeZone: string): string {
+	const from = dayIn(new Date(startsAt), timeZone);
+	const to = dayIn(new Date(endsAt), timeZone);
+	const month = monthName;
+	const number = dayNumber;
+	if (from === to) return `${month(from)} ${number(from)}`;
+	if (from.slice(0, 7) === to.slice(0, 7)) {
+		return to === addDays(from, 1) ? `${month(from)} ${number(from)} and ${number(to)}` : `${month(from)} ${number(from)} to ${number(to)}`;
+	}
+	return `${month(from)} ${number(from)} to ${month(to)} ${number(to)}`;
+}
+
+function coverStatus(window: RosterWindow, timeZone: string, now: Date): string {
+	if (window.noDoula) return 'No Doula';
+	if (window.tonight?.isNobody) return 'Nobody on call tonight';
+	const first = window.unstaffedDays[0];
+	const last = window.unstaffedDays.at(-1);
+	if (!first || !last) return 'Nobody on call';
+	return `Nobody on call ${span(first.start, last.end, timeZone, now)}`;
+}
+
+function coverUrgency(window: RosterWindow): number {
+	if (window.tonight?.isNobody) return 0;
+	return window.unstaffedDays[0] ? Date.parse(window.unstaffedDays[0].start) : Number.MAX_SAFE_INTEGER;
+}
+
+const MESSAGE_STATUS = (count: number) => plural(count, 'new message', 'new messages');
+
+/**
+Everything that needs the reader, most pressing first, each item one thing.
+A cover gap or a time away leads, since a birth may be happening; then the
+Client who wrote, overdue money, work with no Doula, an Offer, a Request, and
+the Contract that waits to be signed.
+*/
+export function needsFrom(input: NeedInputs): Need[] {
+	const { timeZone, now } = input;
+	const needs: Need[] = [];
+	const noDoulaEngagements = new Set((input.noDoula ?? []).map((item) => item.engagementId));
+	const away = input.roster?.doulas.find((doula) => doula.staffId === input.staffId)?.unreachable.filter((gap) => !gap.isCovered) ?? [];
+	const awayEngagements = new Set(away.map((gap) => gap.engagementId));
+
+	const awayGroups = new Map<string, UnreachableGap[]>();
+	for (const gap of away) {
+		const key = `${gap.startsAt}|${gap.endsAt}`;
+		awayGroups.set(key, [...(awayGroups.get(key) ?? []), gap]);
+	}
+	const awaySorted = [...awayGroups].toSorted(([a], [b]) => a.localeCompare(b));
+	for (const [key, gaps] of awaySorted) {
+		const first = gaps[0]!;
+		needs.push({
+			kind: 'away',
+			id: `away-${key}`,
+			name: awayWords(first.startsAt, first.endsAt, timeZone),
+			status: 'Away, no backup',
+			tone: 'attention',
+			lead: { icon: 'calendar-x' },
+			days: { from: dayIn(new Date(first.startsAt), timeZone), to: dayIn(new Date(first.endsAt), timeZone) },
+			gaps
+		});
+	}
+
+	const windows = (input.roster?.windows ?? [])
+		.filter((window) => window.uncovered && !noDoulaEngagements.has(window.engagementId) && !awayEngagements.has(window.engagementId))
+		.toSorted((a, b) => coverUrgency(a) - coverUrgency(b));
+	for (const window of windows) {
+		needs.push({
+			kind: 'cover',
+			id: `cover-${window.engagementId}`,
+			name: window.clientName,
+			status: coverStatus(window, timeZone, now),
+			tone: 'attention',
+			lead: { icon: window.noDoula ? 'user-plus' : 'phone-x' },
+			engagementId: window.engagementId,
+			window
+		});
+	}
+
+	const noDoulaItems = input.noDoula ?? [];
+	for (const item of noDoulaItems) {
+		needs.push({
+			kind: 'noDoula',
+			id: `nodoula-${item.id}`,
+			name: item.clientName,
+			status: item.kind === 'postpartum' ? 'No Doula, postpartum' : 'No Doula, birth',
+			tone: 'attention',
+			lead: { icon: 'user-plus' },
+			item
+		});
+	}
+
+	const messagesOldestFirst = (input.messages ?? []).toSorted((a, b) => Date.parse(a.lastMessageAt) - Date.parse(b.lastMessageAt));
+	for (const message of messagesOldestFirst) {
+		needs.push({
+			kind: 'messages',
+			id: `messages-${message.engagementId}`,
+			name: message.clientName,
+			status: MESSAGE_STATUS(message.newCount),
+			tone: 'attention',
+			lead: { person: { name: message.clientName, id: message.clientId } },
+			engagementId: message.engagementId,
+			clientId: message.clientId,
+			newCount: message.newCount,
+			lastMessageAt: message.lastMessageAt
+		});
+	}
+
+	const overdue = (input.invoices ?? []).filter((item) => item.daysOverdue > 0).toSorted((a, b) => b.daysOverdue - a.daysOverdue);
+	for (const invoice of overdue) {
+		needs.push({
+			kind: 'invoice',
+			id: `invoice-${invoice.id}`,
+			name: invoice.clientName,
+			status: `${plural(invoice.daysOverdue, 'day', 'days')} overdue`,
+			tone: 'overdue',
+			lead: { person: { name: invoice.clientName, id: invoice.clientId } },
+			amount: formatAmount(invoice.amountCents),
+			invoice
+		});
+	}
+
+	const offers = input.offers ?? [];
+	for (const offer of offers) {
+		needs.push({
+			kind: 'offer',
+			id: `offer-${offer.offerId}`,
+			name: `${offer.clientFirstInitial}., ${offer.clientArea}`,
+			status: 'Offer to answer',
+			tone: 'attention',
+			lead: { icon: 'hand-heart' },
+			amount: offer.amountCents === undefined ? undefined : formatAmount(offer.amountCents),
+			offer
+		});
+	}
+
+	const requests = input.requests ?? [];
+	for (const request of requests) {
+		needs.push({
+			kind: 'request',
+			id: `request-${request.requestId}`,
+			name: request.clientName,
+			status: `Request to start, ${request.kind === 'postpartum' ? 'postpartum' : 'birth'}`,
+			tone: 'neutral',
+			lead: { icon: 'tray' },
+			request
+		});
+	}
+
+	const consultations = input.consultations ?? [];
+	for (const request of consultations) {
+		needs.push({
+			kind: 'consultation',
+			id: `consultation-${request.requestId}`,
+			name: request.name,
+			status: 'Consultation request',
+			tone: 'neutral',
+			lead: { icon: 'tray' },
+			request
+		});
+	}
+
+	const contracts = input.contracts ?? [];
+	for (const contract of contracts) {
+		needs.push({
+			kind: 'contract',
+			id: `contract-${contract.contractId}`,
+			name: contract.clientName,
+			status: 'Contract unsigned',
+			tone: 'neutral',
+			lead: { person: { name: contract.clientName, id: contract.clientId } },
+			contract
+		});
+	}
+
+	if (input.billing) {
+		for (const task of input.billing.tasks) {
+			needs.push({ kind: 'billing', source: 'task', key: task.id, id: `billing-task-${task.id}`, name: task.payerName, status: taskLine(task).replace(`${task.payerName} `, ''), tone: 'neutral', lead: { icon: 'clipboard-text' } });
+		}
+		for (const rejection of input.billing.rejections) {
+			needs.push({ kind: 'billing', source: 'rejection', key: rejection.id, id: `billing-rejection-${rejection.id}`, name: rejection.payerName, status: rejectionLine(rejection).replace(`${rejection.payerName} `, ''), tone: 'attention', lead: { icon: 'clipboard-text' } });
+		}
+		for (const date of input.billing.dates) {
+			needs.push({ kind: 'billing', source: 'date', key: `${date.kind}-${date.staffId}-${date.payerName}`, staffId: date.staffId, id: `billing-date-${date.kind}-${date.staffId}-${date.payerName}`, name: date.doulaName, status: dateLine(date).replace(`${date.doulaName}: `, ''), tone: date.daysLeft < 0 ? 'overdue' : 'attention', lead: { icon: 'clipboard-text' } });
+		}
+	}
+
+	if (input.connect) {
+		needs.push({
+			kind: 'connect',
+			id: 'connect',
+			name: 'Card payments',
+			status: input.connect.status === 'not_connected' ? 'Not set up' : `${plural(input.connect.requirementsDue.length, 'detail', 'details')} for Stripe`,
+			tone: 'neutral',
+			lead: { icon: 'credit-card' },
+			isOwner: input.connect.isOwner
+		});
+	}
+
+	if (input.expiredInvitations) {
+		needs.push({
+			kind: 'invitations',
+			id: 'invitations',
+			name: 'Staff invitations',
+			status: `${input.expiredInvitations} expired`,
+			tone: 'attention',
+			lead: { icon: 'identification-card' },
+			expired: input.expiredInvitations
+		});
+	}
+
+	return needs;
+}
+
+export interface OverviewVisit {
+	visitId: string;
+	engagementId: string;
+	clientName: string;
+	staffName: string;
+	when: string;
+}
+
+export function visitRows(visits: readonly ScheduledVisit[], timeZone: string, now: Date, limit: number): OverviewVisit[] {
+	return visits.slice(0, limit).map((visit) => ({
+		visitId: visit.visitId,
+		engagementId: visit.engagementId,
+		clientName: visit.clientName,
+		staffName: visit.staffName,
+		when: formatScheduledVisit(visit.scheduledAt, timeZone, now).replace(',', '')
+	}));
+}
+
+export async function loadOverdueInvoices(fetcher: Fetcher, practiceId: string): Promise<PracticeInvoice[]> {
+	const page = await loadPracticeInvoices(fetcher, practiceId, undefined, 'overdue');
+	return page.items;
+}
+
+export async function loadUnsignedContracts(fetcher: Fetcher, practiceId: string): Promise<ContractListItem[]> {
+	const page = await loadPracticeContracts(fetcher, practiceId, { view: 'sent', order: '', isMine: false, doula: '' });
+	return page.items;
+}
+
+const NEXT_VISIT_DAYS = 7;
+
+export async function loadNextVisits(
+	fetcher: Fetcher,
+	practiceId: string,
+	timeZone: string,
+	now: Date,
+	staffId: string | undefined
+): Promise<ScheduledVisit[]> {
+	const today = dayIn(now, timeZone);
+	const path = practiceSchedulePath(practiceId, { month: today.slice(0, 7), from: today, to: addDays(today, NEXT_VISIT_DAYS - 1), timeZone, staffId });
+	const response = await fetcher(path);
+	if (!response.ok) {
+		throw new Error(await apiErrorMessage(response));
+	}
+	const page: SchedulePage = await response.json();
+	return page.items;
+}

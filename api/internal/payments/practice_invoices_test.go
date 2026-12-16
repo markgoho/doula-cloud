@@ -65,6 +65,9 @@ func TestGetPracticeInvoicesHandler_ListsEveryEngagementNewestFirst(t *testing.T
 	if out.Items[0].EngagementID != bea.ID || out.Items[1].EngagementID != engagementA {
 		t.Fatalf("engagement ids = [%q %q], want [%q %q]", out.Items[0].EngagementID, out.Items[1].EngagementID, bea.ID, engagementA)
 	}
+	if out.Items[0].ClientID != bea.Client.ID {
+		t.Fatalf("client id = %q, want %q", out.Items[0].ClientID, bea.Client.ID)
+	}
 	// #2746: each row says the care it bills for, read in the same join.
 	if out.Items[0].EngagementKind != fixture.KindPostpartum || out.Items[1].EngagementKind != fixture.KindBirth {
 		t.Fatalf("engagement kinds = [%q %q], want [postpartum birth]", out.Items[0].EngagementKind, out.Items[1].EngagementKind)

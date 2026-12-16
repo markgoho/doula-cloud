@@ -533,9 +533,6 @@ function toRouteFloorKey(condition: Condition): string {
  * (macOS/Chromium), under 55rem, so they keep DataTable's own floor.
  */
 const ROUTE_FLOORS: Readonly<Record<string, string>> = {
-	// The hub's table floors LOWER than 55rem (#2063): it sits in the
-	// primary column, which is narrower than that at a laptop's window.
-	'practices/[practiceId]#waiting-table': 'Clients waiting on a reply',
 	// The Engagement's Invoices are cards since #3556 and the Contracts list
 	// is a list beside a panel, so neither has a table to floor.
 };

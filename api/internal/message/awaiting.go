@@ -24,9 +24,21 @@ type AwaitingReplyItem struct {
 	// ClientName is personname.Full (#2111): the Overview's "Clients
 	// waiting on a reply" table sets every waiting Client side by side,
 	// and two who share a first name must read apart.
-	ClientName    string    `json:"clientName"`
+	ClientName string `json:"clientName"`
+	// ClientID names the Client for the Overview's avatar and the link to her
+	// record.
+	ClientID      string    `json:"clientId"`
 	LastMessageAt time.Time `json:"lastMessageAt"`
+	// NewCount is the Client's Messages since the last Staff reply, at least 1.
+	NewCount int `json:"newCount"`
 }
+
+// newSinceReplyCount counts, for the Engagement e of the row, the Client's
+// Messages after the last Staff Message on its thread.
+const newSinceReplyCount = `(SELECT count(*) FROM messages nm
+		WHERE nm.engagement_id = e.id AND nm.sender_type = 'client'
+		  AND nm.created_at > COALESCE((SELECT max(sm.created_at) FROM messages sm
+		       WHERE sm.engagement_id = e.id AND sm.sender_type = 'staff'), '-infinity'::timestamptz))`
 
 // AwaitingReplyResponse is the standard cursor-pagination envelope from
 // docs/api-design.md section 4.
@@ -94,7 +106,7 @@ const awaitingReplyLateral = `JOIN LATERAL (
 // Doula -- filtered by practiceID explicitly, on top of the RLS scoping
 // staffauth.Middleware already set up on tx.
 func listAwaitingReply(ctx context.Context, tx *sql.Tx, practiceID string, after *pagecursor.Cursor) ([]AwaitingReplyItem, error) {
-	query := `SELECT e.id, c.given_name, c.preferred_name, c.family_name, m.created_at
+	query := `SELECT e.id, e.client_id, c.given_name, c.preferred_name, c.family_name, m.created_at, ` + newSinceReplyCount + `
 		FROM engagements e
 		JOIN clients c ON c.id = e.client_id
 		` + awaitingReplyLateral + `
@@ -124,7 +136,7 @@ func listAwaitingReply(ctx context.Context, tx *sql.Tx, practiceID string, after
 // rather than a per-row round trip since this list is already homogeneous
 // (Engagement only, unlike #486's cross-subject-kind feed).
 func listAttachedAwaitingReply(ctx context.Context, tx *sql.Tx, practiceID, staffID string, after *pagecursor.Cursor) ([]AwaitingReplyItem, error) {
-	query := `SELECT e.id, c.given_name, c.preferred_name, c.family_name, m.created_at
+	query := `SELECT e.id, e.client_id, c.given_name, c.preferred_name, c.family_name, m.created_at, ` + newSinceReplyCount + `
 		FROM engagements e
 		JOIN clients c ON c.id = e.client_id
 		` + awaitingReplyLateral + `
@@ -158,7 +170,7 @@ func scanAwaitingReplyItems(rows *sql.Rows) ([]AwaitingReplyItem, error) {
 		var item AwaitingReplyItem
 		var givenName string
 		var preferredName, familyName sql.NullString
-		if err := rows.Scan(&item.EngagementID, &givenName, &preferredName, &familyName, &item.LastMessageAt); err != nil {
+		if err := rows.Scan(&item.EngagementID, &item.ClientID, &givenName, &preferredName, &familyName, &item.LastMessageAt, &item.NewCount); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("message: scan awaiting reply item: %w", err)
 		}

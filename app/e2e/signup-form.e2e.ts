@@ -195,6 +195,7 @@ test("The Practice's activity shows that its Owner agreed to the terms at signup
 	expect(session, 'no __session cookie after signup').toBeDefined();
 	await seedClient(request, practiceId, { Cookie: `__session=${session!.value}` }, { givenName: 'Ada' });
 	await page.reload();
+	await page.getByRole('link', { name: /Recent activity/ }).click();
 
 	const agreement = page.getByRole('listitem').filter({ hasText: 'Terms of Service and Privacy Policy agreed to' });
 	await expect(agreement).toBeVisible();

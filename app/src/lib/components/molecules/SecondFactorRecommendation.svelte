@@ -89,13 +89,12 @@
 
 <style>
 	@layer components {
-		/* The info Notice's border and tint, as a region that holds a
-		   heading, a list and two controls rather than one sentence. */
+		/* A quiet card (ADR-0077): a tint of the ground and no border, since
+		   the recommendation asks nothing of her today. */
 		section {
 			padding: var(--space-4);
-			border: var(--border-thin) solid var(--color-info);
-			border-radius: var(--radius);
-			background-color: color-mix(in oklab, var(--color-info) 12%, var(--color-surface));
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
 		}
 
 		ul {

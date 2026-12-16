@@ -27,12 +27,11 @@ test('An Owner adds one request as a Client and dismisses another', async ({ pag
 	});
 
 	await enterPractice(context, page, staffHeaders, practiceId);
-	await expect(page.getByRole('heading', { name: 'Consultation requests waiting' })).toBeVisible();
-	await expect(page.getByText('2 to answer')).toBeVisible();
+	await expect(page.getByRole('link', { name: /Dana Whitfield/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Consultation request/ })).toHaveCount(2);
 
-	await page.getByRole('link', { name: 'Read consultation requests' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Consultation requests' })).toBeVisible();
-	await page.getByRole('link', { name: 'Dana Whitfield' }).click();
+	await page.getByRole('link', { name: /Dana Whitfield/ }).click();
+	await page.getByRole('link', { name: 'Open request' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Consultation request from Dana Whitfield' })).toBeVisible();
 	await expect(page.getByText('We are due in March.')).toBeVisible();
 
