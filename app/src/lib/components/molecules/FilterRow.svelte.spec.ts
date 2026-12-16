@@ -73,6 +73,17 @@ describe('FilterRow', () => {
 		await expect.element(page.getByLabelText('Mine')).toBeVisible();
 	});
 
+	it('keeps the control where it was pressed when the fold opens', async () => {
+		await setup();
+		const control = page.getByText('More filters');
+		const before = control.element().getBoundingClientRect();
+		await control.click();
+		await expect.element(page.getByLabelText('Mine')).toBeVisible();
+		const after = control.element().getBoundingClientRect();
+		expect({ x: after.x, y: after.y }).toEqual({ x: before.x, y: before.y });
+		expect(page.getByLabelText('Mine').element().getBoundingClientRect().y).toBeGreaterThan(after.bottom);
+	});
+
 	it('opens the fold while a refusal must be seen', async () => {
 		await setup({ isForcedOpen: true });
 		await expect.element(page.getByLabelText('Mine')).toBeVisible();
