@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '$ui/atoms/Button.svelte';
+	import Link from '$ui/atoms/Link.svelte';
 	import NavLink from '$ui/atoms/NavLink.svelte';
 	import type { IconName } from '$ui/atoms/Icon/manifest.js';
 	import AvatarMenu from '$ui/molecules/AvatarMenu.svelte';
@@ -60,12 +61,12 @@
 <header>
 	<div class="top">
 		{#if operator}
-			<a class="service" href={resolve('/')}>DoulaCloud <span class="kind">operations</span></a>
+			<Link href={resolve('/')} label="DoulaCloud operations" variant="brand" />
 			<div class="menu-toggle">
 				<Button label="Menu" variant="secondary" size="sm" onClick={() => (isMenuOpen = true)} />
 			</div>
 		{:else}
-			<p class="service">DoulaCloud <span class="kind">operations</span></p>
+			<p class="service">DoulaCloud operations</p>
 		{/if}
 	</div>
 	{#if operator}
@@ -131,23 +132,6 @@
 			line-height: var(--text-subheading-leading);
 			color: var(--color-on-surface);
 			text-decoration: none;
-		}
-
-		a.service:hover {
-			color: var(--color-on-surface);
-		}
-
-		a.service:focus-visible {
-			outline: var(--focus-ring-width) solid var(--color-primary);
-			outline-offset: var(--focus-ring-offset);
-		}
-
-		.kind {
-			display: block;
-			font-size: var(--text-body-size);
-			font-weight: var(--font-weight-normal);
-			letter-spacing: 0;
-			color: var(--color-on-surface-muted);
 		}
 
 		.menu-toggle {
