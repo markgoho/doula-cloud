@@ -237,6 +237,33 @@ resource "google_cloud_run_v2_service" "doula_api" {
         name  = "OPS_BASE_URL"
         value = local.doula_ops_base_url
       }
+      # #3482: Stedi's sandbox (test) credentials; `latest` like the Mailgun
+      # keys. STEDI_MODE must be `test` or `production` once a key is set and
+      # moves with the key, in the same change that swaps it.
+      env {
+        name  = "STEDI_API_KEY"
+        value = null
+        value_source {
+          secret_key_ref {
+            secret  = "doula-cloud-stedi-api-key"
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name  = "STEDI_MODE"
+        value = "test"
+      }
+      env {
+        name  = "STEDI_WEBHOOK_SECRET"
+        value = null
+        value_source {
+          secret_key_ref {
+            secret  = "doula-cloud-stedi-webhook-secret"
+            version = "latest"
+          }
+        }
+      }
       # #2406: the Stripe secrets and VAPID_PRIVATE_KEY are pinned, not
       # `latest`: each must agree with a value in this file (STRIPE_MODE,
       # VAPID_PUBLIC_KEY), and Cloud Run resolves `latest` at every instance
