@@ -1,7 +1,7 @@
 <script lang="ts">
 	/*
-	 * One entry of a ruled log whose body swaps for a form (#3030): the facts
-	 * stay, and the note and its Buttons become the form on a tinted ground
+	 * One entry of a log of tinted cards whose body swaps for a form (#3030): the
+	 * facts stay, and the note and its Buttons become the form on a deeper tint
 	 * while it is open. Native-first: no dialog, no focus trap. The caller
 	 * owns which entry is open and where focus goes on Cancel (the opener's
 	 * `Button` `focusOnAppearing`), and puts the entries in a `<ul>`.
@@ -50,8 +50,9 @@
 			display: flex;
 			flex-wrap: wrap;
 			gap: var(--space-2) var(--space-6);
-			padding-block: var(--space-4);
-			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+			padding: var(--space-4);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
 			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
 		}
 
@@ -82,7 +83,8 @@
 		.body.open {
 			justify-items: stretch;
 			padding: var(--space-4);
-			background-color: var(--color-surface-container);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container-high);
 		}
 	}
 </style>

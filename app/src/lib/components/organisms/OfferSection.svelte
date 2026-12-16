@@ -617,6 +617,7 @@
 
 		.earlier {
 			display: grid;
+			gap: var(--space-2);
 			margin: 0;
 			padding: 0;
 			list-style: none;
@@ -625,8 +626,9 @@
 		.earlier-row {
 			display: grid;
 			gap: var(--space-2);
-			padding-block: var(--space-3);
-			border-block-end: var(--border-thin) solid var(--color-outline-variant);
+			padding: var(--space-3) var(--space-4);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
 		}
 
 		.earlier-line {

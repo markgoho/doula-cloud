@@ -597,8 +597,9 @@
 			gap: var(--space-2);
 			justify-items: start;
 			inline-size: 100%;
-			padding-block: var(--space-4);
-			border-block: var(--border-thin) solid var(--color-outline-variant);
+			padding: var(--space-4);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
 		}
 
 		.decision p {
@@ -620,7 +621,9 @@
 		.block {
 			display: grid;
 			inline-size: min(100%, var(--pane-measure));
-			border-block: var(--border-thin) solid var(--color-outline-variant);
+			padding: var(--space-4);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
 		}
 
 		.fee {
@@ -629,8 +632,7 @@
 			gap: var(--space-1) var(--space-4);
 			align-items: baseline;
 			justify-content: space-between;
-			padding-block: var(--space-3);
-			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+			padding-block-start: var(--space-3);
 		}
 
 		.fee-label {

@@ -17,7 +17,7 @@
 <stack-l space="var(--space-6)">
 	<Heading level={2} variant="section" text="Swap entry" />
 	<Text
-		text="One entry of a ruled log whose body swaps for a form: the facts stay, and the note and its Buttons become the form while it is open. The facts sit beside the body when the entry is wide enough and over it when not."
+		text="One entry of a log of tinted cards whose body swaps for a form: the facts stay, and the note and its Buttons become the form while it is open. The facts sit beside the body when the entry is wide enough and over it when not."
 		tone="variant"
 	/>
 
@@ -57,6 +57,8 @@
 
 <style>
 	.log {
+		display: grid;
+		gap: var(--space-2);
 		margin: 0;
 		padding: 0;
 		list-style: none;
