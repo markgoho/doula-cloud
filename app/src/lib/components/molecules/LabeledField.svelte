@@ -85,7 +85,7 @@
 	{/if}
 {/snippet}
 
-<stack-l space="var(--space-label)">
+<div class="stack-l field">
 	{#if orientation === 'inline'}
 		{@render fieldError()}
 		<!--
@@ -122,10 +122,14 @@
 		{@render fieldError()}
 		{@render control()}
 	{/if}
-</stack-l>
+</div>
 
 <style>
 	@layer components {
+		.field {
+			gap: var(--space-label);
+		}
+
 		/*
 		 * Block, so that "stacked" stacks. A <label> is inline by default,
 		 * and a text input is inline-block, so the two shared a line and

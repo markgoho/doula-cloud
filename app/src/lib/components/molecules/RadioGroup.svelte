@@ -113,14 +113,14 @@
 
 {#snippet radios()}
 	{#if isInline}
-		<cluster-l class="inline {size}" space="var(--space-related)" align="center">
+		<div class="cluster-l inline {size}">
 			{@render choices()}
 			{@render trailing?.()}
-		</cluster-l>
+		</div>
 	{:else}
-		<stack-l class={size} space="var(--space-5)">
+		<div class="stack-l stacked {size}">
 			{@render choices()}
-		</stack-l>
+		</div>
 	{/if}
 {/snippet}
 
@@ -191,7 +191,13 @@
 		/* Inline answers wrap close, each keeping its own target: the label
 		   stands the full target tall whatever size the circle is drawn at (`size`). */
 		.inline {
+			gap: var(--space-related);
 			row-gap: var(--space-1);
+			align-items: center;
+		}
+
+		.stacked {
+			gap: var(--space-5);
 		}
 
 		.inline .option,
