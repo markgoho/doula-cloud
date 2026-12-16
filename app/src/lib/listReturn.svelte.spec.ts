@@ -43,11 +43,12 @@ describe('keepListReturn', () => {
 
 	it('waits for a page already loading, rather than taking it for the end', async () => {
 		const { returns, list, link } = setup(1);
-		list.inFlight = Promise.try(() => {
+		list.inFlight = (async () => {
+			await Promise.resolve();
 			list.inFlight = undefined;
 			list.items.push(0);
 			returns.pagesLoaded = 3;
-		});
+		})();
 
 		await returns.restore({ pages: 3, scrollY: 0, rowId: 'row-1' });
 
