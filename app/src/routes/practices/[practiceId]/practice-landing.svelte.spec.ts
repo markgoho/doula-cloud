@@ -146,7 +146,6 @@ async function setup({
 		visits: fixture.respond!('/api/practices/practice-1/visits?from=x'),
 		'my-engagement-requests': jsonResponse({ items: [], hasMore: false }),
 		'on-call': jsonResponse(tonightRoster),
-		activity: jsonResponse({ items: [], hasMore: false }),
 		'second-factor-recommendation': jsonResponse({ recommended: true }),
 		...overrides
 	};
@@ -271,57 +270,14 @@ describe('the Practice landing page', () => {
 		await expect.element(testPage.getByText('$15,000.00', { exact: false }).first()).toBeVisible();
 	});
 
-	it('names no pressing item when nothing needs her, and shows recent activity in the panel', async () => {
+	it('says nothing needs her, with no Activity section, and never reads the activity', async () => {
 		await testPage.viewport(1440, 900);
-		await setup({
-			roles: ['doula'],
-			overrides: {
-				...quiet,
-				activity: jsonResponse({
-					items: [
-						{
-							subjectKind: 'engagement',
-							subjectId: 'e1',
-							subjectName: 'Amara',
-							action: 'invoice_raised',
-							actorKind: 'staff',
-							actorName: 'Mark Goho',
-							createdAt: new Date().toISOString()
-						}
-					],
-					hasMore: false
-				})
-			}
-		});
+		await setup({ roles: ['doula'], overrides: { ...quiet } });
 
-		await expect.element(testPage.getByText('Invoice created for Amara').first()).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'See all activity' })).toBeVisible();
-	});
-
-	it('says the activity read failed when nothing needs her', async () => {
-		await testPage.viewport(1440, 900);
-		await setup({
-			roles: ['doula'],
-			overrides: {
-				...quiet,
-				activity: refusal('The activity could not be read.')
-			}
-		});
-
-		await expect.element(testPage.getByText('The activity could not be read.')).toBeVisible();
-	});
-
-	it('says nothing has happened when there is nothing to show', async () => {
-		await testPage.viewport(1440, 900);
-		await setup({
-			roles: ['doula'],
-			overrides: {
-				...quiet
-			}
-		});
-
-		await expect.element(testPage.getByText('Nothing has happened yet.')).toBeVisible();
 		await expect.element(testPage.getByText('Nothing needs you.')).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Activity' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'See all activity' })).not.toBeInTheDocument();
+		expect(apiFetchWithSession.mock.calls.some(([path]) => String(path).includes('/activity'))).toBe(false);
 	});
 
 	it('says a read failed instead of hiding it', async () => {

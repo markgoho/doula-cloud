@@ -1,10 +1,10 @@
 <script lang="ts">
 	/*
 	 * The Practice's whole activity ledger (#2006): every row the feed's
-	 * reader may see, newest first, a page at a time. The Overview shows
-	 * the newest few and links here, so the Overview stays short at any
-	 * width and the record stays whole one press away -- CLAUDE.md's audit
-	 * trail asks that "how did this come to be?" always has an answer.
+	 * reader may see, newest first, a page at a time. Settings links
+	 * here (#3612), so the record stays whole a press or two away --
+	 * CLAUDE.md's audit trail asks that "how did this come to be?" always
+	 * has an answer.
 	 *
 	 * Drawn as the day-grouped log every other Activity is (#3058), and
 	 * with the same per-row gate on the BFF (#486): a Doula reads the rows about

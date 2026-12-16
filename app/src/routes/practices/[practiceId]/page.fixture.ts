@@ -4,7 +4,7 @@
  * A Doula role keeps `roster`/`credit`/`connect`/`requests` all
  * `undefined` (see `canReadRoster`/`canReadConnect` in
  * `practiceLanding.ts`), so on her branch only offers, the client-count
- * probe, the awaiting-reply roll-up and the activity feed ever fetch --
+ * probe and the awaiting-reply roll-up ever fetch --
  * `respondForPopulatedPractice` below answers the Owner's four blocks as
  * well, for the reason
  * written beside them. The session still carries #530's own URL as the
@@ -32,7 +32,6 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { Offer } from '#lib/offer.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../routeFixture.js';
-import { nth, TYPICAL_CLIENTS, TYPICAL_PRACTICE_NAME, TYPICAL_STAFF } from '../../typicalPilot.js';
 import { onCallPanel } from './engagements/[engagementId]/page.fixture.js';
 import Page from './+page.svelte';
 
@@ -349,57 +348,6 @@ function respondForPopulatedPractice(path: string): Response {
 	if (path.includes('/second-factor-recommendation')) {
 		return jsonResponse({ recommended: true });
 	}
-	// #486: the Recent-activity feed, with one row long enough to
-	// exercise the ledger's own overflow handling (ADR-0024/0025) --
-	// #530's own URL again, this time as the diff a Practice's own
-	// edit produced.
-	//
-	// Since #2006 the What column names the row's subject: the first
-	// row's Client, the second row's staff member (#1148), and nothing
-	// for the third, a Practice row, which names a setting. Three rows
-	// because the column renders three ways, per this repo's fixture
-	// rule -- and each name is long on purpose, so the sweep measures
-	// the sentence against a real Practice's longest names rather than
-	// polite ones.
-	//
-	// Said plainly, since these answers are shared with the Doula's
-	// session, which is the base fixture: a Doula never receives a
-	// Membership row in production -- activitygate's membership Rule
-	// admits an Owner and an Admin only -- so under her session this
-	// row is a layout subject rather than a screen she would meet.
-	if (path.includes('/activity')) {
-		return jsonResponse({
-			items: [
-				{
-					subjectKind: 'engagement',
-					subjectId: 'engagement-1',
-					subjectName: 'Renata Chiamaka Okonkwo-Adeyemi',
-					action: 'contract_amount_repriced',
-					actorKind: 'staff',
-					actorName: 'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake',
-					createdAt: '2026-08-01T00:00:00Z'
-				},
-				{
-					subjectKind: 'membership',
-					subjectId: 'staff-2',
-					subjectName: 'Persephone Abernathy-Okonkwo',
-					action: 'employment_type_changed',
-					actorKind: 'staff',
-					actorName: 'Marguerite Vandenberg-Whitfield',
-					createdAt: '2026-07-30T00:00:00Z'
-				},
-				{
-					subjectKind: 'practice',
-					subjectId: 'practice-1',
-					action: 'mfa_required_disabled',
-					actorKind: 'staff',
-					actorName: 'Marguerite Vandenberg-Whitfield',
-					createdAt: '2026-07-29T00:00:00Z'
-				}
-			],
-			hasMore: false
-		});
-	}
 	/*
 	 * The four blocks only an Owner or Admin reaches (#928). They are
 	 * answered here, in the function the base fixture uses as its
@@ -514,7 +462,7 @@ function respondForPopulatedPractice(path: string): Response {
  * replacement and not a merge. It answers `/clients/count` itself and hands
  * each other path to the base's function. The hub makes the other eight
  * reads for an Owner on an empty Practice too (`/offers`, `/staff`,
- * `/billing`, `/payments/connect`, `/engagement-requests`, `/activity`,
+ * `/billing`, `/payments/connect`, `/engagement-requests`,
  * `/messages/awaiting-reply`, `/push-subscriptions`), and `block()`
  * swallows an unanswered one. The empty state draws one of them: the
  * Credit balance, in the sentence #1612 puts above the link, which says
@@ -615,48 +563,6 @@ export const asOwnerWithNoSecondFactor: RouteVariant = {
 	pageData: practiceSession(['owner'], { practiceName, secondFactor: false })
 };
 
-/*
- * Typical pilot data (#1981), the screen this route's activity ledger floor
- * is measured on (`typicalPilot.ts` says where each value comes from): an
- * Owner's hub at a 14-doula agency, its name the agency's own, and a page
- * of the week's activity -- Visits logged, a Contract sent, an Invoice
- * raised, a Visit scheduled, and the roster changes an Owner sees, among
- * them the employment type change the World has Renata make for Kimiko
- * Nakashima. Every other block is the base's answer.
- */
-const typicalActivity = [
-	{ action: 'visit_logged', actor: 3 },
-	{ action: 'contract_sent', actor: 0 },
-	{ action: 'invoice_raised', actor: 1 },
-	{ action: 'visit_scheduled', actor: 5 },
-	{ action: 'visit_logged', actor: 8 },
-	{ action: 'joined', actor: 0, subject: 12 },
-	{ action: 'employment_type_changed', actor: 0, subject: 11 },
-	{ action: 'roles_changed', actor: 0, subject: 1 }
-].map(({ action, actor, subject }, index) => ({
-	subjectKind: subject === undefined ? 'engagement' : 'membership',
-	subjectId: subject === undefined ? `engagement-${index + 1}` : nth(TYPICAL_STAFF, subject).staffId,
-	// #2006: an Engagement's row names its Client; since #2095 by the full
-	// name, the conversation name and the family name, so two Clients with
-	// one first name read apart. A Membership row names the staff member.
-	subjectName: subject === undefined ? nth(TYPICAL_CLIENTS, index).name : nth(TYPICAL_STAFF, subject).name,
-	action,
-	actorKind: 'staff',
-	actorName: nth(TYPICAL_STAFF, actor).name,
-	createdAt: `2026-10-${String(11 - index).padStart(2, '0')}T15:00:00Z`
-}));
-
-export const typical: RouteVariant = {
-	name: 'The Practice landing hub, as an Owner, with typical pilot data',
-	typical: true,
-	pageData: practiceSession(['owner', 'doula'], { practiceName: TYPICAL_PRACTICE_NAME }),
-	readyText: 'Overview',
-	respond: (path) => {
-		if (path.includes('/activity')) return jsonResponse({ items: typicalActivity, hasMore: true, nextCursor: 'cursor-1' });
-		return respondForPopulatedPractice(path);
-	}
-};
-
 export const fixture: RouteFixture = {
 	name: 'The Practice landing hub, as a Doula',
 	component: Page,
@@ -665,5 +571,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['doula'], { practiceName }),
 	respond: respondForPopulatedPractice,
 	readyText: 'Overview',
-	variants: [asOwner, asOwnerWithNoClient, asContractorWithNoClient, asOwnerNotConnected, asOwnerWithNoSecondFactor, typical]
+	variants: [asOwner, asOwnerWithNoClient, asContractorWithNoClient, asOwnerNotConnected, asOwnerWithNoSecondFactor]
 };

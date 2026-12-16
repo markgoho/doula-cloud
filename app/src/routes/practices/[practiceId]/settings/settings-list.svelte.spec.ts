@@ -85,13 +85,14 @@ describe('the Settings list', () => {
 		await expect.element(rowFor('Practice name')).toHaveAttribute('aria-current', 'true');
 	});
 
-	it('shows a Doula the templates to read, and nothing she may not change', async () => {
+	it('shows a Doula the templates to read and Activity, and nothing she may not change', async () => {
 		await setup(asDoula);
 
 		await expect.element(rowFor('Care Plan')).toBeVisible();
 		await expect.element(rowFor('Birth Plan')).toBeVisible();
 		await expect.element(rowFor('Contract')).toBeVisible();
-		for (const hidden of ['Practice name', 'Rates', 'Credits', 'Activity', 'Delete this Practice']) {
+		await expect.element(rowFor('Activity')).toBeVisible();
+		for (const hidden of ['Practice name', 'Rates', 'Credits', 'Delete this Practice']) {
 			expect(rowFor(hidden).query()).toBeNull();
 		}
 	});

@@ -28,6 +28,8 @@ Figtree, self-hosted, at ADR-0060's sizes.
 ## Layout
 
 - **The left nav is fixed**, with the account at its foot. On a phone it is a bar at the bottom. There is no back link: the nav says where the person is.
+- **The Staff nav sits on its own tint and folds to icons** (decided 2026-12-16 on the round 3 drawings, #3612). `--color-surface-dim` is one step from the ground beside it, in both themes (a step deeper in light, a step below the ground in dark), and the nav draws on it with no border. "Collapse" at the nav's foot folds it to its icons and "Expand" opens it again; no icon moves, the choice is remembered on that device, and the Practice's name gives way to a rule while folded. A folded item keeps its name, shows it in a tip on hover and keyboard focus, and keeps its count at the icon. The phone's bar is unchanged.
+- **The Practice's activity is not on the Overview.** It is one row on Settings, open to the same people, and each Client's own activity stays on the Client's record.
 - **Two layers where a person works through a list**: Overview, Schedule and Invoices show the list beside the panel. **One full page where a person goes to a thing**: Clients is a page of its own, and so is each Client's record.
 - **A page's heading starts at one place on every page**, full or two-layer, so nothing moves as a person goes from one nav item to the next. The main action sits beside the heading.
 

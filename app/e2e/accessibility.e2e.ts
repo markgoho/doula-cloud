@@ -763,7 +763,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: 'Is Alex Owner an employee or a contractor?'
 	},
 	{
-		// #2006: the whole activity ledger the Overview links to.
+		// #2006: the whole activity ledger Settings links to.
 		key: 'practices/[practiceId]/activity',
 		archetype: 'C',
 		url: (s) => `/practices/${s.practiceId}/activity`,
