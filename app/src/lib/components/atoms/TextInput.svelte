@@ -299,16 +299,17 @@
 			   narrower than the measure is filled, as before. */
 			inline-size: 100%;
 			max-inline-size: var(--measure);
-			min-height: var(--control-height);
+			min-height: var(--hit-target-min);
 			padding: var(--space-2) var(--space-3);
 			color: var(--color-on-surface);
-			background-color: var(--color-surface);
+			background-color: var(--color-surface-bright);
 			border: var(--border-thin) solid var(--color-outline);
-			border-radius: var(--radius);
+			border-radius: var(--radius-field);
 		}
 
 		input.invalid {
 			border-color: var(--color-error);
+			box-shadow: inset 0 0 0 var(--border-thin) var(--color-error);
 		}
 
 		input:disabled {
@@ -400,14 +401,14 @@
 
 		.prefix {
 			border-inline-end: none;
-			border-start-start-radius: var(--radius);
-			border-end-start-radius: var(--radius);
+			border-start-start-radius: var(--radius-field);
+			border-end-start-radius: var(--radius-field);
 		}
 
 		.suffix {
 			border-inline-start: none;
-			border-start-end-radius: var(--radius);
-			border-end-end-radius: var(--radius);
+			border-start-end-radius: var(--radius-field);
+			border-end-end-radius: var(--radius-field);
 		}
 
 		.reveal-toggle {
@@ -417,11 +418,11 @@
 			min-inline-size: var(--hit-target-min);
 			padding: var(--space-2) var(--space-3);
 			color: var(--color-on-surface);
-			background-color: var(--color-surface);
+			background-color: var(--color-surface-bright);
 			border: var(--border-thin) solid var(--color-outline);
 			border-inline-start: none;
-			border-start-end-radius: var(--radius);
-			border-end-end-radius: var(--radius);
+			border-start-end-radius: var(--radius-field);
+			border-end-end-radius: var(--radius-field);
 		}
 
 		.reveal-toggle:hover {

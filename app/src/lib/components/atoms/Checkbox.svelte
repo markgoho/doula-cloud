@@ -86,9 +86,9 @@
 			min-inline-size: 1em;
 			min-block-size: 1em;
 			margin: 0;
-			border: var(--border-active) solid var(--color-on-surface);
-			border-radius: 0;
-			background-color: var(--color-surface);
+			border: var(--border-active) solid var(--color-outline);
+			border-radius: calc(var(--choice-size) / 5);
+			background-color: var(--color-surface-bright);
 			cursor: pointer;
 		}
 
@@ -158,7 +158,7 @@
 			inline-size: 1.2rem;
 			block-size: 1.2rem;
 			border-radius: 50%;
-			background-color: var(--color-surface);
+			background-color: var(--color-surface-bright);
 		}
 
 		input.toggle:checked {

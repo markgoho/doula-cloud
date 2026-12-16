@@ -16,4 +16,4 @@
 <Heading level={2} text="Before you continue" focusOnAppearing />
 <WarningText message={warning} />
 <Button type="button" label="Continue and sign out" loading={isSubmitting} onClick={onConfirm} />
-<Button type="button" label="Cancel" variant="secondary" onClick={onCancel} />
+<Button type="button" label="Cancel" variant="text" onClick={onCancel} />

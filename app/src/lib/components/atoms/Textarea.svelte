@@ -210,11 +210,11 @@
 			 */
 			inline-size: 100%;
 			max-inline-size: var(--measure);
-			padding: var(--space-2) var(--space-3);
+			padding: var(--space-3);
 			color: var(--color-on-surface);
-			background-color: var(--color-surface);
+			background-color: var(--color-surface-bright);
 			border: var(--border-thin) solid var(--color-outline);
-			border-radius: var(--radius);
+			border-radius: var(--radius-field);
 			/*
 			 * Where `field-sizing` is unsupported this is the whole story
 			 * and `rows` sets the height; where it is supported these two
@@ -239,6 +239,7 @@
 
 		textarea.invalid {
 			border-color: var(--color-error);
+			box-shadow: inset 0 0 0 var(--border-thin) var(--color-error);
 		}
 
 		textarea:disabled {

@@ -90,7 +90,7 @@
 			min-block-size: var(--hit-target-min);
 			padding: var(--space-5);
 			border: var(--border-thin) solid transparent;
-			border-radius: var(--radius);
+			border-radius: var(--radius-card);
 			font-family: var(--font-family-base);
 			text-decoration: none;
 			transition:
@@ -145,13 +145,12 @@
 			flex-direction: column;
 			align-items: flex-start;
 			justify-content: flex-start;
-			border-color: var(--color-outline-variant);
 			background-color: var(--color-surface-bright);
 			color: var(--color-on-surface-variant);
 		}
 
 		.secondary:hover {
-			border-color: var(--color-primary);
+			background-color: var(--color-surface-container-high);
 		}
 
 		.secondary .name {
@@ -169,7 +168,6 @@
 
 		/* The door last used: the accent's tint and edge, no glow. */
 		.last-used {
-			border-color: var(--color-primary);
 			background-color: var(--color-primary-container);
 		}
 

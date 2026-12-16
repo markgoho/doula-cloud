@@ -16,7 +16,7 @@
 		 * (#2141). The full width of the panel and the same weight as the
 		 * `Link` rows beside it, which is why it takes no size scale either.
 		 */
-		variant?: 'primary' | 'secondary' | 'destructive' | 'bare' | 'link' | 'menu';
+		variant?: 'primary' | 'secondary' | 'text' | 'destructive' | 'bare' | 'link' | 'menu';
 		size?: 'sm' | 'md' | 'lg';
 		type?: 'button' | 'submit' | 'reset';
 		disabled?: boolean;
@@ -167,7 +167,7 @@
 	 * and a glyph-only button has no words to center in one.
 	 */
 	const canFillNarrow = $derived(
-		['primary', 'secondary', 'destructive'].includes(variant) && size !== 'sm' && !iconOnly
+		['primary', 'secondary', 'text', 'destructive'].includes(variant) && size !== 'sm' && !iconOnly
 	);
 </script>
 
@@ -235,10 +235,10 @@
 			align-items: center;
 			justify-content: center;
 			gap: var(--space-2);
-			min-block-size: var(--hit-target-min);
+			min-block-size: var(--button-min-block, var(--hit-target-min));
 			font-family: var(--font-family-base);
-			font-weight: var(--font-weight-medium);
-			border-radius: var(--radius);
+			font-weight: var(--font-weight-semibold);
+			border-radius: var(--radius-pill);
 			border: var(--border-thin) solid transparent;
 		}
 
@@ -259,7 +259,7 @@
 		 * looks pressed (the spinner's comment below). `bare` and `link`
 		 * have no box to outline, so they keep the faded rule above.
 		 */
-		button:is(.primary, .secondary, .destructive):is(:disabled, [aria-disabled='true']):not(
+		button:is(.primary, .secondary, .destructive, .text):is(:disabled, [aria-disabled='true']):not(
 				[aria-busy='true']
 			) {
 			opacity: 1;
@@ -294,11 +294,11 @@
 			min-inline-size: var(--hit-target-min);
 		}
 
-		/* `sm` and `md` differ in padding and type only: each is held to the
-		   44px floor above, which is taller than the 32px and 40px minimums
-		   they once had. */
+		/* `sm` is the in-row size: a table row's own height, 40px (45px when
+		   any input can tap), where `md` holds the 44px floor. */
 		button.size-sm {
-			--button-inset: var(--space-3);
+			--button-min-block: var(--row-height);
+			--button-inset: var(--space-4);
 			padding: var(--space-1) var(--button-inset);
 			font-size: inherit;
 		}
@@ -314,7 +314,7 @@
 		}
 
 		button.size-lg {
-			--button-inset: var(--space-6);
+			--button-inset: var(--space-7);
 			min-block-size: var(--control-height-lg);
 			padding: var(--space-3) var(--button-inset);
 			font-size: var(--text-subheading-size);
@@ -329,14 +329,24 @@
 			background-color: var(--color-primary-hover);
 		}
 
+		/* The quiet weight: a tint, no border. */
 		button.secondary {
 			color: var(--color-on-surface);
-			background-color: transparent;
-			border-color: var(--color-outline);
+			background-color: var(--color-surface-container-high);
 		}
 
 		button.secondary:not(:disabled, [aria-disabled='true']):hover {
-			background-color: var(--color-outline-variant);
+			background-color: var(--color-surface-container-highest);
+		}
+
+		/* The text weight: no fill until pressed or hovered. */
+		button.text {
+			color: var(--color-primary);
+			background-color: transparent;
+		}
+
+		button.text:not(:disabled, [aria-disabled='true']):hover {
+			background-color: var(--color-primary-container);
 		}
 
 		/* --color-error's lightness tracks --color-primary's per theme (light:

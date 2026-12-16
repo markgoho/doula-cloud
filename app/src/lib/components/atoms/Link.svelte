@@ -304,14 +304,15 @@
 			--link-inset-end: var(--space-4);
 			padding-block: var(--space-2);
 			padding-inline: var(--link-inset-start) var(--link-inset-end);
-			border: var(--border-thin) solid var(--color-outline);
-			border-radius: var(--radius);
+			border-radius: var(--radius-pill);
+			background-color: var(--color-surface-container-high);
 			color: var(--color-on-surface);
+			font-weight: var(--font-weight-semibold);
 			text-decoration: none;
 		}
 
 		a.outline:hover {
-			background-color: var(--color-outline-variant);
+			background-color: var(--color-surface-container-highest);
 		}
 
 		/* A shell's own name, doubling as a link back to its root
@@ -339,8 +340,7 @@
 			--link-inset-end: var(--space-5);
 			padding-block: var(--space-5);
 			padding-inline: var(--link-inset-start) var(--link-inset-end);
-			border: var(--border-thin) solid var(--color-outline-variant);
-			border-radius: var(--radius);
+			border-radius: var(--radius-card);
 			background-color: var(--color-surface-bright);
 			color: var(--color-on-surface);
 			font-size: var(--text-body-size);
@@ -349,7 +349,7 @@
 		}
 
 		a.card:hover {
-			border-color: var(--color-primary);
+			background-color: var(--color-surface-container-high);
 		}
 
 		a.card :global(svg) {
@@ -394,31 +394,28 @@
 			--link-inset-end: var(--space-3);
 			padding-block: var(--space-2);
 			padding-inline: var(--link-inset-start) var(--link-inset-end);
-			border: var(--border-thin) solid var(--color-outline);
-			border-radius: var(--radius);
-			background-color: var(--color-surface-bright);
-			color: var(--color-on-surface);
+			border-radius: var(--radius-pill);
+			background-color: var(--color-surface-container-high);
+			color: var(--color-on-surface-variant);
 			font-size: var(--text-label-size);
 			font-weight: var(--font-weight-medium);
 			text-decoration: none;
 		}
 
 		a.chip:hover {
-			border-color: var(--color-primary);
-			color: var(--color-primary);
+			background-color: var(--color-surface-container-highest);
+			color: var(--color-on-surface);
 		}
 
 		/* The applied filter (#2019). `a.chip` sets its own color and
 		   weight, so the bare `a[aria-current]` rule above never reached a
-		   chip, and the applied one looked like the others. Its border is
-		   drawn twice as thick with an inset shadow rather than a wider
-		   border, so the chip does not grow and the row does not shift as
-		   the filter changes; the weight is the signal that is not color. */
+		   chip, and the applied one looked like the others. It takes the
+		   accent tint and the heavier weight, so the chip does not grow and
+		   the row does not shift as the filter changes; the weight is the
+		   signal that is not color. */
 		a.chip[aria-current] {
-			border-color: var(--color-primary);
-			box-shadow: inset 0 0 0 var(--border-thin) var(--color-primary);
-			background-color: var(--color-surface-container);
-			color: var(--color-primary);
+			background-color: var(--color-primary-container);
+			color: var(--color-on-primary-container);
 			font-weight: var(--font-weight-semibold);
 		}
 
@@ -441,11 +438,11 @@
 			padding-block: var(--space-2);
 			padding-inline: var(--link-inset-start) var(--link-inset-end);
 			border: var(--border-thin) solid transparent;
-			border-radius: var(--radius);
+			border-radius: var(--radius-pill);
 			background-color: var(--color-primary);
 			color: var(--color-on-primary);
 			font-size: var(--text-body-size);
-			font-weight: var(--font-weight-medium);
+			font-weight: var(--font-weight-semibold);
 			text-decoration: none;
 		}
 
@@ -595,7 +592,7 @@
 			padding-block: var(--space-2);
 			padding-inline: var(--link-inset-start) var(--link-inset-end);
 			border: var(--border-thin) solid var(--color-primary);
-			border-radius: var(--radius);
+			border-radius: var(--radius-pill);
 			background-color: var(--color-surface-bright);
 			color: var(--color-primary);
 			font-size: var(--text-body-sm-size);

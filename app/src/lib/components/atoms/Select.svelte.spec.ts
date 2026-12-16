@@ -167,4 +167,14 @@ describe('Select.svelte', () => {
 
 		await expect.element(page.getByRole('combobox')).toHaveValue('Hospital');
 	});
+
+	it('chooses as a filter pill the way a form field does', async () => {
+		const onChange = vi.fn();
+		const { container } = await render(Select, { options: ['Any Doula', 'Priya Raman'], ariaLabel: 'Doula', pill: true, onChange });
+
+		await page.getByRole('combobox', { name: 'Doula' }).selectOptions('Priya Raman');
+
+		expect(onChange).toHaveBeenCalledWith('Priya Raman');
+		expect(container.querySelector('select.pill')).not.toBeNull();
+	});
 });

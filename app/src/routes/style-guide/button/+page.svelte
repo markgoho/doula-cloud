@@ -31,7 +31,17 @@
 		<cluster-l space="var(--space-4)">
 			<Button label="I agree to sign electronically, continue" variant="primary" onClick={noop} />
 			<Button label="Back to the request you were deciding" variant="secondary" onClick={noop} />
+			<Button label="Cancel" variant="text" onClick={noop} />
 			<Button label="Remove this Doula from the Practice" variant="destructive" onClick={noop} />
+		</cluster-l>
+	</section>
+
+	<section>
+		<h2>With an icon</h2>
+		<cluster-l space="var(--space-4)">
+			<Button label="Add a Client" icon="plus" onClick={noop} />
+			<Button label="Message" icon="chat-circle" variant="secondary" onClick={noop} />
+			<Button label="Add a Client" icon="plus" size="sm" variant="secondary" onClick={noop} />
 		</cluster-l>
 	</section>
 

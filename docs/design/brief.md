@@ -134,18 +134,18 @@ The scale is one ratio, 1.25, from a 16px floor ([ADR-0060](../adr/0060-the-visu
 
 | Step | Size | Weight | Line height | Tracking | Used for |
 |---|---|---|---|---|---|
-| `display` | `2.44140625rem` / 39.06px | 600 | 1.15 | `-0.02em` | The one page title on a hub where its column holds a reading measure (`heading-lg` below that, [#1632](https://github.com/markgoho/doula-cloud/issues/1632)), and the greeting on the signed-out landing ([#1645](https://github.com/markgoho/doula-cloud/issues/1645)) |
-| `heading-lg` | `1.953125rem` / 31.25px | 600 | 1.2 | `-0.018em` | Page titles elsewhere, and a hub title in a column narrower than a reading measure |
-| `heading` | `1.5625rem` / 25px | 600 | 1.3 | `-0.012em` | Section headings |
-| `subheading` | `1.25rem` / 20px | 600 | 1.4 | `-0.006em` | Card and group titles |
+| `display` | `2.44140625rem` / 39.06px | 600 | 1.15 | `-0.03em` | The one page title on a hub where its column holds a reading measure (`heading-lg` below that, [#1632](https://github.com/markgoho/doula-cloud/issues/1632)), and the greeting on the signed-out landing ([#1645](https://github.com/markgoho/doula-cloud/issues/1645)) |
+| `heading-lg` | `1.953125rem` / 31.25px | 600 | 1.2 | `-0.021em` | Page titles elsewhere, and a hub title in a column narrower than a reading measure |
+| `heading` | `1.5625rem` / 25px | 600 | 1.3 | `-0.017em` | Section headings |
+| `subheading` | `1.25rem` / 20px | 600 | 1.4 | `-0.0135em` | Card and group titles |
 | `body` | `1rem` / 16px | 400 | 1.55 | `0` | Prose, form values, list rows |
 | `body-sm` | `1rem` / 16px | 400 | 1.5 | `0` | Table cells, dense rows |
-| `label` | `1rem` / 16px | 500 | 1.35 | `0.005em` | Field labels, nav, buttons |
-| `meta` | `1rem` / 16px | 400 | 1.4 | `0.01em` | Timestamps, attribution, help text |
+| `label` | `1rem` / 16px | 500 | 1.35 | `0` | Field labels, nav, buttons |
+| `meta` | `1rem` / 16px | 400 | 1.4 | `0` | Timestamps, attribution, help text |
 
 Five standing rules:
 
-- **Above `body`, tracking tightens as size grows.** The table above already does this; do not set a heading at `0` tracking. From `body` down the four roles share one size, 16px, and each keeps its own tracking at that size (`meta` `0.01em`, `label` `0.005em`, `body-sm` and `body` `0`), as the prototype the founder picked the scale on rendered them (ADR-0060).
+- **Above `body`, tracking tightens as size grows.** The table above already does this; do not set a heading at `0` tracking. From `body` down the four roles share one size, 16px, and each keeps its own tracking at that size (Figtree reads loose with the positive tracking chosen for Hanken, so `meta` and `label` sit at `0` with `body-sm` and `body`, ADR-0077), as the prototype the founder picked the scale on rendered them (ADR-0060).
 - **Tabular figures everywhere a number can be compared** — money, dates, invoice numbers, counts in a table column. `font-variant-numeric: tabular-nums`.
 - **Prose gets a measure.** The existing `--measure: 65ch` cap stays and applies to any run of reading text. Form fields are sized to their content, not to the measure.
 - **No all-caps text.** Size, weight and tracking already make the hierarchy, and `meta` in `on-surface-muted` already marks a group label, so capitals would be a second signal that needs a tracking token of its own to be set well (ADR-0060, [#1946](https://github.com/markgoho/doula-cloud/issues/1946)). A label is written in sentence case and no CSS sets it in capitals: `tokens.usage.spec.ts` refuses `text-transform: uppercase` and all small caps.

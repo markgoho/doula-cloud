@@ -147,22 +147,22 @@
 	--text-display-size: clamp(2.44140625rem, 2.34375rem + 0.48828125cqi, 2.9296875rem);
 	--text-display-weight: 600;
 	--text-display-leading: 1.15;
-	--text-display-tracking: -0.02em;
+	--text-display-tracking: -0.03em;
 
 	--text-heading-lg-size: clamp(1.953125rem, 1.875rem + 0.390625cqi, 2.34375rem);
 	--text-heading-lg-weight: 600;
 	--text-heading-lg-leading: 1.2;
-	--text-heading-lg-tracking: -0.018em;
+	--text-heading-lg-tracking: -0.021em;
 
 	--text-heading-size: clamp(1.5625rem, 1.5rem + 0.3125cqi, 1.875rem);
 	--text-heading-weight: 600;
 	--text-heading-leading: 1.3;
-	--text-heading-tracking: -0.012em;
+	--text-heading-tracking: -0.017em;
 
 	--text-subheading-size: clamp(1.25rem, 1.2rem + 0.25cqi, 1.5rem);
 	--text-subheading-weight: 600;
 	--text-subheading-leading: 1.4;
-	--text-subheading-tracking: -0.006em;
+	--text-subheading-tracking: -0.0135em;
 
 	--text-body-size: clamp(1rem, 0.96rem + 0.2cqi, 1.2rem);
 	--text-body-weight: 400;
@@ -177,12 +177,12 @@
 	--text-label-size: clamp(1rem, 0.96rem + 0.2cqi, 1.2rem);
 	--text-label-weight: 500;
 	--text-label-leading: 1.35;
-	--text-label-tracking: 0.005em;
+	--text-label-tracking: 0;
 
 	--text-meta-size: clamp(1rem, 0.96rem + 0.2cqi, 1.2rem);
 	--text-meta-weight: 400;
 	--text-meta-leading: 1.4;
-	--text-meta-tracking: 0.01em;
+	--text-meta-tracking: 0;
 
 	--font-weight-normal: 400;
 	--font-weight-medium: 500;

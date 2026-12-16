@@ -257,8 +257,8 @@ Every step is a fluid `clamp()` on `cqi`: the floor is its size at a 320px colum
 - **Card** (`subheading`, 600, 20px floor, 1.4): a card's title, the narrow sheet's nav rows, the large Button.
 - **Body** (`body`, 400, 16px floor, 1.55): running text, inputs, Buttons. Prose caps at `--measure` (65ch).
 - **Body small** (`body-sm`, 400, 16px floor, 1.5): table cells, badges, nav items.
-- **Label** (`label`, 500, 16px floor, 1.35, +0.005em): legends, field labels, chips.
-- **Meta** (`meta`, 400, 16px floor, 1.4, +0.01em): dates in a ledger (in tabular figures there), the filter bar's result line.
+- **Label** (`label`, 500, 16px floor, 1.35, 0 tracking): legends, field labels, chips.
+- **Meta** (`meta`, 400, 16px floor, 1.4, 0 tracking): dates in a ledger (in tabular figures there), the filter bar's result line.
 
 `body`, `body-sm`, `label` and `meta` are the same size; they differ only by weight, leading, tracking and the color a component gives them.
 
@@ -309,20 +309,22 @@ Amended 2026-12-15 (ADR-0077): corners are soft and stepped by what the box is: 
 The signature component is the activity ledger, on records (see Overview). No list carries one: the due strip was tried on the Clients list and rejected. A component for a list earns a section here only by beating the plain text it would replace on the Clients rubric's jobs.
 
 ### Buttons
-- **Shape:** gently curved (8px), 44px minimum in both directions at every width.
-- **Primary:** Ink Blue fill, On Ink words, medium weight, body size; hover lightens to `primary-hover`.
-- **Secondary:** transparent with a Control Edge outline and Ink words; hover fills with the Hairline tint.
-- **Destructive:** Signal Red fill, On Ink words; hover dims to 85%. Red is spent on the confirm step only: the control that opens an irreversible act ("Void this Contract") is a link, last in its section, and pressing it discloses what the act does, the destructive Button and Cancel in place (#2755, #3033). The one exception is a void request awaiting an answer: there the destructive Button stands beside "Decline", with what voiding does above both. A record page holds no other red fill until a person has asked to go ahead.
-- **Unavailable:** a dashed Control Edge outline with Secondary Ink words and no fill, at full opacity, so it never reads as pressed. A loading Button keeps its fill and shows a small ring that stands still under reduced motion.
+- **Shape:** a pill (`--radius-pill`), 44px minimum in both directions at every width, semibold, with an optional leading icon.
+- **Primary:** the filled mulberry, On Primary words; hover lightens to `primary-hover`.
+- **Secondary (the quiet weight):** a `surface-container-high` tint with no border and On Surface words; hover steps to `surface-container-highest`.
+- **Text:** no fill, mulberry words; hover takes the `primary-container` tint. For a Cancel beside a filled act (`InPlaceConfirm`, `SignOutConfirmation`).
+- **Destructive:** the red fill, On Error words; hover dims to 85%. Red is spent on the confirm step only: the control that opens an irreversible act ("Void this Contract") is a link, last in its section, and pressing it discloses what the act does, the destructive Button and Cancel in place (#2755, #3033). The one exception is a void request awaiting an answer: there the destructive Button stands beside "Decline", with what voiding does above both. A record page holds no other red fill until a person has asked to go ahead.
+- **Unavailable:** a dashed Control Edge outline with muted words and no fill, at full opacity, so it never reads as pressed. A loading Button keeps its fill and shows a small ring that stands still under reduced motion.
 - **Width:** a screen's or section's own action fills a column narrower than 37rem and keeps its own width above it; in a table cell it always keeps its own width.
-- **Small (`size="sm"`):** the Secondary Button for an upkeep act at the end of a row ("Change days" on a Doula, "Change" and "Clear" on a gap, #3028). It keeps its own width and the 44px target; the acts that fix what is wrong tonight are full-size Buttons.
-- **Focus:** a 2px Ink Blue ring, 2px outside.
+- **Small (`size="sm"`):** 40px (the table row's height; 45px when any input can tap), for an upkeep act at the end of a row ("Change days" on a Doula, "Change" and "Clear" on a gap, #3028). It keeps its own width; the acts that fix what is wrong tonight are full-size Buttons.
+- **Focus:** a 2px mulberry ring, 2px outside.
 
 ### Links
-- **Prose and standalone:** Ink Blue, underlined (1px, offset 0.2em), hover to `primary-hover`; a standalone link holds a 44px target. An external link says "(opens in new tab)" in its visible words.
+- **Prose and standalone:** mulberry, underlined (1px, offset 0.2em), hover to `primary-hover`; a standalone link holds a 44px target. An external link says "(opens in new tab)" in its visible words.
 - **Start link:** GOV.UK's start button, drawn as the primary Button with a trailing arrow, for the one navigation that starts a screen's task. Once per screen at most.
-- **Outline:** a link drawn as the Secondary Button (Control Edge outline, Ink words, 44px target), for a move that goes to a place on the page but reads as an action: the record header's two moves, "Message the Client" and the Client's number to call (#2755, #3040; "Add a Visit" is the Visits section's own secondary Button).
-- **Nav:** Secondary Ink at rest; the current section is Ink Blue with a 2px rule on the bar's own bottom edge, and `aria-current` as the signal that is not color.
+- **Outline:** a link drawn as the quiet Button (tint pill, no border), for a move that goes to a place on the page but reads as an action: the record header's two moves, "Message the Client" and the Client's number to call (#2755, #3040).
+- **Card and door:** a tinted `--radius-card` surface with no border; hover steps to the next tint.
+- **Nav:** On Surface Variant at rest; the current section is mulberry with a 2px rule on the bar's own bottom edge, and `aria-current` as the signal that is not color.
 
 ### Record facts
 - **Ruled strip (#3040):** a record's header facts are a strip with a 1px `--color-outline-variant` hairline above and below. Each fact is a cell, its label muted over its value in medium weight, and the cells are divided by hairlines. Below a 34rem container each fact is a ruled row, label beside value. It is the activity ledger's language (hairline rules, label over value, tabular figures) in a molecule, `RecordFacts`, that knows nothing about what the facts are about.
@@ -349,16 +351,17 @@ The signature component is the activity ledger, on records (see Overview). No li
 - **Swap, not a modal:** a row's change takes the note's place. The day, type and Doula stay, and the note and its Buttons become the form on `surface-container`; Save or Cancel puts the note back, and Cancel returns focus to the Button that opened it. The row acts are small secondary Buttons. It is the one pattern for a row's change on this record; On call days, Invoices, Offers and Doula fees adopt it in their own issues.
 
 ### Chips (filter and contents)
-- **Style:** Card White fill, Control Edge outline, Ink label text, 8px radius.
-- **State:** the applied chip doubles its border inward, takes the Header Tint fill, Ink Blue text and semibold weight, without changing size.
+- **Style:** a `surface-container-high` pill, no border, On Surface Variant label text, 44px target.
+- **State:** the applied chip takes the `primary-container` tint, mulberry text and semibold weight, without changing size.
 
 ### Badges
 - **Style:** a quiet filled pill: 20% of the meaning's hue mixed over Card White in oklab, text 78% of the hue toward the ink, no outline, medium weight, a 16px icon before the word. One short status word, or a short phrase that is the state's own words ("owed", "12 days overdue", "No longer on this work"); never stretched across a row. Each variant has its own icon, hidden from assistive technology (the words carry the meaning): info, check, the warning triangle (amber), the circled exclamation `warning-circle` (red, chosen on the rendered page in both themes over an octagon and a seal), and the minus circle. An Invoice owed and not yet due is neutral too, so it takes the receipt in place of the minus circle (`invoiceRowStatusIcon`, `Badge` `icon`, #2891) and is told from Void by its icon as well as its word. The "×" belongs to a removable filter tag alone, the one control among them, so an error badge never leads with it (#2843).
 
 ### Inputs / Fields
-- **Style:** Working Ground fill, Control Edge 1px outline, 8px radius, 40px minimum height, capped at the measure.
-- **Focus:** the 2px Ink Blue ring, 2px outside.
-- **Error / Disabled:** a Signal Red outline in the GOV.UK error pattern; disabled dims to 0.6.
+- **Style:** white (`surface-bright`) fill, Control Edge 1px outline, `--radius-field`, 44px minimum height, capped at the measure. A checkbox is a rounded box and a radio a circle, each taking the mulberry when chosen.
+- **Select:** the same field closed. Where the browser supports `appearance: base-select` and the main pointer is fine, its list is styled: a rounded card, 44px rows, the chosen row filled with the accent tint and a check, and a chevron that turns when open. A phone keeps its own picker and a browser without support keeps its own list. `pill` draws a filter's select as the chips beside it.
+- **Focus:** the 2px mulberry ring, 2px outside.
+- **Error / Disabled:** a red outline doubled inward by an inset ring, beside the message in words; disabled dims to 0.6. An error summary is the error tint with its heading and red links, no edge.
 - **A form page's back link (#2748):** `FormPage`'s `backHref` and `backLabel` draw the shared back link above the title in every read state, as a record page and a document page do; every settings form passes them, the Timezone screen "Settings" and the on-call rule "On call" when she came from the roster. It changes nothing when pressed.
 - **A range's earliest and latest day (#2748):** `DateRangeFields`' `earliest` and `latest` are the native `min` and `max` of both boxes, so the picker disables the days a list does not serve; the screen still words the refusal beside the pair, because the browser's own is a tooltip.
 

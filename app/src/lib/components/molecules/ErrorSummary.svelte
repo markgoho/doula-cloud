@@ -138,16 +138,14 @@
 <style>
 	@layer components {
 		/*
-		 * The error color on the edge rather than the fill: the brief
-		 * declares containers by an edge, and a solid red panel would
-		 * outweigh the question it is about. `--border-active` rather than
-		 * the `--border-thin` a `Notice` takes, because this one interrupts
-		 * -- the emphatic step of the two the brief allows.
+		 * The error's tint, no edge (ADR-0077): a surface is a tint, and the
+		 * heading and the red links inside it say what it is, so the panel
+		 * does not rely on its color alone.
 		 */
 		.summary {
 			padding: var(--space-5);
-			border: var(--border-active) solid var(--color-error);
-			border-radius: var(--radius);
+			border-radius: var(--radius-card);
+			background-color: var(--color-error-container);
 			color: var(--color-on-surface);
 		}
 

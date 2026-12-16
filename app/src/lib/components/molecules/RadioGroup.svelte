@@ -266,9 +266,9 @@
 			min-block-size: 1em;
 			margin: 0;
 			padding: calc(var(--choice-size) / 4 - var(--border-active));
-			border: var(--border-active) solid var(--color-on-surface);
+			border: var(--border-active) solid var(--color-outline);
 			border-radius: var(--radius-pill);
-			background-color: var(--color-surface);
+			background-color: var(--color-surface-bright);
 			background-clip: content-box;
 			cursor: pointer;
 		}

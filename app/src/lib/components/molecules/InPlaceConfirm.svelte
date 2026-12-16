@@ -87,7 +87,7 @@
 	{/if}
 	<cluster-l space="var(--space-related)">
 		<Button label={confirmLabel} variant={isRequest ? 'primary' : 'destructive'} onClick={handleConfirm} loading={isConfirming} />
-		<Button label="Cancel" variant="secondary" onClick={onCancel} />
+		<Button label="Cancel" variant="text" onClick={onCancel} />
 	</cluster-l>
 </div>
 
