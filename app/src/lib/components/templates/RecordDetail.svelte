@@ -79,6 +79,47 @@
 		other blocks, instead of filling the pane in as many columns as fit.
 		*/
 		capsCards?: boolean;
+		/**
+		With `recordPage`: the section stands on the record's own page, in the
+		order given, instead of being a pane its own address opens.
+		*/
+		isHome?: boolean;
+	}
+
+	/**
+	 * A record as one full page (ADR-0077): the sections that are `isHome` in
+	 * the main column, a tinted `card` of facts beside it (above it where the
+	 * room is narrow), and every other section a pane the address names, drawn
+	 * in the main column with the card kept where it is. Opt-in.
+	 */
+	interface RecordPage {
+		/**
+		The section id the address names, or undefined on a bare address.
+		*/
+		picked?: string;
+		/**
+		The facts, each a link to its own place where it has one.
+		*/
+		card: Snippet;
+		cardLabel: string;
+		/**
+		The record's name, on the control that leaves a pane for the page.
+		*/
+		backLabel: string;
+		/**
+		How many facts the loading frame holds in the card.
+		*/
+		pendingFacts: number;
+		/**
+		The home sections' headings, held while the record loads.
+		*/
+		pendingHome: readonly string[];
+		/**
+		 * Called with a section the browser's find-in-page revealed, and with
+		 * `undefined` for the control that leaves a pane. Left out, the address
+		 * hash is set.
+		 */
+		onPick?: (id: string | undefined) => void;
 	}
 
 	/**
@@ -221,6 +262,12 @@
 		 * section, below it.
 		 */
 		sectionList?: SectionList;
+		recordPage?: RecordPage;
+		/**
+		 * Stands before the name: the person's Avatar, on a record that is a
+		 * person.
+		 */
+		lead?: Snippet;
 	}
 
 	let {
@@ -245,11 +292,16 @@
 		sections,
 		read = LOADED_PAGE,
 		onRetry,
-		sectionList
+		sectionList,
+		recordPage,
+		lead
 	}: Properties = $props();
 
-	const pickedId = $derived(sectionList?.picked);
-	const openId = $derived(sectionList?.picked ?? sectionList?.first);
+	const pickedId = $derived(recordPage ? recordPage.picked : sectionList?.picked);
+	const openId = $derived(recordPage ? recordPage.picked : (sectionList?.picked ?? sectionList?.first));
+	const isPaneOpen = $derived(
+		recordPage !== undefined && pickedId !== undefined && !sections.some((section) => section.isHome && anchorId(section.heading) === pickedId)
+	);
 	let splitElement = $state<HTMLElement>();
 	let isPaneShown = $state(false);
 	let lastPicked = untrack(() => sectionList?.picked);
@@ -275,7 +327,8 @@
 	}
 
 	function pick(id?: string) {
-		if (sectionList?.onPick) sectionList.onPick(id);
+		const onPick = recordPage ? recordPage.onPick : sectionList?.onPick;
+		if (onPick) onPick(id);
 		else location.hash = id ?? '';
 	}
 
@@ -314,7 +367,10 @@
 					if (document.activeElement === document.body) heading.focus({ preventScroll: true });
 				});
 				const nav = splitElement?.querySelector('nav');
-				if (nav && getComputedStyle(nav).display === 'none') {
+				if (recordPage) {
+					const top = heading.getBoundingClientRect().top;
+					if (top < 0 || top > window.innerHeight / 2) heading.scrollIntoView({ block: 'start' });
+				} else if (nav && getComputedStyle(nav).display === 'none') {
 					splitElement?.querySelector<HTMLElement>('.split-back')?.scrollIntoView({ block: 'start' });
 				} else if (heading.getBoundingClientRect().top < 0) {
 					heading.scrollIntoView({ block: 'start' });
@@ -394,13 +450,23 @@
 						<div class="notice"><Notice variant="status" message={outcome} isFocusedOnAppear /></div>
 					{/if}
 					<cluster-l space="var(--space-group)" align="center">
-						{#if underTitle}
-							<div class="title-with-line">
+						{#snippet name()}
+							{#if underTitle}
+								<div class="title-with-line">
+									<Heading level={1} variant="page" text={title} />
+									{@render underTitle()}
+								</div>
+							{:else}
 								<Heading level={1} variant="page" text={title} />
-								{@render underTitle()}
+							{/if}
+						{/snippet}
+						{#if lead}
+							<div class="with-lead">
+								<span class="lead">{@render lead()}</span>
+								{@render name()}
 							</div>
 						{:else}
-							<Heading level={1} variant="page" text={title} />
+							{@render name()}
 						{/if}
 						{#if actions}
 							<cluster-l space="var(--space-2)" align="center">{@render actions()}</cluster-l>
@@ -440,13 +506,23 @@
 					{/if}
 				{/snippet}
 				{#snippet loadingTitle()}
-					{#if pendingUnderTitle}
-						<div class="title-with-line">
+					{#snippet loadingLine()}
+						{#if pendingUnderTitle}
+							<div class="title-with-line">
+								{@render loadingName()}
+								<span class="action-placeholder">{pendingUnderTitle}</span>
+							</div>
+						{:else}
 							{@render loadingName()}
-							<span class="action-placeholder">{pendingUnderTitle}</span>
+						{/if}
+					{/snippet}
+					{#if recordPage}
+						<div class="with-lead">
+							<span class="lead lead-placeholder" aria-hidden="true"></span>
+							{@render loadingLine()}
 						</div>
 					{:else}
-						{@render loadingName()}
+						{@render loadingLine()}
 					{/if}
 				{/snippet}
 				{#if loadingActions}
@@ -612,6 +688,59 @@
 			</div>
 		{/snippet}
 
+		{#snippet recordPageLayout(state: PageReadState)}
+			{@const isLoading = state.status === 'loading'}
+			<div class="rp" bind:this={splitElement}>
+				<div class="rp-grid" data-pane={isPaneOpen ? '' : undefined}>
+					<aside class="rp-card" aria-label={recordPage?.cardLabel}>
+						{#if isLoading}
+							<div class="card-placeholder" aria-hidden="true">
+								{#each Array.from({ length: recordPage?.pendingFacts ?? 0 }).keys() as index (index)}
+									<span class="value-placeholder"><span data-words="Contract, signed Oct 20"></span></span>
+								{/each}
+							</div>
+						{:else}
+							{@render recordPage?.card()}
+						{/if}
+					</aside>
+					<div class="rp-main">
+						{#if isLoading}
+							<div class="rp-sections">
+								{#each recordPage?.pendingHome ?? [] as heading, index (heading)}
+									<section>
+										<stack-l space="var(--space-4)">
+											<Heading level={2} variant="section" text={heading} />
+											<div class="loading-bars">
+												<Skeleton variant="text" lines={3} label={index === 0 ? state.label : undefined} />
+											</div>
+										</stack-l>
+									</section>
+								{/each}
+							</div>
+						{:else}
+							{#if isPaneOpen}
+								<div class="split-back">
+									<BackLink href={recordAddress()} label={recordPage?.backLabel} onClick={goBackToList} />
+								</div>
+							{/if}
+							<div class="rp-sections">
+								{#each sections as section (section.heading)}
+									{@const id = anchorId(section.heading)}
+									{@const isShown = section.isHome ? !isPaneOpen : id === pickedId}
+									<section {id} aria-labelledby="{id}-heading" data-width={section.width ?? 'measure'} data-caps-cards={section.capsCards ? '' : undefined} hidden={isShown ? undefined : 'until-found'} {@attach revealOnFind(id)}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+										<stack-l space="var(--space-4)">
+											<Heading level={2} variant="section" text={section.heading} id="{id}-heading" />
+											{@render section.content()}
+										</stack-l>
+									</section>
+								{/each}
+							</div>
+						{/if}
+					</div>
+				</div>
+			</div>
+		{/snippet}
+
 		{#snippet recordContent()}
 			<!--
 				The stack is the snippet's own, not each caller's (#1711): a
@@ -621,7 +750,12 @@
 				--space-section between its header and its first section as between
 				two sections.
 			-->
-			{#if sectionList}
+			{#if recordPage}
+				<stack-l space="var(--space-6)">
+					{@render recordHeader()}
+					{@render recordPageLayout(read)}
+				</stack-l>
+			{:else if sectionList}
 				<stack-l space="var(--space-4)">
 					{@render recordHeader()}
 					{@render recordSplit(read)}
@@ -643,7 +777,12 @@
 				<div class="retry"><Button label="Try again" variant="secondary" onClick={onRetry} /></div>
 			{/if}
 		{:else if read.status === 'loading'}
-			{#if sectionList}
+			{#if recordPage}
+				<stack-l space="var(--space-6)">
+					{@render loadingHeader()}
+					{@render recordPageLayout(read)}
+				</stack-l>
+			{:else if sectionList}
 				<stack-l space="var(--space-4)">
 					{@render loadingHeader()}
 					{@render recordSplit(read)}
@@ -958,6 +1097,107 @@
 
 		.pane section[data-caps-cards] > stack-l > :global(.cards) {
 			max-inline-size: var(--measure);
+		}
+
+		.with-lead {
+			display: flex;
+			align-items: center;
+			gap: var(--space-4);
+			min-inline-size: 0;
+		}
+
+		.lead {
+			display: inline-flex;
+			flex: none;
+		}
+
+		.lead-placeholder {
+			inline-size: var(--avatar-size-xl);
+			block-size: var(--avatar-size-xl);
+			border-radius: 50%;
+			background-color: var(--color-surface-container-high);
+		}
+
+		.rp {
+			container: record-page / inline-size;
+		}
+
+		.rp-grid {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--space-6);
+			align-items: start;
+			font-size: var(--text-body-size);
+		}
+
+		.rp-grid[data-pane] .rp-card {
+			display: none;
+		}
+
+		.rp-card {
+			padding: var(--space-5);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+		}
+
+		.rp-card:has(> :global(.facts)) {
+			padding: 0;
+			background-color: transparent;
+		}
+
+		.card-placeholder {
+			display: grid;
+			gap: var(--space-4);
+		}
+
+		.rp-sections > :global(section:not([hidden]) ~ section:not([hidden])) {
+			margin-block-start: var(--space-section);
+		}
+
+		.rp-main section > stack-l {
+			--pane-measure: var(--measure);
+		}
+
+		.rp-main section[data-width='entries'] > stack-l {
+			--pane-measure: var(--entry-measure);
+		}
+
+		.rp-main section > stack-l > :global(*:not(.frame, .cards, dialog)) {
+			max-inline-size: var(--pane-measure);
+		}
+
+		.rp-main section[data-caps-cards] > stack-l > :global(.cards) {
+			max-inline-size: var(--measure);
+		}
+
+		/*
+		 * 60rem is the floor of two columns, not a device: the main column's
+		 * 34rem reading measure, the gap, and a card of 22rem. A container
+		 * query, never the viewport (ADR-0024).
+		 */
+		@container record-page (min-width: 60rem) {
+			.rp-grid {
+				grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+				column-gap: var(--space-8);
+			}
+
+			.rp-grid[data-pane] .rp-card {
+				display: block;
+			}
+
+			.rp-card {
+				grid-column: 2;
+				grid-row: 1;
+			}
+
+			.rp-main {
+				grid-column: 1;
+				grid-row: 1;
+			}
+		}
+
+		.rp-grid .split-back {
+			margin-block-end: var(--space-4);
 		}
 
 		.record-header {

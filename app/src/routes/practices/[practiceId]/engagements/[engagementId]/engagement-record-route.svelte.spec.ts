@@ -60,7 +60,7 @@ describe('the header strip (#2755)', () => {
 			() => {}
 		);
 
-		await expect.element(testPage.getByText('Lena Vasquez')).toBeVisible();
+		await expect.element(testPage.getByText('Lena Vasquez', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Priya Raman', { exact: true })).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Change the Doulas' }).elements()).toHaveLength(0);
 	});
@@ -69,7 +69,7 @@ describe('the header strip (#2755)', () => {
 		await renderWith({ dueDate: '2027-01-01', birthOutcome: undefined, pregnancyEndedOn: undefined }, () => {});
 
 		await expect.element(testPage.getByRole('button', { name: 'Change the due date' })).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Change the due date' })).toHaveAccessibleDescription('Pregnancy');
+		await expect.element(testPage.getByRole('button', { name: 'Change the due date' })).toHaveAccessibleDescription(/Jan 1, 2027/);
 	});
 
 	it('says when to end care on the Button and in its dialog', async () => {

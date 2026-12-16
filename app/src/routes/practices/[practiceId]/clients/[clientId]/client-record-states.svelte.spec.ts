@@ -117,7 +117,7 @@ function pendingRead() {
 	return { promise, land: resolve };
 }
 
-const listTop = () => document.querySelector('nav li')!.getBoundingClientRect().top;
+const listTop = () => document.querySelector('aside')!.getBoundingClientRect().top;
 
 const careLinks =() => testPage.getByRole('link', { name: 'Birth', exact: true });
 const cardOf = (index: number) => careLinks().nth(index).element().closest('li')!.getBoundingClientRect();
@@ -158,7 +158,6 @@ describe('Care cards', () => {
 });
 
 const cardBottoms = () => [...document.querySelectorAll('ul.cards > li')].map((card) => card.getBoundingClientRect().bottom);
-const fontSizeOf = (selector: string) => Number(getComputedStyle(document.querySelector(selector)!).fontSize.replace('px', ''));
 
 describe("Alma's record, at 1280 by 800", () => {
 	it('ends both cards on the first screen with the overdue chip and the Born line', async () => {
@@ -169,13 +168,6 @@ describe("Alma's record, at 1280 by 800", () => {
 		const bottoms = cardBottoms();
 		expect(bottoms).toHaveLength(2);
 		expect(Math.max(...bottoms) + TOP_BAR).toBeLessThanOrEqual(800);
-	});
-
-	it('says whose the owed figure is in the header, because the care named beside it owes nothing', async () => {
-		await setupRecord({ overrides: alma });
-
-		await expect.element(testPage.getByText('on the birth care that ended')).toBeVisible();
-		await expect.element(testPage.getByText('$250.00').first()).toBeVisible();
 	});
 
 	it('draws the day the birth care ended once, on its card and not in the sentence', async () => {
@@ -189,46 +181,13 @@ describe("Alma's record, at 1280 by 800", () => {
 		expect(document.body.textContent.match(/Dec 6, 2025/g)).toHaveLength(1);
 	});
 
-	it('words a fact value at one size in the header and on a card', async () => {
-		await setupRecord({ overrides: alma });
-		await expect.element(testPage.getByText('339 days overdue').first()).toBeVisible();
-
-		expect(fontSizeOf('ul.cards dd')).toBe(fontSizeOf('.status-line dd'));
-	});
-
-	it.each([1280, 375, 320])('sets the overdue badge on the owed figure, with room under it, at %ipx', async (width) => {
-		await setupRecord({ overrides: alma, width });
-		await expect.element(testPage.getByText('339 days overdue').first()).toBeVisible();
-
-		const badge = document.querySelector('.status-line .line > span')!;
-		const line = badge.parentElement!;
-		const figure = document.createRange();
-		figure.selectNodeContents(line.firstChild!);
-		const [badgeBox, lineBox, figureBox] = [badge, line, figure].map((part) => part.getBoundingClientRect());
-		const below = line.nextElementSibling!.getBoundingClientRect();
-
-		expect(badgeBox.top).toBeGreaterThanOrEqual(lineBox.top);
-		expect(badgeBox.bottom).toBeLessThanOrEqual(lineBox.bottom);
-		expect(below.top).toBeGreaterThan(badgeBox.bottom);
-		if (badgeBox.top < figureBox.bottom) {
-			expect(Math.abs((badgeBox.top + badgeBox.bottom) / 2 - (figureBox.top + figureBox.bottom) / 2)).toBeLessThanOrEqual(2);
-		}
-	});
-
-	it.each([375, 320])('words a fact value at one size in the header and on a card at %ipx', async (width) => {
-		atSection('care');
-		await setupRecord({ overrides: alma, width });
-		await expect.element(testPage.getByText('339 days overdue').first()).toBeVisible();
-
-		expect(fontSizeOf('ul.cards dd')).toBe(fontSizeOf('.status-line dd'));
-	});
 });
 
 describe('the record while it reads', () => {
 	it('draws no act before the Client is read, and holds the section list still when the read lands', async () => {
 		const { promise, land } = pendingRead();
 		await setupRecord({ overrides: oneInGoodStanding, detailRead: promise });
-		await expect.element(testPage.getByRole('link', { name: 'Clients' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
 
 		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
 		const before = listTop();
@@ -256,7 +215,7 @@ describe('the record while it reads, for a header that takes more than one line'
 	])('holds the section list still when the read lands: %s', async (_name, overrides) => {
 		const { promise, land } = pendingRead();
 		await setupRecord({ overrides, detailRead: promise });
-		await expect.element(testPage.getByRole('link', { name: 'Clients' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
 		const before = listTop();
 
 		land(jsonResponse({ ...baseDetail, ...overrides }));
@@ -265,14 +224,14 @@ describe('the record while it reads, for a header that takes more than one line'
 		expect(Math.abs(listTop() - before)).toBeLessThanOrEqual(4);
 	});
 
-	it('names the tab and draws the header facts while the read is pending', async () => {
+	it('names the tab and holds the card's bars while the read is pending', async () => {
 		const { promise } = pendingRead();
 		await setupRecord({ detailRead: promise });
-		await expect.element(testPage.getByRole('link', { name: 'Clients' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
 
 		expect(document.title).toBe('Client record — DoulaCloud');
 		expect(testPage.getByRole('heading', { level: 1 }).elements()).toHaveLength(0);
-		expect(document.querySelectorAll('.pending-facts dt').length).toBeGreaterThanOrEqual(3);
+		expect(document.querySelectorAll('.card-placeholder .value-placeholder').length).toBeGreaterThanOrEqual(8);
 	});
 });
 

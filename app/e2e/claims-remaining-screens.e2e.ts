@@ -849,7 +849,7 @@ test("an erased Client's held records are shown, and the Owner finishes deleting
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await page.reload();
 	await expect(
-		page.getByRole('navigation').locator('a[href="#held-records"]')
+		page.getByRole('complementary', { name: 'Facts' }).locator('a[href="#held-records"]')
 	).toBeVisible();
 	await openSection(page, 'Held records');
 	await expect(page.getByText(/are kept until/)).toBeVisible();

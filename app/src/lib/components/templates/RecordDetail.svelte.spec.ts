@@ -807,3 +807,95 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		await expect.element(page.getByRole('heading', { level: 2, name: 'Visits' })).toBeVisible();
 	});
 });
+
+
+describe('RecordDetail.svelte recordPage (ADR-0077, #3540)', () => {
+	const card = createRawSnippet(() => ({ render: () => '<ul><li><a href="#contract">Contract, signed</a></li></ul>' }));
+	const lead = createRawSnippet(() => ({ render: () => '<span>AL</span>' }));
+
+	function pageSetup(options: Partial<NonNullable<ComponentProps<typeof RecordDetail>['recordPage']>> = {}, overrides: SetupOptions = {}) {
+		return setup({
+			lead,
+			sections: [
+				{ heading: 'Messages', content: textSnippet('Two messages'), isHome: true },
+				{ heading: 'Contract', content: textSnippet('Signed Oct 20') }
+			],
+			recordPage: { card, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'], ...options },
+			...overrides
+		});
+	}
+
+	it('draws the avatar before the name, the card, and the home sections on a bare address', async () => {
+		const { container } = await pageSetup();
+
+		expect(container.querySelector(':scope .lead')).not.toBeNull();
+		await expect.element(page.getByRole('complementary', { name: 'Facts' })).toBeVisible();
+		await expect.element(page.getByText('Two messages')).toBeVisible();
+		expect(container.querySelector(':scope #contract')).toHaveAttribute('hidden', 'until-found');
+		expect(container.querySelector(':scope .split-back')).toBeNull();
+	});
+
+	it('draws the picked pane in place of the page, with a link back named for the record', async () => {
+		const { container } = await pageSetup({ picked: 'contract' });
+
+		await expect.element(page.getByText('Signed Oct 20')).toBeVisible();
+		expect(container.querySelector(':scope #messages')).toHaveAttribute('hidden', 'until-found');
+		await expect.element(page.getByRole('link', { name: 'Ada Lovelace' })).toBeVisible();
+	});
+
+	it('keeps the page when the address names a home section', async () => {
+		const { container } = await pageSetup({ picked: 'messages' });
+
+		expect(container.querySelector(':scope #messages')).not.toHaveAttribute('hidden');
+		expect(container.querySelector(':scope .split-back')).toBeNull();
+	});
+
+	it('leaves the pane for the page through onPick', async () => {
+		const onPick = vi.fn();
+		await pageSetup({ picked: 'contract', onPick });
+
+		await page.getByRole('link', { name: 'Ada Lovelace' }).click();
+
+		expect(onPick).toHaveBeenCalledExactlyOnceWith(undefined);
+	});
+
+	it('opens a section that find-in-page reveals', async () => {
+		const onPick = vi.fn();
+		const { container } = await pageSetup({ onPick });
+
+		container.querySelector(':scope #contract')?.dispatchEvent(new Event('beforematch'));
+
+		expect(onPick).toHaveBeenCalledExactlyOnceWith('contract');
+	});
+
+	it('sets the address hash when no route owns it', async () => {
+		const { container } = await pageSetup();
+		try {
+			container.querySelector(':scope #contract')?.dispatchEvent(new Event('beforematch'));
+
+			expect(location.hash).toBe('#contract');
+		} finally {
+			history.replaceState(history.state, '', location.pathname);
+		}
+	});
+
+	it('moves focus to a pane heading that is picked, and to its card link when the page comes back', async () => {
+		const screen = await pageSetup();
+		await screen.rerender({ recordPage: { card, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'], picked: 'contract' } });
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
+
+		await screen.rerender({ recordPage: { card, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'] } });
+
+		await expect.element(page.getByRole('link', { name: 'Contract, signed' })).toHaveFocus();
+	});
+
+	it('holds the card and the home headings as bars while loading, so nothing moves when they land', async () => {
+		const { container } = await pageSetup({}, { read: { status: 'loading', label: 'Loading the record' }, title: '' });
+
+		expect(container.querySelectorAll(':scope .card-placeholder .value-placeholder')).toHaveLength(3);
+		expect(container.querySelector(':scope .lead-placeholder')).not.toBeNull();
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Messages' })).toBeVisible();
+		await expect.element(page.getByRole('status', { name: 'Loading the record' })).toBeVisible();
+	});
+});

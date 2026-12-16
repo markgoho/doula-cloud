@@ -23,6 +23,12 @@
 		 */
 		lead?: Snippet;
 		/**
+		 * Stands where `icon` would, for a fact that is a person's name: the
+		 * Avatar from the name. With a `personId` the circle takes that person's
+		 * hue; without, it is neutral.
+		 */
+		avatar?: { name: string; personId?: string };
+		/**
 		 * The fact in words, medium weight. A fact that draws `rich` has none.
 		 */
 		value?: string;
@@ -78,6 +84,7 @@
 	 * reader hears. `row` wraps the facts under a heading; `card` stacks
 	 * them in a tinted card. It knows nothing about what the facts are about.
 	 */
+	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 
@@ -102,9 +109,9 @@
 </script>
 
 <div class="facts {arrangement}" class:packed={isPacked} style:--fact-lines={minLines}>
-	<dl>
+	<dl class:compact={facts.every((fact) => fact.icon || fact.lead || fact.avatar)}>
 		{#each facts as fact (fact.label)}
-			{@const isLed = Boolean(fact.icon || fact.lead)}
+			{@const isLed = Boolean(fact.icon || fact.lead || fact.avatar)}
 			<div
 				class="fact"
 				class:attention={fact.tone === 'attention'}
@@ -116,7 +123,7 @@
 			>
 				<dt id={fact.labelId} class:visually-hidden={isLed}>{fact.label}</dt>
 				<dd class:with-acts={fact.acts || isLed}>
-					{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'light'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{/if}{#if fact.rich}
+					{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'light'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{:else if fact.avatar}<span class="lead"><Avatar firstName={fact.avatar.name.split(' ')[0] ?? ''} lastName={fact.avatar.name.split(' ').slice(1).join(' ')} personId={fact.avatar.personId} /></span>{/if}{#if fact.rich}
 						{@render fact.rich()}
 					{:else if fact.names}
 						<span>{#each fact.names as name, index (index)}<span class="name">{name}</span>{#if index < fact.names.length - 1}<span>,&#32;</span>{/if}{/each}</span>
@@ -124,7 +131,7 @@
 						<Link
 							href={fact.href}
 							label={String(fact.value)}
-							ariaLabel={String(fact.value).startsWith(fact.label) ? undefined : `${fact.label}: ${fact.value}`}
+							ariaLabel={String(fact.value).toLowerCase().includes(fact.label.toLowerCase()) ? undefined : `${fact.label}: ${fact.value}`}
 						/>
 					{:else if fact.datetime}
 						<span><time datetime={fact.datetime}>{fact.value}</time>{#if fact.more}<span class="more">{fact.more}</span>{/if}</span>
@@ -196,6 +203,14 @@
 		gap: var(--space-1);
 	}
 
+	.card dl.compact {
+		gap: var(--space-1);
+	}
+
+	.card .fact.led {
+		min-block-size: var(--hit-target-min);
+	}
+
 	.fact {
 		min-inline-size: 0;
 	}
@@ -249,8 +264,7 @@
 	}
 
 	.card .lead {
-		align-self: start;
-		min-block-size: var(--space-6);
+		align-self: center;
 		min-inline-size: var(--avatar-size-xs);
 	}
 
