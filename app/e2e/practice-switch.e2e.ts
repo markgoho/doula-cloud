@@ -8,9 +8,8 @@ import { acceptStaffInvite, seedFoundingOwner, uniqueEmail } from './staffSignup
 // #2272: one person holding Memberships at two Practices switches from
 // one to the other in the header. Both Overviews are the same route, so
 // SvelteKit keeps the page mounted across the move; before the fix its
-// reads ran once, on mount, and the first Practice's Clients and
-// activity stayed on screen under the second Practice's name until a
-// reload.
+// reads ran once, on mount, and the first Practice's Clients stayed on
+// screen under the second Practice's name until a reload.
 test('switching Practice from the header draws the second Practice, with nothing of the first', async ({
 	page,
 	request,
@@ -43,8 +42,7 @@ test('switching Practice from the header draws the second Practice, with nothing
 	const firstSettled = staffLandingSettled(page, sasha.practiceId);
 	await enterPractice(context, page, sashaHeaders, sasha.practiceId);
 	await firstSettled;
-	// DataTable draws two trees and shows one.
-	await expect(page.getByText('Client record created for Reese Bishop').filter({ visible: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Rooted Test Collective' }).filter({ visible: true })).toBeVisible();
 
 	// The switcher is a menu button named for the Practice she is in.
 	// Not staffLandingSettled: the layout's who-am-I read is not made again
@@ -69,5 +67,4 @@ test('switching Practice from the header draws the second Practice, with nothing
 	// reaches her (#2273).
 	await expect(page.getByText(/Work at this Practice reaches you as an Offer/)).toBeVisible();
 	await expect(page.getByText(/Reese Bishop/)).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'Recent activity' })).toHaveCount(0);
 });
