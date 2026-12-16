@@ -233,7 +233,7 @@
 							color-mix(in oklch, var(--color-scrim) 45%, transparent);
 				}
 
-				select::picker(select):popover-open {
+				select:open::picker(select) {
 					display: flex;
 					flex-direction: column;
 					gap: var(--space-1);
