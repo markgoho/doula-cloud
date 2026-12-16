@@ -47,6 +47,12 @@ interface SetupOptions {
  * produce, and asserting on it is the behavioral assertion, not a peek
  * at an internal collaborator.
  */
+async function saveOwnSite() {
+	await testPage.getByRole('radio', { name: 'I have my own website or social profile' }).click();
+	await testPage.getByLabelText('The web address of your website or social profile').fill('rochesterdoulas.com');
+	await testPage.getByRole('button', { name: 'Save' }).click();
+}
+
 async function setup({ website = undeclared, roles = ['owner'], websiteOk = true, put }: SetupOptions = {}) {
 	// The Practice's name and the caller's roles come off page.data.session
 	// (#835), not a fetch this mock has to answer.
@@ -332,11 +338,7 @@ describe('website settings screen', () => {
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 		await testPage.getByLabelText('What your Practice offers').fill('a'.repeat(501));
 		await testPage.getByRole('button', { name: 'Back' }).click();
-		await testPage.getByRole('radio', { name: 'I have my own website or social profile' }).click();
-		await testPage
-			.getByLabelText('The web address of your website or social profile')
-			.fill('rochesterdoulas.com');
-		await testPage.getByRole('button', { name: 'Save' }).click();
+		await saveOwnSite();
 
 		await expect
 			.element(testPage.getByText('Last changed by Maya Chen on Aug 29, 2026'))
@@ -381,9 +383,7 @@ describe('website settings screen', () => {
 	it('moves focus to the heading of the saved answers once a save lands (#2561)', async () => {
 		await setup();
 
-		await testPage.getByRole('radio', { name: 'I have my own website or social profile' }).click();
-		await testPage.getByLabelText('The web address of your website or social profile').fill('rochesterdoulas.com');
-		await testPage.getByRole('button', { name: 'Save' }).click();
+		await saveOwnSite();
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Website' })).toHaveFocus();
 	});

@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { zoneLabel } from '#lib/timezones.js';
-import Page from './SettingsShell.svelte';
-import { practiceSession, toApiResponder, toPageState } from '../../../routeFixture.js';
 import { asDoula, fixture, ownerWithoutSecondFactor, pageUrl, respond } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
+import { practiceSession, toApiResponder, toPageState } from '../../../routeFixture.js';
+import Page from './SettingsShell.svelte';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
