@@ -2,7 +2,9 @@ package main
 
 import (
 	"errors"
+	"net/http"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,9 +38,10 @@ func (s *opsStack) withoutForeignKeys() (run func(query string, args ...any), in
 	return run, insertID
 }
 
-// seedUsage gives the first Practice in October three eligibility checks that
-// reached the clearinghouse (and two that did not, and one in September), two
-// claims sent (and one not yet), and three emails sent from two outboxes (and
+// seedUsage gives the first Practice in October four eligibility checks that
+// Stedi bills (two answers, a timeout and a payer's refusal; and three it does
+// not bill, two that never called it and one it answered with an error, and
+// one in September), two claims sent (and one not yet), and three emails sent from two outboxes (and
 // one pending, one in September). The Practice for testing gets one of each.
 func (s *costsStack) seedUsage(practiceID, testingID string) {
 	s.t.Helper()
@@ -65,6 +68,8 @@ func (s *costsStack) seedUsage(practiceID, testingID string) {
 	oct := nyTime(time.October, 10)
 	check(practiceID, "covered", "", oct)
 	check(practiceID, "not_covered", "", oct)
+	check(practiceID, "failed", "timeout", oct)
+	check(practiceID, "failed", "payer_refused", oct)
 	check(practiceID, "failed", "unavailable", oct)
 	check(practiceID, "failed", "details_missing", oct)
 	check(practiceID, "failed", "not_configured", oct)
@@ -110,13 +115,13 @@ func TestUnitCost_CountsWhatEachPracticeUsedAndEstimatesWhatItCost(t *testing.T)
 	read := s.readUnitCost("?month=" + october)
 
 	rooted := practiceNamed(t, read, "Rooted Birth Collective")
-	if rooted.ForTesting || rooted.CreditsSpent != 3 || rooted.EligibilityChecks != 3 || rooted.ClaimSubmissions != 2 || rooted.EmailsSent != 3 {
-		t.Errorf("Rooted = %+v, want 3 Credits, 3 checks, 2 claims, 3 emails", rooted)
+	if rooted.ForTesting || rooted.CreditsSpent != 3 || rooted.EligibilityChecks != 4 || rooted.ClaimSubmissions != 2 || rooted.ERAs != 0 || rooted.EmailsSent != 3 {
+		t.Errorf("Rooted = %+v, want 3 Credits, 4 checks, 2 claims, no ERAs, 3 emails", rooted)
 	}
-	if rooted.StripeFeeCents != 128 || rooted.StediCents != 150 || rooted.EmailCents != 1 || rooted.MarginalCents != 279 {
-		t.Errorf("Rooted costs = %+v, want 128 Stripe, 150 Stedi, 1 email, 279 marginal", rooted)
+	if rooted.StripeFeeCents != 128 || rooted.StediCents != 180 || rooted.EmailCents != 1 || rooted.MarginalCents != 309 {
+		t.Errorf("Rooted costs = %+v, want 128 Stripe, 180 Stedi, 1 email, 309 marginal", rooted)
 	}
-	want64(t, "Rooted marginal per Engagement", rooted.MarginalPerEngagementCents, 93)
+	want64(t, "Rooted marginal per Engagement", rooted.MarginalPerEngagementCents, 103)
 
 	proof := practiceNamed(t, read, "Proof Practice")
 	if !proof.ForTesting || proof.CreditsSpent != 4 || proof.StripeFeeCents != 262 || proof.StediCents != 60 || proof.MarginalCents != 322 {
@@ -135,16 +140,134 @@ func TestUnitCost_CountsWhatEachPracticeUsedAndEstimatesWhatItCost(t *testing.T)
 		}
 	}
 	want64(t, "Stripe fee on purchases", stripe.AmountCents, 128)
-	want64(t, "Stedi", stedi.AmountCents, 150)
+	want64(t, "Stedi", stedi.AmountCents, 180)
 	want64(t, "Email", mail.AmountCents, 1)
-	if stedi.Note != "3 checks, 2 claims" || mail.Note != "3 emails" {
+	if stedi.Note != "4 checks, 2 claims, 0 ERAs" || mail.Note != "3 emails" {
 		t.Errorf("notes = %q and %q, want the counts of Practices not for testing", stedi.Note, mail.Note)
 	}
-	if read.Totals.MarginalCents != 279 || read.Totals.PlatformCents != 3279 {
-		t.Errorf("totals = %+v, want 279 marginal and 3279 Platform, the Practice for testing left out", read.Totals)
+	if read.Totals.MarginalCents != 309 || read.Totals.PlatformCents != 3309 {
+		t.Errorf("totals = %+v, want 309 marginal and 3309 Platform, the Practice for testing left out", read.Totals)
 	}
-	want64(t, "marginal per Engagement", read.PerEngagement.MarginalCents, 93)
-	want64(t, "fully loaded", read.PerEngagement.PlatformCents, 1093)
+	want64(t, "marginal per Engagement", read.PerEngagement.MarginalCents, 103)
+	want64(t, "fully loaded", read.PerEngagement.PlatformCents, 1103)
+}
+
+func (s *costsStack) seedERAs(practiceID string, count int, at time.Time) {
+	s.t.Helper()
+	run, _ := s.withoutForeignKeys()
+	for range count {
+		run(`INSERT INTO claim_payments (practice_id, claim_id, version_id, file_id, trace_number, paid_cents, received_at)
+		     VALUES ($1, gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid()::text, 5000, $2)`, practiceID, at)
+	}
+}
+
+func TestUnitCost_CountsTheERAsReceivedInTheMonthBesideChecksAndClaims(t *testing.T) {
+	s := newCostsStack(t, &fakeSpend{cents: 3000})
+	s.seedOctober()
+	rooted, proof := s.practiceByName("Rooted Birth Collective"), s.practiceByName("Proof Practice")
+	s.seedERAs(rooted, 2, nyTime(time.October, 20))
+	s.seedERAs(rooted, 1, nyTime(time.September, 30))
+	s.seedERAs(proof, 1, nyTime(time.October, 20))
+
+	read := s.readUnitCost("?month=" + october)
+
+	if p := practiceNamed(t, read, "Rooted Birth Collective"); p.ERAs != 2 || p.StediCents != 40 {
+		t.Errorf("Rooted = %+v, want 2 ERAs at 20 cents", p)
+	}
+	if p := practiceNamed(t, read, "Proof Practice"); p.ERAs != 1 || p.StediCents != 20 {
+		t.Errorf("Proof = %+v, want 1 ERA at 20 cents", p)
+	}
+	stedi := lineOf(t, read, stediVendor)
+	want64(t, "Stedi", stedi.AmountCents, 40)
+	if stedi.Note != "0 checks, 0 claims, 2 ERAs" {
+		t.Errorf("note = %q, want the ERAs of Practices not for testing counted", stedi.Note)
+	}
+}
+
+func TestStediRate_ChangesTierAtEachBoundary(t *testing.T) {
+	cases := []struct {
+		name  string
+		tiers []stediTier
+		total int
+		want  int64
+	}{
+		{"checks at 0", stediEligibilityTiers, 0, 30},
+		{"checks at 250", stediEligibilityTiers, 250, 30},
+		{"checks at 251", stediEligibilityTiers, 251, 15},
+		{"checks at 3500", stediEligibilityTiers, 3500, 15},
+		{"checks at 3501", stediEligibilityTiers, 3501, 10},
+		{"checks at 10000", stediEligibilityTiers, 10000, 10},
+		{"checks at 10001", stediEligibilityTiers, 10001, 8},
+		{"claims at 500", stediClaimTiers, 500, 30},
+		{"claims at 501", stediClaimTiers, 501, 20},
+		{"claims at 2500", stediClaimTiers, 2500, 20},
+		{"claims at 2501", stediClaimTiers, 2501, 12},
+		{"claims at 10000", stediClaimTiers, 10000, 12},
+		{"claims at 10001", stediClaimTiers, 10001, 10},
+		{"ERAs at 500", stediERATiers, 500, 20},
+		{"ERAs at 501", stediERATiers, 501, 15},
+		{"ERAs at 2500", stediERATiers, 2500, 15},
+		{"ERAs at 2501", stediERATiers, 2501, 10},
+		{"ERAs at 10000", stediERATiers, 10000, 10},
+		{"ERAs at 10001", stediERATiers, 10001, 8},
+	}
+	for _, c := range cases {
+		if got := stediRate(c.tiers, c.total); got != c.want {
+			t.Errorf("%s: rate = %d, want %d", c.name, got, c.want)
+		}
+	}
+}
+
+func TestStediRatesFor_ChoosesEachRateFromTheAccountsWholeMonthTestPracticesIncluded(t *testing.T) {
+	practices := []practiceCost{
+		{EligibilityChecks: 200, ClaimSubmissions: 400, ERAs: 300},
+		{ForTesting: true, EligibilityChecks: 51, ClaimSubmissions: 101, ERAs: 201},
+	}
+
+	got := stediRatesFor(practices)
+
+	if got != (stediRates{check: 15, claim: 20, era: 15}) {
+		t.Errorf("rates = %+v, want each product one tier down: the test Practice's calls count toward the tier", got)
+	}
+	for i := range practices {
+		practices[i].estimate(got)
+	}
+	if practices[0].StediCents != 200*15+400*20+300*15 {
+		t.Errorf("Stedi = %d, want the rates applied to the Practice's own counts", practices[0].StediCents)
+	}
+}
+
+func TestUnitCost_AnEnteredStediChargeReplacesTheEstimateAndTheEstimateStaysBesideIt(t *testing.T) {
+	s := newCostsStack(t, &fakeSpend{cents: 3000})
+	s.seedOctober()
+	s.seedUsage(s.practiceByName("Rooted Birth Collective"), s.practiceByName("Proof Practice"))
+	before := s.readUnitCost("?month=" + october)
+	if w := s.enterLine(lineBody(october, "stedi", "platform", 500), "key-stedi"); w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
+	}
+
+	read := s.readUnitCost("?month=" + october)
+
+	var stedi []costLine
+	for _, l := range read.Lines {
+		if strings.EqualFold(l.Vendor, stediVendor) {
+			stedi = append(stedi, l)
+		}
+	}
+	if len(stedi) != 1 || stedi[0].Vendor != stediVendor || stedi[0].Source != costSourceEntered || stedi[0].EnteredBy == nil {
+		t.Fatalf("Stedi lines = %+v, want one entered line", stedi)
+	}
+	want64(t, "entered Stedi", stedi[0].AmountCents, 500)
+	want64(t, "estimate beside it", stedi[0].EstimateCents, 180)
+	if read.Totals.PlatformCents != before.Totals.PlatformCents-180+500 {
+		t.Errorf("Platform total = %d, want the entered 500 in place of the estimated 180 (was %d)", read.Totals.PlatformCents, before.Totals.PlatformCents)
+	}
+	if read.Totals.MarginalCents != before.Totals.MarginalCents {
+		t.Errorf("marginal = %d, want the estimate kept (was %d)", read.Totals.MarginalCents, before.Totals.MarginalCents)
+	}
+	if rooted := practiceNamed(t, read, "Rooted Birth Collective"); rooted.StediCents != 180 {
+		t.Errorf("Rooted Stedi = %d, want the Practice's figure left an estimate", rooted.StediCents)
+	}
 }
 
 func TestUnitCost_ReadsStripesOwnFeesForTheMonthAsAMeasuredPlatformLine(t *testing.T) {
@@ -205,7 +328,7 @@ func TestPracticeCost_RoundsEmailToTheCentAndHasNoPerEngagementWithoutCredits(t 
 	}{{0, 0}, {2, 0}, {3, 1}, {1000, 180}}
 	for _, c := range cases {
 		p := practiceCost{EmailsSent: c.emails}
-		p.estimate()
+		p.estimate(stediRates{})
 		if p.EmailCents != c.want || p.MarginalPerEngagementCents != nil {
 			t.Errorf("%d emails: %+v, want %d cents and no per-Engagement figure", c.emails, p, c.want)
 		}

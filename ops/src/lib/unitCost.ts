@@ -19,6 +19,7 @@ export type CostLine = {
 	note: string;
 	enteredBy: string | null;
 	enteredAt: string | null;
+	estimateCents?: number | null;
 };
 
 export type EnteredCostLine = CostLine & { month: string; amountCents: number };
@@ -30,6 +31,7 @@ export type PracticeCost = {
 	creditsSpent: number;
 	eligibilityChecks: number;
 	claimSubmissions: number;
+	eras: number;
 	emailsSent: number;
 	marginalCents: number;
 	marginalPerEngagementCents: number | null;
@@ -51,7 +53,7 @@ export type UnitCost = {
 	practices: PracticeCost[];
 };
 
-export type PracticeTotal = Pick<PracticeCost, 'eligibilityChecks' | 'claimSubmissions' | 'emailsSent'>;
+export type PracticeTotal = Pick<PracticeCost, 'eligibilityChecks' | 'claimSubmissions' | 'eras' | 'emailsSent'>;
 
 export type CostLineAnswers = { month: string; vendor: string; kind: CostKind | undefined; amount: string; note: string };
 
@@ -85,11 +87,12 @@ export function withoutLabel(lines: CostLine[]): string {
  * What the Practices not for testing add up to.
  */
 export function practiceTotal(practices: PracticeCost[]): PracticeTotal {
-	const total = { eligibilityChecks: 0, claimSubmissions: 0, emailsSent: 0 };
+	const total = { eligibilityChecks: 0, claimSubmissions: 0, eras: 0, emailsSent: 0 };
 	for (const practice of practices) {
 		if (practice.forTesting) continue;
 		total.eligibilityChecks += practice.eligibilityChecks;
 		total.claimSubmissions += practice.claimSubmissions;
+			total.eras += practice.eras;
 		total.emailsSent += practice.emailsSent;
 	}
 	return total;

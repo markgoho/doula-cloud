@@ -33,6 +33,7 @@ const practice = (isTesting: boolean) => ({
 	creditsSpent: 1,
 	eligibilityChecks: 2,
 	claimSubmissions: 3,
+	eras: 5,
 	emailsSent: 4,
 	marginalCents: 5,
 	marginalPerEngagementCents: 5
@@ -99,6 +100,7 @@ describe('how a figure is worded', () => {
 		expect(practiceTotal([practice(false), practice(false), practice(true)])).toEqual({
 			eligibilityChecks: 4,
 			claimSubmissions: 6,
+			eras: 10,
 			emailsSent: 8
 		});
 	});
