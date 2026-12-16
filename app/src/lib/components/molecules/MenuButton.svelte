@@ -170,7 +170,7 @@
 			border: 0;
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-bright);
-			box-shadow: 0 var(--space-1) var(--space-4) color-mix(in oklch, var(--color-on-surface) 14%, transparent);
+			box-shadow: 0 var(--space-1) var(--space-4) color-mix(in oklch, var(--color-scrim) 14%, transparent);
 			color: var(--color-on-surface);
 			font-family: var(--font-family-base);
 
