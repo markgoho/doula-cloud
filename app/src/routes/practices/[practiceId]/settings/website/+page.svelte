@@ -560,7 +560,7 @@
 		<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
 		<form onsubmit={handleContinue} novalidate>
 			<FormPage
-				title="Your website"
+				title="Website"
 				isTitleFocused={hasMoved}
 				{intro}
 				errorSummary={summaryErrors.length > 0 ? errorSummary : undefined}
@@ -594,7 +594,7 @@
 		/>
 	{:else}
 		<FormPage
-			title="Your website"
+			title="Website"
 			isTitleFocused={hasMoved}
 			fieldsets={[
 				{ content: savedFailure },
@@ -605,5 +605,5 @@
 		/>
 	{/if}
 {:else}
-	<FormPage title="Your website" read={site.frame('Loading your website settings')} fieldsets={[]} />
+	<FormPage title="Website" read={site.frame('Loading your website settings')} fieldsets={[]} />
 {/if}

@@ -1,5 +1,5 @@
 /*
- * #3470: the list of enrollment tasks, the Practice's on Billing setup and a
+ * #3470: the list of enrollment tasks, the Practice's on Claims and a
  * doula's own on her account.
  */
 import { page as testPage } from 'vitest/browser';

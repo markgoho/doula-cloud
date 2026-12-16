@@ -38,6 +38,8 @@ export type SettingKey =
 	| 'timezone'
 	| 'clientFields'
 	| 'planTemplates'
+	| 'carePlan'
+	| 'birthPlan'
 	| 'contractTemplate'
 	| 'onCall'
 	| 'gettingPaid'
@@ -71,6 +73,8 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 	// plans/mount.go: OwnerOnly (#1407). Every Staff role reads them
 	// (ADR-0008); only an Owner changes them (#2244).
 	planTemplates: isOwner,
+	carePlan: isOwner,
+	birthPlan: isOwner,
 	// contracts/mount.go: OwnerOnly.
 	contractTemplate: isOwner,
 	// oncall/mount.go: OwnerAndAdmin.
@@ -95,6 +99,21 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 };
 
 /**
+The settings a Staff member who may change none is still shown, to read:
+every Staff role reads the templates (ADR-0008).
+*/
+export const READ_ONLY_SETTINGS: readonly SettingKey[] = ['carePlan', 'birthPlan', 'contractTemplate'];
+
+/**
+The settings a caller is shown: the ones she may change, and where she may
+change none, the templates she may read (#2244).
+*/
+export function shownSettings(session: Session): readonly SettingKey[] {
+	const changeable = (Object.keys(MAY_CHANGE) as SettingKey[]).filter((key) => key !== 'planTemplates' && MAY_CHANGE[key](session));
+	return changeable.length > 0 ? changeable : READ_ONLY_SETTINGS;
+}
+
+/**
 One setting's value. `href` makes the value a link: a web address.
 */
 export interface SettingValue {
@@ -108,6 +127,12 @@ export interface SettingValue {
  * shown the setting at all.
  */
 export type SettingsSummary = Partial<Record<SettingKey, SettingValue | 'unavailable'>>;
+
+/**
+The API's pool is four connections an instance, so the values are read three
+at a time rather than all at once.
+*/
+const READ_CONCURRENCY = 3;
 
 function count(n: number, noun: string, plural = `${noun}s`): string {
 	return `${n} ${n === 1 ? noun : plural}`;
@@ -135,10 +160,6 @@ export function questionsValue(n: number): string {
 	return n === 0 ? 'No questions yet' : count(n, 'question');
 }
 
-export function planTemplatesValue(careFields: readonly PlanField[], birthFields: readonly PlanField[]): string {
-	return `Care Plan: ${questionsValue(questionCount(careFields))}. Birth Plan: ${questionsValue(questionCount(birthFields))}.`;
-}
-
 export function onCallValue(settings: OnCallSettings): string {
 	const start =
 		settings.startRule === 'gestational_week'
@@ -151,8 +172,11 @@ const KIND_NAMES: Readonly<Record<Rate['kind'], string>> = { birth: 'Birth', pos
 
 export function ratesValue(rates: readonly Rate[]): string {
 	return rates
-		.map((rate) => `${KIND_NAMES[rate.kind]}: ${rate.amountCents === null ? 'no rate' : formatAmount(rate.amountCents)}`)
-		.join('. ');
+		.map((rate, index) => {
+			const kind = index === 0 ? KIND_NAMES[rate.kind] : KIND_NAMES[rate.kind].toLowerCase();
+			return `${kind} ${rate.amountCents === null ? 'none' : formatAmount(rate.amountCents)}`;
+		})
+		.join(', ');
 }
 
 export function blockedAddressesValue(n: number): string {
@@ -173,12 +197,11 @@ async function read(load: () => Promise<SettingValue | string>): Promise<Setting
  * name comes off the session and the export and deletion rows have no
  * value to read, so none of the three is here.
  */
-export async function loadSettingsSummary(
+function settingReads(
 	fetcher: Fetcher,
-	practiceId: string,
-	session: Session
-): Promise<SettingsSummary> {
-	const reads: Partial<Record<SettingKey, () => Promise<SettingValue | string>>> = {
+	practiceId: string
+): Partial<Record<SettingKey, () => Promise<SettingValue | string>>> {
+	return {
 		website: async () => websiteValue(await loadWebsite(fetcher, practiceId)),
 		requestLink: async () => requestLinkValue(await loadRequestLink(fetcher, practiceId)),
 		timezone: async () => {
@@ -189,12 +212,13 @@ export async function loadSettingsSummary(
 			const { fields } = await loadClientFieldTemplate(fetcher, practiceId);
 			return questionsValue(questionCount(fields.filter((field) => !field.archived)));
 		},
-		planTemplates: async () => {
-			const [care, birth] = await Promise.all([
-				loadPlanTemplate(fetcher, practiceId, 'care_plan'),
-				loadPlanTemplate(fetcher, practiceId, 'birth_plan')
-			]);
-			return planTemplatesValue(care.fields, birth.fields);
+		carePlan: async () => {
+			const { fields } = await loadPlanTemplate(fetcher, practiceId, 'care_plan');
+			return questionsValue(questionCount(fields));
+		},
+		birthPlan: async () => {
+			const { fields } = await loadPlanTemplate(fetcher, practiceId, 'birth_plan');
+			return questionsValue(questionCount(fields));
 		},
 		contractTemplate: async () => {
 			const { prose } = await loadContractTemplate(fetcher, practiceId);
@@ -224,8 +248,38 @@ export async function loadSettingsSummary(
 			return blockedAddressesValue(suppressions.length);
 		}
 	};
+}
 
-	const shown = (Object.keys(reads) as SettingKey[]).filter((key) => MAY_CHANGE[key](session));
-	const values = await Promise.all(shown.map((key) => read(reads[key]!)));
-	return Object.fromEntries(shown.map((key, index) => [key, values[index]]));
+/**
+One setting's value, read again: the Settings list draws it again after the
+panel beside it saved.
+*/
+export async function loadSettingValue(
+	fetcher: Fetcher,
+	practiceId: string,
+	key: SettingKey
+): Promise<SettingValue | 'unavailable' | undefined> {
+	const load = settingReads(fetcher, practiceId)[key];
+	return load === undefined ? undefined : read(load);
+}
+
+export async function loadSettingsSummary(
+	fetcher: Fetcher,
+	practiceId: string,
+	session: Session,
+	onValue?: (key: SettingKey, value: SettingValue | 'unavailable') => void
+): Promise<SettingsSummary> {
+	const reads = settingReads(fetcher, practiceId);
+	const shown = shownSettings(session).filter((key) => reads[key] !== undefined);
+	const summary: SettingsSummary = {};
+	const queue = [...shown];
+	async function worker() {
+		for (let key = queue.shift(); key !== undefined; key = queue.shift()) {
+			const value = await read(reads[key]!);
+			summary[key] = value;
+			onValue?.(key, value);
+		}
+	}
+	await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, shown.length) }, worker));
+	return summary;
 }

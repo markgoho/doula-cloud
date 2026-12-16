@@ -168,7 +168,7 @@
 {/snippet}
 
 <FormPage
-	title="Client Fields"
+	title="Practice questions"
 	{intro}
 	{outcome}
 	fieldsets={archivedRows.length > 0 ? [{ content: list }, { content: archived }] : [{ content: list }]}

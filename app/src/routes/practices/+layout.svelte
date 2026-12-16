@@ -146,14 +146,7 @@
 				? [practiceOwn('Offers', resolve('/practices/[practiceId]/offers', { practiceId }), 'handshake')]
 				: []),
 			...(isAdmin
-				? [
-						practiceOwn('Staff', resolve('/practices/[practiceId]/staff', { practiceId }), 'identification-card'),
-						// Labeled Credits, not Billing (#256): the route stays
-						// `/billing` on purpose (ADR-0032), and `GET .../billing`
-						// is `ownerAndAdmin` (the Credit balance is Owner and
-						// Admin only, ADR-0008).
-						practiceOwn('Credits', resolve('/practices/[practiceId]/billing', { practiceId }), 'coins')
-					]
+				? [practiceOwn('Staff', resolve('/practices/[practiceId]/staff', { practiceId }), 'identification-card')]
 				: []),
 			practiceOwn('Settings', resolve('/practices/[practiceId]/settings', { practiceId }), 'gear')
 		];
@@ -172,8 +165,8 @@
 		/*
 		 * #2183 (TB-G10): a Practice with no Client yet is offered only the
 		 * sections that hold something before one exists -- Overview,
-		 * Credits (what a Credit costs, TB-G2), Staff (the roster, TB-G7)
-		 * and Settings (the setup and the exit acts, TB-G5). The six that
+		 * Staff (the roster, TB-G7) and Settings (the setup, the Credits
+		 * and the exit acts, TB-G2, TB-G5). The six that
 		 * list the Practice's work with Clients would each open an empty
 		 * list, and with them the first screen offered thirteen decisions
 		 * against a budget of five (the top bar's destinations and the one

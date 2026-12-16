@@ -197,7 +197,7 @@
 	<FormPage
 		{title}
 		{backHref}
-		backLabel={canReassign ? 'Billing setup' : 'Your account'}
+		backLabel={canReassign ? 'Claims' : 'Your account'}
 		{intro}
 		fieldsets={[
 			{ content: instructions },

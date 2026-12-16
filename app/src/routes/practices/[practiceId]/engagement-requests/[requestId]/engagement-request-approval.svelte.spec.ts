@@ -219,7 +219,7 @@ describe('the approval screen', () => {
 
 		await expect.element(testPage.getByRole('link', { name: 'Buy credits' })).toHaveAttribute(
 			'href',
-			`/practices/${practiceId}/billing`
+			`/practices/${practiceId}/settings/credits`
 		);
 		// The Notice already says there is nothing to spend -- the negative
 		// arithmetic behind it never reaches the screen (#1235).
@@ -249,7 +249,7 @@ describe('the approval screen', () => {
 
 			await approve();
 
-			await expectFocusedRefusal(creditRefusal, `/practices/${practiceId}/billing`);
+			await expectFocusedRefusal(creditRefusal, `/practices/${practiceId}/settings/credits`);
 			// Said once: the notice the screen opened with gives way to the
 			// summary, and no stale "Balance after" stays beside it.
 			expect(testPage.getByText("There are no Credits left on this Practice's balance.").elements()).toHaveLength(0);

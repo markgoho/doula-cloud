@@ -1,5 +1,5 @@
 /*
- * The Settings index, as the continuum check sees it (#595, #2028).
+ * The Settings list, as the continuum check sees it (#595, #2028).
  *
  * Four headed groups of summary rows, each with the setting's current
  * value, and deletion set apart. A row is drawn only for someone who may
@@ -27,7 +27,7 @@ import type { PracticeWebsite } from '#lib/website.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { billing as billingDetails } from './billing-details/page.fixture.js';
 import { agreement as claimsAgreement } from './billing-setup/page.fixture.js';
-import Page from './+page.svelte';
+import Page from './SettingsShell.svelte';
 
 export const pageUrl =
 	'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake';
@@ -105,17 +105,17 @@ export function respond(path: string): Response {
 }
 
 export const asDoula: RouteVariant = {
-	name: 'The Settings index, as a Doula',
+	name: 'The Settings list, as a Doula',
 	pageData: practiceSession(['doula'])
 };
 
 export const ownerWithoutSecondFactor: RouteVariant = {
-	name: 'The Settings index, as an Owner with no second factor',
+	name: 'The Settings list, as an Owner with no second factor',
 	pageData: practiceSession(['owner'], { secondFactor: false })
 };
 
 export const fixture: RouteFixture = {
-	name: 'The Settings index, as an Owner',
+	name: 'The Settings list, as an Owner',
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/settings',

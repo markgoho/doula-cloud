@@ -21,9 +21,8 @@ test('Practice Owner can view the seeded contract template and edit/save it', as
 	// Through Settings, which is where these screens live now that the
 	// shell's six-item nav replaced the temporary header of links (#452).
 	await page.getByRole('link', { name: 'Settings' }).first().click();
-	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings$`));
-	// The index is rows of links: the row is the way in.
-	await page.getByRole('main').getByRole('link', { name: /^Contract Template/ }).click();
+	// The list is rows of links beside a panel: the row is the way in.
+	await page.getByRole('main').getByRole('link', { name: /^Contract/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/contract-template$`));
 
 	// Seeded default prose renders.
@@ -51,7 +50,7 @@ test('Practice Owner can view the seeded contract template and edit/save it', as
 	await page.goBack();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings$`));
 	// The index is rows of links: the row is the way in.
-	await page.getByRole('main').getByRole('link', { name: /^Contract Template/ }).click();
+	await page.getByRole('main').getByRole('link', { name: /^Contract/ }).click();
 	await expect(page.getByLabel('Contract template prose')).toHaveValue(
 		'Updated agreement with {{client_name}}'
 	);

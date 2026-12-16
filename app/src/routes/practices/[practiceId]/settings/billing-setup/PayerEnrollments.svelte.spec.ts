@@ -1,5 +1,5 @@
 /*
- * #3469: the Payer enrollments section of Billing setup.
+ * #3469: the Payer enrollments section of Claims.
  */
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -70,7 +70,7 @@ describe('Payer enrollments', () => {
 	it('shows the refusal where the Owner is looking', async () => {
 		await setup();
 		apiFetchWithSession.mockResolvedValueOnce(
-			jsonResponse({ code: 'CLAIMS_AGREEMENT_REQUIRED', message: 'Only an Owner can accept the business associate agreement. Ask an Owner to open Billing setup in Settings and accept it' }, 409)
+			jsonResponse({ code: 'CLAIMS_AGREEMENT_REQUIRED', message: 'Only an Owner can accept the business associate agreement. Ask an Owner to open Claims in Settings and accept it' }, 409)
 		);
 
 		await testPage.getByLabelText('Payer to enroll with').selectOptions('mmc-ny-fidelis');

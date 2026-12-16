@@ -49,6 +49,6 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/practices/practice-1/settings/contract-template',
 	respond: () => jsonResponse(template),
 	pageData: practiceSession(['owner']),
-	readyText: 'Contract Template',
+	readyText: 'Contract',
 	variants: [nonOwner, noClientYet]
 };

@@ -360,21 +360,21 @@ describe('cardPaymentsWait and cardPaymentsRefusal', () => {
 	const admin = { isOwner: false, isOwnerOrAdmin: true };
 	const doula = { isOwner: false, isOwnerOrAdmin: false };
 
-	it('asks the Owner to connect Stripe on Getting paid', () => {
+	it('asks the Owner to connect Stripe in Settings', () => {
 		expect(cardPaymentsWait(owner)).toEqual({
 			message: 'Clients cannot pay you by card yet. To take card payments, connect Stripe.',
-			linkLabel: 'Connect Stripe on Getting paid'
+			linkLabel: 'Connect Stripe in Settings'
 		});
-		expect(cardPaymentsRefusal(owner)).toBe('Connect Stripe on Getting paid before Clients can pay by card');
+		expect(cardPaymentsRefusal(owner)).toBe('Connect Stripe in Settings before Clients can pay by card');
 	});
 
-	it('tells an Admin who connects it, and sends her to Getting paid', () => {
+	it('tells an Admin who connects it, and sends her to Settings', () => {
 		expect(cardPaymentsWait(admin)).toEqual({
 			message: 'Clients cannot pay this Practice by card yet. A Practice Owner has to connect Stripe.',
-			linkLabel: 'Go to Getting paid'
+			linkLabel: 'Go to Settings'
 		});
 		expect(cardPaymentsRefusal(admin)).toBe(
-			'A Practice Owner has to connect Stripe on Getting paid before Clients can pay by card'
+			'A Practice Owner has to connect Stripe in Settings before Clients can pay by card'
 		);
 	});
 

@@ -3,7 +3,7 @@ import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
 import { seedFoundingOwner } from './staffSignup';
 
-// Exercises the Credits screen from app/src/routes/practices/[practiceId]/billing end-to-end --
+// Exercises the Credits screen from app/src/routes/practices/[practiceId]/settings/credits end-to-end --
 // billing.ts has its own Vitest coverage, but this is the only test that renders the actual route
 // and hits the real API, proving the signup-bonus grant (#74) surfaces through GetBalanceHandler
 // (#75) and the page.
@@ -14,10 +14,9 @@ test('Staff member can view the signup-bonus balance and ledger history', async 
 	await enterPractice(context, page, staffHeaders, practiceId);
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));
 
-	// The top bar's, not the Overview's quick-link card of the same name,
-	// which is drawn from the first frame too (#2248).
-	await page.getByRole('navigation', { name: 'Practice' }).getByRole('link', { name: 'Credits' }).click();
-	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/billing$`));
+	await page.getByRole('navigation', { name: 'Practice' }).getByRole('link', { name: 'Settings' }).click();
+	await page.getByRole('link', { name: /^Credits/ }).click();
+	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/credits$`));
 
 	// A brand-new Practice's balance is the +3 signup_bonus grant from
 	// staffauth.signup, and nothing else. The cell reads "Welcome

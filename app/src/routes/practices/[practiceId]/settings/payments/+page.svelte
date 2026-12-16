@@ -772,7 +772,7 @@
 
 <FormPage
 	isWide
-	title="Getting paid"
+	title="Stripe and invoices"
 	{intro}
 	{outcome}
 	fieldsets={[{ content: facts }, { content: onboarding }]}

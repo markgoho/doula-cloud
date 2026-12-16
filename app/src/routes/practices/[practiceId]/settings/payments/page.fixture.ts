@@ -133,6 +133,6 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/practices/practice-1/settings/payments',
 	pageData: practiceSession(['owner']),
 	respond: respondWith(status),
-	readyText: 'Getting paid',
+	readyText: 'Stripe and invoices',
 	variants: [asAdmin, asAdminWithNoAccount, asDoula]
 };

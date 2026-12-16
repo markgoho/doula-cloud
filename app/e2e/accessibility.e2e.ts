@@ -713,10 +713,16 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: 'Invoices'
 	},
 	{
-		key: 'practices/[practiceId]/billing',
+		key: 'practices/[practiceId]/settings/credits',
 		archetype: 'C',
-		url: (s) => `/practices/${s.practiceId}/billing`,
-		h1: 'Credits'
+		url: (s) => `/practices/${s.practiceId}/settings/credits`,
+		h1: 'Settings'
+	},
+	{
+		key: 'practices/[practiceId]/settings/export',
+		archetype: 'F',
+		url: (s) => `/practices/${s.practiceId}/settings/export`,
+		h1: 'Settings'
 	},
 	{
 		key: 'practices/[practiceId]/staff',
@@ -923,7 +929,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/payments',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/payments`,
-		h1: 'Getting paid'
+		h1: 'Settings'
 	},
 	// #2046: Getting paid's payment terms, a question page of its own.
 	{
@@ -936,7 +942,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/contract-template',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/contract-template`,
-		h1: 'Contract Template'
+		h1: 'Settings'
 	},
 	// #966: scanned with no rate set at all, the state every fresh
 	// Practice actually starts in and the one its own AC names as
@@ -947,13 +953,13 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/rates',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/rates`,
-		h1: 'Rates'
+		h1: 'Settings'
 	},
 	{
 		key: 'practices/[practiceId]/settings/plan-templates',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/plan-templates`,
-		h1: 'Plan Templates'
+		h1: 'Settings'
 	},
 	// #2193: "Add a question" asks the kind of answer on a page of its own,
 	// then opens the new question on its own page. A question not yet
@@ -978,20 +984,20 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/website',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/website`,
-		h1: 'Your website'
+		h1: 'Settings'
 	},
 	// #3174: the request link's switch and status, as the Owner who signs in.
 	{
 		key: 'practices/[practiceId]/settings/request-link',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/request-link`,
-		h1: 'Request link'
+		h1: 'Settings'
 	},
 	{
 		key: 'practices/[practiceId]/settings/client-fields',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/client-fields`,
-		h1: 'Client Fields'
+		h1: 'Settings'
 	},
 	// #2193: the Client Fields' own kind and question pages, as above.
 	{
@@ -1014,7 +1020,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/delete',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/delete`,
-		h1: 'Delete this Practice'
+		h1: 'Settings'
 	},
 	{
 		// #894: archetype F by shape, like the settings screens above
@@ -1028,7 +1034,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/mfa',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/mfa`,
-		h1: 'Two-factor authentication'
+		h1: 'Settings'
 	},
 	{
 		// Scoped to the person, not this Practice (#437), so it sits
@@ -1090,31 +1096,31 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/blocked-addresses',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/blocked-addresses`,
-		h1: 'Blocked email addresses'
+		h1: 'Settings'
 	},
 	{
 		key: 'practices/[practiceId]/settings/name',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/name`,
-		h1: 'Practice name'
+		h1: 'Settings'
 	},
 	{
 		key: 'practices/[practiceId]/settings/on-call',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/on-call`,
-		h1: 'On-call rule'
+		h1: 'Settings'
 	},
 	{
 		key: 'practices/[practiceId]/settings/timezone',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/timezone`,
-		h1: 'Timezone'
+		h1: 'Settings'
 	},
 	{
 		key: 'practices/[practiceId]/settings/billing-details',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/billing-details`,
-		h1: 'Billing details'
+		h1: 'Settings'
 	},
 	{
 		key: 'practices/[practiceId]/staff/[staffId]/program-enrollments',
@@ -1126,7 +1132,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/billing-setup',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/billing-setup`,
-		h1: 'Billing setup'
+		h1: 'Settings'
 	},
 	{
 		key: 'practices/[practiceId]/clients/[clientId]/details/email',
@@ -1252,20 +1258,20 @@ const NO_SECOND_FACTOR_ROUTES: SeededRoute<StaffSeed>[] = [
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings`,
 		h1: 'Settings',
-		reach: (page) => expect(page.getByRole('link', { name: /Export this Practice's data.*Needs two-factor authentication/ })).toBeVisible()
+		reach: (page) => expect(page.getByRole('link', { name: /Download your data.*Needs two-factor/ })).toBeVisible()
 	},
 	{
 		key: 'practices/[practiceId]/settings/delete (no second factor)',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/delete`,
-		h1: 'Delete this Practice',
+		h1: 'Settings',
 		reach: awaitSecondFactorNeeded
 	},
 	{
 		key: 'practices/[practiceId]/settings/mfa (no second factor)',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/mfa`,
-		h1: 'Two-factor authentication',
+		h1: 'Settings',
 		reach: awaitSecondFactorNeeded
 	}
 ];

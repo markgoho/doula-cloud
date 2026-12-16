@@ -86,6 +86,6 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/practices/practice-1/settings/plan-templates',
 	pageData: practiceSession(['owner']),
 	respond,
-	readyText: 'Plan Templates',
+	readyText: 'Care Plan',
 	variants: [asDoula]
 };

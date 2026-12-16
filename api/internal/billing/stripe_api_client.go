@@ -177,8 +177,8 @@ func (c *StripeAPIClient) CreateCheckoutSession(ctx context.Context, req Checkou
 		CustomerUpdate: &stripe.CheckoutSessionCreateCustomerUpdateParams{
 			Address: stripe.String("auto"),
 		},
-		SuccessURL: stripe.String(c.appBaseURL + "/practices/" + req.PracticeID + "/billing?checkout=success"),
-		CancelURL:  stripe.String(c.appBaseURL + "/practices/" + req.PracticeID + "/billing?checkout=canceled"),
+		SuccessURL: stripe.String(c.appBaseURL + "/practices/" + req.PracticeID + "/settings/credits?checkout=success"),
+		CancelURL:  stripe.String(c.appBaseURL + "/practices/" + req.PracticeID + "/settings/credits?checkout=canceled"),
 		PaymentIntentData: &stripe.CheckoutSessionCreatePaymentIntentDataParams{
 			Metadata: map[string]string{metadataPracticeID: req.PracticeID},
 		},

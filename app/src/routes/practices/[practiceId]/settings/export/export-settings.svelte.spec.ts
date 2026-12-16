@@ -1,0 +1,39 @@
+import { page as testPage } from 'vitest/browser';
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import Page from './+page.svelte';
+import { toPageState } from '../../../../routeFixture.js';
+import { asDoula, fixture, withoutSecondFactor } from './page.fixture.js';
+import { pageState } from '#testing/routePage.js';
+
+vi.mock('$app/state', () => import('#testing/routePage.js'));
+vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '' }));
+
+async function setup(variant: Partial<typeof fixture> = {}) {
+	Object.assign(pageState, toPageState({ ...fixture, ...variant }));
+	await render(Page, {});
+}
+
+describe('Download your data', () => {
+	it('gives an Owner a download from the BFF', async () => {
+		await setup();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Download' }))
+			.toHaveAttribute('href', '/api/practices/practice-1/export');
+	});
+
+	it('tells an Owner with no second factor what the download needs, in place of it', async () => {
+		await setup(withoutSecondFactor);
+
+		await expect.element(testPage.getByText(/You need two-factor authentication/)).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'Download' }).query()).toBeNull();
+	});
+
+	it('tells anyone else only an Owner can', async () => {
+		await setup(asDoula);
+
+		await expect.element(testPage.getByText("Only a Practice Owner can download this Practice's data.")).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'Download' }).query()).toBeNull();
+	});
+});

@@ -1,5 +1,5 @@
 /**
- * A Practice's Payer enrollments (#3469): what Billing setup reads and the two
+ * A Practice's Payer enrollments (#3469): what Claims reads and the two
  * acts it offers. See api/internal/payerenrollment.
  */
 import type { Fetcher } from './fetcher.js';

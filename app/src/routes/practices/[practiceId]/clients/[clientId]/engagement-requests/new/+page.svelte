@@ -189,7 +189,7 @@
 	}
 
 	function billingHref(): string {
-		return resolve('/practices/[practiceId]/billing', { practiceId: page.params.practiceId! });
+		return resolve('/practices/[practiceId]/settings/credits', { practiceId: page.params.practiceId! });
 	}
 
 	function draftKey(): string {

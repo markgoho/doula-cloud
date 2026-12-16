@@ -441,7 +441,7 @@ describe('the Engagement Request screen', () => {
 			await testPage.getByLabelText('No Doula yet').click();
 			await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
-			await expectFocusedRefusal(creditRefusal, `/practices/${practiceId}/billing`);
+			await expectFocusedRefusal(creditRefusal, `/practices/${practiceId}/settings/credits`);
 			// Said once: the notice the form opened with gives way to the
 			// summary, and the stale "After this, it has 2." sentence goes.
 			expect(testPage.getByText("There are no credits left on this Practice's balance.").elements()).toHaveLength(0);

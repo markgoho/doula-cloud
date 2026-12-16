@@ -250,7 +250,8 @@ const fixtures = new Map(
  * with the app.
  */
 const UNSWEPT_ON = '#595';
-const UNSWEPT: readonly string[] = [];
+// The old Credits address draws nothing: its load redirects (#3617).
+const UNSWEPT: readonly string[] = ['practices/[practiceId]/billing'];
 
 /*
  * Known-broken today, named rather than suppressed -- the same shape and

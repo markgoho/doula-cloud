@@ -1,7 +1,7 @@
 <script lang="ts">
 	/*
 	 * The clearinghouse's tasks that need a person (#3470, spec #3461): on
-	 * Billing setup every task the Practice has, on a doula's own account the
+	 * Claims every task the Practice has, on a doula's own account the
 	 * ones that are hers. Each opens its own page, which holds the
 	 * clearinghouse's instructions, the form and the upload. The BFF answers
 	 * only what the caller may read, so the screen draws no gate of its own.
@@ -21,7 +21,7 @@
 		practiceId: string;
 		timezone: string;
 		/**
-		 * Whose tasks to list. Unset lists the Practice's, for Billing setup.
+		 * Whose tasks to list. Unset lists the Practice's, for Claims.
 		 */
 		staffId?: string;
 	}

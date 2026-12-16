@@ -1,6 +1,6 @@
 <script lang="ts">
 	/*
-	 * Billing setup's doulas-by-programs grid (#3468, spec #3461): one row
+	 * Claims' doulas-by-programs grid (#3468, spec #3461): one row
 	 * per doula, one column per program or plan, and in each cell whether
 	 * she can be billed to it or what stands in the way. The reasons are the
 	 * server's, so this grid and the check before a claim agree. A solo

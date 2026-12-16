@@ -922,11 +922,11 @@ export function cardPaymentsWait(reader: CardPaymentsReader): { message: string;
 	if (reader.isOwner) {
 		return {
 			message: 'Clients cannot pay you by card yet. To take card payments, connect Stripe.',
-			linkLabel: 'Connect Stripe on Getting paid'
+			linkLabel: 'Connect Stripe in Settings'
 		};
 	}
 	const message = 'Clients cannot pay this Practice by card yet. A Practice Owner has to connect Stripe.';
-	return reader.isOwnerOrAdmin ? { message, linkLabel: 'Go to Getting paid' } : { message };
+	return reader.isOwnerOrAdmin ? { message, linkLabel: 'Go to Settings' } : { message };
 }
 
 /** The error summary's entry when the first Invoice's billing-mode
@@ -934,9 +934,9 @@ export function cardPaymentsWait(reader: CardPaymentsReader): { message: string;
  * (#2200). The entry links to Getting paid for a reader who can open it,
  * so the words name the place. */
 export function cardPaymentsRefusal(reader: CardPaymentsReader): string {
-	if (reader.isOwner) return 'Connect Stripe on Getting paid before Clients can pay by card';
+	if (reader.isOwner) return 'Connect Stripe in Settings before Clients can pay by card';
 	if (reader.isOwnerOrAdmin) {
-		return 'A Practice Owner has to connect Stripe on Getting paid before Clients can pay by card';
+		return 'A Practice Owner has to connect Stripe in Settings before Clients can pay by card';
 	}
 	return 'A Practice Owner has to connect Stripe before Clients can pay by card';
 }
