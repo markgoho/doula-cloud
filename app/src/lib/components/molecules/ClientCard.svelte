@@ -17,8 +17,13 @@
 	interface Properties {
 		href: string;
 		name: string;
-		line: string;
+		line?: string;
 		visit?: string;
+		/**
+		 * One more quiet line, such as what a search matched on.
+		 */
+		note?: string;
+		onOpen?: () => void;
 		doulas?: readonly CardDoula[];
 		status?: Status;
 		/**
@@ -28,9 +33,10 @@
 		linkId?: string;
 	}
 
-	let { href, name, line, visit, doulas = [], status, clientId, linkId }: Properties = $props();
+	let { href, name, line, visit, note, onOpen, doulas = [], status, clientId, linkId }: Properties = $props();
 
 	const uid = $props.id();
+	const hasFacts = $derived(Boolean(line || visit || note) || doulas.length > 0);
 	const parts = $derived(name.trim().split(/\s+/));
 	const firstName = $derived(parts[0]!);
 	const lastName = $derived(parts.length > 1 ? parts.at(-1)! : '');
@@ -39,25 +45,30 @@
 <div class="card">
 	<Avatar {firstName} {lastName} size="lg" personId={clientId} />
 	<div class="body">
-		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the card stretches its one link over itself with the anchor's own ::after, which the Link atom does not draw -->
-		<a id={linkId} {href} class="name" aria-describedby="{uid}-facts"><span>{name}</span></a>
-		<div id="{uid}-facts" class="facts">
-			<span class="line">{line}</span>
-			{#if visit}
-				<span class="visit"><Icon name="calendar-blank" size={16} /><span>{visit}</span></span>
-			{/if}
-			{#if doulas.length > 0}
-				<span class="doulas">
-					<span class="faces" aria-hidden="true">
-						{#each doulas as doula (doula.id)}<Avatar firstName={doula.firstName} lastName={doula.lastName} size="xs" personId={doula.id} />{/each}
-					</span>
-					<span aria-hidden="true">{doulas.map((doula) => doula.firstName).join(', ')}</span>
-					<span class="visually-hidden">{doulas.map((doula) => doula.name).join(', ')}</span>
-				</span>
+		<div class="head">
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the card stretches its one link over itself with the anchor's own ::after, which the Link atom does not draw -->
+			<a id={linkId} {href} onclick={onOpen} class="name" aria-describedby={hasFacts ? `${uid}-facts` : undefined}><span>{name}</span></a>
+			{#if status}
+				<Badge label={status.label} variant={status.variant} />
 			{/if}
 		</div>
-		{#if status}
-			<span class="status"><Badge label={status.label} variant={status.variant} /></span>
+		{#if hasFacts}
+			<div id="{uid}-facts" class="facts">
+				{#if line}<span class="line">{line}</span>{/if}
+				{#if note}<span class="note">{note}</span>{/if}
+				{#if visit}
+					<span class="visit"><Icon name="calendar-blank" size={16} /><span>{visit}</span></span>
+				{/if}
+				{#if doulas.length > 0}
+					<span class="doulas">
+						<span class="faces" aria-hidden="true">
+							{#each doulas as doula (doula.id)}<Avatar firstName={doula.firstName} lastName={doula.lastName} size="xs" personId={doula.id} />{/each}
+						</span>
+						<span aria-hidden="true">{doulas.map((doula) => doula.firstName).join(', ')}</span>
+						<span class="visually-hidden">{doulas.map((doula) => doula.name).join(', ')}</span>
+					</span>
+				{/if}
+			</div>
 		{/if}
 	</div>
 </div>
@@ -88,8 +99,16 @@
 		.body {
 			display: grid;
 			gap: var(--space-1);
-			justify-items: start;
+			flex: 1;
 			min-inline-size: 0;
+		}
+
+		.head {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--space-1) var(--space-3);
 		}
 
 		.name {
@@ -131,8 +150,5 @@
 			gap: var(--space-1);
 		}
 
-		.status {
-			margin-block-start: var(--space-2);
-		}
 	}
 </style>

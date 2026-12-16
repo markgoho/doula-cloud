@@ -583,18 +583,13 @@
 {/snippet}
 
 {#snippet actions()}
-	<div class="actions-row">
-		{#if hasAnyClient === undefined}
-			<span class="reserve" aria-hidden="true" inert>
-				<Link href={searchHref()} label="Add a Client" variant="start" />
-			</span>
-		{:else}
-			<Link href={hasAnyClient ? searchHref() : startHref(page.params.practiceId!, 'clients')} label="Add a Client" variant="start" />
-		{/if}
-		{#if isExportDrawn}
-			{@render downloadControl()}
-		{/if}
-	</div>
+	{#if hasAnyClient === undefined}
+		<span class="reserve" aria-hidden="true" inert>
+			<Link href={searchHref()} label="Add a Client" variant="start" />
+		</span>
+	{:else}
+		<Link href={hasAnyClient ? searchHref() : startHref(page.params.practiceId!, 'clients')} label="Add a Client" variant="start" />
+	{/if}
 {/snippet}
 
 {#snippet alsoShow()}
@@ -614,44 +609,39 @@
 			{#if isShowingNeeds}<input type="hidden" name="needs" value="true" />{/if}
 			{#if isShowingPast}<input type="hidden" name="care" value="past" />{/if}
 			<!-- eslint-enable svelte/no-restricted-html-elements -->
-			<div class="pills" role="group" aria-label="Which Clients">
-				{#each pills as pill (pill.label)}
-					<Link href={pill.href} label={pill.label} variant="chip" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
-				{/each}
-				{#if isDoulaFilterDrawn}
-					<Select
-						pill
-						ariaLabel="Doula"
-						name="doula"
-						options={doulaOptions}
-						value={appliedDoula}
-						disabled={!isRosterLanded}
-						onChange={chooseDoula}
-					/>
-				{/if}
-			</div>
-			<div class="search" bind:this={nameField}>
-				{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' })}
-					<LabeledField label="Name" width={20}>
-						{#snippet children({ id, describedBy, invalid, width })}
-							<TextInput
-								{id}
-								{describedBy}
-								{invalid}
-								{width}
-								type="search"
-								maxlength={100}
-								autocomplete="off"
-								value={draftName}
-								onInput={(value) => {
-									touched.push('name');
-									draftName = value;
-								}}
-							/>
-						{/snippet}
-					</LabeledField>
-					<Button label="Search" type="submit" variant="secondary" loading={isApplying} />
-				{/if}
+			<div class="tools">
+				<div class="search" bind:this={nameField}>
+					{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' })}
+						<TextInput
+							pill
+							ariaLabel="Find a Client"
+							type="search"
+							maxlength={100}
+							autocomplete="off"
+							value={draftName}
+							onInput={(value) => {
+								touched.push('name');
+								draftName = value;
+							}}
+						/>
+					{/if}
+				</div>
+				<div class="pills" role="group" aria-label="Which Clients">
+					{#each pills as pill (pill.label)}
+						<Link href={pill.href} label={pill.label} variant="chip" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
+					{/each}
+					{#if isDoulaFilterDrawn}
+						<Select
+							pill
+							ariaLabel="Doula"
+							name="doula"
+							options={doulaOptions}
+							value={appliedDoula}
+							disabled={!isRosterLanded}
+							onChange={chooseDoula}
+						/>
+					{/if}
+				</div>
 			</div>
 			{#if !isContractor}
 				<Details summary={extrasApplied > 0 ? `More filters (${extrasApplied})` : 'More filters'} open={extrasApplied > 0}>
@@ -690,6 +680,9 @@
 							<Button label="Apply" type="submit" loading={isApplying} />
 							{#if extrasApplied > 0 || appliedDoula !== '' || appliedName !== ''}
 								<Link href={clientsPath({ needs: isShowingNeeds, care: isShowingPast ? 'past' : '' })} label="Clear filters" onClick={(event) => pickPill(event, clientsPath({ needs: isShowingNeeds, care: isShowingPast ? 'past' : '' }))} />
+							{/if}
+							{#if isExportDrawn}
+								{@render downloadControl()}
 							{/if}
 						</div>
 					</stack-l>
@@ -748,13 +741,6 @@
 
 <style>
 	@layer components {
-		.actions-row {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-group);
-		}
-
 		.reserve {
 			display: contents;
 			visibility: hidden;
@@ -763,7 +749,13 @@
 		.bar {
 			display: grid;
 			gap: var(--space-related);
-			justify-items: start;
+		}
+
+		.tools {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-2) var(--space-related);
 		}
 
 		.pills {
@@ -774,10 +766,8 @@
 		}
 
 		.search {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: end;
-			gap: var(--space-related);
+			flex: 1 1 calc(16 * var(--digit-width));
+			max-inline-size: calc(26 * var(--digit-width));
 		}
 
 		.search:empty {

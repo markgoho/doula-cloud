@@ -101,6 +101,7 @@
 		question={{ as: 'legend', text: "What is the Client's name?" }}
 		hint="Only the given name is needed to save the record. The rest can be added at any time."
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
+		isInFrame
 	>
 		{#snippet content()}
 			<stack-l space="var(--space-5)">

@@ -25,7 +25,7 @@ func TestCareGroupOf_OpensOnCallAtThePracticesStartWeek(t *testing.T) {
 		"week 38 opens 14 days before":         {day("2026-12-30"), 38, careOnCall},
 		"week 38, 15 days before, is later":    {day("2026-12-31"), 38, careLater},
 		"week 36 opens 28 days before":         {day("2027-01-13"), 36, careOnCall},
-		"a birth with no due date is later":    {day("4000-01-01"), 37, careLater},
+		"a birth with no due date is ongoing":  {day("4000-01-01"), 37, careOngoing},
 		"an ended pregnancy is ongoing":        {day("5009-01-01"), 37, careOngoing},
 		"another open Engagement is ongoing":   {day("9000-01-01"), 37, careOngoing},
 		"a pending Request is not yet in care": {day("9997-01-01"), 37, careNotYet},

@@ -32,7 +32,7 @@ describe('careLine', () => {
 	it('says how far along a birth is and when it is due', () => {
 		const line = careLine(client({ openEngagements: [{ engagementId: 'e', kind: 'birth', engagementStatus: 'active', dueDate: '2026-12-29' }] }), ZONE, NOW);
 
-		expect(line).toBe('38 weeks, due Dec 29, 2026');
+		expect(line).toBe('38 weeks, due Dec 29');
 	});
 
 	it('says only the due day when the birth is further off than forty weeks', () => {
@@ -43,7 +43,7 @@ describe('careLine', () => {
 
 	it('names the kind of care for a postpartum Engagement and for one with no date', () => {
 		expect(careLine(client({ openEngagements: [{ engagementId: 'e', kind: 'postpartum', engagementStatus: 'active' }] }), ZONE, NOW)).toBe('Postpartum');
-		expect(careLine(client({ openEngagements: [{ engagementId: 'e', kind: 'birth', engagementStatus: 'active' }] }), ZONE, NOW)).toBe('In care');
+		expect(careLine(client({ openEngagements: [{ engagementId: 'e', kind: 'birth', engagementStatus: 'active' }] }), ZONE, NOW)).toBe('No due date');
 	});
 
 	it('says how long ago a live birth was, and never calls a loss postpartum', () => {
@@ -51,13 +51,13 @@ describe('careLine', () => {
 		const loss = { ...live, birthOutcome: 'loss' };
 
 		expect(careLine(client({ openEngagements: [live] }), ZONE, NOW)).toMatch(/postpartum/);
-		expect(careLine(client({ openEngagements: [loss] }), ZONE, NOW)).toBe('Ended Nov 30, 2026');
+		expect(careLine(client({ openEngagements: [loss] }), ZONE, NOW)).toBe('Ended Nov 30');
 	});
 
 	it('says what a Client with no Engagement waits on', () => {
 		expect(careLine(client({ pendingRequestKinds: ['birth', 'postpartum'] }), ZONE, NOW)).toBe('Birth and Postpartum request');
-		expect(careLine(client({ careGroup: 'past', pendingRequestKinds: [] }), ZONE, NOW)).toBe('Care ended');
-		expect(careLine(client({ careGroup: 'notYet', pendingRequestKinds: undefined }), ZONE, NOW)).toBe('Not yet in care');
+		expect(careLine(client({ careGroup: 'past', pendingRequestKinds: [] }), ZONE, NOW)).toBeUndefined();
+		expect(careLine(client({ careGroup: 'notYet', pendingRequestKinds: undefined }), ZONE, NOW)).toBeUndefined();
 		expect(careLine(client({ careGroup: 'past', pendingRequestKinds: ['postpartum'] }), ZONE, NOW)).toBe('Postpartum request');
 	});
 });

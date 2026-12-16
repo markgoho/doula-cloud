@@ -222,6 +222,18 @@ describe('QuestionPage.svelte', () => {
 		expect(container.querySelectorAll('nav')).toHaveLength(1);
 	});
 
+	it('in the Staff frame puts nothing above the heading and the Back link after the button', async () => {
+		const { container } = await setup({ isInFrame: true });
+
+		const back = page.getByRole('link', { name: 'Back' });
+		await expect.element(back).toBeVisible();
+		const heading = container.querySelector('h1')!;
+		const button = page.getByText('Continue').element();
+		expect(heading.compareDocumentPosition(back.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(button.compareDocumentPosition(back.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(heading.getBoundingClientRect().top).toBeLessThan(button.getBoundingClientRect().top);
+	});
+
 	it('requires the question, its content and its actions at the type level', () => {
 		// @ts-expect-error -- question, content and actions are required
 		// regions, and this unused directive is what fails `bun run check`

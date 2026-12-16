@@ -107,7 +107,8 @@
 		passwordrules,
 		width,
 		prefix,
-		suffix
+		suffix,
+		pill = false
 	}: {
 		id?: string;
 		value: string;
@@ -220,6 +221,12 @@
 		 */
 		prefix?: string;
 		suffix?: string;
+		/*
+		 * A list's search: a pill with a magnifying glass at its start and
+		 * no label of its own, so it names itself with `ariaLabel`. Sits
+		 * in a filter row beside the pills and the `Select`'s `pill`.
+		 */
+		pill?: boolean;
 	} = $props();
 
 	// Defaults to hidden (#470): a password field starts masked, and only
@@ -253,6 +260,7 @@
 		class:after-prefix={Boolean(prefix)}
 		class:before-end={isPassword || Boolean(suffix)}
 		class:sized={width !== undefined}
+		class:pill
 		style:--input-chars={width}
 		aria-invalid={invalid}
 		aria-describedby={describedBy}
@@ -260,7 +268,12 @@
 	/>
 {/snippet}
 
-{#if isJoined}
+{#if pill}
+	<span class="pill-field">
+		<span class="glass" aria-hidden="true"><Icon name="magnifying-glass" size={20} /></span>
+		{@render field()}
+	</span>
+{:else if isJoined}
 	<span class="joined-field">
 		{#if prefix}
 			<span class="affix prefix" aria-hidden="true">{prefix}</span>
@@ -357,6 +370,29 @@
 		   date box two pixels taller than a text box or a select beside it. */
 		input:is([type='date'], [type='datetime-local'])::-webkit-datetime-edit-fields-wrapper {
 			padding: 0;
+		}
+
+		.pill-field {
+			position: relative;
+			display: block;
+			inline-size: 100%;
+			max-inline-size: var(--measure);
+		}
+
+		.glass {
+			position: absolute;
+			inset-block: 0;
+			inset-inline-start: var(--space-4);
+			display: flex;
+			align-items: center;
+			color: var(--color-on-surface-variant);
+			pointer-events: none;
+		}
+
+		input.pill {
+			padding-inline: calc(var(--space-4) + var(--space-5) + var(--space-2)) var(--space-4);
+			border-color: var(--color-outline-variant);
+			border-radius: var(--radius-pill);
 		}
 
 		.joined-field {

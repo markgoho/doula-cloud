@@ -59,7 +59,7 @@ func TestListHandler_GroupsClientsByWhereCareStandsInOneRun(t *testing.T) {
 	if want := []string{pastDue, inWindow, later, undated, postpartum, request}; !slices.Equal(ids, want) {
 		t.Fatalf("current = %v, want %v", ids, want)
 	}
-	if want := []string{onCall, onCall, dueLater, dueLater, ongoing, notYet}; !slices.Equal(groups, want) {
+	if want := []string{onCall, onCall, dueLater, ongoing, ongoing, notYet}; !slices.Equal(groups, want) {
 		t.Fatalf("current groups = %v, want %v", groups, want)
 	}
 
@@ -67,7 +67,7 @@ func TestListHandler_GroupsClientsByWhereCareStandsInOneRun(t *testing.T) {
 	if want := []string{pastDue, inWindow, later, undated, postpartum, request, noWork, ended}; !slices.Equal(ids, want) {
 		t.Fatalf("everyone = %v, want %v", ids, want)
 	}
-	if want := []string{onCall, onCall, dueLater, dueLater, ongoing, notYet, notYet, past}; !slices.Equal(groups, want) {
+	if want := []string{onCall, onCall, dueLater, ongoing, ongoing, notYet, notYet, past}; !slices.Equal(groups, want) {
 		t.Fatalf("everyone groups = %v, want %v", groups, want)
 	}
 

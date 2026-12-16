@@ -95,6 +95,12 @@
 		 * person meets before there is a Practice around them (ADR-0077).
 		 */
 		isPaneled?: boolean;
+		/**
+		 * Sets the page in the Staff frame: the heading in the row-height
+		 * box every Staff page's heading sits in, and the Back link after
+		 * the button, so nothing stands above the heading.
+		 */
+		isInFrame?: boolean;
 	}
 
 	let {
@@ -109,7 +115,8 @@
 		error,
 		content,
 		actions,
-		isPaneled = false
+		isPaneled = false,
+		isInFrame = false
 	}: Properties = $props();
 
 	const pageId = $props.id();
@@ -155,9 +162,11 @@
 		-->
 		<div class="column">
 			<stack-l space="var(--space-field)">
-				<BackLink href={backHref} />
+				{#if !isInFrame}
+					<BackLink href={backHref} />
+				{/if}
 
-				<div class:panel={isPaneled}>
+				<div class:panel={isPaneled} class:in-frame={isInFrame}>
 				<stack-l space="var(--space-field)">
 				<!-- After the back link and before the question: the back link
 				     is where the reader came from, the journey is where they
@@ -222,7 +231,12 @@
 						</stack-l>
 					{/if}
 
-					<cluster-l space="var(--space-4)" align="center">{@render actions()}</cluster-l>
+					<cluster-l space="var(--space-4)" align="center">
+						{@render actions()}
+						{#if isInFrame}
+							<BackLink href={backHref} />
+						{/if}
+					</cluster-l>
 				</stack-l>
 				</div>
 				</stack-l>
@@ -256,6 +270,12 @@
 			padding: var(--space-6);
 			border-radius: var(--radius-panel);
 			background-color: var(--color-surface-bright);
+		}
+
+		.in-frame h1 {
+			display: flex;
+			align-items: center;
+			min-block-size: var(--start-button-block-size);
 		}
 
 		fieldset {
