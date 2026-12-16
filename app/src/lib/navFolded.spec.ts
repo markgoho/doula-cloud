@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type NavStorage, isNavFolded, rememberNavFolded } from './navFolded.js';
 
+// jscpd:ignore-start -- the same in-memory storage stand-in lastDoor.spec.ts uses, for a different module's own storage type
 function memoryStorage(): NavStorage {
 	const values = new Map<string, string>();
 	return {
@@ -14,6 +15,8 @@ function memoryStorage(): NavStorage {
 function throwingStorage(): NavStorage {
 	throw new Error('Storage is blocked');
 }
+
+// jscpd:ignore-end
 
 describe('navFolded', () => {
 	it('remembers a folded nav and reads it back', () => {
