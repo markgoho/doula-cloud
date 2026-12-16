@@ -25,12 +25,17 @@ var today = time.Date(2027, 3, 20, 16, 0, 0, 0, time.UTC)
 const (
 	listPath = "/claim-payments"
 	nyMedic  = "NEW YORK STATE MEDICAID"
+	nyAlt    = "MEDICAID NY"
+	nyOurs   = "New York Medicaid"
 	mcPlan   = "FIDELIS CARE"
+	unlisted = "not-in-the-rates-file"
+	noName   = "Payer not named"
 )
 
 type env struct {
 	*fixture.Scene
 	counter int
+	payerID string
 }
 
 func newEnv(t *testing.T, staff ...fixture.StaffOption) *env {
@@ -40,7 +45,7 @@ func newEnv(t *testing.T, staff ...fixture.StaffOption) *env {
 	}
 	scene := fixture.NewScene(t, fixture.Routes(func(g *staffauth.GatedRouter, _ *idempotency.Router) { claimmoney.Mount(g) }),
 		fixture.SignedInAs(staff...), fixture.WithEngagement(), fixture.At(today))
-	return &env{Scene: scene}
+	return &env{Scene: scene, payerID: "medicaid-ny"}
 }
 
 func (e *env) list(query string, want int) claimmoney.Response {
@@ -67,8 +72,8 @@ func (e *env) claimOf(practiceID, engagementID, staffID string, expected int) (c
 		`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, '2027-03-10T15:00:00Z') RETURNING id`, engagementID, staffID)
 	e.Exec(`INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
 	                                 procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents)
-	        VALUES ($1, $2, 1, $3, '2027-03-10', 'medicaid-ny', 'medicaid-ny', $4, 'perinatal', 'T1032', 1, '12', 'Z32.2', $5, 'rest-of-state', $6)`,
-		practiceID, versionID, visit, period, staffID, expected)
+	        VALUES ($1, $2, 1, $3, '2027-03-10', $7, 'medicaid-ny', $4, 'perinatal', 'T1032', 1, '12', 'Z32.2', $5, 'rest-of-state', $6)`,
+		practiceID, versionID, visit, period, staffID, expected, e.payerID)
 	return claimID, versionID
 }
 
@@ -107,6 +112,7 @@ func TestList_APaidAndAPartlyPaidClaimShowByPayerAndDayAndTouchNoInvoice(t *test
 	e := newEnv(t)
 	paid := e.seed("TRN-1", nyMedic, "2027-03-18", 9375)
 	part := e.seed("TRN-1", nyMedic, "2027-03-18", 5000)
+	e.payerID = unlisted
 	e.seed("TRN-2", mcPlan, "2027-03-12", 9375)
 	invoices := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM invoices`)
 
@@ -116,7 +122,7 @@ func TestList_APaidAndAPartlyPaidClaimShowByPayerAndDayAndTouchNoInvoice(t *test
 		t.Fatalf("response = %+v", got)
 	}
 	first := got.Deposits[0]
-	if first.TraceNumber != "TRN-1" || first.PayerName != nyMedic || first.PaidOn != "2027-03-18" || first.TotalCents != 14375 || len(first.Claims) != 2 {
+	if first.TraceNumber != "TRN-1" || first.PayerName != nyOurs || first.PaidOn != "2027-03-18" || first.TotalCents != 14375 || len(first.Claims) != 2 {
 		t.Fatalf("newest deposit = %+v", first)
 	}
 	states := map[string]string{}
@@ -129,11 +135,76 @@ func TestList_APaidAndAPartlyPaidClaimShowByPayerAndDayAndTouchNoInvoice(t *test
 	if states[paid] != claimmoney.StatePaid || states[part] != claimmoney.StatePaidInPart {
 		t.Errorf("states = %v", states)
 	}
-	if len(got.Payers) != 2 || got.Payers[0].PayerName != nyMedic || got.Payers[0].TotalCents != 14375 || got.Payers[0].ClaimCount != 2 || got.Payers[1].PayerName != mcPlan {
+	if len(got.Payers) != 2 || got.Payers[0].PayerName != nyOurs || got.Payers[0].TotalCents != 14375 || got.Payers[0].ClaimCount != 2 || got.Payers[1].PayerName != mcPlan {
 		t.Errorf("payers = %+v", got.Payers)
 	}
 	if after := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM invoices`); after != invoices {
 		t.Errorf("invoices changed: %d to %d", invoices, after)
+	}
+}
+
+func TestList_TwoSpellingsOfOnePayerAreOnePayerWithOneTotalAndTheStoredSpellingIsKept(t *testing.T) {
+	e := newEnv(t)
+	e.seed("TRN-1", nyMedic, "2027-03-18", 9375)
+	e.seed("TRN-2", nyAlt, "2027-03-12", 5000)
+	e.payerID = unlisted
+	e.seed("TRN-3", mcPlan, "2027-03-10", 700)
+	e.seed("TRN-4", "", "2027-03-09", 300)
+
+	got := e.list("", http.StatusOK)
+
+	want := []claimmoney.PayerTotal{
+		{PayerName: nyOurs, TotalCents: 14375, ClaimCount: 2},
+		{PayerName: mcPlan, TotalCents: 700, ClaimCount: 1},
+		{PayerName: noName, TotalCents: 300, ClaimCount: 1},
+	}
+	if fmt.Sprint(got.Payers) != fmt.Sprint(want) {
+		t.Errorf("payers = %+v, want %+v", got.Payers, want)
+	}
+	var sum int64
+	for _, p := range got.Payers {
+		sum += p.TotalCents
+	}
+	if sum != got.TotalCents || got.TotalCents != 9375+5000+700+300 {
+		t.Errorf("payers sum %d, total %d", sum, got.TotalCents)
+	}
+	names := map[string]string{}
+	for _, d := range got.Deposits {
+		names[d.TraceNumber] = d.PayerName
+	}
+	if names["TRN-1"] != nyOurs || names["TRN-2"] != nyOurs || names["TRN-3"] != mcPlan || names["TRN-4"] != noName {
+		t.Errorf("deposit payers = %v", names)
+	}
+	if stored := testdb.Scalar[string](t, e.DB.Admin, `SELECT payer_name FROM claim_payments WHERE trace_number = 'TRN-2'`); stored != nyAlt {
+		t.Errorf("stored payer_name = %q, want the file's %q", stored, nyAlt)
+	}
+}
+
+func TestList_APaymentWhoseClaimNamesTwoPayersAndADepositOfTwoKeepTheFilesSpelling(t *testing.T) {
+	e := newEnv(t)
+	mixedClaim, mixedVersion := e.claimOf(e.Practice.ID, e.Engagement.ID, e.Staff.ID, 9375)
+	secondVisit := testdb.Scalar[string](t, e.DB.Admin,
+		`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, '2027-03-11T15:00:00Z') RETURNING id`, e.Engagement.ID, e.Staff.ID)
+	e.Exec(`INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
+	                                 procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents)
+	        SELECT practice_id, version_id, 2, $3, service_date, $2, program_id, payer_period_id, service_id,
+	               procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents
+	          FROM claim_lines WHERE version_id = $1 AND position = 1`, mixedVersion, unlisted, secondVisit)
+	e.pay(e.Practice.ID, mixedClaim, mixedVersion, "TRN-MIX", nyMedic, "2027-03-18", 100)
+	e.seed("TRN-SPLIT", nyMedic, "2027-03-17", 200)
+	e.pay(e.Practice.ID, mixedClaim, mixedVersion, "TRN-SPLIT", nyMedic, "2027-03-17", 50)
+
+	got := e.list("", http.StatusOK)
+
+	names := map[string]string{}
+	for _, d := range got.Deposits {
+		names[d.TraceNumber] = d.PayerName
+	}
+	if names["TRN-MIX"] != nyMedic || names["TRN-SPLIT"] != nyMedic {
+		t.Errorf("deposit payers = %v", names)
+	}
+	if len(got.Payers) != 2 || got.Payers[0].PayerName != nyOurs || got.Payers[0].TotalCents != 200 || got.Payers[1].PayerName != nyMedic || got.Payers[1].TotalCents != 150 {
+		t.Errorf("payers = %+v", got.Payers)
 	}
 }
 
@@ -160,11 +231,12 @@ func TestList_APartPaymentCompletedByALaterOneIsPaidAndAReversalIsNamed(t *testi
 func TestList_ADenialIsNotADepositAndAMissingPayerNameIsSaid(t *testing.T) {
 	e := newEnv(t)
 	e.seed("TRN-0", nyMedic, "2027-03-18", 0)
+	e.payerID = unlisted
 	e.seed("TRN-N", "", "", 1000)
 
 	got := e.list("", http.StatusOK)
 
-	if len(got.Deposits) != 1 || got.Deposits[0].PayerName != "Payer not named" || got.Deposits[0].PaidOn != "2027-03-20" {
+	if len(got.Deposits) != 1 || got.Deposits[0].PayerName != noName || got.Deposits[0].PaidOn != "2027-03-20" {
 		t.Fatalf("deposits = %+v", got.Deposits)
 	}
 }
@@ -172,6 +244,7 @@ func TestList_ADenialIsNotADepositAndAMissingPayerNameIsSaid(t *testing.T) {
 func TestList_APeriodNarrowsDepositsAndTotals(t *testing.T) {
 	e := newEnv(t)
 	e.seed("TRN-1", nyMedic, "2027-03-18", 9375)
+	e.payerID = unlisted
 	e.seed("TRN-2", mcPlan, "2027-03-12", 9375)
 
 	got := e.list("?paidFrom=2027-03-10&paidTo=2027-03-14", http.StatusOK)

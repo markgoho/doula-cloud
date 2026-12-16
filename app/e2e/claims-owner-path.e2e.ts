@@ -157,12 +157,12 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 	// The money views.
 	const paid = `$${(filed.TotalChargeCents / 100).toFixed(2)}`;
 	await scan(page, `/practices/${practiceId}/claim-payments`, 'Payer payments');
-	await expect(page.getByRole('heading', { name: /MEDICAID NY/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /New York Medicaid/ })).toBeVisible();
 	await expect(page.getByText(paid).first()).toBeVisible();
 	await page.goto(`/practices/${practiceId}/invoices`);
 	const byPayers = page.getByRole('region', { name: 'Paid by payers' });
 	await expect(byPayers).toBeVisible();
-	await expect(byPayers).toContainText('MEDICAID NY');
+	await expect(byPayers).toContainText('New York Medicaid');
 	await expect(byPayers).toContainText(paid);
 
 	// Withdrawing the Claim: the form opens, is filled and is sent by keyboard,
