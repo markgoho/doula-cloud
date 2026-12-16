@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '../../app/e2e/playwrightTest';
 import { seedPracticeWithStaff } from '../../app/e2e/stack';
-import { signedInOperator } from './operator';
+import { signedInOperator, openSection } from './operator';
 
 /*
  * No cell of the Practices table breaks a word across lines (#2615): a run
@@ -40,7 +40,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			seedPracticeWithStaff(`Lakeside Birth Collective ${suffix}`, 3);
 			seedPracticeWithStaff(`Rooted ${suffix}`, 1);
 			await signedInOperator(page, request, 'operator-words-password', 'Words Operator');
-			await page.getByRole('navigation', { name: 'Operations' }).getByRole('link', { name: 'Practices' }).click();
+			await openSection(page, 'Practices');
 			await expect(page.getByRole('heading', { name: 'Practices', level: 1 })).toBeVisible();
 			await expect(page.locator('a:visible', { hasText: 'Refund Credits' }).first()).toBeVisible();
 			if (process.env.PRACTICE_WALK_DIR) {

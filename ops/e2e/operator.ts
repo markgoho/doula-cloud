@@ -35,3 +35,9 @@ export async function signedInOperator(
 	await expect(page.getByText(`You are signed in as ${displayName}`)).toBeVisible();
 	return email;
 }
+
+export async function openSection(page: Page, name: string): Promise<void> {
+	const menu = page.getByRole('button', { name: 'Menu' });
+	if (await menu.isVisible()) await menu.click();
+	await page.getByRole('navigation', { name: 'Operations' }).getByRole('link', { name, exact: true }).click();
+}

@@ -1,6 +1,6 @@
 import { expect, test } from '../../app/e2e/playwrightTest';
 import { countFeedbackReads, seedDeadLetteredClientFeedback, seedPracticeWithStaff } from '../../app/e2e/stack';
-import { signedInOperator } from './operator';
+import { signedInOperator, openSection } from './operator';
 
 /*
  * Feedback read against the local stack: a piece whose issue
@@ -15,7 +15,7 @@ test('An operator finds a dead-lettered piece of Feedback and opens it', async (
 	const feedbackId = seedDeadLetteredClientFeedback(practiceId, `Nadia Haddad ${suffix}`, text);
 	await signedInOperator(page, request, 'operator-feedback-password', 'Feedback Operator');
 
-	await page.getByRole('link', { name: 'Feedback' }).click();
+	await openSection(page, 'Feedback');
 
 	await expect(page.getByRole('heading', { name: 'Feedback', level: 1 })).toBeVisible();
 	const row = page.getByRole('listitem').filter({ has: page.locator(`a[href="/feedback/${feedbackId}"]`) }).first();
@@ -32,6 +32,6 @@ test('An operator finds a dead-lettered piece of Feedback and opens it', async (
 	await expect(page.getByText(`Riverside Doulas ${suffix}`)).toBeVisible();
 	expect(countFeedbackReads(feedbackId)).toBe(1);
 
-	await page.getByRole('navigation', { name: 'Operations' }).getByRole('link', { name: 'Feedback' }).click();
+	await openSection(page, 'Feedback');
 	await expect(page.getByRole('heading', { name: 'Feedback', level: 1 })).toBeVisible();
 });

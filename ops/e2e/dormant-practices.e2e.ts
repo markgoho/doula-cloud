@@ -1,6 +1,6 @@
 import { expect, test } from '../../app/e2e/playwrightTest';
 import { seedDormantPractice, seedPracticeWithStaff } from '../../app/e2e/stack';
-import { signedInOperator } from './operator';
+import { signedInOperator, openSection } from './operator';
 
 /*
  * The dormant-Practices list read against the local stack: a Practice
@@ -16,7 +16,7 @@ test('An operator reads the dormant-Practices list', async ({ page, request }) =
 	seedPracticeWithStaff(empty, 1);
 	await signedInOperator(page, request, 'operator-dormant-password', 'Dormant Operator');
 
-	await page.getByRole('link', { name: 'Practices' }).click();
+	await openSection(page, 'Practices');
 	await page.getByRole('link', { name: 'Dormant Practices' }).click();
 
 	await expect(page.getByRole('heading', { name: 'Dormant Practices', level: 1 })).toBeVisible();

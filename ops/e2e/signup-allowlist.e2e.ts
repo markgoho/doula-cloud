@@ -1,5 +1,5 @@
 import { expect, test } from '../../app/e2e/playwrightTest';
-import { signedInOperator } from './operator';
+import { signedInOperator, openSection } from './operator';
 
 /*
  * An address added to the signup allowlist, walked through its check page against
@@ -16,7 +16,7 @@ for (const width of [320, 1280]) {
 		const address = `${local}@example.com`;
 		await signedInOperator(page, request, 'operator-signup-password', name);
 
-		await page.getByRole('link', { name: 'Signup allowlist' }).click();
+		await openSection(page, 'Signup allowlist');
 		await expect(page.getByRole('heading', { name: 'Add an address to the signup allowlist', level: 1 })).toBeVisible();
 		await page.getByRole('button', { name: 'Continue' }).click();
 		const problem = page.getByRole('alert').filter({ hasText: 'There is a problem' });

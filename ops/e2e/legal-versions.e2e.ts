@@ -7,7 +7,7 @@ import {
 	unpublishLegalVersion
 } from '../../app/e2e/stack';
 import { STUB_TOTP_CODE } from '../../app/e2e/totpStub';
-import { signedInOperator } from './operator';
+import { signedInOperator, openSection } from './operator';
 
 /*
  * A material version published through its check page against the local
@@ -29,7 +29,7 @@ for (const width of [320, 1280]) {
 		const name = `Legal Operator ${crypto.randomUUID().slice(0, 8)}`;
 		await signedInOperator(page, request, password, name);
 
-		await page.getByRole('link', { name: 'Legal versions' }).click();
+		await openSection(page, 'Legal versions');
 		await page.getByRole('link', { name: 'Check and publish the Privacy Policy that takes effect June 1, 2030' }).click();
 		await expect(page.getByRole('heading', { name: 'Check the version before you publish it', level: 1 })).toBeVisible();
 		await expect(page.getByText('Privacy Policy', { exact: true })).toBeVisible();

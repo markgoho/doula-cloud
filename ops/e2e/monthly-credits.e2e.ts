@@ -1,6 +1,6 @@
 import { expect, test } from '../../app/e2e/playwrightTest';
 import { seedMonthlyCreditsPractice } from '../../app/e2e/stack';
-import { signedInOperator } from './operator';
+import { signedInOperator, openSection } from './operator';
 
 /*
  * The monthly Credits read against the local stack: it opens on the last
@@ -33,7 +33,7 @@ test('An operator reads the last closed month and then an earlier one', async ({
 	const earlier = monthBefore(lastClosed);
 	await signedInOperator(page, request, 'operator-monthly-password', 'Monthly Operator');
 
-	await page.getByRole('link', { name: 'Monthly Credits' }).click();
+	await openSection(page, 'Monthly Credits');
 
 	await expect(page.getByRole('heading', { name: 'Monthly Credits', level: 1 })).toBeVisible();
 	const table = page.getByRole('table', { name: `Credits in ${monthName(lastClosed)}` });
