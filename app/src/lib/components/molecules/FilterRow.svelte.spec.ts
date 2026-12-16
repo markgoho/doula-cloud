@@ -136,4 +136,18 @@ describe('FilterRow', () => {
 		await new Promise((resolve) => setTimeout(resolve, 400));
 		expect(onChangeApply).not.toHaveBeenCalled();
 	});
+
+	it('adds a history entry again after Back or Forward', async () => {
+		const onChangeApply = vi.fn();
+		await setup({ onChangeApply });
+		const doula = page.getByRole('combobox', { name: 'Doula' });
+
+		await doula.selectOptions('a');
+		await vi.waitFor(() => expect(onChangeApply).toHaveBeenCalledTimes(1));
+		dispatchEvent(new PopStateEvent('popstate'));
+		await doula.selectOptions('b');
+		await vi.waitFor(() => expect(onChangeApply).toHaveBeenCalledTimes(2));
+
+		expect(onChangeApply.mock.calls.map(([how]) => how.replace)).toEqual([false, false]);
+	});
 });
