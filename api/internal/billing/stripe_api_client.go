@@ -10,6 +10,9 @@ import (
 	"github.com/stripe/stripe-go/v86"
 )
 
+// The metadata key that names a Practice on a Customer, a Checkout Session and its PaymentIntent.
+const metadataPracticeID = "practice_id"
+
 // StripeAPIClient is the production StripeClient, backed by the real
 // Stripe API via stripe-go -- the same bucket/pusher-vs-client shape as
 // objectstore.GCSStore and push.VAPIDPusher.
@@ -133,7 +136,7 @@ func (c *StripeAPIClient) forget(unitAmountCents int64) {
 func (c *StripeAPIClient) CreateCustomer(ctx context.Context, practiceID string) (string, error) {
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
 	cust, err := c.client.V1Customers.Create(ctx, &stripe.CustomerCreateParams{
-		Metadata: map[string]string{"practice_id": practiceID},
+		Metadata: map[string]string{metadataPracticeID: practiceID},
 	})
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
 	if err != nil {
@@ -176,11 +179,14 @@ func (c *StripeAPIClient) CreateCheckoutSession(ctx context.Context, req Checkou
 		},
 		SuccessURL: stripe.String(c.appBaseURL + "/practices/" + req.PracticeID + "/billing?checkout=success"),
 		CancelURL:  stripe.String(c.appBaseURL + "/practices/" + req.PracticeID + "/billing?checkout=canceled"),
+		PaymentIntentData: &stripe.CheckoutSessionCreatePaymentIntentDataParams{
+			Metadata: map[string]string{metadataPracticeID: req.PracticeID},
+		},
 		Metadata: map[string]string{
-			"practice_id": req.PracticeID,
-			"quantity":    strconv.Itoa(req.Quantity),
-			"ny_staff":    strconv.Itoa(req.NewYorkStaff),
-			"total_staff": strconv.Itoa(req.TotalStaff),
+			metadataPracticeID: req.PracticeID,
+			"quantity":         strconv.Itoa(req.Quantity),
+			"ny_staff":         strconv.Itoa(req.NewYorkStaff),
+			"total_staff":      strconv.Itoa(req.TotalStaff),
 			// Which version of the Terms set the price this Session
 			// charges, so a paid Session answers "why this price?"
 			// beside the lot's own unit_price_cents (#1834).
@@ -236,6 +242,31 @@ func (c *StripeAPIClient) PlatformAccountID(ctx context.Context) (string, error)
 	}
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
 	return account.ID, nil
+}
+
+// PaymentFeeCents reads the fee off the balance transaction of the
+// PaymentIntent's latest charge.
+func (c *StripeAPIClient) PaymentFeeCents(ctx context.Context, paymentIntentID string) (int64, error) {
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	params := &stripe.PaymentIntentRetrieveParams{Expand: []*string{stripe.String("latest_charge.balance_transaction")}}
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	intent, err := c.client.V1PaymentIntents.Retrieve(ctx, paymentIntentID, params)
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	if err != nil {
+		return 0, fmt.Errorf("billing: retrieve payment %q: %w", paymentIntentID, err)
+	}
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	if intent.LatestCharge == nil || intent.LatestCharge.BalanceTransaction == nil {
+		return 0, fmt.Errorf("billing: payment %q has no balance transaction yet", paymentIntentID)
+	}
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	balance := intent.LatestCharge.BalanceTransaction
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	if balance.Currency != stripe.CurrencyUSD {
+		return 0, fmt.Errorf("billing: payment %q fee is in %q, not usd", paymentIntentID, balance.Currency)
+	}
+	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
+	return balance.Fee, nil
 }
 
 // UndeliveredEventCount lists events created since that Stripe has not

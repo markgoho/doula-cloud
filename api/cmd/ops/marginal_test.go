@@ -5,7 +5,36 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"doula-cloud/api/internal/testdb"
 )
+
+const statusSent = "sent"
+
+// withoutForeignKeys answers functions that run a statement, and one that runs a statement returning an id,
+// on a connection that does not check foreign keys, closed when the test ends.
+func (s *opsStack) withoutForeignKeys() (run func(query string, args ...any), insertID func(query string, args ...any) string) {
+	s.t.Helper()
+	conn, err := s.db.Admin.Conn(s.t.Context())
+	if err != nil {
+		s.t.Fatalf("admin conn: %v", err)
+	}
+	s.t.Cleanup(func() { _ = conn.Close() })
+	run = func(query string, args ...any) {
+		if _, err := conn.ExecContext(s.t.Context(), query, args...); err != nil {
+			s.t.Fatalf("exec %q: %v", query, err)
+		}
+	}
+	insertID = func(query string, args ...any) string {
+		var id string
+		if err := conn.QueryRowContext(s.t.Context(), query, args...).Scan(&id); err != nil {
+			s.t.Fatalf("exec %q: %v", query, err)
+		}
+		return id
+	}
+	run(`SET session_replication_role = replica`)
+	return run, insertID
+}
 
 // seedUsage gives the first Practice in October three eligibility checks that
 // reached the clearinghouse (and two that did not, and one in September), two
@@ -13,24 +42,14 @@ import (
 // one pending, one in September). The Practice for testing gets one of each.
 func (s *costsStack) seedUsage(practiceID, testingID string) {
 	s.t.Helper()
-	conn, err := s.db.Admin.Conn(s.t.Context())
-	if err != nil {
-		s.t.Fatalf("admin conn: %v", err)
-	}
-	defer func() { _ = conn.Close() }()
-	run := func(query string, args ...any) {
-		if _, err := conn.ExecContext(s.t.Context(), query, args...); err != nil {
-			s.t.Fatalf("exec %q: %v", query, err)
-		}
-	}
-	run(`SET session_replication_role = replica`)
+	run, _ := s.withoutForeignKeys()
 	check := func(practice, outcome, reason string, at time.Time) {
 		run(`INSERT INTO eligibility_checks (practice_id, engagement_id, payer_period_id, checked_at, date_of_service, clearinghouse_payer_id, outcome, reason)
 		     VALUES ($1, gen_random_uuid(), gen_random_uuid(), $2, '2026-10-20', 'MCDNY', $3, NULLIF($4, ''))`, practice, at, outcome, reason)
 	}
 	claim := func(practice, status string, at time.Time) {
 		var sentAt *time.Time
-		if status == "sent" {
+		if status == statusSent {
 			sentAt = &at
 		}
 		run(`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, sent_at)
@@ -38,7 +57,7 @@ func (s *costsStack) seedUsage(practiceID, testingID string) {
 	}
 	outbox := func(table, practice, status string, at time.Time) {
 		var sentAt *time.Time
-		if status == "sent" {
+		if status == statusSent {
 			sentAt = &at
 		}
 		run(`INSERT INTO `+table+` (practice_id, status, sent_at, next_attempt_at) VALUES ($1, $2::`+table+`_status, $3, $4)`, practice, status, sentAt, at)
@@ -190,5 +209,137 @@ func TestPracticeCost_RoundsEmailToTheCentAndHasNoPerEngagementWithoutCredits(t 
 		if p.EmailCents != c.want || p.MarginalPerEngagementCents != nil {
 			t.Errorf("%d emails: %+v, want %d cents and no per-Engagement figure", c.emails, p, c.want)
 		}
+	}
+}
+
+func (s *opsStack) setLotFee(lotID string, cents int) {
+	s.t.Helper()
+	s.exec(`UPDATE credit_ledger SET stripe_fee_cents = $2 WHERE id = $1`, lotID, cents)
+}
+
+func TestUnitCost_UsesTheStoredStripeFeeAndMarksTheLineMeasuredWhenEverySpendHasOne(t *testing.T) {
+	s := newCostsStack(t, &fakeSpend{cents: 3000})
+	practiceID := testdb.SeedPractice(t, s.db, "Fee Practice")
+	s.signedUp(practiceID, nyTime(time.July, 20))
+	grant := s.lot(practiceID, "founding_grant", 2, 0, nyTime(time.July, 20))
+	bought := s.lot(practiceID, "purchase", 5, 2000, nyTime(time.August, 3))
+	s.setLotFee(bought, 350)
+	s.consumeFrom(practiceID, "Hannah Sorensen", bought, nyTime(time.October, 4))
+	s.consumeFrom(practiceID, "Camille Boyd", bought, nyTime(time.October, 5))
+	s.consumeFrom(practiceID, "Nadia Haddad", grant, nyTime(time.October, 6))
+
+	read := s.readUnitCost("?month=" + october)
+
+	practice := practiceNamed(t, read, "Fee Practice")
+	if practice.StripeFeeCents != 140 || practice.StripeFeeEstimatedCredits != 0 {
+		t.Errorf("practice = %+v, want 140 cents, two of a stored 350 shared across five Credits, and no estimated Credit", practice)
+	}
+	line := lineOf(t, read, stripePurchaseVendor)
+	if line.Source != costSourceMeasured {
+		t.Errorf("Stripe purchase line = %+v, want a measured line: every spend has a stored fee, and a granted Credit needs none", line)
+	}
+	want64(t, "Stripe fee on purchases", line.AmountCents, 140)
+}
+
+func TestUnitCost_EstimatesTheFeeOfAPurchaseWhoseFeeWasNotStored(t *testing.T) {
+	s := newCostsStack(t, &fakeSpend{cents: 3000})
+	practiceID := testdb.SeedPractice(t, s.db, "Mixed Practice")
+	s.signedUp(practiceID, nyTime(time.July, 20))
+	stored := s.lot(practiceID, "purchase", 5, 2000, nyTime(time.August, 3))
+	s.setLotFee(stored, 350)
+	unread := s.lot(practiceID, "purchase", 5, 2000, nyTime(time.August, 4))
+	s.consumeFrom(practiceID, "Hannah Sorensen", stored, nyTime(time.October, 4))
+	s.consumeFrom(practiceID, "Camille Boyd", unread, nyTime(time.October, 5))
+
+	read := s.readUnitCost("?month=" + october)
+
+	practice := practiceNamed(t, read, "Mixed Practice")
+	if practice.StripeFeeCents != 134 || practice.StripeFeeEstimatedCredits != 1 {
+		t.Errorf("practice = %+v, want 134 cents (70 stored, 64 estimated) with one estimated Credit", practice)
+	}
+	line := lineOf(t, read, stripePurchaseVendor)
+	if line.Source != costSourceEstimated {
+		t.Errorf("Stripe purchase line = %+v, want an estimated line while a spend has no stored fee", line)
+	}
+}
+
+// seedJoinedMail gives each Practice sent email through every outbox that reaches
+// it by a join, and the first some that must not count: a pending row, a row in
+// September, and a portal invite.
+func (s *costsStack) seedJoinedMail(practiceID, otherID string) {
+	s.t.Helper()
+	run, insertID := s.withoutForeignKeys()
+	oct := nyTime(time.October, 10)
+	outbox := func(table, parentColumn, parentID, status string, at time.Time) {
+		var sentAt *time.Time
+		if status == statusSent {
+			sentAt = &at
+		}
+		run(`INSERT INTO `+table+` (`+parentColumn+`, status, sent_at, next_attempt_at) VALUES ($1, $2::`+table+`_status, $3, $4)`,
+			parentID, status, sentAt, at)
+	}
+
+	for _, p := range []string{practiceID, otherID} {
+		_, engagementID := testdb.SeedEngagement(s.t, s.db, p)
+		offerID := insertID(`INSERT INTO engagement_offers (engagement_id, staff_id, employment_type, client_first_initial, client_area, due_date, offered_by, expires_at)
+			VALUES ($1, gen_random_uuid(), 'employee', 'H', 'North', '2026-12-01', gen_random_uuid(), '2027-01-01') RETURNING id`, engagementID)
+		requestID := insertID(`INSERT INTO engagement_requests (practice_id, client_id, kind, requested_by)
+			VALUES ($1, gen_random_uuid(), 'birth', gen_random_uuid()) RETURNING id`, p)
+		consultationID := insertID(`INSERT INTO consultation_requests (practice_id, name, email, dedupe_digest, received_at)
+			VALUES ($1, 'Ana Lopez', 'ana@example.com', repeat('a', 64), $2) RETURNING id`, p, oct)
+		invitationID := insertID(`INSERT INTO practice_invitations (practice_id, address, roles, employment_type, token_digest, invited_by, expires_at)
+			VALUES ($1, 'bea@example.com', '{doula}', 'employee', 'digest', gen_random_uuid(), '2027-01-01') RETURNING id`, p)
+		recipients := 1
+		if p == practiceID {
+			recipients = 2
+		}
+		for range recipients {
+			outbox("engagement_offer_outbox", "offer_id", offerID, "sent", oct)
+			run(`INSERT INTO engagement_request_outbox (request_id, staff_id, status, sent_at, next_attempt_at) VALUES ($1, gen_random_uuid(), 'sent', $2, $2)`, requestID, oct)
+		}
+		run(`INSERT INTO consultation_request_outbox (request_id, staff_id, status, sent_at, next_attempt_at, created_at)
+		     VALUES ($1, gen_random_uuid(), 'sent', $2, $2, $2)`, consultationID, oct)
+		outbox("staff_invite_outbox", "invitation_id", invitationID, "sent", oct)
+		if p == practiceID {
+			outbox("engagement_offer_outbox", "offer_id", offerID, "pending", oct)
+			outbox("engagement_offer_outbox", "offer_id", offerID, "sent", nyTime(time.September, 30))
+			run(`INSERT INTO portal_invite_outbox (client_portal_user_id, status, sent_at) VALUES (gen_random_uuid(), 'sent', $1)`, oct)
+		}
+	}
+}
+
+func TestUnitCost_CountsEmailThatReachesAPracticeByAJoin(t *testing.T) {
+	s := newCostsStack(t, &fakeSpend{cents: 3000})
+	practiceID := testdb.SeedPractice(t, s.db, "Joined Practice")
+	otherID := testdb.SeedPractice(t, s.db, "Other Practice")
+	s.seedJoinedMail(practiceID, otherID)
+
+	read := s.readUnitCost("?month=" + october)
+
+	if joined := practiceNamed(t, read, "Joined Practice"); joined.EmailsSent != 6 {
+		t.Errorf("Joined = %+v, want 6 emails: two offers, two requests, a consultation request and an invitation", joined)
+	}
+	if other := practiceNamed(t, read, "Other Practice"); other.EmailsSent != 4 {
+		t.Errorf("Other = %+v, want its own 4 emails", other)
+	}
+}
+
+func TestUnitCost_CountsEmailWithNoPracticeIntoALineOfItsOwn(t *testing.T) {
+	s := newCostsStack(t, &fakeSpend{cents: 3000})
+	run, _ := s.withoutForeignKeys()
+	oct := nyTime(time.October, 10)
+	run(`INSERT INTO portal_magic_link_outbox (identity_uid, status, sent_at) VALUES ('uid-a', 'sent', $1), ('uid-b', 'sent', $1), ('uid-c', 'pending', NULL), ('uid-d', 'sent', $2)`,
+		oct, nyTime(time.September, 30))
+	run(`INSERT INTO session_notice_outbox (identity_uid, kind, status, sent_at) VALUES ('uid-e', 'new_signin', 'sent', $1)`, oct)
+
+	read := s.readUnitCost("?month=" + october)
+
+	line := lineOf(t, read, platformEmailVendor)
+	if line.Source != costSourceEstimated || line.Kind != costKindPlatform || line.Note != "3 emails" {
+		t.Errorf("line = %+v, want an estimated Platform line of 3 emails", line)
+	}
+	want64(t, "email with no Practice", line.AmountCents, 1)
+	if read.Totals.MarginalCents != 0 || len(read.Practices) != 0 {
+		t.Errorf("read = %+v, want the email attributed to no Practice and left out of the marginal figure", read)
 	}
 }

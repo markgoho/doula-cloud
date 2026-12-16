@@ -17,7 +17,7 @@ import (
 // it exempts a request with no Origin header, which is what these are.
 func registerWebhookRoutes(g *staffauth.GatedRouter, d Deps) {
 	g.Write("POST /api/stripe/webhook", webhookarrival.Record(d.DB, webhookarrival.StripePlatform,
-		billing.PostPurchaseWebhookHandler(d.DB, d.StripeWebhookSecret, d.StripeMode)))
+		billing.PostPurchaseWebhookHandler(d.DB, d.StripeWebhookSecret, d.StripeMode, d.StripeClient)))
 	g.Write("POST /api/stripe/connect-webhook", webhookarrival.Record(d.DB, webhookarrival.StripeConnect,
 		payments.PostConnectWebhookHandler(d.DB, d.PaymentsClient, d.PaymentsWebhookSecret, d.StripeMode, d.NudgeEnqueuer)))
 	// A second Connect route, not a second feature: Stripe's v2 account

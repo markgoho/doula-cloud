@@ -72,4 +72,9 @@ type StripeClient interface {
 	// (delivery_success=false), up to limit. A count equal to limit
 	// means "at least that many".
 	UndeliveredEventCount(ctx context.Context, since time.Time, limit int) (int, error)
+	// PaymentFeeCents is the fee, in cents, Stripe's balance transaction
+	// reports for the charge paymentIntentID was paid by. It fails while
+	// the charge has no balance transaction yet, and when the fee is not
+	// in US dollars.
+	PaymentFeeCents(ctx context.Context, paymentIntentID string) (int64, error)
 }

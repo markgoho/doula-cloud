@@ -39,6 +39,12 @@ type FakeStripeClient struct {
 	UndeliveredEventsErr error
 	// UndeliveredSince records the window start of each count asked for.
 	UndeliveredSince []time.Time
+
+	// PaymentFee and PaymentFeeErr are what PaymentFeeCents answers.
+	PaymentFee    int64
+	PaymentFeeErr error
+	// PaymentFeeFor records the PaymentIntent of each fee asked for.
+	PaymentFeeFor []string
 }
 
 // RefundCall is one recorded RefundPayment call: which payment was
@@ -150,4 +156,13 @@ func (f *FakeStripeClient) UndeliveredEventCount(_ context.Context, since time.T
 		return 0, f.UndeliveredEventsErr
 	}
 	return min(f.Undelivered, limit), nil
+}
+
+// PaymentFeeCents records paymentIntentID and answers PaymentFee, or
+// PaymentFeeErr.
+func (f *FakeStripeClient) PaymentFeeCents(_ context.Context, paymentIntentID string) (int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.PaymentFeeFor = append(f.PaymentFeeFor, paymentIntentID)
+	return f.PaymentFee, f.PaymentFeeErr
 }
