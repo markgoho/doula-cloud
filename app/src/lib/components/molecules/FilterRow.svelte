@@ -17,8 +17,10 @@
 	 * the fold, where it is only for a person with no script and for the
 	 * fields typed there.
 	 *
-	 * The fold is a native `<details>`: it takes the row's line while closed
-	 * and a line of its own while open, and opens by itself only while a filter
+	 * The fold is a native `<details>`: its summary stays where it sits in the
+	 * row, open or closed, and its content takes the line below (where
+	 * `::details-content` is supported; elsewhere the whole fold takes a line
+	 * of its own while open). It opens by itself only while a filter
 	 * in it is on or while a refusal must be seen (`isForcedOpen`).
 	 *
 	 * `status` is the result in a few words, drawn as one muted line above the
@@ -241,6 +243,19 @@
 
 		.fold[open] {
 			flex-basis: 100%;
+		}
+
+		@supports selector(::details-content) {
+			.fold,
+			.fold[open] {
+				display: contents;
+			}
+
+			.fold::details-content {
+				order: 1;
+				flex-basis: 100%;
+				min-inline-size: 0;
+			}
 		}
 
 		summary {
