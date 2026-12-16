@@ -7,6 +7,7 @@ import {
 	contractStatusLabel,
 	contractVoidedNotice,
 	engagementLabel,
+	engagementWhen,
 	engagementStatusLabel
 } from './clientRegister';
 
@@ -21,6 +22,29 @@ describe('engagementStatusLabel', () => {
 
 	it('throws for a status this build has not labeled, rather than falling back to the raw value', () => {
 		expect(() => engagementStatusLabel('postpartum')).toThrow(/no Client wording/);
+	});
+});
+
+describe('engagementWhen', () => {
+	it('gives the due date, a calendar day that no zone moves', () => {
+		expect(
+			engagementWhen(
+				{ practiceName: 'Riverside Doulas', createdAt: '2026-03-12T20:00:00Z', dueDate: '2027-03-04' },
+				'America/Los_Angeles'
+			)
+		).toBe('Due Mar 4, 2027');
+	});
+
+	// After a loss the BFF sends no due date, so nothing about a due date,
+	// a birth or a baby can appear: the line is the start date.
+	it('gives only the start date where the BFF sends no due date', () => {
+		const line = engagementWhen(
+			{ practiceName: 'Riverside Doulas', createdAt: '2026-03-12T20:00:00Z' },
+			'America/New_York'
+		);
+
+		expect(line).toBe('Started Mar 12, 2026');
+		expect(line).not.toMatch(/due|birth|baby/i);
 	});
 });
 

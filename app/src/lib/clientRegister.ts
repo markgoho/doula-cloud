@@ -15,7 +15,7 @@
  * API DTO keeps sending the raw enum.
  */
 
-import { formatInstant } from './dates.js';
+import { formatCalendarDay, formatInstant } from './dates.js';
 
 /**
  * Every lookup in this module has the same body: find the fixed wording
@@ -145,6 +145,25 @@ export interface EngagementLabelInput {
 
 export function engagementLabel(engagement: EngagementLabelInput, timeZone: string): string {
 	return `${engagement.practiceName}, started ${formatInstant(engagement.createdAt, timeZone)}`;
+}
+
+/**
+ * The line under a Practice's name where a Client chooses between her
+ * Engagements (#3586): the due date she knows, or when the Engagement began
+ * where there is none to show. The BFF sends a due date only while no birth
+ * outcome is recorded (GLOSSARY.md, Engagement), so after a loss, or any
+ * other outcome, this falls to the start date and carries no word of a
+ * pregnancy -- the same line for every outcome, so it never tells her the
+ * staff-only one. `dueDate` is a calendar day and `createdAt` an instant.
+ */
+export interface EngagementWhenInput extends EngagementLabelInput {
+	dueDate?: string;
+}
+
+export function engagementWhen(engagement: EngagementWhenInput, timeZone: string): string {
+	return engagement.dueDate
+		? `Due ${formatCalendarDay(engagement.dueDate)}`
+		: `Started ${formatInstant(engagement.createdAt, timeZone)}`;
 }
 
 /**

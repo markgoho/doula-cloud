@@ -6,9 +6,16 @@ export interface Engagement {
 	 * at the same Practice apart in `clientRegister.ts`'s `engagementLabel`. */
 	createdAt: string;
 	practiceTimezone: string;
+	/** `YYYY-MM-DD`; the BFF sends it only while no birth outcome is recorded,
+	 * so its absence says nothing about why. */
+	dueDate?: string;
 }
 
 export interface PortalSessionInfo {
+	/**
+	The address her Portal Account signs in with: who is signed in.
+	*/
+	signInAddress: string;
 	engagements: Engagement[];
 }
 
@@ -23,7 +30,7 @@ export type PortalLanding =
  * Unlike decideLanding for Staff, there is no last-used tracking here --
  * nothing persists it, and v1 doesn't ask for it.
  */
-export function decidePortalLanding(session: PortalSessionInfo): PortalLanding {
+export function decidePortalLanding(session: Pick<PortalSessionInfo, 'engagements'>): PortalLanding {
 	if (session.engagements.length === 1) {
 		return { type: 'redirect', engagementId: session.engagements[0].engagementId };
 	}

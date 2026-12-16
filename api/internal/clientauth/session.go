@@ -27,6 +27,14 @@ type EngagementSummary struct {
 	// Account can reach Practices in different zones, so it is per
 	// Engagement, never a session field.
 	PracticeTimezone string `json:"practiceTimezone"`
+	// DueDate (YYYY-MM-DD) is the one fact beyond the start date that tells
+	// two Engagements at a Practice apart by something she knows. It is
+	// sent only while no birth outcome is recorded, the rule the
+	// Engagement's own portal read applies (engagement.IsBabyStillExpected),
+	// so an Engagement whose pregnancy has ended, in loss or otherwise,
+	// carries no word of one. Kind and birth outcome stay staff-only
+	// (ADR-0015) and are read here only to decide this.
+	DueDate *string `json:"dueDate,omitempty"`
 }
 
 // SessionResponse is what the frontend needs to decide where to land a
@@ -125,7 +133,7 @@ func setIdentityAndCheckClient(ctx context.Context, tx *sql.Tx, identityUID stri
 // WHERE clause of its own to get wrong.
 func listEngagementsForIdentity(ctx context.Context, tx *sql.Tx) ([]EngagementSummary, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT e.id, p.name, e.status, e.created_at, p.timezone
+		`SELECT e.id, p.name, e.status, e.created_at, p.timezone, e.due_date::text, e.birth_outcome::text
 		 FROM engagements e
 		 JOIN practices p ON p.id = e.practice_id
 		 ORDER BY e.created_at`,
@@ -139,9 +147,15 @@ func listEngagementsForIdentity(ctx context.Context, tx *sql.Tx) ([]EngagementSu
 	engagements := []EngagementSummary{}
 	for rows.Next() {
 		var e EngagementSummary
-		if err := rows.Scan(&e.EngagementID, &e.PracticeName, &e.Status, &e.CreatedAt, &e.PracticeTimezone); err != nil {
+		var dueDate, birthOutcome *string
+		if err := rows.Scan(&e.EngagementID, &e.PracticeName, &e.Status, &e.CreatedAt, &e.PracticeTimezone, &dueDate, &birthOutcome); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("clientauth: scan engagement row: %w", err)
+		}
+		// engagement.IsBabyStillExpected's rule, restated: that package
+		// imports this one through idempotency, so it cannot be called here.
+		if dueDate != nil && birthOutcome == nil {
+			e.DueDate = dueDate
 		}
 		engagements = append(engagements, e)
 	}

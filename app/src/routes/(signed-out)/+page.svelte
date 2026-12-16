@@ -21,21 +21,16 @@
 	 * the population but no Practice or Engagement has been chosen. The
 	 * reduced bar is the only bar that is true in all three.
 	 *
-	 * Deliberately NOT swapped to `StaffTopBar`/`PortalShell` once
-	 * `data.type` resolves: each needs its own population's sign-out
-	 * handler and its own second render, and in every state that offers a
-	 * destination each destination is one click away and lands in a fully
-	 * dressed shell that already carries sign-out.
-	 *
-	 * One state offers no destination: a Portal Account with no
-	 * Engagement at all. #1116 settled what that screen shows, which is
-	 * the part the bar could not answer: the state names itself
-	 * (NO_CARE_HEADING), the paragraph beneath it gives what to do about
-	 * each of the two things that produce it, and the screen carries its
-	 * own `SignOutButton` -- so the release the reduced bar withholds is
-	 * on the page that says the session leads nowhere. The bar itself is
-	 * unchanged, and the reasoning above still holds for the other three
-	 * states.
+	 * The bar stays the reduced one, and each chooser carries the person and
+	 * her way out on the page (#3586): who is signed in and Sign out, as the
+	 * `inline` form of `AvatarMenu` draws them in the Staff More drawer. The
+	 * earlier reasoning, that each destination is one click from a shell
+	 * that has sign-out, left out the person who needs it most here, the one
+	 * signed in as somebody else. Account is offered to Staff only, and
+	 * feedback to neither: both need a Practice or an Engagement the chooser
+	 * does not have. A Portal Account has no name of its own, so it is named
+	 * by the address it signs in with. The empty portal state keeps its own
+	 * Sign out (#1116), and says what to do about each of its two causes.
 	 *
 	 * The template is `EntryPage`, whose own doc comment already names
 	 * "a 'choose a Practice' or 'choose an Engagement' picker" as content
@@ -66,6 +61,7 @@
 	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 	import DoorLink from '#lib/components/atoms/DoorLink.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import AvatarMenu from '#lib/components/molecules/AvatarMenu.svelte';
 	import PracticeChooser from '#lib/components/molecules/PracticeChooser.svelte';
 	import SignOutButton from '#lib/components/molecules/SignOutButton.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
@@ -77,8 +73,8 @@
 		NO_CARE_HEADING,
 		NO_CARE_MESSAGE,
 		NO_CARE_WRONG_ADDRESS_MESSAGE,
-		engagementLabel,
-		engagementStatusLabel
+		engagementStatusLabel,
+		engagementWhen
 	} from '#lib/clientRegister.js';
 	import type { RootLanding } from './+page.js';
 	import type { PageProps as PageProperties } from './$types';
@@ -117,22 +113,14 @@
 	} as const;
 
 	/*
-	 * The door out of a session that leads nowhere (#1116). Not extracted
-	 * alongside `/no-practice`'s own handler, which is the only other
-	 * scope-less sign-out: the two differ in where they land -- a Client
-	 * sent to the Staff login would be shown a door that is not hers
-	 * (#153) -- and in whether the screen has to invalidate anything.
-	 * `/no-practice` does not, because it re-probes `/api/staff/session`
-	 * in its own `onMount` and sends a 401 to the login screen, so a Back
-	 * to it re-asks the question rather than redrawing a cached answer.
-	 * `/` answers that question in a `load` instead, which is why this one
-	 * has to say so explicitly below.
+	 * Each population signs out to its own login (#153). Unlike
+	 * `/no-practice`, which re-probes the session in its own `onMount`, `/`
+	 * answers in a `load`, so this refreshes what that cached.
 	 */
-	async function handleSignOut(): Promise<SignOutOutcome> {
+	async function signOutTo(login: '/(signed-out)/login' | '/portal/(signed-out)/login'): Promise<SignOutOutcome> {
 		const outcome = await signOutOfSession({
-			// No Engagement, so no Engagement-scoped push subscription to
-			// unregister -- the state this screen reports is exactly the
-			// absence of that scope.
+			// No Practice or Engagement chosen, so no scoped push subscription
+			// to unregister.
 			unsubscribeURL: undefined,
 			// apiFetch, not apiFetchWithSession: an end-session request that
 			// has already cleared the cookie must not read as an expired
@@ -146,10 +134,13 @@
 			// nothing SvelteKit tracks, so without this a Back to `/` would
 			// redraw the still-signed-in answer it cached.
 			await refreshAll();
-			await goto(resolve('/portal/(signed-out)/login'));
+			await goto(resolve(login));
 		}
 		return outcome;
 	}
+
+	const signOutOfClientSession = () => signOutTo('/portal/(signed-out)/login');
+	const signOutOfStaffSession = () => signOutTo('/(signed-out)/login');
 </script>
 
 {#snippet doors()}
@@ -191,6 +182,14 @@
 				href: resolve('/practices/[practiceId]', { practiceId: membership.practiceId })
 			}))}
 		/>
+		<AvatarMenu
+			inline
+			firstName={data.person.firstName}
+			lastName={data.person.lastName}
+			email={data.person.email}
+			accountHref={resolve('/(person)/account')}
+			signOut={signOutOfStaffSession}
+		/>
 	{:else if hasNoCare}
 		<!--
 			#1116: two people reach this state -- one whose Practice has not
@@ -205,7 +204,7 @@
 			<p>{NO_CARE_MESSAGE}</p>
 			<p>{NO_CARE_WRONG_ADDRESS_MESSAGE}</p>
 		</stack-l>
-		<SignOutButton signOut={handleSignOut} />
+		<SignOutButton signOut={signOutOfClientSession} />
 	{:else}
 		<!--
 			#312: every Engagement her Portal Account reaches, across every
@@ -218,8 +217,9 @@
 			Engagement's label is the door's name and its status the line
 			under it, which `DoorLink` joins as the link's description, so
 			the status is heard after the name and never as part of it.
-			Telling two Engagements at one Practice apart is the name's job
-			(#310): `engagementLabel` folds in when each began.
+			Telling two Engagements at one Practice apart is the line's job
+			(#310, #3586): `engagementWhen` gives the due date she knows, or
+			when it began where the BFF sends none (never after a loss).
 		-->
 		<ul class="doors">
 			{#each data.engagements as engagement (engagement.engagementId)}
@@ -228,12 +228,17 @@
 						href={resolve('/portal/(authenticated)/engagements/[engagementId]', {
 							engagementId: engagement.engagementId
 						})}
-						label={engagementLabel(engagement, engagement.practiceTimezone)}
-						description={engagementStatusLabel(engagement.status)}
+						label={engagement.practiceName}
+						description={`${engagementWhen(engagement, engagement.practiceTimezone)} · ${engagementStatusLabel(engagement.status)}`}
 					/>
 				</li>
 			{/each}
 		</ul>
+		<AvatarMenu
+			inline
+			firstName={data.signInAddress || 'Your account'}
+			signOut={signOutOfClientSession}
+		/>
 	{/if}
 {/snippet}
 

@@ -71,6 +71,7 @@ afterEach(() => {
  * Practice name is #530's URL.
  */
 const session: PortalSessionInfo = {
+	signInAddress: 'tasha.bell@example.test',
 	engagements: [
 		{
 			engagementId: 'engagement-1',

@@ -19,7 +19,8 @@ vi.mock('#lib/signOut.js', async (importOriginal) => ({
 	signOutOfSession
 }));
 
-const NO_ENGAGEMENT: RootLanding = { type: 'portal-picker', engagements: [] };
+const SIGN_IN_ADDRESS = 'tasha.bell@example.test';
+const NO_ENGAGEMENT: RootLanding = { type: 'portal-picker', engagements: [], signInAddress: SIGN_IN_ADDRESS };
 
 beforeEach(() => {
 	for (const mock of [goto, refreshAll, signOutOfSession]) mock.mockReset();
@@ -33,6 +34,21 @@ afterEach(() => {
 // instant, in the reader's zone: this file names the zone those days are
 // true in rather than trusting the runner's (#1982).
 inReaderZone('America/New_York');
+
+async function signOutAndExpectLanding(landing: string) {
+	signOutOfSession.mockResolvedValue({ ok: true });
+	await testPage.getByRole('button', { name: 'Sign out' }).click();
+	await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(landing));
+	expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ unsubscribeURL: undefined }));
+	expect(refreshAll).toHaveBeenCalled();
+}
+
+async function expectSignOutFailureKeepsHerHere() {
+	signOutOfSession.mockResolvedValue({ ok: false, message: SIGN_OUT_FAILED_MESSAGE });
+	await testPage.getByRole('button', { name: 'Sign out' }).click();
+	await expect.element(testPage.getByText(SIGN_OUT_FAILED_MESSAGE)).toBeVisible();
+	expect(goto).not.toHaveBeenCalled();
+}
 
 interface SetupOptions {
 	data?: RootLanding;
@@ -197,19 +213,57 @@ describe('/+page.svelte', () => {
 		await setup({ data: portalPickerData });
 
 		const [ongoing, ended] = portalPickerData.engagements;
-		// engagementLabel (#310): the Practice name plus when the Engagement
-		// began, which is also what tells two Engagements at one Practice
-		// apart -- see clientRegister.spec.ts for that case directly. The
-		// Client register's fixed labels (ADR-0015) are each door's line,
-		// not the raw `active`/`completed` enum values -- a `completed`
-		// Engagement stays listed and reads honestly as "Care ended".
-		const link = testPage.getByRole('link', { name: `${ongoing.practiceName}, started Jan 15, 2026` });
+		// engagementWhen (#3586): the due date she knows, or when the
+		// Engagement began where the BFF sends none, is what tells two
+		// Engagements at one Practice apart -- see clientRegister.spec.ts
+		// for that case directly. The Client register's fixed labels
+		// (ADR-0015) follow it, not the raw `active`/`completed` enum
+		// values -- a `completed` Engagement stays listed and reads
+		// honestly as "Care ended".
+		const link = testPage.getByRole('link', { name: ongoing.practiceName });
 		await expect.element(link).toBeVisible();
 		expect(link.element()).toHaveAttribute('href', `/portal/engagements/${ongoing.engagementId}`);
-		await expect.element(link).toHaveAccessibleDescription('Ongoing');
+		await expect.element(link).toHaveAccessibleDescription('Due Mar 4, 2027 · Ongoing');
 		await expect
-			.element(testPage.getByRole('link', { name: `${ended.practiceName}, started Mar 12, 2026` }))
-			.toHaveAccessibleDescription('Care ended');
+			.element(testPage.getByRole('link', { name: ended.practiceName }))
+			.toHaveAccessibleDescription('Started Mar 12, 2026 · Care ended');
+	});
+
+	it('names who is signed in on the Client chooser, and signs her out to the Client login', async () => {
+		await setup({ data: portalPickerData });
+
+		await expect.element(testPage.getByText(portalPickerData.signInAddress)).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Account' })).not.toBeInTheDocument();
+		await expect
+			.element(testPage.getByRole('button', { name: 'Tell us what you think' }))
+			.not.toBeInTheDocument();
+
+		await signOutAndExpectLanding('/portal/login');
+	});
+
+	it('names who is signed in on the Practice chooser, offers Account, and signs her out to the Staff login', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText(staffPickerData.person.email)).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
+
+		await signOutAndExpectLanding('/login');
+	});
+
+	it.each([
+		['Client chooser', portalPickerData],
+		['Practice chooser', staffPickerData],
+		['empty state', NO_ENGAGEMENT]
+	] as const)('keeps her on the %s, told she is still signed in, when sign-out does not go through', async (_name, data) => {
+		await setup({ data });
+
+		await expectSignOutFailureKeepsHerHere();
+	});
+
+	it('still offers Sign out when the Portal Account has no sign-in address on record', async () => {
+		await setup({ data: { ...portalPickerData, signInAddress: '' } });
+
+		await expect.element(testPage.getByRole('button', { name: 'Sign out' })).toBeVisible();
 	});
 
 	// #1116: the one state of `/` that offers no destination. Two people
@@ -230,34 +284,14 @@ describe('/+page.svelte', () => {
 	});
 
 	it('lets a Client-portal visitor with no care set up end the session she is holding', async () => {
-		signOutOfSession.mockResolvedValue({ ok: true });
 		await setup({ data: NO_ENGAGEMENT });
 
-		await testPage.getByRole('button', { name: 'Sign out' }).click();
-
-		// The portal's own login screen, not the Staff one (#153), and no
-		// push scope to unregister: she has no Engagement to be subscribed
-		// under.
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/portal/login'));
-		expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ unsubscribeURL: undefined }));
-		expect(refreshAll).toHaveBeenCalled();
+		// The portal's own login screen, not the Staff one (#153).
+		await signOutAndExpectLanding('/portal/login');
 	});
 
-	it('keeps her here, told she is still signed in, when sign-out does not go through', async () => {
-		signOutOfSession.mockResolvedValue({ ok: false, message: SIGN_OUT_FAILED_MESSAGE });
-		await setup({ data: NO_ENGAGEMENT });
-
-		await testPage.getByRole('button', { name: 'Sign out' }).click();
-
-		await expect.element(testPage.getByText(SIGN_OUT_FAILED_MESSAGE)).toBeVisible();
-		expect(goto).not.toHaveBeenCalled();
-	});
-
-	// The three other states of `/` each offer a destination that lands in
-	// a fully dressed shell carrying its own sign-out, so the reduced bar
-	// above them stays as `+layout.svelte` describes it.
-	it('leaves the states that do offer a destination without a sign-out of their own', async () => {
-		await setup();
+	it('offers a signed-out visitor no sign-out', async () => {
+		await setup({ data: SIGNED_OUT });
 
 		await expect.element(testPage.getByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
 	});
