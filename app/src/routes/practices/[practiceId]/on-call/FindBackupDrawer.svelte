@@ -94,6 +94,7 @@
 			{/snippet}
 		</LabeledField>
 		<CheckboxGroup legend="Births" {options} value={picked} onChange={(value) => (chosen = value)} error={birthsError || undefined} />
+		<!-- jscpd:ignore-start -- the fee and Area fields AvailableDoulasDrawer draws for one Offer: two fields in two drawers that differ in their label and their action, and a shared component for them is the heavier choice (ADR-0018) -->
 		<LabeledField label="Fee for each birth" error={feeError} width={10}>
 			{#snippet children({ id, describedBy, invalid, width })}
 				<TextInput {id} {describedBy} {invalid} {width} prefix="$" type="number" step={0.01} value={fee} onInput={(value) => (fee = value)} />
@@ -104,6 +105,7 @@
 				<TextInput {id} {describedBy} {invalid} value={area} onInput={(value) => (area = value)} />
 			{/snippet}
 		</LabeledField>
+		<!-- jscpd:ignore-end -->
 		{#if refusals.length > 0}
 			<Notice
 				variant="error"
