@@ -52,7 +52,7 @@ async function setup({ subject = fixture, url = fixture.url, outcome }: SetupOpt
 }
 
 function changeLinks() {
-	return testPage.getByRole('link', { name: 'Change', exact: true });
+	return testPage.getByRole('listitem').getByRole('link');
 }
 
 describe('plan-templates settings screen: the plan-type switcher (#866)', () => {
@@ -79,11 +79,11 @@ describe('plan-templates settings screen: the plan-type switcher (#866)', () => 
 	it('switches the list, the current tab and the address when a tab is activated', async () => {
 		const { careTab, birthTab } = await setup();
 
-		await expect.element(changeLinks().first()).toHaveAccessibleDescription(careTemplate.fields[0].label);
+		await expect.element(changeLinks().first()).toHaveTextContent(careTemplate.fields[0].label);
 
 		await birthTab.click();
 
-		await expect.element(changeLinks().first()).toHaveAccessibleDescription(birthTemplate.fields[0].label);
+		await expect.element(changeLinks().first()).toHaveTextContent(birthTemplate.fields[0].label);
 		await expect.element(birthTab).toHaveAttribute('aria-selected', 'true');
 		await expect.element(birthTab).toHaveAttribute('tabindex', '0');
 		await expect.element(careTab).toHaveAttribute('aria-selected', 'false');
@@ -97,7 +97,7 @@ describe('plan-templates settings screen: the plan-type switcher (#866)', () => 
 		const { birthTab } = await setup({ url: `${fixture.url}?plan=birth_plan` });
 
 		await expect.element(birthTab).toHaveAttribute('aria-selected', 'true');
-		await expect.element(changeLinks().first()).toHaveAccessibleDescription(birthTemplate.fields[0].label);
+		await expect.element(changeLinks().first()).toHaveTextContent(birthTemplate.fields[0].label);
 	});
 
 	it('moves focus with arrow keys without switching the plan shown', async () => {

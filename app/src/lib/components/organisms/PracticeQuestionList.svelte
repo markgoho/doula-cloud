@@ -29,7 +29,7 @@
 	import { FIELD_TYPE_NAMES } from '#lib/planTemplate.js';
 	import Link from '../atoms/Link.svelte';
 	import EmptyState from '../molecules/EmptyState.svelte';
-	import SummaryList, { type SummaryListRow } from '../molecules/SummaryList.svelte';
+	import LinkRows, { type LinkRow } from '../molecules/LinkRows.svelte';
 
 	interface Properties {
 		questions: readonly ListedQuestion[];
@@ -49,7 +49,7 @@
 
 	let { questions, emptyMessage, changeHref, addHref }: Properties = $props();
 
-	type Row = SummaryListRow & { href?: string };
+	type Row = LinkRow;
 
 	const rows: Row[] = $derived(
 		questions.map((question) => {
@@ -57,7 +57,6 @@
 			return {
 				label: name,
 				value: FIELD_TYPE_NAMES[question.type].name,
-				changes: changeHref ? name : undefined,
 				href: changeHref?.(question)
 			};
 		})
@@ -68,11 +67,7 @@
 	{#if questions.length === 0}
 		<EmptyState message={emptyMessage} />
 	{:else}
-		<SummaryList {rows}>
-			{#snippet action(row: Row, describedBy: string)}
-				<Link href={row.href!} label="Change" variant="secondary" {describedBy} />
-			{/snippet}
-		</SummaryList>
+		<LinkRows {rows} />
 	{/if}
 	{#if addHref}
 		<!-- The list's one act now that each question saves on its own page,

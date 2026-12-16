@@ -33,25 +33,23 @@ describe('PracticeQuestionList', () => {
 	it('lists each question with the human name of its kind of answer', async () => {
 		await setup();
 
-		expect(page.getByRole('term').elements().map((term) => term.textContent?.trim())).toEqual([
-			'Who do you want in the room?',
-			'After the birth',
-			'Untitled question'
-		]);
+		await expect.element(page.getByRole('link', { name: /^Who do you want in the room\?/ })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: /^After the birth/ })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: /^Untitled question/ })).toBeVisible();
 		await expect.element(page.getByText('Long answer')).toBeVisible();
 		await expect.element(page.getByText('Section heading')).toBeVisible();
 		await expect.element(page.getByText('Yes or no')).toBeVisible();
 	});
 
-	it("gives each row a Change to the question's own page, named by its question", async () => {
+	it("makes each row a link to the question's own page, named by its question and kind", async () => {
 		await setup();
 
-		const changes = page.getByRole('link', { name: 'Change', exact: true });
-		expect(changes.elements()).toHaveLength(3);
-		await expect.element(changes.first()).toHaveAttribute('href', '/questions/a');
-		await expect.element(changes.first()).toHaveAccessibleDescription('Who do you want in the room?');
-		await expect.element(changes.last()).toHaveAttribute('href', '/questions/c');
-		await expect.element(changes.last()).toHaveAccessibleDescription('Untitled question');
+		const rows = page.getByRole('list').getByRole('link');
+		expect(rows.elements()).toHaveLength(3);
+		await expect.element(rows.first()).toHaveAttribute('href', '/questions/a');
+		await expect.element(rows.first()).toHaveAccessibleName(/Who do you want in the room\?/);
+		await expect.element(rows.last()).toHaveAttribute('href', '/questions/c');
+		await expect.element(rows.last()).toHaveAccessibleName(/Untitled question/);
 	});
 
 	it('has one way to add a question, to the page that asks its kind', async () => {

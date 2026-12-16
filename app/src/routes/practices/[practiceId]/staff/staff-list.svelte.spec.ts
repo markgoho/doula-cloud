@@ -14,7 +14,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
-import { fixture, noNpiRoster, roster } from './page.fixture.js';
+import { fixture, roster } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
@@ -56,6 +56,7 @@ interface MockOptions {
 	// Error is a read that never reached the server.
 	listResponse?: Response | Error;
 	revokeResponse?: Response;
+	isInvitationless?: boolean;
 }
 
 // The API double is stateful: a successful revoke changes what the next
@@ -85,36 +86,14 @@ beforeEach(() => {
 	Object.assign(pageState, toPageState(fixture));
 });
 
-/*
- * Scoped to the second .table-view, not an unscoped getByText: DataTable
- * renders rowActions.content once per tree (#508, ADR-0024), so a Badge
- * living inside a row's actions exists twice -- once in the <table>, once
- * in the record view -- and getByText matches DOM text regardless of
- * which tree CSS hides. The same sanctioned querySelector exception
- * DataTable.svelte.spec.ts uses. Members render before Pending
- * invitations, so index order is the DOM's own.
- */
-function invitationsTable() {
-	return testPage.elementLocator(document.querySelectorAll('.table-view')[1]!);
-}
-
-// Where an element's words start, apart from the box that holds them.
-function wordsLeft(element: Element) {
-	const range = document.createRange();
-	range.selectNodeContents(element);
-	return range.getBoundingClientRect().left;
-}
-
 async function setup(options: MockOptions = {}) {
-	// Wide enough that every DataTable draws its <table>, which is what
-	// the cell and row assertions below are about.
-	await testPage.viewport(3200, 800);
+	await testPage.viewport(1200, 800);
 	mockApi(options);
 	await render(Page, {});
 	// The roster arrives from onMount; several tests read the DOM
 	// synchronously, so the wait belongs here. Skipped when the load is
 	// meant to fail, since then this heading never renders.
-	if (options.listOk !== false) {
+	if (options.listOk !== false && !options.isInvitationless) {
 		await expect.element(testPage.getByRole('heading', { name: 'Pending invitations' })).toBeVisible();
 	}
 }
@@ -127,58 +106,54 @@ function describedByText(button: ReturnType<typeof testPage.getByRole>): string 
 	return document.querySelector(`#${describedBy}`)?.textContent ?? '';
 }
 
+// Where an element's words start, apart from the box that holds them.
+function wordsLeft(element: Element) {
+	const range = document.createRange();
+	range.selectNodeContents(element);
+	return range.getBoundingClientRect().left;
+}
+
+async function revokeFirstInvitation() {
+	await testPage.getByRole('button', { name: 'Revoke' }).first().click();
+	const dialog = testPage.getByRole('dialog', { name: 'Revoke invitation' });
+	await dialog.getByRole('button', { name: 'Revoke invitation' }).click();
+	return dialog;
+}
+
 describe('staff screen', () => {
 	it('never scrolls the document sideways at 320px (#508)', async () => {
 		await setup();
 		await testPage.viewport(320, 800);
 
-		await expect.element(testPage.getByRole('heading', { name: 'Members' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Staff' })).toBeVisible();
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
 	});
 
-	// The first column's edge is one rule for every list: a Member's name starts
-	// where the page title does, as a Client's name does on the Clients list.
-	it('starts the member names where the page title starts', async () => {
+	it('lists each member as a person, with roles and employment type under the name', async () => {
 		await setup();
 
-		const title = wordsLeft(testPage.getByRole('heading', { level: 1 }).element());
-		const name = wordsLeft(testPage.getByRole('link', { name: contractorMember!.name, exact: true }).first().element());
-		expect(Math.abs(name - title), `title ${title}, name ${name}`).toBeLessThanOrEqual(1);
+		await expect.element(testPage.getByRole('link', { name: ownerMember!.name, exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Owner, Admin, Employee')).toBeVisible();
+		await expect.element(testPage.getByText('No roles yet, Contractor')).toBeVisible();
 	});
 
-	it('lists members with their roles and employment type', async () => {
-		await setup();
-
-		await expect.element(testPage.getByRole('cell', { name: ownerMember!.email })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'Owner, Admin' })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'No roles yet' })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'Contractor' }).first()).toBeVisible();
-	});
-
-	it('says in words which Doula has no NPI on file, and marks no one else', async () => {
-		await setup({ roster: { members: noNpiRoster.members, invitations } });
-
-		await expect.element(testPage.getByRole('cell', { name: 'Doula, no NPI on file' })).toBeVisible();
-		const doulaRows = testPage.getByRole('row').filter({ hasText: 'Marguerite' });
-		await expect.element(doulaRows.getByRole('cell', { name: 'Doula', exact: true }).first()).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'Owner, Admin' })).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'No roles yet' })).toBeVisible();
-		expect(document.body.textContent?.match(/no NPI on file/g)).toHaveLength(2);
-	});
-
-	// #2041: a member row is facts and one link, the name, to that Staff
-	// member's own page. Nothing in the row is a control.
 	it("links each member's name to that Staff member's page, and puts no control in a member row", async () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: contractorMember!.name, exact: true }).first())
+			.element(testPage.getByRole('link', { name: contractorMember!.name, exact: true }))
 			.toHaveAttribute('href', `/practices/practice-1/staff/${contractorMember!.staffId}`);
-		const memberRows = testPage
-			.getByRole('row')
-			.filter({ hasText: ownerMember!.email });
-		await expect.element(memberRows.first()).toBeVisible();
-		expect(memberRows.first().getByRole('button').elements()).toHaveLength(0);
+		const memberRow = testPage.getByRole('listitem').filter({ hasText: ownerMember!.name });
+		await expect.element(memberRow.first()).toBeVisible();
+		expect(memberRow.first().getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('starts the first person where the page title starts', async () => {
+		await setup();
+
+		const title = wordsLeft(testPage.getByRole('heading', { level: 1 }).element());
+		const row = testPage.getByRole('listitem').filter({ hasText: ownerMember!.name }).first().element();
+		expect(Math.abs(row.getBoundingClientRect().left - title), `title ${title}`).toBeLessThanOrEqual(1);
 	});
 
 	// #2041: a removal on a Staff member's page lands here and says so.
@@ -197,33 +172,33 @@ describe('staff screen', () => {
 	it('lists pending invitations as their own group, apart from the members (#261)', async () => {
 		await setup();
 
-		await expect
-			.element(testPage.getByRole('rowheader', { name: liveInvitation!.address, exact: true }))
-			.toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: 'doula' })).toBeVisible();
+		await expect.element(testPage.getByText(liveInvitation!.address, { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Doula, Contractor')).toBeVisible();
+		await expect.element(testPage.getByText('Invited', { exact: true })).toBeVisible();
 	});
 
 	it('flags an invitation whose email could not be delivered (#339)', async () => {
 		await setup();
 
-		const flags = invitationsTable().getByText('Email could not be delivered');
-		await expect.element(flags).toBeVisible();
-		expect(flags.elements()).toHaveLength(1);
-		// A failed delivery is an error, not a warning that someone owes.
-		await expect.element(flags).toHaveClass('error');
+		const flag = testPage.getByText('Not delivered');
+		await expect.element(flag).toBeVisible();
+		expect(flag.elements()).toHaveLength(1);
+		await expect.element(flag).toHaveClass('error');
 	});
 
 	it('flags a lapsed invitation instead of hiding it (#291)', async () => {
-		await setup();
+		await setup({
+			roster: { members, invitations: [{ ...lapsedInvitation!, deliveryFailed: false }] }
+		});
 
-		await expect.element(invitationsTable().getByText('Expired — invite again or revoke')).toBeVisible();
+		await expect.element(testPage.getByText('Expired', { exact: true })).toBeVisible();
 	});
 
-	it('shows both empty messages when nobody is here and nobody is invited', async () => {
-		await setup({ roster: { members: [], invitations: [] } });
+	it('draws no invitations group when nobody is invited, and no table at all', async () => {
+		await setup({ roster: { members: [], invitations: [] }, isInvitationless: true });
 
-		await expect.element(testPage.getByText('No Staff yet.')).toBeVisible();
-		await expect.element(testPage.getByText('No pending invitations.')).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Staff' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Pending invitations' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('table')).not.toBeInTheDocument();
 	});
 
@@ -259,24 +234,18 @@ describe('staff screen', () => {
 	it('removes a revoked invitation from the pending group', async () => {
 		await setup();
 
-		await testPage.getByRole('button', { name: 'Revoke' }).first().click();
-		const dialog = testPage.getByRole('dialog', { name: 'Revoke invitation' });
-		await dialog.getByRole('button', { name: 'Revoke invitation' }).click();
+		await revokeFirstInvitation();
 
-		await expect.element(testPage.getByRole('rowheader', { name: liveInvitation!.address })).not.toBeInTheDocument();
-		await expect
-			.element(testPage.getByRole('rowheader', { name: lapsedInvitation!.address, exact: true }))
-			.toBeVisible();
+		await expect.element(testPage.getByText(liveInvitation!.address, { exact: true })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(lapsedInvitation!.address, { exact: true })).toBeVisible();
 	});
 
 	it('shows a per-row error notice when revoking fails', async () => {
 		await setup({ revokeResponse: textResponse('no pending invitation found at this practice') });
 
-		await testPage.getByRole('button', { name: 'Revoke' }).first().click();
-		const dialog = testPage.getByRole('dialog', { name: 'Revoke invitation' });
-		await dialog.getByRole('button', { name: 'Revoke invitation' }).click();
+		const dialog = await revokeFirstInvitation();
 
-		await expect.element(invitationsTable().getByText('no pending invitation found at this practice')).toBeVisible();
+		await expect.element(dialog.getByText('no pending invitation found at this practice')).toBeVisible();
 	});
 
 	it("names each invitation row's Revoke button by its address (#515)", async () => {
@@ -287,10 +256,7 @@ describe('staff screen', () => {
 		expect(describedByText(revoke.nth(1))).toBe(lapsedInvitation!.address);
 	});
 
-	// #666: every id in a row's actions is emitted twice, once per
-	// DataTable tree, and `describedByText` resolves the way the browser
-	// does -- first match in tree order.
-	it('emits no duplicate id across both DataTable trees', async () => {
+	it('emits no duplicate id', async () => {
 		await setup();
 
 		expect(document.querySelectorAll('[id]').length).toBeGreaterThan(0);

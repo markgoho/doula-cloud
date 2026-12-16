@@ -43,17 +43,13 @@
 	);
 </script>
 
-{#snippet intro()}
-	<Text text="Who did what, and when, newest first." tone="variant" />
-	{#if zoneNote}
-		<Text text={zoneNote} tone="muted" />
-	{/if}
-{/snippet}
-
 {#snippet content()}
 	{#if activity.items.length === 0}
 		<EmptyState message="Nothing has happened yet." />
 	{:else}
+		{#if zoneNote}
+			<Text text={zoneNote} tone="muted" />
+		{/if}
 		<ActivityLog
 			dayLevel={2}
 			timeZone={practiceTimeZone()}
@@ -75,7 +71,6 @@
 
 <ListPage
 	title="Activity"
-	{intro}
 	{content}
 	read={firstPage.frame('Loading activity')}
 />

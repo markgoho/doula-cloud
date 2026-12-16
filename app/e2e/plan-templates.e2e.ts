@@ -22,16 +22,12 @@ test('Practice Owner adds a Plan Template question on its own page and moves it 
 	// shell's six-item nav replaced the temporary header of links (#452).
 	await page.getByRole('link', { name: 'Settings' }).first().click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings$`));
-	// The index is a summary list (#2028): the row's Change is the way in.
-	await page
-		.locator('dt', { hasText: /^Plan Templates$/ })
-		.locator('..')
-		.getByRole('link', { name: 'Change', exact: true })
-		.click();
+	// The index is rows of links: the row is the way in.
+	await page.getByRole('main').getByRole('link', { name: /^Plan Templates/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/plan-templates$`));
 
-	// The seeded Care Plan questions are rows, each with its own Change.
-	const changes = page.getByRole('link', { name: 'Change', exact: true });
+	// The seeded Care Plan questions are rows, each a link to its own page.
+	const changes = page.getByRole('main').getByRole('listitem').getByRole('link');
 	await expect(changes.first()).toBeVisible();
 	const seededCount = await changes.count();
 	expect(seededCount).toBeGreaterThan(0);
@@ -47,18 +43,18 @@ test('Practice Owner adds a Plan Template question on its own page and moves it 
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/plan-templates$`));
 	await expect(page.getByRole('status').filter({ hasText: 'Care Plan questions saved.' })).toBeVisible();
 	await expect(changes).toHaveCount(seededCount + 1);
-	await expect(page.locator('dt').last()).toHaveText('Favorite music');
+	await expect(page.getByRole('main').getByRole('listitem').getByRole('link').last()).toContainText('Favorite music');
 
 	// Its own page moves it to the top of the list.
 	await changes.last().click();
 	await page.getByLabel('Place in the list').selectOption({ label: `1 of ${seededCount + 1}` });
 	await page.getByRole('button', { name: 'Save question' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Care Plan questions saved.' })).toBeVisible();
-	await expect(page.locator('dt').first()).toHaveText('Favorite music');
+	await expect(page.getByRole('main').getByRole('listitem').getByRole('link').first()).toContainText('Favorite music');
 
 	// The Birth Plan is a template of its own, read from the server.
 	await page.getByRole('tab', { name: 'Birth Plan' }).click();
 	await expect(page).toHaveURL(/\?plan=birth_plan$/);
-	await expect(page.locator('dt').first()).not.toHaveText('Favorite music');
+	await expect(page.getByRole('main').getByRole('listitem').getByRole('link').first()).not.toContainText('Favorite music');
 	await expect(page.getByText('Favorite music')).toHaveCount(0);
 });

@@ -25,17 +25,11 @@ async function setup(variant: Partial<typeof fixture> = {}, answer = toApiRespon
 }
 
 /*
- * A row's action link. Every action reads "Change", told apart only by
- * the visually-hidden words it is described by -- an accessible
- * description, which no role query filters on, so this reads the
- * `aria-describedby` target the way a screen reader does.
+ * A setting's row is one link: its name and its value are the link's name,
+ * so the row is found by the name it starts with.
  */
-function actionFor(changes: string): HTMLAnchorElement {
-	const link = [...document.querySelectorAll<HTMLAnchorElement>('dd a[aria-describedby]')].find(
-		(candidate) => document.querySelector(`#${CSS.escape(candidate.getAttribute('aria-describedby')!)}`)?.textContent === changes
-	);
-	if (!link) throw new Error(`no row action is described by "${changes}"`);
-	return link;
+function rowFor(name: string) {
+	return testPage.getByRole('link', { name: new RegExp(`^${name}`) });
 }
 
 beforeEach(() => {
@@ -46,10 +40,10 @@ describe('the Settings index', () => {
 	it('shows an Owner four groups, each setting with its value, and deletion set apart', async () => {
 		await setup();
 
-		for (const heading of ['Your Practice', 'Clients and care', 'Money', 'Security and data', 'Delete this Practice']) {
+		for (const heading of ['Your Practice', 'Clients and care', 'Money', 'Security and data']) {
 			await expect.element(testPage.getByRole('heading', { name: heading })).toBeVisible();
 		}
-		await expect.element(testPage.getByRole('link', { name: pageUrl })).toHaveAttribute('href', pageUrl);
+		await expect.element(testPage.getByText(pageUrl)).toBeVisible();
 		await expect.element(testPage.getByText(zoneLabel('America/Indiana/Indianapolis'))).toBeVisible();
 		// An archived field and a section heading are not questions.
 		await expect.element(testPage.getByText('2 questions', { exact: true })).toBeVisible();
@@ -64,12 +58,10 @@ describe('the Settings index', () => {
 		await expect.element(testPage.getByText('On for every Staff member')).toBeVisible();
 		await expect.element(testPage.getByText('2 addresses')).toBeVisible();
 
-		expect(actionFor('the Practice name').getAttribute('href')).toBe('/practices/practice-1/settings/name');
-		expect(actionFor('your website').getAttribute('href')).toBe('/practices/practice-1/settings/website');
-		expect(actionFor('multi-factor authentication').getAttribute('href')).toBe(
-			'/practices/practice-1/settings/mfa'
-		);
-		await expect.element(testPage.getByRole('link', { name: 'Buy' })).toHaveAttribute('href', '/practices/practice-1/billing');
+		await expect.element(rowFor('Practice name')).toHaveAttribute('href', '/practices/practice-1/settings/name');
+		await expect.element(rowFor('Your website')).toHaveAttribute('href', '/practices/practice-1/settings/website');
+		await expect.element(rowFor('Multi-factor authentication')).toHaveAttribute('href', '/practices/practice-1/settings/mfa');
+		await expect.element(rowFor('Credits')).toHaveAttribute('href', '/practices/practice-1/billing');
 		await expect
 			.element(testPage.getByRole('link', { name: 'Delete this Practice' }))
 			.toHaveAttribute('href', '/practices/practice-1/settings/delete');
@@ -80,8 +72,9 @@ describe('the Settings index', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Download' }))
+			.element(rowFor("Export this Practice's data"))
 			.toHaveAttribute('href', '/api/practices/practice-1/export');
+		await expect.element(rowFor("Export this Practice's data")).toHaveTextContent('Download');
 	});
 
 	/*
@@ -99,7 +92,7 @@ describe('the Settings index', () => {
 		await expect
 			.element(testPage.getByRole('link', { name: 'Contract Template' }))
 			.toHaveAttribute('href', '/practices/practice-1/settings/contract-template');
-		for (const hidden of ['Your Practice', 'Clients and care', 'Money', 'Security and data', 'Delete this Practice']) {
+		for (const hidden of ['Your Practice', 'Clients and care', 'Money', 'Security and data']) {
 			await expect.element(testPage.getByRole('heading', { name: hidden })).not.toBeInTheDocument();
 		}
 		expect(testPage.getByRole('link', { name: 'Change' }).query()).toBeNull();
@@ -127,16 +120,16 @@ describe('the Settings index', () => {
 	it('gives an Admin the Owner-or-Admin settings and none of the Owner-only ones', async () => {
 		await setup({ pageData: practiceSession(['admin']) });
 
-		expect(actionFor('the timezone').getAttribute('href')).toBe('/practices/practice-1/settings/timezone');
-		expect(actionFor('the rates').getAttribute('href')).toBe('/practices/practice-1/settings/rates');
-		expect(actionFor('the blocked email addresses').getAttribute('href')).toBe(
-			'/practices/practice-1/settings/blocked-addresses'
-		);
+		await expect.element(rowFor('Timezone')).toHaveAttribute('href', '/practices/practice-1/settings/timezone');
+		await expect.element(rowFor('Rates')).toHaveAttribute('href', '/practices/practice-1/settings/rates');
+		await expect
+			.element(rowFor('Blocked email addresses'))
+			.toHaveAttribute('href', '/practices/practice-1/settings/blocked-addresses');
 		for (const ownerOnly of ['Practice name', 'Your website', 'Contract Template', 'Multi-factor authentication']) {
 			await expect.element(testPage.getByText(ownerOnly, { exact: true })).not.toBeInTheDocument();
 		}
 		await expect.element(testPage.getByRole('link', { name: 'Download' })).not.toBeInTheDocument();
-		await expect.element(testPage.getByRole('heading', { name: 'Delete this Practice' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Delete this Practice' })).not.toBeInTheDocument();
 	});
 
 	// #1532: the archive needs a second factor. She is told so before she

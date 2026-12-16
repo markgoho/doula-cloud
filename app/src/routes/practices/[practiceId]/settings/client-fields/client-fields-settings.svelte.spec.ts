@@ -61,7 +61,7 @@ async function setup({ fields = template.fields, roles = ['owner'], hasClients, 
 }
 
 function changeLinks() {
-	return testPage.getByRole('link', { name: 'Change', exact: true });
+	return testPage.getByRole('listitem').getByRole('link');
 }
 
 function addLink() {
