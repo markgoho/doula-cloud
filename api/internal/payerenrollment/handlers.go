@@ -416,7 +416,11 @@ func apply(ctx context.Context, tx *sql.Tx, e clearinghouse.Enrollment) error {
 		}
 		return nil
 	}
-	day := today(ctx)
+	day, err := practiceToday(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE payer_enrollments SET status = $2, note = $3, status_since = $4,
 		        live_from = CASE WHEN $2 = 'live' THEN $5::date ELSE live_from END,

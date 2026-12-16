@@ -22,6 +22,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicebilling"
+	"doula-cloud/api/internal/practicetimezone"
 )
 
 // TransactionTypes are the transactions a Payer enrollment covers, one row
@@ -165,6 +166,18 @@ func LiveOn(ctx context.Context, tx *sql.Tx, practiceID, payerID, transactionTyp
 }
 
 func today(ctx context.Context) string { return clock.Now(ctx).UTC().Format(time.DateOnly) }
+
+// practiceToday is the Practice's calendar day, the one a Claim reads
+// liveness on, so an enrollment that goes live in the Practice's evening is
+// live that same Practice day.
+func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
+	zone, err := practicetimezone.Load(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", fmt.Errorf("payerenrollment: practice day: %w", err)
+	}
+	return clock.Now(ctx).In(zone).Format(time.DateOnly), nil
+}
 
 const selectRows = `
 SELECT id, payer_id, transaction_type, status, status_since, note
