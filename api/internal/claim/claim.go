@@ -150,6 +150,12 @@ type Summary struct {
 	Status    string    `json:"status"`
 	LineCount int       `json:"lineCount"`
 	CreatedAt time.Time `json:"createdAt"`
+	// FirstServiceDate and LastServiceDate are the dates of service the Claim
+	// covers; ExpectedCents is the sum of its lines' expected amounts, absent
+	// when no line has one.
+	FirstServiceDate string `json:"firstServiceDate"`
+	LastServiceDate  string `json:"lastServiceDate"`
+	ExpectedCents    *int64 `json:"expectedCents,omitempty"`
 	// StatusState and StatusLabel are where the Claim stands (#3475).
 	StatusState string `json:"statusState"`
 	StatusLabel string `json:"statusLabel"`

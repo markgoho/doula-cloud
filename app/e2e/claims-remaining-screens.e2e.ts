@@ -727,7 +727,7 @@ test('a payer turns a Claim down, pays another in part, and the Owner corrects o
 		'Correct the Claim'
 	);
 	await expect(
-		page.getByText(/You are correcting the Claim you sent/)
+		page.getByRole('button', { name: 'Drop this correction' })
 	).toBeVisible();
 	await scanSettled(page, 'a correction draft');
 	const units = page.getByLabel('Units');
@@ -773,7 +773,7 @@ test('a payer turns a Claim down, pays another in part, and the Owner corrects o
 		page.getByRole('button', { name: 'Correct the Claim and send it again' })
 	).toBeVisible();
 	await expect(
-		page.getByText(/You are correcting the Claim you sent/)
+		page.getByRole('button', { name: 'Drop this correction' })
 	).toHaveCount(0);
 	await scanSettled(page, 'a Claim whose correction was dropped');
 });

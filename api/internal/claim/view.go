@@ -180,7 +180,10 @@ func ListHandler() http.Handler {
 		}
 		rows, err := c.Tx.QueryContext(r.Context(),
 			`SELECT c.id, v.version, v.status, c.created_at, v.id, v.frequency_code,
-			        (SELECT count(*) FROM claim_lines l WHERE l.version_id = v.id)::int
+			        (SELECT count(*) FROM claim_lines l WHERE l.version_id = v.id)::int,
+			        COALESCE((SELECT min(l.service_date) FROM claim_lines l WHERE l.version_id = v.id)::text, ''),
+			        COALESCE((SELECT max(l.service_date) FROM claim_lines l WHERE l.version_id = v.id)::text, ''),
+			        (SELECT sum(l.expected_cents) FROM claim_lines l WHERE l.version_id = v.id)::bigint
 			   FROM claims c JOIN claim_versions v ON v.claim_id = c.id
 			  WHERE c.engagement_id = $1 AND c.practice_id = $2
 			    AND v.version = (SELECT max(version) FROM claim_versions WHERE claim_id = c.id)
@@ -196,7 +199,7 @@ func ListHandler() http.Handler {
 		for rows.Next() {
 			var s Summary
 			var versionID, frequency string
-			if err := rows.Scan(&s.ClaimID, &s.Version, &s.Status, &s.CreatedAt, &versionID, &frequency, &s.LineCount); err != nil {
+			if err := rows.Scan(&s.ClaimID, &s.Version, &s.Status, &s.CreatedAt, &versionID, &frequency, &s.LineCount, &s.FirstServiceDate, &s.LastServiceDate, &s.ExpectedCents); err != nil {
 				// coverage:ignore reason: DB scan failure, not exercised by unit tests
 				internalError(w)
 				return

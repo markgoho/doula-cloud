@@ -225,7 +225,9 @@ func TestDraft_FillsALineFromTheRatesFileAndIsReadyToSend(t *testing.T) {
 		t.Fatalf("read back = %+v", got)
 	}
 	list := reqtest.Expect[claim.ListResponse](t, http.MethodGet, e.base(), http.StatusOK, e.SignedIn)
-	if len(list.Items) != 1 || list.Items[0].LineCount != 1 || list.Items[0].ClaimID != v.ClaimID {
+	if len(list.Items) != 1 || list.Items[0].LineCount != 1 || list.Items[0].ClaimID != v.ClaimID ||
+		list.Items[0].FirstServiceDate != visitDay || list.Items[0].LastServiceDate != visitDay ||
+		list.Items[0].ExpectedCents == nil || *list.Items[0].ExpectedCents != 8437 {
 		t.Fatalf("list = %+v", list)
 	}
 }

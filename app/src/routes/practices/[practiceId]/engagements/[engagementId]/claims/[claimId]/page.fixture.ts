@@ -61,7 +61,7 @@ export const draft: ClaimDraft = {
 	claimStatus: {
 		state: 'not_sent',
 		label: 'Not sent',
-		reason: 'This Claim has not been sent.',
+		reason: '',
 		action: { code: 'send', text: 'Send the Claim' },
 		deadline: { label: 'Send by', date: '2027-06-08' },
 		expectedCents: 8437
@@ -131,7 +131,7 @@ export const correctionDraft: ClaimDraft = {
 	claimStatus: {
 		state: 'not_sent',
 		label: 'Not sent',
-		reason: 'This is a correction of the Claim you sent. It has not been sent.',
+		reason: '',
 		action: { code: 'send', text: 'Send the correction' },
 		deadline: { label: 'Correct by', date: '2027-05-17' },
 		correctionsLeft: 2,

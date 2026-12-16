@@ -57,7 +57,6 @@
 		void save();
 	}}
 >
->
 	<LabeledField label="Units" width={3}>
 		{#snippet children(control)}
 			<TextInput {...control} type="number" inputmode="numeric" value={units} onInput={(value) => (units = value)} />

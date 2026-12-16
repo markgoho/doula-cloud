@@ -113,22 +113,16 @@
 		{#if draft}
 			{@const claim = draft}
 			<stack-l space="var(--space-5)">
-				{#if claim.status === 'frozen'}
+				{#if claim.status === 'frozen' || isCorrection}
 					<ClaimStanding {claim} claimPath="{claimsPath(practiceId, engagementId)}/{claimId}" onChange={(next) => (draft = next)} />
-					<Notice variant="info" message="This Claim was sent, so it can no longer be changed." />
-				{:else if isCorrection}
-					<Notice variant="info" message="You are correcting the Claim you sent. Change what the payer named, then send it. Nothing goes until you do." />
-					<ClaimStanding {claim} claimPath="{claimsPath(practiceId, engagementId)}/{claimId}" onChange={(next) => (draft = next)} />
+				{/if}
+				{#if isCorrection}
 					{#if claim.correction?.namedBecause}
 						<Text text="The payer said: {claim.correction.namedBecause}" />
 					{/if}
 					{#if namedHelp}
 						<Text text={namedHelp} />
 					{/if}
-				{:else if claim.problems.length === 0}
-					<Notice variant="info" message="Nothing stands in the way of sending this Claim." />
-				{:else}
-					<Notice variant="info" message="This Claim cannot be sent yet. Each reason is below, with the line it is about." />
 				{/if}
 				{#if wholeClaimProblems.length > 0}
 					<ul class="reasons" aria-label="Reasons this Claim cannot be sent">
@@ -137,9 +131,13 @@
 						{/each}
 					</ul>
 				{/if}
-				{#each claim.warnings as warning (warning)}
-					<Text text={warning} />
-				{/each}
+				{#if claim.warnings.length > 0}
+					<ul class="rules" aria-label="Payer rules">
+						{#each claim.warnings as warning (warning)}
+							<li>{warning}</li>
+						{/each}
+					</ul>
+				{/if}
 				{#each claim.lines as line, index (line.lineId)}
 					<section class="line" aria-labelledby="line-{line.lineId}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 						<Heading level={2} variant="section" id="line-{line.lineId}" text="Line {index + 1}, {formatCalendarDay(line.serviceDate)}" />
@@ -207,6 +205,15 @@
 		.reasons {
 			margin: 0;
 			padding-inline-start: var(--space-4);
+		}
+
+		.rules {
+			display: grid;
+			gap: var(--space-2);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+			color: var(--color-on-surface-variant);
 		}
 	}
 </style>

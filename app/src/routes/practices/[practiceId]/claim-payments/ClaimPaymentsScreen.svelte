@@ -275,6 +275,18 @@
 			font-weight: var(--font-weight-semibold);
 		}
 
+		.quiet:not(.totals) {
+			table-layout: fixed;
+		}
+
+		.quiet:not(.totals) :is(th, td):nth-child(2) {
+			inline-size: 11rem;
+		}
+
+		.quiet:not(.totals) :is(th, td):nth-child(3) {
+			inline-size: 8rem;
+		}
+
 		.quiet td:nth-child(2) {
 			white-space: nowrap;
 		}

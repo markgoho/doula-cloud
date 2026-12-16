@@ -46,7 +46,7 @@
 <section class="send" aria-labelledby="send-claim"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 	<Heading level={2} variant="section" id="send-claim" text={claim.status === 'draft' ? 'Send this Claim' : 'Sent to the clearinghouse'} />
 	{#if claim.status === 'draft'}
-		<Text text="DoulaCloud checks this Client's coverage for each date of service, then sends the Claim. You cannot change it after it is sent." />
+		<Text text="A sent Claim cannot be changed." />
 		{#if isUnanswered}
 			<Notice variant="error" message="The eligibility check did not answer, so coverage could not be confirmed." />
 			<LabeledField label="I confirmed this Client's coverage another way" orientation="inline">

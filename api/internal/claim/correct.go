@@ -113,7 +113,6 @@ func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st S
 		return st, err
 	}
 	st.State, st.Label = StateNotSent, "Not sent"
-	st.Reason = "This is a correction of the Claim you sent. It has not been sent."
 	if filing != nil && filing.CorrectionTries > 0 {
 		left := max(filing.CorrectionTries-spent, 0)
 		st.TriesLeft = &left
