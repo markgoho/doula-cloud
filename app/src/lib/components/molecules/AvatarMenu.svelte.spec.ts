@@ -130,11 +130,11 @@ describe('AvatarMenu', () => {
 		await expect.element(page.getByRole('button', { name: /^Your account/ })).not.toBeInTheDocument();
 		await expect.element(page.getByText('Mark Goho')).toBeVisible();
 		await expect.element(page.getByText('mark@example.test')).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
-		await page.getByRole('button', { name: 'Tell us what you think' }).click();
-		expect(onOpenFeedback).toHaveBeenCalled();
 		await page.getByRole('button', { name: 'Sign out' }).click();
-		expect(signOut).toHaveBeenCalled();
+		expect(signOut).toHaveBeenCalledOnce();
+		await page.getByRole('button', { name: 'Tell us what you think' }).click();
+		expect(onOpenFeedback).toHaveBeenCalledOnce();
+		await expect.element(page.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
 	});
 
 	it('draws a person with no address or Account screen inline as a name and Sign out', async () => {
