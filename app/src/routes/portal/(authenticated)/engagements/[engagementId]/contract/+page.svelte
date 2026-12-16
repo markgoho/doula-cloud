@@ -31,8 +31,8 @@
 	 * signature" is the one state that waits on her, so it is info; signed
 	 * is done; a voided or draft Contract is neither, so neutral.
 	 */
-	const STATUS_BADGE_VARIANT: Record<string, 'info' | 'success' | 'neutral'> = {
-		sent: 'info',
+	const STATUS_BADGE_VARIANT: Record<string, 'accent' | 'success' | 'neutral'> = {
+		sent: 'accent',
 		signed: 'success'
 	};
 

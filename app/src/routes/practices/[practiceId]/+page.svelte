@@ -448,7 +448,7 @@
 							<stack-l space="var(--space-1)">
 								<cluster-l space="var(--space-3)" align="center">
 									<Link href={clientHref(item.clientId)} label={item.clientName} variant="secondary" />
-									{#if item.isNew}<Badge label="New" variant="info" />{/if}
+									{#if item.isNew}<Badge label="New" variant="accent" />{/if}
 								</cluster-l>
 								<Text text={myRequestLine(item, session.timezone)} tone="variant" />
 								{#if item.reason}<Text text={`Reason: ${item.reason}`} tone="variant" />{/if}
@@ -568,7 +568,7 @@
 				<Text text="Could not load consultation requests just now." tone="muted" />
 			{:else}
 				<cluster-l space="var(--space-3)" align="center">
-					<Badge label={`${requests.count}${requests.hasMore ? '+' : ''} to answer`} variant="info" />
+					<Badge label={`${requests.count}${requests.hasMore ? '+' : ''} to answer`} variant="accent" />
 					<Link
 						href={resolve('/practices/[practiceId]/consultation-requests', {
 							practiceId: page.params.practiceId!
@@ -590,7 +590,7 @@
 				<Text text="Could not load pending requests just now." tone="muted" />
 			{:else}
 				<cluster-l space="var(--space-3)" align="center">
-					<Badge label={`${requests.count}${requests.hasMore ? '+' : ''} waiting`} variant="info" />
+					<Badge label={`${requests.count}${requests.hasMore ? '+' : ''} waiting`} variant="accent" />
 					<Link
 						href={resolve('/practices/[practiceId]/engagement-requests', {
 							practiceId: page.params.practiceId!

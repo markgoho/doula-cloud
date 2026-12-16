@@ -97,7 +97,8 @@
 			font-family: var(--font-family-base);
 			font-size: var(--text-body-sm-size);
 			line-height: var(--text-body-sm-leading);
-			color: var(--color-on-surface-variant);
+			font-weight: var(--font-weight-medium);
+			color: var(--color-primary);
 			/* WCAG 2.2 target size (minimum), which the axe archetype scan
 			   enforces: body-sm alone gives the summary a 21px line box, and
 			   --space-6 is 24px exactly, clear of the boundary rather than on

@@ -1,16 +1,40 @@
 <script module lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 
 	export interface RecordFact {
+		/**
+		 * What the fact is. Drawn above the value where the fact has no `icon`
+		 * or `lead`; with one, it is visually hidden text that still names the
+		 * fact ("Phone", "Visit", "Invoice") where sight would rely on the icon.
+		 */
 		label: string;
 		/**
 		 * The id of the cell's label, for an act that points `describedBy` at it.
 		 */
 		labelId?: string;
 		/**
+		 * A small icon that stands where the label would, for a value that says
+		 * what it is: "Today, 5:30pm", "418 Meigs Street, Rochester".
+		 */
+		icon?: IconName;
+		/**
+		 * Stands where `icon` would, for a fact that is a person: a small Avatar.
+		 */
+		lead?: Snippet;
+		/**
 		 * The fact in words, medium weight. A fact that draws `rich` has none.
 		 */
 		value?: string;
+		/**
+		 * Makes the value a link to here. The link's name carries the label too.
+		 */
+		href?: string;
+		/**
+		 * `attention` is orange and `overdue` is red, in semibold, with a filled
+		 * icon: a tone is never the only carrier.
+		 */
+		tone?: 'attention' | 'overdue';
 		/**
 		 * A calendar day, `YYYY-MM-DD`, when `value` is one: drawn as a `<time>`.
 		 */
@@ -47,41 +71,66 @@
 
 <script lang="ts">
 	/*
-	 * A record's facts as a ruled strip (#3040): a hairline above and below,
-	 * each fact a cell with its label over its value, and the cells divided by
-	 * hairlines. Narrower than 34rem every fact is a row, label beside value.
-	 * It shares the activity ledger's language (hairline rules, label over
-	 * value, tabular figures) and knows nothing about what the facts are about.
+	 * A record's facts, the one list of them (ADR-0077): a value with an icon
+	 * or a small avatar in front of it and no visible label where the value
+	 * says what it is, and a label over the value where it does not (two
+	 * dates, two amounts, a bare number). Every fact has a name a screen
+	 * reader hears. `row` wraps the facts under a heading; `card` stacks
+	 * them in a tinted card. It knows nothing about what the facts are about.
 	 */
+	import Icon from '#lib/components/atoms/Icon.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
+
 	interface Properties {
 		facts: readonly RecordFact[];
+		arrangement?: 'row' | 'card';
 		/**
-		 * The lines every cell's value holds at least, where the cells stand
-		 * side by side, so a strip whose values wrap does not grow when they land.
+		 * The lines every cell's value holds at least, so a row whose values
+		 * wrap does not grow when they land.
 		 */
 		minLines?: number;
 		/**
-		 * Where the cells stand side by side, they sit together from the start:
-		 * a growing cell grows no wider than its fact and a wide cell stays at
-		 * its 28rem, so no cell takes the room the others leave. For a record's
-		 * header, whose strip is as wide as the page (#3213).
+		 * Cells sit together from the start: a growing cell grows no wider than
+		 * its fact and a wide cell stays at its 22rem, so no cell takes the room
+		 * the others leave. For a record's header, whose row is as wide as the
+		 * page (#3213).
 		 */
 		isPacked?: boolean;
 	}
 
-	let { facts, minLines, isPacked = false }: Properties = $props();
+	let { facts, arrangement = 'row', minLines, isPacked = false }: Properties = $props();
 </script>
 
-<div class="strip" class:packed={isPacked} style:--fact-lines={minLines}>
+<div class="facts {arrangement}" class:packed={isPacked} style:--fact-lines={minLines}>
 	<dl>
 		{#each facts as fact (fact.label)}
-			<div class:grows={fact.isGrowing && !fact.names} class:wide={fact.isWide} class:names={fact.names}>
-				<dt id={fact.labelId}>{fact.label}</dt>
-				<dd class:with-acts={fact.acts}>
+			{@const isLed = Boolean(fact.icon || fact.lead)}
+			<div
+				class="fact"
+				class:attention={fact.tone === 'attention'}
+				class:overdue={fact.tone === 'overdue'}
+				class:grows={fact.isGrowing && !fact.names}
+				class:wide={fact.isWide}
+				class:names={fact.names}
+				class:led={isLed}
+			>
+				<dt id={fact.labelId} class:visually-hidden={isLed}>{fact.label}</dt>
+				<dd class:with-acts={fact.acts || isLed}>
+					{#if fact.icon}
+						<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'light'} /></span>
+					{:else if fact.lead}
+						<span class="lead">{@render fact.lead()}</span>
+					{/if}
 					{#if fact.rich}
 						{@render fact.rich()}
 					{:else if fact.names}
 						<span>{#each fact.names as name, index (index)}<span class="name">{name}</span>{#if index < fact.names.length - 1}<span>,&#32;</span>{/if}{/each}</span>
+					{:else if fact.href}
+						<Link
+							href={fact.href}
+							label={String(fact.value)}
+							ariaLabel={`${fact.label}: ${fact.value}`}
+						/>
 					{:else if fact.datetime}
 						<span><time datetime={fact.datetime}>{fact.value}</time>{#if fact.more}<span class="more">{fact.more}</span>{/if}</span>
 					{:else}
@@ -95,40 +144,75 @@
 </div>
 
 <style>
-	.strip {
-		container-type: inline-size;
+	.facts {
 		--outer-text-size: var(--text-body-size);
-		border-block: var(--border-thin) solid var(--color-outline-variant);
-		overflow: clip;
+	}
+
+	.row {
+		container-type: inline-size;
 	}
 
 	dl {
-		display: grid;
-		grid-template-columns: max-content 1fr;
 		margin: 0;
 		--text-body-size: var(--outer-text-size);
 		font-size: var(--text-body-size);
 		font-variant-numeric: tabular-nums;
 	}
 
-	dl > div {
+	/* A phone's first screen is not four tall cells (#3040, the founder's
+	   choice on #3026): narrower than 34rem each labeled fact in a row is a
+	   row, label beside value, the values in one column. */
+	.row dl {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: var(--space-2) var(--space-4);
+	}
+
+	.row .fact {
 		display: grid;
 		grid-column: 1 / -1;
 		grid-template-columns: subgrid;
 		align-items: baseline;
-		column-gap: var(--space-4);
-		min-inline-size: 0;
-		padding-block: var(--space-2);
 	}
 
-	dl > div + div {
-		border-block-start: var(--border-thin) solid var(--color-outline-variant);
+	.row dt {
+		white-space: nowrap;
+	}
+
+	.row .led dd {
+		grid-column: 1 / -1;
+	}
+
+	.card {
+		padding: var(--space-5);
+		border-radius: var(--radius-card);
+		background-color: var(--color-surface-container);
+	}
+
+	.card dl {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+	}
+
+	.card .fact {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+	}
+
+	.fact {
+		min-inline-size: 0;
+	}
+
+	.fact.led {
+		justify-content: center;
+		min-block-size: var(--avatar-size-xs);
 	}
 
 	dt {
 		color: var(--color-on-surface-muted);
 		line-height: var(--text-label-leading);
-		white-space: nowrap;
 	}
 
 	dd {
@@ -139,11 +223,60 @@
 		overflow-wrap: anywhere;
 	}
 
+	.card dd {
+		min-block-size: calc(var(--fact-lines, 1) * 1lh);
+	}
+
+	.card dd :global(button.link) {
+		margin-block: calc((1lh - var(--hit-target-min)) / 2);
+	}
+
 	dd.with-acts {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-1) var(--space-3);
 		align-items: baseline;
+	}
+
+	.led dd {
+		flex-wrap: nowrap;
+		align-items: center;
+		gap: var(--space-2);
+		font-weight: var(--font-weight-normal);
+	}
+
+	.lead {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		color: var(--color-on-surface-muted);
+	}
+
+	.card .lead {
+		align-self: start;
+		block-size: var(--space-6);
+		min-inline-size: var(--avatar-size-xs);
+	}
+
+	.attention,
+	.overdue {
+		font-weight: var(--font-weight-semibold);
+	}
+
+	.attention dd,
+	.attention .lead {
+		color: var(--color-warning);
+	}
+
+	.overdue dd,
+	.overdue .lead {
+		color: var(--color-error);
+	}
+
+	.attention dd,
+	.overdue dd {
+		font-weight: var(--font-weight-semibold);
 	}
 
 	.more {
@@ -152,58 +285,57 @@
 		font-weight: var(--font-weight-normal);
 	}
 
+	.name {
+		display: inline-block;
+		max-inline-size: 100%;
+	}
+
 	@container (min-width: 34rem) {
-		dl {
+		.row dl {
 			display: flex;
 			flex-wrap: wrap;
-			margin-inline-start: calc(-1 * var(--space-4) - var(--border-thin));
+			gap: var(--space-3) var(--space-6);
 		}
 
-		dl > div,
-		dl > div + div {
+		.row .fact {
 			display: flex;
 			flex-direction: column;
-			align-items: stretch;
 			gap: var(--space-1);
-			padding-block: var(--space-3);
-			padding-inline: var(--space-4);
-			border-block-start: 0;
-			border-inline-start: var(--border-thin) solid var(--color-outline-variant);
 		}
 
-		dd {
+		.row dt {
+			white-space: normal;
+		}
+
+		.row dd {
 			min-block-size: calc(var(--fact-lines, 1) * 1lh);
 		}
 
-		dd :global(button.link) {
+		.row dd :global(button.link) {
 			margin-block: calc((1lh - var(--hit-target-min)) / 2);
 		}
 
-		dl > .grows {
+		.row .grows {
 			flex: 1 1 calc(16 * var(--digit-width));
 		}
 
-		dl > .wide {
+		.row .wide {
 			/* tokens:ignore -- the Pregnancy cell's least width: weeks, on call from and the due day on one line. */
 			flex: 3 1 22rem;
 		}
 
-		dl > .names {
+		.row .names {
 			flex: 1 1 auto;
 		}
 
-		.name {
-			white-space: nowrap;
-		}
-
-		.packed dl > .grows {
+		.packed .grows {
 			max-inline-size: max-content;
 		}
 
-		.packed dl > .wide {
+		.packed .wide {
 			flex: 0 1 max-content;
 			/* tokens:ignore -- the Pregnancy cell's least width, as the unpacked cell's basis above. */
-			min-inline-size: 22rem;
+			min-inline-size: min(22rem, 100%);
 		}
 	}
 </style>

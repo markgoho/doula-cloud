@@ -10,7 +10,7 @@
 	<section>
 		<h2>Three cards</h2>
 		<StatusCardList>
-			<StatusCard hue="info" icon="clock-counter-clockwise" status="Not paid yet" title="Lena Vasquez" figure="$450.00" figureNote="on this work since Oct 30" />
+			<StatusCard hue="accent" icon="clock-counter-clockwise" status="Not paid yet" title="Lena Vasquez" figure="$450.00" figureNote="on this work since Oct 30" />
 			<StatusCard hue="success" icon="check" status="Paid" day="Nov 2" title="Marisol Ortiz" figure="$600.00" figureNote="Sep 2 to Oct 24" />
 			<StatusCard hue="success" icon="check" status="Paid" day="Nov 9" title="Alexandra Montgomery-Vasquez" figure="$4,250.00" figureNote="Jun 2 to Sep 14" />
 		</StatusCardList>

@@ -285,11 +285,11 @@ const CRITERIA: Readonly<Record<string, Criterion>> = {
  */
 const UNDERIVABLE: Readonly<Record<string, string>> = {
 	'molecules/RecordFacts.svelte#1': (
-		'34rem is a decided floor (#3040, the founder\'s choice on #3026): the strip draws cells divided by ' +
-		'hairlines from it, and below it each fact is a ruled row, label beside value, so a phone\'s ' +
-		'first screen is not four tall cells. The same facts sit in both layouts, in one tree, so no ' +
-		'overflow, cap, no-wrap or single-row criterion has a failure to find just under it: the rows ' +
-		'wrap their words and the cells wrap onto further rows. Permanent.'
+		"34rem is a decided floor (#3040, the founder's choice on #3026): from it the facts are cells that wrap " +
+		"onto further rows, and below it each labeled fact is a row, label beside value, so a phone's first " +
+		'screen is not four tall cells. The same facts sit in both layouts, in one tree, so no overflow, cap, ' +
+		'no-wrap or single-row criterion has a failure to find just under it: the rows wrap their words and ' +
+		'the cells wrap onto further rows. Permanent.'
 	),
 	'templates/RecordDetail.svelte#1': (
 		"50rem is a decided floor (#3022, #3042), the sum of the section list's 13rem (an icon, a name and a mark stay on " +

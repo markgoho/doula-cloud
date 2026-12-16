@@ -3,36 +3,39 @@
 	import type { IconName } from './Icon/manifest.js';
 
 	/*
-	 * Each color means one thing, on every screen:
-	 * - warning (amber): needs someone to act: onboarding left
+	 * Each color means one thing, on every screen (ADR-0077):
+	 * - warning (orange): needs someone to act: onboarding left
 	 *   unfinished, payouts on hold, a gap in cover. Money owed and not yet due
 	 *   asks nothing, so it is neutral (#2891); it turns red when it is late.
-	 * - error (red): late or failed. An overdue Invoice is late; an email that
-	 *   could not be delivered and a collection that failed are failures.
-	 * - info (blue): pending, or something to know; nobody has to act yet.
+	 * - error (red): overdue money, a failure, or an act that cannot be undone. An
+	 *   overdue Invoice is late; an email that could not be delivered and a
+	 *   collection that failed are failures.
 	 * - success (green): done and well.
+	 * - accent (mulberry): in flight or current, nobody has to act yet: sent and
+	 *   waiting, new, live. It is the old `info`, mapped here and retired by name.
 	 * - neutral: settled, or no state worth a color.
-	 * A new badge picks the color by that meaning, never by how loud it should look.
+	 * A new badge picks the color by that meaning, never by how loud it
+	 * should look.
 	 */
 	interface Properties {
 		label: string;
-		variant: 'info' | 'success' | 'warning' | 'error' | 'neutral';
+		variant: 'success' | 'warning' | 'error' | 'neutral' | 'accent';
 		icon?: IconName;
 	}
 
 	let { label, variant, icon }: Properties = $props();
 
 	const iconByVariant: Record<Properties['variant'], IconName> = {
-		info: 'info',
-		success: 'check',
+		success: 'check-circle',
 		warning: 'warning',
 		error: 'warning-circle',
-		neutral: 'minus-circle'
+		neutral: 'minus-circle',
+		accent: 'info'
 	};
 </script>
 
 <span class={variant}>
-	<Icon name={icon ?? iconByVariant[variant]} size={16} />
+	<Icon name={icon ?? iconByVariant[variant]} size={16} weight="fill" />
 	{label}
 </span>
 
@@ -45,6 +48,8 @@
 			align-self: start;
 		}
 
+		/* A soft filled pill and no outline: the tint is the whole of its
+		   edge, the text is the meaning's own color on it. */
 		span {
 			display: inline-flex;
 			align-items: center;
@@ -53,27 +58,13 @@
 			   than a line of body text and a table row with a badge keeps
 			   the rhythm of the rows around it. */
 			padding: calc(var(--space-1) / 2) var(--space-3);
-			border: var(--border-thin) solid transparent;
 			border-radius: var(--radius-pill);
 			font-family: var(--font-family-base);
 			font-size: var(--text-body-sm-size);
-			font-weight: var(--font-weight-medium);
+			font-weight: var(--font-weight-semibold);
 			line-height: 1.2;
-		}
-
-		/* Mixed in oklab, not oklch -- #434. oklch interpolates hue along the
-		   shorter polar arc, so a 12% mix drags every variant toward
-		   --color-surface's own hue instead of its own. oklab has no hue
-		   angle to spiral on, so each variant's tint stays distinct. */
-		span.info {
-			--badge-hue: var(--color-info);
-		}
-
-		/* --color-status is the shared green "positive" token (Notice's status
-		   variant uses it too) -- no separate --color-success token needed. */
-		span.success {
-			--badge-hue: var(--color-status);
-			--badge-tint: var(--color-status-container);
+			color: var(--badge-hue);
+			background-color: var(--badge-tint);
 		}
 
 		span.warning {
@@ -86,23 +77,21 @@
 			--badge-tint: var(--color-error-container);
 		}
 
-		span.neutral {
-			--badge-hue: var(--color-neutral);
+		/* --color-status is the shared green "positive" token (Notice's status
+		   variant uses it too) -- no separate --color-success token needed. */
+		span.success {
+			--badge-hue: var(--color-status);
+			--badge-tint: var(--color-status-container);
 		}
 
-		/* Quiet and filled, as Stripe's are: a tint of the meaning's own
-		   hue, text a step deeper toward the ink, and no outline (the
-		   transparent border only keeps the box the size it was). One
-		   meaning per color app-wide: amber is a warning that needs
-		   someone to act; red is overdue or an error; blue is information,
-		   and anything pending or waiting on someone else; green is
-		   success; gray is neutral. */
-		span {
-			color: color-mix(in oklab, var(--badge-hue) 78%, var(--color-on-surface));
-			background-color: var(
-				--badge-tint,
-				color-mix(in oklab, var(--badge-hue) 20%, var(--color-surface-bright))
-			);
+		span.accent {
+			--badge-hue: var(--color-on-primary-container);
+			--badge-tint: var(--color-primary-container);
+		}
+
+		span.neutral {
+			--badge-hue: var(--color-on-surface-variant);
+			--badge-tint: var(--color-surface-container-high);
 		}
 	}
 </style>

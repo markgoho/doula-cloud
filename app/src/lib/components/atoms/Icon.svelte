@@ -11,15 +11,16 @@
 
 	// Self-hosted per issue #96 -- eagerly bundles the generated icon
 	// modules produced by `bun run sync-icons`, keyed by file path.
-	const iconModules = import.meta.glob<{ duotone: string; light: string }>('./Icon/generated/*.ts', {
-		eager: true
-	});
+	const iconModules = import.meta.glob<{ duotone: string; light: string; fill: string }>(
+		'./Icon/generated/*.ts',
+		{ eager: true }
+	);
 
 	interface Properties {
 		name: IconName;
 		size?: number;
 		label?: string;
-		weight?: 'light' | 'duotone';
+		weight?: 'light' | 'duotone' | 'fill';
 	}
 
 	let { name, size = 24, label, weight: weightOverride }: Properties = $props();

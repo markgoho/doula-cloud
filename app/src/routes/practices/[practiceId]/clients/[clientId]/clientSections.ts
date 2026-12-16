@@ -164,7 +164,7 @@ export function careStateLine(engagements: readonly RecordEngagement[]): string 
 export function pieceStrip(piece: RecordEngagement, zone: string) {
 	if (isUnderWay(piece)) {
 		return {
-			hue: 'info' as const,
+			hue: 'accent' as const,
 			icon: 'hand-heart' as IconName,
 			status: engagementStatusText(piece.status),
 			day: `since ${formatInstant(piece.createdAt, zone)}`

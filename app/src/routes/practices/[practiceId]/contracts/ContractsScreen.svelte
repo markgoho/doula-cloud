@@ -719,7 +719,7 @@
 			<Badge variant="warning" label="Draft" />
 			<span class="day made"><span class="lead">made</span> <time datetime={contract.steppedOn}>{formatDay(contract.steppedOn)}</time></span>
 		{:else if contract.status === 'sent' && tableView === 'table'}
-			<Badge variant="info" label="Sent" />
+			<Badge variant="accent" label="Sent" />
 			<span class="day"
 				>{#if contract.daysWaiting}<time class="visually-hidden" datetime={contract.steppedOn}>{formatDay(contract.steppedOn)}</time><span
 						class="visually-hidden">, waiting </span
@@ -727,7 +727,7 @@
 			>
 			<span class="opened">{openedText(contract, 'cell')}</span>
 		{:else if contract.status === 'sent'}
-			<Badge variant="info" label="Sent" />
+			<Badge variant="accent" label="Sent" />
 			{#if contract.daysWaiting}
 				<span class="day"><time datetime={contract.steppedOn}>{formatDay(contract.steppedOn)}</time><span aria-hidden="true">,</span><span class="visually-hidden">, waiting</span></span>
 				<span class="wait">{daysWaitingWords(contract.daysWaiting)}<span aria-hidden="true">,</span> {openedText(contract, 'run-on')}</span>

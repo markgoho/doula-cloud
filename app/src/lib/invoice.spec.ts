@@ -214,7 +214,7 @@ describe('invoiceRowStatusLabel and invoiceRowStatusVariant (#2094, #2122)', () 
 			const settling = { status: 'open', daysOverdue, paymentProcessing: true };
 
 			expect(invoiceRowStatusLabel(settling)).toBe('Payment on its way');
-			expect(invoiceRowStatusVariant(settling)).toBe('info');
+			expect(invoiceRowStatusVariant(settling)).toBe('accent');
 		}
 	});
 });

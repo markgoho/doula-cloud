@@ -1,7 +1,11 @@
+import '#lib/styles/app.css';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Avatar, { initialsOf } from './Avatar.svelte';
+
+const backgroundOf = (container: HTMLElement) =>
+	getComputedStyle(container.querySelector('.avatar')!).backgroundColor;
 
 async function setup({ firstName = 'Mark', lastName = 'Goho' }: { firstName?: string; lastName?: string } = {}) {
 	await render(Avatar, { firstName, lastName });
@@ -40,6 +44,47 @@ describe('Avatar', () => {
 		await render(Avatar, { firstName: 'Prince' });
 
 		await expect.element(page.getByText('P', { exact: true })).toBeVisible();
+	});
+
+	it('takes its hue from the person id, and the same id twice gives the same color', async () => {
+		const first = await render(Avatar, { firstName: 'Mark', lastName: 'Goho', personId: 'priya' });
+		const second = await render(Avatar, { firstName: 'Priya', lastName: 'Raman', personId: 'priya' });
+
+		expect(backgroundOf(first.container)).toBe(backgroundOf(second.container));
+	});
+
+	it('is neutral with no person id, and a person id is what colors it', async () => {
+		const neutral = await render(Avatar, { firstName: 'Mark', lastName: 'Goho' });
+		const colors = await Promise.all(
+			['a', 'b', 'c', 'e', 'priya'].map((personId) =>
+				render(Avatar, { firstName: 'Mark', lastName: 'Goho', personId })
+			)
+		);
+
+		const distinct = new Set(colors.map(({ container }) => backgroundOf(container)));
+		expect(distinct.size).toBe(5);
+		expect(distinct.has(backgroundOf(neutral.container))).toBe(false);
+	});
+
+	it.each([
+		['xs', 26],
+		['sm', 34],
+		['md', 40],
+		['lg', 52],
+		['xl', 64]
+	] as const)('draws size %s at %s px', async (size, pixels) => {
+		const { container } = await render(Avatar, { firstName: 'Mark', lastName: 'Goho', size });
+
+		const box = container.querySelector('.avatar')!.getBoundingClientRect();
+		expect(box.width).toBe(pixels);
+		expect(box.height).toBe(pixels);
+	});
+
+	it('keeps its letters at the 16px floor in the smallest circle', async () => {
+		const { container } = await render(Avatar, { firstName: 'Mark', lastName: 'Goho', size: 'xs' });
+
+		const fontSize = Number(getComputedStyle(container.querySelector('.avatar')!).fontSize.replace('px', ''));
+		expect(fontSize).toBeGreaterThanOrEqual(16);
 	});
 
 	it('is hidden from assistive technology', async () => {

@@ -82,13 +82,21 @@
 		.empty-state > stack-l {
 			flex: 1 1 12rem;
 			min-inline-size: 0;
+			align-self: center;
 		}
 
-		/* The subject of the screen, in a neutral so the one blue keeps
+		/* The subject of the screen, in a neutral so the accent keeps
 		   meaning a link or the primary action (brief: Iconography); the
 		   duotone's own 20% layer is the quiet half. */
 		.icon {
 			display: inline-flex;
+			flex: none;
+			align-items: center;
+			justify-content: center;
+			inline-size: var(--avatar-size-lg);
+			block-size: var(--avatar-size-lg);
+			border-radius: 50%;
+			background-color: var(--color-surface-container-high);
 			color: var(--color-on-surface-variant);
 		}
 	}

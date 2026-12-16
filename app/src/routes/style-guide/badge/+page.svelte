@@ -15,7 +15,8 @@
 				longest status the app actually sets -- these are the strings the
 				Practice and Staff screens pass.
 			-->
-			<Badge variant="info" label="Stripe onboarding incomplete" />
+			<Badge variant="accent" label="Stripe onboarding incomplete" />
+			<Badge variant="accent" label="Current" />
 			<Badge variant="success" label="Active" />
 			<Badge variant="warning" label="Taking payments, payouts on hold" />
 			<Badge variant="error" label="Email could not be delivered" />
