@@ -236,7 +236,7 @@ describe('the bar and the list agree while a newer filter loads (#2746)', () => 
 		const before = tableTop();
 
 		cleanup();
-		await setupSearch({ url: narrowedToOverdue.url!, read: { ...data, view: 'overdue' } });
+		await setupSearch({ url: narrowedToOverdue.url!, read: { ...data, hasMore: true, view: 'overdue' } });
 
 		await expect.element(testPage.getByRole('link', { name: 'Remove filter: Overdue Invoices' })).toBeVisible();
 		expect(Math.abs(tableTop() - before)).toBeLessThanOrEqual(0.5);
