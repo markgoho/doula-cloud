@@ -370,21 +370,12 @@ export interface PracticeInvoiceListData extends PracticeInvoicePage {
 export function practiceInvoicesPath(
 	practiceId: string,
 	cursor?: string,
-	view: InvoicesView | InvoiceGroup = 'all',
-	order: InvoiceOrder = '',
-	days?: SentDays
+	view: InvoicesView | InvoiceGroup = 'all'
 ): string {
 	const path = `/api/practices/${practiceId}/invoices`;
 	const query = new URLSearchParams();
 	if (view !== 'all') {
 		query.set(view, 'true');
-	}
-	if (order) {
-		query.set('order', order);
-	}
-	if (days) {
-		query.set('sentFrom', days.from);
-		query.set('sentTo', days.to);
 	}
 	if (cursor) {
 		query.set('cursor', cursor);
@@ -404,23 +395,15 @@ export async function loadPracticeInvoices(
 	practiceId: string,
 	cursor?: string,
 	view: InvoicesView | InvoiceGroup = 'all',
-	search = '',
-	order: InvoiceOrder = '',
-	days?: SentDays
+	search = ''
 ): Promise<PracticeInvoicePage> {
 	const response = search
 		? await fetcher(`/api/practices/${practiceId}/invoices/list`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					view,
-					search,
-					cursor: cursor ?? '',
-					...(order && { order }),
-					...(days && { sentFrom: days.from, sentTo: days.to })
-				})
+				body: JSON.stringify({ view, search, cursor: cursor ?? '' })
 			})
-		: await fetcher(practiceInvoicesPath(practiceId, cursor, view, order, days));
+		: await fetcher(practiceInvoicesPath(practiceId, cursor, view));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
