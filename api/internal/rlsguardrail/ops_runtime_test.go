@@ -77,6 +77,7 @@ var wantDefinerFunctions = map[string][]string{
 		"ops_refund_practice(uuid)",
 		"ops_second_factor_staff(uuid)",
 		"ops_set_practice_for_testing(uuid,boolean)",
+		"ops_unit_cost_credits(timestamp with time zone,timestamp with time zone)",
 		"ops_start_practice_deletion(uuid,uuid,timestamp with time zone,timestamp with time zone,timestamp with time zone)",
 		"ops_webhook_event_types()",
 		"ops_webhook_routes(timestamp with time zone)",
@@ -229,6 +230,51 @@ func TestOpsRuntime_OperatorActsIsAppendOnlyForEveryRole(t *testing.T) {
 	}
 }
 
+func TestOpsRuntime_OperatorCostLinesIsAppendOnlyForEveryRole(t *testing.T) {
+	db := testdb.New(t)
+	actID := testdb.SeedOperatorAct(t, db, "Mark Goho")
+
+	var lineID int64
+	if err := db.Ops.QueryRowContext(t.Context(),
+		`INSERT INTO operator_cost_lines (month, vendor, kind, amount_cents, operator_act_id)
+		 VALUES ('2026-09-01', 'Example Mail', 'platform', 1234, $1) RETURNING id`, actID,
+	).Scan(&lineID); err != nil {
+		t.Fatalf("ops_runtime INSERT into operator_cost_lines: %v", err)
+	}
+
+	connections := map[string]*sql.DB{"doula-ops's login": db.Ops, "doula-api's login": db.App, "the superuser owner": db.Admin}
+	for name, conn := range connections {
+		for _, statement := range []string{
+			`UPDATE operator_cost_lines SET amount_cents = 1 WHERE id = $1`,
+			`DELETE FROM operator_cost_lines WHERE id = $1`,
+			`TRUNCATE operator_cost_lines`,
+		} {
+			var args []any
+			if strings.Contains(statement, "$1") {
+				args = []any{lineID}
+			}
+			if _, err := conn.ExecContext(t.Context(), statement, args...); err == nil {
+				t.Errorf("%s ran %q on operator_cost_lines, want it refused", name, statement)
+			}
+		}
+	}
+	if _, err := db.App.ExecContext(t.Context(), `SELECT count(*) FROM operator_cost_lines`); err == nil {
+		t.Error("doula-api's login read operator_cost_lines, want it refused")
+	}
+
+	holders := testdb.Column[string](t, db.Admin,
+		`SELECT r.rolname FROM pg_roles r
+		  WHERE NOT r.rolsuper
+		    AND r.rolname NOT LIKE 'pg\_%'
+		    AND r.oid <> (SELECT relowner FROM pg_class WHERE oid = 'operator_cost_lines'::regclass)
+		    AND (has_table_privilege(r.oid, 'operator_cost_lines', 'UPDATE')
+		         OR has_table_privilege(r.oid, 'operator_cost_lines', 'DELETE')
+		         OR has_table_privilege(r.oid, 'operator_cost_lines', 'TRUNCATE'))`)
+	if len(holders) > 0 {
+		t.Fatalf("these roles may UPDATE, DELETE or TRUNCATE operator_cost_lines: %v", holders)
+	}
+}
+
 func TestOpsRuntime_HoldsNoTableGrantButTheOperatorsOwnTables(t *testing.T) {
 	db := testdb.New(t)
 
@@ -239,6 +285,7 @@ func TestOpsRuntime_HoldsNoTableGrantButTheOperatorsOwnTables(t *testing.T) {
 		  ORDER BY 1`)
 	want := []string{
 		"operator_acts INSERT", "operator_acts SELECT",
+		"operator_cost_lines INSERT", "operator_cost_lines SELECT",
 		"operator_sessions DELETE", "operator_sessions INSERT", "operator_sessions SELECT", "operator_sessions UPDATE",
 		"operators SELECT",
 	}

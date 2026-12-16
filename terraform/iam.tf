@@ -281,6 +281,8 @@ resource "google_service_account_iam_member" "github_action_doula_api_runtime_se
 #   - The Identity Platform custom role, below.
 #   - `roles/secretmanager.secretAccessor` on its DSN and on the Stripe
 #     platform key (secrets.tf).
+#   - `roles/bigquery.jobUser` on the project and `roles/bigquery.dataViewer`
+#     on the `billing_export` dataset, below.
 #
 # Verifying an operator's token needs no grant: the SDK checks it against
 # Google's public certificates.
@@ -321,6 +323,23 @@ resource "google_project_iam_member" "doula_ops_runtime_staff_second_factor" {
   member  = google_service_account.doula_ops_runtime.member
   project = "doula-cloud"
   role    = google_project_iam_custom_role.doula_ops_staff_second_factor.id
+}
+
+# The Unit cost screen's GCP line (#3533, #3531) asks the billing export for a
+# month's cost: a query job in the project, and read on the one dataset the
+# export writes to. The dataset is not managed here, so this grants on it by
+# name.
+resource "google_project_iam_member" "doula_ops_runtime_bigquery_job_user" {
+  member  = google_service_account.doula_ops_runtime.member
+  project = "doula-cloud"
+  role    = "roles/bigquery.jobUser"
+}
+
+resource "google_bigquery_dataset_iam_member" "doula_ops_runtime_billing_export_viewer" {
+  dataset_id = "billing_export"
+  member     = google_service_account.doula_ops_runtime.member
+  project    = "doula-cloud"
+  role       = "roles/bigquery.dataViewer"
 }
 
 # What lets `deploy-ops` name `--service-account`, as for `doula-api-runtime@`.

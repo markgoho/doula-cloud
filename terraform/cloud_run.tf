@@ -510,6 +510,16 @@ resource "google_cloud_run_v2_service" "doula_ops" {
         name  = "GITHUB_FEEDBACK_REPO"
         value = "markgoho/doula-cloud-feedback"
       }
+      # #3533: the Unit cost screen's GCP line. The wildcard matches the
+      # export's one table, whose name carries the billing account id.
+      env {
+        name  = "OPS_BILLING_EXPORT_LOCATION"
+        value = "us-central1"
+      }
+      env {
+        name  = "OPS_BILLING_EXPORT_TABLE"
+        value = "doula-cloud.billing_export.gcp_billing_export_v1_*"
+      }
       env {
         name  = "OPS_TENANT_ID"
         value = "operators-fj5ur"

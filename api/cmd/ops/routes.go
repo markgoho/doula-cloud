@@ -27,6 +27,8 @@ type Deps struct {
 	Accounts     authn.AccountManager
 	FeedbackRepo string
 	Legal        []legal.Document
+	// Nil reads as not connected: the Unit cost screen's GCP line has no source.
+	GCPSpend spendSource
 }
 
 func (d Deps) legalHistory() []legal.Document {
@@ -59,6 +61,8 @@ func routes(d Deps) (http.Handler, []string) {
 	r.handle(http.MethodGet, "/api/practices/deleted", requireSession(d.DB, practiceList(d.DB, true)))
 	r.handle(http.MethodGet, "/api/practices/dormant", requireSession(d.DB, dormantList(d.DB)))
 	r.handle(http.MethodGet, "/api/credits/monthly", requireSession(d.DB, monthlyCredits(d.DB)))
+	r.handle(http.MethodGet, "/api/costs/unit", requireSession(d.DB, unitCost(d)))
+	r.handle(http.MethodPost, "/api/costs/lines", requireStepUp(d.DB, actCostLineRecorded, costLineAct(d.DB)))
 	r.handle(http.MethodGet, "/api/system", requireSession(d.DB, systemRead(d)))
 	r.handle(http.MethodGet, "/api/operator-log", requireSession(d.DB, operatorLog(d.DB)))
 	r.handle(http.MethodGet, "/api/feedback", requireSession(d.DB, feedbackList(d.DB, d.FeedbackRepo)))

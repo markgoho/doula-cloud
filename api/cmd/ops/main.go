@@ -103,6 +103,11 @@ func newServer(ctx context.Context, getenv func(string) string, newVerifier veri
 		return nil, nil, fmt.Errorf("doula-ops: %w", err)
 	}
 
+	spend, err := billingSpend(getenv)
+	if err != nil && !errors.Is(err, errBillingExportUnset) {
+		log.Printf("doula-ops: %v; the GCP line reads not connected", err)
+	}
+
 	port := getenv("PORT")
 	if port == "" {
 		port = "8080"
@@ -118,6 +123,7 @@ func newServer(ctx context.Context, getenv func(string) string, newVerifier veri
 		Accounts:             accounts,
 		FeedbackRepo:         strings.TrimSpace(getenv(feedbackRepoVar)),
 		Legal:                history,
+		GCPSpend:             spend,
 	})
 	return &http.Server{
 		Addr:              ":" + port,

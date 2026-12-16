@@ -141,6 +141,16 @@ describe('logDetail', () => {
 		);
 	});
 
+	it('says which line was entered, of what kind, and for which month', () => {
+		const details = { vendor: 'Example Mail', month: '2026-10', amountCents: 123_450, requestKey: 'k' };
+		expect(logDetail(row({ action: 'cost_line_recorded', details: { ...details, kind: 'platform' } }))).toBe(
+			'Example Mail, Platform, $1,234.50 for October 2026'
+		);
+		expect(logDetail(row({ action: 'cost_line_recorded', details: { ...details, kind: 'overhead' } }))).toBe(
+			'Example Mail, Overhead, $1,234.50 for October 2026'
+		);
+	});
+
 	it('has nothing more to say about a sign-in', () => {
 		expect(logDetail(row({ action: 'sign_in' }))).toBeUndefined();
 	});
