@@ -303,7 +303,7 @@
 	}: Properties = $props();
 
 	const pickedId = $derived(recordPage ? recordPage.picked : sectionList?.picked);
-	const openId = $derived(recordPage ? recordPage.picked : (sectionList?.picked ?? sectionList?.first));
+	const openId = $derived(sectionList?.picked ?? sectionList?.first);
 	const isPaneOpen = $derived(
 		recordPage !== undefined && pickedId !== undefined && sections.every((section) => !(section.isHome && anchorId(section.heading) === pickedId))
 	);
@@ -700,25 +700,25 @@
 			</div>
 		{/snippet}
 
-		{#snippet recordPageLayout(state: PageReadState)}
+		{#snippet recordPageLayout(state: PageReadState, page: RecordPage)}
 			{@const isLoading = state.status === 'loading'}
 			<div class="rp" bind:this={splitElement}>
 				<div class="rp-grid" data-pane={isPaneOpen ? '' : undefined}>
-					<aside class="rp-card" aria-label={recordPage?.cardLabel}>
+					<aside class="rp-card" aria-label={page.cardLabel}>
 						{#if isLoading}
 							<div class="card-placeholder" aria-hidden="true">
-								{#each Array.from({ length: recordPage?.pendingFacts ?? 0 }).keys() as index (index)}
+								{#each Array.from({ length: page.pendingFacts }).keys() as index (index)}
 									<span class="value-placeholder"><span data-words="Contract, signed Oct 20"></span></span>
 								{/each}
 							</div>
 						{:else}
-							{@render recordPage?.card()}
+							{@render page.card()}
 						{/if}
 					</aside>
 					<div class="rp-main">
 						{#if isLoading}
 							<div class="rp-sections">
-								{#each recordPage?.pendingHome ?? [] as heading, index (heading)}
+								{#each page.pendingHome as heading, index (heading)}
 									<section>
 										<stack-l space="var(--space-4)">
 											<Heading level={2} variant="section" text={heading} />
@@ -732,7 +732,7 @@
 						{:else}
 							{#if isPaneOpen}
 								<div class="split-back">
-									<BackLink href={recordAddress()} label={recordPage?.backLabel} onClick={goBackToList} />
+									<BackLink href={recordAddress()} label={page.backLabel} onClick={goBackToList} />
 								</div>
 							{/if}
 							<div class="rp-sections">
@@ -765,7 +765,7 @@
 			{#if recordPage}
 				<stack-l space="var(--space-6)">
 					{@render recordHeader()}
-					{@render recordPageLayout(read)}
+					{@render recordPageLayout(read, recordPage)}
 				</stack-l>
 			{:else if sectionList}
 				<stack-l space="var(--space-4)">
@@ -792,7 +792,7 @@
 			{#if recordPage}
 				<stack-l space="var(--space-6)">
 					{@render loadingHeader()}
-					{@render recordPageLayout(read)}
+					{@render recordPageLayout(read, recordPage)}
 				</stack-l>
 			{:else if sectionList}
 				<stack-l space="var(--space-4)">
