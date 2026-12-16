@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
-	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		loadClientContract,
@@ -86,7 +85,6 @@
 <DocumentPage
 	title="Contract"
 	serviceName={page.data.practiceName}
-	backHref={resolve('/portal/(authenticated)/engagements/[engagementId]', { engagementId: page.params.engagementId! })}
 	read={contractRead.frame('Loading contract')}
 	empty={contract === null ? NO_CONTRACT_MESSAGE : undefined}
 >

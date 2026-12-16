@@ -85,7 +85,6 @@
 	<DocumentPage
 		title="Birth plan"
 		serviceName={page.data.practiceName}
-		backHref={resolve('/portal/(authenticated)/engagements/[engagementId]', { engagementId: page.params.engagementId! })}
 		read={instanceRead.frame('Loading birth plan')}
 		empty={instance === null ? 'No birth plan has been created for your care yet.' : undefined}
 	>

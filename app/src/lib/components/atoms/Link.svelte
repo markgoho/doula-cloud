@@ -9,6 +9,7 @@
 			| 'primary'
 			| 'secondary'
 			| 'outline'
+			| 'pill'
 			| 'card'
 			| 'rail'
 			| 'chip'
@@ -38,7 +39,7 @@
 		describedBy?: string;
 		/*
 		 * Overrides the accessible name `label` would otherwise give the
-		 * link, without changing what is drawn. `PortalTopBar`'s own
+		 * link, without changing what is drawn. `PortalShell`'s own
 		 * portal-root link needs it (#310): its visible text stays the
 		 * Practice name, so the bar's measured content floor (#564) does
 		 * not move, while its accessible name carries the fuller
@@ -315,8 +316,27 @@
 			background-color: var(--color-surface-container-highest);
 		}
 
+		/* A link that is the screen's one move, drawn as the primary Button is:
+		   the Client portal's "Sign your contract" and "Pay". */
+		a.pill {
+			justify-content: center;
+			--link-inset-start: var(--space-5);
+			--link-inset-end: var(--space-5);
+			padding-block: var(--space-2);
+			padding-inline: var(--link-inset-start) var(--link-inset-end);
+			border-radius: var(--radius-pill);
+			background-color: var(--color-primary);
+			color: var(--color-on-primary);
+			font-weight: var(--font-weight-semibold);
+			text-decoration: none;
+		}
+
+		a.pill:hover {
+			background-color: var(--color-primary-hover);
+		}
+
 		/* A shell's own name, doubling as a link back to its root
-		   (`PortalTopBar`, #310) -- plain text at rest, so it reads as the
+		   (`PortalShell`, #310) -- plain text at rest, so it reads as the
 		   identity it always was rather than as ordinary prose, with a
 		   hover/focus treatment because it is a control now. */
 		a.brand {

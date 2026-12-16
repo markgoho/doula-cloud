@@ -192,21 +192,6 @@ const CRITERIA: Readonly<Record<string, Criterion>> = {
 			'to pick between the two trees a route renders.'
 	},
 	/*
-	 * `no-wrap` on the Practice's name since #1945, the one value this
-	 * criterion reads: the bar holds one line, so the floor is where the
-	 * demo's longest name stops wrapping beside the nav, and the nav's own
-	 * overflow, at 784px, is far below it. The span, not the link: a
-	 * Range over the link would count the span's box and its text as two.
-	 */
-	'organisms/PortalTopBar.svelte#1': {
-		kind: 'no-wrap',
-		selectors: ['.brand-and-nav > a > .label', '.wide a > .label'],
-		justification:
-			'The same shape as StaffTopBar: a wide nav row versus a narrow stacked row is a different DOM ' +
-			'tree, and no intrinsic mechanism swaps markup. The 60px bar holds one line (#1945), so the ' +
-			'wide tree waits until the Practice name fits on one line beside the nav.'
-	},
-	/*
 	 * A width swap, not a DOM-tree swap (#2145): one button, full width in
 	 * a narrow column and its own width in a wide one. The floor is where
 	 * the column holds a reading measure: below it, prose runs the
@@ -311,6 +296,12 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 		'Invoice\'s facts on one line. The query swaps list beside panel for one layer at a time, three regions ' +
 		'shown two ways, which no intrinsic mechanism does. The panel is a flexible track, so nothing overflows, ' +
 		'wraps or loses a cap just under it. Permanent.'
+	),
+	'organisms/PortalShell.svelte#1': (
+		"48rem is a decided floor (#3513), the left nav's 15rem and a panel of 33rem. The query swaps which of two " +
+		"navigations is drawn, the left nav or the phone's bottom bar with its More drawer, two trees with one always " +
+		'display:none, which no intrinsic mechanism does. The panel is a flexible track, so nothing overflows, wraps ' +
+		'or loses a cap just under it, and no criterion kind has a failure to find there. Permanent.'
 	),
 	'organisms/Drawer.svelte#1': (
 		'28rem is a decided panel width (#1502), not a content-derived floor: the drawer renders the ' +

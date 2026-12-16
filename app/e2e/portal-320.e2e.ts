@@ -13,9 +13,11 @@ import { seedPortalClient, signInPortalClient } from './portalClient';
 // the width is the commitment itself, not a device.
 test.use({ viewport: { width: 320, height: 640 } });
 
-// The six destinations the authenticated layout passes for a birth
-// Engagement, seedEngagement's own default kind, which offers a Birth plan.
-const NAV_LABELS = ['Your care', 'Messages', 'Birth plan', 'Contract', 'Invoices', 'Notifications'];
+// Three places and More are the bar at the foot of the screen; the rest are
+// behind More, which opens a drawer (ADR-0077). seedEngagement's default
+// kind is a birth Engagement, which offers a Birth plan.
+const BAR_LABELS = ['Your care', 'Messages', 'Invoices', 'More'];
+const MORE_LABELS = ['Birth plan', 'Contract', 'Notifications'];
 
 async function expectNoSidewaysScroll(page: Page): Promise<void> {
 	const { scrollWidth, clientWidth } = await page.evaluate(() => ({
@@ -37,22 +39,33 @@ test('no signed-in portal screen scrolls sideways at 320px', async ({ page, requ
 	await expect(page).toHaveURL(new RegExp(`${hub}$`));
 
 	const nav = page.getByRole('navigation', { name: 'Your care' });
-	for (const label of NAV_LABELS) {
+	for (const label of BAR_LABELS.slice(0, 3)) {
 		await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
 	}
+	const more = nav.getByRole('button', { name: 'More', exact: true });
+	await expect(more).toBeVisible();
 
 	// Reachable by keyboard, not only visible: Tab from the top of the page
-	// meets every nav item in turn.
+	// meets every place in the bar in turn.
 	const reached = new Set<string>();
-	for (let press = 0; press < 12 && reached.size < NAV_LABELS.length; press++) {
+	for (let press = 0; press < 80 && reached.size < BAR_LABELS.length; press++) {
 		await page.keyboard.press('Tab');
 		const name = await page.evaluate(() => {
 			const focused = document.activeElement;
 			return focused?.closest('nav') ? (focused.textContent?.trim() ?? '') : '';
 		});
-		if (NAV_LABELS.includes(name)) reached.add(name);
+		if (BAR_LABELS.includes(name)) reached.add(name);
 	}
-	expect(reached).toEqual(new Set(NAV_LABELS));
+	expect(reached).toEqual(new Set(BAR_LABELS));
+
+	await more.click();
+	const drawer = page.getByRole('dialog', { name: 'More' });
+	for (const label of MORE_LABELS) {
+		await expect(drawer.getByRole('link', { name: label, exact: true })).toBeVisible();
+	}
+	await expect(drawer.getByRole('button', { name: 'Sign out' })).toBeVisible();
+	await expectNoSidewaysScroll(page);
+	await page.keyboard.press('Escape');
 
 	// Each route beside the read its own mount ends on, named rather than
 	// waited out with `networkidle` (mountSettled.ts says why): the loaded

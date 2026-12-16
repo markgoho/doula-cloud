@@ -213,7 +213,7 @@ describe('a Client reads Contract, Invoice and Birth Plan in lowercase (#2327)',
 	});
 
 	it("reads a style-guide page that demonstrates a portal component in the Client's register (#2342)", () => {
-		for (const demo of ['document-page', 'sign-contract', 'portal-top-bar', 'portal-footer', 'portal-feedback']) {
+		for (const demo of ['document-page', 'sign-contract', 'portal-shell', 'portal-footer', 'portal-feedback']) {
 			expect(clientSvelteFiles).toContain(`src/routes/style-guide/${demo}/+page.svelte`);
 			expect(svelteFiles).not.toContain(`src/routes/style-guide/${demo}/+page.svelte`);
 		}

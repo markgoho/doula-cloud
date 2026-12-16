@@ -26,6 +26,13 @@ describe('StatusCard', () => {
 		await expect.element(page.getByText('Sep 2 to Oct 24')).toBeVisible();
 	});
 
+	it('takes the warning hue for what asks something of the reader', async () => {
+		await render(StatusCard, { hue: 'warning', icon: 'receipt', status: 'To pay', title: 'Invoice', figure: '$750.00' });
+
+		await expect.element(page.getByText('To pay')).toBeVisible();
+		await expect.element(page.getByText('$750.00')).toBeVisible();
+	});
+
 	it('draws what it is given and nothing it is not', async () => {
 		await render(StatusCard, { hue: 'neutral', icon: 'x', status: 'Declined', title: 'Lena Vasquez' });
 

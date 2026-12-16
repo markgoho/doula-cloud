@@ -126,10 +126,10 @@ describe('MessageThread.svelte thread', () => {
 		await setup();
 
 		expect(page.getByRole('listitem').elements().length).toBeGreaterThanOrEqual(2);
-		await expect.element(page.getByText('Ada Lovelace')).toBeVisible();
 		await expect.element(page.getByText('Hello there')).toBeVisible();
-		await expect.element(page.getByText('Grace Hopper')).toBeVisible();
+		await expect.element(page.getByText('Ada Lovelace, 7:00am', { exact: true }).last()).toBeVisible();
 		await expect.element(page.getByText('A photo for you')).toBeVisible();
+		await expect.element(page.getByText('Grace Hopper, 7:00am', { exact: true }).last()).toBeVisible();
 	});
 
 	it('reads each time alone in a time element, and each day as a centered separator, in the Practice zone', async () => {
@@ -142,17 +142,26 @@ describe('MessageThread.svelte thread', () => {
 		expect(times[0]).toHaveAttribute('datetime', '2026-01-01T12:00:00Z');
 	});
 
-	it('shows a sender’s name once per run, and still gives every Message its sender to a screen reader', async () => {
+	// A run is one sender's Messages in a row on one day: who and when are
+	// said once under its last bubble, as a range where it spans minutes.
+	// Every bubble still names its sender to a screen reader. svelte-tests.md
+	// case 1: the visible line and the hidden one carry the same words.
+	it('says who and when once under a run, and still gives every Message its sender to a screen reader', async () => {
 		const { container } = await setup({ messages: run });
 
-		const names = [...container.querySelectorAll(':scope li.message strong')];
-		expect(names.map((name) => name.textContent?.trim())).toEqual([
-			'Ada Lovelace',
-			'Ada Lovelace',
-			'Katherine Johnson',
-			'Katherine Johnson'
+		const under = [...container.querySelectorAll(':scope li.run-meta')];
+		expect(under.map((line) => line.textContent?.trim())).toEqual([
+			'Ada Lovelace, 7:00 to 7:05am',
+			'Katherine Johnson, 7:06am',
+			'Katherine Johnson, 7:00am'
 		]);
-		expect(names.map((name) => name.classList.contains('visually-hidden'))).toEqual([false, true, false, false]);
+		const named = [...container.querySelectorAll(':scope li.message > .visually-hidden')];
+		expect(named.map((name) => name.textContent?.replaceAll(/\s+/g, ' ').trim())).toEqual([
+			'Ada Lovelace, 7:00am',
+			'Ada Lovelace, 7:05am',
+			'Katherine Johnson, 7:06am',
+			'Katherine Johnson, 7:00am'
+		]);
 	});
 
 	// #2023: a message is labeled by who sent it, never by a role in
@@ -160,8 +169,8 @@ describe('MessageThread.svelte thread', () => {
 	it('names each sender with no role, and the reader as "You"', async () => {
 		const { container } = await setup({ readerSenderType: 'client', ownSide: 'client' });
 
-		await expect.element(page.getByText('Ada Lovelace')).toBeVisible();
-		await expect.element(page.getByText('You', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Ada Lovelace, 7:00am', { exact: true }).last()).toBeVisible();
+		await expect.element(page.getByText('You, 7:00am', { exact: true }).last()).toBeVisible();
 		expect(page.getByText('Grace Hopper').elements()).toHaveLength(0);
 		expect(container.textContent).not.toMatch(/\((client|staff)\)/);
 	});
@@ -214,7 +223,7 @@ describe('MessageThread.svelte thread', () => {
 		const scrolled = recordScrolls();
 		await setup({ messages });
 
-		await expect.poll(() => scrolled.map((element) => element.textContent)).toEqual([expect.stringContaining('A photo for you')]);
+		await expect.poll(() => scrolled.map((element) => element.textContent)).toEqual(['Grace Hopper, 7:00am']);
 		vi.restoreAllMocks();
 	});
 
@@ -481,7 +490,7 @@ describe('MessageThread.svelte reply row', () => {
 		await rerender({ composeRequest: 1 });
 
 		await expect.element(messageField()).toHaveFocus();
-		expect(scrolled.map((element) => element.textContent)).toEqual([expect.stringContaining('A photo for you')]);
+		expect(scrolled.map((element) => element.textContent)).toEqual(['Grace Hopper, 7:00am']);
 		const rowHeight = Math.ceil(container.querySelector('form')!.getBoundingClientRect().height);
 		await expect
 			.poll(() => (container.querySelector('.thread') as HTMLElement).style.getPropertyValue('--reply-row-block-size'))

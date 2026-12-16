@@ -13,7 +13,7 @@
 
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
-	import { formatMessageDay, scheduledVisitParts } from '../../dates.js';
+	import { formatClockRange, formatMessageDay, scheduledVisitParts } from '../../dates.js';
 	import { CONNECTION_PROBLEM, type FormError } from '../../formErrors.js';
 	import { FormSubmission, orThrownErrors } from '../../formSubmission.svelte.js';
 	import {
@@ -138,17 +138,32 @@
 		landsOnNewest = true
 	}: Properties = $props();
 
+	function senderOf(message: Message): string {
+		return message.senderType === readerSenderType ? 'You' : message.senderName;
+	}
+
 	// The day names each separator; a run is one sender's Messages in a row
-	// on one day, and its name is said once (a screen reader still hears it).
+	// on one day. Its sender and the times it spans are said once, under its
+	// last bubble, and each bubble carries them for a screen reader.
 	const entries = $derived(
 		messages.map((message, index) => {
 			const previous = messages[index - 1];
-			const isNewDay =
-				!previous || dayIn(new Date(previous.createdAt), timeZone) !== dayIn(new Date(message.createdAt), timeZone);
+			const following = messages[index + 1];
+			const dayOf = (each: Message) => dayIn(new Date(each.createdAt), timeZone);
+			const isNewDay = !previous || dayOf(previous) !== dayOf(message);
+			const isRunStart = isNewDay || previous.senderId !== message.senderId;
+			const isRunEnd = !following || dayOf(following) !== dayOf(message) || following.senderId !== message.senderId;
+			let runStart = message;
+			for (let back = index; back > 0 && messages[back]!.senderId === messages[back - 1]!.senderId; back--) {
+				if (dayOf(messages[back - 1]!) !== dayOf(message)) break;
+				runStart = messages[back - 1]!;
+			}
 			return {
 				message,
 				day: isNewDay ? formatMessageDay(message.createdAt, timeZone) : undefined,
-				isRunStart: isNewDay || previous.senderId !== message.senderId
+				isRunStart,
+				isRunEnd,
+				when: isRunEnd ? `${senderOf(message)}, ${formatClockRange(runStart.createdAt, message.createdAt, timeZone)}` : ''
 			};
 		})
 	);
@@ -300,17 +315,20 @@
 		<EmptyState message={emptyMessage} />
 	{:else}
 		<ul bind:this={list}>
-			{#each entries as { message, day, isRunStart } (message.messageId)}
+			{#each entries as { message, day, isRunStart, isRunEnd, when } (message.messageId)}
 				{#if day}
 					<li class="day">{day}</li>
 				{/if}
-				<li class="message" class:own={message.senderType === ownSide} class:run-start={isRunStart} tabindex="-1">
-					<cluster-l space="var(--space-2)" align="baseline">
-						<strong class:visually-hidden={!isRunStart}>
-							{message.senderType === readerSenderType ? 'You' : message.senderName}
-						</strong>
-						<time class="meta" datetime={message.createdAt}>{scheduledVisitParts(message.createdAt, timeZone).clock}</time>
-					</cluster-l>
+				<li
+					class="message"
+					class:own={message.senderType === ownSide}
+					class:run-start={isRunStart}
+					class:run-end={isRunEnd}
+					tabindex="-1"
+				>
+					<span class="visually-hidden">
+						{senderOf(message)}, <time datetime={message.createdAt}>{scheduledVisitParts(message.createdAt, timeZone).clock}</time>
+					</span>
 					{#if message.body}
 						<p>{message.body}</p>
 					{/if}
@@ -342,6 +360,9 @@
 						/>
 					{/if}
 				</li>
+				{#if isRunEnd}
+					<li class="run-meta" class:own={message.senderType === ownSide} aria-hidden="true">{when}</li>
+				{/if}
 			{/each}
 		</ul>
 	{/if}
@@ -422,7 +443,7 @@
 		}
 
 		.earlier :global(button) {
-			scroll-margin-block-end: var(--reply-row-block-size);
+			scroll-margin-block-end: calc(var(--reply-row-block-size) + var(--dock-offset));
 		}
 
 		ul {
@@ -442,25 +463,54 @@
 			font-weight: var(--font-weight-medium);
 		}
 
+		/* A bubble, a tint without an edge: the other side's in the neutral tint
+		   at the left, the reader's own in the accent's at the right. Within a
+		   run the corners that meet are squared a little, so a run reads as one
+		   speaker's. */
 		.message {
 			justify-self: start;
-			max-inline-size: min(80%, var(--measure));
+			max-inline-size: min(88%, var(--measure));
 			padding: var(--space-2) var(--space-4);
-			border: var(--border-thin) solid transparent;
-			border-radius: calc(var(--radius) * 2);
+			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container-high);
 			overflow-wrap: anywhere;
-			scroll-margin-block-end: var(--reply-row-block-size);
+			scroll-margin-block-end: calc(var(--reply-row-block-size) + var(--dock-offset));
+		}
+
+		.message:not(.run-start) {
+			border-start-start-radius: var(--radius);
+		}
+
+		.message:not(.run-end) {
+			border-end-start-radius: var(--radius);
 		}
 
 		.message.own {
 			justify-self: end;
-			border-color: var(--color-outline);
-			background-color: transparent;
+			background-color: var(--color-primary-container);
+			color: var(--color-on-primary-container);
 		}
 
-		.message.run-start {
-			margin-block-start: var(--space-3);
+		.message.own:not(.run-start) {
+			border-start-start-radius: var(--radius-card);
+			border-start-end-radius: var(--radius);
+		}
+
+		.message.own:not(.run-end) {
+			border-end-start-radius: var(--radius-card);
+			border-end-end-radius: var(--radius);
+		}
+
+		.run-meta {
+			justify-self: start;
+			padding-inline: var(--space-2);
+			padding-block-end: var(--space-3);
+			color: var(--color-on-surface-muted);
+			font-size: var(--text-body-sm-size);
+		}
+
+		.run-meta.own {
+			justify-self: end;
 		}
 
 		.message p {
@@ -477,7 +527,7 @@
 		}
 
 		.message :global(button) {
-			scroll-margin-block-end: var(--reply-row-block-size);
+			scroll-margin-block-end: calc(var(--reply-row-block-size) + var(--dock-offset));
 		}
 
 		.meta {
@@ -497,18 +547,18 @@
 
 		.reply {
 			position: sticky;
-			inset-block-end: 0;
+			inset-block-end: var(--dock-offset);
 			display: grid;
 			grid-template-columns: auto minmax(0, 1fr) auto;
 			gap: var(--space-2);
 			align-items: end;
 			padding-block: var(--space-3);
-			background-color: var(--color-surface);
-			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+			background-color: var(--color-surface-bright);
+			box-shadow: 0 calc(-1 * var(--border-thin)) 0 var(--color-surface-container-high);
 		}
 
 		.reply.is-empty {
-			border-block-start: none;
+			box-shadow: none;
 		}
 
 		.reply :global(textarea) {

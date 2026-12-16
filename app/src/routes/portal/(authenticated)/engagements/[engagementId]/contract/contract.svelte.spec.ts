@@ -45,6 +45,7 @@ describe('Client-portal Contract status (#212, NH-G5)', () => {
 
 		await expect.element(page.getByText('Ready for your signature')).toBeVisible();
 		expect(page.getByText('sent', { exact: true }).elements()).toHaveLength(0);
+		await expect.element(page.getByRole('link', { name: 'Back' })).not.toBeInTheDocument();
 	});
 
 	it('tells her the Practice can see she has opened a sent Contract (#2952)', async () => {
@@ -236,15 +237,5 @@ describe('Client-portal Contract names the screen in every state (#1574)', () =>
 		await expect.element(page.getByText('No contract has been sent for your care yet.')).toBeVisible();
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Contract' })).toBeVisible();
 		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
-	});
-
-	it('once loaded, with the back link above the h1', async () => {
-		await setup();
-
-		await expect.element(page.getByRole('heading', { level: 1, name: 'Contract' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
-		await expect
-			.element(page.getByRole('link', { name: 'Back' }))
-			.toHaveAttribute('href', '/portal/engagements/engagement-1');
 	});
 });

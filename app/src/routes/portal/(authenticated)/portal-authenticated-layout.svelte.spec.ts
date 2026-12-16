@@ -79,6 +79,9 @@ async function setup({
 	identityUnknown = false,
 	offersBirthPlan = true
 }: SetupOptions = {}) {
+	// Wide, where her account is at the foot of the nav; the narrow form is
+	// PortalShell's own spec.
+	await page.viewport(1440, 900);
 	pageState.url = new URL(`http://localhost${pathname}`);
 	pageState.data = identityUnknown
 		? {}
@@ -101,8 +104,7 @@ async function setup({
 	});
 }
 
-async function openAvatarMenu() {
-	await page.getByRole('button', { name: 'Your account, Tasha Bell' }).first().click();
+function signOutButtonOf() {
 	return page.getByRole('button', { name: 'Sign out' }).first();
 }
 
@@ -134,7 +136,7 @@ describe('Client portal authenticated layout', () => {
 		// disclosure (#1528) also name the Practice, in DOM order after the
 		// bar's own switcher label -- the same reason
 		// practices-layout.svelte.spec.ts's equivalent test picks `.first()`.
-		await expect.element(page.getByText('Riverside Doula Collective').first()).toBeVisible();
+		await expect.element(page.getByRole('link', { name: /Riverside Doula Collective/ }).first()).toBeVisible();
 	});
 
 	/*
@@ -186,16 +188,14 @@ describe('Client portal authenticated layout', () => {
 	});
 
 	/*
-	 * #619's screen is reached from the account menu, not the nav row. The
-	 * nav names the care she is receiving; where she signs in from is not
-	 * one of those, and the bar's measured content floor is what four
-	 * destinations beside the Practice's name cost. This asserts it is
+	 * #619's screen is reached from her account at the foot of the nav, not
+	 * as a place beside the care she is receiving. This asserts it is
 	 * reachable at all, which is the half a route with no affordance fails.
 	 */
-	it('offers her own account behind the menu, not as a sixth destination', async () => {
+	it('offers her own account with her name, not as a sixth destination', async () => {
 		await setup();
 
-		await page.getByRole('button', { name: 'Your account, Tasha Bell' }).first().click();
+		await expect.element(page.getByText('Tasha Bell').first()).toBeVisible();
 		const account = page.getByRole('link', { name: 'Account' }).first();
 		await expect.element(account).toBeVisible();
 		await expect
@@ -216,7 +216,7 @@ describe('Client portal authenticated layout', () => {
 	it('signs out of the current Engagement and lands on the portal login screen', async () => {
 		await setup();
 
-		const signOutButton = await openAvatarMenu();
+		const signOutButton = signOutButtonOf();
 		await signOutButton.click();
 
 		expect(signOutOfSession).toHaveBeenCalledWith(
@@ -236,7 +236,7 @@ describe('Client portal authenticated layout', () => {
 	it('stays put and reports a sign-out that failed', async () => {
 		await setup({ outcome: { ok: false, message: 'Sign-out failed.' } });
 
-		const signOutButton = await openAvatarMenu();
+		const signOutButton = signOutButtonOf();
 		await signOutButton.click();
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('Sign-out failed.');
@@ -252,11 +252,11 @@ describe('Client portal authenticated layout', () => {
 	 * this component only has to stay resilient to `page.data` not
 	 * carrying the identity yet.
 	 */
-	it("still draws the bar when the Practice's identity is not yet known", async () => {
+	it("still draws the nav when the Practice's identity is not yet known", async () => {
 		await setup({ identityUnknown: true });
 
-		await expect.element(page.getByRole('banner')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: /Your account/ })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: 'Your care', exact: true })).toBeVisible();
+		await expect.element(page.getByText('Tasha Bell').first()).not.toBeInTheDocument();
 	});
 });
 
@@ -269,12 +269,11 @@ describe('the Privacy Policy link (#1558)', () => {
 });
 
 async function openFeedbackFromMenu() {
-	await page.getByRole('button', { name: /Your account/ }).click();
-	await page.getByRole('button', { name: 'Tell us what you think' }).click();
+	await page.getByRole('button', { name: 'Tell us what you think' }).first().click();
 }
 
 describe('the Feedback drawer (#1528, #3441)', () => {
-	it('draws no bar under the top bar, and reaches the drawer through the account menu alone', async () => {
+	it('draws no bar under the nav, and reaches the drawer through her account alone', async () => {
 		await setup();
 
 		await expect.element(page.getByText('This care portal is new.', { exact: false })).not.toBeInTheDocument();
@@ -283,13 +282,13 @@ describe('the Feedback drawer (#1528, #3441)', () => {
 		await expect.element(page.getByRole('dialog', { name: 'Send feedback about this portal' })).toBeVisible();
 	});
 
-	it('gives focus back to the avatar when the drawer closes', async () => {
+	it('gives focus back to the button that opened the drawer when it closes', async () => {
 		await setup();
 
 		await openFeedbackFromMenu();
 		await page.getByRole('button', { name: 'Close' }).click();
 
-		await expect.element(page.getByRole('button', { name: /Your account/ })).toHaveFocus();
+		await expect.element(page.getByRole('button', { name: 'Tell us what you think' }).first()).toHaveFocus();
 	});
 
 	it('names the Practice in the drawer intro once the identity is known', async () => {

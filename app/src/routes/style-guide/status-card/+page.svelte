@@ -30,6 +30,7 @@
 			<StatusCard hue="success" icon="check" status="Accepted" day="Oct 30" title="Alexandra Montgomery-Vasquez" figure="$4,250.00" figureNote="offered Oct 24" />
 			<StatusCard hue="neutral" icon="x" status="Declined" day="Jul 21" title="Renata Chiamaka Okonkwo-Adeyemi" />
 			<StatusCard hue="error" icon="clock-counter-clockwise" status="Expired" day="Jul 27" title="Lena Vasquez" figure="$450.00" figureNote="offered Jul 20" />
+			<StatusCard hue="warning" icon="receipt" status="To pay" title="Invoice" figure="$750.00" />
 		</StatusCardList>
 	</section>
 
