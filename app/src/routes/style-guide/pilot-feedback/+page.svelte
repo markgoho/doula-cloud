@@ -36,7 +36,7 @@
 			bind:this={withoutRole}
 			email="jordan@fingerlakesbirth.example"
 			drawerHeading="Send feedback to DoulaCloud"
-			introText="The DoulaCloud team reads every piece of feedback during the pilot."
+			introText="The DoulaCloud team reads every piece of feedback during Beta."
 			destination="This goes to the DoulaCloud team, not to your Practice."
 			sentBy="Mark Goho, who builds DoulaCloud,"
 			onSend={async () => {}}

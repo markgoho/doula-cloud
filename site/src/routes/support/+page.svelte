@@ -38,10 +38,7 @@ password, no cookie and no JavaScript.
 			is responsible for the care it provides and for what it charges. {PRODUCT_NAME} never receives or
 			holds a practice's money.
 		</p>
-		<p>
-			{PRODUCT_NAME} opens in January 2027 as a beta. Things will change as I hear from doulas, so if
-			something doesn't work the way you'd expect, <a href="mailto:hello@doula.cloud">email me</a>.
-		</p>
+		<p>{PRODUCT_NAME} opened in January 2027.</p>
 	</PageSection>
 
 	<PageSection heading="Using {PRODUCT_NAME} on your phone">

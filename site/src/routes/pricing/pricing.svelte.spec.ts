@@ -48,17 +48,17 @@ describe('/pricing (#284)', () => {
 			'If the price goes up',
 			'Refunds',
 			'Where DoulaCloud is offered',
-			'Join the waitlist'
+			'Set up your practice'
 		]);
 	});
 
-	it('links Stripe\'s fee, the support page for the refund rule, and the waitlist form', async () => {
+	it('links Stripe\'s fee, the support page for the refund rule, and the app signup', async () => {
 		await setup();
 		await expect.element(testPage.getByRole('link', { name: 'its fee' })).toHaveAttribute('href', 'https://stripe.com/pricing');
 		await expect.element(testPage.getByRole('link', { name: 'the support page' })).toHaveAttribute('href', '/support');
 		await expect
-			.element(testPage.getByRole('link', { name: 'Join the waitlist', exact: true }))
-			.toHaveAttribute('href', '/#waitlist');
+			.element(testPage.getByRole('link', { name: 'Start', exact: true }))
+			.toHaveAttribute('href', 'https://doula-cloud-app.web.app/signup');
 		await expect.element(testPage.getByRole('link', { name: 'hello@doula.cloud' })).toHaveAttribute(
 			'href',
 			'mailto:hello@doula.cloud'

@@ -1,9 +1,6 @@
 <!--
-The home page (#284), from docs/copy/home-page.md, before DoulaCloud opens:
-the receipt first, then what it does and costs. The pre-launch lines that
-differ from that document are listed in its "Before DoulaCloud opens"
-section. Signup is not open, so each ask is the waitlist form (#358), which
-is the one section the page's buttons go to.
+The home page (#284), word for word from docs/copy/home-page.md: the price
+as a receipt beside the headline, then what DoulaCloud does and costs.
 
 The root is indexable (#368) and names itself canonical (#3066): the two
 agree, and the canonical folds UTM-tagged links into one URL.
@@ -12,15 +9,14 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
-	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { APP_ORIGIN, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 	import { homeStructuredDataTag } from '#lib/structuredData.js';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 
 	const terms = versionInForce(TERMS, new Date());
 	const price = creditPriceForCopy(terms);
 	const nothing = creditPriceForCopy(terms, 0);
+	const signup = `${APP_ORIGIN}/signup`;
 	const structuredData = homeStructuredDataTag();
 	const headline = 'I built software for running a doula practice. You pay for each client, not each month.';
 	const priceLine = `${price} for each client you take on. Your first three are free, and I don't ask for a card until you buy.`;
@@ -68,21 +64,16 @@ agree, and the canonical folds UTM-tagged links into one URL.
 <MarketingPage>
 	<section class="first">
 		<stack-l class="pitch">
-			<p class="eyebrow">Coming January 2027</p>
 			<h1>{headline}</h1>
 			<p class="lead">{priceLine}</p>
 			<p>It keeps each client's contract, birth plan, visits, messages and invoices.</p>
-			<a class="start" href="#waitlist">Join the waitlist</a>
+			<a class="start" href={signup}>Start</a>
 			<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
 		</stack-l>
 		<div class="bill">
 			<PriceBill {price} {nothing} />
 		</div>
 	</section>
-
-	<div id="waitlist">
-		<WaitlistCard action={WAITLIST_FORM_ACTION} />
-	</div>
 
 	<section class="does">
 		<h2>What {PRODUCT_NAME} does</h2>
@@ -120,7 +111,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			<li>Add a client.</li>
 			<li>Start work with that client. Your first three are free.</li>
 		</ol>
-		<a class="start" href="#waitlist">Join the waitlist</a>
+		<a class="start" href={signup}>Start</a>
 	</EntrySection>
 
 	<EntrySection heading="What {PRODUCT_NAME} doesn't have">
@@ -132,14 +123,13 @@ agree, and the canonical folds UTM-tagged links into one URL.
 
 	<EntrySection heading="Beta">
 		<p>
-			{PRODUCT_NAME} opens in January 2027 as a beta. Things will change as I hear from doulas, so if something doesn't
-			work the way you'd expect, email me.
+			{PRODUCT_NAME} is in Beta. I'm still changing it, so if something breaks, email me.
 		</p>
 	</EntrySection>
 
 	<EntrySection heading="Who built {PRODUCT_NAME}">
 		<p>
-			I'm Mark. I built {PRODUCT_NAME} in Rochester, New York. It opens in January 2027. If you email hello@doula.cloud,
+			I'm Mark. I built {PRODUCT_NAME} in Rochester, New York. It opened in January 2027. If you email hello@doula.cloud,
 			you're emailing me.
 		</p>
 		<p>
@@ -153,11 +143,12 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	</EntrySection>
 
 	<section class="last stack-l">
+		<h2>Set up your practice</h2>
 		<p class="lead">
 			You don't need a card, and your first three clients are free. {PRODUCT_NAME} is for practices in the United
 			States.
 		</p>
-		<a class="start" href="#waitlist">Join the waitlist</a>
+		<a class="start" href={signup}>Start</a>
 		<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
 	</section>
 </MarketingPage>
@@ -168,11 +159,6 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		font-weight: var(--text-heading-weight);
 		line-height: var(--text-heading-leading);
 		letter-spacing: var(--text-heading-tracking);
-	}
-
-	.eyebrow {
-		color: var(--color-on-primary-container);
-		font-weight: var(--font-weight-semibold);
 	}
 
 	.does {

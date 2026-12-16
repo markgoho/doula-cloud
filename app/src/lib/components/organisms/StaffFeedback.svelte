@@ -44,7 +44,7 @@
 	bind:this={feedback}
 	{email}
 	drawerHeading="Send feedback to DoulaCloud"
-	introText="The DoulaCloud team reads every piece of feedback during the pilot. It is how we decide what to fix first."
+	introText="The DoulaCloud team reads every piece of feedback during Beta. It is how we decide what to fix first."
 	destination="This goes to the DoulaCloud team, not to your Practice."
 	sentBy="Mark Goho, who builds DoulaCloud,"
 	{roleAndPractice}
