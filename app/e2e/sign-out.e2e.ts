@@ -57,6 +57,45 @@ test('a Staff member signs out and can no longer reach an authenticated screen',
 	).toHaveCount(0);
 });
 
+// #3567: on a phone the account is rows inside More, not a popover that
+// opened off the top of the screen. Reached by keyboard alone.
+test('a Staff member signs out through More at 390px, by keyboard', async ({ page, request, context }) => {
+	const { idToken, practiceId } = await seedFoundingOwner(request, {
+		practiceName: 'Bayview Doulas',
+		staffName: 'Jo Owner'
+	});
+	await page.setViewportSize({ width: 390, height: 844 });
+
+	const staffHeaders = await signIn(request, API_URL, idToken);
+	await Promise.all([
+		staffLandingSettled(page, practiceId),
+		enterPractice(context, page, staffHeaders, practiceId)
+	]);
+
+	const more = page.getByRole('button', { name: 'More', exact: true });
+	await more.focus();
+	await page.keyboard.press('Enter');
+	const drawer = page.getByRole('dialog', { name: 'More' });
+	await expect(drawer).toBeVisible();
+
+	const signOut = drawer.getByRole('button', { name: 'Sign out' });
+	await expect(signOut).toBeVisible();
+	const box = await signOut.boundingBox();
+	expect(box!.y).toBeGreaterThanOrEqual(0);
+	expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+	await expect(drawer.getByRole('link', { name: 'Account' })).toBeVisible();
+	await expect(drawer.getByRole('button', { name: 'Tell us what you think' })).toBeVisible();
+
+	for (let presses = 0; presses < 30; presses += 1) {
+		if (await signOut.evaluate((element) => element === document.activeElement)) break;
+		await page.keyboard.press('Tab');
+	}
+	await expect(signOut).toBeFocused();
+	await page.keyboard.press('Enter');
+
+	await expect(page).toHaveURL(/\/login$/);
+});
+
 // The stale-tab case from #152: two tabs share one cookie, so the second
 // tab signs out against a session the first already ended. It must land
 // on the login screen like any other sign-out, not report an error --

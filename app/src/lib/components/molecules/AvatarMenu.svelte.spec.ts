@@ -14,6 +14,7 @@ interface SetupOptions {
 	hasAccountScreen?: boolean;
 	outcome?: SignOutOutcome;
 	onOpenFeedback?: () => void;
+	isInline?: boolean;
 }
 
 async function setup({
@@ -22,12 +23,13 @@ async function setup({
 	hasEmail = true,
 	hasAccountScreen = true,
 	outcome = { ok: true },
-	onOpenFeedback
+	onOpenFeedback,
+	isInline = false
 }: SetupOptions = {}) {
 	const email = hasEmail ? 'mark@example.test' : undefined;
 	const accountHref = hasAccountScreen ? '/account' : undefined;
 	const signOut = vi.fn<() => Promise<SignOutOutcome>>().mockResolvedValue(outcome);
-	await render(AvatarMenu, { firstName, lastName, email, accountHref, onOpenFeedback, signOut });
+	await render(AvatarMenu, { firstName, lastName, email, accountHref, onOpenFeedback, signOut, inline: isInline });
 	const name = [firstName, lastName].filter(Boolean).join(' ');
 	return { signOut, trigger: page.getByRole('button', { name: `Your account, ${name}` }) };
 }
@@ -119,6 +121,28 @@ describe('AvatarMenu', () => {
 		await setup({ firstName: '', lastName: '' });
 
 		await expect.element(page.getByRole('button')).not.toBeInTheDocument();
+	});
+
+	it('lays the person and the acts out as rows when inline, with no trigger', async () => {
+		const onOpenFeedback = vi.fn();
+		const { signOut } = await setup({ isInline: true, onOpenFeedback });
+
+		await expect.element(page.getByRole('button', { name: /^Your account/ })).not.toBeInTheDocument();
+		await expect.element(page.getByText('Mark Goho')).toBeVisible();
+		await expect.element(page.getByText('mark@example.test')).toBeVisible();
+		await page.getByRole('button', { name: 'Sign out' }).click();
+		expect(signOut).toHaveBeenCalledOnce();
+		await page.getByRole('button', { name: 'Tell us what you think' }).click();
+		expect(onOpenFeedback).toHaveBeenCalledOnce();
+		await expect.element(page.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
+	});
+
+	it('draws a person with no address or Account screen inline as a name and Sign out', async () => {
+		await setup({ isInline: true, lastName: '', hasEmail: false, hasAccountScreen: false });
+
+		await expect.element(page.getByText('Mark', { exact: true })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Account' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 	});
 
 	// The Client portal knows a Client by the one name she goes by, so it
