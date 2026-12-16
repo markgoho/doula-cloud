@@ -22,6 +22,15 @@ import (
 // NUCC's code for a doula. A build check of #3474, recorded on the ticket.
 const TaxonomyDoula = "374J00000X"
 
+// insuranceType is the coverage a payer's claims are filed under: Medicaid,
+// including its managed care plans, or any other.
+func insuranceType(kind payerrates.Kind) string {
+	if kind == payerrates.KindMedicaid || kind == payerrates.KindManagedCare {
+		return clearinghouse.InsuranceMedicaid
+	}
+	return clearinghouse.InsuranceOther
+}
+
 // TableSubmissions is the outbox table the send queues into.
 const TableSubmissions = "claim_submissions"
 
@@ -235,6 +244,7 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 	}
 	req.PayerID, req.PayerName = payer.Clearinghouse.Claims, payer.Name
 	req.Taxonomy = TaxonomyDoula
+	req.InsuranceType = insuranceType(payer.Kind)
 
 	billing, err := practicebilling.Read(ctx, tx, practiceID)
 	if err != nil {
@@ -265,7 +275,7 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 		req.Lines = append(req.Lines, clearinghouse.ClaimLine{
 			ControlNumber: strconv.Itoa(i + 1), ProcedureCode: l.ProcedureCode, Modifiers: l.Modifiers, Units: l.Units,
 			ChargeCents: int64(charge), ServiceDate: clearinghouse.Date(l.ServiceDate), PlaceOfService: l.PlaceOfService,
-			RenderingNPI: npi, Diagnoses: []string{l.DiagnosisCode},
+			RenderingNPI: npi, RenderingName: l.RenderingName, Diagnoses: []string{l.DiagnosisCode},
 		})
 		req.TotalChargeCents += int64(charge)
 		if !slices.Contains(req.Diagnoses, l.DiagnosisCode) {

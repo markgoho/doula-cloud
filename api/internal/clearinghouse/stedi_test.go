@@ -8,11 +8,17 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"doula-cloud/api/internal/clearinghouse"
+)
+
+const (
+	diagnosisZ322 = "Z32.2"
+	billingName   = "Elephantine Doulas"
 )
 
 type seen struct {
@@ -56,10 +62,14 @@ type reply = struct {
 
 func TestStedi_ChecksEligibilityAndKeepsThePayersSpelling(t *testing.T) {
 	s, log := stediServer(t, map[string]reply{"POST /2026-06-01/eligibility-check": {200, `{
-		"plans":[{"planInformation":{"groupDescription":"Fidelis Care"},"planDateInformation":{"planBegin":"20260101","planEnd":"20261231"},
-		  "payer":{"name":"FIDELIS"},"benefits":[{"code":"1"},{"code":"B"}]},
-		  {"payer":{"name":"MEDICAID"},"benefits":[{"code":"6"}]}],
-		"subscriber":{"firstName":"TESSA M","lastName":"NGUYEN","dateOfBirth":"19900203"},
+		"payer":{"name":{"organization":"FIDELIS"},"type":"PAYER"},
+		"plans":[{"benefits":{"statuses":[
+		  {"status":"INACTIVE","service":{"value":"1"}},
+		  {"status":"ACTIVE_COVERAGE","planCoverageDescription":"Fidelis Care","service":{"value":"30"}}]}},
+		  {"benefits":{"statuses":[{"status":"INACTIVE","service":{"value":"30"}}]}},
+		  {"benefits":{}}],
+		"subscriber":{"name":{"person":{"firstName":"TESSA M","lastName":"NGUYEN"}},"dateOfBirth":"1990-02-03",
+		  "dates":{"plan":{"start":"2026-01-01","end":"2026-12-31"}}},
 		"errors":[{"code":"75","description":"Subscriber not found","followupAction":"Please correct"}]}`}})
 
 	got, err := s.CheckEligibility(context.Background(), clearinghouse.EligibilityRequest{
@@ -68,7 +78,7 @@ func TestStedi_ChecksEligibilityAndKeepsThePayersSpelling(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Plans) != 2 || !got.Plans[0].Active || got.Plans[1].Active || got.Plans[0].Name != "Fidelis Care" ||
+	if len(got.Plans) != 3 || !got.Plans[0].Active || got.Plans[1].Active || got.Plans[2].Active || got.Plans[0].Name != "Fidelis Care" ||
 		got.Plans[0].From != "2026-01-01" || got.Plans[0].Through != "2026-12-31" || got.Plans[0].PayerName != "FIDELIS" {
 		t.Errorf("plans = %+v", got.Plans)
 	}
@@ -270,17 +280,40 @@ func TestStedi_AnUploadThatFailsAtAnyStepIsReturned(t *testing.T) {
 	}
 }
 
+// dig follows keys, and indexes for a number, down a decoded body.
+func dig(v any, path ...string) any {
+	for _, p := range path {
+		switch node := v.(type) {
+		case map[string]any:
+			v = node[p]
+		case []any:
+			i, err := strconv.Atoi(p)
+			if err != nil || i >= len(node) {
+				return nil
+			}
+			v = node[i]
+		default:
+			return nil
+		}
+	}
+	return v
+}
+
 func TestStedi_SubmitsAClaimWithItsIdempotencyKeyAndReportsStediEditsAsAResultNotAnError(t *testing.T) {
 	s, log := stediServer(t, map[string]reply{claimRoute: {201, `{"claimId":"clm_1","submissionId":"sbm_1"}`}})
 	claim := clearinghouse.ClaimSubmission{
 		PatientControlNumber: pcn17, IdempotencyKey: pcn17, PayerID: payerID, PayerName: "Medicaid New York",
-		BillingProvider: clearinghouse.Provider{NPI: "1999999984", TaxID: "12-3456789"}, Taxonomy: "374J00000X",
-		BillingAddress: clearinghouse.Address{Line1: "1 Main St", City: "Rochester", State: "NY", PostalCode: "14604-1234"},
+		BillingProvider: clearinghouse.Provider{Name: billingName, NPI: "1999999984", TaxID: "12-3456789", Contact: clearinghouse.Contact{Phone: "(585) 555-0123"}},
+		Taxonomy:        "374J00000X", InsuranceType: clearinghouse.InsuranceMedicaid,
+		BillingAddress: clearinghouse.Address{Line1: "1 Main St", Line2: "Suite 2", City: "Rochester", State: "NY", PostalCode: "14604-1234"},
 		MemberID:       memberID, Subscriber: clearinghouse.Person{FirstName: firstName, LastName: lastName}, DateOfBirth: dob, Gender: "f",
-		Diagnoses: []string{"Z32.2", "Z39.2"}, TotalChargeCents: 12345,
+		Diagnoses: []string{diagnosisZ322, "Z39.2"}, TotalChargeCents: 12345,
 		Lines: []clearinghouse.ClaimLine{{
 			ControlNumber: "L1", ProcedureCode: "T1032", Modifiers: []string{"U1"}, Units: 1, ChargeCents: 9375, ServiceDate: "2027-02-01",
-			PlaceOfService: "12", RenderingNPI: "1234567893", Diagnoses: []string{"Z32.2"},
+			PlaceOfService: "12", RenderingNPI: "1234567893", RenderingName: "Maya Okonkwo", Diagnoses: []string{diagnosisZ322},
+		}, {
+			ControlNumber: "L2", ProcedureCode: "T1033", Units: 2, ChargeCents: 3000, ServiceDate: "2027-02-02",
+			PlaceOfService: "12", RenderingNPI: "1234567893", Diagnoses: []string{diagnosisZ322},
 		}},
 	}
 	got, err := s.SubmitClaim(context.Background(), claim)
@@ -292,9 +325,29 @@ func TestStedi_SubmitsAClaimWithItsIdempotencyKeyAndReportsStediEditsAsAResultNo
 		t.Errorf("headers: auth %q, key %q", sent.auth, sent.idempotency)
 	}
 	for _, want := range []string{`"totalCharge":"123.45"`, `"lineItemChargeAmount":"93.75"`, `"primaryDiagnosisCode":"Z322"`, `"additionalDiagnosisCodes":["Z392"]`,
-		`"postalCode":"146041234"`, `"ein":"123456789"`, `"gender":"FEMALE"`, `"patientControlNumber":"PCN1234567890123"`, `"lineItemControlNumber":"L1"`} {
+		`"postalCode":"146041234"`, `"ein":"123456789"`, `"gender":"FEMALE"`, `"patientControlNumber":"PCN1234567890123"`, `"lineItemControlNumber":"L1"`,
+		`"addressLine1":"1 Main St"`, `"addressLine2":"Suite 2"`, `"units":"1"`, `"units":"2"`, `"modifiers":["U1"]`, `"insuranceType":"MEDICAID"`,
+		`"paymentResponsibilityLevelCode":"PRIMARY"`, `"providerSignature":"ON_FILE"`, `"providerAcceptsAssignment":"ASSIGNED"`,
+		`"insuredAuthorizesAssignment":"YES"`, `"patientReleasesMedicalInfo":"YES"`} {
 		if !strings.Contains(sent.raw, want) {
 			t.Errorf("body lacks %s: %s", want, sent.raw)
+		}
+	}
+	for _, unwanted := range []string{`"patient"`, `"address1"`, `"address2"`, `"modifiers":[]`, `"modifiers":null`} {
+		if strings.Contains(sent.raw, unwanted) {
+			t.Errorf("body has %s, which Stedi's schema refuses: %s", unwanted, sent.raw)
+		}
+	}
+	for path, want := range map[string]any{
+		"submitter.name.organization":                            billingName,
+		"submitter.contact.phoneNumber":                          "5855550123",
+		"billing.billingProvider.name.organization":              billingName,
+		"serviceLines.0.renderingProvider.name.person.firstName": "Maya",
+		"serviceLines.0.renderingProvider.name.person.lastName":  "Okonkwo",
+		"serviceLines.0.renderingProvider.identifiers.npi":       "1234567893",
+	} {
+		if got := dig(sent.body, strings.Split(path, ".")...); got != want {
+			t.Errorf("%s = %v, want %v", path, got, want)
 		}
 	}
 	if strings.Contains(sent.raw, "resubmission") {
