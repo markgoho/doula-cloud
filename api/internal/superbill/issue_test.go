@@ -329,8 +329,8 @@ func TestIssueAndDownload_RecordTheActorAndNoIdentity(t *testing.T) {
 		}
 		got := e.latestDiff(action)
 		diff := fmt.Sprint(got)
-		if actorKind != staffActor || actorStaff != e.Staff.ID || len(got) != 3 || got["reference"] != "SB-0001" || got["totalCents"] != float64(5000) || got["lineCount"] != float64(1) {
-			t.Fatalf("%s: actor %s/%s diff %s, want the staff actor and exactly reference, totalCents, lineCount", action, actorKind, actorStaff, diff)
+		if actorKind != staffActor || actorStaff != e.Staff.ID || len(got) != 4 || got["superbillId"] != draft.SuperbillID || got["reference"] != "SB-0001" || got["totalCents"] != float64(5000) || got["lineCount"] != float64(1) {
+			t.Fatalf("%s: actor %s/%s diff %s, want the staff actor and exactly superbillId, reference, totalCents, lineCount", action, actorKind, actorStaff, diff)
 		}
 	}
 }

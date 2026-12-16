@@ -26,7 +26,8 @@ func assertActivityActor(t *testing.T, db *testdb.DB, engagementID string, actio
 	var actorStaffID string
 	var diff []byte
 	if err := db.Admin.QueryRowContext(t.Context(),
-		`SELECT actor_staff_id, diff FROM activity WHERE subject_kind = $1 AND subject_id = $2 AND action = $3`,
+		`SELECT actor_staff_id, diff FROM activity a WHERE subject_kind = $1 AND subject_id = $2 AND action = $3
+		   AND EXISTS (SELECT 1 FROM contracts c WHERE c.id::text = a.diff ->> 'contractId' AND c.engagement_id = a.subject_id)`,
 		activity.SubjectEngagement, engagementID, string(action),
 	).Scan(&actorStaffID, &diff); err != nil {
 		t.Fatalf("query %s activity: %v", action, err)

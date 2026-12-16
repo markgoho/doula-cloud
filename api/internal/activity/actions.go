@@ -162,8 +162,7 @@ const SubjectMembership = "membership"
 // SubjectConsultationRequest is the subject_kind of a Consultation
 // Request (ADR-0070): subject_id is the request's id. A Staff member's act
 // on one (add as a Client, dismiss) records a Staff actor; the 90-day
-// expiry records system. Receipt writes no row: the request's own
-// received_at is the record.
+// expiry and its arrival record system.
 const SubjectConsultationRequest = "consultation_request"
 
 // ConsultationRequestAction is one of the fixed action strings a write
@@ -183,6 +182,13 @@ const (
 	ActionConsultationRequestAdded     ConsultationRequestAction = "consultation_request_added"
 	ActionConsultationRequestDismissed ConsultationRequestAction = "consultation_request_dismissed"
 )
+
+// ActionConsultationRequestReceived is a request arriving through the
+// Practice's request link (#3623), written by consultation_request_receive()
+// with the system actor: the sender is not a Staff member or a Client. The
+// diff is empty. A reader names the sender by joining the request itself,
+// so a dismissal, which deletes the details, leaves the entry nameless.
+const ActionConsultationRequestReceived ConsultationRequestAction = "consultation_request_received"
 
 // SubjectPlanTemplate and SubjectClientFieldTemplate are the subject_kinds
 // of a Practice's two field templates, recorded by templatefield.RecordChange
@@ -485,6 +491,16 @@ const (
 	// Visits apart. Rows written before #2666 carry neither.
 	DiffKeyVisitScheduledAt = "visitScheduledAt"
 	DiffKeyVisitCreatedAt   = "visitCreatedAt"
+
+	// DiffKeyContractID, DiffKeyOfferID, DiffKeyInvoiceID, DiffKeyVisitID and
+	// DiffKeySuperbillID name the record an Engagement entry is about
+	// (#3623), so a Staff reader can say what the entry opens. Written
+	// through About.
+	DiffKeyContractID  = "contractId"
+	DiffKeyOfferID     = "offerId"
+	DiffKeyInvoiceID   = "invoiceId"
+	DiffKeyVisitID     = "visitId"
+	DiffKeySuperbillID = "superbillId"
 
 	// ActionVisitScheduled records a Visit's scheduled date/time being
 	// set, changed or cleared (#250) -- its own action, distinct from

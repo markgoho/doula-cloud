@@ -84,6 +84,41 @@ type RecordOption func(*recordConfig)
 
 type recordConfig struct {
 	widenToPractice string
+	about           map[string]string
+}
+
+// About adds key with id to the row's diff: the record the entry is about,
+// such as the Contract an Engagement entry names (#3623). Each write site
+// that knows the record passes it, so a reader never infers it.
+func About(key, id string) RecordOption {
+	return func(c *recordConfig) {
+		if c.about == nil {
+			c.about = map[string]string{}
+		}
+		c.about[key] = id
+	}
+}
+
+// withAbout is diff with cfg's About keys added.
+func withAbout(diff jsontext.Value, about map[string]string) (jsontext.Value, error) {
+	fields := map[string]jsontext.Value{}
+	if err := json.Unmarshal(diff, &fields); err != nil {
+		return nil, fmt.Errorf("activity: diff is not an object: %w", err)
+	}
+	for key, id := range about {
+		quoted, err := json.Marshal(id)
+		if err != nil {
+			// coverage:ignore reason: a string always marshals
+			return nil, fmt.Errorf("activity: marshal %s: %w", key, err)
+		}
+		fields[key] = quoted
+	}
+	out, err := json.Marshal(fields, json.Deterministic(true))
+	if err != nil {
+		// coverage:ignore reason: a map of already-valid JSON values always marshals
+		return nil, fmt.Errorf("activity: marshal diff: %w", err)
+	}
+	return out, nil
 }
 
 // ScopedTo widens app.current_practice_id to practiceID inside Record
@@ -157,6 +192,12 @@ func RecordID(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) (s
 	diff := e.Diff
 	if diff == nil {
 		diff = jsontext.Value("{}")
+	}
+	if len(cfg.about) > 0 {
+		var err error
+		if diff, err = withAbout(diff, cfg.about); err != nil {
+			return "", err
+		}
 	}
 
 	var createdAt sql.NullTime

@@ -83,8 +83,21 @@ func TestAFormPostStoresOneWaitingRequestAndQueuesAnEmailForEachOwnerAndAdmin(t 
 	if n := e.count(`SELECT count(*) FROM consultation_request_outbox WHERE next_attempt_at = $1 AND created_at = $1`, opened); n != 2 {
 		t.Errorf("%d outbox rows are due at the request clock, want 2", n)
 	}
-	if n := e.count(`SELECT count(*) FROM activity WHERE subject_kind = 'consultation_request'`); n != 0 {
-		t.Errorf("receipt wrote %d activity rows, want none", n)
+	var action, actor, diff string
+	var at time.Time
+	var staff, client sql.NullString
+	if err := e.db.Admin.QueryRowContext(t.Context(),
+		`SELECT a.action, a.actor_kind::text, a.actor_staff_id, a.actor_client_id, a.diff::text, a.created_at
+		   FROM activity a JOIN consultation_requests r ON r.id = a.subject_id
+		  WHERE a.subject_kind = 'consultation_request' AND a.practice_id = $1`, e.practiceID,
+	).Scan(&action, &actor, &staff, &client, &diff, &at); err != nil {
+		t.Fatalf("read the one arrival entry: %v", err)
+	}
+	if action != "consultation_request_received" || actor != "system" || staff.Valid || client.Valid {
+		t.Errorf("arrival = (%s, %s, staff %v, client %v), want the system's consultation_request_received", action, actor, staff, client)
+	}
+	if diff != "{}" || !at.Equal(opened) {
+		t.Errorf("arrival diff = %s at %v, want {} at the request clock's %v: the sender's details stay on the request", diff, at, opened)
 	}
 }
 

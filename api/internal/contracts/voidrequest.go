@@ -282,7 +282,7 @@ func PostVoidRequestHandler() http.Handler {
 			return
 		}
 
-		if err := recordEngagementActivity(r.Context(), c, activity.ActionContractVoidRequested, nil); err != nil {
+		if err := recordEngagementActivity(r.Context(), c, ct.ID, activity.ActionContractVoidRequested, nil); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -354,7 +354,7 @@ func PostVoidRequestDeclineHandler() http.Handler {
 			return
 		}
 
-		if err := recordEngagementActivity(r.Context(), c, activity.ActionContractVoidDeclined, nil); err != nil {
+		if err := recordEngagementActivity(r.Context(), c, ct.ID, activity.ActionContractVoidDeclined, nil); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return

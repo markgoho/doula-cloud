@@ -301,7 +301,7 @@ func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issue
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, err
 	}
-	if err := recordActivity(ctx, c, activity.ActionSuperbillIssued, activityDiff(reference, linesTotal(lines), len(lines))); err != nil {
+	if err := recordActivity(ctx, c, superbillID, activity.ActionSuperbillIssued, activityDiff(reference, linesTotal(lines), len(lines))); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, wrap(err)
 	}

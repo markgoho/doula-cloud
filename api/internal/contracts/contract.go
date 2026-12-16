@@ -325,10 +325,11 @@ func PostContractHandler() http.Handler {
 			return
 		}
 
-		if _, err := c.Tx.ExecContext(r.Context(),
-			`INSERT INTO contracts (engagement_id, prose, merge_field_values, amount_cents, created_by) VALUES ($1, $2, $3, $4, $5)`,
+		var contractID string
+		if err := c.Tx.QueryRowContext(r.Context(),
+			`INSERT INTO contracts (engagement_id, prose, merge_field_values, amount_cents, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
 			c.EngagementID, prose, valuesJSON, amountCents, c.StaffID,
-		); err != nil {
+		).Scan(&contractID); err != nil {
 			if pgerr.IsUniqueViolation(err) {
 				apierr.WriteError(w, "a contract already exists for this work", http.StatusConflict)
 				return
@@ -343,7 +344,7 @@ func PostContractHandler() http.Handler {
 		// a contractor too. The price this Contract was created with is
 		// recorded separately below, as ActionContractPriced, which
 		// stays in the money set.
-		if err := recordEngagementActivity(r.Context(), c, activity.ActionContractCreated, nil); err != nil {
+		if err := recordEngagementActivity(r.Context(), c, contractID, activity.ActionContractCreated, nil); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -359,7 +360,7 @@ func PostContractHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if err := recordEngagementActivity(r.Context(), c, activity.ActionContractPriced, pricedDiff); err != nil {
+		if err := recordEngagementActivity(r.Context(), c, contractID, activity.ActionContractPriced, pricedDiff); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -456,7 +457,7 @@ func PutContractHandler() http.Handler {
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return
 			}
-			if err := recordEngagementActivity(r.Context(), c, activity.ActionContractEdited, diff); err != nil {
+			if err := recordEngagementActivity(r.Context(), c, ct.ID, activity.ActionContractEdited, diff); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return

@@ -190,8 +190,8 @@ func TestCreateHandler_LogsOnlyTheAssignee(t *testing.T) {
 	if err := json.Unmarshal(rawDiff, &diff); err != nil {
 		t.Fatalf("unmarshal diff: %v", err)
 	}
-	if len(diff) != 2 || diff["assignedStaffId"] == nil || *diff["assignedStaffId"] != staffID {
-		t.Fatalf("visit_logged diff = %v, want assignedStaffId = %q and a visitScheduledAt", diff, staffID)
+	if len(diff) != 3 || diff["visitId"] == nil || diff["assignedStaffId"] == nil || *diff["assignedStaffId"] != staffID {
+		t.Fatalf("visit_logged diff = %v, want its visitId, assignedStaffId = %q and a visitScheduledAt", diff, staffID)
 	}
 	if scheduled, present := diff["visitScheduledAt"]; !present || scheduled != nil {
 		t.Fatalf("visitScheduledAt = %v (present %v), want an explicit null for a Visit with no date", scheduled, present)

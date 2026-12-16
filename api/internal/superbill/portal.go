@@ -100,7 +100,7 @@ func PortalPDFHandler() http.Handler {
 			Action:      string(activity.ActionSuperbillDownloaded),
 			Diff:        activityDiff(f.Reference, f.TotalCents(), len(f.Lines)),
 			Actor:       activity.ClientActor(c.ClientID),
-		}, activity.ScopedTo(practiceID))); err != nil {
+		}, activity.ScopedTo(practiceID), activity.About(activity.DiffKeySuperbillID, c.ID("superbillId")))); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

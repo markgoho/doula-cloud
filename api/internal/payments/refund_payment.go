@@ -209,7 +209,7 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 			return
 		}
 
-		if err := recordRefundActivity(r.Context(), tx, practiceID, engagementID, paymentID, -req.AmountCents, method, activity.StaffActor(c.StaffID), ""); err != nil {
+		if err := recordRefundActivity(r.Context(), tx, practiceID, engagementID, invoiceID, paymentID, -req.AmountCents, method, activity.StaffActor(c.StaffID), ""); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -273,7 +273,7 @@ func issueCardRefund(w http.ResponseWriter, r *http.Request, tx *sql.Tx, client 
 // PostManualPaymentHandler's diff excludes a note the same way, so a
 // personal-data field lives only in the one column the erasure sweep
 // reaches (client.redactPaymentNotes).
-func recordRefundActivity(ctx context.Context, tx *sql.Tx, practiceID, engagementID, targetPaymentID string, amountCents int64, method sql.NullString, actor activity.Actor, origin string) error {
+func recordRefundActivity(ctx context.Context, tx *sql.Tx, practiceID, engagementID, invoiceID, targetPaymentID string, amountCents int64, method sql.NullString, actor activity.Actor, origin string) error {
 	fields := map[string]any{diffKeyAmountCents: amountCents, "targetPaymentId": targetPaymentID}
 	if method.Valid {
 		fields[fieldMethod] = method.String
@@ -293,7 +293,7 @@ func recordRefundActivity(ctx context.Context, tx *sql.Tx, practiceID, engagemen
 		Action:      string(activity.ActionPaymentRefunded),
 		Diff:        diff,
 		Actor:       actor,
-	}); err != nil {
+	}, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("payments: record refund activity: %w", err)
 	}

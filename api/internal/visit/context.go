@@ -85,11 +85,12 @@ func lockVisit(w http.ResponseWriter, r *http.Request, tx *sql.Tx, query, visitI
 	return true
 }
 
-// recordVisitActivity writes the Engagement Activity entry a Visit write
-// leaves, naming the caller as the actor and carrying diff as its Diff. It
+// recordVisitActivity writes the Engagement Activity entry a write to
+// visitID leaves, naming the caller as the actor and carrying diff and the
+// Visit's id as its Diff. It
 // writes the failure response itself and reports whether the request may
 // continue.
-func recordVisitActivity(w http.ResponseWriter, r *http.Request, c staffauth.Call, engagementID string, action activity.EngagementAction, diff any) bool {
+func recordVisitActivity(w http.ResponseWriter, r *http.Request, c staffauth.Call, engagementID, visitID string, action activity.EngagementAction, diff any) bool {
 	encoded, err := json.Marshal(diff)
 	if err != nil {
 		// coverage:ignore reason: every diff passed here is a map of strings, bools and times, which always marshals cleanly
@@ -103,7 +104,7 @@ func recordVisitActivity(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 		Action:      string(action),
 		Diff:        encoded,
 		Actor:       activity.StaffActor(c.StaffID),
-	}); err != nil {
+	}, activity.About(activity.DiffKeyVisitID, visitID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false

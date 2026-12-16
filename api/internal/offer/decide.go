@@ -100,7 +100,7 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 		SubjectID:   engagementID,
 		Action:      string(activity.ActionOfferAccepted),
 		Actor:       activity.StaffActor(staffID),
-	}); err != nil {
+	}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 	}
@@ -132,7 +132,7 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 			Action:      string(activity.ActionOfferSuperseded),
 			Diff:        diff,
 			Actor:       activity.StaffActor(staffID),
-		}); err != nil {
+		}, activity.About(activity.DiffKeyOfferID, supersededOfferID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 		}
@@ -199,7 +199,7 @@ func decline(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID,
 		SubjectID:   engagementID,
 		Action:      string(activity.ActionOfferDeclined),
 		Actor:       activity.StaffActor(staffID),
-	}); err != nil {
+	}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 	}

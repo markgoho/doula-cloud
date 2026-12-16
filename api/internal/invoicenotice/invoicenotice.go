@@ -165,7 +165,7 @@ func recordSent(ctx context.Context, tx *sql.Tx, p pendingRow, _ time.Time) erro
 		Action:      string(activity.ActionInvoiceNoticeSent),
 		Diff:        diff,
 		Actor:       activity.SystemActor(),
-	}, activity.ScopedTo(p.practiceID)); err != nil {
+	}, activity.ScopedTo(p.practiceID), activity.About(activity.DiffKeyInvoiceID, p.invoiceID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("invoicenotice: record activity: %w", err)
 	}

@@ -89,8 +89,7 @@ func NotesHandler() http.Handler {
 		// (ADR-0027) -- worse for a bereavement Visit's notes than for
 		// nowhere at all. hadNotes/hasNotes still make a first write, an
 		// edit and a clear three distinguishable rows without the text.
-		if !recordVisitActivity(w, r, c, engagementID, activity.ActionVisitNotesEdited, map[string]any{
-			"visitId":  visitID,
+		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitNotesEdited, map[string]any{
 			"hadNotes": previous.Valid,
 			"hasNotes": *req.Notes != "",
 		}) {

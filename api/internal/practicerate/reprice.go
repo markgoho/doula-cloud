@@ -45,7 +45,7 @@ func repriceUnsignedContracts(ctx context.Context, tx *sql.Tx, practiceID, kind 
 		UPDATE contracts c SET amount_cents = $3, amount_changed_at = now()
 		FROM repriced
 		WHERE c.id = repriced.id
-		RETURNING repriced.engagement_id, repriced.before_amount`,
+		RETURNING repriced.id, repriced.engagement_id, repriced.before_amount`,
 		practiceID, kind, newAmountCents,
 	)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -55,13 +55,14 @@ func repriceUnsignedContracts(ctx context.Context, tx *sql.Tx, practiceID, kind 
 	defer func() { _ = rows.Close() }()
 
 	type repriced struct {
+		contractID   string
 		engagementID string
 		before       int64
 	}
 	var affected []repriced
 	for rows.Next() {
 		var r repriced
-		if err := rows.Scan(&r.engagementID, &r.before); err != nil {
+		if err := rows.Scan(&r.contractID, &r.engagementID, &r.before); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return fmt.Errorf("practicerate: scan repriced contract: %w", err)
 		}
@@ -88,7 +89,7 @@ func repriceUnsignedContracts(ctx context.Context, tx *sql.Tx, practiceID, kind 
 			Action:      string(activity.ActionContractAmountRepriced),
 			Diff:        diffJSON,
 			Actor:       activity.SystemActor(),
-		}); err != nil {
+		}, activity.About(activity.DiffKeyContractID, r.contractID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return fmt.Errorf("practicerate: record reprice: %w", err)
 		}

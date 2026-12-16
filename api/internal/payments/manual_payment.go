@@ -316,7 +316,7 @@ func PostManualPaymentHandler(client Client) http.Handler {
 			return
 		}
 
-		if !recordEngagementActivity(w, r, c, engagementID, activity.ActionPaymentRecorded,
+		if !recordEngagementActivity(w, r, c, engagementID, invoiceID, activity.ActionPaymentRecorded,
 			map[string]any{fieldMethod: string(req.Method), diffKeyAmountCents: amountCents}) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
@@ -341,7 +341,7 @@ func PostManualPaymentHandler(client Client) http.Handler {
 // recordEngagementActivity records action on engagementID in the acting
 // Staff member's name, with fields as its diff when there are any. On a
 // failure it writes the 500 itself and returns false.
-func recordEngagementActivity(w http.ResponseWriter, r *http.Request, c staffauth.Call, engagementID string, action activity.EngagementAction, fields map[string]any) bool {
+func recordEngagementActivity(w http.ResponseWriter, r *http.Request, c staffauth.Call, engagementID, invoiceID string, action activity.EngagementAction, fields map[string]any) bool {
 	var diff jsontext.Value
 	if fields != nil {
 		var err error
@@ -359,7 +359,7 @@ func recordEngagementActivity(w http.ResponseWriter, r *http.Request, c staffaut
 		Action:      string(action),
 		Diff:        diff,
 		Actor:       activity.StaffActor(c.StaffID),
-	}); err != nil {
+	}, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
@@ -408,7 +408,7 @@ func transitionByHandInvoice(client Client, t InvoiceTransition, action activity
 			return
 		}
 
-		if !recordEngagementActivity(w, r, c, engagementID, action, nil) {
+		if !recordEngagementActivity(w, r, c, engagementID, invoiceID, action, nil) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
@@ -537,7 +537,7 @@ func PostReversePaymentHandler() http.Handler {
 		// own diff excludes note the same way, so a personal-data-bearing
 		// field never lands anywhere but the one column the erasure sweep
 		// (client.redactPaymentReasons) actually reaches.
-		if !recordEngagementActivity(w, r, c, engagementID, activity.ActionPaymentReversed,
+		if !recordEngagementActivity(w, r, c, engagementID, invoiceID, activity.ActionPaymentReversed,
 			map[string]any{diffKeyAmountCents: -target.amountCents, "targetPaymentId": paymentID}) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return

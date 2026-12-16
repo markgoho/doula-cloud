@@ -394,7 +394,7 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) http.Handler {
 			}
 		}
 
-		if !recordEngagementActivity(w, r, c, engagementID, activity.ActionInvoiceRaised,
+		if !recordEngagementActivity(w, r, c, engagementID, view.ID, activity.ActionInvoiceRaised,
 			map[string]any{diffKeyAmountCents: amountCents, diffKeyDueOn: view.DueOn}) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return

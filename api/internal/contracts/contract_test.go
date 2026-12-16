@@ -95,8 +95,12 @@ func TestPostContractHandler_RecordsCreatedAndPricedSeparately(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodPost, e.contractURL(""), http.StatusCreated, e.SignedIn)
 
 	createdDiff := assertActivityActor(t, e.DB, e.Engagement.ID, activity.ActionContractCreated, e.Staff.ID)
-	if string(createdDiff) != "{}" {
-		t.Fatalf("contract_created diff = %q, want no price carried -- it left the money set (#972)", createdDiff)
+	var created map[string]any
+	if err := json.Unmarshal(createdDiff, &created); err != nil {
+		t.Fatalf("unmarshal contract_created diff: %v", err)
+	}
+	if _, named := created["contractId"]; len(created) != 1 || !named {
+		t.Fatalf("contract_created diff = %q, want only the Contract's id and no price -- it left the money set (#972)", createdDiff)
 	}
 
 	pricedDiff := assertActivityActor(t, e.DB, e.Engagement.ID, activity.ActionContractPriced, e.Staff.ID)

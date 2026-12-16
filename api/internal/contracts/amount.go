@@ -81,7 +81,7 @@ func PutContractAmountHandler() http.Handler {
 				return
 			}
 
-			if err := recordEngagementActivity(r.Context(), c, activity.ActionContractAmountOverridden, diffJSON); err != nil {
+			if err := recordEngagementActivity(r.Context(), c, ct.ID, activity.ActionContractAmountOverridden, diffJSON); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return

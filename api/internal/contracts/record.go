@@ -21,7 +21,7 @@ func stampTransition(w http.ResponseWriter, r *http.Request, c staffauth.Call, c
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
 	}
-	if err := recordEngagementActivity(r.Context(), c, action, nil); err != nil {
+	if err := recordEngagementActivity(r.Context(), c, ct.ID, action, nil); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
@@ -29,9 +29,9 @@ func stampTransition(w http.ResponseWriter, r *http.Request, c staffauth.Call, c
 	return true
 }
 
-// recordEngagementActivity records action against c's Engagement, with
-// c's Staff member as the actor.
-func recordEngagementActivity(ctx context.Context, c staffauth.Call, action activity.EngagementAction, diff jsontext.Value) error {
+// recordEngagementActivity records action on contractID against c's
+// Engagement, with c's Staff member as the actor.
+func recordEngagementActivity(ctx context.Context, c staffauth.Call, contractID string, action activity.EngagementAction, diff jsontext.Value) error {
 	if err := activity.Record(ctx, c.Tx, activity.Entry{
 		PracticeID:  c.PracticeID,
 		SubjectKind: activity.SubjectEngagement,
@@ -39,7 +39,7 @@ func recordEngagementActivity(ctx context.Context, c staffauth.Call, action acti
 		Action:      string(action),
 		Diff:        diff,
 		Actor:       activity.StaffActor(c.StaffID),
-	}); err != nil {
+	}, activity.About(activity.DiffKeyContractID, contractID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("contracts: record %s: %w", action, err)
 	}
