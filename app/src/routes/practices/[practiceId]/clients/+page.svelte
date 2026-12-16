@@ -524,7 +524,10 @@
 		total?: number;
 	}
 
-	function drawClients(view: ReturnType<typeof appliedView>, read: HeldClients) {
+	// The writes count the rows on screen were read at; a page more is held only with rows no write has overtaken.
+	let shownAtWrites = 0;
+	function drawClients(view: ReturnType<typeof appliedView>, read: HeldClients, writes: number) {
+		shownAtWrites = writes;
 		shown = view;
 		clients.reset(read.first);
 		pagesLoaded = read.pages;
@@ -538,10 +541,10 @@
 
 	async function loadFirstPage(view: ReturnType<typeof appliedView>) {
 		const thisLoad = ++latestLoad;
-		const key = holdKey('clients');
+		const key = holdKey(`clients ${JSON.stringify(view)}`);
 		const writes = writesSoFar();
 		const held = untrack(() => isLoaded) ? undefined : heldRead<HeldClients>(key);
-		if (held) drawClients(view, held.value);
+		if (held) drawClients(view, held.value, writes);
 		const endRefresh = held ? beginRefresh() : undefined;
 		isRefreshing = !held && untrack(() => isLoaded);
 		error = '';
@@ -565,10 +568,10 @@
 			endRefresh?.('fresh');
 			if (held) {
 				whenAtRest(() => {
-					if (thisLoad === latestLoad) drawClients(view, read);
+					if (thisLoad === latestLoad) drawClients(view, read, writes);
 				});
 			} else {
-				drawClients(view, read);
+				drawClients(view, read, writes);
 			}
 		} catch (error_) {
 			if (thisLoad !== latestLoad) {
@@ -606,6 +609,7 @@
 		await clients.loadMore();
 		if (clients.items.length === before) return;
 		pagesLoaded += 1;
+		hold(holdKey(`clients ${JSON.stringify(shown)}`), { first: clients.page, pages: pagesLoaded, total: shownTotal } satisfies HeldClients, shownAtWrites);
 		if (!isLeaving) replaceState('', { clientsName: page.state.clientsName, clientsPages: pagesLoaded });
 	}
 

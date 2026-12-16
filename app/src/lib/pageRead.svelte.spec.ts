@@ -312,13 +312,16 @@ describe('PageRead', () => {
 			expect(heldRead(holdKey('record'))).toEqual({ value: 'saved' });
 		});
 
-		it('drops the answer behind it when a save landed first', async () => {
+		it.each([
+			['answer', (behind: PromiseWithResolvers<string>) => behind.resolve('fresh')],
+			['failure', (behind: PromiseWithResolvers<string>) => behind.reject(refused(403))]
+		])('drops the %s behind it when a save landed first', async (_outcome, settle) => {
 			const read = await heldOnce('held');
 			const behind = deferred<string>();
 			const loading = read.load(() => behind.promise, 'Failed');
 
 			read.set('saved');
-			behind.resolve('fresh');
+			settle(behind);
 
 			expect(await loading).toBe(false);
 			expect(read.value).toBe('saved');
@@ -338,18 +341,6 @@ describe('PageRead', () => {
 
 			expect(read.value).toBe('saved');
 			field.remove();
-		});
-
-		it('drops a failure behind it once a save landed first', async () => {
-			const read = await heldOnce('held');
-			const behind = deferred<string>();
-			const loading = read.load(() => behind.promise, 'Failed');
-
-			read.set('saved');
-			behind.reject(refused(403));
-
-			expect(await loading).toBe(false);
-			expect(read.value).toBe('saved');
 		});
 
 		it('holds what a refresh after a save returns', async () => {

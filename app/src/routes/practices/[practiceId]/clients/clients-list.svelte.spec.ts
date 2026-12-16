@@ -818,6 +818,19 @@ describe('Load more', () => {
 		expect(replaceState).not.toHaveBeenCalled();
 	});
 
+	// #3603: the rows a person opened are what a return draws.
+	it('holds the pages she opened, so a return draws them all at once', async () => {
+		await setup(undefined, { responder: answerPages });
+		await loadMore().click();
+		await expect.element(cardLink(clients[1].name)).toBeVisible();
+		cleanup();
+
+		await setup(undefined, { responder: () => new Promise(() => {}) });
+
+		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clients[1].name)).toBeVisible();
+	});
+
 	it('says a later page did not load, and leaves the cards already on screen', async () => {
 		await setup(undefined, { responder: (path) => Promise.resolve(path.includes('cursor') ? textResponse('the practice is gone') : jsonResponse(pages[0])) });
 		await loadMore().click();

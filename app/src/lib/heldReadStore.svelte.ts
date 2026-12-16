@@ -25,6 +25,8 @@ export const heldReadState = $state({ refreshing: 0, isOutOfDate: false, writes:
  * Drops everything held, for sign-out, an ended session, and a spec.
  */
 export function forgetHeldReads(): void {
+	// A read still running is never held once it lands.
+	store.writes += 1;
 	store.scope = '';
 	store.entries.clear();
 	store.inFlight.clear();

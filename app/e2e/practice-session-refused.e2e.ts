@@ -26,6 +26,9 @@ test('A refused Practice session read leaves the Clients list and a Client recor
 		route.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"INTERNAL","message":"boom"}' })
 	);
 	const refused = page.getByRole('alert').filter({ hasText: "We could not load this Practice's details." });
+	// The session is read once per Practice (#3603, ADR-0078), so the refusal is met where the Practice is opened.
+	await page.reload();
+	await expect(refused).toBeVisible();
 
 	await test.step('the Clients list', async () => {
 		await page.getByRole('navigation').getByRole('link', { name: 'Clients' }).first().click();

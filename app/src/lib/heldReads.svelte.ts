@@ -22,11 +22,19 @@ export { forgetHeldReads, heldReadState } from './heldReadStore.svelte.js';
 export const HELD_READS_LIMIT = 40;
 
 /*
- * Writes that change nothing another page draws: this device's push
- * registration, marks that something was seen, a spreadsheet export and
- * feedback to DoulaCloud. Every other write drops what is held.
+ * Requests sent as POST that change nothing another page draws: reads that
+ * carry a name in their body rather than the address (a list, a search, a
+ * lookup), this device's push registration, marks that something was seen,
+ * a spreadsheet export and feedback to DoulaCloud. Every other write drops
+ * what is held.
  */
-const WRITES_THAT_CHANGE_NO_READ = [/\/push-subscriptions(?:\/|$)/, /\/seen$/, /\/export$/, /\/feedback$/];
+const WRITES_THAT_CHANGE_NO_READ = [
+	/\/(?:list|search|lookup)$/,
+	/\/push-subscriptions(?:\/|$)/,
+	/\/seen$/,
+	/\/export$/,
+	/\/feedback$/
+];
 
 /**
  * The key a page's read is held under: its name and the address it was read
@@ -153,7 +161,7 @@ export function sharedRead<Value>(key: string, read: () => Promise<Value>): Prom
 export function noteWrite(path: string): void {
 	if (WRITES_THAT_CHANGE_NO_READ.some((pattern) => pattern.test(path.split('?', 1)[0]!))) return;
 	store.writes += 1;
-	heldReadState.writes = store.writes;
+	heldReadState.writes += 1;
 	store.entries.clear();
 	store.inFlight.clear();
 }

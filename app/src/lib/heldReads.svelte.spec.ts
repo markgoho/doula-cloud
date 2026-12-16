@@ -98,6 +98,9 @@ describe('noteWrite', () => {
 	});
 
 	it.each([
+		'/api/practices/p-1/clients/list',
+		'/api/practices/p-1/clients/search',
+		'/api/staff/accept-invite/lookup',
 		'/api/practices/p-1/push-subscriptions',
 		'/api/practices/p-1/push-subscriptions/endpoint',
 		'/api/practices/p-1/my-engagement-requests/seen',
@@ -136,6 +139,19 @@ describe('forgetHeldReads', () => {
 		expect(heldRead('a')).toBeUndefined();
 		expect(heldReadState.refreshing).toBe(0);
 		expect(heldReadState.isOutOfDate).toBe(false);
+	});
+});
+
+describe('forgetHeldReads, with a read still running', () => {
+	it('holds nothing that read returns once it lands', async () => {
+		const running = Promise.withResolvers<number>();
+		const shared = sharedRead('a', () => running.promise);
+
+		forgetHeldReads();
+		running.resolve(1);
+		await shared;
+
+		expect(heldRead('a')).toBeUndefined();
 	});
 });
 
