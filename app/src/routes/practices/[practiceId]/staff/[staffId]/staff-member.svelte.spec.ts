@@ -205,7 +205,7 @@ describe("a Staff member's histories", () => {
 	it('names who made each Membership change, which is half of what the audit trail is for', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('cell', { name: 'Renata Alvarez' }).first()).toBeVisible();
+		await expect.element(testPage.getByText('Renata Alvarez').first()).toBeVisible();
 	});
 
 	it('shows older entries when asked, after the ones already there', async () => {
@@ -277,13 +277,22 @@ describe("a Staff member's histories", () => {
  * apart from each other, each behind its own ConfirmDialog.
  */
 describe("a Staff member's Access section", () => {
-	it('states what each act does before its button', async () => {
+	it('names each act quietly and states what it does in the dialog it opens', async () => {
 		await setup({ variant: asContractor });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Access' })).toBeVisible();
-		await expect.element(testPage.getByText(`${contractor!.name} is signed out on every device at once.`, { exact: false })).toBeVisible();
+		await testPage.getByRole('button', { name: 'End sessions everywhere' }).click();
 		await expect
-			.element(testPage.getByText(`${contractor!.name} loses access to this Practice's Clients immediately. ${contractor!.name}'s account`, { exact: false }))
+			.element(testPage.getByRole('dialog').getByText(`${contractor!.name} is signed out on every device immediately.`))
+			.toBeVisible();
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+		await testPage.getByRole('button', { name: 'Remove from this Practice' }).click();
+		await expect
+			.element(
+				testPage
+					.getByRole('dialog')
+					.getByText(`${contractor!.name} loses access to this Practice's Clients immediately. ${contractor!.name}'s account`, { exact: false })
+			)
 			.toBeVisible();
 	});
 
@@ -346,7 +355,6 @@ describe('the Access section on her own record', () => {
 	it('speaks to her, and offers no removal, on a Practice of one', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('You are signed out on every device at once.', { exact: false })).toBeVisible();
 		await expect
 			.element(testPage.getByText('You are the only Owner, so you cannot remove yourself. To close this Practice, delete it in Settings.'))
 			.toBeVisible();
@@ -368,9 +376,6 @@ describe('the Access section on her own record', () => {
 		await setup({ answer: agency });
 		const landing = captureLanding(goto);
 
-		await expect
-			.element(testPage.getByText("You lose access to this Practice's Clients immediately. Your account, and everything done here, stays."))
-			.toBeVisible();
 		await testPage.getByRole('button', { name: 'Remove from this Practice' }).click();
 		const dialog = testPage.getByRole('dialog');
 		await expect.element(dialog.getByText("You lose access to this Practice's Clients immediately.")).toBeVisible();
@@ -383,9 +388,10 @@ describe('the Access section on her own record', () => {
 	it('speaks of another member in the third person and still offers to remove her', async () => {
 		await setup({ variant: asContractor });
 
-		await expect
-			.element(testPage.getByText(`${contractor!.name} loses access to this Practice's Clients immediately.`, { exact: false }).first())
-			.toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Remove from this Practice' })).toBeVisible();
+		await testPage.getByRole('button', { name: 'Remove from this Practice' }).click();
+		await expect
+			.element(testPage.getByRole('dialog').getByText(`${contractor!.name} loses access to this Practice's Clients immediately.`, { exact: false }))
+			.toBeVisible();
 	});
 });

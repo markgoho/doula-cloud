@@ -83,7 +83,6 @@
 		if (offer.state === 'accepted' && offer.endedOn) {
 			rows.push({ label: 'Ended', value: formatCalendarDay(offer.endedOn) });
 		}
-		rows.push({ label: 'Fee', value: formatFee(offer.amountCents) });
 		// #2271: what the Practice recorded paying her, on the one screen
 		// she keeps after the job ends. Only an accepted fee is ever paid.
 		if (offer.state === 'accepted' && offer.amountCents !== undefined) {
@@ -145,8 +144,11 @@
 	<ul>
 		{#each offers as offer (offer.offerId)}
 			<li>
-				<Badge label={offerStateLabels[offer.state]} variant={offerStateVariants[offer.state]} />
-				<SummaryList rows={offerFacts(offer)} />
+				<div class="head">
+					<span class="fee">{formatFee(offer.amountCents)}</span>
+					<Badge label={offerStateLabels[offer.state]} variant={offerStateVariants[offer.state]} />
+				</div>
+				<SummaryList rows={offerFacts(offer)} isCompact />
 				{#if offer.engagementId}
 					<Link href={engagementHref(offer.engagementId)} label={engagementLinkLabel(offer)} />
 				{/if}
@@ -189,3 +191,43 @@
 	cancelLabel="Keep the offer"
 	onConfirm={confirmDecline}
 />
+
+<style>
+	@layer components {
+		ul {
+			display: grid;
+			/* tokens:ignore -- the narrowest an Offer card is worth setting: its facts beside their keys */
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+			gap: var(--space-4);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		li {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-4);
+			align-items: flex-start;
+			padding: var(--space-5);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+		}
+
+		li > :global(dl) {
+			align-self: stretch;
+		}
+
+		.head {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2) var(--space-3);
+			align-items: center;
+		}
+
+		.fee {
+			font-size: var(--text-subheading-size);
+			font-weight: var(--font-weight-semibold);
+		}
+	}
+</style>

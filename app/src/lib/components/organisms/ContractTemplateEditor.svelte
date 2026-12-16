@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { MERGE_FIELDS } from '#lib/contractTemplate.js';
-	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Details from '#lib/components/atoms/Details.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 
@@ -29,8 +29,7 @@
 	<div class="prose">{prose}</div>
 {/if}
 
-<section>
-	<Heading level={2} text="Merge-field placeholders" />
+<Details summary="Merge-field placeholders">
 	{#if onProseChange}
 		<p>Insert these tokens into the prose above; they are replaced for each piece of work.</p>
 	{:else}
@@ -41,7 +40,7 @@
 			<li><code>{field.token}</code> &mdash; {field.label}</li>
 		{/each}
 	</ul>
-</section>
+</Details>
 
 <style>
 	@layer components {

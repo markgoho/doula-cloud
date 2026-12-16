@@ -32,6 +32,7 @@ describe('ContractTemplateEditor.svelte', () => {
 	it('renders every merge-field placeholder token', async () => {
 		await setup();
 
+		await page.getByText('Merge-field placeholders').click();
 		for (const field of MERGE_FIELDS) {
 			await expect.element(page.getByText(field.token)).toBeVisible();
 		}
@@ -47,6 +48,7 @@ describe('ContractTemplateEditor.svelte', () => {
 
 		await expect.element(page.getByText('Agreement with {{client_name}}.', { exact: false })).toBeVisible();
 		expect(page.getByRole('textbox').query()).toBeNull();
+		await page.getByText('Merge-field placeholders').click();
 		await expect.element(page.getByText('Each Contract fills these in for its Client.')).toBeVisible();
 		for (const field of MERGE_FIELDS) {
 			await expect.element(page.getByText(field.token, { exact: true })).toBeVisible();

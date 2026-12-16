@@ -163,13 +163,13 @@
 			     aria-busy, and invisible to sight and to assistive tech: the
 			     Notice below still carries role="alert" on its own. -->
 			<stack-l space="var(--space-group)" data-load-error>
-				<Heading level={1} variant="page" text={title} />
+				<div class="title"><Heading level={1} variant="page" text={title} /></div>
 				{@render introRegion()}
 				<Notice variant="error" message={read.message} />
 			</stack-l>
 		{:else if read.status === 'loading'}
 			<stack-l space="var(--space-group)">
-				<Heading level={1} variant="page" text={title} />
+				<div class="title"><Heading level={1} variant="page" text={title} /></div>
 				{@render introRegion()}
 				<Skeleton variant="text" lines={4} label={read.label} />
 			</stack-l>
@@ -183,7 +183,7 @@
 					<Notice variant="status" message={outcome} isFocusedOnAppear />
 				{/if}
 
-				<Heading level={1} variant="page" text={title} focusOnAppearing={isTitleFocused && !errorSummary} />
+				<div class="title"><Heading level={1} variant="page" text={title} focusOnAppearing={isTitleFocused && !errorSummary} /></div>
 
 				{@render introRegion()}
 
@@ -218,6 +218,13 @@
 
 		.back {
 			margin-block-end: var(--space-4);
+		}
+
+		.title {
+			display: flex;
+			align-items: center;
+			min-block-size: var(--start-button-block-size);
+			min-inline-size: 0;
 		}
 
 		/* Starts at the page gutter, never centered (#3440). */

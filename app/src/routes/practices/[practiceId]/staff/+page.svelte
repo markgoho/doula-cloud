@@ -5,20 +5,17 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadStaff, revokeInvitation, type InvitationSummary, type StaffSummary } from '#lib/staff.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
-	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
+	import Avatar from '#lib/components/atoms/Avatar.svelte';
+import Notice from '#lib/components/atoms/Notice.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import Text from '#lib/components/atoms/Text.svelte';
-	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+		import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
-	import { formatInstant } from '#lib/dates.js';
-	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import { takeOutcome } from '#lib/outcome.js';
-	import { workStateName, workStateReportedOn } from '#lib/workStates.js';
-	import { rolesLabel, employmentTypeLabel } from '#lib/roles.js';
+		import { rolesLabel, employmentTypeLabel } from '#lib/roles.js';
 	import { errorKindForStatus, type ErrorKind } from '#lib/errorPage.js';
 	import FailedRead from '../FailedRead.svelte';
 	import { memberHref } from './[staffId]/member.js';
@@ -55,53 +52,19 @@
 	let confirmRevokeInvitationId = $state('');
 
 	/*
-	 * A member row is facts and one link, the name (#2041). Everything a
-	 * row used to hold in an Actions cell -- two history disclosures, the
-	 * in-cell Membership form, a recovery link and two red buttons side by
-	 * side -- is on the Staff member's own page now, where a change opens
-	 * its own question page and the two acts that end something stand
-	 * apart (`govuk-alignment.md`, "Sections of a record page"). GOV.UK's
-	 * Table: a table is for reading.
+	 * A member is a person, not a row of columns (ADR-0077): an avatar in
+	 * her hue, her name as the one link, her roles and employment type
+	 * under it, and one status pill where something needs her Owner.
+	 * Everything else about her is on her own page.
 	 */
-	const memberColumns = [
-		{ label: 'Name', accessor: (member: StaffSummary) => member.name },
-		{ label: 'Email address', accessor: (member: StaffSummary) => member.email },
-		{
-			label: 'Roles',
-			accessor: (member: StaffSummary) => {
-				const roles = rolesLabel(member.roles) || 'No roles yet';
-				return member.roles.includes('doula') && !member.hasNpi ? `${roles}, no NPI on file` : roles;
-			}
-		},
-		{
-			label: 'Employment type',
-			accessor: (member: StaffSummary) => employmentTypeLabel(member.employmentType)
-		},
-		// Only the person herself may set this, so "self-reported" is
-		// always the true provenance -- and the date is the only staleness
-		// signal there is, since nothing prompts a re-assertion (#415). A
-		// contractor who recorded it at another Practice shows up here with
-		// a date older than her membership, which is the point.
-		{
-			label: 'Works from',
-			accessor: (member: StaffSummary) =>
-				`${workStateName(member.workState)}, self-reported ${workStateReportedOn(member.workStateReportedAt, practiceTimeZone())}`
-		}
-	];
+	function summaryLine(roles: string[], employmentType: 'employee' | 'contractor'): string {
+		return [rolesLabel(roles) || 'No roles yet', employmentTypeLabel(employmentType)].join(', ');
+	}
 
-	const invitationColumns = [
-		{ label: 'Email address', accessor: (invitation: InvitationSummary) => invitation.address },
-		{ label: 'Roles', accessor: (invitation: InvitationSummary) => rolesLabel(invitation.roles) },
-		{
-			label: 'Employment type',
-			accessor: (invitation: InvitationSummary) => employmentTypeLabel(invitation.employmentType)
-		},
-		{
-			label: 'Expires',
-			// expiresAt is an instant (staffauth/staff.go, RFC 3339).
-			accessor: (invitation: InvitationSummary) => formatInstant(invitation.expiresAt, practiceTimeZone())
-		}
-	];
+	function splitName(name: string): [string, string] {
+		const [first = '', ...rest] = name.trim().split(/\s+/);
+		return [first, rest.at(-1) ?? ''];
+	}
 
 	async function loadRoster() {
 		try {
@@ -133,98 +96,91 @@
 	}
 </script>
 
-<!--
-	An Invitation has no page of its own to send a reader to -- it is an
-	address that has been asked, with nobody behind it yet -- so its one
-	act stays on its row.
--->
-{#snippet invitationActions(invitation: InvitationSummary, view: DataTableView)}
-	{#if invitation.expired}
-		<Badge label="Expired — invite again or revoke" variant="neutral" />
+{#snippet content()}
+	{#if isLoaded}
+		<ul class="people">
+			{#each members as member (member.staffId)}
+				{@const [first, last] = splitName(member.name)}
+				<li class="person">
+					<Avatar firstName={first} lastName={last} size="md" personId={member.staffId} />
+					<div class="who">
+						<Link href={memberHref(page.params.practiceId!, member.staffId)} label={member.name} />
+						<span class="line">{summaryLine(member.roles, member.employmentType)}</span>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<Skeleton variant="row" lines={6} label="Loading your Staff" />
 	{/if}
-	{#if invitation.deliveryFailed}
-		<Badge label="Email could not be delivered" variant="error" />
+
+	{#if !isLoaded || invitations.items.length > 0}
+		<stack-l space="var(--space-related)">
+			<Heading level={2} text="Pending invitations" />
+			{#if isLoaded}
+				<ul class="people">
+					{#each invitations.items as invitation (invitation.invitationId)}
+						<li class="person">
+							<Avatar firstName={invitation.address} size="md" />
+							<div class="who">
+								<span class="name" id="invitation-{invitation.invitationId}-name">{invitation.address}</span>
+								<span class="line">{summaryLine(invitation.roles, invitation.employmentType)}</span>
+							</div>
+							{#if invitation.deliveryFailed}
+								<Badge label="Not delivered" variant="error" />
+							{:else if invitation.expired}
+								<Badge label="Expired" variant="neutral" />
+							{:else}
+								<Badge label="Invited" variant="accent" />
+							{/if}
+							<Button
+								label="Revoke"
+								variant="text"
+								describedBy="invitation-{invitation.invitationId}-name"
+								onClick={() => (confirmRevokeInvitationId = invitation.invitationId)}
+							/>
+							<ConfirmDialog
+								bind:open={
+									() => confirmRevokeInvitationId === invitation.invitationId,
+									(value) => {
+										if (!value) confirmRevokeInvitationId = '';
+									}
+								}
+								title="Revoke invitation"
+								consequence={`The invitation to ${invitation.address} no longer works.`}
+								confirmLabel="Revoke invitation"
+								error={revokeError[invitation.invitationId]}
+								onConfirm={() => handleRevoke(invitation.invitationId)}
+							/>
+						</li>
+					{/each}
+				</ul>
+				{#if invitations.loadMoreError}
+					<Notice variant="error" message={invitations.loadMoreError} />
+				{/if}
+				{#if invitations.hasMore}
+					<div>
+						<Button
+							label={invitations.loadMoreError ? 'Try again' : 'Load more'}
+							variant="secondary"
+							loading={invitations.isLoadingMore}
+							onClick={() => invitations.loadMore()}
+						/>
+					</div>
+				{/if}
+			{:else}
+				<Skeleton variant="row" lines={2} />
+			{/if}
+		</stack-l>
 	{/if}
-	<Button
-		label="Revoke"
-		variant="destructive"
-		size="sm"
-		describedBy="{view}-{invitation.invitationId}-revoke-name"
-		onClick={() => (confirmRevokeInvitationId = invitation.invitationId)}
-	/>
-	<span class="visually-hidden" id="{view}-{invitation.invitationId}-revoke-name">{invitation.address}</span>
-	<ConfirmDialog
-		bind:open={
-			() => confirmRevokeInvitationId === invitation.invitationId,
-			(value) => {
-				if (!value) confirmRevokeInvitationId = '';
-			}
-		}
-		title="Revoke invitation"
-		consequence={`The invitation to ${invitation.address} no longer works.`}
-		confirmLabel="Revoke invitation"
-		error={revokeError[invitation.invitationId]}
-		onConfirm={() => handleRevoke(invitation.invitationId)}
-	/>
 {/snippet}
 
 {#snippet actions()}
-	<!--
-		Inviting somebody is an action on this roster, so it belongs on the
-		roster. It used to hang off the temporary header of links the shell
-		replaced (#452), which is the only reason it was ever anywhere else --
-		and with that header gone, nothing else in the app reaches /invite.
-	-->
 	<Link
 		href={resolve('/practices/[practiceId]/invite', { practiceId: page.params.practiceId! })}
 		label="Invite a Staff member"
 		variant="start"
 	/>
-{/snippet}
-
-{#snippet content()}
-	<!-- Two groups, not one list: a pending invitation is an address that
-	     has been asked, with nobody behind it yet, and #261 found the
-	     single-list shape unable to tell that apart from a member holding
-	     no roles. The headings and the sentence are drawn while the roster
-	     loads (#2248); bars hold each table's place. -->
-	<Heading level={2} text="Members" />
-	<Text
-		text="Work states are self-reported by each person and are not verified. They set how much sales tax your Practice pays on Credits."
-	/>
-	{#if isLoaded}
-		<!-- hasMore is always false: the roster is a bounded population
-		     (server-capped at maxMembers, #446) and never paginates, unlike
-		     Invitations below. Either list's empty state is DataTable's own
-		     (#2015); the invite link above is the action for both. -->
-		<div class="members-table">
-			<DataTable
-				columns={memberColumns}
-				rows={members}
-				rowHref={(member: StaffSummary) => memberHref(page.params.practiceId!, member.staffId)}
-				hasMore={false}
-				emptyMessage="No Staff yet."
-			/>
-		</div>
-	{:else}
-		<Skeleton variant="row" lines={6} label="Loading your Staff" />
-	{/if}
-
-	<Heading level={2} text="Pending invitations" />
-	{#if isLoaded}
-		<DataTable
-			columns={invitationColumns}
-			rows={invitations.items}
-			rowActions={{ label: 'Actions', content: invitationActions }}
-			hasMore={invitations.hasMore}
-			onLoadMore={() => invitations.loadMore()}
-			isLoadingMore={invitations.isLoadingMore}
-			loadMoreError={invitations.loadMoreError}
-			emptyMessage="No pending invitations."
-		/>
-	{:else}
-		<Skeleton variant="row" lines={2} />
-	{/if}
 {/snippet}
 
 {#if failure}
@@ -235,33 +191,57 @@
 
 <style>
 	@layer components {
-		/* The members table's content floor (#1945, #1981): below it the
-		   table's cells wrap to more lines than at the old type floors, so
-		   it shows its records -- the founder's answer on #1945. Measured
-		   on this route's typical pilot screen, not its hostile one -- the
-		   founder's answer of 2026-10-25 on #1981. Re-measured on #2041,
-		   once the Actions column left the row: it was 86.5rem with it, a
-		   width a 1440px window minus its gutters never reached, so the
-		   roster never showed as a table. Measured 2026-10-26: the typical
-		   screen's table needs 1094px on macOS/Chromium, and 68.5rem
-		   (1096px) was the floor; #3391's Roles cell needs 70.5rem (1128px), and with Figtree 72.25rem (1156px).
-		   `DataTable.svelte`'s floor
-		   comment says why the floor is the route's own. */
-		.members-table {
-			container: members-table / inline-size;
+		.people {
+			display: grid;
+			/* tokens:ignore -- the narrowest a person card is worth setting: avatar, a name and a roles line */
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+			gap: var(--space-3);
+			margin: 0;
+			padding: 0;
+			list-style: none;
 		}
 
-		.members-table > :global(*) {
-			font-size: var(--text-body-size);
-			--data-table-table-display: none;
-			--data-table-records-display: grid;
+		.person {
+			position: relative;
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2) var(--space-3);
+			align-items: center;
+			padding: var(--space-4);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
 		}
 
-		@container members-table (min-width: 72.25rem) {
-			.members-table > :global(*) {
-				--data-table-table-display: table;
-				--data-table-records-display: none;
-			}
+		.person:has(:global(a)):hover {
+			background-color: var(--color-surface-container-high);
+		}
+
+		.person :global(a) {
+			color: var(--color-on-surface);
+			font-weight: var(--font-weight-semibold);
+			text-decoration: none;
+		}
+
+		.person :global(a)::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
+
+		.who {
+			display: flex;
+			flex: 1 1 8rem;
+			flex-direction: column;
+			min-inline-size: 0;
+			overflow-wrap: anywhere;
+		}
+
+		.name {
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.line {
+			color: var(--color-on-surface-variant);
 		}
 	}
 </style>

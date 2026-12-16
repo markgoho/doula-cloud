@@ -22,18 +22,15 @@ test('Practice Owner can view the seeded contract template and edit/save it', as
 	// shell's six-item nav replaced the temporary header of links (#452).
 	await page.getByRole('link', { name: 'Settings' }).first().click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings$`));
-	// The index is a summary list (#2028): the row's Change is the way in.
-	await page
-		.locator('dt', { hasText: /^Contract Template$/ })
-		.locator('..')
-		.getByRole('link', { name: 'Change', exact: true })
-		.click();
+	// The index is rows of links: the row is the way in.
+	await page.getByRole('main').getByRole('link', { name: /^Contract Template/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/contract-template$`));
 
 	// Seeded default prose renders.
 	await expect(page.getByLabel('Contract template prose')).not.toHaveValue('');
 
-	// Merge-field reference is visible.
+	// Merge-field reference is behind its disclosure.
+	await page.getByText('Merge-field placeholders').click();
 	await expect(page.getByText('{{client_name}}')).toBeVisible();
 
 	// Edit and save, then navigate away and back -- each visit re-fetches
@@ -53,12 +50,8 @@ test('Practice Owner can view the seeded contract template and edit/save it', as
 	// header of links (#452).
 	await page.goBack();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings$`));
-	// The index is a summary list (#2028): the row's Change is the way in.
-	await page
-		.locator('dt', { hasText: /^Contract Template$/ })
-		.locator('..')
-		.getByRole('link', { name: 'Change', exact: true })
-		.click();
+	// The index is rows of links: the row is the way in.
+	await page.getByRole('main').getByRole('link', { name: /^Contract Template/ }).click();
 	await expect(page.getByLabel('Contract template prose')).toHaveValue(
 		'Updated agreement with {{client_name}}'
 	);

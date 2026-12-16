@@ -18,6 +18,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import { cellSummary, loadGrid, STATUS_LABELS, type Grid, type GridCell, type GridRow } from '#lib/programEnrollment.js';
+	import Details from '#lib/components/atoms/Details.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
@@ -55,6 +56,7 @@
 	{#if section.error}
 		<Notice variant="error" message={section.error} />
 	{:else if grid}
+		<Details summary={grid.rows.length === 1 ? '1 doula' : `${grid.rows.length} doulas`} open={grid.rows.length <= 3}>
 		<DataTable
 			caption="Each doula's standing with each program"
 			{columns}
@@ -68,6 +70,7 @@
 			hasMore={false}
 			emptyMessage="No doulas in this Practice yet."
 		/>
+		</Details>
 	{:else}
 		<Skeleton variant="row" lines={3} label="Loading the doulas" />
 	{/if}

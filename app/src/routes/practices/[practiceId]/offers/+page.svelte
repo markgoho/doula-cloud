@@ -49,14 +49,6 @@
 	onMount(() => inbox.load(readInbox, LOAD_FAILURE));
 </script>
 
-{#snippet intro()}
-	{#if !isAlone}
-	<Text
-		text="Work you have been offered. Accepting puts you on the birth; declining is final for that Offer, and the Practice may ask you again."
-		tone="variant"
-	/>
-	{/if}
-{/snippet}
 
 {#snippet content()}
 	{#if inbox.state.status === 'failed'}
@@ -81,4 +73,4 @@
 	{/if}
 {/snippet}
 
-<ListPage title="Your offers" {intro} {content} />
+<ListPage title="Your offers" {content} />

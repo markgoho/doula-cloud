@@ -33,22 +33,21 @@
 		type WorkStateChange
 	} from '#lib/staff.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
-	import { formatActivityTimestamp, hasClockTime } from '#lib/dates.js';
+	import { hasClockTime } from '#lib/dates.js';
 	import { practiceTimeZone, practiceZoneNote } from '#lib/practiceZone.js';
 	import { membershipChangeSentence } from '#lib/membershipHistory.js';
 	import { gotoWithOutcome, takeOutcome } from '#lib/outcome.js';
 	import { workStateName, workStateReportedOn } from '#lib/workStates.js';
 	import { employmentTypeLabel, rolesLabel } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import WarningText from '#lib/components/atoms/WarningText.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
-	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
+	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { staffRoute } from './staffRoute.svelte.js';
@@ -126,28 +125,22 @@
 	// bar; a read that failed still names the page (#2246).
 	const name = $derived(member?.name ?? (memberRead.state.status === 'failed' ? 'Staff member' : ''));
 
-	interface FactRow extends SummaryListRow {
-		href?: string;
-	}
+	const rolesId = 'staff-roles-label';
+	const employmentId = 'staff-employment-label';
 
-	// The roster's own columns, as facts with a Change on the two an Owner
-	// may change. Only the person may set a work state, so it has none.
-	const facts = $derived<FactRow[]>(
+	// Only the person may set a work state, so it has no Change.
+	const facts = $derived<RecordFact[]>(
 		member
 			? [
-					{ label: 'Email address', value: member.email },
-					{
-						label: 'Roles',
-						value: rolesLabel(member.roles) || 'No roles yet',
-						changes: route.isOwner ? 'roles' : undefined,
-						href: resolve('/practices/[practiceId]/staff/[staffId]/roles', { practiceId: route.practiceId, staffId: route.staffId })
-					},
+					{ label: 'Email address', value: member.email, isWide: true },
+					{ label: 'Roles', labelId: rolesId, value: rolesLabel(member.roles) || 'No roles yet', acts: route.isOwner ? changeRoles : undefined },
 					{
 						label: 'Employment type',
+						labelId: employmentId,
 						value: employmentTypeLabel(member.employmentType),
-						changes: route.isOwner ? 'employment type' : undefined,
-						href: resolve('/practices/[practiceId]/staff/[staffId]/employment-type', { practiceId: route.practiceId, staffId: route.staffId })
+						acts: route.isOwner ? changeEmployment : undefined
 					},
+					...(member.roles.includes('doula') && !member.hasNpi ? [{ label: 'NPI', value: 'None on file' }] : []),
 					{
 						label: 'Works from',
 						value: `${workStateName(member.workState)}, self-reported ${workStateReportedOn(member.workStateReportedAt, practiceTimeZone())}`
@@ -217,42 +210,48 @@
 	/>
 {/snippet}
 
+{#snippet changeRoles()}
+	<Link
+		href={resolve('/practices/[practiceId]/staff/[staffId]/roles', { practiceId: route.practiceId, staffId: route.staffId })}
+		label="Change"
+		describedBy={rolesId}
+	/>
+{/snippet}
+
+{#snippet changeEmployment()}
+	<Link
+		href={resolve('/practices/[practiceId]/staff/[staffId]/employment-type', { practiceId: route.practiceId, staffId: route.staffId })}
+		label="Change"
+		describedBy={employmentId}
+	/>
+{/snippet}
+
 {#snippet summary()}
-	<SummaryList rows={facts} isBordered>
-		{#snippet action(row, describedBy)}
-			<!-- One Change per fact, each to its own question page: GOV.UK's
-			     Summary list row action, and never a form in the row. -->
-			<Link href={row.href!} label="Change" {describedBy} />
-		{/snippet}
-	</SummaryList>
+	<RecordFacts facts={facts} arrangement="card" />
 {/snippet}
 
 {#snippet workStateSection()}
-	<Text
-		text="Work states are self-reported by each person and are not verified. They set how much sales tax your Practice pays on Credits."
-		tone="variant"
-	/>
 	{#if workStateHistory.entries}
-		<!-- An append-only trail: the newest first, each entry a sentence.
-		     The sentence is the one column that wraps (#2098), so the date
-		     beside it stays on one line. -->
-		<DataTable
-			columns={[
-				{
-					label: 'When',
-					accessor: (change: WorkStateEntry) => workStateReportedOn(change.createdAt, practiceTimeZone()),
-					datetimeAccessor: (change: WorkStateEntry) => change.createdAt,
-					variant: 'meta' as const
-				},
-				{ label: 'What', accessor: workStateWhat, variant: 'body' as const, wraps: true }
-			]}
-			rows={[...workStateHistory.entries]}
-			hasMore={workStateHistory.hasMore}
-			onLoadMore={() => workStateHistory.loadMore()}
-			isLoadingMore={workStateHistory.isLoadingMore}
-			loadMoreError={workStateHistory.loadMoreError}
-			emptyMessage="Nothing recorded."
-		/>
+		{#if workStateHistory.entries.length === 0}
+			<EmptyState message="Nothing recorded." />
+		{:else}
+			<ActivityLog
+				dayLevel={3}
+				timeZone={practiceTimeZone()}
+				lines={workStateHistory.entries.map((change) => ({
+					at: change.createdAt,
+					icon: 'clock-counter-clockwise',
+					text: workStateWhat(change),
+					who: name
+				}))}
+				more={{
+					hasMore: workStateHistory.hasMore,
+					isLoading: workStateHistory.isLoadingMore,
+					error: workStateHistory.loadMoreError,
+					onLoadMore: () => workStateHistory.loadMore()
+				}}
+			/>
+		{/if}
 	{:else if workStateHistory.loadMoreError}
 		<Notice variant="error" message={workStateHistory.loadMoreError} />
 	{:else}
@@ -262,31 +261,29 @@
 
 {#snippet membershipSection()}
 	{#if membershipHistory.entries}
-		<!-- How this person came to hold these roles and this employment
-		     type (#872), and who made each change: the audit trail. The
-		     sentence is the one column that wraps (#2098); When and Who stay
-		     on one line. -->
 		{#if zoneNote}
 			<Text text={zoneNote} tone="muted" />
 		{/if}
-		<DataTable
-			columns={[
-				{
-					label: 'When',
-					accessor: (change: MembershipChange) => formatActivityTimestamp(change.createdAt, practiceTimeZone()),
-					datetimeAccessor: (change: MembershipChange) => change.createdAt,
-					variant: 'meta' as const
-				},
-				{ label: 'What', accessor: membershipChangeSentence, variant: 'body' as const, wraps: true },
-				{ label: 'Who', accessor: (change: MembershipChange) => change.actorName, variant: 'muted' as const }
-			]}
-			rows={[...membershipHistory.entries]}
-			hasMore={membershipHistory.hasMore}
-			onLoadMore={() => membershipHistory.loadMore()}
-			isLoadingMore={membershipHistory.isLoadingMore}
-			loadMoreError={membershipHistory.loadMoreError}
-			emptyMessage="Nothing recorded."
-		/>
+		{#if membershipHistory.entries.length === 0}
+			<EmptyState message="Nothing recorded." />
+		{:else}
+			<ActivityLog
+				dayLevel={3}
+				timeZone={practiceTimeZone()}
+				lines={membershipHistory.entries.map((change) => ({
+					at: change.createdAt,
+					icon: 'identification-card',
+					text: membershipChangeSentence(change),
+					who: change.actorName
+				}))}
+				more={{
+					hasMore: membershipHistory.hasMore,
+					isLoading: membershipHistory.isLoadingMore,
+					error: membershipHistory.loadMoreError,
+					onLoadMore: () => membershipHistory.loadMore()
+				}}
+			/>
+		{/if}
 	{:else if membershipHistory.loadMoreError}
 		<Notice variant="error" message={membershipHistory.loadMoreError} />
 	{:else}
@@ -295,48 +292,27 @@
 {/snippet}
 
 {#snippet accessSection()}
-	<!--
-		The two acts that end something, last on the page and apart from
-		each other (Fitts's Law): each its own heading, its consequence as
-		WarningText before the button, and a ConfirmDialog after it. The
-		roster used to put both red buttons side by side on every row.
-	-->
-	<stack-l space="var(--space-group)">
-		<stack-l space="var(--space-related)">
-			<Heading level={3} variant="card" text="End sessions everywhere" />
-			<WarningText
-				message={`${subject} ${route.isOwnRecord ? 'are' : 'is'} signed out on every device at once. Use this when a phone or computer is lost.`}
-			/>
-			<div>
-				<Button label="End sessions everywhere" variant="destructive" onClick={() => (isEndSessionsOpen = true)} />
-			</div>
-			{#if isSessionsEnded}
-				<Notice variant="status" message="Sessions ended." />
-			{/if}
-		</stack-l>
-		<stack-l space="var(--space-related)">
-			<Heading level={3} variant="card" text="Remove from this Practice" />
+	<stack-l space="var(--space-related)">
+		<cluster-l space="var(--space-group)" align="center">
+			<Button label="End sessions everywhere" variant="text" onClick={() => (isEndSessionsOpen = true)} />
 			{#if route.isOwnRecord && isOnlyOwner}
-				<Text
-					text="You are the only Owner, so you cannot remove yourself. To close this Practice, delete it in Settings."
-					tone="variant"
+				<Link
+					href={resolve('/practices/[practiceId]/settings/delete', { practiceId: route.practiceId })}
+					label="Delete this Practice"
+					variant="error"
 				/>
-				<div>
-					<Link
-						href={resolve('/practices/[practiceId]/settings/delete', { practiceId: route.practiceId })}
-						label="Delete this Practice"
-					/>
-				</div>
 			{:else}
-				<WarningText
-					message={`${subject} ${route.isOwnRecord ? 'lose' : 'loses'} access to this Practice's Clients immediately. ${possessive} account, and everything done here, stays.`}
-				/>
-				<div>
-					<Button label="Remove from this Practice" variant="destructive" onClick={() => (isRemoveOpen = true)} />
-				</div>
+				<Button label="Remove from this Practice" variant="text" onClick={() => (isRemoveOpen = true)} />
 			{/if}
-		</stack-l>
+		</cluster-l>
+		{#if route.isOwnRecord && isOnlyOwner}
+			<Text text="You are the only Owner, so you cannot remove yourself. To close this Practice, delete it in Settings." tone="variant" />
+		{/if}
+		{#if isSessionsEnded}
+			<Notice variant="status" message="Sessions ended." />
+		{/if}
 	</stack-l>
+
 	<ConfirmDialog
 		bind:open={isEndSessionsOpen}
 		title="End sessions everywhere"
@@ -348,7 +324,7 @@
 	<ConfirmDialog
 		bind:open={isRemoveOpen}
 		title="Remove from this Practice"
-		consequence={`${subject} ${route.isOwnRecord ? 'lose' : 'loses'} access to this Practice's Clients immediately.`}
+		consequence={`${subject} ${route.isOwnRecord ? 'lose' : 'loses'} access to this Practice's Clients immediately. ${possessive} account, and everything done here, stays.`}
 		confirmLabel="Remove from this Practice"
 		error={removeError}
 		onConfirm={handleRemove}

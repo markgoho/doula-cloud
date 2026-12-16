@@ -24,10 +24,10 @@ test('Practice Owner adds, archives and collects again a Client field', async ({
 
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/client-fields$`));
 	await expect(page.getByRole('status').filter({ hasText: 'Client Fields saved.' })).toBeVisible();
-	await expect(page.locator('dt', { hasText: 'How did you hear about us?' })).toBeVisible();
+	await expect(page.getByRole('link', { name: /^How did you hear about us\?/ })).toBeVisible();
 
 	// Saved, its kind of answer is kept; archiving it is confirmed first.
-	await page.getByRole('link', { name: 'Change', exact: true }).click();
+	await page.getByRole('link', { name: /^How did you hear about us\?/ }).click();
 	await expect(page.getByLabel('Kind of answer')).toBeDisabled();
 	await page.getByRole('button', { name: 'Archive question' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Archive question' }).click();
@@ -37,5 +37,5 @@ test('Practice Owner adds, archives and collects again a Client field', async ({
 
 	await page.getByRole('button', { name: 'Collect again' }).click();
 	await expect(page.getByRole('heading', { name: 'Archived questions' })).toHaveCount(0);
-	await expect(page.getByRole('link', { name: 'Change', exact: true })).toHaveCount(1);
+	await expect(page.getByRole('main').getByRole('listitem').getByRole('link')).toHaveCount(1);
 });
