@@ -1,7 +1,7 @@
 import { expect, test } from '../../app/e2e/playwrightTest';
 import { closeSignupGate, openSignupGate } from '../../app/e2e/stack';
 import { STUB_TOTP_CODE } from '../../app/e2e/totpStub';
-import { signedInOperator } from './operator';
+import { signedInOperator, openSection } from './operator';
 
 /*
  * The signup gate opened through its check page against the local stack,
@@ -21,7 +21,7 @@ for (const width of [320, 1280]) {
 		const name = `Gate Operator ${crypto.randomUUID().slice(0, 8)}`;
 		await signedInOperator(page, request, password, name);
 
-		await page.getByRole('link', { name: 'Signup gate' }).click();
+		await openSection(page, 'Signup gate');
 		await expect(page.getByRole('heading', { name: 'Check before you open the signup gate', level: 1 })).toBeVisible();
 		await expect(page.getByText('Anyone who signs up can create a Practice', { exact: false })).toBeVisible();
 		await expect(page.getByText('The gate stays open for good.', { exact: false })).toBeVisible();

@@ -113,7 +113,7 @@
 
 {#if step === 'credentials'}
 	<h1>Sign in</h1>
-	<p>For DoulaCloud's own operator logins.</p>
+	<p class="sub">For DoulaCloud's own operator logins.</p>
 	<form novalidate onsubmit={signIn}>
 		<stack-l>
 			<LabeledField id={emailId} label="Email address" error={errorFor(emailId)}>

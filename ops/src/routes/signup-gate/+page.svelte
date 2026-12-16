@@ -42,10 +42,8 @@
 		<h1 tabindex="-1">Signup gate open</h1>
 		<p>Anyone who signs up can now create a Practice. The Operator log shows the opening under your name.</p>
 	</stack-l>
-	<p><a href={resolve('/')}>Back to DoulaCloud operations</a></p>
 {:else if read.state.status === 'failed'}
 	<h1 tabindex="-1">Signup gate</h1>
-	<p><a href={resolve('/')}>Back to DoulaCloud operations</a></p>
 {:else if read.state.status === 'loaded'}
 	{@const gate = read.state.value}
 	{#if gate.openedAt}
@@ -56,7 +54,6 @@
 				closed.
 			</p>
 		</stack-l>
-		<p><a href={resolve('/')}>Back to DoulaCloud operations</a></p>
 	{:else}
 		<h1 tabindex="-1">Check before you open the signup gate</h1>
 		<stack-l>

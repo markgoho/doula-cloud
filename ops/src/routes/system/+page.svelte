@@ -11,5 +11,5 @@
 <svelte:head><title>System – DoulaCloud operations</title></svelte:head>
 
 <h1>System</h1>
-<p>What the service is doing. Times are New York time.</p>
+<p class="sub">What the service is doing. Times are New York time.</p>
 <System onsignedout={signedOut} />

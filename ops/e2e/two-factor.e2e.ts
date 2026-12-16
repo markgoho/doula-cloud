@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext } from '../../app/e2e/playwrightTe
 import { EMULATOR_URL, randomPhoneNumber } from '../../app/e2e/mfa';
 import { seedStaffAtPractices } from '../../app/e2e/stack';
 import { STUB_TOTP_CODE } from '../../app/e2e/totpStub';
-import { signedInOperator } from './operator';
+import { signedInOperator, openSection } from './operator';
 
 /*
  * A two-factor reset walked through its check page against the local
@@ -47,7 +47,7 @@ test('An operator checks and sends a two-factor reset with a fresh code', async 
 	const staffId = seedStaffAtPractices(localId, 'Priya', 'Raman', ['Lakeside Birth Collective', 'Rooted Doula Care']);
 	await signedInOperator(page, request, password, 'Two-Factor Operator');
 
-	await page.getByRole('link', { name: 'Reset two-factor authentication' }).click();
+	await openSection(page, 'Reset two-factor authentication');
 	await page.getByRole('button', { name: 'Find' }).click();
 	await expect(page.getByRole('alert').filter({ hasText: 'There is a problem' })).toContainText(
 		'Enter the email address the person signs in with'

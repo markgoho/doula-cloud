@@ -32,12 +32,12 @@
 	{#if log.state.items.length === 0}
 		<p>Nothing has been recorded yet.</p>
 	{:else}
-		<ul class="log" role="list">
+		<ul class="rows" role="list">
 			{#each log.state.items as row (row.id)}
 				<li>
 					<stack-l>
 						<h2>{ACTION_LABELS[row.action] ?? row.action}</h2>
-						<SummaryList rows={facts(row)} />
+						<SummaryList isCompact rows={facts(row)} />
 						{#if row.subject?.kind === 'feedback'}
 							<a href={resolve('/feedback/[feedbackId]', { feedbackId: row.subject.id })}>Open the piece of Feedback</a>
 						{/if}
@@ -50,25 +50,3 @@
 		{/if}
 	{/if}
 {/if}
-
-<style>
-	ul {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.log > li {
-		padding-block: var(--space-4);
-		border-block-start: var(--border-thin) solid var(--color-outline-variant);
-	}
-
-	a {
-		color: var(--color-primary);
-	}
-
-	a:focus-visible {
-		outline: var(--focus-ring-width) solid var(--color-primary);
-		outline-offset: var(--focus-ring-offset);
-	}
-</style>

@@ -17,7 +17,6 @@
 
 <svelte:head><title>Feedback – DoulaCloud operations</title></svelte:head>
 
-<p><a href={resolve('/feedback')}>Back to Feedback</a></p>
 {#if read.state.status === 'loaded'}
 	<h1>Feedback sent {sentAt(read.state.value.sentAt)}</h1>
 	<FeedbackPiece piece={read.state.value} />

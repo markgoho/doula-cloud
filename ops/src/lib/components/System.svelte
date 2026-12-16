@@ -50,8 +50,8 @@
 		<section>
 			<stack-l>
 				<h2>Webhooks</h2>
-				<div class="scroll">
-					<table>
+				<div class="table-scroll">
+					<table class="quiet">
 						<caption>Each route’s last arrival and its refusals in the last 7 days</caption>
 						<thead>
 							<tr>
@@ -82,8 +82,8 @@
 		<section>
 			<stack-l>
 				<h2>Stripe event types</h2>
-				<div class="scroll">
-					<table>
+				<div class="table-scroll">
+					<table class="quiet">
 						<caption>The last arrival of each event type DoulaCloud handles</caption>
 						<thead>
 							<tr>
@@ -109,8 +109,8 @@
 		<section>
 			<stack-l>
 				<h2>Outboxes</h2>
-				<div class="scroll">
-					<table>
+				<div class="table-scroll">
+					<table class="quiet">
 						<caption>Rows waiting, sent, skipped with nothing to send, and failed for good</caption>
 						<thead>
 							<tr>
@@ -167,8 +167,8 @@
 					{#if read.signup.allowlist.total > read.signup.allowlist.items.length}
 						<p>The newest {read.signup.allowlist.items.length} of {read.signup.allowlist.total} addresses.</p>
 					{/if}
-					<div class="scroll">
-						<table>
+					<div class="table-scroll">
+						<table class="quiet">
 							<caption>Addresses that can create a Practice while the gate is closed</caption>
 							<thead>
 								<tr>
@@ -197,42 +197,9 @@
 {/if}
 
 <style>
-	.scroll {
-		max-inline-size: 100%;
-		overflow-x: auto;
-	}
-
-	table {
-		inline-size: 100%;
-		border-collapse: collapse;
-	}
-
-	caption {
-		padding-block-end: var(--space-2);
-		font-weight: bold;
-		text-align: start;
-	}
-
-	th,
-	td {
-		padding: var(--space-2);
-		text-align: start;
-		vertical-align: top;
-		border-block-end: var(--border-thin) solid var(--color-outline-variant);
-	}
-
-	tbody th {
-		font-weight: normal;
-	}
-
 	.code {
 		overflow-wrap: anywhere;
 		font-family: var(--font-mono, monospace);
-	}
-
-	.number {
-		text-align: end;
-		font-variant-numeric: tabular-nums;
 	}
 
 	.detail {

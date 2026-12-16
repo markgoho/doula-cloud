@@ -1,6 +1,6 @@
 import { expect, test } from '../../app/e2e/playwrightTest';
 import { finalizePracticeDeletion, seedPracticeWithStaff } from '../../app/e2e/stack';
-import { signedInOperator } from './operator';
+import { signedInOperator, openSection } from './operator';
 
 /*
  * The Practice list read against the local stack: a new Practice is at
@@ -9,7 +9,7 @@ import { signedInOperator } from './operator';
  */
 
 test('An operator reads the Practice list and the Deleted list', async ({ page, request }) => {
-	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.setViewportSize({ width: 1920, height: 900 });
 	const suffix = crypto.randomUUID().slice(0, 8);
 	const live = `Lakeside Birth ${suffix}`;
 	const gone = `Closed Doulas ${suffix}`;
@@ -18,7 +18,7 @@ test('An operator reads the Practice list and the Deleted list', async ({ page, 
 	const liveId = seedPracticeWithStaff(live, 3);
 	await signedInOperator(page, request, 'operator-list-password', 'List Operator');
 
-	await page.getByRole('navigation', { name: 'Operations' }).getByRole('link', { name: 'Practices' }).click();
+	await openSection(page, 'Practices');
 
 	await expect(page.getByRole('heading', { name: 'Practices', level: 1 })).toBeVisible();
 	await expect(page.getByRole('navigation', { name: 'Operations' }).getByRole('link', { name: 'Practices' })).toHaveAttribute('aria-current', 'page');

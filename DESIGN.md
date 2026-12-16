@@ -426,6 +426,13 @@ The signature component is the activity ledger, on records (see Overview). No li
 ### Navigation
 - **Style:** the Staff top bar is a night-blue wall in both themes (The Night Walls Rule), 60px tall, with Secondary Ink items and the current item's 2px Ink Blue rule on its bottom edge. Below a 61.75rem bar the items move into a narrow sheet, where the current item's rule turns onto the leading edge.
 
+### The ops app (#3516)
+- **Frame:** ops (the Platform operator's own app, ADR-0062) shares `tokens.css` and wears the chosen look (ADR-0077) in its own code. The shell is a fixed 16rem left nav on the ground (`--color-surface`) and the work in a white `--radius-panel` panel, with the operator's name and Sign out at the nav's foot. Below a 48rem shell (a container query on the shell, never the window) the nav becomes the service name and a Menu pill; the sections and the account open in a native popover sheet.
+- **Where you are:** the current section is a pill on `--color-primary-container`. There is no back link: the nav answers it, so a finished act or a refused read ends on its own heading.
+- **Heading:** every page's `h1` is the panel's first element. A main action or a sibling list sits beside it in `.page-head` as `a.pill` links (Practices: Dormant Practices, Deleted Practices). A muted `.sub` line may follow; a Practice name on an act's page is that line.
+- **Rows and tables:** a list nobody compares by column (Feedback, Operator log, Dormant Practices, Legal versions) is `ul.rows`, tinted cards without borders. A comparison (Monthly Credits, System) is `table.quiet`: tinted pill rows with `border-spacing`, a muted header, tabular figures. The Practice list keeps `DataTable`, with its cards in columns (`recordColumns="fill"`) until the panel holds the table at 82rem.
+- **Safety kept:** the step-up block is a tinted `--radius-card` fieldset, and each warning about what cannot be undone stays a sentence above its button.
+
 ## Do's and Don'ts
 
 ### Do:

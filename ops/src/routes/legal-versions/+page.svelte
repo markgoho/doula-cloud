@@ -19,13 +19,13 @@
 <ErrorSummary errors={read.errors} />
 
 <h1>Legal versions</h1>
-<p>
+<p class="sub">
 	Each version of the Terms of Service and the Privacy Policy in the history, newest first. A version is written into
 	the history and onto the site first, then published here.
 </p>
 
 {#if versions}
-	<ul role="list">
+	<ul class="rows" role="list">
 		{#each versions as version (`${version.document} ${version.version}`)}
 			<li>
 				<stack-l>
@@ -49,20 +49,7 @@
 {/if}
 
 <style>
-	ul {
-		max-inline-size: var(--measure);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	li {
-		padding-block: var(--space-3);
-		border-block-end: var(--border-thin) solid var(--color-outline-variant);
-	}
-
 	h2 {
-		margin: 0;
 		font-size: inherit;
 	}
 </style>

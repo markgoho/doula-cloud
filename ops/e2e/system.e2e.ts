@@ -1,6 +1,6 @@
 import { expect, test } from '../../app/e2e/playwrightTest';
 import { seedWebhookArrivals } from '../../app/e2e/stack';
-import { signedInOperator } from './operator';
+import { signedInOperator, openSection } from './operator';
 
 /*
  * The System section against the local stack at 320px and 1440px: what
@@ -13,7 +13,7 @@ for (const width of [320, 1440]) {
 		seedWebhookArrivals();
 		await signedInOperator(page, request, 'operator-system-password', 'System Operator');
 
-		await page.getByRole('link', { name: 'System' }).click();
+		await openSection(page, 'System');
 
 		await expect(page.getByRole('heading', { name: 'System', level: 1 })).toBeVisible();
 		for (const heading of ['Stripe', 'Webhooks', 'Stripe event types', 'Outboxes', 'Signup gate', 'Signup allowlist']) {

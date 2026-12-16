@@ -48,15 +48,13 @@
 			The Operator log shows the change under your name.
 		</p>
 	</stack-l>
-	<p><a href={resolve('/practices')}>Back to Practices</a></p>
 {:else if read.state.status === 'failed'}
 	<h1 tabindex="-1">Practice for testing</h1>
-	<p><a href={resolve('/practices')}>Back to Practices</a></p>
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
-	<p class="caption">{check.practiceName}</p>
 	{#if check.forTesting}
 		<h1 tabindex="-1">Unmark this Practice for testing</h1>
+		<p class="sub">{check.practiceName}</p>
 		<form novalidate onsubmit={(event) => change(event, false)}>
 			<stack-l>
 				<p>
@@ -68,6 +66,7 @@
 		</form>
 	{:else}
 		<h1 tabindex="-1">Mark this Practice for testing</h1>
+		<p class="sub">{check.practiceName}</p>
 		<form novalidate onsubmit={(event) => change(event, true)}>
 			<stack-l>
 				<p>
@@ -81,10 +80,6 @@
 {/if}
 
 <style>
-	.caption {
-		color: var(--color-on-surface-variant);
-	}
-
 	h1:focus {
 		outline: none;
 	}

@@ -74,7 +74,7 @@
 <ErrorSummary {errors} />
 
 <h1>Set up an authenticator app</h1>
-<p>Every sign-in to DoulaCloud operations asks for a code from an authenticator app.</p>
+<p class="sub">Every sign-in to DoulaCloud operations asks for a code from an authenticator app.</p>
 
 <h2>1. Add DoulaCloud operations to your app</h2>
 {#if qrCode}
@@ -113,6 +113,9 @@
 	}
 
 	.key {
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius-field);
+		background-color: var(--color-surface-container);
 		font-family: monospace;
 		overflow-wrap: anywhere;
 	}
