@@ -20,8 +20,6 @@ test('a Client signs out and can no longer reach their Engagement', async ({ pag
 
 	// The control is in the portal authenticated layout, so it is on this
 	// screen and on every other one under portal/engagements/[engagementId].
-	// Sign out moved behind the avatar menu when the shell landed (#452).
-	await page.getByRole('button', { name: /Your account/ }).first().click();
 	await page.getByRole('button', { name: 'Sign out' }).first().click();
 
 	// The *portal* login screen, not the Staff one at /login -- and the
@@ -83,11 +81,8 @@ test('a Client second tab signing out after the first shows no error', async ({ 
 		portalEngagementSettled(staleTab, engagementId),
 		staleTab.goto(`/portal/engagements/${engagementId}`)
 	]);
-	await staleTab.getByRole('button', { name: /Your account/ }).first().click();
 	await expect(staleTab.getByRole('button', { name: 'Sign out' }).first()).toBeVisible();
 
-	// Sign out moved behind the avatar menu when the shell landed (#452).
-	await page.getByRole('button', { name: /Your account/ }).first().click();
 	await page.getByRole('button', { name: 'Sign out' }).first().click();
 	await expect(page).toHaveURL(/\/portal\/login$/);
 

@@ -78,7 +78,7 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 		clientPage.waitForResponse(
 			(response) => response.url().includes('/contract/sign') && response.request().method() === 'POST'
 		),
-		clientPage.getByRole('button', { name: 'Sign' }).click()
+		clientPage.getByRole('button', { name: 'Sign', exact: true }).click()
 	]);
 	expect(signResponse.ok(), `sign failed: ${signResponse.status()}`).toBe(true);
 	// #212: the Client register's label -- "Signed" reads the same as the

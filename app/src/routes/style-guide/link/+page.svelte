@@ -11,6 +11,7 @@
 			<Link label="Back to the request you were deciding" href="/style-guide" variant="primary" />
 			<Link label="Back to the request you were deciding" href="/style-guide" variant="secondary" />
 			<Link label="Message the Client" href="/style-guide" variant="outline" />
+			<Link label="Send a message" href="/style-guide" variant="pill" />
 		</cluster-l>
 	</section>
 

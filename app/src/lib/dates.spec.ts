@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	formatActivityClock,
+	formatClockRange,
 	formatActivityDay,
 	formatActivityTimestamp,
 	formatCalendarDay,
@@ -115,6 +116,22 @@ describe('formatActivityDay', () => {
 describe('formatActivityClock', () => {
 	it('reads the clock in the zone, not the runner', () => {
 		expect(formatActivityClock('2026-08-13T13:31:00Z', 'America/New_York')).toBe('9:31am');
+	});
+});
+
+describe('formatClockRange', () => {
+	const ZONE = 'America/New_York';
+
+	it('says one clock when the run is a minute', () => {
+		expect(formatClockRange('2026-08-13T20:12:00Z', '2026-08-13T20:12:30Z', ZONE)).toBe('4:12pm');
+	});
+
+	it('shares the am or pm when both ends have it', () => {
+		expect(formatClockRange('2026-08-13T18:36:00Z', '2026-08-13T18:40:00Z', ZONE)).toBe('2:36 to 2:40pm');
+	});
+
+	it('keeps both when the run crosses noon', () => {
+		expect(formatClockRange('2026-08-13T15:58:00Z', '2026-08-13T16:03:00Z', ZONE)).toBe('11:58am to 12:03pm');
 	});
 });
 

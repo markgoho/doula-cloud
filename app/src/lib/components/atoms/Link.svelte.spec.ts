@@ -152,6 +152,12 @@ describe('Link.svelte', () => {
 		await expect.element(page.getByRole('link')).toHaveClass('card');
 	});
 
+	it('reflects the pill variant class, for the one move a card asks of the reader', async () => {
+		await setup({ variant: 'pill' });
+
+		await expect.element(page.getByRole('link')).toHaveClass('pill');
+	});
+
 	it('reflects the rail variant class, for a contents entry', async () => {
 		await setup({ variant: 'rail' });
 

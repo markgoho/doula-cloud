@@ -13,8 +13,10 @@
 	 * #981 gave those Invoices a label but no heading, and a heading over
 	 * nothing would say something about a Client who has none.
 	 *
-	 * Each row links to the Invoice's own page, where the paying happens: a
-	 * Payment Element belongs to exactly one Invoice (#983).
+	 * Each Invoice is a card that links to its own page, where the paying
+	 * happens: a Payment Element belongs to exactly one Invoice (#983). Its
+	 * state is the card's tint and its words: orange where she has something
+	 * to pay, green once paid, mulberry while a payment is on its way.
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
@@ -53,14 +55,17 @@
 		loadClientSuperbills,
 		type ClientSuperbill
 	} from '#lib/clientSuperbill.js';
-	import { formatCalendarDay } from '#lib/dates.js';
+	import { formatCalendarDayThisYear } from '#lib/dates.js';
 	import { formatMoney } from '#lib/money.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
+	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
-	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
+	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 
 	// The first page's read; the pages after it are `invoices`' own.
@@ -131,114 +136,135 @@
 			: ALL_INVOICES_PAID_MESSAGE;
 	});
 
-	const columns = [
-		{ label: 'Invoice number', accessor: (row: ClientInvoice) => row.reference, variant: 'body' as const },
-		{
-			label: 'Amount',
-			accessor: (row: ClientInvoice) => formatMoney(row.amountCents, row.currency),
-			numeric: true
-		},
-		{ label: 'Status', accessor: (row: ClientInvoice) => invoiceStatusText(row), content: statusCell }
-	];
-
 	function invoiceHref(row: ClientInvoice) {
 		return resolve('/portal/(authenticated)/engagements/[engagementId]/invoices/[invoiceId]', {
 			engagementId: page.params.engagementId!,
 			invoiceId: row.id
 		});
 	}
+
+	function hueOf(row: ClientInvoice): 'warning' | 'success' | 'accent' | 'neutral' {
+		if (row.status === 'paid') return 'success';
+		if (row.status !== 'open') return 'neutral';
+		return row.paymentProcessing ? 'accent' : 'warning';
+	}
+
+	function iconOf(row: ClientInvoice): 'check' | 'receipt' | 'minus-circle' {
+		if (row.status === 'paid') return 'check';
+		return row.status === 'open' ? 'receipt' : 'minus-circle';
+	}
+
+	/*
+	 * The day under the status: when an unpaid Invoice is due (#2836), or
+	 * when a paid one was paid. The server leaves either out where it has
+	 * none, so nothing here decides whether to show it.
+	 */
+	function dayOf(row: ClientInvoice): string | undefined {
+		const zone = page.data.practiceTimezone as string;
+		if (row.dueOn && row.status === 'open') return dueLine(formatCalendarDayThisYear(row.dueOn, zone));
+		if (row.paidOn) return formatCalendarDayThisYear(row.paidOn, zone);
+		return undefined;
+	}
 </script>
 
-<!-- The status, and under an unpaid Invoice its due day when the server sent
-     one (#2836). The row keeps its three columns, so the sections still
-     line up. -->
-{#snippet statusCell(row: ClientInvoice)}
-	{invoiceStatusText(row)}
-	{#if row.dueOn}<br />{dueLine(formatCalendarDay(row.dueOn))}{/if}
+{#snippet cards(rows: ClientInvoice[], emptyMessage: string)}
+	{#if rows.length === 0}
+		{#if emptyMessage}<EmptyState message={emptyMessage} />{/if}
+	{:else}
+		<StatusCardList>
+			{#each rows as row (row.id)}
+				<StatusCard
+					hue={hueOf(row)}
+					icon={iconOf(row)}
+					status={invoiceStatusText(row)}
+					day={dayOf(row)}
+					title={row.reference}
+					href={invoiceHref(row)}
+					figure={formatMoney(row.amountCents, row.currency)}
+				/>
+			{/each}
+		</StatusCardList>
+	{/if}
 {/snippet}
 
-<!-- `even` (#2038): the three sections are one set of columns read one
-     under the next, so each column starts at the same place in each. -->
-{#snippet table(rows: ClientInvoice[], emptyMessage: string)}
-	<DataTable
-		columnWidths="even"
-		{columns}
-		{rows}
-		rowHref={invoiceHref}
-		hasMore={invoices.hasMore}
-		onLoadMore={() => invoices.loadMore()}
-		isLoadingMore={invoices.isLoadingMore}
-		loadMoreError={invoices.loadMoreError}
-		{emptyMessage}
-	/>
-{/snippet}
-
-<!-- The hub's own "Total to pay" row (#2038): one treatment in both places. -->
-{#snippet owedSection()}
-	<SummaryList rows={[totalToPayFact(totalToPayCents, currency)]} />
-	{@render table(owed, owedEmptyMessage)}
-{/snippet}
-
-{#snippet paidSection()}
-	{@render table(paid, NO_PAYMENTS_MESSAGE)}
-{/snippet}
-
-{#snippet receiptSection()}
-	<stack-l space="var(--space-3)">
-		{#if !areReceiptsOutOfDate}<Text text={RECEIPT_LINE} />{/if}
-		{#if receiptsError}
-			<Notice variant="error" message={receiptsError} />
-		{:else if areReceiptsOutOfDate}
-			<Notice variant="info" message={RECEIPT_OUT_OF_DATE_LINE} />
-		{:else}
-			<ul class="receipts">
-				{#each receipts as receipt (receipt.superbillId)}
-					<li>
-						<span>{formatMoney(receipt.totalCents, 'usd')} of care</span>
-						<div>
-							<Button
-								label={`Download receipt ${receipt.reference} (PDF)`}
-								icon="file-text"
-								variant="secondary"
-								onClick={() => downloadReceipt(receipt)}
-								loading={receiptPdf.isBusy}
-							/>
-						</div>
-					</li>
-				{/each}
-			</ul>
+{#snippet section(heading: string, rows: ClientInvoice[], emptyMessage: string, total = false)}
+	<section>
+		<Heading level={2} text={heading} />
+		{#if total}
+			<SummaryList rows={[totalToPayFact(totalToPayCents, currency)]} />
 		{/if}
-		{#if receiptPdf.error}
-			<Notice variant="error" message={receiptPdf.error} />
+		{@render cards(rows, emptyMessage)}
+	</section>
+{/snippet}
+
+{#snippet content()}
+	<div class="invoices">
+		{@render section(OWED_HEADING, owed, owedEmptyMessage, true)}
+		{@render section(PAID_HEADING, paid, NO_PAYMENTS_MESSAGE)}
+		{#if invoices.hasMore}
+			<Button label="Show more invoices" variant="secondary" onClick={() => invoices.loadMore()} loading={invoices.isLoadingMore} />
 		{/if}
-	</stack-l>
+		{#if invoices.loadMoreError}
+			<Notice variant="error" message={invoices.loadMoreError} />
+		{/if}
+		{#if receiptsError || receipts.length > 0}
+			<section>
+				<Heading level={2} text={RECEIPT_HEADING} />
+				{#if !areReceiptsOutOfDate}<Text text={RECEIPT_LINE} />{/if}
+				{#if receiptsError}
+					<Notice variant="error" message={receiptsError} />
+				{:else if areReceiptsOutOfDate}
+					<Notice variant="info" message={RECEIPT_OUT_OF_DATE_LINE} />
+				{:else}
+					<ul class="receipts">
+						{#each receipts as receipt (receipt.superbillId)}
+							<li>
+								<span>{formatMoney(receipt.totalCents, 'usd')} of care</span>
+								<div>
+									<Button
+										label={`Download receipt ${receipt.reference} (PDF)`}
+										icon="file-text"
+										variant="secondary"
+										onClick={() => downloadReceipt(receipt)}
+										loading={receiptPdf.isBusy}
+									/>
+								</div>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if receiptPdf.error}
+					<Notice variant="error" message={receiptPdf.error} />
+				{/if}
+			</section>
+		{/if}
+		{#if released.length > 0}
+			{@render section(NO_LONGER_OWED_HEADING, released, '')}
+		{/if}
+	</div>
 {/snippet}
 
-{#snippet releasedSection()}
-	{@render table(released, '')}
-{/snippet}
-
-<RecordDetail
+<DocumentPage
 	title={INVOICES_HEADING}
 	serviceName={page.data.practiceName}
-	backHref={resolve('/portal/(authenticated)/engagements/[engagementId]', {
-		engagementId: page.params.engagementId!
-	})}
-	sections={firstPage.isLoaded
-		? [
-				{ heading: OWED_HEADING, content: owedSection },
-				{ heading: PAID_HEADING, content: paidSection },
-				...(receiptsError || receipts.length > 0
-					? [{ heading: RECEIPT_HEADING, content: receiptSection }]
-					: []),
-				...(released.length > 0 ? [{ heading: NO_LONGER_OWED_HEADING, content: releasedSection }] : [])
-			]
-		: []}
 	read={firstPage.frame('Loading your invoices')}
+	{content}
 />
 
 <style>
 	@layer components {
+		.invoices {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-8);
+		}
+
+		section {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-3);
+		}
+
 		.receipts {
 			display: grid;
 			gap: var(--space-3);

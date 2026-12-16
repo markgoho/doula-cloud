@@ -109,6 +109,14 @@ describe('RecordFacts, with no visible label (ADR-0077)', () => {
 		await expect.element(page.getByText('(585) 555-0142')).toBeVisible();
 	});
 
+	it('leaves a link whose value already begins with its label to read as its own words', async () => {
+		await setup([{ label: 'Contract', icon: 'signature', value: 'Contract, signed Oct 21', href: '/contract' }]);
+
+		await expect
+			.element(page.getByRole('link', { name: 'Contract, signed Oct 21' }))
+			.toHaveAttribute('href', '/contract');
+	});
+
 	it('draws a small avatar in front of a value in place of an icon', async () => {
 		const lead = createRawSnippet(() => ({ render: () => '<span data-testid="face">PR</span>' }));
 		await setup([{ label: 'Doula', lead, value: 'Priya' }]);

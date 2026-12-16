@@ -173,6 +173,17 @@ export function formatActivityClock(value: string, timeZone: string): string {
 }
 
 /**
+ * The clock times a run of Messages spans: "2:36 to 2:40pm", "11:58am to 12:03pm",
+ * and one clock, "4:12pm", when the run is a minute.
+ */
+export function formatClockRange(start: string, end: string, timeZone: string): string {
+	const from = formatActivityClock(start, timeZone);
+	const to = formatActivityClock(end, timeZone);
+	if (from === to) return to;
+	return from.slice(-2) === to.slice(-2) ? `${from.slice(0, -2)} to ${to}` : `${from} to ${to}`;
+}
+
+/**
  * Whether `formatActivityTimestamp` reads `value` as a clock time, not "2 hours ago".
  */
 export function hasClockTime(value: string, now: Date = new Date()): boolean {

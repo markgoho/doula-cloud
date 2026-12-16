@@ -16,9 +16,7 @@
 	import { sendPortalFeedback } from '#lib/feedback.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import PortalFeedback from '#lib/components/organisms/PortalFeedback.svelte';
-	import PortalFooter from '#lib/components/organisms/PortalFooter.svelte';
-	import PortalTopBar from '#lib/components/organisms/PortalTopBar.svelte';
-	import type { NavItem } from '#lib/navItem.js';
+	import PortalShell, { type PortalNavItem } from '#lib/components/organisms/PortalShell.svelte';
 
 	let { children } = $props();
 
@@ -107,16 +105,21 @@
 		void loadSignInAddress();
 	});
 
-	const navItems = $derived.by((): NavItem[] => {
+	// Three places are in the phone's bar and the rest are behind More, so
+	// six places fit at 320px. Contract and Birth plan stay a tap away: what
+	// needs her in either is on Your care.
+	const navItems = $derived.by((): PortalNavItem[] => {
 		const path = page.url.pathname;
 		const hub = resolve('/portal/(authenticated)/engagements/[engagementId]', { engagementId });
 		const items = [
-			{ label: 'Your care', href: hub, current: path === hub },
+			{ label: 'Your care', href: hub, icon: 'hand-heart' as const, isInBar: true },
 			{
 				label: 'Messages',
 				href: resolve('/portal/(authenticated)/engagements/[engagementId]/messages', {
 					engagementId
-				})
+				}),
+				icon: 'chat-circle' as const,
+				isInBar: true
 			},
 			// ADR-0015's standing rule, resolved server-side and handed here
 			// as one answer: a Birth Plan is offered where the Engagement's
@@ -131,7 +134,9 @@
 							label: 'Birth plan',
 							href: resolve('/portal/(authenticated)/engagements/[engagementId]/birth-plan', {
 								engagementId
-							})
+							}),
+							icon: 'file-text' as const,
+							isInBar: false
 						}
 					]
 				: []),
@@ -139,22 +144,31 @@
 				label: 'Contract',
 				href: resolve('/portal/(authenticated)/engagements/[engagementId]/contract', {
 					engagementId
-				})
+				}),
+				icon: 'signature' as const,
+				isInBar: false
 			},
 			{
 				label: 'Invoices',
 				href: resolve('/portal/(authenticated)/engagements/[engagementId]/invoices', {
 					engagementId
-				})
+				}),
+				icon: 'receipt' as const,
+				isInBar: true
 			},
 			{
 				label: 'Notifications',
 				href: resolve('/portal/(authenticated)/engagements/[engagementId]/notifications', {
 					engagementId
-				})
+				}),
+				icon: 'tray' as const,
+				isInBar: false
 			}
 		];
-		return items.map((item) => ({ ...item, current: item.current ?? path.startsWith(item.href) }));
+		return items.map((item) => ({
+			...item,
+			current: item.href === hub ? path === hub : path.startsWith(item.href)
+		}));
 	});
 
 	let feedback = $state<PortalFeedback>();
@@ -193,7 +207,8 @@
 </script>
 
 <Link href="#main" label="Skip to main content" variant="skip" />
-<PortalTopBar
+<!-- #1558: the same footer, in the same place, as the signed-out Portal screens, drawn by the shell. -->
+<PortalShell
 	practiceName={detail?.practiceName ?? ''}
 	{switcherLabel}
 	{navItems}
@@ -203,7 +218,9 @@
 	})}
 	onOpenFeedback={() => feedback?.open()}
 	signOut={handleSignOut}
-/>
+>
+	{@render children()}
+</PortalShell>
 <!--
 	Keyed on the path (#1528, matching practices/+layout.svelte's own
 	reason, #1527): this layout persists across every navigation inside
@@ -211,7 +228,8 @@
 	so without this a Feedback draft, an open drawer or a just-sent Notice
 	would silently follow a person from one screen to the next. A
 	navigation is "leaving the screen", and PortalFeedback's own doc
-	comment is why remounting is what that AC asks for.
+	comment is why remounting is what that AC asks for. It follows the
+	shell so its drawer paints over it.
 -->
 {#key page.url.pathname}
 	<PortalFeedback
@@ -221,16 +239,3 @@
 		onSend={(input) => sendPortalFeedback(apiFetchWithSession, { ...input, engagementId })}
 	/>
 {/key}
-<main id="main" tabindex="-1">
-	{@render children()}
-</main>
-<!-- #1558: the same footer, in the same place, as the signed-out Portal screens. -->
-<PortalFooter />
-
-<style>
-	@layer components {
-		main {
-			inline-size: min(100%, var(--portal-column));
-		}
-	}
-</style>

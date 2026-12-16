@@ -67,6 +67,13 @@ describe('DocumentPage.svelte', () => {
 		expect(back.element().compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
+	it('draws no back link where the screen gives none, for a shell whose nav already answers it', async () => {
+		await setup({ backHref: undefined });
+
+		await expect.element(page.getByRole('heading', { level: 1, name: 'Contract' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Back' })).not.toBeInTheDocument();
+	});
+
 	it('takes a back label that names where the link goes', async () => {
 		await setup({ backLabel: 'Back to Invoices' });
 

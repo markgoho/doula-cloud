@@ -17,7 +17,7 @@
 	import { CONNECTION_PROBLEM, refusalError } from '#lib/formErrors.js';
 	import { subscribeToThreadPushMessages } from '#lib/pushRefresh.js';
 	import MessageThread, { type Message } from '#lib/components/organisms/MessageThread.svelte';
-	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
+	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 
 	let messages = $state<Message[]>([]);
 	let messagesError = $state('');
@@ -179,7 +179,7 @@
 	}
 </script>
 
-{#snippet thread()}
+{#snippet content()}
 	{#if zoneNote}
 		<Text text={zoneNote} tone="muted" />
 	{/if}
@@ -199,12 +199,4 @@
 	/>
 {/snippet}
 
-<!--
-	Archetype D with one section, and no contents region: a contents list
-	above a single section is furniture (ADR-0018).
--->
-<RecordDetail
-	title="Messages"
-	serviceName={page.data.practiceName}
-	sections={[{ heading: page.data.practiceName ? `You and ${page.data.practiceName}` : 'You and your doula', content: thread }]}
-/>
+<DocumentPage title="Messages" serviceName={page.data.practiceName} {content} />

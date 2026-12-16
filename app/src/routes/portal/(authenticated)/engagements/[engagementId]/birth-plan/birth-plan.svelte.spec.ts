@@ -43,6 +43,7 @@ describe('Client-portal Birth Plan (#311)', () => {
 		await setup();
 
 		await expect.element(page.getByRole('heading', { name: 'Birth plan' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Back' })).not.toBeInTheDocument();
 	});
 
 	// #2209: the print stylesheet hides the portal header, the only other
@@ -209,14 +210,5 @@ describe('Client-portal Birth Plan names the screen in every state (#1574)', () 
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Birth plan' })).toBeVisible();
 		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
 	});
-
-	it('once loaded, with the back link above the h1', async () => {
-		await setup();
-
-		await expect.element(page.getByRole('button', { name: 'Print' })).toBeVisible();
-		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
-		await expect
-			.element(page.getByRole('link', { name: 'Back' }))
-			.toHaveAttribute('href', '/portal/engagements/engagement-1');
-	});
 });
+

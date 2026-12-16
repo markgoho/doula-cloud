@@ -1,23 +1,27 @@
 /**
- * The Client's "Your care" page (#2007): what happens next, and one card
- * each for her Birth Plan, her Contract and her Messages, each saying
- * where it stands in one line with the way to it.
+ * The Client's "Your care" page (#2007, #3513): what needs her, what comes
+ * next, how to reach her Doula, and then the rest, each as a name, a status
+ * or a value and never a sentence (Voice rule 10).
  *
  * The facts come from `portal.Detail` (api/internal/portal/detail.go),
  * which reads one line from each owning package rather than the whole
  * document, so the hub carries no Contract prose, no Birth Plan answers
- * and no page of Messages to say one sentence about each.
+ * and no page of Messages.
  *
- * Every sentence is fixed wording for every Client (ADR-0005): it says
- * what the record holds and nothing it does not. In particular a voided
- * Contract reads the Contract page's own notice, which claims nothing
- * about money, and nothing promises a Visit nobody has booked (CB-G5).
+ * Every word is fixed for every Client (ADR-0005): it says what the record
+ * holds and nothing it does not. A voided Contract reads the Contract
+ * page's own notice there, and nothing promises a Visit nobody has booked
+ * (CB-G5). No due date, week count or phase is drawn after a loss: the
+ * BFF leaves the due date out, and this module asks for none.
  */
 
-import { NO_CONTRACT_MESSAGE, contractVoidedNotice, engagementStatusLabel } from './clientRegister.js';
-import { formatCalendarDay, formatInstant, formatPortalVisit } from './dates.js';
+import { contractStatusLabel, engagementStatusLabel } from './clientRegister.js';
+import { formatActivityClock, formatInstantThisYear, formatPortalVisit } from './dates.js';
 import { formatMoney } from './money.js';
 import { inReadingOrder, type PortalVisit } from './portalVisits.js';
+import { dayIn } from './zonedTime.js';
+import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
+import type { RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 
 /**
 `portal.Detail.contract`: absent until a Contract reaches her.
@@ -44,119 +48,185 @@ export interface LastMessage {
 	createdAt: string;
 }
 
-/**
-A card's link and the one line under it. No label means no link.
-*/
-export interface CareCard {
-	label?: string;
-	description: string;
-}
+export const NEEDS_HEADING = 'Needs you';
+export const NEXT_VISIT_HEADING = 'Next visit';
+export const MESSAGES_HEADING = 'Messages';
+export const VISITS_HEADING = 'Visits';
 
-export const NEXT_HEADING = 'What happens next';
-
-/** What happens next with no Visit to come. Not the Visits list's own
- * empty line, which sits below it on the same page; like that line it
- * reports her list and promises nobody (CB-G5). */
+/** What the next-visit card says with no Visit to come. Not the Visits
+ * list's own empty line; like it, this reports her list and promises
+ * nobody (CB-G5). */
 export const NO_NEXT_VISIT_MESSAGE = 'No visit is booked yet.';
 
 /**
-The soonest Visit still to come, the one "What happens next" names.
+The soonest Visit still to come, the one "Next visit" names.
 */
 export function nextVisit(items: PortalVisit[]): PortalVisit | undefined {
 	return inReadingOrder(items).find((each) => !each.hasHappened);
 }
 
-/** "What happens next", line by line: `ended` once care has ended, `lead`
- * for who is coming, `detail` for the due date. */
-export interface WhatHappensNext {
-	ended?: string;
-	lead?: string;
-	detail?: string;
+/**
+Every Visit but the next one, in reading order: the ones after it, then the
+ones that have happened.
+*/
+export function otherVisits(items: PortalVisit[]): PortalVisit[] {
+	const next = nextVisit(items);
+	return inReadingOrder(items).filter((each) => each !== next);
 }
 
-/** "What happens next": that her care has ended, when it has, then who
- * is coming and when, then the due date where there is one.
- *
- * Ended care leads with the register's one label for a `completed`
- * Engagement, "Care ended" (#2217), the words the portal root list
- * already shows, true for every Client after a loss included (ADR-0015).
- * A Visit still booked stays named under it: completion ends no Visit
- * (ADR-0015), so the booking is the Practice's and the line says what the
- * record holds, as "still booked" so it does not read against "Care ended"
- * (#2658). With nothing booked the ended line stands alone, since
- * "No visit is booked yet." promises a booking ended care does not hold.
- *
- * The BFF already leaves the due date out once any birth outcome is
- * recorded, a loss (#2003) or a live birth (#2211) alike, and a completed
- * Engagement always carries one (00094), so this asks nothing about her
- * history. */
-export function whatHappensNext(
-	next: PortalVisit | undefined,
-	dueDate: string | undefined,
-	timeZone: string,
-	hasCareEnded = false
-): WhatHappensNext {
-	const out: WhatHappensNext = hasCareEnded ? { ended: engagementStatusLabel('completed') } : {};
-	if (next) {
-		const when = formatPortalVisit(next.scheduledAt, false, timeZone);
-		if (hasCareEnded) {
-			out.lead = next.doulaName
-				? `Your next visit is still booked: ${next.doulaName} is coming on ${when}.`
-				: `Your next visit is still booked, on ${when}.`;
-		} else {
-			out.lead = next.doulaName ? `${next.doulaName} is coming to you on ${when}.` : `Your next visit is on ${when}.`;
-		}
-	} else if (!hasCareEnded) {
-		out.lead = NO_NEXT_VISIT_MESSAGE;
+const DAY_MS = 86_400_000;
+
+/**
+A scheduled Visit's day and clock in the Practice's zone: "Today, 5:30pm",
+"Tomorrow, 9:00am", then "Sat Dec 19, 11:00am".
+*/
+export function visitWhen(scheduledAt: string, timeZone: string, now: Date = new Date()): string {
+	const at = new Date(scheduledAt);
+	const day = dayIn(at, timeZone);
+	if (day === dayIn(now, timeZone)) return `Today, ${formatActivityClock(scheduledAt, timeZone)}`;
+	if (day === dayIn(new Date(now.getTime() + DAY_MS), timeZone)) {
+		return `Tomorrow, ${formatActivityClock(scheduledAt, timeZone)}`;
 	}
-	if (dueDate) out.detail = `Your due date is ${formatCalendarDay(dueDate)}.`;
-	return out;
-}
-
-/** The link text for money she still owes, first in "What happens next"
- * (#2697): one open Invoice names its amount and is linked to directly,
- * two or more name the total and are linked to the list. Nothing at all
- * for none, so a Client who owes nothing reads nothing about money. */
-export function owedNextLine(openInvoiceCount: number, totalToPayCents: number, currency = 'usd'): string | undefined {
-	if (openInvoiceCount < 1) return undefined;
-	const amount = formatMoney(totalToPayCents, currency);
-	if (openInvoiceCount === 1) return `Your invoice for ${amount} is ready to pay`;
-	return `You have ${openInvoiceCount} invoices to pay, ${amount} in all`;
-}
-
-/** Her Birth Plan. Its acknowledgment is cleared by a Staff edit, so it
- * always means "read since it last changed" (GLOSSARY.md's Birth Plan
- * entry), and its absence asks her to read it. */
-export function birthPlanCard(glance: BirthPlanGlance | undefined, timeZone: string): CareCard {
-	const label = 'Read your birth plan';
-	if (!glance) return { label, description: 'Nothing is written in it yet.' };
-	if (glance.acknowledgedAt) {
-		return { label, description: `You confirmed you read it on ${formatInstant(glance.acknowledgedAt, timeZone)}.` };
-	}
-	return { label, description: 'It is ready for you to read.' };
+	return formatPortalVisit(scheduledAt, false, timeZone);
 }
 
 /**
-Her Contract, where it stands.
+One thing that is waiting on her: the card's icon, the status it reads
+under, what it is, and the move that settles it.
 */
-export function contractCard(glance: ContractGlance | undefined, practiceName: string, timeZone: string): CareCard {
-	if (!glance) return { description: NO_CONTRACT_MESSAGE };
-	if (glance.status === 'signed') {
-		const description = glance.signedAt ? `You signed this on ${formatInstant(glance.signedAt, timeZone)}.` : 'You signed this.';
-		return { label: 'Read what you signed', description };
-	}
-	if (glance.status === 'voided') {
-		return { label: 'Read your contract', description: contractVoidedNotice(practiceName) };
-	}
-	return { label: 'Read and sign your contract', description: 'It is ready for you to sign.' };
+export interface Need {
+	kind: 'contract' | 'invoice';
+	icon: IconName;
+	status: string;
+	title: string;
+	figure?: string;
+	figureNote?: string;
+	actionLabel: string;
 }
 
-/** Her thread: the newest Message, who sent it and when -- "you" for
- * her own -- quoted, or the file's name when it carried only a file. */
-export function messagesCard(last: LastMessage | undefined, timeZone: string): CareCard {
-	const label = 'Open your messages';
-	if (!last) return { label, description: 'No messages yet.' };
-	const who = last.senderType === 'client' ? 'you' : last.senderName;
-	const what = last.body ? `“${last.body}”` : last.attachmentFilename;
-	return { label, description: `From ${who} on ${formatInstant(last.createdAt, timeZone)}: ${what}` };
+/**
+What waits on her, in the order she would settle it: a Contract to sign,
+then money to pay. Nothing at all when nothing does, so a Client who owes
+and has to sign nothing meets no card.
+*/
+export function whatNeedsYou(
+	contract: ContractGlance | undefined,
+	openInvoiceCount: number,
+	totalToPayCents: number,
+	currency = 'usd'
+): Need[] {
+	const needs: Need[] = [];
+	const isToSign = contract !== undefined && contract.status !== 'signed' && contract.status !== 'voided';
+	if (isToSign) {
+		needs.push({
+			kind: 'contract',
+			icon: 'signature',
+			status: contractStatusLabel(contract.status),
+			title: 'Contract',
+			actionLabel: 'Read and sign your contract'
+		});
+	}
+	if (openInvoiceCount > 0) {
+		const amount = formatMoney(totalToPayCents, currency);
+		needs.push(
+			openInvoiceCount === 1
+				? { kind: 'invoice', icon: 'receipt', status: 'To pay', title: 'Invoice', figure: amount, actionLabel: 'Pay this invoice' }
+				: {
+						kind: 'invoice',
+						icon: 'receipt',
+						status: 'To pay',
+						title: 'Invoices',
+						figure: amount,
+						figureNote: `${openInvoiceCount} invoices`,
+						actionLabel: 'See your invoices'
+					}
+		);
+	}
+	return needs;
+}
+
+interface GlanceInput {
+	contract?: ContractGlance;
+	birthPlan?: BirthPlanGlance;
+	offersBirthPlan: boolean;
+	totalToPayCents: number;
+	paidBy?: string;
+	timeZone: string;
+	hrefs: { contract: string; birthPlan: string; invoices: string };
+	now?: Date;
+}
+
+/**
+The rest of her care in one list, each a place she can open with its state:
+her Contract once it has reached her, her Birth plan where one is offered,
+her Invoices, and who pays for her care where that is confirmed. A Contract
+waiting for her signature is a need above, not a line here.
+*/
+export function careFacts(input: GlanceInput): RecordFact[] {
+	const { contract, birthPlan, offersBirthPlan, totalToPayCents, paidBy, timeZone, hrefs, now = new Date() } = input;
+	const facts: RecordFact[] = [];
+	if (contract?.status === 'signed') {
+		const signed = contract.signedAt ? `, signed ${formatInstantThisYear(contract.signedAt, timeZone, now)}` : ', signed';
+		facts.push({ label: 'Contract', icon: 'signature', value: `Contract${signed}`, href: hrefs.contract });
+	} else if (contract?.status === 'voided') {
+		facts.push({ label: 'Contract', icon: 'signature', value: 'Contract, no longer active', href: hrefs.contract });
+	}
+	if (offersBirthPlan) {
+		const unread = birthPlan ? 'ready to read' : 'not written yet';
+		const state = birthPlan?.acknowledgedAt
+			? `read ${formatInstantThisYear(birthPlan.acknowledgedAt, timeZone, now)}`
+			: unread;
+		facts.push({ label: 'Birth plan', icon: 'file-text', value: `Birth plan, ${state}`, href: hrefs.birthPlan });
+	}
+	facts.push({
+		label: 'Invoices',
+		icon: 'receipt',
+		value: totalToPayCents > 0 ? 'Invoices' : 'Invoices, nothing to pay',
+		href: hrefs.invoices
+	});
+	if (paidBy) facts.push({ label: 'Paid by', icon: 'hand-coins', value: `Paid by ${paidBy}` });
+	return facts;
+}
+
+/**
+"Care ended" once care has ended: the register's one label for a
+`completed` Engagement (#2217), true for every Client after a loss
+included (ADR-0015).
+*/
+export function careEndedLabel(hasCareEnded: boolean): string | undefined {
+	return hasCareEnded ? engagementStatusLabel('completed') : undefined;
+}
+
+/**
+The person to reach: the Doula coming next, else whoever wrote last, else
+the Practice. Only a person is given a hue and initials; the Practice is a
+neutral mark.
+*/
+export interface Contact {
+	name: string;
+	isPerson: boolean;
+	preview?: string;
+	when?: string;
+}
+
+/**
+Who her message goes to, and the last thing said in the thread: her own
+words as "You, ..." and a file by its name.
+*/
+export function contactOf(
+	next: PortalVisit | undefined,
+	last: LastMessage | undefined,
+	practiceName: string,
+	timeZone: string,
+	now: Date = new Date()
+): Contact {
+	const fromStaff = last && last.senderType !== 'client' ? last.senderName : undefined;
+	const person = next?.doulaName || fromStaff;
+	const said = last ? (last.body || last.attachmentFilename || '') : '';
+	return {
+		name: person || practiceName,
+		isPerson: Boolean(person),
+		preview: said ? (last!.senderType === 'client' ? `You: ${said}` : said) : undefined,
+		when: last ? formatInstantThisYear(last.createdAt, timeZone, now) : undefined
+	};
 }

@@ -1,17 +1,16 @@
 <script lang="ts">
 	/*
-	 * The portal hub -- "Your care" (#2007). Her care, in the drawing's
-	 * order: what happens next, her Visits, her Birth Plan, her Contract,
-	 * her Messages, what she still owes, and everything that has happened.
-	 * No care phase, at any width: the drawings state none, and #293 found
-	 * none true after a loss, so the BFF no longer sends one. Ended care
-	 * is the exception (#2217): "Care ended" is true for every Client
-	 * (ADR-0015), so "What happens next" leads with it.
+	 * The portal hub -- "Your care" (#2007, #3513). Her care, in the order
+	 * she needs it: what waits on her, the next visit, how to reach her
+	 * Doula, and then the rest. Each is a name, a status or a value, never a
+	 * sentence. No care phase, at any width: #293 found none true after a
+	 * loss, so the BFF sends none and this page draws no due date or week
+	 * count of its own. Ended care is the exception (#2217): "Care ended" is
+	 * true for every Client (ADR-0015).
 	 *
-	 * The message thread used to render here and now has its own route
-	 * (#452). Push registration lives in `portal/(authenticated)/
-	 * +layout.svelte`, so a Client who lands straight on her Contract is
-	 * still registered for #61's alerts.
+	 * The message thread has its own route (#452). Push registration lives in
+	 * `portal/(authenticated)/+layout.svelte`, so a Client who lands straight
+	 * on her Contract is still registered for #61's alerts.
 	 */
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
@@ -28,41 +27,41 @@
 		loadPortalActivityPage,
 		type ActivityEntry
 	} from '#lib/activityLedger.js';
-	import {
-		inReadingOrder,
-		loadPortalVisitsPage,
-		noVisitsMessage,
-		portalVisitColumns,
-		portalZoneNote,
-		type PortalVisit
-	} from '#lib/portalVisits.js';
-	import { INVOICES_HEADING, OWED_HEADING, engagementLabel } from '#lib/clientRegister.js';
-	import { totalToPayFact } from '#lib/clientInvoice.js';
+	import { loadPortalVisitsPage, portalZoneNote, type PortalVisit } from '#lib/portalVisits.js';
+	import { engagementLabel } from '#lib/clientRegister.js';
 	import { readerTimeZone } from '#lib/zonedTime.js';
 	import {
-		NEXT_HEADING,
-		birthPlanCard,
-		contractCard,
-		messagesCard,
+		MESSAGES_HEADING,
+		NEEDS_HEADING,
+		NEXT_VISIT_HEADING,
+		NO_NEXT_VISIT_MESSAGE,
+		VISITS_HEADING,
+		careEndedLabel,
+		careFacts,
+		contactOf,
 		nextVisit,
-		owedNextLine,
-		whatHappensNext,
+		otherVisits,
+		visitWhen,
+		whatNeedsYou,
 		type BirthPlanGlance,
-		type CareCard,
 		type ContractGlance,
 		type LastMessage
 	} from '#lib/yourCare.js';
-	import DoorLink from '#lib/components/atoms/DoorLink.svelte';
-	import Link from '#lib/components/atoms/Link.svelte';
+	import { formatPortalVisit } from '#lib/dates.js';
+	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import Badge from '#lib/components/atoms/Badge.svelte';
+	import Button from '#lib/components/atoms/Button.svelte';
+	import Details from '#lib/components/atoms/Details.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import Details from '#lib/components/atoms/Details.svelte';
 	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
-	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
+	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
+	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
+	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
+	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 
 	type Detail = {
 		engagementId: string;
@@ -79,15 +78,14 @@
 		 * so the line under the heading names which one this is. */
 		isOneOfSeveral: boolean;
 		/** True once the Engagement is `completed` (#2217): the one fact
-		 * about where her care stands that crosses, so "What happens next"
-		 * can lead with "Care ended". No other phase does (#2007). */
+		 * about where her care stands that crosses. No other phase does
+		 * (#2007). */
 		careEnded: boolean;
 		/** What she still owes on this care (#983); the Invoices route
 		 * holds the rest. */
 		totalToPayCents: number;
 		/** How many Invoices make that total, and the one's id when there
-		 * is exactly one, so "What happens next" can link straight to it
-		 * (#2697). */
+		 * is exactly one, so the card can link straight to it (#2697). */
 		openInvoiceCount: number;
 		onlyOpenInvoiceId?: string;
 		contract?: ContractGlance;
@@ -106,7 +104,6 @@
 			page.data.practiceTimezone
 		)
 	);
-	const practiceLine = $derived(detail?.isOneOfSeveral ? label : (page.data.practiceName ?? ''));
 
 	// #486 AC5: the same record-scoped ledger the staff Engagement page
 	// gets, behind a closed disclosure.
@@ -118,8 +115,8 @@
 	let activityError = $state('');
 
 	// #478: her own Visits, scheduled and past, in one cursor-paginated
-	// stream ordered furthest-future first; `inReadingOrder` turns the
-	// scheduled half around for display.
+	// stream ordered furthest-future first; `nextVisit` and `otherVisits`
+	// turn the scheduled half around for display.
 	const visits = new PaginatedList<PortalVisit>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadPortalVisitsPage(apiFetchWithSession, page.params.engagementId!, cursor),
@@ -133,10 +130,7 @@
 	 * have answered (#2218). Until her Visits have, the page cannot know
 	 * whether anybody is coming, and painting first would say "No visit is
 	 * booked yet." and then swap in the next Visit and the rows under her.
-	 * A per-section skeleton could not hold the Visits table's space
-	 * either, since how many rows the first page brings is unknown until
-	 * it answers. So the page's own loading state stands until then. The
-	 * list reads catch their own failure, so neither can reject past here.
+	 * The list reads catch their own failure, so neither can reject past here.
 	 */
 	onMount(async () => {
 		const engagementId = page.params.engagementId!;
@@ -169,13 +163,17 @@
 		}, () => SERVICE_PROBLEM);
 	});
 
-	const next = $derived(whatHappensNext(nextVisit(visits.items), detail?.dueDate, page.data.practiceTimezone, detail?.careEnded));
-
-	const zoneNote = $derived(
-		portalZoneNote(page.data.practiceName ?? '', page.data.practiceTimezone, readerTimeZone(), new Date())
+	const zone = $derived(page.data.practiceTimezone as string);
+	const next = $derived(nextVisit(visits.items));
+	const later = $derived(otherVisits(visits.items));
+	const contact = $derived(contactOf(next, detail?.lastMessage, page.data.practiceName ?? '', zone));
+	const needs = $derived(
+		whatNeedsYou(detail?.contract, detail?.openInvoiceCount ?? 0, detail?.totalToPayCents ?? 0)
 	);
-
-	const owedNext = $derived(owedNextLine(detail?.openInvoiceCount ?? 0, detail?.totalToPayCents ?? 0));
+	const ended = $derived(careEndedLabel(detail?.careEnded ?? false));
+	const zoneNote = $derived(
+		portalZoneNote(page.data.practiceName ?? '', zone, readerTimeZone(), new Date())
+	);
 
 	const routes = $derived.by(() => {
 		const engagementId = page.params.engagementId!;
@@ -192,199 +190,260 @@
 				: undefined
 		};
 	});
+
+	const facts = $derived(
+		detail
+			? careFacts({
+					contract: detail.contract,
+					birthPlan: detail.birthPlan,
+					offersBirthPlan: detail.offersBirthPlan,
+					totalToPayCents: detail.totalToPayCents,
+					paidBy: detail.paidBy,
+					timeZone: zone,
+					hrefs: { contract: routes.contract, birthPlan: routes.birthPlan, invoices: routes.invoices }
+				})
+			: []
+	);
+
+	function needHref(kind: 'contract' | 'invoice'): string {
+		if (kind === 'contract') return routes.contract;
+		return routes.onlyInvoice ?? routes.invoices;
+	}
+
+	function firstAndLast(name: string): [string, string] {
+		const [first = '', last = ''] = name.trim().split(/\s+/, 2);
+		return [first, last];
+	}
 </script>
 
-<!--
-	Under the heading: whose care this is, then "What happens next" -- the
-	next Visit as a sentence, and the due date where there is one. A
-	labeled region of its own, so a screen reader can reach it by name;
-	its heading is the drawing's small label, not a section heading.
--->
-{#snippet summary()}
-	<div class="summary">
-		<div class="practice"><Text text={practiceLine} tone="variant" /></div>
-		{#if detail?.paidBy}
-			<Text text="Paid by {detail.paidBy}" tone="variant" />
-		{/if}
-		<section class="next" aria-labelledby="what-happens-next"><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-			<Heading level={2} variant="card" text={NEXT_HEADING} id="what-happens-next" />
-			<!-- #2697: money she owes comes before anything else, one link either way. -->
-			{#if owedNext}
-				<Link href={routes.onlyInvoice ?? routes.invoices} label={owedNext} />
+{#snippet person(name: string, isPerson: boolean)}
+	{@const [first, last] = firstAndLast(name)}
+	<Avatar firstName={first} lastName={last} personId={isPerson ? name : undefined} size="md" />
+{/snippet}
+
+{#snippet nextVisitCard(visit: PortalVisit)}
+	{#snippet doula()}
+		{@render person(visit.doulaName || page.data.practiceName, Boolean(visit.doulaName))}
+	{/snippet}
+	<RecordFacts
+		arrangement="card"
+		facts={[
+			{ label: 'Doula', lead: doula, value: visit.doulaName || page.data.practiceName },
+			{ label: 'Visit', icon: 'calendar-blank', value: visitWhen(visit.scheduledAt, zone), datetime: visit.scheduledAt.slice(0, 10) }
+		]}
+	/>
+{/snippet}
+
+{#snippet content()}
+	{#if detail}
+		<div class="hub">
+			{#if detail.isOneOfSeveral}
+				<Text text={label} tone="variant" />
 			{/if}
-			<!-- #2217: ended care says so first, above anything else here. -->
-			{#if next.ended}
-				<Text text={next.ended} step="label" />
+			{#if ended}
+				<Badge label={ended} variant="neutral" />
 			{/if}
-			<!-- A Visits read that failed knows nothing about who is coming,
-			     so it says why rather than "No visit is booked yet." (#2218). -->
+
+			{#if needs.length > 0}
+				<section>
+					<Heading level={2} text={NEEDS_HEADING} />
+					<StatusCardList>
+						{#each needs as need (need.kind)}
+							<StatusCard hue="warning" icon={need.icon} status={need.status} title={need.title} figure={need.figure} figureNote={need.figureNote}>
+								{#snippet foot()}
+									<Link href={needHref(need.kind)} label={need.actionLabel} variant="pill" />
+								{/snippet}
+							</StatusCard>
+						{/each}
+					</StatusCardList>
+				</section>
+			{/if}
+
 			{#if visitsError}
-				<Notice variant="error" message={visitsError} />
-			{:else if next.lead}
-				<Text text={next.lead} step="label" />
+				<section>
+					<Heading level={2} text={NEXT_VISIT_HEADING} />
+					<Notice variant="error" message={visitsError} />
+				</section>
+			{:else if next}
+				<section>
+					<Heading level={2} text={NEXT_VISIT_HEADING} />
+					{@render nextVisitCard(next)}
+					{#if zoneNote}
+						<Text text={zoneNote} tone="muted" />
+					{/if}
+				</section>
+			{:else if !ended}
+				<section>
+					<Heading level={2} text={NEXT_VISIT_HEADING} />
+					<EmptyState message={NO_NEXT_VISIT_MESSAGE} />
+				</section>
 			{/if}
-			{#if next.detail}
-				<Text text={next.detail} tone="variant" />
+
+			<section>
+				<Heading level={2} text={MESSAGES_HEADING} />
+				<div class="contact">
+					<div class="who">
+						{@render person(contact.name, contact.isPerson)}
+						<div class="said">
+							<strong>{contact.name}</strong>
+							{#if contact.preview}<span class="preview">{contact.preview}</span>{/if}
+							{#if contact.when}<span class="when">{contact.when}</span>{/if}
+						</div>
+					</div>
+					<Link href={routes.messages} label="Send a message" variant="pill" icon="chat-circle" />
+				</div>
+			</section>
+
+			<section aria-label="Your care">
+				<RecordFacts arrangement="card" {facts} />
+			</section>
+
+			{#if later.length > 0 || visits.hasMore}
+				<section>
+					<Heading level={2} text={VISITS_HEADING} />
+					<ul class="visits">
+						{#each later as visit (visit.visitId)}
+							<li>
+								<Avatar
+									firstName={firstAndLast(visit.doulaName || page.data.practiceName)[0]}
+									lastName={firstAndLast(visit.doulaName || page.data.practiceName)[1]}
+									personId={visit.doulaName || undefined}
+								/>
+								<span class="visit-when">
+									<time datetime={visit.scheduledAt}>{formatPortalVisit(visit.scheduledAt, visit.hasHappened, zone)}</time>
+									<span class="visit-who">{visit.doulaName || 'To be confirmed'}</span>
+								</span>
+							</li>
+						{/each}
+					</ul>
+					{#if visits.hasMore}
+						<Button label="Show more visits" variant="secondary" onClick={() => visits.loadMore()} loading={visits.isLoadingMore} />
+					{/if}
+					{#if visits.loadMoreError}
+						<Notice variant="error" message={visits.loadMoreError} />
+					{/if}
+				</section>
 			{/if}
-		</section>
-		{#if zoneNote}
-			<Text text={zoneNote} tone="muted" />
-		{/if}
-	</div>
-{/snippet}
 
-<!-- One card per document: the line that says where it stands, under
-     the way to it (DoorLink, #1645). No link where there is nothing to
-     open yet. -->
-{#snippet card(content: CareCard, href: string)}
-	<div class="column">
-		{#if content.label}
-			<DoorLink {href} label={content.label} description={content.description} />
-		{:else}
-			<Text text={content.description} />
-		{/if}
-	</div>
-{/snippet}
-
-<!--
-	#478: "Your visits" is the Client register's own heading (GLOSSARY.md's
-	Visit entry). Open, unlike the ledger: this is the answer she came for.
-	No Visit type is rendered, in any wording -- see portalVisits.ts.
--->
-{#snippet visitsSection()}
-	{#if visitsError}
-		<Notice variant="error" message={visitsError} />
-	{:else}
-		<DataTable
-			columns={portalVisitColumns(page.data.practiceTimezone)}
-			rows={inReadingOrder(visits.items)}
-			hasMore={visits.hasMore}
-			onLoadMore={() => visits.loadMore()}
-			isLoadingMore={visits.isLoadingMore}
-			loadMoreError={visits.loadMoreError}
-			emptyMessage={noVisitsMessage}
-		/>
-	{/if}
-{/snippet}
-
-{#snippet birthPlanSection()}
-	{@render card(birthPlanCard(detail?.birthPlan, page.data.practiceTimezone), routes.birthPlan)}
-{/snippet}
-
-{#snippet contractSection()}
-	{@render card(contractCard(detail?.contract, page.data.practiceName ?? '', page.data.practiceTimezone), routes.contract)}
-{/snippet}
-
-{#snippet messagesSection()}
-	{@render card(messagesCard(detail?.lastMessage, page.data.practiceTimezone), routes.messages)}
-{/snippet}
-
-<!--
-	#983, #2038: the "Total to pay" row is the Invoices page's own, so the
-	figure reads one way in both places, $0.00 included (#982). Paying
-	happens on an Invoice's own page (#983); how a Client pays is #297's.
--->
-{#snippet owedSection()}
-	<div class="column">
-		<SummaryList rows={[totalToPayFact(detail?.totalToPayCents ?? 0, 'usd')]} />
-		<DoorLink
-			href={routes.invoices}
-			label={INVOICES_HEADING}
-			description="Each invoice for your care, and the way to pay one that is due."
-		/>
-	</div>
-{/snippet}
-
-<!--
-	#486 AC5: GLOSSARY.md's own words for this to a Client, behind a
-	closed disclosure (the design brief's #433 amendment). #708: every
-	row's event text is the register's fixed phrase for that action.
--->
-{#snippet activitySection()}
-	{#if activityError}
-		<Notice variant="error" message={activityError} />
-	{:else}
-		<Details summary="Show what has happened">
-			{#if activity.items.length === 0}
-				<EmptyState message="Nothing has happened yet." />
+			{#if activityError}
+				<Notice variant="error" message={activityError} />
 			{:else}
-				<ActivityLog
-					timeZone={page.data.practiceTimezone}
-					lines={activity.items.map((row) => ({
-						at: row.createdAt,
-						icon: activityIcon(row.action),
-						text: clientActivityText(row),
-						who: row.actorName
-					}))}
-					more={{
-						hasMore: activity.hasMore,
-						isLoading: activity.isLoadingMore,
-						error: activity.loadMoreError,
-						onLoadMore: () => activity.loadMore()
-					}}
-				/>
+				<Details summary="Everything that has happened">
+					{#if activity.items.length === 0}
+						<EmptyState message="Nothing has happened yet." />
+					{:else}
+						<ActivityLog
+							timeZone={zone}
+							lines={activity.items.map((row) => ({
+								at: row.createdAt,
+								icon: activityIcon(row.action),
+								text: clientActivityText(row),
+								who: row.actorName
+							}))}
+							more={{
+								hasMore: activity.hasMore,
+								isLoading: activity.isLoadingMore,
+								error: activity.loadMoreError,
+								onLoadMore: () => activity.loadMore()
+							}}
+						/>
+					{/if}
+				</Details>
 			{/if}
-		</Details>
+		</div>
 	{/if}
 {/snippet}
 
 <!--
-	Archetype D, ADR-0018. #296: the heading is GLOSSARY.md's own Client
-	word for an Engagement, a literal that consults nothing, so it is true
-	for every Client, after a loss included. #310: `serviceName` is what
-	`PageTitle` folds into `<title>`, which SvelteKit's navigation
-	announcer reads aloud, so two Engagements at one Practice announce
-	different words.
+	#296: the heading is GLOSSARY.md's own Client word for an Engagement, a
+	literal that consults nothing, so it is true for every Client, after a
+	loss included. #310: `serviceName` is what `PageTitle` folds into
+	`<title>`, which SvelteKit's navigation announcer reads aloud, so two
+	Engagements at one Practice announce different words.
 
-	The Birth Plan section follows `offersBirthPlan`, the same one answer
-	the nav item reads (#311, #294): where none is offered she meets no
-	mention of it.
+	The Birth plan line follows `offersBirthPlan`, the same one answer the nav
+	item reads (#311, #294): where none is offered she meets no mention of it.
 -->
-<RecordDetail
-	title="Your care"
-	serviceName={label}
-	{summary}
-	sections={detail
-		? [
-				{ heading: 'Your visits', content: visitsSection },
-				...(detail.offersBirthPlan ? [{ heading: 'Your birth plan', content: birthPlanSection }] : []),
-				{ heading: 'Your contract', content: contractSection },
-				{ heading: 'Messages', content: messagesSection },
-				{ heading: OWED_HEADING, content: owedSection },
-				{ heading: 'Everything that has happened', content: activitySection }
-			]
-		: []}
-	read={care.frame('Loading your care')}
-/>
+<DocumentPage title="Your care" serviceName={label} read={care.frame('Loading your care')} {content} />
 
 <style>
 	@layer components {
-		.summary {
+		.hub {
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-8);
-			margin-block-start: var(--space-2);
 		}
 
-		/* The Practice's name is her Practice's own data, of any length. */
-		.practice {
-			overflow-wrap: anywhere;
-		}
-
-		.next {
+		section {
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-3);
-			padding: var(--space-5);
-			border: var(--border-thin) solid var(--color-outline-variant);
-			border-radius: var(--radius);
-			background-color: var(--color-surface-bright);
 		}
 
-		.column {
+		.contact {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: var(--space-4);
+			padding: var(--space-5);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+		}
+
+		.who {
+			display: flex;
+			align-items: flex-start;
+			gap: var(--space-3);
+			min-inline-size: 0;
+			inline-size: 100%;
+		}
+
+		.said {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-1);
+			min-inline-size: 0;
+			line-height: var(--text-label-leading);
+			overflow-wrap: anywhere;
+		}
+
+		.preview {
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			color: var(--color-on-surface-variant);
+		}
+
+		.when {
+			color: var(--color-on-surface-muted);
+		}
+
+		.visits {
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-4);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.visits li {
+			display: flex;
+			align-items: center;
+			gap: var(--space-3);
+		}
+
+		.visit-when {
+			display: flex;
+			flex-direction: column;
+			min-inline-size: 0;
+			overflow-wrap: anywhere;
+		}
+
+		.visit-who {
+			color: var(--color-on-surface-variant);
 		}
 	}
 </style>

@@ -20,7 +20,6 @@
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { page } from '#lib/appState.svelte.js';
-	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { invoiceFacts, loadClientInvoice, type ClientInvoice } from '#lib/clientInvoice.js';
 	import { loadClientPayment, type ClientPaymentRead } from '#lib/clientPayment.js';
@@ -116,10 +115,6 @@
 <DocumentPage
 	title={invoice ? `Invoice ${invoice.reference}` : INVOICES_HEADING}
 	serviceName={page.data.practiceName}
-	backHref={resolve('/portal/(authenticated)/engagements/[engagementId]/invoices', {
-		engagementId: page.params.engagementId!
-	})}
-	backLabel="Back to {INVOICES_HEADING}"
 	read={invoiceRead.frame('Loading invoice')}
 >
 	{#snippet content()}

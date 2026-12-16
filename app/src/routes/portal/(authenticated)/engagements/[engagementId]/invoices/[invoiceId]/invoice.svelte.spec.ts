@@ -150,12 +150,11 @@ describe('Client-portal Invoice (#1564)', () => {
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith(expect.stringContaining('/payment'));
 	});
 
-	it('goes back to the list', async () => {
+	it('draws no back link: the nav answers it', async () => {
 		await setupInvoice();
 
-		await expect
-			.element(page.getByRole('link', { name: 'Back to Invoices' }))
-			.toHaveAttribute('href', '/portal/engagements/engagement-1/invoices');
+		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Back to Invoices' })).not.toBeInTheDocument();
 	});
 
 	it('says so when the Invoice cannot be read', async () => {

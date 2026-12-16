@@ -124,7 +124,7 @@
 						<Link
 							href={fact.href}
 							label={String(fact.value)}
-							ariaLabel={`${fact.label}: ${fact.value}`}
+							ariaLabel={String(fact.value).startsWith(fact.label) ? undefined : `${fact.label}: ${fact.value}`}
 						/>
 					{:else if fact.datetime}
 						<span><time datetime={fact.datetime}>{fact.value}</time>{#if fact.more}<span class="more">{fact.more}</span>{/if}</span>
@@ -250,8 +250,12 @@
 
 	.card .lead {
 		align-self: start;
-		block-size: var(--space-6);
+		min-block-size: var(--space-6);
 		min-inline-size: var(--avatar-size-xs);
+	}
+
+	.card dd:has(:global(a)) > .lead {
+		align-self: center;
 	}
 
 	.attention,

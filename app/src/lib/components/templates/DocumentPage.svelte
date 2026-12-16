@@ -33,7 +33,11 @@
 	A route whose title depends on its data passes a generic name until it arrives.
 	*/
 	interface Properties extends PageTitling {
-		backHref: string;
+		/**
+		Left out where the navigation already says where the reader is: a place
+		of its own in the Client portal has no way back to draw.
+		*/
+		backHref?: string;
 		backLabel?: string;
 		content: Snippet;
 		/**
@@ -70,7 +74,9 @@
 <container-l>
 	<center-l max="var(--measure)" gutters="var(--page-gutter)">
 		<stack-l space="var(--space-5)">
-			<div class="no-print"><BackLink href={backHref} label={backLabel} /></div>
+			{#if backHref}
+				<div class="no-print"><BackLink href={backHref} label={backLabel} /></div>
+			{/if}
 
 			{#if read.status === 'failed'}
 				<!-- data-load-error: see FormPage.svelte's own comment on this

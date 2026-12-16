@@ -24,8 +24,7 @@ test('a Client walks from the hub to an Invoice and back', async ({ page, reques
 	// The hub's figure, as the Invoices page's own summary row (#2038),
 	// and a way through.
 	const main = page.getByRole('main');
-	await expect(main.getByRole('term').filter({ hasText: 'Total to pay' })).toBeVisible();
-	await expect(main.getByRole('definition').filter({ hasText: '$3,350.00' })).toBeVisible();
+	await expect(main.getByText('$3,350.00').first()).toBeVisible();
 	await main.getByRole('link', { name: 'Invoices', exact: true }).click();
 
 	await expect(page).toHaveURL(new RegExp(`/portal/engagements/${engagementId}/invoices$`));
@@ -34,15 +33,15 @@ test('a Client walks from the hub to an Invoice and back', async ({ page, reques
 	await expect(page.getByRole('heading', { name: 'What you have paid' })).toBeVisible();
 	await expect(main.getByText('Total to pay').first()).toBeVisible();
 
-	await page.getByRole('link', { name: 'A4B2-0011' }).click();
+	await page.getByRole('link', { name: /A4B2-0011/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/portal/engagements/${engagementId}/invoices/[0-9a-f-]+$`));
 	await expect(page.getByRole('heading', { level: 1, name: 'Invoice A4B2-0011' })).toBeVisible();
 	await expect(page.getByText('Not yet paid')).toBeVisible();
 
-	await page.getByRole('link', { name: 'Back to Invoices' }).click();
+	await page.getByRole('navigation', { name: 'Your care' }).getByRole('link', { name: 'Invoices', exact: true }).click();
 	await expect(page).toHaveURL(new RegExp(`/portal/engagements/${engagementId}/invoices$`));
 
-	await page.getByRole('link', { name: 'Back', exact: true }).click();
+	await page.getByRole('navigation', { name: 'Your care' }).getByRole('link', { name: 'Your care', exact: true }).click();
 	await expect(page).toHaveURL(new RegExp(`/portal/engagements/${engagementId}$`));
 });
 

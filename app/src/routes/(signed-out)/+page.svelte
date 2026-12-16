@@ -21,7 +21,7 @@
 	 * the population but no Practice or Engagement has been chosen. The
 	 * reduced bar is the only bar that is true in all three.
 	 *
-	 * Deliberately NOT swapped to `StaffTopBar`/`PortalTopBar` once
+	 * Deliberately NOT swapped to `StaffTopBar`/`PortalShell` once
 	 * `data.type` resolves: each needs its own population's sign-out
 	 * handler and its own second render, and in every state that offers a
 	 * destination each destination is one click away and lands in a fully

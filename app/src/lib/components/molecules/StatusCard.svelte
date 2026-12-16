@@ -14,7 +14,7 @@
 	 * act, a footer. Place it in a StatusCardList.
 	 */
 	interface Properties {
-		hue: 'neutral' | 'accent' | 'success' | 'error';
+		hue: 'neutral' | 'accent' | 'success' | 'warning' | 'error';
 		icon: IconName;
 		status: string;
 		day?: string;
@@ -72,6 +72,11 @@
 		.card.success {
 			--ink: var(--color-status);
 			--tint: var(--color-status-container);
+		}
+
+		.card.warning {
+			--ink: var(--color-warning);
+			--tint: var(--color-warning-container);
 		}
 
 		.card.error {

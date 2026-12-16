@@ -57,7 +57,6 @@ test('sends a piece of Feedback from a Portal screen', async ({ page, request })
 	]);
 	await expect(page).toHaveURL(new RegExp(`/portal/engagements/${engagementId}$`));
 
-	await page.getByRole('button', { name: /^Your account/ }).click();
 	await page.getByRole('button', { name: 'Tell us what you think' }).click();
 	await expect(page.getByRole('dialog', { name: 'Send feedback about this portal' })).toBeVisible();
 
