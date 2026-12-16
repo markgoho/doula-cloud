@@ -60,7 +60,7 @@ describe('the Settings index', () => {
 
 		await expect.element(rowFor('Practice name')).toHaveAttribute('href', '/practices/practice-1/settings/name');
 		await expect.element(rowFor('Your website')).toHaveAttribute('href', '/practices/practice-1/settings/website');
-		await expect.element(rowFor('Multi-factor authentication')).toHaveAttribute('href', '/practices/practice-1/settings/mfa');
+		await expect.element(rowFor('Two-factor authentication')).toHaveAttribute('href', '/practices/practice-1/settings/mfa');
 		await expect.element(rowFor('Credits')).toHaveAttribute('href', '/practices/practice-1/billing');
 		await expect
 			.element(testPage.getByRole('link', { name: 'Delete this Practice' }))
@@ -125,7 +125,7 @@ describe('the Settings index', () => {
 		await expect
 			.element(rowFor('Blocked email addresses'))
 			.toHaveAttribute('href', '/practices/practice-1/settings/blocked-addresses');
-		for (const ownerOnly of ['Practice name', 'Your website', 'Contract Template', 'Multi-factor authentication']) {
+		for (const ownerOnly of ['Practice name', 'Your website', 'Contract Template', 'Two-factor authentication']) {
 			await expect.element(testPage.getByText(ownerOnly, { exact: true })).not.toBeInTheDocument();
 		}
 		await expect.element(testPage.getByRole('link', { name: 'Download' })).not.toBeInTheDocument();
@@ -139,10 +139,7 @@ describe('the Settings index', () => {
 
 		await expect.element(testPage.getByRole('link', { name: 'Download' })).not.toBeInTheDocument();
 		await expect
-			.element(testPage.getByText("You need two-factor authentication before you can export this Practice's data."))
-			.toBeVisible();
-		await expect
-			.element(testPage.getByRole('link', { name: 'Set up two-factor authentication' }))
+			.element(testPage.getByRole('link', { name: "Export this Practice's data Needs two-factor authentication" }))
 			.toHaveAttribute('href', `/mfa/enroll?returnTo=${encodeURIComponent(`${pageState.url.pathname}#security-and-data`)}`);
 	});
 

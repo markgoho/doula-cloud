@@ -9,7 +9,7 @@
 	 * theory that the client has already shown what it is about to do --
 	 * so turning the switch on follows GOV.UK's confirmation-page pattern
 	 * (docs/design/govuk-alignment.md, ADR-0021) and names how many Staff
-	 * have no second factor yet, because those are the accounts that stop
+	 * have no two-factor authentication yet, because those are the accounts that stop
 	 * being able to sign in the moment this saves. Turning it off bars
 	 * nobody, so it saves straight away -- the same shape payments'
 	 * "Connect Stripe" button already uses for a consequential action with
@@ -101,12 +101,12 @@
 	// Rethrown by save() so ConfirmDialog stays open and renders toggleError
 	// inside itself (#804).
 	async function handleConfirmRequireAll() {
-		await save(true, 'Every Staff member must now sign in with a second factor.');
+		await save(true, 'Every Staff member must now sign in with two-factor authentication.');
 	}
 
 	async function handleStopRequiring() {
 		try {
-			await save(false, 'Staff without a second factor can sign in without one again.');
+			await save(false, 'Staff without two-factor authentication can sign in without it again.');
 		} catch {
 			// No ConfirmDialog gates this direction (#606) -- toggleError set
 			// by save() above already renders on the page, so there is
@@ -119,12 +119,12 @@
 	// nested ternary (unicorn/no-nested-ternary).
 	function requireConsequence(count: number): string {
 		if (count === 0) {
-			return 'Every Staff member already has a second factor set up, so nobody will be signed out.';
+			return 'Every Staff member already has two-factor authentication set up, so nobody will be signed out.';
 		}
 		if (count === 1) {
-			return '1 Staff member has no second factor yet, and will not be able to sign in to this Practice without one.';
+			return '1 Staff member has no two-factor authentication yet, and will not be able to sign in to this Practice without one.';
 		}
-		return `${count} Staff members have no second factor yet, and will not be able to sign in to this Practice without one.`;
+		return `${count} Staff members have no two-factor authentication yet, and will not be able to sign in to this Practice without one.`;
 	}
 
 	let confirmConsequence = $derived(
@@ -138,7 +138,7 @@
 
 {#snippet intro()}
 	<Text
-		text="Turn this on to require a second factor for every Staff member at this Practice, Owners included."
+		text="Turn this on to require two-factor authentication for every Staff member at this Practice, Owners included."
 	/>
 {/snippet}
 
@@ -168,8 +168,8 @@
 		-->
 		<SummaryList
 			rows={[
-				{ label: 'Second factor', value: impact!.required ? 'Mandatory for every Staff member' : 'Optional for every Staff member' },
-				{ label: 'Staff without a second factor', value: String(impact!.withoutSecondFactor) }
+				{ label: 'Status', value: impact!.required ? 'Mandatory for every Staff member' : 'Optional for every Staff member' },
+				{ label: 'Staff without two-factor authentication', value: String(impact!.withoutSecondFactor) }
 			]}
 		>
 			{#snippet value(row, index)}
@@ -205,24 +205,24 @@
 	{#if isOwner}
 		{#if impact!.required}
 			<Button
-				label="Stop requiring MFA for all Staff"
+				label="Stop requiring two-factor authentication"
 				variant="secondary"
 				loading={isSubmitting}
 				onClick={handleStopRequiring}
 			/>
 		{:else if hasSecondFactor}
-			<Button label="Require MFA for all Staff" loading={isSubmitting} onClick={handleRequireAll} />
+			<Button label="Require two-factor authentication" loading={isSubmitting} onClick={handleRequireAll} />
 		{/if}
 	{/if}
 {/snippet}
 
-<FormPage isWide title="Multi-factor authentication" {intro} fieldsets={[{ content: body }]} {actions} {read} />
+<FormPage isWide title="Two-factor authentication" {intro} fieldsets={[{ content: body }]} {actions} {read} />
 
 <ConfirmDialog
 	bind:open={isConfirmOpen}
-	title="Require a second factor for every Staff member"
+	title="Require two-factor authentication for every Staff member"
 	consequence={confirmConsequence}
-	confirmLabel="Require MFA for all Staff"
+	confirmLabel="Require two-factor authentication"
 	error={toggleError}
 	onConfirm={handleConfirmRequireAll}
 />

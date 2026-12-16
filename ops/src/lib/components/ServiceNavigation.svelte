@@ -18,7 +18,7 @@
 	} = $props();
 
 	const sections = [
-		{ label: 'Practices', href: resolve('/practices') },
+		{ label: 'Practices', href: resolve('/practices/(browse)') },
 		{ label: 'Monthly Credits', href: resolve('/credits') },
 		{ label: 'Unit cost', href: resolve('/costs') },
 		{ label: 'Feedback', href: resolve('/feedback') },

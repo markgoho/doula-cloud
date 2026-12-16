@@ -27,7 +27,6 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import LinkRows, { type LinkRow } from '#lib/components/molecules/LinkRows.svelte';
-	import SecondFactorNeeded from '#lib/components/molecules/SecondFactorNeeded.svelte';
 		import OverviewHub from '#lib/components/templates/OverviewHub.svelte';
 	import type { PracticeSession } from '../+layout.js';
 
@@ -67,6 +66,10 @@
 	 */
 	const securityGroupId = 'security-and-data';
 
+	const enrollHref = $derived(
+		`${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(`${page.url.pathname}#${securityGroupId}`)}`
+	);
+
 	const groups: SettingGroup[] = $derived(
 		(
 		[
@@ -105,16 +108,16 @@
 				heading: 'Security and data',
 				id: securityGroupId,
 				rows: [
-					{ key: 'mfa', label: 'Multi-factor authentication', value: '', href: resolve('/practices/[practiceId]/settings/mfa', { practiceId }) },
+					{ key: 'mfa', label: 'Two-factor authentication', value: '', href: resolve('/practices/[practiceId]/settings/mfa', { practiceId }) },
 					{ key: 'blockedAddresses', label: 'Blocked email addresses', value: '', href: resolve('/practices/[practiceId]/settings/blocked-addresses', { practiceId }) },
 					// #288: a download the browser fetches on its own, so the BFF's
 					// own address rather than resolve(). Without a second factor
-					// the row has no action: its value says what the act needs.
+					// the row opens enrollment, and its value says what the act needs.
 					{
 						key: 'export',
 						label: "Export this Practice's data",
-						value: 'Download',
-						href: `${apiBaseURL()}/api/practices/${practiceId}/export`
+						value: hasSecondFactor ? 'Download' : 'Needs two-factor authentication',
+						href: hasSecondFactor ? `${apiBaseURL()}/api/practices/${practiceId}/export` : enrollHref
 					}
 				]
 			}
@@ -129,12 +132,7 @@
 
 {#snippet value(row: SettingRow)}
 	{@const read = summary?.[row.key]}
-	{#if row.key === 'export' && !hasSecondFactor}
-		<SecondFactorNeeded
-			message="You need two-factor authentication before you can export this Practice's data."
-			returnTo={`${page.url.pathname}#${securityGroupId}`}
-		/>
-	{:else if row.value !== ''}
+	{#if row.value !== ''}
 		{row.value}
 	{:else if read === undefined}
 		<Skeleton variant="text" lines={1} label="Loading {row.label}" />
@@ -151,7 +149,7 @@
 			<stack-l space="var(--space-related)">
 				<Heading level={2} variant="section" text={group.heading} />
 				<LinkRows
-					rows={group.rows.map((row) => (!hasSecondFactor && row.key === 'export' ? { ...row, href: undefined } : row))}
+					rows={group.rows}
 					{value}
 				/>
 			</stack-l>
@@ -172,10 +170,14 @@
 		Settings says who changes these and where she reads them, rather
 		than drawing a heading over nothing.
 	-->
-	<stack-l space="var(--space-related)">
+	<stack-l class="narrow" space="var(--space-related)">
 		<Text text="Only a Practice Owner or Admin can change this Practice's settings." />
-		<Link href={resolve('/practices/[practiceId]/settings/plan-templates', { practiceId })} label="Plan Templates" />
-		<Link href={resolve('/practices/[practiceId]/settings/contract-template', { practiceId })} label="Contract Template" />
+		<LinkRows
+			rows={[
+				{ label: 'Plan Templates', value: '', href: resolve('/practices/[practiceId]/settings/plan-templates', { practiceId }) },
+				{ label: 'Contract Template', value: '', href: resolve('/practices/[practiceId]/settings/contract-template', { practiceId }) }
+			]}
+		/>
 	</stack-l>
 {/snippet}
 
@@ -183,7 +185,8 @@
 
 <style>
 	@layer components {
-		section {
+		section,
+		.narrow {
 			max-inline-size: var(--form-max);
 		}
 

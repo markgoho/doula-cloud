@@ -1028,7 +1028,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/mfa',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/mfa`,
-		h1: 'Multi-factor authentication'
+		h1: 'Two-factor authentication'
 	},
 	{
 		// Scoped to the person, not this Practice (#437), so it sits
@@ -1252,7 +1252,7 @@ const NO_SECOND_FACTOR_ROUTES: SeededRoute<StaffSeed>[] = [
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings`,
 		h1: 'Settings',
-		reach: awaitSecondFactorNeeded
+		reach: (page) => expect(page.getByRole('link', { name: /Export this Practice's data.*Needs two-factor authentication/ })).toBeVisible()
 	},
 	{
 		key: 'practices/[practiceId]/settings/delete (no second factor)',
@@ -1265,7 +1265,7 @@ const NO_SECOND_FACTOR_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/settings/mfa (no second factor)',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings/mfa`,
-		h1: 'Multi-factor authentication',
+		h1: 'Two-factor authentication',
 		reach: awaitSecondFactorNeeded
 	}
 ];
@@ -1694,7 +1694,7 @@ test('the sweep refuses a screen whose loading affordance is still up', async ({
 		// bare 'F' would imply a scanned route that does not exist.
 		archetype: 'F, as a guard fixture rather than an inventory row',
 		url: `/practices/${practiceId}/settings/mfa`,
-		h1: 'Multi-factor authentication'
+		h1: 'Two-factor authentication'
 	};
 
 	// The h1 signal is satisfied here -- FormPage renders the title in its
@@ -1732,7 +1732,7 @@ test('the sweep refuses a screen whose Template is in its loadError branch', asy
 		// the loading guard's own fixture above.
 		archetype: 'F, as a guard fixture rather than an inventory row',
 		url: `/practices/${practiceId}/settings/mfa`,
-		h1: 'Multi-factor authentication'
+		h1: 'Two-factor authentication'
 	};
 
 	// Both the h1 and loading-affordance waits are satisfied here -- FormPage

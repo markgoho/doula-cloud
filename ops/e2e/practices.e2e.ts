@@ -22,11 +22,18 @@ test('An operator reads the Practice list and the Deleted list', async ({ page, 
 
 	await expect(page.getByRole('heading', { name: 'Practices', level: 1 })).toBeVisible();
 	await expect(page.getByRole('navigation', { name: 'Operations' }).getByRole('link', { name: 'Practices' })).toHaveAttribute('aria-current', 'page');
-	const practice = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: live, exact: true }) });
-	await expect(practice.getByRole('cell', { name: /^Staff 1, staff-.+@doula-cloud\.invalid$/ })).toBeVisible();
-	await expect(practice.getByRole('cell', { name: 'Not given' })).toBeVisible();
-	await expect(page.getByRole('rowheader', { name: gone })).toHaveCount(0);
-	await expect(practice.getByRole('link', { name: `Give a founding grant to ${live}` })).toHaveAttribute(
+	const practice = page.getByRole('link', { name: new RegExp(`^${live}`) });
+	await expect(practice).toContainText('Staff 1');
+	await expect(practice).toContainText('3 Staff');
+	await expect(page.getByRole('link', { name: new RegExp(`^${gone}`) })).toHaveCount(0);
+
+	await practice.click();
+
+	await expect(page).toHaveURL(`/practices/${liveId}`);
+	await expect(page.getByRole('heading', { name: live, level: 2 })).toBeVisible();
+	await expect(page.getByRole('definition').filter({ hasText: /^Staff 1, staff-.+@doula-cloud\.invalid$/ })).toBeVisible();
+	await expect(page.getByRole('definition').filter({ hasText: /^Not given$/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Give a founding grant' })).toHaveAttribute(
 		'href',
 		`/practices/${liveId}/founding-grant`
 	);

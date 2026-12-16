@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import PracticeList from '#lib/components/PracticeList.svelte';
+	import { page } from '$app/state';
+	import PracticeBrowser from '#lib/components/PracticeBrowser.svelte';
+
+	let { children } = $props();
 
 	async function signedOut() {
 		await goto(resolve('/sign-in'));
@@ -17,5 +20,5 @@
 		<a class="pill" href={resolve('/practices/deleted')}>Deleted Practices</a>
 	</div>
 </div>
-<p class="sub">Newest signup first.</p>
-<PracticeList list="live" onsignedout={signedOut} />
+<PracticeBrowser selectedId={page.params.practiceId} onsignedout={signedOut} />
+{@render children()}

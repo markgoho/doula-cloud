@@ -40,4 +40,5 @@ export async function openSection(page: Page, name: string): Promise<void> {
 	const menu = page.getByRole('button', { name: 'Menu' });
 	if (await menu.isVisible()) await menu.click();
 	await page.getByRole('navigation', { name: 'Operations' }).getByRole('link', { name, exact: true }).click();
+	if (await menu.isVisible()) await page.keyboard.press('Escape');
 }

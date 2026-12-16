@@ -12,4 +12,4 @@
 
 <h1>Deleted Practices</h1>
 <p class="sub">Newest signup first. Each Credit ledger and Stripe Connect record is kept.</p>
-<PracticeList list="deleted" onsignedout={signedOut} />
+<PracticeList onsignedout={signedOut} />
