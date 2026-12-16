@@ -35,14 +35,14 @@
 
 	let { name, segments, from, to, today, isSolo = false, due, axis = false, onFill }: Properties = $props();
 
-	const LABEL_FROM = 22;
+	const NARROW = 9;
 	const words = $derived({ isSolo, to });
 	const labels = $derived(axisLabels(from, to, today));
 	const days = $derived(Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1);
 	const pin = $derived(
 		due && due.day >= from && due.day <= to ? (dayShare(due.day, from, to) + 0.5 / days) * 100 : undefined
 	);
-	const isLate = $derived(pin !== undefined && pin > 60);
+	const isLate = $derived(pin !== undefined && pin > 45);
 	const summary = $derived(due ? `${name}, ${due.label}` : name);
 
 	function spanOf(segment: BarSegment) {
@@ -56,7 +56,7 @@
 	{#if axis}
 		<div class="axis" aria-hidden="true">
 			{#each labels as label (label.day)}
-				<span style:inset-inline-start="{label.left}%">{label.label}</span>
+				<span style:inset-inline-start="min({label.left}%, calc(100% - 3.5rem))">{label.label}</span>
 			{/each}
 		</div>
 	{/if}
@@ -69,7 +69,7 @@
 			<li
 				class="segment {hue}"
 				class:hole={isHole(segment)}
-				class:narrow={span.width < 9}
+				class:narrow={span.width < NARROW}
 				style:--left="{span.left}%"
 				style:--width="{span.width}%"
 				style:--pad-start={span.pad === undefined ? undefined : `calc(${span.pad}% + var(--space-3))`}
@@ -77,11 +77,11 @@
 				{#if isHole(segment) && onFill}
 					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a hole is a stretch of the drawing that is itself the target, which the Button atom's own padding, minimum size and label cannot draw -->
 					<button type="button" onclick={() => onFill(segment)}>
-						{#if span.width >= LABEL_FROM}<span class="label" aria-hidden="true">{said.label}</span>{/if}
+						{#if span.width >= NARROW}<span class="label" aria-hidden="true">{said.label}</span>{/if}
 						<span class="visually-hidden">{said.text}</span>
 					</button>
 				{:else}
-					<span class="label" aria-hidden="true">{said.label}</span>
+					{#if span.width >= NARROW}<span class="label" aria-hidden="true">{said.label}</span>{/if}
 					<span class="visually-hidden">{said.text}</span>
 				{/if}
 			</li>
@@ -103,6 +103,7 @@
 		.scope {
 			container: on-call-bar / inline-size;
 			inline-size: 100%;
+			isolation: isolate;
 		}
 
 		.lane {
@@ -124,6 +125,7 @@
 		.axis span {
 			position: absolute;
 			white-space: nowrap;
+			line-height: var(--space-6);
 		}
 
 		.axis span:nth-child(even) {
@@ -171,9 +173,20 @@
 			border-radius: var(--radius-field);
 		}
 
+		/* A label that does not fit wraps below a zero-width first item and is clipped by the one-line box, so a stretch shows whole words or none. */
 		.label {
+			display: flex;
+			flex-wrap: wrap;
+			flex: 1 1 0;
+			min-inline-size: 0;
+			block-size: 1lh;
 			overflow: hidden;
 			white-space: nowrap;
+		}
+
+		.label::before {
+			content: '';
+			block-size: 1lh;
 		}
 
 		.teal {
@@ -204,7 +217,7 @@
 		/* A day or two of a hole is drawn at the width of a finger, centered on its days: the drawing is the target. */
 		.hole {
 			inline-size: max(var(--width), var(--hit-target-min));
-			inset-inline-start: calc(var(--left) + (var(--width) - max(var(--width), var(--hit-target-min))) / 2);
+			inset-inline-start: max(0%, min(calc(var(--left) + (var(--width) - max(var(--width), var(--hit-target-min))) / 2), calc(100% - max(var(--width), var(--hit-target-min)))));
 			z-index: 1;
 			border-inline: 0;
 			--segment-bg: var(--color-warning-container);
@@ -228,6 +241,10 @@
 			font: inherit;
 			text-align: start;
 			cursor: pointer;
+		}
+
+		.hole.narrow + .segment {
+			padding-inline-start: calc(var(--space-3) + var(--hit-target-min) / 2);
 		}
 
 		.hole.narrow button {

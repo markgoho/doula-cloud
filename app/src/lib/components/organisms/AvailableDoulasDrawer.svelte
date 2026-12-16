@@ -53,6 +53,7 @@
 	let fee = $state('');
 	let area = $state('');
 	let feeError = $state('');
+	let areaError = $state('');
 
 	const span = $derived(spanWords(hole!.start, hole!.end));
 
@@ -101,6 +102,7 @@
 		offering = doula;
 		fee = '';
 		area = '';
+		areaError = '';
 		feeError = '';
 		refusal = '';
 	}
@@ -113,10 +115,15 @@
 			return;
 		}
 		feeError = '';
+		if (area.trim() === '') {
+			areaError = 'Enter an area';
+			return;
+		}
+		areaError = '';
 		busyId = offering!.staffId;
 		refusal = '';
 		try {
-			await sendOffer(fetcher, hole!, { staffId: offering!.staffId }, { feeCents, area, words: coverWords(span) });
+			await sendOffer(fetcher, hole!, { staffId: offering!.staffId }, { feeCents, area: area.trim(), words: coverWords(span) });
 			await finish();
 		} catch (error) {
 			refusal = (error as Error).message;
@@ -150,7 +157,7 @@
 						/>
 					{/snippet}
 				</LabeledField>
-				<LabeledField label="Area" hint="Shown before accepting: first initial, area, due date, fee">
+				<LabeledField label="Area" error={areaError} hint="Shown before accepting: first initial, area, due date, fee">
 					{#snippet children({ id, describedBy, invalid })}
 						<TextInput {id} {describedBy} {invalid} value={area} onInput={(value) => (area = value)} />
 					{/snippet}
@@ -232,16 +239,17 @@
 		}
 
 		.people li {
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr) auto;
+			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
 			gap: var(--space-3);
 		}
 
 		.who {
 			display: grid;
+			flex: 1 1 7rem;
 			min-inline-size: 0;
-			overflow-wrap: anywhere;
+			overflow-wrap: break-word;
 		}
 
 		.name {

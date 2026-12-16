@@ -160,7 +160,7 @@ const windows: RosterWindow[] = [
 		dueDate: '2026-12-20',
 		window: { start: '2026-11-29', end: '2027-01-03' },
 		ownStart: { startRule: 'attachment_granted' },
-		onCall: [onCall(4, '2026-11-29', '2027-01-03')],
+		onCall: [onCall(4, '2026-12-04', '2027-01-03')],
 		gaps: [],
 		unstaffedDays: [{ start: '2026-11-29', end: '2026-12-03' }],
 		uncovered: true
@@ -322,9 +322,42 @@ export const asContractor: RouteVariant<RouteParameters> = {
 	}
 };
 
+/*
+ * One Doula, who is also the Owner: every bar is the Client's hue and a day
+ * away with no backup offers "Find a backup".
+ */
+const soloDoula = doulas[0]!;
+export const asSoloOwner: RouteVariant<RouteParameters> = {
+	name: 'The on-call roster, as the only Doula',
+	pageData: { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false } },
+	props: {
+		data: {
+			...data,
+			roster: {
+				...roster,
+				windows: windows.slice(0, 2).map((row) => ({
+					...row,
+					onCall: [{ staffId: soloDoula.staffId, name: soloDoula.name, from: row.window.start, to: row.window.end, narrowed: false }],
+					gaps: [
+						gap({
+							id: `away-${row.engagementId}`,
+							engagementId: row.engagementId,
+							startsAt: '2026-11-24T05:00:00Z',
+							endsAt: '2026-11-26T05:00:00Z'
+						})
+					],
+					tonight: { holders: [{ staffId: soloDoula.staffId, name: soloDoula.name }], isNobody: false }
+				})),
+				noWindow: [],
+				doulas: [soloDoula]
+			}
+		} satisfies OnCallPageData
+	}
+};
+
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The on-call roster',
-	variants: [typical, loading, asDoula, asContractor],
+	variants: [typical, loading, asDoula, asContractor, asSoloOwner],
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/on-call',

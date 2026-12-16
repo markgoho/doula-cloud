@@ -160,12 +160,13 @@ export interface AxisLabel {
 }
 
 /**
-A label for every week from the first day, "Today" for today itself.
+A label for every week from the first day, "Today" for today itself; every second or fourth week once the range is long enough that weekly labels would touch.
 */
 export function axisLabels(from: string, to: string, today: string): AxisLabel[] {
 	const total = offsetOf(from, to) + 1;
 	const labels: AxisLabel[] = [];
-	for (let index = 0; index < total; index += 7) {
+	const stride = total > 70 ? 28 : (total > 35 ? 14 : 7);
+	for (let index = 0; index < total; index += stride) {
 		const day = addDays(from, index);
 		labels.push({
 			day,

@@ -107,4 +107,35 @@ describe('OnCallBar', () => {
 		await setup({ due: { day: '2026-12-17', label: 'Due Dec 17' } });
 		await expect.element(page.getByText('Due Dec 17')).toBeVisible();
 	});
+
+	describe.each([320, 390, 1440])('at %ipx', (width) => {
+		it.each(['2026-12-15', '2026-12-16', '2026-12-21', '2026-12-22', '2026-12-29', '2027-01-05', '2027-01-12', '2027-01-17', '2027-01-18'])(
+			'keeps the due label for %s clear of every axis label and inside the lane',
+			async (day) => {
+				const { container } = await render(OnCallBar, {
+					name: 'Millie Boyd',
+					segments: barSegments(source, { today, to, timeZone: zone, clientHueId: 'millie' }),
+					from: today,
+					to,
+					today,
+					isSolo: true,
+					due: { day, label: `Due ${day.slice(5)}` },
+					axis: true
+				});
+				const host = container.firstElementChild as HTMLElement;
+				host.style.inlineSize = `${width}px`;
+				void host.offsetWidth;
+				const lane = host.getBoundingClientRect();
+				const label = container.querySelector(':scope .due .text')!.getBoundingClientRect();
+				expect(label.left).toBeGreaterThanOrEqual(lane.left - 1);
+				expect(label.right).toBeLessThanOrEqual(lane.right + 1);
+				for (const mark of container.querySelectorAll(':scope .axis span')) {
+					if (getComputedStyle(mark).visibility === 'hidden') continue;
+					const box = mark.getBoundingClientRect();
+					const isApart = box.right <= label.left || box.left >= label.right || box.bottom <= label.top + 0.5 || box.top >= label.bottom - 0.5;
+					expect(isApart, `${mark.textContent} against ${day}`).toBe(true);
+				}
+			}
+		);
+	});
 });

@@ -102,10 +102,6 @@ export function whenQuestion(isOwnerView: boolean, doulaName: string): string {
 	return isOwnerView && doulaName ? `When can ${firstName(doulaName)} not be reached?` : 'When can you not be reached?';
 }
 
-export function entryLabel(isOwnerView: boolean): string {
-	return isOwnerView ? 'Record a time a Doula cannot be reached' : 'Record a time you cannot be reached';
-}
-
 export function birthLegend(birth: PreviewBirth, timeZone: string, now: Date): string {
 	return `${birth.clientName}, ${formatGapTimes(birth.startsAt, birth.endsAt, timeZone, now)}`;
 }

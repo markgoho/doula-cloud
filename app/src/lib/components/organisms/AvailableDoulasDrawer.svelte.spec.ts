@@ -97,6 +97,7 @@ describe('AvailableDoulasDrawer', () => {
 		await setup({ failWrite: true });
 		await page.getByRole('button', { name: 'Send an Offer, Lena Vasquez' }).click();
 		await page.getByLabelText('Fee for the days').fill('350');
+		await page.getByLabelText('Area').fill('Irondequoit');
 		await page.getByRole('button', { name: 'Send the Offer' }).click();
 		await expect.element(page.getByRole('alert')).toBeVisible();
 		await page.getByRole('button', { name: 'Cancel' }).click();
