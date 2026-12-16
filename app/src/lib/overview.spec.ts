@@ -88,12 +88,14 @@ describe('needsFrom', () => {
 	});
 
 	it('leads with the signed-in Doula\'s time away with no backup, grouped by dates', () => {
-		const gaps = [gap('a', 'eng-away'), gap('b', 'eng-b'), gap('c', 'eng-c', true)];
+		const earlier = { ...gap('d', 'eng-d'), startsAt: '2027-01-05T15:00:00Z', endsAt: '2027-01-05T20:00:00Z' };
+		const gaps = [gap('a', 'eng-away'), gap('b', 'eng-b'), gap('c', 'eng-c', true), earlier];
 		const awayRoster = roster([window({ engagementId: 'eng-away' })], gaps);
 		const needs = needsFrom(inputs({ roster: awayRoster }));
-		expect(needs).toHaveLength(1);
-		expect(needs[0]).toMatchObject({ kind: 'away', name: 'January 10 and 11', status: 'Away, no backup' });
-		expect((needs[0] as { gaps: unknown[] }).gaps).toHaveLength(2);
+		expect(needs).toHaveLength(2);
+		expect(needs[0]).toMatchObject({ kind: 'away', name: 'January 5' });
+		expect(needs[1]).toMatchObject({ kind: 'away', name: 'January 10 and 11', status: 'Away, no backup' });
+		expect((needs[1] as { gaps: unknown[] }).gaps).toHaveLength(2);
 	});
 
 	it('lists births nobody covers, tonight first, then the soonest gap', () => {

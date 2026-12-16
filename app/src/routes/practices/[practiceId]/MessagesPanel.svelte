@@ -80,9 +80,9 @@
 	}
 </script>
 
-<section class="messages" aria-labelledby="overview-messages">
+<section class="messages" aria-label="Messages">
 	<div class="head">
-		<Heading level={3} variant="card" text="Messages" id="overview-messages" />
+		<Heading level={3} variant="card" text="Messages" />
 		<Link href={allMessagesHref} label="All messages" variant="secondary" />
 	</div>
 	{#if !isLoaded}

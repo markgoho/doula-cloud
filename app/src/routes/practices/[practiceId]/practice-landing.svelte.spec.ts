@@ -636,6 +636,8 @@ describe('the Practice landing page', () => {
 			hasMore: false
 		};
 
+		const reply = { messageId: 'm3', senderType: 'staff', senderId: 'staff-1', senderName: 'Renata Alvarez', body: 'Thanks, see you soon', createdAt: hoursAgo(0) };
+
 		async function chooseMessages(extra: Record<string, Response | ((init?: RequestInit) => Response)> = {}) {
 			await testPage.viewport(1440, 900);
 			await setup({ overrides: { 'awaiting-reply': awaitingOne } });
@@ -644,7 +646,7 @@ describe('the Practice landing page', () => {
 				if (path.includes('/engagements/engagement-9/messages')) {
 					if (init?.method === 'POST') {
 						const sent = extra.send;
-						return Promise.resolve(typeof sent === 'function' ? sent(init) : (sent ?? jsonResponse({ id: 'm3' })));
+						return Promise.resolve(typeof sent === 'function' ? sent(init) : (sent ?? jsonResponse(reply)));
 					}
 					return Promise.resolve(jsonResponse(thread));
 				}
