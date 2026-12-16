@@ -226,10 +226,19 @@
 		void goto(itemHref(need), { reset: false });
 	}
 
-	function resolveNeed(id: string, message: string) {
-		const at = needs.findIndex((need) => need.id === id);
-		const next = needs.filter((need) => need.id !== id)[Math.max(at, 0)];
-		resolvedIds = [...resolvedIds, id];
+	async function resolveNeed(id: string, message: string) {
+		const at = Math.max(needs.findIndex((need) => need.id === id), 0);
+		if (id.startsWith('cover-')) {
+			await refreshLanding();
+			if (needs.some((need) => need.id === id)) {
+				noteFor = id;
+				resolvedNote = message;
+				return;
+			}
+		} else {
+			resolvedIds = [...resolvedIds, id];
+		}
+		const next = needs.filter((need) => need.id !== id)[at];
 		chosenId = next?.id ?? '';
 		noteFor = chosenId;
 		resolvedNote = message;
@@ -381,7 +390,7 @@
 						{/each}
 					</ul>
 					{#if hiddenNeeds > 0}
-						<Button label={`Show ${hiddenNeeds} more`} variant="text" onClick={() => (isShowingAllNeeds = true)} />
+						<div class="flush"><Button label={`Show ${hiddenNeeds} more`} variant="text" onClick={() => (isShowingAllNeeds = true)} /></div>
 					{/if}
 					{#if waitingOnReply.hasMore}
 						<Button
@@ -641,6 +650,10 @@
 
 <style>
 	@layer components {
+		.flush {
+			margin-inline-start: calc(-1 * var(--space-4));
+		}
+
 		ul {
 			margin: 0;
 			padding: 0;

@@ -57,10 +57,10 @@
 		}
 
 		.people li {
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr) auto;
+			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
-			gap: var(--space-3);
+			gap: var(--space-2) var(--space-3);
 		}
 
 		.tinted {
@@ -75,8 +75,13 @@
 
 		.who {
 			display: grid;
+			flex: 1 1 10rem;
 			min-inline-size: 0;
-			overflow-wrap: anywhere;
+			overflow-wrap: break-word;
+		}
+
+		.people li :global(button) {
+			margin-inline-start: auto;
 		}
 
 		.name {

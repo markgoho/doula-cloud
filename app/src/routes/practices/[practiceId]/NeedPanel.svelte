@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { formatCalendarDay, formatCalendarDayThisYear, formatInstant } from '#lib/dates.js';
+	import { formatCalendarDayNear, formatInstant } from '#lib/dates.js';
 	import { remindContract } from '#lib/contract.js';
 	import { formatAmount, paymentRecordedMessage, recordPayment, type RecordPaymentInput } from '#lib/invoice.js';
 	import { kindLabel } from '#lib/engagementRequest.js';
@@ -66,7 +66,7 @@
 	const onCallHref = $derived(resolve('/practices/[practiceId]/on-call', base));
 	const staffHref = $derived(resolve('/practices/[practiceId]/staff', base));
 	const paymentsHref = $derived(resolve('/practices/[practiceId]/settings/payments', base));
-	const day = (value: string) => formatCalendarDayThisYear(value, timeZone);
+	const day = (value: string) => formatCalendarDayNear(value, timeZone);
 
 	let remindError = $state('');
 	let isReminding = $state(false);
@@ -257,6 +257,7 @@
 			actions={openBirth}
 			{isFocusedOnAppear}
 		/>
+		{#key window.gaps.map((gap) => `${gap.id}${gap.coveringStaffId ?? ''}`).join(',')}
 		<CoverGap
 			{session}
 			{practiceId}
@@ -266,6 +267,7 @@
 			description={weeksLine}
 			onDone={(message) => onResolved(need.id, message)}
 		/>
+		{/key}
 	{:else if need.kind === 'away'}
 		<PanelHeader
 			name={need.name}
@@ -311,7 +313,7 @@
 		])}
 		<div class="acts">{@render recordLink(`${engagementHref(item.engagementId)}#offers`, 'Offer to a Doula')}</div>
 	{:else if need.kind === 'offer'}
-		<PanelHeader name={need.name} line={`Due ${formatCalendarDay(need.offer.dueDate)}`} {lead} {isFocusedOnAppear} />
+		<PanelHeader name={need.name} line={`Due ${day(need.offer.dueDate)}`} {lead} {isFocusedOnAppear} />
 		<OfferInbox
 			offers={[need.offer]}
 			onDecide={async (offerId, action) => {

@@ -263,13 +263,13 @@ describe('loaders', () => {
 
 describe('dueLine', () => {
 	it('says the weeks along and the due day', () => {
-		expect(dueLine('2027-01-04', ZONE, NOW)).toBe('37 weeks, due Jan 4, 2027');
+		expect(dueLine('2027-01-04', ZONE, NOW)).toBe('37 weeks, due Jan 4');
 	});
 
 	it('says only the due day before week 0, and nothing with no due day', () => {
 		expect(dueLine('2027-10-30', ZONE, NOW)).toBe('Due Oct 30, 2027');
 		expect(dueLine(undefined, ZONE, NOW)).toBeUndefined();
-		expect(dueLine('2026-03-01', ZONE, NOW)).toBe('Due Mar 1');
+		expect(dueLine('2026-03-01', ZONE, NOW)).toBe('Due Mar 1, 2026');
 		expect(dueLine('2026-12-30', ZONE, NOW)).toBe('38 weeks, due Dec 30');
 	});
 });

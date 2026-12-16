@@ -54,6 +54,7 @@ Object.assign(pageState, toPageState(fixture));
 // jscpd:ignore-start -- the module mocks every route spec installs for #lib/api.js
 const apiFetch = vi.hoisted(() => vi.fn());
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
+vi.mock('./CoverGap.svelte', () => import('#testing/CoverGapStub.svelte'));
 vi.mock('#lib/api.js', () => ({
 	apiFetch,
 	apiFetchWithSession
@@ -149,12 +150,13 @@ async function setup({
 		...overrides
 	};
 
-	apiFetchWithSession.mockImplementation((path: string) => {
-		if (/\/engagements\/[^/]+\/on-call/.test(path)) return Promise.resolve(jsonResponse(onCallPanel));
+	apiFetchWithSession.mockImplementation(async (path: string) => {
+		if (/\/engagements\/[^/]+\/on-call/.test(path)) return jsonResponse(onCallPanel);
 		const key = Object.keys(answers).find((name) =>
 			name === 'connect' ? path.includes('/payments/connect') : path.includes(`/${name}`)
 		);
-		return Promise.resolve(answers[key!]);
+		const answer = await answers[key!]!;
+		return answer.clone();
 	});
 
 	await render(Page, {});
@@ -563,6 +565,28 @@ describe('the Practice landing page', () => {
 
 			await expect.element(testPage.getByText('Nobody on call', { exact: true })).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
+		});
+
+		it('keeps a birth on the list while another hour of it is still uncovered', async () => {
+			await choose('Morgan Grier', 'Nobody on call tonight');
+			await testPage.getByRole('button', { name: 'Fill the gap' }).click();
+
+			await expect.element(testPage.getByText('Doula put on call.')).toBeVisible();
+			await expect.element(testPage.getByRole('heading', { name: 'Morgan Grier' })).toBeVisible();
+			await expect.element(needsYou().getByRole('link', { name: /Morgan Grier/ })).toBeVisible();
+		});
+
+		it('takes a birth off the list once nothing of it is uncovered', async () => {
+			await choose('Morgan Grier', 'Nobody on call tonight');
+			const before = apiFetchWithSession.getMockImplementation()!;
+			const covered = { ...tonightRoster, windows: tonightRoster.windows.map((window) => ({ ...window, uncovered: false, tonight: undefined, unstaffedDays: [] })) };
+			apiFetchWithSession.mockImplementation((path: string) =>
+				path.includes('/on-call') ? Promise.resolve(jsonResponse(covered)) : before(path)
+			);
+			await testPage.getByRole('button', { name: 'Fill the gap' }).click();
+
+			await expect.element(testPage.getByText('Doula put on call.')).toBeVisible();
+			expect(needsYou().getByRole('link', { name: /Morgan Grier/ }).elements()).toHaveLength(0);
 		});
 
 		it('names a birth with no Doula and links to its offers', async () => {

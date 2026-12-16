@@ -1,7 +1,7 @@
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { loadPracticeContracts, type ContractListItem } from './contract.js';
-import { formatCalendarDayThisYear, formatCalendarWeekdayDay, formatScheduledVisit, weeksAlong } from './dates.js';
+import { formatCalendarDayNear, formatCalendarWeekdayDay, formatScheduledVisit, weeksAlong } from './dates.js';
 import type { NoDoulaItem } from './practiceLanding.js';
 import type { PendingRequestItem } from './engagementRequest.js';
 import type { ConsultationRequestItem } from './consultationRequest.js';
@@ -129,7 +129,7 @@ The weeks along and the due day, as one short line under a Client's name: "37 we
 export function dueLine(dueDate: string | null | undefined, timeZone: string, now: Date): string | undefined {
 	if (!dueDate) return undefined;
 	const weeks = weeksAlong(dueDate, timeZone, now);
-	const due = formatCalendarDayThisYear(dueDate, timeZone, now);
+	const due = formatCalendarDayNear(dueDate, timeZone, now);
 	return weeks === undefined || weeks > LAST_PREGNANCY_WEEK ? `Due ${due}` : `${plural(weeks, 'week', 'weeks')}, due ${due}`;
 }
 
