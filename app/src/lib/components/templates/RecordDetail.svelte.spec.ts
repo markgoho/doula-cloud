@@ -911,6 +911,39 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3540)', () => {
 		await expect.element(page.getByRole('link', { name: 'Contract, signed' })).toHaveFocus();
 	});
 
+	it('draws a section\'s aside beside its heading, on the page only', async () => {
+		const aside = createRawSnippet(() => ({ render: () => '<a href="#all">All messages</a>' }));
+		await pageSetup({}, {
+			sections: [
+				{ heading: 'Messages', content: textSnippet('Two messages'), isHome: true, aside },
+				{ heading: 'Contract', content: textSnippet('Signed Oct 20'), aside }
+			]
+		});
+
+		await expect.element(page.getByRole('link', { name: 'All messages' })).toBeVisible();
+		expect(page.getByRole('link', { name: 'All messages' }).elements()).toHaveLength(1);
+	});
+
+	it('lets a home section run the width of the main column', async () => {
+		await page.viewport(1600, 900);
+		const { container } = await pageSetup({ picked: 'messages' });
+
+		const home = container.querySelector(':scope section[data-home] > stack-l')!;
+		const child = home.firstElementChild!.getBoundingClientRect().width;
+		expect(child).toBeCloseTo(home.getBoundingClientRect().width, 0);
+	});
+
+	it('opens More to hand focus back to a card link behind it', async () => {
+		const quietCard = createRawSnippet(() => ({
+			render: () => '<ul><li><details><summary>More</summary><a href="#contract">Contract, signed</a></details></li></ul>'
+		}));
+		const screen = await pageSetup({ card: quietCard });
+		await screen.rerender({ recordPage: { card: quietCard, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'], picked: 'contract' } });
+		await screen.rerender({ recordPage: { card: quietCard, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'] } });
+
+		await expect.element(page.getByRole('link', { name: 'Contract, signed' })).toHaveFocus();
+	});
+
 	it('holds the card and the home headings as bars while loading, so nothing moves when they land', async () => {
 		const { container } = await pageSetup({}, { read: { status: 'loading', label: 'Loading the record' }, title: '' });
 

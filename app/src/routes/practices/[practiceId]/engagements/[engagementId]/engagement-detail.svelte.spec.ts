@@ -536,7 +536,7 @@ describe('a birth Engagement with no due date (#2118)', () => {
 		await testPage.getByRole('button', { name: 'Save the due date' }).click();
 
 		await expect.element(testPage.getByText('The due date is now Mar 15, 2027.')).toBeVisible();
-		await expect.element(statusLine().getByText('Mar 15, 2027', { exact: true })).toBeVisible();
+		await expect.element(statusLine().getByText(/due Mar 15/)).toBeVisible();
 		await expect.element(statusLine().getByRole('button', { name: 'Change' }).first()).toBeVisible();
 		expect(callsTo('/due-date').at(-1)?.[1]).toEqual({
 			method: 'PUT',
@@ -603,7 +603,7 @@ describe("the due date's Change (#2013)", () => {
 		await testPage.getByRole('button', { name: 'Save the due date' }).click();
 
 		await expect.element(testPage.getByText('The due date is now Mar 15, 2027.')).toBeVisible();
-		await expect.element(statusLine().getByText('Mar 15, 2027', { exact: true })).toBeVisible();
+		await expect.element(statusLine().getByText(/due Mar 15/)).toBeVisible();
 		await expect.element(dueDateGroup()).not.toBeInTheDocument();
 		expect(callsTo('/due-date').at(-1)?.[1]).toEqual({
 			method: 'PUT',
@@ -2402,27 +2402,30 @@ describe('the order of the sections (#2146)', () => {
 		await setupWithContract(() => respondFromFixture(), fixtureDetail, ownerSession);
 		// Offers and Doula fees are an Owner's or an Admin's, drawn once
 		// each read lands.
+		await openMore();
 		await expect.element(testPage.getByRole('link', { name: /^Doula fees/ })).toBeVisible();
 
-		const headings = testPage
+		const addresses = testPage
 			.getByRole('complementary', { name: 'Facts' })
 			.getByRole('link')
 			.all()
-			.map((row) => row.element().textContent.trim().split(',', 1)[0]);
-		expect(headings.filter((name) => !/^(\(|Client record)/.test(name))).toEqual([
-			'Visits',
-			'Invoices',
-			'Contract',
-			'Birth Plan',
-			'Care Plan',
-			'Payer',
-			'Superbills',
-			'Claims',
-			'Offers',
-			'Doula fees',
-			'Birth outcome',
-			'On call',
-			'Details'
+			.map((row) => row.element().getAttribute('href'))
+			.filter((href) => href?.startsWith('#'));
+		// What says nothing ("Visits, none scheduled", "Offers, none open") follows what does, behind More.
+		expect(addresses).toEqual([
+			'#invoices',
+			'#contract',
+			'#birth-plan',
+			'#care-plan',
+			'#payer',
+			'#superbills',
+			'#claims',
+			'#doula-fees',
+			'#birth-outcome',
+			'#on-call',
+			'#visits',
+			'#offers',
+			'#details'
 		]);
 	});
 });
@@ -4634,8 +4637,8 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
 
 		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Invoices, could not be read' })).toBeVisible();
-		expect(testPage.getByRole('link', { name: /^Invoices, \$/ }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('link', { name: /^Invoices.*could not be read/i })).toBeVisible();
+		expect(testPage.getByRole('link', { name: /^Invoices.*\$/ }).elements()).toHaveLength(0);
 	});
 
 	it('reads and lists the Invoices for an Owner, with no contractor line', async () => {
@@ -4950,7 +4953,7 @@ describe('the Messages section (#2004)', () => {
 
 		// The newest Message is the thread's own bubble, under the state line (#2755).
 		await expect.element(messagesSection().getByText('Thursday works. See you at 2.')).toBeVisible();
-		await expect.element(messagesSection().getByText(/^Unanswered since/)).toBeVisible();
+		expect(messagesSection().getByText(/^Unanswered since/).elements()).toHaveLength(0);
 	});
 
 	it('reads the thread when Messages is picked after another line', async () => {
@@ -5512,6 +5515,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			path.includes('/visits') ? Promise.resolve(jsonResponse({ items: [], hasMore: false })) : undefined
 		);
 
+		await openMore();
 		await expect.element(line(/^Visits/)).toBeVisible();
 	});
 
@@ -5546,8 +5550,8 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			path.includes('/visits') ? Promise.resolve(jsonResponse('down', 500)) : undefined
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'Visits, could not be read' })).toBeVisible();
-		expect(testPage.getByRole('link', { name: /^Visits, Next / }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('link', { name: /^Visits.*could not be read/i })).toBeVisible();
+		expect(testPage.getByRole('link', { name: /^Visits.*Next / }).elements()).toHaveLength(0);
 	});
 
 	it('says what is owed and when it is due, in the neutral way', async () => {
@@ -5588,7 +5592,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		);
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Invoices, $400.00 overdue since Nov 1, 2020' }))
+			.element(testPage.getByRole('link', { name: /^Invoices.*\$400\.00 overdue since Nov 1, 2020/ }))
 			.toBeVisible();
 		await openSection('Invoices');
 		await expect.element(testPage.getByRole('region', { name: 'Invoices', exact: true }).getByText('$400.00 overdue since Nov 1, 2020')).toBeVisible();
@@ -5619,8 +5623,8 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			path.endsWith('/contract/invoices') ? Promise.resolve(jsonResponse('down', 500)) : undefined
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'Invoices, could not be read' })).toBeVisible();
-		expect(testPage.getByRole('link', { name: /^Invoices, \$/ }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('link', { name: /^Invoices.*could not be read/i })).toBeVisible();
+		expect(testPage.getByRole('link', { name: /^Invoices.*\$/ }).elements()).toHaveLength(0);
 	});
 
 	it('draws no Owed fact for a contractor, whose Invoices carry no money', async () => {
@@ -5631,7 +5635,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		});
 
 		await expect.element(line(/^Visits/)).toBeVisible();
-		expect(testPage.getByRole('link', { name: /^Invoices, .*\$/ }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: /^Invoices.*\$/ }).elements()).toHaveLength(0);
 	});
 
 	it("draws the Client's phone and email in Details as links, and the invitation to sign in in the Client sign-in row", async () => {
@@ -5697,15 +5701,13 @@ describe("the record's section states and failures (#2755)", () => {
 
 		await openSection('Messages');
 		const messages = testPage.getByRole('region', { name: 'Messages', exact: true });
-		await expect.element(messages.getByText(/^Unanswered since/)).toBeVisible();
-		expect(messages.getByText(/^Latest: /).elements()).toHaveLength(0);
-		expect(messages.getByText(/^Thread message \d$/).elements()).toHaveLength(3);
-		await expect.element(messages.getByText(/^Unanswered since [A-Z][a-z]{2} [A-Z][a-z]{2} \d+, (\d{4}, )?\d+:\d{2}(am|pm)\.$/)).toBeVisible();
+		await expect.element(messages.getByText('Thread message 7')).toBeVisible();
+		expect(messages.getByText(/^Thread message \d$/).elements()).toHaveLength(2);
 
-		await messages.getByRole('button', { name: 'Show earlier Messages' }).click();
+		await messages.getByRole('button', { name: 'All messages' }).click();
 
 		expect(messages.getByText(/^Thread message \d$/).elements()).toHaveLength(7);
-		expect(messages.getByRole('button', { name: 'Show earlier Messages' }).elements()).toHaveLength(0);
+		expect(messages.getByRole('button', { name: 'All messages' }).elements()).toHaveLength(0);
 	});
 
 	it('says a thread is answered when the newest Message is the Practice’s', async () => {
@@ -5716,13 +5718,18 @@ describe("the record's section states and failures (#2755)", () => {
 		);
 
 		await openSection('Messages');
-		await expect
-			.element(testPage.getByRole('region', { name: 'Messages', exact: true }).getByText(/^.+ answered .+\.$/))
-			.toBeVisible();
+		const messages = testPage.getByRole('region', { name: 'Messages', exact: true });
+		await expect.element(messages.getByText('Thread message 2')).toBeVisible();
+		expect(messages.getByText(/^Unanswered since/).elements()).toHaveLength(0);
 	});
 
 	it('makes each Activity kind a real link in the address, and follows it with a navigation that keeps scroll and focus', async () => {
-		await renderWithFixtureResponder();
+		const respond = toApiResponder(fixture);
+		const withNextPage = async (path: string) => {
+			const response = await respond(path);
+			return jsonResponse({ ...((await response.json()) as object), hasMore: true });
+		};
+		await renderWithFixtureResponder((path, init) => (!init && /\/activity(\?|$)/.test(path) ? withNextPage(path) : undefined));
 		await openSection('Activity');
 		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
 
@@ -5809,6 +5816,7 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 	it('says the number on the Details line, and calls it from inside Details', async () => {
 		await renderWithFixtureResponder(clientRead('585-555-0142'));
 
+		await openMore();
 		await expect
 			.element(testPage.getByRole('link', { name: /^Details/ }))
 			.toHaveAttribute('href', '#details');
@@ -5845,6 +5853,7 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 	it('says no phone was given on the Details line when no number is on file', async () => {
 		await renderWithFixtureResponder(clientRead(undefined));
 
+		await openMore();
 		const link = testPage.getByRole('link', { name: /^Details/ });
 		await expect.element(link).toHaveAttribute('href', '#details');
 	});
@@ -6075,7 +6084,12 @@ describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
 	});
 });
 
-const line = (name: RegExp) => testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name });
+const card = () => testPage.getByRole('complementary', { name: 'Facts' });
+const line = (name: RegExp) => card().getByRole('link', { name });
+const openMore = async () => {
+	await expect.element(card().getByRole('link').first()).toBeVisible();
+	await card().getByText('More', { exact: true }).click();
+};
 
 describe('the section list (#3022)', () => {
 	beforeEach(() => {
@@ -6085,6 +6099,7 @@ describe('the section list (#3022)', () => {
 	it('names an unflagged line by its section alone', async () => {
 		await renderWithFixtureResponder();
 
+		await openMore();
 		await expect.element(line(/^Details/)).toBeVisible();
 		await expect.element(line(/^Care Plan/)).toBeVisible();
 	});

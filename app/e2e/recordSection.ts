@@ -12,7 +12,9 @@ export async function openSection(page: Page, name: string) {
 	const card = page.getByRole('complementary', { name: 'Facts' });
 	await expect(card.getByRole('link').first()).toBeVisible();
 	const row = card.locator(`a[href="#${id}"]`);
-	if ((await row.count()) > 0) await row.click();
-	else await page.evaluate((hash) => (location.hash = hash), id);
+	if ((await row.count()) > 0) {
+		if (!(await row.isVisible())) await card.locator('summary').click();
+		await row.click();
+	} else await page.evaluate((hash) => (location.hash = hash), id);
 	await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeFocused();
 }

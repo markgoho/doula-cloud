@@ -60,10 +60,11 @@
 	import type { PageData } from './$types';
 	import { stampText } from '#lib/stamp.js';
 	import { landOnSection } from '#lib/landOnRow.js';
-	import { answeredText, firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
+	import { firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
 	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
+	import { isSearchShown } from '#lib/listSearch.js';
 	import { actorWords } from '#lib/actorWords.js';
-	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatScheduledVisit, scheduledVisitParts } from '#lib/dates.js';
+	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, scheduledVisitParts } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { callHref, formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
@@ -111,6 +112,9 @@
 	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 	import CarePlanPane from './CarePlanPane.svelte';
 	import OnCallPane from './OnCallPane.svelte';
+	import OnCallGap from './OnCallGap.svelte';
+	import { gapCover } from './onCallGap.js';
+	import { cardRowWords } from './cardRows.js';
 	import VisitsPane from './VisitsPane.svelte';
 	import ContractForm from '#lib/components/molecules/ContractForm.svelte';
 	import EarlierContracts from '#lib/components/molecules/EarlierContracts.svelte';
@@ -563,9 +567,10 @@
 	// work at her own Practice, and the ledger below records it.
 	const selfAttach = new SectionState<void>(undefined);
 	let selfAttachedMessage = $state('');
+	let coverMessage = $state('');
+	const savedMessage = $derived(selfAttachedMessage || dueChangedMessage || statusChangedMessage || coverMessage);
 
 	let savedRegion = $state<HTMLElement>();
-	const savedMessage = $derived(selfAttachedMessage || dueChangedMessage || statusChangedMessage);
 	// A closing dialog gives focus back to its opener; the saved Notice takes it a tick later.
 	$effect(() => {
 		if (!savedMessage || !savedRegion) return;
@@ -789,10 +794,8 @@
 	const isInviteLeadMerged = $derived(Boolean(messageBlock) && hasNeverInvitedClient && hasClientEmailOnFile && messages.length === 0);
 	let messagesCursor = $state('');
 	let isMessagesHasMore = $state(false);
-	// #3031: from the last Message a Staff member sent, so the Client's are
-	// read with what they answer, and never fewer than three; the rest in
-	// place on request.
-	const SHOWN_MESSAGES = 3;
+	// From the last Message a Staff member sent, so the Client's are read with what they answer; the rest in place on request.
+	const SHOWN_MESSAGES = 1;
 	let isEarlierMessagesShown = $state(false);
 	// Read when the thread loads, so a send adds to the bottom and takes nothing from the top.
 	let firstShownMessageId = $state<string>();
@@ -1871,7 +1874,7 @@ if (contractBilling) {
 	// already makes, so nothing is asked for twice and a save re-words its line.
 	const readOf = (error: string, isSettled: boolean): ReadStatus =>
 		error ? 'failed' : (isSettled ? 'ready' : 'loading');
-	const formatDay = (day: string) => formatCalendarDayThisYear(day, timeZone);
+	const formatDay = (day: string) => formatCalendarDayNear(day, timeZone);
 	const formatInstantDay = (instant: string) => formatDay(dayIn(new Date(instant), timeZone));
 	const formatVisitDay = (instant: string) => formatCalendarWeekdayDay(dayIn(new Date(instant), timeZone), timeZone);
 
@@ -1999,24 +2002,47 @@ if (contractBilling) {
 	const isMultiDoula = $derived(hasDoulaChoice(data.session));
 
 	// The record's page (ADR-0077): what needs an answer, then On call, then Activity. Every other section is a pane, reached from the card.
-	const homeHeadings = $derived.by((): SectionHeading[] => {
+	const cover = $derived(onCall ? gapCover(onCall, timeZone, todayInZone, onCallNow) : undefined);
+	const isGapLed = $derived.by(() => {
 		const onCallState = lineStates['On call'];
 		const isGap = !('pending' in onCallState) && onCallState.tone === 'warning';
 		const isOnCallShown = !isOnCallLineOnly && orderedHeadings.includes('On call');
-		const answers: SectionHeading[] = isGap && isOnCallShown ? ['On call', 'Messages'] : ['Messages', ...(isOnCallShown ? ['On call' as const] : [])];
-		return [...answers, 'Activity'];
+		return isGap && isOnCallShown && (onCall === undefined || cover !== undefined);
 	});
-	const orderedSections = $derived(
-		[...homeHeadings, ...orderedHeadings.filter((heading) => !homeHeadings.includes(heading))].map((heading) => ({
-			heading,
+	const GAP_HEADING = 'Nobody on call';
+	const NO_DOULA_HEADING = 'No Doula';
+	const gapHeading = $derived(attachedDoulas.length === 0 ? NO_DOULA_HEADING : GAP_HEADING);
+	const homeHeadings = $derived.by((): SectionHeading[] => {
+		const isOnCallShown = !isOnCallLineOnly && orderedHeadings.includes('On call');
+		return ['Messages', ...(isOnCallShown ? ['On call' as const] : []), 'Activity'];
+	});
+	const orderedSections = $derived([
+		...(isGapLed
+			? [{ heading: gapHeading, content: gapSection, isHome: true, aside: gapAside }]
+			: []),
+		...[...homeHeadings, ...orderedHeadings.filter((heading) => !homeHeadings.includes(heading))].map((heading) => ({
+			heading: heading as string,
 			content: sectionContent[heading](),
 			icon: SECTION_ICONS[heading],
 			state: lineStates[heading],
 			isHome: homeHeadings.includes(heading),
+			...(heading === 'Messages' && { aside: messagesAside }),
 			...(ENTRY_SECTIONS.has(heading) && { width: 'entries' as const }),
 			...(CARD_SECTIONS.has(heading) && { capsCards: true })
 		}))
-	);
+	]);
+
+	async function handleCoverDone(message: string) {
+		coverMessage = message;
+		await Promise.all([loadOnCall(), loadActivity(), refreshWhoIsOn()]);
+	}
+
+	const recordDescription = $derived.by(() => {
+		const dueDay = displayDueDate && birthOutcome.birthOutcome === undefined ? displayDueDate : undefined;
+		const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined;
+		if (!dueDay) return '';
+		return weeks === undefined ? `Due ${formatCalendarDayNear(dueDay, timeZone)}` : `${weeks} weeks, due ${formatCalendarDayNear(dueDay, timeZone)}`;
+	});
 
 	const CARD_ORDER: readonly SectionHeading[] = [
 		'Visits',
@@ -2033,9 +2059,6 @@ if (contractBilling) {
 		'On call',
 		'Details'
 	];
-	function lowerFirst(words: string): string {
-		return words.charAt(0).toLowerCase() + words.slice(1);
-	}
 	const cardRows = $derived.by((): RecordFact[] => {
 		const rows: RecordFact[] = [];
 		for (const heading of CARD_ORDER) {
@@ -2044,12 +2067,12 @@ if (contractBilling) {
 			if (heading === 'Birth Plan' && !detail.hasBirthPlan && !birthPlanOffer.offersBirthPlanToStart) continue;
 			const state = lineStates[heading];
 			const isPending = 'pending' in state;
-			const words = isPending ? undefined : (state.label ?? state.words);
-			if (words === 'None yet' && (heading === 'Superbills' || heading === 'Claims')) continue;
+			const { value, isQuiet } = cardRowWords(heading, state);
 			rows.push({
 				label: heading,
 				icon: SECTION_ICONS[heading],
-				value: words === undefined ? heading : `${heading}, ${lowerFirst(words)}`,
+				value,
+				isQuiet,
 				href: `#${sectionId(heading)}`,
 				...(!isPending && state.tone === 'warning' && { tone: 'attention' as const }),
 				...(!isPending && state.tone === 'error' && { tone: 'overdue' as const })
@@ -2212,6 +2235,14 @@ if (contractBilling) {
 		const hasHiddenOnPage = shownMessages.length < messages.length;
 		isEarlierMessagesShown = true;
 		if (!hasHiddenOnPage) await handleLoadOlderMessages();
+	}
+
+	// Focus goes to the first Message it brings in, so a keyboard or screen-reader reader carries on from there.
+	async function showAllMessages() {
+		const firstBefore = shownMessages[0]?.messageId;
+		await handleShowEarlierMessages();
+		await tick();
+		if (shownMessages[0]?.messageId !== firstBefore) document.querySelector<HTMLElement>('#messages li.message')?.focus();
 	}
 
 	// Throws on a refusal; MessageThread shows it against its field.
@@ -2601,11 +2632,11 @@ if (contractBilling) {
 	<span class="under-title">
 		<span id={FACT_DUE_ID}>
 			{#if dueDay && weeks !== undefined}
-				{weeks} weeks, due <time datetime={dueDay}>{formatCalendarDayThisYear(dueDay, timeZone)}</time>
+				{weeks} weeks, due <time datetime={dueDay}>{formatCalendarDayNear(dueDay, timeZone)}</time>
 			{:else if dueDay}
-				Due <time datetime={dueDay}>{formatCalendarDayThisYear(dueDay, timeZone)}</time>
+				Due <time datetime={dueDay}>{formatCalendarDayNear(dueDay, timeZone)}</time>
 			{:else if bornOn}
-				Born <time datetime={bornOn}>{formatCalendarDayThisYear(bornOn, timeZone)}</time>, {formatPostpartum(bornOn, timeZone)}
+				Born <time datetime={bornOn}>{formatCalendarDayNear(bornOn, timeZone)}</time>, {formatPostpartum(bornOn, timeZone)}
 			{:else if canChangeDue}
 				No due date
 			{:else if birthOutcome.birthOutcome !== 'loss'}
@@ -2626,17 +2657,18 @@ if (contractBilling) {
 		arrangement="card"
 		facts={[
 			...(endedOn && birthOutcome.birthOutcome === 'loss'
-				? [{ label: 'Pregnancy ended', icon: 'bookmark-simple' as const, value: `Pregnancy ended ${formatCalendarDayThisYear(endedOn, timeZone)}`, href: '#birth-outcome' }]
+				? [{ label: 'Pregnancy ended', icon: 'bookmark-simple' as const, value: `Pregnancy ended ${formatCalendarDayNear(endedOn, timeZone)}`, href: '#birth-outcome' }]
 				: []),
 			...(callNumber && callAddress ? [{ label: 'Phone', icon: 'phone-call' as const, value: callNumber, href: callAddress }] : []),
 			...(hasPhaseActs || (displayStatus !== 'active' && displayStatus !== '')
-				? [{ label: 'Care', labelId: FACT_PHASE_ID, icon: 'hand-heart' as const, value: engagementStatusText(displayStatus), ...(hasPhaseActs && { acts: phaseActs as Snippet }) }]
+				? [{ label: 'Care', labelId: FACT_PHASE_ID, icon: 'hand-heart' as const, value: engagementStatusText(displayStatus), isQuiet: !hasPhaseActs && (displayStatus === 'active' || displayStatus === ''), ...(hasPhaseActs && { acts: phaseActs as Snippet }) }]
 				: []),
 			...(doulaFacts.length > 0
 				? doulaFacts.map((doula, index) => ({
 						label: `Doula ${doula.name}`,
 						...(index === doulaFacts.length - 1 && { labelId: FACT_DOULAS_ID }),
 						avatar: { name: doula.name, personId: isMultiDoula ? doula.staffId : undefined },
+						isQuiet: !isMultiDoula && (index < doulaFacts.length - 1 || !doulaActs_),
 						value: doula.name,
 						...(index === doulaFacts.length - 1 && doulaActs_ && { acts: doulaActs_ })
 					}))
@@ -3147,15 +3179,6 @@ if (contractBilling) {
 		<Skeleton label="Loading the Messages" />
 	{:else if messagesLoad.error}
 		{@render loadFailure('the Messages', loadMessages)}
-	{:else if messages.length > 0}
-		{@const since = unansweredSince(messages)}
-		<p class="state-line" class:warning={!!since}>
-			{#if since}
-				<Icon name="warning" size={16} />Unanswered since {formatScheduledVisit(since, timeZone)}.
-			{:else}
-				{answeredText(messages, callerStaffId, timeZone)}
-			{/if}
-		</p>
 	{/if}
 	{#if messagesLoad.hasSettled && !messagesLoad.error && isInviteLeadMerged}
 		<EmptyState
@@ -3168,16 +3191,15 @@ if (contractBilling) {
 		{timeZone}
 		messages={shownMessages}
 		error={messagesError}
-		hasMore={hasEarlierMessages}
+		hasMore={false}
 		isLoadingOlder={isLoadingOlderMessages}
 		onLoadOlder={handleShowEarlierMessages}
-		earlierLabel="Show earlier Messages"
 		onSend={sendThreadMessage}
 		onDownloadAttachment={handleDownloadAttachment}
 		{attachmentPreviewURLs}
 		ownSide="staff"
 		replyLabel={`Message ${detail.clientName.split(' ', 1)[0]}`}
-		emptyMessage="No Messages yet."
+		emptyMessage=""
 		{composeRequest}
 		landsOnNewest={false}
 		cannotSendReason={messageBlock}
@@ -3206,9 +3228,13 @@ if (contractBilling) {
 	<OnCallPane
 		session={data.session}
 		{reference}
+		clientName={detail.clientDisplayName}
+		clientId={detail.clientId}
+		dueDate={displayDueDate}
+		description={recordDescription}
+		isSolo={!isMultiDoula}
 		{onCall}
 		{onCallError}
-		{isOnCallEnded}
 		{todayInZone}
 		now={onCallNow}
 		{isAttachQuestion}
@@ -3219,10 +3245,39 @@ if (contractBilling) {
 		{loadOnCall}
 		{loadActivity}
 		onPutDoulaOn={focusDoulaChange}
+		onFilled={handleCoverDone}
 		onGiveDueDate={() => openAct('due')}
 		canGiveDueDate={canWriteFact}
 		isDoulaWanted={displayStatus !== 'completed' && detail.canAddDoulas && attachedDoulas.length === 0}
 	/>
+{/snippet}
+
+{#snippet gapSection()}
+	{#if onCall && cover}
+		<OnCallGap
+			session={data.session}
+			{reference}
+			clientName={detail.clientDisplayName}
+			dueDate={displayDueDate}
+			description={recordDescription}
+			{onCall}
+			{cover}
+			now={onCallNow}
+			onDone={handleCoverDone}
+		/>
+	{:else if !onCall}
+		<Skeleton variant="row" lines={2} label="Loading who is on call" />
+	{/if}
+{/snippet}
+
+{#snippet gapAside()}
+	{#if cover}<span class="gap-when">{cover.when}</span>{/if}
+{/snippet}
+
+{#snippet messagesAside()}
+	{#if hasEarlierMessages}
+		<Button label="All messages" variant="link" onClick={showAllMessages} />
+	{/if}
 {/snippet}
 
 {#snippet birthOutcomeSection()}
@@ -3245,14 +3300,16 @@ if (contractBilling) {
 	<stack-l space="var(--space-4)">
 		<ActivityLog
 			{timeZone}
-			kinds={{
+			kinds={isSearchShown({ count: activity.items.length, hasNextPage: activity.hasMore, isSearching: activityKind !== '' })
+				? {
 				current: activityKind,
 				options: ACTIVITY_KINDS.map((option) => ({ kind: option.kind, label: option.label, href: activityKindHref(option.kind) })),
 				onPick: (kind, event) => {
 					event.preventDefault();
 					void goto(activityKindHref(kind as ActivityKind), { reset: false });
 				}
-			}}
+					}
+				: undefined}
 			lines={isActivityReady
 				? shownActivity.map((row) => ({
 						at: row.createdAt,
@@ -3329,6 +3386,11 @@ if (contractBilling) {
 		gap: 0 var(--space-3);
 		color: var(--color-on-surface-variant);
 		font-weight: var(--font-weight-normal);
+	}
+
+	.gap-when {
+		color: var(--color-warning);
+		font-weight: var(--font-weight-semibold);
 	}
 
 	.fee-note {
@@ -3497,10 +3559,6 @@ if (contractBilling) {
 
 	.state-line.overdue {
 		color: var(--color-error);
-	}
-
-	.state-line.warning {
-		color: var(--color-warning);
 	}
 
 	/* The width rule (design call, section 1): the thread, prose and the

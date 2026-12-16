@@ -72,6 +72,11 @@
 		 * `Button` per move, each naming what it does.
 		 */
 		acts?: Snippet;
+		/**
+		 * A fact that says nothing yet ("none open", "not recorded"), kept behind
+		 * one "More" in a card. A toned fact is never quiet.
+		 */
+		isQuiet?: boolean;
 	}
 </script>
 
@@ -106,45 +111,60 @@
 	}
 
 	let { facts, arrangement = 'row', minLines, isPacked = false }: Properties = $props();
+	const main = $derived(arrangement === 'card' ? facts.filter((fact) => !fact.isQuiet) : facts);
+	const quiet = $derived(arrangement === 'card' ? facts.filter((fact) => fact.isQuiet) : []);
 </script>
 
+{#snippet cell(fact: RecordFact)}
+		{@const isLed = Boolean(fact.icon || fact.lead || fact.avatar)}
+		<div
+			class="fact"
+			class:attention={fact.tone === 'attention'}
+			class:overdue={fact.tone === 'overdue'}
+			class:grows={fact.isGrowing && !fact.names}
+			class:wide={fact.isWide}
+			class:names={fact.names}
+			class:led={isLed}
+		>
+			<dt id={fact.labelId} class:visually-hidden={isLed}>{fact.label}</dt>
+			<dd class:with-acts={fact.acts || isLed}>
+				{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'light'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{:else if fact.avatar}<span class="lead"><Avatar firstName={fact.avatar.name.split(' ', 1).join('')} lastName={fact.avatar.name.split(' ').slice(1).join(' ')} personId={fact.avatar.personId} /></span>{/if}{#if fact.rich}
+					{@render fact.rich()}
+				{:else if fact.names}
+					<span>{#each fact.names as name, index (index)}<span class="name">{name}</span>{#if index < fact.names.length - 1}<span>,&#32;</span>{/if}{/each}</span>
+				{:else if fact.href}
+					<Link
+						href={fact.href}
+						label={String(fact.value)}
+						ariaLabel={String(fact.value).toLowerCase().includes(fact.label.toLowerCase()) ? undefined : `${fact.label}: ${fact.value}`}
+					/>
+				{:else if fact.datetime}
+					<span><time datetime={fact.datetime}>{fact.value}</time>{#if fact.more}<span class="more">{fact.more}</span>{/if}</span>
+				{:else}
+					<span>{fact.value}{#if fact.more}<span class="more">{fact.more}</span>{/if}</span>
+				{/if}
+				{#if fact.acts}{@render fact.acts()}{/if}
+			</dd>
+		</div>
+{/snippet}
+
 <div class="facts {arrangement}" class:packed={isPacked} style:--fact-lines={minLines}>
-	<dl class:compact={facts.every((fact) => fact.icon || fact.lead || fact.avatar)}>
-		{#each facts as fact, index (`${index}:${fact.label}`)}
-			{@const isLed = Boolean(fact.icon || fact.lead || fact.avatar)}
-			<div
-				class="fact"
-				class:attention={fact.tone === 'attention'}
-				class:overdue={fact.tone === 'overdue'}
-				class:grows={fact.isGrowing && !fact.names}
-				class:wide={fact.isWide}
-				class:names={fact.names}
-				class:led={isLed}
-			>
-				<dt id={fact.labelId} class:visually-hidden={isLed}>{fact.label}</dt>
-				<dd class:with-acts={fact.acts || isLed}>
-					{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'light'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{:else if fact.avatar}<span class="lead"><Avatar firstName={fact.avatar.name.split(' ', 1).join('')} lastName={fact.avatar.name.split(' ').slice(1).join(' ')} personId={fact.avatar.personId} /></span>{/if}{#if fact.rich}
-						{@render fact.rich()}
-					{:else if fact.names}
-						<span>{#each fact.names as name, index (index)}<span class="name">{name}</span>{#if index < fact.names.length - 1}<span>,&#32;</span>{/if}{/each}</span>
-					{:else if fact.href}
-						<Link
-							href={fact.href}
-							label={String(fact.value)}
-							ariaLabel={String(fact.value).toLowerCase().includes(fact.label.toLowerCase()) ? undefined : `${fact.label}: ${fact.value}`}
-						/>
-					{:else if fact.datetime}
-						<span><time datetime={fact.datetime}>{fact.value}</time>{#if fact.more}<span class="more">{fact.more}</span>{/if}</span>
-					{:else}
-						<span>{fact.value}{#if fact.more}<span class="more">{fact.more}</span>{/if}</span>
-					{/if}
-					{#if fact.acts}{@render fact.acts()}{/if}
-				</dd>
-			</div>
+	<dl class:compact={main.every((fact) => fact.icon || fact.lead || fact.avatar)}>
+		{#each main as fact, index (`${index}:${fact.label}`)}
+			{@render cell(fact)}
 		{/each}
 	</dl>
+	{#if quiet.length > 0}
+		<details class="more-facts">
+			<summary>More</summary>
+			<dl class:compact={quiet.every((fact) => fact.icon || fact.lead || fact.avatar)}>
+				{#each quiet as fact, index (`${index}:${fact.label}`)}
+					{@render cell(fact)}
+				{/each}
+			</dl>
+		</details>
+	{/if}
 </div>
-
 <style>
 	.facts {
 		--outer-text-size: var(--text-body-size);
@@ -205,6 +225,31 @@
 
 	.card dl.compact {
 		gap: var(--space-1);
+	}
+
+	/* A link in the card is ink and underlined, so mulberry is not on every line. */
+	.card dd :global(a) {
+		color: var(--color-on-surface);
+		text-decoration: underline;
+		text-underline-offset: var(--link-underline-offset);
+	}
+
+	.card .more-facts {
+		margin-block-start: var(--space-1);
+	}
+
+	.card .more-facts summary {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--hit-target-min);
+		color: var(--color-on-surface-variant);
+		font-weight: var(--font-weight-medium);
+		cursor: pointer;
+	}
+
+	.card .more-facts summary:focus-visible {
+		outline: var(--focus-ring-width) solid var(--color-primary);
+		outline-offset: var(--focus-ring-offset);
 	}
 
 	.card .fact.led {
