@@ -37,4 +37,8 @@ describe('the cascade layer order', () => {
 	it('is the same list in the ops app.html', () => {
 		expect(layerOrderIn('../../../../ops/src/app.html')).toEqual(layerOrderIn('./layers.css'));
 	});
+
+	it('is the same list in the site app.html', () => {
+		expect(layerOrderIn('../../../../site/src/app.html')).toEqual(layerOrderIn('./layers.css'));
+	});
 });

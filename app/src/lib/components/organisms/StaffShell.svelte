@@ -245,9 +245,7 @@
 						{accountHref}
 						onOpenFeedback={onOpenFeedback && openFeedbackFromMore}
 						{signOut}
-						named
-						direction="up"
-						align="start"
+						inline
 					/>
 				</div>
 			</div>

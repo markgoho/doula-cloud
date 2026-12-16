@@ -168,7 +168,43 @@ describe('StaffShell, narrow', () => {
 		for (const label of ['Invoices', 'Contracts', 'Staff', 'Credits', 'Settings']) {
 			await expect.element(more.getByRole('link', { name: label })).toBeVisible();
 		}
-		await expect.element(more.getByRole('button', { name: 'Your account, Mark Goho' })).toBeVisible();
+	});
+
+	it.each([
+		['one Practice', [PRACTICES[0]!]],
+		['several Practices', PRACTICES]
+	])('keeps Account, feedback and Sign out on screen in More, for %s', async (_name, practices) => {
+		const { signOut } = await setup({ viewport: [320, 640], practices, onOpenFeedback: vi.fn() });
+		await page.getByRole('button', { name: 'More' }).click();
+		const more = page.getByRole('dialog', { name: 'More' });
+
+		await expect.element(more.getByRole('button', { name: /^Your account/ })).not.toBeInTheDocument();
+		for (const row of [
+			more.getByRole('link', { name: 'Account' }),
+			more.getByRole('button', { name: 'Tell us what you think' }),
+			more.getByRole('button', { name: 'Sign out' })
+		]) {
+			await expect.element(row).toBeVisible();
+			const box = row.element().getBoundingClientRect();
+			expect(box.top).toBeGreaterThanOrEqual(0);
+			expect(box.bottom).toBeLessThanOrEqual(640);
+		}
+		await more.getByRole('button', { name: 'Sign out' }).click();
+		expect(signOut).toHaveBeenCalled();
+	});
+
+	it('opens the Practice switcher in More on screen', async () => {
+		await setup({ viewport: [320, 640] });
+		await page.getByRole('button', { name: 'More' }).click();
+		await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Riverside Doula Collective' }).click();
+
+		const other = page.getByRole('link', { name: /Finger Lakes Birth Support/ });
+		await expect.element(other).toBeVisible();
+		const box = other.element().getBoundingClientRect();
+		expect(box.top).toBeGreaterThanOrEqual(0);
+		expect(box.bottom).toBeLessThanOrEqual(640);
+		expect(box.left).toBeGreaterThanOrEqual(0);
+		expect(box.right).toBeLessThanOrEqual(320);
 	});
 
 	it('shuts More on Escape and hands focus back to it', async () => {
@@ -208,8 +244,7 @@ describe('StaffShell, narrow', () => {
 		await setup({ viewport: NARROW, onOpenFeedback });
 		await page.getByRole('button', { name: 'More' }).click();
 
-		await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Your account, Mark Goho' }).click();
-		await page.getByRole('button', { name: 'Tell us what you think' }).click();
+		await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Tell us what you think' }).click();
 
 		expect(onOpenFeedback).toHaveBeenCalled();
 		await expect.element(page.getByRole('dialog', { name: 'More' })).not.toBeInTheDocument();

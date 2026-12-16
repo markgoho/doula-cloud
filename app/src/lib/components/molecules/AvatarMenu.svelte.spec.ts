@@ -121,6 +121,38 @@ describe('AvatarMenu', () => {
 		await expect.element(page.getByRole('button')).not.toBeInTheDocument();
 	});
 
+	it('lays the person and the acts out as rows when inline, with no trigger', async () => {
+		const signOut = vi.fn<() => Promise<SignOutOutcome>>().mockResolvedValue({ ok: true });
+		const onOpenFeedback = vi.fn();
+		await render(AvatarMenu, {
+			firstName: 'Mark',
+			lastName: 'Goho',
+			email: 'mark@example.test',
+			accountHref: '/account',
+			onOpenFeedback,
+			signOut,
+			inline: true
+		});
+
+		await expect.element(page.getByRole('button', { name: /^Your account/ })).not.toBeInTheDocument();
+		await expect.element(page.getByText('Mark Goho')).toBeVisible();
+		await expect.element(page.getByText('mark@example.test')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
+		await page.getByRole('button', { name: 'Tell us what you think' }).click();
+		expect(onOpenFeedback).toHaveBeenCalled();
+		await page.getByRole('button', { name: 'Sign out' }).click();
+		expect(signOut).toHaveBeenCalled();
+	});
+
+	it('draws a first-name-only person inline without an address or Account', async () => {
+		const signOut = vi.fn<() => Promise<SignOutOutcome>>().mockResolvedValue({ ok: true });
+		await render(AvatarMenu, { firstName: 'Renata', signOut, inline: true });
+
+		await expect.element(page.getByText('Renata')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Account' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+	});
+
 	// The Client portal knows a Client by the one name she goes by, so it
 	// passes no last name (#1537): the name is that one word, with no
 	// stray space after it.

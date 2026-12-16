@@ -25,11 +25,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
-	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import NavLink from '#lib/components/atoms/NavLink.svelte';
 	import AvatarMenu from '#lib/components/molecules/AvatarMenu.svelte';
-	import SignOutButton from '#lib/components/molecules/SignOutButton.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import PortalFooter from '#lib/components/organisms/PortalFooter.svelte';
 	import { closeOnLinkPress } from '#lib/closeOnLinkPress.js';
@@ -83,6 +81,11 @@
 
 	let isMoreOpen = $state(false);
 
+	function openFeedbackFromMore() {
+		isMoreOpen = false;
+		onOpenFeedback?.();
+	}
+
 	const shutOnLinkPress = closeOnLinkPress<HTMLElement>(() => {
 		isMoreOpen = false;
 	});
@@ -96,42 +99,17 @@
 {/snippet}
 
 {#snippet account(isInDrawer: boolean)}
-	{#if isInDrawer}
-		{#if name}
-			<div class="who">
-				<Avatar firstName={person.first} lastName={person.last} size="sm" />
-				<span class="who-name">{name}</span>
-			</div>
-		{/if}
-		<div class="rows">
-			{#if accountHref}
-				<Link href={accountHref} label="Account" variant="menu" />
-			{/if}
-			{#if onOpenFeedback}
-				{@const open = onOpenFeedback}
-				<Button
-					label="Tell us what you think"
-					variant="menu"
-					onClick={() => {
-						isMoreOpen = false;
-						open();
-					}}
-				/>
-			{/if}
-			<SignOutButton {signOut} variant="menu" />
-		</div>
-	{:else}
-		<AvatarMenu
-			firstName={person.first}
-			lastName={person.last}
-			{accountHref}
-			{onOpenFeedback}
-			{signOut}
-			named
-			direction="up"
-			align="start"
-		/>
-	{/if}
+	<AvatarMenu
+		firstName={person.first}
+		lastName={person.last}
+		{accountHref}
+		onOpenFeedback={isInDrawer && onOpenFeedback ? openFeedbackFromMore : onOpenFeedback}
+		{signOut}
+		named
+		direction="up"
+		align="start"
+		inline={isInDrawer}
+	/>
 {/snippet}
 
 <div class="shell">
@@ -327,25 +305,6 @@
 			flex-direction: column;
 			gap: var(--space-1);
 			padding-block-start: var(--space-2);
-		}
-
-		.who {
-			display: flex;
-			align-items: center;
-			gap: var(--space-3);
-			padding-inline: var(--space-3);
-			min-inline-size: 0;
-		}
-
-		.who-name {
-			min-inline-size: 0;
-			overflow-wrap: anywhere;
-			font-weight: var(--font-weight-medium);
-		}
-
-		.rows {
-			display: flex;
-			flex-direction: column;
 		}
 
 		/* Unavoidable (ADR-0024): the left nav and the phone's bar are two

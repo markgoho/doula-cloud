@@ -38,6 +38,12 @@
 		named?: boolean;
 		direction?: 'down' | 'up';
 		align?: 'start' | 'end';
+		/**
+		Lays the person and the acts out as plain rows where they stand, with
+		no popover: for a panel that is itself a drawer, where a popover has
+		no room to open (#3567).
+		*/
+		inline?: boolean;
 	}
 
 	let {
@@ -49,7 +55,8 @@
 		signOut,
 		named = false,
 		direction = 'down',
-		align = 'end'
+		align = 'end',
+		inline = false
 	}: Properties = $props();
 
 	// The panel shuts first, which hands focus back to the avatar, so the
@@ -87,6 +94,23 @@
 -->
 {#if firstName === ''}
 	<span class="placeholder" aria-hidden="true"></span>
+{:else if inline}
+	<div class="rows">
+		<div class="who">
+			<Avatar {firstName} {lastName} size="sm" />
+			<div class="who-text">
+				<span class="who-name">{fullName()}</span>
+				{#if email}<span class="email">{email}</span>{/if}
+			</div>
+		</div>
+		{#if accountHref}
+			<Link href={accountHref} label="Account" variant="menu" />
+		{/if}
+		{#if onOpenFeedback}
+			<Button label="Tell us what you think" variant="menu" onClick={() => onOpenFeedback()} />
+		{/if}
+		<SignOutButton {signOut} variant="menu" />
+	</div>
 {:else}
 	<MenuButton label="Your account, {fullName()}" iconOnly visual={face} {align} {direction}>
 		<div class="identity">
@@ -134,6 +158,32 @@
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
+		}
+
+		.rows {
+			display: flex;
+			flex-direction: column;
+			inline-size: 100%;
+		}
+
+		.who {
+			display: flex;
+			align-items: center;
+			gap: var(--space-3);
+			min-inline-size: 0;
+			padding-inline: var(--space-3);
+			padding-block-end: var(--space-1);
+		}
+
+		.who-text {
+			display: flex;
+			flex-direction: column;
+			min-inline-size: 0;
+		}
+
+		.who-name {
+			overflow-wrap: anywhere;
+			font-weight: var(--font-weight-medium);
 		}
 
 		.identity {

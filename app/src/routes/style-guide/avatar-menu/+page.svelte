@@ -44,6 +44,23 @@
 	</section>
 
 	<section>
+		<h2>Inline, inside a drawer</h2>
+		<p>
+			A popover has no room to open inside the phone's More drawer, so the person and the acts are
+			plain rows there.
+		</p>
+		<AvatarMenu
+			firstName="Anne-Marie"
+			lastName="Ochieng-Whitfield"
+			email="anne-marie.ochieng-whitfield@highland-midwifery-group.example.org"
+			accountHref="#account"
+			onOpenFeedback={() => {}}
+			{signOut}
+			inline
+		/>
+	</section>
+
+	<section>
 		<h2>Before the session lands</h2>
 		<p>
 			With no name yet there is nobody to name, so the component holds the 44px and nothing else.
