@@ -1,7 +1,8 @@
 /* eslint-disable unicorn/no-null -- doula-ops answers a null amount for a line it could not read */
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
+import '../../../../app/src/lib/styles/app.css';
 import UnitCost from './UnitCost.svelte';
 
 function answering(status: number, body: unknown) {
@@ -54,6 +55,10 @@ const october = {
 	perEngagement: { revenueCents: 1333, platformCents: 1500, overheadCents: 200, marginalCents: 50 },
 	practices: [rooted, proof]
 };
+
+beforeEach(async () => {
+	await page.viewport(1440, 900);
+});
 
 describe('UnitCost', () => {
 	it('shows the month’s Engagements, revenue and cost lines', async () => {

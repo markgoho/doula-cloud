@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Heading from '$ui/atoms/Heading.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -13,7 +14,7 @@
 
 <svelte:head><title>Unit cost – DoulaCloud operations</title></svelte:head>
 
-<h1>Unit cost</h1>
+<Heading level={1} text="Unit cost" />
 {#key month}
 	<UnitCost {month} onsignedout={signedOut} />
 {/key}

@@ -1,5 +1,5 @@
 /* eslint-disable unicorn/no-null -- doula-ops answers null for a value it has not got */
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import '../../../../app/src/lib/styles/app.css';
@@ -63,6 +63,10 @@ async function show(body: System = system) {
 	await render(SystemSection, { fetcher, onsignedout: vi.fn() });
 	return fetcher;
 }
+
+beforeEach(async () => {
+	await page.viewport(1440, 900);
+});
 
 describe('System', () => {
 	it('shows the Stripe mode, the platform account and the events Stripe could not deliver', async () => {

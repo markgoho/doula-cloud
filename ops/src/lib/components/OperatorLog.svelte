@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Link from '$ui/atoms/Link.svelte';
+	import Heading from '$ui/atoms/Heading.svelte';
 	import Button from '$ui/atoms/Button.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -36,10 +38,10 @@
 			{#each log.state.items as row (row.id)}
 				<li>
 					<stack-l>
-						<h2>{ACTION_LABELS[row.action] ?? row.action}</h2>
+						<Heading level={2} variant="card" text={ACTION_LABELS[row.action] ?? row.action} />
 						<SummaryList isCompact rows={facts(row)} />
 						{#if row.subject?.kind === 'feedback'}
-							<a href={resolve('/feedback/[feedbackId]', { feedbackId: row.subject.id })}>Open the piece of Feedback</a>
+							<Link href={resolve('/feedback/[feedbackId]', { feedbackId: row.subject.id })} label="Open the piece of Feedback" />
 						{/if}
 					</stack-l>
 				</li>

@@ -46,6 +46,7 @@
 						{#each items as practice (practice.id)}
 							{@const needs = practiceNeeds(practice)}
 							<li>
+								<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- replaced in the ops two-layer work -->
 								<a
 									href={resolve('/practices/(browse)/[practiceId]', { practiceId: practice.id })}
 									aria-current={practice.id === selectedId ? 'true' : undefined}
@@ -76,6 +77,7 @@
 					<stack-l space="var(--space-6)">
 						<div class="header">
 							<Avatar firstName={selected.name.split(' ', 1).join('')} lastName={selected.name.split(' ').slice(1).join(' ')} size="lg" personId={selected.id} />
+							<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- replaced in the ops two-layer work -->
 							<h2>{practiceLabel(selected)}</h2>
 						</div>
 						<dl class="facts">

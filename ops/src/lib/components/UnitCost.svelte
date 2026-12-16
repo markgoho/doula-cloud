@@ -1,5 +1,7 @@
 <script lang="ts">
-	import Button from '$ui/atoms/Button.svelte';
+	import Heading from '$ui/atoms/Heading.svelte';
+	import Link from '$ui/atoms/Link.svelte';
+	import DataTable from '$ui/organisms/DataTable.svelte';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -17,8 +19,10 @@
 		withoutLabel,
 		type CostLine,
 		type CostSource,
+		type PracticeCost,
 		type UnitCost
 	} from '../unitCost.ts';
+	import MonthPicker from './MonthPicker.svelte';
 
 	let {
 		month,
@@ -35,275 +39,207 @@
 	const overhead = (lines: CostLine[]) => lines.filter((line) => line.kind === 'overhead');
 	const estimated = (lines: CostLine[]) => lines.filter((line) => line.source === 'estimated');
 	const sourcesOf = (lines: CostLine[]): CostSource[] => lines.filter((line) => line.amountCents !== null).map((line) => line.source);
+
+	interface Figure {
+		figure: string;
+		value: string;
+		source: string;
+	}
+
+	interface PerFigure extends Figure {
+		across: string;
+		note?: string;
+	}
+
+	interface Entry {
+		vendor: string;
+		note: string[];
+		kind: string;
+		amount: string;
+		source: string;
+	}
+
+	interface PracticeRow {
+		practice: string;
+		note?: string;
+		engagements: number;
+		checks: number;
+		claims: number;
+		emails: number;
+		marginal: string;
+		perEngagement: string;
+	}
+
+	const figures = (unit: UnitCost): Figure[] => [
+		{ figure: 'Engagements', value: String(unit.engagements.creditsSpent), source: 'Measured' },
+		{ figure: 'Drew a granted Credit', value: String(unit.engagements.granted), source: 'Measured' },
+		{ figure: 'Revenue', value: money(unit.revenueCents), source: 'Measured' }
+	];
+
+	const entries = (unit: UnitCost): Entry[] => [
+		...unit.lines.map((line) => ({
+			vendor: line.vendor,
+			note: [
+				...(line.enteredBy && line.enteredAt ? [`${line.enteredBy}, ${newYorkDay(line.enteredAt)}`] : []),
+				...(line.note ? [line.note] : [])
+			],
+			kind: kindLabel(line.kind),
+			amount: line.amountCents === null ? 'Not connected' : money(line.amountCents),
+			source: line.amountCents === null ? '' : sourceLabel([line.source])
+		})),
+		{
+			vendor: 'Platform total',
+			note: [],
+			kind: '',
+			amount: money(unit.totals.platformCents),
+			source: withoutLabel(unit.lines)
+		},
+		{ vendor: 'Overhead total', note: [], kind: '', amount: money(unit.totals.overheadCents), source: '' }
+	];
+
+	const perFigures = (unit: UnitCost): PerFigure[] => {
+		const without = withoutLabel(unit.lines);
+		const across = engagements(unit.engagements.creditsSpent);
+		return [
+			{ figure: 'Revenue', value: perEngagement(unit.perEngagement.revenueCents), across, source: 'Measured' },
+			{
+				figure: 'Fully loaded',
+				value: perEngagement(unit.perEngagement.platformCents),
+				note: without,
+				across,
+				source: sourceLabel(sourcesOf(platform(unit.lines)))
+			},
+			{
+				figure: 'Marginal',
+				value: perEngagement(unit.perEngagement.marginalCents),
+				across,
+				source: sourceLabel(sourcesOf(estimated(unit.lines)))
+			},
+			{
+				figure: 'Overhead',
+				value: perEngagement(unit.perEngagement.overheadCents),
+				across,
+				source: sourceLabel(sourcesOf(overhead(unit.lines)))
+			}
+		];
+	};
+
+	const practiceRows = (unit: UnitCost): PracticeRow[] => {
+		const used = practiceTotal(unit.practices);
+		return [
+			...unit.practices.map((practice: PracticeCost) => ({
+				practice: practice.name,
+				note: practice.forTesting ? 'For testing' : undefined,
+				engagements: practice.creditsSpent,
+				checks: practice.eligibilityChecks,
+				claims: practice.claimSubmissions,
+				emails: practice.emailsSent,
+				marginal: money(practice.marginalCents),
+				perEngagement: perEngagement(practice.marginalPerEngagementCents)
+			})),
+			{
+				practice: 'Total',
+				note: 'Not for testing',
+				engagements: unit.engagements.creditsSpent,
+				checks: used.eligibilityChecks,
+				claims: used.claimSubmissions,
+				emails: used.emailsSent,
+				marginal: money(unit.totals.marginalCents),
+				perEngagement: perEngagement(unit.perEngagement.marginalCents)
+			}
+		];
+	};
 </script>
 
 <ErrorSummary errors={check.errors} />
 
 {#if check.state.status === 'failed'}
-	<p><a href={resolve('/costs')}>Show the last month that has ended</a></p>
+	<p><Link href={resolve('/costs')} label="Show the last month that has ended" /></p>
 {/if}
 
 {#if read}
-	{@const spent = read.engagements.creditsSpent}
-	{@const without = withoutLabel(read.lines)}
-	{@const used = practiceTotal(read.practices)}
-	<form method="get" action={resolve('/costs')} class="picker">
-		<label for="month">Month</label>
-		<select id="month" name="month" value={read.month}>
-			{#each read.months as option (option)}
-				<option value={option}>{monthName(option)}</option>
-			{/each}
-		</select>
-		<Button label="Show month" type="submit" />
-	</form>
+	<stack-l>
+		<MonthPicker action={resolve('/costs')} months={read.months} month={read.month} />
 
-	<div class="scroll">
-		<table>
-			<caption>Engagements in {monthName(read.month)}</caption>
-			<thead>
-				<tr>
-					<th scope="col">Figure</th>
-					<th scope="col" class="number">Value</th>
-					<th scope="col">Source</th>
-				</tr>
-			</thead>
-			<tbody>
-				<tr>
-					<th scope="row">Engagements</th>
-					<td class="number">{spent}</td>
-					<td>Measured</td>
-				</tr>
-				<tr>
-					<th scope="row">Drew a granted Credit</th>
-					<td class="number">{read.engagements.granted}</td>
-					<td>Measured</td>
-				</tr>
-				<tr>
-					<th scope="row">Revenue</th>
-					<td class="number">{money(read.revenueCents)}</td>
-					<td>Measured</td>
-				</tr>
-			</tbody>
-		</table>
-	</div>
+		<Heading level={2} text="Engagements in {monthName(read.month)}" />
+		<DataTable
+			caption="Engagements in {monthName(read.month)}"
+			emptyMessage=""
+			columns={[
+				{ label: 'Figure', accessor: (row) => row.figure },
+				{ label: 'Value', accessor: (row) => row.value, numeric: true },
+				{ label: 'Source', accessor: (row) => row.source }
+			]}
+			rows={figures(read)}
+		/>
 
-	<div class="scroll">
-		<table>
-			<caption>Cost lines in {monthName(read.month)}</caption>
-			<thead>
-				<tr>
-					<th scope="col">Vendor</th>
-					<th scope="col">Kind</th>
-					<th scope="col" class="number">Amount</th>
-					<th scope="col">Source</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each read.lines as line (line.vendor)}
-					<tr>
-						<th scope="row">
-							{line.vendor}
-							{#if line.enteredBy && line.enteredAt}
-								<small>{line.enteredBy}, {newYorkDay(line.enteredAt)}</small>
-							{/if}
-							{#if line.note}
-								<small>{line.note}</small>
-							{/if}
-						</th>
-						<td>{kindLabel(line.kind)}</td>
-						<td class="number">
-								{line.amountCents === null ? 'Not connected' : money(line.amountCents)}
-								{#if line.estimateCents !== undefined}<small>Estimated {money(line.estimateCents)}</small>{/if}
-							</td>
-						<td>{line.amountCents === null ? '' : sourceLabel([line.source])}</td>
-					</tr>
-				{/each}
-			</tbody>
-			<tfoot>
-				<tr>
-					<th scope="row">Platform total</th>
-					<td></td>
-					<td class="number">{money(read.totals.platformCents)}</td>
-					<td>{without}</td>
-				</tr>
-				<tr>
-					<th scope="row">Overhead total</th>
-					<td></td>
-					<td class="number">{money(read.totals.overheadCents)}</td>
-					<td></td>
-				</tr>
-			</tfoot>
-		</table>
-	</div>
-	<p><a href="{resolve('/costs/lines')}?month={encodeURIComponent(read.month)}">Enter a cost line</a></p>
+		<Heading level={2} text="Cost lines in {monthName(read.month)}" />
+		<DataTable
+			caption="Cost lines in {monthName(read.month)}"
+			emptyMessage=""
+			columns={[
+				{
+					label: 'Vendor',
+					accessor: (row) => row.vendor,
+					content: vendorCell
+				},
+				{ label: 'Kind', accessor: (row) => row.kind },
+				{ label: 'Amount', accessor: (row) => row.amount, numeric: true },
+				{ label: 'Source', accessor: (row) => row.source }
+			]}
+			rows={entries(read)}
+		/>
+		<p><Link href="{resolve('/costs/lines')}?month={encodeURIComponent(read.month)}" label="Enter a cost line" /></p>
 
-	<div class="scroll">
-		<table>
-			<caption>Per Engagement in {monthName(read.month)}</caption>
-			<thead>
-				<tr>
-					<th scope="col">Figure</th>
-					<th scope="col" class="number">Value</th>
-					<th scope="col">Across</th>
-					<th scope="col">Source</th>
-				</tr>
-			</thead>
-			<tbody>
-				<tr>
-					<th scope="row">Revenue</th>
-					<td class="number">{perEngagement(read.perEngagement.revenueCents)}</td>
-					<td>{engagements(spent)}</td>
-					<td>Measured</td>
-				</tr>
-				<tr>
-					<th scope="row">Fully loaded</th>
-					<td class="number">
-						{perEngagement(read.perEngagement.platformCents)}
-						{#if without}<small>{without}</small>{/if}
-					</td>
-					<td>{engagements(spent)}</td>
-					<td>{sourceLabel(sourcesOf(platform(read.lines)))}</td>
-				</tr>
-				<tr>
-					<th scope="row">Marginal</th>
-					<td class="number">{perEngagement(read.perEngagement.marginalCents)}</td>
-					<td>{engagements(spent)}</td>
-					<td>{sourceLabel(sourcesOf(estimated(read.lines)))}</td>
-				</tr>
-				<tr>
-					<th scope="row">Overhead</th>
-					<td class="number">{perEngagement(read.perEngagement.overheadCents)}</td>
-					<td>{engagements(spent)}</td>
-					<td>{sourceLabel(sourcesOf(overhead(read.lines)))}</td>
-				</tr>
-			</tbody>
-		</table>
-	</div>
+		<Heading level={2} text="Per Engagement in {monthName(read.month)}" />
+		<DataTable
+			caption="Per Engagement in {monthName(read.month)}"
+			emptyMessage=""
+			columns={[
+				{ label: 'Figure', accessor: (row) => row.figure },
+				{ label: 'Value', accessor: (row) => row.value, numeric: true, content: valueCell },
+				{ label: 'Across', accessor: (row) => row.across },
+				{ label: 'Source', accessor: (row) => row.source }
+			]}
+			rows={perFigures(read)}
+		/>
 
-		<div class="scroll">
-			<table>
-				<caption>Practices in {monthName(read.month)}</caption>
-				<thead>
-					<tr>
-						<th scope="col">Practice</th>
-						<th scope="col" class="number">Engagements</th>
-						<th scope="col" class="number">Checks</th>
-						<th scope="col" class="number">Claims</th>
-						<th scope="col" class="number">ERAs</th>
-						<th scope="col" class="number">Emails</th>
-						<th scope="col" class="number">Marginal <small>Estimated</small></th>
-						<th scope="col" class="number">Per Engagement <small>Estimated</small></th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each read.practices as practice (practice.id)}
-						<tr>
-							<th scope="row">
-								{practice.name}
-								{#if practice.forTesting}<small>For testing</small>{/if}
-							</th>
-							<td class="number">{practice.creditsSpent}</td>
-							<td class="number">{practice.eligibilityChecks}</td>
-							<td class="number">{practice.claimSubmissions}</td>
-								<td class="number">{practice.eras}</td>
-							<td class="number">{practice.emailsSent}</td>
-							<td class="number">{money(practice.marginalCents)}</td>
-							<td class="number">{perEngagement(practice.marginalPerEngagementCents)}</td>
-						</tr>
-					{/each}
-				</tbody>
-				<tfoot>
-					<tr>
-						<th scope="row">Total <small>Not for testing</small></th>
-						<td class="number">{spent}</td>
-						<td class="number">{used.eligibilityChecks}</td>
-						<td class="number">{used.claimSubmissions}</td>
-							<td class="number">{used.eras}</td>
-						<td class="number">{used.emailsSent}</td>
-						<td class="number">{money(read.totals.marginalCents)}</td>
-						<td class="number">{perEngagement(read.perEngagement.marginalCents)}</td>
-					</tr>
-				</tfoot>
-			</table>
-		</div>
+		<Heading level={2} text="Practices in {monthName(read.month)}" />
+		<DataTable
+			caption="Practices in {monthName(read.month)}"
+			emptyMessage=""
+			columns={[
+				{ label: 'Practice', accessor: (row) => row.practice, content: practiceCell },
+				{ label: 'Engagements', accessor: (row) => String(row.engagements), numeric: true },
+				{ label: 'Checks', accessor: (row) => String(row.checks), numeric: true },
+				{ label: 'Claims', accessor: (row) => String(row.claims), numeric: true },
+				{ label: 'Emails', accessor: (row) => String(row.emails), numeric: true },
+				{ label: 'Marginal, estimated', accessor: (row) => row.marginal, numeric: true },
+				{ label: 'Per Engagement, estimated', accessor: (row) => row.perEngagement, numeric: true }
+			]}
+			rows={practiceRows(read)}
+		/>
+	</stack-l>
 {/if}
 
+{#snippet vendorCell(row: Entry)}
+	{row.vendor}
+	{#each row.note as line (line)}<small>{line}</small>{/each}
+{/snippet}
+
+{#snippet valueCell(row: PerFigure)}
+	{row.value}
+	{#if row.note}<small>{row.note}</small>{/if}
+{/snippet}
+
+{#snippet practiceCell(row: PracticeRow)}
+	{row.practice}
+	{#if row.note}<small>{row.note}</small>{/if}
+{/snippet}
+
 <style>
-	.picker {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-4);
-	}
-
-	label {
-		flex-basis: 100%;
-		font-weight: bold;
-	}
-
-	select {
-		min-block-size: var(--control-height);
-		padding-inline: var(--space-2);
-		color: var(--color-on-surface);
-		background-color: var(--color-surface);
-		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius);
-	}
-
-	select:focus-visible {
-		outline: var(--focus-ring-width) solid var(--color-primary);
-		outline-offset: var(--focus-ring-offset);
-	}
-
-	.scroll {
-		max-inline-size: 100%;
-		margin-block-start: var(--space-4);
-		overflow-x: auto;
-	}
-
-	table {
-		inline-size: 100%;
-		border-collapse: collapse;
-	}
-
-	caption {
-		padding-block-end: var(--space-2);
-		font-weight: bold;
-		text-align: start;
-	}
-
-	th,
-	td {
-		padding: var(--space-2);
-		text-align: start;
-		border-block-end: var(--border-thin) solid var(--color-outline-variant);
-	}
-
-	tbody th {
-		font-weight: normal;
-		overflow-wrap: anywhere;
-	}
-
 	small {
 		display: block;
 		color: var(--color-on-surface-variant);
-	}
-
-	.number {
-		text-align: end;
-		font-variant-numeric: tabular-nums;
-	}
-
-	tfoot th,
-	tfoot td {
-		font-weight: bold;
-	}
-
-	a {
-		color: var(--color-primary);
-	}
-
-	a:focus-visible {
-		outline: var(--focus-ring-width) solid var(--color-primary);
-		outline-offset: var(--focus-ring-offset);
 	}
 </style>

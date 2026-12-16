@@ -1,6 +1,7 @@
 <script lang="ts">
+	import Heading from '$ui/atoms/Heading.svelte';
 	import Button from '$ui/atoms/Button.svelte';
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -38,9 +39,7 @@
 
 	async function publish(event: SubmitEvent) {
 		event.preventDefault();
-		if (!(await act.run((key) => sendLegalPublication(document_, version, key)))) return;
-		await tick();
-		document.querySelector('h1')?.focus();
+		await act.run((key) => sendLegalPublication(document_, version, key));
 	}
 </script>
 
@@ -51,7 +50,7 @@
 {#if act.state.status === 'done'}
 	{@const result = act.state.value}
 	<stack-l role="status">
-		<h1 tabindex="-1">Version published</h1>
+		<Heading level={1} text="Version published" focusOnAppearing />
 		<p>
 			The {result.documentName} that takes effect {longDate(result.version)} is published.
 			{#if result.material}
@@ -64,12 +63,12 @@
 		</p>
 	</stack-l>
 {:else if read.state.status === 'failed'}
-	<h1 tabindex="-1">Publish a legal version</h1>
+	<Heading level={1} text="Publish a legal version" focusOnAppearing />
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
 	{#if check.publishedAt}
 		<stack-l>
-			<h1 tabindex="-1">This version is published</h1>
+			<Heading level={1} text="This version is published" focusOnAppearing />
 			<p>
 				The {check.documentName} that takes effect {longDate(check.version)} was published on {newYorkDay(
 					check.publishedAt
@@ -77,7 +76,7 @@
 			</p>
 		</stack-l>
 	{:else}
-		<h1 tabindex="-1">Check the version before you publish it</h1>
+		<Heading level={1} text="Check the version before you publish it" focusOnAppearing />
 		<SummaryList
 			rows={[
 				{ label: 'Document', value: check.documentName },
@@ -102,9 +101,3 @@
 		</form>
 	{/if}
 {/if}
-
-<style>
-	h1:focus {
-		outline: none;
-	}
-</style>

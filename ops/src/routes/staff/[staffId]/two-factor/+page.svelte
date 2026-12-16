@@ -1,6 +1,7 @@
 <script lang="ts">
+	import Heading from '$ui/atoms/Heading.svelte';
 	import Button from '$ui/atoms/Button.svelte';
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -34,9 +35,7 @@
 
 	async function reset(event: SubmitEvent) {
 		event.preventDefault();
-		if (!(await act.run((key) => sendSecondFactorClear(staffId, key)))) return;
-		await tick();
-		document.querySelector('h1')?.focus();
+		await act.run((key) => sendSecondFactorClear(staffId, key));
 	}
 </script>
 
@@ -47,7 +46,7 @@
 {#if act.state.status === 'done'}
 	{@const result = act.state.value}
 	<stack-l role="status">
-		<h1 tabindex="-1">Two-factor authentication reset</h1>
+		<Heading level={1} text="Two-factor authentication reset" focusOnAppearing />
 		<p>
 			{result.staffName} is signed out of every device and has been emailed. The next sign-in asks for a new authenticator
 			app wherever a Practice requires one.
@@ -57,10 +56,10 @@
 		{/if}
 	</stack-l>
 {:else if read.state.status === 'failed'}
-	<h1 tabindex="-1">Reset two-factor authentication</h1>
+	<Heading level={1} text="Reset two-factor authentication" focusOnAppearing />
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
-	<h1 tabindex="-1">Check before you reset two-factor authentication</h1>
+	<Heading level={1} text="Check before you reset two-factor authentication" focusOnAppearing />
 	<p class="sub">{check.staffName}</p>
 	<SummaryList
 		rows={[
@@ -69,7 +68,7 @@
 		]}
 	/>
 	<stack-l>
-		<h2>Reset only when both of these are true</h2>
+		<Heading level={2} text="Reset only when both of these are true" />
 		<ul class="prose-list">
 			<li>You can see this person now, on a live video call.</li>
 			<li>
@@ -93,9 +92,3 @@
 		</stack-l>
 	</form>
 {/if}
-
-<style>
-	h1:focus {
-		outline: none;
-	}
-</style>

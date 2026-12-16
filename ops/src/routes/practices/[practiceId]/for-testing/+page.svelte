@@ -1,6 +1,7 @@
 <script lang="ts">
+	import Heading from '$ui/atoms/Heading.svelte';
 	import Button from '$ui/atoms/Button.svelte';
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -23,9 +24,7 @@
 
 	async function change(event: SubmitEvent, isForTesting: boolean) {
 		event.preventDefault();
-		if (!(await act.run((key) => sendForTesting(practiceId, isForTesting, key)))) return;
-		await tick();
-		document.querySelector('h1')?.focus();
+		await act.run((key) => sendForTesting(practiceId, isForTesting, key));
 	}
 </script>
 
@@ -36,7 +35,7 @@
 {#if act.state.status === 'done'}
 	{@const result = act.state.value}
 	<stack-l role="status">
-		<h1 tabindex="-1">{result.forTesting ? 'Practice marked for testing' : 'Practice unmarked for testing'}</h1>
+		<Heading level={1} text={result.forTesting ? 'Practice marked for testing' : 'Practice unmarked for testing'} focusOnAppearing />
 		<p>
 			{#if result.forTesting}
 				{result.practiceName} is for testing. Its pages leave doula.cloud at the site build this change
@@ -49,11 +48,11 @@
 		</p>
 	</stack-l>
 {:else if read.state.status === 'failed'}
-	<h1 tabindex="-1">Practice for testing</h1>
+	<Heading level={1} text="Practice for testing" focusOnAppearing />
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
 	{#if check.forTesting}
-		<h1 tabindex="-1">Unmark this Practice for testing</h1>
+		<Heading level={1} text="Unmark this Practice for testing" focusOnAppearing />
 		<p class="sub">{check.practiceName}</p>
 		<form novalidate onsubmit={(event) => change(event, false)}>
 			<stack-l>
@@ -65,7 +64,7 @@
 			</stack-l>
 		</form>
 	{:else}
-		<h1 tabindex="-1">Mark this Practice for testing</h1>
+		<Heading level={1} text="Mark this Practice for testing" focusOnAppearing />
 		<p class="sub">{check.practiceName}</p>
 		<form novalidate onsubmit={(event) => change(event, true)}>
 			<stack-l>
@@ -78,9 +77,3 @@
 		</form>
 	{/if}
 {/if}
-
-<style>
-	h1:focus {
-		outline: none;
-	}
-</style>

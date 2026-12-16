@@ -55,6 +55,7 @@
 			<Button label="Later month" variant="secondary" icon="caret-right" iconOnly onClick={() => onPage(1)} />
 		</div>
 	</div>
+	<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a month grid of days, not a list of records: DataTable has no cell that is a day -->
 	<table>
 		<thead>
 			<tr>

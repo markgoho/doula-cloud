@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Heading from '$ui/atoms/Heading.svelte';
 	import { page } from '$app/state';
 	import type { Operator } from '#lib/session.js';
 
@@ -8,6 +9,6 @@
 <svelte:head><title>DoulaCloud operations</title></svelte:head>
 
 {#if operator}
-	<h1>DoulaCloud operations</h1>
+	<Heading level={1} text="DoulaCloud operations" />
 	<p>You are signed in as {operator.name} ({operator.email}).</p>
 {/if}

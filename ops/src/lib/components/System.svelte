@@ -14,6 +14,8 @@
 		type System
 	} from '../system.ts';
 	import { sentAt } from '../feedback.ts';
+	import Heading from '$ui/atoms/Heading.svelte';
+	import DataTable from '$ui/organisms/DataTable.svelte';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
 	import SummaryList from '$ui/molecules/SummaryList.svelte';
 
@@ -24,6 +26,9 @@
 
 	const NOT_READ = 'Stripe did not answer';
 
+	const refused = (refusals: System['webhooks'][number]['refusals']) =>
+		refusalTotal(refusals) > 0 ? `${refusalTotal(refusals)} (${refusalBreakdown(refusals)})` : String(refusalTotal(refusals));
+
 	onMount(() => check.load(() => readSystem(fetcher)));
 </script>
 
@@ -33,7 +38,7 @@
 	<stack-l>
 		<section>
 			<stack-l>
-				<h2>Stripe</h2>
+				<Heading level={2} text="Stripe" />
 				<SummaryList
 					rows={[
 						{ label: 'Mode', value: modeLabel(read.stripe.mode) },
@@ -49,103 +54,60 @@
 
 		<section>
 			<stack-l>
-				<h2>Webhooks</h2>
-				<div class="table-scroll">
-					<table class="quiet">
-						<caption>Each route’s last arrival and its refusals in the last 7 days</caption>
-						<thead>
-							<tr>
-								<th scope="col">Route</th>
-								<th scope="col">Last arrival</th>
-								<th scope="col">Refused</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each read.webhooks as route (route.route)}
-								<tr>
-									<th scope="row">{routeLabel(route.route)}</th>
-									<td>{arrivalLabel(route.lastArrivalAt)}</td>
-									<td>
-										{refusalTotal(route.refusals)}
-										{#if refusalTotal(route.refusals) > 0}
-											<span class="detail">({refusalBreakdown(route.refusals)})</span>
-										{/if}
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
+				<Heading level={2} text="Webhooks" />
+				<DataTable
+					caption="Each route’s last arrival and its refusals in the last 7 days"
+					emptyMessage=""
+					columns={[
+						{ label: 'Route', accessor: (route) => routeLabel(route.route) },
+						{ label: 'Last arrival', accessor: (route) => arrivalLabel(route.lastArrivalAt) },
+						{ label: 'Refused', accessor: (route) => refused(route.refusals) }
+					]}
+					rows={read.webhooks}
+				/>
 			</stack-l>
 		</section>
 
 		<section>
 			<stack-l>
-				<h2>Stripe event types</h2>
-				<div class="table-scroll">
-					<table class="quiet">
-						<caption>The last arrival of each event type DoulaCloud handles</caption>
-						<thead>
-							<tr>
-								<th scope="col">Event type</th>
-								<th scope="col">Route</th>
-								<th scope="col">Last arrival</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each read.eventTypes as event (`${event.route}/${event.type}`)}
-								<tr>
-									<th scope="row" class="code">{event.type}</th>
-									<td>{routeLabel(event.route)}</td>
-									<td>{typeArrivalLabel(event.lastArrivalAt)}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
+				<Heading level={2} text="Stripe event types" />
+				<DataTable
+					caption="The last arrival of each event type DoulaCloud handles"
+					emptyMessage=""
+					columns={[
+						{ label: 'Event type', accessor: (event) => event.type },
+						{ label: 'Route', accessor: (event) => routeLabel(event.route) },
+						{ label: 'Last arrival', accessor: (event) => typeArrivalLabel(event.lastArrivalAt) }
+					]}
+					rows={read.eventTypes}
+				/>
 			</stack-l>
 		</section>
 
 		<section>
 			<stack-l>
-				<h2>Outboxes</h2>
-				<div class="table-scroll">
-					<table class="quiet">
-						<caption>Rows waiting, sent, skipped with nothing to send, and failed for good</caption>
-						<thead>
-							<tr>
-								<th scope="col">Outbox</th>
-								<th scope="col" class="number">Pending</th>
-								<th scope="col" class="number">Sent</th>
-								<th scope="col" class="number">Skipped</th>
-								<th scope="col" class="number">Dead-lettered</th>
-								<th scope="col" class="number">Bounced</th>
-								<th scope="col" class="number">Marked as spam</th>
-								<th scope="col">Oldest due</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each read.outboxes as outbox (outbox.name)}
-								<tr>
-									<th scope="row">{outboxLabel(outbox.name)}</th>
-									<td class="number">{outbox.pending}</td>
-									<td class="number">{outbox.sent}</td>
-									<td class="number">{outbox.skipped}</td>
-									<td class="number">{outbox.deadLettered}</td>
-									<td class="number">{outbox.bounced}</td>
-									<td class="number">{outbox.complained}</td>
-									<td>{outbox.oldestDueAt ? sentAt(outbox.oldestDueAt) : 'None due'}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
+				<Heading level={2} text="Outboxes" />
+				<DataTable
+					caption="Rows waiting, sent, skipped with nothing to send, and failed for good"
+					emptyMessage=""
+					columns={[
+						{ label: 'Outbox', accessor: (outbox) => outboxLabel(outbox.name) },
+						{ label: 'Pending', accessor: (outbox) => String(outbox.pending), numeric: true },
+						{ label: 'Sent', accessor: (outbox) => String(outbox.sent), numeric: true },
+						{ label: 'Skipped', accessor: (outbox) => String(outbox.skipped), numeric: true },
+						{ label: 'Dead-lettered', accessor: (outbox) => String(outbox.deadLettered), numeric: true },
+						{ label: 'Bounced', accessor: (outbox) => String(outbox.bounced), numeric: true },
+						{ label: 'Marked as spam', accessor: (outbox) => String(outbox.complained), numeric: true },
+						{ label: 'Oldest due', accessor: (outbox) => (outbox.oldestDueAt ? sentAt(outbox.oldestDueAt) : 'None due') }
+					]}
+					rows={read.outboxes}
+				/>
 			</stack-l>
 		</section>
 
 		<section>
 			<stack-l>
-				<h2>Signup gate</h2>
+				<Heading level={2} text="Signup gate" />
 				{#if read.signup.gate.openedAt}
 					<p>
 						Open since {sentAt(read.signup.gate.openedAt)}{read.signup.gate.openedBy
@@ -160,49 +122,26 @@
 
 		<section>
 			<stack-l>
-				<h2>Signup allowlist</h2>
+				<Heading level={2} text="Signup allowlist" />
 				{#if read.signup.allowlist.items.length === 0}
 					<p>No address is on the allowlist.</p>
 				{:else}
 					{#if read.signup.allowlist.total > read.signup.allowlist.items.length}
 						<p>The newest {read.signup.allowlist.items.length} of {read.signup.allowlist.total} addresses.</p>
 					{/if}
-					<div class="table-scroll">
-						<table class="quiet">
-							<caption>Addresses that can create a Practice while the gate is closed</caption>
-							<thead>
-								<tr>
-									<th scope="col">Address</th>
-									<th scope="col">For a test Practice</th>
-									<th scope="col">Added</th>
-									<th scope="col">Added by</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each read.signup.allowlist.items as item (item.address)}
-									<tr>
-										<th scope="row">{item.address}</th>
-										<td>{item.forTesting ? 'Yes' : 'No'}</td>
-										<td>{sentAt(item.addedAt)}</td>
-										<td>{item.addedBy ?? 'Not recorded'}</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
+					<DataTable
+						caption="Addresses that can create a Practice while the gate is closed"
+						emptyMessage=""
+						columns={[
+							{ label: 'Address', accessor: (item) => item.address },
+							{ label: 'For a test Practice', accessor: (item) => (item.forTesting ? 'Yes' : 'No') },
+							{ label: 'Added', accessor: (item) => sentAt(item.addedAt) },
+							{ label: 'Added by', accessor: (item) => item.addedBy ?? 'Not recorded' }
+						]}
+						rows={read.signup.allowlist.items}
+					/>
 				{/if}
 			</stack-l>
 		</section>
 	</stack-l>
 {/if}
-
-<style>
-	.code {
-		overflow-wrap: anywhere;
-		font-family: var(--font-mono, monospace);
-	}
-
-	.detail {
-		color: var(--color-on-surface-muted);
-	}
-</style>

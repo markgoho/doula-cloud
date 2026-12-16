@@ -1,12 +1,14 @@
 <script lang="ts">
-	import Button from '$ui/atoms/Button.svelte';
-	import Select from '$ui/atoms/Select.svelte';
+	import Heading from '$ui/atoms/Heading.svelte';
+	import DataTable from '$ui/organisms/DataTable.svelte';
+	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
+	import Link from '$ui/atoms/Link.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { CheckRead } from '../checkRead.svelte.ts';
 	import { monthName, readMonthlyCredits, type MonthlyCredits } from '../monthlyCredits.ts';
 	import { practiceLabel } from '../practices.ts';
-	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
+	import MonthPicker from './MonthPicker.svelte';
 
 	let {
 		month,
@@ -17,75 +19,46 @@
 	const check = new CheckRead<MonthlyCredits>(() => onsignedout());
 	const read = $derived(check.value);
 
+	const rowsOf = (credits: MonthlyCredits) => [
+		...credits.practices.map((practice) => ({
+			name: practiceLabel(practice),
+			bought: practice.creditsBought,
+			spent: practice.creditsSpent
+		})),
+		{ name: 'Total', bought: credits.totals.creditsBought, spent: credits.totals.creditsSpent }
+	];
+
 	onMount(() => check.load(() => readMonthlyCredits(month, fetcher)));
 </script>
 
 <ErrorSummary errors={check.errors} />
 
 {#if check.state.status === 'failed'}
-	<p><a href={resolve('/credits')}>Show the last month that has ended</a></p>
+	<p><Link href={resolve('/credits')} label="Show the last month that has ended" /></p>
 {/if}
 
 {#if read}
-	<form method="get" action={resolve('/credits')} class="picker">
-		<label for="month">Month</label>
-		<Select
-			id="month"
-			name="month"
-			options={read.months.map((option) => ({ value: option, label: monthName(option) }))}
-			value={read.month}
-		/>
-		<Button label="Show month" type="submit" variant="secondary" />
-	</form>
+	<stack-l>
+		<MonthPicker action={resolve('/credits')} months={read.months} month={read.month} />
 
-	{#if read.practices.length === 0}
-		<p>No Practice had signed up by the end of {monthName(read.month)}.</p>
-	{:else}
-		<div class="table-scroll">
-			<table class="quiet">
-				<caption>Credits in {monthName(read.month)}</caption>
-				<thead>
-					<tr>
-						<th scope="col">Practice</th>
-						<th scope="col" class="number">Credits bought</th>
-						<th scope="col" class="number">Credits spent</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each read.practices as practice (practice.id)}
-						<tr>
-							<th scope="row">{practiceLabel(practice)}</th>
-							<td class="number">{practice.creditsBought}</td>
-							<td class="number">{practice.creditsSpent}</td>
-						</tr>
-					{/each}
-				</tbody>
-				<tfoot>
-					<tr>
-						<th scope="row">Total</th>
-						<td class="number">{read.totals.creditsBought}</td>
-						<td class="number">{read.totals.creditsSpent}</td>
-					</tr>
-				</tfoot>
-			</table>
-		</div>
-		<p>Practices who bought again: {read.totals.practicesBoughtAgain}</p>
-		{#if read.practices.some((practice) => practice.forTesting)}
-			<p>A Practice for testing is listed but left out of the Total and of this count.</p>
+		{#if read.practices.length === 0}
+			<p>No Practice had signed up by the end of {monthName(read.month)}.</p>
+		{:else}
+			<Heading level={2} text="Credits in {monthName(read.month)}" />
+			<DataTable
+				caption="Credits in {monthName(read.month)}"
+				emptyMessage=""
+				columns={[
+					{ label: 'Practice', accessor: (row) => row.name },
+					{ label: 'Credits bought', accessor: (row) => String(row.bought), numeric: true },
+					{ label: 'Credits spent', accessor: (row) => String(row.spent), numeric: true }
+				]}
+				rows={rowsOf(read)}
+			/>
+			<p>Practices who bought again: {read.totals.practicesBoughtAgain}</p>
+			{#if read.practices.some((practice) => practice.forTesting)}
+				<p>A Practice for testing is listed but left out of the Total and of this count.</p>
+			{/if}
 		{/if}
-	{/if}
+	</stack-l>
 {/if}
-
-<style>
-	.picker {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2) var(--space-3);
-	}
-
-	label {
-		flex-basis: 100%;
-		font-weight: var(--font-weight-semibold);
-	}
-</style>

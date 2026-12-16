@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Heading from '$ui/atoms/Heading.svelte';
 	import LabeledField from '$ui/molecules/LabeledField.svelte';
 	import TextInput from '$ui/atoms/TextInput.svelte';
 	import Button from '$ui/atoms/Button.svelte';
@@ -112,7 +113,7 @@
 <ErrorSummary {errors} />
 
 {#if step === 'credentials'}
-	<h1>Sign in</h1>
+	<Heading level={1} text="Sign in" />
 	<p class="sub">For DoulaCloud's own operator logins.</p>
 	<form novalidate onsubmit={signIn}>
 		<stack-l>
@@ -146,8 +147,8 @@
 		</stack-l>
 	</form>
 {:else if step === 'emulator'}
-	<h1>Enter the code from the Auth emulator</h1>
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the Auth emulator's list, outside ops -->
+	<Heading level={1} text="Enter the code from the Auth emulator" />
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve, svelte/no-restricted-html-elements -- the Auth emulator's list, outside ops; Link would open a new tab and add words to the link -->
 	<p>The emulator texts nothing. <a href={emulatorCodes}>Open its list of codes</a> and use the newest.</p>
 	<form novalidate onsubmit={answerChallenge}>
 		<stack-l>
@@ -168,7 +169,7 @@
 		</stack-l>
 	</form>
 {:else}
-	<h1>Enter the code from your authenticator app</h1>
+	<Heading level={1} text="Enter the code from your authenticator app" />
 	<form novalidate onsubmit={answerChallenge}>
 		<stack-l>
 			<LabeledField id={codeId} label="Authenticator app code" hint="The 6-digit code your app shows for DoulaCloud operations." error={errorFor(codeId)}>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Heading from '$ui/atoms/Heading.svelte';
 	import LabeledField from '$ui/molecules/LabeledField.svelte';
 	import TextInput from '$ui/atoms/TextInput.svelte';
 	import Button from '$ui/atoms/Button.svelte';
@@ -73,10 +74,10 @@
 
 <ErrorSummary {errors} />
 
-<h1>Set up an authenticator app</h1>
+<Heading level={1} text="Set up an authenticator app" />
 <p class="sub">Every sign-in to DoulaCloud operations asks for a code from an authenticator app.</p>
 
-<h2>1. Add DoulaCloud operations to your app</h2>
+<Heading level={2} text="1. Add DoulaCloud operations to your app" />
 {#if qrCode}
 	<img class="qr" src={qrCode} alt="QR code for setting up an authenticator app" width="200" height="200" />
 {/if}
@@ -85,7 +86,7 @@
 	<p class="key">{key}</p>
 {/if}
 
-<h2>2. Enter the code your app shows</h2>
+<Heading level={2} text="2. Enter the code your app shows" />
 <form novalidate onsubmit={enroll}>
 	<stack-l>
 		<LabeledField id={codeId} label="Authenticator app code" error={codeError}>

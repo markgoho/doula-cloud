@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Heading from '$ui/atoms/Heading.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -13,7 +14,7 @@
 
 <svelte:head><title>Monthly Credits – DoulaCloud operations</title></svelte:head>
 
-<h1>Monthly Credits</h1>
+<Heading level={1} text="Monthly Credits" />
 <p class="sub">Credits bought and spent by each Practice in a month that has ended. Months begin and end in New York time.</p>
 {#key month}
 	<MonthlyCredits {month} onsignedout={signedOut} />

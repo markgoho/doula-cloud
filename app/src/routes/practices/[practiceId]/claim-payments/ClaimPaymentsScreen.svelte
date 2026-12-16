@@ -129,6 +129,7 @@
 
 {#snippet deposited(data: ClaimPaymentsPage)}
 	<p class="note">{depositsSummary(data.depositCount, data.payers.length)}</p>
+		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a payer's totals in the screen's own quiet table; moving it to DataTable is left to the Claims screens' own pass (#3574) -->
 		<table class="quiet totals" aria-label="Paid by payer">
 			<thead>
 				<tr><th scope="col">Payer</th><th scope="col">Claims</th><th scope="col" class="figure">Paid</th></tr>
@@ -161,6 +162,7 @@
 							<span class="figure">{formatPayment(deposit.totalCents)}</span>
 							<span class="note">Trace number {deposit.traceNumber}</span>
 						</p>
+						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the claims one deposit paid, in the screen's own quiet table; moving it to DataTable is left to the Claims screens' own pass (#3574) -->
 						<table class="quiet" aria-label="Claims paid on {deposit.traceNumber}">
 							<thead>
 								<tr><th scope="col">Client</th><th scope="col">Status</th><th scope="col" class="figure">Paid</th></tr>
