@@ -79,7 +79,6 @@ function findInSvelte(file: string, source: string): Offense[] {
 	});
 }
 
-// jscpd:ignore-end
 function findInStrings(file: string, source: string): Offense[] {
 	return quotedStringsInSource(source).flatMap(({ line, text }) => (isMarked(source, line) ? [] : refusedIn(file, line, text)));
 }
@@ -88,6 +87,7 @@ const offenses = [
 	...svelteFiles.flatMap((file) => findInSvelte(file, readFileSync(`${appRoot}${file}`, 'utf8'))),
 	...moduleFiles.flatMap((file) => findInStrings(file, readFileSync(`${appRoot}${file}`, 'utf8')))
 ];
+// jscpd:ignore-end
 
 describe('words agree, and one fact has one name (#3667)', () => {
 	it('reads every screen and module', () => {
