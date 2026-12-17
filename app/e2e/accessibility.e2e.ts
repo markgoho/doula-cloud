@@ -1238,7 +1238,7 @@ const NO_SECOND_FACTOR_ROUTES: SeededRoute<StaffSeed>[] = [
 		url: (s) => `/practices/${s.practiceId}`,
 		h1: 'Overview',
 		reach: (page) =>
-			expect(page.getByRole('heading', { level: 2, name: 'Add a second step when you sign in' })).toBeVisible()
+			expect(page.getByRole('heading', { level: 2, name: 'Two-factor authentication' })).toBeVisible()
 	},
 	{
 		key: 'practices/[practiceId]/staff/[staffId]/mfa-recovery (no second factor)',
@@ -1259,7 +1259,7 @@ const NO_SECOND_FACTOR_ROUTES: SeededRoute<StaffSeed>[] = [
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings`,
 		h1: 'Settings',
-		reach: (page) => expect(page.getByRole('link', { name: /Download your data.*Needs two-factor/ })).toBeVisible()
+		reach: (page) => expect(page.getByRole('link', { name: /Download your data.*Needs two-factor authentication/ })).toBeVisible()
 	},
 	{
 		key: 'practices/[practiceId]/settings/delete (no second factor)',

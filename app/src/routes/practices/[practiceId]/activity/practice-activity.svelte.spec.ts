@@ -63,8 +63,8 @@ describe("The Practice's whole activity (#2006, #3624)", () => {
 			.element(testPage.getByRole('link', { name: 'Visit moved' }))
 			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#visit-visit-1');
 		await expect.element(testPage.getByRole('link', { name: 'Payment failed' })).toBeVisible();
-		await expect.element(testPage.getByText('Two-factor optional')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Two-factor optional' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Two-factor authentication optional')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Two-factor authentication optional' })).not.toBeInTheDocument();
 	});
 
 	it('narrows by kind and by person in the address', async () => {

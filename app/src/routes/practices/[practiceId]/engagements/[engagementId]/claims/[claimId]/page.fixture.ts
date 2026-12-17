@@ -102,7 +102,8 @@ export const withPayer: ClaimDraft = {
 	submission: { status: 'sent', requestedAt: '2027-03-20T16:00:00Z', canSendAgain: false },
 	claimStatus: {
 		state: 'with_payer',
-		label: 'With New York Medicaid since Mar 20, 2027',
+		label: 'With New York Medicaid',
+		since: 'Mar 20, 2027',
 		reason: 'The payer has the Claim and has not paid it yet.',
 		action: { code: 'check_status', text: 'Check status' },
 		expectedCents: 8437
@@ -158,7 +159,7 @@ export const notAccepted: ClaimDraft = {
 	...withPayer,
 	claimStatus: {
 		state: 'not_accepted',
-		label: 'Not accepted by New York Medicaid',
+		label: 'Not accepted',
 		reason: 'Subscriber ID is not on file',
 		action: { code: 'refile', text: 'Fix what is wrong, then file it again' },
 		deadline: { label: 'Send by', date: '2027-06-08' },

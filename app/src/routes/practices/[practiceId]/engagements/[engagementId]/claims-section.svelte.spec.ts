@@ -14,7 +14,7 @@ vi.mock('$app/navigation', () => ({ goto }));
 // jscpd:ignore-end
 
 const draft: ClaimSummary = { claimId: 'claim-1', version: 1, status: 'draft', lineCount: 2, createdAt: '2027-03-20T16:00:00Z', firstServiceDate: '2027-03-05', lastServiceDate: '2027-03-06', expectedCents: 16_874, statusState: 'not_sent', statusLabel: 'Not sent' };
-const sent: ClaimSummary = { claimId: 'claim-0', version: 1, status: 'frozen', lineCount: 1, createdAt: '2027-03-01T16:00:00Z', firstServiceDate: '2027-02-20', lastServiceDate: '2027-02-20', statusState: 'with_payer', statusLabel: 'With New York Medicaid since Mar 1, 2027' };
+const sent: ClaimSummary = { claimId: 'claim-0', version: 1, status: 'frozen', lineCount: 1, createdAt: '2027-03-01T16:00:00Z', firstServiceDate: '2027-02-20', lastServiceDate: '2027-02-20', statusState: 'with_payer', statusLabel: 'With New York Medicaid', statusSince: 'Mar 1, 2027' };
 
 const open: ClaimVisitOption = {
 	visitId: 'visit-1',
@@ -67,7 +67,8 @@ describe('The Claims section of an Engagement (#3473)', () => {
 		await setup({ claims: [draft, sent] });
 
 		await expect.element(page.getByText('Not sent', { exact: true })).toBeVisible();
-		await expect.element(page.getByText('With New York Medicaid since Mar 1, 2027', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('With New York Medicaid', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Since Mar 1, 2027', { exact: true })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Mar 5, 2027 to Mar 6, 2027' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Feb 20, 2027' })).toBeVisible();
 		await expect.element(page.getByText('$168.74')).toBeVisible();

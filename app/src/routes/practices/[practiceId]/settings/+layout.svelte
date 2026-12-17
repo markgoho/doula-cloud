@@ -158,7 +158,7 @@
 
 	function valueOf(row: SettingRow): 'loading' | 'unavailable' | undefined | { text: string } {
 		if (row.key === 'name') return { text: session.practiceName };
-		if (row.key === 'export') return isWithoutTwoFactor ? { text: 'Needs two-factor' } : undefined;
+		if (row.key === 'export') return isWithoutTwoFactor ? { text: 'Needs two-factor authentication' } : undefined;
 		if (row.key === 'activity' || row.key === 'delete') return undefined;
 		const read = values[row.key];
 		return read === undefined ? 'loading' : read;

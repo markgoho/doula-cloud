@@ -182,14 +182,16 @@
 				href: resolve('/practices/[practiceId]', { practiceId: membership.practiceId })
 			}))}
 		/>
-		<AvatarMenu
-			inline
-			firstName={data.person.firstName}
-			lastName={data.person.lastName}
-			email={data.person.email}
-			accountHref={resolve('/(person)/account')}
-			signOut={signOutOfStaffSession}
-		/>
+		<div class="account">
+			<AvatarMenu
+				inline
+				firstName={data.person.firstName}
+				lastName={data.person.lastName}
+				email={data.person.email}
+				accountHref={resolve('/(person)/account')}
+				signOut={signOutOfStaffSession}
+			/>
+		</div>
 	{:else if hasNoCare}
 		<!--
 			#1116: two people reach this state -- one whose Practice has not
@@ -235,11 +237,13 @@
 				</li>
 			{/each}
 		</ul>
-		<AvatarMenu
-			inline
-			firstName={data.signInAddress || 'Your account'}
-			signOut={signOutOfClientSession}
-		/>
+		<div class="account">
+			<AvatarMenu
+				inline
+				firstName={data.signInAddress || 'Your account'}
+				signOut={signOutOfClientSession}
+			/>
+		</div>
 	{/if}
 {/snippet}
 
@@ -263,6 +267,10 @@
 			flex-direction: column;
 			gap: var(--space-related);
 			margin: 0;
+		}
+
+		.account {
+			margin-inline-start: calc(-1 * var(--space-4));
 		}
 
 		.doors > li {

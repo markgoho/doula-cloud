@@ -82,14 +82,14 @@ describe('the words a Consultation Request is drawn with', () => {
 	});
 
 	it('says a reply was recorded, who recorded it and when, and offers to take it back', () => {
-		expect(requestBadge(replied)).toEqual({ label: 'Replied', variant: 'success', icon: 'check' });
+		expect(requestBadge(replied)).toBeUndefined();
 		expect(repliedFacts(waiting, zone, now)).toEqual([]);
 		expect(repliedFacts(replied, zone, now)).toEqual([
 			{ label: 'Replied', icon: 'check-circle', value: 'Replied by Renata Alvarez, Dec 15' }
 		]);
 		expect(repliedFacts({ ...replied, state: 'added' }, zone, now)).toEqual([]);
 		expect(replyLabel(waiting)).toBe('Mark as replied');
-		expect(replyLabel(replied)).toBe('Undo reply');
+		expect(replyLabel(replied)).toBe('Remove replied mark');
 		expect(keptLine(replied, zone, now)).toEqual(keptLine(waiting, zone, now));
 	});
 

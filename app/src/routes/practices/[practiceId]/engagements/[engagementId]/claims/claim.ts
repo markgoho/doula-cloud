@@ -75,6 +75,7 @@ export function claimBadgeVariant(state: ClaimState): 'success' | 'warning' | 'e
 export interface ClaimStanding {
 	state: ClaimState;
 	label: string;
+	since?: string;
 	reason: string;
 	action?: { code: 'send' | 'send_again' | 'refile' | 'check_status' | 'correct'; text: string };
 	deadline?: { label: string; date: string };
@@ -118,6 +119,7 @@ export interface ClaimSummary {
 	expectedCents?: number;
 	statusState: ClaimState;
 	statusLabel: string;
+	statusSince?: string;
 }
 
 export type VisitReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable';

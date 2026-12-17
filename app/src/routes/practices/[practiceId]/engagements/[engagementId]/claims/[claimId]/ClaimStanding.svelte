@@ -27,6 +27,9 @@
 
 	const standingFacts = $derived.by<RecordFact[]>(() => {
 		const facts: RecordFact[] = [];
+		if (standing.since) {
+			facts.push({ label: 'Since', icon: 'calendar-blank', value: `Since ${standing.since}` });
+		}
 		if (standing.deadline) {
 			facts.push({ label: standing.deadline.label, icon: 'clock', value: `${standing.deadline.label}: ${formatCalendarDay(standing.deadline.date)}` });
 		}
