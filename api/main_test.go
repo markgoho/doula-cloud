@@ -42,6 +42,7 @@ import (
 	"doula-cloud/api/internal/superbillnotice"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
+	"doula-cloud/api/internal/visitrequest"
 )
 
 // testWorkerFrom is every routes() test worker's stand-in From identity.
@@ -112,6 +113,7 @@ var testStaffNoticeOutboxWorker = staffnotice.NewWorker(outbox.Mailer{Sender: &m
 var testConsultationRequestOutboxWorker = consultationrequest.NewNotifyWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 var testSuperbillNoticeOutboxWorker = superbillnotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 var testInvoiceNoticeOutboxWorker = invoicenotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
+var testVisitRequestNoticeOutboxWorker = visitrequest.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 
 var testContractNoticeOutboxWorker = contractnotice.NewWorker(outbox.Mailer{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: testExpectedOrigin, From: testWorkerFrom, ReplyTo: testWorkerReplyTo})
 
@@ -186,6 +188,7 @@ func testDeps() Deps {
 		ContractNoticeWorker:      testContractNoticeOutboxWorker,
 		SuperbillNoticeWorker:     testSuperbillNoticeOutboxWorker,
 		InvoiceNoticeWorker:       testInvoiceNoticeOutboxWorker,
+		VisitRequestNoticeWorker:  testVisitRequestNoticeOutboxWorker,
 		ConsultationRequestWorker: testConsultationRequestOutboxWorker,
 		ClaimSubmissionWorker:     claim.Worker{Client: clearinghouse.NewFake(), Now: time.Now},
 		EngagementRequestWorker:   testEngagementRequestOutboxWorker,

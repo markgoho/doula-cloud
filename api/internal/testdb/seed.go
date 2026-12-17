@@ -599,6 +599,31 @@ func EndMembership(t *testing.T, db *DB, practiceID, staffID, actorStaffID strin
 	}
 }
 
+// SeedVisitRequest inserts a waiting Visit Request on engagementID for the
+// given days (YYYY-MM-DD), for a test about what a Visit or a Message does
+// to a request, not about asking. It returns the request's id.
+func SeedVisitRequest(t *testing.T, db *DB, engagementID string, days ...string) (requestID string) {
+	t.Helper()
+	if len(days) == 0 {
+		days = []string{"2026-12-20"}
+	}
+	encoded, err := json.Marshal(days)
+	if err != nil {
+		// coverage:ignore reason: a slice of strings always marshals
+		t.Fatalf("testdb: encode days: %v", err)
+	}
+	if err := db.Admin.QueryRowContext(t.Context(),
+		`INSERT INTO visit_requests (practice_id, engagement_id, days, requested_at)
+		 SELECT practice_id, id, ARRAY(SELECT jsonb_array_elements_text($2::jsonb))::date[], now() FROM engagements WHERE id = $1
+		 RETURNING id`,
+		engagementID, string(encoded),
+	).Scan(&requestID); err != nil {
+		// coverage:ignore reason: fixture insert failure, not exercised by the happy-path test
+		t.Fatalf("testdb: seed visit request for engagement %q: %v", engagementID, err)
+	}
+	return requestID
+}
+
 // SeedPortalUser mints a fresh Portal Account for identityUID and
 // attaches it to clientID -- the "a Client has an accepted portal user"
 // shape a half-dozen package tests each declared their own copy of.

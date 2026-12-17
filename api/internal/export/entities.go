@@ -28,6 +28,8 @@ const (
 	colStaffID            = "staff_id"
 	colKind               = "kind"
 	colNote               = "note"
+	colRequestedAt        = "requested_at"
+	colVisitID            = "visit_id"
 	colReason             = "reason"
 	colEmail              = "email"
 	colClientID           = "client_id"
@@ -169,6 +171,16 @@ func entities() []entity {
 			               client_id::text, details_removed_at::text, replied_by_staff_id::text, replied_at::text
 			          FROM consultation_requests WHERE practice_id = $1
 			         ORDER BY received_at, id`,
+		},
+		{
+			file:        "visit_request.csv",
+			description: "Every request a Client made for a Visit, with the days, times of day and note she gave, and what became of it. The note of a Client who was erased is already gone.",
+			header:      []string{"id", colEngagementID, colState, "days", "times_of_day", colNote, colRequestedAt, "changed_at", "ended_at", "ended_by_staff_id", colVisitID, "closing_message_id"},
+			query: `SELECT id::text, engagement_id::text, state::text, array_to_string(days, ' '), array_to_string(times_of_day, ' '),
+			               note, requested_at::text, changed_at::text, ended_at::text, ended_by_staff_id::text,
+			               visit_id::text, closing_message_id::text
+			          FROM visit_requests WHERE practice_id = $1
+			         ORDER BY requested_at, id`,
 		},
 		{
 			// access_code_digest is key material (EraseHandler's own

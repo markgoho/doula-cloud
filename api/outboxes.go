@@ -39,6 +39,9 @@ const (
 	// #3395's Client email when a Superbill is issued, not nudged, as the
 	// Contract notice is not.
 	superbillNoticeOutboxPath = "/api/internal/notifications/process-superbill-notice-outbox"
+	// #3685's Client email that a Visit was added for her request, not
+	// nudged, as the Contract notice is not.
+	visitRequestNoticeOutboxPath = "/api/internal/notifications/process-visit-request-notice-outbox"
 	// #1524's private-GitHub-issue outbox, under /api/internal/feedback
 	// rather than /notifications because it notifies nobody -- it opens
 	// an issue in a private GitHub repo.
@@ -179,6 +182,15 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Door:   outbox.NotificationDoor,
 			Nudge:  tasknudge.InvoiceNotice,
 			Worker: d.InvoiceNoticeWorker,
+		},
+		{
+			// #3685's Visit Request notice outbox: the Client's email that a
+			// Visit was added for her, written by visit's create when it
+			// answers her request. No Nudge on purpose, as the Contract
+			// notice's: Cloud Scheduler's cadence carries it.
+			Path:   visitRequestNoticeOutboxPath,
+			Door:   outbox.NotificationDoor,
+			Worker: d.VisitRequestNoticeWorker,
 		},
 		{
 			// #2267's Staff-notice outbox, one table for every notice to

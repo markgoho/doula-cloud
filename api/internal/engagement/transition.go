@@ -8,6 +8,7 @@ import (
 	"doula-cloud/api/internal/attachmentstate"
 	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/visitrequest"
 )
 
 // doulaRole is the practice_role enum member (00002_practice_staff_tenancy.sql)
@@ -343,6 +344,11 @@ func TransitionHandler() http.Handler {
 				return
 			}
 			if err := attachmentstate.EndForCompletion(r.Context(), c.Tx, c.EngagementID, c.StaffID); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			if err := visitrequest.CloseOnCompletion(r.Context(), c.Tx, c.PracticeID, c.EngagementID, c.StaffID); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return

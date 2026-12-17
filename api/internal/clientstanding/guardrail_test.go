@@ -35,6 +35,7 @@ var gatedRoutes = map[string][]string{
 	"payments/invoice.go":          {"ActCreateInvoice"},
 	"engagement/attach_self.go":    {"ActAttachDoula"},
 	"engagement/payer.go":          {"ActRecordPayer"},
+	"visitrequest/portal.go":       {"ActRequestVisit", "ActChangeVisitRequest"},
 }
 
 // TestActs_EachRouteConsultsItsAct proves every declared Act has a route
@@ -70,6 +71,7 @@ var writesUnderAClient = []string{
 	"INSERT INTO engagement_offers",
 	"INSERT INTO invoices",
 	"INSERT INTO client_notes",
+	"INSERT INTO visit_requests",
 }
 
 // gatedElsewhere are files that hold such a statement and are reached

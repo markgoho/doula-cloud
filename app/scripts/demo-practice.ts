@@ -518,7 +518,8 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 	await camilleSays('Thank you. Could we move Thursday’s visit to the afternoon?');
 	await camilleSays('Also, the tightenings this morning came every ten minutes for about an hour, then stopped. Is that something to tell you about?');
 
-	await contractFor(request, roster, today, tessa, await portalSessionFor(request, roster, tessa));
+	const tessaPortal = await portalSessionFor(request, roster, tessa);
+	await contractFor(request, roster, today, tessa, tessaPortal);
 	const paid = await raiseInvoice(request, roster, tessa);
 	await send(request, 'POST', `/api/practices/${roster.practiceId}/invoices/${paid}/payments`, roster.owner, {
 		method: 'check',
@@ -531,6 +532,14 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 	await scheduleVisit(request, roster, tessa, priya.staffId, instantAfter(today, 7, 15));
 	await send(request, 'POST', messagesPath(tessa), priya.headers, {
 		body: 'Your check came in, thank you. See you next week.'
+	});
+	// One request waiting for Priya (#3685), asked from the portal as Tessa
+	// would: three days, two times of day and a note. Camille is left free to
+	// ask, so a walk of the Client screen can do both.
+	await send(request, 'POST', `/api/portal/engagements/${tessa.engagementId}/visit-request`, tessaPortal, {
+		days: [dayAfter(today, 2), dayAfter(today, 3), dayAfter(today, 5)],
+		timesOfDay: ['morning', 'evening'],
+		note: 'Any of these works. I have the car on Tuesday, so earlier in the day is easier.'
 	});
 
 	await contractFor(request, roster, today, imani, await portalSessionFor(request, roster, imani));

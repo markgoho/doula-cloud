@@ -139,6 +139,19 @@ func enrollmentTaskAssignedText(link string) string {
 		"If you have questions, reply to this email.\n"
 }
 
+// visitRequestedSubject and visitRequestedText are the mail to the Doulas on an
+// Engagement, or the Owners and Admins where none is on it, when a Client asks
+// for a Visit (#3685, ADR-0079). ADR-0009 as the others keep it: no Client,
+// day, time or note; the page, one sign-in away, holds the request.
+const visitRequestedSubject = "A client asked for a visit on DoulaCloud"
+
+func visitRequestedText(link string) string {
+	return "Hello,\n\n" +
+		"A client at your practice asked for a visit on DoulaCloud. This link opens that client's page at your practice:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
 // billingDateDueSubject and billingDateDueText are the mail for a date the
 // law sets coming due (#3471), at 60 and again at 14 days. One text for both:
 // it names no date, doula, payer or program; the page, one sign-in away, does.

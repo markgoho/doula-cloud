@@ -130,6 +130,11 @@ var (
 	// entry is sealed under the record's own key, which an erased record no
 	// longer has.
 	ActRecordPayer = Act{Does: "record who pays"}
+	// ActRequestVisit and ActChangeVisitRequest are visitrequest's ask and
+	// change (#3685): a Client's request rides her own record. Canceling one
+	// is an ending and not an Act.
+	ActRequestVisit       = Act{Does: "ask for a visit"}
+	ActChangeVisitRequest = Act{Does: "change a request for a visit"}
 )
 
 // Acts is every declared Act, walked by standing_test.go.
@@ -140,6 +145,7 @@ var Acts = []Act{
 	ActCreateContract, ActSendContract, ActRemindContract,
 	ActStartPlan, ActInviteToPortal, ActOfferWork, ActCreateInvoice,
 	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordPayer,
+	ActRequestVisit, ActChangeVisitRequest,
 }
 
 // Check reports whether a record in standing s may take a, or, if not,
