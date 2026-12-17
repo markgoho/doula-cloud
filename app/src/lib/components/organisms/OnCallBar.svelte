@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { hueOfPerson } from '#lib/personHue.js';
 	import Icon from '#lib/components/atoms/Icon.svelte';
+	import { fitLabel, fontOf, forgetMeasured } from '#lib/textFit.js';
 	import {
 		axisLabels,
 		dayShare,
@@ -50,7 +51,30 @@
 	const CHARACTER_WIDTH = 9;
 	const LABEL_ROOM = 12;
 
-	const NARROW = 9;
+	const SIDES = 28;
+	const PLUS = 24;
+	const HIT_TARGET = 44;
+	let scopeElement = $state<HTMLElement>();
+	let font = $state('');
+	$effect(() => {
+		const element = scopeElement!;
+		const read = () => {
+			forgetMeasured();
+			font = fontOf(element.querySelector('.segment') ?? element);
+		};
+		read();
+		void document.fonts.ready.then(read);
+	});
+
+	function shownOf(segment: BarSegment, span: { width: number; pad: number | undefined }, verb: string | undefined, said: string): string {
+		const isOnHole = isHole(segment);
+		let room = (span.width / 100) * laneWidth;
+		if (isOnHole) room = Math.max(room, HIT_TARGET) - (verb ? PLUS : 0);
+		room -= SIDES;
+		if (span.pad !== undefined) room -= (span.pad / 100) * laneWidth;
+		const own = isOnHole || isSolo ? [] : [segment.names[0]!];
+		return fitLabel([...own, verb ?? said], room, font);
+	}
 	const words = $derived({ isSolo, to });
 	const labels = $derived(axisLabels(from, to, today));
 	const days = $derived(Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1);
@@ -70,7 +94,7 @@
 	}
 </script>
 
-<div class="scope" bind:clientWidth={laneWidth}><div class="lane" role="group" aria-label={summary}>
+<div class="scope" bind:clientWidth={laneWidth} bind:this={scopeElement}><div class="lane" role="group" aria-label={summary}>
 	{#if axis}
 		<div class="axis" aria-hidden="true">
 			{#each labels as label (label.day)}
@@ -83,25 +107,26 @@
 		{#each segments as segment (segment.start)}
 			{@const span = spanOf(segment)}
 			{@const said = segmentWords(segment, words)}
+			{@const verb = onFill && isHole(segment) ? fillLabel?.(segment) : undefined}
+			{@const shown = shownOf(segment, span, verb, said.label)}
 			{@const hue = segment.hueId === undefined ? '' : hueOfPerson(segment.hueId)}
 			<li
 				class="segment {hue}"
 				class:hole={isHole(segment)}
-				class:narrow={span.width < NARROW}
+				class:narrow={shown === ''}
 				style:--left="{span.left}%"
 				style:--width="{span.width}%"
 				style:--pad-start={span.pad === undefined ? undefined : `calc(${span.pad}% + var(--space-3))`}
 			>
 				{#if isHole(segment) && onFill}
-					{@const verb = fillLabel?.(segment)}
 					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a hole is a stretch of the drawing that is itself the target, which the Button atom's own padding, minimum size and label cannot draw -->
 					<button type="button" onclick={() => onFill(segment)}>
 						{#if verb}<Icon name="plus" size={16} />{/if}
-						{#if span.width >= NARROW}<span class="label" aria-hidden="true">{verb ?? said.label}</span>{/if}
+						{#if shown !== ''}<span class="label" aria-hidden="true">{shown}</span>{/if}
 						<span class="visually-hidden">{verb ? `${verb}, ${name}, ${spanWords(segment.start, segment.end)}` : said.text}</span>
 					</button>
 				{:else}
-					{#if span.width >= NARROW}<span class="label" aria-hidden="true">{said.label}</span>{/if}
+					{#if shown !== ''}<span class="label" aria-hidden="true">{shown}</span>{/if}
 					<span class="visually-hidden">{said.text}</span>
 				{/if}
 			</li>
