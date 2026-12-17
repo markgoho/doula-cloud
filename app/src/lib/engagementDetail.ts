@@ -804,12 +804,13 @@ export async function createVisit(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	scheduledAt?: string,
-	staffId?: string
+	staffId?: string,
+	visitRequestId?: string
 ): Promise<string[]> {
 	const response = await fetcher(visitsURL(reference), {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ scheduledAt, staffId })
+		body: JSON.stringify({ scheduledAt, staffId, visitRequestId })
 	});
 	if (!response.ok) throw await refusalError(response);
 	// #2540: the Staff members the BFF queued an email to about the Visit.
@@ -933,19 +934,21 @@ export async function sendMessage<M>(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	body: string,
-	attachment: File | undefined
+	attachment: File | undefined,
+	closesVisitRequestId?: string
 ): Promise<M> {
 	let response: Response;
 	if (attachment) {
 		const form = new FormData();
 		form.set('body', body);
 		form.set('attachment', attachment);
+		if (closesVisitRequestId) form.set('closesVisitRequestId', closesVisitRequestId);
 		response = await fetcher(messagesURL(reference), { method: 'POST', body: form });
 	} else {
 		response = await fetcher(messagesURL(reference), {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ body })
+			body: JSON.stringify({ body, closesVisitRequestId })
 		});
 	}
 	// A RefusalError, so the BFF's `details` reach the compose form and

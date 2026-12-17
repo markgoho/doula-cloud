@@ -18,15 +18,19 @@
 		The day this Visit is the one the screen moves focus to, when it lands a Visit there.
 		*/
 		landing?: string;
+		/**
+		The Visit waits for a Doula: drawn in the attention color, whoever the hue would be.
+		*/
+		needsDoula?: boolean;
 		onClick: () => void;
 		children: Snippet;
 	}
 
-	let { personId, label, visitId, landing, onClick, children }: Properties = $props();
+	let { personId, label, visitId, landing, needsDoula = false, onClick, children }: Properties = $props();
 </script>
 
 <!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a Visit in a day of the calendar is set in the hue of a person; Button has no per-person color or day-sized shape (#3510) -->
-<button type="button" class="chip {hueOfPerson(personId)}" data-visit={visitId} data-landing={landing} aria-label={label} onclick={onClick}>
+<button type="button" class="chip {needsDoula ? 'needs' : hueOfPerson(personId)}" data-visit={visitId} data-landing={landing} aria-label={label} onclick={onClick}>
 	{@render children()}
 </button>
 
@@ -38,7 +42,7 @@
 			inline-size: 100%;
 			min-inline-size: 0;
 			min-block-size: var(--target-min-aa);
-			padding: 0 var(--space-1);
+			padding: 0 var(--space-2);
 			border: 0;
 			border-radius: var(--space-2);
 			background-color: var(--chip-bg);
@@ -48,6 +52,11 @@
 			text-align: start;
 			overflow-wrap: anywhere;
 			cursor: pointer;
+		}
+
+		.needs {
+			--chip-bg: var(--color-warning-container);
+			--chip-fg: var(--color-warning);
 		}
 
 		.teal {

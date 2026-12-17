@@ -55,8 +55,9 @@ import Heading from '#lib/components/atoms/Heading.svelte';
 							<VisitChip
 								personId={hasManyDoulas ? visit.staffId : visit.engagementId}
 								visitId={visit.visitId}
+								needsDoula={visit.isOffEngagement}
 								landing={index === 0 ? day : undefined}
-								label={`${visit.clientName}, ${dayWords(day)}, ${clockOf(visit)}`}
+								label={`${visit.clientName}, ${dayWords(day)}, ${clockOf(visit)}${visit.isOffEngagement ? `, ${NEEDS_A_DOULA}` : ''}`}
 								onClick={() => onOpen(visit)}
 							>
 								<span class="card">

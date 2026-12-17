@@ -11,6 +11,9 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadClients, type ClientListPage } from '#lib/client.js';
 	import { createVisit } from '#lib/engagementDetail.js';
+	import { ALREADY_ANSWERED, isAlreadyAnswered, type StaffVisitRequest } from '#lib/staffVisitRequest.js';
+	import { orList } from '#lib/visitRequest.js';
+	import { dayIn } from '#lib/zonedTime.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { heldRead, sharedRead } from '#lib/heldReads.svelte.js';
 	import { isSearchShown } from '#lib/listSearch.js';
@@ -65,6 +68,14 @@
 		*/
 		isDayOptional?: boolean;
 		/**
+		The Visit request this Visit answers (#3687): its Client is the care, its note is shown, the days it asked for are the choice, and saving answers it.
+		*/
+		request?: StaffVisitRequest;
+		/**
+		Runs when someone else answered the request first, so the screen reads its list again.
+		*/
+		onRequestMovedOn?: () => void | Promise<void>;
+		/**
 		Runs once the Visit is saved and the step has closed; `emailed` names who was told.
 		*/
 		onAdded: (added: { scheduledAt: string | undefined; staffId: string | undefined; emailed: string[] }) => void | Promise<void>;
@@ -81,8 +92,16 @@
 		day,
 		knownEngagementId,
 		isDayOptional = false,
+		request,
+		onRequestMovedOn,
 		onAdded
 	}: Properties = $props();
+
+	const sentenceCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+	const fixedEngagementId = $derived(request?.engagementId ?? knownEngagementId);
+	const askedDays = $derived(request ? request.days.filter((asked) => asked >= dayIn(now, timeZone)) : undefined);
+	const askedTime = $derived(request && request.timesOfDay.length > 0 ? `${sentenceCase(orList(request.timesOfDay))} asked for` : undefined);
+	let isRequestMovedOn = $state(false);
 
 	const CARE_FAILED = 'Your Clients did not load.';
 	const SEARCH_SETTLE_MS = 250;
@@ -112,8 +131,8 @@
 		if (!open) return;
 		untrack(() => {
 			reset();
-			chosenDay = day;
-			if (knownEngagementId) void choose({ engagementId: knownEngagementId, clientName: '', line: '' });
+			chosenDay = askedDays ? (askedDays[0] ?? '') : day;
+			if (fixedEngagementId) void choose({ engagementId: fixedEngagementId, clientName: request?.clientName ?? '', line: '' });
 			else void readCare('');
 		});
 	});
@@ -126,6 +145,7 @@
 		assignees = undefined;
 		hasAttempted = false;
 		forbidden = '';
+		isRequestMovedOn = false;
 		submission.errors = [];
 	}
 
@@ -196,7 +216,21 @@
 				if (errors.length > 0) return errors;
 				const scheduledAt = chosenDay ? instantOn(chosenDay, time, timeZone) : undefined;
 				const sent = staffId || undefined;
-				const emailed = await createVisit(refusingFetcher(apiFetchWithSession), { practiceId, engagementId: chosen.engagementId }, scheduledAt, sent);
+				let emailed: string[];
+				try {
+					emailed = await createVisit(
+						refusingFetcher(apiFetchWithSession),
+						{ practiceId, engagementId: chosen.engagementId },
+						scheduledAt,
+						sent,
+						request && !isRequestMovedOn ? request.id : undefined
+					);
+				} catch (error) {
+					if (!isAlreadyAnswered(error)) throw error;
+					isRequestMovedOn = true;
+					await onRequestMovedOn?.();
+					return [{ message: ALREADY_ANSWERED }];
+				}
 				open = false;
 				await onAdded({ scheduledAt, staffId: sent, emailed });
 			},
@@ -209,7 +243,7 @@
 	<Avatar size="md" personId={choice.engagementId} />
 {/snippet}
 
-<Drawer bind:open heading="Add a Visit" description={chosenDay ? dayWords(chosenDay) : undefined} initialFocus="first-field">
+<Drawer bind:open heading="Add a Visit" description={chosenDay && !request ? dayWords(chosenDay) : undefined} initialFocus="first-field">
 	{#if open}
 		{#if !care}
 			<stack-l id="add-visit-care" space="var(--space-4)">
@@ -238,15 +272,20 @@
 			</stack-l>
 		{:else}
 			<stack-l space="var(--space-5)">
-				{#if !knownEngagementId}
+				{#if !fixedEngagementId || request}
 					<div class="chosen">
 						{@render careLead(care)}
 						<div class="who">
 							<strong>{care.clientName}</strong>
-							<span>{care.line}</span>
+							{#if care.line}<span>{care.line}</span>{/if}
 						</div>
-						<Button label="Change" ariaLabel="Change whose care" variant="link" onClick={change} />
+						{#if !fixedEngagementId}
+							<Button label="Change" ariaLabel="Change whose care" variant="link" onClick={change} />
+						{/if}
 					</div>
+				{/if}
+				{#if request?.note}
+					<p class="note">{request.note}</p>
 				{/if}
 				<ErrorSummary errors={submission.errors} />
 				<StackedForm onSubmit={save}>
@@ -259,6 +298,8 @@
 						timeError={submission.errorFor(ids.time)}
 						{zoneHint}
 						isOptional={isDayOptional}
+						{askedDays}
+						{askedTime}
 					/>
 					{#if isAssigneesLoading}
 						<Skeleton variant="text" lines={1} label="Loading who can go" />
@@ -318,6 +359,15 @@
 
 		.who span {
 			color: var(--color-on-surface-muted);
+		}
+
+		.note {
+			margin: 0;
+			padding: var(--space-3) var(--space-4);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+			overflow-wrap: anywhere;
+			white-space: pre-wrap;
 		}
 	}
 </style>

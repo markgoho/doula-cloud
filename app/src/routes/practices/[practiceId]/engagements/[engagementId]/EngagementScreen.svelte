@@ -108,6 +108,10 @@
 	import { gistOf, rowWords } from './panelRows.js';
 	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
 	import VisitsPane from './VisitsPane.svelte';
+	import RequestDrawers from './RequestDrawers.svelte';
+	import VisitRequestCards from '#lib/components/organisms/VisitRequestCards.svelte';
+	import { VisitRequestList } from '#lib/visitRequestList.svelte.js';
+	import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
 	import ContractForm from '#lib/components/molecules/ContractForm.svelte';
 	import EarlierContracts from '#lib/components/molecules/EarlierContracts.svelte';
 	import ContractStatus from '#lib/components/molecules/ContractStatus.svelte';
@@ -2024,7 +2028,22 @@ if (contractBilling) {
 		const isOnCallShown = !isOnCallLineOnly && orderedHeadings.includes('On call');
 		return ['Messages', ...(isOnCallShown ? ['On call' as const] : []), 'Activity'];
 	});
+	const visitRequests = new VisitRequestList(
+		() => reference.practiceId,
+		() => ({ clientId: detail.clientId })
+	);
+	const waitingRequests = $derived(visitRequests.items.filter((request) => request.engagementId === reference.engagementId));
+	$effect(() => {
+		void reference.engagementId;
+		untrack(() => void visitRequests.read());
+	});
+	let answeringRequest = $state<StaffVisitRequest>();
+	let isAnsweringOpen = $state(false);
+	let replyingRequest = $state<StaffVisitRequest>();
+	let isReplyingOpen = $state(false);
+	const canAnswerWithVisit = $derived((doulas !== undefined || isDoula(data.session)) && !isClientErased);
 	const orderedSections = $derived([
+		...(waitingRequests.length > 0 ? [{ heading: 'Visit requests', content: visitRequestsSection, isHome: true }] : []),
 		...(isGapLed
 			? [{ heading: gapHeading, content: gapSection, isHome: true, aside: gapAside }]
 			: []),
@@ -3196,6 +3215,22 @@ if (contractBilling) {
 	/>
 {/snippet}
 
+{#snippet visitRequestsSection()}
+	<VisitRequestCards
+		requests={waitingRequests}
+		hasManyDoulas={isMultiDoula}
+		canAdd={canAnswerWithVisit}
+		onAdd={(request) => {
+			answeringRequest = request;
+			isAnsweringOpen = true;
+		}}
+		onReply={(request) => {
+			replyingRequest = request;
+			isReplyingOpen = true;
+		}}
+	/>
+{/snippet}
+
 {#snippet gapSection()}
 	{#if onCall && cover}
 		<OnCallGap
@@ -3324,6 +3359,27 @@ if (contractBilling) {
 		pendingHome: ['Messages', 'On call', 'Activity'],
 		onPick: (id) => void openSection(id)
 	}}
+/>
+
+<RequestDrawers
+	practiceId={reference.practiceId}
+	callerStaffId={data.session.staffId}
+	canName={doulas !== undefined}
+	canAdd={canAnswerWithVisit}
+	timeZone={data.session.timezone}
+	answering={answeringRequest}
+	bind:isAddOpen={isAnsweringOpen}
+	replying={replyingRequest}
+	bind:isReplyOpen={isReplyingOpen}
+	onAdded={async () => {
+		void visitRequests.read();
+		await Promise.all([loadVisits(), loadActivity(), loadOnCall(), refreshWhoIsOn()]);
+	}}
+	onReplied={async () => {
+		void visitRequests.read();
+		await Promise.all([loadMessages(), loadActivity()]);
+	}}
+	onMovedOn={() => visitRequests.read()}
 />
 
 <style>

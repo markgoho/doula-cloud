@@ -21,6 +21,7 @@
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import { addDays } from '#lib/dayRange.js';
 	import { hueOfPerson } from '#lib/personHue.js';
+	import { NEEDS_A_DOULA } from '#lib/engagementDetail.js';
 	import { compactClock, dayWords, monthOfDay, monthWeeks, WEEKDAYS } from '#lib/scheduleMonth.js';
 	import { scheduledVisitParts } from '#lib/dates.js';
 	import type { ScheduledVisit } from '#lib/visitSchedule.js';
@@ -55,7 +56,7 @@
 	const personOf = (visit: ScheduledVisit) => (hasManyDoulas ? visit.staffId : visit.engagementId);
 	const firstName = (visit: ScheduledVisit) => visit.clientName.trim().split(/\s+/, 1)[0]!;
 	const clockOf = (visit: ScheduledVisit) => scheduledVisitParts(visit.scheduledAt, timeZone, now).clock;
-	const visitName = (visit: ScheduledVisit, day: string) => `${visit.clientName}, ${dayWords(day)}, ${clockOf(visit)}`;
+	const visitName = (visit: ScheduledVisit, day: string) => `${visit.clientName}, ${dayWords(day)}, ${clockOf(visit)}${visit.isOffEngagement ? `, ${NEEDS_A_DOULA}` : ''}`;
 	const dayLabel = (day: string, count: number) => (count === 0 ? dayWords(day) : `${dayWords(day)}, ${count} ${count === 1 ? 'Visit' : 'Visits'}`);
 	const namesOf = (held: readonly ScheduledVisit[]) => (held.length > MOST_VISITS ? held.slice(0, MOST_VISITS - 1) : held);
 
@@ -114,7 +115,7 @@
 							{/if}
 							<time datetime={day} aria-current={day === today ? 'date' : undefined}>{Number(day.slice(8))}</time>
 							{#each namesOf(held) as visit (visit.visitId)}
-								<VisitChip personId={personOf(visit)} visitId={visit.visitId} label={visitName(visit, day)} onClick={() => onOpen(visit)}>
+								<VisitChip personId={personOf(visit)} needsDoula={visit.isOffEngagement} visitId={visit.visitId} label={visitName(visit, day)} onClick={() => onOpen(visit)}>
 									<span class="names"><span class="clock">{compactClock(clockOf(visit))}</span> <span class="who">{firstName(visit)}</span></span>
 								</VisitChip>
 							{/each}
@@ -127,7 +128,7 @@
 									{#if held.length > MOST_DOTS}
 										<b>{held.length}</b>
 									{:else}
-										{#each held as visit (visit.visitId)}<i class={hueOfPerson(personOf(visit))}></i>{/each}
+										{#each held as visit (visit.visitId)}<i class={visit.isOffEngagement ? 'needs' : hueOfPerson(personOf(visit))}></i>{/each}
 									{/if}
 								</span>
 							{/if}
@@ -306,6 +307,10 @@
 			color: var(--color-primary);
 			font-weight: var(--font-weight-semibold);
 			line-height: var(--text-label-leading);
+		}
+
+		.needs {
+			--dot-color: var(--color-warning);
 		}
 
 		.teal {

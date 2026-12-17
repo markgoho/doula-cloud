@@ -543,7 +543,15 @@ async function seedPriyaBook(request: APIRequestContext, roster: Roster, today: 
 		note: 'Any of these works. I have the car on Tuesday, so earlier in the day is easier.'
 	});
 
-	await contractFor(request, roster, today, imani, await portalSessionFor(request, roster, imani));
+	const imaniPortal = await portalSessionFor(request, roster, imani);
+	await contractFor(request, roster, today, imani, imaniPortal);
+	// A second request, with all 14 days and a long note, so the Schedule and
+	// the Overview draw more than one card and the most one can hold (#3687).
+	await send(request, 'POST', `/api/portal/engagements/${imani.engagementId}/visit-request`, imaniPortal, {
+		days: Array.from({ length: 14 }, (_, index) => dayAfter(today, index)),
+		timesOfDay: ['morning', 'afternoon', 'evening'],
+		note: 'We would love a visit this week or next. '.repeat(11).trim()
+	});
 	backdateInvoice(await raiseInvoice(request, roster, imani, { amountCents: IMANI_BILLED_CENTS }), 12);
 	backdateContracts([{ engagementId: imani.engagementId, days: 44, signedAfter: 1 }]);
 	await scheduleVisit(request, roster, imani, priya.staffId, instantAfter(today, 2, 23));

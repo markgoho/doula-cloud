@@ -180,6 +180,18 @@ describe('loadMessagesPage', () => {
 		expect(fetcher).toHaveBeenCalledWith(`${base}/messages?cursor=a%20b%2Fc`);
 	});
 
+	it('names the request a Message closes, in either body', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ messageId: 'm3' }));
+
+		await sendMessage(fetcher, reference, 'done', undefined, 'r1');
+		await sendMessage(fetcher, reference, 'done', new File(['x'], 'a.png', { type: 'image/png' }), 'r1');
+
+		const [, json] = fetcher.mock.calls[0] as [string, RequestInit];
+		const [, form] = fetcher.mock.calls[1] as [string, RequestInit];
+		expect(JSON.parse(json.body as string)).toEqual({ body: 'done', closesVisitRequestId: 'r1' });
+		expect((form.body as FormData).get('closesVisitRequestId')).toBe('r1');
+	});
+
 	it('throws a refusal', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('nope', 403));
 

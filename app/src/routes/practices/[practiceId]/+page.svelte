@@ -55,6 +55,8 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import NeedPanel from './NeedPanel.svelte';
+	import { VisitRequestList } from '#lib/visitRequestList.svelte.js';
+	import { askedWhen } from '#lib/visitRequest.js';
 
 	interface OverviewRead {
 		landing: PracticeLanding;
@@ -316,8 +318,22 @@
 			? datedWaitingHref(resolve('/practices/[practiceId]/schedule', { practiceId }))
 			: ''
 	);
+	const visitRequests = new VisitRequestList(
+		() => page.params.practiceId!,
+		() => (isOwnerOrAdmin(session) ? {} : { staffId: session.staffId })
+	);
+	$effect(() => {
+		void practiceId;
+		untrack(() => void visitRequests.read());
+	});
+	const requestsForYou = $derived(
+		isOwnerOrAdmin(session)
+			? visitRequests.items.filter((request) => request.doulas.length === 0 || request.doulas.some((doula) => doula.staffId === session.staffId))
+			: visitRequests.items
+	);
 	const hasSection = $derived(
-		onCallNow.length > 0 ||
+		requestsForYou.length > 0 ||
+			onCallNow.length > 0 ||
 			doulaRows.length > 0 ||
 			hasWaiting ||
 			visits.length > 0 ||
@@ -498,6 +514,27 @@
 							<li>
 								<ListRow href={offerEngagementHref(visit.engagementId)} name={visit.clientName} status={visit.when}>
 									{#snippet lead()}{@render avatarOf()}{/snippet}
+								</ListRow>
+							</li>
+						{/each}
+					</ul>
+				</stack-l>
+			</section>
+		{/if}
+
+		{#if requestsForYou.length > 0}
+			<section aria-label="Visit requests">
+				<stack-l space="var(--space-1)">
+					<Heading level={2} variant="card" id="visit-requests" text="Visit requests" />
+					<ul>
+						{#each requestsForYou as request (request.id)}
+							<li>
+								<ListRow
+									href={resolve('/practices/[practiceId]/schedule', { practiceId })}
+									name={request.clientName}
+									status={askedWhen(request)}
+								>
+									{#snippet lead()}{@render avatarOf(request.clientId)}{/snippet}
 								</ListRow>
 							</li>
 						{/each}
