@@ -48,8 +48,20 @@ const (
 // create-Message request. A multipart/form-data request instead carries a
 // "body" field and an optional "attachment" file field -- see
 // decodeMultipartCreate.
+//
+// ClosesVisitRequestID, from a Staff member only, closes the Client's waiting
+// Visit Request on this Engagement in the same transaction as the reply
+// (#3685). A multipart request carries it as the closesVisitRequestId field.
 type CreateRequest struct {
-	Body string `json:"body"`
+	Body                 string `json:"body"`
+	ClosesVisitRequestID string `json:"closesVisitRequestId"`
+}
+
+// composed is a create-Message request after decoding.
+type composed struct {
+	body       string
+	closes     string
+	attachment *attachmentInfo
 }
 
 // attachmentInfo describes an attachment already validated and uploaded to
@@ -86,16 +98,26 @@ func postMessage(w http.ResponseWriter, r *http.Request, tx *sql.Tx, store objec
 		return
 	}
 	messageID := uuid.NewString()
-	body, attachment, ok := decodeCreate(w, r, store, engagementID, messageID, apierr.MsgInternalError)
+	in, ok := decodeCreate(w, r, store, engagementID, messageID, apierr.MsgInternalError)
 	if !ok {
 		return
 	}
+	if in.closes != "" && !lockRequestToClose(w, r, tx, senderType, engagementID, in.closes) {
+		return
+	}
 
-	item, err := insertMessage(r.Context(), tx, messageID, engagementID, senderType, senderID, body, attachment)
+	item, err := insertMessage(r.Context(), tx, messageID, engagementID, senderType, senderID, in.body, in.attachment)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
+	}
+	if in.closes != "" {
+		if err := closeRequest(r.Context(), tx, engagementID, in.closes, senderID, messageID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 	}
 
 	notifyRecipient(r.Context(), tx, pusher, engagementID, senderType)
@@ -109,10 +131,10 @@ func postMessage(w http.ResponseWriter, r *http.Request, tx *sql.Tx, store objec
 // existing JSON contract intact -- an additive change, per
 // docs/api-design.md -- since #60 only adds an *optional* attachment.
 // Writes its own error response and returns ok=false on failure.
-func decodeCreate(w http.ResponseWriter, r *http.Request, store objectstore.ObjectStore, engagementID, messageID, internalErrorMsg string) (body string, attachment *attachmentInfo, ok bool) {
+func decodeCreate(w http.ResponseWriter, r *http.Request, store objectstore.ObjectStore, engagementID, messageID, internalErrorMsg string) (composed, bool) {
 	if !strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
 		req, ok := decodeCreateRequest(w, r)
-		return req.Body, nil, ok
+		return composed{body: req.Body, closes: strings.TrimSpace(req.ClosesVisitRequestID)}, ok
 	}
 	return decodeMultipartCreate(w, r, store, engagementID, messageID, internalErrorMsg)
 }
@@ -123,7 +145,7 @@ func decodeCreate(w http.ResponseWriter, r *http.Request, store objectstore.Obje
 // handler before Put is called", per #60's AC. r.Body is wrapped in
 // http.MaxBytesReader first so an oversized request is rejected while
 // parsing, before any of it reaches the ObjectStore.
-func decodeMultipartCreate(w http.ResponseWriter, r *http.Request, store objectstore.ObjectStore, engagementID, messageID, internalErrorMsg string) (body string, attachment *attachmentInfo, ok bool) {
+func decodeMultipartCreate(w http.ResponseWriter, r *http.Request, store objectstore.ObjectStore, engagementID, messageID, internalErrorMsg string) (composed, bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxCreateRequestBytes)
 	if err := r.ParseMultipartForm(1 << 20); err != nil { //nolint:gosec // bounded by the MaxBytesReader wrap above, not unbounded
 		// A request that trips MaxBytesReader is still "attachment too
@@ -133,35 +155,39 @@ func decodeMultipartCreate(w http.ResponseWriter, r *http.Request, store objects
 		// is, to the caller, the same failure.
 		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			apierr.WriteFieldError(w, http.StatusRequestEntityTooLarge, apierr.CodePayloadTooLarge, attachmentFormField, MsgAttachmentTooLarge)
-			return "", nil, false
+			return composed{}, false
 		}
 		apierr.WriteError(w, "malformed multipart request", http.StatusBadRequest)
-		return "", nil, false
+		return composed{}, false
 	}
 
-	body = strings.TrimSpace(r.FormValue(bodyFormField))
+	in := composed{
+		body:   strings.TrimSpace(r.FormValue(bodyFormField)),
+		closes: strings.TrimSpace(r.FormValue(closesFormField)),
+	}
 
 	file, header, err := r.FormFile(attachmentFormField)
 	switch {
 	case errors.Is(err, http.ErrMissingFile):
-		if body == "" {
+		if in.body == "" {
 			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, bodyFormField, MsgMessageOrFile)
-			return "", nil, false
+			return composed{}, false
 		}
-		return body, nil, true
+		return in, true
 	case err != nil:
 		// coverage:ignore reason: r.FormFile only returns a non-ErrMissingFile error on a
 		// filesystem-level failure opening an already-parsed part, not exercised by unit tests
 		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, attachmentFormField, MsgAttachmentUnread)
-		return "", nil, false
+		return composed{}, false
 	}
 	defer func() { _ = file.Close() }()
 
 	info, ok := validateAndStoreAttachment(w, r, store, file, header, engagementID, messageID, internalErrorMsg)
 	if !ok {
-		return "", nil, false
+		return composed{}, false
 	}
-	return body, info, true
+	in.attachment = info
+	return in, true
 }
 
 // acceptedAttachmentTypes is the exact list MsgAttachmentWrongType names,

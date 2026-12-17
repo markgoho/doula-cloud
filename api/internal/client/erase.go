@@ -93,6 +93,11 @@ type erasureScope struct {
 	// Consultation Requests added as her (#3177) that this erasure
 	// emptied: the one detail such a request holds after it is added.
 	ConsultationRequestMessages int `json:"consultationRequestMessages,omitzero"`
+	// VisitRequests counts the Visit Requests (#3685) this erasure reached:
+	// the note she typed emptied, and a request still waiting canceled, since
+	// nobody can add a Visit for a Client who is gone. The days she asked
+	// for stay, as the Engagement's own dates do.
+	VisitRequests int `json:"visitRequests,omitzero"`
 	// AbsorbedRecords counts the tombstoned records this erasure reached
 	// through her merged_into chain (#813): each one redacted and its own
 	// data key shredded. It is
@@ -357,6 +362,12 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		return ErasureResponse{}, err
 	}
 
+	visitRequests, err := redactVisitRequests(ctx, tx, clientID, now)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
+
 	idempotencyKeys, err := eraseIdempotencyKeys(ctx, tx, clientID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -387,6 +398,7 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		PaymentReversalReasons:      paymentReversalReasons,
 		Superbills:                  superbills,
 		ConsultationRequestMessages: requestMessages,
+		VisitRequests:               visitRequests,
 		AbsorbedRecords:             absorbed,
 		IdempotencyKeys:             idempotencyKeys + absorbedKeys,
 	}
@@ -687,6 +699,31 @@ func redactPaymentNotes(ctx context.Context, tx *sql.Tx, clientID string) (int, 
 func redactConsultationRequestMessages(ctx context.Context, tx *sql.Tx, clientID string) (int, error) {
 	return redactAll(ctx, tx, "consultation request messages", clientID,
 		`UPDATE consultation_requests SET message = NULL WHERE client_id = $1 AND message IS NOT NULL`)
+}
+
+// redactVisitRequests empties the note on every Visit Request under one of
+// clientID's Engagements and cancels the one still waiting (#3685). A
+// canceled request has no Staff member behind it, which is true: nobody
+// answered it. Both statements run, so a waiting request with a note counts
+// once.
+func redactVisitRequests(ctx context.Context, tx *sql.Tx, clientID string, now time.Time) (int, error) {
+	res, err := tx.ExecContext(ctx,
+		`UPDATE visit_requests
+		    SET note = NULL,
+		        state = CASE WHEN state = 'waiting' THEN 'canceled'::visit_request_state ELSE state END,
+		        ended_at = CASE WHEN state = 'waiting' THEN $2 ELSE ended_at END
+		  WHERE engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)
+		    AND (note IS NOT NULL OR state = 'waiting')`, clientID, now)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return 0, fmt.Errorf("client: redact visit requests: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		// coverage:ignore reason: lib/pq always reports RowsAffected, not exercised by unit tests
+		return 0, fmt.Errorf("client: count redacted visit requests: %w", err)
+	}
+	return int(n), nil
 }
 
 // redactAll runs each of queries with clientID and returns how many rows

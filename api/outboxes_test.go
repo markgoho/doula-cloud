@@ -46,6 +46,7 @@ var wantOutboxPaths = []string{
 	"/api/internal/notifications/process-staff-notice-outbox",
 	staffTokenMailOutboxPath,
 	superbillNoticeOutboxPath,
+	visitRequestNoticeOutboxPath,
 	welcomeCreditsOutboxPath,
 	siteBuildOutboxPath,
 	webhookArrivalSweepPath,
@@ -131,7 +132,7 @@ func TestOutboxRegistrations_OnlyTheAuthMailOutboxesAreUnnudged(t *testing.T) {
 		portalMagicLinkOutboxPath, portalAddressChangeOutboxPath,
 		practiceDeletionOutboxPath, legalNoticeOutboxPath,
 		idempotencySweepPath, welcomeCreditsOutboxPath, contractNoticeOutboxPath,
-		superbillNoticeOutboxPath, claimSubmissionOutboxPath,
+		superbillNoticeOutboxPath, visitRequestNoticeOutboxPath, claimSubmissionOutboxPath,
 		webhookArrivalSweepPath, consultationRequestOutboxPath, consultationRequestExpiryPath, consultationRequestBucketPath,
 		billingDateReminderPath,
 	}

@@ -58,6 +58,12 @@ const TITLES: Record<string, string> = {
 	visit_notes_edited: 'Visit notes changed',
 	visit_timing_recorded: 'Visit length recorded',
 
+	visit_requested: 'Visit requested',
+	visit_request_changed: 'Visit request changed',
+	visit_request_canceled: 'Visit request canceled',
+	visit_request_answered: 'Visit request answered',
+	visit_request_closed: 'Visit request closed',
+
 	care_plan_started: 'Care Plan started',
 	birth_plan_started: 'Birth Plan started',
 	care_plan_edited: 'Care Plan changed',

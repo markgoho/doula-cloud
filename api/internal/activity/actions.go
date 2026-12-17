@@ -513,6 +513,21 @@ const (
 	DiffKeySuperbillID = "superbillId"
 	DiffKeyClaimID     = "claimId"
 
+	// ActionVisitRequested, ActionVisitRequestChanged and
+	// ActionVisitRequestCanceled are a Client asking for a Visit, changing
+	// what she asked for, and withdrawing it (#3685, ADR-0079): always a
+	// ClientActor. ActionVisitRequestAnswered is a Staff member adding the
+	// Visit that answers it, and ActionVisitRequestClosed a Staff member
+	// closing it without one, by a reply or by completing care. None
+	// carries the Client's days, times or note; DiffKeyVisitRequestID names
+	// the request, and an answer also names the Visit (DiffKeyVisitID).
+	ActionVisitRequested       EngagementAction = "visit_requested"
+	ActionVisitRequestChanged  EngagementAction = "visit_request_changed"
+	ActionVisitRequestCanceled EngagementAction = "visit_request_canceled"
+	ActionVisitRequestAnswered EngagementAction = "visit_request_answered"
+	ActionVisitRequestClosed   EngagementAction = "visit_request_closed"
+	DiffKeyVisitRequestID                       = "visitRequestId"
+
 	// ActionVisitScheduled records a Visit's scheduled date/time being
 	// set, changed or cleared (#250) -- its own action, distinct from
 	// ActionVisitLogged (the row being typed) and ActionVisitReassigned

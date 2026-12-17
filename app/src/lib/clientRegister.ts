@@ -246,6 +246,15 @@ const CLIENT_ACTIVITY_PHRASES: Record<string, string> = {
 	visit_notes_edited: 'Notes on a visit were updated.',
 	visit_timing_recorded: "A visit's start and length were recorded.",
 
+	// Her asks for a visit. The last two are the Practice's: a visit added
+	// for her request, and a request it closed by a reply or by ending
+	// care. Neither says why, so each holds after a loss.
+	visit_requested: 'You asked for a visit.',
+	visit_request_changed: 'You changed your request for a visit.',
+	visit_request_canceled: 'You canceled your request for a visit.',
+	visit_request_answered: 'A visit was added for your request.',
+	visit_request_closed: 'Your request for a visit was closed.',
+
 	// Her Birth Plan. A Care Plan's start or save (`care_plan_started`,
 	// `care_plan_edited`) never reaches her: the portal reader leaves both
 	// out, since a Care Plan is never shown in the Client portal

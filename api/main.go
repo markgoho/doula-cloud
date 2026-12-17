@@ -50,6 +50,7 @@ import (
 	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/superbillnotice"
 	"doula-cloud/api/internal/tasknudge"
+	"doula-cloud/api/internal/visitrequest"
 	"doula-cloud/api/internal/website"
 	"doula-cloud/api/internal/welcomecredits"
 )
@@ -304,6 +305,7 @@ func main() {
 	contractNoticeOutboxWorker := contractnotice.NewWorker(practiceVoiceMailer)
 	superbillNoticeOutboxWorker := superbillnotice.NewWorker(practiceVoiceMailer)
 	invoiceNoticeOutboxWorker := invoicenotice.NewWorker(practiceVoiceMailer)
+	visitRequestNoticeOutboxWorker := visitrequest.NewWorker(practiceVoiceMailer)
 	consultationRequestOutboxWorker := consultationrequest.NewNotifyWorker(platformMailer)
 	engagementRequestOutboxWorker := engagementrequest.NewWorker(platformMailer)
 	// #613: verification/reset mail resolves its recipient live via the
@@ -429,6 +431,7 @@ func main() {
 		ContractNoticeWorker:      contractNoticeOutboxWorker,
 		SuperbillNoticeWorker:     superbillNoticeOutboxWorker,
 		InvoiceNoticeWorker:       invoiceNoticeOutboxWorker,
+		VisitRequestNoticeWorker:  visitRequestNoticeOutboxWorker,
 		ConsultationRequestWorker: consultationRequestOutboxWorker,
 		EngagementRequestWorker:   engagementRequestOutboxWorker,
 		SiteBuildWorker:           siteBuildWorker,

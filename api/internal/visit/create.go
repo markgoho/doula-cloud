@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
+	"doula-cloud/api/internal/visitrequest"
 )
 
 // CreateRequest carries who the Visit is for and when it happens, both
@@ -28,9 +29,15 @@ import (
 // be an RFC3339 timestamp" -- deliberately narrower than
 // CreateResponse/list.Visit's *time.Time below, which have no such
 // format-message to lose.
+//
+// VisitRequestID, when present, answers the Client's waiting Visit Request
+// on this Engagement with the Visit being added (#3685): the Visit and the
+// answer are one transaction, and a request someone else just answered is a
+// 409 that adds nothing.
 type CreateRequest struct {
-	StaffID     *string `json:"staffId"`
-	ScheduledAt *string `json:"scheduledAt"`
+	StaffID        *string `json:"staffId"`
+	ScheduledAt    *string `json:"scheduledAt"`
+	VisitRequestID *string `json:"visitRequestId"`
 }
 
 // CreateResponse identifies the Visit row created. ScheduledAt is
@@ -83,9 +90,18 @@ func CreateHandler(enq tasknudge.Enqueuer) http.Handler {
 		if !ok {
 			return
 		}
+		if req.VisitRequestID != nil && !staffauth.ParseUUID(w, "visit request", *req.VisitRequestID) {
+			return
+		}
 		staffID, grants, ok := resolveAssignee(w, r, c, engagementID, req.StaffID)
 		if !ok {
 			return
+		}
+		if req.VisitRequestID != nil {
+			if err := visitrequest.Lock(r.Context(), c.Tx, engagementID, *req.VisitRequestID); err != nil {
+				visitrequest.WriteRefusal(w, err)
+				return
+			}
 		}
 
 		visitID := uuid.NewString()
@@ -105,6 +121,14 @@ func CreateHandler(enq tasknudge.Enqueuer) http.Handler {
 		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitLogged, visitLoggedDiff(staffID, scheduledAt)) {
 			// coverage:ignore reason: recordVisitActivity only reports false on a DB write failure, not exercised by unit tests
 			return
+		}
+
+		if req.VisitRequestID != nil {
+			if err := visitrequest.Answer(r.Context(), c.Tx, c.PracticeID, engagementID, *req.VisitRequestID, c.StaffID, visitID); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
 		}
 
 		// The attachment the Visit's assignee gets is grantAssignee's rule,

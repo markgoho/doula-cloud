@@ -180,6 +180,13 @@ const (
 	// (42 CFR 447.15). A 409, a state of the Engagement; an Owner can
 	// answer it by naming a service the program does not cover.
 	CodeMedicaidInvoiceRefused Code = "MEDICAID_INVOICE_REFUSED"
+	// CodeVisitRequestNotWaiting is #3685's 409 on an act on a Visit
+	// Request that is no longer waiting: a Staff member answering or
+	// closing it after someone else did, or the Client changing or
+	// canceling it after a Visit was added. Its own code, so a screen says
+	// it was answered and drops the card or the form in place of a generic
+	// conflict, never by reading the message.
+	CodeVisitRequestNotWaiting Code = "VISIT_REQUEST_NOT_WAITING"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry

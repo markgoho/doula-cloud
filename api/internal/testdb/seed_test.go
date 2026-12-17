@@ -716,6 +716,31 @@ func TestSeedPushSubscription(t *testing.T) {
 	}
 }
 
+// TestSeedVisitRequest proves the request lands waiting on the Engagement,
+// on the days given or one default day.
+func TestSeedVisitRequest(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Seed Visit Request Test Practice")
+	_, engagementID := testdb.SeedEngagement(t, db, practiceID)
+
+	id := testdb.SeedVisitRequest(t, db, engagementID, "2026-12-21", "2026-12-22")
+	_, second := testdb.SeedEngagement(t, db, practiceID)
+	fallback := testdb.SeedVisitRequest(t, db, second)
+
+	var state, days string
+	if err := db.Admin.QueryRowContext(t.Context(),
+		`SELECT state::text, array_to_string(days, ',') FROM visit_requests WHERE id = $1 AND engagement_id = $2`, id, engagementID,
+	).Scan(&state, &days); err != nil {
+		t.Fatalf("read seeded visit request: %v", err)
+	}
+	if state != "waiting" || days != "2026-12-21,2026-12-22" {
+		t.Fatalf("request = %s on %s, want waiting on the two days", state, days)
+	}
+	if fallback == "" {
+		t.Fatal("no id for the default-days request")
+	}
+}
+
 // TestAttachPortalUser proves the client_portal_users row lands pointed
 // at the given Portal Account and Client -- the shape a multi-Practice
 // Portal Account's second (and later) row takes (#309, ADR-0015).
