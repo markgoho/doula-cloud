@@ -165,6 +165,24 @@ describe('install-playwright-deps.sh package cache', () => {
     expect(existsSync(mirror)).toBe(false);
   });
 
+  test('lets dpkg deconfigure a package the same set upgrades (#3024)', () => {
+    cacheHolds('libasound2-data.deb', 'libasound2t64.deb');
+    const bin = join(dir, 'bin');
+    const called = join(dir, 'dpkg-args');
+    mkdirSync(bin);
+    writeFileSync(
+      join(bin, 'dpkg'),
+      `#!/usr/bin/env bash\necho "$@" > ${called}\n`
+    );
+    chmodSync(join(bin, 'dpkg'), 0o755);
+    const { code } = run('exit 1', { PATH: `${bin}:${process.env.PATH}` });
+    expect(code).toBe(0);
+    const cache = join(dir, 'deb-cache');
+    expect(readFileSync(called, 'utf8').trim()).toBe(
+      `--install --auto-deconfigure ${cache}/libasound2-data.deb ${cache}/libasound2t64.deb`
+    );
+  });
+
   test('repairs dpkg, then goes on to the mirror, when the cached install fails', () => {
     // A failed `dpkg --install` leaves packages half-configured, and the
     // mirror install refuses that state, so the repair comes first.
