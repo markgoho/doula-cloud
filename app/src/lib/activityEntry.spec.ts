@@ -106,6 +106,7 @@ describe('entryValue', () => {
 		expect(value({ kind: 'change', values: { scheduledAtAfter: '2026-12-18T15:00:00Z' } })).toEqual({ fact: 'Dec 18, 10:00am' });
 		expect(value({ kind: 'change', values: { amountCentsBefore: 100, amountCentsAfter: 200 } })).toEqual({ was: '$1.00', now: '$2.00' });
 		expect(value({ kind: 'change', values: { netDaysBefore: 1, netDaysAfter: 14 } })).toEqual({ was: '1 day', now: '14 days' });
+		expect(value({ kind: 'change', values: { netDaysBefore: '7', netDaysAfter: 30 } })).toEqual({ fact: '30 days' });
 		expect(value({ kind: 'change', values: { nameAfter: 'Rooted' } })).toEqual({ fact: 'Rooted' });
 		expect(value({ kind: 'change', values: { timezoneAfter: 'America/Chicago' } })).toEqual({ fact: 'America/Chicago' });
 		expect(value({ kind: 'change', values: { nameAfter: '' } })).toBeUndefined();
@@ -154,6 +155,7 @@ describe('entryWhen', () => {
 		expect(entryWhen('2026-12-16T14:40:00Z', ZONE, true, NOW)).toBe('9:40am');
 		expect(entryWhen('2026-12-16T14:40:00Z', ZONE, false, NOW)).toBe('today, 9:40am');
 		expect(entryWhen('2026-11-27T14:40:00Z', ZONE, false, NOW)).toBe('Nov 27');
+		expect(entryWhen('2026-11-27T14:40:00Z', ZONE, false)).toBe('Nov 27');
 	});
 });
 

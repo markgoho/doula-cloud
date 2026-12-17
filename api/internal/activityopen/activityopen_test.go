@@ -89,7 +89,7 @@ func TestResolve_OpensWhatIsStillThereForTheOwner(t *testing.T) {
 		{b.on(string(activity.ActionContractSent), nil), nil},
 		{b.on(string(activity.ActionInvoiceRaised), map[string]any{activity.DiffKeyInvoiceID: b.invoice}), &activityopen.Opens{Kind: activity.TargetInvoice, EngagementID: b.engagementID, InvoiceID: b.invoice}},
 		{b.on(string(activity.ActionInvoiceRaised), map[string]any{activity.DiffKeyInvoiceID: unknownID}), nil},
-		{b.on(string(activity.ActionVisitLogged), map[string]any{"visitId": b.visit}), &activityopen.Opens{Kind: activity.TargetVisit, EngagementID: b.engagementID, VisitID: b.visit}},
+		{b.on(string(activity.ActionVisitLogged), map[string]any{activity.DiffKeyVisitID: b.visit}), &activityopen.Opens{Kind: activity.TargetVisit, EngagementID: b.engagementID, VisitID: b.visit}},
 		{b.on(string(activity.ActionOfferSent), map[string]any{"offerId": unknownID}), &activityopen.Opens{Kind: activity.TargetOffers, EngagementID: b.engagementID, OfferID: unknownID}},
 		{b.on(string(activity.ActionContractorFeePaid), nil), &activityopen.Opens{Kind: activity.TargetDoulaFees, EngagementID: b.engagementID}},
 		{b.on(string(activity.ActionSuperbillIssued), map[string]any{"superbillId": b.superbill}), &activityopen.Opens{Kind: activity.TargetSuperbill, EngagementID: b.engagementID, SuperbillID: b.superbill}},
@@ -126,7 +126,7 @@ func TestResolve_OpensOnlyWhatTheReadersOwnReadWouldServe(t *testing.T) {
 		b.on(string(activity.ActionOfferSent), nil),
 		b.on(string(activity.ActionClaimSubmitted), map[string]any{"claimId": b.claim}),
 		{SubjectKind: activity.SubjectPractice, SubjectID: b.practiceID, Action: string(activity.ActionMFARequiredEnabled)},
-		b.on(string(activity.ActionVisitLogged), map[string]any{"visitId": b.visit}),
+		b.on(string(activity.ActionVisitLogged), map[string]any{activity.DiffKeyVisitID: b.visit}),
 	}
 	for name, tc := range map[string]struct {
 		reader staffauth.Reader
@@ -185,7 +185,7 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		b.on(string(activity.ActionDoulaAttached), nil),
 		b.on(string(activity.ActionContractSent), nil),
 		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionInvoicePaid), Diff: []byte(`not json`)},
-		b.on(string(activity.ActionVisitLogged), map[string]any{"visitId": b.visit, "assignedStaffId": b.memberID, "visitScheduledAt": "2027-01-05T15:00:00Z"}),
+		b.on(string(activity.ActionVisitLogged), map[string]any{activity.DiffKeyVisitID: b.visit, "assignedStaffId": b.memberID, "visitScheduledAt": "2027-01-05T15:00:00Z"}),
 	)
 	const none = `null`
 	want := []string{

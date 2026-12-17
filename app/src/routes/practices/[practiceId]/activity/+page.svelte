@@ -220,7 +220,7 @@
 	@layer components {
 		.days {
 			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(min(28rem, 100%), 1fr));
+			grid-template-columns: repeat(auto-fit, minmax(min(calc(48 * var(--digit-width)), 100%), 1fr));
 			gap: var(--space-8) var(--space-10);
 			align-items: start;
 			margin-block-start: var(--space-5);

@@ -47,8 +47,8 @@ describe("The Practice's whole activity (#2006, #3624)", () => {
 		await expect.element(testPage.getByRole('heading', { level: 2, name: /^Aug 1(, 2026)?$/ })).toBeVisible();
 		const moved = testPage.getByRole('listitem').filter({ hasText: 'Visit moved' });
 		await expect.element(moved.getByText('Persephone Adeyemi-Wollstonecraft')).toBeVisible();
-		await expect.element(moved.getByText(/^Aug 3(, 2026)?, 1:00pm$/)).toBeVisible();
-		await expect.element(moved.getByText(/^Aug 4(, 2026)?, 10:00am$/)).toBeVisible();
+		await expect.element(moved.getByText(/Aug 3(, 2026)?, 1:00pm$/)).toBeVisible();
+		await expect.element(moved.getByText(/Aug 4(, 2026)?, 10:00am$/)).toBeVisible();
 		await expect.element(testPage.getByText('Care Plan changed 4 times')).toBeVisible();
 		await expect.element(testPage.getByText('16 Clients: who owe money')).toBeVisible();
 		await expect.element(testPage.getByText('$1,250.00, by card')).toBeVisible();

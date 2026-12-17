@@ -111,7 +111,7 @@
 
 		.entries[data-arrangement='row'] {
 			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(min(var(--list-column-min), 100%), 1fr));
 			gap: var(--space-5) var(--space-7);
 		}
 
