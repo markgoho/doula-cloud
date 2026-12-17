@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadEngagementOnCall, type EngagementOnCall } from '#lib/onCall.js';
+	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
@@ -27,22 +28,16 @@
 	let { session, practiceId, engagementId, clientName, dueDate, description, onDone }: Properties = $props();
 
 	const now = new Date();
-	let onCall = $state<EngagementOnCall>();
-	let isFailed = $state(false);
-
-	async function load(reference: { practiceId: string; engagementId: string }) {
-		try {
-			const read = await loadEngagementOnCall(apiFetchWithSession, reference.practiceId, reference.engagementId);
-			if (reference.engagementId === engagementId) onCall = read;
-		} catch {
-			isFailed = true;
-		}
-	}
+	const read = new PageRead<EngagementOnCall>();
+	const onCall = $derived(read.value);
+	const isFailed = $derived(read.state.status === 'failed');
 
 	$effect(() => {
-		onCall = undefined;
-		isFailed = false;
-		void load({ practiceId, engagementId });
+		void read.load(
+			() => loadEngagementOnCall(apiFetchWithSession, practiceId, engagementId),
+			'Who is on call did not load.',
+			`cover ${practiceId} ${engagementId}`
+		);
 	});
 
 	const cover = $derived(onCall ? gapCover(onCall, session.timezone, dayIn(now, session.timezone), now) : undefined);

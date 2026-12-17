@@ -203,10 +203,14 @@ export class PageRead<Value = void> {
 	 * A held page is drawn loaded with what it held, and the read runs
 	 * behind it: it is drawn once the person is at rest, a refusal takes
 	 * the page to its failure, and any other failure leaves it as it is.
+	 * `holdAs` names the read when what it depends on is not in the address
+	 * (a panel beside a list, read for the row chosen): the name carries it,
+	 * and the query does not count.
 	 */
-	async load(read: () => Promise<Value>, failureMessage: ReadFailure): Promise<boolean> {
+	async load(read: () => Promise<Value>, failureMessage: ReadFailure, holdAs?: string): Promise<boolean> {
 		this.refreshError = '';
-		this.#key = this.#hold.hold === undefined ? undefined : holdKey(this.#hold.hold, this.#hold.holdSearch);
+		const name = holdAs ?? this.#hold.hold;
+		this.#key = name === undefined ? undefined : holdKey(name, holdAs === undefined ? this.#hold.holdSearch : []);
 		const held = this.#key === undefined ? undefined : heldRead<Value>(this.#key);
 		if (held !== undefined) {
 			this.state = { status: 'loaded', value: held.value };

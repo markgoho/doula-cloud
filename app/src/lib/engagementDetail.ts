@@ -31,7 +31,6 @@ import type { ClientStanding } from './clientStanding.js';
 import type { Tonight } from './onCall.js';
 import type { PortalAccessState, PortalInviteDelivery } from './portalInvite.js';
 
-import { apiErrorMessage } from './apiErrorMessage.js';
 import { NO_DOULA_YET_LABEL } from './engagementRequest.js';
 import { refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
 import type { CursorPage } from './paginatedList.svelte.js';
@@ -285,7 +284,7 @@ export function ownAttachmentURL(reference: EngagementReference): string {
 
 async function changeWhoIsOn(fetcher: Fetcher, url: string, method: 'PUT' | 'DELETE'): Promise<WhoIsOn> {
 	const response = await fetcher(url, { method });
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	const { doulas, canAttachSelf } = (await response.json()) as WhoIsOn;
 	return { doulas, canAttachSelf };
 }
@@ -494,7 +493,7 @@ export async function changeEngagementKind(
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ kind })
 	});
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return (await response.json()) as Pick<EngagementSummary, 'kind'>;
 }
 
@@ -533,7 +532,7 @@ export async function loadEngagement(
 	reference: EngagementReference
 ): Promise<EngagementSummary> {
 	const response = await fetcher(engagementURL(reference));
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return (await response.json()) as EngagementSummary;
 }
 
@@ -565,7 +564,7 @@ export async function loadVisitsPage(
 ): Promise<VisitsPage> {
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
 	const response = await fetcher(`${visitsURL(reference)}${query}`);
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	const wire = (await response.json()) as Omit<VisitsPage, 'upcoming' | 'earlier'> & { upcoming?: Visit[] };
 	const upcoming = wire.upcoming ?? [];
 	return { ...wire, upcoming, earlier: wire.items };
@@ -587,7 +586,7 @@ export async function loadMessagesPage<M>(
 ): Promise<CursorPage<M>> {
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
 	const response = await fetcher(`${messagesURL(reference)}${query}`);
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	const page = (await response.json()) as CursorPage<M>;
 	return { ...page, items: page.items.toReversed() };
 }
@@ -611,7 +610,7 @@ export async function changeEngagementStatus(
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ status, endingReason, endingNote })
 	});
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return (await response.json()) as Pick<EngagementSummary, 'status' | 'statusMoves'>;
 }
 
@@ -776,7 +775,7 @@ export async function sendPortalInvite(
 	reference: EngagementReference
 ): Promise<{ inviteToken: string }> {
 	const response = await fetcher(portalInviteURL(reference), { method: 'POST' });
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return (await response.json()) as { inviteToken: string };
 }
 
@@ -807,7 +806,7 @@ export async function createVisit(
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ scheduledAt, staffId })
 	});
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	// #2540: the Staff members the BFF queued an email to about the Visit.
 	const created: { notifiedStaffIds?: string[] } = await response.json();
 	return created.notifiedStaffIds ?? [];
@@ -827,7 +826,7 @@ export async function reassignVisit(
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ staffId })
 	});
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	// #2436: the Staff members the BFF queued an email to about the move.
 	const reassigned: { notifiedStaffIds?: string[] } = await response.json();
 	return reassigned.notifiedStaffIds ?? [];
@@ -849,7 +848,7 @@ export async function scheduleVisit(
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ scheduledAt })
 	});
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 }
 
 /**
@@ -869,7 +868,7 @@ export async function saveVisitNotes(
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ notes })
 	});
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 }
 
 /**
@@ -892,7 +891,7 @@ export async function saveVisitTiming(
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify(body)
 	});
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 }
 
 export const DURATION_MINUTES_ERROR = 'Enter the minutes as a whole number from 1 to 1440';
@@ -961,7 +960,7 @@ export async function downloadAttachment(
 	messageId: string
 ): Promise<Blob> {
 	const response = await fetcher(`${messagesURL(reference)}/${messageId}/attachment`);
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return response.blob();
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		downloadAttachment,
@@ -29,9 +30,11 @@
 	let { practiceId, engagementId, firstName, timeZone, allMessagesHref, onReplied }: Properties = $props();
 
 	const reference = $derived({ practiceId, engagementId });
-	let messages = $state<Message[]>([]);
-	let isLoaded = $state(false);
-	let error = $state('');
+	const read = new PageRead<Message[]>();
+	const messages = $derived(read.value ?? []);
+	const isLoaded = $derived(read.state.status !== 'loading');
+	let downloadError = $state('');
+	const error = $derived(downloadError || (read.state.status === 'failed' ? read.state.message : ''));
 	let attachmentPreviewURLs = $state<Record<string, string>>({});
 
 	const sinceLastReply = $derived.by(() => {
@@ -46,16 +49,20 @@
 		);
 	}
 
-	onMount(async () => {
-		try {
-			const loaded = await loadMessagesPage<Message>(apiFetchWithSession, reference, '');
-			messages = loaded.items;
-			isLoaded = true;
-			await refreshPreviews(messages);
-		} catch {
-			error = 'We could not load the Messages.';
-			isLoaded = true;
-		}
+	$effect(() => {
+		void read.load(
+			async () => {
+				const loaded = await loadMessagesPage<Message>(apiFetchWithSession, { practiceId, engagementId }, '');
+				return loaded.items;
+			},
+			'We could not load the Messages.',
+			`panel-messages ${practiceId} ${engagementId}`
+		);
+	});
+
+	$effect(() => {
+		const items = read.value;
+		if (items) untrack(() => void refreshPreviews(items).catch(() => {}));
 	});
 
 	onDestroy(() => {
@@ -64,8 +71,7 @@
 
 	async function send(body: string, attachment: File | undefined): Promise<void> {
 		const created = await sendMessage<Message>(apiFetchWithSession, reference, body, attachment);
-		messages = [...messages, created];
-		await refreshPreviews([created]);
+		read.set([...messages, created]);
 		onReplied();
 	}
 
@@ -73,7 +79,7 @@
 		try {
 			triggerBlobDownload(await downloadAttachment(apiFetchWithSession, reference, messageId), filename);
 		} catch {
-			error = 'We could not download the attachment.';
+			downloadError = 'We could not download the attachment.';
 		}
 	}
 </script>

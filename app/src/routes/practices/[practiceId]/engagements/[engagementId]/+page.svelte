@@ -47,7 +47,9 @@
 {:else if engagement.failure}
 	<FailedRead kind={engagement.failure} />
 {:else if engagement.value}
-	<EngagementScreen data={{ ...data, ...engagement.value }} {outcome} />
+	{#key page.params.engagementId}
+		<EngagementScreen data={{ ...data, ...engagement.value }} {outcome} />
+	{/key}
 {:else}
 	<RecordDetail
 		title={knownName(page.params.engagementId!) ?? ''}

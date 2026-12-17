@@ -11,7 +11,6 @@ import type { ClaimPaymentsPage } from './claimPayments.js';
 import type { Fetcher } from './fetcher.js';
 import type { IconName } from './components/atoms/Icon/manifest.js';
 
-import { apiErrorMessage } from './apiErrorMessage.js';
 import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { formatMoney } from './money.js';
@@ -298,7 +297,7 @@ export async function loadPracticeInvoices(
 			})
 		: await fetcher(practiceInvoicesPath(practiceId, cursor, view));
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -336,7 +335,7 @@ export async function loadInvoices(
 ): Promise<{ invoices: Invoice[]; billing?: ContractBilling; owed?: OwedSummary }> {
 	const response = await fetcher(invoicesPath(practiceId, engagementId));
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	const body: { items: Invoice[]; contractBilling?: ContractBilling; owed?: OwedSummary } = await response.json();
 	return { invoices: body.items, billing: body.contractBilling, owed: body.owed };
@@ -383,7 +382,7 @@ export async function loadContractorInvoices(
 ): Promise<{ invoices: ContractorInvoice[]; hasUnbilled: boolean; open: ContractorOpenSummary }> {
 	const response = await fetcher(invoicesPath(practiceId, engagementId));
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	const body: {
 		items: ContractorInvoice[];
@@ -517,7 +516,7 @@ export async function loadMedicaidBlock(
 ): Promise<MedicaidBlock> {
 	const response = await fetcher(`${invoicesPath(practiceId, engagementId)}/medicaid-block`);
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -533,7 +532,7 @@ function billingModePath(practiceId: string): string {
 export async function loadBillingMode(fetcher: Fetcher, practiceId: string): Promise<BillingMode | undefined> {
 	const response = await fetcher(billingModePath(practiceId));
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	const body: { billingMode?: BillingMode } = await response.json();
 	return body.billingMode;
@@ -553,7 +552,7 @@ export async function setBillingMode(
 		body: JSON.stringify({ billingMode })
 	});
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	const body: { billingMode: BillingMode } = await response.json();
 	return body.billingMode;
@@ -739,7 +738,7 @@ async function transitionInvoice(
 		body: '{}'
 	});
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -1005,7 +1004,7 @@ function paymentTermsPath(practiceId: string): string {
 export async function loadPaymentTerms(fetcher: Fetcher, practiceId: string): Promise<PaymentTerms> {
 	const response = await fetcher(paymentTermsPath(practiceId));
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -1024,7 +1023,7 @@ export async function setPaymentTerms(
 		body: JSON.stringify({ netDays })
 	});
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }

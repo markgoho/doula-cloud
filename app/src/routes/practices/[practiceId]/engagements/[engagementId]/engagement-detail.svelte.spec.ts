@@ -5277,6 +5277,11 @@ async function setupTakeOff(
 		return Promise.resolve(jsonResponse('not available', 403));
 	});
 	await render(Page, { data: { ...fixtureDetail, doulas, session: sessionFor(roles, 'staff-1') } });
+	// The Doula acts are drawn once the roster has answered; wait for it so a spec never reads the screen before.
+	if (roles.includes('owner')) {
+		await expect.poll(() => apiFetchWithSession.mock.calls.some(([path]) => String(path).includes('/visit-assignees'))).toBe(true);
+		await new Promise((done) => setTimeout(done, 50));
+	}
 }
 
 describe('taking a Doula off the Engagement (#2596)', () => {

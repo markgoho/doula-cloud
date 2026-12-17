@@ -13,7 +13,7 @@ import type { ActivityEntry, ActivityGroup, ActivityOpens } from './activityLedg
 
 import { activityIcon } from './activityLedger.js';
 import { actorWords } from './actorWords.js';
-import { apiErrorMessage } from './apiErrorMessage.js';
+import { refusalError } from './formErrors.js';
 import { clientsExportedDetail } from './clientExport.js';
 import { contractsExportedDetail } from './contractExport.js';
 import { invoicesExportedDetail } from './invoiceExport.js';
@@ -525,7 +525,7 @@ export async function loadActivityPage(
 	cursor = ''
 ): Promise<CursorPage<ActivityEntry>> {
 	const response = await fetcher(`/api/practices/${practiceId}/activity${narrowingQuery(narrowing, cursor)}`);
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return (await response.json()) as CursorPage<ActivityEntry>;
 }
 
@@ -534,7 +534,7 @@ A Client's three latest moments across all of her care.
 */
 export async function loadClientMoments(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ActivityEntry[]> {
 	const response = await fetcher(`/api/practices/${practiceId}/clients/${clientId}/moments`);
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return ((await response.json()) as CursorPage<ActivityEntry>).items;
 }
 

@@ -12,7 +12,7 @@ import type { Stamp } from './stamp.js';
 import { DATE_MERGE_FIELDS, MERGE_FIELDS } from './contractTemplate.js';
 import { dueParts, type DueParts } from './client.js';
 import { formatCalendarDay } from './dates.js';
-import { apiErrorMessage } from './apiErrorMessage.js';
+import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
 import type { SentDays } from './sentPeriod.js';
 
@@ -220,7 +220,7 @@ export async function loadClientContract(fetcher: Fetcher, engagementId: string)
 		return null;
 	}
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -239,7 +239,7 @@ export async function loadContract(
 		return undefined;
 	}
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -277,7 +277,7 @@ export async function createContract(
 ): Promise<Contract> {
 	const response = await fetcher(contractPath(practiceId, engagementId), { method: 'POST' });
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -298,7 +298,7 @@ export async function saveContractValues(
 		body: JSON.stringify({ values })
 	});
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -314,7 +314,7 @@ export async function sendContract(
 ): Promise<Contract> {
 	const response = await fetcher(`${contractPath(practiceId, engagementId)}/send`, { method: 'POST' });
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -324,7 +324,7 @@ export async function sendContract(
 export async function openContract(fetcher: Fetcher, engagementId: string): Promise<void> {
 	const response = await fetcher(`${clientContractPath(engagementId)}/open`, { method: 'POST' });
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 }
 
@@ -340,7 +340,7 @@ export async function remindContract(
 ): Promise<Contract> {
 	const response = await fetcher(`${contractPath(practiceId, engagementId)}/remind`, { method: 'POST' });
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -396,7 +396,7 @@ export async function signContract(
 		body: JSON.stringify({ fullLegalName, attestation: isAttestation })
 	});
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -413,7 +413,7 @@ export async function voidContract(
 ): Promise<Contract> {
 	const response = await fetcher(`${contractPath(practiceId, engagementId)}/void`, { method: 'POST' });
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -425,7 +425,7 @@ async function postReason(fetcher: Fetcher, path: string, reason: string): Promi
 		body: JSON.stringify({ reason })
 	});
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -677,7 +677,7 @@ export async function loadPracticeContracts(
 			})
 		: await fetcher(practiceContractsPath(practiceId, query, cursor));
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
@@ -694,7 +694,7 @@ export async function loadPracticeVoidRequests(
 ): Promise<VoidRequestsPage> {
 	const response = await fetcher(practiceVoidRequestsPath(practiceId, cursor));
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	return response.json();
 }
