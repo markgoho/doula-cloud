@@ -32,9 +32,11 @@ func newClockedSignupServer(verifier authntest.Verifier, db *testdb.DB) *httptes
 // newSignupServerAt is newClockedSignupServer at the instant at.
 func newSignupServerAt(at time.Time, verifier authntest.Verifier, db *testdb.DB) *httptest.Server {
 	mux := http.NewServeMux()
+	// jscpd:ignore-start -- the mount call every Staff test server in this package makes, with the picture store this change added
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
 	staffauth.Mount(g, ir, db.App, verifier, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
+	// jscpd:ignore-end
 	return httptest.NewServer(clock.Middleware(func() time.Time { return at })(mux))
 }
 

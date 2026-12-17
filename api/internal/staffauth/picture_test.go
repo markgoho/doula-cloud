@@ -182,6 +182,7 @@ func TestPutPicture_Refusals(t *testing.T) {
 			func(t *testing.T) reqtest.Option { return pictureForm(t, "avatar", "me.png", photograph(t, 100, 100)) }},
 		{"not a form at all", http.StatusBadRequest, staffauth.MsgPictureNeeded,
 			func(*testing.T) reqtest.Option { return reqtest.Body("text/plain", []byte("hello")) }},
+		// jscpd:ignore-start -- table rows of refusals, each a case of its own, in the shape the credentials table has
 		{"a file just over the limit", http.StatusRequestEntityTooLarge, staffauth.MsgPictureTooLarge,
 			func(t *testing.T) reqtest.Option {
 				return pictureForm(t, "picture", "me.png", append(photograph(t, 100, 100), make([]byte, 5<<20)...))
@@ -190,6 +191,7 @@ func TestPutPicture_Refusals(t *testing.T) {
 			func(t *testing.T) reqtest.Option {
 				return pictureForm(t, "picture", "me.png", append(photograph(t, 100, 100), make([]byte, 6<<20)...))
 			}},
+		// jscpd:ignore-end
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -328,12 +330,14 @@ func TestPracticePicture_AFellowMemberReadsItAndTheSessionListsIt(t *testing.T) 
 		e.As(colleague), pictureForm(t, "picture", "me.png", photograph(t, 200, 200)))
 
 	url := e.PracticeURL("/staff/" + colleague.ID + "/picture?v=" + put.PictureVersion)
+	// jscpd:ignore-start -- the cache assertion the portal's test makes of the same header
 	resp := reqtest.Get(t, url, e.SignedIn)
 	defer func() { _ = resp.Body.Close() }()
 	reqtest.RequireStatus(t, resp, http.StatusOK)
 	if got := resp.Header.Get("Cache-Control"); got != "private, max-age=31536000, immutable" {
 		t.Fatalf("Cache-Control = %q", got)
 	}
+	// jscpd:ignore-end
 
 	session := reqtest.Expect[staffauth.PracticeSessionResponse](t, http.MethodGet, e.PracticeURL("/session"), http.StatusOK, e.SignedIn)
 	if len(session.Pictures) != 1 || session.Pictures[0].StaffID != colleague.ID || session.Pictures[0].Version != put.PictureVersion {

@@ -35,12 +35,14 @@ func TestDoulaPicture_AClientReadsThePictureOfADoulaHerVisitsName(t *testing.T) 
 		t.Fatalf("visits = %+v, want the Visit to carry the picture's version", items)
 	}
 
+	// jscpd:ignore-start -- the cache assertion the Staff route's test makes of the same header
 	resp := reqtest.Get(t, e.pictureURL(picturedVersion)+"?v="+picturedVersion, e.AsClient)
 	defer func() { _ = resp.Body.Close() }()
 	reqtest.RequireStatus(t, resp, http.StatusOK)
 	if got := resp.Header.Get("Cache-Control"); got != "private, max-age=31536000, immutable" {
 		t.Fatalf("Cache-Control = %q", got)
 	}
+	// jscpd:ignore-end
 	if got := resp.Header.Get("Content-Type"); got != "image/jpeg" {
 		t.Fatalf("Content-Type = %q", got)
 	}

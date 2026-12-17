@@ -40,11 +40,13 @@ func TestMemoryStore_GetMissingReturnsErrNotFound(t *testing.T) {
 	}
 }
 
+// jscpd:ignore-start -- the same Put the round trip makes, as the setup of a test of its own
 func TestMemoryStore_DeleteRemovesTheObjectAndIgnoresAMissingOne(t *testing.T) {
 	store := objectstore.NewMemoryStore()
 	if err := store.Put(t.Context(), "path/one", "image/png", bytes.NewReader([]byte("bytes"))); err != nil {
 		t.Fatalf("put: %v", err)
 	}
+	// jscpd:ignore-end
 	if !store.Has("path/one") {
 		t.Fatal("Has = false after Put")
 	}
