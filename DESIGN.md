@@ -198,8 +198,8 @@ The Staff app's signature component is the activity ledger (PRODUCT.md, Position
 - Quiet filled badges, one meaning per hue app-wide.
 - Figtree, one 1.25 ratio from a 16px floor, fluid on the container, never under 16px.
 - Tabular figures on every date, amount and count in a table.
-- Flat surfaces; depth is a tonal ladder and a hairline, never a shadow.
-- One corner radius (8px), plus the pill for badges.
+- Flat surfaces; depth is a tonal ladder and a hairline. Only an open menu or list of options casts a shadow.
+- Corners step with the size of the box, and the pill is for what is pressed.
 - Layout answers the space it is given (container queries), from 320px up.
 
 ## Colors
@@ -299,10 +299,10 @@ Phosphor, two weights (#3627): `regular` for every icon at rest, at every size, 
 
 ## Elevation & Depth
 
-The system is flat. Depth is a tonal ladder (Card White over Working Ground over the container tints) and a hairline, never a cast shadow. The three `box-shadow`s in the build are rings, not elevation: the applied chip's inset doubling of its border (so the chip does not grow), and the radio and checkbox focus halo (a zero-offset spread in the Hairline color).
+The system is flat. Depth is a tonal ladder (Card White over Working Ground over the container tints) and a hairline. One thing casts a shadow: what opens over the page with no scrim behind it, an open menu and an open list of options. Each has a 1px `outline-variant` edge and `--shadow-overlay`; the edge is what shows in dark, where the panel under it is the same color (#3632). A dialog and a drawer have a scrim, so neither has a shadow. The other `box-shadow`s in the build are rings, not elevation: the applied chip's inset doubling of its border (so the chip does not grow), and the radio and checkbox focus halo (a zero-offset spread in the Hairline color).
 
 ### Named Rules
-**The Tone Not Shadow Rule.** A surface separates from the one under it by a step on the surface ladder or a hairline. Nothing floats.
+**The Tone Not Shadow Rule.** A surface separates from the one under it by a step on the surface ladder or a hairline. Only an open menu or list of options floats.
 
 ## Shapes
 
@@ -535,7 +535,7 @@ The record's Invoices section draws each Invoice as a `surface-container` card w
 - **Don't** use pure white or pure black, in either theme.
 - **Don't** name a color, a px length or a font size of a component's own; spend a token (`tokens.usage.spec.ts`).
 - **Don't** set text in all caps or under 16px.
-- **Don't** add a second corner radius or a cast shadow.
+- **Don't** add a cast shadow to anything but an open menu or list of options.
 - **Don't** give a new state a new hue, or use amber for anything but needs someone to act, or red for anything but late or failed.
 - **Don't** use a width media query or a static `vw` for layout.
 - **Don't** put a start link beside a primary Button.

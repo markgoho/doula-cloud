@@ -288,6 +288,10 @@
 	   in the app on a wide screen, which is a different look, not a
 	   larger one. */
 	--border-thin: 1px;
+
+	/* What floats over the page with no scrim behind it: an open menu and an
+	   open list of options, beside a --border-thin edge in outline-variant. */
+	--shadow-overlay: 0 var(--space-1) var(--space-4) color-mix(in oklch, var(--color-scrim) 14%, transparent);
 	--border-active: 2px;
 
 	--link-underline-offset: 0.2em;

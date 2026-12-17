@@ -225,12 +225,9 @@
 					min-inline-size: anchor-size(width);
 					color: var(--color-on-surface);
 					background-color: var(--color-surface-bright);
-					border: 0;
+					border: var(--border-thin) solid var(--color-outline-variant);
 					border-radius: var(--radius-card);
-					box-shadow:
-						0 0 0 var(--border-thin) var(--color-outline-variant),
-						0 var(--space-4) var(--space-8) calc(-1 * var(--space-3))
-							color-mix(in oklch, var(--color-scrim) 45%, transparent);
+					box-shadow: var(--shadow-overlay);
 				}
 
 				select option + option {
