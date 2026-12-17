@@ -20,18 +20,22 @@
 		The zone the times are in, for a reader whose own zone is another.
 		*/
 		zoneHint?: string;
+		/**
+		Both may be left empty: a Visit with no day yet.
+		*/
+		isOptional?: boolean;
 	}
 
-	let { dayId, timeId, day = $bindable(), time = $bindable(), dayError, timeError, zoneHint }: Properties = $props();
+	let { dayId, timeId, day = $bindable(), time = $bindable(), dayError, timeError, zoneHint, isOptional = false }: Properties = $props();
 </script>
 
 <FieldRow>
-	<LabeledField id={dayId} label="Day" error={dayError}>
+	<LabeledField id={dayId} label={isOptional ? 'Day (optional)' : 'Day'} error={dayError}>
 		{#snippet children({ id, describedBy, invalid })}
 			<TextInput {id} {describedBy} {invalid} type="date" value={day} onInput={(value) => (day = value)} />
 		{/snippet}
 	</LabeledField>
-	<LabeledField id={timeId} label="Time" hint={zoneHint} error={timeError}>
+	<LabeledField id={timeId} label={isOptional ? 'Time (optional)' : 'Time'} hint={zoneHint} error={timeError}>
 		{#snippet children({ id, describedBy, invalid })}
 			<TextInput {id} {describedBy} {invalid} type="time" value={time} onInput={(value) => (time = value)} />
 		{/snippet}

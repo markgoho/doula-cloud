@@ -37,9 +37,9 @@
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
-	import { careChoices, namesOf, type CareChoice } from './careChoice.js';
-	import { instantOn, whenErrors } from './visitWhen.js';
-	import VisitWhenFields from './VisitWhenFields.svelte';
+	import { careChoices, namesOf, type CareChoice } from '#lib/careChoice.js';
+	import { instantOn, optionalWhenErrors, whenErrors } from '#lib/visitWhen.js';
+	import VisitWhenFields from '#lib/components/molecules/VisitWhenFields.svelte';
 
 	interface Properties {
 		open: boolean;
@@ -57,12 +57,32 @@
 		*/
 		day: string;
 		/**
-		Runs once the Visit is saved and the step has closed.
+		The piece of care the Visit is for, when the screen already is that care: the step then asks no "whose".
 		*/
-		onAdded: (added: { scheduledAt: string; staffId: string | undefined }) => void | Promise<void>;
+		knownEngagementId?: string;
+		/**
+		A Visit may be added with no day yet, as on a piece of care; the Schedule asks for one.
+		*/
+		isDayOptional?: boolean;
+		/**
+		Runs once the Visit is saved and the step has closed; `emailed` names who was told.
+		*/
+		onAdded: (added: { scheduledAt: string | undefined; staffId: string | undefined; emailed: string[] }) => void | Promise<void>;
 	}
 
-	let { open = $bindable(), practiceId, callerStaffId, canName, timeZone, now, zoneHint, day, onAdded }: Properties = $props();
+	let {
+		open = $bindable(),
+		practiceId,
+		callerStaffId,
+		canName,
+		timeZone,
+		now,
+		zoneHint,
+		day,
+		knownEngagementId,
+		isDayOptional = false,
+		onAdded
+	}: Properties = $props();
 
 	const CARE_FAILED = 'Your Clients did not load.';
 	const SEARCH_SETTLE_MS = 250;
@@ -87,14 +107,14 @@
 	const assignee = $derived(newVisitAssignee(assignees, callerStaffId));
 	const staffId = $derived(staffChoice ?? assignee.standing);
 	const staffBlock = $derived(newVisitRefusal(assignees, staffId, hasAttempted));
-	const staffHint = $derived(unnameableHint(assignees ?? []));
 
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {
 			reset();
 			chosenDay = day;
-			void readCare('');
+			if (knownEngagementId) void choose({ engagementId: knownEngagementId, clientName: '', line: '' });
+			else void readCare('');
 		});
 	});
 
@@ -165,23 +185,22 @@
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
-		if (!care) return;
 		hasAttempted = true;
-		const chosen = care;
+		const chosen = care!;
 		forbidden = '';
 		await submission.run(
 			async () => {
-				const missing = whenErrors(chosenDay, time, ids);
+				const missing = (isDayOptional ? optionalWhenErrors : whenErrors)(chosenDay, time, ids);
 				const block = newVisitRefusal(assignees, staffId, true);
 				const errors = block ? [...missing, { message: block, targetId: ids.staff }] : missing;
 				if (errors.length > 0) return errors;
-				const scheduledAt = instantOn(chosenDay, time, timeZone);
+				const scheduledAt = chosenDay ? instantOn(chosenDay, time, timeZone) : undefined;
 				const sent = staffId || undefined;
-				await createVisit(refusingFetcher(apiFetchWithSession), { practiceId, engagementId: chosen.engagementId }, scheduledAt, sent);
+				const emailed = await createVisit(refusingFetcher(apiFetchWithSession), { practiceId, engagementId: chosen.engagementId }, scheduledAt, sent);
 				open = false;
-				await onAdded({ scheduledAt, staffId: sent });
+				await onAdded({ scheduledAt, staffId: sent, emailed });
 			},
-			refusedAs({ staffId: ids.staff, scheduledAt: ids.day }, (message) => (forbidden = message))
+			refusedAs(assignee.isAsked ? { staffId: ids.staff, scheduledAt: ids.day } : { scheduledAt: ids.day }, (message) => (forbidden = message))
 		);
 	}
 </script>
@@ -220,14 +239,16 @@
 			</stack-l>
 		{:else}
 			<stack-l space="var(--space-5)">
-				<div class="chosen">
-					{@render careLead(care)}
-					<div class="who">
-						<strong>{care.clientName}</strong>
-						<span>{care.line}</span>
+				{#if !knownEngagementId}
+					<div class="chosen">
+						{@render careLead(care)}
+						<div class="who">
+							<strong>{care.clientName}</strong>
+							<span>{care.line}</span>
+						</div>
+						<Button label="Change" ariaLabel="Change whose care" variant="link" onClick={change} />
 					</div>
-					<Button label="Change" ariaLabel="Change whose care" variant="link" onClick={change} />
-				</div>
+				{/if}
 				<ErrorSummary errors={submission.errors} />
 				<StackedForm onSubmit={save}>
 					<VisitWhenFields
@@ -238,11 +259,12 @@
 						dayError={submission.errorFor(ids.day)}
 						timeError={submission.errorFor(ids.time)}
 						{zoneHint}
+						isOptional={isDayOptional}
 					/>
 					{#if isAssigneesLoading}
 						<Skeleton variant="text" lines={1} label="Loading who can go" />
 					{:else if assignee.isAsked}
-						<LabeledField id={ids.staff} label="Doula" hint={staffHint} error={staffBlock || submission.errorFor(ids.staff)}>
+						<LabeledField id={ids.staff} label="Doula" hint={unnameableHint(assignees!)} error={staffBlock || submission.errorFor(ids.staff)}>
 							{#snippet children({ id, describedBy, invalid })}
 								<Select
 									{id}

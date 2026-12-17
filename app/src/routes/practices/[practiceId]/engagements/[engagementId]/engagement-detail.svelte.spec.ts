@@ -242,9 +242,24 @@ function visitRow(visitId: string, staffName: string, createdAt: string, schedul
 	return { visitId, staffId: 'staff-1', staffName, createdAt, ...(scheduledAt && { scheduledAt }), type: 'prenatal' };
 }
 
-// #1999: the add form opens only when asked, from its one opener.
+// #1999: the add step opens only when asked, from its one opener.
 async function openAddVisit() {
 	await testPage.getByRole('button', { name: 'Add a Visit' }).click();
+}
+
+// #3655: the add step is the Schedule's own drawer, with the care already known.
+const visitPicker = () => testPage.getByRole('dialog', { name: 'Add a Visit' }).getByLabelText('Doula');
+
+// #3655: Move, or Schedule for a Visit with no day, in the Schedule's own drawer.
+async function openMoveVisit(row: number) {
+	await visitsLog().getByRole('button', { name: /^(Move|Schedule) the Visit/ }).nth(row).click();
+}
+
+async function moveVisitTo(row: number, day: string, time: string) {
+	await openMoveVisit(row);
+	await testPage.getByLabelText('Day', { exact: true }).fill(day);
+	await testPage.getByLabelText('Time', { exact: true }).fill(time);
+	await testPage.getByRole('button', { name: /^(Move|Schedule) the Visit$/ }).click();
 }
 
 /*
@@ -1163,13 +1178,12 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		expect(testPage.getByText(note).elements()).toHaveLength(1);
 	});
 
-	it("prefills the change form with the Practice's wall clock, not the reader's (#2872)", async () => {
+	it("prefills the Move drawer with the Practice's wall clock, not the reader's (#2872)", async () => {
 		await renderWithFixtureResponder();
 
-		await changeVisit(0);
-		await expect
-			.element(testPage.getByLabelText('Scheduled date and time', { exact: true }))
-			.toHaveValue('2027-03-15T10:30');
+		await openMoveVisit(0);
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2027-03-15');
+		await expect.element(testPage.getByLabelText('Time', { exact: true })).toHaveValue('10:30');
 	});
 
 	it('draws the Visits as a log under "Coming up" and "Earlier", with no table (#3030)', async () => {
@@ -1290,20 +1304,17 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		});
 
 		// Jordan Reyes is visit-2, the fixture's unscheduled row (#250).
-		await changeVisit(1);
-		await expect.element(testPage.getByLabelText('Notes', { exact: true })).toHaveFocus();
-		await testPage.getByLabelText('Scheduled date and time', { exact: true }).fill('2027-04-01T09:00');
-		await testPage.getByRole('button', { name: 'Save changes' }).click();
+		await moveVisitTo(1, '2027-04-01', '09:00');
 
 		await expect.poll(() => requests).toHaveLength(1);
 		expect(requests[0]!.path).toContain('/visits/visit-2/schedule');
 		expect(requests[0]!.body).toEqual({ scheduledAt: '2027-04-01T13:00:00.000Z' });
 		// #1999: a save returns to the rows, and says what it did.
-		await expect.element(testPage.getByText('Visit saved: Thu Apr 1, 2027, 9:00am.')).toHaveFocus();
-		await expect.element(testPage.getByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Visit saved: Thu Apr 1, 2027, 9:00am.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Move the Visit', exact: true })).not.toBeInTheDocument();
 	});
 
-	it("clears a scheduled Visit's schedule when its date is emptied", async () => {
+	it("clears a scheduled Visit's schedule from the Move drawer", async () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (init?.method !== 'PATCH') return;
@@ -1311,9 +1322,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 			return Promise.resolve(jsonResponse({ visitId: 'visit-1' }));
 		});
 
-		await changeVisit(0);
-		await testPage.getByLabelText('Scheduled date and time', { exact: true }).fill('');
-		await testPage.getByRole('button', { name: 'Save changes' }).click();
+		await openMoveVisit(0);
+		await testPage.getByRole('button', { name: 'Clear the day' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
 		expect(requests[0]!.path).toContain('/visits/visit-1/schedule');
@@ -1362,7 +1372,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		let visitReads = 0;
 		await renderWithFixtureResponder((path, init) => {
 			if (!init && path.includes('/visits')) visitReads += 1;
-			if (init?.method === 'PATCH' && path.endsWith('/schedule')) return Promise.resolve(jsonResponse({}));
+			if (init?.method === 'PATCH' && path.endsWith('/timing')) return Promise.resolve(jsonResponse({}));
 			if (init?.method === 'PATCH' && path.endsWith('/notes')) {
 				return Promise.resolve(jsonResponse('notes are down', 500));
 			}
@@ -1371,7 +1381,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await expect.poll(() => visitReads).toBe(1);
 
 		await changeVisit(1);
-		await testPage.getByLabelText('Scheduled date and time', { exact: true }).fill('2027-04-01T09:00');
+		await testPage.getByLabelText('How long it lasted', { exact: true }).fill('45');
 		await testPage.getByLabelText('Notes', { exact: true }).fill('First check-in went well.');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
@@ -1404,14 +1414,12 @@ describe('the Visits section When column and schedule control (#250)', () => {
 
 		await expect.element(statusLine().getByText('Intake', { exact: true })).toBeVisible();
 
-		await changeVisit(1);
-		await testPage.getByLabelText('Scheduled date and time', { exact: true }).fill('2027-04-01T09:00');
-		await testPage.getByRole('button', { name: 'Save changes' }).click();
+		await moveVisitTo(1, '2027-04-01', '09:00');
 
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 	});
 
-	it('creates a Visit already scheduled from the Add a Visit form', async () => {
+	it('creates a Visit already scheduled from the Add a Visit drawer', async () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (!init || init.method !== 'POST' || !path.endsWith('/visits')) return;
@@ -1420,12 +1428,9 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		});
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
-		await expect.element(testPage.getByRole('heading', { name: 'Add a Visit' })).toHaveFocus();
-		// #2755: the opener gives way to the form, whose one primary is the
-		// only button that saves.
-		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' })).not.toBeInTheDocument();
-		await testPage.getByLabelText('Who is this Visit for?').selectOptions('Jordan Reyes');
-		await testPage.getByLabelText('Scheduled date and time (optional)').fill('2027-05-20T10:15');
+		await visitPicker().selectOptions('Jordan Reyes');
+		await testPage.getByLabelText('Day (optional)').fill('2027-05-20');
+		await testPage.getByLabelText('Time (optional)').fill('10:15');
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
@@ -1434,8 +1439,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 			scheduledAt: '2027-05-20T14:15:00.000Z',
 			staffId: 'staff-2'
 		});
-		await expect.element(testPage.getByText('The Visit for Jordan Reyes is added.')).toHaveFocus();
-		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' })).toBeVisible();
+		await expect.element(testPage.getByText('The Visit for Jordan Reyes is added.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' })).toHaveFocus();
 	});
 
 	// #2540: the Doula a new Visit names is emailed, and the line says so.
@@ -1448,12 +1453,12 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		});
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
-		await testPage.getByLabelText('Who is this Visit for?').selectOptions('Jordan Reyes');
+		await visitPicker().selectOptions('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
 		await expect
 			.element(testPage.getByText('The Visit for Jordan Reyes is added. We emailed Jordan Reyes to say so.'))
-			.toHaveFocus();
+			.toBeVisible();
 	});
 
 	it('says why an add was refused, in the add form', async () => {
@@ -1516,7 +1521,7 @@ describe('the Visits section notes control (#251)', () => {
 				)
 			)
 			.toBeVisible();
-		await expect.element(visitsLog().getByText('No notes yet.', { exact: true })).toBeVisible();
+		expect(visitsLog().getByText('No notes yet.').elements()).toHaveLength(0);
 	});
 
 	it('offers "Write notes" where a Visit has none, and "Change" where it has some (#3030)', async () => {
@@ -3248,7 +3253,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster();
 		await openAddVisit();
 
-		const picker = testPage.getByLabelText('Who is this Visit for?');
+		const picker = visitPicker();
 		await expect.element(picker).toBeVisible();
 		// The option is asserted by its presence in the picker's own option
 		// list, not with `toBeVisible`: an <option> inside a closed <select>
@@ -3268,7 +3273,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster();
 		await openAddVisit();
 
-		await expect.element(testPage.getByLabelText('Who is this Visit for?')).toBeVisible();
+		await expect.element(visitPicker()).toBeVisible();
 		expect(
 			testPage.getByRole('option', { name: 'Winifred Abernathy-Castellano' }).elements()
 		).toHaveLength(0);
@@ -3290,7 +3295,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 
 		await expect.element(testPage.getByLabelText('Notes', { exact: true })).toBeVisible();
 		expect(reassignPicker().elements()).toHaveLength(0);
-		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+		expect(visitPicker().elements()).toHaveLength(0);
 	});
 
 	// Reassign has a Cancel like every form (#3030), and one Visit form is
@@ -3345,7 +3350,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster();
 		await openAddVisit();
 
-		await expect.element(testPage.getByLabelText('Who is this Visit for?')).toBeVisible();
+		await expect.element(visitPicker()).toBeVisible();
 		expect(testPage.getByLabelText(/staff id/i).elements()).toHaveLength(0);
 	});
 
@@ -3358,10 +3363,10 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 
 		await openAddVisit();
 		await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
-		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+		expect(visitPicker().elements()).toHaveLength(0);
 		await changeVisit(0);
 		await expect.element(testPage.getByLabelText('Notes', { exact: true })).toBeVisible();
-		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+		expect(visitPicker().elements()).toHaveLength(0);
 		expect(testPage.getByRole('button', { name: 'Reassign' }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('alert').elements()).toHaveLength(0);
 	});
@@ -3377,7 +3382,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 
 		await expect.element(testPage.getByRole('alert').first()).toBeVisible();
 		await expect.element(testPage.getByText('the roster is unavailable')).toBeVisible();
-		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+		expect(visitPicker().elements()).toHaveLength(0);
 	});
 
 	// An Owner or Admin who is not a Doula has no self to log, so the
@@ -3386,7 +3391,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster(undefined, ['admin']);
 		await openAddVisit();
 
-		await expect.element(testPage.getByLabelText('Who is this Visit for?')).toBeVisible();
+		await expect.element(visitPicker()).toBeVisible();
 	});
 
 	/*
@@ -3400,7 +3405,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			await setupWithRoster();
 			await openAddVisit();
 
-			const picker = testPage.getByLabelText('Who is this Visit for?');
+			const picker = visitPicker();
 			await expect.element(picker).toHaveValue('staff-1');
 			// First non-placeholder option, so a standing answer is visible
 			// as an answer rather than as an arbitrary top of the list.
@@ -3411,7 +3416,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		it('logs the Visit for the caller without her touching the picker', async () => {
 			await setupWithRoster();
 			await openAddVisit();
-			await expect.element(testPage.getByLabelText('Who is this Visit for?')).toHaveValue('staff-1');
+			await expect.element(visitPicker()).toHaveValue('staff-1');
 			await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
 			expect(apiFetchWithSession).toHaveBeenCalledWith(
@@ -3421,7 +3426,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 				})
 			);
 			// Her own Visit is hers, however the request named her (#1999).
-			await expect.element(testPage.getByText('Your Visit is added.')).toHaveFocus();
+			await expect.element(testPage.getByText('Your Visit is added.')).toBeVisible();
 		});
 
 		// The other two thirds of the split. An Admin who is not on the
@@ -3431,7 +3436,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			await setupWithRoster(undefined, ['admin'], 'staff-bookkeeper');
 			await openAddVisit();
 
-			await expect.element(testPage.getByLabelText('Who is this Visit for?')).toHaveValue('');
+			await expect.element(visitPicker()).toHaveValue('');
 		});
 
 		// #1228: the placeholder above is empty, not pre-selected, so this
@@ -3441,7 +3446,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		it('refuses an Add a Visit submit left on the placeholder, without calling the API', async () => {
 			await setupWithRoster(undefined, ['admin'], 'staff-bookkeeper');
 			await openAddVisit();
-			await expect.element(testPage.getByLabelText('Who is this Visit for?')).toHaveValue('');
+			await expect.element(visitPicker()).toHaveValue('');
 			apiFetchWithSession.mockClear();
 
 			await testPage.getByRole('button', { name: 'Save Visit' }).click();
@@ -3454,7 +3459,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		it('does not ask a Doula-Owner who is the Practice\'s only Doula, and logs the Visit as hers', async () => {
 			await setupWithRoster(aloneOnTheRoster());
 			await openAddVisit();
-			expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+			expect(visitPicker().elements()).toHaveLength(0);
 			await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
 			expect(apiFetchWithSession).toHaveBeenCalledWith(
@@ -3473,7 +3478,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 				'staff-bookkeeper'
 			);
 			await openAddVisit();
-			expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+			expect(visitPicker().elements()).toHaveLength(0);
 			await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
 			expect(apiFetchWithSession).toHaveBeenCalledWith(
@@ -3500,7 +3505,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			);
 			await openAddVisit();
 
-			await expect.element(testPage.getByLabelText('Who is this Visit for?')).toBeVisible();
+			await expect.element(visitPicker()).toBeVisible();
 		});
 
 		// And a plain Doula is never asked at all -- the roster read
@@ -3510,7 +3515,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 
 			await openAddVisit();
 			await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
-			expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+			expect(visitPicker().elements()).toHaveLength(0);
 		});
 
 		// The standing answer is a default, not a lock: the same Owner also
@@ -3518,7 +3523,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		it('keeps the colleague she names, rather than reverting to her own name', async () => {
 			await setupWithRoster();
 			await openAddVisit();
-			const picker = testPage.getByLabelText('Who is this Visit for?');
+			const picker = visitPicker();
 			await expect.element(picker).toHaveValue('staff-1');
 
 			await picker.selectOptions('Jordan Reyes');
@@ -3554,7 +3559,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			await testPage.viewport(320, 800);
 				await openAddVisit();
 
-			await expect.element(testPage.getByLabelText('Who is this Visit for?')).toBeVisible();
+			await expect.element(visitPicker()).toBeVisible();
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
 		});
 
@@ -3593,7 +3598,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 	it('sends the chosen colleague on the create request', async () => {
 		await setupWithRoster();
 		await openAddVisit();
-		await testPage.getByLabelText('Who is this Visit for?').selectOptions('Jordan Reyes');
+		await visitPicker().selectOptions('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(
@@ -3708,8 +3713,8 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await openSection('Visits');
 		await openAddVisit();
-		const visitPicker = testPage.getByLabelText('Who is this Visit for?');
-		expect(visitPicker.getByRole('option', { name: 'Anne-Marie Ochieng-Whitfield (you)' }).elements()).toHaveLength(1);
+		const picker = visitPicker();
+		expect(picker.getByRole('option', { name: 'Anne-Marie Ochieng-Whitfield (you)' }).elements()).toHaveLength(1);
 	});
 
 	it('says there is no one to offer the work to when the reader is the only Doula at the Practice', async () => {
@@ -3728,7 +3733,7 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await openSection('Visits');
 		await openAddVisit();
-		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+		expect(visitPicker().elements()).toHaveLength(0);
 		await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
 	});
 
@@ -3897,7 +3902,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		await expect.element(putMeOnIt()).toBeVisible();
 		await openSection('Visits');
 		await openAddVisit();
-		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+		expect(visitPicker().elements()).toHaveLength(0);
 
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
@@ -4153,7 +4158,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 		await setupWithRoster();
 		await openAddVisit();
 
-		const picker = testPage.getByLabelText('Who is this Visit for?');
+		const picker = visitPicker();
 		await expect.element(picker).toBeVisible();
 		const option = picker.getByRole('option', { name: unattachedOption });
 		expect(option.elements()).toHaveLength(1);
@@ -4192,7 +4197,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 	it('marks an ineligible pick on the field at once, without mounting the summary or moving focus', async () => {
 		await setupWithRoster();
 		await openAddVisit();
-		const picker = testPage.getByLabelText('Who is this Visit for?');
+		const picker = visitPicker();
 		await expect.element(picker).toBeVisible();
 
 		await picker.selectOptions(unattachedOption);
@@ -4206,7 +4211,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 	it('blocks the create submit rather than letting the BFF 400 be the first news', async () => {
 		await setupWithRoster();
 		await openAddVisit();
-		await testPage.getByLabelText('Who is this Visit for?').selectOptions(unattachedOption);
+		await visitPicker().selectOptions(unattachedOption);
 		apiFetchWithSession.mockClear();
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
@@ -4242,7 +4247,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 		await setupWithRoster();
 		await openAddVisit();
 
-		const picker = testPage.getByLabelText('Who is this Visit for?');
+		const picker = visitPicker();
 		await expect.element(picker).toBeVisible();
 		// "(you)" is #909's own marking of her row; what matters here is
 		// that "(cannot be named yet)" is not on it.
@@ -5244,7 +5249,7 @@ describe('a Practice that fell to one Doula (#3148)', () => {
 		await setupFellToOne();
 		await openAddVisit();
 
-		expect(testPage.getByLabelText('Who is this Visit for?').elements()).toHaveLength(0);
+		expect(visitPicker().elements()).toHaveLength(0);
 		await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
 		await expect.element(visitsLog().getByText('Lena Vasquez', { exact: true })).toBeVisible();
 	});
@@ -5473,7 +5478,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await openSection('Visits');
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
-		await expect.element(testPage.getByRole('heading', { name: 'Add a Visit' })).toHaveFocus();
+		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveFocus();
 		expect(testPage.getByRole('link', { name: 'Add a Visit' }).elements()).toHaveLength(0);
 	});
 

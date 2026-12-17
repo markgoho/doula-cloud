@@ -109,11 +109,30 @@ async function changeAndSave(label: string, value: string) {
 	await testPage.getByRole('button', { name: 'Save changes' }).click();
 }
 
-async function addVisitAt(scheduledAt: string) {
+async function addVisitAt(day: string, time: string) {
 	await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
-	await testPage.getByLabelText('Scheduled date and time (optional)').fill(scheduledAt);
+	await testPage.getByLabelText('Day (optional)').fill(day);
+	await testPage.getByLabelText('Time (optional)').fill(time);
 	await testPage.getByRole('button', { name: 'Save Visit' }).click();
 }
+
+async function addVisitFor(doula: string, day: string, time: string) {
+	await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
+	await testPage.getByLabelText('Doula').selectOptions(doula);
+	await testPage.getByLabelText('Day (optional)').fill(day);
+	await testPage.getByLabelText('Time (optional)').fill(time);
+	await testPage.getByRole('button', { name: 'Save Visit' }).click();
+}
+
+async function moveTo(day: string, time: string, opener: string | RegExp) {
+	await testPage.getByRole('button', { name: opener }).click();
+	await testPage.getByLabelText('Day', { exact: true }).fill(day);
+	await testPage.getByLabelText('Time', { exact: true }).fill(time);
+	await testPage.getByRole('button', { name: /^(Move|Schedule) the Visit$/ }).click();
+}
+
+const paths = (answer: () => Promise<Response>) => (path: string) =>
+	path.endsWith('/visit-assignees') ? Promise.resolve(jsonResponse({ items: twoDoulas })) : answer();
 
 async function reassignToJordan() {
 	await testPage.getByRole('button', { name: 'Reassign' }).click();
@@ -237,30 +256,162 @@ describe('Visits: what a save says (20a)', () => {
 		await expect.element(saved).toHaveFocus();
 	});
 
-	it('says "Not yet scheduled" when the save cleared the day', async () => {
+	it('says "Not yet scheduled" when a Visit with no day has its notes saved', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({}));
-		await renderVisits({ upcoming: [coming], items: [] });
+		await renderVisits({ upcoming: [unscheduled], items: [] });
 
-		await changeAndSave('Scheduled date and time', '');
+		await testPage.getByRole('button', { name: 'Write notes' }).click();
+		await testPage.getByLabelText('Notes', { exact: true }).fill('Met at the clinic.');
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await expect.element(testPage.getByText('Visit saved. Not yet scheduled.')).toHaveFocus();
 	});
 });
 
-describe('Visits: a refused save keeps what was typed and names the field (item 18)', () => {
-	it('lists each field the BFF named in the form’s order, keeps the typed values, and focuses the summary', async () => {
-		apiFetchWithSession.mockImplementation(() =>
-			refuse(400, 'Check what you entered.', {
-				scheduledAt: 'Enter a date that is not in the past',
-				staffId: 'Select who this Visit is for'
-			})
+describe('Visits: Move and Schedule (#3655)', () => {
+	it('offers Move on a Visit with a day and Schedule on one without, each named for its Visit', async () => {
+		await renderVisits({ upcoming: [coming, unscheduled], items: [earlier] });
+
+		await expect
+			.element(testPage.getByRole('button', { name: 'Move the Visit on Tue Dec 22, 1:00pm', exact: true }))
+			.toBeVisible();
+		await expect
+			.element(testPage.getByRole('button', { name: 'Schedule the Visit not yet scheduled', exact: true }))
+			.toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /^Move the Visit on Mon Nov 2/ })).toBeVisible();
+		const acts = testPage.getByRole('button', { name: 'Move the Visit on Tue Dec 22, 1:00pm' }).element().closest('.acts')!;
+		expect([...acts.querySelectorAll('button')].map((button) => button.textContent.trim())).toEqual(['Move', 'Change']);
+	});
+
+	it('moves a Visit in the Schedule\'s drawer, reads the Visits again and returns focus to Move', async () => {
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
+		const { loadVisits, refreshStatusAfterScheduling, loadActivity } = await renderVisits({ upcoming: [coming], items: [] });
+
+		await moveTo('2026-12-29', '10:00', /^Move the Visit on/);
+
+		const [url, init] = apiFetchWithSession.mock.calls[0]!;
+		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');
+		expect(JSON.parse(init.body)).toEqual({ scheduledAt: '2026-12-29T15:00:00.000Z' });
+		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		expect(refreshStatusAfterScheduling).toHaveBeenCalledWith('2026-12-29T15:00:00.000Z');
+		await vi.waitFor(() => expect(loadActivity).toHaveBeenCalled());
+		await expect.element(testPage.getByText('Visit saved: Tue Dec 29, 10:00am.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /^Move the Visit on/ })).toHaveFocus();
+	});
+
+	it('gives a Visit with no day its first one from Schedule', async () => {
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
+		const { refreshStatusAfterScheduling } = await renderVisits({ upcoming: [unscheduled], items: [] });
+
+		await moveTo('2026-12-30', '09:30', /^Schedule the Visit/);
+
+		await vi.waitFor(() => expect(refreshStatusAfterScheduling).toHaveBeenCalledWith('2026-12-30T14:30:00.000Z'));
+	});
+
+	it('clears the day from the Move drawer', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({}));
+		await renderVisits({ upcoming: [coming], items: [] });
+
+		await testPage.getByRole('button', { name: /^Move the Visit on/ }).click();
+		await testPage.getByRole('button', { name: 'Clear the day' }).click();
+
+		expect(JSON.parse(apiFetchWithSession.mock.calls[0]![1].body)).toEqual({});
+		await expect.element(testPage.getByText('Visit saved. Not yet scheduled.')).toBeVisible();
+	});
+
+	it('names the day and time still missing and sends nothing', async () => {
+		await renderVisits({ upcoming: [unscheduled], items: [] });
+
+		await moveTo('2026-12-30', '', /^Schedule the Visit/);
+
+		await expect.element(testPage.getByRole('link', { name: 'Enter the time of the Visit' })).toBeVisible();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+
+	it('puts a refusal in the drawer and keeps what was typed', async () => {
+		apiFetchWithSession.mockImplementation(() => refuse(403, 'You cannot move this Visit.'));
+		await renderVisits({ upcoming: [coming], items: [] });
+
+		await moveTo('2026-12-29', '10:00', /^Move the Visit on/);
+
+		await expect.element(testPage.getByText('You cannot move this Visit.')).toHaveFocus();
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2026-12-29');
+	});
+
+	it('returns focus to Move on Cancel and leaves the Visit alone', async () => {
+		await renderVisits({ upcoming: [coming], items: [] });
+
+		await testPage.getByRole('button', { name: /^Move the Visit on/ }).click();
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(testPage.getByRole('button', { name: /^Move the Visit on/ })).toHaveFocus();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+});
+
+describe('Visits: Add a Visit (#3655)', () => {
+	it('adds a Visit with no day from the Schedule\'s drawer, which asks nothing about whose care', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ visitId: 'new', staffId: 'staff-1', notifiedStaffIds: [] }));
+		const { loadVisits, refreshWhoIsOn, loadOnCall } = await renderVisits({ upcoming: [], items: [] });
+
+		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
+		await expect.element(testPage.getByRole('button', { name: 'Change whose care' })).not.toBeInTheDocument();
+		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+
+		await expect.element(testPage.getByText('Your Visit is added.')).toBeVisible();
+		expect(JSON.parse(apiFetchWithSession.mock.calls[0]![1].body)).toEqual({});
+		expect(loadVisits).toHaveBeenCalled();
+		expect(refreshWhoIsOn).toHaveBeenCalled();
+		expect(loadOnCall).toHaveBeenCalled();
+		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' }).first()).toHaveFocus();
+	});
+
+	it('names the Doula and who was emailed when an Owner adds a Visit for a colleague', async () => {
+		apiFetchWithSession.mockImplementation(
+			paths(() => Promise.resolve(jsonResponse({ visitId: 'new', staffId: 'staff-2', notifiedStaffIds: ['staff-2'] })))
 		);
 		await renderVisits({ upcoming: [], items: [], doulas: twoDoulas });
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
-		await testPage.getByLabelText('Who is this Visit for?').selectOptions('Jordan Reyes');
-		await testPage.getByLabelText('Scheduled date and time (optional)').fill('2020-01-02T09:00');
+		await testPage.getByLabelText('Doula').selectOptions('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+
+		await expect.element(testPage.getByText('The Visit for Jordan Reyes is added. We emailed Jordan Reyes to say so.')).toBeVisible();
+	});
+
+	it('asks for the time when a day is given alone', async () => {
+		await renderVisits({ upcoming: [], items: [] });
+
+		await addVisitAt('2027-01-02', '');
+
+		await expect.element(testPage.getByRole('link', { name: 'Enter the time of the Visit' })).toBeVisible();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+
+	it('leaves the step open and its answers alone when the Visits are read again behind it', async () => {
+		const { visits } = await renderVisits({ upcoming: [coming], items: [] });
+
+		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
+		await testPage.getByLabelText('Day (optional)').fill('2027-01-02');
+		visits.reset({ items: [earlier], hasMore: false });
+
+		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2027-01-02');
+	});
+});
+
+describe('Visits: a refused save keeps what was typed and names the field (item 18)', () => {
+	it('lists each field the BFF named in the drawer’s order, keeps the typed values, and focuses the summary', async () => {
+		apiFetchWithSession.mockImplementation(
+			paths(() =>
+				refuse(400, 'Check what you entered.', {
+					scheduledAt: 'Enter a date that is not in the past',
+					staffId: 'Select who this Visit is for'
+				})
+			)
+		);
+		await renderVisits({ upcoming: [], items: [], doulas: twoDoulas });
+
+		await addVisitFor('Jordan Reyes', '2020-01-02', '09:00');
 
 		const summary = testPage.getByRole('alert').first();
 		await expect.element(summary).toHaveTextContent('There is a problem');
@@ -268,33 +419,33 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 			.poll(() => document.activeElement?.contains(testPage.getByText('There is a problem').element()))
 			.toBe(true);
 		const lines = testPage.getByRole('link').elements().map((link) => link.textContent.trim());
-		expect(lines).toEqual(['Select who this Visit is for', 'Enter a date that is not in the past']);		expect(testPage.getByText('Check what you entered.').elements()).toHaveLength(0);
-		await expect.element(testPage.getByLabelText('Scheduled date and time (optional)')).toHaveValue('2020-01-02T09:00');
-		await expect.element(testPage.getByLabelText('Who is this Visit for?')).toHaveValue('staff-2');
-		await expect.element(testPage.getByText('Enter a date that is not in the past').last()).toBeVisible();
+		expect(lines).toEqual(['Select who this Visit is for', 'Enter a date that is not in the past']);
+		expect(testPage.getByText('Check what you entered.').elements()).toHaveLength(0);
+		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2020-01-02');
+		await expect.element(testPage.getByLabelText('Doula')).toHaveValue('staff-2');
 	});
 
 	it("puts the BFF's own message in the summary, linked to the first field, when it names none", async () => {
 		apiFetchWithSession.mockImplementation(() => refuse(400, 'That Visit cannot be added.'));
 		await renderVisits({ upcoming: [], items: [] });
 
-		await addVisitAt('2027-01-02T09:00');
+		await addVisitAt('2027-01-02', '09:00');
 
 		const link = testPage.getByRole('link', { name: 'That Visit cannot be added.' });
-		await expect.element(link).toHaveAttribute('href', '#new-visit-scheduled-at');
-		await expect.element(testPage.getByLabelText('Scheduled date and time (optional)')).toHaveValue('2027-01-02T09:00');
+		await expect.element(link).toHaveAttribute('href', '#add-visit-day');
+		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2027-01-02');
 	});
 
-	it('shows a 403 as one focused error Notice above the Buttons, with the form open and what was typed kept', async () => {
+	it('shows a 403 as one focused error Notice above the Buttons, with the drawer open and what was typed kept', async () => {
 		apiFetchWithSession.mockImplementation(() => refuse(403, 'Only the Owner can add a Visit for someone else.'));
 		await renderVisits({ upcoming: [], items: [] });
 
-		await addVisitAt('2027-01-02T09:00');
+		await addVisitAt('2027-01-02', '09:00');
 
 		const notice = testPage.getByText('Only the Owner can add a Visit for someone else.');
 		await expect.element(notice).toHaveFocus();
 		expect(testPage.getByText('There is a problem').elements()).toHaveLength(0);
-		await expect.element(testPage.getByLabelText('Scheduled date and time (optional)')).toHaveValue('2027-01-02T09:00');
+		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2027-01-02');
 		await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		expect(testPage.getByText('Only the Owner can add a Visit for someone else.').elements()).toHaveLength(0);

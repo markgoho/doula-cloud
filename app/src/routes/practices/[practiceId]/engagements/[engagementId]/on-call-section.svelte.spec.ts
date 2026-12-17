@@ -81,6 +81,7 @@ async function setupOnCall(
 const asDoulaData = () => asDoula.props!.data as ComponentProps<typeof Page>['data'];
 
 const button = (name: string | RegExp) => testPage.getByRole('button', { name, exact: typeof name === 'string' });
+const visitPicker = () => testPage.getByRole('dialog', { name: 'Add a Visit' }).getByLabelText('Doula');
 const daysChange = (name: string) => button(`Change days for ${name}`);
 const gapChange = () => button(/^Change when .+ cannot be reached, from /).first();
 const putOnCall = (name: string) => button(`Put on call, ${name}`);
@@ -165,7 +166,7 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 
 		await openSection('Visits');
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
-		await testPage.getByLabelText('Who is this Visit for?').selectOptions('Jordan Reyes');
+		await visitPicker().selectOptions('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
 		await openSection('On call');
