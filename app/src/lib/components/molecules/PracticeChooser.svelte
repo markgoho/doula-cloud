@@ -38,7 +38,7 @@
 <ul data-sveltekit-preload-data="false">
 	{#each practices as practice (practice.practiceId)}
 		<li>
-			<DoorLink href={practice.href} label={practice.practiceName} description={membershipLabel(practice.roles, practice.employmentType)} />
+			<DoorLink href={practice.href} label={practice.practiceName} description={membershipLabel(practice.roles, practice.employmentType)} variant="row" />
 		</li>
 	{/each}
 </ul>

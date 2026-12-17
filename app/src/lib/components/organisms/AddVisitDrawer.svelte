@@ -264,7 +264,7 @@
 					{#if isAssigneesLoading}
 						<Skeleton variant="text" lines={1} label="Loading who can go" />
 					{:else if assignee.isAsked}
-						<LabeledField id={ids.staff} label="Doula" hint={unnameableHint(assignees!)} error={staffBlock || submission.errorFor(ids.staff)}>
+						<LabeledField id={ids.staff} label="Doula" hint={unnameableHint(assignees!, assignee.options)} error={staffBlock || submission.errorFor(ids.staff)}>
 							{#snippet children({ id, describedBy, invalid })}
 								<Select
 									{id}

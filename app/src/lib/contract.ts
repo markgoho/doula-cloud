@@ -708,8 +708,8 @@ export function isVoidRequestReasonTooLong(reason: string): boolean {
 }
 
 export function voidRequestAsked(daysAgo: number): string {
-	if (daysAgo <= 0) return 'asked today';
-	return `asked ${daysAgo} ${daysAgo === 1 ? 'day' : 'days'} ago`;
+	if (daysAgo <= 0) return 'asked\u{A0}today';
+	return `asked\u{A0}${daysAgo}\u{A0}${daysAgo === 1 ? 'day' : 'days'}\u{A0}ago`;
 }
 
 const STATUS_WORDS = { draft: 'Draft', sent: 'Sent', signed: 'Signed', voided: 'Voided' } as const;

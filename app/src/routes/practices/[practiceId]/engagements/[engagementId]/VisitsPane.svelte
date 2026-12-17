@@ -107,7 +107,6 @@
 	let reassignForbidden = $state('');
 
 	const canAssignVisits = $derived(doulas !== undefined);
-	const assigneeHint = $derived(unnameableHint(doulas ?? []));
 	// A Doula logging her own Visit needs no roster and no picker: an
 	// absent assignee means "me". An Owner or Admin who is not a Doula has
 	// no self to log, so for her the picker is the only way in.
@@ -478,7 +477,7 @@
 		<LabeledField
 			id={staffFieldId}
 			label="Who takes this Visit instead?"
-			hint={assigneeHint}
+			hint={unnameableHint(doulas ?? [], options)}
 			error={reassignBlock || reassignSubmission.errorFor(staffFieldId)}
 			width={widthToHold(options)}
 		>

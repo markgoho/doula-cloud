@@ -633,9 +633,9 @@ describe('the void requests read', () => {
 	});
 
 	it('says when each was asked', () => {
-		expect(voidRequestAsked(11)).toBe('asked 11 days ago');
-		expect(voidRequestAsked(1)).toBe('asked 1 day ago');
-		expect(voidRequestAsked(0)).toBe('asked today');
+		expect(voidRequestAsked(11)).toBe('asked\u{A0}11\u{A0}days\u{A0}ago');
+		expect(voidRequestAsked(1)).toBe('asked\u{A0}1\u{A0}day\u{A0}ago');
+		expect(voidRequestAsked(0)).toBe('asked\u{A0}today');
 	});
 });
 

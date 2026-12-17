@@ -83,7 +83,7 @@
 	async function fetchThread(): Promise<Thread> {
 		const response = await apiFetchWithSession(messagesURL());
 		if (!response.ok) {
-			throw Object.assign(new Error(await apiErrorMessage(response)), { status: response.status });
+			throw await refusalError(response);
 		}
 		const data = await response.json();
 		return { items: data.items.toReversed(), cursor: data.nextCursor ?? '', hasMore: data.hasMore };

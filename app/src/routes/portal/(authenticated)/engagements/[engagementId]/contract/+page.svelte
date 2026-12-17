@@ -11,7 +11,6 @@
 	} from '#lib/contract.js';
 	import { BlobDownload } from '#lib/blobDownload.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
-	import { readWithStatus } from '#lib/refusalStatus.js';
 	import {
 		NO_CONTRACT_MESSAGE,
 		contractOpenedNotice,
@@ -47,7 +46,7 @@
 
 	onMount(() =>
 		contractRead.load(
-			() => readWithStatus(apiFetchWithSession, (fetcher) => loadClientContract(fetcher, page.params.engagementId!)),
+			() => loadClientContract(apiFetchWithSession, page.params.engagementId!),
 			'Failed to load contract'
 		)
 	);

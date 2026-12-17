@@ -501,23 +501,18 @@ export function attachableDoulaOptions(
 	);
 }
 
-/** The hint the picker carries whenever it is offering somebody who
- * cannot be named: what the marker in those labels means, before a
- * reader has to choose one to find out. The empty string when everybody
- * listed can be named, so the field is not carrying an explanation of a
- * state nobody is in.
- *
- * One such person is named, by first name (#2092); several are spoken of
- * by the domain noun, because no one name fits them all. */
-export function unnameableHint(assignees: readonly VisitAssignee[]): string {
-	const unnameable = assignees.filter((assignee) => !assignee.nameable);
-	if (unnameable.length === 0) return '';
-	if (unnameable.length === 1) {
-		const { name } = unnameable[0]!;
-		const first = firstName(name);
-		return `${name} is marked "${UNNAMEABLE_MARKER}": a contractor who has not accepted an Offer for this work. Send ${first} an Offer, then name ${first} on a Visit.`;
-	}
-	return `Somebody marked "${UNNAMEABLE_MARKER}" is a contractor who has not accepted an Offer for this work. Send an Offer, then name that doula on a Visit.`;
+/** The hint the picker carries when it offers somebody who cannot be
+ * named: what the marker in their labels means. The empty string when
+ * nobody offered carries it, so the field does not explain a state nobody
+ * is in. `offered` is the options the picker draws, so a person it leaves
+ * out (the Doula a Visit already has) does not call for the hint. */
+export function unnameableHint(
+	assignees: readonly VisitAssignee[],
+	offered: readonly LabeledValue[] = assignees.map(({ staffId }) => ({ value: staffId, label: '' }))
+): string {
+	const shown = new Set(offered.map(({ value }) => value));
+	const isMarked = assignees.some((assignee) => !assignee.nameable && shown.has(assignee.staffId));
+	return isMarked ? `"${UNNAMEABLE_MARKER}" means no accepted Offer for this work.` : '';
 }
 
 /**

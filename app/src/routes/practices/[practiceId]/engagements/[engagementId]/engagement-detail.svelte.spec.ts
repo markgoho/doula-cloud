@@ -4179,12 +4179,12 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 	// What the marker means and what changes it, in text, before anybody
 	// has to choose a name to find out -- not conveyed by color and not by
 	// a bare `disabled` attribute.
-	it('says in text what the marker means and what makes her nameable', async () => {
+	it('says in text what the marker means', async () => {
 		await setupWithRoster();
 		await openAddVisit();
 
 		await expect
-			.element(testPage.getByText(/an Offer, then name .+ on a Visit/).first())
+			.element(testPage.getByText('"cannot be named yet" means no accepted Offer for this work.').first())
 			.toBeVisible();
 	});
 

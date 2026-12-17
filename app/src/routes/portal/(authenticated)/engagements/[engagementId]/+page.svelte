@@ -17,14 +17,12 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { PORTAL_ENGAGEMENT_DEPENDENCY, isEngagementReadNew } from '#lib/portalEngagementRead.js';
 	import { PaginatedList, type CursorPage } from '#lib/paginatedList.svelte.js';
 	import type { Fetcher } from '#lib/fetcher.js';
 	import { isRefusedRead } from '#lib/heldReads.svelte.js';
-	import { readWithStatus } from '#lib/refusalStatus.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
-	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
+	import { SERVICE_PROBLEM, refusalError } from '#lib/formErrors.js';
 	import {
 		activityIcon,
 		clientActivityText,
@@ -147,7 +145,7 @@
 		failure: string
 	): Promise<ListRead<Item>> {
 		try {
-			return { page: await readWithStatus(apiFetchWithSession, read) };
+			return { page: await read(apiFetchWithSession) };
 		} catch (error_) {
 			if (isRefusedRead(error_)) throw error_;
 			return { error: error_ instanceof Error ? error_.message : failure };
@@ -165,11 +163,9 @@
 	async function readDetail(engagementId: string): Promise<Detail> {
 		if (isEngagementReadNew()) return { ...(page.data as Detail) };
 		try {
-			const fresh = await readWithStatus(apiFetchWithSession, async (fetcher) => {
-				const response = await fetcher(`/api/portal/engagements/${engagementId}`);
-				if (!response.ok) throw new Error(await apiErrorMessage(response));
-				return (await response.json()) as Detail;
-			});
+			const response = await apiFetchWithSession(`/api/portal/engagements/${engagementId}`);
+			if (!response.ok) throw await refusalError(response);
+			const fresh = (await response.json()) as Detail;
 			const held = page.data as Detail;
 			if (FROM_LAYOUT.some((field) => fresh[field] !== held[field])) void invalidate(PORTAL_ENGAGEMENT_DEPENDENCY);
 			return fresh;

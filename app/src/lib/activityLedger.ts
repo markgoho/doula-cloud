@@ -13,7 +13,7 @@
 import type { IconName } from './components/atoms/Icon/manifest.js';
 import type { Fetcher } from './fetcher.js';
 
-import { apiErrorMessage } from './apiErrorMessage.js';
+import { refusalError } from './formErrors.js';
 import { clientActivityPhrase } from './clientRegister.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 
@@ -170,6 +170,6 @@ export async function loadPortalActivityPage(
 ): Promise<CursorPage<ActivityEntry>> {
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
 	const response = await fetcher(`/api/portal/engagements/${engagementId}/activity${query}`);
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return (await response.json()) as CursorPage<ActivityEntry>;
 }

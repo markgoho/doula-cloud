@@ -36,7 +36,6 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
-	import { readWithStatus } from '#lib/refusalStatus.js';
 	import { noteWrite } from '#lib/heldReads.svelte.js';
 	import PayInvoice from './PayInvoice.svelte';
 
@@ -69,9 +68,7 @@
 		returnUrl = url.href;
 		const isLoaded = await invoiceRead.load(
 			() =>
-				readWithStatus(apiFetchWithSession, (fetcher) =>
-					loadClientInvoice(fetcher, page.params.engagementId!, page.params.invoiceId!)
-				),
+				loadClientInvoice(apiFetchWithSession, page.params.engagementId!, page.params.invoiceId!),
 			'Failed to load invoice'
 		);
 		if (!isLoaded) return;

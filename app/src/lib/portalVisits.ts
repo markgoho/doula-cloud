@@ -17,7 +17,7 @@
 
 import type { Fetcher } from './fetcher.js';
 
-import { apiErrorMessage } from './apiErrorMessage.js';
+import { refusalError } from './formErrors.js';
 import { formatPortalVisit } from './dates.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import { areZonesApart, zoneName } from './zonedTime.js';
@@ -159,6 +159,6 @@ export async function loadPortalVisitsPage(
 ): Promise<CursorPage<PortalVisit>> {
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
 	const response = await fetcher(`/api/portal/engagements/${engagementId}/visits${query}`);
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return (await response.json()) as CursorPage<PortalVisit>;
 }

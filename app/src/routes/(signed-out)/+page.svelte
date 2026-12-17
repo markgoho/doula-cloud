@@ -229,7 +229,8 @@
 							engagementId: engagement.engagementId
 						})}
 						label={engagement.practiceName}
-						description={`${engagementWhen(engagement, engagement.practiceTimezone)} · ${engagementStatusLabel(engagement.status)}`}
+						description={`${engagementWhen(engagement, engagement.practiceTimezone)}, ${engagementStatusLabel(engagement.status)}`}
+						variant="row"
 					/>
 				</li>
 			{/each}

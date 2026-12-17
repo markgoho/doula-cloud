@@ -75,9 +75,12 @@
 		return facts;
 	}
 
-	function checkedAgainst(line: ClaimLine): string {
-		const rate = line.rateEffectiveFrom ? `, rate in force from ${formatCalendarDay(line.rateEffectiveFrom)}` : '';
-		return [`${line.payerName}, ${line.region ? line.region.replaceAll('-', ' ') : 'no region'}${rate}`, ...line.limits.map((limit) => limitWords(limit))].join('. ');
+	function checkedAgainst(line: ClaimLine): string[] {
+		return [
+			`${line.payerName}, ${line.region ? line.region.replaceAll('-', ' ') : 'no region'}`,
+			...(line.rateEffectiveFrom ? [`Rate in force from ${formatCalendarDay(line.rateEffectiveFrom)}`] : []),
+			...line.limits.map((limit) => limitWords(limit))
+		];
 	}
 
 	async function dropCorrection() {
@@ -142,7 +145,11 @@
 					<section class="line" aria-labelledby="line-{line.lineId}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 						<Heading level={2} variant="section" id="line-{line.lineId}" text="Line {index + 1}, {formatCalendarDay(line.serviceDate)}" />
 						<RecordFacts facts={lineFacts(line)} isPacked />
-						<p class="muted">{checkedAgainst(line)}</p>
+						<ul class="rules">
+							{#each checkedAgainst(line) as note (note)}
+								<li>{note}</li>
+							{/each}
+						</ul>
 						{#if isCorrection && !isClosed}
 							<CorrectionLine
 								{line}
@@ -195,11 +202,6 @@
 			gap: var(--space-3);
 			min-inline-size: 0;
 			overflow-wrap: anywhere;
-		}
-
-		.muted {
-			margin: 0;
-			color: var(--color-on-surface-variant);
 		}
 
 		.reasons {

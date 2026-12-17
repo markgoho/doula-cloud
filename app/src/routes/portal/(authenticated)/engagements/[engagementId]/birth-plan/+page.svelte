@@ -6,7 +6,6 @@
 	import { loadClientBirthPlan, acknowledgeClientBirthPlan, downloadClientBirthPlanPdf, type Instance } from '#lib/planInstance.js';
 	import { BlobDownload } from '#lib/blobDownload.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
-	import { readWithStatus } from '#lib/refusalStatus.js';
 	import { formatInstant } from '#lib/dates.js';
 	import PlanInstanceView from '#lib/components/molecules/PlanInstanceView.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -33,7 +32,7 @@
 		// only spares her the request.
 		if (!page.data.offersBirthPlan) return;
 		await instanceRead.load(
-			() => readWithStatus(apiFetchWithSession, (fetcher) => loadClientBirthPlan(fetcher, page.params.engagementId!)),
+			() => loadClientBirthPlan(apiFetchWithSession, page.params.engagementId!),
 			'Failed to load birth plan'
 		);
 	});
