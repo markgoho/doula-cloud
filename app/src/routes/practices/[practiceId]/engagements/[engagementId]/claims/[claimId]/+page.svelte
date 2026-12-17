@@ -205,8 +205,14 @@
 		}
 
 		.reasons {
+			display: grid;
+			gap: var(--space-2);
 			margin: 0;
-			padding-inline-start: var(--space-4);
+			padding: var(--space-3) var(--space-4);
+			border-radius: var(--radius-field);
+			background-color: var(--color-warning-container);
+			color: var(--color-warning);
+			list-style: none;
 		}
 
 		.rules {

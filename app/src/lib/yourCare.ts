@@ -167,11 +167,12 @@ export function careFacts(input: GlanceInput): RecordFact[] {
 		facts.push({ label: 'Contract', icon: 'signature', value: 'Contract, no longer active', href: hrefs.contract });
 	}
 	if (offersBirthPlan) {
-		const unread = birthPlan ? 'ready to read' : 'not written yet';
 		const state = birthPlan?.acknowledgedAt
-			? `read ${formatInstantThisYear(birthPlan.acknowledgedAt, timeZone, now)}`
-			: unread;
-		facts.push({ label: 'Birth plan', icon: 'file-text', value: `Birth plan, ${state}`, href: hrefs.birthPlan });
+			? `Birth plan, read ${formatInstantThisYear(birthPlan.acknowledgedAt, timeZone, now)}`
+			: (birthPlan
+				? 'Birth plan, ready to read'
+				: 'No birth plan yet');
+		facts.push({ label: 'Birth plan', icon: 'file-text', value: state, href: hrefs.birthPlan });
 	}
 	facts.push({
 		label: 'Invoices',

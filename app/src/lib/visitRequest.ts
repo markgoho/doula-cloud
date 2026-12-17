@@ -124,20 +124,11 @@ export function dayLabel(day: string): string {
 	return `${parts.weekday} ${parts.month} ${parts.day}`;
 }
 
-const MONTH_FORMAT = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
-
 /**
-A day as one box in the 14: "Thu 17", with its month under it on the first box and on a first of the month, so the run reads clearly in a narrow column.
+A day as one box in the 14, whole: "Thu Dec 17", so every box is one height and no month needs a second line.
 */
-export function dayOption(day: string, index: number): { value: string; label: string; description?: string } {
-	const [year, month, date] = day.split('-', 3).map(Number);
-	const [weekday, , dayOfMonth] = dayLabel(day).split(' ', 3);
-	const isMonthShown = index === 0 || date === 1;
-	return {
-		value: day,
-		label: `${weekday} ${dayOfMonth}`,
-		description: isMonthShown ? MONTH_FORMAT.format(new Date(Date.UTC(year!, month! - 1, 1, 12))) : undefined
-	};
+export function dayOption(day: string): { value: string; label: string } {
+	return { value: day, label: dayLabel(day) };
 }
 
 /**

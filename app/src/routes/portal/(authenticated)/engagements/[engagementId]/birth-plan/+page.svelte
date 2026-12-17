@@ -86,7 +86,7 @@
 		title="Birth plan"
 		serviceName={page.data.practiceName}
 		read={instanceRead.frame('Loading birth plan')}
-		empty={instance === null ? 'No birth plan has been created for your care yet.' : undefined}
+		empty={instance === null ? 'No birth plan yet.' : undefined}
 	>
 		{#snippet content()}
 			<!-- `content` renders only once the Template's own states are past,

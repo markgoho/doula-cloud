@@ -378,8 +378,8 @@ export const RECEIPT_DOWNLOAD_FAILED = 'We could not download your receipt. Try 
 /** The three empty-state sentences (#982): each states the product's own
  * record and nothing about anyone's conduct. */
 export const ALL_INVOICES_PAID_MESSAGE = 'You have paid every invoice for this care.';
-export const NO_INVOICES_MESSAGE = 'There are no invoices for this care.';
-export const NO_PAYMENTS_MESSAGE = 'There are no Payments for this care.';
+export const NO_INVOICES_MESSAGE = 'No invoices yet.';
+export const NO_PAYMENTS_MESSAGE = 'No payments yet.';
 
 /** Money that went back to her (#1009, ruled on #333). Never "refunded":
  * she hears a store's word for something going wrong. `money` arrives

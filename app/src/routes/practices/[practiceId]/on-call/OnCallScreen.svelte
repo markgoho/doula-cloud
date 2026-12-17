@@ -824,9 +824,17 @@
 		}
 
 		.card.warning {
-			flex-wrap: wrap;
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			column-gap: var(--space-4);
+			row-gap: var(--space-2);
 			background-color: var(--color-warning-container);
 			color: var(--color-warning);
+		}
+
+		.card.warning > :global(:not(.mark, .who)) {
+			grid-column: 2;
+			justify-self: start;
 		}
 
 		.covered {

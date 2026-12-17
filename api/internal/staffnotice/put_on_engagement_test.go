@@ -70,7 +70,7 @@ func TestWorker_MailsHerTheEngagementSomeoneElsePutHerOn(t *testing.T) {
 	if msg.To != employeeUID+"@example.com" {
 		t.Fatalf("to = %q", msg.To)
 	}
-	if msg.Subject != "You've been put on a client on DoulaCloud" {
+	if msg.Subject != "You've been added to a client on DoulaCloud" {
 		t.Fatalf("subject = %q", msg.Subject)
 	}
 	link := appBaseURL + "/practices/" + f.practiceID + "/engagements/" + f.engagementID

@@ -36,7 +36,7 @@ func TestWorker_MailsHerTheEngagementSomeoneTookHerOff(t *testing.T) {
 
 	sent := requireMails(t, f.run(t, putOnNow), 1)
 	msg := sent[0]
-	if msg.To != employeeUID+"@example.com" || msg.Subject != "You've been taken off a client on DoulaCloud" {
+	if msg.To != employeeUID+"@example.com" || msg.Subject != "You've been removed from a client on DoulaCloud" {
 		t.Fatalf("to = %q subject = %q", msg.To, msg.Subject)
 	}
 	link := appBaseURL + "/practices/" + f.practiceID + "/engagements/" + f.engagementID

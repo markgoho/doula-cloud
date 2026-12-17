@@ -19,7 +19,7 @@ func (e *env) attachedDoula() fixture.StaffRecord {
 }
 
 // #2540: an Admin creating a Visit that names a Doula already on the
-// Engagement queues her the same "put on a visit" email a move does,
+// Engagement queues her the same "added to a visit" email a move does,
 // naming the Admin, and the response says she was emailed. With no date
 // set it is mailed too: the product cannot tell a meeting that happened
 // from one not yet scheduled.
@@ -43,8 +43,8 @@ func TestCreateHandler_EmailsTheDoulaItNames(t *testing.T) {
 }
 
 // #2540: naming a Doula who was not on the Engagement puts her on it, and
-// she gets one email for the act, "put on a client", not that and "put
-// on a visit" as well. Create and reassign decide it the same way.
+// she gets one email for the act, "added to a client", not that and "added
+// to a visit" as well. Create and reassign decide it the same way.
 func TestVisitWrites_ADoulaPutOnTheClientGetsOneEmail(t *testing.T) {
 	t.Run("create", func(t *testing.T) {
 		e := newEnv(t, signedInAs(fixture.Owner()))

@@ -25,8 +25,7 @@
 
 	const dayOptions = Array.from({ length: 14 }, (_, index) => ({
 		value: String(index),
-		label: `${['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed'][index % 7]} ${index + 17}`,
-		description: index === 0 ? 'Dec' : undefined
+		label: `${['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed'][index % 7]} Dec ${index + 17}`
 	}));
 	let days = $state<string[]>(['1']);
 	let room = $state<string[]>(['partner']);

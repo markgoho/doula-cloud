@@ -54,7 +54,7 @@
 			: `${formatCalendarDay(item.firstServiceDate)} to ${formatCalendarDay(item.lastServiceDate)}`;
 
 	const visitWords =(visit: ClaimVisitOption) =>
-		[formatCalendarDay(visit.serviceDate), visit.renderingName, visit.minutes ? `${visit.minutes} minutes` : 'no duration'].join(', ');
+		[formatCalendarDay(visit.serviceDate), visit.minutes ? `${visit.minutes} minutes` : 'no duration'].join(', ');
 
 	async function open() {
 		if (isLoadingVisits) return;
@@ -150,7 +150,7 @@
 						options={offered.map((visit) => ({
 							value: visit.visitId,
 							label: visitWords(visit),
-							description: visit.payerName
+							description: [visit.renderingName, visit.payerName].filter(Boolean).join(', ')
 						}))}
 						value={chosen}
 						onChange={(next) => (chosen = next)}

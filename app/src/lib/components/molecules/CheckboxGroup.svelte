@@ -139,8 +139,8 @@
 
 		.boxes.grid {
 			display: grid;
-			/* tokens:ignore -- the narrowest box that holds a short label and its check square; two fit a 320px drawer. */
-			grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr));
+			/* tokens:ignore -- the narrowest box that holds a whole day ("Wed May 30", the widest at 92px in the real font) beside its check square; two fit a 320px drawer. */
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.25rem), 1fr));
 		}
 
 		.boxes.grid .box {
@@ -150,7 +150,7 @@
 
 		.boxes.grid .option {
 			gap: var(--space-2);
-			padding-inline: var(--space-3);
+			padding-inline: var(--space-2) var(--space-1);
 		}
 
 		.boxes.grid .text {

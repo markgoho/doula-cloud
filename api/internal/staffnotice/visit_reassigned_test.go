@@ -54,8 +54,8 @@ func TestWorker_MailsBothEndsOfAMovedVisit(t *testing.T) {
 	sent := requireMails(t, f.run(t, putOnNow), 2)
 	link := appBaseURL + "/practices/" + f.practiceID + "/engagements/" + f.engagementID
 	want := map[string]string{
-		employeeUID + "@example.com": "You've been put on a visit on DoulaCloud",
-		doulaAddress:                 "You've been taken off a visit on DoulaCloud",
+		employeeUID + "@example.com": "You've been added to a visit on DoulaCloud",
+		doulaAddress:                 "You've been removed from a visit on DoulaCloud",
 	}
 	for _, msg := range sent {
 		if msg.Subject != want[msg.To] {

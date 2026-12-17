@@ -109,7 +109,7 @@
 {/snippet}
 
 <EntryPage
-	title="Accept your portal invite"
+	title="Accept your invite"
 	lede={inviteToken && !isLinkUnusable && !alreadyHere ?'Your doula invited you to see your care online.' : undefined}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	{content}

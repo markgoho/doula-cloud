@@ -22,7 +22,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { addDays } from '#lib/dayRange.js';
 	import { scheduledVisitParts } from '#lib/dates.js';
-	import { NO_LONGER_ON_THIS_ENGAGEMENT, visitTypeLabel } from '#lib/engagementDetail.js';
+	import { NEEDS_A_DOULA, visitTypeLabel } from '#lib/engagementDetail.js';
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { shortDay } from '#lib/onCallBar.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
@@ -264,7 +264,7 @@
 	const firstName = (name: string) => name.trim().split(/\s+/, 1)[0]!;
 	const tailOf = (visit: ScheduledVisit) => {
 		if (!hasManyDoulas) return visitTypeLabel(visit.type);
-		return visit.isOffEngagement ? NO_LONGER_ON_THIS_ENGAGEMENT : firstName(visit.staffName);
+		return visit.isOffEngagement ? NEEDS_A_DOULA : firstName(visit.staffName);
 	};
 	const statusOf = (visit: ScheduledVisit) => `${clockOf(visit)}, ${tailOf(visit)}`;
 

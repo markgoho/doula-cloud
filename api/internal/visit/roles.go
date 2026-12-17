@@ -170,11 +170,11 @@ func hasGrantedAttachment(ctx context.Context, tx *sql.Tx, engagementID, staffID
 //
 // The write is attachment.Grant, the one grant every path shares, so it
 // records "Doula added" in the Engagement's
-// Activity and queues her "put on a client" mail itself (#2567). A Doula
+// Activity and queues her "added to a client" mail itself (#2567). A Doula
 // already granted is left alone: nothing changes, so nothing is recorded.
 //
 // putOn reports whether this grant put her on the Engagement, which she
-// was not on before (#2540), so her one email is "put on a client" and
+// was not on before (#2540), so her one email is "added to a client" and
 // queueAssigneeNotice queues no second.
 func grantAssignee(w http.ResponseWriter, r *http.Request, c staffauth.Call, engagementID, staffID string, grants bool) (putOn, ok bool) {
 	if !grants {
@@ -199,9 +199,9 @@ func grantAssignee(w http.ResponseWriter, r *http.Request, c staffauth.Call, eng
 
 // queueAssigneeNotice queues the one email to the Doula a Visit was put
 // on, at creation or by a move, unless she put it on herself (#2540):
-// "put on a client" when naming her also put her on the Engagement, so
-// she is not mailed twice for one act, and "put on a visit" otherwise.
-// The "put on a client" mail is attachment.Grant's, queued by
+// "added to a client" when naming her also put her on the Engagement, so
+// she is not mailed twice for one act, and "added to a visit" otherwise.
+// The "added to a client" mail is attachment.Grant's, queued by
 // grantAssignee, so putOn queues nothing here. It reports whether she
 // has an email queued for this act.
 func queueAssigneeNotice(r *http.Request, c staffauth.Call, visitID, staffID string, putOn bool) (bool, error) {
