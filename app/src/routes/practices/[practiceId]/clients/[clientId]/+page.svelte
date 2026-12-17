@@ -443,7 +443,7 @@
 					saved={savedDetails}
 					onInvite={sendInvite}
 				/>
-				{#if isEraseShown}
+				{#if isEraseShown && isDetailsOpen}
 					<div class="erase" id="erase-data">
 						<Heading level={3} variant="card" text="Erase data" />
 						<EraseSection
