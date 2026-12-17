@@ -8,4 +8,5 @@ import "doula-cloud/api/internal/staffauth"
 // actually sees.
 func Mount(g *staffauth.GatedRouter) {
 	g.Get("/api/practices/{practiceId}/activity", staffauth.AnyStaff, PracticeHandler())
+	g.Get("/api/practices/{practiceId}/clients/{clientId}/moments", staffauth.AnyStaff, ClientMomentsHandler())
 }

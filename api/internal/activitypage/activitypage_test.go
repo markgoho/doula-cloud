@@ -3,7 +3,6 @@ package activitypage_test
 import (
 	"database/sql"
 	"encoding/json/jsontext"
-	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -129,7 +128,7 @@ func TestList_NamesEveryKindOfActorOnce(t *testing.T) {
 	ownerID := testdb.SeedNamedStaffAtPractice(t, db, practiceID, "activitypage-actor-owner", "Renata Alvarez", []string{ownerRole}, employeeType)
 	departedID := testdb.SeedNamedStaffAtPractice(t, db, practiceID, "activitypage-actor-departed", "Marguerite Vandenberg", []string{doulaRole}, employeeType)
 	clientID, engagementID := testdb.SeedNamedEngagement(t, db, practiceID, "Margaretha", "activitypage-actor-client@example.com")
-	// #2111: a family name on file, so the client_acted row below proves a
+	// #2111: a family name on file, so the contract_signed row below proves a
 	// subject-scoped ledger -- a page about one Client, whose heading
 	// already names her in full -- keeps the first name and does not
 	// borrow the Practice-wide feed's full name.
@@ -139,11 +138,11 @@ func TestList_NamesEveryKindOfActorOnce(t *testing.T) {
 		t.Fatalf("seed family_name: %v", err)
 	}
 
-	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "staff_acted", activity.StaffActor(ownerID))
-	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "departed_acted", activity.StaffActor(departedID))
-	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "client_acted", activity.ClientActor(clientID))
-	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "system_acted", activity.SystemActor())
-	testdb.SeedOperatorActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "operator_acted", "Mark Goho", time.Now())
+	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "visit_logged", activity.StaffActor(ownerID))
+	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "visit_scheduled", activity.StaffActor(departedID))
+	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "contract_signed", activity.ClientActor(clientID))
+	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "offer_sent", activity.SystemActor())
+	testdb.SeedOperatorActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "payment_recorded", "Mark Goho", time.Now())
 	// A plain departure still names her through 00116, so the one absence
 	// left is a Doula who deleted her own login (#1455): her Membership
 	// ended by endEveryMembership, her staff row redacted.
@@ -162,11 +161,11 @@ func TestList_NamesEveryKindOfActorOnce(t *testing.T) {
 	}
 
 	want := map[string]string{
-		"staff_acted":    "Renata Alvarez",
-		"departed_acted": activity.DepartedStaffName,
-		"client_acted":   "Margaretha",
-		"system_acted":   activity.SystemActorName,
-		"operator_acted": "Mark Goho at DoulaCloud",
+		"visit_logged":     "Renata Alvarez",
+		"visit_scheduled":  activity.DepartedStaffName,
+		"contract_signed":  "Margaretha",
+		"offer_sent":       activity.SystemActorName,
+		"payment_recorded": "Mark Goho at DoulaCloud",
 	}
 	got := map[string]string{}
 	for _, item := range page.Items {
@@ -214,8 +213,8 @@ func TestList_PageSizeZeroGetsTheDefaultPage(t *testing.T) {
 	clientID := testdb.SeedNamedClient(t, db, practiceID, "Persephone", "activitypage-all@example.com")
 
 	const total = 35
-	for i := range total {
-		testdb.SeedActivity(t, db, practiceID, activity.SubjectClient, clientID, fmt.Sprintf("edited_%d", i), activity.StaffActor(ownerID))
+	for range total {
+		testdb.SeedActivity(t, db, practiceID, activity.SubjectClient, clientID, "note_added", activity.StaffActor(ownerID))
 	}
 
 	tx := beginScopedTx(t, db, practiceID)
@@ -250,10 +249,10 @@ func TestList_PagesNewestFirstPastAnExclusionAndAnExtraJoin(t *testing.T) {
 	// really a list and a second excluded action cannot be dropped from
 	// the predicate unnoticed -- then five it keeps.
 	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "contract_priced", activity.StaffActor(ownerID))
-	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "invoice_sent", activity.StaffActor(ownerID))
-	const kept = 5
-	for i := range kept {
-		testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, fmt.Sprintf("visit_%d", i), activity.StaffActor(ownerID))
+	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "invoice_notice_sent", activity.StaffActor(ownerID))
+	kept := []string{"visit_logged", "visit_scheduled", "care_plan_started", "birth_plan_started", "due_date_changed"}
+	for _, action := range kept {
+		testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, action, activity.StaffActor(ownerID))
 	}
 
 	// An extra join on staff keyed by the actor, standing in for the two
@@ -271,7 +270,7 @@ func TestList_PagesNewestFirstPastAnExclusionAndAnExtraJoin(t *testing.T) {
 		PracticeID:      practiceID,
 		SubjectKind:     activity.SubjectEngagement,
 		SubjectID:       engagementID,
-		ExcludedActions: []string{"contract_priced", "invoice_sent"},
+		ExcludedActions: []string{"contract_priced", "invoice_notice_sent"},
 		PageSize:        3,
 	}
 
@@ -284,7 +283,7 @@ func TestList_PagesNewestFirstPastAnExclusionAndAnExtraJoin(t *testing.T) {
 		t.Fatalf("first page = %d items, hasMore=%v, cursor=%v; want 3/true/non-nil",
 			len(first.Items), first.HasMore, first.NextCursor)
 	}
-	if first.Items[0] != "visit_4/Renata Alvarez" {
+	if first.Items[0] != "due_date_changed/Renata Alvarez" {
 		t.Errorf("newest row = %q, want the last-written row with its joined name", first.Items[0])
 	}
 
@@ -308,15 +307,15 @@ func TestList_PagesNewestFirstPastAnExclusionAndAnExtraJoin(t *testing.T) {
 		PracticeID:      practiceID,
 		SubjectKind:     activity.SubjectEngagement,
 		SubjectID:       engagementID,
-		IncludedActions: []string{"visit_1", "visit_3", q.ExcludedActions[1]},
+		IncludedActions: []string{kept[1], kept[3], q.ExcludedActions[1]},
 		ExcludedActions: q.ExcludedActions,
 		PageSize:        10,
 	}, joined)
 	if err != nil {
 		t.Fatalf("List with an inclusion: %v", err)
 	}
-	if len(only.Items) != 2 || only.Items[0] != "visit_3/Renata Alvarez" || only.Items[1] != "visit_1/Renata Alvarez" {
-		t.Errorf("included = %v, want visit_3 then visit_1 and no excluded row", only.Items)
+	if len(only.Items) != 2 || only.Items[0] != "birth_plan_started/Renata Alvarez" || only.Items[1] != "visit_scheduled/Renata Alvarez" {
+		t.Errorf("included = %v, want birth_plan_started then visit_scheduled and no excluded row", only.Items)
 	}
 }
 

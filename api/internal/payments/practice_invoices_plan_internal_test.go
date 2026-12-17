@@ -2,7 +2,6 @@ package payments
 
 import (
 	"database/sql"
-	"strings"
 	"testing"
 	"time"
 
@@ -36,29 +35,7 @@ func TestPracticeInvoiceReads_PlanStaysSmall(t *testing.T) {
 
 func requireSmallPlan(t *testing.T, tx *sql.Tx, what, query string, args []any) {
 	t.Helper()
-	rows, err := tx.QueryContext(t.Context(), `EXPLAIN (SUMMARY) `+query, args...)
-	if err != nil {
-		t.Fatalf("explain %s: %v", what, err)
-	}
-	defer func() { _ = rows.Close() }()
-	subplans, planning := 0, ""
-	for rows.Next() {
-		var line string
-		if err := rows.Scan(&line); err != nil {
-			t.Fatalf("scan plan of %s: %v", what, err)
-		}
-		if strings.Contains(line, "SubPlan") {
-			subplans++
-		}
-		if strings.Contains(line, "Planning Time") {
-			planning = line
-		}
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatalf("plan rows of %s: %v", what, err)
-	}
-	t.Logf("%s: %d subplans, %s", what, subplans, planning)
-	if subplans > maxInvoiceListSubplans {
-		t.Errorf("%s plans %d subplans, ceiling %d: a policy is being inlined into it", what, subplans, maxInvoiceListSubplans)
+	if p := testdb.ExplainPlan(t, tx, what, query, args); p.Subplans > maxInvoiceListSubplans {
+		t.Errorf("%s plans %d subplans, ceiling %d: a policy is being inlined into it", what, p.Subplans, maxInvoiceListSubplans)
 	}
 }

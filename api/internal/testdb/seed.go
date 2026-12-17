@@ -687,3 +687,14 @@ func CloseSignupGate(t *testing.T, db *DB) {
 		t.Fatalf("testdb: close signup gate: %v", err)
 	}
 }
+
+// SeedClaim writes a Claim on engagementID with its first, draft version,
+// the least a Claim's own read finds.
+func SeedClaim(t *testing.T, db *DB, practiceID, engagementID string) string {
+	t.Helper()
+	claimID := Scalar[string](t, db.Admin, `INSERT INTO claims (practice_id, engagement_id) VALUES ($1, $2) RETURNING id`, practiceID, engagementID)
+	Scalar[string](t, db.Admin,
+		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number)
+		 VALUES ($1, $2, 1, '1', upper(substr(md5($3), 1, 17))) RETURNING id`, practiceID, claimID, claimID)
+	return claimID
+}

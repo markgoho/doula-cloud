@@ -1,0 +1,220 @@
+package activityopen_test
+
+import (
+	"encoding/json/v2"
+	"testing"
+
+	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/activityopen"
+	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/testdb"
+)
+
+const (
+	ownerRole    = "owner"
+	adminRole    = "admin"
+	doulaRole    = "doula"
+	employee     = "employee"
+	contractor   = "contractor"
+	unknownID    = "00000000-0000-4000-8000-000000000000"
+	departedName = activity.DepartedStaffName
+)
+
+type book struct {
+	db                                 *testdb.DB
+	practiceID, ownerID, memberID      string
+	clientID, engagementID             string
+	oldContract, contract, invoice     string
+	visit, superbill, claim, requestID string
+}
+
+func newBook(t *testing.T) book {
+	t.Helper()
+	db := testdb.New(t)
+	p := fixture.Practice(t, db)
+	b := book{db: db, practiceID: p.ID}
+	b.ownerID = fixture.Staff(t, db, p, fixture.Owner()).ID
+	b.memberID = fixture.Staff(t, db, p, fixture.StaffName("Priya Raman")).ID
+	e := fixture.Engagement(t, db, p)
+	b.clientID, b.engagementID = e.Client.ID, e.ID
+	b.oldContract = testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, voided_at, created_at) VALUES ($1, 'voided', 'Old', 50000, now(), now(), now() - interval '1 day') RETURNING id`, b.engagementID)
+	b.contract = testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO contracts (engagement_id, status, prose, amount_cents) VALUES ($1, 'draft', 'Current', 75000) RETURNING id`, b.engagementID)
+	b.invoice = testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, reference, due_at, billing_mode)
+		 VALUES ($1, $2, gen_random_uuid()::text, 'open', 75000, 'INV-1', now(), 'stripe') RETURNING id`, b.practiceID, b.contract)
+	b.visit = testdb.Scalar[string](t, db.Admin, `INSERT INTO visits (engagement_id, staff_id) VALUES ($1, $2) RETURNING id`, b.engagementID, b.memberID)
+	b.superbill = testdb.Scalar[string](t, db.Admin, `INSERT INTO superbills (practice_id, engagement_id) VALUES ($1, $2) RETURNING id`, b.practiceID, b.engagementID)
+	b.claim = testdb.SeedClaim(t, db, b.practiceID, b.engagementID)
+	for _, plan := range []string{"care_plan", "birth_plan"} {
+		testdb.Scalar[string](t, db.Admin,
+			`INSERT INTO plan_instances (engagement_id, plan_type, fields, changed_at) VALUES ($1, $2::plan_type, '[]'::jsonb, now()) RETURNING id`, b.engagementID, plan)
+	}
+	b.requestID = testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO consultation_requests (practice_id, name, email, dedupe_digest, received_at) VALUES ($1, 'Ada', 'ada@example.com', repeat('a', 64), now()) RETURNING id`, b.practiceID)
+	return b
+}
+
+func (b book) resolve(t *testing.T, reader staffauth.Reader, entries ...activityopen.Entry) []activityopen.Said {
+	t.Helper()
+	tx := b.db.BeginAs(t, testdb.Practice(b.practiceID))
+	defer func() { _ = tx.Rollback() }()
+	said, err := activityopen.Resolve(t.Context(), tx, reader, entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return said
+}
+
+func (b book) on(action string, diff map[string]any) activityopen.Entry {
+	raw, _ := json.Marshal(diff)
+	return activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: action, Diff: raw}
+}
+
+func owner(b book) staffauth.Reader {
+	return staffauth.NewReader(b.ownerID, []string{ownerRole}, employee)
+}
+
+func TestResolve_OpensWhatIsStillThereForTheOwner(t *testing.T) {
+	b := newBook(t)
+	cases := []struct {
+		entry activityopen.Entry
+		want  *activityopen.Opens
+	}{
+		{b.on(string(activity.ActionDueDateChanged), nil), &activityopen.Opens{Kind: activity.TargetEngagement, EngagementID: b.engagementID}},
+		{b.on(string(activity.ActionContractSent), map[string]any{"contractId": b.contract}), &activityopen.Opens{Kind: activity.TargetContract, EngagementID: b.engagementID, ContractID: b.contract}},
+		{b.on(string(activity.ActionContractSent), map[string]any{"contractId": b.oldContract}), nil},
+		{b.on(string(activity.ActionContractSent), nil), nil},
+		{b.on(string(activity.ActionInvoiceRaised), map[string]any{activity.DiffKeyInvoiceID: b.invoice}), &activityopen.Opens{Kind: activity.TargetInvoice, EngagementID: b.engagementID, InvoiceID: b.invoice}},
+		{b.on(string(activity.ActionInvoiceRaised), map[string]any{activity.DiffKeyInvoiceID: unknownID}), nil},
+		{b.on(string(activity.ActionVisitLogged), map[string]any{"visitId": b.visit}), &activityopen.Opens{Kind: activity.TargetVisit, EngagementID: b.engagementID, VisitID: b.visit}},
+		{b.on(string(activity.ActionOfferSent), map[string]any{"offerId": unknownID}), &activityopen.Opens{Kind: activity.TargetOffers, EngagementID: b.engagementID, OfferID: unknownID}},
+		{b.on(string(activity.ActionContractorFeePaid), nil), &activityopen.Opens{Kind: activity.TargetDoulaFees, EngagementID: b.engagementID}},
+		{b.on(string(activity.ActionSuperbillIssued), map[string]any{"superbillId": b.superbill}), &activityopen.Opens{Kind: activity.TargetSuperbill, EngagementID: b.engagementID, SuperbillID: b.superbill}},
+		{b.on(string(activity.ActionClaimSubmitted), map[string]any{"claimId": b.claim}), &activityopen.Opens{Kind: activity.TargetClaim, EngagementID: b.engagementID, ClaimID: b.claim}},
+		{b.on(string(activity.ActionCarePlanStarted), nil), &activityopen.Opens{Kind: activity.TargetCarePlan, EngagementID: b.engagementID}},
+		{b.on(string(activity.ActionBirthPlanStarted), nil), &activityopen.Opens{Kind: activity.TargetBirthPlan, EngagementID: b.engagementID}},
+		{b.on(string(activity.ActionInvoiceMedicaidOverride), nil), nil},
+		{b.on("no_such_action", nil), nil},
+		{activityopen.Entry{SubjectKind: activity.SubjectClient, SubjectID: b.clientID, Action: "note_added"}, &activityopen.Opens{Kind: activity.TargetClient, ClientID: b.clientID}},
+		{activityopen.Entry{SubjectKind: activity.SubjectConsultationRequest, SubjectID: b.requestID, Action: string(activity.ActionConsultationRequestReceived)}, &activityopen.Opens{Kind: activity.TargetConsultationRequest, RequestID: b.requestID}},
+		{activityopen.Entry{SubjectKind: activity.SubjectConsultationRequest, SubjectID: unknownID, Action: string(activity.ActionConsultationRequestExpired)}, nil},
+		{activityopen.Entry{SubjectKind: activity.SubjectMembership, SubjectID: b.memberID, Action: string(activity.ActionRolesChanged)}, &activityopen.Opens{Kind: activity.TargetStaff, StaffID: b.memberID}},
+		{activityopen.Entry{SubjectKind: activity.SubjectMembership, SubjectID: unknownID, Action: string(activity.ActionMembershipRemoved)}, nil},
+		{activityopen.Entry{SubjectKind: activity.SubjectPractice, SubjectID: b.practiceID, Action: string(activity.ActionPracticeDeletionRequested)}, &activityopen.Opens{Kind: activity.TargetSettings, Section: activity.SectionDeletion}},
+		{activityopen.Entry{SubjectKind: activity.SubjectPractice, SubjectID: b.practiceID, Action: string(activity.ActionClientsExported)}, nil},
+	}
+	entries := make([]activityopen.Entry, len(cases))
+	for i, c := range cases {
+		entries[i] = c.entry
+	}
+	said := b.resolve(t, owner(b), entries...)
+	for i, c := range cases {
+		got := said[i].Opens
+		if (got == nil) != (c.want == nil) || (got != nil && *got != *c.want) {
+			t.Errorf("%s: opens %+v, want %+v", c.entry.Action, got, c.want)
+		}
+	}
+}
+
+func TestResolve_OpensOnlyWhatTheReadersOwnReadWouldServe(t *testing.T) {
+	b := newBook(t)
+	entries := []activityopen.Entry{
+		b.on(string(activity.ActionInvoiceRaised), map[string]any{activity.DiffKeyInvoiceID: b.invoice}),
+		b.on(string(activity.ActionOfferSent), nil),
+		b.on(string(activity.ActionClaimSubmitted), map[string]any{"claimId": b.claim}),
+		{SubjectKind: activity.SubjectPractice, SubjectID: b.practiceID, Action: string(activity.ActionMFARequiredEnabled)},
+		b.on(string(activity.ActionVisitLogged), map[string]any{"visitId": b.visit}),
+	}
+	for name, tc := range map[string]struct {
+		reader staffauth.Reader
+		opens  []bool
+	}{
+		"a contractor Doula":     {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), []bool{false, false, true, false, true}},
+		"an employed Doula":      {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), []bool{true, false, true, false, true}},
+		"an Admin":               {staffauth.NewReader(b.memberID, []string{adminRole}, employee), []bool{true, true, true, false, true}},
+		"Staff holding no role":  {staffauth.NewReader(b.memberID, nil, employee), []bool{true, false, false, false, true}},
+		"the Owner, for the MFA": {owner(b), []bool{true, true, true, true, true}},
+	} {
+		said := b.resolve(t, tc.reader, entries...)
+		for i, want := range tc.opens {
+			if got := said[i].Opens != nil; got != want {
+				t.Errorf("%s, %s: opens = %v, want %v", name, entries[i].Action, got, want)
+			}
+		}
+	}
+}
+
+func TestResolve_ABirthPlanAfterALossOpensNothing(t *testing.T) {
+	b := newBook(t)
+	if _, err := b.db.Admin.ExecContext(t.Context(), `UPDATE engagements SET birth_outcome = 'loss', pregnancy_ended_on = current_date WHERE id = $1`, b.engagementID); err != nil {
+		t.Fatal(err)
+	}
+	said := b.resolve(t, owner(b), b.on(string(activity.ActionBirthPlanEdited), nil), b.on(string(activity.ActionCarePlanEdited), nil))
+	if said[0].Opens != nil || said[1].Opens == nil {
+		t.Errorf("birth plan %+v, care plan %+v: want only the Care Plan", said[0].Opens, said[1].Opens)
+	}
+}
+
+func TestResolve_AnErasedClientsEntriesOpenAndSayNothing(t *testing.T) {
+	b := newBook(t)
+	fixture.EraseClient(t, b.db, b.clientID)
+	said := b.resolve(t, owner(b),
+		b.on(string(activity.ActionInvoiceRaised), map[string]any{activity.DiffKeyInvoiceID: b.invoice, "amountCents": 75000}),
+		activityopen.Entry{SubjectKind: activity.SubjectClient, SubjectID: b.clientID, Action: "note_added"},
+		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: unknownID, Action: string(activity.ActionDueDateChanged)},
+	)
+	for i, s := range said {
+		if s.Opens != nil || s.Detail != nil {
+			t.Errorf("entry %d: %+v, want nothing", i, s)
+		}
+	}
+}
+
+func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
+	b := newBook(t)
+	sealed, _ := json.Marshal(map[string]any{"v": 1, "enc": "abc"})
+	said := b.resolve(t, owner(b),
+		b.on(string(activity.ActionInvoiceRaised), map[string]any{"amountCents": 75000, "dueOn": "2027-01-14", "secret": "x"}),
+		b.on(string(activity.ActionVisitReassigned), map[string]any{"assignedStaffIdBefore": b.memberID, "assignedStaffIdAfter": unknownID}),
+		b.on(string(activity.ActionDueDateChanged), map[string]any{"dueDateBefore": nil, "dueDateAfter": "2027-02-01"}),
+		activityopen.Entry{SubjectKind: activity.SubjectPractice, SubjectID: b.practiceID, Action: string(activity.ActionClientsExported), Diff: []byte(`{"rows":16,"needs":true}`)},
+		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionInvoicePaid), Diff: sealed},
+		b.on(string(activity.ActionDoulaAttached), nil),
+		b.on(string(activity.ActionContractSent), nil),
+		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionInvoicePaid), Diff: []byte(`not json`)},
+	)
+	const none = `null`
+	want := []string{
+		`{"kind":"amount","values":{"amountCents":75000,"dueOn":"2027-01-14"}}`,
+		`{"kind":"doula","values":{"assignedStaffIdAfter":"` + unknownID + `","assignedStaffIdBefore":"` + b.memberID + `","assignedStaffNameAfter":"` + departedName + `","assignedStaffNameBefore":"Priya Raman"}}`,
+		`{"kind":"change","values":{"dueDateAfter":"2027-02-01"}}`,
+		`{"kind":"export","values":{"needs":true,"rows":16}}`,
+		none, none, none, none,
+	}
+	for i, s := range said {
+		got, err := json.Marshal(s.Detail, json.Deterministic(true))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != want[i] {
+			t.Errorf("entry %d detail = %s, want %s", i, got, want[i])
+		}
+	}
+}
+
+func TestResolve_APageOfPracticeEntriesReadsNoEngagement(t *testing.T) {
+	b := newBook(t)
+	said := b.resolve(t, owner(b), activityopen.Entry{SubjectKind: activity.SubjectPractice, SubjectID: b.practiceID, Action: string(activity.ActionPracticeRateChanged)})
+	if said[0].Opens == nil || said[0].Opens.Section != activity.SectionRates {
+		t.Errorf("opens %+v, want the rates page", said[0].Opens)
+	}
+}
+
+func TestRoutes_NamesEveryTargetAndSection(t *testing.T) {
+	if got := len(activityopen.Routes()); got != 24 {
+		t.Errorf("routes = %d, want one per target that opens and one per settings page", got)
+	}
+}

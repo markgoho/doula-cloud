@@ -229,6 +229,15 @@ func (g *GatedRouter) Routes() []GatedRoute {
 	return g.routes
 }
 
+func isAnyStaff(roles []string) bool { return len(roles) == 1 && roles[0] == "*" }
+
+// HoldsAny is the role half of a mounted GET's rule: whether reader may
+// reach a route declared with roles. activityopen asks it before an
+// Activity entry opens what such a route serves (#3623).
+func HoldsAny(reader Reader, roles []string) bool {
+	return isAnyStaff(roles) || slices.ContainsFunc(roles, reader.Has)
+}
+
 // requireAnyRole 403s unless the caller holds at least one of roles (or
 // roles is AnyStaff). Must run downstream of Middleware. Zero-query: it
 // reads the Reader Middleware already resolved rather than querying
@@ -239,7 +248,7 @@ func (g *GatedRouter) Routes() []GatedRoute {
 // write (#1031).
 func requireAnyRole(roles []string, h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if len(roles) == 1 && roles[0] == "*" {
+		if isAnyStaff(roles) {
 			h.ServeHTTP(w, r)
 			return
 		}
@@ -249,7 +258,7 @@ func requireAnyRole(roles []string, h http.Handler) http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if slices.ContainsFunc(roles, reader.Has) {
+		if HoldsAny(reader, roles) {
 			h.ServeHTTP(w, r)
 			return
 		}

@@ -83,6 +83,63 @@ export interface ActivityEntry {
 	reassignedFromName?: string;
 	reassignedToName?: string;
 	createdAt: string;
+	/**
+	 * The Staff readers' own (#3623): the Practice-wide feed and the
+	 * Engagement's ledger send them, the Client portal never does (#1150).
+	 * `facts` and `count` come on the Practice-wide feed only.
+	 */
+	id?: string;
+	group?: ActivityGroup;
+	opens?: ActivityOpens;
+	facts?: ActivityFacts;
+	count?: number;
+}
+
+/**
+Mirrors activity.Group (api/internal/activity/catalog.go).
+*/
+export type ActivityGroup = 'care' | 'money' | 'doulas' | 'practice';
+
+/**
+ * Mirrors activitypage.Opens: what an entry opens for this reader, as the
+ * kind of thing and the ids its address needs. Absent when the thing is
+ * gone, was never there, or this reader may not read it.
+ */
+export interface ActivityOpens {
+	kind:
+		| 'engagement'
+		| 'contract'
+		| 'invoice'
+		| 'visit'
+		| 'offers'
+		| 'doula_fees'
+		| 'superbill'
+		| 'claim'
+		| 'care_plan'
+		| 'birth_plan'
+		| 'client'
+		| 'consultation_request'
+		| 'staff'
+		| 'settings';
+	engagementId?: string;
+	clientId?: string;
+	contractId?: string;
+	invoiceId?: string;
+	visitId?: string;
+	offerId?: string;
+	superbillId?: string;
+	claimId?: string;
+	requestId?: string;
+	staffId?: string;
+	section?: string;
+}
+
+/**
+Mirrors activitypage.Detail: what the entry says, as values, never a sentence.
+*/
+export interface ActivityFacts {
+	kind: 'amount' | 'change' | 'doula' | 'care' | 'export' | 'reason' | 'gap';
+	values: Record<string, unknown>;
 }
 
 /**

@@ -2,7 +2,6 @@ package activityfeed_test
 
 import (
 	"encoding/json/v2"
-	"fmt"
 	"net/http"
 	"testing"
 
@@ -177,7 +176,7 @@ func TestPracticeHandler_UnregisteredSubjectKindNeverAppears(t *testing.T) {
 	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, identityUID, []string{ownerRole}, employeeType)
 	_, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Feed Client", "feed-unregistered-kind@example.com", "active")
 
-	testdb.SeedActivity(t, db, practiceID, "client_field_template", practiceID, "template_saved", activity.StaffActor(ownerID))
+	testdb.SeedActivity(t, db, practiceID, "client_field_template", practiceID, "updated", activity.StaffActor(ownerID))
 	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, string(activity.ActionEngagementCreated), activity.StaffActor(ownerID))
 
 	got := readFeed(t, db, identityUID, practiceID)
@@ -299,13 +298,12 @@ func TestPracticeHandler_ContractorPageBoundaryNeverLeaksForbiddenRows(t *testin
 	// "including on a page boundary." Seeding every not-allowed row at one
 	// end (as an earlier version of this test did) never exercises either.
 	const allowedTotal = 35 // activityPageSize (30) + 5, to force a second page
-	wantAllowed := map[string]bool{}
 	allowedSeeded, notAllowedSeeded := 0, 0
 	seedNotAllowed := func() {
 		if notAllowedSeeded%2 == 0 {
-			testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, forbiddenEngagementID, fmt.Sprintf("forbidden_visit_%d", notAllowedSeeded), activity.StaffActor(contractorID))
+			testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, forbiddenEngagementID, string(activity.ActionVisitLogged), activity.StaffActor(contractorID))
 		} else {
-			testdb.SeedActivity(t, db, practiceID, "client_field_template", practiceID, fmt.Sprintf("hidden_template_%d", notAllowedSeeded), activity.StaffActor(contractorID))
+			testdb.SeedActivity(t, db, practiceID, "client_field_template", practiceID, "updated", activity.StaffActor(contractorID))
 		}
 		notAllowedSeeded++
 	}
@@ -314,9 +312,7 @@ func TestPracticeHandler_ContractorPageBoundaryNeverLeaksForbiddenRows(t *testin
 			if allowedSeeded == allowedTotal {
 				break
 			}
-			action := fmt.Sprintf("allowed_visit_%d", allowedSeeded)
-			testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, allowedEngagementID, action, activity.StaffActor(contractorID))
-			wantAllowed[action] = true
+			testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, allowedEngagementID, string(activity.ActionVisitLogged), activity.StaffActor(contractorID))
 			allowedSeeded++
 		}
 		seedNotAllowed()
@@ -330,7 +326,7 @@ func TestPracticeHandler_ContractorPageBoundaryNeverLeaksForbiddenRows(t *testin
 
 	firstResp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/activity")
 	defer firstResp.Body.Close()
-	var first activityfeed.ListResponse
+	var first activityfeed.PracticeListResponse
 	if err := json.UnmarshalRead(firstResp.Body, &first); err != nil {
 		t.Fatalf("decode first page: %v", err)
 	}
@@ -341,7 +337,7 @@ func TestPracticeHandler_ContractorPageBoundaryNeverLeaksForbiddenRows(t *testin
 
 	secondResp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/activity?cursor="+*first.NextCursor)
 	defer secondResp.Body.Close()
-	var second activityfeed.ListResponse
+	var second activityfeed.PracticeListResponse
 	if err := json.UnmarshalRead(secondResp.Body, &second); err != nil {
 		t.Fatalf("decode second page: %v", err)
 	}
@@ -354,17 +350,12 @@ func TestPracticeHandler_ContractorPageBoundaryNeverLeaksForbiddenRows(t *testin
 		if entry.SubjectID != allowedEngagementID {
 			t.Fatalf("forbidden row leaked: %+v", entry)
 		}
-		if got[entry.Action] {
+		if got[entry.ID] {
 			t.Fatalf("duplicate row across pages: %+v", entry)
 		}
-		got[entry.Action] = true
+		got[entry.ID] = true
 	}
 	if len(got) != allowedTotal {
 		t.Fatalf("union of both pages has %d allowed rows, want %d: %v", len(got), allowedTotal, got)
-	}
-	for action := range wantAllowed {
-		if !got[action] {
-			t.Fatalf("allowed row %q missing from both pages combined", action)
-		}
 	}
 }
