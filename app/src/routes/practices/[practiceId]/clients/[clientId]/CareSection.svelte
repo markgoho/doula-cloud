@@ -177,6 +177,10 @@
 			container: care / inline-size;
 		}
 
+		.care > :global(*) {
+			font-size: var(--text-body-size);
+		}
+
 		.none {
 			margin: 0;
 			color: var(--color-on-surface-variant);

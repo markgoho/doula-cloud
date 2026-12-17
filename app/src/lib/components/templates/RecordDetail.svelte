@@ -1257,6 +1257,7 @@
 			flex-wrap: wrap;
 			align-items: center;
 			gap: var(--space-1) var(--space-4);
+			min-block-size: var(--hit-target-min);
 		}
 
 		.heading-line {

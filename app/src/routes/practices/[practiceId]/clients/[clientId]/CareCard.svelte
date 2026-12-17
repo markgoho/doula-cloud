@@ -93,6 +93,7 @@
 
 		.body {
 			display: grid;
+			font-size: var(--text-body-size);
 			grid-template-columns: minmax(0, 1fr);
 			grid-template-rows: auto auto auto 1fr;
 			gap: var(--space-5) var(--space-8);

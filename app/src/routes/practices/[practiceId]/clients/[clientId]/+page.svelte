@@ -296,7 +296,7 @@
 {#snippet pendingRecord()}
 	<stack-l space="var(--space-section)">
 		<stack-l space="var(--space-4)">
-			<Heading level={2} variant="section" text="Care" />
+			<div class="pending-head"><Heading level={2} variant="section" text="Care" /></div>
 			<div class="pending-cards">
 				<div class="pending-card"><Skeleton variant="text" lines={5} /></div>
 			</div>
@@ -496,6 +496,12 @@
 			block-size: var(--hit-target-min);
 		}
 
+		.pending-head {
+			display: flex;
+			align-items: center;
+			min-block-size: var(--hit-target-min);
+		}
+
 		.pending-card {
 			padding: var(--space-6);
 			border-radius: var(--radius-panel);
@@ -505,19 +511,21 @@
 		.about {
 			display: grid;
 			gap: var(--space-section);
-			container: about / inline-size;
 		}
 
 		.about-grid {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr);
+			display: flex;
+			flex-wrap: wrap;
 			gap: var(--space-section) var(--space-12);
 		}
 
-		@container about (min-width: 50rem) {
-			.about-grid {
-				grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-			}
+		.about-grid > :global(*) {
+			/* tokens:ignore -- the least width a column of notes or answers reads at before the two stack. */
+			flex: 1 1 22rem;
+		}
+
+		.about-grid > :global(:first-child) {
+			flex-grow: 1.35;
 		}
 
 		.consultation {

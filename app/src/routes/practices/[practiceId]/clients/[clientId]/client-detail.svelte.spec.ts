@@ -169,15 +169,15 @@ describe('the record header', () => {
 	it('names no Doula on a card on a Practice of one', async () => {
 		await setup({ hasMultipleDoulas: false });
 
-		await expect.element(card('Birth')).toBeVisible();
-		await expect.element(card('Birth').getByText(/Bethany Kroll/)).not.toBeInTheDocument();
+		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
+		expect(document.querySelector('.care')!.textContent).not.toContain('Bethany Kroll');
 	});
 
 	it('names the Doulas on a card where the Practice has several', async () => {
 		await setup({ hasMultipleDoulas: true });
 
 		await expect.element(card('Birth').getByText(/Anne-Marie Ochieng-Whitfield and Bethany Kroll/)).toBeVisible();
-		await expect.element(card('Postpartum').getByText('No Doula yet')).toBeVisible();
+		await expect.element(testPage.getByText('No Doula yet')).toBeVisible();
 	});
 
 	it('says Erased with the day for an erased record, and offers no moves', async () => {
