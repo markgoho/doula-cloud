@@ -189,11 +189,13 @@
 				{#each ledger.items as entry, index (index)}
 					{@const href = ledgerHref(page.params.practiceId!, entry)}
 					<li bind:this={historyItems[index]} tabindex="-1">
-						<span class="what">
-							{#if href}<Link {href} label={originLabel(entry.origin)} ariaLabel={ledgerTitle(entry)} />{:else}<span class="plain">{originLabel(entry.origin)}</span>{/if}{#if entry.clientName}<span>{`, ${entry.clientName}`}</span>{/if}
-						</span>
-						<span class="day">{formatInstantThisYear(entry.createdAt, practiceTimeZone())}</span>
 						<span class="quantity">{formatSignedQuantity(entry.quantity)}</span>
+						<div class="entry">
+							<p class="what">
+								{#if href}<Link {href} label={originLabel(entry.origin)} ariaLabel={ledgerTitle(entry)} />{:else}<span class="plain">{originLabel(entry.origin)}</span>{/if}{#if entry.clientName}<span>{` ${entry.clientName}`}</span>{/if}
+							</p>
+							<p class="day">{formatInstantThisYear(entry.createdAt, practiceTimeZone())}</p>
+						</div>
 					</li>
 				{/each}
 			</ul>
@@ -237,9 +239,8 @@
 
 		.history {
 			display: grid;
-			grid-template-columns: minmax(0, max-content) auto auto;
-			justify-content: start;
-			column-gap: var(--space-4);
+			grid-template-columns: max-content minmax(0, 1fr);
+			gap: var(--space-4);
 			margin: 0;
 			padding: 0;
 			list-style: none;
@@ -249,13 +250,16 @@
 			display: grid;
 			grid-column: 1 / -1;
 			grid-template-columns: subgrid;
-			align-items: center;
-			min-block-size: var(--hit-target-min);
+			align-items: baseline;
 		}
 
-
-		.what {
+		.entry {
+			min-inline-size: 0;
 			overflow-wrap: anywhere;
+		}
+
+		.entry > p {
+			margin: 0;
 		}
 
 		.what :global(a),

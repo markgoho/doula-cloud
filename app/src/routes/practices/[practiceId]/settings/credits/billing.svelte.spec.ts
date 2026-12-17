@@ -228,7 +228,7 @@ describe('Credits history', () => {
 
 		const items = testPage.getByRole('list').getByRole('listitem');
 		await expect.element(items.nth(before)).toHaveFocus();
-		await expect.element(items.nth(before)).toHaveTextContent(/Purchase.*\+7/);
+		await expect.element(items.nth(before)).toHaveTextContent(/\+7.*Purchase/);
 		await expect.element(testPage.getByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
 	});
 
