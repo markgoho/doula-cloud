@@ -37,6 +37,7 @@
 		loadPracticeSchedule,
 		scheduleHref,
 		scheduleViewFromParameters,
+		type ResolvedScheduleFilters,
 		type ScheduleMode,
 		type ScheduleType,
 		type ScheduledVisit,
@@ -59,7 +60,11 @@
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import type { PracticeSession } from '../+layout.js';
 	import type { SchedulePageData } from './+page.js';
+	import { VisitRequestList } from '#lib/visitRequestList.svelte.js';
+	import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
 	import AddVisitDrawer from '#lib/components/organisms/AddVisitDrawer.svelte';
+	import ReplyToRequestDrawer from '#lib/components/organisms/ReplyToRequestDrawer.svelte';
+	import VisitRequestCards from '#lib/components/organisms/VisitRequestCards.svelte';
 	import MonthCalendar from './MonthCalendar.svelte';
 	import MoveVisitDrawer from '#lib/components/organisms/MoveVisitDrawer.svelte';
 	import VisitDialog from './VisitDialog.svelte';
@@ -104,10 +109,22 @@
 	);
 	const isDoulaFilterDrawn = $derived(isDoulaFilterOffered(session, isDoulaPickerOffered, view.doula !== ''));
 
+	const requestStaffId = $derived((view.isMine ? session.staffId : view.doula) || undefined);
+	const requests = new VisitRequestList(
+		() => page.params.practiceId!,
+		() => ({ staffId: requestStaffId })
+	);
+	$effect(() => {
+		void requestStaffId;
+		untrack(() => void requests.read());
+	});
+
 	// jscpd:ignore-start -- the refreshed "now" the On call screen keeps the same way
 	let now = $state(untrack(() => data?.now) ?? new Date());
 	function refreshNow() {
-		if (document.visibilityState === 'visible') now = new Date();
+		if (document.visibilityState !== 'visible') return;
+		now = new Date();
+		void requests.read();
 	}
 	const today = $derived(dayIn(now, timeZone));
 	// jscpd:ignore-end
@@ -264,9 +281,10 @@
 	const firstName = (name: string) => name.trim().split(/\s+/, 1)[0]!;
 	const tailOf = (visit: ScheduledVisit) => {
 		if (!hasManyDoulas) return visitTypeLabel(visit.type);
-		return visit.isOffEngagement ? NEEDS_A_DOULA : firstName(visit.staffName);
+		return visit.isOffEngagement ? '' : firstName(visit.staffName);
 	};
-	const statusOf = (visit: ScheduledVisit) => `${clockOf(visit)}, ${tailOf(visit)}`;
+	const statusOf = (visit: ScheduledVisit) => [clockOf(visit), tailOf(visit)].filter(Boolean).join(', ');
+	const badgeOf = (visit: ScheduledVisit) => (visit.isOffEngagement ? { label: NEEDS_A_DOULA, variant: 'warning' as const } : undefined);
 
 	const isTodayInRange = $derived(isWeek ? weekDays(shownRange).includes(today) : shownRange === currentMonth);
 	const todays = $derived(isTodayInRange ? (byDay.get(today) ?? []) : []);
@@ -275,11 +293,37 @@
 			? shownVisits.toSorted((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)).find((visit) => Date.parse(visit.scheduledAt) >= now.getTime())
 			: undefined
 	);
-	const glance = $derived(todays.length > 0 ? todays : (nextVisit ? [nextVisit] : []));
+	const NEXT_LOOKAHEAD_DAYS = 366;
+	let laterVisit = $state<ScheduledVisit>();
+	let laterRead = 0;
+	async function readLater(filters: ResolvedScheduleFilters, mine: number) {
+		let found: ScheduledVisit | undefined;
+		try {
+			const read = await loadPracticeSchedule(apiFetchWithSession, practiceId, filters);
+			found = read.items.find((visit) => Date.parse(visit.scheduledAt) >= now.getTime());
+		} catch {
+			found = undefined;
+		}
+		if (mine === laterRead) laterVisit = found;
+	}
+	$effect(() => {
+		const landed = data;
+		const isWanted = landed !== undefined && isFullyLoaded && isTodayInRange && todays.length === 0 && nextVisit === undefined && needle === '';
+		laterRead += 1;
+		if (!isWanted) {
+			laterVisit = undefined;
+			return;
+		}
+		const filters = { ...landed.filters, range: today, from: today, to: addDays(today, NEXT_LOOKAHEAD_DAYS) };
+		const mine = laterRead;
+		untrack(() => void readLater(filters, mine));
+	});
+	const upNext = $derived(nextVisit ?? laterVisit);
+	const glance = $derived(todays.length > 0 ? todays : (upNext ? [upNext] : []));
 	const glanceStatus = (visit: ScheduledVisit) => {
 		if (todays.length > 0) return statusOf(visit);
 		const { day, clock } = scheduledVisitParts(visit.scheduledAt, timeZone, now);
-		return `${day} ${clock}, ${tailOf(visit)}`;
+		return [`${day} ${clock}`, tailOf(visit)].filter(Boolean).join(', ');
 	};
 
 	let openVisit = $state<ScheduledVisit>();
@@ -313,11 +357,35 @@
 	const zoneHint = $derived(zoneNote(timeZone, readerTimeZone(), now));
 	let isAddOpen = $state(false);
 	let addDay = $state('');
+	let answering = $state<StaffVisitRequest>();
 	function addOn(day = '') {
 		addDay = day;
+		answering = undefined;
 		savedMessage = '';
 		isAddOpen = true;
 	}
+
+	function addFor(request: StaffVisitRequest) {
+		addDay = '';
+		answering = request;
+		savedMessage = '';
+		isAddOpen = true;
+	}
+
+	let replying = $state<StaffVisitRequest>();
+	let isReplyOpen = $state(false);
+	function replyTo(request: StaffVisitRequest) {
+		replying = request;
+		savedMessage = '';
+		isReplyOpen = true;
+	}
+
+	async function movedOn() {
+		await requests.read();
+	}
+
+	const requestHref = (request: StaffVisitRequest) =>
+		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: request.engagementId });
 
 	let movingVisit = $state<ScheduledVisit>();
 	let isMoveOpen = $state(false);
@@ -455,7 +523,7 @@
 		{#if isNeedsDoulaDrawn}
 			<Link
 				href={scheduleHref(basePath, { ...view, needsDoula: !view.needsDoula })}
-				label="Needs a Doula"
+				label={NEEDS_A_DOULA}
 				variant="box"
 				pressed={view.needsDoula}
 				onClick={(event) => {
@@ -482,6 +550,7 @@
 						href={visitHref(visit)}
 						name={visit.clientName}
 						status={statusOf(visit)}
+						badge={badgeOf(visit)}
 						onClick={(event) => {
 							event.preventDefault();
 							openDialog(visit);
@@ -497,6 +566,26 @@
 	</section>
 {/snippet}
 
+{#snippet requestsSection()}
+	{#if requests.items.length > 0 || requests.hasFailed}
+		<section class="requests" aria-labelledby="visit-requests"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+			<Heading level={2} id="visit-requests" text="Visit requests" />
+			{#if requests.hasFailed}
+				<Notice variant="error" message="Visit requests did not load." />
+				<Button label="Try again" onClick={() => requests.read()} />
+			{/if}
+			<VisitRequestCards
+				requests={requests.items}
+				{hasManyDoulas}
+				{canAdd}
+				recordHref={requestHref}
+				onAdd={addFor}
+				onReply={replyTo}
+			/>
+		</section>
+	{/if}
+{/snippet}
+
 {#snippet glanceSection()}
 	{#if glance.length > 0}
 		<section class="glance" class:for-month={mode === 'month'}>
@@ -508,6 +597,7 @@
 							href={visitHref(visit)}
 							name={visit.clientName}
 							status={glanceStatus(visit)}
+							badge={badgeOf(visit)}
 							onClick={(event) => {
 								event.preventDefault();
 								openDialog(visit);
@@ -590,6 +680,7 @@
 	<div class="schedule" bind:clientWidth={width}>
 		{#if isMeasured}
 			<stack-l space="var(--space-section)">
+				{@render requestsSection()}
 				{#if mode !== 'list' && isRangeRead}{@render glanceSection()}{/if}
 				<div class="view">
 					{#if savedMessage}
@@ -631,9 +722,25 @@
 		{now}
 		{zoneHint}
 		day={addDay}
-		onAdded={({ scheduledAt, staffId }) => (scheduledAt ? land(scheduledAt, 'Visit added', staffId) : undefined)}
+		request={answering}
+		onRequestMovedOn={movedOn}
+		onAdded={async ({ scheduledAt, staffId }) => {
+			void requests.read();
+			if (scheduledAt) await land(scheduledAt, 'Visit added', staffId);
+		}}
 	/>
 {/if}
+
+<ReplyToRequestDrawer
+	bind:open={isReplyOpen}
+	{practiceId}
+	request={replying}
+	onMovedOn={movedOn}
+	onSent={({ closed }) => {
+		savedMessage = closed ? 'Reply sent, request closed' : 'Reply sent';
+		return requests.read();
+	}}
+/>
 
 <MoveVisitDrawer
 	bind:open={isMoveOpen}
@@ -673,7 +780,10 @@
 			gap: var(--space-related);
 		}
 
+		.requests,
 		.glance {
+			overflow: clip;
+			overflow-clip-margin: var(--space-3);
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-related);
@@ -684,6 +794,7 @@
 			flex-wrap: wrap;
 			gap: var(--space-related);
 			margin: 0;
+			margin-inline: calc(-1 * var(--space-3));
 			padding: 0;
 			list-style: none;
 		}
@@ -708,6 +819,8 @@
 		}
 
 		.day {
+			overflow: clip;
+			overflow-clip-margin: var(--space-3);
 			margin-block-end: var(--space-related);
 		}
 

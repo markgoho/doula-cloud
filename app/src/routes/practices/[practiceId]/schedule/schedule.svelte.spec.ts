@@ -22,6 +22,8 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn(), beforeNavigate: vi.fn(), afterNavigate: vi.fn() }));
+const loadVisitRequests = vi.hoisted(() => vi.fn());
+vi.mock('#lib/staffVisitRequest.js', async (original) => ({ ...(await original<typeof import('#lib/staffVisitRequest.js')>()), loadVisitRequests }));
 // jscpd:ignore-end
 
 const { practiceId } = fixture.params;
@@ -37,6 +39,8 @@ beforeEach(async () => {
 	vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
 	vi.setSystemTime(new Date('2026-12-16T13:00:00Z'));
 	apiFetchWithSession.mockReset();
+	loadVisitRequests.mockReset();
+	loadVisitRequests.mockResolvedValue([]);
 	vi.mocked(goto).mockReset();
 	vi.mocked(invalidate).mockReset();
 	forgetHeldReads();
@@ -140,8 +144,31 @@ describe('the month (#3510, #3682)', () => {
 		await setup({ data: withVisits([dara!, millie!]) });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Next' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent('Thu Dec 17, 10:30am, Needs a Doula');
+		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent(/Thu Dec 17, 10:30am.*Needs a Doula/);
 		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).not.toBeInTheDocument();
+	});
+
+	it('finds the next Visit past the month when nothing is left in it', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ items: [{ ...millie!, scheduledAt: '2027-02-09T15:00:00Z' }], hasMore: false }));
+		await setup({ data: withVisits([schedulePage.items[0]!]) });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Next' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).toHaveTextContent(/Tue Feb 9, 2027, 10:00am/);
+		expect(String(apiFetchWithSession.mock.calls[0]![0])).toContain('from=2026-12-16T05');
+	});
+
+	it('says nothing next when the later read fails', async () => {
+		apiFetchWithSession.mockRejectedValue(new Error('down'));
+		await setup({ data: withVisits([schedulePage.items[0]!]) });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Schedule' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Next' })).not.toBeInTheDocument();
+	});
+
+	it('draws a Visit that needs a Doula in the attention color on the calendar and in the week', async () => {
+		await setup({ data: withVisits([dara!]) });
+
+		await expect.element(testPage.getByRole('button', { name: /^Dara Quinn, Thursday, December 17.*Needs a Doula$/ })).toBeVisible();
 	});
 
 	it('shows nothing above a month that is not this one', async () => {
@@ -189,7 +216,7 @@ describe('the list', () => {
 		setAddress('?view=list');
 		await setup();
 
-		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent('10:30am, Needs a Doula');
+		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent(/10:30am.*Needs a Doula/);
 		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).toHaveTextContent('10:00am, Bo');
 	});
 });

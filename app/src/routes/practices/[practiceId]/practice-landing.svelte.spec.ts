@@ -924,3 +924,48 @@ describe('the Overview opened again', () => {
 		await expect.element(testPage.getByText(/^[A-Z][a-z]+day, [A-Z][a-z]+ \d+$/)).toBeVisible();
 	});
 });
+
+const asked = (id: string, clientName: string, doulas: { staffId: string; name: string }[]) => ({
+	id,
+	engagementId: `engagement-${id}`,
+	clientId: `client-${id}`,
+	clientName,
+	days: ['2026-12-18'],
+	timesOfDay: ['morning'],
+	note: '',
+	requestedAt: '2026-12-14T15:00:00Z',
+	doulas
+});
+const requests = () =>
+	jsonResponse({
+		items: [
+			asked('1', 'Quinn Bishop', [{ staffId: 'staff-1', name: 'Renata' }]),
+			asked('2', 'Jordan Client', []),
+			asked('3', 'Someone Else', [{ staffId: 'staff-9', name: 'Priya' }])
+		]
+	});
+
+describe('Visit requests on the Overview (#3687)', () => {
+	it('lists, for an Owner, the requests with her on them or nobody, each leading to the Schedule', async () => {
+		await setup({ overrides: { 'visit-requests': requests() } });
+
+		const section = testPage.getByRole('region', { name: 'Visit requests' });
+		await expect.element(section.getByRole('link', { name: /Quinn Bishop/ })).toHaveAttribute('href', `/practices/${practiceId}/schedule`);
+		await expect.element(section.getByRole('link', { name: /Jordan Client/ })).toBeVisible();
+		expect(section.getByRole('link', { name: /Someone Else/ }).elements()).toHaveLength(0);
+	});
+
+	it('reads only a Doula’s own, and lists every one it gets', async () => {
+		await setup({ roles: ['doula'], overrides: { 'visit-requests': requests() } });
+
+		await expect.element(testPage.getByRole('link', { name: /Someone Else/ })).toBeVisible();
+		expect(apiFetchWithSession.mock.calls.some(([path]) => String(path).endsWith('/visit-requests?staffId=staff-1'))).toBe(true);
+	});
+
+	it('draws nothing when none waits', async () => {
+		await setup({ overrides: { 'visit-requests': jsonResponse({ items: [] }) } });
+
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+		expect(testPage.getByRole('region', { name: 'Visit requests' }).elements()).toHaveLength(0);
+	});
+});

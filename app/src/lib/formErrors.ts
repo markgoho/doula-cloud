@@ -245,12 +245,15 @@ export class RefusalError extends Error {
 	readonly details?: Record<string, string>;
 	// The HTTP status of the refused response, where one was read.
 	readonly status?: number;
+	// The BFF's machine-readable code, where it sent one.
+	readonly code?: string;
 
-	constructor(message: string, details?: Record<string, string>, status?: number) {
+	constructor(message: string, details?: Record<string, string>, status?: number, code?: string) {
 		super(message);
 		this.name = 'RefusalError';
 		this.details = details;
 		this.status = status;
+		this.code = code;
 	}
 }
 
@@ -264,7 +267,7 @@ export class RefusalError extends Error {
  */
 export async function refusalError(response: Response): Promise<RefusalError> {
 	const parsed = await parseRefusal(response, { opaque5xx: false });
-	return new RefusalError(parsed.message ?? parsed.text, parsed.details, response.status);
+	return new RefusalError(parsed.message ?? parsed.text, parsed.details, response.status, parsed.code);
 }
 
 /*
