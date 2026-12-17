@@ -295,6 +295,11 @@ const shortAnswers = [
 	{ value: 'transfer', label: 'Bank transfer' }
 ] as const;
 
+async function renderMethod(value: (typeof shortAnswers)[number]['value'], onChange = vi.fn(), isInline = false) {
+	await render(RadioGroup<(typeof shortAnswers)[number]['value']>, { legend: 'Method', options: shortAnswers, value, onChange, isInline });
+	return onChange;
+}
+
 function rowOf(label: string) {
 	return page.getByRole('radio', { name: label }).element().getBoundingClientRect();
 }
@@ -323,7 +328,7 @@ describe('RadioGroup.svelte, one joined box (#3670)', () => {
 
 	it('wraps a row that does not fit inside the box, at 320px', async () => {
 		await page.viewport(320, 800);
-		await render(RadioGroup<(typeof shortAnswers)[number]['value']>, { legend: 'Method', options: shortAnswers, value: 'cash', onChange: vi.fn(), isInline: true });
+		await renderMethod('cash', vi.fn(), true);
 
 		const group = page.getByRole('group', { name: 'Method' }).element();
 		for (const answer of shortAnswers) expect(rowOf(answer.label).right).toBeLessThanOrEqual(group.getBoundingClientRect().right);
@@ -331,8 +336,7 @@ describe('RadioGroup.svelte, one joined box (#3670)', () => {
 
 	it('moves with the arrow keys and reports the answer, as a native radio does', async () => {
 		await page.viewport(1280, 800);
-		const onChange = vi.fn();
-		await render(RadioGroup<(typeof shortAnswers)[number]['value']>, { legend: 'Method', options: shortAnswers, value: 'check', onChange });
+		const onChange = await renderMethod('check');
 
 		page.getByRole('radio', { name: 'Check' }).element().focus();
 		await userEvent.keyboard('{ArrowRight}');
@@ -341,8 +345,7 @@ describe('RadioGroup.svelte, one joined box (#3670)', () => {
 
 	it('puts the pressed radio back where the caller keeps the old answer', async () => {
 		await page.viewport(1280, 800);
-		const onChange = vi.fn();
-		await render(RadioGroup<(typeof shortAnswers)[number]['value']>, { legend: 'Method', options: shortAnswers, value: 'check', onChange });
+		const onChange = await renderMethod('check');
 
 		await page.getByRole('radio', { name: 'Cash' }).click();
 
