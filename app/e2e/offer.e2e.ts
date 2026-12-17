@@ -143,14 +143,12 @@ test('A solo Owner who is a contractor Doula is named on the Start new work form
 	await expect(page.getByText('You are on this work.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Put me on this work' })).toHaveCount(0);
 	await openSection(page, 'Activity');
-	// The audit trail: who, in the ledger's own sentence. DataTable draws
-	// the row in both of its trees, and which one shows depends on the
-	// width (#1945), so the visible copy.
-	await expect(page.getByText('Doula added: Jamie Owner').filter({ visible: true }).first()).toBeVisible();
+	// The audit trail: the entry's title, and the Doula it added as its value (#3624).
+	await expect(page.getByRole('listitem').filter({ hasText: 'Doula added' }).filter({ hasText: 'Jamie Owner' })).toBeVisible();
 
 	// And it holds on a fresh read: she is the Doula, and there is no control.
 	await page.reload();
-	await expect(page.getByText('Doula added: Jamie Owner').filter({ visible: true }).first()).toBeVisible();
+	await expect(page.getByRole('listitem').filter({ hasText: 'Doula added' }).filter({ hasText: 'Jamie Owner' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Put me on this work' })).toHaveCount(0);
 	await expect(page.getByText('No Doula yet', { exact: true })).toHaveCount(0);
 
@@ -183,7 +181,7 @@ test('A solo Owner who is a contractor Doula is named on the Start new work form
 		new RegExp(`/practices/${practiceId}/engagements/${startedEngagementId}$`)
 	);
 	await openSection(page, 'Activity');
-	await expect(page.getByText('Doula added: Jamie Owner').filter({ visible: true }).first()).toBeVisible();
+	await expect(page.getByRole('listitem').filter({ hasText: 'Doula added' }).filter({ hasText: 'Jamie Owner' })).toBeVisible();
 	await expect(page.getByText('No Doula yet', { exact: true })).toHaveCount(0);
 });
 
@@ -225,14 +223,12 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	await expect(page.getByRole('button', { name: 'Put me on this work' })).toHaveCount(0);
 	await expect(page.getByText('No Doula yet', { exact: true })).toHaveCount(0);
 	await openSection(page, 'Activity');
-	// The audit trail: who, in the ledger's own sentence. DataTable draws
-	// the row in both of its trees, and which one shows depends on the
-	// width (#1945), so the visible copy.
-	await expect(page.getByText('Doula added: Jamie Owner').filter({ visible: true }).first()).toBeVisible();
+	// The audit trail: the entry's title, and the Doula it added as its value (#3624).
+	await expect(page.getByRole('listitem').filter({ hasText: 'Doula added' }).filter({ hasText: 'Jamie Owner' })).toBeVisible();
 
 	// And it holds on a fresh read: she is the Doula, and there is no control.
 	await page.reload();
-	await expect(page.getByText('Doula added: Jamie Owner').filter({ visible: true }).first()).toBeVisible();
+	await expect(page.getByRole('listitem').filter({ hasText: 'Doula added' }).filter({ hasText: 'Jamie Owner' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Put me on this work' })).toHaveCount(0);
 	await expect(page.getByText('No Doula yet', { exact: true })).toHaveCount(0);
 });

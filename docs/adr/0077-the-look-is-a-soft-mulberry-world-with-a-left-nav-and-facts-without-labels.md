@@ -51,6 +51,10 @@ A control appears when the data is large enough to need it. A list gains a searc
 
 A select stays a `<select>`. `appearance: base-select` styles its list where the browser supports it, and the browser's own list is the fallback. It is never rebuilt from script.
 
+## Activity
+
+**Decided on #3616 and built in #3624 (2026-12-16).** Activity is drawn two ways. On a Client's record and on a piece of care it is **Moments**: what matters large, with its value, a small edit small, and a run of small edits folded. On the Practice's Activity page it is **Stacked**: one list in order under its days, every entry the same size. An entry is never a sentence: a short title, whom it concerns, its value, then who and when directly under it, never across a gap at the right. A title that opens something is **underlined** and its icon sits in a filled circle; an entry that only happened is plain. Neither difference rests on color or on hover. DESIGN.md's "Activity entries" holds the detail.
+
 ## Consequences
 
 - `tokens.css`, `fonts.css` and `DESIGN.md` change first, and the components follow, then the screens.

@@ -99,6 +99,7 @@ async function setupRecord({
 	apiFetchWithSession.mockImplementation((path: string) => {
 		if (path === '/api/staff/session') return Promise.resolve(jsonResponse({ staffId: 'staff-1' }));
 		if (path.includes('/notes')) return Promise.resolve(jsonResponse(notesPage));
+		if (path.endsWith('/moments')) return Promise.resolve(jsonResponse({ items: [], hasMore: false }));
 		if (path.includes('/activity?cursor=')) return Promise.resolve(jsonResponse(more));
 		if (path.endsWith('/activity')) return Promise.resolve(jsonResponse(activity));
 		if (detailError) return Promise.reject(detailError);
@@ -232,10 +233,10 @@ describe('a failed read', () => {
 	});
 });
 
-describe('Activity Load more', () => {
+describe('History Load more, in the Details drawer', () => {
 	it('moves focus to the first entry the next page added', async () => {
+		atSection('details');
 		await setupRecord({ more: lastActivityPage });
-		await testPage.getByRole('button', { name: 'All activity' }).click();
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
 		const added = testPage.getByRole('listitem').filter({ hasText: 'Data erased on request' });
@@ -244,8 +245,9 @@ describe('Activity Load more', () => {
 	});
 
 	it('leaves focus on the button when the page does not arrive', async () => {
+		atSection('details');
 		await setupRecord();
-		await testPage.getByRole('button', { name: 'All activity' }).click();
+		await expect.element(testPage.getByRole('button', { name: 'Load more' })).toBeVisible();
 		apiFetchWithSession.mockImplementation((path: string) =>
 			Promise.resolve(
 				path.includes('/activity?cursor=')

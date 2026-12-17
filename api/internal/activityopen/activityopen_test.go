@@ -185,6 +185,7 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		b.on(string(activity.ActionDoulaAttached), nil),
 		b.on(string(activity.ActionContractSent), nil),
 		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionInvoicePaid), Diff: []byte(`not json`)},
+		b.on(string(activity.ActionVisitLogged), map[string]any{"visitId": b.visit, "assignedStaffId": b.memberID, "visitScheduledAt": "2027-01-05T15:00:00Z"}),
 	)
 	const none = `null`
 	want := []string{
@@ -193,6 +194,7 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		`{"kind":"change","values":{"dueDateAfter":"2027-02-01"}}`,
 		`{"kind":"export","values":{"needs":true,"rows":16}}`,
 		none, none, none, none,
+		`{"kind":"doula","values":{"assignedStaffId":"` + b.memberID + `","assignedStaffName":"Priya Raman","visitScheduledAt":"2027-01-05T15:00:00Z"}}`,
 	}
 	for i, s := range said {
 		got, err := json.Marshal(s.Detail, json.Deterministic(true))

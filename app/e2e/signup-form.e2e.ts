@@ -181,8 +181,8 @@ test('A signed-in account with no Practice sets one up without being asked for a
 
 // #1547 (ADR-0053): pressing Create your Practice is the Practice's agreement
 // to the Terms of Service and the Privacy Policy, and the Practice's
-// activity, reached from Settings, shows it in plain words, with her name
-// and the date.
+// activity, reached from Settings, shows it in a few words, with who and
+// the date.
 test("The Practice's activity shows that its Owner agreed to the terms at signup", async ({ page }) => {
 	await walkToCheck(page, { email: uniqueEmail('signup-terms') });
 	await page.getByRole('button', { name: 'Create your Practice' }).click();
@@ -191,8 +191,8 @@ test("The Practice's activity shows that its Owner agreed to the terms at signup
 	await page.getByRole('link', { name: 'Settings' }).filter({ visible: true }).first().click();
 	await page.getByRole('link', { name: 'Activity' }).click();
 
-	const agreement = page.getByRole('listitem').filter({ hasText: 'Terms of Service and Privacy Policy agreed to' });
+	const agreement = page.getByRole('listitem').filter({ hasText: 'Terms accepted' });
 	await expect(agreement).toBeVisible();
-	await expect(agreement).toContainText('Jamie Owner');
+	await expect(agreement).toContainText('You,');
 	await expect(agreement.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/);
 });

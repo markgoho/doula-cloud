@@ -49,7 +49,8 @@ const practiceBatchSize = practicePageSize * 4
 //
 // #3623: ?kind= narrows to one activity.Group and ?person= to what one
 // Staff member did; each entry says what it opens for this reader, carries
-// its detail, and a small edit folds into its run.
+// its detail, and a small edit folds into its run. #3624: ?client= narrows
+// to one Client's record and her care, ?engagement= to one piece of care.
 func PracticeHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		n, ok := readNarrowing(w, r, c)
@@ -71,6 +72,11 @@ func PracticeHandler() http.Handler {
 			}
 			n.actor = person
 		}
+		subjects, ok := subjectsOf(w, r, c, q.Get(paramClient), q.Get(paramEngagement))
+		if !ok {
+			return
+		}
+		n.subjects = subjects
 		writePage(w, r, c, n)
 	})
 }
@@ -110,7 +116,38 @@ const (
 	MsgNotShown      = "Those entries could not be shown."
 	MsgKindUnknown   = "Choose care, money, doulas or practice"
 	MsgPersonUnknown = "Choose someone at this Practice"
+	paramClient      = "client"
+	paramEngagement  = "engagement"
+	MsgClientUnknown = "Choose a Client at this Practice"
+	MsgCareUnknown   = "Choose care at this Practice"
 )
+
+// subjectsOf is the subjects ?client= or ?engagement= narrows to, nil for
+// neither. The gate still decides each entry, so a Client or a piece of
+// care this reader may not see reads as nothing.
+func subjectsOf(w http.ResponseWriter, r *http.Request, c staffauth.Call, client, engagement string) ([]string, bool) {
+	switch {
+	case client != "":
+		if uuid.Validate(client) != nil {
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgNotShown, map[string]string{paramClient: MsgClientUnknown})
+			return nil, false
+		}
+		subjects, err := clientSubjects(r.Context(), c.Tx, client)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return nil, false
+		}
+		return subjects, true
+	case engagement != "":
+		if uuid.Validate(engagement) != nil {
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgNotShown, map[string]string{paramEngagement: MsgCareUnknown})
+			return nil, false
+		}
+		return []string{engagement}, true
+	}
+	return nil, true
+}
 
 func readNarrowing(w http.ResponseWriter, r *http.Request, c staffauth.Call) (narrowing, bool) {
 	after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
@@ -367,7 +404,8 @@ const listPracticeActivityQueryTemplate = `SELECT a.id, a.subject_kind, a.subjec
 	       a.diff::text,
 	       CASE WHEN a.action = ANY($4::text[])
 	            THEN (SELECT count(*) FROM activity f WHERE %[15]s AND f.created_at >= %[16]s AND (f.created_at, f.id) <= (a.created_at, a.id))
-	            ELSE 1 END
+	            ELSE 1 END,
+	       a.actor_staff_id::text
 	FROM activity a
 	%[4]s
 	LEFT JOIN staff subj ON a.subject_kind = '%[2]s' AND subj.id = a.subject_id
@@ -553,18 +591,20 @@ func queryBatch(ctx context.Context, tx *sql.Tx, practiceID string, n narrowing)
 		var staffName, clientGivenName, clientPreferredName, clientFamilyName, operatorName, subjectName sql.NullString
 		var subjectClientGivenName, subjectClientPreferredName, subjectClientFamilyName sql.NullString
 		var visitScheduledAt, visitAddedAt sql.NullTime
-		var exportDiff sql.NullString
+		var exportDiff, actorStaffID sql.NullString
 		if err := rows.Scan(&row.cursorID, &row.SubjectKind, &row.SubjectID, &row.Action, &actorKind,
 			&staffName, &clientGivenName, &clientPreferredName, &clientFamilyName, &operatorName, &subjectName,
 			&subjectClientGivenName, &subjectClientPreferredName, &subjectClientFamilyName, &row.CreatedAt, &visitScheduledAt, &visitAddedAt, &row.movedFrom, &row.movedTo, &exportDiff,
-			&row.diff, &row.Count); err != nil {
+			&row.diff, &row.Count, &actorStaffID); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("activityfeed: scan practice activity row: %w", err)
 		}
 		row.ID = row.cursorID
 		row.ActorKind = actorKind
+		row.ActorStaffID = actorStaffID.String
 		if kind, ok := activity.KindOf(row.SubjectKind, row.Action); ok {
 			row.Group = string(kind.Group)
+			row.Small = kind.Small
 		}
 		if visitScheduledAt.Valid {
 			row.VisitScheduledAt = &visitScheduledAt.Time

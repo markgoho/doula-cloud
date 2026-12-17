@@ -218,7 +218,7 @@ var catalog = map[string]Kind{
 	string(ActionKindChanged):               care(TargetEngagement).with(DetailChange, "kindBefore", "kindAfter"),
 	string(ActionDueDateChanged):            care(TargetEngagement).with(DetailChange, "dueDateBefore", "dueDateAfter"),
 	string(ActionBirthOutcomeRecorded):      care(TargetEngagement).with(DetailChange, "birthOutcomeBefore", "birthOutcomeAfter", "pregnancyEndedOnBefore", "pregnancyEndedOnAfter"),
-	string(ActionVisitLogged):               care(TargetVisit).naming("assignedStaffId"),
+	string(ActionVisitLogged):               care(TargetVisit).with(DetailDoula, "visitScheduledAt").naming("assignedStaffId"),
 	string(ActionVisitReassigned):           care(TargetVisit).naming(DiffKeyAssignedStaffIDBefore, DiffKeyAssignedStaffIDAfter),
 	string(ActionVisitScheduled):            care(TargetVisit).with(DetailChange, "scheduledAtBefore", "scheduledAtAfter"),
 	string(ActionVisitNotesEdited):          care(TargetVisit).small(),

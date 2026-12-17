@@ -948,6 +948,7 @@ describe('the status-move controls (#253)', () => {
 // #2105: `count` ledger entries told apart by their actor, "Doula 1" up.
 function ledgerEntries(count: number, firstActor = 1) {
 	return Array.from({ length: count }, (_, index) => ({
+		id: `activity-${firstActor + index}`,
 		action: 'visit_logged',
 		actorKind: 'staff',
 		actorName: `Doula ${firstActor + index}`,
@@ -955,10 +956,9 @@ function ledgerEntries(count: number, firstActor = 1) {
 	}));
 }
 
-// #486 AC4: the same ledger treatment reused on the staff Engagement page,
-// through the record-scoped read engagement.ListActivityHandler already
-// exposes at /activity -- last in the page's own sections.
-describe('the Activity ledger section (#486)', () => {
+// #486 AC4, #3624: the piece of care's own activity, read from the
+// Practice's activity narrowed to it (?engagement=), drawn as Moments.
+describe('the Activity ledger section (#486, #3624)', () => {
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
 	});
@@ -984,11 +984,13 @@ describe('the Activity ledger section (#486)', () => {
 
 		await expect.element(testPage.getByRole('heading', { name: 'Activity' })).toBeVisible();
 		await expect.element(testPage.getByText('Visit added', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('Maya Torres', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(/^Maya Torres, today/)).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/activity?engagement=engagement-1');
 	});
 
 	it('names the signed-in Staff member You on her own entries and leaves everyone else named (#3270)', async () => {
 		const entry = (actorName: string, actorStaffId: string) => ({
+			id: actorStaffId,
 			subjectKind: 'engagement',
 			subjectId: fixtureDetail.engagementId,
 			action: 'visit_logged',
@@ -1003,20 +1005,49 @@ describe('the Activity ledger section (#486)', () => {
 		);
 		await openSection('Activity');
 
-		await expect.element(testPage.getByText('You', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('Dee Whitlock', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('Maya Torres', { exact: true })).not.toBeInTheDocument();
+		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
+		await expect.element(activity.getByText(/^You, today/)).toBeVisible();
+		await expect.element(activity.getByText(/^Dee Whitlock, today/)).toBeVisible();
+		await expect.element(activity.getByText(/Maya Torres/)).not.toBeInTheDocument();
 	});
 
-	it('draws the ledger as a log by day, with no table: day heading, lines in a list, who and the time (#3038)', async () => {
+	it('draws each entry as a list item, with who and when as one time under it, and no table', async () => {
 		await setup(fixtureDetail, jsonResponse({ items: ledgerEntries(2), hasMore: false }));
 		await openSection('Activity');
 		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
 
-		await expect.element(activity.getByRole('heading', { name: 'Today', level: 3 })).toBeVisible();
+		await expect.element(activity.getByText(/^Doula 1, today/)).toBeVisible();
 		expect(activity.getByRole('table').elements()).toHaveLength(0);
 		expect(activity.getByRole('listitem').elements().length).toBeGreaterThanOrEqual(2);
-		expect(activity.getByText('Doula 1', { exact: true }).element().nextElementSibling?.getAttribute('datetime')).toBeTruthy();
+		expect(activity.getByText(/^Doula 1, today/).element().closest('time')?.getAttribute('datetime')).toBeTruthy();
+	});
+
+	it('folds a run of small edits behind how many there are, and opens nothing for the care it is on', async () => {
+		const at = new Date().toISOString();
+		const small = (id: string) => ({ id, action: 'visit_notes_edited', small: true, actorKind: 'staff', actorName: 'Maya Torres', createdAt: at });
+		await setup(
+			fixtureDetail,
+			jsonResponse({
+				items: [
+					{ ...ledgerEntries(1)[0], opens: { kind: 'visit', engagementId: 'engagement-1', visitId: 'visit-1' } },
+					small('small-1'),
+					small('small-2'),
+					{ id: 'care', action: 'care_phase_changed', actorKind: 'staff', actorName: 'Maya Torres', createdAt: at, opens: { kind: 'engagement', engagementId: 'engagement-1' } }
+				],
+				hasMore: false
+			})
+		);
+		await openSection('Activity');
+		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
+
+		await expect
+			.element(activity.getByRole('link', { name: 'Visit added' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#visit-visit-1');
+		await expect.element(activity.getByText('Care phase changed')).toBeVisible();
+		await expect.element(activity.getByRole('link', { name: 'Care phase changed' })).not.toBeInTheDocument();
+		await expect.element(activity.getByText('Visit notes changed').first()).not.toBeVisible();
+		await activity.getByText('2 small changes').click();
+		await expect.element(activity.getByText('Visit notes changed').first()).toBeVisible();
 	});
 
 	it('shows who changed a fact, from what, to what (#1423)', async () => {
@@ -1026,7 +1057,7 @@ describe('the Activity ledger section (#486)', () => {
 				items: [
 					{
 						action: 'kind_changed',
-						diff: { kindBefore: 'birth', kindAfter: 'postpartum' },
+						facts: { kind: 'change', values: { kindBefore: 'birth', kindAfter: 'postpartum' } },
 						actorKind: 'staff',
 						actorName: 'Maya Torres',
 						createdAt: new Date().toISOString()
@@ -1037,8 +1068,10 @@ describe('the Activity ledger section (#486)', () => {
 		);
 		await openSection('Activity');
 
-		await expect.element(testPage.getByText('Type of care changed from Birth to Postpartum', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('Maya Torres', { exact: true })).toBeVisible();
+		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
+		await expect.element(activity.getByText('Type of care changed', { exact: true })).toBeVisible();
+		await expect.element(activity.getByText(/^From\s*Birth\s*to\s*Postpartum$/)).toBeVisible();
+		await expect.element(activity.getByText(/^Maya Torres, today/)).toBeVisible();
 	});
 
 	it('shows the empty-ledger message when the Engagement has no activity yet', async () => {
@@ -1061,18 +1094,18 @@ describe('the Activity ledger section (#486)', () => {
 		await setup(fixtureDetail, jsonResponse({ items: ledgerEntries(9), hasMore: false }));
 		await openSection('Activity');
 
-		await expect.element(testPage.getByText('Doula 5', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('Doula 6', { exact: true })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(/^Doula 5, today/)).toBeVisible();
+		await expect.element(testPage.getByText(/^Doula 6, today/)).not.toBeInTheDocument();
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		await expect.element(testPage.getByText('Doula 9', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(/^Doula 9, today/)).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
 	});
 
 	it('reads the next page once every entry already read is shown', async () => {
 		apiFetchWithSession.mockImplementation((path: string) => {
-			if (path.includes('/activity?cursor=next')) {
+			if (path.includes('/activity?engagement=engagement-1&cursor=next')) {
 				return Promise.resolve(jsonResponse({ items: ledgerEntries(1, 10), hasMore: false }));
 			}
 			if (path.includes('/activity')) {
@@ -1085,10 +1118,10 @@ describe('the Activity ledger section (#486)', () => {
 		await openSection('Activity');
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
-		await expect.element(testPage.getByText('Doula 9', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(/^Doula 9, today/)).toBeVisible();
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
-		await expect.element(testPage.getByText('Doula 10', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(/^Doula 10, today/)).toBeVisible();
 	});
 });
 
@@ -3804,9 +3837,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		// window, so both sections are read again.
 		await vi.waitFor(() => {
 			expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/engagements/engagement-1/on-call');
-			expect(apiFetchWithSession).toHaveBeenCalledWith(
-				'/api/practices/practice-1/engagements/engagement-1/activity'
-			);
+			expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/activity?engagement=engagement-1');
 		});
 	});
 
@@ -4050,7 +4081,7 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 		await expect.element(statusLine().getByText('Priya Raman', { exact: true })).toBeVisible();
 		await vi.waitFor(() => {
 			expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/engagements/engagement-1/on-call');
-			expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/engagements/engagement-1/activity');
+			expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/activity?engagement=engagement-1');
 		});
 	});
 
@@ -5031,7 +5062,7 @@ describe('the reads the page asks for are the ones it may and has (#2591, #2601)
 		await openSection('Care Plan');
 
 		await expect.element(testPage.getByRole('heading', { name: 'Care Plan' })).toBeVisible();
-		await expect.poll(() => askedPaths().some((path) => path.endsWith('/activity'))).toBe(true);
+		await expect.poll(() => askedPaths().some((path) => path.includes('/activity?engagement='))).toBe(true);
 		expect(askedPaths().filter((path) => path.includes('/plans/') || path.endsWith('/contract'))).toEqual([]);
 	});
 
@@ -5050,7 +5081,7 @@ describe('the reads the page asks for are the ones it may and has (#2591, #2601)
 	])('does not ask %s for the roster, the Doula fees or the Offers', async (_name, reader) => {
 		await setupMoney(reader);
 
-		await expect.poll(() => askedPaths().some((path) => path.endsWith('/activity'))).toBe(true);
+		await expect.poll(() => askedPaths().some((path) => path.includes('/activity?engagement='))).toBe(true);
 		expect(
 			askedPaths().filter(
 				(path) => path.endsWith('/visit-assignees') || path.endsWith('/doula-fees') || path.endsWith('/offers')
@@ -5735,7 +5766,7 @@ describe("the record's section states and failures (#2755)", () => {
 		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
 
 		await expect.element(activity.getByRole('link', { name: 'All', exact: true })).toHaveAttribute('aria-current', 'true');
-		const money = activity.getByRole('link', { name: 'Contract and money' });
+		const money = activity.getByRole('link', { name: 'Money', exact: true });
 		await expect.element(money).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1?activity=money#activity');
 		await money.click();
 
@@ -5751,7 +5782,7 @@ describe("the record's section states and failures (#2755)", () => {
 			);
 			const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
 
-			await expect.element(activity.getByRole('link', { name: 'Contract and money' })).toHaveAttribute('aria-current', 'true');
+			await expect.element(activity.getByRole('link', { name: 'Money', exact: true })).toHaveAttribute('aria-current', 'true');
 			await expect.element(activity.getByText('Nothing of this kind yet.')).toBeVisible();
 			expect(askedPaths().some((path) => path.includes('/activity?kind=money'))).toBe(true);
 		} finally {
