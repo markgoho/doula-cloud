@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientListItem } from './client.js';
-import { cardDoulas, careLine, careRuns, nextVisitLine, statusOf } from './clientCard.js';
+import { cardDoulas, careLine, careRuns, nextVisitLine, owedLine, statusOf } from './clientCard.js';
 
 const NOW = new Date('2026-12-15T15:00:00Z');
 const ZONE = 'America/New_York';
@@ -22,9 +22,31 @@ describe('careRuns', () => {
 
 describe('statusOf', () => {
 	it('words each attention and says nothing without one', () => {
-		expect(statusOf('gap')).toEqual({ label: 'Gap', variant: 'warning' });
+		expect(statusOf('gap')).toEqual({ label: 'Nobody on call', variant: 'warning', icon: 'phone-x' });
 		expect(statusOf('overdue')?.variant).toBe('error');
 		expect(statusOf(undefined)).toBeUndefined();
+	});
+
+	it('says late money as the latest Invoice\'s amount and days', () => {
+		const late = client({
+			openEngagements: [
+				{ engagementId: 'a', kind: 'birth', engagementStatus: 'active', invoiceAmountCents: 50_000, daysOverdue: 3 },
+				{ engagementId: 'b', kind: 'postpartum', engagementStatus: 'active', invoiceAmountCents: 100_050, daysOverdue: 62 }
+			]
+		});
+
+		expect(statusOf('overdue', late)?.label).toBe('$1,000.50, 62 days overdue');
+		expect(statusOf('overdue', client({ openEngagements: [{ engagementId: 'a', kind: 'birth', engagementStatus: 'active', invoiceAmountCents: 100_000, daysOverdue: 1 }] }))?.label).toBe('$1,000, 1 day overdue');
+		expect(statusOf('overdue', client())?.label).toBe('Overdue');
+	});
+});
+
+describe('owedLine', () => {
+	it('says what a Client owes unless it is already said as late money', () => {
+		expect(owedLine(client({ owedCents: 75_000 }))).toBe('$750 owed');
+		expect(owedLine(client({ owedCents: 75_000, attention: 'overdue' }))).toBeUndefined();
+		expect(owedLine(client({ owedCents: 0 }))).toBeUndefined();
+		expect(owedLine(client())).toBeUndefined();
 	});
 });
 

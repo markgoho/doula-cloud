@@ -18,14 +18,18 @@ const (
 	carePast    = "past"
 )
 
-const msgInvalidCare = "The care must be empty or past."
+const msgInvalidCare = "The care must be empty, past or nowork."
+
+// careNoWork is ?care=nowork, "No work yet": the Clients who hold no
+// Engagement, ended ones included, and no Request waiting (hasWorkExpr).
+const careNoWork = "nowork"
 
 // The scopes a list request asks for (scopeFor), bound to scopeExpr.
 const (
 	scopeCurrent  = "current"
 	scopePast     = "past"
 	scopeEveryone = "everyone"
-	scopeWork     = "work"
+	scopeNoWork   = "nowork"
 )
 
 // fullTermWeeks is the gestational age a due date names, 40w0d, which the
@@ -74,29 +78,30 @@ func careGroupOf(sortAt time.Time, today time.Time, startWeek int) string {
 	return carePast
 }
 
-// scopeFor is which Clients a list request asks for: the past ones, everyone,
-// the ones with any work (what owing or lacking a Contract is a question
-// about), or, by default, the ones in care or with a Request waiting.
+// scopeFor is which Clients a list request asks for: the past ones, the ones
+// with no work yet, everyone, or, by default, the ones in care or with a
+// Request waiting. Owing and lacking a Contract narrow whichever it is.
 func scopeFor(req ListRequest) string {
 	switch {
 	case req.Care == carePast:
 		return scopePast
+	case req.Care == careNoWork:
+		return scopeNoWork
 	case req.All:
 		return scopeEveryone
-	case req.Owes || req.NoContract:
-		return scopeWork
 	}
 	return scopeCurrent
 }
 
 // scopeExpr is the list's scope at the placeholder n: current is an open
-// Engagement or a pending Request, past is work with neither.
+// Engagement or a pending Request, past is work with neither, and no work is
+// no Engagement of any status and no Request.
 func scopeExpr(n int) string {
 	current := `(EXISTS (SELECT 1 FROM engagements ce WHERE ce.client_id = c.id AND ce.status <> 'completed') OR ` + pendingRequestExpr + `)`
 	return fmt.Sprintf(`($%[1]d::text = '%[4]s'
 			   OR ($%[1]d::text = '%[5]s' AND %[2]s)
 			   OR ($%[1]d::text = '%[6]s' AND %[3]s AND NOT %[2]s)
-			   OR ($%[1]d::text = '%[7]s' AND %[3]s))`, n, current, hasWorkExpr, scopeEveryone, scopeCurrent, scopePast, scopeWork)
+			   OR ($%[1]d::text = '%[7]s' AND NOT %[3]s))`, n, current, hasWorkExpr, scopeEveryone, scopeCurrent, scopePast, scopeNoWork)
 }
 
 // attentionExprs are the five things that need someone on a Client, each a

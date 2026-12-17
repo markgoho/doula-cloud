@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Link from './Link.svelte';
@@ -175,6 +175,35 @@ describe('Link.svelte', () => {
 		await setup({ variant: 'chip', current: true });
 
 		await expect.element(page.getByRole('link')).toHaveAttribute('aria-current', 'page');
+	});
+
+	// #3613: a chip that switches a narrowing is a pressed button, and turning
+	// it on changes no box in the row.
+	it('announces a chip that is on as a pressed button, and one that is off as not pressed', async () => {
+		await render(Link, { label: 'Owes money', href: '#', variant: 'chip', pressed: false });
+		await expect.element(page.getByRole('button', { name: 'Owes money', pressed: false })).toBeVisible();
+		await render(Link, { label: 'No Contract', href: '#', variant: 'chip', pressed: true });
+		await expect.element(page.getByRole('button', { name: 'No Contract', pressed: true })).toBeVisible();
+	});
+
+	it('presses a pressable chip with Space as well as Enter', async () => {
+		const onClick = vi.fn((event: MouseEvent) => event.preventDefault());
+		await setup({ variant: 'chip', pressed: false, href: '#nowhere', onClick });
+
+		await page.getByRole('button', { name: 'Docs' }).click();
+		await userEvent.keyboard(' ');
+
+		expect(onClick).toHaveBeenCalledTimes(2);
+	});
+
+	it('keeps its box the same size and place whether the chip is on or off', async () => {
+		const first = await render(Link, { label: 'Owes money', href: '#', variant: 'chip', pressed: false });
+		const off = first.container.querySelector('a')!.getBoundingClientRect();
+		await first.rerender({ label: 'Owes money', href: '#', variant: 'chip', pressed: true });
+		const on = first.container.querySelector('a')!.getBoundingClientRect();
+
+		expect([on.x, on.y, on.width, on.height]).toEqual([off.x, off.y, off.width, off.height]);
+		expect(getComputedStyle(first.container.querySelector('a')!).boxShadow).not.toBe('none');
 	});
 
 	// #2019: GOV.UK's start button, a link drawn as the primary button with

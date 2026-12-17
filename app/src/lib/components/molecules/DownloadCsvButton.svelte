@@ -21,7 +21,7 @@
 </script>
 
 <div class="download" class:flush={isFlush}>
-	<Button label="Download CSV" variant="secondary" loading={isExporting} ariaDisabled={!hasRows} describedBy={noteId} onClick={onDownload} />
+	<Button label="Download CSV" variant={isFlush ? 'text' : 'secondary'} loading={isExporting} ariaDisabled={!hasRows} describedBy={noteId} onClick={onDownload} />
 	<span class="visually-hidden" id={noteId}>{description}</span>
 </div>
 

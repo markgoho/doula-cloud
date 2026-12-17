@@ -10,8 +10,8 @@
 <stack-l space="var(--space-6)">
 	<h1>Client card</h1>
 	<p>
-		One Client on the Clients page: the circle, the name, where care stands, the next Visit, the Doulas where the
-		Practice has several, and at most one status pill. The name is the one link and covers the whole card, so the
+		One Client on the Clients page: one circle and the name, then a line for each fact, each led by an icon: where care stands, the next Visit, what is owed, what needs doing (orange, or red for late money), and each Doula's full name, after a heart in a hand in the Doula's hue, where the
+		Practice has several. The name is the one link and covers the whole card, so the
 		card opens the record and nothing inside it is a second control.
 	</p>
 
@@ -24,7 +24,7 @@
 					name="Anne-Marie Ochieng-Whitfield"
 					line="39 weeks, due Dec 16"
 					visit="Tomorrow, 9:00am"
-					status={{ label: 'Gap', variant: 'warning' }}
+					status={{ label: 'Nobody on call', variant: 'warning', icon: 'phone-x' }}
 					clientId="client-1"
 				/>
 			</li>
@@ -35,7 +35,7 @@
 	</section>
 
 	<section>
-		<h2>Several Doulas: they carry the hues, the Client's circle is neutral</h2>
+		<h2>Several Doulas: the hearts in hand carry the hues, the Client's circle is neutral</h2>
 		<ul class="grid">
 			<li>
 				<ClientCard
@@ -44,7 +44,7 @@
 					line="12 days postpartum"
 					visit="Dec 22, 10:00am"
 					{doulas}
-					status={{ label: 'Overdue', variant: 'error' }}
+					status={{ label: '$1,000, 62 days overdue', variant: 'error', icon: 'receipt' }}
 				/>
 			</li>
 			<li>
@@ -52,8 +52,9 @@
 					href="/style-guide/client-card"
 					name="Millie Boyd"
 					line="Birth and Postpartum request"
+					owed="$750 owed"
 					{doulas}
-					status={{ label: 'Request', variant: 'accent' }}
+					status={{ label: 'Request waiting', variant: 'accent', icon: 'tray' }}
 				/>
 			</li>
 		</ul>
@@ -63,7 +64,7 @@
 		<h2>Little to say, and a search result</h2>
 		<ul class="grid">
 			<li>
-				<ClientCard href="/style-guide/client-card" name="Wilhelmina Featherstonehaugh-Abernathy-Villiers" status={{ label: 'No Doula', variant: 'warning' }} clientId="client-3" />
+				<ClientCard href="/style-guide/client-card" name="Wilhelmina Featherstonehaugh-Abernathy-Villiers" status={{ label: 'No Doula yet', variant: 'warning', icon: 'user-plus' }} clientId="client-3" />
 			</li>
 			<li>
 				<ClientCard

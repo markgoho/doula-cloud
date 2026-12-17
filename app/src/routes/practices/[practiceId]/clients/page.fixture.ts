@@ -181,13 +181,13 @@ export const clients: ClientListItem[] = [
 ];
 
 /*
- * "Also show Clients not yet in care" on (#458, #1945): the Work column renders only here, so
+ * "No work yet" chosen (#458, #1945, #3613): the Work column renders only here, so
  * without this variant the sweep never measured the widest the table
  * gets. The same rows as the base, through the base's own `respond`.
  */
 export const withEveryone: RouteVariant = {
-	name: 'The Clients list, with Also show anyone not yet in care on',
-	url: 'https://example.test/practices/practice-1/clients?all=true'
+	name: 'The Clients list, with No work yet chosen',
+	url: 'https://example.test/practices/practice-1/clients?care=nowork'
 };
 
 /*

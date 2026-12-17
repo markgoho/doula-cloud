@@ -274,6 +274,7 @@ describe('narrowing', () => {
 		setAddress('?month=2027-01');
 		await setup({ data: { ...data, view: { ...data.view, month: '2027-01' }, filters: { ...data.filters, month: '2027-01' } } });
 
+		await testPage.getByText('Filters', { exact: true }).click();
 		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('staff-1');
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?month=2027-01&doula=staff-1`, expect.anything());
@@ -290,6 +291,7 @@ describe('narrowing', () => {
 	it('offers the Type select where the month holds more than one, and narrows by it', async () => {
 		await setup();
 
+		await testPage.getByText('Filters', { exact: true }).click();
 		await testPage.getByRole('combobox', { name: 'Type' }).selectOptions('birth');
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?type=birth`, expect.anything());
@@ -301,12 +303,11 @@ describe('narrowing', () => {
 		await expect.element(testPage.getByRole('combobox', { name: 'Type' })).not.toBeInTheDocument();
 	});
 
-	it('toggles "Mine" and keeps the address a link', async () => {
+	it('toggles "Mine"', async () => {
 		await setup();
 
-		const mine = testPage.getByRole('link', { name: 'Mine' });
-		await expect.element(mine).toHaveAttribute('href', `${schedulePath}?mine=true`);
-		await mine.click();
+		await testPage.getByText('Filters', { exact: true }).click();
+		await testPage.getByRole('button', { name: 'Mine' }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?mine=true`, expect.anything());
 	});
@@ -319,7 +320,8 @@ describe('narrowing', () => {
 	it('toggles the Visits that need a Doula', async () => {
 		await setup({ data: withVisits(schedulePage.items, { offEngagementCount: 2 }) });
 
-		await testPage.getByRole('link', { name: 'Needs a Doula' }).click();
+		await testPage.getByText('Filters', { exact: true }).click();
+		await testPage.getByRole('button', { name: 'Needs a Doula' }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?needsDoula=true`, expect.anything());
 	});
@@ -330,7 +332,7 @@ describe('narrowing', () => {
 			data: { ...withVisits([]), view: { ...data.view, needsDoula: true } }
 		});
 
-		await expect.element(testPage.getByRole('link', { name: 'Needs a Doula' })).toHaveAttribute('aria-current', 'true');
+		await expect.element(testPage.getByRole('button', { name: 'Needs a Doula' })).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(testPage.getByText('No Visits match')).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Show every Visit' }))

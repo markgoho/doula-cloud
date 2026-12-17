@@ -20,7 +20,7 @@ export interface ClientsExportScope {
 	dueTo: string;
 	order: ClientOrder;
 	needs?: boolean;
-	care?: '' | 'past';
+	care?: '' | 'past' | 'nowork';
 }
 
 const CLIENTS: CsvExportKind = {
@@ -63,6 +63,7 @@ export function clientsExportedDetail(diff: Record<string, unknown>): string | u
 	const parts = [
 		needs === true && 'who need you',
 		care === 'past' && 'past care',
+		care === 'nowork' && 'with no work yet',
 		owes === true && 'who owe money',
 		noContract === true && 'with no Contract',
 		mine === true && "the downloader's own",

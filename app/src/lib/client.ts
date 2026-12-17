@@ -190,10 +190,11 @@ export interface LoadClientsOptions {
 	 */
 	needs?: boolean;
 	/**
-	 * `past` for the Clients whose care has ended (`?care=past`); empty for the
-	 * ones in care or with a Request waiting.
+	 * `past` for the Clients whose care has ended (`?care=past`), `nowork` for the
+	 * ones with no Engagement and no Request (`?care=nowork`); empty for the ones
+	 * in care or with a Request waiting.
 	 */
-	care?: '' | 'past';
+	care?: '' | 'past' | 'nowork';
 }
 
 /**

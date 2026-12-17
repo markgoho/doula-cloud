@@ -16,29 +16,36 @@ describe('ClientCard', () => {
 			name: 'Anne-Marie Ochieng-Whitfield',
 			line: '39 weeks, due Dec 16',
 			visit: 'Tomorrow, 9:00am',
-			status: { label: 'Gap', variant: 'warning' }
+			status: { label: 'Nobody on call', variant: 'warning', icon: 'phone-x' }
 		});
 
 		const link = page.getByRole('link', { name: 'Anne-Marie Ochieng-Whitfield', exact: true });
 		await expect.element(link).toHaveAttribute('href', '/clients/1');
 		await expect.element(link).toHaveAccessibleDescription(/39 weeks, due Dec 16.*Tomorrow, 9:00am/);
 		expect(page.getByRole('link').elements()).toHaveLength(1);
-		await expect.element(page.getByText('Gap')).toBeVisible();
+		await expect.element(page.getByText('Nobody on call')).toBeVisible();
 	});
 
 	it('draws what it is given and nothing it is not', async () => {
 		await render(ClientCard, { href: '/clients/2', name: 'Prince', line: 'Birth request' });
 
 		await expect.element(page.getByText('Birth request')).toBeVisible();
-		await expect.element(page.getByText('Gap')).not.toBeInTheDocument();
+		await expect.element(page.getByText('Nobody on call')).not.toBeInTheDocument();
 		await expect.element(page.getByText('Priya')).not.toBeInTheDocument();
 	});
 
-	it('names every Doula once to a screen reader and by first name on screen', async () => {
+	it('names every Doula in full, once', async () => {
 		await render(ClientCard, { href: '/clients/3', name: 'Millie Boyd', line: 'In care', doulas });
 
-		await expect.element(page.getByRole('link', { name: 'Millie Boyd' })).toHaveAccessibleDescription(/Yolanda Okonkwo-Fitzgerald, Priya Raman/);
-		await expect.element(page.getByText('Yolanda, Priya')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Millie Boyd' })).toHaveAccessibleDescription(/Yolanda Okonkwo-Fitzgerald.*Priya Raman/);
+		await expect.element(page.getByText('Yolanda Okonkwo-Fitzgerald', { exact: true })).toBeVisible();
+	});
+
+	it('draws one circle of initials, the Client\u{2019}s, and no circle for a Doula', async () => {
+		const screen = await render(ClientCard, { href: '/clients/3', name: 'Millie Boyd', line: 'In care', doulas });
+
+		// Initials are aria-hidden, so no accessible query can count them (case 2 of svelte-tests.md).
+		expect(screen.container.querySelectorAll('.avatar')).toHaveLength(1);
 	});
 
 	it('gives the link the id the list returns focus to', async () => {
@@ -47,12 +54,16 @@ describe('ClientCard', () => {
 		await expect.element(page.getByRole('link', { name: 'Lena' })).toHaveAttribute('id', 'client-link-4');
 	});
 
-	it('draws a name alone, with its status beside it, when there is nothing else to say', async () => {
-		await render(ClientCard, { href: '/clients/6', name: 'Prince', status: { label: 'Gap', variant: 'warning' } });
+	it('draws a name alone, describing nothing, when there is nothing else to say', async () => {
+		await render(ClientCard, { href: '/clients/6', name: 'Prince' });
 
-		const link = page.getByRole('link', { name: 'Prince' });
-		expect(link.element().hasAttribute('aria-describedby')).toBe(false);
-		await expect.element(page.getByText('Gap')).toBeVisible();
+		expect(page.getByRole('link', { name: 'Prince' }).element().hasAttribute('aria-describedby')).toBe(false);
+	});
+
+	it('draws what is owed on a line of its own', async () => {
+		await render(ClientCard, { href: '/clients/7', name: 'Prince', owed: '$750 owed' });
+
+		await expect.element(page.getByText('$750 owed')).toBeVisible();
 	});
 
 	it('says a one-word name has no last name to the circle', async () => {
@@ -61,7 +72,7 @@ describe('ClientCard', () => {
 		await expect.element(page.getByText('P', { exact: true })).toBeVisible();
 	});
 
-	it('draws facts as a label and its value, and puts the status on the line under the name', async () => {
+	it('draws facts as a label and its value, and puts the status on a line under the name', async () => {
 		await render(ClientCard, {
 			href: '/clients/6',
 			name: 'Millie Boyd',
@@ -69,13 +80,13 @@ describe('ClientCard', () => {
 				{ label: 'Matched', value: 'name' },
 				{ label: 'Care', value: 'Birth, active' }
 			],
-			status: { label: 'Gap', variant: 'warning' }
+			status: { label: 'Nobody on call', variant: 'warning', icon: 'phone-x' }
 		});
 
 		await expect.element(page.getByText('Matched')).toBeVisible();
 		await expect.element(page.getByText('Birth, active')).toBeVisible();
 		const name = page.getByText('Millie Boyd', { exact: true }).first().element().getBoundingClientRect();
-		const badge = page.getByText('Gap').element().getBoundingClientRect();
+		const badge = page.getByText('Nobody on call').element().getBoundingClientRect();
 		expect(badge.top).toBeGreaterThanOrEqual(name.bottom);
 	});
 });

@@ -152,8 +152,6 @@ const cardLink = (name: string) => testPage.getByRole('link', { name, exact: tru
 const pill = (name: string) => testPage.getByRole('link', { name, exact: true });
 const search = () => testPage.getByRole('searchbox', { name: 'Find a Client' });
 const doulaSelect = () => testPage.getByRole('combobox', { name: 'Doula' });
-const moreFilters = () => testPage.getByText(/^More filters/);
-const openMoreFilters = () => moreFilters().click();
 const loadMore = () => testPage.getByRole('button', { name: 'Load more' });
 
 const doulas = [
@@ -200,9 +198,9 @@ describe('the Clients page as cards', () => {
 		const card = testPage.getByRole('link', { name: clients[0].name, exact: true });
 		await expect.element(card).toHaveAccessibleDescription(/weeks, due Jan 10/);
 		await expect.element(card).toHaveAccessibleDescription(/Tomorrow, /);
-		await expect.element(testPage.getByText('Overdue', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('Reply', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('Request', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(/overdue$/i)).toBeVisible();
+		await expect.element(testPage.getByText('New message', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Request waiting', { exact: true })).toBeVisible();
 	});
 
 	it('names the kind of care for a Client who has a Request and no Engagement', async () => {
@@ -253,7 +251,7 @@ describe('the Clients page as cards', () => {
 		};
 		await setup(jsonResponse({ items: [withDoulas], hasMore: false }), { hasDoulaChoice: true });
 
-		await expect.element(cardLink('Two Doulas')).toHaveAccessibleDescription(/Maya Okonkwo, Priya Raman, Solo/);
+		await expect.element(cardLink('Two Doulas')).toHaveAccessibleDescription(/Maya Okonkwo.*Priya Raman.*Solo/);
 	});
 
 	it('names no Doula on a card where the Practice has one', async () => {
@@ -308,7 +306,7 @@ describe('the header', () => {
 
 		await expect.element(cardLink(clients[0].name)).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Add a Client' })).not.toBeInTheDocument();
-		await expect.element(moreFilters()).not.toBeInTheDocument();
+		await expect.element(toggle('Owes money', false)).not.toBeInTheDocument();
 	});
 });
 
@@ -349,7 +347,7 @@ describe('the pills', () => {
 		expect(goto).toHaveBeenCalledWith(`${base}?needs=true&doula=staff-2`, { state: { clientsName: 'Zelda' } });
 	});
 
-	it('keep what More filters narrowed when one is pressed', async () => {
+	it('keep what narrows the list when one is pressed', async () => {
 		pageState.url.searchParams.set('owes', 'true');
 		pageState.url.searchParams.set('noContract', 'true');
 		pageState.url.searchParams.set('mine', 'true');
@@ -357,7 +355,7 @@ describe('the pills', () => {
 		pageState.url.searchParams.set('due', '2027-03');
 		await setup(undefined, { isDoula: true });
 
-		await expect.element(pill('Past')).toHaveAttribute('href', `${base}?care=past&mine=true&owes=true&noContract=true&due=2027-03&all=true`);
+		await expect.element(pill('Needs you')).toHaveAttribute('href', `${base}?needs=true&mine=true&owes=true&noContract=true&due=2027-03&all=true`);
 	});
 
 	it('leave the other pill\'s word out of the address of the one that is not chosen', async () => {
@@ -502,76 +500,158 @@ describe('the Name field', () => {
 	});
 });
 
-describe('More filters', () => {
-	it('is closed by default and says how many are applied once they are', async () => {
-		await setup();
-		await expect.element(moreFilters()).toHaveTextContent('More filters');
-		await expect.element(testPage.getByRole('checkbox', { name: 'Who owe money' })).not.toBeInTheDocument();
+const toggle = (name: string, isPressed: boolean) => testPage.getByRole('button', { name, pressed: isPressed });
+
+// Every control the row draws, as a box: what a filter turning on or off must not move.
+// `querySelectorAll` is the document-level case of `.claude/rules/svelte-tests.md`: the row's controls
+// are many roles at once (links, buttons, selects, a summary) and the fact is about all their boxes.
+function rowBoxes(): number[][] {
+	return [...document.querySelectorAll('form a, form button, form select, form summary, form input[type="search"]')]
+		.filter((control) => control.getClientRects().length > 0)
+		.map((control) => {
+			const box = control.getBoundingClientRect();
+			return [box.x, box.y, box.width, box.height].map((value) => Math.round(value * 100) / 100);
+		});
+}
+
+describe('the narrowing filters', () => {
+	it('are in the row at a wide width, with no Apply and no checkbox', async () => {
+		await setup(undefined, { doulas });
+
+		await expect.element(toggle('Owes money', false)).toBeVisible();
+		await expect.element(toggle('No Contract', false)).toBeVisible();
+		await expect.element(doulaSelect()).toBeVisible();
+		await expect.element(testPage.getByRole('combobox', { name: 'Due' })).toHaveDisplayValue('Due any time');
+		await expect.element(testPage.getByRole('checkbox')).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(/^Filters/)).not.toBeVisible();
 	});
 
-	it('opens with a count when filters are applied, and shows each as ticked', async () => {
+	it('say they are on as pressed buttons, and apply at once', async () => {
+		pageState.url.searchParams.set('noContract', 'true');
+		await setup();
+
+		await expect.element(toggle('No Contract', true)).toBeVisible();
+		await toggle('Owes money', false).click();
+		expect(goto).toHaveBeenCalledWith(`${base}?owes=true&noContract=true`, noName);
+		await toggle('No Contract', true).click();
+		expect(goto).toHaveBeenLastCalledWith(base, noName);
+	});
+
+	it.each([1660, 1440, 390, 320])('leave every box in the row where it was when filters are turned on, at %ipx', async (width) => {
+		await setup(undefined, { isDoula: true, doulas });
+		await testPage.viewport(width, 900);
+		if (width < 640) await testPage.getByText(/^Filters/).click();
+		await expect.element(toggle('Owes money', false)).toBeVisible();
+		const off = rowBoxes();
+
 		pageState.url.searchParams.set('owes', 'true');
 		pageState.url.searchParams.set('noContract', 'true');
 		pageState.url.searchParams.set('mine', 'true');
+		await expect.element(toggle('Owes money', true)).toBeVisible();
+
+		expect(rowBoxes()).toEqual(off);
+	});
+
+	it('fold behind "Filters", which counts the ones that are on, below 43rem', async () => {
+		pageState.url.searchParams.set('owes', 'true');
 		pageState.url.searchParams.set('due', '2027-03');
-		await setup(undefined, { isDoula: true });
-
-		await expect.element(moreFilters()).toHaveTextContent('More filters (4)');
-		await expect.element(testPage.getByRole('checkbox', { name: 'Who owe money' })).toBeChecked();
-		await expect.element(testPage.getByRole('checkbox', { name: 'Active, with no Contract' })).toBeChecked();
-		await expect.element(testPage.getByRole('checkbox', { name: 'Mine' })).toBeChecked();
-		await expect.element(testPage.getByRole('combobox', { name: 'Due' })).toHaveValue('2027-03');
-		await expect.element(testPage.getByRole('checkbox', { name: /Also show anyone not yet in care/ })).not.toBeInTheDocument();
-	});
-
-	it('applies every filter at once from Apply', async () => {
-		await setup(undefined, { isDoula: true });
-		await openMoreFilters();
-		await testPage.getByRole('checkbox', { name: 'Who owe money' }).click();
-		await testPage.getByRole('checkbox', { name: 'Active, with no Contract' }).click();
-		await testPage.getByRole('checkbox', { name: 'Mine' }).click();
-
-		await testPage.getByRole('button', { name: 'Apply' }).click();
-
-		expect(goto).toHaveBeenCalledWith(`${base}?mine=true&owes=true&noContract=true`, noName);
-	});
-
-	it('shows anyone not yet in care from its own box', async () => {
 		await setup();
-		await openMoreFilters();
-		await testPage.getByRole('checkbox', { name: 'Also show anyone not yet in care' }).click();
-		await testPage.getByRole('button', { name: 'Apply' }).click();
+		await testPage.viewport(390, 900);
 
-		expect(goto).toHaveBeenCalledWith(`${base}?all=true`, noName);
+		await expect.element(testPage.getByText('Filters (2)')).toBeVisible();
+		await expect.element(toggle('Owes money', true)).toBeVisible();
+	});
+
+	it('are closed behind "Filters" below 43rem while none is on', async () => {
+		await setup();
+		await testPage.viewport(390, 900);
+
+		await expect.element(testPage.getByText('Filters', { exact: true })).toBeVisible();
+		const fold = testPage.getByText('Filters', { exact: true }).element().closest('details')!;
+		expect(fold.open).toBe(false);
+		await testPage.getByText('Filters', { exact: true }).click();
+		expect(fold.open).toBe(true);
+		await expect.element(toggle('Owes money', false)).toBeVisible();
 	});
 
 	it('offers "Mine" only to a Doula who holds a live Client', async () => {
 		await setup(undefined, { isDoula: true, hasMine: false });
-		await openMoreFilters();
 
-		await expect.element(testPage.getByRole('checkbox', { name: 'Who owe money' })).toBeVisible();
-		await expect.element(testPage.getByRole('checkbox', { name: 'Mine' })).not.toBeInTheDocument();
+		await expect.element(toggle('Owes money', false)).toBeVisible();
+		await expect.element(toggle('Mine', false)).not.toBeInTheDocument();
 	});
 
-	it('applies a due month', async () => {
-		await setup();
-		await openMoreFilters();
-		await testPage.getByRole('combobox', { name: 'Due' }).selectOptions('2027-03');
-		await testPage.getByRole('button', { name: 'Apply' }).click();
+	it('offer no money filter to a contractor Doula, and no narrowing at all', async () => {
+		await setup(undefined, { isContractor: true });
 
-		expect(goto).toHaveBeenCalledWith(`${base}?due=2027-03`, noName);
+		await expect.element(pill('Current')).toBeVisible();
+		await expect.element(toggle('Owes money', false)).not.toBeInTheDocument();
+		await expect.element(toggle('No Contract', false)).not.toBeInTheDocument();
+		await expect.element(pill('No work yet')).not.toBeInTheDocument();
+	});
+
+	it('draw only what could match in the chosen list', async () => {
+		pageState.url.searchParams.set('care', 'nowork');
+		await setup(undefined, { doulas });
+
+		await expect.element(pill('No work yet')).toHaveAttribute('aria-current', 'page');
+		await expect.element(toggle('Owes money', false)).not.toBeInTheDocument();
+		await expect.element(toggle('No Contract', false)).not.toBeInTheDocument();
+		await expect.element(doulaSelect()).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('combobox', { name: 'Due' })).not.toBeInTheDocument();
+	});
+
+	it('draw Owes money under Past, and nothing for open care', async () => {
+		pageState.url.searchParams.set('care', 'past');
+		await setup(undefined, { doulas });
+
+		await expect.element(toggle('Owes money', false)).toBeVisible();
+		await expect.element(toggle('No Contract', false)).not.toBeInTheDocument();
+		await expect.element(doulaSelect()).not.toBeInTheDocument();
+	});
+
+	it('draw a filter that is on even where it could match nothing', async () => {
+		pageState.url.searchParams.set('care', 'past');
+		pageState.url.searchParams.set('noContract', 'true');
+		await setup();
+
+		await expect.element(toggle('No Contract', true)).toBeVisible();
+	});
+
+	it('are dropped from the address of a list that could never match them', async () => {
+		pageState.url.searchParams.set('owes', 'true');
+		pageState.url.searchParams.set('noContract', 'true');
+		pageState.url.searchParams.set('due', '2027-03');
+		await setup(undefined, { isDoula: true });
+
+		await expect.element(pill('Past')).toHaveAttribute('href', `${base}?care=past&owes=true`);
+		await expect.element(pill('No work yet')).toHaveAttribute('href', `${base}?care=nowork`);
+	});
+
+	it('ask the BFF for Clients with no work yet', async () => {
+		pageState.url.searchParams.set('care', 'nowork');
+		await setup();
+
+		await vi.waitFor(() => expect(requestUrls()[0]).toBe(`/api${base}?care=nowork`));
+	});
+
+	it('apply a due month at once', async () => {
+		await setup();
+		await testPage.getByRole('combobox', { name: 'Due' }).selectOptions('2027-03');
+
+		expect(goto).toHaveBeenCalledWith(`${base}?due=2027-03`, { ...noName, replaceState: false, reset: false });
 	});
 
 	it('names a due month the address holds beyond the ones offered', async () => {
 		pageState.url.searchParams.set('due', '2031-08');
 		await setup();
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Due' })).toHaveDisplayValue('August 2031');
+		await expect.element(testPage.getByRole('combobox', { name: 'Due' })).toHaveDisplayValue('Due August 2031');
 	});
 
-	it('opens From and To for "Choose days", and applies them', async () => {
+	it('opens From and To for "Due on chosen days", and applies them', async () => {
 		await setup();
-		await openMoreFilters();
 		await testPage.getByRole('combobox', { name: 'Due' }).selectOptions('choose');
 		await testPage.getByLabelText('From').fill('2027-03-01');
 		await testPage.getByLabelText('To').fill('2027-03-15');
@@ -580,7 +660,7 @@ describe('More filters', () => {
 		expect(goto).toHaveBeenCalledWith(`${base}?dueFrom=2027-03-01&dueTo=2027-03-15`, noName);
 	});
 
-	it('keeps the days when "Choose days" is chosen again, and the range already in the address', async () => {
+	it('keeps the days when "Due on chosen days" is chosen again, and the range already in the address', async () => {
 		pageState.url.searchParams.set('dueFrom', '2027-03-01');
 		pageState.url.searchParams.set('dueTo', '2027-03-15');
 		await setup();
@@ -592,7 +672,6 @@ describe('More filters', () => {
 
 	it('refuses a range that runs backward and puts focus on the day to fix', async () => {
 		await setup();
-		await openMoreFilters();
 		await testPage.getByRole('combobox', { name: 'Due' }).selectOptions('choose');
 		await testPage.getByLabelText('From').fill('2027-03-15');
 		await testPage.getByLabelText('To').fill('2027-03-01');
@@ -604,7 +683,6 @@ describe('More filters', () => {
 
 	it('refuses a range with no start, and focuses its From', async () => {
 		await setup();
-		await openMoreFilters();
 		await testPage.getByRole('combobox', { name: 'Due' }).selectOptions('choose');
 		await testPage.getByLabelText('From').fill('');
 		await testPage.getByRole('button', { name: 'Apply' }).click();
@@ -613,64 +691,41 @@ describe('More filters', () => {
 		await expect.element(testPage.getByLabelText('From')).toHaveFocus();
 	});
 
-	it('clears every filter but the pill from "Clear filters"', async () => {
+	it('clears every filter but the pill from "Clear filters", under the days', async () => {
 		pageState.url.searchParams.set('needs', 'true');
 		pageState.url.searchParams.set('owes', 'true');
 		await setup();
+		await testPage.getByRole('combobox', { name: 'Due' }).selectOptions('choose');
 
 		await testPage.getByRole('link', { name: 'Clear filters' }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${base}?needs=true`, { state: { clientsName: '' } });
 	});
+});
 
-	it('clears the care that ended too', async () => {
-		pageState.url.searchParams.set('care', 'past');
-		pageState.url.searchParams.set('owes', 'true');
-		await setup();
+describe('the count line', () => {
+	it('says how many Clients the list holds, as a line you can see', async () => {
+		await setup(undefined, { doulas });
 
-		await testPage.getByRole('link', { name: 'Clear filters' }).click();
-
-		expect(goto).toHaveBeenCalledWith(`${base}?care=past`, { state: { clientsName: '' } });
-	});
-
-	it('draws no "Clear filters" when nothing is applied', async () => {
-		await setup();
-		await openMoreFilters();
-
-		await expect.element(testPage.getByRole('link', { name: 'Clear filters' })).not.toBeInTheDocument();
-	});
-
-	it('carries the pill in the form for a browser with no script', async () => {
-		pageState.url.searchParams.set('care', 'past');
-		await setup();
-
-		expect(document.querySelector('input[type="hidden"][name="care"]')?.getAttribute('value')).toBe('past');
-		expect(document.querySelector('input[type="hidden"][name="needs"]')).toBeNull();
-	});
-
-	it('carries what needs her in the form too', async () => {
-		pageState.url.searchParams.set('needs', 'true');
-		await setup();
-
-		expect(document.querySelector('input[type="hidden"][name="needs"]')?.getAttribute('value')).toBe('true');
+		await expect.element(testPage.getByRole('status').filter({ hasText: /^\d+ Clients?$/ })).toBeVisible();
 	});
 });
 
 describe('an empty page', () => {
 	const none = jsonResponse({ items: [], hasMore: false });
 
-	it('says nobody is in care yet and offers the Clients who are not', async () => {
+	it('says nobody is in care yet and offers the Clients with no work yet', async () => {
 		await setup(none);
 
 		await expect.element(testPage.getByText('No Client is in care')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Show anyone not yet in care' })).toHaveAttribute('href', `${base}?all=true`);
+		await expect.element(testPage.getByRole('link', { name: 'Show Clients with no work yet' })).toHaveAttribute('href', `${base}?care=nowork`);
 	});
 
 	it('says there are no Clients at a Practice that holds none', async () => {
 		await setup(none, { hasAnyClient: false });
 
 		await expect.element(testPage.getByText('No Clients yet')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Show anyone not yet in care' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Show Clients with no work yet' })).not.toBeInTheDocument();
 	});
 
 	it('says nothing needs her', async () => {

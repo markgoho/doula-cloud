@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadClients, UNKNOWN_DOULA, type ClientListItem } from '#lib/client.js';
-	import { careLine, careRuns, cardDoulas, nextVisitLine, statusOf } from '#lib/clientCard.js';
+	import { careLine, careRuns, cardDoulas, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
 	import {
 		ANY_DUE,
 		CHOOSE_DAYS,
@@ -44,7 +44,6 @@
 	} from '#lib/heldReads.svelte.js';
 	import type { LabeledValue } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -57,7 +56,6 @@
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
-	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import type { RouteId } from '$app/types';
 	import { CLIENTS_READ } from '#lib/clientsRead.js';
@@ -167,8 +165,12 @@
 	let isShowingNoContract = $derived(page.url.searchParams.get('noContract') === 'true');
 	let isShowingNeeds = $derived(page.url.searchParams.get('needs') === 'true');
 	let isShowingPast = $derived(page.url.searchParams.get('care') === 'past');
+	let isShowingNoWork = $derived(page.url.searchParams.get('care') === 'nowork');
 	let appliedDoula = $derived(page.url.searchParams.get('doula') ?? '');
-	const isDoulaFilterDrawn = $derived(canChooseDoula && ((data?.hasDoulaChoice ?? true) || appliedDoula !== ''));
+	// Where a filter could match nothing in the chosen list, it is not drawn unless it is on:
+	// "No work yet" holds no Engagement to owe on, hold or be due, and "Past" holds none still open.
+	const isInCare = $derived(!isShowingPast && !isShowingNoWork);
+	const isDoulaFilterDrawn = $derived(canChooseDoula && ((data?.hasDoulaChoice ?? true) || appliedDoula !== '') && (isInCare || appliedDoula !== ''));
 	// A Client's name is in no address (#1829): it rides in the history entry's state.
 	let appliedName = $derived((page.state.clientsName ?? '').trim());
 	let appliedDue = $derived(isContractor ? ANY_DUE : clientsDueFrom(page.url.searchParams));
@@ -176,17 +178,14 @@
 		holdClientsName(appliedName);
 	});
 
-	const isImplyingCare = $derived(
-		isShowingMine || isShowingOwing || isShowingNoContract || appliedDoula !== '' || isDueApplied(appliedDue)
-	);
-	// Filters beyond the pills and the Doula, which sit behind "More filters".
-	const extrasApplied = $derived(
-		[isShowingOwing, isShowingNoContract, isShowingMine, isShowingEveryone, isDueApplied(appliedDue)].filter(Boolean).length
+	// The narrowing filters that are on, which "Filters" says under 43rem.
+	const narrowApplied = $derived(
+		[isShowingOwing, isShowingNoContract, isShowingMine, appliedDoula !== '', isDueApplied(appliedDue)].filter(Boolean).length
 	);
 
 	type ClientsView = {
 		needs?: boolean;
-		care?: 'past' | '';
+		care?: 'past' | 'nowork' | '';
 		all?: boolean;
 		mine?: boolean;
 		owing?: boolean;
@@ -212,10 +211,15 @@
 		return parts.length > 0 ? `${base}?${parts.join('&')}` : base;
 	}
 
+	const appliedCare = $derived.by(() => {
+		if (isShowingPast) return 'past' as const;
+		return isShowingNoWork ? ('nowork' as const) : ('' as const);
+	});
+
 	function appliedView() {
 		return {
 			needs: isShowingNeeds,
-			care: isShowingPast ? ('past' as const) : ('' as const),
+			care: appliedCare,
 			showAll: isShowingEveryone,
 			showMine: isShowingMine,
 			showOwing: isShowingOwing,
@@ -231,7 +235,7 @@
 	function appliedAsPath(without: ClientsView = {}): string {
 		return clientsPath({
 			needs: isShowingNeeds,
-			care: isShowingPast ? 'past' : '',
+			care: appliedCare,
 			all: isShowingEveryone,
 			mine: isShowingMine,
 			owing: isShowingOwing,
@@ -297,10 +301,6 @@
 	});
 
 	// What the controls hold before Apply: seeded from the address after every navigation.
-	let isAllChecked = $state(false);
-	let isMineChecked = $state(false);
-	let isOwingChecked = $state(false);
-	let isNoContractChecked = $state(false);
 	let draftName = $state('');
 	let draftDue = $state('');
 	let draftFrom = $state('');
@@ -308,10 +308,6 @@
 	let rangeErrors = $state<ScheduleRangeErrors>({});
 	let touched: string[] = [];
 	function seedDrafts() {
-		if (!touched.includes('all')) isAllChecked = isShowingEveryone;
-		if (!touched.includes('mine')) isMineChecked = isShowingMine;
-		if (!touched.includes('owes')) isOwingChecked = isShowingOwing;
-		if (!touched.includes('noContract')) isNoContractChecked = isShowingNoContract;
 		if (!touched.includes('name')) draftName = appliedName;
 		if (!touched.includes('due')) {
 			draftDue = appliedDue.from ? CHOOSE_DAYS : appliedDue.month;
@@ -339,12 +335,6 @@
 		}
 	});
 
-	// eslint-disable-next-line unicorn/consistent-boolean-name -- mirrors the native HTMLInputElement `checked` property Checkbox's onChange wraps 1:1 (same exception Checkbox.svelte itself carries)
-	const toggle = (key: string, set: (isChecked: boolean) => void) => (checked: boolean) => {
-		touched.push(key);
-		set(checked);
-	};
-
 	let changeApplies = 0;
 
 	const isChoosingDays = $derived(draftDue === CHOOSE_DAYS);
@@ -352,12 +342,17 @@
 
 	function chooseDue(value: string) {
 		touched.push('due');
-		if (value === CHOOSE_DAYS && !isChoosingDays) {
-			const { from, to } = dueMonthDays(draftDue || thisMonth);
-			draftFrom = from;
-			draftTo = to;
+		if (value === CHOOSE_DAYS) {
+			if (!isChoosingDays) {
+				const { from, to } = dueMonthDays(draftDue || thisMonth);
+				draftFrom = from;
+				draftTo = to;
+			}
+			draftDue = value;
+			return;
 		}
 		draftDue = value;
+		return applyDrawn(undefined, { replace: false });
 	}
 
 	async function go(href: string, name: string, change?: { replace: boolean }) {
@@ -377,11 +372,11 @@
 		return go(
 			clientsPath({
 				needs: isShowingNeeds,
-				care: isShowingPast ? 'past' : '',
-				all: isAllChecked,
-				mine: isMineChecked,
-				owing: isOwingChecked,
-				noContract: isNoContractChecked,
+				care: appliedCare,
+				all: isShowingEveryone,
+				mine: isShowingMine,
+				owing: isShowingOwing,
+				noContract: isShowingNoContract,
 				doula,
 				due: draftDueView
 			}),
@@ -417,13 +412,37 @@
 		return go(href, appliedName);
 	}
 
-	const clearPath = $derived(clientsPath({ needs: isShowingNeeds, care: isShowingPast ? 'past' : '' }));
+	const clearPath = $derived(clientsPath({ needs: isShowingNeeds, care: appliedCare }));
 
+	// Choosing another list drops what that list could never match.
+	const inCare = { needs: false, care: '' as const };
 	const pills = $derived([
-		{ label: 'Current', isCurrent: !isShowingNeeds && !isShowingPast, href: appliedAsPath({ needs: false, care: '' }) },
-		{ label: 'Needs you', isCurrent: isShowingNeeds, href: appliedAsPath({ needs: true, care: '' }) },
-		{ label: 'Past', isCurrent: isShowingPast, href: appliedAsPath({ needs: false, care: 'past' }) }
+		{ label: 'Current', isCurrent: !isShowingNeeds && isInCare, href: appliedAsPath(inCare) },
+		{ label: 'Needs you', isCurrent: isShowingNeeds, href: appliedAsPath({ ...inCare, needs: true }) },
+		{
+			label: 'No work yet',
+			isCurrent: isShowingNoWork,
+			href: appliedAsPath({ needs: false, care: 'nowork', owing: false, noContract: false, mine: false, doula: '', due: ANY_DUE })
+		},
+		{
+			label: 'Past',
+			isCurrent: isShowingPast,
+			href: appliedAsPath({ needs: false, care: 'past', noContract: false, doula: '', due: ANY_DUE })
+		}
 	]);
+
+	const switches = $derived(
+		[
+			{ label: 'Owes money', isOn: isShowingOwing, isDrawn: !isContractor && (!isShowingNoWork || isShowingOwing), href: appliedAsPath({ owing: !isShowingOwing }) },
+			{ label: 'No Contract', isOn: isShowingNoContract, isDrawn: isInCare || isShowingNoContract, href: appliedAsPath({ noContract: !isShowingNoContract }) },
+			{
+				label: 'Mine',
+				isOn: isShowingMine,
+				isDrawn: canNarrowToMine && (hasMine || isShowingMine) && (!isShowingNoWork || isShowingMine),
+				href: appliedAsPath({ mine: !isShowingMine })
+			}
+		].filter((item) => item.isDrawn)
+	);
 
 	const isDoulaPending = $derived(!isRosterLanded && appliedDoula !== '');
 	const doulaOptions = $derived.by(() => {
@@ -433,13 +452,13 @@
 	});
 	const thisMonth = $derived(dayIn(new Date(), practiceTimeZone()).slice(0, 7));
 	const dueOptions = $derived.by(() => {
-		const months = dueMonthOptions(`${thisMonth}-01`);
+		const months = dueMonthOptions(`${thisMonth}-01`).map((option) => ({ ...option, label: `Due ${option.label}` }));
 		const named = appliedDue.month && months.every((option) => option.value !== appliedDue.month);
 		return [
-			{ value: '', label: 'Any time' },
+			{ value: '', label: 'Due any time' },
 			...months,
-			...(named ? [{ value: appliedDue.month, label: dueMonthName(appliedDue.month) }] : []),
-			{ value: CHOOSE_DAYS, label: 'Choose days' }
+			...(named ? [{ value: appliedDue.month, label: `Due ${dueMonthName(appliedDue.month)}` }] : []),
+			{ value: CHOOSE_DAYS, label: 'Due on chosen days' }
 		];
 	});
 
@@ -459,6 +478,10 @@
 			clients.items.some((client) => (client.openEngagements ?? []).some((line) => (line.doulaIds ?? []).some((id) => id !== onlyDoulaId)))
 	);
 	const hasManyDoulas = $derived((data?.hasDoulaChoice ?? true) || isOtherDoulaHeld);
+
+	// The pick already names a list that is all one care group, so no heading repeats it.
+	const isOneList = $derived(shown.care !== '');
+	const listName = $derived(shown.care === 'past' ? 'Past Clients' : 'Clients with no work yet');
 
 	const resultText = $derived.by(() => {
 		const count = shownTotal !== undefined && clients.hasMore ? shownTotal : clients.items.length;
@@ -630,7 +653,7 @@
 				? undefined
 				: { label: 'Show every Client', href: clientsPath({}) };
 		}
-		return hasAnyClient ? { label: 'Show anyone not yet in care', href: clientsPath({ all: true }) } : undefined;
+		return hasAnyClient ? { label: 'Show Clients with no work yet', href: clientsPath({ care: 'nowork' }) } : undefined;
 	});
 
 	const emptyMessage = $derived.by(() => {
@@ -639,6 +662,7 @@
 		if (shown.name) return `No Client named "${shown.name}"`;
 		if (shown.needs) return 'Nothing needs you';
 		if (shown.care === 'past') return 'No past Clients';
+		if (shown.care === 'nowork') return 'Every Client has work';
 		if (shown.showMine || shown.showOwing || shown.showNoContract || shown.doula || shown.due || shown.dueFrom) return 'No Clients match';
 		if (hasAnyClient && !shown.showAll) return 'No Client is in care';
 		return 'No Clients yet';
@@ -653,17 +677,16 @@
 	<Link href={addHref()} label="Add a Client" variant="start" />
 {/snippet}
 
-{#snippet alsoShow()}
-	<LabeledField label="Also show anyone not yet in care" orientation="inline">
-		{#snippet children(control)}
-			<Checkbox name="all" value="true" checked={isAllChecked} onChange={toggle('all', (value) => (isAllChecked = value))} {...control} />
-		{/snippet}
-	</LabeledField>
+{#snippet scopePicks()}
+	{#each pills.filter((pill) => !(isContractor && pill.label === 'No work yet')) as pill (pill.label)}
+		<Link href={pill.href} label={pill.label} variant="chip" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
+	{/each}
 {/snippet}
 
 {#snippet searchField()}
-	<div bind:this={nameField}>
-		{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' })}
+	{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' })}
+		<!-- stacked-form:ignore: the list's one search field, not a stack of questions -->
+		<form role="search" onsubmit={applyFilters} bind:this={nameField}>
 			<TextInput
 				pill
 				ariaLabel="Find a Client"
@@ -676,43 +699,24 @@
 					draftName = value;
 				}}
 			/>
-		{/if}
-	</div>
+		</form>
+	{/if}
 {/snippet}
 
-{#snippet more()}
-	<stack-l space="var(--space-related)">
-		<div class="field due">
-			<LabeledField label="Due" width={20}>
-				{#snippet children({ id, describedBy, invalid, width })}
-					<Select {id} {describedBy} {invalid} {width} name="due" options={dueOptions} value={draftDue} onChange={chooseDue} />
-				{/snippet}
-			</LabeledField>
-		</div>
-		{#if isChoosingDays}
-			<DateRangeFields bind:from={draftFrom} bind:to={draftTo} fromError={rangeErrors.from} toError={rangeErrors.to} hint="Both days are included." />
-		{/if}
-		<LabeledField label="Who owe money" orientation="inline">
-			{#snippet children(control)}
-				<Checkbox name="owes" value="true" checked={isOwingChecked} onChange={toggle('owes', (value) => (isOwingChecked = value))} {...control} />
-			{/snippet}
-		</LabeledField>
-		<LabeledField label="Active, with no Contract" orientation="inline">
-			{#snippet children(control)}
-				<Checkbox name="noContract" value="true" checked={isNoContractChecked} onChange={toggle('noContract', (value) => (isNoContractChecked = value))} {...control} />
-			{/snippet}
-		</LabeledField>
-		{#if canNarrowToMine && (hasMine || isShowingMine)}
-			<LabeledField label="Mine" orientation="inline">
-				{#snippet children(control)}
-					<Checkbox name="mine" value="true" checked={isMineChecked} onChange={toggle('mine', (value) => (isMineChecked = value))} {...control} />
-				{/snippet}
-			</LabeledField>
-		{/if}
-		{#if !isImplyingCare}
-			{@render alsoShow()}
-		{/if}
-	</stack-l>
+{#snippet narrowing()}
+	{#each switches as item (item.label)}
+		<Link href={item.href} label={item.label} variant="chip" pressed={item.isOn} onClick={(event) => pickPill(event, item.href)} />
+	{/each}
+	{#if isDoulaFilterDrawn}
+		<Select pill ariaLabel="Doula" name="doula" options={doulaOptions} value={appliedDoula} disabled={!isRosterLanded} onChange={chooseDoula} />
+	{/if}
+	{#if isInCare || isDueApplied(appliedDue)}
+		<Select pill ariaLabel="Due" name="due" options={dueOptions} value={draftDue} onChange={chooseDue} />
+	{/if}
+{/snippet}
+
+{#snippet typedDays()}
+	<DateRangeFields bind:from={draftFrom} bind:to={draftTo} fromError={rangeErrors.from} toError={rangeErrors.to} hint="Both days are included." />
 {/snippet}
 
 {#snippet content()}
@@ -722,33 +726,14 @@
 			action={clientsPath({})}
 			onSubmit={applyFilters}
 			label="Which Clients"
-			moreCount={extrasApplied}
+			narrowCount={narrowApplied}
 			isBusy={isApplying}
-			clearHref={appliedName !== '' || appliedDoula !== '' || extrasApplied > 0 ? clearPath : undefined}
+			clearHref={appliedName !== '' || appliedDoula !== '' || narrowApplied > 0 ? clearPath : undefined}
 			onClear={(event) => pickPill(event, clearPath)}
-			search={searchField}
-			more={isContractor ? undefined : more}
-			moreActions={isExportDrawn ? downloadControl : undefined}
-		>
-			<!-- eslint-disable svelte/no-restricted-html-elements -- hidden inputs carry the chosen pill when the form is submitted with no script; they are not a field -->
-			{#if isShowingNeeds}<input type="hidden" name="needs" value="true" />{/if}
-			{#if isShowingPast}<input type="hidden" name="care" value="past" />{/if}
-			<!-- eslint-enable svelte/no-restricted-html-elements -->
-			{#each pills as pill (pill.label)}
-				<Link href={pill.href} label={pill.label} variant="chip" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
-			{/each}
-			{#if isDoulaFilterDrawn}
-				<Select
-					pill
-					ariaLabel="Doula"
-					name="doula"
-					options={doulaOptions}
-					value={appliedDoula}
-					disabled={!isRosterLanded}
-					onChange={chooseDoula}
-				/>
-			{/if}
-		</FilterRow>
+			picks={scopePicks}
+			narrow={isContractor ? undefined : narrowing}
+			typed={isChoosingDays && !isContractor ? typedDays : undefined}
+		/>
 
 		{#if error}
 			<stack-l space="var(--space-related)">
@@ -756,23 +741,29 @@
 				<Button label="Try again" onClick={retry} />
 			</stack-l>
 		{:else if isReady}
-			<p class="visually-hidden" role="status" tabindex="-1" bind:this={resultLine}>{resultText}</p>
+			<div class="count">
+				<p role="status" tabindex="-1" bind:this={resultLine}>{resultText}</p>
+				{#if isExportDrawn}{@render downloadControl()}{/if}
+			</div>
 			{#if clients.items.length === 0}
 				<EmptyState message={emptyMessage} action={emptyAction} />
 			{:else}
 				<div class="groups" aria-busy={isBusy}>
 					{#each runs as run (`${run.group}-${run.clients[0]!.clientId}`)}
-						<section class="group" aria-labelledby="group-{run.clients[0]!.clientId}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-							<Heading level={2} variant="section" id="group-{run.clients[0]!.clientId}" text={run.heading} />
+						<section class="group" aria-labelledby={isOneList ? undefined : `group-${run.clients[0]!.clientId}`} aria-label={isOneList ? listName : undefined}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+							{#if !isOneList}
+								<Heading level={2} variant="section" id="group-{run.clients[0]!.clientId}" text={run.heading} />
+							{/if}
 							<ul class="cards">
 								{#each run.clients as client (client.clientId)}
-									{@const status = statusOf(client.attention)}
+									{@const status = statusOf(client.attention, client)}
 									<li>
 										<ClientCard
 											href={clientHref(client)}
 											name={client.name}
 											line={careLine(client, timeZone)}
 											visit={nextVisitLine(client, timeZone)}
+											owed={owedLine(client)}
 											doulas={hasManyDoulas ? cardDoulas(client) : []}
 											{status}
 											clientId={hasManyDoulas ? undefined : client.clientId}
@@ -797,10 +788,29 @@
 	</stack-l>
 {/snippet}
 
-<ListPage title="Clients" actions={isContractor ? undefined : actions} {content} />
+<ListPage title="Clients" actions={isContractor ? undefined : actions} trailing={searchField} {content} />
 
 <style>
 	@layer components {
+		.count {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--space-2) var(--space-group);
+			margin-block: calc(-1 * var(--space-related));
+		}
+
+		.count > p {
+			margin: 0;
+			color: var(--color-on-surface-variant);
+		}
+
+		.count > p:focus-visible {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
 		.groups {
 			display: grid;
 			gap: var(--space-group);

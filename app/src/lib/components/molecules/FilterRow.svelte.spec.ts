@@ -1,5 +1,5 @@
 import { createRawSnippet } from 'svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import FilterRow from './FilterRow.svelte';
@@ -148,6 +148,18 @@ describe('FilterRow', () => {
 		expect(onChangeApply).not.toHaveBeenCalled();
 	});
 
+	it('applies a Doula chosen by stepping with the keys once the key is up', async () => {
+		const onChangeApply = vi.fn();
+		await setup({ onChangeApply });
+		const doula = page.getByRole('combobox', { name: 'Doula' });
+
+		doula.element().focus();
+		await userEvent.keyboard('{ArrowDown}');
+		await userEvent.keyboard('{Enter}');
+
+		await vi.waitFor(() => expect(onChangeApply).toHaveBeenCalled());
+	});
+
 	it('adds a history entry again after Back or Forward', async () => {
 		const onChangeApply = vi.fn();
 		await setup({ onChangeApply });
@@ -160,5 +172,45 @@ describe('FilterRow', () => {
 		await vi.waitFor(() => expect(onChangeApply).toHaveBeenCalledTimes(2));
 
 		expect(onChangeApply.mock.calls.map(([how]) => how.replace)).toEqual([false, false]);
+	});
+});
+
+const scopePicks = createRawSnippet(() => ({
+	render: () => '<span><a href="/x" aria-current="page">Current</a><a href="/x?care=past">Past</a></span>'
+}));
+
+const switches = createRawSnippet(() => ({
+	render: () => '<span><a href="/x?owes=true" role="button" aria-pressed="false">Owes money</a><select aria-label="Due" name="due"><option value="">Due any time</option></select></span>'
+}));
+
+const narrowRow = (narrowCount: number) => ({ action: '/x', label: 'Which Clients', picks: scopePicks, narrow: switches, narrowCount });
+
+describe('FilterRow with picks and narrowing (#3613)', () => {
+	it('names the picks as a group and draws the narrowing in the row from 43rem, with no summary', async () => {
+		await page.viewport(1000, 800);
+		await render(FilterRow, narrowRow(0));
+
+		await expect.element(page.getByRole('group', { name: 'Which Clients' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Owes money' })).toBeVisible();
+		await expect.element(page.getByText('Filters')).not.toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+	});
+
+	it('folds the narrowing behind "Filters" under 43rem, and says how many are on', async () => {
+		await page.viewport(390, 800);
+		await render(FilterRow, narrowRow(2));
+
+		await expect.element(page.getByText('Filters (2)')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Owes money' })).toBeVisible();
+	});
+
+	it('keeps the summary the same size whether a filter is on or not', async () => {
+		await page.viewport(390, 800);
+		const screen = await render(FilterRow, narrowRow(0));
+		const summary = screen.container.querySelector('summary')!;
+		const off = summary.getBoundingClientRect().width;
+		await screen.rerender(narrowRow(3));
+
+		expect(summary.getBoundingClientRect().width).toBe(off);
 	});
 });

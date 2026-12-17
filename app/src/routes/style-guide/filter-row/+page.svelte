@@ -20,6 +20,11 @@
 		{ value: 'staff-2', label: 'Bo Ng' }
 	];
 
+	const dueOptions = [
+		{ value: '', label: 'Due any time' },
+		{ value: '2027-03', label: 'Due March 2027' }
+	];
+
 	function stay(event: SubmitEvent) {
 		event.preventDefault();
 	}
@@ -37,6 +42,35 @@
 	</LabeledField>
 {/snippet}
 
+{#snippet picks()}
+	<Link href={action} label="Current" variant="chip" current onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Needs you" variant="chip" current={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="No work yet" variant="chip" current={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Past" variant="chip" current={false} onClick={(event) => event.preventDefault()} />
+{/snippet}
+
+{#snippet switchesOff()}
+	<Link href={action} label="Owes money" variant="chip" pressed={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="No Contract" variant="chip" pressed={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Mine" variant="chip" pressed={false} onClick={(event) => event.preventDefault()} />
+	<Select pill ariaLabel="Doula" name="doula" options={doulas} value="" />
+	<Select pill ariaLabel="Due" name="due" options={dueOptions} value="" />
+{/snippet}
+
+{#snippet switchesOn()}
+	<Link href={action} label="Owes money" variant="chip" pressed onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="No Contract" variant="chip" pressed onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Mine" variant="chip" pressed onClick={(event) => event.preventDefault()} />
+	<Select pill ariaLabel="Doula" name="doula" options={doulas} value="staff-2" />
+	<Select pill ariaLabel="Due" name="due" options={dueOptions} value="2027-03" />
+{/snippet}
+
+{#snippet slots()}
+	{#each ['Owes money', 'No Contract', 'Mine', 'Doula', 'Due'] as name (name)}
+		<span style:inline-size="8.1rem"><Link href={action} label={name} variant="chip" pressed={false} onClick={(event) => event.preventDefault()} /></span>
+	{/each}
+{/snippet}
+
 {#snippet typed()}
 	<DateRangeFields from="2026-12-16" to="2027-01-14" />
 {/snippet}
@@ -47,6 +81,11 @@
 		The one quiet row that narrows a list: pills that act at once, a select for days or for a Doula (each drawn only where the data holds a
 		choice), then "More filters" for the rest. A real GET form, so it still works with no script.
 	</p>
+
+	<section>
+		<h2>Five controls, each in a slot of one width</h2>
+		<FilterRow {action} onSubmit={stay} label="Which Clients" narrow={slots} />
+	</section>
 
 	<section>
 		<h2>Pills, a select and a fold</h2>
@@ -64,6 +103,17 @@
 			<Link href={action} label="Needs you" variant="chip" current={false} onClick={(event) => event.preventDefault()} />
 			<Link href={action} label="Past" variant="chip" current={false} onClick={(event) => event.preventDefault()} />
 		</FilterRow>
+	</section>
+
+	<section>
+		<h2>One choice and what narrows it: nothing moves when a switch is on</h2>
+		<p>
+			The same row twice, with every switch off and then on. A chip that is on takes the tint and a ring inside its box, so its size and
+			place do not change, and it is announced as a pressed button. From 43rem of the row's width the switches sit in the row; under that
+			they fold behind "Filters", which counts the ones that are on.
+		</p>
+		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} {picks} narrow={switchesOff} />
+		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} {picks} narrow={switchesOn} narrowCount={5} />
 	</section>
 
 	<section>

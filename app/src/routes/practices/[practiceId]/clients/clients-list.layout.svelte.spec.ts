@@ -88,7 +88,7 @@ describe('the cards at every width', () => {
 				await renderListScreen(width, respond);
 
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
-				for (const card of document.querySelectorAll('ul.cards li > *')) {
+				for (const card of document.querySelectorAll('ul.cards > li > *')) {
 					const box = card.getBoundingClientRect();
 					expect(box.left).toBeGreaterThanOrEqual(0);
 					expect(box.right).toBeLessThanOrEqual(document.documentElement.clientWidth);
@@ -99,12 +99,12 @@ describe('the cards at every width', () => {
 
 	it('stack one to a row at 320px and sit side by side where the column has room', async () => {
 		await renderListScreen(320, typical.respond!);
-		const narrow = new Set([...document.querySelectorAll('ul.cards li')].map((card) => Math.round(card.getBoundingClientRect().left)));
+		const narrow = new Set([...document.querySelectorAll('ul.cards > li')].map((card) => Math.round(card.getBoundingClientRect().left)));
 		expect(narrow.size).toBe(1);
 		document.body.replaceChildren();
 
 		await renderListScreen(1440, typical.respond!);
-		const wide = new Set([...document.querySelectorAll('ul.cards li')].map((card) => Math.round(card.getBoundingClientRect().left)));
+		const wide = new Set([...document.querySelectorAll('ul.cards > li')].map((card) => Math.round(card.getBoundingClientRect().left)));
 		expect(wide.size).toBeGreaterThan(1);
 	});
 
@@ -118,7 +118,7 @@ describe('the cards at every width', () => {
 	it('keep the card links at least 44px tall', async () => {
 		await renderListScreen(320, typical.respond!);
 
-		for (const card of document.querySelectorAll('ul.cards li > *')) {
+		for (const card of document.querySelectorAll('ul.cards > li > *')) {
 			expect(card.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
 		}
 	});
@@ -127,7 +127,7 @@ describe('the cards at every width', () => {
 describe('the pills', () => {
 	it('wrap to a second line at 320px and stay inside the page', async () => {
 		await renderListScreen(320, typical.respond!);
-		const group = document.querySelector('.pills')!;
+		const group = document.querySelector('.picks')!;
 
 		expect(group.getBoundingClientRect().right).toBeLessThanOrEqual(document.documentElement.clientWidth);
 		for (const child of group.children) {

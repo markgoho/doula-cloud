@@ -1,4 +1,5 @@
 import type { Attention, CareGroup, ClientListItem, OpenEngagement } from './client.js';
+import type { IconName } from './components/atoms/Icon/manifest.js';
 import { dueParts } from './client.js';
 import { formatCalendarDayNear, formatNextVisit, weeksAlong } from './dates.js';
 
@@ -34,19 +35,45 @@ export function careRuns(clients: readonly ClientListItem[]): CareRun[] {
 export interface Status {
 	label: string;
 	variant: 'warning' | 'error' | 'accent';
+	icon: IconName;
 }
 
 const STATUSES: Record<Attention, Status> = {
-	gap: { label: 'Gap', variant: 'warning' },
-	'no-doula': { label: 'No Doula', variant: 'warning' },
-	reply: { label: 'Reply', variant: 'warning' },
-	request: { label: 'Request', variant: 'accent' },
-	overdue: { label: 'Overdue', variant: 'error' },
-	unsigned: { label: 'Unsigned', variant: 'warning' }
+	gap: { label: 'Nobody on call', variant: 'warning', icon: 'phone-x' },
+	'no-doula': { label: 'No Doula yet', variant: 'warning', icon: 'user-plus' },
+	reply: { label: 'New message', variant: 'warning', icon: 'chat-circle' },
+	request: { label: 'Request waiting', variant: 'accent', icon: 'tray' },
+	overdue: { label: 'Overdue', variant: 'error', icon: 'receipt' },
+	unsigned: { label: 'Contract unsigned', variant: 'warning', icon: 'signature' }
 };
 
-export function statusOf(attention: Attention | undefined): Status | undefined {
-	return attention ? STATUSES[attention] : undefined;
+function dollars(cents: number): string {
+	return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
+}
+
+/**
+ * What needs someone on a Client, as the line the card draws: its words, its
+ * icon, and whether it is late money (red) or the rest (orange). Late money
+ * names the Invoice that is latest: its amount and its days.
+ */
+export function statusOf(attention: Attention | undefined, client?: ClientListItem): Status | undefined {
+	if (!attention) return undefined;
+	const status = STATUSES[attention];
+	if (attention !== 'overdue') return status;
+	const late = (client?.openEngagements ?? []).filter((line) => (line.daysOverdue ?? 0) > 0 && line.invoiceAmountCents !== undefined);
+	const latest = late.toSorted((a, b) => b.daysOverdue! - a.daysOverdue!)[0];
+	if (!latest) return status;
+	const days = latest.daysOverdue!;
+	return { ...status, label: `${dollars(latest.invoiceAmountCents!)}, ${days} ${days === 1 ? 'day' : 'days'} overdue` };
+}
+
+/**
+ * What a Client owes, as "$750 owed", where it is not already said as late
+ * money. Absent for a contractor Doula, who is never told money.
+ */
+export function owedLine(client: ClientListItem): string | undefined {
+	if (client.attention === 'overdue' || !client.owedCents) return undefined;
+	return `${dollars(client.owedCents)} owed`;
 }
 
 function primaryLine(lines: readonly OpenEngagement[]): OpenEngagement | undefined {

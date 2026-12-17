@@ -41,6 +41,7 @@ export const iconManifest = [
 	'identification-card',
 	'pencil-simple',
 	'hand-heart',
+	'baby',
 	'list-checks',
 	'eraser',
 	'plus',
