@@ -1,0 +1,109 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+	RequestMovedOn,
+	askForVisit,
+	askedWhen,
+	cancelVisitRequest,
+	changeVisitRequest,
+	dayLabel,
+	dayOption,
+	loadVisitRequest,
+	orList,
+	stillAskable
+} from './visitRequest.js';
+
+// jscpd:ignore-start -- a Response stand-in, as the hub spec has
+function reply(status: number, body: unknown = {}): Response {
+	return {
+		ok: status < 400,
+		status,
+		json: () => Promise.resolve(body),
+		text: () => Promise.resolve(JSON.stringify(body))
+	} as Response;
+}
+
+// jscpd:ignore-end
+
+const input = { days: ['2026-12-22'], timesOfDay: ['morning' as const], note: '' };
+
+describe('how a day is said', () => {
+	it('keeps a calendar day on its own day whatever zone the reader is in', () => {
+		expect(dayLabel('2026-12-18')).toBe('Fri Dec 18');
+		expect(dayLabel('2027-01-01')).toBe('Fri Jan 1');
+	});
+
+	it('draws a box as weekday and date, with the month on the first box and on a first', () => {
+		expect(dayOption('2026-12-30', 0)).toEqual({ value: '2026-12-30', label: 'Wed 30', description: 'Dec' });
+		expect(dayOption('2026-12-31', 1)).toEqual({ value: '2026-12-31', label: 'Thu 31', description: undefined });
+		expect(dayOption('2027-01-01', 2)).toEqual({ value: '2027-01-01', label: 'Fri 1', description: 'Jan' });
+	});
+
+	it('lists the way a person says it', () => {
+		expect(orList([])).toBe('');
+		expect(orList(['a'])).toBe('a');
+		expect(orList(['a', 'b'])).toBe('a or b');
+		expect(orList(['a', 'b', 'c'])).toBe('a, b or c');
+	});
+
+	it('says what she asked for, with or without a time of day', () => {
+		expect(askedWhen({ days: ['2026-12-18', '2026-12-21', '2026-12-22'], timesOfDay: ['morning'] })).toBe(
+			'Fri Dec 18, Mon Dec 21 or Tue Dec 22, morning'
+		);
+		expect(askedWhen({ days: ['2026-12-18'], timesOfDay: [] })).toBe('Fri Dec 18');
+	});
+
+	it('drops a day that is no longer among the 14', () => {
+		expect(stillAskable(['2026-12-01', '2026-12-18'], ['2026-12-17', '2026-12-18'])).toEqual(['2026-12-18']);
+	});
+});
+
+describe('the requests it sends', () => {
+	it('reads her state', async () => {
+		const fetcher = vi.fn().mockResolvedValue(reply(200, { canAsk: true, askableDays: [] }));
+		await expect(loadVisitRequest(fetcher, 'e1')).resolves.toEqual({ canAsk: true, askableDays: [] });
+		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/e1/visit-request');
+	});
+
+	it('refuses a read that is refused', async () => {
+		const fetcher = vi.fn().mockResolvedValue(reply(403, { message: 'No' }));
+		await expect(loadVisitRequest(fetcher, 'e1')).rejects.toThrow('No');
+	});
+
+	it('asks with a POST and no key of its own', async () => {
+		const fetcher = vi.fn().mockResolvedValue(reply(201, { id: 'r1' }));
+		await expect(askForVisit(fetcher, 'e1', input)).resolves.toEqual({ id: 'r1' });
+		const init = fetcher.mock.calls[0]![1] as RequestInit;
+		expect(init.method).toBe('POST');
+		expect(init.headers).not.toHaveProperty('Idempotency-Key');
+		expect(JSON.parse(String(init.body))).toEqual(input);
+	});
+
+	it('keys a change, and sends the same key again until the first try settles', async () => {
+		const fetcher = vi
+			.fn()
+			.mockRejectedValueOnce(new TypeError('offline'))
+			.mockResolvedValueOnce(reply(200, { id: 'r1' }))
+			.mockResolvedValueOnce(reply(200, { id: 'r1' }));
+		await expect(changeVisitRequest(fetcher, 'e1', input)).rejects.toThrow('We could not reach the service');
+		await changeVisitRequest(fetcher, 'e1', input);
+		await changeVisitRequest(fetcher, 'e1', input);
+		const keys = fetcher.mock.calls.map((call) => (call[1] as { headers: Record<string, string> }).headers['Idempotency-Key']);
+		expect(keys[0]).toBe(keys[1]);
+		expect(keys[2]).not.toBe(keys[1]);
+	});
+
+	it('cancels with a DELETE and keeps the key through a server error', async () => {
+		const fetcher = vi.fn().mockResolvedValueOnce(reply(503, {})).mockResolvedValueOnce(reply(204));
+		await expect(cancelVisitRequest(fetcher, 'e1')).rejects.toThrow();
+		await cancelVisitRequest(fetcher, 'e1');
+		const [first, second] = fetcher.mock.calls.map((call) => call[1] as { method: string; headers: Record<string, string> });
+		expect(first!.method).toBe('DELETE');
+		expect(first!.headers['Idempotency-Key']).toBe(second!.headers['Idempotency-Key']);
+	});
+
+	it('tells a request already answered from any other refusal', async () => {
+		const moved = vi.fn().mockResolvedValue(reply(409, { code: 'VISIT_REQUEST_NOT_WAITING', message: 'That request was already answered' }));
+		await expect(cancelVisitRequest(moved, 'e1')).rejects.toBeInstanceOf(RequestMovedOn);
+		await expect(cancelVisitRequest(moved, 'e1')).rejects.toThrow('That request was already answered');
+	});
+});

@@ -23,6 +23,12 @@
 		{ value: 'no', label: 'No' }
 	];
 
+	const dayOptions = Array.from({ length: 14 }, (_, index) => ({
+		value: String(index),
+		label: `${['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed'][index % 7]} ${index + 17}`,
+		description: index === 0 ? 'Dec' : undefined
+	}));
+	let days = $state<string[]>(['1']);
 	let room = $state<string[]>(['partner']);
 	let nothing = $state<string[]>([]);
 	let roles = $state<string[]>(['doula']);
@@ -35,6 +41,11 @@
 	<section>
 		<h2>Default, with long labels</h2>
 		<CheckboxGroup legend="Who do you want in the room with you?" options={roomOptions} value={room} onChange={(next) => (room = next)} />
+	</section>
+
+	<section>
+		<h2>In a grid, for a long run of short answers</h2>
+		<CheckboxGroup legend="Which days work?" isGrid options={dayOptions} value={days} onChange={(next) => (days = next)} />
 	</section>
 
 	<section>
