@@ -23,7 +23,7 @@ describe('the Privacy Policy at /privacy (#1556)', () => {
 
 	it('says when this version takes effect, and shows the version history', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText('Last updated December 11, 2026.')).toBeVisible();
+		await expect.element(testPage.getByText('Last updated December 17, 2026.')).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Version history' })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('listitem').filter({ hasText: 'Not a material change. First version.' }))
@@ -33,6 +33,14 @@ describe('the Privacy Policy at /privacy (#1556)', () => {
 				testPage.getByRole('listitem').filter({
 					hasText:
 						'Not a material change. Says how long Feedback is kept, what erases it, and that GitHub keeps a note of each piece.'
+				})
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				testPage.getByRole('listitem').filter({
+					hasText:
+						'Not a material change. Says a person who works at a practice can add a picture of themselves, who sees it, and how it is deleted.'
 				})
 			)
 			.toBeVisible();
