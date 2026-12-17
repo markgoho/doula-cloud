@@ -55,6 +55,8 @@ const seedUnitPriceCents = 2000
 // seeds treat specially because it is the only one that cost money.
 const originPurchase = "purchase"
 
+const originConsumption = "consumption"
+
 // TestBalance_SumsLedgerRows exercises the billing package boundary AC
 // #75 calls for: a Practice's derived balance after a sequence of
 // credit_ledger rows of different origins and signs, and the coalesced
@@ -190,5 +192,62 @@ func TestGetBalanceHandler_PaginatesNewestFirst(t *testing.T) {
 	if len(second.Ledger.Items) != 1 || second.Ledger.HasMore || second.Ledger.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore=%v, cursor=%v; want 1/false/nil",
 			len(second.Ledger.Items), second.Ledger.HasMore, second.Ledger.NextCursor)
+	}
+}
+
+// seedConsumption spends one Credit from lotID on engagementID.
+func (e *env) seedConsumption(lotID, engagementID string) {
+	e.T.Helper()
+	e.Exec(`INSERT INTO credit_ledger (practice_id, origin, quantity, consumed_engagement_id, consumed_at, drawn_lot_id)
+		 VALUES ($1, 'consumption', -1, $2, now(), $3)`, e.Practice.ID, engagementID, lotID)
+}
+
+// TestGetBalanceHandler_NamesWhoseCareACreditWentTo proves a spent Credit
+// carries the Engagement and its Client's name, and a Credit that was not
+// spent on an Engagement carries neither (#3651).
+func TestGetBalanceHandler_NamesWhoseCareACreditWentTo(t *testing.T) {
+	for name, staff := range map[string][]fixture.StaffOption{
+		"an owner": {fixture.Owner()},
+		"an admin": {fixture.Admin()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t, signedInAs(staff...))
+			lot := seedLedgerRow(t, e.DB, e.Practice.ID, "signup_bonus", 3)
+			nora := e.AnotherEngagement(fixture.NewClient(fixture.ClientName("Nora")))
+			e.Exec(`UPDATE clients SET family_name = 'Achebe' WHERE id = $1`, nora.Client.ID)
+			e.seedConsumption(lot, nora.ID)
+
+			items := e.balance().Ledger.Items
+
+			if len(items) != 2 {
+				t.Fatalf("ledger = %+v, want 2 entries", items)
+			}
+			if items[0].Origin != originConsumption || items[0].EngagementID != nora.ID || items[0].ClientName != "Nora Achebe" {
+				t.Fatalf("spent entry = %+v, want consumption on %s for Nora Achebe", items[0], nora.ID)
+			}
+			if items[1].EngagementID != "" || items[1].ClientName != "" {
+				t.Fatalf("grant entry = %+v, want no Engagement and no name", items[1])
+			}
+		})
+	}
+}
+
+// TestGetBalanceHandler_ErasedClientHasNoNameAndNoLink proves an erased
+// Client's name and Engagement stay off the page while the row still
+// draws (#3651).
+func TestGetBalanceHandler_ErasedClientHasNoNameAndNoLink(t *testing.T) {
+	e := newEnv(t)
+	lot := seedLedgerRow(t, e.DB, e.Practice.ID, "signup_bonus", 3)
+	gone := e.AnotherEngagement(fixture.NewClient(fixture.ClientName("Erased Client")))
+	e.Exec(`UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id = $1`, gone.Client.ID)
+	e.seedConsumption(lot, gone.ID)
+
+	items := e.balance().Ledger.Items
+
+	if len(items) != 2 || items[0].Origin != originConsumption || items[0].Quantity != -1 {
+		t.Fatalf("ledger = %+v, want the consumption row to draw", items)
+	}
+	if items[0].EngagementID != "" || items[0].ClientName != "" {
+		t.Fatalf("erased entry = %+v, want no Engagement and no name", items[0])
 	}
 }

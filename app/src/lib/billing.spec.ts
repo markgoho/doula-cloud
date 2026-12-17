@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	creditCount,
 	formatSignedQuantity,
+	ledgerHref,
+	ledgerTitle,
 	loadBalance,
 	loadLedgerPage,
 	originLabel,
@@ -88,12 +90,34 @@ describe('originLabel', () => {
 
 	it('names the other three origins in words rather than enum values', () => {
 		expect(originLabel('purchase')).toBe('Purchase');
-		expect(originLabel('consumption')).toBe('Work started');
+		expect(originLabel('consumption')).toBe('Care started');
 		expect(originLabel('refund')).toBe('Refund');
+		expect(originLabel('forfeit')).toBe('Forfeited');
 	});
 
 	it('falls back to the raw origin, so an unknown value reads oddly rather than blank', () => {
 		expect(originLabel('something_new')).toBe('something_new');
+	});
+});
+
+describe('ledgerTitle and ledgerHref', () => {
+	const named: LedgerEntry = {
+		origin: 'consumption',
+		quantity: -1,
+		createdAt: '2026-10-02T00:00:00Z',
+		engagementId: 'eng-1',
+		clientName: 'Nora Achebe'
+	};
+	const erased: LedgerEntry = { origin: 'consumption', quantity: -1, createdAt: '2026-10-02T00:00:00Z' };
+
+	it('names whose care a spent Credit went to and opens that care', () => {
+		expect(ledgerTitle(named)).toBe('Care started, Nora Achebe');
+		expect(ledgerHref('practice-1', named)).toBe('/practices/practice-1/engagements/eng-1');
+	});
+
+	it('says what happened with no name and no link where the Client is erased', () => {
+		expect(ledgerTitle(erased)).toBe('Care started');
+		expect(ledgerHref('practice-1', erased)).toBeUndefined();
 	});
 });
 

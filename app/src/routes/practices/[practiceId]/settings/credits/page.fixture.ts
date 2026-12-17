@@ -32,7 +32,14 @@ export const data: Balance = {
 		items: [
 			{ origin: 'founding_grant', quantity: 20, createdAt: '2026-01-01T00:00:00Z' },
 			{ origin: 'purchase', quantity: 30, createdAt: '2026-02-01T00:00:00Z' },
-			{ origin: 'consumption', quantity: -8, createdAt: '2026-03-01T00:00:00Z' }
+			{
+				origin: 'consumption',
+				quantity: -1,
+				createdAt: '2026-03-02T00:00:00Z',
+				engagementId: 'engagement-1',
+				clientName: 'Anne-Marie Ochieng-Whitfield-Castellanos'
+			},
+			{ origin: 'consumption', quantity: -1, createdAt: '2026-03-01T00:00:00Z' }
 		],
 		hasMore: false
 	},

@@ -7,6 +7,8 @@
 	import {
 		formatSignedQuantity,
 		loadLedgerPage,
+		ledgerHref,
+		ledgerTitle,
 		originLabel,
 		purchaseCredits,
 		type LedgerEntry
@@ -185,8 +187,11 @@
 		{:else}
 			<ul class="history">
 				{#each ledger.items as entry, index (index)}
+					{@const href = ledgerHref(page.params.practiceId!, entry)}
 					<li bind:this={historyItems[index]} tabindex="-1">
-						<span>{originLabel(entry.origin)}</span>
+						<span class="what">
+							{#if href}<Link {href} label={originLabel(entry.origin)} ariaLabel={ledgerTitle(entry)} />{:else}<span class="plain">{originLabel(entry.origin)}</span>{/if}{#if entry.clientName}<span>{`, ${entry.clientName}`}</span>{/if}
+						</span>
 						<span class="day">{formatInstantThisYear(entry.createdAt, practiceTimeZone())}</span>
 						<span class="quantity">{formatSignedQuantity(entry.quantity)}</span>
 					</li>
@@ -244,10 +249,38 @@
 			display: grid;
 			grid-column: 1 / -1;
 			grid-template-columns: subgrid;
-			align-items: baseline;
-			padding-block: var(--space-1);
+			align-items: center;
+			min-block-size: var(--hit-target-min);
 		}
 
+
+		.what {
+			overflow-wrap: anywhere;
+		}
+
+		.what :global(a),
+		.plain {
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.what :global(a) {
+			color: inherit;
+			text-decoration: underline;
+			text-decoration-thickness: var(--link-underline-thickness);
+			text-underline-offset: var(--link-underline-offset);
+			text-decoration-color: var(--color-on-surface-variant);
+		}
+
+		.what :global(a:hover) {
+			text-decoration-thickness: var(--border-active);
+			text-decoration-color: currentcolor;
+		}
+
+		.what :global(a:focus-visible) {
+			border-radius: var(--radius-chart);
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
 
 		.day {
 			color: var(--color-on-surface-muted);
