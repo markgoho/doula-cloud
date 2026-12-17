@@ -678,14 +678,14 @@ describe('the Practice landing page', () => {
 		it('records a payment on an overdue Invoice in a drawer', async () => {
 			await choose('Anne-Marie Ochieng-Whitfield', '339 days overdue');
 
-			await testPage.getByRole('button', { name: 'Record a payment' }).click();
+			await testPage.getByRole('button', { name: 'Record payment' }).click();
 
-			await expect.element(testPage.getByRole('heading', { name: 'Record a payment' })).toBeVisible();
+			await expect.element(testPage.getByRole('heading', { name: 'Record payment' })).toBeVisible();
 		});
 
 		it('takes the Invoice off the list once its payment is recorded', async () => {
 			await choose('Anne-Marie Ochieng-Whitfield', '339 days overdue');
-			await testPage.getByRole('button', { name: 'Record a payment' }).click();
+			await testPage.getByRole('button', { name: 'Record payment' }).click();
 
 			// jscpd:ignore-start -- the record-payment form's own three acts, as its spec drives them
 			await testPage.getByRole('radio', { name: 'Check' }).click();
@@ -701,7 +701,7 @@ describe('the Practice landing page', () => {
 			await choose('Anne-Marie Ochieng-Whitfield', '339 days overdue', {}, { roles: ['doula'] });
 
 			await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
-			expect(testPage.getByRole('button', { name: 'Record a payment' }).elements()).toHaveLength(0);
+			expect(testPage.getByRole('button', { name: 'Record payment' }).elements()).toHaveLength(0);
 		});
 
 		it('says what Stripe still wants, and links to Getting paid', async () => {

@@ -183,7 +183,7 @@
 						/>
 					{:else}
 						<Text tone="variant" text={NEEDS_OWNER_OR_ADMIN} />
-						<Link href={recordHref(clientId, '#details')} label="Back to the record" />
+						<Link href={recordHref(clientId, '#details')} label="Back to the Client's record" />
 					{/if}
 				</stack-l>
 			{:else}

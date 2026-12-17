@@ -207,10 +207,10 @@ describe('who is covering', () => {
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 		await expect
 			.element(testPage.getByRole('alert').first())
-			.toHaveTextContent("Choose who is covering Wilhelmina Featherstonehaugh-Ravenscroft's birth, or Nobody yet");
+			.toHaveTextContent("Choose who is covering Wilhelmina Featherstonehaugh-Ravenscroft's birth, or Nobody on call");
 		expect(goto).not.toHaveBeenCalled();
 
-		await testPage.getByRole('radio', { name: 'Nobody yet' }).click();
+		await testPage.getByRole('radio', { name: 'Nobody on call' }).click();
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
 		expect(draft.answers.cover).toEqual({ 'engagement-1': 'nobody' });
@@ -494,7 +494,7 @@ describe('a Practice of one Doula (#3127)', () => {
 		at('/check', { session: soloDoula });
 		render(Check);
 
-		await expect.element(testPage.getByText('Nobody yet. No other Doula is on these births.')).toBeVisible();
+		await expect.element(testPage.getByText('Nobody on call. No other Doula is on these births.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Record it on 2 births' })).toBeVisible();
 		await expect.element(testPage.getByRole('navigation', { name: 'Recording a time you cannot be reached' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText(/steps completed/)).not.toBeInTheDocument();

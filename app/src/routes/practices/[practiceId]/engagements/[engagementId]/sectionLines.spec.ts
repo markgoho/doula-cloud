@@ -97,13 +97,13 @@ describe('onCallLine', () => {
 	const base: OnCallInput = { isUnread: false, isEnded: false, isPostpartum: false, hasDoula: true, isDoulaWanted: true };
 
 	it.each([
-		['Nobody tonight, which needs someone to act', { ...base, tonight: { isNobody: true, holders: [] } }, { words: 'Nobody tonight', label: 'nobody tonight', tone: 'warning' }],
-		['Nobody now, with a time a Doula cannot be reached open', { ...base, tonight: { isNobody: true, holders: [] }, nobodyWhen: 'now' as const }, { words: 'Nobody on call now', label: 'nobody on call now', tone: 'warning' }],
+		['Nobody tonight, which needs someone to act', { ...base, tonight: { isNobody: true, holders: [] } }, { words: 'Nobody on call tonight', label: 'nobody on call tonight', tone: 'warning' }],
+		['Nobody now, with a time a Doula cannot be reached open', { ...base, tonight: { isNobody: true, holders: [] }, nobodyWhen: 'now' as const }, { words: 'Nobody on call', label: 'nobody on call now', tone: 'warning' }],
 		['one holder', { ...base, tonight: { isNobody: false, holders: ['Priya Raman'] } }, { words: 'Priya Raman tonight' }],
 		['two holders', { ...base, tonight: { isNobody: false, holders: ['Priya Raman', 'Bethany Kroll'] } }, { words: 'Priya Raman and Bethany Kroll tonight' }],
-		['no Doula on intake or active work, which needs someone to act', { ...base, hasDoula: false }, { words: 'Nobody yet', label: 'no Doula on this work', tone: 'warning' }],
-		['no Doula where none is wanted (completed or erased)', { ...base, hasDoula: false, isDoulaWanted: false }, { words: 'Nobody yet' }],
-		['no Doula on postpartum work still open', { ...base, hasDoula: false, isEnded: true, isPostpartum: true }, { words: 'Nobody yet', label: 'no Doula on this work', tone: 'warning' }],
+		['no Doula on intake or active work, which needs someone to act', { ...base, hasDoula: false }, { words: 'No Doula', label: 'no Doula on this work', tone: 'warning' }],
+		['no Doula where none is wanted (completed or erased)', { ...base, hasDoula: false, isDoulaWanted: false }, { words: 'No Doula' }],
+		['no Doula on postpartum work still open', { ...base, hasDoula: false, isEnded: true, isPostpartum: true }, { words: 'No Doula', label: 'no Doula on this work', tone: 'warning' }],
 		['days not begun', { ...base, startsOn: 'Dec 7' }, { words: 'Starts Dec 7' }],
 		['a Doula and no days', base, { words: 'No on-call days' }],
 		['a read that was refused', { ...base, isUnread: true }, failed],

@@ -92,7 +92,7 @@
 			text="No Clients yet. Invite your first Doula, or add a Client yourself and the hub fills in."
 		/>
 		<cluster-l space="var(--space-3)">
-			<Button label="Invite a doula" onClick={noop} />
+			<Button label="Invite a Staff member" onClick={noop} />
 			<Button label="Add a Client" variant="secondary" onClick={noop} />
 		</cluster-l>
 	</stack-l>

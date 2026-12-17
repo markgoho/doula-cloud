@@ -540,7 +540,7 @@
 	// Payment it is about. The forms are RecordPaymentForm, RefundPaymentForm
 	// and ReversePaymentForm; the first two are shared with a Doula's fee.
 	type Act = { kind: 'record' | 'refund' | 'reverse'; invoiceId: string; paymentId?: string };
-	const actLabels = { record: 'Record a payment', refund: 'Refund payment', reverse: 'Reverse this payment' } as const;
+	const actLabels = { record: 'Record payment', refund: 'Refund payment', reverse: 'Reverse this payment' } as const;
 	let act = $state<Act | undefined>();
 	const actingInvoice = $derived(invoices.find((invoice) => invoice.id === act?.invoiceId));
 	$effect(() => {
@@ -901,7 +901,7 @@
 		{#key `${act.kind}-${act.invoiceId}`}
 			{#if act.kind === 'record'}
 				<RecordPaymentForm
-					label="Record a payment"
+					label="Record payment"
 					amountCents={actingInvoice.amountCents}
 					dateLabel="Date received"
 					dateMissingMessage="Enter the date the payment was received"

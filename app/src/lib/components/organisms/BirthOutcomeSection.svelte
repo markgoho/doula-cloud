@@ -412,7 +412,7 @@
 
 	{#if isReopenFirstShown && onReopen !== undefined}
 		<Notice variant="info" message={OUTCOME_KEPT_ON_COMPLETED} isFocusedOnAppear />
-		<Button label="Go to Reopen (correction)" variant="link" onClick={onReopen} />
+		<Button label="Go to Reopen care" variant="link" onClick={onReopen} />
 	{/if}
 </stack-l>
 

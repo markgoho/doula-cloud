@@ -36,9 +36,9 @@
 	let isOpen = $state(true);
 
 	const people = [
-		{ first: 'Bethany', last: 'Kroll', fact: 'Free all 7 days', action: 'Put on call' },
-		{ first: 'Marisol', last: 'Terrazas', fact: '1 other birth that week', action: 'Put on call' },
-		{ first: 'Persephone', last: 'Adeyemi-Wollstonecraft', fact: 'Free all 7 days', action: 'Put on call' },
+		{ first: 'Bethany', last: 'Kroll', fact: 'Free all 7 days', action: 'Add' },
+		{ first: 'Marisol', last: 'Terrazas', fact: '1 other birth that week', action: 'Add' },
+		{ first: 'Persephone', last: 'Adeyemi-Wollstonecraft', fact: 'Free all 7 days', action: 'Add' },
 		{ first: 'Lena', last: 'Vasquez', fact: 'Contractor', action: 'Send an Offer' }
 	];
 </script>
@@ -83,7 +83,7 @@
 						<TextInput {id} {describedBy} {invalid} type="email" value="" onInput={() => {}} />
 					{/snippet}
 				</LabeledField>
-				<div><Button label="Send the Offer" /></div>
+				<div><Button label="Send Offer" /></div>
 			</Drawer>
 		{:else}
 			<!--

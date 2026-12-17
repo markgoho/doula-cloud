@@ -28,10 +28,10 @@
 			heading: 'Care',
 			status: 'Active',
 			act: endCare,
-			gist: { text: 'Nobody on call now', tone: 'attention' },
+			gist: { text: 'Nobody on call', tone: 'attention' },
 			rows: [
 				{ name: 'Visits', icon: 'calendar-blank', href: '#visits', value: 'Sun Dec 20' },
-				{ name: 'On call', icon: 'phone-call', href: '#on-call', value: 'Nobody on call now', tone: 'attention' },
+				{ name: 'On call', icon: 'phone-call', href: '#on-call', value: 'Nobody on call', tone: 'attention' },
 				{ name: 'Birth Plan', icon: 'clipboard-text', href: '#birth-plan', value: '13 of 15' },
 				{ name: 'Care Plan', icon: 'notebook', href: '#care-plan' },
 				{ name: 'Birth outcome', icon: 'bookmark-simple', href: '#birth-outcome' },

@@ -211,7 +211,7 @@ describe('the join page', () => {
 			.toBeVisible();
 		await expect.element(continueButton()).not.toBeInTheDocument();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Back to the record' }))
+			.element(testPage.getByRole('link', { name: 'Back to the Client\'s record' }))
 			.toHaveAttribute('href', `${recordHref}#details`);
 	});
 

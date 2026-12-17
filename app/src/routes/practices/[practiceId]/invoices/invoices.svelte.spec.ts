@@ -106,7 +106,7 @@ describe('the chosen Invoice', () => {
 			'href',
 			`/practices/${practiceId}/engagements/eng-2#invoice-inv-2`
 		);
-		await expect.element(testPage.getByRole('button', { name: 'Record a payment' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
 	});
 
 	it('opens on the first Invoice there is when the address names one that is gone', async () => {
@@ -121,7 +121,7 @@ describe('the chosen Invoice', () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('article', { name: 'Invoice DC-0101' })).toHaveTextContent('Payment on its way');
-		await expect.element(testPage.getByRole('button', { name: 'Record a payment' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
 	});
 
 	it('says a closed Invoice with its state', async () => {
@@ -137,7 +137,7 @@ describe('recording a payment', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ id: 'payment-1' }));
 		const { onRetry } = await setup();
 
-		await testPage.getByRole('button', { name: 'Record a payment' }).click();
+		await testPage.getByRole('button', { name: 'Record payment' }).click();
 		await testPage.getByRole('radio', { name: 'Check' }).click();
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 		await testPage.getByRole('button', { name: 'Confirm and record' }).click();
@@ -153,7 +153,7 @@ describe('recording a payment', () => {
 		at('', ['doula']);
 		await setup();
 
-		await expect.element(testPage.getByRole('button', { name: 'Record a payment' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Payer payments' })).not.toBeInTheDocument();
 	});

@@ -137,7 +137,7 @@ test('A solo Owner who is a contractor Doula is named on the Start new work form
 	await enterPractice(context, page, headers, practiceId);
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 
-	await expect(page.getByText('No Doula yet', { exact: true }).last()).toBeVisible();
+	await expect(page.getByText('No Doula', { exact: true }).last()).toBeVisible();
 	await page.getByRole('button', { name: 'Add a Doula' }).click();
 	await page.getByRole('button', { name: 'Add me' }).click();
 
@@ -151,7 +151,7 @@ test('A solo Owner who is a contractor Doula is named on the Start new work form
 	await page.reload();
 	await expect(page.getByRole('listitem').filter({ hasText: 'Doula added' }).filter({ hasText: 'Jamie Owner' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add me' })).toHaveCount(0);
-	await expect(page.getByText('No Doula yet', { exact: true })).toHaveCount(0);
+	await expect(page.getByText('No Doula', { exact: true })).toHaveCount(0);
 
 	// The Start new work form, for a second Client: she is the only Doula at
 	// the Practice, so her option is there and is selected when the form
@@ -183,7 +183,7 @@ test('A solo Owner who is a contractor Doula is named on the Start new work form
 	);
 	await openSection(page, 'Activity');
 	await expect(page.getByRole('listitem').filter({ hasText: 'Doula added' }).filter({ hasText: 'Jamie Owner' })).toBeVisible();
-	await expect(page.getByText('No Doula yet', { exact: true })).toHaveCount(0);
+	await expect(page.getByText('No Doula', { exact: true })).toHaveCount(0);
 });
 
 // #1598: the path that is not an Offer. A solo Owner (Owner, Admin and
@@ -210,7 +210,7 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	await enterPractice(context, page, headers, practiceId);
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 
-	await expect(page.getByText('No Doula yet', { exact: true }).last()).toBeVisible();
+	await expect(page.getByText('No Doula', { exact: true }).last()).toBeVisible();
 	await openSection(page, 'Offers');
 	// #2004: the form opens only when asked.
 	await page.getByRole('button', { name: 'Offer this work' }).click();
@@ -224,7 +224,7 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 
 	await expect(page.getByText('You are on this work.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add me' })).toHaveCount(0);
-	await expect(page.getByText('No Doula yet', { exact: true })).toHaveCount(0);
+	await expect(page.getByText('No Doula', { exact: true })).toHaveCount(0);
 	await openSection(page, 'Activity');
 	// The audit trail: the entry's title, and the Doula it added as its value (#3624).
 	await expect(page.getByRole('listitem').filter({ hasText: 'Doula added' }).filter({ hasText: 'Jamie Owner' })).toBeVisible();
@@ -233,5 +233,5 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	await page.reload();
 	await expect(page.getByRole('listitem').filter({ hasText: 'Doula added' }).filter({ hasText: 'Jamie Owner' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add me' })).toHaveCount(0);
-	await expect(page.getByText('No Doula yet', { exact: true })).toHaveCount(0);
+	await expect(page.getByText('No Doula', { exact: true })).toHaveCount(0);
 });

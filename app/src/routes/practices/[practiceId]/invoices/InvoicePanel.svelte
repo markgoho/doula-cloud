@@ -152,7 +152,7 @@
 
 	<cluster-l space="var(--space-related)">
 		{#if canRecordNow}
-			<Button label="Record a payment" onClick={() => (isRecording = true)} />
+			<Button label="Record payment" onClick={() => (isRecording = true)} />
 		{/if}
 		<Link href={recordHref} label="Open record" variant="outline" />
 	</cluster-l>
@@ -184,13 +184,13 @@
 
 <Drawer
 	bind:open={() => isRecording, (value) => (isRecording = value)}
-	heading="Record a payment"
+	heading="Record payment"
 	description="{invoice.clientName}, {formatAmount(invoice.amountCents)}"
 	initialFocus="first-field"
 >
 	{#if isRecording}
 		<RecordPaymentForm
-			label="Record a payment"
+			label="Record payment"
 			amountCents={invoice.amountCents}
 			dateLabel="Date received"
 			dateMissingMessage="Enter the date the payment was received"

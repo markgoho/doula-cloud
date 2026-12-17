@@ -239,7 +239,7 @@ export type WhoIsOn = Pick<EngagementSummary, 'doulas' | 'canAttachSelf'>;
  * The summary row that says who is on an Engagement, or `undefined`
  * where there is nothing true to say: a completed Engagement holds no
  * Attachment (completion ends each one), so it names the Doulas whose
- * Attachments ended with the work (#2755), and "No Doula yet" promises a
+ * Attachments ended with the work (#2755), and "No Doula" promises a
  * Doula that a completed Engagement will not get. The words are
  * engagementRequest.ts's own, so the Start work form (#1596), the Clients
  * list (#1597) and this row say one thing.
@@ -334,9 +334,9 @@ export function takeOffWords(doula: AttachedDoula, isSelf: boolean): { title: st
 		open = ` ${doula.name} still has ${doula.openVisits} Visits that haven't happened yet. They stay with ${doula.name} until you reassign them.`;
 	}
 	return {
-		title: `Take ${doula.name} off this work?`,
-		consequence: `${isSelf ? '' : `We will email ${doula.name} to say so.`}${open}`.trim() || `${doula.name} can be put back on later.`,
-		confirm: `Take ${doula.name} off`
+		title: `Remove ${doula.name} from this work?`,
+		consequence: `${isSelf ? '' : `We will email ${doula.name} to say so.`}${open}`.trim() || `${doula.name} can be added back later.`,
+		confirm: `Remove ${doula.name}`
 	};
 }
 
@@ -350,7 +350,7 @@ export function takenOffMessage(doula: AttachedDoula, isSelf: boolean): string {
 	} else if (doula.openVisits > 1) {
 		left = ` ${doula.openVisits} Visits that haven't happened yet are still ${doula.name}'s. Reassign each one under Visits.`;
 	}
-	return `${doula.name} is off this work.${isSelf ? '' : ` We emailed ${doula.name} to say so.`}${left}`;
+	return `${doula.name} is removed from this work.${isSelf ? '' : ` We emailed ${doula.name} to say so.`}${left}`;
 }
 
 /** What the hub says to "End care" while no birth outcome is
@@ -407,7 +407,7 @@ export interface Visit {
 
 /** What Staff screens say beside a booked Visit whose Doula was taken off
  * its Engagement (#2596). */
-export const NO_LONGER_ON_THIS_ENGAGEMENT = 'No longer on this work';
+export const NO_LONGER_ON_THIS_ENGAGEMENT = 'Removed';
 
 /** A Visit's Doula as a Staff list names her: her name, and the flag where
  * she is no longer on the Engagement. */

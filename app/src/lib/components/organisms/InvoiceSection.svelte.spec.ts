@@ -833,7 +833,7 @@ describe('InvoiceSection.svelte', () => {
 			await page.getByRole('radio', { name: 'Check' }).click();
 			await page.getByLabelText('Date received').fill('2026-01-02');
 			await page.getByRole('button', { name: 'Continue' }).click();
-			await page.getByLabelText('Record a payment').getByRole('button', { name: 'Change' }).click();
+			await page.getByLabelText('Record payment').getByRole('button', { name: 'Change' }).click();
 
 			await expect.element(page.getByLabelText('Date received')).toHaveValue('2026-01-02');
 		});
@@ -1456,7 +1456,7 @@ describe('InvoiceSection.svelte', () => {
 			await page.getByRole('button', { name: 'Cancel' }).click();
 
 			await page.getByRole('button', { name: 'Record payment' }).click();
-			await expect.element(page.getByRole('dialog', { name: 'Record a payment' })).toBeVisible();
+			await expect.element(page.getByRole('dialog', { name: 'Record payment' })).toBeVisible();
 			await page.getByRole('button', { name: 'Cancel' }).click();
 			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 		});
@@ -1466,7 +1466,7 @@ describe('InvoiceSection.svelte', () => {
 			const opener = page.getByRole('button', { name: 'Record payment' });
 
 			await opener.click();
-			await expect.element(page.getByRole('dialog', { name: 'Record a payment' })).toBeVisible();
+			await expect.element(page.getByRole('dialog', { name: 'Record payment' })).toBeVisible();
 			await userEvent.keyboard('{Escape}');
 
 			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
@@ -1593,11 +1593,11 @@ describe('InvoiceSection.svelte when the Invoices are read again under an open f
 	it('closes the record-payment form when its Invoice is no longer listed', async () => {
 		const { rerender } = await setup({ invoices: [invoiceOpen], isOwnerOrAdmin: true });
 		await page.getByRole('button', { name: 'Record payment' }).click();
-		await expect.element(page.getByRole('dialog', { name: 'Record a payment' })).toBeVisible();
+		await expect.element(page.getByRole('dialog', { name: 'Record payment' })).toBeVisible();
 
 		await rerender({ invoices: [] });
 
-		await expect.element(page.getByRole('dialog', { name: 'Record a payment' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('dialog', { name: 'Record payment' })).not.toBeInTheDocument();
 	});
 
 	it('closes the reverse-payment form when its Invoice is no longer listed', async () => {

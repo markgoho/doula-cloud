@@ -234,7 +234,7 @@ describe('a question a Change on her record opened', () => {
 	const setupPhone = setupFor(phoneFixture, PhonePage);
 	const fromRecord = `?${RECORD_QUERY}`;
 
-	it('is a journey of one, with Back to the record and a Save', async () => {
+	it('is a journey of one, with Back to the Client\'s record and a Save', async () => {
 		await setup({ search: fromRecord });
 
 		await expect
@@ -425,7 +425,7 @@ describe('the date of birth', () => {
 		await expect.element(testPage.getByLabelText('Year')).toHaveValue('1988');
 	});
 
-	it('sends Back to the record from the first question of the run', async () => {
+	it('sends Back to the Client\'s record from the first question of the run', async () => {
 		clientDetails.read.set({ ...wholeRun, preferredName: 'Annie' });
 		await setup();
 

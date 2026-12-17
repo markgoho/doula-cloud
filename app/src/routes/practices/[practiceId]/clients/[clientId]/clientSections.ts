@@ -127,7 +127,7 @@ export function careCard(piece: RecordEngagement, zone: string, options: { isDou
 	const isBirthAhead = piece.kind === 'birth' && !piece.birthOutcome && piece.dueDate !== undefined;
 	const facts: CareFact[] = [];
 	if (options.isDoulaShown) {
-		facts.push({ label: 'Doula', icon: 'hand-heart', value: joinList((piece.doulas ?? []).map((doula) => doula.name)) || 'No Doula yet' });
+		facts.push({ label: 'Doula', icon: 'hand-heart', value: joinList((piece.doulas ?? []).map((doula) => doula.name)) || 'No Doula' });
 	}
 	facts.push({ label: 'Next Visit', icon: 'calendar-blank', value: visitWords(piece, zone, now) }, contractFact(piece, zone));
 	const owed = owedWords(piece, zone);

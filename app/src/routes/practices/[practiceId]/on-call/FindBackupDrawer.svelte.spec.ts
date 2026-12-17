@@ -40,18 +40,18 @@ describe('the Find a backup drawer', () => {
 		const fetcher = vi.fn<Fetcher>();
 		await setup(fetcher);
 
-		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
 		await expect.element(page.getByText('Enter an email address')).toBeVisible();
 		await expect.element(page.getByText('Enter a fee')).toBeVisible();
 		await expect.element(page.getByText('Enter an area')).toBeVisible();
 
 		await page.getByLabelText('Fee for each birth').fill('0');
-		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
 		await expect.element(page.getByText('Enter a fee greater than zero')).toBeVisible();
 
 		await page.getByRole('checkbox', { name: 'Millie Boyd, due Jan 4' }).click();
 		await page.getByRole('checkbox', { name: 'Tessa Moreau, due Jan 29' }).click();
-		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
 		await expect.element(page.getByText('Choose a birth')).toBeVisible();
 		expect(fetcher).not.toHaveBeenCalled();
 	});
@@ -61,7 +61,7 @@ describe('the Find a backup drawer', () => {
 		const { onDone } = await setup(fetcher);
 
 		await fill();
-		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
 
 		await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce());
 		expect(fetcher).toHaveBeenCalledTimes(2);
@@ -79,7 +79,7 @@ describe('the Find a backup drawer', () => {
 		const { onDone } = await setup(fetcher);
 
 		await fill();
-		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent(/Sent for Tessa Moreau\. Not sent for Millie Boyd \(.+\)\./);
 		await expect.element(page.getByRole('checkbox', { name: 'Tessa Moreau, due Jan 29' })).not.toBeInTheDocument();
@@ -95,7 +95,7 @@ describe('the Find a backup drawer', () => {
 		await setup(vi.fn<Fetcher>(async () => refused()));
 
 		await fill();
-		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent(/None were sent\. Not sent for Millie Boyd .+; Tessa Moreau/);
 	});

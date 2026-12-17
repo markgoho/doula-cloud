@@ -36,7 +36,7 @@ const TITLES: Record<string, string> = {
 	due_date_changed: 'Due date changed',
 	birth_outcome_recorded: 'Birth recorded',
 	doula_attached: 'Doula added',
-	doula_taken_off: 'Doula taken off',
+	doula_taken_off: 'Doula removed',
 
 	contract_created: 'Contract drafted',
 	contract_sent: 'Contract sent',

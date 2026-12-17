@@ -13,10 +13,10 @@ const panels: Panel[] = [
 		status: 'Active',
 		statusId: 'care-status',
 		act,
-		gist: { text: 'Nobody tonight', tone: 'attention' },
+		gist: { text: 'Nobody on call tonight', tone: 'attention' },
 		rows: [
 			{ name: 'Visits', icon: 'calendar-blank', href: '#visits', value: 'Dec 20' },
-			{ name: 'On call', icon: 'phone-call', href: '#on-call', value: 'Nobody tonight', tone: 'attention' },
+			{ name: 'On call', icon: 'phone-call', href: '#on-call', value: 'Nobody on call tonight', tone: 'attention' },
 			{ name: 'Birth Plan', icon: 'clipboard-text', href: '#birth-plan' }
 		]
 	},
@@ -72,7 +72,7 @@ describe('RecordPanels', () => {
 		const { container } = await setupWide({ panels });
 
 		const summaries = [...container.querySelectorAll('summary')].map((summary) => summary.textContent?.replaceAll(/\s+/g, ' ').trim());
-		expect(summaries).toEqual(['Care Nobody tonight', 'Billing $750.00 overdue', 'Doulas Priya Raman']);
+		expect(summaries).toEqual(['Care Nobody on call tonight', 'Billing $750.00 overdue', 'Doulas Priya Raman']);
 	});
 
 	it('draws a panel with no line of its own as its name alone', async () => {

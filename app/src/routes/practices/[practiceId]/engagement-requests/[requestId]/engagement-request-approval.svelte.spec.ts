@@ -165,13 +165,13 @@ describe('the approval screen', () => {
 
 		await expect.element(testPage.getByText('Doula', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Marguerite Throckmorton-Balasubramanian')).toBeVisible();
-		await expect.element(testPage.getByText('No Doula yet')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('No Doula')).not.toBeInTheDocument();
 	});
 
-	it('says "No Doula yet" for a Request that names nobody', async () => {
+	it('says "No Doula" for a Request that names nobody', async () => {
 		await setup({ detail: { ...baseDetail, doulaStaffId: undefined, doulaName: undefined } });
 
-		await expect.element(testPage.getByText('No Doula yet')).toBeVisible();
+		await expect.element(testPage.getByText('No Doula')).toBeVisible();
 	});
 
 	it('draws no control that amends the kind, the due date or the Doula', async () => {

@@ -100,7 +100,7 @@
 </script>
 
 {#snippet actions()}
-	<Button label="New invoice" icon="plus" />
+	<Button label="Create Invoice" icon="plus" />
 {/snippet}
 
 {#snippet list()}

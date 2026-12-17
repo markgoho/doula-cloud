@@ -302,7 +302,7 @@ describe('the Engagement Request screen', () => {
 	it('refuses a submit with no kind chosen, client-side, before any request', async () => {
 		await setup();
 
-		await testPage.getByLabelText('No Doula yet').click();
+		await testPage.getByLabelText('No Doula').click();
 		await testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` }).click();
 
 		await expect
@@ -352,11 +352,11 @@ describe('the Engagement Request screen', () => {
 		await setup();
 
 		await testPage.getByLabelText('Postpartum').click();
-		await testPage.getByLabelText('No Doula yet').click();
+		await testPage.getByLabelText('No Doula').click();
 		await testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` }).click();
 
 		await expect.poll(() => goto.mock.calls.length).toBeGreaterThan(0);
-		// "No Doula yet" travels as no doulaStaffId at all, which the BFF reads
+		// "No Doula" travels as no doulaStaffId at all, which the BFF reads
 		// as nobody named.
 		expect(postedBody()).toStrictEqual({ kind: 'postpartum', dueDate: '', note: '' });
 	});
@@ -438,7 +438,7 @@ describe('the Engagement Request screen', () => {
 			await setup({ roles: ['owner'], balance, requestStatus: 402 });
 
 			await chooseBirthDueMarch();
-			await testPage.getByLabelText('No Doula yet').click();
+			await testPage.getByLabelText('No Doula').click();
 			await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
 			await expectFocusedRefusal(creditRefusal, `/practices/${practiceId}/settings/credits`);
@@ -483,7 +483,7 @@ describe('the Engagement Request screen', () => {
 		await setup({ requestOutcome: 'a pending request for this client and kind already exists', requestStatus: 409 });
 
 		await chooseBirthDueMarch();
-		await testPage.getByLabelText('No Doula yet').click();
+		await testPage.getByLabelText('No Doula').click();
 		await testPage.getByRole('button', { name: `Ask to start new work with ${clientName}` }).click();
 
 		await expect
@@ -520,7 +520,7 @@ describe('the Engagement Request screen', () => {
 
 			await expect.element(testPage.getByRole('group', { name: 'Who is the Doula?' })).toBeVisible();
 			await expect.element(testPage.getByLabelText(selfLabel)).toBeChecked();
-			await expect.element(testPage.getByLabelText('No Doula yet')).not.toBeChecked();
+			await expect.element(testPage.getByLabelText('No Doula')).not.toBeChecked();
 		});
 
 		it('sends the solo Owner herself with no press on the question', async () => {
@@ -537,24 +537,24 @@ describe('the Engagement Request screen', () => {
 			expect(postedBody().doulaStaffId).toBe(self.staffId);
 		});
 
-		it('lets the only Doula say No Doula yet in one press', async () => {
+		it('lets the only Doula say No Doula in one press', async () => {
 			await setup({ roles: ['owner', 'admin', 'doula'], doulas: soloRoster });
 
 			await testPage.getByLabelText('Postpartum').click();
-			await testPage.getByLabelText('No Doula yet').click();
+			await testPage.getByLabelText('No Doula').click();
 			await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
 			await expect.poll(() => goto.mock.calls.length).toBeGreaterThan(0);
 			expect(postedBody().doulaStaffId).toBeUndefined();
 		});
 
-		it('lists every Doula the BFF answers for an Owner, herself first and No Doula yet last, with nothing selected', async () => {
+		it('lists every Doula the BFF answers for an Owner, herself first and No Doula last, with nothing selected', async () => {
 			await setup({ roles: ['owner', 'admin', 'doula'], doulas: teamRoster });
 
 			const group = testPage.getByRole('group', { name: 'Who is the Doula?' });
 			const radios = group.getByRole('radio');
 			await expect.element(radios.first()).toHaveAccessibleName(selfLabel);
-			await expect.element(radios.last()).toHaveAccessibleName('No Doula yet');
+			await expect.element(radios.last()).toHaveAccessibleName('No Doula');
 			expect(radios.elements()).toHaveLength(teamRoster.items.length + 1);
 			for (const radio of radios.elements()) {
 				expect((radio as HTMLInputElement).checked).toBe(false);
@@ -563,15 +563,15 @@ describe('the Engagement Request screen', () => {
 			await expect.element(group.getByLabelText('Hana Kim', { exact: true })).toBeVisible();
 		});
 
-		// #2034: past seven Doulas, a select with her and No Doula yet first.
-		it('asks with a select past seven Doulas, herself and No Doula yet first, with nothing selected', async () => {
+		// #2034: past seven Doulas, a select with her and No Doula first.
+		it('asks with a select past seven Doulas, herself and No Doula first, with nothing selected', async () => {
 			await setup({ roles: ['owner', 'admin', 'doula'], doulas: agencyRoster });
 
 			const select = testPage.getByRole('combobox', { name: 'Who is the Doula?' });
 			await expect.element(select).toBeVisible();
 			await expect.element(select).toHaveValue('');
 			const labels = [...(select.element() as HTMLSelectElement).options].map((option) => option.label);
-			expect(labels.slice(0, 3)).toEqual(['Choose a Doula', selfLabel, 'No Doula yet']);
+			expect(labels.slice(0, 3)).toEqual(['Choose a Doula', selfLabel, 'No Doula']);
 			expect(labels).toHaveLength(agencyRoster.items.length + 2);
 			expect(testPage.getByRole('radio', { name: selfLabel }).elements()).toHaveLength(0);
 		});
@@ -584,11 +584,11 @@ describe('the Engagement Request screen', () => {
 
 			// GOV.UK's two places: the summary link, and the question itself.
 			await expect
-				.element(testPage.getByRole('link', { name: 'Select who the Doula is, or select No Doula yet' }))
+				.element(testPage.getByRole('link', { name: 'Select who the Doula is, or select No Doula' }))
 				.toHaveAttribute('href', '#engagement-request-doula');
 			await expect
 				.element(testPage.getByRole('alert').last())
-				.toHaveTextContent('Select who the Doula is, or select No Doula yet');
+				.toHaveTextContent('Select who the Doula is, or select No Doula');
 			expect(apiFetchWithSession).not.toHaveBeenCalledWith(
 				expect.stringContaining('/engagement-requests'),
 				expect.anything()
@@ -606,21 +606,21 @@ describe('the Engagement Request screen', () => {
 			expect(postedBody().doulaStaffId).toBe('staff-7');
 		});
 
-		it('offers a plain Doula herself and No Doula yet, and nobody else, with nothing selected', async () => {
+		it('offers a plain Doula herself and No Doula, and nobody else, with nothing selected', async () => {
 			await setup({ roles: ['doula'] });
 
 			const radios = testPage.getByRole('group', { name: 'Who is the Doula?' }).getByRole('radio');
 			expect(radios.elements()).toHaveLength(2);
 			await expect.element(testPage.getByLabelText(selfLabel)).not.toBeChecked();
-			await expect.element(testPage.getByLabelText('No Doula yet')).not.toBeChecked();
+			await expect.element(testPage.getByLabelText('No Doula')).not.toBeChecked();
 		});
 
-		it('offers No Doula yet alone at a Practice with nobody to name', async () => {
+		it('offers No Doula alone at a Practice with nobody to name', async () => {
 			await setup({ roles: ['owner'], doulas: { items: [], callerIsOnlyDoula: false } });
 
 			const radios = testPage.getByRole('group', { name: 'Who is the Doula?' }).getByRole('radio');
 			expect(radios.elements()).toHaveLength(1);
-			await expect.element(testPage.getByLabelText('No Doula yet')).not.toBeChecked();
+			await expect.element(testPage.getByLabelText('No Doula')).not.toBeChecked();
 		});
 
 		it('puts a refusal the endpoint names on doulaStaffId against the question', async () => {
@@ -631,7 +631,7 @@ describe('the Engagement Request screen', () => {
 				requestOutcome: {
 					code: 'INVALID_ARGUMENT',
 					message: 'the named staff member cannot be the Doula on this request: contractor',
-					details: { doulaStaffId: 'Select an employee Doula, or select No Doula yet.' }
+					details: { doulaStaffId: 'Select an employee Doula, or select No Doula.' }
 				}
 			});
 
@@ -640,7 +640,7 @@ describe('the Engagement Request screen', () => {
 			await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
 
 			await expect
-				.element(testPage.getByRole('link', { name: 'Select an employee Doula, or select No Doula yet.' }))
+				.element(testPage.getByRole('link', { name: 'Select an employee Doula, or select No Doula.' }))
 				.toHaveAttribute('href', '#engagement-request-doula-staff-1');
 			expect(goto).not.toHaveBeenCalled();
 		});
