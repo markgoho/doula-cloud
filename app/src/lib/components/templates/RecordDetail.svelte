@@ -497,7 +497,15 @@
 								<Heading level={1} variant="page" text={title} />
 							{/if}
 						{/snippet}
-						{#if lead}
+						{#if lead && actions && !underTitle}
+							<div class="with-lead">
+								<span class="lead">{@render lead()}</span>
+								<div class="title-inline">
+									<Heading level={1} variant="page" text={title} />
+									<span class="inline-acts">{@render actions()}</span>
+								</div>
+							</div>
+						{:else if lead}
 							<div class="with-lead">
 								<span class="lead">{@render lead()}</span>
 								{@render name()}
@@ -505,7 +513,7 @@
 						{:else}
 							{@render name()}
 						{/if}
-						{#if actions}
+						{#if actions && !(lead && !underTitle)}
 							<cluster-l space="var(--space-2)" align="center">{@render actions()}</cluster-l>
 						{/if}
 					</cluster-l>
@@ -1040,7 +1048,6 @@
 
 			.pending-facts :global(.pending-words) {
 				flex-flow: row wrap;
-				justify-content: space-between;
 				column-gap: var(--space-4);
 			}
 
@@ -1187,6 +1194,23 @@
 			min-inline-size: 0;
 		}
 
+		.title-inline {
+			min-inline-size: 0;
+		}
+
+		.title-inline :global(h1) {
+			display: inline;
+			margin-inline-end: var(--space-3);
+		}
+
+		.inline-acts {
+			display: inline-flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-2);
+			vertical-align: middle;
+		}
+
 		.lead {
 			display: inline-flex;
 			flex: none;
@@ -1264,7 +1288,6 @@
 			display: flex;
 			flex-wrap: wrap;
 			align-items: baseline;
-			justify-content: space-between;
 			gap: var(--space-1) var(--space-4);
 		}
 

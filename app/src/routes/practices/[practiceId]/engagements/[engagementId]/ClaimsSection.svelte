@@ -240,7 +240,6 @@
 		}
 
 		.figure {
-			margin-inline-start: auto;
 			font-variant-numeric: tabular-nums;
 			font-weight: var(--font-weight-semibold);
 		}

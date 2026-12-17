@@ -58,7 +58,7 @@
 
 		.facts {
 			display: grid;
-			flex: 1 1 13rem;
+			flex: 0 1 auto;
 			align-content: start;
 			gap: var(--space-1);
 			min-inline-size: 0;

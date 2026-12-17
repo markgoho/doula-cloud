@@ -232,11 +232,8 @@
 		}
 
 		.document > header {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: baseline;
-			justify-content: space-between;
-			gap: var(--space-2) var(--space-4);
+			display: grid;
+			gap: var(--space-1);
 		}
 
 		.client {
@@ -250,9 +247,8 @@
 		}
 
 		.line {
-			display: flex;
-			justify-content: space-between;
-			gap: var(--space-4);
+			display: grid;
+			gap: var(--space-1);
 			padding-block: var(--space-3);
 		}
 
@@ -264,7 +260,6 @@
 		dd {
 			margin: 0;
 			font-variant-numeric: tabular-nums;
-			text-align: end;
 			white-space: nowrap;
 		}
 

@@ -81,13 +81,11 @@
 			display: flex;
 			flex-wrap: wrap;
 			align-items: center;
-			justify-content: space-between;
 			gap: var(--space-1) var(--space-3);
 		}
 
 		.acts :global(button) {
 			inline-size: auto;
-			margin-inline-start: auto;
 		}
 	}
 </style>

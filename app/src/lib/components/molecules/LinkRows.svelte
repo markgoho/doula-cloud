@@ -61,10 +61,8 @@
 
 		.row {
 			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-1) var(--space-4);
-			align-items: baseline;
-			justify-content: space-between;
+			flex-direction: column;
+			gap: var(--space-1);
 			min-block-size: var(--hit-target-min);
 			padding: var(--space-3) var(--space-4);
 			border-radius: var(--radius-field);

@@ -481,7 +481,6 @@
 	.acts {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: space-between;
-		gap: var(--space-2) var(--space-6);
+		gap: var(--space-2) var(--space-3);
 	}
 </style>

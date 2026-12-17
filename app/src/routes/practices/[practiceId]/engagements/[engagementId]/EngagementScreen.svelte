@@ -3497,7 +3497,6 @@ if (contractBilling) {
 		flex-wrap: wrap;
 		gap: var(--space-1) var(--space-4);
 		align-items: baseline;
-		justify-content: space-between;
 	}
 
 	.care-block {
