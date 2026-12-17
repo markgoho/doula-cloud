@@ -172,6 +172,15 @@ describe('TwoLayer, with its panel always shown', () => {
 		await expect.element(page.getByRole('link', { name: 'All invoices' })).not.toBeInTheDocument();
 	});
 
+	it('keeps them stacked past the floor, until the panel has room beside the list', async () => {
+		await setup({ viewport: [960, 800], hasSelection: false, isPanelAlwaysShown: true });
+
+		const panel = page.getByRole('heading', { level: 2, name: 'Invoice 1042' }).element().getBoundingClientRect();
+		const entry = page.getByRole('link', { name: 'Millie Boyd' }).element().getBoundingClientRect();
+
+		expect(panel.bottom).toBeLessThanOrEqual(entry.top);
+	});
+
 	it('draws them side by side when wide', async () => {
 		await setup({ hasSelection: false, isPanelAlwaysShown: true });
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ClientListItem } from '#lib/client.js';
 import { careChoices } from './careChoice.js';
 
@@ -29,6 +29,7 @@ describe('careChoices', () => {
 	});
 
 	it('says a loss ended and a birth by when it was, never a due date', () => {
+		vi.useFakeTimers({ now: NOW });
 		const rows = careChoices(
 			[
 				client('Rana Saleh', [{ engagementId: 'e1', kind: 'birth', engagementStatus: 'active', dueDate: '2027-03-16', birthOutcome: 'loss', pregnancyEndedOn: '2026-12-10' }]),
@@ -38,7 +39,8 @@ describe('careChoices', () => {
 			NOW
 		);
 		expect(rows[0]!.line).toBe('Birth, ended Dec 10');
-		expect(rows[1]!.line).toMatch(/^Postpartum, \d+ (days|weeks) postpartum$/);
+		expect(rows[1]!.line).toBe('Postpartum, 2 weeks');
+		vi.useRealTimers();
 	});
 
 	it('never offers a Client with no care under way', () => {

@@ -35,6 +35,7 @@ export function careChoices(clients: readonly ClientListItem[], timeZone: string
  */
 function lineOf(care: OpenEngagement, timeZone: string, now: Date): string {
 	const { lead, day, postpartum } = dueParts(care, timeZone, (value) => formatCalendarDayNear(value, timeZone, now));
-	const stands = postpartum || (day ? `${lead.toLocaleLowerCase()} ${day}` : '');
+	const since = care.kind === 'postpartum' ? postpartum.replace(/ postpartum$/, '') : postpartum;
+	const stands = since || (day ? `${lead.toLocaleLowerCase()} ${day}` : '');
 	return stands ? `${kindLabel(care.kind)}, ${stands}` : kindLabel(care.kind);
 }
