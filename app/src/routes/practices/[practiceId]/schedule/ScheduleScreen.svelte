@@ -53,6 +53,7 @@
 	import AddVisitDrawer from './AddVisitDrawer.svelte';
 	import MonthCalendar from './MonthCalendar.svelte';
 	import MoveVisitDrawer from './MoveVisitDrawer.svelte';
+	import { namesOf } from './careChoice.js';
 	import VisitDialog from './VisitDialog.svelte';
 
 	let {
@@ -201,10 +202,6 @@
 	const statusOf = (visit: ScheduledVisit) => {
 		if (!hasManyDoulas) return `${clockOf(visit)}, ${visitTypeLabel(visit.type)}`;
 		return `${clockOf(visit)}, ${visit.isOffEngagement ? NO_LONGER_ON_THIS_ENGAGEMENT : firstName(visit.staffName)}`;
-	};
-	const namesOf = (name: string) => {
-		const parts = name.trim().split(/\s+/);
-		return { first: parts[0]!, last: parts.length > 1 ? parts.at(-1)! : '' };
 	};
 
 	let openVisit = $state<ScheduledVisit>();

@@ -289,7 +289,7 @@
 		   list moves under the month rather than squeezing it. The same
 		   arrangement as above, at another width: a container query takes no
 		   variable, so the rules are written twice. */
-		/* jscpd:ignore-start */
+		/* jscpd:ignore-start -- the 52rem arrangement again at 66rem: a container query takes no variable */
 		@container two-layer (min-width: 66rem) {
 			.always-both {
 				grid-template-columns: clamp(var(--list-column-least), 100cqi - var(--panel-always-min), var(--list-column-max)) minmax(0, 1fr);

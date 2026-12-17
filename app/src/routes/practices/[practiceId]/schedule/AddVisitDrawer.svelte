@@ -37,7 +37,7 @@
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
-	import { careChoices, type CareChoice } from './careChoice.js';
+	import { careChoices, namesOf, type CareChoice } from './careChoice.js';
 	import { instantOn, whenErrors } from './visitWhen.js';
 	import VisitWhenFields from './VisitWhenFields.svelte';
 
@@ -162,11 +162,6 @@
 			isAssigneesLoading = false;
 		}
 	}
-
-	const namesOf = (name: string) => {
-		const parts = name.trim().split(/\s+/);
-		return { first: parts[0]!, last: parts.length > 1 ? parts.at(-1)! : '' };
-	};
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();

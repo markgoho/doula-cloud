@@ -70,6 +70,12 @@ function sent(method: string) {
 	return { url, body: JSON.parse(String((init as RequestInit).body)) as unknown };
 }
 
+async function chooseQuinn() {
+	await setup();
+	await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
+	await testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' }).click();
+}
+
 describe('the month beside the list (#3510)', () => {
 	it('draws the month as a table of weekdays, with today marked', async () => {
 		await setup();
@@ -444,9 +450,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 	it('asks for the day and the time before anything is sent', async () => {
 		respond();
-		await setup();
-		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
-		await testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' }).click();
+		await chooseQuinn();
 
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
@@ -457,9 +461,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 	it("saves with the Engagement's own write, for the Doula chosen, in the Practice's zone, and moves to its month", async () => {
 		respond();
-		await setup();
-		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
-		await testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' }).click();
+		await chooseQuinn();
 
 		await testPage.getByLabelText('Day', { exact: true }).fill('2027-01-12');
 		await testPage.getByLabelText('Time', { exact: true }).fill('14:30');
@@ -497,10 +499,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 	it('lets a Doula who names nobody add her own Visit, sending no one', async () => {
 		pageState.data = { session: { ...practiceSession(['doula']).session } };
 		respond();
-		await setup();
-
-		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
-		await testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' }).click();
+		await chooseQuinn();
 		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
 		await testPage.getByLabelText('Day', { exact: true }).fill('2026-12-21');
 		await testPage.getByLabelText('Time', { exact: true }).fill('10:00');
@@ -513,9 +512,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 	it('goes back to whose care from the chosen one', async () => {
 		respond();
-		await setup();
-		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
-		await testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' }).click();
+		await chooseQuinn();
 
 		await testPage.getByRole('button', { name: 'Change whose care' }).click();
 
