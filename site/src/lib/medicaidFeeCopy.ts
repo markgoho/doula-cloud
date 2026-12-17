@@ -738,7 +738,7 @@ export const STATE_COPY: StateCopy[] = [
 				heading: 'Which counties are New York City',
 				paragraphs: [
 					"New York City means the five boroughs, which are the Bronx, Brooklyn (Kings County), Manhattan (New York County), Queens and Staten Island (Richmond County). The state's overview of the benefit sets the New York City rate for those and the Rest of State rate for everywhere else in the state.",
-					"The claim form for doulas has no place for the address where you saw a client, so the rate doesn't depend on where the visit happens. That leaves your address on file with Medicaid or the client's county, and nothing the state publishes says which one. Ask eMedNY, New York's Medicaid billing site, before you count on the New York City rate."
+					"The claim form for doulas has no place for the address where you saw a client, so the rate doesn't depend on where the visit happens. The state's Medicaid maternal and child health policy team told me the ZIP code of the person on Medicaid decides the rate. So your client's ZIP code decides if you're paid the New York City rate or the rate for the rest of the state."
 				]
 			}
 		]

@@ -28,7 +28,7 @@ const line = (index: number, overrides: Partial<ClaimLine> = {}): ClaimLine => (
 	minutes: 45,
 	payerName: 'New York Medicaid',
 	region: 'rest-of-state',
-	regionPlace: 'Rochester',
+	regionPlace: '14604',
 	rateCents: 8437,
 	expectedCents: 8437,
 	rateEffectiveFrom: '2024-03-01',

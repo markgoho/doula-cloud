@@ -14,7 +14,6 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
-	"doula-cloud/api/internal/practicebilling"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/visit"
@@ -65,28 +64,25 @@ type engagementFacts struct {
 	kind    string
 	endedOn *string
 	zone    *time.Location
-	place   string
+	zip     string
 }
 
 func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, engagementID string) (engagementFacts, error) {
 	var f engagementFacts
+	var postalCode sql.NullString
 	if err := tx.QueryRowContext(ctx,
-		`SELECT kind::text, pregnancy_ended_on::text FROM engagements WHERE id = $1`, engagementID).Scan(&f.kind, &f.endedOn); err != nil {
+		`SELECT e.kind::text, e.pregnancy_ended_on::text, c.address_postal_code
+		   FROM engagements e JOIN clients c ON c.id = e.client_id WHERE e.id = $1`, engagementID).Scan(&f.kind, &f.endedOn, &postalCode); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return f, wrap(err)
 	}
+	f.zip = payerrates.ZIP5(postalCode.String)
 	zone, err := practicetimezone.Load(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return f, wrap(err)
 	}
 	f.zone = zone
-	billing, err := practicebilling.Read(ctx, tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return f, wrap(err)
-	}
-	f.place = strings.TrimSpace(billing.AddressLocality)
 	return f, nil
 }
 
@@ -114,8 +110,8 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 	date := v.at.In(f.zone).Format(time.DateOnly)
 	program := payerrates.Must().ProgramOf(payer)
 	region := ""
-	if f.place != "" {
-		region = payer.RegionFor(f.place)
+	if f.zip != "" {
+		region = payer.RegionFor(f.zip)
 	}
 	l := Line{
 		VisitID: v.id, ServiceDate: date, ServiceID: service.ID, ProcedureCode: service.Codes[0],
@@ -129,8 +125,8 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 	if isPostpartum(f, v.at) {
 		l.DiagnosisCode = diagnosisPostpartum
 	}
-	if f.place != "" {
-		l.RegionPlace = &f.place
+	if f.zip != "" {
+		l.RegionPlace = &f.zip
 	}
 	if v.npi.Valid {
 		l.RenderingNPI = &v.npi.String
