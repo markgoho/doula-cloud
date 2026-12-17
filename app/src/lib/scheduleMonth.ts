@@ -134,3 +134,32 @@ export function visitsByDay<Visit extends { scheduledAt: string }>(visits: reado
 	}
 	return byDay;
 }
+
+/**
+The Sunday that starts the week a day is in.
+*/
+export function weekOf(day: string): string {
+	const [year, month, date] = day.split('-').map(Number);
+	return addDays(day, -new Date(Date.UTC(year!, month! - 1, date!)).getUTCDay());
+}
+
+/**
+The seven days of the week that starts on a Sunday.
+*/
+export function weekDays(start: string): string[] {
+	return Array.from({ length: DAYS_IN_WEEK }, (_, index) => addDays(start, index));
+}
+
+/**
+A day's weekday and date as a week's column heading says them: "Sun" and 13.
+*/
+export function weekdayAndDate(day: string): { weekday: string; date: number } {
+	return { weekday: words(day, { weekday: 'short' }), date: Number(day.slice(8)) };
+}
+
+/**
+A clock as a cell has room to say it: "9am" on the hour, "11:30am" otherwise.
+*/
+export function compactClock(clock: string): string {
+	return clock.replace(':00', '');
+}

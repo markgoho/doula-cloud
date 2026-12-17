@@ -56,6 +56,14 @@ const withVisits = (items: SchedulePageData['page']['items'], extra: Partial<Sch
 	page: { items, hasMore: false, ...extra }
 });
 
+const january = (day: number) => ({ ...millie!, scheduledAt: `2027-01-${day}T15:00:00Z` });
+
+const weekRead = (start: string, items: SchedulePageData['page']['items'] = schedulePage.items): SchedulePageData => ({
+	...withVisits(items),
+	view: { ...data.view, mode: 'week', week: start },
+	filters: { ...data.filters, range: start, from: start, to: start.slice(0, 8) + String(Number(start.slice(8)) + 6) }
+});
+
 const manyVisits = (count: number) =>
 	Array.from({ length: count }, (_, index) => ({
 		...anneToday!,
@@ -76,11 +84,11 @@ async function chooseQuinn() {
 	await testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' }).click();
 }
 
-describe('the month beside the list (#3510)', () => {
+describe('the month (#3510, #3682)', () => {
 	it('draws the month as a table of weekdays, with today marked', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { name: 'December 2026' })).toBeVisible();
+		await expect.element(testPage.getByRole('status')).toHaveTextContent('December 2026');
 		await expect.element(testPage.getByRole('columnheader', { name: 'Sun' })).toBeVisible();
 		await expect.element(testPage.getByRole('columnheader', { name: 'Sat' })).toBeVisible();
 		const today = testPage.getByRole('cell', { name: /December 16/ }).first();
@@ -95,17 +103,59 @@ describe('the month beside the list (#3510)', () => {
 		await expect.element(visit).toHaveTextContent('Anne-Marie');
 	});
 
-	it('shows a day of more than two Visits as one name and "3 more", which moves the list to that day', async () => {
+	it('shows a day of more than three Visits as two and "2 more", which opens that week', async () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('button', { name: /^Millie Boyd, Friday, December 18/ })).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: /^Tessa Moreau, Friday, December 18/ })).not.toBeInTheDocument();
-		await testPage.getByRole('button', { name: '3 more' }).click();
+		await expect.element(testPage.getByRole('button', { name: /^Tessa Moreau, Friday, December 18/ })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /^Camille Boyd, Friday, December 18/ })).not.toBeInTheDocument();
+		await testPage.getByRole('button', { name: '2 more, Friday, December 18' }).click();
 
-		await expect.element(testPage.getByRole('heading', { name: 'Friday, December 18' })).toHaveFocus();
+		expect(goto).toHaveBeenCalledWith(`${schedulePath}?view=week`, expect.anything());
 	});
 
+	it('names the week away from this one by its Sunday when "more" opens it', async () => {
+		setAddress('?month=2027-01');
+		await setup({
+			data: {
+				...withVisits([1, 2, 3, 4].map((index) => ({ ...january(14), visitId: `jan-${index}`, engagementId: `jan-eng-${index}` }))),
+				view: { ...data.view, month: '2027-01' },
+				filters: { ...data.filters, range: '2027-01' }
+			}
+		});
+
+		await testPage.getByRole('button', { name: '2 more, Thursday, January 14' }).click();
+
+		expect(goto).toHaveBeenCalledWith(`${schedulePath}?view=week&week=2027-01-10`, expect.anything());
+	});
+
+	it('shows today’s Visits above the calendar', async () => {
+		await setup();
+
+		await expect.element(testPage.getByRole('heading', { name: 'Today' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: /^Anne-Marie Ochieng-Whitfield/ })).toHaveTextContent('9:30am, Persephone');
+	});
+
+	it('shows the next Visit when today has none', async () => {
+		await setup({ data: withVisits([dara!, millie!]) });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Next' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent('Thu Dec 17, 10:30am, Removed');
+		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).not.toBeInTheDocument();
+	});
+
+	it('shows nothing above a month that is not this one', async () => {
+		setAddress('?month=2027-01');
+		await setup({ data: { ...withVisits([]), view: { ...data.view, month: '2027-01' }, filters: { ...data.filters, range: '2027-01' } } });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Today' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('heading', { name: 'Next' })).not.toBeInTheDocument();
+	});
+});
+
+describe('the list', () => {
 	it('lists the Visits by day, beginning with today, and keeps the earlier days one press away', async () => {
+		setAddress('?view=list');
 		await setup();
 
 		await expect.element(testPage.getByRole('heading', { name: 'Today' })).toBeVisible();
@@ -126,6 +176,7 @@ describe('the month beside the list (#3510)', () => {
 	});
 
 	it('draws a row as a name and a short status, with the type for one Doula’s Practice', async () => {
+		setAddress('?view=list');
 		pageState.data = { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false } };
 		const onlyBo = withVisits([{ ...dara!, staffId: 'staff-1', isOffEngagement: false }, { ...millie!, staffId: 'staff-1' }]);
 
@@ -135,6 +186,7 @@ describe('the month beside the list (#3510)', () => {
 	});
 
 	it('draws the Doula in a row when there are several, and says a Doula removed the work', async () => {
+		setAddress('?view=list');
 		await setup();
 
 		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent('10:30am, Removed');
@@ -160,6 +212,7 @@ describe('a Visit as facts', () => {
 	});
 
 	it('opens from a row of the list, and closes with its own button', async () => {
+		setAddress('?view=list');
 		await setup();
 
 		await testPage.getByRole('link', { name: /^Dara Quinn/ }).click();
@@ -172,6 +225,7 @@ describe('a Visit as facts', () => {
 	});
 
 	it('names no Doula for a Practice of one', async () => {
+		setAddress('?view=list');
 		pageState.data = { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false } };
 		await setup({ data: { ...withVisits([{ ...dara!, staffId: 'staff-1', isOffEngagement: false }]), doulas: [{ value: 'staff-1', label: 'Persephone' }] } });
 
@@ -185,10 +239,10 @@ describe('paging the months', () => {
 	it('turns the calendar at once and reads once the reader stops, not once for each press', async () => {
 		await setup();
 
-		await testPage.getByRole('button', { name: 'Later month' }).click();
-		await testPage.getByRole('button', { name: 'Later month' }).click();
+		await testPage.getByRole('link', { name: 'Later month' }).click();
+		await testPage.getByRole('link', { name: 'Later month' }).click();
 
-		await expect.element(testPage.getByRole('heading', { name: 'February 2027' })).toBeVisible();
+		await expect.element(testPage.getByRole('status').first()).toHaveTextContent('February 2027');
 		expect(goto).not.toHaveBeenCalled();
 		await vi.advanceTimersByTimeAsync(300);
 		expect(goto).toHaveBeenCalledTimes(1);
@@ -199,7 +253,7 @@ describe('paging the months', () => {
 		setAddress('?month=2027-01');
 		await setup();
 
-		await testPage.getByRole('button', { name: 'Earlier month' }).click();
+		await testPage.getByRole('link', { name: 'Earlier month' }).click();
 		await vi.advanceTimersByTimeAsync(300);
 
 		expect(vi.mocked(goto).mock.calls[0]![0]).toBe(schedulePath);
@@ -207,10 +261,10 @@ describe('paging the months', () => {
 
 	it('offers a way back to today only away from this month, and takes it at once', async () => {
 		await setup();
-		await expect.element(testPage.getByRole('button', { name: 'Today' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Today' })).not.toBeInTheDocument();
 
-		await testPage.getByRole('button', { name: 'Later month' }).click();
-		await testPage.getByRole('button', { name: 'Today' }).click();
+		await testPage.getByRole('link', { name: 'Later month' }).click();
+		await testPage.getByRole('link', { name: 'Today' }).click();
 
 		expect(goto).toHaveBeenCalledWith(schedulePath, expect.anything());
 		await vi.advanceTimersByTimeAsync(300);
@@ -222,7 +276,7 @@ describe('paging the months', () => {
 
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { name: 'January 2027' })).toBeVisible();
+		await expect.element(testPage.getByRole('status').first()).toHaveTextContent('January 2027');
 		await expect.element(testPage.getByRole('button', { name: /Millie Boyd/ })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('status', { name: 'Loading your schedule' })).toBeVisible();
 	});
@@ -230,6 +284,7 @@ describe('paging the months', () => {
 
 describe('reading the whole month', () => {
 	it('follows the cursor until the month is here, drawing what has landed', async () => {
+		setAddress('?view=list');
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ items: [{ ...urlVisit!, clientName: 'Later Page Client' }], hasMore: false }));
 
 		await setup({ data: withVisits([anneToday!], { hasMore: true, nextCursor: 'c1' }) });
@@ -241,6 +296,7 @@ describe('reading the whole month', () => {
 	});
 
 	it('says a page did not load, in its own words, and tries again', async () => {
+		setAddress('?view=list');
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ message: 'No.' }, 500));
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ items: [{ ...urlVisit!, clientName: 'Later Page Client' }], hasMore: false }));
 
@@ -265,7 +321,7 @@ describe('reading the whole month', () => {
 		await setup({ data: undefined, isReading: true });
 
 		await expect.element(testPage.getByRole('status', { name: 'Loading your schedule' })).toBeVisible();
-		await expect.element(testPage.getByRole('heading', { name: 'December 2026' })).toBeVisible();
+		await expect.element(testPage.getByText('December 2026')).toBeVisible();
 	});
 });
 
@@ -276,9 +332,8 @@ function asEmployedDoula() {
 describe('narrowing', () => {
 	it('moves to the Doula chosen, keeping the month', async () => {
 		setAddress('?month=2027-01');
-		await setup({ data: { ...data, view: { ...data.view, month: '2027-01' }, filters: { ...data.filters, month: '2027-01' } } });
+		await setup({ data: { ...data, view: { ...data.view, month: '2027-01' }, filters: { ...data.filters, range: '2027-01' } } });
 
-		await testPage.getByText('Filters', { exact: true }).click();
 		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('staff-2');
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?month=2027-01&doula=staff-2`, expect.anything());
@@ -289,7 +344,6 @@ describe('narrowing', () => {
 
 		await setup();
 
-		await testPage.getByText('Filters', { exact: true }).click();
 		await expect.element(testPage.getByRole('combobox', { name: 'Doula' }).getByRole('option')).toHaveLength(2);
 	});
 
@@ -304,7 +358,6 @@ describe('narrowing', () => {
 	it('offers the Type select where the month holds more than one, and narrows by it', async () => {
 		await setup();
 
-		await testPage.getByText('Filters', { exact: true }).click();
 		await testPage.getByRole('combobox', { name: 'Type' }).selectOptions('birth');
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?type=birth`, expect.anything());
@@ -320,7 +373,6 @@ describe('narrowing', () => {
 		asEmployedDoula();
 		await setup();
 
-		await testPage.getByText('Filters', { exact: true }).click();
 		const doula = testPage.getByRole('combobox', { name: 'Doula' });
 		await expect.element(doula.getByRole('option')).toHaveLength(2);
 		await doula.selectOptions('staff-1');
@@ -347,7 +399,6 @@ describe('narrowing', () => {
 	it('toggles the Visits that need a Doula', async () => {
 		await setup({ data: withVisits(schedulePage.items, { offEngagementCount: 2 }) });
 
-		await testPage.getByText('Filters', { exact: true }).click();
 		await testPage.getByRole('checkbox', { name: 'Needs a Doula' }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?needsDoula=true`, expect.anything());
@@ -367,6 +418,7 @@ describe('narrowing', () => {
 	});
 
 	it('says an empty month is empty', async () => {
+		setAddress('?view=list');
 		await setup({ data: withVisits([]) });
 
 		await expect.element(testPage.getByText('No Visits in December')).toBeVisible();
@@ -378,6 +430,7 @@ describe('narrowing', () => {
 	});
 
 	it('finds a Client by name among a long month', async () => {
+		setAddress('?view=list');
 		await setup({ data: withVisits(manyVisits(12)) });
 
 		await testPage.getByRole('searchbox', { name: 'Client' }).fill('client c');
@@ -398,6 +451,7 @@ describe('narrowing', () => {
 
 describe('a longer month and the days it holds', () => {
 	it('shows the count of a day past three on its day and the dots for fewer, in a narrow calendar', async () => {
+		setAddress('?view=month');
 		await testPage.viewport(390, 900);
 		await setup();
 
@@ -405,10 +459,11 @@ describe('a longer month and the days it holds', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Thursday, December 17, 1 Visit' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Friday, December 18, 4 Visits' }).click();
 
-		await expect.element(testPage.getByRole('heading', { name: 'Friday, December 18' })).toHaveFocus();
+		await expect.element(testPage.getByRole('heading', { name: 'Friday, December 18' })).toBeVisible();
 	});
 
 	it('refreshes today when the page comes back to the front', async () => {
+		setAddress('?view=list');
 		await setup();
 		vi.setSystemTime(new Date('2026-12-17T13:00:00Z'));
 
@@ -582,6 +637,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 	it('adds on a day of Visits pressed in a narrow calendar, from beside its heading', async () => {
 		respond();
+		setAddress('?view=month');
 		await testPage.viewport(390, 900);
 		await setup();
 
@@ -620,10 +676,11 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
 		expect(sent('PATCH')).toEqual({ url: `/api/practices/${practiceId}/engagements/eng-5/visits/visit-5/schedule`, body: { scheduledAt: '2026-12-18T21:15:00.000Z' } });
-		await expect.element(testPage.getByRole('heading', { name: 'Friday, December 18' })).toHaveFocus();
+		await expect.element(testPage.getByRole('button', { name: 'Add a Visit, Friday, December 18' })).toHaveFocus();
 	});
 
 	it('returns to the Visit’s row when the move is called off', async () => {
+		setAddress('?view=list');
 		await setup();
 		await testPage.getByRole('link', { name: /^Millie Boyd/ }).click();
 		await testPage.getByRole('dialog', { name: 'Millie Boyd' }).getByRole('button', { name: 'Move' }).click();
@@ -631,5 +688,244 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		await testPage.getByRole('dialog', { name: 'Move the Visit' }).getByRole('button', { name: 'Cancel' }).click();
 
 		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).toHaveFocus();
+	});
+});
+
+const chosen = (name: string) => testPage.getByRole('link', { name, exact: true });
+
+describe('one calendar with three views (#3682)', () => {
+	it('opens on the month where the calendar has room and on the list where it has not, with nothing in the address', async () => {
+		await setup();
+		await expect.element(chosen('Month')).toHaveAttribute('aria-current', 'page');
+		await expect.element(testPage.getByRole('table')).toBeVisible();
+	});
+
+	it('opens on the list in a narrow calendar', async () => {
+		await testPage.viewport(390, 900);
+
+		await setup();
+
+		await expect.element(chosen('List')).toHaveAttribute('aria-current', 'page');
+		await expect.element(testPage.getByRole('table')).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('heading', { name: 'Tomorrow' })).toBeVisible();
+	});
+
+	it('keeps the view it opened on when the room changes afterward', async () => {
+		await setup();
+		await expect.element(chosen('Month')).toHaveAttribute('aria-current', 'page');
+
+		await testPage.viewport(390, 900);
+
+		await expect.element(chosen('Month')).toHaveAttribute('aria-current', 'page');
+		await expect.element(testPage.getByRole('table')).toBeVisible();
+	});
+
+	it('goes to the week from this month by the week this month is in, and writes the view in the address', async () => {
+		await setup();
+
+		await chosen('Week').click();
+
+		expect(goto).toHaveBeenCalledWith(`${schedulePath}?view=week`, expect.anything());
+		await expect.element(chosen('Week')).toHaveAttribute('href', `${schedulePath}?view=week`);
+	});
+
+	it('goes to the first week of another month, and back from a week to the month its middle is in', async () => {
+		setAddress('?month=2027-01');
+		await setup();
+		await chosen('Week').click();
+		expect(goto).toHaveBeenLastCalledWith(`${schedulePath}?view=week&week=2026-12-27`, expect.anything());
+		await expect.element(chosen('List')).toHaveAttribute('href', `${schedulePath}?view=list&month=2027-01`);
+
+	});
+
+	it('goes from a week to the month its middle is in, and to none in the address when that is this month', async () => {
+		setAddress('?view=week&week=2027-01-10');
+		await setup({ data: weekRead('2027-01-10', []) });
+		await expect.element(chosen('Month')).toHaveAttribute('href', `${schedulePath}?view=month&month=2027-01`);
+	});
+
+	it('goes from the week that ends the year back to this month', async () => {
+		setAddress('?view=week&week=2026-12-27');
+		await setup({ data: weekRead('2026-12-27', []) });
+		await expect.element(chosen('Month')).toHaveAttribute('href', `${schedulePath}?view=month`);
+	});
+
+	it('keeps the month when it goes between the month and the list', async () => {
+		setAddress('?view=list&month=2027-01');
+		await setup();
+
+		await chosen('Month').click();
+
+		expect(goto).toHaveBeenCalledWith(`${schedulePath}?view=month&month=2027-01`, expect.anything());
+	});
+
+	it('draws a week as seven days, each Visit with its time, the Client’s whole name and the Doula', async () => {
+		setAddress('?view=week');
+		await setup({ data: weekRead('2026-12-13') });
+
+		await expect.element(testPage.getByRole('status').first()).toHaveTextContent('Dec 13 to Dec 19');
+		await expect.element(testPage.getByRole('heading', { name: 'Sunday, December 13' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Saturday, December 19' })).toBeVisible();
+		const visit = testPage.getByRole('button', { name: /^Millie Boyd, Friday, December 18/ });
+		await expect.element(visit).toHaveTextContent('10:00am');
+		await expect.element(visit).toHaveTextContent('Millie Boyd');
+		await expect.element(visit).toHaveTextContent('Bo');
+		await expect.element(testPage.getByRole('heading', { name: 'Today' })).toBeVisible();
+	});
+
+	it('says the kind of Visit in a week where there is one Doula', async () => {
+		setAddress('?view=week');
+		pageState.data = { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false } };
+		await setup({ data: { ...weekRead('2026-12-13', [{ ...millie!, staffId: 'staff-1' }]), doulas: [{ value: 'staff-1', label: 'Persephone' }] } });
+
+		await expect.element(testPage.getByRole('button', { name: /^Millie Boyd/ })).toHaveTextContent('Prenatal');
+	});
+
+	it('says a Doula removed the work in a week', async () => {
+		setAddress('?view=week');
+		await setup({ data: weekRead('2026-12-13') });
+
+		await expect.element(testPage.getByRole('button', { name: /^Dara Quinn/ })).toHaveTextContent('Removed');
+	});
+
+	it('opens a Visit from a week, and adds one on a day of it', async () => {
+		setAddress('?view=week');
+		await setup({ data: weekRead('2026-12-13') });
+
+		await testPage.getByRole('button', { name: /^Millie Boyd, Friday, December 18/ }).click();
+		await expect.element(testPage.getByRole('dialog', { name: 'Millie Boyd' })).toBeVisible();
+		await testPage.getByRole('dialog', { name: 'Millie Boyd' }).getByRole('button', { name: 'Close' }).click();
+		await testPage.getByRole('button', { name: 'Add a Visit, Saturday, December 19' }).click();
+
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByText('Saturday, December 19')).toBeVisible();
+	});
+
+	it('turns the week by seven days once the reader stops, and writes the week it lands on', async () => {
+		setAddress('?view=week');
+		await setup({ data: weekRead('2026-12-13') });
+
+		await testPage.getByRole('link', { name: 'Later week' }).click();
+		await expect.element(testPage.getByRole('status').first()).toHaveTextContent('Dec 20 to Dec 26');
+		await vi.advanceTimersByTimeAsync(300);
+
+		expect(vi.mocked(goto).mock.calls[0]![0]).toBe(`${schedulePath}?view=week&week=2026-12-20`);
+	});
+
+	it('leaves the week out of the address on coming back to this one', async () => {
+		setAddress('?view=week&week=2026-12-20');
+		await setup({ data: { ...data, view: { ...data.view, mode: 'week', week: '2026-12-20' }, filters: { ...data.filters, range: '2026-12-20', from: '2026-12-20', to: '2026-12-26' } } });
+
+		await testPage.getByRole('link', { name: 'Today' }).click();
+
+		expect(goto).toHaveBeenCalledWith(`${schedulePath}?view=week`, expect.anything());
+	});
+
+	it('reads a week that crosses two months as one week, in its own days', async () => {
+		setAddress('?view=week&week=2026-12-27');
+		const crossing = [{ ...millie!, scheduledAt: '2026-12-31T15:00:00Z' }, { ...millie!, visitId: 'new-year', engagementId: 'eng-ny', scheduledAt: '2027-01-02T15:00:00Z' }];
+		await setup({
+			data: {
+				...withVisits(crossing),
+				view: { ...data.view, mode: 'week', week: '2026-12-27' },
+				filters: { ...data.filters, range: '2026-12-27', from: '2026-12-27', to: '2027-01-02' }
+			}
+		});
+
+		await expect.element(testPage.getByRole('status').first()).toHaveTextContent('Dec 27 to Jan 2');
+		await expect.element(testPage.getByRole('button', { name: /^Millie Boyd, Thursday, December 31/ })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /^Millie Boyd, Saturday, January 2/ })).toBeVisible();
+	});
+
+	it('draws neither Add buttons nor plus signs for a reader who cannot add a Visit', async () => {
+		pageState.data = { session: { ...practiceSession([]).session, hasMultipleDoulas: true } };
+		setAddress('?view=week');
+		await setup({ data: weekRead('2026-12-13') });
+
+		await expect.element(testPage.getByRole('button', { name: /^Add a Visit/ })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: /^Millie Boyd/ })).toBeVisible();
+	});
+
+	it('draws the days of a month for a reader who cannot add a Visit, picked in a narrow calendar', async () => {
+		pageState.data = { session: { ...practiceSession([]).session, hasMultipleDoulas: true } };
+		setAddress('?view=month');
+		await testPage.viewport(390, 900);
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Friday, December 18, 4 Visits' }).click();
+
+		await expect.element(testPage.getByRole('heading', { name: 'Friday, December 18' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /^Add a Visit/ })).not.toBeInTheDocument();
+	});
+});
+
+describe('a narrow month (#3682)', () => {
+	it('starts on today, under the calendar, and says it once', async () => {
+		setAddress('?view=month');
+		await testPage.viewport(390, 900);
+
+		await setup();
+
+		await expect.element(testPage.getByRole('heading', { name: 'Today' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Wednesday, December 16, 2 Visits' })).toHaveAttribute('aria-pressed', 'true');
+	});
+
+	it('picks a day with no Visits, and offers to add there', async () => {
+		setAddress('?view=month');
+		await testPage.viewport(390, 900);
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Saturday, December 19', exact: true }).click();
+
+		await expect.element(testPage.getByRole('heading', { name: 'Saturday, December 19' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add a Visit, Saturday, December 19' })).toBeVisible();
+	});
+
+	it('lets go of the day picked when the month turns', async () => {
+		setAddress('?view=month');
+		await testPage.viewport(390, 900);
+		await setup();
+		await testPage.getByRole('button', { name: 'Friday, December 18, 4 Visits' }).click();
+
+		await testPage.getByRole('link', { name: 'Later month' }).click();
+
+		await expect.element(testPage.getByRole('heading', { name: 'Friday, December 18' })).not.toBeInTheDocument();
+	});
+});
+
+function respondWith(url: string, init?: RequestInit) {
+	if (url.endsWith('/schedule') && init?.method === 'PATCH') return jsonResponse({ visitId: 'visit-1' });
+	return jsonResponse({ message: 'not here' }, 404);
+}
+
+describe('landing a Visit in the view it is in', () => {
+	it('moves an earlier Visit and opens the earlier days to show it', async () => {
+		setAddress('?view=list');
+		apiFetchWithSession.mockImplementation(async (url: string, init?: RequestInit) => respondWith(url, init));
+		await setup();
+		await testPage.getByRole('button', { name: 'Earlier this month (1)' }).click();
+		await testPage.getByRole('link', { name: /^Anne-Marie Ochieng-Whitfield/ }).first().click();
+		await testPage.getByRole('dialog').getByRole('button', { name: 'Move' }).click();
+
+		const drawer = testPage.getByRole('dialog', { name: 'Move the Visit' });
+		await drawer.getByLabelText('Time', { exact: true }).fill('16:00');
+		await drawer.getByRole('button', { name: 'Move the Visit' }).click();
+
+		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
+		await expect.element(testPage.getByRole('heading', { name: 'Thursday, December 3' })).toHaveFocus();
+	});
+
+	it('moves a Visit in a week, to the week it is in', async () => {
+		setAddress('?view=week');
+		apiFetchWithSession.mockImplementation(async (url: string, init?: RequestInit) => respondWith(url, init));
+		await setup({ data: weekRead('2026-12-13') });
+		await testPage.getByRole('button', { name: /^Millie Boyd, Friday, December 18/ }).click();
+		await testPage.getByRole('dialog', { name: 'Millie Boyd' }).getByRole('button', { name: 'Move' }).click();
+		const drawer = testPage.getByRole('dialog', { name: 'Move the Visit' });
+		await drawer.getByLabelText('Day', { exact: true }).fill('2027-01-12');
+
+		await drawer.getByRole('button', { name: 'Move the Visit' }).click();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
+		expect(vi.mocked(goto).mock.calls[0]![0]).toBe(`${schedulePath}?view=week&week=2027-01-10`);
 	});
 });

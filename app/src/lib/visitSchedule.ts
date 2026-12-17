@@ -1,7 +1,7 @@
 /**
  * The Practice-wide schedule (#263): every scheduled Visit at the Practice,
- * across all Clients and all Doulas, read a month at a time for the calendar
- * beside the list (#3510).
+ * across all Clients and all Doulas, read a month or a week at a time for the
+ * one calendar (#3510, #3682).
  *
  * This module holds the narrowing, the URL shape and the load, decoupled
  * from SvelteKit and the DOM so each can be unit-tested directly.
@@ -23,9 +23,9 @@ import type { Fetcher } from './fetcher.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { visitTypeLabel } from './engagementDetail.js';
-import { addDays, rangeErrors, type RangeErrors } from './dayRange.js';
-import { isMonth, monthAt, monthDays } from './scheduleMonth.js';
-import { startOfDayIn } from './zonedTime.js';
+import { addDays, isCalendarDay, rangeErrors, type RangeErrors } from './dayRange.js';
+import { isMonth, monthAt, monthDays, weekOf } from './scheduleMonth.js';
+import { dayIn, startOfDayIn } from './zonedTime.js';
 
 export { addDays, ENTER_FROM_DAY, ENTER_TO_DAY, isCalendarDay, TO_BEFORE_FROM } from './dayRange.js';
 
@@ -92,14 +92,26 @@ function scheduleTypeOf(value: string | null): ScheduleType {
 	return SCHEDULE_TYPES.find((type) => type === value) ?? '';
 }
 
+export type ScheduleMode = 'month' | 'week' | 'list';
+
+const SCHEDULE_MODES: readonly ScheduleMode[] = ['month', 'week', 'list'];
+
 /**
-What the address says: a month and whose Visits.
+What the address says: how the Visits are drawn, the dates and whose Visits.
 */
 export interface ScheduleView {
+	/**
+	How the Visits are drawn; none is for the screen to say from the room it has.
+	*/
+	mode?: ScheduleMode;
 	/**
 	The month the address names, `YYYY-MM`; none is the month the Practice is in.
 	*/
 	month?: string;
+	/**
+	The Sunday that starts the week the address names; none is the week the Practice is in. Only a week is read by it.
+	*/
+	week?: string;
 	/**
 	The reader's own Visits.
 	*/
@@ -133,9 +145,13 @@ export function scheduleViewFromParameters(
 ): ScheduleView {
 	const doula = parameters.get('doula') ?? '';
 	const month = parameters.get('month') ?? '';
+	const week = parameters.get('week') ?? '';
+	const mode = SCHEDULE_MODES.find((each) => each === parameters.get('view'));
 	const isOwnDoula = withoutPicker !== undefined && doula !== '' && doula === withoutPicker.staffId;
 	return {
+		mode,
 		month: isMonth(month) ? month : undefined,
+		week: isCalendarDay(week) ? weekOf(week) : undefined,
 		isMine: canMine && (parameters.get('mine') === 'true' || isOwnDoula),
 		doula: withoutPicker ? '' : doula,
 		needsDoula: !withoutPicker && parameters.get('needsDoula') === 'true',
@@ -155,7 +171,10 @@ export function scheduleRangeErrors(from: string, to: string): ScheduleRangeErro
  * written, so the current month stays a clean path. */
 export function scheduleHref(basePath: string, view: ScheduleView): string {
 	const parameters = new URLSearchParams();
-	if (view.month) parameters.set('month', view.month);
+	if (view.mode) parameters.set('view', view.mode);
+	if (view.mode === 'week') {
+		if (view.week) parameters.set('week', view.week);
+	} else if (view.month) parameters.set('month', view.month);
 	if (view.isMine) parameters.set('mine', 'true');
 	if (view.doula) parameters.set('doula', view.doula);
 	if (view.needsDoula) parameters.set('needsDoula', 'true');
@@ -183,7 +202,10 @@ export function scheduleStaffId(view: ScheduleView, ownStaffId: string | undefin
  * loader take this one shape, so neither can be handed a half-decided
  * range. `timeZone` is the Practice's, the zone the two days are in. */
 export interface ResolvedScheduleFilters {
-	month: string;
+	/**
+	What the days are the read of: a month, `YYYY-MM`, or a week, the `YYYY-MM-DD` of its Sunday.
+	*/
+	range: string;
 	from: string;
 	to: string;
 	timeZone: string;
@@ -203,8 +225,13 @@ export interface ResolvedScheduleFilters {
  * Doula and kind of Visit it is narrowed to.
  */
 export function resolveScheduleRead(view: ScheduleView, timeZone: string, ownStaffId: string | undefined, now: Date): ResolvedScheduleFilters {
+	const staffId = scheduleStaffId(view, ownStaffId);
 	const month = view.month ?? monthAt(now, timeZone);
-	const filters: ResolvedScheduleFilters = { month, ...monthDays(month), timeZone, staffId: scheduleStaffId(view, ownStaffId) };
+	const week = view.week ?? weekOf(dayIn(now, timeZone));
+	const filters: ResolvedScheduleFilters =
+		view.mode === 'week'
+			? { range: week, from: week, to: addDays(week, 6), timeZone, staffId }
+			: { range: month, ...monthDays(month), timeZone, staffId };
 	if (view.needsDoula) filters.needsDoula = true;
 	if (view.type) filters.type = view.type;
 	return filters;

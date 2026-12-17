@@ -62,6 +62,7 @@
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
+	import DateStepper from '#lib/components/molecules/DateStepper.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -536,25 +537,22 @@
 
 {#snippet controls()}
 	<div class="controls">
-		<div class="stepper" role="group" aria-label="Days shown">
-			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the stepper's arrow is a link that stays in the tab order while it is aria-disabled, which the Link atom has no state for -->
-			<a
-				class="arrow"
-				href={onCallHref(basePath, earlier?.view ?? view)}
-				aria-disabled={earlier ? undefined : 'true'}
-				aria-label={earlier ? `Earlier, ${daysWords(earlier.days, timeZone, now)}` : 'Earlier'}
-				onclick={(event) => step(event, earlier?.view)}><Icon name="caret-left" size={20} /></a
-			>
-			<span class="dates" role="status" tabindex="-1" bind:this={datesElement}>{rangeLine}</span>
-			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the stepper's arrow stays in the tab order while it is aria-disabled, a state the Link atom has none for -->
-			<a
-				class="arrow"
-				href={onCallHref(basePath, later?.view ?? view)}
-				aria-disabled={later ? undefined : 'true'}
-				aria-label={later ? `Later, ${daysWords(later.days, timeZone, now)}` : 'Later'}
-				onclick={(event) => step(event, later?.view)}><Icon name="caret-right" size={20} /></a
-			>
-		</div>
+		<DateStepper
+			label="Days shown"
+			dates={rangeLine}
+			earlier={{
+				href: onCallHref(basePath, earlier?.view ?? view),
+				label: earlier ? `Earlier, ${daysWords(earlier.days, timeZone, now)}` : 'Earlier',
+				isDisabled: !earlier
+			}}
+			later={{
+				href: onCallHref(basePath, later?.view ?? view),
+				label: later ? `Later, ${daysWords(later.days, timeZone, now)}` : 'Later',
+				isDisabled: !later
+			}}
+			onStep={(event, direction) => step(event, direction === 'earlier' ? earlier?.view : later?.view)}
+			bind:datesElement
+		/>
 		<Select pill ariaLabel="Days" name="days" options={daysOptions} value={isStepped ? 'choose' : draftChoice} onChange={onDaysChange} />
 		{#if fromToday}
 			<Link href={onCallHref(basePath, fromToday)} label="Today" variant="outline" onClick={(event) => step(event, fromToday)} />
@@ -895,46 +893,9 @@
 			gap: var(--space-related);
 		}
 
-		.stepper {
-			display: inline-flex;
-			align-items: center;
-			max-inline-size: 100%;
-			border-radius: var(--radius-pill);
-			background-color: var(--color-surface-container-high);
-		}
-
-		.arrow {
-			display: grid;
-			place-items: center;
-			inline-size: var(--hit-target-min);
-			block-size: var(--hit-target-min);
-			border-radius: var(--radius-pill);
-			color: var(--color-on-surface);
-		}
-
-		.arrow:hover {
-			background-color: var(--color-surface-container-highest);
-		}
-
-		.arrow[aria-disabled='true'] {
-			opacity: var(--opacity-disabled);
-			cursor: default;
-		}
-
-		.arrow:focus-visible,
-		.dates:focus-visible,
 		a.name:focus-visible {
 			outline: var(--focus-ring-width) solid var(--color-primary);
 			outline-offset: var(--focus-ring-offset);
-		}
-
-		.dates {
-			/* tokens:ignore -- the dates' least width, so a range never wraps and the arrows keep their place */
-			min-inline-size: 9.6em;
-			padding-inline: var(--space-1);
-			font-weight: var(--font-weight-semibold);
-			text-align: center;
-			white-space: nowrap;
 		}
 
 		.typed {
