@@ -62,7 +62,7 @@
 
 	function spanOf(segment: BarSegment) {
 		const { left, width } = segmentSpan(segment, from, to);
-		if (pin === undefined || pin <= left || pin >= left + width) return { left, width, pad: undefined };
+		if (isPinOnly || pin === undefined || pin <= left || pin >= left + width) return { left, width, pad: undefined };
 		if (laneWidth === 0) return { left, width, pad: pin - left < 14 ? pin - left : undefined };
 		const words = fillLabel && isHole(segment) ? fillLabel(segment) : segmentWords(segment, { isSolo, to }).label;
 		const reach = ((words.length + 3) * CHARACTER_WIDTH + LABEL_ROOM) / laneWidth * 100;
@@ -139,7 +139,7 @@
 		}
 
 		.row.pin-only {
-			padding-block-start: var(--space-5);
+			padding-block-start: var(--space-6);
 		}
 
 		.axis {
@@ -330,6 +330,15 @@
 		.due.late .text {
 			inset-inline-start: auto;
 			inset-inline-end: var(--space-3);
+		}
+
+		.row.pin-only .due::before {
+			inset-block: var(--space-1) auto;
+			block-size: calc(var(--space-6) - var(--space-1));
+		}
+
+		.row.pin-only .due::after {
+			inset-block-start: 0;
 		}
 
 		.due.off {

@@ -530,7 +530,7 @@ export function coveringWords(
  * A birth's own start, when it differs from the Practice's rule: "On call from week 38".
  */
 export function ownStartWords(own: NonNullable<RosterWindow['ownStart']>): string {
-	return own.startRule === 'gestational_week' ? `On call from week ${own.startWeek}` : 'On call from the day taken';
+	return own.startRule === 'gestational_week' ? `On call from week ${own.startWeek}` : 'On call from the start';
 }
 
 /**

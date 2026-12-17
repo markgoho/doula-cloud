@@ -540,6 +540,19 @@ export function seedRefundablePractice(name: string, ownerFirstName: string, own
 }
 
 /**
+ * Adds `quantity` purchased $20.00 Credits to a Practice that already
+ * exists, for a seed that approves more Clients than the founding grant
+ * and the signup bonus cover. The stack has no Stripe, so nothing can buy
+ * them through the API.
+ */
+export function seedPurchasedCredits(practiceId: string, quantity: number): void {
+	execSQL(
+		`INSERT INTO credit_ledger (practice_id, origin, quantity, unit_price_cents, tax_cents, stripe_payment_intent_id, created_at)
+		 VALUES (${sqlLiteral(practiceId)}, 'purchase', ${quantity}, 2000, 0, ${sqlLiteral(`pi_seed_${randomUUID()}`)}, now());`
+	);
+}
+
+/**
  * Seeds a Practice with staffCount Staff and no Credits, the roster a
  * founding grant in ops is sized from (#2482). Returns the Practice's id.
  */

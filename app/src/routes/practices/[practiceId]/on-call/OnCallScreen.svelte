@@ -410,6 +410,14 @@
 	const axis = $derived(roster ? axisLabels(roster.from, roster.to, today) : []);
 	let timelineWidth = $state(0);
 	const AXIS_ROOM = 512;
+	const WIDE_TRACK = 544;
+	const NAME_ROOM = 224;
+	const CHARACTER_WIDTH = 9;
+	const LABEL_PADDING = 24;
+	const clippedBelow = (label: string) => {
+		const track = timelineWidth >= WIDE_TRACK ? timelineWidth - NAME_ROOM : timelineWidth;
+		return track > 0 ? ((label.length * CHARACTER_WIDTH + LABEL_PADDING) / track) * 100 : 0;
+	};
 	const axisShown = $derived(timelineWidth > 0 && timelineWidth < AXIS_ROOM ? axis.filter((_, index) => index % 2 === 0) : axis);
 
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
@@ -664,16 +672,22 @@
 						<ul class="lane">
 							{#each lane.items as item (item.key)}
 								{@const span = spanOf(item.start, item.end)}
+								{@const isClipped = span.width < clippedBelow(item.label)}
+								<!-- a stretch too narrow for its words takes focus to say them -->
+								<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 								<li
 									class="item {item.kind}"
 									class:narrow={span.width < 14}
+									class:end={span.left > 50}
+									tabindex={isClipped ? 0 : undefined}
 									style:--item-bg={item.kind === 'away' ? undefined : `var(--color-person-${hueOfPerson(lane.staffId)})`}
 									style:--item-fg={item.kind === 'away' ? undefined : `var(--color-on-person-${hueOfPerson(lane.staffId)})`}
 									style:inset-inline-start="{span.left}%"
 									style:inline-size="calc({span.width}% - var(--space-1))"
 									style:inset-block-start="calc({item.lane} * var(--hit-target-min) + var(--space-1))"
 								>
-									{#if span.width >= 14}<span class="label" aria-hidden="true">{item.label}</span>{/if}
+									<span class="label" aria-hidden="true">{item.label}</span>
+									{#if isClipped}<span class="tip" aria-hidden="true">{item.text}</span>{/if}
 									<span class="visually-hidden">{item.text}</span>
 								</li>
 							{/each}
@@ -915,7 +929,11 @@
 		}
 
 		.axis-row {
+			position: sticky;
+			inset-block-start: 0;
+			z-index: 3;
 			row-gap: 0;
+			background-color: var(--color-surface-bright);
 		}
 
 		.axis-row .client {
@@ -924,6 +942,7 @@
 
 		.client {
 			flex: 0 1 var(--name-column);
+			line-height: var(--text-label-leading);
 			display: flex;
 			flex-direction: column;
 			min-inline-size: 0;
@@ -983,16 +1002,53 @@
 			color: var(--item-fg, var(--color-on-surface-variant));
 			font-weight: var(--font-weight-semibold);
 			white-space: nowrap;
-			overflow: hidden;
 		}
 
-		.item .label {
-			overflow: hidden;
-			text-overflow: ellipsis;
+		.item:focus-visible {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
 		}
 
 		.item.narrow {
 			padding-inline: 0;
+		}
+
+		.item .label {
+			display: flex;
+			flex-wrap: wrap;
+			flex: 1 1 0;
+			min-inline-size: 0;
+			block-size: 1lh;
+			overflow: hidden;
+		}
+
+		.item .label::before {
+			content: '';
+			block-size: 1lh;
+		}
+
+		.tip {
+			display: none;
+			position: absolute;
+			z-index: 2;
+			inset-block-end: calc(100% + var(--space-1));
+			inset-inline-start: 0;
+			padding: var(--space-1) var(--space-3);
+			border-radius: var(--radius-field);
+			background-color: var(--color-surface-bright);
+			color: var(--color-on-surface);
+			box-shadow: var(--shadow-overlay);
+			font-weight: var(--font-weight-normal);
+		}
+
+		.item.end .tip {
+			inset-inline-start: auto;
+			inset-inline-end: 0;
+		}
+
+		.item:hover .tip,
+		.item:focus .tip {
+			display: block;
 		}
 
 		.free {
