@@ -625,11 +625,9 @@
 		}
 
 		.fee {
-			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-1) var(--space-4);
-			align-items: baseline;
-			justify-content: space-between;
+			display: grid;
+			gap: var(--space-1);
+			justify-items: start;
 			padding-block-start: var(--space-3);
 		}
 
@@ -646,11 +644,6 @@
 
 		.plain-value {
 			overflow-wrap: anywhere;
-		}
-
-		.fee-changed {
-			inline-size: 100%;
-			text-align: end;
 		}
 
 		.steps {
@@ -714,7 +707,6 @@
 		.acts {
 			display: flex;
 			flex-wrap: wrap;
-			justify-content: space-between;
 			inline-size: 100%;
 			gap: var(--space-2) var(--space-3);
 		}

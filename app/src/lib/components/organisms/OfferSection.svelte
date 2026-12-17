@@ -612,7 +612,6 @@
 			flex-wrap: wrap;
 			gap: var(--space-3) var(--space-6);
 			align-items: center;
-			justify-content: space-between;
 		}
 
 		.earlier {
@@ -639,10 +638,8 @@
 		}
 
 		.earlier-who {
-			display: flex;
-			gap: var(--space-4);
-			align-items: baseline;
-			justify-content: space-between;
+			display: grid;
+			gap: var(--space-1);
 		}
 
 		.earlier-status {
@@ -656,12 +653,10 @@
 			color: var(--color-on-surface);
 			font-weight: var(--font-weight-semibold);
 			overflow-wrap: anywhere;
-			flex: 1 1 0;
 			min-inline-size: 0;
 		}
 
 		.earlier-fee {
-			flex: none;
 			font-variant-numeric: tabular-nums;
 		}
 

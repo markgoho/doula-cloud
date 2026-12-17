@@ -75,13 +75,9 @@
 
 		.who {
 			display: grid;
-			flex: 1 1 10rem;
+			flex: 0 1 auto;
 			min-inline-size: 0;
 			overflow-wrap: break-word;
-		}
-
-		.people li :global(button) {
-			margin-inline-start: auto;
 		}
 
 		.name {

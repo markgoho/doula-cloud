@@ -287,6 +287,8 @@ Spacing is ten fluid steps on a 4px base (growth factor 1.5). Templates and fiel
 
 **The Ledger Language Rule.** The activity ledger's language, hairline rules, label over value and tabular figures, is shared by every molecule that draws a record's facts, the facts strip first (`RecordFacts`, #3026), then the Contract's step block (`ContractStatus`, #3033): one ruled block no wider than 30rem: the three steps stacked on a rail, a filled check on each one reached, then the fee in its own row. A new one speaks it; it does not invent a second.
 
+**The Nothing Across a Gap Rule (#3619).** What belongs to a fact (who, when, a value, an act) sits right after it or directly under it, at every width, never at the far end of the row across a gap. An act sits after the thing it acts on; a form's or dialog's buttons sit together at the start, the main one first. A row's text and its act wrap together; they are not pushed apart with `justify-content: space-between`, `margin-inline-start: auto`, `text-align: end` on a value, or a `1fr` column that takes the room. Left alone: an amount at the edge of a narrow list beside a panel (`ListRow`), a table's figures, a drawer's close button, the month's controls, `DoorLink`, selects and the nav.
+
 **The Desk Density Rule.** A table row is 40px with a fine pointer and 44px of target plus its 1px rule when any input can tap (`--row-height`); a link or Button in a row takes the row's height as its floor, so the row never grows. Every standalone target is at least 44px in both directions (`--hit-target-min`). Inline links inside a sentence are excepted.
 
 ## Elevation & Depth

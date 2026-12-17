@@ -614,7 +614,6 @@
 			display: flex;
 			flex-wrap: wrap;
 			align-items: center;
-			justify-content: space-between;
 			gap: var(--space-2) var(--space-4);
 			padding: var(--space-3) var(--space-4);
 			border-radius: var(--radius-card);
@@ -623,7 +622,7 @@
 
 		.who {
 			display: grid;
-			flex: 1 1 calc(14 * var(--digit-width));
+			flex: 0 1 auto;
 			min-inline-size: 0;
 			overflow-wrap: anywhere;
 		}

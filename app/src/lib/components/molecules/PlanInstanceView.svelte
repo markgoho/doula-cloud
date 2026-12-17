@@ -244,7 +244,6 @@
 		}
 
 		.count {
-			margin-inline-start: auto;
 			color: var(--color-on-surface-variant);
 			font-size: var(--text-body-sm-size);
 		}

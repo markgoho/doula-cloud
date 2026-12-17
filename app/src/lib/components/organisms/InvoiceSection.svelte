@@ -1157,21 +1157,19 @@
 		}
 
 		.summary {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: flex-end;
-			justify-content: space-between;
-			gap: var(--space-3) var(--space-5);
+			display: grid;
+			justify-items: start;
+			gap: var(--space-3);
 		}
 
 		.figures {
-			flex: 1 1 34rem;
+			inline-size: 100%;
 			min-inline-size: 0;
 		}
 
 		.top {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) auto var(--hit-target-min);
+			grid-template-columns: minmax(0, max-content) auto minmax(var(--hit-target-min), 1fr);
 			align-items: center;
 			column-gap: var(--space-3);
 		}
@@ -1190,7 +1188,7 @@
 
 		.top :global(.menu) {
 			grid-column: 3;
-			justify-content: center;
+			justify-self: end;
 		}
 
 		.amount {
@@ -1222,7 +1220,6 @@
 		}
 
 		.make {
-			margin-inline-start: auto;
 			font-weight: var(--font-weight-normal);
 		}
 

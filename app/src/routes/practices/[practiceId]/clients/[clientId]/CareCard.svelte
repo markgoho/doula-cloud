@@ -255,11 +255,12 @@
 
 		@container care-card (min-width: 56rem) {
 			.body {
-				grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+				grid-template-columns: repeat(2, minmax(0, max-content));
 				grid-template-rows: auto;
 			}
 
 			.facts {
+				grid-template-columns: repeat(2, minmax(0, max-content));
 				align-self: center;
 			}
 

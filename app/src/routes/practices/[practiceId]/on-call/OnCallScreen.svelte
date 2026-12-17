@@ -931,22 +931,28 @@
 
 		.people li {
 			flex: 1 1 24rem;
-			display: flex;
-			flex-wrap: wrap;
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
 			align-items: center;
-			gap: var(--space-3);
+			gap: var(--space-1) var(--space-3);
+		}
+
+		.people.plain li {
+			grid-template-columns: minmax(0, 1fr);
 		}
 
 		.people .who {
-			flex: 1 1 9rem;
 			display: grid;
 			overflow-wrap: anywhere;
+		}
+
+		.people .state {
+			grid-column: 2;
 		}
 
 		.state {
 			display: flex;
 			flex-wrap: wrap;
-			justify-content: end;
 			gap: var(--space-1) var(--space-2);
 		}
 	}

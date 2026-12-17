@@ -201,7 +201,6 @@
 			display: flex;
 			flex-wrap: wrap;
 			align-items: baseline;
-			justify-content: space-between;
 			gap: var(--space-1) var(--space-3);
 		}
 
