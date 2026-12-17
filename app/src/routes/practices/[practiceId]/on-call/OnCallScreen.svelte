@@ -286,6 +286,7 @@
 
 	// While the days typed are refused, the rows and the result line still answer the days before them, so neither is drawn.
 	const isRangeRefused = $derived(Boolean(rangeErrors.from || rangeErrors.to));
+	const isRosterDrawn = $derived(!readFailure && !data?.rangeErrors && !isRangeRefused);
 	const isChoosingDays = $derived(draftChoice === 'choose' && !isStepped);
 
 	let isApplying = $state(false);
@@ -570,174 +571,178 @@
 
 {#snippet content()}
 	<!-- The bar and the list it narrows are one group, held closer than the page's sections, as on the Schedule. -->
-	<stack-l space="var(--space-related)">
-		<FilterRow
-			bind:this={filterRow}
-			action={basePath}
-			onSubmit={applyFilters}
-			onChangeApply={applyOnChange}
-			label="Which births"
-			status={readFailure || isRangeRefused ? '' : (isEmpty ? resultSummary : rangeLine)}
-			isStatusHidden={isEmpty}
-			statusId={RESULT_ID}
-			{moreCount}
-			isBusy={isBusy}
-			clearHref={isOnCallNarrowed(view) ? basePath : undefined}
-			onClear={(event) => {
-				event.preventDefault();
-				void show(basePath);
-			}}
-			typed={isChoosingDays ? typed : undefined}
-			{more}
-		>
-			<Select pill ariaLabel="Days" name="days" options={daysOptions} value={isStepped ? 'choose' : draftChoice} onChange={(value) => chooseDays(value as OnCallDaysChoice)} />
-			{#if isDoulaFilterDrawn}
-				<Select pill ariaLabel="Doula" name="doula" options={doulaOptions} disabled={knownDoulas.length === 0} bind:value={draftDoula} />
-			{/if}
-			{#if isNeedsCoverDrawn}
-				<Link
-					href={needsCoverHref}
-					label={NEEDS_COVER}
-					variant="chip"
-					current={view.needsCover ? 'true' : false}
-					onClick={(event) => {
-						event.preventDefault();
-						void show(needsCoverHref);
-					}}
-				/>
-			{/if}
-		</FilterRow>
+	<stack-l space="var(--space-section)">
+		<stack-l space="var(--space-related)">
+			<FilterRow
+				bind:this={filterRow}
+				action={basePath}
+				onSubmit={applyFilters}
+				onChangeApply={applyOnChange}
+				label="Which births"
+				status={readFailure || isRangeRefused ? '' : (isEmpty ? resultSummary : rangeLine)}
+				isStatusHidden={isEmpty}
+				statusId={RESULT_ID}
+				{moreCount}
+				isBusy={isBusy}
+				clearHref={isOnCallNarrowed(view) ? basePath : undefined}
+				onClear={(event) => {
+					event.preventDefault();
+					void show(basePath);
+				}}
+				typed={isChoosingDays ? typed : undefined}
+				{more}
+			>
+				<Select pill ariaLabel="Days" name="days" options={daysOptions} value={isStepped ? 'choose' : draftChoice} onChange={(value) => chooseDays(value as OnCallDaysChoice)} />
+				{#if isDoulaFilterDrawn}
+					<Select pill ariaLabel="Doula" name="doula" options={doulaOptions} disabled={knownDoulas.length === 0} bind:value={draftDoula} />
+				{/if}
+				{#if isNeedsCoverDrawn}
+					<Link
+						href={needsCoverHref}
+						label={NEEDS_COVER}
+						variant="chip"
+						current={view.needsCover ? 'true' : false}
+						onClick={(event) => {
+							event.preventDefault();
+							void show(needsCoverHref);
+						}}
+					/>
+				{/if}
+			</FilterRow>
 
-		<!-- T8: in place of the list, so no row from another narrowing is read as this one's; the bar keeps the narrowing. -->
-		{#if readFailure}
-			<ReadFailure message={readFailure} {onRetry} />
-		{:else if data}
-			{#if roster && !data.rangeErrors && !isRangeRefused}
-				{#if births.length === 0}
-					<EmptyState message={resultSummary} action={emptyAction} isMessageSpoken={false} />
-				{:else}
-					<ul class="chips">
-						{#each chips as chip (chip.text)}
-							<li class:warning={chip.isWarning}><strong>{chip.n}</strong> {chip.text}</li>
+			<!-- T8: in place of the list, so no row from another narrowing is read as this one's; the bar keeps the narrowing. -->
+			{#if readFailure}
+				<ReadFailure message={readFailure} {onRetry} />
+			{:else if data}
+				{#if roster && isRosterDrawn}
+					{#if births.length === 0}
+						<EmptyState message={resultSummary} action={emptyAction} isMessageSpoken={false} />
+					{:else}
+						<ul class="chips">
+							{#each chips as chip (chip.text)}
+								<li class:warning={chip.isWarning}><strong>{chip.n}</strong> {chip.text}</li>
+							{/each}
+						</ul>
+
+							<ol class="births" aria-label={`Births on call (${births.length})`}>
+								{#each births as birth, index (birth.row.engagementId)}
+									<li class="birth" id={rowDomId(birth.row.engagementId)}>
+										<div class="client">
+											<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in the card's own plain weight, as on the Clients page, which the Link atom's underlined variants do not draw -->
+											<a class="name" href={birthHref(birth.row)} aria-label={rowLinkLabel(birth.row)}>{birth.row.clientName}</a>
+											{#if birth.weeks}<span class="muted">{birth.weeks}</span>{/if}
+										</div>
+										<div class="bar">
+											<OnCallBar
+												name={birth.row.clientName}
+												segments={birth.segments}
+												from={roster.from}
+												to={roster.to}
+												{today}
+												{isSolo}
+												due={birth.due}
+												axis={index % 6 === 0}
+												onFill={isOwnerView ? (segment) => fill(birth, segment) : undefined}
+											/>
+										</div>
+										{#if isOwnerView}
+											<div class="act">
+												{#if birth.hole}
+													<Button
+														label={fillLabel(birth.hole)}
+														ariaLabel={`${fillLabel(birth.hole)}, ${birth.row.clientName}`}
+														variant="secondary"
+														size="sm"
+														onClick={() => fill(birth, birth.hole!)}
+													/>
+												{/if}
+											</div>
+										{/if}
+											{#if birth.row.ownStart}<span class="muted note">{ownStartWords(birth.row.ownStart)}</span>{/if}
+									</li>
+								{/each}
+							</ol>
+						{#if holes.length > 0}
+							<span class="key"><span class="swatch"></span>{isSolo ? 'Away, no backup' : 'Nobody on call'}</span>
+						{/if}
+					{/if}
+
+					<div class="rule">
+						<span class="muted">{onCallRuleFact(roster.rule)}</span>
+						{#if isOwnerView}
+							<Link href={resolve('/practices/[practiceId]/settings/on-call', { practiceId })} label="Change the on-call rule" />
+						{/if}
+					</div>
+				{/if}
+			{:else}
+				<Skeleton variant="row" lines={6} label="Loading who is on call" />
+			{/if}
+		</stack-l>
+
+		{#if roster && isRosterDrawn}
+			{#if roster.noWindow.length > 0}
+				<section>
+					<Heading level={2} text="No due date yet" />
+					<ul class="people plain">
+						{#each roster.noWindow as row (row.engagementId)}
+							<li>
+								<span class="who">
+									<span class="name"><Link href={engagementHref(row)} label={row.clientName} /></span>
+									<span class="fact">{row.doulas?.map((doula) => doula.name).join(', ') || NO_DOULA}</span>
+								</span>
+							</li>
 						{/each}
 					</ul>
+				</section>
+			{/if}
 
-						<ol class="births" aria-label={`Births on call (${births.length})`}>
-							{#each births as birth, index (birth.row.engagementId)}
-								<li class="birth" id={rowDomId(birth.row.engagementId)}>
-									<div class="client">
-										<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in the card's own plain weight, as on the Clients page, which the Link atom's underlined variants do not draw -->
-										<a class="name" href={birthHref(birth.row)} aria-label={rowLinkLabel(birth.row)}>{birth.row.clientName}</a>
-										{#if birth.weeks}<span class="muted">{birth.weeks}</span>{/if}
-									</div>
-									<div class="bar">
-										<OnCallBar
-											name={birth.row.clientName}
-											segments={birth.segments}
-											from={roster.from}
-											to={roster.to}
-											{today}
-											{isSolo}
-											due={birth.due}
-											axis={index % 6 === 0}
-											onFill={isOwnerView ? (segment) => fill(birth, segment) : undefined}
-										/>
-									</div>
-									{#if isOwnerView}
-										<div class="act">
-											{#if birth.hole}
-												<Button
-													label={fillLabel(birth.hole)}
-													ariaLabel={`${fillLabel(birth.hole)}, ${birth.row.clientName}`}
-													variant="secondary"
-													size="sm"
-													onClick={() => fill(birth, birth.hole!)}
-												/>
-											{/if}
-										</div>
-									{/if}
-										{#if birth.row.ownStart}<span class="muted note">{ownStartWords(birth.row.ownStart)}</span>{/if}
-								</li>
-							{/each}
-						</ol>
-					{#if holes.length > 0}
-						<span class="key"><span class="swatch"></span>{isSolo ? 'Away, no backup' : 'Nobody on call'}</span>
-					{/if}
-				{/if}
-
-				<div class="rule">
-					<span class="muted">{onCallRuleFact(roster.rule)}</span>
-					{#if isOwnerView}
-						<Link href={resolve('/practices/[practiceId]/settings/on-call', { practiceId })} label="Change the on-call rule" />
-					{/if}
-				</div>
-
-				{#if roster.noWindow.length > 0}
-					<section>
-						<Heading level={2} text="No due date yet" />
-						<ul class="people plain">
-							{#each roster.noWindow as row (row.engagementId)}
+			{#if isDoulasShown}
+				<section>
+					<Heading level={2} text="Doulas" />
+					{#if busyDoulas.length > 0}
+						<ul class="people">
+							{#each busyDoulas as doula (doula.staffId)}
+								{@const parts = doula.name.split(' ')}
 								<li>
+									<Avatar firstName={parts[0]!} lastName={parts.slice(1).join(' ')} personId={doula.staffId} size="md" />
 									<span class="who">
-										<span class="name"><Link href={engagementHref(row)} label={row.clientName} /></span>
-										<span class="fact">{row.doulas?.map((doula) => doula.name).join(', ') || NO_DOULA}</span>
+										<span class="name">{personWords(doula.staffId, doula.name, session.staffId, true)}</span>
+										{#if doula.births.length > 0}
+											<span class="fact">
+												{#each doula.births as birth, index (birth.engagementId)}{index > 0 ? ', ' : ''}{birth.clientName}{birth.covering ? ', covering' : ''}{/each}
+											</span>
+										{/if}
+										{#each doula.unreachable as gap (gap.gapId)}
+											<span class="fact">Away <CoverageGapWhen startsAt={gap.startsAt} endsAt={gap.endsAt} {timeZone} {now} />, {gap.clientName}, {coverWords(gap)}</span>
+										{/each}
+									</span>
+									<span class="state">
+										{#if doula.isOnCallTonight}<Badge label="On call tonight" variant="accent" />{/if}
+										{#each doula.atOnce ?? [] as group (group.engagementIds.join(','))}
+											<Badge label={atOnceLabel(group.engagementIds.length - 1)} variant="warning" />
+										{/each}
 									</span>
 								</li>
 							{/each}
 						</ul>
-					</section>
-				{/if}
-
-				{#if isDoulasShown}
-					<section>
-						<Heading level={2} text="Doulas" />
-						{#if busyDoulas.length > 0}
-							<ul class="people">
-								{#each busyDoulas as doula (doula.staffId)}
+					{/if}
+					{#if freeDoulas.length > 0}
+						<div class="free">
+							<span class="muted">Free</span>
+							<ul class="free-list" aria-label="Free Doulas">
+								{#each freeDoulas as doula (doula.staffId)}
 									{@const parts = doula.name.split(' ')}
 									<li>
-										<Avatar firstName={parts[0]!} lastName={parts.slice(1).join(' ')} personId={doula.staffId} size="md" />
-										<span class="who">
-											<span class="name">{personWords(doula.staffId, doula.name, session.staffId, true)}</span>
-											{#if doula.births.length > 0}
-												<span class="fact">
-													{#each doula.births as birth, index (birth.engagementId)}{index > 0 ? ', ' : ''}{birth.clientName}{birth.covering ? ', covering' : ''}{/each}
-												</span>
-											{/if}
-											{#each doula.unreachable as gap (gap.gapId)}
-												<span class="fact">Away <CoverageGapWhen startsAt={gap.startsAt} endsAt={gap.endsAt} {timeZone} {now} />, {gap.clientName}, {coverWords(gap)}</span>
-											{/each}
-										</span>
-										<span class="state">
-											{#if doula.isOnCallTonight}<Badge label="On call tonight" variant="accent" />{/if}
-											{#each doula.atOnce ?? [] as group (group.engagementIds.join(','))}
-												<Badge label={atOnceLabel(group.engagementIds.length - 1)} variant="warning" />
-											{/each}
-										</span>
+										<Avatar firstName={parts[0]!} lastName={parts.slice(1).join(' ')} personId={doula.staffId} size="xs" />
+										<span>{personWords(doula.staffId, doula.name, session.staffId, true)}</span>
 									</li>
 								{/each}
 							</ul>
-						{/if}
-						{#if freeDoulas.length > 0}
-							<div class="free">
-								<span class="muted">Free</span>
-								<ul class="free-list" aria-label="Free Doulas">
-									{#each freeDoulas as doula (doula.staffId)}
-										{@const parts = doula.name.split(' ')}
-										<li>
-											<Avatar firstName={parts[0]!} lastName={parts.slice(1).join(' ')} personId={doula.staffId} size="xs" />
-											<span>{personWords(doula.staffId, doula.name, session.staffId, true)}</span>
-										</li>
-									{/each}
-								</ul>
-							</div>
-						{/if}
-					</section>
+						</div>
+					{/if}
 					{#if zoneNote}<span class="muted">{zoneNote}</span>{/if}
-				{/if}
+				</section>
 			{/if}
-		{:else}
-			<Skeleton variant="row" lines={6} label="Loading who is on call" />
 		{/if}
 	</stack-l>
 {/snippet}
