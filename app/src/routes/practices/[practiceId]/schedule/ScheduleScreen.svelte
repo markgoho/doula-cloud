@@ -297,6 +297,7 @@
 		});
 	});
 
+	const narrowCount = $derived([view.doula !== '', view.type !== '', view.isMine, view.needsDoula].filter(Boolean).length);
 	const hasFilter = $derived(isScheduleNarrowed(view) || needle !== '');
 	const emptyWords = $derived(hasFilter ? 'No Visits match' : `No Visits in ${monthTitle(shownMonth).split(' ', 1)[0]}`);
 	const emptyAction = $derived<EmptyStateAction | undefined>(
@@ -312,7 +313,10 @@
 {/snippet}
 
 {#snippet filters()}
-	<FilterRow action={basePath} label="Which Visits" onSubmit={(event) => event.preventDefault()} search={searchField}>
+	<FilterRow action={basePath} label="Which Visits" onSubmit={(event) => event.preventDefault()} search={searchField} {narrow} {narrowCount} />
+{/snippet}
+
+{#snippet narrow()}
 		{#if isDoulaFilterDrawn}
 			<Select
 				pill
@@ -339,7 +343,7 @@
 				href={scheduleHref(basePath, { ...view, isMine: !view.isMine })}
 				label="Mine"
 				variant="chip"
-				current={view.isMine ? 'true' : false}
+				pressed={view.isMine}
 				onClick={(event) => {
 					event.preventDefault();
 					void go({ ...view, isMine: !view.isMine });
@@ -351,14 +355,13 @@
 				href={scheduleHref(basePath, { ...view, needsDoula: !view.needsDoula })}
 				label="Needs a Doula"
 				variant="chip"
-				current={view.needsDoula ? 'true' : false}
+				pressed={view.needsDoula}
 				onClick={(event) => {
 					event.preventDefault();
 					void go({ ...view, needsDoula: !view.needsDoula });
 				}}
 			/>
 		{/if}
-	</FilterRow>
 {/snippet}
 
 {#snippet dayGroup(day: string)}
