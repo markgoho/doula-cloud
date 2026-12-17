@@ -156,6 +156,9 @@ const TITLES: Record<string, string> = {
 	credentials_changed: 'NPI or certification changed',
 	program_enrollment_recorded: 'Program enrollment recorded',
 	certification_statement_recorded: 'Certification Statement recorded',
+	picture_added: 'Picture added',
+	picture_changed: 'Picture changed',
+	picture_removed: 'Picture removed',
 
 	stripe_connect_form_returned: 'Back from Stripe setup',
 	stripe_connect_nudge_requested: 'Owners asked to connect Stripe',

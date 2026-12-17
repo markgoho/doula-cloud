@@ -47,12 +47,12 @@
 </script>
 
 {#snippet doula()}
-	<Avatar size="xs" personId={visit?.staffId} />
+	<Avatar size="xs" personId={visit?.staffId} pictureOf={visit?.staffId} />
 {/snippet}
 
 <Dialog bind:open label={clientName} initialFocus="heading">
 	<div class="head">
-		<Avatar size="lg" personId={holder} />
+		<Avatar size="lg" personId={holder} pictureOf={hasManyDoulas ? holder : undefined} />
 		<div class="who">
 			<Heading level={2} variant="section" text={clientName} />
 			<p>{visit ? `${visitTypeLabel(visit.type)} visit` : ''}</p>

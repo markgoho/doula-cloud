@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/legal"
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -33,7 +34,7 @@ func newSignupServerAt(at time.Time, verifier authntest.Verifier, db *testdb.DB)
 	mux := http.NewServeMux()
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
-	staffauth.Mount(g, ir, db.App, verifier, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed)
+	staffauth.Mount(g, ir, db.App, verifier, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
 	return httptest.NewServer(clock.Middleware(func() time.Time { return at })(mux))
 }
 
@@ -150,7 +151,7 @@ func TestSignupHandler_DuringANoticeRecordsTheVersionInForceAndTheComingOne(t *t
 		diffTermsVersion:   "2026-10-03",
 		diffTermsComing:    []any{"2027-01-01"},
 		diffPrivacyVersion: "2026-10-03",
-		diffPrivacyComing:  []any{"2026-10-22", "2026-10-27", "2026-12-11"},
+		diffPrivacyComing:  []any{"2026-10-22", "2026-10-27", "2026-12-11", "2026-12-17"},
 		diffIPAddress:      loopbackIP,
 	})
 }

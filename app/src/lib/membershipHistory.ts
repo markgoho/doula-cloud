@@ -72,6 +72,15 @@ export function membershipChangeSentence(change: MembershipChange): string {
 		case 'certification_statement_recorded': {
 			return 'Certification Statement date recorded';
 		}
+		case 'picture_added': {
+			return 'Picture added';
+		}
+		case 'picture_changed': {
+			return 'Picture changed';
+		}
+		case 'picture_removed': {
+			return 'Picture removed';
+		}
 		default: {
 			return fallback(change.action);
 		}

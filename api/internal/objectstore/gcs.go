@@ -64,6 +64,23 @@ func (s *GCSStore) Get(ctx context.Context, path string) (io.ReadCloser, error) 
 	return r, nil
 }
 
+// Delete removes path's object. An object that is already gone is a
+// success.
+func (s *GCSStore) Delete(ctx context.Context, path string) error {
+	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+	return wrapDeleteError(path, s.client.Bucket(s.bucket).Object(path).Delete(ctx))
+}
+
+// wrapDeleteError treats the GCS client's not-found sentinel as success and
+// wraps any other failure. Pulled out of Delete so it is testable without a
+// real GCS bucket.
+func wrapDeleteError(path string, err error) error {
+	if err == nil || errors.Is(err, storage.ErrObjectNotExist) {
+		return nil
+	}
+	return fmt.Errorf("objectstore: delete %s: %w", path, err)
+}
+
 // wrapGetError maps the GCS client's own not-found sentinel
 // (storage.ErrObjectNotExist) onto ErrNotFound. Pulled out of Get so its
 // mapping logic is testable without a real GCS bucket -- fed a canned

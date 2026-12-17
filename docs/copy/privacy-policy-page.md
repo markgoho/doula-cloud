@@ -2,7 +2,7 @@
 
 The copy below is **final and verbatim**. It was written on [Publish the Terms of Service and the Privacy Policy at /terms and /privacy (#1556)](https://github.com/markgoho/doula-cloud/issues/1556), with [ADR-0054](../adr/0054-the-terms-hold-the-refund-rule-a-dispute-goes-to-court-and-only-an-owner-agrees.md) for the decisions no record held before 2026-09-28.
 
-The text of the version of 2026-12-11 is `site/src/lib/legalTexts/PrivacyPolicy20261211.svelte` ([#3178](https://github.com/markgoho/doula-cloud/issues/3178), [#3138](https://github.com/markgoho/doula-cloud/issues/3138)), shown at `/privacy` and at `/privacy/2026-12-11` by `site/src/lib/components/LegalPage.svelte` (#1816). The spec beside `site/src/routes/privacy/+page.svelte` asserts the sentences that do legal work by their words.
+The text of the version of 2026-12-17 is `site/src/lib/legalTexts/PrivacyPolicy20261217.svelte` ([#3671](https://github.com/markgoho/doula-cloud/issues/3671), after [#3178](https://github.com/markgoho/doula-cloud/issues/3178) and [#3138](https://github.com/markgoho/doula-cloud/issues/3138)), shown at `/privacy` and at `/privacy/2026-12-17` by `site/src/lib/components/LegalPage.svelte` (#1816). The spec beside `site/src/routes/privacy/+page.svelte` asserts the sentences that do legal work by their words.
 
 **Every claim about a company, a cookie or how long something is kept was checked against the code and the ADR that owns it before it was written.** The table under [Where each claim was checked](#where-each-claim-was-checked) names the source of each. A change to the product that makes a sentence false is a new version of this policy, in the same commit as the change.
 
@@ -68,9 +68,11 @@ When a practice invites you to work with it, we hold your name and email address
 
 You are one person with one login, even if you work at more than one practice. Each practice sees your name, your email address and the work you do for it. It does not see the other practices you work at, or what you do there.
 
+You can add a picture of yourself. We cut it to a square, make it smaller and remove any location data, and keep that copy, not the file you sent. People at a practice you work at see it beside your name, and so does a client of that practice who has a visit booked with you. You can change or remove it at any time.
+
 If you are an Owner or an Admin, we email you when a request to your practice is waiting. The email links to the request in DoulaCloud and says nothing of what the person typed. We send at most one an hour for each practice.
 
-You can delete your login yourself. It is deleted at once, and your place at every practice ends. Your name and email address are replaced, and the work you did stays in each practice's records under “Deleted Staff Member”. If you are the last Owner of a practice, another person must become an Owner, or the practice must be deleted, first.
+You can delete your login yourself. It is deleted at once, and your place at every practice ends. Your name and email address are replaced, your picture is deleted, and the work you did stays in each practice's records under “Deleted Staff Member”. If you are the last Owner of a practice, another person must become an Owner, or the practice must be deleted, first.
 
 The Feedback you sent us stays when your login is deleted, and when a practice you work at is deleted. Once your login is deleted, your Feedback no longer names you. It is deleted 24 months after you sent it.
 
@@ -156,6 +158,7 @@ This site sets no cookies.
 - A client's record is erased at once when the practice erases it, as described above.
 - A practice's records are erased at the end of its 30-day deletion window, as the [Terms of Service](/terms) describe.
 - A login is deleted at once when its owner deletes it, as described above.
+- A picture is deleted at once when you remove it or delete your login. The storage that holds it keeps a deleted file for up to 7 days, and it is then gone.
 - A request sent to a practice is deleted when the practice dismisses it, 90 days after the practice received it if nobody acts on it, and when the practice is deleted. If the practice adds the sender as a client, only the message stays, in the client's record, until that record is erased.
 - The IP address of a request is kept for up to a day, to limit how many requests one address can send.
 - The database is backed up each day, and each backup is kept for 7 days. Something erased can stay in a backup for up to 7 days after it was erased, and is then gone.
@@ -227,6 +230,8 @@ One row per claim that names a company, a cookie, a store on the device, or how 
 | If you own a practice | A record of each change, with who and when. | ADR-0022; `CLAUDE.md`'s audit-trail expectation. |
 | If you work at a practice | One person, one login across Practices; each Practice sees only its own work with her. | ADR-0008; ADR-0015; ADR-0033. The database refuses a read across Practices: row-level security on every Practice table, proved by `api/internal/rlsguardrail`. |
 | If you work at a practice | Login deletion is immediate, replaces the name and email, keeps the work under "Deleted Staff Member", and refuses the last Owner. | ADR-0033. Checked: `api/internal/staffauth/logindeletion.go`. |
+| If you work at a practice | A Staff member can add a picture of themselves, which is cut square, made smaller and stripped of location data, and kept as the copy, not the file sent. It is shown to the Members of each Practice they work at and to a Client whose Visit names them, and is removed on request or with the login. | ADR-0080. Checked: `api/internal/profileimage` (`Normalize`), `api/internal/staffauth/picture.go` (the read routes), `api/internal/portal/doulapicture.go`, `api/internal/staffauth/logindeletion.go` (the file is deleted before the row is redacted). |
+| If you work at a practice | A deleted picture stays in the bucket's soft-delete window for up to 7 days. | `terraform/` `soft_delete_policy` on `doula-cloud-attachments` (604,800 seconds); ADR-0080, "Erasure and export". |
 | If you work at a practice | A Staff member can send Feedback, kept with the browser's name and version. | `staffauth.FeedbackHandler`, mounted in `api/internal/staffauth/mount.go`; `GLOSSARY.md` **Feedback** ("any Staff member at any role"); `api/internal/feedback/browser.go`, `ParseBrowser`. |
 | If you work at a practice | A Staff member's Feedback stays after her Login deletion and after a Practice's Deletion, names nobody once her login is deleted, and is deleted 24 months after it was sent. | `GLOSSARY.md` **Feedback** ("A Staff member's Feedback survives her Login deletion and then names nobody"), decided on #1501 Q3. Checked: `api/internal/staffauth/logindeletion.go` touches no `feedback` row, and the `staff` row the piece points to has its name and email replaced; `api/internal/practicedeletion/outbox_test.go`, `TestWorker_FinalizeDestroysClientFeedbackAndLeavesStaffFeedback` ("Staff items survive it"); `feedback.RetentionMonths`. |
 | If you are a client of a practice | What a Practice can record about her. | `GLOSSARY.md` **Client**, **Engagement**, **Visit**, **Birth Plan**, **Message**; ADR-0017 (the Practice-defined layer). |

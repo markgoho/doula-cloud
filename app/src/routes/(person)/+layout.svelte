@@ -47,6 +47,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
+	import { rememberOwnPicture } from '#lib/personPictures.svelte.js';
 	import { unregisterPushSubscription } from '#lib/pushRegistration.js';
 	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -59,6 +60,7 @@
 	let firstName = $state('');
 	let lastName = $state('');
 	let email = $state<string | undefined>();
+	let pictureOf = $state<string | undefined>();
 
 	/*
 	 * An effect, not onMount (#2044): the memo is `$state`, so a save on
@@ -72,6 +74,8 @@
 			firstName = result.session.firstName;
 			lastName = result.session.lastName;
 			email = result.session.email;
+			pictureOf = result.session.staffId;
+			rememberOwnPicture(result.session.staffId, result.session.pictureVersion);
 		});
 	});
 
@@ -103,6 +107,7 @@
 	currentPracticeId=""
 	{firstName}
 	{lastName}
+	{pictureOf}
 	{email}
 	accountHref={resolve('/(person)/account')}
 	onOpenFeedback={() => feedback?.open()}

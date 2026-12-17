@@ -67,6 +67,12 @@ type Visit struct {
 	// Visit Lena will not work. The Practice moves the Visit, and the name
 	// returns with it.
 	DoulaName string `json:"doulaName"`
+	// DoulaPicture is the version of that Doula's picture (#3671), empty when
+	// she has none or when DoulaName is empty. It is an opaque id, not her
+	// staff id, which a Client is never told (above): the picture is read at
+	// /api/portal/engagements/{engagementId}/doula-pictures/{version}, and the
+	// same id in the address is what lets a device keep it for good.
+	DoulaPicture string `json:"doulaPicture,omitempty"`
 	// HasHappened is decided in SQL against the database's own clock, so the
 	// browser never has to compare a parsed instant with its own -- the
 	// difference between "Thursday at 2pm" and "she came on 18 August"
@@ -127,7 +133,9 @@ func listPortalVisits(ctx context.Context, tx *sql.Tx, engagementID string, afte
 	query := `SELECT v.id, v.scheduled_at,
 		        CASE WHEN v.scheduled_at > $3 AND client_portal_holder_left_engagement(v.engagement_id, v.staff_id)
 		             THEN '' ELSE coalesce(s.name, $2) END,
-		        v.scheduled_at <= $3
+		        v.scheduled_at <= $3,
+		        CASE WHEN v.scheduled_at > $3 AND client_portal_holder_left_engagement(v.engagement_id, v.staff_id)
+		             THEN '' ELSE coalesce(s.picture_version::text, '') END
 		 FROM visits v
 		 LEFT JOIN staff s ON s.id = v.staff_id
 		 WHERE v.engagement_id = $1 AND v.scheduled_at IS NOT NULL`
@@ -150,7 +158,7 @@ func listPortalVisits(ctx context.Context, tx *sql.Tx, engagementID string, afte
 	list := []Visit{}
 	for rows.Next() {
 		var v Visit
-		if err := rows.Scan(&v.VisitID, &v.ScheduledAt, &v.DoulaName, &v.HasHappened); err != nil {
+		if err := rows.Scan(&v.VisitID, &v.ScheduledAt, &v.DoulaName, &v.HasHappened, &v.DoulaPicture); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("portal: scan visit row: %w", err)
 		}

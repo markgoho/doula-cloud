@@ -200,6 +200,10 @@ neutral mark.
 export interface Contact {
 	name: string;
 	isPerson: boolean;
+	/*
+	 * The version of the Doula's picture, when the name is the one on her next Visit.
+	 */
+	picture?: string;
 	preview?: string;
 	when?: string;
 }
@@ -221,6 +225,7 @@ export function contactOf(
 	return {
 		name: person || practiceName,
 		isPerson: Boolean(person),
+		picture: next?.doulaName ? next.doulaPicture : undefined,
 		preview: said ? (last!.senderType === 'client' ? `You: ${said}` : said) : undefined,
 		when: last ? formatInstantThisYear(last.createdAt, timeZone, now) : undefined
 	};

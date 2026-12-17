@@ -270,6 +270,14 @@ const (
 	// the date was cleared.
 	ActionProgramEnrollmentRecorded      MembershipAction = "program_enrollment_recorded"
 	ActionCertificationStatementRecorded MembershipAction = "certification_statement_recorded"
+
+	// ActionPictureAdded, ActionPictureChanged and ActionPictureRemoved
+	// record a person adding, replacing or removing their own picture on
+	// their Account (#3671), written at each Practice they belong to. Diff
+	// "{}": the picture itself is never in the record.
+	ActionPictureAdded   MembershipAction = "picture_added"
+	ActionPictureChanged MembershipAction = "picture_changed"
+	ActionPictureRemoved MembershipAction = "picture_removed"
 )
 
 // MembershipActions returns every action a write site records against
@@ -288,6 +296,9 @@ func MembershipActions() []MembershipAction {
 		ActionCredentialsChanged,
 		ActionProgramEnrollmentRecorded,
 		ActionCertificationStatementRecorded,
+		ActionPictureAdded,
+		ActionPictureChanged,
+		ActionPictureRemoved,
 	}
 	slices.Sort(out)
 	return out

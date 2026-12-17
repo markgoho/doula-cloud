@@ -155,6 +155,14 @@ describe('contactOf', () => {
 		expect(contact).toMatchObject({ name: 'Bethany Kroll', isPerson: true, preview: 'See you Saturday.', when: 'Dec 15' });
 	});
 
+	it('carries the picture of the doula of the next visit, and none for someone who only wrote last', () => {
+		const pictured = contactOf(visit({ doulaName: 'Bethany Kroll', doulaPicture: 'v1' }), message({}), 'Rooted', ZONE, NOW);
+		const writer = contactOf(visit({ doulaName: '', doulaPicture: 'v1' }), message({}), 'Rooted', ZONE, NOW);
+
+		expect(pictured.picture).toBe('v1');
+		expect(writer.picture).toBeUndefined();
+	});
+
 	it('falls back to whoever wrote last', () => {
 		expect(contactOf(undefined, message({}), 'Rooted', ZONE, NOW).name).toBe('Priya Raman');
 	});

@@ -3,6 +3,7 @@ import { PRIVACY, TERMS, type LegalDocument, type LegalVersion } from './legal.j
 import PrivacyPolicy20261022 from './legalTexts/PrivacyPolicy20261022.svelte';
 import PrivacyPolicy20261027 from './legalTexts/PrivacyPolicy20261027.svelte';
 import PrivacyPolicy20261211 from './legalTexts/PrivacyPolicy20261211.svelte';
+import PrivacyPolicy20261217 from './legalTexts/PrivacyPolicy20261217.svelte';
 import TermsOfService20261003 from './legalTexts/TermsOfService20261003.svelte';
 import TermsOfService20270101 from './legalTexts/TermsOfService20270101.svelte';
 
@@ -29,7 +30,8 @@ const TEXTS = new Map<string, Record<string, LegalText>>([
 		{
 			'2026-10-22': PrivacyPolicy20261022,
 			'2026-10-27': PrivacyPolicy20261027,
-			'2026-12-11': PrivacyPolicy20261211
+			'2026-12-11': PrivacyPolicy20261211,
+			'2026-12-17': PrivacyPolicy20261217
 		}
 	]
 ]);

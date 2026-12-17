@@ -63,7 +63,10 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import { deleteOwnLogin } from '#lib/loginDeletion.js';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
-	import { loadAccountSession } from '../session.svelte.js';
+	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import { rememberOwnPicture, rememberPictureAddress } from '#lib/personPictures.svelte.js';
+	import { PICTURE_ACCEPT, removePicture, savePicture } from '#lib/profilePicture.js';
+	import { loadAccountSession, resetAccountSession } from '../session.svelte.js';
 
 	// Read while the page renders, before `goto` settles (#1710): what the
 	// name or work-state question page saved, said once.
@@ -78,6 +81,7 @@
 	let certification = $state('');
 	let memberships = $state<Membership[]>([]);
 	let staffId = $state('');
+	let pictureVersion = $state('');
 	let lastPracticeId = $state<string | undefined>();
 	// #606: whether *this session* showed a second factor at sign-in --
 	// see SessionInfo's own doc comment for why that is not the same
@@ -177,6 +181,7 @@
 		certification = result.session.certification;
 		memberships = result.session.memberships;
 		staffId = result.session.staffId;
+		pictureVersion = result.session.pictureVersion ?? '';
 		lastPracticeId = result.session.lastPracticeId;
 		hasSecondFactor = result.session.secondFactor;
 		isSoleOwner = result.session.soleOwner;
@@ -188,6 +193,57 @@
 	onMount(() =>
 		account.load(readAccount, (error) => (error instanceof RefusalError ? error.message : SERVICE_PROBLEM))
 	);
+
+	/*
+	 * #3671: her picture, which belongs to her and not to a Practice. The
+	 * circle shows the file she chose while it is being saved, and goes back
+	 * to what it showed if the save is refused. What she did is said once,
+	 * in the words of the button she pressed.
+	 */
+	let pictureInput = $state<HTMLInputElement>();
+	let isSavingPicture = $state(false);
+	let pictureNotice = $state('');
+	let pictureError = $state('');
+
+	async function handlePictureChosen(event: Event & { currentTarget: HTMLInputElement }) {
+		const file = event.currentTarget.files?.[0];
+		event.currentTarget.value = '';
+		if (file === undefined) return;
+		const wasAdded = pictureVersion === '';
+		pictureNotice = '';
+		pictureError = '';
+		isSavingPicture = true;
+		const preview = URL.createObjectURL(file);
+		rememberPictureAddress(staffId, preview);
+		try {
+			pictureVersion = await savePicture(apiFetchWithSession, file);
+			pictureNotice = wasAdded ? 'Picture added' : 'Picture changed';
+			resetAccountSession();
+		} catch (error) {
+			pictureError = error instanceof Error ? error.message : SERVICE_PROBLEM;
+		} finally {
+			rememberOwnPicture(staffId, pictureVersion || undefined);
+			URL.revokeObjectURL(preview);
+			isSavingPicture = false;
+		}
+	}
+
+	async function handleRemovePicture() {
+		pictureNotice = '';
+		pictureError = '';
+		isSavingPicture = true;
+		try {
+			await removePicture(apiFetchWithSession);
+			pictureVersion = '';
+			pictureNotice = 'Picture removed';
+			resetAccountSession();
+		} catch (error) {
+			pictureError = error instanceof Error ? error.message : SERVICE_PROBLEM;
+		} finally {
+			rememberOwnPicture(staffId, pictureVersion || undefined);
+			isSavingPicture = false;
+		}
+	}
 
 	function signOutOfMfaFirebaseSDK() {
 		void signOut(getFirebaseAuth());
@@ -330,6 +386,42 @@
 		await goto(resolve('/(signed-out)/login'));
 	}
 </script>
+
+{#snippet pictureLead()}
+	<Avatar size="xl" personId={staffId} pictureOf={staffId} />
+{/snippet}
+
+{#snippet pictureActs()}
+	<stack-l space="var(--space-2)">
+		<cluster-l space="var(--space-group)" align="center">
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- no atom exists for a file input (#492); it is visually hidden and the button beside it opens it, so keyboard, focus and screen reader keep the native control -->
+			<input
+				bind:this={pictureInput}
+				class="visually-hidden"
+				type="file"
+				accept={PICTURE_ACCEPT}
+				tabindex="-1"
+				aria-hidden="true"
+				onchange={handlePictureChosen}
+			/>
+			<Button
+				type="button"
+				variant="link"
+				label={pictureVersion ? 'Change picture' : 'Add a picture'}
+				loading={isSavingPicture}
+				onClick={() => pictureInput?.click()}
+			/>
+			{#if pictureVersion}
+				<Button type="button" variant="link" label="Remove picture" disabled={isSavingPicture} onClick={handleRemovePicture} />
+			{/if}
+		</cluster-l>
+		{#if pictureError}
+			<Notice variant="error" message={pictureError} />
+		{:else if pictureNotice}
+			<Notice variant="status" message={pictureNotice} />
+		{/if}
+	</stack-l>
+{/snippet}
 
 {#snippet summary()}
 	<!--
@@ -620,6 +712,8 @@
 -->
 <RecordDetail
 	title="Your account"
+	lead={pictureLead}
+	underTitle={pictureActs}
 	{outcome}
 	backHref={back?.href}
 	backLabel={back?.label}

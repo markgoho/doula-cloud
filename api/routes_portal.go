@@ -33,6 +33,6 @@ import (
 // idempotency_guardrail_test.go walks the registry to hold that.
 func registerPortalRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d Deps) {
 	clientauth.Mount(g, ir, d.DB, d.NudgeEnqueuer)
-	portal.Mount(g, d.DB)
+	portal.Mount(g, d.DB, d.Store)
 	notificationpref.Mount(g, ir, d.DB)
 }

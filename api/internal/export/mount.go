@@ -17,12 +17,13 @@
 package export
 
 import (
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/staffauth"
 )
 
 // Mount registers the one export route. GET, because an export reads a
 // Practice and changes nothing about it -- docs/api-design.md's own
 // rule for when a bulk read may skip idempotency.Router entirely.
-func Mount(g *staffauth.GatedRouter) {
-	g.Get("/api/practices/{practiceId}/export", staffauth.OwnerOnly, Handler())
+func Mount(g *staffauth.GatedRouter, store objectstore.ObjectStore) {
+	g.Get("/api/practices/{practiceId}/export", staffauth.OwnerOnly, Handler(store))
 }

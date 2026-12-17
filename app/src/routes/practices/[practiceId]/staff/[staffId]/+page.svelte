@@ -275,7 +275,7 @@
 {/snippet}
 
 {#snippet lead()}
-	<Avatar size="lg" personId={route.staffId} />
+	<Avatar size="lg" personId={route.staffId} pictureOf={route.staffId} />
 {/snippet}
 
 {#snippet activitySection()}

@@ -673,7 +673,7 @@
 				{@const repeated = laneNames(lane)}
 				<li class="row">
 					<div class="client who-row">
-						<Avatar personId={lane.staffId} size="md" />
+						<Avatar personId={lane.staffId} pictureOf={lane.staffId} size="md" />
 						<span class="name">{nameOf(lane.staffId, lane.name)}</span>
 					</div>
 					<div class="track" style:--lanes={lane.laneCount}>
@@ -711,7 +711,7 @@
 			<ul class="free-list" aria-label="Free Doulas">
 				{#each freeDoulas as doula (doula.staffId)}
 					<li>
-						<Avatar personId={doula.staffId} size="sm" />
+						<Avatar personId={doula.staffId} pictureOf={doula.staffId} size="sm" />
 						<span>{nameOf(doula.staffId, doula.name)}</span>
 					</li>
 				{/each}

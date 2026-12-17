@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/oncall"
 	"doula-cloud/api/internal/portal"
 	"doula-cloud/api/internal/reqtest"
@@ -201,7 +202,7 @@ func newCrossReadServer(t *testing.T, db *testdb.DB) *httptest.Server {
 	ir := idempotency.NewRouter(g, db.App)
 	engagement.Mount(g, ir)
 	oncall.Mount(g, ir, &tasknudge.FakeEnqueuer{})
-	portal.Mount(g, db.App)
+	portal.Mount(g, db.App, objectstore.NewMemoryStore())
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv

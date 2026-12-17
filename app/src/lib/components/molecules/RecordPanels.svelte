@@ -11,7 +11,7 @@
 		/**
 		Stands where `icon` would, for a row that is a person.
 		*/
-		avatar?: { personId?: string };
+		avatar?: { personId?: string; pictureOf?: string };
 		/**
 		A short fact after the name. A row with none is its name alone, dimmed.
 		*/
@@ -129,7 +129,7 @@
 							<li class="row" data-tone={row.tone} data-quiet={row.value ? undefined : ''}>
 								<span class="lead">
 									{#if row.avatar}
-										<Avatar personId={row.avatar.personId} />
+										<Avatar personId={row.avatar.personId} pictureOf={row.avatar.pictureOf} />
 									{:else if row.icon}
 										<Icon name={row.icon} size={20} weight={row.tone ? 'fill' : 'regular'} />
 									{/if}

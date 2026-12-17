@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/mfarecoverymail"
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/sessionnotice"
 )
@@ -102,7 +103,7 @@ type ownMembership struct {
 // login belongs to no Practice, so app.current_practice_id starts unset
 // -- the window 00044's and 00101's policies are both scoped to. The
 // per-Practice writes below set and unset it around themselves.
-func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
+func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB, store objectstore.ObjectStore) http.Handler {
 	return authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		if !RequireConfirmed(w, r) {
 			return
@@ -173,10 +174,29 @@ func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB) http.Handler 
 			return
 		}
 
+		pictureVersion, err := ownPictureVersion(r.Context(), tx, staffID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
 		if err := redactStaffRow(r.Context(), tx, staffID, uid, clock.Now(r.Context()).UTC()); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
+		}
+
+		// Her picture is personal data the row no longer names, so the file
+		// goes with it (#3671). Before the commit and the account's
+		// destruction for the same reason as the IdP call below: a store that
+		// cannot delete rolls the whole act back, and she can ask again. An
+		// object already gone is a success.
+		if pictureVersion != "" {
+			if err := store.Delete(r.Context(), pictureObjectPath(staffID, pictureVersion)); err != nil {
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
 		}
 
 		// Last, and inside the transaction: a failure here rolls
@@ -407,7 +427,7 @@ func redactStaffRow(ctx context.Context, tx *sql.Tx, staffID, uid string, now ti
 	res, err := tx.ExecContext(ctx,
 		`UPDATE staff
 		    SET first_name = $1, last_name = $2, email = $3, identity_uid = $4, deleted_at = $5,
-		        npi = NULL, certification = NULL
+		        npi = NULL, certification = NULL, picture_version = NULL
 		  WHERE id = $6 AND deleted_at IS NULL`,
 		DeletedStaffFirstName, DeletedStaffLastName, DeletedStaffEmail, deletedIdentityUID(staffID), now, staffID,
 	)
@@ -486,4 +506,16 @@ func resolveQueuedMail(ctx context.Context, tx *sql.Tx, uid string, now time.Tim
 		}
 	}
 	return nil
+}
+
+// ownPictureVersion is the version of her picture, empty when she has none.
+func ownPictureVersion(ctx context.Context, tx *sql.Tx, staffID string) (string, error) {
+	var version string
+	if err := tx.QueryRowContext(ctx,
+		`SELECT COALESCE(picture_version::text, '') FROM staff WHERE id = $1`, staffID,
+	).Scan(&version); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", fmt.Errorf("staffauth: read own picture: %w", err)
+	}
+	return version, nil
 }

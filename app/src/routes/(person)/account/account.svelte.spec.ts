@@ -713,3 +713,108 @@ describe('the account fixture, as the sweep mounts it', () => {
 		await expect.element(testPage.getByText('Recovery codes', { exact: true })).toBeVisible();
 	});
 });
+
+/*
+ * #3671: her picture, which is hers and not a Practice's. The account's own
+ * read says whether there is one; the circle and the words beside it follow.
+ */
+const chooseFile = (name: string) => {
+	const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+	if (!input) throw new Error('no file input');
+	const transfer = new DataTransfer();
+	transfer.items.add(new File(['not a picture'], name, { type: 'image/png' }));
+	input.files = transfer.files;
+	input.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
+async function setupPicture({
+	hasPicture = false,
+	put = jsonResponse({ pictureVersion: 'v2' }),
+	remove = new Response(undefined, { status: 204 })
+} = {}) {
+	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+		if (path === '/api/staff/picture') return Promise.resolve(init?.method === 'DELETE' ? remove : put);
+		return Promise.resolve(jsonResponse(hasPicture ? { ...session, pictureVersion: 'v1' } : session));
+	});
+	await render(Page, {});
+	await expect.element(testPage.getByRole('heading', { level: 1, name: 'Your account' })).toBeVisible();
+}
+
+describe('her picture (#3671)', () => {
+	it('offers to add one when there is none, and offers no removal', async () => {
+		await setupPicture();
+
+		await expect.element(testPage.getByRole('button', { name: 'Add a picture' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Remove picture' })).not.toBeInTheDocument();
+	});
+
+	it('offers to change or remove the one she has', async () => {
+		await setupPicture({ hasPicture: true });
+
+		await expect.element(testPage.getByRole('button', { name: 'Change picture' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Remove picture' })).toBeVisible();
+	});
+
+	it('takes only the two kinds of file a phone can hand over as they are', async () => {
+		await setupPicture();
+
+		expect(document.querySelector('input[type="file"]')?.getAttribute('accept')).toBe('image/jpeg,image/png');
+	});
+
+	it('saves the one she chooses and says "Picture added"', async () => {
+		await setupPicture();
+
+		chooseFile('me.png');
+
+		await expect.element(testPage.getByText('Picture added')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Change picture' })).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/staff/picture', expect.objectContaining({ method: 'PUT' }));
+	});
+
+	it('says "Picture changed" when she replaces one', async () => {
+		await setupPicture({ hasPicture: true });
+
+		chooseFile('me.png');
+
+		await expect.element(testPage.getByText('Picture changed')).toBeVisible();
+	});
+
+	it('says what the service said when it refuses the file, and keeps what she had', async () => {
+		await setupPicture({
+			hasPicture: true,
+			put: refusal(422, 'The selected file is a HEIC photo. Choose a JPG or PNG instead')
+		});
+
+		chooseFile('me.heic');
+
+		await expect.element(testPage.getByText('The selected file is a HEIC photo. Choose a JPG or PNG instead')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Change picture' })).toBeVisible();
+	});
+
+	it('removes it and says "Picture removed"', async () => {
+		await setupPicture({ hasPicture: true });
+
+		await testPage.getByRole('button', { name: 'Remove picture' }).click();
+
+		await expect.element(testPage.getByText('Picture removed')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add a picture' })).toBeVisible();
+	});
+
+	it('says what the service said when it refuses the removal, and keeps the picture', async () => {
+		await setupPicture({ hasPicture: true, remove: refusal(500, 'Something went wrong') });
+
+		await testPage.getByRole('button', { name: 'Remove picture' }).click();
+
+		await expect.element(testPage.getByRole('button', { name: 'Remove picture' })).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/staff/picture', { method: 'DELETE' });
+	});
+
+	it('does nothing when the file chooser is closed with no file', async () => {
+		await setupPicture();
+		const calls = apiFetchWithSession.mock.calls.length;
+
+		document.querySelector('input[type="file"]')?.dispatchEvent(new Event('change', { bubbles: true }));
+
+		expect(apiFetchWithSession.mock.calls.length).toBe(calls);
+	});
+});

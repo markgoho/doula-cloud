@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths';
+import { forgetPictures } from './personPictures.svelte.js';
 import { forgetRecordNames } from './recordNames.svelte.js';
 import { withReturnTo } from './returnTo.js';
 
@@ -98,6 +99,7 @@ this document held one.
 */
 export function staffLoginAfterRefusal(returnTo: string): string {
 	forgetRecordNames();
+	forgetPictures();
 	const login = held.inThisDocument ? staffLoginAfterSessionEnded() : resolve('/(signed-out)/login');
 	return withReturnTo(login, returnTo);
 }
@@ -109,6 +111,7 @@ ended only when this document held one.
 */
 export function portalLoginAfterRefusal(returnTo: string): string {
 	forgetRecordNames();
+	forgetPictures();
 	const login = resolve('/portal/(signed-out)/login');
 	return withReturnTo(held.inThisDocument ? `${login}?${PARAM}=${FLAG_VALUE}` : login, returnTo);
 }

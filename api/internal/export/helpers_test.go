@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/export"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -25,15 +26,17 @@ import (
 // only what it changes, with fixture.SignedInAs and fixture.WithClient.
 type env struct {
 	*fixture.Scene
+	store *objectstore.MemoryStore
 }
 
 func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	t.Helper()
+	store := objectstore.NewMemoryStore()
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, _ *sql.DB) {
 		client.Mount(g, ir)
-		export.Mount(g)
+		export.Mount(g, store)
 	}
-	return &env{Scene: fixture.NewScene(t, mount, append([]fixture.SceneOption{fixture.SignedInAs(fixture.Owner())}, opts...)...)}
+	return &env{Scene: fixture.NewScene(t, mount, append([]fixture.SceneOption{fixture.SignedInAs(fixture.Owner())}, opts...)...), store: store}
 }
 
 // exportURL is the Practice's export route.

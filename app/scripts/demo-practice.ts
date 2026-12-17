@@ -39,6 +39,7 @@ import type { ClientDetail } from '../src/lib/clientDetail';
 import type { VoidRequestSummary } from '../src/lib/contract';
 import type { DoulaFee } from '../src/lib/doulaFee';
 import { TYPICAL_PRACTICE_NAME, TYPICAL_STAFF, type TypicalStaff } from '../src/routes/typicalPilot';
+import { seedStaffPictures } from './demoPictures';
 import {
 	addClient,
 	contractFor,
@@ -1993,6 +1994,7 @@ export async function seedDemoPractice(request: APIRequestContext): Promise<Demo
 	const today = simulatedPracticeDateAfter(0, PRACTICE_ZONE);
 	const seedStartedAt = readSimulatedNow();
 	const roster = await buildRoster(request);
+	await seedStaffPictures(request, roster.owner, roster.staff);
 	const tail = await provisionTail(request, roster.practiceId, roster.owner, roster.staff, demoTail(today));
 	await spreadTailAcrossPhases(request, roster, today, tail);
 	const [camille, tessa, imani] = await seedPriyaBook(request, roster, today);

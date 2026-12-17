@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/portalaccount"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
@@ -58,6 +59,9 @@ var staffFamilyGroups = map[string]routeGroup{
 	"PUT /api/staff/work-state":                       groupSession,
 	"PUT /api/staff/name":                             groupSession,
 	"PUT /api/staff/credentials":                      groupSession,
+	"PUT /api/staff/picture":                          groupSession,
+	"DELETE /api/staff/picture":                       groupSession,
+	"GET /api/staff/picture":                          groupSession,
 	"PUT /api/staff/email":                            groupSession,
 	"POST /api/staff/verify-email/request":            groupSession,
 	"POST /api/staff/mfa-recovery/saved-codes/rotate": groupSession,
@@ -132,7 +136,7 @@ func TestStaffFamilyRefusesAPortalSession(t *testing.T) {
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
 	staffauth.Mount(g, ir, db.App, authntest.Verifier{}, authntest.NewFakeAccountManager(),
-		tasknudge.NoOpEnqueuer{}, neverSuppressed)
+		tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 

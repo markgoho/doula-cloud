@@ -90,6 +90,6 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	pushsub.Mount(g, ir, d.DB)
 	portalinvite.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 	mailsuppress.Mount(g, ir, d.BounceClearer)
-	export.Mount(g)
+	export.Mount(g, d.Store)
 	practicedeletion.Mount(g, ir)
 }

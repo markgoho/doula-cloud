@@ -80,6 +80,11 @@ export const PRIVACY: LegalDocument = {
 			material: false,
 			change:
 				'Adds what happens to a request sent to a practice through its request link, says which pages run a script and how long an IP address is kept, and no longer mentions a waitlist question the form stopped asking.'
+		},
+		{
+			effective: '2026-12-17',
+			material: false,
+			change: 'Says a person who works at a practice can add a picture of themselves, who sees it, and how it is deleted.'
 		}
 	]
 };

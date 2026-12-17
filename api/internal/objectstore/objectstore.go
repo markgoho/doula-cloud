@@ -25,4 +25,7 @@ type ObjectStore interface {
 	// missing object from a genuine storage failure without caring which
 	// implementation is wired in (#305).
 	Get(ctx context.Context, path string) (io.ReadCloser, error)
+	// Delete removes the object at path. An object that is already gone is
+	// a success, so a retry after a half-finished erasure completes it.
+	Delete(ctx context.Context, path string) error
 }

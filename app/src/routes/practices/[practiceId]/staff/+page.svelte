@@ -124,7 +124,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 		<ul class="people">
 			{#each members as member (member.staffId)}
 				<li class="person">
-					<Avatar size="md" personId={member.staffId} />
+					<Avatar size="md" personId={member.staffId} pictureOf={member.staffId} />
 					<div class="who">
 						<Link href={memberHref(page.params.practiceId!, member.staffId)} label={member.name} />
 						<span class="line">{summaryLine(member.roles, member.employmentType)}</span>

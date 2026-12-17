@@ -112,6 +112,12 @@ type PracticeSessionResponse struct {
 	// (#2867), with no read of its own. The stored name, which the write
 	// side already checked.
 	Timezone string `json:"timezone"`
+	// Pictures is the version of each Member's picture, for the Members who
+	// have one (#3671). The app draws a person's picture at
+	// /api/practices/{practiceId}/staff/{staffId}/picture?v=<version>
+	// wherever its Avatar draws them, so it needs the versions once per
+	// Practice and not a read per row.
+	Pictures []PictureRef `json:"pictures,omitempty"`
 }
 
 // hasClientsQuery names practice_id itself rather than leaving the
@@ -163,6 +169,13 @@ func PracticeSessionHandler() http.Handler {
 			return
 		}
 
+		pictures, err := practicePictures(r.Context(), tx, practiceID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
 		resp := PracticeSessionResponse{
 			PracticeID:           practiceID,
 			StaffID:              staffID,
@@ -180,6 +193,7 @@ func PracticeSessionHandler() http.Handler {
 			ClientsCanPay:        clientsCanPay,
 			BillingMode:          billingMode,
 			Timezone:             timezone,
+			Pictures:             pictures,
 		}
 		apierr.WriteJSON(w, http.StatusOK, resp)
 	})

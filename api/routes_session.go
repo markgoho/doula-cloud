@@ -37,5 +37,5 @@ func registerSessionRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d D
 	staffauth.Mount(g, ir, d.DB, d.Verifier, d.AccountManager, d.NudgeEnqueuer,
 		func(ctx context.Context, tx *sql.Tx, address string) (bool, error) {
 			return mailsuppress.Active(ctx, tx, address)
-		})
+		}, d.Store)
 }

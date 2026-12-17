@@ -2,6 +2,7 @@ import type { Fetcher } from './fetcher.js';
 import { forgetSessionHeld } from './sessionEnded.js';
 import { forgetSessionRead } from './practiceSession.js';
 import { forgetRecordNames } from './recordNames.svelte.js';
+import { forgetPictures } from './personPictures.svelte.js';
 import { forgetHeldReads } from './heldReads.svelte.js';
 import type { SignOutOutcome } from './signOutOutcome.js';
 
@@ -85,6 +86,7 @@ export async function signOutOfSession({
 	forgetSessionHeld();
 	forgetSessionRead();
 	forgetRecordNames();
+	forgetPictures();
 	forgetHeldReads();
 	return { ok: true };
 }

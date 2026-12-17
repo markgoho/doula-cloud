@@ -13,6 +13,7 @@
 	import { sendStaffFeedback } from '#lib/feedback.js';
 	import { PRACTICE_SESSION_DEPENDENCY, practiceDetour } from '#lib/practiceSession.js';
 	import { heldReadState } from '#lib/heldReads.svelte.js';
+	import { rememberOwnPicture } from '#lib/personPictures.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -24,7 +25,14 @@
 
 	let { children } = $props();
 
-	type StaffSession = { firstName: string; lastName: string; email: string; memberships: Membership[] };
+	type StaffSession = {
+		staffId: string;
+		pictureVersion?: string;
+		firstName: string;
+		lastName: string;
+		email: string;
+		memberships: Membership[];
+	};
 
 	let session = $state<StaffSession | undefined>();
 
@@ -64,7 +72,10 @@
 		// Memberships the Practice switcher is built from. Free -- this is
 		// the same endpoint login already calls to decide where to land.
 		const sessionResponse = await apiFetchWithSession('/api/staff/session');
-		if (sessionResponse.ok) session = await sessionResponse.json();
+		if (sessionResponse.ok) {
+			session = await sessionResponse.json();
+			if (session) rememberOwnPicture(session.staffId, session.pictureVersion);
+		}
 	});
 
 	/*
@@ -223,6 +234,7 @@
 	currentPracticeId={practiceId ?? ''}
 	firstName={session?.firstName ?? ''}
 	lastName={session?.lastName ?? ''}
+	pictureOf={session?.staffId}
 	email={session?.email}
 	accountHref={resolve('/(person)/account')}
 	onOpenFeedback={() => feedback?.open()}

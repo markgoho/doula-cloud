@@ -40,6 +40,29 @@ func TestMemoryStore_GetMissingReturnsErrNotFound(t *testing.T) {
 	}
 }
 
+func TestMemoryStore_DeleteRemovesTheObjectAndIgnoresAMissingOne(t *testing.T) {
+	store := objectstore.NewMemoryStore()
+	if err := store.Put(t.Context(), "path/one", "image/png", bytes.NewReader([]byte("bytes"))); err != nil {
+		t.Fatalf("put: %v", err)
+	}
+	if !store.Has("path/one") {
+		t.Fatal("Has = false after Put")
+	}
+
+	if err := store.Delete(t.Context(), "path/one"); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if store.Has("path/one") {
+		t.Fatal("Has = true after Delete")
+	}
+	if _, err := store.Get(t.Context(), "path/one"); !errors.Is(err, objectstore.ErrNotFound) {
+		t.Fatalf("get after delete: err = %v, want ErrNotFound", err)
+	}
+	if err := store.Delete(t.Context(), "path/one"); err != nil {
+		t.Fatalf("delete of a missing object: %v", err)
+	}
+}
+
 type errReader struct{}
 
 func (errReader) Read(_ []byte) (int, error) {
