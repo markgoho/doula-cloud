@@ -73,7 +73,7 @@
 
 	const firstDayId = $derived(checkboxFieldId(dayName, askableDays[0]!));
 	const fieldIds = $derived({ days: firstDayId, timesOfDay: checkboxFieldId(timeName, 'morning'), note: noteId });
-	const dayOptions = $derived(askableDays.map((day, index) => dayOption(day, index)));
+	const dayOptions = $derived(askableDays.map((day) => dayOption(day)));
 	const untargeted = $derived(submission.errors.filter((entry) => entry.targetId === undefined));
 	const firstTargeted = $derived(submission.errors.find((entry) => entry.targetId !== undefined)?.targetId);
 

@@ -11,7 +11,15 @@
 import type { APIRequestContext } from '@playwright/test';
 import { signIn } from '../e2e/auth';
 import { API_URL, DEV_SERVER_ORIGIN } from '../e2e/ports';
-import { backdateEngagementStart, MAILBOX_URL, seedPurchasedCredits, simulatedPracticeDateAfter } from '../e2e/stack';
+import {
+	backdateEngagementStart,
+	keptVisitIdsOf,
+	MAILBOX_URL,
+	seedClaimsBillingFacts,
+	seedKeptVisit,
+	seedPurchasedCredits,
+	simulatedPracticeDateAfter
+} from '../e2e/stack';
 import { DEMO_ACCOUNTS, seedDemoPractice } from './demo-practice';
 import {
 	addClient,
@@ -615,7 +623,86 @@ async function onCallQuiet(request: APIRequestContext): Promise<ScenarioResult> 
 	};
 }
 
+// Rooted with the states no seed reaches: Zainab Okafor, a Medicaid Client
+// whose Doula (Renata) can bill, with four kept Visits, two of them on a
+// drafted Claim, two still claimable, and a booked one that cannot be yet; a
+// Client with a Contract sent and not signed, who can open the portal; and
+// two births due around today with no Doula, so Tonight shows two "Nobody"
+// cards. Runs once per dev:full start.
+async function unseenScreens(request: APIRequestContext): Promise<ScenarioResult> {
+	const today = simulatedPracticeDateAfter(0);
+	const renata = await rooted(request);
+	seedPurchasedCredits(renata.practiceId, 4);
+	const { members } = await send<{ members: { staffId: string; email: string }[] }>(
+		request,
+		'GET',
+		`/api/practices/${renata.practiceId}/staff`,
+		renata.owner
+	);
+	const renataStaffId = members.find((member) => member.email === RENATA)?.staffId;
+	if (renataStaffId === undefined) throw new Error('seed: Rooted has no Renata Alvarez');
+
+	const zainab = await addClient(
+		request,
+		renata,
+		today,
+		{ givenName: 'Zainab', familyName: 'Okafor', kind: 'birth', dueInDays: 60 },
+		{ doulaStaffId: renataStaffId }
+	);
+	seedClaimsBillingFacts(renata.practiceId, renataStaffId, zainab.clientId);
+	await send(request, 'POST', `/api/practices/${renata.practiceId}/engagements/${zainab.engagementId}/payer-periods`, renata.owner, {
+		kind: 'medicaid_ffs',
+		jurisdiction: 'NY',
+		plan: '',
+		memberId: 'AB12345C',
+		sex: 'F',
+		effectiveFrom: dayAfter(today, -60)
+	});
+	for (const [daysAgo, minutes] of [
+		[24, 90],
+		[17, 60],
+		[10, 45],
+		[3, 120]
+	] as const) {
+		seedKeptVisit(zainab.engagementId, renataStaffId, daysAgo, minutes);
+	}
+	await scheduleVisit(request, renata, zainab, renataStaffId, instantAfter(today, 6, 15));
+	const kept = keptVisitIdsOf(zainab.engagementId);
+	await send(request, 'POST', `/api/practices/${renata.practiceId}/engagements/${zainab.engagementId}/claims`, renata.owner, {
+		visitIds: kept.slice(-2)
+	});
+
+	const unsigned = await addClient(
+		request,
+		renata,
+		today,
+		{ givenName: 'Philippa', familyName: 'Montgomery-Whitcombe', kind: 'birth', dueInDays: 75 },
+		{ doulaStaffId: renataStaffId }
+	);
+	await invitePortal(request, renata, unsigned);
+	await contractFor(request, renata, today, unsigned, undefined);
+
+	for (const [given, family, dueInDays] of [
+		['Odalys', 'Fairweather-Reyes', -2],
+		['Calla', 'Baptiste-Nakamura', 4]
+	] as const) {
+		await addClient(request, renata, today, { givenName: given, familyName: family, kind: 'birth', dueInDays });
+	}
+	return {
+		signInUrl: STAFF_SIGN_IN,
+		startUrl: practiceUrl(renata.practiceId),
+		practiceId: renata.practiceId,
+		accounts: [rootedAccount(RENATA), clientAccount(unsigned), clientAccount(zainab)],
+		ownerCookie: cookieValue(renata.owner)
+	};
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
+	'unseen-screens': {
+		builds:
+			'Rooted with Zainab Okafor billing Medicaid (four kept Visits, two on a drafted Claim, two claimable, one booked), Philippa Montgomery-Whitcombe with a Contract sent and unsigned, and two births due around today with no Doula. Runs once per dev:full start.',
+		run: unseenScreens
+	},
 	'connect-ready': {
 		builds:
 			'A fresh solo Practice (Maya Okonkwo, Owner, Admin and Doula) with its own website declared and Stripe not connected, so Getting paid shows Connect Stripe, and Nadia Haddad with a signed Contract.',

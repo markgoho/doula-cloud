@@ -326,7 +326,7 @@
 		.due::before {
 			content: '';
 			position: absolute;
-			inset-block: var(--space-4) 0;
+			inset-block: var(--space-4) var(--hit-target-min);
 			inset-inline-start: calc(-1 * var(--border-active) / 2);
 			inline-size: var(--border-active);
 			background-color: var(--color-on-surface);

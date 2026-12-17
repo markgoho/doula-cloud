@@ -32,10 +32,9 @@ describe('how a day is said', () => {
 		expect(dayLabel('2027-01-01')).toBe('Fri Jan 1');
 	});
 
-	it('draws a box as weekday and date, with the month on the first box and on a first', () => {
-		expect(dayOption('2026-12-30', 0)).toEqual({ value: '2026-12-30', label: 'Wed 30', description: 'Dec' });
-		expect(dayOption('2026-12-31', 1)).toEqual({ value: '2026-12-31', label: 'Thu 31', description: undefined });
-		expect(dayOption('2027-01-01', 2)).toEqual({ value: '2027-01-01', label: 'Fri 1', description: 'Jan' });
+	it('draws a box as the whole day, so no box has a second line', () => {
+		expect(dayOption('2026-12-30')).toEqual({ value: '2026-12-30', label: 'Wed Dec 30' });
+		expect(dayOption('2027-01-01')).toEqual({ value: '2027-01-01', label: 'Fri Jan 1' });
 	});
 
 	it('lists the way a person says it', () => {
